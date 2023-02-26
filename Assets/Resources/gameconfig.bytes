@@ -6,7 +6,7 @@
     "BuildTypeHD": true, 
     "CustomerId": "GooglePlay", 
     "EnableAds": true, 
-    "EnableCheats": false, 
+    "EnableCheats": true, 
     "EnableFlurry": true, 
     "EnableIAP": true, 
     "EnableRovioNews": true, 
