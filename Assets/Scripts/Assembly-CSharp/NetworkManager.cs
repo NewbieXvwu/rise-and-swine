@@ -168,49 +168,57 @@ public class NetworkManager : Singleton<NetworkManager>
 
     private IEnumerator CheckAccess(float timeout)
     {
-        float startTime = Time.realtimeSinceStartup;
-        this.resolvingConnectivity = true;
-        Ping ping = new Ping(this.ipAddress);
-        float timeLeft = timeout;
-        while (!ping.isDone && timeLeft > 0f)
-        {
-            yield return null;
-            timeLeft -= GameTime.RealTimeDelta;
-        }
-        if (ping.isDone && (float)ping.time > 0f)
-        {
-            if (!this.connected && this.OnNetworkChange != null)
-            {
-                this.OnNetworkChange(true);
-            }
-            if (this.OnCheckResponse != null)
-            {
-                this.OnCheckResponse(true);
-            }
+        #if UNITY_WEBGL
             this.connected = true;
             this.OnCheckResponse = null;
             this.resolvingConnectivity = false;
             this.waitingCheck = false;
-        }
-        else if (this.hasFocus)
-        {
-            this.fallbackChecking = true;
-            base.StartCoroutine(this.WaitFallback());
-            this.fallbackThread = new Thread(new ThreadStart(this.FallbackResolveAccess));
-            this.fallbackThread.Start();
-        }
-        else
-        {
-            this.OnFocus = (Action)Delegate.Combine(this.OnFocus, new Action(delegate ()
+            yield break;
+        #else
+            float startTime = Time.realtimeSinceStartup;
+            this.resolvingConnectivity = true;
+            Ping ping = new Ping(this.ipAddress);
+            float timeLeft = timeout;
+            while (!ping.isDone && timeLeft > 0f)
+            {
+                yield return null;
+                timeLeft -= GameTime.RealTimeDelta;
+            }
+            if (ping.isDone && (float)ping.time > 0f)
+            {
+                if (!this.connected && this.OnNetworkChange != null)
+                {
+                    this.OnNetworkChange(true);
+                }
+                if (this.OnCheckResponse != null)
+                {
+                    this.OnCheckResponse(true);
+                }
+                this.connected = true;
+                this.OnCheckResponse = null;
+                this.resolvingConnectivity = false;
+                this.waitingCheck = false;
+            }
+            else if (this.hasFocus)
             {
                 this.fallbackChecking = true;
                 base.StartCoroutine(this.WaitFallback());
                 this.fallbackThread = new Thread(new ThreadStart(this.FallbackResolveAccess));
                 this.fallbackThread.Start();
-            }));
-        }
-        ping.DestroyPing();
-        yield break;
+            }
+            else
+            {
+                this.OnFocus = (Action)Delegate.Combine(this.OnFocus, new Action(delegate ()
+                {
+                    this.fallbackChecking = true;
+                    base.StartCoroutine(this.WaitFallback());
+                    this.fallbackThread = new Thread(new ThreadStart(this.FallbackResolveAccess));
+                    this.fallbackThread.Start();
+                }));
+            }
+            ping.DestroyPing();
+            yield break;
+        #endif
     }
 
     private IEnumerator WaitFallback()
