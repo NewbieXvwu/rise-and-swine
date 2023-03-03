@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Networking;
 
 public class Bundle : MonoBehaviour
 {
@@ -130,18 +131,33 @@ public class Bundle : MonoBehaviour
         string path = bo.BundleLocation;
         if (!string.IsNullOrEmpty(path))
         {
-            AssetBundleCreateRequest request = AssetBundle.LoadFromFileAsync(path);
-            yield return request;
-            AssetBundle assetBundle = request.assetBundle;
-            if (assetBundle != null)
-            {
-                assetBundle.name = bo.BundleId;
-                bo.SetLoadedBundle(assetBundle);
-                if (onFinish != null)
+            #if UNITY_WEBGL && !UNITY_EDITOR
+                UnityWebRequest request = UnityWebRequestAssetBundle.GetAssetBundle(path);
+                yield return request.SendWebRequest();
+
+                if (request.isNetworkError || request.isHttpError)
                 {
-                    onFinish();
+                    Debug.LogError(request.error);
                 }
-            }
+                else
+                {
+                    bo.SetLoadedBundle(DownloadHandlerAssetBundle.GetContent(request));
+                    if (onFinish != null) onFinish();
+                }
+            #else
+                AssetBundleCreateRequest request = AssetBundle.LoadFromFileAsync(path);
+                yield return request;
+                AssetBundle assetBundle = request.assetBundle;
+                if (assetBundle != null)
+                {
+                    assetBundle.name = bo.BundleId;
+                    bo.SetLoadedBundle(assetBundle);
+                    if (onFinish != null)
+                    {
+                        onFinish();
+                    }
+                }
+            #endif
         }
         yield break;
     }

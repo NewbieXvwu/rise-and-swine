@@ -3,7 +3,29 @@
 --- !u!78 &1
 TagManager:
   serializedVersion: 2
-  tags: []
+  tags:
+  - HUDCamera
+  - Collectable
+  - ParticleEmitter
+  - Sharp
+  - Challenge
+  - DynamicCollectable
+  - Contraption
+  - Prop
+  - KingPigMouth
+  - Bird
+  - Ground
+  - Static
+  - IceSurface
+  - World
+  - ParallaxLayerFurther
+  - ParallaxLayerFar
+  - ParallaxLayerNear
+  - ParallaxLayerSky
+  - ParallaxLayerFixedFollowCamera
+  - ParallaxLayerForeground
+  - Clouds
+  - Goal
   layers:
   - Default
   - TransparentFX
