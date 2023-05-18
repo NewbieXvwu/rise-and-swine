@@ -444,7 +444,11 @@ public class CakeRaceMode : GameMode
                 {
                     this.StartRace();
                 }
-                base.ContraptionRunning.SaveContraption(base.GetCurrentContraptionName());
+                try {
+                    base.ContraptionRunning.SaveContraption(base.GetCurrentContraptionName());
+                } catch (Exception ex) {
+                    Debug.LogWarning("Unable to save the contraption: " + ex.Message);
+                }
                 break;
             case LevelManager.GameState.Continue:
                 if (GameTime.IsPaused())
