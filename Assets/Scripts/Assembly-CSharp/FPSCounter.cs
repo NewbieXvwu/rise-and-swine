@@ -5,7 +5,7 @@ public class FPSCounter : MonoBehaviour
 {
 	private void Awake()
 	{
-		base.enabled = false;
+		base.enabled = true;
 		if (base.enabled)
 		{
 			this.m_fps = (base.GetComponent(typeof(GUIText)) as GUIText);
