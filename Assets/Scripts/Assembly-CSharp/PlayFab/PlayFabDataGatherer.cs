@@ -9,6 +9,9 @@ namespace PlayFab
 	{
 		public PlayFabDataGatherer()
 		{
+			// Commented to prevent sending game/device data (for privacy reasons)
+
+			/*
 			this.ProductName = Application.productName;
 			this.Version = Application.version;
 			this.Company = Application.companyName;
@@ -36,6 +39,7 @@ namespace PlayFab
 			this.SupportsAccelerometer = SystemInfo.supportsAccelerometer;
 			this.SupportsGyroscope = SystemInfo.supportsGyroscope;
 			this.SupportsLocationService = SystemInfo.supportsLocationService;
+			*/
 		}
 
 		public string GenerateReport()
