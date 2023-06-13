@@ -169,6 +169,14 @@ public class NetworkManager : Singleton<NetworkManager>
     private IEnumerator CheckAccess(float timeout)
     {
         #if UNITY_WEBGL
+            if (!this.connected && this.OnNetworkChange != null)
+            {
+                this.OnNetworkChange(true);
+            }
+            if (this.OnCheckResponse != null)
+            {
+                this.OnCheckResponse(true);
+            }
             this.connected = true;
             this.OnCheckResponse = null;
             this.resolvingConnectivity = false;
