@@ -51,7 +51,7 @@ public class URLManager : Singleton<URLManager>
         this.m_baseURLString = this.m_baseURLString + "&v=" + Singleton<BuildCustomizationLoader>.Instance.ApplicationVersion;
         this.m_baseURLString += "&r=game";
         this.m_baseURLString = this.m_baseURLString + "&c=" + Singleton<BuildCustomizationLoader>.Instance.CustomerID;
-        this.m_baseURLString = this.m_baseURLString + "&i=" + SystemInfo.deviceUniqueIdentifier;
+        // this.m_baseURLString = this.m_baseURLString + "&i=" + SystemInfo.deviceUniqueIdentifier;
     }
 
     public string MakeProductTarget(string target)
