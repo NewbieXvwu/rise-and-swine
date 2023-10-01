@@ -10,6 +10,6 @@ Firstly, clone the repository (`git clone https://code.chipmunk.land/ChipmunkMC/
 
 Next, switch to your preferred platform, and generate AssetBundles with Assets > Build AssetBundles.
 
-Then, copy all files ending in `.unity3d` from the `Assets/AssetBundles` folder to `StreamingAssets/AssetBundles`.
+Then, copy all files ending in `.unity3d` from the `Assets/AssetBundles` folder to `StreamingAssets/AssetBundles` (create the directory if it doesn't exist).
 
 Now, you can either play in the editor, or build and run the game.
