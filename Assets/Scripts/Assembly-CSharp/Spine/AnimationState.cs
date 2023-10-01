@@ -69,7 +69,20 @@ namespace Spine
 					}
 					if ((!trackEntry.loop) ? (trackEntry.lastTime < endTime && num2 >= endTime) : (trackEntry.lastTime % endTime > num2 % endTime))
 					{
-						int loopCount = (int)(num2 / endTime);
+						int loopCount;
+						float loopCountF = num2 / endTime;
+#if !UNITY_WEBGL
+						loopCount = (int)loopCountF;
+#else
+						try
+						{
+							loopCount = Convert.ToInt32(loopCountF);
+						}
+						catch (OverflowException ex)
+						{
+							loopCount = int.MinValue;
+						}
+#endif
 						trackEntry.OnComplete(this, i, loopCount);
 						if (this.Complete != null)
 						{

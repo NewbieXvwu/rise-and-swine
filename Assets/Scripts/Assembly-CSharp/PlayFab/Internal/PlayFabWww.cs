@@ -81,6 +81,7 @@ namespace PlayFab.Internal
 		public void MakeApiCall(CallRequestContainer reqContainer)
 		{
 			reqContainer.RequestHeaders["Content-Type"] = "application/json";
+#if !UNITY_WEBGL
 			if (PlayFabSettings.CompressApiData)
 			{
 				reqContainer.RequestHeaders["Content-Encoding"] = "GZIP";
@@ -94,6 +95,7 @@ namespace PlayFab.Internal
 					reqContainer.Payload = memoryStream.ToArray();
 				}
 			}
+#endif
 			WWW www = new WWW(reqContainer.FullUrl, reqContainer.Payload, reqContainer.RequestHeaders);
 			Action<string> wwwSuccessCallback = delegate(string response)
 			{
@@ -161,10 +163,13 @@ namespace PlayFab.Internal
 					byte[] bytes = www.bytes;
 					bool flag = bytes != null && bytes[0] == 31 && bytes[1] == 139;
 					string obj = "Unexpected error: cannot decompress GZIP stream.";
+#if !UNITY_WEBGL
 					if (!flag && bytes != null)
+#endif
 					{
 						obj = Encoding.UTF8.GetString(bytes, 0, bytes.Length);
 					}
+#if !UNITY_WEBGL
 					if (flag)
 					{
 						MemoryStream stream = new MemoryStream(bytes);
@@ -186,6 +191,7 @@ namespace PlayFab.Internal
 						}
 					}
 					else
+#endif
 					{
 						wwwSuccessCallback(obj);
 					}

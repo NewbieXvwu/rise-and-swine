@@ -42,6 +42,7 @@ public class NetworkManager : Singleton<NetworkManager>
 
     private void OnApplicationFocus(bool focusStatus)
     {
+#if !UNITY_WEBGL
         this.hasFocus = focusStatus;
         if (focusStatus)
         {
@@ -69,10 +70,14 @@ public class NetworkManager : Singleton<NetworkManager>
             {
             }
         }
+#else
+        this.waitingCheck = false;
+#endif
     }
 
     public void CheckAccess(OnCheckResponseDelegate OnResponse)
     {
+#if !UNITY_WEBGL
         if (UnityEngine.Application.internetReachability == NetworkReachability.NotReachable)
         {
             OnResponse(false);
@@ -102,6 +107,9 @@ public class NetworkManager : Singleton<NetworkManager>
         {
             OnResponse(this.connected);
         }
+#else
+        OnResponse(true);
+#endif
     }
 
     public void UnsubscribeFromResponse(OnCheckResponseDelegate OnResponse)
@@ -111,6 +119,7 @@ public class NetworkManager : Singleton<NetworkManager>
 
     public void Update()
     {
+#if !UNITY_WEBGL
         if (this.waitingCheck && this.HasAddress && !this.resolvingConnectivity)
         {
             base.StartCoroutine(this.CheckAccess(15f));
@@ -142,6 +151,7 @@ public class NetworkManager : Singleton<NetworkManager>
             this.resolveThread = new Thread(new ThreadStart(this.ResolveIpAddress));
             this.resolveThread.Start();
         }
+#endif
     }
 
     private void ResolveIpAddress()
@@ -168,7 +178,32 @@ public class NetworkManager : Singleton<NetworkManager>
 
     private IEnumerator CheckAccess(float timeout)
     {
-        #if UNITY_WEBGL
+#if UNITY_WEBGL
+        if (!this.connected && this.OnNetworkChange != null)
+        {
+            this.OnNetworkChange(true);
+        }
+        if (this.OnCheckResponse != null)
+        {
+            this.OnCheckResponse(true);
+        }
+        this.connected = true;
+        this.OnCheckResponse = null;
+        this.resolvingConnectivity = false;
+        this.waitingCheck = false;
+        yield break;
+#else
+        float startTime = Time.realtimeSinceStartup;
+        this.resolvingConnectivity = true;
+        Ping ping = new Ping(this.ipAddress);
+        float timeLeft = timeout;
+        while (!ping.isDone && timeLeft > 0f)
+        {
+            yield return null;
+            timeLeft -= GameTime.RealTimeDelta;
+        }
+        if (ping.isDone && (float)ping.time > 0f)
+        {
             if (!this.connected && this.OnNetworkChange != null)
             {
                 this.OnNetworkChange(true);
@@ -181,52 +216,27 @@ public class NetworkManager : Singleton<NetworkManager>
             this.OnCheckResponse = null;
             this.resolvingConnectivity = false;
             this.waitingCheck = false;
-            yield break;
-        #else
-            float startTime = Time.realtimeSinceStartup;
-            this.resolvingConnectivity = true;
-            Ping ping = new Ping(this.ipAddress);
-            float timeLeft = timeout;
-            while (!ping.isDone && timeLeft > 0f)
-            {
-                yield return null;
-                timeLeft -= GameTime.RealTimeDelta;
-            }
-            if (ping.isDone && (float)ping.time > 0f)
-            {
-                if (!this.connected && this.OnNetworkChange != null)
-                {
-                    this.OnNetworkChange(true);
-                }
-                if (this.OnCheckResponse != null)
-                {
-                    this.OnCheckResponse(true);
-                }
-                this.connected = true;
-                this.OnCheckResponse = null;
-                this.resolvingConnectivity = false;
-                this.waitingCheck = false;
-            }
-            else if (this.hasFocus)
+        }
+        else if (this.hasFocus)
+        {
+            this.fallbackChecking = true;
+            base.StartCoroutine(this.WaitFallback());
+            this.fallbackThread = new Thread(new ThreadStart(this.FallbackResolveAccess));
+            this.fallbackThread.Start();
+        }
+        else
+        {
+            this.OnFocus = (Action)Delegate.Combine(this.OnFocus, new Action(delegate ()
             {
                 this.fallbackChecking = true;
                 base.StartCoroutine(this.WaitFallback());
                 this.fallbackThread = new Thread(new ThreadStart(this.FallbackResolveAccess));
                 this.fallbackThread.Start();
-            }
-            else
-            {
-                this.OnFocus = (Action)Delegate.Combine(this.OnFocus, new Action(delegate ()
-                {
-                    this.fallbackChecking = true;
-                    base.StartCoroutine(this.WaitFallback());
-                    this.fallbackThread = new Thread(new ThreadStart(this.FallbackResolveAccess));
-                    this.fallbackThread.Start();
-                }));
-            }
-            ping.DestroyPing();
-            yield break;
-        #endif
+            }));
+        }
+        ping.DestroyPing();
+        yield break;
+#endif
     }
 
     private IEnumerator WaitFallback()
