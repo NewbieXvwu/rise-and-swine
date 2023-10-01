@@ -72,4 +72,5 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]treamingAssets/aa/*
 
 # AssetBundles (the user can generate the bundles themselves :trollface:)
-/[Aa]ssets/[Ss]treamingAssets/AssetBundles/*
+/[Aa]ssets/AssetBundles/*
+/[Aa]ssets/[Ss]treaming[Aa]ssets/AssetBundles/*

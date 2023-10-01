@@ -131,33 +131,33 @@ public class Bundle : MonoBehaviour
         string path = bo.BundleLocation;
         if (!string.IsNullOrEmpty(path))
         {
-            #if UNITY_WEBGL && !UNITY_EDITOR
-                UnityWebRequest request = UnityWebRequestAssetBundle.GetAssetBundle(path);
-                yield return request.SendWebRequest();
+#if UNITY_WEBGL && !UNITY_EDITOR
+            UnityWebRequest request = UnityWebRequestAssetBundle.GetAssetBundle(path);
+            yield return request.SendWebRequest();
 
-                if (request.isNetworkError || request.isHttpError)
+            if (request.isNetworkError || request.isHttpError)
+            {
+                Debug.LogError(request.error);
+            }
+            else
+            {
+                bo.SetLoadedBundle(DownloadHandlerAssetBundle.GetContent(request));
+                if (onFinish != null) onFinish();
+            }
+#else
+            AssetBundleCreateRequest request = AssetBundle.LoadFromFileAsync(path);
+            yield return request;
+            AssetBundle assetBundle = request.assetBundle;
+            if (assetBundle != null)
+            {
+                assetBundle.name = bo.BundleId;
+                bo.SetLoadedBundle(assetBundle);
+                if (onFinish != null)
                 {
-                    Debug.LogError(request.error);
+                    onFinish();
                 }
-                else
-                {
-                    bo.SetLoadedBundle(DownloadHandlerAssetBundle.GetContent(request));
-                    if (onFinish != null) onFinish();
-                }
-            #else
-                AssetBundleCreateRequest request = AssetBundle.LoadFromFileAsync(path);
-                yield return request;
-                AssetBundle assetBundle = request.assetBundle;
-                if (assetBundle != null)
-                {
-                    assetBundle.name = bo.BundleId;
-                    bo.SetLoadedBundle(assetBundle);
-                    if (onFinish != null)
-                    {
-                        onFinish();
-                    }
-                }
-            #endif
+            }
+#endif
         }
         yield break;
     }

@@ -262,7 +262,19 @@ public class TimeManager : Singleton<TimeManager>
 
     public static int ConvertDateTime2Seconds(DateTime date)
     {
-        return (int)date.Subtract(new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
+        double value = date.Subtract(new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
+#if !UNITY_WEBGL
+        return (int)value;
+#else
+        try
+        {
+                return Convert.ToInt32(value);
+        }
+        catch (OverflowException ex)
+        {
+                return int.MinValue;
+        }
+#endif
     }
 
     private const float MAX_UPDATE_RATE = 5f;
