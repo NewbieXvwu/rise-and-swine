@@ -6,8 +6,7 @@ public class DeviceInfo
 	{
 		get
 		{
-			RuntimePlatform runtimePlatform = Application.platform;
-			return runtimePlatform == RuntimePlatform.IPhonePlayer || runtimePlatform == RuntimePlatform.Android;
+			return Input.touchSupported && Input.touchCount != 0; // * Input.touchCount is checked so that if there are no touches, mouse input will be used (this is assummed to be called on every update)
 		}
 	}
 
