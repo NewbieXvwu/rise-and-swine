@@ -12,7 +12,7 @@ PlayerSettings:
   targetDevice: 2
   useOnDemandResources: 0
   accelerometerFrequency: 60
-  companyName: Rovio
+  companyName: Rovio Entertainment Ltd.
   productName: Bad Piggies
   defaultCursor: {fileID: 2800000, guid: 5a430d141a817b8d455ecbecd38c4f70, type: 3}
   cursorHotspot: {x: 0, y: 0}
@@ -55,8 +55,8 @@ PlayerSettings:
   displayResolutionDialog: 1
   iosUseCustomAppBackgroundBehavior: 0
   iosAllowHTTPDownload: 1
-  allowedAutorotateToPortrait: 1
-  allowedAutorotateToPortraitUpsideDown: 1
+  allowedAutorotateToPortrait: 0
+  allowedAutorotateToPortraitUpsideDown: 0
   allowedAutorotateToLandscapeRight: 1
   allowedAutorotateToLandscapeLeft: 1
   useOSAutorotation: 1
@@ -121,6 +121,7 @@ PlayerSettings:
     16:10: 1
     16:9: 1
     Others: 1
+  bundleIdentifier: com.rovio.BadPiggiesHD
   bundleVersion: 2.3.6
   preloadedAssets: []
   metroInputSource: 0
