@@ -2,7 +2,7 @@
 
 Maintained fork of bad-piggies-original
 
-Currently tested platforms: PC, Mac & Linux Standalone, and WebGL.
+Currently tested platforms: PC, Mac & Linux Standalone, Android, and WebGL.
 
 # Building
 
