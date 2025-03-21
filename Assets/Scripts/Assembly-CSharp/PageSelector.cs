@@ -153,18 +153,18 @@ public class PageSelector : MonoBehaviour
 				{
 					UserSettings.SetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", this.m_page);
 				}
-				if (!DeviceInfo.UsesTouchInput)
+				if (!Singleton<InputManager>.Instance.UsesTouchInput)
 				{
 					this.m_rightScroll.SetActive(true);
 					this.m_leftScroll.SetActive(true);
 				}
 			}
-			else if (!DeviceInfo.UsesTouchInput)
+			else if (!Singleton<InputManager>.Instance.UsesTouchInput)
 			{
 				this.m_rightScroll.SetActive(false);
 				this.m_leftScroll.SetActive(false);
 			}
-			if (!DeviceInfo.UsesTouchInput)
+			if (!Singleton<InputManager>.Instance.UsesTouchInput)
 			{
 				if (this.CurrentPage == 0)
 				{
@@ -195,7 +195,7 @@ public class PageSelector : MonoBehaviour
 			float num2 = vector2.x - vector.x;
 			this.m_scrollPivot.transform.localPosition = new Vector3(Mathf.Clamp(this.m_scrollPivot.transform.localPosition.x + num2, this.m_rightDragLimit, this.m_leftDragLimit), this.m_scrollPivot.transform.localPosition.y, this.m_scrollPivot.transform.localPosition.z);
 			Vector3 vector3 = this.m_hudCamera.ScreenToWorldPoint(this.m_initialInputPos);
-			if (!DeviceInfo.UsesTouchInput && Mathf.Abs(vector2.x - vector3.x) > 0.2f)
+			if (!Singleton<InputManager>.Instance.UsesTouchInput && Mathf.Abs(vector2.x - vector3.x) > 0.2f)
 			{
 				this.m_rightScroll.SetActive(false);
 				this.m_leftScroll.SetActive(false);
@@ -311,7 +311,7 @@ public class PageSelector : MonoBehaviour
 		}
 		this.m_rightDragLimit = -this.m_hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width * this.m_pageCount) - this.EdgeMargin, 0f, 0f)).x;
 		this.m_leftDragLimit = -this.m_hudCamera.ScreenToWorldPoint(new Vector3(this.EdgeMargin, 0f, 0f)).x;
-		if (DeviceInfo.UsesTouchInput || this.m_pageCount <= 1)
+		if (Singleton<InputManager>.Instance.UsesTouchInput || this.m_pageCount <= 1)
 		{
 			this.m_leftScroll.SetActive(false);
 			this.m_rightScroll.SetActive(false);

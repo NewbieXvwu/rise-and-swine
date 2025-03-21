@@ -142,8 +142,6 @@ public class ConstructionUI : WPFMonoBehaviour
 		int num = 0;
 		int num2 = 0;
 		int num3 = 0;
-		this.m_useDragOffset = (DeviceInfo.UsesTouchInput && !Singleton<BuildCustomizationLoader>.Instance.IsHDVersion);
-		this.m_allowDragPlacement = !DeviceInfo.UsesTouchInput;
 		foreach (GameObject gameObject in WPFMonoBehaviour.gameData.m_parts)
 		{
 			Transform transform = gameObject.transform;
@@ -274,6 +272,9 @@ public class ConstructionUI : WPFMonoBehaviour
 
 	private void Update()
 	{
+		this.m_useDragOffset = (Singleton<InputManager>.Instance.UsesTouchInput && !Singleton<BuildCustomizationLoader>.Instance.IsHDVersion);
+		this.m_allowDragPlacement = !Singleton<InputManager>.Instance.UsesTouchInput;
+
 		if (this.m_disableFunctionality)
 		{
 			return;
@@ -808,7 +809,7 @@ public class ConstructionUI : WPFMonoBehaviour
 			this.m_dragStarted = false;
 		}
 		float num = 1f;
-		if (DeviceInfo.UsesTouchInput)
+		if (Singleton<InputManager>.Instance.UsesTouchInput)
 		{
 			num = ((!this.m_useDragOffset) ? 10f : 20f);
 		}

@@ -163,7 +163,7 @@ public class IngameCamera : WPFMonoBehaviour
 		}
 		if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building)
 		{
-			if (!DeviceInfo.UsesTouchInput)
+			if (!Singleton<InputManager>.Instance.UsesTouchInput)
 			{
 				float num = Input.GetAxis("Mouse ScrollWheel") + this.m_keyZoomDelta;
 				if (num < 0f && !WPFMonoBehaviour.levelManager.ConstructionUI.IsDragging())
@@ -194,7 +194,7 @@ public class IngameCamera : WPFMonoBehaviour
 		}
 		if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.PreviewWhileBuilding)
 		{
-			if (!DeviceInfo.UsesTouchInput)
+			if (!Singleton<InputManager>.Instance.UsesTouchInput)
 			{
 				if (this.currentFOV <= 9f)
 				{
@@ -644,7 +644,7 @@ public class IngameCamera : WPFMonoBehaviour
 		{
 			return Vector3.zero;
 		}
-		if (!DeviceInfo.UsesTouchInput)
+		if (!Singleton<InputManager>.Instance.UsesTouchInput)
 		{
 			Vector3 vector = WPFMonoBehaviour.ScreenToZ0(this.m_panStartPosition) - WPFMonoBehaviour.ScreenToZ0(Input.mousePosition);
 			this.m_panStartPosition = Input.mousePosition;
@@ -707,7 +707,7 @@ public class IngameCamera : WPFMonoBehaviour
 		{
 			return 0f;
 		}
-		if (DeviceInfo.UsesTouchInput)
+		if (Singleton<InputManager>.Instance.UsesTouchInput)
 		{
 			if (Input.touchCount != 2)
 			{
@@ -766,7 +766,7 @@ public class IngameCamera : WPFMonoBehaviour
 
 	private void DoPanning()
 	{
-		if (DeviceInfo.UsesTouchInput)
+		if (Singleton<InputManager>.Instance.UsesTouchInput)
 		{
 			if (Input.touchCount == 1)
 			{
