@@ -156,7 +156,7 @@ public class Button : Widget
 		if (this.animate)
 		{
 			bool flag = !this.down && this.mouseOver;
-			if (DeviceInfo.UsesTouchInput)
+			if (Singleton<InputManager>.Instance.UsesTouchInput)
 			{
 				flag = (this.down || this.mouseOver);
 			}

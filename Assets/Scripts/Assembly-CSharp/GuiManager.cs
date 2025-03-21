@@ -243,7 +243,7 @@ public class GuiManager : Singleton<GuiManager>
 		{
 			return;
 		}
-		if (DeviceInfo.UsesTouchInput)
+		if (Singleton<InputManager>.Instance.UsesTouchInput)
 		{
 			this.TouchInput();
 		}

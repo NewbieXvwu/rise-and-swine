@@ -175,12 +175,13 @@ public class LevelSelector : WPFMonoBehaviour
 		this.m_buttonGrid = base.transform.Find("ButtonGrid").GetComponent<ButtonGrid>();
 		this.m_currentScreenWidth = Screen.width;
 		this.m_currentScreenHeight = Screen.height;
+		this.m_currentUsesTouchInput = Singleton<InputManager>.Instance.UsesTouchInput;
 		this.m_page = Mathf.Min(this.m_page, this.m_pageCount);
 		Singleton<GameManager>.Instance.OpenEpisode(this);
 		this.CreateButtons();
 		this.CreatePageDots();
 		this.LayoutButtons(this.m_page);
-		if (DeviceInfo.UsesTouchInput)
+		if (Singleton<InputManager>.Instance.UsesTouchInput)
 		{
 			this.m_leftScroll.SetActive(false);
 			this.m_rightScroll.SetActive(false);
@@ -566,7 +567,7 @@ public class LevelSelector : WPFMonoBehaviour
 
 	private void Update()
 	{
-		if (this.m_currentScreenWidth != Screen.width || this.m_currentScreenHeight != Screen.height)
+		if (this.m_currentScreenWidth != Screen.width || this.m_currentScreenHeight != Screen.height || this.m_currentUsesTouchInput != Singleton<InputManager>.Instance.UsesTouchInput)
 		{
 			this.LayoutButtons(this.m_page);
 			this.m_currentScreenWidth = Screen.width;
@@ -583,18 +584,18 @@ public class LevelSelector : WPFMonoBehaviour
 				{
 					UserSettings.SetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", this.m_page);
 				}
-				if (!DeviceInfo.UsesTouchInput)
+				if (!Singleton<InputManager>.Instance.UsesTouchInput)
 				{
 					this.m_rightScroll.SetActive(true);
 					this.m_leftScroll.SetActive(true);
 				}
 			}
-			else if (!DeviceInfo.UsesTouchInput)
+			else if (!Singleton<InputManager>.Instance.UsesTouchInput)
 			{
 				this.m_rightScroll.SetActive(false);
 				this.m_leftScroll.SetActive(false);
 			}
-			if (!DeviceInfo.UsesTouchInput)
+			if (!Singleton<InputManager>.Instance.UsesTouchInput)
 			{
 				if (this.CurrentPage == 0)
 				{
@@ -625,7 +626,7 @@ public class LevelSelector : WPFMonoBehaviour
 			float num = vector2.x - vector.x;
 			this.m_buttonGrid.transform.localPosition = new Vector3(Mathf.Clamp(this.m_buttonGrid.transform.localPosition.x + num, this.m_rightDragLimit, this.m_leftDragLimit), this.m_buttonGrid.transform.localPosition.y, this.m_buttonGrid.transform.localPosition.z);
 			Vector3 vector3 = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(this.m_initialInputPos);
-			if (!DeviceInfo.UsesTouchInput && Mathf.Abs(vector2.x - vector3.x) > 0.2f)
+			if (!Singleton<InputManager>.Instance.UsesTouchInput && Mathf.Abs(vector2.x - vector3.x) > 0.2f)
 			{
 				this.m_rightScroll.SetActive(false);
 				this.m_leftScroll.SetActive(false);
@@ -1036,6 +1037,8 @@ public class LevelSelector : WPFMonoBehaviour
 	private int m_currentScreenWidth;
 
 	private int m_currentScreenHeight;
+
+	private bool m_currentUsesTouchInput;
 
 	private bool m_isIapOpen;
 

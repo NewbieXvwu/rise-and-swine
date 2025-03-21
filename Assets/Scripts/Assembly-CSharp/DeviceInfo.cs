@@ -6,7 +6,7 @@ public class DeviceInfo
 	{
 		get
 		{
-			return Input.touchSupported && Input.touchCount != 0; // * Input.touchCount is checked so that if there are no touches, mouse input will be used (this is assummed to be called on every update)
+			return Singleton<InputManager>.Instance.UsesTouchInput;
 		}
 	}
 
