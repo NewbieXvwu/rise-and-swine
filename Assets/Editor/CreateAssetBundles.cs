@@ -1,35 +1,55 @@
-﻿using UnityEditor;
+using System;
 using System.IO;
+using UnityEditor;
+using UnityEngine;
 
 public class CreateAssetBundles
 {
-	[MenuItem("Assets/Build AssetBundles")]
-	static void BuildAllAssetBundles()
-	{
-		string outputDirectory = "Assets/AssetBundles";
-		BuildTarget buildTarget = EditorUserBuildSettings.activeBuildTarget;
-		BuildAssetBundleOptions flags = BuildAssetBundleOptions.None;
-		if (buildTarget == BuildTarget.WebGL) flags |= BuildAssetBundleOptions.ChunkBasedCompression;
+    [MenuItem("Assets/Build AssetBundles")]
+    private static void BuildAllAssetBundles()
+    {
+        const string outputDirectory = "Assets/AssetBundles";
+        AssetBundleManifest manifest = Build(outputDirectory, EditorUserBuildSettings.activeBuildTarget);
+        foreach (string bundleName in manifest.GetAllAssetBundles())
+        {
+            string destinationName = GetFileName(bundleName);
+            if (bundleName == destinationName)
+                continue;
 
-		if (!Directory.Exists(outputDirectory)) Directory.CreateDirectory(outputDirectory);
+            string source = Path.Combine(outputDirectory, bundleName);
+            string destination = Path.Combine(outputDirectory, destinationName);
+            string temporaryPath = source + ".rename";
+            File.Move(source, temporaryPath);
+            File.Delete(destination);
+            File.Move(temporaryPath, destination);
+        }
+    }
 
-		BuildPipeline.BuildAssetBundles(outputDirectory, flags, buildTarget);
+    internal static AssetBundleManifest Build(string outputDirectory, BuildTarget target)
+    {
+        Directory.CreateDirectory(outputDirectory);
+        BuildAssetBundleOptions options = target == BuildTarget.WebGL
+            ? BuildAssetBundleOptions.ChunkBasedCompression
+            : BuildAssetBundleOptions.None;
+        AssetBundleManifest manifest = BuildPipeline.BuildAssetBundles(outputDirectory, options, target);
+        if (manifest == null || manifest.GetAllAssetBundles().Length == 0)
+            throw new InvalidOperationException("Unity did not generate any asset bundles.");
 
-		// HACK: Rename asset bundles to have the correct casing (temporary solution for until I know why the filenames are lowercase)
-		foreach (string filepath in Directory.EnumerateFiles(outputDirectory))
-		{
+        return manifest;
+    }
 
-			string extension = Path.GetExtension(filepath);
-			if (extension != ".unity3d") continue;
-			string name = Path.GetFileNameWithoutExtension(filepath);
-			string[] parts = name.Split('_');
-			for (int i = 0; i < parts.Length; i++) parts[i] = char.ToUpperInvariant(parts[i][0]) + parts[i].Substring(1).ToLowerInvariant();
-			string fixedName = string.Join("_", parts);
-			if (name != fixedName)
-			{
-				string dirpath = Path.GetDirectoryName(filepath);
-				File.Move(filepath, dirpath + "/" + fixedName + extension);
-			}
-		}
-	}
+    internal static string GetFileName(string bundleName)
+    {
+        if (!bundleName.EndsWith(".unity3d", StringComparison.Ordinal))
+            return bundleName;
+
+        string[] parts = Path.GetFileNameWithoutExtension(bundleName).Split('_');
+        for (int i = 0; i < parts.Length; i++)
+        {
+            if (parts[i].Length > 0)
+                parts[i] = char.ToUpperInvariant(parts[i][0]) + parts[i].Substring(1).ToLowerInvariant();
+        }
+
+        return string.Join("_", parts) + ".unity3d";
+    }
 }

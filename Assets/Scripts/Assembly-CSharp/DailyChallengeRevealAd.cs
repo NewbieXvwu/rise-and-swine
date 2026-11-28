@@ -177,7 +177,7 @@ public class DailyChallengeRevealAd : MonoBehaviour
 	{
 		if (this.adReady)
 		{
-			DailyChallengeRevealAd.buttonId = new int?(base.GetInstanceID());
+			DailyChallengeRevealAd.buttonId = base.GetEntityId();
 			this.watching = true;
 			this.adReward.Play();
 		}
@@ -243,7 +243,7 @@ public class DailyChallengeRevealAd : MonoBehaviour
 
 	private void OnAdFinished()
 	{
-		if (DailyChallengeRevealAd.buttonId == base.GetInstanceID())
+		if (DailyChallengeRevealAd.buttonId == base.GetEntityId())
 		{
 			this.adReward.Dispose();
 			this.EnableLevelButton();
@@ -260,7 +260,7 @@ public class DailyChallengeRevealAd : MonoBehaviour
 	private void OnConfirmationFailed()
 	{
 		this.watching = false;
-		if (DailyChallengeRevealAd.buttonId != base.GetInstanceID())
+		if (DailyChallengeRevealAd.buttonId != base.GetEntityId())
 		{
 			return;
 		}
@@ -308,7 +308,7 @@ public class DailyChallengeRevealAd : MonoBehaviour
 		yield break;
 	}
 
-	private static int? buttonId;
+	private static EntityId? buttonId;
 
 	private static TextDialog videoNotFoundDialog;
 

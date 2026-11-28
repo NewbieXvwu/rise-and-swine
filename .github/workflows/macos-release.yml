@@ -1,0 +1,109 @@
+name: macOS Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/macos-release.yml'
+      - 'Assets/**'
+      - 'Packages/**'
+      - 'ProjectSettings/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-release
+
+jobs:
+  build:
+    name: Build arm64 and M5
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the M5 compiler target
+        shell: bash
+        run: |
+          xcodebuild -version
+          printf 'int main(void) { return 0; }\n' |
+            xcrun clang -target arm64-apple-macos12 -mcpu=apple-m5 -x c -c - -o "$RUNNER_TEMP/m5-probe.o"
+
+      - name: Check Unity activation settings
+        shell: bash
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [[ -z "$UNITY_LICENSE" && ( -z "$UNITY_EMAIL" || -z "$UNITY_PASSWORD" ) ]]; then
+            echo "::error::Configure UNITY_EMAIL and UNITY_PASSWORD for Unity Personal, add UNITY_SERIAL for a serial license, or provide a supported UNITY_LICENSE file."
+            exit 1
+          fi
+
+      - name: Build both apps
+        uses: game-ci/unity-builder@v6.0.0
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          cliVersion: v0.1.77
+          targetPlatform: StandaloneOSX
+          buildMethod: MacReleaseBuild.Build
+          versioning: None
+          customParameters: -accept-apiupdate
+
+      - name: Package the macOS apps
+        shell: bash
+        run: |
+          mkdir -p dist
+          for variant in arm64 arm64-m5; do
+            app="Builds/$variant/Rise and Swine.app"
+            executable="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")"
+            archs="$(lipo -archs "$app/Contents/MacOS/$executable")"
+            if [[ "$archs" != arm64 ]]; then
+              echo "::error::$variant produced $archs instead of arm64"
+              exit 1
+            fi
+            ditto -c -k --sequesterRsrc --keepParent "$app" "dist/rise-and-swine-macos-$variant.zip"
+          done
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: macos-release
+          path: dist/*.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: macos-release
+          path: dist
+
+      - name: Publish both archives
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="macos-${GITHUB_RUN_ID}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" --clobber dist/*.zip
+          else
+            gh release create "$tag" dist/*.zip --target "$GITHUB_SHA" \
+              --title "macOS arm64 and M5 · Build $GITHUB_RUN_NUMBER" \
+              --notes 'Choose arm64 for Apple Silicon or arm64-m5 for Apple M5. The M5 build targets Apple M5 when compiling the game scripts through IL2CPP.'
+          fi

@@ -18,7 +18,7 @@ namespace Spine.Unity.Modules
 				try
 				{
 					Texture2D texture = sprite.texture;
-					int instanceID = texture.GetInstanceID();
+					EntityId instanceID = texture.GetEntityId();
 					if (!SpriteAttachmentLoader.premultipliedAtlasIds.Contains(instanceID))
 					{
 						Color[] pixels = texture.GetPixels();
@@ -46,7 +46,7 @@ namespace Spine.Unity.Modules
 		{
 			RegionAttachment regionAttachment = new RegionAttachment(name);
 			Texture2D texture = this.sprite.texture;
-			int instanceID = texture.GetInstanceID();
+			EntityId instanceID = texture.GetEntityId();
 			AtlasRegion atlasRegion;
 			if (!SpriteAttachmentLoader.atlasTable.TryGetValue(instanceID, out atlasRegion))
 			{
@@ -118,9 +118,9 @@ namespace Spine.Unity.Modules
 			return (value - a) / (b - a);
 		}
 
-		public static Dictionary<int, AtlasRegion> atlasTable = new Dictionary<int, AtlasRegion>();
+		public static Dictionary<EntityId, AtlasRegion> atlasTable = new Dictionary<EntityId, AtlasRegion>();
 
-		public static List<int> premultipliedAtlasIds = new List<int>();
+		public static List<EntityId> premultipliedAtlasIds = new List<EntityId>();
 
 		private UnityEngine.Sprite sprite;
 
