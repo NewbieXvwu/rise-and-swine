@@ -1,0 +1,155 @@
+name: Benchmark macOS build caches
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/benchmark-macos-cache.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-release
+
+jobs:
+  cold:
+    name: Cold compiler and editor caches
+    runs-on: macos-26
+    timeout-minutes: 65
+    steps: &benchmark
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select Unity import cache
+        id: import-key
+        shell: bash
+        run: |
+          set -euo pipefail
+          editor="$(awk '/^m_EditorVersion:/ {print $2}' ProjectSettings/ProjectVersion.txt)"
+          packages="$(git rev-parse HEAD:Packages)"
+          settings="$(git rev-parse HEAD:ProjectSettings)"
+          assets="$(git rev-parse HEAD:Assets)"
+          prefix="unity-import-v1-${RUNNER_OS}-${RUNNER_ARCH}-macos26-StandaloneOSX-arm64-m5-${editor}-${packages}-${settings}-"
+          printf 'prefix=%s\nkey=%s%s\n' "$prefix" "$prefix" "$assets" >> "$GITHUB_OUTPUT"
+
+      # Only import databases and content-addressed imports. The editor
+      # reimports changed assets after a prefix hit. IL2CPP, native builds,
+      # downloaded apps, licensing and user configuration stay outside.
+      - name: Cache Unity asset imports
+        id: unity-cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            Library/Artifacts
+            Library/ArtifactDB
+            Library/SourceAssetDB
+            Library/ShaderCache
+          key: ${{ steps.import-key.outputs.key }}
+          restore-keys: |
+            ${{ steps.import-key.outputs.prefix }}
+
+      - name: Set up identical release compiler
+        run: bash .github/scripts/setup-macos-llvm.sh
+
+      - name: Identify the exact editor and build environment
+        id: keys
+        run: |
+          set -euo pipefail
+          editor="$(awk '/^m_EditorVersion:/ {print $2}' ProjectSettings/ProjectVersion.txt)"
+          rev="$(awk '/^m_EditorVersionWithRevision:/ {gsub(/[()]/,"",$3); print $3}' ProjectSettings/ProjectVersion.txt)"
+          xcode="$(xcodebuild -version | tr '\n ' '--')"
+          sdk="$(xcrun --sdk macosx --show-sdk-version)"
+          llvm="$(brew list --versions llvm | tr ' ' '-')"
+          os="$(sw_vers -buildVersion)"
+          echo "editor=/Applications/Unity/Hub/Editor/$editor/Unity.app" >> "$GITHUB_OUTPUT"
+          echo "editor-key=experiment-editor-v1-$GITHUB_RUN_ID-$RUNNER_ARCH-$os-$editor-$rev" >> "$GITHUB_OUTPUT"
+          echo "bee-key=experiment-bee-v1-$GITHUB_RUN_ID-$RUNNER_ARCH-$os-$xcode-$sdk-$llvm-$editor-$rev-StandaloneOSX-apple-m1-apple-m5" >> "$GITHUB_OUTPUT"
+          echo "BEE_CACHE_DIRECTORY=$RUNNER_TEMP/unity-bee-cache" >> "$GITHUB_ENV"
+          sudo mkdir -p /Applications/Unity/Hub/Editor
+          sudo chown "$(id -u):$(id -g)" /Applications/Unity/Hub/Editor
+
+      - name: Restore the installed editor before activation
+        uses: actions/cache/restore@v6.1.0
+        id: editor-cache
+        with:
+          path: ${{ steps.keys.outputs.editor }}
+          key: ${{ steps.keys.outputs.editor-key }}
+
+      - name: Install Unity and macOS IL2CPP from Unity
+        if: steps.editor-cache.outputs.cache-hit != 'true'
+        run: /usr/bin/time -p bash .github/scripts/unity-macos.sh install
+
+      - name: Confirm editor cache size fits within budget
+        id: editor-size
+        env:
+          EDITOR_APP: ${{ steps.keys.outputs.editor }}
+        run: |
+          kib="$(du -sk "$EDITOR_APP" | cut -f1)"
+          echo "Installed editor and IL2CPP: $kib KiB"
+          if (( kib < 7 * 1024 * 1024 )); then echo "fits=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Save the clean editor before any license activation
+        if: github.job == 'cold' && steps.editor-cache.outputs.cache-hit != 'true' && steps.editor-size.outputs.fits == 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ steps.keys.outputs.editor }}
+          key: ${{ steps.keys.outputs.editor-key }}
+
+      - name: Restore the isolated Unity machine-level Bee cache
+        uses: actions/cache/restore@v6.1.0
+        id: bee-cache
+        with:
+          path: ${{ env.BEE_CACHE_DIRECTORY }}
+          key: ${{ steps.keys.outputs.bee-key }}
+
+      - name: Activate Unity
+        id: activate
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: bash .github/scripts/unity-macos.sh activate
+
+      - name: Build both apps
+        run: /usr/bin/time -p bash .github/scripts/unity-macos.sh build
+
+      - name: Return the Unity license
+        if: always() && steps.activate.outcome == 'success'
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: bash .github/scripts/unity-macos.sh return-license
+
+      - name: Save only Unity's machine-level Bee cache
+        if: github.job == 'cold' && steps.bee-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ env.BEE_CACHE_DIRECTORY }}
+          key: ${{ steps.keys.outputs.bee-key }}
+
+      - name: Verify both newly built apps and run the generic app
+        run: |
+          for v in arm64 arm64-m5; do
+            app="Builds/$v/Rise and Swine.app"
+            name="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")"
+            bin="$app/Contents/MacOS/$name"
+            [[ -x "$bin" && "$(lipo -archs "$bin")" == arm64 ]]
+            if [[ "$v" == arm64-m5 ]]; then continue; fi
+            log="$RUNNER_TEMP/cache-smoke.log"
+            "$bin" -batchmode -nographics -logFile "$log" &
+            pid=$!
+            sleep 20
+            kill -0 "$pid"
+            kill "$pid"
+            wait "$pid" || true
+            grep -F 'Initialize engine version' "$log"
+          done
+
+  warm:
+    name: Warm compiler and editor caches
+    needs: cold
+    runs-on: macos-26
+    timeout-minutes: 65
+    steps: *benchmark
