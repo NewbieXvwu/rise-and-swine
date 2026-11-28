@@ -65,6 +65,17 @@ case "${1:-}" in
         echo "Unity activation completed."
         ;;
     build)
+        # Unity 6000.6's old intrinsics use ::llabs without including the
+        # standard header that declares it. Apple's SDK + upstream LLVM no
+        # longer pull that declaration in transitively when building the PCH.
+        # Only change the freshly installed runner header; keep all flags,
+        # generated game sources and the native M1/M5 targets intact.
+        header="$unity_app/Contents/Resources/Scripting/il2cpp/libil2cpp/codegen/il2cpp-codegen-oldintrinsics.h"
+        if grep -q 'llabs(' "$header" && ! grep -Eq '^# *include *[<"]stdlib\.h[>"]' "$header"; then
+            sudo /usr/bin/sed -i '' '1i\
+#include <stdlib.h>
+' "$header"
+        fi
         "$editor" -batchmode -nographics -quit -accept-apiupdate -logFile - \
             -projectPath "$PWD" -buildTarget StandaloneOSX -executeMethod MacReleaseBuild.Build
         ;;
