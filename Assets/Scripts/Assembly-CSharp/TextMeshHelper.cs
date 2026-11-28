@@ -14,7 +14,10 @@ public class TextMeshHelper : MonoBehaviour
 
 	public static bool UsesKanjiCharacters()
 	{
-		return Singleton<Localizer>.Instance.CurrentLocale.Equals("zh-CN") || Singleton<Localizer>.Instance.CurrentLocale.Equals("ja-JP");
+		// zh-TW too: it was missing here, so Traditional Chinese text was wrapped
+		// on spaces (i.e. not at all) and "Day {0}" was not formatted.
+		string currentLocale = Singleton<Localizer>.Instance.CurrentLocale;
+		return currentLocale.StartsWith("zh") || currentLocale.Equals("ja-JP");
 	}
 
 	public static void Wrap(TextMesh[] textMesh, int maxCharactersOnRow)
@@ -39,34 +42,18 @@ public class TextMeshHelper : MonoBehaviour
 			return;
 		}
 		string text = textMesh.text;
-		text = text.Replace("\n", " ");
-		text = text.Replace("\r", " ");
+		// Chinese and Japanese do not separate words with spaces, so a manual
+		// line break there must not turn into a stray space.
+		string newValue = (!TextMeshHelper.UsesKanjiCharacters()) ? " " : string.Empty;
+		text = text.Replace("\r\n", "\n");
+		text = text.Replace("\n", newValue);
+		text = text.Replace("\r", newValue);
 		StringBuilder stringBuilder = new StringBuilder();
 		int num = 0;
 		bool flag = false;
 		if (TextMeshHelper.UsesKanjiCharacters())
 		{
-			for (int i = 0; i < text.Length; i++)
-			{
-				if (!flag && text[i].Equals('<'))
-				{
-					flag = true;
-				}
-				if (!flag)
-				{
-					num++;
-					if (num > maxCharactersOnRow)
-					{
-						num = 0;
-						stringBuilder.Append('\n');
-					}
-				}
-				else if (text[i].Equals('>'))
-				{
-					flag = false;
-				}
-				stringBuilder.Append(text[i]);
-			}
+			TextMeshHelper.WrapCjk(text, maxCharactersOnRow, stringBuilder);
 		}
 		else
 		{
@@ -136,6 +123,98 @@ public class TextMeshHelper : MonoBehaviour
 		}
 		textMesh.text = stringBuilder.ToString();
 	}
+
+	// Chinese / Japanese line breaking. Instead of cutting after every N
+	// characters it follows the usual typesetting rules: closing punctuation
+	// never starts a line and opening punctuation never ends one, runs of Latin
+	// letters / digits ("1000", "TNT", "{0}") are not split, half-width
+	// characters count as half a column, spaces at a line start are dropped and
+	// rich-text tags take no room.
+	private static void WrapCjk(string text, int maxColumns, StringBuilder output)
+	{
+		List<string> list = new List<string>();
+		int i = 0;
+		while (i < text.Length)
+		{
+			char c = text[i];
+			int num = i + 1;
+			if (c == '<')
+			{
+				int num2 = text.IndexOf('>', i);
+				num = ((num2 >= 0) ? (num2 + 1) : text.Length);
+			}
+			else if (TextMeshHelper.IsWordChar(c))
+			{
+				while (num < text.Length && TextMeshHelper.IsWordChar(text[num]))
+				{
+					num++;
+				}
+			}
+			list.Add(text.Substring(i, num - i));
+			i = num;
+		}
+		float num3 = 0f;
+		bool flag = true;
+		for (int j = 0; j < list.Count; j++)
+		{
+			string text2 = list[j];
+			float num4 = TextMeshHelper.CjkWidth(text2);
+			if (text2 == " " && flag)
+			{
+				continue;
+			}
+			bool flag2 = text2.Length == 1 && TextMeshHelper.NoLineStart.IndexOf(text2[0]) >= 0;
+			// Keep an opening bracket together with what follows it.
+			float num5 = num4;
+			if (text2.Length == 1 && TextMeshHelper.NoLineEnd.IndexOf(text2[0]) >= 0 && j + 1 < list.Count)
+			{
+				num5 += TextMeshHelper.CjkWidth(list[j + 1]);
+			}
+			if (!flag && !flag2 && num3 + num5 > (float)maxColumns)
+			{
+				while (output.Length > 0 && output[output.Length - 1] == ' ')
+				{
+					output.Length--;
+				}
+				output.Append('\n');
+				num3 = 0f;
+				flag = true;
+				if (text2 == " ")
+				{
+					continue;
+				}
+			}
+			output.Append(text2);
+			num3 += num4;
+			if (num4 > 0f)
+			{
+				flag = false;
+			}
+		}
+	}
+
+	private static bool IsWordChar(char c)
+	{
+		return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '{' || c == '}' || c == '[' || c == ']' || c == '_' || c == '.' || c == ',' || c == '%' || c == '+' || c == '-' || c == '\'' || c == '&';
+	}
+
+	private static float CjkWidth(string token)
+	{
+		if (token.Length > 0 && token[0] == '<')
+		{
+			return 0f;
+		}
+		float num = 0f;
+		for (int i = 0; i < token.Length; i++)
+		{
+			num += ((token[i] >= '\u2e80') ? 1f : 0.5f);
+		}
+		return num;
+	}
+
+	private const string NoLineStart = "，。、！？；：）」』》〉】〕…—·%,.!?;:)]}ー々～";
+
+	private const string NoLineEnd = "（「『《〈【〔([{";
 
 	public static void UpdateTextMeshes(TextMesh[] textMeshes, string text, bool refreshTranslations = false)
 	{

@@ -113,7 +113,8 @@ public class PageScroller : MonoBehaviour
 				}
 			}
 		}
-		if (!pointer.down && !pointer.dragging)
+		this.HandleTrackpad();
+		if (!pointer.down && !pointer.dragging && !this.m_trackpadSwipe.Active)
 		{
 			Vector3 targetPosition = this.GetTargetPosition(this.m_page);
 			if (Vector3.SqrMagnitude(targetPosition - this.m_scrollPivot.localPosition) > 1E-05f)
@@ -122,6 +123,40 @@ public class PageScroller : MonoBehaviour
 			}
 		}
 	}
+
+	// Shop pages: two-finger swipes follow the fingers and settle on a page,
+	// a mouse wheel steps one page per notch.
+	private void HandleTrackpad()
+	{
+		if (LootCrateOpenDialog.DialogOpen || TextDialog.DialogOpen || this.m_hudCamera == null)
+		{
+			return;
+		}
+		bool flag;
+		float num = this.m_trackpadSwipe.Update(out flag);
+		if (num != 0f)
+		{
+			float num2 = num * 2f * this.m_hudCamera.orthographicSize / (float)Screen.height;
+			this.m_scrollPivot.localPosition = new Vector3(this.m_scrollPivot.localPosition.x + num2, this.m_scrollPivot.localPosition.y, this.m_scrollPivot.localPosition.z);
+		}
+		int num3 = 0;
+		if (flag)
+		{
+			num3 = this.m_trackpadSwipe.PageStep();
+		}
+		else if (!TrackpadInput.IsPreciseScroll && !Singleton<InputManager>.Instance.UsesTouchInput && !GuiManager.PointerGrabbed)
+		{
+			num3 = this.m_scrollPager.Feed(TrackpadInput.ScrollDelta);
+		}
+		if (num3 != 0)
+		{
+			this.ScrollToPage(Mathf.Clamp(this.m_page + num3, 0, this.m_pageCount - 1));
+		}
+	}
+
+	private readonly TrackpadSwipe m_trackpadSwipe = new TrackpadSwipe();
+
+	private readonly ScrollPager m_scrollPager = new ScrollPager();
 
 	[SerializeField]
 	private Transform m_scrollPivot;

@@ -129,7 +129,33 @@ public class EpisodeSelector : MonoBehaviour
 		{
 			return;
 		}
-		if (!this.m_interacting)
+		// Two-finger trackpad swipe: the pages follow the fingers like a mouse
+		// drag and settle on the next / previous page when the fingers lift.
+		bool flagSwipeEnded;
+		float num0 = this.m_trackpadSwipe.Update(out flagSwipeEnded);
+		if (num0 != 0f && !this.m_interacting)
+		{
+			float num00 = num0 * 2f * this.m_hudCamera.orthographicSize / (float)Screen.height;
+			this.m_scrollPivot.transform.localPosition = new Vector3(Mathf.Clamp(this.m_scrollPivot.transform.localPosition.x + num00, this.m_rightDragLimit, this.m_leftDragLimit), this.m_scrollPivot.transform.localPosition.y, this.m_scrollPivot.transform.localPosition.z);
+			if (!Singleton<InputManager>.Instance.UsesTouchInput)
+			{
+				this.m_rightScroll.SetActive(false);
+				this.m_leftScroll.SetActive(false);
+			}
+		}
+		if (flagSwipeEnded && !this.m_interacting)
+		{
+			int num01 = this.m_trackpadSwipe.PageStep();
+			if (num01 > 0)
+			{
+				this.NextPage();
+			}
+			else if (num01 < 0)
+			{
+				this.PreviousPage();
+			}
+		}
+		if (!this.m_interacting && !this.m_trackpadSwipe.Active)
 		{
 			Vector3 a = new Vector3(-this.m_hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + Screen.width * this.m_page), 0f, 0f)).x, this.m_scrollPivot.transform.localPosition.y, this.m_scrollPivot.transform.localPosition.z);
 			this.m_scrollPivot.transform.position += (a - this.m_scrollPivot.transform.position) * Time.deltaTime * 4f;
@@ -373,6 +399,11 @@ public class EpisodeSelector : MonoBehaviour
 
 	private void HandleKeyListenerMouseScroll(Vector2 delta)
 	{
+		// Trackpad swipes are handled by m_trackpadSwipe; this is for wheels.
+		if (TrackpadInput.IsPreciseScroll)
+		{
+			return;
+		}
 		if (this.m_interacting || this.m_pageCount <= 1)
 		{
 			this.m_scrollPager.Reset();
@@ -447,4 +478,6 @@ public class EpisodeSelector : MonoBehaviour
 	private GameObject m_scrollPivot;
 
 	private readonly ScrollPager m_scrollPager = new ScrollPager();
+
+	private readonly TrackpadSwipe m_trackpadSwipe = new TrackpadSwipe();
 }
