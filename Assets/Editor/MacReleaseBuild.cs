@@ -14,6 +14,8 @@ public static class MacReleaseBuild
 
     public static void Build()
     {
+        UpgradeLegacyAssets();
+
         UnityEditor.OSXStandalone.UserBuildSettings.architecture = OSArchitecture.ARM64;
         UnityEditor.OSXStandalone.UserBuildSettings.createXcodeProject = false;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.IL2CPP);
@@ -48,6 +50,22 @@ public static class MacReleaseBuild
         {
             PlayerSettings.SetAdditionalIl2CppArgs(originalArguments);
         }
+    }
+
+    private static void UpgradeLegacyAssets()
+    {
+        // Unity loads old prefab, scene and mesh formats in the editor, but the
+        // player build requires those assets to be saved at a supported version.
+        string[] paths = AssetDatabase.GetAllAssetPaths()
+            .Where(path => path.StartsWith("Assets/", StringComparison.Ordinal))
+            .Where(path => path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase)
+                || path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase)
+                || (path.EndsWith(".asset", StringComparison.OrdinalIgnoreCase)
+                    && AssetDatabase.GetMainAssetTypeAtPath(path) == typeof(Mesh)))
+            .ToArray();
+
+        Debug.Log("Reserializing " + paths.Length + " prefab, scene and mesh assets before building.");
+        AssetDatabase.ForceReserializeAssets(paths, ForceReserializeAssetsOptions.ReserializeAssets);
     }
 
     private static void BuildPlayer(string variant, string[] scenes, string manifestPath, string compilerArguments)
