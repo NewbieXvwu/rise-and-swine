@@ -46,6 +46,16 @@ public class GuiManager : Singleton<GuiManager>
 		}
 	}
 
+	// True while a dialog has grabbed the pointer (GetPointer() returns an empty
+	// pointer then), i.e. when dragging the content behind it is not possible.
+	public static bool PointerGrabbed
+	{
+		get
+		{
+			return GuiManager.pointerGrabCount > 0;
+		}
+	}
+
 	public static Pointer GetPointer()
 	{
 		if (GuiManager.pointerGrabCount > 0)

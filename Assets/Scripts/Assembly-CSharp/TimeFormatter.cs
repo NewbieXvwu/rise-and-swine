@@ -83,15 +83,51 @@ public static class TimeFormatter
 
 	private static StringBuilder sb = new StringBuilder();
 
-	private static string hour = Singleton<Localizer>.Instance.Resolve("COMMON_HOUR", null).translation;
+	private static string hour
+	{
+		get
+		{
+			return Singleton<Localizer>.Instance.Resolve("COMMON_HOUR", null).translation;
+		}
+	}
 
-	private static string hours = Singleton<Localizer>.Instance.Resolve("COMMON_HOURS", null).translation;
+	private static string hours
+	{
+		get
+		{
+			return Singleton<Localizer>.Instance.Resolve("COMMON_HOURS", null).translation;
+		}
+	}
 
-	private static string minute = Singleton<Localizer>.Instance.Resolve("COMMON_MINUTE", null).translation;
+	private static string minute
+	{
+		get
+		{
+			return Singleton<Localizer>.Instance.Resolve("COMMON_MINUTE", null).translation;
+		}
+	}
 
-	private static string minutes = Singleton<Localizer>.Instance.Resolve("COMMON_MINUTES", null).translation;
+	private static string minutes
+	{
+		get
+		{
+			return Singleton<Localizer>.Instance.Resolve("COMMON_MINUTES", null).translation;
+		}
+	}
 
-	private static string second = Singleton<Localizer>.Instance.Resolve("COMMON_SECOND", null).translation;
+	private static string second
+	{
+		get
+		{
+			return Singleton<Localizer>.Instance.Resolve("COMMON_SECOND", null).translation;
+		}
+	}
 
-	private static string seconds = Singleton<Localizer>.Instance.Resolve("COMMON_SECONDS", null).translation;
+	private static string seconds
+	{
+		get
+		{
+			return Singleton<Localizer>.Instance.Resolve("COMMON_SECONDS", null).translation;
+		}
+	}
 }

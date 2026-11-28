@@ -30,7 +30,7 @@ public class CheatsUtility : WPFMonoBehaviour
 		{
 			text = "\n" + text;
 		}
-		this.textMesh.text = "Jolly good day, " + text;
+		this.textMesh.text = DebugText.T("Jolly good day, ") + DebugText.T(text);
 	}
 
 	private void DrawButton(string label, Action onClick)
@@ -43,7 +43,7 @@ public class CheatsUtility : WPFMonoBehaviour
 			}
 			GUILayout.BeginHorizontal(new GUILayoutOption[0]);
 		}
-		if (GUILayout.Button(label, new GUILayoutOption[]
+		if (GUILayout.Button(DebugText.T(label), new GUILayoutOption[]
 		{
 			GUILayout.Width(this.m_buttonWidth),
 			GUILayout.Height(this.m_buttonHeight)
@@ -716,13 +716,13 @@ public class CheatsUtility : WPFMonoBehaviour
 		GUILayout.EndScrollView();
 		GUI.Label(new Rect((float)Screen.width * 0.9f, (float)Screen.height * 0.93f, (float)Screen.width * 0.1f, (float)Screen.height * 0.1f), string.Concat(new string[]
 		{
-			"Debug \n(v",
+			DebugText.T("Debug ") + "\n(v",
 			Singleton<BuildCustomizationLoader>.Instance.ApplicationVersion,
 			" - ",
 			Singleton<BuildCustomizationLoader>.Instance.SVNRevisionNumber,
 			")"
 		}));
-		if (GUI.Button(new Rect((float)Screen.width * 0.2f, (float)Screen.height * 0.92f, (float)Screen.width * 0.6f, (float)Screen.height * 0.08f), "Back to Main Menu"))
+		if (GUI.Button(new Rect((float)Screen.width * 0.2f, (float)Screen.height * 0.92f, (float)Screen.width * 0.6f, (float)Screen.height * 0.08f), DebugText.T("Back to Main Menu")))
 		{
 			Singleton<GameManager>.Instance.LoadMainMenu(false);
 		}
