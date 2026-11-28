@@ -23,7 +23,7 @@ public class DeviceInfo
 		get
 		{
 			RuntimePlatform runtimePlatform = Application.platform;
-			return runtimePlatform == RuntimePlatform.OSXEditor || runtimePlatform == RuntimePlatform.OSXPlayer || runtimePlatform == RuntimePlatform.WindowsPlayer || runtimePlatform == RuntimePlatform.WindowsEditor;
+			return runtimePlatform == RuntimePlatform.OSXEditor || runtimePlatform == RuntimePlatform.OSXPlayer || runtimePlatform == RuntimePlatform.WindowsPlayer || runtimePlatform == RuntimePlatform.WindowsEditor || runtimePlatform == RuntimePlatform.LinuxPlayer || runtimePlatform == RuntimePlatform.LinuxEditor;
 		}
 	}
 

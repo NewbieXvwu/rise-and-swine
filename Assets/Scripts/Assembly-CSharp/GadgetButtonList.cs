@@ -25,6 +25,114 @@ public class GadgetButtonList : MonoBehaviour
 		this.PlaceButtons((float)Screen.width, (float)Screen.height);
 	}
 
+	private void OnEnable()
+	{
+		KeyListener.keyPressed += this.HandleKeyPressed;
+		KeyListener.keyReleased += this.HandleKeyReleased;
+	}
+
+	private void OnDisable()
+	{
+		KeyListener.keyPressed -= this.HandleKeyPressed;
+		KeyListener.keyReleased -= this.HandleKeyReleased;
+		this.ReleaseAllHotkeys();
+	}
+
+	// Keys 1-5 drive the gadget buttons in the order they appear on screen (left
+	// to right) and Space drives the engine (or the first gadget if there is no
+	// engine). The key behaves like a finger on the button: press on key down,
+	// release on key up, so toggle, press and hold buttons all keep their logic.
+	private void HandleKeyPressed(KeyCode key)
+	{
+		if (Singleton<InputManager>.Instance.UsesTouchInput || this.m_heldHotkeys.ContainsKey(key))
+		{
+			return;
+		}
+		GadgetButton gadgetButton = this.ButtonForHotkey(key);
+		if (gadgetButton == null)
+		{
+			return;
+		}
+		this.m_heldHotkeys[key] = gadgetButton;
+		gadgetButton.SendInput(new InputEvent(InputEvent.EventType.Press, this.ScreenPosition(gadgetButton)));
+	}
+
+	private void HandleKeyReleased(KeyCode key)
+	{
+		GadgetButton gadgetButton;
+		if (!this.m_heldHotkeys.TryGetValue(key, out gadgetButton))
+		{
+			return;
+		}
+		this.m_heldHotkeys.Remove(key);
+		this.ReleaseHotkeyButton(gadgetButton);
+	}
+
+	private void ReleaseAllHotkeys()
+	{
+		foreach (GadgetButton gadgetButton in this.m_heldHotkeys.Values)
+		{
+			this.ReleaseHotkeyButton(gadgetButton);
+		}
+		this.m_heldHotkeys.Clear();
+	}
+
+	private void ReleaseHotkeyButton(GadgetButton button)
+	{
+		if (button == null)
+		{
+			return;
+		}
+		Vector3 position = this.ScreenPosition(button);
+		button.SendInput(new InputEvent(InputEvent.EventType.Release, position));
+		button.SendInput(new InputEvent(InputEvent.EventType.MouseLeave, position));
+	}
+
+	private GadgetButton ButtonForHotkey(KeyCode key)
+	{
+		this.m_visibleButtons.Clear();
+		for (int i = 0; i < this.m_buttons.Count; i++)
+		{
+			GadgetButton gadgetButton = this.m_buttons[i];
+			if (gadgetButton != null && gadgetButton.Enabled && gadgetButton.gameObject.activeInHierarchy)
+			{
+				this.m_visibleButtons.Add(gadgetButton);
+			}
+		}
+		if (this.m_visibleButtons.Count == 0)
+		{
+			return null;
+		}
+		this.m_visibleButtons.Sort((GadgetButton a, GadgetButton b) => a.transform.position.x.CompareTo(b.transform.position.x));
+		if (key == KeyCode.Space)
+		{
+			for (int j = 0; j < this.m_visibleButtons.Count; j++)
+			{
+				if (this.m_visibleButtons[j].m_partType == BasePart.PartType.Engine)
+				{
+					return this.m_visibleButtons[j];
+				}
+			}
+			return this.m_visibleButtons[0];
+		}
+		int num = key - KeyCode.Alpha1;
+		if (num < 0 || num > 4 || num >= this.m_visibleButtons.Count)
+		{
+			return null;
+		}
+		return this.m_visibleButtons[num];
+	}
+
+	private Vector3 ScreenPosition(GadgetButton button)
+	{
+		Camera camera = Singleton<GuiManager>.Instance.FindCamera();
+		if (camera == null)
+		{
+			return Vector3.zero;
+		}
+		return camera.WorldToScreenPoint(button.transform.position);
+	}
+
 	private void Update()
 	{
 		if (this.m_screenWidth != (float)Screen.width || this.m_screenHeight != (float)Screen.height)
@@ -88,6 +196,10 @@ public class GadgetButtonList : MonoBehaviour
 	private float m_screenWidth;
 
 	private float m_screenHeight;
+
+	private readonly Dictionary<KeyCode, GadgetButton> m_heldHotkeys = new Dictionary<KeyCode, GadgetButton>();
+
+	private readonly List<GadgetButton> m_visibleButtons = new List<GadgetButton>();
 
 	public class NameComparer : IComparer<GameObject>
 	{

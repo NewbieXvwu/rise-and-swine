@@ -104,11 +104,54 @@ public class ConstructionUI : WPFMonoBehaviour
 		this.SetButtonPositions();
 		this.m_lastMoveTime = Time.time;
 		EventManager.Connect<GameTimePaused>(new EventManager.OnEvent<GameTimePaused>(this.ReceiveGameTimePaused));
+		KeyListener.keyPressed += this.HandleKeyPressed;
 	}
 
 	private void OnDisable()
 	{
 		EventManager.Disconnect<GameTimePaused>(new EventManager.OnEvent<GameTimePaused>(this.ReceiveGameTimePaused));
+		KeyListener.keyPressed -= this.HandleKeyPressed;
+	}
+
+	// Q / E flip (rotate) the part under the mouse, the same action as clicking
+	// a placed part without dragging it.
+	private void HandleKeyPressed(KeyCode key)
+	{
+		if ((key == KeyCode.Q || key == KeyCode.E) && !Singleton<InputManager>.Instance.UsesTouchInput)
+		{
+			this.FlipPartUnderPointer();
+		}
+	}
+
+	private void FlipPartUnderPointer()
+	{
+		if (this.m_disableFunctionality || this.m_draggedElement != -1 || WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Building)
+		{
+			return;
+		}
+		Vector3 vector = WPFMonoBehaviour.ScreenToZ0(Input.mousePosition) - base.transform.position;
+		int x = Mathf.RoundToInt(vector.x);
+		int y = Mathf.RoundToInt(vector.y);
+		this.ChangeCoordinatesToSelectBigPart(ref x, ref y);
+		BasePart basePart = this.m_contraption.FindPartAt(x, y);
+		if (basePart == null)
+		{
+			return;
+		}
+		if (basePart.enclosedPart)
+		{
+			basePart = basePart.enclosedPart;
+		}
+		if (basePart.m_static)
+		{
+			return;
+		}
+		if (this.m_contraption.Flip(basePart))
+		{
+			this.AddMove();
+			this.m_rotationCounter++;
+			Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.rotatePart);
+		}
 	}
 
 	private void OnApplicationPause(bool paused)
@@ -756,9 +799,10 @@ public class ConstructionUI : WPFMonoBehaviour
 	{
 		if (WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Building)
 		{
+			this.m_modifierDeleteActive = false;
 			return;
 		}
-		GuiManager.Pointer pointer = GuiManager.GetPointer();
+		GuiManager.Pointer pointer = this.ApplyDeleteModifier(GuiManager.GetPointer());
 		int constructionUiRows = this.m_partDescs.Count / this.m_itemsPerRow + ((this.m_partDescs.Count % this.m_itemsPerRow != 0) ? 1 : 0);
 		WPFMonoBehaviour.levelManager.m_constructionUiRows = constructionUiRows;
 		if (pointer.down && !pointer.onWidget && this.m_draggedElement == -1 && !this.m_dragStarted)
@@ -967,6 +1011,46 @@ public class ConstructionUI : WPFMonoBehaviour
 			this.m_mouseOverCell.transform.localScale = new Vector3(0.3f, 0.3f, 0.3f);
 			this.m_mouseOverCell = null;
 		}
+	}
+
+	// Option (or Control) + left click / drag deletes parts exactly like the right
+	// mouse button does, which is far easier on a trackpad than a two-finger drag.
+	// The gesture is latched on press, so releasing the key mid-drag keeps deleting.
+	private GuiManager.Pointer ApplyDeleteModifier(GuiManager.Pointer pointer)
+	{
+		if (Singleton<InputManager>.Instance.UsesTouchInput)
+		{
+			this.m_modifierDeleteActive = false;
+			return pointer;
+		}
+		if (pointer.down && !pointer.onWidget && this.m_draggedElement == -1 && !this.m_dragStarted && ConstructionUI.DeleteModifierHeld())
+		{
+			this.m_modifierDeleteActive = true;
+		}
+		if (!this.m_modifierDeleteActive)
+		{
+			return pointer;
+		}
+		GuiManager.Pointer pointer2 = new GuiManager.Pointer();
+		pointer2.touching = pointer.touching;
+		pointer2.position = pointer.position;
+		pointer2.fingerId = pointer.fingerId;
+		pointer2.widget = pointer.widget;
+		pointer2.onWidget = pointer.onWidget;
+		pointer2.touchUsed = pointer.touchUsed;
+		pointer2.secondaryDown = pointer.secondaryDown || pointer.down;
+		pointer2.secondaryUp = pointer.secondaryUp || pointer.up;
+		pointer2.secondaryDragging = pointer.secondaryDragging || (pointer.dragging && !pointer.up);
+		if (pointer.up || !pointer.dragging)
+		{
+			this.m_modifierDeleteActive = false;
+		}
+		return pointer2;
+	}
+
+	private static bool DeleteModifierHeld()
+	{
+		return Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt) || Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
 	}
 
 	private void OnCustomPartListClosed(BasePart.PartType partType = BasePart.PartType.Unknown)
@@ -1323,6 +1407,8 @@ public class ConstructionUI : WPFMonoBehaviour
 	private Vector3 m_dragStartPosition;
 
 	private Vector3 m_rightDragStartPosition;
+
+	private bool m_modifierDeleteActive;
 
 	private int m_moveCounter;
 

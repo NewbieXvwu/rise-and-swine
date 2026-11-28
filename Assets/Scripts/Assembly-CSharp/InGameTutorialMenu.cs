@@ -4,7 +4,6 @@ public class InGameTutorialMenu : WPFMonoBehaviour
 {
 	private void OnEnable()
 	{
-		Resources.UnloadUnusedAssets();
 		if (WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode)
 		{
 			this.m_tutorialBook = UnityEngine.Object.Instantiate<GameObject>(this.m_cakeRaceTutorialBookPrefab);

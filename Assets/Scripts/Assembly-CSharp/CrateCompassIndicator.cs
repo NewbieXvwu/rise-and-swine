@@ -12,8 +12,7 @@ public class CrateCompassIndicator : WPFMonoBehaviour
 
 	private void Awake()
 	{
-		this.m_viewHalfWidth = 10f * (float)Screen.width / (float)Screen.height;
-		this.m_viewHalfHeight = this.m_viewHalfWidth * (float)Screen.height / (float)Screen.width;
+		this.UpdateViewExtents();
 		this.m_meter = base.transform.Find("CrateCompassArrow/DistanceMeter").GetComponent<LineRenderer>();
 	}
 
@@ -86,12 +85,21 @@ public class CrateCompassIndicator : WPFMonoBehaviour
 		}
 	}
 
+	private void UpdateViewExtents()
+	{
+		this.m_viewHalfWidth = 10f * (float)Screen.width / (float)Screen.height;
+		this.m_viewHalfHeight = this.m_viewHalfWidth * (float)Screen.height / (float)Screen.width;
+	}
+
 	private void UpdateArrow()
 	{
 		if (this.m_crate == null)
 		{
 			return;
 		}
+		// The window can be resized at any time, so derive the HUD extents from the
+		// current aspect ratio instead of the one seen in Awake().
+		this.UpdateViewExtents();
 		float num = 0f;
 		float num2 = 0f;
 		if (WPFMonoBehaviour.hudCamera)

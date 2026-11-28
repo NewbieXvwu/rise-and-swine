@@ -103,7 +103,7 @@ public class LevelSelector : WPFMonoBehaviour
 		KeyListener.keyReleased += this.HandleKeyListenerkeyReleased;
 		if (DeviceInfo.IsDesktop)
 		{
-			KeyListener.mouseWheel += this.HandleKeyListenerMouseWheel;
+			KeyListener.mouseScroll += this.HandleKeyListenerMouseScroll;
 		}
 	}
 
@@ -113,23 +113,29 @@ public class LevelSelector : WPFMonoBehaviour
 		{
 			this.GoToEpisodeSelection();
 		}
-		else if (DeviceInfo.ActiveDeviceFamily != DeviceInfo.DeviceFamily.Android && obj == KeyCode.RightArrow && this.m_rightScroll.activeInHierarchy)
+		else if (!Singleton<InputManager>.Instance.UsesTouchInput && obj == KeyCode.RightArrow && this.m_page < this.m_pageCount - 1 && !this.m_interacting)
 		{
 			this.NextPage();
 		}
-		else if (DeviceInfo.ActiveDeviceFamily != DeviceInfo.DeviceFamily.Android && obj == KeyCode.LeftArrow && this.m_leftScroll.activeInHierarchy)
+		else if (!Singleton<InputManager>.Instance.UsesTouchInput && obj == KeyCode.LeftArrow && this.m_page > 0 && !this.m_interacting)
 		{
 			this.PreviousPage();
 		}
 	}
 
-	private void HandleKeyListenerMouseWheel(float delta)
+	private void HandleKeyListenerMouseScroll(Vector2 delta)
 	{
-		if (delta < 0f && this.m_rightScroll.activeInHierarchy && !this.m_interacting)
+		if (this.m_interacting || this.m_pageCount <= 1)
+		{
+			this.m_scrollPager.Reset();
+			return;
+		}
+		int num = this.m_scrollPager.Feed(delta);
+		if (num > 0 && this.m_page < this.m_pageCount - 1)
 		{
 			this.NextPage();
 		}
-		else if (delta > 0f && this.m_leftScroll.activeInHierarchy && !this.m_interacting)
+		else if (num < 0 && this.m_page > 0)
 		{
 			this.PreviousPage();
 		}
@@ -142,7 +148,7 @@ public class LevelSelector : WPFMonoBehaviour
 		KeyListener.keyReleased -= this.HandleKeyListenerkeyReleased;
 		if (DeviceInfo.IsDesktop)
 		{
-			KeyListener.mouseWheel -= this.HandleKeyListenerMouseWheel;
+			KeyListener.mouseScroll -= this.HandleKeyListenerMouseScroll;
 		}
 	}
 
@@ -1017,6 +1023,8 @@ public class LevelSelector : WPFMonoBehaviour
 	private List<int> m_starlimitsLevels = new List<int>();
 
 	private List<PageDot> m_dotsList = new List<PageDot>();
+
+	private readonly ScrollPager m_scrollPager = new ScrollPager();
 
 	private int m_page;
 

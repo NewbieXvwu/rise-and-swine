@@ -23,6 +23,12 @@ public class MenuLootCrateSlotIndicator : MonoBehaviour
 	private void OnDestroy()
 	{
 		base.StopAllCoroutines();
+		// TimeManager is persistent; without this a destroyed indicator (e.g.
+		// after leaving the main menu before the clock synced) still got called.
+		if (Singleton<TimeManager>.IsInstantiated())
+		{
+			Singleton<TimeManager>.Instance.OnInitialize -= this.Check;
+		}
 	}
 
 	private void Check()

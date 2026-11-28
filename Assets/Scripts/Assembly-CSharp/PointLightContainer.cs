@@ -62,7 +62,7 @@ public class PointLightContainer : MonoBehaviour
 		}
 		this.lights = new List<PointLightMask>();
 		this.lightSources = new List<PointLightSource>();
-		foreach (PointLightSource item in UnityEngine.Object.FindObjectsOfType<PointLightSource>())
+		foreach (PointLightSource item in UnityEngine.Object.FindObjectsByType<PointLightSource>())
 		{
 			this.lightSources.Add(item);
 		}

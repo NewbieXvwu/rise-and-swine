@@ -33,7 +33,9 @@ public class Slingshot : WPFMonoBehaviour
 	{
 		if (this.m_state == Slingshot.State.Free && this.m_drawPosition.sqrMagnitude > 0.0001f)
 		{
-			this.m_drawPosition *= 0.95f;
+			// Frame-rate independent version of "*= 0.95 per 60 Hz frame"; the old
+			// per-frame factor snapped back 2-4x faster on 120-240 Hz displays.
+			this.m_drawPosition *= Mathf.Pow(0.95f, Time.deltaTime / 0.01666667f);
 			this.SetDrawPosition(this.m_drawPosition);
 		}
 	}

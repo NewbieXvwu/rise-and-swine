@@ -88,15 +88,12 @@ public class KingPig : BasePart
 			Vector3 targetDirection = Vector3.zero;
 			if (this.followMouse)
 			{
-				Vector3 a;
-				if (GameObject.FindGameObjectWithTag("MainCamera"))
+				Camera camera = GuiManager.MainOrHudCamera();
+				if (camera == null)
 				{
-					a = GameObject.FindGameObjectWithTag("MainCamera").GetComponent<Camera>().ScreenToWorldPoint(Input.mousePosition);
+					return;
 				}
-				else
-				{
-					a = GameObject.FindGameObjectWithTag("HUDCamera").GetComponent<Camera>().ScreenToWorldPoint(Input.mousePosition);
-				}
+				Vector3 a = camera.ScreenToWorldPoint(Input.mousePosition);
 				targetDirection = a - base.transform.position;
 				targetDirection.z = 0f;
 			}

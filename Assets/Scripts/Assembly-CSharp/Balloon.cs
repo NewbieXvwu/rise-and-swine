@@ -218,7 +218,7 @@ public class Balloon : BasePart
 		{
 			base.rigidbody = base.gameObject.AddComponent<Rigidbody>();
 		}
-		base.rigidbody.interpolation = RigidbodyInterpolation.Interpolate;
+		base.rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
 	}
 
 	public void CheckBalloonPopperAchievement()

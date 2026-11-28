@@ -3,6 +3,9 @@ using UnityEngine;
 
 public class SettingsPopup : TextDialog
 {
+	// Lets the desktop settings panel show its entry button while this popup is up.
+	public static bool AnyOpen { get; private set; }
+
 	protected override void Awake()
 	{
         base.Awake();
@@ -16,7 +19,14 @@ public class SettingsPopup : TextDialog
 	protected override void OnEnable()
 	{
 		base.OnEnable();
+		SettingsPopup.AnyOpen = true;
 		this.OnPlayerChanged(null);
+	}
+
+	protected override void OnDisable()
+	{
+		base.OnDisable();
+		SettingsPopup.AnyOpen = false;
 	}
 
 	private void OnPlayerChanged(PlayerChangedEvent data)

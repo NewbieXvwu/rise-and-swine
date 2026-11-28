@@ -101,14 +101,14 @@ public class EpisodeSelector : MonoBehaviour
 	private void OnEnable()
 	{
 		KeyListener.keyReleased += this.HandleKeyListenerkeyReleased;
-		KeyListener.mouseWheel += this.HandleKeyListenerMouseWheel;
+		KeyListener.mouseScroll += this.HandleKeyListenerMouseScroll;
 		this.SetPage(UserSettings.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", 0));
 	}
 
 	private void OnDisable()
 	{
 		KeyListener.keyReleased -= this.HandleKeyListenerkeyReleased;
-		KeyListener.mouseWheel -= this.HandleKeyListenerMouseWheel;
+		KeyListener.mouseScroll -= this.HandleKeyListenerMouseScroll;
 	}
 
 	private void Update()
@@ -117,36 +117,13 @@ public class EpisodeSelector : MonoBehaviour
 		{
 			this.m_screenWidth = Screen.width;
 			this.m_screenHeight = Screen.height;
-			this.SetPage(0);
+			// Keep the page the player was looking at; the layout (and possibly the
+			// number of pages) changes with the window size, the page does not.
+			int page = this.m_page;
 			this.Layout();
-			Transform transform = base.transform.Find("PageDots");
-			int num = 0;
-			if (transform != null)
-			{
-				num = transform.childCount;
-			}
-			if ((this.m_pageCount > 1 && transform == null) || num <= 1)
-			{
-				this.CreatePageDots();
-			}
-			else if (this.m_pageCount <= 1 && num >= 1)
-			{
-				transform.gameObject.SetActive(false);
-			}
-			else if (this.m_pageCount > 1 && num >= 1)
-			{
-				for (int i = 0; i < this.m_dotsList.Count; i++)
-				{
-					if (i == this.m_page)
-					{
-						this.m_dotsList[i].Enable();
-					}
-					else
-					{
-						this.m_dotsList[i].Disable();
-					}
-				}
-			}
+			this.RebuildPageDots();
+			this.SetPage(page);
+			this.m_interacting = false;
 		}
 		if (this.m_pageCount <= 1)
 		{
@@ -326,6 +303,21 @@ public class EpisodeSelector : MonoBehaviour
 		}
 	}
 
+	private void RebuildPageDots()
+	{
+		Transform transform = base.transform.Find("PageDots");
+		if (transform != null)
+		{
+			transform.name = "PageDots (stale)";
+			UnityEngine.Object.Destroy(transform.gameObject);
+		}
+		this.m_dotsList.Clear();
+		if (this.m_pageCount > 1)
+		{
+			this.CreatePageDots();
+		}
+	}
+
 	private void CreatePageDots()
 	{
 		Vector3 position = -Vector3.up * this.m_hudCamera.orthographicSize / 1.25f;
@@ -369,23 +361,29 @@ public class EpisodeSelector : MonoBehaviour
 		{
 			this.GoToMainMenu();
 		}
-		else if (DeviceInfo.ActiveDeviceFamily != DeviceInfo.DeviceFamily.Android && obj == KeyCode.RightArrow && this.m_rightScroll.activeInHierarchy)
+		else if (!Singleton<InputManager>.Instance.UsesTouchInput && obj == KeyCode.RightArrow && this.m_page < this.m_pageCount - 1 && !this.m_interacting)
 		{
 			this.NextPage();
 		}
-		else if (DeviceInfo.ActiveDeviceFamily != DeviceInfo.DeviceFamily.Android && obj == KeyCode.LeftArrow && this.m_leftScroll.activeInHierarchy)
+		else if (!Singleton<InputManager>.Instance.UsesTouchInput && obj == KeyCode.LeftArrow && this.m_page > 0 && !this.m_interacting)
 		{
 			this.PreviousPage();
 		}
 	}
 
-	private void HandleKeyListenerMouseWheel(float delta)
+	private void HandleKeyListenerMouseScroll(Vector2 delta)
 	{
-		if (delta < 0f && this.m_rightScroll.activeInHierarchy && !this.m_interacting)
+		if (this.m_interacting || this.m_pageCount <= 1)
+		{
+			this.m_scrollPager.Reset();
+			return;
+		}
+		int num = this.m_scrollPager.Feed(delta);
+		if (num > 0 && this.m_page < this.m_pageCount - 1)
 		{
 			this.NextPage();
 		}
-		else if (delta > 0f && this.m_leftScroll.activeInHierarchy && !this.m_interacting)
+		else if (num < 0 && this.m_page > 0)
 		{
 			this.PreviousPage();
 		}
@@ -447,4 +445,6 @@ public class EpisodeSelector : MonoBehaviour
 	private float m_rightDragLimit;
 
 	private GameObject m_scrollPivot;
+
+	private readonly ScrollPager m_scrollPager = new ScrollPager();
 }

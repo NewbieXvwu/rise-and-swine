@@ -65,6 +65,16 @@ public class URLManager : Singleton<URLManager>
 
     public void OpenURL(LinkType type)
     {
+        // Every link goes through Rovio's cloud.rovio.com redirect service, which
+        // has been shut down: opening it only showed a dead page (and dropped the
+        // game out of full screen). The buttons stay, the dead link does not.
+        Debug.Log("URLManager: link '" + type + "' is no longer available.");
+    }
+
+    // Original implementation, kept for reference should a working redirect
+    // target ever be configured.
+    private void OpenLegacyURL(LinkType type)
+    {
         string text = "&t=";
         switch (type)
         {

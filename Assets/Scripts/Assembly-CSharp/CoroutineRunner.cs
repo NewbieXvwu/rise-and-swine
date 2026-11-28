@@ -10,7 +10,7 @@ public class CoroutineRunner : Singleton<CoroutineRunner>
 		{
 			if (Singleton<CoroutineRunner>.instance == null)
 			{
-				Singleton<CoroutineRunner>.instance = UnityEngine.Object.FindObjectOfType<CoroutineRunner>();
+				Singleton<CoroutineRunner>.instance = UnityEngine.Object.FindAnyObjectByType<CoroutineRunner>();
 				if (Singleton<CoroutineRunner>.instance == null)
 				{
 					GameObject gameObject = new GameObject("CoroutineRunner (Singleton)", new Type[]

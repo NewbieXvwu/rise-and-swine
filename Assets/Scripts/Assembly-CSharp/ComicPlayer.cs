@@ -23,6 +23,10 @@ public class ComicPlayer : MonoBehaviour
         {
             this.m_continueButton.transform.Translate(-2.5f, 0f, 0f);
         }
+        this.m_layoutWidth = Screen.width;
+        this.m_layoutHeight = Screen.height;
+        this.m_layoutNarrow = ScreenPlacement.IsAspectRatioNarrowerThan(4f, 3f);
+        this.m_layoutReady = true;
         base.StartCoroutine(this.UpdateStrips());
         yield return null;
         if (this.m_soundTrack && this.m_currentStrip == 0)
@@ -110,8 +114,62 @@ public class ComicPlayer : MonoBehaviour
         }
     }
 
+    // Strip start/end positions depend on the aspect ratio. When the window is
+    // resized mid-comic, move every strip to the equivalent spot of the new
+    // layout (keeping the current strip's progress) instead of leaving it offset.
+    private void RelayoutForScreen()
+    {
+        float num = (float)this.m_layoutWidth / (float)this.m_layoutHeight;
+        float num2 = (float)Screen.width / (float)Screen.height;
+        bool flag = ScreenPlacement.IsAspectRatioNarrowerThan(4f, 3f);
+        for (int i = this.m_currentStrip; i < this.m_comicStrips.Count; i++)
+        {
+            ComicStrip comicStrip = this.m_comicStrips[i];
+            if (comicStrip == null || comicStrip.m_strip == null)
+            {
+                continue;
+            }
+            float x = comicStrip.m_strip.GetComponent<UnmanagedSprite>().Size.x;
+            float num3 = -10f * num + 0.5f * x + 4f * num;
+            float num4 = -10f * num2 + 0.5f * x + 4f * num2;
+            float num5 = -0.15f * x - ((!this.m_layoutNarrow) ? 0f : 2.5f);
+            float num6 = -0.15f * x - ((!flag) ? 0f : 2.5f);
+            Vector3 position = comicStrip.m_strip.transform.position;
+            if (i > this.m_currentStrip || Mathf.Abs(num3 - num5) < 0.0001f)
+            {
+                position.x = num4;
+            }
+            else
+            {
+                float num7 = Mathf.Clamp01((num3 - position.x) / (num3 - num5));
+                position.x = num4 - num7 * (num4 - num6);
+            }
+            comicStrip.m_strip.transform.position = position;
+        }
+        if (this.m_comicStrips.Count > 0)
+        {
+            ComicStrip comicStrip2 = this.m_comicStrips[this.m_comicStrips.Count - 1];
+            if (comicStrip2 != null && comicStrip2.m_strip != null)
+            {
+                float x2 = comicStrip2.m_strip.GetComponent<UnmanagedSprite>().Size.x;
+                this.m_startPos = -10f * num2 + 0.5f * x2 + 4f * num2;
+            }
+        }
+        if (flag != this.m_layoutNarrow && this.m_continueButton != null)
+        {
+            this.m_continueButton.transform.Translate((!flag) ? 2.5f : -2.5f, 0f, 0f);
+        }
+        this.m_layoutWidth = Screen.width;
+        this.m_layoutHeight = Screen.height;
+        this.m_layoutNarrow = flag;
+    }
+
     private void Update()
     {
+        if (this.m_layoutReady && (this.m_layoutWidth != Screen.width || this.m_layoutHeight != Screen.height) && Screen.height > 0)
+        {
+            this.RelayoutForScreen();
+        }
         if (GuiManager.GetPointer().up)
         {
             this.m_continueButton.SetActive(true);
@@ -242,6 +300,14 @@ public class ComicPlayer : MonoBehaviour
     private List<SoundEffect> m_soundEffects = new List<SoundEffect>();
 
     private int m_currentStrip;
+
+    private bool m_layoutReady;
+
+    private int m_layoutWidth;
+
+    private int m_layoutHeight;
+
+    private bool m_layoutNarrow;
 
     public GameObject m_crossPromoConfirmationPopup;
 

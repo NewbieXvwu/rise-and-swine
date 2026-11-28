@@ -120,7 +120,7 @@ public class BaseGameMode : GameMode
         {
             this.levelManager.UsedDessertPlaces.Clear();
             int max = base.gameData.m_desserts.Count - 1;
-            DessertPlace[] array = UnityEngine.Object.FindObjectsOfType<DessertPlace>();
+            DessertPlace[] array = UnityEngine.Object.FindObjectsByType<DessertPlace>();
             if (array.Length > 0)
             {
                 int num = array.Length - 1;
@@ -258,7 +258,7 @@ public class BaseGameMode : GameMode
                 }
                 if (GameProgress.GetString("REPLAY_LEVEL", string.Empty, GameProgress.Location.Local, null) == SceneManager.GetActiveScene().name && LightManager.enabledLightPositions != null && LightManager.enabledLightPositions.Count > 0)
                 {
-                    PointLightSource[] array = UnityEngine.Object.FindObjectsOfType<PointLightSource>();
+                    PointLightSource[] array = UnityEngine.Object.FindObjectsByType<PointLightSource>();
                     for (int i = 0; i < array.Length; i++)
                     {
                         if (LightManager.enabledLightPositions.Contains(array[i].transform.position))

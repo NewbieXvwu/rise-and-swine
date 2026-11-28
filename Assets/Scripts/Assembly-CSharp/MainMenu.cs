@@ -498,7 +498,7 @@ public class MainMenu : MonoBehaviour
 		{
 			return;
 		}
-		Application.OpenURL("http://wapgame.189.cn");
+		// The old China Telecom "more games" portal (wapgame.189.cn) is gone.
 	}
 
 	public void ShowAboutScreen()

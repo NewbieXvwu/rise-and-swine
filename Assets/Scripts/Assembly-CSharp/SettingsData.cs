@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Xml;
@@ -136,7 +137,9 @@ public class SettingsData
 		{
 			xmlWriter.WriteStartElement(keyValuePair.Value.GetType().Name);
 			xmlWriter.WriteAttributeString("key", keyValuePair.Key);
-			xmlWriter.WriteAttributeString("value", keyValuePair.Value.ToString());
+			// Invariant culture: with e.g. a German locale floats were written as
+			// "1,5", which does not round-trip once the locale differs.
+			xmlWriter.WriteAttributeString("value", Convert.ToString(keyValuePair.Value, CultureInfo.InvariantCulture));
 			xmlWriter.WriteEndElement();
 		}
 		xmlWriter.WriteEndElement();
@@ -254,7 +257,7 @@ public class SettingsData
 			if (xelement.Name == "Int32")
 			{
 				int value;
-				if (int.TryParse(xattribute2.Value, out value))
+				if (int.TryParse(xattribute2.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out value) || int.TryParse(xattribute2.Value, out value))
 				{
 					this.SetInt(xattribute.Value, value);
 				}
@@ -262,7 +265,9 @@ public class SettingsData
 			else if (xelement.Name == "Single")
 			{
 				float value2;
-				if (float.TryParse(xattribute2.Value, out value2))
+				// Invariant first; files written by older builds under a comma
+				// locale still load through the current-culture fallback.
+				if (float.TryParse(xattribute2.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out value2) || float.TryParse(xattribute2.Value, out value2))
 				{
 					this.SetFloat(xattribute.Value, value2);
 				}

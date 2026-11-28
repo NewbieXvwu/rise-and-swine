@@ -106,7 +106,7 @@ public class Pig : BasePart
 		base.rigidbody.drag = 0.2f;
 		base.rigidbody.angularDrag = 0.05f;
 		base.rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
-		base.rigidbody.interpolation = RigidbodyInterpolation.Interpolate;
+		base.rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
 	}
 
 	private void OnDestroy()
