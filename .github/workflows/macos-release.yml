@@ -61,6 +61,41 @@ jobs:
       - name: Install Unity and macOS IL2CPP
         run: bash .github/scripts/unity-macos.sh install
 
+      - name: Set up strict native compiler object caching
+        id: native-cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          brew install ccache
+          bin="$DEVELOPER_DIR/Toolchains/XcodeDefault.xctoolchain/usr/bin"
+          llvm="$(brew --prefix llvm)/bin"
+          for name in clang clang++; do
+            printf '#!/bin/bash\nexec "%s" "%s/%s" "$@"\n' "$(command -v ccache)" "$llvm" "$name" > "$bin/$name.cache-wrapper"
+            chmod +x "$bin/$name.cache-wrapper"
+            mv -f "$bin/$name.cache-wrapper" "$bin/$name"
+          done
+          echo "CCACHE_DIR=$RUNNER_TEMP/unity-native-objects" >> "$GITHUB_ENV"
+          echo "CCACHE_MAXSIZE=1G" >> "$GITHUB_ENV"
+          editor="$(awk '/^m_EditorVersion:/ {print $2}' ProjectSettings/ProjectVersion.txt)"
+          rev="$(awk '/^m_EditorVersionWithRevision:/ {gsub(/[()]/,"",$3); print $3}' ProjectSettings/ProjectVersion.txt)"
+          xcode="$(xcodebuild -version | tr '\n ' '--')"
+          sdk="$(xcrun --sdk macosx --show-sdk-version)"
+          llvm_version="$(brew list --versions llvm | tr ' ' '-')"
+          os="$(sw_vers -buildVersion)"
+          suffix="$RUNNER_ARCH-$os-$xcode-$sdk-$llvm_version-$editor-$rev-StandaloneOSX-apple-m1-apple-m5"
+          config="$(git rev-parse HEAD:ProjectSettings)-$(git rev-parse HEAD:Packages)-$(git rev-parse HEAD:.github/scripts)"
+          prefix="unity-native-v1-$suffix-$config-"
+          printf 'key=%s%s\nprefix=%s\nseed=%s\n' "$prefix" "$GITHUB_SHA" "$prefix" "experiment-native-v1-46163457870-$suffix" >> "$GITHUB_OUTPUT"
+
+      - name: Cache native Unity compiler objects
+        uses: actions/cache@v6.1.0
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ steps.native-cache.outputs.key }}
+          restore-keys: |
+            ${{ steps.native-cache.outputs.prefix }}
+            ${{ steps.native-cache.outputs.seed }}
+
       - name: Activate Unity
         id: activate
         env:
@@ -71,7 +106,13 @@ jobs:
         run: bash .github/scripts/unity-macos.sh activate
 
       - name: Build both apps
-        run: bash .github/scripts/unity-macos.sh build
+        run: |
+          ccache --zero-stats
+          /usr/bin/time -p bash .github/scripts/unity-macos.sh build
+
+      - name: Report native object-cache performance
+        if: always() && steps.native-cache.outcome == 'success'
+        run: ccache --show-stats | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Return the Unity license
         if: always() && steps.activate.outcome == 'success'
