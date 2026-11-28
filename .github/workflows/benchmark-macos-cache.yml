@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   cold:
-    name: Cold strict native object cache
+    name: Baseline without compiler wrappers
     runs-on: macos-26
     timeout-minutes: 65
     steps: &benchmark
@@ -64,7 +64,7 @@ jobs:
           os="$(sw_vers -buildVersion)"
           echo "editor=/Applications/Unity/Hub/Editor/$editor/Unity.app" >> "$GITHUB_OUTPUT"
           echo "editor-key=experiment-editor-v1-$GITHUB_RUN_ID-$RUNNER_ARCH-$os-$editor-$rev" >> "$GITHUB_OUTPUT"
-          echo "bee-key=experiment-native-v1-$GITHUB_RUN_ID-$RUNNER_ARCH-$os-$xcode-$sdk-$llvm-$editor-$rev-StandaloneOSX-apple-m1-apple-m5" >> "$GITHUB_OUTPUT"
+          echo "bee-key=experiment-native-v1-46163457870-$RUNNER_ARCH-$os-$xcode-$sdk-$llvm-$editor-$rev-StandaloneOSX-apple-m1-apple-m5" >> "$GITHUB_OUTPUT"
           sudo mkdir -p /Applications/Unity/Hub/Editor
           sudo chown "$(id -u):$(id -g)" /Applications/Unity/Hub/Editor
 
@@ -72,6 +72,7 @@ jobs:
         run: /usr/bin/time -p bash .github/scripts/unity-macos.sh install
 
       - name: Install compiler wrappers with strict cache defaults
+        if: github.job == 'warm'
         run: |
           set -euo pipefail
           brew install ccache
@@ -88,6 +89,7 @@ jobs:
       - name: Restore cached native compiler objects
         uses: actions/cache/restore@v6.1.0
         id: bee-cache
+        if: github.job == 'warm'
         with:
           path: ${{ env.CCACHE_DIR }}
           key: ${{ steps.keys.outputs.bee-key }}
@@ -103,12 +105,12 @@ jobs:
       - name: Build both apps
         run: |
           set -o pipefail
-          ccache --zero-stats
+          if [[ "$GITHUB_JOB" == warm ]]; then ccache --zero-stats; fi
           /usr/bin/time -p bash .github/scripts/unity-macos.sh build 2>&1 | tee "$RUNNER_TEMP/benchmark-unity.log"
           grep -E 'Reserializing|Building macOS arm64|Build completed with a result|^real ' "$RUNNER_TEMP/benchmark-unity.log" >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Report compiler object cache reuse
-        if: always()
+        if: always() && github.job == 'warm'
         run: ccache --show-stats | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Return the Unity license
@@ -117,13 +119,6 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: bash .github/scripts/unity-macos.sh return-license
-
-      - name: Save cached native compiler objects
-        if: github.job == 'cold' && steps.bee-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6.1.0
-        with:
-          path: ${{ env.CCACHE_DIR }}
-          key: ${{ steps.keys.outputs.bee-key }}
 
       - name: Verify both newly built apps and run the generic app
         run: |
@@ -145,7 +140,6 @@ jobs:
 
   warm:
     name: Warm strict native object cache
-    needs: cold
     runs-on: macos-26
     timeout-minutes: 65
     steps: *benchmark
