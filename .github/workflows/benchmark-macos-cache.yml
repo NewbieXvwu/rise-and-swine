@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   cold:
-    name: Cold compiler and editor caches
+    name: Cold strict native object cache
     runs-on: macos-26
     timeout-minutes: 65
     steps: &benchmark
@@ -64,45 +64,33 @@ jobs:
           os="$(sw_vers -buildVersion)"
           echo "editor=/Applications/Unity/Hub/Editor/$editor/Unity.app" >> "$GITHUB_OUTPUT"
           echo "editor-key=experiment-editor-v1-$GITHUB_RUN_ID-$RUNNER_ARCH-$os-$editor-$rev" >> "$GITHUB_OUTPUT"
-          echo "bee-key=experiment-bee-v1-$GITHUB_RUN_ID-$RUNNER_ARCH-$os-$xcode-$sdk-$llvm-$editor-$rev-StandaloneOSX-apple-m1-apple-m5" >> "$GITHUB_OUTPUT"
-          echo "BEE_CACHE_DIRECTORY=$RUNNER_TEMP/unity-bee-cache" >> "$GITHUB_ENV"
+          echo "bee-key=experiment-native-v1-$GITHUB_RUN_ID-$RUNNER_ARCH-$os-$xcode-$sdk-$llvm-$editor-$rev-StandaloneOSX-apple-m1-apple-m5" >> "$GITHUB_OUTPUT"
           sudo mkdir -p /Applications/Unity/Hub/Editor
           sudo chown "$(id -u):$(id -g)" /Applications/Unity/Hub/Editor
 
-      - name: Restore the installed editor before activation
-        uses: actions/cache/restore@v6.1.0
-        id: editor-cache
-        with:
-          path: ${{ steps.keys.outputs.editor }}
-          key: ${{ steps.keys.outputs.editor-key }}
-
       - name: Install Unity and macOS IL2CPP from Unity
-        if: steps.editor-cache.outputs.cache-hit != 'true'
         run: /usr/bin/time -p bash .github/scripts/unity-macos.sh install
 
-      - name: Confirm editor cache size fits within budget
-        id: editor-size
-        env:
-          EDITOR_APP: ${{ steps.keys.outputs.editor }}
+      - name: Install compiler wrappers with strict cache defaults
         run: |
-          kib="$(du -sk "$EDITOR_APP" | cut -f1)"
-          echo "Installed editor and IL2CPP: $kib KiB"
-          if (( kib < 7 * 1024 * 1024 )); then echo "fits=true" >> "$GITHUB_OUTPUT"; fi
+          set -euo pipefail
+          brew install ccache
+          bin="$DEVELOPER_DIR/Toolchains/XcodeDefault.xctoolchain/usr/bin"
+          llvm="$(brew --prefix llvm)/bin"
+          for name in clang clang++; do
+            unlink "$bin/$name"
+            printf '#!/bin/bash\nexec "%s" "%s/%s" "$@"\n' "$(command -v ccache)" "$llvm" "$name" > "$bin/$name"
+            chmod +x "$bin/$name"
+          done
+          echo "CCACHE_DIR=$RUNNER_TEMP/unity-native-objects" >> "$GITHUB_ENV"
+          echo "CCACHE_MAXSIZE=1G" >> "$GITHUB_ENV"
 
-      - name: Save the clean editor before any license activation
-        if: github.job == 'cold' && steps.editor-cache.outputs.cache-hit != 'true' && steps.editor-size.outputs.fits == 'true'
-        uses: actions/cache/save@v6.1.0
-        with:
-          path: ${{ steps.keys.outputs.editor }}
-          key: ${{ steps.keys.outputs.editor-key }}
-
-      - name: Restore the isolated Unity machine-level Bee cache
+      - name: Restore cached native compiler objects
         uses: actions/cache/restore@v6.1.0
         id: bee-cache
         with:
-          path: ${{ env.BEE_CACHE_DIRECTORY }}
+          path: ${{ env.CCACHE_DIR }}
           key: ${{ steps.keys.outputs.bee-key }}
-
       - name: Activate Unity
         id: activate
         env:
@@ -113,7 +101,13 @@ jobs:
         run: bash .github/scripts/unity-macos.sh activate
 
       - name: Build both apps
-        run: /usr/bin/time -p bash .github/scripts/unity-macos.sh build
+        run: |
+          ccache --zero-stats
+          /usr/bin/time -p bash .github/scripts/unity-macos.sh build 2>&1 | awk '{ if (/Reserializing|Building macOS arm64|Build completed with a result/) print strftime("%H:%M:%S"), $0; else print; fflush(); }'
+
+      - name: Report compiler object cache reuse
+        if: always()
+        run: ccache --show-stats
 
       - name: Return the Unity license
         if: always() && steps.activate.outcome == 'success'
@@ -122,11 +116,11 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: bash .github/scripts/unity-macos.sh return-license
 
-      - name: Save only Unity's machine-level Bee cache
+      - name: Save cached native compiler objects
         if: github.job == 'cold' && steps.bee-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6.1.0
         with:
-          path: ${{ env.BEE_CACHE_DIRECTORY }}
+          path: ${{ env.CCACHE_DIR }}
           key: ${{ steps.keys.outputs.bee-key }}
 
       - name: Verify both newly built apps and run the generic app
@@ -148,7 +142,7 @@ jobs:
           done
 
   warm:
-    name: Warm compiler and editor caches
+    name: Warm strict native object cache
     needs: cold
     runs-on: macos-26
     timeout-minutes: 65
