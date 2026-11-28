@@ -39,7 +39,8 @@ public static class MacReleaseBuild
 
         try
         {
-            BuildPlayer("arm64", scenes, manifestPath, originalArguments);
+            BuildPlayer("arm64", scenes, manifestPath,
+                (originalArguments + " --compiler-flags=-mcpu=apple-m1").Trim());
             BuildPlayer("arm64-m5", scenes, manifestPath,
                 (originalArguments + " --compiler-flags=-mcpu=apple-m5").Trim());
         }
