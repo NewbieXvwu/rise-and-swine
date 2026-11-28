@@ -68,19 +68,21 @@ public class GameData : ScriptableObject
 
 	public PartReaction GetPartReaction(BasePart.PartType partType)
 	{
-        PartReaction result = null;
-		this.m_partReactions.TryGetValue(partType, out result);
+		if (this.m_partReactions == null)
+		{
+			if (this.m_partReactionList == null)
+				return null;
+
+			this.ReadPartReactions();
+		}
+
+		this.m_partReactions.TryGetValue(partType, out PartReaction result);
 		return result;
 	}
 
 	public RaceLevels.LevelData FindRaceLevel(string identifier)
 	{
 		return this.m_raceLevels.GetLevelData(identifier);
-	}
-
-	private void OnEnable()
-	{
-		this.ReadPartReactions();
 	}
 
 	private void ReadPartReactions()
