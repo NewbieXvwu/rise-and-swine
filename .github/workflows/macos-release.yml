@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/macos-release.yml'
+      - '.github/scripts/setup-macos-llvm.sh'
       - 'Assets/**'
       - 'Packages/**'
       - 'ProjectSettings/**'
@@ -26,12 +27,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check the M5 compiler target
-        shell: bash
-        run: |
-          xcodebuild -version
-          printf 'int main(void) { return 0; }\n' |
-            xcrun clang -target arm64-apple-macos12 -mcpu=apple-m5 -x c -c - -o "$RUNNER_TEMP/m5-probe.o"
+      - name: Set up the Apple M1 and M5 compiler targets
+        run: bash .github/scripts/setup-macos-llvm.sh
 
       - name: Check Unity activation settings
         shell: bash
