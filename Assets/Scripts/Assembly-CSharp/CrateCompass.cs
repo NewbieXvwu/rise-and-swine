@@ -8,7 +8,7 @@ public class CrateCompass : MonoBehaviour
 		{
 			UnityEngine.Object.Destroy(base.transform.GetChild(i).gameObject);
 		}
-		this.m_crates = UnityEngine.Object.FindObjectsOfType<LootCrate>();
+		this.m_crates = UnityEngine.Object.FindObjectsByType<LootCrate>();
 		this.m_indicators = new CrateCompassIndicator[this.m_crates.Length];
 		for (int j = 0; j < this.m_crates.Length; j++)
 		{

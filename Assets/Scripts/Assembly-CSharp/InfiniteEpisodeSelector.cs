@@ -38,13 +38,13 @@ public class InfiniteEpisodeSelector : MonoBehaviour
 	private void OnEnable()
 	{
 		KeyListener.keyReleased += this.HandleKeyListenerkeyReleased;
-		KeyListener.mouseWheel += this.HandleKeyListenerMouseWheel;
+		KeyListener.mouseScroll += this.HandleKeyListenerMouseScroll;
 	}
 
 	private void OnDisable()
 	{
 		KeyListener.keyReleased -= this.HandleKeyListenerkeyReleased;
-		KeyListener.mouseWheel -= this.HandleKeyListenerMouseWheel;
+		KeyListener.mouseScroll -= this.HandleKeyListenerMouseScroll;
 	}
 
 	private void Update()
@@ -84,7 +84,16 @@ public class InfiniteEpisodeSelector : MonoBehaviour
 			this.m_interacting = false;
 			this.m_moveToCenter = true;
 		}
-		if (!this.m_interacting && this.m_movableEpisodes && this.m_momentumSlide > 0)
+		if (!this.m_interacting && this.m_movableEpisodes && Mathf.Abs(this.m_scrollPending) > 0.001f)
+		{
+			// Glide a mouse-wheel step instead of jumping a whole slot at once.
+			float num0 = this.m_scrollPending * Mathf.Min(1f, Time.unscaledDeltaTime * 12f);
+			this.m_scrollPending -= num0;
+			this.MoveEpisodes(num0, true);
+			this.m_moveToCenter = true;
+			this.m_scrollActiveUntil = Time.unscaledTime + 0.05f;
+		}
+		if (!this.m_interacting && this.m_movableEpisodes && this.m_momentumSlide > 0 && Time.unscaledTime >= this.m_scrollActiveUntil)
 		{
 			float num = Mathf.Abs(this.m_centerEpisode.transform.localPosition.x);
 			float num2 = Mathf.Sign(this.m_centerEpisode.transform.localPosition.x);
@@ -200,8 +209,30 @@ public class InfiniteEpisodeSelector : MonoBehaviour
 		}
 	}
 
-	private void HandleKeyListenerMouseWheel(float delta)
+	private void HandleKeyListenerMouseScroll(Vector2 delta)
 	{
+		if (this.m_interacting || !this.m_movableEpisodes || this.m_centerEpisode == null)
+		{
+			return;
+		}
+		if (TrackpadInput.IsPreciseScroll)
+		{
+			// Trackpad: follow the fingers (and the inertial tail) like a drag.
+			float num = (Mathf.Abs(delta.x) <= Mathf.Abs(delta.y)) ? delta.y : delta.x;
+			float num2 = TrackpadInput.LinesToPixels(num) * 2f * this.m_hudCamera.orthographicSize / (float)Screen.height;
+			this.m_deltaX = 0f;
+			this.m_scrollPending = 0f;
+			this.MoveEpisodes(num2, true);
+			this.m_moveToCenter = true;
+			this.m_scrollActiveUntil = Time.unscaledTime + 0.12f;
+			return;
+		}
+		int num3 = this.m_scrollPager.Feed(delta);
+		if (num3 != 0)
+		{
+			this.m_deltaX = 0f;
+			this.m_scrollPending += -(float)num3 * (this.m_episodeSize.x + this.Gap);
+		}
 	}
 
 	public void SendExitEpisodeSelectionFlurryEvent()
@@ -270,4 +301,10 @@ public class InfiniteEpisodeSelector : MonoBehaviour
 	private bool m_movableEpisodes = true;
 
 	private GameObject m_centerEpisode;
+
+	private readonly ScrollPager m_scrollPager = new ScrollPager();
+
+	private float m_scrollPending;
+
+	private float m_scrollActiveUntil;
 }

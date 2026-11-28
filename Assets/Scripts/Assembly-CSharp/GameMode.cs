@@ -141,7 +141,7 @@ public abstract class GameMode
                 if (this.levelManager.m_darkLevel)
                 {
                     LightManager.enabledLightPositions = new List<Vector3>();
-                    PointLightSource[] array = UnityEngine.Object.FindObjectsOfType<PointLightSource>();
+                    PointLightSource[] array = UnityEngine.Object.FindObjectsByType<PointLightSource>();
                     for (int i = 0; i < array.Length; i++)
                     {
                         if (array[i].isEnabled)

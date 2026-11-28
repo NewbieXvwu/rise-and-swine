@@ -19,6 +19,21 @@ public class GuiManager : Singleton<GuiManager>
 		}
 	}
 
+	// Widget under the primary pointer, even while a dialog has grabbed the
+	// pointer (GetPointer() then returns an empty pointer). Used for hover tests.
+	public static Widget HoveredWidget
+	{
+		get
+		{
+			GuiManager instance = Singleton<GuiManager>.instance;
+			if (instance == null || instance.m_pointers == null || instance.m_pointers.Count == 0)
+			{
+				return null;
+			}
+			return instance.m_pointers[0].widget;
+		}
+	}
+
 	public AudioSource DefaultButtonAudio
 	{
 		get
@@ -49,14 +64,42 @@ public class GuiManager : Singleton<GuiManager>
 		return Singleton<GuiManager>.instance.m_pointers[index];
 	}
 
+	// Called for every pointer every frame (RayCast); cache the tag lookup and
+	// redo it when the camera goes away or a new scene was loaded.
 	public Camera FindCamera()
 	{
+		if (this.m_hudCamera != null && this.m_hudCameraScene == GuiManager.s_sceneLoadCount && this.m_hudCamera.isActiveAndEnabled)
+		{
+			return this.m_hudCamera;
+		}
+		this.m_hudCamera = null;
+		this.m_hudCameraScene = GuiManager.s_sceneLoadCount;
 		GameObject gameObject = GameObject.FindGameObjectWithTag("HUDCamera");
 		if (gameObject)
 		{
-			return gameObject.GetComponent<Camera>();
+			this.m_hudCamera = gameObject.GetComponent<Camera>();
 		}
-		return null;
+		return this.m_hudCamera;
+	}
+
+	// Camera.main (cached by Unity) or, in scenes without one, the HUD camera.
+	public static Camera MainOrHudCamera()
+	{
+		Camera main = Camera.main;
+		if (main != null)
+		{
+			return main;
+		}
+		return (!(Singleton<GuiManager>.instance != null)) ? null : Singleton<GuiManager>.instance.FindCamera();
+	}
+
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+	private static void RegisterSceneCounter()
+	{
+		UnityEngine.SceneManagement.SceneManager.sceneLoaded += delegate(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+		{
+			GuiManager.s_sceneLoadCount++;
+		};
 	}
 
 	public void GrabPointer(object obj)
@@ -103,6 +146,16 @@ public class GuiManager : Singleton<GuiManager>
 		this.m_originalResolutionWidth = Screen.width;
 		this.m_originalResolutionHeight = Screen.height;
 		this.m_startedInFullScreen = Screen.fullScreen;
+		this.m_lastFullScreen = Screen.fullScreen;
+		if (this.m_startedInFullScreen && DeviceInfo.IsDesktop)
+		{
+			// m_originalResolution* is the size to restore when leaving full screen
+			// (kept up to date by TrackWindowedSize). If the game has never been
+			// windowed, open a comfortable window instead of a display-sized one.
+			Resolution currentResolution = Screen.currentResolution;
+			this.m_originalResolutionWidth = Mathf.Max(640, Mathf.RoundToInt((float)currentResolution.width * 0.75f));
+			this.m_originalResolutionHeight = Mathf.Max(480, Mathf.RoundToInt((float)currentResolution.height * 0.75f));
+		}
 		if (DeviceInfo.ActiveDeviceFamily == DeviceInfo.DeviceFamily.Pc)
 		{
 			this.m_originalResolutionHeightDescktop = Screen.resolutions[Screen.resolutions.Length - 1].height;
@@ -243,15 +296,31 @@ public class GuiManager : Singleton<GuiManager>
 		{
 			return;
 		}
-		if (Singleton<InputManager>.Instance.UsesTouchInput)
+		bool usesTouchInput = Singleton<InputManager>.Instance.UsesTouchInput;
+		if (this.OverlayCapturesPointer(usesTouchInput))
 		{
+			// The settings overlay (IMGUI) is under the pointer: keep clicks and
+			// taps from also reaching the game widgets behind it.
+			if (!this.m_pointerCapturedByOverlay)
+			{
+				this.ResetFocus();
+				this.m_pointerCapturedByOverlay = true;
+			}
+			this.ClearPointers();
+		}
+		else if (usesTouchInput)
+		{
+			this.m_pointerCapturedByOverlay = false;
 			this.TouchInput();
+			this.HandleDoubleClick();
 		}
 		else
 		{
+			this.m_pointerCapturedByOverlay = false;
 			this.MouseInput();
+			this.HandleDoubleClick();
 		}
-		this.HandleDoubleClick();
+		this.TrackWindowedSize();
 		if (DeviceInfo.ActiveDeviceFamily != DeviceInfo.DeviceFamily.Pc)
 		{
 			return;
@@ -263,6 +332,85 @@ public class GuiManager : Singleton<GuiManager>
 		if (Screen.fullScreen && (Screen.height != this.m_originalResolutionHeightDescktop || Screen.width != this.m_originalResolutionWidthDescktop))
 		{
 			Screen.SetResolution(this.m_originalResolutionWidthDescktop, this.m_originalResolutionHeightDescktop, true);
+		}
+	}
+
+	private bool OverlayCapturesPointer(bool usesTouchInput)
+	{
+		if (!usesTouchInput)
+		{
+			return DesktopSettingsPanel.CapturesPointer(Input.mousePosition);
+		}
+		if (DesktopSettingsPanel.IsOpen)
+		{
+			return true;
+		}
+		for (int i = 0; i < Input.touchCount; i++)
+		{
+			if (DesktopSettingsPanel.CapturesPointer(Input.GetTouch(i).position))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private void ClearPointers()
+	{
+		this.m_touchCount = 0;
+		this.m_doubleClickActive = false;
+		for (int i = 0; i < this.m_pointers.Count; i++)
+		{
+			Pointer pointer = this.m_pointers[i];
+			pointer.touching = false;
+			pointer.down = false;
+			pointer.up = false;
+			pointer.dragging = false;
+			pointer.secondaryDown = false;
+			pointer.secondaryUp = false;
+			pointer.secondaryDragging = false;
+			pointer.doubleClick = false;
+			pointer.onWidget = false;
+			pointer.touchUsed = false;
+			pointer.widget = null;
+		}
+	}
+
+	// Remembers the size the player gave the (resizable) window, so that leaving
+	// full screen with F restores it. A size only counts once it has been stable
+	// for half a second, and never right after a full-screen switch, which
+	// filters out the intermediate sizes reported while macOS animates the window.
+	private void TrackWindowedSize()
+	{
+		bool fullScreen = Screen.fullScreen;
+		float unscaledTime = Time.unscaledTime;
+		if (fullScreen != this.m_lastFullScreen)
+		{
+			this.m_lastFullScreen = fullScreen;
+			this.m_fullScreenChangeTime = unscaledTime;
+		}
+		if (!DeviceInfo.IsDesktop || fullScreen || unscaledTime - this.m_fullScreenChangeTime < 1f)
+		{
+			this.m_windowedCandidateWidth = -1;
+			return;
+		}
+		int width = Screen.width;
+		int height = Screen.height;
+		if (width == this.m_originalResolutionWidth && height == this.m_originalResolutionHeight)
+		{
+			return;
+		}
+		if (width != this.m_windowedCandidateWidth || height != this.m_windowedCandidateHeight)
+		{
+			this.m_windowedCandidateWidth = width;
+			this.m_windowedCandidateHeight = height;
+			this.m_windowedCandidateTime = unscaledTime;
+			return;
+		}
+		if (unscaledTime - this.m_windowedCandidateTime >= 0.5f)
+		{
+			this.m_originalResolutionWidth = width;
+			this.m_originalResolutionHeight = height;
 		}
 	}
 
@@ -286,7 +434,9 @@ public class GuiManager : Singleton<GuiManager>
 			}
 			else if (pointer.up)
 			{
-				if (Time.time - this.m_doubleClickStartTime < 0.4f && (pointer.position - this.m_doubleClickPosition).sqrMagnitude < 10000f)
+				// 100 logical pixels, i.e. 200 physical pixels on a 2x Retina display.
+				float num = DisplayMetrics.Scale(100f);
+				if (Time.time - this.m_doubleClickStartTime < 0.4f && (pointer.position - this.m_doubleClickPosition).sqrMagnitude < num * num)
 				{
 					this.m_doubleClickActive = false;
 					pointer.doubleClick = true;
@@ -390,7 +540,7 @@ public class GuiManager : Singleton<GuiManager>
 	private void OnEnable()
 	{
 		KeyListener.keyPressed += this.HandleKeyListenerkeyPressed;
-		HUDLayer[] array = UnityEngine.Object.FindObjectsOfType<HUDLayer>();
+		HUDLayer[] array = UnityEngine.Object.FindObjectsByType<HUDLayer>();
 	}
 
 	private void OnDisable()
@@ -443,7 +593,10 @@ public class GuiManager : Singleton<GuiManager>
 
 	private void HandleKeyListenerkeyPressed(KeyCode obj)
 	{
-		if (DeviceInfo.IsDesktop && obj == KeyCode.F)
+		// F (which also covers the macOS habit Ctrl+Cmd+F) and Alt+Enter toggle
+		// full screen.
+		bool flag = obj == KeyCode.Return && (Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt));
+		if (DeviceInfo.IsDesktop && (obj == KeyCode.F || flag))
 		{
 			this.SetFullscreen();
 		}
@@ -454,14 +607,9 @@ public class GuiManager : Singleton<GuiManager>
 		bool flag = !Screen.fullScreen;
 		if (flag)
 		{
-			if (this.m_startedInFullScreen)
-			{
-				Screen.SetResolution(this.m_originalResolutionWidth, this.m_originalResolutionHeight, true);
-			}
-			else
-			{
-				Screen.SetResolution(Screen.currentResolution.width, Screen.currentResolution.height, true);
-			}
+			// m_originalResolution* now tracks the windowed size, so full screen
+			// always uses the display's native resolution.
+			Screen.SetResolution(Screen.currentResolution.width, Screen.currentResolution.height, true);
 		}
 		else
 		{
@@ -518,6 +666,24 @@ public class GuiManager : Singleton<GuiManager>
 	private int m_originalResolutionHeightDescktop;
 
 	private bool m_startedInFullScreen;
+
+	private Camera m_hudCamera;
+
+	private int m_hudCameraScene = -1;
+
+	private static int s_sceneLoadCount;
+
+	private int m_windowedCandidateWidth;
+
+	private int m_windowedCandidateHeight;
+
+	private float m_windowedCandidateTime;
+
+	private bool m_lastFullScreen;
+
+	private float m_fullScreenChangeTime = -10f;
+
+	private bool m_pointerCapturedByOverlay;
 
 	public class Pointer
 	{

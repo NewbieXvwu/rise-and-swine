@@ -781,12 +781,12 @@ public class GameManager : Singleton<GameManager>
 	public void InitializeTestLevelState()
 	{
 		this.m_currentLevelName = SceneManager.GetActiveScene().name;
-		LevelLoader[] array = UnityEngine.Object.FindObjectsOfType<LevelLoader>();
+		LevelLoader[] array = UnityEngine.Object.FindObjectsByType<LevelLoader>();
 		if (array.Length > 0)
 		{
 			this.m_currentLevelName = array[0].SceneName;
 		}
-		LevelManager[] array2 = UnityEngine.Object.FindObjectsOfType<LevelManager>();
+		LevelManager[] array2 = UnityEngine.Object.FindObjectsByType<LevelManager>();
 		if (array2.Length > 0)
 		{
 			this.m_gameState = GameManager.GameState.Level;

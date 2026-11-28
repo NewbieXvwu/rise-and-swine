@@ -151,15 +151,15 @@ public class LightManager : MonoBehaviour
 				gameObject2.transform.localPosition = Vector3.zero;
 			}
 			List<WPFMonoBehaviour> list = new List<WPFMonoBehaviour>();
-			foreach (TNT item in UnityEngine.Object.FindObjectsOfType<TNT>())
+			foreach (TNT item in UnityEngine.Object.FindObjectsByType<TNT>())
 			{
 				list.Add(item);
 			}
-			foreach (TNTBox item2 in UnityEngine.Object.FindObjectsOfType<TNTBox>())
+			foreach (TNTBox item2 in UnityEngine.Object.FindObjectsByType<TNTBox>())
 			{
 				list.Add(item2);
 			}
-			foreach (DynamicTNTBox item3 in UnityEngine.Object.FindObjectsOfType<DynamicTNTBox>())
+			foreach (DynamicTNTBox item3 in UnityEngine.Object.FindObjectsByType<DynamicTNTBox>())
 			{
 				list.Add(item3);
 			}
@@ -174,7 +174,7 @@ public class LightManager : MonoBehaviour
 				gameObject3.transform.parent = wpfmonoBehaviour.transform;
 				gameObject3.transform.localPosition = Vector3.zero;
 			}
-			Rocket[] array4 = UnityEngine.Object.FindObjectsOfType<Rocket>();
+			Rocket[] array4 = UnityEngine.Object.FindObjectsByType<Rocket>();
 			foreach (Rocket rocket in array4)
 			{
 				GameObject gameObject4 = UnityEngine.Object.Instantiate<GameObject>(this.pointLightPrefab);

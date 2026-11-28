@@ -12,6 +12,10 @@ public class KeyListener : Singleton<KeyListener>
 
 	public static event Action<float> mouseWheel;
 
+	// Raw two-axis scroll in lines (see TrackpadInput for units and signs). Unlike
+	// mouseWheel this also carries horizontal trackpad swipes.
+	public static event Action<Vector2> mouseScroll;
+
 	public void GrabFocus(object obj)
 	{
 		KeyListener.focusCount++;
@@ -54,7 +58,7 @@ public class KeyListener : Singleton<KeyListener>
 
 	private void Update()
 	{
-		if (!Singleton<GuiManager>.Instance.IsEnabled)
+		if (!Singleton<GuiManager>.Instance.IsEnabled || DesktopSettingsPanel.IsOpen)
 		{
 			return;
 		}
@@ -83,6 +87,14 @@ public class KeyListener : Singleton<KeyListener>
 			if (axisRaw != 0f)
 			{
 				this.InvokeDelegates(KeyListener.mouseWheel, axisRaw);
+			}
+		}
+		if (KeyListener.mouseScroll != null)
+		{
+			Vector2 scrollDelta = TrackpadInput.ScrollDelta;
+			if (scrollDelta != Vector2.zero)
+			{
+				this.InvokeDelegates(KeyListener.mouseScroll, scrollDelta);
 			}
 		}
 	}

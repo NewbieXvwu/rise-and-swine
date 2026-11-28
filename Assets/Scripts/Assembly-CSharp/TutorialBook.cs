@@ -220,7 +220,9 @@ public class TutorialBook : WPFMonoBehaviour
 			this.SetLeftPage(this.m_pages[this.m_currentPage]);
 			Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tutorialFlip);
 		}
-		Resources.UnloadUnusedAssets();
+		// No Resources.UnloadUnusedAssets() per page turn: it stalls the main
+		// thread right during the page animation. InGameTutorialMenu unloads once
+		// when the book closes.
 	}
 
 	public virtual void TurnPageRight()
@@ -248,7 +250,9 @@ public class TutorialBook : WPFMonoBehaviour
 			this.SetRightPage(this.m_pages[this.m_currentPage + 1]);
 			Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tutorialFlip);
 		}
-		Resources.UnloadUnusedAssets();
+		// No Resources.UnloadUnusedAssets() per page turn: it stalls the main
+		// thread right during the page animation. InGameTutorialMenu unloads once
+		// when the book closes.
 	}
 
 	private void SetLeftPage(GameObject obj)

@@ -20,6 +20,9 @@ Shader "e2d/Curve" {
 			#pragma vertex vert
 			#pragma fragment frag
 			#include "UnityCG.cginc"
+			#pragma multi_compile _ RS_BICUBIC
+			#pragma target 3.0
+			#include "../Shader/RSBicubic.cginc"
 			struct appdata {
 				fixed4 color : COLOR;
 				float4 vertex : POSITION;
@@ -43,12 +46,14 @@ Shader "e2d/Curve" {
 			}
 			sampler2D _Control;
 			sampler2D _Splat0;
+			float4 _Splat0_TexelSize;
 			sampler2D _Splat1;
+			float4 _Splat1_TexelSize;
 			fixed4 frag(v2f i) : SV_Target
 			{
-				half4 var = tex2D(_Splat1, i.texcoord1);
+				half4 var = RS_SAMPLE(_Splat1, i.texcoord1);
 				half var2 = floor(tex2D(_Control, i.texcoord0).y);
-				fixed4 var3 = tex2D(_Splat0, i.texcoord1);
+				fixed4 var3 = RS_SAMPLE(_Splat0, i.texcoord1);
 				var3.xyz += (var.xyz - var3.xyz) * var2;
 				return var3;
 			}

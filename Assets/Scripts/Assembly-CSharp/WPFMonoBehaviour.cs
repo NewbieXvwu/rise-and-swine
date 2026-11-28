@@ -76,7 +76,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 			{
 				return WPFMonoBehaviour.s_ingameCamera;
 			}
-			IngameCamera[] array = UnityEngine.Object.FindObjectsOfType<IngameCamera>();
+			IngameCamera[] array = UnityEngine.Object.FindObjectsByType<IngameCamera>();
 			if (array.Length > 0)
 			{
 				WPFMonoBehaviour.s_ingameCamera = array[0];
@@ -93,7 +93,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 			{
 				return WPFMonoBehaviour.s_levelSelector;
 			}
-			WPFMonoBehaviour.s_levelSelector = UnityEngine.Object.FindObjectOfType<LevelSelector>();
+			WPFMonoBehaviour.s_levelSelector = UnityEngine.Object.FindAnyObjectByType<LevelSelector>();
 			return WPFMonoBehaviour.s_levelSelector;
 		}
 	}
@@ -140,7 +140,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 			{
 				return null;
 			}
-			LevelManager[] array = UnityEngine.Object.FindObjectsOfType<LevelManager>();
+			LevelManager[] array = UnityEngine.Object.FindObjectsByType<LevelManager>();
 			if (array.Length > 0)
 			{
 				WPFMonoBehaviour.s_levelManager = array[0];
@@ -157,7 +157,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 			{
 				return WPFMonoBehaviour.s_effectManager;
 			}
-			EffectManager[] array = UnityEngine.Object.FindObjectsOfType<EffectManager>();
+			EffectManager[] array = UnityEngine.Object.FindObjectsByType<EffectManager>();
 			if (array.Length > 0)
 			{
 				WPFMonoBehaviour.s_effectManager = array[0];
@@ -198,7 +198,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 
 	public static T FindSceneObjectOfType<T>() where T : Object
     {
-		T[] array = UnityEngine.Object.FindObjectsOfType<T>();
+		T[] array = UnityEngine.Object.FindObjectsByType<T>();
 		if (array.Length > 0)
 		{
 			return array[0];

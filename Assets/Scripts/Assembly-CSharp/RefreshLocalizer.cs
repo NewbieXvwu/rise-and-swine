@@ -7,7 +7,7 @@ public class RefreshLocalizer : IDisposable
 	{
 		this.target = target;
 		this.originalText = target.text;
-		this.originalCharacterSize = target.characterSize;
+		this.originalCharacterSize = TextSharpener.BaseCharacterSize(target);
 		this.originalLineSpacing = target.lineSpacing;
 		this.ReloadLocalization(default(LocalizationReloaded));
 		EventManager.Connect(new EventManager.OnEvent<LocalizationReloaded>(this.ReloadLocalization));

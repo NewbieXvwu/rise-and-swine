@@ -315,6 +315,9 @@ public class LevelRigidbody : WPFMonoBehaviour
 				this.breakEffect.Play();
 			}
 			this.PlayBreakSFX();
+			// It is about to be teleported away; without this an interpolated body
+			// would be drawn sweeping across the screen for a frame.
+			base.rigidbody.interpolation = RigidbodyInterpolation.None;
 			base.rigidbody.isKinematic = true;
 			if (this.chainReactionBreaking)
 			{

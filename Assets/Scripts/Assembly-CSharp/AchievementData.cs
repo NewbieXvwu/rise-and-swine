@@ -28,6 +28,11 @@ public class AchievementData : Singleton<AchievementData>
         }
     }
 
+    private void OnApplicationQuit()
+    {
+        this.Save();
+    }
+
     public void Save()
     {
         XmlWriterSettings xmlWriterSettings = new XmlWriterSettings();

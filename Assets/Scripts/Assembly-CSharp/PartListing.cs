@@ -843,18 +843,50 @@ public class PartListing : Widget
 		}
 		if (!this.interacting)
 		{
+			this.HandleScrollInput();
 			if (Mathf.Abs(this.deltaX) > 0.1f)
 			{
 				this.Move(this.deltaX, true);
 				this.deltaX -= this.deltaX / (float)this.momentumSlide;
 			}
-			else
+			else if (Time.unscaledTime >= this.scrollActiveUntil)
 			{
 				float num = this.scrollPivot.localPosition.x - this.targetPosition;
 				float num2 = Mathf.SmoothDamp(num, 0f, ref this.xVelocity, 0.2f);
 				this.Move(num2 - num, false);
 			}
 		}
+	}
+
+	// Two-finger swipes (either axis) and the mouse wheel browse the part list;
+	// it snaps back to a column once the scrolling stops.
+	private void HandleScrollInput()
+	{
+		if (Singleton<InputManager>.Instance.UsesTouchInput || this.scrollPivot == null)
+		{
+			return;
+		}
+		Vector2 scrollDelta = TrackpadInput.ScrollDelta;
+		if (scrollDelta == Vector2.zero || !this.PointerIsTouching(Input.mousePosition))
+		{
+			return;
+		}
+		float num = (Mathf.Abs(scrollDelta.x) <= Mathf.Abs(scrollDelta.y)) ? scrollDelta.y : scrollDelta.x;
+		float num2;
+		if (TrackpadInput.IsPreciseScroll)
+		{
+			num2 = TrackpadInput.LinesToPixels(num) * 2f * WPFMonoBehaviour.hudCamera.orthographicSize / (float)Screen.height;
+		}
+		else
+		{
+			float num3 = (this.columns.Count <= 1) ? 2f : (this.totalWidth / (float)this.columns.Count);
+			num2 = num * Mathf.Max(1f, num3);
+		}
+		this.deltaX = 0f;
+		this.xVelocity = 0f;
+		this.Move(num2, true);
+		this.scrollActiveUntil = Time.unscaledTime + 0.15f;
+		TrackpadInput.ClaimScroll();
 	}
 
 	private bool PointerIsTouching(Vector3 pointerPos)
@@ -1053,6 +1085,8 @@ public class PartListing : Widget
 
 	[SerializeField]
 	private int momentumSlide;
+
+	private float scrollActiveUntil;
 
 	[SerializeField]
 	private float limitMargin;

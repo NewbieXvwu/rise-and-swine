@@ -131,7 +131,7 @@ public class MainMenuPromoPopup : MonoBehaviour
 	private bool IsAllowedToShow()
 	{
 		GameManager.GameState gameState = Singleton<GameManager>.Instance.GetGameState();
-		MainMenu mainMenu = UnityEngine.Object.FindObjectOfType(typeof(MainMenu)) as MainMenu;
+		MainMenu mainMenu = UnityEngine.Object.FindAnyObjectByType(typeof(MainMenu)) as MainMenu;
 		return (gameState == GameManager.GameState.MainMenu && mainMenu != null && mainMenu.IsUserInMainMenu()) || gameState == GameManager.GameState.RaceLevelSelection || gameState == GameManager.GameState.SandboxLevelSelection || gameState == GameManager.GameState.LevelSelection;
 	}
 

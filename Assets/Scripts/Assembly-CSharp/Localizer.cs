@@ -43,8 +43,67 @@ public class Localizer : Singleton<Localizer>
 		this.localizationDataInitalized = true;
 	}
 
+	// Locales the player can choose from in the settings panel.
+	public string[] SelectableLocales
+	{
+		get
+		{
+			if (this.allowedLocales != null && this.allowedLocales.Length > 0)
+			{
+				return this.allowedLocales;
+			}
+			return new string[] { "en-EN", "fr-FR", "it-IT", "de-DE", "es-ES", "zh-CN", "zh-TW", "ja-JP" };
+		}
+	}
+
+	// Empty string = follow the system language.
+	public static string LocaleOverride
+	{
+		get
+		{
+			return (!UserSettings.IsReady) ? string.Empty : UserSettings.GetString(Localizer.LocaleOverrideKey, string.Empty);
+		}
+	}
+
+	// Manual language selection, persisted in UserSettings. Pass an empty string
+	// to go back to following the system language.
+	public void SetLocaleOverride(string localeId)
+	{
+		if (UserSettings.IsReady)
+		{
+			UserSettings.SetString(Localizer.LocaleOverrideKey, localeId ?? string.Empty);
+		}
+		this.ApplyLocaleOverride();
+	}
+
+	// Called once UserSettings is available (it may load after this singleton).
+	public void ApplyLocaleOverride()
+	{
+		if (this.localizationDataInitalized && this.DetectLocale() != this.currentLocale)
+		{
+			this.RefreshLocalization();
+		}
+	}
+
+	private bool IsSelectableLocale(string localeId)
+	{
+		foreach (string a in this.SelectableLocales)
+		{
+			if (a == localeId)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private string DetectLocale()
 	{
+		string localeOverride = Localizer.LocaleOverride;
+		if (!string.IsNullOrEmpty(localeOverride) && this.IsSelectableLocale(localeOverride))
+		{
+			return localeOverride;
+		}
 		string localeId = "en-EN";
 		if (Application.systemLanguage == SystemLanguage.Japanese)
 		{
@@ -260,6 +319,8 @@ public class Localizer : Singleton<Localizer>
 	}
 
 	public string[] allowedLocales;
+
+	public const string LocaleOverrideKey = "rs_locale_override";
 
 	private Dictionary<string, LocaleParameters> activeTranslations = new Dictionary<string, LocaleParameters>();
 
