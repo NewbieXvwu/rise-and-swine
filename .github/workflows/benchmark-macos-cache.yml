@@ -102,12 +102,14 @@ jobs:
 
       - name: Build both apps
         run: |
+          set -o pipefail
           ccache --zero-stats
-          /usr/bin/time -p bash .github/scripts/unity-macos.sh build 2>&1 | awk '{ if (/Reserializing|Building macOS arm64|Build completed with a result/) print strftime("%H:%M:%S"), $0; else print; fflush(); }'
+          /usr/bin/time -p bash .github/scripts/unity-macos.sh build 2>&1 | tee "$RUNNER_TEMP/benchmark-unity.log"
+          grep -E 'Reserializing|Building macOS arm64|Build completed with a result|^real ' "$RUNNER_TEMP/benchmark-unity.log" >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Report compiler object cache reuse
         if: always()
-        run: ccache --show-stats
+        run: ccache --show-stats | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Return the Unity license
         if: always() && steps.activate.outcome == 'success'
