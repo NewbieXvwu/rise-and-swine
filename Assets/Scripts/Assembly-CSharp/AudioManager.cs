@@ -352,7 +352,7 @@ public class AudioManager : Singleton<AudioManager>
 
     private bool CheckRepeatLimit(ref AudioClip audioClip)
     {
-        int instanceID = audioClip.GetInstanceID();
+        EntityId instanceID = audioClip.GetEntityId();
         if (!this.previousPlayTimes.ContainsKey(instanceID))
         {
             this.previousPlayTimes[instanceID] = Time.realtimeSinceStartup;
@@ -369,7 +369,7 @@ public class AudioManager : Singleton<AudioManager>
 
     private bool CheckRepeatLimit(ref AudioSource audioSource)
     {
-        int instanceID = audioSource.clip.GetInstanceID();
+        EntityId instanceID = audioSource.clip.GetEntityId();
         if (!this.previousPlayTimes.ContainsKey(instanceID))
         {
             this.previousPlayTimes[instanceID] = Time.realtimeSinceStartup;
@@ -486,7 +486,7 @@ public class AudioManager : Singleton<AudioManager>
 
     private bool audioMuted;
 
-    private Dictionary<int, float> previousPlayTimes = new Dictionary<int, float>();
+    private Dictionary<EntityId, float> previousPlayTimes = new Dictionary<EntityId, float>();
 
     private List<AudioSource> activeLoopingSounds = new List<AudioSource>();
 

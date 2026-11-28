@@ -215,7 +215,7 @@ namespace Spine.Unity
 					value = (Material)((AtlasRegion)rendererObject).page.rendererObject;
 				}
 				bool flag3 = separatorSlots.Count > 0 && separatorSlots.Contains(slot);
-				if (num > 0 && (material.GetInstanceID() != value.GetInstanceID() || flag3))
+				if (num > 0 && (material.GetEntityId() != value.GetEntityId() || flag3))
 				{
 					submeshInstructions.Add(new SubmeshInstruction
 					{
@@ -384,7 +384,7 @@ namespace Spine.Unity
 				int num8 = 0;
 				for (int num9 = array2.Length; num8 < num9; num8++)
 				{
-					if (array2[num8].GetInstanceID() != items4[num8].material.GetInstanceID())
+					if (array2[num8].GetEntityId() != items4[num8].material.GetEntityId())
 					{
 						flag6 = true;
 						break;

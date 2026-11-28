@@ -208,7 +208,7 @@ public class GrapplingHook : BasePart
 		{
 			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookMiss, base.transform.position);
 			this.m_State = GrapplingHook.State.Rewind;
-			base.contraption.SetHangingFromHook(false, base.GetInstanceID());
+			base.contraption.SetHangingFromHook(false, base.GetEntityId());
 			this.m_ReWindingStartTime = Time.time;
 			if (Singleton<SocialGameManager>.IsInstantiated() && base.contraption.IsConnectedToPig(this, base.GetComponent<Collider>()) && !base.contraption.GetHangingFromHook() && Mathf.Abs(base.rigidbody.velocity.x) > 3f)
 			{
@@ -275,11 +275,11 @@ public class GrapplingHook : BasePart
 			float num = this.HookDistance();
 			if (base.contraption.IsConnectedToPig(this, base.GetComponent<Collider>()))
 			{
-				base.contraption.SetHangingFromHook(true, base.GetInstanceID());
+				base.contraption.SetHangingFromHook(true, base.GetEntityId());
 			}
 			else
 			{
-				base.contraption.SetHangingFromHook(false, base.GetInstanceID());
+				base.contraption.SetHangingFromHook(false, base.GetEntityId());
 			}
 			if (num < this.m_minimumDistance)
 			{
@@ -303,7 +303,7 @@ public class GrapplingHook : BasePart
 				{
 					this.PlaySound(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookDetach);
 					this.m_State = GrapplingHook.State.Rewind;
-					base.contraption.SetHangingFromHook(false, base.GetInstanceID());
+					base.contraption.SetHangingFromHook(false, base.GetEntityId());
 				}
 				else
 				{

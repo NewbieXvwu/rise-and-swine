@@ -1,47 +1,43 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using UnityEngine;
 
 public class FPSCounter : MonoBehaviour
 {
-	private void Awake()
-	{
-		base.enabled = true;
-		if (base.enabled)
-		{
-			this.m_fps = (base.GetComponent(typeof(GUIText)) as GUIText);
-			this.m_fps.pixelOffset = new Vector2(-(float)Screen.width / 2f, -(float)Screen.height / 2f);
-			this.m_fps.alignment = TextAlignment.Left;
-			this.m_fps.anchor = TextAnchor.LowerLeft;
-			this.m_fps.fontSize = 13;
-			UnityEngine.Object.DontDestroyOnLoad(this);
-			this.m_stopwatch.Start();
-		}
-	}
+    private readonly Stopwatch stopwatch = new Stopwatch();
+    private int frames;
+    private string fps = string.Empty;
+    private GUIStyle labelStyle;
 
-	private void Update()
-	{
-		this.timeleft -= Time.deltaTime;
-		this.frames += 1f;
-		if (this.timeleft <= 0f)
-		{
-			float num = (float)this.m_stopwatch.ElapsedMilliseconds / 1000f;
-			float num2 = this.frames / num;
-			this.m_fps.text = num2.ToString("f2");
-			this.timeleft = this.updateInterval;
-			this.frames = 0f;
-			this.m_fps.pixelOffset = new Vector2((float)(-(float)Screen.width / 2), (float)(-(float)Screen.height / 2));
-			this.m_stopwatch.Reset();
-			this.m_stopwatch.Start();
-		}
-	}
+    private void Awake()
+    {
+        DontDestroyOnLoad(gameObject);
+        stopwatch.Start();
+    }
 
-	private GUIText m_fps;
+    private void Update()
+    {
+        frames++;
+        double elapsed = stopwatch.Elapsed.TotalSeconds;
+        if (elapsed < 0.5)
+            return;
 
-	private float updateInterval = 0.5f;
+        fps = (frames / elapsed).ToString("f2");
+        frames = 0;
+        stopwatch.Restart();
+    }
 
-	private float frames;
+    private void OnGUI()
+    {
+        if (labelStyle == null)
+        {
+            labelStyle = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.LowerLeft,
+                fontSize = 13,
+                normal = { textColor = Color.white }
+            };
+        }
 
-	private float timeleft;
-
-	private Stopwatch m_stopwatch = new Stopwatch();
+        GUI.Label(new Rect(0, Screen.height - 20, 100, 20), fps, labelStyle);
+    }
 }

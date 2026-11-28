@@ -2009,7 +2009,7 @@ public class Contraption : WPFMonoBehaviour
         return this.m_contraptionTouchingGround;
     }
 
-    public void SetHangingFromHook(bool hanging, int id)
+    public void SetHangingFromHook(bool hanging, EntityId id)
     {
         this.m_contraptionHangingFromHook[id] = hanging;
     }
@@ -2373,7 +2373,7 @@ public class Contraption : WPFMonoBehaviour
 
     private bool m_contraptionTouchingGround;
 
-    private Dictionary<int, bool> m_contraptionHangingFromHook = new Dictionary<int, bool>();
+    private Dictionary<EntityId, bool> m_contraptionHangingFromHook = new Dictionary<EntityId, bool>();
 
     private int m_numberOfSwings;
 

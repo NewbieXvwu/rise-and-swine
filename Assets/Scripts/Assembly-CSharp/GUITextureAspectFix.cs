@@ -1,27 +1,26 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 public class GUITextureAspectFix : MonoBehaviour
 {
-	public void Awake()
-	{
-		this.m_origScale = base.transform.localScale;
-		this.FixAspect();
-	}
+    [SerializeField] private Texture texture;
 
-	public void LateUpdate()
-	{
-		this.FixAspect();
-	}
+    public Texture Texture
+    {
+        get { return texture; }
+        set { texture = value; }
+    }
 
-	private void FixAspect()
-	{
-		GUITexture component = base.GetComponent<GUITexture>();
-		Vector3 origScale = this.m_origScale;
-		float num = (float)Screen.width / (float)Screen.height;
-		float num2 = (float)component.texture.width / (float)component.texture.height;
-		origScale.y *= num / num2;
-		base.transform.localScale = origScale;
-	}
+    private void OnGUI()
+    {
+        if (texture == null || Event.current.type != EventType.Repaint)
+            return;
 
-	protected Vector3 m_origScale;
+        Vector3 position = transform.position;
+        Vector3 scale = transform.localScale;
+        float width = texture.width + scale.x * Screen.width;
+        float height = width * texture.height / texture.width;
+        var rect = new Rect(position.x * Screen.width - width * 0.5f,
+            (1f - position.y) * Screen.height - height * 0.5f, width, height);
+        GUI.DrawTexture(rect, texture, ScaleMode.ScaleToFit);
+    }
 }

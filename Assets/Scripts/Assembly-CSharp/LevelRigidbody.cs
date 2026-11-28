@@ -11,7 +11,7 @@ public class LevelRigidbody : WPFMonoBehaviour
 		this.m_transform = base.transform;
 		this.m_hingeJoint = base.GetComponent<HingeJoint>();
 		this.m_fixedJoint = base.GetComponent<FixedJoint>();
-		this.m_iceMaterial = Resources.Load<PhysicMaterial>("Ground_PhysMat_Ice");
+		this.m_iceMaterial = Resources.Load<PhysicsMaterial>("Ground_PhysMat_Ice");
 		this.m_icePartLayer = LayerMask.NameToLayer("IcePart");
 		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
 	}
@@ -372,27 +372,14 @@ public class LevelRigidbody : WPFMonoBehaviour
 		{
 			float num = 0f;
 			Vector3 soundPosition = Vector3.zero;
-			IEnumerator enumerator = collisionData.GetEnumerator();
-			try
+			for (int i = 0; i < collisionData.contactCount; i++)
 			{
-				while (enumerator.MoveNext())
+				ContactPoint contactPoint = collisionData.GetContact(i);
+				float num2 = Vector3.Dot(collisionData.relativeVelocity, contactPoint.normal);
+				if (num2 > num)
 				{
-					object obj = enumerator.Current;
-					ContactPoint contactPoint = (ContactPoint)obj;
-					float num2 = Vector3.Dot(collisionData.relativeVelocity, contactPoint.normal);
-					if (num2 > num)
-					{
-						num = num2;
-						soundPosition = contactPoint.point;
-					}
-				}
-			}
-			finally
-			{
-				IDisposable disposable;
-				if ((disposable = (enumerator as IDisposable)) != null)
-				{
-					disposable.Dispose();
+					num = num2;
+					soundPosition = contactPoint.point;
 				}
 			}
 			if (num > 8f)
@@ -452,7 +439,7 @@ public class LevelRigidbody : WPFMonoBehaviour
 
 	private int m_icePartLayer;
 
-	private PhysicMaterial m_iceMaterial;
+	private PhysicsMaterial m_iceMaterial;
 
 	[SerializeField]
 	private bool m_broken;

@@ -53,7 +53,7 @@ public class MusicManager : MonoBehaviour
 		{
 			this.m_music = Singleton<AudioManager>.Instance.SpawnMusic(data.music);
 			this.m_musicPrefab = data.music.gameObject;
-			this.m_musicPrefabInstanceID = this.m_musicPrefab.GetInstanceID();
+			this.m_musicPrefabInstanceID = this.m_musicPrefab.GetEntityId();
 			float time;
 			if (data.option == MusicManager.MusicStartOption.StartFromPreviousPosition && this.m_musicPositions.TryGetValue(this.m_musicPrefabInstanceID, out time))
 			{
@@ -90,7 +90,7 @@ public class MusicManager : MonoBehaviour
 			Singleton<AudioManager>.Instance.RemoveMusic(this.m_music);
 			this.m_music = null;
 			this.m_musicPrefab = null;
-			this.m_musicPrefabInstanceID = 0;
+			this.m_musicPrefabInstanceID = default;
 			this.m_fadingOutMusic = false;
 			Resources.UnloadUnusedAssets();
 		}
@@ -287,9 +287,9 @@ public class MusicManager : MonoBehaviour
 
 	private GameObject m_musicPrefab;
 
-	private int m_musicPrefabInstanceID;
+	private EntityId m_musicPrefabInstanceID;
 
-	private Dictionary<int, float> m_musicPositions = new Dictionary<int, float>();
+	private Dictionary<EntityId, float> m_musicPositions = new Dictionary<EntityId, float>();
 
 	private float m_globalMusicVolume = 1f;
 

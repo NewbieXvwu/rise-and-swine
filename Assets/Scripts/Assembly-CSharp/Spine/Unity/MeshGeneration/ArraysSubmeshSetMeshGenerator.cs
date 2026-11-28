@@ -174,7 +174,7 @@ namespace Spine.Unity.MeshGeneration
 				{
 					SubmeshInstruction submeshInstruction = items3[j];
 					SubmeshInstruction submeshInstruction2 = items4[j];
-					if (submeshInstruction.material.GetInstanceID() != submeshInstruction2.material.GetInstanceID() || submeshInstruction.startSlot != submeshInstruction2.startSlot || submeshInstruction.endSlot != submeshInstruction2.endSlot || submeshInstruction.triangleCount != submeshInstruction2.triangleCount || submeshInstruction.vertexCount != submeshInstruction2.vertexCount || submeshInstruction.firstVertexIndex != submeshInstruction2.firstVertexIndex)
+					if (submeshInstruction.material.GetEntityId() != submeshInstruction2.material.GetEntityId() || submeshInstruction.startSlot != submeshInstruction2.startSlot || submeshInstruction.endSlot != submeshInstruction2.endSlot || submeshInstruction.triangleCount != submeshInstruction2.triangleCount || submeshInstruction.vertexCount != submeshInstruction2.vertexCount || submeshInstruction.firstVertexIndex != submeshInstruction2.firstVertexIndex)
 					{
 						return true;
 					}

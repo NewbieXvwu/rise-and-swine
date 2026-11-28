@@ -626,27 +626,14 @@ public class BasePart : WPFMonoBehaviour
 		{
 			float num2 = 0f;
 			Vector3 soundPosition = Vector3.zero;
-			IEnumerator enumerator = collisionData.GetEnumerator();
-			try
+			for (int i = 0; i < collisionData.contactCount; i++)
 			{
-				while (enumerator.MoveNext())
+				ContactPoint contactPoint = collisionData.GetContact(i);
+				float num3 = Vector3.Dot(collisionData.relativeVelocity, contactPoint.normal);
+				if (num3 > num2)
 				{
-					object obj = enumerator.Current;
-					ContactPoint contactPoint = (ContactPoint)obj;
-					float num3 = Vector3.Dot(collisionData.relativeVelocity, contactPoint.normal);
-					if (num3 > num2)
-					{
-						num2 = num3 * num;
-						soundPosition = contactPoint.point;
-					}
-				}
-			}
-			finally
-			{
-				IDisposable disposable;
-				if ((disposable = (enumerator as IDisposable)) != null)
-				{
-					disposable.Dispose();
+					num2 = num3 * num;
+					soundPosition = contactPoint.point;
 				}
 			}
 			if (num2 > 8f)

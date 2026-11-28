@@ -11,7 +11,10 @@ public class HUD : WPFMonoBehaviour
 			transform.parent = WPFMonoBehaviour.levelManager.transform;
 			if (WPFMonoBehaviour.levelManager.m_blueprintTexture)
 			{
-				transform.GetComponent<GUITexture>().texture = WPFMonoBehaviour.levelManager.m_blueprintTexture;
+				GUITextureAspectFix blueprint = transform.GetComponent<GUITextureAspectFix>();
+				if (blueprint == null)
+					blueprint = transform.gameObject.AddComponent<GUITextureAspectFix>();
+				blueprint.Texture = WPFMonoBehaviour.levelManager.m_blueprintTexture;
 			}
 		}
 	}
