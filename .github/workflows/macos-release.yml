@@ -27,6 +27,34 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Select Unity import cache
+        id: import-key
+        shell: bash
+        run: |
+          set -euo pipefail
+          editor="$(awk '/^m_EditorVersion:/ {print $2}' ProjectSettings/ProjectVersion.txt)"
+          packages="$(git rev-parse HEAD:Packages)"
+          settings="$(git rev-parse HEAD:ProjectSettings)"
+          assets="$(git rev-parse HEAD:Assets)"
+          prefix="unity-import-v1-${RUNNER_OS}-${RUNNER_ARCH}-macos26-StandaloneOSX-arm64-m5-${editor}-${packages}-${settings}-"
+          printf 'prefix=%s\nkey=%s%s\n' "$prefix" "$prefix" "$assets" >> "$GITHUB_OUTPUT"
+
+      # Only import databases and content-addressed imports. The editor
+      # reimports changed assets after a prefix hit. IL2CPP, native builds,
+      # downloaded apps, licensing and user configuration stay outside.
+      - name: Cache Unity asset imports
+        id: unity-cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            Library/Artifacts
+            Library/ArtifactDB
+            Library/SourceAssetDB
+            Library/ShaderCache
+          key: ${{ steps.import-key.outputs.key }}
+          restore-keys: |
+            ${{ steps.import-key.outputs.prefix }}
+
       - name: Set up the Apple M1 and M5 compiler targets
         run: bash .github/scripts/setup-macos-llvm.sh
 
