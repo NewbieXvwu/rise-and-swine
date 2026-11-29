@@ -9,8 +9,25 @@ client="$unity_app/Contents/Helpers/UnityLicensingClient.app/Contents/MacOS/Unit
 license_log="$RUNNER_TEMP/unity-license.log"
 license_mode_file="$RUNNER_TEMP/unity-license-mode"
 
+# Unity 6000.6's old intrinsics use ::llabs without including the standard
+# header that declares it. Apple's SDK + upstream LLVM no longer pull that
+# declaration in transitively when building the PCH, and the iOS Xcode project
+# compiles its own copy against the same SDK. Only add the include; keep all
+# flags, generated game sources and compiler targets intact.
+patch_llabs_header() {
+    local header="$1" sudo=""
+    [[ -w "$header" ]] || sudo=sudo
+    if grep -q 'llabs(' "$header" && ! grep -Eq '^# *include *[<"]stdlib\.h[>"]' "$header"; then
+        $sudo /usr/bin/sed -i '' '1i\
+#include <stdlib.h>
+' "$header"
+    fi
+}
+
 case "${1:-}" in
     install)
+        # mac-il2cpp (default) or ios.
+        module="${2:-mac-il2cpp}"
         revision="$(awk '/^m_EditorVersionWithRevision:/ { gsub(/[()]/, "", $3); print $3 }' ProjectSettings/ProjectVersion.txt)"
         unity_cli="$RUNNER_TEMP/unity-cli"
         mkdir -p "$unity_cli" "$editor_root"
@@ -18,7 +35,7 @@ case "${1:-}" in
             https://public-cdn.cloud.unity3d.com/hub/prod/cli/install.sh -o "$unity_cli/install.sh"
         UNITY_CLI_HOME="$unity_cli" bash "$unity_cli/install.sh"
         "$unity_cli/bin/unity" install-path --set "$editor_root" --non-interactive
-        "$unity_cli/bin/unity" install "$version" --changeset "$revision" --module mac-il2cpp \
+        "$unity_cli/bin/unity" install "$version" --changeset "$revision" --module "$module" \
             --architecture arm64 --child-modules --accept-eula --yes --non-interactive
         ;;
     activate)
@@ -65,19 +82,40 @@ case "${1:-}" in
         echo "Unity activation completed."
         ;;
     build)
-        # Unity 6000.6's old intrinsics use ::llabs without including the
-        # standard header that declares it. Apple's SDK + upstream LLVM no
-        # longer pull that declaration in transitively when building the PCH.
-        # Only change the freshly installed runner header; keep all flags,
-        # generated game sources and the native M1/M5 targets intact.
-        header="$unity_app/Contents/Resources/Scripting/il2cpp/libil2cpp/codegen/il2cpp-codegen-oldintrinsics.h"
-        if grep -q 'llabs(' "$header" && ! grep -Eq '^# *include *[<"]stdlib\.h[>"]' "$header"; then
-            sudo /usr/bin/sed -i '' '1i\
-#include <stdlib.h>
-' "$header"
-        fi
+        patch_llabs_header "$unity_app/Contents/Resources/Scripting/il2cpp/libil2cpp/codegen/il2cpp-codegen-oldintrinsics.h"
+        case "${2:-mac}" in
+            mac) target=StandaloneOSX method=MacReleaseBuild.Build ;;
+            ios) target=iOS method=IosReleaseBuild.Build ;;
+            *) echo "Unknown build target: $2" >&2; exit 2 ;;
+        esac
         "$editor" -batchmode -nographics -quit -accept-apiupdate -logFile - \
-            -projectPath "$PWD" -buildTarget StandaloneOSX -executeMethod MacReleaseBuild.Build
+            -projectPath "$PWD" -buildTarget "$target" -executeMethod "$method"
+        ;;
+    xcode-ios)
+        # Compile the exported Xcode project without code signing and pack the
+        # app into Payload/ the way an .ipa is laid out.
+        out="$PWD/Builds/iOS"
+        project="$(find "$out" -maxdepth 1 -name '*.xcodeproj' | head -n 1)"
+        [[ -n "$project" ]] || { echo "::error::Unity did not export an Xcode project."; exit 1; }
+        # The project carries its own copy of libil2cpp.
+        while IFS= read -r header; do
+            patch_llabs_header "$header"
+        done < <(find "$out" -name il2cpp-codegen-oldintrinsics.h)
+        app_target="$(xcodebuild -list -json -project "$project" |
+            jq -r '.project.targets[] | select(. != "UnityFramework" and (endswith("Tests") | not))' | head -n 1)"
+        echo "Building $app_target from ${project##*/}"
+        products="$RUNNER_TEMP/ios-products"
+        xcodebuild -project "$project" -target "$app_target" -configuration Release \
+            -sdk iphoneos ARCHS=arm64 ONLY_ACTIVE_ARCH=NO SYMROOT="$products" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" DEVELOPMENT_TEAM="" -quiet build
+        app="$(find "$products/Release-iphoneos" -maxdepth 1 -name '*.app' | head -n 1)"
+        [[ -n "$app" ]] || { echo "::error::xcodebuild did not produce an app."; exit 1; }
+        payload="$RUNNER_TEMP/ipa/Payload"
+        rm -rf "${payload%/*}"
+        mkdir -p "$payload" dist
+        ditto "$app" "$payload/${app##*/}"
+        (cd "${payload%/*}" && zip -qry -X "$OLDPWD/dist/rise-and-swine-ios.ipa" Payload)
         ;;
     return-license)
         if [[ ! -f "$license_mode_file" ]]; then
@@ -106,7 +144,7 @@ case "${1:-}" in
         fi
         ;;
     *)
-        echo "Usage: $0 {install|activate|build|return-license}" >&2
+        echo "Usage: $0 {install [mac-il2cpp|ios]|activate|build [mac|ios]|xcode-ios|return-license}" >&2
         exit 2
         ;;
 esac

@@ -201,7 +201,10 @@ public static class GraphicsOptions
 
 	private static readonly Option<float> s_ssaaScale = new Option<float>("rs_gfx_ssaa_scale", 1.5f);
 
-	private static readonly Option<bool> s_rcas = new Option<bool>("rs_gfx_rcas", true);
+	// Same reasoning as SSAA: RCAS needs the off-screen frame (an extra
+	// full-screen MSAA target plus a resolve pass every frame), which costs
+	// phones and tablets memory bandwidth and heat for little visible gain.
+	private static readonly Option<bool> s_rcas = new Option<bool>("rs_gfx_rcas", DeviceInfo.IsDesktop);
 
 	private static readonly Option<float> s_rcasStops = new Option<float>("rs_gfx_rcas_stops", DefaultRcasStops);
 
