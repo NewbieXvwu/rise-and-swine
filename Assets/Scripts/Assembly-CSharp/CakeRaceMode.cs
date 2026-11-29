@@ -1,6 +1,4 @@
 ﻿using CakeRace;
-using PlayFab;
-using PlayFab.ClientModels;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -615,7 +613,6 @@ public class CakeRaceMode : GameMode
             if (!CakeRaceMode.IsPreviewMode && this.LocalPlayerIsWinner)
             {
                 this.RewardCrate(num);
-                Singleton<PlayFabManager>.Instance.Leaderboard.AddScore(PlayFabLeaderboard.Leaderboard.CakeRaceWins, 1);
                 CakeRaceMenu.WinCount++;
             }
             else
@@ -625,17 +622,8 @@ public class CakeRaceMode : GameMode
             int trackIndex = CakeRaceMenu.GetTrackIndex(CakeRaceMode.cakeRaceInfo.Value.UniqueIdentifier, false);
             if (this.IsPersonalBest(trackIndex, this.CurrentScore) && trackIndex >= 0 && trackIndex < 7)
             {
-                string key = string.Format("replay_track_{0}", trackIndex);
                 string text = CakeRaceMode.CurrentReplay.TrimmedString();
-                Singleton<PlayFabManager>.Instance.UpdateUserData(new Dictionary<string, string>
-                {
-                    {
-                        key,
-                        text
-                    }
-                }, UserDataPermission.Public);
                 this.SavePersonalBest(trackIndex, text);
-                this.ReportCupScore(GameProgress.GetInt("cake_race_current_cup", (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local, null));
             }
             CoroutineRunner.Instance.StartCoroutine(this.EndingSequence(waitToExplode));
             int num2 = GameProgress.GetInt("cake_race_total_losses", 0, GameProgress.Location.Local, null);
@@ -698,38 +686,6 @@ public class CakeRaceMode : GameMode
             string key = string.Format("cake_race_track_{0}_pb_replay", i);
             GameProgress.DeleteKey(key, GameProgress.Location.Local);
         }
-    }
-
-    private void ReportCupScore(int cupIndex)
-    {
-        int num = 0;
-        for (int i = 0; i < 7; i++)
-        {
-            string text = string.Format("cake_race_track_{0}_pb_replay", i);
-            if (GameProgress.HasKey(text, GameProgress.Location.Local, null))
-            {
-                CakeRaceReplay cakeRaceReplay = new CakeRaceReplay(GameProgress.GetString(text, string.Empty, GameProgress.Location.Local, null));
-                if (cakeRaceReplay.IsValid)
-                {
-                    int num2 = CakeRaceReplay.TotalScore(cakeRaceReplay);
-                    num += num2;
-                    UnityEngine.Debug.LogWarning("[CakeRaceMode] Track (" + text + ") score " + num2.ToString());
-                }
-            }
-        }
-        PlayFabLeaderboard.Leaderboard board = (PlayFabLeaderboard.Leaderboard)cupIndex;
-        UnityEngine.Debug.LogWarning("[CakeRaceMode] ReportCupScore [" + board.ToString() + "] " + num.ToString());
-        Singleton<PlayFabManager>.Instance.Leaderboard.AddScore(board, num, new Action<UpdatePlayerStatisticsResult>(this.OnCupScoreReported), new Action<PlayFabError>(this.OnCupScoreError));
-    }
-
-    private void OnCupScoreReported(UpdatePlayerStatisticsResult result)
-    {
-        UnityEngine.Debug.LogWarning("[CakeRaceMode] OnCupScoreReported");
-    }
-
-    private void OnCupScoreError(PlayFabError error)
-    {
-        UnityEngine.Debug.LogWarning("[CakeRaceMode] OnCupScoreError: " + error.ErrorMessage);
     }
 
     public static string GetCurrentSeasonID()

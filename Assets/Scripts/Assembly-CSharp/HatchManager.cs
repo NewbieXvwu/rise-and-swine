@@ -105,11 +105,6 @@ public class HatchManager : Singleton<HatchManager>
 
     private void PlayerIsReady()
     {
-        if (Singleton<PlayFabManager>.Instance.IsSendingChunkCache)
-        {
-            EventManager.Connect(new EventManager.OnEvent<PlayFabEvent>(this.OnPlayFabEvent));
-            return;
-        }
         GameProgress.ChangePlayer(string.Empty);
         PlayerPrefs.SetString("offline_game_progress", string.Empty);
         HatchManager.m_isLoggedIn = true;
@@ -142,15 +137,6 @@ public class HatchManager : Singleton<HatchManager>
         else
         {
             this.OnLoginError(HatchManager.ErrorType.PlayFabLoginError, "Couldn't login to PlayFab");
-        }
-    }
-
-    private void OnPlayFabEvent(PlayFabEvent data)
-    {
-        if (data.type == PlayFabEvent.Type.UserDataUploadEnded)
-        {
-            EventManager.Disconnect(new EventManager.OnEvent<PlayFabEvent>(this.OnPlayFabEvent));
-            this.PlayerIsReady();
         }
     }
 

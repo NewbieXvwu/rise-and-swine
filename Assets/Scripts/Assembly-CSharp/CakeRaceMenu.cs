@@ -241,7 +241,6 @@ public class CakeRaceMenu : WPFMonoBehaviour
 				PlayFabLeaderboard.Leaderboard currentLeaderboardCup = CakeRaceMenu.GetCurrentLeaderboardCup();
 				Singleton<CakeRaceKingsFavorite>.Instance.ClearCurrentFavorite();
 				CakeRaceMode.ClearPersonalBestData();
-				CakeRaceMenu.ClearCloudTrackData();
 				int cupIndexFromPlayerLevel = CakeRaceMenu.GetCupIndexFromPlayerLevel();
 				if (num != cupIndexFromPlayerLevel)
 				{
@@ -861,16 +860,6 @@ public class CakeRaceMenu : WPFMonoBehaviour
 	public static int CurrentCakeRaceWeek()
 	{
 		return GameProgress.GetInt("cake_race_current_week", 0, GameProgress.Location.Local, null);
-	}
-
-	public static void ClearCloudTrackData()
-	{
-		Dictionary<string, string> dictionary = new Dictionary<string, string>();
-		for (int i = 0; i < 7; i++)
-		{
-			dictionary.Add(string.Format("replay_track_{0}", i), string.Empty);
-		}
-		Singleton<PlayFabManager>.Instance.UpdateUserData(dictionary, UserDataPermission.Public);
 	}
 
 	[SerializeField]
