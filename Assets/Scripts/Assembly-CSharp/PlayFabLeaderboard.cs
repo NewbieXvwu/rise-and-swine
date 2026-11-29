@@ -4,6 +4,8 @@ using PlayFab;
 using PlayFab.ClientModels;
 using UnityEngine;
 
+// Read-only leaderboard access. The score upload paths were removed when the
+// online features became strictly read-only.
 public class PlayFabLeaderboard : MonoBehaviour
 {
 	public static Leaderboard LowestCup()
