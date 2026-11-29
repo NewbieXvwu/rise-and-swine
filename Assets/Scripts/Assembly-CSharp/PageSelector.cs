@@ -92,13 +92,13 @@ public class PageSelector : MonoBehaviour
 	private void OnEnable()
 	{
 		KeyListener.keyReleased += this.HandleKeyListenerkeyReleased;
-		KeyListener.mouseWheel += this.HandleKeyListenerMouseWheel;
+		KeyListener.mouseScroll += this.HandleKeyListenerMouseScroll;
 	}
 
 	private void OnDisable()
 	{
 		KeyListener.keyReleased -= this.HandleKeyListenerkeyReleased;
-		KeyListener.mouseWheel -= this.HandleKeyListenerMouseWheel;
+		KeyListener.mouseScroll -= this.HandleKeyListenerMouseScroll;
 	}
 
 	private void Update()
@@ -107,42 +107,45 @@ public class PageSelector : MonoBehaviour
 		{
 			this.m_screenWidth = Screen.width;
 			this.m_screenHeight = Screen.height;
-			this.SetPage(0);
+			// Keep the page the player was looking at; the layout (and possibly the
+			// number of pages) changes with the window size, the page does not.
+			int page = this.m_page;
 			this.Layout();
-			Transform transform = base.transform.Find("PageDots");
-			int num = 0;
-			if (transform != null)
-			{
-				num = transform.childCount;
-			}
-			if ((this.m_pageCount > 1 && transform == null) || num <= 1)
-			{
-				this.CreatePageDots();
-			}
-			else if (this.m_pageCount <= 1 && num >= 1)
-			{
-				transform.gameObject.SetActive(false);
-			}
-			else if (this.m_pageCount > 1 && num >= 1)
-			{
-				for (int i = 0; i < this.m_dotsList.Count; i++)
-				{
-					if (i == this.m_page)
-					{
-						this.m_dotsList[i].Enable();
-					}
-					else
-					{
-						this.m_dotsList[i].Disable();
-					}
-				}
-			}
+			this.RebuildPageDots();
+			this.SetPage(page);
+			this.m_interacting = false;
 		}
 		if (this.m_pageCount <= 1)
 		{
 			return;
 		}
-		if (!this.m_interacting)
+		// Two-finger trackpad swipe: the pages follow the fingers like a mouse
+		// drag and settle on the next / previous page when the fingers lift.
+		bool flagSwipeEnded;
+		float num0 = this.m_trackpadSwipe.Update(out flagSwipeEnded);
+		if (num0 != 0f && !this.m_interacting && !this.LockScrolling)
+		{
+			float num00 = num0 * 2f * this.m_hudCamera.orthographicSize / (float)Screen.height;
+			this.m_scrollPivot.transform.localPosition = new Vector3(Mathf.Clamp(this.m_scrollPivot.transform.localPosition.x + num00, this.m_rightDragLimit, this.m_leftDragLimit), this.m_scrollPivot.transform.localPosition.y, this.m_scrollPivot.transform.localPosition.z);
+			if (!Singleton<InputManager>.Instance.UsesTouchInput)
+			{
+				this.m_rightScroll.SetActive(false);
+				this.m_leftScroll.SetActive(false);
+			}
+		}
+		if (flagSwipeEnded && !this.m_interacting)
+		{
+			int num01 = this.m_trackpadSwipe.PageStep();
+			if (num01 > 0)
+			{
+				this.NextPage();
+			}
+			else if (num01 < 0)
+			{
+				this.PreviousPage();
+			}
+		}
+		if (!this.m_interacting && !this.m_trackpadSwipe.Active)
 		{
 			Vector3 a = new Vector3(-this.m_hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + Screen.width * this.m_page), 0f, 0f)).x, this.m_scrollPivot.transform.localPosition.y, this.m_scrollPivot.transform.localPosition.z);
 			this.m_scrollPivot.transform.position += (a - this.m_scrollPivot.transform.position) * Time.deltaTime * 4f;
@@ -338,6 +341,21 @@ public class PageSelector : MonoBehaviour
 		return 0;
 	}
 
+	private void RebuildPageDots()
+	{
+		Transform transform = base.transform.Find("PageDots");
+		if (transform != null)
+		{
+			transform.name = "PageDots (stale)";
+			UnityEngine.Object.Destroy(transform.gameObject);
+		}
+		this.m_dotsList.Clear();
+		if (this.m_pageCount > 1)
+		{
+			this.CreatePageDots();
+		}
+	}
+
 	private void CreatePageDots()
 	{
 		Vector3 position = -Vector3.up * this.m_hudCamera.orthographicSize / 1.25f;
@@ -371,23 +389,38 @@ public class PageSelector : MonoBehaviour
 
 	private void HandleKeyListenerkeyReleased(KeyCode obj)
 	{
-		if (DeviceInfo.ActiveDeviceFamily != DeviceInfo.DeviceFamily.Android && obj == KeyCode.RightArrow && this.m_rightScroll.activeInHierarchy)
+		if (this.LockScrolling || this.m_interacting || Singleton<InputManager>.Instance.UsesTouchInput)
+		{
+			return;
+		}
+		if (obj == KeyCode.RightArrow && this.m_page < this.m_pageCount - 1)
 		{
 			this.NextPage();
 		}
-		else if (DeviceInfo.ActiveDeviceFamily != DeviceInfo.DeviceFamily.Android && obj == KeyCode.LeftArrow && this.m_leftScroll.activeInHierarchy)
+		else if (obj == KeyCode.LeftArrow && this.m_page > 0)
 		{
 			this.PreviousPage();
 		}
 	}
 
-	private void HandleKeyListenerMouseWheel(float delta)
+	private void HandleKeyListenerMouseScroll(Vector2 delta)
 	{
-		if (delta < 0f && this.m_rightScroll.activeInHierarchy && !this.m_interacting)
+		// Trackpad swipes are handled by m_trackpadSwipe; this is for wheels.
+		if (TrackpadInput.IsPreciseScroll)
+		{
+			return;
+		}
+		if (this.m_interacting || this.LockScrolling || this.m_pageCount <= 1)
+		{
+			this.m_scrollPager.Reset();
+			return;
+		}
+		int num = this.m_scrollPager.Feed(delta);
+		if (num > 0 && this.m_page < this.m_pageCount - 1)
 		{
 			this.NextPage();
 		}
-		else if (delta > 0f && this.m_leftScroll.activeInHierarchy && !this.m_interacting)
+		else if (num < 0 && this.m_page > 0)
 		{
 			this.PreviousPage();
 		}
@@ -451,4 +484,8 @@ public class PageSelector : MonoBehaviour
 	private float m_rightDragLimit;
 
 	private GameObject m_scrollPivot;
+
+	private readonly ScrollPager m_scrollPager = new ScrollPager();
+
+	private readonly TrackpadSwipe m_trackpadSwipe = new TrackpadSwipe();
 }

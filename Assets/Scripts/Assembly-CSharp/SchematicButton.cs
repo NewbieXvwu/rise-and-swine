@@ -8,7 +8,7 @@ public class SchematicButton : SliderButton
 	{
 		get
 		{
-			return (!(SchematicButton.levelManager != null)) ? (SchematicButton.levelManager = UnityEngine.Object.FindObjectOfType<LevelManager>()) : SchematicButton.levelManager;
+			return (!(SchematicButton.levelManager != null)) ? (SchematicButton.levelManager = UnityEngine.Object.FindAnyObjectByType<LevelManager>()) : SchematicButton.levelManager;
 		}
 	}
 

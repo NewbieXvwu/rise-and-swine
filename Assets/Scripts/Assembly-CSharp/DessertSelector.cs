@@ -15,7 +15,7 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 		this.m_scrollList.SetListener(this);
 		this.m_hudCam = Singleton<GuiManager>.Instance.FindCamera();
 		this.m_mainCam = GameObject.FindGameObjectWithTag("MainCamera").GetComponent<Camera>();
-		this.m_kingPig = (UnityEngine.Object.FindObjectOfType(typeof(KingPig)) as KingPig).gameObject;
+		this.m_kingPig = (UnityEngine.Object.FindAnyObjectByType(typeof(KingPig)) as KingPig).gameObject;
 		CapsuleCollider component = GameObject.FindGameObjectWithTag("KingPigMouth").GetComponent<CapsuleCollider>();
 		component.enabled = true;
 		this.m_CurGrowScale = GameProgress.GetFloat("KingPigFeedScale", this.m_InitialScale, GameProgress.Location.Local, null);

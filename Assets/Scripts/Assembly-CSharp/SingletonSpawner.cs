@@ -23,7 +23,15 @@ public class SingletonSpawner : MonoBehaviour
 		{
 			return;
 		}
-		Application.targetFrameRate = 60;
+		// Desktop: no hard 60 fps cap, VSync follows the display (120 Hz ProMotion
+		// etc.). Mobile keeps 60 until DesktopGraphicsPipeline applies the panel's
+		// refresh rate (-1 would mean the platform default, often 30 fps).
+		Application.targetFrameRate = (!DeviceInfo.IsDesktop) ? 60 : -1;
+		if (DeviceInfo.IsDesktop)
+		{
+			// Do not keep rendering at full speed while the window is in the background.
+			Application.runInBackground = false;
+		}
 		foreach (GameObject gameObject in this.m_commonSingletons)
 		{
 			if (!GameObject.Find(gameObject.name))

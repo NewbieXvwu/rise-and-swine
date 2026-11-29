@@ -201,6 +201,7 @@ public class ScrollList : Widget, WidgetListener
 			float num = (float)this.horizontalCount * this.offset.x * 0.5f;
 			if (num > 10f * (float)Screen.width / (float)Screen.height - this.leftMargin)
 			{
+				this.marginShiftApplied = true;
 				Vector3 localPosition = base.transform.localPosition;
 				localPosition.x += 0.5f * this.leftMargin;
 				base.transform.localPosition = localPosition;
@@ -215,10 +216,94 @@ public class ScrollList : Widget, WidgetListener
 		float num4 = -num3 + this.scrollButtonWidth;
 		this.scrollOffset = num2 - num4 - 0.01f;
 		this.SetBorderStates();
+		this.lastScreenWidth = Screen.width;
+		this.lastScreenHeight = Screen.height;
+		this.started = true;
+	}
+
+	// The list was laid out for the window size at Start(); re-run that layout
+	// when the window is resized (e.g. while the shop is open) instead of keeping
+	// stale margins, scroll limits and button positions.
+	private void OnScreenResized()
+	{
+		if (this.fillScreenWidth)
+		{
+			float num = (float)this.horizontalCount * this.offset.x * 0.5f;
+			bool flag = num > 10f * (float)Screen.width / (float)Screen.height - this.leftMargin;
+			if (flag != this.marginShiftApplied)
+			{
+				float num2 = (!flag) ? (-(0.5f * this.leftMargin)) : (0.5f * this.leftMargin);
+				Vector3 localPosition = base.transform.localPosition;
+				localPosition.x += num2;
+				base.transform.localPosition = localPosition;
+				localPosition = this.scrollButtonOffset.transform.localPosition;
+				localPosition.x += num2;
+				this.scrollButtonOffset.transform.localPosition = localPosition;
+				this.marginShiftApplied = flag;
+			}
+		}
+		this.scrollAreaWidth = this.ScreenWidth() - 2.5f * this.scrollButtonWidth;
+		this.scrollTargetSet = false;
+		this.scrollVelocity = 0f;
+		this.onLeftBorder = false;
+		this.onRightBorder = false;
+		this.PlaceButtons(ScrollList.Action.Place);
+		this.SetBorderStates();
+	}
+
+	// Two-finger trackpad swipes (either axis) and the mouse wheel scroll the list
+	// while the pointer is over it.
+	private void HandleScrollInput()
+	{
+		if (!this.canScroll || this.dragging || Singleton<InputManager>.Instance.UsesTouchInput)
+		{
+			return;
+		}
+		Vector2 scrollDelta = TrackpadInput.ScrollDelta;
+		if (scrollDelta == Vector2.zero)
+		{
+			return;
+		}
+		Camera camera = Singleton<GuiManager>.Instance.FindCamera();
+		if (camera == null || !this.IsPointerOver(camera))
+		{
+			return;
+		}
+		float num = (Mathf.Abs(scrollDelta.x) <= Mathf.Abs(scrollDelta.y)) ? scrollDelta.y : scrollDelta.x;
+		float num2 = (!TrackpadInput.IsPreciseScroll) ? (num * this.offset.x) : (TrackpadInput.LinesToPixels(num) * 2f * camera.orthographicSize / (float)Screen.height);
+		this.scrollOffset -= num2;
+		this.scrollVelocity = 0f;
+		this.scrollTargetSet = false;
+		this.onLeftBorder = false;
+		this.onRightBorder = false;
+		this.PlaceButtons(ScrollList.Action.Place);
+		TrackpadInput.ClaimScroll();
+	}
+
+	private bool IsPointerOver(Camera camera)
+	{
+		Widget hoveredWidget = GuiManager.HoveredWidget;
+		if (hoveredWidget != null)
+		{
+			return hoveredWidget.transform.IsChildOf(base.transform);
+		}
+		Vector3 vector = camera.ScreenToWorldPoint(Input.mousePosition);
+		float y = this.buttonPrefab.GetComponent<Sprite>().Size.y;
+		float num = Mathf.Max(this.offset.y, y);
+		float num2 = base.transform.position.y - 0.5f * y + 0.5f * (float)(this.usedRows - 1) * this.offset.y;
+		float num3 = 0.5f * (float)this.usedRows * num;
+		return Mathf.Abs(vector.y - num2) <= num3 && Mathf.Abs(vector.x - base.transform.position.x) <= 0.5f * this.ScreenWidth();
 	}
 
 	private void Update()
 	{
+		if (this.started && (this.lastScreenWidth != Screen.width || this.lastScreenHeight != Screen.height))
+		{
+			this.lastScreenWidth = Screen.width;
+			this.lastScreenHeight = Screen.height;
+			this.OnScreenResized();
+		}
+		this.HandleScrollInput();
 		if (this.scrollTargetSet)
 		{
 			float num = Mathf.Abs(this.scrollTargetStart - this.scrollTargetOffset) / (0.5f * this.scrollAreaWidth);
@@ -588,6 +673,14 @@ public class ScrollList : Widget, WidgetListener
 	private bool isLeftEnabled;
 
 	private bool isRightEnabled;
+
+	private bool started;
+
+	private bool marginShiftApplied;
+
+	private int lastScreenWidth;
+
+	private int lastScreenHeight;
 
 	private enum Action
 	{

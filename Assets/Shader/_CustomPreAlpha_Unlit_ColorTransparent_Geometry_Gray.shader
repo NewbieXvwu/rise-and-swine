@@ -16,6 +16,9 @@ Shader "_Custom/PreAlpha_Unlit_ColorTransparent_Geometry_Gray" {
 			#pragma vertex vert
 			#pragma fragment frag
 			#include "UnityCG.cginc"
+			#pragma multi_compile _ RS_BICUBIC
+			#pragma target 3.0
+			#include "RSBicubic.cginc"
 			struct appdata {
 				float4 vertex : POSITION;
 				float2 texcoord : TEXCOORD0;
@@ -33,10 +36,11 @@ Shader "_Custom/PreAlpha_Unlit_ColorTransparent_Geometry_Gray" {
 				return o;
 			}
 			sampler2D _MainTex;
+			float4 _MainTex_TexelSize;
 			fixed4 _Color;
 			fixed4 frag(v2f i) : SV_Target
 			{
-				fixed4 var = tex2D(_MainTex,i.texcoord);
+				fixed4 var = RS_SAMPLE(_MainTex,i.texcoord);
 				fixed var2 = 0.2989 * var.x + 0.587 * var.y + 0.114 * var.z;
 				return fixed4(var2, var2, var2, var.w) * _Color;
 			}

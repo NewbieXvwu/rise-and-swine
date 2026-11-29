@@ -53,7 +53,7 @@ public class TextMeshLocale : MonoBehaviour
 			return;
 		}
 		this.targetTextMesh = base.GetComponent<TextMesh>();
-		this.originalCharacterSize = this.targetTextMesh.characterSize;
+		this.originalCharacterSize = TextSharpener.BaseCharacterSize(this.targetTextMesh);
 		this.originalLineSpacing = this.targetTextMesh.lineSpacing;
 		this.originalTextContents = this.targetTextMesh.text;
 		EventManager.Connect(new EventManager.OnEvent<LocalizationReloaded>(this.ReceiveLocalizationReloaded));

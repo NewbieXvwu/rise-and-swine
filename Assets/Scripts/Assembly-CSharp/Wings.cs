@@ -80,7 +80,7 @@ public class Wings : BasePart
 		base.rigidbody.mass = this.m_mass;
 		base.rigidbody.drag = 1f;
 		base.rigidbody.angularDrag = 0.2f;
-		base.rigidbody.interpolation = RigidbodyInterpolation.Interpolate;
+		base.rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
 	}
 
 	public void FixedUpdate()

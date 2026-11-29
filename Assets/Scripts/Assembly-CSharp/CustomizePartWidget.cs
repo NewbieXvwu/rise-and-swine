@@ -6,7 +6,7 @@ public class CustomizePartWidget : Widget
 {
 	private void Start()
 	{
-		this.constructionUI = UnityEngine.Object.FindObjectOfType<ConstructionUI>();
+		this.constructionUI = UnityEngine.Object.FindAnyObjectByType<ConstructionUI>();
 		EventManager.Connect(new EventManager.OnEvent<PartSelectedEvent>(this.OnPartSelected));
 		EventManager.Connect(new EventManager.OnEvent<LootCrateOpenDialog.LootCrateDelivered>(this.OnLootCrateDelivered));
 		this.CreatePartListing();
@@ -31,7 +31,7 @@ public class CustomizePartWidget : Widget
 
 	private void OnPartsUnlocked()
 	{
-		this.CreatePartScope(UnityEngine.Object.FindObjectOfType<LevelManager>());
+		this.CreatePartScope(UnityEngine.Object.FindAnyObjectByType<LevelManager>());
 		this.partListing.SetPartScope(this.scope);
 	}
 
@@ -74,7 +74,7 @@ public class CustomizePartWidget : Widget
 		{
 			this.CreatePartListing();
 		}
-		LevelManager levelManager = UnityEngine.Object.FindObjectOfType<LevelManager>();
+		LevelManager levelManager = UnityEngine.Object.FindAnyObjectByType<LevelManager>();
 		LevelManager.GameState previousState = LevelManager.GameState.Building;
 		if (levelManager != null)
 		{
@@ -111,7 +111,7 @@ public class CustomizePartWidget : Widget
 		this.partListing.Close();
 		if (this.scope == null)
 		{
-			this.CreatePartScope(UnityEngine.Object.FindObjectOfType<LevelManager>());
+			this.CreatePartScope(UnityEngine.Object.FindAnyObjectByType<LevelManager>());
 		}
 		this.partListing.SetPartScope(this.scope);
 	}

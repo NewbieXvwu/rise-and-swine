@@ -275,6 +275,9 @@ public class AudioManager : Singleton<AudioManager>
     {
         GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(musicPrefab.gameObject);
         gameObject.GetComponent<AudioSource>().mute = this.audioMuted;
+        // AudioListener.volume carries the sound-effects slider; music has its
+        // own slider (MusicManager), so it must not be scaled by the listener.
+        gameObject.GetComponent<AudioSource>().ignoreListenerVolume = true;
         UnityEngine.Object.DontDestroyOnLoad(gameObject);
         this.m_activeMusic.Add(gameObject.GetComponent<AudioSource>());
         return gameObject;
@@ -295,12 +298,14 @@ public class AudioManager : Singleton<AudioManager>
         base.SetAsPersistant();
         this.m_combinedLoopValues = this.m_combinedLoops.Values.GetEnumerator();
         this.LoadAudioParams();
+        GraphicsOptions.Changed += this.ApplyListenerVolume;
         EventManager.Connect(new EventManager.OnEvent<GameTimePaused>(this.ReceiveGameTimePaused));
         EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(this.OnLevelLoaded));
     }
 
     private void OnDestroy()
     {
+        GraphicsOptions.Changed -= this.ApplyListenerVolume;
         EventManager.Disconnect(new EventManager.OnEvent<GameTimePaused>(this.ReceiveGameTimePaused));
         EventManager.Disconnect(new EventManager.OnEvent<LevelLoadedEvent>(this.OnLevelLoaded));
     }
@@ -387,14 +392,14 @@ public class AudioManager : Singleton<AudioManager>
     private void LoadAudioParams()
     {
         this.audioMuted = UserSettings.GetBool("AudioMuted", false);
-        if (this.audioMuted)
-        {
-            AudioListener.volume = 0f;
-        }
-        else
-        {
-            AudioListener.volume = 1f;
-        }
+        this.ApplyListenerVolume();
+    }
+
+    // Everything except music goes through AudioListener.volume, which therefore
+    // is the sound-effects volume (0 while muted).
+    private void ApplyListenerVolume()
+    {
+        AudioListener.volume = (!this.audioMuted) ? GraphicsOptions.SfxVolume : 0f;
     }
 
     private void SaveAudioParams()
@@ -406,14 +411,7 @@ public class AudioManager : Singleton<AudioManager>
     public void ToggleMute()
     {
         this.audioMuted = !this.audioMuted;
-        if (this.audioMuted)
-        {
-            AudioListener.volume = 0f;
-        }
-        else
-        {
-            AudioListener.volume = 1f;
-        }
+        this.ApplyListenerVolume();
         this.MuteSounds(this.activeLoopingSounds, this.audioMuted);
         this.MuteSounds(this.active3dOneShotSounds, this.audioMuted);
         this.MuteSounds(this.m_activeMusic, this.audioMuted);

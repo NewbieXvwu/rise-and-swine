@@ -165,9 +165,13 @@ public class IngameCamera : WPFMonoBehaviour
 		{
 			if (!Singleton<InputManager>.Instance.UsesTouchInput)
 			{
-				float num = Input.GetAxis("Mouse ScrollWheel") + this.m_keyZoomDelta;
-				if (num < 0f && !WPFMonoBehaviour.levelManager.ConstructionUI.IsDragging())
+				// Any scroll (or pinch-in) zooms out to the preview, but only once enough
+				// of it has accumulated: a resting finger on a trackpad still produces
+				// tiny deltas that used to throw the player out of the build view.
+				float num = this.AccumulateZoomIntent(this.BuildingZoomIntent());
+				if (num <= -1f && !WPFMonoBehaviour.levelManager.ConstructionUI.IsDragging())
 				{
+					this.ResetZoomIntent();
 					WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.PreviewWhileBuilding);
 					Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.cameraZoomOut);
 				}
@@ -198,13 +202,18 @@ public class IngameCamera : WPFMonoBehaviour
 			{
 				if (this.currentFOV <= 9f)
 				{
-					float num3 = Input.GetAxis("Mouse ScrollWheel") + this.m_keyZoomDelta;
-					if (num3 > 0f)
+					float num3 = this.AccumulateZoomIntent(this.PreviewZoomIntent());
+					if (num3 >= 1f)
 					{
+						this.ResetZoomIntent();
 						this.StopTransitionToPreview();
 						WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.Building);
 						Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.cameraZoomIn);
 					}
+				}
+				else
+				{
+					this.ResetZoomIntent();
 				}
 			}
 			else if (Input.touchCount == 2 && this.currentFOV < 10f)
@@ -441,6 +450,12 @@ public class IngameCamera : WPFMonoBehaviour
 		}
 		this.AutoZoom(ref currentPos, ref currentFOV);
 		float zoomDelta = this.GetZoomDelta();
+		Vector3 trackpadPanDelta = this.GetTrackpadPanDelta(currentFOV);
+		bool flag0 = trackpadPanDelta != Vector3.zero;
+		if (flag0)
+		{
+			this.m_returningToDefaultPosition = false;
+		}
 		if (currentFOV < this.m_cameraMinZoom)
 		{
 			float num = this.m_cameraMinZoom - currentFOV;
@@ -451,7 +466,7 @@ public class IngameCamera : WPFMonoBehaviour
 		float f2 = (currentPos.y - position.y) / currentFOV;
 		if ((Mathf.Abs(f) > 1f || Mathf.Abs(f2) > 1f) && !this.m_returningToDefaultPosition)
 		{
-			if (this.isPanning || zoomDelta != 0f)
+			if (this.isPanning || zoomDelta != 0f || flag0)
 			{
 				this.m_freeCameraMode = true;
 			}
@@ -469,13 +484,18 @@ public class IngameCamera : WPFMonoBehaviour
 		}
 		else
 		{
-			a = position + Vector3.ClampMagnitude(WPFMonoBehaviour.levelManager.ContraptionRunning.m_cameraTarget.GetComponent<Rigidbody>().velocity * 1.5f, 20f) - (currentPos - this.panPosition);
+			a = position + Vector3.ClampMagnitude(this.CameraTargetBody(WPFMonoBehaviour.levelManager.ContraptionRunning.m_cameraTarget).velocity * 1.5f, 20f) - (currentPos - this.panPosition);
 		}
 		currentPos += a * GameTime.DeltaTime;
-		if (this.isPanning || this.m_panningSpeed > 10f)
+		if (this.isPanning || this.m_panningSpeed > 10f || flag0)
 		{
 			Vector3 vector = this.GetPanDelta();
-			if (!this.isPanning)
+			if (flag0)
+			{
+				vector += trackpadPanDelta;
+				this.m_panningSpeed = 0f;
+			}
+			else if (!this.isPanning)
 			{
 				vector = Time.deltaTime * (this.m_panningSpeed - 10f) * this.m_panningVelocity.normalized;
 				this.m_panningSpeed *= Mathf.Pow(0.925f, Time.deltaTime / 0.0166666675f);
@@ -566,7 +586,7 @@ public class IngameCamera : WPFMonoBehaviour
 				currentFOV += 0.2f * this.m_returnToCenterSpeed * num4 * Time.deltaTime;
 			}
 		}
-		else if (!this.isPanning && zoomDelta == 0f)
+		else if (!this.isPanning && zoomDelta == 0f && !flag0)
 		{
 			this.m_returnToCenterTimer += Time.deltaTime;
 			if (this.m_returnToCenterTimer > 4f)
@@ -604,7 +624,15 @@ public class IngameCamera : WPFMonoBehaviour
 	private void UpdateCameraPreview(ref Vector3 currentPos, ref float currentFOV)
 	{
 		Vector3 b = this.GetPanDelta();
-		if (!this.isPanning && this.m_panningSpeed > 10f)
+		Vector3 vector0 = this.GetTrackpadPanDelta(currentFOV);
+		if (vector0 != Vector3.zero)
+		{
+			// Two-finger swipe on a trackpad pans the map directly (with the OS
+			// inertia), replacing any leftover mouse-drag momentum.
+			b += vector0;
+			this.m_panningSpeed = 0f;
+		}
+		else if (!this.isPanning && this.m_panningSpeed > 10f)
 		{
 			b = Time.deltaTime * (this.m_panningSpeed - 10f) * this.m_panningVelocity.normalized;
 			this.m_panningSpeed *= Mathf.Pow(0.925f, Time.deltaTime / 0.0166666675f);
@@ -691,11 +719,12 @@ public class IngameCamera : WPFMonoBehaviour
 
 	public void HandleKeyInput(KeyCode key)
 	{
-		if (key == KeyCode.KeypadPlus)
+		// Equals / Minus on the main row as well: MacBook keyboards have no keypad.
+		if (key == KeyCode.KeypadPlus || key == KeyCode.Equals)
 		{
 			this.m_keyZoomDelta += 1f * Time.deltaTime;
 		}
-		else if (key == KeyCode.KeypadMinus)
+		else if (key == KeyCode.KeypadMinus || key == KeyCode.Minus)
 		{
 			this.m_keyZoomDelta -= 1f * Time.deltaTime;
 		}
@@ -731,7 +760,9 @@ public class IngameCamera : WPFMonoBehaviour
 				return 0f;
 			}
 		}
-		this.m_mouseZoomDelta += -16f * (Input.GetAxis("Mouse ScrollWheel") + this.m_keyZoomDelta);
+		// Wheel, modifier + trackpad scroll and pinch all zoom; a plain two-finger
+		// trackpad scroll pans instead (see GetTrackpadPanDelta).
+		this.m_mouseZoomDelta += -16f * (TrackpadInput.ZoomAxis + this.m_keyZoomDelta);
 		float num2 = 4f * Time.deltaTime * this.m_mouseZoomDelta;
 		if (this.m_mouseZoomDelta < 0f)
 		{
@@ -743,6 +774,96 @@ public class IngameCamera : WPFMonoBehaviour
 		}
 		this.m_mouseZoomDelta -= num2;
 		return num2;
+	}
+
+	// The follow target rarely changes; avoid a GetComponent every frame.
+	private Rigidbody CameraTargetBody(Component target)
+	{
+		if (target != this.m_cameraTargetObject || this.m_cameraTargetBody == null)
+		{
+			this.m_cameraTargetObject = target;
+			this.m_cameraTargetBody = target.GetComponent<Rigidbody>();
+		}
+		return this.m_cameraTargetBody;
+	}
+
+	// Two-finger trackpad scroll converted into a world-space camera offset. The
+	// map follows the fingers: with natural scrolling a swipe up moves the
+	// content up, i.e. the camera down, exactly like dragging it.
+	private Vector3 GetTrackpadPanDelta(float orthoSize)
+	{
+		if (Singleton<InputManager>.Instance.UsesTouchInput)
+		{
+			return Vector3.zero;
+		}
+		Vector2 panLines = TrackpadInput.PanLines;
+		if (panLines == Vector2.zero)
+		{
+			return Vector3.zero;
+		}
+		float num = 2f * orthoSize / (float)Screen.height;
+		return new Vector3(-TrackpadInput.LinesToPixels(panLines.x) * num, TrackpadInput.LinesToPixels(panLines.y) * num, 0f);
+	}
+
+	// Zoom-out intent in build mode, normalised so that -1 leaves the build view:
+	// one wheel notch, ~5 lines of trackpad travel or a moderate pinch.
+	private float BuildingZoomIntent()
+	{
+		if (TrackpadInput.ScrollClaimedRecently)
+		{
+			return 0f;
+		}
+		Vector2 scrollDelta = TrackpadInput.ScrollDelta;
+		float num = this.m_keyZoomDelta / 0.05f + TrackpadInput.PinchDelta / 0.2f;
+		if (scrollDelta.y != 0f)
+		{
+			num += scrollDelta.y * TrackpadInput.LineToWheelAxis / ((!TrackpadInput.IsPreciseScroll) ? 0.05f : 0.5f);
+		}
+		return num;
+	}
+
+	// Zoom-in intent in the preview, normalised so that +1 returns to building.
+	// Plain trackpad scrolls pan the preview, so they do not count here.
+	private float PreviewZoomIntent()
+	{
+		Vector2 scrollDelta = TrackpadInput.ScrollDelta;
+		float num = this.m_keyZoomDelta / 0.05f + TrackpadInput.PinchDelta / 0.2f;
+		if (scrollDelta.y != 0f)
+		{
+			if (!TrackpadInput.IsPreciseScroll)
+			{
+				num += scrollDelta.y * TrackpadInput.LineToWheelAxis / 0.05f;
+			}
+			else if (TrackpadInput.ZoomModifierHeld)
+			{
+				num += scrollDelta.y * TrackpadInput.LineToWheelAxis / 0.5f;
+			}
+		}
+		return num;
+	}
+
+	private float AccumulateZoomIntent(float intent)
+	{
+		float unscaledTime = Time.unscaledTime;
+		if (unscaledTime - this.m_zoomIntentTime > 0.35f)
+		{
+			this.m_zoomIntent = 0f;
+		}
+		if (intent != 0f)
+		{
+			if (this.m_zoomIntent != 0f && Mathf.Sign(intent) != Mathf.Sign(this.m_zoomIntent))
+			{
+				this.m_zoomIntent = 0f;
+			}
+			this.m_zoomIntent += intent;
+			this.m_zoomIntentTime = unscaledTime;
+		}
+		return this.m_zoomIntent;
+	}
+
+	private void ResetZoomIntent()
+	{
+		this.m_zoomIntent = 0f;
 	}
 
 	private void EnforceCameraLimits(ref Vector3 newPos, ref float ortoSize)
@@ -778,7 +899,7 @@ public class IngameCamera : WPFMonoBehaviour
 						this.m_panTouchFingerId = Input.GetTouch(0).fingerId;
 						this.m_isStartingPan = true;
 					}
-					if (this.m_isStartingPan && Input.GetTouch(0).fingerId == this.m_panTouchFingerId && Vector3.Distance(Input.GetTouch(0).position, this.m_panStartPosition) > 30f)
+					if (this.m_isStartingPan && Input.GetTouch(0).fingerId == this.m_panTouchFingerId && Vector3.Distance(Input.GetTouch(0).position, this.m_panStartPosition) > DisplayMetrics.Scale(30f))
 					{
 						this.isPanning = true;
 						this.m_panningSpeed = 0f;
@@ -801,7 +922,7 @@ public class IngameCamera : WPFMonoBehaviour
 			}
 			if (pointer.dragging)
 			{
-				if (this.m_isStartingPan && Vector3.Distance(Input.mousePosition, this.m_panStartPosition) > 30f)
+				if (this.m_isStartingPan && Vector3.Distance(Input.mousePosition, this.m_panStartPosition) > DisplayMetrics.Scale(30f))
 				{
 					this.isPanning = true;
 					this.m_isStartingPan = false;
@@ -843,6 +964,14 @@ public class IngameCamera : WPFMonoBehaviour
 	private float m_keyZoomDelta;
 
 	private float m_zoomGestureDistance;
+
+	private float m_zoomIntent;
+
+	private Component m_cameraTargetObject;
+
+	private Rigidbody m_cameraTargetBody;
+
+	private float m_zoomIntentTime = -10f;
 
 	private bool isPanning;
 

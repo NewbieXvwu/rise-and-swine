@@ -138,7 +138,7 @@ public class IapManager : Singleton<IapManager>
 		this.m_ShopPageInstance.transform.localPosition = Vector3.zero;
 		this.m_ShopPageInstance.SetActive(false);
 		this.m_Shop = this.GetShop();
-		MainMenu mainMenu = UnityEngine.Object.FindObjectOfType<MainMenu>();
+		MainMenu mainMenu = UnityEngine.Object.FindAnyObjectByType<MainMenu>();
 		if (mainMenu == null)
 		{
 			return;
@@ -156,7 +156,7 @@ public class IapManager : Singleton<IapManager>
 		{
 			return;
 		}
-		MainMenu mainMenu = UnityEngine.Object.FindObjectOfType<MainMenu>();
+		MainMenu mainMenu = UnityEngine.Object.FindAnyObjectByType<MainMenu>();
 		if (mainMenu == null)
 		{
 			return;

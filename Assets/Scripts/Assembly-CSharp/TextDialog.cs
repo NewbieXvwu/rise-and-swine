@@ -154,7 +154,7 @@ public class TextDialog : WPFMonoBehaviour
 	{
 		if (Singleton<IapManager>.IsInstantiated())
 		{
-			MainMenu mainMenu = UnityEngine.Object.FindObjectOfType<MainMenu>();
+			MainMenu mainMenu = UnityEngine.Object.FindAnyObjectByType<MainMenu>();
 			if (string.IsNullOrEmpty(shopPage) && mainMenu != null)
 			{
 				mainMenu.OpenShop();

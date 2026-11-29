@@ -769,7 +769,7 @@ public class BasePart : WPFMonoBehaviour
 		base.rigidbody.drag = 0.2f;
 		base.rigidbody.angularDrag = 0.05f;
 		base.rigidbody.useGravity = true;
-		base.rigidbody.interpolation = RigidbodyInterpolation.Interpolate;
+		base.rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
 		if (base.gameObject.layer == LayerMask.NameToLayer("Default") || base.gameObject.layer == LayerMask.NameToLayer("Contraption"))
 		{
 			base.gameObject.layer = LayerMask.NameToLayer("Contraption");

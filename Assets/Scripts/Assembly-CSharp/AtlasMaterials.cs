@@ -257,6 +257,13 @@ public class AtlasMaterials : MonoBehaviour
 
     private void OnApplicationPause(bool paused)
     {
+        // Mobile only: on desktop, with Run In Background off, OnApplicationPause
+        // fires on every focus loss (Cmd+Tab), and dropping and reloading all the
+        // atlases behind a loading screen each time is a long stall for nothing.
+        if (DeviceInfo.IsDesktop)
+        {
+            return;
+        }
         this.ReleaseTextureMemory(paused);
     }
 

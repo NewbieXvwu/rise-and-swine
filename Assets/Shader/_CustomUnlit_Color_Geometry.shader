@@ -18,6 +18,9 @@ Shader "_Custom/Unlit_Color_Geometry" {
 			#pragma vertex vert
 			#pragma fragment frag
             #include "UnityCG.cginc"
+            #pragma multi_compile _ RS_BICUBIC
+            #pragma target 3.0
+            #include "RSBicubic.cginc"
             struct appdata {
                 float4 vertex : POSITION;
                 float2 texcoord : TEXCOORD0;
@@ -35,10 +38,11 @@ Shader "_Custom/Unlit_Color_Geometry" {
                 return o;
             }
 			sampler2D _MainTex;
+			float4 _MainTex_TexelSize;
 			fixed4 _Color;
 			fixed4 frag(v2f i) : SV_Target
 			{
-				return tex2D(_MainTex, i.texcoord) * _Color;
+				return RS_SAMPLE(_MainTex, i.texcoord) * _Color;
             }
 			ENDCG
 		}

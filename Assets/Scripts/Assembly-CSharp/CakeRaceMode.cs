@@ -194,7 +194,7 @@ public class CakeRaceMode : GameMode
 
     public override void OnDataLoadedDone()
     {
-        PartBox[] array = UnityEngine.Object.FindObjectsOfType<PartBox>();
+        PartBox[] array = UnityEngine.Object.FindObjectsByType<PartBox>();
         if (array != null && array.Length > 0)
         {
             for (int i = 0; i < array.Length; i++)
@@ -339,7 +339,7 @@ public class CakeRaceMode : GameMode
                 this.ResetCakes();
                 if (GameProgress.GetString("REPLAY_LEVEL", string.Empty, GameProgress.Location.Local, null) == SceneManager.GetActiveScene().name && LightManager.enabledLightPositions != null && LightManager.enabledLightPositions.Count > 0)
                 {
-                    PointLightSource[] array = UnityEngine.Object.FindObjectsOfType<PointLightSource>();
+                    PointLightSource[] array = UnityEngine.Object.FindObjectsByType<PointLightSource>();
                     for (int i = 0; i < array.Length; i++)
                     {
                         if (LightManager.enabledLightPositions.Contains(array[i].transform.position))

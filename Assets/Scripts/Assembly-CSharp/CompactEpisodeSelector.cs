@@ -178,13 +178,13 @@ public class CompactEpisodeSelector : MonoBehaviour
 	private void OnEnable()
 	{
 		KeyListener.keyReleased += this.HandleKeyListenerkeyReleased;
-		KeyListener.mouseWheel += this.HandleKeyListenerMouseWheel;
+		KeyListener.mouseScroll += this.HandleKeyListenerMouseScroll;
 	}
 
 	private void OnDisable()
 	{
 		KeyListener.keyReleased -= this.HandleKeyListenerkeyReleased;
-		KeyListener.mouseWheel -= this.HandleKeyListenerMouseWheel;
+		KeyListener.mouseScroll -= this.HandleKeyListenerMouseScroll;
 	}
 
 	private void Update()
@@ -193,7 +193,18 @@ public class CompactEpisodeSelector : MonoBehaviour
 		{
 			this.m_screenWidth = Screen.width;
 			this.m_screenHeight = Screen.height;
+			// Layout() recentres on the saved episode; keep the one on screen instead.
+			GameObject centerEpisode = this.m_centerEpisode;
 			this.Layout();
+			if (centerEpisode != null && centerEpisode.activeInHierarchy)
+			{
+				this.m_centerEpisode = centerEpisode;
+				Vector3 localPosition = this.m_scrollPivot.transform.localPosition;
+				localPosition.x -= centerEpisode.transform.position.x;
+				this.m_scrollPivot.transform.localPosition = localPosition;
+				this.xVelocity = 0f;
+				this.m_deltaX = 0f;
+			}
 		}
 		GuiManager.Pointer pointer = GuiManager.GetPointer();
 		if (pointer.down)
@@ -269,7 +280,7 @@ public class CompactEpisodeSelector : MonoBehaviour
 			this.m_interacting = false;
 			this.m_moveToCenter = true;
 		}
-		if (!this.m_interacting && this.m_movableEpisodes && this.m_momentumSlide > 0 && this.m_centerEpisode)
+		if (!this.m_interacting && this.m_movableEpisodes && this.m_momentumSlide > 0 && this.m_centerEpisode && Time.unscaledTime >= this.m_scrollActiveUntil)
 		{
 			float x = this.m_centerEpisode.transform.position.x;
 			if (Mathf.Abs(this.m_deltaX) > 0.1f)
@@ -528,8 +539,50 @@ public class CompactEpisodeSelector : MonoBehaviour
 		}
 	}
 
-	private void HandleKeyListenerMouseWheel(float delta)
+	private void HandleKeyListenerMouseScroll(Vector2 delta)
 	{
+		bool flag = TextDialog.DialogOpen || DailyChallengeDialog.DialogOpen || SnoutCoinShopPopup.DialogOpen || LootWheelPopup.DialogOpen;
+		if (flag || this.m_interacting || this.m_isRotating || !this.m_movableEpisodes || this.EpisodeCount < 2)
+		{
+			return;
+		}
+		if (TrackpadInput.IsPreciseScroll)
+		{
+			// Trackpad: move with the fingers like a drag, snap once scrolling stops.
+			float num = (Mathf.Abs(delta.x) <= Mathf.Abs(delta.y)) ? delta.y : delta.x;
+			float delta2 = TrackpadInput.LinesToPixels(num) * 2f * this.m_hudCamera.orthographicSize / (float)Screen.height;
+			this.m_deltaX = 0f;
+			this.MoveEpisodes(delta2, true);
+			this.m_moveToCenter = true;
+			this.m_scrollActiveUntil = Time.unscaledTime + 0.12f;
+			return;
+		}
+		int num2 = this.m_scrollPager.Feed(delta);
+		if (num2 != 0)
+		{
+			this.StepCenterEpisode(num2);
+		}
+	}
+
+	private void StepCenterEpisode(int step)
+	{
+		bool flag = this.m_preButtons != null && this.m_preButtons.Count > 0;
+		int num = 0;
+		if (!flag || this.m_centerEpisode != this.m_preButtons[0])
+		{
+			num = Mathf.Max(0, this.CurrentEpisodes.IndexOf(this.m_centerEpisode));
+		}
+		int num2 = Mathf.Clamp(num + step, 0, this.EpisodeCount - 2);
+		if (num2 == 0 && flag)
+		{
+			this.SetCenterEpisode(this.m_preButtons[0]);
+		}
+		else
+		{
+			this.SetCenterEpisode(this.CurrentEpisodes[num2]);
+		}
+		this.m_deltaX = 0f;
+		this.m_moveToCenter = true;
 	}
 
 	public void PrepareRotation()
@@ -792,4 +845,8 @@ public class CompactEpisodeSelector : MonoBehaviour
 	private float xMin;
 
 	private float xMax = 60f;
+
+	private readonly ScrollPager m_scrollPager = new ScrollPager();
+
+	private float m_scrollActiveUntil;
 }

@@ -9,6 +9,16 @@ public class UserSettings : MonoBehaviour
 		UnityEngine.Object.DontDestroyOnLoad(this);
 	}
 
+	// False until the persistent settings file has been loaded (UserSettings is
+	// spawned as a singleton, so very early callers may run before its Awake).
+	public static bool IsReady
+	{
+		get
+		{
+			return UserSettings.m_data != null;
+		}
+	}
+
 	public static void SetInt(string key, int value)
 	{
 		UserSettings.m_data.SetInt(key, value);
@@ -66,6 +76,15 @@ public class UserSettings : MonoBehaviour
 	public static void DeleteAll()
 	{
 		UserSettings.m_data.DeleteAll();
+	}
+
+	// DeleteKey() and friends do not save by themselves; flush on quit.
+	private void OnApplicationQuit()
+	{
+		if (UserSettings.m_data != null)
+		{
+			UserSettings.m_data.Save();
+		}
 	}
 
 	public static void Save()

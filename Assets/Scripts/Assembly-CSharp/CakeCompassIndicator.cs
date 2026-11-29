@@ -45,8 +45,7 @@ public class CakeCompassIndicator : MonoBehaviour
 
 	private void Awake()
 	{
-		this.m_viewHalfWidth = 10f * (float)Screen.width / (float)Screen.height;
-		this.m_viewHalfHeight = this.m_viewHalfWidth * (float)Screen.height / (float)Screen.width;
+		this.UpdateViewExtents();
 		this.m_animation = base.GetComponent<SpriteAnimation>();
 		this.m_compassAnimation = base.transform.Find("CakeCompassArrow").GetComponent<SpriteAnimation>();
 		this.m_meter = base.transform.Find("CakeCompassArrow/DistanceMeter").GetComponent<LineRenderer>();
@@ -83,12 +82,21 @@ public class CakeCompassIndicator : MonoBehaviour
 		}
 	}
 
+	private void UpdateViewExtents()
+	{
+		this.m_viewHalfWidth = 10f * (float)Screen.width / (float)Screen.height;
+		this.m_viewHalfHeight = this.m_viewHalfWidth * (float)Screen.height / (float)Screen.width;
+	}
+
 	private void UpdateArrow()
 	{
 		if (this.m_cake == null)
 		{
 			return;
 		}
+		// The window can be resized at any time, so derive the HUD extents from the
+		// current aspect ratio instead of the one seen in Awake().
+		this.UpdateViewExtents();
 		float num = 0f;
 		float num2 = 0f;
 		this.m_hudCamera = GameObject.FindWithTag("HUDCamera");

@@ -10,7 +10,7 @@ public class CloudGenerator : WPFMonoBehaviour
 			ParallaxManager.ParallaxCustomLayer pcl = default(ParallaxManager.ParallaxCustomLayer);
 			pcl.layer = base.gameObject;
 			pcl.speedX = 1f;
-			ParallaxManager parallaxManager = UnityEngine.Object.FindObjectOfType(typeof(ParallaxManager)) as ParallaxManager;
+			ParallaxManager parallaxManager = UnityEngine.Object.FindAnyObjectByType(typeof(ParallaxManager)) as ParallaxManager;
 			parallaxManager.RegisterParallaxLayer(pcl);
 		}
 		for (int i = 0; i < this.m_maxClouds; i++)

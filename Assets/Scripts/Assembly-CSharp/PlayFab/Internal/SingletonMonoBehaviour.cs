@@ -17,7 +17,7 @@ namespace PlayFab.Internal
 		{
 			if (SingletonMonoBehaviour<T>._instance == null)
 			{
-				SingletonMonoBehaviour<T>._instance = UnityEngine.Object.FindObjectOfType<T>();
+				SingletonMonoBehaviour<T>._instance = UnityEngine.Object.FindAnyObjectByType<T>();
 				if (SingletonMonoBehaviour<T>._instance == null)
 				{
 					GameObject gameObject = new GameObject(typeof(T).Name);
