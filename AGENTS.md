@@ -97,6 +97,7 @@ It must print `All checks passed.` Fix every problem it reports; do not commit a
 - Commit messages: one plain English sentence in the imperative, no prefix, as in the existing history ("Fix the upside-down frame with RCAS"). Add a body when the why is not obvious.
 - Mechanical commits (formatting, reserialization, API Updater, bulk renames by tool) are separate commits with nothing else in them, and their hashes are added to `.git-blame-ignore-revs` in a follow-up commit.
 - High-risk changes are reviewed by a model from a different provider than the author.
+- Unity compile, tests and a Play mode smoke test for every PR run on the maintainer's Mac in the integration worktree: `tools/ci/local-unity-check.sh <pr>` posts the result as the `local-unity-tests` commit status.
 
 ## Reporting back (sub-agents)
 
