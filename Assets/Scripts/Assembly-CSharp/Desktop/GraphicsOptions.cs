@@ -201,10 +201,12 @@ public static class GraphicsOptions
 
 	private static readonly Option<float> s_ssaaScale = new Option<float>("rs_gfx_ssaa_scale", 1.5f);
 
-	// Same reasoning as SSAA: RCAS needs the off-screen frame (an extra
-	// full-screen MSAA target plus a resolve pass every frame), which costs
-	// phones and tablets memory bandwidth and heat for little visible gain.
-	private static readonly Option<bool> s_rcas = new Option<bool>("rs_gfx_rcas", DeviceInfo.IsDesktop);
+	// RCAS restores detail lost when the art (drawn for 768 px tall screens)
+	// is magnified. On tablets (~260 ppi, ~2.7x magnification on a 13" iPad)
+	// that blur is visible and sharpening pays off. On ~460 ppi phones the
+	// blur is at the limit of what the eye resolves, so the extra full-screen
+	// pass would only cost battery; it stays available but starts off there.
+	private static readonly Option<bool> s_rcas = new Option<bool>("rs_gfx_rcas", DeviceInfo.IsDesktop || (Screen.dpi > 0f && Screen.dpi < 350f));
 
 	private static readonly Option<float> s_rcasStops = new Option<float>("rs_gfx_rcas_stops", DefaultRcasStops);
 
