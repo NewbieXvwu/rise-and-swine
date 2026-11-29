@@ -728,10 +728,13 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			this.SetWinCount(CakeRaceMenu.WinCount);
 			return;
 		}
-		string key = "Statistics_" + PlayFabLeaderboard.Leaderboard.CakeRaceWins.ToString();
-		if (GameProgress.HasKey(key, GameProgress.Location.Local, null))
+		// Wins are counted locally now that nothing is uploaded. The server
+		// statistic is only a fallback for a fresh install with no local wins
+		// yet; it is never written back into GameProgress.
+		int localWins = GameProgress.GetInt("cake_race_total_wins", -1, GameProgress.Location.Local, null);
+		if (localWins >= 0)
 		{
-			this.SetWinCount(GameProgress.GetInt(key, 0, GameProgress.Location.Local, null));
+			this.SetWinCount(localWins);
 		}
 		else if (Singleton<PlayFabManager>.Instance.Initialized)
 		{
