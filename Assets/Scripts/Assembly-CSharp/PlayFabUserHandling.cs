@@ -1,7 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using PlayFab;
-using PlayFab.ClientModels;
 using UnityEngine;
 
 public class PlayFabUserHandling : MonoBehaviour
@@ -15,14 +13,9 @@ public class PlayFabUserHandling : MonoBehaviour
 		}
 	}
 
-	public void GetUserReplays(string playfabID, Action<GetUserDataResult> cb, Action<PlayFabError> errorCb)
+	public void GetUserReplays(string playfabID, Action<Dictionary<string, string>> cb, Action<string> errorCb)
 	{
-		GetUserDataRequest request = new GetUserDataRequest
-		{
-			PlayFabId = playfabID,
-			Keys = this.replayKeyCache
-		};
-		PlayFabClientAPI.GetUserData(request, cb, errorCb, null, null);
+		base.StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.GetUserData(playfabID, this.replayKeyCache, cb, errorCb));
 	}
 
 	private List<string> replayKeyCache;

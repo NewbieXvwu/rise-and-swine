@@ -1,7 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using PlayFab;
-using PlayFab.ClientModels;
 
 public class CakeRaceKingsFavorite : Singleton<CakeRaceKingsFavorite>
 {
@@ -55,10 +53,10 @@ public class CakeRaceKingsFavorite : Singleton<CakeRaceKingsFavorite>
 		Singleton<PlayFabManager>.Instance.GetTitleData(new List<string>
 		{
 			"kings_favorite_random_seed"
-		}, new Action<GetTitleDataResult>(this.OnSeedFetched), new Action<PlayFabError>(this.OnSeedFetchError));
+		}, new Action<PlayFabRest.TitleDataResult>(this.OnSeedFetched), new Action<string>(this.OnSeedFetchError));
 	}
 
-	private void OnSeedFetched(GetTitleDataResult result)
+	private void OnSeedFetched(PlayFabRest.TitleDataResult result)
 	{
 		int newSeed;
 		if (result != null && result.Data != null && result.Data.ContainsKey("kings_favorite_random_seed") && int.TryParse(result.Data["kings_favorite_random_seed"], out newSeed))
@@ -68,7 +66,7 @@ public class CakeRaceKingsFavorite : Singleton<CakeRaceKingsFavorite>
 		this.isFetchingSeed = false;
 	}
 
-	private void OnSeedFetchError(PlayFabError error)
+	private void OnSeedFetchError(string error)
 	{
 		this.isFetchingSeed = false;
 	}

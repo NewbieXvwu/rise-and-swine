@@ -1,9 +1,5 @@
-﻿using PlayFab;
-using PlayFab.ClientModels;
-using PlayFab.Json;
-using System;
+﻿using System;
 using System.Collections.Generic;
-using System.Text;
 using UnityEngine;
 
 public class PlayFabManager : Singleton<PlayFabManager>
@@ -14,28 +10,27 @@ public class PlayFabManager : Singleton<PlayFabManager>
 
 	public PlayFabUserHandling Users { get; private set; }
 
+	public PlayFabRest Rest { get; private set; }
+
 	public bool Initialized
 	{
 		get
 		{
-			return this.initialized;
+			return this.Rest != null && this.Rest.IsLoggedIn;
 		}
 	}
-
-	public string SessionTicket { get; private set; }
 
 	private void Awake()
 	{
 		base.SetAsPersistant();
-		this.initialized = false;
-		PlayFabSettings.TitleId = this.GetPlayFabTitleID();
+		this.Rest = new PlayFabRest(this.GetPlayFabTitleID());
 		this.Leaderboard = base.gameObject.AddComponent<PlayFabLeaderboard>();
 		this.MatchMaking = base.gameObject.AddComponent<PlayFabMatchMaking>();
 		this.Users = base.gameObject.AddComponent<PlayFabUserHandling>();
 		HatchManager.onLogout = (Action)Delegate.Combine(HatchManager.onLogout, new Action(this.Logout));
 	}
 
-	private string GetPlayFabTitleID()
+	public string GetPlayFabTitleID()
 	{
 		if (HatchManager.IsProductionBuild())
 		{
@@ -46,63 +41,20 @@ public class PlayFabManager : Singleton<PlayFabManager>
 
 	public void Login(HatchManager.HatchPlayer player)
 	{
-		GetPlayerCombinedInfoRequestParams infoRequestParameters = new GetPlayerCombinedInfoRequestParams
-		{
-			GetUserAccountInfo = true
-		};
-		LoginWithCustomIDRequest request2 = new LoginWithCustomIDRequest
-		{
-			TitleId = this.GetPlayFabTitleID(),
-			CustomId = player.HatchID,
-			CreateAccount = new bool?(true),
-			InfoRequestParameters = infoRequestParameters
-		};
-		PlayFabClientAPI.LoginWithCustomID(request2, new Action<LoginResult>(this.OnLoginSuccess), new Action<PlayFabError>(this.OnLoginError), null, null);
+		base.StartCoroutine(this.Rest.Login(player.HatchID, new Action<PlayFabRest.LoginResult>(this.OnLoginSuccess), new Action<string>(this.OnLoginError)));
 	}
 
-	private void OnLoginSuccess(LoginResult result)
+	private void OnLoginSuccess(PlayFabRest.LoginResult result)
 	{
-		string arg = string.Empty;
-		StringBuilder stringBuilder = new StringBuilder();
-		stringBuilder.Append("[PlayFabManager] - OnLoginSuccessfull!\n");
-		stringBuilder.AppendFormat("SessionTicket: {0}\n", result.SessionTicket);
-		stringBuilder.AppendFormat("PlayFabId: {0}\n", result.PlayFabId);
-		stringBuilder.AppendFormat("NewlyCreated: {0}\n", result.NewlyCreated);
-		stringBuilder.AppendFormat("LastLoginTime: {0}\n", result.LastLoginTime);
-		if (result.CustomData != null && result.CustomData is JsonObject)
-		{
-			stringBuilder.AppendLine("CustomData: " + JsonWrapper.SerializeObject(result.CustomData));
-		}
-		if (result.InfoResultPayload != null)
-		{
-			stringBuilder.Append("InfoResultPayload.AccountInfo:\n");
-			UserAccountInfo accountInfo = result.InfoResultPayload.AccountInfo;
-			if (accountInfo != null && accountInfo.TitleInfo != null)
-			{
-				stringBuilder.AppendFormat("DisplayName: {0}\n", accountInfo.TitleInfo.DisplayName);
-				// This fork never sets a title display name, so keep the locally
-				// generated one as the fallback instead of overwriting it with null.
-				if (!string.IsNullOrEmpty(accountInfo.TitleInfo.DisplayName))
-				{
-					HatchManager.CurrentPlayer.AddPlayFabDisplayName(accountInfo.TitleInfo.DisplayName);
-				}
-			}
-			if (accountInfo != null && accountInfo.FacebookInfo != null)
-			{
-				arg = accountInfo.FacebookInfo.FacebookId;
-			}
-		}
-		stringBuilder.AppendLine("result.Request: " + result.Request.ToString());
-		this.SessionTicket = result.SessionTicket;
-		this.initialized = true;
 		if (this.OnLogin != null)
 		{
-			this.OnLogin(result.PlayFabId, arg);
+			this.OnLogin(result.PlayFabId, string.Empty);
 		}
 	}
 
-	private void OnLoginError(PlayFabError error)
+	private void OnLoginError(string error)
 	{
+		UnityEngine.Debug.LogWarning("[PlayFabManager] Login failed: " + error);
 		if (this.OnLogin != null)
 		{
 			this.OnLogin(string.Empty, string.Empty);
@@ -111,16 +63,15 @@ public class PlayFabManager : Singleton<PlayFabManager>
 
 	public void Logout()
 	{
-		this.initialized = false;
+		if (this.Rest != null)
+		{
+			this.Rest.Logout();
+		}
 	}
 
-	public void GetTitleData(List<string> keys, Action<GetTitleDataResult> cb, Action<PlayFabError> errorCb)
+	public void GetTitleData(List<string> keys, Action<PlayFabRest.TitleDataResult> cb, Action<string> errorCb)
 	{
-		GetTitleDataRequest request = new GetTitleDataRequest
-		{
-			Keys = keys
-		};
-		PlayFabClientAPI.GetTitleData(request, cb, errorCb, null, null);
+		base.StartCoroutine(this.Rest.GetTitleData(keys, cb, errorCb));
 	}
 
 	[SerializeField]
@@ -128,8 +79,6 @@ public class PlayFabManager : Singleton<PlayFabManager>
 
 	[SerializeField]
 	private string devTitleID = "7988";
-
-	private bool initialized;
 
 	public Action<string, string> OnLogin;
 }

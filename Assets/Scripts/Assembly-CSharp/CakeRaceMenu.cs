@@ -2,8 +2,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using CakeRace;
-using PlayFab;
-using PlayFab.ClientModels;
 using UnityEngine;
 
 public class CakeRaceMenu : WPFMonoBehaviour
@@ -338,7 +336,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 	{
 		this.rewardPendingCup = currentLeaderboard;
 		this.isRewardingPlayer = true;
-		Singleton<PlayFabManager>.Instance.Leaderboard.GetLeaderboardAroundPlayer(this.rewardPendingCup, new Action<GetLeaderboardAroundPlayerResult>(this.OnRankFetched), new Action<PlayFabError>(this.OnRankError), true, 1);
+		Singleton<PlayFabManager>.Instance.Leaderboard.GetLeaderboardAroundPlayer(this.rewardPendingCup, new Action<PlayFabRest.LeaderboardResult>(this.OnRankFetched), new Action<string>(this.OnRankError), true, 1);
 	}
 
 	private void TryToShowCupEndAnimation(bool forceShow = false)
@@ -351,7 +349,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		}
 	}
 
-	private void OnRankError(PlayFabError error)
+	private void OnRankError(string error)
 	{
 		if (!CakeRaceMenu.IsCakeRaceMenuOpen)
 		{
@@ -362,7 +360,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		this.TryToUnlockCakeRaceLockScreen();
 	}
 
-	private IEnumerator WaitPopUpAndTryRankReward(GetLeaderboardAroundPlayerResult result)
+	private IEnumerator WaitPopUpAndTryRankReward(PlayFabRest.LeaderboardResult result)
 	{
 		WaitForSeconds wfs = new WaitForSeconds(0.1f);
 		while (this.lootCrateSlots.IsPopUpOpen())
@@ -373,7 +371,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		yield break;
 	}
 
-	private void OnRankFetched(GetLeaderboardAroundPlayerResult result)
+	private void OnRankFetched(PlayFabRest.LeaderboardResult result)
 	{
 		if (!CakeRaceMenu.IsCakeRaceMenuOpen)
 		{
@@ -738,7 +736,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		}
 		else if (Singleton<PlayFabManager>.Instance.Initialized)
 		{
-			Singleton<PlayFabManager>.Instance.Leaderboard.GetScore(PlayFabLeaderboard.Leaderboard.CakeRaceWins, new Action<GetPlayerStatisticsResult>(this.OnWinCountSuccess), new Action<PlayFabError>(this.OnWinCountError));
+			Singleton<PlayFabManager>.Instance.Leaderboard.GetScore(PlayFabLeaderboard.Leaderboard.CakeRaceWins, new Action<PlayFabRest.PlayerStatisticsResult>(this.OnWinCountSuccess), new Action<string>(this.OnWinCountError));
 		}
 		else
 		{
@@ -746,14 +744,14 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		}
 	}
 
-	private void OnWinCountSuccess(GetPlayerStatisticsResult result)
+	private void OnWinCountSuccess(PlayFabRest.PlayerStatisticsResult result)
 	{
 		if (!CakeRaceMenu.IsCakeRaceMenuOpen)
 		{
 			return;
 		}
 		string value = PlayFabLeaderboard.Leaderboard.CakeRaceWins.ToString();
-		foreach (StatisticValue statisticValue in result.Statistics)
+		foreach (PlayFabRest.StatisticValue statisticValue in result.Statistics)
 		{
 			if (statisticValue.StatisticName.Equals(value))
 			{
@@ -764,7 +762,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		this.SetWinCount(0);
 	}
 
-	private void OnWinCountError(PlayFabError error)
+	private void OnWinCountError(string error)
 	{
 		if (!CakeRaceMenu.IsCakeRaceMenuOpen)
 		{

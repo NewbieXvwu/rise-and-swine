@@ -32,7 +32,6 @@ public class Shop : WPFMonoBehaviour
 		EventManager.Connect(new EventManager.OnEvent<IapManager.PurchaseEvent>(this.OnPurchaseItem));
 		EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(this.OnLevelLoaded));
 		EventManager.Connect(new EventManager.OnEvent<UIEvent>(this.OnUIEvent));
-		EventManager.Connect(new EventManager.OnEvent<PlayFabEvent>(this.OnPlayFabEvent));
 	}
 
 	private void OnDestroy()
@@ -40,7 +39,6 @@ public class Shop : WPFMonoBehaviour
 		EventManager.Disconnect(new EventManager.OnEvent<IapManager.PurchaseEvent>(this.OnPurchaseItem));
 		EventManager.Disconnect(new EventManager.OnEvent<LevelLoadedEvent>(this.OnLevelLoaded));
 		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(this.OnUIEvent));
-		EventManager.Disconnect(new EventManager.OnEvent<PlayFabEvent>(this.OnPlayFabEvent));
 		if (this.subscribedToPurchaseEvents)
 		{
 			IapManager.onPurchaseSucceeded -= this.OnPurchaseSucceeded;
@@ -270,14 +268,6 @@ public class Shop : WPFMonoBehaviour
 		Singleton<KeyListener>.Instance.GrabFocus(this);
 		this.UpdateLowerButtons(GameProgress.GetInt("LastShopPage", 0, GameProgress.Location.Local, null));
 		this.UpdateBestPrices();
-	}
-
-	private void OnPlayFabEvent(PlayFabEvent data)
-	{
-		if (data.type == PlayFabEvent.Type.LocalDataUpdated)
-		{
-			this.UpdatePurchasedCounters();
-		}
 	}
 
 	private void OnUIEvent(UIEvent data)

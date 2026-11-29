@@ -1,8 +1,5 @@
 ﻿using System;
-using System.Text;
-using PlayFab;
-using PlayFab.ClientModels;
-using PlayFab.Json;
+using System.Collections;
 using UnityEngine;
 
 public class PlayFabMatchMaking : MonoBehaviour
@@ -13,64 +10,34 @@ public class PlayFabMatchMaking : MonoBehaviour
 		{
 			return;
 		}
-		ExecuteCloudScriptRequest request = new ExecuteCloudScriptRequest
+		Hashtable parameters = new Hashtable();
+		parameters["trackIndex"] = trackIndex;
+		parameters["playerLevel"] = playerLevel;
+		parameters["handicap"] = handiCap;
+		base.StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.ExecuteCloudScript("fetchOpponentReplay", parameters, delegate(Hashtable functionResult)
 		{
-			FunctionName = "fetchOpponentReplay",
-			FunctionParameter = new
+			string replay = string.Empty;
+			Hashtable replayObject = (functionResult == null) ? null : functionResult["replay"] as Hashtable;
+			if (replayObject != null && replayObject["Value"] != null)
 			{
-				trackIndex = trackIndex,
-				playerLevel = playerLevel,
-				handicap = handiCap
+				replay = replayObject["Value"].ToString();
 			}
-		};
-		PlayFabClientAPI.ExecuteCloudScript(request, delegate(ExecuteCloudScriptResult result)
-		{
-			if (result.Logs != null)
+			else if (functionResult != null)
 			{
-				foreach (LogStatement logStatement in result.Logs)
-				{
-					StringBuilder stringBuilder = new StringBuilder();
-					if (logStatement.Data != null)
-					{
-						stringBuilder.AppendFormat("Data: '{0}'\n", logStatement.Data);
-					}
-					if (!string.IsNullOrEmpty(logStatement.Level))
-					{
-						stringBuilder.AppendFormat("Level: '{0}'\n", logStatement.Level);
-					}
-					if (!string.IsNullOrEmpty(logStatement.Message))
-					{
-						stringBuilder.AppendFormat("Message: '{0}'\n", logStatement.Message);
-					}
-				}
-			}
-			string key = "replay";
-			string obj = string.Empty;
-			UnityEngine.Debug.Log("[PlayFabManager] result.FunctionResult: " + JsonWrapper.SerializeObject(result.FunctionResult));
-			JsonObject jsonObject = (JsonObject)result.FunctionResult;
-			if (jsonObject != null)
-			{
-				if (jsonObject.ContainsKey(key) && jsonObject[key] is JsonObject && ((JsonObject)jsonObject[key]).ContainsKey("Value"))
-				{
-					obj = ((JsonObject)jsonObject[key])["Value"].ToString();
-				}
-				else
-				{
-					CakeRaceMenu.UseDefaultReplay = true;
-				}
+				CakeRaceMenu.UseDefaultReplay = true;
 			}
 			if (callback != null)
 			{
-				callback(obj);
+				callback(replay);
 			}
-		}, delegate(PlayFabError error)
+		}, delegate(string error)
 		{
 			CakeRaceMenu.UseDefaultReplay = true;
 			if (callback != null)
 			{
 				callback(string.Empty);
 			}
-		}, null, null);
+		}));
 	}
 
 	public void GetCakeRaceWeek(Action<string, string> callback)
@@ -79,54 +46,26 @@ public class PlayFabMatchMaking : MonoBehaviour
 		{
 			return;
 		}
-		PlayFabClientAPI.ExecuteCloudScript(new ExecuteCloudScriptRequest
+		base.StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.ExecuteCloudScript("fetchCakeRaceWeek", null, delegate(Hashtable functionResult)
 		{
-			FunctionName = "fetchCakeRaceWeek"
-		}, delegate(ExecuteCloudScriptResult result)
-		{
-			if (result.Logs != null)
-			{
-				foreach (LogStatement logStatement in result.Logs)
-				{
-					StringBuilder stringBuilder = new StringBuilder();
-					if (logStatement.Data != null)
-					{
-						stringBuilder.AppendFormat("Data: '{0}'\n", logStatement.Data);
-					}
-					if (!string.IsNullOrEmpty(logStatement.Level))
-					{
-						stringBuilder.AppendFormat("Level: '{0}'\n", logStatement.Level);
-					}
-					if (!string.IsNullOrEmpty(logStatement.Message))
-					{
-						stringBuilder.AppendFormat("Message: '{0}'\n", logStatement.Message);
-					}
-				}
-			}
-			string arg = string.Empty;
-			string arg2 = string.Empty;
-			JsonObject jsonObject = (JsonObject)result.FunctionResult;
-			if (jsonObject != null)
-			{
-				if (jsonObject.ContainsKey("week"))
-				{
-					arg = jsonObject["week"].ToString();
-				}
-				if (jsonObject.ContainsKey("daysleft"))
-				{
-					arg2 = jsonObject["daysleft"].ToString();
-				}
-			}
+			string week = GetString(functionResult, "week");
+			string daysLeft = GetString(functionResult, "daysleft");
 			if (callback != null)
 			{
-				callback(arg, arg2);
+				callback(week, daysLeft);
 			}
-		}, delegate(PlayFabError error)
+		}, delegate(string error)
 		{
 			if (callback != null)
 			{
 				callback(string.Empty, string.Empty);
 			}
-		}, null, null);
+		}));
+	}
+
+	private static string GetString(Hashtable table, string key)
+	{
+		object value = (table == null) ? null : table[key];
+		return (value == null) ? string.Empty : value.ToString();
 	}
 }
