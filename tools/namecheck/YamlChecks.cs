@@ -1,0 +1,423 @@
+namespace NameCheck;
+
+internal static class YamlChecks
+{
+	private static readonly HashSet<string> RootHeaderKeys = new(StringComparer.Ordinal)
+	{
+		// Unity's own MonoBehaviour / ScriptableObject header. These are not
+		// fields of the script class.
+		"m_ObjectHideFlags",
+		"m_CorrespondingSourceObject",
+		"m_PrefabInstance",
+		"m_PrefabAsset",
+		"m_GameObject",
+		"m_Enabled",
+		"m_EditorHideFlags",
+		"m_Script",
+		"m_Name",
+		"m_EditorClassIdentifier",
+		"serializedVersion",
+	};
+
+	private static readonly HashSet<string> UnityComponentNames = new(StringComparer.Ordinal)
+	{
+		"Transform", "Camera", "BoxCollider", "SphereCollider", "CapsuleCollider",
+		"MeshCollider", "Rigidbody", "HingeJoint", "FixedJoint", "SpringJoint",
+		"CharacterJoint", "ConfigurableJoint", "ParticleSystem", "MeshRenderer",
+		"MeshFilter", "AudioSource", "Light", "Animation", "Animator",
+		"BoxCollider2D", "CircleCollider2D", "PolygonCollider2D", "EdgeCollider2D",
+		"SpriteRenderer", "Canvas", "CanvasGroup", "RectTransform", "LineRenderer",
+		"TrailRenderer", "Cloth", "WindZone", "Terrain", "TerrainCollider",
+		"SkinnedMeshRenderer", "TextMesh", "Projector", "LensFlare", "ReflectionProbe",
+	};
+
+	public static void Run(string root, CodeModel model, Config config, List<string> problems)
+	{
+		var assets = Path.Combine(root, "Assets");
+		if (!Directory.Exists(assets))
+		{
+			return;
+		}
+
+		var files = Directory.EnumerateFiles(assets, "*", SearchOption.AllDirectories)
+			.Where(p => p.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase) ||
+						p.EndsWith(".unity", StringComparison.OrdinalIgnoreCase) ||
+						p.EndsWith(".asset", StringComparison.OrdinalIgnoreCase))
+			.OrderBy(p => p, StringComparer.Ordinal);
+		var unknownScripts = new HashSet<string>(StringComparer.Ordinal);
+		foreach (var file in files)
+		{
+			List<YamlDocument> documents;
+			try
+			{
+				documents = UnityYaml.Read(file);
+			}
+			catch (Exception e)
+			{
+				problems.Add($"{CodeModel.Relative(root, file)}: cannot parse YAML: {e.Message}");
+				continue;
+			}
+			if (documents.Count == 0)
+			{
+				continue;
+			}
+
+			var relative = CodeModel.Relative(root, file);
+			CheckSerializedFields(relative, documents, model, config, unknownScripts, problems);
+			CheckEventProperties(relative, documents, model, problems);
+			CheckMethodCallers(relative, documents, model, config, problems);
+			CheckPullButtons(relative, documents, model, config, problems);
+		}
+
+		if (unknownScripts.Count > 0)
+		{
+			// These are scripts compiled outside Assets/Scripts (package or
+			// precompiled assemblies). Their fields cannot be modelled from
+			// source, so they are not checked. Keep the message out of the
+			// normal output unless someone asks with NAMECHECK_VERBOSE.
+			if (Environment.GetEnvironmentVariable("NAMECHECK_VERBOSE") == "1")
+			{
+				Console.Error.WriteLine($"namecheck: skipped {unknownScripts.Count} scripts without source: {string.Join(", ", unknownScripts.Take(5))}");
+			}
+		}
+	}
+
+	private static void CheckSerializedFields(
+		string relative,
+		List<YamlDocument> documents,
+		CodeModel model,
+		Config config,
+		HashSet<string> unknownScripts,
+		List<string> problems)
+	{
+		foreach (var document in documents)
+		{
+			if (document.TypeName != "MonoBehaviour")
+			{
+				continue;
+			}
+			var script = document.Child("m_Script");
+			if (script == null)
+			{
+				continue;
+			}
+			var guid = UnityYaml.ScriptGuid(script.Value);
+			if (guid == null)
+			{
+				continue;
+			}
+			if (!model.GuidToScript.TryGetValue(guid, out var scriptPath))
+			{
+				unknownScripts.Add(guid);
+				continue;
+			}
+			var type = model.TypeForScript(scriptPath);
+			if (type == null)
+			{
+				unknownScripts.Add(scriptPath);
+				continue;
+			}
+
+			foreach (var node in document.Children)
+			{
+				if (RootHeaderKeys.Contains(node.Key))
+				{
+					continue;
+				}
+				CheckField(relative, model, config, type, node, problems);
+			}
+		}
+	}
+
+	private static void CheckField(
+		string relative,
+		CodeModel model,
+		Config config,
+		ModelType owner,
+		YamlNode node,
+		List<string> problems)
+	{
+		if (node.Key == "serializedVersion")
+		{
+			return;
+		}
+		var field = model.FindSerializedField(owner, node.Key);
+		if (field == null)
+		{
+			if (!config.KnownUnresolved.ContainsKey((owner.FullName, node.Key)))
+			{
+				problems.Add($"{relative}: {owner.FullName}.{node.Key} is not a serialized field (line {node.Line})");
+			}
+			return;
+		}
+
+		var elementName = model.ElementTypeName(field.TypeName);
+		var elementType = model.ResolveTypeName(elementName, field.DeclaringType);
+		if (elementType == null)
+		{
+			return;
+		}
+
+		if (node.Items.Count > 0)
+		{
+			foreach (var item in node.Items)
+			{
+				if (item.Children.Count > 0)
+				{
+					CheckMapping(relative, model, config, elementType, item.Children, problems);
+				}
+			}
+		}
+		else if (node.Children.Count > 0)
+		{
+			CheckMapping(relative, model, config, elementType, node.Children, problems);
+		}
+	}
+
+	private static void CheckMapping(
+		string relative,
+		CodeModel model,
+		Config config,
+		ModelType type,
+		List<YamlNode> children,
+		List<string> problems)
+	{
+		foreach (var child in children)
+		{
+			if (child.Key.Length == 0)
+			{
+				continue;
+			}
+			CheckField(relative, model, config, type, child, problems);
+		}
+	}
+
+	private static void CheckEventProperties(
+		string relative,
+		List<YamlDocument> documents,
+		CodeModel model,
+		List<string> problems)
+	{
+		foreach (var document in documents)
+		{
+			foreach (var node in document.Children.SelectMany(UnityYaml.Walk))
+			{
+				if (node.Key != "m_eventTypeName")
+				{
+					continue;
+				}
+				var value = node.Value.Trim();
+				if (value.Length == 0 || value == "None")
+				{
+					continue;
+				}
+				// Type.GetType(name) finds a top-level type only when the name
+				// has no namespace and lives in the calling assembly.
+				var found = model.Types.Any(t => t.Outer == null && t.FullName == value);
+				if (!found)
+				{
+					problems.Add($"{relative}: EventProperty.m_eventTypeName \"{value}\" is not a top-level type (line {node.Line})");
+				}
+			}
+		}
+	}
+
+	private static void CheckMethodCallers(
+		string relative,
+		List<YamlDocument> documents,
+		CodeModel model,
+		Config config,
+		List<string> problems)
+	{
+		foreach (var document in documents)
+		{
+			foreach (var node in document.Children.SelectMany(UnityYaml.Walk))
+			{
+				if (node.Children.Count == 0)
+				{
+					continue;
+				}
+				var componentNode = node.Child("m_targetComponent");
+				var methodNode = node.Child("m_methodToInvoke");
+				if (componentNode == null || methodNode == null)
+				{
+					continue;
+				}
+				var componentName = componentNode.Value.Trim();
+				var methodName = methodNode.Value.Trim();
+				if (componentName.Length == 0 || methodName.Length == 0)
+				{
+					continue;
+				}
+
+				var component = model.BySimpleName(componentName);
+				if (component == null || !model.IsComponentType(component))
+				{
+					if (!config.KnownMethodCallers.ContainsKey((componentName, methodName, "missing")))
+					{
+						problems.Add($"{relative}: MethodCaller target component {componentName} does not exist (line {methodNode.Line})");
+					}
+					continue;
+				}
+
+				var methods = model.FindPublicMethods(component, methodName);
+				if (methods.Count == 0)
+				{
+					if (!config.KnownMethodCallers.ContainsKey((componentName, methodName, "missing")))
+					{
+						problems.Add($"{relative}: MethodCaller calls {componentName}.{methodName}, which does not exist or is not public (line {methodNode.Line})");
+					}
+					continue;
+				}
+				if (methods.Count > 1)
+				{
+					if (!config.KnownMethodCallers.ContainsKey((componentName, methodName, "ambiguous")))
+					{
+						problems.Add($"{relative}: MethodCaller calls overloaded {componentName}.{methodName}; GetMethod(name) throws AmbiguousMatchException (line {methodNode.Line})");
+					}
+					continue;
+				}
+
+				var method = methods[0];
+				var parameters = node.Child("m_parameters");
+				var items = parameters?.Items ?? new List<YamlNode>();
+				if (parameters != null && parameters.Value == "[]")
+				{
+					items = new List<YamlNode>();
+				}
+				if (items.Count != method.ParameterTypes.Count)
+				{
+					if (!config.KnownMethodCallers.ContainsKey((componentName, methodName, "parameters")))
+					{
+						problems.Add($"{relative}: MethodCaller passes {items.Count} parameter(s) to {componentName}.{methodName}, which takes {method.ParameterTypes.Count} (line {methodNode.Line})");
+					}
+					continue;
+				}
+				for (var i = 0; i < items.Count; i++)
+				{
+					var stored = items[i].Child("typeName")?.Value.Trim() ?? "";
+					var expected = model.ReflectionTypeName(method.ParameterTypes[i], component);
+					if (stored.Length > 0 && !SameTypeName(stored, expected) &&
+						!config.KnownMethodCallers.ContainsKey((componentName, methodName, "parameters")))
+					{
+						problems.Add($"{relative}: MethodCaller parameter {i} of {componentName}.{methodName} is stored as {stored}, expected {expected} (line {items[i].Line})");
+					}
+				}
+			}
+		}
+	}
+
+	private static bool SameTypeName(string stored, string expected)
+	{
+		static string Normalize(string value) =>
+			value.Replace('+', '.').Replace("System.Void", "void", StringComparison.Ordinal).Trim();
+
+		if (Normalize(stored) == Normalize(expected))
+		{
+			return true;
+		}
+		// Unity sometimes stores a nested type without its outer name when the
+		// enum is declared in the component itself; accept the suffix.
+		var storedParts = Normalize(stored).Split('.');
+		var expectedParts = Normalize(expected).Split('.');
+		return storedParts.Length < expectedParts.Length &&
+			   expectedParts.Skip(expectedParts.Length - storedParts.Length)
+				   .SequenceEqual(storedParts, StringComparer.Ordinal);
+	}
+
+	private static void CheckPullButtons(
+		string relative,
+		List<YamlDocument> documents,
+		CodeModel model,
+		Config config,
+		List<string> problems)
+	{
+		var byId = documents.GroupBy(d => d.FileId).ToDictionary(g => g.Key, g => g.First());
+		foreach (var document in documents)
+		{
+			if (document.TypeName != "MonoBehaviour")
+			{
+				continue;
+			}
+			var script = document.Child("m_Script");
+			var guid = script == null ? null : UnityYaml.ScriptGuid(script.Value);
+			if (guid == null || !model.GuidToScript.TryGetValue(guid, out var scriptPath))
+			{
+				continue;
+			}
+			var type = model.TypeForScript(scriptPath);
+			if (type == null || type.SimpleName != "PullButton")
+			{
+				continue;
+			}
+
+			var methodNode = document.Child("methodToCall");
+			var callObjectNode = document.Child("callObject");
+			if (methodNode == null || callObjectNode == null)
+			{
+				continue;
+			}
+			var method = methodNode.Value.Trim();
+			if (method.Length == 0)
+			{
+				continue;
+			}
+			var callObjectId = UnityYaml.FileIdOf(callObjectNode.Value);
+			if (callObjectId is null or 0)
+			{
+				continue;
+			}
+			if (!byId.TryGetValue(callObjectId.Value, out var gameObjectDoc) || gameObjectDoc.ClassId != 1)
+			{
+				continue;
+			}
+
+			var componentIds = new List<long>();
+			var components = gameObjectDoc.Child("m_Component");
+			if (components != null)
+			{
+				foreach (var item in components.Items)
+				{
+					var reference = item.Children.FirstOrDefault(c => c.Key == "component") ?? item;
+					var fileId = UnityYaml.FileIdOf(reference.Value);
+					if (fileId != null)
+					{
+						componentIds.Add(fileId.Value);
+					}
+				}
+			}
+
+			var found = false;
+			var checkedAnyScript = false;
+			foreach (var id in componentIds)
+			{
+				if (!byId.TryGetValue(id, out var componentDoc) || componentDoc.TypeName != "MonoBehaviour")
+				{
+					continue;
+				}
+				var componentScript = componentDoc.Child("m_Script");
+				var componentGuid = componentScript == null ? null : UnityYaml.ScriptGuid(componentScript.Value);
+				if (componentGuid == null || !model.GuidToScript.TryGetValue(componentGuid, out var componentPath))
+				{
+					continue;
+				}
+				var componentType = model.TypeForScript(componentPath);
+				if (componentType == null)
+				{
+					continue;
+				}
+				checkedAnyScript = true;
+				if (model.FindMethods(componentType, method).Count > 0)
+				{
+					found = true;
+					break;
+				}
+			}
+
+			if (checkedAnyScript && !found)
+			{
+				problems.Add($"{relative}: PullButton.methodToCall \"{method}\" has no receiver on callObject {callObjectId} (line {methodNode.Line})");
+			}
+		}
+	}
+}
