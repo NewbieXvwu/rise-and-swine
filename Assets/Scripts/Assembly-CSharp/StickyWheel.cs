@@ -112,19 +112,6 @@ public class StickyWheel : BasePart
 			float angle = -z + Mathf.Sin(2f * this.m_angle * 0.0174532924f) * 8f;
 			this.m_fakeWheelPivot.transform.localRotation = Quaternion.AngleAxis(angle, Vector3.forward);
 		}
-		if (!this.m_spiderReported && Singleton<SocialGameManager>.IsInstantiated() && base.transform.rotation.eulerAngles.z > 100f && base.transform.rotation.eulerAngles.z < 260f && this.m_hasContact)
-		{
-			this.m_spiderTimer += Time.deltaTime;
-			if (this.m_spiderTimer > 3f)
-			{
-				Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.SPIDER_PIG", 100.0);
-				this.m_spiderReported = true;
-			}
-		}
-		else
-		{
-			this.m_spiderTimer = 0f;
-		}
 		if (this.m_connected)
 		{
 			this.CheckIsConnected();
@@ -321,10 +308,6 @@ public class StickyWheel : BasePart
 	private int m_contraptionLayer;
 
 	public float m_drag = 0.1f;
-
-	private float m_spiderTimer;
-
-	private bool m_spiderReported;
 
 	public bool hasHit;
 

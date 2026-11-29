@@ -114,10 +114,6 @@ public class MainMenu : MonoBehaviour
 			{
 				this.m_confirmationPopup.GetComponent<ConfirmationPopup>().DismissDialog();
 			}
-			else if (Singleton<SocialGameManager>.IsInstantiated() && Singleton<SocialGameManager>.Instance.ViewsActive())
-			{
-				Singleton<SocialGameManager>.Instance.CloseViews();
-			}
 			else if (this.mainMenuNode != null && this.mainMenuNode.activeInHierarchy && Application.platform != RuntimePlatform.IPhonePlayer)
 			{
 				// Escape is Android's back button. iOS apps never quit themselves
@@ -132,38 +128,12 @@ public class MainMenu : MonoBehaviour
 		}
 	}
 
-	private void ShowGameCenterButton(bool show)
-	{
-		if (this.gcButton)
-		{
-			bool enabled = this.gcButton.GetComponent<Collider>().enabled;
-			if (show)
-			{
-				this.gcButton.SetActive(false);
-			}
-			this.gcButton.GetComponent<Renderer>().enabled = (show || Singleton<SocialGameManager>.Instance.Authenticated);
-			this.gcButton.GetComponent<Collider>().enabled = (show || Singleton<SocialGameManager>.Instance.Authenticated);
-			if (enabled != this.gcButton.GetComponent<Collider>().enabled)
-			{
-				GameObject gameObject = GameObject.Find("InfoButtons");
-				if (gameObject != null && this.bInfoButtonsOut)
-				{
-					gameObject.GetComponent<Animation>().Play();
-				}
-			}
-		}
-	}
-
 	private void InitButtons()
 	{
 		GameObject gameObject = GameObject.Find("HDBadge");
 		if (gameObject != null)
 		{
 			gameObject.SetActive(Singleton<BuildCustomizationLoader>.Instance.IsHDVersion);
-		}
-		if (Singleton<SocialGameManager>.IsInstantiated())
-		{
-			this.ShowGameCenterButton(Singleton<SocialGameManager>.Instance.Authenticated);
 		}
 		if (this.shopButton)
 		{
@@ -173,7 +143,6 @@ public class MainMenu : MonoBehaviour
 
 	private void OnDestroy()
 	{
-		GameCenterManager.onAuthenticationSucceeded -= this.ShowGameCenterButton;
 		HatchManager.onLoginSuccess = (Action)Delegate.Remove(HatchManager.onLoginSuccess, new Action(this.HideLockScreen));
 		HatchManager.onLoginFailed = (Action)Delegate.Remove(HatchManager.onLoginFailed, new Action(this.HideLockScreen));
 		HatchManager.onLogout = (Action)Delegate.Remove(HatchManager.onLogout, new Action(this.LoggedOut));
@@ -181,8 +150,6 @@ public class MainMenu : MonoBehaviour
 
 	private void Start()
 	{
-		this.gcButton = GameObject.Find("GameCenterButton");
-		GameCenterManager.onAuthenticationSucceeded += this.ShowGameCenterButton;
 		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(this.OnPlayerChanged));
 		this.creditsMenuInstance = UnityEngine.Object.Instantiate<GameObject>(this.creditsMenu);
 		this.creditsMenuInstance.SetActive(false);
@@ -378,10 +345,6 @@ public class MainMenu : MonoBehaviour
 		}
 		this.mainMenuNode.SetActive(true);
 		this.creditsMenuInstance.SetActive(false);
-		if (Singleton<SocialGameManager>.IsInstantiated())
-		{
-			this.ShowGameCenterButton(Singleton<SocialGameManager>.Instance.Authenticated);
-		}
 	}
 
 	public void OpenCredits()
@@ -397,10 +360,8 @@ public class MainMenu : MonoBehaviour
 
 	public void OpenGameCenter()
 	{
-		if (MainMenu.isGameHallExitOpened)
-		{
-			return;
-		}
+		// The Game Center button is a leftover from the iOS build. The scene
+		// still names this method, so keep it as a no-op.
 	}
 
 	public void SocialButtonReset()
@@ -578,21 +539,6 @@ public class MainMenu : MonoBehaviour
 		}
 	}
 
-	private void OnApplicationPause(bool paused)
-	{
-		if (Singleton<SocialGameManager>.IsInstantiated())
-		{
-			if (paused)
-			{
-				this.ShowGameCenterButton(false);
-			}
-			else if (!paused)
-			{
-				this.ShowGameCenterButton(Singleton<SocialGameManager>.Instance.Authenticated);
-			}
-		}
-	}
-
 	[SerializeField]
 	private GameObject mainMenuNode;
 
@@ -645,13 +591,9 @@ public class MainMenu : MonoBehaviour
 
 	private CakeRaceLockedDialog cakeRaceLockedDialog;
 
-	private GameObject gcButton;
-
 	private GameObject shopButton;
 
 	private bool bSocialButtonsOut;
-
-	private bool bInfoButtonsOut;
 
 	private static bool s_optionsBubbleShowed;
 

@@ -67,11 +67,6 @@ public class Bird : WPFMonoBehaviour
 		if (flag)
 		{
 			this.m_contraptionHit = true;
-			if (Singleton<SocialGameManager>.IsInstantiated() && !GameProgress.GetBool("bird_hit", false, GameProgress.Location.Local, null))
-			{
-				GameProgress.SetBool("bird_hit", true, GameProgress.Location.Local);
-				Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.CANNON_FODDER", 100.0);
-			}
 		}
 	}
 
@@ -505,11 +500,6 @@ public class Bird : WPFMonoBehaviour
 			foreach (Collider collider in this.m_ignoredCollisions)
 			{
 				Physics.IgnoreCollision(base.collider, collider, false);
-			}
-			if (Singleton<SocialGameManager>.IsInstantiated() && !this.m_contraptionHit && !GameProgress.GetBool("bird_evaded", false, GameProgress.Location.Local, null))
-			{
-				GameProgress.SetBool("bird_evaded", true, GameProgress.Location.Local);
-				Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.NER_NER", 100.0);
 			}
 		}
 		if (sphereCollider && this.m_state == Bird.State.Fly)

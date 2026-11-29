@@ -1198,11 +1198,6 @@ public class ConstructionUI : WPFMonoBehaviour
 		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(part.gameObject);
 		gameObject.SetActive(true);
 		BasePart component = gameObject.GetComponent<BasePart>();
-		BasePart basePart = this.m_contraption.FindPartAt(coordX, coordY);
-		if (component.m_partType == BasePart.PartType.Pig && basePart && basePart.m_partType == BasePart.PartType.WoodenFrame && Singleton<SocialGameManager>.IsInstantiated())
-		{
-			Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.THINK_INSIDE_THE_BOX", 100.0);
-		}
 		this.ClearCollidingParts(coordX, coordY, component);
 		component.PrePlaced();
 		BasePart basePart2 = this.m_contraption.SetPartAt(coordX, coordY, component, autoalign);

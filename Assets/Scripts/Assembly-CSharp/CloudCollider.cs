@@ -59,10 +59,6 @@ public class CloudCollider : WPFMonoBehaviour
 		if (this.particleEffect)
 		{
 			WPFMonoBehaviour.effectManager.CreateParticles(this.particleEffect, component.transform.position, true);
-			if (Singleton<SocialGameManager>.IsInstantiated())
-			{
-				Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.WHEN_PIGS_FALL", 100.0);
-			}
 			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.pigFall, other.transform.position);
 			base.StartCoroutine(this.DelayedToBuilding(5f));
 		}

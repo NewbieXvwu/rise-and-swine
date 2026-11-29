@@ -77,10 +77,6 @@ public class LevelComplete : WPFMonoBehaviour
         }
     }
 
-    private void ReportLeaderboardScoreCallback(bool result)
-    {
-    }
-
     private void Awake()
     {
         this.doubleRewardButton.LevelComplete = this;
@@ -127,14 +123,6 @@ public class LevelComplete : WPFMonoBehaviour
             {
                 GameProgress.SetBestTime(Singleton<GameManager>.Instance.CurrentSceneName, num);
                 bestTimeStamp.SetActive(true);
-            }
-            if (Singleton<SocialGameManager>.IsInstantiated())
-            {
-                long num2 = (long)((int)(num * 100f));
-                if (num2 > 0L)
-                {
-                    Singleton<SocialGameManager>.Instance.ReportLeaderboardScore(Singleton<GameManager>.Instance.CurrentLevelLeaderboard(), num2, new Action<bool>(this.ReportLeaderboardScoreCallback));
-                }
             }
         }
         else
@@ -523,26 +511,6 @@ public class LevelComplete : WPFMonoBehaviour
             }
             if (WPFMonoBehaviour.levelManager.LevelDessertsCount > 0)
             {
-                if (WPFMonoBehaviour.levelManager.m_CollectedDessertsCount >= WPFMonoBehaviour.levelManager.LevelDessertsCount && Singleton<SocialGameManager>.IsInstantiated())
-                {
-                    Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.CAKE_WALK", 100.0);
-                    if (WPFMonoBehaviour.levelManager.ContraptionRunning.HasSuperMagnet)
-                    {
-                        bool flag2 = true;
-                        foreach (Challenge x in this.m_challenges)
-                        {
-                            if (x.Type == Challenge.ChallengeType.Box && !x.IsCompleted())
-                            {
-                                flag2 = false;
-                                break;
-                            }
-                        }
-                        if (flag2)
-                        {
-                            Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.MAGNET_MASTER", 100.0);
-                        }
-                    }
-                }
                 this.ShowDessertButton();
             }
         }
@@ -555,10 +523,6 @@ public class LevelComplete : WPFMonoBehaviour
         if (WPFMonoBehaviour.levelManager)
         {
             LevelComplete.SendLevelCompleteEvent(previousStars, newStars);
-        }
-        if (Singleton<SocialGameManager>.IsInstantiated() && WPFMonoBehaviour.levelManager)
-        {
-            this.CheckLevelEndAchievements();
         }
         if ((challenge1Completed || challenge1CompletedPreviously) && this.m_challenges[0].Type == Challenge.ChallengeType.Time)
         {
@@ -694,112 +658,6 @@ public class LevelComplete : WPFMonoBehaviour
             base.StartCoroutine(this.ShowUnlockedSandbox(delay + 1f));
         }
         return true;
-    }
-
-    private void CheckLevelEndAchievements()
-    {
-        for (int i = 0; i < Singleton<GameManager>.Instance.gameData.m_episodeLevels.Count; i++)
-        {
-            if (Singleton<GameManager>.Instance.gameData.m_episodeLevels[i].Name == Singleton<GameManager>.Instance.CurrentEpisode)
-            {
-                if (Singleton<GameManager>.Instance.IsLastLevelInEpisode() && Singleton<GameManager>.Instance.gameData.m_episodeLevels[i].ClearAchievement != null)
-                {
-                    Singleton<SocialGameManager>.Instance.ReportAchievementProgress(Singleton<GameManager>.Instance.gameData.m_episodeLevels[i].ClearAchievement, 100.0);
-                }
-                if (Singleton<GameManager>.Instance.CurrentEpisodeThreeStarredNormalLevels() && Singleton<GameManager>.Instance.gameData.m_episodeLevels[i].ThreeStarAchievement != null)
-                {
-                    Singleton<SocialGameManager>.Instance.ReportAchievementProgress(Singleton<GameManager>.Instance.gameData.m_episodeLevels[i].ThreeStarAchievement, 100.0);
-                }
-                if (Singleton<GameManager>.Instance.CurrentEpisodeThreeStarredSpecialLevels() && Singleton<GameManager>.Instance.gameData.m_episodeLevels[i].SpecialThreeStarAchievement != null)
-                {
-                    Singleton<SocialGameManager>.Instance.ReportAchievementProgress(Singleton<GameManager>.Instance.gameData.m_episodeLevels[i].SpecialThreeStarAchievement, 100.0);
-                }
-            }
-        }
-        Action<List<string>> action;
-        if (WPFMonoBehaviour.levelManager.IsPartTransported(BasePart.PartType.KingPig))
-        {
-            int n = GameProgress.GetInt("Transported_Kings", 0, GameProgress.Location.Local, null);
-            n++;
-            GameProgress.SetInt("Transported_Kings", n, GameProgress.Location.Local);
-            action = delegate (List<string> achievements)
-            {
-                foreach (string achievementId in achievements)
-                {
-                    if (Singleton<SocialGameManager>.Instance.TryReportAchievementProgress(achievementId, 100.0, (int limit) => n >= limit))
-                    {
-                        break;
-                    }
-                }
-            };
-            action(new List<string>
-            {
-                "grp.HOGFFEUR",
-                "grp.PIGSHAW"
-            });
-        }
-        if (WPFMonoBehaviour.levelManager.IsPartTransported(BasePart.PartType.Pumpkin))
-        {
-            int num = GameProgress.GetInt("Transported_Pumpkins", 0, GameProgress.Location.Local, null);
-            num++;
-            GameProgress.SetInt("Transported_Pumpkins", num, GameProgress.Location.Local);
-            Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.PUMPKIN_CHARIOT", 100.0);
-        }
-        if (!WPFMonoBehaviour.levelManager.ContraptionRunning.IsBroken())
-        {
-            int n = GameProgress.GetInt("Perfect_Completions", 0, GameProgress.Location.Local, null);
-            n++;
-            GameProgress.SetInt("Perfect_Completions", n, GameProgress.Location.Local);
-            Singleton<SocialGameManager>.Instance.TryReportAchievementProgress("grp.SKILLED_PILOT", 100.0, (int limit) => n >= limit);
-        }
-        int partCount = WPFMonoBehaviour.levelManager.ContraptionProto.GetPartCount(BasePart.PartType.TNT);
-        int partCount2 = WPFMonoBehaviour.levelManager.ContraptionProto.GetPartCount(BasePart.PartType.Pig);
-        int partCount3 = WPFMonoBehaviour.levelManager.ContraptionProto.GetPartCount(BasePart.PartType.KingPig);
-        if (partCount + partCount2 + partCount3 >= WPFMonoBehaviour.levelManager.ContraptionProto.Parts.Count && partCount >= 1)
-        {
-            Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.PORCINE_CANNONBALL", 100.0);
-        }
-        if (WPFMonoBehaviour.levelManager.ContraptionProto.FindPig().enclosedInto == null)
-        {
-            Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.THINK_OUTSIDE_THE_BOX", 100.0);
-        }
-        Pig pig = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPig() as Pig;
-        float traveledDistance = pig.traveledDistance;
-        float rolledDistance = pig.rolledDistance;
-        GameProgress.SetFloat("traveledDistance", traveledDistance, GameProgress.Location.Local);
-        GameProgress.SetFloat("rolledDistance", rolledDistance, GameProgress.Location.Local);
-        action = delegate (List<string> achievements)
-        {
-            foreach (string achievementId in achievements)
-            {
-                if (Singleton<SocialGameManager>.Instance.TryReportAchievementProgress(achievementId, 100.0, (int limit) => traveledDistance > (float)limit))
-                {
-                    break;
-                }
-            }
-        };
-        action(new List<string>
-        {
-            "grp.TOURIST_III",
-            "grp.TOURIST_II",
-            "grp.TOURIST_I"
-        });
-        action = delegate (List<string> achievements)
-        {
-            foreach (string achievementId in achievements)
-            {
-                if (Singleton<SocialGameManager>.Instance.TryReportAchievementProgress(achievementId, 100.0, (int limit) => rolledDistance > (float)limit))
-                {
-                    break;
-                }
-            }
-        };
-        action(new List<string>
-        {
-            "grp.ROLLING_LOW_III",
-            "grp.ROLLING_LOW_II",
-            "grp.ROLLING_LOW_I"
-        });
     }
 
     private void LevelCompletedForFirstTime()

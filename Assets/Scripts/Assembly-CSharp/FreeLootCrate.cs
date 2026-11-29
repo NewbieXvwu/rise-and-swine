@@ -68,18 +68,8 @@ public class FreeLootCrate : MonoBehaviour
 			}
 			Camera hudCamera = Singleton<GuiManager>.Instance.FindCamera();
 			LootCrate.SpawnLootCrateOpeningDialog(this.crateType, 1, hudCamera, null, new LootCrate.AnalyticData(this.crateID, "free", LootCrate.AdWatched.NotApplicaple));
-			this.TryReportAchievements();
 		}
 		base.gameObject.SetActive(false);
-	}
-
-	private void TryReportAchievements()
-	{
-		int @int = GameProgress.GetInt(this.crateID + this.crateType.ToString(), 0, GameProgress.Location.Local, null);
-		if (@int == 1 && this.crateID.Equals("FreeShopCrate") && Singleton<SocialGameManager>.IsInstantiated())
-		{
-			Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.FREE_CRATE", 100.0);
-		}
 	}
 
 	public static Action OnFreeLootCrateCollected;
