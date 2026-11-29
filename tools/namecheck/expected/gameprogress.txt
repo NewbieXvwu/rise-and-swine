@@ -9,8 +9,6 @@ AmazonRewardTime
 AmazonTimerMode
 Ancient_Pigs_Revealed
 AnyLootCrateCollected
-AppRaterDisabled
-AppRaterInterval
 BeginOpeninTutorialShown
 Blueprints_Available
 Broken_Parts

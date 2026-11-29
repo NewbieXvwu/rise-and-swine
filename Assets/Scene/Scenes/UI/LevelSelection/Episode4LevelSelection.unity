@@ -7058,25 +7058,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 42af34292849d49646aeed71c6456225, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_platformSingletons:
-  - platforms: 000000000100000005000000i
-    singleton: {fileID: 1875469945980329, guid: 87f883c80c4c22a34bc0c215f2a0c1d2, type: 3}
-  - platforms: 000000000100000005000000i
-    singleton: {fileID: 1339581412702681, guid: 7246ea46be0c438b432b1d81d683d1cb, type: 3}
-  - platforms: 00000000i
-    singleton: {fileID: 1828283935284296, guid: 8521902550f847ab482c260997a828a0, type: 3}
-  - platforms: 00000000i
-    singleton: {fileID: 1839078755916108, guid: 778973e669b94680413797f09df3434c, type: 3}
-  - platforms: 02000000i
-    singleton: {fileID: 1647089105227813, guid: 50879702d96bc3994cb08006850a8a37, type: 3}
-  - platforms: 02000000i
-    singleton: {fileID: 1003855045099876, guid: a4462998a6a36cbb4c89d37a1d237e4c, type: 3}
-  - platforms: 01000000i
-    singleton: {fileID: 1235751572096289, guid: d991b15bbf6f18b54aa109e4b7bc5220, type: 3}
-  - platforms: 0000000001000000i
-    singleton: {fileID: 1378047639872964, guid: 78165b4888ceb1814166abb8454e9395, type: 3}
-  - platforms: 0000000001000000i
-    singleton: {fileID: 1339637025689374, guid: d3537e440434edbb4c9af32d5381d072, type: 3}
   m_commonSingletons:
   - {fileID: 1583279984661014, guid: bfb81bad87b868b14f5bf29fba8e176c, type: 3}
   - {fileID: 1844482152914794, guid: 8a606db6ace058b5409e0604aa4cb6d7, type: 3}
@@ -7105,6 +7086,11 @@ MonoBehaviour:
   - {fileID: 1865442820050835, guid: dfc2807d00d1d2a24f6853be15a217ef, type: 3}
   - {fileID: 1813356220450816, guid: 597b92a7d8ea78a2435d74a087566129, type: 3}
   - {fileID: 1373626037220906, guid: 7146ba416ca11c9c4b74b78687fa25ec, type: 3}
+  - {fileID: 1875469945980329, guid: 87f883c80c4c22a34bc0c215f2a0c1d2, type: 3}
+  - {fileID: 1339581412702681, guid: 7246ea46be0c438b432b1d81d683d1cb, type: 3}
+  - {fileID: 1235751572096289, guid: d991b15bbf6f18b54aa109e4b7bc5220, type: 3}
+  - {fileID: 1378047639872964, guid: 78165b4888ceb1814166abb8454e9395, type: 3}
+  - {fileID: 1339637025689374, guid: d3537e440434edbb4c9af32d5381d072, type: 3}
 --- !u!114 &358
 MonoBehaviour:
   m_ObjectHideFlags: 0
