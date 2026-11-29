@@ -43,14 +43,7 @@ public class LootCrate : Collectable
 		{
 			UnityEngine.Object.Instantiate<ParticleSystem>(this.collectedEffect, base.transform.position, this.collectedEffect.transform.rotation);
 		}
-		if (!WorkshopMenu.FirstLootCrateCollected)
-		{
-			WorkshopMenu.FirstLootCrateCollected = true;
-			if (Singleton<SocialGameManager>.IsInstantiated())
-			{
-				Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.HIDDEN_CRATE", 100.0);
-			}
-		}
+		WorkshopMenu.FirstLootCrateCollected = true;
 		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected, base.transform.position);
 		this.collected = true;
 		CoroutineRunner.Instance.StartCoroutine(this.BulletTime(true));

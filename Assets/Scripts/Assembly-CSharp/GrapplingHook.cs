@@ -210,16 +210,6 @@ public class GrapplingHook : BasePart
 			this.m_State = GrapplingHook.State.Rewind;
 			base.contraption.SetHangingFromHook(false, base.GetEntityId());
 			this.m_ReWindingStartTime = Time.time;
-			if (Singleton<SocialGameManager>.IsInstantiated() && base.contraption.IsConnectedToPig(this, base.GetComponent<Collider>()) && !base.contraption.GetHangingFromHook() && Mathf.Abs(base.rigidbody.linearVelocity.x) > 3f)
-			{
-				base.contraption.SetSwings(base.contraption.GetSwings() + 1);
-				Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.SWINGIN_PIGGIES", 100.0);
-				BasePart basePart = base.contraption.FindPartOfType(BasePart.PartType.KingPig);
-				if (base.contraption.GetSwings() > 1 && basePart && base.contraption.IsConnectedToPig(basePart, basePart.GetComponent<Collider>()))
-				{
-					Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.KING_PIG_OF_THE_JUNGLE", 100.0);
-				}
-			}
 		}
 	}
 

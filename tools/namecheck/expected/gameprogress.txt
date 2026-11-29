@@ -11,8 +11,6 @@ Ancient_Pigs_Revealed
 AnyLootCrateCollected
 BeginOpeninTutorialShown
 Blueprints_Available
-Broken_Parts
-Broken_TNTs
 CakeRaceIntroShown
 CakeRaceStartTutorialShown
 CakeRaceUnlockShown
@@ -43,16 +41,13 @@ Mechanic_Promotion_Count
 MenuBackground
 NewParts
 NightVisions_Available
-Perfect_Completions
 PermanentBlueprint
 PigRescueRewardCount
 PigRescueRewardType
-Popped_Balloons
 PowerupTutorialShown
 Pre_FirstRewardGiven
 Pre_RewardsGiven
 REPLAY_LEVEL
-Revealed_Ancestor_Pigs
 Scrap
 SecretPumpkin
 SnoutCoins
@@ -64,8 +59,6 @@ TimerIds
 TotalDessertCount
 Total_parts_received
 Total_parts_scrapped
-Transported_Kings
-Transported_Pumpkins
 TurboCharge_Available
 TutorialBookFirstOpenedPage
 TutorialBookLastOpenedPage
@@ -76,8 +69,6 @@ UnlockAllLevels
 UnlockShown_CakeRaceButton
 Workshop_Tutorial
 Workshop_Visited
-bird_evaded
-bird_hit
 branded_reward_gift_time
 branded_reward_gifts_today
 cake_race_bronze_trophies_won

@@ -414,10 +414,6 @@ public class BaseGameMode : GameMode
                 break;
             case LevelManager.GameState.SuperAutoBuilding:
                 this.levelManager.StartAutoBuild(this.levelManager.m_threeStarContraption[this.levelManager.CurrentSuperBluePrint]);
-                if (Singleton<SocialGameManager>.IsInstantiated())
-                {
-                    Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.CHIPS_FOR_WHIPS", 100.0);
-                }
                 break;
         }
         currentState = newState;

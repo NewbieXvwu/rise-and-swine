@@ -206,7 +206,6 @@ public class Balloon : BasePart
 			{
 				this.m_balancer.RemoveBalloon();
 			}
-			this.CheckBalloonPopperAchievement();
 			base.contraption.RemovePart(this);
 			UnityEngine.Object.Destroy(base.gameObject);
 		}
@@ -219,31 +218,6 @@ public class Balloon : BasePart
 			base.rigidbody = base.gameObject.AddComponent<Rigidbody>();
 		}
 		base.rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
-	}
-
-	public void CheckBalloonPopperAchievement()
-	{
-		if (Singleton<SocialGameManager>.IsInstantiated() && Singleton<GameManager>.Instance.IsInGame())
-		{
-			int poppedBalloons = GameProgress.GetInt("Popped_Balloons", 0, GameProgress.Location.Local, null) + 1;
-			GameProgress.SetInt("Popped_Balloons", poppedBalloons, GameProgress.Location.Local);
-			Action<List<string>> action = delegate(List<string> achievements)
-			{
-				foreach (string achievementId in achievements)
-				{
-					if (Singleton<SocialGameManager>.Instance.TryReportAchievementProgress(achievementId, 100.0, (int limit) => poppedBalloons >= limit))
-					{
-						break;
-					}
-				}
-			};
-			action(new List<string>
-			{
-				"grp.POPPERS_THEORY_III",
-				"grp.POPPERS_THEORY_II",
-				"grp.POPPERS_THEORY_I"
-			});
-		}
 	}
 
 	public float m_force = 10f;
