@@ -690,7 +690,7 @@ public class CakeRaceMode : GameMode
 
     public static string GetCurrentSeasonID()
     {
-        int @int = GameProgress.GetInt("cake_race_current_week", 0, GameProgress.Location.Local, null);
+        int @int = CakeRaceMenu.CurrentCakeRaceWeek();
         return string.Format("{0:0000}_{1:0000}", @int, Singleton<TimeManager>.Instance.ServerTime.Year);
     }
 
