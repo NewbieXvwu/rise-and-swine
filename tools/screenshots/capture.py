@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Takes the screenshots that compare.py compares (see README.md).
+
+Usage:
+  Editor (batch mode or locked screen; offscreen composite):
+    python3 -I tools/screenshots/capture.py --editor --project-path . --out <dir>
+  Player (needs an unlocked desktop; reads the real back buffer):
+    python3 -I tools/screenshots/capture.py --app "Builds/capture/Rise and Swine Capture.app" --out <dir>
+
+Options:
+  --sizes 1920x1080,1440x1080   one run per window size, written to <out>/<size>
+  --filter REGEX                only target ids that match (see targets.txt)
+  --extra "ARGS"                more ScreenshotCapture arguments, for example
+                                "-rs-capture-msaa 0 -rs-capture-rcas 0"
+  --timeout SECONDS             per size (default 4 hours)
+
+The Editor must already be running for --project-path, with the Pipeline
+package (see AGENTS.md, "Unity"). Runs with different filters start from
+different save states, so compare runs that used the same filter.
+"""
+import argparse
+import glob
+import json
+import os
+import shlex
+import subprocess
+import sys
+import time
+
+
+def count_pngs(directory):
+    return len(glob.glob(os.path.join(directory, "**", "*.png"), recursive=True))
+
+
+def unity(project, *args, timeout=600):
+    result = subprocess.run(
+        ["unity", *args, "--project-path", project, "--no-banner"], capture_output=True, text=True, timeout=timeout
+    )
+    return result.returncode, result.stdout.strip(), result.stderr.strip()
+
+
+def play_mode(project):
+    code, out, _ = unity(project, "command", "editor", "status", "--format", "json", timeout=120)
+    if code != 0:
+        return None
+    try:
+        return json.loads(out).get("playMode")
+    except ValueError:
+        return None
+
+
+def capture_editor(project, out, size, pattern, extra, timeout):
+    def quote(text):
+        return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+    if os.path.exists(os.path.join(out, "capture.json")):
+        os.remove(os.path.join(out, "capture.json"))
+    code = "return CaptureInEditor.Start(%s, %s, %s, %s);" % (quote(out), quote(size), quote(pattern or ""), quote(extra or ""))
+    rc, stdout, stderr = unity(project, "command", "script", "eval", code, timeout=300)
+    if rc != 0 or "started" not in stdout:
+        sys.exit("Could not start the capture in the Editor:\n%s\n%s" % (stdout, stderr))
+    start = time.time()
+    last = -1
+    while True:
+        time.sleep(10)
+        done = os.path.exists(os.path.join(out, "capture.json"))
+        state = play_mode(project)
+        count = count_pngs(out)
+        if count != last:
+            print("  %s: %d images, %.0f s" % (size, count, time.time() - start), flush=True)
+            last = count
+        if done and state == "stopped":
+            return
+        if time.time() - start > timeout:
+            unity(project, "command", "editor.playmode", "stop")
+            sys.exit("Capture timed out after %d s (%d images)" % (timeout, count))
+        if state == "stopped" and not done and time.time() - start > 60:
+            sys.exit("Play mode stopped before the capture finished (%d images); see the Editor log." % count)
+
+
+def capture_player(app, out, size, pattern, extra, timeout):
+    executable = app
+    if app.endswith(".app"):
+        name = os.path.splitext(os.path.basename(app))[0]
+        executable = os.path.join(app, "Contents", "MacOS", name)
+    width, height = size.split("x")
+    args = [
+        executable,
+        "-screen-fullscreen", "0",
+        "-screen-width", width,
+        "-screen-height", height,
+        "-logFile", os.path.join(out, "player.log"),
+        "-rs-capture", out,
+        "-rs-capture-size", size,
+        "-rs-capture-fresh",
+    ]
+    if pattern:
+        args += ["-rs-capture-filter", pattern]
+    args += shlex.split(extra or "")
+    try:
+        subprocess.run(args, timeout=timeout, check=False)
+    except subprocess.TimeoutExpired:
+        sys.exit("Capture timed out after %d s (%d images)" % (timeout, count_pngs(out)))
+    if not os.path.exists(os.path.join(out, "capture.json")):
+        sys.exit("The player quit before the capture finished; see %s" % os.path.join(out, "player.log"))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--editor", action="store_true")
+    mode.add_argument("--app")
+    parser.add_argument("--project-path", default=".")
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--sizes", default="1920x1080,1440x1080")
+    parser.add_argument("--filter", default=None)
+    parser.add_argument("--extra", default=None)
+    parser.add_argument("--timeout", type=int, default=4 * 3600)
+    args = parser.parse_args()
+    for size in args.sizes.split(","):
+        out = os.path.abspath(os.path.join(args.out, size))
+        os.makedirs(out, exist_ok=True)
+        print("Capturing %s into %s" % (size, out), flush=True)
+        started = time.time()
+        if args.editor:
+            capture_editor(os.path.abspath(args.project_path), out, size, args.filter, args.extra, args.timeout)
+        else:
+            capture_player(args.app, out, size, args.filter, args.extra, args.timeout)
+        print("  done: %d images in %.0f s" % (count_pngs(out), time.time() - started), flush=True)
+
+
+if __name__ == "__main__":
+    main()
