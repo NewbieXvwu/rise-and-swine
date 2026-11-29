@@ -37,46 +37,54 @@ public static class CjkFontFallback
 		string[] names = CjkFontFallback.OSFontNames(locale);
 		foreach (Font font in Resources.FindObjectsOfTypeAll<Font>())
 		{
-			if (font == null || !font.dynamic || font == CjkFontFallback.s_guiFont)
-			{
-				continue;
-			}
-			string[] original;
-			if (!CjkFontFallback.s_originalNames.TryGetValue(font, out original))
-			{
-				original = font.fontNames ?? new string[0];
-				CjkFontFallback.s_originalNames[font] = original;
-			}
-			List<string> list = new List<string>(original);
-			for (int i = 0; i < names.Length; i++)
-			{
-				if (!list.Contains(names[i]))
-				{
-					list.Add(names[i]);
-				}
-			}
-			font.fontNames = list.ToArray();
+			CjkFontFallback.AddFallbacks(font, names);
 		}
 	}
 
-	// Gives the IMGUI skin a font that prefers the locale's CJK font. Styles
-	// without a font of their own (all of the built-in ones) use it.
+	// Gives the IMGUI skin (cheats, settings panel) the locale's CJK fallbacks.
+	// The skin keeps Unity's built-in font: a font from
+	// Font.CreateDynamicFontFromOSFont makes Unity 6.6 draw every IMGUI label
+	// with the text laid out last, so all buttons showed the FPS counter.
 	public static void ApplyToSkin(GUISkin skin)
 	{
 		if (skin == null)
 		{
 			return;
 		}
+		if (skin.font == null)
+		{
+			skin.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+		}
 		string locale = CjkFontFallback.CurrentLocale();
-		if (CjkFontFallback.s_guiFont == null || CjkFontFallback.s_guiFontLocale != locale)
+		if (skin.font != CjkFontFallback.s_skinFont || locale != CjkFontFallback.s_skinLocale)
 		{
-			CjkFontFallback.s_guiFontLocale = locale;
-			CjkFontFallback.s_guiFont = Font.CreateDynamicFontFromOSFont(CjkFontFallback.OSFontNames(locale), 16);
+			CjkFontFallback.s_skinFont = skin.font;
+			CjkFontFallback.s_skinLocale = locale;
+			CjkFontFallback.AddFallbacks(skin.font, CjkFontFallback.OSFontNames(locale));
 		}
-		if (skin.font != CjkFontFallback.s_guiFont)
+	}
+
+	private static void AddFallbacks(Font font, string[] names)
+	{
+		if (font == null || !font.dynamic)
 		{
-			skin.font = CjkFontFallback.s_guiFont;
+			return;
 		}
+		string[] original;
+		if (!CjkFontFallback.s_originalNames.TryGetValue(font, out original))
+		{
+			original = font.fontNames ?? new string[0];
+			CjkFontFallback.s_originalNames[font] = original;
+		}
+		List<string> list = new List<string>(original);
+		for (int i = 0; i < names.Length; i++)
+		{
+			if (!list.Contains(names[i]))
+			{
+				list.Add(names[i]);
+			}
+		}
+		font.fontNames = list.ToArray();
 	}
 
 	private static string CurrentLocale()
@@ -105,7 +113,7 @@ public static class CjkFontFallback
 
 	private static string s_locale;
 
-	private static Font s_guiFont;
+	private static Font s_skinFont;
 
-	private static string s_guiFontLocale;
+	private static string s_skinLocale;
 }
