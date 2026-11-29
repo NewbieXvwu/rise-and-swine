@@ -5,24 +5,14 @@ using UnityEngine;
 
 public class CreateAssetBundles
 {
+    // Builds the bundles for the active platform and copies them to
+    // StreamingAssets/AssetBundles, where the game loads them in Play mode
+    // and in builds.
     [MenuItem("Assets/Build AssetBundles")]
     private static void BuildAllAssetBundles()
     {
-        const string outputDirectory = "Assets/AssetBundles";
-        AssetBundleManifest manifest = Build(outputDirectory, EditorUserBuildSettings.activeBuildTarget);
-        foreach (string bundleName in manifest.GetAllAssetBundles())
-        {
-            string destinationName = GetFileName(bundleName);
-            if (bundleName == destinationName)
-                continue;
-
-            string source = Path.Combine(outputDirectory, bundleName);
-            string destination = Path.Combine(outputDirectory, destinationName);
-            string temporaryPath = source + ".rename";
-            File.Move(source, temporaryPath);
-            File.Delete(destination);
-            File.Move(temporaryPath, destination);
-        }
+        BuildTarget target = EditorUserBuildSettings.activeBuildTarget;
+        ReleaseBuildSteps.StageAssetBundles(target, Path.GetFullPath(Path.Combine("Library", "AssetBundles", target.ToString())));
     }
 
     internal static AssetBundleManifest Build(string outputDirectory, BuildTarget target)
