@@ -552,8 +552,16 @@ public class Contraption : WPFMonoBehaviour
         }
     }
 
+    internal GameplayRandom GameplayRandom { get; private set; }
+
     public void StartContraption()
     {
+        int seed =
+#if UNITY_EDITOR
+            PhysicsReplay.AttemptSeed ??
+#endif
+            UnityEngine.Random.Range(0, int.MaxValue);
+        this.GameplayRandom = new GameplayRandom(seed);
         this.m_broken = false;
         this.m_stopTimer = 0f;
         this.m_parts = new List<BasePart>(base.GetComponentsInChildren<BasePart>());

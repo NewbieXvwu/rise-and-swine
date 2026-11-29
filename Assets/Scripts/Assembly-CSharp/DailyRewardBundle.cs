@@ -11,8 +11,9 @@ public class DailyRewardBundle
 		{
 			return this.rewards;
 		}
-        UnityEngine.Random.InitState(RewardSystem.RandomSeed(level));
-		int index = UnityEngine.Random.Range(0, this.rewards.Count);
+		// Use Unity's original seeded sequence so the selected reward stays the same.
+		var random = new GameplayRandom(RewardSystem.RandomSeed(level));
+		int index = random.Range(0, this.rewards.Count);
 		return new List<DailyReward>
 		{
 			this.rewards[index]
