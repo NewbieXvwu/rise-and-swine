@@ -903,16 +903,6 @@ public sealed class LevelManager : WPFMonoBehaviour
         EventManager.Send(new GameStateChanged(this.gameState, gameState));
     }
 
-    public void HandleSnapshotFinished()
-    {
-        this.m_inGameGui.ShowCurrentMenu(true);
-        this.SetGameState(LevelManager.GameState.Continue);
-        if (Singleton<SocialGameManager>.IsInstantiated())
-        {
-            Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.SHOW_OFF", 100.0);
-        }
-    }
-
     public void SetupDynamicObjects()
     {
         foreach (GameObject gameObject in this.m_dynamicObjectClones)
