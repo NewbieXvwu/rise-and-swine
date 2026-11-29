@@ -1,330 +1,133 @@
 ﻿using System;
 using System.Collections;
-using System.Net;
-using System.Threading;
 using UnityEngine;
+using UnityEngine.Networking;
 
 public class NetworkManager : Singleton<NetworkManager>
 {
-    private bool HasAddress
-    {
-        get
-        {
-            return !string.IsNullOrEmpty(this.ipAddress);
-        }
-    }
+	public bool HasNetworkAccess => this.connected;
 
-    public bool HasNetworkAccess
-    {
-        get
-        {
-            return this.connected;
-        }
-    }
+	private void Awake()
+	{
+		this.connected = false;
+		this.checking = false;
+		this.lastCheck = -1f;
+	}
 
-    public void Awake()
-    {
-        this.resolvingConnectivity = false;
-        this.resolvingIpAddress = false;
-        this.resolvingAddrFailed = false;
-        this.connected = false;
-        this.hasFocus = true;
-        this.lastCheck = -1f;
-        this.resolveThread = null;
-        this.fallbackThread = null;
-    }
+	private void Start()
+	{
+		base.SetAsPersistant();
+	}
 
-    public void Start()
-    {
-        base.SetAsPersistant();
-        this.hostName = "cloud.rovio.com";
-    }
+	private void OnApplicationFocus(bool focusStatus)
+	{
+		// Returning from the background can change connectivity, so the next
+		// CheckAccess must not reuse the cached result.
+		if (focusStatus)
+		{
+			this.lastCheck = -1f;
+			if (!this.checking)
+			{
+				base.StartCoroutine(this.CheckAccess(NetworkManager.CheckTimeout));
+			}
+		}
+	}
 
-    private void OnApplicationFocus(bool focusStatus)
-    {
-#if !UNITY_WEBGL
-        this.hasFocus = focusStatus;
-        if (focusStatus)
-        {
-            this.waitingCheck = true;
-            if (this.OnFocus != null)
-            {
-                this.OnFocus();
-                this.OnFocus = null;
-            }
-        }
-        else
-        {
-            try
-            {
-                if (this.resolvingIpAddress && this.resolveThread != null)
-                {
-                    this.resolveThread.Abort();
-                }
-                if (this.fallbackChecking && this.fallbackThread != null)
-                {
-                    this.fallbackThread.Abort();
-                }
-            }
-            catch
-            {
-            }
-        }
-#else
-        this.waitingCheck = false;
-#endif
-    }
+	public void CheckAccess(OnCheckResponseDelegate OnResponse)
+	{
+		if (OnResponse == null)
+		{
+			return;
+		}
+		if (Time.realtimeSinceStartup - this.lastCheck < NetworkManager.MinimumInterval)
+		{
+			OnResponse(this.connected);
+			return;
+		}
+		this.OnCheckResponse = (OnCheckResponseDelegate)Delegate.Combine(this.OnCheckResponse, OnResponse);
+		if (!this.checking)
+		{
+			base.StartCoroutine(this.CheckAccess(NetworkManager.CheckTimeout));
+		}
+	}
 
-    public void CheckAccess(OnCheckResponseDelegate OnResponse)
-    {
-#if !UNITY_WEBGL
-        if (UnityEngine.Application.internetReachability == NetworkReachability.NotReachable)
-        {
-            OnResponse(false);
-            return;
-        }
-        if (!this.HasAddress)
-        {
-            if (!this.resolvingIpAddress)
-            {
-                this.resolveThread = new Thread(new ThreadStart(this.ResolveIpAddress));
-                this.resolveThread.Start();
-            }
-            this.waitingCheck = true;
-            this.OnCheckResponse = (OnCheckResponseDelegate)Delegate.Combine(this.OnCheckResponse, OnResponse);
-        }
-        else if (this.resolvingConnectivity)
-        {
-            this.OnCheckResponse = (OnCheckResponseDelegate)Delegate.Combine(this.OnCheckResponse, OnResponse);
-        }
-        else if (Time.realtimeSinceStartup - this.lastCheck > 10f)
-        {
-            this.OnCheckResponse = (OnCheckResponseDelegate)Delegate.Combine(this.OnCheckResponse, OnResponse);
-            base.StartCoroutine(this.CheckAccess(15f));
-            this.lastCheck = Time.realtimeSinceStartup;
-        }
-        else
-        {
-            OnResponse(this.connected);
-        }
-#else
-        OnResponse(true);
-#endif
-    }
+	public void UnsubscribeFromResponse(OnCheckResponseDelegate OnResponse)
+	{
+		this.OnCheckResponse = (OnCheckResponseDelegate)Delegate.Remove(this.OnCheckResponse, OnResponse);
+	}
 
-    public void UnsubscribeFromResponse(OnCheckResponseDelegate OnResponse)
-    {
-        this.OnCheckResponse = (OnCheckResponseDelegate)Delegate.Remove(this.OnCheckResponse, OnResponse);
-    }
+	private void Update()
+	{
+		if (!this.continousCheck || this.checking)
+		{
+			return;
+		}
+		if (Time.realtimeSinceStartup - this.lastCheck < NetworkManager.UpdateInterval)
+		{
+			return;
+		}
+		base.StartCoroutine(this.CheckAccess(NetworkManager.CheckTimeout));
+	}
 
-    public void Update()
-    {
-#if !UNITY_WEBGL
-        if (this.waitingCheck && this.HasAddress && !this.resolvingConnectivity)
-        {
-            base.StartCoroutine(this.CheckAccess(15f));
-        }
-        else if (this.waitingCheck && !this.HasAddress && !this.resolvingConnectivity && this.resolvingAddrFailed)
-        {
-            if (this.OnCheckResponse != null)
-            {
-                this.OnCheckResponse(false);
-            }
-            this.OnCheckResponse = null;
-            this.waitingCheck = false;
-        }
-        if (!this.continousCheck)
-        {
-            return;
-        }
-        if (Time.realtimeSinceStartup - this.lastCheck < 10f)
-        {
-            return;
-        }
-        if (this.HasAddress && !this.resolvingConnectivity)
-        {
-            base.StartCoroutine(this.CheckAccess(15f));
-            this.lastCheck = Time.realtimeSinceStartup;
-        }
-        else if (!this.HasAddress && !this.resolvingIpAddress && this.hasFocus)
-        {
-            this.resolveThread = new Thread(new ThreadStart(this.ResolveIpAddress));
-            this.resolveThread.Start();
-        }
-#endif
-    }
+	private IEnumerator CheckAccess(float timeout)
+	{
+		if (this.checking)
+		{
+			yield break;
+		}
+		this.checking = true;
+		bool online = false;
+		using (UnityWebRequest request = UnityWebRequest.Head(this.TitleEndpoint))
+		{
+			request.timeout = (int)timeout;
+			yield return request.SendWebRequest();
+			// An HTTP error still proves that the title endpoint is reachable;
+			// only a transport failure means the player is offline.
+			online = request.result != UnityWebRequest.Result.ConnectionError && request.result != UnityWebRequest.Result.DataProcessingError;
+		}
+		bool changed = online != this.connected;
+		this.connected = online;
+		this.lastCheck = Time.realtimeSinceStartup;
+		this.checking = false;
+		OnCheckResponseDelegate callbacks = this.OnCheckResponse;
+		this.OnCheckResponse = null;
+		callbacks?.Invoke(online);
+		if (changed)
+		{
+			this.OnNetworkChange?.Invoke(online);
+		}
+	}
 
-    private void ResolveIpAddress()
-    {
-        this.resolvingIpAddress = true;
-        try
-        {
-            IPHostEntry hostEntry = Dns.GetHostEntry(this.hostName);
-            if (hostEntry.AddressList.Length > 0)
-            {
-                this.ipAddress = hostEntry.AddressList[0].ToString();
-                this.resolvingAddrFailed = false;
-            }
-        }
-        catch
-        {
-            this.resolvingAddrFailed = true;
-        }
-        finally
-        {
-            this.resolvingIpAddress = false;
-        }
-    }
+	private string TitleEndpoint
+	{
+		get
+		{
+			PlayFabManager manager = Singleton<PlayFabManager>.Instance;
+			string titleId = (manager != null) ? manager.GetPlayFabTitleID() : (HatchManager.IsProductionBuild() ? "27DC" : "7988");
+			return "https://" + titleId + ".playfabapi.com/";
+		}
+	}
 
-    private IEnumerator CheckAccess(float timeout)
-    {
-#if UNITY_WEBGL
-        if (!this.connected && this.OnNetworkChange != null)
-        {
-            this.OnNetworkChange(true);
-        }
-        if (this.OnCheckResponse != null)
-        {
-            this.OnCheckResponse(true);
-        }
-        this.connected = true;
-        this.OnCheckResponse = null;
-        this.resolvingConnectivity = false;
-        this.waitingCheck = false;
-        yield break;
-#else
-        float startTime = Time.realtimeSinceStartup;
-        this.resolvingConnectivity = true;
-        Ping ping = new Ping(this.ipAddress);
-        float timeLeft = timeout;
-        while (!ping.isDone && timeLeft > 0f)
-        {
-            yield return null;
-            timeLeft -= GameTime.RealTimeDelta;
-        }
-        if (ping.isDone && (float)ping.time > 0f)
-        {
-            if (!this.connected && this.OnNetworkChange != null)
-            {
-                this.OnNetworkChange(true);
-            }
-            if (this.OnCheckResponse != null)
-            {
-                this.OnCheckResponse(true);
-            }
-            this.connected = true;
-            this.OnCheckResponse = null;
-            this.resolvingConnectivity = false;
-            this.waitingCheck = false;
-        }
-        else if (this.hasFocus)
-        {
-            this.fallbackChecking = true;
-            base.StartCoroutine(this.WaitFallback());
-            this.fallbackThread = new Thread(new ThreadStart(this.FallbackResolveAccess));
-            this.fallbackThread.Start();
-        }
-        else
-        {
-            this.OnFocus = (Action)Delegate.Combine(this.OnFocus, new Action(delegate ()
-            {
-                this.fallbackChecking = true;
-                base.StartCoroutine(this.WaitFallback());
-                this.fallbackThread = new Thread(new ThreadStart(this.FallbackResolveAccess));
-                this.fallbackThread.Start();
-            }));
-        }
-        ping.DestroyPing();
-        yield break;
-#endif
-    }
+	public OnNetworkChangedDelegate OnNetworkChange;
 
-    private IEnumerator WaitFallback()
-    {
-        while (this.fallbackChecking)
-        {
-            yield return null;
-        }
-        this.resolvingConnectivity = false;
-        this.waitingCheck = false;
-        this.connected = this.fallbackCheck;
-        if (this.OnCheckResponse != null)
-        {
-            this.OnCheckResponse(this.fallbackCheck);
-        }
-        if (this.fallbackCheck != this.connected && this.OnNetworkChange != null)
-        {
-            this.OnNetworkChange(this.fallbackCheck);
-        }
-        this.OnCheckResponse = null;
-        yield break;
-    }
+	private OnCheckResponseDelegate OnCheckResponse;
 
-    private void FallbackResolveAccess()
-    {
-        try
-        {
-            IPHostEntry hostEntry = Dns.GetHostEntry(this.hostName);
-            if (hostEntry.AddressList.Length > 0)
-            {
-                this.fallbackCheck = true;
-            }
-            else
-            {
-                this.fallbackCheck = false;
-            }
-        }
-        catch
-        {
-        }
-        finally
-        {
-            this.fallbackChecking = false;
-        }
-    }
+	private const float MinimumInterval = 10f;
 
-    public OnNetworkChangedDelegate OnNetworkChange;
+	private const float UpdateInterval = 10f;
 
-    private OnCheckResponseDelegate OnCheckResponse;
+	private const float CheckTimeout = 10f;
 
-    private const float MINIMUM_INTERVAL = 10f;
+	[SerializeField]
+	private bool continousCheck;
 
-    private const float UPDATE_INTERVAL = 10f;
+	private bool connected;
 
-    private const float CHECK_TIMEOUT = 15f;
+	private bool checking;
 
-    [SerializeField]
-    private bool continousCheck;
+	private float lastCheck;
 
-    private string ipAddress;
+	public delegate void OnNetworkChangedDelegate(bool hasNetwork);
 
-    private string hostName;
-
-    private bool resolvingConnectivity;
-
-    private bool resolvingIpAddress;
-
-    private bool resolvingAddrFailed;
-
-    private bool connected;
-
-    private bool waitingCheck;
-
-    private bool fallbackChecking;
-
-    private bool fallbackCheck;
-
-    private bool hasFocus;
-
-    private float lastCheck;
-
-    private Thread resolveThread;
-
-    private Thread fallbackThread;
-
-    private Action OnFocus;
-
-    public delegate void OnNetworkChangedDelegate(bool hasNetwork);
-
-    public delegate void OnCheckResponseDelegate(bool hasNetwork);
+	public delegate void OnCheckResponseDelegate(bool hasNetwork);
 }
