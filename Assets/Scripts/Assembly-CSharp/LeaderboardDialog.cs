@@ -102,7 +102,10 @@ public class LeaderboardDialog : TextDialog
 		this.UpdateDaysLeft();
 		if (this.readOnlyNotice == null && this.daysLeftTextMesh != null && this.daysLeftTextMesh.Length > 0)
 		{
-			this.readOnlyNotice = OnlineNotice.Add(this.daysLeftTextMesh[0], -2f, 0.6f);
+			// A centred line just under the title banner and its days-left
+			// label, above the list container.
+			TextMesh anchor = this.daysLeftTextMesh[0];
+			this.readOnlyNotice = OnlineNotice.Add(anchor, anchor.transform.parent, new Vector3(0f, -2.6f, -0.1f), anchor.transform.localScale);
 		}
 		EventManager.Connect(new EventManager.OnEvent<UIEvent>(this.OnReceivedUIEvent));
 	}
