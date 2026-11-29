@@ -9,9 +9,6 @@ Shader "Depth Mask/Unlit Transparent (CG)" {
 			Tags { "IGNOREPROJECTOR" = "true" "QUEUE" = "Transparent+2" }
 			Blend DstColor Zero, DstColor Zero
 			ZTest Less
-			Fog {
-				Mode Off
-			}
 			CGPROGRAM
 			#pragma vertex vert
 			#pragma fragment frag

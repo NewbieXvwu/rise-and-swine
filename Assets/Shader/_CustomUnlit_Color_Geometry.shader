@@ -11,9 +11,6 @@ Shader "_Custom/Unlit_Color_Geometry" {
 			Tags { "IGNOREPROJECTOR" = "true" "QUEUE" = "Transparent" "RenderType" = "Opaque" }
 			ZWrite Off
 			Cull Off
-			Fog {
-				Mode Off
-			}
 			CGPROGRAM
 			#pragma vertex vert
 			#pragma fragment frag

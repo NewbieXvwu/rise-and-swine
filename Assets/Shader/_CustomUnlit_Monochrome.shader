@@ -10,9 +10,6 @@ Shader "_Custom/Unlit_Monochrome" {
 			Tags { "IGNOREPROJECTOR" = "true" "QUEUE" = "Transparent" "RenderType" = "Opaque" }
 			ZWrite Off
 			Cull Off
-			Fog {
-				Mode Off
-			}
 			CGPROGRAM
 			#pragma vertex vert
 			#pragma fragment frag

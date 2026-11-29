@@ -12,9 +12,6 @@ Shader "_Custom/PreAlpha_Unlit_ColorTransparent_Geometry" {
 			Blend SrcAlpha OneMinusSrcAlpha
 			ZWrite Off
 			Cull Off
-			Fog {
-				Mode Off
-			}
 			CGPROGRAM
 			#pragma vertex vert
 			#pragma fragment frag

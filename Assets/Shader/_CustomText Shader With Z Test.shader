@@ -10,9 +10,6 @@ Shader "_Custom/Text Shader With Z Test" {
 			Blend SrcAlpha OneMinusSrcAlpha
 			ZWrite Off
 			Cull Off
-			Fog {
-				Mode Off
-			}
 			CGPROGRAM
 			#pragma vertex vert
 			#pragma fragment frag

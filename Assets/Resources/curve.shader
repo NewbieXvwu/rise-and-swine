@@ -31,7 +31,7 @@ Shader "e2d/Curve" {
 			struct v2f {
 				float4 vertex : SV_POSITION;
 				float2 texcoord0 : TEXCOORD0;
-				float2 texcoord1 : TEXTCOORD1;
+				float2 texcoord1 : TEXCOORD1;
 			};
 			float _InvControlSize;
 			float _InvControlSizeHalf;
