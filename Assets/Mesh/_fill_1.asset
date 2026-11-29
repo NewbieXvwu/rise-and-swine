@@ -7,7 +7,7 @@ Mesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: _fill_1
-  serializedVersion: 9
+  serializedVersion: 12
   m_SubMeshes:
   - serializedVersion: 2
     firstByte: 0
@@ -27,14 +27,17 @@ Mesh:
   m_BindPose: []
   m_BoneNameHashes: 
   m_RootBoneNameHash: 0
+  m_BonesAABB: []
+  m_VariableBoneCountWeights:
+    m_Data: 
   m_MeshCompression: 0
   m_IsReadable: 1
-  m_KeepVertices: 1
-  m_KeepIndices: 1
+  m_KeepVertices: 0
+  m_KeepIndices: 0
   m_IndexFormat: 0
-  m_IndexBuffer: 0c0013001b001b0005000c000c000e001300130019001b001b0001000500050008000c000e00110013001300160019001b001f00010001000300050005000600080008000a000c000e000f0011001300140016001600170019001b001d001f001f0000000100010002000300030004000500060007000800080009000a000a000b000c000c000d000e000f001000110011001200130014001500160017001800190019001a001b001b001c001d001d001e001f00
+  m_IndexBuffer: 0c0013001b001b0005000c000c000e001300130019001b001b0001000500050008000c000e00110013001300160019001b001f00010001000300050005000600080008000a000c000e000f0011001300140016001600170019001b001d001f001f0000000100010002000300030004000500060007000800080009000a000a000b000c000c000d000e000f001000110011001200130014001500160017001800190019001a001b001b001c001d001d001e001f00y
   m_VertexData:
-    serializedVersion: 2
+    serializedVersion: 3
     m_VertexCount: 32
     m_Channels:
     - stream: 0
@@ -150,13 +153,29 @@ Mesh:
   m_LocalAABB:
     m_Center: {x: 4.730053, y: -6.207219, z: 0}
     m_Extent: {x: 3.105423, y: 0.4088967, z: 0}
-  m_MeshUsageFlags: 0
+  m_CookingOptions: 30
+  m_PreBakeConvexCollisionMesh: 0
+  m_PreBakeTriangleCollisionMesh: 0
   m_BakedConvexCollisionMesh: 
   m_BakedTriangleCollisionMesh: 
-  m_MeshMetrics[0]: 1
-  m_MeshMetrics[1]: 1
-  m_MeshOptimized: 0
+  'm_MeshMetrics[0]': 1
+  'm_MeshMetrics[1]': 1
+  m_MeshOptimizationFlags: -1
   m_StreamData:
+    serializedVersion: 2
     offset: 0
     size: 0
     path: 
+  m_MeshLodInfo:
+    serializedVersion: 2
+    m_LodSelectionCurve:
+      serializedVersion: 1
+      m_LodSlope: 0
+      m_LodBias: 0
+    m_NumLevels: 1
+    m_SubMeshes:
+    - serializedVersion: 2
+      m_Levels:
+      - serializedVersion: 1
+        m_IndexStart: 0
+        m_IndexCount: 0

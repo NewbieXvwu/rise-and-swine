@@ -7,7 +7,7 @@ Mesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: _fill_0
-  serializedVersion: 9
+  serializedVersion: 12
   m_SubMeshes:
   - serializedVersion: 2
     firstByte: 0
@@ -27,14 +27,17 @@ Mesh:
   m_BindPose: []
   m_BoneNameHashes: 
   m_RootBoneNameHash: 0
+  m_BonesAABB: []
+  m_VariableBoneCountWeights:
+    m_Data: 
   m_MeshCompression: 0
   m_IsReadable: 1
-  m_KeepVertices: 1
-  m_KeepIndices: 1
+  m_KeepVertices: 0
+  m_KeepIndices: 0
   m_IndexFormat: 0
-  m_IndexBuffer: 22000700100010001900220022000100070007000b00100010001300190019001b002200220024000100010004000700070008000b000b000c0010001300150019001b001f00220024002500010001000300040004000500070008000a000b000c000e0010001000110013001500170019001b001d001f001f0020002200250000000100010002000300050006000700080009000a000c000d000e000e000f00100011001200130013001400150015001600170017001800190019001a001b001b001c001d001d001e001f00200021002200220023002400250026000000
+  m_IndexBuffer: 22000700100010001900220022000100070007000b00100010001300190019001b002200220024000100010004000700070008000b000b000c0010001300150019001b001f00220024002500010001000300040004000500070008000a000b000c000e0010001000110013001500170019001b001d001f001f0020002200250000000100010002000300050006000700080009000a000c000d000e000e000f00100011001200130013001400150015001600170017001800190019001a001b001b001c001d001d001e001f00200021002200220023002400250026000000y
   m_VertexData:
-    serializedVersion: 2
+    serializedVersion: 3
     m_VertexCount: 39
     m_Channels:
     - stream: 0
@@ -150,13 +153,29 @@ Mesh:
   m_LocalAABB:
     m_Center: {x: 6.334358, y: -6.235907, z: 0}
     m_Extent: {x: 4.709728, y: 0.4850781, z: 0}
-  m_MeshUsageFlags: 0
+  m_CookingOptions: 30
+  m_PreBakeConvexCollisionMesh: 0
+  m_PreBakeTriangleCollisionMesh: 0
   m_BakedConvexCollisionMesh: 
   m_BakedTriangleCollisionMesh: 
-  m_MeshMetrics[0]: 1
-  m_MeshMetrics[1]: 1
-  m_MeshOptimized: 0
+  'm_MeshMetrics[0]': 1
+  'm_MeshMetrics[1]': 1
+  m_MeshOptimizationFlags: -1
   m_StreamData:
+    serializedVersion: 2
     offset: 0
     size: 0
     path: 
+  m_MeshLodInfo:
+    serializedVersion: 2
+    m_LodSelectionCurve:
+      serializedVersion: 1
+      m_LodSlope: 0
+      m_LodBias: 0
+    m_NumLevels: 1
+    m_SubMeshes:
+    - serializedVersion: 2
+      m_Levels:
+      - serializedVersion: 1
+        m_IndexStart: 0
+        m_IndexCount: 0
