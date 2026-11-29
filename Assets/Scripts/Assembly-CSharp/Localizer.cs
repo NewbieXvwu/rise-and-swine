@@ -260,6 +260,7 @@ public class Localizer : Singleton<Localizer>
 				}
 			}
 		}
+		CjkFontFallback.ApplyToLoadedFonts(localeId);
 		foreach (XElement xelement5 in xdocument.Element("texts").Elements("text"))
 		{
 			string value = xelement5.Element("text_id").Value;

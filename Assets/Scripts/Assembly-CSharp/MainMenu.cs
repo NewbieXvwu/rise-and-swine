@@ -118,8 +118,11 @@ public class MainMenu : MonoBehaviour
 			{
 				Singleton<SocialGameManager>.Instance.CloseViews();
 			}
-			else if (this.mainMenuNode != null && this.mainMenuNode.activeInHierarchy)
+			else if (this.mainMenuNode != null && this.mainMenuNode.activeInHierarchy && Application.platform != RuntimePlatform.IPhonePlayer)
 			{
+				// Escape is Android's back button. iOS apps never quit themselves
+				// (Application.Quit would look like a crash), so an iPad keyboard's
+				// Esc key does not offer to.
 				this.OpenConfirmationPopup();
 			}
 		}
