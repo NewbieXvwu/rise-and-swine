@@ -45,15 +45,12 @@ public class FaceRotation : MonoBehaviour
 	{
 		if (this.m_followMouse)
 		{
-			Vector3 a;
-			if (GameObject.FindGameObjectWithTag("MainCamera"))
+			Camera camera = GuiManager.MainOrHudCamera();
+			if (camera == null)
 			{
-				a = GameObject.FindGameObjectWithTag("MainCamera").GetComponent<Camera>().ScreenToWorldPoint(Input.mousePosition);
+				return;
 			}
-			else
-			{
-				a = GameObject.FindGameObjectWithTag("HUDCamera").GetComponent<Camera>().ScreenToWorldPoint(Input.mousePosition);
-			}
+			Vector3 a = camera.ScreenToWorldPoint(Input.mousePosition);
 			Vector3 a2 = a - base.transform.position;
 			a2.z = 0f;
 			this.m_normalizedDirection = 0.3f * a2;

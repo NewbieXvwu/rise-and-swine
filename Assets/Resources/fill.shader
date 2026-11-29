@@ -14,6 +14,9 @@ Shader "e2d/Fill" {
 			#pragma vertex vert
 			#pragma fragment frag
 			#include "UnityCG.cginc"
+			#pragma multi_compile _ RS_BICUBIC
+			#pragma target 3.0
+			#include "../Shader/RSBicubic.cginc"
 			struct appdata {
 				float4 vertex : POSITION;
 				float2 texcoord : TEXCOORD0;
@@ -31,10 +34,11 @@ Shader "e2d/Fill" {
 				return o;
 			}
 			sampler2D _MainTex;
+			float4 _MainTex_TexelSize;
 			fixed4 _Color;
 			fixed4 frag(v2f i) : SV_Target
 			{
-				return tex2D(_MainTex, i.texcoord) * _Color;
+				return RS_SAMPLE(_MainTex, i.texcoord) * _Color;
 			}
 			ENDCG
 		}

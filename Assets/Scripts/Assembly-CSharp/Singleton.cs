@@ -8,7 +8,7 @@ public class Singleton<T> : MonoBehaviour where T : MonoBehaviour
 		{
 			if (Singleton<T>.instance == null)
 			{
-				Singleton<T>.instance = UnityEngine.Object.FindObjectOfType<T>();
+				Singleton<T>.instance = UnityEngine.Object.FindAnyObjectByType<T>();
 			}
 			return Singleton<T>.instance;
 		}

@@ -9,6 +9,29 @@ public class MusicManager : MonoBehaviour
 		EventManager.Connect(new EventManager.OnEvent<LoadLevelEvent>(this.ReceiveLoadingLevelEvent));
 		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(this.ReceiveGameStateChanged));
 		this.m_globalMusicVolume = UserSettings.GetFloat("MusicVolume", 1f);
+		GraphicsOptions.Changed += this.HandleOptionsChanged;
+	}
+
+	private void OnDestroy()
+	{
+		GraphicsOptions.Changed -= this.HandleOptionsChanged;
+	}
+
+	// Native-player ducking (m_globalMusicVolume) times the player's music slider.
+	private float MusicGain
+	{
+		get
+		{
+			return this.m_globalMusicVolume * GraphicsOptions.MusicVolume;
+		}
+	}
+
+	private void HandleOptionsChanged()
+	{
+		if (this.m_music && this.m_musicPrefab && !this.m_fadingOutMusic)
+		{
+			this.m_music.GetComponent<AudioSource>().volume = this.m_musicPrefab.GetComponent<AudioSource>().volume * this.MusicGain;
+		}
 	}
 
 	private void StartMusic(AudioSource music, float delay, float fadeInTime, MusicStartOption option = MusicManager.MusicStartOption.StartFromBeginning)
@@ -59,12 +82,12 @@ public class MusicManager : MonoBehaviour
 			{
 				this.m_music.GetComponent<AudioSource>().time = time;
 			}
-			this.m_music.GetComponent<AudioSource>().volume = this.m_musicPrefab.GetComponent<AudioSource>().volume * this.m_globalMusicVolume;
+			this.m_music.GetComponent<AudioSource>().volume = this.m_musicPrefab.GetComponent<AudioSource>().volume * this.MusicGain;
 			this.m_music.GetComponent<AudioSource>().Play();
 		}
 		else
 		{
-			this.m_music.GetComponent<AudioSource>().volume = this.m_musicPrefab.GetComponent<AudioSource>().volume * this.m_globalMusicVolume;
+			this.m_music.GetComponent<AudioSource>().volume = this.m_musicPrefab.GetComponent<AudioSource>().volume * this.MusicGain;
 			if (!this.m_music.GetComponent<AudioSource>().isPlaying)
 			{
 				this.m_music.GetComponent<AudioSource>().Play();
@@ -92,7 +115,8 @@ public class MusicManager : MonoBehaviour
 			this.m_musicPrefab = null;
 			this.m_musicPrefabInstanceID = default;
 			this.m_fadingOutMusic = false;
-			Resources.UnloadUnusedAssets();
+			// No Resources.UnloadUnusedAssets() here: music changes happen during
+			// play and the unload stalls the main thread. Scene loads unload anyway.
 		}
 	}
 
@@ -247,7 +271,7 @@ public class MusicManager : MonoBehaviour
 		}
 		if (this.m_music && this.m_musicPrefab)
 		{
-			this.m_music.GetComponent<AudioSource>().volume = this.m_musicPrefab.GetComponent<AudioSource>().volume * this.m_globalMusicVolume;
+			this.m_music.GetComponent<AudioSource>().volume = this.m_musicPrefab.GetComponent<AudioSource>().volume * this.MusicGain;
 		}
 	}
 

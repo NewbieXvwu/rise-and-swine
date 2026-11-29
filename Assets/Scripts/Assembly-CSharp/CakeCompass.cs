@@ -9,7 +9,7 @@ public class CakeCompass : WPFMonoBehaviour
 		{
 			UnityEngine.Object.Destroy(base.transform.GetChild(i).gameObject);
 		}
-		this.m_cakes = UnityEngine.Object.FindObjectsOfType<Cake>();
+		this.m_cakes = UnityEngine.Object.FindObjectsByType<Cake>();
 		this.m_indicators = new CakeCompassIndicator[this.m_cakes.Length];
 		for (int j = 0; j < this.m_cakes.Length; j++)
 		{

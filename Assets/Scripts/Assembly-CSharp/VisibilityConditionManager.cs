@@ -37,7 +37,7 @@ public class VisibilityConditionManager : Singleton<VisibilityConditionManager>
 	{
 		if (this.m_levelManager == null)
 		{
-			this.m_levelManager = UnityEngine.Object.FindObjectOfType<LevelManager>();
+			this.m_levelManager = UnityEngine.Object.FindAnyObjectByType<LevelManager>();
 		}
 		this.InitializeConditions();
 	}
@@ -50,7 +50,7 @@ public class VisibilityConditionManager : Singleton<VisibilityConditionManager>
 		}
 		if (this.m_levelManager == null)
 		{
-			this.m_levelManager = UnityEngine.Object.FindObjectOfType<LevelManager>();
+			this.m_levelManager = UnityEngine.Object.FindAnyObjectByType<LevelManager>();
 		}
 		this.InitializeConditions();
         ConditionChange[] array = this.events;

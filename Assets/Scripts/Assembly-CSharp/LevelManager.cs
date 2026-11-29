@@ -578,7 +578,7 @@ public sealed class LevelManager : WPFMonoBehaviour
         {
             this.m_constructionUI.SetMoveButtonStates();
         }
-        DynamicObject[] array = UnityEngine.Object.FindObjectsOfType<DynamicObject>();
+        DynamicObject[] array = UnityEngine.Object.FindObjectsByType<DynamicObject>();
         foreach (DynamicObject dynamicObject in array)
         {
             GameObject gameObject2 = dynamicObject.gameObject;
@@ -680,6 +680,22 @@ public sealed class LevelManager : WPFMonoBehaviour
 
     private void HandleKeyListenerkeyReleased(KeyCode obj)
     {
+        // Desktop shortcuts: Space launches the contraption from the build view
+        // (in flight Space drives the engine, see GadgetButtonList) and R
+        // restarts the current flight.
+        if (!Singleton<InputManager>.Instance.UsesTouchInput)
+        {
+            if (obj == KeyCode.Space && this.gameState == LevelManager.GameState.Building)
+            {
+                EventManager.Send(new UIEvent(UIEvent.Type.Play));
+                return;
+            }
+            if (obj == KeyCode.R && this.gameState == LevelManager.GameState.Running)
+            {
+                EventManager.Send(new UIEvent(UIEvent.Type.ReplayFlight));
+                return;
+            }
+        }
         if (obj == KeyCode.Escape)
         {
             if (this.gameState == LevelManager.GameState.Building || this.gameState == LevelManager.GameState.Running)

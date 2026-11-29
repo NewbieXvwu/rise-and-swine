@@ -46,7 +46,7 @@
 
 	private void ForceCakeRace()
 	{
-		MainMenu mainMenu = UnityEngine.Object.FindObjectOfType<MainMenu>();
+		MainMenu mainMenu = UnityEngine.Object.FindAnyObjectByType<MainMenu>();
 		if (Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.MainMenu && mainMenu != null)
 		{
 			mainMenu.ForceCakeRaceButton();
@@ -59,7 +59,7 @@
 
 	private void UnlockCakeRace()
 	{
-		MainMenu mainMenu = UnityEngine.Object.FindObjectOfType<MainMenu>();
+		MainMenu mainMenu = UnityEngine.Object.FindAnyObjectByType<MainMenu>();
 		if (Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.MainMenu && mainMenu != null)
 		{
 			mainMenu.UnlockCakeRaceButton();

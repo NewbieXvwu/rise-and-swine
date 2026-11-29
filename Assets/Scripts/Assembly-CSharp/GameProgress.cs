@@ -98,6 +98,16 @@ public class GameProgress : MonoBehaviour
 		}
 	}
 
+	// Quitting with Cmd+Q or closing the window does not pause the app first on
+	// desktop; flush pending progress here as well.
+	private void OnApplicationQuit()
+	{
+		if (GameProgress.m_data != null && GameProgress.m_data.ChangedSinceLastSave)
+		{
+			GameProgress.m_lastSaveOk = GameProgress.m_data.Save();
+		}
+	}
+
 	public static string GetInstallVersionString()
 	{
 		return GameProgress.GetString("InstallVersion", "1.8.0", GameProgress.Location.Local, null);

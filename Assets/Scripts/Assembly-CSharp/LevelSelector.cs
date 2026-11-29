@@ -103,7 +103,7 @@ public class LevelSelector : WPFMonoBehaviour
 		KeyListener.keyReleased += this.HandleKeyListenerkeyReleased;
 		if (DeviceInfo.IsDesktop)
 		{
-			KeyListener.mouseWheel += this.HandleKeyListenerMouseWheel;
+			KeyListener.mouseScroll += this.HandleKeyListenerMouseScroll;
 		}
 	}
 
@@ -113,23 +113,34 @@ public class LevelSelector : WPFMonoBehaviour
 		{
 			this.GoToEpisodeSelection();
 		}
-		else if (DeviceInfo.ActiveDeviceFamily != DeviceInfo.DeviceFamily.Android && obj == KeyCode.RightArrow && this.m_rightScroll.activeInHierarchy)
+		else if (!Singleton<InputManager>.Instance.UsesTouchInput && obj == KeyCode.RightArrow && this.m_page < this.m_pageCount - 1 && !this.m_interacting)
 		{
 			this.NextPage();
 		}
-		else if (DeviceInfo.ActiveDeviceFamily != DeviceInfo.DeviceFamily.Android && obj == KeyCode.LeftArrow && this.m_leftScroll.activeInHierarchy)
+		else if (!Singleton<InputManager>.Instance.UsesTouchInput && obj == KeyCode.LeftArrow && this.m_page > 0 && !this.m_interacting)
 		{
 			this.PreviousPage();
 		}
 	}
 
-	private void HandleKeyListenerMouseWheel(float delta)
+	private void HandleKeyListenerMouseScroll(Vector2 delta)
 	{
-		if (delta < 0f && this.m_rightScroll.activeInHierarchy && !this.m_interacting)
+		// Trackpad swipes are handled by m_trackpadSwipe; this is for wheels.
+		if (TrackpadInput.IsPreciseScroll)
+		{
+			return;
+		}
+		if (this.m_interacting || this.m_pageCount <= 1)
+		{
+			this.m_scrollPager.Reset();
+			return;
+		}
+		int num = this.m_scrollPager.Feed(delta);
+		if (num > 0 && this.m_page < this.m_pageCount - 1)
 		{
 			this.NextPage();
 		}
-		else if (delta > 0f && this.m_leftScroll.activeInHierarchy && !this.m_interacting)
+		else if (num < 0 && this.m_page > 0)
 		{
 			this.PreviousPage();
 		}
@@ -142,7 +153,7 @@ public class LevelSelector : WPFMonoBehaviour
 		KeyListener.keyReleased -= this.HandleKeyListenerkeyReleased;
 		if (DeviceInfo.IsDesktop)
 		{
-			KeyListener.mouseWheel -= this.HandleKeyListenerMouseWheel;
+			KeyListener.mouseScroll -= this.HandleKeyListenerMouseScroll;
 		}
 	}
 
@@ -573,7 +584,33 @@ public class LevelSelector : WPFMonoBehaviour
 			this.m_currentScreenWidth = Screen.width;
 			this.m_currentScreenHeight = Screen.height;
 		}
-		if (!this.m_interacting)
+		// Two-finger trackpad swipe: the pages follow the fingers like a mouse
+		// drag and settle on the next / previous page when the fingers lift.
+		bool flagSwipeEnded;
+		float num0 = this.m_trackpadSwipe.Update(out flagSwipeEnded);
+		if (num0 != 0f && !this.m_interacting && !this.m_isIapOpen && !this.m_isDialogOpen)
+		{
+			float num00 = num0 * 2f * WPFMonoBehaviour.hudCamera.orthographicSize / (float)Screen.height;
+			this.m_buttonGrid.transform.localPosition = new Vector3(Mathf.Clamp(this.m_buttonGrid.transform.localPosition.x + num00, this.m_rightDragLimit, this.m_leftDragLimit), this.m_buttonGrid.transform.localPosition.y, this.m_buttonGrid.transform.localPosition.z);
+			if (!Singleton<InputManager>.Instance.UsesTouchInput)
+			{
+				this.m_rightScroll.SetActive(false);
+				this.m_leftScroll.SetActive(false);
+			}
+		}
+		if (flagSwipeEnded && !this.m_interacting)
+		{
+			int num01 = this.m_trackpadSwipe.PageStep();
+			if (num01 > 0)
+			{
+				this.NextPage();
+			}
+			else if (num01 < 0)
+			{
+				this.PreviousPage();
+			}
+		}
+		if (!this.m_interacting && !this.m_trackpadSwipe.Active)
 		{
 			Vector3 a = new Vector3(-WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + Screen.width * this.m_page), 0f, 0f)).x, this.m_buttonGrid.transform.localPosition.y, this.m_buttonGrid.transform.localPosition.z);
 			this.m_buttonGrid.transform.position += (a - this.m_buttonGrid.transform.position) * Time.deltaTime * 4f;
@@ -1017,6 +1054,10 @@ public class LevelSelector : WPFMonoBehaviour
 	private List<int> m_starlimitsLevels = new List<int>();
 
 	private List<PageDot> m_dotsList = new List<PageDot>();
+
+	private readonly ScrollPager m_scrollPager = new ScrollPager();
+
+	private readonly TrackpadSwipe m_trackpadSwipe = new TrackpadSwipe();
 
 	private int m_page;
 

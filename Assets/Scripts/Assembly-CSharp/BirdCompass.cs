@@ -8,7 +8,7 @@ public class BirdCompass : WPFMonoBehaviour
 		{
 			UnityEngine.Object.Destroy(base.transform.GetChild(i).gameObject);
 		}
-		this.m_birds = UnityEngine.Object.FindObjectsOfType<Bird>();
+		this.m_birds = UnityEngine.Object.FindObjectsByType<Bird>();
 		this.m_indicators = new BirdCompassIndicator[this.m_birds.Length];
 		for (int j = 0; j < this.m_birds.Length; j++)
 		{
