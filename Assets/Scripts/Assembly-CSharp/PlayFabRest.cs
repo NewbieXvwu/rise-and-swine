@@ -215,14 +215,15 @@ public class PlayFabRest
 				this.Fail(endpoint, "malformed response: " + exception.Message, onError);
 				yield break;
 			}
-			if (response["data"] as JObject == null)
+			JObject data = response["data"] as JObject;
+			if (data == null)
 			{
 				this.Fail(endpoint, "response is missing data", onError);
 				yield break;
 			}
 			try
 			{
-				onSuccess?.Invoke((JObject)response["data"]);
+				onSuccess?.Invoke(data);
 			}
 			catch (Exception exception)
 			{
