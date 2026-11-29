@@ -1,43 +1,14 @@
 ﻿using UnityEngine;
 
+// Uploads are gone, so the cloud-save spinner stays hidden. The component is
+// kept because cloudsaveicon.prefab and MainMenu.unity reference this script.
 public class PlayFabWorkingIcon : MonoBehaviour
 {
 	private void Awake()
 	{
-		EventManager.Connect(new EventManager.OnEvent<PlayFabEvent>(this.OnPlayFabEvent));
 		this.renderers = base.GetComponentsInChildren<MeshRenderer>();
 		this.Show(false);
 		UnityEngine.Object.DontDestroyOnLoad(base.gameObject);
-	}
-
-	private void OnDestroy()
-	{
-		EventManager.Disconnect(new EventManager.OnEvent<PlayFabEvent>(this.OnPlayFabEvent));
-	}
-
-	private void OnPlayFabEvent(PlayFabEvent data)
-	{
-		switch (data.type)
-		{
-		case PlayFabEvent.Type.UserDataUploadStarted:
-		case PlayFabEvent.Type.UserDeltaChangeUploadStarted:
-			if (this.networkActionCount <= 0)
-			{
-				this.Show(true);
-			}
-			this.networkActionCount++;
-			this.spinning = true;
-			break;
-		case PlayFabEvent.Type.UserDataUploadEnded:
-		case PlayFabEvent.Type.UserDeltaChangeUploadEnded:
-			this.networkActionCount--;
-			if (this.networkActionCount <= 0)
-			{
-				this.Show(false);
-			}
-			this.spinning = false;
-			break;
-		}
 	}
 
 	private void Show(bool show = true)
@@ -55,19 +26,9 @@ public class PlayFabWorkingIcon : MonoBehaviour
 		}
 	}
 
-	private void Update()
-	{
-		if (this.spinning && this.spinner != null)
-		{
-			this.spinTime += GameTime.RealTimeDelta;
-			if (this.spinTime > 1f)
-			{
-				this.spinTime -= 1f;
-			}
-			this.spinner.Rotate(Vector3.back, GameTime.RealTimeDelta * this.spinningSpeed.Evaluate(this.spinTime) * this.speedMultiplier, Space.Self);
-		}
-	}
-
+	// Serialized by cloudsaveicon.prefab and MainMenu.unity. The spinner no
+	// longer runs because uploads are gone, but the fields must stay so those
+	// assets keep their serialized data.
 	[SerializeField]
 	private Transform spinner;
 
@@ -76,12 +37,6 @@ public class PlayFabWorkingIcon : MonoBehaviour
 
 	[SerializeField]
 	private float speedMultiplier = 720f;
-
-	private bool spinning;
-
-	private float spinTime;
-
-	private int networkActionCount;
 
 	private MeshRenderer[] renderers;
 }

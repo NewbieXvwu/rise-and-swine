@@ -187,14 +187,36 @@ public class MainMenu : MonoBehaviour
 		this.creditsMenuInstance = UnityEngine.Object.Instantiate<GameObject>(this.creditsMenu);
 		this.creditsMenuInstance.SetActive(false);
 		this.InitButtons(DeviceInfo.ActiveDeviceFamily);
-		if (!HatchManager.IsInitialized || DeviceInfo.ActiveDeviceFamily == DeviceInfo.DeviceFamily.WP8)
+		Transform filmButton = this.mainMenuNode.transform.FindChildRecursively("FilmButton");
+		if (filmButton != null)
 		{
-			Transform transform = this.mainMenuNode.transform.FindChildRecursively("ToonsTvLayout");
-			Transform transform2 = transform.Find("ToonsButton");
-			Transform transform3 = transform.Find("RuffleButton");
-			transform2.gameObject.SetActive(false);
-			transform3.gameObject.SetActive(false);
-			transform.GetComponent<FlowLayout>().Layout();
+			// The film button opened the Rovio YouTube channel.
+			filmButton.gameObject.SetActive(false);
+		}
+		Transform toonsLayout = this.mainMenuNode.transform.FindChildRecursively("ToonsTvLayout");
+		if (toonsLayout != null)
+		{
+			// Toons.TV and the Rovio YouTube channel are gone, so remove the
+			// button that opened the channel. Keep hiding Ruffle where the old
+			// code did, and relayout the row either way.
+			Transform toonsButton = toonsLayout.Find("ToonsButton");
+			if (toonsButton != null)
+			{
+				toonsButton.gameObject.SetActive(false);
+			}
+			if (!HatchManager.IsInitialized || DeviceInfo.ActiveDeviceFamily == DeviceInfo.DeviceFamily.WP8)
+			{
+				Transform ruffleButton = toonsLayout.Find("RuffleButton");
+				if (ruffleButton != null)
+				{
+					ruffleButton.gameObject.SetActive(false);
+				}
+			}
+			FlowLayout layout = toonsLayout.GetComponent<FlowLayout>();
+			if (layout != null)
+			{
+				layout.Layout();
+			}
 		}
 	}
 
@@ -531,7 +553,9 @@ public class MainMenu : MonoBehaviour
 		{
 			return;
 		}
-		Application.OpenURL("https://www.youtube.com/user/RovioMobile");
+		// The button is hidden, but scene MethodCaller data still names this
+		// method, so keep it and send stale callers to the project page.
+		Singleton<URLManager>.Instance.OpenURL(URLManager.LinkType.Youtube);
 	}
 
 	public void OpenGamesVideoChannel()

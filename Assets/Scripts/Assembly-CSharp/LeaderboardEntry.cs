@@ -81,6 +81,10 @@ public class LeaderboardEntry : MonoBehaviour
 		this.Show(true);
 		bool flag = playFabId.Equals(HatchManager.CurrentPlayer.PlayFabID);
 		string format = (!flag) ? "{0}" : string.Format("{0} ({1})", this.GetLocalizedPlayerName(), "{0}");
+		if (name == null)
+		{
+			name = string.Empty;
+		}
 		string[] array = name.Split(new char[]
 		{
 			'|'
