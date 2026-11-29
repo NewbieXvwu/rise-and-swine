@@ -931,15 +931,15 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			return;
 		}
 		// Centred above the StartRace button, not under the small days-left
-		// banner at the left edge. The clone keeps the days-left font size
-		// (0.2 character size at 0.45 scale), which matches the button labels.
+		// banner at the left edge. Slightly smaller than the days-left text
+		// (0.36 instead of 0.45 scale) so the line clears the side banners.
 		Vector3 position = new Vector3(0f, -2.1f, -10f);
 		Transform startRace = base.transform.Find("StartRace");
 		if (startRace != null)
 		{
-			position = startRace.localPosition + new Vector3(0f, 1.35f, 0f);
+			position = startRace.localPosition + new Vector3(0f, 1.55f, 0f);
 		}
-		this.readOnlyNotice = OnlineNotice.Add(this.daysLeftLabel[0], base.transform, position, new Vector3(0.45f, 0.45f, 1f));
+		this.readOnlyNotice = OnlineNotice.Add(this.daysLeftLabel[0], base.transform, position, new Vector3(0.36f, 0.36f, 1f));
 	}
 
 	public static PlayFabLeaderboard.Leaderboard GetCurrentLeaderboardCup()
