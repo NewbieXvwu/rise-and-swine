@@ -165,18 +165,6 @@ public static class PhysicsReplay
 
 						var manager = Object.FindAnyObjectByType<LevelManager>();
 						Require(manager && manager.gameObject.scene == replayScene, $"Level manager failed to load for {level}.");
-						if (!statistical)
-						{
-							// Camera movement is outside the replay clock. Keep its audio-zone
-							// trigger out of the physics scene during strict measurements.
-							foreach (var listener in Object.FindObjectsByType<ListenerPosition>())
-							{
-								if (listener.TryGetComponent<Collider>(out var trigger))
-								{
-									trigger.enabled = false;
-								}
-							}
-						}
 						var blueprints = manager.m_threeStarContraption
 							.Where(asset => asset && asset != manager.m_oneStarContraption).ToArray();
 						if (solution == 0 && sample == 0)
@@ -273,11 +261,6 @@ public static class PhysicsReplay
 						}
 						yield return SceneManager.UnloadSceneAsync(replayScene);
 						replayScene = default;
-						if (!statistical)
-						{
-							// Finish removing this level's actors before inserting the next ones.
-							Physics.Simulate(timestep);
-						}
 						if (result.missing)
 						{
 							break;

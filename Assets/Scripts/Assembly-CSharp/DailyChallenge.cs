@@ -138,6 +138,13 @@ public class DailyChallenge : Singleton<DailyChallenge>
 
 	private bool CanInitialize()
 	{
+#if UNITY_EDITOR
+		// Campaign replays use the shipped level layout, without wall-clock rewards.
+		if (PhysicsReplay.ProfilePath != null)
+		{
+			return false;
+		}
+#endif
 		return LootCrateRewards.Initialized && Singleton<TimeManager>.Instance.Initialized && Singleton<GameConfigurationManager>.Instance.HasData && this.dailyChallengeProgram.Initialized && Singleton<PredefinedRewards>.Instance && Singleton<PredefinedRewards>.Instance.Initialized;
 	}
 
