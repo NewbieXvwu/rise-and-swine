@@ -1,7 +1,6 @@
 {
   "dependencies": {
     "com.unity.inputsystem": "6.7.0",
-    "com.unity.ugui": "2.7.0",
     "com.unity.modules.animation": "1.0.0",
     "com.unity.modules.assetbundle": "1.0.0",
     "com.unity.modules.audio": "1.0.0",
@@ -21,6 +20,8 @@
     "com.unity.modules.unitywebrequestwww": "1.0.0",
     "com.unity.nuget.newtonsoft-json": "3.2.2",
     "com.unity.pipeline": "1.0.1",
-    "com.unity.test-framework": "1.9.0"
+    "com.unity.render-pipelines.universal": "17.7.0",
+    "com.unity.test-framework": "1.9.0",
+    "com.unity.ugui": "2.7.0"
   }
 }
