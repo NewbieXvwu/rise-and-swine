@@ -55,6 +55,10 @@ public class PlayFabManager : Singleton<PlayFabManager>
 	private void OnLoginError(string error)
 	{
 		UnityEngine.Debug.LogWarning("[PlayFabManager] Login failed: " + error);
+		if (this.Rest != null)
+		{
+			this.Rest.Logout();
+		}
 		if (this.OnLogin != null)
 		{
 			this.OnLogin(string.Empty, string.Empty);
