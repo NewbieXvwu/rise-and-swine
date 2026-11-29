@@ -22,7 +22,6 @@ public static class IosReleaseBuild
 
     public static void Build()
     {
-        ReleaseBuildSteps.UpgradeLegacyAssets();
         ApplyPlayerSettings();
 
         string manifestPath = ReleaseBuildSteps.StageAssetBundles(BuildTarget.iOS, Path.GetFullPath("Library/iOSReleaseBundles"));

@@ -104,7 +104,7 @@ public class PoweredUmbrella : BasePart
 		if (this.m_open)
 		{
 			Vector3 position = base.transform.position + 0.2f * base.transform.up;
-			Vector3 vector = base.rigidbody.velocity - base.WindVelocity;
+			Vector3 vector = base.rigidbody.linearVelocity - base.WindVelocity;
 			base.WindVelocity = Vector3.zero;
 			float d = Vector3.Dot(base.transform.up, vector.normalized);
 			float magnitude = (d * vector).magnitude;

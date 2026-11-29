@@ -133,11 +133,11 @@ public class MotorWheel : BasePart
 					{
 						if (!this.lastGearboxState)
 						{
-							this.wheelBrushSoundStart.volume = 0.4f * (1f - Mathf.Clamp01(base.rigidbody.velocity.x * 0.1f));
+							this.wheelBrushSoundStart.volume = 0.4f * (1f - Mathf.Clamp01(base.rigidbody.linearVelocity.x * 0.1f));
 						}
 						else
 						{
-							this.wheelBrushSoundStart.volume = 0.4f * (1f - Mathf.Clamp01(-base.rigidbody.velocity.x * 0.1f));
+							this.wheelBrushSoundStart.volume = 0.4f * (1f - Mathf.Clamp01(-base.rigidbody.linearVelocity.x * 0.1f));
 						}
 						this.wheelBrushSoundStart.Play();
 					}
@@ -150,11 +150,11 @@ public class MotorWheel : BasePart
 					}
 					if (!this.lastGearboxState)
 					{
-						this.loopingWheelBrushSound.volume = 0.4f * (1f - Mathf.Clamp01(base.rigidbody.velocity.x * 0.1f));
+						this.loopingWheelBrushSound.volume = 0.4f * (1f - Mathf.Clamp01(base.rigidbody.linearVelocity.x * 0.1f));
 					}
 					else
 					{
-						this.loopingWheelBrushSound.volume = 0.4f * (1f - Mathf.Clamp01(-base.rigidbody.velocity.x * 0.1f));
+						this.loopingWheelBrushSound.volume = 0.4f * (1f - Mathf.Clamp01(-base.rigidbody.linearVelocity.x * 0.1f));
 					}
 				}
 			}
@@ -279,10 +279,10 @@ public class MotorWheel : BasePart
 
 	private float SpeedInDirection(Vector3 direction)
 	{
-		Vector3 vector = base.GetComponent<Rigidbody>().velocity;
+		Vector3 vector = base.GetComponent<Rigidbody>().linearVelocity;
 		if (this.colliderRigidbody)
 		{
-			vector -= this.colliderRigidbody.velocity;
+			vector -= this.colliderRigidbody.linearVelocity;
 		}
 		return Vector3.Dot(vector, direction);
 	}

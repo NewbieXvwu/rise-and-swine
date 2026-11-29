@@ -9,22 +9,6 @@ using UnityEngine;
 // target is active, so the common parts live here.
 public static class ReleaseBuildSteps
 {
-    public static void UpgradeLegacyAssets()
-    {
-        // Unity loads old prefab, scene and mesh formats in the editor, but the
-        // player build requires those assets to be saved at a supported version.
-        string[] paths = AssetDatabase.GetAllAssetPaths()
-            .Where(path => path.StartsWith("Assets/", StringComparison.Ordinal))
-            .Where(path => path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase)
-                || path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase)
-                || (path.EndsWith(".asset", StringComparison.OrdinalIgnoreCase)
-                    && AssetDatabase.GetMainAssetTypeAtPath(path) == typeof(Mesh)))
-            .ToArray();
-
-        Debug.Log("Reserializing " + paths.Length + " prefab, scene and mesh assets before building.");
-        AssetDatabase.ForceReserializeAssets(paths, ForceReserializeAssetsOptions.ReserializeAssets);
-    }
-
     // Builds the asset bundles for the target, copies them to
     // StreamingAssets/AssetBundles under the names the game loads, and returns
     // the manifest path for BuildPlayerOptions.assetBundleManifestPath.

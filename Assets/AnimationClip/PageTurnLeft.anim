@@ -3,10 +3,11 @@
 --- !u!74 &7400000
 AnimationClip:
   m_ObjectHideFlags: 0
-  m_PrefabParentObject: {fileID: 0}
-  m_PrefabInternal: {fileID: 0}
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
   m_Name: PageTurnLeft
-  serializedVersion: 6
+  serializedVersion: 8
   m_Legacy: 1
   m_Compressed: 0
   m_UseHighQualityCurve: 1
@@ -14,40 +15,55 @@ AnimationClip:
   - curve:
       serializedVersion: 2
       m_Curve:
-      - serializedVersion: 2
+      - serializedVersion: 3
         time: 0.03333334
-        value: {x: 0, y: -1, z: 0, w: 4.371139E-08}
+        value: {x: 0, y: -1, z: 0, w: 0.00000004371139}
         inSlope: {x: 0, y: 0.05125522, z: 0, w: -2.479507}
         outSlope: {x: 0, y: 0.05125522, z: 0, w: -2.479507}
         tangentMode: 0
-      - serializedVersion: 2
+        weightedMode: 0
+        inWeight: {x: 0.33333334, y: 0.33333334, z: 0.33333334, w: 0.33333334}
+        outWeight: {x: 0.33333334, y: 0.33333334, z: 0.33333334, w: 0.33333334}
+      - serializedVersion: 3
         time: 0.15
         value: {x: 0, y: -0.9584275, z: 0, w: -0.2853363}
         inSlope: {x: 0, y: 0.7074917, z: 0, w: -2.376422}
         outSlope: {x: 0, y: 0.7074917, z: 0, w: -2.376422}
         tangentMode: 0
-      - serializedVersion: 2
+        weightedMode: 0
+        inWeight: {x: 0.33333334, y: 0.33333334, z: 0.33333334, w: 0.33333334}
+        outWeight: {x: 0.33333334, y: 0.33333334, z: 0.33333334, w: 0.33333334}
+      - serializedVersion: 3
         time: 0.4500002
         value: {x: 0, y: -0.5118846, z: 0, w: -0.8590542}
         inSlope: {x: 0, y: 2.130023, z: 0, w: -1.269217}
         outSlope: {x: 0, y: 2.130023, z: 0, w: -1.269217}
         tangentMode: 0
-      - serializedVersion: 2
+        weightedMode: 0
+        inWeight: {x: 0.33333334, y: 0.33333334, z: 0.33333334, w: 0.33333334}
+        outWeight: {x: 0.33333334, y: 0.33333334, z: 0.33333334, w: 0.33333334}
+      - serializedVersion: 3
         time: 0.65
         value: {x: 0, y: -0.04132487, z: 0, w: -0.9991457}
         inSlope: {x: 0, y: 2.477379, z: 0, w: -0.1024658}
         outSlope: {x: 0, y: 2.477379, z: 0, w: -0.1024658}
         tangentMode: 0
-      - serializedVersion: 2
+        weightedMode: 0
+        inWeight: {x: 0.33333334, y: 0.33333334, z: 0.33333334, w: 0.33333334}
+        outWeight: {x: 0.33333334, y: 0.33333334, z: 0.33333334, w: 0.33333334}
+      - serializedVersion: 3
         time: 0.6666667
         value: {x: 0, y: 0, z: 0, w: -1}
         inSlope: {x: 0, y: 2.479495, z: 0, w: -0.05125527}
         outSlope: {x: 0, y: 2.479495, z: 0, w: -0.05125527}
         tangentMode: 0
+        weightedMode: 0
+        inWeight: {x: 0.33333334, y: 0.33333334, z: 0.33333334, w: 0.33333334}
+        outWeight: {x: 0.33333334, y: 0.33333334, z: 0.33333334, w: 0.33333334}
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path:
+    path: 
   m_CompressedRotationCurves: []
   m_EulerCurves: []
   m_PositionCurves: []
@@ -86,5 +102,4 @@ AnimationClip:
   m_EulerEditorCurves: []
   m_HasGenericRootTransform: 0
   m_HasMotionFloatCurves: 0
-  m_GenerateMotionCurves: 0
   m_Events: []
