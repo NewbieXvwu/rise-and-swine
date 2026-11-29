@@ -9,7 +9,7 @@
 #   "$UNITY" -batchmode -projectPath <worktree> -logFile <log> &
 # The script checks out the PR head (detached), recompiles, runs the
 # EditMode and PlayMode tests, plays from the splash screen to the main
-# menu, and posts success or failure with a short summary.
+# menu and into level 1-1, and posts success or failure with a short summary.
 set -euo pipefail
 
 pr="${1:?usage: $0 <pr-number> [integration-worktree]}"
@@ -46,7 +46,7 @@ unity recompile "$project" --no-banner >"$results/compile.txt" 2>&1 || true
 unity status --until-ready "${target[@]}" >/dev/null
 compile="$(unity command script recompile_status "${target[@]}" --format json)"
 if [[ "$(jq -r '.failed' <<<"$compile")" == true ]]; then
-    fail "Compile errors: $(jq -r '.errors[0].message // "see log"' <<<"$compile" | cut -c1-100)"
+    fail "Compile errors: $(jq -r '.errors[0] | if type == "object" then .message else . end // "see log"' <<<"$compile" | cut -c1-100)"
 fi
 
 summary="compiled"
@@ -73,14 +73,24 @@ for _ in $(seq 1 30); do
     [[ "$scene" == MainMenu ]] && break
 done
 sleep 5
+[[ "$scene" == MainMenu ]] || { unity command editor.playmode stop "${target[@]}" >/dev/null; fail "Play mode did not reach the main menu (stuck in $scene)"; }
+
+# Open level 1-1 from the main menu and wait for the construction screen.
+unity command script eval 'Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0); return "ok";' "${target[@]}" >/dev/null
+level=""
+for _ in $(seq 1 30); do
+    sleep 2
+    level="$(unity command script eval 'var lm = UnityEngine.Object.FindAnyObjectByType<LevelManager>(); return lm != null ? lm.gameState.ToString() : "none";' "${target[@]}" | tail -n 1)"
+    [[ "$level" == Building ]] && break
+done
 errors="$(unity command console get --since "$cursor" --level error "${target[@]}" --format json)"
 unity command editor.playmode stop "${target[@]}" >/dev/null
 count="$(jq '.entries | length' <<<"$errors")"
-[[ "$scene" == MainMenu ]] || fail "Play mode did not reach the main menu (stuck in $scene)"
+[[ "$level" == Building ]] || fail "Level 1-1 did not reach the construction screen (LevelManager: $level)"
 if [[ "$count" -gt 0 ]]; then
     fail "$count console error(s) in Play mode: $(jq -r '.entries[0].message' <<<"$errors" | cut -c1-80)"
 fi
-summary="$summary, main menu reached with no errors"
+summary="$summary, main menu and level 1-1 reached with no errors"
 
 status success "$summary"
 echo "$summary"
