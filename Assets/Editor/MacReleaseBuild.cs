@@ -12,8 +12,6 @@ public static class MacReleaseBuild
 
     public static void Build()
     {
-        ReleaseBuildSteps.UpgradeLegacyAssets();
-
         UnityEditor.OSXStandalone.UserBuildSettings.architecture = OSArchitecture.ARM64;
         UnityEditor.OSXStandalone.UserBuildSettings.createXcodeProject = false;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.IL2CPP);
