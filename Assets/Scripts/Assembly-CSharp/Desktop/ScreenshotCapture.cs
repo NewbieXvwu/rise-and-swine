@@ -100,6 +100,7 @@ public class ScreenshotCapture : MonoBehaviour
 		yield return this.WaitForWindow();
 		yield return this.Splash();
 		yield return this.WaitFor(() => this.SceneIs("MainMenu") && !Loader.isLoadingLevel && UserSettings.IsReady, LoadTimeoutFrames);
+		yield return this.WaitForDailyChallenge();
 		yield return this.Thaw(start);
 		this.ApplyGraphicsOverrides();
 		List<Target> targets = this.BuildTargets();
@@ -218,7 +219,9 @@ public class ScreenshotCapture : MonoBehaviour
 	private IEnumerator Level(string id, Action load)
 	{
 		yield return this.Load(load, () => this.SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+		ScreenshotCapture.RemoveDailyLootCrates();
 		yield return this.WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+		ScreenshotCapture.RemoveDailyLootCrates();
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
 		yield return this.Settle(BuildFrames);
@@ -236,6 +239,7 @@ public class ScreenshotCapture : MonoBehaviour
 		// built first, as the blueprint button would.
 		if (levelManager.m_oneStarContraption != null)
 		{
+			UnityEngine.Random.InitState(Seed);
 			levelManager.SetGameState(LevelManager.GameState.AutoBuilding);
 			yield return this.WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Building, AutoBuildTimeoutFrames);
 		}
@@ -250,6 +254,35 @@ public class ScreenshotCapture : MonoBehaviour
 		EventManager.Send(new UIEvent(UIEvent.Type.Play));
 		yield return this.Settle(RunFrames);
 		yield return this.Capture(runId);
+	}
+
+	// The daily challenge sets itself up once the network and the clock
+	// answer, at a different moment in every run, and draws from the global
+	// UnityEngine.Random when it does. Waiting for it here, with game time
+	// still held, keeps those draws out of the targets.
+	private IEnumerator WaitForDailyChallenge()
+	{
+		float deadline = Time.realtimeSinceStartup + DailyChallengeTimeoutSeconds;
+		while (!(Singleton<DailyChallenge>.IsInstantiated() && Singleton<DailyChallenge>.Instance.Initialized))
+		{
+			if (Time.realtimeSinceStartup > deadline)
+			{
+				this.Log("warning: the daily challenge did not set itself up; later targets may differ between runs");
+				yield break;
+			}
+			yield return null;
+		}
+	}
+
+	// The daily challenge's loot crates go to levels chosen by date and by
+	// chance. They are removed from the level so that every run shows, and
+	// simulates, the same level.
+	private static void RemoveDailyLootCrates()
+	{
+		foreach (LootCrate lootCrate in UnityEngine.Object.FindObjectsByType<LootCrate>())
+		{
+			UnityEngine.Object.Destroy(lootCrate.gameObject);
+		}
 	}
 
 	// Starts a load with game time held almost still, and once it is done
@@ -324,12 +357,17 @@ public class ScreenshotCapture : MonoBehaviour
 		this.Log("warning: timed out after " + maxFrames + " frames in " + SceneManager.GetActiveScene().name);
 	}
 
+	// Also measures the real time a frame takes while the target settles, a
+	// rough cost of the scene (offscreen in the Editor: the Editor's own
+	// frame, cameras included).
 	private IEnumerator Settle(int frames)
 	{
+		System.Diagnostics.Stopwatch stopwatch = System.Diagnostics.Stopwatch.StartNew();
 		for (int i = 0; i < frames; i++)
 		{
 			yield return null;
 		}
+		this.m_frameMilliseconds = (frames > 0) ? stopwatch.Elapsed.TotalMilliseconds / (double)frames : 0.0;
 	}
 
 	private IEnumerator Capture(string id)
@@ -359,7 +397,7 @@ public class ScreenshotCapture : MonoBehaviour
 		Directory.CreateDirectory(Path.GetDirectoryName(path));
 		File.WriteAllBytes(path, png);
 		string state = (WPFMonoBehaviour.levelManager != null) ? WPFMonoBehaviour.levelManager.gameState.ToString() : string.Empty;
-		this.m_entries.Add(string.Format("{{\"id\":\"{0}\",\"file\":\"{1}\",\"scene\":\"{2}\",\"levelState\":\"{3}\",\"width\":{4},\"height\":{5},\"frame\":{6},\"timedOut\":{7}}}", ScreenshotCapture.Json(id), ScreenshotCapture.Json(file), ScreenshotCapture.Json(SceneManager.GetActiveScene().name), state, width, height, Time.frameCount, this.m_timedOut ? "true" : "false"));
+		this.m_entries.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, "{{\"id\":\"{0}\",\"file\":\"{1}\",\"scene\":\"{2}\",\"levelState\":\"{3}\",\"width\":{4},\"height\":{5},\"frame\":{6},\"timedOut\":{7},\"frameMs\":{8:0.###}}}", ScreenshotCapture.Json(id), ScreenshotCapture.Json(file), ScreenshotCapture.Json(SceneManager.GetActiveScene().name), state, width, height, Time.frameCount, this.m_timedOut ? "true" : "false", this.m_frameMilliseconds));
 		this.m_timedOut = false;
 		this.Log("captured " + id);
 	}
@@ -635,6 +673,8 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private const int AutoBuildTimeoutFrames = 3000;
 
+	private const float DailyChallengeTimeoutSeconds = 30f;
+
 	private string m_directory;
 
 	private string m_filter;
@@ -646,6 +686,8 @@ public class ScreenshotCapture : MonoBehaviour
 	private bool m_timedOut;
 
 	private bool m_offscreen;
+
+	private double m_frameMilliseconds;
 
 	private readonly List<string> m_entries = new List<string>();
 
