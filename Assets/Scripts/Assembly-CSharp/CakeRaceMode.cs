@@ -486,11 +486,6 @@ public class CakeRaceMode : GameMode
                 this.levelManager.UnlockedPartIndex = -1;
                 this.levelManager.PartShowTimer = 0f;
                 break;
-            case LevelManager.GameState.Snapshot:
-                GameTime.Pause(true);
-                this.levelManager.InGameGUI.ShowCurrentMenu(false);
-                WPFMonoBehaviour.ingameCamera.TakeSnapshot(new Action(this.levelManager.HandleSnapshotFinished));
-                break;
             case LevelManager.GameState.SuperAutoBuilding:
                 this.levelManager.StartAutoBuild(this.levelManager.m_threeStarContraption[this.levelManager.CurrentSuperBluePrint]);
                 if (Singleton<SocialGameManager>.IsInstantiated())

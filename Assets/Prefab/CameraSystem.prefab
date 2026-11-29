@@ -162,7 +162,6 @@ GameObject:
   - component: {fileID: 20353749449507538}
   - component: {fileID: 114392909253008977}
   - component: {fileID: 114114557169490842}
-  - component: {fileID: 114876162165651491}
   - component: {fileID: 114694469886750998}
   m_Layer: 0
   m_Name: GameCamera
@@ -262,21 +261,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 05bfca1a09ae54b042ce9893ed2c4160, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!114 &114876162165651491
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1499513823356193}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 46b6c9b084782daf49c4dac81a0ea9fb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  snapshotShader: {fileID: 4800000, guid: 20b9014eca6b8fad408600ac903e8f66, type: 3}
-  snapshotSound: {fileID: 82531994206842964, guid: 3b34594209e5d1a54f2119f36a1447cf, type: 2}
-  snapshotFadeTime: 0.9
 --- !u!114 &114694469886750998
 MonoBehaviour:
   m_ObjectHideFlags: 0

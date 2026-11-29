@@ -17,32 +17,7 @@ public class SplashPlayer : MonoBehaviour
 	private void StartSplash()
 	{
 		string arg;
-		if (Singleton<BuildCustomizationLoader>.Instance.IsChina)
-		{
-			string currentLocale = Singleton<Localizer>.Instance.CurrentLocale;
-			if (Singleton<BuildCustomizationLoader>.Instance.CustomerID == "chinatelecom" || Singleton<BuildCustomizationLoader>.Instance.CustomerID == "chinamobile")
-			{
-				if (currentLocale == "zh-CN")
-				{
-					MonoBehaviour.print("SplashSequence_China_CN");
-				}
-				else
-				{
-					MonoBehaviour.print("SplashSequence_China");
-				}
-			}
-			if (currentLocale == "zh-CN")
-			{
-				MonoBehaviour.print("SplashSequence_Talkweb_CN");
-				arg = "Talkweb_CN";
-			}
-			else
-			{
-				MonoBehaviour.print("SplashSequence_PC-OSX ");
-				arg = "PC-OSX";
-			}
-		}
-		else if (Singleton<BuildCustomizationLoader>.Instance.IsHDVersion)
+		if (Singleton<BuildCustomizationLoader>.Instance.IsHDVersion)
 		{
 			if (DeviceInfo.ActiveDeviceFamily == DeviceInfo.DeviceFamily.Ios || DeviceInfo.ActiveDeviceFamily == DeviceInfo.DeviceFamily.Android || DeviceInfo.ActiveDeviceFamily == DeviceInfo.DeviceFamily.BB10)
 			{

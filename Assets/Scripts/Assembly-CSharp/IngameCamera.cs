@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -47,7 +46,6 @@ public class IngameCamera : WPFMonoBehaviour
 		}
 		this.m_camera.orthographicSize = this.m_cameraMinZoom;
 		this.m_cameraPreview = base.GetComponent<CameraPreview>();
-		this.m_snapshotFX = base.GetComponent<SnapshotEffect>();
 		if (this.m_cameraPreview == null && WPFMonoBehaviour.levelManager.GoalPosition != null)
 		{
 			this.m_cameraPreview = base.gameObject.AddComponent<CameraPreview>();
@@ -126,12 +124,6 @@ public class IngameCamera : WPFMonoBehaviour
 	{
 		base.StopCoroutine("EnablePreviewMode");
 		this.m_transitionToPreviewActive = false;
-	}
-
-	public void TakeSnapshot(Action handler)
-	{
-		this.m_snapshotFX.enabled = true;
-		this.m_snapshotFX.SnapshotFinished += handler;
 	}
 
 	private void ProcessInput()
@@ -948,8 +940,6 @@ public class IngameCamera : WPFMonoBehaviour
 	private CameraPreview m_cameraPreview;
 
 	private Camera m_camera;
-
-	private SnapshotEffect m_snapshotFX;
 
 	private Vector3 currentPos;
 
