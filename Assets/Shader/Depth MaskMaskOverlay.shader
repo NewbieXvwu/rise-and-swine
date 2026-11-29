@@ -32,10 +32,14 @@ Shader "Depth Mask/MaskOverlay" {
             // game has no Light components, so every one of those lights was
             // black and only the ambient term ever reached the screen. That
             // term is all the pass computes now, as an unlit pass.
+            // The ambient term was glstate_lightmodel_ambient, which Built-in
+            // set to half the scene's ambient colour (UNITY_LIGHTMODEL_AMBIENT
+            // is twice it) and URP never sets. URP does set unity_AmbientSky
+            // to the scene's ambient colour for every camera.
             v2f vert(appdata v)
             {
 				half4 var4;
-				var4.xyz = (_Color.xyz * glstate_lightmodel_ambient.xyz);
+				var4.xyz = (_Color.xyz * (unity_AmbientSky.xyz * 0.5));
 				var4.w = _Color.w;
 				v2f o;
 				o.vertex = UnityObjectToClipPos(v.vertex);
