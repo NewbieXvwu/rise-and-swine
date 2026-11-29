@@ -1,12 +1,8 @@
-﻿using UnityEngine;
+using UnityEngine;
 
+// Used to draw an "Open Cheats" button in the corner of the main menu. The
+// debug menu is now opened from the Developer section of the settings screen
+// (DesktopSettingsPanel); the component stays because scenes reference it.
 public class ProgressResetButton : MonoBehaviour
 {
-	private void OnGUI()
-	{
-		if ((Singleton<BuildCustomizationLoader>.Instance.CheatsEnabled || Singleton<BuildCustomizationLoader>.Instance.LessCheats) && GUI.Button(new Rect(0f, 80f, 120f, 100f), DebugText.T("Open Cheats")))
-		{
-			Singleton<GameManager>.Instance.LoadCheatsPanel();
-		}
-	}
 }
