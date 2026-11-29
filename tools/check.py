@@ -18,7 +18,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Folders whose contents are generated and never committed, but whose own
 # .meta files are.
 GENERATED_FOLDERS = {
-    "Assets/AssetBundles",
     "Assets/StreamingAssets/AssetBundles",
 }
 
