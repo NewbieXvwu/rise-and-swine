@@ -1,11 +1,6 @@
-// Desktop presentation passes used by DesktopGraphicsPipeline.cs.
-//
-// Pass 0: 4-tap box downsample for the supersampled (SSAA) frame. Each bilinear
-//         tap sits a quarter of a destination pixel off-centre, so the four taps
-//         together average the full footprint of the destination pixel for any
-//         scale up to 2x (exactly a 4x4 box at 2x). No history, no temporal blur.
-// Pass 1: AMD FidelityFX Super Resolution 1.0 RCAS (Robust Contrast Adaptive
-//         Sharpening), RCAS only: no EASU, no scaling.
+// Presentation pass used by DesktopGraphicsPipeline.cs: AMD FidelityFX Super
+// Resolution 1.0 RCAS (Robust Contrast Adaptive Sharpening), RCAS only: no
+// EASU, no scaling.
 //
 // The RCAS code below is a line-by-line port of FsrRcasF() (32-bit, non-packed
 // path, FSR_RCAS_DENOISE and FSR_RCAS_PASSTHROUGH_ALPHA not defined) and of the
@@ -40,32 +35,7 @@ Shader "Hidden/RiseAndSwine/DesktopPost" {
 		ZWrite Off
 		ZTest Always
 
-		// Pass 0: SSAA resolve (4-tap box downsample).
-		Pass {
-			CGPROGRAM
-			#pragma vertex vert_img
-			#pragma fragment frag
-			#include "UnityCG.cginc"
-
-			sampler2D _MainTex;
-			// xy: a quarter of a destination pixel, in source UV units.
-			float4 _RS_DownsampleOffset;
-
-			fixed4 frag(v2f_img i) : SV_Target
-			{
-				float2 o = _RS_DownsampleOffset.xy;
-				fixed4 c = tex2D(_MainTex, i.uv + float2(-o.x, -o.y));
-				c += tex2D(_MainTex, i.uv + float2( o.x, -o.y));
-				c += tex2D(_MainTex, i.uv + float2(-o.x,  o.y));
-				c += tex2D(_MainTex, i.uv + float2( o.x,  o.y));
-				c *= 0.25;
-				c.a = 1.0;
-				return c;
-			}
-			ENDCG
-		}
-
-		// Pass 1: FSR 1.0 RCAS.
+		// FSR 1.0 RCAS.
 		Pass {
 			CGPROGRAM
 			#pragma vertex vert_img
@@ -97,9 +67,17 @@ Shader "Hidden/RiseAndSwine/DesktopPost" {
 
 			// FsrRcasLoadF(): the source has point filtering and the same size as
 			// the destination, so this is an exact texel fetch (clamped at edges).
+			// The source is a same-size copy of the camera target. Should a
+			// command-buffer blit not fill in _MainTex_TexelSize, fall back to the
+			// camera's pixel size.
+			float4 RcasTexelSize()
+			{
+				return (_MainTex_TexelSize.z > 0.0) ? _MainTex_TexelSize : float4(1.0 / _ScreenParams.xy, _ScreenParams.xy);
+			}
+
 			float4 FsrRcasLoadF(int2 p)
 			{
-				float2 uv = (float2(p) + 0.5) * _MainTex_TexelSize.xy;
+				float2 uv = (float2(p) + 0.5) * RcasTexelSize().xy;
 				return tex2Dlod(_MainTex, float4(uv, 0.0, 0.0));
 			}
 
@@ -150,12 +128,17 @@ Shader "Hidden/RiseAndSwine/DesktopPost" {
 				// Immediate constants for peak range.
 				float2 peakC = float2(1.0, -1.0 * 4.0);
 				// Limiters, these need to be high precision RCPs.
-				float hitMinR = min(mn4R, eR) * ARcpF1(4.0 * mx4R);
-				float hitMinG = min(mn4G, eG) * ARcpF1(4.0 * mx4G);
-				float hitMinB = min(mn4B, eB) * ARcpF1(4.0 * mx4B);
-				float hitMaxR = (peakC.x - max(mx4R, eR)) * ARcpF1(4.0 * mn4R + peakC.y);
-				float hitMaxG = (peakC.x - max(mx4G, eG)) * ARcpF1(4.0 * mn4G + peakC.y);
-				float hitMaxB = (peakC.x - max(mx4B, eB)) * ARcpF1(4.0 * mn4B + peakC.y);
+				// Deviation from AMD: the denominators are kept away from zero.
+				// A black ring (mx4 = 0) or a white one (mn4 = 1) gives 0 * inf
+				// = NaN otherwise, and Metal's fast math does not let min/max
+				// drop NaN. The numerator is 0 in exactly those cases, so the
+				// result (0) matches the limit.
+				float hitMinR = min(mn4R, eR) * ARcpF1(max(4.0 * mx4R, 1.0e-5));
+				float hitMinG = min(mn4G, eG) * ARcpF1(max(4.0 * mx4G, 1.0e-5));
+				float hitMinB = min(mn4B, eB) * ARcpF1(max(4.0 * mx4B, 1.0e-5));
+				float hitMaxR = (peakC.x - max(mx4R, eR)) * ARcpF1(min(4.0 * mn4R + peakC.y, -1.0e-5));
+				float hitMaxG = (peakC.x - max(mx4G, eG)) * ARcpF1(min(4.0 * mn4G + peakC.y, -1.0e-5));
+				float hitMaxB = (peakC.x - max(mx4B, eB)) * ARcpF1(min(4.0 * mn4B + peakC.y, -1.0e-5));
 				float lobeR = max(-hitMinR, hitMaxR);
 				float lobeG = max(-hitMinG, hitMaxG);
 				float lobeB = max(-hitMinB, hitMaxB);
@@ -169,7 +152,7 @@ Shader "Hidden/RiseAndSwine/DesktopPost" {
 
 			fixed4 frag(v2f_img i) : SV_Target
 			{
-				uint2 ip = uint2(floor(i.uv * _MainTex_TexelSize.zw));
+				uint2 ip = uint2(floor(i.uv * RcasTexelSize().zw));
 				float r, g, b;
 				FsrRcasF(r, g, b, ip, _RS_RcasCon);
 				return fixed4(r, g, b, 1.0);

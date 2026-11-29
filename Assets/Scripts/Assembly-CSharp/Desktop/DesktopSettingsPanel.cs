@@ -166,28 +166,6 @@ public class DesktopSettingsPanel : MonoBehaviour
 			"4x",
 			"8x"
 		});
-		GraphicsOptions.Ssaa = this.Toggle(this.T("超采样 (SSAA)：消除透明边缘锯齿", "Supersampling (SSAA): smooth sprite edges"), GraphicsOptions.Ssaa);
-		if (GraphicsOptions.Ssaa)
-		{
-			int num = 1;
-			for (int i = 0; i < GraphicsOptions.SsaaScaleChoices.Length; i++)
-			{
-				if (Mathf.Approximately(GraphicsOptions.SsaaScaleChoices[i], GraphicsOptions.SsaaScale))
-				{
-					num = i;
-				}
-			}
-			int num2 = this.Toolbar(this.T("    渲染倍率", "    Render scale"), num, new string[] { "1.25x", "1.5x", "2x" });
-			GraphicsOptions.SsaaScale = GraphicsOptions.SsaaScaleChoices[num2];
-			if (DesktopGraphicsPipeline.Instance != null && DesktopGraphicsPipeline.Instance.IsActive)
-			{
-				float effectiveScale = DesktopGraphicsPipeline.Instance.EffectiveScale;
-				if (effectiveScale + 0.01f < GraphicsOptions.SsaaScale)
-				{
-					GUILayout.Label(string.Format(this.T("    此分辨率下限制为 {0:0.00}x", "    Limited to {0:0.00}x at this resolution"), effectiveScale), this.m_hintStyle);
-				}
-			}
-		}
 		GraphicsOptions.Rcas = this.Toggle(this.T("AMD FSR 1.0 RCAS 锐化", "AMD FSR 1.0 RCAS sharpening"), GraphicsOptions.Rcas);
 		if (GraphicsOptions.Rcas)
 		{

@@ -13,8 +13,6 @@ public static class GraphicsOptions
 
 	public static readonly int[] MsaaChoices = new int[] { 0, 2, 4, 8 };
 
-	public static readonly float[] SsaaScaleChoices = new float[] { 1.25f, 1.5f, 2f };
-
 	// 0 = follow the display's refresh rate.
 	public static readonly int[] FrameRateCapChoices = new int[] { 0, 30, 60, 120 };
 
@@ -29,18 +27,6 @@ public static class GraphicsOptions
 	{
 		get { return GraphicsOptions.SnapMsaa(GraphicsOptions.s_msaa.Value); }
 		set { GraphicsOptions.s_msaa.Value = GraphicsOptions.SnapMsaa(value); }
-	}
-
-	public static bool Ssaa
-	{
-		get { return GraphicsOptions.s_ssaa.Value; }
-		set { GraphicsOptions.s_ssaa.Value = value; }
-	}
-
-	public static float SsaaScale
-	{
-		get { return Mathf.Clamp(GraphicsOptions.s_ssaaScale.Value, 1f, 2f); }
-		set { GraphicsOptions.s_ssaaScale.Value = Mathf.Clamp(value, 1f, 2f); }
 	}
 
 	public static bool Rcas
@@ -194,13 +180,6 @@ public static class GraphicsOptions
 
 	private static readonly Option<int> s_msaa = new Option<int>("rs_gfx_msaa", 4);
 
-	// Supersampling defaults to on for desktops. On phones the panel is already
-	// ~460 ppi, so 1.5x supersampling is invisible while costing battery and heat;
-	// it stays available but starts off there.
-	private static readonly Option<bool> s_ssaa = new Option<bool>("rs_gfx_ssaa", DeviceInfo.IsDesktop);
-
-	private static readonly Option<float> s_ssaaScale = new Option<float>("rs_gfx_ssaa_scale", 1.5f);
-
 	// RCAS restores detail lost when the art (drawn for 768 px tall screens)
 	// is magnified. On tablets (~260 ppi, ~2.7x magnification on a 13" iPad)
 	// that blur is visible and sharpening pays off. On ~460 ppi phones the
@@ -229,8 +208,6 @@ public static class GraphicsOptions
 	private static readonly IOption[] s_all = new IOption[]
 	{
 		GraphicsOptions.s_msaa,
-		GraphicsOptions.s_ssaa,
-		GraphicsOptions.s_ssaaScale,
 		GraphicsOptions.s_rcas,
 		GraphicsOptions.s_rcasStops,
 		GraphicsOptions.s_bicubic,

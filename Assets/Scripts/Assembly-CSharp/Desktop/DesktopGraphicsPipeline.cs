@@ -1,40 +1,32 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
-// Applies GraphicsOptions at run time: MSAA, supersampling (SSAA), AMD FSR 1.0
-// RCAS sharpening, the bicubic sprite keyword, VSync / frame-rate cap, rigidbody
-// interpolation and the cartoon cursor. Created automatically on start-up.
+// Applies GraphicsOptions at run time: MSAA, AMD FSR 1.0 RCAS sharpening, the
+// bicubic sprite keyword, VSync / frame-rate cap, rigidbody interpolation and
+// the cartoon cursor. Created automatically on start-up.
 //
-// How SSAA / RCAS work without breaking input:
-// Every game camera keeps targetTexture == null for the whole player loop, so
-// Camera.ScreenToWorldPoint / ScreenPointToRay (GuiManager.RayCast, drag & drop,
-// building grid...) keep using exact screen coordinates. Only while rendering,
-// from Camera.onPreCull until the frame is presented, are the cameras pointed at
-// one shared off-screen target (scaled by the SSAA factor, with MSAA). A
-// presenter camera that renders last resolves that target to the screen
-// (4-tap box downsample + RCAS), and the original targets are restored before
-// any script runs again. There is no history buffer, so no temporal smearing.
+// How RCAS is applied: the game cameras render to the screen exactly as
+// before and never change their target, so screen-to-world input is
+// untouched. A presenter camera renders after all of them (it draws nothing
+// itself); a command buffer at its AfterEverything event copies the finished
+// frame into a temporary texture and draws it back through the RCAS pass.
+// IMGUI (settings panel, cheats) is drawn afterwards and stays unsharpened.
+//
+// An earlier version pointed every camera at a shared off-screen target from
+// Camera.onPreCull (for supersampling as well). On Unity 6.6 / Metal that
+// left the whole frame black except IMGUI, so it was removed together with
+// SSAA, whose 1.5x render scale is not visible on Retina panels anyway.
 public class DesktopGraphicsPipeline : MonoBehaviour
 {
 	public static DesktopGraphicsPipeline Instance { get; private set; }
 
-	// True while frames go through the off-screen target.
+	// True while frames go through the RCAS pass.
 	public bool IsActive
 	{
 		get
 		{
 			return this.m_active;
-		}
-	}
-
-	// Size of the off-screen target relative to the screen (1 when SSAA is off).
-	public float EffectiveScale
-	{
-		get
-		{
-			return (!this.m_active || this.m_target == null || Screen.width <= 0) ? 1f : ((float)this.m_target.width / (float)Screen.width);
 		}
 	}
 
@@ -67,11 +59,15 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 	{
 		DesktopGraphicsPipeline.Instance = this;
 		this.m_presenter = base.gameObject.AddComponent<Camera>();
+		// Draws nothing of its own: it only culls an unused layer (an empty
+		// mask could let the camera be skipped) and keeps what is on screen.
+		// MSAA is allowed so that it renders straight into the back buffer
+		// instead of an intermediate texture of its own.
 		this.m_presenter.clearFlags = CameraClearFlags.Nothing;
-		this.m_presenter.cullingMask = 0;
+		this.m_presenter.cullingMask = 1 << PresenterLayer;
 		this.m_presenter.depth = 10000f;
 		this.m_presenter.orthographic = true;
-		this.m_presenter.allowMSAA = false;
+		this.m_presenter.allowMSAA = true;
 		this.m_presenter.allowHDR = false;
 		this.m_presenter.useOcclusionCulling = false;
 		this.m_presenter.enabled = false;
@@ -80,28 +76,31 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 		{
 			this.m_material = new Material(shader);
 			this.m_material.hideFlags = HideFlags.HideAndDontSave;
+			this.m_command = new CommandBuffer();
+			this.m_command.name = "RS RCAS";
+			this.m_command.GetTemporaryRT(FrameId, -1, -1, 0, FilterMode.Point, RenderTextureFormat.Default);
+			this.m_command.Blit(BuiltinRenderTextureType.CameraTarget, FrameId);
+			this.m_command.Blit(FrameId, BuiltinRenderTextureType.CameraTarget, this.m_material, 0);
+			this.m_command.ReleaseTemporaryRT(FrameId);
+			this.m_presenter.AddCommandBuffer(CameraEvent.AfterEverything, this.m_command);
 		}
 		else
 		{
-			Debug.LogWarning("Hidden/RiseAndSwine/DesktopPost is missing or unsupported; SSAA and RCAS are disabled.");
+			Debug.LogWarning("Hidden/RiseAndSwine/DesktopPost is missing or unsupported; RCAS is disabled.");
 		}
 	}
 
 	private void OnEnable()
 	{
-		Camera.onPreCull += this.HandlePreCull;
 		GraphicsOptions.Changed += this.HandleOptionsChanged;
 		SceneManager.sceneLoaded += this.HandleSceneLoaded;
-		base.StartCoroutine(this.RestoreAtEndOfFrame());
 		this.m_optionsDirty = true;
 	}
 
 	private void OnDisable()
 	{
-		Camera.onPreCull -= this.HandlePreCull;
 		GraphicsOptions.Changed -= this.HandleOptionsChanged;
 		SceneManager.sceneLoaded -= this.HandleSceneLoaded;
-		this.RestoreCameraTargets();
 		this.SetActive(false);
 	}
 
@@ -121,7 +120,10 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 
 	private void OnDestroy()
 	{
-		this.ReleaseTarget();
+		if (this.m_command != null)
+		{
+			this.m_command.Release();
+		}
 		if (this.m_material != null)
 		{
 			UnityEngine.Object.Destroy(this.m_material);
@@ -163,7 +165,7 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 			this.m_interpolationDirty = false;
 			DesktopGraphicsPipeline.ApplyRigidbodyInterpolation();
 		}
-		this.UpdateTarget();
+		this.UpdatePresenter();
 	}
 
 	// Options that do not depend on the screen size.
@@ -246,59 +248,16 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 		}
 	}
 
-	private void UpdateTarget()
+	private void UpdatePresenter()
 	{
-		bool flag = this.m_material != null && (GraphicsOptions.Ssaa || GraphicsOptions.Rcas) && Screen.width > 0 && Screen.height > 0;
-		int msaa = GraphicsOptions.Msaa;
-		if (!flag)
+		this.SetBackbufferMsaa(GraphicsOptions.Msaa);
+		bool active = this.m_material != null && GraphicsOptions.Rcas && Screen.width > 0 && Screen.height > 0;
+		if (active)
 		{
-			this.SetActive(false);
-			this.SetBackbufferMsaa(msaa);
-			return;
+			// FsrRcasCon(): sharpness in stops -> linear (exp2(-stops)).
+			this.m_material.SetFloat(RcasConId, Mathf.Pow(2f, -GraphicsOptions.RcasStops));
 		}
-		int num;
-		int num2;
-		this.ComputeTargetSize(out num, out num2);
-		int num3 = Mathf.Max(1, msaa);
-		RenderTextureDescriptor desc = new RenderTextureDescriptor(num, num2, RenderTextureFormat.Default, 24);
-		desc.msaaSamples = num3;
-		num3 = Mathf.Max(1, SystemInfo.GetRenderTextureSupportedMSAASampleCount(desc));
-		if (this.m_target == null || this.m_target.width != num || this.m_target.height != num2 || this.m_target.antiAliasing != num3)
-		{
-			this.ReleaseTarget();
-			this.m_target = new RenderTexture(num, num2, 24, RenderTextureFormat.Default, RenderTextureReadWrite.Default);
-			this.m_target.name = "RS Frame";
-			this.m_target.antiAliasing = num3;
-			this.m_target.filterMode = FilterMode.Bilinear;
-			this.m_target.wrapMode = TextureWrapMode.Clamp;
-			this.m_target.useMipMap = false;
-			this.m_target.autoGenerateMips = false;
-			if (!this.m_target.Create())
-			{
-				Debug.LogWarning("Could not create the supersampling target; SSAA and RCAS are disabled.");
-				this.ReleaseTarget();
-				this.SetActive(false);
-				this.SetBackbufferMsaa(msaa);
-				return;
-			}
-		}
-		// The game is drawn into the off-screen target, so MSAA lives there.
-		this.SetBackbufferMsaa(0);
-		this.SetActive(true);
-	}
-
-	private void ComputeTargetSize(out int width, out int height)
-	{
-		float num = (!GraphicsOptions.Ssaa) ? 1f : GraphicsOptions.SsaaScale;
-		float num2 = (float)Screen.width;
-		float num3 = (float)Screen.height;
-		// Keep the target within a sane pixel budget (and the GPU texture limit):
-		// 1.5x on a 16" MacBook Pro fits, a 5K/6K display gets a smaller factor.
-		float num4 = Mathf.Sqrt(MaxTargetPixels / (num2 * num3));
-		float num5 = (float)SystemInfo.maxTextureSize / Mathf.Max(num2, num3);
-		num = Mathf.Max(1f, Mathf.Min(num, Mathf.Min(num4, num5)));
-		width = Mathf.Max(1, Mathf.RoundToInt(num2 * num));
-		height = Mathf.Max(1, Mathf.RoundToInt(num3 * num));
+		this.SetActive(active);
 	}
 
 	private void SetBackbufferMsaa(int samples)
@@ -322,101 +281,12 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 		}
 		this.m_active = active;
 		this.m_presenter.enabled = active;
-		if (!active)
-		{
-			this.RestoreCameraTargets();
-			this.ReleaseTarget();
-		}
 	}
 
-	private void ReleaseTarget()
-	{
-		if (this.m_target != null)
-		{
-			this.RestoreCameraTargets();
-			this.m_target.Release();
-			UnityEngine.Object.Destroy(this.m_target);
-			this.m_target = null;
-		}
-	}
+	// Last layer, which the project leaves unnamed and unused.
+	private const int PresenterLayer = 31;
 
-	private void HandlePreCull(Camera camera)
-	{
-		if (!this.m_active || this.m_target == null || camera == this.m_presenter || camera.cameraType != CameraType.Game || camera.targetTexture != null)
-		{
-			return;
-		}
-		camera.targetTexture = this.m_target;
-		this.m_redirected.Add(camera);
-	}
-
-	private void RestoreCameraTargets()
-	{
-		for (int i = 0; i < this.m_redirected.Count; i++)
-		{
-			Camera camera = this.m_redirected[i];
-			if (camera != null && camera.targetTexture == this.m_target)
-			{
-				camera.targetTexture = null;
-			}
-		}
-		this.m_redirected.Clear();
-	}
-
-	// Safety net in case the presenter did not render this frame.
-	private IEnumerator RestoreAtEndOfFrame()
-	{
-		WaitForEndOfFrame wait = new WaitForEndOfFrame();
-		for (;;)
-		{
-			yield return wait;
-			this.RestoreCameraTargets();
-		}
-	}
-
-	private void OnRenderImage(RenderTexture source, RenderTexture destination)
-	{
-		this.RestoreCameraTargets();
-		if (!this.m_active || this.m_target == null || this.m_material == null)
-		{
-			Graphics.Blit(source, destination);
-			return;
-		}
-		int width = source.width;
-		int height = source.height;
-		RenderTexture renderTexture = this.m_target;
-		RenderTexture renderTexture2 = null;
-		if (this.m_target.width != width || this.m_target.height != height)
-		{
-			renderTexture2 = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.Default, RenderTextureReadWrite.Default);
-			renderTexture2.filterMode = FilterMode.Point;
-			this.m_material.SetVector(DownsampleOffsetId, new Vector4(0.25f / (float)width, 0.25f / (float)height, 0f, 0f));
-			Graphics.Blit(this.m_target, renderTexture2, this.m_material, 0);
-			renderTexture = renderTexture2;
-		}
-		if (GraphicsOptions.Rcas)
-		{
-			// FsrRcasCon(): sharpness in stops -> linear (exp2(-stops)).
-			FilterMode filterMode = renderTexture.filterMode;
-			renderTexture.filterMode = FilterMode.Point;
-			this.m_material.SetFloat(RcasConId, Mathf.Pow(2f, -GraphicsOptions.RcasStops));
-			Graphics.Blit(renderTexture, destination, this.m_material, 1);
-			renderTexture.filterMode = filterMode;
-		}
-		else
-		{
-			Graphics.Blit(renderTexture, destination);
-		}
-		if (renderTexture2 != null)
-		{
-			RenderTexture.ReleaseTemporary(renderTexture2);
-		}
-	}
-
-	// ~1.5x of a 3456x2234 (16" MacBook Pro) panel.
-	private const float MaxTargetPixels = 17500000f;
-
-	private static readonly int DownsampleOffsetId = Shader.PropertyToID("_RS_DownsampleOffset");
+	private static readonly int FrameId = Shader.PropertyToID("_RS_Frame");
 
 	private static readonly int RcasConId = Shader.PropertyToID("_RS_RcasCon");
 
@@ -424,7 +294,7 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 
 	private Material m_material;
 
-	private RenderTexture m_target;
+	private CommandBuffer m_command;
 
 	private bool m_active;
 
@@ -440,5 +310,4 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 
 	private bool m_localeApplied;
 
-	private readonly List<Camera> m_redirected = new List<Camera>();
 }
