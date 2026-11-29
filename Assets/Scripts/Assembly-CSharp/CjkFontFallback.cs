@@ -9,8 +9,8 @@ using UnityEngine.SceneManagement;
 // list on Apple platforms reaches a Japanese font (Hiragino) first, which draws
 // many shared Han characters in their Japanese forms (直, 骨, 写, 角...) and gives
 // Chinese text the wrong look. This adds the right OS fonts for the current
-// locale, in order, to every dynamic font and to the IMGUI skin (cheats,
-// settings panel).
+// locale, in order, to every dynamic font. (The settings screen and the debug
+// menu use UI Toolkit with explicit font fallbacks; see RuntimeUi.)
 public static class CjkFontFallback
 {
 	public static string[] OSFontNames(string locale)
@@ -40,39 +40,6 @@ public static class CjkFontFallback
 		foreach (Font font in Resources.FindObjectsOfTypeAll<Font>())
 		{
 			CjkFontFallback.AddFallbacks(font, names);
-		}
-	}
-
-	// Gives the IMGUI skin (cheats, settings panel) the game's font for the
-	// current locale, which carries the bundled CJK fonts as fallbacks, or
-	// Unity's built-in font before the localizer is up. Never a font from
-	// Font.CreateDynamicFontFromOSFont: in Unity 6.6 it makes IMGUI draw every
-	// label with the text laid out last, so all buttons showed the FPS counter.
-	public static void ApplyToSkin(GUISkin skin)
-	{
-		if (skin == null)
-		{
-			return;
-		}
-		Font gameFont = null;
-		if (Singleton<Localizer>.IsInstantiated())
-		{
-			gameFont = Singleton<Localizer>.Instance.GetFont(Singleton<Localizer>.Instance.CurrentLocale);
-		}
-		if (gameFont != null && skin.font != gameFont)
-		{
-			skin.font = gameFont;
-		}
-		if (skin.font == null)
-		{
-			skin.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-		}
-		string locale = CjkFontFallback.CurrentLocale();
-		if (skin.font != CjkFontFallback.s_skinFont || locale != CjkFontFallback.s_skinLocale)
-		{
-			CjkFontFallback.s_skinFont = skin.font;
-			CjkFontFallback.s_skinLocale = locale;
-			CjkFontFallback.AddFallbacks(skin.font, CjkFontFallback.OSFontNames(locale));
 		}
 	}
 
@@ -125,7 +92,5 @@ public static class CjkFontFallback
 
 	private static string s_locale;
 
-	private static Font s_skinFont;
 
-	private static string s_skinLocale;
 }
