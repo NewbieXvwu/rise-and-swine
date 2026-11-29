@@ -39,7 +39,8 @@ public class NetworkManager : Singleton<NetworkManager>
 		{
 			return;
 		}
-		if (Time.realtimeSinceStartup - this.lastCheck < NetworkManager.MinimumInterval)
+		// lastCheck is negative until the first check has finished.
+		if (this.lastCheck >= 0f && Time.realtimeSinceStartup - this.lastCheck < NetworkManager.MinimumInterval)
 		{
 			OnResponse(this.connected);
 			return;
@@ -62,7 +63,7 @@ public class NetworkManager : Singleton<NetworkManager>
 		{
 			return;
 		}
-		if (Time.realtimeSinceStartup - this.lastCheck < NetworkManager.UpdateInterval)
+		if (this.lastCheck >= 0f && Time.realtimeSinceStartup - this.lastCheck < NetworkManager.UpdateInterval)
 		{
 			return;
 		}
