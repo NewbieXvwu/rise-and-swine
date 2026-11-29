@@ -17,7 +17,7 @@ public class Frame : BasePart
 	{
 		if (this.m_enclosedPart)
 		{
-			FixedJoint fixedJoint = this.m_enclosedPart.gameObject.AddComponent<FixedJoint>();
+			FixedJoint fixedJoint = this.m_enclosedPart.gameObject.AddJoint<FixedJoint>();
 			fixedJoint.connectedBody = base.rigidbody;
 			float breakForce = base.contraption.GetJointConnectionStrength(this.GetJointConnectionStrength()) + base.contraption.GetJointConnectionStrength(this.m_enclosedPart.GetJointConnectionStrength());
 			fixedJoint.breakForce = breakForce;
