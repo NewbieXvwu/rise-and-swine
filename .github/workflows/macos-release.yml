@@ -95,17 +95,26 @@ jobs:
             ditto -c -k --sequesterRsrc --keepParent "$app" "dist/rise-and-swine-macos-$variant.zip"
           done
 
+      # One artifact per variant, so a manual run's build can be downloaded
+      # without the other app.
       - uses: actions/upload-artifact@v7.0.2
         with:
-          name: macos-release
-          path: dist/*.zip
+          name: macos-arm64
+          path: dist/rise-and-swine-macos-arm64.zip
+          if-no-files-found: error
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: macos-arm64-m5
+          path: dist/rise-and-swine-macos-arm64-m5.zip
           if-no-files-found: error
           compression-level: 0
 
   publish:
     name: Publish GitHub Release
     needs: build
-    # Manual runs on other branches only build (the apps stay a workflow artifact).
+    # Manual runs on other branches only build (the apps stay workflow artifacts).
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -113,7 +122,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8.0.2
         with:
-          name: macos-release
+          pattern: macos-arm64*
+          merge-multiple: true
           path: dist
 
       - name: Publish both archives
