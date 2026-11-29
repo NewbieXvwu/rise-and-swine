@@ -4,7 +4,7 @@
 
 ## What this project is
 
-A maintained fork of a decompiled Bad Piggies 2.3.6. It is on Unity 6 (Built-in Render Pipeline, IL2CPP) and ships Apple Silicon macOS and unsigned iOS builds. The goals, in priority order:
+A maintained fork of a decompiled Bad Piggies 2.3.6. It is on Unity 6 (Universal Render Pipeline, IL2CPP) and ships Apple Silicon macOS and unsigned iOS builds. The goals, in priority order:
 
 1. **The original game must feel exactly the same.** Physics behaviour is the core of the game. A behaviour regression is the worst kind of bug here, worse than slow or ugly code.
 2. Readable, modern code. A modder should be able to read the game's code the way people read Minecraft's.
@@ -21,7 +21,7 @@ A maintained fork of a decompiled Bad Piggies 2.3.6. It is on Unity 6 (Built-in 
 | `Assets/BundledAssets/` | Content shipped in AssetBundles, including level data (`*_data.bytes`). |
 | `Assets/Editor/` | Build scripts used by CI (`MacReleaseBuild`, `IosReleaseBuild`, `ReleaseBuildSteps`, `CreateAssetBundles`). |
 | `.github/` | CI workflows and the scripts that install Unity on macOS runners. |
-| `tools/` | Scripts that run without Unity: `check.py`, analysis scripts, texture upscaling. |
+| `tools/` | Scripts that run without Unity: `check.py`, analysis scripts, texture upscaling, the screenshot comparison (`tools/screenshots/`). |
 | `.claude/skills/` | Agent skills: Unity's own (`unity-cli`, `unity-pipeline`) and `write-notes-like-deepseek` for decision notes. Agents other than Claude can read the `SKILL.md` files there directly. |
 | `.agents/notes/` | Decision notes: why things are the way they are, and rejected alternatives. |
 
@@ -58,7 +58,6 @@ Unless a task explicitly says it changes behaviour:
 - `FindObjectsByType` without a `FindObjectsSortMode` argument is correct. The sort mode enum is obsolete from Unity 6.5.
 - `Camera.main` is cached by Unity since 2020.2.
 - `OnLevelWasLoaded()` in `IAPInterface` is that class's own method, not Unity's obsolete callback.
-- `TEXTCOORD1` in `curve.shader` is a typo only, with no effect.
 - `preserve="all"` in `Assets/link.xml` is intentional (reflection in `MethodCaller` and `ObjectDeserializer`).
 - `new WaitForSeconds`, `OverlapSphereNonAlloc`: not worth changing.
 
@@ -79,7 +78,7 @@ Unless a task explicitly says it changes behaviour:
 - Drive a running Editor with the `unity` CLI (`unity command ...`), always with `--project-path <full path of your own checkout>`. Never drive an Editor that has a different checkout open. Never run `unity command console clear`. See `.claude/skills/unity-cli/SKILL.md` and `.claude/skills/unity-pipeline/SKILL.md`.
 - Every new file or folder under `Assets/` needs a `.meta` file with a new random GUID (`uuid.uuid4().hex`). Never copy a `.meta` file from another asset. When you delete an asset, delete its `.meta` too.
 - Prefer letting Unity write scenes, prefabs and project settings. Hand-edit Unity YAML only for small, well-understood changes, and say so in your report.
-- Unity's Built-in Render Pipeline is removed in 7.0, the project is migrating to URP. Do not add new code that depends on BiRP-only APIs (`CameraEvent`, `OnRenderImage`, surface shaders, fixed-function shader syntax).
+- The project renders with URP (Universal Renderer, `Assets/Settings/Rendering/`, set up by `Assets/Editor/UrpMigration.cs`); Unity 7.0 removes the Built-in Render Pipeline. Do not add code or shaders that need Built-in (`CameraEvent`, `OnRenderImage`, surface shaders, fixed-function shader syntax, `LightMode` passes URP does not draw); `tools/check.py` looks for them. A camera that draws over another must be an Overlay camera in the other's stack, and a full-screen effect is a renderer feature. Check rendering changes with `tools/screenshots/` (see its README).
 
 ## Before every commit
 
