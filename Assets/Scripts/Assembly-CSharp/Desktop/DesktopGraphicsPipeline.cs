@@ -249,7 +249,7 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 		for (int i = 0; i < array.Length; i++)
 		{
 			Rigidbody rigidbody = array[i];
-			if (rigidbody.isKinematic || rigidbody.GetComponentInParent<LootWheelSpinner>() != null)
+			if (rigidbody.isKinematic || rigidbody.GetComponentInParent<LootWheel>(true) != null)
 			{
 				continue;
 			}
