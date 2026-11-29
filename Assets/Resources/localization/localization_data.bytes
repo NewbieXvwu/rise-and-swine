@@ -8292,6 +8292,30 @@ We also use your birthday and gender to analyze our playerbase demographics.</en
 		<ja-JP>あなたの結果はサーバーにアップロードされません。</ja-JP>
 	</text>
 	<text>
+		<text_id>CAKE_RACE_OFFLINE_NOTICE</text_id>
+		<description>Cake Race notice that the opponent is generated locally while offline</description>
+		<en-EN>Offline mode: opponents are generated locally.</en-EN>
+		<zh-TW>離線模式：對手在本機產生。</zh-TW>
+		<fr-FR>Mode hors ligne : les adversaires sont générés localement.</fr-FR>
+		<it-IT>Modalità offline: gli avversari sono generati localmente.</it-IT>
+		<de-DE>Offline-Modus: Gegner werden lokal erzeugt.</de-DE>
+		<es-ES>Modo sin conexión: los rivales se generan localmente.</es-ES>
+		<zh-CN>离线模式：对手为本地生成。</zh-CN>
+		<ja-JP>オフラインモード：対戦相手はローカルで生成されます。</ja-JP>
+	</text>
+	<text>
+		<text_id>CAKE_RACE_OFFLINE_OPPONENT</text_id>
+		<description>Name shown for the locally generated Cake Race opponent</description>
+		<en-EN>Offline rival</en-EN>
+		<zh-TW>離線對手</zh-TW>
+		<fr-FR>Rival hors ligne</fr-FR>
+		<it-IT>Rivale offline</it-IT>
+		<de-DE>Offline-Gegner</de-DE>
+		<es-ES>Rival sin conexión</es-ES>
+		<zh-CN>离线对手</zh-CN>
+		<ja-JP>オフラインの対戦相手</ja-JP>
+	</text>
+	<text>
 		<text_id>KING'S_FAVORITE_TITLE</text_id>
 		<description> </description>
 		<en-EN>King's Favorite</en-EN>
