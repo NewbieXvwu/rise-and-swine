@@ -58,7 +58,9 @@ public class KeyListener : Singleton<KeyListener>
 
 	private void Update()
 	{
-		if (!Singleton<GuiManager>.Instance.IsEnabled || DesktopSettingsPanel.IsOpen)
+		// No game shortcuts (F, S, Space...) while the settings screen is open or
+		// text is being typed into one of the UI Toolkit screens.
+		if (!Singleton<GuiManager>.Instance.IsEnabled || DesktopSettingsPanel.IsOpen || RuntimeUi.TextInputActive)
 		{
 			return;
 		}

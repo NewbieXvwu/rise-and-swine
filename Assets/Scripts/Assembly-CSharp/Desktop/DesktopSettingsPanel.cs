@@ -1,13 +1,16 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UIElements;
 
-// Lightweight IMGUI settings panel for the options in GraphicsOptions (graphics,
-// frame rate, audio, language, splash, cursor) plus a cheat sheet of the
-// desktop controls. It needs no prefab or atlas changes.
+// Settings screen for the options in GraphicsOptions (graphics, frame rate,
+// audio, language, cursor) plus the desktop controls. Built with UI Toolkit in
+// code, in the look of the game's own popups; it needs no prefab or atlas.
 //
 // Open it with Cmd+, (macOS) / Ctrl+, or F10, or with the button shown at the
-// bottom of the screen while the game's own Settings popup is open (which also
-// works on touch devices). While it is open the game receives no pointer,
-// keyboard or scroll input (see GuiManager, KeyListener and TrackpadInput).
+// bottom of the screen while the game's own Settings popup is open (the way in
+// on touch devices). While it is open the game receives no pointer, keyboard
+// or scroll input (see GuiManager, KeyListener and TrackpadInput).
 public class DesktopSettingsPanel : MonoBehaviour
 {
 	public static bool IsOpen { get; private set; }
@@ -20,24 +23,37 @@ public class DesktopSettingsPanel : MonoBehaviour
 		{
 			return true;
 		}
-		if (!DesktopSettingsPanel.s_entryVisible)
-		{
-			return false;
-		}
-		Rect rect = DesktopSettingsPanel.s_entryScreenRect;
-		return rect.Contains(new Vector2(screenPosition.x, (float)Screen.height - screenPosition.y));
+		return DesktopSettingsPanel.s_entryVisible && DesktopSettingsPanel.s_instance != null && RuntimeUi.Captures(DesktopSettingsPanel.s_instance.m_document, screenPosition);
 	}
 
 	public static void Open()
 	{
 		DesktopSettingsPanel.IsOpen = true;
 		TrackpadInput.Suppressed = true;
+		if (DesktopSettingsPanel.s_instance != null)
+		{
+			DesktopSettingsPanel.s_instance.m_dirty = true;
+		}
 	}
 
 	public static void Close()
 	{
 		DesktopSettingsPanel.IsOpen = false;
 		TrackpadInput.Suppressed = false;
+	}
+
+	private void Awake()
+	{
+		DesktopSettingsPanel.s_instance = this;
+		this.m_document = RuntimeUi.CreateDocument(base.gameObject, 900);
+	}
+
+	private void OnDestroy()
+	{
+		if (DesktopSettingsPanel.s_instance == this)
+		{
+			DesktopSettingsPanel.s_instance = null;
+		}
 	}
 
 	private void Update()
@@ -59,239 +75,523 @@ public class DesktopSettingsPanel : MonoBehaviour
 			DesktopSettingsPanel.Close();
 		}
 		DesktopSettingsPanel.s_entryVisible = !DesktopSettingsPanel.IsOpen && SettingsPopup.AnyOpen;
-		// IMGUI only sees touches as mouse events when touch-to-mouse simulation
-		// is on; the game turns it off, so enable it just while our UI is shown.
-		if (Input.touchSupported)
-		{
-			bool flag2 = DesktopSettingsPanel.IsOpen || DesktopSettingsPanel.s_entryVisible;
-			if (flag2 != this.m_simulatingMouse)
-			{
-				this.m_simulatingMouse = flag2;
-				Input.simulateMouseWithTouches = flag2;
-			}
-		}
+		this.Sync();
 	}
 
 	private void OnDisable()
 	{
 		DesktopSettingsPanel.Close();
 		DesktopSettingsPanel.s_entryVisible = false;
-		if (this.m_simulatingMouse)
-		{
-			this.m_simulatingMouse = false;
-			Input.simulateMouseWithTouches = false;
-		}
+		this.Sync();
 	}
 
-	private float UiScale()
+	// Builds or rebuilds the screen when what it shows changed, and keeps the
+	// scale and safe-area insets current (windows resize, phones rotate).
+	private void Sync()
 	{
-		float num = DisplayMetrics.PixelsPerPoint;
-		if (!DeviceInfo.IsDesktop && Screen.dpi > 0f)
-		{
-			num = Mathf.Max(1f, Screen.dpi / 160f);
-		}
-		// Never larger than what fits the window.
-		return Mathf.Max(0.5f, Mathf.Min(num, Mathf.Min((float)Screen.height / 620f, (float)Screen.width / 480f)));
-	}
-
-	private void OnGUI()
-	{
-		if (!DesktopSettingsPanel.IsOpen && !DesktopSettingsPanel.s_entryVisible)
+		if (this.m_document == null || this.m_document.rootVisualElement == null)
 		{
 			return;
 		}
-		CjkFontFallback.ApplyToSkin(GUI.skin);
-		this.EnsureStyles();
-		float num = this.UiScale();
-		GUI.matrix = Matrix4x4.Scale(new Vector3(num, num, 1f));
-		float num2 = (float)Screen.width / num;
-		float num3 = (float)Screen.height / num;
-		// Keep the button and the panel clear of the home indicator, the notch
-		// and rounded corners (Screen.safeArea has a bottom-left origin).
-		Rect safeArea = Screen.safeArea;
-		float safeBottom = Mathf.Max(0f, safeArea.yMin) / num;
-		float safeTop = Mathf.Max(0f, (float)Screen.height - safeArea.yMax) / num;
-		float safeSide = Mathf.Max(0f, Mathf.Max(safeArea.xMin, (float)Screen.width - safeArea.xMax)) / num;
-		if (!DesktopSettingsPanel.IsOpen)
+		bool flag = DesktopSettingsPanel.IsOpen || DesktopSettingsPanel.s_entryVisible;
+		string currentLocale = RuntimeUi.CurrentLocale;
+		if (currentLocale != this.m_locale)
 		{
-			Rect position = new Rect(num2 * 0.5f - 130f, num3 - safeBottom - 58f, 260f, 40f);
-			DesktopSettingsPanel.s_entryScreenRect = new Rect(position.x * num, position.y * num, position.width * num, position.height * num);
-			if (GUI.Button(position, this.T("⚙  画面、音频与操控…", "⚙  Graphics, audio & controls…"), this.m_buttonStyle))
-			{
-				DesktopSettingsPanel.Open();
-			}
-			GUI.matrix = Matrix4x4.identity;
+			this.m_dirty = true;
+		}
+		if (flag && (this.m_dirty || this.m_root == null))
+		{
+			this.Build(currentLocale);
+		}
+		if (this.m_root == null)
+		{
 			return;
 		}
-		GUI.Box(new Rect(0f, 0f, num2, num3), GUIContent.none, this.m_dimStyle);
-		float num4 = Mathf.Min(460f, num2 - 2f * safeSide - 20f);
-		float num5 = Mathf.Min(600f, num3 - safeTop - safeBottom - 20f);
-		Rect screenRect = new Rect((num2 - num4) * 0.5f, safeTop + (num3 - safeTop - safeBottom - num5) * 0.5f, num4, num5);
-		GUILayout.BeginArea(screenRect, this.m_panelStyle);
-		GUILayout.Label(this.T("画面、音频与操控", "Graphics, audio & controls"), this.m_titleStyle);
-		this.m_scroll = GUILayout.BeginScrollView(this.m_scroll, false, false);
-		this.DrawGraphics();
-		this.DrawPerformance();
-		this.DrawAudio();
-		this.DrawGeneral();
-		this.DrawControls();
-		GUILayout.EndScrollView();
-		GUILayout.Space(6f);
-		GUILayout.BeginHorizontal();
-		if (GUILayout.Button(this.T("恢复默认", "Reset to defaults"), this.m_buttonStyle))
+		float num = RuntimeUi.PointScale(360f, 300f);
+		if (this.m_document.panelSettings.scale != num)
+		{
+			this.m_document.panelSettings.scale = num;
+		}
+		Vector4 vector = RuntimeUi.SafeInsets(num);
+		this.m_root.style.paddingLeft = vector.x;
+		this.m_root.style.paddingTop = vector.y;
+		this.m_root.style.paddingRight = vector.z;
+		this.m_root.style.paddingBottom = vector.w;
+		RuntimeUi.SetVisible(this.m_root, flag);
+		RuntimeUi.SetVisible(this.m_backdrop, DesktopSettingsPanel.IsOpen);
+		RuntimeUi.SetVisible(this.m_frame, DesktopSettingsPanel.IsOpen);
+		RuntimeUi.SetVisible(this.m_entry, DesktopSettingsPanel.s_entryVisible);
+	}
+
+	// --- look ------------------------------------------------------------------
+
+	private static readonly Color Blue = new Color32(30, 143, 227, byte.MaxValue);
+
+	private static readonly Color BlueDark = new Color32(10, 79, 143, byte.MaxValue);
+
+	private static readonly Color BlueLight = new Color32(108, 203, byte.MaxValue, byte.MaxValue);
+
+	private static readonly Color Ink = new Color32(8, 52, 96, byte.MaxValue);
+
+	private static readonly Color Yellow = new Color32(byte.MaxValue, 222, 77, byte.MaxValue);
+
+	private static readonly Color ButtonYellow = new Color32(byte.MaxValue, 201, 60, byte.MaxValue);
+
+	private static readonly Color ButtonYellowEdge = new Color32(214, 154, 18, byte.MaxValue);
+
+	private static readonly Color Brown = new Color32(74, 44, 8, byte.MaxValue);
+
+	private UiTheme Theme(string locale)
+	{
+		return new UiTheme
+		{
+			font = RuntimeUi.GameFont(locale),
+			text = Color.white,
+			subtext = new Color32(206, 233, byte.MaxValue, byte.MaxValue),
+			textOutline = DesktopSettingsPanel.Ink,
+			textOutlineWidth = 0.18f,
+			card = new Color32(8, 70, 140, 110),
+			cardRadius = 18f,
+			accent = new Color32(123, 209, 63, byte.MaxValue),
+			accentEdge = new Color32(70, 150, 30, byte.MaxValue),
+			accentText = Color.white,
+			track = new Color32(9, 74, 138, byte.MaxValue),
+			trackText = new Color32(206, 233, byte.MaxValue, byte.MaxValue),
+			knob = Color.white,
+			controlHeight = 44f,
+			titleSize = 20f,
+			descriptionSize = 14f,
+			controlTextSize = 16f,
+			lip = 4f
+		};
+	}
+
+	// --- building ----------------------------------------------------------------
+
+	private void Build(string locale)
+	{
+		this.m_dirty = false;
+		this.m_locale = locale;
+		this.m_lang = DesktopSettingsPanel.LanguageIndex(locale);
+		UiTheme uitheme = this.Theme(locale);
+		this.m_theme = uitheme;
+		VisualElement rootVisualElement = this.m_document.rootVisualElement;
+		rootVisualElement.Clear();
+		rootVisualElement.pickingMode = PickingMode.Ignore;
+		RuntimeUi.Fill(rootVisualElement);
+		this.m_root = RuntimeUi.Box();
+		RuntimeUi.Fill(this.m_root);
+		this.m_root.style.unityFontDefinition = uitheme.font;
+		this.m_root.style.alignItems = Align.Center;
+		this.m_root.style.justifyContent = Justify.Center;
+		rootVisualElement.Add(this.m_root);
+		this.m_backdrop = RuntimeUi.Tappable(new Action(DesktopSettingsPanel.Close));
+		this.m_backdrop.style.position = Position.Absolute;
+		this.m_backdrop.style.left = -200f;
+		this.m_backdrop.style.top = -200f;
+		this.m_backdrop.style.right = -200f;
+		this.m_backdrop.style.bottom = -200f;
+		this.m_backdrop.style.backgroundColor = new Color(0f, 0.04f, 0.1f, 0.6f);
+		this.m_root.Add(this.m_backdrop);
+		this.m_frame = this.BuildPanel(uitheme);
+		this.m_root.Add(this.m_frame);
+		this.m_entry = this.BuildEntry(uitheme);
+		this.m_root.Add(this.m_entry);
+	}
+
+	private VisualElement BuildPanel(UiTheme theme)
+	{
+		// Dark outer rim, light inner rim, blue face: the game's popup frame.
+		VisualElement visualElement = new VisualElement();
+		visualElement.style.width = Length.Percent(100f);
+		visualElement.style.maxWidth = 680f;
+		visualElement.style.flexGrow = 1f;
+		visualElement.style.maxHeight = 640f;
+		visualElement.style.marginLeft = 10f;
+		visualElement.style.marginRight = 10f;
+		visualElement.style.marginTop = 10f;
+		visualElement.style.marginBottom = 10f;
+		visualElement.style.backgroundColor = DesktopSettingsPanel.BlueDark;
+		RuntimeUi.Radius(visualElement, 30f);
+		RuntimeUi.Padding(visualElement, 3f, 3f);
+		VisualElement visualElement2 = new VisualElement();
+		visualElement2.style.flexGrow = 1f;
+		visualElement2.style.backgroundColor = DesktopSettingsPanel.Blue;
+		RuntimeUi.Radius(visualElement2, 27f);
+		RuntimeUi.Border(visualElement2, 5f, DesktopSettingsPanel.BlueLight);
+		RuntimeUi.Padding(visualElement2, 12f, 14f);
+		visualElement2.style.overflow = Overflow.Hidden;
+		visualElement.Add(visualElement2);
+		VisualElement visualElement3 = RuntimeUi.Box();
+		visualElement3.style.flexDirection = FlexDirection.Row;
+		visualElement3.style.alignItems = Align.Center;
+		visualElement3.style.marginBottom = 10f;
+		visualElement3.style.paddingLeft = 6f;
+		Label label = UiControls.Title(theme, this.T("title"), 26f, Color.white);
+		label.style.flexGrow = 1f;
+		label.style.flexShrink = 1f;
+		RuntimeUi.Outline(label, 0.22f, DesktopSettingsPanel.Ink);
+		visualElement3.Add(label);
+		visualElement3.Add(DesktopSettingsPanel.CloseButton());
+		visualElement2.Add(visualElement3);
+		ScrollView scrollView = RuntimeUi.Scroller();
+		scrollView.contentContainer.style.paddingBottom = 4f;
+		this.AddGraphics(scrollView, theme);
+		this.AddSmoothness(scrollView, theme);
+		this.AddAudio(scrollView, theme);
+		this.AddGeneral(scrollView, theme);
+		this.AddControls(scrollView, theme);
+		this.AddDeveloper(scrollView, theme);
+		// Reset sits at the end of the list; closing is the red button (or a
+		// tap outside), as on the game's own popups.
+		VisualElement visualElement4 = UiControls.Pill(theme, this.T("reset"), DesktopSettingsPanel.ButtonYellow, DesktopSettingsPanel.ButtonYellowEdge, DesktopSettingsPanel.Brown, delegate()
 		{
 			GraphicsOptions.ResetToDefaults();
 			if (Singleton<Localizer>.IsInstantiated())
 			{
 				Singleton<Localizer>.Instance.SetLocaleOverride(string.Empty);
 			}
-		}
-		GUILayout.FlexibleSpace();
-		if (GUILayout.Button(this.T("完成", "Done"), this.m_buttonStyle, GUILayout.Width(120f)))
-		{
-			DesktopSettingsPanel.Close();
-		}
-		GUILayout.EndHorizontal();
-		GUILayout.EndArea();
-		GUI.matrix = Matrix4x4.identity;
+			this.m_dirty = true;
+		});
+		visualElement4.Q<Label>("text").style.unityTextOutlineWidth = 0f;
+		visualElement4.style.alignSelf = Align.Center;
+		visualElement4.style.marginTop = 16f;
+		visualElement4.style.marginBottom = 8f;
+		scrollView.Add(visualElement4);
+		visualElement2.Add(scrollView);
+		return visualElement;
 	}
 
-	private void DrawGraphics()
+	// Red round button with a white cross, as on the game's popups.
+	private static VisualElement CloseButton()
 	{
-		this.Header(this.T("画面", "Graphics"));
-		GraphicsOptions.Msaa = this.Choice(this.T("多重采样抗锯齿 (MSAA)", "Multisample anti-aliasing (MSAA)"), GraphicsOptions.Msaa, GraphicsOptions.MsaaChoices, new string[]
+		VisualElement visualElement = RuntimeUi.Tappable(new Action(DesktopSettingsPanel.Close));
+		visualElement.style.width = 44f;
+		visualElement.style.height = 44f;
+		visualElement.style.flexShrink = 0f;
+		RuntimeUi.Radius(visualElement, 22f);
+		visualElement.style.backgroundColor = (Color)new Color32(232, 52, 58, byte.MaxValue);
+		RuntimeUi.Border(visualElement, 3f, Color.white);
+		visualElement.style.alignItems = Align.Center;
+		visualElement.style.justifyContent = Justify.Center;
+		for (int i = 0; i < 2; i++)
 		{
-			this.T("关", "Off"),
-			"2x",
-			"4x",
-			"8x"
-		});
-		GraphicsOptions.Rcas = this.Toggle(this.T("AMD FSR 1.0 RCAS 锐化", "AMD FSR 1.0 RCAS sharpening"), GraphicsOptions.Rcas);
-		if (GraphicsOptions.Rcas)
+			VisualElement visualElement2 = new VisualElement();
+			visualElement2.pickingMode = PickingMode.Ignore;
+			visualElement2.style.position = Position.Absolute;
+			visualElement2.style.width = 22f;
+			visualElement2.style.height = 5f;
+			RuntimeUi.Radius(visualElement2, 2.5f);
+			visualElement2.style.backgroundColor = Color.white;
+			visualElement2.style.rotate = new Rotate((i != 0) ? -45f : 45f);
+			visualElement.Add(visualElement2);
+		}
+		UiControls.PressFeedback(visualElement);
+		return visualElement;
+	}
+
+	private VisualElement BuildEntry(UiTheme theme)
+	{
+		VisualElement visualElement = UiControls.Pill(theme, this.T("title"), theme.accent, theme.accentEdge, Color.white, new Action(DesktopSettingsPanel.Open));
+		visualElement.style.position = Position.Absolute;
+		visualElement.style.bottom = 12f;
+		visualElement.style.alignSelf = Align.Center;
+		RuntimeUi.Border(visualElement, 3f, Color.white);
+		visualElement.style.borderBottomWidth = 3f + theme.lip;
+		visualElement.style.borderBottomColor = theme.accentEdge;
+		return visualElement;
+	}
+
+	private void Section(VisualElement parent, UiTheme theme, string key)
+	{
+		Label label = UiControls.Title(theme, this.T(key), 21f, DesktopSettingsPanel.Yellow);
+		RuntimeUi.Outline(label, 0.22f, DesktopSettingsPanel.Ink);
+		label.style.marginTop = 12f;
+		label.style.marginBottom = 6f;
+		label.style.flexShrink = 0f;
+		label.style.marginLeft = 6f;
+		parent.Add(label);
+	}
+
+	private VisualElement Row(UiTheme theme, string key, VisualElement control)
+	{
+		return UiControls.Row(theme, this.T(key), this.T(key + "_d", false), control);
+	}
+
+	private static int Index(int[] values, int value)
+	{
+		for (int i = 0; i < values.Length; i++)
 		{
-			// The slider shows strength (right = sharper); RCAS itself takes stops.
-			float num3 = 1f - GraphicsOptions.RcasStops / GraphicsOptions.MaxRcasStops;
-			float num4 = this.Slider(this.T("    锐化强度", "    Strength"), num3, string.Format("{0:0}%", num3 * 100f));
-			if (Mathf.Abs(num4 - num3) > 0.0001f)
+			if (values[i] == value)
 			{
-				GraphicsOptions.RcasStops = (1f - num4) * GraphicsOptions.MaxRcasStops;
+				return i;
 			}
 		}
-		GraphicsOptions.Bicubic = this.Toggle(this.T("贴图双三次放大 (Catmull-Rom)", "Bicubic sprite magnification (Catmull-Rom)"), GraphicsOptions.Bicubic);
-		GraphicsOptions.SharpText = this.Toggle(this.T("高清文字（高分屏重新栅格化）", "Sharp text on high-DPI screens"), GraphicsOptions.SharpText);
+		return 0;
 	}
 
-	private void DrawPerformance()
+	private void AddGraphics(VisualElement parent, UiTheme theme)
 	{
-		this.Header(this.T("流畅度", "Smoothness"));
-		GraphicsOptions.PhysicsInterpolation = this.Toggle(this.T("物理插值（高刷屏更丝滑）", "Physics interpolation (smoother on 120 Hz)"), GraphicsOptions.PhysicsInterpolation);
+		this.Section(parent, theme, "graphics");
+		parent.Add(this.Row(theme, "msaa", new UiControls.Segmented(theme, new string[] { this.T("off"), "2x", "4x", "8x" }, DesktopSettingsPanel.Index(GraphicsOptions.MsaaChoices, GraphicsOptions.Msaa), delegate(int i)
+		{
+			GraphicsOptions.Msaa = GraphicsOptions.MsaaChoices[i];
+		})));
+		// The slider shows strength (right = sharper); RCAS itself takes stops.
+		VisualElement strength = this.Row(theme, "strength", new UiControls.Slider(theme, 1f - GraphicsOptions.RcasStops / GraphicsOptions.MaxRcasStops, null, delegate(float v)
+		{
+			GraphicsOptions.RcasStops = (1f - v) * GraphicsOptions.MaxRcasStops;
+		}));
+		parent.Add(this.Row(theme, "rcas", new UiControls.Switch(theme, GraphicsOptions.Rcas, delegate(bool on)
+		{
+			GraphicsOptions.Rcas = on;
+			RuntimeUi.SetVisible(strength, on);
+		})));
+		strength.style.marginLeft = 24f;
+		RuntimeUi.SetVisible(strength, GraphicsOptions.Rcas);
+		parent.Add(strength);
+		parent.Add(this.Row(theme, "bicubic", new UiControls.Switch(theme, GraphicsOptions.Bicubic, delegate(bool on)
+		{
+			GraphicsOptions.Bicubic = on;
+		})));
+		parent.Add(this.Row(theme, "sharptext", new UiControls.Switch(theme, GraphicsOptions.SharpText, delegate(bool on)
+		{
+			GraphicsOptions.SharpText = on;
+		})));
+	}
+
+	private void AddSmoothness(VisualElement parent, UiTheme theme)
+	{
+		this.Section(parent, theme, "smooth");
+		parent.Add(this.Row(theme, "interp", new UiControls.Switch(theme, GraphicsOptions.PhysicsInterpolation, delegate(bool on)
+		{
+			GraphicsOptions.PhysicsInterpolation = on;
+		})));
 		if (DeviceInfo.IsDesktop)
 		{
-			GraphicsOptions.VSync = this.Toggle(this.T("垂直同步 (VSync)", "VSync"), GraphicsOptions.VSync);
+			parent.Add(this.Row(theme, "vsync", new UiControls.Switch(theme, GraphicsOptions.VSync, delegate(bool on)
+			{
+				GraphicsOptions.VSync = on;
+			})));
 		}
-		GraphicsOptions.FrameRateCap = this.Choice(this.T("帧率上限", "Frame rate limit"), GraphicsOptions.FrameRateCap, GraphicsOptions.FrameRateCapChoices, new string[]
+		parent.Add(this.Row(theme, "fps", new UiControls.Segmented(theme, new string[] { this.T("display"), "30", "60", "120" }, DesktopSettingsPanel.Index(GraphicsOptions.FrameRateCapChoices, GraphicsOptions.FrameRateCap), delegate(int i)
 		{
-			this.T("跟随屏幕", "Display"),
-			"30",
-			"60",
-			"120"
-		});
+			GraphicsOptions.FrameRateCap = GraphicsOptions.FrameRateCapChoices[i];
+		})));
 	}
 
-	private void DrawAudio()
+	private void AddAudio(VisualElement parent, UiTheme theme)
 	{
-		this.Header(this.T("音频", "Audio"));
-		float musicVolume = GraphicsOptions.MusicVolume;
-		GraphicsOptions.MusicVolume = this.Slider(this.T("背景音乐", "Music"), musicVolume, string.Format("{0:0}%", musicVolume * 100f));
-		float sfxVolume = GraphicsOptions.SfxVolume;
-		GraphicsOptions.SfxVolume = this.Slider(this.T("音效", "Sound effects"), sfxVolume, string.Format("{0:0}%", sfxVolume * 100f));
+		this.Section(parent, theme, "audio");
+		parent.Add(this.Row(theme, "music", new UiControls.Slider(theme, GraphicsOptions.MusicVolume, null, delegate(float v)
+		{
+			GraphicsOptions.MusicVolume = v;
+		})));
+		parent.Add(this.Row(theme, "sfx", new UiControls.Slider(theme, GraphicsOptions.SfxVolume, null, delegate(float v)
+		{
+			GraphicsOptions.SfxVolume = v;
+		})));
 	}
 
-	private void DrawGeneral()
+	private void AddGeneral(VisualElement parent, UiTheme theme)
 	{
-		this.Header(this.T("通用", "General"));
+		this.Section(parent, theme, "general");
 		if (Singleton<Localizer>.IsInstantiated())
 		{
-			Localizer instance = Singleton<Localizer>.Instance;
-			string[] selectableLocales = instance.SelectableLocales;
-			string localeOverride = Localizer.LocaleOverride;
-			string[] array = new string[selectableLocales.Length + 1];
-			array[0] = this.T("跟随系统", "System");
-			int num = 0;
-			for (int i = 0; i < selectableLocales.Length; i++)
+			Localizer localizer = Singleton<Localizer>.Instance;
+			string[] locales = localizer.SelectableLocales;
+			string[] array = new string[locales.Length + 1];
+			array[0] = this.T("system");
+			int selected = 0;
+			for (int i = 0; i < locales.Length; i++)
 			{
-				array[i + 1] = DesktopSettingsPanel.LocaleName(selectableLocales[i]);
-				if (selectableLocales[i] == localeOverride)
+				array[i + 1] = DesktopSettingsPanel.LocaleName(locales[i]);
+				if (locales[i] == Localizer.LocaleOverride)
 				{
-					num = i + 1;
+					selected = i + 1;
 				}
 			}
-			GUILayout.Label(this.T("语言", "Language"), this.m_labelStyle);
-			int num2 = GUILayout.SelectionGrid(num, array, 3, this.m_toolbarStyle);
-			if (num2 != num)
+			UiControls.Segmented segmented = new UiControls.Segmented(theme, array, selected, delegate(int i)
 			{
-				instance.SetLocaleOverride((num2 != 0) ? selectableLocales[num2 - 1] : string.Empty);
+				// Rebuilt in the new language on the next frame.
+				localizer.SetLocaleOverride((i != 0) ? locales[i - 1] : string.Empty);
+			});
+			foreach (VisualElement visualElement in segmented.Children())
+			{
+				visualElement.style.flexBasis = Length.Percent(30f);
 			}
+			VisualElement visualElement2 = this.Row(theme, "language", segmented);
+			segmented.style.flexBasis = Length.Percent(100f);
+			segmented.style.flexShrink = 1f;
+			segmented.style.marginTop = 8f;
+			visualElement2.Add(segmented);
+			parent.Add(visualElement2);
 		}
 		if (DeviceInfo.IsDesktop)
 		{
-			GraphicsOptions.CartoonCursor = this.Toggle(this.T("使用游戏卡通光标", "Cartoon mouse cursor"), GraphicsOptions.CartoonCursor);
+			parent.Add(this.Row(theme, "cursor", new UiControls.Switch(theme, GraphicsOptions.CartoonCursor, delegate(bool on)
+			{
+				GraphicsOptions.CartoonCursor = on;
+			})));
 		}
 	}
 
-	private void DrawControls()
+	// Keyboard and trackpad shortcuts; touch devices have none to show.
+	private void AddControls(VisualElement parent, UiTheme theme)
 	{
 		if (!DeviceInfo.IsDesktop)
 		{
 			return;
 		}
-		this.Header(this.T("快捷操作", "Controls"));
-		string text = this.T("双指滑动：翻页 / 滚动列表 / 平移地图\n⌘ 或 ⌥ + 双指上下、双指捏合：缩放 · = / −：缩放\n⌥ 或 Ctrl + 点击/拖动：删除零件 · Q / E：翻转鼠标下的零件\nSpace：试飞（建造）/ 引擎（飞行） · 1–5：机关 · R：重新飞行\nF、⌃⌘F 或 Alt+Enter：全屏 · S：静音 · ⌘ , 或 F10：本面板", "Two-finger swipe: page / scroll lists / pan the map\n⌘ or ⌥ + two-finger scroll, pinch, = / −: zoom\n⌥ or Ctrl + click/drag: delete parts · Q / E: flip the part under the mouse\nSpace: launch (build) / engine (flight) · 1–5: gadgets · R: restart flight\nF, ⌃⌘F or Alt+Enter: full screen · S: mute · ⌘ , or F10: this panel");
-		GUILayout.Label(text, this.m_hintStyle);
-	}
-
-	private void Header(string text)
-	{
-		GUILayout.Space(8f);
-		GUILayout.Label(text, this.m_headerStyle);
-	}
-
-	private bool Toggle(string label, bool value)
-	{
-		return GUILayout.Toggle(value, " " + label, this.m_toggleStyle);
-	}
-
-	private int Toolbar(string label, int selected, string[] options)
-	{
-		GUILayout.BeginHorizontal();
-		GUILayout.Label(label, this.m_labelStyle, GUILayout.Width(170f));
-		int result = GUILayout.Toolbar(Mathf.Clamp(selected, 0, options.Length - 1), options, this.m_toolbarStyle);
-		GUILayout.EndHorizontal();
-		return result;
-	}
-
-	private int Choice(string label, int value, int[] values, string[] names)
-	{
-		int num = 0;
-		for (int i = 0; i < values.Length; i++)
+		this.Section(parent, theme, "controls");
+		bool flag = Application.platform == RuntimePlatform.OSXPlayer || Application.platform == RuntimePlatform.OSXEditor;
+		string mod = (!flag) ? "Ctrl" : "Cmd";
+		string alt = (!flag) ? "Alt" : "Option";
+		VisualElement visualElement = RuntimeUi.Box();
+		visualElement.style.backgroundColor = theme.card;
+		RuntimeUi.Radius(visualElement, theme.cardRadius);
+		RuntimeUi.Padding(visualElement, 8f, 16f);
+		foreach (string[] array in DesktopSettingsPanel.Shortcuts)
 		{
-			if (values[i] == value)
+			string text = this.Pick(array, 0).Replace("{mod}", mod).Replace("{alt}", alt);
+			if (array.Length > 8)
 			{
-				num = i;
+				text = ((!flag) ? array[9] : array[8]);
 			}
+			VisualElement visualElement2 = RuntimeUi.Box();
+			visualElement2.style.flexDirection = FlexDirection.Row;
+			visualElement2.style.flexWrap = Wrap.Wrap;
+			visualElement2.style.paddingTop = 5f;
+			visualElement2.style.paddingBottom = 5f;
+			visualElement2.style.flexShrink = 0f;
+			Label label = UiControls.Title(theme, text, 15f, DesktopSettingsPanel.Yellow);
+			label.style.flexBasis = 210f;
+			label.style.flexGrow = 0f;
+			label.style.flexShrink = 0f;
+			label.style.marginRight = 12f;
+			visualElement2.Add(label);
+			Label label2 = RuntimeUi.Text(this.Pick(array, 4), 15f, Color.white);
+			label2.style.flexGrow = 1f;
+			label2.style.flexBasis = 160f;
+			visualElement2.Add(label2);
+			visualElement.Add(visualElement2);
 		}
-		return values[this.Toolbar(label, num, names)];
+		parent.Add(visualElement);
 	}
 
-	private float Slider(string label, float value, string valueText)
+	// The way into the debug menu, in builds that have it.
+	private void AddDeveloper(VisualElement parent, UiTheme theme)
 	{
-		GUILayout.BeginHorizontal();
-		GUILayout.Label(label, this.m_labelStyle, GUILayout.Width(170f));
-		float result = GUILayout.HorizontalSlider(value, 0f, 1f, GUILayout.MinWidth(120f));
-		GUILayout.Label(valueText, this.m_labelStyle, GUILayout.Width(48f));
-		GUILayout.EndHorizontal();
-		return result;
+		if (!Singleton<BuildCustomizationLoader>.IsInstantiated() || (!Singleton<BuildCustomizationLoader>.Instance.CheatsEnabled && !Singleton<BuildCustomizationLoader>.Instance.LessCheats))
+		{
+			return;
+		}
+		this.Section(parent, theme, "developer");
+		parent.Add(this.Row(theme, "debug", UiControls.Pill(theme, this.T("open"), theme.track, new Color(0f, 0f, 0f, 0.25f), Color.white, delegate()
+		{
+			DesktopSettingsPanel.Close();
+			Singleton<GameManager>.Instance.LoadCheatsPanel();
+		})));
 	}
+
+	// keys (en, zh-CN, zh-TW, ja), action (en, zh-CN, zh-TW, ja)[, keys on
+	// macOS, keys elsewhere]. Other languages use the English text.
+	private static readonly string[][] Shortcuts = new string[][]
+	{
+		new string[] { "Two-finger swipe", "双指滑动", "雙指滑動", "2本指スワイプ", "Turn pages, scroll lists, pan the map", "翻页、滚动列表、平移地图", "翻頁、捲動列表、平移地圖", "ページ送り、リストのスクロール、マップ移動" },
+		new string[] { "Pinch, = / -, {mod} + two-finger scroll", "双指捏合、= / -、{mod} + 双指上下", "雙指捏合、= / -、{mod} + 雙指上下", "ピンチ、= / -、{mod} + 2本指スクロール", "Zoom", "缩放", "縮放", "ズーム" },
+		new string[] { "{alt} or Ctrl + click / drag", "{alt} 或 Ctrl + 点击 / 拖动", "{alt} 或 Ctrl + 點擊 / 拖曳", "{alt} か Ctrl + クリック / ドラッグ", "Delete parts", "删除零件", "刪除零件", "パーツを削除" },
+		new string[] { "Q / E", "Q / E", "Q / E", "Q / E", "Flip the part under the pointer", "翻转鼠标下的零件", "翻轉滑鼠下的零件", "ポインタ下のパーツを反転" },
+		new string[] { "Space", "空格", "空白鍵", "スペース", "Launch (building) / engine (flying)", "试飞（建造时）/ 引擎（飞行时）", "試飛（建造時）/ 引擎（飛行時）", "発進（組み立て中）/ エンジン（飛行中）" },
+		new string[] { "1 - 5", "1 - 5", "1 - 5", "1 - 5", "Gadgets", "机关", "機關", "ギミック" },
+		new string[] { "R", "R", "R", "R", "Restart the flight", "重新飞行", "重新飛行", "飛行をやり直す" },
+		new string[] { string.Empty, string.Empty, string.Empty, string.Empty, "Full screen", "全屏", "全螢幕", "フルスクリーン", "F, Ctrl + Cmd + F", "F, Alt + Enter" },
+		new string[] { "S", "S", "S", "S", "Mute", "静音", "靜音", "ミュート" },
+		new string[] { "{mod} + , / F10", "{mod} + , / F10", "{mod} + , / F10", "{mod} + , / F10", "Open this screen", "打开本页", "開啟本頁", "この画面を開く" }
+	};
+
+	private string Pick(string[] row, int offset)
+	{
+		int num = (this.m_lang >= 1 && this.m_lang <= 3) ? this.m_lang : 0;
+		return row[offset + num];
+	}
+
+	// --- text ----------------------------------------------------------------------
+
+	// en, zh-CN, zh-TW, ja-JP, fr-FR, de-DE, it-IT, es-ES
+	private static int LanguageIndex(string locale)
+	{
+		switch (locale)
+		{
+		case "zh-CN":
+			return 1;
+		case "zh-TW":
+			return 2;
+		case "ja-JP":
+			return 3;
+		case "fr-FR":
+			return 4;
+		case "de-DE":
+			return 5;
+		case "it-IT":
+			return 6;
+		case "es-ES":
+			return 7;
+		}
+		return 0;
+	}
+
+	private string T(string key)
+	{
+		return this.T(key, true);
+	}
+
+	private string T(string key, bool required)
+	{
+		string[] array;
+		if (!DesktopSettingsPanel.Strings.TryGetValue(key, out array))
+		{
+			return (!required) ? null : key;
+		}
+		return array[this.m_lang];
+	}
+
+	private static readonly Dictionary<string, string[]> Strings = new Dictionary<string, string[]>
+	{
+		{ "title", new string[] { "Graphics, audio & controls", "画面、音频与操控", "畫面、音訊與操控", "グラフィック・サウンド・操作", "Graphismes, son et commandes", "Grafik, Audio & Steuerung", "Grafica, audio e comandi", "Gráficos, audio y controles" } },
+		{ "graphics", new string[] { "Graphics", "画面", "畫面", "グラフィック", "Graphismes", "Grafik", "Grafica", "Gráficos" } },
+		{ "msaa", new string[] { "Anti-aliasing (MSAA)", "抗锯齿 (MSAA)", "反鋸齒 (MSAA)", "アンチエイリアス (MSAA)", "Anticrénelage (MSAA)", "Kantenglättung (MSAA)", "Antialiasing (MSAA)", "Antialiasing (MSAA)" } },
+		{ "msaa_d", new string[] { "Smoother edges. Higher settings cost more GPU time.", "让边缘更平滑，倍数越高越吃显卡", "讓邊緣更平滑，倍數越高越吃顯示卡", "輪郭をなめらかに。倍率が高いほど GPU の負荷が増えます", "Bords plus lisses. Plus c'est élevé, plus le GPU travaille.", "Glattere Kanten. Höhere Stufen kosten mehr GPU-Leistung.", "Bordi più morbidi. Livelli più alti pesano di più sulla GPU.", "Bordes más suaves. Cuanto más alto, más trabajo para la GPU." } },
+		{ "off", new string[] { "Off", "关", "關", "オフ", "Non", "Aus", "No", "No" } },
+		{ "rcas", new string[] { "Sharpening (AMD FSR 1.0 RCAS)", "锐化 (AMD FSR 1.0 RCAS)", "銳化 (AMD FSR 1.0 RCAS)", "シャープ化 (AMD FSR 1.0 RCAS)", "Netteté (AMD FSR 1.0 RCAS)", "Schärfen (AMD FSR 1.0 RCAS)", "Nitidezza (AMD FSR 1.0 RCAS)", "Nitidez (AMD FSR 1.0 RCAS)" } },
+		{ "rcas_d", new string[] { "A crisper picture after upscaling", "让放大后的画面更清晰", "讓放大後的畫面更清晰", "拡大後の画面をくっきりさせます", "Une image plus nette après la mise à l'échelle", "Ein schärferes Bild nach dem Hochskalieren", "Un'immagine più nitida dopo l'upscaling", "Una imagen más nítida tras el reescalado" } },
+		{ "strength", new string[] { "Strength", "锐化强度", "銳化強度", "強さ", "Intensité", "Stärke", "Intensità", "Intensidad" } },
+		{ "bicubic", new string[] { "Smooth sprite scaling", "贴图平滑放大", "貼圖平滑放大", "スプライトのなめらか拡大", "Agrandissement lissé", "Glatte Sprite-Skalierung", "Ingrandimento morbido", "Escalado suave" } },
+		{ "bicubic_d", new string[] { "Bicubic (Catmull-Rom) filtering keeps enlarged art from blurring", "用双三次插值 (Catmull-Rom) 放大，边缘不发糊", "用雙三次插值 (Catmull-Rom) 放大，邊緣不發糊", "バイキュービック (Catmull-Rom) 補間でぼやけを抑えます", "Un filtrage bicubique (Catmull-Rom) évite le flou", "Bikubische Filterung (Catmull-Rom) gegen Unschärfe", "Il filtro bicubico (Catmull-Rom) evita la sfocatura", "El filtrado bicúbico (Catmull-Rom) evita el desenfoque" } },
+		{ "sharptext", new string[] { "Sharp text", "高清文字", "高清文字", "くっきり文字", "Texte net", "Scharfer Text", "Testo nitido", "Texto nítido" } },
+		{ "sharptext_d", new string[] { "Redraws text at full resolution on high-DPI screens", "在高分屏上按实际像素重新绘制文字", "在高解析度螢幕上按實際像素重新繪製文字", "高解像度の画面で文字を実ピクセルで描き直します", "Redessine le texte en pleine résolution sur les écrans haute densité", "Zeichnet Text auf hochauflösenden Bildschirmen neu", "Ridisegna il testo a piena risoluzione sugli schermi ad alta densità", "Redibuja el texto a resolución completa en pantallas de alta densidad" } },
+		{ "smooth", new string[] { "Smoothness", "流畅度", "流暢度", "なめらかさ", "Fluidité", "Flüssigkeit", "Fluidità", "Fluidez" } },
+		{ "interp", new string[] { "Physics interpolation", "物理插值", "物理插值", "物理補間", "Interpolation physique", "Physik-Interpolation", "Interpolazione fisica", "Interpolación física" } },
+		{ "interp_d", new string[] { "Smoother motion on 120 Hz screens", "高刷新率屏幕上运动更丝滑", "高更新率螢幕上動態更流暢", "120 Hz の画面で動きがなめらかに", "Des mouvements plus fluides sur les écrans 120 Hz", "Flüssigere Bewegung auf 120-Hz-Bildschirmen", "Movimento più fluido sugli schermi a 120 Hz", "Movimiento más fluido en pantallas de 120 Hz" } },
+		{ "vsync", new string[] { "VSync", "垂直同步", "垂直同步", "垂直同期", "Synchro verticale", "VSync", "V-Sync", "Sincronización vertical" } },
+		{ "vsync_d", new string[] { "Prevents screen tearing", "防止画面撕裂", "防止畫面撕裂", "画面のティアリングを防ぎます", "Évite le déchirement de l'image", "Verhindert Bildreißen", "Evita lo strappo dell'immagine", "Evita el desgarro de imagen" } },
+		{ "fps", new string[] { "Frame rate limit", "帧率上限", "幀率上限", "フレームレート上限", "Images par seconde max.", "Bildratenlimit", "Limite fotogrammi", "Límite de FPS" } },
+		{ "display", new string[] { "Display", "跟随屏幕", "跟隨螢幕", "画面に合わせる", "Écran", "Bildschirm", "Schermo", "Pantalla" } },
+		{ "audio", new string[] { "Audio", "音频", "音訊", "サウンド", "Son", "Audio", "Audio", "Audio" } },
+		{ "music", new string[] { "Music", "背景音乐", "背景音樂", "BGM", "Musique", "Musik", "Musica", "Música" } },
+		{ "sfx", new string[] { "Sound effects", "音效", "音效", "効果音", "Effets sonores", "Soundeffekte", "Effetti sonori", "Efectos de sonido" } },
+		{ "general", new string[] { "General", "通用", "一般", "一般", "Général", "Allgemein", "Generali", "General" } },
+		{ "language", new string[] { "Language", "语言", "語言", "言語", "Langue", "Sprache", "Lingua", "Idioma" } },
+		{ "system", new string[] { "System", "跟随系统", "跟隨系統", "システム", "Système", "System", "Sistema", "Sistema" } },
+		{ "cursor", new string[] { "Cartoon cursor", "卡通光标", "卡通游標", "カートゥーンカーソル", "Curseur cartoon", "Cartoon-Mauszeiger", "Cursore cartoon", "Cursor de dibujos" } },
+		{ "cursor_d", new string[] { "Use the game's hand pointer instead of the system cursor", "用游戏里的手形光标代替系统光标", "用遊戲裡的手形游標代替系統游標", "システムのカーソルの代わりにゲームの手のカーソルを使います", "Utilise la main du jeu à la place du curseur système", "Nutzt die Hand aus dem Spiel statt des System-Mauszeigers", "Usa la mano del gioco al posto del cursore di sistema", "Usa la mano del juego en lugar del cursor del sistema" } },
+		{ "controls", new string[] { "Controls", "快捷操作", "快捷操作", "操作", "Commandes", "Steuerung", "Comandi", "Controles" } },
+		{ "developer", new string[] { "Developer", "开发者", "開發者", "開発者", "Développeur", "Entwickler", "Sviluppatore", "Desarrollador" } },
+		{ "debug", new string[] { "Debug menu", "调试菜单", "偵錯選單", "デバッグメニュー", "Menu de débogage", "Debug-Menü", "Menu di debug", "Menú de depuración" } },
+		{ "debug_d", new string[] { "Cheats and diagnostics for testing", "测试用的作弊和诊断工具", "測試用的作弊與診斷工具", "テスト用のチートと診断ツール", "Triches et diagnostics pour les tests", "Cheats und Diagnose zum Testen", "Trucchi e diagnostica per i test", "Trucos y diagnóstico para pruebas" } },
+		{ "open", new string[] { "Open", "打开", "開啟", "開く", "Ouvrir", "Öffnen", "Apri", "Abrir" } },
+		{ "reset", new string[] { "Reset to defaults", "恢复默认", "恢復預設", "初期設定に戻す", "Réinitialiser", "Zurücksetzen", "Ripristina", "Restablecer" } }
+	};
 
 	private static string LocaleName(string locale)
 	{
@@ -313,121 +613,29 @@ public class DesktopSettingsPanel : MonoBehaviour
 			return "繁體中文";
 		case "ja-JP":
 			return "日本語";
-		case "ko-KR":
-			return "한국어";
-		case "ru-RU":
-			return "Русский";
-		case "tr-TR":
-			return "Türkçe";
 		}
 		return locale;
 	}
 
-	private string T(string chinese, string english)
-	{
-		string text = (!Singleton<Localizer>.IsInstantiated()) ? string.Empty : Singleton<Localizer>.Instance.CurrentLocale;
-		bool flag = (!string.IsNullOrEmpty(text)) ? text.StartsWith("zh") : (Application.systemLanguage == SystemLanguage.Chinese || Application.systemLanguage == SystemLanguage.ChineseSimplified || Application.systemLanguage == SystemLanguage.ChineseTraditional);
-		return (!flag) ? english : chinese;
-	}
-
-	private void EnsureStyles()
-	{
-		if (this.m_panelStyle != null)
-		{
-			return;
-		}
-		this.m_panelTexture = DesktopSettingsPanel.MakeTexture(new Color(0.11f, 0.12f, 0.14f, 0.97f));
-		this.m_dimTexture = DesktopSettingsPanel.MakeTexture(new Color(0f, 0f, 0f, 0.45f));
-		this.m_buttonTexture = DesktopSettingsPanel.MakeTexture(new Color(0.98f, 0.76f, 0.18f, 1f));
-		this.m_buttonHoverTexture = DesktopSettingsPanel.MakeTexture(new Color(1f, 0.84f, 0.35f, 1f));
-		this.m_panelStyle = new GUIStyle(GUI.skin.box);
-		this.m_panelStyle.normal.background = this.m_panelTexture;
-		this.m_panelStyle.padding = new RectOffset(18, 18, 14, 14);
-		this.m_dimStyle = new GUIStyle();
-		this.m_dimStyle.normal.background = this.m_dimTexture;
-		this.m_titleStyle = new GUIStyle(GUI.skin.label);
-		this.m_titleStyle.fontSize = 18;
-		this.m_titleStyle.fontStyle = FontStyle.Bold;
-		this.m_titleStyle.normal.textColor = Color.white;
-		this.m_headerStyle = new GUIStyle(GUI.skin.label);
-		this.m_headerStyle.fontSize = 13;
-		this.m_headerStyle.fontStyle = FontStyle.Bold;
-		this.m_headerStyle.normal.textColor = new Color(0.98f, 0.76f, 0.18f);
-		this.m_labelStyle = new GUIStyle(GUI.skin.label);
-		this.m_labelStyle.fontSize = 13;
-		this.m_labelStyle.normal.textColor = new Color(0.92f, 0.92f, 0.92f);
-		this.m_hintStyle = new GUIStyle(this.m_labelStyle);
-		this.m_hintStyle.fontSize = 11;
-		this.m_hintStyle.wordWrap = true;
-		this.m_hintStyle.normal.textColor = new Color(0.7f, 0.72f, 0.76f);
-		this.m_toggleStyle = new GUIStyle(GUI.skin.toggle);
-		this.m_toggleStyle.fontSize = 13;
-		this.m_toggleStyle.normal.textColor = new Color(0.92f, 0.92f, 0.92f);
-		this.m_toggleStyle.onNormal.textColor = Color.white;
-		this.m_toggleStyle.hover.textColor = Color.white;
-		this.m_toggleStyle.onHover.textColor = Color.white;
-		this.m_toolbarStyle = new GUIStyle(GUI.skin.button);
-		this.m_toolbarStyle.fontSize = 12;
-		this.m_buttonStyle = new GUIStyle(GUI.skin.button);
-		this.m_buttonStyle.fontSize = 14;
-		this.m_buttonStyle.fontStyle = FontStyle.Bold;
-		this.m_buttonStyle.normal.background = this.m_buttonTexture;
-		this.m_buttonStyle.hover.background = this.m_buttonHoverTexture;
-		this.m_buttonStyle.active.background = this.m_buttonTexture;
-		this.m_buttonStyle.normal.textColor = new Color(0.2f, 0.12f, 0.02f);
-		this.m_buttonStyle.hover.textColor = new Color(0.2f, 0.12f, 0.02f);
-		this.m_buttonStyle.active.textColor = new Color(0.2f, 0.12f, 0.02f);
-		this.m_buttonStyle.padding = new RectOffset(12, 12, 8, 8);
-	}
-
-	private static Texture2D MakeTexture(Color color)
-	{
-		Texture2D texture2D = new Texture2D(1, 1, TextureFormat.RGBA32, false);
-		texture2D.hideFlags = HideFlags.HideAndDontSave;
-		texture2D.SetPixel(0, 0, color);
-		texture2D.Apply();
-		return texture2D;
-	}
-
-	private void OnDestroy()
-	{
-		UnityEngine.Object.Destroy(this.m_panelTexture);
-		UnityEngine.Object.Destroy(this.m_dimTexture);
-		UnityEngine.Object.Destroy(this.m_buttonTexture);
-		UnityEngine.Object.Destroy(this.m_buttonHoverTexture);
-	}
+	private static DesktopSettingsPanel s_instance;
 
 	private static bool s_entryVisible;
 
-	private static Rect s_entryScreenRect;
+	private UIDocument m_document;
 
-	private bool m_simulatingMouse;
+	private VisualElement m_root;
 
-	private Vector2 m_scroll;
+	private VisualElement m_backdrop;
 
-	private Texture2D m_panelTexture;
+	private VisualElement m_frame;
 
-	private Texture2D m_dimTexture;
+	private VisualElement m_entry;
 
-	private Texture2D m_buttonTexture;
+	private UiTheme m_theme;
 
-	private Texture2D m_buttonHoverTexture;
+	private string m_locale;
 
-	private GUIStyle m_panelStyle;
+	private int m_lang;
 
-	private GUIStyle m_dimStyle;
-
-	private GUIStyle m_titleStyle;
-
-	private GUIStyle m_headerStyle;
-
-	private GUIStyle m_labelStyle;
-
-	private GUIStyle m_hintStyle;
-
-	private GUIStyle m_toggleStyle;
-
-	private GUIStyle m_toolbarStyle;
-
-	private GUIStyle m_buttonStyle;
+	private bool m_dirty = true;
 }
