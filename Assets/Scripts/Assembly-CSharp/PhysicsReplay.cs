@@ -46,15 +46,16 @@ public static class PhysicsReplay
 			throw new InvalidOperationException("Run the physics replays in a batch-mode Editor.");
 		}
 
-		var filter = new Regex(Environment.GetEnvironmentVariable("PHYSICS_REPLAY_FILTER") ?? ".*",
-			RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+		string selection = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_FILTER") ?? ".*";
+		var filter = new Regex(selection, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 		int steps = ReadPositiveInt("PHYSICS_REPLAY_STEPS", 1000);
 		int samples = statistical ? ReadPositiveInt("PHYSICS_REPLAY_SEEDS", 50) : 1;
 		bool record = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_RECORD") == "1";
 		string layer = statistical ? "statistical" : "strict";
 		string platform = $"{Application.platform}-{RuntimeInformation.ProcessArchitecture}".ToLowerInvariant();
 		string reportName = $"{platform}.{layer}.json";
-		string baselinePath = Path.Combine("tools", "physics-replay", "baselines", reportName);
+		string baselinePath = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_BASELINE") ??
+			Path.Combine("tools", "physics-replay", "baselines", reportName);
 		string outputPath = Path.Combine(ReportDirectory, reportName);
 		Report baseline = null;
 		if (!record)
@@ -62,7 +63,6 @@ public static class PhysicsReplay
 			Require(File.Exists(baselinePath), $"No physics replay baseline at {baselinePath}. Record this platform first.");
 			baseline = JsonUtility.FromJson<Report>(File.ReadAllText(baselinePath));
 		}
-		var reference = statistical ? null : baseline?.results.ToDictionary(row => row.key, StringComparer.Ordinal);
 		string[] paths = AssetDatabase.FindAssets("t:Prefab", new[] { LevelDirectory.TrimEnd('/') })
 			.Select(AssetDatabase.GUIDToAssetPath)
 			.Where(path => path.EndsWith(LoaderSuffix, StringComparison.Ordinal) &&
@@ -84,11 +84,18 @@ public static class PhysicsReplay
 		int oldFrameRate = Application.targetFrameRate;
 		bool oldBackground = Application.runInBackground;
 		float timestep = Time.fixedDeltaTime;
-		var report = new Report { unity = Application.unityVersion, steps = steps, timestep = timestep };
+		var report = new Report { platform = platform, selection = selection, unity = Application.unityVersion, steps = steps, timestep = timestep };
 		if (baseline != null)
 		{
+			Require(baseline.platform == platform, $"Replay platform differs from {baselinePath}.");
 			Require(baseline.steps == report.steps && baseline.timestep == report.timestep, $"Replay timing differs from {baselinePath}.");
 			Require(statistical || baseline.unity == report.unity, $"Strict replay baseline uses Unity {baseline.unity}.");
+			if (!statistical)
+			{
+				var recordedLevels = baseline.results.Select(row => LoaderPath(row.key)).ToHashSet(StringComparer.Ordinal);
+				Require(recordedLevels.SetEquals(paths.Select(path => path.Substring(LevelDirectory.Length))),
+					"Strict replay requires a baseline recorded with the same level selection.");
+			}
 		}
 		var stopwatch = Stopwatch.StartNew();
 		Scene replayScene = default;
@@ -147,12 +154,6 @@ public static class PhysicsReplay
 				{
 					for (int sample = 0; sample < samples; sample++)
 					{
-						string key = solution == 0 ? $"{level}/one-star" : entries[solution].key;
-						if (reference != null && reference.TryGetValue(key, out var prior))
-						{
-							// A filtered run starts each level at its recorded native time.
-							yield return AdvanceClock(prior.startTicks, interval);
-						}
 						long startTicks = Time.timeAsRational.Count;
 						int seed = statistical ? StrictSeed + sample : StrictSeed;
 						Random.InitState(seed);
@@ -383,7 +384,7 @@ public static class PhysicsReplay
 	private static void Compare(Report report, Report baseline, bool statistical, Regex filter)
 	{
 		var actual = report.results.ToDictionary(row => row.key, StringComparer.Ordinal);
-		var expected = baseline.results.Where(row => filter.IsMatch(row.key.Substring(0, row.key.LastIndexOf('/')) + LoaderSuffix))
+		var expected = baseline.results.Where(row => filter.IsMatch(LoaderPath(row.key)))
 			.ToDictionary(row => row.key, StringComparer.Ordinal);
 		var errors = new List<string>();
 		foreach (string key in actual.Keys.Union(expected.Keys))
@@ -413,6 +414,8 @@ public static class PhysicsReplay
 		}
 		Require(errors.Count == 0, string.Join("\n", errors));
 	}
+
+	private static string LoaderPath(string key) => key.Substring(0, key.LastIndexOf('/')) + LoaderSuffix;
 
 	private static void Require(bool condition, string message)
 	{
@@ -509,6 +512,8 @@ public static class PhysicsReplay
 	private sealed class Report
 	{
 		public string unity;
+		public string platform;
+		public string selection;
 		public int steps;
 		public float timestep;
 		public double seconds;
