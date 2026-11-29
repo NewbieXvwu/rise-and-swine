@@ -252,21 +252,22 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			this.dailyChallenges[i] = DailyChallenge.ChallengeInfo.Empty;
 		}
+		var random = new GameplayRandom(UnityEngine.Random.Range(0, int.MaxValue));
 		for (int j = 0; j < 3; j++)
 		{
-			this.dailyChallenges[j] = this.CreateNewChallenge(this.TodaysLootCrate(j), 0);
+			this.dailyChallenges[j] = this.CreateNewChallenge(this.TodaysLootCrate(j), 0, random);
 		}
 		this.SaveDailyChallenges(this.dailyChallenges);
 		this.CreateNewTimer();
 	}
 
-	private ChallengeInfo CreateNewChallenge(LootCrateType type, int tryCount = 0)
+	private ChallengeInfo CreateNewChallenge(LootCrateType type, int tryCount, GameplayRandom random)
 	{
 		if (tryCount > 100)
 		{
 			return default(ChallengeInfo);
 		}
-		float num = UnityEngine.Random.Range(0f, 100f);
+		float num = random.Range(0f, 100f);
 		float unlockLevelChance = this.challengeConfigs.GetUnlockLevelChance(type);
 		float num2 = unlockLevelChance + this.challengeConfigs.GetLockedLevelChance1(type);
 		float num3 = num2 + this.challengeConfigs.GetLockedLevelChance2(type);
@@ -281,50 +282,50 @@ public class DailyChallenge : Singleton<DailyChallenge>
         ChallengeInfo challengeInfo;
 		if (num < unlockLevelChance && list.Count > 0)
 		{
-			challengeInfo = list[UnityEngine.Random.Range(0, list.Count)];
+			challengeInfo = list[random.Range(0, list.Count)];
 		}
 		else if (num < num2 && list2.Count > 0)
 		{
-			challengeInfo = list2[UnityEngine.Random.Range(0, list2.Count)];
+			challengeInfo = list2[random.Range(0, list2.Count)];
 		}
 		else if (num < num3 && list3.Count > 0)
 		{
-			challengeInfo = list3[UnityEngine.Random.Range(0, list3.Count)];
+			challengeInfo = list3[random.Range(0, list3.Count)];
 		}
 		else if (num < num3 && list3.Count <= 0 && list2.Count > 0)
 		{
-			challengeInfo = list2[UnityEngine.Random.Range(0, list2.Count)];
+			challengeInfo = list2[random.Range(0, list2.Count)];
 		}
 		else if (num < num3 && list3.Count <= 0 && list.Count > 0)
 		{
-			challengeInfo = list[UnityEngine.Random.Range(0, list.Count)];
+			challengeInfo = list[random.Range(0, list.Count)];
 		}
 		else if (num < num4 && list4.Count > 0)
 		{
-			challengeInfo = list4[UnityEngine.Random.Range(0, list4.Count)];
+			challengeInfo = list4[random.Range(0, list4.Count)];
 		}
 		else if (num <= num5 && list5.Count > 0)
 		{
-			challengeInfo = list5[UnityEngine.Random.Range(0, list5.Count)];
+			challengeInfo = list5[random.Range(0, list5.Count)];
 		}
 		else if (num <= num5 && list5.Count <= 0 && list4.Count > 0)
 		{
-			challengeInfo = list4[UnityEngine.Random.Range(0, list4.Count)];
+			challengeInfo = list4[random.Range(0, list4.Count)];
 		}
 		else
 		{
-			challengeInfo = this.CreateNewChallenge(type, tryCount + 1);
+			challengeInfo = this.CreateNewChallenge(type, tryCount + 1, random);
 		}
 		if (this.IsDailyChallenge(challengeInfo) && !string.IsNullOrEmpty(challengeInfo.levelName))
 		{
-			challengeInfo = this.CreateNewChallenge(type, tryCount);
+			challengeInfo = this.CreateNewChallenge(type, tryCount, random);
 		}
 		DailyLevel daily = Singleton<GameManager>.instance.gameData.m_dailyChallengeData.GetDaily(challengeInfo.DailyKey);
 		if (daily != null)
 		{
 			do
 			{
-				challengeInfo.positionIndex = UnityEngine.Random.Range(0, daily.Count);
+				challengeInfo.positionIndex = random.Range(0, daily.Count);
 			}
 			while (!daily.ValidPositionIndex(challengeInfo.positionIndex));
 		}
