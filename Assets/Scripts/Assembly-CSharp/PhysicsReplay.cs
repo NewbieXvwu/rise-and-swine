@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
+using Unity.IntegerTime;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.LowLevel;
@@ -55,6 +56,13 @@ public static class PhysicsReplay
 		string reportName = $"{platform}.{layer}.json";
 		string baselinePath = Path.Combine("tools", "physics-replay", "baselines", reportName);
 		string outputPath = Path.Combine(ReportDirectory, reportName);
+		Report baseline = null;
+		if (!record)
+		{
+			Require(File.Exists(baselinePath), $"No physics replay baseline at {baselinePath}. Record this platform first.");
+			baseline = JsonUtility.FromJson<Report>(File.ReadAllText(baselinePath));
+		}
+		var reference = statistical ? null : baseline?.results.ToDictionary(row => row.key, StringComparer.Ordinal);
 		string[] paths = AssetDatabase.FindAssets("t:Prefab", new[] { LevelDirectory.TrimEnd('/') })
 			.Select(AssetDatabase.GUIDToAssetPath)
 			.Where(path => path.EndsWith(LoaderSuffix, StringComparison.Ordinal) &&
@@ -68,7 +76,7 @@ public static class PhysicsReplay
 		Require(InsertPhysicsStep(ref replayLoop), "Unity's fixed-update loop has no 3D physics phase.");
 		var oldSimulation = Physics.simulationMode;
 		var oldRandom = Random.state;
-		float oldCapture = Time.captureDeltaTime;
+		var oldCapture = Time.captureDeltaTimeRational;
 		float oldMaximum = Time.maximumDeltaTime;
 		float oldScale = Time.timeScale;
 		int oldVSync = QualitySettings.vSyncCount;
@@ -77,6 +85,11 @@ public static class PhysicsReplay
 		bool oldBackground = Application.runInBackground;
 		float timestep = Time.fixedDeltaTime;
 		var report = new Report { unity = Application.unityVersion, steps = steps, timestep = timestep };
+		if (baseline != null)
+		{
+			Require(baseline.steps == report.steps && baseline.timestep == report.timestep, $"Replay timing differs from {baselinePath}.");
+			Require(statistical || baseline.unity == report.unity, $"Strict replay baseline uses Unity {baseline.unity}.");
+		}
 		var stopwatch = Stopwatch.StartNew();
 		Scene replayScene = default;
 
@@ -85,6 +98,10 @@ public static class PhysicsReplay
 			Physics.simulationMode = SimulationMode.Script;
 			Time.captureDeltaTime = timestep;
 			Time.maximumDeltaTime = timestep;
+			if (!statistical)
+			{
+				Time.timeScale = 0;
+			}
 			PlayerLoop.SetPlayerLoop(replayLoop);
 			OnDemandRendering.renderFrameInterval = 1000;
 
@@ -112,6 +129,14 @@ public static class PhysicsReplay
 			}
 			Require(Bundle.initialized, "Startup bundles failed to load from Assets/StreamingAssets/AssetBundles.");
 
+			var interval = Time.captureDeltaTimeRational;
+			if (!statistical)
+			{
+				// Start the native scaled clock at the same fixed tick regardless of
+				// how many editor frames bootstrap used before the capture clock.
+				yield return AdvanceClock(interval.Count * 64, interval);
+			}
+
 			foreach (string path in paths)
 			{
 				var loader = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<LevelLoader>();
@@ -122,6 +147,13 @@ public static class PhysicsReplay
 				{
 					for (int sample = 0; sample < samples; sample++)
 					{
+						string key = solution == 0 ? $"{level}/one-star" : entries[solution].key;
+						if (reference != null && reference.TryGetValue(key, out var prior))
+						{
+							// A filtered run starts each level at its recorded native time.
+							yield return AdvanceClock(prior.startTicks, interval);
+						}
+						long startTicks = Time.timeAsRational.Count;
 						int seed = statistical ? StrictSeed + sample : StrictSeed;
 						Random.InitState(seed);
 						GameTime.Pause(false);
@@ -148,6 +180,10 @@ public static class PhysicsReplay
 							}
 						}
 						var result = entries[solution];
+						if (!statistical)
+						{
+							result.startTicks = startTicks;
+						}
 						var blueprint = solution == 0 ? manager.m_oneStarContraption :
 							solution - 1 < blueprints.Length ? blueprints[solution - 1] : null;
 						if (blueprint)
@@ -218,6 +254,10 @@ public static class PhysicsReplay
 						}
 
 						SceneManager.SetActiveScene(stagingScene);
+						if (!statistical)
+						{
+							Time.timeScale = 0;
+						}
 						yield return SceneManager.UnloadSceneAsync(replayScene);
 						replayScene = default;
 						if (result.missing)
@@ -240,7 +280,7 @@ public static class PhysicsReplay
 			PlayerLoop.SetPlayerLoop(priorLoop);
 			Physics.simulationMode = oldSimulation;
 			Random.state = oldRandom;
-			Time.captureDeltaTime = oldCapture;
+			Time.captureDeltaTimeRational = oldCapture;
 			Time.maximumDeltaTime = oldMaximum;
 			Time.timeScale = oldScale;
 			QualitySettings.vSyncCount = oldVSync;
@@ -257,7 +297,7 @@ public static class PhysicsReplay
 		Require(report.results.Any(row => row.runs != 0), "No selected level supplied a replayable blueprint.");
 		if (!record)
 		{
-			Compare(report, baselinePath, statistical, filter);
+			Compare(report, baseline, statistical, filter);
 		}
 	}
 
@@ -270,6 +310,25 @@ public static class PhysicsReplay
 		}
 		Require(int.TryParse(value, out int number) && number > 0, $"{name} must be a positive integer.");
 		return number;
+	}
+
+	private static IEnumerator AdvanceClock(long targetTicks, RationalTime interval)
+	{
+		long elapsed = targetTicks - Time.timeAsRational.Count;
+		Require(elapsed >= 0, "The native clock passed this replay's start time. Run it in a fresh play session.");
+		if (elapsed == 0)
+		{
+			yield break;
+		}
+
+		var delta = new RationalTime(elapsed, interval.Ticks);
+		Time.timeScale = 1;
+		Time.maximumDeltaTime = (float)delta.ToDouble() + 1f;
+		Time.captureDeltaTimeRational = delta;
+		yield return null;
+		Time.captureDeltaTimeRational = interval;
+		Time.maximumDeltaTime = Time.fixedDeltaTime;
+		Time.timeScale = 0;
 	}
 
 	private static bool InsertPhysicsStep(ref PlayerLoopSystem loop)
@@ -321,15 +380,8 @@ public static class PhysicsReplay
 		}
 	}
 
-	private static void Compare(Report report, string path, bool statistical, Regex filter)
+	private static void Compare(Report report, Report baseline, bool statistical, Regex filter)
 	{
-		Require(File.Exists(path), $"No physics replay baseline at {path}. Record this platform first.");
-		var baseline = JsonUtility.FromJson<Report>(File.ReadAllText(path));
-		Require(baseline.steps == report.steps && baseline.timestep == report.timestep, $"Replay timing differs from {path}.");
-		if (!statistical)
-		{
-			Require(baseline.unity == report.unity, $"Strict replay baseline uses Unity {baseline.unity}.");
-		}
 		var actual = report.results.ToDictionary(row => row.key, StringComparer.Ordinal);
 		var expected = baseline.results.Where(row => filter.IsMatch(row.key.Substring(0, row.key.LastIndexOf('/')) + LoaderSuffix))
 			.ToDictionary(row => row.key, StringComparer.Ordinal);
@@ -407,8 +459,8 @@ public static class PhysicsReplay
 				root.GetComponentsInChildren(false, bodies);
 				foreach (var body in bodies)
 				{
-					// The camera's kinematic audio listener has no collision geometry.
-					if (body.TryGetComponent<AudioListener>(out _) && !body.TryGetComponent<Collider>(out _))
+					// The camera's kinematic listener only detects audio zones.
+					if (body.isKinematic && body.TryGetComponent<ListenerPosition>(out _))
 					{
 						continue;
 					}
@@ -472,6 +524,7 @@ public static class PhysicsReplay
 		public int passes;
 		public string hash;
 		public int simulatedSteps;
+		public long startTicks;
 	}
 }
 #endif
