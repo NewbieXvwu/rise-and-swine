@@ -89,7 +89,7 @@ Start with a pilot of three levels before converting all 277: one terrain-heavy 
 ### Bundles
 Keep AssetBundles. One bundle per episode (definitions, level prefabs, comics), plus audio and music as today. A mod ships its own bundle(s) with its definitions, and the loader registers every `ContentDefinition` found in a mod bundle's catalog asset.
 
-I rejected Addressables. Its catalog and label system duplicates the registries, adds a package and build step, and does not solve the hard part (IDs, ordering, save compatibility).
+Addressables are not used. Its catalog and label system duplicates the registries, adds a package and build step, and does not solve the hard part (IDs, ordering, save compatibility).
 
 ### Overriding content
 A mod may add content freely. Replacing a vanilla definition is explicit: `ctx.Parts.Override(PartIds.Balloon, myDefinition)`.
