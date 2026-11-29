@@ -10,6 +10,7 @@ references in level data, prefabs and scenes) are added to CHECKS below.
 import argparse
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -104,6 +105,86 @@ def check_whitespace(base):
     return [line for line in out.splitlines() if line and not line.startswith("+")]
 
 
+NAME_CHECK_DIR = os.path.join(ROOT, "tools", "namecheck")
+NAME_CHECK_PROJECT = os.path.join(NAME_CHECK_DIR, "NameCheck.csproj")
+NAME_CHECK_DLL = os.path.join(NAME_CHECK_DIR, "bin", "Release", "net8.0", "NameCheck.dll")
+
+
+def has_dotnet_sdk(dotnet):
+    result = subprocess.run(
+        [dotnet, "--list-sdks"], capture_output=True, text=True,
+    )
+    return result.returncode == 0 and bool(result.stdout.strip())
+
+
+def find_dotnet():
+    """A dotnet host that has an SDK, not just a runtime.
+
+    PATH wins, then the per-user install used by this project's contributors.
+    A runtime-only host cannot build the checker, so it is not accepted.
+    """
+    candidates = []
+    found = shutil.which("dotnet")
+    if found:
+        candidates.append(found)
+    candidates.append(os.path.expanduser("~/.dotnet/dotnet"))
+    for candidate in candidates:
+        if os.path.isfile(candidate) and os.access(candidate, os.X_OK) and has_dotnet_sdk(candidate):
+            return candidate
+    return None
+
+
+def check_namecheck():
+    """Every name stored in data/prefab YAML still exists in code.
+
+    The tool is a .NET console app so C# is parsed with Roslyn instead of
+    regexes. It is optional for contributors without a .NET SDK: the check
+    says so and passes, because most Unity-only contributors cannot install
+    one. CI installs .NET 8 and therefore always runs it.
+    """
+    dotnet = find_dotnet()
+    if dotnet is None:
+        print("Namecheck skipped: a .NET 8 SDK was not found (install one to run it).")
+        return []
+
+    sources = [NAME_CHECK_PROJECT]
+    for directory, _, files in os.walk(NAME_CHECK_DIR):
+        if os.sep + "bin" in directory or os.sep + "obj" in directory:
+            continue
+        sources += [os.path.join(directory, f) for f in files if f.endswith(".cs")]
+
+    needs_build = not os.path.exists(NAME_CHECK_DLL)
+    if not needs_build:
+        built = os.path.getmtime(NAME_CHECK_DLL)
+        needs_build = any(os.path.getmtime(source) > built for source in sources)
+
+    env = os.environ.copy()
+    env.update(
+        DOTNET_NOLOGO="1",
+        DOTNET_CLI_TELEMETRY_OPTOUT="1",
+        DOTNET_SKIP_FIRST_TIME_EXPERIENCE="1",
+    )
+    if needs_build:
+        build = subprocess.run(
+            [dotnet, "build", NAME_CHECK_PROJECT, "-c", "Release", "-v", "q", "--nologo"],
+            cwd=ROOT, env=env, capture_output=True, text=True,
+        )
+        if build.returncode != 0:
+            print(build.stdout, end="", file=sys.stderr)
+            print(build.stderr, end="", file=sys.stderr)
+            return ["tools/namecheck: the name checker does not build"]
+
+    result = subprocess.run(
+        [dotnet, NAME_CHECK_DLL, "--root", ROOT],
+        cwd=ROOT, env=env, capture_output=True, text=True,
+    )
+    if result.returncode == 0:
+        return []
+    print(result.stderr, end="", file=sys.stderr)
+    problems = [line for line in result.stdout.splitlines() if line.strip()]
+    return problems or ["tools/namecheck: the name checker failed"]
+
+
 CHECKS = [check_meta_files, check_duplicate_guids]
 
 
@@ -126,6 +207,7 @@ def main():
     for check in CHECKS:
         problems += check(files)
     problems += check_whitespace(args.base)
+    problems += check_namecheck()
 
     for p in problems:
         print(p)
