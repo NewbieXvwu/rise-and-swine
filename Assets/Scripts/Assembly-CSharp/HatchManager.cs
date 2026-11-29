@@ -53,7 +53,7 @@ public class HatchManager : Singleton<HatchManager>
         }
         else
         {
-            this.OnLoginError(HatchManager.ErrorType.NoNetwork, "No network connection");
+            this.OnLoginError();
         }
     }
 
@@ -68,13 +68,9 @@ public class HatchManager : Singleton<HatchManager>
         this.InitPlayer(true);
     }
 
-    private void OnLoginError(ErrorType errorType, string message)
+    private void OnLoginError()
     {
         this.InitPlayer(false);
-        if (errorType == HatchManager.ErrorType.NoNetwork)
-        {
-            GameProgress.ChangePlayer(PlayerPrefs.GetString("offline_game_progress", string.Empty));
-        }
         if (HatchManager.onLoginFailed != null)
         {
             HatchManager.onLoginFailed();
@@ -105,19 +101,10 @@ public class HatchManager : Singleton<HatchManager>
 
     private void PlayerIsReady()
     {
-        // Do not reload the default save here. ChangePlayer() re-reads
-        // Progress.dat from disk, which would throw away progress earned since
-        // start-up that the auto-save has not flushed yet. The default player
-        // was already loaded in GameProgress.Awake and offline_game_progress is
-        // empty, so a switch is only needed in the legacy offline-player case;
-        // flush the current save before that switch so nothing is lost.
-        string offlinePlayer = PlayerPrefs.GetString("offline_game_progress", string.Empty);
-        if (!string.IsNullOrEmpty(offlinePlayer))
-        {
-            GameProgress.Save();
-            GameProgress.ChangePlayer(string.Empty);
-        }
-        PlayerPrefs.SetString("offline_game_progress", string.Empty);
+        // offline_game_progress has no writer in this fork, so there is no
+        // alternate offline save to switch to. Do not call ChangePlayer here:
+        // it would re-read Progress.dat from disk and could discard progress
+        // earned since start-up that the auto-save has not flushed yet.
         HatchManager.m_isLoggedIn = true;
         if (HatchManager.onLoginSuccess != null)
         {
@@ -147,7 +134,7 @@ public class HatchManager : Singleton<HatchManager>
         }
         else
         {
-            this.OnLoginError(HatchManager.ErrorType.PlayFabLoginError, "Couldn't login to PlayFab");
+            this.OnLoginError();
         }
     }
 
@@ -168,18 +155,6 @@ public class HatchManager : Singleton<HatchManager>
     public static Action onLogout;
 
     public static Action onPlayFabLoginSuccess;
-
-    private enum ErrorType
-    {
-        None,
-        SessionNotInitialized = -1,
-        IdentityToSessionMigrationError = -2,
-        FacebookLoginError = -3,
-        PlayFabLoginError = -4,
-        NoNetwork = -5,
-        PlayerRegisterError = -6,
-        RestoreSessionError = -7
-    }
 
     public class HatchPlayer
     {
