@@ -1,0 +1,64 @@
+{
+    "unity": "6000.7.0b11",
+    "platform": "osxeditor-arm64",
+    "selection": "episode_2/scenario_60_loader|episode_3/level_0[24]_loader",
+    "steps": 1000,
+    "timestep": 0.019999992102384567,
+    "seconds": 82.61521619999999,
+    "results": [
+        {
+            "key": "episode_2/scenario_60/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_60/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_02/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_02/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_04/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_04/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        }
+    ]
+}
