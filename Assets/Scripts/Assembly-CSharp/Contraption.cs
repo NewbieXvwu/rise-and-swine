@@ -1408,7 +1408,7 @@ public class Contraption : WPFMonoBehaviour
         Joint joint;
         if (part.m_jointType == BasePart.JointType.HingeJoint || other.m_jointType == BasePart.JointType.HingeJoint)
         {
-            HingeJoint hingeJoint = part.gameObject.AddComponent<HingeJoint>();
+            HingeJoint hingeJoint = part.gameObject.AddJoint<HingeJoint>();
             hingeJoint.autoConfigureConnectedAnchor = false;
             hingeJoint.anchor = part.transform.InverseTransformPoint(other.transform.position) * 0.5f;
             hingeJoint.connectedAnchor = other.transform.InverseTransformPoint(part.transform.position) * 0.5f;
@@ -1422,7 +1422,7 @@ public class Contraption : WPFMonoBehaviour
         }
         else
         {
-            joint = part.gameObject.AddComponent<FixedJoint>();
+            joint = part.gameObject.AddJoint<FixedJoint>();
         }
         joint.connectedBody = other.rigidbody;
         joint.enablePreprocessing = (part.JointPreprocessing && other.JointPreprocessing);

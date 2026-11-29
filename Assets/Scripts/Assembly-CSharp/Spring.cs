@@ -66,7 +66,7 @@ public class Spring : BasePart
 
 	public override Joint CustomConnectToPart(BasePart part)
 	{
-		ConfigurableJoint configurableJoint = base.gameObject.AddComponent<ConfigurableJoint>();
+		ConfigurableJoint configurableJoint = base.gameObject.AddJoint<ConfigurableJoint>();
 		configurableJoint.connectedBody = part.rigidbody;
 		configurableJoint.angularXMotion = ConfigurableJointMotion.Locked;
 		configurableJoint.angularYMotion = ConfigurableJointMotion.Locked;
@@ -95,7 +95,7 @@ public class Spring : BasePart
 	public void CreateSpringBody(BasePart.Direction direction)
 	{
 		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_endPointPrefab, base.transform.position, base.transform.rotation);
-		ConfigurableJoint configurableJoint = base.gameObject.AddComponent<ConfigurableJoint>();
+		ConfigurableJoint configurableJoint = base.gameObject.AddJoint<ConfigurableJoint>();
 		configurableJoint.connectedBody = gameObject.GetComponent<Rigidbody>();
 		configurableJoint.angularXMotion = ConfigurableJointMotion.Locked;
 		configurableJoint.angularYMotion = ConfigurableJointMotion.Locked;

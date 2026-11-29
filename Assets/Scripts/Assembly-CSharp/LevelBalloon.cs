@@ -144,7 +144,7 @@ public class LevelBalloon : WPFMonoBehaviour
 	{
 		if (this.rope == null)
 		{
-			this.rope = base.gameObject.AddComponent<SpringJoint>();
+			this.rope = base.gameObject.AddJoint<SpringJoint>();
 		}
 		this.rope.autoConfigureConnectedAnchor = this.springJointValues.autoConfigureConnectedAnchor;
 		this.rope.anchor = this.springJointValues.anchor;

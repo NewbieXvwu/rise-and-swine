@@ -39,6 +39,10 @@ public class ObjectDeserializer
 				{
 					Type componentTypeByName = ComponentHelper.GetComponentTypeByName(text);
 					component = (componentTypeByName == null) ? null : obj.AddComponent(componentTypeByName);
+					if (component is Joint)
+					{
+						JointDefaults.ResetAnchor((Joint)component);
+					}
 				}
 				if (component != null)
 				{
