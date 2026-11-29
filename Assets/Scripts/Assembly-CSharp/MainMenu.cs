@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -139,7 +139,7 @@ public class MainMenu : MonoBehaviour
 			bool enabled = this.gcButton.GetComponent<Collider>().enabled;
 			if (show)
 			{
-				this.gcButton.SetActive(DeviceInfo.ActiveDeviceFamily == DeviceInfo.DeviceFamily.Ios);
+				this.gcButton.SetActive(false);
 			}
 			this.gcButton.GetComponent<Renderer>().enabled = (show || Singleton<SocialGameManager>.Instance.Authenticated);
 			this.gcButton.GetComponent<Collider>().enabled = (show || Singleton<SocialGameManager>.Instance.Authenticated);
@@ -154,12 +154,12 @@ public class MainMenu : MonoBehaviour
 		}
 	}
 
-	private void InitButtons(DeviceInfo.DeviceFamily platform)
+	private void InitButtons()
 	{
 		GameObject gameObject = GameObject.Find("HDBadge");
 		if (gameObject != null)
 		{
-			gameObject.SetActive(Singleton<BuildCustomizationLoader>.Instance.IsHDVersion && platform != DeviceInfo.DeviceFamily.Pc);
+			gameObject.SetActive(Singleton<BuildCustomizationLoader>.Instance.IsHDVersion);
 		}
 		if (Singleton<SocialGameManager>.IsInstantiated())
 		{
@@ -186,7 +186,7 @@ public class MainMenu : MonoBehaviour
 		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(this.OnPlayerChanged));
 		this.creditsMenuInstance = UnityEngine.Object.Instantiate<GameObject>(this.creditsMenu);
 		this.creditsMenuInstance.SetActive(false);
-		this.InitButtons(DeviceInfo.ActiveDeviceFamily);
+		this.InitButtons();
 		Transform filmButton = this.mainMenuNode.transform.FindChildRecursively("FilmButton");
 		if (filmButton != null)
 		{
@@ -204,7 +204,7 @@ public class MainMenu : MonoBehaviour
 			{
 				toonsButton.gameObject.SetActive(false);
 			}
-			if (!HatchManager.IsInitialized || DeviceInfo.ActiveDeviceFamily == DeviceInfo.DeviceFamily.WP8)
+			if (!HatchManager.IsInitialized)
 			{
 				Transform ruffleButton = toonsLayout.Find("RuffleButton");
 				if (ruffleButton != null)
@@ -400,17 +400,6 @@ public class MainMenu : MonoBehaviour
 		if (MainMenu.isGameHallExitOpened)
 		{
 			return;
-		}
-		if (DeviceInfo.ActiveDeviceFamily == DeviceInfo.DeviceFamily.Ios)
-		{
-			if (Singleton<SocialGameManager>.Instance.Authenticated)
-			{
-				Singleton<SocialGameManager>.Instance.ShowAchievementsView();
-			}
-			else
-			{
-				Singleton<SocialGameManager>.Instance.Authenticate();
-			}
 		}
 	}
 
