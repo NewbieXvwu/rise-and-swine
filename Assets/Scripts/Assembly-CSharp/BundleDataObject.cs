@@ -49,6 +49,12 @@ public class BundleDataObject
 		{
 			return Bundle.LoadObject<T>(text);
 		}
+#if UNITY_EDITOR
+		if (PhysicsReplay.ProfilePath != null && this.assetBundle.StartsWith("Episode_", StringComparison.Ordinal))
+		{
+			return PhysicsReplay.LoadEpisodeAsset<T>(this.assetBundle, text);
+		}
+#endif
 		return Bundle.LoadObject<T>(this.assetBundle, text);
 	}
 
