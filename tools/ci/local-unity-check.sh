@@ -34,7 +34,7 @@ fail() {
 
 status pending "Running Unity compile and tests on the maintainer's Mac"
 
-git -C "$project" fetch --quiet origin "pull/$pr/head"
+git -C "$project" fetch --quiet origin "$head"
 git -C "$project" checkout --quiet --detach "$head"
 
 target=(--project-path "$project" --no-banner)
