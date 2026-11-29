@@ -19,7 +19,7 @@ the game picks up a larger atlas without any data changes). Per texture:
   4. Optionally downscale with Lanczos (--scale below the model's factor),
      then fill transparent pixels again for bilinear and mipmap sampling.
 
-Usage: python3 tools/upscale_textures.py MODEL INPUT.png OUTPUT.png [--scale 4]
+Usage: python3 tools/upscale_textures.py MODEL INPUT.png OUTPUT.png [--scale 2]
 Needs: pip install torch spandrel spandrel_extra_arches pillow numpy scipy
 Runs on CUDA, Apple Silicon (MPS) or CPU, whichever is available.
 """
@@ -228,7 +228,7 @@ def main():
     p.add_argument("model")
     p.add_argument("input")
     p.add_argument("output")
-    p.add_argument("--scale", type=float, default=4.0, help="final factor (default 4, the model's own)")
+    p.add_argument("--scale", type=float, default=2.0, help="final factor (default 2: the 4x model output, Lanczos-downscaled)")
     p.add_argument("--tile", type=int, default=256, help="input tile size; lower it if you run out of memory")
     p.add_argument("--overlap", type=int, default=16)
     p.add_argument("--fp16", action="store_true", help="half precision on CUDA (faster, less memory)")
