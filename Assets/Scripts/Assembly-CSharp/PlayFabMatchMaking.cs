@@ -1,5 +1,5 @@
 ﻿using System;
-using System.Collections;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 public class PlayFabMatchMaking : MonoBehaviour
@@ -8,21 +8,28 @@ public class PlayFabMatchMaking : MonoBehaviour
 	{
 		if (!Singleton<PlayFabManager>.Instance.Initialized)
 		{
+			CakeRaceMenu.UseDefaultReplay = true;
+			if (callback != null)
+			{
+				callback(string.Empty);
+			}
 			return;
 		}
-		Hashtable parameters = new Hashtable();
-		parameters["trackIndex"] = trackIndex;
-		parameters["playerLevel"] = playerLevel;
-		parameters["handicap"] = handiCap;
-		base.StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.ExecuteCloudScript("fetchOpponentReplay", parameters, delegate(Hashtable functionResult)
+		JObject parameters = new JObject
+		{
+			{ "trackIndex", trackIndex },
+			{ "playerLevel", playerLevel },
+			{ "handicap", handiCap }
+		};
+		base.StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.ExecuteCloudScript("fetchOpponentReplay", parameters, delegate(JObject functionResult)
 		{
 			string replay = string.Empty;
-			Hashtable replayObject = (functionResult == null) ? null : functionResult["replay"] as Hashtable;
-			if (replayObject != null && replayObject["Value"] != null)
+			JObject replayObject = functionResult["replay"] as JObject;
+			if (replayObject != null)
 			{
-				replay = replayObject["Value"].ToString();
+				replay = GetString(replayObject, "Value");
 			}
-			else if (functionResult != null)
+			else
 			{
 				CakeRaceMenu.UseDefaultReplay = true;
 			}
@@ -44,9 +51,13 @@ public class PlayFabMatchMaking : MonoBehaviour
 	{
 		if (!Singleton<PlayFabManager>.Instance.Initialized)
 		{
+			if (callback != null)
+			{
+				callback(string.Empty, string.Empty);
+			}
 			return;
 		}
-		base.StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.ExecuteCloudScript("fetchCakeRaceWeek", null, delegate(Hashtable functionResult)
+		base.StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.ExecuteCloudScript("fetchCakeRaceWeek", null, delegate(JObject functionResult)
 		{
 			string week = GetString(functionResult, "week");
 			string daysLeft = GetString(functionResult, "daysleft");
@@ -63,9 +74,13 @@ public class PlayFabMatchMaking : MonoBehaviour
 		}));
 	}
 
-	private static string GetString(Hashtable table, string key)
+	private static string GetString(JObject table, string key)
 	{
-		object value = (table == null) ? null : table[key];
+		if (table == null)
+		{
+			return string.Empty;
+		}
+		JToken value = table[key];
 		return (value == null) ? string.Empty : value.ToString();
 	}
 }

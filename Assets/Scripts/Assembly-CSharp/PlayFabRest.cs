@@ -3,12 +3,16 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.Networking;
 
 // Minimal PlayFab client: login plus the read-only calls the game needs.
-// Replacing the SDK with this class keeps the old write helpers out of the
-// build, so the fork cannot upload data by accident.
+// Newtonsoft's JSON parser is locale-independent and handles Unicode
+// surrogate pairs, unlike the old MiniJSON parser. Replacing the SDK with
+// this class keeps the old write helpers out of the build, so the fork
+// cannot upload data by accident.
 public class PlayFabRest
 {
 	public PlayFabRest(string titleId)
@@ -29,28 +33,30 @@ public class PlayFabRest
 
 	public IEnumerator Login(string customId, Action<LoginResult> onSuccess, Action<string> onError)
 	{
-		Hashtable body = new Hashtable
+		JObject body = new JObject
 		{
 			{ "TitleId", this.titleId },
 			{ "CustomId", customId },
 			{ "CreateAccount", true }
 		};
-		yield return this.Send("/Client/LoginWithCustomID", body, false, delegate(Hashtable data)
+		yield return this.Send("/Client/LoginWithCustomID", body, false, delegate(JObject data)
 		{
-			this.SessionTicket = GetString(data, "SessionTicket");
-			onSuccess?.Invoke(new LoginResult(GetString(data, "PlayFabId")));
+			string ticket = GetRequiredString(data, "SessionTicket");
+			string playFabId = GetRequiredString(data, "PlayFabId");
+			this.SessionTicket = ticket;
+			onSuccess?.Invoke(new LoginResult(playFabId));
 		}, onError);
 	}
 
 	public IEnumerator GetLeaderboard(string statisticName, int startPosition, int maxCount, Action<LeaderboardResult> onSuccess, Action<string> onError)
 	{
-		Hashtable body = new Hashtable
+		JObject body = new JObject
 		{
 			{ "StatisticName", statisticName },
 			{ "StartPosition", startPosition },
 			{ "MaxResultsCount", maxCount }
 		};
-		yield return this.Send("/Client/GetLeaderboard", body, true, delegate(Hashtable data)
+		yield return this.Send("/Client/GetLeaderboard", body, true, delegate(JObject data)
 		{
 			onSuccess?.Invoke(ParseLeaderboard(data));
 		}, onError);
@@ -58,12 +64,12 @@ public class PlayFabRest
 
 	public IEnumerator GetLeaderboardAroundPlayer(string statisticName, int maxCount, Action<LeaderboardResult> onSuccess, Action<string> onError)
 	{
-		Hashtable body = new Hashtable
+		JObject body = new JObject
 		{
 			{ "StatisticName", statisticName },
 			{ "MaxResultsCount", maxCount }
 		};
-		yield return this.Send("/Client/GetLeaderboardAroundPlayer", body, true, delegate(Hashtable data)
+		yield return this.Send("/Client/GetLeaderboardAroundPlayer", body, true, delegate(JObject data)
 		{
 			onSuccess?.Invoke(ParseLeaderboard(data));
 		}, onError);
@@ -71,26 +77,28 @@ public class PlayFabRest
 
 	public IEnumerator GetPlayerStatistics(List<string> statisticNames, Action<PlayerStatisticsResult> onSuccess, Action<string> onError)
 	{
-		Hashtable body = new Hashtable { { "StatisticNames", ToArrayList(statisticNames) } };
-		yield return this.Send("/Client/GetPlayerStatistics", body, true, delegate(Hashtable data)
+		JObject body = new JObject { { "StatisticNames", ToJArray(statisticNames) } };
+		yield return this.Send("/Client/GetPlayerStatistics", body, true, delegate(JObject data)
 		{
-			PlayerStatisticsResult result = new PlayerStatisticsResult();
-			ArrayList statistics = data["Statistics"] as ArrayList;
-			if (statistics != null)
+			JArray statistics = data["Statistics"] as JArray;
+			if (statistics == null)
 			{
-				foreach (object value in statistics)
+				throw new FormatException("GetPlayerStatistics response is missing Statistics.");
+			}
+			PlayerStatisticsResult result = new PlayerStatisticsResult();
+			foreach (JToken token in statistics)
+			{
+				JObject statistic = token as JObject;
+				if (statistic == null)
 				{
-					Hashtable statistic = value as Hashtable;
-					if (statistic != null)
-					{
-						result.Statistics.Add(new StatisticValue
-						{
-							StatisticName = GetString(statistic, "StatisticName"),
-							Value = GetInt(statistic, "Value"),
-							Version = GetInt(statistic, "Version")
-						});
-					}
+					throw new FormatException("GetPlayerStatistics returned an invalid entry.");
 				}
+				result.Statistics.Add(new StatisticValue
+				{
+					StatisticName = GetRequiredString(statistic, "StatisticName"),
+					Value = GetInt(statistic, "Value"),
+					Version = GetInt(statistic, "Version")
+				});
 			}
 			onSuccess?.Invoke(result);
 		}, onError);
@@ -98,25 +106,27 @@ public class PlayFabRest
 
 	public IEnumerator GetUserData(string playFabId, List<string> keys, Action<Dictionary<string, string>> onSuccess, Action<string> onError)
 	{
-		Hashtable body = new Hashtable
+		JObject body = new JObject
 		{
 			{ "PlayFabId", playFabId },
-			{ "Keys", ToArrayList(keys) }
+			{ "Keys", ToJArray(keys) }
 		};
-		yield return this.Send("/Client/GetUserData", body, true, delegate(Hashtable data)
+		yield return this.Send("/Client/GetUserData", body, true, delegate(JObject data)
 		{
-			Dictionary<string, string> result = new Dictionary<string, string>();
-			Hashtable records = data["Data"] as Hashtable;
-			if (records != null)
+			JObject records = data["Data"] as JObject;
+			if (records == null)
 			{
-				foreach (DictionaryEntry entry in records)
+				throw new FormatException("GetUserData response is missing Data.");
+			}
+			Dictionary<string, string> result = new Dictionary<string, string>();
+			foreach (JProperty property in records.Properties())
+			{
+				JObject record = property.Value as JObject;
+				if (record == null)
 				{
-					Hashtable record = entry.Value as Hashtable;
-					if (record != null)
-					{
-						result[entry.Key.ToString()] = GetString(record, "Value");
-					}
+					throw new FormatException("GetUserData returned an invalid record for " + property.Name + ".");
 				}
+				result[property.Name] = GetRequiredString(record, "Value");
 			}
 			onSuccess?.Invoke(result);
 		}, onError);
@@ -125,38 +135,55 @@ public class PlayFabRest
 	// The King's Favorite seed is title data, so it is a read like the others.
 	public IEnumerator GetTitleData(List<string> keys, Action<TitleDataResult> onSuccess, Action<string> onError)
 	{
-		Hashtable body = new Hashtable { { "Keys", ToArrayList(keys) } };
-		yield return this.Send("/Client/GetTitleData", body, true, delegate(Hashtable data)
+		JObject body = new JObject { { "Keys", ToJArray(keys) } };
+		yield return this.Send("/Client/GetTitleData", body, true, delegate(JObject data)
 		{
-			TitleDataResult result = new TitleDataResult();
-			Hashtable values = data["Data"] as Hashtable;
-			if (values != null)
+			JObject values = data["Data"] as JObject;
+			if (values == null)
 			{
-				foreach (DictionaryEntry entry in values)
-				{
-					result.Data[entry.Key.ToString()] = Convert.ToString(entry.Value, CultureInfo.InvariantCulture);
-				}
+				throw new FormatException("GetTitleData response is missing Data.");
+			}
+			TitleDataResult result = new TitleDataResult();
+			foreach (JProperty property in values.Properties())
+			{
+				result.Data[property.Name] = GetString(property.Value) ?? string.Empty;
 			}
 			onSuccess?.Invoke(result);
 		}, onError);
 	}
 
-	public IEnumerator ExecuteCloudScript(string functionName, Hashtable parameters, Action<Hashtable> onSuccess, Action<string> onError)
+	public IEnumerator ExecuteCloudScript(string functionName, JObject parameters, Action<JObject> onSuccess, Action<string> onError)
 	{
-		Hashtable body = new Hashtable { { "FunctionName", functionName } };
+		JObject body = new JObject { { "FunctionName", functionName } };
 		if (parameters != null)
 		{
 			body["FunctionParameter"] = parameters;
 		}
-		yield return this.Send("/Client/ExecuteCloudScript", body, true, delegate(Hashtable data)
+		yield return this.Send("/Client/ExecuteCloudScript", body, true, delegate(JObject data)
 		{
-			onSuccess?.Invoke(data["FunctionResult"] as Hashtable);
+			// PlayFab reports script failures inside an HTTP 200 with an Error
+			// object and no FunctionResult. Treating that as success made the
+			// cake race fall back to week 0 while the leaderboard used the
+			// saved week.
+			JToken error = data["Error"];
+			if (error != null && error.Type != JTokenType.Null)
+			{
+				JObject errorObject = error as JObject;
+				string message = (errorObject == null) ? GetString(error) : GetString(errorObject, "Message");
+				throw new InvalidOperationException(string.IsNullOrEmpty(message) ? "Cloud script failed." : message);
+			}
+			JObject functionResult = data["FunctionResult"] as JObject;
+			if (functionResult == null)
+			{
+				throw new InvalidOperationException("Cloud script returned no result.");
+			}
+			onSuccess?.Invoke(functionResult);
 		}, onError);
 	}
 
-	private IEnumerator Send(string endpoint, Hashtable body, bool authorized, Action<Hashtable> onSuccess, Action<string> onError)
+	private IEnumerator Send(string endpoint, JObject body, bool authorized, Action<JObject> onSuccess, Action<string> onError)
 	{
-		string json = (body == null) ? "{}" : MiniJSON.jsonEncode(body);
+		string json = (body == null) ? "{}" : body.ToString(Formatting.None);
 		using (UnityWebRequest request = new UnityWebRequest(this.BaseUrl + endpoint, "POST"))
 		{
 			request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
@@ -178,14 +205,29 @@ public class PlayFabRest
 				this.Fail(endpoint, GetErrorMessage(request), onError);
 				yield break;
 			}
-			Hashtable response = MiniJSON.jsonDecode(request.downloadHandler.text) as Hashtable;
-			Hashtable data = (response == null) ? null : response["data"] as Hashtable;
-			if (data == null)
+			JObject response;
+			try
 			{
-				this.Fail(endpoint, "malformed response", onError);
+				response = JObject.Parse(request.downloadHandler.text);
+			}
+			catch (Exception exception)
+			{
+				this.Fail(endpoint, "malformed response: " + exception.Message, onError);
 				yield break;
 			}
-			onSuccess?.Invoke(data);
+			if (response["data"] as JObject == null)
+			{
+				this.Fail(endpoint, "response is missing data", onError);
+				yield break;
+			}
+			try
+			{
+				onSuccess?.Invoke((JObject)response["data"]);
+			}
+			catch (Exception exception)
+			{
+				this.Fail(endpoint, exception.Message, onError);
+			}
 		}
 	}
 
@@ -197,42 +239,54 @@ public class PlayFabRest
 
 	private static string GetErrorMessage(UnityWebRequest request)
 	{
-		Hashtable response = null;
-		if (request.downloadHandler != null && !string.IsNullOrEmpty(request.downloadHandler.text))
+		string text = (request.downloadHandler == null) ? null : request.downloadHandler.text;
+		if (!string.IsNullOrEmpty(text))
 		{
-			response = MiniJSON.jsonDecode(request.downloadHandler.text) as Hashtable;
-		}
-		string message = (response == null) ? null : GetString(response, "errorMessage");
-		return string.IsNullOrEmpty(message) ? (request.error ?? "request failed") : message;
-	}
-
-	private static LeaderboardResult ParseLeaderboard(Hashtable data)
-	{
-		LeaderboardResult result = new LeaderboardResult();
-		ArrayList entries = data["Leaderboard"] as ArrayList;
-		if (entries != null)
-		{
-			foreach (object value in entries)
+			try
 			{
-				Hashtable entry = value as Hashtable;
-				if (entry != null)
+				JObject response = JObject.Parse(text);
+				string message = GetString(response, "errorMessage");
+				if (!string.IsNullOrEmpty(message))
 				{
-					result.Leaderboard.Add(new LeaderboardEntry
-					{
-						PlayFabId = GetString(entry, "PlayFabId"),
-						DisplayName = GetString(entry, "DisplayName"),
-						StatValue = GetInt(entry, "StatValue"),
-						Position = GetInt(entry, "Position")
-					});
+					return message;
 				}
 			}
+			catch
+			{
+			}
+		}
+		return string.IsNullOrEmpty(request.error) ? "request failed" : request.error;
+	}
+
+	private static LeaderboardResult ParseLeaderboard(JObject data)
+	{
+		JArray entries = data["Leaderboard"] as JArray;
+		if (entries == null)
+		{
+			throw new FormatException("leaderboard response is missing Leaderboard");
+		}
+		LeaderboardResult result = new LeaderboardResult();
+		foreach (JToken token in entries)
+		{
+			JObject entry = token as JObject;
+			if (entry == null)
+			{
+				throw new FormatException("leaderboard response has an invalid entry");
+			}
+			result.Leaderboard.Add(new LeaderboardEntry
+			{
+				PlayFabId = GetRequiredString(entry, "PlayFabId"),
+				DisplayName = GetString(entry, "DisplayName"),
+				StatValue = GetInt(entry, "StatValue"),
+				Position = GetInt(entry, "Position")
+			});
 		}
 		return result;
 	}
 
-	private static ArrayList ToArrayList(List<string> values)
+	private static JArray ToJArray(List<string> values)
 	{
-		ArrayList result = new ArrayList();
+		JArray result = new JArray();
 		if (values != null)
 		{
 			foreach (string value in values)
@@ -243,26 +297,58 @@ public class PlayFabRest
 		return result;
 	}
 
-	private static string GetString(Hashtable table, string key)
+	private static string GetString(JObject table, string key)
 	{
-		object value = (table == null) ? null : table[key];
-		return (value == null) ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
+		return (table == null) ? null : GetString(table[key]);
 	}
 
-	private static int GetInt(Hashtable table, string key)
+	private static string GetString(JToken value)
 	{
-		object value = (table == null) ? null : table[key];
-		if (value == null)
+		if (value == null || value.Type == JTokenType.Null || value.Type == JTokenType.Undefined)
 		{
-			return 0;
+			return null;
+		}
+		if (value.Type == JTokenType.String)
+		{
+			return (string)value;
+		}
+		JValue scalar = value as JValue;
+		if (scalar == null)
+		{
+			return value.ToString(Formatting.None);
+		}
+		return Convert.ToString(scalar.Value, CultureInfo.InvariantCulture);
+	}
+
+	private static string GetRequiredString(JObject table, string key)
+	{
+		string value = GetString(table, key);
+		if (string.IsNullOrEmpty(value))
+		{
+			throw new FormatException("response is missing " + key);
+		}
+		return value;
+	}
+
+	private static int GetInt(JObject table, string key)
+	{
+		JToken value = (table == null) ? null : table[key];
+		if (value == null || value.Type == JTokenType.Null || value.Type == JTokenType.Undefined)
+		{
+			throw new FormatException("response is missing " + key);
+		}
+		JValue scalar = value as JValue;
+		if (scalar == null)
+		{
+			throw new FormatException("response has an invalid " + key);
 		}
 		try
 		{
-			return Convert.ToInt32(value, CultureInfo.InvariantCulture);
+			return Convert.ToInt32(scalar.Value, CultureInfo.InvariantCulture);
 		}
-		catch
+		catch (Exception exception)
 		{
-			return 0;
+			throw new FormatException("response has an invalid " + key + ": " + exception.Message);
 		}
 	}
 
