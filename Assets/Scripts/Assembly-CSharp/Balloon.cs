@@ -79,8 +79,8 @@ public class Balloon : BasePart
 			base.gameObject.AddComponent<Rigidbody>();
 		}
 		base.rigidbody.mass = 0.1f;
-		base.rigidbody.drag = 2f;
-		base.rigidbody.angularDrag = 0.5f;
+		base.rigidbody.linearDamping = 2f;
+		base.rigidbody.angularDamping = 0.5f;
 		base.rigidbody.constraints = (RigidbodyConstraints)48;
 		if (this.m_connectedPart)
 		{
@@ -142,7 +142,7 @@ public class Balloon : BasePart
 
 	private float LimitForceForSpeed(float forceMagnitude, Vector3 forceDir)
 	{
-		Vector3 velocity = base.rigidbody.velocity;
+		Vector3 velocity = base.rigidbody.linearVelocity;
 		float num = Vector3.Dot(velocity.normalized, forceDir);
 		if (num > 0f)
 		{

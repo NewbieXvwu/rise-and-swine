@@ -44,8 +44,8 @@ public class Tail : BasePart
 		}
 		base.rigidbody.constraints = (RigidbodyConstraints)56;
 		base.rigidbody.mass = this.m_mass;
-		base.rigidbody.drag = 1f;
-		base.rigidbody.angularDrag = 0.2f;
+		base.rigidbody.linearDamping = 1f;
+		base.rigidbody.angularDamping = 0.2f;
 		base.rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
 	}
 
@@ -55,7 +55,7 @@ public class Tail : BasePart
 		{
 			return;
 		}
-		Vector3 vector = base.rigidbody.velocity - base.WindVelocity;
+		Vector3 vector = base.rigidbody.linearVelocity - base.WindVelocity;
 		base.WindVelocity = Vector3.zero;
 		Vector3 vector2 = base.transform.right;
 		float num = (!base.IsFlipped()) ? 1f : -1f;

@@ -103,8 +103,8 @@ public class Pig : BasePart
 		}
 		base.rigidbody.constraints = (RigidbodyConstraints)56;
 		base.rigidbody.mass = this.m_mass;
-		base.rigidbody.drag = 0.2f;
-		base.rigidbody.angularDrag = 0.05f;
+		base.rigidbody.linearDamping = 0.2f;
+		base.rigidbody.angularDamping = 0.05f;
 		base.rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
 		base.rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
 	}
@@ -119,16 +119,16 @@ public class Pig : BasePart
 		{
 			return;
 		}
-		float magnitude = base.rigidbody.velocity.magnitude;
+		float magnitude = base.rigidbody.linearVelocity.magnitude;
 		if (magnitude < 1f)
 		{
-			base.rigidbody.drag = 0.2f + 2.5f * (1f - magnitude);
-			base.rigidbody.angularDrag = 0.2f + 2.5f * (1f - magnitude);
+			base.rigidbody.linearDamping = 0.2f + 2.5f * (1f - magnitude);
+			base.rigidbody.angularDamping = 0.2f + 2.5f * (1f - magnitude);
 		}
 		else
 		{
-			base.rigidbody.drag = 0.2f;
-			base.rigidbody.angularDrag = 0.05f;
+			base.rigidbody.linearDamping = 0.2f;
+			base.rigidbody.angularDamping = 0.05f;
 		}
 	}
 
@@ -182,13 +182,13 @@ public class Pig : BasePart
 		}
 		if (base.enclosedInto == null)
 		{
-			this.m_rolledDistance += base.rigidbody.velocity.magnitude * Time.deltaTime;
+			this.m_rolledDistance += base.rigidbody.linearVelocity.magnitude * Time.deltaTime;
 		}
 		else
 		{
-			this.m_traveledDistance += base.rigidbody.velocity.magnitude * Time.deltaTime;
+			this.m_traveledDistance += base.rigidbody.linearVelocity.magnitude * Time.deltaTime;
 		}
-		this.m_currentMagnitude = base.rigidbody.velocity.magnitude;
+		this.m_currentMagnitude = base.rigidbody.linearVelocity.magnitude;
 		if (Mathf.Abs(this.m_currentMagnitude - this.m_previousMagnitude) > 5f && !this.m_isPlayingAnimation)
 		{
 			this.PlayAnimation(Pig.Expressions.Hit, 1f);
@@ -287,7 +287,7 @@ public class Pig : BasePart
 
 	private Pig.Expressions SelectExpression()
 	{
-		Vector3 velocity = base.rigidbody.velocity;
+		Vector3 velocity = base.rigidbody.linearVelocity;
 		Pig.Expressions result = Pig.Expressions.Normal;
 		if (Time.time > this.m_expressionSetTime + 1f)
 		{

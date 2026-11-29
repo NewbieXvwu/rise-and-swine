@@ -136,10 +136,10 @@ public class CartWheel : BasePart
 
 	private float SpeedInDirection(Vector3 direction)
 	{
-		Vector3 vector = base.rigidbody.velocity;
+		Vector3 vector = base.rigidbody.linearVelocity;
 		if (this.colliderRigidbody)
 		{
-			vector -= this.colliderRigidbody.velocity;
+			vector -= this.colliderRigidbody.linearVelocity;
 		}
 		return Vector3.Dot(vector, direction);
 	}
