@@ -15,7 +15,7 @@ public class BalloonBalancer : MonoBehaviour
 		this.m_balloonCount++;
 		if (!this.m_joint)
 		{
-			ConfigurableJoint configurableJoint = base.gameObject.AddComponent<ConfigurableJoint>();
+			ConfigurableJoint configurableJoint = base.gameObject.AddJoint<ConfigurableJoint>();
 			configurableJoint.configuredInWorldSpace = false;
 			configurableJoint.autoConfigureConnectedAnchor = false;
 			configurableJoint.anchor = Vector3.zero;

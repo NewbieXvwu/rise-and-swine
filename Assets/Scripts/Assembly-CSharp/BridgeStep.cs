@@ -78,7 +78,7 @@ public class BridgeStep : LevelRigidbody
 	{
 		if (this.m_hingeJoint == null && this.m_originalHingeJointValues != null)
 		{
-			this.m_hingeJoint = base.gameObject.AddComponent<HingeJoint>();
+			this.m_hingeJoint = base.gameObject.AddJoint<HingeJoint>();
 		}
 		if (this.m_originalHingeJointValues == null || this.m_hingeJoint == null)
 		{

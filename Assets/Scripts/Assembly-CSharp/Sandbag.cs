@@ -73,7 +73,7 @@ public class Sandbag : BasePart
 		{
 			Vector3 position = base.transform.position;
 			base.transform.position = this.m_connectedPart.transform.position - Vector3.up * 0.5f;
-			SpringJoint springJoint = base.gameObject.AddComponent<SpringJoint>();
+			SpringJoint springJoint = base.gameObject.AddJoint<SpringJoint>();
 			springJoint.connectedBody = this.m_connectedPart.rigidbody;
 			this.m_connectedLocalPos = this.m_connectedPart.transform.InverseTransformPoint(base.transform.position);
 			int numberOfBalloons = this.m_numberOfBalloons;

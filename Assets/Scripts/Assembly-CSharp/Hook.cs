@@ -46,7 +46,7 @@ public class Hook : MonoBehaviour
 		{
 			UnityEngine.Object.Destroy(this.m_dynamicJoint);
 		}
-		this.m_dynamicJoint = rb.gameObject.AddComponent<FixedJoint>();
+		this.m_dynamicJoint = rb.gameObject.AddJoint<FixedJoint>();
 		this.m_dynamicJoint.connectedBody = this.m_rigidbody;
 		this.m_dynamicJoint.breakForce = this.GetJointConnectionStrength(this.m_dynamicAttachJointStrength);
 		this.m_dynamicJoint.enablePreprocessing = false;
