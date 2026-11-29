@@ -427,14 +427,16 @@ public static class PhysicsReplay
 
 	private sealed class Attempt
 	{
+		private const ulong OffsetBasis = 14695981039346656037UL;
 		private readonly Scene scene;
 		private readonly bool statistical;
 		private readonly float timestep;
 		private readonly List<GameObject> roots = new();
 		private readonly List<Rigidbody> bodies = new();
+		private readonly List<ulong> bodyDigests = new();
 
 		public int Steps { get; private set; }
-		public ulong Hash { get; private set; } = 14695981039346656037UL;
+		public ulong Hash { get; private set; } = OffsetBasis;
 
 		public Attempt(Scene scene, bool statistical, float timestep)
 		{
@@ -451,7 +453,7 @@ public static class PhysicsReplay
 			{
 				return;
 			}
-			Add(Steps);
+			bodyDigests.Clear();
 			scene.GetRootGameObjects(roots);
 			foreach (var root in roots)
 			{
@@ -467,41 +469,54 @@ public static class PhysicsReplay
 					{
 						continue;
 					}
+					ulong digest = OffsetBasis;
 					foreach (char character in body.name)
 					{
-						Add(character);
+						Add(ref digest, character);
 					}
-					Add(-1);
-					Add(body.position);
+					Add(ref digest, -1);
+					Add(ref digest, body.position);
 					var rotation = body.rotation;
-					Add(rotation.x);
-					Add(rotation.y);
-					Add(rotation.z);
-					Add(rotation.w);
-					Add(body.linearVelocity);
-					Add(body.angularVelocity);
+					Add(ref digest, rotation.x);
+					Add(ref digest, rotation.y);
+					Add(ref digest, rotation.z);
+					Add(ref digest, rotation.w);
+					Add(ref digest, body.linearVelocity);
+					Add(ref digest, body.angularVelocity);
+					bodyDigests.Add(digest);
 				}
 			}
-			Add(-2);
+
+			// Unity can return scene roots in different orders across fresh reloads.
+			bodyDigests.Sort();
+			ulong trajectory = Hash;
+			Add(ref trajectory, Steps);
+			Add(ref trajectory, bodyDigests.Count);
+			foreach (ulong digest in bodyDigests)
+			{
+				Add(ref trajectory, unchecked((int)digest));
+				Add(ref trajectory, unchecked((int)(digest >> 32)));
+			}
+			Hash = trajectory;
 		}
 
-		private void Add(Vector3 vector)
+		private static void Add(ref ulong hash, Vector3 vector)
 		{
-			Add(vector.x);
-			Add(vector.y);
-			Add(vector.z);
+			Add(ref hash, vector.x);
+			Add(ref hash, vector.y);
+			Add(ref hash, vector.z);
 		}
 
-		private void Add(float value) => Add(BitConverter.SingleToInt32Bits(value));
+		private static void Add(ref ulong hash, float value) => Add(ref hash, BitConverter.SingleToInt32Bits(value));
 
-		private void Add(int value)
+		private static void Add(ref ulong hash, int value)
 		{
 			unchecked
 			{
 				var word = (uint)value;
 				for (int i = 0; i < sizeof(int); i++)
 				{
-					Hash = (Hash ^ (byte)word) * 1099511628211UL;
+					hash = (hash ^ (byte)word) * 1099511628211UL;
 					word >>= 8;
 				}
 			}
