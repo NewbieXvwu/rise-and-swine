@@ -66,6 +66,7 @@ public class CheatsUtility : WPFMonoBehaviour
 
 	private void OnGUI()
 	{
+		CjkFontFallback.ApplyToSkin(GUI.skin);
 		if (!this.skinInitialized)
 		{
 			this.cheatSkin = GUI.skin;
