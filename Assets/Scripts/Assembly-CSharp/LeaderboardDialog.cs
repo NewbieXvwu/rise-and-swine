@@ -113,11 +113,16 @@ public class LeaderboardDialog : TextDialog
 		this.loadingView = LeaderboardDialog.LeaderboardView.List;
 		this.currentLeaderboard = null;
 		this.currentPlayerLeaderboard = null;
+		this.leaderboardFailed = false;
 		Singleton<PlayFabManager>.Instance.Leaderboard.GetLeaderboard(CakeRaceMenu.GetCurrentLeaderboardCup(), new Action<PlayFabRest.LeaderboardResult>(this.OnTopLeaderboardResult), new Action<string>(this.OnLeaderboardError), false, 0, this.topRanks);
 		Singleton<PlayFabManager>.Instance.Leaderboard.GetLeaderboardAroundPlayer(CakeRaceMenu.GetCurrentLeaderboardCup(), new Action<PlayFabRest.LeaderboardResult>(this.OnPlayerLeaderboardResult), new Action<string>(this.OnLeaderboardError), false, 1);
-		while (this.currentLeaderboard == null || this.currentPlayerLeaderboard == null)
+		while (!this.leaderboardFailed && (this.currentLeaderboard == null || this.currentPlayerLeaderboard == null))
 		{
 			yield return null;
+		}
+		if (this.leaderboardFailed)
+		{
+			yield break;
 		}
 		if (this.currentView == LeaderboardDialog.LeaderboardView.Loading && this.loadingView == LeaderboardDialog.LeaderboardView.List)
 		{
@@ -450,6 +455,7 @@ public class LeaderboardDialog : TextDialog
 
 	private void OnLeaderboardError(string error)
 	{
+		this.leaderboardFailed = true;
 		if (this.currentView == LeaderboardDialog.LeaderboardView.Loading && this.loadingView == LeaderboardDialog.LeaderboardView.List)
 		{
 			this.ChangeView(LeaderboardDialog.LeaderboardView.Error, string.Empty);
@@ -615,6 +621,8 @@ public class LeaderboardDialog : TextDialog
 	private List<PlayFabRest.LeaderboardEntry> currentLeaderboard;
 
 	private List<PlayFabRest.LeaderboardEntry> currentPlayerLeaderboard;
+
+	private bool leaderboardFailed;
 
 	private bool snoutCoinShopChangedToCupView;
 
