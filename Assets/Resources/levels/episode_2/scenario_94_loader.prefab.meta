@@ -1,10 +1,7 @@
 fileFormatVersion: 2
 guid: 574e557098df94a246444690332e20fc
-timeCreated: 1569616955
-licenseType: Free
-NativeFormatImporter:
+PrefabImporter:
   externalObjects: {}
-  mainObjectFileID: 100100000
-  userData:
-  assetBundleName:
-  assetBundleVariant:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
