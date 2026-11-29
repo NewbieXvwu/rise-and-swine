@@ -8,7 +8,7 @@ TextureImporter:
   serializedVersion: 4
   mipmaps:
     mipMapMode: 0
-    enableMipMap: 0
+    enableMipMap: 1
     sRGBTexture: 0
     linearTexture: 0
     fadeOut: 0
@@ -28,10 +28,10 @@ TextureImporter:
   cubemapConvolution: 0
   seamlessCubemap: 0
   textureFormat: 2
-  maxTextureSize: 2048
+  maxTextureSize: 256
   textureSettings:
     serializedVersion: 2
-    filterMode: 1
+    filterMode: 2
     aniso: 1
     mipBias: 0
     wrapU: 1
@@ -57,7 +57,7 @@ TextureImporter:
   textureFormatSet: 0
   platformSettings:
   - m_BuildTarget: DefaultTexturePlatform
-    m_MaxTextureSize: 2048
+    m_MaxTextureSize: 256
     m_ResizeAlgorithm: 0
     m_TextureFormat: -1
     m_TextureCompression: 0
@@ -65,6 +65,46 @@ TextureImporter:
     m_CrunchedCompression: 0
     m_AllowsAlphaSplitting: 0
     m_Overridden: 0
+    m_AndroidETC2FallbackOverride: 0
+  - m_BuildTarget: Standalone
+    m_MaxTextureSize: 256
+    m_ResizeAlgorithm: 0
+    m_TextureFormat: 28
+    m_TextureCompression: 0
+    m_CompressionQuality: 50
+    m_CrunchedCompression: 1
+    m_AllowsAlphaSplitting: 0
+    m_Overridden: 1
+    m_AndroidETC2FallbackOverride: 0
+  - m_BuildTarget: iPhone
+    m_MaxTextureSize: 256
+    m_ResizeAlgorithm: 0
+    m_TextureFormat: 50
+    m_TextureCompression: 0
+    m_CompressionQuality: 50
+    m_CrunchedCompression: 0
+    m_AllowsAlphaSplitting: 0
+    m_Overridden: 1
+    m_AndroidETC2FallbackOverride: 0
+  - m_BuildTarget: Android
+    m_MaxTextureSize: 256
+    m_ResizeAlgorithm: 0
+    m_TextureFormat: 50
+    m_TextureCompression: 0
+    m_CompressionQuality: 50
+    m_CrunchedCompression: 0
+    m_AllowsAlphaSplitting: 0
+    m_Overridden: 1
+    m_AndroidETC2FallbackOverride: 0
+  - m_BuildTarget: WebGL
+    m_MaxTextureSize: 256
+    m_ResizeAlgorithm: 0
+    m_TextureFormat: 29
+    m_TextureCompression: 0
+    m_CompressionQuality: 50
+    m_CrunchedCompression: 1
+    m_AllowsAlphaSplitting: 0
+    m_Overridden: 1
     m_AndroidETC2FallbackOverride: 0
   spriteSheet:
     serializedVersion: 2
