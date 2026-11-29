@@ -1,0 +1,204 @@
+using System.Text;
+
+namespace NameCheck;
+
+internal static class Program
+{
+	private static int Main(string[] args)
+	{
+		try
+		{
+			return Run(args);
+		}
+		catch (Exception e)
+		{
+			Console.Error.WriteLine($"namecheck: internal error: {e}");
+			return 2;
+		}
+	}
+
+	private static int Run(string[] args)
+	{
+		var root = FindRoot();
+		var selfTest = false;
+		var updateSnapshots = false;
+		for (var i = 0; i < args.Length; i++)
+		{
+			switch (args[i])
+			{
+				case "--root":
+					if (i + 1 >= args.Length)
+					{
+						Console.Error.WriteLine("namecheck: --root needs a path");
+						return 2;
+					}
+					root = Path.GetFullPath(args[++i]);
+					break;
+				case "--self-test":
+					selfTest = true;
+					break;
+				case "--update-snapshots":
+					updateSnapshots = true;
+					break;
+				case "--help":
+				case "-h":
+					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test]");
+					return 0;
+				default:
+					Console.Error.WriteLine($"namecheck: unknown argument: {args[i]}");
+					return 2;
+			}
+		}
+
+		if (selfTest)
+		{
+			return SelfTest.Run(root);
+		}
+
+		var problems = CheckAll(root, updateSnapshots);
+
+		foreach (var problem in problems)
+		{
+			Console.WriteLine(problem);
+		}
+		if (problems.Count > 0)
+		{
+			Console.Error.WriteLine($"\n{problems.Count} problem(s) found.");
+			return 1;
+		}
+
+		Console.WriteLine("Namecheck passed.");
+		return 0;
+	}
+
+	internal static List<string> CheckAll(string root, bool updateSnapshots = false)
+	{
+		var problems = new List<string>();
+		var config = Config.Load(root, problems);
+		var model = CodeModel.Load(root, problems);
+		if (model.Types.Count == 0)
+		{
+			problems.Add("Assets/Scripts: no C# types found");
+		}
+
+		var objectData = new ObjectDataCheck(root, model, config, problems);
+		objectData.Run();
+		YamlChecks.Run(root, model, config, problems);
+		StringChecks.Run(root, model, config, problems, updateSnapshots);
+		return problems;
+	}
+
+	private static string FindRoot()
+	{
+		var directory = new DirectoryInfo(Directory.GetCurrentDirectory());
+		while (directory != null)
+		{
+			if (File.Exists(Path.Combine(directory.FullName, "AGENTS.md")))
+			{
+				return directory.FullName;
+			}
+			directory = directory.Parent;
+		}
+		return Directory.GetCurrentDirectory();
+	}
+}
+
+internal sealed class Config
+{
+	private readonly Dictionary<string, HashSet<string>> _expected = new(StringComparer.Ordinal);
+	private readonly string _root;
+
+	public Dictionary<(string Component, string Member), string> KnownUnresolved { get; } = new();
+
+	public Dictionary<(string Type, string Method, string Kind), string> KnownMethodCallers { get; } = new();
+
+	private Config(string root)
+	{
+		_root = root;
+	}
+
+	public static Config Load(string root, List<string> problems)
+	{
+		var config = new Config(root);
+		config.LoadKnownUnresolved(problems);
+		config.LoadKnownMethodCallers(problems);
+		return config;
+	}
+
+	private void LoadKnownUnresolved(List<string> problems)
+	{
+		var path = Path.Combine(_root, "tools", "namecheck", "known-unresolved.txt");
+		if (!File.Exists(path))
+		{
+			problems.Add("tools/namecheck/known-unresolved.txt: missing");
+			return;
+		}
+
+		foreach (var raw in File.ReadLines(path))
+		{
+			var line = raw.TrimEnd();
+			if (line.Length == 0 || line.StartsWith('#'))
+			{
+				continue;
+			}
+			var columns = line.Split('\t');
+			if (columns.Length < 3)
+			{
+				problems.Add($"{CodeModel.Relative(_root, path)}: malformed known entry: {line}");
+				continue;
+			}
+			KnownUnresolved[(columns[0], columns[1])] = columns[2];
+		}
+	}
+
+	private void LoadKnownMethodCallers(List<string> problems)
+	{
+		var path = Path.Combine(_root, "tools", "namecheck", "known-methodcallers.txt");
+		if (!File.Exists(path))
+		{
+			return;
+		}
+		foreach (var raw in File.ReadLines(path))
+		{
+			var line = raw.TrimEnd();
+			if (line.Length == 0 || line.StartsWith('#'))
+			{
+				continue;
+			}
+			var columns = line.Split('\t');
+			if (columns.Length < 4)
+			{
+				problems.Add($"{CodeModel.Relative(_root, path)}: malformed known entry: {line}");
+				continue;
+			}
+			KnownMethodCallers[(columns[0], columns[1], columns[2])] = columns[3];
+		}
+	}
+
+	public IReadOnlySet<string> Expected(string name)
+	{
+		if (_expected.TryGetValue(name, out var set))
+		{
+			return set;
+		}
+
+		set = new HashSet<string>(StringComparer.Ordinal);
+		var path = Path.Combine(_root, "tools", "namecheck", "expected", name + ".txt");
+		if (File.Exists(path))
+		{
+			foreach (var raw in File.ReadLines(path))
+			{
+				var line = raw.Trim();
+				if (line.Length > 0 && !line.StartsWith('#'))
+				{
+					set.Add(line);
+				}
+			}
+		}
+		_expected[name] = set;
+		return set;
+	}
+
+	public string ExpectedPath(string name) =>
+		Path.Combine(_root, "tools", "namecheck", "expected", name + ".txt");
+}

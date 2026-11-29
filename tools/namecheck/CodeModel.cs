@@ -1,0 +1,834 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace NameCheck;
+
+internal enum ModelTypeKind
+{
+	Class,
+	Struct,
+	Interface,
+	Enum,
+	Record,
+}
+
+internal sealed class ModelField
+{
+	public required string Name { get; init; }
+	public required string TypeName { get; init; }
+	public required string Access { get; init; }
+	public bool IsStatic { get; init; }
+	public bool IsConst { get; init; }
+	public bool IsReadOnly { get; init; }
+	public bool HasSerializeField { get; init; }
+	public bool HasSerializeReference { get; init; }
+	public bool HasNonSerialized { get; init; }
+	public List<string> FormerNames { get; } = new();
+	public string FilePath { get; init; } = "";
+	public ModelType? DeclaringType { get; init; }
+
+	public bool IsSerializedField =>
+		!IsStatic && !IsConst && !IsReadOnly && !HasNonSerialized &&
+		(Access == "public" || HasSerializeField);
+}
+
+internal sealed class ModelProperty
+{
+	public required string Name { get; init; }
+	public required string TypeName { get; init; }
+	public required string Access { get; init; }
+	public bool IsStatic { get; init; }
+	public bool IsIndexer { get; init; }
+}
+
+internal sealed class ModelMethod
+{
+	public required string Name { get; init; }
+	public required string Access { get; init; }
+	public bool IsStatic { get; init; }
+	public List<string> ParameterTypes { get; } = new();
+	public bool IsGeneric { get; init; }
+	public string FilePath { get; init; } = "";
+}
+
+internal sealed class ModelType
+{
+	public required string FullName { get; set; }
+	public required string Namespace { get; init; }
+	public required string SimpleName { get; init; }
+	public ModelTypeKind Kind { get; init; }
+	public bool IsSerializable { get; set; }
+	public ModelType? Outer { get; init; }
+	public string FilePath { get; set; } = "";
+	public List<string> BaseTypeNames { get; } = new();
+	public List<ModelField> Fields { get; } = new();
+	public List<ModelProperty> Properties { get; } = new();
+	public List<ModelMethod> Methods { get; } = new();
+	public List<ModelType> NestedTypes { get; } = new();
+
+	public bool IsEnum => Kind == ModelTypeKind.Enum;
+	public bool IsValueType => Kind is ModelTypeKind.Struct or ModelTypeKind.Enum;
+
+	public override string ToString() => FullName;
+}
+
+/// <summary>
+/// A syntax-only model of the game's C# code. Roslyn semantics are not used:
+/// the game does not compile outside Unity, and the checks only need names and
+/// declared types.
+/// </summary>
+internal sealed class CodeModel
+{
+	private readonly Dictionary<string, ModelType> _byFullName = new(StringComparer.Ordinal);
+	private readonly Dictionary<string, List<ModelType>> _bySimpleName = new(StringComparer.Ordinal);
+	private readonly List<ModelType> _types = new();
+	private readonly Dictionary<string, string> _guidToScript = new(StringComparer.OrdinalIgnoreCase);
+	private readonly HashSet<string> _unityTypeNames = new(StringComparer.Ordinal);
+	private readonly Dictionary<string, HashSet<string>> _unityMembers = new(StringComparer.Ordinal);
+	private readonly HashSet<string> _unityComponents = new(StringComparer.Ordinal);
+
+	public IReadOnlyList<ModelType> Types => _types;
+	public IReadOnlyDictionary<string, string> GuidToScript => _guidToScript;
+
+	public CodeModel()
+	{
+		// Unity's built-in component class names that can appear in level data
+		// with a namespace prefix. They are resolved by Unity, not by us.
+		foreach (var name in new[]
+				 {
+					 "Transform", "Camera", "BoxCollider", "SphereCollider", "CapsuleCollider",
+					 "MeshCollider", "Rigidbody", "HingeJoint", "FixedJoint", "SpringJoint",
+					 "CharacterJoint", "ConfigurableJoint", "ParticleSystem", "MeshRenderer",
+					 "MeshFilter", "AudioSource", "Light", "Animation", "Animator",
+					 "BoxCollider2D", "CircleCollider2D", "PolygonCollider2D", "EdgeCollider2D",
+					 "SpriteRenderer", "Canvas", "CanvasGroup", "RectTransform", "LineRenderer",
+					 "TrailRenderer", "Cloth", "WindZone", "Terrain", "TerrainCollider",
+					 "SkinnedMeshRenderer", "TextMesh", "Projector", "LensFlare", "ReflectionProbe",
+					 "CameraPreview", "MonoBehaviour", "Behaviour", "Component", "GameObject",
+				 })
+		{
+			_unityComponents.Add(name);
+		}
+	}
+
+	public static CodeModel Load(string root, List<string> problems)
+	{
+		var model = new CodeModel();
+		var scriptsRoot = Path.Combine(root, "Assets", "Scripts");
+		if (!Directory.Exists(scriptsRoot))
+		{
+			problems.Add($"Assets/Scripts: missing (are you at the repository root?)");
+			return model;
+		}
+
+		var files = Directory.EnumerateFiles(scriptsRoot, "*.cs", SearchOption.AllDirectories)
+			.OrderBy(p => p, StringComparer.Ordinal)
+			.ToList();
+		var options = new CSharpParseOptions(LanguageVersion.Latest);
+		foreach (var file in files)
+		{
+			string text;
+			try
+			{
+				text = File.ReadAllText(file);
+			}
+			catch (Exception e)
+			{
+				problems.Add($"{Relative(root, file)}: cannot read: {e.Message}");
+				continue;
+			}
+
+			var tree = CSharpSyntaxTree.ParseText(text, options, path: file);
+			var unit = tree.GetCompilationUnitRoot();
+			model.ParseCompilationUnit(root, file, unit);
+		}
+
+		model.Index();
+		model.LoadScriptGuids(root);
+		model.LoadUnityMembers(root);
+		return model;
+	}
+
+	private void ParseCompilationUnit(string root, string file, CompilationUnitSyntax unit)
+	{
+		foreach (var member in unit.Members)
+		{
+			switch (member)
+			{
+				case NamespaceDeclarationSyntax ns:
+					ParseNamespace(root, file, ns.Name.ToString(), ns.Members);
+					break;
+				case FileScopedNamespaceDeclarationSyntax ns:
+					ParseNamespace(root, file, ns.Name.ToString(), ns.Members);
+					break;
+				case TypeDeclarationSyntax type:
+					ParseType(root, file, type, "", null);
+					break;
+				case EnumDeclarationSyntax en:
+					ParseEnum(root, file, en, "", null);
+					break;
+			}
+		}
+	}
+
+	private void ParseNamespace(string root, string file, string ns, SyntaxList<MemberDeclarationSyntax> members)
+	{
+		foreach (var member in members)
+		{
+			switch (member)
+			{
+				case NamespaceDeclarationSyntax nestedNs:
+					ParseNamespace(root, file, $"{ns}.{nestedNs.Name}", nestedNs.Members);
+					break;
+				case FileScopedNamespaceDeclarationSyntax nestedNs:
+					ParseNamespace(root, file, $"{ns}.{nestedNs.Name}", nestedNs.Members);
+					break;
+				case TypeDeclarationSyntax type:
+					ParseType(root, file, type, ns, null);
+					break;
+				case EnumDeclarationSyntax en:
+					ParseEnum(root, file, en, ns, null);
+					break;
+			}
+		}
+	}
+
+	private void ParseType(
+		string root,
+		string file,
+		TypeDeclarationSyntax syntax,
+		string ns,
+		ModelType? outer)
+	{
+		var name = syntax.Identifier.ValueText;
+		var fullName = CombineName(ns, outer, name, plus: true);
+		var kind = syntax switch
+		{
+			StructDeclarationSyntax => ModelTypeKind.Struct,
+			InterfaceDeclarationSyntax => ModelTypeKind.Interface,
+			RecordDeclarationSyntax => ModelTypeKind.Record,
+			_ => ModelTypeKind.Class,
+		};
+
+		var type = new ModelType
+		{
+			FullName = fullName,
+			Namespace = ns,
+			SimpleName = name,
+			Kind = kind,
+			Outer = outer,
+			FilePath = Relative(root, file),
+			IsSerializable = HasAttribute(syntax.AttributeLists, "Serializable"),
+		};
+
+		foreach (var baseType in syntax.BaseList?.Types ?? default)
+		{
+			type.BaseTypeNames.Add(baseType.Type.ToString());
+		}
+
+		foreach (var member in syntax.Members)
+		{
+			switch (member)
+			{
+				case FieldDeclarationSyntax field:
+					ParseField(type, field, Relative(root, file));
+					break;
+				case PropertyDeclarationSyntax property:
+					type.Properties.Add(new ModelProperty
+					{
+						Name = property.Identifier.ValueText,
+						TypeName = property.Type.ToString(),
+						Access = AccessOf(property.Modifiers),
+						IsStatic = property.Modifiers.Any(SyntaxKind.StaticKeyword),
+						IsIndexer = false,
+					});
+					break;
+				case IndexerDeclarationSyntax indexer:
+					type.Properties.Add(new ModelProperty
+					{
+						Name = "this[]",
+						TypeName = indexer.Type.ToString(),
+						Access = AccessOf(indexer.Modifiers),
+						IsStatic = indexer.Modifiers.Any(SyntaxKind.StaticKeyword),
+						IsIndexer = true,
+					});
+					break;
+				case MethodDeclarationSyntax method:
+					var modelMethod = new ModelMethod
+					{
+						Name = method.Identifier.ValueText,
+						Access = AccessOf(method.Modifiers),
+						IsStatic = method.Modifiers.Any(SyntaxKind.StaticKeyword),
+						IsGeneric = method.TypeParameterList != null,
+						FilePath = Relative(root, file),
+					};
+					foreach (var parameter in method.ParameterList.Parameters)
+					{
+						modelMethod.ParameterTypes.Add(parameter.Type?.ToString() ?? "");
+					}
+					type.Methods.Add(modelMethod);
+					break;
+				case TypeDeclarationSyntax nested:
+					var nestedType = ParseNestedType(root, file, nested, ns, type);
+					type.NestedTypes.Add(nestedType);
+					break;
+				case EnumDeclarationSyntax nestedEnum:
+					var nestedModel = ParseNestedEnum(root, file, nestedEnum, ns, type);
+					type.NestedTypes.Add(nestedModel);
+					break;
+			}
+		}
+
+		_types.Add(type);
+		if (outer != null)
+		{
+			// The caller attaches it; keeping a flat list is what lookups use.
+		}
+	}
+
+	private ModelType ParseNestedType(
+		string root,
+		string file,
+		TypeDeclarationSyntax syntax,
+		string ns,
+		ModelType outer)
+	{
+		var saveCount = _types.Count;
+		ParseType(root, file, syntax, ns, outer);
+		return _types[^1];
+	}
+
+	private void ParseEnum(
+		string root,
+		string file,
+		EnumDeclarationSyntax syntax,
+		string ns,
+		ModelType? outer)
+	{
+		var name = syntax.Identifier.ValueText;
+		var type = new ModelType
+		{
+			FullName = CombineName(ns, outer, name, plus: true),
+			Namespace = ns,
+			SimpleName = name,
+			Kind = ModelTypeKind.Enum,
+			Outer = outer,
+			FilePath = Relative(root, file),
+			IsSerializable = HasAttribute(syntax.AttributeLists, "Serializable"),
+		};
+		foreach (var baseType in syntax.BaseList?.Types ?? default)
+		{
+			type.BaseTypeNames.Add(baseType.Type.ToString());
+		}
+		_types.Add(type);
+	}
+
+	private ModelType ParseNestedEnum(
+		string root,
+		string file,
+		EnumDeclarationSyntax syntax,
+		string ns,
+		ModelType outer)
+	{
+		ParseEnum(root, file, syntax, ns, outer);
+		return _types[^1];
+	}
+
+	private static void ParseField(ModelType type, FieldDeclarationSyntax syntax, string file)
+	{
+		var access = AccessOf(syntax.Modifiers);
+		var isStatic = syntax.Modifiers.Any(SyntaxKind.StaticKeyword);
+		var isConst = syntax.Modifiers.Any(SyntaxKind.ConstKeyword);
+		var isReadOnly = syntax.Modifiers.Any(SyntaxKind.ReadOnlyKeyword);
+		var hasSerializeField = HasAttribute(syntax.AttributeLists, "SerializeField");
+		var hasSerializeReference = HasAttribute(syntax.AttributeLists, "SerializeReference");
+		var hasNonSerialized = HasAttribute(syntax.AttributeLists, "NonSerialized");
+		var formerNames = GetFormerNames(syntax.AttributeLists);
+		var typeName = syntax.Declaration.Type.ToString();
+
+		foreach (var variable in syntax.Declaration.Variables)
+		{
+			var field = new ModelField
+			{
+				Name = variable.Identifier.ValueText,
+				TypeName = typeName,
+				Access = access,
+				IsStatic = isStatic,
+				IsConst = isConst,
+				IsReadOnly = isReadOnly,
+				HasSerializeField = hasSerializeField,
+				HasSerializeReference = hasSerializeReference,
+				HasNonSerialized = hasNonSerialized,
+				FilePath = file,
+				DeclaringType = type,
+			};
+			field.FormerNames.AddRange(formerNames);
+			type.Fields.Add(field);
+		}
+	}
+
+	private void Index()
+	{
+		foreach (var type in _types)
+		{
+			_byFullName[type.FullName] = type;
+			// Unity's serialized typeName uses '+' for nested types; accept the
+			// C# spelling as well so a manually written file is easier to read.
+			_byFullName[type.FullName.Replace('+', '.')] = type;
+			if (!_bySimpleName.TryGetValue(type.SimpleName, out var list))
+			{
+				list = new List<ModelType>();
+				_bySimpleName[type.SimpleName] = list;
+			}
+			list.Add(type);
+		}
+	}
+
+	private void LoadScriptGuids(string root)
+	{
+		foreach (var meta in Directory.EnumerateFiles(Path.Combine(root, "Assets"), "*.cs.meta", SearchOption.AllDirectories))
+		{
+			var script = meta[..^5];
+			string? guid = null;
+			foreach (var line in File.ReadLines(meta))
+			{
+				if (line.StartsWith("guid: ", StringComparison.Ordinal))
+				{
+					guid = line[6..].Trim();
+					break;
+				}
+			}
+			if (guid != null)
+			{
+				_guidToScript[guid] = Relative(root, script);
+			}
+		}
+	}
+
+	private void LoadUnityMembers(string root)
+	{
+		var path = Path.Combine(root, "tools", "namecheck", "unity-members.txt");
+		if (!File.Exists(path))
+		{
+			return;
+		}
+
+		foreach (var raw in File.ReadLines(path))
+		{
+			var line = raw.Trim();
+			if (line.Length == 0 || line.StartsWith('#'))
+			{
+				continue;
+			}
+			var parts = line.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+			if (parts.Length != 2)
+			{
+				continue;
+			}
+			var typeName = parts[0];
+			var member = parts[1];
+			if (!_unityMembers.TryGetValue(typeName, out var members))
+			{
+				members = new HashSet<string>(StringComparer.Ordinal);
+				_unityMembers[typeName] = members;
+			}
+			members.Add(member);
+			_unityTypeNames.Add(typeName);
+		}
+	}
+
+	public ModelType? ByFullName(string fullName)
+	{
+		if (_byFullName.TryGetValue(fullName, out var type))
+		{
+			return type;
+		}
+		return null;
+	}
+
+	public ModelType? BySimpleName(string simpleName)
+	{
+		return _bySimpleName.TryGetValue(simpleName, out var list) && list.Count > 0 ? list[0] : null;
+	}
+
+	/// <summary>The class Unity creates from a .cs file: a top-level type named like the file.</summary>
+	public ModelType? TypeForScript(string scriptPath)
+	{
+		var name = Path.GetFileNameWithoutExtension(scriptPath);
+		var candidates = _types.Where(t => t.FilePath == scriptPath).ToList();
+		return candidates.FirstOrDefault(t => t.SimpleName == name && t.Outer == null)
+			   ?? candidates.FirstOrDefault(t => t.Outer == null)
+			   ?? candidates.FirstOrDefault();
+	}
+
+	public ModelField? FindSerializedField(ModelType type, string name)
+	{
+		foreach (var current in BaseChain(type).Prepend(type))
+		{
+			foreach (var field in current.Fields)
+			{
+				if (!field.IsSerializedField)
+				{
+					continue;
+				}
+				if (field.Name == name || field.FormerNames.Contains(name, StringComparer.Ordinal))
+				{
+					return field;
+				}
+			}
+		}
+		return null;
+	}
+
+	public bool IsComponentType(ModelType type)
+	{
+		foreach (var current in BaseChain(type).Prepend(type))
+		{
+			if (current.SimpleName is "Component" or "Behaviour" or "MonoBehaviour")
+			{
+				return true;
+			}
+			if (current.BaseTypeNames.Any(b => NormalizeTypeName(b) is "Component" or "Behaviour" or "MonoBehaviour"))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	public bool HasSimpleName(string simpleName) => _bySimpleName.ContainsKey(simpleName);
+
+	public IReadOnlyList<ModelType> AllSimpleName(string simpleName) =>
+		_bySimpleName.TryGetValue(simpleName, out var list) ? list : Array.Empty<ModelType>();
+
+	public bool IsUnityType(string typeName)
+	{
+		return _unityTypeNames.Contains(typeName) ||
+			   _unityTypeNames.Contains(typeName.Replace('+', '.')) ||
+			   _unityComponents.Contains(typeName);
+	}
+
+	public bool IsUnityMember(string typeName, string member)
+	{
+		return _unityMembers.TryGetValue(typeName, out var members) && members.Contains(member);
+	}
+
+	public ModelType? ResolveTypeName(string typeName, ModelType? context = null)
+	{
+		var normalized = NormalizeTypeName(typeName);
+		if (normalized.Length == 0)
+		{
+			return null;
+		}
+		if (_byFullName.TryGetValue(normalized, out var exact))
+		{
+			return exact;
+		}
+
+		var last = normalized.Split('.', '+').Last();
+		if (context != null)
+		{
+			// A field declared on a type sees that type's nested types first
+			// (and its outers' nested types).
+			for (var current = context; current != null; current = current.Outer)
+			{
+				var nested = current.NestedTypes.FirstOrDefault(t => t.SimpleName == last);
+				if (nested != null)
+				{
+					return nested;
+				}
+			}
+			var sameNamespace = _types
+				.Where(t => t.SimpleName == last && t.Namespace == context.Namespace)
+				.OrderBy(t => t.Outer == null ? 0 : 1)
+				.ThenBy(t => t.FullName, StringComparer.Ordinal)
+				.FirstOrDefault();
+			if (sameNamespace != null)
+			{
+				return sameNamespace;
+			}
+		}
+
+		if (_bySimpleName.TryGetValue(last, out var list) && list.Count > 0)
+		{
+			// Prefer a type in the global namespace, then the first one in a
+			// stable order. The game has a few duplicate simple names.
+			return list.OrderBy(t => t.Namespace.Length == 0 ? 0 : 1)
+				.ThenBy(t => t.FullName, StringComparer.Ordinal)
+				.First();
+		}
+		return null;
+	}
+
+	/// <summary>The type name as Unity/reflection would show it, or the syntax text.</summary>
+	public string DisplayTypeName(string typeName)
+	{
+		var type = ResolveTypeName(typeName);
+		return type?.FullName ?? NormalizeTypeName(typeName);
+	}
+
+	public ModelField? FindField(ModelType type, string name)
+	{
+		var visited = new HashSet<string>(StringComparer.Ordinal);
+		for (var current = type; current != null; current = ResolveBaseClass(current))
+		{
+			if (!visited.Add(current.FullName))
+			{
+				break;
+			}
+			foreach (var field in current.Fields)
+			{
+				// Private fields declared in a base class are not found by
+				// GetField(Instance|Public|NonPublic); private fields of the
+				// type itself are.
+				if (!field.IsStatic && field.Name == name &&
+					(current == type || field.Access != "private"))
+				{
+					return field;
+				}
+			}
+		}
+		return null;
+	}
+
+	public ModelProperty? FindProperty(ModelType type, string name)
+	{
+		var visited = new HashSet<string>(StringComparer.Ordinal);
+		for (var current = type; current != null; current = ResolveBaseClass(current))
+		{
+			if (!visited.Add(current.FullName))
+			{
+				break;
+			}
+			foreach (var property in current.Properties)
+			{
+				if (!property.IsStatic && !property.IsIndexer && property.Name == name &&
+					(current == type || property.Access != "private"))
+				{
+					return property;
+				}
+			}
+		}
+		return null;
+	}
+
+	public IReadOnlyList<ModelMethod> FindMethods(ModelType type, string name)
+	{
+		return FindMethods(type, name, publicOnly: false);
+	}
+
+	private IReadOnlyList<ModelMethod> FindMethods(ModelType type, string name, bool publicOnly)
+	{
+		var result = new List<ModelMethod>();
+		var visited = new HashSet<string>(StringComparer.Ordinal);
+		for (var current = type; current != null; current = ResolveBaseClass(current))
+		{
+			if (!visited.Add(current.FullName))
+			{
+				break;
+			}
+			result.AddRange(current.Methods.Where(m => m.Name == name && !m.IsStatic &&
+													   (!publicOnly || m.Access == "public")));
+		}
+		return result;
+	}
+
+	/// <summary>
+	/// What Type.GetMethod(name) sees. An override or a new member with the
+	/// same signature replaces the base method; the remaining distinct
+	/// overloads make GetMethod(name) throw AmbiguousMatchException.
+	/// </summary>
+	public IReadOnlyList<ModelMethod> FindPublicMethods(ModelType type, string name)
+	{
+		var result = new List<ModelMethod>();
+		var signatures = new HashSet<string>(StringComparer.Ordinal);
+		var visited = new HashSet<string>(StringComparer.Ordinal);
+		for (var current = type; current != null; current = ResolveBaseClass(current))
+		{
+			if (!visited.Add(current.FullName))
+			{
+				break;
+			}
+			foreach (var method in current.Methods.Where(m => m.Name == name && m.Access == "public"))
+			{
+				var signature = string.Join(",", method.ParameterTypes.Select(t => ReflectionTypeName(t, type)));
+				if (signatures.Add(signature))
+				{
+					result.Add(method);
+				}
+			}
+		}
+		return result;
+	}
+
+	/// <summary>The full name reflection would report for a syntax type.</summary>
+	public string ReflectionTypeName(string syntax, ModelType? context = null)
+	{
+		var text = NormalizeTypeName(syntax);
+		var genericStart = text.IndexOf('<');
+		if (genericStart >= 0)
+		{
+			var outer = text[..genericStart];
+			var inner = text[(genericStart + 1)..^1];
+			var outerName = outer switch
+			{
+				"List" => "System.Collections.Generic.List",
+				"IList" => "System.Collections.Generic.IList",
+				"Dictionary" => "System.Collections.Generic.Dictionary",
+				_ => outer,
+			};
+			return $"{outerName}<{ReflectionTypeName(inner, context)}>";
+		}
+		if (text.EndsWith("[]", StringComparison.Ordinal))
+		{
+			return ReflectionTypeName(text[..^2], context) + "[]";
+		}
+		return text switch
+		{
+			"int" => "System.Int32",
+			"uint" => "System.UInt32",
+			"long" => "System.Int64",
+			"ulong" => "System.UInt64",
+			"short" => "System.Int16",
+			"ushort" => "System.UInt16",
+			"byte" => "System.Byte",
+			"sbyte" => "System.SByte",
+			"float" => "System.Single",
+			"double" => "System.Double",
+			"bool" => "System.Boolean",
+			"string" => "System.String",
+			"char" => "System.Char",
+			"decimal" => "System.Decimal",
+			"object" => "System.Object",
+			"void" => "System.Void",
+			_ => ResolveTypeName(text, context)?.FullName ?? text,
+		};
+	}
+
+	public bool HasMethodAnywhere(string name)
+	{
+		return _types.Any(t => t.Methods.Any(m => m.Name == name && !m.IsStatic));
+	}
+
+	public ModelType? ResolveBaseClass(ModelType type)
+	{
+		foreach (var baseName in type.BaseTypeNames)
+		{
+			var resolved = ResolveTypeName(baseName, type);
+			if (resolved != null && resolved.Kind is ModelTypeKind.Class or ModelTypeKind.Record &&
+				resolved.FullName != type.FullName)
+			{
+				return resolved;
+			}
+		}
+		return null;
+	}
+
+	public IEnumerable<ModelType> BaseChain(ModelType type)
+	{
+		var visited = new HashSet<string>(StringComparer.Ordinal);
+		for (var current = ResolveBaseClass(type); current != null; current = ResolveBaseClass(current))
+		{
+			if (!visited.Add(current.FullName))
+			{
+				yield break;
+			}
+			yield return current;
+		}
+	}
+
+	/// <summary>The element type of a serialized array/list, or the type itself.</summary>
+	public string ElementTypeName(string typeName)
+	{
+		var normalized = NormalizeTypeName(typeName);
+		if (normalized.EndsWith("[]", StringComparison.Ordinal))
+		{
+			return normalized[..^2];
+		}
+		var genericStart = normalized.IndexOf('<');
+		if (genericStart >= 0 && normalized.EndsWith('>'))
+		{
+			var outer = normalized[..genericStart];
+			if (outer is "List" or "IList" or "System.Collections.Generic.List" or
+				"System.Collections.Generic.IList" or "IEnumerable" or "System.Collections.Generic.IEnumerable")
+			{
+				return normalized[(genericStart + 1)..^1].Trim();
+			}
+		}
+		return normalized;
+	}
+
+	public static string NormalizeTypeName(string typeName)
+	{
+		var text = typeName.Trim();
+		text = text.Replace("global::", "", StringComparison.Ordinal);
+		text = text.Replace("?", "", StringComparison.Ordinal);
+		while (text.StartsWith('(') && text.EndsWith(')'))
+		{
+			text = text[1..^1].Trim();
+		}
+		// Drop tuple element names.
+		if (text.Contains(' ') && text.Contains('<'))
+		{
+			text = text[..text.IndexOf(' ')] + text[(text.IndexOf(' ') + 1)..];
+		}
+		return text;
+	}
+
+	private static string CombineName(string ns, ModelType? outer, string name, bool plus)
+	{
+		if (outer != null)
+		{
+			return outer.FullName + (plus ? "+" : ".") + name;
+		}
+		return ns.Length == 0 ? name : ns + "." + name;
+	}
+
+	private static string AccessOf(SyntaxTokenList modifiers)
+	{
+		if (modifiers.Any(SyntaxKind.PublicKeyword)) return "public";
+		if (modifiers.Any(SyntaxKind.PrivateKeyword)) return "private";
+		if (modifiers.Any(SyntaxKind.ProtectedKeyword)) return "protected";
+		if (modifiers.Any(SyntaxKind.InternalKeyword)) return "internal";
+		return "private";
+	}
+
+	private static bool HasAttribute(SyntaxList<AttributeListSyntax> lists, string shortName)
+	{
+		return lists.SelectMany(l => l.Attributes).Any(a => AttributeShortName(a) == shortName);
+	}
+
+	private static IEnumerable<string> GetFormerNames(SyntaxList<AttributeListSyntax> lists)
+	{
+		foreach (var attribute in lists.SelectMany(l => l.Attributes))
+		{
+			if (AttributeShortName(attribute) != "FormerlySerializedAs")
+			{
+				continue;
+			}
+			if (attribute.ArgumentList?.Arguments.Count > 0)
+			{
+				var expression = attribute.ArgumentList.Arguments[0].Expression;
+				if (expression is LiteralExpressionSyntax literal &&
+					literal.IsKind(SyntaxKind.StringLiteralExpression))
+				{
+					yield return literal.Token.ValueText;
+				}
+			}
+		}
+	}
+
+	private static string AttributeShortName(AttributeSyntax attribute)
+	{
+		var name = attribute.Name.ToString();
+		var last = name.Split('.').Last();
+		return last.EndsWith("Attribute", StringComparison.Ordinal) ? last[..^9] : last;
+	}
+
+	public static string Relative(string root, string path)
+	{
+		var relative = Path.GetRelativePath(root, path);
+		return relative.Replace(Path.DirectorySeparatorChar, '/');
+	}
+}
