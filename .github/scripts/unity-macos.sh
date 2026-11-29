@@ -10,7 +10,7 @@ license_log="$RUNNER_TEMP/unity-license.log"
 license_mode_file="$RUNNER_TEMP/unity-license-mode"
 
 # Unity 6000.6's old intrinsics use ::llabs without including the standard
-# header that declares it. Apple's SDK + upstream LLVM no longer pull that
+# header that declares it. Apple's SDK and Xcode's clang no longer pull that
 # declaration in transitively when building the PCH, and the iOS Xcode project
 # compiles its own copy against the same SDK. Only add the include; keep all
 # flags, generated game sources and compiler targets intact.
