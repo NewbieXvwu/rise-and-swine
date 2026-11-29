@@ -100,6 +100,7 @@ public class DesktopSettingsPanel : MonoBehaviour
 		{
 			return;
 		}
+		CjkFontFallback.ApplyToSkin(GUI.skin);
 		this.EnsureStyles();
 		float num = this.UiScale();
 		GUI.matrix = Matrix4x4.Scale(new Vector3(num, num, 1f));
