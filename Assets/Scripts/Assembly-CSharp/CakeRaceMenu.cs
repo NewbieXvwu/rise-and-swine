@@ -241,58 +241,75 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	private void OnCakeRaceWeekFetched(string week, string daysLeft)
 	{
-		if (!CakeRaceMenu.IsCakeRaceMenuOpen)
+		if (!this.CanHandleServerResponse())
 		{
 			return;
 		}
 		this.fetchingWeeklyTrackData = false;
-		int num = GameProgress.GetInt("cake_race_current_cup", (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local, null);
-		int num2;
-		if (int.TryParse(week, out num2))
+
+		int previousWeek = CakeRaceMenu.CurrentCakeRaceWeek();
+		int weekNumber;
+		bool fetchedWeek = int.TryParse(week, out weekNumber);
+		if (!fetchedWeek)
 		{
-			int num3 = CakeRaceMenu.CurrentCakeRaceWeek();
-			GameProgress.SetInt("cake_race_current_week", num2, GameProgress.Location.Local);
-			if (!CakeRaceMenu.IsTutorial && num3 != num2)
+			// A cloud script failure must not silently select week 0 while
+			// the leaderboard still uses the saved week.
+			weekNumber = previousWeek;
+		}
+		if (weekNumber <= 0 || CakeRaceMenu.WeeklyTrackIdentifiers == null || CakeRaceMenu.WeeklyTrackIdentifiers.Length == 0)
+		{
+			// No usable week at all: leave the menu locked and allow a later
+			// retry instead of showing tracks from another season.
+			this.SetLockScreen(true, this.offlineErrorKey, false);
+			this.SetInfoLabel("Error fetching tracks");
+			return;
+		}
+
+		if (fetchedWeek)
+		{
+			GameProgress.SetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_WEEK_KEY, weekNumber, GameProgress.Location.Local);
+		}
+		int currentCup = GameProgress.GetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local, null);
+		bool seasonChanged = fetchedWeek && previousWeek > 0 && previousWeek != weekNumber;
+		if (seasonChanged && !CakeRaceMenu.IsTutorial)
+		{
+			PlayFabLeaderboard.Leaderboard currentLeaderboardCup = CakeRaceMenu.GetCurrentLeaderboardCup();
+			Singleton<CakeRaceKingsFavorite>.Instance.ClearCurrentFavorite();
+			CakeRaceMode.ClearPersonalBestData();
+			int cupIndexFromPlayerLevel = CakeRaceMenu.GetCupIndexFromPlayerLevel();
+			if (currentCup != cupIndexFromPlayerLevel)
 			{
-				PlayFabLeaderboard.Leaderboard currentLeaderboardCup = CakeRaceMenu.GetCurrentLeaderboardCup();
-				Singleton<CakeRaceKingsFavorite>.Instance.ClearCurrentFavorite();
-				CakeRaceMode.ClearPersonalBestData();
-				int cupIndexFromPlayerLevel = CakeRaceMenu.GetCupIndexFromPlayerLevel();
-				if (num != cupIndexFromPlayerLevel)
-				{
-					num = cupIndexFromPlayerLevel;
-					GameProgress.SetInt("cake_race_current_cup", num, GameProgress.Location.Local);
-					GameProgress.SetBool("cake_race_show_cup_animation", true, GameProgress.Location.Local);
-				}
-				if (GameProgress.HasKey("cake_race_current_cup", GameProgress.Location.Local, null))
+				currentCup = cupIndexFromPlayerLevel;
+				GameProgress.SetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, currentCup, GameProgress.Location.Local);
+				GameProgress.SetBool(CakeRaceMenu.GAMEPROGRESS_SHOW_CUP_ANIMATION, true, GameProgress.Location.Local);
+			}
+			this.rewardSeasonWeek = previousWeek;
+			bool alreadyRewarded = GameProgress.GetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, -1, GameProgress.Location.Local, null) == previousWeek;
+			if (!alreadyRewarded && !this.isRewardingPlayer)
+			{
+				if (GameProgress.HasKey(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, GameProgress.Location.Local, null))
 				{
 					this.RewardCupPlayer(currentLeaderboardCup);
 				}
 				else
 				{
-					GameProgress.SetInt("cake_race_current_cup", num, GameProgress.Location.Local);
+					GameProgress.SetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, currentCup, GameProgress.Location.Local);
 					base.StartCoroutine(this.WaitPopUpAndShowCupEndAnimation());
 				}
 			}
 		}
-		else
-		{
-			num2 = 0;
-		}
-		string str = "[CakeRaceMenu] current cup is ";
-		PlayFabLeaderboard.Leaderboard leaderboard = (PlayFabLeaderboard.Leaderboard)num;
-		UnityEngine.Debug.LogWarning(str + leaderboard.ToString());
-		int num4 = 0;
+		UnityEngine.Debug.LogWarning("[CakeRaceMenu] current cup is " + ((PlayFabLeaderboard.Leaderboard)currentCup).ToString());
+		int weekOffset = 0;
 		if (Singleton<GameConfigurationManager>.Instance.HasValue("cake_race", "week_offset"))
 		{
-			num4 = Singleton<GameConfigurationManager>.Instance.GetValue<int>("cake_race", "week_offset");
+			weekOffset = Singleton<GameConfigurationManager>.Instance.GetValue<int>("cake_race", "week_offset");
 		}
-		CakeRaceMenu.CurrentSeasonIndex = Mathf.Clamp(num2 + num4, 0, int.MaxValue) % CakeRaceMenu.WeeklyTrackIdentifiers.Length;
+		CakeRaceMenu.CurrentSeasonIndex = Mathf.Clamp(weekNumber + weekOffset, 0, int.MaxValue) % CakeRaceMenu.WeeklyTrackIdentifiers.Length;
 		if (!CakeRaceMenu.AllSeasonTracks.ContainsKey(CakeRaceMenu.CurrentSeasonIndex))
 		{
 			CakeRaceMenu.CurrentSeasonIndex = 0;
 		}
-		if (this.HasWeeklyData())
+		if (this.HasWeeklyData() && fetchedWeek)
 		{
 			this.SetInfoLabel("Ready to go");
 		}
@@ -416,6 +433,12 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		};
 		int currentCupIndex = (int)this.rewardPendingCup;
 		int rank = result.Leaderboard[0].Position + 1;
+		if (this.rewardSeasonWeek > 0)
+		{
+			// Mark the season before granting anything so a late duplicate
+			// week response cannot reward it twice.
+			GameProgress.SetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, this.rewardSeasonWeek, GameProgress.Location.Local);
+		}
 		int @int = GameProgress.GetInt("cake_race_highest_rank", 0, GameProgress.Location.Local, null);
 		if (@int <= 0 || rank < @int)
 		{
@@ -983,6 +1006,8 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	private bool isRewardingPlayer;
 
+	private int rewardSeasonWeek = -1;
+
 	private int currentWeeklyTrackIndex;
 
 	private PlayFabLeaderboard.Leaderboard rewardPendingCup;
@@ -1004,6 +1029,8 @@ public class CakeRaceMenu : WPFMonoBehaviour
 	public const string GAMEPROGRESS_BRONZE_TROPHIES_WON = "cake_race_bronze_trophies_won";
 
 	public const string GAMEPROGRESS_CAKE_RACE_COINS_WON = "cake_race_coins_won";
+
+	private const string CAKE_RACE_REWARDED_WEEK_KEY = "cake_race_rewarded_week";
 
 	public const string GAMEPROGRESS_CAKE_RACE_HIGHEST_RANK = "cake_race_highest_rank";
 
