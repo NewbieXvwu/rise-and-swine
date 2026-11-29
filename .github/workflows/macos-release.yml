@@ -105,6 +105,8 @@ jobs:
   publish:
     name: Publish GitHub Release
     needs: build
+    # Manual runs on other branches only build (the apps stay a workflow artifact).
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -4,7 +4,7 @@ using UnityEngine;
 // Crisp TextMesh text on high-density displays, without touching any prefab.
 //
 // The game's text is legacy TextMesh with dynamic fonts imported at 64 px. On
-// a Retina panel (and more so with SSAA) a glyph covers 100-200 physical pixels,
+// a Retina panel a glyph covers 100-200 physical pixels,
 // so the 64 px raster is magnified and looks soft. A TextMesh's world size is
 // proportional to fontSize x characterSize, so multiplying fontSize by N and
 // dividing characterSize by N keeps the layout identical while the font
@@ -61,7 +61,7 @@ public class TextSharpener : MonoBehaviour
 			return;
 		}
 		float unscaledTime = Time.unscaledTime;
-		float num = (!(DesktopGraphicsPipeline.Instance != null)) ? 1f : DesktopGraphicsPipeline.Instance.EffectiveScale;
+		float num = 1f;
 		bool flag = Screen.height != this.m_screenHeight || !Mathf.Approximately(num, this.m_renderScale);
 		if (flag || unscaledTime >= this.m_nextScanTime)
 		{
