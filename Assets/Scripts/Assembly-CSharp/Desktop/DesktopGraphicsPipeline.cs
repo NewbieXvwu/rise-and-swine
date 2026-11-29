@@ -1,24 +1,28 @@
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 // Applies GraphicsOptions at run time: MSAA, AMD FSR 1.0 RCAS sharpening, the
 // bicubic sprite keyword, VSync / frame-rate cap, rigidbody interpolation and
 // the cartoon cursor. Created automatically on start-up.
 //
-// How RCAS is applied: the game cameras render to the screen exactly as
-// before and never change their target, so screen-to-world input is
-// untouched. A presenter camera renders after all of them (it draws nothing
-// itself); a command buffer at its AfterEverything event copies the finished
-// frame into a temporary texture, sharpens it into a second one and copies
-// that back.
-// The settings panel and cheats (UI Toolkit) are drawn afterwards and stay
-// unsharpened.
+// How RCAS is applied: RcasRendererFeature, on the project's URP renderer,
+// sharpens the finished frame once, after the last camera of the stack and
+// before URP copies it to the screen. The game cameras keep rendering to the
+// screen and never change their target, so screen-to-world input is
+// untouched. The settings panel and cheats (UI Toolkit) are drawn afterwards
+// and stay unsharpened. This class only switches the feature on and off and
+// sets its strength.
 //
-// An earlier version pointed every camera at a shared off-screen target from
-// Camera.onPreCull (for supersampling as well). On Unity 6.6 / Metal that
-// left the whole frame black except IMGUI, so it was removed together with
-// SSAA, whose 1.5x render scale is not visible on Retina panels anyway.
+// History, so the old bugs stay fixed: an early version pointed every camera
+// at a shared off-screen target from Camera.onPreCull (for supersampling as
+// well). On Unity 6.6 / Metal that left the whole frame black except IMGUI,
+// so it was removed together with SSAA, whose 1.5x render scale is not
+// visible on Retina panels anyway. The Built-in pipeline version then drew
+// RCAS from a presenter camera's command buffer; drawing it straight onto the
+// screen turned the frame upside down on macOS with MSAA on (commit
+// b9d80cf2). The renderer feature never draws to the screen itself.
 public class DesktopGraphicsPipeline : MonoBehaviour
 {
 	public static DesktopGraphicsPipeline Instance { get; private set; }
@@ -60,43 +64,14 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 	private void Awake()
 	{
 		DesktopGraphicsPipeline.Instance = this;
-		this.m_presenter = base.gameObject.AddComponent<Camera>();
-		// Draws nothing of its own: it only culls an unused layer (an empty
-		// mask could let the camera be skipped) and keeps what is on screen.
-		// MSAA is allowed so that it renders straight into the back buffer
-		// instead of an intermediate texture of its own.
-		this.m_presenter.clearFlags = CameraClearFlags.Nothing;
-		this.m_presenter.cullingMask = 1 << PresenterLayer;
-		this.m_presenter.depth = 10000f;
-		this.m_presenter.orthographic = true;
-		this.m_presenter.allowMSAA = true;
-		this.m_presenter.allowHDR = false;
-		this.m_presenter.useOcclusionCulling = false;
-		this.m_presenter.enabled = false;
-		Shader shader = Shader.Find("Hidden/RiseAndSwine/DesktopPost");
-		if (shader != null && shader.isSupported)
+		this.m_pipelineAsset = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+		if (this.m_pipelineAsset == null)
 		{
-			this.m_material = new Material(shader);
-			this.m_material.hideFlags = HideFlags.HideAndDontSave;
-			this.m_command = new CommandBuffer();
-			this.m_command.name = "RS RCAS";
-			// Screen -> texture and texture -> screen use Unity's own copy, which
-			// handles the screen's orientation (it differs between OpenGL and
-			// Metal / D3D, and with MSAA). RCAS itself runs texture to texture,
-			// where the orientation never changes. Drawing RCAS straight onto the
-			// screen turned the frame upside down on macOS with MSAA on.
-			this.m_command.GetTemporaryRT(FrameId, -1, -1, 0, FilterMode.Point, RenderTextureFormat.Default);
-			this.m_command.GetTemporaryRT(SharpId, -1, -1, 0, FilterMode.Point, RenderTextureFormat.Default);
-			this.m_command.Blit(BuiltinRenderTextureType.CameraTarget, FrameId);
-			this.m_command.Blit(FrameId, SharpId, this.m_material, 0);
-			this.m_command.Blit(SharpId, BuiltinRenderTextureType.CameraTarget);
-			this.m_command.ReleaseTemporaryRT(SharpId);
-			this.m_command.ReleaseTemporaryRT(FrameId);
-			this.m_presenter.AddCommandBuffer(CameraEvent.AfterEverything, this.m_command);
+			Debug.LogError("The Universal Render Pipeline asset is missing; MSAA and RCAS options have no effect.");
 		}
 		else
 		{
-			Debug.LogWarning("Hidden/RiseAndSwine/DesktopPost is missing or unsupported; RCAS is disabled.");
+			this.m_assetMsaa = this.m_pipelineAsset.msaaSampleCount;
 		}
 	}
 
@@ -130,13 +105,12 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 
 	private void OnDestroy()
 	{
-		if (this.m_command != null)
+		RcasRendererFeature.Enabled = false;
+		// MSAA is set on the pipeline asset itself; in the Editor that change
+		// would outlive Play mode, so the asset gets its own value back.
+		if (this.m_pipelineAsset != null)
 		{
-			this.m_command.Release();
-		}
-		if (this.m_material != null)
-		{
-			UnityEngine.Object.Destroy(this.m_material);
+			this.m_pipelineAsset.msaaSampleCount = this.m_assetMsaa;
 		}
 		if (DesktopGraphicsPipeline.Instance == this)
 		{
@@ -175,7 +149,7 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 			this.m_interpolationDirty = false;
 			DesktopGraphicsPipeline.ApplyRigidbodyInterpolation();
 		}
-		this.UpdatePresenter();
+		this.UpdateRcas();
 	}
 
 	// Options that do not depend on the screen size.
@@ -258,18 +232,20 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 		}
 	}
 
-	private void UpdatePresenter()
+	private void UpdateRcas()
 	{
 		this.SetBackbufferMsaa(GraphicsOptions.Msaa);
-		bool active = this.m_material != null && GraphicsOptions.Rcas && Screen.width > 0 && Screen.height > 0;
+		bool active = RcasRendererFeature.Available && GraphicsOptions.Rcas && Screen.width > 0 && Screen.height > 0;
 		if (active)
 		{
 			// FsrRcasCon(): sharpness in stops -> linear (exp2(-stops)).
-			this.m_material.SetFloat(RcasConId, Mathf.Pow(2f, -GraphicsOptions.RcasStops));
+			RcasRendererFeature.Con = Mathf.Pow(2f, -GraphicsOptions.RcasStops);
 		}
 		this.SetActive(active);
 	}
 
+	// URP takes the sample count from its pipeline asset (for the camera
+	// targets and the back buffer), not from QualitySettings.
 	private void SetBackbufferMsaa(int samples)
 	{
 		if (this.m_appliedBackbufferMsaa == samples)
@@ -277,9 +253,10 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 			return;
 		}
 		this.m_appliedBackbufferMsaa = samples;
-		if (QualitySettings.antiAliasing != samples)
+		int sampleCount = Mathf.Max(1, samples);
+		if (this.m_pipelineAsset != null && this.m_pipelineAsset.msaaSampleCount != sampleCount)
 		{
-			QualitySettings.antiAliasing = samples;
+			this.m_pipelineAsset.msaaSampleCount = sampleCount;
 		}
 	}
 
@@ -290,26 +267,14 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 			return;
 		}
 		this.m_active = active;
-		this.m_presenter.enabled = active;
+		RcasRendererFeature.Enabled = active;
 	}
 
-	// Last layer, which the project leaves unnamed and unused.
-	private const int PresenterLayer = 31;
+	private UniversalRenderPipelineAsset m_pipelineAsset;
 
-	private static readonly int FrameId = Shader.PropertyToID("_RS_Frame");
-
-	private static readonly int SharpId = Shader.PropertyToID("_RS_Sharp");
-
-	private static readonly int RcasConId = Shader.PropertyToID("_RS_RcasCon");
-
-	private Camera m_presenter;
-
-	private Material m_material;
-
-	private CommandBuffer m_command;
+	private int m_assetMsaa = 1;
 
 	private bool m_active;
-
 	private bool m_optionsDirty = true;
 
 	private bool m_interpolationDirty = true;
