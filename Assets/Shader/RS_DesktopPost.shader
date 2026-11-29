@@ -38,7 +38,7 @@ Shader "Hidden/RiseAndSwine/DesktopPost" {
 		// FSR 1.0 RCAS.
 		Pass {
 			CGPROGRAM
-			#pragma vertex vert_img
+			#pragma vertex vert
 			#pragma fragment frag
 			// asuint/asfloat (APrxMedRcpF1) need shader model 3.5+.
 			#pragma target 3.5
@@ -70,13 +70,40 @@ Shader "Hidden/RiseAndSwine/DesktopPost" {
 			// The source is a same-size copy of the camera target. Should a
 			// command-buffer blit not fill in _MainTex_TexelSize, fall back to the
 			// camera's pixel size.
+			// _MainTex_TexelSize.y is negative for a source Unity stores upside
+			// down (screen copies with MSAA on Metal / D3D); the sign is handled in
+			// vert, the sizes here are always positive.
 			float4 RcasTexelSize()
 			{
-				return (_MainTex_TexelSize.z > 0.0) ? _MainTex_TexelSize : float4(1.0 / _ScreenParams.xy, _ScreenParams.xy);
+				return (_MainTex_TexelSize.z > 0.0) ? abs(_MainTex_TexelSize) : float4(1.0 / _ScreenParams.xy, _ScreenParams.xy);
+			}
+
+			struct v2f_rcas
+			{
+				float4 pos : SV_POSITION;
+				float2 uv : TEXCOORD0;
+			};
+
+			// vert_img plus the flip Unity documents for sources stored upside
+			// down; without it the negative texel size turned the frame over.
+			v2f_rcas vert(appdata_img v)
+			{
+				v2f_rcas o;
+				o.pos = UnityObjectToClipPos(v.vertex);
+				o.uv = v.texcoord;
+				#if UNITY_UV_STARTS_AT_TOP
+				if (_MainTex_TexelSize.y < 0.0)
+				{
+					o.uv.y = 1.0 - o.uv.y;
+				}
+				#endif
+				return o;
 			}
 
 			float4 FsrRcasLoadF(int2 p)
 			{
+				// Clamp at the edges, as FSR's own loads do, instead of wrapping.
+				p = clamp(p, int2(0, 0), int2(RcasTexelSize().zw) - 1);
 				float2 uv = (float2(p) + 0.5) * RcasTexelSize().xy;
 				return tex2Dlod(_MainTex, float4(uv, 0.0, 0.0));
 			}
@@ -150,7 +177,7 @@ Shader "Hidden/RiseAndSwine/DesktopPost" {
 				pixB = (lobe * bB + lobe * dB + lobe * hB + lobe * fB + eB) * rcpL;
 			}
 
-			fixed4 frag(v2f_img i) : SV_Target
+			fixed4 frag(v2f_rcas i) : SV_Target
 			{
 				uint2 ip = uint2(floor(i.uv * RcasTexelSize().zw));
 				float r, g, b;

@@ -420,6 +420,15 @@ public class DesktopSettingsPanel : MonoBehaviour
 			{
 				visualElement.style.flexBasis = Length.Percent(30f);
 			}
+			// Each Chinese and Japanese entry is written in that language's own
+			// font, whatever the current language is.
+			for (int j = 0; j < locales.Length; j++)
+			{
+				if (locales[j] == "zh-CN" || locales[j] == "zh-TW" || locales[j] == "ja-JP")
+				{
+					segmented[j + 1].Q<Label>("text").style.unityFontDefinition = RuntimeUi.PlainFont(locales[j]);
+				}
+			}
 			VisualElement visualElement2 = this.Row(theme, "language", segmented);
 			segmented.style.flexBasis = Length.Percent(100f);
 			segmented.style.flexShrink = 1f;

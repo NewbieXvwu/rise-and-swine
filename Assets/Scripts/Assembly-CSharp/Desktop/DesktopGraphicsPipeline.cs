@@ -10,7 +10,8 @@ using UnityEngine.SceneManagement;
 // before and never change their target, so screen-to-world input is
 // untouched. A presenter camera renders after all of them (it draws nothing
 // itself); a command buffer at its AfterEverything event copies the finished
-// frame into a temporary texture and draws it back through the RCAS pass.
+// frame into a temporary texture, sharpens it into a second one and copies
+// that back.
 // IMGUI (settings panel, cheats) is drawn afterwards and stays unsharpened.
 //
 // An earlier version pointed every camera at a shared off-screen target from
@@ -78,9 +79,17 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 			this.m_material.hideFlags = HideFlags.HideAndDontSave;
 			this.m_command = new CommandBuffer();
 			this.m_command.name = "RS RCAS";
+			// Screen -> texture and texture -> screen use Unity's own copy, which
+			// handles the screen's orientation (it differs between OpenGL and
+			// Metal / D3D, and with MSAA). RCAS itself runs texture to texture,
+			// where the orientation never changes. Drawing RCAS straight onto the
+			// screen turned the frame upside down on macOS with MSAA on.
 			this.m_command.GetTemporaryRT(FrameId, -1, -1, 0, FilterMode.Point, RenderTextureFormat.Default);
+			this.m_command.GetTemporaryRT(SharpId, -1, -1, 0, FilterMode.Point, RenderTextureFormat.Default);
 			this.m_command.Blit(BuiltinRenderTextureType.CameraTarget, FrameId);
-			this.m_command.Blit(FrameId, BuiltinRenderTextureType.CameraTarget, this.m_material, 0);
+			this.m_command.Blit(FrameId, SharpId, this.m_material, 0);
+			this.m_command.Blit(SharpId, BuiltinRenderTextureType.CameraTarget);
+			this.m_command.ReleaseTemporaryRT(SharpId);
 			this.m_command.ReleaseTemporaryRT(FrameId);
 			this.m_presenter.AddCommandBuffer(CameraEvent.AfterEverything, this.m_command);
 		}
@@ -287,6 +296,8 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 	private const int PresenterLayer = 31;
 
 	private static readonly int FrameId = Shader.PropertyToID("_RS_Frame");
+
+	private static readonly int SharpId = Shader.PropertyToID("_RS_Sharp");
 
 	private static readonly int RcasConId = Shader.PropertyToID("_RS_RcasCon");
 
