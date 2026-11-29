@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 [ExecuteInEditMode]
@@ -146,7 +145,6 @@ public class Bridge : ExportAction
 			}
 			bridgeStep2.Init(true);
 		}
-		this.SubscribeToJointBreaks();
 	}
 
 	public void ClearAllSteps()
@@ -230,10 +228,6 @@ public class Bridge : ExportAction
 
 	private void OnGameStateChanged(GameStateChanged newState)
 	{
-		if (newState.state == LevelManager.GameState.Running && newState.prevState == LevelManager.GameState.Building)
-		{
-			this.SubscribeToJointBreaks();
-		}
 		if (newState.state == LevelManager.GameState.PreviewMoving && newState.prevState == LevelManager.GameState.Preview)
 		{
 			this.LoadStepStates();
@@ -308,50 +302,6 @@ public class Bridge : ExportAction
 		}
 	}
 
-	private void OnBridgeBroken(object sender)
-	{
-		if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running || WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.PreviewWhileRunning)
-		{
-			if (!Bridge.achievementSent && DeviceInfo.ActiveDeviceFamily == DeviceInfo.DeviceFamily.Ios)
-			{
-				Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.LPA_BRIDGE_BREAK", 100.0);
-			}
-			Bridge.achievementSent = true;
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(Singleton<GameManager>.Instance.gameData.commonAudioCollection.bridgeBreak, base.transform.position);
-		}
-		foreach (JointBreakEvent jointBreakEvent in this.jbEvents)
-		{
-			JointBreakEvent jointBreakEvent2 = jointBreakEvent;
-			jointBreakEvent2.onJointBreak = (JointBreakEvent.JointBreak)Delegate.Remove(jointBreakEvent2.onJointBreak, new JointBreakEvent.JointBreak(this.OnBridgeBroken));
-		}
-	}
-
-	private void SubscribeToJointBreaks()
-	{
-		if (DeviceInfo.ActiveDeviceFamily != DeviceInfo.DeviceFamily.Ios)
-		{
-			return;
-		}
-		if (string.IsNullOrEmpty("grp.LPA_BRIDGE_BREAK"))
-		{
-			return;
-		}
-		if (Singleton<AchievementData>.Instance.GetAchievement("grp.LPA_BRIDGE_BREAK").completed)
-		{
-			return;
-		}
-		this.jbEvents = new List<JointBreakEvent>(base.GetComponentsInChildren<JointBreakEvent>());
-		foreach (JointBreakEvent jointBreakEvent in this.jbEvents)
-		{
-			JointBreakEvent jointBreakEvent2 = jointBreakEvent;
-			jointBreakEvent2.onJointBreak = (JointBreakEvent.JointBreak)Delegate.Combine(jointBreakEvent2.onJointBreak, new JointBreakEvent.JointBreak(this.OnBridgeBroken));
-		}
-	}
-
-	private const string achievementId = "grp.LPA_BRIDGE_BREAK";
-
-	private static bool achievementSent;
-
 	public GameObject stepPrefab;
 
 	public GameObject stepRopePrefab;
@@ -367,8 +317,6 @@ public class Bridge : ExportAction
 	public List<Transform> steps;
 
 	public List<GameObject> stepRopes;
-
-	private List<JointBreakEvent> jbEvents;
 
 	[SerializeField]
 	private List<float> stepBreakForces;
