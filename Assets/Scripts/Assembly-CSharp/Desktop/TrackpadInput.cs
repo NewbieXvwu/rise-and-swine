@@ -44,6 +44,17 @@ public static class TrackpadInput
 		}
 	}
 
+	// This frame's scroll even while Suppressed, for the overlays that suppress
+	// it (the settings screen and the debug menu scroll their own lists).
+	public static Vector2 RawScrollDelta
+	{
+		get
+		{
+			TrackpadInput.Refresh();
+			return TrackpadInput.s_scroll;
+		}
+	}
+
 	// True when the scroll in this frame came from a trackpad / Magic Mouse
 	// (continuous deltas) rather than a notched wheel.
 	public static bool IsPreciseScroll
