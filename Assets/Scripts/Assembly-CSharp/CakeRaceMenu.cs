@@ -93,6 +93,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			GameProgress.SetBool("CakeRaceUnlockShown", true, GameProgress.Location.Local);
 		}
 		this.InitSeasonTracks();
+		this.AddReadOnlyNotice();
 		bool active = false;
 		if (this.infoLabel != null)
 		{
@@ -853,6 +854,14 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		return -1;
 	}
 
+	private void AddReadOnlyNotice()
+	{
+		if (this.readOnlyNotice == null && this.daysLeftLabel != null && this.daysLeftLabel.Length > 0)
+		{
+			this.readOnlyNotice = OnlineNotice.Add(this.daysLeftLabel[0], -1.6f, 0.3f);
+		}
+	}
+
 	public static PlayFabLeaderboard.Leaderboard GetCurrentLeaderboardCup()
 	{
 		return (PlayFabLeaderboard.Leaderboard)GameProgress.GetInt("cake_race_current_cup", (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local, null);
@@ -918,6 +927,8 @@ public class CakeRaceMenu : WPFMonoBehaviour
 	private GameObject[] cupIcons;
 
 	private LeaderboardDialog leaderboardDialog;
+
+	private TextMesh readOnlyNotice;
 
 	private LeaderboardSeasonEndDialog seasonEndDialog;
 

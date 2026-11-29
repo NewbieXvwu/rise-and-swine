@@ -100,6 +100,10 @@ public class LeaderboardDialog : TextDialog
 		base.StartCoroutine(this.FetchLeaderboard());
 		this.SetTitle(this.GetCupAndSeasonTitle());
 		this.UpdateDaysLeft();
+		if (this.readOnlyNotice == null && this.daysLeftTextMesh != null && this.daysLeftTextMesh.Length > 0)
+		{
+			this.readOnlyNotice = OnlineNotice.Add(this.daysLeftTextMesh[0], -2f, 0.6f);
+		}
 		EventManager.Connect(new EventManager.OnEvent<UIEvent>(this.OnReceivedUIEvent));
 	}
 
@@ -562,6 +566,8 @@ public class LeaderboardDialog : TextDialog
 
 	[SerializeField]
 	private TextMesh[] daysLeftTextMesh;
+
+	private TextMesh readOnlyNotice;
 
 	[SerializeField]
 	private string daysLeftKey;
