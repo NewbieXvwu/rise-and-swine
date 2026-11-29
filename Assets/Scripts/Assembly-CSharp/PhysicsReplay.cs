@@ -46,8 +46,6 @@ public static class PhysicsReplay
 			throw new InvalidOperationException("Run the physics replays in a batch-mode Editor.");
 		}
 
-		string selection = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_FILTER") ?? ".*";
-		var filter = new Regex(selection, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 		int steps = ReadPositiveInt("PHYSICS_REPLAY_STEPS", statistical ? 1000 : 120);
 		int samples = statistical ? ReadPositiveInt("PHYSICS_REPLAY_SEEDS", 50) : 1;
 		bool record = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_RECORD") == "1";
@@ -63,6 +61,8 @@ public static class PhysicsReplay
 			Require(File.Exists(baselinePath), $"No physics replay baseline at {baselinePath}. Record this platform first.");
 			baseline = JsonUtility.FromJson<Report>(File.ReadAllText(baselinePath));
 		}
+		string selection = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_FILTER") ?? baseline?.selection ?? ".*";
+		var filter = new Regex(selection, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 		string[] paths = AssetDatabase.FindAssets("t:Prefab", new[] { LevelDirectory.TrimEnd('/') })
 			.Select(AssetDatabase.GUIDToAssetPath)
 			.Where(path => path.EndsWith(LoaderSuffix, StringComparison.Ordinal) &&
@@ -90,12 +90,11 @@ public static class PhysicsReplay
 			Require(baseline.platform == platform, $"Replay platform differs from {baselinePath}.");
 			Require(baseline.steps == report.steps && baseline.timestep == report.timestep, $"Replay timing differs from {baselinePath}.");
 			Require(statistical || baseline.unity == report.unity, $"Strict replay baseline uses Unity {baseline.unity}.");
-			if (!statistical)
-			{
-				var recordedLevels = baseline.results.Select(row => LoaderPath(row.key)).ToHashSet(StringComparer.Ordinal);
-				Require(recordedLevels.SetEquals(paths.Select(path => path.Substring(LevelDirectory.Length))),
-					"Strict replay requires a baseline recorded with the same level selection.");
-			}
+			var recordedLevels = baseline.results.Select(row => LoaderPath(row.key)).ToHashSet(StringComparer.Ordinal);
+			var selectedLevels = paths.Select(path => path.Substring(LevelDirectory.Length));
+			Require(statistical ? recordedLevels.IsSupersetOf(selectedLevels) : recordedLevels.SetEquals(selectedLevels),
+				statistical ? "The statistical baseline does not cover all selected levels." :
+				"Strict replay requires a baseline recorded with the same level selection.");
 		}
 		var stopwatch = Stopwatch.StartNew();
 		Scene replayScene = default;
