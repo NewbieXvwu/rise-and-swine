@@ -44,7 +44,6 @@ GameObject:
   m_Component:
   - component: {fileID: 19}
   - component: {fileID: 34}
-  - component: {fileID: 67}
   - component: {fileID: 62}
   m_Layer: 0
   m_Name: HudCamera
@@ -1438,14 +1437,6 @@ Animation:
   m_AnimatePhysics: 0
   m_UpdateMode: 0
   m_CullingType: 0
---- !u!124 &67
-Behaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4}
-  m_Enabled: 1
 --- !u!157 &68
 LightmapSettings:
   m_ObjectHideFlags: 0

@@ -160,7 +160,6 @@ GameObject:
   m_Component:
   - component: {fileID: 4614791274270608}
   - component: {fileID: 20353749449507538}
-  - component: {fileID: 124332535049075789}
   - component: {fileID: 114392909253008977}
   - component: {fileID: 114114557169490842}
   - component: {fileID: 114876162165651491}
@@ -239,14 +238,6 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!124 &124332535049075789
-Behaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1499513823356193}
-  m_Enabled: 1
 --- !u!114 &114392909253008977
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -309,7 +300,6 @@ GameObject:
   m_Component:
   - component: {fileID: 4671757659066236}
   - component: {fileID: 20676288860001274}
-  - component: {fileID: 124811780562541644}
   m_Layer: 10
   m_Name: HUDCamera
   m_TagString: HUDCamera
@@ -383,11 +373,3 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!124 &124811780562541644
-Behaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1691661994591578}
-  m_Enabled: 1

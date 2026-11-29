@@ -837,7 +837,6 @@ GameObject:
   m_Component:
   - component: {fileID: 624}
   - component: {fileID: 1021}
-  - component: {fileID: 1708}
   - component: {fileID: 1633}
   m_Layer: 10
   m_Name: HUDCamera
@@ -7793,7 +7792,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1000}
   - component: {fileID: 1022}
-  - component: {fileID: 1709}
   - component: {fileID: 2137}
   m_Layer: 0
   m_Name: BackgroundCamera
@@ -34983,22 +34981,6 @@ Animation:
   m_AnimatePhysics: 0
   m_UpdateMode: 0
   m_CullingType: 0
---- !u!124 &1708
-Behaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 190}
-  m_Enabled: 1
---- !u!124 &1709
-Behaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 565}
-  m_Enabled: 1
 --- !u!157 &1710
 LightmapSettings:
   m_ObjectHideFlags: 0
