@@ -472,7 +472,28 @@ public class LeaderboardDialog : TextDialog
 		this.loadingView = LeaderboardDialog.LeaderboardView.PlayerInfo;
 		this.playerInfo.SetRankScoreInfo(playerRank + 1, playerScore, playfabID.Equals(HatchManager.CurrentPlayer.PlayFabID));
 		this.playerInfo.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), playerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), playerRank + 1));
+		if (playfabID.Equals(HatchManager.CurrentPlayer.PlayFabID))
+		{
+			// This fork does not upload replays, so the server copy of our own
+			// tracks is stale or absent. Show the local personal bests instead.
+			this.UpdatePlayerInfo(this.GetLocalReplays());
+			return;
+		}
 		Singleton<PlayFabManager>.Instance.Users.GetUserReplays(playfabID, new Action<Dictionary<string, string>>(this.OnPlayerInfoResult), new Action<string>(this.OnPlayerInfoError));
+	}
+
+	private Dictionary<string, string> GetLocalReplays()
+	{
+		Dictionary<string, string> result = new Dictionary<string, string>();
+		for (int i = 0; i < 7; i++)
+		{
+			string localKey = string.Format("cake_race_track_{0}_pb_replay", i);
+			if (GameProgress.HasKey(localKey, GameProgress.Location.Local, null))
+			{
+				result[string.Format("replay_track_{0}", i)] = GameProgress.GetString(localKey, string.Empty, GameProgress.Location.Local, null);
+			}
+		}
+		return result;
 	}
 
 	private void UpdatePlayerInfo(Dictionary<string, string> replayData)
