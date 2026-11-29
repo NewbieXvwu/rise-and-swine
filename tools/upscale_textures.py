@@ -92,6 +92,31 @@ def repair_4bit_premultiplied(rgb, alpha):
     return rgb.clip(0, 1)
 
 
+def edge_weight(rgba, size):
+    """How much of the model output to use per pixel, upsampled to size.
+
+    The 4-bit atlases draw soft shadows and glows with partial alpha, stored
+    as staircases of 1/15 steps. The SR model takes every step for an edge,
+    so a soft shadow comes out as several separate thin lines. Use the model
+    where the art is opaque and on hard silhouettes (alpha jumps from about
+    0 to about 1 within one pixel); use a plain bicubic upscale, which keeps
+    them soft, in translucent shadows, glows and soft edges.
+    """
+    alpha = rgba[..., 3]
+    lo = ndimage.minimum_filter(alpha, size=3)
+    hi = ndimage.maximum_filter(alpha, size=3)
+    hard_edge = hi - lo >= 0.75
+    w = ((alpha >= 14.5 / 15) | hard_edge).astype(np.float32)
+    w = ndimage.gaussian_filter(w, sigma=0.75)     # no visible seams
+    return np.asarray(Image.fromarray(w, "F").resize(size, Image.BILINEAR)).clip(0, 1)
+
+
+def bicubic(img, size):
+    if img.ndim == 2:
+        return np.asarray(Image.fromarray(img.astype(np.float32), "F").resize(size, Image.BICUBIC))
+    return np.stack([bicubic(img[..., c], size) for c in range(img.shape[2])], axis=2)
+
+
 def bleed(rgb, alpha):
     """Copy the colour of the nearest visible pixel into transparent pixels."""
     hidden = alpha <= 0
@@ -157,6 +182,7 @@ def upscale(model, image, scale, tile, overlap, device, half, log=print, premult
     rgba, was_4444 = fix_4444(rgba)
     rgba = rgba.astype(np.float32) / 255.0
     rgb, alpha = rgba[..., :3], rgba[..., 3]
+    source = rgba.copy()
     if premultiplied is None:
         premultiplied = looks_premultiplied(rgb, alpha)
     if premultiplied:
@@ -176,6 +202,9 @@ def upscale(model, image, scale, tile, overlap, device, half, log=print, premult
     big_rgb = run_tiled(model, rgb, tile, overlap, device, half)
     lo, hi = local_range(rgb, model_size)
     big_rgb = big_rgb.clip(lo, hi)   # anti-ringing: stay within the source neighbourhood
+    weight = edge_weight(source, model_size)[..., None] if was_4444 else None
+    if weight is not None:
+        big_rgb = weight * big_rgb + (1 - weight) * bicubic(rgb, model_size).clip(0, 1)
     if size != model_size:
         big_rgb = resize_float(big_rgb, size).clip(0, 1)
     if not has_alpha:
@@ -184,6 +213,8 @@ def upscale(model, image, scale, tile, overlap, device, half, log=print, premult
     big_a = run_tiled(model, np.repeat(alpha[..., None], 3, axis=2), tile, overlap, device, half).mean(axis=2)
     lo, hi = local_range(alpha, model_size)
     big_a = big_a.clip(lo, hi)
+    if weight is not None:
+        big_a = weight[..., 0] * big_a + (1 - weight[..., 0]) * bicubic(alpha, model_size).clip(0, 1)
     if size != model_size:
         big_a = resize_float(big_a[..., None], size)[..., 0].clip(0, 1)
     big_a[big_a < 1.5 / 255] = 0
