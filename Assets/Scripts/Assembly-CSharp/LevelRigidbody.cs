@@ -138,14 +138,14 @@ public class LevelRigidbody : WPFMonoBehaviour
 		{
 			if (this.m_fixedJoint == null)
 			{
-				this.m_fixedJoint = base.gameObject.AddComponent<FixedJoint>();
+				this.m_fixedJoint = base.gameObject.AddJoint<FixedJoint>();
 			}
 			this.m_fixedJoint.breakForce = this.breakForce;
 			this.m_fixedJoint.enablePreprocessing = false;
 		}
 		if (this.m_hingeJoint == null && this.m_originalHingeJointValues != null)
 		{
-			this.m_hingeJoint = base.gameObject.AddComponent<HingeJoint>();
+			this.m_hingeJoint = base.gameObject.AddJoint<HingeJoint>();
 		}
 		if (this.m_originalHingeJointValues == null || this.m_hingeJoint == null)
 		{

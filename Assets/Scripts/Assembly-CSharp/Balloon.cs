@@ -99,7 +99,7 @@ public class Balloon : BasePart
 				b = Vector3.up * 0.5f;
 			}
 			base.transform.position = this.m_connectedPart.transform.position + b;
-			this.m_springJoint = base.gameObject.AddComponent<SpringJoint>();
+			this.m_springJoint = base.gameObject.AddJoint<SpringJoint>();
 			this.m_springJoint.connectedBody = this.m_connectedPart.rigidbody;
 			base.contraption.AddJointToMap(this, this.m_connectedPart, this.m_springJoint);
 			float maxDistance = UnityEngine.Random.Range(0.8f, 1.2f) * num2 + num3;

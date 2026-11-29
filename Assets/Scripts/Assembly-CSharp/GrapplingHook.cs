@@ -141,7 +141,7 @@ public class GrapplingHook : BasePart
 		this.m_joint = this.m_GrapplingHook.GetComponent<ConfigurableJoint>();
 		if (this.m_joint == null)
 		{
-			this.m_joint = this.m_GrapplingHook.AddComponent<ConfigurableJoint>();
+			this.m_joint = this.m_GrapplingHook.AddJoint<ConfigurableJoint>();
 		}
 		this.m_joint.projectionMode = JointProjectionMode.PositionAndRotation;
 		this.m_joint.xMotion = ConfigurableJointMotion.Free;

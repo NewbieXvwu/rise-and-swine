@@ -153,7 +153,7 @@ public class SpringBoxingGlove : BasePart
 		ConfigurableJoint configurableJoint = this.m_BoxingGlove.GetComponent<ConfigurableJoint>();
 		if (configurableJoint == null)
 		{
-			configurableJoint = this.m_BoxingGlove.AddComponent<ConfigurableJoint>();
+			configurableJoint = this.m_BoxingGlove.AddJoint<ConfigurableJoint>();
 		}
 		configurableJoint.connectedBody = base.rigidbody;
 		configurableJoint.angularXMotion = ConfigurableJointMotion.Locked;

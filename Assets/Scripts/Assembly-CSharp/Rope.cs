@@ -229,7 +229,7 @@ public class Rope : BasePart
 
 	private Joint CreateJoint(GameObject target, Rigidbody connectedBody)
 	{
-		HingeJoint hingeJoint = target.AddComponent<HingeJoint>();
+		HingeJoint hingeJoint = target.AddJoint<HingeJoint>();
 		hingeJoint.connectedBody = connectedBody;
 		hingeJoint.axis = Vector3.forward;
 		hingeJoint.breakForce = float.PositiveInfinity;
