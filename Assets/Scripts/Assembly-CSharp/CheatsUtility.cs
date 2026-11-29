@@ -864,9 +864,10 @@ public class CheatsUtility : WPFMonoBehaviour
 		visualElement.Add(this.m_nav);
 		this.m_list = RuntimeUi.Scroller();
 		this.m_list.contentContainer.style.paddingLeft = 16f;
-		this.m_list.contentContainer.style.paddingRight = 16f;
+		this.m_list.contentContainer.style.paddingRight = 26f;
 		this.m_list.contentContainer.style.paddingBottom = 24f;
 		visualElement.Add(this.m_list);
+		RuntimeUi.AddScrollBar(this.m_list, new Color(1f, 1f, 1f, 0.06f), new Color(1f, 1f, 1f, 0.32f));
 		this.m_sections.Clear();
 		foreach (string[] array in CheatsUtility.Categories)
 		{
@@ -952,7 +953,7 @@ public class CheatsUtility : WPFMonoBehaviour
 			RuntimeUi.SetVisible(hint, string.IsNullOrEmpty(e.newValue));
 			this.m_query = ((e.newValue == null) ? string.Empty : e.newValue.Trim());
 			this.Refresh();
-			this.m_list.scrollOffset = Vector2.zero;
+			RuntimeUi.ScrollTo(this.m_list, 0f);
 		});
 		visualElement.Add(this.m_search);
 		VisualElement visualElement4 = this.FlatButton(theme, CheatsUtility.T("Back to main menu", "返回主菜单"), CheatsUtility.ButtonFace, new Action(CheatsUtility.BackToMenu));
@@ -1037,7 +1038,7 @@ public class CheatsUtility : WPFMonoBehaviour
 			}
 			this.m_list.schedule.Execute((Action)delegate()
 			{
-				this.m_list.ScrollTo(section.header);
+				RuntimeUi.ScrollTo(this.m_list, this.m_list.scrollOffset.y + section.header.worldBound.y - this.m_list.contentViewport.worldBound.y);
 			});
 		});
 		section.navItem.style.minHeight = 40f;

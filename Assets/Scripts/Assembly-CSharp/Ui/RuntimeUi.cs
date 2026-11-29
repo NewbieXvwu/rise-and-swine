@@ -268,22 +268,26 @@ public static class RuntimeUi
 		return visualElement;
 	}
 
-	// A list that scrolls with a finger, the mouse wheel or a trackpad. The
-	// scroll bar is not shown: without a theme it has no look.
+	// A list that scrolls with a finger, the mouse wheel or a trackpad.
+	//
+	// Touch drags use UI Toolkit's elastic scrolling. Wheel and trackpad input
+	// is applied here instead of by the ScrollView: trackpad deltas (including
+	// the inertial tail) move the content point for point, a wheel notch moves
+	// it 40 points, and the list stops hard at both ends. The ScrollView's own
+	// wheel handling moved a fixed step per event and, together with the
+	// elastic overscroll, made the list shake at the ends on a trackpad.
 	public static ScrollView Scroller()
 	{
 		ScrollView scrollView = new ScrollView(ScrollViewMode.Vertical);
-		scrollView.touchScrollBehavior = ScrollView.TouchScrollBehavior.Elastic;
+		scrollView.touchScrollBehavior = ((!DeviceInfo.IsDesktop) ? ScrollView.TouchScrollBehavior.Elastic : ScrollView.TouchScrollBehavior.Clamped);
 		// Left on Auto so the scroll range stays up to date (Hidden stops it
-		// from updating, which leaves the wheel stuck at the top), but taken out
-		// of the layout and made invisible.
+		// from updating), but taken out of the layout and made invisible.
 		scrollView.verticalScrollerVisibility = ScrollerVisibility.Auto;
 		scrollView.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
 		scrollView.verticalScroller.style.position = Position.Absolute;
 		scrollView.verticalScroller.style.width = 0f;
 		scrollView.verticalScroller.style.opacity = 0f;
 		scrollView.verticalScroller.pickingMode = PickingMode.Ignore;
-		scrollView.mouseWheelScrollSize = 60f;
 		scrollView.style.flexGrow = 1f;
 		scrollView.style.flexShrink = 1f;
 		scrollView.style.flexBasis = 0f;
@@ -309,8 +313,170 @@ public static class RuntimeUi
 			{
 				visualElement2.style.flexShrink = 0f;
 			}
+			RuntimeUi.ScrollTo(scrollView, scrollView.scrollOffset.y);
 		});
+		// Keep the ScrollView's own wheel handling out; Update below scrolls.
+		scrollView.RegisterCallback<WheelEvent>(delegate(WheelEvent e)
+		{
+			e.StopImmediatePropagation();
+		}, TrickleDown.TrickleDown);
+		scrollView.schedule.Execute(delegate()
+		{
+			RuntimeUi.ApplyWheel(scrollView);
+		}).Every(0L);
 		return scrollView;
+	}
+
+	public static float MaxScroll(ScrollView scrollView)
+	{
+		return Mathf.Max(0f, scrollView.contentContainer.layout.height - scrollView.contentViewport.layout.height);
+	}
+
+	// Sets the vertical scroll position, kept inside the content.
+	public static void ScrollTo(ScrollView scrollView, float y)
+	{
+		float num = Mathf.Clamp(float.IsNaN(y) ? 0f : y, 0f, RuntimeUi.MaxScroll(scrollView));
+		if (Mathf.Abs(scrollView.scrollOffset.y - num) > 0.01f)
+		{
+			scrollView.scrollOffset = new Vector2(0f, num);
+		}
+	}
+
+	// Points per notch of a mouse wheel. Trackpads report lines of 10 points
+	// (TrackpadInput.LinesToPixels), so their deltas map one to one.
+	private const float WheelNotch = 40f;
+
+	private static void ApplyWheel(ScrollView scrollView)
+	{
+		if (scrollView.panel == null || Time.frameCount == RuntimeUi.s_wheelFrame || !RuntimeUi.IsShown(scrollView))
+		{
+			return;
+		}
+		Vector2 rawScrollDelta = TrackpadInput.RawScrollDelta;
+		if (rawScrollDelta.y == 0f)
+		{
+			return;
+		}
+		Vector3 mousePosition = Input.mousePosition;
+		Vector2 point = RuntimePanelUtils.ScreenToPanel(scrollView.panel, new Vector2(mousePosition.x, (float)Screen.height - mousePosition.y));
+		if (!scrollView.worldBound.Contains(point))
+		{
+			return;
+		}
+		// One list per frame: nested or overlapping lists must not both move.
+		RuntimeUi.s_wheelFrame = Time.frameCount;
+		float num = (!TrackpadInput.IsPreciseScroll) ? (rawScrollDelta.y * RuntimeUi.WheelNotch) : (rawScrollDelta.y * 10f);
+		// +y means "reveal the content above", i.e. a smaller offset.
+		RuntimeUi.ScrollTo(scrollView, scrollView.scrollOffset.y - num);
+		TrackpadInput.ClaimScroll();
+	}
+
+	private static bool IsShown(VisualElement element)
+	{
+		for (VisualElement visualElement = element; visualElement != null; visualElement = visualElement.parent)
+		{
+			if (visualElement.resolvedStyle.display == DisplayStyle.None)
+			{
+				return false;
+			}
+		}
+		return element.worldBound.width > 0f && element.worldBound.height > 0f;
+	}
+
+	private static int s_wheelFrame = -1;
+
+	// A slim scroll bar on the right edge of a list: shows where the view is,
+	// and its thumb can be dragged or the track clicked to jump.
+	public static void AddScrollBar(ScrollView scrollView, Color track, Color thumb)
+	{
+		VisualElement bar = new VisualElement();
+		bar.style.position = Position.Absolute;
+		bar.style.right = 2f;
+		bar.style.top = 4f;
+		bar.style.bottom = 4f;
+		bar.style.width = 14f;
+		VisualElement rail = new VisualElement();
+		rail.pickingMode = PickingMode.Ignore;
+		rail.style.position = Position.Absolute;
+		rail.style.right = 3f;
+		rail.style.top = 0f;
+		rail.style.bottom = 0f;
+		rail.style.width = 8f;
+		rail.style.backgroundColor = track;
+		RuntimeUi.Radius(rail, 4f);
+		bar.Add(rail);
+		VisualElement knob = new VisualElement();
+		knob.pickingMode = PickingMode.Ignore;
+		knob.style.position = Position.Absolute;
+		knob.style.right = 3f;
+		knob.style.width = 8f;
+		knob.style.backgroundColor = thumb;
+		RuntimeUi.Radius(knob, 4f);
+		bar.Add(knob);
+		scrollView.hierarchy.Add(bar);
+		float knobHeight = 0f;
+		float knobTop = 0f;
+		Action layout = delegate()
+		{
+			// From the list, not the bar: a hidden bar has no height of its own.
+			float height = scrollView.layout.height - 8f;
+			float num = scrollView.contentContainer.layout.height;
+			float height2 = scrollView.contentViewport.layout.height;
+			float num2 = RuntimeUi.MaxScroll(scrollView);
+			bool flag = num2 > 1f && height > 0f && num > 0f;
+			bar.style.display = ((!flag) ? DisplayStyle.None : DisplayStyle.Flex);
+			if (!flag)
+			{
+				return;
+			}
+			knobHeight = Mathf.Max(32f, height * height2 / num);
+			knobTop = (height - knobHeight) * Mathf.Clamp01(scrollView.scrollOffset.y / num2);
+			knob.style.height = knobHeight;
+			knob.style.top = knobTop;
+		};
+		scrollView.schedule.Execute(layout).Every(0L);
+		int dragging = -1;
+		float grabOffset = 0f;
+		Action<float> dragTo = delegate(float y)
+		{
+			float num = scrollView.layout.height - 8f - knobHeight;
+			if (num > 0f)
+			{
+				RuntimeUi.ScrollTo(scrollView, (y - grabOffset) / num * RuntimeUi.MaxScroll(scrollView));
+				layout();
+			}
+		};
+		bar.RegisterCallback<PointerDownEvent>(delegate(PointerDownEvent e)
+		{
+			float y = e.localPosition.y;
+			// On the thumb: keep the grab point. On the track: centre the thumb
+			// under the pointer, then drag from there.
+			grabOffset = ((y < knobTop || y > knobTop + knobHeight) ? (knobHeight * 0.5f) : (y - knobTop));
+			dragging = e.pointerId;
+			bar.CapturePointer(e.pointerId);
+			dragTo(y);
+			e.StopPropagation();
+		});
+		bar.RegisterCallback<PointerMoveEvent>(delegate(PointerMoveEvent e)
+		{
+			if (e.pointerId == dragging)
+			{
+				dragTo(e.localPosition.y);
+				e.StopPropagation();
+			}
+		});
+		bar.RegisterCallback<PointerUpEvent>(delegate(PointerUpEvent e)
+		{
+			if (e.pointerId == dragging)
+			{
+				dragging = -1;
+				bar.ReleasePointer(e.pointerId);
+			}
+		});
+		bar.RegisterCallback<PointerCaptureOutEvent>(delegate(PointerCaptureOutEvent e)
+		{
+			dragging = -1;
+		});
 	}
 
 	public static void SetVisible(VisualElement element, bool visible)
