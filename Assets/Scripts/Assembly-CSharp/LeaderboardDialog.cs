@@ -2,8 +2,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using CakeRace;
-using PlayFab;
-using PlayFab.ClientModels;
 using UnityEngine;
 
 public class LeaderboardDialog : TextDialog
@@ -111,8 +109,8 @@ public class LeaderboardDialog : TextDialog
 		this.loadingView = LeaderboardDialog.LeaderboardView.List;
 		this.currentLeaderboard = null;
 		this.currentPlayerLeaderboard = null;
-		Singleton<PlayFabManager>.Instance.Leaderboard.GetLeaderboard(CakeRaceMenu.GetCurrentLeaderboardCup(), new Action<GetLeaderboardResult>(this.OnTopLeaderboardResult), new Action<PlayFabError>(this.OnLeaderboardError), false, 0, this.topRanks);
-		Singleton<PlayFabManager>.Instance.Leaderboard.GetLeaderboardAroundPlayer(CakeRaceMenu.GetCurrentLeaderboardCup(), new Action<GetLeaderboardAroundPlayerResult>(this.OnPlayerLeaderboardResult), new Action<PlayFabError>(this.OnLeaderboardError), false, 1);
+		Singleton<PlayFabManager>.Instance.Leaderboard.GetLeaderboard(CakeRaceMenu.GetCurrentLeaderboardCup(), new Action<PlayFabRest.LeaderboardResult>(this.OnTopLeaderboardResult), new Action<string>(this.OnLeaderboardError), false, 0, this.topRanks);
+		Singleton<PlayFabManager>.Instance.Leaderboard.GetLeaderboardAroundPlayer(CakeRaceMenu.GetCurrentLeaderboardCup(), new Action<PlayFabRest.LeaderboardResult>(this.OnPlayerLeaderboardResult), new Action<string>(this.OnLeaderboardError), false, 1);
 		while (this.currentLeaderboard == null || this.currentPlayerLeaderboard == null)
 		{
 			yield return null;
@@ -282,7 +280,7 @@ public class LeaderboardDialog : TextDialog
 		this.leaderboardListScroller.AddHeight(-value);
 	}
 
-	private void UpdateLeaderboard(List<PlayerLeaderboardEntry> leaderboard, List<PlayerLeaderboardEntry> player)
+	private void UpdateLeaderboard(List<PlayFabRest.LeaderboardEntry> leaderboard, List<PlayFabRest.LeaderboardEntry> player)
 	{
 		if ((this.entryPrefab == null || this.top50Grid == null || this.singleRanks == null) && !this.ShowingCupAnimation)
 		{
@@ -301,7 +299,7 @@ public class LeaderboardDialog : TextDialog
 					{
 						leaderboardEntry = this.leaderboardEntries[keyFromIndex];
 					}
-					this.leaderboardEntries[keyFromIndex].SetInfo(leaderboard[i].PlayFabId, leaderboard[i].DisplayName, leaderboard[i].StatValue, leaderboard[i].Position);
+					this.leaderboardEntries[keyFromIndex].SetInfo(leaderboard[i].PlayFabId, this.GetEntryDisplayName(leaderboard[i]), leaderboard[i].StatValue, leaderboard[i].Position);
 				}
 				else
 				{
@@ -331,13 +329,13 @@ public class LeaderboardDialog : TextDialog
 				if (this.localPlayerRank <= num && this.localPlayerRank >= 0)
 				{
 					leaderboardEntry = this.leaderboardEntries[indexFromRank2];
-					leaderboardEntry.SetInfo(player[0].PlayFabId, player[0].DisplayName, player[0].StatValue, this.localPlayerRank);
+					leaderboardEntry.SetInfo(player[0].PlayFabId, this.GetEntryDisplayName(player[0]), player[0].StatValue, this.localPlayerRank);
 					leaderboardEntry.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), this.localPlayerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), this.localPlayerRank + 1));
 					break;
 				}
 				if (num < leaderboard.Count)
 				{
-					this.leaderboardEntries[indexFromRank2].SetInfo(leaderboard[num].PlayFabId, leaderboard[num].DisplayName, leaderboard[num].StatValue, num);
+					this.leaderboardEntries[indexFromRank2].SetInfo(leaderboard[num].PlayFabId, this.GetEntryDisplayName(leaderboard[num]), leaderboard[num].StatValue, num);
 					this.leaderboardEntries[indexFromRank2].SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), num + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), num + 1));
 				}
 			}
@@ -353,7 +351,7 @@ public class LeaderboardDialog : TextDialog
 		{
 			int keyFromIndex3 = this.GetKeyFromIndex(-1);
 			leaderboardEntry = this.leaderboardEntries[keyFromIndex3];
-			leaderboardEntry.SetInfo(player[0].PlayFabId, player[0].DisplayName, player[0].StatValue, this.localPlayerRank);
+			leaderboardEntry.SetInfo(player[0].PlayFabId, this.GetEntryDisplayName(player[0]), player[0].StatValue, this.localPlayerRank);
 			leaderboardEntry.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), this.localPlayerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), this.localPlayerRank + 1));
 		}
 		else
@@ -367,6 +365,21 @@ public class LeaderboardDialog : TextDialog
 		}
 		this.UpdateGridLayout();
 		this.PositionLeaderboard(leaderboardEntry);
+	}
+
+	private string GetEntryDisplayName(PlayFabRest.LeaderboardEntry entry)
+	{
+		if (!string.IsNullOrEmpty(entry.DisplayName))
+		{
+			return entry.DisplayName;
+		}
+		// This fork never sets a server display name, so its own leaderboard
+		// entries come back without one. Show the locally generated name.
+		if (entry.PlayFabId == HatchManager.CurrentPlayer.PlayFabID)
+		{
+			return HatchManager.CurrentPlayer.PlayFabDisplayName;
+		}
+		return string.Empty;
 	}
 
 	private void UpdateGridLayout()
@@ -421,17 +434,17 @@ public class LeaderboardDialog : TextDialog
 		this.singleRanksGrid.transform.position = transform.transform.position + Vector3.down * this.singleRanksGrid.VerticalGap;
 	}
 
-	private void OnTopLeaderboardResult(GetLeaderboardResult result)
+	private void OnTopLeaderboardResult(PlayFabRest.LeaderboardResult result)
 	{
 		this.currentLeaderboard = result.Leaderboard;
 	}
 
-	private void OnPlayerLeaderboardResult(GetLeaderboardAroundPlayerResult result)
+	private void OnPlayerLeaderboardResult(PlayFabRest.LeaderboardResult result)
 	{
 		this.currentPlayerLeaderboard = result.Leaderboard;
 	}
 
-	private void OnLeaderboardError(PlayFabError error)
+	private void OnLeaderboardError(string error)
 	{
 		if (this.currentView == LeaderboardDialog.LeaderboardView.Loading && this.loadingView == LeaderboardDialog.LeaderboardView.List)
 		{
@@ -449,10 +462,10 @@ public class LeaderboardDialog : TextDialog
 		this.loadingView = LeaderboardDialog.LeaderboardView.PlayerInfo;
 		this.playerInfo.SetRankScoreInfo(playerRank + 1, playerScore, playfabID.Equals(HatchManager.CurrentPlayer.PlayFabID));
 		this.playerInfo.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), playerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), playerRank + 1));
-		Singleton<PlayFabManager>.Instance.Users.GetUserReplays(playfabID, new Action<GetUserDataResult>(this.OnPlayerInfoResult), new Action<PlayFabError>(this.OnPlayerInfoError));
+		Singleton<PlayFabManager>.Instance.Users.GetUserReplays(playfabID, new Action<Dictionary<string, string>>(this.OnPlayerInfoResult), new Action<string>(this.OnPlayerInfoError));
 	}
 
-	private void UpdatePlayerInfo(Dictionary<string, UserDataRecord> replayData)
+	private void UpdatePlayerInfo(Dictionary<string, string> replayData)
 	{
 		if (replayData == null)
 		{
@@ -464,13 +477,13 @@ public class LeaderboardDialog : TextDialog
 			string text = string.Format("replay_track_{0}", i);
 			if (replayData.ContainsKey(text))
 			{
-				CakeRaceReplay cakeRaceReplay = new CakeRaceReplay(replayData[text].Value);
+				CakeRaceReplay cakeRaceReplay = new CakeRaceReplay(replayData[text]);
 				UnityEngine.Debug.LogWarning(string.Concat(new string[]
 				{
 					"[UpdatePlayerInfo] replay [",
 					text,
 					"][",
-					replayData[text].Value,
+					replayData[text],
 					"]"
 				}));
 				this.playerInfo.UpdateReplayEntry(i, (!CakeRaceMenu.IsWeeklyTrack(i, cakeRaceReplay.UniqueIdentifier, true)) ? null : cakeRaceReplay);
@@ -483,15 +496,15 @@ public class LeaderboardDialog : TextDialog
 		this.ChangeView(LeaderboardDialog.LeaderboardView.PlayerInfo, string.Empty);
 	}
 
-	private void OnPlayerInfoResult(GetUserDataResult result)
+	private void OnPlayerInfoResult(Dictionary<string, string> result)
 	{
 		if (this.currentView == LeaderboardDialog.LeaderboardView.Loading && this.loadingView == LeaderboardDialog.LeaderboardView.PlayerInfo)
 		{
-			this.UpdatePlayerInfo(result.Data);
+			this.UpdatePlayerInfo(result);
 		}
 	}
 
-	private void OnPlayerInfoError(PlayFabError error)
+	private void OnPlayerInfoError(string error)
 	{
 		if (this.currentView == LeaderboardDialog.LeaderboardView.Loading && this.loadingView == LeaderboardDialog.LeaderboardView.PlayerInfo)
 		{
@@ -593,9 +606,9 @@ public class LeaderboardDialog : TextDialog
 
 	private VerticalScroller leaderboardListScroller;
 
-	private List<PlayerLeaderboardEntry> currentLeaderboard;
+	private List<PlayFabRest.LeaderboardEntry> currentLeaderboard;
 
-	private List<PlayerLeaderboardEntry> currentPlayerLeaderboard;
+	private List<PlayFabRest.LeaderboardEntry> currentPlayerLeaderboard;
 
 	private bool snoutCoinShopChangedToCupView;
 
