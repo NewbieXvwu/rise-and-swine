@@ -26,5 +26,17 @@ public class PlayFabWorkingIcon : MonoBehaviour
 		}
 	}
 
+	// Serialized by cloudsaveicon.prefab and MainMenu.unity. The spinner no
+	// longer runs because uploads are gone, but the fields must stay so those
+	// assets keep their serialized data.
+	[SerializeField]
+	private Transform spinner;
+
+	[SerializeField]
+	private AnimationCurve spinningSpeed;
+
+	[SerializeField]
+	private float speedMultiplier = 720f;
+
 	private MeshRenderer[] renderers;
 }
