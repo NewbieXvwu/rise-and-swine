@@ -180,7 +180,7 @@ PlayerSettings:
   androidMaxAspectRatio: 2.1
   androidMinAspectRatio: 1
   applicationIdentifier:
-    Android: com.rovio.BadPiggiesHD
+    Android: com.newbiexvwu.riseandswine
     Standalone: com.newbiexvwu.riseandswine
   buildNumber:
     Standalone: 0
