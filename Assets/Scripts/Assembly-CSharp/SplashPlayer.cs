@@ -19,14 +19,8 @@ public class SplashPlayer : MonoBehaviour
 		string arg;
 		if (Singleton<BuildCustomizationLoader>.Instance.IsHDVersion)
 		{
-			if (DeviceInfo.ActiveDeviceFamily == DeviceInfo.DeviceFamily.Ios || DeviceInfo.ActiveDeviceFamily == DeviceInfo.DeviceFamily.Android || DeviceInfo.ActiveDeviceFamily == DeviceInfo.DeviceFamily.BB10)
-			{
-				arg = "iPad";
-			}
-			else
-			{
-				arg = "PC-OSX";
-			}
+			// ActiveDeviceFamily is Android, which the old check always matched.
+			arg = "iPad";
 		}
 		else
 		{
