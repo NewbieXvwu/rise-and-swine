@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build arm64 and M5
+    name: Build macOS arm64
     runs-on: macos-26
     timeout-minutes: 90
     steps:
@@ -36,7 +36,7 @@ jobs:
           packages="$(git rev-parse HEAD:Packages)"
           settings="$(git rev-parse HEAD:ProjectSettings)"
           assets="$(git rev-parse HEAD:Assets)"
-          prefix="unity-import-v1-${RUNNER_OS}-${RUNNER_ARCH}-macos26-StandaloneOSX-arm64-m5-${editor}-${packages}-${settings}-"
+          prefix="unity-import-v1-${RUNNER_OS}-${RUNNER_ARCH}-macos26-StandaloneOSX-arm64-${editor}-${packages}-${settings}-"
           printf 'prefix=%s\nkey=%s%s\n' "$prefix" "$prefix" "$assets" >> "$GITHUB_OUTPUT"
 
       # Only import databases and content-addressed imports. The editor
@@ -55,9 +55,6 @@ jobs:
           restore-keys: |
             ${{ steps.import-key.outputs.prefix }}
 
-      - name: Set up the Apple M1 and M5 compiler targets
-        run: bash .github/scripts/setup-macos-llvm.sh
-
       - name: Install Unity and macOS IL2CPP
         run: bash .github/scripts/unity-macos.sh install
 
@@ -70,7 +67,7 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
         run: bash .github/scripts/unity-macos.sh activate
 
-      - name: Build both apps
+      - name: Build the app
         run: bash .github/scripts/unity-macos.sh build
 
       - name: Return the Unity license
@@ -80,23 +77,19 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: bash .github/scripts/unity-macos.sh return-license
 
-      - name: Package the macOS apps
+      - name: Package the macOS app
         shell: bash
         run: |
           mkdir -p dist
-          for variant in arm64 arm64-m5; do
-            app="Builds/$variant/Rise and Swine.app"
-            executable="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")"
-            archs="$(lipo -archs "$app/Contents/MacOS/$executable")"
-            if [[ "$archs" != arm64 ]]; then
-              echo "::error::$variant produced $archs instead of arm64"
-              exit 1
-            fi
-            ditto -c -k --sequesterRsrc --keepParent "$app" "dist/rise-and-swine-macos-$variant.zip"
-          done
+          app="Builds/arm64/Rise and Swine.app"
+          executable="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")"
+          archs="$(lipo -archs "$app/Contents/MacOS/$executable")"
+          if [[ "$archs" != arm64 ]]; then
+            echo "::error::The macOS app is $archs instead of arm64"
+            exit 1
+          fi
+          ditto -c -k --sequesterRsrc --keepParent "$app" dist/rise-and-swine-macos-arm64.zip
 
-      # One artifact per variant, so a manual run's build can be downloaded
-      # without the other app.
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: macos-arm64
@@ -104,17 +97,10 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
-      - uses: actions/upload-artifact@v7.0.2
-        with:
-          name: macos-arm64-m5
-          path: dist/rise-and-swine-macos-arm64-m5.zip
-          if-no-files-found: error
-          compression-level: 0
-
   publish:
     name: Publish GitHub Release
     needs: build
-    # Manual runs on other branches only build (the apps stay workflow artifacts).
+    # Manual runs on other branches only build (the app stays a workflow artifact).
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -122,11 +108,10 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8.0.2
         with:
-          pattern: macos-arm64*
-          merge-multiple: true
+          name: macos-arm64
           path: dist
 
-      - name: Publish both archives
+      - name: Publish the archive
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -137,6 +122,6 @@ jobs:
             gh release upload "$tag" --clobber dist/*.zip
           else
             gh release create "$tag" dist/*.zip --target "$GITHUB_SHA" \
-              --title "macOS arm64 and M5 · Build $GITHUB_RUN_NUMBER" \
-              --notes 'Choose arm64 for Apple Silicon or arm64-m5 for Apple M5. The M5 build targets Apple M5 when compiling the game scripts through IL2CPP.'
+              --title "macOS arm64 · Build $GITHUB_RUN_NUMBER" \
+              --notes 'rise-and-swine-macos-arm64.zip is built for Apple Silicon Macs.'
           fi
