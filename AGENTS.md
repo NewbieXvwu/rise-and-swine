@@ -1,0 +1,108 @@
+# Rise and Swine: rules for agents and contributors
+
+`CLAUDE.md` is a symlink to this file. Every agent (Claude, Codex, DeepSeek, Gemini) and every human contributor works by these rules.
+
+## What this project is
+
+A maintained fork of a decompiled Bad Piggies 2.3.6. It is on Unity 6 (Built-in Render Pipeline, IL2CPP) and ships Apple Silicon macOS and unsigned iOS builds. The goals, in priority order:
+
+1. **The original game must feel exactly the same.** Physics behaviour is the core of the game. A behaviour regression is the worst kind of bug here, worse than slow or ugly code.
+2. Readable, modern code. A modder should be able to read the game's code the way people read Minecraft's.
+3. Freedom for modders: data mods and Harmony-level code mods. iOS, Android and Web cannot load C# mods; say so when a mod is loaded there.
+4. The main line targets Unity 6.7 LTS, and the code must also compile on Unity 7.0.
+
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| `Assets/Scripts/Assembly-CSharp/` | Decompiled game code (about 640 files) plus our own code. `Desktop/` is new code written for this fork. Also holds decompiled third-party code: `Spine/`, `PlayFab/`, `Ionic/`, `SharpJson/`, `MentalTools/` and the `e2d*` terrain files. |
+| `Assets/Scripts/Assembly-CSharp-firstpass/` | Decompiled third-party code: PlayFab SDK, MiniJSON. |
+| `Assets/Scripts/Pathfinding.JsonFx/` | Decompiled JsonFx library. |
+| `Assets/BundledAssets/` | Content shipped in AssetBundles, including level data (`*_data.bytes`). |
+| `Assets/Editor/` | Build scripts used by CI (`MacReleaseBuild`, `IosReleaseBuild`, `ReleaseBuildSteps`, `CreateAssetBundles`). |
+| `.github/` | CI workflows and the scripts that install Unity on macOS runners. |
+| `tools/` | Scripts that run without Unity: `check.py`, analysis scripts, texture upscaling. |
+| `.claude/skills/` | Unity's own agent skills (`unity-cli`, `unity-pipeline`). Agents other than Claude can read the `SKILL.md` files there directly. |
+
+## Names are data: read this before you rename anything
+
+In this project, many member and type names are stored in data and looked up by string at run time. Renaming one still compiles, but the game silently breaks. Before you rename or remove a field, property, method, class or enum value, check every list below.
+
+1. **Level data `.bytes`** (`Assets/BundledAssets/**/*_data.bytes`). Rovio's private binary format stores about 80 **field names** directly, for example `m_constructionGridRows`, `m_partTypeCounts`, `m_targetTime`, `m_pressureID`, `targetForce`, `m_darkLevel`, `m_oneStarContraption`, `m_threeStarContraption`. `ObjectDeserializer` assigns them by name with `GetField`/`GetProperty` and **silently skips** names it cannot find. `[FormerlySerializedAs]` has no effect on this path. The hand-written aliases in `ObjectDeserializer` (`"time"` → `m_Time`, `m_IsKinematic` → `isKinematic`, `"orthographic size"`) exist for this reason.
+2. **`MethodCaller`** and **`PullButton.methodToCall`**: prefabs store method names and component names, looked up with `GetComponent(string)` and `GetMethod`.
+3. **`EventProperty`**: finds types with `Type.GetType(m_eventTypeName)` by class name. Putting those classes in a namespace breaks it.
+4. **`SendMessage` / `BroadcastMessage`**: about 7 message names (`Lit`, `TextUpdated`, `OnDataLoaded`, `VerticalScrollButtonActivate`, `On{Show,Hide,Enable,Disable}Button`), all with `DontRequireReceiver`, so a missing receiver raises no error.
+5. **Save data keys**: `GameProgress` (`Progress.dat`, AES with a SHA1 check), `Settings.xml`, `Achievements.xml`, `PlayerPrefs` keys, and the contraption XML from `WPFPrefs` (`partType` is stored as the **integer value** of the enum, so never reorder or renumber `BasePart.PartType`).
+6. **Unity YAML serialized field names** in prefabs and scenes. A rename needs `[FormerlySerializedAs("oldName")]`.
+
+Rules that follow from this:
+
+- If something can be written in code, do not use a string: use an interface, an enum or `nameof`.
+- If something must stay data-driven, it must be covered by a check in `tools/check.py`.
+- Any lookup that fails ("not found") must log an error, never skip silently.
+- Changes that touch any of the six lists above are made or approved by the main agent (Claude), and reviewed by a model from another provider.
+
+## Behaviour must not change
+
+Unless a task explicitly says it changes behaviour:
+
+- Do not change the order or number of `UnityEngine.Random` calls. Blinking and facial expressions share the global random sequence with gameplay, so an extra or missing call shifts physics.
+- Do not change the order of floating-point operations in physics code, or move logic between `Update` and `FixedUpdate`.
+- Do not change physics settings, rigidbody settings, joint settings, or execution order.
+- Do not "fix" code that looks wrong but defines current behaviour. Example: `DeviceInfo.ActiveDeviceFamily` always returns `Android`; branches for other platforms are dead and must be folded as if it were `Android`, not activated.
+- Refactors must be provably behaviour-neutral. Once the physics replay tests exist (`tools/` and the Unity test assemblies), run them for every refactor.
+
+## Known non-issues: do not "fix" these
+
+- `FindObjectsByType` without a `FindObjectsSortMode` argument is correct. The sort mode enum is obsolete from Unity 6.5.
+- `Camera.main` is cached by Unity since 2020.2.
+- `OnLevelWasLoaded()` in `IAPInterface` is that class's own method, not Unity's obsolete callback.
+- `TEXTCOORD1` in `curve.shader` is a typo only, with no effect.
+- `preserve="all"` in `Assets/link.xml` is intentional (reflection in `MethodCaller`, `EventProperty`, `ObjectDeserializer`).
+- `new WaitForSeconds`, `OverlapSphereNonAlloc`: not worth changing.
+
+## Code style
+
+- New code: modern C# that Unity's compiler accepts, .NET naming (`PascalCase` types and members, `camelCase` locals and parameters, `m_` prefix only where the surrounding class already uses it for fields). No `this.` unless needed. Use `+=`/`-=` for events.
+- Indent with tabs, as most existing files do. Keep the file's existing encoding (most `.cs` files have a UTF-8 BOM) and line endings.
+- Comments explain *why*, especially when code preserves an odd original behaviour. Match the comment style of `Assets/Scripts/Assembly-CSharp/Desktop/`.
+- Code, comments, commit messages and PR descriptions are in English. Player-facing text goes through localization and must exist in all 8 languages.
+- Decompiled code: do not reformat or rename outside the task you were given. Repository-wide mechanical rewrites (formatting, reserialization) are done as separate tasks, one at a time, never in parallel with other work.
+- Third-party code (Spine, e2dTerrain, PlayFab, Ionic, SharpJson, MentalTools, MiniJSON, JsonFx) is not edited except to delete it or replace it with upstream source.
+
+## Unity
+
+- **Sub-agents edit files only and do not open Unity**, unless the task says otherwise. Unity compiles and tests run in one integration worktree, or in CI.
+- Only one Editor may have a project folder open at a time. Every worktree has its own `Library` (more than 10 GB, over ten minutes for the first import), so do not open Unity in a new worktree without being asked.
+- **Never open the main working directory with Unity 7.0.** Assets serialized by 7.0 cannot go back to 6.7. Unity 7.0 is only used in a separate, throwaway worktree, and nothing it writes is committed.
+- Drive a running Editor with the `unity` CLI (`unity command ...`), always with `--project-path <full path of your own checkout>`. Never drive an Editor that has a different checkout open. Never run `unity command console clear`. See `.claude/skills/unity-cli/SKILL.md` and `.claude/skills/unity-pipeline/SKILL.md`.
+- Every new file or folder under `Assets/` needs a `.meta` file with a new random GUID (`uuid.uuid4().hex`). Never copy a `.meta` file from another asset. When you delete an asset, delete its `.meta` too.
+- Prefer letting Unity write scenes, prefabs and project settings. Hand-edit Unity YAML only for small, well-understood changes, and say so in your report.
+- Unity's Built-in Render Pipeline is removed in 7.0, the project is migrating to URP. Do not add new code that depends on BiRP-only APIs (`CameraEvent`, `OnRenderImage`, surface shaders, fixed-function shader syntax).
+
+## Before every commit
+
+Run:
+
+```sh
+python3 -I tools/check.py
+```
+
+It must print `All checks passed.` Fix every problem it reports; do not commit around it. When a task adds a new name-is-data convention or a new invariant, add a check for it in `tools/check.py`.
+
+## Git and pull requests
+
+- One task, one branch, one pull request. Never push to `main`.
+- Branch names: `feat/...`, `fix/...`, `ci/...`, `chore/...`, `refactor/...`, `docs/...`.
+- Commit messages: one plain English sentence in the imperative, no prefix, as in the existing history ("Fix the upside-down frame with RCAS"). Add a body when the why is not obvious.
+- Mechanical commits (formatting, reserialization, API Updater, bulk renames by tool) are separate commits with nothing else in them, and their hashes are added to `.git-blame-ignore-revs` in a follow-up commit.
+- High-risk changes are reviewed by a model from a different provider than the author.
+
+## Reporting back (sub-agents)
+
+End every task with a structured report:
+
+1. **Files changed**: paths, one line each on what changed.
+2. **Checks and tests run**: exact commands and their results (`tools/check.py`, Unity compile, tests). Say clearly what you could not run.
+3. **Risks and uncertainties**: anything that might change behaviour, touch the "names are data" lists, or that you were unsure about. Write "none" only if there are none.
+4. The branch name, the head commit, and the PR URL if you opened one.
