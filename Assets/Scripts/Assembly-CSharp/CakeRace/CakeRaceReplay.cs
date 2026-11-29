@@ -137,6 +137,10 @@ namespace CakeRace
 
 		public bool IsValid { get; private set; }
 
+		// True for the replay built by OfflineCakeRace. The HUD uses it to
+		// localise the opponent name; online replays keep the player's name.
+		public bool IsLocallyGenerated { get; private set; }
+
 		public int CakesCollected
 		{
 			get
@@ -205,6 +209,11 @@ namespace CakeRace
 		public void SetPlayerName(string playerName)
 		{
 			this.playerName = playerName;
+		}
+
+		public void SetLocallyGenerated()
+		{
+			this.IsLocallyGenerated = true;
 		}
 
 		public void SetCollectedCake(int cakeIndex, int collectTime)
