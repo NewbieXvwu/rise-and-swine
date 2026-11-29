@@ -81,15 +81,25 @@ def check_duplicate_guids(files):
     return problems
 
 
+# Hand-written text files. Unity writes trailing spaces in its own YAML
+# (`m_Name: `), so .meta, .asset, .prefab, .unity and the like are left out.
+WHITESPACE_PATHSPECS = [
+    f"*.{ext}"
+    for ext in ("cs", "py", "sh", "yml", "yaml", "md", "shader", "cginc", "hlsl", "uss", "uxml", "mm", "m", "h", "json")
+]
+
+
 def check_whitespace(base):
-    """No whitespace errors (trailing spaces, conflict markers) in lines changed since base."""
+    """No whitespace errors (trailing spaces, conflict markers) in changed lines of hand-written files."""
     if base is None:
         return []
     result = subprocess.run(
-        ["git", "diff", "--check", f"{base}...HEAD"], cwd=ROOT, capture_output=True, text=True
+        ["git", "diff", "--check", f"{base}...HEAD", "--", *WHITESPACE_PATHSPECS],
+        cwd=ROOT, capture_output=True, text=True,
     )
     staged = subprocess.run(
-        ["git", "diff", "--check", "--cached"], cwd=ROOT, capture_output=True, text=True
+        ["git", "diff", "--check", "--cached", "--", *WHITESPACE_PATHSPECS],
+        cwd=ROOT, capture_output=True, text=True,
     )
     out = (result.stdout + staged.stdout).strip()
     return [line for line in out.splitlines() if line and not line.startswith("+")]
