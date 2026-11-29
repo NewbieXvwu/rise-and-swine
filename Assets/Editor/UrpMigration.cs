@@ -17,8 +17,9 @@ using UnityEngine.SceneManagement;
 // 1. Creates the URP asset and its Universal Renderer under
 //    Assets/Settings/Rendering, set up for this unlit 2D game: no HDR, no
 //    lights or shadows, no depth or opaque texture, no post-processing, 4x
-//    MSAA (DesktopGraphicsPipeline applies the player's choice at run time).
-//    Assigns it in Graphics and in every quality level.
+//    MSAA (DesktopGraphicsPipeline applies the player's choice at run time),
+//    and the RCAS renderer feature. Assigns it in Graphics and in every
+//    quality level.
 // 2. Converts every camera in the build scenes and prefabs to a URP camera
 //    stack that draws what the Built-in pipeline drew. Built-in drew every
 //    camera in depth order, each with its own clear flags; URP draws Base
@@ -35,6 +36,7 @@ public static class UrpMigration
     public const string Folder = "Assets/Settings/Rendering";
     public const string PipelineAssetPath = Folder + "/UniversalRenderPipeline.asset";
     public const string RendererPath = Folder + "/UniversalRenderer.asset";
+    private const string RcasShaderPath = "Assets/Shader/RS_DesktopPost.shader";
 
     private static readonly string[] CameraPrefabs =
     {
@@ -95,6 +97,24 @@ public static class UrpMigration
         // No post-processing: keeps its shaders and passes out of the build.
         rendererData.postProcessData = null;
 
+        var rcas = rendererData.rendererFeatures.OfType<RcasRendererFeature>().FirstOrDefault();
+        if (rcas == null)
+        {
+            rcas = ScriptableObject.CreateInstance<RcasRendererFeature>();
+            rcas.name = "RCAS";
+            AssetDatabase.AddObjectToAsset(rcas, rendererData);
+            rendererData.rendererFeatures.Add(rcas);
+            var features = new SerializedObject(rendererData);
+            var maps = features.FindProperty("m_RendererFeatureMap");
+            maps.arraySize = rendererData.rendererFeatures.Count;
+            AssetDatabase.TryGetGUIDAndLocalFileIdentifier(rcas, out string _, out long localId);
+            maps.GetArrayElementAtIndex(maps.arraySize - 1).longValue = localId;
+            features.ApplyModifiedPropertiesWithoutUndo();
+            report.AppendLine("Added the RCAS renderer feature");
+        }
+        var rcasObject = new SerializedObject(rcas);
+        rcasObject.FindProperty("m_shader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>(RcasShaderPath);
+        rcasObject.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(rendererData);
 
         var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(PipelineAssetPath);
