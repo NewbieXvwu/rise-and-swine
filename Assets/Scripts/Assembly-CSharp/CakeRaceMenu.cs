@@ -386,7 +386,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	private void OnRankError(string error)
 	{
-		if (!CakeRaceMenu.IsCakeRaceMenuOpen)
+		if (!this.CanHandleServerResponse())
 		{
 			return;
 		}
@@ -408,7 +408,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	private void OnRankFetched(PlayFabRest.LeaderboardResult result)
 	{
-		if (!CakeRaceMenu.IsCakeRaceMenuOpen)
+		if (!this.CanHandleServerResponse())
 		{
 			return;
 		}
@@ -699,7 +699,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	private void OnReplayFetched(string replayJson)
 	{
-		if (!CakeRaceMenu.IsCakeRaceMenuOpen)
+		if (!this.CanHandleServerResponse())
 		{
 			return;
 		}
@@ -817,7 +817,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	private void OnWinCountSuccess(PlayFabRest.PlayerStatisticsResult result)
 	{
-		if (!CakeRaceMenu.IsCakeRaceMenuOpen)
+		if (!this.CanHandleServerResponse())
 		{
 			return;
 		}
@@ -835,7 +835,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	private void OnWinCountError(string error)
 	{
-		if (!CakeRaceMenu.IsCakeRaceMenuOpen)
+		if (!this.CanHandleServerResponse())
 		{
 			return;
 		}
