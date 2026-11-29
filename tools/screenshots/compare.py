@@ -37,6 +37,16 @@ import numpy
 from PIL import Image
 
 
+def frame_times(info):
+    """{id: mean real milliseconds per frame} recorded by the capture."""
+    return {c["id"]: c["frameMs"] for c in info.get("captures", []) if c.get("frameMs")}
+
+
+def median(values):
+    values = sorted(values)
+    return values[len(values) // 2] if values else None
+
+
 def load_captures(directory):
     """Returns {id: file} from capture.json, or from the PNGs on disk."""
     path = os.path.join(directory, "capture.json")
@@ -126,7 +136,19 @@ def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, 
         return (1 if not item["status"].startswith("ok") else 0, item["mean"], item["id"])
 
     results.sort(key=badness, reverse=True)
+    times_a = frame_times(baseline_info)
+    times_b = frame_times(candidate_info)
+    common = [i for i in ids if i in times_a and i in times_b]
+    timing = None
+    if common:
+        timing = {
+            "images": len(common),
+            "baselineMedianMs": median(times_a[i] for i in common),
+            "candidateMedianMs": median(times_b[i] for i in common),
+            "medianRatio": median(times_b[i] / times_a[i] for i in common),
+        }
     settings = {
+        "timing": timing,
         "baseline": os.path.abspath(baseline_dir),
         "candidate": os.path.abspath(candidate_dir),
         "baselineRun": {k: v for k, v in baseline_info.items() if k != "captures"},
@@ -161,6 +183,12 @@ def write_markdown(report_dir, settings, results):
         + ("; noise floor from `%s`" % settings["noise"] if settings["noise"] else ""),
         "- %d images, %d compared, %d failed" % (len(results), len(compared), len(failed)),
     ]
+    if settings.get("timing"):
+        t = settings["timing"]
+        lines.append(
+            "- Real frame time while the targets settled (median over %d images): baseline %.2f ms, candidate %.2f ms,"
+            " median per-image ratio %.2f" % (t["images"], t["baselineMedianMs"], t["candidateMedianMs"], t["medianRatio"])
+        )
     if compared:
         means = sorted(r["mean"] for r in compared)
         lines.append(

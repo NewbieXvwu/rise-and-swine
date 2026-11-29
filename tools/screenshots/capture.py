@@ -74,6 +74,8 @@ def capture_editor(project, out, size, pattern, extra, timeout):
         if time.time() - start > timeout:
             unity(project, "command", "editor.playmode", "stop")
             sys.exit("Capture timed out after %d s (%d images)" % (timeout, count))
+        # capture.json may have appeared since `done` was read.
+        done = os.path.exists(os.path.join(out, "capture.json"))
         if state == "stopped" and not done and time.time() - start > 60:
             sys.exit("Play mode stopped before the capture finished (%d images); see the Editor log." % count)
 
