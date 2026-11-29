@@ -185,10 +185,6 @@ public class InGameBuildMenu : WPFMonoBehaviour
 		{
 			WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.ApplySuperGlue(Glue.Type.Alien);
 		}
-		if (DeviceInfo.ActiveDeviceFamily == DeviceInfo.DeviceFamily.Ios)
-		{
-			IapManager.onPurchaseSucceeded += this.HandleIapManageronPurchaseSucceeded;
-		}
 		this.SetButtonAmountText(this.superBluePrintButton, GameProgress.BluePrintCount());
 		this.SetButtonAmountText(this.superGlueButton, GameProgress.SuperGlueCount());
 		this.SetButtonAmountText(this.superMagnetButton, GameProgress.SuperMagnetCount());
@@ -249,10 +245,6 @@ public class InGameBuildMenu : WPFMonoBehaviour
 
 	private void OnDisable()
 	{
-		if (DeviceInfo.ActiveDeviceFamily == DeviceInfo.DeviceFamily.Ios)
-		{
-			IapManager.onPurchaseSucceeded -= this.HandleIapManageronPurchaseSucceeded;
-		}
 		EventManager.Disconnect<InGameBuildMenu.AutoBuildEvent>(new EventManager.OnEvent<InGameBuildMenu.AutoBuildEvent>(this.SetSuperAutoBuildButtonAmount));
 		EventManager.Disconnect<InGameBuildMenu.ApplySuperGlueEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplySuperGlueEvent>(this.SetSuperGlueButtonAmount));
 		EventManager.Disconnect<InGameBuildMenu.ApplySuperMagnetEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplySuperMagnetEvent>(this.SetSuperMagnetButtonAmount));
@@ -306,11 +298,6 @@ public class InGameBuildMenu : WPFMonoBehaviour
 	{
 		this.SetButtonAmountText(this.nightVisionButton, eventData.availableNightVision);
 		this.nightVisionButton.SetUsedState(eventData.usedState);
-	}
-
-	private void HandleIapManageronPurchaseSucceeded(IapManager.InAppPurchaseItemType type)
-	{
-		this.autoBuildButton.transform.Find("AmountText").GetComponent<TextMesh>().text = GameProgress.BluePrintCount().ToString();
 	}
 
 	private void SetTrackIndex()

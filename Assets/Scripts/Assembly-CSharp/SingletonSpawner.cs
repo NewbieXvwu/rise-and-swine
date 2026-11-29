@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 public class SingletonSpawner : MonoBehaviour
@@ -41,21 +40,7 @@ public class SingletonSpawner : MonoBehaviour
 				gameObject2.SetActive(true);
 			}
 		}
-		this.SpawnPlatformSingletons();
 		SingletonSpawner.spawnDone = true;
-	}
-
-	private void SpawnPlatformSingletons()
-	{
-		foreach (PlatformSingleton platformSingleton in this.m_platformSingletons)
-		{
-            if (platformSingleton.platforms.Contains(DeviceInfo.ActiveDeviceFamily) && !GameObject.Find(platformSingleton.singleton.name))
-			{
-				GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(platformSingleton.singleton);
-				gameObject.name = platformSingleton.singleton.name;
-				gameObject.SetActive(true);
-			}
-		}
 	}
 
 	private void OnEnable()
@@ -63,18 +48,7 @@ public class SingletonSpawner : MonoBehaviour
 	}
 
 	[SerializeField]
-	private List<PlatformSingleton> m_platformSingletons;
-
-	[SerializeField]
 	private List<GameObject> m_commonSingletons;
 
 	private static bool spawnDone;
-
-	[Serializable]
-	public class PlatformSingleton
-	{
-		public List<DeviceInfo.DeviceFamily> platforms = new List<DeviceInfo.DeviceFamily>();
-
-		public GameObject singleton;
-	}
 }

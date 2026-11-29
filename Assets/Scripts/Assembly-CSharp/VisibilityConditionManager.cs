@@ -69,7 +69,6 @@ public class VisibilityConditionManager : Singleton<VisibilityConditionManager>
 	{
 		this.check = new ConditionCheck[this.conditionCount];
 		string autoBuild = Singleton<GameManager>.Instance.CurrentSceneName + "_autobuild_available";
-		bool gameCenterAvailable = DeviceInfo.ActiveDeviceFamily == DeviceInfo.DeviceFamily.Ios;
 		bool chiefPigExploded = GameProgress.GetBool("ChiefPigExploded", false, GameProgress.Location.Local, null);
 		bool iapEnabled = Singleton<BuildCustomizationLoader>.Instance.IAPEnabled;
 		bool isCheat = Singleton<BuildCustomizationLoader>.Instance.CheatsEnabled;
@@ -101,11 +100,12 @@ public class VisibilityConditionManager : Singleton<VisibilityConditionManager>
 		this.check[22] = (() => this.m_levelManager != null && GameProgress.GetBool(autoBuild, false, GameProgress.Location.Local, null) && this.m_levelManager.gameState != LevelManager.GameState.AutoBuilding && this.m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding);
 		this.check[23] = (() => this.m_levelManager != null && this.m_levelManager.m_sandbox);
 		this.check[24] = (() => this.m_levelManager != null && this.m_levelManager.m_sandbox && this.m_levelManager.gameState != LevelManager.GameState.AutoBuilding && this.m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && this.m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts);
-		this.check[28] = (() => gameCenterAvailable);
+		// Android only: Game Center is an iOS feature, so conditions 28 and 32 stay false.
+		this.check[28] = (() => false);
 		this.check[29] = (() => Singleton<BuildCustomizationLoader>.Instance.IsContentLimited);
 		this.check[30] = (() => Singleton<BuildCustomizationLoader>.Instance.IsHDVersion);
 		this.check[31] = (() => Singleton<BuildCustomizationLoader>.Instance.IsOdyssey);
-		this.check[32] = (() => DeviceInfo.ActiveDeviceFamily == DeviceInfo.DeviceFamily.Ios);
+		this.check[32] = (() => false);
 		this.check[33] = (() => isCheat);
 		this.check[34] = (() => isDebug);
 		this.check[35] = (() => FreeLootCrate.FreeShopLootCrateCollected);
