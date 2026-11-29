@@ -417,8 +417,12 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			base.StartCoroutine(this.WaitPopUpAndTryRankReward(result));
 			return;
 		}
-		if (result.Leaderboard == null || (result.Leaderboard.Count > 0 && (result.Leaderboard[0].StatValue <= 0 || result.Leaderboard[0].Position >= 500)))
+		if (result.Leaderboard == null || result.Leaderboard.Count == 0 || result.Leaderboard[0].StatValue <= 0 || result.Leaderboard[0].Position >= 500)
 		{
+			// No valid rank means no reward. Do not fall through to
+			// Leaderboard[0], which used to throw on an empty leaderboard and
+			// leave the reward popup loading forever.
+			this.isRewardingPlayer = false;
 			this.TryToShowCupEndAnimation(false);
 			this.TryToUnlockCakeRaceLockScreen();
 			return;
