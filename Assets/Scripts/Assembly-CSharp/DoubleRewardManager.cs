@@ -122,9 +122,6 @@ public class DoubleRewardManager : Singleton<DoubleRewardManager>
 		this.adReward.OnCancel = (Action)Delegate.Combine(adReward.OnCancel, new Action(this.OnAdCancel));
 		this.adReward.OnConfirmationFailed = (Action)Delegate.Combine(adReward.OnConfirmationFailed, new Action(this.OnAdConfirmationFailed));
 		this.adReward.Load();
-		this.serverTime = new ServerTime();
-		this.serverTime.StatusChanged += this.OnServerTimeStatusChanged;
-		this.serverTime.RefreshServerTime();
 	}
 
 	private void OnDestroy()
@@ -132,10 +129,6 @@ public class DoubleRewardManager : Singleton<DoubleRewardManager>
 		if (this.adReward != null)
 		{
 			this.adReward.Dispose();
-		}
-		if (this.serverTime != null)
-		{
-			this.serverTime.Destroy();
 		}
 	}
 
@@ -191,36 +184,6 @@ public class DoubleRewardManager : Singleton<DoubleRewardManager>
 		}
 	}
 
-	private void OnServerTimeStatusChanged(int serverTime)
-	{
-		this.lastCheckTime = Time.realtimeSinceStartup;
-		int doubleRewardStartTime = GameProgress.GetDoubleRewardStartTime();
-		if (doubleRewardStartTime > 0)
-		{
-			int num = doubleRewardStartTime + this.rewardTime - serverTime;
-			if (num > 0)
-			{
-				this.doubleRewardEndTime = Time.realtimeSinceStartup + (float)num;
-			}
-			else
-			{
-				this.doubleRewardEndTime = -1f;
-			}
-		}
-		else
-		{
-			this.doubleRewardEndTime = -1f;
-		}
-		if (this.status == DoubleRewardManager.Status.Uninitialized)
-		{
-			this.status = DoubleRewardManager.Status.Initialized;
-			if (this.OnInitialize != null)
-			{
-				this.OnInitialize();
-			}
-		}
-	}
-
 	private void SetDoubleRewardStartTime(bool success, int time)
 	{
 		if (success)
@@ -232,11 +195,6 @@ public class DoubleRewardManager : Singleton<DoubleRewardManager>
 				DoubleRewardIcon.Instance.gameObject.SetActive(true);
 			}
 		}
-	}
-
-	public void RefreshServerTime()
-	{
-		this.serverTime.RefreshServerTime();
 	}
 
 	public void RefreshAd()
@@ -266,8 +224,6 @@ public class DoubleRewardManager : Singleton<DoubleRewardManager>
 	public Action OnConfirmationFailed;
 
 	private AdReward adReward;
-
-	private ServerTime serverTime;
 
 	private int rewardTime;
 

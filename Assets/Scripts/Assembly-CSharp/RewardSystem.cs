@@ -16,7 +16,7 @@ public class RewardSystem : Singleton<RewardSystem>
 	{
 		get
 		{
-			return this.mServerTime != null && this.mServerTime.GetStatus() == ServerTime.Status.STATUS_OK;
+			return false;
 		}
 	}
 
@@ -64,8 +64,6 @@ public class RewardSystem : Singleton<RewardSystem>
 			return;
 		}
 		base.SetAsPersistant();
-		this.mServerTime = new ServerTime();
-		this.mServerTime.StatusChanged += this.HandleRewardLogic;
 		RewardSystem.CurrentRewardStatus = this.LoadSavedData();
 		this.HandleServerTime();
 	}
@@ -76,10 +74,6 @@ public class RewardSystem : Singleton<RewardSystem>
 		{
 			HatchManager.onLoginSuccess = (Action)Delegate.Remove(HatchManager.onLoginSuccess, new Action(this.HandleServerTime));
 		}
-		if (this.mServerTime != null)
-		{
-			this.mServerTime.Destroy();
-		}
 	}
 
 	public void HandleServerTime()
@@ -87,7 +81,6 @@ public class RewardSystem : Singleton<RewardSystem>
 		if (HatchManager.IsLoggedIn)
 		{
 			RewardSystem.CurrentRewardStatus = this.LoadSavedData();
-			this.mServerTime.RefreshServerTime();
 		}
 		else if (!this.mLoginListener)
 		{
@@ -159,7 +152,6 @@ public class RewardSystem : Singleton<RewardSystem>
 		}
 		GameProgress.SetInt("AmazonTimerMode", RewardSystem.CurrentRewardStatus.TimerMode, GameProgress.Location.Local);
 		RewardSystem.CurrentRewardStatus = this.LoadSavedData();
-		this.mNeedReset = true;
 	}
 
 	public void OpenDialog()
@@ -400,64 +392,11 @@ public class RewardSystem : Singleton<RewardSystem>
 		}
 	}
 
-	private void HandleRewardLogic(int time)
-	{
-		if (this.mNeedReset)
-		{
-			this.mNeedReset = false;
-			RewardDataHolder rewardDataHolder = this.CalculateNewTimers(time);
-			RewardSystem.CurrentRewardStatus.ServerTime = time;
-			RewardSystem.CurrentRewardStatus.RewardTime = rewardDataHolder.RewardTime;
-			RewardSystem.CurrentRewardStatus.ResetTime = rewardDataHolder.ResetTime;
-			RewardSystem.CurrentRewardStatus.ServerTimeUpdated = rewardDataHolder.ServerTimeUpdated;
-			this.SaveData(RewardSystem.CurrentRewardStatus);
-		}
-		if (this.ResetTimePassed(time, RewardSystem.CurrentRewardStatus.ResetTime) || RewardSystem.CurrentRewardStatus.Level >= RewardSystem.AmountOfDays)
-		{
-			if (RewardSystem.CurrentRewardStatus.Level >= RewardSystem.AmountOfDays)
-			{
-				this.mNeedReset = true;
-			}
-			this.ResetData();
-			RewardSystem.CurrentRewardStatus = this.LoadSavedData();
-			this.HandleRewardLogic(time);
-			return;
-		}
-		if (this.EligibleForReward(time, RewardSystem.CurrentRewardStatus.RewardTime))
-		{
-			int level = RewardSystem.CurrentRewardStatus.Level;
-			RewardDataHolder data = this.CalculateNewTimers(time);
-			data.Level = RewardSystem.CurrentRewardStatus.Level;
-			data.TimerMode = RewardSystem.CurrentRewardStatus.TimerMode;
-			RewardSystem.CurrentRewardStatus.ServerTime = time;
-			this.SaveData(data);
-			if (this.rewardDialog != null)
-			{
-				if (!this.rewardDialog.gameObject.activeInHierarchy)
-				{
-					this.OpenDialog();
-				}
-				RewardSystem.CurrentRewardStatus.PendingRewardLevel = level;
-			}
-		}
-		else
-		{
-			RewardSystem.CurrentRewardStatus.ServerTime = time;
-			RewardSystem.CurrentRewardStatus.ServerTimeUpdated = Mathf.RoundToInt(Time.realtimeSinceStartup);
-		}
-	}
-
-	public void RefreshData()
-	{
-		this.mServerTime.RefreshServerTime();
-	}
-
 	public void ClaimReward()
 	{
 		int currentTime = this.CurrentTime();
 		if (!RewardSystem.mFreezeResetTime && this.ResetTimePassed(currentTime, RewardSystem.CurrentRewardStatus.ResetTime))
 		{
-			this.mServerTime.RefreshServerTime();
 			return;
 		}
 		if (this.EligibleForReward(currentTime, RewardSystem.CurrentRewardStatus.RewardTime))
@@ -472,8 +411,6 @@ public class RewardSystem : Singleton<RewardSystem>
 		this.GiveReward(rewardBundle);
 		RewardSystem.CurrentRewardStatus.PendingRewardLevel = -1;
 		RewardSystem.CurrentRewardStatus.Level = RewardSystem.CurrentRewardStatus.Level + 1;
-		this.mNeedReset = true;
-		this.mServerTime.RefreshServerTime();
 	}
 
 	private bool ResetTimePassed(int currentTime, int resetTime)
@@ -483,7 +420,7 @@ public class RewardSystem : Singleton<RewardSystem>
 
 	private bool EligibleForReward(int currentTime, int rewardTime)
 	{
-		return this.mServerTime.GetStatus() == ServerTime.Status.STATUS_OK && (currentTime >= rewardTime || rewardTime == -1);
+		return false;
 	}
 
 	[SerializeField]
@@ -508,10 +445,6 @@ public class RewardSystem : Singleton<RewardSystem>
 	private const string TAG = "LOG - RewardSystem, ";
 
 	private bool mLoginListener;
-
-	private ServerTime mServerTime;
-
-	private bool mNeedReset;
 
 	private static RewardDataHolder CurrentRewardStatus;
 }
