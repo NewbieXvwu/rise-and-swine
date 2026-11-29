@@ -114,7 +114,13 @@ public class PlayFabManager : Singleton<PlayFabManager>
 			if (accountInfo != null && accountInfo.TitleInfo != null)
 			{
 				stringBuilder.AppendFormat("DisplayName: {0}\n", accountInfo.TitleInfo.DisplayName);
-				HatchManager.CurrentPlayer.AddPlayFabDisplayName(accountInfo.TitleInfo.DisplayName);
+				// This fork never sets a title display name (see C2 in the
+				// read-only-online task), so keep the locally generated one as
+				// the fallback instead of overwriting it with null.
+				if (!string.IsNullOrEmpty(accountInfo.TitleInfo.DisplayName))
+				{
+					HatchManager.CurrentPlayer.AddPlayFabDisplayName(accountInfo.TitleInfo.DisplayName);
+				}
 			}
 			if (accountInfo != null && accountInfo.FacebookInfo != null)
 			{
@@ -143,25 +149,6 @@ public class PlayFabManager : Singleton<PlayFabManager>
 		{
 			this.OnLogin(result.PlayFabId, arg);
 		}
-		this.OnFacebookNameCallback(string.Empty, string.Empty);
-	}
-
-	private void OnFacebookNameCallback(string firstName, string lastName)
-	{
-		string arg = (!string.IsNullOrEmpty(firstName)) ? firstName : "guest";
-		string text = (!string.IsNullOrEmpty(lastName) && lastName.Length >= 1) ? lastName : "-";
-		string text2 = string.Format("{0}{1}", arg, text[0]);
-		if (string.IsNullOrEmpty(lastName))
-		{
-			text2 += HatchManager.CurrentPlayer.HatchCustomerID.Substring(0, 6);
-		}
-		int num = 24 - HatchManager.CurrentPlayer.HatchCustomerID.Length;
-		if (text2.Length > num)
-		{
-			text2 = text2.Substring(0, num);
-		}
-		string text3 = string.Format("{0}|{1}", text2, HatchManager.CurrentPlayer.HatchCustomerID);
-		this.SetDisplayName(text3.ToString());
 	}
 
 	private void OnLoginError(PlayFabError error)
