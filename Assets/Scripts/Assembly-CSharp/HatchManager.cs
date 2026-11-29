@@ -53,7 +53,7 @@ public class HatchManager : Singleton<HatchManager>
         }
         else
         {
-            this.OnLoginError(HatchManager.ErrorType.NoNetwork, "No network connection");
+            this.OnLoginError();
         }
     }
 
@@ -68,13 +68,9 @@ public class HatchManager : Singleton<HatchManager>
         this.InitPlayer(true);
     }
 
-    private void OnLoginError(ErrorType errorType, string message)
+    private void OnLoginError()
     {
         this.InitPlayer(false);
-        if (errorType == HatchManager.ErrorType.NoNetwork)
-        {
-            GameProgress.ChangePlayer(PlayerPrefs.GetString("offline_game_progress", string.Empty));
-        }
         if (HatchManager.onLoginFailed != null)
         {
             HatchManager.onLoginFailed();
@@ -86,7 +82,15 @@ public class HatchManager : Singleton<HatchManager>
     {
         if (HatchManager.CurrentPlayer == null)
         {
-            HatchManager.CurrentPlayer = new HatchPlayer("HatchID", "HatchCustomerID");
+            string installId = PlayerPrefs.GetString(HatchManager.InstallIdKey, string.Empty);
+            if (string.IsNullOrEmpty(installId))
+            {
+                installId = Guid.NewGuid().ToString("N");
+                PlayerPrefs.SetString(HatchManager.InstallIdKey, installId);
+                PlayerPrefs.Save();
+            }
+            HatchManager.CurrentPlayer = new HatchPlayer(installId, installId);
+            HatchManager.CurrentPlayer.AddPlayFabDisplayName(string.Format("guest-{0}", installId.Substring(0, 6)));
         }
         if (online)
         {
@@ -97,13 +101,10 @@ public class HatchManager : Singleton<HatchManager>
 
     private void PlayerIsReady()
     {
-        if (Singleton<PlayFabManager>.Instance.IsSendingChunkCache)
-        {
-            EventManager.Connect(new EventManager.OnEvent<PlayFabEvent>(this.OnPlayFabEvent));
-            return;
-        }
-        GameProgress.ChangePlayer(string.Empty);
-        PlayerPrefs.SetString("offline_game_progress", string.Empty);
+        // offline_game_progress has no writer in this fork, so there is no
+        // alternate offline save to switch to. Do not call ChangePlayer here:
+        // it would re-read Progress.dat from disk and could discard progress
+        // earned since start-up that the auto-save has not flushed yet.
         HatchManager.m_isLoggedIn = true;
         if (HatchManager.onLoginSuccess != null)
         {
@@ -133,18 +134,13 @@ public class HatchManager : Singleton<HatchManager>
         }
         else
         {
-            this.OnLoginError(HatchManager.ErrorType.PlayFabLoginError, "Couldn't login to PlayFab");
+            this.OnLoginError();
         }
     }
 
-    private void OnPlayFabEvent(PlayFabEvent data)
-    {
-        if (data.type == PlayFabEvent.Type.UserDataUploadEnded)
-        {
-            EventManager.Disconnect(new EventManager.OnEvent<PlayFabEvent>(this.OnPlayFabEvent));
-            this.PlayerIsReady();
-        }
-    }
+    // Per-install PlayFab CustomId. PlayerPrefs already holds the per-install
+    // offline progress key, so it is the natural place for this value.
+    private const string InstallIdKey = "hatch_install_id";
 
     private static bool m_initialized;
 
@@ -159,18 +155,6 @@ public class HatchManager : Singleton<HatchManager>
     public static Action onLogout;
 
     public static Action onPlayFabLoginSuccess;
-
-    private enum ErrorType
-    {
-        None,
-        SessionNotInitialized = -1,
-        IdentityToSessionMigrationError = -2,
-        FacebookLoginError = -3,
-        PlayFabLoginError = -4,
-        NoNetwork = -5,
-        PlayerRegisterError = -6,
-        RestoreSessionError = -7
-    }
 
     public class HatchPlayer
     {

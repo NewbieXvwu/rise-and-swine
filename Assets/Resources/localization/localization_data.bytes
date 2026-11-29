@@ -8280,6 +8280,18 @@ We also use your birthday and gender to analyze our playerbase demographics.</en
 		<ja-JP>ケーキレース</ja-JP>
 	</text>
 	<text>
+		<text_id>CAKE_RACE_READ_ONLY_NOTICE</text_id>
+		<description>Cake Race and leaderboard notice that results stay on this device</description>
+		<en-EN>Your results are not uploaded to the server.</en-EN>
+		<zh-TW>你的成績不會上傳到伺服器。</zh-TW>
+		<fr-FR>Vos résultats ne sont pas envoyés au serveur.</fr-FR>
+		<it-IT>I tuoi risultati non vengono inviati al server.</it-IT>
+		<de-DE>Deine Ergebnisse werden nicht auf den Server hochgeladen.</de-DE>
+		<es-ES>Tus resultados no se suben al servidor.</es-ES>
+		<zh-CN>你的成绩不会上传到服务器。</zh-CN>
+		<ja-JP>あなたの結果はサーバーにアップロードされません。</ja-JP>
+	</text>
+	<text>
 		<text_id>KING'S_FAVORITE_TITLE</text_id>
 		<description> </description>
 		<en-EN>King's Favorite</en-EN>

@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
-using PlayFab;
-using PlayFab.ClientModels;
 using UnityEngine;
 
+// Read-only leaderboard access. The score upload paths were removed when the
+// online features became strictly read-only.
 public class PlayFabLeaderboard : MonoBehaviour
 {
 	public static Leaderboard LowestCup()
@@ -16,69 +16,22 @@ public class PlayFabLeaderboard : MonoBehaviour
 		return PlayFabLeaderboard.Leaderboard.CakeRaceCupA;
 	}
 
-	public void AddScore(Leaderboard board, int score, Action<UpdatePlayerStatisticsResult> cb, Action<PlayFabError> errorCb)
+	public void GetScore(Leaderboard board, Action<PlayFabRest.PlayerStatisticsResult> cb, Action<string> errorCb)
 	{
-		StatisticUpdate item = new StatisticUpdate
+		base.StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.GetPlayerStatistics(new List<string>
 		{
-			StatisticName = PlayFabLeaderboard.GetBoardName(board, false),
-			Value = score
-		};
-		UpdatePlayerStatisticsRequest request = new UpdatePlayerStatisticsRequest
-		{
-			Statistics = new List<StatisticUpdate>
-			{
-				item
-			}
-		};
-		PlayFabClientAPI.UpdatePlayerStatistics(request, cb, errorCb, null, null);
+			board.ToString()
+		}, cb, errorCb));
 	}
 
-	public void AddScore(Leaderboard board, int score)
+	public void GetLeaderboard(Leaderboard board, Action<PlayFabRest.LeaderboardResult> cb, Action<string> errorCb, bool previousSeason = false, int startPosition = 0, int maxCount = 50)
 	{
-		this.AddScore(board, score, new Action<UpdatePlayerStatisticsResult>(this.OnAddScoreSuccess), new Action<PlayFabError>(this.OnAddScoreError));
+		base.StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.GetLeaderboard(PlayFabLeaderboard.GetBoardName(board, previousSeason), startPosition, maxCount, cb, errorCb));
 	}
 
-	private void OnAddScoreSuccess(UpdatePlayerStatisticsResult result)
+	public void GetLeaderboardAroundPlayer(Leaderboard board, Action<PlayFabRest.LeaderboardResult> cb, Action<string> errorCb, bool previousSeason = false, int maxCount = 1)
 	{
-	}
-
-	private void OnAddScoreError(PlayFabError error)
-	{
-	}
-
-	public void GetScore(Leaderboard board, Action<GetPlayerStatisticsResult> cb, Action<PlayFabError> errorCb)
-	{
-		StatisticUpdate statisticUpdate = new StatisticUpdate();
-		statisticUpdate.StatisticName = PlayFabLeaderboard.GetBoardName(board, false);
-		GetPlayerStatisticsRequest request = new GetPlayerStatisticsRequest
-		{
-			StatisticNames = new List<string>
-			{
-				board.ToString()
-			}
-		};
-		PlayFabClientAPI.GetPlayerStatistics(request, cb, errorCb, null, null);
-	}
-
-	public void GetLeaderboard(Leaderboard board, Action<GetLeaderboardResult> cb, Action<PlayFabError> errorCb, bool previousSeason = false, int startPosition = 0, int maxCount = 50)
-	{
-		GetLeaderboardRequest request = new GetLeaderboardRequest
-		{
-			StatisticName = PlayFabLeaderboard.GetBoardName(board, previousSeason),
-			StartPosition = startPosition,
-			MaxResultsCount = new int?(maxCount)
-		};
-		PlayFabClientAPI.GetLeaderboard(request, cb, errorCb, null, null);
-	}
-
-	public void GetLeaderboardAroundPlayer(Leaderboard board, Action<GetLeaderboardAroundPlayerResult> cb, Action<PlayFabError> errorCb, bool previousSeason = false, int maxCount = 1)
-	{
-		GetLeaderboardAroundPlayerRequest request = new GetLeaderboardAroundPlayerRequest
-		{
-			StatisticName = PlayFabLeaderboard.GetBoardName(board, previousSeason),
-			MaxResultsCount = new int?(maxCount)
-		};
-		PlayFabClientAPI.GetLeaderboardAroundPlayer(request, cb, errorCb, null, null);
+		base.StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.GetLeaderboardAroundPlayer(PlayFabLeaderboard.GetBoardName(board, previousSeason), maxCount, cb, errorCb));
 	}
 
 	private static string GetBoardName(Leaderboard board, bool previousSeason = false)
