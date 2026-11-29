@@ -8,14 +8,6 @@ public class Gearbox : BasePart
 		base.Awake();
 		this.activeSprite.SetActive(this.activated);
 		this.inactiveSprite.SetActive(!this.activated);
-		if (DeviceInfo.ActiveDeviceFamily != DeviceInfo.DeviceFamily.Ios)
-		{
-			this.achievementSent = true;
-		}
-		if (Singleton<AchievementData>.IsInstantiated() && Singleton<AchievementData>.Instance.GetAchievement("grp.LPA_GEARBOX").completed)
-		{
-			this.achievementSent = true;
-		}
 	}
 
 	public override bool CanBeEnabled()
@@ -59,14 +51,6 @@ public class Gearbox : BasePart
 		this.activated = !this.activated;
 		this.activeSprite.SetActive(this.activated);
 		this.inactiveSprite.SetActive(!this.activated);
-		if (!this.achievementSent)
-		{
-			if (DeviceInfo.ActiveDeviceFamily == DeviceInfo.DeviceFamily.Ios)
-			{
-				Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.LPA_GEARBOX", 100.0);
-			}
-			this.achievementSent = true;
-		}
 	}
 
 	public GameObject activeSprite;
@@ -74,8 +58,4 @@ public class Gearbox : BasePart
 	public GameObject inactiveSprite;
 
 	private bool activated;
-
-	private const string achievementId = "grp.LPA_GEARBOX";
-
-	private bool achievementSent;
 }
