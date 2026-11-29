@@ -151,6 +151,8 @@ public static class PhysicsReplay
 							solution - 1 < blueprints.Length ? blueprints[solution - 1] : null;
 						if (blueprint)
 						{
+							// Observe the goal transition without running the results/rewards screen.
+							manager.InGameGUI.LevelCompleteMenu.enabled = false;
 							manager.SetGameState(LevelManager.GameState.Building);
 							manager.ConstructionUI.ClearContraption();
 							var dataset = WPFPrefs.LoadContraptionDataset(blueprint);
