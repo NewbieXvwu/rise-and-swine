@@ -1,0 +1,401 @@
+{
+  "description": "Offline cake race baseline. Collect times are fractions of the level time limit; cake indices match the level's cake locations. The run is taken from the shipped default replay or a sampled opponent.",
+  "levels": {
+    "R-1_0": {
+      "cakes": {
+        "0": 0.8608
+      },
+      "candidates": 1,
+      "finish": 0.6657,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 40
+    },
+    "R-1_1": {
+      "cakes": {
+        "1": 0.8317,
+        "2": 0.7103
+      },
+      "candidates": 1,
+      "finish": 0.4407,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 40
+    },
+    "R-2_0": {
+      "cakes": {
+        "0": 0.7864,
+        "1": 0.5554,
+        "2": 0.2767,
+        "3": 0.0906
+      },
+      "candidates": 12,
+      "finish": 0.02,
+      "sampledAt": "2026-11-29T17:15:00Z",
+      "sampledOpponents": 11,
+      "source": "sampled opponent",
+      "timeLimit": 70
+    },
+    "R-3_0": {
+      "cakes": {
+        "1": 0.0413,
+        "2": 0.295,
+        "3": 0.8053
+      },
+      "candidates": 1,
+      "finish": 0.02,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 40
+    },
+    "R-3_1": {
+      "cakes": {
+        "1": 0.9722
+      },
+      "candidates": 1,
+      "finish": 0.8878,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 60
+    },
+    "R-4_0": {
+      "cakes": {
+        "1": 0.8802,
+        "4": 0.711
+      },
+      "candidates": 6,
+      "finish": 0.6895,
+      "sampledAt": "2026-11-29T17:15:00Z",
+      "sampledOpponents": 5,
+      "source": "default replay",
+      "timeLimit": 40
+    },
+    "R-4_1": {
+      "cakes": {
+        "0": 0.94,
+        "1": 0.8882,
+        "2": 0.8568,
+        "3": 0.7885,
+        "4": 0.7698
+      },
+      "candidates": 3,
+      "finish": 0.6898,
+      "sampledAt": "2026-11-29T17:15:00Z",
+      "sampledOpponents": 2,
+      "source": "sampled opponent",
+      "timeLimit": 40
+    },
+    "R-4_2": {
+      "cakes": {
+        "0": 0.716,
+        "1": 0.554,
+        "2": 0.428
+      },
+      "candidates": 1,
+      "finish": 0.3273,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 30
+    },
+    "R-4_3": {
+      "cakes": {
+        "0": 0.942,
+        "1": 0.5962,
+        "2": 0.4045
+      },
+      "candidates": 1,
+      "finish": 0.3315,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 40
+    },
+    "R-4_4": {
+      "cakes": {
+        "0": 0.9088,
+        "2": 0.6694
+      },
+      "candidates": 1,
+      "finish": 0.5554,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 50
+    },
+    "R-5_0": {
+      "cakes": {
+        "0": 0.812,
+        "4": 0.581
+      },
+      "candidates": 1,
+      "finish": 0.5343,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 30
+    },
+    "R-7_0": {
+      "cakes": {
+        "1": 0.723,
+        "2": 0.5548,
+        "4": 0.0306
+      },
+      "candidates": 1,
+      "finish": 0.02,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 50
+    },
+    "R-7_1": {
+      "cakes": {
+        "0": 0.8435,
+        "2": 0.6042,
+        "4": 0.123
+      },
+      "candidates": 1,
+      "finish": 0.1022,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 40
+    },
+    "R-8_0": {
+      "cakes": {
+        "0": 0.5807,
+        "3": 0.1423,
+        "4": 0.0037
+      },
+      "candidates": 1,
+      "finish": 0.02,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 30
+    },
+    "S-10_0": {
+      "cakes": {
+        "0": 0.3334,
+        "2": 0.0422,
+        "3": 0.7646
+      },
+      "candidates": 1,
+      "finish": 0.0214,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 50
+    },
+    "S-1_0": {
+      "cakes": {
+        "0": 0.8036,
+        "4": 0.2492
+      },
+      "candidates": 1,
+      "finish": 0.2064,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 50
+    },
+    "S-1_2": {
+      "cakes": {
+        "0": 0.6734,
+        "3": 0.4432
+      },
+      "candidates": 1,
+      "finish": 0.2778,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 50
+    },
+    "S-2_0": {
+      "cakes": {
+        "0": 0.8496,
+        "1": 0.7182
+      },
+      "candidates": 1,
+      "finish": 0.3386,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 50
+    },
+    "S-3_0": {
+      "cakes": {
+        "1": 0.7855,
+        "2": 0.6367
+      },
+      "candidates": 1,
+      "finish": 0.5632,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 60
+    },
+    "S-4_0": {
+      "cakes": {
+        "0": 0.7758,
+        "2": 0.4783
+      },
+      "candidates": 1,
+      "finish": 0.3525,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 40
+    },
+    "S-4_1": {
+      "cakes": {
+        "2": 0.6762,
+        "3": 0.8233
+      },
+      "candidates": 1,
+      "finish": 0.5843,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 60
+    },
+    "S-5_1": {
+      "cakes": {
+        "0": 0.5816,
+        "4": 0.8727
+      },
+      "candidates": 1,
+      "finish": 0.4447,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 70
+    },
+    "S-6_1": {
+      "cakes": {
+        "0": 0.9311,
+        "1": 0.7218
+      },
+      "candidates": 1,
+      "finish": 0.4562,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 80
+    },
+    "S-6_2": {
+      "cakes": {
+        "4": 0.8902
+      },
+      "candidates": 1,
+      "finish": 0.783,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 50
+    },
+    "S-7_0": {
+      "cakes": {
+        "0": 0.8317,
+        "1": 0.5882
+      },
+      "candidates": 1,
+      "finish": 0.4402,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 60
+    },
+    "S-7_1": {
+      "cakes": {
+        "4": 0.761
+      },
+      "candidates": 1,
+      "finish": 0.586,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 60
+    },
+    "S-7_2": {
+      "cakes": {
+        "0": 0.8768,
+        "2": 0.6777
+      },
+      "candidates": 1,
+      "finish": 0.5425,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 60
+    },
+    "S-8_1": {
+      "cakes": {
+        "0": 0.8565
+      },
+      "candidates": 1,
+      "finish": 0.5671,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 55
+    },
+    "S-9_0": {
+      "cakes": {
+        "2": 0.7363,
+        "4": 0.8954
+      },
+      "candidates": 1,
+      "finish": 0.5599,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 70
+    },
+    "S-9_1": {
+      "cakes": {
+        "0": 0.899
+      },
+      "candidates": 1,
+      "finish": 0.5184,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 50
+    },
+    "S-D_0": {
+      "cakes": {
+        "2": 0.7487
+      },
+      "candidates": 1,
+      "finish": 0.7114,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 70
+    },
+    "S-D_1": {
+      "cakes": {
+        "0": 0.8675
+      },
+      "candidates": 1,
+      "finish": 0.7317,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 60
+    },
+    "S-M_0": {
+      "cakes": {
+        "0": 0.8914,
+        "2": 0.6501,
+        "3": 0.5486
+      },
+      "candidates": 1,
+      "finish": 0.4989,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 70
+    },
+    "S-M_1": {
+      "cakes": {
+        "0": 0.9317,
+        "1": 0.5265,
+        "2": 0.481
+      },
+      "candidates": 1,
+      "finish": 0.422,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 60
+    },
+    "S-M_2": {
+      "cakes": {
+        "0": 0.9477,
+        "3": 0.7074,
+        "4": 0.6531
+      },
+      "candidates": 1,
+      "finish": 0.6257,
+      "sampledOpponents": 0,
+      "source": "default replay",
+      "timeLimit": 70
+    }
+  },
+  "version": 1
+}
