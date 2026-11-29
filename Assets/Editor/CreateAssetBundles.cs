@@ -28,7 +28,10 @@ public class CreateAssetBundles
     internal static AssetBundleManifest Build(string outputDirectory, BuildTarget target)
     {
         Directory.CreateDirectory(outputDirectory);
-        BuildAssetBundleOptions options = target == BuildTarget.WebGL
+        // LZ4 (chunk-based) bundles load only the chunks that are read. With the
+        // default LZMA, AssetBundle.LoadFromFile decompresses each whole bundle
+        // into RAM first, which iOS punishes with slow starts and memory kills.
+        BuildAssetBundleOptions options = target == BuildTarget.WebGL || target == BuildTarget.iOS
             ? BuildAssetBundleOptions.ChunkBasedCompression
             : BuildAssetBundleOptions.None;
         AssetBundleManifest manifest = BuildPipeline.BuildAssetBundles(outputDirectory, options, target);

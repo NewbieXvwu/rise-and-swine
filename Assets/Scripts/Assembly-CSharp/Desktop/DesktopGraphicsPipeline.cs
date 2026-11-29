@@ -110,6 +110,15 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 		GraphicsOptions.FlushIfDue(true);
 	}
 
+	// iOS and Android usually kill a suspended app without OnApplicationQuit.
+	private void OnApplicationPause(bool paused)
+	{
+		if (paused)
+		{
+			GraphicsOptions.FlushIfDue(true);
+		}
+	}
+
 	private void OnDestroy()
 	{
 		this.ReleaseTarget();

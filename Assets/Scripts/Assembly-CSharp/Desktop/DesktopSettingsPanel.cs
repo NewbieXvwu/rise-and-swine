@@ -105,9 +105,15 @@ public class DesktopSettingsPanel : MonoBehaviour
 		GUI.matrix = Matrix4x4.Scale(new Vector3(num, num, 1f));
 		float num2 = (float)Screen.width / num;
 		float num3 = (float)Screen.height / num;
+		// Keep the button and the panel clear of the home indicator, the notch
+		// and rounded corners (Screen.safeArea has a bottom-left origin).
+		Rect safeArea = Screen.safeArea;
+		float safeBottom = Mathf.Max(0f, safeArea.yMin) / num;
+		float safeTop = Mathf.Max(0f, (float)Screen.height - safeArea.yMax) / num;
+		float safeSide = Mathf.Max(0f, Mathf.Max(safeArea.xMin, (float)Screen.width - safeArea.xMax)) / num;
 		if (!DesktopSettingsPanel.IsOpen)
 		{
-			Rect position = new Rect(num2 * 0.5f - 130f, num3 - 58f, 260f, 40f);
+			Rect position = new Rect(num2 * 0.5f - 130f, num3 - safeBottom - 58f, 260f, 40f);
 			DesktopSettingsPanel.s_entryScreenRect = new Rect(position.x * num, position.y * num, position.width * num, position.height * num);
 			if (GUI.Button(position, this.T("⚙  画面、音频与操控…", "⚙  Graphics, audio & controls…"), this.m_buttonStyle))
 			{
@@ -117,9 +123,9 @@ public class DesktopSettingsPanel : MonoBehaviour
 			return;
 		}
 		GUI.Box(new Rect(0f, 0f, num2, num3), GUIContent.none, this.m_dimStyle);
-		float num4 = Mathf.Min(460f, num2 - 20f);
-		float num5 = Mathf.Min(600f, num3 - 20f);
-		Rect screenRect = new Rect((num2 - num4) * 0.5f, (num3 - num5) * 0.5f, num4, num5);
+		float num4 = Mathf.Min(460f, num2 - 2f * safeSide - 20f);
+		float num5 = Mathf.Min(600f, num3 - safeTop - safeBottom - 20f);
+		Rect screenRect = new Rect((num2 - num4) * 0.5f, safeTop + (num3 - safeTop - safeBottom - num5) * 0.5f, num4, num5);
 		GUILayout.BeginArea(screenRect, this.m_panelStyle);
 		GUILayout.Label(this.T("画面、音频与操控", "Graphics, audio & controls"), this.m_titleStyle);
 		this.m_scroll = GUILayout.BeginScrollView(this.m_scroll, false, false);
