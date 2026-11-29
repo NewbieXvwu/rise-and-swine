@@ -71,6 +71,5 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
 
-# AssetBundles (the user can generate the bundles themselves :trollface:)
-/[Aa]ssets/AssetBundles/*
+# AssetBundles built by Assets > Build AssetBundles and the release builds
 /[Aa]ssets/[Ss]treaming[Aa]ssets/AssetBundles/*
