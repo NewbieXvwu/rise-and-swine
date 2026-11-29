@@ -61,12 +61,10 @@ public class TextSharpener : MonoBehaviour
 			return;
 		}
 		float unscaledTime = Time.unscaledTime;
-		float num = 1f;
-		bool flag = Screen.height != this.m_screenHeight || !Mathf.Approximately(num, this.m_renderScale);
+		bool flag = Screen.height != this.m_screenHeight;
 		if (flag || unscaledTime >= this.m_nextScanTime)
 		{
 			this.m_screenHeight = Screen.height;
-			this.m_renderScale = num;
 			this.m_nextScanTime = unscaledTime + 0.25f;
 			this.Scan(flag);
 		}
@@ -164,7 +162,7 @@ public class TextSharpener : MonoBehaviour
 		}
 		// TextMesh em height in world units is fontSize x characterSize / 10.
 		float num2 = (float)num * entry.baseCharacterSize * 0.1f * Mathf.Abs(textMesh.transform.lossyScale.y);
-		float num3 = num2 * (float)Screen.height * this.m_renderScale / (2f * camera.orthographicSize);
+		float num3 = num2 * (float)Screen.height / (2f * camera.orthographicSize);
 		int num4 = Mathf.CeilToInt(num3 / (float)num - 0.15f);
 		int num5 = Mathf.Max(1, MaxRasterSize / Mathf.Max(1, num));
 		return Mathf.Clamp(num4, 1, Mathf.Min(MaxFactor, num5));
@@ -275,8 +273,6 @@ public class TextSharpener : MonoBehaviour
 	private float m_nextScanTime;
 
 	private int m_screenHeight;
-
-	private float m_renderScale = 1f;
 
 	private class Entry
 	{

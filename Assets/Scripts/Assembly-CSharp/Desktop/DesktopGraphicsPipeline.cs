@@ -12,7 +12,8 @@ using UnityEngine.SceneManagement;
 // itself); a command buffer at its AfterEverything event copies the finished
 // frame into a temporary texture, sharpens it into a second one and copies
 // that back.
-// IMGUI (settings panel, cheats) is drawn afterwards and stays unsharpened.
+// The settings panel and cheats (UI Toolkit) are drawn afterwards and stay
+// unsharpened.
 //
 // An earlier version pointed every camera at a shared off-screen target from
 // Camera.onPreCull (for supersampling as well). On Unity 6.6 / Metal that
