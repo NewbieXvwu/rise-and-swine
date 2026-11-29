@@ -181,6 +181,10 @@ public class ObjectDeserializer
 				else if (component is HingeJoint)
 				{
 				}
+				else
+				{
+					ObjectDeserializer.ReportMissing(component, propertyData.name);
+				}
 			}
 		}
 	}
@@ -274,6 +278,33 @@ public class ObjectDeserializer
 			else if (name == "m_ObjectHideFlags" || name == "m_EditorHideFlags" || name == "m_Name" || name == "m_PrefabParentObject" || name == "m_PrefabInternal" || name == "m_GameObject" || name == "m_EditorClassIdentifier" || name == "m_Script" || name == "m_Mesh" || name == "m_ConnectedBody" || name == "m_RootOrder" || name == "m_Mass")
 			{
 			}
+			else
+			{
+				ObjectDeserializer.ReportMissing(obj, name);
+			}
+		}
+	}
+
+	// Level data names members by string; a name that matches nothing is
+	// skipped, as it always was, but must not go unnoticed (a rename in code
+	// would silently drop level values). The entries below are mismatches the
+	// shipped data has always had; tools/namecheck/known-unresolved.txt lists
+	// the same ones for the offline check.
+	private static readonly HashSet<string> KnownUnresolved = new HashSet<string>
+	{
+		"HingeJoint.m_Axis",
+		"HingeJoint.m_AutoConfigureConnectedAnchor",
+		"HingeJoint.m_ConnectedAnchor",
+		"LevelManager.m_currentContraptionIndex",
+		"MeshRenderer.m_Enabled",
+	};
+
+	private static void ReportMissing(object target, string name)
+	{
+		string key = target.GetType().Name + "." + name;
+		if (!ObjectDeserializer.KnownUnresolved.Contains(key))
+		{
+			UnityEngine.Debug.LogError("ObjectDeserializer: level data sets " + key + ", which does not exist; the value is ignored.");
 		}
 	}
 
@@ -458,6 +489,7 @@ public class ObjectDeserializer
 		FieldInfo field = component.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 		if (field == null)
 		{
+			ObjectDeserializer.ReportMissing(component, fieldName);
 			return;
 		}
 		object obj = field.GetValue(component);
@@ -547,6 +579,7 @@ public class ObjectDeserializer
 		FieldInfo field = component.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 		if (field == null)
 		{
+			ObjectDeserializer.ReportMissing(component, fieldName);
 			return;
 		}
 		object obj = field.GetValue(component);
