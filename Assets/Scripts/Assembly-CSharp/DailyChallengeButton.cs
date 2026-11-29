@@ -73,15 +73,29 @@ public class DailyChallengeButton : WPFMonoBehaviour
 
 	private void OnNetworkCheck(bool hasInternet)
 	{
-		this.networkFailure = (!hasInternet || !HatchManager.IsLoggedIn);
-		this.checkingNetwork = false;
-		this.loading = false;
-		this.loadingIndicator.SetActive(false);
-		if (this.networkFailure)
+		if (!hasInternet)
 		{
-			this.UpdateLootCrates();
+			this.SetNetworkFailure(true);
 			return;
 		}
+		if (!HatchManager.IsLoggedIn && !HatchManager.HasLoginError)
+		{
+			// The connection is up but the PlayFab login has not finished yet.
+			// Keep the spinner instead of showing "no connection" for a login
+			// that is merely in progress.
+			this.checkingNetwork = true;
+			HatchManager.onLoginSuccess -= this.OnLoginFinished;
+			HatchManager.onLoginSuccess += this.OnLoginFinished;
+			HatchManager.onLoginFailed -= this.OnLoginFinished;
+			HatchManager.onLoginFailed += this.OnLoginFinished;
+			return;
+		}
+		if (!HatchManager.IsLoggedIn)
+		{
+			this.SetNetworkFailure(true);
+			return;
+		}
+		this.SetNetworkFailure(false);
 		if (Singleton<DailyChallenge>.Instance.Initialized)
 		{
 			this.OnDailyChallengeInitialized();
@@ -90,6 +104,25 @@ public class DailyChallengeButton : WPFMonoBehaviour
 		{
 			DailyChallenge instance = Singleton<DailyChallenge>.Instance;
 			instance.OnInitialize = (Action)Delegate.Combine(instance.OnInitialize, new Action(this.OnDailyChallengeInitialized));
+		}
+	}
+
+	private void OnLoginFinished()
+	{
+		HatchManager.onLoginSuccess -= this.OnLoginFinished;
+		HatchManager.onLoginFailed -= this.OnLoginFinished;
+		this.OnNetworkCheck(true);
+	}
+
+	private void SetNetworkFailure(bool failure)
+	{
+		this.networkFailure = failure;
+		this.checkingNetwork = false;
+		this.loading = false;
+		this.loadingIndicator.SetActive(false);
+		if (failure)
+		{
+			this.UpdateLootCrates();
 		}
 	}
 
@@ -102,6 +135,8 @@ public class DailyChallengeButton : WPFMonoBehaviour
 			DailyChallenge instance2 = Singleton<DailyChallenge>.Instance;
 			instance2.OnInitialize = (Action)Delegate.Remove(instance2.OnInitialize, new Action(this.OnDailyChallengeInitialized));
 		}
+		HatchManager.onLoginSuccess -= this.OnLoginFinished;
+		HatchManager.onLoginFailed -= this.OnLoginFinished;
 		if (Singleton<NetworkManager>.IsInstantiated())
 		{
 			Singleton<NetworkManager>.Instance.UnsubscribeFromResponse(new NetworkManager.OnCheckResponseDelegate(this.OnNetworkCheck));
@@ -191,9 +226,9 @@ public class DailyChallengeButton : WPFMonoBehaviour
 	{
 		if (this.networkFailure)
 		{
-			this.noConnAnim.Play();
 			if (!this.checkingNetwork)
 			{
+				this.noConnAnim.Play();
 				this.checkingNetwork = true;
 				Singleton<NetworkManager>.Instance.CheckAccess(new NetworkManager.OnCheckResponseDelegate(this.OnNetworkCheck));
 			}

@@ -59,12 +59,16 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	private void OnDestroy()
 	{
+		this.closed = true;
 		CakeRaceMenu.IsCakeRaceMenuOpen = false;
+		HatchManager.onLoginSuccess -= this.OnLoginFinished;
+		HatchManager.onLoginFailed -= this.OnLoginFinished;
 		EventManager.Disconnect(new EventManager.OnEvent<PlayerChangedEvent>(this.OnPlayerChanged));
 	}
 
 	private void OnEnable()
 	{
+		this.closed = false;
 		TextMeshHelper.UpdateTextMeshes(this.daysLeftLabel, string.Empty, false);
 		TextMeshHelper.UpdateTextMeshes(this.winsLabel, string.Empty, false);
 		WPFMonoBehaviour.mainCamera.backgroundColor = this.skyColor;
@@ -74,14 +78,27 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			this.SetLockScreen(true, string.Empty, true);
 			Singleton<NetworkManager>.Instance.CheckAccess(delegate(bool online)
 			{
-				if (online && !HatchManager.HasLoginError)
+				if (this.closed)
 				{
-					this.InitRaceMenu();
+					return;
 				}
-				else
+				if (!online || HatchManager.HasLoginError)
 				{
 					this.SetLockScreen(true, this.offlineErrorKey, false);
+					return;
 				}
+				if (!HatchManager.IsLoggedIn)
+				{
+					// The network is up but the PlayFab login is still in
+					// flight. Loading the season now would fall back to week 0
+					// or leave the loading lock stuck, so wait for the result.
+					HatchManager.onLoginSuccess -= this.OnLoginFinished;
+					HatchManager.onLoginSuccess += this.OnLoginFinished;
+					HatchManager.onLoginFailed -= this.OnLoginFinished;
+					HatchManager.onLoginFailed += this.OnLoginFinished;
+					return;
+				}
+				this.InitRaceMenu();
 			});
 		}
 		else
@@ -507,7 +524,33 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	private void OnDisable()
 	{
+		this.closed = true;
+		HatchManager.onLoginSuccess -= this.OnLoginFinished;
+		HatchManager.onLoginFailed -= this.OnLoginFinished;
 		KeyListener.keyReleased -= this.HandleKeyListenerkeyReleased;
+	}
+
+	private void OnLoginFinished()
+	{
+		HatchManager.onLoginSuccess -= this.OnLoginFinished;
+		HatchManager.onLoginFailed -= this.OnLoginFinished;
+		if (!this.CanHandleServerResponse())
+		{
+			return;
+		}
+		if (HatchManager.IsLoggedIn)
+		{
+			this.InitRaceMenu();
+		}
+		else
+		{
+			this.SetLockScreen(true, this.offlineErrorKey, false);
+		}
+	}
+
+	private bool CanHandleServerResponse()
+	{
+		return !this.closed && CakeRaceMenu.IsCakeRaceMenuOpen;
 	}
 
 	private void HandleKeyListenerkeyReleased(KeyCode obj)
@@ -935,6 +978,8 @@ public class CakeRaceMenu : WPFMonoBehaviour
 	private float currentOffset;
 
 	private bool fetchingWeeklyTrackData;
+
+	private bool closed;
 
 	private bool isRewardingPlayer;
 
