@@ -32,10 +32,17 @@ The harness, never the game, pins what varies between runs (details in
 `ScreenshotCapture.cs`): one 0.02 s physics step per frame
 (`Time.captureDeltaTime`), game time held still while a scene loads, the global
 `UnityEngine.Random` reseeded and particle systems restarted with a fixed seed
-before each target, the development FPS counter hidden, and its own save data,
-wiped before each run. Construction screens come out bit-identical from run to
-run. Menus still move a little, because some of their animations follow real
-time (`Time.realtimeSinceStartup`); compare.py's `--noise` handles that.
+before each target, the development FPS counter hidden, the daily challenge set
+up before the first target and its loot crates removed from levels, and its own
+save data, wiped before each run. Construction screens and menus come out
+bit-identical, or within a few pixel levels, from run to run.
+
+The `/run` frames are not that stable: when a contraption crashes or explodes,
+PhysX contact order amplifies tiny differences within the 0.5 s, and some HUD
+state (the gadget buttons, for example) follows real time or the network.
+Those frames still show rendering of moving parts and particles, but judge
+them against the noise floor (two runs of the same build, compare.py's
+`--noise`) and by eye, not against the plain threshold.
 
 ## Running it
 
@@ -69,11 +76,12 @@ save states, so compare runs that used the same filter.
 ## Comparing
 
 ```sh
-# Noise floor: two runs of the same build.
-python3 -I tools/screenshots/compare.py ~/rs-screenshots/birp-a/1920x1080 ~/rs-screenshots/birp-b/1920x1080 /tmp/noise-1920
+# Noise floor: two runs of the same build, for each build.
+python3 -I tools/screenshots/compare.py ~/rs-screenshots/birp-a/1920x1080 ~/rs-screenshots/birp-b/1920x1080 /tmp/noise-birp-1920
+python3 -I tools/screenshots/compare.py ~/rs-screenshots/urp-a/1920x1080 ~/rs-screenshots/urp-b/1920x1080 /tmp/noise-urp-1920
 # The comparison itself.
 python3 -I tools/screenshots/compare.py ~/rs-screenshots/birp-a/1920x1080 ~/rs-screenshots/urp-a/1920x1080 /tmp/report-1920 \
-    --noise /tmp/noise-1920/metrics.json
+    --noise /tmp/noise-birp-1920/metrics.json /tmp/noise-urp-1920/metrics.json
 open /tmp/report-1920/report.html
 ```
 

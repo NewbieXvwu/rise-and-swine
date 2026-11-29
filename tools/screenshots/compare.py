@@ -4,7 +4,7 @@
 Usage:
   python3 -I tools/screenshots/compare.py <baseline-dir> <candidate-dir> <report-dir>
       [--pixel-threshold 24] [--max-mean 1.0] [--max-percent 0.5] [--filter REGEX]
-      [--noise <metrics.json>]
+      [--noise <metrics.json> ...]
 
 Both directories hold the PNGs and capture.json written by one capture run
 (one window size). For every image present in either run it computes:
@@ -17,10 +17,12 @@ Both directories hold the PNGs and capture.json written by one capture run
 An image fails when mean > --max-mean or percent > --max-percent, or when it
 is missing from one run.
 
---noise takes the metrics.json of a comparison between two runs of the same
-build (the run-to-run noise: animations driven by real time, for example).
-An image that differed there may differ by up to twice that much plus a
-small margin; it is then reported as "ok (noise)" instead of failing. The report directory gets report.md, report.html
+--noise takes the metrics.json of comparisons between two runs of the same
+build (the run-to-run noise: animations driven by real time, chaotic
+physics in the run frames); with several, the largest value per image
+counts. An image that differed there may differ by up to twice that much
+plus a small margin; it is then reported as "ok (noise)" instead of
+failing. The report directory gets report.md, report.html
 (baseline, candidate and diff side by side, worst first), metrics.json and
 one diff image per compared pair. The exit code is 1 if any image failed.
 
@@ -77,16 +79,24 @@ def diff_image(difference, path):
     Image.fromarray(rgb, "RGB").save(path, optimize=False, compress_level=3)
 
 
-def load_noise(path):
-    if not path:
-        return {}
-    with open(path, encoding="utf-8") as stream:
-        data = json.load(stream)
-    return {r["id"]: r for r in data["results"] if r.get("mean")}
+def load_noise(paths):
+    noise = {}
+    for path in paths or []:
+        with open(path, encoding="utf-8") as stream:
+            data = json.load(stream)
+        for r in data["results"]:
+            if not r.get("mean"):
+                continue
+            known = noise.get(r["id"])
+            noise[r["id"]] = {
+                "mean": max(r["mean"], known["mean"]) if known else r["mean"],
+                "percent": max(r["percent"], known["percent"]) if known else r["percent"],
+            }
+    return noise
 
 
-def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, max_percent, pattern, noise_path=None):
-    noise = load_noise(noise_path)
+def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, max_percent, pattern, noise_paths=None):
+    noise = load_noise(noise_paths)
     baseline, baseline_info = load_captures(baseline_dir)
     candidate, candidate_info = load_captures(candidate_dir)
     ids = sorted(set(baseline) | set(candidate))
@@ -156,7 +166,7 @@ def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, 
         "pixelThreshold": pixel_threshold,
         "maxMean": max_mean,
         "maxPercent": max_percent,
-        "noise": os.path.abspath(noise_path) if noise_path else None,
+        "noise": [os.path.abspath(p) for p in noise_paths] if noise_paths else None,
     }
     with open(os.path.join(report_dir, "metrics.json"), "w", encoding="utf-8") as stream:
         json.dump({"settings": settings, "results": results}, stream, indent=1)
@@ -180,7 +190,7 @@ def write_markdown(report_dir, settings, results):
         "- Candidate: `%s` (%s)" % (settings["candidate"], json.dumps(settings["candidateRun"])),
         "- Thresholds: mean abs diff > %s or > %s%% of pixels differing by more than %d fails"
         % (settings["maxMean"], settings["maxPercent"], settings["pixelThreshold"])
-        + ("; noise floor from `%s`" % settings["noise"] if settings["noise"] else ""),
+        + ("; noise floor from %s" % ", ".join("`%s`" % p for p in settings["noise"]) if settings["noise"] else ""),
         "- %d images, %d compared, %d failed" % (len(results), len(compared), len(failed)),
     ]
     if settings.get("timing"):
@@ -248,7 +258,7 @@ def main():
     parser.add_argument("--max-mean", type=float, default=1.0)
     parser.add_argument("--max-percent", type=float, default=0.5)
     parser.add_argument("--filter", default=None)
-    parser.add_argument("--noise", default=None)
+    parser.add_argument("--noise", nargs="+", default=None)
     args = parser.parse_args()
     results, failed = compare(
         args.baseline, args.candidate, args.report, args.pixel_threshold, args.max_mean, args.max_percent, args.filter,
