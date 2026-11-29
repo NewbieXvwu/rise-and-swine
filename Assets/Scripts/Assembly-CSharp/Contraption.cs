@@ -1425,7 +1425,8 @@ public class Contraption : WPFMonoBehaviour
             joint = part.gameObject.AddComponent<FixedJoint>();
         }
         joint.connectedBody = other.rigidbody;
-        joint.enablePreprocessing = (part.JointPreprocessing && other.JointPreprocessing);
+        // Preprocessing planar fixed joints can launch the parts apart on the first physics step.
+        joint.enablePreprocessing = joint is HingeJoint && part.JointPreprocessing && other.JointPreprocessing;
         float jointConnectionStrength = this.GetJointConnectionStrength(part.GetJointConnectionStrength());
         float jointConnectionStrength2 = this.GetJointConnectionStrength(other.GetJointConnectionStrength());
         float breakForce = jointConnectionStrength + jointConnectionStrength2;
