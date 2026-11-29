@@ -6,6 +6,8 @@ Currently tested platforms: PC, Mac & Linux Standalone, Android, and WebGL.
 
 Texture upscaling uses [4x-UltraSharpV2](https://openmodeldb.info/models/4x-UltraSharpV2) by Kim2091, licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
+Chinese and Japanese text uses [ZCOOL KuaiLe](https://github.com/googlefonts/zcool-kuaile) (Simplified Chinese), [LXGW Marker Gothic](https://github.com/lxgw/LxgwMarkerGothic) (Traditional Chinese) and [Mochiy Pop P One](https://github.com/fontdasu/Mochiypop) (Japanese), all licensed under the [SIL Open Font License 1.1](https://openfontlicense.org). Their license texts are in `Assets/Resources/localization/fonts`.
+
 [Releases](https://github.com/NewbieXvwu/rise-and-swine/releases) contain Apple Silicon macOS apps and an unsigned iPhone and iPad app (`rise-and-swine-ios.ipa`, iOS / iPadOS 15 or later). Sign and install the `.ipa` with a sideloading tool such as AltStore, SideStore or Sideloadly, or install it with TrollStore. Saves appear in the Files app under On My iPhone / iPad › Rise and Swine.
 
 # Why the name?

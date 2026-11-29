@@ -2,13 +2,15 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// The game's fonts (CC Battle Cry, Angry Birds) only contain Latin glyphs, so
-// Chinese and Japanese text comes from OS fallback fonts. Unity's own fallback
+// The game's fonts (CC Battle Cry, Angry Birds) only contain Latin glyphs. The
+// Chinese and Japanese locales use copies of them whose fallbacks are bundled
+// CJK fonts (see localization/fonts); OS fonts only fill in characters those
+// lack. Unity's own fallback
 // list on Apple platforms reaches a Japanese font (Hiragino) first, which draws
 // many shared Han characters in their Japanese forms (直, 骨, 写, 角...) and gives
 // Chinese text the wrong look. This adds the right OS fonts for the current
-// locale, in order, to every dynamic font and to the IMGUI skin (cheats,
-// settings panel).
+// locale, in order, to every dynamic font. (The settings screen and the debug
+// menu use UI Toolkit with explicit font fallbacks; see RuntimeUi.)
 public static class CjkFontFallback
 {
 	public static string[] OSFontNames(string locale)
@@ -37,46 +39,31 @@ public static class CjkFontFallback
 		string[] names = CjkFontFallback.OSFontNames(locale);
 		foreach (Font font in Resources.FindObjectsOfTypeAll<Font>())
 		{
-			if (font == null || !font.dynamic || font == CjkFontFallback.s_guiFont)
-			{
-				continue;
-			}
-			string[] original;
-			if (!CjkFontFallback.s_originalNames.TryGetValue(font, out original))
-			{
-				original = font.fontNames ?? new string[0];
-				CjkFontFallback.s_originalNames[font] = original;
-			}
-			List<string> list = new List<string>(original);
-			for (int i = 0; i < names.Length; i++)
-			{
-				if (!list.Contains(names[i]))
-				{
-					list.Add(names[i]);
-				}
-			}
-			font.fontNames = list.ToArray();
+			CjkFontFallback.AddFallbacks(font, names);
 		}
 	}
 
-	// Gives the IMGUI skin a font that prefers the locale's CJK font. Styles
-	// without a font of their own (all of the built-in ones) use it.
-	public static void ApplyToSkin(GUISkin skin)
+	private static void AddFallbacks(Font font, string[] names)
 	{
-		if (skin == null)
+		if (font == null || !font.dynamic)
 		{
 			return;
 		}
-		string locale = CjkFontFallback.CurrentLocale();
-		if (CjkFontFallback.s_guiFont == null || CjkFontFallback.s_guiFontLocale != locale)
+		string[] original;
+		if (!CjkFontFallback.s_originalNames.TryGetValue(font, out original))
 		{
-			CjkFontFallback.s_guiFontLocale = locale;
-			CjkFontFallback.s_guiFont = Font.CreateDynamicFontFromOSFont(CjkFontFallback.OSFontNames(locale), 16);
+			original = font.fontNames ?? new string[0];
+			CjkFontFallback.s_originalNames[font] = original;
 		}
-		if (skin.font != CjkFontFallback.s_guiFont)
+		List<string> list = new List<string>(original);
+		for (int i = 0; i < names.Length; i++)
 		{
-			skin.font = CjkFontFallback.s_guiFont;
+			if (!list.Contains(names[i]))
+			{
+				list.Add(names[i]);
+			}
 		}
+		font.fontNames = list.ToArray();
 	}
 
 	private static string CurrentLocale()
@@ -105,7 +92,5 @@ public static class CjkFontFallback
 
 	private static string s_locale;
 
-	private static Font s_guiFont;
 
-	private static string s_guiFontLocale;
 }

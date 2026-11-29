@@ -1,0 +1,24 @@
+fileFormatVersion: 2
+guid: fff7645f9be14069a3924a5a32bb8cfe
+TrueTypeFontImporter:
+  externalObjects: {}
+  serializedVersion: 4
+  fontSize: 64
+  forceTextureCase: -2
+  characterSpacing: 0
+  characterPadding: 1
+  includeFontData: 1
+  fontName: AngryBirdsPiggies
+  fontNames:
+  - AngryBirdsPiggies
+  - ZCOOL KuaiLe
+  fallbackFontReferences:
+  - {fileID: 12800000, guid: ec91adfdade64d4b812f027c1b33b331, type: 3}
+  customCharacters: 
+  fontRenderingMode: 0
+  ascentCalculationMode: 1
+  useLegacyBoundsCalculation: 0
+  shouldRoundAdvanceValue: 1
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -1,0 +1,24 @@
+fileFormatVersion: 2
+guid: aca7f85b68c346488abaa694f4e27d02
+TrueTypeFontImporter:
+  externalObjects: {}
+  serializedVersion: 4
+  fontSize: 64
+  forceTextureCase: -2
+  characterSpacing: 0
+  characterPadding: 1
+  includeFontData: 1
+  fontName: AngryBirds
+  fontNames:
+  - AngryBirds
+  - Mochiy Pop P One
+  fallbackFontReferences:
+  - {fileID: 12800000, guid: f1fb388a8f454d918dd2ec917d0f3c41, type: 3}
+  customCharacters: 
+  fontRenderingMode: 0
+  ascentCalculationMode: 1
+  useLegacyBoundsCalculation: 0
+  shouldRoundAdvanceValue: 1
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
