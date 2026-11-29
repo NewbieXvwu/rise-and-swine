@@ -6,6 +6,8 @@ using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
@@ -20,9 +22,10 @@ using UnityEngine.UIElements;
 // - screen (the player's default): the back buffer at the end of the frame,
 //   exactly what the window shows, IMGUI and UI Toolkit included;
 // - offscreen (-rs-capture-offscreen, and always in the Editor, see
-//   CaptureInEditor): the screen cameras are rendered again, in depth order,
-//   into one render texture of the screen's size, and the UI Toolkit panels
-//   are drawn on top of it. This needs no window, so it works in a
+//   CaptureInEditor): the screen's Base cameras, each with its stack of
+//   Overlay cameras, are rendered again in depth order into one render
+//   texture of the screen's size, and the UI Toolkit panels are drawn on top
+//   of it. This needs no window, so it works in a
 //   batch-mode Editor and with the screen locked, where the macOS player
 //   stops ticking and the Game view's own image comes out partly upside down.
 //   It does not see IMGUI or the final copy to the screen.
@@ -403,16 +406,19 @@ public class ScreenshotCapture : MonoBehaviour
 	}
 
 	// Renders what the screen cameras show into a render texture, the way the
-	// screen gets it: every camera that targets the screen, lowest depth
-	// first, each with its own clear flags, into one target with the back
-	// buffer's MSAA. The UI Toolkit panels are then pointed at the result for
-	// one frame, so they draw over it as they would over the screen.
+	// screen gets it: every Base camera that targets the screen, lowest depth
+	// first, each with its camera stack, into one target with the pipeline's
+	// MSAA (URP takes a render texture target's sample count from the
+	// texture). The UI Toolkit panels are then pointed at the result for one
+	// frame, so they draw over it as they would over the screen.
 	private IEnumerator CaptureOffscreen(Action<Texture2D> done)
 	{
 		yield return new WaitForEndOfFrame();
 		int width = UnityEngine.Screen.width;
 		int height = UnityEngine.Screen.height;
-		RenderTexture composite = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, Mathf.Max(1, QualitySettings.antiAliasing));
+		UniversalRenderPipelineAsset pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+		int samples = (pipeline != null) ? pipeline.msaaSampleCount : QualitySettings.antiAliasing;
+		RenderTexture composite = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, Mathf.Max(1, samples));
 		RenderTexture final = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
 		RenderTexture active = RenderTexture.active;
 		RenderTexture.active = composite;
@@ -454,14 +460,16 @@ public class ScreenshotCapture : MonoBehaviour
 		done(texture);
 	}
 
-	// Enabled cameras that draw to the screen, in the order the screen gets
-	// them (by depth; ties keep their order).
+	// Enabled Base cameras that draw to the screen, in the order the screen
+	// gets them (by depth; ties keep their order). Overlay cameras are drawn
+	// by their Base camera's stack.
 	private static List<Camera> ScreenCameras()
 	{
 		List<Camera> list = new List<Camera>();
 		foreach (Camera camera in Camera.allCameras)
 		{
-			if (camera.targetTexture == null)
+			UniversalAdditionalCameraData data;
+			if (camera.targetTexture == null && (!camera.TryGetComponent<UniversalAdditionalCameraData>(out data) || data.renderType == CameraRenderType.Base))
 			{
 				list.Add(camera);
 			}
