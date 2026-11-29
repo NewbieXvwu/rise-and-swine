@@ -44,37 +44,11 @@ public class PlayFabManager : Singleton<PlayFabManager>
 		return this.devTitleID;
 	}
 
-	private void ResetCakeRacePersonalBests()
-	{
-		for (int i = 0; i < 7; i++)
-		{
-			string key = string.Format("cake_race_track_{0}_pb", i);
-			if (GameProgress.HasKey(key, GameProgress.Location.Local, null))
-			{
-				GameProgress.DeleteKey(key, GameProgress.Location.Local);
-			}
-		}
-	}
-
-	private bool HasCakeRacePersonalBests()
-	{
-		for (int i = 0; i < 7; i++)
-		{
-			string key = string.Format("cake_race_track_{0}_pb", i);
-			if (GameProgress.HasKey(key, GameProgress.Location.Local, null))
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
 	public void Login(HatchManager.HatchPlayer player)
 	{
 		GetPlayerCombinedInfoRequestParams infoRequestParameters = new GetPlayerCombinedInfoRequestParams
 		{
-			GetUserAccountInfo = true,
-			GetPlayerStatistics = true
+			GetUserAccountInfo = true
 		};
 		LoginWithCustomIDRequest request2 = new LoginWithCustomIDRequest
 		{
@@ -99,9 +73,6 @@ public class PlayFabManager : Singleton<PlayFabManager>
 		{
 			stringBuilder.AppendLine("CustomData: " + JsonWrapper.SerializeObject(result.CustomData));
 		}
-		bool flag = this.HasCakeRacePersonalBests();
-		GameProgress.DeleteKey("Statistics_" + PlayFabLeaderboard.Leaderboard.CakeRaceWins.ToString(), GameProgress.Location.Local);
-		GameProgress.DeleteKey("Statistics_" + PlayFabLeaderboard.Leaderboard.CakeRaceWins.ToString() + "_Version", GameProgress.Location.Local);
 		if (result.InfoResultPayload != null)
 		{
 			stringBuilder.Append("InfoResultPayload.AccountInfo:\n");
@@ -119,21 +90,6 @@ public class PlayFabManager : Singleton<PlayFabManager>
 			if (accountInfo != null && accountInfo.FacebookInfo != null)
 			{
 				arg = accountInfo.FacebookInfo.FacebookId;
-			}
-			stringBuilder.Append("InfoResultPayload.PlayerStatistics:\n");
-			List<StatisticValue> playerStatistics = result.InfoResultPayload.PlayerStatistics;
-			if (playerStatistics != null)
-			{
-				foreach (StatisticValue statisticValue in playerStatistics)
-				{
-					stringBuilder.AppendFormat("{0}: {1}\n", statisticValue.StatisticName, statisticValue.Value);
-					GameProgress.SetInt("Statistics_" + statisticValue.StatisticName, statisticValue.Value, GameProgress.Location.Local);
-					GameProgress.SetInt("Statistics_" + statisticValue.StatisticName + "_Version", (int)statisticValue.Version, GameProgress.Location.Local);
-					if (statisticValue.StatisticName == PlayFabLeaderboard.Leaderboard.CakeRaceWins.ToString() && flag && statisticValue.Value <= 0)
-					{
-						this.ResetCakeRacePersonalBests();
-					}
-				}
 			}
 		}
 		stringBuilder.AppendLine("result.Request: " + result.Request.ToString());

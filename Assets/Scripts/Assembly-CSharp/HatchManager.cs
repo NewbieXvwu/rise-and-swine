@@ -105,7 +105,18 @@ public class HatchManager : Singleton<HatchManager>
 
     private void PlayerIsReady()
     {
-        GameProgress.ChangePlayer(string.Empty);
+        // Do not reload the default save here. ChangePlayer() re-reads
+        // Progress.dat from disk, which would throw away progress earned since
+        // start-up that the auto-save has not flushed yet. The default player
+        // was already loaded in GameProgress.Awake and offline_game_progress is
+        // empty, so a switch is only needed in the legacy offline-player case;
+        // flush the current save before that switch so nothing is lost.
+        string offlinePlayer = PlayerPrefs.GetString("offline_game_progress", string.Empty);
+        if (!string.IsNullOrEmpty(offlinePlayer))
+        {
+            GameProgress.Save();
+            GameProgress.ChangePlayer(string.Empty);
+        }
         PlayerPrefs.SetString("offline_game_progress", string.Empty);
         HatchManager.m_isLoggedIn = true;
         if (HatchManager.onLoginSuccess != null)
