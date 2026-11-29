@@ -2,8 +2,10 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// The game's fonts (CC Battle Cry, Angry Birds) only contain Latin glyphs, so
-// Chinese and Japanese text comes from OS fallback fonts. Unity's own fallback
+// The game's fonts (CC Battle Cry, Angry Birds) only contain Latin glyphs. The
+// Chinese and Japanese locales use copies of them whose fallbacks are bundled
+// CJK fonts (see localization/fonts); OS fonts only fill in characters those
+// lack. Unity's own fallback
 // list on Apple platforms reaches a Japanese font (Hiragino) first, which draws
 // many shared Han characters in their Japanese forms (直, 骨, 写, 角...) and gives
 // Chinese text the wrong look. This adds the right OS fonts for the current
@@ -41,15 +43,25 @@ public static class CjkFontFallback
 		}
 	}
 
-	// Gives the IMGUI skin (cheats, settings panel) the locale's CJK fallbacks.
-	// The skin keeps Unity's built-in font: a font from
-	// Font.CreateDynamicFontFromOSFont makes Unity 6.6 draw every IMGUI label
-	// with the text laid out last, so all buttons showed the FPS counter.
+	// Gives the IMGUI skin (cheats, settings panel) the game's font for the
+	// current locale, which carries the bundled CJK fonts as fallbacks, or
+	// Unity's built-in font before the localizer is up. Never a font from
+	// Font.CreateDynamicFontFromOSFont: in Unity 6.6 it makes IMGUI draw every
+	// label with the text laid out last, so all buttons showed the FPS counter.
 	public static void ApplyToSkin(GUISkin skin)
 	{
 		if (skin == null)
 		{
 			return;
+		}
+		Font gameFont = null;
+		if (Singleton<Localizer>.IsInstantiated())
+		{
+			gameFont = Singleton<Localizer>.Instance.GetFont(Singleton<Localizer>.Instance.CurrentLocale);
+		}
+		if (gameFont != null && skin.font != gameFont)
+		{
+			skin.font = gameFont;
 		}
 		if (skin.font == null)
 		{
