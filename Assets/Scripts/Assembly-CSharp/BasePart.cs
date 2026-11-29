@@ -491,7 +491,7 @@ public class BasePart : WPFMonoBehaviour
 
 	public virtual bool IsInInteractiveRadius(Vector3 position)
 	{
-		Vector3 position2 = base.transform.position - base.rigidbody.velocity * Time.deltaTime;
+		Vector3 position2 = base.transform.position - base.rigidbody.linearVelocity * Time.deltaTime;
 		position2.z = 0f;
 		return Vector3.Distance(position2, position) <= this.m_interactiveRadius;
 	}
@@ -766,8 +766,8 @@ public class BasePart : WPFMonoBehaviour
 		}
 		base.rigidbody.constraints = (RigidbodyConstraints)56;
 		base.rigidbody.mass = this.m_mass;
-		base.rigidbody.drag = 0.2f;
-		base.rigidbody.angularDrag = 0.05f;
+		base.rigidbody.linearDamping = 0.2f;
+		base.rigidbody.angularDamping = 0.05f;
 		base.rigidbody.useGravity = true;
 		base.rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
 		if (base.gameObject.layer == LayerMask.NameToLayer("Default") || base.gameObject.layer == LayerMask.NameToLayer("Contraption"))
@@ -823,7 +823,7 @@ public class BasePart : WPFMonoBehaviour
 		{
 			this.PlayBreakAudio(this);
 			Vector3 position = base.transform.position;
-			Vector3 normalized = base.rigidbody.velocity.normalized;
+			Vector3 normalized = base.rigidbody.linearVelocity.normalized;
 			GameObject sprite = (this.m_partType != BasePart.PartType.WoodenFrame && this.m_partType != BasePart.PartType.Pig) ? WPFMonoBehaviour.gameData.m_snapSprite : WPFMonoBehaviour.gameData.m_krakSprite;
 			WPFMonoBehaviour.effectManager.ShowBreakEffect(sprite, position - 2f * normalized + new Vector3(0f, 0f, -10f), Quaternion.AngleAxis(UnityEngine.Random.Range(-30f, 30f), Vector3.forward));
 		}
@@ -839,7 +839,7 @@ public class BasePart : WPFMonoBehaviour
 		{
 			return;
 		}
-		float num = Mathf.Abs(base.rigidbody.velocity.magnitude);
+		float num = Mathf.Abs(base.rigidbody.linearVelocity.magnitude);
 		float num2 = 1f;
 		float num3 = 10f;
 		if (this.m_isOnIce && num > num2)

@@ -210,7 +210,7 @@ public class GrapplingHook : BasePart
 			this.m_State = GrapplingHook.State.Rewind;
 			base.contraption.SetHangingFromHook(false, base.GetEntityId());
 			this.m_ReWindingStartTime = Time.time;
-			if (Singleton<SocialGameManager>.IsInstantiated() && base.contraption.IsConnectedToPig(this, base.GetComponent<Collider>()) && !base.contraption.GetHangingFromHook() && Mathf.Abs(base.rigidbody.velocity.x) > 3f)
+			if (Singleton<SocialGameManager>.IsInstantiated() && base.contraption.IsConnectedToPig(this, base.GetComponent<Collider>()) && !base.contraption.GetHangingFromHook() && Mathf.Abs(base.rigidbody.linearVelocity.x) > 3f)
 			{
 				base.contraption.SetSwings(base.contraption.GetSwings() + 1);
 				Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.SWINGIN_PIGGIES", 100.0);
@@ -339,8 +339,8 @@ public class GrapplingHook : BasePart
 				{
 					this.m_GrapplingHookScript.Reset();
 					this.m_GrapplingHookRigidbody.AddForceAtPosition((base.transform.position - this.m_GrapplingHook.transform.position).normalized * 40f, this.m_GrapplingHook.transform.position, ForceMode.Force);
-					float magnitude = this.m_GrapplingHookRigidbody.velocity.magnitude;
-					this.m_GrapplingHookRigidbody.velocity = (base.transform.position - this.m_GrapplingHook.transform.position).normalized * magnitude;
+					float magnitude = this.m_GrapplingHookRigidbody.linearVelocity.magnitude;
+					this.m_GrapplingHookRigidbody.linearVelocity = (base.transform.position - this.m_GrapplingHook.transform.position).normalized * magnitude;
 				}
 				else
 				{
@@ -356,7 +356,7 @@ public class GrapplingHook : BasePart
 			this.m_State = GrapplingHook.State.WindedUp;
 			this.m_enabled = false;
 			this.InitializeGrapplingHook();
-			this.m_GrapplingHookRigidbody.velocity = Vector3.zero;
+			this.m_GrapplingHookRigidbody.linearVelocity = Vector3.zero;
 			this.m_GrapplingHookScript.Reset();
 			this.m_plungerTimer = Time.time;
 			break;

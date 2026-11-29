@@ -330,7 +330,7 @@ public class Rope : BasePart
 		{
 			return;
 		}
-		float num = Mathf.Max(this.m_nodes[0].rigidbody.velocity.magnitude, this.m_nodes[this.m_nodes.Count - 1].rigidbody.velocity.magnitude);
+		float num = Mathf.Max(this.m_nodes[0].rigidbody.linearVelocity.magnitude, this.m_nodes[this.m_nodes.Count - 1].rigidbody.linearVelocity.magnitude);
 		Rope rope = (!(this.m_rightPart != null)) ? null : this.m_rightPart.GetComponent<Rope>();
 		if (rope)
 		{
@@ -362,9 +362,9 @@ public class Rope : BasePart
 			{
 				rigidbody3 = this.m_nodes[i + 1].rigidbody;
 			}
-			float magnitude = (rigidbody.velocity - 0.4f * rigidbody2.velocity - 0.4f * rigidbody3.velocity).magnitude;
-			rigidbody.AddForce(-0.02f * magnitude * magnitude * rigidbody.velocity.normalized, ForceMode.Force);
-			rigidbody.drag = 0.5f + 6f / (1f + 4f * num * num);
+			float magnitude = (rigidbody.linearVelocity - 0.4f * rigidbody2.linearVelocity - 0.4f * rigidbody3.linearVelocity).magnitude;
+			rigidbody.AddForce(-0.02f * magnitude * magnitude * rigidbody.linearVelocity.normalized, ForceMode.Force);
+			rigidbody.linearDamping = 0.5f + 6f / (1f + 4f * num * num);
 		}
 		for (int j = 1; j < this.m_nodes.Count; j++)
 		{

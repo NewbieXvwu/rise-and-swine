@@ -102,13 +102,13 @@ public class Effector : WPFMonoBehaviour
 	{
 		Vector3 vector = base.transform.up;
 		vector = (go.transform.position - base.transform.position).normalized;
-		Vector3 velocity = go.GetComponent<Rigidbody>().velocity;
+		Vector3 velocity = go.GetComponent<Rigidbody>().linearVelocity;
 		float num = Vector3.Dot(vector, velocity);
 		Vector3 b = vector * num;
 		Vector3 a = velocity - b;
 		num = Mathf.Max(this.m_strenght, Mathf.Abs(num));
 		Vector3 velocity2 = a + vector * num;
-		go.GetComponent<Rigidbody>().velocity = velocity2;
+		go.GetComponent<Rigidbody>().linearVelocity = velocity2;
 		if (base.animation)
 		{
 			base.animation.Play();
