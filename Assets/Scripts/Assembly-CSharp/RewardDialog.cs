@@ -91,7 +91,6 @@ public class RewardDialog : MonoBehaviour
 		this.errorText.GetComponent<Renderer>().enabled = false;
 		this.hideFirstDayMask.enabled = true;
 		this.timedOut = false;
-		Singleton<RewardSystem>.Instance.RefreshData();
 		this.panel.width = 16f;
 		this.SetDayTexts(2);
 		yield return null;
@@ -278,7 +277,6 @@ public class RewardDialog : MonoBehaviour
 		yield return Singleton<RewardSystem>.Instance.StartCoroutine(this.ClaimRewardSequence(day));
 		if (day + 1 >= RewardSystem.AmountOfDays)
 		{
-			Singleton<RewardSystem>.Instance.RefreshData();
 			this.PopulateDailyRewards();
 			day = -1;
 		}

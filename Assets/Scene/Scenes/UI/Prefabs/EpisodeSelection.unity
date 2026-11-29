@@ -2039,8 +2039,6 @@ MonoBehaviour:
   - platforms: 0000000001000000i
     singleton: {fileID: 1378047639872964, guid: 78165b4888ceb1814166abb8454e9395, type: 3}
   - platforms: 0000000001000000i
-    singleton: {fileID: 1201587426226787, guid: f0f163b39d26cd9241daac80ae6fc79a, type: 3}
-  - platforms: 0000000001000000i
     singleton: {fileID: 1339637025689374, guid: d3537e440434edbb4c9af32d5381d072, type: 3}
   m_commonSingletons:
   - {fileID: 1583279984661014, guid: bfb81bad87b868b14f5bf29fba8e176c, type: 3}
@@ -2055,7 +2053,6 @@ MonoBehaviour:
   - {fileID: 1109176693036910, guid: c3e1dae49488a5bf4a6f324905694cb6, type: 3}
   - {fileID: 1082059118330139, guid: 199890c9fa408a884fbd33cec17a3c43, type: 3}
   - {fileID: 1845685163491465, guid: 8b9bdca0e0e05b8d4d8aafa9741096c5, type: 3}
-  - {fileID: 1423745085298059, guid: 82e9eeb0f333139745b3223aaa648dc6, type: 3}
   - {fileID: 1492337780157316, guid: 3b74c335f9bb248547cefd868e3ced7b, type: 3}
   - {fileID: 1288395191254353, guid: add6c97bc117c5a240ed8d334efc1434, type: 3}
 --- !u!114 &94

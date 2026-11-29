@@ -166,16 +166,6 @@ public class GuiManager : Singleton<GuiManager>
 			this.m_originalResolutionWidth = Mathf.Max(640, Mathf.RoundToInt((float)currentResolution.width * 0.75f));
 			this.m_originalResolutionHeight = Mathf.Max(480, Mathf.RoundToInt((float)currentResolution.height * 0.75f));
 		}
-		if (DeviceInfo.ActiveDeviceFamily == DeviceInfo.DeviceFamily.Pc)
-		{
-			this.m_originalResolutionHeightDescktop = Screen.resolutions[Screen.resolutions.Length - 1].height;
-			this.m_originalResolutionWidthDescktop = Screen.resolutions[Screen.resolutions.Length - 1].width;
-		}
-		else
-		{
-			this.m_originalResolutionHeightDescktop = Screen.currentResolution.height;
-			this.m_originalResolutionWidthDescktop = Screen.currentResolution.width;
-		}
 	}
 
 	public bool IsEnabled
@@ -331,18 +321,6 @@ public class GuiManager : Singleton<GuiManager>
 			this.HandleDoubleClick();
 		}
 		this.TrackWindowedSize();
-		if (DeviceInfo.ActiveDeviceFamily != DeviceInfo.DeviceFamily.Pc)
-		{
-			return;
-		}
-		if (!Screen.fullScreen && (Screen.height != this.m_originalResolutionHeight || Screen.width != this.m_originalResolutionWidth))
-		{
-			Screen.SetResolution(this.m_originalResolutionWidth, this.m_originalResolutionHeight, false);
-		}
-		if (Screen.fullScreen && (Screen.height != this.m_originalResolutionHeightDescktop || Screen.width != this.m_originalResolutionWidthDescktop))
-		{
-			Screen.SetResolution(this.m_originalResolutionWidthDescktop, this.m_originalResolutionHeightDescktop, true);
-		}
 	}
 
 	private bool OverlayCapturesPointer(bool usesTouchInput)
@@ -670,10 +648,6 @@ public class GuiManager : Singleton<GuiManager>
 	private int m_originalResolutionWidth;
 
 	private int m_originalResolutionHeight;
-
-	private int m_originalResolutionWidthDescktop;
-
-	private int m_originalResolutionHeightDescktop;
 
 	private bool m_startedInFullScreen;
 

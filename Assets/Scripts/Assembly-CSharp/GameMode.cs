@@ -213,9 +213,6 @@ public abstract class GameMode
                     this.levelManager.SetGameState(this.levelManager.StateBeforeTutorial);
                 }
                 break;
-            case UIEvent.Type.Snapshot:
-                this.levelManager.SetGameState(LevelManager.GameState.Snapshot);
-                break;
             case UIEvent.Type.EpisodeSelection:
                 Singleton<GameManager>.Instance.LoadEpisodeSelection(true);
                 break;

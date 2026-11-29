@@ -450,24 +450,6 @@ public class MainMenu : MonoBehaviour
 		Singleton<URLManager>.Instance.OpenURL(URLManager.LinkType.Facebook);
 	}
 
-	public void LaunchRenren()
-	{
-		if (MainMenu.isGameHallExitOpened)
-		{
-			return;
-		}
-		Singleton<URLManager>.Instance.OpenURL(URLManager.LinkType.Renren);
-	}
-
-	public void LaunchWeibos()
-	{
-		if (MainMenu.isGameHallExitOpened)
-		{
-			return;
-		}
-		Singleton<URLManager>.Instance.OpenURL(URLManager.LinkType.Weibos);
-	}
-
 	public void LaunchYoutubeFilm()
 	{
 		if (MainMenu.isGameHallExitOpened)
