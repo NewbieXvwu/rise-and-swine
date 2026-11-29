@@ -1,0 +1,466 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.LowLevel;
+using UnityEngine.PlayerLoop;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+using Debug = UnityEngine.Debug;
+using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
+
+public static class PhysicsReplay
+{
+	private const string ReportDirectory = "Library/PhysicsReplay";
+	private const string LevelDirectory = "Assets/Resources/levels/";
+	private const string LoaderSuffix = "_loader.prefab";
+	private const int StrictSeed = 20261129;
+	private static Attempt attempt;
+	private static Scene stagingScene;
+
+	internal static string ProfilePath { get; private set; }
+
+	internal static T LoadEpisodeAsset<T>(string bundle, string name) where T : Object
+	{
+		string path = $"Assets/BundledAssets/{bundle.ToLowerInvariant()}.unity3d/{name}";
+		var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+		Require(asset, $"Missing replay asset: {path}");
+		return asset;
+	}
+
+	public static IEnumerator Run(bool statistical)
+	{
+		if (!Application.isBatchMode)
+		{
+			throw new InvalidOperationException("Run the physics replays in a batch-mode Editor.");
+		}
+
+		var filter = new Regex(Environment.GetEnvironmentVariable("PHYSICS_REPLAY_FILTER") ?? ".*",
+			RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+		int steps = ReadPositiveInt("PHYSICS_REPLAY_STEPS", 1000);
+		int samples = statistical ? ReadPositiveInt("PHYSICS_REPLAY_SEEDS", 50) : 1;
+		bool record = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_RECORD") == "1";
+		string layer = statistical ? "statistical" : "strict";
+		string platform = $"{Application.platform}-{RuntimeInformation.ProcessArchitecture}".ToLowerInvariant();
+		string reportName = $"{platform}.{layer}.json";
+		string baselinePath = Path.Combine("tools", "physics-replay", "baselines", reportName);
+		string outputPath = Path.Combine(ReportDirectory, reportName);
+		string[] paths = AssetDatabase.FindAssets("t:Prefab", new[] { LevelDirectory.TrimEnd('/') })
+			.Select(AssetDatabase.GUIDToAssetPath)
+			.Where(path => path.EndsWith(LoaderSuffix, StringComparison.Ordinal) &&
+				filter.IsMatch(path.Substring(LevelDirectory.Length)))
+			.OrderBy(path => path, StringComparer.Ordinal)
+			.ToArray();
+		Require(paths.Length > 0, "The replay filter selected no levels.");
+
+		var priorLoop = PlayerLoop.GetCurrentPlayerLoop();
+		var replayLoop = PlayerLoop.GetCurrentPlayerLoop();
+		Require(InsertPhysicsStep(ref replayLoop), "Unity's fixed-update loop has no 3D physics phase.");
+		var oldSimulation = Physics.simulationMode;
+		var oldRandom = Random.state;
+		float oldCapture = Time.captureDeltaTime;
+		float oldMaximum = Time.maximumDeltaTime;
+		float oldScale = Time.timeScale;
+		int oldVSync = QualitySettings.vSyncCount;
+		int oldRenderInterval = OnDemandRendering.renderFrameInterval;
+		int oldFrameRate = Application.targetFrameRate;
+		bool oldBackground = Application.runInBackground;
+		float timestep = Time.fixedDeltaTime;
+		var report = new Report { unity = Application.unityVersion, steps = steps, timestep = timestep };
+		var stopwatch = Stopwatch.StartNew();
+		Scene replayScene = default;
+
+		try
+		{
+			Physics.simulationMode = SimulationMode.Script;
+			Time.captureDeltaTime = timestep;
+			Time.maximumDeltaTime = timestep;
+			PlayerLoop.SetPlayerLoop(replayLoop);
+			OnDemandRendering.renderFrameInterval = 1000;
+
+			if (!stagingScene.IsValid())
+			{
+				Require(!SingletonSpawner.SpawnDone, "A game session is already running in the test domain.");
+				ProfilePath = Path.GetFullPath(Path.Combine(ReportDirectory, Guid.NewGuid().ToString("N")));
+				Directory.CreateDirectory(ProfilePath);
+				stagingScene = SceneManager.CreateScene("SplashScreen");
+				SceneManager.SetActiveScene(stagingScene);
+				var spawner = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/SingletonSpawner.prefab");
+				Object.Instantiate(spawner);
+				Singleton<GuiManager>.Instance.IsEnabled = false;
+				// The fixture has local progress and no account to log in to.
+				Singleton<HatchManager>.Instance.enabled = false;
+			}
+
+			QualitySettings.vSyncCount = 0;
+			Application.targetFrameRate = int.MaxValue;
+			Application.runInBackground = true;
+			double timeout = Time.realtimeSinceStartupAsDouble + 30;
+			while (!Bundle.initialized && Time.realtimeSinceStartupAsDouble < timeout)
+			{
+				yield return null;
+			}
+			Require(Bundle.initialized, "Startup bundles failed to load from Assets/StreamingAssets/AssetBundles.");
+
+			foreach (string path in paths)
+			{
+				var loader = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<LevelLoader>();
+				string level = path.Substring(LevelDirectory.Length, path.Length - LevelDirectory.Length - LoaderSuffix.Length);
+				// Each attempt begins with freshly instantiated level objects and joints.
+				var entries = new List<Result>();
+				for (int solution = 0; solution < entries.Count || solution == 0; solution++)
+				{
+					for (int sample = 0; sample < samples; sample++)
+					{
+						int seed = statistical ? StrictSeed + sample : StrictSeed;
+						Random.InitState(seed);
+						GameTime.Pause(false);
+						replayScene = SceneManager.CreateScene(loader.SceneName);
+						SceneManager.SetActiveScene(replayScene);
+						Object.Instantiate(loader);
+						yield return null;
+
+						var manager = Object.FindAnyObjectByType<LevelManager>();
+						Require(manager && manager.gameObject.scene == replayScene, $"Level manager failed to load for {level}.");
+						var blueprints = manager.m_threeStarContraption
+							.Where(asset => asset && asset != manager.m_oneStarContraption).ToArray();
+						if (solution == 0 && sample == 0)
+						{
+							entries.Add(new Result { key = $"{level}/one-star" });
+							if (blueprints.Length == 0)
+							{
+								entries.Add(new Result { key = $"{level}/three-star", missing = true });
+							}
+							for (int i = 0; i < blueprints.Length; i++)
+							{
+								string label = i == 0 ? "three-star" : $"three-star-{i + 1}";
+								entries.Add(new Result { key = $"{level}/{label}" });
+							}
+						}
+						var result = entries[solution];
+						var blueprint = solution == 0 ? manager.m_oneStarContraption :
+							solution - 1 < blueprints.Length ? blueprints[solution - 1] : null;
+						if (blueprint)
+						{
+							manager.SetGameState(LevelManager.GameState.Building);
+							manager.ConstructionUI.ClearContraption();
+							var dataset = WPFPrefs.LoadContraptionDataset(blueprint);
+							Require(dataset.ContraptionDatasetList.Count != 0, $"Empty blueprint for {result.key}.");
+							manager.CurrentGameMode.BuildContraption(dataset);
+							Require(manager.ContraptionProto.FindPig(), $"The blueprint for {result.key} did not build a pig.");
+							foreach (var pig in manager.ContraptionProto.GetComponentsInChildren<Pig>())
+							{
+								RepairMissingExpressionAudio(pig);
+							}
+							yield return null;
+
+							manager.SetGameState(LevelManager.GameState.Running);
+							Require(manager.ContraptionRunning, $"Game did not start {result.key}.");
+							attempt = new Attempt(replayScene, statistical, timestep);
+							for (int tick = 1; tick <= steps; tick++)
+							{
+								yield return null;
+								if (attempt.Steps != tick)
+								{
+									throw new InvalidOperationException($"Expected physics step {tick}, got {attempt.Steps} in {result.key}.");
+								}
+								if (manager.HasCompleted || manager.gameState == LevelManager.GameState.Building ||
+									GameTime.IsPaused())
+								{
+									break;
+								}
+								if (tick == 1)
+								{
+									EventManager.Send(new UIEvent(UIEvent.Type.ActivateEngines));
+									EventManager.Send(new UIEvent(UIEvent.Type.ActivateRockets));
+									foreach (var glove in manager.ContraptionRunning.GetComponentsInChildren<SpringBoxingGlove>())
+									{
+										glove.ProcessTouch();
+									}
+								}
+							}
+
+							result.runs++;
+							if (manager.HasCompleted)
+							{
+								result.passes++;
+							}
+							if (!statistical)
+							{
+								result.hash = attempt.Hash.ToString("x16", CultureInfo.InvariantCulture);
+								result.simulatedSteps = attempt.Steps;
+							}
+							attempt = null;
+						}
+						else
+						{
+							result.missing = true;
+						}
+
+						SceneManager.SetActiveScene(stagingScene);
+						yield return SceneManager.UnloadSceneAsync(replayScene);
+						replayScene = default;
+						if (result.missing)
+						{
+							break;
+						}
+					}
+				}
+				report.results.AddRange(entries);
+			}
+		}
+		finally
+		{
+			attempt = null;
+			if (replayScene.IsValid())
+			{
+				SceneManager.SetActiveScene(stagingScene);
+				SceneManager.UnloadSceneAsync(replayScene);
+			}
+			PlayerLoop.SetPlayerLoop(priorLoop);
+			Physics.simulationMode = oldSimulation;
+			Random.state = oldRandom;
+			Time.captureDeltaTime = oldCapture;
+			Time.maximumDeltaTime = oldMaximum;
+			Time.timeScale = oldScale;
+			QualitySettings.vSyncCount = oldVSync;
+			OnDemandRendering.renderFrameInterval = oldRenderInterval;
+			Application.targetFrameRate = oldFrameRate;
+			Application.runInBackground = oldBackground;
+		}
+
+		report.seconds = stopwatch.Elapsed.TotalSeconds;
+		Directory.CreateDirectory(ReportDirectory);
+		File.WriteAllText(outputPath, JsonUtility.ToJson(report, true) + "\n");
+		Debug.Log($"Physics replay {layer}: {paths.Length} levels, {report.results.Sum(row => row.runs)} attempts " +
+			$"in {report.seconds:0.00}s. Report: {outputPath}");
+		Require(report.results.Any(row => row.runs != 0), "No selected level supplied a replayable blueprint.");
+		if (!record)
+		{
+			Compare(report, baselinePath, statistical, filter);
+		}
+	}
+
+	private static int ReadPositiveInt(string name, int defaultValue)
+	{
+		string value = Environment.GetEnvironmentVariable(name);
+		if (value == null)
+		{
+			return defaultValue;
+		}
+		Require(int.TryParse(value, out int number) && number > 0, $"{name} must be a positive integer.");
+		return number;
+	}
+
+	private static bool InsertPhysicsStep(ref PlayerLoopSystem loop)
+	{
+		var systems = loop.subSystemList;
+		if (systems == null)
+		{
+			return false;
+		}
+		int physics = Array.FindIndex(systems, system => system.type == typeof(FixedUpdate.PhysicsFixedUpdate));
+		if (physics >= 0)
+		{
+			var updated = systems.ToList();
+			updated.Insert(physics, new PlayerLoopSystem { type = typeof(PhysicsReplay), updateDelegate = Step });
+			loop.subSystemList = updated.ToArray();
+			return true;
+		}
+		for (int i = 0; i < systems.Length; i++)
+		{
+			if (InsertPhysicsStep(ref systems[i]))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static void Step()
+	{
+		if (attempt != null && Physics.simulationMode == SimulationMode.Script)
+		{
+			attempt.Step();
+		}
+	}
+
+	private static void RepairMissingExpressionAudio(Pig pig)
+	{
+		// One extracted fear sound points to a missing prefab. Preserve the
+		// selection size and the expression update on this replay instance.
+		foreach (var expression in pig.m_expressions)
+		{
+			var sounds = expression.sound;
+			if (sounds == null || sounds.All(sound => sound))
+			{
+				continue;
+			}
+			var replacement = sounds.FirstOrDefault(sound => sound);
+			expression.sound = replacement ? sounds.Select(sound => sound ? sound : replacement).ToArray() : Array.Empty<AudioSource>();
+		}
+	}
+
+	private static void Compare(Report report, string path, bool statistical, Regex filter)
+	{
+		Require(File.Exists(path), $"No physics replay baseline at {path}. Record this platform first.");
+		var baseline = JsonUtility.FromJson<Report>(File.ReadAllText(path));
+		Require(baseline.steps == report.steps && baseline.timestep == report.timestep, $"Replay timing differs from {path}.");
+		if (!statistical)
+		{
+			Require(baseline.unity == report.unity, $"Strict replay baseline uses Unity {baseline.unity}.");
+		}
+		var actual = report.results.ToDictionary(row => row.key, StringComparer.Ordinal);
+		var expected = baseline.results.Where(row => filter.IsMatch(row.key.Substring(0, row.key.LastIndexOf('/')) + LoaderSuffix))
+			.ToDictionary(row => row.key, StringComparer.Ordinal);
+		var errors = new List<string>();
+		foreach (string key in actual.Keys.Union(expected.Keys))
+		{
+			if (!actual.TryGetValue(key, out var current) || !expected.TryGetValue(key, out var prior) ||
+				current.missing != prior.missing)
+			{
+				errors.Add($"{key}: blueprint inventory changed");
+			}
+			else if (!current.missing && statistical)
+			{
+				double a = (double)prior.passes / prior.runs;
+				double b = (double)current.passes / current.runs;
+				double pooled = ((double)prior.passes + current.passes) / (prior.runs + current.runs);
+				double tolerance = 0.05 + 1.96 * Math.Sqrt(pooled * (1 - pooled) * (1d / prior.runs + 1d / current.runs));
+				if (Math.Abs(a - b) > tolerance)
+				{
+					errors.Add($"{key}: {prior.passes}/{prior.runs} → {current.passes}/{current.runs} (tolerance {tolerance:P1})");
+				}
+			}
+			else if (!current.missing && (current.hash != prior.hash || current.passes != prior.passes ||
+				current.simulatedSteps != prior.simulatedSteps))
+			{
+				errors.Add($"{key}: {prior.hash}/{prior.simulatedSteps}/{prior.passes} → " +
+					$"{current.hash}/{current.simulatedSteps}/{current.passes} (hash/steps/pass)");
+			}
+		}
+		Require(errors.Count == 0, string.Join("\n", errors));
+	}
+
+	private static void Require(bool condition, string message)
+	{
+		if (!condition)
+		{
+			throw new InvalidOperationException(message);
+		}
+	}
+
+	private sealed class Attempt
+	{
+		private readonly Scene scene;
+		private readonly bool statistical;
+		private readonly float timestep;
+		private readonly List<GameObject> roots = new();
+		private readonly List<Rigidbody> bodies = new();
+
+		public int Steps { get; private set; }
+		public ulong Hash { get; private set; } = 14695981039346656037UL;
+
+		public Attempt(Scene scene, bool statistical, float timestep)
+		{
+			this.scene = scene;
+			this.statistical = statistical;
+			this.timestep = timestep;
+		}
+
+		public void Step()
+		{
+			Physics.Simulate(timestep);
+			Steps++;
+			if (statistical)
+			{
+				return;
+			}
+			Add(Steps);
+			scene.GetRootGameObjects(roots);
+			foreach (var root in roots)
+			{
+				if (!root.activeInHierarchy)
+				{
+					continue;
+				}
+				root.GetComponentsInChildren(false, bodies);
+				foreach (var body in bodies)
+				{
+					// The camera's kinematic audio listener has no collision geometry.
+					if (body.TryGetComponent<AudioListener>(out _) && !body.TryGetComponent<Collider>(out _))
+					{
+						continue;
+					}
+					foreach (char character in body.name)
+					{
+						Add(character);
+					}
+					Add(-1);
+					Add(body.position);
+					var rotation = body.rotation;
+					Add(rotation.x);
+					Add(rotation.y);
+					Add(rotation.z);
+					Add(rotation.w);
+					Add(body.linearVelocity);
+					Add(body.angularVelocity);
+				}
+			}
+			Add(-2);
+		}
+
+		private void Add(Vector3 vector)
+		{
+			Add(vector.x);
+			Add(vector.y);
+			Add(vector.z);
+		}
+
+		private void Add(float value) => Add(BitConverter.SingleToInt32Bits(value));
+
+		private void Add(int value)
+		{
+			unchecked
+			{
+				var word = (uint)value;
+				for (int i = 0; i < sizeof(int); i++)
+				{
+					Hash = (Hash ^ (byte)word) * 1099511628211UL;
+					word >>= 8;
+				}
+			}
+		}
+	}
+
+	[Serializable]
+	private sealed class Report
+	{
+		public string unity;
+		public int steps;
+		public float timestep;
+		public double seconds;
+		public List<Result> results = new();
+	}
+
+	[Serializable]
+	private sealed class Result
+	{
+		public string key;
+		public bool missing;
+		public int runs;
+		public int passes;
+		public string hash;
+		public int simulatedSteps;
+	}
+}
+#endif

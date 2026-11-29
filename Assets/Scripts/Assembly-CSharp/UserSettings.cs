@@ -4,7 +4,7 @@ public class UserSettings : MonoBehaviour
 {
 	private void Awake()
 	{
-		UserSettings.m_data = new SettingsData(Application.persistentDataPath + "/Settings.xml", false, string.Empty);
+		UserSettings.m_data = new SettingsData(WPFPrefs.PersistentDataPath + "/Settings.xml", false, string.Empty);
 		UserSettings.m_data.Load();
 		UnityEngine.Object.DontDestroyOnLoad(this);
 	}
