@@ -5077,14 +5077,13 @@ GameObject:
   - component: {fileID: 1619}
   - component: {fileID: 1974}
   - component: {fileID: 1973}
-  - component: {fileID: 1972}
   m_Layer: 10
   m_Name: RestoreIAPButton
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!1 &419
 GameObject:
   m_ObjectHideFlags: 1
@@ -5296,7 +5295,6 @@ GameObject:
   - component: {fileID: 1620}
   - component: {fileID: 1985}
   - component: {fileID: 1984}
-  - component: {fileID: 1983}
   - component: {fileID: 1982}
   m_Layer: 10
   m_Name: QuitButton
@@ -5304,7 +5302,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!1 &431
 GameObject:
   m_ObjectHideFlags: 1
@@ -5801,7 +5799,6 @@ GameObject:
   - component: {fileID: 1622}
   - component: {fileID: 2014}
   - component: {fileID: 2013}
-  - component: {fileID: 2012}
   - component: {fileID: 2011}
   m_Layer: 10
   m_Name: FullscreenButton
@@ -5809,7 +5806,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!1 &458
 GameObject:
   m_ObjectHideFlags: 1
@@ -43644,19 +43641,6 @@ MonoBehaviour:
     y: 0.0004882813
     width: 0.9990234
     height: 0.9990234
---- !u!114 &1972
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 418}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9ba195228ab1fbbe4984b552ff0571d2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  enabledOnDevices: 00000000i
 --- !u!114 &1973
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -43889,19 +43873,6 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
---- !u!114 &1983
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 430}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9ba195228ab1fbbe4984b552ff0571d2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  enabledOnDevices: 0200000003000000i
 --- !u!114 &1984
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -44550,19 +44521,6 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
---- !u!114 &2012
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 457}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9ba195228ab1fbbe4984b552ff0571d2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  enabledOnDevices: 0200000003000000i
 --- !u!114 &2013
 MonoBehaviour:
   m_ObjectHideFlags: 0
