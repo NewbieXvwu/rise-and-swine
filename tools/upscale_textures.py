@@ -9,14 +9,15 @@ the game picks up a larger atlas without any data changes). Per texture:
        multiple of 16 and "opaque" is 240. Map v -> v / 16 * 17 (240 -> 255).
      - Some atlases store premultiplied colour (anti-aliased edges are dark).
        Detected from the edges and converted to straight alpha.
-  2. Matte against black and against white and run the model on both. Alpha
-     is solved from the difference (white - black = 1 - alpha), so colour and
-     alpha come from the same pixels and cannot disagree at the edges. An
-     alpha channel upscaled on its own gets the model's edge sharpening at a
-     slightly different place than the colour, which shows up as a dark line.
-  3. Optionally downscale with Lanczos (--scale below the model's factor).
-  4. Fill fully transparent pixels with the nearest visible colour, so that
-     bilinear and mipmap sampling never pull in black.
+  2. Fill fully transparent pixels with the nearest visible (straight)
+     colour and upscale colour and alpha separately. Colour then has no edge
+     at the silhouette, so wherever the model puts the alpha edge, the colour
+     under it is right: no dark fringe.
+  3. Anti-ringing: clamp every output pixel (colour and alpha) to the min/max
+     of the 3x3 source neighbourhood it came from. The model may sharpen
+     edges but cannot overshoot into dark or bright rings.
+  4. Optionally downscale with Lanczos (--scale below the model's factor),
+     then fill transparent pixels again for bilinear and mipmap sampling.
 
 Usage: python3 tools/upscale_textures.py MODEL INPUT.png OUTPUT.png [--scale 4]
 Needs: pip install torch spandrel spandrel_extra_arches pillow numpy scipy
@@ -61,6 +62,34 @@ def looks_premultiplied(rgb, alpha):
     straight_err = np.abs(rgb[edge] - neighbour).mean()
     premult_err = np.abs(rgb[edge] / alpha[edge, None] - neighbour).mean()
     return premult_err < 0.5 * straight_err
+
+
+def repair_4bit_premultiplied(rgb, alpha):
+    """Colour of faint pixels after un-premultiplying 4-bit data.
+
+    At alpha 1/15 or 2/15 the stored colour is mostly 0, so the straight
+    colour comes out black; up to 50 % alpha it is so coarsely quantised that
+    the hue is off (green or red specks along brown outlines). In the source
+    neither shows, but the upscaled edges are steeper and would turn them
+    into dark or coloured lines. Pixels next to a more reliable one take its
+    colour (alpha < 3/15) or its chroma (alpha < 1/2, own brightness kept).
+    Translucent areas away from such pixels, like text shadows, keep theirs.
+    """
+    rgb = rgb.copy()
+    luma = lambda c: c @ np.array([0.299, 0.587, 0.114], np.float32)
+    for threshold, whole in ((3 / 15 - 1e-3, True), (0.5, False)):
+        reliable = alpha >= threshold
+        if not reliable.any():
+            continue
+        dist, (iy, ix) = ndimage.distance_transform_edt(~reliable, return_indices=True)
+        weak = (alpha > 0) & ~reliable & (dist <= 2)
+        ref = rgb[iy, ix]
+        if whole:
+            rgb[weak] = ref[weak]
+        else:
+            moved = ref + (luma(rgb) - luma(ref))[..., None]
+            rgb[weak] = moved[weak]
+    return rgb.clip(0, 1)
 
 
 def bleed(rgb, alpha):
@@ -114,33 +143,50 @@ def resize_float(img, size):
     return np.stack(chans, axis=2)
 
 
-def upscale(model, image, scale, tile, overlap, device, half, log=print):
+def local_range(img, size):
+    """Per-pixel min and max over a 3x3 source neighbourhood, upsampled to size."""
+    lo = ndimage.minimum_filter(img, size=(3, 3) + (1,) * (img.ndim - 2))
+    hi = ndimage.maximum_filter(img, size=(3, 3) + (1,) * (img.ndim - 2))
+    up = lambda x: np.asarray(Image.fromarray(x.astype(np.float32), "F").resize(size, Image.NEAREST)) if x.ndim == 2 else \
+        np.stack([np.asarray(Image.fromarray(x[..., c].astype(np.float32), "F").resize(size, Image.NEAREST)) for c in range(x.shape[2])], axis=2)
+    return up(lo), up(hi)
+
+
+def upscale(model, image, scale, tile, overlap, device, half, log=print, premultiplied=None):
     rgba = np.asarray(image.convert("RGBA"))
     rgba, was_4444 = fix_4444(rgba)
     rgba = rgba.astype(np.float32) / 255.0
     rgb, alpha = rgba[..., :3], rgba[..., 3]
-    premultiplied = looks_premultiplied(rgb, alpha)
+    if premultiplied is None:
+        premultiplied = looks_premultiplied(rgb, alpha)
     if premultiplied:
         rgb = np.where(alpha[..., None] > 0, rgb / np.maximum(alpha[..., None], 1e-6), 0).clip(0, 1)
+        if was_4444:
+            rgb = repair_4bit_premultiplied(rgb, alpha)
     log(f"  ARGB4444 fixed: {was_4444}, premultiplied: {premultiplied}")
+    has_alpha = (alpha < 1).any()
+    if has_alpha:
+        rgb = bleed(rgb, alpha)
 
     w, h = image.size
+    model_size = (w * model.scale, h * model.scale)
     size = (round(w * scale), round(h * scale))
-    if (alpha >= 1).all():
-        big = run_tiled(model, rgb, tile, overlap, device, half)
-        if big.shape[1] != size[0] or big.shape[0] != size[1]:
-            big = resize_float(big, size)
-        return Image.fromarray((big.clip(0, 1) * 255 + 0.5).astype(np.uint8), "RGB"), was_4444, premultiplied
+    # Colour: straight colour with the transparent area filled, so there is no
+    # edge at the silhouette for the model to sharpen or to misplace.
+    big_rgb = run_tiled(model, rgb, tile, overlap, device, half)
+    lo, hi = local_range(rgb, model_size)
+    big_rgb = big_rgb.clip(lo, hi)   # anti-ringing: stay within the source neighbourhood
+    if size != model_size:
+        big_rgb = resize_float(big_rgb, size).clip(0, 1)
+    if not has_alpha:
+        return Image.fromarray((big_rgb * 255 + 0.5).astype(np.uint8), "RGB"), was_4444, premultiplied
 
-    a = alpha[..., None]
-    on_black = run_tiled(model, rgb * a, tile, overlap, device, half)
-    on_white = run_tiled(model, rgb * a + (1 - a), tile, overlap, device, half)
-    if on_black.shape[1] != size[0] or on_black.shape[0] != size[1]:
-        on_black = resize_float(on_black, size)
-        on_white = resize_float(on_white, size)
-    big_a = (1 - (on_white - on_black).mean(axis=2)).clip(0, 1)
+    big_a = run_tiled(model, np.repeat(alpha[..., None], 3, axis=2), tile, overlap, device, half).mean(axis=2)
+    lo, hi = local_range(alpha, model_size)
+    big_a = big_a.clip(lo, hi)
+    if size != model_size:
+        big_a = resize_float(big_a[..., None], size)[..., 0].clip(0, 1)
     big_a[big_a < 1.5 / 255] = 0
-    big_rgb = np.where(big_a[..., None] > 0, on_black / np.maximum(big_a[..., None], 1e-6), 0).clip(0, 1)
     big_rgb = bleed(big_rgb, big_a)
     out = np.dstack([big_rgb, big_a])
     return Image.fromarray((out * 255 + 0.5).astype(np.uint8), "RGBA"), was_4444, premultiplied
