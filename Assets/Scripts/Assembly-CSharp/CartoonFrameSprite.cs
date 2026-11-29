@@ -39,8 +39,10 @@ public class CartoonFrameSprite : MonoBehaviour
 
 	public void ResetSize()
 	{
-		this.m_textureWidth = this.m_width * base.GetComponent<Renderer>().sharedMaterial.mainTexture.width / this.m_subdivisionsX;
-		this.m_textureHeight = this.m_height * base.GetComponent<Renderer>().sharedMaterial.mainTexture.height / this.m_subdivisionsY;
+		Texture texture = base.GetComponent<Renderer>().sharedMaterial.mainTexture;
+		float artScale = ArtScale.For(texture);
+		this.m_textureWidth = this.m_width * Mathf.RoundToInt(texture.width / artScale) / this.m_subdivisionsX;
+		this.m_textureHeight = this.m_height * Mathf.RoundToInt(texture.height / artScale) / this.m_subdivisionsY;
 		this.m_spriteWidth = this.m_textureWidth;
 		this.m_spriteHeight = this.m_textureHeight;
 		this.RebuildMesh();
@@ -129,10 +131,13 @@ public class CartoonFrameSprite : MonoBehaviour
 			{
 				return;
 			}
-			if (base.GetComponent<Renderer>().sharedMaterial && base.GetComponent<Renderer>().sharedMaterial.mainTexture)
+			Material material = base.GetComponent<Renderer>().sharedMaterial;
+			if (material && material.mainTexture)
 			{
-				this.m_textureWidth = this.m_width * base.GetComponent<Renderer>().sharedMaterial.mainTexture.width / this.m_subdivisionsX;
-				this.m_textureHeight = this.m_height * base.GetComponent<Renderer>().sharedMaterial.mainTexture.height / this.m_subdivisionsY;
+				Texture texture = material.mainTexture;
+				float artScale = ArtScale.For(texture);
+				this.m_textureWidth = this.m_width * Mathf.RoundToInt(texture.width / artScale) / this.m_subdivisionsX;
+				this.m_textureHeight = this.m_height * Mathf.RoundToInt(texture.height / artScale) / this.m_subdivisionsY;
 				if (this.m_spriteWidth == 0)
 				{
 					this.m_spriteWidth = this.m_textureWidth;
