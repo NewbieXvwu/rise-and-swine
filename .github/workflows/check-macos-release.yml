@@ -31,7 +31,7 @@ jobs:
         run: |
           set -euo pipefail
           editor="$(awk '/^m_EditorVersion:/ {print $2}' ProjectSettings/ProjectVersion.txt)"
-          key="unity-import-v1-${RUNNER_OS}-${RUNNER_ARCH}-macos26-StandaloneOSX-arm64-m5-${editor}-$(git rev-parse HEAD:Packages)-$(git rev-parse HEAD:ProjectSettings)-$(git rev-parse HEAD:Assets)"
+          key="unity-import-v1-${RUNNER_OS}-${RUNNER_ARCH}-macos26-StandaloneOSX-arm64-${editor}-$(git rev-parse HEAD:Packages)-$(git rev-parse HEAD:ProjectSettings)-$(git rev-parse HEAD:Assets)"
           result="$(gh cache list --ref refs/heads/main --key "$key" --limit 10 --json key,sizeInBytes --jq ".[] | select(.key == \"$key\") | .sizeInBytes")"
           if [[ -n "$result" ]]; then
             echo "Verified stored Unity import cache: $result bytes."
@@ -52,7 +52,7 @@ jobs:
             Library/ShaderCache
           lookup-only: true
 
-      - name: Download and inspect both public apps, then launch supported variants
+      - name: Download and inspect the public app, then launch it
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -61,35 +61,29 @@ jobs:
           set -euo pipefail
           if [[ -n "$SOURCE_RUN" ]]; then tag="macos-$SOURCE_RUN"; else tag="$(gh release view --json tagName --jq .tagName)"; fi
           cd "$RUNNER_TEMP"
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'rise-and-swine-macos-arm64*.zip'
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'rise-and-swine-macos-arm64.zip'
           cpu="$(sysctl -n machdep.cpu.brand_string)"
           echo "Checking $tag on $cpu"
-          for v in arm64 arm64-m5; do
-            mkdir -p "$v"
-            ditto -x -k "rise-and-swine-macos-$v.zip" "$v"
-            app="$v/Rise and Swine.app"
-            name="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")"
-            bin="$app/Contents/MacOS/$name"
-            [[ -x "$bin" && "$(lipo -archs "$bin")" = arm64 ]]
-            [[ -d "$app/Contents/Resources/Data" ]]
-            if [[ "$v" == arm64-m5 && "$cpu" != *M5* ]]; then
-              echo "M5 packaging verified; this runner's processor is $cpu."
-              continue
+          mkdir -p arm64
+          ditto -x -k rise-and-swine-macos-arm64.zip arm64
+          app="arm64/Rise and Swine.app"
+          name="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")"
+          bin="$app/Contents/MacOS/$name"
+          [[ -x "$bin" && "$(lipo -archs "$bin")" = arm64 ]]
+          [[ -d "$app/Contents/Resources/Data" ]]
+          log="$RUNNER_TEMP/player.log"
+          "$bin" -batchmode -nographics -logFile "$log" &
+          pid=$!
+          for _ in {1..20}; do
+            if ! kill -0 "$pid" 2>/dev/null; then
+              tail -60 "$log" || true
+              echo "::error::Player exited during startup."
+              exit 1
             fi
-            log="$RUNNER_TEMP/player-$v.log"
-            "$bin" -batchmode -nographics -logFile "$log" &
-            pid=$!
-            for _ in {1..20}; do
-              if ! kill -0 "$pid" 2>/dev/null; then
-                tail -60 "$log" || true
-                echo "::error::Player exited during startup."
-                exit 1
-              fi
-              sleep 1
-            done
-            kill "$pid" || true
-            wait "$pid" || true
-            grep -E 'Initialize engine version|Player build number|InitializeEngineGraphics' "$log"
-            if grep -Ei 'fatal error|crash!!!|caught fatal signal' "$log"; then exit 1; fi
-            echo "Unity player launched and remained running for 20 seconds ($v)."
+            sleep 1
           done
+          kill "$pid" || true
+          wait "$pid" || true
+          grep -E 'Initialize engine version|Player build number|InitializeEngineGraphics' "$log"
+          if grep -Ei 'fatal error|crash!!!|caught fatal signal' "$log"; then exit 1; fi
+          echo "Unity player launched and remained running for 20 seconds."

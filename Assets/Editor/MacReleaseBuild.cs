@@ -23,28 +23,16 @@ public static class MacReleaseBuild
 
         string manifestPath = ReleaseBuildSteps.StageAssetBundles(Target, Path.GetFullPath("Library/MacReleaseBundles"));
         string[] scenes = ReleaseBuildSteps.EnabledScenes();
-        string originalArguments = PlayerSettings.GetAdditionalIl2CppArgs();
 
-        try
-        {
-            BuildPlayer("arm64", scenes, manifestPath,
-                (originalArguments + " --compiler-flags=-mcpu=apple-m1").Trim());
-            BuildPlayer("arm64-m5", scenes, manifestPath,
-                (originalArguments + " --compiler-flags=-mcpu=apple-m5").Trim());
-        }
-        finally
-        {
-            PlayerSettings.SetAdditionalIl2CppArgs(originalArguments);
-        }
+        BuildPlayer("arm64", scenes, manifestPath);
     }
 
-    private static void BuildPlayer(string variant, string[] scenes, string manifestPath, string compilerArguments)
+    private static void BuildPlayer(string variant, string[] scenes, string manifestPath)
     {
         string buildDirectory = Path.GetFullPath(Path.Combine("Builds", variant));
         Directory.CreateDirectory(buildDirectory);
-        PlayerSettings.SetAdditionalIl2CppArgs(compilerArguments);
 
-        Debug.Log("Building macOS " + variant + " with additional IL2CPP arguments: " + compilerArguments);
+        Debug.Log("Building macOS " + variant);
         BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = scenes,
