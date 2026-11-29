@@ -28,6 +28,7 @@ public static class PhysicsReplay
 	private static Scene stagingScene;
 
 	internal static string ProfilePath { get; private set; }
+	internal static int? AttemptSeed { get; private set; }
 
 	internal static T LoadEpisodeAsset<T>(string bundle, string name) where T : Object
 	{
@@ -165,7 +166,15 @@ public static class PhysicsReplay
 							}
 							yield return null;
 
-							manager.SetGameState(LevelManager.GameState.Running);
+							AttemptSeed = seed;
+							try
+							{
+								manager.SetGameState(LevelManager.GameState.Running);
+							}
+							finally
+							{
+								AttemptSeed = null;
+							}
 							Require(manager.ContraptionRunning, $"Game did not start {result.key}.");
 							attempt = new Attempt(replayScene, statistical, timestep);
 							for (int tick = 1; tick <= steps; tick++)
