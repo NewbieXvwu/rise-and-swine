@@ -1,9 +1,7 @@
 ﻿using PlayFab;
 using PlayFab.ClientModels;
 using PlayFab.Json;
-using PlayFab.SharedModels;
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
@@ -24,14 +22,11 @@ public class PlayFabManager : Singleton<PlayFabManager>
 		}
 	}
 
-	public bool IsSendingChunkCache { get; private set; }
-
 	public string SessionTicket { get; private set; }
 
 	private void Awake()
 	{
 		base.SetAsPersistant();
-		this.sendCache = new Dictionary<string, string>();
 		this.initialized = false;
 		PlayFabSettings.TitleId = this.GetPlayFabTitleID();
 		this.Leaderboard = base.gameObject.AddComponent<PlayFabLeaderboard>();
@@ -114,9 +109,8 @@ public class PlayFabManager : Singleton<PlayFabManager>
 			if (accountInfo != null && accountInfo.TitleInfo != null)
 			{
 				stringBuilder.AppendFormat("DisplayName: {0}\n", accountInfo.TitleInfo.DisplayName);
-				// This fork never sets a title display name (see C2 in the
-				// read-only-online task), so keep the locally generated one as
-				// the fallback instead of overwriting it with null.
+				// This fork never sets a title display name, so keep the locally
+				// generated one as the fallback instead of overwriting it with null.
 				if (!string.IsNullOrEmpty(accountInfo.TitleInfo.DisplayName))
 				{
 					HatchManager.CurrentPlayer.AddPlayFabDisplayName(accountInfo.TitleInfo.DisplayName);
@@ -161,7 +155,6 @@ public class PlayFabManager : Singleton<PlayFabManager>
 
 	public void Logout()
 	{
-		this.sendCache = new Dictionary<string, string>();
 		this.initialized = false;
 	}
 
@@ -174,176 +167,6 @@ public class PlayFabManager : Singleton<PlayFabManager>
 		PlayFabClientAPI.GetTitleData(request, cb, errorCb, null, null);
 	}
 
-	private void SetDisplayName(string displayName)
-	{
-		if (!this.initialized)
-		{
-			return;
-		}
-		if (!string.IsNullOrEmpty(HatchManager.CurrentPlayer.PlayFabDisplayName) && HatchManager.CurrentPlayer.PlayFabDisplayName.Equals(displayName))
-		{
-			return;
-		}
-		UpdateUserTitleDisplayNameRequest request = new UpdateUserTitleDisplayNameRequest
-		{
-			DisplayName = displayName
-		};
-		PlayFabClientAPI.UpdateUserTitleDisplayName(request, new Action<UpdateUserTitleDisplayNameResult>(this.OnUpdateUserTitleDisplayNameUpdated), new Action<PlayFabError>(this.OnError), null, null);
-	}
-
-	private void OnUpdateUserTitleDisplayNameUpdated(UpdateUserTitleDisplayNameResult result)
-	{
-		HatchManager.CurrentPlayer.AddPlayFabDisplayName(result.DisplayName);
-	}
-
-	public void UpdateUserData(Dictionary<string, string> data, UserDataPermission permission)
-	{
-		if (!this.initialized)
-		{
-			return;
-		}
-		base.StartCoroutine(this.UpdateUserDataInChunks(data, permission));
-	}
-
-	private IEnumerator UpdateUserDataInChunks(Dictionary<string, string> data, UserDataPermission permission)
-	{
-		this.AddToPendingCloudCache(data, permission);
-		if (this.IsSendingChunkCache || this.waitingForMoreData)
-		{
-			if (this.waitingForMoreData)
-			{
-				this.waitForSeconds = 2f;
-			}
-			yield break;
-		}
-		this.waitingForMoreData = true;
-		this.waitForSeconds = 2f;
-		while (this.waitForSeconds > 0f)
-		{
-			this.waitForSeconds -= GameTime.RealTimeDelta;
-			yield return null;
-		}
-		this.waitingForMoreData = false;
-		EventManager.Send(new PlayFabEvent(PlayFabEvent.Type.UserDataUploadStarted));
-		UserDataPermission sendPermission = UserDataPermission.Private;
-		while (this.Initialized && this.UpdateDictionaryChunk(10, sendPermission))
-		{
-			while (this.IsSendingChunkCache)
-			{
-				yield return null;
-			}
-			if (sendPermission == UserDataPermission.Private)
-			{
-				sendPermission = UserDataPermission.Public;
-			}
-			else
-			{
-				sendPermission = UserDataPermission.Private;
-			}
-		}
-		EventManager.Send(new PlayFabEvent(PlayFabEvent.Type.UserDataUploadEnded));
-		yield break;
-	}
-
-	private bool UpdateDictionaryChunk(int maxChunkSize, UserDataPermission newPermission)
-	{
-		if (this.IsSendingChunkCache)
-		{
-			if (this.sendCache.Count == 0)
-			{
-				this.IsSendingChunkCache = false;
-			}
-			return this.pendingCloudData.Count > 0;
-		}
-		this.sendCachePermission = newPermission;
-		this.IsSendingChunkCache = true;
-		this.sendCache.Clear();
-		Dictionary<string, PendingData>.KeyCollection keys = this.pendingCloudData.Keys;
-		string[] array = new string[this.pendingCloudData.Count];
-		keys.CopyTo(array, 0);
-		for (int i = 0; i < array.Length; i++)
-		{
-			if (i >= maxChunkSize || this.pendingCloudData[array[i]].Permission != this.sendCachePermission)
-			{
-				break;
-			}
-			this.sendCache.Add(array[i], this.pendingCloudData[array[i]].Data);
-			this.pendingCloudData.Remove(array[i]);
-		}
-		if (this.sendCache.Count > 0)
-		{
-			UpdateUserDataRequest request = new UpdateUserDataRequest
-			{
-				Data = this.sendCache,
-				Permission = new UserDataPermission?(this.sendCachePermission)
-			};
-			PlayFabClientAPI.UpdateUserData(request, new Action<UpdateUserDataResult>(this.OnUserDataUpdated), new Action<PlayFabError>(this.OnUserDataUpdateError), null, null);
-		}
-		else
-		{
-			this.IsSendingChunkCache = false;
-		}
-		return this.pendingCloudData.Count > 0;
-	}
-
-	private void AddToPendingCloudCache(Dictionary<string, string> data, UserDataPermission permission)
-	{
-		if (this.pendingCloudData == null)
-		{
-			this.pendingCloudData = new Dictionary<string, PendingData>();
-		}
-		foreach (KeyValuePair<string, string> keyValuePair in data)
-		{
-			if (this.pendingCloudData.ContainsKey(keyValuePair.Key))
-			{
-				this.pendingCloudData[keyValuePair.Key].SetData(keyValuePair.Value, permission);
-			}
-			else
-			{
-				this.pendingCloudData.Add(keyValuePair.Key, new PendingData(keyValuePair.Value, permission));
-			}
-		}
-	}
-
-	private void OnUserDataUpdated(UpdateUserDataResult result)
-	{
-		if (this.Initialized)
-		{
-			this.IsSendingChunkCache = false;
-			this.sendCache.Clear();
-		}
-	}
-
-	private void OnUserDataUpdateError(PlayFabError error)
-	{
-		if (this.sendCache != null && this.sendCache.Count > 0)
-		{
-			this.AddToPendingCloudCache(this.sendCache, this.sendCachePermission);
-			this.sendCache.Clear();
-		}
-		base.StartCoroutine(this.WaitAndResend());
-	}
-
-	private IEnumerator WaitAndResend()
-	{
-		float seconds = 10f;
-		while (seconds > 0f)
-		{
-			seconds -= GameTime.RealTimeDelta;
-			yield return null;
-		}
-		this.IsSendingChunkCache = false;
-		yield break;
-	}
-
-	private void OnError(PlayFabError error)
-	{
-	}
-
-	private void OnSuccess(PlayFabResultCommon result)
-	{
-	}
-
 	[SerializeField]
 	private string productionTitleID = "27DC";
 
@@ -352,54 +175,5 @@ public class PlayFabManager : Singleton<PlayFabManager>
 
 	private bool initialized;
 
-	private UserDataPermission sendCachePermission;
-
-	private Dictionary<string, string> sendCache;
-
-	private Dictionary<string, PendingData> pendingCloudData;
-
 	public Action<string, string> OnLogin;
-
-	private bool waitingForMoreData;
-
-	private float waitForSeconds = 2f;
-
-	public enum SyncType
-	{
-		None,
-		IntArray,
-		Base64String,
-		Base64StringArray
-	}
-
-	public class DeltaData
-	{
-		public DeltaData(string data, SyncType syncType)
-		{
-			this.Data = data;
-			this.DataSyncType = syncType;
-		}
-
-		public string Data { get; private set; }
-
-		public SyncType DataSyncType { get; private set; }
-	}
-
-	private class PendingData
-	{
-		public PendingData(string data, UserDataPermission permission)
-		{
-			this.SetData(data, permission);
-		}
-
-		public string Data { get; private set; }
-
-		public UserDataPermission Permission { get; private set; }
-
-		public void SetData(string data, UserDataPermission permission)
-		{
-			this.Data = data;
-			this.Permission = permission;
-		}
-	}
 }

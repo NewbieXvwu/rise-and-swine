@@ -16,36 +16,6 @@ public class PlayFabLeaderboard : MonoBehaviour
 		return PlayFabLeaderboard.Leaderboard.CakeRaceCupA;
 	}
 
-	public void AddScore(Leaderboard board, int score, Action<UpdatePlayerStatisticsResult> cb, Action<PlayFabError> errorCb)
-	{
-		StatisticUpdate item = new StatisticUpdate
-		{
-			StatisticName = PlayFabLeaderboard.GetBoardName(board, false),
-			Value = score
-		};
-		UpdatePlayerStatisticsRequest request = new UpdatePlayerStatisticsRequest
-		{
-			Statistics = new List<StatisticUpdate>
-			{
-				item
-			}
-		};
-		PlayFabClientAPI.UpdatePlayerStatistics(request, cb, errorCb, null, null);
-	}
-
-	public void AddScore(Leaderboard board, int score)
-	{
-		this.AddScore(board, score, new Action<UpdatePlayerStatisticsResult>(this.OnAddScoreSuccess), new Action<PlayFabError>(this.OnAddScoreError));
-	}
-
-	private void OnAddScoreSuccess(UpdatePlayerStatisticsResult result)
-	{
-	}
-
-	private void OnAddScoreError(PlayFabError error)
-	{
-	}
-
 	public void GetScore(Leaderboard board, Action<GetPlayerStatisticsResult> cb, Action<PlayFabError> errorCb)
 	{
 		StatisticUpdate statisticUpdate = new StatisticUpdate();
