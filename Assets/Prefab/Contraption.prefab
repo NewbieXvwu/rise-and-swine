@@ -24,12 +24,13 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1031959943552584}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 2.831323, y: 19.35337, z: 10.46076}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &114163753857462560
 MonoBehaviour:
@@ -46,3 +47,8 @@ MonoBehaviour:
   m_cameraTarget: {fileID: 0}
   m_pig: {fileID: 0}
   m_enginesAmount: 0
+  m_jointDetached: 0
+  m_currentGlue: 0
+  m_hasSuperMagnet: 0
+  m_hasTurboCharge: 0
+  m_hasNightVision: 0

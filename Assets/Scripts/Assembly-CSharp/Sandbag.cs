@@ -66,8 +66,8 @@ public class Sandbag : BasePart
 			base.rigidbody = base.gameObject.AddComponent<Rigidbody>();
 		}
 		base.rigidbody.mass = this.m_mass;
-		base.rigidbody.drag = 1f;
-		base.rigidbody.angularDrag = 10f;
+		base.rigidbody.linearDamping = 1f;
+		base.rigidbody.angularDamping = 10f;
 		base.rigidbody.constraints = (RigidbodyConstraints)56;
 		if (this.m_connectedPart)
 		{

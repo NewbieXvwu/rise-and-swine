@@ -1931,7 +1931,7 @@ public class Contraption : WPFMonoBehaviour
         this.m_jointDetached >>= 1;
         if (this.m_pig != null)
         {
-            if (this.m_pig.rigidbody.velocity.magnitude < 0.2f)
+            if (this.m_pig.rigidbody.linearVelocity.magnitude < 0.2f)
             {
                 this.m_stopTimer += Time.deltaTime;
             }

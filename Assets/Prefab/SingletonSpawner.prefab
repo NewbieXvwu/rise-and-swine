@@ -24,12 +24,13 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1209647188101178}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &114346300641634211
 MonoBehaviour:
@@ -44,36 +45,26 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_platformSingletons:
-  - platforms: 000000000100000005000000
-    singleton: {fileID: 1875469945980329, guid: 87f883c80c4c22a34bc0c215f2a0c1d2,
-      type: 3}
-  - platforms: 000000000100000005000000
-    singleton: {fileID: 1339581412702681, guid: 7246ea46be0c438b432b1d81d683d1cb,
-      type: 3}
-  - platforms: 00000000
-    singleton: {fileID: 1828283935284296, guid: 8521902550f847ab482c260997a828a0,
-      type: 3}
-  - platforms: 00000000
-    singleton: {fileID: 1839078755916108, guid: 778973e669b94680413797f09df3434c,
-      type: 3}
-  - platforms: 02000000
-    singleton: {fileID: 1647089105227813, guid: 50879702d96bc3994cb08006850a8a37,
-      type: 3}
-  - platforms: 02000000
-    singleton: {fileID: 1003855045099876, guid: a4462998a6a36cbb4c89d37a1d237e4c,
-      type: 3}
-  - platforms: 01000000
-    singleton: {fileID: 1235751572096289, guid: d991b15bbf6f18b54aa109e4b7bc5220,
-      type: 3}
-  - platforms: 0000000001000000
-    singleton: {fileID: 1378047639872964, guid: 78165b4888ceb1814166abb8454e9395,
-      type: 3}
-  - platforms: 0000000001000000
-    singleton: {fileID: 1201587426226787, guid: f0f163b39d26cd9241daac80ae6fc79a,
-      type: 3}
-  - platforms: 0000000001000000
-    singleton: {fileID: 1339637025689374, guid: d3537e440434edbb4c9af32d5381d072,
-      type: 3}
+  - platforms: 000000000100000005000000i
+    singleton: {fileID: 1875469945980329, guid: 87f883c80c4c22a34bc0c215f2a0c1d2, type: 3}
+  - platforms: 000000000100000005000000i
+    singleton: {fileID: 1339581412702681, guid: 7246ea46be0c438b432b1d81d683d1cb, type: 3}
+  - platforms: 00000000i
+    singleton: {fileID: 1828283935284296, guid: 8521902550f847ab482c260997a828a0, type: 3}
+  - platforms: 00000000i
+    singleton: {fileID: 1839078755916108, guid: 778973e669b94680413797f09df3434c, type: 3}
+  - platforms: 02000000i
+    singleton: {fileID: 1647089105227813, guid: 50879702d96bc3994cb08006850a8a37, type: 3}
+  - platforms: 02000000i
+    singleton: {fileID: 1003855045099876, guid: a4462998a6a36cbb4c89d37a1d237e4c, type: 3}
+  - platforms: 01000000i
+    singleton: {fileID: 1235751572096289, guid: d991b15bbf6f18b54aa109e4b7bc5220, type: 3}
+  - platforms: 0000000001000000i
+    singleton: {fileID: 1378047639872964, guid: 78165b4888ceb1814166abb8454e9395, type: 3}
+  - platforms: 0000000001000000i
+    singleton: {fileID: 1201587426226787, guid: f0f163b39d26cd9241daac80ae6fc79a, type: 3}
+  - platforms: 0000000001000000i
+    singleton: {fileID: 1339637025689374, guid: d3537e440434edbb4c9af32d5381d072, type: 3}
   m_commonSingletons:
   - {fileID: 1583279984661014, guid: bfb81bad87b868b14f5bf29fba8e176c, type: 3}
   - {fileID: 1844482152914794, guid: 8a606db6ace058b5409e0604aa4cb6d7, type: 3}

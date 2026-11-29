@@ -64,7 +64,7 @@ case "${1:-}" in
                 fi
             fi
         elif [[ -n "${UNITY_LICENSE:-}" ]]; then
-            mode=file
+            mode="file"
             license_file="$RUNNER_TEMP/Unity_lic.ulf"
             printf '%s' "$UNITY_LICENSE" >"$license_file"
             "$editor" -batchmode -nographics -quit -logFile - -manualLicenseFile "$license_file" \
@@ -88,7 +88,7 @@ case "${1:-}" in
             ios) target=iOS method=IosReleaseBuild.Build ;;
             *) echo "Unknown build target: $2" >&2; exit 2 ;;
         esac
-        "$editor" -batchmode -nographics -quit -accept-apiupdate -logFile - \
+        "$editor" -batchmode -nographics -quit -logFile - \
             -projectPath "$PWD" -buildTarget "$target" -executeMethod "$method"
         ;;
     xcode-ios)

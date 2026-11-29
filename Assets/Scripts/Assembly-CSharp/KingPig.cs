@@ -34,8 +34,8 @@ public class KingPig : BasePart
 
 	public override void Initialize()
 	{
-		base.rigidbody.drag = 0.5f;
-		base.rigidbody.angularDrag = 1f;
+		base.rigidbody.linearDamping = 0.5f;
+		base.rigidbody.angularDamping = 1f;
 	}
 
 	public override void OnCollisionEnter(Collision collision)
@@ -154,7 +154,7 @@ public class KingPig : BasePart
 
 	private Pig.Expressions SelectExpression()
 	{
-		Vector3 velocity = base.rigidbody.velocity;
+		Vector3 velocity = base.rigidbody.linearVelocity;
 		Pig.Expressions result = Pig.Expressions.Normal;
 		if (Time.time > this.m_expressionSetTime + 1f)
 		{

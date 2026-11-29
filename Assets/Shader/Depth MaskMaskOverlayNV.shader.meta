@@ -1,10 +1,10 @@
 fileFormatVersion: 2
 guid: c822d7e08e07ce83430eca04fc968787
-timeCreated: 1569616952
-licenseType: Free
-NativeFormatImporter:
+ShaderImporter:
   externalObjects: {}
-  mainObjectFileID: 4800000
-  userData:
-  assetBundleName:
-  assetBundleVariant:
+  defaultTextures: []
+  nonModifiableTextures: []
+  ignoreFastBuildMode: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -19,7 +19,7 @@ public class Hook : MonoBehaviour
 
 	private void FixedUpdate()
 	{
-		float num = this.m_rigidbody.velocity.magnitude * Time.fixedDeltaTime;
+		float num = this.m_rigidbody.linearVelocity.magnitude * Time.fixedDeltaTime;
 		if (num > 0.1f)
 		{
 			Ray ray = new Ray(base.transform.position, base.transform.right);
@@ -29,7 +29,7 @@ public class Hook : MonoBehaviour
 			{
 				base.transform.parent = null;
 				this.attachType = Hook.AttachType.Dynamic;
-				this.m_rigidbody.velocity = Vector3.zero;
+				this.m_rigidbody.linearVelocity = Vector3.zero;
 				this.m_rigidbody.angularVelocity = Vector3.zero;
 				base.transform.position = raycastHit.point;
 				if (raycastHit.rigidbody != null)
@@ -90,7 +90,7 @@ public class Hook : MonoBehaviour
 				this.m_rigidbody.constraints = RigidbodyConstraints.FreezeAll;
 				this.attachType = Hook.AttachType.Static;
 			}
-			this.m_rigidbody.velocity = Vector3.zero;
+			this.m_rigidbody.linearVelocity = Vector3.zero;
 			this.m_rigidbody.angularVelocity = Vector3.zero;
 			if (coll.contacts.Length > 0)
 			{

@@ -3,14 +3,15 @@
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
-  m_PrefabParentObject: {fileID: 0}
-  m_PrefabInternal: {fileID: 0}
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 60336e2a84bafaaf49d6a7ff2cdcc47e, type: 3}
   m_Name: WhenPigsFly_SkeletonData
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   atlasAssets:
   - {fileID: 11400000, guid: 6585299c76f2b3904557b057a648bb5a, type: 2}
   scale: 0.01

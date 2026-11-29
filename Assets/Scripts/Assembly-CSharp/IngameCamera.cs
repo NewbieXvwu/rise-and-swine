@@ -484,7 +484,7 @@ public class IngameCamera : WPFMonoBehaviour
 		}
 		else
 		{
-			a = position + Vector3.ClampMagnitude(this.CameraTargetBody(WPFMonoBehaviour.levelManager.ContraptionRunning.m_cameraTarget).velocity * 1.5f, 20f) - (currentPos - this.panPosition);
+			a = position + Vector3.ClampMagnitude(this.CameraTargetBody(WPFMonoBehaviour.levelManager.ContraptionRunning.m_cameraTarget).linearVelocity * 1.5f, 20f) - (currentPos - this.panPosition);
 		}
 		currentPos += a * GameTime.DeltaTime;
 		if (this.isPanning || this.m_panningSpeed > 10f || flag0)
