@@ -67,7 +67,7 @@ TextureImporter:
   serializedVersion: 9
   mipmaps:
     mipMapMode: 0
-    enableMipMap: 0
+    enableMipMap: 1
     sRGBTexture: 0
     linearTexture: 0
     fadeOut: 0
@@ -89,10 +89,10 @@ TextureImporter:
   cubemapConvolution: 0
   seamlessCubemap: 0
   textureFormat: 47
-  maxTextureSize: 2048
+  maxTextureSize: 64
   textureSettings:
     serializedVersion: 2
-    filterMode: 1
+    filterMode: 2
     aniso: 1
     mipBias: 0
     wrapU: 1
@@ -106,7 +106,7 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 1.212121
+  spritePixelsToUnits: 2.424242
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -121,7 +121,7 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 2
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 2048
+    maxTextureSize: 64
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 1
@@ -130,6 +130,50 @@ TextureImporter:
     allowsAlphaSplitting: 0
     overridden: 0
     androidETC2FallbackOverride: 0
+  - serializedVersion: 2
+    buildTarget: Standalone
+    maxTextureSize: 64
+    resizeAlgorithm: 0
+    textureFormat: 29
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 1
+    allowsAlphaSplitting: 0
+    overridden: 1
+    androidETC2FallbackOverride: 0
+  - serializedVersion: 2
+    buildTarget: iPhone
+    maxTextureSize: 64
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    androidETC2FallbackOverride: 0
+  - serializedVersion: 2
+    buildTarget: Android
+    maxTextureSize: 64
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    androidETC2FallbackOverride: 0
+  - serializedVersion: 2
+    buildTarget: WebGL
+    maxTextureSize: 64
+    resizeAlgorithm: 0
+    textureFormat: 29
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 1
+    allowsAlphaSplitting: 0
+    overridden: 1
+    androidETC2FallbackOverride: 0
   spriteSheet:
     serializedVersion: 2
     sprites:
@@ -137,10 +181,10 @@ TextureImporter:
       name: Locked_achievement
       rect:
         serializedVersion: 2
-        x: 27.72727
-        y: 0.03030303
-        width: 3.878788
-        height: 3.878788
+        x: 55.45454
+        y: 0.06060606
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -161,10 +205,10 @@ TextureImporter:
       name: 01_ground_hog_day
       rect:
         serializedVersion: 2
-        x: 0.03030303
-        y: 27.84849
-        width: 3.939394
-        height: 3.939394
+        x: 0.06060606
+        y: 55.69698
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -185,10 +229,10 @@ TextureImporter:
       name: 02_when_pigs_fly
       rect:
         serializedVersion: 2
-        x: 0.03030303
-        y: 23.84849
-        width: 3.939394
-        height: 3.939394
+        x: 0.06060606
+        y: 47.69698
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -209,10 +253,10 @@ TextureImporter:
       name: 03_well_grounded
       rect:
         serializedVersion: 2
-        x: 0.03030303
-        y: 19.84849
-        width: 3.939394
-        height: 3.939394
+        x: 0.06060606
+        y: 39.69698
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -239,10 +283,10 @@ TextureImporter:
       name: 04_born_to_be_airborne
       rect:
         serializedVersion: 2
-        x: 0.03030303
-        y: 15.84848
-        width: 3.939394
-        height: 3.939394
+        x: 0.06060606
+        y: 31.69696
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -269,10 +313,10 @@ TextureImporter:
       name: 05_ground_breaker
       rect:
         serializedVersion: 2
-        x: 0.03030303
-        y: 11.84848
-        width: 3.939394
-        height: 3.939394
+        x: 0.06060606
+        y: 23.69696
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -299,10 +343,10 @@ TextureImporter:
       name: 07_junior_wrecker
       rect:
         serializedVersion: 2
-        x: 0.03030303
-        y: 7.848485
-        width: 3.939394
-        height: 3.939394
+        x: 0.06060606
+        y: 15.696970
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -323,10 +367,10 @@ TextureImporter:
       name: 08_qualified_wrecker
       rect:
         serializedVersion: 2
-        x: 0.03030303
-        y: 3.848485
-        width: 3.939394
-        height: 3.939394
+        x: 0.06060606
+        y: 7.696970
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -354,10 +398,10 @@ TextureImporter:
       name: 09_veteran_wrecker
       rect:
         serializedVersion: 2
-        x: 4.030303
-        y: 27.84849
-        width: 3.939394
-        height: 3.939394
+        x: 8.060606
+        y: 55.69698
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -384,10 +428,10 @@ TextureImporter:
       name: 10_pigshaw
       rect:
         serializedVersion: 2
-        x: 8.030303
-        y: 27.84849
-        width: 3.939394
-        height: 3.939394
+        x: 16.060606
+        y: 55.69698
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -415,10 +459,10 @@ TextureImporter:
       name: 11_hogffeur
       rect:
         serializedVersion: 2
-        x: 12.0303
-        y: 27.84849
-        width: 3.939394
-        height: 3.939394
+        x: 24.0606
+        y: 55.69698
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -446,10 +490,10 @@ TextureImporter:
       name: 12_think_inside_the_box
       rect:
         serializedVersion: 2
-        x: 16.0303
-        y: 27.84849
-        width: 3.939394
-        height: 3.939394
+        x: 32.0606
+        y: 55.69698
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -476,10 +520,10 @@ TextureImporter:
       name: 13_think_outside_the_box
       rect:
         serializedVersion: 2
-        x: 20.0303
-        y: 27.84849
-        width: 3.939394
-        height: 3.939394
+        x: 40.0606
+        y: 55.69698
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -505,10 +549,10 @@ TextureImporter:
       name: 14_literate_a
       rect:
         serializedVersion: 2
-        x: 24.0303
-        y: 27.84849
-        width: 3.939394
-        height: 3.939394
+        x: 48.0606
+        y: 55.69698
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -534,10 +578,10 @@ TextureImporter:
       name: 14_literate_b
       rect:
         serializedVersion: 2
-        x: 28.0303
-        y: 27.84849
-        width: 3.939394
-        height: 3.939394
+        x: 56.0606
+        y: 55.69698
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -562,10 +606,10 @@ TextureImporter:
       name: 15_boom_boom_i
       rect:
         serializedVersion: 2
-        x: 4.030303
-        y: 23.84849
-        width: 3.939394
-        height: 3.939394
+        x: 8.060606
+        y: 47.69698
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -592,10 +636,10 @@ TextureImporter:
       name: 16_boom_boom_ii
       rect:
         serializedVersion: 2
-        x: 4.030303
-        y: 19.84849
-        width: 3.939394
-        height: 3.939394
+        x: 8.060606
+        y: 39.69698
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -622,10 +666,10 @@ TextureImporter:
       name: 17_boom_boom_iii
       rect:
         serializedVersion: 2
-        x: 4.030303
-        y: 15.84848
-        width: 3.939394
-        height: 3.939394
+        x: 8.060606
+        y: 31.69696
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -652,10 +696,10 @@ TextureImporter:
       name: 18_complex_complex
       rect:
         serializedVersion: 2
-        x: 4.030303
-        y: 11.84848
-        width: 3.939394
-        height: 3.939394
+        x: 8.060606
+        y: 23.69696
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -682,10 +726,10 @@ TextureImporter:
       name: 19_skilled_pilot
       rect:
         serializedVersion: 2
-        x: 4.030303
-        y: 7.848485
-        width: 3.939394
-        height: 3.939394
+        x: 8.060606
+        y: 15.696970
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -712,10 +756,10 @@ TextureImporter:
       name: 20_poppers_theory_i
       rect:
         serializedVersion: 2
-        x: 4.030303
-        y: 3.848485
-        width: 3.939394
-        height: 3.939394
+        x: 8.060606
+        y: 7.696970
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -741,10 +785,10 @@ TextureImporter:
       name: 21_poppers_theory_ii
       rect:
         serializedVersion: 2
-        x: 8.030303
-        y: 23.84849
-        width: 3.939394
-        height: 3.939394
+        x: 16.060606
+        y: 47.69698
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -769,10 +813,10 @@ TextureImporter:
       name: 22_poppers_theory_iii
       rect:
         serializedVersion: 2
-        x: 12.0303
-        y: 23.84849
-        width: 3.939394
-        height: 3.939394
+        x: 24.0606
+        y: 47.69698
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -797,10 +841,10 @@ TextureImporter:
       name: 23_porcine_cannonball
       rect:
         serializedVersion: 2
-        x: 16.0303
-        y: 23.84849
-        width: 3.939394
-        height: 3.939394
+        x: 32.0606
+        y: 47.69698
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -825,10 +869,10 @@ TextureImporter:
       name: 24_tourist_i
       rect:
         serializedVersion: 2
-        x: 20.0303
-        y: 23.90909
-        width: 3.878788
-        height: 3.878788
+        x: 40.0606
+        y: 47.81818
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -853,10 +897,10 @@ TextureImporter:
       name: 25_tourist_ii
       rect:
         serializedVersion: 2
-        x: 23.9697
-        y: 23.90909
-        width: 3.878788
-        height: 3.878788
+        x: 47.9394
+        y: 47.81818
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -881,10 +925,10 @@ TextureImporter:
       name: 26_tourist_iii
       rect:
         serializedVersion: 2
-        x: 27.90909
-        y: 23.90909
-        width: 3.878788
-        height: 3.878788
+        x: 55.81818
+        y: 47.81818
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -909,10 +953,10 @@ TextureImporter:
       name: 27_crash_course
       rect:
         serializedVersion: 2
-        x: 20.0303
-        y: 19.90909
-        width: 3.939394
-        height: 3.939394
+        x: 40.0606
+        y: 39.81818
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -933,10 +977,10 @@ TextureImporter:
       name: 28_brush
       rect:
         serializedVersion: 2
-        x: 24.0303
-        y: 19.9697
-        width: 3.878788
-        height: 3.878788
+        x: 48.0606
+        y: 39.9394
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -961,10 +1005,10 @@ TextureImporter:
       name: 29_is_it_secret
       rect:
         serializedVersion: 2
-        x: 27.9697
-        y: 19.9697
-        width: 3.878788
-        height: 3.878788
+        x: 55.9394
+        y: 39.9394
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -989,10 +1033,10 @@ TextureImporter:
       name: 30_rolling_low_i
       rect:
         serializedVersion: 2
-        x: 24.0303
-        y: 16.0303
-        width: 3.878788
-        height: 3.878788
+        x: 48.0606
+        y: 32.0606
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1017,10 +1061,10 @@ TextureImporter:
       name: 30_secret_admirer
       rect:
         serializedVersion: 2
-        x: 27.9697
-        y: 16.0303
-        width: 3.878788
-        height: 3.878788
+        x: 55.9394
+        y: 32.0606
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1045,10 +1089,10 @@ TextureImporter:
       name: 31_rolling_low_ii
       rect:
         serializedVersion: 2
-        x: 8.030303
-        y: 19.90909
-        width: 3.878788
-        height: 3.878788
+        x: 16.060606
+        y: 39.81818
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1073,10 +1117,10 @@ TextureImporter:
       name: 32_rolling_low_iii
       rect:
         serializedVersion: 2
-        x: 11.9697
-        y: 19.90909
-        width: 3.878788
-        height: 3.878788
+        x: 23.9394
+        y: 39.81818
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1101,10 +1145,10 @@ TextureImporter:
       name: 33_cannon_fodder
       rect:
         serializedVersion: 2
-        x: 15.90909
-        y: 19.90909
-        width: 3.878788
-        height: 3.878788
+        x: 31.81818
+        y: 39.81818
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1129,10 +1173,10 @@ TextureImporter:
       name: 34_ner_ner
       rect:
         serializedVersion: 2
-        x: 8.030303
-        y: 15.9697
-        width: 3.878788
-        height: 3.878788
+        x: 16.060606
+        y: 31.9394
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1157,10 +1201,10 @@ TextureImporter:
       name: 35_master_explorer
       rect:
         serializedVersion: 2
-        x: 11.9697
-        y: 15.9697
-        width: 3.878788
-        height: 3.878788
+        x: 23.9394
+        y: 31.9394
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1185,10 +1229,10 @@ TextureImporter:
       name: 36_flight_in_the_night
       rect:
         serializedVersion: 2
-        x: 15.90909
-        y: 15.90909
-        width: 3.939394
-        height: 3.939394
+        x: 31.81818
+        y: 31.81818
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1209,10 +1253,10 @@ TextureImporter:
       name: 37_the_great_escape
       rect:
         serializedVersion: 2
-        x: 19.90909
-        y: 15.90909
-        width: 3.939394
-        height: 3.939394
+        x: 39.81818
+        y: 31.81818
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1238,10 +1282,10 @@ TextureImporter:
       name: 38_heist_of_the_century
       rect:
         serializedVersion: 2
-        x: 8.030303
-        y: 11.9697
-        width: 3.939394
-        height: 3.939394
+        x: 16.060606
+        y: 23.9394
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1268,10 +1312,10 @@ TextureImporter:
       name: 41_sucker_punch
       rect:
         serializedVersion: 2
-        x: 23.90909
-        y: 12.09091
-        width: 3.878788
-        height: 3.878788
+        x: 47.81818
+        y: 24.18182
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1296,10 +1340,10 @@ TextureImporter:
       name: 42_spider_pig
       rect:
         serializedVersion: 2
-        x: 27.84849
-        y: 12.09091
-        width: 3.878788
-        height: 3.878788
+        x: 55.69698
+        y: 24.18182
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1324,10 +1368,10 @@ TextureImporter:
       name: 43_show_off
       rect:
         serializedVersion: 2
-        x: 12.0303
-        y: 11.9697
-        width: 3.878788
-        height: 3.878788
+        x: 24.0606
+        y: 23.9394
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1352,10 +1396,10 @@ TextureImporter:
       name: 44_feeder
       rect:
         serializedVersion: 2
-        x: 15.9697
-        y: 11.90909
-        width: 3.939394
-        height: 3.939394
+        x: 31.9394
+        y: 23.81818
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1380,10 +1424,10 @@ TextureImporter:
       name: 45_confectioner
       rect:
         serializedVersion: 2
-        x: 8.030303
-        y: 7.969697
-        width: 3.939394
-        height: 3.939394
+        x: 16.060606
+        y: 15.939394
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1410,10 +1454,10 @@ TextureImporter:
       name: 46_kings_favorite
       rect:
         serializedVersion: 2
-        x: 8.030303
-        y: 3.969697
-        width: 3.939394
-        height: 3.939394
+        x: 16.060606
+        y: 7.939394
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1439,10 +1483,10 @@ TextureImporter:
       name: 47_cake_walk
       rect:
         serializedVersion: 2
-        x: 8.030303
-        y: 0.03030303
-        width: 3.878788
-        height: 3.878788
+        x: 16.060606
+        y: 0.06060606
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1467,10 +1511,10 @@ TextureImporter:
       name: 48_super_charged
       rect:
         serializedVersion: 2
-        x: 11.9697
-        y: 0.03030303
-        width: 3.878788
-        height: 3.878788
+        x: 23.9394
+        y: 0.06060606
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1495,10 +1539,10 @@ TextureImporter:
       name: 49_indestructible
       rect:
         serializedVersion: 2
-        x: 12.0303
-        y: 8.030303
-        width: 3.878788
-        height: 3.878788
+        x: 24.0606
+        y: 16.060606
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1523,10 +1567,10 @@ TextureImporter:
       name: 50_chips_for_whips
       rect:
         serializedVersion: 2
-        x: 12.0303
-        y: 4.030303
-        width: 3.939394
-        height: 3.939394
+        x: 24.0606
+        y: 8.060606
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1551,10 +1595,10 @@ TextureImporter:
       name: 51_master_magnet
       rect:
         serializedVersion: 2
-        x: 19.9697
-        y: 11.9697
-        width: 3.878788
-        height: 3.878788
+        x: 39.9394
+        y: 23.9394
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1580,10 +1624,10 @@ TextureImporter:
       name: 52_swingin_piggies
       rect:
         serializedVersion: 2
-        x: 15.90909
-        y: 0.09090909
-        width: 3.878788
-        height: 3.878788
+        x: 31.81818
+        y: 0.18181818
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1608,10 +1652,10 @@ TextureImporter:
       name: 53_king_pig_of_the_jungle
       rect:
         serializedVersion: 2
-        x: 16.0303
-        y: 7.969697
-        width: 3.878788
-        height: 3.878788
+        x: 32.0606
+        y: 15.939394
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1636,10 +1680,10 @@ TextureImporter:
       name: 54_rise_and_swine
       rect:
         serializedVersion: 2
-        x: 19.84849
-        y: 3.969697
-        width: 3.939394
-        height: 3.939394
+        x: 39.69698
+        y: 7.939394
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1664,10 +1708,10 @@ TextureImporter:
       name: 55_early_pig
       rect:
         serializedVersion: 2
-        x: 19.9697
-        y: 7.969697
-        width: 3.939394
-        height: 3.939394
+        x: 39.9394
+        y: 15.939394
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1693,10 +1737,10 @@ TextureImporter:
       name: 56_hog_of_the_morning
       rect:
         serializedVersion: 2
-        x: 23.84849
-        y: 3.969697
-        width: 3.939394
-        height: 3.939394
+        x: 47.69698
+        y: 7.939394
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1721,10 +1765,10 @@ TextureImporter:
       name: 57_pumpkin_chariot
       rect:
         serializedVersion: 2
-        x: 19.84849
-        y: 0.03030303
-        width: 3.878788
-        height: 3.878788
+        x: 39.69698
+        y: 0.06060606
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1749,10 +1793,10 @@ TextureImporter:
       name: 58_sweet_nightmares
       rect:
         serializedVersion: 2
-        x: 23.9697
-        y: 8.090909
-        width: 3.939394
-        height: 3.939394
+        x: 47.9394
+        y: 16.181818
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1778,10 +1822,10 @@ TextureImporter:
       name: 59_ham_helsing
       rect:
         serializedVersion: 2
-        x: 27.9697
-        y: 8.090909
-        width: 3.939394
-        height: 3.939394
+        x: 55.9394
+        y: 16.181818
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1807,10 +1851,10 @@ TextureImporter:
       name: 60_boar_of_the_undead
       rect:
         serializedVersion: 2
-        x: 27.84849
-        y: 4.090909
-        width: 3.939394
-        height: 3.939394
+        x: 55.69698
+        y: 8.181818
+        width: 7.878788
+        height: 7.878788
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1837,10 +1881,10 @@ TextureImporter:
       name: 61_mega_master_explorer
       rect:
         serializedVersion: 2
-        x: 23.78788
-        y: 0.03030303
-        width: 3.878788
-        height: 3.878788
+        x: 47.57576
+        y: 0.06060606
+        width: 7.757576
+        height: 7.757576
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
