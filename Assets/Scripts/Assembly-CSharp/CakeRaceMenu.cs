@@ -926,10 +926,20 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	private void AddReadOnlyNotice()
 	{
-		if (this.readOnlyNotice == null && this.daysLeftLabel != null && this.daysLeftLabel.Length > 0)
+		if (this.readOnlyNotice != null || this.daysLeftLabel == null || this.daysLeftLabel.Length == 0)
 		{
-			this.readOnlyNotice = OnlineNotice.Add(this.daysLeftLabel[0], -1.6f, 0.3f);
+			return;
 		}
+		// Centred above the StartRace button, not under the small days-left
+		// banner at the left edge. The clone keeps the days-left font size
+		// (0.2 character size at 0.45 scale), which matches the button labels.
+		Vector3 position = new Vector3(0f, -2.1f, -10f);
+		Transform startRace = base.transform.Find("StartRace");
+		if (startRace != null)
+		{
+			position = startRace.localPosition + new Vector3(0f, 1.35f, 0f);
+		}
+		this.readOnlyNotice = OnlineNotice.Add(this.daysLeftLabel[0], base.transform, position, new Vector3(0.45f, 0.45f, 1f));
 	}
 
 	public static PlayFabLeaderboard.Leaderboard GetCurrentLeaderboardCup()
