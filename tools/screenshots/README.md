@@ -16,15 +16,21 @@ targets in order; `-rs-capture-list` writes their ids to `targets.txt`:
 
 | Id | What |
 |---|---|
-| `ui/splash` | the splash screen, 3 frames after start-up |
+| `ui/splash` | the splash screen, as early as it is up (a failure if the game has already left it) |
 | `ui/main_menu`, `ui/settings_panel` | the main menu, then the settings panel (UI Toolkit) over it |
 | `ui/episode_selection`, `ui/level_selection/<scene>` | episode selection and every level selection page, sandbox and race included |
 | `ui/cake_race_menu`, `ui/cheats_panel` | the cake race menu and the cheats panel (UI Toolkit) |
 | `level/<episode scene>/<NN>` | every episode level's construction screen, once the preview has finished |
 | `level/sandbox/<id>`, `level/race/<id>` | the same for sandbox and race levels |
 | `<level id>/run` | 25 frames (0.5 s) after starting the level's own one-star blueprint, built by the auto-build |
+| `cutscene/<scene>` | every episode cutscene, 2 s in (drawn by a single Base camera) |
 
 Two window sizes by default: 1920x1080 and 1440x1080 (4:3).
+
+`capture.json` lists the shots the run was asked for (`expected`), the shots
+it could not take with the stage it stopped at and why (`failed`), and for
+each image the scene and level state of the captured frame and whether a wait
+timed out. Sound is muted and VSync is off while capturing.
 
 ## Determinism
 
@@ -70,7 +76,10 @@ python3 -I tools/screenshots/capture.py --app "Builds/capture/Rise and Swine Cap
 ```
 
 A full run (about 600 images per size) takes about 5 minutes per size in the
-Editor on an M-series Mac. Runs with different filters start from different
+Editor on an M-series Mac. The Editor capture and the capture player keep
+separate save data, so they can run at the same time. capture.py clears the
+output directory of an earlier run first and fails if the player exits with an
+error or without writing a new capture.json. Runs with different filters start from different
 save states, so compare runs that used the same filter.
 
 ## Comparing
@@ -84,6 +93,15 @@ python3 -I tools/screenshots/compare.py ~/rs-screenshots/birp-a/1920x1080 ~/rs-s
     --noise /tmp/noise-birp-1920/metrics.json /tmp/noise-urp-1920/metrics.json
 open /tmp/report-1920/report.html
 ```
+
+Both runs must have been taken the same way (capture mode, window size,
+graphics device and options); otherwise compare.py stops with exit code 2
+unless `--allow-settings-mismatch` is given (for example to compare RCAS on
+and off on purpose). A shot that either run was asked for but lacks fails,
+also when both lack it, with the stage each run stopped at. A pair is not
+comparable, and fails, when a wait timed out in either run or the scene or
+level state differs. A noise report must have been computed with the same
+`--pixel-threshold`.
 
 Per image: mean absolute difference (0-255, over all pixels and RGB channels),
 the share of pixels whose largest channel difference exceeds

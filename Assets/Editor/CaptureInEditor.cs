@@ -11,10 +11,10 @@ using UnityEngine;
 //
 //   unity command script eval 'return CaptureInEditor.Start("/tmp/shots", "1920x1080", "^ui/", "");' --project-path <project>
 //
-// While it runs, the product name and bundle identifier are switched to the
-// capture build's, so Play mode reads and writes its own save data, apart
-// from the save data other Editors of this project use. They are put back
-// when Play mode ends.
+// While it runs, the product name and bundle identifier are switched to ones
+// of its own, so Play mode reads and writes its own save data, apart from the
+// save data other Editors of this project and the capture player use. They
+// are put back when Play mode ends.
 [InitializeOnLoad]
 public static class CaptureInEditor
 {
@@ -75,8 +75,9 @@ public static class CaptureInEditor
         UnityEngine.Object playerSettings = PlayerSettingsObject();
         SessionState.SetString(SavedSettingsKey, EditorJsonUtility.ToJson(playerSettings));
         string identifier = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Standalone);
-        PlayerSettings.productName = CaptureBuild.ProductName;
-        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, identifier + CaptureBuild.IdentifierSuffix);
+        // Apart from the capture player's too, so both can run at once.
+        PlayerSettings.productName = CaptureBuild.ProductName + " (Editor)";
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, identifier + ".editor" + CaptureBuild.IdentifierSuffix);
     }
 
     private static void RestorePlayerSettings()

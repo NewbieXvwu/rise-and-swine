@@ -4,7 +4,7 @@
 Usage:
   python3 -I tools/screenshots/compare.py <baseline-dir> <candidate-dir> <report-dir>
       [--pixel-threshold 24] [--max-mean 1.0] [--max-percent 0.5] [--filter REGEX]
-      [--noise <metrics.json> ...]
+      [--noise <metrics.json> ...] [--allow-settings-mismatch]
 
 Both directories hold the PNGs and capture.json written by one capture run
 (one window size). For every image present in either run it computes:
@@ -14,15 +14,22 @@ Both directories hold the PNGs and capture.json written by one capture run
   --pixel-threshold;
 - max: the largest channel difference of any pixel.
 
-An image fails when mean > --max-mean or percent > --max-percent, or when it
-is missing from one run.
+An image fails when mean > --max-mean or percent > --max-percent. A shot
+also fails when either run was asked for it (capture.json "expected") but has
+no image, including when both runs lack it; the report gives the stage each
+run stopped at ("failed"). A pair whose level wait timed out in either run, or
+whose scene or level state differs, is not comparable and fails too.
+
+The two runs must have been taken the same way: same capture mode (screen or
+offscreen), window size, graphics device and graphics options. Otherwise the
+comparison stops (exit code 2) unless --allow-settings-mismatch is given.
 
 --noise takes the metrics.json of comparisons between two runs of the same
 build (the run-to-run noise: animations driven by real time, chaotic
 physics in the run frames); with several, the largest value per image
 counts. An image that differed there may differ by up to twice that much
 plus a small margin; it is then reported as "ok (noise)" instead of
-failing. The report directory gets report.md, report.html
+failing. A noise report computed with another --pixel-threshold is refused. The report directory gets report.md, report.html
 (baseline, candidate and diff side by side, worst first), metrics.json and
 one diff image per compared pair. The exit code is 1 if any image failed.
 
@@ -50,19 +57,44 @@ def median(values):
 
 
 def load_captures(directory):
-    """Returns {id: file} from capture.json, or from the PNGs on disk."""
+    """Returns ({id: capture entry}, run info) from capture.json, or the PNGs
+    on disk when there is no capture.json."""
     path = os.path.join(directory, "capture.json")
     if os.path.exists(path):
         with open(path, encoding="utf-8") as stream:
             data = json.load(stream)
-        return {entry["id"]: entry["file"] for entry in data["captures"]}, data
+        return {entry["id"]: entry for entry in data["captures"]}, data
     captures = {}
     for root, _, files in os.walk(directory):
         for name in files:
             if name.endswith(".png"):
                 file = os.path.relpath(os.path.join(root, name), directory)
-                captures[file[:-4]] = file
+                captures[file[:-4]] = {"id": file[:-4], "file": file}
     return captures, {}
+
+
+def failures(info):
+    """{shot id: "stage: reason"} from a run's "failed" list. Older runs
+    stored bare ids."""
+    result = {}
+    for entry in info.get("failed", []):
+        if isinstance(entry, str):
+            result[entry] = "failed"
+        else:
+            result[entry["id"]] = "%s: %s" % (entry.get("stage", "?"), entry.get("reason", "failed"))
+    return result
+
+
+# Run settings that must match for two runs to be comparable.
+RUN_SETTINGS = ("mode", "size", "graphicsDevice", "options")
+
+
+def settings_mismatch(baseline_info, candidate_info):
+    return [
+        "%s: %r vs %r" % (key, baseline_info.get(key), candidate_info.get(key))
+        for key in RUN_SETTINGS
+        if baseline_info.get(key) != candidate_info.get(key)
+    ]
 
 
 def read_rgb(path):
@@ -79,11 +111,17 @@ def diff_image(difference, path):
     Image.fromarray(rgb, "RGB").save(path, optimize=False, compress_level=3)
 
 
-def load_noise(paths):
+def load_noise(paths, pixel_threshold):
     noise = {}
     for path in paths or []:
         with open(path, encoding="utf-8") as stream:
             data = json.load(stream)
+        threshold = data.get("settings", {}).get("pixelThreshold")
+        if threshold != pixel_threshold:
+            raise SystemExit(
+                "%s was computed with --pixel-threshold %s, not %s; its percentages do not apply"
+                % (path, threshold, pixel_threshold)
+            )
         for r in data["results"]:
             if not r.get("mean"):
                 continue
@@ -95,11 +133,18 @@ def load_noise(paths):
     return noise
 
 
-def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, max_percent, pattern, noise_paths=None):
-    noise = load_noise(noise_paths)
+def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, max_percent, pattern,
+            noise_paths=None, allow_settings_mismatch=False):
+    noise = load_noise(noise_paths, pixel_threshold)
     baseline, baseline_info = load_captures(baseline_dir)
     candidate, candidate_info = load_captures(candidate_dir)
-    ids = sorted(set(baseline) | set(candidate))
+    mismatch = settings_mismatch(baseline_info, candidate_info)
+    if mismatch and not allow_settings_mismatch:
+        raise SystemExit("The runs were not taken the same way: " + "; ".join(mismatch))
+    expected = set(baseline_info.get("expected", [])) | set(candidate_info.get("expected", []))
+    failed_a = failures(baseline_info)
+    failed_b = failures(candidate_info)
+    ids = sorted(set(baseline) | set(candidate) | expected)
     if pattern:
         ids = [i for i in ids if re.search(pattern, i)]
     os.makedirs(os.path.join(report_dir, "diff"), exist_ok=True)
@@ -107,12 +152,20 @@ def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, 
     for capture_id in ids:
         result = {"id": capture_id, "status": "ok"}
         if capture_id not in baseline or capture_id not in candidate:
-            result["status"] = "missing in " + ("baseline" if capture_id not in baseline else "candidate")
+            sides = [side for side, shots in (("baseline", baseline), ("candidate", candidate)) if capture_id not in shots]
+            why = [
+                "%s %s" % (side, failed.get(capture_id, "no record"))
+                for side, shots, failed in (("baseline", baseline, failed_a), ("candidate", candidate, failed_b))
+                if capture_id not in shots
+            ]
+            result["status"] = "missing in %s (%s)" % (" and ".join(sides) if len(sides) == 1 else "both", "; ".join(why))
             result.update(mean=None, percent=None, max=None)
             results.append(result)
             continue
-        a_path = os.path.join(baseline_dir, baseline[capture_id])
-        b_path = os.path.join(candidate_dir, candidate[capture_id])
+        entry_a = baseline[capture_id]
+        entry_b = candidate[capture_id]
+        a_path = os.path.join(baseline_dir, entry_a["file"])
+        b_path = os.path.join(candidate_dir, entry_b["file"])
         result["baseline"] = os.path.abspath(a_path)
         result["candidate"] = os.path.abspath(b_path)
         a = read_rgb(a_path)
@@ -130,7 +183,16 @@ def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, 
         diff_name = capture_id.replace("/", "__") + ".png"
         diff_image(difference, os.path.join(report_dir, "diff", diff_name))
         result["diff"] = os.path.join("diff", diff_name)
-        if result["mean"] > max_mean or result["percent"] > max_percent:
+        not_comparable = [
+            "%s timed out" % side for side, entry in (("baseline", entry_a), ("candidate", entry_b)) if entry.get("timedOut")
+        ] + [
+            "%s %r vs %r" % (key, entry_a.get(key), entry_b.get(key))
+            for key in ("scene", "levelState")
+            if entry_a.get(key) != entry_b.get(key)
+        ]
+        if not_comparable:
+            result["status"] = "not comparable (%s)" % "; ".join(not_comparable)
+        elif result["mean"] > max_mean or result["percent"] > max_percent:
             floor = noise.get(capture_id)
             if floor and result["mean"] <= 2 * floor["mean"] + 0.1 and result["percent"] <= 2 * floor["percent"] + 0.1:
                 result["status"] = "ok (noise)"
@@ -166,6 +228,7 @@ def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, 
         "pixelThreshold": pixel_threshold,
         "maxMean": max_mean,
         "maxPercent": max_percent,
+        "settingsMismatch": mismatch,
         "noise": [os.path.abspath(p) for p in noise_paths] if noise_paths else None,
     }
     with open(os.path.join(report_dir, "metrics.json"), "w", encoding="utf-8") as stream:
@@ -191,6 +254,10 @@ def write_markdown(report_dir, settings, results):
         "- Thresholds: mean abs diff > %s or > %s%% of pixels differing by more than %d fails"
         % (settings["maxMean"], settings["maxPercent"], settings["pixelThreshold"])
         + ("; noise floor from %s" % ", ".join("`%s`" % p for p in settings["noise"]) if settings["noise"] else ""),
+    ]
+    if settings.get("settingsMismatch"):
+        lines.append("- **Taken differently** (--allow-settings-mismatch): " + "; ".join(settings["settingsMismatch"]))
+    lines += [
         "- %d images, %d compared, %d failed" % (len(results), len(compared), len(failed)),
     ]
     if settings.get("timing"):
@@ -259,11 +326,16 @@ def main():
     parser.add_argument("--max-percent", type=float, default=0.5)
     parser.add_argument("--filter", default=None)
     parser.add_argument("--noise", nargs="+", default=None)
+    parser.add_argument("--allow-settings-mismatch", action="store_true")
     args = parser.parse_args()
-    results, failed = compare(
-        args.baseline, args.candidate, args.report, args.pixel_threshold, args.max_mean, args.max_percent, args.filter,
-        args.noise,
-    )
+    try:
+        results, failed = compare(
+            args.baseline, args.candidate, args.report, args.pixel_threshold, args.max_mean, args.max_percent,
+            args.filter, args.noise, args.allow_settings_mismatch,
+        )
+    except SystemExit as error:
+        print(error, file=sys.stderr)
+        return 2
     print("%d images, %d failed; report: %s" % (len(results), len(failed), os.path.join(args.report, "report.md")))
     for r in failed[:20]:
         print("  %s: %s (mean %s, %s%% over)" % (r["id"], r["status"], fmt(r["mean"], 3), fmt(r["percent"], 3)))

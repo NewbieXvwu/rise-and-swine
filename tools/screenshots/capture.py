@@ -49,12 +49,28 @@ def play_mode(project):
         return None
 
 
+def clear_run(out):
+    """Removes what an earlier run left in its own output directory, so
+    nothing of it can pass for this run's result."""
+    for path in glob.glob(os.path.join(out, "**", "*.png"), recursive=True):
+        os.remove(path)
+    for name in ("capture.json", "player.log", "targets.txt"):
+        if os.path.exists(os.path.join(out, name)):
+            os.remove(os.path.join(out, name))
+
+
+def finished(out, started):
+    """True when this run wrote its capture.json."""
+    path = os.path.join(out, "capture.json")
+    return os.path.exists(path) and os.path.getmtime(path) >= started
+
+
 def capture_editor(project, out, size, pattern, extra, timeout):
     def quote(text):
         return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
-    if os.path.exists(os.path.join(out, "capture.json")):
-        os.remove(os.path.join(out, "capture.json"))
+    clear_run(out)
+    started = time.time()
     code = "return CaptureInEditor.Start(%s, %s, %s, %s);" % (quote(out), quote(size), quote(pattern or ""), quote(extra or ""))
     rc, stdout, stderr = unity(project, "command", "script", "eval", code, timeout=300)
     if rc != 0 or "started" not in stdout:
@@ -63,7 +79,7 @@ def capture_editor(project, out, size, pattern, extra, timeout):
     last = -1
     while True:
         time.sleep(10)
-        done = os.path.exists(os.path.join(out, "capture.json"))
+        done = finished(out, started)
         state = play_mode(project)
         count = count_pngs(out)
         if count != last:
@@ -75,7 +91,7 @@ def capture_editor(project, out, size, pattern, extra, timeout):
             unity(project, "command", "editor.playmode", "stop")
             sys.exit("Capture timed out after %d s (%d images)" % (timeout, count))
         # capture.json may have appeared since `done` was read.
-        done = os.path.exists(os.path.join(out, "capture.json"))
+        done = finished(out, started)
         if state == "stopped" and not done and time.time() - start > 60:
             sys.exit("Play mode stopped before the capture finished (%d images); see the Editor log." % count)
 
@@ -99,12 +115,17 @@ def capture_player(app, out, size, pattern, extra, timeout):
     if pattern:
         args += ["-rs-capture-filter", pattern]
     args += shlex.split(extra or "")
+    clear_run(out)
+    started = time.time()
     try:
-        subprocess.run(args, timeout=timeout, check=False)
+        result = subprocess.run(args, timeout=timeout, check=False)
     except subprocess.TimeoutExpired:
         sys.exit("Capture timed out after %d s (%d images)" % (timeout, count_pngs(out)))
-    if not os.path.exists(os.path.join(out, "capture.json")):
-        sys.exit("The player quit before the capture finished; see %s" % os.path.join(out, "player.log"))
+    log = os.path.join(out, "player.log")
+    if result.returncode != 0:
+        sys.exit("The player exited with code %d; see %s" % (result.returncode, log))
+    if not finished(out, started):
+        sys.exit("The player quit without finishing the capture; see %s" % log)
 
 
 def main():
