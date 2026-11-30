@@ -130,7 +130,7 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 				{
 					OnImageLoading();
 				}
-				goto IL_242;
+				break;
 			case DailyChallengeLoader.State.Error:
 				dailyImage.SetActive(false);
 				loadingImage.SetActive(false);
@@ -141,7 +141,7 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 				{
 					crateIcon.SetActive(false);
 				}
-				goto IL_242;
+				break;
 			case DailyChallengeLoader.State.Ready:
 				adButton.SetActive(true);
 				errorImage.SetActive(false);
@@ -157,26 +157,27 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 					OnImageReady();
 				}
 				OnImageReady = null;
-				goto IL_242;
+				break;
 			case DailyChallengeLoader.State.TimeOut:
 				if (gameObject.activeInHierarchy)
 				{
 					StartCoroutine(Retry());
 				}
 				break;
-			default:
-				goto IL_242;
 		}
-		dailyImage.SetActive(false);
-		loadingImage.SetActive(false);
-		collected.SetActive(false);
-		errorImage.SetActive(false);
-		hasImage = false;
-		if (crateIcon != null)
+		// None and TimeOut show no image; TimeOut has already started its retry.
+		if (state == DailyChallengeLoader.State.None || state == DailyChallengeLoader.State.TimeOut)
 		{
-			crateIcon.SetActive(false);
+			dailyImage.SetActive(false);
+			loadingImage.SetActive(false);
+			collected.SetActive(false);
+			errorImage.SetActive(false);
+			hasImage = false;
+			if (crateIcon != null)
+			{
+				crateIcon.SetActive(false);
+			}
 		}
-	IL_242:
 		loading = (state == DailyChallengeLoader.State.Loading);
 	}
 
