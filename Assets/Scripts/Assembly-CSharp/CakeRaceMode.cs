@@ -545,6 +545,9 @@ public class CakeRaceMode : GameMode
     private void StartRace()
     {
         this.IsRaceOn = true;
+        // A race that starts on Sunday and ends after midnight is still that
+        // week's race, so remember the week it began in.
+        this.m_raceStartWeek = CakeRaceMenu.LocalCakeRaceWeek();
         CakeRaceMode.CurrentReplay = new CakeRaceReplay(CakeRaceMode.cakeRaceInfo.Value.UniqueIdentifier, HatchManager.CurrentPlayer.PlayFabDisplayName, Singleton<PlayerProgress>.Instance.Level, this.HasKingsFavoritePart(), null);
         this.CurrentScore = 0;
         if (this.ScoreUpdated != null)
@@ -621,7 +624,7 @@ public class CakeRaceMode : GameMode
             {
                 GameProgress.SetInt("cake_race_total_wins", ++num, GameProgress.Location.Local);
                 GameProgress.SetInt(key2, ++num3, GameProgress.Location.Local);
-                CakeRaceMenu.RecordLocalWin(CakeRaceMenu.LocalCakeRaceWeek());
+                CakeRaceMenu.RecordLocalWin((this.m_raceStartWeek > 0) ? this.m_raceStartWeek : CakeRaceMenu.LocalCakeRaceWeek());
             }
             else
             {
@@ -975,6 +978,8 @@ public class CakeRaceMode : GameMode
     private const string BRANDED_REWARD_GIFT_TIME = "branded_reward_gift_time";
 
     private const string BRANDED_REWARD_COOLDOWN = "branded_reward_cooldown";
+
+    private int m_raceStartWeek;
 
     private static int currentRaceTrackIndex;
 
