@@ -125,45 +125,45 @@ public class Shop : WPFMonoBehaviour
 
 	private void UpdateBestPrices()
 	{
-		List<ShopRibbon> list = new List<ShopRibbon>();
-		Dictionary<string, string> values = Singleton<GameConfigurationManager>.Instance.GetValues("shop_ribbons");
-		if (values == null)
+		List<ShopRibbon> ribbons = new List<ShopRibbon>();
+		Dictionary<string, string> ribbonConfig = Singleton<GameConfigurationManager>.Instance.GetValues("shop_ribbons");
+		if (ribbonConfig == null)
 		{
 			return;
 		}
-		foreach (KeyValuePair<string, string> pair in values)
+		foreach (KeyValuePair<string, string> pair in ribbonConfig)
 		{
-			string[] array = pair.Key.Split(new char[]
+			string[] pathParts = pair.Key.Split(new char[]
 			{
 				'/'
 			});
-			if (array.Length >= 2)
+			if (pathParts.Length >= 2)
 			{
-				ShopRibbon shopRibbon = new ShopRibbon();
-				if (array[0].Equals("Android"))
+				ShopRibbon ribbon = new ShopRibbon();
+				if (pathParts[0].Equals("Android"))
 				{
-					shopRibbon.platform = RuntimePlatform.Android;
-					shopRibbon.itemId = string.Empty;
-					for (int i = 1; i < array.Length; i++)
+					ribbon.platform = RuntimePlatform.Android;
+					ribbon.itemId = string.Empty;
+					for (int i = 1; i < pathParts.Length; i++)
 					{
 						if (i > 1)
 						{
-							ShopRibbon shopRibbon2 = shopRibbon;
-							shopRibbon2.itemId += "/";
+							ShopRibbon ribbonWithSlash = ribbon;
+							ribbonWithSlash.itemId += "/";
 						}
-						ShopRibbon shopRibbon3 = shopRibbon;
-						shopRibbon3.itemId += array[i];
+						ShopRibbon ribbonWithPart = ribbon;
+						ribbonWithPart.itemId += pathParts[i];
 					}
-					int num;
-					if (int.TryParse(pair.Value, out num) && Enum.IsDefined(typeof(ShopRibbon.Ribbon), num))
+					int ribbonValue;
+					if (int.TryParse(pair.Value, out ribbonValue) && Enum.IsDefined(typeof(ShopRibbon.Ribbon), ribbonValue))
 					{
-						shopRibbon.ribbonType = (ShopRibbon.Ribbon)num;
-						list.Add(shopRibbon);
+						ribbon.ribbonType = (ShopRibbon.Ribbon)ribbonValue;
+						ribbons.Add(ribbon);
 					}
 				}
 			}
 		}
-		m_ribbons = list.ToArray();
+		m_ribbons = ribbons.ToArray();
 		UpdateRibbons();
 	}
 
@@ -201,24 +201,24 @@ public class Shop : WPFMonoBehaviour
 			return;
 		}
 		Transform price = infoData.transform.FindChildRecursively("Price");
-		Transform sale = infoData.transform.Find("Sale");
-		if (sale != null)
+		Transform saleTransform = infoData.transform.Find("Sale");
+		if (saleTransform != null)
 		{
-			sale.gameObject.SetActive(false);
+			saleTransform.gameObject.SetActive(false);
 		}
-		Vector3 offset = -Vector3.right * price.transform.localPosition.x;
-		Transform purchased = price.FindChildOrInstantiate("PurchasedIndicator", m_purchasedIndicator, price.transform.position + offset, price.transform.rotation);
-		Transform hideIfPurchased = infoData.transform.Find("HideIfPurchased");
-		Renderer infoRenderer = infoData.GetComponent<Renderer>();
-		if (infoRenderer != null)
+		Vector3 priceOffset = -Vector3.right * price.transform.localPosition.x;
+		Transform purchasedIndicator = price.FindChildOrInstantiate("PurchasedIndicator", m_purchasedIndicator, price.transform.position + priceOffset, price.transform.rotation);
+		Transform hideIfPurchasedTransform = infoData.transform.Find("HideIfPurchased");
+		Renderer priceInfoRenderer = infoData.GetComponent<Renderer>();
+		if (priceInfoRenderer != null)
 		{
-			Renderer[] purchasedRenderers = purchased.GetComponentsInChildren<Renderer>();
-			for (int i = 0; i < purchasedRenderers.Length; i++)
+			Renderer[] indicatorRenderers = purchasedIndicator.GetComponentsInChildren<Renderer>();
+			for (int i = 0; i < indicatorRenderers.Length; i++)
 			{
-				purchasedRenderers[i].sortingLayerID = infoRenderer.sortingLayerID;
+				indicatorRenderers[i].sortingLayerID = priceInfoRenderer.sortingLayerID;
 			}
 		}
-		purchased.gameObject.SetActive(false);
+		purchasedIndicator.gameObject.SetActive(false);
 		bool isPurchased = Singleton<ShopManager>.Instance.IsItemPurchased(infoData.purchaseItem);
 		Renderer[] priceRenderers = price.GetComponentsInChildren<Renderer>();
 		for (int j = 0; j < 2; j++)
@@ -231,31 +231,31 @@ public class Shop : WPFMonoBehaviour
 		if (isPurchased)
 		{
 			infoData.EnableCollider(false);
-			purchased.gameObject.SetActive(true);
-			if (hideIfPurchased != null)
+			purchasedIndicator.gameObject.SetActive(true);
+			if (hideIfPurchasedTransform != null)
 			{
-				hideIfPurchased.gameObject.SetActive(false);
+				hideIfPurchasedTransform.gameObject.SetActive(false);
 			}
-			Button button = infoData.GetComponent<Button>();
-			if (button != null)
+			Button priceButton = infoData.GetComponent<Button>();
+			if (priceButton != null)
 			{
-				Destroy(button);
+				Destroy(priceButton);
 			}
 		}
 		else if (!string.IsNullOrEmpty(formattedPrice))
 		{
 			infoData.EnableCollider(true);
-			TextMesh[] texts = price.GetComponentsInChildren<TextMesh>();
-			for (int k = 0; k < texts.Length; k++)
+			TextMesh[] priceTexts = price.GetComponentsInChildren<TextMesh>();
+			for (int k = 0; k < priceTexts.Length; k++)
 			{
 				if (k < priceRenderers.Length && priceRenderers[k] != null)
 				{
 					priceRenderers[k].enabled = infoData.doUpdatePrice;
 				}
-				if (infoData.doUpdatePrice && texts[k] != null)
+				if (infoData.doUpdatePrice && priceTexts[k] != null)
 				{
-					texts[k].text = formattedPrice;
-					TextMeshSpriteIcons.EnsureSpriteIcon(texts[k]);
+					priceTexts[k].text = formattedPrice;
+					TextMeshSpriteIcons.EnsureSpriteIcon(priceTexts[k]);
 				}
 			}
 		}
@@ -279,10 +279,10 @@ public class Shop : WPFMonoBehaviour
 
 	public void ChangeShopPage(string pageName, bool immediatly = false)
 	{
-		bool flag = pageName.Equals("PowerUps");
-		bool flag2 = IsPowerUpPage(pageName);
-		bool flag3 = IsPowerUpPage(m_pages[m_currentPage].name);
-		if ((flag2 || flag) && flag && !flag3)
+		bool isPowerUpsPage = pageName.Equals("PowerUps");
+		bool isPowerUp = IsPowerUpPage(pageName);
+		bool currentIsPowerUp = IsPowerUpPage(m_pages[m_currentPage].name);
+		if ((isPowerUp || isPowerUpsPage) && isPowerUpsPage && !currentIsPowerUp)
 		{
 			pageName = "SuperGlue";
 		}
@@ -323,47 +323,47 @@ public class Shop : WPFMonoBehaviour
 
 	private GameObject AddRibbon(ShopRibbon ribbon)
 	{
-		Transform transform = m_ShopItems.transform.Find("Pages/" + ribbon.itemId);
-		if (!transform || !transform.gameObject.activeInHierarchy)
+		Transform page = m_ShopItems.transform.Find("Pages/" + ribbon.itemId);
+		if (!page || !page.gameObject.activeInHierarchy)
 		{
 			return null;
 		}
-		string text = string.Empty;
-		GameObject original = null;
+		string ribbonName = string.Empty;
+		GameObject ribbonPrefab = null;
 		ShopRibbon.Ribbon ribbonType = ribbon.ribbonType;
 		if (ribbonType != ShopRibbon.Ribbon.BestValue)
 		{
 			if (ribbonType == ShopRibbon.Ribbon.MostPopular)
 			{
-				text = "MostPopularRibbon";
-				original = m_MostPopularRibbon;
+				ribbonName = "MostPopularRibbon";
+				ribbonPrefab = m_MostPopularRibbon;
 			}
 		}
 		else
 		{
-			text = "BestValueRibbon";
-			original = m_BestValueRibbon;
+			ribbonName = "BestValueRibbon";
+			ribbonPrefab = m_BestValueRibbon;
 		}
-		if (string.IsNullOrEmpty(text))
+		if (string.IsNullOrEmpty(ribbonName))
 		{
 			return null;
 		}
-		Transform transform2 = transform.Find(text);
-		GameObject gameObject;
-		if (transform2 == null)
+		Transform existingRibbon = page.Find(ribbonName);
+		GameObject ribbonObject;
+		if (existingRibbon == null)
 		{
-			gameObject = Instantiate<GameObject>(original);
-			gameObject.name = text;
+			ribbonObject = Instantiate<GameObject>(ribbonPrefab);
+			ribbonObject.name = ribbonName;
 		}
 		else
 		{
-			gameObject = transform2.gameObject;
+			ribbonObject = existingRibbon.gameObject;
 		}
-		Vector3 position = transform.position;
-		gameObject.transform.position = position + Vector3.back;
-		gameObject.transform.parent = transform;
-		gameObject.SetActive(true);
-		return gameObject;
+		Vector3 pagePosition = page.position;
+		ribbonObject.transform.position = pagePosition + Vector3.back;
+		ribbonObject.transform.parent = page;
+		ribbonObject.SetActive(true);
+		return ribbonObject;
 	}
 
 	public void UpdatePurchasedCounters()
@@ -372,33 +372,33 @@ public class Shop : WPFMonoBehaviour
 		{
 			return;
 		}
-		Transform transform = m_ShopToolBar.transform.Find("Pages");
-		int num = transform.childCount;
-		while (--num >= 0)
+		Transform pages = m_ShopToolBar.transform.Find("Pages");
+		int childIndex = pages.childCount;
+		while (--childIndex >= 0)
 		{
-			Transform child = transform.GetChild(num);
-			Transform transform2 = child.Find("Counter/Text");
-			if (transform2)
+			Transform page = pages.GetChild(childIndex);
+			Transform counterText = page.Find("Counter/Text");
+			if (counterText)
 			{
-				if (child.name == "SuperGlue")
+				if (page.name == "SuperGlue")
 				{
-					transform2.GetComponent<TextMesh>().text = GameProgress.SuperGlueCount().ToString();
+					counterText.GetComponent<TextMesh>().text = GameProgress.SuperGlueCount().ToString();
 				}
-				else if (child.name == "SuperMagnet")
+				else if (page.name == "SuperMagnet")
 				{
-					transform2.GetComponent<TextMesh>().text = GameProgress.SuperMagnetCount().ToString();
+					counterText.GetComponent<TextMesh>().text = GameProgress.SuperMagnetCount().ToString();
 				}
-				else if (child.name == "TurboCharge")
+				else if (page.name == "TurboCharge")
 				{
-					transform2.GetComponent<TextMesh>().text = GameProgress.TurboChargeCount().ToString();
+					counterText.GetComponent<TextMesh>().text = GameProgress.TurboChargeCount().ToString();
 				}
-				else if (child.name == "SuperBluePrints")
+				else if (page.name == "SuperBluePrints")
 				{
-					transform2.GetComponent<TextMesh>().text = GameProgress.BluePrintCount().ToString();
+					counterText.GetComponent<TextMesh>().text = GameProgress.BluePrintCount().ToString();
 				}
-				else if (child.name == "NightVisions")
+				else if (page.name == "NightVisions")
 				{
-					transform2.GetComponent<TextMesh>().text = GameProgress.NightVisionCount().ToString();
+					counterText.GetComponent<TextMesh>().text = GameProgress.NightVisionCount().ToString();
 				}
 			}
 		}
@@ -406,11 +406,11 @@ public class Shop : WPFMonoBehaviour
 
 	private void LayoutItems()
 	{
-		float num = 2f * WPFMonoBehaviour.hudCamera.orthographicSize * (float)Screen.width / (float)Screen.height;
+		float pageWidth = 2f * WPFMonoBehaviour.hudCamera.orthographicSize * (float)Screen.width / (float)Screen.height;
 		for (int i = 0; i < m_pages.Length; i++)
 		{
 			Vector3 localPosition = m_pages[i].transform.localPosition;
-			localPosition.x = (float)i * num;
+			localPosition.x = (float)i * pageWidth;
 			m_pages[i].transform.localPosition = localPosition;
 			m_pages[i].SetActive(true);
 		}
@@ -418,20 +418,20 @@ public class Shop : WPFMonoBehaviour
 
 	private void OnPageChanged(int oldPage, int newPage)
 	{
-		Transform transform = m_ShopToolBar.transform.Find("Pages");
+		Transform pages = m_ShopToolBar.transform.Find("Pages");
 		if (oldPage >= 0)
 		{
-			Transform child = transform.GetChild(oldPage);
-			Vector3 localPosition = child.localPosition;
+			Transform oldPageTransform = pages.GetChild(oldPage);
+			Vector3 localPosition = oldPageTransform.localPosition;
 			localPosition.y = 0f;
-			StartCoroutine(MoveTo(child, child.localPosition, localPosition));
+			StartCoroutine(MoveTo(oldPageTransform, oldPageTransform.localPosition, localPosition));
 		}
 		if (newPage >= 0)
 		{
-			Transform child2 = transform.GetChild(newPage);
-			Vector3 localPosition2 = child2.localPosition;
-			localPosition2.y = 0.4f;
-			StartCoroutine(MoveTo(child2, child2.localPosition, localPosition2));
+			Transform newPageTransform = pages.GetChild(newPage);
+			Vector3 newPagePosition = newPageTransform.localPosition;
+			newPagePosition.y = 0.4f;
+			StartCoroutine(MoveTo(newPageTransform, newPageTransform.localPosition, newPagePosition));
 		}
 		UpdateLowerButtons(newPage);
 	}
@@ -592,9 +592,9 @@ public class Shop : WPFMonoBehaviour
 	{
 		if (dialogPrefab != null && confirmDialog == null)
 		{
-			GameObject gameObject = Instantiate<GameObject>(dialogPrefab);
-			gameObject.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 5f;
-			confirmDialog = gameObject.GetComponent<PurchaseProductConfirmDialog>();
+			GameObject popup = Instantiate<GameObject>(dialogPrefab);
+			popup.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 5f;
+			confirmDialog = popup.GetComponent<PurchaseProductConfirmDialog>();
 			confirmDialog.Close();
 		}
 		if (confirmDialog != null)
@@ -607,7 +607,7 @@ public class Shop : WPFMonoBehaviour
 			confirmDialog.ItemLocalizationKey = itemKey;
 			confirmDialog.ItemDescriptionKey = descriptionKey;
 			confirmDialog.Open();
-			bool shopWasOpen = gameObject.activeSelf;
+			bool wasShopOpen = gameObject.activeSelf;
 			confirmDialog.SetOnConfirm(delegate
 			{
 				if (requirements())
@@ -616,7 +616,7 @@ public class Shop : WPFMonoBehaviour
 				}
 				else
 				{
-					if (shopWasOpen)
+					if (wasShopOpen)
 					{
 						gameObject.SetActive(true);
 					}
@@ -672,12 +672,12 @@ public class Shop : WPFMonoBehaviour
 
 	private IEnumerator MoveTo(Transform target, Vector3 from, Vector3 to)
 	{
-		float current = 0f;
-		while (target.gameObject.activeInHierarchy && current < 0.15f)
+		float elapsed = 0f;
+		while (target.gameObject.activeInHierarchy && elapsed < 0.15f)
 		{
-			target.localPosition = Vector3.Lerp(from, to, current / 0.15f);
+			target.localPosition = Vector3.Lerp(from, to, elapsed / 0.15f);
 			yield return null;
-			current += Time.unscaledDeltaTime;
+			elapsed += Time.unscaledDeltaTime;
 		}
 		target.localPosition = to;
 		yield break;

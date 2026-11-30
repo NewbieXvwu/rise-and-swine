@@ -14,10 +14,10 @@ public class CustomizePartUI : WPFMonoBehaviour
 		}
 		if (customPartWidget != null)
 		{
-			Transform transform = cachedPartListing.transform.Find("Close");
-			if (transform)
+			Transform closeTransform = cachedPartListing.transform.Find("Close");
+			if (closeTransform)
 			{
-				customPartWidget.closeButton = transform.GetComponent<Button>();
+				customPartWidget.closeButton = closeTransform.GetComponent<Button>();
 			}
 		}
 		for (int i = 0; i < Enum.GetNames(typeof(BasePart.PartType)).Length; i++)
@@ -30,18 +30,18 @@ public class CustomizePartUI : WPFMonoBehaviour
 				{
 					for (int k = 0; k < partTierInstances.Count; k++)
 					{
-						bool enabled = j == 0;
+						bool isEnabled = j == 0;
 						int customPartIndex = WPFMonoBehaviour.gameData.GetCustomPartIndex(partType, partTierInstances[k].name);
 						if (j > 0)
 						{
-							enabled = CustomizationManager.IsPartUnlocked(WPFMonoBehaviour.gameData.GetCustomPart(partType, customPartIndex));
+							isEnabled = CustomizationManager.IsPartUnlocked(WPFMonoBehaviour.gameData.GetCustomPart(partType, customPartIndex));
 						}
-						BoxCollider component = partTierInstances[k].GetComponent<BoxCollider>();
-						if (component != null)
+						BoxCollider boxCollider = partTierInstances[k].GetComponent<BoxCollider>();
+						if (boxCollider != null)
 						{
-							component.enabled = enabled;
-							Button component2 = partTierInstances[k].GetComponent<Button>();
-							component2.MethodToCall.SetMethod(this, nameof(CustomButtonPressed), new object[]
+							boxCollider.enabled = isEnabled;
+							Button button = partTierInstances[k].GetComponent<Button>();
+							button.MethodToCall.SetMethod(this, nameof(CustomButtonPressed), new object[]
 							{
 								i,
 								customPartIndex
