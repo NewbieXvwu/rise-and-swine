@@ -114,13 +114,6 @@ public class IapManager : Singleton<IapManager>
 
 	private void CreatePages()
 	{
-		if (this.m_iapUnlockFullVersionPageInstance != null)
-		{
-			UnityEngine.Object.Destroy(this.m_iapUnlockFullVersionPageInstance);
-		}
-		this.m_iapUnlockFullVersionPageInstance = UnityEngine.Object.Instantiate<GameObject>(this.m_iapUnlockFullVersionPage);
-		this.m_iapUnlockFullVersionPageInstance.transform.parent = base.transform;
-		this.m_iapUnlockFullVersionPageInstance.SetActive(false);
 		if (this.m_errorPopupInstance != null)
 		{
 			UnityEngine.Object.Destroy(this.m_errorPopupInstance);
@@ -689,20 +682,6 @@ public class IapManager : Singleton<IapManager>
 		return list.ToArray();
 	}
 
-	public void EnableUnlockFullVersionPurchasePage()
-	{
-		this.m_iapUnlockFullVersionPageInstance.transform.position = GameObject.FindGameObjectWithTag("HUDCamera").transform.position + Vector3.forward * 5f;
-		this.m_iapUnlockFullVersionPageInstance.SetActive(base.enabled);
-		this.m_iapUnlockFullVersionPageInstance.GetComponent<InGameInAppPurchaseMenu>().OpenDialog();
-	}
-
-	public void EnableUnlockFullVersionPurchasePage(InGameInAppPurchaseMenu.OnClose onClose)
-	{
-		this.m_iapUnlockFullVersionPageInstance.transform.position = GameObject.FindGameObjectWithTag("HUDCamera").transform.position + Vector3.forward * 5f;
-		this.m_iapUnlockFullVersionPageInstance.SetActive(base.enabled);
-		this.m_iapUnlockFullVersionPageInstance.GetComponent<InGameInAppPurchaseMenu>().onClose += onClose;
-	}
-
 	public bool IsShopPageOpened()
 	{
 		return this.m_ShopPageInstance.activeInHierarchy;
@@ -1203,11 +1182,6 @@ public class IapManager : Singleton<IapManager>
 		{
 		};
 	}
-
-	[SerializeField]
-	private GameObject m_iapUnlockFullVersionPage;
-
-	private GameObject m_iapUnlockFullVersionPageInstance;
 
 	[SerializeField]
 	private GameObject m_errorPopup;

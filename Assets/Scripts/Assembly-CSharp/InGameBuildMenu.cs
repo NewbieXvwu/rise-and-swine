@@ -101,14 +101,12 @@ public class InGameBuildMenu : WPFMonoBehaviour
 
 	private void Awake()
 	{
-		EventManager.Connect<UIEvent>(new EventManager.OnEvent<UIEvent>(this.OnUpsellDialogChanged));
 		EventManager.Connect<PartPlacedEvent>(new EventManager.OnEvent<PartPlacedEvent>(this.OnPartPlaced));
 		EventManager.Connect<PartRemovedEvent>(new EventManager.OnEvent<PartRemovedEvent>(this.OnPartRemoved));
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect<UIEvent>(new EventManager.OnEvent<UIEvent>(this.OnUpsellDialogChanged));
 		EventManager.Disconnect<PartPlacedEvent>(new EventManager.OnEvent<PartPlacedEvent>(this.OnPartPlaced));
 		EventManager.Disconnect<PartRemovedEvent>(new EventManager.OnEvent<PartRemovedEvent>(this.OnPartRemoved));
 	}
@@ -126,18 +124,6 @@ public class InGameBuildMenu : WPFMonoBehaviour
 		if (data.partType == BasePart.PartType.Egg && data.partTier == BasePart.PartTier.Legendary && !WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.HasSuperGlue)
 		{
 			WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.ApplySuperGlue(Glue.Type.Alien);
-		}
-	}
-
-	private void OnUpsellDialogChanged(UIEvent data)
-	{
-		if (data.type == UIEvent.Type.OpenUnlockFullVersionIapMenu)
-		{
-			base.gameObject.SetActive(false);
-		}
-		else if (data.type == UIEvent.Type.CloseUnlockFullVersionIapMenu && WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Completed)
-		{
-			base.gameObject.SetActive(true);
 		}
 	}
 

@@ -214,11 +214,8 @@ public class LootWheel : WPFMonoBehaviour
 		}
 		else
 		{
-			Singleton<IapManager>.Instance.OpenShopPage(delegate
-			{
-				this.popup.gameObject.SetActive(true);
-			}, "SnoutCoinShop");
-			this.popup.gameObject.SetActive(false);
+			NotEnoughCoinsPopup.Show();
+			this.popup.gameObject.SetActive(true);
 		}
 	}
 

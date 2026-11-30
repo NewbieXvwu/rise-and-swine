@@ -8692,4 +8692,17 @@ We also use your birthday and gender to analyze our playerbase demographics.</en
 	<!-- Added by rise-and-swine: ids used by the game but missing from the data -->
 
 
+	<text>
+		<text_id>NOT_ENOUGH_SNOUT_COINS</text_id>
+		<description>Shown when the player cannot afford an item with snout coins</description>
+		<en-EN>Not enough coins!</en-EN>
+		<fr-FR>Pas assez de pièces !</fr-FR>
+		<it-IT>Monete insufficienti!</it-IT>
+		<de-DE>Nicht genug Münzen!</de-DE>
+		<es-ES>¡No hay suficientes monedas!</es-ES>
+		<zh-CN>金币不足！</zh-CN>
+		<zh-TW>金幣不足！</zh-TW>
+		<ja-JP>コインが足りません！</ja-JP>
+	</text>
+
 </texts>

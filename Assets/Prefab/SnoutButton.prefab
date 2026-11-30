@@ -906,7 +906,6 @@ GameObject:
   - component: {fileID: 65755990233892680}
   - component: {fileID: 33935914253539161}
   - component: {fileID: 23378719839853162}
-  - component: {fileID: 114574900237704971}
   - component: {fileID: 114816551264133417}
   - component: {fileID: 114465131761571132}
   - component: {fileID: 114400828587478450}
@@ -1017,37 +1016,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &114574900237704971
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1720684508149834}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: eb71946a771317a44d57b8c3ae63a382, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  methodToCall:
-    m_targetObject: {fileID: 1720684508149834}
-    m_targetComponent: SnoutButton
-    m_methodToInvoke: OpenSnoutCoinPopup
-    m_parameters: []
-  messageTargetObject: {fileID: 0}
-  targetComponent: Shop
-  methodToInvoke: Close
-  messageParameter: 
-  eventToSend:
-    m_event:
-      m_eventType: 0
-    m_parameters: []
-  animate: 1
-  mouseOverScale: 1.05
-  activateOnHold: 0
-  activateOnPress: 0
-  soundEffect: {fileID: 82603350665041255, guid: 352aacfd38e39e8d4b98aa5124f05284, type: 3}
-  disableSound: 0
 --- !u!114 &114816551264133417
 MonoBehaviour:
   m_ObjectHideFlags: 0

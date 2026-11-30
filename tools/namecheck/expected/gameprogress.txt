@@ -15,10 +15,8 @@ CakeRaceIntroShown
 CakeRaceStartTutorialShown
 CakeRaceUnlockShown
 ChiefPigExploded
-CoinCrazeSale_lastShown
 CollectedFirstLootCrate
 CraftCount{BasePart.PartTier}
-CrateCrazeSale_lastShown
 Crate_amount_{LootCrateType}
 DailyChallengeCutscene
 DailyChallengeShown

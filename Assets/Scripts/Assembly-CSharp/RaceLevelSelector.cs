@@ -29,15 +29,11 @@ public class RaceLevelSelector : WPFMonoBehaviour
 	private void OnEnable()
 	{
 		KeyListener.keyPressed += this.HandleKeyListenerkeyPressed;
-		EventManager.Connect(new EventManager.OnEvent<UIEvent>(this.ReceiveUIEvent));
-		IapManager.onPurchaseSucceeded += this.HandleIapManagerOnPurchaseSucceeded;
 	}
 
 	private void OnDisable()
 	{
 		KeyListener.keyPressed -= this.HandleKeyListenerkeyPressed;
-		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(this.ReceiveUIEvent));
-		IapManager.onPurchaseSucceeded -= this.HandleIapManagerOnPurchaseSucceeded;
 	}
 
 	private void Awake()
@@ -69,14 +65,6 @@ public class RaceLevelSelector : WPFMonoBehaviour
 		// this method, so keep it as a no-op.
 	}
 
-	public void ReceiveUIEvent(UIEvent data)
-	{
-		if (data.type == UIEvent.Type.OpenUnlockFullVersionIapMenu)
-		{
-			Singleton<IapManager>.Instance.EnableUnlockFullVersionPurchasePage();
-		}
-	}
-
 	private void HandleKeyListenerkeyPressed(KeyCode obj)
 	{
 		if (obj == KeyCode.Escape)
@@ -85,13 +73,8 @@ public class RaceLevelSelector : WPFMonoBehaviour
 		}
 	}
 
-	private void HandleIapManagerOnPurchaseSucceeded(IapManager.InAppPurchaseItemType type)
-	{
-	}
-
 	private const string RACELEVEL_BUNDLE = "Episode_Race_Levels";
 
 	public RaceLevels m_raceLevels;
 
-	public GameObject m_partialPageContentLimitedOverlay;
 }

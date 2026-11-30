@@ -253,7 +253,7 @@ public class CompactEpisodeSelector : MonoBehaviour
 				}
 			}
 		}
-		bool flag = TextDialog.DialogOpen || DailyChallengeDialog.DialogOpen || SnoutCoinShopPopup.DialogOpen || LootWheelPopup.DialogOpen;
+		bool flag = TextDialog.DialogOpen || DailyChallengeDialog.DialogOpen || LootWheelPopup.DialogOpen;
 		if (pointer.dragging && this.m_interacting && !flag && this.m_movableEpisodes)
 		{
 			Vector3 vector = this.m_hudCamera.ScreenToWorldPoint(this.m_lastInputPos);
@@ -541,7 +541,7 @@ public class CompactEpisodeSelector : MonoBehaviour
 
 	private void HandleKeyListenerMouseScroll(Vector2 delta)
 	{
-		bool flag = TextDialog.DialogOpen || DailyChallengeDialog.DialogOpen || SnoutCoinShopPopup.DialogOpen || LootWheelPopup.DialogOpen;
+		bool flag = TextDialog.DialogOpen || DailyChallengeDialog.DialogOpen || LootWheelPopup.DialogOpen;
 		if (flag || this.m_interacting || this.m_isRotating || !this.m_movableEpisodes || this.EpisodeCount < 2)
 		{
 			return;
