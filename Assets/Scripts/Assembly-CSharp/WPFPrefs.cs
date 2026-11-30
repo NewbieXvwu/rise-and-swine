@@ -6,10 +6,22 @@ using UnityEngine;
 
 public class WPFPrefs : UnityEngine.Object
 {
+	internal static string PersistentDataPath
+	{
+		get
+		{
+#if UNITY_EDITOR
+			return PhysicsReplay.ProfilePath ?? Application.persistentDataPath;
+#else
+			return Application.persistentDataPath;
+#endif
+		}
+	}
+
 	public static void WriteGhostPlayerData(string filename, GhostPlayer gp)
 	{
 		XmlSerializer xmlSerializer = new XmlSerializer(typeof(GhostPlayer));
-		FileStream fileStream = new FileStream(Application.persistentDataPath + "/" + filename, FileMode.Create);
+		FileStream fileStream = new FileStream(PersistentDataPath + "/" + filename, FileMode.Create);
 		xmlSerializer.Serialize(fileStream, gp);
 		fileStream.Close();
 	}
@@ -20,7 +32,7 @@ public class WPFPrefs : UnityEngine.Object
 		GhostPlayer result = new GhostPlayer();
 		try
 		{
-			FileStream fileStream = new FileStream(Application.persistentDataPath + "/" + filename, FileMode.Open);
+			FileStream fileStream = new FileStream(PersistentDataPath + "/" + filename, FileMode.Open);
 			result = (xmlSerializer.Deserialize(fileStream) as GhostPlayer);
 			fileStream.Close();
 		}
@@ -46,7 +58,7 @@ public class WPFPrefs : UnityEngine.Object
 		memoryStream.Close();
 		byte[] array = WPFPrefs.m_crypto.Encrypt(clearTextBytes);
 		string str = WPFPrefs.ContraptionFileName(levelName);
-		string text = Application.persistentDataPath + "/contraptions";
+		string text = PersistentDataPath + "/contraptions";
 		Directory.CreateDirectory(text);
 		FileStream fileStream = new FileStream(text + "/" + str, FileMode.Create);
 		fileStream.Write(array, 0, array.Length);
@@ -75,7 +87,7 @@ public class WPFPrefs : UnityEngine.Object
 		XmlSerializer xmlSerializer = new XmlSerializer(typeof(ContraptionDataset));
 		ContraptionDataset result = new ContraptionDataset();
 		string str = WPFPrefs.ContraptionFileName(levelName);
-		string str2 = Application.persistentDataPath + "/contraptions";
+		string str2 = PersistentDataPath + "/contraptions";
 		if (!File.Exists(str2 + "/" + str))
 		{
 			return new ContraptionDataset();

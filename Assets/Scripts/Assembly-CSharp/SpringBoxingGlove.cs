@@ -261,7 +261,7 @@ public class SpringBoxingGlove : BasePart
 			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.springBoxingGloveShoot, base.transform.position);
 		}
 		ConfigurableJoint joint = this.m_BoxingGlove.GetComponent<ConfigurableJoint>();
-		joint.targetPosition = new Vector3(this.m_targetDeviationX * ((UnityEngine.Random.value >= 0.5f) ? 1f : -1f), this.m_targetDistanceY, 0f);
+		joint.targetPosition = new Vector3(this.m_targetDeviationX * ((base.contraption.GameplayRandom.Value() >= 0.5f) ? 1f : -1f), this.m_targetDistanceY, 0f);
 		SoftJointLimitSpring limitSpring = joint.linearLimitSpring;
 		limitSpring.spring = 0.1f;
 		joint.linearLimitSpring = limitSpring;

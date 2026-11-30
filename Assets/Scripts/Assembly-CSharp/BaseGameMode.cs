@@ -123,10 +123,11 @@ public class BaseGameMode : GameMode
             DessertPlace[] array = UnityEngine.Object.FindObjectsByType<DessertPlace>();
             if (array.Length > 0)
             {
+                var random = new GameplayRandom(UnityEngine.Random.Range(0, int.MaxValue));
                 int num = array.Length - 1;
                 while (--num >= 1)
                 {
-                    int num2 = UnityEngine.Random.Range(0, num + 1);
+                    int num2 = random.Range(0, num + 1);
                     DessertPlace dessertPlace = array[num];
                     array[num] = array[num2];
                     array[num2] = dessertPlace;
@@ -134,21 +135,21 @@ public class BaseGameMode : GameMode
                 int levelDessertsCount = this.levelManager.LevelDessertsCount;
                 int num3 = (levelDessertsCount <= array.Length && !forceFillAllPlaces) ? levelDessertsCount : array.Length;
                 int num4 = -1;
-                if (UnityEngine.Random.Range(0, 100) == 50)
+                if (random.Range(0, 100) == 50)
                 {
-                    num4 = UnityEngine.Random.Range(0, num3);
+                    num4 = random.Range(0, num3);
                 }
                 for (int i = 0; i < num3; i++)
                 {
                     Transform transform = array[i].transform;
-                    GameObject gameObject2 = base.gameData.m_desserts[UnityEngine.Random.Range(0, max)];
+                    GameObject gameObject2 = base.gameData.m_desserts[random.Range(0, max)];
                     if (num4 == i)
                     {
                         gameObject2 = base.gameData.m_desserts[base.gameData.m_desserts.Count - 1];
                     }
                     else
                     {
-                        gameObject2 = base.gameData.m_desserts[UnityEngine.Random.Range(0, max)];
+                        gameObject2 = base.gameData.m_desserts[random.Range(0, max)];
                     }
                     GameObject gameObject3 = UnityEngine.Object.Instantiate(gameObject2, transform.position, transform.rotation);
                     gameObject3.name = gameObject2.name;
