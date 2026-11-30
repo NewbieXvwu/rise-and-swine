@@ -375,8 +375,9 @@ and refuses, with the reason:
   rename, unless that call is listed in `RenameMembers/reflection-sites.txt`
   with where its names come from (data namecheck checks, or constants at the
   callers). A line lists one call: the member that makes it, the call with
-  the text of its name argument (`Type.GetField(propertyData.name)`), the
-  reason; a new call in a listed member is not covered. `$RM sites --root .`
+  its receiver and the text of its name argument
+  (`component.GetType().GetField(propertyData.name)`), the reason; a new
+  call in a listed member is not covered. `$RM sites --root .`
   prints every such call in that form and whether it is listed. Adding a line
   is a reviewed decision: never add one to get a rename through;
 - a new name a member of the type, its base types or any derived type
@@ -388,8 +389,11 @@ and refuses, with the reason:
   captures, an expression tree; or a member that passes its own name to a
   `[CallerMemberName]` parameter of a method, constructor or indexer;
 - the old or new name, as an identifier or inside a string, in an inactive
-  `#if` branch of any file (rename it by hand with that branch active, in a
-  separate commit);
+  `#if` branch of any file, and any reflection call there that lists members
+  or takes a name that is not a single string literal (or a literal with
+  `IgnoreCase` that matches in another case): inactive code has no semantic
+  model, so such a call may reach anything (rename by hand with that branch
+  active, in a separate commit);
 - any result that does not compile, has a warning it did not have, or in
   which any identifier, in any file of any assembly, binds to a different
   symbol than before other than the renamed member under its new name.
