@@ -114,13 +114,6 @@ public class LevelLoader : MonoBehaviour
 		Vector3 euler = this.ReadVector3(reader);
 		Vector3 localScale = this.ReadVector3(reader);
 		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(original);
-		// LevelManager clones its templates in reverse creation order, as the
-		// original game did.
-		DynamicObject template = gameObject.GetComponent<DynamicObject>();
-		if (template != null)
-		{
-			template.LoaderRecord = record;
-		}
 		gameObject.name = name;
 		if (parent != null)
 		{
@@ -129,7 +122,7 @@ public class LevelLoader : MonoBehaviour
 		gameObject.transform.position = position;
 		gameObject.transform.rotation = Quaternion.Euler(euler);
 		gameObject.transform.localScale = localScale;
-		this.ReadData(gameObject, reader);
+		this.ReadData(record, gameObject, reader);
 	}
 
 	private void ReadParentObject(short childCount, GameObject parent, BinaryReader reader)
@@ -177,20 +170,37 @@ public class LevelLoader : MonoBehaviour
 		return result;
 	}
 
-	private void ReadData(GameObject obj, BinaryReader reader)
+	private void ReadData(int record, GameObject obj, BinaryReader reader)
 	{
 		LevelLoader.DataType dataType = (LevelLoader.DataType)reader.ReadByte();
 		if (dataType == LevelLoader.DataType.Terrain)
 		{
 			this.ReadTerrain(obj, reader);
+			LevelLoader.MarkTemplate(record, obj);
 		}
 		else if (dataType == LevelLoader.DataType.PrefabOverrides)
 		{
-			this.ReadPrefabOverrides(obj, reader);
+			this.ReadPrefabOverrides(record, obj, reader);
+		}
+		else
+		{
+			LevelLoader.MarkTemplate(record, obj);
 		}
 	}
 
-	private void ReadPrefabOverrides(GameObject obj, BinaryReader reader)
+	// LevelManager clones its templates in reverse creation order, as the
+	// original game did. The record's overrides can add the marker, so this
+	// runs after them.
+	private static void MarkTemplate(int record, GameObject obj)
+	{
+		DynamicObject template = obj.GetComponent<DynamicObject>();
+		if (template != null)
+		{
+			template.LoaderRecord = record;
+		}
+	}
+
+	private void ReadPrefabOverrides(int record, GameObject obj, BinaryReader reader)
 	{
 		int count = reader.ReadInt32();
 		byte[] buffer = new byte[count];
@@ -203,6 +213,7 @@ public class LevelLoader : MonoBehaviour
 				ObjectDeserializer.ReadFile(obj, reader2);
 			}
 		}
+		LevelLoader.MarkTemplate(record, obj);
 		// Every component in its order on the object, as SendMessage("OnDataLoaded")
 		// did: level objects (LevelManager among them) finish their setup here,
 		// before the next object is read.
