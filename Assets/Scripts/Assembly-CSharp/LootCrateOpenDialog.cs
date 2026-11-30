@@ -20,8 +20,8 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 	{
 		if (LootCrateOpenDialog.instance == null && WPFMonoBehaviour.gameData.m_lootcrateOpenDialog != null)
 		{
-			GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_lootcrateOpenDialog, Vector3.zero, Quaternion.identity);
-			LootCrateOpenDialog.instance = gameObject.GetComponent<LootCrateOpenDialog>();
+			GameObject dialogObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_lootcrateOpenDialog, Vector3.zero, Quaternion.identity);
+			LootCrateOpenDialog.instance = dialogObject.GetComponent<LootCrateOpenDialog>();
 		}
 		return LootCrateOpenDialog.instance;
 	}
@@ -58,23 +58,23 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 				lootCrateAnimationInstance.SetActive(true);
 			}
 			lootCrateAnimationInstance.transform.parent = transform;
-			LootCrateRewardQueueElement lootCrateRewardQueueElement = null;
+			LootCrateRewardQueueElement queueElement = null;
 			if (!fromQueue)
 			{
-				bool flag = lootcrateRewardQueue.Count == 0;
+				bool queueWasEmpty = lootcrateRewardQueue.Count == 0;
 				for (int i = 0; i < amount; i++)
 				{
-					lootCrateRewardQueueElement = new LootCrateRewardQueueElement(lootCrateType, data, xp);
-					lootcrateRewardQueue.Enqueue(lootCrateRewardQueueElement);
+					queueElement = new LootCrateRewardQueueElement(lootCrateType, data, xp);
+					lootcrateRewardQueue.Enqueue(queueElement);
 				}
-				if (!flag)
+				if (!queueWasEmpty)
 				{
 					return;
 				}
 			}
 			else
 			{
-				lootCrateRewardQueueElement = lootcrateRewardQueue.Peek();
+				queueElement = lootcrateRewardQueue.Peek();
 			}
 			closeButton.SetActive(false);
 			closeButtonGfx.SetActive(false);
@@ -84,96 +84,96 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 			{
 				return;
 			}
-			int num = 0;
-			LootCrateButton componentInChildren = lootCrateAnimationInstance.GetComponentInChildren<LootCrateButton>();
-			componentInChildren.GainedXP = lootCrateRewardQueueElement.xp;
-			componentInChildren.Init(lootCrateType);
-			LootCrateButton lootCrateButton = componentInChildren;
-			lootCrateButton.onOpeningDone += new Action(delegate ()
+			int iconIndex = 0;
+			LootCrateButton crateButton = lootCrateAnimationInstance.GetComponentInChildren<LootCrateButton>();
+			crateButton.GainedXP = queueElement.xp;
+			crateButton.Init(lootCrateType);
+			LootCrateButton crateButtonEvents = crateButton;
+			crateButtonEvents.onOpeningDone += new Action(delegate ()
 			{
 				StartCoroutine(CrateOpened());
 			});
-			StartCoroutine(DelayIntro(componentInChildren, Vector3.forward * -1f));
-			List<BasePart> list = new List<BasePart>();
-			int num2 = 0;
-			int num3 = 0;
-			int num4 = 0;
-			int num5 = 0;
-			int num6 = 0;
-			int num7 = 0;
-			List<int> list2 = new List<int>();
+			StartCoroutine(DelayIntro(crateButton, Vector3.forward * -1f));
+			List<BasePart> chosenParts = new List<BasePart>();
+			int scrapTotal = 0;
+			int dessertTotal = 0;
+			int commonCount = 0;
+			int rareCount = 0;
+			int epicCount = 0;
+			int partsScrapped = 0;
+			List<int> chosenRewardIndices = new List<int>();
 			for (int j = 0; j < randomRewards.Length; j++)
 			{
-				int num8 = UnityEngine.Random.Range(0, randomRewards.Length);
-				int num9 = randomRewards.Length;
-				while (list2.Contains(num8) && num9 >= 0)
+				int rewardIndex = UnityEngine.Random.Range(0, randomRewards.Length);
+				int remainingTries = randomRewards.Length;
+				while (chosenRewardIndices.Contains(rewardIndex) && remainingTries >= 0)
 				{
-					if (++num8 >= randomRewards.Length)
+					if (++rewardIndex >= randomRewards.Length)
 					{
-						num8 = 0;
+						rewardIndex = 0;
 					}
-					num9--;
+					remainingTries--;
 				}
-				if (num9 >= 0)
+				if (remainingTries >= 0)
 				{
-					list2.Add(num8);
-					LootCrateRewards.SlotRewards reward = randomRewards[num8];
-					LootCrateRewards.Reward type = reward.Type;
-					switch (type)
+					chosenRewardIndices.Add(rewardIndex);
+					LootCrateRewards.SlotRewards slotReward = randomRewards[rewardIndex];
+					LootCrateRewards.Reward rewardType = slotReward.Type;
+					switch (rewardType)
 					{
 						case LootCrateRewards.Reward.Part:
 							{
 								bool isDuplicatePart = false;
-								int num10 = 0;
-								int num11 = 10;
+								int salvageAmount = 0;
+								int partTries = 10;
 								BasePart randomLootCrateRewardPartFromTier;
 								do
 								{
-									randomLootCrateRewardPartFromTier = CustomizationManager.GetRandomLootCrateRewardPartFromTier(reward.PartTier, false);
-									num11--;
+									randomLootCrateRewardPartFromTier = CustomizationManager.GetRandomLootCrateRewardPartFromTier(slotReward.PartTier, false);
+									partTries--;
 								}
-								while (list.Contains(randomLootCrateRewardPartFromTier) && num11 > 0);
-								list.Add(randomLootCrateRewardPartFromTier);
+								while (chosenParts.Contains(randomLootCrateRewardPartFromTier) && partTries > 0);
+								chosenParts.Add(randomLootCrateRewardPartFromTier);
 								if (CustomizationManager.IsPartUnlocked(randomLootCrateRewardPartFromTier))
 								{
-									num10 = Singleton<GameConfigurationManager>.Instance.GetValue<int>("part_salvage_rewards", randomLootCrateRewardPartFromTier.m_partTier.ToString());
-									GameProgress.AddScrap(num10);
-									num2 += num10;
-									num7++;
+									salvageAmount = Singleton<GameConfigurationManager>.Instance.GetValue<int>("part_salvage_rewards", randomLootCrateRewardPartFromTier.m_partTier.ToString());
+									GameProgress.AddScrap(salvageAmount);
+									scrapTotal += salvageAmount;
+									partsScrapped++;
 									isDuplicatePart = true;
 								}
 								else
 								{
 									CustomizationManager.UnlockPart(randomLootCrateRewardPartFromTier, lootCrateType.ToString() + "_crate");
 								}
-								componentInChildren.SetIcon(num, randomLootCrateRewardPartFromTier.m_constructionIconSprite.gameObject, string.Empty, (int)reward.PartTier, isDuplicatePart, true);
-								componentInChildren.SetScrapIcon(num, scrapIcons[0], num10.ToString());
-								BasePart.PartTier partTier = reward.PartTier;
+								crateButton.SetIcon(iconIndex, randomLootCrateRewardPartFromTier.m_constructionIconSprite.gameObject, string.Empty, (int)slotReward.PartTier, isDuplicatePart, true);
+								crateButton.SetScrapIcon(iconIndex, scrapIcons[0], salvageAmount.ToString());
+								BasePart.PartTier partTier = slotReward.PartTier;
 								if (partTier != BasePart.PartTier.Common)
 								{
 									if (partTier != BasePart.PartTier.Rare)
 									{
 										if (partTier == BasePart.PartTier.Epic)
 										{
-											num6++;
+											epicCount++;
 										}
 									}
 									else
 									{
-										num5++;
+										rareCount++;
 									}
 								}
 								else
 								{
-									num4++;
+									commonCount++;
 								}
 								break;
 							}
 						case LootCrateRewards.Reward.Powerup:
 							{
-								GameObject iconPrefab = powerUpIcons[reward.Powerup - LootCrateRewards.Powerup.Magnet];
+								GameObject iconPrefab = powerUpIcons[slotReward.Powerup - LootCrateRewards.Powerup.Magnet];
 								string customTypeOfGain = lootCrateType.ToString() + " crate";
-								switch (reward.Powerup)
+								switch (slotReward.Powerup)
 								{
 									case LootCrateRewards.Powerup.Magnet:
 										GameProgress.AddSuperMagnet(1);
@@ -191,82 +191,82 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 										GameProgress.AddNightVision(1);
 										break;
 								}
-								componentInChildren.SetIcon(num, iconPrefab, string.Empty, 0, false, true);
+								crateButton.SetIcon(iconIndex, iconPrefab, string.Empty, 0, false, true);
 								break;
 							}
 						case LootCrateRewards.Reward.Dessert:
-							if (reward.GoldenCupcake)
+							if (slotReward.GoldenCupcake)
 							{
-								GameObject gameObject = WPFMonoBehaviour.gameData.m_desserts[WPFMonoBehaviour.gameData.m_desserts.Count - 1];
-								Dessert component = gameObject.GetComponent<Dessert>();
-								GameProgress.AddDesserts(component.saveId, 1);
-								componentInChildren.SetIcon(num, dessertIcons[1], string.Empty, 0, false, true);
+								GameObject goldenCupcake = WPFMonoBehaviour.gameData.m_desserts[WPFMonoBehaviour.gameData.m_desserts.Count - 1];
+								Dessert goldenDessert = goldenCupcake.GetComponent<Dessert>();
+								GameProgress.AddDesserts(goldenDessert.saveId, 1);
+								crateButton.SetIcon(iconIndex, dessertIcons[1], string.Empty, 0, false, true);
 							}
 							else
 							{
-								GameObject gameObject2 = WPFMonoBehaviour.gameData.m_desserts[UnityEngine.Random.Range(0, WPFMonoBehaviour.gameData.m_desserts.Count - 1)];
-								Dessert component2 = gameObject2.GetComponent<Dessert>();
-								GameProgress.AddDesserts(component2.saveId, reward.Desserts);
-								componentInChildren.SetIcon(num, dessertIcons[0], reward.Desserts.ToString(), 0, false, true);
+								GameObject dessertObject = WPFMonoBehaviour.gameData.m_desserts[UnityEngine.Random.Range(0, WPFMonoBehaviour.gameData.m_desserts.Count - 1)];
+								Dessert dessert = dessertObject.GetComponent<Dessert>();
+								GameProgress.AddDesserts(dessert.saveId, slotReward.Desserts);
+								crateButton.SetIcon(iconIndex, dessertIcons[0], slotReward.Desserts.ToString(), 0, false, true);
 							}
-							num3 += reward.Desserts;
+							dessertTotal += slotReward.Desserts;
 							break;
 						case LootCrateRewards.Reward.Scrap:
 							{
-								GameProgress.AddScrap(reward.Scrap);
-								num2 += reward.Scrap;
-								GameObject scrapRewardContainer = componentInChildren.SetIcon(num, scrapIcons[0], reward.Scrap.ToString(), 0, false, true);
-								LootRewardElement component3 = scrapRewardContainer.GetComponent<LootRewardElement>();
-								if (component3 != null)
+								GameProgress.AddScrap(slotReward.Scrap);
+								scrapTotal += slotReward.Scrap;
+								GameObject scrapRewardContainer = crateButton.SetIcon(iconIndex, scrapIcons[0], slotReward.Scrap.ToString(), 0, false, true);
+								LootRewardElement scrapRewardElement = scrapRewardContainer.GetComponent<LootRewardElement>();
+								if (scrapRewardElement != null)
 								{
-									LootRewardElement lootRewardElement = component3;
-									lootRewardElement.onRewardOpened += new Action(delegate ()
+									LootRewardElement scrapElement = scrapRewardElement;
+									scrapElement.onRewardOpened += new Action(delegate ()
 									{
-										ScrapButton.Instance.AddParticles(scrapRewardContainer, reward.Scrap, 0f, (float)reward.Scrap);
+										ScrapButton.Instance.AddParticles(scrapRewardContainer, slotReward.Scrap, 0f, (float)slotReward.Scrap);
 									});
 								}
 								break;
 							}
 						case LootCrateRewards.Reward.Coin:
 							{
-								GameProgress.AddSnoutCoins(reward.Coins);
-								GameObject coinRewardContainer = componentInChildren.SetIcon(num, coinIcons[0], reward.Coins.ToString(), 0, false, true);
-								LootRewardElement component4 = coinRewardContainer.GetComponent<LootRewardElement>();
-								if (component4 != null)
+								GameProgress.AddSnoutCoins(slotReward.Coins);
+								GameObject coinRewardContainer = crateButton.SetIcon(iconIndex, coinIcons[0], slotReward.Coins.ToString(), 0, false, true);
+								LootRewardElement coinRewardElement = coinRewardContainer.GetComponent<LootRewardElement>();
+								if (coinRewardElement != null)
 								{
-									LootRewardElement lootRewardElement2 = component4;
-									lootRewardElement2.onRewardOpened += new Action(delegate ()
+									LootRewardElement coinElement = coinRewardElement;
+									coinElement.onRewardOpened += new Action(delegate ()
 									{
-										SnoutButton.Instance.AddParticles(coinRewardContainer, reward.Scrap, 0f, (float)reward.Scrap);
+										SnoutButton.Instance.AddParticles(coinRewardContainer, slotReward.Scrap, 0f, (float)slotReward.Scrap);
 									});
 								}
 								break;
 							}
 					}
-					num++;
+					iconIndex++;
 				}
 			}
-			if (lootCrateRewardQueueElement != null && num > 0)
+			if (queueElement != null && iconIndex > 0)
 			{
-				lootCrateRewardQueueElement.SetRewarded();
-				int @int = GameProgress.GetInt(lootCrateType.ToString() + "_crates_collected", 0, GameProgress.Location.Local, null);
-				GameProgress.SetInt(lootCrateType.ToString() + "_crates_collected", @int + 1, GameProgress.Location.Local);
+				queueElement.SetRewarded();
+				int collectedCount = GameProgress.GetInt(lootCrateType.ToString() + "_crates_collected", 0, GameProgress.Location.Local, null);
+				GameProgress.SetInt(lootCrateType.ToString() + "_crates_collected", collectedCount + 1, GameProgress.Location.Local);
 			}
 			EventManager.Send(new LootCrateDelivered(lootCrateType));
-			int value = GameProgress.GetInt("Total_parts_scrapped", 0, GameProgress.Location.Local, null) + num7;
-			GameProgress.SetInt("Total_parts_scrapped", value, GameProgress.Location.Local);
-			int value2 = GameProgress.GetInt("Total_parts_received", 0, GameProgress.Location.Local, null) + num4 + num5 + num6;
-			GameProgress.SetInt("Total_parts_received", value2, GameProgress.Location.Local);
+			int partsScrappedTotal = GameProgress.GetInt("Total_parts_scrapped", 0, GameProgress.Location.Local, null) + partsScrapped;
+			GameProgress.SetInt("Total_parts_scrapped", partsScrappedTotal, GameProgress.Location.Local);
+			int partsReceivedTotal = GameProgress.GetInt("Total_parts_received", 0, GameProgress.Location.Local, null) + commonCount + rareCount + epicCount;
+			GameProgress.SetInt("Total_parts_received", partsReceivedTotal, GameProgress.Location.Local);
 		}
 	}
 
 	private void ReportCustomPartsGainedEvent(string itemName, string typeOfGain, int amount)
 	{
-		GameManager.GameState gameState = Singleton<GameManager>.Instance.GetGameState();
-		string value = "None";
-		if (gameState == GameManager.GameState.Level)
+		GameManager.GameState currentGameState = Singleton<GameManager>.Instance.GetGameState();
+		string levelIdentifier = "None";
+		if (currentGameState == GameManager.GameState.Level)
 		{
-			value = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
+			levelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
 		}
 	}
 
@@ -298,10 +298,10 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 		}
 		while (lootcrateRewardQueue.Count > 0)
 		{
-			LootCrateRewardQueueElement lootCrateRewardQueueElement = lootcrateRewardQueue.Peek();
-			if (!lootCrateRewardQueueElement.isRewarded)
+			LootCrateRewardQueueElement queueElement = lootcrateRewardQueue.Peek();
+			if (!queueElement.isRewarded)
 			{
-				AddLootCrate(lootCrateRewardQueueElement.lootCrateType, 1, lootCrateRewardQueueElement.data, true, 0);
+				AddLootCrate(queueElement.lootCrateType, 1, queueElement.data, true, 0);
 				return;
 			}
 			lootcrateRewardQueue.Dequeue();

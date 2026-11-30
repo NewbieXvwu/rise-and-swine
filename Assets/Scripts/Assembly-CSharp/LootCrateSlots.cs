@@ -9,23 +9,23 @@ public class LootCrateSlots : MonoBehaviour
 	private void Awake()
 	{
 		LootCrateSlots.instance = this;
-		List<LootCrateSlot> list = new List<LootCrateSlot>();
+		List<LootCrateSlot> createdSlots = new List<LootCrateSlot>();
 		for (int i = 0; i < slotCount; i++)
 		{
-			GameObject gameObject = Instantiate<GameObject>(lootCrateSlotPrefab);
-			if (gameObject != null)
+			GameObject slotObject = Instantiate<GameObject>(lootCrateSlotPrefab);
+			if (slotObject != null)
 			{
-				gameObject.name = string.Format("Slot{0}", i + 1);
-				gameObject.transform.parent = transform;
-				LootCrateSlot component = gameObject.GetComponent<LootCrateSlot>();
-				component.Initialize(false, i, LootCrateType.None);
-				list.Add(component);
+				slotObject.name = string.Format("Slot{0}", i + 1);
+				slotObject.transform.parent = transform;
+				LootCrateSlot slot = slotObject.GetComponent<LootCrateSlot>();
+				slot.Initialize(false, i, LootCrateType.None);
+				createdSlots.Add(slot);
 			}
 		}
-		slots = list.ToArray();
+		slots = createdSlots.ToArray();
 		LootCrateSlots.SlotsAvailable = slots.Length;
-		GridLayout component2 = GetComponent<GridLayout>();
-		component2.UpdateLayout();
+		GridLayout gridLayout = GetComponent<GridLayout>();
+		gridLayout.UpdateLayout();
 		if (slotsFullBubble != null)
 		{
 			slotsFullBubble.transform.position = slots[slotCount - 1].transform.position;
@@ -33,14 +33,14 @@ public class LootCrateSlots : MonoBehaviour
 		ShowFullBubble(LootCrateSlots.AreSlotsFull());
 		if (LootCrateSlots.overflowCrateType != LootCrateType.None)
 		{
-			LootCrateType crateType = LootCrateSlots.overflowCrateType;
-			unlockCrateSlotDialog = ShowNoFreeSlotsDialog(crateType, delegate
+			LootCrateType overflowType = LootCrateSlots.overflowCrateType;
+			unlockCrateSlotDialog = ShowNoFreeSlotsDialog(overflowType, delegate
 			{
 				if (unlockCrateSlotDialog != null && GameProgress.UseSnoutCoins(unlockCrateSlotDialog.SnoutCoinPrice))
 				{
 					Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse);
-					LootCrate.SpawnLootCrateOpeningDialog(crateType, 1, WPFMonoBehaviour.hudCamera, null, new LootCrate.AnalyticData("CakeRaceOverflowUnlock", unlockCrateSlotDialog.SnoutCoinPrice.ToString(), LootCrate.AdWatched.NotApplicaple));
-					SendLootCrateUnlockedFlurryEvent(crateType, unlockCrateSlotDialog.SnoutCoinPrice, "overflow");
+					LootCrate.SpawnLootCrateOpeningDialog(overflowType, 1, WPFMonoBehaviour.hudCamera, null, new LootCrate.AnalyticData("CakeRaceOverflowUnlock", unlockCrateSlotDialog.SnoutCoinPrice.ToString(), LootCrate.AdWatched.NotApplicaple));
+					SendLootCrateUnlockedFlurryEvent(overflowType, unlockCrateSlotDialog.SnoutCoinPrice, "overflow");
 				}
 			});
 			LootCrateSlots.overflowCrateType = LootCrateType.None;
@@ -67,10 +67,10 @@ public class LootCrateSlots : MonoBehaviour
 
 	public static GameObject GetCratePrefab(LootCrateType crateType)
 	{
-		GameObject[] array = WPFMonoBehaviour.gameData.m_lootCrateLargeIcons.ToArray();
-		if (crateType >= LootCrateType.Wood && crateType < (LootCrateType)array.Length)
+		GameObject[] crateIcons = WPFMonoBehaviour.gameData.m_lootCrateLargeIcons.ToArray();
+		if (crateType >= LootCrateType.Wood && crateType < (LootCrateType)crateIcons.Length)
 		{
-			return array[(int)crateType];
+			return crateIcons[(int)crateType];
 		}
 		return null;
 	}
@@ -101,12 +101,12 @@ public class LootCrateSlots : MonoBehaviour
 		{
 			return null;
 		}
-		UnlockLootCrateSlotDialog component = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_noFreeCrateSlotsPopup).GetComponent<UnlockLootCrateSlotDialog>();
-		component.Open();
-		component.SetOnConfirm(onConfirm);
-		int openTimeForCrate = LootCrateSlots.GetOpenTimeForCrate(crateType);
-		component.InitPopup(LootCrateSlot.GetSnoutCoinPrice(crateType, (float)openTimeForCrate), openTimeForCrate, LootCrateSlots.GetCratePrefab(crateType), crateType);
-		return component;
+		UnlockLootCrateSlotDialog dialog = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_noFreeCrateSlotsPopup).GetComponent<UnlockLootCrateSlotDialog>();
+		dialog.Open();
+		dialog.SetOnConfirm(onConfirm);
+		int openTime = LootCrateSlots.GetOpenTimeForCrate(crateType);
+		dialog.InitPopup(LootCrateSlot.GetSnoutCoinPrice(crateType, (float)openTime), openTime, LootCrateSlots.GetCratePrefab(crateType), crateType);
+		return dialog;
 	}
 
 	public static bool AreSlotsFull()
@@ -128,8 +128,8 @@ public class LootCrateSlots : MonoBehaviour
 			if (!LootCrateSlots.IsSlotOccupied(i))
 			{
 				LootCrateSlots.AddLootCrateToSlot(i, crateType);
-				int num = GameProgress.GetInt("loot_crates_added_to_slots", 0, GameProgress.Location.Local, null);
-				GameProgress.SetInt("loot_crates_added_to_slots", ++num, GameProgress.Location.Local);
+				int addedCount = GameProgress.GetInt("loot_crates_added_to_slots", 0, GameProgress.Location.Local, null);
+				GameProgress.SetInt("loot_crates_added_to_slots", ++addedCount, GameProgress.Location.Local);
 				if (LootCrateSlots.instance != null)
 				{
 					LootCrateSlots.instance.ShowFullBubble(LootCrateSlots.AreSlotsFull());
@@ -156,8 +156,8 @@ public class LootCrateSlots : MonoBehaviour
 		GameProgress.SetString(slotIdentifier, string.Format("{0},{1}", LootCrateSlot.State.Locked.ToString(), crateType.ToString()), GameProgress.Location.Local);
 		if (!Singleton<TimeManager>.Instance.HasTimer(slotIdentifier))
 		{
-			DateTime time = Singleton<TimeManager>.Instance.CurrentTime.AddSeconds((double)LootCrateSlots.GetOpenTimeForCrate(crateType));
-			Singleton<TimeManager>.Instance.CreateTimer(slotIdentifier, time, onCrateUnlocked);
+			DateTime openTime = Singleton<TimeManager>.Instance.CurrentTime.AddSeconds((double)LootCrateSlots.GetOpenTimeForCrate(crateType));
+			Singleton<TimeManager>.Instance.CreateTimer(slotIdentifier, openTime, onCrateUnlocked);
 			GameProgress.SetString("LootCrateSlotOpening", slotIdentifier, GameProgress.Location.Local);
 			if (LootCrateSlots.instance != null)
 			{
@@ -187,8 +187,8 @@ public class LootCrateSlots : MonoBehaviour
 
 	private void SendLootCrateUnlockedFlurryEvent(LootCrateType crateType, int snoutCoinCost, string unlockType)
 	{
-		int num = GameProgress.GetInt("loot_crates_unlocked_from_slots", 0, GameProgress.Location.Local, null);
-		GameProgress.SetInt("loot_crates_unlocked_from_slots", ++num, GameProgress.Location.Local);
+		int unlockedCount = GameProgress.GetInt("loot_crates_unlocked_from_slots", 0, GameProgress.Location.Local, null);
+		GameProgress.SetInt("loot_crates_unlocked_from_slots", ++unlockedCount, GameProgress.Location.Local);
 	}
 
 	public static void InformCrateOpened(string identifier, LootCrateType crateType)
@@ -201,13 +201,13 @@ public class LootCrateSlots : MonoBehaviour
 
 	public static int GetOpenTimeForCrate(LootCrateType crateType)
 	{
-		string valueKey = crateType.ToString();
-		if (Singleton<GameConfigurationManager>.Instance.HasValue("lootcrate_open_times", valueKey))
+		string configKey = crateType.ToString();
+		if (Singleton<GameConfigurationManager>.Instance.HasValue("lootcrate_open_times", configKey))
 		{
-			int value = Singleton<GameConfigurationManager>.Instance.GetValue<int>("lootcrate_open_times", valueKey);
-			if (value > 0)
+			int configuredTime = Singleton<GameConfigurationManager>.Instance.GetValue<int>("lootcrate_open_times", configKey);
+			if (configuredTime > 0)
 			{
-				return value;
+				return configuredTime;
 			}
 		}
 		switch (crateType)

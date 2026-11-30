@@ -1,0 +1,1178 @@
+[
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CrateCompass.cs",
+    "member": "CrateCompass.OnEnable()",
+    "old": "z",
+    "new": "indicatorDepth",
+    "line": 15
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CrateCompass.cs",
+    "member": "CrateCompass.OnEnable()",
+    "old": "crateCompassIndicator",
+    "new": "indicator",
+    "line": 16
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CrateCompass.cs",
+    "member": "CrateCompass.Update()",
+    "old": "crateCompassIndicator",
+    "new": "indicator",
+    "line": 25
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CrateCompassIndicator.cs",
+    "member": "CrateCompassIndicator.DrawMeter(float)",
+    "old": "num",
+    "new": "pointCount",
+    "line": 77
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CrateCompassIndicator.cs",
+    "member": "CrateCompassIndicator.DrawMeter(float)",
+    "old": "f",
+    "new": "angle",
+    "line": 81
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CrateCompassIndicator.cs",
+    "member": "CrateCompassIndicator.UpdateArrow()",
+    "old": "num",
+    "new": "hudCameraX",
+    "line": 103
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CrateCompassIndicator.cs",
+    "member": "CrateCompassIndicator.UpdateArrow()",
+    "old": "num2",
+    "new": "hudCameraY",
+    "line": 104
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CrateCompassIndicator.cs",
+    "member": "CrateCompassIndicator.UpdateArrow()",
+    "old": "position",
+    "new": "cameraPosition",
+    "line": 110
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CrateCompassIndicator.cs",
+    "member": "CrateCompassIndicator.UpdateArrow()",
+    "old": "vector",
+    "new": "directionToCrate",
+    "line": 111
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CrateCompassIndicator.cs",
+    "member": "CrateCompassIndicator.UpdateArrow()",
+    "old": "num3",
+    "new": "edgeDistance",
+    "line": 113
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CrateCompassIndicator.cs",
+    "member": "CrateCompassIndicator.UpdateArrow()",
+    "old": "vector2",
+    "new": "distanceBeyondView",
+    "line": 118
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CrateCompassIndicator.cs",
+    "member": "CrateCompassIndicator.UpdateArrow()",
+    "old": "child",
+    "new": "arrow",
+    "line": 121
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CrateCompassIndicator.cs",
+    "member": "CrateCompassIndicator.CheckCrateOnScreen()",
+    "old": "position",
+    "new": "cameraPosition",
+    "line": 130
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FreeLootCrate.cs",
+    "member": "FreeLootCrate.Awake()",
+    "old": "instance",
+    "new": "networkManager",
+    "line": 17
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FreeLootCrate.cs",
+    "member": "FreeLootCrate.OnDestroy()",
+    "old": "instance",
+    "new": "networkManager",
+    "line": 35
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FreeLootCrate.cs",
+    "member": "FreeLootCrate.GiveReward()",
+    "old": "int",
+    "new": "collectedCount",
+    "line": 60
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FreeLootCrate.cs",
+    "member": "FreeLootCrate.GiveReward()",
+    "old": "hudCamera",
+    "new": "rewardCamera",
+    "line": 69
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrate.cs",
+    "member": "LootCrate.SpawnDialog(int)",
+    "old": "waitTime",
+    "new": "remainingWait",
+    "line": 84
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrate.cs",
+    "member": "LootCrate.BulletTime(bool)",
+    "old": "fade",
+    "new": "fadeProgress",
+    "line": 114
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrate.cs",
+    "member": "LootCrate.BulletTime(bool)",
+    "old": "fromTime",
+    "new": "fromScale",
+    "line": 115
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrate.cs",
+    "member": "LootCrate.BulletTime(bool)",
+    "old": "toTime",
+    "new": "toScale",
+    "line": 116
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrate.cs",
+    "member": "LootCrate.SpawnLootCrateOpeningDialog()",
+    "old": "lootCrateOpenDialog",
+    "new": "createdDialog",
+    "line": 135
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrate.cs",
+    "member": "LootCrate.SpawnLootCrateOpeningDialog(LootCrateType,int,Camera,Dialog.OnClose,AnalyticData)",
+    "old": "lootCrateOpenDialog",
+    "new": "createdDialog",
+    "line": 149
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.Awake()",
+    "old": "format",
+    "new": "pathFormat",
+    "line": 17
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.Awake()",
+    "old": "transform",
+    "new": "iconRoot",
+    "line": 22
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.Awake()",
+    "old": "transform2",
+    "new": "backfaceRoot",
+    "line": 23
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.Awake()",
+    "old": "gameObject",
+    "new": "backface",
+    "line": 31
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.Awake()",
+    "old": "gameObject2",
+    "new": "pointerObject",
+    "line": 37
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.Awake()",
+    "old": "gameObject3",
+    "new": "clickObject",
+    "line": 38
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.Init(LootCrateType)",
+    "old": "num",
+    "new": "skinIndex",
+    "line": 65
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.ScrapDuplicateParts()",
+    "old": "index",
+    "new": "rewardIndex",
+    "line": 138
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.ScrapDuplicateParts()",
+    "old": "fade",
+    "new": "remainingWait",
+    "line": 145
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.SetScrapIcon(int,GameObject,string)",
+    "old": "gameObject",
+    "new": "scrapIcon",
+    "line": 169
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.SetIcon(int,GameObject,string,int,bool,bool)",
+    "old": "gameObject",
+    "new": "rewardElementObject",
+    "line": 183
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.SetIcon(int,GameObject,string,int,bool,bool)",
+    "old": "component",
+    "new": "rewardElement",
+    "line": 187
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.SetIcon(int,GameObject,string,int,bool,bool)",
+    "old": "transform",
+    "new": "labelTransform",
+    "line": 194
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.SetIcon(int,GameObject,string,int,bool,bool)",
+    "old": "component2",
+    "new": "labelText",
+    "line": 203
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.SetIcon(int,GameObject,string,int,bool,bool)",
+    "old": "gameObject2",
+    "new": "icon",
+    "line": 210
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.SetIcon(int,GameObject,string,int,bool,bool)",
+    "old": "componentsInChildren",
+    "new": "renderers",
+    "line": 221
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.CreateTutorial()",
+    "old": "list",
+    "new": "waypoints",
+    "line": 237
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.TutorialCoroutine()",
+    "old": "time",
+    "new": "elapsed",
+    "line": 252
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.PlayHitSound(int)",
+    "old": "audioSource",
+    "new": "hitSound",
+    "line": 279
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.OnAnimationEvent(Spine.AnimationState,int,Spine.Event)",
+    "old": "name",
+    "new": "eventName",
+    "line": 308
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.OnAnimationEvent(Spine.AnimationState,int,Spine.Event)",
+    "old": "rewardBounce",
+    "new": "bounceClips",
+    "line": 319
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.OnAnimationEvent(Spine.AnimationState,int,Spine.Event)",
+    "old": "audioSource",
+    "new": "laughSource",
+    "line": 333
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.OnAnimationEvent(Spine.AnimationState,int,Spine.Event)",
+    "old": "cratePillowHit",
+    "new": "pillowHitClips",
+    "line": 342
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.OnAnimationEvent(Spine.AnimationState,int,Spine.Event)",
+    "old": "audioSource2",
+    "new": "pillowHitSource",
+    "line": 343
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.OnAnimationEvent(Spine.AnimationState,int,Spine.Event)",
+    "old": "pillowDrops",
+    "new": "pillowDropClips",
+    "line": 356
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.OnAnimationEvent(Spine.AnimationState,int,Spine.Event)",
+    "old": "audioSource3",
+    "new": "pillowDropSource",
+    "line": 357
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateButton.cs",
+    "member": "LootCrateButton.DelayedPlay(SkeletonAnimation,string,float)",
+    "old": "counter",
+    "new": "elapsed",
+    "line": 368
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateGraphicSpawner.cs",
+    "member": "LootCrateGraphicSpawner.Instance.get",
+    "old": "gameObject",
+    "new": "spawnerObject",
+    "line": 11
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateGraphicSpawner.cs",
+    "member": "LootCrateGraphicSpawner.CreateCrate(LootCrateType,Transform,Vector3,Vector3,Quaternion)",
+    "old": "prefab",
+    "new": "cratePrefab",
+    "line": 24
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateGraphicSpawner.cs",
+    "member": "LootCrateGraphicSpawner.CreateCrateSmall(LootCrateType,Transform,Vector3,Vector3,Quaternion)",
+    "old": "prefab",
+    "new": "cratePrefab",
+    "line": 60
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateGraphicSpawner.cs",
+    "member": "LootCrateGraphicSpawner.CreateCrateSilhouette(LootCrateType,Transform,Vector3,Vector3,Quaternion)",
+    "old": "prefab",
+    "new": "cratePrefab",
+    "line": 96
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateGraphicSpawner.cs",
+    "member": "LootCrateGraphicSpawner.CreateObject(GameObject,Transform,Vector3,Vector3,Quaternion)",
+    "old": "gameObject",
+    "new": "instance",
+    "line": 128
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.CreateLootCrateOpenDialog()",
+    "old": "gameObject",
+    "new": "dialogObject",
+    "line": 23
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "lootCrateRewardQueueElement",
+    "new": "queueElement",
+    "line": 61
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "flag",
+    "new": "queueWasEmpty",
+    "line": 64
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "num",
+    "new": "iconIndex",
+    "line": 87
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "componentInChildren",
+    "new": "crateButton",
+    "line": 88
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "lootCrateButton",
+    "new": "crateButtonEvents",
+    "line": 91
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "list",
+    "new": "chosenParts",
+    "line": 97
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "num2",
+    "new": "scrapTotal",
+    "line": 98
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "num3",
+    "new": "dessertTotal",
+    "line": 99
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "num4",
+    "new": "commonCount",
+    "line": 100
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "num5",
+    "new": "rareCount",
+    "line": 101
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "num6",
+    "new": "epicCount",
+    "line": 102
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "num7",
+    "new": "partsScrapped",
+    "line": 103
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "list2",
+    "new": "chosenRewardIndices",
+    "line": 104
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "num8",
+    "new": "rewardIndex",
+    "line": 107
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "num9",
+    "new": "remainingTries",
+    "line": 108
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "reward",
+    "new": "slotReward",
+    "line": 120
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "type",
+    "new": "rewardType",
+    "line": 121
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "num10",
+    "new": "salvageAmount",
+    "line": 127
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "num11",
+    "new": "partTries",
+    "line": 128
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "gameObject",
+    "new": "goldenCupcake",
+    "line": 200
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "component",
+    "new": "goldenDessert",
+    "line": 201
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "gameObject2",
+    "new": "dessertObject",
+    "line": 207
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "component2",
+    "new": "dessert",
+    "line": 208
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "component3",
+    "new": "scrapRewardElement",
+    "line": 219
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "lootRewardElement",
+    "new": "scrapElement",
+    "line": 222
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "component4",
+    "new": "coinRewardElement",
+    "line": 234
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "lootRewardElement2",
+    "new": "coinElement",
+    "line": 237
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "int",
+    "new": "collectedCount",
+    "line": 252
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "value",
+    "new": "partsScrappedTotal",
+    "line": 256
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.AddLootCrate(LootCrateType,int,LootCrate.AnalyticData,bool,int)",
+    "old": "value2",
+    "new": "partsReceivedTotal",
+    "line": 258
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.ReportCustomPartsGainedEvent(string,string,int)",
+    "old": "gameState",
+    "new": "currentGameState",
+    "line": 265
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.ReportCustomPartsGainedEvent(string,string,int)",
+    "old": "value",
+    "new": "levelIdentifier",
+    "line": 266
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateOpenDialog.cs",
+    "member": "LootCrateOpenDialog.Close()",
+    "old": "lootCrateRewardQueueElement",
+    "new": "queueElement",
+    "line": 301
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slots.get",
+    "old": "num",
+    "new": "crateTypeCount",
+    "line": 29
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Initialize(object)",
+    "old": "data",
+    "new": "rootData",
+    "line": 46
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Initialize(object)",
+    "old": "slotList",
+    "new": "slotEntries",
+    "line": 47
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Initialize(object)",
+    "old": "num",
+    "new": "crateTypeCount",
+    "line": 48
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Initialize(object)",
+    "old": "obj",
+    "new": "slotEntry",
+    "line": 49
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Initialize(object)",
+    "old": "lootCrateType",
+    "new": "crateType",
+    "line": 55
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.GetValue(Dictionary<string,object>,string)",
+    "old": "value",
+    "new": "storedValue",
+    "line": 67
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.GetRandomRewards(LootCrateType)",
+    "old": "array",
+    "new": "rewards",
+    "line": 77
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.MinimumRewards(LootCrateType)",
+    "old": "list",
+    "new": "minimumRewards",
+    "line": 87
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.MinimumRewards(LootCrateType)",
+    "old": "list2",
+    "new": "crateSlots",
+    "line": 92
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot..ctor(Dictionary<string,object>)",
+    "old": "num",
+    "new": "partChance",
+    "line": 254
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot..ctor(Dictionary<string,object>)",
+    "old": "num2",
+    "new": "powerupChance",
+    "line": 255
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot..ctor(Dictionary<string,object>)",
+    "old": "num3",
+    "new": "dessertChance",
+    "line": 256
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot..ctor(Dictionary<string,object>)",
+    "old": "num4",
+    "new": "scrapChance",
+    "line": 257
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot..ctor(Dictionary<string,object>)",
+    "old": "num5",
+    "new": "coinChance",
+    "line": 258
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot..ctor(Dictionary<string,object>)",
+    "old": "num6",
+    "new": "goldenCupcakeChance",
+    "line": 259
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot..ctor(Dictionary<string,object>)",
+    "old": "num7",
+    "new": "powerupThreshold",
+    "line": 271
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot..ctor(Dictionary<string,object>)",
+    "old": "num8",
+    "new": "dessertThreshold",
+    "line": 278
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot..ctor(Dictionary<string,object>)",
+    "old": "num9",
+    "new": "scrapThreshold",
+    "line": 284
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot..ctor(Dictionary<string,object>)",
+    "old": "num10",
+    "new": "coinThreshold",
+    "line": 292
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot..ctor(Dictionary<string,object>)",
+    "old": "num11",
+    "new": "goldenCupcakeThreshold",
+    "line": 303
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot.FromDictionary<T1, T2>(Dictionary<string,object>)",
+    "old": "list",
+    "new": "converted",
+    "line": 330
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot.FromDictionary<T1, T2>(Dictionary<string,object>)",
+    "old": "num",
+    "new": "chanceTotal",
+    "line": 331
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot.FromDictionary<T1, T2>(Dictionary<string,object>)",
+    "old": "num2",
+    "new": "chance",
+    "line": 334
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot.FromDictionary<T1, T2>(Dictionary<string,object>)",
+    "old": "text",
+    "new": "keyText",
+    "line": 337
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot.FromDictionary<T1, T2>(Dictionary<string,object>)",
+    "old": "item",
+    "new": "convertedKey",
+    "line": 338
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot.GetRewards()",
+    "old": "type",
+    "new": "rewardType",
+    "line": 357
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot.GetRewards()",
+    "old": "num",
+    "new": "rewardValue",
+    "line": 358
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot.GetRewards()",
+    "old": "num2",
+    "new": "roll",
+    "line": 359
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot.GetRewards()",
+    "old": "num3",
+    "new": "variationPercent",
+    "line": 386
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot.PartChance(BasePart.PartTier)",
+    "old": "result",
+    "new": "chance",
+    "line": 454
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot.GetRewardIndex<T1, T2>(List<Tuple<T1,T2>>,int)",
+    "old": "num",
+    "new": "upperBound",
+    "line": 470
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateRewards.cs",
+    "member": "LootCrateRewards.Slot.ForLootCrate(LootCrateType)",
+    "old": "num",
+    "new": "crateBit",
+    "line": 481
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlot.cs",
+    "member": "LootCrateSlot.FindComponents()",
+    "old": "transform",
+    "new": "found",
+    "line": 17
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlot.cs",
+    "member": "LootCrateSlot.ChangeState(State)",
+    "old": "flag",
+    "new": "isAccessible",
+    "line": 68
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlot.cs",
+    "member": "LootCrateSlot.ChangeState(State)",
+    "old": "gameObject",
+    "new": "crateObject",
+    "line": 73
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlot.cs",
+    "member": "LootCrateSlot.ChangeState(State)",
+    "old": "child",
+    "new": "childTransform",
+    "line": 83
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlot.cs",
+    "member": "LootCrateSlot.ChangeState(State)",
+    "old": "localeParameters",
+    "new": "locale",
+    "line": 92
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlot.cs",
+    "member": "LootCrateSlot.UpdateLabels()",
+    "old": "formattedTimeFromSeconds",
+    "new": "timeText",
+    "line": 114
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlot.cs",
+    "member": "LootCrateSlot.UpdateLabels()",
+    "old": "componentsInChildren",
+    "new": "iconUpdaters",
+    "line": 118
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlot.cs",
+    "member": "LootCrateSlot.GetFormattedTimeFromSeconds(int)",
+    "old": "num",
+    "new": "hours",
+    "line": 130
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlot.cs",
+    "member": "LootCrateSlot.GetFormattedTimeFromSeconds(int)",
+    "old": "num2",
+    "new": "minutes",
+    "line": 131
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlot.cs",
+    "member": "LootCrateSlot.GetFormattedTimeFromSeconds(int)",
+    "old": "num3",
+    "new": "seconds",
+    "line": 132
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlot.cs",
+    "member": "LootCrateSlot.GetFormattedTimeFromSeconds(int)",
+    "old": "result",
+    "new": "formatted",
+    "line": 133
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlot.cs",
+    "member": "LootCrateSlot.TryRecover()",
+    "old": "array",
+    "new": "stateParts",
+    "line": 195
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlot.cs",
+    "member": "LootCrateSlot.UpdateSlotFromString(string[])",
+    "old": "newState",
+    "new": "recoveredState",
+    "line": 258
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlot.cs",
+    "member": "LootCrateSlot.GetSnoutCoinPrice(LootCrateType,float)",
+    "old": "valueKey",
+    "new": "crateKey",
+    "line": 282
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlot.cs",
+    "member": "LootCrateSlot.GetSnoutCoinPrice(LootCrateType,float)",
+    "old": "num",
+    "new": "hourlyRate",
+    "line": 283
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlot.cs",
+    "member": "LootCrateSlot.ActivateLootCrateSlot()",
+    "old": "num",
+    "new": "activationResult",
+    "line": 353
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlots.cs",
+    "member": "LootCrateSlots.Awake()",
+    "old": "list",
+    "new": "createdSlots",
+    "line": 12
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlots.cs",
+    "member": "LootCrateSlots.Awake()",
+    "old": "gameObject",
+    "new": "slotObject",
+    "line": 15
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlots.cs",
+    "member": "LootCrateSlots.Awake()",
+    "old": "component",
+    "new": "slot",
+    "line": 20
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlots.cs",
+    "member": "LootCrateSlots.Awake()",
+    "old": "component2",
+    "new": "gridLayout",
+    "line": 27
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlots.cs",
+    "member": "LootCrateSlots.Awake()",
+    "old": "crateType",
+    "new": "overflowType",
+    "line": 36
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlots.cs",
+    "member": "LootCrateSlots.GetCratePrefab(LootCrateType)",
+    "old": "array",
+    "new": "crateIcons",
+    "line": 70
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlots.cs",
+    "member": "LootCrateSlots.ShowNoFreeSlotsDialog(LootCrateType,TextDialog.OnConfirm)",
+    "old": "component",
+    "new": "dialog",
+    "line": 104
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlots.cs",
+    "member": "LootCrateSlots.ShowNoFreeSlotsDialog(LootCrateType,TextDialog.OnConfirm)",
+    "old": "openTimeForCrate",
+    "new": "openTime",
+    "line": 107
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlots.cs",
+    "member": "LootCrateSlots.AddLootCrateToFreeSlot(LootCrateType)",
+    "old": "num",
+    "new": "addedCount",
+    "line": 131
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlots.cs",
+    "member": "LootCrateSlots.TryToActivateLootCrateAtSlot(int,LootCrateType,OnTimedOut)",
+    "old": "time",
+    "new": "openTime",
+    "line": 159
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlots.cs",
+    "member": "LootCrateSlots.SendLootCrateUnlockedFlurryEvent(LootCrateType,int,string)",
+    "old": "num",
+    "new": "unlockedCount",
+    "line": 190
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlots.cs",
+    "member": "LootCrateSlots.GetOpenTimeForCrate(LootCrateType)",
+    "old": "valueKey",
+    "new": "configKey",
+    "line": 204
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootCrateSlots.cs",
+    "member": "LootCrateSlots.GetOpenTimeForCrate(LootCrateType)",
+    "old": "value",
+    "new": "configuredTime",
+    "line": 207
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/MenuLootCrateSlotIndicator.cs",
+    "member": "MenuLootCrateSlotIndicator.Check()",
+    "old": "num",
+    "new": "crateIndex",
+    "line": 36
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/MenuLootCrateSlotIndicator.cs",
+    "member": "MenuLootCrateSlotIndicator.AnyLootCrateCollectible(out int)",
+    "old": "array",
+    "new": "stateParts",
+    "line": 55
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/MenuLootCrateSlotIndicator.cs",
+    "member": "MenuLootCrateSlotIndicator.GetLootCrateType(int)",
+    "old": "array",
+    "new": "stateParts",
+    "line": 77
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/MenuLootCrateSlotIndicator.cs",
+    "member": "MenuLootCrateSlotIndicator.FindNextUnlock(out int)",
+    "old": "num",
+    "new": "nearestUnlockTime",
+    "line": 87
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/MenuLootCrateSlotIndicator.cs",
+    "member": "MenuLootCrateSlotIndicator.SetTimer(int)",
+    "old": "seconds",
+    "new": "delay",
+    "line": 105
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/MenuLootCrateSlotIndicator.cs",
+    "member": "MenuLootCrateSlotIndicator.SpawnCrateIcon(LootCrateType)",
+    "old": "go",
+    "new": "silhouette",
+    "line": 112
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/MenuLootCrateSlotIndicator.cs",
+    "member": "MenuLootCrateSlotIndicator.SpawnCrateIcon(LootCrateType)",
+    "old": "go2",
+    "new": "crateIcon",
+    "line": 114
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/UnlockLootCrateSlotDialog.cs",
+    "member": "UnlockLootCrateSlotDialog.Awake()",
+    "old": "gameObject",
+    "new": "tutorialObject",
+    "line": 24
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/UnlockLootCrateSlotDialog.cs",
+    "member": "UnlockLootCrateSlotDialog.InitPopup(int,int,GameObject,LootCrateType)",
+    "old": "componentsInChildren",
+    "new": "textMeshes",
+    "line": 56
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/UnlockLootCrateSlotDialog.cs",
+    "member": "UnlockLootCrateSlotDialog.InitPopup(int,int,GameObject,LootCrateType)",
+    "old": "formattedTimeFromSeconds",
+    "new": "timeText",
+    "line": 63
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/UnlockLootCrateSlotDialog.cs",
+    "member": "UnlockLootCrateSlotDialog.InitPopup(int,int,GameObject,LootCrateType)",
+    "old": "componentsInChildren2",
+    "new": "textMeshes",
+    "line": 66
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/UnlockLootCrateSlotDialog.cs",
+    "member": "UnlockLootCrateSlotDialog.InitPopup(int,int,GameObject,LootCrateType)",
+    "old": "transform",
+    "new": "timeLabelTransform",
+    "line": 71
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/UnlockLootCrateSlotDialog.cs",
+    "member": "UnlockLootCrateSlotDialog.InitPopup(int,int,GameObject,LootCrateType)",
+    "old": "componentsInChildren3",
+    "new": "textMeshes",
+    "line": 74
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/UnlockLootCrateSlotDialog.cs",
+    "member": "UnlockLootCrateSlotDialog.InitRewardItems(LootCrateType)",
+    "old": "list",
+    "new": "rewards",
+    "line": 93
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/UnlockLootCrateSlotDialog.cs",
+    "member": "UnlockLootCrateSlotDialog.InitRewardItems(LootCrateType)",
+    "old": "item",
+    "new": "rewardType",
+    "line": 96
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/UnlockLootCrateSlotDialog.cs",
+    "member": "UnlockLootCrateSlotDialog.InitRewardItems(LootCrateType)",
+    "old": "original",
+    "new": "itemPrefab",
+    "line": 97
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/UnlockLootCrateSlotDialog.cs",
+    "member": "UnlockLootCrateSlotDialog.InitRewardItems(LootCrateType)",
+    "old": "gameObject",
+    "new": "itemObject",
+    "line": 114
+  }
+]
