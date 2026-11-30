@@ -105,9 +105,6 @@ public class ScreenPlacement : MonoBehaviour
 
 	public Anchor m_anchor;
 
-	// SandboxStarCounterCompleted.anim names this field, but InGameFlightMenu,
-	// the only object that plays it, has no ScreenPlacement on the animated
-	// children, so the curve has never applied (see AnimationNameTests).
 	public float relativePosition;
 
 	public const float DefaultScreenWidth = 1024f;
