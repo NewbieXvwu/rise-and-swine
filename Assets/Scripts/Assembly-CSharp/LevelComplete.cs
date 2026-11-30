@@ -41,10 +41,6 @@ public class LevelComplete : WPFMonoBehaviour
 
     private void OnEnable()
     {
-        if (Singleton<BuildCustomizationLoader>.Instance.IAPEnabled)
-        {
-            IapManager.onPurchaseSucceeded += this.HandleIapManageronPurchaseSucceeded;
-        }
         KeyListener.keyPressed += this.HandleKeyListenerkeyPressed;
         if (this.m_music)
         {
@@ -54,10 +50,6 @@ public class LevelComplete : WPFMonoBehaviour
 
     private void OnDisable()
     {
-        if (Singleton<BuildCustomizationLoader>.IsInstantiated() && Singleton<BuildCustomizationLoader>.Instance.IAPEnabled)
-        {
-            IapManager.onPurchaseSucceeded -= this.HandleIapManageronPurchaseSucceeded;
-        }
         KeyListener.keyPressed -= this.HandleKeyListenerkeyPressed;
     }
 
@@ -69,12 +61,8 @@ public class LevelComplete : WPFMonoBehaviour
         }
     }
 
-    private void HandleIapManageronPurchaseSucceeded(IapManager.InAppPurchaseItemType type)
+    private void ReportLeaderboardScoreCallback(bool result)
     {
-        if (type == IapManager.InAppPurchaseItemType.UnlockFullVersion || type == IapManager.InAppPurchaseItemType.UnlockTenLevels || type == IapManager.InAppPurchaseItemType.UnlockEpisode)
-        {
-            Singleton<GameManager>.Instance.LoadNextLevel();
-        }
     }
 
     private void Awake()
@@ -1151,14 +1139,6 @@ public class LevelComplete : WPFMonoBehaviour
     public void LoadMidCutscene()
     {
         Singleton<GameManager>.Instance.LoadMidCutscene(false);
-    }
-
-    public void OpenUnlockFullVersionPurchasePage()
-    {
-        if (Singleton<BuildCustomizationLoader>.Instance.IAPEnabled)
-        {
-            Singleton<IapManager>.Instance.EnableUnlockFullVersionPurchasePage();
-        }
     }
 
     public void SendUnlockedBonusLevelFlurryEvent(string played_id, string unlocked_id)

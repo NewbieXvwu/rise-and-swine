@@ -584,7 +584,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bf9de652126511954ec2c7b0c4876de3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  purchaseItem: 24
+  purchaseItem: 0
   saleItem: 0
   currencyType: 1
   doUpdatePrice: 1
@@ -3000,10 +3000,6 @@ MonoBehaviour:
   m_purchasedIndicator: {fileID: 1441355539447377}
   m_confirmRestorePopup: {fileID: 1770020460144233}
   m_LockOverlay: {fileID: 1611394160170676}
-  m_snoutCoinShopPrefab: {fileID: 1691287328733096, guid: 81c9178a43c8f58c487a54ab01df4800, type: 3}
-  m_crateCrazePopupPrefab: {fileID: 1916702894394336, guid: 75413c5f37512e9640d61e4d61428477, type: 3}
-  m_coinCrazePopupPrefab: {fileID: 1393394186469053, guid: 385252540f8612a44ad972abc72982da, type: 3}
-  m_offerBanner: {fileID: 1842622112733192}
   m_restoreButton: {fileID: 1638372063047986}
   m_pages:
   - {fileID: 1734848340552993}
@@ -76948,7 +76944,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &4974989668408269
 Transform:
   m_ObjectHideFlags: 0

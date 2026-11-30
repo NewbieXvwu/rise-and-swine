@@ -895,10 +895,6 @@ public class GameManager : Singleton<GameManager>
 		{
 			return;
 		}
-		if (SnoutCoinShopPopup.DialogOpen)
-		{
-			return;
-		}
 		int requiredLevel = PlayerLevelRequirement.GetRequiredLevel("cake_race");
 		if (requiredLevel >= 0 && Singleton<PlayerProgress>.Instance.Level >= requiredLevel && !GameProgress.HasKey("CakeRaceUnlockShown", GameProgress.Location.Local, null))
 		{

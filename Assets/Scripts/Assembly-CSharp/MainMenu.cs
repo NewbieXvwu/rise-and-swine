@@ -233,11 +233,6 @@ public class MainMenu : MonoBehaviour
 		Singleton<GameManager>.Instance.LoadSandboxLevelSelectionAndOpenIapMenu();
 	}
 
-	public void OpenUnlockFullVersionIAP()
-	{
-		Singleton<IapManager>.Instance.EnableUnlockFullVersionPurchasePage();
-	}
-
 	public void OpenLevelMenu()
 	{
 		if (MainMenu.isGameHallExitOpened)

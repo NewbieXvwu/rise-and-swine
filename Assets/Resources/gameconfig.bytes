@@ -2,7 +2,7 @@
     "ApplicationVersion": "2.3.6", 
     "BuildTypeAppup": false, 
     "BuildTypeChina": false, 
-    "BuildTypeContentLimited": true, 
+    "BuildTypeContentLimited": false, 
     "BuildTypeHD": true, 
     "CustomerId": "GooglePlay", 
     "EnableAds": true, 

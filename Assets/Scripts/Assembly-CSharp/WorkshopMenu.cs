@@ -508,14 +508,10 @@ public class WorkshopMenu : MonoBehaviour
 						this.AddScrap(0);
 						this.getMoreScrapDialog.Close();
 					}
-					else if (Singleton<IapManager>.IsInstantiated())
-					{
-						this.getMoreScrapDialog.Close();
-						Singleton<IapManager>.Instance.OpenShopPage(new Action(this.getMoreScrapDialog.Open), "SnoutCoinShop");
-					}
 					else
 					{
 						this.getMoreScrapDialog.Close();
+						NotEnoughCoinsPopup.Show();
 					}
 				});
 				this.getMoreScrapDialog.Open();

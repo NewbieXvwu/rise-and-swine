@@ -68,11 +68,6 @@ public class SnoutButton : SoftCurrencyButton, IShowButtonReceiver
 		Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinPurchase);
 	}
 
-	public void OpenSnoutCoinPopup()
-	{
-		Singleton<IapManager>.Instance.OpenShopPage(new Action(base.RecoverToPreviousPosition), "SnoutCoinShop");
-	}
-
 	public override void AddParticles(GameObject target, int amount, float delay = 0f, float burstRate = 0f)
 	{
 		if (Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)

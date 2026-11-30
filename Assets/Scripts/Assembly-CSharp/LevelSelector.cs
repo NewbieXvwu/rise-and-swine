@@ -98,7 +98,6 @@ public class LevelSelector : WPFMonoBehaviour
 
 	private void OnEnable()
 	{
-		IapManager.onPurchaseSucceeded += this.HandleIapManageronPurchaseSucceeded;
 		EventManager.Connect(new EventManager.OnEvent<UIEvent>(this.ReceiveUIEvent));
 		KeyListener.keyReleased += this.HandleKeyListenerkeyReleased;
 		if (DeviceInfo.IsDesktop)
@@ -148,7 +147,6 @@ public class LevelSelector : WPFMonoBehaviour
 
 	private void OnDisable()
 	{
-		IapManager.onPurchaseSucceeded -= this.HandleIapManageronPurchaseSucceeded;
 		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(this.ReceiveUIEvent));
 		KeyListener.keyReleased -= this.HandleKeyListenerkeyReleased;
 		if (DeviceInfo.IsDesktop)
@@ -513,18 +511,7 @@ public class LevelSelector : WPFMonoBehaviour
 		}
 	}
 
-	public float UnlockFullVersionButtonX()
-	{
-		float num = 4f;
-		float num2 = (float)Screen.width / (float)Screen.height;
-		if (num2 < 1.45f)
-		{
-			num /= 1.45f / num2;
-		}
-		float num3 = Mathf.Clamp((float)Screen.width / 7f, (float)(80 * Screen.width) / 1024f, (float)(160 * Screen.height) / 768f);
-		Vector2 v = new Vector2(((float)Screen.width - num3 * 4f) / 2f, (float)Screen.height * 0.75f);
-		return WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(v).x - num;
-	}
+
 
 	private void LayoutButtons(int activePage)
 	{
@@ -588,7 +575,7 @@ public class LevelSelector : WPFMonoBehaviour
 		// drag and settle on the next / previous page when the fingers lift.
 		bool flagSwipeEnded;
 		float num0 = this.m_trackpadSwipe.Update(out flagSwipeEnded);
-		if (num0 != 0f && !this.m_interacting && !this.m_isIapOpen && !this.m_isDialogOpen)
+		if (num0 != 0f && !this.m_interacting && !this.m_isDialogOpen)
 		{
 			float num00 = num0 * 2f * WPFMonoBehaviour.hudCamera.orthographicSize / (float)Screen.height;
 			this.m_buttonGrid.transform.localPosition = new Vector3(Mathf.Clamp(this.m_buttonGrid.transform.localPosition.x + num00, this.m_rightDragLimit, this.m_leftDragLimit), this.m_buttonGrid.transform.localPosition.y, this.m_buttonGrid.transform.localPosition.z);
@@ -644,7 +631,7 @@ public class LevelSelector : WPFMonoBehaviour
 				}
 			}
 		}
-		if (this.m_isIapOpen || this.m_isDialogOpen)
+		if (this.m_isDialogOpen)
 		{
 			return;
 		}
@@ -952,24 +939,6 @@ public class LevelSelector : WPFMonoBehaviour
 		}
 	}
 
-	public void OpenUnlockFullVersionPurchasePage()
-	{
-		if (Singleton<BuildCustomizationLoader>.Instance.IAPEnabled)
-		{
-			this.m_isIapOpen = true;
-			Singleton<IapManager>.Instance.EnableUnlockFullVersionPurchasePage();
-		}
-	}
-
-	public void ShowContentLimitNotification()
-	{
-		LevelInfo.DisplayContentLimitNotification();
-	}
-
-	private void HandleIapManageronPurchaseSucceeded(IapManager.InAppPurchaseItemType type)
-	{
-	}
-
 	private void OnApplicationPause(bool paused)
 	{
 		if (paused)
@@ -1009,12 +978,6 @@ public class LevelSelector : WPFMonoBehaviour
 
 	[SerializeField]
 	private GameObject m_comingSoonIcon;
-
-	[SerializeField]
-	private GameObject m_pageContentLimitedOverlay;
-
-	[SerializeField]
-	private GameObject m_partialPageContentLimitedOverlay;
 
 	[SerializeField]
 	private GameObject m_pageDot;
@@ -1080,8 +1043,6 @@ public class LevelSelector : WPFMonoBehaviour
 	private int m_currentScreenHeight;
 
 	private bool m_currentUsesTouchInput;
-
-	private bool m_isIapOpen;
 
 	private bool m_isDialogOpen;
 

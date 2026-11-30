@@ -1430,7 +1430,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
         {
             return;
         }
-        if (shop != null && (shop.gameObject.activeInHierarchy || shop.SnoutCoinShop.gameObject.activeInHierarchy))
+        if (shop != null && (shop.gameObject.activeInHierarchy))
         {
             return;
         }

@@ -3,16 +3,14 @@ using UnityEngine;
 
 public class LevelInfo
 {
+	// The full version is free now, so only the China build still has a
+	// content limit to explain; elsewhere nothing needs to be shown.
 	public static void DisplayContentLimitNotification()
 	{
 		if (Singleton<BuildCustomizationLoader>.Instance.IsChina)
 		{
 			GameObject gameObject = LevelsUnlockDialog.Create();
 			gameObject.SetActive(true);
-		}
-		else
-		{
-			EventManager.Send(new UIEvent(UIEvent.Type.OpenUnlockFullVersionIapMenu));
 		}
 	}
 

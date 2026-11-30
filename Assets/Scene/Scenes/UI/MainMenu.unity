@@ -6948,7 +6948,6 @@ GameObject:
   - component: {fileID: 1288}
   - component: {fileID: 1549}
   - component: {fileID: 1628}
-  - component: {fileID: 2076}
   - component: {fileID: 2075}
   - component: {fileID: 2074}
   m_Layer: 10
@@ -46059,37 +46058,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_condition: 1
   m_not: 0
---- !u!114 &2076
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 519}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: eb71946a771317a44d57b8c3ae63a382, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  methodToCall:
-    m_targetObject: {fileID: 0}
-    m_targetComponent: MainMenu
-    m_methodToInvoke: OpenUnlockFullVersionIAP
-    m_parameters: []
-  messageTargetObject: {fileID: 379}
-  targetComponent: MainMenu
-  methodToInvoke: OpenUnlockFullVersionIAP
-  messageParameter: 
-  eventToSend:
-    m_event:
-      m_eventType: 0
-    m_parameters: []
-  animate: 1
-  mouseOverScale: 1.2
-  activateOnHold: 0
-  activateOnPress: 0
-  soundEffect: {fileID: 0}
-  disableSound: 0
 --- !u!114 &2077
 MonoBehaviour:
   m_ObjectHideFlags: 0
