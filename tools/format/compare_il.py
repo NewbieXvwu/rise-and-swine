@@ -2,12 +2,13 @@
 """Compiles two revisions with Unity's own compiler inputs and compares the IL.
 
 Usage:
-  python3 -I tools/format/compare_il.py --unity-project DIR [--dag 200b0aE] \
+  python3 -I tools/format/compare_il.py [--inputs SNAPSHOT | --unity-project DIR] [--dag 200b0aE] \
       [--player-dag 200000P] --base REV --head REV --work DIR
 
 For each first-party assembly in a Bee DAG (`200b0aE` is the Editor), the
 script runs the exact `csc` command Bee ran (from `Library/Bee/<dag>.dag.json`
-in the Unity checkout DIR, which is only read) on a copy of the response file
+in a compile-input snapshot, by default the one for --base or --head
+(snapshot_inputs.py), or in the live Unity checkout DIR, which is only read) on a copy of the response file
 whose outputs go to WORK. Both revisions are exported in turn to the same
 folder and compiled there, so source paths are equal too: Unity's MonoScript
 source generator compiles absolute source paths into every assembly. `/shared`
@@ -40,6 +41,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import first_party_files  # noqa: E402
+import snapshot_inputs  # noqa: E402
 from run_format import PROOF_DLL, PROOF_PROJECT, find_dotnet  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
@@ -229,7 +231,8 @@ def build(jobs, unity_project, tree, out_root):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--unity-project", required=True)
+    parser.add_argument("--inputs", help="compile-input snapshot (snapshot_inputs.py); default: the one for --base")
+    parser.add_argument("--unity-project", help="a live Unity checkout instead of a snapshot")
     parser.add_argument("--dag", default="200b0aE", help="Bee DAG to rebuild (default: 200b0aE, the Editor)")
     parser.add_argument("--player-dag", help="macOS player DAG whose defines the IL2CPP player configurations edit")
     parser.add_argument("--local-names", action="store_true",
@@ -241,7 +244,7 @@ def main():
     work = os.path.abspath(args.work)
     if work == ROOT or work.startswith(ROOT + os.sep):
         sys.exit("compare_il.py: --work must be outside the repository")
-    unity_project = os.path.abspath(args.unity_project)
+    unity_project = snapshot_inputs.resolve(args.inputs, args.unity_project, (args.base, args.head))
 
     players = player_defines(unity_project, args.player_dag) if args.player_dag else {}
     jobs = plan(unity_project, args.dag, players)

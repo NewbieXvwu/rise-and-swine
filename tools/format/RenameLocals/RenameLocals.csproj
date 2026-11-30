@@ -19,6 +19,7 @@
     <!-- The rename tool and the token proof read mappings and name members the same way. -->
     <Compile Include="../SourceProof/MemberKey.cs" Link="MemberKey.cs" />
     <Compile Include="../SourceProof/RenameMapping.cs" Link="RenameMapping.cs" />
+    <Compile Include="../SourceProof/CompileInputs.cs" Link="CompileInputs.cs" />
   </ItemGroup>
 
 </Project>

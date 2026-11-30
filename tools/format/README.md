@@ -13,6 +13,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `DelegateRewrite/` | The H1.4 rewrite: `x = (T)Delegate.Combine(x, h);` → `x += h;` (Remove: `-=`) where the semantic model shows the IL is the same; lists every site it leaves and why. `--self-test` (CI runs it). |
 | `RenameLocals/` | H2: renames local variables from a mapping file with the semantic model, refusing anything unsafe; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming locals (H2)". |
 | `renames/` | The H2 mapping files, one per slice, kept as the input of each rename commit. |
+| `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
 | `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly. |
 
 The formatter settings live in `/.editorconfig`. Its sections with
@@ -22,21 +23,46 @@ the same sections (`run_format.py` checks that Roslyn agrees with it). Why the
 passes work this way:
 `.agents/notes/implemented/process/2026-12-01-formatter-passes.md`.
 
-## Inputs
+## Inputs: compile-input snapshots
 
-`dotnet format` needs projects, and Unity's generated `.csproj` files are not
-in Git. Both scripts read the compiler inputs of a Unity checkout that has
-compiled the same revision, normally the integration worktree, without
-changing it: `Library/Bee/artifacts/200b0aE.dag/*.rsp` (the Editor) and
-`Library/Bee/200b0aE.dag.json` (the `csc` command line). A response file that
-lists files this checkout does not have is from another revision; recompile
-there first. The Unity Editor is not opened.
+Every tool here needs Unity's compiler inputs for the revision it works on:
+the Bee response files of the Editor DAG (`Library/Bee/artifacts/200b0aE.dag/*.rsp`:
+sources, references, defines, language version), the `csc` command lines
+(`Library/Bee/200b0aE.dag.json`), the player define set, and the reference
+assemblies, analyzers and source generators those name. Unity's generated
+`.csproj` files are not in Git, and the Unity Editor is never opened.
+
+They come from a **compile-input snapshot**: a copy of those files made from
+the integration worktree while its Editor has compiled a given revision, kept
+in `~/rs-logs/compile-inputs/<key>/` (or `$RS_COMPILE_INPUTS`), where the key
+is a hash of the Git trees of `Assets`, `Packages` and `ProjectSettings`. The
+maintainer makes one for each `main` the agents start from:
+
+```sh
+python3 -I tools/format/snapshot_inputs.py create --rev origin/main   # needs the integration worktree parked there
+python3 -I tools/format/snapshot_inputs.py list
+python3 -I tools/format/snapshot_inputs.py prune --keep 5             # ~70 MB each
+```
+
+`create` refuses unless the worktree is at that revision's trees with no local
+changes there and its Editor DAG compiles exactly the revision's tracked C#
+files under `Assets`. Sources are not in a snapshot: they come from your
+checkout.
+
+You never need the integration worktree. Every tool takes `--inputs SNAPSHOT`
+and, without it, uses the snapshot of the first commit on your branch's
+first-parent history (or of the revisions `compare_il.py` compares) that has
+one: a branch off `main` finds `main`'s. `python3 -I tools/format/snapshot_inputs.py find`
+prints which. Only if there is none do the tools fall back to the live
+integration worktree (`--unity-project`), with the same check: a response file
+that lists files your checkout does not have, or a tracked file no response
+file compiles, stops the tool. If that happens, ask for a snapshot of your
+base revision.
 
 ## Running a pass
 
 ```sh
-INT=~/rise-and-swine-int
-RUN="python3 -I tools/format/run_format.py --bee $INT/Library/Bee/artifacts/200b0aE.dag --unity-project $INT --work /tmp/format-projects"
+RUN="python3 -I tools/format/run_format.py --work /tmp/format-projects"
 $RUN -- whitespace                                              # H1.1
 $RUN -- style --diagnostics IDE0003 --severity info             # H1.2, `this.`
 $RUN --allow-prefix base. --allow-prefix UnityEngine.Object. \
@@ -44,10 +70,10 @@ $RUN --allow-prefix base. --allow-prefix UnityEngine.Object. \
     -- style --diagnostics IDE0002 --severity info              # H1.3
 dotnet build tools/format/DelegateRewrite/DelegateRewrite.csproj -c Release
 python3 -I tools/format/first_party_files.py > /tmp/first-party.txt
+SNAPSHOT=$(python3 -I tools/format/snapshot_inputs.py find)
 dotnet tools/format/DelegateRewrite/bin/Release/net8.0/DelegateRewrite.dll \
-    --root . --unity-project $INT --files-from /tmp/first-party.txt --write \
-    $(for f in $INT/Library/Bee/artifacts/200b0aE.dag/*.rsp; do
-        case $f in *.mvfrm.rsp) ;; *) echo --rsp "$f";; esac; done)   # H1.4
+    --root . --unity-project $SNAPSHOT --files-from /tmp/first-party.txt --write \
+    $(for f in $SNAPSHOT/Library/Bee/artifacts/200b0aE.dag/*.rsp; do echo --rsp "$f"; done)   # H1.4
 ```
 
 `DelegateRewrite` builds one compilation per response file and rewrites a
@@ -86,15 +112,12 @@ Commit the pass, then compare it with its parent `<base>`:
 mkdir /tmp/format-base && git archive <base> | tar -x -C /tmp/format-base
 dotnet build tools/format/SourceProof/SourceProof.csproj -c Release
 git diff --name-only <base> <pass> -- '*.cs' > /tmp/changed.txt
-RSPS=$(for f in $INT/Library/Bee/artifacts/200b0aE.dag/*.rsp; do
-    case $f in *.mvfrm.rsp) ;; *) echo --rsp "$f";; esac; done)
-TOKENS="dotnet tools/format/SourceProof/bin/Release/net8.0/SourceProof.dll tokens --base /tmp/format-base --head . --files-from /tmp/changed.txt $RSPS"
+TOKENS="dotnet tools/format/SourceProof/bin/Release/net8.0/SourceProof.dll tokens --base /tmp/format-base --head . --files-from /tmp/changed.txt"
 $TOKENS                                                          # H1.1
 $TOKENS --allow-prefix this.                                     # H1.2
 $TOKENS --allow-prefix base. --allow-prefix UnityEngine.Object.  # H1.3
 $TOKENS --allow-delegate-assignment                              # H1.4
-python3 -I tools/format/compare_il.py --unity-project $INT \
-    --player-dag 200000P --base <base> --head <pass> --work /tmp/format-il
+python3 -I tools/format/compare_il.py --player-dag 200000P --base <base> --head <pass> --work /tmp/format-il
 ```
 
 Each pass is accepted only with its own `tokens` line: the whitespace check
@@ -139,19 +162,16 @@ assembly, and changed marshalling.
 H2 renames decompiler locals (`num`, `flag`, `gameObject2`, …) one subsystem
 slice at a time (`docs/plans/phase-h.md`, H2 row). A slice is one PR, at most
 about 1,500 changed lines, and only renames locals: parameters, fields,
-members and labels come later. The integration worktree must have compiled the
-revision you start from (the tools stop if its response files list other
-files; ask for it to be parked at `main`).
+members and labels come later. Start the branch from a `main` that has a
+compile-input snapshot (`snapshot_inputs.py find` prints it); the integration
+worktree is not needed.
 
 ### 1. Write the mapping
 
 ```sh
-INT=~/rise-and-swine-int
-RSPS=$(for f in $INT/Library/Bee/artifacts/200b0aE.dag/*.rsp; do
-    case $f in *.mvfrm.rsp) ;; *) echo --rsp "$f";; esac; done)
 dotnet build tools/format/RenameLocals/RenameLocals.csproj -c Release
 RL="dotnet tools/format/RenameLocals/bin/Release/net8.0/RenameLocals.dll"
-$RL list --root . --unity-project $INT $RSPS \
+$RL list --root . \
     Assets/Scripts/Assembly-CSharp/AudioManager.cs ... > /tmp/locals.json
 ```
 
@@ -183,8 +203,8 @@ fill in `"new"` and delete the rest:
 ### 2. Apply it
 
 ```sh
-$RL apply --root . --unity-project $INT $RSPS --mapping tools/format/renames/<slice>.json          # check
-$RL apply --root . --unity-project $INT $RSPS --mapping tools/format/renames/<slice>.json --write  # edit
+$RL apply --root . --mapping tools/format/renames/<slice>.json          # check
+$RL apply --root . --mapping tools/format/renames/<slice>.json --write  # edit
 ```
 
 `apply` writes nothing unless every rename passes. It renames only identifier
@@ -212,8 +232,8 @@ Three commits, as in H1: the mapping file (and nothing else), the tool output
 
 ```sh
 $TOKENS --allow-local-renames tools/format/renames/<slice>.json
-python3 -I tools/format/compare_il.py --unity-project $INT \
-    --player-dag 200000P --local-names --base <parent> --head <output> --work /tmp/format-il
+python3 -I tools/format/compare_il.py --player-dag 200000P --local-names \
+    --base <parent> --head <output> --work /tmp/format-il
 ```
 
 The token proof accepts an identifier changing only from a mapped old name to
