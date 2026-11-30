@@ -23,16 +23,16 @@ public class CryptoUtility
 		};
 		// The explicit 1000 iterations and SHA1 match the defaults the old
 		// two-argument constructor used, so the derived key and IV stay the same.
-		using (Rfc2898DeriveBytes rfc2898DeriveBytes = new Rfc2898DeriveBytes(key, salt, 1000, HashAlgorithmName.SHA1))
+		using (Rfc2898DeriveBytes keyDerivation = new Rfc2898DeriveBytes(key, salt, 1000, HashAlgorithmName.SHA1))
 		{
-			m_keyBytes = rfc2898DeriveBytes.GetBytes(32);
-			m_ivBytes = rfc2898DeriveBytes.GetBytes(16);
+			m_keyBytes = keyDerivation.GetBytes(32);
+			m_ivBytes = keyDerivation.GetBytes(16);
 		}
 	}
 
 	public byte[] Encrypt(byte[] clearTextBytes)
 	{
-		byte[] result;
+		byte[] encryptedBytes;
 		using (Aes aes = Aes.Create())
 		{
 			aes.Key = m_keyBytes;
@@ -44,18 +44,18 @@ public class CryptoUtility
 					cryptoStream.Write(clearTextBytes, 0, clearTextBytes.Length);
 					cryptoStream.FlushFinalBlock();
 					memoryStream.Position = 0L;
-					byte[] array = new byte[memoryStream.Length];
-					memoryStream.Read(array, 0, array.Length);
-					result = array;
+					byte[] cipherBytes = new byte[memoryStream.Length];
+					memoryStream.Read(cipherBytes, 0, cipherBytes.Length);
+					encryptedBytes = cipherBytes;
 				}
 			}
 		}
-		return result;
+		return encryptedBytes;
 	}
 
 	public byte[] Decrypt(byte[] encryptedBytes, int offset)
 	{
-		byte[] result;
+		byte[] decryptedBytes;
 		using (Aes aes = Aes.Create())
 		{
 			aes.Key = m_keyBytes;
@@ -67,13 +67,13 @@ public class CryptoUtility
 					cryptoStream.Write(encryptedBytes, offset, encryptedBytes.Length - offset);
 					cryptoStream.FlushFinalBlock();
 					memoryStream.Position = 0L;
-					byte[] array = new byte[memoryStream.Length];
-					memoryStream.Read(array, 0, array.Length);
-					result = array;
+					byte[] plainBytes = new byte[memoryStream.Length];
+					memoryStream.Read(plainBytes, 0, plainBytes.Length);
+					decryptedBytes = plainBytes;
 				}
 			}
 		}
-		return result;
+		return decryptedBytes;
 	}
 
 	public static byte[] ComputeHash(byte[] data)

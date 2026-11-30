@@ -38,10 +38,10 @@ public class SettingsData
 
 	public T Get<T>(string key, T defaultValue)
 	{
-		object obj;
-		if (m_data.TryGetValue(key, out obj))
+		object storedValue;
+		if (m_data.TryGetValue(key, out storedValue))
 		{
-			return (T)((object)obj);
+			return (T)((object)storedValue);
 		}
 		return defaultValue;
 	}
@@ -58,16 +58,16 @@ public class SettingsData
 
 	public int AddToInt(string key, int delta, int minValue = -2147483648, int maxValue = 2147483647)
 	{
-		object obj;
-		if (m_data.TryGetValue(key, out obj))
+		object storedValue;
+		if (m_data.TryGetValue(key, out storedValue))
 		{
-			int num = Mathf.Clamp((int)obj + delta, minValue, maxValue);
-			SetValue(key, num);
-			return num;
+			int clampedValue = Mathf.Clamp((int)storedValue + delta, minValue, maxValue);
+			SetValue(key, clampedValue);
+			return clampedValue;
 		}
-		int num2 = Mathf.Clamp(delta, minValue, maxValue);
-		SetValue(key, num2);
-		return num2;
+		int clampedDelta = Mathf.Clamp(delta, minValue, maxValue);
+		SetValue(key, clampedDelta);
+		return clampedDelta;
 	}
 
 	public void SetFloat(string key, float value)
@@ -147,12 +147,12 @@ public class SettingsData
 		xmlWriter.Close();
 		if (m_useEncryption)
 		{
-			byte[] array = m_crypto.Encrypt(memoryStream.ToArray());
-			byte[] array2 = CryptoUtility.ComputeHash(array);
+			byte[] encryptedBytes = m_crypto.Encrypt(memoryStream.ToArray());
+			byte[] storedHash = CryptoUtility.ComputeHash(encryptedBytes);
 			return TransactionalFileWrite(m_fileName, new byte[][]
 			{
-				array2,
-				array
+				storedHash,
+				encryptedBytes
 			});
 		}
 		return TransactionalFileWrite(m_fileName, new byte[][]
@@ -218,71 +218,71 @@ public class SettingsData
 	private void Load(string fileName)
 	{
 		FileStream fileStream = new FileStream(fileName, FileMode.Open);
-		byte[] array = new byte[fileStream.Length];
-		fileStream.Read(array, 0, array.Length);
+		byte[] fileBytes = new byte[fileStream.Length];
+		fileStream.Read(fileBytes, 0, fileBytes.Length);
 		fileStream.Close();
-		byte[] buffer;
+		byte[] clearTextBytes;
 		if (m_useEncryption)
 		{
-			if (array.Length < 20)
+			if (fileBytes.Length < 20)
 			{
 				throw new IOException("Corrupted data file: could not read hash");
 			}
-			byte[] array2 = m_crypto.ComputeHash(array, 20, array.Length - 20);
+			byte[] storedHash = m_crypto.ComputeHash(fileBytes, 20, fileBytes.Length - 20);
 			for (int i = 0; i < 20; i++)
 			{
-				if (array2[i] != array[i])
+				if (storedHash[i] != fileBytes[i])
 				{
 					throw new IOException("Corrupted data file");
 				}
 			}
-			buffer = m_crypto.Decrypt(array, 20);
+			clearTextBytes = m_crypto.Decrypt(fileBytes, 20);
 		}
 		else
 		{
-			buffer = array;
+			clearTextBytes = fileBytes;
 		}
-		MemoryStream stream = new MemoryStream(buffer);
-		LoadXml(stream);
+		MemoryStream clearTextStream = new MemoryStream(clearTextBytes);
+		LoadXml(clearTextStream);
 	}
 
 	public void LoadXml(Stream stream)
 	{
 		XDocument xdocument = XDocument.Load(stream);
 		DeleteAll();
-		foreach (XElement xelement in xdocument.Element("data").Elements())
+		foreach (XElement entryElement in xdocument.Element("data").Elements())
 		{
-			XAttribute xattribute = xelement.Attribute("key");
-			XAttribute xattribute2 = xelement.Attribute("value");
-			if (xelement.Name == "Int32")
+			XAttribute keyAttribute = entryElement.Attribute("key");
+			XAttribute valueAttribute = entryElement.Attribute("value");
+			if (entryElement.Name == "Int32")
 			{
-				int value;
-				if (int.TryParse(xattribute2.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out value) || int.TryParse(xattribute2.Value, out value))
+				int intValue;
+				if (int.TryParse(valueAttribute.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out intValue) || int.TryParse(valueAttribute.Value, out intValue))
 				{
-					SetInt(xattribute.Value, value);
+					SetInt(keyAttribute.Value, intValue);
 				}
 			}
-			else if (xelement.Name == "Single")
+			else if (entryElement.Name == "Single")
 			{
-				float value2;
+				float floatValue;
 				// Invariant first; files written by older builds under a comma
 				// locale still load through the current-culture fallback.
-				if (float.TryParse(xattribute2.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out value2) || float.TryParse(xattribute2.Value, out value2))
+				if (float.TryParse(valueAttribute.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out floatValue) || float.TryParse(valueAttribute.Value, out floatValue))
 				{
-					SetFloat(xattribute.Value, value2);
+					SetFloat(keyAttribute.Value, floatValue);
 				}
 			}
-			else if (xelement.Name == "Boolean")
+			else if (entryElement.Name == "Boolean")
 			{
-				bool value3;
-				if (bool.TryParse(xattribute2.Value, out value3))
+				bool boolValue;
+				if (bool.TryParse(valueAttribute.Value, out boolValue))
 				{
-					SetBool(xattribute.Value, value3);
+					SetBool(keyAttribute.Value, boolValue);
 				}
 			}
-			else if (xelement.Name == "String")
+			else if (entryElement.Name == "String")
 			{
-				SetString(xattribute.Value, xattribute2.Value);
+				SetString(keyAttribute.Value, valueAttribute.Value);
 			}
 		}
 	}
@@ -308,23 +308,23 @@ public class SettingsData
 
 	private bool TransactionalFileWrite(string filename, params byte[][] args)
 	{
-		string text = filename + ".tmp";
+		string tempFileName = filename + ".tmp";
 		try
 		{
-			using (FileStream fileStream = new FileStream(text, FileMode.Create))
+			using (FileStream fileStream = new FileStream(tempFileName, FileMode.Create))
 			{
-				foreach (byte[] array in args)
+				foreach (byte[] chunkBytes in args)
 				{
-					fileStream.Write(array, 0, array.Length);
+					fileStream.Write(chunkBytes, 0, chunkBytes.Length);
 				}
 			}
 			if (File.Exists(filename))
 			{
-				File.Replace(text, filename, filename + ".bak");
+				File.Replace(tempFileName, filename, filename + ".bak");
 			}
 			else
 			{
-				File.Move(text, filename);
+				File.Move(tempFileName, filename);
 			}
 			m_changedSinceSave = false;
 		}
