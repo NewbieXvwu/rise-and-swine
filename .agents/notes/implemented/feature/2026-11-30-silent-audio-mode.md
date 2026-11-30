@@ -60,9 +60,9 @@ Unity 的 `playOnAwake` 在脚本拿到 `AudioSource` 之前就会原生开始�
 ## Verification
 
 - `AudioOutputTests`（EditMode，13 个）：clip 结束/查询顺序、loop、pause、pitch 变化和 0、负 pitch、one-shot、`PlayScheduled`、listener pause、disabled source、play-on-awake、静音模式不改 `AudioListener.volume`。
-- 严格回放：静音模式 + Disable Unity Audio，**607 次逐位通过**（95.12 秒）；`RS_REAL_AUDIO=1` 真实播放 + 主静音，**607 次逐位通过**（86.93 秒）。最终 full EditMode 里的 Strict 为 92.54 秒。
+- 严格回放：静音模式 + Disable Unity Audio，**607 次逐位通过**（95.12 秒）；`RS_REAL_AUDIO=1` 真实播放 + 主静音，**607 次逐位通过**（86.93 秒）。最终 full EditMode 里的 Strict 为 97.03 秒。
 - 统计回放：用 README 的 documented subset `episode_2/scenario_60_loader|episode_3/level_0[24]_loader`，静音模式 **1/1 通过**（54.96 秒）；完整 3.7 小时未跑。
-- E7 smoke：静音模式 + Disable Unity Audio **12.65 秒通过**；最终 full PlayMode 的 smoke 为 12.47 秒。
+- E7 smoke：静音模式 + Disable Unity Audio **12.65 秒通过**；最终 full PlayMode 的 smoke 为 12.43 秒。
 - `pmset -g assertions`：真实播放时本进程有 `Created for PID: <Unity> ... Resources: audio-out BuiltInSpeakerDevice`；静音 + Disable Unity Audio 时同一 PID 没有该块。普通 Editor + 静音仍有 Editor 启动时的 `audio-out`，原因见上。
 - `python3 -I tools/check.py` — All checks passed.
-- full EditMode **72/72**（118.85 秒，合并 main 后包含 AppConfig、CakeRaceReplay 和 Spine 测试）；full PlayMode **27/27**（13.26 秒）。
+- full EditMode **72/72**（122.85 秒，合并 main 后包含 AppConfig、CakeRaceReplay 和 Spine 测试）；full PlayMode **27/27**（13.20 秒）。

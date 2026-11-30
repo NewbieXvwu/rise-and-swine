@@ -9,6 +9,7 @@
     <AssemblyName>RenameMembers</AssemblyName>
     <RootNamespace>RenameMembers</RootNamespace>
     <RollForward>Major</RollForward>
+    <StartupObject>RenameMembers.Program</StartupObject>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,6 +20,8 @@
     <!-- The rename tools and the proofs read mappings and compiler inputs the same way. -->
     <Compile Include="../SourceProof/MemberRenameMapping.cs" Link="MemberRenameMapping.cs" />
     <Compile Include="../SourceProof/CompileInputs.cs" Link="CompileInputs.cs" />
+    <!-- What data names comes from the name checker itself (NameGuards), not a copy of its rules. -->
+    <Compile Include="../../namecheck/*.cs" LinkBase="NameCheck" />
   </ItemGroup>
 
 </Project>

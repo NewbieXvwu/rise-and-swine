@@ -36,7 +36,7 @@ internal static class MethodCallerCodeChecks
 		var types = new ExpressionTypes(model);
 		var units = Directory.EnumerateFiles(scripts, "*.cs", SearchOption.AllDirectories)
 			.OrderBy(p => p, StringComparer.Ordinal)
-			.Select(file => (File: file, Unit: CSharpSyntaxTree.ParseText(File.ReadAllText(file), options, path: file).GetCompilationUnitRoot()))
+			.Select(file => (File: file, Unit: CSharpSyntaxTree.ParseText(Sources.Read(file), options, path: file).GetCompilationUnitRoot()))
 			.ToList();
 		var constants = StringChecks.ConstantStrings(units.Select(u => u.Unit));
 		foreach (var (file, unit) in units)
