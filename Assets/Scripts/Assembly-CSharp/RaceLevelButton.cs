@@ -56,7 +56,7 @@ public class RaceLevelButton : MonoBehaviour
 		if ((flag3 && !flag4) || !base.transform.Find("Lock"))
 		{
 			Button component = base.GetComponent<Button>();
-			component.MethodToCall.SetMethod(this.m_raceLevelSelector.gameObject.GetComponent<RaceLevelSelector>(), "LoadRaceLevel", this.m_raceLevelIdentifier);
+			component.MethodToCall.SetMethod(this.m_raceLevelSelector.gameObject.GetComponent<RaceLevelSelector>(), nameof(RaceLevelSelector.LoadRaceLevel), this.m_raceLevelIdentifier);
 			string sceneName = WPFMonoBehaviour.gameData.FindRaceLevel(this.m_raceLevelIdentifier).SceneName;
 			int int2 = GameProgress.GetInt(this.m_raceLevelSelector.FindLevelFile(this.m_raceLevelIdentifier) + "_stars", 0, GameProgress.Location.Local, null);
 			bool flag6 = GameProgress.HasCollectedSnoutCoins(sceneName, 0);
@@ -125,8 +125,8 @@ public class RaceLevelButton : MonoBehaviour
 			gameObject3.transform.localRotation = Quaternion.identity;
 			gameObject3.GetComponent<BoxCollider>().size = base.gameObject.GetComponent<BoxCollider>().size;
 			TextDialog dialog = gameObject2.GetComponent<TextDialog>();
-			button.MethodToCall.SetMethod(dialog, "Open");
-			gameObject3.GetComponent<Button>().MethodToCall.SetMethod(dialog, "Open");
+			button.MethodToCall.SetMethod(dialog, nameof(TextDialog.Open));
+			gameObject3.GetComponent<Button>().MethodToCall.SetMethod(dialog, nameof(TextDialog.Open));
 			dialog.ConfirmButtonText = string.Format("[snout] {0}", price);
 			dialog.ShowConfirmEnabled = (() => true);
 			dialog.Close();

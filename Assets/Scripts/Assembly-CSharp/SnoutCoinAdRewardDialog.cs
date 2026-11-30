@@ -110,7 +110,7 @@ public class SnoutCoinAdRewardDialog : TextDialog
 		this.successIndicator.SetActive(true);
 		this.loadingIndicator.SetActive(false);
 		this.failedIndicator.SetActive(false);
-		this.button.MethodToCall.SetMethod(this, "StartRewardVideo");
+		this.button.MethodToCall.SetMethod(this, nameof(StartRewardVideo));
 	}
 
 	private void OnStalled()

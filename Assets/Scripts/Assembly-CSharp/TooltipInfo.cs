@@ -16,7 +16,7 @@ public class TooltipInfo : MonoBehaviour
 		if (component != null)
 		{
 			component.enabled = true;
-			component.MethodToCall.SetMethod(this, "Show");
+			component.MethodToCall.SetMethod(this, nameof(Show));
 		}
 	}
 

@@ -41,7 +41,7 @@ public class CustomizePartUI : WPFMonoBehaviour
 						{
 							component.enabled = enabled;
 							Button component2 = partTierInstances[k].GetComponent<Button>();
-							component2.MethodToCall.SetMethod(this, "CustomButtonPressed", new object[]
+							component2.MethodToCall.SetMethod(this, nameof(CustomButtonPressed), new object[]
 							{
 								i,
 								customPartIndex

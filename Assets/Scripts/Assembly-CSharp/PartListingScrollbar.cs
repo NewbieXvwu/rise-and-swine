@@ -80,7 +80,7 @@ public class PartListingScrollbar : MonoBehaviour
 		gameObject.transform.localPosition = new Vector3((relativePosition - 0.5f) * this.moveArea, 0f, -0.5f);
 		Button component = gameObject.GetComponent<Button>();
 		int buttonId = this.newButtons.Count;
-		component.MethodToCall.SetMethod(this, "OnNewPartButtonPressed", buttonId);
+		component.MethodToCall.SetMethod(this, nameof(OnNewPartButtonPressed), buttonId);
 		this.newButtons.Add(buttonId, new Tuple<GameObject, float>(gameObject, relativePosition));
 		return gameObject;
 	}

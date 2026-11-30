@@ -15,7 +15,7 @@ public class SandboxLevelButton : MonoBehaviour
 				base.gameObject.AddComponent<UnlockSandboxSequence>();
 			}
 			Button component2 = base.GetComponent<Button>();
-			component2.MethodToCall.SetMethod(this.m_sandboxSelector, "LoadSandboxLevel", this.m_sandboxIdentifier);
+			component2.MethodToCall.SetMethod(this.m_sandboxSelector, nameof(SandboxSelector.LoadSandboxLevel), this.m_sandboxIdentifier);
 			string str = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(this.m_sandboxIdentifier).m_starBoxCount.ToString();
 			this.m_starsText.text = GameProgress.SandboxStarCount(this.m_sandboxSelector.FindLevelFile(this.m_sandboxIdentifier)).ToString() + "/" + str;
 			for (int i = 0; i < this.hideOnContentUnlocked.Length; i++)
@@ -98,7 +98,7 @@ public class SandboxLevelButton : MonoBehaviour
 			if (component2 != null)
 			{
 				this.setTooltipButton = base.GetComponent<Button>();
-				this.setTooltipButton.MethodToCall.SetMethod(component2, "Show");
+				this.setTooltipButton.MethodToCall.SetMethod(component2, nameof(TooltipInfo.Show));
 			}
 		}
 		GameProgress.ButtonUnlockState buttonUnlockState = GameProgress.GetButtonUnlockState("SandboxLevelButton_" + this.m_sandboxIdentifier);
@@ -109,7 +109,7 @@ public class SandboxLevelButton : MonoBehaviour
 				base.gameObject.AddComponent<UnlockSandboxSequence>();
 			}
 			Button component3 = base.GetComponent<Button>();
-			component3.MethodToCall.SetMethod(this.m_sandboxSelector, "LoadSandboxLevel", this.m_sandboxIdentifier);
+			component3.MethodToCall.SetMethod(this.m_sandboxSelector, nameof(SandboxSelector.LoadSandboxLevel), this.m_sandboxIdentifier);
 			string str = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(this.m_sandboxIdentifier).m_starBoxCount.ToString();
 			this.m_starsText.text = GameProgress.SandboxStarCount(this.m_sandboxSelector.FindLevelFile(this.m_sandboxIdentifier)).ToString() + "/" + str;
 			for (int i = 0; i < this.hideOnContentUnlocked.Length; i++)
@@ -144,7 +144,7 @@ public class SandboxLevelButton : MonoBehaviour
 			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(gameData.m_lpaUnlockDialog);
 			TextDialog dialog = gameObject.GetComponent<TextDialog>();
 			gameObject.transform.position = new Vector3(0f, 0f, -10f);
-			button.MethodToCall.SetMethod(dialog, "Open");
+			button.MethodToCall.SetMethod(dialog, nameof(TextDialog.Open));
 			dialog.ConfirmButtonText = string.Format("[snout] {0}", cost);
 			dialog.Close();
 			dialog.ShowConfirmEnabled = (() => true);
@@ -182,7 +182,7 @@ public class SandboxLevelButton : MonoBehaviour
 
 	private void AddSandboxUnlockDialog(Button button, SandboxUnlockDialog dialog, string levelIdentifier, int price, Func<bool> requirements)
 	{
-		button.MethodToCall.SetMethod(this, "OpenSandboxUnlockDialog");
+		button.MethodToCall.SetMethod(this, nameof(OpenSandboxUnlockDialog));
 		this.onOpenUnlockDialog = delegate()
 		{
 			dialog.SandboxIdentifier = levelIdentifier;
@@ -224,7 +224,7 @@ public class SandboxLevelButton : MonoBehaviour
 	private void AddBuyFieldOfDreamsButton(Button button)
 	{
 		this.episodeSelector = GameObject.Find("EpisodeSelector");
-		button.MethodToCall.SetMethod(this, "OpenFieldOfDreamsShopPage");
+		button.MethodToCall.SetMethod(this, nameof(OpenFieldOfDreamsShopPage));
 		button.Lock(false);
 	}
 

@@ -75,7 +75,7 @@ public class LevelRowUnlockDialog : TextDialog
 		this.disabledAdButton.SetActive(false);
 		this.enabledAdButton.SetActive(true);
 		this.watchButtonText.gameObject.SetActive(true);
-		this.enabledWatchAdButton.MethodToCall.SetMethod(this, "WatchAd");
+		this.enabledWatchAdButton.MethodToCall.SetMethod(this, nameof(WatchAd));
 		this.loadingIndicator.gameObject.SetActive(false);
 		this.loading = false;
 		this.hasAd = true;
@@ -85,7 +85,7 @@ public class LevelRowUnlockDialog : TextDialog
 	{
 		this.disabledAdButton.SetActive(true);
 		this.enabledAdButton.SetActive(false);
-		this.disabledWatchAdButton.MethodToCall.SetMethod(this, "WatchAd");
+		this.disabledWatchAdButton.MethodToCall.SetMethod(this, nameof(WatchAd));
 		this.loading = false;
 		this.hasAd = false;
 	}
