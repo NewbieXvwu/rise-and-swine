@@ -1,17 +1,130 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Numerics;
+using Newtonsoft.Json;
 
-// MiniJSON returns a non-generic object graph. Keep that library boundary,
-// but turn it into typed collections once, in the order the source table
-// enumerates it: config tables use that order to pick the first matching sale
-// or reward.
+// The game's JSON boundary. Read builds the object graph MiniJSON used to
+// build, and the To* methods turn it into typed collections once, in the
+// order the source table enumerates it: config tables use that order to pick
+// the first matching sale or reward, and a replay's collect times are copied
+// in that order.
 public static class JsonValue
 {
-	// The MiniJSON path for CakeRaceReplay (F4 step 3). App-config consumers use
-	// ToDictionary on the object graph AppConfigJson already produced.
+	// The MiniJSON path for CakeRaceReplay (F4 step 3), kept until the
+	// Newtonsoft reader below has been compared with it.
 	public static Dictionary<string, object> DecodeObject(string json)
 	{
 		return ToDictionary(MiniJSON.jsonDecode(json));
+	}
+
+	// The replacement for DecodeObject: the same object graph from Read.
+	internal static Dictionary<string, object> DecodeObjectWithNewtonsoft(string json)
+	{
+		return ToDictionary(Read(json));
+	}
+
+	// Reads one JSON value into what MiniJSON's decoder made of it: objects as
+	// Hashtables filled in source order (a duplicate key overwrites the earlier
+	// value), arrays as ArrayLists, every number as a double, an explicit null
+	// as a null entry. Text after the first value is ignored, as MiniJSON did.
+	// Json.NET accepts some things MiniJSON rejected (comments, single quotes,
+	// unquoted names, NaN and Infinity, `undefined`, constructors); those throw
+	// here so they stay errors. Malformed input throws; MiniJSON returned null,
+	// and every caller treats both as "no data".
+	public static object Read(string json)
+	{
+		using (var reader = new JsonTextReader(new StringReader(json)))
+		{
+			reader.DateParseHandling = DateParseHandling.None;
+			if (!Next(reader))
+			{
+				throw new JsonReaderException("The JSON text is empty.");
+			}
+			return ReadValue(reader);
+		}
+	}
+
+	private static bool Next(JsonTextReader reader)
+	{
+		if (!reader.Read())
+		{
+			return false;
+		}
+		if (reader.TokenType == JsonToken.Comment)
+		{
+			throw new JsonReaderException("Comments are not JSON.");
+		}
+		return true;
+	}
+
+	private static object ReadValue(JsonTextReader reader)
+	{
+		switch (reader.TokenType)
+		{
+			case JsonToken.StartObject:
+				{
+					var table = new Hashtable();
+					while (Next(reader))
+					{
+						if (reader.TokenType == JsonToken.EndObject)
+						{
+							return table;
+						}
+						RequireDoubleQuotes(reader);
+						string key = (string)reader.Value;
+						if (!Next(reader))
+						{
+							break;
+						}
+						table[key] = ReadValue(reader);
+					}
+					throw new JsonReaderException("Unexpected end of the JSON text.");
+				}
+			case JsonToken.StartArray:
+				{
+					var list = new ArrayList();
+					while (Next(reader))
+					{
+						if (reader.TokenType == JsonToken.EndArray)
+						{
+							return list;
+						}
+						list.Add(ReadValue(reader));
+					}
+					throw new JsonReaderException("Unexpected end of the JSON text.");
+				}
+			case JsonToken.Integer:
+				return reader.Value is BigInteger big ? (double)big : Convert.ToDouble(reader.Value, CultureInfo.InvariantCulture);
+			case JsonToken.Float:
+				{
+					double number = Convert.ToDouble(reader.Value, CultureInfo.InvariantCulture);
+					if (double.IsNaN(number) || double.IsInfinity(number))
+					{
+						throw new JsonReaderException("NaN and Infinity are not JSON numbers.");
+					}
+					return number;
+				}
+			case JsonToken.String:
+				RequireDoubleQuotes(reader);
+				return (string)reader.Value;
+			case JsonToken.Boolean:
+				return (bool)reader.Value;
+			case JsonToken.Null:
+				return null;
+			default:
+				throw new JsonReaderException("Unsupported JSON token: " + reader.TokenType);
+		}
+	}
+
+	private static void RequireDoubleQuotes(JsonTextReader reader)
+	{
+		if (reader.QuoteChar != '"')
+		{
+			throw new JsonReaderException("Strings and names must be in double quotes.");
+		}
 	}
 
 	public static Dictionary<string, object> ToDictionary(object value)
