@@ -29,9 +29,12 @@ build (the run-to-run noise: animations driven by real time, chaotic
 physics in the run frames); with several, the largest value per image
 counts. An image that differed there may differ by up to twice that much
 plus a small margin; it is then reported as "ok (noise)" instead of
-failing. A noise report computed with another --pixel-threshold is refused. The report directory gets report.md, report.html
-(baseline, candidate and diff side by side, worst first), metrics.json and
-one diff image per compared pair. The exit code is 1 if any image failed.
+failing. A noise report computed with another --pixel-threshold is
+refused.
+
+The report directory gets report.md, report.html (baseline, candidate and
+diff side by side, worst first), metrics.json and one diff image per
+compared pair. The exit code is 1 if any image failed.
 
 Needs Pillow and numpy.
 """
@@ -243,14 +246,21 @@ def fmt(value, digits):
     return "-" if value is None else ("%." + str(digits) + "f") % value
 
 
+def run_summary(run):
+    # The shot lists are in metrics.json; the header only says how the run was taken.
+    summary = {k: v for k, v in run.items() if k not in ("expected", "failed")}
+    summary["failed"] = len(run.get("failed", []))
+    return summary
+
+
 def write_markdown(report_dir, settings, results):
     failed = [r for r in results if not r["status"].startswith("ok")]
     compared = [r for r in results if r["mean"] is not None]
     lines = [
         "# Screenshot comparison",
         "",
-        "- Baseline: `%s` (%s)" % (settings["baseline"], json.dumps(settings["baselineRun"])),
-        "- Candidate: `%s` (%s)" % (settings["candidate"], json.dumps(settings["candidateRun"])),
+        "- Baseline: `%s` (%s)" % (settings["baseline"], json.dumps(run_summary(settings["baselineRun"]))),
+        "- Candidate: `%s` (%s)" % (settings["candidate"], json.dumps(run_summary(settings["candidateRun"]))),
         "- Thresholds: mean abs diff > %s or > %s%% of pixels differing by more than %d fails"
         % (settings["maxMean"], settings["maxPercent"], settings["pixelThreshold"])
         + ("; noise floor from %s" % ", ".join("`%s`" % p for p in settings["noise"]) if settings["noise"] else ""),

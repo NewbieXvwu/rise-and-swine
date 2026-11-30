@@ -50,6 +50,20 @@ Those frames still show rendering of moving parts and particles, but judge
 them against the noise floor (two runs of the same build, compare.py's
 `--noise`) and by eye, not against the plain threshold.
 
+Two game bugs make some `/run` results depend on the Editor session, in
+either pipeline. When a level is torn down, `LevelManager.OnDestroy` sends a
+game-state event to handlers whose objects may already be destroyed; the
+first exception stops the rest of that event's handlers, and the leftover
+state carries into later levels. It shows as gadget buttons that are on
+screen in one session and not in another, for the levels after the point
+where the sessions part. In most full runs, leftover state also makes
+`LightManager` see the game state change to running while the contraption
+has not been cloned yet, on the night levels 6-06 to 6-10, 6-21 to 6-25 and 6-36 to 6-40,
+and those `/run` shots fail at their "start" stage with a
+`NullReferenceException`. Run alone (`--filter '^level/Episode6'`), every
+night level starts. Compare such sessions by eye; a difference that follows
+the session, not the build, is not a rendering change.
+
 ## Running it
 
 Two ways to take a frame:
@@ -121,6 +135,9 @@ python3 -I tools/screenshots/manifest.py check ~/rs-screenshots/birp-a tools/scr
 `baselines/birp.json` is the Built-in pipeline baseline, taken in the Editor
 from commit noted in the file, before the move to URP. To rebuild it, check
 out that commit, run the Editor capture with the same sizes and no filter,
-and check it against the manifest.
+and check it against the manifest. The check compares exact pixels, so a
+second run passes only for the bit-identical construction screens; the
+menus that follow real time and the `/run` frames show up as "different
+pixels" and are judged with compare.py instead.
 
 Needs Python 3 with Pillow and numpy.
