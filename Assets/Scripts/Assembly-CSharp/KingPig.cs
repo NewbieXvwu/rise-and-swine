@@ -88,22 +88,22 @@ public class KingPig : BasePart
 			Vector3 targetDirection = Vector3.zero;
 			if (followMouse)
 			{
-				Camera camera = GuiManager.MainOrHudCamera();
-				if (camera == null)
+				Camera guiCamera = GuiManager.MainOrHudCamera();
+				if (guiCamera == null)
 				{
 					return;
 				}
-				Vector3 a = camera.ScreenToWorldPoint(InputManager.MousePosition);
-				targetDirection = a - transform.position;
+				Vector3 mouseWorldPosition = guiCamera.ScreenToWorldPoint(InputManager.MousePosition);
+				targetDirection = mouseWorldPosition - transform.position;
 				targetDirection.z = 0f;
 			}
 			else
 			{
-				float num = Mathf.Pow(Mathf.Clamp(Mathf.PerlinNoise(0.6f * Time.time, -1.5234f), 0f, 1f), 1.5f);
-				m_phase += num * Time.deltaTime;
-				float num2 = Mathf.PerlinNoise(m_phase, 0.123f);
-				float num3 = Mathf.PerlinNoise(m_phase, 5.9123f);
-				targetDirection = new Vector3(2f * num2 - 1f, 2f * num3 - 1f, 0f);
+				float wanderPulse = Mathf.Pow(Mathf.Clamp(Mathf.PerlinNoise(0.6f * Time.time, -1.5234f), 0f, 1f), 1.5f);
+				m_phase += wanderPulse * Time.deltaTime;
+				float noiseX = Mathf.PerlinNoise(m_phase, 0.123f);
+				float noiseY = Mathf.PerlinNoise(m_phase, 5.9123f);
+				targetDirection = new Vector3(2f * noiseX - 1f, 2f * noiseY - 1f, 0f);
 				targetDirection = Mathf.Pow(targetDirection.magnitude, 1.2f) * targetDirection.normalized;
 			}
 			m_faceRotation.SetTargetDirection(targetDirection);
@@ -111,32 +111,32 @@ public class KingPig : BasePart
 		if (!m_isPlayingAnimation)
 		{
 			m_blinkTimer -= Time.deltaTime;
-			bool flag = false;
+			bool blinked = false;
 			if (m_blinkTimer <= 0f && m_currentExpression == Pig.Expressions.Normal)
 			{
 				m_faceAnimation.Play("Blink");
 				m_pupilMover.transform.localPosition = 0.05f * UnityEngine.Random.insideUnitCircle;
 				m_blinkTimer = UnityEngine.Random.Range(2.5f, 5f);
-				flag = true;
+				blinked = true;
 			}
 			if (!contraption || !contraption.IsRunning)
 			{
 				return;
 			}
-			Pig.Expressions expression = SelectExpression();
-			if (!flag)
+			Pig.Expressions nextExpression = SelectExpression();
+			if (!blinked)
 			{
-				SetExpression(expression);
+				SetExpression(nextExpression);
 			}
 		}
 		if (starsLoop.isPlaying)
 		{
 			if (m_starsTimer > 0f)
 			{
-				float num4 = m_starsTimer;
+				float starsTime = m_starsTimer;
 				if (m_starsTimer > 2f)
 				{
-					num4 *= 2f;
+					starsTime *= 2f;
 				}
 				m_starsTimer -= Time.deltaTime;
 			}
@@ -155,25 +155,25 @@ public class KingPig : BasePart
 	private Pig.Expressions SelectExpression()
 	{
 		Vector3 velocity = rigidbody.linearVelocity;
-		Pig.Expressions result = Pig.Expressions.Normal;
+		Pig.Expressions expression = Pig.Expressions.Normal;
 		if (Time.time > m_expressionSetTime + 1f)
 		{
-			float num = velocity.magnitude + 0.3f * Mathf.Abs(velocity.y);
-			if (num > speedFearThreshold)
+			float fearSpeed = velocity.magnitude + 0.3f * Mathf.Abs(velocity.y);
+			if (fearSpeed > speedFearThreshold)
 			{
-				result = Pig.Expressions.Fear;
+				expression = Pig.Expressions.Fear;
 			}
-			float num2 = -velocity.y;
-			if (num2 > fallFearThreshold)
+			float fallSpeed = -velocity.y;
+			if (fallSpeed > fallFearThreshold)
 			{
-				result = Pig.Expressions.Fear;
+				expression = Pig.Expressions.Fear;
 			}
 		}
 		else
 		{
-			result = m_currentExpression;
+			expression = m_currentExpression;
 		}
-		return result;
+		return expression;
 	}
 
 	private string ExpressionToAnimationName(Pig.Expressions exp)
@@ -208,28 +208,28 @@ public class KingPig : BasePart
 	{
 		if (m_currentExpression != exp)
 		{
-			AudioSource[] array = null;
+			AudioSource[] expressionAudio = null;
 			switch (exp)
 			{
 				case Pig.Expressions.Fear:
-					array = FearAudio;
+					expressionAudio = FearAudio;
 					break;
 				case Pig.Expressions.Hit:
-					array = HitAudio;
+					expressionAudio = HitAudio;
 					break;
 			}
-			string text = ExpressionToAnimationName(exp);
-			if (!string.IsNullOrEmpty(text))
+			string animationName = ExpressionToAnimationName(exp);
+			if (!string.IsNullOrEmpty(animationName))
 			{
-				m_faceAnimation.Play(text);
+				m_faceAnimation.Play(animationName);
 			}
-			if (array != null && array.Length > 0)
+			if (expressionAudio != null && expressionAudio.Length > 0)
 			{
 				if (m_currentSound)
 				{
 					m_currentSound.Stop();
 				}
-				m_currentSound = Singleton<AudioManager>.Instance.SpawnOneShotEffect(array, transform);
+				m_currentSound = Singleton<AudioManager>.Instance.SpawnOneShotEffect(expressionAudio, transform);
 			}
 			m_expressionSetTime = Time.time;
 			m_currentExpression = exp;
