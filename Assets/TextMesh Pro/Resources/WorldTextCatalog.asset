@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af8de8302dc940ada4ef7ea819763b84, type: 3}
+  m_Name: WorldTextCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::WorldTextFontCatalog
+  m_Presets:
+  - {fileID: 11400000, guid: e86993e7d3bfc4ff5b4534c05194fbaa, type: 2}
+  - {fileID: 11400000, guid: 05ada3daa2a9040e7abe65c3495035bf, type: 2}
+  - {fileID: 11400000, guid: 8eecc8137612a458b8b5edd3ad02a575, type: 2}
+  - {fileID: 11400000, guid: 668b66777b0c44ee88f909d49dcffdf7, type: 2}
+  - {fileID: 11400000, guid: dcd2f77f4207949e0acff99f9dbe5a62, type: 2}
+  - {fileID: 11400000, guid: d999b90dafc9c4a25b2abfa765896125, type: 2}
+  - {fileID: 11400000, guid: 454ab5a451d1f49cb9c89d25f3a3f0d1, type: 2}
+  - {fileID: 11400000, guid: 935c05d56ca6c41d78173d8c97e7df9f, type: 2}

@@ -33,3 +33,7 @@ ac1e685d8f7565142b879339cd471764	com.unity.render-pipelines.universal/Runtime/Ov
 a79441f348de89743a2939f4d699eac1	com.unity.render-pipelines.universal/Runtime/UniversalAdditionalCameraData.cs
 2ec995e51a6e251468d2a3fd8a686257	com.unity.render-pipelines.universal/Runtime/UniversalRenderPipelineGlobalSettings.cs
 de640fe3d0db1804a85f9fc8f5cadab6	com.unity.render-pipelines.universal/Runtime/UniversalRendererData.cs
+9541d86e2fd84c1d9990edf0852d74ab	com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+71c1514a6bd24e1e882cebbe1904ce04	com.unity.ugui/Runtime/TMP/TMP_FontAsset.cs
+ab2114bdc8544297b417dfefe9f1e410	com.unity.ugui/Runtime/TMP/TMP_StyleSheet.cs
+2705215ac5b84b70bacc50632be6e391	com.unity.ugui/Runtime/TMP/TMP_Settings.cs

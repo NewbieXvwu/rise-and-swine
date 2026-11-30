@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c932c7a212e4585bf899628e49f4f99, type: 3}
+  m_Name: en-EN
+  m_EditorClassIdentifier: Assembly-CSharp::WorldTextFontPreset
+  Locale: en-EN
+  SourceFont: {fileID: 12800000, guid: ca558d2c3188ada04a870aeb19437521, type: 3}
+  FontAsset: {fileID: 11400000, guid: 920725e12f9f648e7a001f056141b101, type: 2}
+  FallbackFontAsset: {fileID: 0}
+  FontSizeScale: 1
+  CharacterSizeScale: 1
+  LineSpacingScale: 1
+  BaselineOffset: 0
