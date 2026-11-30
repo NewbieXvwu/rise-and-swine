@@ -221,8 +221,6 @@ public class GameData : ScriptableObject
 
 	public GameObject m_BonusDessert;
 
-	public GameObject m_unlockLevelAdButtonPrefab;
-
 	public GameObject m_tooltipPrefab;
 
 	public GameObject m_levelUnlockDialog;
@@ -251,8 +249,6 @@ public class GameData : ScriptableObject
 	public GameObject m_starCountInfoPrefab;
 
 	public GameObject m_roadHogsUnlockDialog;
-
-	public GameObject m_starterPackDialog;
 
 	public GameObject m_dailyChallengeDialog;
 
