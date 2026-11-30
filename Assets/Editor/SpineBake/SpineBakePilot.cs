@@ -66,7 +66,7 @@ public static class SpineBakePilot
 			SortingOrder = 0,
 				AddSortingGroup = false,
 		};
-		SpineBakeResult result = SpineBaker.BakeVisual(data, options);
+		SpineBakeResult result = SpineCompactBaker.BakeElPorkado(data, options);
 		Debug.Log("ElPorkado bake: " + result);
 	}
 
@@ -139,7 +139,7 @@ public static class SpineBakePilot
 				SortingLayerId = 0,
 				SortingOrder = 0,
 			};
-			SpineBakeResult result = SpineBaker.BakeOnto(copy, data, options, boneMap);
+			SpineBakeResult result = SpineCompactBaker.BakeWheelOnto(copy, data, options, boneMap);
 			Debug.Log("Wheel bake: " + result);
 			Object.DestroyImmediate(copy);
 		}

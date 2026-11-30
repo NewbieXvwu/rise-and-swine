@@ -97,16 +97,13 @@ public static class SpineBakePilotCapture
 		Transform originalAnimationRoot = originalTile.Find("EpisodeAnimation");
 		Transform bakedAnimationRoot = bakedTile.Find("ElPorkado_Baked");
 		SkeletonAnimation originalAnimation = originalAnimationRoot.GetComponent<SkeletonAnimation>();
-		AnimationPlayback bakedPlayback = bakedAnimationRoot.GetComponent<AnimationPlayback>();
+		SpineCompactPlayback bakedPlayback = bakedAnimationRoot.GetComponent<SpineCompactPlayback>();
 		if (originalAnimation == null || bakedPlayback == null)
 		{
 			throw new InvalidOperationException("The pilot tile is missing its animation components.");
 		}
-		AnimationClip idle = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/SpineBaked/ElPorkado/Clips/ElPorkado_Idle.anim");
 		PrepareOriginal(originalAnimation);
-		bakedPlayback.AddClip(idle, "ElPorkado_Idle", PlaybackWrapMode.Loop);
 		bakedPlayback.Play("ElPorkado_Idle");
-		WarmUp(bakedPlayback, "ElPorkado_Idle");
 		RebuildSprites(original);
 		RebuildSprites(baked);
 		Frame(camera, originalAnimationRoot);
@@ -136,18 +133,12 @@ public static class SpineBakePilotCapture
 		Transform originalWheel = original.transform.Find("Wheel");
 		Transform bakedWheel = baked.transform.Find("Wheel");
 		SkeletonAnimation originalAnimation = originalWheel.GetComponent<SkeletonAnimation>();
-		AnimationPlayback bakedPlayback = bakedWheel.GetComponent<AnimationPlayback>();
+		SpineCompactPlayback bakedPlayback = bakedWheel.GetComponent<SpineCompactPlayback>();
 		if (originalAnimation == null || bakedPlayback == null)
 		{
 			throw new InvalidOperationException("The pilot wheel is missing its animation components.");
 		}
-		AnimationClip popUp = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/SpineBaked/Wheel_Parent/Clips/PopUp.anim");
-		AnimationClip shake = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/SpineBaked/Wheel_Parent/Clips/Shake.anim");
 		PrepareOriginal(originalAnimation);
-		bakedPlayback.AddClip(popUp, "PopUp", PlaybackWrapMode.Once);
-		bakedPlayback.AddClip(shake, "Shake", PlaybackWrapMode.Once);
-		WarmUp(bakedPlayback, "PopUp");
-		WarmUp(bakedPlayback, "Shake");
 		RebuildSprites(original);
 		RebuildSprites(baked);
 		NormalizeButton(originalWheel, "SpinAgain");
@@ -201,23 +192,14 @@ public static class SpineBakePilotCapture
 		}
 	}
 
-	private static void SetBakedTime(AnimationPlayback playback, string name, float time)
+	private static void SetBakedTime(SpineCompactPlayback playback, string name, float time)
 	{
 		playback.Play(name);
-		playback[name].Time = time;
-		playback.Sample();
-		playback.Sample();
+		playback.Sample(time);
 		foreach (SpineBakedRenderer renderer in playback.GetComponentsInChildren<SpineBakedRenderer>(true))
 		{
-			renderer.Apply();
+			renderer.ApplyColor();
 		}
-	}
-
-	private static void WarmUp(AnimationPlayback playback, string name)
-	{
-		playback[name].Time = 0f;
-		playback.Sample();
-		playback.Sample();
 	}
 
 	private static void NormalizeButton(Transform wheel, string name)

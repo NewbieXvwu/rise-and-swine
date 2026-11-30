@@ -19,14 +19,16 @@ Status: proposed
 
 ## 试点结果（2026-11-30）
 
-- 只在 `Assets/SpineBaked/` 下生成副本，原 `EpisodeButtonMM.prefab`、`MainMenu.unity` 和已转换对象之外的 Spine 组件都没有改动；Spine 运行时仍留在本 PR 中。
-- 烘焙器是 Editor-only 的 `Assets/Editor/SpineBake/`。这些剪辑是在 Editor 里用仓库中的 Spine 3.4.02 运行时采样原动画得到的，不是运行时路径，也没有把 Spine 运行时打进新的资源；文档和提交说明如实写明这一点。
-- 表示方式：骨骼层级加每个附件的原生 `MeshRenderer`。Spine 骨骼的 2×2 仿射矩阵可能带继承或 `inheritScale=false` 产生的剪切，Unity Transform 的 TRS 无法表示，因此把解算出的矩阵直接写进附件上的 `SpineBakedRenderer`，由非 legacy 的 `AnimationClip` 播放。附件切换用 stepped `m_Enabled`，槽颜色用 `m_Color` 曲线，事件写成剪辑事件。线性关键帧和 Douglas-Peucker 约减都以 60 Hz 采样为基线，并在维护者的 0.5 px / 0.1 px / 1/255 预算内删键。
-- 校验：`ElPorkado_Idle` 在 1,127 个采样点、117,608 个顶点上最坏 0.209 px、RMS 0.0280 px；`Wheel_Parent` 的两个剪辑在 1,376 个顶点上最坏 0.0861 px、RMS 0.0108 px。颜色按 1/255 逐通道细化，并在所有非步进采样点与参考比对；Spine 标为 stepped 的段改用 Constant tangent，Shock 槽 4.8666 s 步进在前后各 0.00005 s 通过。离散附件、事件顺序（`Unlock` 1 个事件）和 wheel 的 122 个 transform、4 个 Collider、运动学 Rigidbody 都逐项比对通过。
-- E6：`tools/screenshots/compare.py` 比较 8 张前后截图，0 失败；中位平均差 0.000，最坏 0.034（`wheel_PopUp` 起始帧 0.135% 像素超阈值，最大差 28），tile 三帧完全一致。
-- 严格回放：`PhysicsReplayTests.Strict` 在完整 EditMode 套件（41/41）里通过，84.4 s；单独运行为 89.1 s。
-- 实测 StandaloneOSX 的 LZ4 包：ElPorkado 纯数据（剪辑 + 网格）114,320 B，对照原 `ElPorkado.bytes` 7,312 B（15.6×）；整组 898,896 B（123×）。wheel 纯数据 11,088 B，对照原 `Wheel_Parent.bytes` 1,840 B（6.0×）；整组 10,189,040 B（5,538×，含未转换的 prize 子骨架和贴图依赖）。2× 目标还没有达到，必须先做下面的体积计划；这张表是在最后的颜色键细化之前测的，新增的键很少，不影响比值和结论。
-- 已知边界：6.7 秒的 tile 剪辑约 6.3 MB（60 Hz、21 根骨、36 个附件；保留步进边界两侧的键后变大），批量转换前还要继续约减和复用；重新烘焙会重新分配 prefab 内部的序列化 fileID，稳定资产 ID 和就地覆盖还没做。试点副本没有接回真实 prefab/scene 的消费者，`TextDialog`、`AnimatedButton`、`LootWheel` 的切换留到下一 PR。加权网格、FFD、draw order 和过渡混合仍未验证。
+- **第一次尝试（否掉）**：按 60 Hz 采样解算后的骨骼矩阵，把每条附件的 2×2 仿射写进 `SpineBakedRenderer`，用普通 `AnimationClip` 播放。顶点和 E6 都过了，但 data-only LZ4 是原数据的 15.6×（ElPorkado）和 6.0×（wheel），按体积否决。
+- **现在的表示**：只在 `Assets/SpineBaked/` 下生成副本，原 prefab、场景和消费者不动；Spine 运行时仍在本 PR 中。compact 烘焙器从解析出的 timeline 直接生成通道，普通骨保留 Unity 原生 Transform 层级，由 `SpineCompactPlayback` 读取一个打包的 `*.bytes`。每个 track 存作者时间、局部值和共享的 19-float `CurveTimeline.GetCurvePercent` 表，按 Spine 的区间判断和浮点顺序求值。附件不再有逐附件仿射字段。
+- **耳骨例外**：`Ear_L`、`Ear_R` 因 `inheritScale=false` 重新挂到根下，用 60 Hz 加作者关键时间的 world track 驱动；这是唯一的采样通道，最坏点仍在上限内。
+- **附件与颜色**：36 个 region 共享 35 份打包单位几何（UV、角点顺序、尺寸、偏移），运行时每个几何只建一次 `Mesh`；附件切换、槽颜色和事件作为离散记录存进同一 clip；draw order 仍然直接拒绝，不压平。颜色先取 byte alpha，再预乘 RGB。
+- **wheel**：唯一的 `bg` region 挂在 `BN_Shake` 下，没有仿射 helper。`PopUp` 的 root Y 位置/Y 缩放和 `Shake` 的 `BN_Shake` X/Y 平移用精确 easing 表的 compact follower track，放在原 `Update` 相位。parity 里建真实 `SkeletonAnimation` + `SkeletonUtilityBone`，逐位比对所有采样时刻，包括 wheel 父级写入；全部相等。122 个 transform、4 个 Collider 和运动学 Rigidbody 都保留。
+- **校验**：`ElPorkado_Idle` 在 1,127 个采样点、117,608 个顶点上最坏 **0.4517 px**、RMS **0.0209 px**；`Wheel_Parent` 两个剪辑 1,376 个顶点最坏 **4.77e-06 px**、RMS **1.22e-06 px**。颜色按 1/255 逐通道比对，Shock 的 4.8666 s 步进前后 0.00005 s 通过。事件顺序（`Unlock` 1 个）和 wheel 跟随骨逐位比对通过。
+- **E6**：`tools/screenshots/compare.py` 比较 8 张前后截图，0 失败；中位平均差 0.023，最坏 0.034（`wheel_PopUp` 起始帧 0.135% 像素超阈值，最大差 28）。
+- **完整测试**：EditMode 41/41 通过；`PhysicsReplayTests.Strict` 在套件里 96.72 s。
+- **实测 StandaloneOSX LZ4**：ElPorkado compact 纯数据 14,272 B，原 `ElPorkado.bytes` 7,312 B（1.95×）；wheel compact 纯数据 1,904 B，原 `Wheel_Parent.bytes` 1,840 B（1.03×）。维护者目标 ≤2×（14,624 B / 3,680 B）**已达到**。整组 prefab 依赖和未转换的 prize 子骨架不在这个纯数据目标内，仍是后续切换的剩余体积。
+- **已知边界**：compact 路径只覆盖 region 附件；加权网格、FFD/deform、draw order、过渡混合未验证；事件已存并暴露 `EventFired`，消费者还没接；重烘仍会重新分配 prefab 内部 fileID；试点副本没接回真实 prefab/scene，`TextDialog`、`AnimatedButton`、`LootWheel` 的消费者迁移留到下一 PR。
 
 ## 验收上限（维护者）
 
@@ -34,18 +36,18 @@ Status: proposed
 
 - **像素换算**：菜单由 `HUDCamera`（正交尺寸 10）绘制，2560×1600 屏幕上 1 个骨架单位 = `1600 / (2 × 10) = 80` 屏幕像素。episode tile 的 `EpisodeAnimation` 本地缩放是 2.5，所以 tile 的 1 个骨架单位 = 200 像素；wheel 的缩放是 1，所以是 80 像素。
 - **纯视觉动画**：顶点位置 worst ≤ 0.5 px、RMS ≤ 0.1 px（上述屏幕像素），这同时约束帧间抖动。离散变化（附件切换、draw order、stepped 颜色、事件）必须在与 Spine 参考相同的 60 Hz 帧上；stepped 通道保持步进，不能变成斜坡。这两个试点没有 `DrawOrderTimeline`，检查遇到它会直接失败而不是悄悄压平；真正使用 draw order 的资产要先补曲线才能通过。颜色和 alpha 在步进边界之外 ≤ 1/255 每通道。循环接缝（0、duration 和前后采样）也满足同样的顶点/颜色上限，不能有 pop。E6 截图平均绝对差 ≤ 0.5（0–255），超过 `compare.py` 阈值的像素 ≤ 0.5%；任何超限帧都要人工看过后才能接受。
-- **游戏性、输入和物理：精确**。Collider、Rigidbody、用于点击区域的跟随骨、转盘 spinner 读取的 transform、触发游戏逻辑或声音的事件顺序，都必须和原版同值、同更新相位、同顺序；`PhysicsReplayTests.Strict` 必须原样通过。试点用 wheel manifest 精确比对 transform、4 个 Collider 和运动学 Rigidbody，parity 在 60 Hz 渲染边界检查跟随骨。
-- **当前差距**：试点跟随骨仍由 `PreLateUpdate` 播放系统写，原版是 `SkeletonAnimation.Update`；移到原 `Update` 相位是下面的切换门槛。
+- **游戏性、输入和物理：精确**。Collider、Rigidbody、用于点击区域的跟随骨、转盘 spinner 读取的 transform、触发游戏逻辑或声音的事件顺序，都必须和原版同值、同更新相位、同顺序；`PhysicsReplayTests.Strict` 必须原样通过。试点用 wheel manifest 精确比对 transform、4 个 Collider 和运动学 Rigidbody，parity 还用真实 `SkeletonAnimation` + `SkeletonUtilityBone` 逐位比对跟随骨。
+- **当前差距**：compact 跟随骨已由 `SpineCompactPlayback.Update` 在 `Update` 相位写，并和真实 `SkeletonAnimation` + `SkeletonUtilityBone` 逐位相等；真实菜单里的点击区域和固定步长转盘轨迹仍要在切换时验证。
 - **体积预算**：后续减键和曲线共享花的就是这份视觉预算；约减容差从 0.5 px / 0.1 px / 1/255 推导，不能单独拍；步进边界永远保留。
 
 ## 切换前必须完成（评审遗留）
 
 - **层和外部排序**：烘焙附件现在没有继承源 `Renderer` 的 layer；UI 源在 layer 10，烘焙器写的是 0，接入真实摄像机栈后会落到背景摄像机。切换时附件必须继承源渲染器的 layer，并保留它在原层级里的外部排序位置，不能只在烘焙根上加一个 `SortingGroup`。
-- **跟随骨的更新相位**：原版 `SkeletonAnimation.Update` 在同一帧的 `Update` 里写跟随骨；烘焙版由 `PreLateUpdate` 的播放系统写，`GuiManager.Update` 的射线检测会读到上一帧的姿态。切换时把跟随骨改到原 `Update` 相位，并在真实菜单里验证点击区域和固定步长的转盘轨迹。
-- **刷新开销**：`SpineBakedRenderer` 现在每帧刷新所有附件，包括隐藏的。切换前改成每帧只刷新一次，跳过隐藏或未变化的附件，并在重新显示时立即应用当前姿态。
-- **事件**：把 marker 接到强类型回调；MainMenu 现在订阅 Spine 事件，切换后要验证 `Unlock` 和 `Unlock2` 各只播放一次声音。
+- **跟随骨的更新相位**：compact 版本已由 `SpineCompactPlayback.Update` 在 `Update` 相位写跟随骨，并和真实 `SkeletonAnimation` + `SkeletonUtilityBone` 逐位相等；切换时在真实菜单里验证点击区域和固定步长的转盘轨迹。
+- **刷新开销**：普通附件已不再逐帧重算矩阵，网格只建一次；只有带颜色动画的槽在 `LateUpdate` 写颜色网格。切换前确认这条路径只作用于可见槽。
+- **事件**：compact clip 已存 authored event 并暴露 `SpineCompactPlayback.EventFired`；切换前接到强类型回调，并验证 MainMenu 的 `Unlock` 和 `Unlock2` 各只播放一次声音。
 - **就地重烘**：正式引用出现前，重烘必须就地更新资产，保持 GUID 和内部 file ID 稳定；当前重烘会重新分配 prefab 内部 ID。
-- **体积**：评审给出的方向是去重相同曲线并让共享骨只驱动一份（216 条仿射曲线 / 8,350 个键降到 86 / 3,379），删除 flattened 分支上不再读取的骨骼曲线（约 0.74 MB），按投影后的顶点误差而不是逐系数容差联合减键，并保留步进边界；刚性部件用原生骨，只有真正有剪切的部件才用仿射。
+- **体积**：compact 试点已去重 easing 表、把几何打包进 clip，并通过纯数据 2× 目标；剩余是 prefab 的 material/texture 依赖和未转换的 prize 子骨架，再把同一 packed schema 用到批量资产，减键时保留步进边界和投影误差预算。
 
 ## Alternatives considered
 

@@ -618,7 +618,7 @@ public static class SpineBaker
 		return 1f;
 	}
 
-	private static Material GetMaterial(Attachment attachment)
+	internal static Material GetMaterial(Attachment attachment)
 	{
 		object rendererObject = null;
 		if (attachment is RegionAttachment region)
@@ -1209,7 +1209,7 @@ public static class SpineBaker
 		return result;
 	}
 
-	private static Matrix2x3 GetRootMatrix(Skeleton skeleton, Bone bone)
+	internal static Matrix2x3 GetRootMatrix(Skeleton skeleton, Bone bone)
 	{
 		Matrix2x3 world = Matrix2x3.FromBone(bone);
 		world.Tx += skeleton.X;
@@ -1217,7 +1217,7 @@ public static class SpineBaker
 		return world;
 	}
 
-	private static Matrix2x3 GetLocalMatrix(Skeleton skeleton, Bone bone, BoneData parentData)
+	internal static Matrix2x3 GetLocalMatrix(Skeleton skeleton, Bone bone, BoneData parentData)
 	{
 		Matrix2x3 world = Matrix2x3.FromBone(bone);
 		Matrix2x3 parentWorld = Matrix2x3.Identity;
@@ -1233,7 +1233,7 @@ public static class SpineBaker
 		return parentWorld.Inverse() * world;
 	}
 
-	private static void ApplyLocal(Transform transform, Matrix2x3 local, string boneName, SpineBakeResult result)
+	internal static void ApplyLocal(Transform transform, Matrix2x3 local, string boneName, SpineBakeResult result)
 	{
 		if (local.Shear > ShearTolerance)
 		{
@@ -1566,7 +1566,7 @@ public static class SpineBaker
 		public Matrix2x3 Local;
 	}
 
-	private struct Matrix2x3
+	internal struct Matrix2x3
 	{
 		public float A;
 
