@@ -78,7 +78,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 0
   mouseOverScale: 1
@@ -684,7 +684,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.1
@@ -847,7 +847,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.1
