@@ -11,8 +11,8 @@ using UnityEngine.SceneManagement;
 /// <summary>
 /// Minimal pilot converter for the animation migration. It replaces legacy
 /// <see cref="Animation" /> components with <see cref="AnimationPlayback" />,
-/// keeps the clip order and per-clip legacy wrap mode, and rewires the
-/// AnimationHandler fields that point at the converted components.
+/// keeps the clip order and per-clip legacy wrap mode and length, and rewires
+/// the AnimationHandler fields that point at the converted components.
 /// </summary>
 public static class AnimationPlaybackConverter
 {
@@ -29,13 +29,14 @@ public static class AnimationPlaybackConverter
 			"Assets/Prefab/CrossPromotionOverlay.prefab",
 			"Assets/Scene/Scenes/UI/StarLevelTransition.unity",
 		};
+		ConversionContext context = BuildContext(batch);
 		var reports = new List<ConversionReport>
 		{
-			ConvertPrefab("Assets/Prefab/Bird_Blue.prefab", batch),
-			ConvertPrefab("Assets/Prefab/Bird_Red.prefab", batch),
-			ConvertPrefab("Assets/Prefab/Bird_Yellow.prefab", batch),
-			ConvertPrefab("Assets/Prefab/CrossPromotionOverlay.prefab", batch),
-			ConvertScene("Assets/Scene/Scenes/UI/StarLevelTransition.unity", batch),
+			ConvertPrefabWithContext("Assets/Prefab/Bird_Blue.prefab", context),
+			ConvertPrefabWithContext("Assets/Prefab/Bird_Red.prefab", context),
+			ConvertPrefabWithContext("Assets/Prefab/Bird_Yellow.prefab", context),
+			ConvertPrefabWithContext("Assets/Prefab/CrossPromotionOverlay.prefab", context),
+			ConvertSceneWithContext("Assets/Scene/Scenes/UI/StarLevelTransition.unity", context),
 		};
 		var summary = new StringBuilder("AnimationPlayback pilot conversion\n");
 		foreach (ConversionReport report in reports)
@@ -57,16 +58,107 @@ public static class AnimationPlaybackConverter
 
 	public static ConversionReport ConvertPrefab(string path)
 	{
-		return ConvertPrefab(path, null);
+		return ConvertPrefabWithContext(path, BuildContext(new HashSet<string> { path }));
 	}
 
 	public static ConversionReport ConvertPrefab(string path, ISet<string> batch)
+	{
+		return ConvertPrefabWithContext(path, BuildContext(batch ?? new HashSet<string> { path }));
+	}
+
+	public static ConversionReport ConvertScene(string path)
+	{
+		return ConvertSceneWithContext(path, BuildContext(new HashSet<string> { path }));
+	}
+
+	public static ConversionReport ConvertScene(string path, ISet<string> batch)
+	{
+		return ConvertSceneWithContext(path, BuildContext(batch ?? new HashSet<string> { path }));
+	}
+
+	private static ConversionContext BuildContext(ISet<string> batch)
+	{
+		var context = new ConversionContext
+		{
+			Batch = batch,
+		};
+		// Decide every owner before any legacy flag is changed. A clip used by
+		// an owner we are not converting must stay legacy for that owner.
+		foreach (string path in batch)
+		{
+			CollectSkippedClips(path, context.SkippedClips);
+		}
+		return context;
+	}
+
+	private static void CollectSkippedClips(string path, ISet<AnimationClip> skippedClips)
+	{
+		if (path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
+		{
+			GameObject root = PrefabUtility.LoadPrefabContents(path);
+			try
+			{
+				CollectSkippedClips(root, skippedClips);
+			}
+			finally
+			{
+				PrefabUtility.UnloadPrefabContents(root);
+			}
+			return;
+		}
+		if (!path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase))
+		{
+			return;
+		}
+		Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+		try
+		{
+			foreach (GameObject root in scene.GetRootGameObjects())
+			{
+				CollectSkippedClips(root, skippedClips);
+			}
+		}
+		finally
+		{
+			EditorSceneManager.CloseScene(scene, true);
+		}
+	}
+
+	private static void CollectSkippedClips(GameObject root, ISet<AnimationClip> skippedClips)
+	{
+		foreach (Animation animation in root.GetComponentsInChildren<Animation>(true))
+		{
+			if (!IsSkipped(animation))
+			{
+				continue;
+			}
+			foreach (AnimationClip clip in ReadClips(animation))
+			{
+				if (clip)
+				{
+					skippedClips.Add(clip);
+				}
+			}
+		}
+	}
+
+	private static bool IsSkipped(Animation animation)
+	{
+		if (animation.gameObject.GetComponent<AnimationPlayback>())
+		{
+			return true;
+		}
+		Animator animator = animation.gameObject.GetComponent<Animator>();
+		return animator && (animator.runtimeAnimatorController || animator.avatar);
+	}
+
+	private static ConversionReport ConvertPrefabWithContext(string path, ConversionContext context)
 	{
 		var report = new ConversionReport(path);
 		GameObject root = PrefabUtility.LoadPrefabContents(path);
 		try
 		{
-			ConvertRoot(root, path, batch, report);
+			ConvertRoot(root, path, context, report);
 			if (report.Converted > 0)
 			{
 				PrefabUtility.SaveAsPrefabAsset(root, path);
@@ -80,18 +172,13 @@ public static class AnimationPlaybackConverter
 		return report;
 	}
 
-	public static ConversionReport ConvertScene(string path)
-	{
-		return ConvertScene(path, null);
-	}
-
-	public static ConversionReport ConvertScene(string path, ISet<string> batch)
+	private static ConversionReport ConvertSceneWithContext(string path, ConversionContext context)
 	{
 		var report = new ConversionReport(path);
 		Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
 		foreach (GameObject root in scene.GetRootGameObjects())
 		{
-			ConvertRoot(root, path, batch, report);
+			ConvertRoot(root, path, context, report);
 		}
 		if (report.Converted > 0)
 		{
@@ -102,7 +189,7 @@ public static class AnimationPlaybackConverter
 		return report;
 	}
 
-	private static void ConvertRoot(GameObject root, string assetPath, ISet<string> batch, ConversionReport report)
+	private static void ConvertRoot(GameObject root, string assetPath, ConversionContext context, ConversionReport report)
 	{
 		Animation[] animations = root.GetComponentsInChildren<Animation>(true);
 		if (animations.Length == 0)
@@ -111,18 +198,18 @@ public static class AnimationPlaybackConverter
 		}
 
 		var converted = new HashSet<Animation>();
-		var clipMap = new Dictionary<AnimationClip, AnimationClip>();
 		foreach (Animation animation in animations)
 		{
-			if (animation.gameObject.GetComponent<AnimationPlayback>())
+			if (IsSkipped(animation))
 			{
-				report.Skipped.Add($"{PathOf(animation.transform)} already has AnimationPlayback");
-				continue;
-			}
-			Animator animator = animation.gameObject.GetComponent<Animator>();
-			if (animator && (animator.runtimeAnimatorController || animator.avatar))
-			{
-				report.Skipped.Add($"{PathOf(animation.transform)} has an Animator with a controller or avatar");
+				report.Skipped.Add($"{PathOf(animation.transform)} is not converted");
+				foreach (AnimationClip clip in ReadClips(animation))
+				{
+					if (clip)
+					{
+						context.SkippedClips.Add(clip);
+					}
+				}
 				continue;
 			}
 			converted.Add(animation);
@@ -135,15 +222,11 @@ public static class AnimationPlaybackConverter
 		foreach (Animation animation in converted)
 		{
 			List<AnimationClip> clips = ReadClips(animation);
-			for (int i = 0; i < clips.Count; i++)
+			foreach (AnimationClip clip in clips)
 			{
-				AnimationClip clip = clips[i];
-				if (!clip || clipMap.ContainsKey(clip))
-				{
-					continue;
-				}
-				clipMap.Add(clip, ResolveClip(clip, assetPath, batch, report));
+				ResolveClip(clip, assetPath, context, report);
 			}
+			ResolveClip(animation.clip, assetPath, context, report);
 		}
 
 		foreach (Animation animation in converted)
@@ -153,9 +236,9 @@ public static class AnimationPlaybackConverter
 			var mapped = new List<AnimationClip>(clips.Count);
 			foreach (AnimationClip clip in clips)
 			{
-				mapped.Add(clip && clipMap.TryGetValue(clip, out AnimationClip replacement) ? replacement : clip);
+				mapped.Add(clip && context.ClipMap.TryGetValue(clip, out AnimationClip replacement) ? replacement : clip);
 			}
-			AnimationClip mappedDefault = defaultClip && clipMap.TryGetValue(defaultClip, out AnimationClip defaultReplacement)
+			AnimationClip mappedDefault = defaultClip && context.ClipMap.TryGetValue(defaultClip, out AnimationClip defaultReplacement)
 				? defaultReplacement
 				: defaultClip;
 
@@ -174,7 +257,10 @@ public static class AnimationPlaybackConverter
 					AnimationClip clip = mapped[i];
 					clipArray.GetArrayElementAtIndex(i).objectReferenceValue = clip;
 					nameArray.GetArrayElementAtIndex(i).stringValue = clip ? clip.name : string.Empty;
-					wrapArray.GetArrayElementAtIndex(i).intValue = clip ? (int)clip.wrapMode : 0;
+					AnimationClip original = clips[i];
+					wrapArray.GetArrayElementAtIndex(i).intValue = original && context.RecordedWrap.TryGetValue(original, out PlaybackWrapMode wrap)
+						? (int)wrap
+						: 0;
 				}
 				serialized.FindProperty("m_PlayAutomatically").boolValue = animation.playAutomatically;
 				serialized.FindProperty("m_WrapMode").intValue = (int)animation.wrapMode;
@@ -210,25 +296,29 @@ public static class AnimationPlaybackConverter
 		return clips;
 	}
 
-	private static AnimationClip ResolveClip(AnimationClip clip, string assetPath, ISet<string> batch, ConversionReport report)
+	private static AnimationClip ResolveClip(AnimationClip clip, string assetPath, ConversionContext context, ConversionReport report)
 	{
 		if (!clip)
 		{
 			return null;
 		}
-		int external = CountExternalReferences(clip, assetPath, batch);
-		AnimationClip resolved = clip;
-		if (external > 0)
+		if (context.ClipMap.TryGetValue(clip, out AnimationClip mapped))
 		{
-			resolved = IsolatedCopy(clip, report);
+			return mapped;
 		}
+		// Read the legacy values before the flag changes: wrapMode is a
+		// legacy-only setting and the curve-derived length is replaced by
+		// AnimationClipSettings.stopTime for a non-legacy clip.
+		if (!context.RecordedWrap.ContainsKey(clip))
+		{
+			context.RecordedWrap.Add(clip, (PlaybackWrapMode)clip.wrapMode);
+			context.RecordedLength.Add(clip, clip.length);
+		}
+		bool shared = context.SkippedClips.Contains(clip) || CountExternalReferences(clip, assetPath, context.Batch) > 0;
+		AnimationClip resolved = shared ? IsolatedCopy(clip, report) : clip;
 		if (resolved.legacy)
 		{
-			// A legacy clip derives its length from its curves. A non-legacy
-			// clip uses AnimationClipSettings.stopTime, which is 1 second for
-			// several of the shipped clips, so carry the legacy length over
-			// before the flag changes.
-			float legacyLength = resolved.length;
+			float legacyLength = context.RecordedLength[clip];
 			resolved.legacy = false;
 			AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(resolved);
 			settings.startTime = 0f;
@@ -236,6 +326,7 @@ public static class AnimationPlaybackConverter
 			AnimationUtility.SetAnimationClipSettings(resolved, settings);
 			EditorUtility.SetDirty(resolved);
 		}
+		context.ClipMap.Add(clip, resolved);
 		return resolved;
 	}
 
@@ -391,6 +482,19 @@ public static class AnimationPlaybackConverter
 		}
 		parts.Reverse();
 		return string.Join("/", parts);
+	}
+
+	private sealed class ConversionContext
+	{
+		public ISet<string> Batch;
+
+		public readonly HashSet<AnimationClip> SkippedClips = new HashSet<AnimationClip>();
+
+		public readonly Dictionary<AnimationClip, AnimationClip> ClipMap = new Dictionary<AnimationClip, AnimationClip>();
+
+		public readonly Dictionary<AnimationClip, PlaybackWrapMode> RecordedWrap = new Dictionary<AnimationClip, PlaybackWrapMode>();
+
+		public readonly Dictionary<AnimationClip, float> RecordedLength = new Dictionary<AnimationClip, float>();
 	}
 
 	public sealed class ConversionReport

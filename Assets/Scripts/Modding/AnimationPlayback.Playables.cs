@@ -15,19 +15,33 @@ namespace RiseAndSwine.Modding
 				return;
 			}
 			ProcessQueue();
-			AdvanceFades(delta);
-			foreach (PlaybackState state in AllStates())
+			// Event handlers may add, stop or remove states. Iterate a snapshot
+			// and dispatch after every state has advanced so AddClip from a
+			// subscriber cannot mutate the list being walked.
+			PlaybackState[] states = SnapshotStates();
+			AdvanceFades(delta, states);
+			var pending = new List<PendingEvent>();
+			foreach (PlaybackState state in states)
 			{
-				AdvanceState(state, delta);
+				AdvanceState(state, delta, pending);
 			}
+			DispatchPending(pending);
 			EvaluateNow();
-			CompletePendingStates();
+			CompletePendingStates(states);
 			PruneTransientStates();
 		}
 
-		private void AdvanceFades(float delta)
+		private PlaybackState[] SnapshotStates()
 		{
-			foreach (PlaybackState state in AllStates())
+			var states = new List<PlaybackState>(m_States.Count + m_TransientStates.Count);
+			states.AddRange(m_States);
+			states.AddRange(m_TransientStates);
+			return states.ToArray();
+		}
+
+		private void AdvanceFades(float delta, PlaybackState[] states)
+		{
+			foreach (PlaybackState state in states)
 			{
 				if (!state.Fading)
 				{
@@ -45,9 +59,9 @@ namespace RiseAndSwine.Modding
 			}
 		}
 
-		private void AdvanceState(PlaybackState state, float delta)
+		private void AdvanceState(PlaybackState state, float delta, List<PendingEvent> pending)
 		{
-			if (!state.IsActive || state.Speed == 0f)
+			if (!state.IsActive || state.Speed == 0f || state.StartedFrame == Time.frameCount)
 			{
 				return;
 			}
@@ -77,12 +91,12 @@ namespace RiseAndSwine.Modding
 			// event, so a receiver reading AnimationState.time sees the new
 			// time even though the pose is still the previous frame's.
 			state.SetTimeInternal(to);
-			DispatchEvents(state, from, to);
+			CollectEvents(state, from, to, pending);
 		}
 
-		private void CompletePendingStates()
+		private void CompletePendingStates(PlaybackState[] states)
 		{
-			foreach (PlaybackState state in AllStates())
+			foreach (PlaybackState state in states)
 			{
 				if (!state.PendingComplete)
 				{
@@ -97,7 +111,7 @@ namespace RiseAndSwine.Modding
 			}
 		}
 
-		private void DispatchEvents(PlaybackState state, float from, float to)
+		private void CollectEvents(PlaybackState state, float from, float to, List<PendingEvent> pending)
 		{
 			if (state.Speed == 0f || from == to)
 			{
@@ -131,11 +145,27 @@ namespace RiseAndSwine.Modding
 				CollectLinearHits(events, cursor, to, hits);
 			}
 			hits.Sort(CompareHits);
+			float nextCursor = to;
 			foreach (EventHit hit in hits)
 			{
-				FireEvent(state, hit.Event);
+				pending.Add(new PendingEvent { State = state, Event = hit.Event });
+				nextCursor = to >= from ? Mathf.Max(nextCursor, hit.Position) : Mathf.Min(nextCursor, hit.Position);
 			}
-			state.EventCursor = to;
+			// A boundary event can sit just past a float-rounded cursor. Move
+			// the cursor to the event so the next tick cannot fire it twice.
+			state.EventCursor = nextCursor;
+		}
+
+		private void DispatchPending(List<PendingEvent> pending)
+		{
+			foreach (PendingEvent entry in pending)
+			{
+				if (!this)
+				{
+					return;
+				}
+				FireEvent(entry.State, entry.Event);
+			}
 		}
 
 		private static void CollectLinearHits(AnimationEvent[] events, float from, float to, List<EventHit> hits)
@@ -145,7 +175,7 @@ namespace RiseAndSwine.Modding
 			{
 				AnimationEvent animationEvent = events[i];
 				float time = animationEvent.time;
-				bool inside = forward ? time > from && time <= to : time < from && time >= to;
+				bool inside = forward ? time > from && time <= to + EventEpsilon : time < from && time >= to - EventEpsilon;
 				if (inside)
 				{
 					hits.Add(new EventHit { Position = time, EventTime = time, Index = i, Event = animationEvent });
@@ -171,7 +201,8 @@ namespace RiseAndSwine.Modding
 				for (int loop = first; loop <= last; loop++)
 				{
 					float position = loop * length + animationEvent.time;
-					bool inside = forward ? position > from && position <= to : position < from && position >= to;
+					float slack = IsLoopBoundary(position, length) ? 0f : EventEpsilon;
+					bool inside = forward ? position > from && position <= to + slack : position < from && position >= to - slack;
 					if (inside)
 					{
 						hits.Add(new EventHit { Position = position, EventTime = animationEvent.time, Index = i, Event = animationEvent });
@@ -198,18 +229,19 @@ namespace RiseAndSwine.Modding
 				for (int loop = first; loop <= last; loop++)
 				{
 					float basePosition = loop * period;
-					AddPingPongHit(basePosition + animationEvent.time, animationEvent, i, forward, from, to, hits);
+					AddPingPongHit(basePosition + animationEvent.time, length, animationEvent, i, forward, from, to, hits);
 					if (animationEvent.time != 0f)
 					{
-						AddPingPongHit(basePosition + period - animationEvent.time, animationEvent, i, forward, from, to, hits);
+						AddPingPongHit(basePosition + period - animationEvent.time, length, animationEvent, i, forward, from, to, hits);
 					}
 				}
 			}
 		}
 
-		private static void AddPingPongHit(float position, AnimationEvent animationEvent, int index, bool forward, float from, float to, List<EventHit> hits)
+		private static void AddPingPongHit(float position, float length, AnimationEvent animationEvent, int index, bool forward, float from, float to, List<EventHit> hits)
 		{
-			bool inside = forward ? position > from && position <= to : position < from && position >= to;
+			float slack = IsLoopBoundary(position, length) ? 0f : EventEpsilon;
+			bool inside = forward ? position > from && position <= to + slack : position < from && position >= to - slack;
 			if (!inside)
 			{
 				return;
@@ -222,6 +254,16 @@ namespace RiseAndSwine.Modding
 				}
 			}
 			hits.Add(new EventHit { Position = position, EventTime = animationEvent.time, Index = index, Event = animationEvent });
+		}
+
+		private static bool IsLoopBoundary(float position, float length)
+		{
+			if (length <= 0f)
+			{
+				return false;
+			}
+			float phase = Mathf.Repeat(position, length);
+			return phase < EventEpsilon || length - phase < EventEpsilon;
 		}
 
 		private static int CompareHits(EventHit a, EventHit b)
@@ -484,6 +526,13 @@ namespace RiseAndSwine.Modding
 				Destroy(m_Animator);
 			}
 			m_Animator = null;
+		}
+
+		private struct PendingEvent
+		{
+			public PlaybackState State;
+
+			public AnimationEvent Event;
 		}
 
 		private struct EventHit

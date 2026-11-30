@@ -49,7 +49,26 @@ namespace RiseAndSwine.Modding
 		public PlaybackClock Clock
 		{
 			get => m_Clock;
-			set => m_Clock = value;
+			set
+			{
+				if (m_Clock == value)
+				{
+					return;
+				}
+				m_Clock = value;
+				if (!isActiveAndEnabled)
+				{
+					return;
+				}
+				if (value == PlaybackClock.Normal)
+				{
+					AnimationPlaybackPlayerLoop.Register(this);
+				}
+				else
+				{
+					AnimationPlaybackPlayerLoop.Unregister(this);
+				}
+			}
 		}
 
 		public PlaybackCulling Culling
@@ -264,6 +283,10 @@ namespace RiseAndSwine.Modding
 		private void OnEnable()
 		{
 			m_IsEnabled = true;
+			if (m_Clock == PlaybackClock.Normal)
+			{
+				AnimationPlaybackPlayerLoop.Register(this);
+			}
 			if (m_PlayAutomatically && m_Clip)
 			{
 				Play();
@@ -273,21 +296,19 @@ namespace RiseAndSwine.Modding
 		private void OnDisable()
 		{
 			m_IsEnabled = false;
+			AnimationPlaybackPlayerLoop.Unregister(this);
 			StopAll(true, true);
 		}
 
 		private void OnDestroy()
 		{
+			AnimationPlaybackPlayerLoop.Unregister(this);
 			DestroyBackend();
 		}
 
-		private void Update()
+		internal void TickFromPlayerLoop(float delta)
 		{
-			if (!m_IsEnabled || m_Clock != PlaybackClock.Normal)
-			{
-				return;
-			}
-			Tick(Time.deltaTime);
+			Tick(delta);
 		}
 
 		private void FixedUpdate()
@@ -328,7 +349,12 @@ namespace RiseAndSwine.Modding
 		{
 			StopScope(mode, state);
 			bool added = AttachTransient(state);
+			bool wasActive = state.IsActive;
 			state.Activate();
+			if (!wasActive)
+			{
+				state.StartedFrame = Time.frameCount;
+			}
 			state.SetWeightImmediate(1f);
 			state.EventCursorPrimed = false;
 			PrimeEventCursor(state);
@@ -345,6 +371,7 @@ namespace RiseAndSwine.Modding
 			if (!state.IsActive)
 			{
 				state.Activate();
+				state.StartedFrame = Time.frameCount;
 				state.SetWeightImmediate(0f);
 				state.EventCursorPrimed = false;
 				PrimeEventCursor(state);
@@ -373,6 +400,7 @@ namespace RiseAndSwine.Modding
 			if (!state.IsActive)
 			{
 				state.Activate();
+				state.StartedFrame = Time.frameCount;
 				state.SetWeightImmediate(0f);
 				state.EventCursorPrimed = false;
 				PrimeEventCursor(state);

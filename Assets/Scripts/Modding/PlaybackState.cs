@@ -151,6 +151,8 @@ namespace RiseAndSwine.Modding
 
 		internal bool PendingComplete { get; set; }
 
+		internal int StartedFrame { get; set; } = -1;
+
 		internal bool Fading { get; private set; }
 
 		internal float FadeStartWeight { get; private set; }
@@ -189,6 +191,7 @@ namespace RiseAndSwine.Modding
 		{
 			m_Enabled = false;
 			m_Completed = false;
+			StartedFrame = -1;
 			CancelFade();
 			if (rewind)
 			{
