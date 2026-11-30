@@ -10,8 +10,8 @@ using Newtonsoft.Json;
 using UnityEditor;
 
 // The EditMode test assembly cannot reference Assembly-CSharp, so the Cake
-// Race replay tests reach the readers and the cases through this helper.
-// Until MiniJSON is deleted it reads every case with both readers.
+// Race replay tests reach the reader and the cases through this helper. The
+// MiniJSON reader it was compared with is gone; the fixtures it produced stay.
 public static class CakeRaceReplayTestSupport
 {
 	private const string CakeRaceDataPath = "Assets/ScriptableObject/CakeRaceData.asset";
@@ -38,24 +38,14 @@ public static class CakeRaceReplayTestSupport
 		return CakeRaceReplayCases.KnownDifferences().Select(c => new[] { "known difference: " + c.Key, c.Value }).ToArray();
 	}
 
-	public static string DescribeOld(string json)
+	public static string Describe(string json)
 	{
-		return CakeRaceReplayCases.Describe(new CakeRaceReplay(json, JsonValue.DecodeObject));
+		return CakeRaceReplayCases.Describe(new CakeRaceReplay(json));
 	}
 
-	public static string DescribeNew(string json)
+	public static string Order(string json)
 	{
-		return CakeRaceReplayCases.Describe(new CakeRaceReplay(json, JsonValue.DecodeObjectWithNewtonsoft));
-	}
-
-	public static string OrderOld(string json)
-	{
-		return CakeRaceReplayCases.Order(new CakeRaceReplay(json, JsonValue.DecodeObject));
-	}
-
-	public static string OrderNew(string json)
-	{
-		return CakeRaceReplayCases.Order(new CakeRaceReplay(json, JsonValue.DecodeObjectWithNewtonsoft));
+		return CakeRaceReplayCases.Order(new CakeRaceReplay(json));
 	}
 
 	// The order the old reader gave collect times in: keys inserted into one

@@ -6,22 +6,18 @@ using System.IO;
 using System.Numerics;
 using Newtonsoft.Json;
 
-// The game's JSON boundary. Read builds the object graph MiniJSON used to
-// build, and the To* methods turn it into typed collections once, in the
+// The game's JSON boundary. Read builds the object graph the MiniJSON library
+// (removed in F4 step 3) used to build, and the To* methods turn it into typed collections once, in the
 // order the source table enumerates it: config tables use that order to pick
 // the first matching sale or reward, and a replay's collect times are copied
 // in that order.
 public static class JsonValue
 {
-	// The MiniJSON path for CakeRaceReplay (F4 step 3), kept until the
-	// Newtonsoft reader below has been compared with it.
+	// One object read with Read, for CakeRaceReplay: a single pass, so the
+	// collect times come in the order one Hashtable filled in source order
+	// enumerates them, as with MiniJSON. Throws on malformed text; returns
+	// null for a value that is not an object.
 	public static Dictionary<string, object> DecodeObject(string json)
-	{
-		return ToDictionary(MiniJSON.jsonDecode(json));
-	}
-
-	// The replacement for DecodeObject: the same object graph from Read.
-	internal static Dictionary<string, object> DecodeObjectWithNewtonsoft(string json)
 	{
 		return ToDictionary(Read(json));
 	}

@@ -7,24 +7,14 @@ using NUnit.Framework;
 using UnityEngine;
 
 // CakeRaceReplay(string) reads opponent replays and the personal bests saved
-// in Progress.dat. F4 step 3 moves it from MiniJSON to Json.NET. The test
-// assembly cannot reference Assembly-CSharp, so the readers and the cases are
-// reached through CakeRaceReplayTestSupport. The fixtures were captured from
-// the MiniJSON reader.
+// in Progress.dat. F4 step 3 moved it from MiniJSON to Json.NET; both readers
+// read every case the same before MiniJSON was deleted, and the fixtures were
+// captured from MiniJSON. The test assembly cannot reference Assembly-CSharp,
+// so the reader and the cases are reached through CakeRaceReplayTestSupport.
 public sealed class CakeRaceReplayTests
 {
 	private static readonly Type SupportType = Type.GetType("CakeRaceReplayTestSupport, Assembly-CSharp", throwOnError: true);
 	private static readonly string FixtureDirectory = Path.Combine(Application.dataPath, "Tests", "CakeRaceReplay", "Fixtures");
-
-	[Test]
-	public void BothReadersReadEveryCaseTheSame()
-	{
-		foreach (string[] c in Cases())
-		{
-			Assert.That(Call("DescribeNew", c[1]), Is.EqualTo(Call("DescribeOld", c[1])), c[0]);
-			Assert.That(Call("OrderNew", c[1]), Is.EqualTo(Call("OrderOld", c[1])), c[0] + ": collect time order");
-		}
-	}
 
 	[Test]
 	public void EveryCaseMatchesTheCapturedSnapshot()
@@ -34,16 +24,16 @@ public sealed class CakeRaceReplayTests
 		Assert.That(cases.Select(c => c[0]), Is.EquivalentTo(expected.Keys), "The cases and the snapshot list different cases.");
 		foreach (string[] c in cases)
 		{
-			Assert.That(Call("DescribeNew", c[1]), Is.EqualTo(expected[c[0]]), c[0]);
+			Assert.That(Call("Describe", c[1]), Is.EqualTo(expected[c[0]]), c[0]);
 		}
 	}
 
 	[Test]
 	public void CollectTimesKeepTheSinglePassHashtableOrder()
 	{
-		foreach (string[] c in Cases().Where(c => Call("DescribeNew", c[1]).StartsWith("valid=True", StringComparison.Ordinal)))
+		foreach (string[] c in Cases().Where(c => Call("Describe", c[1]).StartsWith("valid=True", StringComparison.Ordinal)))
 		{
-			Assert.That(Call("OrderNew", c[1]), Is.EqualTo(Call("SinglePassOrder", c[1])), c[0]);
+			Assert.That(Call("Order", c[1]), Is.EqualTo(Call("SinglePassOrder", c[1])), c[0]);
 		}
 	}
 
@@ -67,8 +57,8 @@ public sealed class CakeRaceReplayTests
 		Assert.That(cases.Select(c => c[0]), Is.EquivalentTo(expected.Keys));
 		foreach (string[] c in cases)
 		{
-			Assert.That(Call("DescribeOld", c[1]), Is.EqualTo(expected[c[0]][1]), c[0] + ": MiniJSON");
-			Assert.That(Call("DescribeNew", c[1]), Is.EqualTo(expected[c[0]][2]), c[0] + ": Json.NET");
+			// Column 1 is what MiniJSON made of the text, kept as a record.
+			Assert.That(Call("Describe", c[1]), Is.EqualTo(expected[c[0]][2]), c[0]);
 		}
 	}
 
@@ -84,7 +74,7 @@ public sealed class CakeRaceReplayTests
 			{
 				string loaded = Call("SaveAndLoadPersonalBest", c[1], path);
 				Assert.That(loaded, Is.EqualTo(c[1]), c[0] + ": the stored text");
-				Assert.That(Call("DescribeNew", loaded), Is.EqualTo(Call("DescribeNew", c[1])), c[0]);
+				Assert.That(Call("Describe", loaded), Is.EqualTo(Call("Describe", c[1])), c[0]);
 			}
 		}
 		finally

@@ -17,18 +17,12 @@ namespace CakeRace
 			IsValid = true;
 		}
 
-		public CakeRaceReplay(string jsonString) : this(jsonString, JsonValue.DecodeObject)
-		{
-		}
-
-		// Reads with the given decoder, so the MiniJSON and Newtonsoft readers
-		// can be compared on the same replays (F4 step 3).
-		internal CakeRaceReplay(string jsonString, Func<string, Dictionary<string, object>> decode)
+		public CakeRaceReplay(string jsonString)
 		{
 			try
 			{
 				bool flag = false;
-				Dictionary<string, object> data = decode(jsonString);
+				Dictionary<string, object> data = JsonValue.DecodeObject(jsonString);
 				if (data != null)
 				{
 					object value;
