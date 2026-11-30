@@ -44,16 +44,27 @@ as `ObjectDeserializer`, and verifies every name assigned with
   fields. The aliases are read from the same syntax model, but only this
   check uses them; the Unity YAML check (6) reads `[FormerlySerializedAs]`.
 
-Every `[LevelDataName]` must be a string literal and is rejected when it is
+An attribute counts when Roslyn binds it to the game's
+`LevelDataNameAttribute` (a compilation of the scripts with only corlib
+referenced is enough for that), so `[global::LevelDataName]` and a `using`
+alias count and `[Other.LevelDataName]` does not. Every `[LevelDataName]`
+must be a string literal and is rejected when it is
 empty or repeated, names the member itself, is on a static or `const` member,
 an indexer or a property without a `set`/`init` accessor (or targets a
 property's backing field with `[field: ...]`), names something the
 deserializer handles itself (its ignore list, `m_Enabled`), or would set a
 name in `known-unresolved.txt`, which the game has always dropped. On every
-class and struct, the members `GetField`/`GetProperty` can see there (its own
-and the non-private ones of its base classes) are checked together: an alias
-another member's current name shadows is dead, because the current name is
-found first, and an alias two members share is ambiguous. Members Unity
+class and struct, the members `GetFields`/`GetProperties` return there are
+checked together: its own and those of its base classes that are not
+`private` (`private protected` ones are returned), no `const`, and for
+properties only the most derived declaration: an override, or a redeclaration
+with the same type, hides the base property together with its attributes. An
+alias another member's current name shadows is dead, because the current name
+is found first; an alias two members share is ambiguous; an alias on a base
+property that an override hides without repeating it is lost on that type.
+`known-unresolved.txt` is matched by the component's short name, as
+`ObjectDeserializer` matches it, so moving a class into a namespace keeps the
+rule. Members Unity
 declares (`Component.name`, `Behaviour.enabled`) are not in the model; the
 EditMode test `Assets/Tests/LevelData/LevelDataNameTests.cs` checks aliases
 against them with Unity's reflection, and loads every shipped level's
@@ -280,7 +291,13 @@ the expected problem:
    gives `[LevelDataName]` an empty name, one alias to a base and a derived
    member, an alias a derived member's name shadows, an alias on a property
    without a setter, on a static field, written as a constant, equal to
-   `m_Name`, and equal to the dropped `m_currentContraptionIndex`. Passing:
+   `m_Name`, and equal to the dropped `m_currentContraptionIndex` (also with
+   `LevelManager` in a namespace); overrides `TargetTime` as a property
+   without repeating the alias of `Challenge`'s virtual declaration; moves it
+   to a private field of `Challenge`; names the data's member as a `const`;
+   and writes `[Other.LevelDataName]` for another attribute type. Passing:
+   the override repeating the alias, a `private protected` field in
+   `Challenge`, `[global::LevelDataName]`,
    `TargetTime` as a property with a setter, and an alias of a private base
    field's name, which `GetField` does not see;
 2. renames `Shop.ChangeShopPage`, which a `MethodCaller` uses;

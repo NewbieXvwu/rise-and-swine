@@ -7,8 +7,9 @@ namespace NameCheck;
 /// Array and AnimationCurve blocks only fields), so an alias that a current
 /// name would shadow is dead, and two members with one alias are ambiguous.
 /// These rules are checked here, on every type a member is visible from,
-/// with the visibility GetField/GetProperty(Instance|Public|NonPublic) has:
-/// the type's own members and the non-private ones of its base classes.
+/// with the members GetFields/GetProperties(Instance|Public|NonPublic)
+/// return there (CodeModel.VisibleFields/VisibleProperties): an override
+/// hides the base property and its aliases.
 ///
 /// The aliases feed only the level-data check (ObjectDataCheck). Unity's YAML
 /// serializer does not read them, so the YAML check uses
@@ -106,11 +107,12 @@ internal static class LevelDataNames
 
 	private static void CheckType(CodeModel model, Config config, ModelType type, Action<string> add)
 	{
-		var visible = VisibleMembers(model, type);
-		if (!visible.Any(m => m.Aliases.Count > 0))
+		if (!model.BaseChain(type).Prepend(type).Any(t =>
+				t.Fields.Any(f => f.LevelDataNames.Count > 0) || t.Properties.Any(p => p.LevelDataNames.Count > 0)))
 		{
 			return;
 		}
+		var visible = VisibleMembers(model, type);
 		var byName = new Dictionary<string, Member>(StringComparer.Ordinal);
 		foreach (var member in visible)
 		{
@@ -137,14 +139,43 @@ internal static class LevelDataNames
 				{
 					byAlias[alias] = member;
 				}
-				if (config.KnownUnresolved.ContainsKey((type.FullName, alias)))
+				// known-unresolved.txt: the game has always dropped these values.
+				// ObjectDeserializer.KnownUnresolved matches them by the
+				// component's short name (Type.Name), which a namespace move
+				// keeps, so this does too.
+				if (config.KnownUnresolved.Keys.Any(known => known.Member == alias && ShortName(known.Component) == type.SimpleName))
 				{
-					// known-unresolved.txt: the game has always dropped these values.
-					add($"{member.FilePath}: [LevelDataName(\"{alias}\")] on {member.Display} would set {type.FullName}.{alias}, a level-data name the game has always ignored (line {member.Line})");
+					add($"{member.FilePath}: [LevelDataName(\"{alias}\")] on {member.Display} would set {type.SimpleName}.{alias}, a level-data name the game has always ignored (line {member.Line})");
+				}
+			}
+		}
+
+		// A property that overrides or redeclares a base class property hides
+		// it from GetProperties, and with it the base declaration's aliases
+		// (Inherited = false; PropertyInfo attributes are per declaration).
+		var visibleProperties = model.VisibleProperties(type).ToList();
+		foreach (var current in model.BaseChain(type))
+		{
+			foreach (var hidden in current.Properties)
+			{
+				if (hidden.LevelDataNames.Count == 0 || hidden.IsStatic || hidden.IsIndexer || hidden.Access == "private" ||
+					visibleProperties.Contains(hidden))
+				{
+					continue;
+				}
+				var hiding = visibleProperties.FirstOrDefault(p => p.Name == hidden.Name);
+				foreach (var alias in hidden.LevelDataNames.Distinct(StringComparer.Ordinal))
+				{
+					if (hiding == null || !hiding.LevelDataNames.Contains(alias, StringComparer.Ordinal))
+					{
+						add($"{hidden.FilePath}: [LevelDataName(\"{alias}\")] on {current.FullName}.{hidden.Name} is lost on {type.FullName}, whose {hiding?.DeclaringType?.FullName}.{hidden.Name} hides it; repeat the attribute there (line {hidden.Line})");
+					}
 				}
 			}
 		}
 	}
+
+	private static string ShortName(string typeName) => typeName.Split('.', '+').Last();
 
 	private sealed record Member(string Name, string Display, IReadOnlyList<string> Aliases, object Declaration, string FilePath, int Line);
 
@@ -152,26 +183,13 @@ internal static class LevelDataNames
 	private static List<Member> VisibleMembers(CodeModel model, ModelType type)
 	{
 		var result = new List<Member>();
-		var chain = model.BaseChain(type).Prepend(type).ToList();
-		foreach (var current in chain)
+		foreach (var field in model.VisibleFields(type))
 		{
-			foreach (var field in current.Fields)
-			{
-				if (!field.IsStatic && !field.IsConst && (current == type || field.Access != "private"))
-				{
-					result.Add(new Member(field.Name, $"{current.FullName}.{field.Name}", field.LevelDataNames, field, field.FilePath, field.Line));
-				}
-			}
+			result.Add(new Member(field.Name, $"{field.DeclaringType?.FullName}.{field.Name}", field.LevelDataNames, field, field.FilePath, field.Line));
 		}
-		foreach (var current in chain)
+		foreach (var property in model.VisibleProperties(type))
 		{
-			foreach (var property in current.Properties)
-			{
-				if (!property.IsStatic && !property.IsIndexer && (current == type || property.Access != "private"))
-				{
-					result.Add(new Member(property.Name, $"{current.FullName}.{property.Name}", property.LevelDataNames, property, property.FilePath, property.Line));
-				}
-			}
+			result.Add(new Member(property.Name, $"{property.DeclaringType?.FullName}.{property.Name}", property.LevelDataNames, property, property.FilePath, property.Line));
 		}
 		return result;
 	}

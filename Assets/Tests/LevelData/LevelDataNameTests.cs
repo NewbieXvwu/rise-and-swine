@@ -131,6 +131,59 @@ public sealed class LevelDataNameTests
 		Assert.IsEmpty(problems.Distinct().ToList(), string.Join("\n", problems.Distinct()));
 	}
 
+	// Every alias as written, checked on the type that declares it and on
+	// every class derived from it, with the lookups ObjectDeserializer uses
+	// there. A property that overrides or redeclares one with an alias hides
+	// it from GetProperties, and the attribute is not inherited, so the
+	// alias is lost unless the override repeats it; an override that only
+	// declares get has no setter. A private member of a base class is not
+	// returned by design (namecheck reports level data that relies on one).
+	[Test]
+	public void DeclaredAliasesReachDerivedTypes()
+	{
+		int aliases = 0;
+		List<string> problems = new List<string>();
+		PropertyInfo nameProperty = LevelDataNameTests.AttributeType.GetProperty("Name");
+		Type[] types = LevelDataNameTests.AttributeType.Assembly.GetTypes().Where(type => !type.IsInterface && !type.IsEnum).OrderBy(type => type.FullName, StringComparer.Ordinal).ToArray();
+		foreach (Type declaring in types)
+		{
+			IEnumerable<MemberInfo> declared = declaring.GetFields(LevelDataNameTests.MemberFlags | BindingFlags.DeclaredOnly).Cast<MemberInfo>()
+				.Concat(declaring.GetProperties(LevelDataNameTests.MemberFlags | BindingFlags.DeclaredOnly));
+			foreach (MemberInfo member in declared)
+			{
+				bool isPrivate = member is FieldInfo field ? field.IsPrivate : ((PropertyInfo)member).GetAccessors(true).All(accessor => accessor.IsPrivate);
+				foreach (object attribute in member.GetCustomAttributes(LevelDataNameTests.AttributeType, false))
+				{
+					aliases++;
+					string alias = (string)nameProperty.GetValue(attribute);
+					foreach (Type type in types.Where(type => declaring.IsAssignableFrom(type) && (type == declaring || !isPrivate)))
+					{
+						string where = declaring.FullName + "." + member.Name + " [LevelDataName(\"" + alias + "\")] on " + type.FullName;
+						MemberInfo found = LevelDataNameTests.FindAlias(type, alias, nameProperty);
+						if (found == null)
+						{
+							problems.Add(where + ": GetFields/GetProperties return no member with this alias");
+						}
+						else if (found is PropertyInfo property && !property.CanWrite)
+						{
+							problems.Add(where + ": " + property.DeclaringType.FullName + "." + property.Name + " has no setter there");
+						}
+					}
+				}
+			}
+		}
+		Assert.That(aliases, Is.GreaterThan(0), "No [LevelDataName] found; the test checks nothing.");
+		Assert.IsEmpty(problems, string.Join("\n", problems));
+	}
+
+	// The member ObjectDeserializer's alias table would hold: fields first.
+	private static MemberInfo FindAlias(Type type, string alias, PropertyInfo nameProperty)
+	{
+		IEnumerable<MemberInfo> members = type.GetFields(LevelDataNameTests.MemberFlags).Cast<MemberInfo>().Concat(type.GetProperties(LevelDataNameTests.MemberFlags));
+		return members.FirstOrDefault(member => member.GetCustomAttributes(LevelDataNameTests.AttributeType, false)
+			.Any(attribute => (string)nameProperty.GetValue(attribute) == alias));
+	}
+
 	private static bool ResolvesDirectly(Type type, string name)
 	{
 		try

@@ -197,6 +197,101 @@ internal static class SelfTest
 				Restorer(levelManager),
 				"would set LevelManager.m_currentContraptionIndex, a level-data name the game has always ignored");
 
+			// ObjectDeserializer.KnownUnresolved matches the component's short
+			// name, so a namespace does not let an alias revive the value.
+			Check(
+				fixture,
+				failures,
+				"alias a dropped level-data name on a component moved into a namespace",
+				() =>
+				{
+					Replace(
+						levelManager,
+						"\tpublic List<int> m_constructionGridRows",
+						"\t[LevelDataName(\"m_currentContraptionIndex\")]\n\tpublic int CurrentContraption;\n\n\tpublic List<int> m_constructionGridRows");
+					File.WriteAllText(levelManager, "namespace SelfTest.Levels\n{\n" + File.ReadAllText(levelManager) + "\n}\n");
+				},
+				Restorer(levelManager),
+				"would set LevelManager.m_currentContraptionIndex, a level-data name the game has always ignored");
+
+			// The field TargetTime as virtual property in Challenge with the
+			// alias, overridden in TimeChallenge.
+			var challenge = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/Challenge.cs");
+			const string targetTimeField = "\t[LevelDataName(\"m_targetTime\")]\n\t[FormerlySerializedAs(\"m_targetTime\")]\n\tpublic float TargetTime;\n";
+			void MoveTargetTimeToChallenge(string baseDeclaration, string overrideDeclaration)
+			{
+				Replace(timeChallenge, targetTimeField, overrideDeclaration);
+				Replace(challenge, "public abstract class Challenge : WPFMonoBehaviour\n{\n", "public abstract class Challenge : WPFMonoBehaviour\n{\n" + baseDeclaration);
+			}
+
+			Check(
+				fixture,
+				failures,
+				"override a property whose alias the override does not repeat",
+				() => MoveTargetTimeToChallenge(
+					"\t[LevelDataName(\"m_targetTime\")]\n\tpublic virtual float TargetTime { get; set; }\n\n",
+					"\tpublic override float TargetTime { get; set; }\n"),
+				Restorer(timeChallenge, challenge),
+				"TimeChallenge.m_targetTime resolves to nothing in ObjectDeserializer",
+				"[LevelDataName(\"m_targetTime\")] on Challenge.TargetTime is lost on TimeChallenge, whose TimeChallenge.TargetTime hides it");
+
+			CheckClean(
+				fixture,
+				failures,
+				"repeat a property's alias on its override",
+				() => MoveTargetTimeToChallenge(
+					"\t[LevelDataName(\"m_targetTime\")]\n\tpublic virtual float TargetTime { get; set; }\n\n",
+					"\t[LevelDataName(\"m_targetTime\")]\n\tpublic override float TargetTime { get; set; }\n"),
+				Restorer(timeChallenge, challenge));
+
+			CheckClean(
+				fixture,
+				failures,
+				"alias a private protected base class field, which GetField returns for derived classes",
+				() => MoveTargetTimeToChallenge("\t[LevelDataName(\"m_targetTime\")]\n\tprivate protected float TargetTime;\n\n", ""),
+				Restorer(timeChallenge, challenge));
+
+			Check(
+				fixture,
+				failures,
+				"alias a private base class field, which GetField does not return for derived classes",
+				() => MoveTargetTimeToChallenge("\t[LevelDataName(\"m_targetTime\")]\n\tprivate float TargetTime;\n\n", ""),
+				Restorer(timeChallenge, challenge),
+				"TimeChallenge.m_targetTime resolves to nothing in ObjectDeserializer");
+
+			Check(
+				fixture,
+				failures,
+				"name a level value after a const, which is static",
+				() => Replace(timeChallenge, targetTimeField, "\tpublic const float m_targetTime = 4f;\n"),
+				Restorer(timeChallenge),
+				"TimeChallenge.m_targetTime resolves to nothing in ObjectDeserializer");
+
+			CheckClean(
+				fixture,
+				failures,
+				"write [LevelDataName] with global::",
+				() => Replace(timeChallenge, "[LevelDataName(\"m_targetTime\")]", "[global::LevelDataName(\"m_targetTime\")]"),
+				Restorer(timeChallenge));
+
+			var otherAttribute = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestOtherAttribute.cs");
+			var restoreTimeChallenge = Restorer(timeChallenge);
+			Check(
+				fixture,
+				failures,
+				"write an attribute of another type named LevelDataName",
+				() =>
+				{
+					File.WriteAllText(otherAttribute, "namespace Other\n{\n\tpublic sealed class LevelDataNameAttribute : System.Attribute\n\t{\n\t\tpublic LevelDataNameAttribute(string name)\n\t\t{\n\t\t}\n\t}\n}\n", new UTF8Encoding(false));
+					Replace(timeChallenge, "[LevelDataName(\"m_targetTime\")]", "[Other.LevelDataName(\"m_targetTime\")]");
+				},
+				() =>
+				{
+					File.Delete(otherAttribute);
+					restoreTimeChallenge();
+				},
+				"TimeChallenge.m_targetTime resolves to nothing in ObjectDeserializer");
+
 			Check(
 				fixture,
 				failures,
