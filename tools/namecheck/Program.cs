@@ -85,6 +85,7 @@ internal static class Program
 		objectData.Run();
 		YamlChecks.Run(root, model, config, problems);
 		StringChecks.Run(root, model, config, problems, updateSnapshots);
+		MethodCallerCodeChecks.Run(root, model, problems);
 		SaveDirectoryChecks.Run(root, problems);
 		RenderingChecks.Run(root, problems);
 		PhysicsQueryChecks.Run(root, problems);

@@ -62,6 +62,7 @@ internal static class StringChecks
 			["xml-names"] = new(StringComparer.Ordinal),
 			["wpf-names"] = new(StringComparer.Ordinal),
 			["event-enums"] = new(StringComparer.Ordinal),
+			["part-types"] = new(StringComparer.Ordinal),
 		};
 
 		// Prefabs and scenes store these enums as numbers, so a reordered or
@@ -81,6 +82,21 @@ internal static class StringChecks
 			}
 		}
 
+		// Contraption XML (WPFPrefs) stores a part as the integer value of
+		// BasePart.PartType, so the name/number pairs are snapshotted like the
+		// event enums.
+		if (model.ResolveQualifiedTypeName(PartTypeName, null) is { IsEnum: true } partType)
+		{
+			foreach (var (member, value) in model.EnumValues(partType, problems) ?? Array.Empty<(ModelEnumMember, System.Numerics.BigInteger)>())
+			{
+				Add(categories["part-types"], $"{member.Name} = {value}", partType.FilePath, member.Line);
+			}
+		}
+		else
+		{
+			problems.Add($"Assets/Scripts: enum {PartTypeName} not found; contraption XML stores its numbers (update {nameof(StringChecks)}.{nameof(PartTypeName)} if it moved)");
+		}
+
 		var scripts = Path.Combine(root, "Assets", "Scripts");
 		if (!Directory.Exists(scripts))
 		{
@@ -92,6 +108,7 @@ internal static class StringChecks
 			.Select(file => (File: file, Unit: CSharpSyntaxTree.ParseText(File.ReadAllText(file), options, path: file).GetCompilationUnitRoot()))
 			.ToList();
 		var constants = ConstantStrings(units.Select(u => u.Unit));
+		var keys = new SaveKeys(constants, new ExpressionTypes(model));
 		foreach (var (file, unit) in units)
 		{
 			var relative = CodeModel.Relative(root, file);
@@ -114,6 +131,21 @@ internal static class StringChecks
 					}
 					continue;
 				}
+				if (SaveKeyCategory(method, invocation, fileName) is { } keyCategory)
+				{
+					// Progress.dat and Settings.xml keys: literals, constants and
+					// the families built from them (see SaveKeys).
+					if (invocation.ArgumentList.Arguments.Count > 0)
+					{
+						var argument = invocation.ArgumentList.Arguments[0].Expression;
+						var keyLine = argument.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+						foreach (var key in keys.Patterns(argument))
+						{
+							Add(categories[keyCategory], key, relative, keyLine);
+						}
+					}
+					continue;
+				}
 				var first = FirstLiteral(invocation);
 				if (first == null)
 				{
@@ -132,19 +164,6 @@ internal static class StringChecks
 				else if (InvokeMethods.Contains(method))
 				{
 					Add(categories["invokes"], name, relative, line);
-				}
-				else if (KeyValueMethods.Contains(method) && IsMemberAccess(invocation, "GameProgress"))
-				{
-					Add(categories["gameprogress"], name, relative, line);
-				}
-				else if (KeyValueMethods.Contains(method) && IsMemberAccess(invocation, "UserSettings"))
-				{
-					Add(categories["usersettings"], name, relative, line);
-				}
-				else if (KeyValueMethods.Contains(method) && IsSettingsDataAccess(invocation))
-				{
-					Add(categories[fileName == "UserSettings.cs" ? "usersettings" : "gameprogress"],
-						name, relative, line);
 				}
 				else if ((fileName == "SettingsData.cs" || fileName == "AchievementData.cs") &&
 						 XmlMethodNames.Contains(method) && WritesXml(invocation))
@@ -169,9 +188,13 @@ internal static class StringChecks
 
 			if (fileName is "ContraptionDataset.cs" or "GhostPlayer.cs" or "PlayerPreferences.cs")
 			{
+				foreach (var (name, line) in XmlSerializerDefaultNames(unit))
+				{
+					Add(categories["wpf-names"], name, relative, line);
+				}
 				foreach (var attribute in unit.DescendantNodes().OfType<AttributeSyntax>())
 				{
-					if (!XmlAttributeNames.Contains(AttributeShortName(attribute)) ||
+					if (!XmlAttributeNames.Any(name => CodeModel.IsAttribute(attribute, name)) ||
 						attribute.ArgumentList == null)
 					{
 						continue;
@@ -187,6 +210,16 @@ internal static class StringChecks
 						}
 					}
 				}
+			}
+		}
+
+		foreach (var type in keys.Enums.OrderBy(t => t.FullName, StringComparer.Ordinal))
+		{
+			// A key built from an enum's ToString() changes when a member is
+			// renamed, so the names are part of the snapshot.
+			foreach (var member in type.EnumMembers)
+			{
+				Add(categories["gameprogress"], $"enum {SaveKeys.Display(type)}: {member.Name}", type.FilePath, member.Line);
 			}
 		}
 
@@ -228,6 +261,96 @@ internal static class StringChecks
 				{
 					problems.Add($"{occurrence.Path}: {category} \"{occurrence.Name}\" has no receiver method anywhere (line {occurrence.Line})");
 				}
+			}
+		}
+	}
+
+	private const string PartTypeName = "BasePart.PartType";
+
+	// "gameprogress" or "usersettings" for a key/value call on GameProgress,
+	// UserSettings or their SettingsData (m_data), otherwise null.
+	private static string? SaveKeyCategory(string method, InvocationExpressionSyntax invocation, string fileName)
+	{
+		if (!KeyValueMethods.Contains(method))
+		{
+			return null;
+		}
+		if (IsMemberAccess(invocation, "GameProgress"))
+		{
+			return "gameprogress";
+		}
+		if (IsMemberAccess(invocation, "UserSettings"))
+		{
+			return "usersettings";
+		}
+		if (IsSettingsDataAccess(invocation))
+		{
+			return fileName == "UserSettings.cs" ? "usersettings" : "gameprogress";
+		}
+		return null;
+	}
+
+	// The names XmlSerializer gives public members that have no naming
+	// attribute: the member name, and for a list or array without
+	// [XmlArrayItem] the element type's name. XmlSerializer ignores non-public
+	// members, so ContraptionDataset's element names come from its public
+	// ContraptionDatasetList property, not from the protected field the
+	// [XmlArray] attribute is on.
+	private static IEnumerable<(string Name, int Line)> XmlSerializerDefaultNames(CompilationUnitSyntax unit)
+	{
+		foreach (var member in unit.DescendantNodes().OfType<MemberDeclarationSyntax>())
+		{
+			if (!member.Modifiers.Any(SyntaxKind.PublicKeyword) || member.Modifiers.Any(SyntaxKind.StaticKeyword) ||
+				member.Modifiers.Any(SyntaxKind.ConstKeyword))
+			{
+				continue;
+			}
+			var attributes = member.AttributeLists.SelectMany(l => l.Attributes).ToList();
+			if (attributes.Any(a => CodeModel.IsAttribute(a, "XmlIgnore")))
+			{
+				continue;
+			}
+			TypeSyntax type;
+			IEnumerable<SyntaxToken> names;
+			switch (member)
+			{
+				case FieldDeclarationSyntax field:
+					type = field.Declaration.Type;
+					names = field.Declaration.Variables.Select(v => v.Identifier);
+					break;
+				case PropertyDeclarationSyntax property:
+					type = property.Type;
+					names = new[] { property.Identifier };
+					// A get-only property is serialized only when it is a
+					// collection, which XmlSerializer fills in place.
+					if (property.AccessorList?.Accessors.Any(a => a.IsKind(SyntaxKind.SetAccessorDeclaration)) != true &&
+						type is not (ArrayTypeSyntax or GenericNameSyntax { Identifier.ValueText: "List" }))
+					{
+						continue;
+					}
+					break;
+				default:
+					continue;
+			}
+			var named = attributes.Any(a => (CodeModel.IsAttribute(a, "XmlElement") || CodeModel.IsAttribute(a, "XmlAttribute") ||
+											 CodeModel.IsAttribute(a, "XmlArray")) && a.ArgumentList?.Arguments.Count > 0);
+			foreach (var name in names)
+			{
+				if (!named)
+				{
+					yield return (name.ValueText, name.GetLocation().GetLineSpan().StartLinePosition.Line + 1);
+				}
+			}
+			var element = type switch
+			{
+				ArrayTypeSyntax array => array.ElementType,
+				GenericNameSyntax { Identifier.ValueText: "List", TypeArgumentList.Arguments.Count: 1 } list => list.TypeArgumentList.Arguments[0],
+				QualifiedNameSyntax { Right: GenericNameSyntax { Identifier.ValueText: "List", TypeArgumentList.Arguments.Count: 1 } list } => list.TypeArgumentList.Arguments[0],
+				_ => null,
+			};
+			if (element != null && !attributes.Any(a => CodeModel.IsAttribute(a, "XmlArrayItem") && a.ArgumentList?.Arguments.Count > 0))
+			{
+				yield return (element.ToString().Split('.').Last(), type.GetLocation().GetLineSpan().StartLinePosition.Line + 1);
 			}
 		}
 	}
@@ -317,7 +440,7 @@ internal static class StringChecks
 
 	// (declaring type's simple name, field name) -> value of every
 	// `const string` field initialised with a literal.
-	private static Dictionary<(string Type, string Field), string> ConstantStrings(IEnumerable<CompilationUnitSyntax> units)
+	internal static Dictionary<(string Type, string Field), string> ConstantStrings(IEnumerable<CompilationUnitSyntax> units)
 	{
 		var constants = new Dictionary<(string Type, string Field), string>();
 		foreach (var unit in units)
@@ -347,30 +470,37 @@ internal static class StringChecks
 		InvocationExpressionSyntax invocation,
 		Dictionary<(string Type, string Field), string> constants)
 	{
-		if (FirstLiteral(invocation) is { } literal)
-		{
-			return literal;
-		}
 		if (invocation.ArgumentList.Arguments.Count == 0)
 		{
 			return null;
 		}
 		var expression = Unwrap(invocation.ArgumentList.Arguments[0].Expression);
 		var line = expression.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+		return ConstantValue(expression, constants) is { } value ? (value, line) : null;
+	}
+
+	/// <summary>A string literal, `Const` (a constant of this or an outer type) or `Type.Const`.</summary>
+	internal static string? ConstantValue(
+		ExpressionSyntax expression,
+		Dictionary<(string Type, string Field), string> constants)
+	{
+		expression = Unwrap(expression);
 		switch (expression)
 		{
+			case LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.StringLiteralExpression):
+				return literal.Token.ValueText;
 			case IdentifierNameSyntax identifier:
 				foreach (var type in expression.Ancestors().OfType<BaseTypeDeclarationSyntax>())
 				{
 					if (constants.TryGetValue((type.Identifier.ValueText, identifier.Identifier.ValueText), out var value))
 					{
-						return (value, line);
+						return value;
 					}
 				}
 				return null;
 			case MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax owner } access
 				when constants.TryGetValue((owner.Identifier.ValueText, access.Name.Identifier.ValueText), out var member):
-				return (member, line);
+				return member;
 			default:
 				return null;
 		}
@@ -385,10 +515,4 @@ internal static class StringChecks
 		return expression;
 	}
 
-	private static string AttributeShortName(AttributeSyntax attribute)
-	{
-		var name = attribute.Name.ToString();
-		var last = name.Split('.').Last();
-		return last.EndsWith("Attribute", StringComparison.Ordinal) ? last[..^9] : last;
-	}
 }
