@@ -127,6 +127,18 @@ These are the maintainer's limits for the Spine bake. They are encoded once in `
 
 **Size budget.** The key-reduction and curve-sharing work spends this visual budget. Reduction tolerances are derived from the 0.5 px / 0.1 px / 1/255 limits, not chosen independently; step boundaries are always kept.
 
+## Cutover of the two pilots into the real game
+
+The cutover now replaces the skeleton components in place on the real objects instead of swapping in the pilot prefabs.
+
+- **Tile:** `EpisodeButtonMM/EpisodeAnimation` keeps its GameObject, transform and file ID; the old `SkeletonAnimation`, `MeshFilter` and `MeshRenderer` are removed, the baked `ElPorkado` children and 36 `SpineBakedRenderer` leaves are inserted underneath it, and a `SpineCompactPlayback` plays `ElPorkado_Idle`. Every new renderer is on layer 10 and keeps the source renderer's `Default/0` sorting values; `EpisodeButton` still adds its runtime `SortingGroup` at the same path.
+- **Wheel:** the scene `LootWheel` root keeps `LootWheelPopup`, its UI hierarchy, Rigidbody, colliders and the `LootWheel`/`SkeletonUtility-Root/root/BN_Shake` paths. `SkeletonAnimation`, `SkeletonUtility` and the root `MeshRenderer`/`MeshFilter` are removed; the baked `bg` renderer is added under `BN_Shake` and `SpineCompactPlayback` is on the root. The follower transforms are written in the original `Update` phase. The `SkeletonUtilityBone` components under that root are removed because the compact followers replace them.
+- **Rebake stability:** `SpinePilotCutover` updates existing objects by path. Running it twice leaves the prefab and scene byte-identical after the first normalization; `EpisodeButtonMM` root file ID `1602949316219397`, `EpisodeAnimation` `1589420968841751` and scene `LootWheel` `285` stay unchanged.
+- **E6:** matched 1920×1080 captures of `ui/main_menu`, `ui/episode_selection` and all seven level-selection pages: 10/10 within limits, median mean-absolute difference 0.000, worst 0.026 (`Episode6LevelSelection`, max channel 47). The menu-idle starburst animation changes phase between capture runs; the reported pair uses the same phase (`/tmp/e6-spine-before/1920x1080` and `/tmp/e6-spine-after-final`). Report: `/tmp/e6-spine-report5/report.md`.
+- **Tests:** full EditMode 59/59, `PhysicsReplayTests.Strict` passes in 105.2 s, PlayMode smoke passes.
+- **Mix:** `SpineCompactPlayback` now accepts `AddAnimation(clip, loop, delay, mixDuration)` and applies Spine 3.4's previous-then-current `alpha = mixTime / mixDuration` order, including attachment override and colour alpha. A real `AnimationState` 0.2 s PopUp→Shake probe is within **1 float ULP on one follower X component** after the first mixed frames; all independent frames and the other follower/root components are bit-equal. This is a known residual, not claimed bit-exact.
+- **Events:** `Unlock`/`Unlock2` live on `CakeRace_MenuButton`, not on the `Wheel_Parent` clips; the MainMenu subscription remains on that third rig. The compact wheel has no LockBreak events to rewire. The typed `EventFired` path is available but no cutover wheel consumer uses it.
+
 ## Cutover requirements from the pilot review
 
 - **Layer and external sorting.** Baked attachments do not inherit the source renderer's layer. UI sources are on layer 10; the baker writes layer 0, so in the real camera stack they would render with the background camera. At cutover, copy the source renderer's layer and keep its external sorting position in the original hierarchy; a `SortingGroup` on the bake root is not enough.

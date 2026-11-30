@@ -41,6 +41,16 @@ Status: proposed
 - **当前差距**：compact 跟随骨已由 `SpineCompactPlayback.Update` 在 `Update` 相位写，并和真实 `SkeletonAnimation` + `SkeletonUtilityBone` 逐位相等；真实菜单里的点击区域和固定步长转盘轨迹仍要在切换时验证。
 - **体积预算**：后续减键和曲线共享花的就是这份视觉预算；约减容差从 0.5 px / 0.1 px / 1/255 推导，不能单独拍；步进边界永远保留。
 
+## 实际切换（2026-12-01）
+
+- **tile**：保留 `EpisodeButtonMM/EpisodeAnimation` 的 GameObject/Transform/fileID，删除旧 `SkeletonAnimation`/MeshFilter/MeshRenderer，把烘焙的 `ElPorkado` 子层级和 36 个 `SpineBakedRenderer` 放到它下面，再加 `SpineCompactPlayback`。新 renderer 都在 layer 10，沿用源 renderer 的 `Default/0`；`EpisodeButton` 仍在同一路径加运行时 `SortingGroup`。
+- **wheel**：保留 MainMenu 的 `LootWheel` 根、`LootWheelPopup`、Rigidbody、Collider 和 `SkeletonUtility-Root/root/BN_Shake` 路径。删除 `SkeletonAnimation`、`SkeletonUtility`、根 MeshFilter/Renderer，在 `BN_Shake` 下加烘焙 `bg` renderer，在根加 playback；跟随骨仍在原 `Update` 相位写。`root`/`BN_Shake` 上的 `SkeletonUtilityBone` 删除，由 compact follower 替代。
+- **重烘稳定**：`SpinePilotCutover` 按路径更新现有对象；跑第二遍后 prefab/scene 字节一致。`EpisodeButtonMM` 根 `1602949316219397`、`EpisodeAnimation` `1589420968841751`、场景 `LootWheel` `285` 均保持。
+- **E6**：匹配基线和候选的 1920×1080 `ui/main_menu`、`ui/episode_selection`、七个 level-selection 页面 10/10 通过；中位平均差 0.000，最坏 0.026（Episode6LevelSelection，最大通道 47）。第一次 main-menu 基线落在不同的菜单 idle 动画帧，已用同一帧的 `/tmp/e6-spine-before/1920x1080` 与 `/tmp/e6-spine-after-final` 对比，报告 `/tmp/e6-spine-report5/report.md`。
+- **测试**：完整 EditMode 59/59；`PhysicsReplayTests.Strict` 105.2 s 通过；PlayMode smoke 通过。
+- **混合残差**：`AddAnimation` 的 0.2 s PopUp->Shake 真实 `AnimationState` 探针在混合开始后的某一帧有一个 follower X 分量差 **1 个 float ULP**；独立帧和其余分量逐位相等。这是未解决的已知残差，不能宣称完全 bit-exact。
+- **事件**：`Unlock`/`Unlock2` 在 `CakeRace_MenuButton`，不在 `Wheel_Parent` 的 PopUp/Shake 里；MainMenu 现有订阅仍属于第三个 rig。compact wheel 没有 LockBreak 可重接；`EventFired` 已存在但没有 cutover 消费者。
+
 ## 切换前必须完成（评审遗留）
 
 - **层和外部排序**：烘焙附件现在没有继承源 `Renderer` 的 layer；UI 源在 layer 10，烘焙器写的是 0，接入真实摄像机栈后会落到背景摄像机。切换时附件必须继承源渲染器的 layer，并保留它在原层级里的外部排序位置，不能只在烘焙根上加一个 `SortingGroup`。

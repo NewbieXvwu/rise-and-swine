@@ -51,6 +51,7 @@ public class LootWheel : WPFMonoBehaviour
 	{
 		initialized = false;
 		subscribed = false;
+		shakePlayback = GetComponentInParent<SpineCompactPlayback>();
 		spinner = new LootWheelSpinner(wheelRigidbody, needleTransform, wheelSlots);
 		rewards = new LootWheelRewards();
 		epicStarAnim = epicPartStarsRoot.gameObject.GetComponentInChildren<SkeletonAnimation>(true);
@@ -280,7 +281,14 @@ public class LootWheel : WPFMonoBehaviour
 		{
 			SetStarsEnabled((BasePart.PartTier)slot.RewardIndex, true, delegate
 			{
-				shakeAnimation.state.AddAnimation(0, shakeAnimationName, false, 0f);
+				if (shakePlayback != null)
+				{
+					shakePlayback.AddAnimation(shakeAnimationName, false, 0f, 0.2f);
+				}
+				else
+				{
+					shakeAnimation.state.AddAnimation(0, shakeAnimationName, false, 0f);
+				}
 				CoroutineRunner.Instance.DelayAction(delegate
 				{
 					ShowRewardRoutine(slot, reward.Amount, reward.Type, delegate
@@ -538,6 +546,8 @@ public class LootWheel : WPFMonoBehaviour
 
 	[SerializeField]
 	private SkeletonAnimation shakeAnimation;
+
+	private SpineCompactPlayback shakePlayback;
 
 	[SerializeField]
 	private string starAnimationName;
