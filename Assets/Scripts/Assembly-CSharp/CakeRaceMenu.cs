@@ -276,7 +276,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			return;
 		}
 		this.SetLockScreen(false, string.Empty, false);
-		this.SettleCompletedSeason();
+		this.SettleCompletedSeason(CakeRaceMenu.GetCurrentLeaderboardCup());
 		this.InitRaceMenu();
 	}
 
@@ -344,6 +344,9 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		int previousWeek = CakeRaceMenu.CurrentCakeRaceWeek();
 		GameProgress.SetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_WEEK_KEY, weekNumber, GameProgress.Location.Local);
 		int currentCup = GameProgress.GetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local, null);
+		// Last season is paid out in the cup it was played in, so read it before
+		// the level-based re-rank below can overwrite the key.
+		PlayFabLeaderboard.Leaderboard rewardCup = CakeRaceMenu.GetCurrentLeaderboardCup();
 		bool seasonChanged = previousWeek > 0 && previousWeek != weekNumber;
 		if (seasonChanged && !CakeRaceMenu.IsTutorial)
 		{
@@ -357,7 +360,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 				GameProgress.SetBool(CakeRaceMenu.GAMEPROGRESS_SHOW_CUP_ANIMATION, true, GameProgress.Location.Local);
 			}
 		}
-		this.SettleCompletedSeason();
+		this.SettleCompletedSeason(rewardCup);
 		UnityEngine.Debug.LogWarning("[CakeRaceMenu] current cup is " + ((PlayFabLeaderboard.Leaderboard)currentCup).ToString());
 		this.ShowNotice(OnlineNotice.LocaleKey);
 		if (!this.ApplyWeek(weekNumber))
@@ -409,7 +412,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 	// The tally is recorded under the local calendar week, so a week is complete
 	// as soon as the clock leaves it, online or offline. The rewarded week key
 	// keeps the payout exactly-once.
-	private void SettleCompletedSeason()
+	private void SettleCompletedSeason(PlayFabLeaderboard.Leaderboard rewardCup)
 	{
 		if (this.isRewardingPlayer || CakeRaceMenu.IsTutorial)
 		{
@@ -439,7 +442,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			GameProgress.SetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local);
 			GameProgress.SetBool(CakeRaceMenu.GAMEPROGRESS_SHOW_CUP_ANIMATION, true, GameProgress.Location.Local);
 		}
-		this.RewardCupPlayer(CakeRaceMenu.GetCurrentLeaderboardCup());
+		this.RewardCupPlayer(rewardCup);
 	}
 
 	private void RewardCupPlayer(PlayFabLeaderboard.Leaderboard currentLeaderboard)
