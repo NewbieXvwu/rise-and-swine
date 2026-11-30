@@ -106,18 +106,9 @@ public class CoroutineRunner : Singleton<CoroutineRunner>
 			if (durationLeft <= 0f)
 			{
 				action(0f);
+				break;
 			}
-			else
-			{
-				action(durationLeft / duration);
-			}
-			if (durationLeft <= 0f)
-			{
-				goto Block_4;
-			}
+			action(durationLeft / duration);
 		}
-		yield break;
-	Block_4:
-		yield break;
 	}
 }
