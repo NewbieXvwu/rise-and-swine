@@ -80,26 +80,9 @@ public class DailyChallengeRevealAd : MonoBehaviour
 		this.adEnabled.SetActive(false);
 		this.adLoading.SetActive(false);
 		Singleton<DailyChallenge>.Instance.SetLocationRevealed(this.challengeIndex);
-		if (Singleton<DailyChallenge>.Instance.DailyChallengeCollected(this.challengeIndex))
-		{
-			this.adWatched.SetActive(false);
-		}
-		else if (this.loaders.ImageReady)
-		{
-			this.adWatched.SetActive(true);
-		}
-		else
-		{
-			this.adWatched.SetActive(false);
-			DailyChallengeLoader dailyChallengeLoader = this.loaders;
-			dailyChallengeLoader.OnImageReady = (Action)Delegate.Combine(dailyChallengeLoader.OnImageReady, new Action(delegate()
-			{
-				if (this.adWatched != null)
-				{
-					this.adWatched.SetActive(true);
-				}
-			}));
-		}
+		// The reveal no longer downloads a challenge image, so the loader never
+		// reaches ImageReady and waiting for it kept the play button hidden.
+		this.adWatched.SetActive(!Singleton<DailyChallenge>.Instance.DailyChallengeCollected(this.challengeIndex));
 		this.debugLootCrateLocation.transform.parent.gameObject.SetActive(!Singleton<DailyChallenge>.Instance.DailyChallengeCollected(this.challengeIndex));
 		this.debugLootCrateLocation.text = Singleton<DailyChallenge>.Instance.Challenges[this.challengeIndex].Location;
 	}
