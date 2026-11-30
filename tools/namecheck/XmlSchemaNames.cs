@@ -20,7 +20,7 @@ namespace NameCheck;
 /// </summary>
 internal static class XmlSchemaNames
 {
-	public static IEnumerable<(string Path, string File, int Line)> Collect(string root, IEnumerable<CompilationUnitSyntax> units)
+	public static IEnumerable<(string Path, string File, int Line)> Collect(string root, IEnumerable<CompilationUnitSyntax> units, List<string> problems)
 	{
 		var unitList = units.ToList();
 		var types = new Dictionary<string, TypeDeclarationSyntax>(StringComparer.Ordinal);
@@ -28,10 +28,24 @@ internal static class XmlSchemaNames
 		{
 			types.TryAdd(type.Identifier.ValueText, type);
 		}
-		var roots = unitList.SelectMany(u => u.DescendantNodes().OfType<ObjectCreationExpressionSyntax>())
+		var typeOfs = unitList.SelectMany(u => u.DescendantNodes().OfType<ObjectCreationExpressionSyntax>())
 			.Where(c => c.Type.ToString().Split('.').Last() == "XmlSerializer" && c.ArgumentList?.Arguments.Count > 0)
 			.Select(c => c.ArgumentList!.Arguments[0].Expression)
 			.OfType<TypeOfExpressionSyntax>()
+			.ToList();
+		// typeof(T) of a type parameter (a generic serializer factory) writes
+		// whatever T is at each call, which this snapshot cannot follow.
+		foreach (var typeOf in typeOfs.Where(t => t.Type is IdentifierNameSyntax name && t.Ancestors().Any(a => a switch
+		{
+			MethodDeclarationSyntax method => method.TypeParameterList?.Parameters.Any(p => p.Identifier.ValueText == name.Identifier.ValueText) == true,
+			TypeDeclarationSyntax type => type.TypeParameterList?.Parameters.Any(p => p.Identifier.ValueText == name.Identifier.ValueText) == true,
+			_ => false,
+		})))
+		{
+			problems.Add($"{Relative(root, typeOf)}:{typeOf.GetLocation().GetLineSpan().StartLinePosition.Line + 1}: XmlSerializer for the type parameter "
+				+ $"{typeOf.Type}: the XML names of the types it writes cannot be snapshotted; create it with typeof of a concrete type");
+		}
+		var roots = typeOfs
 			.Select(t => t.Type.ToString().Split('.').Last())
 			.Distinct()
 			.OrderBy(n => n, StringComparer.Ordinal);

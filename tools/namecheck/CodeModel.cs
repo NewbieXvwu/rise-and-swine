@@ -31,6 +31,7 @@ internal sealed class ModelField
 	public string FilePath { get; init; } = "";
 	public int Line { get; init; }
 	public ModelType? DeclaringType { get; init; }
+	public TypeSyntax? TypeSyntax { get; init; }
 
 	public bool IsSerializedField =>
 		!IsStatic && !IsConst && !IsReadOnly && !HasNonSerialized &&
@@ -575,6 +576,7 @@ internal sealed class CodeModel
 			{
 				Name = variable.Identifier.ValueText,
 				TypeName = typeName,
+				TypeSyntax = syntax.Declaration.Type,
 				Access = access,
 				IsStatic = isStatic,
 				IsConst = isConst,
@@ -986,6 +988,38 @@ internal sealed class CodeModel
 		INamedTypeSymbol named => named.TypeArguments.Any(ContainsError),
 		_ => false,
 	};
+
+	/// <summary>
+	/// The game type a field holds (its element type with element), bound
+	/// like the compiler binds it: null when it is not a game type, such as a
+	/// Unity type or one this compilation cannot see; bound is whether the
+	/// syntax bound to a game type at all.
+	/// </summary>
+	public ModelType? FieldType(ModelField field, bool element, out bool bound)
+	{
+		bound = false;
+		var syntax = field.TypeSyntax;
+		if (element)
+		{
+			syntax = syntax switch
+			{
+				ArrayTypeSyntax array => array.ElementType,
+				GenericNameSyntax { TypeArgumentList.Arguments.Count: 1 } generic => generic.TypeArgumentList.Arguments[0],
+				QualifiedNameSyntax { Right: GenericNameSyntax { TypeArgumentList.Arguments.Count: 1 } generic } => generic.TypeArgumentList.Arguments[0],
+				_ => syntax,
+			};
+		}
+		if (BindType(syntax) is not INamedTypeSymbol { TypeKind: not TypeKind.Error } symbol || !symbol.Locations.Any(l => l.IsInSource))
+		{
+			return null;
+		}
+		bound = true;
+		return ByFullName(ModelName(symbol.OriginalDefinition));
+	}
+
+	private static string ModelName(INamedTypeSymbol type) =>
+		type.ContainingType != null ? ModelName(type.ContainingType) + "+" + type.Name
+		: type.ContainingNamespace.IsGlobalNamespace ? type.Name : type.ContainingNamespace.ToDisplayString() + "." + type.Name;
 
 	private ITypeSymbol? BindType(TypeSyntax? syntax)
 	{

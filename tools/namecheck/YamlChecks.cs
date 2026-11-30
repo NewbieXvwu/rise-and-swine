@@ -269,7 +269,8 @@ internal static class YamlChecks
 	/// A DraggableButton calls the public method `methodToInvoke` of the
 	/// component `targetComponent` (on `messageTargetObject`), found with
 	/// GetComponent(string) and GetMethod(name) like MethodCaller. A stored
-	/// pair must name a component and one public method; empty means no call.
+	/// pair must name a component and one public method that takes no
+	/// parameter or one string (messageParameter); empty means no call.
 	/// </summary>
 	private static void CheckDraggableButtons(string relative, List<YamlDocument> documents, CodeModel model, List<string> problems)
 	{
@@ -294,9 +295,16 @@ internal static class YamlChecks
 			{
 				problems.Add($"{relative}: DraggableButton target component \"{componentName}\" does not exist (line {document.Line})");
 			}
-			else if (model.FindPublicMethods(component, methodName).Count != 1)
+			else if (model.FindPublicMethods(component, methodName) is not [var method])
 			{
 				problems.Add($"{relative}: DraggableButton calls {componentName}.{methodName}, which does not exist, is not public or is overloaded (line {methodNode?.Line ?? document.Line})");
+			}
+			else if (method.ParameterTypes.Count > 1 || (method.ParameterTypes.Count == 1 && model.ReflectionTypeName(method.ParameterTypes[0], component) != "System.String"))
+			{
+				// OnActivate passes messageParameter when the first parameter
+				// is a string, and nothing otherwise, so any other method
+				// throws when the button is pressed.
+				problems.Add($"{relative}: DraggableButton calls {componentName}.{methodName}, which takes parameters it cannot pass (it passes none or one string) (line {methodNode?.Line ?? document.Line})");
 			}
 		}
 	}

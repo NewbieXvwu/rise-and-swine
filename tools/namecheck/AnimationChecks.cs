@@ -112,7 +112,7 @@ internal static class AnimationChecks
 	// items.Array.data[0].weight for a list) binds by every name in its path,
 	// so each is recorded with the type it is looked up on; a name past a type
 	// the model cannot resolve is recorded for any type, and the path ends at
-	// a Unity type.
+	// a Unity value type that no game type answers to.
 	private static readonly HashSet<string> UnityValueTypes = new(StringComparer.Ordinal)
 	{
 		"Color", "Color32", "Vector2", "Vector3", "Vector4", "Vector2Int", "Vector3Int", "Quaternion", "Rect", "Bounds", "Matrix4x4",
@@ -138,13 +138,16 @@ internal static class AnimationChecks
 			}
 			var list = i + 1 < segments.Length && segments[i + 1] == "Array";
 			var typeName = list ? model.ElementTypeName(field.TypeName) : field.TypeName;
+			// The field's type is bound like the compiler binds it, so a game
+			// type named like a Unity type (Example.Color) is followed, and a
+			// Unity type is not mistaken for a game type of the same name.
+			current = model.FieldType(field, list, out var bound);
 			var simple = CodeModel.NormalizeTypeName(typeName).Split('.').Last();
-			if (model.IsUnityType(CodeModel.NormalizeTypeName(typeName)) || UnityValueTypes.Contains(simple))
+			if (!bound && (model.IsUnityType(CodeModel.NormalizeTypeName(typeName)) || UnityValueTypes.Contains(simple)))
 			{
 				// Color.a, Vector3.x: Unity's own fields, which no rename touches.
 				return;
 			}
-			current = model.ResolveTypeName(typeName, current);
 		}
 	}
 

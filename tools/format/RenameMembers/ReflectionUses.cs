@@ -24,10 +24,16 @@ namespace RenameMembers;
 //   renames there (or everywhere when unknown).
 public sealed class ReflectionUses
 {
+	// A call by a name that is not a constant. Call is the called method with
+	// the text of those name arguments (`Type.GetField(propertyData.name)`),
+	// which with Member identifies the site in reflection-sites.txt.
 	public sealed record Site(string Where, string Member, string Call, IReadOnlyList<INamedTypeSymbol>? Reach, bool MethodsOnly);
 
 	public Dictionary<string, string> Constants { get; } = new(StringComparer.Ordinal);
 	public Dictionary<string, string> Lookups { get; } = new(StringComparer.Ordinal);
+	// Constant names given to a reflection call whose BindingFlags may hold
+	// IgnoreCase (a constant with it, or flags that are not a constant).
+	public Dictionary<string, string> CaseInsensitiveLookups { get; } = new(StringComparer.OrdinalIgnoreCase);
 	public List<Site> Sites { get; } = new();
 
 	// The containing types and names of the calls that find members by name.
@@ -52,6 +58,8 @@ public sealed class ReflectionUses
 	};
 
 	private static readonly HashSet<string> Names = ByName.Values.SelectMany(n => n).ToHashSet(StringComparer.Ordinal);
+
+	private const int IgnoreCase = 1; // BindingFlags.IgnoreCase
 
 	public static ReflectionUses Find(IReadOnlyDictionary<string, CSharpCompilation> compilations, IReadOnlyList<INamedTypeSymbol> allTypes, string root)
 	{
@@ -103,12 +111,23 @@ public sealed class ReflectionUses
 		if (named.Count == 0 && !lists)
 			return;
 		var dynamic = lists;
+		var flags = invocation.Arguments.FirstOrDefault(a => a.Parameter?.Type.ToDisplayString() == "System.Reflection.BindingFlags");
+		var ignoreCase = flags != null && flags.ArgumentKind != ArgumentKind.DefaultValue
+			&& (flags.Value.ConstantValue is not { HasValue: true, Value: int value } || (value & IgnoreCase) != 0);
+		var texts = new List<string>();
 		foreach (var argument in named)
 		{
-			if (argument.Value.ConstantValue is { HasValue: true, Value: string value })
-				Lookups.TryAdd(value, where);
+			if (argument.Value.ConstantValue is { HasValue: true, Value: string name })
+			{
+				Lookups.TryAdd(name, where);
+				if (ignoreCase)
+					CaseInsensitiveLookups.TryAdd(name, where);
+			}
 			else if (argument.ArgumentKind != ArgumentKind.DefaultValue)
+			{
 				dynamic = true;
+				texts.Add(string.Join(" ", argument.Syntax.ToString().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
+			}
 		}
 		if (!dynamic)
 			return;
@@ -142,7 +161,8 @@ public sealed class ReflectionUses
 			member = inner.ContainingSymbol;
 		if (reach != null && !reach.Any(t => t.Locations.Any(l => l.IsInSource)))
 			return;
-		Sites.Add(new Site(where, member?.GetDocumentationCommentId() ?? "?", $"{method.ContainingType.Name}.{method.Name}", reach, methodsOnly));
+		Sites.Add(new Site(where, member?.GetDocumentationCommentId() ?? "?", $"{method.ContainingType.Name}.{method.Name}({string.Join(", ", texts)})",
+			reach, methodsOnly));
 	}
 
 	// The types a Type value searches: typeof(X) is X and its base types;

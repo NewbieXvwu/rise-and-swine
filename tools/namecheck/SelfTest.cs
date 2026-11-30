@@ -413,12 +413,29 @@ internal static class SelfTest
 				() => Replace(partButton, "  targetComponent: \n  methodToInvoke: \n", "  targetComponent: Shop\n  methodToInvoke: ChangeShopPageRenamed\n"),
 				Restorer(partButton),
 				"DraggableButton calls Shop.ChangeShopPageRenamed, which does not exist");
+			Check(
+				fixture,
+				failures,
+				"point a DraggableButton at a method whose parameters it cannot pass",
+				() => Replace(partButton, "  targetComponent: \n  methodToInvoke: \n", "  targetComponent: Shop\n  methodToInvoke: ChangeShopPage\n"),
+				Restorer(partButton),
+				"DraggableButton calls Shop.ChangeShopPage, which takes parameters it cannot pass");
 			CheckClean(
 				fixture,
 				failures,
-				"point a DraggableButton at a public method",
-				() => Replace(partButton, "  targetComponent: \n  methodToInvoke: \n", "  targetComponent: Shop\n  methodToInvoke: ChangeShopPage\n"),
+				"point a DraggableButton at a public method with one string parameter",
+				() => Replace(partButton, "  messageTargetObject: {fileID: 0}\n  targetComponent: \n  methodToInvoke: \n",
+					"  messageTargetObject: {fileID: 1127969213659788}\n  targetComponent: Shop\n  methodToInvoke: PurchaseItem\n"),
 				Restorer(partButton));
+			var genericProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestSerializerProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"create an XmlSerializer for a type parameter",
+				() => File.WriteAllText(genericProbe, "using System.Xml.Serialization;\npublic static class SelfTestSerializerProbe\n{\n"
+					+ "\tpublic static XmlSerializer For<TModel>() => new XmlSerializer(typeof(TModel));\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(genericProbe),
+				"XmlSerializer for the type parameter TModel");
 
 			var contraptionFile = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/ContraptionDataset.cs");
 			Check(

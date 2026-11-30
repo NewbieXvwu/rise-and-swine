@@ -129,38 +129,44 @@ internal static class Program
 		return 0;
 	}
 
-	// reflection-sites.txt: a member's documentation ID, a tab, and where the
-	// names its reflection calls take come from.
-	private static Dictionary<string, string> ReadSites(string root)
+	// reflection-sites.txt: per call, the documentation ID of the member that
+	// makes it, a tab, the call as `RenameMembers sites` prints it, a tab, and
+	// where the names it takes come from.
+	private static List<(string Member, string Call, string Reason)> ReadSites(string root)
 	{
 		var path = Path.Combine(root, "tools", "format", "RenameMembers", "reflection-sites.txt");
-		var sites = new Dictionary<string, string>(StringComparer.Ordinal);
+		var sites = new List<(string, string, string)>();
 		foreach (var raw in File.Exists(path) ? File.ReadAllLines(path) : Array.Empty<string>())
 		{
 			var line = raw.Trim();
 			if (line.Length == 0 || line.StartsWith('#'))
 				continue;
-			var tab = line.IndexOf('\t');
-			if (tab <= 0 || line[(tab + 1)..].Trim().Length == 0)
-				throw new InvalidDataException($"{path}: a line is a member ID, a tab and the reason: {line}");
-			sites[line[..tab]] = line[(tab + 1)..].Trim();
+			var columns = line.Split('\t');
+			if (columns.Length != 3 || columns.Any(c => c.Trim().Length == 0))
+				throw new InvalidDataException($"{path}: a line is a member ID, a tab, the call, a tab and the reason: {line}");
+			sites.Add((columns[0].Trim(), columns[1].Trim(), columns[2].Trim()));
 		}
 		return sites;
 	}
 
-	private static int Sites(string root, List<Project> projects, Dictionary<string, string> listed)
+	private static int Sites(string root, List<Project> projects, List<(string Member, string Call, string Reason)> listed)
 	{
 		var compilations = MemberRenamer.Compile(projects);
 		var all = compilations.Values.SelectMany(c => NameGuards.AllTypes(c.Assembly.GlobalNamespace)).ToList();
 		var uses = ReflectionUses.Find(compilations, all, root);
+		var left = listed.ToList();
 		foreach (var site in uses.Sites.OrderBy(s => s.Where, StringComparer.Ordinal))
 		{
 			var reach = site.Reach == null ? "unknown types"
 				: $"{site.Reach.Count(t => t.Locations.Any(l => l.IsInSource))} game types ({string.Join(", ", site.Reach.Where(t => t.Locations.Any(l => l.IsInSource)).Take(3).Select(t => t.Name))}{(site.Reach.Count > 3 ? ", ..." : "")})";
-			Console.WriteLine($"{site.Where}\t{site.Call}\t{site.Member}\t{reach}\t{(listed.TryGetValue(site.Member, out var why) ? "listed: " + why : "NOT LISTED")}");
+			var entry = left.FindIndex(l => l.Member == site.Member && l.Call == site.Call);
+			var status = entry < 0 ? "NOT LISTED" : "listed: " + left[entry].Reason;
+			if (entry >= 0)
+				left.RemoveAt(entry);
+			Console.WriteLine($"{site.Member}\t{site.Call}\t{site.Where}\t{reach}\t{status}");
 		}
-		foreach (var stale in listed.Keys.Where(m => !uses.Sites.Any(s => s.Member == m)))
-			Console.WriteLine($"stale entry in reflection-sites.txt: {stale}");
+		foreach (var stale in left)
+			Console.WriteLine($"stale entry in reflection-sites.txt: {stale.Member}\t{stale.Call}");
 		return 0;
 	}
 
