@@ -6,20 +6,18 @@ using UnityEditor;
 using UnityEngine;
 
 // Prefabs, scenes and ScriptableObject assets store a script by its file's
-// GUID, and Unity finds the class by the file's name. Renaming a
-// MonoBehaviour class without its file, or deleting a script, leaves a
-// missing script that compiles and does nothing, so every reference must
-// resolve to a class.
+// GUID, and Unity takes the class the file declares (MonoScript.GetClass).
+// Deleting or moving a script without its .meta, or moving its class into
+// another file, leaves a missing script that compiles and does nothing, so
+// every reference must resolve to a class.
 public class ScriptBindingTests
 {
-	// Objects whose script is missing today, with the reason. There are none:
-	// the 75 m_Script references outside Assets/Scripts are all URP and SRP
-	// core package scripts (UniversalAdditionalCameraData, the volume
-	// overrides, the pipeline and renderer assets).
-	private static readonly Dictionary<string, string> KnownMissing = new Dictionary<string, string>();
-
 	private const string BrokenFixture = NameGuardAssets.FixtureFolder + "BrokenScripts.prefab";
 
+	// No script is missing today: the 75 m_Script references outside
+	// Assets/Scripts are all URP and SRP core package scripts
+	// (UniversalAdditionalCameraData, the volume overrides, the pipeline and
+	// renderer assets).
 	[Test]
 	public void EveryReferencedScriptHasAClass()
 	{
@@ -27,6 +25,7 @@ public class ScriptBindingTests
 		List<string> prefabs = NameGuardAssets.Paths(".prefab");
 		List<string> scenes = NameGuardAssets.Paths(".unity");
 		List<string> assets = NameGuardAssets.Paths(".asset").Where(ScriptBindingTests.MayHoldScripts).ToList();
+		Assert.That(prefabs.Count > 0 && scenes.Count > 0 && assets.Count > 0, "No prefabs, scenes or script assets found");
 		foreach (string path in prefabs.Concat(scenes).Concat(assets))
 		{
 			problems.AddRange(ScriptBindingTests.ScriptsWithoutClass(path));
@@ -36,7 +35,6 @@ public class ScriptBindingTests
 		{
 			problems.AddRange(ScriptBindingTests.MissingScripts(path));
 		}
-		problems = problems.Where(problem => !ScriptBindingTests.KnownMissing.ContainsKey(problem)).ToList();
 		Assert.IsEmpty(problems, string.Join("\n", problems));
 	}
 
@@ -44,15 +42,16 @@ public class ScriptBindingTests
 	public void ChecksFindTheBrokenFixture()
 	{
 		CollectionAssert.AreEqual(
-			new[] { BrokenFixture + ": references " + NameGuardAssets.FixtureFolder + "ScriptRenamedAway.cs, which has no class named like the file" },
+			new[] { BrokenFixture + ": references " + NameGuardAssets.FixtureFolder + "ScriptWithoutClass.cs, which declares no class Unity can use" },
 			ScriptBindingTests.ScriptsWithoutClass(BrokenFixture).ToArray());
 		GameObject root = AssetDatabase.LoadAssetAtPath<GameObject>(BrokenFixture);
 		Assert.IsNotNull(root, BrokenFixture + " did not load");
-		// At least the component whose script GUID resolves to nothing; the
-		// one whose script has no class may count as missing too.
-		string[] missing = ScriptBindingTests.MissingScripts(BrokenFixture, root).ToArray();
-		Assert.That(missing.Length, Is.EqualTo(1), string.Join("\n", missing));
-		StringAssert.StartsWith(BrokenFixture + ": BrokenScripts has ", missing[0]);
+		// Unity counts the component whose script GUID resolves to nothing as
+		// missing; the one whose script declares no class is not counted, which
+		// is why the dependency check above exists.
+		CollectionAssert.AreEqual(
+			new[] { BrokenFixture + ": BrokenScripts has 1 missing script(s)" },
+			ScriptBindingTests.MissingScripts(BrokenFixture, root).ToArray());
 	}
 
 	// Every script the asset references must be a MonoScript with a class.
@@ -67,7 +66,7 @@ public class ScriptBindingTests
 			MonoScript script = AssetDatabase.LoadAssetAtPath<MonoScript>(dependency);
 			if (script == null || script.GetClass() == null)
 			{
-				yield return path + ": references " + dependency + ", which has no class named like the file";
+				yield return path + ": references " + dependency + ", which declares no class Unity can use";
 			}
 		}
 	}
