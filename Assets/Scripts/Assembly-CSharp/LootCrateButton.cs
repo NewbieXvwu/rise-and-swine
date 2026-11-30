@@ -14,35 +14,35 @@ public class LootCrateButton : Widget
 		rewardElements = new List<LootRewardElement>();
 		skeletonAnimation = GetComponentInChildren<SkeletonAnimation>();
 		collider = GetComponent<Collider>();
-		string format = "Root/SkeletonUtility-Root/root/Item{0}_Adjustment/Item{0}/Item{0}_Socket{1}";
+		string pathFormat = "Root/SkeletonUtility-Root/root/Item{0}_Adjustment/Item{0}/Item{0}_Socket{1}";
 		iconRoots = new Transform[maxRewardCount];
 		backfaceRoots = new Transform[maxRewardCount];
 		for (int i = 1; i <= maxRewardCount; i++)
 		{
-			Transform transform = base.transform.Find(string.Format(format, i, string.Empty));
-			Transform transform2 = base.transform.Find(string.Format(format, i, 2));
-			iconRoots[i - 1] = transform;
-			backfaceRoots[i - 1] = transform2;
+			Transform iconRoot = base.transform.Find(string.Format(pathFormat, i, string.Empty));
+			Transform backfaceRoot = base.transform.Find(string.Format(pathFormat, i, 2));
+			iconRoots[i - 1] = iconRoot;
+			backfaceRoots[i - 1] = backfaceRoot;
 		}
 		if (backfacePrefab != null && backfaceRoots != null && backfaceRoots.Length > 0)
 		{
 			for (int j = 0; j < backfaceRoots.Length; j++)
 			{
-				GameObject gameObject = Instantiate<GameObject>(backfacePrefab);
-				gameObject.transform.parent = backfaceRoots[j];
-				gameObject.transform.localPosition = Vector3.zero;
-				gameObject.transform.localScale = backfacePrefab.transform.localScale;
+				GameObject backface = Instantiate<GameObject>(backfacePrefab);
+				backface.transform.parent = backfaceRoots[j];
+				backface.transform.localPosition = Vector3.zero;
+				backface.transform.localScale = backfacePrefab.transform.localScale;
 			}
 		}
-		GameObject gameObject2 = Instantiate<GameObject>(pointerPrefab);
-		GameObject gameObject3 = Instantiate<GameObject>(clickPrefab);
-		gameObject2.layer = gameObject.layer;
-		gameObject3.layer = gameObject.layer;
-		gameObject2.GetComponentInChildren<Renderer>().sortingLayerName = "Popup";
-		gameObject3.GetComponentInChildren<Renderer>().sortingLayerName = "Popup";
-		Tutorial.SetOrderInLayer(gameObject2, 3002);
-		Tutorial.SetOrderInLayer(gameObject3, 3002);
-		pointer = new Tutorial.Pointer(gameObject2, gameObject3);
+		GameObject pointerObject = Instantiate<GameObject>(pointerPrefab);
+		GameObject clickObject = Instantiate<GameObject>(clickPrefab);
+		pointerObject.layer = gameObject.layer;
+		clickObject.layer = gameObject.layer;
+		pointerObject.GetComponentInChildren<Renderer>().sortingLayerName = "Popup";
+		clickObject.GetComponentInChildren<Renderer>().sortingLayerName = "Popup";
+		Tutorial.SetOrderInLayer(pointerObject, 3002);
+		Tutorial.SetOrderInLayer(clickObject, 3002);
+		pointer = new Tutorial.Pointer(pointerObject, clickObject);
 		pointer.Show(false);
 	}
 
@@ -62,8 +62,8 @@ public class LootCrateButton : Widget
 		hitCounter = 0;
 		collider.enabled = true;
 		lootCrateType = crateType;
-		int num = (int)lootCrateType;
-		skeletonAnimation.initialSkinName = skinNames[num];
+		int skinIndex = (int)lootCrateType;
+		skeletonAnimation.initialSkinName = skinNames[skinIndex];
 		skeletonAnimation.Initialize(true);
 		skeletonAnimation.state.Event -= OnAnimationEvent;
 		skeletonAnimation.state.Event += OnAnimationEvent;
@@ -135,29 +135,29 @@ public class LootCrateButton : Widget
 
 	private IEnumerator ScrapDuplicateParts()
 	{
-		int index = 0;
+		int rewardIndex = 0;
 		foreach (LootRewardElement element in rewardElements)
 		{
 			if (element.IsDuplicatePart)
 			{
 				yield return element.WaitJumpAnimation();
 				element.PlayScrapAnimation();
-				float fade = 2f;
-				while (fade > 0f)
+				float remainingWait = 2f;
+				while (remainingWait > 0f)
 				{
-					fade -= GameTime.RealTimeDelta;
+					remainingWait -= GameTime.RealTimeDelta;
 					yield return null;
 				}
 				if (element.BlingEffect != null)
 				{
 					element.BlingEffect.Stop();
 				}
-				for (int i = iconRoots[index].childCount - 1; i >= 0; i--)
+				for (int i = iconRoots[rewardIndex].childCount - 1; i >= 0; i--)
 				{
-					iconRoots[index].GetChild(i).gameObject.SetActive(true);
+					iconRoots[rewardIndex].GetChild(i).gameObject.SetActive(true);
 				}
 			}
-			index++;
+			rewardIndex++;
 		}
 		yield break;
 	}
@@ -166,10 +166,10 @@ public class LootCrateButton : Widget
 	{
 		if (index >= 0 && index < rewardElements.Count)
 		{
-			GameObject gameObject = SetIcon(index, iconPrefab, label, 0, false, false);
-			if (gameObject != null)
+			GameObject scrapIcon = SetIcon(index, iconPrefab, label, 0, false, false);
+			if (scrapIcon != null)
 			{
-				gameObject.SetActive(false);
+				scrapIcon.SetActive(false);
 			}
 		}
 	}
@@ -180,65 +180,65 @@ public class LootCrateButton : Widget
 		{
 			return null;
 		}
-		GameObject gameObject = Instantiate<GameObject>(lootRewardPrefabs[lootRewardPrefabIndex]);
-		gameObject.transform.parent = iconRoots[index];
-		gameObject.transform.localPosition = Vector3.zero;
-		gameObject.transform.localScale = lootRewardPrefabs[lootRewardPrefabIndex].transform.localScale;
-		LootRewardElement component = gameObject.GetComponent<LootRewardElement>();
-		if (component != null && addToRewardsList)
+		GameObject rewardElementObject = Instantiate<GameObject>(lootRewardPrefabs[lootRewardPrefabIndex]);
+		rewardElementObject.transform.parent = iconRoots[index];
+		rewardElementObject.transform.localPosition = Vector3.zero;
+		rewardElementObject.transform.localScale = lootRewardPrefabs[lootRewardPrefabIndex].transform.localScale;
+		LootRewardElement rewardElement = rewardElementObject.GetComponent<LootRewardElement>();
+		if (rewardElement != null && addToRewardsList)
 		{
-			component.IsDuplicatePart = isDuplicatePart;
-			component.InitElement(this);
-			rewardElements.Add(component);
+			rewardElement.IsDuplicatePart = isDuplicatePart;
+			rewardElement.InitElement(this);
+			rewardElements.Add(rewardElement);
 		}
-		Transform transform = gameObject.transform.Find("Label");
-		if (transform)
+		Transform labelTransform = rewardElementObject.transform.Find("Label");
+		if (labelTransform)
 		{
 			if (string.IsNullOrEmpty(label))
 			{
-				transform.gameObject.SetActive(false);
+				labelTransform.gameObject.SetActive(false);
 			}
 			else
 			{
-				TextMesh component2 = transform.GetComponent<TextMesh>();
-				if (component2)
+				TextMesh labelText = labelTransform.GetComponent<TextMesh>();
+				if (labelText)
 				{
-					component2.text = label;
+					labelText.text = label;
 				}
 			}
 		}
-		GameObject gameObject2 = Instantiate<GameObject>(iconPrefab);
-		if (component != null)
+		GameObject icon = Instantiate<GameObject>(iconPrefab);
+		if (rewardElement != null)
 		{
-			gameObject2.transform.parent = component.IconRoot;
+			icon.transform.parent = rewardElement.IconRoot;
 		}
 		else
 		{
-			gameObject2.transform.parent = gameObject.transform;
+			icon.transform.parent = rewardElementObject.transform;
 		}
-		gameObject2.transform.localPosition = -Vector3.forward * 0.5f;
-		gameObject2.transform.localScale = Vector3.one;
-		Renderer[] componentsInChildren = gameObject2.GetComponentsInChildren<Renderer>();
-		for (int i = 0; i < componentsInChildren.Length; i++)
+		icon.transform.localPosition = -Vector3.forward * 0.5f;
+		icon.transform.localScale = Vector3.one;
+		Renderer[] renderers = icon.GetComponentsInChildren<Renderer>();
+		for (int i = 0; i < renderers.Length; i++)
 		{
-			componentsInChildren[i].sortingLayerName = "Popup";
-			componentsInChildren[i].sortingOrder = 1;
+			renderers[i].sortingLayerName = "Popup";
+			renderers[i].sortingOrder = 1;
 		}
 		if (addToRewardsList)
 		{
 			openIndex++;
 		}
-		return gameObject;
+		return rewardElementObject;
 	}
 
 	private Tutorial.PointerTimeLine CreateTutorial()
 	{
 		Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointer);
-		List<Vector3> list = new List<Vector3>();
-		list.Add(tutorialTarget.position + 21f * Vector3.down);
-		list.Add(tutorialTarget.position);
+		List<Vector3> waypoints = new List<Vector3>();
+		waypoints.Add(tutorialTarget.position + 21f * Vector3.down);
+		waypoints.Add(tutorialTarget.position);
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.1f));
-		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(list, 2.5f));
+		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(waypoints, 2.5f));
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Press());
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.5f));
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Release());
@@ -249,12 +249,12 @@ public class LootCrateButton : Widget
 
 	private IEnumerator TutorialCoroutine()
 	{
-		float time = 0f;
+		float elapsed = 0f;
 		tutorialRunning = true;
 		pointer.Show(false);
-		while (time < tutorialDelay)
+		while (elapsed < tutorialDelay)
 		{
-			time += Time.unscaledDeltaTime;
+			elapsed += Time.unscaledDeltaTime;
 			yield return null;
 		}
 		tutorial.Start();
@@ -276,48 +276,48 @@ public class LootCrateButton : Widget
 
 	private void PlayHitSound(int index)
 	{
-		AudioSource audioSource = null;
+		AudioSource hitSound = null;
 		switch (lootCrateType)
 		{
 			case LootCrateType.Wood:
 			case LootCrateType.Cardboard:
-				audioSource = gameData.commonAudioCollection.woodenCrateHits[index];
+				hitSound = gameData.commonAudioCollection.woodenCrateHits[index];
 				break;
 			case LootCrateType.Metal:
 			case LootCrateType.Bronze:
-				audioSource = gameData.commonAudioCollection.metalCrateHits[index];
+				hitSound = gameData.commonAudioCollection.metalCrateHits[index];
 				break;
 			case LootCrateType.Gold:
-				audioSource = gameData.commonAudioCollection.goldenCrateHits[index];
+				hitSound = gameData.commonAudioCollection.goldenCrateHits[index];
 				break;
 			case LootCrateType.Glass:
-				audioSource = gameData.commonAudioCollection.glassCrateHits[index];
+				hitSound = gameData.commonAudioCollection.glassCrateHits[index];
 				break;
 			case LootCrateType.Marble:
-				audioSource = gameData.commonAudioCollection.marbleCrateHits[index];
+				hitSound = gameData.commonAudioCollection.marbleCrateHits[index];
 				break;
 		}
-		if (audioSource != null)
+		if (hitSound != null)
 		{
-			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(audioSource);
+			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(hitSound);
 		}
 	}
 
 	private void OnAnimationEvent(Spine.AnimationState state, int trackIndex, Spine.Event e)
 	{
-		string name = e.Data.Name;
-		if (name != null)
+		string eventName = e.Data.Name;
+		if (eventName != null)
 		{
-			if (!(name == "Pillow_Drop"))
+			if (!(eventName == "Pillow_Drop"))
 			{
-				if (!(name == "Crate_Drop"))
+				if (!(eventName == "Crate_Drop"))
 				{
-					if (!(name == "Crate_Explosion"))
+					if (!(eventName == "Crate_Explosion"))
 					{
-						if (name == "Item_Bounce")
+						if (eventName == "Item_Bounce")
 						{
-							AudioSource[] rewardBounce = gameData.commonAudioCollection.rewardBounce;
-							Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(rewardBounce[UnityEngine.Random.Range(0, rewardBounce.Length)]);
+							AudioSource[] bounceClips = gameData.commonAudioCollection.rewardBounce;
+							Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(bounceClips[UnityEngine.Random.Range(0, bounceClips.Length)]);
 							if (bounceEffect)
 							{
 								bounceEffect.Emit(1);
@@ -330,20 +330,20 @@ public class LootCrateButton : Widget
 						{
 							explosionEffect.Emit(5);
 						}
-						AudioSource audioSource = Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(openLaugh[UnityEngine.Random.Range(0, openLaugh.Length)]);
-						if (audioSource != null)
+						AudioSource laughSource = Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(openLaugh[UnityEngine.Random.Range(0, openLaugh.Length)]);
+						if (laughSource != null)
 						{
-							audioSource.transform.position = WPFMonoBehaviour.hudCamera.transform.position;
+							laughSource.transform.position = WPFMonoBehaviour.hudCamera.transform.position;
 						}
 					}
 				}
 				else
 				{
-					AudioSource[] cratePillowHit = gameData.commonAudioCollection.cratePillowHit;
-					AudioSource audioSource2 = Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(cratePillowHit[UnityEngine.Random.Range(0, cratePillowHit.Length)]);
-					if (audioSource2 != null)
+					AudioSource[] pillowHitClips = gameData.commonAudioCollection.cratePillowHit;
+					AudioSource pillowHitSource = Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(pillowHitClips[UnityEngine.Random.Range(0, pillowHitClips.Length)]);
+					if (pillowHitSource != null)
 					{
-						audioSource2.transform.position = WPFMonoBehaviour.hudCamera.transform.position;
+						pillowHitSource.transform.position = WPFMonoBehaviour.hudCamera.transform.position;
 					}
 					if (PlayerProgressBar.Instance && pillow && GainedXP > 0)
 					{
@@ -353,11 +353,11 @@ public class LootCrateButton : Widget
 			}
 			else
 			{
-				AudioSource[] pillowDrops = gameData.commonAudioCollection.pillowDrops;
-				AudioSource audioSource3 = Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(pillowDrops[UnityEngine.Random.Range(0, pillowDrops.Length)]);
-				if (audioSource3 != null)
+				AudioSource[] pillowDropClips = gameData.commonAudioCollection.pillowDrops;
+				AudioSource pillowDropSource = Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(pillowDropClips[UnityEngine.Random.Range(0, pillowDropClips.Length)]);
+				if (pillowDropSource != null)
 				{
-					audioSource3.transform.position = WPFMonoBehaviour.hudCamera.transform.position;
+					pillowDropSource.transform.position = WPFMonoBehaviour.hudCamera.transform.position;
 				}
 			}
 		}
@@ -365,7 +365,7 @@ public class LootCrateButton : Widget
 
 	private IEnumerator DelayedPlay(SkeletonAnimation target, string animation, float delay)
 	{
-		for (float counter = 0f; counter < delay; counter += Time.unscaledDeltaTime)
+		for (float elapsed = 0f; elapsed < delay; elapsed += Time.unscaledDeltaTime)
 		{
 			yield return null;
 		}

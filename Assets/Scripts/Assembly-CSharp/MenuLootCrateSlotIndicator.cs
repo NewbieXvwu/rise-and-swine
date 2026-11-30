@@ -33,14 +33,14 @@ public class MenuLootCrateSlotIndicator : MonoBehaviour
 
 	private void Check()
 	{
-		int num;
-		if (AnyLootCrateCollectible(out num))
+		int crateIndex;
+		if (AnyLootCrateCollectible(out crateIndex))
 		{
-			SpawnCrateIcon(GetLootCrateType(num));
+			SpawnCrateIcon(GetLootCrateType(crateIndex));
 		}
-		else if (FindNextUnlock(out num))
+		else if (FindNextUnlock(out crateIndex))
 		{
-			SetTimer(num);
+			SetTimer(crateIndex);
 		}
 	}
 
@@ -52,11 +52,11 @@ public class MenuLootCrateSlotIndicator : MonoBehaviour
 			string slotIdentifier = LootCrateSlot.GetSlotIdentifier(i);
 			if (GameProgress.HasKey(slotIdentifier, GameProgress.Location.Local, null))
 			{
-				string[] array = GameProgress.GetString(slotIdentifier, string.Empty, GameProgress.Location.Local, null).Split(new char[]
+				string[] stateParts = GameProgress.GetString(slotIdentifier, string.Empty, GameProgress.Location.Local, null).Split(new char[]
 				{
 					','
 				});
-				if (array.Length > 0 && array[0] == "Unlocked")
+				if (stateParts.Length > 0 && stateParts[0] == "Unlocked")
 				{
 					index = i;
 					return true;
@@ -74,24 +74,24 @@ public class MenuLootCrateSlotIndicator : MonoBehaviour
 	private LootCrateType GetLootCrateType(int index)
 	{
 		string slotIdentifier = LootCrateSlot.GetSlotIdentifier(index);
-		string[] array = GameProgress.GetString(slotIdentifier, string.Empty, GameProgress.Location.Local, null).Split(new char[]
+		string[] stateParts = GameProgress.GetString(slotIdentifier, string.Empty, GameProgress.Location.Local, null).Split(new char[]
 		{
 			','
 		});
-		return (LootCrateType)Enum.Parse(typeof(LootCrateType), array[1], true);
+		return (LootCrateType)Enum.Parse(typeof(LootCrateType), stateParts[1], true);
 	}
 
 	private bool FindNextUnlock(out int index)
 	{
 		index = -1;
-		float num = float.MaxValue;
+		float nearestUnlockTime = float.MaxValue;
 		for (int i = 0; i < slotCount; i++)
 		{
 			string slotIdentifier = LootCrateSlot.GetSlotIdentifier(i);
-			if (Singleton<TimeManager>.Instance.HasTimer(slotIdentifier) && Singleton<TimeManager>.Instance.TimeLeft(slotIdentifier) < num)
+			if (Singleton<TimeManager>.Instance.HasTimer(slotIdentifier) && Singleton<TimeManager>.Instance.TimeLeft(slotIdentifier) < nearestUnlockTime)
 			{
 				index = i;
-				num = Singleton<TimeManager>.Instance.TimeLeft(slotIdentifier);
+				nearestUnlockTime = Singleton<TimeManager>.Instance.TimeLeft(slotIdentifier);
 			}
 		}
 		return index >= 0;
@@ -102,17 +102,17 @@ public class MenuLootCrateSlotIndicator : MonoBehaviour
 		string slotIdentifier = LootCrateSlot.GetSlotIdentifier(index);
 		if (Singleton<TimeManager>.Instance.HasTimer(slotIdentifier))
 		{
-			float seconds = Singleton<TimeManager>.Instance.TimeLeft(slotIdentifier);
-			StartCoroutine(CoroutineRunner.DelayActionSequence(new Action(Check), seconds, true));
+			float delay = Singleton<TimeManager>.Instance.TimeLeft(slotIdentifier);
+			StartCoroutine(CoroutineRunner.DelayActionSequence(new Action(Check), delay, true));
 		}
 	}
 
 	private void SpawnCrateIcon(LootCrateType type)
 	{
-		GameObject go = LootCrateGraphicSpawner.CreateCrateSilhouette(type, transform, Vector3.zero, Vector3.one, Quaternion.identity);
-		LayerHelper.SetLayer(go, gameObject.layer, true);
-		GameObject go2 = LootCrateGraphicSpawner.CreateCrateSmall(type, transform, Vector3.back * 0.1f, Vector3.one, Quaternion.identity);
-		LayerHelper.SetLayer(go2, gameObject.layer, true);
+		GameObject silhouette = LootCrateGraphicSpawner.CreateCrateSilhouette(type, transform, Vector3.zero, Vector3.one, Quaternion.identity);
+		LayerHelper.SetLayer(silhouette, gameObject.layer, true);
+		GameObject crateIcon = LootCrateGraphicSpawner.CreateCrateSmall(type, transform, Vector3.back * 0.1f, Vector3.one, Quaternion.identity);
+		LayerHelper.SetLayer(crateIcon, gameObject.layer, true);
 		shine.SetActive(true);
 	}
 

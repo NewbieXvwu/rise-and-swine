@@ -12,27 +12,27 @@ public class CrateCompass : MonoBehaviour
 		m_indicators = new CrateCompassIndicator[m_crates.Length];
 		for (int j = 0; j < m_crates.Length; j++)
 		{
-			float z = -98f + 0.1f * (float)j;
-			CrateCompassIndicator crateCompassIndicator = Instantiate<CrateCompassIndicator>(m_indicatorPrefab, new Vector3(0f, 15f, z), new Quaternion(0f, 0f, 0f, 0f));
-			crateCompassIndicator.AttachToCrate(m_crates[j]);
-			crateCompassIndicator.transform.parent = transform;
-			m_indicators[j] = crateCompassIndicator;
+			float indicatorDepth = -98f + 0.1f * (float)j;
+			CrateCompassIndicator indicator = Instantiate<CrateCompassIndicator>(m_indicatorPrefab, new Vector3(0f, 15f, indicatorDepth), new Quaternion(0f, 0f, 0f, 0f));
+			indicator.AttachToCrate(m_crates[j]);
+			indicator.transform.parent = transform;
+			m_indicators[j] = indicator;
 		}
 	}
 
 	private void Update()
 	{
-		foreach (CrateCompassIndicator crateCompassIndicator in m_indicators)
+		foreach (CrateCompassIndicator indicator in m_indicators)
 		{
-			if (!crateCompassIndicator.Done)
+			if (!indicator.Done)
 			{
-				if (crateCompassIndicator.CheckCrateOnScreen())
+				if (indicator.CheckCrateOnScreen())
 				{
-					crateCompassIndicator.Hide();
+					indicator.Hide();
 				}
 				else
 				{
-					crateCompassIndicator.Show();
+					indicator.Show();
 				}
 			}
 		}

@@ -14,30 +14,30 @@ public class LootCrateSlot : WPFMonoBehaviour
 		priceTf = activeTf.Find("Price");
 		timeTf = activeTf.Find("Time");
 		crateHolder = activeTf.Find("Crate");
-		Transform transform = priceTf.Find("Label");
-		if (transform != null)
+		Transform found = priceTf.Find("Label");
+		if (found != null)
 		{
-			priceLabel = transform.GetComponentsInChildren<TextMesh>();
+			priceLabel = found.GetComponentsInChildren<TextMesh>();
 		}
-		transform = timeTf.Find("Label");
-		if (transform != null)
+		found = timeTf.Find("Label");
+		if (found != null)
 		{
-			timeLabel = transform.GetComponentsInChildren<TextMesh>();
+			timeLabel = found.GetComponentsInChildren<TextMesh>();
 		}
-		transform = activeTf.Find("Info");
-		if (transform != null)
+		found = activeTf.Find("Info");
+		if (found != null)
 		{
-			activeInfoLabel = transform.GetComponentsInChildren<TextMesh>();
+			activeInfoLabel = found.GetComponentsInChildren<TextMesh>();
 		}
-		transform = timeTf.Find("Lock");
-		if (transform != null)
+		found = timeTf.Find("Lock");
+		if (found != null)
 		{
-			lockIcon = transform.GetComponent<Renderer>();
+			lockIcon = found.GetComponent<Renderer>();
 		}
-		transform = timeTf.Find("Clock");
-		if (transform != null)
+		found = timeTf.Find("Clock");
+		if (found != null)
 		{
-			clockIcon = transform.GetComponent<Renderer>();
+			clockIcon = found.GetComponent<Renderer>();
 		}
 		areComponentsSet = true;
 		ChangeState(LootCrateSlot.State.Empty);
@@ -65,32 +65,32 @@ public class LootCrateSlot : WPFMonoBehaviour
 		timeTf.gameObject.SetActive(state != LootCrateSlot.State.Unlocked);
 		lockIcon.enabled = (state == LootCrateSlot.State.Inactive);
 		clockIcon.enabled = (state == LootCrateSlot.State.Locked);
-		bool flag = state == LootCrateSlot.State.Unlocked || state == LootCrateSlot.State.Inactive;
-		crateHolder.transform.localScale = Vector3.one * ((!flag) ? 1f : 1.2f);
-		crateHolder.transform.localPosition = Vector3.up * ((!flag) ? 0.1f : 0f);
+		bool isAccessible = state == LootCrateSlot.State.Unlocked || state == LootCrateSlot.State.Inactive;
+		crateHolder.transform.localScale = Vector3.one * ((!isAccessible) ? 1f : 1.2f);
+		crateHolder.transform.localPosition = Vector3.up * ((!isAccessible) ? 0.1f : 0f);
 		if (crateType != LootCrateType.None && crateHolder.childCount == 0 && state != LootCrateSlot.State.Empty)
 		{
-			GameObject gameObject = Instantiate<GameObject>(LootCrateSlots.GetCratePrefab(crateType));
-			gameObject.transform.parent = crateHolder;
-			gameObject.transform.localPosition = Vector3.zero;
-			gameObject.transform.localScale = Vector3.one;
-			gameObject.transform.localRotation = Quaternion.identity;
+			GameObject crateObject = Instantiate<GameObject>(LootCrateSlots.GetCratePrefab(crateType));
+			crateObject.transform.parent = crateHolder;
+			crateObject.transform.localPosition = Vector3.zero;
+			crateObject.transform.localScale = Vector3.one;
+			crateObject.transform.localRotation = Quaternion.identity;
 		}
 		else if (crateHolder.childCount > 0 && state == LootCrateSlot.State.Empty)
 		{
 			for (int i = 0; i < crateHolder.childCount; i++)
 			{
-				Transform child = crateHolder.GetChild(i);
-				if (child)
+				Transform childTransform = crateHolder.GetChild(i);
+				if (childTransform)
 				{
-					Destroy(child.gameObject);
+					Destroy(childTransform.gameObject);
 				}
 			}
 		}
 		if (state == LootCrateSlot.State.Locked)
 		{
-			Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(openNowLocalization, null);
-			TextMeshHelper.UpdateTextMeshes(activeInfoLabel, localeParameters.translation, false);
+			Localizer.LocaleParameters locale = Singleton<Localizer>.Instance.Resolve(openNowLocalization, null);
+			TextMeshHelper.UpdateTextMeshes(activeInfoLabel, locale.translation, false);
 			TextMeshHelper.Wrap(activeInfoLabel, (!TextMeshHelper.UsesKanjiCharacters()) ? 8 : 4);
 		}
 		else
@@ -111,47 +111,47 @@ public class LootCrateSlot : WPFMonoBehaviour
 
 	private void UpdateLabels()
 	{
-		string formattedTimeFromSeconds = LootCrateSlot.GetFormattedTimeFromSeconds((int)TimeLeftInSeconds());
+		string timeText = LootCrateSlot.GetFormattedTimeFromSeconds((int)TimeLeftInSeconds());
 		nextLabelUpdateTime = Time.realtimeSinceStartup + 1f;
-		TextMeshHelper.UpdateTextMeshes(timeLabel, formattedTimeFromSeconds, false);
+		TextMeshHelper.UpdateTextMeshes(timeLabel, timeText, false);
 		TextMeshHelper.UpdateTextMeshes(priceLabel, string.Format("{0} [snout]", LootCrateSlot.GetSnoutCoinPrice(crateType, TimeLeftInSeconds())), false);
-		TextMeshSpriteIcons[] componentsInChildren = priceTf.GetComponentsInChildren<TextMeshSpriteIcons>();
-		if (componentsInChildren != null)
+		TextMeshSpriteIcons[] iconUpdaters = priceTf.GetComponentsInChildren<TextMeshSpriteIcons>();
+		if (iconUpdaters != null)
 		{
-			for (int i = 0; i < componentsInChildren.Length; i++)
+			for (int i = 0; i < iconUpdaters.Length; i++)
 			{
-				componentsInChildren[i].UpdateIcons();
+				iconUpdaters[i].UpdateIcons();
 			}
 		}
 	}
 
 	public static string GetFormattedTimeFromSeconds(int timeLeft)
 	{
-		int num = Mathf.FloorToInt((float)timeLeft / 3600f);
-		int num2 = Mathf.FloorToInt((float)timeLeft % 3600f / 60f);
-		int num3 = Mathf.FloorToInt((float)timeLeft % 60f);
-		string result = string.Empty;
-		if (num > 0 && num2 > 0)
+		int hours = Mathf.FloorToInt((float)timeLeft / 3600f);
+		int minutes = Mathf.FloorToInt((float)timeLeft % 3600f / 60f);
+		int seconds = Mathf.FloorToInt((float)timeLeft % 60f);
+		string formatted = string.Empty;
+		if (hours > 0 && minutes > 0)
 		{
-			result = string.Format("{0}h {1}m", num, num2);
+			formatted = string.Format("{0}h {1}m", hours, minutes);
 		}
-		else if (num > 0)
+		else if (hours > 0)
 		{
-			result = string.Format("{0}h", num);
+			formatted = string.Format("{0}h", hours);
 		}
-		else if (num2 > 0 && num3 > 0)
+		else if (minutes > 0 && seconds > 0)
 		{
-			result = string.Format("{0}m {1}s", num2, num3);
+			formatted = string.Format("{0}m {1}s", minutes, seconds);
 		}
-		else if (num2 > 0)
+		else if (minutes > 0)
 		{
-			result = string.Format("{0}m", num2);
+			formatted = string.Format("{0}m", minutes);
 		}
 		else
 		{
-			result = string.Format("{0}s", num3);
+			formatted = string.Format("{0}s", seconds);
 		}
-		return result;
+		return formatted;
 	}
 
 	private float TimeLeftInSeconds()
@@ -192,11 +192,11 @@ public class LootCrateSlot : WPFMonoBehaviour
 
 	private void TryRecover()
 	{
-		string[] array = GameProgress.GetString(identifier, string.Empty, GameProgress.Location.Local, null).Split(new char[]
+		string[] stateParts = GameProgress.GetString(identifier, string.Empty, GameProgress.Location.Local, null).Split(new char[]
 		{
 			','
 		});
-		if (array != null && array.Length >= 2 && UpdateSlotFromString(array) && state == LootCrateSlot.State.Empty)
+		if (stateParts != null && stateParts.Length >= 2 && UpdateSlotFromString(stateParts) && state == LootCrateSlot.State.Empty)
 		{
 			GameProgress.DeleteKey(identifier, GameProgress.Location.Local);
 			return;
@@ -255,14 +255,14 @@ public class LootCrateSlot : WPFMonoBehaviour
 		{
 			crateType = LootCrateType.None;
 		}
-		State newState = LootCrateSlot.State.Empty;
+		State recoveredState = LootCrateSlot.State.Empty;
 		try
 		{
-			newState = (State)Enum.Parse(typeof(State), data[0], true);
+			recoveredState = (State)Enum.Parse(typeof(State), data[0], true);
 		}
 		catch
 		{
-			newState = LootCrateSlot.State.Empty;
+			recoveredState = LootCrateSlot.State.Empty;
 		}
 		if (data.Length > 2 && data[2] == "new")
 		{
@@ -271,25 +271,25 @@ public class LootCrateSlot : WPFMonoBehaviour
 		}
 		if (crateType == LootCrateType.None)
 		{
-			newState = LootCrateSlot.State.Empty;
+			recoveredState = LootCrateSlot.State.Empty;
 		}
-		ChangeState(newState);
+		ChangeState(recoveredState);
 		return true;
 	}
 
 	public static int GetSnoutCoinPrice(LootCrateType crateType, float timeLeft)
 	{
-		string valueKey = crateType.ToString();
-		int num = 0;
-		if (Singleton<GameConfigurationManager>.Instance.HasValue("lootcrate_open_hour_rates", valueKey))
+		string crateKey = crateType.ToString();
+		int hourlyRate = 0;
+		if (Singleton<GameConfigurationManager>.Instance.HasValue("lootcrate_open_hour_rates", crateKey))
 		{
-			num = Singleton<GameConfigurationManager>.Instance.GetValue<int>("lootcrate_open_hour_rates", valueKey);
+			hourlyRate = Singleton<GameConfigurationManager>.Instance.GetValue<int>("lootcrate_open_hour_rates", crateKey);
 		}
-		if (num <= 0)
+		if (hourlyRate <= 0)
 		{
-			num = 15;
+			hourlyRate = 15;
 		}
-		return (int)Mathf.Clamp((float)num * (timeLeft / 3600f), 2f, 9999f);
+		return (int)Mathf.Clamp((float)hourlyRate * (timeLeft / 3600f), 2f, 9999f);
 	}
 
 	public void OnSlotPressed()
@@ -350,12 +350,12 @@ public class LootCrateSlot : WPFMonoBehaviour
 
 	private void ActivateLootCrateSlot()
 	{
-		int num = LootCrateSlots.TryToActivateLootCrateAtSlot(index, crateType, new OnTimedOut(OnCrateUnlocked));
-		if (num != -1)
+		int activationResult = LootCrateSlots.TryToActivateLootCrateAtSlot(index, crateType, new OnTimedOut(OnCrateUnlocked));
+		if (activationResult != -1)
 		{
-			if (num != 0)
+			if (activationResult != 0)
 			{
-				if (num == 1)
+				if (activationResult == 1)
 				{
 					UpdateTimer();
 				}
