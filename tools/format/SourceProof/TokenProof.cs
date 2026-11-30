@@ -22,7 +22,10 @@ namespace SourceProof;
 // --allow-prefix P (repeatable) also lets the head drop the qualifier P in
 // front of a member access or qualified name, such as `this.` (the IDE0003
 // pass) or `base.` and `UnityEngine.Object.` (IDE0002). Only the tokens of the
-// qualifier go; comments between them stay. Nothing else may change.
+// qualifier go; comments between them stay. --allow-delegate-assignment lets
+// `x = (T)Delegate.Combine(x, h);` become `x += h;` (Remove: `-=`) where both x
+// are the same text and only whitespace lies between the replaced tokens.
+// Nothing else may change.
 //
 // Files are parsed with the defines the formatter used: those of the response
 // file (--rsp) that compiles them, or --define. Code that is active for the
@@ -32,7 +35,16 @@ internal static class TokenProof
 	private readonly record struct Item(string Kind, string Text, int Line, TextSpan Span, bool IsToken);
 
 	// A qualifier the head dropped: its text and the spans of its tokens in the base.
-	public sealed record Removal(string Prefix, TextSpan[] Tokens, int Line);
+	// A delegate assignment rewrite is a removal too: its first span (from `=` to
+	// the `,`) becomes the Replacement operator, the rest (the call's `)`) goes.
+	public sealed record Removal(string Prefix, TextSpan[] Tokens, int Line, string Replacement = "");
+
+	// `x = (T)Delegate.Combine(x, h)` in the base: the operator that replaces
+	// the tokens from `=` to `,`, and the call's closing parenthesis.
+	private sealed record DelegateAssignment(string Operator, SyntaxKind OperatorKind, int[] TokenStarts, int CloseStart);
+
+	public const string CombineRewrite = "Delegate.Combine → +=";
+	public const string RemoveRewrite = "Delegate.Remove → -=";
 
 	// The qualifiers that could be dropped, by the start of their first token.
 	private sealed record Qualifier(string Prefix, int[] TokenStarts);
@@ -57,7 +69,7 @@ internal static class TokenProof
 		return byFile;
 	}
 
-	public static int Run(string baseRoot, string headRoot, List<string> files, string[] symbols, List<string> rsps, ISet<string> prefixes)
+	public static int Run(string baseRoot, string headRoot, List<string> files, string[] symbols, List<string> rsps, ISet<string> prefixes, bool allowDelegates)
 	{
 		var fallback = Options(symbols);
 		var byFile = OptionsByFile(rsps);
@@ -77,20 +89,22 @@ internal static class TokenProof
 				options = fallback;
 				fallbacks++;
 			}
-			var problem = Compare(before, after, options, stats, prefixes);
+			var problem = Compare(before, after, options, stats, prefixes, allowDelegates);
 			if (problem != null)
 			{
 				failures++;
 				Console.WriteLine($"{file}: {problem}");
 			}
 		}
-		var allowed = prefixes.Count == 0 ? "whitespace" : "whitespace and dropped " + string.Join(", ", prefixes.Order().Select(p => $"`{p}`"));
+		var allowed = "whitespace"
+			+ (prefixes.Count == 0 ? "" : ", dropped " + string.Join(", ", prefixes.Order().Select(p => $"`{p}`")))
+			+ (allowDelegates ? ", delegate operators" : "");
 		Console.WriteLine($"{stats.Files} files, {stats.Changed} changed, {failures} with a difference other than {allowed}.");
 		Console.WriteLine($"Changed files: {stats.Tokens} tokens, {stats.Directives} directives, "
 			+ $"{stats.DisabledRegions} inactive regions, {stats.Comments} comments compared"
 			+ (rsps.Count > 0 ? $"; {fallbacks} changed files in no response file used --define." : "."));
 		foreach (var (prefix, count) in stats.Removed)
-			Console.WriteLine($"Removed `{prefix}` qualifiers: {count}.");
+			Console.WriteLine(prefix is CombineRewrite or RemoveRewrite ? $"{prefix}: {count}." : $"Removed `{prefix}` qualifiers: {count}.");
 		return failures == 0 ? 0 : 1;
 	}
 
@@ -117,18 +131,20 @@ internal static class TokenProof
 	// Null when the two versions differ only as allowed, else the first difference.
 	// With prefixes, the head may also drop those qualifiers; the line check then
 	// runs on the base without their tokens.
-	public static string? Compare(byte[] before, byte[] after, CSharpParseOptions options, Stats stats, ISet<string>? prefixes = null)
+	// With allowDelegates, `x = (T)Delegate.Combine(x, h);` may become `x += h;`
+	// (Remove: `-=`) where x is the same text on both sides.
+	public static string? Compare(byte[] before, byte[] after, CSharpParseOptions options, Stats stats, ISet<string>? prefixes = null, bool allowDelegates = false)
 	{
 		var problem = CompareBytes(before, after);
 		if (problem != null)
 			return problem;
 		var (a, b) = (Decode(before), Decode(after));
-		if (prefixes == null || prefixes.Count == 0)
-			return CompareLines(a, b) ?? CompareTokens(a, b, options, stats, null, out _);
-		problem = CompareTokens(a, b, options, stats, prefixes.Contains, out var removals);
+		if ((prefixes == null || prefixes.Count == 0) && !allowDelegates)
+			return CompareLines(a, b) ?? CompareTokens(a, b, options, stats, null, false, out _);
+		problem = CompareTokens(a, b, options, stats, prefixes == null ? null : prefixes.Contains, allowDelegates, out var removals);
 		if (problem != null)
 			return problem;
-		foreach (var removal in removals)
+		foreach (var removal in removals.Where(r => r.Prefix.Length > 0))
 			stats.Removed[removal.Prefix] = stats.Removed.GetValueOrDefault(removal.Prefix) + 1;
 		return CompareLines(RemoveTokens(a, removals), b);
 	}
@@ -137,15 +153,19 @@ internal static class TokenProof
 	// other difference.
 	public static List<Removal>? FindRemovals(string before, string after, CSharpParseOptions options, out string? problem)
 	{
-		problem = CompareTokens(before, after, options, new Stats(), _ => true, out var removals);
+		problem = CompareTokens(before, after, options, new Stats(), _ => true, false, out var removals);
 		return problem == null ? removals : null;
 	}
 
 	public static string RemoveTokens(string text, IEnumerable<Removal> removals)
 	{
 		var builder = new StringBuilder(text);
-		foreach (var span in removals.SelectMany(r => r.Tokens).OrderByDescending(s => s.Start))
+		var edits = removals.SelectMany(r => r.Tokens.Select((span, k) => (span, text: k == 0 ? r.Replacement : "")));
+		foreach (var (span, replacement) in edits.OrderByDescending(e => e.span.Start))
+		{
 			builder.Remove(span.Start, span.Length);
+			builder.Insert(span.Start, replacement);
+		}
 		return builder.ToString();
 	}
 
@@ -225,11 +245,12 @@ internal static class TokenProof
 
 	// `allow` is null when nothing may be dropped; otherwise it says which
 	// qualifiers may be, and `removals` collects them.
-	private static string? CompareTokens(string before, string after, CSharpParseOptions options, Stats stats, Func<string, bool>? allow, out List<Removal> removals)
+	private static string? CompareTokens(string before, string after, CSharpParseOptions options, Stats stats, Func<string, bool>? allow, bool allowDelegates, out List<Removal> removals)
 	{
 		removals = new List<Removal>();
-		var (a, qualifiers) = Items(before, options, stats);
-		var (b, _) = Items(after, options, null);
+		var (a, qualifiers, delegates) = Items(before, options, stats);
+		var (b, _, _) = Items(after, options, null);
+		var closes = new HashSet<int>();
 		var i = 0;
 		var j = 0;
 		while (i < a.Count && j < b.Count)
@@ -238,6 +259,26 @@ internal static class TokenProof
 			{
 				i++;
 				j++;
+				continue;
+			}
+			if (allowDelegates && a[i].IsToken && closes.Remove(a[i].Span.Start))
+			{
+				removals.Add(new Removal("", new[] { a[i].Span }, a[i].Line));
+				a.RemoveAt(i);
+				continue;
+			}
+			if (allowDelegates && a[i].IsToken && delegates.TryGetValue(a[i].Span.Start, out var site) && b[j].Kind == site.OperatorKind.ToString())
+			{
+				// Only the tokens from `=` to `,` go, with nothing but whitespace between them.
+				if (i + site.TokenStarts.Length > a.Count
+					|| site.TokenStarts.Where((start, k) => !a[i + k].IsToken || a[i + k].Span.Start != start).Any())
+					return $"line {a[i].Line}: a delegate assignment changed other than to {site.Operator}";
+				var spans = site.TokenStarts.Select((_, k) => a[i + k].Span).ToArray();
+				var whole = TextSpan.FromBounds(spans[0].Start, spans[^1].End);
+				removals.Add(new Removal(site.Operator == "+=" ? CombineRewrite : RemoveRewrite, new[] { whole }, a[i].Line, site.Operator));
+				a.RemoveRange(i + 1, site.TokenStarts.Length - 1);
+				a[i] = a[i] with { Kind = site.OperatorKind.ToString(), Text = site.Operator };
+				closes.Add(site.CloseStart);
 				continue;
 			}
 			var dropped = allow == null ? null : Dropped(a, i, b[j], qualifiers);
@@ -250,9 +291,41 @@ internal static class TokenProof
 			foreach (var k in indices.OrderByDescending(k => k))
 				a.RemoveAt(k);
 		}
+		if (i < a.Count && allowDelegates && a[i].IsToken && closes.Remove(a[i].Span.Start))
+		{
+			removals.Add(new Removal("", new[] { a[i].Span }, a[i].Line));
+			a.RemoveAt(i);
+		}
 		if (i != a.Count || j != b.Count)
 			return $"token count changed from {a.Count} to {b.Count}";
+		if (closes.Count > 0)
+			return "a delegate assignment kept its call's closing parenthesis";
 		return null;
+	}
+
+	// Every `x = (T)Delegate.Combine(x, h);` or Remove statement whose first
+	// argument is the same text as the assigned expression, by the start of `=`.
+	private static Dictionary<int, DelegateAssignment> DelegateAssignments(SyntaxNode root)
+	{
+		var found = new Dictionary<int, DelegateAssignment>();
+		foreach (var assignment in root.DescendantNodes().OfType<AssignmentExpressionSyntax>())
+		{
+			if (!assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) || assignment.Parent is not ExpressionStatementSyntax
+				|| assignment.Right is not CastExpressionSyntax { Expression: InvocationExpressionSyntax invocation }
+				|| invocation.Expression is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Combine" or "Remove" } method
+				|| method.Expression.ToString() is not ("Delegate" or "System.Delegate" or "global::System.Delegate")
+				|| invocation.ArgumentList.Arguments.Count != 2
+				|| !SyntaxFactory.AreEquivalent(invocation.ArgumentList.Arguments[0].Expression, assignment.Left, topLevel: false))
+				continue;
+			var combine = method.Name.Identifier.ValueText == "Combine";
+			var comma = invocation.ArgumentList.Arguments.GetSeparator(0);
+			var tokens = assignment.DescendantTokens()
+				.Where(t => t.SpanStart >= assignment.OperatorToken.SpanStart && t.SpanStart <= comma.SpanStart)
+				.Select(t => t.SpanStart).ToArray();
+			found[assignment.OperatorToken.SpanStart] = new DelegateAssignment(combine ? "+=" : "-=",
+				combine ? SyntaxKind.PlusEqualsToken : SyntaxKind.MinusEqualsToken, tokens, invocation.ArgumentList.CloseParenToken.SpanStart);
+		}
+		return found;
 	}
 
 	private static bool Same(Item a, Item b) => a.Kind == b.Kind && a.Text == b.Text;
@@ -342,7 +415,7 @@ internal static class TokenProof
 	private static string Show(string text) =>
 		"\"" + (text.Length > 60 ? text[..60] + "…" : text).Replace("\r", "\\r").Replace("\n", "\\n").Replace("\t", "\\t") + "\"";
 
-	private static (List<Item> Items, Dictionary<int, List<Qualifier>> Qualifiers) Items(string text, CSharpParseOptions options, Stats? stats)
+	private static (List<Item> Items, Dictionary<int, List<Qualifier>> Qualifiers, Dictionary<int, DelegateAssignment> Delegates) Items(string text, CSharpParseOptions options, Stats? stats)
 	{
 		var root = CSharpSyntaxTree.ParseText(text, options).GetRoot();
 		var items = new List<Item>();
@@ -354,7 +427,7 @@ internal static class TokenProof
 			items.Add(new Item(token.Kind().ToString(), token.Text, Line(token.GetLocation()), token.Span, true));
 			AddTrivia(token.TrailingTrivia, items, stats);
 		}
-		return (items, Qualifiers(root));
+		return (items, Qualifiers(root), DelegateAssignments(root));
 	}
 
 	private static void AddTrivia(SyntaxTriviaList list, List<Item> items, Stats? stats)

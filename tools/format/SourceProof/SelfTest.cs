@@ -62,6 +62,25 @@ internal static class SelfTest
 		("base. replaced by this.", "class C { int x; void M() { base.x = 1; } }\n", "class C { int x; void M() { this.x = 1; } }\n", false),
 	};
 
+	// Cases for --allow-delegate-assignment (the delegate pass).
+	private static readonly (string Name, string Before, string After, bool Allowed)[] DelegateCases =
+	{
+		("Combine and Remove written as += and -=", "using System; class C { Action a; void M(Action h) { a = (Action)Delegate.Combine(a, h); a = (Action)Delegate.Remove(a, h); } }\n",
+			"using System; class C { Action a; void M(Action h) { a += h; a -= h; } }\n", true),
+		("handler spanning lines", "using System; class C { Action a; void M() { a = (Action)Delegate.Combine(a, new Action(delegate ()\n{\n})); } }\n",
+			"using System; class C { Action a; void M() { a += new Action(delegate ()\n{\n}); } }\n", true),
+		("a rewritten site inside a rewritten handler", "using System; class C { Action a, b; void M(Action h) { a = (Action)Delegate.Combine(a, new Action(delegate () { b = (Action)Delegate.Combine(b, h); })); } }\n",
+			"using System; class C { Action a, b; void M(Action h) { a += new Action(delegate () { b += h; }); } }\n", true),
+		("Combine written as -=", "using System; class C { Action a; void M(Action h) { a = (Action)Delegate.Combine(a, h); } }\n",
+			"using System; class C { Action a; void M(Action h) { a -= h; } }\n", false),
+		("saved delegate", "using System; class C { Action a; void M(Action h, Action b) { a = (Action)Delegate.Combine(b, h); } }\n",
+			"using System; class C { Action a; void M(Action h, Action b) { a += h; } }\n", false),
+		("handler changed", "using System; class C { Action a; void M(Action h, Action g) { a = (Action)Delegate.Combine(a, h); } }\n",
+			"using System; class C { Action a; void M(Action h, Action g) { a += g; } }\n", false),
+		("comment inside the call dropped", "using System; class C { Action a; void M(Action h) { a = (Action)Delegate.Combine(a /* x */, h); } }\n",
+			"using System; class C { Action a; void M(Action h) { a += h; } }\n", false),
+	};
+
 	public static int Run()
 	{
 		var failures = 0;
@@ -71,12 +90,14 @@ internal static class SelfTest
 			("tokens", TokenCases, null),
 			("tokens (this.)", ThisCases, new HashSet<string> { "this." }),
 			("tokens (base., UnityEngine.Object.)", QualifierCases, new HashSet<string> { "base.", "UnityEngine.Object." }),
+			("tokens (delegates)", DelegateCases, null),
 		};
 		foreach (var (label, cases, prefixes) in groups)
 		{
 			foreach (var (name, before, after, allowed) in cases)
 			{
-				var problem = TokenProof.Compare(Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after), options, new TokenProof.Stats(), prefixes);
+				var problem = TokenProof.Compare(Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after), options, new TokenProof.Stats(), prefixes,
+					allowDelegates: cases == DelegateCases);
 				var ok = allowed ? problem == null : problem != null;
 				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {label}: {name}: {(problem ?? "allowed")}");
 				failures += ok ? 0 : 1;

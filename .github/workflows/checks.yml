@@ -36,6 +36,9 @@ jobs:
       - name: Formatter proof self-test
         run: dotnet run --project tools/format/SourceProof/SourceProof.csproj -c Release -- self-test
 
+      - name: Delegate rewrite self-test
+        run: dotnet run --project tools/format/DelegateRewrite/DelegateRewrite.csproj -c Release -- --self-test
+
       - name: Check the workflows with actionlint
         shell: bash
         run: |
