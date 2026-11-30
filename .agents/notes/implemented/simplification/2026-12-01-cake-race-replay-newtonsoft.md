@@ -11,7 +11,12 @@ F4 步骤 2 之后，MiniJSON 只剩 `CakeRaceReplay(string)` 在用。它读三
 - 应用配置用的第一遍读取挪到 `JsonValue.Read`（`AppConfigJson` 改为调用它）：`JsonTextReader`（`DateParseHandling.None`）读进默认 `Hashtable`/`ArrayList`，源顺序插入、重复键后者覆盖、数字一律 `double`、显式 `null` 留下条目、第一个值之后的文本忽略。Json.NET 比 MiniJSON 宽松的几处在这里抛异常，保持为错误：注释、单引号字符串或名字、不带引号的名字、`NaN`/`Infinity`、`undefined` 和构造函数。超出 `long` 的整数按 `double` 读，不再在 `Convert.ToDouble` 上失败。
 - `JsonValue.DecodeObject` 改为 `ToDictionary(Read(json))`，单遍，所以回放的 `collectTimes` 顺序仍是"按源顺序填进一个 `Hashtable` 后的枚举顺序"。`CakeRaceReplay` 的构造函数一字未改：同样的转换、`TryParse` 和 try/catch；解析失败时 MiniJSON 返回 `null`、Json.NET 抛异常，两者都让回放无效。
 - 删除 `Assets/Scripts/Assembly-CSharp-firstpass/`（只有 `MiniJSON.cs`）和它在 `.editorconfig`、`AGENTS.md`、`THIRD-PARTY-NOTICES.md` 里的条目。
-- 两个读取器对以下畸形文本结果不同，作为已知差异记录在测试里：MiniJSON 跳过任意多个逗号、成员之间可以没有逗号、把未知转义（如 `\x`）连同反斜杠一起丢掉，所以这些文本过去有效、现在无效；MiniJSON 对转义写成的代理对（`\ud83d\ude00`）和十六进制数字抛异常，现在有效。游戏的写法不转义任何字符，所以其中只有"名字里有反斜杠且后面不是合法转义字符"可能来自真实数据：这样的回放以前读成去掉 `\x` 的名字，现在无效。没有联网取真实回放（共享账号规则禁止登录）。
+- 两个读取器对以下文本结果不同，前六种作为已知差异记录在测试里：
+  - MiniJSON 跳过任意多个逗号、成员之间可以没有逗号、把它不认识的转义（如 `\x`）连同反斜杠一起丢掉，所以这些文本过去有效、现在无效；
+  - MiniJSON 对转义写成的代理对（文本 `\ud83d\ude00`）和十六进制数字抛异常，现在有效，前者读成表情符号；
+  - Json.NET 认识而 MiniJSON 不认识的转义 `\'`：名字里的 `A\'B` 以前读成 `AB`，现在读成 `A'B`，两者都有效。
+- 游戏的写法不转义任何字符，名字原样写进回放。所以写法能产生的新差异只来自名字里带反斜杠的情况：反斜杠后不是合法转义字符时回放从有效变为无效，`\'`、`\u` 加四位十六进制等则读出的名字不同。玩家自己的名字是每次安装生成的十六进制 ID，旧的共享名字里没有反斜杠；维护者决定接受这些差异，不为模仿 MiniJSON 的转义缺陷加兼容层。没有联网取真实回放（共享账号规则禁止登录）。
+- 共用的 `JsonValue.Read` 也让 `rawAppConfig` 拒绝单引号字符串（F4 步骤 2 的读取器接受）：给数据 mod 用的配置应当是严格的 JSON，这是有意的。Json.NET 默认的 64 层嵌套上限同样适用于配置和回放（MiniJSON 没有上限，递归到栈溢出为止）；随游戏发布的配置和回放都远低于这个深度。
 
 ## Alternatives considered
 
@@ -22,7 +27,7 @@ F4 步骤 2 之后，MiniJSON 只剩 `CakeRaceReplay(string)` 在用。它读三
 ## Consequences
 
 - **收益**：仓库里只剩 Newtonsoft 和 Spine 自带的 SharpJson 两个 JSON 库；回放读取的每条规则、写法的输出和个人最好成绩的存取都有快照测试。
-- **代价与已知上限**：上面列的畸形文本结果变了，其中可能真实出现的只有名字里带反斜杠的回放（以前名字被改写，现在无效）。无效回放在 MiniJSON 下有时留有部分字段（嵌套对象解析失败时外层继续），现在一律是默认值；排行榜对话框会读无效回放的 `UniqueIdentifier`，但只影响无效回放的显示。`Hashtable` 顺序只在同一运行时内与旧读取器一致，快照里的蛋糕时间按索引排序，顺序另由"单遍 `Hashtable`"模型在运行时检查。
+- **代价与已知上限**：上面列的文本结果变了，写法能产生的只有名字里带反斜杠的回放。无效的个人最好成绩不会"算 0 分"：解析失败时 `collectTimes` 仍为 `null`，下一场比赛结束时 `IsPersonalBest` → `TotalScore` 在遍历它时抛 `NullReferenceException`（`CakeRaceMode.cs:637`、`CakeRaceReplay.cs:226`），发生在结果动画和胜负记录之前。这对 MiniJSON 拒绝的任何个人最好成绩本来就是如此；本次改动只改变了哪些文本会无效，不改变无效之后的处理。无效回放在 MiniJSON 下有时留有部分字段（嵌套对象解析失败时外层继续），现在一律是默认值；排行榜对话框会读无效回放的 `UniqueIdentifier`，但只影响无效回放的显示。`Hashtable` 顺序只在同一运行时内与旧读取器一致，快照里的蛋糕时间按索引排序，顺序另由"单遍 `Hashtable`"模型在运行时检查。
 
 ## Verification
 
