@@ -85,7 +85,7 @@ internal static class Program
 		objectData.Run();
 		YamlChecks.Run(root, model, config, problems);
 		StringChecks.Run(root, model, config, problems, updateSnapshots);
-		PlayerPrefsChecks.Run(root, problems);
+		SaveDirectoryChecks.Run(root, problems);
 		RenderingChecks.Run(root, problems);
 		return problems;
 	}

@@ -18,4 +18,4 @@ Status: implemented
 
 - **收益**：本机 PR 检查每次都跑这组测试，存档格式的任何意外变化都会被拦下。
 - **代价与已知上限**：装置样本固定了 Mono `XmlSerializer` 的命名空间声明顺序，Editor 的 XML 实现变化时要用 `SaveCompatTestSupport.RegenerateFixtures(null)` 重新生成。`AchievementData` 用当前区域设置格式化进度，这个既有行为被测试固定下来，没有修。
-- **存档位置**：这组测试只管文件内容；改产品名或 bundle id 后文件放在哪、怎么搬，见 [改名与存档迁移](../feature/2026-11-30-product-name-and-save-migration.md)。
+- **存档位置**：这组测试只管文件内容；存档目录怎么定（含 macOS 固定用 bundle id 目录），见 [改名与存档目录](../feature/2026-11-30-product-name-and-save-folder.md)。

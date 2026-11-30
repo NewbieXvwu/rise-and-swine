@@ -140,8 +140,7 @@ public class HatchManager : Singleton<HatchManager>
 
     // Per-install PlayFab CustomId. PlayerPrefs already holds the per-install
     // offline progress key, so it is the natural place for this value.
-    // SaveLocationStartup copies it when the PlayerPrefs store moves.
-    internal const string InstallIdKey = "hatch_install_id";
+    private const string InstallIdKey = "hatch_install_id";
 
     private static bool m_initialized;
 
