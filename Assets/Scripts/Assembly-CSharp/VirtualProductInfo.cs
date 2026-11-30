@@ -69,7 +69,9 @@ public class VirtualProductInfo
 		Dictionary<string, string> rewards = new Dictionary<string, string>(source.Count);
 		foreach (DictionaryEntry entry in source)
 		{
-			rewards.Add((string)entry.Key, (string)entry.Value);
+			// The old Hashtable cast values to string only where a reward was used, so an
+			// unused non-string value must not stop the whole catalog from loading.
+			rewards.Add((string)entry.Key, entry.Value as string);
 		}
 		return rewards;
 	}
