@@ -99,8 +99,8 @@ public class LootRewardElement : MonoBehaviour
 	{
 		if (parentButton != null)
 		{
-			LootCrateButton lootCrateButton = parentButton;
-			lootCrateButton.onOpeningStart -= new Action(OnOpenStart);
+			LootCrateButton openingButton = parentButton;
+			openingButton.onOpeningStart -= new Action(OnOpenStart);
 		}
 		StartCoroutine(WaitForOpening());
 	}
@@ -108,8 +108,8 @@ public class LootRewardElement : MonoBehaviour
 	public void InitElement(LootCrateButton button)
 	{
 		parentButton = button;
-		LootCrateButton lootCrateButton = parentButton;
-		lootCrateButton.onOpeningStart += new Action(OnOpenStart);
+		LootCrateButton subscribedButton = parentButton;
+		subscribedButton.onOpeningStart += new Action(OnOpenStart);
 	}
 
 	private void PlayJumpAnimation()

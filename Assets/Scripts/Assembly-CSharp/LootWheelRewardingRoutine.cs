@@ -57,18 +57,18 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 
 	private ParticleSystem CreateParticles(GameObject prefab, Vector3 screenPosition, Transform parent)
 	{
-		GameObject gameObject = Instantiate<GameObject>(prefab);
-		LayerHelper.SetSortingLayer(gameObject, "Popup", true);
-		LayerHelper.SetLayer(gameObject, base.gameObject.layer, true);
-		LayerHelper.SetOrderInLayer(gameObject, 1, true);
-		Vector3 position = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(screenPosition);
-		gameObject.transform.position = position;
-		gameObject.transform.parent = parent;
-		Vector3 localPosition = gameObject.transform.localPosition;
-		localPosition.z = 0f;
-		gameObject.transform.localPosition = localPosition;
-		gameObject.transform.rotation = Quaternion.identity;
-		return gameObject.GetComponent<ParticleSystem>();
+		GameObject particle = Instantiate<GameObject>(prefab);
+		LayerHelper.SetSortingLayer(particle, "Popup", true);
+		LayerHelper.SetLayer(particle, base.gameObject.layer, true);
+		LayerHelper.SetOrderInLayer(particle, 1, true);
+		Vector3 worldPosition = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(screenPosition);
+		particle.transform.position = worldPosition;
+		particle.transform.parent = parent;
+		Vector3 particleLocalPosition = particle.transform.localPosition;
+		particleLocalPosition.z = 0f;
+		particle.transform.localPosition = particleLocalPosition;
+		particle.transform.rotation = Quaternion.identity;
+		return particle.GetComponent<ParticleSystem>();
 	}
 
 	private void OnEnable()
@@ -143,31 +143,31 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 
 	private GameObject ConstructIcon(GameObject target, BackgroundType bgType, int rewardAmount)
 	{
-		GameObject gameObject = new GameObject();
-		gameObject = Instantiate<GameObject>(bgDictionary[bgType]);
-		target.transform.parent = gameObject.transform;
+		GameObject background = new GameObject();
+		background = Instantiate<GameObject>(bgDictionary[bgType]);
+		target.transform.parent = background.transform;
 		target.transform.localPosition = Vector3.back * 0.1f;
 		target.transform.localRotation = Quaternion.identity;
 		target.transform.localScale = Vector3.one;
 		if (bgType == LootWheelRewardingRoutine.BackgroundType.Regular)
 		{
-			Transform transform = gameObject.transform.Find("Label");
-			Transform transform2 = gameObject.transform.Find("Text");
+			Transform label = background.transform.Find("Label");
+			Transform textContainer = background.transform.Find("Text");
 			if (rewardAmount > 1)
 			{
-				TextMesh[] componentsInChildren = transform2.gameObject.GetComponentsInChildren<TextMesh>();
-				for (int i = 0; i < componentsInChildren.Length; i++)
+				TextMesh[] textMeshes = textContainer.gameObject.GetComponentsInChildren<TextMesh>();
+				for (int i = 0; i < textMeshes.Length; i++)
 				{
-					componentsInChildren[i].text = rewardAmount.ToString();
+					textMeshes[i].text = rewardAmount.ToString();
 				}
 			}
 			else
 			{
-				transform.gameObject.SetActive(false);
-				transform2.gameObject.SetActive(false);
+				label.gameObject.SetActive(false);
+				textContainer.gameObject.SetActive(false);
 			}
 		}
-		return gameObject;
+		return background;
 	}
 
 	private void ShowAnimation()
@@ -195,16 +195,16 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 
 	private void OnAnimationEvent(Spine.AnimationState state, int trackIndex, Spine.Event e)
 	{
-		string name = e.Data.Name;
-		if (name != null)
+		string eventName = e.Data.Name;
+		if (eventName != null)
 		{
-			if (!(name == "ground_hit"))
+			if (!(eventName == "ground_hit"))
 			{
-				if (!(name == "confetti1"))
+				if (!(eventName == "confetti1"))
 				{
-					if (!(name == "confetti2"))
+					if (!(eventName == "confetti2"))
 					{
-						if (name == "jump")
+						if (eventName == "jump")
 						{
 							AudioSource[] rewardBounce = WPFMonoBehaviour.gameData.commonAudioCollection.rewardBounce;
 							Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(rewardBounce[UnityEngine.Random.Range(0, rewardBounce.Length)]);

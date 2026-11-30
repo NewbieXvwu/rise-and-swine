@@ -20,11 +20,11 @@ public class LootWheelPopup : TextDialog
 	{
 		set
 		{
-			TextMesh[] componentsInChildren = enabledSpinButton.transform.parent.GetComponentsInChildren<TextMesh>(true);
-			for (int i = 0; i < componentsInChildren.Length; i++)
+			TextMesh[] textMeshes = enabledSpinButton.transform.parent.GetComponentsInChildren<TextMesh>(true);
+			for (int i = 0; i < textMeshes.Length; i++)
 			{
-				componentsInChildren[i].text = value;
-				TextMeshSpriteIcons.EnsureSpriteIcon(componentsInChildren[i]);
+				textMeshes[i].text = value;
+				TextMeshSpriteIcons.EnsureSpriteIcon(textMeshes[i]);
 			}
 		}
 	}
@@ -72,10 +72,10 @@ public class LootWheelPopup : TextDialog
 			return;
 		}
 		rendererMaterialPair = new Dictionary<MeshRenderer, Material[]>();
-		MeshRenderer[] componentsInChildren = enabledSpinButton.transform.parent.GetComponentsInChildren<MeshRenderer>(true);
-		for (int i = 0; i < componentsInChildren.Length; i++)
+		MeshRenderer[] renderers = enabledSpinButton.transform.parent.GetComponentsInChildren<MeshRenderer>(true);
+		for (int i = 0; i < renderers.Length; i++)
 		{
-			rendererMaterialPair.Add(componentsInChildren[i], componentsInChildren[i].sharedMaterials);
+			rendererMaterialPair.Add(renderers[i], renderers[i].sharedMaterials);
 		}
 		EventManager.Connect(new EventManager.OnEvent<LevelUpEvent>(OnLevelUpEvent));
 		DontDestroyOnLoad(this);
@@ -129,10 +129,10 @@ public class LootWheelPopup : TextDialog
 
 	public void RefreshSpinButtonTranslation()
 	{
-		TextMeshLocale[] componentsInChildren = enabledSpinButton.transform.parent.GetComponentsInChildren<TextMeshLocale>(true);
-		for (int i = 0; i < componentsInChildren.Length; i++)
+		TextMeshLocale[] locales = enabledSpinButton.transform.parent.GetComponentsInChildren<TextMeshLocale>(true);
+		for (int i = 0; i < locales.Length; i++)
 		{
-			componentsInChildren[i].RefreshTranslation(null);
+			locales[i].RefreshTranslation(null);
 		}
 	}
 
