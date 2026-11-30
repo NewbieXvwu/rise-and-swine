@@ -1652,19 +1652,9 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 
 	private GameObject m_dragIcon;
 
-	private int m_retries;
-
-	private bool m_openTutorial;
-
-	private bool m_openMechanicInfo;
-
-	private bool m_openMechanicGift;
-
 	private bool m_useBlueprint;
 
 	private bool m_useSuperBlueprint;
-
-	private bool m_tutorialBookOpened;
 
 	private List<GameObject> m_dynamicObjects = new List<GameObject>();
 
