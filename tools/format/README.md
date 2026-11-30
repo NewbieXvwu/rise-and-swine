@@ -338,15 +338,18 @@ and refuses, with the reason:
   name is `ToString()`, `Enum.Parse` and save-key text); a compiler-declared,
   `extern` or partial member, or anything but an ordinary method;
 - a member that is virtual, abstract, an override or an interface
-  implementation (also through a derived type), or not declared in source of
+  implementation (also through a derived type, generic or not, in any
+  assembly), or not declared in source of
   that assembly; a method Unity calls by name on a MonoBehaviour,
   ScriptableObject or Editor (`Awake`, `Update`, `OnTriggerEnter`, ...), or a
   rename to such a name;
 - a field Unity serializes without `formerlySerializedAs` (and the attribute
   for a field it does not serialize, or on a declaration of several fields); a
   property whose backing field is serialized (`[field: SerializeField]`); a
-  member of a type a serializer writes by name (`JsonUtility`,
-  `XmlSerializer`, `JsonConvert`, ...) or with a serializer's attribute;
+  member of a type a serializer call in any assembly writes by name
+  (`JsonUtility`, `XmlSerializer`, `JsonConvert`, ...: the types it is given,
+  the types derived from an object's static type, their base classes and
+  their members' types) or with a serializer's attribute;
 - a name namecheck finds the data looking up on the member's type, a base type
   or a derived type: level data (unless `levelDataName`), prefab, scene and
   asset YAML (unless `formerlySerializedAs` on a field: `MethodCaller` and
@@ -354,9 +357,21 @@ and refuses, with the reason:
   such attribute), animation curves and events (they bind by the current
   name; no attribute helps), string names and save keys; and a new name the
   data looks up there, because data would then find the member;
-- the old name as any string literal in any assembly (reflection,
-  `Invoke`, `SendMessage`, tests), or the new name given to a call that finds
-  members by name or to an attribute;
+- the old name as any compile-time constant string in any assembly (a
+  literal, `"O" + "ld"`, a constant interpolated string, `nameof`: reflection,
+  `Invoke`, `SendMessage` and tests reach members that way, also through
+  helpers), or the new name given to a call that finds members by name or to
+  an attribute;
+- a member a reflection call can reach by a name that is not a constant
+  (`GetField(name)`, `GetMethods()`, `SendMessage(name)`, `Invoke(name)`,
+  `FindProperty(path)` ...): `typeof(X)` reaches X and its base types,
+  `x.GetType()` also the types derived from x's static type, a Unity message
+  every MonoBehaviour. A call whose types the tool cannot tell refuses every
+  rename, unless its member is listed in `RenameMembers/reflection-sites.txt`
+  with where its names come from (data namecheck checks, or constants at the
+  callers); `$RM sites --root .` prints every such call and whether it is
+  listed. Adding a line there is a reviewed decision: never add one to get a
+  rename through;
 - a new name a member of the type, its base types or any derived type
   already has, or that a local, parameter or member would collide with where
   the member is used;
@@ -364,7 +379,7 @@ and refuses, with the reason:
   `nameof`, an inferred anonymous-type member or tuple element name
   (`new { x.count }`, `(x.count, 1)`), an argument `[CallerArgumentExpression]`
   captures, an expression tree; or a member that passes its own name to a
-  `[CallerMemberName]` parameter;
+  `[CallerMemberName]` parameter of a method, constructor or indexer;
 - the old or new name in an inactive `#if` branch of any file (rename it by
   hand with that branch active, in a separate commit);
 - any result that does not compile, has a warning it did not have, or in

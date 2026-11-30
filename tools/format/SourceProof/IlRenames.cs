@@ -42,13 +42,15 @@ internal static class IlRenames
 	public static Result Dump(string basePath, string headPath, List<string> search, bool localNames, IReadOnlyList<MemberRename> renames)
 	{
 		var problems = new List<string>();
-		var (headNames, headIds) = Names(headPath, search);
+		var (headAssembly, headNames, headIds) = Names(headPath, search);
 		var renamed = 0;
 		var baseDump = IlProof.Dump(basePath, search, localNames, module => renamed = Apply(module, renames, headNames, headIds, problems));
 
 		// The requested attributes, by the ID of the head's member: type and argument.
 		var expected = new Dictionary<string, List<(string Type, string Argument)>>(StringComparer.Ordinal);
-		foreach (var rename in renames.Where(r => headIds.Contains(r.NewMember)))
+		// Only members this assembly declares: another assembly may have a
+		// member with the same ID.
+		foreach (var rename in renames.Where(r => r.Assembly == headAssembly && headIds.Contains(r.NewMember)))
 		{
 			if (rename.FormerlySerializedAs)
 				Expect(expected, rename.NewMember, FormerlySerializedAs, rename.Old);
@@ -156,8 +158,8 @@ internal static class IlRenames
 		}
 	}
 
-	// The head's "Type" and "Type::member" names, and the IDs of its members.
-	private static (HashSet<string> Names, HashSet<string> Ids) Names(string path, List<string> search)
+	// The head's assembly name, "Type" and "Type::member" names, and the IDs of its members.
+	private static (string Assembly, HashSet<string> Names, HashSet<string> Ids) Names(string path, List<string> search)
 	{
 		using var resolver = new DefaultAssemblyResolver();
 		foreach (var directory in search)
@@ -174,7 +176,7 @@ internal static class IlRenames
 				ids.Add(Id((MemberReference)member));
 			}
 		}
-		return (names, ids);
+		return (assembly.Name.Name, names, ids);
 	}
 
 	private static IEnumerable<IMemberDefinition> Members(TypeDefinition type) =>

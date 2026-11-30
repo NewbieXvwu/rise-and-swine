@@ -16,7 +16,7 @@ internal static class SelfTest
 
 	private static MemberRename R(string member, string newName, bool serialized = false, bool level = false) => new("Game", member, newName, serialized, level);
 
-	private const string Unity = "namespace UnityEngine { public class Object { } public class MonoBehaviour : Object { } "
+	private const string Unity = "namespace UnityEngine { public class Object { } public class MonoBehaviour : Object { public void Invoke(string methodName, float time) { } } "
 		+ "public sealed class SerializeField : System.Attribute { } "
 		+ "public static class JsonUtility { public static string ToJson(object o) => \"\"; public static T FromJson<T>(string s) => default; } }\n"
 		+ "namespace UnityEngine.Serialization { public sealed class FormerlySerializedAsAttribute : System.Attribute "
@@ -28,6 +28,10 @@ internal static class SelfTest
 	private static readonly NameGuards Public = new() { AllowPublic = true };
 
 	private static NameGuards Data(params (string Check, string Type, string Name)[] lookups) => new() { Lookups = lookups, AllowPublic = true };
+
+	private static NameGuards Listed(string member) => new() { ReflectionSites = new Dictionary<string, string> { [member] = "names from data" } };
+
+	private const string Flags = "System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic";
 
 	private const string Behaviour = "public class G : UnityEngine.MonoBehaviour\n{\n";
 
@@ -113,8 +117,50 @@ internal static class SelfTest
 		new("the old name as a string in another assembly",
 			"public class W { int count; }", "class T { object M() => typeof(W).GetField(\"count\", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance); }",
 			new[] { R("F:W.count", "total") }, null, "the string \"count\"", Private),
-		new("the new name given to Invoke", Behaviour + "\tvoid Tick() { }\n\tvoid Go() { Invoke(\"Step\", 1f); }\n\tvoid Invoke(string m, float t) { }\n}\n", "",
+		new("the new name given to Invoke", Behaviour + "\tvoid Tick() { }\n\tvoid Go() { Invoke(\"Step\", 1f); }\n}\n", "",
 			new[] { R("M:G.Tick", "Step") }, null, "looks a member up by the new name", Private),
+		new("the old name as a constant concatenation", "public class W { int count; }",
+			"class T { object M() => typeof(W).GetField(\"co\" + \"unt\", " + Flags + "); }",
+			new[] { R("F:W.count", "total") }, null, "the string \"count\"", Private),
+		new("the old name as a constant passed through a helper", "public class W { int count; }",
+			"class T { const string Prefix = \"co\"; object M() => Find(Prefix + \"unt\"); object Find(string name) => typeof(W).GetField(name, " + Flags + "); }",
+			new[] { R("F:W.count", "total") }, null, "the string \"count\"", Listed("M:T.Find(System.String)")),
+		new("reflection by a name that is not a constant on the member's type",
+			"public class W { int count; }", "class T { object Find(string name) => typeof(W).GetField(name, " + Flags + "); }",
+			new[] { R("F:W.count", "total") }, null, "finds members of W by a name that is not a constant", Private),
+		new("reflection by a name that is not a constant on a derived type's runtime type",
+			"public class W { int count; } public class D : W { }", "class T { object Find(W w, string name) => w.GetType().GetField(name, " + Flags + "); }",
+			new[] { R("F:W.count", "total") }, null, "finds members of W by a name that is not a constant", Private),
+		new("reflection by a name that is not a constant on another type",
+			"public class W { int count; int Use() => count; } public class V { }", "class T { object Find(string name) => typeof(V).GetField(name, " + Flags + "); }",
+			new[] { R("F:W.count", "total") }, ("public class W { int total; int Use() => total; } public class V { }",
+				"class T { object Find(string name) => typeof(V).GetField(name, " + Flags + "); }"), null, Private),
+		new("members listed by reflection", "public class W { int count; }", "class T { object M() => typeof(W).GetFields(" + Flags + "); }",
+			new[] { R("F:W.count", "total") }, null, "finds members of W by a name that is not a constant", Private),
+		new("reflection on a type the tool cannot tell", "public class W { int count; }", "class T { object Find(System.Type type, string name) => type.GetField(name); }",
+			new[] { R("F:W.count", "total") }, null, "types it cannot tell", Private),
+		new("reflection on a type the tool cannot tell, listed with where its names come from",
+			"public class W { int count; int Use() => count; }", "class T { object Find(System.Type type, string name) => type.GetField(name); }",
+			new[] { R("F:W.count", "total") }, ("public class W { int total; int Use() => total; }",
+				"class T { object Find(System.Type type, string name) => type.GetField(name); }"), null, Listed("M:T.Find(System.Type,System.String)")),
+		new("a listed reflection member that no longer reflects", "public class W { int count; }", "",
+			new[] { R("F:W.count", "total") }, null, "no longer finds members", Listed("M:T.Gone")),
+		new("SendMessage by a name that is not a constant reaches every MonoBehaviour method",
+			Behaviour + "\tvoid Tick() { }\n}\npublic class S : UnityEngine.MonoBehaviour { public void Send(UnityEngine.GameObject o, string m) => o.SendMessage(m); }\n"
+				+ "namespace UnityEngine { public class GameObject : Object { public void SendMessage(string methodName) { } } }\n", "",
+			new[] { R("M:G.Tick", "Step") }, null, "finds members of G by a name that is not a constant", Private),
+		new("a field of a base class XmlSerializer writes", "public class A { public int count; } public class D : A { } "
+			+ "public class W { object M() => new System.Xml.Serialization.XmlSerializer(typeof(D)); }", "",
+			new[] { R("F:A.count", "total") }, null, "a serializer writes A's members", Public),
+		new("a field of a type a serializer in another assembly writes", "public class Report { public int count; }",
+			"class T { object M() => new System.Xml.Serialization.XmlSerializer(typeof(Report)); }",
+			new[] { R("F:Report.count", "total") }, null, "a serializer writes Report's members", Public),
+		new("a method a derived type implements an interface with, through a generic base",
+			"public interface I { int Run(); } public class B<T> { public int Run() => 1; } public class D : B<int>, I { }", "",
+			new[] { R("M:B`1.Run", "Go") }, null, "implements an interface member", Public),
+		new("a member that passes its name to an indexer's [CallerMemberName]",
+			"public class W { int this[int i, [System.Runtime.CompilerServices.CallerMemberName] string name = null] => i; int Step() => this[0]; }", "",
+			new[] { R("M:W.Step", "Advance") }, null, "CallerMemberName", Private),
 		new("a field of a type JsonUtility writes", "public class Report { public int count; } public class W { string M() => UnityEngine.JsonUtility.ToJson(new Report()); }", "",
 			new[] { R("F:Report.count", "total") }, null, "a serializer writes Report's members", Public),
 		new("a member that passes its name to [CallerMemberName]",
@@ -147,6 +193,40 @@ internal static class SelfTest
 			var added = after.Except(before).ToList();
 			var ok = added.Count == 1 && added[0].Contains("persistentDataPath", StringComparison.Ordinal);
 			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} namecheck reads the renamed sources it is handed{(ok ? "" : ": " + string.Join("; ", added))}");
+			return ok ? 0 : 1;
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+	}
+
+	// An animation curve on a nested field binds by every name in its path, so
+	// namecheck must report each one as looked up, on its own type.
+	private static int CurvePath()
+	{
+		var root = Path.Combine(Path.GetTempPath(), "renamemembers-selftest-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(Path.Combine(root, "Assets", "Scripts"));
+		try
+		{
+			const string guid = "0123456789abcdef0123456789abcdef";
+			File.WriteAllText(Path.Combine(root, "Assets", "Scripts", "Fader.cs"),
+				"using UnityEngine;\npublic class Fader : MonoBehaviour { [SerializeField] private Settings settings; }\n"
+				+ "[System.Serializable] public class Settings { public float weight; public Color tint; }\n");
+			File.WriteAllText(Path.Combine(root, "Assets", "Scripts", "Fader.cs.meta"), $"fileFormatVersion: 2\nguid: {guid}\n");
+			File.WriteAllText(Path.Combine(root, "Assets", "Fade.anim"),
+				"%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!74 &7400000\nAnimationClip:\n  m_Name: Fade\n  m_FloatCurves:\n"
+				+ "  - curve:\n      serializedVersion: 2\n    attribute: settings.weight\n    path: \n    classID: 114\n"
+				+ $"    script: {{fileID: 11500000, guid: {guid}, type: 3}}\n"
+				+ "  - curve:\n      serializedVersion: 2\n    attribute: settings.tint.a\n    path: \n    classID: 114\n"
+				+ $"    script: {{fileID: 11500000, guid: {guid}, type: 3}}\n");
+			var lookups = new List<(string Check, string Type, string Name)>();
+			NameCheck.Program.CheckAll(root, lookups: lookups);
+			var curves = lookups.Where(l => l.Check == NameGuards.Animation).Distinct().ToList();
+			var ok = curves.Contains((NameGuards.Animation, "Fader", "settings")) && curves.Contains((NameGuards.Animation, "Settings", "weight"))
+				&& curves.Contains((NameGuards.Animation, "Settings", "tint")) && !curves.Any(l => l.Name == "a");
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} namecheck reports every name of a nested curve path, up to a Unity type"
+				+ (ok ? "" : ": " + string.Join("; ", curves)));
 			return ok ? 0 : 1;
 		}
 		finally
@@ -199,6 +279,7 @@ internal static class SelfTest
 			failures += ok ? 0 : 1;
 		}
 		failures += Overlay();
+		failures += CurvePath();
 		Console.WriteLine(failures == 0 ? "Self-test passed." : $"Self-test: {failures} cases failed.");
 		return failures == 0 ? 0 : 1;
 	}
