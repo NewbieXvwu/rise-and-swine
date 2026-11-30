@@ -764,6 +764,13 @@ public class Shop : WPFMonoBehaviour
 			case IapManager.InAppPurchaseItemType.WoodenLootCrate:
 			case IapManager.InAppPurchaseItemType.WoodenLootCrateSale:
 				return "IAP_WOODEN_LOOTCRATE";
+			case IapManager.InAppPurchaseItemType.MetalLootCrate:
+			case IapManager.InAppPurchaseItemType.MetalLootCrateSale:
+				return "IAP_METAL_LOOTCRATE";
+			case IapManager.InAppPurchaseItemType.GoldenLootCrate:
+			case IapManager.InAppPurchaseItemType.GoldenLootCrateSale:
+			case IapManager.InAppPurchaseItemType.GoldenLootCratePack:
+				return "IAP_GOLD_LOOTCRATE";
 		}
 		return string.Empty;
 	}

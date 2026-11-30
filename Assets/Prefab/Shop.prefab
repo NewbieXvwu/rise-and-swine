@@ -5389,7 +5389,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   purchaseItem: 23
   saleItem: 0
-  currencyType: 0
+  currencyType: 1
   doUpdatePrice: 1
   isSaleItem: 0
   xOffsetOnDisable: 0
@@ -15374,7 +15374,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   purchaseItem: 0
-  saleItem: 54
+  saleItem: 0
   currencyType: 0
   doUpdatePrice: 1
   isSaleItem: 0
@@ -35072,8 +35072,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   purchaseItem: 49
-  saleItem: 52
-  currencyType: 0
+  saleItem: 0
+  currencyType: 1
   doUpdatePrice: 1
   isSaleItem: 0
   xOffsetOnDisable: 0
@@ -48315,7 +48315,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   purchaseItem: 2
   saleItem: 0
-  currencyType: 0
+  currencyType: 1
   doUpdatePrice: 1
   isSaleItem: 0
   xOffsetOnDisable: 0
@@ -56576,8 +56576,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   purchaseItem: 50
-  saleItem: 53
-  currencyType: 0
+  saleItem: 0
+  currencyType: 1
   doUpdatePrice: 1
   isSaleItem: 0
   xOffsetOnDisable: 0

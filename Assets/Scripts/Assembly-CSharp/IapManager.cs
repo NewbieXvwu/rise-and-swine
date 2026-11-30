@@ -207,20 +207,6 @@ public class IapManager : Singleton<IapManager>
 		return this.m_bundlesInfo.ContainsKey(itemId);
 	}
 
-	private bool IsLootCrateIAP(InAppPurchaseItemType itemId)
-	{
-		switch (itemId)
-		{
-			case IapManager.InAppPurchaseItemType.MetalLootCrate:
-			case IapManager.InAppPurchaseItemType.GoldenLootCrate:
-			case IapManager.InAppPurchaseItemType.MetalLootCrateSale:
-			case IapManager.InAppPurchaseItemType.GoldenLootCrateSale:
-			case IapManager.InAppPurchaseItemType.GoldenLootCratePack:
-				return true;
-		}
-		return false;
-	}
-
 	public bool SnoutCoinPurchasable(InAppPurchaseItemType itemId)
 	{
 		switch (itemId)
@@ -230,26 +216,15 @@ public class IapManager : Singleton<IapManager>
 			case IapManager.InAppPurchaseItemType.SnoutCoinPackLarge:
 			case IapManager.InAppPurchaseItemType.SnoutCoinPackHuge:
 			case IapManager.InAppPurchaseItemType.SnoutCoinPackUltimate:
-			case IapManager.InAppPurchaseItemType.StarterPack:
-			case IapManager.InAppPurchaseItemType.MetalLootCrate:
-			case IapManager.InAppPurchaseItemType.GoldenLootCrate:
-			case IapManager.InAppPurchaseItemType.MetalLootCrateSale:
-			case IapManager.InAppPurchaseItemType.GoldenLootCrateSale:
-			case IapManager.InAppPurchaseItemType.GoldenLootCratePack:
 			case IapManager.InAppPurchaseItemType.SnoutCoinPackSmallSale:
 			case IapManager.InAppPurchaseItemType.SnoutCoinPackMediumSale:
 			case IapManager.InAppPurchaseItemType.SnoutCoinPackLargeSale:
 			case IapManager.InAppPurchaseItemType.SnoutCoinPackHugeSale:
 			case IapManager.InAppPurchaseItemType.SnoutCoinPackUltimateSale:
-				break;
-			default:
-				if (itemId != IapManager.InAppPurchaseItemType.UnlockSpecialSandbox && itemId != IapManager.InAppPurchaseItemType.PermanentBlueprint)
-				{
-					return true;
-				}
-				break;
+			case IapManager.InAppPurchaseItemType.StarterPack:
+				return false;
 		}
-		return false;
+		return true;
 	}
 
 	public int SnoutCoinPrice(InAppPurchaseItemType type)
@@ -890,7 +865,7 @@ public class IapManager : Singleton<IapManager>
 							price = this.CentsToDecimal(Singleton<VirtualCatalogManager>.Instance.GetProductPrice("lootcrate_metal"));
 							break;
 						case IapManager.InAppPurchaseItemType.GoldenLootCrate:
-							price = this.CentsToDecimal(Singleton<VirtualCatalogManager>.Instance.GetProductPrice("lootcrate_gold"));
+							price = Singleton<VirtualCatalogManager>.Instance.GetProductPrice("lootcrate_golden").ToString();
 							break;
 						case IapManager.InAppPurchaseItemType.WoodenLootCrateSale:
 							price = Singleton<VirtualCatalogManager>.Instance.GetProductPrice("lootcrate_wooden_sale").ToString();
@@ -899,17 +874,10 @@ public class IapManager : Singleton<IapManager>
 							price = this.CentsToDecimal(Singleton<VirtualCatalogManager>.Instance.GetProductPrice("lootcrate_metal_sale"));
 							break;
 						case IapManager.InAppPurchaseItemType.GoldenLootCrateSale:
-							price = this.CentsToDecimal(Singleton<VirtualCatalogManager>.Instance.GetProductPrice("lootcrate_gold_sale"));
-							break;
-						case IapManager.InAppPurchaseItemType.GoldenLootCratePack:
-							price = this.CentsToDecimal(Singleton<VirtualCatalogManager>.Instance.GetProductPrice("lootcrate_gold_pack"));
+							price = this.CentsToDecimal(Singleton<VirtualCatalogManager>.Instance.GetProductPrice("lootcrate_golden_sale"));
 							break;
 					}
 					int amount = 1;
-					if (product == IapManager.InAppPurchaseItemType.GoldenLootCratePack)
-					{
-						amount = 3;
-					}
 					this.GiveLootCrate(crateType, amount, price, gainType);
 					break;
 				}
@@ -1072,10 +1040,6 @@ public class IapManager : Singleton<IapManager>
 			return this.m_countDictionary[type];
 		}
 		if (this.IsBundleProduct(type))
-		{
-			return 1;
-		}
-		if (this.IsLootCrateIAP(type))
 		{
 			return 1;
 		}

@@ -8705,4 +8705,29 @@ We also use your birthday and gender to analyze our playerbase demographics.</en
 		<ja-JP>コインが足りません！</ja-JP>
 	</text>
 
+	<text>
+		<text_id>IAP_METAL_LOOTCRATE</text_id>
+		<description>Name of the metal loot crate in the shop</description>
+		<en-EN>Metal loot crate</en-EN>
+		<fr-FR>Caisse en métal</fr-FR>
+		<it-IT>Cassa di metallo</it-IT>
+		<de-DE>Metallkiste</de-DE>
+		<es-ES>Caja de metal</es-ES>
+		<zh-CN>金属宝箱</zh-CN>
+		<zh-TW>金屬寶箱</zh-TW>
+		<ja-JP>金属の箱</ja-JP>
+	</text>
+	<text>
+		<text_id>IAP_GOLD_LOOTCRATE</text_id>
+		<description>Name of the gold loot crate in the shop</description>
+		<en-EN>Gold loot crate</en-EN>
+		<fr-FR>Caisse en or</fr-FR>
+		<it-IT>Cassa d'oro</it-IT>
+		<de-DE>Goldkiste</de-DE>
+		<es-ES>Caja de oro</es-ES>
+		<zh-CN>黄金宝箱</zh-CN>
+		<zh-TW>黃金寶箱</zh-TW>
+		<ja-JP>金の箱</ja-JP>
+	</text>
+
 </texts>
