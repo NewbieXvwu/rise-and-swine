@@ -420,6 +420,12 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		{
 			return;
 		}
+		if (!CakeRaceMenu.IsPackedWeek(recordedWeek))
+		{
+			// A bare week number from before the key carried its year. Treat it as
+			// already paid out instead of guessing which year it meant.
+			return;
+		}
 		if (GameProgress.GetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, -1, GameProgress.Location.Local, null) == recordedWeek)
 		{
 			return;
@@ -543,18 +549,24 @@ public class CakeRaceMenu : WPFMonoBehaviour
 	// the server rank for the season reward tiers. The week comes from the local
 	// clock so the tally is the same online and offline, and it resets only once
 	// that week has been settled.
-	public static void RecordLocalWin()
+	public static void RecordLocalWin(int week)
 	{
-		int week = CakeRaceMenu.LocalCakeRaceWeek();
 		if (week <= 0)
 		{
 			return;
 		}
 		int recordedWeek = GameProgress.GetInt("cake_race_week_wins_week", 0, GameProgress.Location.Local, null);
+		if (recordedWeek > 0 && week < recordedWeek)
+		{
+			// A race that started in an older week than the tally is a stale
+			// result; it must not roll the tally back.
+			UnityEngine.Debug.LogWarning("[CakeRaceMenu] Week " + week + " ended after the tally moved to " + recordedWeek + "; not counting this win.");
+			return;
+		}
 		if (recordedWeek != week)
 		{
 			int rewardedWeek = GameProgress.GetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, -1, GameProgress.Location.Local, null);
-			if (!CakeRaceMenu.IsTutorial && recordedWeek > 0 && recordedWeek < week && recordedWeek != rewardedWeek)
+			if (!CakeRaceMenu.IsTutorial && CakeRaceMenu.IsPackedWeek(recordedWeek) && recordedWeek < week && recordedWeek != rewardedWeek)
 			{
 				// The finished week still has to be paid out. The menu settles it
 				// before the next race can start, so do not replace its tally.
@@ -1165,11 +1177,20 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		return (PlayFabLeaderboard.Leaderboard)GameProgress.GetInt("cake_race_current_cup", (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local, null);
 	}
 
-	// The week the local calendar is in. Season wins and settlements use it so
-	// an offline season completes like an online one.
+	// The week the local calendar is in, as year * 100 + week so the season keys
+	// stay ordered across the ISO year boundary. Season wins and settlements use
+	// it so an offline season completes like an online one.
 	public static int LocalCakeRaceWeek()
 	{
-		return OfflineCakeRace.LocalWeek();
+		return OfflineCakeRace.LocalWeekKey();
+	}
+
+	// Keys written before the week carried its year hold a bare week number.
+	// Those saves never shipped beyond the maintainer, so they are treated as
+	// already settled rather than mapped to a guessed year.
+	public static bool IsPackedWeek(int value)
+	{
+		return value >= 100000;
 	}
 
 	public static int CurrentCakeRaceWeek()

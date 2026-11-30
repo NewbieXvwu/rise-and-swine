@@ -621,7 +621,7 @@ public class CakeRaceMode : GameMode
             {
                 GameProgress.SetInt("cake_race_total_wins", ++num, GameProgress.Location.Local);
                 GameProgress.SetInt(key2, ++num3, GameProgress.Location.Local);
-                CakeRaceMenu.RecordLocalWin();
+                CakeRaceMenu.RecordLocalWin(CakeRaceMenu.LocalCakeRaceWeek());
             }
             else
             {
