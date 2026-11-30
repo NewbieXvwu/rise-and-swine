@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Modding;
+using UnityEngine;
 
 public class CrossPromotionOverlay : MonoBehaviour
 {
@@ -38,7 +39,7 @@ public class CrossPromotionOverlay : MonoBehaviour
 
 	public void CloseDialog()
 	{
-		base.GetComponent<Animation>().Play("CrossPromotionOverlayFadeOut");
+		base.GetComponent<AnimationPlayback>().Play("CrossPromotionOverlayFadeOut");
 	}
 
 	private Vector3 shopStartPosition;

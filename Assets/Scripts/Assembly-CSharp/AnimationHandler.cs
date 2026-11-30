@@ -1,4 +1,5 @@
 ﻿using System;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 public class AnimationHandler : MonoBehaviour
@@ -32,6 +33,15 @@ public class AnimationHandler : MonoBehaviour
 		}
 	}
 
+	private static GameObject AnimationObject(AnimationInfo info)
+	{
+		if (info.playback)
+		{
+			return info.playback.gameObject;
+		}
+		return info.animation ? info.animation.gameObject : null;
+	}
+
 	private void OnPlay(string name)
 	{
         AnimationState animationState = this.FindAnimation(name);
@@ -51,7 +61,7 @@ public class AnimationHandler : MonoBehaviour
 				bool flag = true;
 				foreach (AnimationInfo animationInfo2 in animationState.animations)
 				{
-					if (animationInfo2.animation.gameObject == animationInfo.animation.gameObject)
+					if (AnimationObject(animationInfo2) == AnimationObject(animationInfo))
 					{
 						flag = false;
 						break;
@@ -59,7 +69,14 @@ public class AnimationHandler : MonoBehaviour
 				}
 				if (flag)
 				{
-					animationInfo.animation.Stop();
+					if (animationInfo.playback)
+					{
+						animationInfo.playback.Stop();
+					}
+					else if (animationInfo.animation)
+					{
+						animationInfo.animation.Stop();
+					}
 				}
 			}
 		}
@@ -69,7 +86,14 @@ public class AnimationHandler : MonoBehaviour
 		}
 		foreach (AnimationInfo animationInfo3 in animationState.animations)
 		{
-			animationInfo3.animation.CrossFade(animationInfo3.name, animationInfo3.crossFadeTime);
+			if (animationInfo3.playback)
+			{
+				animationInfo3.playback.CrossFade(animationInfo3.name, animationInfo3.crossFadeTime);
+			}
+			else if (animationInfo3.animation)
+			{
+				animationInfo3.animation.CrossFade(animationInfo3.name, animationInfo3.crossFadeTime);
+			}
 		}
 		this.m_currentState = animationState;
 	}
@@ -91,6 +115,8 @@ public class AnimationHandler : MonoBehaviour
 		public string name = string.Empty;
 
 		public Animation animation;
+
+		public AnimationPlayback playback;
 
 		public float crossFadeTime;
 	}
