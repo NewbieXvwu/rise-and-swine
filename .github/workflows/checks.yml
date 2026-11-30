@@ -41,7 +41,9 @@ jobs:
           curl -fsSL -o actionlint.tar.gz \
             "https://github.com/rhysd/actionlint/releases/download/v${version}/actionlint_${version}_linux_amd64.tar.gz"
           tar -xzf actionlint.tar.gz actionlint
-          ./actionlint -color
+          # actionlint does not know GitHub's concurrency queue key yet
+          # (rhysd/actionlint#657); ignore only that diagnostic.
+          ./actionlint -color -ignore 'unexpected key "queue" for "concurrency" section'
 
       # Reporting only. reach.py is advisory dead-code/asset reachability data.
       - name: Reachability report

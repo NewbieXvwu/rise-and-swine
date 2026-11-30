@@ -39,17 +39,19 @@ case "${1:-}" in
             --architecture arm64 --child-modules --accept-eula --yes --non-interactive
         ;;
     activate)
+        # The mode is written before activating, so return-license also runs
+        # after an activation that failed or was cancelled half-way.
         umask 077
         if [[ -n "${UNITY_EMAIL:-}" && -n "${UNITY_PASSWORD:-}" ]]; then
             if [[ -n "${UNITY_SERIAL:-}" ]]; then
-                mode=serial
+                printf 'serial\n' >"$license_mode_file"
                 if ! "$editor" -batchmode -nographics -quit -logFile - -serial "$UNITY_SERIAL" \
                     -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" >"$license_log" 2>&1; then
                     echo "::error::Unity rejected the serial activation."
                     exit 1
                 fi
             else
-                mode=personal
+                printf 'personal\n' >"$license_mode_file"
                 # Keep credentials attached to their option names so a leading @
                 # is treated as password text rather than a response-file prefix.
                 if ! "$client" --activate-all --include-personal "--username=$UNITY_EMAIL" \
@@ -64,7 +66,7 @@ case "${1:-}" in
                 fi
             fi
         elif [[ -n "${UNITY_LICENSE:-}" ]]; then
-            mode="file"
+            printf 'file\n' >"$license_mode_file"
             license_file="$RUNNER_TEMP/Unity_lic.ulf"
             printf '%s' "$UNITY_LICENSE" >"$license_file"
             "$editor" -batchmode -nographics -quit -logFile - -manualLicenseFile "$license_file" \
@@ -77,8 +79,6 @@ case "${1:-}" in
             echo "::error::Configure UNITY_EMAIL and UNITY_PASSWORD, or provide a license file valid for this runner."
             exit 1
         fi
-
-        printf '%s\n' "$mode" >"$license_mode_file"
         echo "Unity activation completed."
         ;;
     build)
@@ -140,7 +140,11 @@ case "${1:-}" in
         if grep -qiE 'Successfully returned|License has been returned' "$license_log"; then
             echo "Unity license return completed."
         else
-            echo "::warning::Unity did not confirm that the runner released its license."
+            # The licensing server enforces the seat limit, so a seat this
+            # runner kept makes later activations fail; say so loudly here.
+            tail -n 20 "$license_log" || true
+            echo "::error::Unity did not confirm that this runner returned its license. Return the seat manually at id.unity.com."
+            exit 1
         fi
         ;;
     *)
