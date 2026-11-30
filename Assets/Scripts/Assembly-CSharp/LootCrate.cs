@@ -81,10 +81,10 @@ public class LootCrate : Collectable
 		{
 			dialog.PrepareOpening();
 		}
-		float waitTime = 1f / bulletTimeSpeed;
-		while (waitTime > 0f)
+		float remainingWait = 1f / bulletTimeSpeed;
+		while (remainingWait > 0f)
 		{
-			waitTime -= GameTime.RealTimeDelta;
+			remainingWait -= GameTime.RealTimeDelta;
 			yield return null;
 		}
 		if (dialog != null)
@@ -111,13 +111,13 @@ public class LootCrate : Collectable
 
 	private IEnumerator BulletTime(bool pause)
 	{
-		float fade = 0f;
-		float fromTime = (!pause) ? 0f : 1f;
-		float toTime = (!pause) ? 1f : 0f;
-		while (fade < 1f)
+		float fadeProgress = 0f;
+		float fromScale = (!pause) ? 0f : 1f;
+		float toScale = (!pause) ? 1f : 0f;
+		while (fadeProgress < 1f)
 		{
-			Time.timeScale = Mathf.Lerp(fromTime, toTime, fade);
-			fade += GameTime.RealTimeDelta * bulletTimeSpeed;
+			Time.timeScale = Mathf.Lerp(fromScale, toScale, fadeProgress);
+			fadeProgress += GameTime.RealTimeDelta * bulletTimeSpeed;
 			yield return null;
 		}
 		GameTime.Pause(pause);
@@ -132,12 +132,12 @@ public class LootCrate : Collectable
 
 	public static LootCrateOpenDialog SpawnLootCrateOpeningDialog()
 	{
-		LootCrateOpenDialog lootCrateOpenDialog = LootCrateOpenDialog.CreateLootCrateOpenDialog();
-		if (lootCrateOpenDialog != null)
+		LootCrateOpenDialog createdDialog = LootCrateOpenDialog.CreateLootCrateOpenDialog();
+		if (createdDialog != null)
 		{
-			lootCrateOpenDialog.gameObject.SetActive(false);
+			createdDialog.gameObject.SetActive(false);
 		}
-		return lootCrateOpenDialog;
+		return createdDialog;
 	}
 
 	public static LootCrateOpenDialog SpawnLootCrateOpeningDialog(LootCrateType crateType, int amount, Camera hudCamera, Dialog.OnClose onClose, AnalyticData data)
@@ -146,15 +146,15 @@ public class LootCrate : Collectable
 		{
 			return null;
 		}
-		LootCrateOpenDialog lootCrateOpenDialog = LootCrateOpenDialog.CreateLootCrateOpenDialog();
-		if (lootCrateOpenDialog != null && hudCamera != null)
+		LootCrateOpenDialog createdDialog = LootCrateOpenDialog.CreateLootCrateOpenDialog();
+		if (createdDialog != null && hudCamera != null)
 		{
-			lootCrateOpenDialog.transform.position = hudCamera.transform.position + Vector3.forward * 2.5f;
-			lootCrateOpenDialog.gameObject.SetActive(true);
-			lootCrateOpenDialog.onClose += onClose;
-			lootCrateOpenDialog.AddLootCrate(crateType, amount, data, false, 0);
+			createdDialog.transform.position = hudCamera.transform.position + Vector3.forward * 2.5f;
+			createdDialog.gameObject.SetActive(true);
+			createdDialog.onClose += onClose;
+			createdDialog.AddLootCrate(crateType, amount, data, false, 0);
 		}
-		return lootCrateOpenDialog;
+		return createdDialog;
 	}
 
 	public Action OnCollect;
