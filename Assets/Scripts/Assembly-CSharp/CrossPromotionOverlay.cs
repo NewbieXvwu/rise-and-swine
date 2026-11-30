@@ -24,6 +24,8 @@ public class CrossPromotionOverlay : MonoBehaviour
 		}
 	}
 
+	// Called by name from an animation event in CrossPromotionOverlayFadeOut.anim
+	// (Assets/Tests/NameGuards checks it); rename the event with the method.
 	public void DismissDialog()
 	{
 		base.gameObject.SetActive(false);
