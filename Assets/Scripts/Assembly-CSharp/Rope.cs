@@ -98,9 +98,11 @@ public class Rope : BasePart
 			this.m_lineRenderer = base.gameObject.AddComponent<LineRenderer>();
 		}
 		this.m_lineRenderer.useWorldSpace = true;
-		this.m_lineRenderer.SetWidth(0.2f, 0.2f);
+		this.m_lineRenderer.startWidth = 0.2f;
+		this.m_lineRenderer.endWidth = 0.2f;
 		Color color = new Color(255f, 60f, 90f);
-		this.m_lineRenderer.SetColors(color, color);
+		this.m_lineRenderer.startColor = color;
+		this.m_lineRenderer.endColor = color;
 		this.m_lineRenderer.sharedMaterial = this.m_material;
 	}
 
@@ -115,9 +117,11 @@ public class Rope : BasePart
 			}
 		}.AddComponent<LineRenderer>();
 		this.m_lineRenderer2.useWorldSpace = true;
-		this.m_lineRenderer2.SetWidth(0.2f, 0.2f);
+		this.m_lineRenderer2.startWidth = 0.2f;
+		this.m_lineRenderer2.endWidth = 0.2f;
 		Color color = new Color(255f, 60f, 90f);
-		this.m_lineRenderer2.SetColors(color, color);
+		this.m_lineRenderer2.startColor = color;
+		this.m_lineRenderer2.endColor = color;
 		this.m_lineRenderer2.sharedMaterial = this.m_material;
 	}
 
@@ -214,7 +218,7 @@ public class Rope : BasePart
 		}
 		if (this.m_splinePoints.Count > 1)
 		{
-			lineRenderer.SetVertexCount(20);
+			lineRenderer.positionCount = 20;
 			for (int j = 0; j < 20; j++)
 			{
 				float t = (float)j / 19f;
@@ -223,7 +227,7 @@ public class Rope : BasePart
 		}
 		else
 		{
-			lineRenderer.SetVertexCount(0);
+			lineRenderer.positionCount = 0;
 		}
 	}
 

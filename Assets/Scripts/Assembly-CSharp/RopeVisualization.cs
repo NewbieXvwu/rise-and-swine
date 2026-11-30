@@ -10,9 +10,11 @@ public class RopeVisualization : MonoBehaviour
 	public void Start()
 	{
 		this.lr.material = this.m_stringMaterial;
-		this.lr.SetVertexCount(2);
-		this.lr.SetWidth(0.05f, 0.05f);
-		this.lr.SetColors(Color.black, Color.black);
+		this.lr.positionCount = 2;
+		this.lr.startWidth = 0.05f;
+		this.lr.endWidth = 0.05f;
+		this.lr.startColor = Color.black;
+		this.lr.endColor = Color.black;
 	}
 
 	private void OnDisable()
