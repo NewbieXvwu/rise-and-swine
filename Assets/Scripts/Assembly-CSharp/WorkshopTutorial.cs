@@ -12,14 +12,14 @@ public class WorkshopTutorial : WPFMonoBehaviour
 		GameObject gameObject2 = Instantiate<GameObject>(clickPrefab);
 		gameObject2.SetActive(false);
 		EventManager.Connect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
-		WorkshopIntro.OnPressedOk = (Action)Delegate.Combine(WorkshopIntro.OnPressedOk, new Action(OnPopupWatched));
+		WorkshopIntro.OnPressedOk += new Action(OnPopupWatched);
 		pointer = new Tutorial.Pointer(gameObject, gameObject2);
 		SetupTutorials();
 	}
 
 	private void OnDestroy()
 	{
-		WorkshopIntro.OnPressedOk = (Action)Delegate.Remove(WorkshopIntro.OnPressedOk, new Action(OnPopupWatched));
+		WorkshopIntro.OnPressedOk -= new Action(OnPopupWatched);
 		EventManager.Disconnect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
 	}
 

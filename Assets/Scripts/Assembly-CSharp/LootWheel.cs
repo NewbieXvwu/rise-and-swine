@@ -75,7 +75,7 @@ public class LootWheel : WPFMonoBehaviour
 		if (rewards != null)
 		{
 			LootWheelRewards lootWheelRewards = rewards;
-			lootWheelRewards.OnInitialized = (Action)Delegate.Remove(lootWheelRewards.OnInitialized, new Action(Initialize));
+			lootWheelRewards.OnInitialized -= new Action(Initialize);
 		}
 	}
 
@@ -89,7 +89,7 @@ public class LootWheel : WPFMonoBehaviour
 		else
 		{
 			LootWheelRewards lootWheelRewards = rewards;
-			lootWheelRewards.OnInitialized = (Action)Delegate.Combine(lootWheelRewards.OnInitialized, new Action(Initialize));
+			lootWheelRewards.OnInitialized += new Action(Initialize);
 		}
 	}
 
@@ -473,7 +473,7 @@ public class LootWheel : WPFMonoBehaviour
 		if (enabled)
 		{
 			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.lootWheelStarExplosion);
-			OnStarAnimationEnd = (Action)Delegate.Combine(OnStarAnimationEnd, OnAnimationEnd);
+			OnStarAnimationEnd += OnAnimationEnd;
 			SkeletonAnimation componentInChildren = starRoot.gameObject.GetComponentInChildren<SkeletonAnimation>();
 			componentInChildren.state.AddAnimation(0, starAnimationName, false, 0f);
 		}

@@ -142,8 +142,8 @@ public class TimeManager : Singleton<TimeManager>
 			Timer timer = timers[key];
 			if (timer.Check())
 			{
-				action = (Action)Delegate.Combine(action, new Action(timer.Fire));
-				action2 = (Action)Delegate.Combine(action2, new Action(timer.SetRemoved));
+				action += new Action(timer.Fire);
+				action2 += new Action(timer.SetRemoved);
 			}
 		}
 		if (action != null || action2 != null)

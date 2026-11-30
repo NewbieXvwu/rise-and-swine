@@ -58,7 +58,7 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 		{
 			SetDisabled();
 			DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-			instance.OnInitialize = (Action)Delegate.Combine(instance.OnInitialize, new Action(Initialize));
+			instance.OnInitialize += new Action(Initialize);
 		}
 	}
 
@@ -66,13 +66,13 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 	{
 		if (!HatchManager.IsLoggedIn)
 		{
-			HatchManager.onLoginSuccess = (Action)Delegate.Combine(HatchManager.onLoginSuccess, new Action(Initialize));
+			HatchManager.onLoginSuccess += new Action(Initialize);
 			return;
 		}
 		initialized = true;
 		DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-		instance.OnDailyChallengeChanged = (Action)Delegate.Combine(instance.OnDailyChallengeChanged, new Action(LoadImage));
-		HatchManager.onLoginSuccess = (Action)Delegate.Remove(HatchManager.onLoginSuccess, new Action(Initialize));
+		instance.OnDailyChallengeChanged += new Action(LoadImage);
+		HatchManager.onLoginSuccess -= new Action(Initialize);
 		LoadImage();
 	}
 
@@ -83,9 +83,9 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 		if (Singleton<DailyChallenge>.IsInstantiated())
 		{
 			DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-			instance.OnInitialize = (Action)Delegate.Remove(instance.OnInitialize, new Action(Initialize));
+			instance.OnInitialize -= new Action(Initialize);
 			DailyChallenge instance2 = Singleton<DailyChallenge>.Instance;
-			instance2.OnDailyChallengeChanged = (Action)Delegate.Remove(instance2.OnDailyChallengeChanged, new Action(LoadImage));
+			instance2.OnDailyChallengeChanged -= new Action(LoadImage);
 		}
 		if (Singleton<NetworkManager>.IsInstantiated())
 		{

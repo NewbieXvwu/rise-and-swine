@@ -89,10 +89,10 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 			componentInChildren.GainedXP = lootCrateRewardQueueElement.xp;
 			componentInChildren.Init(lootCrateType);
 			LootCrateButton lootCrateButton = componentInChildren;
-			lootCrateButton.onOpeningDone = (Action)Delegate.Combine(lootCrateButton.onOpeningDone, new Action(delegate ()
+			lootCrateButton.onOpeningDone += new Action(delegate ()
 			{
 				StartCoroutine(CrateOpened());
-			}));
+			});
 			StartCoroutine(DelayIntro(componentInChildren, Vector3.forward * -1f));
 			List<BasePart> list = new List<BasePart>();
 			int num2 = 0;
@@ -220,10 +220,10 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 								if (component3 != null)
 								{
 									LootRewardElement lootRewardElement = component3;
-									lootRewardElement.onRewardOpened = (Action)Delegate.Combine(lootRewardElement.onRewardOpened, new Action(delegate ()
+									lootRewardElement.onRewardOpened += new Action(delegate ()
 									{
 										ScrapButton.Instance.AddParticles(scrapRewardContainer, reward.Scrap, 0f, (float)reward.Scrap);
-									}));
+									});
 								}
 								break;
 							}
@@ -235,10 +235,10 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 								if (component4 != null)
 								{
 									LootRewardElement lootRewardElement2 = component4;
-									lootRewardElement2.onRewardOpened = (Action)Delegate.Combine(lootRewardElement2.onRewardOpened, new Action(delegate ()
+									lootRewardElement2.onRewardOpened += new Action(delegate ()
 									{
 										SnoutButton.Instance.AddParticles(coinRewardContainer, reward.Scrap, 0f, (float)reward.Scrap);
-									}));
+									});
 								}
 								break;
 							}

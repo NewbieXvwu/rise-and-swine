@@ -9,7 +9,7 @@ public class GridAnchor : MonoBehaviour
 		if (grid != null)
 		{
 			GridLayout gridLayout = grid;
-			gridLayout.onUpdateLayout = (Action)Delegate.Combine(gridLayout.onUpdateLayout, new Action(OnUpdateLayout));
+			gridLayout.onUpdateLayout += new Action(OnUpdateLayout);
 		}
 	}
 
@@ -18,7 +18,7 @@ public class GridAnchor : MonoBehaviour
 		if (grid != null)
 		{
 			GridLayout gridLayout = grid;
-			gridLayout.onUpdateLayout = (Action)Delegate.Remove(gridLayout.onUpdateLayout, new Action(OnUpdateLayout));
+			gridLayout.onUpdateLayout -= new Action(OnUpdateLayout);
 		}
 	}
 

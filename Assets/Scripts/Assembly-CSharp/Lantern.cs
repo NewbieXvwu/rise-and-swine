@@ -7,9 +7,9 @@ public class Lantern : PointLight
 	{
 		base.Awake();
 		PointLightSource lightSource = this.lightSource;
-		lightSource.onLightTurnOff = (Action)Delegate.Combine(lightSource.onLightTurnOff, new Action(OnLightOff));
+		lightSource.onLightTurnOff += new Action(OnLightOff);
 		PointLightSource lightSource2 = this.lightSource;
-		lightSource2.onLightTurnOn = (Action)Delegate.Combine(lightSource2.onLightTurnOn, new Action(OnLightOn));
+		lightSource2.onLightTurnOn += new Action(OnLightOn);
 	}
 
 	private void OnDestroy()
@@ -19,9 +19,9 @@ public class Lantern : PointLight
 			return;
 		}
 		PointLightSource lightSource = this.lightSource;
-		lightSource.onLightTurnOff = (Action)Delegate.Remove(lightSource.onLightTurnOff, new Action(OnLightOff));
+		lightSource.onLightTurnOff -= new Action(OnLightOff);
 		PointLightSource lightSource2 = this.lightSource;
-		lightSource2.onLightTurnOn = (Action)Delegate.Remove(lightSource2.onLightTurnOn, new Action(OnLightOn));
+		lightSource2.onLightTurnOn -= new Action(OnLightOn);
 	}
 
 	private void OnLightOff()

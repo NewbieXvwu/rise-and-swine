@@ -89,10 +89,10 @@ public class ExplodingGrapplingHook : BasePart
 		currentProjectile.transform.rotation = transform.rotation;
 		Physics.IgnoreCollision(currentProjectile.GetComponentInChildren<Collider>(), gameObject.GetComponentInChildren<Collider>());
 		ExplodingGrapplingHookProjectile explodingGrapplingHookProjectile = currentProjectile;
-		explodingGrapplingHookProjectile.OnExplosion = (Action)Delegate.Combine(explodingGrapplingHookProjectile.OnExplosion, new Action(delegate ()
+		explodingGrapplingHookProjectile.OnExplosion += new Action(delegate ()
 		{
 			m_enabled = false;
-		}));
+		});
 	}
 
 	[SerializeField]

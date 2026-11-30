@@ -462,7 +462,7 @@ public class Shop : WPFMonoBehaviour
 		Singleton<ShopManager>.Instance.UpdatePosition();
 		if (onClose != null)
 		{
-			m_onClose = (Action)Delegate.Combine(m_onClose, onClose);
+			m_onClose += onClose;
 		}
 		if (!gameObject.activeSelf)
 		{

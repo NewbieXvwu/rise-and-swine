@@ -32,10 +32,10 @@ public class MainMenu : MonoBehaviour
 			m_iapButton.SetActive(!GameProgress.GetSandboxUnlocked("S-F"));
 		}
 		AnimatedButton animatedButton = cakeRaceButton;
-		animatedButton.OnOpenAnimationEvent = (Action<Spine.Event>)Delegate.Combine(animatedButton.OnOpenAnimationEvent, new Action<Spine.Event>(OnCakeRaceUnlockAnimationEvent));
-		HatchManager.onLoginSuccess = (Action)Delegate.Combine(HatchManager.onLoginSuccess, new Action(HideLockScreen));
-		HatchManager.onLoginFailed = (Action)Delegate.Combine(HatchManager.onLoginFailed, new Action(HideLockScreen));
-		HatchManager.onLogout = (Action)Delegate.Combine(HatchManager.onLogout, new Action(LoggedOut));
+		animatedButton.OnOpenAnimationEvent += new Action<Spine.Event>(OnCakeRaceUnlockAnimationEvent);
+		HatchManager.onLoginSuccess += new Action(HideLockScreen);
+		HatchManager.onLoginFailed += new Action(HideLockScreen);
+		HatchManager.onLogout += new Action(LoggedOut);
 	}
 
 	private void HideLockScreen()
@@ -137,9 +137,9 @@ public class MainMenu : MonoBehaviour
 	private void OnDestroy()
 	{
 		EventManager.Disconnect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
-		HatchManager.onLoginSuccess = (Action)Delegate.Remove(HatchManager.onLoginSuccess, new Action(HideLockScreen));
-		HatchManager.onLoginFailed = (Action)Delegate.Remove(HatchManager.onLoginFailed, new Action(HideLockScreen));
-		HatchManager.onLogout = (Action)Delegate.Remove(HatchManager.onLogout, new Action(LoggedOut));
+		HatchManager.onLoginSuccess -= new Action(HideLockScreen);
+		HatchManager.onLoginFailed -= new Action(HideLockScreen);
+		HatchManager.onLogout -= new Action(LoggedOut);
 	}
 
 	private void Start()

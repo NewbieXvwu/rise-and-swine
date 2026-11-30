@@ -16,9 +16,9 @@ public class DailyChallengeRevealAd : MonoBehaviour
 		if (Singleton<DailyChallenge>.IsInstantiated())
 		{
 			DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-			instance.OnInitialize = (Action)Delegate.Remove(instance.OnInitialize, new Action(Initialize));
+			instance.OnInitialize -= new Action(Initialize);
 			DailyChallenge instance2 = Singleton<DailyChallenge>.Instance;
-			instance2.OnDailyChallengeChanged = (Action)Delegate.Remove(instance2.OnDailyChallengeChanged, new Action(Refresh));
+			instance2.OnDailyChallengeChanged -= new Action(Refresh);
 		}
 	}
 
@@ -30,7 +30,7 @@ public class DailyChallengeRevealAd : MonoBehaviour
 		}
 		Singleton<DailyChallenge>.Instance.OnInitialize = (Action)Delegate.Remove(Singleton<DailyChallenge>.Instance.OnInitialize, new Action(Initialize));
 		DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-		instance.OnDailyChallengeChanged = (Action)Delegate.Combine(instance.OnDailyChallengeChanged, new Action(Refresh));
+		instance.OnDailyChallengeChanged += new Action(Refresh);
 		initialized = true;
 		Refresh();
 	}
@@ -69,7 +69,7 @@ public class DailyChallengeRevealAd : MonoBehaviour
 			else
 			{
 				DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-				instance.OnInitialize = (Action)Delegate.Combine(instance.OnInitialize, new Action(Initialize));
+				instance.OnInitialize += new Action(Initialize);
 			}
 		}
 	}

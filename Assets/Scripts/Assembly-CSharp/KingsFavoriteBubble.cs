@@ -14,7 +14,7 @@ public class KingsFavoriteBubble : MonoBehaviour
 	private void Start()
 	{
 		CakeRaceKingsFavorite instance = Singleton<CakeRaceKingsFavorite>.Instance;
-		instance.OnPartAcquired = (Action)Delegate.Combine(instance.OnPartAcquired, new Action(ShowCurrentFavoritePart));
+		instance.OnPartAcquired += new Action(ShowCurrentFavoritePart);
 		ShowCurrentFavoritePart();
 	}
 
@@ -23,7 +23,7 @@ public class KingsFavoriteBubble : MonoBehaviour
 		if (Singleton<CakeRaceKingsFavorite>.IsInstantiated())
 		{
 			CakeRaceKingsFavorite instance = Singleton<CakeRaceKingsFavorite>.Instance;
-			instance.OnPartAcquired = (Action)Delegate.Remove(instance.OnPartAcquired, new Action(ShowCurrentFavoritePart));
+			instance.OnPartAcquired -= new Action(ShowCurrentFavoritePart);
 		}
 	}
 

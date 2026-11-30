@@ -58,11 +58,11 @@ public class WorkshopMenu : MonoBehaviour
 	{
 		gameData = WPFMonoBehaviour.gameData;
 		AlienCraftingMachineConverter alienCraftingMachineConverter = alienConverter;
-		alienCraftingMachineConverter.OnBeginUpgrade = (Action)Delegate.Combine(alienCraftingMachineConverter.OnBeginUpgrade, new Action(OnUpgradeMachineBegin));
+		alienCraftingMachineConverter.OnBeginUpgrade += new Action(OnUpgradeMachineBegin);
 		AlienCraftingMachineConverter alienCraftingMachineConverter2 = alienConverter;
-		alienCraftingMachineConverter2.OnMachineBehindCurtain = (Action)Delegate.Combine(alienCraftingMachineConverter2.OnMachineBehindCurtain, new Action(OnMachineBehindCurtain));
+		alienCraftingMachineConverter2.OnMachineBehindCurtain += new Action(OnMachineBehindCurtain);
 		AlienCraftingMachineConverter alienCraftingMachineConverter3 = alienConverter;
-		alienCraftingMachineConverter3.OnEndUpgrade = (Action)Delegate.Combine(alienCraftingMachineConverter3.OnEndUpgrade, new Action(OnUpgradeMachineEnd));
+		alienCraftingMachineConverter3.OnEndUpgrade += new Action(OnUpgradeMachineEnd);
 		Transform transform = base.transform.Find("LowerRightButtons/PartList");
 		if (transform != null)
 		{
@@ -189,11 +189,11 @@ public class WorkshopMenu : MonoBehaviour
 		machineAnimation.state.Start -= OnMachineAnimationStart;
 		machineAnimation.state.Event -= OnAnimationEvent;
 		AlienCraftingMachineConverter alienCraftingMachineConverter = alienConverter;
-		alienCraftingMachineConverter.OnBeginUpgrade = (Action)Delegate.Remove(alienCraftingMachineConverter.OnBeginUpgrade, new Action(OnUpgradeMachineBegin));
+		alienCraftingMachineConverter.OnBeginUpgrade -= new Action(OnUpgradeMachineBegin);
 		AlienCraftingMachineConverter alienCraftingMachineConverter2 = alienConverter;
-		alienCraftingMachineConverter2.OnMachineBehindCurtain = (Action)Delegate.Remove(alienCraftingMachineConverter2.OnMachineBehindCurtain, new Action(OnMachineBehindCurtain));
+		alienCraftingMachineConverter2.OnMachineBehindCurtain -= new Action(OnMachineBehindCurtain);
 		AlienCraftingMachineConverter alienCraftingMachineConverter3 = alienConverter;
-		alienCraftingMachineConverter3.OnEndUpgrade = (Action)Delegate.Remove(alienCraftingMachineConverter3.OnEndUpgrade, new Action(OnUpgradeMachineEnd));
+		alienCraftingMachineConverter3.OnEndUpgrade -= new Action(OnUpgradeMachineEnd);
 		ShopManager.onPurchaseSucceeded -= OnItemPurchase;
 		KeyListener.keyReleased -= HandleKeyReleased;
 	}

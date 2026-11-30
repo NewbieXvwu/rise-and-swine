@@ -466,7 +466,7 @@ public class PartListing : Widget
 					Button button = bg.GetComponentInChildren<Button>();
 					GameObjectEvents gameObjectEvents = bg.AddComponent<GameObjectEvents>();
 					GameObjectEvents gameObjectEvents2 = gameObjectEvents;
-					gameObjectEvents2.OnEnabled = (Action<bool>)Delegate.Combine(gameObjectEvents2.OnEnabled, new Action<bool>(delegate (bool enabled)
+					gameObjectEvents2.OnEnabled += new Action<bool>(delegate (bool enabled)
 					{
 						if (enabled)
 						{
@@ -510,12 +510,12 @@ public class PartListing : Widget
 								}
 							}
 						}
-					}));
+					});
 					GameObjectEvents gameObjectEvents3 = gameObjectEvents;
-					gameObjectEvents3.OnVisible = (Action<bool>)Delegate.Combine(gameObjectEvents3.OnVisible, new Action<bool>(delegate (bool visible)
+					gameObjectEvents3.OnVisible += new Action<bool>(delegate (bool visible)
 					{
 						button.enabled = visible;
-					}));
+					});
 					SetSortingLayer(bg, sortingLayer);
 				}
 			}
@@ -571,13 +571,13 @@ public class PartListing : Widget
 						{
 							GameObjectEvents gameObjectEvents = gameObject.AddComponent<GameObjectEvents>();
 							GameObjectEvents gameObjectEvents2 = gameObjectEvents;
-							gameObjectEvents2.OnVisible = (Action<bool>)Delegate.Combine(gameObjectEvents2.OnVisible, new Action<bool>(delegate (bool visible)
+							gameObjectEvents2.OnVisible += new Action<bool>(delegate (bool visible)
 							{
 								if (visible)
 								{
 									CustomizationManager.SetPartNew(data_.parts[tier][index], false);
 								}
-							}));
+							});
 							newButtons.Add(gameObject);
 						}
 					}

@@ -103,7 +103,7 @@ public class DailyChallengeButton : WPFMonoBehaviour
 		else
 		{
 			DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-			instance.OnInitialize = (Action)Delegate.Combine(instance.OnInitialize, new Action(OnDailyChallengeInitialized));
+			instance.OnInitialize += new Action(OnDailyChallengeInitialized);
 		}
 	}
 
@@ -131,9 +131,9 @@ public class DailyChallengeButton : WPFMonoBehaviour
 		if (Singleton<DailyChallenge>.IsInstantiated())
 		{
 			DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-			instance.OnDailyChallengeChanged = (Action)Delegate.Remove(instance.OnDailyChallengeChanged, new Action(UpdateLootCrates));
+			instance.OnDailyChallengeChanged -= new Action(UpdateLootCrates);
 			DailyChallenge instance2 = Singleton<DailyChallenge>.Instance;
-			instance2.OnInitialize = (Action)Delegate.Remove(instance2.OnInitialize, new Action(OnDailyChallengeInitialized));
+			instance2.OnInitialize -= new Action(OnDailyChallengeInitialized);
 		}
 		HatchManager.onLoginSuccess -= OnLoginFinished;
 		HatchManager.onLoginFailed -= OnLoginFinished;
@@ -147,7 +147,7 @@ public class DailyChallengeButton : WPFMonoBehaviour
 	{
 		UpdateLootCrates();
 		DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-		instance.OnDailyChallengeChanged = (Action)Delegate.Combine(instance.OnDailyChallengeChanged, new Action(UpdateLootCrates));
+		instance.OnDailyChallengeChanged += new Action(UpdateLootCrates);
 	}
 
 	private void UpdateLootCrates()

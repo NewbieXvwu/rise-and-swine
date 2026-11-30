@@ -45,7 +45,7 @@ public class NetworkManager : Singleton<NetworkManager>
 			OnResponse(connected);
 			return;
 		}
-		OnCheckResponse = (OnCheckResponseDelegate)Delegate.Combine(OnCheckResponse, OnResponse);
+		OnCheckResponse += OnResponse;
 		if (!checking)
 		{
 			StartCoroutine(CheckAccess(NetworkManager.CheckTimeout));
@@ -54,7 +54,7 @@ public class NetworkManager : Singleton<NetworkManager>
 
 	public void UnsubscribeFromResponse(OnCheckResponseDelegate OnResponse)
 	{
-		OnCheckResponse = (OnCheckResponseDelegate)Delegate.Remove(OnCheckResponse, OnResponse);
+		OnCheckResponse -= OnResponse;
 	}
 
 	private void Update()

@@ -15,14 +15,14 @@ public class FreeCrateAdReward : WPFMonoBehaviour
 		else
 		{
 			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData = (Action)Delegate.Combine(instance.OnHasData, new Action(Initialize));
+			instance.OnHasData += new Action(Initialize);
 		}
 	}
 
 	private void Initialize()
 	{
 		GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-		instance.OnHasData = (Action)Delegate.Remove(instance.OnHasData, new Action(Initialize));
+		instance.OnHasData -= new Action(Initialize);
 		string value = Singleton<GameConfigurationManager>.Instance.GetValue<string>("free_crate_ad_reward", "LootCrateType");
 		try
 		{

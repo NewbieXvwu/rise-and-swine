@@ -76,11 +76,11 @@ public class DoubleRewardManager : Singleton<DoubleRewardManager>
 		else
 		{
 			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData = (Action)Delegate.Combine(instance.OnHasData, new Action(delegate ()
+			instance.OnHasData += new Action(delegate ()
 			{
 				ReadConfiguration();
 				Initialize();
-			}));
+			});
 		}
 	}
 

@@ -13,13 +13,13 @@ public class AssetTextureLoader : MonoBehaviour
 		}
 		else
 		{
-			Bundle.AssetBundlesLoaded = (Action)Delegate.Combine(Bundle.AssetBundlesLoaded, new Action(InitTextures));
+			Bundle.AssetBundlesLoaded += new Action(InitTextures);
 		}
 	}
 
 	private void OnDestroy()
 	{
-		Bundle.AssetBundlesLoaded = (Action)Delegate.Remove(Bundle.AssetBundlesLoaded, new Action(InitTextures));
+		Bundle.AssetBundlesLoaded -= new Action(InitTextures);
 	}
 
 	private void InitTextures()
