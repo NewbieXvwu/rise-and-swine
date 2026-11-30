@@ -184,7 +184,7 @@ internal static class StringChecks
 
 		// The XML that XmlSerializer reads and writes for contraptions and ghosts,
 		// as element/attribute paths (see XmlSchemaNames).
-		foreach (var (path, file, line) in XmlSchemaNames.Collect(root, units.Select(u => u.Unit)))
+		foreach (var (path, file, line) in XmlSchemaNames.Collect(root, units.Select(u => u.Unit), problems))
 		{
 			Add(categories["wpf-names"], path, file, line);
 		}

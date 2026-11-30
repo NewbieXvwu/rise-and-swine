@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using FormatShared;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -25,10 +26,11 @@ public sealed class NameGuards
 	// H3 batches rename private and internal members.
 	public bool AllowPublic { get; init; }
 
-	// The members whose calls find members by a name that is not a constant,
-	// with where those names come from (tools/format/RenameMembers/reflection-sites.txt):
-	// member documentation ID to reason.
-	public IReadOnlyDictionary<string, string>? ReflectionSites { get; init; }
+	// The calls that find members by a name that is not a constant, and where
+	// those names come from (tools/format/RenameMembers/reflection-sites.txt):
+	// the member that makes the call (documentation ID), the call as
+	// ReflectionUses.Site writes it, and the reason. A line covers one call.
+	public IReadOnlyList<(string Member, string Call, string Reason)>? ReflectionSites { get; init; }
 
 	// namecheck's check names (tools/namecheck/Program.cs, CheckAll).
 	public const string LevelData = "level data";
@@ -195,9 +197,10 @@ public sealed class NameGuards
 
 	// The source types a serializer call in any assembly reaches: the types it
 	// is given (type arguments, typeof, the static type of an object and the
-	// types derived from it, which it may be at run time), their base classes
-	// (a serializer writes inherited members too), and the types of their
-	// fields and properties, recursively.
+	// types derived from it, which it may be at run time, and for a type
+	// parameter every type argument given for it), their base classes (a
+	// serializer writes inherited members too), and the types of their fields
+	// and properties, recursively.
 	private static Dictionary<INamedTypeSymbol, string> SerializedTypes(IReadOnlyDictionary<string, CSharpCompilation> compilations,
 		IReadOnlyList<INamedTypeSymbol> allTypes, string root)
 	{
@@ -242,11 +245,26 @@ public sealed class NameGuards
 				}
 			}
 		}
+		Dictionary<ISymbol, List<ImmutableArray<ITypeSymbol>>>? generics = null;
+		var followed = new HashSet<ITypeParameterSymbol>(SymbolEqualityComparer.Default);
 		while (queue.Count > 0)
 		{
 			var (type, where) = queue.Dequeue();
 			switch (type)
 			{
+				case ITypeParameterSymbol parameter when followed.Add(parameter):
+					// A serializer over a type parameter (a generic factory,
+					// For<Report>() => new XmlSerializer(typeof(T))) writes
+					// every type given for it: follow the type arguments of
+					// every use of the generic method or type.
+					generics ??= TypeArguments(compilations, allTypes);
+					var owner = (ISymbol?)parameter.DeclaringMethod?.OriginalDefinition ?? parameter.DeclaringType?.OriginalDefinition;
+					if (owner != null && generics.TryGetValue(owner, out var uses))
+					{
+						foreach (var use in uses.Where(u => parameter.Ordinal < u.Length))
+							queue.Enqueue((use[parameter.Ordinal], $"{where}, through {owner.Name}<{parameter.Name}>"));
+					}
+					continue;
 				case IArrayTypeSymbol array:
 					queue.Enqueue((array.ElementType, where));
 					continue;
@@ -267,6 +285,45 @@ public sealed class NameGuards
 					}
 					continue;
 			}
+		}
+		return found;
+	}
+
+	// The type arguments every generic method and type is used with, in any
+	// assembly, by its definition: calls (also with inferred arguments),
+	// generic names (method groups, types in declarations and creations) and
+	// base types.
+	private static Dictionary<ISymbol, List<ImmutableArray<ITypeSymbol>>> TypeArguments(IReadOnlyDictionary<string, CSharpCompilation> compilations,
+		IReadOnlyList<INamedTypeSymbol> allTypes)
+	{
+		var found = new Dictionary<ISymbol, List<ImmutableArray<ITypeSymbol>>>(SymbolEqualityComparer.Default);
+		void Add(ISymbol? symbol)
+		{
+			var (definition, list) = symbol switch
+			{
+				IMethodSymbol { IsGenericMethod: true } method => ((ISymbol)(method.ReducedFrom ?? method).OriginalDefinition, method.TypeArguments),
+				INamedTypeSymbol { IsGenericType: true } named => (named.OriginalDefinition, named.TypeArguments),
+				_ => (null, default),
+			};
+			if (definition == null)
+				return;
+			if (!found.TryGetValue(definition, out var uses))
+				found[definition] = uses = new List<ImmutableArray<ITypeSymbol>>();
+			uses.Add(list);
+		}
+		foreach (var compilation in compilations.Values)
+		{
+			foreach (var tree in compilation.SyntaxTrees)
+			{
+				var model = compilation.GetSemanticModel(tree);
+				foreach (var node in tree.GetRoot().DescendantNodes().Where(n => n is InvocationExpressionSyntax or GenericNameSyntax))
+					Add(model.GetSymbolInfo(node).Symbol);
+			}
+		}
+		foreach (var type in allTypes)
+		{
+			for (var current = type.BaseType; current != null; current = current.BaseType)
+				Add(current);
 		}
 		return found;
 	}
@@ -355,8 +412,9 @@ public sealed class NameGuards
 	// name given to a call that finds members by name or to an attribute; and
 	// a call that finds members by a name that is not a constant, where the
 	// member's type is among those it searches, or the types are unknown,
-	// unless reflection-sites.txt (ReflectionSites) says where its names come
-	// from.
+	// unless reflection-sites.txt (ReflectionSites) lists that call with
+	// where its names come from. A constant name given to a call that may
+	// ignore case is compared ignoring case.
 	private string? Strings(MemberRename rename, ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root, bool probe)
 	{
 		if (_reflection?.For != compilations)
@@ -366,18 +424,29 @@ public sealed class NameGuards
 			return $"the string \"{rename.Old}\" at {where} may name it (reflection, Invoke, SendMessage or a test)";
 		if (!probe && uses.Lookups.TryGetValue(rename.New, out where))
 			return $"the string \"{rename.New}\" at {where} looks a member up by the new name";
-		var listed = ReflectionSites ?? new Dictionary<string, string>();
-		var stale = listed.Keys.FirstOrDefault(member => !uses.Sites.Any(site => site.Member == member));
-		if (stale != null)
-			return $"reflection-sites.txt lists {stale}, which no longer finds members by a name that is not a constant; remove the line";
-		var type = symbol.ContainingType.OriginalDefinition;
-		foreach (var site in uses.Sites.Where(s => !listed.ContainsKey(s.Member)))
+		if (uses.CaseInsensitiveLookups.TryGetValue(rename.Old, out where) || (!probe && uses.CaseInsensitiveLookups.TryGetValue(rename.New, out where)))
+			return $"the reflection call at {where} may ignore case (BindingFlags.IgnoreCase), and its name matches the old or new name in another case";
+		// Each listed site covers one call; a call listed twice in a member is
+		// listed on two lines.
+		var listed = (ReflectionSites ?? Array.Empty<(string Member, string Call, string Reason)>())
+			.GroupBy(l => (l.Member, l.Call)).ToDictionary(g => g.Key, g => g.Count());
+		var found = uses.Sites.GroupBy(s => (s.Member, s.Call)).ToDictionary(g => g.Key, g => g.ToList());
+		foreach (var ((member, call), count) in listed)
 		{
-			if (site.Reach == null)
-				return $"{site.Call} at {site.Where} ({site.Member}) finds members by a name that is not a constant in types it cannot tell; "
-					+ "list the member in tools/format/RenameMembers/reflection-sites.txt with where its names come from, or name the member with nameof";
-			if ((!site.MethodsOnly || symbol is IMethodSymbol) && site.Reach.Any(t => SymbolEqualityComparer.Default.Equals(t, type)))
-				return $"{site.Call} at {site.Where} ({site.Member}) finds members of {symbol.ContainingType.Name} by a name that is not a constant";
+			if (!found.TryGetValue((member, call), out var sites) || sites.Count < count)
+				return $"reflection-sites.txt lists {call} in {member} {count} time(s), but the code has {sites?.Count ?? 0}; remove the stale line";
+		}
+		var type = symbol.ContainingType.OriginalDefinition;
+		foreach (var ((member, call), sites) in found)
+		{
+			foreach (var site in sites.Skip(listed.GetValueOrDefault((member, call))))
+			{
+				if (site.Reach == null)
+					return $"{site.Call} at {site.Where} ({site.Member}) finds members by a name that is not a constant in types it cannot tell; "
+						+ "list the call in tools/format/RenameMembers/reflection-sites.txt with where its names come from, or name the member with nameof";
+				if ((!site.MethodsOnly || symbol is IMethodSymbol) && site.Reach.Any(t => SymbolEqualityComparer.Default.Equals(t, type)))
+					return $"{site.Call} at {site.Where} ({site.Member}) finds members of {symbol.ContainingType.Name} by a name that is not a constant";
+			}
 		}
 		return null;
 	}

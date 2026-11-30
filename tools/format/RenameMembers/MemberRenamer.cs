@@ -37,8 +37,9 @@ public sealed record Project(
 //   an inferred anonymous-type member or tuple element name, an argument a
 //   [CallerArgumentExpression] captures, an expression tree; or the member
 //   passes its own name to a [CallerMemberName] parameter;
-// - the old or the new name appears in an inactive `#if` branch (rename it by
-//   hand with the branch active, in a separate commit);
+// - the old or the new name appears, as an identifier or in a string, in an
+//   inactive `#if` branch (rename it by hand with the branch active, in a
+//   separate commit);
 // - NameGuards refuses it (H3: names stored in data, and the batch's scope);
 // - after all renames, any project does not compile, has a warning it did not
 //   have, or any identifier binds to a different symbol than before, other
@@ -122,10 +123,15 @@ public static class MemberRenamer
 				var root = tree.GetRoot();
 				foreach (var trivia in root.DescendantTrivia(descendIntoTrivia: true).Where(t => t.IsKind(SyntaxKind.DisabledTextTrivia)))
 				{
-					foreach (var token in SyntaxFactory.ParseTokens(trivia.ToString()).Where(t => t.IsKind(SyntaxKind.IdentifierToken) && anyNames.Contains(t.ValueText)))
+					// The C# tokenizer reads the inactive text, so a name inside a
+					// string ("count" in a GetField call) is seen as well as an
+					// identifier, and a comment is not.
+					foreach (var token in SyntaxFactory.ParseTokens(trivia.ToString()).Where(t => InactiveNames(t).Any(anyNames.Contains)))
 					{
 						var line = trivia.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
-						problems.Add($"{tree.FilePath}: `{token.ValueText}` appears in an inactive #if branch (from line {line}); check it by hand with that branch active");
+						var name = InactiveNames(token).First(anyNames.Contains);
+						var what = token.IsKind(SyntaxKind.IdentifierToken) ? $"`{name}`" : $"the string \"{name}\"";
+						problems.Add($"{tree.FilePath}: {what} appears in an inactive #if branch (from line {line}); check it by hand with that branch active");
 					}
 				}
 				foreach (var node in root.DescendantNodes(descendIntoTrivia: true))
@@ -340,6 +346,23 @@ public static class MemberRenamer
 		return new Result(outputs, problems, applied);
 	}
 
+	// The names an identifier or a string token of inactive code holds: for an
+	// interpolated string, its text parts and the identifiers in its holes.
+	private static IEnumerable<string> InactiveNames(SyntaxToken token)
+	{
+		switch (token.Kind())
+		{
+			case SyntaxKind.IdentifierToken or SyntaxKind.StringLiteralToken or SyntaxKind.Utf8StringLiteralToken
+				or SyntaxKind.SingleLineRawStringLiteralToken or SyntaxKind.MultiLineRawStringLiteralToken:
+				return new[] { token.ValueText };
+			case SyntaxKind.InterpolatedStringToken:
+				return SyntaxFactory.ParseExpression(token.Text).DescendantTokens()
+					.Where(t => t.IsKind(SyntaxKind.InterpolatedStringTextToken) || t.IsKind(SyntaxKind.IdentifierToken)).Select(t => t.ValueText);
+			default:
+				return Array.Empty<string>();
+		}
+	}
+
 	private static string Where(SyntaxToken token)
 	{
 		var span = token.GetLocation().GetLineSpan();
@@ -441,7 +464,8 @@ public static class MemberRenamer
 		{
 			var model = compilation.GetSemanticModel(reference.SyntaxTree);
 			foreach (var node in reference.GetSyntax().DescendantNodes()
-				.Where(n => n is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax or ElementAccessExpressionSyntax or ImplicitElementAccessSyntax))
+				.Where(n => n is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax or ElementAccessExpressionSyntax or ImplicitElementAccessSyntax
+					or ElementBindingExpressionSyntax))
 			{
 				var arguments = model.GetOperation(node) switch
 				{

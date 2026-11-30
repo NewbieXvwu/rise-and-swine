@@ -29,7 +29,8 @@ internal static class SelfTest
 
 	private static NameGuards Data(params (string Check, string Type, string Name)[] lookups) => new() { Lookups = lookups, AllowPublic = true };
 
-	private static NameGuards Listed(string member) => new() { ReflectionSites = new Dictionary<string, string> { [member] = "names from data" } };
+	private static NameGuards Listed(params (string Member, string Call)[] sites) =>
+		new() { ReflectionSites = sites.Select(s => (s.Member, s.Call, "names from data")).ToList() };
 
 	private const string Flags = "System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic";
 
@@ -119,12 +120,35 @@ internal static class SelfTest
 			new[] { R("F:W.count", "total") }, null, "the string \"count\"", Private),
 		new("the new name given to Invoke", Behaviour + "\tvoid Tick() { }\n\tvoid Go() { Invoke(\"Step\", 1f); }\n}\n", "",
 			new[] { R("M:G.Tick", "Step") }, null, "looks a member up by the new name", Private),
+		new("the old name as a string in an inactive #if branch", "public class W { int count; }",
+			"class T {\n#if UNITY_ANDROID\n object M() => typeof(W).GetField(\"count\");\n#endif\n}",
+			new[] { R("F:W.count", "total") }, null, "the string \"count\" appears in an inactive #if branch", Private),
+		new("the new name as a string in an inactive #if branch", "public class W { int count; }",
+			"class T {\n#if UNITY_ANDROID\n object M() => typeof(W).GetField($\"total\");\n#endif\n}",
+			new[] { R("F:W.count", "total") }, null, "the string \"total\" appears in an inactive #if branch", Private),
+		new("an unlisted call in a member with a listed call",
+			"public class W { int count; }",
+			"class T { object Find(string name, string extra) { typeof(W).GetField(name, " + Flags + "); return typeof(W).GetField(extra, " + Flags + "); } }",
+			new[] { R("F:W.count", "total") }, null, "Type.GetField(extra", Listed(("M:T.Find(System.String,System.String)", "Type.GetField(name)"))),
+		new("a constant name given to a lookup that ignores case", "public class W { int Count; }",
+			"class T { object M() => typeof(W).GetField(\"count\", System.Reflection.BindingFlags.IgnoreCase | " + Flags + "); }",
+			new[] { R("F:W.Count", "Total") }, null, "may ignore case", Public),
+		new("a constant name given to a lookup whose flags are not a constant", "public class W { int Count; }",
+			"class T { object M(System.Reflection.BindingFlags flags) => typeof(W).GetField(\"count\", flags); }",
+			new[] { R("F:W.Count", "Total") }, null, "may ignore case", Public),
+		new("a field of a type a generic serializer factory is given",
+			"public class Report { public int count; } public static class F { public static object For<TModel>() => new System.Xml.Serialization.XmlSerializer(typeof(TModel)); }",
+			"class T { object M() => F.For<Report>(); }",
+			new[] { R("F:Report.count", "total") }, null, "through For<TModel>", Public),
+		new("a member that passes its name to an indexer's [CallerMemberName] through ?[]",
+			"public class W { int this[int i, [System.Runtime.CompilerServices.CallerMemberName] string name = null] => i; int? Step(W w) => w?[0]; }", "",
+			new[] { R("M:W.Step(W)", "Advance") }, null, "CallerMemberName", Private),
 		new("the old name as a constant concatenation", "public class W { int count; }",
 			"class T { object M() => typeof(W).GetField(\"co\" + \"unt\", " + Flags + "); }",
 			new[] { R("F:W.count", "total") }, null, "the string \"count\"", Private),
 		new("the old name as a constant passed through a helper", "public class W { int count; }",
 			"class T { const string Prefix = \"co\"; object M() => Find(Prefix + \"unt\"); object Find(string name) => typeof(W).GetField(name, " + Flags + "); }",
-			new[] { R("F:W.count", "total") }, null, "the string \"count\"", Listed("M:T.Find(System.String)")),
+			new[] { R("F:W.count", "total") }, null, "the string \"count\"", Listed(("M:T.Find(System.String)", "Type.GetField(name)"))),
 		new("reflection by a name that is not a constant on the member's type",
 			"public class W { int count; }", "class T { object Find(string name) => typeof(W).GetField(name, " + Flags + "); }",
 			new[] { R("F:W.count", "total") }, null, "finds members of W by a name that is not a constant", Private),
@@ -142,9 +166,9 @@ internal static class SelfTest
 		new("reflection on a type the tool cannot tell, listed with where its names come from",
 			"public class W { int count; int Use() => count; }", "class T { object Find(System.Type type, string name) => type.GetField(name); }",
 			new[] { R("F:W.count", "total") }, ("public class W { int total; int Use() => total; }",
-				"class T { object Find(System.Type type, string name) => type.GetField(name); }"), null, Listed("M:T.Find(System.Type,System.String)")),
+				"class T { object Find(System.Type type, string name) => type.GetField(name); }"), null, Listed(("M:T.Find(System.Type,System.String)", "Type.GetField(name)"))),
 		new("a listed reflection member that no longer reflects", "public class W { int count; }", "",
-			new[] { R("F:W.count", "total") }, null, "no longer finds members", Listed("M:T.Gone")),
+			new[] { R("F:W.count", "total") }, null, "remove the stale line", Listed(("M:T.Gone", "Type.GetField(name)"))),
 		new("SendMessage by a name that is not a constant reaches every MonoBehaviour method",
 			Behaviour + "\tvoid Tick() { }\n}\npublic class S : UnityEngine.MonoBehaviour { public void Send(UnityEngine.GameObject o, string m) => o.SendMessage(m); }\n"
 				+ "namespace UnityEngine { public class GameObject : Object { public void SendMessage(string methodName) { } } }\n", "",
@@ -212,20 +236,24 @@ internal static class SelfTest
 			const string guid = "0123456789abcdef0123456789abcdef";
 			File.WriteAllText(Path.Combine(root, "Assets", "Scripts", "Fader.cs"),
 				"using UnityEngine;\npublic class Fader : MonoBehaviour { [SerializeField] private Settings settings; }\n"
-				+ "[System.Serializable] public class Settings { public float weight; public Color tint; }\n");
+				+ "[System.Serializable] public class Settings { public float weight; public Color tint; public Example.Color shade; }\n"
+				+ "namespace Example { [System.Serializable] public class Color { public float depth; } }\n");
 			File.WriteAllText(Path.Combine(root, "Assets", "Scripts", "Fader.cs.meta"), $"fileFormatVersion: 2\nguid: {guid}\n");
 			File.WriteAllText(Path.Combine(root, "Assets", "Fade.anim"),
 				"%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!74 &7400000\nAnimationClip:\n  m_Name: Fade\n  m_FloatCurves:\n"
 				+ "  - curve:\n      serializedVersion: 2\n    attribute: settings.weight\n    path: \n    classID: 114\n"
 				+ $"    script: {{fileID: 11500000, guid: {guid}, type: 3}}\n"
 				+ "  - curve:\n      serializedVersion: 2\n    attribute: settings.tint.a\n    path: \n    classID: 114\n"
+				+ $"    script: {{fileID: 11500000, guid: {guid}, type: 3}}\n"
+				+ "  - curve:\n      serializedVersion: 2\n    attribute: settings.shade.depth\n    path: \n    classID: 114\n"
 				+ $"    script: {{fileID: 11500000, guid: {guid}, type: 3}}\n");
 			var lookups = new List<(string Check, string Type, string Name)>();
 			NameCheck.Program.CheckAll(root, lookups: lookups);
 			var curves = lookups.Where(l => l.Check == NameGuards.Animation).Distinct().ToList();
 			var ok = curves.Contains((NameGuards.Animation, "Fader", "settings")) && curves.Contains((NameGuards.Animation, "Settings", "weight"))
-				&& curves.Contains((NameGuards.Animation, "Settings", "tint")) && !curves.Any(l => l.Name == "a");
-			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} namecheck reports every name of a nested curve path, up to a Unity type"
+				&& curves.Contains((NameGuards.Animation, "Settings", "tint")) && !curves.Any(l => l.Name == "a")
+				&& curves.Contains((NameGuards.Animation, "Example.Color", "depth"));
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} namecheck reports every name of a nested curve path, up to a Unity type, past a game type named Color"
 				+ (ok ? "" : ": " + string.Join("; ", curves)));
 			return ok ? 0 : 1;
 		}
