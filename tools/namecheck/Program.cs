@@ -86,6 +86,7 @@ internal static class Program
 		YamlChecks.Run(root, model, config, problems);
 		StringChecks.Run(root, model, config, problems, updateSnapshots);
 		MethodCallerCodeChecks.Run(root, model, problems);
+		AnimationChecks.Run(root, model, problems);
 		SaveDirectoryChecks.Run(root, problems);
 		RenderingChecks.Run(root, problems);
 		PhysicsQueryChecks.Run(root, problems);
@@ -116,6 +117,9 @@ internal sealed class Config
 
 	public Dictionary<(string Type, string Method, string Kind), string> KnownMethodCallers { get; } = new();
 
+	/// <summary>Script GUIDs of package scripts (GUID → package path).</summary>
+	public Dictionary<string, string> PackageScripts { get; } = new(StringComparer.OrdinalIgnoreCase);
+
 	private Config(string root)
 	{
 		_root = root;
@@ -126,6 +130,7 @@ internal sealed class Config
 		var config = new Config(root);
 		config.LoadKnownUnresolved(problems);
 		config.LoadKnownMethodCallers(problems);
+		config.LoadPackageScripts(problems);
 		return config;
 	}
 
@@ -152,6 +157,31 @@ internal sealed class Config
 				continue;
 			}
 			KnownUnresolved[(columns[0], columns[1])] = columns[2];
+		}
+	}
+
+	private void LoadPackageScripts(List<string> problems)
+	{
+		var path = Path.Combine(_root, "tools", "namecheck", "package-scripts.txt");
+		if (!File.Exists(path))
+		{
+			problems.Add("tools/namecheck/package-scripts.txt: missing");
+			return;
+		}
+		foreach (var raw in File.ReadLines(path))
+		{
+			var line = raw.TrimEnd();
+			if (line.Length == 0 || line.StartsWith('#'))
+			{
+				continue;
+			}
+			var columns = line.Split('\t');
+			if (columns.Length < 2)
+			{
+				problems.Add($"{CodeModel.Relative(_root, path)}: malformed entry: {line}");
+				continue;
+			}
+			PackageScripts[columns[0]] = columns[1];
 		}
 	}
 

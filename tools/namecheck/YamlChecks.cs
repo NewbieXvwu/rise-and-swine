@@ -46,6 +46,7 @@ internal static class YamlChecks
 			.Where(p => p.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase) ||
 						p.EndsWith(".unity", StringComparison.OrdinalIgnoreCase) ||
 						p.EndsWith(".asset", StringComparison.OrdinalIgnoreCase))
+			.Where(p => !IsTestFixture(root, p))
 			.OrderBy(p => p, StringComparer.Ordinal);
 		var unknownScripts = new HashSet<string>(StringComparer.Ordinal);
 		var eventEnums = EventEnums.Find(model, problems);
@@ -86,6 +87,16 @@ internal static class YamlChecks
 		}
 	}
 
+	/// <summary>
+	/// Deliberately broken assets that EditMode tests use to prove their checks
+	/// fail (a `Fixtures` folder under Assets/Tests).
+	/// </summary>
+	public static bool IsTestFixture(string root, string path)
+	{
+		var relative = CodeModel.Relative(root, path);
+		return relative.StartsWith("Assets/Tests/", StringComparison.Ordinal) && relative.Contains("/Fixtures/", StringComparison.Ordinal);
+	}
+
 	private static void CheckSerializedFields(
 		string relative,
 		List<YamlDocument> documents,
@@ -112,6 +123,13 @@ internal static class YamlChecks
 			}
 			if (!model.GuidToScript.TryGetValue(guid, out var scriptPath))
 			{
+				// A script that is not under Assets must be a package script
+				// listed in package-scripts.txt; anything else is a script that
+				// was deleted or lost its .meta, which Unity shows as missing.
+				if (!config.PackageScripts.ContainsKey(guid))
+				{
+					problems.Add($"{relative}: m_Script {guid} is no script under Assets and not a package script in tools/namecheck/package-scripts.txt; the component's script is missing (line {script.Line})");
+				}
 				unknownScripts.Add(guid);
 				continue;
 			}

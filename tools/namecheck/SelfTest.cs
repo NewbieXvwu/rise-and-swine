@@ -385,6 +385,33 @@ internal static class SelfTest
 				"gameprogress string \"part_unlock_{BasePart.PartType}\" is new",
 				"gameprogress.txt: \"part_unlocked_{BasePart.PartType}\" is listed but no longer used");
 
+			var starLevelTransition = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/StarLevelTransition.cs");
+			Check(
+				fixture,
+				failures,
+				"rename an animation event receiver",
+				() => Replace(starLevelTransition, "private void LoadLevel()", "private void LoadLevelRenamed()"),
+				Restorer(starLevelTransition),
+				"Assets/Scene/Scenes/UI/StarLevelTransition.unity: an object plays Assets/AnimationClip/StarLevelMapTransition.anim, whose event \"LoadLevel\"");
+
+			var animateColor = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/AnimateColor.cs");
+			Check(
+				fixture,
+				failures,
+				"rename a field an animation curve animates",
+				() => Replace(animateColor, "public Color color = Color.white;", "public Color tint = Color.white;"),
+				Restorer(animateColor),
+				"Assets/AnimationClip/Sandbox_Toggle.anim: curve Episode_Icon/Episode_Icon_unactive/color.a animates AnimateColor.color, which is not a serialized field");
+
+			var transitionScene = Path.Combine(fixture, "Assets/Scene/Scenes/UI/StarLevelTransition.unity");
+			Check(
+				fixture,
+				failures,
+				"lose the script a scene component uses",
+				() => Replace(transitionScene, "guid: c408df92405d1b8f47db04aeb0ca0dc2", "guid: 0123456789abcdef0123456789abcdef"),
+				Restorer(transitionScene),
+				"m_Script 0123456789abcdef0123456789abcdef is no script under Assets and not a package script");
+
 			if (failures.Count > 0)
 			{
 				foreach (var failure in failures)
@@ -525,10 +552,22 @@ internal static class SelfTest
 		CopyFile(
 			Path.Combine(root, "Assets/Scene/Scenes/UI/Workshop.unity"),
 			Path.Combine(fixture, "Assets/Scene/Scenes/UI/Workshop.unity"));
+		// Animation clips with an event (played in a scene) and a script curve
+		// (played by a prefab), with the objects that play them.
+		foreach (var path in new[]
+				 {
+					 "Assets/AnimationClip/StarLevelMapTransition.anim", "Assets/AnimationClip/StarLevelMapTransition.anim.meta",
+					 "Assets/Scene/Scenes/UI/StarLevelTransition.unity",
+					 "Assets/AnimationClip/Sandbox_Toggle.anim", "Assets/AnimationClip/Sandbox_Toggle.anim.meta",
+					 "Assets/Prefab/SandBox_Toggle.prefab",
+				 })
+		{
+			CopyFile(Path.Combine(root, path), Path.Combine(fixture, path));
+		}
 
 		foreach (var name in new[]
 				 {
-					 "unity-members.txt", "known-unresolved.txt", "known-methodcallers.txt",
+					 "unity-members.txt", "known-unresolved.txt", "known-methodcallers.txt", "package-scripts.txt",
 				 })
 		{
 			CopyFile(

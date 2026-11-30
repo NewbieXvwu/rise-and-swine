@@ -34,13 +34,14 @@ internal static class MethodCallerCodeChecks
 		var scripts = Path.Combine(root, "Assets", "Scripts");
 		var options = new CSharpParseOptions(LanguageVersion.Latest);
 		var types = new ExpressionTypes(model);
-		var constants = StringChecks.ConstantStrings(Directory.EnumerateFiles(scripts, "*.cs", SearchOption.AllDirectories)
-			.Select(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file), options, path: file).GetCompilationUnitRoot()));
-		foreach (var file in Directory.EnumerateFiles(scripts, "*.cs", SearchOption.AllDirectories)
-					 .OrderBy(p => p, StringComparer.Ordinal))
+		var units = Directory.EnumerateFiles(scripts, "*.cs", SearchOption.AllDirectories)
+			.OrderBy(p => p, StringComparer.Ordinal)
+			.Select(file => (File: file, Unit: CSharpSyntaxTree.ParseText(File.ReadAllText(file), options, path: file).GetCompilationUnitRoot()))
+			.ToList();
+		var constants = StringChecks.ConstantStrings(units.Select(u => u.Unit));
+		foreach (var (file, unit) in units)
 		{
 			var relative = CodeModel.Relative(root, file);
-			var unit = CSharpSyntaxTree.ParseText(File.ReadAllText(file), options, path: file).GetCompilationUnitRoot();
 			foreach (var invocation in unit.DescendantNodes().OfType<InvocationExpressionSyntax>())
 			{
 				if (invocation.Expression is not MemberAccessExpressionSyntax access ||
