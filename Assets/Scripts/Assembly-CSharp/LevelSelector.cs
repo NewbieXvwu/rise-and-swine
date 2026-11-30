@@ -836,10 +836,6 @@ public class LevelSelector : WPFMonoBehaviour
 		{
 			transform.gameObject.SetActive(false);
 		}
-		if (isContentLimited)
-		{
-			button.MethodToCall.SetMethod(base.gameObject.GetComponent<LevelSelector>(), nameof(LevelSelector.ShowContentLimitNotification));
-		}
 		if (isJoker)
 		{
 			this.UpdateJokerStars(button, index, isAdUnlocked);
