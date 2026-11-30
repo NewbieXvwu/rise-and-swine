@@ -237,6 +237,12 @@ public static class PhysicsReplay
 
 						var manager = Object.FindAnyObjectByType<LevelManager>();
 						Require(manager && manager.gameObject.scene == replayScene, $"Level manager failed to load for {level}.");
+						// Every shipped template comes from the loader, and the clones
+						// enter PhysX in reverse loader order, as in the original game.
+						int[] records = manager.DynamicObjectTemplates
+							.Select(template => template.GetComponent<DynamicObject>().LoaderRecord).ToArray();
+						Require(records.All(record => record >= 0) && records.Zip(records.Skip(1), (a, b) => a >= b).All(ordered => ordered),
+							$"The dynamic object templates of {level} are not in reverse loader order: {string.Join(", ", records)}.");
 						var blueprints = manager.m_threeStarContraption
 							.Where(asset => asset && asset != manager.m_oneStarContraption).ToArray();
 						if (solution == 0 && sample == 0)
