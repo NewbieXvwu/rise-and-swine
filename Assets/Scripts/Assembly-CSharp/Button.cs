@@ -46,7 +46,6 @@ public class Button : Widget
 		this.originalScale = base.transform.localScale;
 		this.BindTarget();
 		this.methodToCall.PrepareCall();
-		this.eventToSend.PrepareSend();
 		this.ButtonAwake();
 		if (this.activateOnHold)
 		{

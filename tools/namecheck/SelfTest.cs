@@ -54,13 +54,25 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"rename an EventProperty type",
+				"store an undefined UIEvent.Type",
 				() => Replace(
-					Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/UIEvent.cs"),
-					"public struct UIEvent",
-					"public struct UIEventRenamed"),
+					Path.Combine(fixture, "Assets/Prefab/InGameFlightMenu.prefab"),
+					"      name: type\n      stringValue: 28\n",
+					"      name: type\n      stringValue: 999\n"),
 				null,
-				"EventProperty.m_eventTypeName \"UIEvent\" is not a top-level type");
+				"UI event sends \"999\", which is not a UIEvent.Type value");
+
+			Check(
+				fixture,
+				failures,
+				"renumber an EventProperty event type",
+				() => Replace(
+					Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/EventProperty.cs"),
+					"UI = 1,",
+					"UI = 3,"),
+				null,
+				"event-types string \"UI = 3\" is new",
+				"EventProperty.m_eventType 1 is not a value of EventProperty.EventType");
 
 			Check(
 				fixture,
@@ -103,7 +115,7 @@ internal static class SelfTest
 				return 1;
 			}
 
-			Console.WriteLine("Namecheck self-test passed (6 deliberate breakages detected).");
+			Console.WriteLine("Namecheck self-test passed (7 deliberate breakages detected).");
 			return 0;
 		}
 		catch (Exception e)
@@ -172,6 +184,9 @@ internal static class SelfTest
 		CopyFile(
 			Path.Combine(root, "Assets/Prefab/Shop.prefab"),
 			Path.Combine(fixture, "Assets/Prefab/Shop.prefab"));
+		CopyFile(
+			Path.Combine(root, "Assets/Prefab/InGameFlightMenu.prefab"),
+			Path.Combine(fixture, "Assets/Prefab/InGameFlightMenu.prefab"));
 		CopyFile(
 			Path.Combine(root, "Assets/Prefab/EpisodeSandboxLevels.prefab"),
 			Path.Combine(fixture, "Assets/Prefab/EpisodeSandboxLevels.prefab"));

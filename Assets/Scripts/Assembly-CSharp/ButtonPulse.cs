@@ -19,9 +19,9 @@ public class ButtonPulse : MonoBehaviour
 		this.m_button = base.GetComponent<Button>();
 		this.m_button.SetInputDelegate(new Button.InputDelegate(this.OnButtonInput));
 		this.m_animation = base.GetComponent<Animation>();
-		if (this.m_button.EventToSend.EventName == "UIEvent")
+		if (this.m_button.EventToSend.EventType == EventProperty.EventType.UI)
 		{
-			this.m_buttonEvent = (UIEvent.Type)Enum.Parse(typeof(UIEvent.Type), this.m_button.EventToSend.GetParameters()[0].stringValue);
+			this.m_buttonEvent = this.m_button.EventToSend.UIEventType;
 		}
 		EventManager.Connect(new EventManager.OnEvent<PulseButtonEvent>(this.ReceivePulseButtonEvent));
 		this.m_initialized = true;

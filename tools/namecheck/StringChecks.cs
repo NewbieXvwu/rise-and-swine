@@ -61,7 +61,29 @@ internal static class StringChecks
 			["usersettings"] = new(StringComparer.Ordinal),
 			["xml-names"] = new(StringComparer.Ordinal),
 			["wpf-names"] = new(StringComparer.Ordinal),
+			["event-types"] = new(StringComparer.Ordinal),
 		};
+
+		// EventProperty.EventType is stored in prefabs and scenes as its number,
+		// so every value must be written out and the name/number pairs must not
+		// change without review.
+		var eventType = model.ByFullName("EventProperty+EventType");
+		if (eventType == null)
+		{
+			problems.Add("Assets/Scripts: enum EventProperty.EventType not found");
+		}
+		else
+		{
+			foreach (var member in eventType.EnumMembers)
+			{
+				if (member.Initializer == null)
+				{
+					problems.Add($"{eventType.FilePath}: EventProperty.EventType.{member.Name} needs an explicit value; prefabs store the number (line {member.Line})");
+					continue;
+				}
+				Add(categories["event-types"], $"{member.Name} = {member.Initializer}", eventType.FilePath, member.Line);
+			}
+		}
 
 		var scripts = Path.Combine(root, "Assets", "Scripts");
 		if (!Directory.Exists(scripts))

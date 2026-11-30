@@ -198,25 +198,47 @@ internal static class YamlChecks
 		CodeModel model,
 		List<string> problems)
 	{
+		var eventType = model.ByFullName("EventProperty+EventType");
+		var uiType = model.ByFullName("UIEvent+Type");
+		if (eventType == null || uiType == null)
+		{
+			problems.Add($"{relative}: cannot check EventProperty: enum {(eventType == null ? "EventProperty.EventType" : "UIEvent.Type")} not found");
+			return;
+		}
 		foreach (var document in documents)
 		{
 			foreach (var node in document.Children.SelectMany(UnityYaml.Walk))
 			{
-				if (node.Key != "m_eventTypeName")
+				// An EventSender: m_event: { m_eventType: N } and m_parameters.
+				var valueNode = node.Child("m_event")?.Child("m_eventType");
+				if (valueNode == null)
 				{
 					continue;
 				}
-				var value = node.Value.Trim();
-				if (value.Length == 0 || value == "None")
+				var member = long.TryParse(valueNode.Value.Trim(), out var value)
+					? eventType.EnumMembers.FirstOrDefault(m => m.Value == value)
+					: null;
+				if (member == null)
 				{
+					problems.Add($"{relative}: EventProperty.m_eventType {valueNode.Value.Trim()} is not a value of EventProperty.EventType (line {valueNode.Line})");
 					continue;
 				}
-				// Type.GetType(name) finds a top-level type only when the name
-				// has no namespace and lives in the calling assembly.
-				var found = model.Types.Any(t => t.Outer == null && t.FullName == value);
-				if (!found)
+				if (member.Name != "UI")
 				{
-					problems.Add($"{relative}: EventProperty.m_eventTypeName \"{value}\" is not a top-level type (line {node.Line})");
+					// None and TimeBombExplode take no parameters; EventSender
+					// ignores whatever is stored.
+					continue;
+				}
+				// EventSender.UIEventType reads the first parameter with
+				// Enum.Parse(typeof(UIEvent.Type), stringValue).
+				var parameter = node.Child("m_parameters")?.Items.FirstOrDefault();
+				var stored = parameter?.ChildValue("stringValue")?.Trim();
+				var valid = stored != null && (long.TryParse(stored, out var number)
+					? uiType.EnumMembers.Any(m => m.Value == number)
+					: uiType.EnumMembers.Any(m => m.Name == stored));
+				if (!valid)
+				{
+					problems.Add($"{relative}: UI event sends \"{stored}\", which is not a UIEvent.Type value (line {valueNode.Line})");
 				}
 			}
 		}
