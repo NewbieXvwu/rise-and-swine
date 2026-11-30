@@ -13,8 +13,8 @@ public class KingsFavoriteBubble : MonoBehaviour
 
 	private void Start()
 	{
-		CakeRaceKingsFavorite instance = Singleton<CakeRaceKingsFavorite>.Instance;
-		instance.OnPartAcquired += new Action(ShowCurrentFavoritePart);
+		CakeRaceKingsFavorite favorite = Singleton<CakeRaceKingsFavorite>.Instance;
+		favorite.OnPartAcquired += new Action(ShowCurrentFavoritePart);
 		ShowCurrentFavoritePart();
 	}
 
@@ -22,8 +22,8 @@ public class KingsFavoriteBubble : MonoBehaviour
 	{
 		if (Singleton<CakeRaceKingsFavorite>.IsInstantiated())
 		{
-			CakeRaceKingsFavorite instance = Singleton<CakeRaceKingsFavorite>.Instance;
-			instance.OnPartAcquired -= new Action(ShowCurrentFavoritePart);
+			CakeRaceKingsFavorite favorite = Singleton<CakeRaceKingsFavorite>.Instance;
+			favorite.OnPartAcquired -= new Action(ShowCurrentFavoritePart);
 		}
 	}
 
@@ -40,13 +40,13 @@ public class KingsFavoriteBubble : MonoBehaviour
 				Destroy(partContainer.GetChild(i).gameObject);
 			}
 		}
-		GameObject gameObject = Instantiate<GameObject>(Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_constructionIconSprite.gameObject);
-		gameObject.transform.parent = partContainer;
-		gameObject.transform.localPosition = Vector3.back * 0.5f;
-		GameObject gameObject2 = Instantiate<GameObject>(partTierBackgrounds[(int)Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partTier]);
-		gameObject2.transform.parent = partContainer;
-		gameObject2.transform.localScale = Vector3.one * 0.5f;
-		gameObject2.transform.localPosition = Vector3.zero;
+		GameObject partIcon = Instantiate<GameObject>(Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_constructionIconSprite.gameObject);
+		partIcon.transform.parent = partContainer;
+		partIcon.transform.localPosition = Vector3.back * 0.5f;
+		GameObject tierBackground = Instantiate<GameObject>(partTierBackgrounds[(int)Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partTier]);
+		tierBackground.transform.parent = partContainer;
+		tierBackground.transform.localScale = Vector3.one * 0.5f;
+		tierBackground.transform.localPosition = Vector3.zero;
 		if (anim != null)
 		{
 			anim.gameObject.SetActive(true);

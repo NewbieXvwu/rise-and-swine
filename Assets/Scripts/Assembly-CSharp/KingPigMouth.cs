@@ -13,10 +13,10 @@ public class KingPigMouth : WPFMonoBehaviour
 
 	private void OnTriggerEnter(Collider other)
 	{
-		DessertFood component = other.gameObject.GetComponent<DessertFood>();
-		if (component != null)
+		DessertFood food = other.gameObject.GetComponent<DessertFood>();
+		if (food != null)
 		{
-			component.OnMouthTriggerEnter(m_collider);
+			food.OnMouthTriggerEnter(m_collider);
 		}
 	}
 

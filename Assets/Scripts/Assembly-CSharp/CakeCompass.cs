@@ -13,27 +13,27 @@ public class CakeCompass : WPFMonoBehaviour
 		m_indicators = new CakeCompassIndicator[m_cakes.Length];
 		for (int j = 0; j < m_cakes.Length; j++)
 		{
-			float z = -98f + 0.1f * (float)j;
-			CakeCompassIndicator cakeCompassIndicator = Instantiate<CakeCompassIndicator>(m_indicatorPrefab, new Vector3(0f, 15f, z), new Quaternion(0f, 0f, 0f, 0f));
-			cakeCompassIndicator.AttachToCake(m_cakes[j]);
-			cakeCompassIndicator.transform.parent = transform;
-			m_indicators[j] = cakeCompassIndicator;
+			float indicatorDepth = -98f + 0.1f * (float)j;
+			CakeCompassIndicator indicator = Instantiate<CakeCompassIndicator>(m_indicatorPrefab, new Vector3(0f, 15f, indicatorDepth), new Quaternion(0f, 0f, 0f, 0f));
+			indicator.AttachToCake(m_cakes[j]);
+			indicator.transform.parent = transform;
+			m_indicators[j] = indicator;
 		}
 	}
 
 	private void Update()
 	{
-		foreach (CakeCompassIndicator cakeCompassIndicator in m_indicators)
+		foreach (CakeCompassIndicator indicator in m_indicators)
 		{
-			if (!cakeCompassIndicator.Done)
+			if (!indicator.Done)
 			{
-				if (cakeCompassIndicator.CheckCakeOnScreen())
+				if (indicator.CheckCakeOnScreen())
 				{
-					cakeCompassIndicator.Hide();
+					indicator.Hide();
 				}
 				else
 				{
-					cakeCompassIndicator.Show();
+					indicator.Show();
 				}
 			}
 		}

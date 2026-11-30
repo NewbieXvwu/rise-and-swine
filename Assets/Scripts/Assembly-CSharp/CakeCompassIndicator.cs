@@ -71,13 +71,13 @@ public class CakeCompassIndicator : MonoBehaviour
 
 	private void DrawMeter(float ratio)
 	{
-		int num = (int)(ratio * 2f * 3.14159274f / 0.08726647f) + 1;
-		m_meter.positionCount = num;
-		for (int i = 0; i < num; i++)
+		int pointCount = (int)(ratio * 2f * 3.14159274f / 0.08726647f) + 1;
+		m_meter.positionCount = pointCount;
+		for (int i = 0; i < pointCount; i++)
 		{
-			float f = 1.57079637f - (float)i * 0.08726647f;
-			float x = 0.9f * Mathf.Cos(f);
-			float y = 0.9f * Mathf.Sin(f);
+			float angle = 1.57079637f - (float)i * 0.08726647f;
+			float x = 0.9f * Mathf.Cos(angle);
+			float y = 0.9f * Mathf.Sin(angle);
 			m_meter.SetPosition(i, new Vector3(x, y));
 		}
 	}
@@ -97,29 +97,29 @@ public class CakeCompassIndicator : MonoBehaviour
 		// The window can be resized at any time, so derive the HUD extents from the
 		// current aspect ratio instead of the one seen in Awake().
 		UpdateViewExtents();
-		float num = 0f;
-		float num2 = 0f;
+		float hudCameraX = 0f;
+		float hudCameraY = 0f;
 		m_hudCamera = GameObject.FindWithTag("HUDCamera");
 		if (m_hudCamera)
 		{
-			num = m_hudCamera.transform.position.x;
-			num2 = m_hudCamera.transform.position.y;
+			hudCameraX = m_hudCamera.transform.position.x;
+			hudCameraY = m_hudCamera.transform.position.y;
 		}
 		Vector3 position = Camera.main.transform.position;
-		Vector2 vector = m_cake.transform.position - position;
-		vector.Normalize();
-		float num3 = Mathf.Min(Mathf.Abs(m_viewHalfWidth / vector.x), Mathf.Abs(m_viewHalfHeight / vector.y));
-		vector.Scale(new Vector3(num3 + m_offset, num3 + m_offset, 0f));
+		Vector2 directionToCake = m_cake.transform.position - position;
+		directionToCake.Normalize();
+		float edgeDistance = Mathf.Min(Mathf.Abs(m_viewHalfWidth / directionToCake.x), Mathf.Abs(m_viewHalfHeight / directionToCake.y));
+		directionToCake.Scale(new Vector3(edgeDistance + m_offset, edgeDistance + m_offset, 0f));
 		float orthographicSize = Camera.main.orthographicSize;
 		float x = Mathf.Clamp(Mathf.Abs(m_cake.transform.position.x - position.x), orthographicSize * (float)Screen.width / (float)Screen.height, m_maxDistanceToCake) - orthographicSize * (float)Screen.width / (float)Screen.height;
 		float y = Mathf.Clamp(Mathf.Abs(m_cake.transform.position.y - position.y), orthographicSize, m_maxDistanceToCake) - orthographicSize;
-		Vector3 vector2 = new Vector3(x, y, 0f);
-		m_normalizedDistanceToCake = Mathf.Clamp01(vector2.magnitude / m_maxDistanceToCake);
-		transform.position = new Vector3(num + vector.x, num2 + vector.y, transform.position.z);
-		Transform child = transform.GetChild(0);
-		if (child != null)
+		Vector3 distanceBeyondView = new Vector3(x, y, 0f);
+		m_normalizedDistanceToCake = Mathf.Clamp01(distanceBeyondView.magnitude / m_maxDistanceToCake);
+		transform.position = new Vector3(hudCameraX + directionToCake.x, hudCameraY + directionToCake.y, transform.position.z);
+		Transform arrow = transform.GetChild(0);
+		if (arrow != null)
 		{
-			child.localRotation = Quaternion.LookRotation(child.forward, new Vector3(vector.x, vector.y, 0f));
+			arrow.localRotation = Quaternion.LookRotation(arrow.forward, new Vector3(directionToCake.x, directionToCake.y, 0f));
 		}
 	}
 

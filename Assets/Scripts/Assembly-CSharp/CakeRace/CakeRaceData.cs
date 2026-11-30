@@ -46,61 +46,61 @@ namespace CakeRace
 			{
 				return false;
 			}
-			string[] array = uniqueIdentifier.Split(new char[]
+			string[] identifierParts = uniqueIdentifier.Split(new char[]
 			{
 				'_'
 			});
-			string text = array[0];
-			string[] array2 = text.Split(new char[]
+			string levelIdentifier = identifierParts[0];
+			string[] levelParts = levelIdentifier.Split(new char[]
 			{
 				'-'
 			});
-			int num = -1;
-			int num2 = -1;
+			int episodeIndex = -1;
+			int levelIndex = -1;
 			int trackIndex = -1;
-			if (array2.Length >= 2 && int.TryParse(array2[0], out num) && int.TryParse(array2[1], out num2))
+			if (levelParts.Length >= 2 && int.TryParse(levelParts[0], out episodeIndex) && int.TryParse(levelParts[1], out levelIndex))
 			{
-				text = string.Empty;
+				levelIdentifier = string.Empty;
 			}
-			if (array.Length >= 2 && !int.TryParse(array[1], out trackIndex))
+			if (identifierParts.Length >= 2 && !int.TryParse(identifierParts[1], out trackIndex))
 			{
 				return false;
 			}
-			if (!string.IsNullOrEmpty(text))
+			if (!string.IsNullOrEmpty(levelIdentifier))
 			{
-				return GetInfo(text, trackIndex, out info);
+				return GetInfo(levelIdentifier, trackIndex, out info);
 			}
-			return num >= 0 && num2 >= 0 && GetInfo(num, num2, trackIndex, out info);
+			return episodeIndex >= 0 && levelIndex >= 0 && GetInfo(episodeIndex, levelIndex, trackIndex, out info);
 		}
 
 		public int GetTrackCount(int episodeIndex, int levelIndex)
 		{
-			int num = 0;
+			int trackCount = 0;
 			for (int i = 0; i < data.Count; i++)
 			{
 				if (data[i].EpisodeIndex == episodeIndex && data[i].LevelIndex == levelIndex && data[i].RegularLevel)
 				{
-					num++;
+					trackCount++;
 				}
 			}
-			return num;
+			return trackCount;
 		}
 
 		public int GetTrackCount(string identifier)
 		{
-			int num = 0;
+			int trackCount = 0;
 			if (string.IsNullOrEmpty(identifier))
 			{
-				return num;
+				return trackCount;
 			}
 			for (int i = 0; i < data.Count; i++)
 			{
 				if (data[i].Identifier == identifier && data[i].SpecialLevel)
 				{
-					num++;
+					trackCount++;
 				}
 			}
-			return num;
+			return trackCount;
 		}
 
 		private static CakeRaceData instance;

@@ -49,8 +49,8 @@ namespace CakeRace
 			{
 				Instantiate<ParticleSystem>(collectedEffect, transform.position, transform.rotation);
 			}
-			AudioManager instance = Singleton<AudioManager>.Instance;
-			instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected);
+			AudioManager audioManager = Singleton<AudioManager>.Instance;
+			audioManager.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected);
 			collected = true;
 			DisableGoal(true);
 			EventManager.Send(default(ObjectiveAchieved));

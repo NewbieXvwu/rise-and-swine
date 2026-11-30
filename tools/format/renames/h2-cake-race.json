@@ -1,0 +1,1059 @@
+[
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeCompass.cs",
+    "member": "CakeCompass.OnEnable()",
+    "old": "z",
+    "new": "indicatorDepth",
+    "line": 16
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeCompass.cs",
+    "member": "CakeCompass.OnEnable()",
+    "old": "cakeCompassIndicator",
+    "new": "indicator",
+    "line": 17
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeCompass.cs",
+    "member": "CakeCompass.Update()",
+    "old": "cakeCompassIndicator",
+    "new": "indicator",
+    "line": 26
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeCompassIndicator.cs",
+    "member": "CakeCompassIndicator.DrawMeter(float)",
+    "old": "num",
+    "new": "pointCount",
+    "line": 74
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeCompassIndicator.cs",
+    "member": "CakeCompassIndicator.DrawMeter(float)",
+    "old": "f",
+    "new": "angle",
+    "line": 78
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeCompassIndicator.cs",
+    "member": "CakeCompassIndicator.UpdateArrow()",
+    "old": "num",
+    "new": "hudCameraX",
+    "line": 100
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeCompassIndicator.cs",
+    "member": "CakeCompassIndicator.UpdateArrow()",
+    "old": "num2",
+    "new": "hudCameraY",
+    "line": 101
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeCompassIndicator.cs",
+    "member": "CakeCompassIndicator.UpdateArrow()",
+    "old": "vector",
+    "new": "directionToCake",
+    "line": 109
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeCompassIndicator.cs",
+    "member": "CakeCompassIndicator.UpdateArrow()",
+    "old": "num3",
+    "new": "edgeDistance",
+    "line": 111
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeCompassIndicator.cs",
+    "member": "CakeCompassIndicator.UpdateArrow()",
+    "old": "vector2",
+    "new": "distanceBeyondView",
+    "line": 116
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeCompassIndicator.cs",
+    "member": "CakeCompassIndicator.UpdateArrow()",
+    "old": "child",
+    "new": "arrow",
+    "line": 119
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRace/Cake.cs",
+    "member": "CakeRace.Cake.Collect()",
+    "old": "instance",
+    "new": "audioManager",
+    "line": 52
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRace/CakeRaceData.cs",
+    "member": "CakeRace.CakeRaceData.GetInfo(string,out CakeRaceInfo?)",
+    "old": "array",
+    "new": "identifierParts",
+    "line": 49
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRace/CakeRaceData.cs",
+    "member": "CakeRace.CakeRaceData.GetInfo(string,out CakeRaceInfo?)",
+    "old": "text",
+    "new": "levelIdentifier",
+    "line": 53
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRace/CakeRaceData.cs",
+    "member": "CakeRace.CakeRaceData.GetInfo(string,out CakeRaceInfo?)",
+    "old": "array2",
+    "new": "levelParts",
+    "line": 54
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRace/CakeRaceData.cs",
+    "member": "CakeRace.CakeRaceData.GetInfo(string,out CakeRaceInfo?)",
+    "old": "num",
+    "new": "episodeIndex",
+    "line": 58
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRace/CakeRaceData.cs",
+    "member": "CakeRace.CakeRaceData.GetInfo(string,out CakeRaceInfo?)",
+    "old": "num2",
+    "new": "levelIndex",
+    "line": 59
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRace/CakeRaceData.cs",
+    "member": "CakeRace.CakeRaceData.GetTrackCount(int,int)",
+    "old": "num",
+    "new": "trackCount",
+    "line": 78
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRace/CakeRaceData.cs",
+    "member": "CakeRace.CakeRaceData.GetTrackCount(string)",
+    "old": "num",
+    "new": "trackCount",
+    "line": 91
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRace/CakeRaceInfo.cs",
+    "member": "CakeRace.CakeRaceInfo.GetHashCode()",
+    "old": "num",
+    "new": "hash",
+    "line": 218
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceComplete.cs",
+    "member": "CakeRaceComplete.OnAnimationEvent(Spine.AnimationState,int,Spine.Event)",
+    "old": "name",
+    "new": "eventName",
+    "line": 65
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceComplete.cs",
+    "member": "CakeRaceComplete.OnAnimationEvent(Spine.AnimationState,int,Spine.Event)",
+    "old": "winTrumpet",
+    "new": "winTrumpetClips",
+    "line": 94
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceComplete.cs",
+    "member": "CakeRaceComplete.OnAnimationEvent(Spine.AnimationState,int,Spine.Event)",
+    "old": "gameObject",
+    "new": "confetti",
+    "line": 100
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceComplete.cs",
+    "member": "CakeRaceComplete.OnAnimationEvent(Spine.AnimationState,int,Spine.Event)",
+    "old": "gameObject2",
+    "new": "confetti",
+    "line": 108
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceComplete.cs",
+    "member": "CakeRaceComplete.OnScoreAnimationEvent(Spine.AnimationState,int,Spine.Event)",
+    "old": "num",
+    "new": "scoreRange",
+    "line": 193
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceComplete.cs",
+    "member": "CakeRaceComplete.OnScoreAnimationEvent(Spine.AnimationState,int,Spine.Event)",
+    "old": "num2",
+    "new": "scoreCenter",
+    "line": 194
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceComplete.cs",
+    "member": "CakeRaceComplete.OnScoreAnimationEvent(Spine.AnimationState,int,Spine.Event)",
+    "old": "num3",
+    "new": "scoreOffset",
+    "line": 195
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceComplete.cs",
+    "member": "CakeRaceComplete.SpawnReward()",
+    "old": "go",
+    "new": "crate",
+    "line": 216
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceHUD.cs",
+    "member": "CakeRaceHUD.OnEnable()",
+    "old": "cakeRaceMode",
+    "new": "mode",
+    "line": 29
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceHUD.cs",
+    "member": "CakeRaceHUD.OnEnable()",
+    "old": "cakeRaceMode2",
+    "new": "eventSource",
+    "line": 31
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceHUD.cs",
+    "member": "CakeRaceHUD.InitTimeBombAnimations()",
+    "old": "seconds",
+    "new": "intermediateDelay",
+    "line": 86
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceHUD.cs",
+    "member": "CakeRaceHUD.InitTimeBombAnimations()",
+    "old": "seconds2",
+    "new": "criticalDelay",
+    "line": 91
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceHUD.cs",
+    "member": "CakeRaceHUD.GetPlayerName(string)",
+    "old": "result",
+    "new": "displayName",
+    "line": 100
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceHUD.cs",
+    "member": "CakeRaceHUD.GetPlayerName(string)",
+    "old": "array",
+    "new": "nameParts",
+    "line": 105
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceHUD.cs",
+    "member": "CakeRaceHUD.PlayOpponentReplay()",
+    "old": "num",
+    "new": "timeLeftHundredths",
+    "line": 138
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceHUD.cs",
+    "member": "CakeRaceHUD.SetTimeBombMode(TimerMode,bool,bool)",
+    "old": "text",
+    "new": "animationName",
+    "line": 159
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceHUD.cs",
+    "member": "CakeRaceHUD.OnDisable()",
+    "old": "cakeRaceMode",
+    "new": "mode",
+    "line": 178
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceHUD.cs",
+    "member": "CakeRaceHUD.OnDisable()",
+    "old": "cakeRaceMode2",
+    "new": "eventSource",
+    "line": 180
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceHUD.cs",
+    "member": "CakeRaceHUD.SetTimerLabel(float)",
+    "old": "num",
+    "new": "minutes",
+    "line": 214
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceHUD.cs",
+    "member": "CakeRaceHUD.SetTimerLabel(float)",
+    "old": "num2",
+    "new": "seconds",
+    "line": 215
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceHUD.cs",
+    "member": "CakeRaceHUD.SetTimerLabel(float)",
+    "old": "num3",
+    "new": "hundredths",
+    "line": 216
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceHUD.cs",
+    "member": "CakeRaceHUD.OnUIEvent(UIEvent)",
+    "old": "type",
+    "new": "eventType",
+    "line": 233
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceKingsFavorite.cs",
+    "member": "CakeRaceKingsFavorite.Start()",
+    "old": "instance",
+    "new": "playFabManager",
+    "line": 16
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.Awake()",
+    "old": "transform",
+    "new": "homeButtonTransform",
+    "line": 53
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.OnEnable()",
+    "old": "active",
+    "new": "infoVisible",
+    "line": 121
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.OnEnable()",
+    "old": "transform",
+    "new": "lockIcon",
+    "line": 134
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.OnEnable()",
+    "old": "transform2",
+    "new": "newContentTag",
+    "line": 146
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.InitSeasonTracks()",
+    "old": "config",
+    "new": "weeklyTracksConfig",
+    "line": 177
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.InitSeasonTracks()",
+    "old": "collection",
+    "new": "trackIdentifiers",
+    "line": 183
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.InitSeasonTracks()",
+    "old": "value",
+    "new": "tracks",
+    "line": 187
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.SetLockScreen(bool,string,bool)",
+    "old": "componentsInChildren",
+    "new": "textMeshes",
+    "line": 229
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.UpdateCupIcon()",
+    "old": "num",
+    "new": "cupOffset",
+    "line": 240
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.GetSeasonIndexForWeek(int)",
+    "old": "index",
+    "new": "seasonIndex",
+    "line": 321
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.TryToUnlockCakeRaceLockScreen()",
+    "old": "value",
+    "new": "version",
+    "line": 406
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.GetCupIndexFromPlayerLevel()",
+    "old": "num",
+    "new": "lowestCup",
+    "line": 417
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.GetCupIndexFromPlayerLevel()",
+    "old": "valueKey",
+    "new": "cupRequirementKey",
+    "line": 423
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.RewardLocalSeasonWins()",
+    "old": "int3",
+    "new": "coinsWon",
+    "line": 519
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.WaitPopUpAndRewardLocalWins()",
+    "old": "wfs",
+    "new": "waitInterval",
+    "line": 562
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.GetSeasonSnoutCoinReward(int,int)",
+    "old": "num",
+    "new": "cupMultiplierPercent",
+    "line": 689
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.GetSeasonSnoutCoinReward(int,int)",
+    "old": "config",
+    "new": "snoutRewardsConfig",
+    "line": 694
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.GetSeasonSnoutCoinReward(int,int)",
+    "old": "num2",
+    "new": "coinReward",
+    "line": 695
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.GetSeasonSnoutCoinReward(int,int)",
+    "old": "num3",
+    "new": "rewardKeyIndex",
+    "line": 698
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.GetSeasonSnoutCoinReward(int,int)",
+    "old": "num4",
+    "new": "smallestRankLimit",
+    "line": 699
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.GetSeasonSnoutCoinReward(int,int)",
+    "old": "num5",
+    "new": "rankLimit",
+    "line": 702
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.GetSeasonCrateReward(int,int)",
+    "old": "result",
+    "new": "crateType",
+    "line": 723
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.StartRace()",
+    "old": "value",
+    "new": "firstPlayedDay",
+    "line": 828
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.StartRace()",
+    "old": "timeSpan",
+    "new": "daysSinceFirstPlay",
+    "line": 837
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.StartRace()",
+    "old": "value2",
+    "new": "lastPlayedDay",
+    "line": 838
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.StartRace()",
+    "old": "num",
+    "new": "daysPlayed",
+    "line": 844
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.OnReplayFetched(string)",
+    "old": "cakeRaceReplay",
+    "new": "replay",
+    "line": 922
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.OnWinCountSuccess(PlayFabRest.PlayerStatisticsResult)",
+    "old": "value",
+    "new": "statisticName",
+    "line": 1082
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.OnWinCountSuccess(PlayFabRest.PlayerStatisticsResult)",
+    "old": "statisticValue",
+    "new": "statistic",
+    "line": 1083
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.UpdateDaysLeft()",
+    "old": "arg",
+    "new": "daysLeft",
+    "line": 1120
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.OpenLeaderboardDialog()",
+    "old": "gameObject",
+    "new": "dialogObject",
+    "line": 1149
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.GetTrackIndex(string,bool)",
+    "old": "array",
+    "new": "trackIdentifiers",
+    "line": 1163
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.ShowNotice(string)",
+    "old": "startRace",
+    "new": "startRaceButton",
+    "line": 1204
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.ShowNotice(string)",
+    "old": "scale",
+    "new": "noticeScale",
+    "line": 1209
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.InitGameMode()",
+    "old": "num",
+    "new": "gridWidth",
+    "line": 111
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.InitParts()",
+    "old": "flag",
+    "new": "hasTimeBomb",
+    "line": 163
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.InitParts()",
+    "old": "flag2",
+    "new": "hasFavorite",
+    "line": 164
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.InitParts()",
+    "old": "partCount2",
+    "new": "timeBombPart",
+    "line": 179
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.InitParts()",
+    "old": "partCount3",
+    "new": "favoritePart",
+    "line": 186
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.OnDataLoadedDone()",
+    "old": "array",
+    "new": "partBoxes",
+    "line": 195
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.SetGameState(LevelManager.GameState,LevelManager.GameState)",
+    "old": "gameState",
+    "new": "previousState",
+    "line": 260
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.SetGameState(LevelManager.GameState,LevelManager.GameState)",
+    "old": "num",
+    "new": "tutorialPromotionCount",
+    "line": 274
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.SetGameState(LevelManager.GameState,LevelManager.GameState)",
+    "old": "bool2",
+    "new": "permanentBlueprint",
+    "line": 284
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.SetGameState(LevelManager.GameState,LevelManager.GameState)",
+    "old": "num3",
+    "new": "mechanicPromotionCount",
+    "line": 291
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.SetGameState(LevelManager.GameState,LevelManager.GameState)",
+    "old": "num4",
+    "new": "lastPromotionTicks",
+    "line": 292
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.SetGameState(LevelManager.GameState,LevelManager.GameState)",
+    "old": "value",
+    "new": "lastPromotionTime",
+    "line": 293
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.SetGameState(LevelManager.GameState,LevelManager.GameState)",
+    "old": "array",
+    "new": "pointLights",
+    "line": 329
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.HandleUIEvent(UIEvent)",
+    "old": "type",
+    "new": "eventType",
+    "line": 486
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.HasKingsFavoritePart()",
+    "old": "basePart",
+    "new": "part",
+    "line": 569
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.EndRace(int,bool)",
+    "old": "num",
+    "new": "totalWins",
+    "line": 600
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.EndRace(int,bool)",
+    "old": "text",
+    "new": "replayString",
+    "line": 613
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.EndRace(int,bool)",
+    "old": "num2",
+    "new": "totalLosses",
+    "line": 617
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.EndRace(int,bool)",
+    "old": "key2",
+    "new": "seasonWinsKey",
+    "line": 619
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.EndRace(int,bool)",
+    "old": "key3",
+    "new": "seasonLossesKey",
+    "line": 620
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.EndRace(int,bool)",
+    "old": "num3",
+    "new": "seasonWins",
+    "line": 621
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.EndRace(int,bool)",
+    "old": "num4",
+    "new": "seasonLosses",
+    "line": 622
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.IsPersonalBest(int,int)",
+    "old": "num",
+    "new": "bestScore",
+    "line": 640
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.ShowTimeBombParticles()",
+    "old": "basePart",
+    "new": "timeBombPart",
+    "line": 724
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.ShowTimeBombParticles()",
+    "old": "flag",
+    "new": "cameraLeftOfBomb",
+    "line": 725
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.ShowTimeBombParticles()",
+    "old": "b",
+    "new": "particleOffset",
+    "line": 726
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.ShowTimeBombParticles()",
+    "old": "euler",
+    "new": "particleRotation",
+    "line": 727
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.ShowTimeBombParticles()",
+    "old": "gameObject",
+    "new": "particles",
+    "line": 728
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.RewardCrate(int)",
+    "old": "array",
+    "new": "crateChoices",
+    "line": 738
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.RewardCrate(int)",
+    "old": "num",
+    "new": "crateIndex",
+    "line": 742
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.RewardCrate(int)",
+    "old": "num2",
+    "new": "crateTypeValue",
+    "line": 743
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.CreateCakes()",
+    "old": "component",
+    "new": "cake",
+    "line": 779
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.FindCakeRaceInfo(int)",
+    "old": "trackCount2",
+    "new": "specialTrackCount",
+    "line": 843
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.CreatePreview()",
+    "old": "list",
+    "new": "previewPoints",
+    "line": 878
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.CreatePreview()",
+    "old": "a",
+    "new": "gridWidth",
+    "line": 891
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.CreatePreview()",
+    "old": "num",
+    "new": "gridHeight",
+    "line": 892
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceReplayEntry.cs",
+    "member": "CakeRaceReplayEntry.Awake()",
+    "old": "transform",
+    "new": "found",
+    "line": 8
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceReplayEntry.cs",
+    "member": "CakeRaceReplayEntry.Awake()",
+    "old": "name",
+    "new": "cakeName",
+    "line": 29
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceReplayEntry.cs",
+    "member": "CakeRaceReplayEntry.Awake()",
+    "old": "transform2",
+    "new": "cakeTransform",
+    "line": 30
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceReplayEntry.cs",
+    "member": "CakeRaceReplayEntry.SetInfo(int,CakeRaceReplay)",
+    "old": "num",
+    "new": "collectedCakeCount",
+    "line": 52
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceTutorial.cs",
+    "member": "CakeRaceTutorial.Awake()",
+    "old": "go",
+    "new": "pointerObject",
+    "line": 50
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceTutorial.cs",
+    "member": "CakeRaceTutorial.Awake()",
+    "old": "gameObject",
+    "new": "clickObject",
+    "line": 53
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceTutorial.cs",
+    "member": "CakeRaceTutorial.CreateStartTutorial()",
+    "old": "list",
+    "new": "waypoints",
+    "line": 130
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceTutorial.cs",
+    "member": "CakeRaceTutorial.CreateLootCrateTutorial(Transform)",
+    "old": "list",
+    "new": "waypoints",
+    "line": 146
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceTutorial.cs",
+    "member": "CakeRaceTutorial.CreateOpeningTutorial(Transform)",
+    "old": "list",
+    "new": "waypoints",
+    "line": 162
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceTutorialBook.cs",
+    "member": "CakeRaceTutorialBook.Awake()",
+    "old": "list",
+    "new": "pages",
+    "line": 13
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceTutorialBook.cs",
+    "member": "CakeRaceTutorialBook.Awake()",
+    "old": "tutorialBookPrefab",
+    "new": "bookPrefab",
+    "line": 21
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceTutorialBook.cs",
+    "member": "CakeRaceTutorialBook.Awake()",
+    "old": "item",
+    "new": "nextPage",
+    "line": 22
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingPig.cs",
+    "member": "KingPig.Update()",
+    "old": "camera",
+    "new": "guiCamera",
+    "line": 91
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingPig.cs",
+    "member": "KingPig.Update()",
+    "old": "a",
+    "new": "mouseWorldPosition",
+    "line": 96
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingPig.cs",
+    "member": "KingPig.Update()",
+    "old": "num",
+    "new": "wanderPulse",
+    "line": 102
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingPig.cs",
+    "member": "KingPig.Update()",
+    "old": "num2",
+    "new": "noiseX",
+    "line": 104
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingPig.cs",
+    "member": "KingPig.Update()",
+    "old": "num3",
+    "new": "noiseY",
+    "line": 105
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingPig.cs",
+    "member": "KingPig.Update()",
+    "old": "flag",
+    "new": "blinked",
+    "line": 114
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingPig.cs",
+    "member": "KingPig.Update()",
+    "old": "expression",
+    "new": "nextExpression",
+    "line": 126
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingPig.cs",
+    "member": "KingPig.Update()",
+    "old": "num4",
+    "new": "starsTime",
+    "line": 136
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingPig.cs",
+    "member": "KingPig.SelectExpression()",
+    "old": "result",
+    "new": "expression",
+    "line": 158
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingPig.cs",
+    "member": "KingPig.SelectExpression()",
+    "old": "num",
+    "new": "fearSpeed",
+    "line": 161
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingPig.cs",
+    "member": "KingPig.SelectExpression()",
+    "old": "num2",
+    "new": "fallSpeed",
+    "line": 166
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingPig.cs",
+    "member": "KingPig.SetExpression(Pig.Expressions)",
+    "old": "array",
+    "new": "expressionAudio",
+    "line": 211
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingPig.cs",
+    "member": "KingPig.SetExpression(Pig.Expressions)",
+    "old": "text",
+    "new": "animationName",
+    "line": 221
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingPigFeedButton.cs",
+    "member": "KingPigFeedButton.CheckWiggle()",
+    "old": "bool2",
+    "new": "kingPigVisited",
+    "line": 31
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingPigFeedButton.cs",
+    "member": "KingPigFeedButton.CurrentDessertCount()",
+    "old": "num",
+    "new": "dessertCount",
+    "line": 56
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingPigFeedButton.cs",
+    "member": "KingPigFeedButton.Wiggle()",
+    "old": "gameObject",
+    "new": "newTagObject",
+    "line": 68
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingPigMouth.cs",
+    "member": "KingPigMouth.OnTriggerEnter(Collider)",
+    "old": "component",
+    "new": "food",
+    "line": 16
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingsFavoriteBubble.cs",
+    "member": "KingsFavoriteBubble.Start()",
+    "old": "instance",
+    "new": "favorite",
+    "line": 16
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingsFavoriteBubble.cs",
+    "member": "KingsFavoriteBubble.OnDestroy()",
+    "old": "instance",
+    "new": "favorite",
+    "line": 25
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingsFavoriteBubble.cs",
+    "member": "KingsFavoriteBubble.ShowCurrentFavoritePart()",
+    "old": "gameObject",
+    "new": "partIcon",
+    "line": 43
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingsFavoriteBubble.cs",
+    "member": "KingsFavoriteBubble.ShowCurrentFavoritePart()",
+    "old": "gameObject2",
+    "new": "tierBackground",
+    "line": 46
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingsFavoriteDialog.cs",
+    "member": "KingsFavoriteDialog.Awake()",
+    "old": "componentsInChildren",
+    "new": "textMeshes",
+    "line": 8
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingsFavoriteDialog.cs",
+    "member": "KingsFavoriteDialog.Awake()",
+    "old": "component",
+    "new": "localizer",
+    "line": 11
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingsFavoriteDialog.cs",
+    "member": "KingsFavoriteDialog.Awake()",
+    "old": "value",
+    "new": "bonusMultiplier",
+    "line": 16
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingsFavoriteDialog.cs",
+    "member": "KingsFavoriteDialog.Awake()",
+    "old": "num",
+    "new": "bonusPercent",
+    "line": 17
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingsFavoriteDialog.cs",
+    "member": "KingsFavoriteDialog.UpdatePart()",
+    "old": "gameObject",
+    "new": "partIcon",
+    "line": 66
+  }
+]
