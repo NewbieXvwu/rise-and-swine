@@ -33,6 +33,9 @@ jobs:
       - name: Name checker self-test
         run: dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --self-test
 
+      - name: Formatter proof self-test
+        run: dotnet run --project tools/format/SourceProof/SourceProof.csproj -c Release -- self-test
+
       - name: Check the workflows with actionlint
         shell: bash
         run: |

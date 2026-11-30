@@ -5,6 +5,11 @@ Usage:
   python3 -I tools/format/run_format.py --bee DAG_DIR --unity-project DIR --work DIR \
       [--only PREFIX ...] -- whitespace
   python3 -I tools/format/run_format.py ... -- style --diagnostics IDE0003 --severity info
+  python3 -I tools/format/run_format.py ... -- style --diagnostics IDE0002 --severity hidden
+
+`--severity` is the lowest severity that is fixed. IDE0003 is a suggestion
+(info) through .editorconfig; IDE0002 defaults to hidden, and at `info` it
+changes nothing without saying so.
 
 `dotnet format` needs a project. Unity's generated .csproj files are not in
 Git, so this builds a temporary SDK project per Unity assembly from the Bee
@@ -37,6 +42,8 @@ sys.dont_write_bytecode = True
 import first_party_files  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+PROOF_PROJECT = os.path.join(ROOT, "tools", "format", "SourceProof", "SourceProof.csproj")
+PROOF_DLL = os.path.join(ROOT, "tools", "format", "SourceProof", "bin", "Release", "net8.0", "SourceProof.dll")
 DOTNET_ENV = {
     "DOTNET_NOLOGO": "1",
     "DOTNET_CLI_TELEMETRY_OPTOUT": "1",
@@ -219,6 +226,19 @@ def tool_projects():
     return projects
 
 
+def check_vendored_list(dotnet, env, first_party, excluded):
+    """first_party_files.py and Roslyn read the same vendored list from .editorconfig."""
+    subprocess.run([dotnet, "build", PROOF_PROJECT, "-c", "Release", "-v", "q", "--nologo"],
+                   cwd=ROOT, env=env, check=True, capture_output=True)
+    candidates = first_party + [path for path, _ in excluded]
+    roslyn = set(subprocess.run([dotnet, PROOF_DLL, "generated", "--root", ROOT, *candidates],
+                                cwd=ROOT, env=env, capture_output=True, text=True, check=True).stdout.split())
+    ours = {path for path, reason in excluded if reason.startswith("vendored")}
+    if roslyn != ours:
+        sys.exit("run_format.py: first_party_files.py and Roslyn read .editorconfig differently:\n  "
+                 + "\n  ".join(sorted(f"{p} (Roslyn: {'vendored' if p in roslyn else 'ours'})" for p in roslyn ^ ours)))
+
+
 def main():
     argv = sys.argv[1:]
     if "--" not in argv:
@@ -237,7 +257,10 @@ def main():
         sys.exit("run_format.py: --work must be outside the repository")
     unity_project = os.path.abspath(args.unity_project)
 
-    first_party, _ = first_party_files.classify(ROOT)
+    first_party, excluded = first_party_files.classify(ROOT)
+    dotnet = find_dotnet()
+    env = dict(os.environ, **DOTNET_ENV)
+    check_vendored_list(dotnet, env, first_party, excluded)
     wanted = [p for p in first_party if not args.only or p.startswith(tuple(args.only))]
     wanted_set = set(wanted)
 
@@ -275,8 +298,6 @@ def main():
         with open(os.path.join(ROOT, path), "rb") as f:
             originals[path] = f.read()
 
-    dotnet = find_dotnet()
-    env = dict(os.environ, **DOTNET_ENV)
     failed = False
     for project, include in projects:
         print(f"{os.path.basename(project)}: {len(include)} files", flush=True)
@@ -285,17 +306,22 @@ def main():
         if subprocess.run(command, cwd=ROOT, env=env).returncode != 0:
             failed = True
 
-    if format_args[:1] == ["whitespace"]:
-        for path, before in originals.items():
-            full = os.path.join(ROOT, path)
-            with open(full, "rb") as f:
-                after = f.read()
-            if after != before:
-                kept = keep_line_structure(before, after)
-                if kept != after:
-                    print(f"{path}: kept the original line breaks and line terminators")
-                    with open(full, "wb") as f:
-                        f.write(kept)
+    changed = 0
+    for path, before in originals.items():
+        full = os.path.join(ROOT, path)
+        with open(full, "rb") as f:
+            after = f.read()
+        if after != before and format_args[:1] == ["whitespace"]:
+            kept = keep_line_structure(before, after)
+            if kept != after:
+                print(f"{path}: kept the original line breaks and line terminators")
+                with open(full, "wb") as f:
+                    f.write(kept)
+                after = kept
+        changed += after != before
+    # dotnet format skips diagnostics below --severity without a message, so
+    # an empty pass is reported instead of looking like success.
+    print(f"{changed} of {len(originals)} files changed.")
     return 1 if failed else 0
 
 

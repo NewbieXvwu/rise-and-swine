@@ -7,11 +7,13 @@ using Mono.Cecil.Cil;
 namespace SourceProof;
 
 // Compares two builds of one assembly as normalized text: declarations,
-// signatures, attributes, constants, field data, resources and every method
-// body (locals, instructions with their operands resolved to names, branch
-// targets and exception regions). The module version ID, the debug directory
-// and the symbols are not read, so build identity and source paths do not
-// count as differences.
+// signatures, attributes, constants, field data, marshalling, P/Invoke and
+// security metadata, resources and every method body (locals, instructions
+// with their operands resolved to names, branch targets and exception
+// regions). Every type is written with the assembly or module it comes from,
+// so a call that moves to an identically named type in another assembly is a
+// difference. The module version ID, the debug directory and the symbols are
+// not read, so build identity and source paths do not count as differences.
 internal static class IlProof
 {
 	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search)
@@ -25,20 +27,10 @@ internal static class IlProof
 			File.WriteAllLines(Path.Combine(dumpDir, name + ".base.il.txt"), a);
 			File.WriteAllLines(Path.Combine(dumpDir, name + ".head.il.txt"), b);
 		}
-		var count = Math.Min(a.Count, b.Count);
-		for (var i = 0; i < count; i++)
+		var difference = FirstDifference(a, b);
+		if (difference != null)
 		{
-			if (a[i] != b[i])
-			{
-				Console.WriteLine($"{Path.GetFileName(basePath)}: first difference at dump line {i + 1}");
-				Console.WriteLine($"  base: {a[i]}");
-				Console.WriteLine($"  head: {b[i]}");
-				return 1;
-			}
-		}
-		if (a.Count != b.Count)
-		{
-			Console.WriteLine($"{Path.GetFileName(basePath)}: dump length changed from {a.Count} to {b.Count} lines");
+			Console.WriteLine($"{Path.GetFileName(basePath)}: {difference}");
 			return 1;
 		}
 		var methods = a.Count(l => l.StartsWith("  method ", StringComparison.Ordinal));
@@ -47,27 +39,47 @@ internal static class IlProof
 		return 0;
 	}
 
-	private static List<string> Dump(string path, List<string> search)
+	public static string? FirstDifference(List<string> a, List<string> b)
 	{
-		var lines = new List<string>();
+		var count = Math.Min(a.Count, b.Count);
+		for (var i = 0; i < count; i++)
+		{
+			if (a[i] != b[i])
+				return $"first difference at dump line {i + 1}\n  base: {a[i]}\n  head: {b[i]}";
+		}
+		return a.Count == b.Count ? null : $"dump length changed from {a.Count} to {b.Count} lines";
+	}
+
+	public static List<string> Dump(string path, List<string> search)
+	{
 		using var resolver = new DefaultAssemblyResolver();
 		foreach (var directory in search)
 			resolver.AddSearchDirectory(directory);
 		var parameters = new ReaderParameters { ReadSymbols = false, ReadingMode = ReadingMode.Immediate, AssemblyResolver = resolver };
 		using var assembly = AssemblyDefinition.ReadAssembly(path, parameters);
+		var lines = new List<string>();
 		var module = assembly.MainModule;
-		lines.Add($"assembly {assembly.FullName}");
+		lines.Add($"assembly {assembly.FullName} {assembly.Name.Attributes} {assembly.Name.HashAlgorithm}");
 		lines.Add($"module {module.Name} {module.Kind} {module.Architecture} {module.Attributes} {module.Characteristics} {module.RuntimeVersion}");
 		AddAttributes(lines, "", assembly);
+		AddSecurity(lines, "", assembly);
 		AddAttributes(lines, "", module);
 		foreach (var reference in module.AssemblyReferences)
-			lines.Add($"assemblyref {reference.FullName}");
+			lines.Add($"assemblyref {reference.FullName} {reference.Attributes}");
 		foreach (var reference in module.ModuleReferences)
 			lines.Add($"moduleref {reference.Name}");
+		foreach (var exported in module.ExportedTypes)
+			lines.Add($"exported {exported.FullName} {exported.Attributes} from {Scope(exported.Scope)}");
 		foreach (var resource in module.Resources)
 		{
-			var hash = resource is EmbeddedResource embedded ? Convert.ToHexString(SHA256.HashData(embedded.GetResourceData())) : "";
-			lines.Add($"resource {resource.Name} {resource.ResourceType} {resource.Attributes} {hash}");
+			var detail = resource switch
+			{
+				EmbeddedResource embedded => Convert.ToHexString(SHA256.HashData(embedded.GetResourceData())),
+				LinkedResource linked => "file " + linked.File,
+				AssemblyLinkedResource linked => "assembly " + linked.Assembly.FullName,
+				_ => "",
+			};
+			lines.Add($"resource {resource.Name} {resource.ResourceType} {resource.Attributes} {detail}");
 		}
 		foreach (var type in module.GetTypes())
 			AddType(lines, type);
@@ -76,52 +88,61 @@ internal static class IlProof
 
 	private static void AddType(List<string> lines, TypeDefinition type)
 	{
-		lines.Add($"type {type.FullName} {type.Attributes} base={type.BaseType?.FullName} pack={type.PackingSize} size={type.ClassSize}");
+		lines.Add($"type {Name(type)} {type.Attributes} base={(type.BaseType == null ? "-" : Name(type.BaseType))} pack={type.PackingSize} size={type.ClassSize}");
 		AddGenericParameters(lines, "  ", type);
 		foreach (var implementation in type.Interfaces)
 		{
-			lines.Add($"  implements {implementation.InterfaceType.FullName}");
+			lines.Add($"  implements {Name(implementation.InterfaceType)}");
 			AddAttributes(lines, "    ", implementation);
 		}
 		AddAttributes(lines, "  ", type);
+		AddSecurity(lines, "  ", type);
 		foreach (var field in type.Fields)
 		{
 			var constant = field.HasConstant ? " = " + Value(field.Constant) : "";
 			var data = field.InitialValue is { Length: > 0 } initial ? " data=" + Convert.ToHexString(initial) : "";
 			var offset = field.HasLayoutInfo ? $" offset={field.Offset}" : "";
-			lines.Add($"  field {field.Attributes} {field.FieldType.FullName} {field.Name}{constant}{data}{offset}");
+			var rva = field.RVA != 0 ? " rva" : "";
+			lines.Add($"  field {field.Attributes} {Name(field.FieldType)} {field.Name}{constant}{data}{offset}{rva}{Marshal(field)}");
 			AddAttributes(lines, "    ", field);
 		}
 		foreach (var property in type.Properties)
 		{
-			lines.Add($"  property {property.Attributes} {property.PropertyType.FullName} {property.Name} get={property.GetMethod?.Name} set={property.SetMethod?.Name}"
+			var parameters = string.Join(", ", property.Parameters.Select(p => Name(p.ParameterType)));
+			lines.Add($"  property {property.Attributes} {(property.HasThis ? "instance " : "")}{Name(property.PropertyType)} {property.Name}[{parameters}] "
+				+ $"get={Short(property.GetMethod)} set={Short(property.SetMethod)} other=[{string.Join(", ", property.OtherMethods.Select(Short))}]"
 				+ (property.HasConstant ? " = " + Value(property.Constant) : ""));
 			AddAttributes(lines, "    ", property);
 		}
 		foreach (var e in type.Events)
 		{
-			lines.Add($"  event {e.Attributes} {e.EventType.FullName} {e.Name} add={e.AddMethod?.Name} remove={e.RemoveMethod?.Name} raise={e.InvokeMethod?.Name}");
+			lines.Add($"  event {e.Attributes} {Name(e.EventType)} {e.Name} add={Short(e.AddMethod)} remove={Short(e.RemoveMethod)} "
+				+ $"raise={Short(e.InvokeMethod)} other=[{string.Join(", ", e.OtherMethods.Select(Short))}]");
 			AddAttributes(lines, "    ", e);
 		}
 		foreach (var method in type.Methods)
 			AddMethod(lines, method);
 	}
 
+	private static string Short(MethodReference? method) => method == null ? "-" : Name(method);
+
 	private static void AddMethod(List<string> lines, MethodDefinition method)
 	{
-		lines.Add($"  method {method.Attributes} {method.ImplAttributes} {method.SemanticsAttributes} {method.FullName}");
+		lines.Add($"  method {method.Attributes} {method.ImplAttributes} {method.SemanticsAttributes} {Name(method)}");
 		if (method.HasPInvokeInfo)
 			lines.Add($"    pinvoke {method.PInvokeInfo.Module.Name} {method.PInvokeInfo.EntryPoint} {method.PInvokeInfo.Attributes}");
 		AddGenericParameters(lines, "    ", method);
 		foreach (var overridden in method.Overrides)
-			lines.Add($"    overrides {overridden.FullName}");
+			lines.Add($"    overrides {Name(overridden)}");
 		AddAttributes(lines, "    ", method);
-		lines.Add($"    return {method.MethodReturnType.Attributes}");
+		AddSecurity(lines, "    ", method);
+		lines.Add($"    return {method.MethodReturnType.Attributes}{Marshal(method.MethodReturnType)}"
+			+ (method.MethodReturnType.HasConstant ? " = " + Value(method.MethodReturnType.Constant) : ""));
 		AddAttributes(lines, "      ", method.MethodReturnType);
 		foreach (var parameter in method.Parameters)
 		{
-			lines.Add($"    param {parameter.Index} {parameter.Attributes} {parameter.ParameterType.FullName} {parameter.Name}"
-				+ (parameter.HasConstant ? " = " + Value(parameter.Constant) : ""));
+			lines.Add($"    param {parameter.Index} {parameter.Attributes} {Name(parameter.ParameterType)} {parameter.Name}"
+				+ (parameter.HasConstant ? " = " + Value(parameter.Constant) : "") + Marshal(parameter));
 			AddAttributes(lines, "      ", parameter);
 		}
 		if (!method.HasBody)
@@ -129,13 +150,14 @@ internal static class IlProof
 		var body = method.Body;
 		lines.Add($"    body maxstack={body.MaxStackSize} initlocals={body.InitLocals} size={body.CodeSize}");
 		foreach (var local in body.Variables)
-			lines.Add($"      local {local.Index} {local.VariableType.FullName}");
+			lines.Add($"      local {local.Index} {Name(local.VariableType)}");
 		foreach (var instruction in body.Instructions)
 			lines.Add($"      IL_{instruction.Offset:x4} {instruction.OpCode.Name}{Operand(instruction.Operand)}");
 		foreach (var handler in body.ExceptionHandlers)
 		{
 			lines.Add($"      handler {handler.HandlerType} try={Label(handler.TryStart)}..{Label(handler.TryEnd)} "
-				+ $"handler={Label(handler.HandlerStart)}..{Label(handler.HandlerEnd)} filter={Label(handler.FilterStart)} catch={handler.CatchType?.FullName}");
+				+ $"handler={Label(handler.HandlerStart)}..{Label(handler.HandlerEnd)} filter={Label(handler.FilterStart)} "
+				+ $"catch={(handler.CatchType == null ? "-" : Name(handler.CatchType))}");
 		}
 	}
 
@@ -148,18 +170,100 @@ internal static class IlProof
 		Instruction[] targets => " (" + string.Join(", ", targets.Select(Label)) + ")",
 		VariableDefinition local => $" V_{local.Index}",
 		ParameterDefinition parameter => $" A_{parameter.Index}",
-		CallSite site => $" callsite {site.FullName}",
-		MemberReference member => " " + member.FullName,
+		CallSite site => $" callsite {site.CallingConvention} {(site.HasThis ? "instance " : "")}{Name(site.ReturnType)}({string.Join(", ", site.Parameters.Select(p => Name(p.ParameterType)))})",
+		TypeReference type => " " + Name(type),
+		MethodReference method => " " + Name(method),
+		FieldReference field => " " + Name(field),
 		_ => " " + Value(operand),
 	};
+
+	// Where a type comes from: its assembly (with version and key), a module of
+	// this assembly, or "this" for the module being dumped.
+	private static string Scope(IMetadataScope? scope) => scope switch
+	{
+		AssemblyNameReference assembly => assembly.FullName,
+		ModuleDefinition => "this",
+		ModuleReference module => "module " + module.Name,
+		null => "?",
+		_ => scope.Name,
+	};
+
+	public static string Name(TypeReference type) => type switch
+	{
+		GenericInstanceType generic => Name(generic.ElementType) + "<" + string.Join(", ", generic.GenericArguments.Select(Name)) + ">",
+		ArrayType array => Name(array.ElementType) + "[" + string.Join(",", array.Dimensions.Select(d => d.ToString())) + "]",
+		ByReferenceType byRef => Name(byRef.ElementType) + "&",
+		PointerType pointer => Name(pointer.ElementType) + "*",
+		PinnedType pinned => Name(pinned.ElementType) + " pinned",
+		SentinelType sentinel => Name(sentinel.ElementType) + " sentinel",
+		RequiredModifierType required => $"{Name(required.ElementType)} modreq({Name(required.ModifierType)})",
+		OptionalModifierType optional => $"{Name(optional.ElementType)} modopt({Name(optional.ModifierType)})",
+		FunctionPointerType function => $"method {function.CallingConvention} {Name(function.ReturnType)}*({string.Join(", ", function.Parameters.Select(p => Name(p.ParameterType)))})",
+		GenericParameter parameter => (parameter.Type == GenericParameterType.Method ? "!!" : "!") + parameter.Position.ToString(CultureInfo.InvariantCulture),
+		_ when type.DeclaringType != null => Name(type.DeclaringType) + "/" + type.Name,
+		_ => $"[{Scope(type.Scope)}]{type.FullName}",
+	};
+
+	public static string Name(MethodReference method)
+	{
+		var builder = new StringBuilder();
+		builder.Append(method.CallingConvention).Append(' ');
+		if (method.HasThis)
+			builder.Append(method.ExplicitThis ? "instance explicit " : "instance ");
+		builder.Append(Name(method.ReturnType)).Append(' ').Append(Name(method.DeclaringType)).Append("::").Append(method.Name);
+		if (method is GenericInstanceMethod generic)
+			builder.Append('<').Append(string.Join(", ", generic.GenericArguments.Select(Name))).Append('>');
+		else if (method.HasGenericParameters)
+			builder.Append('`').Append(method.GenericParameters.Count);
+		builder.Append('(').Append(string.Join(", ", method.Parameters.Select(p => Name(p.ParameterType)))).Append(')');
+		return builder.ToString();
+	}
+
+	private static string Name(FieldReference field) =>
+		$"{Name(field.FieldType)} {Name(field.DeclaringType)}::{field.Name}";
+
+	private static string Marshal(IMarshalInfoProvider provider)
+	{
+		if (!provider.HasMarshalInfo)
+			return "";
+		var info = provider.MarshalInfo;
+		var detail = info switch
+		{
+			ArrayMarshalInfo array => $" element={array.ElementType} sizeParameter={array.SizeParameterIndex} size={array.Size} multiplier={array.SizeParameterMultiplier}",
+			FixedArrayMarshalInfo fixedArray => $" element={fixedArray.ElementType} size={fixedArray.Size}",
+			SafeArrayMarshalInfo safeArray => $" element={safeArray.ElementType}",
+			FixedSysStringMarshalInfo fixedString => $" size={fixedString.Size}",
+			CustomMarshalInfo custom => $" guid={custom.Guid} native={custom.UnmanagedType} type={(custom.ManagedType == null ? "-" : Name(custom.ManagedType))} cookie={custom.Cookie}",
+			_ => "",
+		};
+		return $" marshal({info.NativeType}{detail})";
+	}
+
+	private static void AddSecurity(List<string> lines, string indent, ISecurityDeclarationProvider provider)
+	{
+		if (!provider.HasSecurityDeclarations)
+			return;
+		foreach (var declaration in provider.SecurityDeclarations)
+		{
+			var blob = declaration.HasSecurityAttributes
+				? string.Join("; ", declaration.SecurityAttributes.Select(a => Name(a.AttributeType) + "("
+					+ string.Join(", ", a.Fields.Concat(a.Properties).Select(n => $"{n.Name}={Argument(n.Argument)}")) + ")"))
+				: Convert.ToHexString(declaration.GetBlob());
+			lines.Add($"{indent}security {declaration.Action} {blob}");
+		}
+	}
 
 	private static void AddGenericParameters(List<string> lines, string indent, IGenericParameterProvider provider)
 	{
 		foreach (var parameter in provider.GenericParameters)
 		{
-			var constraints = string.Join(", ", parameter.Constraints.Select(c => c.ConstraintType.FullName));
-			lines.Add($"{indent}generic {parameter.Position} {parameter.Name} {parameter.Attributes} [{constraints}]");
+			lines.Add($"{indent}generic {parameter.Position} {parameter.Name} {parameter.Attributes}");
 			AddAttributes(lines, indent + "  ", parameter);
+			foreach (var constraint in parameter.Constraints)
+			{
+				lines.Add($"{indent}  constraint {Name(constraint.ConstraintType)}");
+				AddAttributes(lines, indent + "    ", constraint);
+			}
 		}
 	}
 
@@ -170,21 +274,21 @@ internal static class IlProof
 		foreach (var attribute in provider.CustomAttributes)
 		{
 			var arguments = attribute.ConstructorArguments.Select(Argument)
-				.Concat(attribute.Fields.Select(f => $"{f.Name}={Argument(f.Argument)}"))
-				.Concat(attribute.Properties.Select(p => $"{p.Name}={Argument(p.Argument)}"));
-			lines.Add($"{indent}attribute {attribute.Constructor.FullName}({string.Join(", ", arguments)})");
+				.Concat(attribute.Fields.Select(f => $"field {f.Name}={Argument(f.Argument)}"))
+				.Concat(attribute.Properties.Select(p => $"property {p.Name}={Argument(p.Argument)}"));
+			lines.Add($"{indent}attribute {Name(attribute.Constructor)}({string.Join(", ", arguments)})");
 		}
 	}
 
 	private static string Argument(CustomAttributeArgument argument) =>
-		$"{argument.Type.FullName}:{Value(argument.Value)}";
+		$"{Name(argument.Type)}:{Value(argument.Value)}";
 
 	private static string Value(object? value) => value switch
 	{
 		null => "null",
 		string s => "\"" + Escape(s) + "\"",
 		char c => $"'{Escape(c.ToString())}'",
-		TypeReference type => "typeof(" + type.FullName + ")",
+		TypeReference type => "typeof(" + Name(type) + ")",
 		CustomAttributeArgument argument => Argument(argument),
 		CustomAttributeArgument[] array => "[" + string.Join(", ", array.Select(Argument)) + "]",
 		float f => f.ToString("R", CultureInfo.InvariantCulture) + "f" + $"({BitConverter.SingleToInt32Bits(f):x8})",

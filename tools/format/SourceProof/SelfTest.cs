@@ -1,0 +1,118 @@
+using System.Text;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+
+namespace SourceProof;
+
+// Shows that each proof catches what it must catch and accepts what a
+// whitespace pass may do. Every case is a small before/after pair.
+internal static class SelfTest
+{
+	private const string Bom = "\uFEFF";
+
+	private static readonly (string Name, string Before, string After, bool Allowed)[] TokenCases =
+	{
+		("re-indented code", "class C\n{\n    int x;\n}\n", "class C\n{\n\tint x;\n}\n", true),
+		("spacing between tokens", "class C { int x = 1+2; }\n", "class C { int x = 1 + 2; }\n", true),
+		("trailing whitespace after code", "class C { int x; }   \n", "class C { int x; }\n", true),
+		("re-indented directive", "class C\n{\n    #region R\n    #endregion\n}\n", "class C\n{\n\t#region R\n\t#endregion\n}\n", true),
+		("re-indented documentation comment", "class C\n{\n    /// <summary>x</summary>\n    int x;\n}\n", "class C\n{\n\t/// <summary>x</summary>\n\tint x;\n}\n", true),
+		("space inside a string", "class C { string s = \"a  b\"; }\n", "class C { string s = \"a b\"; }\n", false),
+		("space inside a verbatim string line", "class C { string s = @\"a\n    b\"; }\n", "class C { string s = @\"a\n\tb\"; }\n", false),
+		("comment text", "class C { } // note\n", "class C { } //  note\n", false),
+		("token in an inactive branch", "class C {\n#if NOPE\n int x = 1;\n#endif\n}\n", "class C {\n#if NOPE\n int x = 2;\n#endif\n}\n", false),
+		("whitespace in an inactive branch", "class C {\n#if NOPE\n int x = 1;\n#endif\n}\n", "class C {\n#if NOPE\n\tint x  =  1;\n#endif\n}\n", false),
+		("directive-like line of a verbatim string in an inactive branch",
+			"class C {\n#if NOPE\n string s = @\"\n# region label\n\";\n#endif\n}\n",
+			"class C {\n#if NOPE\n string s = @\"\n#region label\n\";\n#endif\n}\n", false),
+		("whitespace inside a directive", "class C {\n#if A || B\n#endif\n}\n", "class C {\n#if A||B\n#endif\n}\n", false),
+		("whitespace inside a documentation comment", "class C\n{\n\t/// <param name = \"x\"/>\n\tvoid M(int x) { }\n}\n",
+			"class C\n{\n\t/// <param name=\"x\"/>\n\tvoid M(int x) { }\n}\n", false),
+		("line joined", "class C\n{\n\tint x;\n}\n", "class C {\n\tint x;\n}\n\n", false),
+		("modifier added", "class C { void M() { } }\n", "class C { private void M() { } }\n", false),
+		("BOM removed", Bom + "class C { }\n", "class C { }\n", false),
+		("line ending changed", "class C\r\n{\r\n}\r\n", "class C\r\n{\n}\r\n", false),
+	};
+
+	public static int Run()
+	{
+		var failures = 0;
+		var options = TokenProof.Options(Array.Empty<string>());
+		foreach (var (name, before, after, allowed) in TokenCases)
+		{
+			var problem = TokenProof.Compare(Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after), options, new TokenProof.Stats());
+			var ok = allowed ? problem == null : problem != null;
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} tokens: {name}: {(problem ?? "allowed")}");
+			failures += ok ? 0 : 1;
+		}
+		failures += IlCases();
+		Console.WriteLine(failures == 0 ? "Self-test passed." : $"Self-test: {failures} cases failed.");
+		return failures == 0 ? 0 : 1;
+	}
+
+	private static int IlCases()
+	{
+		var directory = Path.Combine(Path.GetTempPath(), "sourceproof-selftest-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(directory);
+		try
+		{
+			var runtime = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+				.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
+			var search = new List<string> { directory, Path.GetDirectoryName(typeof(object).Assembly.Location)! };
+			const string library = "namespace N { public static class T { public static void M() { } } }";
+			var a = Compile(directory, "A", library, runtime);
+			var b = Compile(directory, "B", library, runtime);
+			const string client = "class U { void X() { N.T.M(); } }";
+			const string swapped = "extern alias LA; extern alias LB; class U { void W() { LA::N.T.M(); LB::N.T.M(); } void X() { {0}::N.T.M(); } void Y() { {1}::N.T.M(); } }";
+			var aliased = new[] { a.WithAliases(new[] { "LA" }), b.WithAliases(new[] { "LB" }) };
+			const string marshal = "using System.Runtime.InteropServices; static class P { [DllImport(\"x\")] static extern void F([MarshalAs(UnmanagedType.{0})] bool b); }";
+			const string pinvoke = "using System.Runtime.InteropServices; static class P { [DllImport(\"x\", CharSet = CharSet.{0})] static extern void F(string s); }";
+			var cases = new (string Name, string Before, string After, MetadataReference[] BeforeRefs, MetadataReference[] AfterRefs, bool Allowed)[]
+			{
+				("same source built twice", client, client, new[] { a }, new[] { a }, true),
+				("call moved to the same type in another assembly", client, client, new[] { a }, new[] { b }, false),
+				// Both assemblies are referenced in the same order (W uses A first),
+				// so only the call operands in X and Y differ.
+				("calls swapped between identical types in two assemblies", swapped.Replace("{0}", "LA").Replace("{1}", "LB"),
+					swapped.Replace("{0}", "LB").Replace("{1}", "LA"), aliased, aliased, false),
+				("MarshalAs I1 became Bool", marshal.Replace("{0}", "I1"), marshal.Replace("{0}", "Bool"), Array.Empty<MetadataReference>(), Array.Empty<MetadataReference>(), false),
+				("P/Invoke CharSet changed", pinvoke.Replace("{0}", "Ansi"), pinvoke.Replace("{0}", "Unicode"), Array.Empty<MetadataReference>(), Array.Empty<MetadataReference>(), false),
+				("string constant changed", "class S { string s = \"a b\"; }", "class S { string s = \"a  b\"; }", Array.Empty<MetadataReference>(), Array.Empty<MetadataReference>(), false),
+			};
+			var failures = 0;
+			var index = 0;
+			foreach (var (name, before, after, beforeRefs, afterRefs, allowed) in cases)
+			{
+				var folder = Path.Combine(directory, (index++).ToString());
+				Directory.CreateDirectory(Path.Combine(folder, "base"));
+				Directory.CreateDirectory(Path.Combine(folder, "head"));
+				Compile(Path.Combine(folder, "base"), "Client", before, runtime.Concat(beforeRefs).ToList());
+				Compile(Path.Combine(folder, "head"), "Client", after, runtime.Concat(afterRefs).ToList());
+				var difference = IlProof.FirstDifference(
+					IlProof.Dump(Path.Combine(folder, "base", "Client.dll"), search),
+					IlProof.Dump(Path.Combine(folder, "head", "Client.dll"), search));
+				var ok = allowed ? difference == null : difference != null;
+				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il: {name}: {(difference?.Replace("\n", " ") ?? "identical")}");
+				failures += ok ? 0 : 1;
+			}
+			return failures;
+		}
+		finally
+		{
+			Directory.Delete(directory, recursive: true);
+		}
+	}
+
+	private static MetadataReference Compile(string directory, string name, string source, List<MetadataReference> references)
+	{
+		var compilation = CSharpCompilation.Create(name,
+			new[] { CSharpSyntaxTree.ParseText(source) },
+			references,
+			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, deterministic: true));
+		var path = Path.Combine(directory, name + ".dll");
+		var result = compilation.Emit(path);
+		if (!result.Success)
+			throw new InvalidOperationException($"self-test source {name} does not compile: {string.Join("; ", result.Diagnostics)}");
+		return MetadataReference.CreateFromFile(path);
+	}
+}

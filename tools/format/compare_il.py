@@ -3,24 +3,31 @@
 
 Usage:
   python3 -I tools/format/compare_il.py --unity-project DIR [--dag 200b0aE] \
-      [--defines-from 200000P ...] --base REV --head REV --work DIR
+      [--player-dag 200000P] --base REV --head REV --work DIR
 
 For each first-party assembly in a Bee DAG (`200b0aE` is the Editor), the
 script runs the exact `csc` command Bee ran (from `Library/Bee/<dag>.dag.json`
 in the Unity checkout DIR, which is only read) on a copy of the response file
 whose outputs go to WORK. Both revisions are exported in turn to the same
-folder and compiled there, so source paths are equal too. `/shared` is dropped
-so no compiler server is left running. References, analyzers and source
-generators stay those of the Unity checkout, the same for both builds. Then
-`SourceProof il` compares each pair of assemblies.
+folder and compiled there, so source paths are equal too: Unity's MonoScript
+source generator compiles absolute source paths into every assembly. `/shared`
+is dropped so no compiler server is left running. References, analyzers and
+source generators stay those of the Unity checkout, the same for both builds.
+Then `SourceProof il` compares each pair of assemblies.
 
-The Editor DAG is the one Unity rebuilds on every script change; a player DAG
-is only as current as the last player build, and may list sources and
-assemblies that no longer exist. `--defines-from` therefore builds the
-Editor's inputs a second time with the define set of another DAG's response
-file for the same assembly, so player-only `#if` branches are compiled too.
-That configuration approximates the player build: its references are the
-Editor's.
+The release players use IL2CPP on macOS and iOS (MacReleaseBuild,
+IosReleaseBuild), and Unity has no compiler inputs for them until a player is
+built; the player DAG in the Unity checkout, if any, is only as current as the
+last player build and may be a Mono build. With --player-dag, the player
+assemblies (Assembly-CSharp and every asmdef a macOS or iOS player includes)
+are built two more times from the Editor's inputs with the define set of that
+DAG's Assembly-CSharp response file, which must be a macOS player's, edited
+into the release configurations: `macos-il2cpp` (ENABLE_IL2CPP instead of
+ENABLE_MONO) and `ios-il2cpp` (also iOS instead of standalone macOS platform
+symbols). The script prints every symbol the sources test with `#if` and its
+value in each configuration: only those symbols can change what compiles, and
+the table is how to check the edited define sets are right for them. The
+player configurations use the Editor's references.
 """
 import argparse
 import json
@@ -33,11 +40,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import first_party_files  # noqa: E402
-from run_format import find_dotnet  # noqa: E402
+from run_format import PROOF_DLL, PROOF_PROJECT, find_dotnet  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-PROOF_PROJECT = os.path.join(ROOT, "tools", "format", "SourceProof", "SourceProof.csproj")
-PROOF_DLL = os.path.join(ROOT, "tools", "format", "SourceProof", "bin", "Release", "net8.0", "SourceProof.dll")
 PATH_OPTIONS = ("r", "reference", "analyzer", "additionalfile", "ruleset", "analyzerconfig", "keyfile", "win32res", "resource", "link")
 
 
@@ -83,13 +88,73 @@ def is_define(arg):
     return arg.lstrip("-/").lower().startswith(("define:", "d:"))
 
 
+def define_value(arg):
+    return arg.partition(":")[2].strip('"')
+
+
 def rsp_path(unity_project, dag, name):
     return os.path.join(unity_project, "Library", "Bee", "artifacts", dag + ".dag", name + ".rsp")
 
 
-def plan(unity_project, dag, defines_from):
+# The release players (Assets/Editor/MacReleaseBuild.cs, IosReleaseBuild.cs)
+# use IL2CPP. Each configuration edits the macOS player's define set:
+# (asmdef platform name, defines removed, defines added).
+STANDALONE = {"UNITY_STANDALONE", "UNITY_STANDALONE_OSX", "PLATFORM_STANDALONE", "PLATFORM_STANDALONE_OSX",
+              "PLATFORM_SUPPORTS_MONO", "ENABLE_CLUSTER_SYNC", "ENABLE_CLUSTERINPUT"}
+PLAYERS = {
+    "macos-il2cpp": ("macOSStandalone", {"ENABLE_MONO"}, ["ENABLE_IL2CPP"]),
+    "ios-il2cpp": ("iOS", {"ENABLE_MONO"} | STANDALONE, ["ENABLE_IL2CPP", "UNITY_IOS", "UNITY_IPHONE", "PLATFORM_IOS"]),
+}
+
+
+def player_defines(unity_project, player_dag):
+    """Each player configuration's defines, from the player DAG's Assembly-CSharp.rsp."""
+    path = rsp_path(unity_project, player_dag, "Assembly-CSharp")
+    defines = [define_value(a) for a in read_rsp(path) if is_define(a)]
+    if "UNITY_STANDALONE_OSX" not in defines or any(d.startswith("UNITY_EDITOR") for d in defines):
+        sys.exit(f"compare_il.py: {path} is not a macOS player build")
+    configurations = {}
+    for name, (_, removed, added) in PLAYERS.items():
+        kept = [d for d in defines if d not in removed and d != "ENABLE_IL2CPP"]
+        configurations[name] = kept + [d for d in added if d not in kept]
+    return configurations
+
+
+def asmdefs():
+    """name -> asmdef JSON for every tracked asmdef."""
+    listed = subprocess.run(["git", "ls-files", "-z", "--", "*.asmdef"], cwd=ROOT,
+                            capture_output=True, check=True).stdout.decode("utf-8")
+    found = {}
+    for path in (p for p in listed.split("\0") if p):
+        with open(os.path.join(ROOT, path), encoding="utf-8-sig") as f:
+            data = json.load(f)
+        found[data["name"]] = data
+    return found
+
+
+def in_player(name, platform, defines, definitions):
+    """Whether Unity compiles the assembly into a player for this platform."""
+    if name == "Assembly-CSharp":
+        return True
+    data = definitions.get(name)
+    if data is None:
+        return False
+    if "TestAssemblies" in (data.get("optionalUnityReferences") or []):
+        return False
+    include = data.get("includePlatforms") or []
+    if include and platform not in include or platform in (data.get("excludePlatforms") or []):
+        return False
+    for constraint in data.get("defineConstraints") or []:
+        wanted = not constraint.startswith("!")
+        if (constraint.lstrip("!") in defines) != wanted:
+            return False
+    return True
+
+
+def plan(unity_project, dag, players):
     """(configuration, assembly name, csc node, rsp args, sources) for each first-party assembly."""
     first_party = set(first_party_files.classify(ROOT)[0])
+    definitions = asmdefs()
     jobs = []
     for name, node in sorted(csc_nodes(unity_project, dag).items()):
         args = read_rsp(rsp_path(unity_project, dag, name))
@@ -99,14 +164,28 @@ def plan(unity_project, dag, defines_from):
         if any(not os.path.isfile(os.path.join(ROOT, s)) for s in sources):
             sys.exit(f"compare_il.py: {dag}/{name}.rsp lists files this checkout does not have; "
                      "let Unity compile this revision there first")
-        jobs.append((dag, name, node, args, sources))
-        for other in defines_from:
-            other_rsp = rsp_path(unity_project, other, name)
-            if os.path.isfile(other_rsp):
-                defines = [a for a in read_rsp(other_rsp) if is_define(a)]
-                swapped = [a for a in args if not is_define(a)] + defines
-                jobs.append((f"{dag}-with-{other}-defines", name, node, swapped, sources))
+        jobs.append(("editor", name, node, args, sources))
+        for configuration, defines in players.items():
+            if in_player(name, PLAYERS[configuration][0], defines, definitions):
+                edited = [a for a in args if not is_define(a)] + ["-define:" + d for d in defines]
+                jobs.append((configuration, name, node, edited, sources))
     return jobs
+
+
+def print_symbols(jobs, dotnet):
+    """The symbols the compiled sources test, and whether Assembly-CSharp defines them in each configuration."""
+    sources = sorted({s for job in jobs for s in job[4]})
+    listed = subprocess.run([dotnet, PROOF_DLL, "symbols", "--root", ROOT, *sources],
+                            capture_output=True, text=True, check=True).stdout.split()
+    configurations = {}
+    for configuration, name, _, args, _ in jobs:
+        if name == "Assembly-CSharp":
+            configurations[configuration] = {define_value(a) for a in args if is_define(a)}
+    width = max(len(s) for s in listed + ["symbol"])
+    print("symbol".ljust(width), *configurations)
+    for symbol in listed:
+        print(symbol.ljust(width), *("yes".ljust(len(c)) if symbol in d else "-".ljust(len(c))
+                                     for c, d in configurations.items()))
 
 
 def export(rev, tree):
@@ -117,8 +196,8 @@ def export(rev, tree):
 
 
 def build(jobs, unity_project, tree, out_root):
-    for dag, name, node, args, sources in jobs:
-        out_dir = os.path.join(out_root, dag)
+    for configuration, name, node, args, sources in jobs:
+        out_dir = os.path.join(out_root, configuration)
         os.makedirs(out_dir, exist_ok=True)
         rsp = os.path.join(out_dir, name + ".rsp")
         with open(rsp, "w", encoding="utf-8") as f:
@@ -136,15 +215,14 @@ def build(jobs, unity_project, tree, out_root):
         result = subprocess.run(command, cwd=tree, env=env, capture_output=True, text=True)
         if result.returncode != 0:
             print(result.stdout[-4000:], file=sys.stderr)
-            sys.exit(f"compare_il.py: {dag}/{name} does not compile")
+            sys.exit(f"compare_il.py: {configuration}/{name} does not compile")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--unity-project", required=True)
     parser.add_argument("--dag", default="200b0aE", help="Bee DAG to rebuild (default: 200b0aE, the Editor)")
-    parser.add_argument("--defines-from", action="append", default=[],
-                        help="also build each assembly with the defines of this DAG, such as a player's")
+    parser.add_argument("--player-dag", help="macOS player DAG whose defines the IL2CPP player configurations edit")
     parser.add_argument("--base", required=True)
     parser.add_argument("--head", required=True)
     parser.add_argument("--work", required=True, help="scratch folder outside the repository")
@@ -154,7 +232,12 @@ def main():
         sys.exit("compare_il.py: --work must be outside the repository")
     unity_project = os.path.abspath(args.unity_project)
 
-    jobs = plan(unity_project, args.dag, args.defines_from)
+    players = player_defines(unity_project, args.player_dag) if args.player_dag else {}
+    jobs = plan(unity_project, args.dag, players)
+    dotnet = find_dotnet()
+    subprocess.run([dotnet, "build", PROOF_PROJECT, "-c", "Release", "-v", "q", "--nologo"],
+                   check=True, capture_output=True)
+    print_symbols(jobs, dotnet)
     tree = os.path.join(work, "tree")
     for side, rev in (("base", args.base), ("head", args.head)):
         print(f"Building {side} ({rev})", flush=True)
@@ -162,11 +245,8 @@ def main():
         build(jobs, unity_project, tree, os.path.join(work, side))
     shutil.rmtree(tree)
 
-    dotnet = find_dotnet()
-    subprocess.run([dotnet, "build", PROOF_PROJECT,
-                    "-c", "Release", "-v", "q", "--nologo"], check=True, capture_output=True)
     failed = 0
-    for dag, name, _, rsp_args, _ in jobs:
+    for configuration, name, _, rsp_args, _ in jobs:
         search = []
         for arg in rsp_args:
             key, sep, value = arg.partition(":")
@@ -176,11 +256,11 @@ def main():
                     search += [folder]
         result = subprocess.run(
             [dotnet, PROOF_DLL, "il", *[a for f in search for a in ("--search", f)],
-             "--base", os.path.join(work, "base", dag, name + ".dll"),
-             "--head", os.path.join(work, "head", dag, name + ".dll"),
-             "--dump", os.path.join(work, "dump", dag)],
+             "--base", os.path.join(work, "base", configuration, name + ".dll"),
+             "--head", os.path.join(work, "head", configuration, name + ".dll"),
+             "--dump", os.path.join(work, "dump", configuration)],
             capture_output=True, text=True)
-        print(f"{dag}: {result.stdout.strip()}{result.stderr.strip()}", flush=True)
+        print(f"{configuration}: {result.stdout.strip()}{result.stderr.strip()}", flush=True)
         failed += result.returncode != 0
     print(f"{len(jobs)} assemblies compared, {failed} different.")
     return 1 if failed else 0
