@@ -60,6 +60,63 @@ public sealed class AudioOutputTests
 	}
 
 	[Test]
+	public void PlayWithNoClipDoesNotStart()
+	{
+		AudioSource source = m_gameObject.AddComponent<AudioSource>();
+		Invoke("Play", source);
+		Assert.That(InvokeBool("IsPlaying", source), Is.False);
+		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0f).Within(0.0001f));
+	}
+
+	[Test]
+	public void PlayingAgainRestartsFromTheBeginning()
+	{
+		AudioSource source = CreateSource(1f, loop: false);
+		Invoke("Play", source);
+		Invoke("SetTime", source, 0.4f);
+		Invoke("Play", source);
+		Assert.That(InvokeFloat("GetTime", source), Is.LessThan(0.05f));
+		Assert.That(InvokeBool("IsPlaying", source), Is.True);
+	}
+
+	[Test]
+	public void ListenerPauseKeepsAScheduledDelay()
+	{
+		AudioSource source = CreateSource(1f, loop: false);
+		Invoke("PlayScheduled", source, AudioSettings.dspTime + 0.4);
+		Invoke("SetListenerPause", true);
+		Thread.Sleep(100);
+		Invoke("SetListenerPause", false);
+		Thread.Sleep(100);
+		Assert.That(InvokeFloat("GetTime", source), Is.LessThan(0.05f));
+	}
+
+	[Test]
+	public void PauseAndUnPauseResumeAOneShotOnly()
+	{
+		AudioSource source = m_gameObject.AddComponent<AudioSource>();
+		Invoke("PlayOneShot", source, CreateClip(0.5f), 1f);
+		Invoke("Pause", source);
+		Assert.That(InvokeBool("IsPlaying", source), Is.False);
+		Invoke("UnPause", source);
+		Assert.That(InvokeBool("IsPlaying", source), Is.True);
+		Invoke("Stop", source);
+	}
+
+	[Test]
+	public void PlayOnAwakeStopsNativePlaybackAndKeepsItsTime()
+	{
+		AudioSource source = CreateSource(1f, loop: false);
+		source.playOnAwake = true;
+		source.Play();
+		source.time = 0.3f;
+		Invoke("PlayOnAwake", source);
+		Assert.That(source.isPlaying, Is.False);
+		Assert.That(InvokeBool("IsPlaying", source), Is.True);
+		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0.3f).Within(0.08f));
+	}
+
+	[Test]
 	public void SilentClockKeepsALoopPlaying()
 	{
 		AudioSource source = CreateSource(0.05f, loop: true);

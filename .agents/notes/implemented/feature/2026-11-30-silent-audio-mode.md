@@ -29,9 +29,11 @@ Unity 的 `playOnAwake` 在脚本拿到 `AudioSource` 之前就会原生开始�
 - `Assets/BundledAssets/audio_collection.unity3d/`：`MotorWheelOnIceStart`、`tutorial_book_appears_v01`、`tutorial_book_disappears_v01`、`unlock_secretlevel_v01`、`unlock_sandbox_v02`、`pageturn_v01`、`zoom_in_v01`、`zoom_out_v01`。
 - `Assets/Prefab/`：`CS_EP1Start`、`CS_EP1End`、`CS_EP2Start`、`CS_EP2End`、`CS_EP2aStart`、`CS_EP2aMid_Crash`、`CS_EP6Start`、`CS_EP6Mid`、`CS_EP6End`、`BP_14_SFX_King_Pig_GotCake`、`BP_14_SFX_TaDaa`、`BP_14_SFX_King_Pig_Angry`。
 
-`AudioManager` 在静音模式实例化这些 prefab 前，临时把 prefab 的 `playOnAwake` 设成 false，实例化后恢复；随后它原有的 `Play` 调用建立替身时钟。这样原生播放不会先跑，真实模式完全不改。场景加载或其它路径实例化的源由 `SilentAudioWatcher` 在 `sceneLoaded` 和周期性扫描时调用 `AudioOutput.PlayOnAwake` 接管；它只在静音模式安装。
+`AudioManager` 在静音模式实例化这些 prefab 前，临时把 prefab 的 `playOnAwake` 设成 false，实例化后恢复；随后它原有的 `Play` 调用建立替身时钟。这样原生播放不会先跑，真实模式完全不改。场景加载或其它路径实例化的源由 `SilentAudioWatcher` 在 `sceneLoaded` 和周期性扫描时调用 `AudioOutput.PlayOnAwake` 接管；它只在静音模式安装。接管时先读 `source.time`，调用 `source.Stop()` 停掉 Unity 已开始的原生播放，再按原生已播时间（没有则为 0）启动替身时钟。
 
-`AudioListener.pause`（`MusicManager` 的焦点丢失/恢复）现在也走 `AudioOutput`：静音模式冻结全部替身时钟（包括 one-shot），恢复时从冻结点继续；`IsPlaying` 对 `enabled == false` 或层级不活跃的 source 返回 false 并清掉时钟，和 Unity 一致。暂停、pitch、loop、one-shot 状态都由 `AudioOutput` 的时钟维护。
+`Assets/BundledAssets/episode_5_levels.unity3d/BuildingMusicHalloween.prefab` 也有 `playOnAwake` 但没有 clip；Unity 对它 `Play()` 后 `isPlaying` 为 false。静音模式现在对 null clip 直接清掉时钟，不进入永不结束的播放状态。
+
+`AudioListener.pause`（`MusicManager` 的焦点丢失/恢复）现在也走 `AudioOutput`：静音模式冻结全部替身时钟（包括 one-shot），恢复时从冻结点继续；`IsPlaying` 对 `enabled == false` 或层级不活跃的 source 返回 false 并清掉时钟，和 Unity 一致。暂停、pitch、loop、one-shot 状态都由 `AudioOutput` 的时钟维护。再次 `Play()` 正在播放的 source 会像 Unity 一样从 0 重启；listener pause 会保留 scheduled/delayed 的剩余延迟；只播放过 one-shot 的 source 在 `Pause`/`UnPause` 后只恢复 one-shot，不会误启动主 clip。
 
 ### 系统音频输出这一半
 
@@ -59,10 +61,10 @@ Unity 的 `playOnAwake` 在脚本拿到 `AudioSource` 之前就会原生开始�
 
 ## Verification
 
-- `AudioOutputTests`（EditMode，13 个）：clip 结束/查询顺序、loop、pause、pitch 变化和 0、负 pitch、one-shot、`PlayScheduled`、listener pause、disabled source、play-on-awake、静音模式不改 `AudioListener.volume`。
-- 严格回放：静音模式 + Disable Unity Audio，**607 次逐位通过**（95.12 秒）；`RS_REAL_AUDIO=1` 真实播放 + 主静音，**607 次逐位通过**（86.93 秒）。最终 full EditMode 里的 Strict 为 97.03 秒。
-- 统计回放：用 README 的 documented subset `episode_2/scenario_60_loader|episode_3/level_0[24]_loader`，静音模式 **1/1 通过**（54.96 秒）；完整 3.7 小时未跑。
-- E7 smoke：静音模式 + Disable Unity Audio **12.65 秒通过**；最终 full PlayMode 的 smoke 为 12.43 秒。
+- `AudioOutputTests`（EditMode，18 个）：clip 结束/查询顺序、null clip、loop、pause、再次 Play 重启、pitch 变化和 0、负 pitch、one-shot 暂停/恢复、`PlayScheduled`、listener pause 保留延迟、disabled source、play-on-awake 原生接管、静音模式不改 `AudioListener.volume`。
+- 严格回放：静音模式 + Disable Unity Audio，**607 次逐位通过**（95.12 秒）；`RS_REAL_AUDIO=1` 真实播放 + 主静音，**607 次逐位通过**（94.46 秒）。最终 full EditMode 里的 Strict 为 107.80 秒。
+- 统计回放：用 README 的 documented subset `episode_2/scenario_60_loader|episode_3/level_0[24]_loader`，静音模式 **1/1 通过**（57.72 秒）；完整 3.7 小时未跑。
+- E7 smoke：静音模式 + Disable Unity Audio **12.65 秒通过**；最终 full PlayMode 的 smoke 为 12.67 秒。
 - `pmset -g assertions`：真实播放时本进程有 `Created for PID: <Unity> ... Resources: audio-out BuiltInSpeakerDevice`；静音 + Disable Unity Audio 时同一 PID 没有该块。普通 Editor + 静音仍有 Editor 启动时的 `audio-out`，原因见上。
 - `python3 -I tools/check.py` — All checks passed.
-- full EditMode **72/72**（122.85 秒，合并 main 后包含 AppConfig、CakeRaceReplay 和 Spine 测试）；full PlayMode **27/27**（13.20 秒）。
+- full EditMode **77/77**（136.03 秒，合并 main 后包含 AppConfig、CakeRaceReplay 和 Spine 测试）；full PlayMode **27/27**（13.55 秒）。

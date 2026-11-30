@@ -54,14 +54,21 @@ public static class AudioOutput
 			Clear(source);
 			return;
 		}
+		if (source.clip == null)
+		{
+			Clear(source);
+			return;
+		}
 		Playback playback = GetPlayback(source);
-		if (!source.loop && Length(source) > 0f && playback.Offset >= Length(source))
+		if (playback.Playing)
 		{
 			playback.Offset = 0f;
+			playback.RemainingDelay = 0.0;
 		}
 		playback.Playing = true;
 		playback.Paused = false;
-		playback.StartedAt = Now;
+		playback.StartedAt = playback.RemainingDelay > 0.0 ? Now + playback.RemainingDelay : Now;
+		playback.RemainingDelay = 0.0;
 		playback.Pitch = source.pitch;
 		ResumeOneShots(playback);
 	}
@@ -99,7 +106,15 @@ public static class AudioOutput
 		Playback playback = GetPlayback(source);
 		if (playback.Playing)
 		{
-			playback.Offset = (float)Position(source, playback);
+			if (playback.StartedAt > Now)
+			{
+				playback.RemainingDelay = playback.StartedAt - Now;
+				playback.StartedAt = Now;
+			}
+			else
+			{
+				playback.Offset = (float)Position(source, playback);
+			}
 			playback.Playing = false;
 			playback.Paused = true;
 		}
@@ -126,14 +141,19 @@ public static class AudioOutput
 			return;
 		}
 		Playback playback = GetPlayback(source);
-		if (!playback.Paused)
+		bool oneShotPaused = playback.OneShots.Exists(shot => shot.Paused);
+		if (!playback.Paused && !oneShotPaused)
 		{
 			return;
 		}
-		playback.StartedAt = Now;
-		playback.Pitch = source.pitch;
-		playback.Playing = true;
-		playback.Paused = false;
+		if (playback.Paused)
+		{
+			playback.StartedAt = playback.RemainingDelay > 0.0 ? Now + playback.RemainingDelay : Now;
+			playback.RemainingDelay = 0.0;
+			playback.Pitch = source.pitch;
+			playback.Playing = true;
+			playback.Paused = false;
+		}
 		ResumeOneShots(playback);
 	}
 
@@ -304,10 +324,16 @@ public static class AudioOutput
 			Clear(source);
 			return;
 		}
+		if (source.clip == null)
+		{
+			Clear(source);
+			return;
+		}
 		Playback playback = GetPlayback(source);
 		playback.Playing = true;
 		playback.Paused = false;
 		playback.Offset = 0f;
+		playback.RemainingDelay = 0.0;
 		playback.StartedAt = Now + delay;
 		playback.Pitch = source.pitch;
 	}
@@ -328,10 +354,16 @@ public static class AudioOutput
 			Clear(source);
 			return;
 		}
+		if (source.clip == null)
+		{
+			Clear(source);
+			return;
+		}
 		Playback playback = GetPlayback(source);
 		playback.Playing = true;
 		playback.Paused = false;
 		playback.Offset = 0f;
+		playback.RemainingDelay = 0.0;
 		playback.StartedAt = Now + Math.Max(0.0, time - AudioSettings.dspTime);
 		playback.Pitch = source.pitch;
 	}
@@ -349,12 +381,24 @@ public static class AudioOutput
 	// AudioManager call this only in silent mode.
 	public static void PlayOnAwake(AudioSource source)
 	{
-		if (!SilentMode || source == null || !source.isActiveAndEnabled || !source.playOnAwake || source.clip == null)
+		if (!SilentMode || source == null || !source.isActiveAndEnabled || !source.playOnAwake)
 		{
 			return;
 		}
+		bool nativePlaying = source.isPlaying;
+		float nativeTime = nativePlaying ? source.time : 0f;
 		source.playOnAwake = false;
+		source.Stop();
+		if (source.clip == null)
+		{
+			Clear(source);
+			return;
+		}
 		Play(source);
+		if (nativePlaying && nativeTime > 0f)
+		{
+			SetTime(source, nativeTime);
+		}
 	}
 
 	public static void SetListenerVolume(float volume)
@@ -387,8 +431,16 @@ public static class AudioOutput
 				}
 				if (playback.Playing)
 				{
-					playback.Offset = (float)Position(source, playback);
-					playback.StartedAt = Now;
+					if (playback.StartedAt > Now)
+					{
+						playback.RemainingDelay = playback.StartedAt - Now;
+						playback.StartedAt = Now;
+					}
+					else
+					{
+						playback.Offset = (float)Position(source, playback);
+						playback.StartedAt = Now;
+					}
 				}
 				foreach (OneShot shot in playback.OneShots)
 				{
@@ -412,7 +464,8 @@ public static class AudioOutput
 			}
 			if (playback.Playing)
 			{
-				playback.StartedAt = Now;
+				playback.StartedAt = Now + playback.RemainingDelay;
+				playback.RemainingDelay = 0.0;
 			}
 			foreach (OneShot shot in playback.OneShots)
 			{
@@ -581,6 +634,7 @@ public static class AudioOutput
 		public bool Playing;
 		public bool Paused;
 		public double StartedAt;
+		public double RemainingDelay;
 		public float Offset;
 		public float Pitch;
 		public readonly List<OneShot> OneShots = new List<OneShot>();
