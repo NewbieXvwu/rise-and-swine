@@ -29,6 +29,30 @@ internal static class SelfTest
 
 			var failures = new List<string>();
 
+			// These must leave the fixture passing.
+			CheckClean(
+				fixture,
+				failures,
+				"move UIEvent into a namespace",
+				() =>
+				{
+					var uiEventPath = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/UIEvent.cs");
+					File.WriteAllText(uiEventPath, "namespace SelfTest.Events\n{\n" + File.ReadAllText(uiEventPath) + "\n}\n");
+					var senderPath = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/EventSender.cs");
+					File.WriteAllText(senderPath, "using SelfTest.Events;\n" + File.ReadAllText(senderPath));
+				},
+				Restorer(
+					Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/UIEvent.cs"),
+					Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/EventSender.cs")));
+
+			var mask = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestMask.cs");
+			CheckClean(
+				fixture,
+				failures,
+				"declare a ulong enum with the high bit set",
+				() => File.WriteAllText(mask, "public enum SelfTestMask : ulong\n{\n\tHighBit = 0x8000000000000000UL\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(mask));
+
 			Check(
 				fixture,
 				failures,
@@ -51,28 +75,65 @@ internal static class SelfTest
 				null,
 				"MethodCaller calls Shop.ChangeShopPage, which does not exist");
 
+			var uiEvent = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/UIEvent.cs");
+			var eventProperty = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/EventProperty.cs");
+			var eventSender = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/EventSender.cs");
+			var flightMenu = Path.Combine(fixture, "Assets/Prefab/InGameFlightMenu.prefab");
+
 			Check(
 				fixture,
 				failures,
 				"store an undefined UIEvent.Type",
-				() => Replace(
-					Path.Combine(fixture, "Assets/Prefab/InGameFlightMenu.prefab"),
-					"      name: type\n      stringValue: 28\n",
-					"      name: type\n      stringValue: 999\n"),
-				null,
-				"UI event sends \"999\", which is not a UIEvent.Type value");
+				() => Replace(flightMenu, "      name: type\n      stringValue: 28\n", "      name: type\n      stringValue: 999\n"),
+				Restorer(flightMenu),
+				"UI event sends \"999\", which is not a UIEvent+Type value");
 
 			Check(
 				fixture,
 				failures,
 				"renumber an EventProperty event type",
-				() => Replace(
-					Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/EventProperty.cs"),
-					"UI = 1,",
-					"UI = 3,"),
-				null,
-				"event-types string \"UI = 3\" is new",
-				"EventProperty.m_eventType 1 is not a value of EventProperty.EventType");
+				() => Replace(eventProperty, "UI = 1,", "UI = 3,"),
+				Restorer(eventProperty),
+				"event-enums string \"event UI = 3\" is new",
+				"EventProperty.m_eventType 1 is not a value of EventProperty+EventType");
+
+			Check(
+				fixture,
+				failures,
+				"swap two UIEvent.Type values",
+				() =>
+				{
+					Replace(uiEvent, "\t\tPlay,\n", "\t\tSWAP,\n");
+					Replace(uiEvent, "\t\tPause,\n", "\t\tPlay,\n");
+					Replace(uiEvent, "\t\tSWAP,\n", "\t\tPause,\n");
+				},
+				Restorer(uiEvent),
+				"event-enums string \"ui-event Pause = 2\" is new",
+				"event-enums string \"ui-event Play = 8\" is new");
+
+			Check(
+				fixture,
+				failures,
+				"store an event type that does not fit the enum",
+				() =>
+				{
+					Replace(eventProperty, "public enum EventType\n", "public enum EventType : byte\n");
+					Replace(eventProperty, "TimeBombExplode = 2", "TimeBombExplode = 300");
+				},
+				Restorer(eventProperty),
+				"EventProperty+EventType.TimeBombExplode = 300 is out of range for byte");
+
+			Check(
+				fixture,
+				failures,
+				"use a ulong event type with the high bit set",
+				() =>
+				{
+					Replace(eventProperty, "public enum EventType\n", "public enum EventType : ulong\n");
+					Replace(eventProperty, "TimeBombExplode = 2", "TimeBombExplode = 0x8000000000000000UL");
+				},
+				Restorer(eventProperty),
+				"event-enums string \"event TimeBombExplode = 9223372036854775808\" is new");
 
 			Check(
 				fixture,
@@ -115,7 +176,7 @@ internal static class SelfTest
 				return 1;
 			}
 
-			Console.WriteLine("Namecheck self-test passed (7 deliberate breakages detected).");
+			Console.WriteLine($"Namecheck self-test passed ({s_breakages} deliberate breakages detected, {s_cleanChanges} harmless changes accepted).");
 			return 0;
 		}
 		catch (Exception e)
@@ -139,6 +200,45 @@ internal static class SelfTest
 		}
 	}
 
+	private static int s_breakages;
+
+	private static int s_cleanChanges;
+
+	private static void CheckClean(
+		string fixture,
+		List<string> failures,
+		string name,
+		Action mutate,
+		Action cleanup)
+	{
+		s_cleanChanges++;
+		mutate();
+		try
+		{
+			foreach (var problem in Program.CheckAll(fixture))
+			{
+				failures.Add($"{name}: unexpected problem: {problem}");
+			}
+		}
+		finally
+		{
+			cleanup();
+		}
+	}
+
+	/// <summary>Restores the files to their current contents.</summary>
+	private static Action Restorer(params string[] paths)
+	{
+		var saved = paths.Select(p => (p, File.ReadAllText(p))).ToList();
+		return () =>
+		{
+			foreach (var (path, text) in saved)
+			{
+				File.WriteAllText(path, text);
+			}
+		};
+	}
+
 	private static void Check(
 		string fixture,
 		List<string> failures,
@@ -147,6 +247,7 @@ internal static class SelfTest
 		Action? cleanup,
 		params string[] expected)
 	{
+		s_breakages++;
 		mutate();
 		try
 		{
