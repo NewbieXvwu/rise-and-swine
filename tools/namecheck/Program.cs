@@ -99,6 +99,7 @@ internal static class Program
 		model.Check = "animation clips";
 		AnimationChecks.Run(root, model, problems);
 		model.Check = "";
+		ReflectionSites.Run(root, problems);
 		SaveDirectoryChecks.Run(root, problems);
 		RenderingChecks.Run(root, problems);
 		PhysicsQueryChecks.Run(root, problems);

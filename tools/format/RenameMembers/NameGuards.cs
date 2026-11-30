@@ -431,11 +431,9 @@ public sealed class NameGuards
 		var listed = (ReflectionSites ?? Array.Empty<(string Member, string Call, string Reason)>())
 			.GroupBy(l => (l.Member, l.Call)).ToDictionary(g => g.Key, g => g.Count());
 		var found = uses.Sites.GroupBy(s => (s.Member, s.Call)).ToDictionary(g => g.Key, g => g.ToList());
-		foreach (var ((member, call), count) in listed)
-		{
-			if (!found.TryGetValue((member, call), out var sites) || sites.Count < count)
-				return $"reflection-sites.txt lists {call} in {member} {count} time(s), but the code has {sites?.Count ?? 0}; remove the stale line";
-		}
+		// A stale line is namecheck's to report (tools/check.py): it lists
+		// what namecheck finds from syntax, which is at least what the
+		// compiler shows here.
 		var type = symbol.ContainingType.OriginalDefinition;
 		foreach (var ((member, call), sites) in found)
 		{

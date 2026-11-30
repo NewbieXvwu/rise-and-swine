@@ -270,6 +270,29 @@ object that plays it, and that every referenced script has a class.
 `Assets/Tests/**/Fixtures/` holds deliberately broken assets for those tests
 and is not checked here.
 
+### 11. Reflection by a name that is not a constant
+
+Every call in `Assets` that finds members by a name that is not a
+compile-time constant (`GetField(name)`, `GetMethod(name)`,
+`SendMessage(name)`, `Invoke(name)`, `FindProperty(path)` ...) or lists them
+(`GetFields()`, `GetMethods()` ...) must be listed, one line per call, in
+`tools/format/RenameMembers/reflection-sites.txt` with where its names come
+from, and every line there must match a call. `tools/format/RenameMembers`
+refuses every member rename an unlisted call could reach, so a new one would
+silently block all later renames; this check fails the PR that adds it
+instead. The fix is a string literal or `nameof`, or a reviewed line.
+
+Calls are read from syntax, in every `#if` combination of each file: a name
+is constant when it visibly is (string literals and their concatenation,
+constant interpolated strings, `nameof`, a `const string` the game declares);
+`typeof(X)` of a type no file under `Assets` declares (`typeof(Physics)`)
+reaches no game member; `Invoke`, `StartCoroutine` and `StopCoroutine` count
+only with an argument that is visibly a string, and not as a delegate's
+`?.Invoke` or a call to a method of the same name the class declares. A call
+is keyed by the member it is in, as declared, and its receiver and first
+argument; RenameMembers keys the calls it finds with the compiler the same
+way (this file is linked into it), and finds no call this check misses.
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
@@ -359,7 +382,10 @@ the expected problem:
 22. renames an animation event receiver a scene plays, renames a receiver on
     an `AnimationPlayback` owner, renames a script field an animation curve
     animates, and points a scene component at a script GUID that does not
-    exist.
+    exist;
+23. writes reflection-sites.txt for the fixture's own calls (passing), adds a
+    `GetField(name)` call it does not list, and lists a call the code does
+    not have (passing: calls by constant names and a delegate's `?.Invoke`).
 
 CI runs it on every pull request.
 

@@ -24,10 +24,8 @@ namespace RenameMembers;
 //   renames there (or everywhere when unknown).
 public sealed class ReflectionUses
 {
-	// A call by a name that is not a constant. Call is the receiver, the called
-	// method and the text of those name arguments
-	// (`component.GetType().GetField(propertyData.name)`), which with Member
-	// identifies the site in reflection-sites.txt.
+	// A call by a name that is not a constant. Member and Call name it as
+	// reflection-sites.txt does (NameCheck.ReflectionSites.Key).
 	public sealed record Site(string Where, string Member, string Call, IReadOnlyList<INamedTypeSymbol>? Reach, bool MethodsOnly);
 
 	public Dictionary<string, string> Constants { get; } = new(StringComparer.Ordinal);
@@ -115,7 +113,6 @@ public sealed class ReflectionUses
 		var flags = invocation.Arguments.FirstOrDefault(a => a.Parameter?.Type.ToDisplayString() == "System.Reflection.BindingFlags");
 		var ignoreCase = flags != null && flags.ArgumentKind != ArgumentKind.DefaultValue
 			&& (flags.Value.ConstantValue is not { HasValue: true, Value: int value } || (value & IgnoreCase) != 0);
-		var texts = new List<string>();
 		foreach (var argument in named)
 		{
 			if (argument.Value.ConstantValue is { HasValue: true, Value: string name })
@@ -127,7 +124,6 @@ public sealed class ReflectionUses
 			else if (argument.ArgumentKind != ArgumentKind.DefaultValue)
 			{
 				dynamic = true;
-				texts.Add(Compact(argument.Syntax.ToString()));
 			}
 		}
 		if (!dynamic)
@@ -157,21 +153,12 @@ public sealed class ReflectionUses
 				reach = null;
 				break;
 		}
-		var member = model.GetEnclosingSymbol(call.SpanStart);
-		while (member is IMethodSymbol { MethodKind: MethodKind.LocalFunction or MethodKind.AnonymousFunction } inner)
-			member = inner.ContainingSymbol;
 		if (reach != null && !reach.Any(t => t.Locations.Any(l => l.IsInSource)))
 			return;
-		// The receiver is part of the call: typeof(W).GetField(name) and
-		// typeof(V).GetField(name) in one member are two different sites.
-		var target = call.Expression switch
-		{
-			MemberAccessExpressionSyntax access => Compact(access.Expression.ToString()) + ".",
-			MemberBindingExpressionSyntax when call.Parent is ConditionalAccessExpressionSyntax conditional => Compact(conditional.Expression.ToString()) + "?.",
-			_ => "",
-		};
-		Sites.Add(new Site(where, member?.GetDocumentationCommentId() ?? "?", $"{target}{method.Name}({string.Join(", ", texts)})",
-			reach, methodsOnly));
+		// Named as namecheck names it, so reflection-sites.txt has one form
+		// that both read (NameCheck.ReflectionSites).
+		var (member, text) = NameCheck.ReflectionSites.Key(call);
+		Sites.Add(new Site(where, member, text, reach, methodsOnly));
 	}
 
 	// The types a Type value searches: typeof(X) is X and its base types;
@@ -203,8 +190,6 @@ public sealed class ReflectionUses
 	}
 
 	private static bool DerivesFrom(INamedTypeSymbol type, string name) => Bases(type).Any(t => t.ToDisplayString() == name);
-
-	private static string Compact(string text) => string.Join(" ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
 	private static string CalledName(InvocationExpressionSyntax call) => call.Expression switch
 	{
