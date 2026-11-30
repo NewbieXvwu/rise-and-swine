@@ -19,24 +19,33 @@ namespace SourceProof;
 //   except for horizontal whitespace at the start and end of each line, so
 //   whitespace inside them (`# region` or `name = "x"`) counts.
 //
-// --allow-this-qualifier also lets the head drop `this.` in front of a member
-// access (the IDE0003 pass); nothing else may change.
+// --allow-prefix P (repeatable) also lets the head drop the qualifier P in
+// front of a member access or qualified name, such as `this.` (the IDE0003
+// pass) or `base.` and `UnityEngine.Object.` (IDE0002). Only the tokens of the
+// qualifier go; comments between them stay. Nothing else may change.
 //
 // Files are parsed with the defines the formatter used: those of the response
 // file (--rsp) that compiles them, or --define. Code that is active for the
 // formatter but parsed as inactive here would be reported as changed.
 internal static class TokenProof
 {
-	private readonly record struct Item(string Kind, string Text, int Line, TextSpan Span);
+	private readonly record struct Item(string Kind, string Text, int Line, TextSpan Span, bool IsToken);
+
+	// A qualifier the head dropped: its text and the spans of its tokens in the base.
+	public sealed record Removal(string Prefix, TextSpan[] Tokens, int Line);
+
+	// The qualifiers that could be dropped, by the start of their first token.
+	private sealed record Qualifier(string Prefix, int[] TokenStarts);
 
 	public sealed class Stats
 	{
-		public int Files, Changed, Tokens, Directives, DisabledRegions, Comments, RemovedQualifiers;
+		public int Files, Changed, Tokens, Directives, DisabledRegions, Comments;
+		public readonly SortedDictionary<string, int> Removed = new(StringComparer.Ordinal);
 	}
 
-	public static int Run(string baseRoot, string headRoot, List<string> files, string[] symbols, List<string> rsps, bool allowThisQualifier)
+	// The parse options for each file listed in the response files.
+	public static Dictionary<string, CSharpParseOptions> OptionsByFile(List<string> rsps)
 	{
-		var fallback = Options(symbols);
 		var byFile = new Dictionary<string, CSharpParseOptions>();
 		foreach (var rsp in rsps)
 		{
@@ -45,6 +54,13 @@ internal static class TokenProof
 			foreach (var source in sources)
 				byFile.TryAdd(source, options);
 		}
+		return byFile;
+	}
+
+	public static int Run(string baseRoot, string headRoot, List<string> files, string[] symbols, List<string> rsps, ISet<string> prefixes)
+	{
+		var fallback = Options(symbols);
+		var byFile = OptionsByFile(rsps);
 		var stats = new Stats();
 		var failures = 0;
 		var fallbacks = 0;
@@ -61,20 +77,20 @@ internal static class TokenProof
 				options = fallback;
 				fallbacks++;
 			}
-			var problem = Compare(before, after, options, stats, allowThisQualifier);
+			var problem = Compare(before, after, options, stats, prefixes);
 			if (problem != null)
 			{
 				failures++;
 				Console.WriteLine($"{file}: {problem}");
 			}
 		}
-		var allowed = allowThisQualifier ? "whitespace and dropped `this.`" : "whitespace";
+		var allowed = prefixes.Count == 0 ? "whitespace" : "whitespace and dropped " + string.Join(", ", prefixes.Order().Select(p => $"`{p}`"));
 		Console.WriteLine($"{stats.Files} files, {stats.Changed} changed, {failures} with a difference other than {allowed}.");
 		Console.WriteLine($"Changed files: {stats.Tokens} tokens, {stats.Directives} directives, "
 			+ $"{stats.DisabledRegions} inactive regions, {stats.Comments} comments compared"
 			+ (rsps.Count > 0 ? $"; {fallbacks} changed files in no response file used --define." : "."));
-		if (allowThisQualifier)
-			Console.WriteLine($"Removed `this.` qualifiers: {stats.RemovedQualifiers}.");
+		foreach (var (prefix, count) in stats.Removed)
+			Console.WriteLine($"Removed `{prefix}` qualifiers: {count}.");
 		return failures == 0 ? 0 : 1;
 	}
 
@@ -99,25 +115,44 @@ internal static class TokenProof
 	}
 
 	// Null when the two versions differ only as allowed, else the first difference.
-	// With allowThisQualifier, the head may also drop `this.` in front of a
-	// member access; the line check then runs on the base without those tokens.
-	public static string? Compare(byte[] before, byte[] after, CSharpParseOptions options, Stats stats, bool allowThisQualifier = false)
+	// With prefixes, the head may also drop those qualifiers; the line check then
+	// runs on the base without their tokens.
+	public static string? Compare(byte[] before, byte[] after, CSharpParseOptions options, Stats stats, ISet<string>? prefixes = null)
 	{
 		var problem = CompareBytes(before, after);
 		if (problem != null)
 			return problem;
 		var (a, b) = (Decode(before), Decode(after));
-		if (!allowThisQualifier)
-			return CompareLines(a, b) ?? CompareTokens(a, b, options, stats, null);
-		var removed = new List<TextSpan>();
-		problem = CompareTokens(a, b, options, stats, removed);
+		if (prefixes == null || prefixes.Count == 0)
+			return CompareLines(a, b) ?? CompareTokens(a, b, options, stats, null, out _);
+		problem = CompareTokens(a, b, options, stats, prefixes.Contains, out var removals);
 		if (problem != null)
 			return problem;
-		stats.RemovedQualifiers += removed.Count / 2;
-		var builder = new StringBuilder(a);
-		foreach (var span in removed.OrderByDescending(s => s.Start))
+		foreach (var removal in removals)
+			stats.Removed[removal.Prefix] = stats.Removed.GetValueOrDefault(removal.Prefix) + 1;
+		return CompareLines(RemoveTokens(a, removals), b);
+	}
+
+	// Every qualifier the head dropped, whatever it is, or null and the first
+	// other difference.
+	public static List<Removal>? FindRemovals(string before, string after, CSharpParseOptions options, out string? problem)
+	{
+		problem = CompareTokens(before, after, options, new Stats(), _ => true, out var removals);
+		return problem == null ? removals : null;
+	}
+
+	public static string RemoveTokens(string text, IEnumerable<Removal> removals)
+	{
+		var builder = new StringBuilder(text);
+		foreach (var span in removals.SelectMany(r => r.Tokens).OrderByDescending(s => s.Start))
 			builder.Remove(span.Start, span.Length);
-		return CompareLines(builder.ToString(), b);
+		return builder.ToString();
+	}
+
+	public static string Decode(byte[] bytes, out bool hasBom)
+	{
+		hasBom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
+		return Decode(bytes);
 	}
 
 	private static string Decode(byte[] bytes)
@@ -188,71 +223,156 @@ internal static class TokenProof
 		return builder.ToString();
 	}
 
-	// `removed` is null when nothing may be removed; otherwise it collects the
-	// spans of the `this` and `.` tokens the head dropped.
-	private static string? CompareTokens(string before, string after, CSharpParseOptions options, Stats stats, List<TextSpan>? removed)
+	// `allow` is null when nothing may be dropped; otherwise it says which
+	// qualifiers may be, and `removals` collects them.
+	private static string? CompareTokens(string before, string after, CSharpParseOptions options, Stats stats, Func<string, bool>? allow, out List<Removal> removals)
 	{
-		var a = Items(before, options, stats);
-		var b = Items(after, options, null);
+		removals = new List<Removal>();
+		var (a, qualifiers) = Items(before, options, stats);
+		var (b, _) = Items(after, options, null);
 		var i = 0;
 		var j = 0;
 		while (i < a.Count && j < b.Count)
 		{
-			if (a[i].Kind == b[j].Kind && a[i].Text == b[j].Text)
+			if (Same(a[i], b[j]))
 			{
 				i++;
 				j++;
+				continue;
 			}
-			else if (removed != null && a[i].Kind == ThisQualifier && i + 1 < a.Count && a[i + 1].Kind == ThisQualifierDot)
-			{
-				removed.Add(a[i].Span);
-				removed.Add(a[i + 1].Span);
-				i += 2;
-			}
-			else
-			{
+			var dropped = allow == null ? null : Dropped(a, i, b[j], qualifiers);
+			if (dropped == null)
 				return $"line {a[i].Line}: {a[i].Kind} {Show(a[i].Text)} became {b[j].Kind} {Show(b[j].Text)} (line {b[j].Line})";
-			}
+			var (prefix, indices) = dropped.Value;
+			if (!allow!(prefix))
+				return $"line {a[i].Line}: the qualifier `{prefix}` was dropped";
+			removals.Add(new Removal(prefix, indices.Select(k => a[k].Span).ToArray(), a[i].Line));
+			foreach (var k in indices.OrderByDescending(k => k))
+				a.RemoveAt(k);
 		}
 		if (i != a.Count || j != b.Count)
 			return $"token count changed from {a.Count} to {b.Count}";
 		return null;
 	}
 
-	// `this` and the `.` after it, where `this.` qualifies a member access.
-	private const string ThisQualifier = "ThisQualifier";
-	private const string ThisQualifierDot = "ThisQualifierDot";
+	private static bool Same(Item a, Item b) => a.Kind == b.Kind && a.Text == b.Text;
 
-	private static string TokenKind(SyntaxToken token)
+	// A qualifier starting at item i whose removal makes the base continue with
+	// `next`: its text and the indices of its token items. Trivia between its
+	// tokens stays.
+	private static (string Prefix, List<int> Indices)? Dropped(List<Item> a, int i, Item next, Dictionary<int, List<Qualifier>> qualifiers)
 	{
-		if (token.IsKind(SyntaxKind.ThisKeyword) && token.Parent is ThisExpressionSyntax { Parent: MemberAccessExpressionSyntax access } expression
-			&& access.Expression == expression && access.IsKind(SyntaxKind.SimpleMemberAccessExpression))
-			return ThisQualifier;
-		if (token.IsKind(SyntaxKind.DotToken) && token.Parent is MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } dotted
-			&& dotted.OperatorToken == token)
-			return ThisQualifierDot;
-		return token.Kind().ToString();
+		if (!a[i].IsToken || !qualifiers.TryGetValue(a[i].Span.Start, out var candidates))
+			return null;
+		foreach (var candidate in candidates)
+		{
+			var indices = new List<int>();
+			var k = i;
+			foreach (var start in candidate.TokenStarts)
+			{
+				while (k < a.Count && !a[k].IsToken)
+					k++;
+				if (k == a.Count || a[k].Span.Start != start)
+					break;
+				indices.Add(k++);
+			}
+			if (indices.Count != candidate.TokenStarts.Length)
+				continue;
+			var rest = i;
+			while (rest < a.Count && indices.Contains(rest))
+				rest++;
+			if (rest < a.Count && Same(a[rest], next))
+				return (candidate.Prefix, indices);
+		}
+		return null;
+	}
+
+	// The name under which dropped inferable type arguments are counted.
+	public const string TypeArguments = "<type arguments>";
+
+	// A name, `this`, `base`, or a dotted chain of names after one of them.
+	private static bool IsQualifier(ExpressionSyntax expression) => expression switch
+	{
+		NameSyntax or ThisExpressionSyntax or BaseExpressionSyntax => true,
+		MemberAccessExpressionSyntax access => access.IsKind(SyntaxKind.SimpleMemberAccessExpression) && IsQualifier(access.Expression),
+		_ => false,
+	};
+
+	// Every qualifier in front of a member access or qualified name: a name,
+	// `this` or `base` (or a dotted chain of them) and the `.` (or `::`) after it.
+	private static Dictionary<int, List<Qualifier>> Qualifiers(SyntaxNode root)
+	{
+		var found = new Dictionary<int, List<Qualifier>>();
+		foreach (var node in root.DescendantNodes())
+		{
+			var (left, separator) = node switch
+			{
+				MemberAccessExpressionSyntax access when access.IsKind(SyntaxKind.SimpleMemberAccessExpression)
+					&& IsQualifier(access.Expression) => (access.Expression, access.OperatorToken),
+				QualifiedNameSyntax qualified => ((SyntaxNode)qualified.Left, qualified.DotToken),
+				AliasQualifiedNameSyntax alias => (alias.Alias, alias.ColonColonToken),
+				_ => ((SyntaxNode?)null, default(SyntaxToken)),
+			};
+			List<SyntaxToken> tokens;
+			string prefix;
+			if (left != null)
+			{
+				tokens = left.DescendantTokens().Append(separator).ToList();
+				prefix = string.Concat(tokens.Select(t => t.Text));
+			}
+			else if (node is TypeArgumentListSyntax { Parent: GenericNameSyntax } arguments)
+			{
+				// IDE0002 also drops type arguments the compiler can infer. They
+				// are listed under one name so a pass can allow or revert them.
+				tokens = arguments.DescendantTokens().ToList();
+				prefix = TypeArguments;
+			}
+			else
+			{
+				continue;
+			}
+			var qualifier = new Qualifier(prefix, tokens.Select(t => t.SpanStart).ToArray());
+			if (!found.TryGetValue(tokens[0].SpanStart, out var list))
+				found[tokens[0].SpanStart] = list = new List<Qualifier>();
+			list.Add(qualifier);
+		}
+		return found;
 	}
 
 	private static string Show(string text) =>
 		"\"" + (text.Length > 60 ? text[..60] + "…" : text).Replace("\r", "\\r").Replace("\n", "\\n").Replace("\t", "\\t") + "\"";
 
-	private static List<Item> Items(string text, CSharpParseOptions options, Stats? stats)
+	private static (List<Item> Items, Dictionary<int, List<Qualifier>> Qualifiers) Items(string text, CSharpParseOptions options, Stats? stats)
 	{
 		var root = CSharpSyntaxTree.ParseText(text, options).GetRoot();
 		var items = new List<Item>();
 		foreach (var token in root.DescendantTokens(descendIntoTrivia: false))
 		{
-			foreach (var trivia in token.LeadingTrivia)
-				AddTrivia(trivia, items, stats);
+			AddTrivia(token.LeadingTrivia, items, stats);
 			if (stats != null)
 				stats.Tokens++;
-			items.Add(new Item(TokenKind(token), token.Text, Line(token.GetLocation()), token.Span));
-			foreach (var trivia in token.TrailingTrivia)
-				AddTrivia(trivia, items, stats);
+			items.Add(new Item(token.Kind().ToString(), token.Text, Line(token.GetLocation()), token.Span, true));
+			AddTrivia(token.TrailingTrivia, items, stats);
 		}
-		return items;
+		return (items, Qualifiers(root));
 	}
+
+	private static void AddTrivia(SyntaxTriviaList list, List<Item> items, Stats? stats)
+	{
+		for (var i = 0; i < list.Count; i++)
+		{
+			// The indentation of a line the compiler reads as a directive inside
+			// an inactive branch is a separate whitespace trivia before it. It is
+			// part of the inactive text and must not change either.
+			if (list[i].IsKind(SyntaxKind.WhitespaceTrivia) && i + 1 < list.Count && IsInactiveDirective(list[i + 1]))
+				items.Add(new Item("InactiveIndentation", list[i].ToFullString(), Line(list[i].GetLocation()), list[i].Span, false));
+			else
+				AddTrivia(list[i], items, stats);
+		}
+	}
+
+	private static bool IsInactiveDirective(SyntaxTrivia trivia) =>
+		trivia.GetStructure() is DirectiveTriviaSyntax { IsActive: false };
 
 	private static void AddTrivia(SyntaxTrivia trivia, List<Item> items, Stats? stats)
 	{
@@ -270,12 +390,15 @@ internal static class TokenProof
 				stats.Comments++;
 		}
 		// Inactive code is compared exactly: it is never formatted, and a line
-		// break inside a verbatim string there is string content once the branch
-		// is active. Directives and comments, including structured documentation
-		// comments, may only be re-indented or lose trailing whitespace.
-		if (kind != SyntaxKind.DisabledTextTrivia)
+		// inside a verbatim string there is string content once the branch is
+		// active. That includes lines the compiler reads as directives inside an
+		// inactive branch, such as `#region` in such a string. Active directives
+		// and comments, including structured documentation comments, may only
+		// be re-indented or lose trailing whitespace.
+		var inactive = kind == SyntaxKind.DisabledTextTrivia || IsInactiveDirective(trivia);
+		if (!inactive)
 			text = TrimLines(text);
-		items.Add(new Item(kind.ToString(), text, Line(trivia.GetLocation()), trivia.Span));
+		items.Add(new Item(kind.ToString(), text, Line(trivia.GetLocation()), trivia.Span, false));
 	}
 
 	private static string TrimLines(string text)

@@ -25,6 +25,9 @@ internal static class SelfTest
 		("directive-like line of a verbatim string in an inactive branch",
 			"class C {\n#if NOPE\n string s = @\"\n# region label\n\";\n#endif\n}\n",
 			"class C {\n#if NOPE\n string s = @\"\n#region label\n\";\n#endif\n}\n", false),
+		("indentation of a directive-like line of a verbatim string in an inactive branch",
+			"class C {\n#if NOPE\n string s = @\"\n#region label\n#endregion\n\";\n#endif\n}\n",
+			"class C {\n#if NOPE\n string s = @\"\n    #region label\n#endregion\n\";\n#endif\n}\n", false),
 		("whitespace inside a directive", "class C {\n#if A || B\n#endif\n}\n", "class C {\n#if A||B\n#endif\n}\n", false),
 		("whitespace inside a documentation comment", "class C\n{\n\t/// <param name = \"x\"/>\n\tvoid M(int x) { }\n}\n",
 			"class C\n{\n\t/// <param name=\"x\"/>\n\tvoid M(int x) { }\n}\n", false),
@@ -39,6 +42,8 @@ internal static class SelfTest
 	{
 		("this. dropped", "class C { int x; void M() { this.x = 1; this.M(); } }\n", "class C { int x; void M() { x = 1; M(); } }\n", true),
 		("this. dropped and re-indented", "class C\n{\n    int x;\n    void M() { this.x = 1; }\n}\n", "class C\n{\n\tint x;\n\tvoid M() { x = 1; }\n}\n", true),
+		("this. dropped around a comment", "class C { int x; void M() { this /* keep */ .x = 1; } }\n", "class C { int x; void M() { /* keep */ x = 1; } }\n", true),
+		("this. dropped and the comment between changed", "class C { int x; void M() { this /* keep */ .x = 1; } }\n", "class C { int x; void M() { /* kept */ x = 1; } }\n", false),
 		("this. dropped in an expression body", "class C { int x; int Y => this.x; }\n", "class C { int x; int Y => x; }\n", true),
 		("this. dropped and another token changed", "class C { int x; void M() { this.x = 1; } }\n", "class C { int x; void M() { x = 2; } }\n", false),
 		("this passed as an argument dropped", "class C { void M(C c) { M(this); } }\n", "class C { void M(C c) { M(); } }\n", false),
@@ -47,19 +52,46 @@ internal static class SelfTest
 		("this. dropped and a line joined", "class C\n{\n\tint x;\n\tvoid M()\n\t{ this.x = 1; }\n}\n", "class C\n{\n\tint x;\n\tvoid M() { x = 1; }\n\n}\n", false),
 	};
 
+	// Cases for --allow-prefix base. --allow-prefix UnityEngine.Object. (the IDE0002 pass).
+	private static readonly (string Name, string Before, string After, bool Allowed)[] QualifierCases =
+	{
+		("base. and UnityEngine.Object. dropped", "class C : UnityEngine.Object { int x; void M() { base.x = 1; UnityEngine.Object.Destroy(this); } }\n",
+			"class C : UnityEngine.Object { int x; void M() { x = 1; Destroy(this); } }\n", true),
+		("only UnityEngine. dropped", "class C { void M() { UnityEngine.Object.Destroy(null); } }\n", "class C { void M() { Object.Destroy(null); } }\n", false),
+		("a namespace qualifier dropped", "class C { void M() { UnityEngine.Debug.Log(1); } }\n", "class C { void M() { Debug.Log(1); } }\n", false),
+		("base. replaced by this.", "class C { int x; void M() { base.x = 1; } }\n", "class C { int x; void M() { this.x = 1; } }\n", false),
+	};
+
 	public static int Run()
 	{
 		var failures = 0;
 		var options = TokenProof.Options(Array.Empty<string>());
-		foreach (var (cases, allowThis) in new[] { (TokenCases, false), (ThisCases, true) })
+		var groups = new (string Label, (string, string, string, bool)[] Cases, HashSet<string>? Prefixes)[]
+		{
+			("tokens", TokenCases, null),
+			("tokens (this.)", ThisCases, new HashSet<string> { "this." }),
+			("tokens (base., UnityEngine.Object.)", QualifierCases, new HashSet<string> { "base.", "UnityEngine.Object." }),
+		};
+		foreach (var (label, cases, prefixes) in groups)
 		{
 			foreach (var (name, before, after, allowed) in cases)
 			{
-				var problem = TokenProof.Compare(Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after), options, new TokenProof.Stats(), allowThis);
+				var problem = TokenProof.Compare(Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after), options, new TokenProof.Stats(), prefixes);
 				var ok = allowed ? problem == null : problem != null;
-				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} tokens{(allowThis ? " (this.)" : "")}: {name}: {(problem ?? "allowed")}");
+				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {label}: {name}: {(problem ?? "allowed")}");
 				failures += ok ? 0 : 1;
 			}
+		}
+		{
+			// keep-only: drop UnityEngine.Object. but put back the namespace qualifier the fix also dropped.
+			const string before = "class C { void M() { UnityEngine.Object.Destroy(null); UnityEngine.Debug.Log(1); } }\n";
+			const string after = "class C { void M() { Object.Destroy(null); Debug.Log(1); } }\n";
+			const string wanted = "class C { void M() { UnityEngine.Object.Destroy(null); UnityEngine.Debug.Log(1); } }\n";
+			var removals = TokenProof.FindRemovals(before, after, options, out var problem);
+			var result = removals == null ? problem : TokenProof.RemoveTokens(before, removals.Where(r => r.Prefix == "UnityEngine.Object."));
+			var ok = result == wanted;
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} keep-only: unwanted qualifier drops are put back: {result?.TrimEnd()}");
+			failures += ok ? 0 : 1;
 		}
 		failures += IlCases();
 		Console.WriteLine(failures == 0 ? "Self-test passed." : $"Self-test: {failures} cases failed.");
