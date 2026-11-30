@@ -611,11 +611,11 @@ public class DailyChallenge : Singleton<DailyChallenge>
 
 	public Action OnDailyChallengeChanged;
 
-	private const int CHALLENGE_COUNT = 3;
+	private const int ChallengeCount = 3;
 
-	private const string TIMER_ID = "daily_challenge_timer";
+	private const string TimerId = "daily_challenge_timer";
 
-	private const string CONFIG_ID = "daily_challenge";
+	private const string ConfigId = "daily_challenge";
 
 	private bool initialized;
 
@@ -903,49 +903,49 @@ public class DailyChallenge : Singleton<DailyChallenge>
 			}
 		}
 
-		private const string CFG_LOOT_CRATE_INTERVAL = "loot_crate_interval";
+		private const string LootCrateInterval = "loot_crate_interval";
 
-		private const string CFG_UNLOCKED_LEVEL_WOOD = "unlocked_chance_wood";
+		private const string UnlockedChanceWood = "unlocked_chance_wood";
 
-		private const string CFG_1_LOCKED_LEVEL_WOOD = "1_locked_chance_wood";
+		private const string NearLockedChanceWood = "1_locked_chance_wood";
 
-		private const string CFG_2_LOCKED_LEVEL_WOOD = "2_locked_chance_wood";
+		private const string FarLockedChanceWood = "2_locked_chance_wood";
 
-		private const string CFG_UNLOCKED_JOKER_LEVEL_WOOD = "unlocked_joker_level_wood";
+		private const string UnlockedJokerChanceWood = "unlocked_joker_level_wood";
 
-		private const string CFG_LOCKED_JOKER_LEVEL_WOOD = "locked_joker_level_wood";
+		private const string LockedJokerChanceWood = "locked_joker_level_wood";
 
-		private const string CFG_1_MAX_UNLOCK_DISTANCE_WOOD = "1_max_unlock_distance_wood";
+		private const string OneMaxUnlockDistanceWood = "1_max_unlock_distance_wood";
 
-		private const string CFG_2_MAX_UNLOCK_DISTANCE_WOOD = "2_max_unlock_distance_wood";
+		private const string TwoMaxUnlockDistanceWood = "2_max_unlock_distance_wood";
 
-		private const string CFG_UNLOCKED_LEVEL_METAL = "unlocked_chance_metal";
+		private const string UnlockedChanceMetal = "unlocked_chance_metal";
 
-		private const string CFG_1_LOCKED_LEVEL_METAL = "1_locked_chance_metal";
+		private const string NearLockedChanceMetal = "1_locked_chance_metal";
 
-		private const string CFG_2_LOCKED_LEVEL_METAL = "2_locked_chance_metal";
+		private const string FarLockedChanceMetal = "2_locked_chance_metal";
 
-		private const string CFG_1_MAX_UNLOCK_DISTANCE_METAL = "1_max_unlock_distance_metal";
+		private const string OneMaxUnlockDistanceMetal = "1_max_unlock_distance_metal";
 
-		private const string CFG_2_MAX_UNLOCK_DISTANCE_METAL = "2_max_unlock_distance_metal";
+		private const string TwoMaxUnlockDistanceMetal = "2_max_unlock_distance_metal";
 
-		private const string CFG_UNLOCKED_JOKER_LEVEL_METAL = "unlocked_joker_level_metal";
+		private const string UnlockedJokerChanceMetal = "unlocked_joker_level_metal";
 
-		private const string CFG_LOCKED_JOKER_LEVEL_METAL = "locked_joker_level_metal";
+		private const string LockedJokerChanceMetal = "locked_joker_level_metal";
 
-		private const string CFG_UNLOCKED_LEVEL_GOLD = "unlocked_chance_gold";
+		private const string UnlockedChanceGold = "unlocked_chance_gold";
 
-		private const string CFG_1_LOCKED_LEVEL_GOLD = "1_locked_chance_gold";
+		private const string NearLockedChanceGold = "1_locked_chance_gold";
 
-		private const string CFG_2_LOCKED_LEVEL_GOLD = "2_locked_chance_gold";
+		private const string FarLockedChanceGold = "2_locked_chance_gold";
 
-		private const string CFG_1_MAX_UNLOCK_DISTANCE_GOLD = "1_max_unlock_distance_gold";
+		private const string OneMaxUnlockDistanceGold = "1_max_unlock_distance_gold";
 
-		private const string CFG_2_MAX_UNLOCK_DISTANCE_GOLD = "2_max_unlock_distance_gold";
+		private const string TwoMaxUnlockDistanceGold = "2_max_unlock_distance_gold";
 
-		private const string CFG_UNLOCKED_JOKER_LEVEL_GOLD = "unlocked_joker_level_gold";
+		private const string UnlockedJokerChanceGold = "unlocked_joker_level_gold";
 
-		private const string CFG_LOCKED_JOKER_LEVEL_GOLD = "locked_joker_level_gold";
+		private const string LockedJokerChanceGold = "locked_joker_level_gold";
 
 		private Dictionary<LootCrateType, float> unlockedLevelChance;
 
