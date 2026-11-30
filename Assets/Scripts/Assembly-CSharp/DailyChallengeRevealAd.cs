@@ -105,13 +105,7 @@ public class DailyChallengeRevealAd : MonoBehaviour
 	private GameObject adLoading;
 
 	[SerializeField]
-	private TextMesh loadingIndicator;
-
-	[SerializeField]
 	private int challengeIndex;
-
-	[SerializeField]
-	private DailyChallengeLoader loaders;
 
 	[SerializeField]
 	private TextMesh debugLootCrateLocation;

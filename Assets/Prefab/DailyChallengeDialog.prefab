@@ -3108,9 +3108,7 @@ MonoBehaviour:
   adDisabled: {fileID: 1668267767783513}
   adWatched: {fileID: 1894076490968520}
   adLoading: {fileID: 1254825552353354}
-  loadingIndicator: {fileID: 102837530644764232}
   challengeIndex: 0
-  loaders: {fileID: 114414025713198545}
   debugLootCrateLocation: {fileID: 102426742557608788}
 --- !u!1 &1224437023013823
 GameObject:
@@ -6107,9 +6105,7 @@ MonoBehaviour:
   adDisabled: {fileID: 1889393015596781}
   adWatched: {fileID: 1170592823017554}
   adLoading: {fileID: 1509326631321751}
-  loadingIndicator: {fileID: 102907104328334243}
   challengeIndex: 1
-  loaders: {fileID: 114310722680797338}
   debugLootCrateLocation: {fileID: 102439645577773618}
 --- !u!1 &1457520351249189
 GameObject:
@@ -6325,9 +6321,7 @@ MonoBehaviour:
   adDisabled: {fileID: 1347302654926259}
   adWatched: {fileID: 1700740803566270}
   adLoading: {fileID: 1658210184599253}
-  loadingIndicator: {fileID: 102745822335166938}
   challengeIndex: 2
-  loaders: {fileID: 114114177034404831}
   debugLootCrateLocation: {fileID: 102564393820665094}
 --- !u!1 &1482598181243330
 GameObject:
