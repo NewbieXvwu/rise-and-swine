@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
@@ -23,29 +22,30 @@ namespace CakeRace
 			try
 			{
 				bool flag = false;
-				Hashtable hashtable = MiniJSON.jsonDecode(jsonString) as Hashtable;
-				if (hashtable != null)
+				Dictionary<string, object> data = JsonValue.DecodeObject(jsonString);
+				if (data != null)
 				{
-					if (hashtable.Contains("uniqueIdentifier"))
+					object value;
+					if (data.TryGetValue("uniqueIdentifier", out value))
 					{
-						this.uniqueIdentifier = (string)hashtable["uniqueIdentifier"];
+						this.uniqueIdentifier = (string)value;
 					}
 					else
 					{
 						flag = true;
 					}
-					if (hashtable.Contains("playerName"))
+					if (data.TryGetValue("playerName", out value))
 					{
-						this.playerName = (string)hashtable["playerName"];
+						this.playerName = (string)value;
 					}
 					else
 					{
 						flag = true;
 					}
-					if (hashtable.Contains("playerLevel"))
+					if (data.TryGetValue("playerLevel", out value))
 					{
 						int num;
-						if (int.TryParse((string)hashtable["playerLevel"], out num))
+						if (int.TryParse((string)value, out num))
 						{
 							this.playerLevel = num;
 						}
@@ -55,34 +55,20 @@ namespace CakeRace
 						flag = true;
 					}
 					int num2;
-					if (hashtable.Contains("kingsFavorite") && int.TryParse((string)hashtable["kingsFavorite"], out num2))
+					if (data.TryGetValue("kingsFavorite", out value) && int.TryParse((string)value, out num2))
 					{
 						this.kingsFavoriteUsed = (num2 != 0);
 					}
 					this.collectTimes = new Dictionary<int, int>();
-					if (hashtable.Contains("collectTimes") && hashtable["collectTimes"] is Hashtable)
+					if (data.TryGetValue("collectTimes", out value) && value is Dictionary<string, object>)
 					{
-						IDictionaryEnumerator enumerator = ((Hashtable)hashtable["collectTimes"]).GetEnumerator();
-						try
+						foreach (KeyValuePair<string, object> pair in (Dictionary<string, object>)value)
 						{
-							while (enumerator.MoveNext())
+							int key;
+							int collectTime;
+							if (int.TryParse(pair.Key, out key) && int.TryParse((string)pair.Value, out collectTime))
 							{
-								object obj = enumerator.Current;
-								DictionaryEntry dictionaryEntry = (DictionaryEntry)obj;
-								int key;
-								int value;
-								if (int.TryParse((string)dictionaryEntry.Key, out key) && int.TryParse((string)dictionaryEntry.Value, out value))
-								{
-									this.collectTimes.Add(key, value);
-								}
-							}
-						}
-						finally
-						{
-							IDisposable disposable;
-							if ((disposable = (enumerator as IDisposable)) != null)
-							{
-								disposable.Dispose();
+								this.collectTimes.Add(key, collectTime);
 							}
 						}
 					}

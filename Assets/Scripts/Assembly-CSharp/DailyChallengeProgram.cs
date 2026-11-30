@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 
@@ -39,33 +38,20 @@ public class DailyChallengeProgram
 		{
 			return true;
 		}
-		Hashtable hashtable;
-		if (this.DecodeJson(rawData, out hashtable))
+		Dictionary<string, object> data;
+		if (this.DecodeJson(rawData, out data))
 		{
 			this.specialDays = new Dictionary<DateTime, LootCrateType[]>();
-			IEnumerator enumerator = hashtable.Keys.GetEnumerator();
-			try
+			foreach (KeyValuePair<string, object> pair in data)
 			{
-				while (enumerator.MoveNext())
+				DateTime key = new DateTime(long.Parse(pair.Key));
+				List<object> values = pair.Value as List<object>;
+				LootCrateType[] array = new LootCrateType[values.Count];
+				for (int i = 0; i < values.Count; i++)
 				{
-					object obj = enumerator.Current;
-					DateTime key = new DateTime(long.Parse(obj as string));
-					ArrayList arrayList = hashtable[obj] as ArrayList;
-					LootCrateType[] array = new LootCrateType[arrayList.Count];
-					for (int i = 0; i < arrayList.Count; i++)
-					{
-						array[i] = (LootCrateType)Convert.ChangeType(arrayList[i], typeof(int));
-					}
-					this.specialDays.Add(key, array);
+					array[i] = (LootCrateType)Convert.ChangeType(values[i], typeof(int));
 				}
-			}
-			finally
-			{
-				IDisposable disposable;
-				if ((disposable = (enumerator as IDisposable)) != null)
-				{
-					disposable.Dispose();
-				}
+				this.specialDays.Add(key, array);
 			}
 			return true;
 		}
@@ -74,45 +60,32 @@ public class DailyChallengeProgram
 
 	private bool LoadDefaultProgram(string rawData)
 	{
-		Hashtable hashtable;
-		if (this.DecodeJson(rawData, out hashtable))
+		Dictionary<string, object> data;
+		if (this.DecodeJson(rawData, out data))
 		{
 			this.defaultProgram = new Dictionary<DayOfWeek, LootCrateType[]>();
-			IEnumerator enumerator = hashtable.Keys.GetEnumerator();
-			try
+			foreach (KeyValuePair<string, object> pair in data)
 			{
-				while (enumerator.MoveNext())
+				DayOfWeek key = (DayOfWeek)int.Parse(pair.Key);
+				List<object> values = pair.Value as List<object>;
+				LootCrateType[] array = new LootCrateType[values.Count];
+				for (int i = 0; i < values.Count; i++)
 				{
-					object obj = enumerator.Current;
-					DayOfWeek key = (DayOfWeek)int.Parse(obj as string);
-					ArrayList arrayList = hashtable[obj] as ArrayList;
-					LootCrateType[] array = new LootCrateType[arrayList.Count];
-					for (int i = 0; i < arrayList.Count; i++)
-					{
-						array[i] = (LootCrateType)Convert.ChangeType(arrayList[i], typeof(int));
-					}
-					this.defaultProgram.Add(key, array);
+					array[i] = (LootCrateType)Convert.ChangeType(values[i], typeof(int));
 				}
-			}
-			finally
-			{
-				IDisposable disposable;
-				if ((disposable = (enumerator as IDisposable)) != null)
-				{
-					disposable.Dispose();
-				}
+				this.defaultProgram.Add(key, array);
 			}
 			return true;
 		}
 		return false;
 	}
 
-	private bool DecodeJson(string rawData, out Hashtable data)
+	private bool DecodeJson(string rawData, out Dictionary<string, object> data)
 	{
 		bool result;
 		try
 		{
-			data = (MiniJSON.jsonDecode(rawData) as Hashtable);
+			data = JsonValue.DecodeObject(rawData);
 			result = true;
 		}
 		catch
@@ -123,7 +96,7 @@ public class DailyChallengeProgram
 		return result;
 	}
 
-	private bool LoadData(string path, out Hashtable data)
+	private bool LoadData(string path, out Dictionary<string, object> data)
 	{
 		if (!File.Exists(path))
 		{
@@ -136,7 +109,7 @@ public class DailyChallengeProgram
 		{
 			streamReader = new StreamReader(path);
 			string json = streamReader.ReadToEnd();
-			data = (MiniJSON.jsonDecode(json) as Hashtable);
+			data = JsonValue.DecodeObject(json);
 			result = true;
 		}
 		catch
