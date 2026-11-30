@@ -155,8 +155,17 @@ def plan(unity_project, dag, players):
     """(configuration, assembly name, csc node, rsp args, sources) for each first-party assembly."""
     first_party = set(first_party_files.classify(ROOT)[0])
     definitions = asmdefs()
+    nodes = csc_nodes(unity_project, dag)
+    # A DAG from a revision with fewer files still compiles, without them.
+    compiled = {a for name in nodes for a in read_rsp(rsp_path(unity_project, dag, name)) if is_source(a)}
+    tracked = subprocess.run(["git", "ls-files", "-z", "--", "Assets/*.cs"], cwd=ROOT,
+                             capture_output=True, check=True).stdout.decode("utf-8").split("\0")
+    missing = sorted(p for p in tracked if p and p not in compiled)
+    if missing:
+        sys.exit(f"compare_il.py: the {dag} DAG compiles none of these files, so it is from another revision; "
+                 "let Unity compile this revision there first:\n  " + "\n  ".join(missing))
     jobs = []
-    for name, node in sorted(csc_nodes(unity_project, dag).items()):
+    for name, node in sorted(nodes.items()):
         args = read_rsp(rsp_path(unity_project, dag, name))
         sources = [a for a in args if is_source(a)]
         if not first_party.intersection(sources):
