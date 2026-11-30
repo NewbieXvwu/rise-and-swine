@@ -213,7 +213,7 @@ public class CompactEpisodeSelector : MonoBehaviour
 			this.m_lastInputPos = pointer.position;
 			this.m_interacting = true;
 			RaycastHit raycastHit;
-			if (Physics.Raycast(this.m_hudCamera.ScreenPointToRay(pointer.position), out raycastHit))
+			if (GamePhysics.Raycast(this.m_hudCamera.ScreenPointToRay(pointer.position), out raycastHit))
 			{
 				if (raycastHit.collider.transform.name.Equals("SliderToggle"))
 				{

@@ -141,6 +141,17 @@ A macOS player's `persistentDataPath` switches to
 which only the Editor creates, so the property pins the bundle identifier
 folder there.
 
+### 8. Physics scene queries
+
+Game code in `Assets/Scripts/Assembly-CSharp` calls `GamePhysics` for
+raycasts, shape casts, overlaps and `Check*` queries, never `Physics` directly
+(`GamePhysics.cs` and `PhysicsReplay.cs` are exempt). In the game
+`GamePhysics` is exactly the `Physics` call. The physics replay runs each
+attempt in its own physics scene, and a direct `Physics` query would search
+the default scene, where the level is not (see
+`tools/physics-replay/README.md`). The check matches `Physics.<query>(...)`
+and `UnityEngine.Physics.<query>(...)` in the syntax tree.
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
@@ -187,7 +198,8 @@ the expected problem:
 9. renames `WorkshopMenu.ChainPulled`, a `PullButton` receiver;
 10. adds `SendMessage("X")`, which is not in the snapshot and has no receiver;
 11. adds a `PlayerPrefs` key through a `const`, which is not in the snapshot;
-12. reads `Application.persistentDataPath` directly (split across two lines).
+12. reads `Application.persistentDataPath` directly (split across two lines);
+13. changes a `GamePhysics.OverlapSphere` call in `TNT.cs` back to `Physics`.
 
 CI runs it on every pull request.
 

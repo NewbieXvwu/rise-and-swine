@@ -265,7 +265,7 @@ public class Rocket : BasePropulsion
 
 	public void Explode()
 	{
-		Collider[] array = Physics.OverlapSphere(base.transform.position, this.m_explosionRadius);
+		Collider[] array = GamePhysics.OverlapSphere(base.transform.position, this.m_explosionRadius);
 		foreach (Collider collider in array)
 		{
 			GameObject gameObject = this.FindParentWithRigidBody(collider.gameObject);

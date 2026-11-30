@@ -25,7 +25,7 @@ public class Hook : MonoBehaviour
 			Ray ray = new Ray(base.transform.position, base.transform.right);
 			LayerMask layerMask = 1 << LayerMask.NameToLayer("Light");
 			RaycastHit raycastHit;
-			if (Physics.Raycast(ray, out raycastHit, num, ~layerMask.value) && (raycastHit.collider.tag == "Dynamic" || raycastHit.collider.tag == "Contraption"))
+			if (GamePhysics.Raycast(ray, out raycastHit, num, ~layerMask.value) && (raycastHit.collider.tag == "Dynamic" || raycastHit.collider.tag == "Contraption"))
 			{
 				base.transform.parent = null;
 				this.attachType = Hook.AttachType.Dynamic;

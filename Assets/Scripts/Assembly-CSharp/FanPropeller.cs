@@ -131,7 +131,7 @@ public class FanPropeller : BasePropulsion
 			Vector3 position2 = base.transform.position;
 			position2.z = 0f;
 			RaycastHit raycastHit;
-			if (Physics.Raycast(position2, -vector2, out raycastHit, 1f) && this.m_enabled)
+			if (GamePhysics.Raycast(position2, -vector2, out raycastHit, 1f) && this.m_enabled)
 			{
 				num3 = 1f + (2f + num4) * Mathf.Pow(1f - raycastHit.distance, 1.5f);
 			}

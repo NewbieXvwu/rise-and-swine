@@ -260,7 +260,7 @@ public class Bird : WPFMonoBehaviour
 		{
 			int layerMask = 1 << LayerMask.NameToLayer("Ground");
 			RaycastHit raycastHit;
-			if (!Physics.Raycast(this.m_slingshotRestPosition, vector.normalized, out raycastHit, vector.magnitude, layerMask))
+			if (!GamePhysics.Raycast(this.m_slingshotRestPosition, vector.normalized, out raycastHit, vector.magnitude, layerMask))
 			{
 				this.m_timer += Time.deltaTime;
 			}

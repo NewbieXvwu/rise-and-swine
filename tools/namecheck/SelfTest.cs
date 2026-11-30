@@ -220,6 +220,17 @@ internal static class SelfTest
 				null,
 				"is in no Base camera's stack");
 
+			Check(
+				fixture,
+				failures,
+				"query the default physics scene directly",
+				() => Replace(
+					Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/TNT.cs"),
+					"GamePhysics.OverlapSphere(",
+					"Physics.OverlapSphere("),
+				null,
+				"Assets/Scripts/Assembly-CSharp/TNT.cs:98: Physics.OverlapSphere queries the default physics scene");
+
 			if (failures.Count > 0)
 			{
 				foreach (var failure in failures)
