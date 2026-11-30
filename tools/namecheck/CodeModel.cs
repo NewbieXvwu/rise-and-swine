@@ -26,7 +26,10 @@ internal sealed class ModelField
 	public bool HasSerializeReference { get; init; }
 	public bool HasNonSerialized { get; init; }
 	public List<string> FormerNames { get; } = new();
+	/// <summary>Old level-data names from [LevelDataName("...")], in order.</summary>
+	public List<string> LevelDataNames { get; } = new();
 	public string FilePath { get; init; } = "";
+	public int Line { get; init; }
 	public ModelType? DeclaringType { get; init; }
 
 	public bool IsSerializedField =>
@@ -41,6 +44,14 @@ internal sealed class ModelProperty
 	public required string Access { get; init; }
 	public bool IsStatic { get; init; }
 	public bool IsIndexer { get; init; }
+	public bool IsOverride { get; init; }
+	/// <summary>Has a set or init accessor, which PropertyInfo.SetValue can call.</summary>
+	public bool HasSetter { get; init; }
+	/// <summary>Old level-data names from [LevelDataName("...")], in order.</summary>
+	public List<string> LevelDataNames { get; } = new();
+	public string FilePath { get; init; } = "";
+	public int Line { get; init; }
+	public ModelType? DeclaringType { get; init; }
 }
 
 internal sealed class ModelMethod
@@ -99,8 +110,14 @@ internal sealed class CodeModel
 	private readonly HashSet<string> _unityTypeNames = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, HashSet<string>> _unityMembers = new(StringComparer.Ordinal);
 	private readonly HashSet<string> _unityComponents = new(StringComparer.Ordinal);
+	private readonly List<string> _levelDataNameProblems = new();
+	private CSharpCompilation? _compilation;
+	private INamedTypeSymbol? _levelDataNameType;
+	private readonly Dictionary<SyntaxTree, SemanticModel> _semanticModels = new();
 
 	public IReadOnlyList<ModelType> Types => _types;
+	/// <summary>[LevelDataName] attributes the model could not read.</summary>
+	public IReadOnlyList<string> LevelDataNameProblems => _levelDataNameProblems;
 	public IReadOnlyDictionary<string, string> GuidToScript => _guidToScript;
 
 	public CodeModel()
@@ -138,6 +155,7 @@ internal sealed class CodeModel
 			.OrderBy(p => p, StringComparer.Ordinal)
 			.ToList();
 		var options = new CSharpParseOptions(LanguageVersion.Latest);
+		var trees = new List<SyntaxTree>();
 		foreach (var file in files)
 		{
 			string text;
@@ -151,9 +169,21 @@ internal sealed class CodeModel
 				continue;
 			}
 
-			var tree = CSharpSyntaxTree.ParseText(text, options, path: file);
-			var unit = tree.GetCompilationUnitRoot();
-			model.ParseCompilationUnit(root, file, unit);
+			trees.Add(CSharpSyntaxTree.ParseText(text, options, path: file));
+		}
+
+		// Only used to bind [LevelDataName]: the game does not compile without
+		// Unity, but an attribute name binds through namespaces, usings and
+		// aliases like the compiler does, and the attribute only needs corlib.
+		model._compilation = CSharpCompilation.Create(
+			"NameCheckGame",
+			trees,
+			new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
+			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+		model._levelDataNameType = model._compilation.GetTypeByMetadataName("LevelDataNameAttribute");
+		foreach (var tree in trees)
+		{
+			model.ParseCompilationUnit(root, tree.FilePath, tree.GetCompilationUnitRoot());
 		}
 
 		model.Index();
@@ -254,24 +284,38 @@ internal sealed class CodeModel
 					ParseField(type, field, Relative(root, file));
 					break;
 				case PropertyDeclarationSyntax property:
-					type.Properties.Add(new ModelProperty
+					var modelProperty = new ModelProperty
 					{
 						Name = property.Identifier.ValueText,
 						TypeName = property.Type.ToString(),
 						Access = AccessOf(property.Modifiers),
 						IsStatic = property.Modifiers.Any(SyntaxKind.StaticKeyword),
 						IsIndexer = false,
-					});
+						IsOverride = property.Modifiers.Any(SyntaxKind.OverrideKeyword),
+						HasSetter = HasSetter(property.AccessorList),
+						FilePath = Relative(root, file),
+						Line = LineOf(property),
+						DeclaringType = type,
+					};
+					ReadLevelDataNames(property.AttributeLists, $"{modelProperty.FilePath}: {type.FullName}.{modelProperty.Name}", modelProperty.LevelDataNames, isProperty: true);
+					type.Properties.Add(modelProperty);
 					break;
 				case IndexerDeclarationSyntax indexer:
-					type.Properties.Add(new ModelProperty
+					var modelIndexer = new ModelProperty
 					{
 						Name = "this[]",
 						TypeName = indexer.Type.ToString(),
 						Access = AccessOf(indexer.Modifiers),
 						IsStatic = indexer.Modifiers.Any(SyntaxKind.StaticKeyword),
 						IsIndexer = true,
-					});
+						IsOverride = indexer.Modifiers.Any(SyntaxKind.OverrideKeyword),
+						HasSetter = HasSetter(indexer.AccessorList),
+						FilePath = Relative(root, file),
+						Line = LineOf(indexer),
+						DeclaringType = type,
+					};
+					ReadLevelDataNames(indexer.AttributeLists, $"{modelIndexer.FilePath}: {type.FullName}.this[]", modelIndexer.LevelDataNames, isProperty: true);
+					type.Properties.Add(modelIndexer);
 					break;
 				case MethodDeclarationSyntax method:
 					var modelMethod = new ModelMethod
@@ -489,7 +533,7 @@ internal sealed class CodeModel
 		return _types[^1];
 	}
 
-	private static void ParseField(ModelType type, FieldDeclarationSyntax syntax, string file)
+	private void ParseField(ModelType type, FieldDeclarationSyntax syntax, string file)
 	{
 		var access = AccessOf(syntax.Modifiers);
 		var isStatic = syntax.Modifiers.Any(SyntaxKind.StaticKeyword);
@@ -515,9 +559,11 @@ internal sealed class CodeModel
 				HasSerializeReference = hasSerializeReference,
 				HasNonSerialized = hasNonSerialized,
 				FilePath = file,
+				Line = LineOf(variable),
 				DeclaringType = type,
 			};
 			field.FormerNames.AddRange(formerNames);
+			ReadLevelDataNames(syntax.AttributeLists, $"{file}: {type.FullName}.{field.Name}", field.LevelDataNames, isProperty: false);
 			type.Fields.Add(field);
 		}
 	}
@@ -735,8 +781,8 @@ internal sealed class CodeModel
 			{
 				// Private fields declared in a base class are not found by
 				// GetField(Instance|Public|NonPublic); private fields of the
-				// type itself are.
-				if (!field.IsStatic && field.Name == name &&
+				// type itself are. A const is static.
+				if (!field.IsStatic && !field.IsConst && field.Name == name &&
 					(current == type || field.Access != "private"))
 				{
 					return field;
@@ -745,6 +791,69 @@ internal sealed class CodeModel
 		}
 		return null;
 	}
+
+	/// <summary>
+	/// The instance fields GetFields(Instance|Public|NonPublic) returns for a
+	/// type: all of its own, and those of its base classes that are not
+	/// private (private protected and internal ones are returned). A const is
+	/// static.
+	/// </summary>
+	public IEnumerable<ModelField> VisibleFields(ModelType type)
+	{
+		foreach (var current in BaseChain(type).Prepend(type))
+		{
+			foreach (var field in current.Fields)
+			{
+				if (!field.IsStatic && !field.IsConst && (current == type || field.Access != "private"))
+				{
+					yield return field;
+				}
+			}
+		}
+	}
+
+	/// <summary>
+	/// The instance properties GetProperties(Instance|Public|NonPublic)
+	/// returns, with the same visibility as fields. Reflection hides a base
+	/// class property that a derived class overrides, or redeclares with the
+	/// same name and type: only the most derived declaration is returned, with
+	/// only its own attributes and accessors. An override that declares only
+	/// get has no setter there, even when the base declares one.
+	/// </summary>
+	public IEnumerable<ModelProperty> VisibleProperties(ModelType type)
+	{
+		var seen = new List<ModelProperty>();
+		foreach (var current in BaseChain(type).Prepend(type))
+		{
+			foreach (var property in current.Properties)
+			{
+				if (property.IsStatic || property.IsIndexer || (current != type && property.Access == "private"))
+				{
+					continue;
+				}
+				if (seen.Any(derived => derived.Name == property.Name &&
+										(derived.IsOverride || NormalizeTypeName(derived.TypeName) == NormalizeTypeName(property.TypeName))))
+				{
+					continue;
+				}
+				seen.Add(property);
+				yield return property;
+			}
+		}
+	}
+
+	/// <summary>
+	/// The field ObjectDeserializer finds by an old name in [LevelDataName],
+	/// among the fields GetFields returns, after no field or property has
+	/// that name.
+	/// </summary>
+	public ModelField? FindLegacyField(ModelType type, string name) =>
+		VisibleFields(type).FirstOrDefault(field => field.LevelDataNames.Contains(name, StringComparer.Ordinal));
+
+	/// <summary>The writable property found by an old name, after the fields.</summary>
+	public ModelProperty? FindLegacyProperty(ModelType type, string name) =>
+		VisibleProperties(type).FirstOrDefault(property =>
+			property.HasSetter && property.LevelDataNames.Contains(name, StringComparer.Ordinal));
 
 	public ModelProperty? FindProperty(ModelType type, string name)
 	{
@@ -941,8 +1050,12 @@ internal sealed class CodeModel
 
 	private static string AccessOf(SyntaxTokenList modifiers)
 	{
+		// Only "private" is hidden from derived classes by reflection;
+		// private protected members are returned for them.
 		if (modifiers.Any(SyntaxKind.PublicKeyword)) return "public";
+		if (modifiers.Any(SyntaxKind.PrivateKeyword) && modifiers.Any(SyntaxKind.ProtectedKeyword)) return "private protected";
 		if (modifiers.Any(SyntaxKind.PrivateKeyword)) return "private";
+		if (modifiers.Any(SyntaxKind.ProtectedKeyword) && modifiers.Any(SyntaxKind.InternalKeyword)) return "protected internal";
 		if (modifiers.Any(SyntaxKind.ProtectedKeyword)) return "protected";
 		if (modifiers.Any(SyntaxKind.InternalKeyword)) return "internal";
 		return "private";
@@ -951,6 +1064,85 @@ internal sealed class CodeModel
 	private static bool HasAttribute(SyntaxList<AttributeListSyntax> lists, string shortName)
 	{
 		return lists.SelectMany(l => l.Attributes).Any(a => IsAttribute(a, shortName));
+	}
+
+	private static bool HasSetter(AccessorListSyntax? accessors)
+	{
+		return accessors != null && accessors.Accessors.Any(a =>
+			a.IsKind(SyntaxKind.SetAccessorDeclaration) || a.IsKind(SyntaxKind.InitAccessorDeclaration));
+	}
+
+	private static int LineOf(SyntaxNode node) => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+
+	/// <summary>
+	/// The names in [LevelDataName("...")]. An attribute counts when the
+	/// compiler would bind it to the game's LevelDataNameAttribute, so
+	/// [global::LevelDataName] and a using alias count and an attribute of
+	/// another type with the same short name does not. The attribute is the
+	/// only place an alias is written, so it must be a string literal the
+	/// checker can read. On a property it must apply to the property:
+	/// [field: ...] would put it on the compiler's backing field, which
+	/// ObjectDeserializer would find under a name the code never shows.
+	/// </summary>
+	private void ReadLevelDataNames(
+		SyntaxList<AttributeListSyntax> lists,
+		string member,
+		List<string> names,
+		bool isProperty)
+	{
+		foreach (var list in lists)
+		{
+			foreach (var attribute in list.Attributes)
+			{
+				if (!IsLevelDataName(attribute))
+				{
+					continue;
+				}
+				var line = LineOf(attribute);
+				var target = list.Target?.Identifier.ValueText;
+				if (isProperty && target != null && target != "property")
+				{
+					_levelDataNameProblems.Add($"{member} has [{target}: LevelDataName]; put the attribute on the property itself (line {line})");
+					continue;
+				}
+				var arguments = attribute.ArgumentList?.Arguments;
+				if (arguments is not { Count: 1 } ||
+					arguments.Value[0].Expression is not LiteralExpressionSyntax literal ||
+					!literal.IsKind(SyntaxKind.StringLiteralExpression))
+				{
+					_levelDataNameProblems.Add($"{member} has a [LevelDataName] whose name is not a string literal (line {line})");
+					continue;
+				}
+				names.Add(literal.Token.ValueText);
+			}
+		}
+	}
+
+	private bool IsLevelDataName(AttributeSyntax attribute)
+	{
+		if (_compilation == null || _levelDataNameType == null)
+		{
+			return false;
+		}
+		// Binding every attribute would be slow; bind the ones whose written
+		// name could be it: its own name, or a using alias of the file.
+		var written = RightmostName(attribute.Name);
+		var unit = attribute.SyntaxTree.GetCompilationUnitRoot();
+		if (written is not ("LevelDataName" or "LevelDataNameAttribute") &&
+			!unit.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(u => u.Alias?.Name.Identifier.ValueText == written))
+		{
+			return false;
+		}
+		if (!_semanticModels.TryGetValue(attribute.SyntaxTree, out var semantic))
+		{
+			semantic = _compilation.GetSemanticModel(attribute.SyntaxTree);
+			_semanticModels[attribute.SyntaxTree] = semantic;
+		}
+		// A wrong argument leaves the constructor as a candidate; the caller
+		// reports the argument.
+		var info = semantic.GetSymbolInfo(attribute);
+		return (info.Symbol != null ? new[] { info.Symbol } : info.CandidateSymbols.AsEnumerable())
+			.Any(symbol => SymbolEqualityComparer.Default.Equals(symbol.ContainingType, _levelDataNameType));
 	}
 
 	private static IEnumerable<string> GetFormerNames(SyntaxList<AttributeListSyntax> lists)
@@ -980,9 +1172,18 @@ internal sealed class CodeModel
 	/// </summary>
 	public static bool IsAttribute(AttributeSyntax attribute, string shortName)
 	{
-		var last = attribute.Name.ToString().Split('.').Last();
+		var last = RightmostName(attribute.Name);
 		return last == shortName || last == shortName + "Attribute";
 	}
+
+	/// <summary>The written type name without its qualifier (`global::`, namespaces).</summary>
+	private static string RightmostName(NameSyntax name) => name switch
+	{
+		QualifiedNameSyntax qualified => qualified.Right.Identifier.ValueText,
+		AliasQualifiedNameSyntax aliased => aliased.Name.Identifier.ValueText,
+		SimpleNameSyntax simple => simple.Identifier.ValueText,
+		_ => name.ToString(),
+	};
 
 	public static string Relative(string root, string path)
 	{

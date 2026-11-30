@@ -1,0 +1,5 @@
+{
+  "name": "RiseAndSwine.LevelDataTests",
+  "optionalUnityReferences": ["TestAssemblies"],
+  "includePlatforms": ["Editor"]
+}

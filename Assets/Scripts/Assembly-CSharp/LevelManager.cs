@@ -1453,7 +1453,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 		{
 			if (m_challenges[j].Type == Challenge.ChallengeType.Time)
 			{
-				(m_challenges[j] as TimeChallenge).m_targetTime += time;
+				(m_challenges[j] as TimeChallenge).TargetTime += time;
 			}
 		}
 	}

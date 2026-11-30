@@ -31,7 +31,7 @@ internal sealed class ObjectDataCheck
 	private readonly HashSet<(string Component, string Member)> _unresolved = new();
 	private readonly Dictionary<(string Component, string Member), string> _unresolvedExample = new();
 
-	private static readonly HashSet<string> IgnoredByDeserializer = new(StringComparer.Ordinal)
+	internal static readonly HashSet<string> IgnoredByDeserializer = new(StringComparer.Ordinal)
 	{
 		"m_ObjectHideFlags", "m_EditorHideFlags", "m_Name", "m_PrefabParentObject",
 		"m_PrefabInternal", "m_GameObject", "m_EditorClassIdentifier", "m_Script",
@@ -73,6 +73,7 @@ internal sealed class ObjectDataCheck
 
 	public void Run()
 	{
+		LevelDataNames.Check(_model, _config, _problems);
 		foreach (var file in EnumerateDataFiles())
 		{
 			var data = Read(file);
@@ -459,7 +460,9 @@ internal sealed class ObjectDataCheck
 	{
 		if (owner.Model != null)
 		{
-			var field = _model.FindField(owner.Model, name);
+			// Generic, Array and AnimationCurve blocks only go to fields, by
+			// their current name and then by [LevelDataName].
+			var field = _model.FindField(owner.Model, name) ?? _model.FindLegacyField(owner.Model, name);
 			if (field != null)
 			{
 				return new FieldRef(field.TypeName, "", false, context: field.DeclaringType);
@@ -500,6 +503,14 @@ internal sealed class ObjectDataCheck
 				return;
 			}
 			if (_model.FindProperty(owner.Model, name) != null)
+			{
+				return;
+			}
+			if (_model.FindLegacyField(owner.Model, name) != null)
+			{
+				return;
+			}
+			if (_model.FindLegacyProperty(owner.Model, name) != null)
 			{
 				return;
 			}

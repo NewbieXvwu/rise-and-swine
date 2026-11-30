@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using UnityEngine.Serialization;
 
 public class TimeChallenge : Challenge
 {
@@ -13,13 +14,16 @@ public class TimeChallenge : Challenge
 	public override bool IsCompleted()
 	{
 		float num = Mathf.Floor(WPFMonoBehaviour.levelManager.CompletionTime * 100f) / 100f;
-		return num <= m_targetTime;
+		return num <= TargetTime;
 	}
 
 	public override float TimeLimit()
 	{
-		return m_targetTime;
+		return TargetTime;
 	}
 
-	public float m_targetTime;
+	// Level data and TimeChallenge.prefab store the old name.
+	[LevelDataName("m_targetTime")]
+	[FormerlySerializedAs("m_targetTime")]
+	public float TargetTime;
 }
