@@ -90,6 +90,8 @@ python3 -I tools/check.py
 
 It must print `All checks passed.` Fix every problem it reports; do not commit around it. When a task adds a new name-is-data convention or a new invariant, add a check for it in `tools/check.py`.
 
+Checks must understand the structure of what they check. Use the Roslyn tool in `tools/namecheck/` for C# rules, Unity's own APIs in an EditMode test for shaders and assets (the local PR check runs EditMode tests), and a comment- and string-aware tokenizer only where neither exists. Do not write line-by-line regular expressions over source code or shaders: they match comments and strings and miss constructs split across lines.
+
 ## Git and pull requests
 
 - One task, one branch, one pull request. Never push to `main`.
