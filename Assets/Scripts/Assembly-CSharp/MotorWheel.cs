@@ -228,7 +228,7 @@ public class MotorWheel : BasePart
 		}
 		this.m_lastPosition = this.m_wheelPivot.transform.position;
 		RaycastHit raycastHit;
-		bool flag2 = Physics.Raycast(this.m_wheelPivot.transform.position, this.m_lastContactDirection, out raycastHit, this.m_radius + 0.1f);
+		bool flag2 = GamePhysics.Raycast(this.m_wheelPivot.transform.position, this.m_lastContactDirection, out raycastHit, this.m_radius + 0.1f);
 		this.m_onIceSurface = false;
 		if (flag2 && raycastHit.collider != this.m_supportCollider)
 		{

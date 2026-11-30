@@ -50,7 +50,7 @@ public class PartSecret : MonoBehaviour
 		Ray ray = this.gameCamera.ScreenPointToRay(position);
 		int layerMask = 1 << LayerMask.NameToLayer("Default");
 		RaycastHit raycastHit;
-		if (Physics.Raycast(ray, out raycastHit, 3.40282347E+38f, layerMask) && raycastHit.transform == base.transform)
+		if (GamePhysics.Raycast(ray, out raycastHit, 3.40282347E+38f, layerMask) && raycastHit.transform == base.transform)
 		{
 			if (this.onTapAnimation)
 			{

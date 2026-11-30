@@ -179,7 +179,7 @@ public class StickyWheel : BasePart
 		}
 		this.m_lastPosition = this.m_wheelPivot.transform.position;
 		RaycastHit raycastHit;
-		this.hasHit = Physics.Raycast(this.m_lastPosition, this.m_lastContactDirection, out raycastHit, this.m_radius + 0.1f, ~this.m_nonCollideLayerMask);
+		this.hasHit = GamePhysics.Raycast(this.m_lastPosition, this.m_lastContactDirection, out raycastHit, this.m_radius + 0.1f, ~this.m_nonCollideLayerMask);
 		if (this.hasHit && raycastHit.collider != this.m_supportCollider && this.CanCollide(raycastHit.collider.gameObject.layer))
 		{
 			int layer = raycastHit.collider.gameObject.layer;

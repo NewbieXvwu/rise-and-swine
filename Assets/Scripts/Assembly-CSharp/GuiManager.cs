@@ -190,7 +190,7 @@ public class GuiManager : Singleton<GuiManager>
 		this.guiLayerMask = 1 << camera.gameObject.layer;
 		Ray ray = camera.ScreenPointToRay(screenPosition);
 		RaycastHit raycastHit;
-		if (Physics.Raycast(ray, out raycastHit, 100f, this.guiLayerMask))
+		if (GamePhysics.Raycast(ray, out raycastHit, 100f, this.guiLayerMask))
 		{
 			widget = raycastHit.collider.gameObject.GetComponent<Widget>();
 		}

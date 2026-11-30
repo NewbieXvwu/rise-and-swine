@@ -28,7 +28,7 @@ public class SuperMagnet : WPFMonoBehaviour
 	{
 		if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running && Time.time - this.m_lastTimeCheckCollisions > 0.5f)
 		{
-			Collider[] array = Physics.OverlapSphere(base.transform.position, this.m_radius);
+			Collider[] array = GamePhysics.OverlapSphere(base.transform.position, this.m_radius);
 			foreach (Collider collider in array)
 			{
 				if ((collider.GetComponent<OneTimeCollectable>() || collider.GetComponent<Collectable>()) && collider.GetComponent<SecretPlace>() == null && collider.GetComponent<SecretStatue>() == null && !this.m_collisions.Contains(collider.gameObject))
