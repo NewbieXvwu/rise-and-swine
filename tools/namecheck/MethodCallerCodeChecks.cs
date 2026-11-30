@@ -59,10 +59,24 @@ internal static class MethodCallerCodeChecks
 				var target = types.TypeOf(arguments[0].Expression);
 				foreach (var name in Names(arguments[1].Expression))
 				{
-					Check(relative, line, model, types, constants, target, arguments[0].Expression, name, problems);
+					Check(relative, line, model, types, constants, target, arguments[0].Expression, name,
+						PassedParameters(arguments.Count > 2 ? arguments[2].Expression : null), problems);
 				}
 			}
 		}
+	}
+
+	// How many parameter values SetMethod sets: none, the elements of an
+	// object[] written in place, or one value (the object overload).
+	private static int PassedParameters(ExpressionSyntax? argument)
+	{
+		return argument switch
+		{
+			null => 0,
+			ArrayCreationExpressionSyntax { Initializer: { } initializer } => initializer.Expressions.Count,
+			ImplicitArrayCreationExpressionSyntax implicitArray => implicitArray.Initializer.Expressions.Count,
+			_ => 1,
+		};
 	}
 
 	// The alternatives of a name argument: both branches of `c ? a : b`.
@@ -88,6 +102,7 @@ internal static class MethodCallerCodeChecks
 		ModelType? target,
 		ExpressionSyntax targetExpression,
 		ExpressionSyntax nameExpression,
+		int passed,
 		List<string> problems)
 	{
 		string method;
@@ -153,6 +168,11 @@ internal static class MethodCallerCodeChecks
 		else if (methods.Count > 1)
 		{
 			problems.Add($"{relative}: SetMethod calls overloaded {type.FullName}.{method}; GetMethod(name) throws AmbiguousMatchException (line {line})");
+		}
+		else if (methods[0].ParameterTypes.Count < passed)
+		{
+			// SetParameter(s) writes parameter i of the method for every value.
+			problems.Add($"{relative}: SetMethod passes {passed} parameter(s) to {type.FullName}.{method}, which takes {methods[0].ParameterTypes.Count} (line {line})");
 		}
 	}
 }
