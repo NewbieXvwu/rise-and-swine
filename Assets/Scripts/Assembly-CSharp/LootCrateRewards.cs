@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
@@ -44,36 +43,29 @@ public static class LootCrateRewards
 
 	private static void Initialize(string rawData)
 	{
-		Hashtable hashtable = MiniJSON.jsonDecode(rawData) as Hashtable;
-		ArrayList arrayList = hashtable["data"] as ArrayList;
+		Dictionary<string, object> data = JsonValue.DecodeObject(rawData);
+		List<object> slotList = GetValue(data, "data") as List<object>;
 		int num = Enum.GetNames(typeof(LootCrateType)).Length - 1;
-		IEnumerator enumerator = arrayList.GetEnumerator();
-		try
+		foreach (object obj in slotList)
 		{
-			while (enumerator.MoveNext())
+			Dictionary<string, object> slotData = (Dictionary<string, object>)obj;
+			Slot slot = new Slot(slotData);
+			for (int i = 0; i < num; i++)
 			{
-				object obj = enumerator.Current;
-				Hashtable data = (Hashtable)obj;
-                Slot slot = new Slot(data);
-				for (int i = 0; i < num; i++)
+				LootCrateType lootCrateType = (LootCrateType)i;
+				if (slot.ForLootCrate(lootCrateType))
 				{
-					LootCrateType lootCrateType = (LootCrateType)i;
-					if (slot.ForLootCrate(lootCrateType))
-					{
-						LootCrateRewards.Slots[lootCrateType].Add(slot);
-					}
+					LootCrateRewards.Slots[lootCrateType].Add(slot);
 				}
 			}
 		}
-		finally
-		{
-			IDisposable disposable;
-			if ((disposable = (enumerator as IDisposable)) != null)
-			{
-				disposable.Dispose();
-			}
-		}
 		LootCrateRewards.initialized = true;
+	}
+
+	private static object GetValue(Dictionary<string, object> data, string key)
+	{
+		object value;
+		return data.TryGetValue(key, out value) ? value : null;
 	}
 
 	public static SlotRewards[] GetRandomRewards(LootCrateType type)
@@ -255,40 +247,40 @@ public static class LootCrateRewards
 
 	private class Slot
 	{
-		public Slot(Hashtable data)
+		public Slot(Dictionary<string, object> data)
 		{
 			this.chances = new List<Tuple<Reward, int>>();
 			this.noDessertChances = new List<Tuple<Reward, int>>();
-			int num = Convert.ToInt32(data["PartChance"]);
-			int num2 = Convert.ToInt32(data["PowerupChance"]);
-			int num3 = Convert.ToInt32(data["DessertChance"]);
-			int num4 = Convert.ToInt32(data["ScrapChance"]);
-			int num5 = Convert.ToInt32(data["CoinChance"]);
-			int num6 = Convert.ToInt32(data["GoldenCupCakeChance"]);
-			this.scrapVariation = Convert.ToInt32(data["ScrapVariation"]);
-			this.lootBoxMask = Convert.ToInt32(data["LootBoxMask"]);
+			int num = Convert.ToInt32(LootCrateRewards.GetValue(data, "PartChance"));
+			int num2 = Convert.ToInt32(LootCrateRewards.GetValue(data, "PowerupChance"));
+			int num3 = Convert.ToInt32(LootCrateRewards.GetValue(data, "DessertChance"));
+			int num4 = Convert.ToInt32(LootCrateRewards.GetValue(data, "ScrapChance"));
+			int num5 = Convert.ToInt32(LootCrateRewards.GetValue(data, "CoinChance"));
+			int num6 = Convert.ToInt32(LootCrateRewards.GetValue(data, "GoldenCupCakeChance"));
+			this.scrapVariation = Convert.ToInt32(LootCrateRewards.GetValue(data, "ScrapVariation"));
+			this.lootBoxMask = Convert.ToInt32(LootCrateRewards.GetValue(data, "LootBoxMask"));
 			if (num > 0)
 			{
-				this.partChances = this.FromHashtable<BasePart.PartTier, int>(data["PartChances"] as Hashtable);
+				this.partChances = this.FromDictionary<BasePart.PartTier, int>(LootCrateRewards.GetValue(data, "PartChances") as Dictionary<string, object>);
 				this.chances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Part, num));
 				this.noDessertChances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Part, num));
 			}
 			if (num2 > 0)
 			{
-				this.powerupChances = this.FromHashtable<Powerup, int>(data["PowerupChances"] as Hashtable);
+				this.powerupChances = this.FromDictionary<Powerup, int>(LootCrateRewards.GetValue(data, "PowerupChances") as Dictionary<string, object>);
 				int num7 = (this.chances.Count <= 0) ? 0 : this.chances[this.chances.Count - 1].Item2;
 				this.chances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Powerup, num2 + num7));
 				this.noDessertChances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Powerup, num2 + num7));
 			}
 			if (num3 > 0)
 			{
-				this.dessertChances = this.FromHashtable<int, int>(data["DessertChances"] as Hashtable);
+				this.dessertChances = this.FromDictionary<int, int>(LootCrateRewards.GetValue(data, "DessertChances") as Dictionary<string, object>);
 				int num8 = (this.chances.Count <= 0) ? 0 : this.chances[this.chances.Count - 1].Item2;
 				this.chances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Dessert, num3 + num8));
 			}
 			if (num4 > 0)
 			{
-				this.scrapChances = this.FromHashtable<int, int>(data["ScrapChances"] as Hashtable);
+				this.scrapChances = this.FromDictionary<int, int>(LootCrateRewards.GetValue(data, "ScrapChances") as Dictionary<string, object>);
 				int num9 = (this.chances.Count <= 0) ? 0 : this.chances[this.chances.Count - 1].Item2;
 				this.chances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Scrap, num4 + num9));
 				num9 = ((this.noDessertChances.Count <= 0) ? 0 : this.noDessertChances[this.noDessertChances.Count - 1].Item2);
@@ -296,7 +288,7 @@ public static class LootCrateRewards
 			}
 			if (num5 > 0)
 			{
-				this.coinChances = this.FromHashtable<int, int>(data["CoinChances"] as Hashtable);
+				this.coinChances = this.FromDictionary<int, int>(LootCrateRewards.GetValue(data, "CoinChances") as Dictionary<string, object>);
 				int num10 = (this.chances.Count <= 0) ? 0 : this.chances[this.chances.Count - 1].Item2;
 				this.chances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Coin, num5 + num10));
 				num10 = ((this.noDessertChances.Count <= 0) ? 0 : this.noDessertChances[this.noDessertChances.Count - 1].Item2);
@@ -333,40 +325,27 @@ public static class LootCrateRewards
 			}
 		}
 
-		private List<Tuple<T1, T2>> FromHashtable<T1, T2>(Hashtable data)
+		private List<Tuple<T1, T2>> FromDictionary<T1, T2>(Dictionary<string, object> data)
 		{
 			List<Tuple<T1, T2>> list = new List<Tuple<T1, T2>>();
 			int num = 0;
-			IEnumerator enumerator = data.Keys.GetEnumerator();
-			try
+			foreach (KeyValuePair<string, object> pair in data)
 			{
-				while (enumerator.MoveNext())
+				int num2 = (int)Convert.ChangeType(pair.Value, typeof(int));
+				if (num2 > 0)
 				{
-					object obj = enumerator.Current;
-					int num2 = (int)Convert.ChangeType(data[obj], typeof(int));
-					if (num2 > 0)
+					string text = pair.Key;
+					T1 item;
+					if (typeof(T1).IsEnum)
 					{
-						string text = (string)Convert.ChangeType(obj, typeof(string));
-						T1 item;
-						if (typeof(T1).IsEnum)
-						{
-							item = (T1)((object)Enum.Parse(typeof(T1), text));
-						}
-						else
-						{
-							item = (T1)((object)Convert.ChangeType(int.Parse(text), typeof(T1)));
-						}
-						list.Add(new Tuple<T1, T2>(item, (T2)((object)Convert.ChangeType(num2 + num, typeof(T2)))));
-						num += num2;
+						item = (T1)((object)Enum.Parse(typeof(T1), text));
 					}
-				}
-			}
-			finally
-			{
-				IDisposable disposable;
-				if ((disposable = (enumerator as IDisposable)) != null)
-				{
-					disposable.Dispose();
+					else
+					{
+						item = (T1)((object)Convert.ChangeType(int.Parse(text), typeof(T1)));
+					}
+					list.Add(new Tuple<T1, T2>(item, (T2)((object)Convert.ChangeType(num2 + num, typeof(T2)))));
+					num += num2;
 				}
 			}
 			return list;
