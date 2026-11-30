@@ -11,7 +11,6 @@
 # error (Button.Awake calls it), and pressing the button throws. Remove a line
 # when the prefab or the method is fixed, or delete the button if players cannot
 # reach it.
-CustomizePartUI	Close	missing	no Close method on CustomizePartUI
 TooltipInfo	Show	parameters	the prefab stores one forceLimit parameter; Show() takes none and PrepareCall drops it
 DailyChallengeDialog	ChangeDays	parameters	the prefab stores one index parameter; ChangeDays() takes none and PrepareCall drops it
 DailyChallengeButton	OnPress	parameters	the prefabs store one levelSelectionPage parameter; OnPress() takes none and PrepareCall drops it

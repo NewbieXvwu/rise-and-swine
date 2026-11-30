@@ -263,8 +263,6 @@ public class GameData : ScriptableObject
 
 	public GameObject m_confirmationFailedDialog;
 
-	public GameObject m_customizePartUIPrefab;
-
 	public GameObject m_getMoreScrapDialog;
 
 	public DailyChallengeData m_dailyChallengeData;
