@@ -126,13 +126,16 @@ public static class MemberRenamer
 					// The C# tokenizer reads the inactive text, so a name inside a
 					// string ("count" in a GetField call) is seen as well as an
 					// identifier, and a comment is not.
-					foreach (var token in SyntaxFactory.ParseTokens(trivia.ToString()).Where(t => InactiveNames(t).Any(anyNames.Contains)))
+					var tokens = SyntaxFactory.ParseTokens(trivia.ToString()).ToList();
+					var line = trivia.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+					foreach (var token in tokens.Where(t => InactiveNames(t).Any(anyNames.Contains)))
 					{
-						var line = trivia.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 						var name = InactiveNames(token).First(anyNames.Contains);
 						var what = token.IsKind(SyntaxKind.IdentifierToken) ? $"`{name}`" : $"the string \"{name}\"";
 						problems.Add($"{tree.FilePath}: {what} appears in an inactive #if branch (from line {line}); check it by hand with that branch active");
 					}
+					foreach (var problem in InactiveReflection(tokens, anyNames))
+						problems.Add($"{tree.FilePath}: in the inactive #if branch from line {line}, {problem}; check it by hand with that branch active");
 				}
 				foreach (var node in root.DescendantNodes(descendIntoTrivia: true))
 				{
@@ -344,6 +347,72 @@ public static class MemberRenamer
 				outputs[tree.FilePath] = Renamed(tree).GetText().ToString();
 		}
 		return new Result(outputs, problems, applied);
+	}
+
+	// Calls that find members by name (always), and those that take one only
+	// when given a string (Invoke and coroutines take delegates too).
+	private static readonly HashSet<string> NameCalls = new(StringComparer.Ordinal)
+	{
+		"GetField", "GetProperty", "GetMethod", "GetMember", "GetEvent", "GetNestedType", "InvokeMember", "GetRuntimeField", "GetRuntimeProperty",
+		"GetRuntimeMethod", "GetRuntimeEvent", "GetDeclaredField", "GetDeclaredProperty", "GetDeclaredMethod", "GetDeclaredMethods", "GetDeclaredEvent",
+		"GetDeclaredNestedType", "SendMessage", "SendMessageUpwards", "BroadcastMessage", "InvokeRepeating", "CancelInvoke", "IsInvoking",
+		"FindProperty", "FindPropertyRelative",
+	};
+
+	private static readonly HashSet<string> ListCalls = new(StringComparer.Ordinal)
+	{
+		"GetFields", "GetProperties", "GetMethods", "GetMembers", "GetEvents", "GetNestedTypes", "GetRuntimeFields", "GetRuntimeProperties",
+		"GetRuntimeMethods", "GetRuntimeEvents",
+	};
+
+	private static readonly HashSet<string> MaybeNameCalls = new(StringComparer.Ordinal) { "Invoke", "StartCoroutine", "StopCoroutine" };
+
+	// Reflection in inactive code, read from its tokens (there is no semantic
+	// model there): a call that lists members, or takes a name that is not a
+	// single string literal (a concatenation, a variable), may reach any
+	// member, so it refuses every rename; a literal given with IgnoreCase in
+	// the arguments is compared ignoring case.
+	private static IEnumerable<string> InactiveReflection(List<SyntaxToken> tokens, HashSet<string> names)
+	{
+		for (var i = 0; i + 1 < tokens.Count; i++)
+		{
+			var name = tokens[i].ValueText;
+			if (!tokens[i].IsKind(SyntaxKind.IdentifierToken) || !tokens[i + 1].IsKind(SyntaxKind.OpenParenToken)
+				|| !(NameCalls.Contains(name) || ListCalls.Contains(name) || MaybeNameCalls.Contains(name)))
+				continue;
+			// The arguments, split at the commas outside nested brackets.
+			var arguments = new List<List<SyntaxToken>> { new() };
+			var depth = 0;
+			for (var k = i + 2; k < tokens.Count; k++)
+			{
+				var kind = tokens[k].Kind();
+				if (kind is SyntaxKind.OpenParenToken or SyntaxKind.OpenBracketToken or SyntaxKind.OpenBraceToken)
+					depth++;
+				else if (kind is SyntaxKind.CloseParenToken or SyntaxKind.CloseBracketToken or SyntaxKind.CloseBraceToken && depth-- == 0)
+					break;
+				if (kind == SyntaxKind.CommaToken && depth == 0)
+					arguments.Add(new List<SyntaxToken>());
+				else
+					arguments[^1].Add(tokens[k]);
+			}
+			var first = arguments[0];
+			var ignoreCase = arguments.Skip(1).SelectMany(a => a).Any(t => t.ValueText == "IgnoreCase");
+			if (ListCalls.Contains(name))
+			{
+				yield return $"{name}() lists members";
+				continue;
+			}
+			if (first.Count == 0)
+				continue;
+			var literal = first.Count == 1 && first[0].IsKind(SyntaxKind.StringLiteralToken);
+			var stringy = first.Any(t => t.Kind() is SyntaxKind.StringLiteralToken or SyntaxKind.InterpolatedStringToken);
+			if (MaybeNameCalls.Contains(name) && !stringy)
+				continue;
+			if (!literal)
+				yield return $"{name}({string.Concat(first.Select(t => t.Text))}) finds members by a name that is not a single string literal";
+			else if (ignoreCase && names.FirstOrDefault(n => string.Equals(n, first[0].ValueText, StringComparison.OrdinalIgnoreCase)) is { } match)
+				yield return $"{name}(\"{first[0].ValueText}\") ignores case and matches `{match}`";
+		}
 	}
 
 	// The names an identifier or a string token of inactive code holds: for an

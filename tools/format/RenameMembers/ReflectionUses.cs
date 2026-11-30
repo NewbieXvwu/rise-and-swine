@@ -24,9 +24,10 @@ namespace RenameMembers;
 //   renames there (or everywhere when unknown).
 public sealed class ReflectionUses
 {
-	// A call by a name that is not a constant. Call is the called method with
-	// the text of those name arguments (`Type.GetField(propertyData.name)`),
-	// which with Member identifies the site in reflection-sites.txt.
+	// A call by a name that is not a constant. Call is the receiver, the called
+	// method and the text of those name arguments
+	// (`component.GetType().GetField(propertyData.name)`), which with Member
+	// identifies the site in reflection-sites.txt.
 	public sealed record Site(string Where, string Member, string Call, IReadOnlyList<INamedTypeSymbol>? Reach, bool MethodsOnly);
 
 	public Dictionary<string, string> Constants { get; } = new(StringComparer.Ordinal);
@@ -126,7 +127,7 @@ public sealed class ReflectionUses
 			else if (argument.ArgumentKind != ArgumentKind.DefaultValue)
 			{
 				dynamic = true;
-				texts.Add(string.Join(" ", argument.Syntax.ToString().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
+				texts.Add(Compact(argument.Syntax.ToString()));
 			}
 		}
 		if (!dynamic)
@@ -161,7 +162,15 @@ public sealed class ReflectionUses
 			member = inner.ContainingSymbol;
 		if (reach != null && !reach.Any(t => t.Locations.Any(l => l.IsInSource)))
 			return;
-		Sites.Add(new Site(where, member?.GetDocumentationCommentId() ?? "?", $"{method.ContainingType.Name}.{method.Name}({string.Join(", ", texts)})",
+		// The receiver is part of the call: typeof(W).GetField(name) and
+		// typeof(V).GetField(name) in one member are two different sites.
+		var target = call.Expression switch
+		{
+			MemberAccessExpressionSyntax access => Compact(access.Expression.ToString()) + ".",
+			MemberBindingExpressionSyntax when call.Parent is ConditionalAccessExpressionSyntax conditional => Compact(conditional.Expression.ToString()) + "?.",
+			_ => "",
+		};
+		Sites.Add(new Site(where, member?.GetDocumentationCommentId() ?? "?", $"{target}{method.Name}({string.Join(", ", texts)})",
 			reach, methodsOnly));
 	}
 
@@ -194,6 +203,8 @@ public sealed class ReflectionUses
 	}
 
 	private static bool DerivesFrom(INamedTypeSymbol type, string name) => Bases(type).Any(t => t.ToDisplayString() == name);
+
+	private static string Compact(string text) => string.Join(" ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
 	private static string CalledName(InvocationExpressionSyntax call) => call.Expression switch
 	{
