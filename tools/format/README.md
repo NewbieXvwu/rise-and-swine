@@ -12,6 +12,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `SourceProof/` | `tokens`: compares two checkouts token by token. `il`: compares two builds of an assembly. `generated`, `symbols`: helpers for the scripts. `self-test`: runs both proofs on cases they must accept or reject (CI runs it). |
 | `DelegateRewrite/` | The H1.4 rewrite: `x = (T)Delegate.Combine(x, h);` → `x += h;` (Remove: `-=`) where the semantic model shows the IL is the same; lists every site it leaves and why. `--self-test` (CI runs it). |
 | `RenameLocals/` | H2: renames local variables from a mapping file with the semantic model, refusing anything unsafe; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming locals (H2)". |
+| `SourceProof paths` | H4: compares what one method does on every path in two builds, for control-flow rewrites whose IL differs. Evidence for the reviewer, not a proof. See "Control-flow rewrites (H4)". |
 | `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]`/`[LevelDataName]` when asked; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming members". |
 | `renames/` | The H2 local and H3/H4 member mapping files, one per slice, kept as the input of each rename commit. |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
@@ -432,3 +433,89 @@ another shows up too.
 - The output commit is exactly what `apply --write` produces from the mapping
   (rerun it on the parent and compare), and the PR body shows `apply` with no
   refusals, the token proof and the IL comparison.
+
+## Control-flow rewrites (H4)
+
+Replacing a `goto` with structured statements changes the IL, so the IL
+comparison cannot cover it alone. A control-flow PR needs three things: a
+path-by-path mapping in its description (every original label and `goto`
+path and where it goes now), a review by a model from another provider that
+checks that mapping against the code, and the comparison below.
+
+`compare_il.py --paths TYPE::METHOD` leaves that method's body out of
+Assembly-CSharp's IL comparison (its declaration is still compared, and every
+other method and every other assembly must stay identical) and compares its
+paths with `SourceProof paths` in every configuration instead:
+
+```sh
+python3 -I tools/format/compare_il.py --player-dag 200000P \
+    --paths "CakeRaceComplete::OnAnimationEvent" \
+    --base <parent> --head <rewrite> --work /tmp/format-il
+```
+
+An iterator or async method changes in its state machine, so name its
+`MoveNext` (`"CoroutineRunner/<DeltaAction>d__7::MoveNext"`; the dump of
+`SourceProof il --dump` shows the generated names). `SourceProof paths
+--print` lists the paths of both builds.
+
+`paths` is strong evidence, not a proof: it is a model of IL semantics, and
+two review rounds found pairs of methods that behave differently but that an
+earlier version reported as the same (see the self-test). Treat "same paths"
+as "no difference found in what the model sees"; the reviewer still checks
+the mapping. "Different paths" or "unproven" is a reason to look, not
+necessarily a regression, because the comparison is deliberately strict.
+
+What it compares: the body is executed symbolically from its first
+instruction. Locals, arguments and the stack hold symbolic values, so storing
+the value a local already has, or reaching the same code by another jump,
+changes nothing. Observable effects are events, in order:
+
+- every call with its symbolic arguments (a `Random` draw is a call), with
+  generic return and parameter types substituted; an argument passed by
+  address (`ref`/`out`/`in`, a struct method's receiver, also a field of a
+  struct reached through an address) is written with the value of the
+  location before the call, and the location holds a fresh value after it;
+- every store to a field, static field, array element or through an address,
+  with the opcode's size and sign, `return` and `throw`;
+- everything that may throw: array element access (with its `readonly.`
+  prefix, which changes the covariance check), array length, integer division
+  and remainder, checked arithmetic and conversions, field access through an
+  object other than `this`, casts and unboxing;
+- the first access on a path to a static member of a constructed type that
+  has a static constructor (or cannot be resolved), which may run it;
+- every `box`, which makes a new object.
+
+Types and fields are named with their declaring type and assembly (a hidden
+base class field is a different field, `G<int>` and `G<string>` are different
+types); loads through an address or an array element name their opcode,
+because `ldind.i1` and `ldind.u1` read the same bytes differently; strings
+are written with every non-ASCII UTF-16 code unit escaped, so lone surrogates
+stay apart. A value read from a field, an array or a static is named with
+the number of events before it, because a call may change it, except the
+fields of a compiler-generated state machine read through `this`, which only
+`MoveNext` writes until their address is passed to a call. Every conditional
+branch and `switch` adds an assumption: a comparison in a canonical form
+(integer `<=` is `!(b < a)`; floating-point comparisons keep their ordered
+and unordered forms apart, so NaN still differs) and whether it held. A
+condition the path already knows, or one decided by known constants, takes
+only the branch it allows, so a condition evaluated twice is one condition. A
+path is its sorted assumptions and its events; both builds must have the same
+paths. Only loop-free code is compared: a path that reaches an instruction
+twice makes the result "unproven", a failure. Exception handlers and unknown
+opcodes or prefixes stop the comparison with a message.
+
+`SourceProof self-test` shows it accepts a `goto` to a shared tail written as
+`break`/`default`, a tail shared by two cases written as a check after the
+switch, a dropped store of a value a local already has, and an iterator's
+two exits merged with a repeated condition evaluated once. It rejects such a
+check admitting another case, a `Random` draw moved before the call it
+followed or added to one path, a case falling into another case's code, a
+changed comparison, a call dropped from one path, and every class of false
+"same paths" the reviews found: values passed by `ref` (also struct fields
+and nested struct fields), a value used after a `ref` call, an argument read
+after it was assigned, a struct method on a different value, an iterator
+local changed through `ref`, reordered implicit exceptions and static
+constructors (also two constructions of one generic type), a hidden field,
+generic return types compared as the wrong kind of number, boxing once versus
+twice, a dropped `readonly.` prefix, a type from another assembly, signed and
+unsigned loads, ambiguous or merged strings, and any loop.

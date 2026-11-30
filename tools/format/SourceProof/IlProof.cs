@@ -17,14 +17,16 @@ namespace SourceProof;
 internal static class IlProof
 {
 	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, bool localNames = false,
-		List<FormatShared.MemberRename>? memberRenames = null)
+		List<FormatShared.MemberRename>? memberRenames = null, IReadOnlyCollection<string>? skipBodies = null)
 	{
 		List<string> a, b;
 		var renamed = "";
+		if (memberRenames != null && skipBodies is { Count: > 0 })
+			throw new ArgumentException("--member-renames and --skip-body are separate proofs; run them one at a time");
 		if (memberRenames == null)
 		{
-			a = Dump(basePath, search, localNames);
-			b = Dump(headPath, search, localNames);
+			a = Dump(basePath, search, localNames, skipBodies: skipBodies);
+			b = Dump(headPath, search, localNames, skipBodies: skipBodies);
 		}
 		else
 		{
@@ -78,6 +80,13 @@ internal static class IlProof
 	[ThreadStatic]
 	private static Func<ICustomAttributeProvider, CustomAttribute, bool>? s_skipAttribute;
 
+	// Set while a module is dumped with skipBodies: the methods whose bodies
+	// are left out (`Type::Method`, nested types with '/'), for a control-flow
+	// rewrite whose paths PathProof compares instead; their declarations are
+	// still compared.
+	[ThreadStatic]
+	private static HashSet<string>? s_skipBodies;
+
 	// With localNames, the fields the compiler names after locals are compared
 	// without those names: locals hoisted into an iterator or async state
 	// machine (`<name>5__2`) and locals captured by a lambda (a display-class
@@ -87,7 +96,7 @@ internal static class IlProof
 	//
 	// transform changes the module in memory before it is dumped (IlRenames).
 	public static List<string> Dump(string path, List<string> search, bool localNames = false, Action<ModuleDefinition>? transform = null,
-		Func<ICustomAttributeProvider, CustomAttribute, bool>? skipAttribute = null)
+		Func<ICustomAttributeProvider, CustomAttribute, bool>? skipAttribute = null, IReadOnlyCollection<string>? skipBodies = null)
 	{
 		using var resolver = new DefaultAssemblyResolver();
 		foreach (var directory in search)
@@ -97,6 +106,7 @@ internal static class IlProof
 		transform?.Invoke(assembly.MainModule);
 		s_localFields = localNames ? LocalFields(assembly.MainModule) : null;
 		s_skipAttribute = skipAttribute;
+		s_skipBodies = skipBodies == null ? null : new HashSet<string>(skipBodies, StringComparer.Ordinal);
 		try
 		{
 			return DumpModule(assembly);
@@ -105,6 +115,7 @@ internal static class IlProof
 		{
 			s_localFields = null;
 			s_skipAttribute = null;
+			s_skipBodies = null;
 		}
 	}
 
@@ -226,6 +237,11 @@ internal static class IlProof
 		}
 		if (!method.HasBody)
 			return;
+		if (s_skipBodies != null && s_skipBodies.Contains($"{method.DeclaringType.FullName}::{method.Name}"))
+		{
+			lines.Add("    body compared by paths");
+			return;
+		}
 		var body = method.Body;
 		lines.Add($"    body maxstack={body.MaxStackSize} initlocals={body.InitLocals} size={body.CodeSize}");
 		foreach (var local in body.Variables)
@@ -298,7 +314,7 @@ internal static class IlProof
 		return builder.ToString();
 	}
 
-	private static string Name(FieldReference field) =>
+	internal static string Name(FieldReference field) =>
 		$"{Name(field.FieldType)} {Name(field.DeclaringType)}::{FieldName(field.DeclaringType, field.Name)}";
 
 	private static string Marshal(IMarshalInfoProvider provider)

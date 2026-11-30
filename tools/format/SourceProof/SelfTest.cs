@@ -249,6 +249,7 @@ internal static class SelfTest
 				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il: {name}: {(difference?.Replace("\n", " ") ?? "identical")}");
 				failures += ok ? 0 : 1;
 			}
+			failures += PathCases(directory, runtime, search);
 			return failures;
 		}
 		finally
@@ -458,6 +459,122 @@ internal static class SelfTest
 		Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il (member renames): compiler and Cecil agree on {roslyn.Count} member IDs"
 			+ (missing.Count == 0 ? "" : $"; Cecil lacks {string.Join(", ", missing)} (it has {string.Join(", ", cecil.Order())})"));
 		return ok ? 0 : 1;
+	}
+
+	// Control-flow rewrites (H4): the same effects on every path are accepted
+	// whatever the jumps look like; a call moved, added or dropped on one path,
+	// or a changed comparison, is not.
+	private static int PathCases(string directory, List<MetadataReference> runtime, List<string> search)
+	{
+		const string stubs = "static class R { public static float Range(float a, float b) => a; } "
+			+ "class A { public void Play(string s) { } public void Spawn(object o) { } } ";
+		const string blinkGoto = stubs + "class C { A a; float t; int i; int[] times; void M() { if (t <= 0f) { switch (times[i]) { "
+			+ "case 1: a.Play(\"Fast\"); t = 0.4f; goto L; case 2: a.Play(\"Slow\"); t = 0.9f; goto L; } "
+			+ "a.Play(\"Normal\"); t = R.Range(3f, 6f); L: i++; if (i == times.Length) i = 0; } else { a.Play(\"Normal\"); } } }";
+		const string blinkBreak = stubs + "class C { A a; float t; int i; int[] times; void M() { if (t <= 0f) { switch (times[i]) { "
+			+ "case 1: a.Play(\"Fast\"); t = 0.4f; break; case 2: a.Play(\"Slow\"); t = 0.9f; break; "
+			+ "default: a.Play(\"Normal\"); t = R.Range(3f, 6f); break; } i++; if (i == times.Length) i = 0; } else { a.Play(\"Normal\"); } } }";
+		const string soundGoto = stubs + "class C { A a; object x, y; void M(string n) { object s = null; switch (n) { "
+			+ "case \"one\": s = x; goto L; case \"two\": s = y; goto L; case \"fx\": a.Play(\"fx\"); goto L; } s = null; L: if (s != null) a.Spawn(s); } }";
+		const string soundBreak = stubs + "class C { A a; object x, y; void M(string n) { object s = null; switch (n) { "
+			+ "case \"one\": s = x; break; case \"two\": s = y; break; case \"fx\": a.Play(\"fx\"); break; } if (s != null) a.Spawn(s); } }";
+		const string deltaGoto = "using System; using System.Collections; class C { static float dt; static IEnumerator M(float d, Action<float> f) { "
+			+ "float left = d; for (;;) { yield return null; left -= dt; if (f == null) break; if (left <= 0f) f(0f); else f(left / d); "
+			+ "if (left <= 0f) goto B; } yield break; B: yield break; } }";
+		const string deltaBreak = "using System; using System.Collections; class C { static float dt; static IEnumerator M(float d, Action<float> f) { "
+			+ "float left = d; for (;;) { yield return null; left -= dt; if (f == null) break; if (left <= 0f) { f(0f); break; } f(left / d); } } }";
+		const string tailGoto = stubs + "enum S { None, Load, Wait } class C { A a; bool b; void M(S s) { switch (s) { case S.None: break; "
+			+ "case S.Load: a.Play(\"load\"); goto L; case S.Wait: if (b) a.Play(\"retry\"); break; default: goto L; } a.Play(\"hide\"); L: b = s == S.Load; } }";
+		const string tailIf = stubs + "enum S { None, Load, Wait } class C { A a; bool b; void M(S s) { switch (s) { case S.None: break; "
+			+ "case S.Load: a.Play(\"load\"); break; case S.Wait: if (b) a.Play(\"retry\"); break; } "
+			+ "if (s == S.None || s == S.Wait) a.Play(\"hide\"); b = s == S.Load; } }";
+		// A method body over a small world of stubs; I wraps it in an iterator.
+		const string world = "using System.Collections; static class U { public static void Bump(ref int v) { v++; } public static void Use(int v) { } "
+			+ "public static void Use2(string a, string b) { } } struct S { public int V; public void Inc() { V++; } } "
+			+ "class SA { public static int F; static SA() { } } class SB { public static int G; static SB() { } } "
+			+ "class O { public int V; } class B { public int V; } struct N { public S In; } "
+			+ "class G<T> { public static int F; static G() { } } static class X { public static T Id<T>(T v) => v; public static bool Same(object a, object b) => a == b; } ";
+		static string W(string body) => world + "class C : B { new int V; int[] arr; O o1, o2; object o; float f1, f2; void M(int a) { " + body + " } }";
+		static string I(string body) => world + "class C { static int dt; static IEnumerator M() { " + body + " } }";
+		var cases = new (string Name, string Before, string After, string Method, bool Allowed)[]
+		{
+			("a tail shared by two cases written as a check after the switch", tailGoto, tailIf, "C::M", true),
+			("the check after the switch admitting another case", tailGoto, tailIf.Replace("s == S.None || s == S.Wait", "s != S.Load"), "C::M", false),
+			("goto to the shared tail written as break and default", blinkGoto, blinkBreak, "C::M", true),
+			("a dead store of the value a local already has dropped", soundGoto, soundBreak, "C::M", true),
+			("an iterator's two exits merged and a repeated condition evaluated once", deltaGoto, deltaBreak, "C/<M>d__1::MoveNext", true),
+			("a random draw moved before the call it followed", blinkGoto,
+				blinkBreak.Replace("default: a.Play(\"Normal\"); t = R.Range(3f, 6f);", "default: t = R.Range(3f, 6f); a.Play(\"Normal\");"), "C::M", false),
+			("a random draw added to one path", blinkGoto,
+				blinkBreak.Replace("case 2: a.Play(\"Slow\"); t = 0.9f;", "case 2: a.Play(\"Slow\"); t = R.Range(0.9f, 0.9f);"), "C::M", false),
+			("a case falling into the default", soundGoto, soundBreak.Replace("case \"fx\": a.Play(\"fx\"); break; }", "case \"fx\": a.Play(\"fx\"); s = x; break; }"), "C::M", false),
+			("a comparison changed from <= to <", deltaGoto, deltaBreak.Replace("if (left <= 0f) { f(0f); break; }", "if (left < 0f) { f(0f); break; }"), "C/<M>d__1::MoveNext", false),
+			("the callback no longer called on the last frame", deltaGoto, deltaBreak.Replace("{ f(0f); break; }", "{ break; }"), "C/<M>d__1::MoveNext", false),
+			// The counterexamples of the GPT review of #104: each pair behaves
+			// differently and must not be the same paths.
+			("a different value passed by ref", W("int x = 1; U.Bump(ref x); U.Use(x);"), W("int x = 2; U.Bump(ref x); U.Use(x);"), "C::M", false),
+			("a value read before a ref call used after it", W("int x = 1; U.Bump(ref x); U.Use(x);"), W("int x = 1; U.Bump(ref x); U.Use(1);"), "C::M", false),
+			("an argument read after it was assigned", W("a = a + 1; U.Use(a);"), W("int b = a; a = a + 1; U.Use(b);"), "C::M", false),
+			("a struct changed by its own method", W("S s = default; s.Inc(); U.Use(s.V);"), W("S s = default; s.Inc(); U.Use(0);"), "C::M", false),
+			("a struct method called on a different value", W("S s = default; S t = default; t.Inc(); s = t; s.Inc();"), W("S s = default; S t = default; t.Inc(); s.Inc();"), "C::M", false),
+			("an iterator local changed through ref", I("int x = 0; U.Bump(ref x); yield return x;"), I("int x = 0; U.Bump(ref x); yield return 0;"), "C/<M>d__1::MoveNext", false),
+			("an array access and a division swapped", W("int p = arr[0]; int q = 10 / a; U.Use(p + q);"), W("int q = 10 / a; int p = arr[0]; U.Use(p + q);"), "C::M", false),
+			("field reads through two objects swapped", W("int p = o1.V; int q = o2.V; U.Use(p + q);"), W("int q = o2.V; int p = o1.V; U.Use(p + q);"), "C::M", false),
+			("static fields of two types with static constructors read in another order", W("int p = SA.F; int q = SB.G; U.Use(p + q);"), W("int q = SB.G; int p = SA.F; U.Use(p + q);"), "C::M", false),
+			("a cast and a call swapped", W("var t = (string)o; U.Use(1); U.Use2(t, t);"), W("U.Use(1); var t = (string)o; U.Use2(t, t);"), "C::M", false),
+			("a loop, even an unchanged one", W("for (int i = 0; i < a; i++) U.Use(i);"), W("for (int i = 0; i < a; i++) U.Use(i);"), "C::M", false),
+			("a hidden base class field read instead of the derived one", W("U.Use(((B)this).V);"), W("U.Use(this.V);"), "C::M", false),
+			("string arguments split differently", W("U.Use2(\"a\\\", \\\"b\", \"c\");"), W("U.Use2(\"a\", \"b\\\", \\\"c\");"), "C::M", false),
+			// The second review round of #104: more pairs that behave
+			// differently and must not be the same paths.
+			("a different value in a struct field passed by ref", W("S s = default; s.V = 1; U.Bump(ref s.V);"), W("S s = default; s.V = 2; U.Bump(ref s.V);"), "C::M", false),
+			("a different value in a nested struct field passed by ref", W("S s = default; s.V = 1; N n = default; n.In = s; U.Bump(ref n.In.V);"), W("S s = default; s.V = 2; N n = default; n.In = s; U.Bump(ref n.In.V);"), "C::M", false),
+			("a generic method's float result compared ordered and unordered", W("if (X.Id(f1) > X.Id(f2)) U.Use(1);"), W("if (!(X.Id(f1) <= X.Id(f2))) U.Use(1);"), "C::M", false),
+			("two constructions of a generic type with a static constructor", W("int p = G<int>.F; int q = G<string>.F; U.Use(p);"), W("int p = G<int>.F; int q = G<int>.F; U.Use(p);"), "C::M", false),
+			("one value boxed once and compared with itself, or boxed twice", W("object b = a; U.Use(X.Same(b, b) ? 1 : 0);"), W("U.Use(X.Same(a, a) ? 1 : 0);"), "C::M", false),
+			("an array element addressed with and without readonly.", "class C { static void M<T>(T[] arr) { arr[0].ToString(); } }", "class C { static void M<T>(T[] arr) { ref T r = ref arr[0]; r.ToString(); } }", "C::M", false),
+			("a signed and an unsigned byte loaded through a reference", "class C { static int M(ref sbyte v) => v; }", "class C { static int M(ref byte v) => v; }", "C::M", false),
+			("two different lone surrogates", W("U.Use2(\"\\uD800\", \"\");"), W("U.Use2(\"\\uD801\", \"\");"), "C::M", false),
+		};
+		var failures = 0;
+		var index = 0;
+		// Two assemblies that both declare N.T, for a type operand that moves
+		// between them.
+		var library = "namespace N { public class T { } }";
+		var aliased = new[]
+		{
+			Compile(directory, "PathsA", library, runtime).WithAliases(new[] { "LA" }),
+			Compile(directory, "PathsB", library, runtime).WithAliases(new[] { "LB" }),
+		};
+		const string typeTest = "extern alias LA; extern alias LB; class C { static bool M(object o) { return o is {0}::N.T; } }";
+		var all = cases.Select(c => (c.Name, c.Before, c.After, c.Method, c.Allowed, References: Array.Empty<MetadataReference>()))
+			.Append(("a type operand from another assembly with the same name", typeTest.Replace("{0}", "LA"), typeTest.Replace("{0}", "LB"), "C::M", false, aliased));
+		foreach (var (name, before, after, method, allowed, references) in all)
+		{
+			var folder = Path.Combine(directory, "paths" + index++);
+			Directory.CreateDirectory(Path.Combine(folder, "base"));
+			Directory.CreateDirectory(Path.Combine(folder, "head"));
+			Compile(Path.Combine(folder, "base"), "Client", before, runtime.Concat(references).ToList());
+			Compile(Path.Combine(folder, "head"), "Client", after, runtime.Concat(references).ToList());
+			string verdict;
+			bool ok;
+			try
+			{
+				var difference = PathProof.Compare(
+					PathProof.Paths(Path.Combine(folder, "base", "Client.dll"), method, search),
+					PathProof.Paths(Path.Combine(folder, "head", "Client.dll"), method, search));
+				ok = allowed ? difference == null : difference != null;
+				verdict = difference?.Replace("\n", " ") ?? "same paths";
+			}
+			catch (Exception e) when (e is ArgumentException or NotSupportedException or InvalidOperationException)
+			{
+				ok = false;
+				verdict = e.Message;
+			}
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} paths: {name}: {(verdict.Length > 300 ? verdict[..300] + "..." : verdict)}");
+			failures += ok ? 0 : 1;
+		}
+		return failures;
 	}
 
 	private static MetadataReference Compile(string directory, string name, string source, List<MetadataReference> references)
