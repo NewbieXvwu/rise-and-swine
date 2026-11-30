@@ -25,9 +25,9 @@ public sealed class ScrollPager
 		}
 		float unscaledTime = Time.unscaledTime;
 		int gestureSerial = TrackpadInput.GestureSerial;
-		bool flag = TrackpadInput.HasNativeBridge && gestureSerial != m_gestureSerial;
+		bool newGesture = TrackpadInput.HasNativeBridge && gestureSerial != m_gestureSerial;
 		m_gestureSerial = gestureSerial;
-		if (flag || unscaledTime - m_lastScrollTime > QuietGap)
+		if (newGesture || unscaledTime - m_lastScrollTime > QuietGap)
 		{
 			m_locked = false;
 			m_accumulated = 0f;
@@ -36,8 +36,8 @@ public sealed class ScrollPager
 		bool isPreciseScroll = TrackpadInput.IsPreciseScroll;
 		if (m_locked)
 		{
-			bool flag2 = TrackpadInput.HasNativeBridge && isPreciseScroll;
-			if (flag2 || TrackpadInput.IsMomentum || unscaledTime - m_lockTime < Cooldown)
+			bool nativePreciseScroll = TrackpadInput.HasNativeBridge && isPreciseScroll;
+			if (nativePreciseScroll || TrackpadInput.IsMomentum || unscaledTime - m_lockTime < Cooldown)
 			{
 				return 0;
 			}
@@ -48,22 +48,22 @@ public sealed class ScrollPager
 		{
 			return 0;
 		}
-		float num = (Mathf.Abs(delta.x) <= Mathf.Abs(delta.y)) ? delta.y : delta.x;
-		if (m_accumulated != 0f && Mathf.Sign(num) != Mathf.Sign(m_accumulated))
+		float axisDelta = (Mathf.Abs(delta.x) <= Mathf.Abs(delta.y)) ? delta.y : delta.x;
+		if (m_accumulated != 0f && Mathf.Sign(axisDelta) != Mathf.Sign(m_accumulated))
 		{
 			m_accumulated = 0f;
 		}
-		m_accumulated += num;
-		float num2 = (!isPreciseScroll) ? WheelThreshold : TrackpadThreshold;
-		if (Mathf.Abs(m_accumulated) < num2)
+		m_accumulated += axisDelta;
+		float threshold = (!isPreciseScroll) ? WheelThreshold : TrackpadThreshold;
+		if (Mathf.Abs(m_accumulated) < threshold)
 		{
 			return 0;
 		}
-		int result = (m_accumulated >= 0f) ? -1 : 1;
+		int pageStep = (m_accumulated >= 0f) ? -1 : 1;
 		m_accumulated = 0f;
 		m_locked = true;
 		m_lockTime = unscaledTime;
-		return result;
+		return pageStep;
 	}
 
 	public void Reset()

@@ -25,8 +25,8 @@ public static class DisplayMetrics
 				return 1f;
 			}
 			RuntimePlatform platform = Application.platform;
-			float num = (platform != RuntimePlatform.OSXPlayer && platform != RuntimePlatform.OSXEditor) ? 96f : 110f;
-			return Mathf.Clamp(dpi / num, 1f, 4f);
+			float pointsPerInch = (platform != RuntimePlatform.OSXPlayer && platform != RuntimePlatform.OSXEditor) ? 96f : 110f;
+			return Mathf.Clamp(dpi / pointsPerInch, 1f, 4f);
 		}
 	}
 

@@ -274,20 +274,20 @@ public static class GraphicsOptions
 
 		public void Load()
 		{
-			object obj;
+			object loadedValue;
 			if (typeof(T) == typeof(bool))
 			{
-				obj = UserSettings.GetBool(m_key, (bool)(object)m_default);
+				loadedValue = UserSettings.GetBool(m_key, (bool)(object)m_default);
 			}
 			else if (typeof(T) == typeof(int))
 			{
-				obj = UserSettings.GetInt(m_key, (int)(object)m_default);
+				loadedValue = UserSettings.GetInt(m_key, (int)(object)m_default);
 			}
 			else
 			{
-				obj = UserSettings.GetFloat(m_key, (float)(object)m_default);
+				loadedValue = UserSettings.GetFloat(m_key, (float)(object)m_default);
 			}
-			m_value = (T)obj;
+			m_value = (T)loadedValue;
 		}
 
 		public void Reset()
@@ -302,18 +302,18 @@ public static class GraphicsOptions
 				return;
 			}
 			m_dirty = false;
-			object value = m_value;
-			if (value is bool)
+			object currentValue = m_value;
+			if (currentValue is bool)
 			{
-				UserSettings.SetBool(m_key, (bool)value);
+				UserSettings.SetBool(m_key, (bool)currentValue);
 			}
-			else if (value is int)
+			else if (currentValue is int)
 			{
-				UserSettings.SetInt(m_key, (int)value);
+				UserSettings.SetInt(m_key, (int)currentValue);
 			}
 			else
 			{
-				UserSettings.SetFloat(m_key, (float)value);
+				UserSettings.SetFloat(m_key, (float)currentValue);
 			}
 		}
 

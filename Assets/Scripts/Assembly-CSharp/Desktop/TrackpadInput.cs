@@ -125,12 +125,12 @@ public static class TrackpadInput
 		get
 		{
 			Vector2 scrollDelta = TrackpadInput.ScrollDelta;
-			float num = 0f;
+			float zoomAxis = 0f;
 			if (scrollDelta.y != 0f && (!TrackpadInput.IsPreciseScroll || TrackpadInput.ZoomModifierHeld))
 			{
-				num += scrollDelta.y * LineToWheelAxis;
+				zoomAxis += scrollDelta.y * LineToWheelAxis;
 			}
-			return num + TrackpadInput.PinchDelta * PinchToWheelAxis;
+			return zoomAxis + TrackpadInput.PinchDelta * PinchToWheelAxis;
 		}
 	}
 
@@ -190,13 +190,13 @@ public static class TrackpadInput
 			// Notched wheels report whole lines on a single axis; trackpads report
 			// fractional values and horizontal motion. Keep the verdict for a short
 			// while so a gesture does not flip modes when a value happens to be whole.
-			bool flag = mouseScrollDelta.x != 0f || Mathf.Abs(mouseScrollDelta.y - Mathf.Round(mouseScrollDelta.y)) > 0.001f;
+			bool preciseScroll = mouseScrollDelta.x != 0f || Mathf.Abs(mouseScrollDelta.y - Mathf.Round(mouseScrollDelta.y)) > 0.001f;
 			float unscaledTime = Time.unscaledTime;
-			if (flag)
+			if (preciseScroll)
 			{
 				TrackpadInput.s_preciseUntil = unscaledTime + 0.5f;
 			}
-			TrackpadInput.s_precise = flag || unscaledTime < TrackpadInput.s_preciseUntil;
+			TrackpadInput.s_precise = preciseScroll || unscaledTime < TrackpadInput.s_preciseUntil;
 		}
 	}
 

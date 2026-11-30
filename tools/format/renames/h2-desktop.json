@@ -1,0 +1,387 @@
+[
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopGraphicsPipeline.cs",
+    "member": "DesktopGraphicsPipeline.ApplyFrameRate()",
+    "old": "num",
+    "new": "refreshRate",
+    "line": 189
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopGraphicsPipeline.cs",
+    "member": "DesktopGraphicsPipeline.ApplyRigidbodyInterpolation()",
+    "old": "array",
+    "new": "rigidbodies",
+    "line": 223
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.Sync()",
+    "old": "flag",
+    "new": "isShown",
+    "line": 98
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.Sync()",
+    "old": "num",
+    "new": "pointScale",
+    "line": 112
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.Sync()",
+    "old": "vector",
+    "new": "safeInsets",
+    "line": 117
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.Build(string)",
+    "old": "uitheme",
+    "new": "theme",
+    "line": 178
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.BuildPanel(UiTheme)",
+    "old": "visualElement",
+    "new": "panel",
+    "line": 207
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.BuildPanel(UiTheme)",
+    "old": "visualElement2",
+    "new": "face",
+    "line": 219
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.BuildPanel(UiTheme)",
+    "old": "visualElement3",
+    "new": "header",
+    "line": 227
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.BuildPanel(UiTheme)",
+    "old": "label",
+    "new": "titleLabel",
+    "line": 232
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.BuildPanel(UiTheme)",
+    "old": "visualElement4",
+    "new": "resetButton",
+    "line": 249
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.CloseButton()",
+    "old": "visualElement",
+    "new": "button",
+    "line": 270
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.CloseButton()",
+    "old": "visualElement2",
+    "new": "crossBar",
+    "line": 281
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.BuildEntry(UiTheme)",
+    "old": "visualElement",
+    "new": "entryButton",
+    "line": 297
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.AddGeneral(VisualElement,UiTheme)",
+    "old": "array",
+    "new": "localeLabels",
+    "line": 412
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.AddGeneral(VisualElement,UiTheme)",
+    "old": "selected",
+    "new": "selectedIndex",
+    "line": 414
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.AddGeneral(VisualElement,UiTheme)",
+    "old": "visualElement",
+    "new": "segmentOption",
+    "line": 428
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.AddGeneral(VisualElement,UiTheme)",
+    "old": "visualElement2",
+    "new": "languageRow",
+    "line": 441
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.AddControls(VisualElement,UiTheme)",
+    "old": "flag",
+    "new": "isMacOS",
+    "line": 465
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.AddControls(VisualElement,UiTheme)",
+    "old": "mod",
+    "new": "modifierName",
+    "line": 466
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.AddControls(VisualElement,UiTheme)",
+    "old": "alt",
+    "new": "altName",
+    "line": 467
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.AddControls(VisualElement,UiTheme)",
+    "old": "visualElement",
+    "new": "shortcutsBox",
+    "line": 468
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.AddControls(VisualElement,UiTheme)",
+    "old": "array",
+    "new": "shortcut",
+    "line": 472
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.AddControls(VisualElement,UiTheme)",
+    "old": "text",
+    "new": "actionText",
+    "line": 474
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.AddControls(VisualElement,UiTheme)",
+    "old": "visualElement2",
+    "new": "shortcutRow",
+    "line": 479
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.AddControls(VisualElement,UiTheme)",
+    "old": "label",
+    "new": "keysLabel",
+    "line": 485
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.AddControls(VisualElement,UiTheme)",
+    "old": "label2",
+    "new": "actionLabel",
+    "line": 491
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.Pick(string[],int)",
+    "old": "num",
+    "new": "languageOffset",
+    "line": 533
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
+    "member": "DesktopSettingsPanel.T(string,bool)",
+    "old": "array",
+    "new": "translations",
+    "line": 569
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/DisplayMetrics.cs",
+    "member": "DisplayMetrics.PixelsPerPoint.get",
+    "old": "num",
+    "new": "pointsPerInch",
+    "line": 28
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/GraphicsOptions.cs",
+    "member": "GraphicsOptions.Option<T>.Load()",
+    "old": "obj",
+    "new": "loadedValue",
+    "line": 277
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/GraphicsOptions.cs",
+    "member": "GraphicsOptions.Option<T>.Flush()",
+    "old": "value",
+    "new": "currentValue",
+    "line": 305
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/ScrollPager.cs",
+    "member": "ScrollPager.Feed(Vector2)",
+    "old": "flag",
+    "new": "newGesture",
+    "line": 28
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/ScrollPager.cs",
+    "member": "ScrollPager.Feed(Vector2)",
+    "old": "flag2",
+    "new": "nativePreciseScroll",
+    "line": 39
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/ScrollPager.cs",
+    "member": "ScrollPager.Feed(Vector2)",
+    "old": "num",
+    "new": "axisDelta",
+    "line": 51
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/ScrollPager.cs",
+    "member": "ScrollPager.Feed(Vector2)",
+    "old": "num2",
+    "new": "threshold",
+    "line": 57
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/ScrollPager.cs",
+    "member": "ScrollPager.Feed(Vector2)",
+    "old": "result",
+    "new": "pageStep",
+    "line": 62
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs",
+    "member": "TextSharpener.LateUpdate()",
+    "old": "flag",
+    "new": "screenHeightChanged",
+    "line": 64
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs",
+    "member": "TextSharpener.Scan(bool)",
+    "old": "array",
+    "new": "textMeshes",
+    "line": 81
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs",
+    "member": "TextSharpener.VerifyTracked()",
+    "old": "flag",
+    "new": "hasDestroyed",
+    "line": 110
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs",
+    "member": "TextSharpener.ComputeFactor(TextSharpener.Entry)",
+    "old": "num",
+    "new": "effectiveFontSize",
+    "line": 157
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs",
+    "member": "TextSharpener.ComputeFactor(TextSharpener.Entry)",
+    "old": "num2",
+    "new": "emHeightWorld",
+    "line": 164
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs",
+    "member": "TextSharpener.ComputeFactor(TextSharpener.Entry)",
+    "old": "num3",
+    "new": "emHeightPixels",
+    "line": 165
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs",
+    "member": "TextSharpener.ComputeFactor(TextSharpener.Entry)",
+    "old": "num4",
+    "new": "rasterFactor",
+    "line": 166
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs",
+    "member": "TextSharpener.ComputeFactor(TextSharpener.Entry)",
+    "old": "num5",
+    "new": "maxRasterFactor",
+    "line": 167
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs",
+    "member": "TextSharpener.Apply(TextSharpener.Entry,int)",
+    "old": "num",
+    "new": "appliedFontSize",
+    "line": 175
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs",
+    "member": "TextSharpener.Apply(TextSharpener.Entry,int)",
+    "old": "num2",
+    "new": "appliedCharacterSize",
+    "line": 176
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs",
+    "member": "TextSharpener.CameraForLayer(int)",
+    "old": "camera2",
+    "new": "candidate",
+    "line": 219
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/TrackpadInput.cs",
+    "member": "TrackpadInput.ZoomAxis.get",
+    "old": "num",
+    "new": "zoomAxis",
+    "line": 128
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/TrackpadInput.cs",
+    "member": "TrackpadInput.Refresh()",
+    "old": "flag",
+    "new": "preciseScroll",
+    "line": 193
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/TrackpadSwipe.cs",
+    "member": "TrackpadSwipe.Update(out bool)",
+    "old": "flag",
+    "new": "swiping",
+    "line": 40
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/TrackpadSwipe.cs",
+    "member": "TrackpadSwipe.Update(out bool)",
+    "old": "num",
+    "new": "pixelDelta",
+    "line": 46
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/TrackpadSwipe.cs",
+    "member": "TrackpadSwipe.Update(out bool)",
+    "old": "num2",
+    "new": "frameSeconds",
+    "line": 54
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/TrackpadSwipe.cs",
+    "member": "TrackpadSwipe.PageStep()",
+    "old": "num",
+    "new": "distanceThreshold",
+    "line": 73
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Desktop/TrackpadSwipe.cs",
+    "member": "TrackpadSwipe.PageStep()",
+    "old": "num2",
+    "new": "flickVelocity",
+    "line": 74
+  }
+]
