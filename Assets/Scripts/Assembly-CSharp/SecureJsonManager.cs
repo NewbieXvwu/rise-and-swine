@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using UnityEngine;
 
 public class SecureJsonManager
@@ -9,17 +8,12 @@ public class SecureJsonManager
 		fileName = newFileName;
 	}
 
-	public void Initialize(Action<string> onDataLoaded)
+	public void Initialize(Action<object> onDataLoaded)
 	{
 		string rawAppConfig = Resources.Load<TextAsset>("rawAppConfig").text;
-		IDictionary config = MiniJSON.jsonDecode(rawAppConfig) as IDictionary;
-		string key = fileName;
-		if (config.Contains(key))
+		if (AppConfigJson.TryReadSection(rawAppConfig, fileName, out object section) && onDataLoaded != null)
 		{
-			if (onDataLoaded != null)
-			{
-				onDataLoaded(MiniJSON.jsonEncode(config[key]));
-			}
+			onDataLoaded(section);
 		}
 	}
 

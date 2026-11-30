@@ -19,13 +19,13 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
 		SetAsPersistant();
 		hasCatalog = false;
 		secureJson = new SecureJsonManager("virtualcatalog");
-		secureJson.Initialize(new Action<string>(OnDataLoaded));
+		secureJson.Initialize(new Action<object>(OnDataLoaded));
 	}
 
-	private void OnDataLoaded(string rawData)
+	private void OnDataLoaded(object rawData)
 	{
 		virtualCatalogDictionary = new Dictionary<string, VirtualProductInfo>();
-		Dictionary<string, object> data = JsonValue.DecodeObject(rawData);
+		Dictionary<string, object> data = JsonValue.ToDictionary(rawData);
 		if (data != null)
 		{
 			if (data.ContainsKey("catalog"))

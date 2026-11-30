@@ -16,7 +16,7 @@ public class GameConfigurationManager : Singleton<GameConfigurationManager>
 		SetAsPersistant();
 		hasData = false;
 		secureJson = new SecureJsonManager("gameconfiguration");
-		secureJson.Initialize(new Action<string>(OnDataLoaded));
+		secureJson.Initialize(new Action<object>(OnDataLoaded));
 	}
 
 	private void OnDestroy()
@@ -25,10 +25,10 @@ public class GameConfigurationManager : Singleton<GameConfigurationManager>
 		config = null;
 	}
 
-	private void OnDataLoaded(string rawData)
+	private void OnDataLoaded(object rawData)
 	{
 		config = new Dictionary<string, ConfigData>();
-		Dictionary<string, object> data = JsonValue.DecodeObject(rawData);
+		Dictionary<string, object> data = JsonValue.ToDictionary(rawData);
 		foreach (KeyValuePair<string, object> pair in data)
 		{
 			try
