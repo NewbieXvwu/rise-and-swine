@@ -1,4 +1,6 @@
 ﻿using UnityEngine;
+using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 public class DecorationBalloon : WPFMonoBehaviour
 {
@@ -32,12 +34,12 @@ public class DecorationBalloon : WPFMonoBehaviour
 		}
 		Vector3 position = Vector3.zero;
 		bool flag = false;
-		for (int i = 0; i < Input.touchCount; i++)
+		for (int i = 0; i < Touch.activeTouches.Count; i++)
 		{
-			Touch touch = Input.GetTouch(i);
+			Touch touch = Touch.activeTouches[i];
 			if (touch.phase == TouchPhase.Began)
 			{
-				position = touch.position;
+				position = touch.screenPosition;
 				flag = true;
 			}
 		}

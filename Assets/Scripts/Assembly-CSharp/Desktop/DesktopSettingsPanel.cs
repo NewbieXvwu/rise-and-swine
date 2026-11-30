@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 // Settings screen for the options in GraphicsOptions (graphics, frame rate,
@@ -58,8 +59,9 @@ public class DesktopSettingsPanel : MonoBehaviour
 
 	private void Update()
 	{
-		bool flag = Input.GetKey(KeyCode.LeftCommand) || Input.GetKey(KeyCode.RightCommand) || Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
-		if ((flag && Input.GetKeyDown(KeyCode.Comma)) || Input.GetKeyDown(KeyCode.F10))
+		var keyboard = Keyboard.current;
+		bool modifierHeld = keyboard != null && (keyboard.leftCommandKey.isPressed || keyboard.rightCommandKey.isPressed || keyboard.ctrlKey.isPressed);
+		if ((modifierHeld && keyboard.commaKey.wasPressedThisFrame) || keyboard?.f10Key.wasPressedThisFrame == true)
 		{
 			if (DesktopSettingsPanel.IsOpen)
 			{
@@ -70,7 +72,7 @@ public class DesktopSettingsPanel : MonoBehaviour
 				DesktopSettingsPanel.Open();
 			}
 		}
-		else if (DesktopSettingsPanel.IsOpen && Input.GetKeyDown(KeyCode.Escape))
+		else if (DesktopSettingsPanel.IsOpen && keyboard?.escapeKey.wasPressedThisFrame == true)
 		{
 			DesktopSettingsPanel.Close();
 		}

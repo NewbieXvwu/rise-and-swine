@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class VerticalScroller : Widget
 {
@@ -37,7 +38,7 @@ public class VerticalScroller : Widget
 
 	private void Update()
 	{
-		if (this.isDragging && Input.GetMouseButtonUp(0))
+		if (this.isDragging && Mouse.current?.leftButton.wasReleasedThisFrame == true)
 		{
 			this.isDragging = false;
 		}

@@ -1,5 +1,8 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 public class GuiManager : Singleton<GuiManager>
 {
@@ -130,7 +133,7 @@ public class GuiManager : Singleton<GuiManager>
 		{
 			if (focusData.mouseOver != null)
 			{
-				focusData.mouseOver.SendInput(new InputEvent(InputEvent.EventType.MouseLeave, Input.mousePosition));
+				focusData.mouseOver.SendInput(new InputEvent(InputEvent.EventType.MouseLeave, InputManager.MousePosition));
 				focusData.mouseOver = null;
 			}
 			focusData.target = null;
@@ -202,11 +205,16 @@ public class GuiManager : Singleton<GuiManager>
 	{
         FocusData focusData = this.m_focusData[0];
 		focusData.primary = true;
-		this.PointerInput(0, true, Input.GetMouseButtonDown(0), Input.GetMouseButtonUp(0), Input.GetMouseButton(0), Input.mousePosition, 0, focusData, this.m_pointers[0]);
-		this.m_pointers[0].secondaryDown = Input.GetMouseButtonDown(1);
-		this.m_pointers[0].secondaryUp = Input.GetMouseButtonUp(1);
-		this.m_pointers[0].secondaryDragging = Input.GetMouseButton(1);
-		if (Input.GetMouseButton(0) || Input.GetMouseButtonUp(0))
+		var mouse = Mouse.current;
+		var primary = mouse?.leftButton;
+		var secondary = mouse?.rightButton;
+		bool pressed = primary?.isPressed == true;
+		bool released = primary?.wasReleasedThisFrame == true;
+		this.PointerInput(0, true, primary?.wasPressedThisFrame == true, released, pressed, InputManager.MousePosition, 0, focusData, this.m_pointers[0]);
+		this.m_pointers[0].secondaryDown = secondary?.wasPressedThisFrame == true;
+		this.m_pointers[0].secondaryUp = secondary?.wasReleasedThisFrame == true;
+		this.m_pointers[0].secondaryDragging = secondary?.isPressed == true;
+		if (pressed || released)
 		{
 			this.m_touchCount = 1;
 		}
@@ -224,15 +232,15 @@ public class GuiManager : Singleton<GuiManager>
 			int num = this.FindTouch(i);
 			if (num != -1)
 			{
-				Touch touch = Input.touches[num];
-				this.m_touchIds[i] = touch.fingerId;
+				Touch touch = Touch.activeTouches[num];
+				this.m_touchIds[i] = touch.touchId;
 				bool flag = touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled;
-                FocusData focusData = this.GetFocusData(touch.fingerId);
+                FocusData focusData = this.GetFocusData(touch.touchId);
 				if (i == 0)
 				{
 					focusData.primary = true;
 				}
-				this.PointerInput(i, true, touch.phase == TouchPhase.Began, flag, !flag, touch.position, touch.fingerId, focusData, this.m_pointers[i]);
+				this.PointerInput(i, true, touch.phase == TouchPhase.Began, flag, !flag, touch.screenPosition, touch.touchId, focusData, this.m_pointers[i]);
 				this.m_touchCount++;
 			}
 			else
@@ -266,15 +274,15 @@ public class GuiManager : Singleton<GuiManager>
 	private int FindTouch(int touchIdIndex)
 	{
 		int result = -1;
-		for (int i = 0; i < Input.touchCount; i++)
+		for (int i = 0; i < Touch.activeTouches.Count; i++)
 		{
-			Touch touch = Input.touches[i];
-			if (this.m_touchIds[touchIdIndex] == -1 || this.m_touchIds[touchIdIndex] == touch.fingerId)
+			Touch touch = Touch.activeTouches[i];
+			if (this.m_touchIds[touchIdIndex] == -1 || this.m_touchIds[touchIdIndex] == touch.touchId)
 			{
 				bool flag = false;
 				for (int j = 0; j < touchIdIndex; j++)
 				{
-					if (touch.fingerId == this.m_touchIds[j])
+					if (touch.touchId == this.m_touchIds[j])
 					{
 						flag = true;
 						break;
@@ -299,7 +307,7 @@ public class GuiManager : Singleton<GuiManager>
 		bool usesTouchInput = Singleton<InputManager>.Instance.UsesTouchInput;
 		if (this.OverlayCapturesPointer(usesTouchInput))
 		{
-			// The settings overlay (IMGUI) is under the pointer: keep clicks and
+			// The settings overlay is under the pointer: keep clicks and
 			// taps from also reaching the game widgets behind it.
 			if (!this.m_pointerCapturedByOverlay)
 			{
@@ -327,15 +335,15 @@ public class GuiManager : Singleton<GuiManager>
 	{
 		if (!usesTouchInput)
 		{
-			return DesktopSettingsPanel.CapturesPointer(Input.mousePosition);
+			return DesktopSettingsPanel.CapturesPointer(InputManager.MousePosition);
 		}
 		if (DesktopSettingsPanel.IsOpen)
 		{
 			return true;
 		}
-		for (int i = 0; i < Input.touchCount; i++)
+		for (int i = 0; i < Touch.activeTouches.Count; i++)
 		{
-			if (DesktopSettingsPanel.CapturesPointer(Input.GetTouch(i).position))
+			if (DesktopSettingsPanel.CapturesPointer(Touch.activeTouches[i].screenPosition))
 			{
 				return true;
 			}
@@ -512,7 +520,7 @@ public class GuiManager : Singleton<GuiManager>
 		{
 			if (focus.mouseOver != null)
 			{
-				focus.mouseOver.SendInput(new InputEvent(InputEvent.EventType.MouseLeave, Input.mousePosition));
+				focus.mouseOver.SendInput(new InputEvent(InputEvent.EventType.MouseLeave, InputManager.MousePosition));
 			}
 			focus.mouseOver = null;
 			focus.target = null;
@@ -583,7 +591,7 @@ public class GuiManager : Singleton<GuiManager>
 	{
 		// F (which also covers the macOS habit Ctrl+Cmd+F) and Alt+Enter toggle
 		// full screen.
-		bool flag = obj == KeyCode.Return && (Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt));
+		bool flag = obj == KeyCode.Return && Keyboard.current?.altKey.isPressed == true;
 		if (DeviceInfo.IsDesktop && (obj == KeyCode.F || flag))
 		{
 			this.SetFullscreen();
