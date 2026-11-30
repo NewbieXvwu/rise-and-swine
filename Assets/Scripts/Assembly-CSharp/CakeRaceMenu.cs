@@ -254,6 +254,19 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		Singleton<PlayFabManager>.Instance.MatchMaking.GetCakeRaceWeek(new Action<string, string>(this.OnCakeRaceWeekFetched));
 	}
 
+	// The offline rotation follows the local week, so a new week brings a new set
+	// of tracks and last week's records no longer belong on them.
+	private void ClearPersonalBestsForWeek()
+	{
+		int week = CakeRaceMenu.LocalCakeRaceWeek();
+		if (GameProgress.GetInt("cake_race_pb_week", 0, GameProgress.Location.Local, null) == week)
+		{
+			return;
+		}
+		GameProgress.SetInt("cake_race_pb_week", week, GameProgress.Location.Local);
+		CakeRaceMode.ClearPersonalBestData();
+	}
+
 	private void StartOfflineRaceMenu()
 	{
 		if (!this.CanHandleServerResponse())
@@ -276,6 +289,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			return;
 		}
 		this.SetLockScreen(false, string.Empty, false);
+		this.ClearPersonalBestsForWeek();
 		this.SettleCompletedSeason(CakeRaceMenu.GetCurrentLeaderboardCup());
 		this.InitRaceMenu();
 	}
@@ -352,6 +366,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		{
 			Singleton<CakeRaceKingsFavorite>.Instance.ClearCurrentFavorite();
 			CakeRaceMode.ClearPersonalBestData();
+			GameProgress.SetInt("cake_race_pb_week", CakeRaceMenu.LocalCakeRaceWeek(), GameProgress.Location.Local);
 			int cupIndexFromPlayerLevel = CakeRaceMenu.GetCupIndexFromPlayerLevel();
 			if (currentCup != cupIndexFromPlayerLevel)
 			{

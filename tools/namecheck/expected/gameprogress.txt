@@ -98,6 +98,7 @@ cake_race_first_day
 cake_race_gold_trophies_won
 cake_race_highest_rank
 cake_race_last_played
+cake_race_pb_week
 cake_race_rewarded_week
 cake_race_show_cup_animation
 cake_race_silver_trophies_won
