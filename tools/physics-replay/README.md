@@ -25,7 +25,7 @@ In a resident Editor, pass `--include-explicit true --timeout 43200` to `unity c
 
 `PHYSICS_REPLAY_FILTER` is a case-insensitive regular expression over paths such as `episode_3/level_02_loader.prefab`. A comparison defaults to the baseline's level selection. Recording without a filter covers all 277 loaders. `PHYSICS_REPLAY_SEEDS` defaults to 50 and applies to the statistical layer. `PHYSICS_REPLAY_STEPS` defaults to 120 for strict replay and 1,000 for statistical replay, about 2.4 s and 20 s of game time respectively. It must match the baseline when comparing results.
 
-Set `PHYSICS_REPLAY_RECORD=1` to record results in `Library/PhysicsReplay`. Pass `--output` to save the NUnit XML alongside the JSON. Review and copy each accepted JSON into `baselines/`. Reports are keyed by Unity runtime platform and process architecture, such as `osxeditor-arm64` or `linuxeditor-x64`. Strict comparisons also require the same Unity version.
+Set `PHYSICS_REPLAY_RECORD=1` to record results in `Library/PhysicsReplay`. Pass `--output` to save the NUnit XML alongside the JSON. Review and copy each accepted JSON into `baselines/`. Reports are keyed by Unity runtime platform and process architecture, such as `osxeditor-arm64` or `linuxeditor-x64`. Strict comparisons also require the same Unity version. The `linuxeditor-x64` baseline comes from the Linux Unity workflow, which compares against it on every run and uploads its own report as the `physics-replay-linuxeditor-x64` artifact for re-recording.
 
 For a full campaign diagnostic recording:
 

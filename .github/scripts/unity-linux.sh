@@ -229,31 +229,15 @@ case "${1:-}" in
     physics-replay)
         # The strict replay (an Edit Mode test that enters Play mode itself)
         # compares against tools/physics-replay/baselines/<platform>.strict.json,
-        # keyed by the Editor's platform and process architecture
-        # (PhysicsReplay.cs), and fails without one. Until a reviewed
-        # linuxeditor-x64 baseline is checked in, record a candidate with the
-        # macOS baseline's level selection instead and only report the result.
-        baseline=tools/physics-replay/baselines/linuxeditor-x64.strict.json
-        recording=false
-        if [[ ! -f "$baseline" ]]; then
-            recording=true
-            export PHYSICS_REPLAY_RECORD=1
-            PHYSICS_REPLAY_FILTER="$(jq -r .selection tools/physics-replay/baselines/osxeditor-arm64.strict.json)"
-            export PHYSICS_REPLAY_FILTER
-            echo "::warning title=Physics replay::No $baseline yet. Recording a candidate for levels matching $PHYSICS_REPLAY_FILTER instead of comparing; the result does not fail the job."
-        fi
+        # keyed by the Editor's platform and process architecture, here
+        # linuxeditor-x64, and fails when that baseline is missing or was
+        # recorded with another Unity version (PhysicsReplay.cs). The run's own
+        # report is kept for re-recording the baseline.
         status=0
         run_tests "$(editor_for "$(project_version)")" "$PWD" PhysicsReplayStrict EditMode '^PhysicsReplayTests\.Strict$' \
             -assemblyNames "$replay_assembly" -buildTarget StandaloneLinux64 || status=$?
         mkdir -p "$out/physics-replay"
         cp Library/PhysicsReplay/*.json "$out/physics-replay/" 2>/dev/null || true
-        if [[ "$recording" == true ]]; then
-            if [[ "$status" != 0 ]]; then
-                echo "::warning title=Physics replay::The candidate recording failed (reported only, see PhysicsReplayStrict.log)."
-            fi
-            echo "Strict physics replay: no linuxeditor-x64 baseline; recorded a candidate (artifact physics-replay-candidate), not compared." >>"$GITHUB_STEP_SUMMARY"
-            exit 0
-        fi
         exit "$status"
         ;;
     build)
