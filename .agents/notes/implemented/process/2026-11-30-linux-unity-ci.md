@@ -45,7 +45,7 @@ GOAL.md §5.1 要求合并到 main（改动涉及代码或资产时）和手动�
   - iOS 发布会排在同一次 push 的 Linux 任务后面。
   - Windows 是 Mono 而不是 IL2CPP，浮点行为可能和其他平台不同；要 Windows IL2CPP 需加一个 Windows runner 任务进同一并发组。
   - Linux 严格物理回放在审核并提交 `linuxeditor-x64` 基线之前只报告。首次录制的 362 条结果里只有 49 条和 macOS 哈希相同，符合"跨平台浮点不保证一致"的预期。
-  - 7.0 金丝雀只跑编译和 EditMode；7.0 去掉了 Mono 桌面播放器、`Environment.Exit` 会抛异常（游戏和编辑器代码里都没用到）。
+  - 7.0 金丝雀只跑编译和 EditMode；7.0 去掉了 Mono 桌面播放器、`Environment.Exit` 会抛异常（游戏和编辑器代码里都没用到）。首次运行（7000.0.0a22）没有编译错误，EditMode 24 个通过 22 个：`SaveCompatContraptionTests` 的两个测试在 7.0 的 CoreCLR 上写出的蓝图文件第 64 字节起和黄金文件不同，待单独调查。
 
 ## Verification
 
