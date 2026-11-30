@@ -20,3 +20,5 @@ a5aae01ee14f30fbc5f96d6548c3eb792fac6592
 9936eb091fecc5b5f05767f524a449080d8ff53f
 # Rename the audio pilot's decompiler locals (H2)
 5c8a5e2b2dd8d34cd0532527c04588082de5ddc5
+# Rename the save and progress subsystem's decompiler locals (H2)
+2e595240fc9811a1ea4855f805413e235a577c8d

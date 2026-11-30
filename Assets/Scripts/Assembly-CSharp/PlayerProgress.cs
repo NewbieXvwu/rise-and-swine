@@ -66,8 +66,8 @@ public class PlayerProgress : Singleton<PlayerProgress>
 		}
 		else
 		{
-			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData += new Action(UpdateExperienceTable);
+			GameConfigurationManager configurationManager = Singleton<GameConfigurationManager>.Instance;
+			configurationManager.OnHasData += new Action(UpdateExperienceTable);
 		}
 	}
 
@@ -98,38 +98,38 @@ public class PlayerProgress : Singleton<PlayerProgress>
 
 	private void UpdateExperienceTable()
 	{
-		GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-		instance.OnHasData -= new Action(UpdateExperienceTable);
-		ConfigData config = Singleton<GameConfigurationManager>.Instance.GetConfig("player_experience_table");
-		if (config == null || config.Count == 0)
+		GameConfigurationManager configurationManager = Singleton<GameConfigurationManager>.Instance;
+		configurationManager.OnHasData -= new Action(UpdateExperienceTable);
+		ConfigData experienceTableConfig = Singleton<GameConfigurationManager>.Instance.GetConfig("player_experience_table");
+		if (experienceTableConfig == null || experienceTableConfig.Count == 0)
 		{
 			return;
 		}
 		MaxLevel = 0;
 		experienceTable = new Dictionary<int, int>();
-		for (int i = 0; i < config.Count; i++)
+		for (int i = 0; i < experienceTableConfig.Count; i++)
 		{
-			int num;
-			int value;
-			if (int.TryParse(config.Keys[i], out num) && int.TryParse(config.Values[i], out value))
+			int levelNumber;
+			int requiredExperience;
+			if (int.TryParse(experienceTableConfig.Keys[i], out levelNumber) && int.TryParse(experienceTableConfig.Values[i], out requiredExperience))
 			{
-				if (!experienceTable.ContainsKey(num))
+				if (!experienceTable.ContainsKey(levelNumber))
 				{
-					experienceTable.Add(num, value);
+					experienceTable.Add(levelNumber, requiredExperience);
 				}
-				if (num > MaxLevel)
+				if (levelNumber > MaxLevel)
 				{
-					MaxLevel = num;
+					MaxLevel = levelNumber;
 				}
 			}
 		}
 		if (PlayerProgress.pendingExperienceTypes != null && PlayerProgress.pendingExperienceTypes.Count > 0)
 		{
-			foreach (KeyValuePair<ExperienceType, int> keyValuePair in PlayerProgress.pendingExperienceTypes)
+			foreach (KeyValuePair<ExperienceType, int> pendingExperienceEntry in PlayerProgress.pendingExperienceTypes)
 			{
-				for (int j = 0; j < keyValuePair.Value; j++)
+				for (int j = 0; j < pendingExperienceEntry.Value; j++)
 				{
-					AddExperience(keyValuePair.Key);
+					AddExperience(pendingExperienceEntry.Key);
 				}
 			}
 		}
@@ -143,44 +143,44 @@ public class PlayerProgress : Singleton<PlayerProgress>
 
 	public int AddExperience(ExperienceType experienceType)
 	{
-		int num = ExperienceCount(experienceType);
-		AddExperience(num);
-		SendFlurryExperienceGained(num, experienceType);
-		return num;
+		int gainedExperience = ExperienceCount(experienceType);
+		AddExperience(gainedExperience);
+		SendFlurryExperienceGained(gainedExperience, experienceType);
+		return gainedExperience;
 	}
 
 	public int AddExperience(ExperienceType[] experienceType)
 	{
-		int num = 0;
+		int totalExperience = 0;
 		for (int i = 0; i < experienceType.Length; i++)
 		{
-			num += AddExperience(experienceType[i]);
+			totalExperience += AddExperience(experienceType[i]);
 		}
-		return num;
+		return totalExperience;
 	}
 
 	private int ExperienceCount(ExperienceType experienceType)
 	{
-		int num = 0;
+		int experienceAmount = 0;
 		if (experienceType == PlayerProgress.ExperienceType.UnknownSource)
 		{
-			return num;
+			return experienceAmount;
 		}
 		if (Singleton<GameConfigurationManager>.Instance.HasData && Singleton<GameConfigurationManager>.Instance.HasConfig("player_experience_types"))
 		{
 			string key = experienceType.ToString();
-			ConfigData config = Singleton<GameConfigurationManager>.Instance.GetConfig("player_experience_types");
-			int num2;
-			if (config.HasKey(key) && int.TryParse(config[key], out num2))
+			ConfigData experienceTypesConfig = Singleton<GameConfigurationManager>.Instance.GetConfig("player_experience_types");
+			int configuredAmount;
+			if (experienceTypesConfig.HasKey(key) && int.TryParse(experienceTypesConfig[key], out configuredAmount))
 			{
-				num = num2;
+				experienceAmount = configuredAmount;
 			}
 		}
 		if (Singleton<DoubleRewardManager>.IsInstantiated() && Singleton<DoubleRewardManager>.Instance.HasDoubleReward)
 		{
-			return num * 2;
+			return experienceAmount * 2;
 		}
-		return num;
+		return experienceAmount;
 	}
 
 	public void CheckLevelUp()
@@ -213,12 +213,12 @@ public class PlayerProgress : Singleton<PlayerProgress>
 			}
 		}
 		SaveData();
-		int experience = Experience;
+		int displayedExperience = Experience;
 		if (LevelUpPending)
 		{
-			experience = experienceToNextLevel;
+			displayedExperience = experienceToNextLevel;
 		}
-		EventManager.Send(new PlayerProgressEvent(Level, experience, experienceToNextLevel, PendingExperience));
+		EventManager.Send(new PlayerProgressEvent(Level, displayedExperience, experienceToNextLevel, PendingExperience));
 	}
 
 	public static void AddPendingExperience(Dictionary<ExperienceType, int> experiences)
@@ -227,19 +227,19 @@ public class PlayerProgress : Singleton<PlayerProgress>
 		{
 			PlayerProgress.pendingExperienceTypes = new Dictionary<ExperienceType, int>();
 		}
-		foreach (KeyValuePair<ExperienceType, int> keyValuePair in experiences)
+		foreach (KeyValuePair<ExperienceType, int> pendingExperienceEntry in experiences)
 		{
-			if (keyValuePair.Value > 0)
+			if (pendingExperienceEntry.Value > 0)
 			{
-				if (PlayerProgress.pendingExperienceTypes.ContainsKey(keyValuePair.Key))
+				if (PlayerProgress.pendingExperienceTypes.ContainsKey(pendingExperienceEntry.Key))
 				{
-					Dictionary<ExperienceType, int> dictionary = PlayerProgress.pendingExperienceTypes;
-					ExperienceType key = keyValuePair.Key;
-					dictionary[key] = dictionary[key] + keyValuePair.Value;
+					Dictionary<ExperienceType, int> existingExperiences = PlayerProgress.pendingExperienceTypes;
+					ExperienceType experienceType = pendingExperienceEntry.Key;
+					existingExperiences[experienceType] = existingExperiences[experienceType] + pendingExperienceEntry.Value;
 				}
 				else
 				{
-					PlayerProgress.pendingExperienceTypes.Add(keyValuePair.Key, keyValuePair.Value);
+					PlayerProgress.pendingExperienceTypes.Add(pendingExperienceEntry.Key, pendingExperienceEntry.Value);
 				}
 			}
 		}

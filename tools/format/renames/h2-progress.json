@@ -1,0 +1,688 @@
+[
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CryptoUtility.cs",
+    "member": "CryptoUtility..ctor(string)",
+    "old": "rfc2898DeriveBytes",
+    "new": "keyDerivation",
+    "line": 26
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CryptoUtility.cs",
+    "member": "CryptoUtility.Encrypt(byte[])",
+    "old": "result",
+    "new": "encryptedBytes",
+    "line": 35
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CryptoUtility.cs",
+    "member": "CryptoUtility.Encrypt(byte[])",
+    "old": "array",
+    "new": "cipherBytes",
+    "line": 47
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CryptoUtility.cs",
+    "member": "CryptoUtility.Decrypt(byte[],int)",
+    "old": "result",
+    "new": "decryptedBytes",
+    "line": 58
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CryptoUtility.cs",
+    "member": "CryptoUtility.Decrypt(byte[],int)",
+    "old": "array",
+    "new": "plainBytes",
+    "line": 70
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.ChangePlayer(string)",
+    "old": "flag",
+    "new": "playerChanged",
+    "line": 56
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.IncreaseTutorialBookOpenCount()",
+    "old": "num",
+    "new": "openCount",
+    "line": 320
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.AddSandboxStar(string,string,bool)",
+    "old": "key2",
+    "new": "starsKey",
+    "line": 352
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.AddSandboxStar(string,string,bool)",
+    "old": "num",
+    "new": "starCount",
+    "line": 353
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.AddPartBox(string,string)",
+    "old": "key2",
+    "new": "partsKey",
+    "line": 375
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.AddSecretSkull()",
+    "old": "num",
+    "new": "skullCount",
+    "line": 417
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.AddSecretStatue()",
+    "old": "num",
+    "new": "statueCount",
+    "line": 436
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.AddBluePrints(int)",
+    "old": "num",
+    "new": "blueprintCount",
+    "line": 465
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.AddNightVision(int)",
+    "old": "num",
+    "new": "nightVisionCount",
+    "line": 482
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.AddSuperGlue(int)",
+    "old": "num",
+    "new": "superGlueCount",
+    "line": 509
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.AddSuperMagnet(int)",
+    "old": "num",
+    "new": "superMagnetCount",
+    "line": 526
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.AddTurboCharge(int)",
+    "old": "num",
+    "new": "turboChargeCount",
+    "line": 543
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.AddSnoutCoins(int)",
+    "old": "num",
+    "new": "coinCount",
+    "line": 564
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UseSnoutCoins(int)",
+    "old": "num",
+    "new": "coinCount",
+    "line": 571
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.AddScrap(int)",
+    "old": "num",
+    "new": "scrapAmount",
+    "line": 597
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UseScrap(int)",
+    "old": "num",
+    "new": "scrapAmount",
+    "line": 608
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.AddAncientPiggiesRevealed(int)",
+    "old": "num",
+    "new": "revealedCount",
+    "line": 629
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.EatDesserts(string,int)",
+    "old": "num",
+    "new": "availableDesserts",
+    "line": 648
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.EatDesserts(string,int)",
+    "old": "num2",
+    "new": "remainingDesserts",
+    "line": 649
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.AddDesserts(string,int)",
+    "old": "num",
+    "new": "availableDesserts",
+    "line": 671
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.AddEatenDesserts(int)",
+    "old": "num",
+    "new": "eatenDessertCount",
+    "line": 689
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.HasKey(string,Location,Action<bool>)",
+    "old": "flag",
+    "new": "exists",
+    "line": 888
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UpgradeDataFormatVersion(bool)",
+    "old": "num",
+    "new": "formatVersion",
+    "line": 918
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UpgradeDataFormatVersion(bool)",
+    "old": "j",
+    "new": "upgradeEpisodeIndex",
+    "line": 952
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UpgradeDataFormatVersion(bool)",
+    "old": "k",
+    "new": "upgradeLevelIndex",
+    "line": 955
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UpgradeDataFormatVersion(bool)",
+    "old": "arg",
+    "new": "sceneName",
+    "line": 971
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UpgradeDataFormatVersion(bool)",
+    "old": "array",
+    "new": "normalLevelStarCounts",
+    "line": 992
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UpgradeDataFormatVersion(bool)",
+    "old": "array2",
+    "new": "jokerLevelStarCounts",
+    "line": 993
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UpgradeDataFormatVersion(bool)",
+    "old": "num2",
+    "new": "sandboxStarCount",
+    "line": 994
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UpgradeDataFormatVersion(bool)",
+    "old": "num3",
+    "new": "episodeIndex",
+    "line": 995
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UpgradeDataFormatVersion(bool)",
+    "old": "num4",
+    "new": "skullCount",
+    "line": 996
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UpgradeDataFormatVersion(bool)",
+    "old": "num5",
+    "new": "statueCount",
+    "line": 997
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UpgradeDataFormatVersion(bool)",
+    "old": "num6",
+    "new": "levelIndex",
+    "line": 1000
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UpgradeDataFormatVersion(bool)",
+    "old": "flag",
+    "new": "isJokerLevel",
+    "line": 1004
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UpgradeDataFormatVersion(bool)",
+    "old": "l",
+    "new": "starIndex",
+    "line": 1005
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UpgradeDataFormatVersion(bool)",
+    "old": "levelData2",
+    "new": "raceLevel",
+    "line": 1024
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UpgradeDataFormatVersion(bool)",
+    "old": "int2",
+    "new": "raceStarCount",
+    "line": 1026
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UpgradeDataFormatVersion(bool)",
+    "old": "m",
+    "new": "raceStarIndex",
+    "line": 1027
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UpgradeDataFormatVersion(bool)",
+    "old": "dictionary",
+    "new": "experienceByType",
+    "line": 1032
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UpgradeDataFormatVersion(bool)",
+    "old": "num7",
+    "new": "normalLevelTypeOffset",
+    "line": 1033
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UpgradeDataFormatVersion(bool)",
+    "old": "num8",
+    "new": "jokerLevelTypeOffset",
+    "line": 1034
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UpgradeDataFormatVersion(bool)",
+    "old": "n",
+    "new": "experienceTypeIndex",
+    "line": 1035
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.GetAllStars()",
+    "old": "num",
+    "new": "totalStars",
+    "line": 1080
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.GetAllStars()",
+    "old": "levelData2",
+    "new": "raceLevel",
+    "line": 1092
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PlayerProgress.cs",
+    "member": "PlayerProgress.Start()",
+    "old": "instance",
+    "new": "configurationManager",
+    "line": 69
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PlayerProgress.cs",
+    "member": "PlayerProgress.UpdateExperienceTable()",
+    "old": "instance",
+    "new": "configurationManager",
+    "line": 101
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PlayerProgress.cs",
+    "member": "PlayerProgress.UpdateExperienceTable()",
+    "old": "config",
+    "new": "experienceTableConfig",
+    "line": 103
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PlayerProgress.cs",
+    "member": "PlayerProgress.UpdateExperienceTable()",
+    "old": "num",
+    "new": "levelNumber",
+    "line": 112
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PlayerProgress.cs",
+    "member": "PlayerProgress.UpdateExperienceTable()",
+    "old": "value",
+    "new": "requiredExperience",
+    "line": 113
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PlayerProgress.cs",
+    "member": "PlayerProgress.UpdateExperienceTable()",
+    "old": "keyValuePair",
+    "new": "pendingExperienceEntry",
+    "line": 128
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PlayerProgress.cs",
+    "member": "PlayerProgress.AddExperience(ExperienceType)",
+    "old": "num",
+    "new": "gainedExperience",
+    "line": 146
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PlayerProgress.cs",
+    "member": "PlayerProgress.AddExperience(ExperienceType[])",
+    "old": "num",
+    "new": "totalExperience",
+    "line": 154
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PlayerProgress.cs",
+    "member": "PlayerProgress.ExperienceCount(ExperienceType)",
+    "old": "num",
+    "new": "experienceAmount",
+    "line": 164
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PlayerProgress.cs",
+    "member": "PlayerProgress.ExperienceCount(ExperienceType)",
+    "old": "config",
+    "new": "experienceTypesConfig",
+    "line": 172
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PlayerProgress.cs",
+    "member": "PlayerProgress.ExperienceCount(ExperienceType)",
+    "old": "num2",
+    "new": "configuredAmount",
+    "line": 173
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PlayerProgress.cs",
+    "member": "PlayerProgress.AddExperience(int)",
+    "old": "experience",
+    "new": "displayedExperience",
+    "line": 216
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PlayerProgress.cs",
+    "member": "PlayerProgress.AddPendingExperience(Dictionary<ExperienceType,int>)",
+    "old": "keyValuePair",
+    "new": "pendingExperienceEntry",
+    "line": 230
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PlayerProgress.cs",
+    "member": "PlayerProgress.AddPendingExperience(Dictionary<ExperienceType,int>)",
+    "old": "dictionary",
+    "new": "existingExperiences",
+    "line": 236
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PlayerProgress.cs",
+    "member": "PlayerProgress.AddPendingExperience(Dictionary<ExperienceType,int>)",
+    "old": "key",
+    "new": "experienceType",
+    "line": 237
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PlayerProgressBar.cs",
+    "member": "PlayerProgressBar.OnReceivedUIEvent(UIEvent)",
+    "old": "type",
+    "new": "eventType",
+    "line": 102
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PlayerProgressBar.cs",
+    "member": "PlayerProgressBar.AddParticles(GameObject,int,float,float,Action<bool>)",
+    "old": "num",
+    "new": "particleDelay",
+    "line": 155
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PlayerProgressBar.cs",
+    "member": "PlayerProgressBar.AddParticles(Vector3,int,float,float,Action<bool>)",
+    "old": "num",
+    "new": "particleDelay",
+    "line": 178
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PlayerProgressBar.cs",
+    "member": "PlayerProgressBar.Update()",
+    "old": "d",
+    "new": "fillRatio",
+    "line": 221
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PlayerProgressBar.cs",
+    "member": "PlayerProgressBar.UpdateAmount(bool)",
+    "old": "d",
+    "new": "fillRatio",
+    "line": 323
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SettingsData.cs",
+    "member": "SettingsData.Get<T>(string,T)",
+    "old": "obj",
+    "new": "storedValue",
+    "line": 41
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SettingsData.cs",
+    "member": "SettingsData.AddToInt(string,int,int,int)",
+    "old": "obj",
+    "new": "storedValue",
+    "line": 61
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SettingsData.cs",
+    "member": "SettingsData.AddToInt(string,int,int,int)",
+    "old": "num",
+    "new": "clampedValue",
+    "line": 64
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SettingsData.cs",
+    "member": "SettingsData.AddToInt(string,int,int,int)",
+    "old": "num2",
+    "new": "clampedDelta",
+    "line": 68
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SettingsData.cs",
+    "member": "SettingsData.Save()",
+    "old": "array",
+    "new": "encryptedBytes",
+    "line": 150
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SettingsData.cs",
+    "member": "SettingsData.Save()",
+    "old": "array2",
+    "new": "storedHash",
+    "line": 151
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SettingsData.cs",
+    "member": "SettingsData.Load(string)",
+    "old": "array",
+    "new": "fileBytes",
+    "line": 221
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SettingsData.cs",
+    "member": "SettingsData.Load(string)",
+    "old": "buffer",
+    "new": "clearTextBytes",
+    "line": 224
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SettingsData.cs",
+    "member": "SettingsData.Load(string)",
+    "old": "array2",
+    "new": "storedHash",
+    "line": 231
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SettingsData.cs",
+    "member": "SettingsData.Load(string)",
+    "old": "stream",
+    "new": "clearTextStream",
+    "line": 245
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SettingsData.cs",
+    "member": "SettingsData.LoadXml(Stream)",
+    "old": "xelement",
+    "new": "entryElement",
+    "line": 253
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SettingsData.cs",
+    "member": "SettingsData.LoadXml(Stream)",
+    "old": "xattribute",
+    "new": "keyAttribute",
+    "line": 255
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SettingsData.cs",
+    "member": "SettingsData.LoadXml(Stream)",
+    "old": "xattribute2",
+    "new": "valueAttribute",
+    "line": 256
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SettingsData.cs",
+    "member": "SettingsData.LoadXml(Stream)",
+    "old": "value",
+    "new": "intValue",
+    "line": 259
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SettingsData.cs",
+    "member": "SettingsData.LoadXml(Stream)",
+    "old": "value2",
+    "new": "floatValue",
+    "line": 267
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SettingsData.cs",
+    "member": "SettingsData.LoadXml(Stream)",
+    "old": "value3",
+    "new": "boolValue",
+    "line": 277
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SettingsData.cs",
+    "member": "SettingsData.TransactionalFileWrite(string,params byte[][])",
+    "old": "text",
+    "new": "tempFileName",
+    "line": 311
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SettingsData.cs",
+    "member": "SettingsData.TransactionalFileWrite(string,params byte[][])",
+    "old": "array",
+    "new": "chunkBytes",
+    "line": 316
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WPFPrefs.cs",
+    "member": "WPFPrefs.ContraptionFileName(string)",
+    "old": "value",
+    "new": "hashBytes",
+    "line": 59
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WPFPrefs.cs",
+    "member": "WPFPrefs.SaveContraptionDataset(string,ContraptionDataset)",
+    "old": "array",
+    "new": "encryptedBytes",
+    "line": 71
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WPFPrefs.cs",
+    "member": "WPFPrefs.SaveContraptionDataset(string,ContraptionDataset)",
+    "old": "str",
+    "new": "contraptionFileName",
+    "line": 72
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WPFPrefs.cs",
+    "member": "WPFPrefs.SaveContraptionDataset(string,ContraptionDataset)",
+    "old": "text",
+    "new": "contraptionDirectory",
+    "line": 73
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WPFPrefs.cs",
+    "member": "WPFPrefs.LoadContraptionDataset(string)",
+    "old": "result",
+    "new": "contraption",
+    "line": 83
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WPFPrefs.cs",
+    "member": "WPFPrefs.LoadContraptionDataset(string)",
+    "old": "str",
+    "new": "contraptionFileName",
+    "line": 84
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WPFPrefs.cs",
+    "member": "WPFPrefs.LoadContraptionDataset(string)",
+    "old": "str2",
+    "new": "contraptionDirectory",
+    "line": 85
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WPFPrefs.cs",
+    "member": "WPFPrefs.LoadContraptionDataset(string)",
+    "old": "array",
+    "new": "encryptedBytes",
+    "line": 93
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WPFPrefs.cs",
+    "member": "WPFPrefs.LoadContraptionDataset(string)",
+    "old": "buffer",
+    "new": "clearTextBytes",
+    "line": 95
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WPFPrefs.cs",
+    "member": "WPFPrefs.LoadContraptionDataset(string)",
+    "old": "stream",
+    "new": "decryptedStream",
+    "line": 96
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WPFPrefs.cs",
+    "member": "WPFPrefs.LoadContraptionDataset(TextAsset)",
+    "old": "result",
+    "new": "contraption",
+    "line": 109
+  }
+]

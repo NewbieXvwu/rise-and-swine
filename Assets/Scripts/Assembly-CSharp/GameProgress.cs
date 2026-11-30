@@ -53,7 +53,7 @@ public class GameProgress : MonoBehaviour
 		{
 			return;
 		}
-		bool flag = GameProgress.m_currentPlayer == null || !GameProgress.m_currentPlayer.Equals(identifier);
+		bool playerChanged = GameProgress.m_currentPlayer == null || !GameProgress.m_currentPlayer.Equals(identifier);
 		GameProgress.m_currentPlayer = identifier;
 		string path = "Progress.dat";
 		string key = "56SA%FG42Dv5#4aG67f2";
@@ -71,7 +71,7 @@ public class GameProgress : MonoBehaviour
 			GameProgress.InitializeGameProgressData();
 		}
 		GameProgress.instance.UpgradeDataFormatVersion(isNewGameProgress);
-		if (flag)
+		if (playerChanged)
 		{
 			GameProgress.Save();
 			EventManager.Send(new PlayerChangedEvent(GameProgress.m_currentPlayer));
@@ -317,9 +317,9 @@ public class GameProgress : MonoBehaviour
 
 	public static void IncreaseTutorialBookOpenCount()
 	{
-		int num = GameProgress.GetTutorialBookOpenCount();
-		num++;
-		GameProgress.m_data.SetInt("TutorialBookOpenCount", num);
+		int openCount = GameProgress.GetTutorialBookOpenCount();
+		openCount++;
+		GameProgress.m_data.SetInt("TutorialBookOpenCount", openCount);
 	}
 
 	public static int GetTutorialBookLastOpenedPage()
@@ -349,10 +349,10 @@ public class GameProgress : MonoBehaviour
 		if (@int == 0)
 		{
 			GameProgress.m_data.SetInt(key, (!snoutCoinsCollected) ? 1 : 2);
-			string key2 = levelName + "_stars";
-			int num = GameProgress.m_data.GetInt(key2, 0);
-			num++;
-			GameProgress.m_data.SetInt(key2, num);
+			string starsKey = levelName + "_stars";
+			int starCount = GameProgress.m_data.GetInt(starsKey, 0);
+			starCount++;
+			GameProgress.m_data.SetInt(starsKey, starCount);
 		}
 		else if (@int == 1 && snoutCoinsCollected)
 		{
@@ -372,9 +372,9 @@ public class GameProgress : MonoBehaviour
 		if (GameProgress.m_data.GetInt(key, 0) == 0)
 		{
 			GameProgress.m_data.SetInt(key, 1);
-			string key2 = levelName + "_parts";
-			int @int = GameProgress.m_data.GetInt(key2, 0);
-			GameProgress.m_data.SetInt(key2, @int + 1);
+			string partsKey = levelName + "_parts";
+			int @int = GameProgress.m_data.GetInt(partsKey, 0);
+			GameProgress.m_data.SetInt(partsKey, @int + 1);
 		}
 	}
 
@@ -414,9 +414,9 @@ public class GameProgress : MonoBehaviour
 	public static void AddSecretSkull()
 	{
 		string key = "SkullsCollected";
-		int num = GameProgress.m_data.GetInt(key, 0);
-		num++;
-		GameProgress.m_data.SetInt(key, num);
+		int skullCount = GameProgress.m_data.GetInt(key, 0);
+		skullCount++;
+		GameProgress.m_data.SetInt(key, skullCount);
 	}
 
 	public static int MaxSkullCount()
@@ -433,9 +433,9 @@ public class GameProgress : MonoBehaviour
 	public static void AddSecretStatue()
 	{
 		string key = "StatuesFound";
-		int num = GameProgress.m_data.GetInt(key, 0);
-		num++;
-		GameProgress.m_data.SetInt(key, num);
+		int statueCount = GameProgress.m_data.GetInt(key, 0);
+		statueCount++;
+		GameProgress.m_data.SetInt(key, statueCount);
 	}
 
 
@@ -462,9 +462,9 @@ public class GameProgress : MonoBehaviour
 
 	public static void AddBluePrints(int count)
 	{
-		int num = GameProgress.m_data.GetInt("Blueprints_Available", 0);
-		num += count;
-		GameProgress.m_data.SetInt("Blueprints_Available", num);
+		int blueprintCount = GameProgress.m_data.GetInt("Blueprints_Available", 0);
+		blueprintCount += count;
+		GameProgress.m_data.SetInt("Blueprints_Available", blueprintCount);
 	}
 
 	public static int NightVisionCount()
@@ -479,9 +479,9 @@ public class GameProgress : MonoBehaviour
 
 	public static void AddNightVision(int count)
 	{
-		int num = GameProgress.m_data.GetInt("NightVisions_Available", 0);
-		num += count;
-		GameProgress.m_data.SetInt("NightVisions_Available", num);
+		int nightVisionCount = GameProgress.m_data.GetInt("NightVisions_Available", 0);
+		nightVisionCount += count;
+		GameProgress.m_data.SetInt("NightVisions_Available", nightVisionCount);
 	}
 
 	public static void SetPermanentBlueprint(bool unlock)
@@ -506,9 +506,9 @@ public class GameProgress : MonoBehaviour
 
 	public static void AddSuperGlue(int count)
 	{
-		int num = GameProgress.m_data.GetInt("SuperGlue_Available", 0);
-		num += count;
-		GameProgress.m_data.SetInt("SuperGlue_Available", num);
+		int superGlueCount = GameProgress.m_data.GetInt("SuperGlue_Available", 0);
+		superGlueCount += count;
+		GameProgress.m_data.SetInt("SuperGlue_Available", superGlueCount);
 	}
 
 	public static int SuperMagnetCount()
@@ -523,9 +523,9 @@ public class GameProgress : MonoBehaviour
 
 	public static void AddSuperMagnet(int count)
 	{
-		int num = GameProgress.m_data.GetInt("SuperMagnet_Available", 0);
-		num += count;
-		GameProgress.m_data.SetInt("SuperMagnet_Available", num);
+		int superMagnetCount = GameProgress.m_data.GetInt("SuperMagnet_Available", 0);
+		superMagnetCount += count;
+		GameProgress.m_data.SetInt("SuperMagnet_Available", superMagnetCount);
 	}
 
 	public static int TurboChargeCount()
@@ -540,9 +540,9 @@ public class GameProgress : MonoBehaviour
 
 	public static void AddTurboCharge(int count)
 	{
-		int num = GameProgress.m_data.GetInt("TurboCharge_Available", 0);
-		num += count;
-		GameProgress.m_data.SetInt("TurboCharge_Available", num);
+		int turboChargeCount = GameProgress.m_data.GetInt("TurboCharge_Available", 0);
+		turboChargeCount += count;
+		GameProgress.m_data.SetInt("TurboCharge_Available", turboChargeCount);
 	}
 
 	public static int SnoutCoinCount()
@@ -561,18 +561,18 @@ public class GameProgress : MonoBehaviour
 		{
 			return;
 		}
-		int num = GameProgress.m_data.GetInt("SnoutCoins", 0);
-		num += count;
-		GameProgress.m_data.SetInt("SnoutCoins", num);
+		int coinCount = GameProgress.m_data.GetInt("SnoutCoins", 0);
+		coinCount += count;
+		GameProgress.m_data.SetInt("SnoutCoins", coinCount);
 	}
 
 	public static bool UseSnoutCoins(int amount)
 	{
-		int num = GameProgress.m_data.GetInt("SnoutCoins", 0);
-		if (num >= amount)
+		int coinCount = GameProgress.m_data.GetInt("SnoutCoins", 0);
+		if (coinCount >= amount)
 		{
-			num -= amount;
-			GameProgress.m_data.SetInt("SnoutCoins", num);
+			coinCount -= amount;
+			GameProgress.m_data.SetInt("SnoutCoins", coinCount);
 			return true;
 		}
 		return false;
@@ -594,9 +594,9 @@ public class GameProgress : MonoBehaviour
 
 	public static void AddScrap(int count)
 	{
-		int num = GameProgress.m_data.GetInt("Scrap", 0);
-		num += count;
-		GameProgress.m_data.SetInt("Scrap", num);
+		int scrapAmount = GameProgress.m_data.GetInt("Scrap", 0);
+		scrapAmount += count;
+		GameProgress.m_data.SetInt("Scrap", scrapAmount);
 		if (GameProgress.OnScrapAmountChanged != null)
 		{
 			GameProgress.OnScrapAmountChanged();
@@ -605,11 +605,11 @@ public class GameProgress : MonoBehaviour
 
 	public static bool UseScrap(int amount)
 	{
-		int num = GameProgress.m_data.GetInt("Scrap", 0);
-		if (num >= amount)
+		int scrapAmount = GameProgress.m_data.GetInt("Scrap", 0);
+		if (scrapAmount >= amount)
 		{
-			num -= amount;
-			GameProgress.m_data.SetInt("Scrap", num);
+			scrapAmount -= amount;
+			GameProgress.m_data.SetInt("Scrap", scrapAmount);
 			if (GameProgress.OnScrapAmountChanged != null)
 			{
 				GameProgress.OnScrapAmountChanged();
@@ -626,9 +626,9 @@ public class GameProgress : MonoBehaviour
 
 	public static void AddAncientPiggiesRevealed(int count)
 	{
-		int num = GameProgress.m_data.GetInt("Ancient_Pigs_Revealed", 0);
-		num += count;
-		GameProgress.m_data.SetInt("Ancient_Pigs_Revealed", num);
+		int revealedCount = GameProgress.m_data.GetInt("Ancient_Pigs_Revealed", 0);
+		revealedCount += count;
+		GameProgress.m_data.SetInt("Ancient_Pigs_Revealed", revealedCount);
 	}
 
 	public static int DessertCount(string dessertName)
@@ -645,18 +645,18 @@ public class GameProgress : MonoBehaviour
 	{
 		if (count > 0)
 		{
-			int num = GameProgress.DessertCount(dessertName);
-			int num2 = num - count;
-			if (num2 < 0)
+			int availableDesserts = GameProgress.DessertCount(dessertName);
+			int remainingDesserts = availableDesserts - count;
+			if (remainingDesserts < 0)
 			{
-				num2 = 0;
-				GameProgress.AddEatenDesserts(num);
+				remainingDesserts = 0;
+				GameProgress.AddEatenDesserts(availableDesserts);
 			}
 			else
 			{
 				GameProgress.AddEatenDesserts(count);
 			}
-			GameProgress.SetDessertCount(dessertName, num2);
+			GameProgress.SetDessertCount(dessertName, remainingDesserts);
 		}
 	}
 
@@ -668,8 +668,8 @@ public class GameProgress : MonoBehaviour
 			{
 				GameProgress.m_data.SetBool("ChiefPigExploded", true);
 			}
-			int num = GameProgress.DessertCount(dessertName);
-			GameProgress.SetDessertCount(dessertName, num + count);
+			int availableDesserts = GameProgress.DessertCount(dessertName);
+			GameProgress.SetDessertCount(dessertName, availableDesserts + count);
 			GameProgress.m_data.SetInt("TotalDessertCount", GameProgress.m_data.GetInt("TotalDessertCount", 0) + count);
 		}
 	}
@@ -686,11 +686,11 @@ public class GameProgress : MonoBehaviour
 
 	private static void AddEatenDesserts(int count)
 	{
-		int num = GameProgress.EatenDessertsCount();
-		GameProgress.SetEatenDessertsCount(num + count);
-		num = GameProgress.m_data.GetInt("TotalDessertCount", 0);
-		num -= count;
-		GameProgress.m_data.SetInt("TotalDessertCount", (num >= 0) ? num : 0);
+		int eatenDessertCount = GameProgress.EatenDessertsCount();
+		GameProgress.SetEatenDessertsCount(eatenDessertCount + count);
+		eatenDessertCount = GameProgress.m_data.GetInt("TotalDessertCount", 0);
+		eatenDessertCount -= count;
+		GameProgress.m_data.SetInt("TotalDessertCount", (eatenDessertCount >= 0) ? eatenDessertCount : 0);
 	}
 
 	public static int TotalDessertCount()
@@ -885,12 +885,12 @@ public class GameProgress : MonoBehaviour
 
 	public static bool HasKey(string key, Location location = GameProgress.Location.Local, Action<bool> response = null)
 	{
-		bool flag = GameProgress.m_data.HasKey(key);
+		bool exists = GameProgress.m_data.HasKey(key);
 		if (response != null)
 		{
-			response(flag);
+			response(exists);
 		}
-		return flag;
+		return exists;
 	}
 
 	public static void DeleteKey(string key, Location location = GameProgress.Location.Local)
@@ -915,8 +915,8 @@ public class GameProgress : MonoBehaviour
 
 	private void UpgradeDataFormatVersion(bool isNewGameProgress = false)
 	{
-		int num = GameProgress.GetInt("DataFormatVersion", 1, GameProgress.Location.Local, null);
-		if (num == 1)
+		int formatVersion = GameProgress.GetInt("DataFormatVersion", 1, GameProgress.Location.Local, null);
+		if (formatVersion == 1)
 		{
 			for (int i = 1; i <= 4; i++)
 			{
@@ -931,141 +931,141 @@ public class GameProgress : MonoBehaviour
 					GameProgress.m_data.DeleteKey("button_unlock_SandboxLevelButton_" + i.ToString());
 				}
 			}
-			num = 2;
-			GameProgress.SetInt("DataFormatVersion", num, GameProgress.Location.Local);
+			formatVersion = 2;
+			GameProgress.SetInt("DataFormatVersion", formatVersion, GameProgress.Location.Local);
 		}
-		if (num == 2)
+		if (formatVersion == 2)
 		{
 			UserSettings.SetInt("Episode2LevelSelection_active_page", 0);
-			num = 3;
-			GameProgress.SetInt("DataFormatVersion", num, GameProgress.Location.Local);
+			formatVersion = 3;
+			GameProgress.SetInt("DataFormatVersion", formatVersion, GameProgress.Location.Local);
 		}
-		if (num == 3)
+		if (formatVersion == 3)
 		{
-			num = 4;
-			GameProgress.SetInt("DataFormatVersion", num, GameProgress.Location.Local);
+			formatVersion = 4;
+			GameProgress.SetInt("DataFormatVersion", formatVersion, GameProgress.Location.Local);
 		}
-		if (num == 4)
+		if (formatVersion == 4)
 		{
 			try
 			{
-				for (int j = 0; j < 6; j++)
+				for (int upgradeEpisodeIndex = 0; upgradeEpisodeIndex < 6; upgradeEpisodeIndex++)
 				{
-					List<string> levelNames = LevelInfo.GetLevelNames(j);
-					for (int k = 0; k < levelNames.Count; k++)
+					List<string> levelNames = LevelInfo.GetLevelNames(upgradeEpisodeIndex);
+					for (int upgradeLevelIndex = 0; upgradeLevelIndex < levelNames.Count; upgradeLevelIndex++)
 					{
-						if (GameProgress.m_data.GetBool(levelNames[k] + "_challenge_" + 1, false))
+						if (GameProgress.m_data.GetBool(levelNames[upgradeLevelIndex] + "_challenge_" + 1, false))
 						{
-							GameProgress.m_data.DeleteKey(levelNames[k] + "_challenge_" + 1);
-							GameProgress.m_data.SetInt(levelNames[k] + "_challenge_" + 1, 1);
+							GameProgress.m_data.DeleteKey(levelNames[upgradeLevelIndex] + "_challenge_" + 1);
+							GameProgress.m_data.SetInt(levelNames[upgradeLevelIndex] + "_challenge_" + 1, 1);
 						}
-						if (GameProgress.m_data.GetBool(levelNames[k] + "_challenge_" + 2, false))
+						if (GameProgress.m_data.GetBool(levelNames[upgradeLevelIndex] + "_challenge_" + 2, false))
 						{
-							GameProgress.m_data.DeleteKey(levelNames[k] + "_challenge_" + 2);
-							GameProgress.m_data.SetInt(levelNames[k] + "_challenge_" + 2, 1);
+							GameProgress.m_data.DeleteKey(levelNames[upgradeLevelIndex] + "_challenge_" + 2);
+							GameProgress.m_data.SetInt(levelNames[upgradeLevelIndex] + "_challenge_" + 2, 1);
 						}
 					}
 				}
 				foreach (RaceLevels.LevelData level in Singleton<GameManager>.Instance.gameData.m_raceLevels.Levels)
 				{
-					string arg = level.SceneName;
-					if (GameProgress.m_data.GetBool(arg + "_challenge_" + 1, false))
+					string sceneName = level.SceneName;
+					if (GameProgress.m_data.GetBool(sceneName + "_challenge_" + 1, false))
 					{
-						GameProgress.m_data.DeleteKey(arg + "_challenge_" + 1);
-						GameProgress.m_data.SetInt(arg + "_challenge_" + 1, 1);
+						GameProgress.m_data.DeleteKey(sceneName + "_challenge_" + 1);
+						GameProgress.m_data.SetInt(sceneName + "_challenge_" + 1, 1);
 					}
-					if (GameProgress.m_data.GetBool(arg + "_challenge_" + 2, false))
+					if (GameProgress.m_data.GetBool(sceneName + "_challenge_" + 2, false))
 					{
-						GameProgress.m_data.DeleteKey(arg + "_challenge_" + 2);
-						GameProgress.m_data.SetInt(arg + "_challenge_" + 2, 1);
+						GameProgress.m_data.DeleteKey(sceneName + "_challenge_" + 2);
+						GameProgress.m_data.SetInt(sceneName + "_challenge_" + 2, 1);
 					}
 				}
 			}
 			catch
 			{
 			}
-			num = 5;
-			GameProgress.SetInt("DataFormatVersion", num, GameProgress.Location.Local);
+			formatVersion = 5;
+			GameProgress.SetInt("DataFormatVersion", formatVersion, GameProgress.Location.Local);
 		}
-		if (num == 5)
+		if (formatVersion == 5)
 		{
-			int[] array = new int[3];
-			int[] array2 = new int[3];
-			int num2 = 0;
-			int num3 = 0;
-			int num4 = GameProgress.SecretSkullCount();
-			int num5 = GameProgress.SecretStatueCount();
+			int[] normalLevelStarCounts = new int[3];
+			int[] jokerLevelStarCounts = new int[3];
+			int sandboxStarCount = 0;
+			int episodeIndex = 0;
+			int skullCount = GameProgress.SecretSkullCount();
+			int statueCount = GameProgress.SecretStatueCount();
 			foreach (Episode episode in GameProgress.instance.m_gameData.m_episodeLevels)
 			{
-				int num6 = 0;
+				int levelIndex = 0;
 				foreach (EpisodeLevelInfo episodeLevelInfo in episode.LevelInfos)
 				{
 					int @int = GameProgress.GetInt(episodeLevelInfo.sceneName + "_stars", 0, GameProgress.Location.Local, null);
-					bool flag = LevelInfo.IsStarLevel(num3, num6);
-					for (int l = 0; l < Mathf.Clamp(@int, 0, 3); l++)
+					bool isJokerLevel = LevelInfo.IsStarLevel(episodeIndex, levelIndex);
+					for (int starIndex = 0; starIndex < Mathf.Clamp(@int, 0, 3); starIndex++)
 					{
-						if (flag)
+						if (isJokerLevel)
 						{
-							array2[l]++;
+							jokerLevelStarCounts[starIndex]++;
 						}
 						else
 						{
-							array[l]++;
+							normalLevelStarCounts[starIndex]++;
 						}
 					}
-					num6++;
+					levelIndex++;
 				}
-				num3++;
+				episodeIndex++;
 			}
 			foreach (SandboxLevels.LevelData levelData in GameProgress.instance.m_gameData.m_sandboxLevels.Levels)
 			{
-				num2 += GameProgress.GetInt(levelData.SceneName + "_stars", 0, GameProgress.Location.Local, null);
+				sandboxStarCount += GameProgress.GetInt(levelData.SceneName + "_stars", 0, GameProgress.Location.Local, null);
 			}
-			foreach (RaceLevels.LevelData levelData2 in GameProgress.instance.m_gameData.m_raceLevels.Levels)
+			foreach (RaceLevels.LevelData raceLevel in GameProgress.instance.m_gameData.m_raceLevels.Levels)
 			{
-				int int2 = GameProgress.GetInt(levelData2.SceneName + "_stars", 0, GameProgress.Location.Local, null);
-				for (int m = 0; m < Mathf.Clamp(int2, 0, 3); m++)
+				int raceStarCount = GameProgress.GetInt(raceLevel.SceneName + "_stars", 0, GameProgress.Location.Local, null);
+				for (int raceStarIndex = 0; raceStarIndex < Mathf.Clamp(raceStarCount, 0, 3); raceStarIndex++)
 				{
-					array[m]++;
+					normalLevelStarCounts[raceStarIndex]++;
 				}
 			}
-			Dictionary<PlayerProgress.ExperienceType, int> dictionary = new Dictionary<PlayerProgress.ExperienceType, int>();
-			int num7 = 0;
-			int num8 = 3;
-			for (int n = 0; n < 3; n++)
+			Dictionary<PlayerProgress.ExperienceType, int> experienceByType = new Dictionary<PlayerProgress.ExperienceType, int>();
+			int normalLevelTypeOffset = 0;
+			int jokerLevelTypeOffset = 3;
+			for (int experienceTypeIndex = 0; experienceTypeIndex < 3; experienceTypeIndex++)
 			{
-				if (array[n] > 0)
+				if (normalLevelStarCounts[experienceTypeIndex] > 0)
 				{
-					dictionary.Add((PlayerProgress.ExperienceType)(num7 + n), array[n]);
+					experienceByType.Add((PlayerProgress.ExperienceType)(normalLevelTypeOffset + experienceTypeIndex), normalLevelStarCounts[experienceTypeIndex]);
 				}
-				if (array2[n] > 0)
+				if (jokerLevelStarCounts[experienceTypeIndex] > 0)
 				{
-					dictionary.Add((PlayerProgress.ExperienceType)(num8 + n), array2[n]);
-				}
-			}
-			if (num2 > 0)
-			{
-				dictionary.Add(PlayerProgress.ExperienceType.StarBoxCollectedSandbox, num2);
-			}
-			if (num4 > 0)
-			{
-				dictionary.Add(PlayerProgress.ExperienceType.HiddenSkullFound, num4);
-				if (num4 >= GameProgress.MaxSkullCount())
-				{
-					dictionary.Add(PlayerProgress.ExperienceType.AllHiddenSkullsFound, 1);
+					experienceByType.Add((PlayerProgress.ExperienceType)(jokerLevelTypeOffset + experienceTypeIndex), jokerLevelStarCounts[experienceTypeIndex]);
 				}
 			}
-			if (num5 > 0)
+			if (sandboxStarCount > 0)
 			{
-				dictionary.Add(PlayerProgress.ExperienceType.HiddenStatueFound, num5);
-				if (num4 >= GameProgress.MaxStatueCount())
+				experienceByType.Add(PlayerProgress.ExperienceType.StarBoxCollectedSandbox, sandboxStarCount);
+			}
+			if (skullCount > 0)
+			{
+				experienceByType.Add(PlayerProgress.ExperienceType.HiddenSkullFound, skullCount);
+				if (skullCount >= GameProgress.MaxSkullCount())
 				{
-					dictionary.Add(PlayerProgress.ExperienceType.AllHiddenStatuesFound, 1);
+					experienceByType.Add(PlayerProgress.ExperienceType.AllHiddenSkullsFound, 1);
 				}
 			}
-			PlayerProgress.AddPendingExperience(dictionary);
-			num = 6;
-			GameProgress.SetInt("DataFormatVersion", num, GameProgress.Location.Local);
+			if (statueCount > 0)
+			{
+				experienceByType.Add(PlayerProgress.ExperienceType.HiddenStatueFound, statueCount);
+				if (skullCount >= GameProgress.MaxStatueCount())
+				{
+					experienceByType.Add(PlayerProgress.ExperienceType.AllHiddenStatuesFound, 1);
+				}
+			}
+			PlayerProgress.AddPendingExperience(experienceByType);
+			formatVersion = 6;
+			GameProgress.SetInt("DataFormatVersion", formatVersion, GameProgress.Location.Local);
 		}
 		GameProgress.SetString("LastKnownVersion", Singleton<BuildCustomizationLoader>.Instance.ApplicationVersion, GameProgress.Location.Local);
 	}
@@ -1077,23 +1077,23 @@ public class GameProgress : MonoBehaviour
 
 	public static int GetAllStars()
 	{
-		int num = 0;
+		int totalStars = 0;
 		foreach (Episode episode in GameProgress.instance.m_gameData.m_episodeLevels)
 		{
 			foreach (EpisodeLevelInfo episodeLevelInfo in episode.LevelInfos)
 			{
-				num += GameProgress.m_data.GetInt(episodeLevelInfo.sceneName + "_stars", 0);
+				totalStars += GameProgress.m_data.GetInt(episodeLevelInfo.sceneName + "_stars", 0);
 			}
 		}
 		foreach (SandboxLevels.LevelData levelData in GameProgress.instance.m_gameData.m_sandboxLevels.Levels)
 		{
-			num += GameProgress.m_data.GetInt(levelData.SceneName + "_stars", 0);
+			totalStars += GameProgress.m_data.GetInt(levelData.SceneName + "_stars", 0);
 		}
-		foreach (RaceLevels.LevelData levelData2 in GameProgress.instance.m_gameData.m_raceLevels.Levels)
+		foreach (RaceLevels.LevelData raceLevel in GameProgress.instance.m_gameData.m_raceLevels.Levels)
 		{
-			num += GameProgress.m_data.GetInt(levelData2.SceneName + "_stars", 0);
+			totalStars += GameProgress.m_data.GetInt(raceLevel.SceneName + "_stars", 0);
 		}
-		return num;
+		return totalStars;
 	}
 
 	private void ReceiveLoadingLevelEvent(LoadLevelEvent data)
