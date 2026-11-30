@@ -15,17 +15,19 @@ Status: proposed
 - 继续用 AssetBundle，不用 Addressables。
 - 程序集拆成 ThirdParty / Modding / Game / Desktop；`RiseAndSwine.Modding` 按 SemVer 管理，可以引用 UnityEngine；事件同步分发，单个处理函数出异常不影响其他；覆盖冲突按加载顺序取胜；每个版本公布可打补丁方法签名的完整差异。
 - 模组使用独立的存档档案，原版存档完全不碰；缺零件的装置不构建、不改文件。
-- 桌面版切到 Mono 以支持 Harmony，用统计层验证物理；先在 CoreCLR 上做 Harmony 可行性试验，失败则按 MonoMod → `NoInlining` → Cecil 加载期织入的顺序降级。iOS/Android/Web 仍用 IL2CPP，检测到代码模组时提示不支持。
+- I6 先验证 Unity 6.7 的桌面 Mono 候选版，保留 IL2CPP 作为物理对照和发行回退。6.7 Beta 已提供实验性桌面 CoreCLR，7.0 Alpha 已移除桌面 Mono，并提供 macOS arm64、Windows x64 和 Linux x64 的 CoreCLR 播放器。7.0 兼容构建单独验证 CoreCLR，按播放器实际通过的能力开放代码模组。程序集按进程生命周期加载，启用、停用和更新在重启后生效。iOS、Android 和 Web 继续用 IL2CPP，加载纯数据模组，检测到代码模组时提示不支持。[后端调研](../../../../docs/research/harmony-and-backends.md)
 - 必须在阶段 H 的大规模改名之后开放模组（Harmony 按方法名打补丁）。
 
 ## Alternatives considered
 
 两份方案的分歧和取舍理由记录在 `docs/architecture/modding.md` 末尾的决策记录表里（例如关卡烘焙的初始化时序采纳 GPT 方案，事件同步分发采纳 Claude 方案）。
 
+保留桌面 IL2CPP 能沿用当前发行包和物理基线。BepInEx 可以在部分 IL2CPP 游戏里提供原生补丁，但要为每个目标维护额外运行时、生成的程序集和原生桥接，Apple Silicon 仍有预加载兼容问题，所以 I6 优先走 Mono 和 CoreCLR。CoreCLR 补丁失效时先区分程序集绑定、动态代码、跳转和内联。RuntimeDetour 可定位故障，`NoInlining` 可保住已确认的稳定钩子，Cecil 织入留待实测证明有需要时评估。
+
 ## Acceptance criteria
 
-见 `docs/architecture/modding.md` 的里程碑；每个里程碑都必须保持严格回放哈希不变（切换后端那一步改用统计层）。
+见 `docs/architecture/modding.md` 的里程碑。切换后端前，在同一机器用相同 Unity 版本、资源和输入种子比较两个无模组播放器，按后端保留严格回放哈希，以逐蓝图的通关率、耗时和关键物理事件判断手感是否等价。用发行格式的播放器验证前置补丁、后置补丁、指令改写和预热后的普通调用。Apple Silicon 用实际发行签名验收。其余里程碑沿用同后端严格回放门槛。
 
 ## Risks
 
-关卡烘焙的实例化时序、Mono 与 IL2CPP 的浮点差异、Harmony 在 Unity CoreCLR 上的可用性，详见设计文档的风险表。
+关卡烘焙可能改变实例化时序。切换后端可能改变浮点运算和分支结果，当前严格回放还需要播放器入口才能做同机对照。独立 .NET 8 的 Apple Silicon 前置补丁试验已通过，Unity 播放器中的签名、写入保护、分层编译和内联仍待实测。
