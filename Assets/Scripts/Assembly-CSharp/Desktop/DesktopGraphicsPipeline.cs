@@ -186,12 +186,12 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 		}
 		// Mobile: there is no VSync switch and -1 means the platform default
 		// (30 fps on many phones), so ask for the panel's refresh rate explicitly.
-		int num = Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value);
-		if (num <= 0)
+		int refreshRate = Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value);
+		if (refreshRate <= 0)
 		{
-			num = 60;
+			refreshRate = 60;
 		}
-		Application.targetFrameRate = (frameRateCap <= 0) ? num : Mathf.Min(frameRateCap, num);
+		Application.targetFrameRate = (frameRateCap <= 0) ? refreshRate : Mathf.Min(frameRateCap, refreshRate);
 	}
 
 	private void ApplyCursor()
@@ -220,10 +220,10 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 	public static void ApplyRigidbodyInterpolation()
 	{
 		RigidbodyInterpolation contraptionInterpolation = GraphicsOptions.ContraptionInterpolation;
-		Rigidbody[] array = FindObjectsByType<Rigidbody>();
-		for (int i = 0; i < array.Length; i++)
+		Rigidbody[] rigidbodies = FindObjectsByType<Rigidbody>();
+		for (int i = 0; i < rigidbodies.Length; i++)
 		{
-			Rigidbody rigidbody = array[i];
+			Rigidbody rigidbody = rigidbodies[i];
 			if (rigidbody.isKinematic || rigidbody.GetComponentInParent<LootWheel>(true) != null)
 			{
 				continue;
