@@ -287,8 +287,6 @@ public class GameData : ScriptableObject
 
 	public GameObject m_cakeRaceUnlockedPopup;
 
-	public GameObject m_saveToCloudPopup;
-
 	public GameObject m_disconnectCloudSavePopup;
 
 	public GameObject m_noFreeCrateSlotsPopup;
