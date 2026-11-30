@@ -35,6 +35,8 @@ Unity 的 `playOnAwake` 在脚本拿到 `AudioSource` 之前就会原生开始�
 
 `AudioListener.pause`（`MusicManager` 的焦点丢失/恢复）现在也走 `AudioOutput`：静音模式冻结全部替身时钟（包括 one-shot），恢复时从冻结点继续；`IsPlaying` 对 `enabled == false` 或层级不活跃的 source 返回 false 并清掉时钟，和 Unity 一致。暂停、pitch、loop、one-shot 状态都由 `AudioOutput` 的时钟维护。再次 `Play()` 正在播放的 source 会像 Unity 一样从 0 重启；listener pause 会保留 scheduled/delayed 的剩余延迟；只播放过 one-shot 的 source 在 `Pause`/`UnPause` 后只恢复 one-shot，不会误启动主 clip。
 
+Disable Unity Audio 下 Unity 自己会返回一组不同的值：`AudioListener.volume` 永远读 1，`AudioClip.Create` 生成 clip 的 `length`/`samples`/`frequency` 都是 0，`AudioSource.pitch` 设为负数会读回 1，`AudioSource.time` 和原生 `playOnAwake` 也没有可读的播放时间。`AudioOutput` 因此自己保存 listener volume（`GetListenerVolume`/`SetListenerVolume`），把零长度 clip 当作没有 clip，并继续用真实资源 clip 的 `length`（禁用音频时资源 clip 仍保留长度）。测试改用仓库里的短 ogg 资源而不是生成 clip；pitch 变化和原生 play-on-awake 的测试在 `AudioSettings.outputSampleRate == 0` 时用 `Assume` 跳过，因为这两件事完全依赖 Unity 音频。负 pitch 在当前 Unity 会被钳到 1，游戏也没有使用，测试记录这一事实。
+
 ### 系统音频输出这一半
 
 实测发现：Unity Editor 在启动时就打开了 `coreaudiod` 的 `audio-out` 上下文，即使没有调用任何 `AudioSource.Play`；禁用所有 `AudioListener`、`AudioListener.pause = true`、`-noaudio` 都不能释放它，`AudioSettings` 也没有运行时关闭接口。因此单靠游戏代码无法让 `pmset` 里的 Unity `audio-out` 断言消失。
@@ -61,10 +63,11 @@ Unity 的 `playOnAwake` 在脚本拿到 `AudioSource` 之前就会原生开始�
 
 ## Verification
 
-- `AudioOutputTests`（EditMode，18 个）：clip 结束/查询顺序、null clip、loop、pause、再次 Play 重启、pitch 变化和 0、负 pitch、one-shot 暂停/恢复、`PlayScheduled`、listener pause 保留延迟、disabled source、play-on-awake 原生接管、静音模式不改 `AudioListener.volume`。
-- 严格回放：静音模式 + Disable Unity Audio，**607 次逐位通过**（95.12 秒）；`RS_REAL_AUDIO=1` 真实播放 + 主静音，**607 次逐位通过**（94.46 秒）。最终 full EditMode 里的 Strict 为 101.87 秒。
+- `AudioOutputTests`（EditMode，18 个）：clip 结束/查询顺序、null clip、loop、pause、再次 Play 重启、pitch 变化和 0、负 pitch 被 Unity 钳到 1、one-shot 暂停/恢复、`PlayScheduled`、listener pause 保留延迟、disabled source、play-on-awake 原生接管、静音模式自己保存 listener volume。
+- 严格回放：静音模式 + Disable Unity Audio，**607 次逐位通过**（106.84 秒）；启用音频时静音模式 Strict 也为 **607 次逐位通过**；`RS_REAL_AUDIO=1` 真实播放 + 主静音，**607 次逐位通过**（94.46 秒）。
 - 统计回放：用 README 的 documented subset `episode_2/scenario_60_loader|episode_3/level_0[24]_loader`，静音模式 **1/1 通过**（57.72 秒）；完整 3.7 小时未跑。
-- E7 smoke：静音模式 + Disable Unity Audio **12.65 秒通过**；最终 full PlayMode 的 smoke 为 12.59 秒。
+- E7 smoke：两种音频配置都通过（禁用音频 12.64 秒，启用音频 12.54 秒）。
 - `pmset -g assertions`：真实播放时本进程有 `Created for PID: <Unity> ... Resources: audio-out BuiltInSpeakerDevice`；静音 + Disable Unity Audio 时同一 PID 没有该块。普通 Editor + 静音仍有 Editor 启动时的 `audio-out`，原因见上。
 - `python3 -I tools/check.py` — All checks passed.
-- full EditMode **77/77**（129.46 秒，合并 main 后包含 AppConfig、CakeRaceReplay 和 Spine 测试）；full PlayMode **27/27**（13.40 秒）。
+- 禁用音频：full EditMode **74/77**（136.57 秒，3 个依赖原生音频的测试 Inconclusive），full PlayMode **27/27**（13.49 秒）。
+- 启用音频：full EditMode **77/77**（126.57 秒），full PlayMode **27/27**（13.34 秒）。

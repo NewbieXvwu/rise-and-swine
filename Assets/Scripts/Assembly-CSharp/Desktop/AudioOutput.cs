@@ -54,7 +54,7 @@ public static class AudioOutput
 			Clear(source);
 			return;
 		}
-		if (source.clip == null)
+		if (source.clip == null || source.clip.length <= 0f)
 		{
 			Clear(source);
 			return;
@@ -175,6 +175,11 @@ public static class AudioOutput
 		Playback playback = GetPlayback(source);
 		if (playback.Playing)
 		{
+			if (source.clip == null || source.clip.length <= 0f)
+			{
+				Clear(source);
+				return false;
+			}
 			Position(source, playback);
 		}
 		bool oneShot = HasActiveOneShot(playback);
@@ -299,6 +304,10 @@ public static class AudioOutput
 			Clear(source);
 			return;
 		}
+		if (clip.length <= 0f)
+		{
+			return;
+		}
 		GetPlayback(source).OneShots.Add(new OneShot
 		{
 			Playing = true,
@@ -324,7 +333,7 @@ public static class AudioOutput
 			Clear(source);
 			return;
 		}
-		if (source.clip == null)
+		if (source.clip == null || source.clip.length <= 0f)
 		{
 			Clear(source);
 			return;
@@ -354,7 +363,7 @@ public static class AudioOutput
 			Clear(source);
 			return;
 		}
-		if (source.clip == null)
+		if (source.clip == null || source.clip.length <= 0f)
 		{
 			Clear(source);
 			return;
@@ -401,8 +410,14 @@ public static class AudioOutput
 		}
 	}
 
+	public static float GetListenerVolume()
+	{
+		return SilentMode ? s_listenerVolume : AudioListener.volume;
+	}
+
 	public static void SetListenerVolume(float volume)
 	{
+		s_listenerVolume = volume;
 		if (!SilentMode)
 		{
 			AudioListener.volume = volume;
@@ -478,6 +493,10 @@ public static class AudioOutput
 	}
 
 	private static bool s_listenerPaused;
+
+	// Unity returns 1 from AudioListener.volume when audio is disabled. Keep
+	// the value ourselves so game code that reads it sees the real-mode value.
+	private static float s_listenerVolume = 1f;
 
 	private static double Now
 	{
