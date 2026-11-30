@@ -238,6 +238,31 @@ def check_offline_cake_race(files):
     return problems
 
 
+NOTES_DIR = os.path.join(ROOT, ".agents", "notes")
+NOTES_SCRIPTS = os.path.join(".claude", "skills", "write-notes-like-deepseek", "scripts")
+
+
+def check_decision_notes():
+    """Decision notes in .agents/notes/ pass the notes skill's own verifiers."""
+    if not os.path.isdir(NOTES_DIR):
+        return []
+    npx = shutil.which("npx")
+    if npx is None:
+        print("Skipping the decision note checks: npx (Node.js) is not installed.", file=sys.stderr)
+        return []
+    problems = []
+    for script in ("verify-agent-note-tree.ts", "verify-agent-note-format.ts", "verify-archived-agent-notes.ts"):
+        result = subprocess.run(
+            [npx, "-y", "tsx", os.path.join(NOTES_SCRIPTS, script)],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+        if result.returncode != 0:
+            output = (result.stdout + result.stderr).strip().splitlines()
+            problems += [f".agents/notes: {line}" for line in output if line and not line.startswith("npm notice")]
+            problems += [] if output else [f".agents/notes: {script} failed"]
+    return problems
+
+
 CHECKS = [check_meta_files, check_duplicate_guids, check_offline_cake_race]
 
 
@@ -261,6 +286,7 @@ def main():
         problems += check(files)
     problems += check_whitespace(args.base)
     problems += check_namecheck()
+    problems += check_decision_notes()
 
     for p in problems:
         print(p)

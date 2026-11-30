@@ -22,7 +22,8 @@ A maintained fork of a decompiled Bad Piggies 2.3.6. It is on Unity 6 (Built-in 
 | `Assets/Editor/` | Build scripts used by CI (`MacReleaseBuild`, `IosReleaseBuild`, `ReleaseBuildSteps`, `CreateAssetBundles`). |
 | `.github/` | CI workflows and the scripts that install Unity on macOS runners. |
 | `tools/` | Scripts that run without Unity: `check.py`, analysis scripts, texture upscaling. |
-| `.claude/skills/` | Unity's own agent skills (`unity-cli`, `unity-pipeline`). Agents other than Claude can read the `SKILL.md` files there directly. |
+| `.claude/skills/` | Agent skills: Unity's own (`unity-cli`, `unity-pipeline`) and `write-notes-like-deepseek` for decision notes. Agents other than Claude can read the `SKILL.md` files there directly. |
+| `.agents/notes/` | Decision notes: why things are the way they are, and rejected alternatives. |
 
 ## Names are data: read this before you rename anything
 
@@ -91,6 +92,14 @@ python3 -I tools/check.py
 It must print `All checks passed.` Fix every problem it reports; do not commit around it. When a task adds a new name-is-data convention or a new invariant, add a check for it in `tools/check.py`.
 
 Checks must understand the structure of what they check. Use the Roslyn tool in `tools/namecheck/` for C# rules, Unity's own APIs in an EditMode test for shaders and assets (the local PR check runs EditMode tests), and a comment- and string-aware tokenizer only where neither exists. Do not write line-by-line regular expressions over source code or shaders: they match comments and strings and miss constructs split across lines.
+
+## Decision notes
+
+Why the code is the way it is, and which roads were tried and rejected, lives in `.agents/notes/` (method: `.claude/skills/write-notes-like-deepseek/SKILL.md`; agents other than Claude read that file directly).
+
+- Before changing a subsystem, read its notes: `rg --hidden --glob '!.agents/notes/archived/**' "<keyword>" .agents/notes/`. Do not re-propose something in `rejected/` without addressing its reasons.
+- A non-trivial change (behaviour, architecture, cross-file contracts, process or tooling, testing strategy, on-disk/wire/config formats) carries a note in the same PR: update the note that already owns the decision, or add one under `{proposed,implemented,rejected}/{feature,bug-fix,simplification,architecture,process,testing}/yyyy-mm-dd-topic.md`. Mechanical edits need none.
+- Note bodies are written in Simplified Chinese (the skill's convention); headers stay as the templates show. `tools/check.py` runs the skill's verifiers.
 
 ## Git and pull requests
 
