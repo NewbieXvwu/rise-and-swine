@@ -100,6 +100,7 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 		{
 			return;
 		}
+		this.snapCounter = false;
 		this.targetAmount = this.GetCurrencyCount();
 		this.nextUpdate = Time.realtimeSinceStartup;
 		if (forceUpdate)
@@ -250,8 +251,10 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 		this.OnUpdate();
 	}
 
-	public virtual void AddParticles(GameObject target, int amount, float delay = 0f, float burstRate = 0f)
+	public virtual void AddParticles(GameObject target, int amount, float delay = 0f, float burstRate = 0f, System.Random random = null)
 	{
+		// Every burst sets the counter mode for its own coins.
+		this.snapCounter = random != null;
 		if (this.currencyEffect == null)
 		{
 			return;
@@ -263,13 +266,39 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 			{
 				num += 1f / burstRate;
 			}
-			this.currencyEffect.AddParticle(target.transform, UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(20f, 25f), delay + num);
+			Vector2 velocity;
+			if (random == null)
+			{
+				velocity = UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(20f, 25f);
+			}
+			else
+			{
+				// A caller that can run next to gameplay supplies its own generator:
+				// this burst is cosmetic and must not advance the global sequence the
+				// contraption seed is drawn from.
+				double angle = random.NextDouble() * System.Math.PI * 2.0;
+				float distance = 20f + (float)random.NextDouble() * 5f;
+				velocity = new Vector2((float)System.Math.Cos(angle), (float)System.Math.Sin(angle)) * distance;
+			}
+			this.currencyEffect.AddParticle(target.transform, velocity, delay + num, random);
 		}
 	}
 
 	public void CurrencyParticleAdded(int amount = 1)
 	{
 		this.targetAmount += amount;
+		if (this.snapCounter)
+		{
+			// A burst with its own generator shows its total at once: the counter
+			// roll picks a random step, which would advance the global sequence the
+			// contraption seed comes from.
+			this.currentAmount = this.targetAmount;
+			this.nextUpdate = Time.realtimeSinceStartup;
+			if (this.labels != null)
+			{
+				TextMeshHelper.UpdateTextMeshes(this.labels, string.Format("{0}", this.currentAmount), false);
+			}
+		}
 	}
 
 	public void EnableButton(bool enable)
@@ -335,6 +364,8 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 	private Vector3 previousPosition = Vector3.zero;
 
 	private bool isShining;
+
+	private bool snapCounter;
 
 	public enum Position
 	{

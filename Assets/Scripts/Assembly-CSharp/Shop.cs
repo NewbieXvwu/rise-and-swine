@@ -6,17 +6,8 @@ using UnityEngine;
 
 public class Shop : WPFMonoBehaviour
 {
-	public SnoutCoinShopPopup SnoutCoinShop
-	{
-		get
-		{
-			return this.m_snoutCoinShop;
-		}
-	}
-
 	private void Awake()
 	{
-		this.ShowOfferBanner(false);
 		this.pageScroller = base.GetComponent<PageScroller>();
 		this.pageScroller.PageCount = this.m_pages.Length;
 		this.pageScroller.OnPageChanged += this.OnPageChanged;
@@ -26,25 +17,19 @@ public class Shop : WPFMonoBehaviour
 		{
 			this.OnPageChanged(-1, this.m_currentPage);
 		}
-		this.EnsureSnoutShop();
 		this.m_BestValueRibbon.SetActive(false);
 		this.m_MostPopularRibbon.SetActive(false);
-		EventManager.Connect(new EventManager.OnEvent<IapManager.PurchaseEvent>(this.OnPurchaseItem));
-		EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(this.OnLevelLoaded));
-		EventManager.Connect(new EventManager.OnEvent<UIEvent>(this.OnUIEvent));
+		EventManager.Connect(new EventManager.OnEvent<ShopManager.PurchaseEvent>(this.OnPurchaseItem));
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<IapManager.PurchaseEvent>(this.OnPurchaseItem));
-		EventManager.Disconnect(new EventManager.OnEvent<LevelLoadedEvent>(this.OnLevelLoaded));
-		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(this.OnUIEvent));
+		EventManager.Disconnect(new EventManager.OnEvent<ShopManager.PurchaseEvent>(this.OnPurchaseItem));
 		if (this.subscribedToPurchaseEvents)
 		{
-			IapManager.onPurchaseSucceeded -= this.OnPurchaseSucceeded;
-			IapManager.onPurchaseSucceeded -= this.UnlockScreen;
-			IapManager.onPurchaseFailed -= this.UnlockScreen;
-			IapManager.onRestorePurchaseComplete -= this.OnRestorePurchaseComplete;
+			ShopManager.onPurchaseSucceeded -= this.OnPurchaseSucceeded;
+			ShopManager.onPurchaseSucceeded -= this.UnlockScreen;
+			ShopManager.onPurchaseFailed -= this.UnlockScreen;
 			this.subscribedToPurchaseEvents = false;
 		}
 		if (this.m_LockOverlay != null)
@@ -53,201 +38,11 @@ public class Shop : WPFMonoBehaviour
 		}
 	}
 
-	private void OnLevelLoaded(LevelLoadedEvent data)
-	{
-		if (data.currentGameState == GameManager.GameState.MainMenu)
-		{
-			bool isGoldenLootCrateSale = this.IsSaleOn("GoldenLootCrateSale");
-			bool flag = this.IsSaleOn("GoldenLootCratePack");
-			bool isSnoutCoinPackMediumSale = this.IsSaleOn("SnoutCoinPackMediumSale");
-			bool flag2 = this.IsSaleOn("SnoutCoinPackHugeSale");
-			if (isSnoutCoinPackMediumSale || flag2)
-			{
-				DateTime minValue;
-				if (!DateTime.TryParse(GameProgress.GetString("CoinCrazeSale_lastShown", DateTime.MinValue.ToShortDateString(), GameProgress.Location.Local, null), out minValue))
-				{
-					minValue = DateTime.MinValue;
-				}
-				if (DateTime.Today.Subtract(minValue).TotalHours > 12.0 && this.m_coinCrazePopupPrefab != null)
-				{
-					GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_coinCrazePopupPrefab, WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 2f, Quaternion.identity);
-					TextDialog component = gameObject.GetComponent<TextDialog>();
-					if (component != null)
-					{
-						this.waitingSalePopupAnswer = true;
-						component.onClose += delegate ()
-						{
-							this.SendSalePopupFlurryEvent((!isSnoutCoinPackMediumSale) ? "SnoutCoinPackHugeSale" : "SnoutCoinPackMediumSale", "dismissed");
-						};
-						component.onShopPageOpened += delegate ()
-						{
-							this.SendSalePopupFlurryEvent((!isSnoutCoinPackMediumSale) ? "SnoutCoinPackHugeSale" : "SnoutCoinPackMediumSale", "went_to_shop");
-						};
-					}
-					GameProgress.SetString("CoinCrazeSale_lastShown", DateTime.Today.ToShortDateString(), GameProgress.Location.Local);
-				}
-			}
-			if (isGoldenLootCrateSale || flag)
-			{
-				DateTime minValue2;
-				if (!DateTime.TryParse(GameProgress.GetString("CrateCrazeSale_lastShown", DateTime.MinValue.ToShortDateString(), GameProgress.Location.Local, null), out minValue2))
-				{
-					minValue2 = DateTime.MinValue;
-				}
-				double totalHours = minValue2.Subtract(DateTime.Now).TotalHours;
-				if (totalHours > 12.0 && this.m_crateCrazePopupPrefab != null)
-				{
-					GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.m_crateCrazePopupPrefab, WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 5f, Quaternion.identity);
-					TextDialog component2 = gameObject2.GetComponent<TextDialog>();
-					if (component2 != null)
-					{
-						this.waitingSalePopupAnswer = true;
-						component2.onClose += delegate ()
-						{
-							this.SendSalePopupFlurryEvent((!isGoldenLootCrateSale) ? "GoldenLootCratePack" : "GoldenLootCrateSale", "dismissed");
-						};
-						component2.onShopPageOpened += delegate ()
-						{
-							this.SendSalePopupFlurryEvent((!isGoldenLootCrateSale) ? "GoldenLootCratePack" : "GoldenLootCrateSale", "went_to_shop");
-						};
-					}
-					GameProgress.SetString("CrateCrazeSale_lastShown", DateTime.Now.ToShortDateString(), GameProgress.Location.Local);
-					Transform transform = gameObject2.transform.Find("Text_2");
-					if (transform != null)
-					{
-						TextMesh component3 = transform.GetComponent<TextMesh>();
-						TextMeshLocale component4 = transform.GetComponent<TextMeshLocale>();
-						if (component3 != null && component4 != null)
-						{
-							if (flag)
-							{
-								component3.text = "CRATE_CRAZE_MESSAGE_02";
-							}
-							else if (isGoldenLootCrateSale)
-							{
-								component3.text = "CRATE_CRAZE_MESSAGE";
-							}
-							component4.RefreshTranslation(null);
-						}
-					}
-				}
-				this.ShowOfferBanner(true);
-			}
-		}
-	}
-
-	private void SendSalePopupFlurryEvent(string offerName, string action)
-	{
-	}
-
-	private void HandleOnNotificationStatusChanged(bool enabled)
-	{
-	}
-
-	private bool IsSaleOn(string identifier)
-	{
-		if (string.IsNullOrEmpty(identifier))
-		{
-			return false;
-		}
-		ConfigData config = Singleton<GameConfigurationManager>.Instance.GetConfig("iap_sale_items");
-		if (config == null)
-		{
-			return false;
-		}
-		for (int i = 0; i < config.Count; i++)
-		{
-			if (config.Keys[i].StartsWith(identifier))
-			{
-				string text = config.Values[i];
-				if (string.IsNullOrEmpty(text))
-				{
-					return false;
-				}
-				string[] array = text.Split(new char[]
-				{
-					'-'
-				});
-				if (array != null && array.Length > 0 && Shop.GetSaleTimeLeft(array[0], (array.Length <= 1) ? string.Empty : array[1]) > 0 && !GameProgress.GetBool(config.Keys[i] + "_used", false, GameProgress.Location.Local, null))
-				{
-					return true;
-				}
-			}
-		}
-		return false;
-	}
-
-	public void ShowOfferBanner(bool show)
-	{
-		if (this.m_offerBanner != null)
-		{
-			this.m_offerBanner.SetActive(show);
-		}
-	}
-
-	public static DateTime ConvertStringToDate(string rawDate)
-	{
-		string[] formats = new string[]
-		{
-			"d.M.yy",
-			"d.MM.yy",
-			"dd.M.yy",
-			"dd.MM.yy",
-			"d.M.yyyy",
-			"d.MM.yyyy",
-			"dd.M.yyyy",
-			"dd.MM.yyyy"
-		};
-		DateTime result;
-		if (!string.IsNullOrEmpty(rawDate) && DateTime.TryParseExact(rawDate, formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out result))
-		{
-			return result;
-		}
-		return DateTime.MinValue;
-	}
-
-	public static int GetSaleTimeLeft(string saleStart, string saleEnd)
-	{
-		DateTime date = Shop.ConvertStringToDate(saleStart);
-		DateTime date2 = Shop.ConvertStringToDate(saleEnd).AddDays(1.0);
-		int num = TimeManager.ConvertDateTime2Seconds(date);
-		int num2 = TimeManager.ConvertDateTime2Seconds(date2);
-		if (num > 0 && num2 <= num)
-		{
-			num2 = num + 86400;
-		}
-		int currentEpochTime = Singleton<TimeManager>.Instance.CurrentEpochTime;
-		if (num < currentEpochTime && num2 > currentEpochTime)
-		{
-			return num2 - currentEpochTime;
-		}
-		return -1;
-	}
-
 	private void Start()
 	{
-		if (Singleton<IapManager>.IsInstantiated() && !Singleton<IapManager>.Instance.UserInitiatedRestore)
-		{
-			base.transform.Find("RestoreButton").gameObject.SetActive(false);
-		}
 		this.isStarted = true;
 		this.LayoutItems();
-		this.m_confirmRestorePopup.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 5f;
 		this.UpdateAllData();
-	}
-
-	private void EnsureSnoutShop()
-	{
-		if (this.m_snoutCoinShop == null && this.m_snoutCoinShopPrefab != null)
-		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_snoutCoinShopPrefab);
-			gameObject.transform.parent = Singleton<IapManager>.Instance.transform;
-			gameObject.transform.localPosition = Vector3.back * 6f;
-			gameObject.name = this.m_snoutCoinShopPrefab.name;
-			this.m_snoutCoinShop = gameObject.GetComponent<SnoutCoinShopPopup>();
-			this.m_snoutCoinShop.UpdatePrices(this);
-			gameObject.SetActive(false);
-		}
 	}
 
 	private void OnEnable()
@@ -258,37 +53,15 @@ public class Shop : WPFMonoBehaviour
 		}
 		if (!this.subscribedToPurchaseEvents)
 		{
-			IapManager.onPurchaseSucceeded += this.OnPurchaseSucceeded;
-			IapManager.onPurchaseSucceeded += this.UnlockScreen;
-			IapManager.onPurchaseFailed += this.UnlockScreen;
-			IapManager.onRestorePurchaseComplete += this.OnRestorePurchaseComplete;
+			ShopManager.onPurchaseSucceeded += this.OnPurchaseSucceeded;
+			ShopManager.onPurchaseSucceeded += this.UnlockScreen;
+			ShopManager.onPurchaseFailed += this.UnlockScreen;
 			this.subscribedToPurchaseEvents = true;
 		}
 		KeyListener.keyReleased += this.HandleKeyReleased;
 		Singleton<KeyListener>.Instance.GrabFocus(this);
 		this.UpdateLowerButtons(GameProgress.GetInt("LastShopPage", 0, GameProgress.Location.Local, null));
 		this.UpdateBestPrices();
-	}
-
-	private void OnUIEvent(UIEvent data)
-	{
-		UIEvent.Type type = data.type;
-		if (type != UIEvent.Type.OpenedSnoutCoinShop)
-		{
-			if (type == UIEvent.Type.ClosedSnoutCoinShop)
-			{
-				if (this.ducking)
-				{
-					base.gameObject.SetActive(true);
-					this.ducking = false;
-				}
-			}
-		}
-		else if (base.gameObject.activeInHierarchy)
-		{
-			this.ducking = base.gameObject.activeInHierarchy;
-			base.gameObject.SetActive(false);
-		}
 	}
 
 	private void LockScreen()
@@ -298,7 +71,7 @@ public class Shop : WPFMonoBehaviour
 		EventManager.Send(new UIEvent(UIEvent.Type.ShopLockedScreen));
 	}
 
-	public void UnlockScreen(IapManager.InAppPurchaseItemType type = IapManager.InAppPurchaseItemType.Undefined)
+	public void UnlockScreen(ShopProduct type = ShopProduct.Undefined)
 	{
 		this.m_LockOverlay.SetActive(false);
 		EventManager.Send(new UIEvent(UIEvent.Type.ShopUnlockedScreen));
@@ -308,15 +81,10 @@ public class Shop : WPFMonoBehaviour
 	{
 		if (!this.isProductListHandlerAttached)
 		{
-			IapManager.onProductListReceived += this.OnProductListReceived;
 			VirtualCatalogManager.onVirtualProductListParsed += this.OnVirtualProductListParsed;
 			this.isProductListHandlerAttached = true;
 		}
-		if (Singleton<IapManager>.Instance.ProductList == null && Singleton<IapManager>.Instance.Status != IapManager.InAppPurchaseStatus.FetchingItems)
-		{
-			Singleton<IapManager>.Instance.FetchPurchasableItemList();
-		}
-		this.UpdatePrices(IapManager.CurrencyType.RealMoney, true);
+		this.UpdatePrices(CurrencyType.SnoutCoin, true);
 		this.UpdatePurchasedCounters();
 	}
 
@@ -332,16 +100,14 @@ public class Shop : WPFMonoBehaviour
 	{
 		if (this.isProductListHandlerAttached)
 		{
-			IapManager.onProductListReceived -= this.OnProductListReceived;
 			VirtualCatalogManager.onVirtualProductListParsed -= this.OnVirtualProductListParsed;
 			this.isProductListHandlerAttached = false;
 		}
 		if (this.subscribedToPurchaseEvents)
 		{
-			IapManager.onPurchaseSucceeded -= this.OnPurchaseSucceeded;
-			IapManager.onPurchaseSucceeded -= this.UnlockScreen;
-			IapManager.onPurchaseFailed -= this.UnlockScreen;
-			IapManager.onRestorePurchaseComplete -= this.OnRestorePurchaseComplete;
+			ShopManager.onPurchaseSucceeded -= this.OnPurchaseSucceeded;
+			ShopManager.onPurchaseSucceeded -= this.UnlockScreen;
+			ShopManager.onPurchaseFailed -= this.UnlockScreen;
 			this.subscribedToPurchaseEvents = false;
 		}
 		KeyListener.keyReleased -= this.HandleKeyReleased;
@@ -351,21 +117,9 @@ public class Shop : WPFMonoBehaviour
 		}
 	}
 
-	private void OnProductListReceived(List<IAPProductInfo> products, string error)
-	{
-		if (this.showFetchError && (products == null || products.Count == 0))
-		{
-			Singleton<IapManager>.Instance.ShowErrorPopup("IN_APP_PURCHASE_NOT_READY");
-		}
-		this.showFetchError = false;
-		this.UpdatePrices(IapManager.CurrencyType.RealMoney, false);
-		this.UpdatePurchasedCounters();
-	}
-
 	private void OnVirtualProductListParsed()
 	{
-		this.showFetchError = false;
-		this.UpdatePrices(IapManager.CurrencyType.SnoutCoin, false);
+		this.UpdatePrices(CurrencyType.SnoutCoin, false);
 		this.UpdatePurchasedCounters();
 	}
 
@@ -413,228 +167,106 @@ public class Shop : WPFMonoBehaviour
 		this.UpdateRibbons();
 	}
 
-	private void OnRestorePurchaseComplete(bool isSucceeded)
+	public string GetFormattedPrice(ShopProduct purchaseType)
 	{
-		if (!isSucceeded)
-		{
-			Singleton<IapManager>.Instance.ShowErrorPopup("IN_APP_PURCHASE_NOT_READY");
-		}
-	}
-
-	public string GetFormattedPrice(IapManager.InAppPurchaseItemType purchaseType)
-	{
-		if (!Singleton<IapManager>.Instance.SnoutCoinPurchasable(purchaseType))
-		{
-			if (Singleton<IapManager>.Instance.ProductList != null)
-			{
-				string prodId = Singleton<IapManager>.Instance.GetProductIdByItem(purchaseType);
-				if (!string.IsNullOrEmpty(prodId))
-				{
-					IAPProductInfo iapproductInfo = null;
-					foreach (IAPProductInfo x in Singleton<IapManager>.Instance.ProductList)
-					{
-						if (x.productId == prodId)
-						{
-							iapproductInfo = x;
-							break;
-						}
-					}
-					return (iapproductInfo == null || iapproductInfo.formattedPrice == null) ? null : Singleton<IapManager>.Instance.PreparePrice(iapproductInfo.formattedPrice);
-				}
-			}
-			return null;
-		}
 		int productPrice = Singleton<VirtualCatalogManager>.Instance.GetProductPrice(purchaseType);
-		if (productPrice == 2147483647 || productPrice < 0)
+		if (productPrice < 0)
 		{
 			return null;
 		}
 		return string.Format("[snout] {0}", productPrice);
 	}
 
-	private void UpdatePrices(IapManager.CurrencyType updateType = IapManager.CurrencyType.RealMoney, bool updateAll = false)
+	private void UpdatePrices(CurrencyType updateType = CurrencyType.SnoutCoin, bool updateAll = false)
 	{
-		if (updateAll || (updateType == IapManager.CurrencyType.RealMoney && Singleton<IapManager>.IsInstantiated()) || (updateType != IapManager.CurrencyType.RealMoney && Singleton<VirtualCatalogManager>.IsInstantiated()))
+		if (!updateAll && (updateType != CurrencyType.SnoutCoin || !Singleton<VirtualCatalogManager>.IsInstantiated()))
 		{
-			this.m_snoutCoinShop.UpdatePrices(this);
-			PurchaseInfo[] componentsInChildren = base.gameObject.GetComponentsInChildren<PurchaseInfo>();
-			foreach (PurchaseInfo purchaseInfo in componentsInChildren)
+			return;
+		}
+		PurchaseInfo[] componentsInChildren = base.gameObject.GetComponentsInChildren<PurchaseInfo>();
+		for (int i = 0; i < componentsInChildren.Length; i++)
+		{
+			if (updateAll || componentsInChildren[i].currencyType == updateType)
 			{
-				if (updateAll || purchaseInfo.currencyType == updateType)
-				{
-					purchaseInfo.CheckOnSale();
-					string formattedSalePrice = (!purchaseInfo.isSaleItem) ? null : this.GetFormattedPrice(purchaseInfo.saleItem);
-					this.SetPriceIndicator(purchaseInfo, this.GetFormattedPrice(purchaseInfo.purchaseItem), formattedSalePrice);
-				}
+				this.SetPriceIndicator(componentsInChildren[i], this.GetFormattedPrice(componentsInChildren[i].purchaseItem));
 			}
 		}
 	}
 
-	public void SetPriceIndicator(PurchaseInfo infoData, string formattedPrice = null, string formattedSalePrice = null)
+	public void SetPriceIndicator(PurchaseInfo infoData, string formattedPrice = null)
 	{
-		if (infoData.purchaseItem == IapManager.InAppPurchaseItemType.Undefined && !infoData.isSaleItem)
+		if (infoData.purchaseItem == ShopProduct.Undefined)
 		{
 			infoData.Show(false);
 			return;
 		}
-		bool flag = Singleton<IapManager>.Instance.SnoutCoinPurchasable(infoData.purchaseItem);
-		Transform transform = infoData.transform.FindChildRecursively("Price");
-		Transform transform2 = infoData.transform.Find("Sale");
-		if (transform2)
+		Transform price = infoData.transform.FindChildRecursively("Price");
+		Transform sale = infoData.transform.Find("Sale");
+		if (sale != null)
 		{
-			transform2.gameObject.SetActive(false);
+			sale.gameObject.SetActive(false);
 		}
-		Vector3 b = (!flag) ? Vector3.zero : (-Vector3.right * transform.transform.localPosition.x);
-		Transform transform3 = transform.FindChildOrInstantiate("LoadingIndicator", this.m_loadingIndicator, transform.transform.position + b, transform.transform.rotation);
-		Transform transform4 = transform.FindChildOrInstantiate("NotConnectedIndicator", this.m_notConnectedIndicator, transform.transform.position + b, transform.transform.rotation);
-		Transform transform5 = transform.FindChildOrInstantiate("PurchasedIndicator", this.m_purchasedIndicator, transform.transform.position + b, transform.transform.rotation);
-		Transform transform6 = infoData.transform.Find("HideIfPurchased");
-		Renderer component = infoData.GetComponent<Renderer>();
-		if (component != null)
+		Vector3 offset = -Vector3.right * price.transform.localPosition.x;
+		Transform purchased = price.FindChildOrInstantiate("PurchasedIndicator", this.m_purchasedIndicator, price.transform.position + offset, price.transform.rotation);
+		Transform hideIfPurchased = infoData.transform.Find("HideIfPurchased");
+		Renderer infoRenderer = infoData.GetComponent<Renderer>();
+		if (infoRenderer != null)
 		{
-			Renderer[] componentsInChildren = transform3.GetComponentsInChildren<Renderer>();
-			if (componentsInChildren != null)
+			Renderer[] purchasedRenderers = purchased.GetComponentsInChildren<Renderer>();
+			for (int i = 0; i < purchasedRenderers.Length; i++)
 			{
-				for (int i = 0; i < componentsInChildren.Length; i++)
-				{
-					componentsInChildren[i].sortingLayerID = component.sortingLayerID;
-				}
-			}
-			componentsInChildren = transform4.GetComponentsInChildren<Renderer>();
-			if (componentsInChildren != null)
-			{
-				for (int j = 0; j < componentsInChildren.Length; j++)
-				{
-					componentsInChildren[j].sortingLayerID = component.sortingLayerID;
-				}
-			}
-			componentsInChildren = transform5.GetComponentsInChildren<Renderer>();
-			if (componentsInChildren != null)
-			{
-				for (int k = 0; k < componentsInChildren.Length; k++)
-				{
-					componentsInChildren[k].sortingLayerID = component.sortingLayerID;
-				}
+				purchasedRenderers[i].sortingLayerID = infoRenderer.sortingLayerID;
 			}
 		}
-		transform3.gameObject.SetActive(false);
-		transform4.gameObject.SetActive(false);
-		transform5.gameObject.SetActive(false);
-		bool flag2 = Singleton<IapManager>.Instance.IsItemPurchased(infoData.purchaseItem);
-		Renderer[] componentsInChildren2 = transform.GetComponentsInChildren<Renderer>();
-		for (int l = 0; l < 2; l++)
+		purchased.gameObject.SetActive(false);
+		bool isPurchased = Singleton<ShopManager>.Instance.IsItemPurchased(infoData.purchaseItem);
+		Renderer[] priceRenderers = price.GetComponentsInChildren<Renderer>();
+		for (int j = 0; j < 2; j++)
 		{
-			if ((infoData.doUpdatePrice || flag2) && l < componentsInChildren2.Length && componentsInChildren2[l] != null)
+			if ((infoData.doUpdatePrice || isPurchased) && j < priceRenderers.Length && priceRenderers[j] != null)
 			{
-				componentsInChildren2[l].enabled = false;
+				priceRenderers[j].enabled = false;
 			}
 		}
-		if (Singleton<IapManager>.Instance.Status == IapManager.InAppPurchaseStatus.FetchingItems)
-		{
-			transform3.gameObject.SetActive(true);
-		}
-		else if (flag2)
+		if (isPurchased)
 		{
 			infoData.EnableCollider(false);
-			transform5.gameObject.SetActive(true);
-			if (transform6 != null)
+			purchased.gameObject.SetActive(true);
+			if (hideIfPurchased != null)
 			{
-				transform6.gameObject.SetActive(false);
+				hideIfPurchased.gameObject.SetActive(false);
 			}
-			Button component2 = infoData.GetComponent<Button>();
-			if (component2)
+			Button button = infoData.GetComponent<Button>();
+			if (button != null)
 			{
-				UnityEngine.Object.Destroy(component2);
+				UnityEngine.Object.Destroy(button);
 			}
 		}
-		else if (!string.IsNullOrEmpty(formattedPrice) || (infoData.isSaleItem && !string.IsNullOrEmpty(formattedSalePrice)))
+		else if (!string.IsNullOrEmpty(formattedPrice))
 		{
 			infoData.EnableCollider(true);
-			bool doUpdatePrice = infoData.doUpdatePrice;
-			TextMesh[] componentsInChildren3 = transform.GetComponentsInChildren<TextMesh>();
-			if (!string.IsNullOrEmpty(formattedPrice))
+			TextMesh[] texts = price.GetComponentsInChildren<TextMesh>();
+			for (int k = 0; k < texts.Length; k++)
 			{
-				for (int m = 0; m < componentsInChildren3.Length; m++)
+				if (k < priceRenderers.Length && priceRenderers[k] != null)
 				{
-					if (componentsInChildren2 != null && m < componentsInChildren2.Length && componentsInChildren2[m] != null)
-					{
-						componentsInChildren2[m].enabled = (doUpdatePrice || !flag2);
-					}
-					if (doUpdatePrice && m < componentsInChildren3.Length && componentsInChildren3[m] != null)
-					{
-						componentsInChildren3[m].text = formattedPrice;
-						TextMeshSpriteIcons.EnsureSpriteIcon(componentsInChildren3[m]);
-					}
+					priceRenderers[k].enabled = infoData.doUpdatePrice;
 				}
-			}
-			if (infoData.isSaleItem && transform2 != null && !string.IsNullOrEmpty(formattedSalePrice))
-			{
-				if (Singleton<IapManager>.Instance.IsCurrencyPack(infoData.saleItem))
+				if (infoData.doUpdatePrice && texts[k] != null)
 				{
-					Transform transform7 = transform2.Find("OldPrice");
-					if (transform7)
-					{
-						Renderer[] componentsInChildren4 = transform7.GetComponentsInChildren<Renderer>();
-						TextMesh[] componentsInChildren5 = transform7.GetComponentsInChildren<TextMesh>();
-						for (int n = 0; n < componentsInChildren5.Length; n++)
-						{
-							if (componentsInChildren4 != null && n < componentsInChildren4.Length && componentsInChildren4[n] != null)
-							{
-								componentsInChildren4[n].enabled = (doUpdatePrice || !flag2);
-							}
-							if (doUpdatePrice && n < componentsInChildren5.Length && componentsInChildren5[n] != null)
-							{
-								if (!string.IsNullOrEmpty(formattedPrice))
-								{
-									componentsInChildren5[n].text = formattedPrice;
-								}
-								TextMeshSpriteIcons.EnsureSpriteIcon(componentsInChildren5[n]);
-							}
-						}
-						for (int num = 0; num < componentsInChildren3.Length; num++)
-						{
-							if (doUpdatePrice && num < componentsInChildren3.Length && componentsInChildren3[num] != null)
-							{
-								componentsInChildren3[num].text = formattedSalePrice;
-								TextMeshSpriteIcons.EnsureSpriteIcon(componentsInChildren3[num]);
-							}
-						}
-						transform2.gameObject.SetActive(true);
-					}
-				}
-				else
-				{
-					Transform transform8 = transform2.Find("Tag_pivot");
-					if (transform8)
-					{
-						Renderer[] componentsInChildren6 = transform8.GetComponentsInChildren<Renderer>();
-						TextMesh[] componentsInChildren7 = transform8.GetComponentsInChildren<TextMesh>();
-						for (int num2 = 0; num2 < componentsInChildren7.Length; num2++)
-						{
-							if (componentsInChildren6 != null && num2 < componentsInChildren6.Length && componentsInChildren6[num2] != null)
-							{
-								componentsInChildren6[num2].enabled = (doUpdatePrice || !flag2);
-							}
-							if (doUpdatePrice && num2 < componentsInChildren7.Length && componentsInChildren7[num2] != null)
-							{
-								componentsInChildren7[num2].text = formattedSalePrice;
-								TextMeshSpriteIcons.EnsureSpriteIcon(componentsInChildren7[num2]);
-							}
-						}
-						transform2.gameObject.SetActive(true);
-					}
+					texts[k].text = formattedPrice;
+					TextMeshSpriteIcons.EnsureSpriteIcon(texts[k]);
 				}
 			}
 		}
 		else
 		{
 			infoData.EnableCollider(false);
-			transform4.gameObject.SetActive(true);
-			for (int num3 = 0; num3 < 2; num3++)
+			for (int l = 0; l < 2; l++)
 			{
-				if (num3 < componentsInChildren2.Length && componentsInChildren2[num3] != null)
+				if (l < priceRenderers.Length && priceRenderers[l] != null)
 				{
-					componentsInChildren2[num3].enabled = false;
+					priceRenderers[l].enabled = false;
 				}
 			}
 		}
@@ -674,7 +306,6 @@ public class Shop : WPFMonoBehaviour
 
 	private void UpdateLowerButtons(int page)
 	{
-		this.m_restoreButton.SetActive(false);
 		this.m_currentPage = page;
 	}
 
@@ -687,10 +318,6 @@ public class Shop : WPFMonoBehaviour
 		for (int i = 0; i < this.m_ribbons.Length; i++)
 		{
 			this.m_ribbons[i].ribbon = this.AddRibbon(this.m_ribbons[i]);
-			if (this.m_ribbons[i].ribbon == null)
-			{
-				this.m_ribbons[i].ribbon = this.m_snoutCoinShop.AddRibbon(this.m_ribbons[i]);
-			}
 		}
 	}
 
@@ -809,7 +436,7 @@ public class Shop : WPFMonoBehaviour
 		this.UpdateLowerButtons(newPage);
 	}
 
-	private void OnPurchaseSucceeded(IapManager.InAppPurchaseItemType type)
+	private void OnPurchaseSucceeded(ShopProduct type)
 	{
 		this.UpdatePurchasedCounters();
 		if (base.gameObject.activeInHierarchy)
@@ -821,7 +448,7 @@ public class Shop : WPFMonoBehaviour
 	private IEnumerator WaitAndUpdate()
 	{
 		yield return null;
-		this.UpdatePrices(IapManager.CurrencyType.RealMoney, false);
+		this.UpdatePrices(CurrencyType.SnoutCoin, false);
 		yield break;
 	}
 
@@ -832,17 +459,7 @@ public class Shop : WPFMonoBehaviour
 			this.Close();
 			return;
 		}
-		Singleton<IapManager>.Instance.UpdatePosition();
-		if (this.m_snoutCoinShopPrefab != null && this.m_snoutCoinShopPrefab.name.Equals(pageName))
-		{
-			if (!this.m_snoutCoinShop.gameObject.activeInHierarchy)
-			{
-				this.m_snoutCoinShop.transform.localPosition = Vector3.back * 6f;
-				this.m_snoutCoinShop.Open(onClose);
-				this.UpdateLowerButtons(0);
-			}
-			return;
-		}
+		Singleton<ShopManager>.Instance.UpdatePosition();
 		if (onClose != null)
 		{
 			this.m_onClose = (Action)Delegate.Combine(this.m_onClose, onClose);
@@ -879,9 +496,9 @@ public class Shop : WPFMonoBehaviour
 
 	public void ConfirmSinglePurchase(string inAppPurchaseItemTypeAsString, string spriteID, string effectID, int itemCount, Action onClose)
 	{
-		if (Enum.IsDefined(typeof(IapManager.InAppPurchaseItemType), inAppPurchaseItemTypeAsString))
+		if (Enum.IsDefined(typeof(ShopProduct), inAppPurchaseItemTypeAsString))
 		{
-			IapManager.InAppPurchaseItemType inAppPurchaseItemType = (IapManager.InAppPurchaseItemType)Enum.Parse(typeof(IapManager.InAppPurchaseItemType), inAppPurchaseItemTypeAsString);
+			ShopProduct inAppPurchaseItemType = (ShopProduct)Enum.Parse(typeof(ShopProduct), inAppPurchaseItemTypeAsString);
 			int price = Singleton<VirtualCatalogManager>.Instance.GetProductPrice(inAppPurchaseItemType);
 			string itemKey = this.ItemLocalizationKey(inAppPurchaseItemType);
 			string productLocalizationKey = Singleton<VirtualCatalogManager>.Instance.GetProductLocalizationKey(inAppPurchaseItemType);
@@ -891,9 +508,9 @@ public class Shop : WPFMonoBehaviour
 
 	public void ConfirmPurchase(string inAppPurchaseItemTypeAsString, string spriteID, string effectID, int itemCount)
 	{
-		if (Enum.IsDefined(typeof(IapManager.InAppPurchaseItemType), inAppPurchaseItemTypeAsString))
+		if (Enum.IsDefined(typeof(ShopProduct), inAppPurchaseItemTypeAsString))
 		{
-			IapManager.InAppPurchaseItemType inAppPurchaseItemType = (IapManager.InAppPurchaseItemType)Enum.Parse(typeof(IapManager.InAppPurchaseItemType), inAppPurchaseItemTypeAsString);
+			ShopProduct inAppPurchaseItemType = (ShopProduct)Enum.Parse(typeof(ShopProduct), inAppPurchaseItemTypeAsString);
 			int price = Singleton<VirtualCatalogManager>.Instance.GetProductPrice(inAppPurchaseItemType);
 			string itemKey = this.ItemLocalizationKey(inAppPurchaseItemType);
 			string productLocalizationKey = Singleton<VirtualCatalogManager>.Instance.GetProductLocalizationKey(inAppPurchaseItemType);
@@ -903,9 +520,9 @@ public class Shop : WPFMonoBehaviour
 
 	public void ConfirmLootCratePurchase(string inAppPurchaseItemTypeAsString)
 	{
-		if (Enum.IsDefined(typeof(IapManager.InAppPurchaseItemType), inAppPurchaseItemTypeAsString))
+		if (Enum.IsDefined(typeof(ShopProduct), inAppPurchaseItemTypeAsString))
 		{
-			IapManager.InAppPurchaseItemType inAppPurchaseItemType = (IapManager.InAppPurchaseItemType)Enum.Parse(typeof(IapManager.InAppPurchaseItemType), inAppPurchaseItemTypeAsString);
+			ShopProduct inAppPurchaseItemType = (ShopProduct)Enum.Parse(typeof(ShopProduct), inAppPurchaseItemTypeAsString);
 			int price = Singleton<VirtualCatalogManager>.Instance.GetProductPrice(inAppPurchaseItemType);
 			string itemKey = this.ItemLocalizationKey(inAppPurchaseItemType);
 			string productLocalizationKey = Singleton<VirtualCatalogManager>.Instance.GetProductLocalizationKey(inAppPurchaseItemType);
@@ -913,53 +530,60 @@ public class Shop : WPFMonoBehaviour
 		}
 	}
 
-	private string ItemLocalizationKey(IapManager.InAppPurchaseItemType type)
+	private string ItemLocalizationKey(ShopProduct type)
 	{
 		switch (type)
 		{
-			case IapManager.InAppPurchaseItemType.BlueprintSmall:
-			case IapManager.InAppPurchaseItemType.BlueprintMedium:
-			case IapManager.InAppPurchaseItemType.BlueprintLarge:
-			case IapManager.InAppPurchaseItemType.BlueprintHuge:
-			case IapManager.InAppPurchaseItemType.BlueprintUltimate:
-			case IapManager.InAppPurchaseItemType.BlueprintSingle:
+			case ShopProduct.BlueprintSmall:
+			case ShopProduct.BlueprintMedium:
+			case ShopProduct.BlueprintLarge:
+			case ShopProduct.BlueprintHuge:
+			case ShopProduct.BlueprintUltimate:
+			case ShopProduct.BlueprintSingle:
 				return "IAP_BLUEPRINT";
-			case IapManager.InAppPurchaseItemType.SuperGlueSmall:
-			case IapManager.InAppPurchaseItemType.SuperGlueMedium:
-			case IapManager.InAppPurchaseItemType.SuperGlueLarge:
-			case IapManager.InAppPurchaseItemType.SuperGlueHuge:
-			case IapManager.InAppPurchaseItemType.SuperGlueUltimate:
-			case IapManager.InAppPurchaseItemType.SuperGlueSingle:
+			case ShopProduct.SuperGlueSmall:
+			case ShopProduct.SuperGlueMedium:
+			case ShopProduct.SuperGlueLarge:
+			case ShopProduct.SuperGlueHuge:
+			case ShopProduct.SuperGlueUltimate:
+			case ShopProduct.SuperGlueSingle:
 				return "IAP_SUPER_GLUE";
-			case IapManager.InAppPurchaseItemType.SuperMagnetSmall:
-			case IapManager.InAppPurchaseItemType.SuperMagnetMedium:
-			case IapManager.InAppPurchaseItemType.SuperMagnetLarge:
-			case IapManager.InAppPurchaseItemType.SuperMagnetHuge:
-			case IapManager.InAppPurchaseItemType.SuperMagnetUltimate:
-			case IapManager.InAppPurchaseItemType.SuperMagnetSingle:
+			case ShopProduct.SuperMagnetSmall:
+			case ShopProduct.SuperMagnetMedium:
+			case ShopProduct.SuperMagnetLarge:
+			case ShopProduct.SuperMagnetHuge:
+			case ShopProduct.SuperMagnetUltimate:
+			case ShopProduct.SuperMagnetSingle:
 				return "IAP_SUPER_MAGNET";
-			case IapManager.InAppPurchaseItemType.TurboChargeSmall:
-			case IapManager.InAppPurchaseItemType.TurboChargeMedium:
-			case IapManager.InAppPurchaseItemType.TurboChargeLarge:
-			case IapManager.InAppPurchaseItemType.TurboChargeHuge:
-			case IapManager.InAppPurchaseItemType.TurboChargeUltimate:
-			case IapManager.InAppPurchaseItemType.TurboChargeSingle:
+			case ShopProduct.TurboChargeSmall:
+			case ShopProduct.TurboChargeMedium:
+			case ShopProduct.TurboChargeLarge:
+			case ShopProduct.TurboChargeHuge:
+			case ShopProduct.TurboChargeUltimate:
+			case ShopProduct.TurboChargeSingle:
 				return "IAP_TURBO_CHARGE";
-			case IapManager.InAppPurchaseItemType.BundleStarterPack:
-			case IapManager.InAppPurchaseItemType.BundleMediumPack:
-			case IapManager.InAppPurchaseItemType.BundleBigPack:
-			case IapManager.InAppPurchaseItemType.BundleHugePack:
+			case ShopProduct.BundleStarterPack:
+			case ShopProduct.BundleMediumPack:
+			case ShopProduct.BundleBigPack:
+			case ShopProduct.BundleHugePack:
 				return "IAP_BUNDLE";
-			case IapManager.InAppPurchaseItemType.NightVisionSmall:
-			case IapManager.InAppPurchaseItemType.NightVisionMedium:
-			case IapManager.InAppPurchaseItemType.NightVisionLarge:
-			case IapManager.InAppPurchaseItemType.NightVisionHuge:
-			case IapManager.InAppPurchaseItemType.NightVisionUltimate:
-			case IapManager.InAppPurchaseItemType.NightVisionSingle:
+			case ShopProduct.NightVisionSmall:
+			case ShopProduct.NightVisionMedium:
+			case ShopProduct.NightVisionLarge:
+			case ShopProduct.NightVisionHuge:
+			case ShopProduct.NightVisionUltimate:
+			case ShopProduct.NightVisionSingle:
 				return "IAP_NIGHTVISION";
-			case IapManager.InAppPurchaseItemType.WoodenLootCrate:
-			case IapManager.InAppPurchaseItemType.WoodenLootCrateSale:
+			case ShopProduct.WoodenLootCrate:
+			case ShopProduct.WoodenLootCrateSale:
 				return "IAP_WOODEN_LOOTCRATE";
+			case ShopProduct.MetalLootCrate:
+			case ShopProduct.MetalLootCrateSale:
+				return "IAP_METAL_LOOTCRATE";
+			case ShopProduct.GoldenLootCrate:
+			case ShopProduct.GoldenLootCrateSale:
+			case ShopProduct.GoldenLootCratePack:
+				return "IAP_GOLD_LOOTCRATE";
 		}
 		return string.Empty;
 	}
@@ -990,25 +614,14 @@ public class Shop : WPFMonoBehaviour
 				{
 					this.PurchaseItem(inAppPurchaseItemTypeAsString);
 				}
-				else if (Singleton<IapManager>.IsInstantiated())
-				{
-					Singleton<IapManager>.Instance.OpenShopPage(delegate
-					{
-						if (shopWasOpen)
-						{
-							this.gameObject.SetActive(true);
-						}
-						this.confirmDialog.Open();
-					}, "SnoutCoinShop");
-					if (shopWasOpen)
-					{
-						this.gameObject.SetActive(false);
-					}
-					this.confirmDialog.Close();
-				}
 				else
 				{
+					if (shopWasOpen)
+					{
+						this.gameObject.SetActive(true);
+					}
 					this.confirmDialog.Close();
+					NotEnoughCoinsPopup.Show();
 				}
 			});
 			this.confirmDialog.onClose += delegate ()
@@ -1017,19 +630,12 @@ public class Shop : WPFMonoBehaviour
 				{
 					onClose();
 				}
-				if (this.m_snoutCoinShop == null || !this.m_snoutCoinShop.gameObject.activeInHierarchy)
-				{
-					UnityEngine.Object.Destroy(this.confirmDialog.gameObject);
-				}
-				else if (!Singleton<IapManager>.IsInstantiated())
-				{
-					UnityEngine.Object.Destroy(this.confirmDialog.gameObject);
-				}
+				UnityEngine.Object.Destroy(this.confirmDialog.gameObject);
 			};
 		}
 	}
 
-	private void OnPurchaseItem(IapManager.PurchaseEvent data)
+	private void OnPurchaseItem(ShopManager.PurchaseEvent data)
 	{
 		this.PurchaseItem(data.itemType.ToString());
 	}
@@ -1038,95 +644,30 @@ public class Shop : WPFMonoBehaviour
 	{
 		if (!this.subscribedToPurchaseEvents)
 		{
-			IapManager.onPurchaseSucceeded += this.OnPurchaseSucceeded;
-			IapManager.onPurchaseSucceeded += this.UnlockScreen;
-			IapManager.onPurchaseFailed += this.UnlockScreen;
-			IapManager.onRestorePurchaseComplete += this.OnRestorePurchaseComplete;
+			ShopManager.onPurchaseSucceeded += this.OnPurchaseSucceeded;
+			ShopManager.onPurchaseSucceeded += this.UnlockScreen;
+			ShopManager.onPurchaseFailed += this.UnlockScreen;
 			this.subscribedToPurchaseEvents = true;
 		}
-		if (Enum.IsDefined(typeof(IapManager.InAppPurchaseItemType), inAppPurchaseItemTypeAsString))
+		if (!Enum.IsDefined(typeof(ShopProduct), inAppPurchaseItemTypeAsString))
 		{
-			IapManager.InAppPurchaseItemType purchaseId = (IapManager.InAppPurchaseItemType)Enum.Parse(typeof(IapManager.InAppPurchaseItemType), inAppPurchaseItemTypeAsString);
-			if (purchaseId == IapManager.InAppPurchaseItemType.StarterPack)
-			{
-				if (this.starterPackDialog == null)
-				{
-					if (WPFMonoBehaviour.gameData.m_starterPackDialog != null)
-					{
-						GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_starterPackDialog);
-						gameObject.transform.parent = base.transform.parent;
-						gameObject.transform.localPosition = -Vector3.forward * 8f;
-						this.starterPackDialog = gameObject.GetComponent<TextDialog>();
-						if (this.starterPackDialog != null)
-						{
-							Transform transform = this.starterPackDialog.transform.Find("CoinCount");
-							if (transform != null)
-							{
-								TextMeshFormattedLocale[] componentsInChildren = transform.GetComponentsInChildren<TextMeshFormattedLocale>();
-								if (componentsInChildren != null)
-								{
-									int purchaseItemTypeCount = Singleton<IapManager>.Instance.GetPurchaseItemTypeCount(IapManager.InAppPurchaseItemType.StarterPack);
-									for (int i = 0; i < componentsInChildren.Length; i++)
-									{
-										componentsInChildren[i].SetText("+{0} {1}", "SNOUT_COIN_PLURAL", new object[]
-										{
-											purchaseItemTypeCount
-										});
-									}
-								}
-							}
-							this.starterPackDialog.ConfirmButtonText = this.GetFormattedPrice(purchaseId);
-							this.starterPackDialog.SetOnConfirm(delegate
-							{
-								this.LockScreen();
-								Singleton<IapManager>.Instance.PurchaseItem(purchaseId);
-								this.starterPackDialog.Close();
-							});
-						}
-						this.starterPackDialog.Open();
-					}
-				}
-				else
-				{
-					this.starterPackDialog.Open();
-				}
-			}
-			else if (string.IsNullOrEmpty(this.GetFormattedPrice(purchaseId)))
-			{
-				this.showFetchError = true;
-				Singleton<IapManager>.Instance.FetchPurchasableItemList();
-				this.UpdatePrices(IapManager.CurrencyType.RealMoney, false);
-			}
-			else
-			{
-				this.LockScreen();
-				Singleton<IapManager>.Instance.PurchaseItem(purchaseId);
-			}
+			return;
 		}
-	}
-
-	public void RestorePurchasedItems()
-	{
-		Singleton<IapManager>.Instance.RestorePurchasedItems();
-		Dialog component = this.m_confirmRestorePopup.GetComponent<Dialog>();
-		if (component != null)
+		ShopProduct purchaseId = (ShopProduct)Enum.Parse(typeof(ShopProduct), inAppPurchaseItemTypeAsString);
+		if (string.IsNullOrEmpty(this.GetFormattedPrice(purchaseId)))
 		{
-			component.Close();
+			UnityEngine.Debug.LogError("[Shop] No snout coin price for " + purchaseId);
+			return;
 		}
-		GameObject gameObject = GameObject.Find("ConfirmationPopupRestore");
-		if (gameObject != null)
+		// Rows that buy straight from the shop have no confirm dialog, so an
+		// unaffordable charge has to say why nothing happened.
+		if (GameProgress.SnoutCoinCount() < Singleton<VirtualCatalogManager>.Instance.GetProductPrice(purchaseId))
 		{
-			gameObject.GetComponent<Dialog>().Close();
+			NotEnoughCoinsPopup.Show();
+			return;
 		}
-	}
-
-	public void ConfirmRestorePurchasedItems()
-	{
-		Dialog component = this.m_confirmRestorePopup.GetComponent<Dialog>();
-		if (component != null)
-		{
-			component.Open();
-		}
+		this.LockScreen();
+		Singleton<ShopManager>.Instance.PurchaseItem(purchaseId);
 	}
 
 	private IEnumerator MoveTo(Transform target, Vector3 from, Vector3 to)
@@ -1168,27 +709,13 @@ public class Shop : WPFMonoBehaviour
 
 	public GameObject m_scrollPivot;
 
-	public GameObject m_loadingIndicator;
 
-	public GameObject m_notConnectedIndicator;
 
 	public GameObject m_purchasedIndicator;
 
-	public GameObject m_confirmRestorePopup;
 
 	public GameObject m_LockOverlay;
 
-	public GameObject m_snoutCoinShopPrefab;
-
-	public GameObject m_crateCrazePopupPrefab;
-
-	public GameObject m_coinCrazePopupPrefab;
-
-	public GameObject m_offerBanner;
-
-	public GameObject m_restoreButton;
-
-	private SnoutCoinShopPopup m_snoutCoinShop;
 
 	private TextDialog starterPackDialog;
 
@@ -1206,13 +733,8 @@ public class Shop : WPFMonoBehaviour
 
 	private bool isStarted;
 
-	private bool showFetchError;
-
-	private bool ducking;
 
 	private bool subscribedToPurchaseEvents;
-
-	private bool waitingSalePopupAnswer;
 
 	private PurchaseProductConfirmDialog confirmDialog;
 

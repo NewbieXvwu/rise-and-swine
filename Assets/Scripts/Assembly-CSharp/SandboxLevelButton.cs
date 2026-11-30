@@ -158,10 +158,10 @@ public class SandboxLevelButton : MonoBehaviour
 					this.ReportUnlockSandbox(cost, levelIdentifier);
 					UnityEngine.Object.DontDestroyOnLoad(Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse));
 				}
-				else if (!requirements() && Singleton<IapManager>.IsInstantiated())
+				else if (!requirements())
 				{
 					dialog.Close();
-					Singleton<IapManager>.Instance.OpenShopPage(new Action(dialog.Open), "SnoutCoinShop");
+					NotEnoughCoinsPopup.Show();
 				}
 				else
 				{
@@ -198,10 +198,10 @@ public class SandboxLevelButton : MonoBehaviour
 					this.ReportUnlockSandbox(price, levelIdentifier);
 					EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(this.DelayedPurchaseSound));
 				}
-				else if (!requirements() && Singleton<IapManager>.IsInstantiated())
+				else if (!requirements())
 				{
 					dialog.Close();
-					Singleton<IapManager>.Instance.OpenShopPage(new Action(dialog.Open), "SnoutCoinShop");
+					NotEnoughCoinsPopup.Show();
 				}
 				else
 				{
@@ -242,10 +242,10 @@ public class SandboxLevelButton : MonoBehaviour
 
 	public void OpenFieldOfDreamsShopPage()
 	{
-		if (Singleton<IapManager>.Instance != null)
+		if (Singleton<ShopManager>.Instance != null)
 		{
 			this.episodeSelector.SetActive(false);
-			Singleton<IapManager>.Instance.OpenShopPage(delegate
+			Singleton<ShopManager>.Instance.OpenShopPage(delegate
 			{
 				this.episodeSelector.SetActive(true);
 			}, "FieldOfDreams");
@@ -254,7 +254,7 @@ public class SandboxLevelButton : MonoBehaviour
 
 	private int GetUnlockPrice(string identifier)
 	{
-		if (Singleton<IapManager>.Instance == null)
+		if (Singleton<ShopManager>.Instance == null)
 		{
 			return int.MaxValue;
 		}

@@ -258,13 +258,11 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 
 	public void OpenLootCrateShop()
 	{
-		if (Singleton<BuildCustomizationLoader>.Instance.IAPEnabled)
-		{
 			if (WPFMonoBehaviour.levelManager == null && CompactEpisodeSelector.Instance != null)
 			{
 				CompactEpisodeSelector.Instance.gameObject.SetActive(false);
 				base.gameObject.SetActive(false);
-				Singleton<IapManager>.Instance.GetShop().Open(delegate
+				Singleton<ShopManager>.Instance.GetShop().Open(delegate
 				{
 					CompactEpisodeSelector.Instance.gameObject.SetActive(true);
 					base.gameObject.SetActive(true);
@@ -273,12 +271,11 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 			else
 			{
 				base.gameObject.SetActive(false);
-				Singleton<IapManager>.Instance.GetShop().Open(delegate
+				Singleton<ShopManager>.Instance.GetShop().Open(delegate
 				{
 					base.gameObject.SetActive(true);
 				}, "LootCrates");
 			}
-		}
 	}
 
 	[SerializeField]

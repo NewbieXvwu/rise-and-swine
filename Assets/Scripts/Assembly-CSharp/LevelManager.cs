@@ -503,16 +503,6 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
         }
     }
 
-    public static void IncentiveVideoShown()
-    {
-        float num = 240f;
-        if (Singleton<GameConfigurationManager>.IsInstantiated() && Singleton<GameConfigurationManager>.Instance.HasValue("interstitial_cooldown", "time"))
-        {
-            num = Singleton<GameConfigurationManager>.Instance.GetValue<float>("interstitial_cooldown", "time");
-        }
-        LevelManager.nextInterstitialTime = Time.realtimeSinceStartup + num;
-    }
-
     private IEnumerator DelayOnDataLoaded()
     {
         while ((!HatchManager.IsInitialized || !Bundle.initialized) && Bundle.checkingBundles)
@@ -792,7 +782,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
         this.m_gameMode.ContraptionProto.transform.position = vector;
     }
 
-    public void ShowPurchaseDialog(IapManager.InAppPurchaseItemType iapType)
+    public void ShowPurchaseDialog(ShopProduct iapType)
     {
         if (Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
         {
@@ -801,24 +791,24 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
         string spriteID = string.Empty;
         switch (iapType)
         {
-            case IapManager.InAppPurchaseItemType.BlueprintSingle:
+            case ShopProduct.BlueprintSingle:
                 spriteID = "ce80c724-b7f4-4df0-9f5b-46c4bc5a8599";
                 break;
-            case IapManager.InAppPurchaseItemType.SuperGlueSingle:
+            case ShopProduct.SuperGlueSingle:
                 spriteID = "5a3b2e58-b8c9-444e-a315-e7d76c5bbac0";
                 break;
-            case IapManager.InAppPurchaseItemType.SuperMagnetSingle:
+            case ShopProduct.SuperMagnetSingle:
                 spriteID = "ac695667-b01a-4f46-b346-9225a78f6baf";
                 break;
-            case IapManager.InAppPurchaseItemType.TurboChargeSingle:
+            case ShopProduct.TurboChargeSingle:
                 spriteID = "67151809-a646-4a30-9a4e-5241ab0da385";
                 break;
-            case IapManager.InAppPurchaseItemType.NightVisionSingle:
+            case ShopProduct.NightVisionSingle:
                 spriteID = "33e4b4c2-4626-4e65-8b5e-a1e9b0df563d";
                 break;
         }
         this.m_inGameGui.Hide();
-        Singleton<IapManager>.Instance.GetShop().ConfirmSinglePurchase(iapType.ToString(), spriteID, string.Empty, 1, delegate
+        Singleton<ShopManager>.Instance.GetShop().ConfirmSinglePurchase(iapType.ToString(), spriteID, string.Empty, 1, delegate
         {
             this.m_inGameGui.Show();
             ResourceBar.Instance.ShowItem(ResourceBar.Item.SnoutCoin, false, true);
@@ -827,15 +817,12 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 
     public void OpenShop(string pageName)
     {
-        if (Singleton<BuildCustomizationLoader>.Instance.IAPEnabled)
+        this.m_toolboxOpenUponShopActivation = this.m_inGameGui.BuildMenu.ToolboxButton.ToolboxOpen;
+        this.m_inGameGui.Hide();
+        Singleton<ShopManager>.Instance.OpenShopPage(delegate
         {
-            this.m_toolboxOpenUponShopActivation = this.m_inGameGui.BuildMenu.ToolboxButton.ToolboxOpen;
-            this.m_inGameGui.Hide();
-            Singleton<IapManager>.Instance.OpenShopPage(delegate
-            {
-                this.m_inGameGui.Show();
-            }, pageName);
-        }
+            this.m_inGameGui.Show();
+        }, pageName);
     }
 
     private IEnumerator OpenBluePrint()
@@ -1425,12 +1412,12 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 
     private void OnApplicationFocus(bool focus)
     {
-        Shop shop = Singleton<IapManager>.Instance.GetShop();
+        Shop shop = Singleton<ShopManager>.Instance.GetShop();
         if (focus)
         {
             return;
         }
-        if (shop != null && (shop.gameObject.activeInHierarchy || shop.SnoutCoinShop.gameObject.activeInHierarchy))
+        if (shop != null && (shop.gameObject.activeInHierarchy))
         {
             return;
         }
@@ -1591,9 +1578,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
     [SerializeField]
     private float mechanicAnimationTimerOverride = 0.2f;
 
-    private static float nextInterstitialTime = -1f;
 
-    private const string INTERSTITIAL_COOLDOWN = "interstitial_cooldown";
 
     private bool m_levelStartAdDidPause;
 

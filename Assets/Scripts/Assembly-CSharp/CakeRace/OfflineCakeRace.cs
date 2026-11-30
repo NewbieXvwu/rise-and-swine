@@ -6,9 +6,9 @@ using UnityEngine;
 
 namespace CakeRace
 {
-	// Local replacement for the PlayFab week and opponent calls. The menu uses
-	// the saved week when there is one; a fresh install falls back to the ISO
-	// week of the local date. Opponents come from Assets/Resources/cakerace:
+	// Local replacement for the PlayFab week and opponent calls. The week comes
+	// from the ISO week of the local date, online or offline, so an offline
+	// season still advances. Opponents come from Assets/Resources/cakerace:
 	// one real-ish run per level whose sparse cake indices are kept, with a
 	// small System.Random perturbation per attempt. UnityEngine.Random is never
 	// used here because it shares its sequence with physics.
@@ -18,9 +18,8 @@ namespace CakeRace
 
 		public static int CurrentWeek { get; private set; }
 
-		// ISO week-year of the derived week, or 0 when CurrentWeek came from
-		// cake_race_current_week. The season ID uses this only for the derived
-		// week; a saved online week keeps the calendar year exactly as before.
+		// ISO week-year of the derived week. The season ID uses it so a week that
+		// starts in the previous calendar year keeps its ISO week-year.
 		public static int CurrentWeekYear { get; private set; }
 
 		public static bool EnterOfflineMode()
@@ -41,23 +40,36 @@ namespace CakeRace
 
 		private static int ResolveWeek(out int weekYear)
 		{
-			int savedWeek = GameProgress.GetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_WEEK_KEY, 0, GameProgress.Location.Local, null);
-			if (savedWeek > 0)
-			{
-				weekYear = 0;
-				return savedWeek;
-			}
-			DateTime now = DateTime.Now;
-			if (Singleton<TimeManager>.IsInstantiated())
-			{
-				now = Singleton<TimeManager>.Instance.ServerTime;
-			}
+			// Always the local calendar week: reusing the last saved online week
+			// kept an offline player in the same week for as long as they stayed
+			// offline, so their wins never completed a season.
+			DateTime now = OfflineCakeRace.LocalNow();
 			// Real ISO 8601 week and week-year. Calendar.GetWeekOfYear with
 			// FirstFourDayWeek gets the week number wrong around New Year
 			// (2024-12-30 belongs to ISO week 1 of 2025, not week 53).
 			int week;
 			OfflineCakeRace.GetIsoWeek(now, out week, out weekYear);
 			return Math.Max(1, week);
+		}
+
+		// The same week as one sortable value, year * 100 + week. Season keys
+		// store this so the tally does not restart at the ISO year boundary.
+		public static int LocalWeekKey()
+		{
+			DateTime now = OfflineCakeRace.LocalNow();
+			int week;
+			int weekYear;
+			OfflineCakeRace.GetIsoWeek(now, out week, out weekYear);
+			return weekYear * 100 + Math.Max(1, week);
+		}
+
+		private static DateTime LocalNow()
+		{
+			if (Singleton<TimeManager>.IsInstantiated())
+			{
+				return Singleton<TimeManager>.Instance.ServerTime;
+			}
+			return DateTime.Now;
 		}
 
 		private static void GetIsoWeek(DateTime date, out int week, out int year)

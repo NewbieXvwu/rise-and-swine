@@ -33,11 +33,11 @@ public class CurrencyParticleEffect : MonoBehaviour
 		this.targetCurrencyButton = softCurrencyButton;
 	}
 
-	public void AddParticle(Vector3 position, Vector3 velocity, float delay = 0f)
+	public void AddParticle(Vector3 position, Vector3 velocity, float delay = 0f, System.Random random = null)
 	{
 		if (delay > 0.01f)
 		{
-			base.StartCoroutine(this.DelayAddParticle(position, velocity, delay));
+			base.StartCoroutine(this.DelayAddParticle(position, velocity, delay, random));
 			return;
 		}
 		if (this.particlePrefab == null)
@@ -50,40 +50,40 @@ public class CurrencyParticleEffect : MonoBehaviour
 		}
 		position.z = this.moveTarget.position.z + 0.1f;
 		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.particlePrefab, position, Quaternion.identity);
-		this.currencyParticles.Add(new CurrencyParticle(gameObject.transform, velocity));
-		base.StartCoroutine(this.DelayFlySound(0.1f));
+		this.currencyParticles.Add(new CurrencyParticle(gameObject.transform, velocity, random));
+		base.StartCoroutine(this.DelayFlySound(0.1f, random));
 	}
 
-	private IEnumerator DelayFlySound(float delay)
+	private IEnumerator DelayFlySound(float delay, System.Random random)
 	{
 		yield return this.WaitForRealSeconds(delay);
-		this.PlayRandomParticleFlySound();
+		this.PlayRandomParticleFlySound(random);
 		yield break;
 	}
 
-	public void AddParticle(Transform target, Vector3 velocity, float delay = 0f)
+	public void AddParticle(Transform target, Vector3 velocity, float delay = 0f, System.Random random = null)
 	{
 		if (delay > 0.01f)
 		{
-			base.StartCoroutine(this.DelayAddParticle(target, velocity, delay));
+			base.StartCoroutine(this.DelayAddParticle(target, velocity, delay, random));
 			return;
 		}
-		this.AddParticle(target.position, velocity, 0f);
+		this.AddParticle(target.position, velocity, 0f, random);
 	}
 
-	private IEnumerator DelayAddParticle(Vector3 position, Vector3 velocity, float delay)
+	private IEnumerator DelayAddParticle(Vector3 position, Vector3 velocity, float delay, System.Random random)
 	{
 		yield return this.WaitForRealSeconds(delay);
-		this.AddParticle(position, velocity, 0f);
+		this.AddParticle(position, velocity, 0f, random);
 		yield break;
 	}
 
-	private IEnumerator DelayAddParticle(Transform target, Vector3 velocity, float delay)
+	private IEnumerator DelayAddParticle(Transform target, Vector3 velocity, float delay, System.Random random)
 	{
 		yield return this.WaitForRealSeconds(delay);
 		if (target != null)
 		{
-			this.AddParticle(target.position, velocity, 0f);
+			this.AddParticle(target.position, velocity, 0f, random);
 		}
 		yield break;
 	}
@@ -111,7 +111,7 @@ public class CurrencyParticleEffect : MonoBehaviour
 				this.currencyParticles[i].Update();
 				if (num2 < 1f)
 				{
-					this.PlayRandomCurrencyHitSound();
+					this.PlayRandomCurrencyHitSound(this.currencyParticles[i].random);
 					this.currencyParticles[i].Destroy();
 					num++;
 					this.targetCurrencyButton.CurrencyParticleAdded(1);
@@ -134,7 +134,7 @@ public class CurrencyParticleEffect : MonoBehaviour
 		}
 	}
 
-	private void PlayRandomCurrencyHitSound()
+	private void PlayRandomCurrencyHitSound(System.Random random)
 	{
 		if (this.lastPlayedHitSound + this.hitSoundCooldown > Time.realtimeSinceStartup)
 		{
@@ -157,11 +157,11 @@ public class CurrencyParticleEffect : MonoBehaviour
 		}
 		if (num < 5)
 		{
-			this.hitAudioSources.Add(this.PlayRandomSound(this.targetCurrencyButton.GetHitSounds()));
+			this.hitAudioSources.Add(this.PlayRandomSound(this.targetCurrencyButton.GetHitSounds(), random));
 		}
 	}
 
-	private void PlayRandomParticleFlySound()
+	private void PlayRandomParticleFlySound(System.Random random)
 	{
 		if (this.lastPlayedFlySound + this.flySoundCooldown > Time.realtimeSinceStartup)
 		{
@@ -184,15 +184,17 @@ public class CurrencyParticleEffect : MonoBehaviour
 		}
 		if (num < 5)
 		{
-			this.flyAudioSources.Add(this.PlayRandomSound(this.targetCurrencyButton.GetFlySounds()));
+			this.flyAudioSources.Add(this.PlayRandomSound(this.targetCurrencyButton.GetFlySounds(), random));
 		}
 	}
 
-	private AudioSource PlayRandomSound(AudioSource[] audioSources)
+	private AudioSource PlayRandomSound(AudioSource[] audioSources, System.Random random)
 	{
 		if (audioSources != null && audioSources.Length > 0)
 		{
-			int num = UnityEngine.Random.Range(0, audioSources.Length);
+			// A caller with its own generator keeps this cosmetic pick off the
+			// global sequence that the contraption seed comes from.
+			int num = (random != null) ? random.Next(0, audioSources.Length) : UnityEngine.Random.Range(0, audioSources.Length);
 			return Singleton<AudioManager>.Instance.Play2dEffect(audioSources[num]);
 		}
 		return null;
@@ -256,10 +258,11 @@ public class CurrencyParticleEffect : MonoBehaviour
 
 	private class CurrencyParticle
 	{
-		public CurrencyParticle(Transform _tf, Vector3 _velocity)
+		public CurrencyParticle(Transform _tf, Vector3 _velocity, System.Random _random)
 		{
 			this.tf = _tf;
 			this.velocity = _velocity;
+			this.random = _random;
 			this.totalLifeTime = 0f;
 		}
 
@@ -276,6 +279,8 @@ public class CurrencyParticleEffect : MonoBehaviour
 		{
 			UnityEngine.Object.Destroy(this.tf.gameObject);
 		}
+
+		public System.Random random;
 
 		public Transform tf;
 

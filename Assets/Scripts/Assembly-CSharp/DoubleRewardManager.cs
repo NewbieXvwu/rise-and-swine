@@ -3,27 +3,23 @@ using UnityEngine;
 
 public class DoubleRewardManager : Singleton<DoubleRewardManager>
 {
-	public bool HasAd
+	public bool HasDoubleReward
 	{
 		get
 		{
-			return this.hasAd;
+			return this.DoubleRewardTimeRemaining > 0f;
 		}
 	}
 
-	public bool LoadingAd
+	public bool CanClaimReward
 	{
 		get
 		{
-			return this.loadingAd;
-		}
-	}
-
-	public Status CurrentStatus
-	{
-		get
-		{
-			return this.status;
+			if (this.HasDoubleReward || !Singleton<TimeManager>.IsInstantiated())
+			{
+				return false;
+			}
+			return !GameProgress.IsDoubleRewardCooldownActive();
 		}
 	}
 
@@ -32,14 +28,6 @@ public class DoubleRewardManager : Singleton<DoubleRewardManager>
 		get
 		{
 			return this.doubleRewardEndTime - Time.realtimeSinceStartup;
-		}
-	}
-
-	public bool HasDoubleReward
-	{
-		get
-		{
-			return this.DoubleRewardTimeRemaining > 0f;
 		}
 	}
 
@@ -77,27 +65,12 @@ public class DoubleRewardManager : Singleton<DoubleRewardManager>
 		}
 	}
 
-	private float TimeSinceLastCheck
-	{
-		get
-		{
-			if (this.lastCheckTime < 0f)
-			{
-				return float.MaxValue;
-			}
-			return Time.realtimeSinceStartup - this.lastCheckTime;
-		}
-	}
-
 	private void Awake()
 	{
 		base.SetAsPersistant();
-		this.status = DoubleRewardManager.Status.Uninitialized;
-		this.lastCheckTime = -1f;
 		if (Singleton<GameConfigurationManager>.Instance.HasData)
 		{
-			this.rewardTime = Singleton<GameConfigurationManager>.Instance.GetValue<int>("double_reward_duration", "seconds");
-			this.rewardCoins = Singleton<GameConfigurationManager>.Instance.GetValue<int>("double_reward_coin_reward", "coin_reward");
+			this.ReadConfiguration();
 			this.Initialize();
 		}
 		else
@@ -105,144 +78,69 @@ public class DoubleRewardManager : Singleton<DoubleRewardManager>
 			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
 			instance.OnHasData = (Action)Delegate.Combine(instance.OnHasData, new Action(delegate ()
 			{
-				this.rewardTime = Singleton<GameConfigurationManager>.Instance.GetValue<int>("double_reward_duration", "seconds");
-				this.rewardCoins = Singleton<GameConfigurationManager>.Instance.GetValue<int>("double_reward_coin_reward", "coin_reward");
+				this.ReadConfiguration();
 				this.Initialize();
 			}));
 		}
 	}
 
+	private void ReadConfiguration()
+	{
+		this.rewardTime = Singleton<GameConfigurationManager>.Instance.GetValue<int>("double_reward_duration", "seconds");
+		this.cooldownTime = Singleton<GameConfigurationManager>.Instance.GetValue<int>("double_reward_interval", "seconds");
+		this.rewardCoins = Singleton<GameConfigurationManager>.Instance.GetValue<int>("double_reward_coin_reward", "coin_reward");
+	}
+
 	private void Initialize()
 	{
-		this.adReward = new AdReward(AdvertisementHandler.DoubleRewardPlacement);
-		this.adReward.OnReady = (Action)Delegate.Combine(adReward.OnReady, new Action(this.OnAdReady));
-		this.adReward.OnFailed = (Action)Delegate.Combine(adReward.OnFailed, new Action(this.OnAdFailure));
-		this.adReward.OnAdFinished = (Action)Delegate.Combine(adReward.OnAdFinished, new Action(this.OnAdFinished));
-		this.adReward.OnLoading = (Action)Delegate.Combine(adReward.OnLoading, new Action(this.OnAdLoading));
-		this.adReward.OnCancel = (Action)Delegate.Combine(adReward.OnCancel, new Action(this.OnAdCancel));
-		this.adReward.OnConfirmationFailed = (Action)Delegate.Combine(adReward.OnConfirmationFailed, new Action(this.OnAdConfirmationFailed));
-		this.adReward.Load();
+		this.RestoreActiveReward();
 	}
 
-	private void OnDestroy()
+	// The reward window survives leaving the level; the icon counts down the
+	// remaining time and the cooldown key stops a second claim.
+	private void RestoreActiveReward()
 	{
-		if (this.adReward != null)
+		if (!Singleton<TimeManager>.IsInstantiated())
 		{
-			this.adReward.Dispose();
+			return;
+		}
+		int start = GameProgress.GetDoubleRewardStartTime();
+		int now = Singleton<TimeManager>.Instance.CurrentEpochTime;
+		if (start > 0 && now >= start && now < start + this.rewardTime)
+		{
+			this.doubleRewardEndTime = Time.realtimeSinceStartup + (float)(start + this.rewardTime - now);
 		}
 	}
 
-	private void OnAdReady()
+	public bool ClaimReward()
 	{
-		this.hasAd = true;
-		this.loadingAd = false;
-		if (this.OnAdLoaded != null)
+		if (!this.CanClaimReward)
 		{
-			this.OnAdLoaded(true);
-			this.OnAdLoaded = null;
+			return false;
 		}
-	}
-
-	private void OnAdFailure()
-	{
-		this.hasAd = false;
-		this.loadingAd = false;
-		if (this.OnAdFailed != null)
+		int now = Singleton<TimeManager>.Instance.CurrentEpochTime;
+		GameProgress.SetDoubleRewardStartTime(now);
+		GameProgress.StartDoubleRewardCooldown(this.cooldownTime);
+		this.doubleRewardEndTime = Time.realtimeSinceStartup + (float)this.rewardTime;
+		if (DoubleRewardIcon.Instance != null)
 		{
-			this.OnAdFailed();
-			this.OnAdLoaded = null;
+			DoubleRewardIcon.Instance.gameObject.SetActive(true);
 		}
-	}
-
-	private void OnAdFinished()
-	{
-		this.hasAd = false;
-		if (this.OnAdWatched != null)
+		if (this.OnRewardClaimed != null)
 		{
-			this.OnAdWatched();
-			this.OnAdWatched = null;
+			this.OnRewardClaimed();
+			this.OnRewardClaimed = null;
 		}
+		return true;
 	}
 
-	private void OnAdLoading()
-	{
-		this.hasAd = false;
-		this.loadingAd = true;
-	}
-
-	private void OnAdCancel()
-	{
-	}
-
-	private void OnAdConfirmationFailed()
-	{
-		this.adReward.Load();
-		if (this.OnConfirmationFailed != null)
-		{
-			this.OnConfirmationFailed();
-			this.OnConfirmationFailed = null;
-		}
-	}
-
-	private void SetDoubleRewardStartTime(bool success, int time)
-	{
-		if (success)
-		{
-			GameProgress.SetDoubleRewardStartTime(time);
-			this.doubleRewardEndTime = Time.realtimeSinceStartup + (float)this.rewardTime;
-			if (DoubleRewardIcon.Instance != null)
-			{
-				DoubleRewardIcon.Instance.gameObject.SetActive(true);
-			}
-		}
-	}
-
-	public void RefreshAd()
-	{
-		if (!this.loadingAd)
-		{
-			this.adReward.Load();
-		}
-	}
-
-	public void PlayAd()
-	{
-		if (this.hasAd)
-		{
-			this.adReward.Play();
-		}
-	}
-
-	public Action OnInitialize;
-
-	public Action OnAdWatched;
-
-	public Action OnAdFailed;
-
-	public Action<bool> OnAdLoaded;
-
-	public Action OnConfirmationFailed;
-
-	private AdReward adReward;
+	public Action OnRewardClaimed;
 
 	private int rewardTime;
 
+	private int cooldownTime;
+
 	private int rewardCoins;
 
-	private float lastCheckTime;
-
 	private float doubleRewardEndTime;
-
-	private bool hasAd;
-
-	private bool loadingAd;
-
-	private Status status;
-
-	public enum Status
-	{
-		Uninitialized,
-		Initialized,
-		Error
-	}
 }

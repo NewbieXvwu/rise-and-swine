@@ -32,7 +32,7 @@ public class ScrapButton : SoftCurrencyButton
 		if (Singleton<DoubleRewardManager>.IsInstantiated())
 		{
 			DoubleRewardManager doubleRewardManager = Singleton<DoubleRewardManager>.Instance;
-			doubleRewardManager.OnAdWatched = (Action)Delegate.Remove(doubleRewardManager.OnAdWatched, new Action(this.OnGainedDoubleReward));
+			doubleRewardManager.OnRewardClaimed = (Action)Delegate.Remove(doubleRewardManager.OnRewardClaimed, new Action(this.OnGainedDoubleReward));
 		}
 	}
 
@@ -94,13 +94,13 @@ public class ScrapButton : SoftCurrencyButton
 	private void OnDoubleRewardEnded()
 	{
 		DoubleRewardManager doubleRewardManager = Singleton<DoubleRewardManager>.Instance;
-		doubleRewardManager.OnAdWatched = (Action)Delegate.Combine(doubleRewardManager.OnAdWatched, new Action(this.OnGainedDoubleReward));
+		doubleRewardManager.OnRewardClaimed = (Action)Delegate.Combine(doubleRewardManager.OnRewardClaimed, new Action(this.OnGainedDoubleReward));
 	}
 
 	private void OnGainedDoubleReward()
 	{
 		DoubleRewardManager doubleRewardManager = Singleton<DoubleRewardManager>.Instance;
-		doubleRewardManager.OnAdWatched = (Action)Delegate.Remove(doubleRewardManager.OnAdWatched, new Action(this.OnGainedDoubleReward));
+		doubleRewardManager.OnRewardClaimed = (Action)Delegate.Remove(doubleRewardManager.OnRewardClaimed, new Action(this.OnGainedDoubleReward));
 	}
 
 	private void UpdatePlacement(float relativePosition)

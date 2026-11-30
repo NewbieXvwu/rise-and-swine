@@ -126,14 +126,6 @@ public class PurchaseProductConfirmDialog : TextDialog
 		this.Close();
 	}
 
-	public void OpenSnoutCoinPopup()
-	{
-		if (Singleton<IapManager>.Instance != null)
-		{
-			Singleton<IapManager>.Instance.OpenShopPage(null, "SnoutCoinShop");
-		}
-	}
-
 	public void RebuildIcons()
 	{
 		if (Singleton<RuntimeSpriteDatabase>.Instance != null)

@@ -5,23 +5,13 @@ public class BuildConfiguration
 {
 	public bool EnableRovioNews { get; set; }
 
-	public bool EnableAds { get; set; }
-
-	public bool EnableFlurry { get; set; }
-
 	public bool EnableCheats { get; set; }
 
 	public bool LessCheats { get; set; }
 
 	public bool EnableTrialModeSimulation { get; set; }
 
-	public bool EnableIAP { get; set; }
-
-	public string IapProvider { get; set; }
-
 	public string SkynestBackend { get; set; }
-
-	public string SkynestPaymentProvider { get; set; }
 
 	public string SvnRevision { get; set; }
 
