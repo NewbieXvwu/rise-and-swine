@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class ButtonList : MonoBehaviour
 {
@@ -33,7 +34,7 @@ public class ButtonList : MonoBehaviour
 			this.m_screenWidth = (float)Screen.width;
 			this.m_screenHeight = (float)Screen.height;
 		}
-		if (Input.GetKeyDown(KeyCode.R))
+		if (Keyboard.current?.rKey.wasPressedThisFrame == true)
 		{
 			this.PlaceButtons((float)Screen.width, (float)Screen.height);
 		}

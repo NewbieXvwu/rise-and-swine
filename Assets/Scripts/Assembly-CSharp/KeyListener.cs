@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class KeyListener : Singleton<KeyListener>
 {
@@ -64,20 +65,27 @@ public class KeyListener : Singleton<KeyListener>
 		{
 			return;
 		}
-		if (KeyListener.keyPressed != null || KeyListener.keyReleased != null || KeyListener.keyHold != null)
+		var keyboard = Keyboard.current;
+		if (keyboard != null && (KeyListener.keyPressed != null || KeyListener.keyReleased != null || KeyListener.keyHold != null))
 		{
 			for (int i = 0; i < this.m_hotkeys.Count; i++)
 			{
 				KeyCode keyCode = this.m_hotkeys[i];
-				if (Input.GetKeyUp(keyCode) && KeyListener.keyReleased != null)
+				Key key = ToInputSystemKey(keyCode);
+				if (key == Key.None)
+				{
+					continue;
+				}
+				var control = keyboard[key];
+				if (control.wasReleasedThisFrame && KeyListener.keyReleased != null)
 				{
 					this.InvokeDelegates(KeyListener.keyReleased, keyCode);
 				}
-				if (Input.GetKeyDown(keyCode) && KeyListener.keyPressed != null)
+				if (control.wasPressedThisFrame && KeyListener.keyPressed != null)
 				{
 					this.InvokeDelegates(KeyListener.keyPressed, keyCode);
 				}
-				if (Input.GetKey(keyCode) && KeyListener.keyHold != null)
+				if (control.isPressed && KeyListener.keyHold != null)
 				{
 					this.InvokeDelegates(KeyListener.keyHold, keyCode);
 				}
@@ -85,7 +93,7 @@ public class KeyListener : Singleton<KeyListener>
 		}
 		if (KeyListener.mouseWheel != null)
 		{
-			float axisRaw = Input.GetAxisRaw("Mouse ScrollWheel");
+			float axisRaw = InputManager.MouseWheelAxis;
 			if (axisRaw != 0f)
 			{
 				this.InvokeDelegates(KeyListener.mouseWheel, axisRaw);
@@ -100,6 +108,33 @@ public class KeyListener : Singleton<KeyListener>
 			}
 		}
 	}
+
+	// The prefab stores KeyCode values and game listeners consume them in prefab order.
+	private static Key ToInputSystemKey(KeyCode keyCode) => keyCode switch
+	{
+		KeyCode.S => Key.S,
+		KeyCode.Escape => Key.Escape,
+		KeyCode.Menu => Key.ContextMenu,
+		KeyCode.F => Key.F,
+		KeyCode.RightArrow => Key.RightArrow,
+		KeyCode.LeftArrow => Key.LeftArrow,
+		KeyCode.KeypadPlus => Key.NumpadPlus,
+		KeyCode.KeypadMinus => Key.NumpadMinus,
+		KeyCode.Return => Key.Enter,
+		KeyCode.Alpha1 => Key.Digit1,
+		KeyCode.Alpha2 => Key.Digit2,
+		KeyCode.Alpha3 => Key.Digit3,
+		KeyCode.Alpha4 => Key.Digit4,
+		KeyCode.Alpha5 => Key.Digit5,
+		KeyCode.D => Key.D,
+		KeyCode.Space => Key.Space,
+		KeyCode.Equals => Key.Equals,
+		KeyCode.Minus => Key.Minus,
+		KeyCode.R => Key.R,
+		KeyCode.Q => Key.Q,
+		KeyCode.E => Key.E,
+		_ => Key.None
+	};
 
 	private void Awake()
 	{

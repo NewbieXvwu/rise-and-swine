@@ -1,14 +1,15 @@
 using System;
 using System.Runtime.InteropServices;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 // Per-frame scroll / pinch state for desktop pointing devices.
 //
 // On the macOS IL2CPP player the data comes from the native NSEvent monitor in
-// Assets/Plugins/macOS/RSTrackpad.mm, which adds what Unity's legacy input does
+// Assets/Plugins/macOS/RSTrackpad.mm, which adds what the Input System does
 // not expose: pinch magnification, trackpad-vs-wheel detection and the inertial
 // "momentum" phase of a two-finger swipe. Everywhere else (editor, Windows,
-// Linux, Mono builds) it falls back to Input.mouseScrollDelta.
+// Linux, Mono builds) it falls back to the Input System's mouse scroll.
 //
 // Units are "lines" (one wheel notch ~= 1). Signs follow Cocoa and Unity's legacy
 // input: +y means "scroll up" (reveal content above), +x means "scroll left"
@@ -16,7 +17,7 @@ using UnityEngine;
 // already flipped the values, so honouring the sign honours the user's setting.
 public static class TrackpadInput
 {
-	// One wheel line in "Mouse ScrollWheel" axis units (InputManager sensitivity).
+	// One wheel line in the original "Mouse ScrollWheel" axis units.
 	public const float LineToWheelAxis = 0.1f;
 
 	// Converts pinch magnification (a full spread of the fingers is ~1.0) into
@@ -112,7 +113,8 @@ public static class TrackpadInput
 	{
 		get
 		{
-			return Input.GetKey(KeyCode.LeftCommand) || Input.GetKey(KeyCode.RightCommand) || Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt) || Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+			var keyboard = Keyboard.current;
+			return keyboard != null && (keyboard.leftCommandKey.isPressed || keyboard.rightCommandKey.isPressed || keyboard.altKey.isPressed || keyboard.ctrlKey.isPressed);
 		}
 	}
 
@@ -179,7 +181,7 @@ public static class TrackpadInput
 		{
 			return;
 		}
-		Vector2 mouseScrollDelta = Input.mouseScrollDelta;
+		Vector2 mouseScrollDelta = InputManager.MouseScroll;
 		TrackpadInput.s_scroll = mouseScrollDelta;
 		TrackpadInput.s_pinch = 0f;
 		TrackpadInput.s_momentum = false;

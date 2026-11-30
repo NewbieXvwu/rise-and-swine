@@ -357,7 +357,7 @@ public static class RuntimeUi
 		{
 			return;
 		}
-		Vector3 mousePosition = Input.mousePosition;
+		Vector3 mousePosition = InputManager.MousePosition;
 		Vector2 point = RuntimePanelUtils.ScreenToPanel(scrollView.panel, new Vector2(mousePosition.x, (float)Screen.height - mousePosition.y));
 		if (!scrollView.worldBound.Contains(point))
 		{

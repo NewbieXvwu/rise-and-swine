@@ -93,7 +93,7 @@ public class KingPig : BasePart
 				{
 					return;
 				}
-				Vector3 a = camera.ScreenToWorldPoint(Input.mousePosition);
+				Vector3 a = camera.ScreenToWorldPoint(InputManager.MousePosition);
 				targetDirection = a - base.transform.position;
 				targetDirection.z = 0f;
 			}

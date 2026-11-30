@@ -293,7 +293,7 @@ public class ExtendedScrollList : Widget, WidgetListener
 		{
 			return hoveredWidget.transform.IsChildOf(base.transform);
 		}
-		Vector3 vector = camera.ScreenToWorldPoint(Input.mousePosition);
+		Vector3 vector = camera.ScreenToWorldPoint(InputManager.MousePosition);
 		float y = this.buttonPrefab.GetComponent<Sprite>().Size.y;
 		float num = Mathf.Max(this.offset.y, y);
 		float num2 = base.transform.position.y - 0.5f * y + 0.5f * (float)(this.usedRows - 1) * this.offset.y;

@@ -101,9 +101,9 @@ public class CreditsScroller : MonoBehaviour
 			this.m_dragStartPosition = vector;
 			this.m_position.y = this.m_position.y + newDelta.y;
 		}
-		else if (Input.GetAxis("Mouse ScrollWheel") != 0f)
+		else if (InputManager.MouseWheelAxis != 0f)
 		{
-			this.m_position.y = this.m_position.y + -10f * Input.GetAxis("Mouse ScrollWheel");
+			this.m_position.y = this.m_position.y + -10f * InputManager.MouseWheelAxis;
 		}
 		else if (this.m_scrollVelocity.magnitude > 0.01f)
 		{
