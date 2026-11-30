@@ -10,10 +10,10 @@ public class PartLevitation : WPFMonoBehaviour
 
 	private void FixedUpdate()
 	{
-		if (rigidbody != null)
+		if (CachedRigidbody != null)
 		{
 			float d = (!(part.enclosedInto == null)) ? enclosedForce : force;
-			rigidbody.AddForce(Vector3.up * d, ForceMode.Force);
+			CachedRigidbody.AddForce(Vector3.up * d, ForceMode.Force);
 		}
 	}
 

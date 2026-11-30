@@ -10,8 +10,8 @@ public class ExplodingGrapplingHookProjectile : WPFMonoBehaviour
 		m_renderer = GetComponentInChildren<Renderer>();
 		EventManager.Connect<UIEvent>(new EventManager.OnEvent<UIEvent>(OnUIEvent));
 		m_forceDirection = transform.parent.TransformDirection(Vector3.right).normalized;
-		rigidbody.AddForceAtPosition(m_forceDirection * m_force, Vector3.zero, ForceMode.Impulse);
-		if (rigidbody == null)
+		CachedRigidbody.AddForceAtPosition(m_forceDirection * m_force, Vector3.zero, ForceMode.Impulse);
+		if (CachedRigidbody == null)
 		{
 			Destroy(gameObject);
 		}

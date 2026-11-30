@@ -110,9 +110,9 @@ public class Effector : WPFMonoBehaviour
 		num = Mathf.Max(m_strenght, Mathf.Abs(num));
 		Vector3 velocity2 = a + vector * num;
 		go.GetComponent<Rigidbody>().linearVelocity = velocity2;
-		if (animation)
+		if (CachedAnimation)
 		{
-			animation.Play();
+			CachedAnimation.Play();
 		}
 	}
 

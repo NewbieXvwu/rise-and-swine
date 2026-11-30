@@ -49,12 +49,12 @@ public class LevelBalloon : WPFMonoBehaviour
 	{
 		if (collected || transform.position.y < targetAltitude)
 		{
-			rigidbody.AddForce(Vector3.up * upForce);
+			CachedRigidbody.AddForce(Vector3.up * upForce);
 		}
 		else
 		{
 			float d = Mathf.Abs(transform.position.y - targetAltitude - 1f) / 1f;
-			rigidbody.AddForce(Vector3.up * upForce * d);
+			CachedRigidbody.AddForce(Vector3.up * upForce * d);
 		}
 	}
 

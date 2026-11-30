@@ -713,9 +713,9 @@ public class Contraption : WPFMonoBehaviour
 						if (basePart7 && (basePart7.m_partType == BasePart.PartType.Wings || basePart7.m_partType == BasePart.PartType.MetalWing))
 						{
 							basePart7.EnsureRigidbody();
-							if (basePart7.collider)
+							if (basePart7.CachedCollider)
 							{
-								Physics.IgnoreCollision(basePart2.collider, basePart7.collider);
+								Physics.IgnoreCollision(basePart2.CachedCollider, basePart7.CachedCollider);
 							}
 						}
 					}
@@ -735,15 +735,15 @@ public class Contraption : WPFMonoBehaviour
 									}
 									else
 									{
-										Physics.IgnoreCollision(basePart2.collider, basePart8.collider);
+										Physics.IgnoreCollision(basePart2.CachedCollider, basePart8.CachedCollider);
 									}
 								}
 								else if (basePart8.m_partType == BasePart.PartType.Spring)
 								{
 									basePart8.EnsureRigidbody();
-									if (basePart8.collider)
+									if (basePart8.CachedCollider)
 									{
-										Physics.IgnoreCollision(basePart2.collider, basePart8.collider);
+										Physics.IgnoreCollision(basePart2.CachedCollider, basePart8.CachedCollider);
 									}
 								}
 							}
@@ -1153,7 +1153,7 @@ public class Contraption : WPFMonoBehaviour
 		Rope component = part1.GetComponent<Rope>();
 		if (component.IsCut())
 		{
-			if (component.IsLeftPart(collider))
+			if (component.IsLeftPart(CachedCollider))
 			{
 				if (component.LeftPart)
 				{
@@ -1432,7 +1432,7 @@ public class Contraption : WPFMonoBehaviour
 		{
 			joint = part.gameObject.AddJoint<FixedJoint>();
 		}
-		joint.connectedBody = other.rigidbody;
+		joint.connectedBody = other.CachedRigidbody;
 		joint.enablePreprocessing = (part.JointPreprocessing && other.JointPreprocessing);
 		float jointConnectionStrength = GetJointConnectionStrength(part.GetJointConnectionStrength());
 		float jointConnectionStrength2 = GetJointConnectionStrength(other.GetJointConnectionStrength());
@@ -1939,7 +1939,7 @@ public class Contraption : WPFMonoBehaviour
 		m_jointDetached >>= 1;
 		if (m_pig != null)
 		{
-			if (m_pig.rigidbody.linearVelocity.magnitude < 0.2f)
+			if (m_pig.CachedRigidbody.linearVelocity.magnitude < 0.2f)
 			{
 				m_stopTimer += Time.deltaTime;
 			}

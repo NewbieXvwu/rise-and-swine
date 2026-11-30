@@ -13,7 +13,7 @@ public class Spring : BasePart
 
 	private void Update()
 	{
-		if (rigidbody && m_connectedBody)
+		if (CachedRigidbody && m_connectedBody)
 		{
 			Vector3 vector = transform.TransformPoint(m_localConnectionPoint);
 			Vector3 vector2 = m_connectedBody.transform.TransformPoint(m_remoteConnectionPoint);
@@ -41,7 +41,7 @@ public class Spring : BasePart
 	public override void EnsureRigidbody()
 	{
 		base.EnsureRigidbody();
-		rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+		CachedRigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
 	}
 
 	private void FixedUpdate()
@@ -67,7 +67,7 @@ public class Spring : BasePart
 	public override Joint CustomConnectToPart(BasePart part)
 	{
 		ConfigurableJoint configurableJoint = gameObject.AddJoint<ConfigurableJoint>();
-		configurableJoint.connectedBody = part.rigidbody;
+		configurableJoint.connectedBody = part.CachedRigidbody;
 		configurableJoint.angularXMotion = ConfigurableJointMotion.Locked;
 		configurableJoint.angularYMotion = ConfigurableJointMotion.Locked;
 		configurableJoint.angularZMotion = ConfigurableJointMotion.Locked;
@@ -85,7 +85,7 @@ public class Spring : BasePart
 		linearLimit.limit = 0.1f;
 		linearLimit.bounciness = 1f;
 		configurableJoint.linearLimit = linearLimit;
-		m_connectedBody = part.rigidbody;
+		m_connectedBody = part.CachedRigidbody;
 		m_localConnectionPoint = new Vector3(0f, 0.5f, 0f);
 		m_remoteConnectionPoint = part.transform.InverseTransformPoint(transform.position - 0.5f * transform.up);
 		joint = configurableJoint;

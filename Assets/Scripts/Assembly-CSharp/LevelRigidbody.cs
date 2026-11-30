@@ -29,7 +29,7 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 		}
 		SaveState();
 		LoadState();
-		rigidbody.isKinematic = freezeOnEnd;
+		CachedRigidbody.isKinematic = freezeOnEnd;
 	}
 
 	private void OnDestroy()
@@ -58,7 +58,7 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 	{
 		m_originalPosition = transform.localPosition;
 		m_originalRotation = transform.localRotation;
-		m_originalIsKinematic = rigidbody.isKinematic;
+		m_originalIsKinematic = CachedRigidbody.isKinematic;
 		if (m_hingeJoint)
 		{
 			if (m_originalHingeJointValues == null)
@@ -104,7 +104,7 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 	private void EndLevel()
 	{
 		LoadState();
-		rigidbody.isKinematic = freezeOnEnd;
+		CachedRigidbody.isKinematic = freezeOnEnd;
 	}
 
 	private void ResetRigidbody()
@@ -113,11 +113,11 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 		{
 			return;
 		}
-		rigidbody.Sleep();
-		rigidbody.isKinematic = m_originalIsKinematic;
+		CachedRigidbody.Sleep();
+		CachedRigidbody.isKinematic = m_originalIsKinematic;
 		if (!m_originalIsKinematic)
 		{
-			rigidbody.WakeUp();
+			CachedRigidbody.WakeUp();
 		}
 		m_broken = false;
 	}
@@ -125,11 +125,11 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 	private void ResetTransform()
 	{
 		m_transform = (m_transform ?? transform);
-		bool isKinematic = rigidbody.isKinematic;
-		rigidbody.isKinematic = true;
+		bool isKinematic = CachedRigidbody.isKinematic;
+		CachedRigidbody.isKinematic = true;
 		m_transform.localPosition = m_originalPosition;
 		m_transform.localRotation = m_originalRotation;
-		rigidbody.isKinematic = isKinematic;
+		CachedRigidbody.isKinematic = isKinematic;
 	}
 
 	private void ResetJoints()
@@ -318,8 +318,8 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 			PlayBreakSFX();
 			// It is about to be teleported away; without this an interpolated body
 			// would be drawn sweeping across the screen for a frame.
-			rigidbody.interpolation = RigidbodyInterpolation.None;
-			rigidbody.isKinematic = true;
+			CachedRigidbody.interpolation = RigidbodyInterpolation.None;
+			CachedRigidbody.isKinematic = true;
 			if (chainReactionBreaking)
 			{
 				Collider[] array = GamePhysics.OverlapSphere(transform.position, 2f);

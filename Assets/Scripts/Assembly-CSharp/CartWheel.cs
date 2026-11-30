@@ -137,7 +137,7 @@ public class CartWheel : BasePart
 
 	private float SpeedInDirection(Vector3 direction)
 	{
-		Vector3 vector = rigidbody.linearVelocity;
+		Vector3 vector = CachedRigidbody.linearVelocity;
 		if (colliderRigidbody)
 		{
 			vector -= colliderRigidbody.linearVelocity;

@@ -102,13 +102,13 @@ public class FanPropeller : BasePropulsion
 		{
 			if (m_isRotor)
 			{
-				rigidbody.angularDamping = 1f;
+				CachedRigidbody.angularDamping = 1f;
 			}
 			return;
 		}
 		if (m_isRotor)
 		{
-			rigidbody.angularDamping = 1000f;
+			CachedRigidbody.angularDamping = 1000f;
 		}
 		Vector3 directionVector = BasePart.GetDirectionVector(m_forceDirection);
 		Vector3 vector = transform.TransformDirection(directionVector);
@@ -126,7 +126,7 @@ public class FanPropeller : BasePropulsion
 		float num3 = 1f;
 		if (m_forceDirection == BasePart.Direction.Left)
 		{
-			float value = Vector3.Dot(rigidbody.linearVelocity, -vector2);
+			float value = Vector3.Dot(CachedRigidbody.linearVelocity, -vector2);
 			float num4 = Mathf.Clamp(value, -2f, 2f);
 			Vector3 position2 = transform.position;
 			position2.z = 0f;
@@ -138,19 +138,19 @@ public class FanPropeller : BasePropulsion
 		}
 		if (m_partType == BasePart.PartType.Rotor && m_enabled)
 		{
-			Vector3 velocity = rigidbody.linearVelocity;
+			Vector3 velocity = CachedRigidbody.linearVelocity;
 			if (velocity.magnitude > m_maximumSpeed && Vector3.Dot(vector2, velocity) > 0f)
 			{
 				float num5 = velocity.magnitude - m_maximumSpeed;
-				rigidbody.AddForceAtPosition(-4f * num5 * num5 * velocity.normalized, position, ForceMode.Force);
+				CachedRigidbody.AddForceAtPosition(-4f * num5 * num5 * velocity.normalized, position, ForceMode.Force);
 			}
 		}
-		rigidbody.AddForceAtPosition(num2 * num3 * vector2, position, ForceMode.Force);
+		CachedRigidbody.AddForceAtPosition(num2 * num3 * vector2, position, ForceMode.Force);
 	}
 
 	private float LimitForceForSpeed(float forceMagnitude, Vector3 forceDir)
 	{
-		Vector3 velocity = rigidbody.linearVelocity;
+		Vector3 velocity = CachedRigidbody.linearVelocity;
 		float num = Vector3.Dot(velocity.normalized, forceDir);
 		if (num > 0f)
 		{

@@ -45,9 +45,9 @@ public class ResourceBarItem : WPFMonoBehaviour
 		{
 			enabledObjects.SetActive(enable);
 		}
-		if (collider != null)
+		if (CachedCollider != null)
 		{
-			collider.enabled = enable;
+			CachedCollider.enabled = enable;
 		}
 		if (show)
 		{

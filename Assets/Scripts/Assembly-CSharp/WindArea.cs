@@ -61,7 +61,7 @@ public class WindArea : MonoBehaviour
 			{
 				if (basePart)
 				{
-					Rigidbody rigidbody = basePart.rigidbody;
+					Rigidbody rigidbody = basePart.CachedRigidbody;
 					if (rigidbody)
 					{
 						rigidbody.AddForce(a * m_windPowerFactor);

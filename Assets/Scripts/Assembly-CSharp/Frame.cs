@@ -18,12 +18,12 @@ public class Frame : BasePart
 		if (m_enclosedPart)
 		{
 			FixedJoint fixedJoint = m_enclosedPart.gameObject.AddJoint<FixedJoint>();
-			fixedJoint.connectedBody = rigidbody;
+			fixedJoint.connectedBody = CachedRigidbody;
 			float breakForce = contraption.GetJointConnectionStrength(GetJointConnectionStrength()) + contraption.GetJointConnectionStrength(m_enclosedPart.GetJointConnectionStrength());
 			fixedJoint.breakForce = breakForce;
 			fixedJoint.enablePreprocessing = false;
 			contraption.AddJointToMap(this, m_enclosedPart, fixedJoint);
-			IgnoreCollisionRecursive(collider, m_enclosedPart.gameObject);
+			IgnoreCollisionRecursive(CachedCollider, m_enclosedPart.gameObject);
 		}
 	}
 

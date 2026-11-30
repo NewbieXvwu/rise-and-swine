@@ -134,11 +134,11 @@ public class MotorWheel : BasePart
 					{
 						if (!lastGearboxState)
 						{
-							wheelBrushSoundStart.volume = 0.4f * (1f - Mathf.Clamp01(rigidbody.linearVelocity.x * 0.1f));
+							wheelBrushSoundStart.volume = 0.4f * (1f - Mathf.Clamp01(CachedRigidbody.linearVelocity.x * 0.1f));
 						}
 						else
 						{
-							wheelBrushSoundStart.volume = 0.4f * (1f - Mathf.Clamp01(-rigidbody.linearVelocity.x * 0.1f));
+							wheelBrushSoundStart.volume = 0.4f * (1f - Mathf.Clamp01(-CachedRigidbody.linearVelocity.x * 0.1f));
 						}
 						wheelBrushSoundStart.Play();
 					}
@@ -151,11 +151,11 @@ public class MotorWheel : BasePart
 					}
 					if (!lastGearboxState)
 					{
-						loopingWheelBrushSound.volume = 0.4f * (1f - Mathf.Clamp01(rigidbody.linearVelocity.x * 0.1f));
+						loopingWheelBrushSound.volume = 0.4f * (1f - Mathf.Clamp01(CachedRigidbody.linearVelocity.x * 0.1f));
 					}
 					else
 					{
-						loopingWheelBrushSound.volume = 0.4f * (1f - Mathf.Clamp01(-rigidbody.linearVelocity.x * 0.1f));
+						loopingWheelBrushSound.volume = 0.4f * (1f - Mathf.Clamp01(-CachedRigidbody.linearVelocity.x * 0.1f));
 					}
 				}
 			}
@@ -247,7 +247,7 @@ public class MotorWheel : BasePart
 				{
 					num3 *= 0.25f + Mathf.Clamp(num, 0f, m_maximumSpeed) / m_maximumSpeed * 0.5f;
 				}
-				rigidbody.AddForceAtPosition(num3 * vector, raycastHit.point, ForceMode.Force);
+				CachedRigidbody.AddForceAtPosition(num3 * vector, raycastHit.point, ForceMode.Force);
 				if (!colliderRigidbody && raycastHit.collider.transform.parent != null)
 				{
 					colliderRigidbody = raycastHit.collider.transform.parent.GetComponent<Rigidbody>();

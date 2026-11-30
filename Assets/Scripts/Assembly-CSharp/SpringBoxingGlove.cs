@@ -45,7 +45,7 @@ public class SpringBoxingGlove : BasePart
 		m_Visualization.transform.localRotation = Quaternion.identity;
 		transform.localRotation = Quaternion.AngleAxis(GetRotationAngle(m_gridRotation), Vector3.forward);
 		base.EnsureRigidbody();
-		rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
+		CachedRigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
 	}
 
 	public override void PrePlaced()
@@ -155,7 +155,7 @@ public class SpringBoxingGlove : BasePart
 		{
 			configurableJoint = m_BoxingGlove.AddJoint<ConfigurableJoint>();
 		}
-		configurableJoint.connectedBody = rigidbody;
+		configurableJoint.connectedBody = CachedRigidbody;
 		configurableJoint.angularXMotion = ConfigurableJointMotion.Locked;
 		configurableJoint.angularYMotion = ConfigurableJointMotion.Locked;
 		configurableJoint.angularZMotion = ConfigurableJointMotion.Locked;
@@ -323,7 +323,7 @@ public class SpringBoxingGlove : BasePart
 				component3.mass = 0.01f;
 			}
 		}
-		if (m_State != SpringBoxingGlove.State.WindedUp && rigidbody && m_BoxingGloveRigidbody)
+		if (m_State != SpringBoxingGlove.State.WindedUp && CachedRigidbody && m_BoxingGloveRigidbody)
 		{
 			Vector3 position = transform.position;
 			Vector3 position2 = m_BoxingGlove.transform.position;
