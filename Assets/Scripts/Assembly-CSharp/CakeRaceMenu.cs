@@ -456,27 +456,18 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		}
 		int wins = CakeRaceMenu.GetLocalSeasonWins(this.rewardSeasonWeek);
 		int rank = CakeRaceMenu.GetLocalWinRank(wins);
-		if (this.rewardSeasonWeek > 0)
-		{
-			// Mark the season before granting anything so a late duplicate
-			// week response cannot reward it twice.
-			GameProgress.SetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, this.rewardSeasonWeek, GameProgress.Location.Local);
-		}
 		if (rank <= 0)
 		{
+			if (this.rewardSeasonWeek > 0)
+			{
+				GameProgress.SetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, this.rewardSeasonWeek, GameProgress.Location.Local);
+			}
 			this.isRewardingPlayer = false;
 			this.TryToShowCupEndAnimation(false);
 			this.TryToUnlockCakeRaceLockScreen();
 			return;
 		}
 		CakeRaceMenu.UpdateSeasonStats(rank);
-		GameObject go = UnityEngine.Object.Instantiate<GameObject>(this.seasonEndDialogPopup, Vector3.zero, Quaternion.identity);
-		go.transform.position += Vector3.back * 20f;
-		this.seasonEndDialog = go.GetComponent<LeaderboardSeasonEndDialog>();
-		this.seasonEndDialog.onClose += delegate()
-		{
-			UnityEngine.Object.Destroy(go);
-		};
 		int currentCupIndex = (int)this.rewardPendingCup;
 		int seasonSnoutCoinReward = CakeRaceMenu.GetSeasonSnoutCoinReward(currentCupIndex, rank);
 		if (seasonSnoutCoinReward > 0)
@@ -486,6 +477,26 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			GameProgress.SetInt("cake_race_coins_won", int3 + seasonSnoutCoinReward, GameProgress.Location.Local);
 		}
 		LootCrateType crateType = CakeRaceMenu.GetSeasonCrateReward(currentCupIndex, rank);
+		if (crateType != LootCrateType.None)
+		{
+			// Grant the chest with the coins. It used to be created only in the
+			// popup's close callback, so quitting on the dialog lost it while the
+			// settled week was already stored. The opener below consumes it.
+			GameProgress.AddLootcrate(crateType, 1);
+		}
+		if (this.rewardSeasonWeek > 0)
+		{
+			// Mark the season only once everything is granted, so a late duplicate
+			// week response cannot reward it twice and a quit cannot lose it.
+			GameProgress.SetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, this.rewardSeasonWeek, GameProgress.Location.Local);
+		}
+		GameObject go = UnityEngine.Object.Instantiate<GameObject>(this.seasonEndDialogPopup, Vector3.zero, Quaternion.identity);
+		go.transform.position += Vector3.back * 20f;
+		this.seasonEndDialog = go.GetComponent<LeaderboardSeasonEndDialog>();
+		this.seasonEndDialog.onClose += delegate()
+		{
+			UnityEngine.Object.Destroy(go);
+		};
 		if (crateType != LootCrateType.None)
 		{
 			this.seasonEndDialog.onClose += delegate()
