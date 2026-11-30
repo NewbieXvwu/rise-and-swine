@@ -203,11 +203,6 @@ public class ComicPlayer : MonoBehaviour
 
     public void Continue()
     {
-        if (this.m_cutsceneType != ComicPlayer.Type.EpisodeStart && this.m_cutsceneType != ComicPlayer.Type.CakeRace && LevelInfo.CanAdUnlockNextLevel(null))
-        {
-            Singleton<GameManager>.Instance.LoadLevelSelection(Singleton<GameManager>.Instance.CurrentEpisode, false);
-            return;
-        }
         switch (this.m_cutsceneType)
         {
             case ComicPlayer.Type.EpisodeStart:

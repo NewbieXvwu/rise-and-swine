@@ -109,6 +109,7 @@ cheat_leaderboard_test
 cheat_leaderboard_test_local_rank
 cup_advance_cheat
 cup_rank_cheat
+double_reward_cooldown_until
 double_reward_start_time
 enum BasePart.PartTier: Common
 enum BasePart.PartTier: Epic
@@ -202,6 +203,8 @@ enum PlayerProgress.ExperienceType: StarBoxCollectedSandbox
 enum PlayerProgress.ExperienceType: UnknownSource
 enum PlayerProgress.ExperienceType: WinCakeRace
 exp_{PlayerProgress.ExperienceType}{}
+extra_coins_cooldown_until
+free_crate_cooldown_until
 leaderboard_opened
 loot_crates_added_to_slots
 loot_crates_unlocked_from_slots

@@ -43139,7 +43139,7 @@ MonoBehaviour:
   methodToCall:
     m_targetObject: {fileID: 390}
     m_targetComponent: FreeCrateAdReward
-    m_methodToInvoke: PlayVideo
+    m_methodToInvoke: ClaimFreeCrate
     m_parameters: []
   messageTargetObject: {fileID: 0}
   targetComponent: 

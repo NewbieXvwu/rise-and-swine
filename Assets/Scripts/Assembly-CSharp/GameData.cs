@@ -235,8 +235,6 @@ public class GameData : ScriptableObject
 
 	public GameObject m_genericButtonPrefab;
 
-	public GameObject m_levelRowUnlockPanel;
-
 	public GameObject m_lockedLevelRowPanel;
 
 	public GameObject m_purchaseProductConfirmDialog;
@@ -249,7 +247,6 @@ public class GameData : ScriptableObject
 
 	public GameObject m_scrapButtonPrefab;
 
-	public GameObject m_snoutCoinAdRewardDialog;
 
 	public GameObject m_starCountInfoPrefab;
 

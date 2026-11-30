@@ -422,9 +422,8 @@ public class GameManager : Singleton<GameManager>
 		bool flag3 = false;
 		bool flag4 = num % 5 == 0;
 		int num2 = num / 5;
-		bool flag5 = GameProgress.IsLevelAdUnlocked(LevelInfo.GetLevelNames(this.CurrentEpisodeIndex)[num2 * 5]);
 		bool flag6 = LevelInfo.IsLevelUnlocked(this.CurrentEpisodeIndex, num2 * 5);
-		if (flag4 && !flag5 && !flag6)
+		if (flag4 && !flag6)
 		{
 			EventManager.Send(new UIEvent(UIEvent.Type.LevelSelection));
 		}
