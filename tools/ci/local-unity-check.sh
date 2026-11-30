@@ -85,7 +85,8 @@ for mode in editor playmode; do
         fi
         passed=0
         : >"$results/$mode.json"
-        while IFS= read -r assembly; do
+        # Read the list on fd 3: the unity commands inside the loop read stdin.
+        while IFS= read -r assembly <&3; do
             if [[ "$assembly" == "*" ]]; then
                 state="$(run_tests --mode "$mode")"
             else
@@ -98,7 +99,7 @@ for mode in editor playmode; do
                 fail "$failed $mode test(s) failed: $(jq -r '[.results[] | select(.status == "Failed")][0].fullName' <<<"$state")"
             fi
             passed=$((passed + $(jq '.summary.passed' <<<"$state")))
-        done <<<"$assemblies"
+        done 3<<<"$assemblies"
         summary="$summary, $passed $mode tests passed"
     fi
 done
