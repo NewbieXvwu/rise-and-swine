@@ -8,8 +8,11 @@ Usage:
 <run-dir> is the --out directory of capture.py (one sub-directory per window
 size). The manifest stores, per size, the run's settings from capture.json and
 a SHA-256 of every image's decoded RGB pixels (so a re-encoded PNG still
-matches). `check` reports images that are missing, extra or different, and
-exits 1 if there are any.
+matches). The run settings include the shots the run was asked for
+("expected") and those it could not take, with the stage it stopped at
+("failed"). `check` reports images that are missing, extra or different and a
+different list of expected shots, and exits 1 if there are any; it also lists
+the shots the manifest's own run could not take.
 
 Needs Pillow.
 """
@@ -75,6 +78,14 @@ def main():
                 problems.append("%s %s: different pixels" % (size, image_id))
         for image_id in sorted(set(actual) - set(expected["images"])):
             problems.append("%s %s: not in the manifest" % (size, image_id))
+        asked = expected["run"].get("expected")
+        run = runs.get(size, {"run": {}})["run"]
+        if asked is not None and run.get("expected") is not None and sorted(asked) != sorted(run["expected"]):
+            problems.append("%s: the run was asked for other shots than the manifest's run" % size)
+        for image_id in sorted(set(asked or []) - set(expected["images"])):
+            # Recorded, not a problem of this check: the manifest's own run
+            # could not take it (see "failed"), and compare.py fails on it.
+            print("note: %s %s: expected but not taken in the manifest's run" % (size, image_id))
     for problem in problems:
         print(problem)
     print("%d problem(s)" % len(problems))
