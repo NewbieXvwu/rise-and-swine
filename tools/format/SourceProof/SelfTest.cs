@@ -262,8 +262,15 @@ internal static class SelfTest
 			+ "if (left <= 0f) goto B; } yield break; B: yield break; } }";
 		const string deltaBreak = "using System; using System.Collections; class C { static float dt; static IEnumerator M(float d, Action<float> f) { "
 			+ "float left = d; for (;;) { yield return null; left -= dt; if (f == null) break; if (left <= 0f) { f(0f); break; } f(left / d); } } }";
+		const string tailGoto = stubs + "enum S { None, Load, Wait } class C { A a; bool b; void M(S s) { switch (s) { case S.None: break; "
+			+ "case S.Load: a.Play(\"load\"); goto L; case S.Wait: if (b) a.Play(\"retry\"); break; default: goto L; } a.Play(\"hide\"); L: b = s == S.Load; } }";
+		const string tailIf = stubs + "enum S { None, Load, Wait } class C { A a; bool b; void M(S s) { switch (s) { case S.None: break; "
+			+ "case S.Load: a.Play(\"load\"); break; case S.Wait: if (b) a.Play(\"retry\"); break; } "
+			+ "if (s == S.None || s == S.Wait) a.Play(\"hide\"); b = s == S.Load; } }";
 		var cases = new (string Name, string Before, string After, string Method, bool Allowed)[]
 		{
+			("a tail shared by two cases written as a check after the switch", tailGoto, tailIf, "C::M", true),
+			("the check after the switch admitting another case", tailGoto, tailIf.Replace("s == S.None || s == S.Wait", "s != S.Load"), "C::M", false),
 			("goto to the shared tail written as break and default", blinkGoto, blinkBreak, "C::M", true),
 			("a dead store of the value a local already has dropped", soundGoto, soundBreak, "C::M", true),
 			("an iterator's two exits merged and a repeated condition evaluated once", deltaGoto, deltaBreak, "C/<M>d__1::MoveNext", true),

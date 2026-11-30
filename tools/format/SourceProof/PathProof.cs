@@ -401,7 +401,7 @@ internal static class PathProof
 			case Code.Brtrue: case Code.Brtrue_S: case Code.Brfalse: case Code.Brfalse_S:
 			{
 				var value = Pop();
-				var condition = value.Condition ?? new Condition($"{value.Text} == 0 (i)", false);
+				var condition = value.Condition ?? new Condition(Equal(value.Text, "0", false), false);
 				if (code is Code.Brfalse or Code.Brfalse_S)
 					condition = condition.Not();
 				branches = Fork(state, condition, index[(Instruction)instruction.Operand], Next());

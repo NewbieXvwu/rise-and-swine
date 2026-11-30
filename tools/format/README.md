@@ -372,8 +372,9 @@ reached three times on one path. Exception handlers and unknown opcodes stop
 the proof with a message.
 
 `SourceProof self-test` shows it accepts a `goto` to a shared tail written
-as `break`/`default`, a dropped store of a value a local already has, and an
+as `break`/`default`, a tail shared by two cases written as a check after the
+switch, a dropped store of a value a local already has, and an
 iterator's two exits merged with a repeated condition evaluated once, and
-rejects a `Random` draw moved before the call it followed or added to one
+rejects such a check admitting another case, a `Random` draw moved before the call it followed or added to one
 path, a case falling into another case's code, a changed comparison, and a
 call dropped from one path.
