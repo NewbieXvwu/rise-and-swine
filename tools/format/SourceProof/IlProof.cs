@@ -16,9 +16,10 @@ namespace SourceProof;
 // not read, so build identity and source paths do not count as differences.
 internal static class IlProof
 {
-	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, bool localNames = false)
+	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, bool localNames = false,
+		List<FormatShared.MemberRename>? memberRenames = null)
 	{
-		var a = Dump(basePath, search, localNames);
+		var a = Dump(basePath, search, localNames, memberRenames);
 		var b = Dump(headPath, search, localNames);
 		if (dumpDir != null)
 		{
@@ -55,13 +56,26 @@ internal static class IlProof
 	[ThreadStatic]
 	private static Dictionary<(string Type, string Field), string>? s_localFields;
 
+	// Set while the base is dumped with member renames: each renamed member,
+	// its accessors, and the name the head should have instead.
+	[ThreadStatic]
+	private static Dictionary<(string Assembly, string Type, string Member), string>? s_memberRenames;
+
 	// With localNames, the fields the compiler names after locals are compared
 	// without those names: locals hoisted into an iterator or async state
 	// machine (`<name>5__2`) and locals captured by a lambda (a display-class
 	// field named like the local). Renaming a local changes those names and
 	// nothing else; every other name, and the fields' order, types and uses,
 	// still has to match.
-	public static List<string> Dump(string path, List<string> search, bool localNames = false)
+	// With memberRenames (the base side of a member rename, H4), every
+	// definition of and reference to a renamed member is written under its
+	// new name: a property with its get_/set_ methods, an event with its
+	// add_/remove_ methods, a field, or every method of that name on the type.
+	// The head is dumped as it is, so the rename is the only difference
+	// allowed; anything else, including a reference the rename missed, stays a
+	// difference.
+	public static List<string> Dump(string path, List<string> search, bool localNames = false,
+		List<FormatShared.MemberRename>? memberRenames = null)
 	{
 		using var resolver = new DefaultAssemblyResolver();
 		foreach (var directory in search)
@@ -69,6 +83,7 @@ internal static class IlProof
 		var parameters = new ReaderParameters { ReadSymbols = false, ReadingMode = ReadingMode.Immediate, AssemblyResolver = resolver };
 		using var assembly = AssemblyDefinition.ReadAssembly(path, parameters);
 		s_localFields = localNames ? LocalFields(assembly.MainModule) : null;
+		s_memberRenames = memberRenames == null ? null : MemberRenames(memberRenames);
 		try
 		{
 			return DumpModule(assembly);
@@ -76,7 +91,46 @@ internal static class IlProof
 		finally
 		{
 			s_localFields = null;
+			s_memberRenames = null;
 		}
+	}
+
+	private static Dictionary<(string, string, string), string> MemberRenames(List<FormatShared.MemberRename> renames)
+	{
+		var map = new Dictionary<(string, string, string), string>();
+		foreach (var rename in renames)
+		{
+			map[(rename.Assembly, rename.Type, rename.Old)] = rename.New;
+			var accessors = rename.Kind switch
+			{
+				'P' => new[] { "get_", "set_" },
+				'E' => new[] { "add_", "remove_", "raise_" },
+				_ => Array.Empty<string>(),
+			};
+			foreach (var prefix in accessors)
+				map[(rename.Assembly, rename.Type, prefix + rename.Old)] = prefix + rename.New;
+		}
+		return map;
+	}
+
+	// A member's name, renamed when the base side of a member rename is
+	// dumped. Types are matched by the assembly they come from and their name
+	// as documentation IDs write it (nested types joined with '.').
+	private static string MemberName(TypeReference declaringType, string name)
+	{
+		if (s_memberRenames == null)
+			return name;
+		var type = declaringType.GetElementType();
+		var scope = type;
+		while (scope.DeclaringType != null)
+			scope = scope.DeclaringType;
+		var assembly = scope.Scope switch
+		{
+			AssemblyNameReference reference => reference.Name,
+			ModuleDefinition module => module.Assembly.Name.Name,
+			_ => "",
+		};
+		return s_memberRenames.TryGetValue((assembly, type.FullName.Replace('/', '.'), name), out var renamed) ? renamed : name;
 	}
 
 	private static Dictionary<(string Type, string Field), string> LocalFields(ModuleDefinition module)
@@ -103,7 +157,7 @@ internal static class IlProof
 	}
 
 	private static string FieldName(TypeReference declaringType, string name) =>
-		s_localFields != null && s_localFields.TryGetValue((declaringType.GetElementType().FullName, name), out var normalized) ? normalized : name;
+		s_localFields != null && s_localFields.TryGetValue((declaringType.GetElementType().FullName, name), out var normalized) ? normalized : MemberName(declaringType, name);
 
 	private static List<string> DumpModule(AssemblyDefinition assembly)
 	{
@@ -159,14 +213,14 @@ internal static class IlProof
 		foreach (var property in type.Properties)
 		{
 			var parameters = string.Join(", ", property.Parameters.Select(p => Name(p.ParameterType)));
-			lines.Add($"  property {property.Attributes} {(property.HasThis ? "instance " : "")}{Name(property.PropertyType)} {property.Name}[{parameters}] "
+			lines.Add($"  property {property.Attributes} {(property.HasThis ? "instance " : "")}{Name(property.PropertyType)} {MemberName(type, property.Name)}[{parameters}] "
 				+ $"get={Short(property.GetMethod)} set={Short(property.SetMethod)} other=[{string.Join(", ", property.OtherMethods.Select(Short))}]"
 				+ (property.HasConstant ? " = " + Value(property.Constant) : ""));
 			AddAttributes(lines, "    ", property);
 		}
 		foreach (var e in type.Events)
 		{
-			lines.Add($"  event {e.Attributes} {Name(e.EventType)} {e.Name} add={Short(e.AddMethod)} remove={Short(e.RemoveMethod)} "
+			lines.Add($"  event {e.Attributes} {Name(e.EventType)} {MemberName(type, e.Name)} add={Short(e.AddMethod)} remove={Short(e.RemoveMethod)} "
 				+ $"raise={Short(e.InvokeMethod)} other=[{string.Join(", ", e.OtherMethods.Select(Short))}]");
 			AddAttributes(lines, "    ", e);
 		}
@@ -260,7 +314,7 @@ internal static class IlProof
 		builder.Append(method.CallingConvention).Append(' ');
 		if (method.HasThis)
 			builder.Append(method.ExplicitThis ? "instance explicit " : "instance ");
-		builder.Append(Name(method.ReturnType)).Append(' ').Append(Name(method.DeclaringType)).Append("::").Append(method.Name);
+		builder.Append(Name(method.ReturnType)).Append(' ').Append(Name(method.DeclaringType)).Append("::").Append(MemberName(method.DeclaringType, method.Name));
 		if (method is GenericInstanceMethod generic)
 			builder.Append('<').Append(string.Join(", ", generic.GenericArguments.Select(Name))).Append('>');
 		else if (method.HasGenericParameters)

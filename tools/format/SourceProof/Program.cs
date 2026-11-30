@@ -4,7 +4,7 @@ namespace SourceProof;
 //
 //   SourceProof tokens --base DIR --head DIR [--inputs SNAPSHOT | --rsp FILE ...] [--define SYMBOLS] [--allow-prefix P ...] [--allow-delegate-assignment] [--allow-local-renames JSON] FILE...
 //   SourceProof keep-only --base DIR --head DIR [--rsp FILE ...] --allow-prefix P ... [--keep FILE:LINE ...] FILE...
-//   SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names]
+//   SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names] [--member-renames JSON]
 //   SourceProof generated --root DIR FILE...
 //   SourceProof symbols --root DIR FILE...
 //   SourceProof self-test
@@ -57,6 +57,7 @@ internal static class Program
 		var allowDelegates = false;
 		List<FormatShared.Rename>? renames = null;
 		var localNames = false;
+		List<FormatShared.MemberRename>? memberRenames = null;
 		string? inputs = null;
 		for (var i = 1; i < args.Length; i++)
 		{
@@ -76,6 +77,7 @@ internal static class Program
 				case "--allow-delegate-assignment": allowDelegates = true; break;
 				case "--allow-local-renames": renames = FormatShared.RenameMapping.Load(Next()); break;
 				case "--local-names": localNames = true; break;
+				case "--member-renames": memberRenames = FormatShared.MemberRenameMapping.Load(Next()); break;
 				case "--inputs": inputs = Next(); break;
 				case "--files-from": files.AddRange(File.ReadAllLines(Next()).Where(l => l.Length > 0)); break;
 				default: files.Add(args[i]); break;
@@ -99,7 +101,7 @@ internal static class Program
 			case "keep-only":
 				return prefixes.Count == 0 ? Usage() : KeepOnly.Run(baseArg, headArg, files, (defines ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries), rsps, prefixes, keep);
 			case "il":
-				return IlProof.Run(baseArg, headArg, dump, search, localNames);
+				return IlProof.Run(baseArg, headArg, dump, search, localNames, memberRenames);
 			default:
 				return Usage();
 		}
@@ -109,7 +111,7 @@ internal static class Program
 	{
 		Console.Error.WriteLine("usage: SourceProof tokens --base DIR --head DIR [--inputs SNAPSHOT | --rsp FILE ...] [--define A;B] [--allow-prefix P ...] [--allow-delegate-assignment] [--allow-local-renames JSON] [--files-from LIST] FILE...");
 		Console.Error.WriteLine("       SourceProof keep-only --base DIR --head DIR [--rsp FILE ...] --allow-prefix P ... [--keep FILE:LINE ...] FILE...");
-		Console.Error.WriteLine("       SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names]");
+		Console.Error.WriteLine("       SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names] [--member-renames JSON]");
 		Console.Error.WriteLine("       SourceProof generated --root DIR [--files-from LIST] FILE...");
 		Console.Error.WriteLine("       SourceProof symbols --root DIR [--files-from LIST] FILE...");
 		Console.Error.WriteLine("       SourceProof self-test");
