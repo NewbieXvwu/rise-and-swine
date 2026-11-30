@@ -64,7 +64,7 @@ summary="compiled"
 # Tests (the test assemblies may not exist yet on older branches).
 # Runs one test request and waits for it; prints the final status JSON.
 run_tests() {
-    unity command test run "$@" --async-tests true "${target[@]}" >/dev/null
+    unity command test run "$@" --timeout 3600 --async-tests true "${target[@]}" >/dev/null
     local state=""
     for _ in $(seq 1 720); do
         sleep 10
@@ -79,9 +79,9 @@ for mode in editor playmode; do
         grep -q '[A-Za-z]' "$results/$mode-list.json"; then
         # Play mode reloads the domain, which drops a synchronous request, so
         # start each run and poll its status. [Explicit] tests are left out.
-        # Each Play mode test assembly runs in its own request, so its own play
-        # session: the strict physics replay needs a fresh native clock and
-        # refuses to run after other tests have advanced it. It goes first.
+        # The physics replays are Edit Mode tests that enter Play mode themselves.
+        # Each Play mode test assembly still runs in its own request, so its own
+        # play session, so no assembly sees another's leftover state.
         if [[ "$mode" == playmode ]]; then
             assemblies="$(jq -rs 'map(select(.Explicit | not) | .Assembly) | unique | sort_by(if test("PhysicsReplay") then 0 else 1 end) | .[]' "$results/$mode-list.json")"
         else
