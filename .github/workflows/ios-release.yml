@@ -17,13 +17,18 @@ on:
 permissions:
   contents: read
 
-# A newer run supersedes this workflow's older run, waiting or running: only
-# the latest main needs a release. A cancelled build still returns its Unity
-# license (if: always()). The build job also joins the shared license group;
-# see linux-unity.yml.
+# A newer run replaces this workflow's run that is still waiting: only the
+# latest main needs a release. A running build is never cancelled. A run
+# after a macOS Release that did not succeed builds nothing, so it gets a
+# group of its own and cannot replace a waiting run that will build. A build
+# cancelled by hand still returns its Unity license (if: always()). The
+# build job also joins the shared license group; see linux-unity.yml.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: >-
+    ${{ (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    && format('{0}-{1}', github.workflow, github.ref)
+    || format('{0}-not-built-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: false
 
 jobs:
   build:
