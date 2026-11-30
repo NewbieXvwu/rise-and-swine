@@ -374,17 +374,6 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		}
 	}
 
-	private IEnumerator WaitPopUpAndShowCupEndAnimation()
-	{
-		WaitForSeconds wfs = new WaitForSeconds(0.1f);
-		while (this.lootCrateSlots.IsPopUpOpen())
-		{
-			yield return wfs;
-		}
-		this.TryToShowCupEndAnimation(true);
-		yield break;
-	}
-
 	private void TryToUnlockCakeRaceLockScreen()
 	{
 		bool locked = true;
@@ -438,9 +427,11 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		this.rewardSeasonWeek = recordedWeek;
 		if (!GameProgress.HasKey(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, GameProgress.Location.Local, null))
 		{
+			// A first season has no cup saved yet. Pin the default cup so the
+			// reward tiers and the cup animation have one, then pay the week out
+			// like any other.
 			GameProgress.SetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local);
-			base.StartCoroutine(this.WaitPopUpAndShowCupEndAnimation());
-			return;
+			GameProgress.SetBool(CakeRaceMenu.GAMEPROGRESS_SHOW_CUP_ANIMATION, true, GameProgress.Location.Local);
 		}
 		this.RewardCupPlayer(CakeRaceMenu.GetCurrentLeaderboardCup());
 	}
