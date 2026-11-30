@@ -11,13 +11,9 @@ public class BuildConfiguration
 
 	public bool EnableTrialModeSimulation { get; set; }
 
-	public string SkynestBackend { get; set; }
-
 	public string SvnRevision { get; set; }
 
 	public string ApplicationVersion { get; set; }
-
-	public string CustomerId { get; set; }
 
 	public bool BuildTypeChina { get; set; }
 
