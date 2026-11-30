@@ -40,6 +40,10 @@ git -C "$project" checkout --quiet --detach "$head"
 target=(--project-path "$project" --no-banner)
 unity status --until-ready "${target[@]}" >/dev/null || fail "No Editor is running for the integration worktree"
 unity command editor set_auto_tick --enabled true "${target[@]}" >/dev/null
+# Keep the game's sound out of the maintainer's speakers. This mutes only the
+# Editor's master output; AudioSource state, which some game logic reads, is
+# unchanged.
+unity command script eval 'UnityEditor.EditorUtility.audioMasterMute = true; return "ok";' "${target[@]}" >/dev/null
 
 # A batch-mode Editor does not notice Packages/manifest.json changes by
 # itself, so resolve packages before compiling.
