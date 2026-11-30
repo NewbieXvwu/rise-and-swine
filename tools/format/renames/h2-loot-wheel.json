@@ -1,0 +1,380 @@
+[
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootRewardElement.cs",
+    "member": "LootRewardElement.OnOpenStart()",
+    "old": "lootCrateButton",
+    "new": "openingButton",
+    "line": 102
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootRewardElement.cs",
+    "member": "LootRewardElement.InitElement(LootCrateButton)",
+    "old": "lootCrateButton",
+    "new": "subscribedButton",
+    "line": 111
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.TotalRewards.get",
+    "old": "num",
+    "new": "totalRewards",
+    "line": 12
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.RewardsLeft.get",
+    "old": "num",
+    "new": "rewardsLeft",
+    "line": 25
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.OnDestroy()",
+    "old": "lootWheelRewards",
+    "new": "wheelRewards",
+    "line": 77
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.ForceReInit()",
+    "old": "lootWheelRewards",
+    "new": "wheelRewards",
+    "line": 91
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.Initialize()",
+    "old": "array",
+    "new": "slotRewards",
+    "line": 100
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.InstantiateRewardImage(Transform,LootWheelRewards.LootWheelReward)",
+    "old": "gameObject",
+    "new": "label",
+    "line": 153
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.InstantiateRewardImage(Transform,LootWheelRewards.LootWheelReward)",
+    "old": "gameObject2",
+    "new": "rewardObject",
+    "line": 155
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.InstantiateRewardImage(Transform,LootWheelRewards.LootWheelReward)",
+    "old": "gameObject3",
+    "new": "amountLabel",
+    "line": 164
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.InstantiateRewardImage(Transform,LootWheelRewards.LootWheelReward)",
+    "old": "componentsInChildren",
+    "new": "textMeshes",
+    "line": 169
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.Spin()",
+    "old": "target",
+    "new": "rewardSlot",
+    "line": 199
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.GetRewardSlot(int)",
+    "old": "num",
+    "new": "totalWeight",
+    "line": 234
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.GetRewardSlot(int)",
+    "old": "num2",
+    "new": "roll",
+    "line": 243
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.GetRewardSlot(int)",
+    "old": "num3",
+    "new": "accumulatedWeight",
+    "line": 244
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.RewardDesserts(int)",
+    "old": "index",
+    "new": "dessertIndex",
+    "line": 306
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.ShowRewardRoutine(WheelSlot,int,LootWheelRewards.RewardType,Action)",
+    "old": "copy",
+    "new": "rewardImage",
+    "line": 346
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.ShowRewardRoutine(WheelSlot,int,LootWheelRewards.RewardType,Action)",
+    "old": "bgType",
+    "new": "backgroundType",
+    "line": 347
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.SetSpinText(int)",
+    "old": "flag",
+    "new": "isFreeSpin",
+    "line": 391
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.CalculateSpinPrice(int)",
+    "old": "num",
+    "new": "priceStep",
+    "line": 406
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.CalculateSpinPrice(int)",
+    "old": "num2",
+    "new": "basePrice",
+    "line": 407
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.CalculateSpinPrice(int)",
+    "old": "num3",
+    "new": "price",
+    "line": 408
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.SetStarEnabled(Transform,bool,Action)",
+    "old": "componentInChildren",
+    "new": "starAnimation",
+    "line": 477
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.SetSortingLayer(GameObject,string)",
+    "old": "componentsInChildren",
+    "new": "renderers",
+    "line": 498
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.SetOrderInLayer(GameObject,int)",
+    "old": "componentsInChildren",
+    "new": "renderers",
+    "line": 507
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.WheelSlot.Probability.get",
+    "old": "num",
+    "new": "totalProbability",
+    "line": 708
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.WheelSlot.InitReward(LootWheelRewards)",
+    "old": "num",
+    "new": "valueRatio",
+    "line": 770
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.WheelSlot.InitReward(LootWheelRewards)",
+    "old": "componentsInChildren",
+    "new": "countTexts",
+    "line": 775
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.WheelSlot.CheckDuplicateParts()",
+    "old": "config",
+    "new": "salvageConfig",
+    "line": 822
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.WheelSlot.CheckDuplicateParts()",
+    "old": "amount",
+    "new": "salvageAmount",
+    "line": 827
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.WheelSlot.CreatePowerupIcon(LootCrateRewards.Powerup)",
+    "old": "component",
+    "new": "sprite",
+    "line": 839
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.WheelSlot.CreatePowerupIcon(LootCrateRewards.Powerup)",
+    "old": "text",
+    "new": "spriteId",
+    "line": 844
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheel.cs",
+    "member": "LootWheel.WheelSlot.CreatePowerupIcon(LootCrateRewards.Powerup)",
+    "old": "instance",
+    "new": "spriteDatabase",
+    "line": 865
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheelPopup.cs",
+    "member": "LootWheelPopup.SpinButtonText.set",
+    "old": "componentsInChildren",
+    "new": "textMeshes",
+    "line": 23
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheelPopup.cs",
+    "member": "LootWheelPopup.Awake()",
+    "old": "componentsInChildren",
+    "new": "renderers",
+    "line": 75
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheelPopup.cs",
+    "member": "LootWheelPopup.RefreshSpinButtonTranslation()",
+    "old": "componentsInChildren",
+    "new": "locales",
+    "line": 132
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheelRewardingRoutine.cs",
+    "member": "LootWheelRewardingRoutine.CreateParticles(GameObject,Vector3,Transform)",
+    "old": "gameObject",
+    "new": "particle",
+    "line": 60
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheelRewardingRoutine.cs",
+    "member": "LootWheelRewardingRoutine.CreateParticles(GameObject,Vector3,Transform)",
+    "old": "position",
+    "new": "worldPosition",
+    "line": 64
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheelRewardingRoutine.cs",
+    "member": "LootWheelRewardingRoutine.CreateParticles(GameObject,Vector3,Transform)",
+    "old": "localPosition",
+    "new": "particleLocalPosition",
+    "line": 67
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheelRewardingRoutine.cs",
+    "member": "LootWheelRewardingRoutine.ConstructIcon(GameObject,BackgroundType,int)",
+    "old": "gameObject",
+    "new": "background",
+    "line": 146
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheelRewardingRoutine.cs",
+    "member": "LootWheelRewardingRoutine.ConstructIcon(GameObject,BackgroundType,int)",
+    "old": "transform",
+    "new": "label",
+    "line": 154
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheelRewardingRoutine.cs",
+    "member": "LootWheelRewardingRoutine.ConstructIcon(GameObject,BackgroundType,int)",
+    "old": "transform2",
+    "new": "textContainer",
+    "line": 155
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheelRewardingRoutine.cs",
+    "member": "LootWheelRewardingRoutine.ConstructIcon(GameObject,BackgroundType,int)",
+    "old": "componentsInChildren",
+    "new": "textMeshes",
+    "line": 158
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheelRewardingRoutine.cs",
+    "member": "LootWheelRewardingRoutine.OnAnimationEvent(Spine.AnimationState,int,Spine.Event)",
+    "old": "name",
+    "new": "eventName",
+    "line": 198
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheelRewards.cs",
+    "member": "LootWheelRewards..ctor()",
+    "old": "instance",
+    "new": "configManager",
+    "line": 13
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheelRewards.cs",
+    "member": "LootWheelRewards.Initialize()",
+    "old": "instance",
+    "new": "configManager",
+    "line": 68
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheelRewards.cs",
+    "member": "LootWheelRewards.Initialize()",
+    "old": "num",
+    "new": "prizeAmount",
+    "line": 75
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheelRewards.cs",
+    "member": "LootWheelRewards.Initialize()",
+    "old": "num2",
+    "new": "prizeValue",
+    "line": 76
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheelRewards.cs",
+    "member": "LootWheelRewards.Initialize()",
+    "old": "num3",
+    "new": "inversePrizeAmount",
+    "line": 82
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheelRewards.cs",
+    "member": "LootWheelRewards.Initialize()",
+    "old": "num4",
+    "new": "inversePrizeValue",
+    "line": 83
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheelRewards.cs",
+    "member": "LootWheelRewards.Initialize()",
+    "old": "config",
+    "new": "spinPriceConfig",
+    "line": 94
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheelSpinner.cs",
+    "member": "LootWheelSpinner.Spin(LootWheel.WheelSlot,float,float,float,float,Action)",
+    "old": "num",
+    "new": "slotSpan",
+    "line": 40
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheelSpinner.cs",
+    "member": "LootWheelSpinner.Spin(LootWheel.WheelSlot,float,float,float,float,Action)",
+    "old": "num2",
+    "new": "offset",
+    "line": 45
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LootWheelSpinner.cs",
+    "member": "LootWheelSpinner.FindVelocity(float,float,float,float,out float,out int)",
+    "old": "num",
+    "new": "angularDistance",
+    "line": 109
+  }
+]
