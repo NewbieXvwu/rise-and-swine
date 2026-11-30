@@ -18,3 +18,5 @@ a5aae01ee14f30fbc5f96d6548c3eb792fac6592
 22a139430c02d9304f5580945ff7e298be6aa8ea
 # Write Delegate.Combine and Delegate.Remove assignments as += and -=
 9936eb091fecc5b5f05767f524a449080d8ff53f
+# Rename the audio pilot's decompiler locals (H2)
+5c8a5e2b2dd8d34cd0532527c04588082de5ddc5

@@ -239,6 +239,14 @@ def tool_project_xml(project, sources, ruleset):
     """A copy of a checked-in tool project that compiles the same files from WORK."""
     tree = ElementTree.parse(project)
     root = tree.getroot()
+    # The copy lives in WORK, so items that name files next to the original
+    # (such as a source shared with another tool) must not stay relative.
+    for item in root.iter():
+        include = item.get("Include")
+        if include and not os.path.isabs(include):
+            target = os.path.normpath(os.path.join(os.path.dirname(project), include))
+            if os.path.exists(target):
+                item.set("Include", target)
     group = ElementTree.SubElement(root, "PropertyGroup")
     ElementTree.SubElement(group, "EnableDefaultCompileItems").text = "false"
     if ruleset:
