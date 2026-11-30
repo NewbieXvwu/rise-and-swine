@@ -21,10 +21,10 @@ public class UnlockLootCrateSlotDialog : TextDialog
 	protected override void Awake()
 	{
 		base.Awake();
-		GameObject gameObject = GameObject.Find("CakeRaceTutorial");
-		if (gameObject != null)
+		GameObject tutorialObject = GameObject.Find("CakeRaceTutorial");
+		if (tutorialObject != null)
 		{
-			cakeRaceTutorial = gameObject.GetComponent<CakeRaceTutorial>();
+			cakeRaceTutorial = tutorialObject.GetComponent<CakeRaceTutorial>();
 		}
 	}
 
@@ -53,26 +53,26 @@ public class UnlockLootCrateSlotDialog : TextDialog
 		SnoutCoinPrice = price;
 		if (priceLabel)
 		{
-			TextMesh[] componentsInChildren = priceLabel.gameObject.GetComponentsInChildren<TextMesh>();
-			for (int i = 0; i < componentsInChildren.Length; i++)
+			TextMesh[] textMeshes = priceLabel.gameObject.GetComponentsInChildren<TextMesh>();
+			for (int i = 0; i < textMeshes.Length; i++)
 			{
-				componentsInChildren[i].text = string.Format("[snout] {0}", SnoutCoinPrice);
-				TextMeshSpriteIcons.EnsureSpriteIcon(componentsInChildren[i]);
+				textMeshes[i].text = string.Format("[snout] {0}", SnoutCoinPrice);
+				TextMeshSpriteIcons.EnsureSpriteIcon(textMeshes[i]);
 			}
 		}
-		string formattedTimeFromSeconds = LootCrateSlot.GetFormattedTimeFromSeconds(secondsLeft);
+		string timeText = LootCrateSlot.GetFormattedTimeFromSeconds(secondsLeft);
 		if (timerLabel)
 		{
-			TextMesh[] componentsInChildren2 = timerLabel.gameObject.GetComponentsInChildren<TextMesh>();
-			TextMeshHelper.UpdateTextMeshes(componentsInChildren2, formattedTimeFromSeconds, false);
+			TextMesh[] textMeshes = timerLabel.gameObject.GetComponentsInChildren<TextMesh>();
+			TextMeshHelper.UpdateTextMeshes(textMeshes, timeText, false);
 		}
 		if (unlockNowControls != null)
 		{
-			Transform transform = unlockNowControls.transform.Find("StartUnlockButton/TimeLabel");
-			if (transform != null)
+			Transform timeLabelTransform = unlockNowControls.transform.Find("StartUnlockButton/TimeLabel");
+			if (timeLabelTransform != null)
 			{
-				TextMesh[] componentsInChildren3 = transform.gameObject.GetComponentsInChildren<TextMesh>();
-				TextMeshHelper.UpdateTextMeshes(componentsInChildren3, formattedTimeFromSeconds, false);
+				TextMesh[] textMeshes = timeLabelTransform.gameObject.GetComponentsInChildren<TextMesh>();
+				TextMeshHelper.UpdateTextMeshes(textMeshes, timeText, false);
 			}
 		}
 		if (skeletonAnimation)
@@ -90,32 +90,32 @@ public class UnlockLootCrateSlotDialog : TextDialog
 		{
 			return;
 		}
-		List<Tuple<LootCrateRewards.Reward, BasePart.PartTier>> list = LootCrateRewards.MinimumRewards(lootCrate);
-		for (int i = 0; i < list.Count; i++)
+		List<Tuple<LootCrateRewards.Reward, BasePart.PartTier>> rewards = LootCrateRewards.MinimumRewards(lootCrate);
+		for (int i = 0; i < rewards.Count; i++)
 		{
-			LootCrateRewards.Reward item = list[i].Item1;
-			GameObject original;
-			if (item != LootCrateRewards.Reward.Part)
+			LootCrateRewards.Reward rewardType = rewards[i].Item1;
+			GameObject itemPrefab;
+			if (rewardType != LootCrateRewards.Reward.Part)
 			{
-				original = randomItemPrefab;
+				itemPrefab = randomItemPrefab;
 			}
-			else if (list[i].Item2 == BasePart.PartTier.Common)
+			else if (rewards[i].Item2 == BasePart.PartTier.Common)
 			{
-				original = commonItemPrefab;
+				itemPrefab = commonItemPrefab;
 			}
-			else if (list[i].Item2 == BasePart.PartTier.Rare)
+			else if (rewards[i].Item2 == BasePart.PartTier.Rare)
 			{
-				original = rareItemPrefab;
+				itemPrefab = rareItemPrefab;
 			}
 			else
 			{
-				original = epicItemPrefab;
+				itemPrefab = epicItemPrefab;
 			}
-			GameObject gameObject = Instantiate<GameObject>(original, Vector3.zero, Quaternion.identity);
-			LayerHelper.SetLayer(gameObject, base.gameObject.layer, true);
-			LayerHelper.SetSortingLayer(gameObject, "Popup", true);
-			LayerHelper.SetOrderInLayer(gameObject, 0, true);
-			gameObject.transform.parent = gridLayout.transform;
+			GameObject itemObject = Instantiate<GameObject>(itemPrefab, Vector3.zero, Quaternion.identity);
+			LayerHelper.SetLayer(itemObject, base.gameObject.layer, true);
+			LayerHelper.SetSortingLayer(itemObject, "Popup", true);
+			LayerHelper.SetOrderInLayer(itemObject, 0, true);
+			itemObject.transform.parent = gridLayout.transform;
 		}
 		gridLayout.UpdateLayout();
 	}

@@ -1,0 +1,429 @@
+[
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/AlienCustomizationManager.cs",
+    "member": "AlienCustomizationManager..cctor()",
+    "old": "instance",
+    "new": "configManager",
+    "line": 14
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/AlienCustomizationManager.cs",
+    "member": "AlienCustomizationManager..cctor()",
+    "old": "onHasData",
+    "new": "dataHandler",
+    "line": 15
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/AlienCustomizationManager.cs",
+    "member": "AlienCustomizationManager.Initialize()",
+    "old": "config",
+    "new": "craftOrderConfig",
+    "line": 43
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/AlienCustomizationManager.cs",
+    "member": "AlienCustomizationManager.Initialize()",
+    "old": "b",
+    "new": "partName",
+    "line": 54
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/AlienCustomizationManager.cs",
+    "member": "AlienCustomizationManager.UnlockablesLeft()",
+    "old": "num",
+    "new": "unlockableCount",
+    "line": 88
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CustomSpritePanel.cs",
+    "member": "CustomSpritePanel.UpdatePieces()",
+    "old": "num",
+    "new": "extraWidth",
+    "line": 54
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CustomSpritePanel.cs",
+    "member": "CustomSpritePanel.UpdatePieces()",
+    "old": "num2",
+    "new": "extraHeight",
+    "line": 55
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CustomizationManager.cs",
+    "member": "CustomizationManager.GetUnlockedPartCount(bool,BasePart.PartTier)",
+    "old": "num",
+    "new": "unlockedCount",
+    "line": 115
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CustomizationManager.cs",
+    "member": "CustomizationManager.GetTotalPartCountForTier(BasePart.PartTier)",
+    "old": "num",
+    "new": "tierPartCount",
+    "line": 147
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CustomizationManager.cs",
+    "member": "CustomizationManager.GetAllTierParts(BasePart.PartTier,PartFlags)",
+    "old": "list",
+    "new": "parts",
+    "line": 157
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CustomizationManager.cs",
+    "member": "CustomizationManager.GetCustomParts(BasePart.PartType,BasePart.PartTier,bool)",
+    "old": "list",
+    "new": "parts",
+    "line": 190
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CustomizationManager.cs",
+    "member": "CustomizationManager.GetCustomParts(BasePart.PartType,bool)",
+    "old": "list",
+    "new": "parts",
+    "line": 218
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CustomizationManager.cs",
+    "member": "CustomizationManager.CustomizationCount(BasePart.PartTier,PartFlags)",
+    "old": "num",
+    "new": "count",
+    "line": 243
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CustomizationManager.cs",
+    "member": "CustomizationManager.GetRandomLootCrateRewardPartFromTier(BasePart.PartTier,bool)",
+    "old": "result",
+    "new": "predefinedPart",
+    "line": 263
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CustomizationManager.cs",
+    "member": "CustomizationManager.GetRandomLootCrateRewardPartFromTier(BasePart.PartTier,bool)",
+    "old": "num",
+    "new": "index",
+    "line": 273
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CustomizationManager.cs",
+    "member": "CustomizationManager.GetRandomLootCrateRewardPartFromTier(BasePart.PartTier,bool)",
+    "old": "num2",
+    "new": "startIndex",
+    "line": 274
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CustomizationManager.cs",
+    "member": "CustomizationManager.GetRandomCraftablePartFromTier(BasePart.PartTier,bool)",
+    "old": "result",
+    "new": "predefinedPart",
+    "line": 292
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CustomizationManager.cs",
+    "member": "CustomizationManager.GetRandomCraftablePartFromTier(BasePart.PartTier,bool)",
+    "old": "num",
+    "new": "index",
+    "line": 302
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CustomizationManager.cs",
+    "member": "CustomizationManager.GetRandomCraftablePartFromTier(BasePart.PartTier,bool)",
+    "old": "num2",
+    "new": "startIndex",
+    "line": 303
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CustomizationsFullCheck.cs",
+    "member": "CustomizationsFullCheck.CreateOverride(SkeletonUtilityBone)",
+    "old": "go",
+    "new": "overrideBone",
+    "line": 61
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CustomizePartUI.cs",
+    "member": "CustomizePartUI.InitButtons(PartListing,Action<BasePart.PartType>)",
+    "old": "transform",
+    "new": "closeTransform",
+    "line": 17
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CustomizePartUI.cs",
+    "member": "CustomizePartUI.InitButtons(PartListing,Action<BasePart.PartType>)",
+    "old": "enabled",
+    "new": "isEnabled",
+    "line": 33
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CustomizePartUI.cs",
+    "member": "CustomizePartUI.InitButtons(PartListing,Action<BasePart.PartType>)",
+    "old": "component",
+    "new": "boxCollider",
+    "line": 39
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CustomizePartUI.cs",
+    "member": "CustomizePartUI.InitButtons(PartListing,Action<BasePart.PartType>)",
+    "old": "component2",
+    "new": "button",
+    "line": 43
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CustomizePartWidget.cs",
+    "member": "CustomizePartWidget.IsRaceLevelUnlocked(BasePart.PartType)",
+    "old": "num",
+    "new": "starCount",
+    "line": 141
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.UpdateBestPrices()",
+    "old": "list",
+    "new": "ribbons",
+    "line": 128
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.UpdateBestPrices()",
+    "old": "values",
+    "new": "ribbonConfig",
+    "line": 129
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.UpdateBestPrices()",
+    "old": "array",
+    "new": "pathParts",
+    "line": 136
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.UpdateBestPrices()",
+    "old": "shopRibbon",
+    "new": "ribbon",
+    "line": 142
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.UpdateBestPrices()",
+    "old": "shopRibbon2",
+    "new": "ribbonWithSlash",
+    "line": 151
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.UpdateBestPrices()",
+    "old": "shopRibbon3",
+    "new": "ribbonWithPart",
+    "line": 154
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.UpdateBestPrices()",
+    "old": "num",
+    "new": "ribbonValue",
+    "line": 157
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.SetPriceIndicator(PurchaseInfo,string)",
+    "old": "sale",
+    "new": "saleTransform",
+    "line": 204
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.SetPriceIndicator(PurchaseInfo,string)",
+    "old": "offset",
+    "new": "priceOffset",
+    "line": 209
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.SetPriceIndicator(PurchaseInfo,string)",
+    "old": "purchased",
+    "new": "purchasedIndicator",
+    "line": 210
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.SetPriceIndicator(PurchaseInfo,string)",
+    "old": "hideIfPurchased",
+    "new": "hideIfPurchasedTransform",
+    "line": 211
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.SetPriceIndicator(PurchaseInfo,string)",
+    "old": "infoRenderer",
+    "new": "priceInfoRenderer",
+    "line": 212
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.SetPriceIndicator(PurchaseInfo,string)",
+    "old": "purchasedRenderers",
+    "new": "indicatorRenderers",
+    "line": 215
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.SetPriceIndicator(PurchaseInfo,string)",
+    "old": "button",
+    "new": "priceButton",
+    "line": 239
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.SetPriceIndicator(PurchaseInfo,string)",
+    "old": "texts",
+    "new": "priceTexts",
+    "line": 248
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.ChangeShopPage(string,bool)",
+    "old": "flag",
+    "new": "isPowerUpsPage",
+    "line": 282
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.ChangeShopPage(string,bool)",
+    "old": "flag2",
+    "new": "isPowerUp",
+    "line": 283
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.ChangeShopPage(string,bool)",
+    "old": "flag3",
+    "new": "currentIsPowerUp",
+    "line": 284
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.AddRibbon(ShopRibbon)",
+    "old": "transform",
+    "new": "page",
+    "line": 326
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.AddRibbon(ShopRibbon)",
+    "old": "text",
+    "new": "ribbonName",
+    "line": 331
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.AddRibbon(ShopRibbon)",
+    "old": "original",
+    "new": "ribbonPrefab",
+    "line": 332
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.AddRibbon(ShopRibbon)",
+    "old": "transform2",
+    "new": "existingRibbon",
+    "line": 351
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.AddRibbon(ShopRibbon)",
+    "old": "gameObject",
+    "new": "ribbonObject",
+    "line": 352
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.AddRibbon(ShopRibbon)",
+    "old": "position",
+    "new": "pagePosition",
+    "line": 362
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.UpdatePurchasedCounters()",
+    "old": "transform",
+    "new": "pages",
+    "line": 375
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.UpdatePurchasedCounters()",
+    "old": "num",
+    "new": "childIndex",
+    "line": 376
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.UpdatePurchasedCounters()",
+    "old": "child",
+    "new": "page",
+    "line": 379
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.UpdatePurchasedCounters()",
+    "old": "transform2",
+    "new": "counterText",
+    "line": 380
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.LayoutItems()",
+    "old": "num",
+    "new": "pageWidth",
+    "line": 409
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.OnPageChanged(int,int)",
+    "old": "transform",
+    "new": "pages",
+    "line": 421
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.OnPageChanged(int,int)",
+    "old": "child",
+    "new": "oldPageTransform",
+    "line": 424
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.OnPageChanged(int,int)",
+    "old": "child2",
+    "new": "newPageTransform",
+    "line": 431
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.OnPageChanged(int,int)",
+    "old": "localPosition2",
+    "new": "newPagePosition",
+    "line": 432
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.ShowConfirmationPopup(GameObject,string,string,string,string,string,int,int,Func<bool>,Action)",
+    "old": "gameObject",
+    "new": "popup",
+    "line": 595
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.ShowConfirmationPopup(GameObject,string,string,string,string,string,int,int,Func<bool>,Action)",
+    "old": "shopWasOpen",
+    "new": "wasShopOpen",
+    "line": 610
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Shop.cs",
+    "member": "Shop.MoveTo(Transform,Vector3,Vector3)",
+    "old": "current",
+    "new": "elapsed",
+    "line": 675
+  }
+]

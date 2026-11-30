@@ -11,9 +11,9 @@ public static class AlienCustomizationManager
 		}
 		else
 		{
-			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			Delegate onHasData = instance.OnHasData;
-			instance.OnHasData = (Action)Delegate.Combine(onHasData, new Action(AlienCustomizationManager.Initialize));
+			GameConfigurationManager configManager = Singleton<GameConfigurationManager>.Instance;
+			Delegate dataHandler = configManager.OnHasData;
+			configManager.OnHasData = (Action)Delegate.Combine(dataHandler, new Action(AlienCustomizationManager.Initialize));
 		}
 	}
 
@@ -40,21 +40,21 @@ public static class AlienCustomizationManager
 			return;
 		}
 		AlienCustomizationManager.s_unlockOrder = new List<BasePart>();
-		ConfigData config = Singleton<GameConfigurationManager>.Instance.GetConfig("alien_part_craft_order");
+		ConfigData craftOrderConfig = Singleton<GameConfigurationManager>.Instance.GetConfig("alien_part_craft_order");
 		List<BasePart> allTierParts = CustomizationManager.GetAllTierParts(BasePart.PartTier.Legendary, CustomizationManager.PartFlags.Craftable);
-		if (config == null)
+		if (craftOrderConfig == null)
 		{
 			return;
 		}
-		for (int i = 0; i < config.Count; i++)
+		for (int i = 0; i < craftOrderConfig.Count; i++)
 		{
 			string key = i.ToString();
-			if (config.HasKey(key))
+			if (craftOrderConfig.HasKey(key))
 			{
-				string b = config[key];
+				string partName = craftOrderConfig[key];
 				for (int j = 0; j < allTierParts.Count; j++)
 				{
-					if (allTierParts[j].name == b)
+					if (allTierParts[j].name == partName)
 					{
 						AlienCustomizationManager.s_unlockOrder.Add(allTierParts[j]);
 						break;
@@ -85,7 +85,7 @@ public static class AlienCustomizationManager
 
 	public static int UnlockablesLeft()
 	{
-		int num = 0;
+		int unlockableCount = 0;
 		if (!AlienCustomizationManager.s_initialized)
 		{
 			return 0;
@@ -94,10 +94,10 @@ public static class AlienCustomizationManager
 		{
 			if (!CustomizationManager.IsPartUnlocked(AlienCustomizationManager.s_unlockOrder[i]))
 			{
-				num++;
+				unlockableCount++;
 			}
 		}
-		return num;
+		return unlockableCount;
 	}
 
 	public static int GetPrice()

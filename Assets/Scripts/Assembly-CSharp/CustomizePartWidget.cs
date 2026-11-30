@@ -138,14 +138,14 @@ public class CustomizePartWidget : Widget
 
 	private bool IsRaceLevelUnlocked(BasePart.PartType type)
 	{
-		int num = GameProgress.GetAllStars() + GameProgress.GetRaceLevelUnlockedStars();
+		int starCount = GameProgress.GetAllStars() + GameProgress.GetRaceLevelUnlockedStars();
 		string currentLevelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
 		RaceLevels.LevelUnlockablePartsData levelUnlockableData = WPFMonoBehaviour.gameData.m_raceLevels.GetLevelUnlockableData(currentLevelIdentifier);
 		foreach (RaceLevels.UnlockableTier unlockableTier in levelUnlockableData.m_tiers)
 		{
 			if (unlockableTier.m_part == type)
 			{
-				return num >= unlockableTier.m_starLimit;
+				return starCount >= unlockableTier.m_starLimit;
 			}
 		}
 		return true;

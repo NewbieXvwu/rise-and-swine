@@ -14,8 +14,8 @@ public class FreeLootCrate : MonoBehaviour
 	private void Awake()
 	{
 		Singleton<NetworkManager>.Instance.CheckAccess(new NetworkManager.OnCheckResponseDelegate(OnCheckNetworkResponse));
-		NetworkManager instance = Singleton<NetworkManager>.Instance;
-		instance.OnNetworkChange += new NetworkManager.OnNetworkChangedDelegate(OnNetworkChange);
+		NetworkManager networkManager = Singleton<NetworkManager>.Instance;
+		networkManager.OnNetworkChange += new NetworkManager.OnNetworkChangedDelegate(OnNetworkChange);
 	}
 
 	private void OnEnable()
@@ -32,8 +32,8 @@ public class FreeLootCrate : MonoBehaviour
 	{
 		if (Singleton<NetworkManager>.IsInstantiated())
 		{
-			NetworkManager instance = Singleton<NetworkManager>.Instance;
-			instance.OnNetworkChange -= new NetworkManager.OnNetworkChangedDelegate(OnNetworkChange);
+			NetworkManager networkManager = Singleton<NetworkManager>.Instance;
+			networkManager.OnNetworkChange -= new NetworkManager.OnNetworkChangedDelegate(OnNetworkChange);
 			Singleton<NetworkManager>.Instance.UnsubscribeFromResponse(new NetworkManager.OnCheckResponseDelegate(OnCheckNetworkResponse));
 		}
 	}
@@ -57,17 +57,17 @@ public class FreeLootCrate : MonoBehaviour
 
 	public void GiveReward()
 	{
-		int @int = GameProgress.GetInt(crateID + crateType.ToString(), 0, GameProgress.Location.Local, null);
-		if (@int <= 0)
+		int collectedCount = GameProgress.GetInt(crateID + crateType.ToString(), 0, GameProgress.Location.Local, null);
+		if (collectedCount <= 0)
 		{
-			GameProgress.SetInt(crateID + crateType.ToString(), @int + 1, GameProgress.Location.Local);
+			GameProgress.SetInt(crateID + crateType.ToString(), collectedCount + 1, GameProgress.Location.Local);
 			WorkshopMenu.AnyLootCrateCollected = true;
 			if (FreeLootCrate.OnFreeLootCrateCollected != null)
 			{
 				FreeLootCrate.OnFreeLootCrateCollected();
 			}
-			Camera hudCamera = Singleton<GuiManager>.Instance.FindCamera();
-			LootCrate.SpawnLootCrateOpeningDialog(crateType, 1, hudCamera, null, new LootCrate.AnalyticData(crateID, "free", LootCrate.AdWatched.NotApplicaple));
+			Camera rewardCamera = Singleton<GuiManager>.Instance.FindCamera();
+			LootCrate.SpawnLootCrateOpeningDialog(crateType, 1, rewardCamera, null, new LootCrate.AnalyticData(crateID, "free", LootCrate.AdWatched.NotApplicaple));
 		}
 		gameObject.SetActive(false);
 	}

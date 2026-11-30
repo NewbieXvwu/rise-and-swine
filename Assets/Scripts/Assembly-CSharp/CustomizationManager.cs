@@ -112,14 +112,14 @@ public class CustomizationManager
 
 	public static int GetUnlockedPartCount(bool useTier = false, BasePart.PartTier tier = BasePart.PartTier.Common)
 	{
-		int num = 0;
+		int unlockedCount = 0;
 		if (!useTier)
 		{
-			num = CustomizationManager.cachedUnlockedPartCount;
+			unlockedCount = CustomizationManager.cachedUnlockedPartCount;
 		}
-		if (num < 0 || useTier)
+		if (unlockedCount < 0 || useTier)
 		{
-			num = 0;
+			unlockedCount = 0;
 			List<CustomPartInfo> customParts = WPFMonoBehaviour.gameData.m_customParts;
 			for (int i = 0; i < customParts.Count; i++)
 			{
@@ -129,7 +129,7 @@ public class CustomizationManager
 					{
 						if (CustomizationManager.IsPartUnlocked(customParts[i].PartList[j]) && (!useTier || (useTier && customParts[i].PartList[j].m_partTier == tier)))
 						{
-							num++;
+							unlockedCount++;
 						}
 					}
 				}
@@ -137,31 +137,31 @@ public class CustomizationManager
 		}
 		if (!useTier)
 		{
-			CustomizationManager.cachedUnlockedPartCount = num;
+			CustomizationManager.cachedUnlockedPartCount = unlockedCount;
 		}
-		return num;
+		return unlockedCount;
 	}
 
 	public static int GetTotalPartCountForTier(BasePart.PartTier tier)
 	{
-		int num = CustomizationManager.cachedPartTierCount[(int)tier];
-		if (num < 0)
+		int tierPartCount = CustomizationManager.cachedPartTierCount[(int)tier];
+		if (tierPartCount < 0)
 		{
-			num = CustomizationManager.GetAllTierParts(tier, CustomizationManager.PartFlags.None).Count;
+			tierPartCount = CustomizationManager.GetAllTierParts(tier, CustomizationManager.PartFlags.None).Count;
 		}
-		return num;
+		return tierPartCount;
 	}
 
 	public static List<BasePart> GetAllTierParts(BasePart.PartTier tier, PartFlags flags = CustomizationManager.PartFlags.None)
 	{
-		List<BasePart> list = new List<BasePart>();
+		List<BasePart> parts = new List<BasePart>();
 		if (tier == BasePart.PartTier.Regular)
 		{
 			for (int i = 0; i < WPFMonoBehaviour.gameData.m_parts.Count; i++)
 			{
 				if (flags == CustomizationManager.PartFlags.None)
 				{
-					list.Add(WPFMonoBehaviour.gameData.m_parts[i].GetComponent<BasePart>());
+					parts.Add(WPFMonoBehaviour.gameData.m_parts[i].GetComponent<BasePart>());
 				}
 			}
 		}
@@ -176,18 +176,18 @@ public class CustomizationManager
 					{
 						if (customParts[j].PartList[k].m_partTier == tier && CustomizationManager.HasPartFlags(customParts[j].PartList[k], flags))
 						{
-							list.Add(customParts[j].PartList[k]);
+							parts.Add(customParts[j].PartList[k]);
 						}
 					}
 				}
 			}
 		}
-		return list;
+		return parts;
 	}
 
 	public static List<BasePart> GetCustomParts(BasePart.PartType type, BasePart.PartTier tier, bool onlyLocked = false)
 	{
-		List<BasePart> list = new List<BasePart>();
+		List<BasePart> parts = new List<BasePart>();
 		List<CustomPartInfo> customParts = WPFMonoBehaviour.gameData.m_customParts;
 		for (int i = 0; i < customParts.Count; i++)
 		{
@@ -199,23 +199,23 @@ public class CustomizationManager
 					{
 						if (onlyLocked && !CustomizationManager.IsPartUnlocked(customParts[i].PartList[j]))
 						{
-							list.Add(customParts[i].PartList[j]);
+							parts.Add(customParts[i].PartList[j]);
 						}
 						else if (!onlyLocked)
 						{
-							list.Add(customParts[i].PartList[j]);
+							parts.Add(customParts[i].PartList[j]);
 						}
 					}
 				}
 				break;
 			}
 		}
-		return list;
+		return parts;
 	}
 
 	public static List<BasePart> GetCustomParts(BasePart.PartType type, bool onlyLocked = false)
 	{
-		List<BasePart> list = new List<BasePart>();
+		List<BasePart> parts = new List<BasePart>();
 		List<CustomPartInfo> customParts = WPFMonoBehaviour.gameData.m_customParts;
 		for (int i = 0; i < customParts.Count; i++)
 		{
@@ -225,22 +225,22 @@ public class CustomizationManager
 				{
 					if (onlyLocked && !CustomizationManager.IsPartUnlocked(customParts[i].PartList[j]))
 					{
-						list.Add(customParts[i].PartList[j]);
+						parts.Add(customParts[i].PartList[j]);
 					}
 					else if (!onlyLocked)
 					{
-						list.Add(customParts[i].PartList[j]);
+						parts.Add(customParts[i].PartList[j]);
 					}
 				}
 				break;
 			}
 		}
-		return list;
+		return parts;
 	}
 
 	public static int CustomizationCount(BasePart.PartTier tier, PartFlags flags = CustomizationManager.PartFlags.None)
 	{
-		int num = 0;
+		int count = 0;
 		List<CustomPartInfo> customParts = WPFMonoBehaviour.gameData.m_customParts;
 		for (int i = 0; i < customParts.Count; i++)
 		{
@@ -250,70 +250,70 @@ public class CustomizationManager
 				{
 					if (customParts[i].PartList[j].m_partTier == tier && CustomizationManager.HasPartFlags(customParts[i].PartList[j], flags))
 					{
-						num++;
+						count++;
 					}
 				}
 			}
 		}
-		return num;
+		return count;
 	}
 
 	public static BasePart GetRandomLootCrateRewardPartFromTier(BasePart.PartTier tier, bool onlyLocked = false)
 	{
-		BasePart result;
-		if (!Singleton<PredefinedRewards>.Instance.AllRewardsGiven && Singleton<PredefinedRewards>.Instance.GetReward(tier, out result))
+		BasePart predefinedPart;
+		if (!Singleton<PredefinedRewards>.Instance.AllRewardsGiven && Singleton<PredefinedRewards>.Instance.GetReward(tier, out predefinedPart))
 		{
-			return result;
+			return predefinedPart;
 		}
 		List<BasePart> allTierParts = CustomizationManager.GetAllTierParts(tier, (!onlyLocked) ? CustomizationManager.PartFlags.None : CustomizationManager.PartFlags.Locked);
 		if (allTierParts.Count == 0)
 		{
 			return null;
 		}
-		int num = UnityEngine.Random.Range(0, allTierParts.Count);
-		int num2 = num;
-		while (!allTierParts[num].lootCrateReward)
+		int index = UnityEngine.Random.Range(0, allTierParts.Count);
+		int startIndex = index;
+		while (!allTierParts[index].lootCrateReward)
 		{
-			num++;
-			if (num >= allTierParts.Count)
+			index++;
+			if (index >= allTierParts.Count)
 			{
-				num = 0;
+				index = 0;
 			}
-			if (num2 == num)
+			if (startIndex == index)
 			{
 				return null;
 			}
 		}
-		return allTierParts[num];
+		return allTierParts[index];
 	}
 
 	public static BasePart GetRandomCraftablePartFromTier(BasePart.PartTier tier, bool onlyLocked = false)
 	{
-		BasePart result;
-		if (!Singleton<PredefinedRewards>.Instance.AllRewardsGiven && Singleton<PredefinedRewards>.Instance.GetReward(tier, out result))
+		BasePart predefinedPart;
+		if (!Singleton<PredefinedRewards>.Instance.AllRewardsGiven && Singleton<PredefinedRewards>.Instance.GetReward(tier, out predefinedPart))
 		{
-			return result;
+			return predefinedPart;
 		}
 		List<BasePart> allTierParts = CustomizationManager.GetAllTierParts(tier, (!onlyLocked) ? CustomizationManager.PartFlags.None : CustomizationManager.PartFlags.Locked);
 		if (allTierParts.Count == 0)
 		{
 			return null;
 		}
-		int num = UnityEngine.Random.Range(0, allTierParts.Count);
-		int num2 = num;
-		while (!allTierParts[num].craftable)
+		int index = UnityEngine.Random.Range(0, allTierParts.Count);
+		int startIndex = index;
+		while (!allTierParts[index].craftable)
 		{
-			num++;
-			if (num >= allTierParts.Count)
+			index++;
+			if (index >= allTierParts.Count)
 			{
-				num = 0;
+				index = 0;
 			}
-			if (num2 == num)
+			if (startIndex == index)
 			{
 				return null;
 			}
 		}
-		return allTierParts[num];
+		return allTierParts[index];
 	}
 
 	public static BasePart GetRandomPartFromTier(BasePart.PartTier tier, bool onlyLocked = false)
