@@ -61,7 +61,11 @@ public class RcasRendererFeature : ScriptableRendererFeature
 			return;
 		}
 		ref CameraData cameraData = ref renderingData.cameraData;
-		if (cameraData.cameraType != CameraType.Game || !cameraData.resolveFinalTarget || cameraData.baseCamera != RcasRendererFeature.s_lastBaseCamera)
+		// URP sets baseCamera only while it renders an overlay camera of a
+		// stack; a Base camera drawn on its own (the splash screen, the
+		// cutscenes) leaves it null, and is then its own stack.
+		Camera stackBase = (cameraData.baseCamera != null) ? cameraData.baseCamera : cameraData.camera;
+		if (cameraData.cameraType != CameraType.Game || !cameraData.resolveFinalTarget || stackBase != RcasRendererFeature.s_lastBaseCamera)
 		{
 			return;
 		}
