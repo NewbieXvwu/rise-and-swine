@@ -26,6 +26,14 @@ public class LeaderboardSeasonEndDialog : TextDialog
 		TextMeshHelper.UpdateTextMeshes(this.titleLabel, string.Format(localeParameters.translation, CakeRaceMenu.CurrentCakeRaceWeek() - 1), false);
 	}
 
+	// The settlement can run weeks after the season ended, so the title names the
+	// week that was actually paid out instead of the week before the current one.
+	public void SetSeason(int week)
+	{
+		Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(this.titleLocalizationKey, null);
+		TextMeshHelper.UpdateTextMeshes(this.titleLabel, string.Format(localeParameters.translation, week), false);
+	}
+
 	public void SetLoading(bool loading)
 	{
 		this.isLoading = loading;

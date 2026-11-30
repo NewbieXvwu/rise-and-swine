@@ -517,6 +517,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		GameObject go = UnityEngine.Object.Instantiate<GameObject>(this.seasonEndDialogPopup, Vector3.zero, Quaternion.identity);
 		go.transform.position += Vector3.back * 20f;
 		this.seasonEndDialog = go.GetComponent<LeaderboardSeasonEndDialog>();
+		this.seasonEndDialog.SetSeason(this.rewardSeasonWeek % 100);
 		this.seasonEndDialog.onClose += delegate()
 		{
 			UnityEngine.Object.Destroy(go);
