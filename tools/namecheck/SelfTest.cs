@@ -283,31 +283,31 @@ internal static class SelfTest
 				Restorer(Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/TimeChallenge.cs")),
 				"TimeChallenge.(component) resolves to nothing in ObjectDeserializer");
 
-			var unlockPanel = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/UnlockLevelRowPanel.cs");
+			var tooltip = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/TooltipInfo.cs");
 			Check(
 				fixture,
 				failures,
 				"name a SetMethod target with a string",
-				() => Replace(unlockPanel, "nameof(PayButtonPressed)", "\"PayButtonPressed\""),
-				Restorer(unlockPanel),
-				"SetMethod names its method with \"PayButtonPressed\"; use nameof(...)");
+				() => Replace(tooltip, "nameof(Show)", "\"Show\""),
+				Restorer(tooltip),
+				"SetMethod names its method with \"Show\"; use nameof(...)");
 
 			Check(
 				fixture,
 				failures,
 				"make a SetMethod target private",
-				() => Replace(unlockPanel, "public void PayButtonPressed(", "private void PayButtonPressed("),
-				Restorer(unlockPanel),
-				"SetMethod calls UnlockLevelRowPanel.PayButtonPressed, which is not a public method");
+				() => Replace(tooltip, "public void Show(", "private void Show("),
+				Restorer(tooltip),
+				"SetMethod calls TooltipInfo.Show, which is not a public method");
 
-			var shopPopup = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SnoutCoinShopPopup.cs");
+			var sandboxButton = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SandboxLevelSpecialButton.cs");
 			Check(
 				fixture,
 				failures,
 				"qualify a SetMethod nameof with the wrong class",
-				() => Replace(shopPopup, "nameof(PurchaseInfo.Purchase)", "nameof(Shop.Purchase)"),
-				Restorer(shopPopup),
-				"SetMethod calls Purchase on PurchaseInfo, but nameof names Shop");
+				() => Replace(sandboxButton, "nameof(SandboxSelector.LoadSandboxLevel)", "nameof(TooltipInfo.Show)"),
+				Restorer(sandboxButton),
+				"SetMethod calls Show on SandboxSelector, but nameof names TooltipInfo");
 
 			var contraption = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/ContraptionDataset.cs");
 			Check(
