@@ -25,7 +25,7 @@ Status: proposed
 - 校验：`ElPorkado_Idle` 在 1,127 个采样点、117,608 个顶点上最坏 0.209 px、RMS 0.0280 px；`Wheel_Parent` 的两个剪辑在 1,376 个顶点上最坏 0.0861 px、RMS 0.0108 px。颜色按 1/255 逐通道细化，并在所有非步进采样点与参考比对；Spine 标为 stepped 的段改用 Constant tangent，Shock 槽 4.8666 s 步进在前后各 0.00005 s 通过。离散附件、事件顺序（`Unlock` 1 个事件）和 wheel 的 122 个 transform、4 个 Collider、运动学 Rigidbody 都逐项比对通过。
 - E6：`tools/screenshots/compare.py` 比较 8 张前后截图，0 失败；中位平均差 0.000，最坏 0.034（`wheel_PopUp` 起始帧 0.135% 像素超阈值，最大差 28），tile 三帧完全一致。
 - 严格回放：`PhysicsReplayTests.Strict` 在完整 EditMode 套件（41/41）里通过，84.4 s；单独运行为 89.1 s。
-- 实测 StandaloneOSX 的 LZ4 包：ElPorkado 纯数据（剪辑 + 网格）114,320 B，对照原 `ElPorkado.bytes` 7,312 B（15.6×）；整组 898,896 B（123×）。wheel 纯数据 11,088 B，对照原 `Wheel_Parent.bytes` 1,840 B（6.0×）；整组 10,189,040 B（5,538×，含未转换的 prize 子骨架和贴图依赖）。2× 目标还没有达到，必须先做下面的体积计划。
+- 实测 StandaloneOSX 的 LZ4 包：ElPorkado 纯数据（剪辑 + 网格）114,320 B，对照原 `ElPorkado.bytes` 7,312 B（15.6×）；整组 898,896 B（123×）。wheel 纯数据 11,088 B，对照原 `Wheel_Parent.bytes` 1,840 B（6.0×）；整组 10,189,040 B（5,538×，含未转换的 prize 子骨架和贴图依赖）。2× 目标还没有达到，必须先做下面的体积计划；这张表是在最后的颜色键细化之前测的，新增的键很少，不影响比值和结论。
 - 已知边界：6.7 秒的 tile 剪辑约 6.3 MB（60 Hz、21 根骨、36 个附件；保留步进边界两侧的键后变大），批量转换前还要继续约减和复用；重新烘焙会重新分配 prefab 内部的序列化 fileID，稳定资产 ID 和就地覆盖还没做。试点副本没有接回真实 prefab/scene 的消费者，`TextDialog`、`AnimatedButton`、`LootWheel` 的切换留到下一 PR。加权网格、FFD、draw order 和过渡混合仍未验证。
 
 ## 验收上限（维护者）
