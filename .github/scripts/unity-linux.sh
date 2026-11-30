@@ -184,10 +184,19 @@ case "${1:-}" in
         run_tests "$(editor_for "$(project_version)")" "$PWD" EditMode EditMode "" -buildTarget StandaloneLinux64
         ;;
     playmode)
-        # Every PlayMode test except the physics replays, which need a fresh
-        # Play mode session each (tools/physics-replay/README.md).
-        run_tests "$(editor_for "$(project_version)")" "$PWD" PlayMode PlayMode '^(?!PhysicsReplayTests\.)' \
-            -buildTarget StandaloneLinux64
+        # Every PlayMode test assembly except the physics replays, which need a
+        # fresh Play mode session each (tools/physics-replay/README.md). A
+        # -testFilter cannot leave them out: a regex selects a test when any of
+        # its ancestors (its assembly, its fixture) matches.
+        assemblies="$(find Assets -name '*.asmdef' -print0 | xargs -0 jq -r '
+            select(((.optionalUnityReferences // []) | index("TestAssemblies")) or
+                ((.references // []) | index("UnityEngine.TestRunner")))
+            | select((.includePlatforms // []) | index("Editor") | not)
+            | select(.name != "RiseAndSwine.PhysicsReplayTests") | .name' | sort | paste -sd ';' -)"
+        [[ -n "$assemblies" ]] || { echo "::error::No PlayMode test assemblies besides the physics replays."; exit 1; }
+        echo "PlayMode test assemblies: $assemblies"
+        run_tests "$(editor_for "$(project_version)")" "$PWD" PlayMode PlayMode "" \
+            -assemblyNames "$assemblies" -buildTarget StandaloneLinux64
         ;;
     physics-replay)
         # The strict replay compares against tools/physics-replay/baselines/
