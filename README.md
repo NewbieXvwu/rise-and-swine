@@ -11,6 +11,11 @@ A maintained fork of Bad Piggies 2.3.6, based on [Bad-Piggies-Original](https://
 
 Windows, Linux, Android and Web builds are planned.
 
+## Saves
+
+- **macOS**: `~/Library/Application Support/com.newbiexvwu.riseandswine`, always. Unity would switch to `~/Library/Application Support/NewbieXvwu/Rise and Swine` wherever the Editor has created that folder; the game ignores it, so Editor test progress never replaces a real save.
+- **iPhone and iPad**: the app's Documents folder, shown in the Files app under On My iPhone / iPad › Rise and Swine.
+
 ## Building
 
 1. Install Unity **6000.7.0b11** (the version in `ProjectSettings/ProjectVersion.txt`) with Unity Hub or the [Unity CLI](https://unity.com/), plus the build support module for your platform.

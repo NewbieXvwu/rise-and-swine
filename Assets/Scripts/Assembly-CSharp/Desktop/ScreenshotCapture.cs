@@ -655,7 +655,7 @@ public class ScreenshotCapture : MonoBehaviour
 		}
 		PlayerPrefs.DeleteAll();
 		PlayerPrefs.Save();
-		DirectoryInfo directoryInfo = new DirectoryInfo(Application.persistentDataPath);
+		DirectoryInfo directoryInfo = new DirectoryInfo(WPFPrefs.PersistentDataPath);
 		if (!directoryInfo.Exists)
 		{
 			return;

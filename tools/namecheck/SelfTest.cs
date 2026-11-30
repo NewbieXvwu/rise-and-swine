@@ -167,6 +167,24 @@ internal static class SelfTest
 				"send-messages string \"X\" is new",
 				"send-messages \"X\" has no receiver method anywhere");
 
+			var prefsProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestPrefsProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"add a PlayerPrefs key through a const",
+				() => File.WriteAllText(prefsProbe, "using UnityEngine;\npublic class SelfTestPrefsProbe : MonoBehaviour\n{\n\tprivate const string Key = \"selftest_key\";\n\n\tprivate void Probe()\n\t{\n\t\tPlayerPrefs.SetString(Key, \"x\");\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(prefsProbe),
+				"playerprefs string \"selftest_key\" is new");
+
+			var saveProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestSaveProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"read Application.persistentDataPath directly",
+				() => File.WriteAllText(saveProbe, "using UnityEngine;\npublic class SelfTestSaveProbe : MonoBehaviour\n{\n\t// Application.persistentDataPath in a comment is not code.\n\tprivate string Probe()\n\t{\n\t\treturn UnityEngine.Application\n\t\t\t.persistentDataPath;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(saveProbe),
+				"Assembly-CSharp/SelfTestSaveProbe.cs: Application.persistentDataPath is used directly; use WPFPrefs.PersistentDataPath, which keeps macOS saves in the bundle identifier folder (line 7)");
+
 			var renderingProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestRenderingProbe.cs");
 			Check(
 				fixture,

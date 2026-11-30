@@ -6,17 +6,46 @@ using UnityEngine;
 
 public class WPFPrefs : UnityEngine.Object
 {
+	// The folder every save file lives in. Game code uses this, never
+	// Application.persistentDataPath (tools/namecheck enforces it).
 	internal static string PersistentDataPath
 	{
 		get
 		{
 #if UNITY_EDITOR
 			return PhysicsReplay.ProfilePath ?? Application.persistentDataPath;
+#elif UNITY_STANDALONE_OSX
+			return WPFPrefs.MacSaveDirectory();
 #else
 			return Application.persistentDataPath;
 #endif
 		}
 	}
+
+#if !UNITY_EDITOR && UNITY_STANDALONE_OSX
+	// A macOS player's persistentDataPath is ~/Library/Application Support/
+	// <bundle id>, unless ~/Library/Application Support/<company>/<product>
+	// already exists, which it then prefers. Only the Editor creates that
+	// folder (with its own test progress), so on a machine that has run the
+	// Editor the release build would silently switch to the Editor's save.
+	// Unity confirms the player "will only use this slash-formatted path if it
+	// already exists on the machine":
+	// https://discussions.unity.com/t/macos-application-persistentdatapath-inconsistency-bug-with-a-workaround-fix/1643113/5
+	// Always use the bundle id folder, the path Unity picks on a clean machine.
+	private static string MacSaveDirectory()
+	{
+		if (WPFPrefs.s_macSaveDirectory == null)
+		{
+			string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+			WPFPrefs.s_macSaveDirectory = Path.Combine(home, "Library", "Application Support", Application.identifier);
+			// Unity only creates the folder it chose itself.
+			Directory.CreateDirectory(WPFPrefs.s_macSaveDirectory);
+		}
+		return WPFPrefs.s_macSaveDirectory;
+	}
+
+	private static string s_macSaveDirectory;
+#endif
 
 	public static void WriteGhostPlayerData(string filename, GhostPlayer gp)
 	{
