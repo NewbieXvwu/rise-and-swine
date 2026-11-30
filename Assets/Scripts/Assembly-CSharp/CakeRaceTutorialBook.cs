@@ -10,7 +10,7 @@ public class CakeRaceTutorialBook : TutorialBook
 		{
 			return;
 		}
-		List<GameObject> list = new List<GameObject>();
+		List<GameObject> pages = new List<GameObject>();
 		for (int i = 0; i < CakeRaceMenu.WeeklyTrackIdentifiers.Length; i++)
 		{
 			CakeRaceInfo? cakeRaceInfo;
@@ -18,27 +18,27 @@ public class CakeRaceTutorialBook : TutorialBook
 			{
 				if (cakeRaceInfo.Value.TutorialBookPrefab != null)
 				{
-					GameObject tutorialBookPrefab = cakeRaceInfo.Value.TutorialBookPrefab;
-					GameObject item = m_pages[m_pages.IndexOf(tutorialBookPrefab) + 1];
-					if (!list.Contains(tutorialBookPrefab) && !list.Contains(item))
+					GameObject bookPrefab = cakeRaceInfo.Value.TutorialBookPrefab;
+					GameObject nextPage = m_pages[m_pages.IndexOf(bookPrefab) + 1];
+					if (!pages.Contains(bookPrefab) && !pages.Contains(nextPage))
 					{
-						list.Add(tutorialBookPrefab);
-						list.Add(item);
+						pages.Add(bookPrefab);
+						pages.Add(nextPage);
 					}
 					if (CakeRaceMenu.WinCount <= i)
 					{
-						m_lastOpenedPage = ((list.IndexOf(tutorialBookPrefab) <= m_lastOpenedPage) ? m_lastOpenedPage : list.IndexOf(tutorialBookPrefab));
+						m_lastOpenedPage = ((pages.IndexOf(bookPrefab) <= m_lastOpenedPage) ? m_lastOpenedPage : pages.IndexOf(bookPrefab));
 					}
 					if (CakeRaceMode.CurrentCakeRaceInfo.UniqueIdentifier == CakeRaceMenu.WeeklyTrackIdentifiers[i])
 					{
-						m_currentPage = list.IndexOf(tutorialBookPrefab);
+						m_currentPage = pages.IndexOf(bookPrefab);
 					}
 				}
 			}
 		}
-		if (list.Count >= 2)
+		if (pages.Count >= 2)
 		{
-			m_pages = list;
+			m_pages = pages;
 		}
 		else
 		{

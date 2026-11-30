@@ -5,32 +5,32 @@ public class CakeRaceReplayEntry : MonoBehaviour
 {
 	private void Awake()
 	{
-		Transform transform = base.transform.Find("TrackLabel");
-		if (transform != null)
+		Transform found = base.transform.Find("TrackLabel");
+		if (found != null)
 		{
-			trackLabel = transform.GetComponentsInChildren<TextMesh>();
+			trackLabel = found.GetComponentsInChildren<TextMesh>();
 		}
-		transform = base.transform.Find("ScoreLabel");
-		if (transform != null)
+		found = base.transform.Find("ScoreLabel");
+		if (found != null)
 		{
-			scoreLabel = transform.GetComponentsInChildren<TextMesh>();
+			scoreLabel = found.GetComponentsInChildren<TextMesh>();
 		}
-		transform = base.transform.Find("KingsFavorite/KingsFavoriteActive");
-		if (transform != null)
+		found = base.transform.Find("KingsFavorite/KingsFavoriteActive");
+		if (found != null)
 		{
-			kingsFavoriteIcon = transform.GetComponent<Renderer>();
+			kingsFavoriteIcon = found.GetComponent<Renderer>();
 		}
-		transform = base.transform.Find("CakeGrid");
-		if (transform != null)
+		found = base.transform.Find("CakeGrid");
+		if (found != null)
 		{
 			cakes = new Renderer[5];
 			for (int i = 0; i < 5; i++)
 			{
-				string name = string.Format("Cake{0}", i + 1);
-				Transform transform2 = transform.Find(name);
-				if (transform2 != null)
+				string cakeName = string.Format("Cake{0}", i + 1);
+				Transform cakeTransform = found.Find(cakeName);
+				if (cakeTransform != null)
 				{
-					cakes[i] = transform2.GetComponent<Renderer>();
+					cakes[i] = cakeTransform.GetComponent<Renderer>();
 				}
 			}
 		}
@@ -49,12 +49,12 @@ public class CakeRaceReplayEntry : MonoBehaviour
 			return;
 		}
 		int score = CakeRaceReplay.TotalScore(replay);
-		int num = replay.GetCollectedCakeCount();
+		int collectedCakeCount = replay.GetCollectedCakeCount();
 		if (replay.GetCakeCollectTime(-1) >= 0)
 		{
-			num--;
+			collectedCakeCount--;
 		}
-		SetInfo(track, score, num, replay.HasKingsFavoritePart);
+		SetInfo(track, score, collectedCakeCount, replay.HasKingsFavoritePart);
 	}
 
 	public void SetInfo(int track, int score, int cakeCount, bool kingsFavorite)

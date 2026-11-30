@@ -62,8 +62,8 @@ public class CakeRaceComplete : WPFMonoBehaviour
 	private void OnAnimationEvent(Spine.AnimationState state, int trackIndex, Spine.Event e)
 	{
 		AudioSource audioSource = null;
-		string name = e.Data.Name;
-		switch (name)
+		string eventName = e.Data.Name;
+		switch (eventName)
 		{
 			case "refereePig_fall":
 				audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.refereePigFall;
@@ -91,24 +91,24 @@ public class CakeRaceComplete : WPFMonoBehaviour
 				goto IL_282;
 			case "win_trumpet":
 				{
-					AudioSource[] winTrumpet = WPFMonoBehaviour.gameData.commonAudioCollection.winTrumpet;
-					audioSource = winTrumpet[UnityEngine.Random.Range(0, winTrumpet.Length)];
+					AudioSource[] winTrumpetClips = WPFMonoBehaviour.gameData.commonAudioCollection.winTrumpet;
+					audioSource = winTrumpetClips[UnityEngine.Random.Range(0, winTrumpetClips.Length)];
 					goto IL_282;
 				}
 			case "confetti1":
 				{
-					GameObject gameObject = Instantiate<GameObject>(confettiParticlesPrefab);
-					LayerHelper.SetSortingLayer(gameObject, "Popup", true);
-					LayerHelper.SetLayer(gameObject, base.gameObject.layer, true);
-					gameObject.transform.position = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(new Vector3(0.333333343f, 0f));
+					GameObject confetti = Instantiate<GameObject>(confettiParticlesPrefab);
+					LayerHelper.SetSortingLayer(confetti, "Popup", true);
+					LayerHelper.SetLayer(confetti, base.gameObject.layer, true);
+					confetti.transform.position = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(new Vector3(0.333333343f, 0f));
 					goto IL_282;
 				}
 			case "confetti2":
 				{
-					GameObject gameObject2 = Instantiate<GameObject>(confettiParticlesPrefab);
-					LayerHelper.SetSortingLayer(gameObject2, "Popup", true);
-					LayerHelper.SetLayer(gameObject2, gameObject.layer, true);
-					gameObject2.transform.position = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(new Vector3(0.6666667f, 0f));
+					GameObject confetti = Instantiate<GameObject>(confettiParticlesPrefab);
+					LayerHelper.SetSortingLayer(confetti, "Popup", true);
+					LayerHelper.SetLayer(confetti, gameObject.layer, true);
+					confetti.transform.position = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(new Vector3(0.6666667f, 0f));
 					goto IL_282;
 				}
 		}
@@ -190,19 +190,19 @@ public class CakeRaceComplete : WPFMonoBehaviour
 		scoreAnimation.state.Event -= OnScoreAnimationEvent;
 		int opponentScore = cakeRaceMode.OpponentScore;
 		int currentScore = cakeRaceMode.CurrentScore;
-		float num = maxScore.position.x - minScore.position.x;
-		float num2 = (maxScore.position.x + minScore.position.x) / 2f;
-		float num3;
+		float scoreRange = maxScore.position.x - minScore.position.x;
+		float scoreCenter = (maxScore.position.x + minScore.position.x) / 2f;
+		float scoreOffset;
 		if (cakeRaceMode.OpponentScore > cakeRaceMode.CurrentScore)
 		{
-			num3 = -1f + (float)cakeRaceMode.CurrentScore / (float)cakeRaceMode.OpponentScore;
+			scoreOffset = -1f + (float)cakeRaceMode.CurrentScore / (float)cakeRaceMode.OpponentScore;
 		}
 		else
 		{
-			num3 = 1f - (float)cakeRaceMode.OpponentScore / (float)cakeRaceMode.CurrentScore;
+			scoreOffset = 1f - (float)cakeRaceMode.OpponentScore / (float)cakeRaceMode.CurrentScore;
 		}
 		Vector3 position = scoreSliderOverride.position;
-		position.x = num2 + num / 2f * num3;
+		position.x = scoreCenter + scoreRange / 2f * scoreOffset;
 		scoreSliderOverride.position = position;
 		Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.scoreImpact);
 	}
@@ -213,8 +213,8 @@ public class CakeRaceComplete : WPFMonoBehaviour
 		{
 			return;
 		}
-		GameObject go = LootCrateGraphicSpawner.CreateCrate(CakeRaceMode.CurrentRewardCrate, cakeHolder, new Vector3(0.6f, 0f, -0.2f), Vector3.one * 0.65f, Quaternion.Euler(new Vector3(0f, 0f, -90f)));
-		LayerHelper.SetLayer(go, gameObject.layer, true);
+		GameObject crate = LootCrateGraphicSpawner.CreateCrate(CakeRaceMode.CurrentRewardCrate, cakeHolder, new Vector3(0.6f, 0f, -0.2f), Vector3.one * 0.65f, Quaternion.Euler(new Vector3(0f, 0f, -90f)));
+		LayerHelper.SetLayer(crate, gameObject.layer, true);
 	}
 
 	private void SetScoreLabels(int score, int opponentScore)

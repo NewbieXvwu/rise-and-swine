@@ -28,12 +28,12 @@ public class KingPigFeedButton : Button
 	private void CheckWiggle()
 	{
 		bool @bool = GameProgress.GetBool("ChiefPigExploded", false, GameProgress.Location.Local, null);
-		bool bool2 = GameProgress.GetBool("Kingpig_Visited", false, GameProgress.Location.Local, null);
+		bool kingPigVisited = GameProgress.GetBool("Kingpig_Visited", false, GameProgress.Location.Local, null);
 		if (!Singleton<BuildCustomizationLoader>.Instance.IsChina)
 		{
 			gameObject.SetActive(@bool);
 		}
-		if (!bool2 || (HasDesserts() && KingPigFeedButton.LastDessertCount != KingPigFeedButton.CurrentDessertCount()))
+		if (!kingPigVisited || (HasDesserts() && KingPigFeedButton.LastDessertCount != KingPigFeedButton.CurrentDessertCount()))
 		{
 			Wiggle();
 		}
@@ -53,21 +53,21 @@ public class KingPigFeedButton : Button
 
 	public static int CurrentDessertCount()
 	{
-		int num = 0;
+		int dessertCount = 0;
 		for (int i = 0; i < WPFMonoBehaviour.gameData.m_desserts.Count; i++)
 		{
-			num += GameProgress.DessertCount(WPFMonoBehaviour.gameData.m_desserts[i].name);
+			dessertCount += GameProgress.DessertCount(WPFMonoBehaviour.gameData.m_desserts[i].name);
 		}
-		return num;
+		return dessertCount;
 	}
 
 	private void Wiggle()
 	{
 		if (newTag != null && !wiggling)
 		{
-			GameObject gameObject = Instantiate<GameObject>(newTag);
-			gameObject.transform.parent = transform;
-			gameObject.transform.localPosition = new Vector3(1.1f, 1.1f, -1f);
+			GameObject newTagObject = Instantiate<GameObject>(newTag);
+			newTagObject.transform.parent = transform;
+			newTagObject.transform.localPosition = new Vector3(1.1f, 1.1f, -1f);
 			wiggling = true;
 		}
 	}

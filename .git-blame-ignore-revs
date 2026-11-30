@@ -24,5 +24,7 @@ a5aae01ee14f30fbc5f96d6548c3eb792fac6592
 2e595240fc9811a1ea4855f805413e235a577c8d
 # Rename unclear desktop locals (H2)
 bc96ac0c81c3d9624843c1725d87e7ef2dc7de21
+# Rename decompiler locals in Cake Race (H2)
+1986ccfb61bf9c7285455422ca1ab538093040c4
 # Rename decompiler locals in the daily rewards slice (H2)
 425de57f58633b677e18edf04eb1be2f290de6db

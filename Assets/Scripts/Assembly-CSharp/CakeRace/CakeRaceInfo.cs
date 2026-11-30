@@ -215,11 +215,11 @@ namespace CakeRace
 
 		public override int GetHashCode()
 		{
-			int num = 17;
-			num *= m_episodeIndex * 23;
-			num *= m_levelIndex * 79;
-			num *= m_trackIndex * 773;
-			return num * m_identifier.GetHashCode();
+			int hash = 17;
+			hash *= m_episodeIndex * 23;
+			hash *= m_levelIndex * 79;
+			hash *= m_trackIndex * 773;
+			return hash * m_identifier.GetHashCode();
 		}
 
 		private const int DEFAULT_TIME_LIMIT = 10;
