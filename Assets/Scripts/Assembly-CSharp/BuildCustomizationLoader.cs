@@ -3,27 +3,11 @@ using UnityEngine;
 
 public class BuildCustomizationLoader : Singleton<BuildCustomizationLoader>
 {
-	public string SkynestBackend
-	{
-		get
-		{
-			return this.m_configuration.SkynestBackend;
-		}
-	}
-
 	public bool IsChina
 	{
 		get
 		{
 			return this.m_configuration.BuildTypeChina;
-		}
-	}
-
-	public string CustomerID
-	{
-		get
-		{
-			return this.m_configuration.CustomerId;
 		}
 	}
 
@@ -87,7 +71,8 @@ public class BuildCustomizationLoader : Singleton<BuildCustomizationLoader>
 	{
 		get
 		{
-			return this.m_configuration.CustomerId == "AmazonUlt";
+			// The Odyssey data set is not shipped by this fork.
+			return false;
 		}
 	}
 
