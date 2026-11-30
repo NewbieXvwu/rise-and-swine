@@ -311,12 +311,13 @@ public sealed class AnimationPlaybackParityTests
 		{
 			Assert.AreEqual(legacyEvents[i].Name, modernEvents[i].Name, context + " event name at " + i + "\nlegacy:\n" + EventDump(legacy) + "\nmodern:\n" + EventDump(modern));
 			Assert.AreEqual(legacyEvents[i].EventTime, modernEvents[i].EventTime, 1e-4f, context + " event time at " + i);
+			Assert.AreEqual(legacyEvents[i].Frame, modernEvents[i].Frame, context + " event frame at " + i + "\nlegacy:\n" + EventDump(legacy) + "\nmodern:\n" + EventDump(modern));
 			Assert.AreEqual(legacyEvents[i].StateTime, modernEvents[i].StateTime, stateTolerance, context + " state time at " + i + "\nlegacy:\n" + EventDump(legacy) + "\nmodern:\n" + EventDump(modern));
 		}
 		foreach (EventRecord typed in modern.Events.FindAll(e => e.Name.StartsWith("typed:", StringComparison.Ordinal)))
 		{
 			string name = typed.Name.Substring("typed:".Length);
-			Assert.IsTrue(legacyEvents.Exists(e => e.Name == name && Mathf.Abs(e.EventTime - typed.EventTime) < 1e-4f), context + " typed event " + name);
+			Assert.IsTrue(legacyEvents.Exists(e => e.Name == name && Mathf.Abs(e.EventTime - typed.EventTime) < 1e-4f && e.Frame == typed.Frame), context + " typed event " + name);
 		}
 	}
 
@@ -357,12 +358,10 @@ public sealed class AnimationPlaybackParityTests
 				continue;
 			}
 			Assert.AreEqual(legacyFrame.Playing, modernFrame.Playing, context + " playing at " + modernFrame.Frame);
-			if (legacyByFrame.TryGetValue(modernFrame.Frame - 1, out FrameRecord previous))
+			Assert.AreEqual(legacyFrame.X, modernFrame.X, 0.05f, context + " pose at " + modernFrame.Frame + "\nlegacy:\n" + legacy.Dump() + "\nmodern:\n" + modern.Dump());
+			for (int j = 0; j < modernFrame.Weights.Length; j++)
 			{
-				for (int j = 0; j < modernFrame.Weights.Length; j++)
-				{
-					Assert.AreEqual(previous.Weights[j], modernFrame.Weights[j], 0.03f, context + " weight " + j + " at " + modernFrame.Frame);
-				}
+				Assert.AreEqual(legacyFrame.Weights[j], modernFrame.Weights[j], 0.03f, context + " weight " + j + " at " + modernFrame.Frame);
 			}
 			compared++;
 		}
@@ -605,6 +604,8 @@ public sealed class AnimationPlaybackParityTests
 			yield return null;
 		}
 		AssertEventsMatch(legacy.Trace, modern.Trace, "DynamicCompletion");
+		Assert.Greater(legacy.Trace.Events.FindAll(e => !e.Name.StartsWith("typed:", StringComparison.Ordinal)).Count, 0, "legacy dynamic completion must fire");
+		Assert.Greater(modern.Trace.Events.FindAll(e => !e.Name.StartsWith("typed:", StringComparison.Ordinal)).Count, 0, "modern dynamic completion must fire");
 		Destroy(legacy);
 		Destroy(modern);
 		Time.captureDeltaTime = 0f;
