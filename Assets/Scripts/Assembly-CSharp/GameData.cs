@@ -267,8 +267,6 @@ public class GameData : ScriptableObject
 
 	public GameObject m_getMoreScrapDialog;
 
-	public GameObject m_notificationQueryDialog;
-
 	public DailyChallengeData m_dailyChallengeData;
 
 	public List<GameObject> m_lootCrates;

@@ -534,7 +534,6 @@ MonoBehaviour:
   m_confirmationFailedDialog: {fileID: 1269162224458031, guid: 17be117b9fb259b840c74af9983e634f, type: 3}
   m_customizePartUIPrefab: {fileID: 1935142043968694, guid: 16770286f766b7b34eb75a1769c755ec, type: 3}
   m_getMoreScrapDialog: {fileID: 1895585380210406, guid: 50aaf8e4aca98f934304b6f9232caa7b, type: 3}
-  m_notificationQueryDialog: {fileID: 1539973031625438, guid: e65e0749aa7415b74cd90d5314835a0f, type: 3}
   m_dailyChallengeData: {fileID: 11400000, guid: 6845cf13c5faea9d4b205f8a1966e8ae, type: 2}
   m_lootCrates:
   - {fileID: 1636785991235191, guid: 994728c06b63d1b14240a700a3761ad7, type: 3}

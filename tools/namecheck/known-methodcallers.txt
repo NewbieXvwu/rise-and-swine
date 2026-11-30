@@ -11,9 +11,6 @@
 # error (Button.Awake calls it), and pressing the button throws. Remove a line
 # when the prefab or the method is fixed, or delete the button if players cannot
 # reach it.
-NotificationQueryDialog	AcceptNotifications	missing	no such method on NotificationQueryDialog; pressing the button throws
-NotificationQueryDialog	DeclineNotifications	missing	no such method on NotificationQueryDialog; pressing the button throws
-NotificationQueryDialog	Discard	missing	no such method on NotificationQueryDialog; pressing the button throws
 ConnectToFacebookDialog	Login	missing	no Login method; Facebook login is unreachable from this button
 CustomizePartUI	Close	missing	no Close method on CustomizePartUI
 TooltipInfo	Show	parameters	the prefab stores one forceLimit parameter; Show() takes none and PrepareCall drops it
