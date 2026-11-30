@@ -11,6 +11,7 @@ using UnityEngine.TestTools;
 public sealed class PhysicsReplayTests
 {
 	private const string FailureKey = "RiseAndSwine.PhysicsReplay.Failure";
+	private const string MuteKey = "RiseAndSwine.PhysicsReplay.WasMuted";
 
 	[UnityTest]
 	[Timeout(1_800_000)]
@@ -28,6 +29,11 @@ public sealed class PhysicsReplayTests
 	private static IEnumerator InOwnPlaySession(bool statistical)
 	{
 		SessionState.EraseString(FailureKey);
+		// Thousands of attempts would otherwise play their sounds on the
+		// machine's speakers. Muting the Editor's output leaves AudioSource
+		// state as it is.
+		SessionState.SetBool(MuteKey, EditorUtility.audioMasterMute);
+		EditorUtility.audioMasterMute = true;
 		// Play mode starts from the open scenes; an empty one boots nothing.
 		EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 		yield return new EnterPlayMode();
@@ -44,6 +50,7 @@ public sealed class PhysicsReplayTests
 
 		string failure = SessionState.GetString(FailureKey, string.Empty);
 		SessionState.EraseString(FailureKey);
+		EditorUtility.audioMasterMute = SessionState.GetBool(MuteKey, false);
 		if (failure.Length != 0)
 		{
 			Assert.Fail(failure);
