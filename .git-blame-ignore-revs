@@ -16,3 +16,5 @@ a798b5ecf2cba2e343960f1810547465c8d9a40f
 a5aae01ee14f30fbc5f96d6548c3eb792fac6592
 # Drop redundant base and UnityEngine.Object qualifiers with dotnet format (IDE0002)
 22a139430c02d9304f5580945ff7e298be6aa8ea
+# Write Delegate.Combine and Delegate.Remove assignments as += and -=
+9936eb091fecc5b5f05767f524a449080d8ff53f
