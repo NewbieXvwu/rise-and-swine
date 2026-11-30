@@ -119,7 +119,8 @@ internal static class AnimationChecks
 		foreach (var document in documents)
 		{
 			IEnumerable<string> guids;
-			if (document.ClassId == 111 || (document.ClassId == 114 && IsAnimationPlayback(document, model)))
+			bool playbackOwner = document.ClassId == 114 && IsAnimationPlayback(document, model);
+			if (document.ClassId == 111 || playbackOwner)
 			{
 				// Animation and AnimationPlayback both name their clips in
 				// m_Animation/m_Animations or m_Clip/m_Clips.
@@ -157,9 +158,10 @@ internal static class AnimationChecks
 					{
 						problems.Add($"{relative}: an object plays {clip.Path}, whose event \"{function}\" (line {line}) has no receiver method on its scripts ({string.Join(", ", scripts.Select(s => s.SimpleName))}) (line {document.Line})");
 					}
-					else if (!methods.Any(m => CanReceive(model, m)))
+					else if (!methods.Any(m => CanReceive(model, m, playbackOwner)))
 					{
-						problems.Add($"{relative}: an object plays {clip.Path}, whose event \"{function}\" has no receiver with no parameter or one an animation event can pass (line {document.Line})");
+						string signature = playbackOwner ? "one AnimationPlayback can pass" : "one an animation event can pass";
+						problems.Add($"{relative}: an object plays {clip.Path}, whose event \"{function}\" has no receiver with no parameter or {signature} (line {document.Line})");
 					}
 				}
 			}
@@ -190,7 +192,7 @@ internal static class AnimationChecks
 		return model.TypeForScript(scriptPath)?.FullName == PlaybackType;
 	}
 
-	private static bool CanReceive(CodeModel model, ModelMethod method)
+	private static bool CanReceive(CodeModel model, ModelMethod method, bool playback)
 	{
 		if (method.ParameterTypes.Count == 0)
 		{
@@ -201,6 +203,12 @@ internal static class AnimationChecks
 			return false;
 		}
 		var type = CodeModel.NormalizeTypeName(method.ParameterTypes[0]);
+		if (playback)
+		{
+			// AnimationPlayback.InvokeReceiver tries exactly these two signatures
+			// after the parameterless one; anything else is never called.
+			return type is "AnimationEvent" or "UnityEngine.AnimationEvent" or "PlaybackEvent" or "RiseAndSwine.Modding.PlaybackEvent";
+		}
 		if (EventParameterTypes.Contains(type))
 		{
 			return true;

@@ -190,11 +190,21 @@ namespace RiseAndSwine.Modding
 				return;
 			}
 			bool forward = to > from;
-			float min = Mathf.Min(from, to);
-			float max = Mathf.Max(from, to);
-			int first = Mathf.FloorToInt(from / length);
-			first = forward ? Mathf.Max(0, first) : Mathf.Max(0, first - 1);
-			int last = Mathf.FloorToInt(to / length) + 1;
+			// Reverse can cross several loops in one tick (3.8 s to 0.8 s on
+			// a 1 s clip). Iterate every loop between the endpoints in both
+			// directions; the position test below selects the events.
+			int first = forward
+				? Mathf.FloorToInt(from / length) - 1
+				: Mathf.FloorToInt(to / length) - 1;
+			if (forward && first < 0 && from >= -EventEpsilon)
+			{
+				// from is the primed cursor at -epsilon on the first tick;
+				// loop -1 would map the clip's length event onto time 0.
+				first = 0;
+			}
+			int last = forward
+				? Mathf.FloorToInt(to / length) + 1
+				: Mathf.FloorToInt(from / length) + 1;
 			for (int i = 0; i < events.Length; i++)
 			{
 				AnimationEvent animationEvent = events[i];

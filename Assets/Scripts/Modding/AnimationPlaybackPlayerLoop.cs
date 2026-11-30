@@ -32,6 +32,25 @@ namespace RiseAndSwine.Modding
 			s_Active.Remove(playback);
 		}
 
+		/// <summary>
+		/// A replay harness can snapshot the player loop, let a component install
+		/// this system, and then restore the snapshot, dropping the system while
+		/// the component stays enabled. Update calls this cheap guard (at most
+		/// once a frame) and Play calls Register, so the system comes back.
+		/// </summary>
+		internal static void EnsureInstalled(AnimationPlayback playback)
+		{
+			if (!playback || Time.frameCount == s_LastGuardFrame)
+			{
+				return;
+			}
+			s_LastGuardFrame = Time.frameCount;
+			if (!HasSystem(PlayerLoop.GetCurrentPlayerLoop()))
+			{
+				Register(playback);
+			}
+		}
+
 		private static void Install()
 		{
 			PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
@@ -151,6 +170,7 @@ namespace RiseAndSwine.Modding
 			RemoveFrom(ref loop);
 			PlayerLoop.SetPlayerLoop(loop);
 			s_Installed = false;
+			s_LastGuardFrame = -1;
 		}
 
 		private static void Tick()
@@ -174,6 +194,7 @@ namespace RiseAndSwine.Modding
 		private static void ResetStatics()
 		{
 			s_Installed = false;
+			s_LastGuardFrame = -1;
 			s_Active.Clear();
 			Application.quitting -= Uninstall;
 			Application.quitting += Uninstall;
@@ -201,5 +222,7 @@ namespace RiseAndSwine.Modding
 		private static readonly List<AnimationPlayback> s_Active = new List<AnimationPlayback>();
 
 		private static bool s_Installed;
+
+		private static int s_LastGuardFrame = -1;
 	}
 }

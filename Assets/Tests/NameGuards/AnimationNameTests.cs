@@ -185,6 +185,30 @@ public class AnimationNameTests : NameGuardTest
 	}
 
 	[Test]
+	public void AnimationPlaybackEventCheckRejectsParameterItCannotPass()
+	{
+		GameObject animated = new GameObject("AnimationPlaybackProbe");
+		AnimationClip clip = new AnimationClip();
+		try
+		{
+			animated.AddComponent<AnimationProbe>();
+			AnimationPlayback playback = animated.AddComponent<AnimationPlayback>();
+			playback.enabled = false;
+			AnimationUtility.SetAnimationEvents(clip, new[] { new AnimationEvent { functionName = "ReceiveFloat" } });
+			playback.AddClip(clip, "Probe");
+			List<string> problems = AnimationNameTests.EventProblems(animated, clip).ToList();
+			Assert.That(problems.Count, Is.EqualTo(1), string.Join("\n", problems));
+			StringAssert.Contains("ReceiveFloat", problems[0]);
+			StringAssert.Contains("no method of that name takes", problems[0]);
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(animated);
+			UnityEngine.Object.DestroyImmediate(clip);
+		}
+	}
+
+	[Test]
 	public void AnimationPlaybackCurveCheckFindsRenamedFields()
 	{
 		GameObject animated = new GameObject("AnimationPlaybackProbe");
@@ -306,7 +330,7 @@ public class AnimationNameTests : NameGuardTest
 			{
 				yield return clip.name + " sends event \"" + animationEvent.functionName + "\" at " + animationEvent.time + "s, which no script on the object has";
 			}
-			else if (!named.Any(AnimationNameTests.CanReceiveEvent))
+			else if (!named.Any(method => AnimationNameTests.CanReceiveEvent(method, animated.GetComponent<AnimationPlayback>() != null)))
 			{
 				yield return clip.name + " sends event \"" + animationEvent.functionName + "\", but no method of that name takes no parameter or one an animation event can pass";
 			}
@@ -324,7 +348,7 @@ public class AnimationNameTests : NameGuardTest
 		}
 	}
 
-	private static bool CanReceiveEvent(MethodInfo method)
+	private static bool CanReceiveEvent(MethodInfo method, bool playback)
 	{
 		ParameterInfo[] parameters = method.GetParameters();
 		if (parameters.Length == 0)
@@ -336,6 +360,10 @@ public class AnimationNameTests : NameGuardTest
 			return false;
 		}
 		Type type = parameters[0].ParameterType;
+		if (playback)
+		{
+			return type == typeof(AnimationEvent) || type == typeof(PlaybackEvent);
+		}
 		return AnimationNameTests.EventParameterTypes.Contains(type) || type.IsEnum || typeof(UnityEngine.Object).IsAssignableFrom(type);
 	}
 
