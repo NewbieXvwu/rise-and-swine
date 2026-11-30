@@ -38,6 +38,13 @@ public class ObjectDeserializer
 				if (component == null)
 				{
 					Type componentTypeByName = ComponentHelper.GetComponentTypeByName(text);
+					if (componentTypeByName == null)
+					{
+						// The level data names the component class; a renamed class
+						// is skipped here, so it must not be silent. The name checker
+						// (tools/namecheck) fails on this before it ships.
+						Debug.LogError("ObjectDeserializer: level data for " + obj.name + " names component " + propertyData.name + ", which is not a component type");
+					}
 					component = (componentTypeByName == null) ? null : obj.AddComponent(componentTypeByName);
 					if (component is Joint)
 					{
