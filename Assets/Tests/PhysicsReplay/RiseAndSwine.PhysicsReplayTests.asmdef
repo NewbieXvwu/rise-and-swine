@@ -1,0 +1,4 @@
+{
+  "name": "RiseAndSwine.PhysicsReplayTests",
+  "optionalUnityReferences": ["TestAssemblies"]
+}

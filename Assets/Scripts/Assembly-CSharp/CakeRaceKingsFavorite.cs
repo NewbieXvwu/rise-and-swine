@@ -26,21 +26,19 @@ public class CakeRaceKingsFavorite : Singleton<CakeRaceKingsFavorite>
 
 	private void UpdateRandomPart(int newSeed)
 	{
-		UnityEngine.Random.State state = UnityEngine.Random.state;
 		this.randomSeed = newSeed;
-		UnityEngine.Random.InitState(this.randomSeed);
-		BasePart.PartTier partTier = (BasePart.PartTier)UnityEngine.Random.Range(0, 4);
+		var random = new GameplayRandom(this.randomSeed);
+		BasePart.PartTier partTier = (BasePart.PartTier)random.Range(0, 4);
 		List<BasePart> allTierParts = CustomizationManager.GetAllTierParts(partTier, (partTier != BasePart.PartTier.Regular) ? CustomizationManager.PartFlags.Craftable : CustomizationManager.PartFlags.None);
 		if (allTierParts.Count > 0)
 		{
-			int index = UnityEngine.Random.Range(0, allTierParts.Count);
+			int index = random.Range(0, allTierParts.Count);
 			this.CurrentFavorite = allTierParts[index];
 		}
 		if (this.OnPartAcquired != null)
 		{
 			this.OnPartAcquired();
 		}
-		UnityEngine.Random.state = state;
 	}
 
 	private void FetchRandomSeed()

@@ -102,7 +102,7 @@ public class Balloon : BasePart
 			this.m_springJoint = base.gameObject.AddJoint<SpringJoint>();
 			this.m_springJoint.connectedBody = this.m_connectedPart.rigidbody;
 			base.contraption.AddJointToMap(this, this.m_connectedPart, this.m_springJoint);
-			float maxDistance = UnityEngine.Random.Range(0.8f, 1.2f) * num2 + num3;
+			float maxDistance = base.contraption.GameplayRandom.Range(0.8f, 1.2f) * num2 + num3;
 			this.m_springJoint.minDistance = 0f;
 			this.m_springJoint.maxDistance = maxDistance;
 			this.m_springJoint.anchor = Vector3.up * -0.5f;
@@ -128,7 +128,7 @@ public class Balloon : BasePart
 			this.m_rope.m_pos1Anchor = Vector3.up * -0.5f + 1.1f * Vector3.forward;
 			this.m_rope.m_pos2Transform = this.m_connectedPart.transform;
 			this.m_rope.m_pos2Anchor = this.m_connectedLocalPos + 1.1f * Vector3.forward;
-			base.transform.position = position + UnityEngine.Random.Range(-1f, 1f) * Vector3.forward + UnityEngine.Random.Range(-1f, 1f) * Vector3.right * 0.5f;
+			base.transform.position = position + base.contraption.GameplayRandom.Range(-1f, 1f) * Vector3.forward + base.contraption.GameplayRandom.Range(-1f, 1f) * Vector3.right * 0.5f;
 		}
 	}
 
