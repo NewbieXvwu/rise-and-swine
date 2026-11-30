@@ -105,6 +105,8 @@ cake_race_silver_trophies_won
 cake_race_total_losses
 cake_race_total_wins
 cake_race_track_{}_pb_replay
+cake_race_week_wins
+cake_race_week_wins_week
 cheat_leaderboard_test
 cheat_leaderboard_test_local_rank
 cup_advance_cheat

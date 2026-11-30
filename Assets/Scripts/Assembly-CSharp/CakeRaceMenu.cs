@@ -434,42 +434,10 @@ public class CakeRaceMenu : WPFMonoBehaviour
 	{
 		this.rewardPendingCup = currentLeaderboard;
 		this.isRewardingPlayer = true;
-		Singleton<PlayFabManager>.Instance.Leaderboard.GetLeaderboardAroundPlayer(this.rewardPendingCup, new Action<PlayFabRest.LeaderboardResult>(this.OnRankFetched), new Action<string>(this.OnRankError), true, 1);
+		this.RewardLocalSeasonWins();
 	}
 
-	private void TryToShowCupEndAnimation(bool forceShow = false)
-	{
-		if (forceShow || GameProgress.GetBool("cake_race_show_cup_animation", false, GameProgress.Location.Local, null))
-		{
-			GameProgress.SetBool("cake_race_show_cup_animation", false, GameProgress.Location.Local);
-			this.OpenLeaderboardDialog();
-			this.leaderboardDialog.ShowCupAnimation(GameProgress.GetInt("cake_race_current_cup", (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local, null));
-		}
-	}
-
-	private void OnRankError(string error)
-	{
-		if (!this.CanHandleServerResponse())
-		{
-			return;
-		}
-		this.rewardPendingCup = PlayFabLeaderboard.LowestCup();
-		this.isRewardingPlayer = false;
-		this.TryToUnlockCakeRaceLockScreen();
-	}
-
-	private IEnumerator WaitPopUpAndTryRankReward(PlayFabRest.LeaderboardResult result)
-	{
-		WaitForSeconds wfs = new WaitForSeconds(0.1f);
-		while (this.lootCrateSlots.IsPopUpOpen())
-		{
-			yield return wfs;
-		}
-		this.OnRankFetched(result);
-		yield break;
-	}
-
-	private void OnRankFetched(PlayFabRest.LeaderboardResult result)
+	private void RewardLocalSeasonWins()
 	{
 		if (!this.CanHandleServerResponse())
 		{
@@ -477,64 +445,33 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		}
 		if (this.lootCrateSlots.IsPopUpOpen())
 		{
-			base.StartCoroutine(this.WaitPopUpAndTryRankReward(result));
+			base.StartCoroutine(this.WaitPopUpAndRewardLocalWins());
 			return;
 		}
-		if (result.Leaderboard == null || result.Leaderboard.Count == 0 || result.Leaderboard[0].StatValue <= 0 || result.Leaderboard[0].Position >= 500)
-		{
-			// No valid rank means no reward. Do not fall through to
-			// Leaderboard[0], which used to throw on an empty leaderboard and
-			// leave the reward popup loading forever.
-			this.isRewardingPlayer = false;
-			this.TryToShowCupEndAnimation(false);
-			this.TryToUnlockCakeRaceLockScreen();
-			return;
-		}
-		GameObject go = UnityEngine.Object.Instantiate<GameObject>(this.seasonEndDialogPopup, Vector3.zero, Quaternion.identity);
-		go.transform.position += Vector3.back * 20f;
-		this.seasonEndDialog = go.GetComponent<LeaderboardSeasonEndDialog>();
-		this.seasonEndDialog.SetLoading(true);
-		this.seasonEndDialog.onClose += delegate()
-		{
-			UnityEngine.Object.Destroy(go);
-		};
-		int currentCupIndex = (int)this.rewardPendingCup;
-		int rank = result.Leaderboard[0].Position + 1;
+		int wins = CakeRaceMenu.GetLocalSeasonWins(this.rewardSeasonWeek);
+		int rank = CakeRaceMenu.GetLocalWinRank(wins);
 		if (this.rewardSeasonWeek > 0)
 		{
 			// Mark the season before granting anything so a late duplicate
 			// week response cannot reward it twice.
 			GameProgress.SetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, this.rewardSeasonWeek, GameProgress.Location.Local);
 		}
-		int @int = GameProgress.GetInt("cake_race_highest_rank", 0, GameProgress.Location.Local, null);
-		if (@int <= 0 || rank < @int)
+		if (rank <= 0)
 		{
-			GameProgress.SetInt("cake_race_highest_rank", rank, GameProgress.Location.Local);
+			this.isRewardingPlayer = false;
+			this.TryToShowCupEndAnimation(false);
+			this.TryToUnlockCakeRaceLockScreen();
+			return;
 		}
-		string text = string.Empty;
-		if (rank != 1)
+		CakeRaceMenu.UpdateSeasonStats(rank);
+		GameObject go = UnityEngine.Object.Instantiate<GameObject>(this.seasonEndDialogPopup, Vector3.zero, Quaternion.identity);
+		go.transform.position += Vector3.back * 20f;
+		this.seasonEndDialog = go.GetComponent<LeaderboardSeasonEndDialog>();
+		this.seasonEndDialog.onClose += delegate()
 		{
-			if (rank != 2)
-			{
-				if (rank == 3)
-				{
-					text = "cake_race_bronze_trophies_won";
-				}
-			}
-			else
-			{
-				text = "cake_race_silver_trophies_won";
-			}
-		}
-		else
-		{
-			text = "cake_race_gold_trophies_won";
-		}
-		if (!string.IsNullOrEmpty(text))
-		{
-			int int2 = GameProgress.GetInt(text, 0, GameProgress.Location.Local, null);
-			GameProgress.SetInt(text, int2 + 1, GameProgress.Location.Local);
-		}
+			UnityEngine.Object.Destroy(go);
+		};
+		int currentCupIndex = (int)this.rewardPendingCup;
 		int seasonSnoutCoinReward = CakeRaceMenu.GetSeasonSnoutCoinReward(currentCupIndex, rank);
 		if (seasonSnoutCoinReward > 0)
 		{
@@ -558,10 +495,111 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		this.isRewardingPlayer = false;
 	}
 
+	private IEnumerator WaitPopUpAndRewardLocalWins()
+	{
+		WaitForSeconds wfs = new WaitForSeconds(0.1f);
+		while (this.lootCrateSlots.IsPopUpOpen())
+		{
+			yield return wfs;
+		}
+		this.RewardLocalSeasonWins();
+		yield break;
+	}
+
+	private void TryToShowCupEndAnimation(bool forceShow = false)
+	{
+		if (forceShow || GameProgress.GetBool("cake_race_show_cup_animation", false, GameProgress.Location.Local, null))
+		{
+			GameProgress.SetBool("cake_race_show_cup_animation", false, GameProgress.Location.Local);
+			this.OpenLeaderboardDialog();
+			this.leaderboardDialog.ShowCupAnimation(GameProgress.GetInt("cake_race_current_cup", (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local, null));
+		}
+	}
+
 	private void OnDialogClosed()
 	{
 		this.TryToShowCupEndAnimation(false);
 		this.TryToUnlockCakeRaceLockScreen();
+	}
+
+	// The leaderboard is read-only in this fork, so a local win tally replaces
+	// the server rank for the season reward tiers. The tally resets when the
+	// first win of a new week is recorded.
+	public static void RecordLocalWin()
+	{
+		int week = CakeRaceMenu.CurrentCakeRaceWeek();
+		if (week <= 0)
+		{
+			return;
+		}
+		if (GameProgress.GetInt("cake_race_week_wins_week", 0, GameProgress.Location.Local, null) != week)
+		{
+			GameProgress.SetInt("cake_race_week_wins_week", week, GameProgress.Location.Local);
+			GameProgress.SetInt("cake_race_week_wins", 0, GameProgress.Location.Local);
+		}
+		int wins = GameProgress.GetInt("cake_race_week_wins", 0, GameProgress.Location.Local, null);
+		GameProgress.SetInt("cake_race_week_wins", wins + 1, GameProgress.Location.Local);
+	}
+
+	public static int GetLocalSeasonWins(int week)
+	{
+		if (week <= 0)
+		{
+			return 0;
+		}
+		if (GameProgress.GetInt("cake_race_week_wins_week", 0, GameProgress.Location.Local, null) != week)
+		{
+			return 0;
+		}
+		return GameProgress.GetInt("cake_race_week_wins", 0, GameProgress.Location.Local, null);
+	}
+
+	// Keep the trophy case and best rank in the leaderboard dialog meaningful:
+	// the three reward tiers correspond to the old gold, silver and bronze
+	// ranks. A higher tier never replaces a better best rank.
+	private static void UpdateSeasonStats(int rank)
+	{
+		string trophyKey = null;
+		if (rank == 1)
+		{
+			trophyKey = CakeRaceMenu.GAMEPROGRESS_GOLD_TROPHIES_WON;
+		}
+		else if (rank == 10)
+		{
+			trophyKey = CakeRaceMenu.GAMEPROGRESS_SILVER_TROPHIES_WON;
+		}
+		else if (rank == 50)
+		{
+			trophyKey = CakeRaceMenu.GAMEPROGRESS_BRONZE_TROPHIES_WON;
+		}
+		if (!string.IsNullOrEmpty(trophyKey))
+		{
+			int trophies = GameProgress.GetInt(trophyKey, 0, GameProgress.Location.Local, null);
+			GameProgress.SetInt(trophyKey, trophies + 1, GameProgress.Location.Local);
+		}
+		int highestRank = GameProgress.GetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_HIGHEST_RANK, 0, GameProgress.Location.Local, null);
+		if (highestRank <= 0 || rank < highestRank)
+		{
+			GameProgress.SetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_HIGHEST_RANK, rank, GameProgress.Location.Local);
+		}
+	}
+
+	// Local wins replace the server rank for the season reward tiers.
+	public static int GetLocalWinRank(int wins)
+	{
+		if (wins >= 15)
+		{
+			return 1;
+		}
+		if (wins >= 7)
+		{
+			return 10;
+		}
+		if (wins >= 3)
+		{
+			return 50;
+		}
+		return 0;
 	}
 
 	public static int GetSeasonSnoutCoinReward(int cupIndex, int rank)
