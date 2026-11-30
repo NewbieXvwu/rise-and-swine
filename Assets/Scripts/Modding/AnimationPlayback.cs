@@ -311,6 +311,17 @@ namespace RiseAndSwine.Modding
 			Tick(delta);
 		}
 
+		private void Update()
+		{
+			// Cheap installation guard only; playback evaluation stays in the
+			// legacy animation phase. A replay harness can restore a player-loop
+			// snapshot after this component registered and remove our node.
+			if (m_Clock == PlaybackClock.Normal)
+			{
+				AnimationPlaybackPlayerLoop.EnsureInstalled(this);
+			}
+		}
+
 		private void FixedUpdate()
 		{
 			if (!m_IsEnabled || m_Clock != PlaybackClock.Fixed)
@@ -347,6 +358,10 @@ namespace RiseAndSwine.Modding
 
 		private void PlayState(PlaybackState state, PlaybackStopMode mode)
 		{
+			if (m_Clock == PlaybackClock.Normal)
+			{
+				AnimationPlaybackPlayerLoop.Register(this);
+			}
 			StopScope(mode, state);
 			bool added = AttachTransient(state);
 			bool wasActive = state.IsActive;

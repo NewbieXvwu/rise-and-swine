@@ -403,6 +403,14 @@ internal static class SelfTest
 				Restorer(overlay),
 				"Assets/Prefab/CrossPromotionOverlay.prefab: an object plays Assets/AnimationClip/CrossPromotionOverlayFadeOut.anim, whose event \"DismissDialog\"");
 
+			Check(
+				fixture,
+				failures,
+				"add a parameter an AnimationPlayback cannot pass",
+				() => Replace(overlay, "public void DismissDialog()", "public void DismissDialog(int value)"),
+				Restorer(overlay),
+				"no receiver with no parameter or one AnimationPlayback can pass");
+
 			var animateColor = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/AnimateColor.cs");
 			Check(
 				fixture,

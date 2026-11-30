@@ -185,12 +185,17 @@ namespace RiseAndSwine.Modding
 		{
 			m_Enabled = true;
 			m_Completed = false;
+			// An event subscriber can replay the state from this same tick
+			// (Time = 0; Play(name)); the old cycle's completion must not stop
+			// the new one when the pending events are flushed.
+			PendingComplete = false;
 		}
 
 		internal void Deactivate(bool rewind)
 		{
 			m_Enabled = false;
 			m_Completed = false;
+			PendingComplete = false;
 			StartedFrame = -1;
 			CancelFade();
 			if (rewind)

@@ -6,6 +6,7 @@ using System.Text;
 using NUnit.Framework;
 using RiseAndSwine.Modding;
 using UnityEngine;
+using UnityEngine.LowLevel;
 using UnityEngine.TestTools;
 
 public sealed class AnimationPlaybackParityTests
@@ -581,6 +582,136 @@ public sealed class AnimationPlaybackParityTests
 		Destroy(legacy);
 		Destroy(modern);
 		Time.captureDeltaTime = 0f;
+	}
+
+	[UnityTest]
+	public IEnumerator PlayerLoopRestoreReinstallsAutomaticPlayback()
+	{
+		Time.captureDeltaTime = Delta;
+		AnimationClip clip = MakeClip("clip", false, WrapMode.Once, 10f, 0f, 10f, false);
+		Rig modern = MakeRig("modern", false, clip);
+		modern.Play("clip");
+		for (int i = 0; i < 3; i++)
+		{
+			yield return null;
+		}
+		float before = modern.StateTime("clip");
+		PlayerLoopSystem original = PlayerLoop.GetCurrentPlayerLoop();
+		Assert.IsTrue(HasPlaybackSystem(original), "the playback system must be installed before the snapshot");
+		try
+		{
+			PlayerLoopSystem without = original;
+			RemovePlaybackSystem(ref without);
+			Assert.IsFalse(HasPlaybackSystem(without), "the snapshot must not contain the playback system");
+			PlayerLoop.SetPlayerLoop(without);
+			for (int i = 0; i < 5; i++)
+			{
+				yield return null;
+			}
+			Assert.Greater(modern.StateTime("clip"), before, "automatic playback stopped after the player-loop snapshot was restored");
+		}
+		finally
+		{
+			PlayerLoop.SetPlayerLoop(original);
+			Destroy(modern);
+			Time.captureDeltaTime = 0f;
+		}
+	}
+
+	[UnityTest]
+	public IEnumerator ReverseAcrossSeveralLoopsFiresEveryEvent()
+	{
+		Time.captureDeltaTime = Delta;
+		AnimationClip clip = MakeClip("clip", false, WrapMode.Loop, 1f, 0f, 10f, false);
+		AddEvent(clip, 0f, "zero");
+		Rig modern = MakeRig("modern", false, clip);
+		modern.Play("clip");
+		for (int i = 0; i < 2; i++)
+		{
+			yield return null;
+		}
+		PlaybackState state = modern.Playback["clip"];
+		float oldMaximum = Time.maximumDeltaTime;
+		Time.maximumDeltaTime = 10f;
+		Time.captureDeltaTime = 3f;
+		yield return null;
+		state.Time = 3.8f;
+		state.Speed = -1f;
+		modern.Trace.Events.Clear();
+		yield return null;
+		int hits = modern.Trace.Events.FindAll(evt => evt.Name == "Hit").Count;
+		Assert.AreEqual(3, hits, "3.8 s -> 0.8 s on a 1 s loop must fire the event in loops 3, 2 and 1\n" + modern.Trace.Dump());
+		Time.maximumDeltaTime = oldMaximum;
+		Destroy(modern);
+		Time.captureDeltaTime = 0f;
+	}
+
+	[UnityTest]
+	public IEnumerator ReplayFromLastFrameEventClearsTheCompletionFlag()
+	{
+		Time.captureDeltaTime = Delta;
+		AnimationClip clip = MakeClip("clip", false, WrapMode.Once, 2f, 0f, 10f, false);
+		AddEvent(clip, 2f, "end");
+		Rig modern = MakeRig("modern", false, clip);
+		bool replayed = false;
+		modern.Playback.EventFired += (state, evt) =>
+		{
+			if (!replayed && evt.FunctionName == "Hit")
+			{
+				replayed = true;
+				state.Time = 0f;
+				modern.Playback.Play(state.Name);
+			}
+		};
+		modern.Play("clip");
+		for (int i = 0; i < 130; i++)
+		{
+			yield return null;
+		}
+		Assert.IsTrue(replayed, "the last-frame event must fire");
+		Assert.IsTrue(modern.Playback.IsPlayingClip("clip"), "the replayed state must not be stopped by the previous cycle's completion flag");
+		Destroy(modern);
+		Time.captureDeltaTime = 0f;
+	}
+
+	private static bool HasPlaybackSystem(PlayerLoopSystem loop)
+	{
+		if (loop.type != null && loop.type.FullName == "RiseAndSwine.Modding.AnimationPlaybackPlayerLoop")
+		{
+			return true;
+		}
+		if (loop.subSystemList == null)
+		{
+			return false;
+		}
+		foreach (PlayerLoopSystem child in loop.subSystemList)
+		{
+			if (HasPlaybackSystem(child))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static void RemovePlaybackSystem(ref PlayerLoopSystem loop)
+	{
+		if (loop.subSystemList == null)
+		{
+			return;
+		}
+		var children = new List<PlayerLoopSystem>();
+		foreach (PlayerLoopSystem child in loop.subSystemList)
+		{
+			if (child.type != null && child.type.FullName == "RiseAndSwine.Modding.AnimationPlaybackPlayerLoop")
+			{
+				continue;
+			}
+			PlayerLoopSystem copy = child;
+			RemovePlaybackSystem(ref copy);
+			children.Add(copy);
+		}
+		loop.subSystemList = children.ToArray();
 	}
 
 	[UnityTest]

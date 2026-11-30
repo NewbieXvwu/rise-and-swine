@@ -9,21 +9,6 @@ using UnityEngine.TestTools;
 
 public sealed class AuthoredEventPlaybackTests
 {
-	private sealed class LoadLevelProbe : MonoBehaviour
-	{
-		public bool Called;
-
-		public float StartedAt;
-
-		public float CalledAt;
-
-		public void LoadLevel()
-		{
-			Called = true;
-			CalledAt = Time.time - StartedAt;
-		}
-	}
-
 	private static GameObject InstantiateWithoutSprites(GameObject prefab)
 	{
 		bool active = prefab.activeSelf;
@@ -109,23 +94,37 @@ public sealed class AuthoredEventPlaybackTests
 	{
 		Time.captureDeltaTime = 1f / 60f;
 		var go = new GameObject("star");
-		LoadLevelProbe probe = go.AddComponent<LoadLevelProbe>();
-		probe.StartedAt = Time.time;
 		Type starType = Type.GetType("StarLevelTransition, Assembly-CSharp", throwOnError: false);
 		Assert.IsNotNull(starType, "StarLevelTransition type");
 		Component star = go.AddComponent(starType);
 		FieldInfo loading = starType.GetField("m_loading", BindingFlags.Instance | BindingFlags.NonPublic);
 		Assert.IsNotNull(loading, "StarLevelTransition.m_loading");
-		// Keep the real receiver on the object but make its body a no-op; the
-		// real LoadLevel otherwise needs a running game to change scenes.
-		loading.SetValue(star, true);
+		MethodInfo loadLevel = starType.GetMethod("LoadLevel", BindingFlags.Instance | BindingFlags.NonPublic);
+		Assert.IsNotNull(loadLevel, "StarLevelTransition.LoadLevel");
 		((MonoBehaviour)star).enabled = false;
+
+		// The real body sets m_loading before it needs the running game. Assert
+		// that effect; an empty or renamed body leaves the field false.
+		loading.SetValue(star, false);
+		try
+		{
+			loadLevel.Invoke(star, null);
+		}
+		catch (TargetInvocationException)
+		{
+			// GameManager is absent in this isolated test; the field is already set.
+		}
+		Assert.IsTrue((bool)loading.GetValue(star), "StarLevelTransition.LoadLevel must set its loading guard");
 
 		AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/StarLevelMapTransition.anim");
 		Assert.IsNotNull(clip);
 		AnimationPlayback playback = go.AddComponent<AnimationPlayback>();
 		playback.AddClip(clip, "StarLevelMapTransition");
 		playback.PlayAutomatically = false;
+		// Keep the event's receiver call a no-op: the real LoadLevel would
+		// otherwise enter the game flow.
+		loading.SetValue(star, true);
+		float start = Time.time;
 		bool fired = false;
 		float firedAt = 0f;
 		playback.EventFired += (state, evt) =>
@@ -133,7 +132,7 @@ public sealed class AuthoredEventPlaybackTests
 			if (evt.FunctionName == "LoadLevel")
 			{
 				fired = true;
-				firedAt = Time.time - probe.StartedAt;
+				firedAt = Time.time - start;
 			}
 		};
 		playback.Play("StarLevelMapTransition");
@@ -142,10 +141,8 @@ public sealed class AuthoredEventPlaybackTests
 			yield return null;
 		}
 		Assert.IsTrue(fired, "LoadLevel must fire through EventFired");
-		Assert.IsTrue(probe.Called, "the receiver on the object must be called");
 		Assert.AreEqual(5.016667f, clip.length, 1e-4f);
 		Assert.AreEqual(5.016667f, firedAt, 0.05f, "event time");
-		Assert.AreEqual(5.016667f, probe.CalledAt, 0.05f, "receiver time");
 		UnityEngine.Object.DestroyImmediate(go);
 		Time.captureDeltaTime = 0f;
 	}

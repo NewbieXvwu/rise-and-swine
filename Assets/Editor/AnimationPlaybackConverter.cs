@@ -61,19 +61,9 @@ public static class AnimationPlaybackConverter
 		return ConvertPrefabWithContext(path, BuildContext(new HashSet<string> { path }));
 	}
 
-	public static ConversionReport ConvertPrefab(string path, ISet<string> batch)
-	{
-		return ConvertPrefabWithContext(path, BuildContext(batch ?? new HashSet<string> { path }));
-	}
-
 	public static ConversionReport ConvertScene(string path)
 	{
 		return ConvertSceneWithContext(path, BuildContext(new HashSet<string> { path }));
-	}
-
-	public static ConversionReport ConvertScene(string path, ISet<string> batch)
-	{
-		return ConvertSceneWithContext(path, BuildContext(batch ?? new HashSet<string> { path }));
 	}
 
 	private static ConversionContext BuildContext(ISet<string> batch)

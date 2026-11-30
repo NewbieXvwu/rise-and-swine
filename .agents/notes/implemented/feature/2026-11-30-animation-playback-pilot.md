@@ -17,7 +17,8 @@ Status: implemented
 - Editor 转换器先扫描批次里的全部 owner，决定哪些组件会跳过；被跳过 owner 共享的剪辑先复制成隔离副本，绝不为转换中的 owner 翻转原剪辑的 `legacy`。每个剪辑的 `wrapMode` 和曲线长度在翻转前记录。转换器保留剪辑顺序和空槽、把 `playback` 字段写进 `AnimationHandler`，并在销毁旧组件前检查遗漏的序列化引用。`AnimationHandler` 暂时同时保留旧 `animation` 字段和新 `playback` 字段；未迁移的 owner 继续走旧路径，A2 再删旧字段。
 - 试点只转换三只鸟 prefab 的 Visualization 和根组件、`CrossPromotionOverlay.prefab` 和 `StarLevelTransition.unity`。`Bird.JumpToSlingshot` 改成同步 `Sample()`，调用顺序、`FixedUpdate` 位置和位置计算顺序不变。`CrossPromotionOverlay.CloseDialog` 改用新组件；`DisableAfterAnimation` 和手动 UI 采样脚本不改，用 PlayMode 对照测试覆盖它们的序列。
 - 事件接收者名字保持 `DismissDialog`、`LoadLevel`、`OnAnimFinished` 不变。转换器只改组件类型和序列化字段，不碰剪辑事件表。
-- H0 名称守卫把 `AnimationPlayback` 当作旧 `Animation`：`tools/namecheck/AnimationChecks.cs` 从 prefab/scene YAML 读取 `m_Clip`/`m_Clips` 并要求事件接收者；`Assets/Tests/NameGuards/AnimationNameTests.cs` 通过 `SerializedObject` 读取同一列表，不实例化 prefab、不打开场景、不跑游戏代码。两边的 self-test 都覆盖“重命名 `AnimationPlayback` owner 上的接收者/字段”的失败路径。
+- H0 名称守卫把 `AnimationPlayback` 当作旧 `Animation`：`tools/namecheck/AnimationChecks.cs` 从 prefab/scene YAML 读取 `m_Clip`/`m_Clips` 并要求事件接收者；`Assets/Tests/NameGuards/AnimationNameTests.cs` 通过 `SerializedObject` 读取同一列表，不实例化 prefab、不打开场景、不跑游戏代码。两边只接受适配器真正会调用的签名（无参数、`AnimationEvent`、`PlaybackEvent`），并各有 self-test 覆盖“重命名接收者”“加上适配器无法传入的参数”和“重命名字段”的失败路径。
+- PlayerLoop 系统被 replay 恢复快照移除后可以重装：启用的组件在 `Update` 里每帧做一次很便宜的 `EnsureInstalled` 检查，`Play` 也会重新 `Register`；求值本身仍然只在 `PreLateUpdate.LegacyAnimationUpdate` 之后。反向播放一个 tick 跨多个循环时会遍历端点之间的所有 loop；事件订阅者在最后一帧重播状态时，`Activate` 会清掉上一轮的 `PendingComplete`，避免刚重播就被旧完成标志停掉。
 
 ## Alternatives considered
 
@@ -37,10 +38,10 @@ Status: implemented
 ## Testing
 
 - `python3 -I tools/check.py`：通过（提交前运行）。
-- 名称检查：`dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --self-test` 通过（36 个故意破坏、3 个无害改动）；EditMode 36/36。
-- PlayMode `AnimationPlaybackParityTests`：7 个用例对照旧组件和新组件的状态、时间、事件顺序、交叉淡化、手动采样、反向播放、打断和运行时完成事件，全部通过。
+- 名称检查：`dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --self-test` 通过（37 个故意破坏、3 个无害改动）；EditMode 38/38（新增 `DismissDialog(int)` 拒绝、播放 owner 曲线/接收者 self-test、转换器 API 检查）。
+- PlayMode `AnimationPlaybackParityTests`：10 个用例对照旧组件和新组件的状态、时间、事件顺序、交叉淡化、手动采样、反向播放、打断、运行时完成事件、PlayerLoop 快照恢复、反跨多循环和最后一帧重播，全部通过。
 - PlayMode `BirdSampleTests`：三只鸟在 0–4 秒的 41 个采样点上根位置逐位一致；`AnimationHandler` 的 Sleep/Normal 交叉淡化权重达到预期。
-- PlayMode `PhysicsReplayTests.Strict`（rebase 到含每关独立物理场景的 main 后，全新 batch 进程）：277 关、607 次尝试、104.94 秒，与签入基线一致。
+- PlayMode `PhysicsReplayTests.Strict`（rebase 到含每关独立物理场景的 main 后，全新 batch 进程）：277 关、607 次尝试、126.34 秒，与签入基线一致。
 - `episode_4/scenario_41` 的录制回放确认：120 步窗口内 `Bird_Red(Clone)` 进入 `JumpToSlingshot`（约 5.18 秒，位置 `(14.2157478, 15.4002438, -0.2)`）并进入 `Aim`（约 5.70 秒），所以 strict 基线覆盖了鸟的跳跃路径。
 - PlayMode `AuthoredEventPlaybackTests`：真实 `CrossPromotionOverlay` 在 0.25 秒由 `DismissDialog` 关闭；`StarLevelTransition` 的真实 `LoadLevel` 接收者在 5.016667 秒被调用并触发 `EventFired`。
 - `tools/screenshots`：转换前后同尺寸、同过滤器（`^level/Episode1LevelSelection/01`）的截图对比，2 张、0 失败；构造画面平均绝对差 0.000，`/run` 画面平均绝对差 0.203、超阈值像素 0.013%、最大差 159，仍在 compare.py 的通过阈值内。其他目标在 batch Editor 里会等待超时，未作为验收依据。
