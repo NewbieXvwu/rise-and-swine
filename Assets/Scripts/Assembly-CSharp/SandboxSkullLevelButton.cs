@@ -73,7 +73,7 @@ public class SandboxSkullLevelButton : MonoBehaviour
 				num = GameProgress.SecretSkullCount();
 			}
 			this.m_Text.text = string.Format("{0} {1}/{2}", arg, num, this.m_Limit);
-			this.m_Text.SendMessage("TextUpdated", SendMessageOptions.DontRequireReceiver);
+			TextUpdatedMessage.Send(this.m_Text);
 			if (isOdyssey)
 			{
 				TooltipInfo component2 = base.GetComponent<TooltipInfo>();

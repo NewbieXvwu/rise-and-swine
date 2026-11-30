@@ -2,9 +2,9 @@
 using UnityEngine;
 
 [ExecuteInEditMode]
-public class PositionSerializer : ExportAction
+public class PositionSerializer : ExportAction, IDataLoadedReceiver
 {
-	private void OnDataLoaded()
+	public void OnDataLoaded()
 	{
 		if (base.transform.childCount != this.prefab.transform.childCount)
 		{

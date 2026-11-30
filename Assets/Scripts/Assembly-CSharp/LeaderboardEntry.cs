@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-public class LeaderboardEntry : MonoBehaviour
+public class LeaderboardEntry : MonoBehaviour, IVerticalScrollButtonReceiver
 {
 	public GridLayout ParentGrid { get; set; }
 

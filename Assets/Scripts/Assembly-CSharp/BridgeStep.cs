@@ -13,7 +13,9 @@ public class BridgeStep : LevelRigidbody
 		this.m_hingeJoint = base.GetComponent<HingeJoint>();
 	}
 
-	private void OnDataLoaded()
+	// Empty on purpose and does not call base: SendMessage only ran the most derived
+	// OnDataLoaded, so LevelRigidbody's never ran for a bridge step.
+	public override void OnDataLoaded()
 	{
 	}
 

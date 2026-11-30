@@ -2,7 +2,7 @@
 using UnityEngine;
 
 [ExecuteInEditMode]
-public class Bridge : ExportAction
+public class Bridge : ExportAction, IDataLoadedReceiver
 {
 	private void Awake()
 	{

@@ -81,7 +81,7 @@ snapshot:
 
 | File | Collected names |
 |---|---|
-| `expected/send-messages.txt` | `SendMessage`, `SendMessageUpwards`, `BroadcastMessage` |
+| `expected/send-messages.txt` | `SendMessage`, `SendMessageUpwards`, `BroadcastMessage` (empty: the game sends typed messages with `MessageDispatch`; only `PullButton`'s data-driven name is left, see 3) |
 | `expected/invokes.txt` | `Invoke`, `CancelInvoke`, `StartCoroutine(string)` |
 | `expected/playerprefs.txt` | `PlayerPrefs` keys |
 | `expected/gameprogress.txt` | `GameProgress` get/set/has/delete keys |

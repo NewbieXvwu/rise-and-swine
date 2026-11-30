@@ -42,7 +42,7 @@ public class TextDialog : WPFMonoBehaviour
 				for (int i = 0; i < this.enabledConfirmButtonTxt.Length; i++)
 				{
 					this.enabledConfirmButtonTxt[i].text = value;
-					this.enabledConfirmButtonTxt[i].SendMessage("TextUpdated", SendMessageOptions.DontRequireReceiver);
+					TextUpdatedMessage.Send(this.enabledConfirmButtonTxt[i]);
 				}
 			}
 			if (this.disabledConfirmButtonTxt != null)
@@ -50,7 +50,7 @@ public class TextDialog : WPFMonoBehaviour
 				for (int j = 0; j < this.disabledConfirmButtonTxt.Length; j++)
 				{
 					this.disabledConfirmButtonTxt[j].text = value;
-					this.disabledConfirmButtonTxt[j].SendMessage("TextUpdated", SendMessageOptions.DontRequireReceiver);
+					TextUpdatedMessage.Send(this.disabledConfirmButtonTxt[j]);
 				}
 			}
 		}

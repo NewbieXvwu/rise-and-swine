@@ -2,9 +2,9 @@
 using System.Text;
 using UnityEngine;
 
-public class TextMeshHelper : MonoBehaviour
+public class TextMeshHelper : MonoBehaviour, ITextObjectUpdatedReceiver
 {
-	private void TextUpdated(GameObject go)
+	public void TextUpdated(GameObject go)
 	{
 		if (go != null && go == base.gameObject)
 		{
