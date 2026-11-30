@@ -19,6 +19,19 @@ Status: implemented
 - `RS_REAL_AUDIO=1` 是关闭测试静音的反向开关：`PhysicsReplay.Begin` 和 smoke 的支持代码读这个环境变量，用于“静音关闭时严格回放仍然通过”的验收。
 - 所有直接调用点都改走 `AudioOutput`：`AudioManager`、`MusicManager`、`LevelComplete`、`MotorWheel`、`GoldenPig`、`WorkshopMenu`、`DessertSelector`、`Pig`、`BasePart`、`ScreenshotCapture`。粒子系统和 `Animation` 的同名方法保持原样。
 
+### Play-on-awake 和焦点暂停
+
+Unity 的 `playOnAwake` 在脚本拿到 `AudioSource` 之前就会原生开始播放。扫描 `Assets/**/*.prefab` 和 `*.unity` 后，带 `m_PlayOnAwake: 1` 且有 clip 的源共 36 个，全部是 prefab（没有 scene 级实例）：
+
+- `Assets/BundledAssets/music_collection.unity3d/`：`LevelSelectionMusic`、`InFlightMusic`、`ABXmasInstrumental`、`BuildingMusic`、`AmbientCave`、`CakeRaceMusic`、`MusicTheme`、`FeedingMusic`。
+- `Assets/BundledAssets/episode_*_levels.unity3d/`：`AmbientJungle`、`AmbientMorning`、`AmbientPlateau`、`AmbientNight`、`AmbientHalloween`、`AmbientMaya`、`InFlightMusicMaya`、`InFlightMusicHalloween`。
+- `Assets/BundledAssets/audio_collection.unity3d/`：`MotorWheelOnIceStart`、`tutorial_book_appears_v01`、`tutorial_book_disappears_v01`、`unlock_secretlevel_v01`、`unlock_sandbox_v02`、`pageturn_v01`、`zoom_in_v01`、`zoom_out_v01`。
+- `Assets/Prefab/`：`CS_EP1Start`、`CS_EP1End`、`CS_EP2Start`、`CS_EP2End`、`CS_EP2aStart`、`CS_EP2aMid_Crash`、`CS_EP6Start`、`CS_EP6Mid`、`CS_EP6End`、`BP_14_SFX_King_Pig_GotCake`、`BP_14_SFX_TaDaa`、`BP_14_SFX_King_Pig_Angry`。
+
+`AudioManager` 在静音模式实例化这些 prefab 前，临时把 prefab 的 `playOnAwake` 设成 false，实例化后恢复；随后它原有的 `Play` 调用建立替身时钟。这样原生播放不会先跑，真实模式完全不改。场景加载或其它路径实例化的源由 `SilentAudioWatcher` 在 `sceneLoaded` 和周期性扫描时调用 `AudioOutput.PlayOnAwake` 接管；它只在静音模式安装。
+
+`AudioListener.pause`（`MusicManager` 的焦点丢失/恢复）现在也走 `AudioOutput`：静音模式冻结全部替身时钟（包括 one-shot），恢复时从冻结点继续；`IsPlaying` 对 `enabled == false` 或层级不活跃的 source 返回 false 并清掉时钟，和 Unity 一致。暂停、pitch、loop、one-shot 状态都由 `AudioOutput` 的时钟维护。
+
 ### 系统音频输出这一半
 
 实测发现：Unity Editor 在启动时就打开了 `coreaudiod` 的 `audio-out` 上下文，即使没有调用任何 `AudioSource.Play`；禁用所有 `AudioListener`、`AudioListener.pause = true`、`-noaudio` 都不能释放它，`AudioSettings` 也没有运行时关闭接口。因此单靠游戏代码无法让 `pmset` 里的 Unity `audio-out` 断言消失。
@@ -38,17 +51,17 @@ Status: implemented
 
 - **行为**：静音模式下不再有游戏声音，但活动名单、音量、`isPlaying`、播放时间和音乐恢复位置保持原值。严格回放和统计分布是验收标准。
 - **随机数**：`AudioOutput` 不调用 `UnityEngine.Random`；`AudioManager` 的 0.15 秒重复抑制和随机 clip 选择原样保留。
-- **性能**：每个被播放的 source 多一个弱表项和几次 double 运算；没有额外协程、组件或每帧遍历。
+- **性能**：每个被播放的 source 多一个弱表项和几次 double 运算；`SilentAudioWatcher` 每帧 tick 时钟，并每 15 帧扫描一次 play-on-awake 源。没有额外协程或组件。
 - **未来 mod 接口**：mod 替换音频时只需要改 `AudioOutput` 这一层；静音/真实切换也只在这里。
 - **系统音频**：如上一节，`pmset` 无 `audio-out` 需要 Editor 启动时 Disable Unity Audio；单靠运行时代码做不到。这一限制已写进 `tools/physics-replay/README.md`。
 - **未覆盖**：没有直接调用 `AudioSource.PlayOneShot`、`PlayDelayed`、`PlayScheduled` 的游戏代码；层提供了这些方法供未来使用。粒子/动画的同名 API 不属于音频。
 
 ## Verification
 
-- `AudioOutputTests`（EditMode，4 个）：静音时钟在 clip 长度停止、loop 持续、pause 冻结并可恢复、静音模式不改 `AudioListener.volume`。
-- 严格回放：静音模式 + Disable Unity Audio，**607 次逐位通过**（95.12 秒）；`RS_REAL_AUDIO=1` 真实播放 + 主静音，**607 次逐位通过**（85.25 秒）。最终 full EditMode 里的 Strict 为 92.95 秒。
-- 统计回放：用 README 的 documented subset `episode_2/scenario_60_loader|episode_3/level_0[24]_loader`，静音模式 **1/1 通过**（54.18 秒）；完整 3.7 小时未跑。
-- E7 smoke：静音模式 + Disable Unity Audio **12.65 秒通过**；最终 full PlayMode 的 smoke 为 12.49 秒。
+- `AudioOutputTests`（EditMode，13 个）：clip 结束/查询顺序、loop、pause、pitch 变化和 0、负 pitch、one-shot、`PlayScheduled`、listener pause、disabled source、play-on-awake、静音模式不改 `AudioListener.volume`。
+- 严格回放：静音模式 + Disable Unity Audio，**607 次逐位通过**（95.12 秒）；`RS_REAL_AUDIO=1` 真实播放 + 主静音，**607 次逐位通过**（86.93 秒）。最终 full EditMode 里的 Strict 为 90.87 秒。
+- 统计回放：用 README 的 documented subset `episode_2/scenario_60_loader|episode_3/level_0[24]_loader`，静音模式 **1/1 通过**（54.96 秒）；完整 3.7 小时未跑。
+- E7 smoke：静音模式 + Disable Unity Audio **12.65 秒通过**；最终 full PlayMode 的 smoke 为 12.87 秒。
 - `pmset -g assertions`：真实播放时本进程有 `Created for PID: <Unity> ... Resources: audio-out BuiltInSpeakerDevice`；静音 + Disable Unity Audio 时同一 PID 没有该块。普通 Editor + 静音仍有 Editor 启动时的 `audio-out`，原因见上。
 - `python3 -I tools/check.py` — All checks passed.
-- full EditMode **63/63**（117.37 秒，rebase 后包含 AppConfig、CakeRaceReplay 和 Spine 测试）；full PlayMode **27/27**（13.27 秒）。
+- full EditMode **72/72**（115.07 秒，rebase 后包含 AppConfig、CakeRaceReplay 和 Spine 测试）；full PlayMode **27/27**（13.67 秒）。

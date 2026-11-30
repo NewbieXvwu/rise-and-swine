@@ -41,11 +41,11 @@ target=(--project-path "$project" --no-banner)
 unity status --until-ready "${target[@]}" >/dev/null || fail "No Editor is running for the integration worktree"
 unity command editor set_auto_tick --enabled true "${target[@]}" >/dev/null
 # Keep the maintainer's speakers silent without changing AudioSource state.
-# Silent mode keeps playback clocks and lists alive and never calls Play. The
+# The master mute is belt-and-braces; AudioOutput.SilentMode is enabled after
+# the recompile below, once the checked-out PR has supplied that type. The
 # Editor still opens the audio device at start-up, so enable Project Settings >
-# Audio > Disable Unity Audio before launching it if pmset must be clean; the
-# master mute below is belt-and-braces.
-unity command script eval 'AudioOutput.SilentMode = true; UnityEditor.EditorUtility.audioMasterMute = true; return "ok";' "${target[@]}" >/dev/null
+# Audio > Disable Unity Audio before launching it if pmset must be clean.
+unity command script eval 'UnityEditor.EditorUtility.audioMasterMute = true; return "ok";' "${target[@]}" >/dev/null
 
 # A batch-mode Editor does not notice Packages/manifest.json changes by
 # itself, so resolve packages before compiling.
@@ -59,6 +59,11 @@ unity status --until-ready "${target[@]}" >/dev/null
 compile="$(unity command script recompile_status "${target[@]}" --format json)"
 if [[ "$(jq -r '.failed' <<<"$compile")" == true ]]; then
     fail "Compile errors: $(jq -r '.errors[0] | if type == "object" then .message else . end // "see log"' <<<"$compile" | cut -c1-100)"
+fi
+
+# Older commits predate AudioOutput; do not fail on them.
+if unity command script eval 'return System.Type.GetType("AudioOutput, Assembly-CSharp") != null;' "${target[@]}" 2>/dev/null | grep -q True; then
+    unity command script eval 'AudioOutput.SilentMode = true; return "ok";' "${target[@]}" >/dev/null
 fi
 
 summary="compiled"

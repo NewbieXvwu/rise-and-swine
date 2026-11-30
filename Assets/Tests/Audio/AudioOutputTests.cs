@@ -19,6 +19,7 @@ public sealed class AudioOutputTests
 		m_previousSilentMode = (bool)AudioOutputType
 			.GetProperty("SilentMode", BindingFlags.Public | BindingFlags.Static).GetValue(null);
 		SetSilentMode(true);
+		Invoke("SetListenerPause", false);
 		m_gameObject = new GameObject("AudioOutputTests");
 	}
 
@@ -29,6 +30,7 @@ public sealed class AudioOutputTests
 		{
 			UnityEngine.Object.DestroyImmediate(m_gameObject);
 		}
+		Invoke("SetListenerPause", false);
 		SetSilentMode(m_previousSilentMode);
 	}
 
@@ -40,6 +42,19 @@ public sealed class AudioOutputTests
 		Assert.That(InvokeBool("IsPlaying", source), Is.True);
 
 		Invoke("SetTime", source, 0.1f);
+		Assert.That(InvokeBool("IsPlaying", source), Is.False);
+		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0f).Within(0.0001f));
+	}
+
+	[Test]
+	public void SilentClockResetsTimeAfterTheClipEndsBeforeIsPlayingIsRead()
+	{
+		AudioSource source = CreateSource(0.05f, loop: false);
+		Invoke("Play", source);
+		Thread.Sleep(120);
+
+		float time = InvokeFloat("GetTime", source);
+		Assert.That(time, Is.LessThanOrEqualTo(0.05f));
 		Assert.That(InvokeBool("IsPlaying", source), Is.False);
 		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0f).Within(0.0001f));
 	}
@@ -72,6 +87,110 @@ public sealed class AudioOutputTests
 	}
 
 	[Test]
+	public void SilentClockRebasesWhenPitchChanges()
+	{
+		AudioSource source = CreateSource(1f, loop: false);
+		Invoke("Play", source);
+		Thread.Sleep(80);
+		Invoke("Tick");
+		source.pitch = 2f;
+		Invoke("Tick");
+		Thread.Sleep(80);
+		Invoke("Tick");
+		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0.24f).Within(0.06f));
+	}
+
+	[Test]
+	public void SilentClockFreezesAtPitchZero()
+	{
+		AudioSource source = CreateSource(1f, loop: false);
+		Invoke("Play", source);
+		Invoke("SetTime", source, 0.2f);
+		source.pitch = 0f;
+		Invoke("Tick");
+		Thread.Sleep(80);
+		Invoke("Tick");
+		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0.2f).Within(0.02f));
+		Assert.That(InvokeBool("IsPlaying", source), Is.True);
+	}
+
+	[Test]
+	public void SilentClockMovesBackwardsWithNegativePitch()
+	{
+		AudioSource source = CreateSource(1f, loop: true);
+		Invoke("Play", source);
+		Invoke("SetTime", source, 0.8f);
+		source.pitch = -1f;
+		Invoke("Tick");
+		Thread.Sleep(80);
+		Invoke("Tick");
+		Assert.That(InvokeFloat("GetTime", source), Is.LessThan(0.8f));
+		Assert.That(InvokeFloat("GetTime", source), Is.GreaterThanOrEqualTo(0f));
+	}
+
+	[Test]
+	public void OneShotKeepsIsPlayingUntilItEnds()
+	{
+		AudioSource source = CreateSource(1f, loop: false);
+		AudioClip clip = CreateClip(0.05f);
+		Invoke("PlayOneShot", source, clip, 1f);
+		Assert.That(InvokeBool("IsPlaying", source), Is.True);
+		Thread.Sleep(120);
+		Assert.That(InvokeBool("IsPlaying", source), Is.False);
+	}
+
+	[Test]
+	public void ScheduledPlaybackUpdatesTheClock()
+	{
+		AudioSource source = CreateSource(1f, loop: false);
+		Invoke("PlayScheduled", source, AudioSettings.dspTime + 0.05);
+		Assert.That(InvokeBool("IsPlaying", source), Is.True);
+		Thread.Sleep(100);
+		Invoke("Tick");
+		Assert.That(InvokeFloat("GetTime", source), Is.GreaterThan(0f));
+	}
+
+	[Test]
+	public void ListenerPauseFreezesAndResumesEveryClock()
+	{
+		AudioSource source = CreateSource(1f, loop: false);
+		Invoke("Play", source);
+		Invoke("SetTime", source, 0.2f);
+		Invoke("SetListenerPause", true);
+		Thread.Sleep(80);
+		Invoke("Tick");
+		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0.2f).Within(0.02f));
+		Assert.That(InvokeBool("IsPlaying", source), Is.True);
+
+		Invoke("SetListenerPause", false);
+		Thread.Sleep(80);
+		Invoke("Tick");
+		Assert.That(InvokeFloat("GetTime", source), Is.GreaterThan(0.2f));
+	}
+
+	[Test]
+	public void DisabledSourceStopsAndDoesNotResume()
+	{
+		AudioSource source = CreateSource(1f, loop: false);
+		Invoke("Play", source);
+		source.enabled = false;
+		Assert.That(InvokeBool("IsPlaying", source), Is.False);
+		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0f).Within(0.0001f));
+		source.enabled = true;
+		Assert.That(InvokeBool("IsPlaying", source), Is.False);
+	}
+
+	[Test]
+	public void PlayOnAwakeStartsTheSilentClock()
+	{
+		AudioSource source = CreateSource(1f, loop: false);
+		source.playOnAwake = true;
+		Invoke("PlayOnAwake", source);
+		Assert.That(source.playOnAwake, Is.False);
+		Assert.That(InvokeBool("IsPlaying", source), Is.True);
+	}
+
+	[Test]
 	public void SilentModeLeavesListenerVolumeAlone()
 	{
 		float previous = AudioListener.volume;
@@ -90,9 +209,14 @@ public sealed class AudioOutputTests
 	private AudioSource CreateSource(float length, bool loop)
 	{
 		AudioSource source = m_gameObject.AddComponent<AudioSource>();
-		source.clip = AudioClip.Create("silent-test", Mathf.Max(1, Mathf.RoundToInt(length * 44100f)), 1, 44100, false);
+		source.clip = CreateClip(length);
 		source.loop = loop;
 		return source;
+	}
+
+	private static AudioClip CreateClip(float length)
+	{
+		return AudioClip.Create("silent-test", Mathf.Max(1, Mathf.RoundToInt(length * 44100f)), 1, 44100, false);
 	}
 
 	private static void SetSilentMode(bool silent)

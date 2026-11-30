@@ -84,7 +84,7 @@ public class AudioManager : Singleton<AudioManager>
 	{
 		if (gameObject.activeInHierarchy && !AudioMuted && active2dOneShotSounds.Count < 20)
 		{
-			AudioSource audioSource = Instantiate<AudioSource>(effectSource);
+			AudioSource audioSource = InstantiateSource(effectSource);
 			audioSource.gameObject.name = "AudioOneShot -" + effectSource.name;
 			audioSource.gameObject.transform.parent = transform;
 			AudioOutput.Play(audioSource);
@@ -99,7 +99,7 @@ public class AudioManager : Singleton<AudioManager>
 	{
 		if (gameObject.activeInHierarchy && active3dOneShotSounds.Count < 20)
 		{
-			AudioSource audioSource = Instantiate<AudioSource>(effectSource);
+			AudioSource audioSource = InstantiateSource(effectSource);
 			audioSource.mute = AudioMuted;
 			audioSource.transform.position = soundPosition;
 			audioSource.gameObject.name = "AudioOneShot -" + effectSource.name;
@@ -116,7 +116,7 @@ public class AudioManager : Singleton<AudioManager>
 	{
 		if (gameObject.activeInHierarchy && active3dOneShotSounds.Count < 20 && effectSource != null)
 		{
-			AudioSource audioSource = Instantiate<AudioSource>(effectSource);
+			AudioSource audioSource = InstantiateSource(effectSource);
 			audioSource.mute = AudioMuted;
 			audioSource.transform.parent = sourceParent;
 			audioSource.transform.localPosition = Vector3.zero;
@@ -157,7 +157,7 @@ public class AudioManager : Singleton<AudioManager>
 		AudioSource loopingSource;
 		if (existingLoop == null)
 		{
-			loopingSource = Instantiate<AudioSource>(effectSource);
+			loopingSource = InstantiateSource(effectSource);
 		}
 		else
 		{
@@ -271,9 +271,54 @@ public class AudioManager : Singleton<AudioManager>
 		}
 	}
 
+	// Silent mode must not let Unity start a play-on-awake prefab natively
+	// before the stand-in clock exists. Suppress it only for the instantiate
+	// call; real mode keeps the prefab and its playOnAwake untouched.
+	private static AudioSource InstantiateSource(AudioSource prefab)
+	{
+		if (!AudioOutput.SilentMode)
+		{
+			return Instantiate<AudioSource>(prefab);
+		}
+		bool playOnAwake = prefab.playOnAwake;
+		if (playOnAwake)
+		{
+			prefab.playOnAwake = false;
+		}
+		try
+		{
+			return Instantiate<AudioSource>(prefab);
+		}
+		finally
+		{
+			if (playOnAwake)
+			{
+				prefab.playOnAwake = true;
+			}
+		}
+	}
+
+	private static GameObject InstantiateMusic(GameObject prefab)
+	{
+		AudioSource source = prefab.GetComponent<AudioSource>();
+		if (!AudioOutput.SilentMode || source == null || !source.playOnAwake)
+		{
+			return Instantiate<GameObject>(prefab);
+		}
+		source.playOnAwake = false;
+		try
+		{
+			return Instantiate<GameObject>(prefab);
+		}
+		finally
+		{
+			source.playOnAwake = true;
+		}
+	}
+
 	public GameObject SpawnMusic(AudioSource musicPrefab)
 	{
-		GameObject music = Instantiate<GameObject>(musicPrefab.gameObject);
+		GameObject music = InstantiateMusic(musicPrefab.gameObject);
 		music.GetComponent<AudioSource>().mute = audioMuted;
 		// AudioListener.volume carries the sound-effects slider; music has its
 		// own slider (MusicManager), so it must not be scaled by the listener.
@@ -595,7 +640,7 @@ public class AudioManager : Singleton<AudioManager>
 			}
 			else if (!activeSound)
 			{
-				activeSound = Instantiate<AudioSource>(prefab).gameObject;
+				activeSound = InstantiateSource(prefab).gameObject;
 				activeSound.gameObject.name = "LoopingSoundCombined-" + prefab.GetComponent<AudioSource>().clip.name;
 				NoiseLevel noiseLevel = activeSound.GetComponent<NoiseLevel>();
 				if (noiseLevel)
