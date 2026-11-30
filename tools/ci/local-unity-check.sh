@@ -58,25 +58,48 @@ fi
 summary="compiled"
 
 # Tests (the test assemblies may not exist yet on older branches).
+# Runs one test request and waits for it; prints the final status JSON.
+run_tests() {
+    unity command test run "$@" --async-tests true "${target[@]}" >/dev/null
+    local state=""
+    for _ in $(seq 1 720); do
+        sleep 10
+        state="$(unity command test status --detail failures "${target[@]}" --format json 2>/dev/null || true)"
+        [[ "$(jq -r '.status // empty' <<<"$state" 2>/dev/null)" == completed ]] && break
+    done
+    printf '%s\n' "$state"
+}
+
 for mode in editor playmode; do
     if unity command test list --mode "$mode" "${target[@]}" --format json >"$results/$mode-list.json" 2>/dev/null &&
         grep -q '[A-Za-z]' "$results/$mode-list.json"; then
         # Play mode reloads the domain, which drops a synchronous request, so
-        # start the run and poll its status. [Explicit] tests are left out.
-        unity command test run --mode "$mode" --async-tests true "${target[@]}" >/dev/null
-        state=""
-        for _ in $(seq 1 720); do
-            sleep 10
-            state="$(unity command test status --detail failures "${target[@]}" --format json 2>/dev/null || true)"
-            [[ "$(jq -r '.status // empty' <<<"$state" 2>/dev/null)" == completed ]] && break
-        done
-        printf '%s\n' "$state" >"$results/$mode.json"
-        [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "$mode tests did not finish within 2 hours"
-        failed="$(jq '.summary.failed' <<<"$state")"
-        if [[ "$failed" != 0 ]]; then
-            fail "$failed $mode test(s) failed: $(jq -r '.results[0].fullName' <<<"$state")"
+        # start each run and poll its status. [Explicit] tests are left out.
+        # Each Play mode test assembly runs in its own request, so its own play
+        # session: the strict physics replay needs a fresh native clock and
+        # refuses to run after other tests have advanced it. It goes first.
+        if [[ "$mode" == playmode ]]; then
+            assemblies="$(jq -rs 'map(select(.Explicit | not) | .Assembly) | unique | sort_by(if test("PhysicsReplay") then 0 else 1 end) | .[]' "$results/$mode-list.json")"
+        else
+            assemblies="*"
         fi
-        summary="$summary, $(jq '.summary.passed' <<<"$state") $mode tests passed"
+        passed=0
+        : >"$results/$mode.json"
+        while IFS= read -r assembly; do
+            if [[ "$assembly" == "*" ]]; then
+                state="$(run_tests --mode "$mode")"
+            else
+                state="$(run_tests --mode "$mode" --filter-type Assembly --filter "$assembly")"
+            fi
+            printf '%s\n' "$state" >>"$results/$mode.json"
+            [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "$mode tests ($assembly) did not finish within 2 hours"
+            failed="$(jq '.summary.failed' <<<"$state")"
+            if [[ "$failed" != 0 ]]; then
+                fail "$failed $mode test(s) failed: $(jq -r '[.results[] | select(.status == "Failed")][0].fullName' <<<"$state")"
+            fi
+            passed=$((passed + $(jq '.summary.passed' <<<"$state")))
+        done <<<"$assemblies"
+        summary="$summary, $passed $mode tests passed"
     fi
 done
 
