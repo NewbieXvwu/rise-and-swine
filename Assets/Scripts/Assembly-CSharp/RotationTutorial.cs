@@ -242,8 +242,18 @@ public class RotationTutorial : WPFMonoBehaviour
 
 		public void Show(bool show)
 		{
-			this.m_pointer.SetActive(show);
-			this.m_rotationIcon.SetActive(show);
+			// The pointer and icon are scene roots of their own. When the level
+			// is torn down they can be destroyed before LevelManager.OnDestroy
+			// sends its last state change here (Tutorial.Pointer has the same
+			// checks).
+			if (this.m_pointer)
+			{
+				this.m_pointer.SetActive(show);
+			}
+			if (this.m_rotationIcon)
+			{
+				this.m_rotationIcon.SetActive(show);
+			}
 			if (!show && this.m_clickIndicator)
 			{
 				this.m_clickIndicator.SetActive(false);
