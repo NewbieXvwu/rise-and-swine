@@ -238,7 +238,7 @@ def main():
     parser.add_argument("--local-names", action="store_true",
                         help="ignore the names of compiler-generated fields made for hoisted and captured locals (H2)")
     parser.add_argument("--member-renames",
-                        help="member rename mapping (RenameMembers, H4): the base is compared under the new names")
+                        help="member rename mapping (RenameMembers, H3/H4): the base is compared under the new names, the head may add the attributes it asks for")
     parser.add_argument("--base", required=True)
     parser.add_argument("--head", required=True)
     parser.add_argument("--work", required=True, help="scratch folder outside the repository")

@@ -27,7 +27,10 @@ namespace SourceProof;
 // `x = (T)Delegate.Combine(x, h);` become `x += h;` (Remove: `-=`) where both x
 // are the same text and only whitespace lies between the replaced tokens.
 // --allow-local-renames MAPPING lets an identifier change from a mapped local's
-// old name to its new name inside the mapped member. Nothing else may change.
+// old name to its new name inside the mapped member. --allow-member-renames
+// MAPPING lets an identifier change from a mapped member's old name to its new
+// name anywhere, and the head add the attribute lines the mapping asks for (see
+// StripInsertions). Nothing else may change.
 //
 // Files are parsed with the defines the formatter used: those of the response
 // file (--rsp) that compiles them, or --define. Code that is active for the
@@ -49,6 +52,9 @@ internal static class TokenProof
 	public const string CombineRewrite = "Delegate.Combine → +=";
 	public const string LocalRename = "renamed local identifiers";
 	public const string RemoveRewrite = "Delegate.Remove → -=";
+	public const string MemberRenameKind = "renamed member identifiers";
+	public const string InsertedAttributes = "inserted attribute lines";
+	public const string InsertedUsings = "inserted using lines";
 
 	// The qualifiers that could be dropped, by the start of their first token.
 	private sealed record Qualifier(string Prefix, int[] TokenStarts);
@@ -57,6 +63,8 @@ internal static class TokenProof
 	{
 		public int Files, Changed, Tokens, Directives, DisabledRegions, Comments;
 		public readonly SortedDictionary<string, int> Removed = new(StringComparer.Ordinal);
+		// The renamed members whose declaration StripInsertions found.
+		public readonly HashSet<string> Declared = new(StringComparer.Ordinal);
 	}
 
 	// The parse options for each file listed in the response files.
@@ -74,7 +82,7 @@ internal static class TokenProof
 	}
 
 	public static int Run(string baseRoot, string headRoot, List<string> files, string[] symbols, List<string> rsps, ISet<string> prefixes, bool allowDelegates,
-		List<Rename>? renames)
+		List<Rename>? renames, List<MemberRename>? memberRenames = null)
 	{
 		var fallback = Options(symbols);
 		var byFile = OptionsByFile(rsps);
@@ -94,23 +102,30 @@ internal static class TokenProof
 				options = fallback;
 				fallbacks++;
 			}
-			var problem = Compare(before, after, options, stats, prefixes, allowDelegates, renames?.Where(r => r.File == file).ToList());
+			var problem = Compare(before, after, options, stats, prefixes, allowDelegates, renames?.Where(r => r.File == file).ToList(), memberRenames, memberRenames);
 			if (problem != null)
 			{
 				failures++;
 				Console.WriteLine($"{file}: {problem}");
 			}
 		}
+		foreach (var rename in memberRenames?.Where(r => (r.FormerlySerializedAs || r.LevelDataName) && !stats.Declared.Contains(r.NewMember)) ?? Enumerable.Empty<MemberRename>())
+		{
+			failures++;
+			Console.WriteLine($"{rename.NewMember}: no changed file declares it, so its requested attributes were not seen");
+		}
 		var allowed = "whitespace"
 			+ (prefixes.Count == 0 ? "" : ", dropped " + string.Join(", ", prefixes.Order().Select(p => $"`{p}`")))
 			+ (allowDelegates ? ", delegate operators" : "")
-			+ (renames != null ? ", mapped local renames" : "");
+			+ (renames != null ? ", mapped local renames" : "")
+			+ (memberRenames != null ? ", mapped member renames and their attributes" : "");
 		Console.WriteLine($"{stats.Files} files, {stats.Changed} changed, {failures} with a difference other than {allowed}.");
 		Console.WriteLine($"Changed files: {stats.Tokens} tokens, {stats.Directives} directives, "
 			+ $"{stats.DisabledRegions} inactive regions, {stats.Comments} comments compared"
 			+ (rsps.Count > 0 ? $"; {fallbacks} changed files in no response file used --define." : "."));
 		foreach (var (prefix, count) in stats.Removed)
-			Console.WriteLine(prefix is CombineRewrite or RemoveRewrite or LocalRename ? $"{prefix}: {count}." : $"Removed `{prefix}` qualifiers: {count}.");
+			Console.WriteLine(prefix is CombineRewrite or RemoveRewrite or LocalRename or MemberRenameKind or InsertedAttributes or InsertedUsings
+				? $"{prefix}: {count}." : $"Removed `{prefix}` qualifiers: {count}.");
 		return failures == 0 ? 0 : 1;
 	}
 
@@ -142,16 +157,28 @@ internal static class TokenProof
 	// With renames, an identifier may change from a mapped local's old name to
 	// its new one inside the mapped member (MemberKey); that the identifier is
 	// that local is for the IL comparison to show.
+	// With memberRenames, an identifier may change from a mapped member's old
+	// name to its new one anywhere, and the head may add the attribute lines
+	// that the renames in inserted declared in this file ask for.
 	public static string? Compare(byte[] before, byte[] after, CSharpParseOptions options, Stats stats, ISet<string>? prefixes = null, bool allowDelegates = false,
-		IReadOnlyList<Rename>? renames = null)
+		IReadOnlyList<Rename>? renames = null, IReadOnlyList<MemberRename>? memberRenames = null, IReadOnlyList<MemberRename>? inserted = null)
 	{
-		var problem = CompareBytes(before, after);
+		string? problem;
+		if (inserted != null && inserted.Any(r => r.FormerlySerializedAs || r.LevelDataName))
+		{
+			var head = Decode(after, out var hasBom);
+			problem = StripInsertions(Decode(before), ref head, options, inserted, stats);
+			if (problem != null)
+				return problem;
+			after = Encoding.UTF8.GetBytes((hasBom ? "\uFEFF" : "") + head);
+		}
+		problem = CompareBytes(before, after);
 		if (problem != null)
 			return problem;
 		var (a, b) = (Decode(before), Decode(after));
-		if ((prefixes == null || prefixes.Count == 0) && !allowDelegates && renames == null)
-			return CompareLines(a, b) ?? CompareTokens(a, b, options, stats, null, false, null, out _);
-		problem = CompareTokens(a, b, options, stats, prefixes == null ? null : prefixes.Contains, allowDelegates, renames, out var removals);
+		if ((prefixes == null || prefixes.Count == 0) && !allowDelegates && renames == null && memberRenames == null)
+			return CompareLines(a, b) ?? CompareTokens(a, b, options, stats, null, false, null, null, out _);
+		problem = CompareTokens(a, b, options, stats, prefixes == null ? null : prefixes.Contains, allowDelegates, renames, memberRenames, out var removals);
 		if (problem != null)
 			return problem;
 		foreach (var removal in removals.Where(r => r.Prefix.Length > 0))
@@ -163,7 +190,7 @@ internal static class TokenProof
 	// other difference.
 	public static List<Removal>? FindRemovals(string before, string after, CSharpParseOptions options, out string? problem)
 	{
-		problem = CompareTokens(before, after, options, new Stats(), _ => true, false, null, out var removals);
+		problem = CompareTokens(before, after, options, new Stats(), _ => true, false, null, null, out var removals);
 		return problem == null ? removals : null;
 	}
 
@@ -189,6 +216,74 @@ internal static class TokenProof
 	{
 		var hasBom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
 		return new UTF8Encoding(false, true).GetString(bytes, hasBom ? 3 : 0, bytes.Length - (hasBom ? 3 : 0));
+	}
+
+	// Removes from the head the lines a member rename inserted for the
+	// attributes its mapping asks for: for each renamed member declared in the
+	// file and per requested attribute, one line that
+	// holds nothing but `[FormerlySerializedAs("Old")]` or
+	// `[LevelDataName("Old")]` (the name may be qualified or end in Attribute)
+	// among the attribute lists of the renamed member's declaration, and a line
+	// that holds nothing but `using UnityEngine.Serialization;` when the base
+	// has no such directive. The rest must then compare like any renamed file.
+	public static string? StripInsertions(string before, ref string after, CSharpParseOptions options, IReadOnlyList<MemberRename> inserted, Stats stats)
+	{
+		var root = CSharpSyntaxTree.ParseText(after, options).GetRoot();
+		var text = SourceText.From(after);
+		var lines = new SortedSet<int>();
+		var serialized = false;
+		foreach (var rename in inserted.Where(r => r.FormerlySerializedAs || r.LevelDataName))
+		{
+			var declarations = root.DescendantNodes().Where(n => n switch
+			{
+				VariableDeclaratorSyntax { Parent.Parent: FieldDeclarationSyntax } field => rename.Kind == 'F' && field.Identifier.ValueText == rename.New,
+				PropertyDeclarationSyntax property => rename.Kind == 'P' && property.Identifier.ValueText == rename.New,
+				_ => false,
+			}).Where(n => MemberRenameMapping.TypeId(n) == rename.Type).ToList();
+			if (declarations.Count == 0)
+				continue;
+			if (declarations.Count > 1)
+				return $"{rename.NewMember}: {declarations.Count} declarations of it in the head";
+			stats.Declared.Add(rename.NewMember);
+			serialized |= rename.FormerlySerializedAs;
+			var member = (MemberDeclarationSyntax)(declarations[0] is VariableDeclaratorSyntax ? declarations[0].Parent!.Parent! : declarations[0]);
+			foreach (var (wanted, name) in new[] { (rename.FormerlySerializedAs, "FormerlySerializedAs"), (rename.LevelDataName, "LevelDataName") })
+			{
+				if (!wanted)
+					continue;
+				var line = member.AttributeLists.Where(l => MemberRenameMapping.IsInsertedAttribute(l, name, rename.Old))
+					.Select(l => WholeLine(text, l)).FirstOrDefault(l => l >= 0 && !lines.Contains(l), -1);
+				if (line < 0)
+					return $"{rename.NewMember}: no line of its own holds the [{name}(\"{rename.Old}\")] the mapping asks for";
+				lines.Add(line);
+				stats.Removed[InsertedAttributes] = stats.Removed.GetValueOrDefault(InsertedAttributes) + 1;
+			}
+		}
+		if (serialized
+			&& !CSharpSyntaxTree.ParseText(before, options).GetRoot().DescendantNodes().OfType<UsingDirectiveSyntax>().Any(MemberRenameMapping.IsSerializationUsing))
+		{
+			var line = root.DescendantNodes().OfType<UsingDirectiveSyntax>().Where(MemberRenameMapping.IsSerializationUsing)
+				.Select(u => WholeLine(text, u)).FirstOrDefault(l => l >= 0, -1);
+			if (line >= 0)
+			{
+				lines.Add(line);
+				stats.Removed[InsertedUsings] = stats.Removed.GetValueOrDefault(InsertedUsings) + 1;
+			}
+		}
+		foreach (var line in lines.Reverse())
+		{
+			var removed = text.Lines[line];
+			text = text.Replace(TextSpan.FromBounds(removed.Start, removed.EndIncludingLineBreak), "");
+		}
+		after = text.ToString();
+		return null;
+	}
+
+	// The line a node fills alone, apart from indentation, or -1.
+	private static int WholeLine(SourceText text, SyntaxNode node)
+	{
+		var line = text.Lines.GetLineFromPosition(node.SpanStart);
+		return node.Span.End <= line.End && line.ToString().Trim(' ', '\t') == node.ToString() ? line.LineNumber : -1;
 	}
 
 	private static string? CompareBytes(byte[] before, byte[] after)
@@ -256,11 +351,11 @@ internal static class TokenProof
 	// `allow` is null when nothing may be dropped; otherwise it says which
 	// qualifiers may be, and `removals` collects them.
 	private static string? CompareTokens(string before, string after, CSharpParseOptions options, Stats stats, Func<string, bool>? allow, bool allowDelegates,
-		IReadOnlyList<Rename>? renames, out List<Removal> removals)
+		IReadOnlyList<Rename>? renames, IReadOnlyList<MemberRename>? memberRenames, out List<Removal> removals)
 	{
 		removals = new List<Removal>();
 		var (a, qualifiers, delegates, root) = Items(before, options, stats);
-		var (b, _, _, _) = Items(after, options, null);
+		var (b, _, _, afterRoot) = Items(after, options, null);
 		var closes = new HashSet<int>();
 		var i = 0;
 		var j = 0;
@@ -305,6 +400,27 @@ internal static class TokenProof
 				j++;
 				continue;
 			}
+			// A documentation comment may only have a renamed member's name
+			// changed in a cref.
+			if (memberRenames != null && !a[i].IsToken && !b[j].IsToken && a[i].Kind == b[j].Kind
+				&& a[i].Kind is nameof(SyntaxKind.SingleLineDocumentationCommentTrivia) or nameof(SyntaxKind.MultiLineDocumentationCommentTrivia)
+				&& RenamedCrefs(root.FindTrivia(a[i].Span.Start), afterRoot.FindTrivia(b[j].Span.Start), memberRenames) is { } crefs)
+			{
+				removals.AddRange(crefs.Select(c => new Removal(MemberRenameKind, new[] { c.Span }, a[i].Line, c.Name)));
+				i++;
+				j++;
+				continue;
+			}
+			// A member is renamed wherever it is used; that the identifier is
+			// that member is for the IL comparison to show.
+			if (memberRenames != null && a[i].IsToken && b[j].IsToken && a[i].Kind == nameof(SyntaxKind.IdentifierToken) && b[j].Kind == a[i].Kind
+				&& memberRenames.Any(r => r.Old == a[i].Value && r.New == b[j].Text))
+			{
+				removals.Add(new Removal(MemberRenameKind, new[] { a[i].Span }, a[i].Line, b[j].Text));
+				i++;
+				j++;
+				continue;
+			}
 			var dropped = allow == null ? null : Dropped(a, i, b[j], qualifiers);
 			if (dropped == null)
 				return $"line {a[i].Line}: {a[i].Kind} {Show(a[i].Text)} became {b[j].Kind} {Show(b[j].Text)} (line {b[j].Line})";
@@ -325,6 +441,38 @@ internal static class TokenProof
 		if (closes.Count > 0)
 			return "a delegate assignment kept its call's closing parenthesis";
 		return null;
+	}
+
+	// The cref identifiers a member rename changed in a documentation comment,
+	// or null when anything else in it changed: the comment's tokens must be
+	// the same except identifiers in a cref that go from a mapped member's old
+	// name to its new one, and the text must be the same with those replaced,
+	// apart from whitespace at the ends of lines.
+	private static List<(TextSpan Span, string Name)>? RenamedCrefs(SyntaxTrivia before, SyntaxTrivia after, IReadOnlyList<MemberRename> memberRenames)
+	{
+		if (before.GetStructure() is not { } a || after.GetStructure() is not { } b)
+			return null;
+		var aTokens = a.DescendantTokens(descendIntoTrivia: true).ToList();
+		var bTokens = b.DescendantTokens(descendIntoTrivia: true).ToList();
+		if (aTokens.Count != bTokens.Count)
+			return null;
+		var renamed = new List<(TextSpan Span, string Name)>();
+		for (var k = 0; k < aTokens.Count; k++)
+		{
+			if (aTokens[k].Text == bTokens[k].Text && aTokens[k].Kind() == bTokens[k].Kind())
+				continue;
+			if (!aTokens[k].IsKind(SyntaxKind.IdentifierToken) || !bTokens[k].IsKind(SyntaxKind.IdentifierToken)
+				|| aTokens[k].Parent?.FirstAncestorOrSelf<CrefSyntax>() == null
+				|| !memberRenames.Any(r => r.Old == aTokens[k].ValueText && r.New == bTokens[k].Text))
+				return null;
+			renamed.Add((aTokens[k].Span, bTokens[k].Text));
+		}
+		if (renamed.Count == 0)
+			return null;
+		var text = new StringBuilder(before.ToFullString());
+		foreach (var (span, name) in renamed.OrderByDescending(r => r.Span.Start))
+			text.Remove(span.Start - before.FullSpan.Start, span.Length).Insert(span.Start - before.FullSpan.Start, name);
+		return TrimLines(text.ToString()) == TrimLines(after.ToFullString()) ? renamed : null;
 	}
 
 	// Every `x = (T)Delegate.Combine(x, h);` or Remove statement whose first

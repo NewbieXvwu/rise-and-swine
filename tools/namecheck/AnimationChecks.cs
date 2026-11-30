@@ -98,6 +98,7 @@ internal static class AnimationChecks
 		{
 			return;
 		}
+		model.Record(type, field);
 		var exists = model.BaseChain(type).Prepend(type)
 			.SelectMany(t => t.Fields)
 			.Any(f => f.IsSerializedField && f.Name == field);
