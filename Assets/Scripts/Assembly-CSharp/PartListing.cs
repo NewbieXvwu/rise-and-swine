@@ -1334,7 +1334,7 @@ public class PartListing : Widget
 						LayerHelper.SetSortingLayer(gameObject2, keyValuePair.Value[i].GetComponent<Renderer>().sortingLayerName, true);
 						gameObject2.GetComponent<Renderer>().sortingLayerID = keyValuePair.Value[i].GetComponent<Renderer>().sortingLayerID;
 						ParticleSystem component = gameObject2.GetComponent<ParticleSystem>();
-						UnityEngine.Object.Destroy(gameObject2, component.time + component.startLifetime);
+						UnityEngine.Object.Destroy(gameObject2, component.time + component.main.startLifetimeMultiplier);
 						return;
 					}
 					else
