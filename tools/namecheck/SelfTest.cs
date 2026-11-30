@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 
 namespace NameCheck;
 
@@ -394,6 +394,23 @@ internal static class SelfTest
 				Restorer(starLevelTransition),
 				"Assets/Scene/Scenes/UI/StarLevelTransition.unity: an object plays Assets/AnimationClip/StarLevelMapTransition.anim, whose event \"LoadLevel\"");
 
+			var overlay = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/CrossPromotionOverlay.cs");
+			Check(
+				fixture,
+				failures,
+				"rename a receiver on an AnimationPlayback owner",
+				() => Replace(overlay, "public void DismissDialog()", "public void DismissDialogRenamed()"),
+				Restorer(overlay),
+				"Assets/Prefab/CrossPromotionOverlay.prefab: an object plays Assets/AnimationClip/CrossPromotionOverlayFadeOut.anim, whose event \"DismissDialog\"");
+
+			Check(
+				fixture,
+				failures,
+				"add a parameter an AnimationPlayback cannot pass",
+				() => Replace(overlay, "public void DismissDialog()", "public void DismissDialog(int value)"),
+				Restorer(overlay),
+				"no receiver with no parameter or one AnimationPlayback can pass");
+
 			var animateColor = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/AnimateColor.cs");
 			Check(
 				fixture,
@@ -560,6 +577,9 @@ internal static class SelfTest
 					 "Assets/Scene/Scenes/UI/StarLevelTransition.unity",
 					 "Assets/AnimationClip/Sandbox_Toggle.anim", "Assets/AnimationClip/Sandbox_Toggle.anim.meta",
 					 "Assets/Prefab/SandBox_Toggle.prefab",
+					 "Assets/Prefab/CrossPromotionOverlay.prefab", "Assets/Prefab/CrossPromotionOverlay.prefab.meta",
+					 "Assets/AnimationClip/CrossPromotionOverlayFadeIn.anim", "Assets/AnimationClip/CrossPromotionOverlayFadeIn.anim.meta",
+					 "Assets/AnimationClip/CrossPromotionOverlayFadeOut.anim", "Assets/AnimationClip/CrossPromotionOverlayFadeOut.anim.meta",
 				 })
 		{
 			CopyFile(Path.Combine(root, path), Path.Combine(fixture, path));

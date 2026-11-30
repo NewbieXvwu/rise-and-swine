@@ -2931,7 +2931,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4952878154326197}
-  - component: {fileID: 111168574594509850}
+  - component: {fileID: 58638115914650634}
   m_Layer: 0
   m_Name: Visualization
   m_TagString: Untagged
@@ -2957,24 +2957,31 @@ Transform:
   - {fileID: 4108875175416049}
   m_Father: {fileID: 4101061412851726}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!111 &111168574594509850
-Animation:
+--- !u!114 &58638115914650634
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1248374531788390}
   m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 9d3fd767294894ab467e7f7c259446a4, type: 2}
-  m_Animations:
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 9d3fd767294894ab467e7f7c259446a4, type: 2}
+  m_Clips:
   - {fileID: 7400000, guid: 7e21feedd84ef5ab40a4ba737797ee17, type: 2}
   - {fileID: 7400000, guid: 9d3fd767294894ab467e7f7c259446a4, type: 2}
-  m_WrapMode: 0
+  m_ClipNames:
+  - BirdSleep2
+  - BirdNormal
+  m_ClipWrapModes: 0200000002000000i
   m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
   m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!1 &1494881400674850
 GameObject:
   m_ObjectHideFlags: 0
@@ -5464,8 +5471,8 @@ GameObject:
   - component: {fileID: 114395315443314433}
   - component: {fileID: 54450720492924376}
   - component: {fileID: 135498082723351833}
-  - component: {fileID: 111772539684385522}
   - component: {fileID: 114666268118257978}
+  - component: {fileID: 5306395908657971948}
   m_Layer: 0
   m_Name: Bird_Blue
   m_TagString: Bird
@@ -5525,32 +5532,37 @@ MonoBehaviour:
     particleSystems: []
     animations:
     - name: BirdNormal
-      animation: {fileID: 111168574594509850}
+      animation: {fileID: 0}
+      playback: {fileID: 58638115914650634}
       crossFadeTime: 0.07
   - name: Blink
     particleSystems: []
     animations:
     - name: BirdNormal
-      animation: {fileID: 111168574594509850}
+      animation: {fileID: 0}
+      playback: {fileID: 58638115914650634}
       crossFadeTime: 0.07
   - name: Angry
     particleSystems: []
     animations:
     - name: BirdNormal
-      animation: {fileID: 111168574594509850}
+      animation: {fileID: 0}
+      playback: {fileID: 58638115914650634}
       crossFadeTime: 0.07
   - name: Sleep
     particleSystems:
     - {fileID: 198512954315198214}
     animations:
     - name: BirdSleep2
-      animation: {fileID: 111168574594509850}
+      animation: {fileID: 0}
+      playback: {fileID: 58638115914650634}
       crossFadeTime: 0.75
   - name: Waking
     particleSystems: []
     animations:
     - name: BirdNormal
-      animation: {fileID: 111168574594509850}
+      animation: {fileID: 0}
+      playback: {fileID: 58638115914650634}
       crossFadeTime: 0.75
   - name: Hit
     particleSystems:
@@ -5558,7 +5570,8 @@ MonoBehaviour:
     - {fileID: 198808447764975685}
     animations:
     - name: BirdNormal
-      animation: {fileID: 111168574594509850}
+      animation: {fileID: 0}
+      playback: {fileID: 58638115914650634}
       crossFadeTime: 0.75
   m_testKeys:
   - animationName: Normal
@@ -5621,23 +5634,6 @@ SphereCollider:
   serializedVersion: 3
   m_Radius: 0.3
   m_Center: {x: -0.03, y: -0.05, z: 0}
---- !u!111 &111772539684385522
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1874220191931023}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 962abe67814783b243edefc65af3bd62, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: 962abe67814783b243edefc65af3bd62, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 0
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!114 &114666268118257978
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5650,6 +5646,29 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 09e1df687ff36d9f41cc6ea127ab81f1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &5306395908657971948
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1874220191931023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 962abe67814783b243edefc65af3bd62, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: 962abe67814783b243edefc65af3bd62, type: 2}
+  m_ClipNames:
+  - JumpToSlingshot
+  m_ClipWrapModes: 01000000i
+  m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
 --- !u!1 &1900068189999538
 GameObject:
   m_ObjectHideFlags: 0

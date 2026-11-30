@@ -1,4 +1,4 @@
-namespace NameCheck;
+﻿namespace NameCheck;
 
 /// <summary>
 /// Names that animation clips store, checked from the YAML so that scenes are
@@ -16,6 +16,8 @@ namespace NameCheck;
 internal static class AnimationChecks
 {
 	private const string ClipFileId = "7400000";
+
+	private const string PlaybackType = "RiseAndSwine.Modding.AnimationPlayback";
 
 	// Behaviour's own animatable property, not a script field.
 	private static readonly HashSet<string> BehaviourProperties = new(StringComparer.Ordinal) { "m_Enabled" };
@@ -117,24 +119,18 @@ internal static class AnimationChecks
 		foreach (var document in documents)
 		{
 			IEnumerable<string> guids;
-			if (document.ClassId == 111)
+			bool playbackOwner = document.ClassId == 114 && IsAnimationPlayback(document, model);
+			if (document.ClassId == 111 || playbackOwner)
 			{
-				// Animation: m_Animation and m_Animations name the clips.
-				guids = document.Children.SelectMany(UnityYaml.Walk)
-					.Select(n => n.Value)
-					.Where(v => UnityYaml.FileIdOf(v)?.ToString() == ClipFileId)
-					.Select(UnityYaml.ScriptGuid)
-					.OfType<string>();
+				// Animation and AnimationPlayback both name their clips in
+				// m_Animation/m_Animations or m_Clip/m_Clips.
+				guids = ClipGuids(document);
 			}
 			else if (document.ClassId == 95 && document.Child("m_Controller") is { } controller &&
 					 UnityYaml.ScriptGuid(controller.Value) is { } controllerGuid &&
 					 FindByGuid(root, controllerGuid, ".controller") is { } controllerPath)
 			{
-				guids = UnityYaml.Read(controllerPath).SelectMany(d => d.Children.SelectMany(UnityYaml.Walk))
-					.Select(n => n.Value)
-					.Where(v => UnityYaml.FileIdOf(v)?.ToString() == ClipFileId)
-					.Select(UnityYaml.ScriptGuid)
-					.OfType<string>();
+				guids = ClipGuids(UnityYaml.Read(controllerPath).SelectMany(d => d.Children));
 			}
 			else
 			{
@@ -162,16 +158,41 @@ internal static class AnimationChecks
 					{
 						problems.Add($"{relative}: an object plays {clip.Path}, whose event \"{function}\" (line {line}) has no receiver method on its scripts ({string.Join(", ", scripts.Select(s => s.SimpleName))}) (line {document.Line})");
 					}
-					else if (!methods.Any(m => CanReceive(model, m)))
+					else if (!methods.Any(m => CanReceive(model, m, playbackOwner)))
 					{
-						problems.Add($"{relative}: an object plays {clip.Path}, whose event \"{function}\" has no receiver with no parameter or one an animation event can pass (line {document.Line})");
+						string signature = playbackOwner ? "one AnimationPlayback can pass" : "one an animation event can pass";
+						problems.Add($"{relative}: an object plays {clip.Path}, whose event \"{function}\" has no receiver with no parameter or {signature} (line {document.Line})");
 					}
 				}
 			}
 		}
 	}
 
-	private static bool CanReceive(CodeModel model, ModelMethod method)
+	private static IEnumerable<string> ClipGuids(YamlDocument document)
+	{
+		return ClipGuids(document.Children);
+	}
+
+	private static IEnumerable<string> ClipGuids(IEnumerable<YamlNode> nodes)
+	{
+		return nodes.SelectMany(UnityYaml.Walk)
+			.Select(n => n.Value)
+			.Where(v => UnityYaml.FileIdOf(v)?.ToString() == ClipFileId)
+			.Select(UnityYaml.ScriptGuid)
+			.OfType<string>();
+	}
+
+	private static bool IsAnimationPlayback(YamlDocument document, CodeModel model)
+	{
+		var guid = document.Child("m_Script") is { } script ? UnityYaml.ScriptGuid(script.Value) : null;
+		if (guid == null || !model.GuidToScript.TryGetValue(guid, out var scriptPath))
+		{
+			return false;
+		}
+		return model.TypeForScript(scriptPath)?.FullName == PlaybackType;
+	}
+
+	private static bool CanReceive(CodeModel model, ModelMethod method, bool playback)
 	{
 		if (method.ParameterTypes.Count == 0)
 		{
@@ -182,6 +203,12 @@ internal static class AnimationChecks
 			return false;
 		}
 		var type = CodeModel.NormalizeTypeName(method.ParameterTypes[0]);
+		if (playback)
+		{
+			// AnimationPlayback.InvokeReceiver tries exactly these two signatures
+			// after the parameterless one; anything else is never called.
+			return type is "AnimationEvent" or "UnityEngine.AnimationEvent" or "PlaybackEvent" or "RiseAndSwine.Modding.PlaybackEvent";
+		}
 		if (EventParameterTypes.Contains(type))
 		{
 			return true;
