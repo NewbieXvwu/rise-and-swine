@@ -55,6 +55,12 @@ public class SandboxLevelSpecialButton : MonoBehaviour
 
 	private void HandleShopManageronPurchaseSucceeded(ShopProduct type)
 	{
+		// Every shop purchase lands on this event; only the S-F unlock makes
+		// this button playable.
+		if (type != ShopProduct.UnlockSpecialSandbox)
+		{
+			return;
+		}
 		this.ShowUnlocked();
 	}
 
