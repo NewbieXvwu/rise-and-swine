@@ -747,6 +747,27 @@ public static class SpineBaker
 				cache[t] = Evaluate(skeleton, animation, t, options.Loop);
 			}
 		}
+		// Colour is judged on its own 1/255 per-channel budget. Add midpoint
+		// keys where the linear clip would miss that budget; the vertex
+		// refinement above is not a substitute for colour.
+		var colorExtra = new List<float>();
+		for (int i = 0; i < sampleTimes.Count - 1; i++)
+		{
+			RefineColor(skeleton, animation, options.Loop, sampleTimes[i], sampleTimes[i + 1], cache, colorExtra, 0);
+		}
+		foreach (float t in colorExtra)
+		{
+			times.Add(t);
+		}
+		sampleTimes = new List<float>(times);
+		sampleTimes.Sort();
+		foreach (float t in sampleTimes)
+		{
+			if (!cache.ContainsKey(t))
+			{
+				cache[t] = Evaluate(skeleton, animation, t, options.Loop);
+			}
+		}
 		var boneFrames = new Dictionary<Bone, BoneFrame[]>();
 		var slotAttachments = new Dictionary<int, string[]>();
 		var slotColors = new Dictionary<int, Color[]>();
@@ -953,6 +974,43 @@ public static class SpineBaker
 		extra.Add(middle);
 		Refine(skeleton, animation, loop, t0, middle, cache, extra, depth + 1);
 		Refine(skeleton, animation, loop, middle, t1, cache, extra, depth + 1);
+	}
+
+	private static void RefineColor(Skeleton skeleton, Animation animation, bool loop, float t0, float t1, Dictionary<float, Sample> cache, List<float> extra, int depth)
+	{
+		if (depth >= 8)
+		{
+			return;
+		}
+		float middle = (t0 + t1) * 0.5f;
+		if (middle <= t0 || middle >= t1)
+		{
+			return;
+		}
+		if (!cache.TryGetValue(middle, out Sample midpoint))
+		{
+			midpoint = Evaluate(skeleton, animation, middle, loop);
+			cache[middle] = midpoint;
+		}
+		if (MaxColorError(cache[t0], cache[t1], midpoint) <= SpineBakeAcceptance.ColorChannelLimit)
+		{
+			return;
+		}
+		extra.Add(middle);
+		RefineColor(skeleton, animation, loop, t0, middle, cache, extra, depth + 1);
+		RefineColor(skeleton, animation, loop, middle, t1, cache, extra, depth + 1);
+	}
+
+	private static float MaxColorError(Sample a, Sample b, Sample midpoint)
+	{
+		float worst = 0f;
+		for (int i = 0; i < midpoint.Colors.Length; i++)
+		{
+			Color expected = (a.Colors[i] + b.Colors[i]) * 0.5f;
+			Color actual = midpoint.Colors[i];
+			worst = Mathf.Max(worst, Mathf.Abs(actual.r - expected.r), Mathf.Abs(actual.g - expected.g), Mathf.Abs(actual.b - expected.b), Mathf.Abs(actual.a - expected.a));
+		}
+		return worst;
 	}
 
 	private static float MaxVertexError(Sample a, Sample b, Sample midpoint)

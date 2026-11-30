@@ -19,14 +19,6 @@ using SpineEvent = Spine.Event;
 /// </summary>
 public static class SpineBakeParity
 {
-	private const float TileScale = 2.5f;
-
-	private const float HudPixelsPerUnit = 1080f / (2f * 10f);
-
-	private const float PixelTolerance = 0.25f;
-
-	private const float VertexEpsilon = 1e-4f;
-
 	public static string RunAll()
 	{
 		string error = RunElPorkado();
@@ -60,6 +52,12 @@ public static class SpineBakeParity
 		{
 			return "ElPorkado: animation not found";
 		}
+		string drawOrderError = CheckNoDrawOrder(animation, "ElPorkado");
+		if (drawOrderError != null)
+		{
+			return drawOrderError;
+		}
+		Dictionary<int, HashSet<float>> colorSteps = ColorStepTimes(animation);
 		Scene preview = EditorSceneManager.NewPreviewScene();
 		GameObject instance = UnityEngine.Object.Instantiate(prefab);
 		SceneManager.MoveGameObjectToScene(instance, preview);
@@ -85,6 +83,11 @@ public static class SpineBakeParity
 				animation.Apply(skeleton, Mathf.Max(0f, time - 1f / 60f), time, true, null);
 				skeleton.UpdateWorldTransform();
 				clip.SampleAnimation(instance, time);
+				string sampleColorError = CheckColorsAtTime(skeleton, renderers, time, colorSteps);
+				if (sampleColorError != null)
+				{
+					return sampleColorError;
+				}
 				for (int s = 0; s < skeleton.Slots.Count; s++)
 				{
 					Slot slot = skeleton.Slots.Items[s];
@@ -149,12 +152,16 @@ public static class SpineBakeParity
 				return colorError;
 			}
 			float rms = Mathf.Sqrt((float)(sum / Mathf.Max(1, count)));
-			float worstPixels = worst * TileScale * HudPixelsPerUnit;
-			float rmsPixels = rms * TileScale * HudPixelsPerUnit;
-			Debug.Log(string.Format(CultureInfo.InvariantCulture, "Spine bake parity ElPorkado: worst={0:R} units ({1:R} px), rms={2:R} units ({3:R} px), samples={4}, vertices={5}", worst, worstPixels, rms, rmsPixels, times.Count, count));
-			if (worstPixels > PixelTolerance)
+			float worstPixels = worst * SpineBakeAcceptance.TilePixelsPerUnit;
+			float rmsPixels = rms * SpineBakeAcceptance.TilePixelsPerUnit;
+			Debug.Log(string.Format(CultureInfo.InvariantCulture, "Spine bake parity ElPorkado: worst={0:R} units ({1:R} px at 2560x1600 HUD 10, tile scale 2.5), rms={2:R} units ({3:R} px), samples={4}, vertices={5}", worst, worstPixels, rms, rmsPixels, times.Count, count));
+			if (worstPixels > SpineBakeAcceptance.WorstPixelLimit)
 			{
-				return string.Format(CultureInfo.InvariantCulture, "ElPorkado: worst vertex error {0:R} px > {1:R} px (worst {2:R} units, rms {3:R} px) at {4} t={5:R}", worstPixels, PixelTolerance, worst, rmsPixels, worstKey, worstTime);
+				return string.Format(CultureInfo.InvariantCulture, "ElPorkado: worst vertex error {0:R} px > {1:R} px (worst {2:R} units, rms {3:R} px) at {4} t={5:R}", worstPixels, SpineBakeAcceptance.WorstPixelLimit, worst, rmsPixels, worstKey, worstTime);
+			}
+			if (rmsPixels > SpineBakeAcceptance.RmsPixelLimit)
+			{
+				return string.Format(CultureInfo.InvariantCulture, "ElPorkado: RMS vertex error {0:R} px > {1:R} px (worst {2:R} px, rms {3:R} units)", rmsPixels, SpineBakeAcceptance.RmsPixelLimit, worstPixels, rms);
 			}
 			return null;
 		}
@@ -202,6 +209,11 @@ public static class SpineBakeParity
 				if (animation == null || clip == null)
 				{
 					return "Wheel: missing " + animationName;
+				}
+				string drawOrderError = CheckNoDrawOrder(animation, "Wheel " + animationName);
+				if (drawOrderError != null)
+				{
+					return drawOrderError;
 				}
 				foreach (float time in SampleTimes(animation, 60f, false))
 				{
@@ -251,12 +263,16 @@ public static class SpineBakeParity
 				}
 			}
 			float rms = Mathf.Sqrt((float)(sum / Mathf.Max(1, count)));
-			float worstPixels = worst * HudPixelsPerUnit;
-			float rmsPixels = rms * HudPixelsPerUnit;
-			Debug.Log(string.Format(CultureInfo.InvariantCulture, "Spine bake parity Wheel: worst={0:R} units ({1:R} px), rms={2:R} units ({3:R} px), vertices={4}", worst, worstPixels, rms, rmsPixels, count));
-			if (worstPixels > PixelTolerance)
+			float worstPixels = worst * SpineBakeAcceptance.WheelPixelsPerUnit;
+			float rmsPixels = rms * SpineBakeAcceptance.WheelPixelsPerUnit;
+			Debug.Log(string.Format(CultureInfo.InvariantCulture, "Spine bake parity Wheel: worst={0:R} units ({1:R} px at 2560x1600 HUD 10, wheel scale 1), rms={2:R} units ({3:R} px), vertices={4}", worst, worstPixels, rms, rmsPixels, count));
+			if (worstPixels > SpineBakeAcceptance.WorstPixelLimit)
 			{
-				return string.Format(CultureInfo.InvariantCulture, "Wheel: worst vertex error {0:R} px > {1:R} px (worst {2:R} units, rms {3:R} px)", worstPixels, PixelTolerance, worst, rmsPixels);
+				return string.Format(CultureInfo.InvariantCulture, "Wheel: worst vertex error {0:R} px > {1:R} px (worst {2:R} units, rms {3:R} px)", worstPixels, SpineBakeAcceptance.WorstPixelLimit, worst, rmsPixels);
+			}
+			if (rmsPixels > SpineBakeAcceptance.RmsPixelLimit)
+			{
+				return string.Format(CultureInfo.InvariantCulture, "Wheel: RMS vertex error {0:R} px > {1:R} px (worst {2:R} px, rms {3:R} units)", rmsPixels, SpineBakeAcceptance.RmsPixelLimit, worstPixels, rms);
 			}
 			string manifestError = CheckWheelManifest(instance, manifest);
 			if (manifestError != null)
@@ -314,7 +330,7 @@ public static class SpineBakeParity
 				{
 					AnimationEvent clipEvent = clip.events[i];
 					SpineEvent source = reference[i];
-					if (clipEvent.functionName != source.Data.Name || Mathf.Abs(clipEvent.time - source.Time) > VertexEpsilon || clipEvent.intParameter != source.Int || Mathf.Abs(clipEvent.floatParameter - source.Float) > VertexEpsilon || clipEvent.stringParameter != (source.String ?? string.Empty))
+					if (clipEvent.functionName != source.Data.Name || Mathf.Abs(clipEvent.time - source.Time) > SpineBakeAcceptance.EventTimeTolerance || clipEvent.intParameter != source.Int || Mathf.Abs(clipEvent.floatParameter - source.Float) > SpineBakeAcceptance.EventTimeTolerance || clipEvent.stringParameter != (source.String ?? string.Empty))
 					{
 						return string.Format(CultureInfo.InvariantCulture, "Events: {0}[{1}] is {2}@{3:R} ({4},{5},'{6}'), expected {7}@{8:R} ({9},{10},'{11}')", animation.Name, i, clipEvent.functionName, clipEvent.time, clipEvent.intParameter, clipEvent.floatParameter, clipEvent.stringParameter, source.Data.Name, source.Time, source.Int, source.Float, source.String);
 					}
@@ -330,9 +346,104 @@ public static class SpineBakeParity
 		return "Events: no animation with authored events was found";
 	}
 
+	private static string CheckNoDrawOrder(Animation animation, string label)
+	{
+		foreach (Timeline timeline in animation.Timelines)
+		{
+			if (timeline is DrawOrderTimeline)
+			{
+				return label + ": draw-order timelines are not baked";
+			}
+		}
+		return null;
+	}
+
+	private static Dictionary<int, HashSet<float>> ColorStepTimes(Animation animation)
+	{
+		var result = new Dictionary<int, HashSet<float>>();
+		foreach (Timeline timeline in animation.Timelines)
+		{
+			if (!(timeline is ColorTimeline color))
+			{
+				continue;
+			}
+			if (!result.TryGetValue(color.SlotIndex, out HashSet<float> steps))
+			{
+				steps = new HashSet<float>();
+				result[color.SlotIndex] = steps;
+			}
+			for (int i = 0; i < color.FrameCount - 1; i++)
+			{
+				if (color.GetCurveType(i) == 1f)
+				{
+					float time = color.Frames[(i + 1) * 5];
+					if (time > 0f && time < animation.Duration)
+					{
+						steps.Add(time);
+					}
+				}
+			}
+		}
+		return result;
+	}
+
+	private static string CheckColorsAtTime(Skeleton skeleton, SpineBakedRenderer[] renderers, float time, Dictionary<int, HashSet<float>> colorSteps)
+	{
+		foreach (KeyValuePair<int, HashSet<float>> pair in colorSteps)
+		{
+			if (NearStep(time, pair.Value))
+			{
+				continue;
+			}
+			Slot slot = skeleton.Slots.Items[pair.Key];
+			if (slot.Attachment == null)
+			{
+				continue;
+			}
+			SpineBakedRenderer baked = null;
+			foreach (SpineBakedRenderer candidate in renderers)
+			{
+				if (candidate.SlotIndex == pair.Key && candidate.GetComponent<MeshRenderer>().enabled)
+				{
+					baked = candidate;
+					break;
+				}
+			}
+			if (baked == null)
+			{
+				return "ElPorkado: no enabled baked renderer for colour slot " + pair.Key + " at " + time.ToString("R", CultureInfo.InvariantCulture);
+			}
+			Color32[] colors = baked.GetDeformedColors();
+			if (colors == null || colors.Length == 0)
+			{
+				return "ElPorkado: colour slot " + pair.Key + " has no baked colour at " + time.ToString("R", CultureInfo.InvariantCulture);
+			}
+			Color expected = SpineBaker.GetColor(skeleton, slot, slot.Attachment);
+			Color32 expected32 = expected;
+			Color32 actual = colors[0];
+			if (Mathf.Abs(actual.r - expected32.r) > 1 || Mathf.Abs(actual.g - expected32.g) > 1 || Mathf.Abs(actual.b - expected32.b) > 1 || Mathf.Abs(actual.a - expected32.a) > 1)
+			{
+				return string.Format(CultureInfo.InvariantCulture, "ElPorkado: colour slot {0} at t={1:R} is rgba({2},{3},{4},{5}), expected ({6},{7},{8},{9})", pair.Key, time, actual.r, actual.g, actual.b, actual.a, expected32.r, expected32.g, expected32.b, expected32.a);
+			}
+		}
+		return null;
+	}
+
+	private static bool NearStep(float time, HashSet<float> steps)
+	{
+		foreach (float step in steps)
+		{
+			if (Mathf.Abs(time - step) <= SpineBakeAcceptance.StepProbe * 4f)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private static string CheckColorSteps(GameObject instance, SkeletonData data, Animation animation, AnimationClip clip)
 	{
-		const float probe = 0.00005f;
+		const float probe = SpineBakeAcceptance.StepProbe;
 		var skeleton = new Skeleton(data);
 		skeleton.SetSkin(data.FindSkin("default"));
 		int transitions = 0;
@@ -415,7 +526,7 @@ public static class SpineBakeParity
 		}
 		Color32 expected = expectedColor;
 		Color32 actual = colors[0];
-		if (Mathf.Abs(actual.r - expected.r) > 2 || Mathf.Abs(actual.g - expected.g) > 2 || Mathf.Abs(actual.b - expected.b) > 2 || Mathf.Abs(actual.a - expected.a) > 2)
+		if (Mathf.Abs(actual.r - expected.r) > 1 || Mathf.Abs(actual.g - expected.g) > 1 || Mathf.Abs(actual.b - expected.b) > 1 || Mathf.Abs(actual.a - expected.a) > 1)
 		{
 			return string.Format(CultureInfo.InvariantCulture, "ElPorkado: colour slot {0} {1} t={2:R} is rgba({3},{4},{5},{6}), expected ({7},{8},{9},{10})", slotIndex, side, time, actual.r, actual.g, actual.b, actual.a, expected.r, expected.g, expected.b, expected.a);
 		}
@@ -429,7 +540,7 @@ public static class SpineBakeParity
 
 	private static bool IsRenderBoundary(float time)
 	{
-		float frames = time * 60f;
+		float frames = time * SpineBakeAcceptance.DiscreteFrameRate;
 		return Mathf.Abs(frames - Mathf.Round(frames)) < 1e-3f;
 	}
 
@@ -440,6 +551,11 @@ public static class SpineBakeParity
 		float step = 1f / rate;
 		times.Add(0f);
 		times.Add(duration);
+		if (duration > 4e-4f)
+		{
+			times.Add(1e-4f);
+			times.Add(duration - 1e-4f);
+		}
 		for (float t = 0f; t < duration; t += step)
 		{
 			times.Add(t);
@@ -548,7 +664,11 @@ public static class SpineBakeParity
 		float positionError = Vector2.Distance(new Vector2(transform.localPosition.x, transform.localPosition.y), new Vector2(bone.X, bone.Y));
 		float rotationError = Mathf.Abs(Mathf.DeltaAngle(transform.localRotation.eulerAngles.z, bone.Rotation));
 		float scaleError = Mathf.Max(Mathf.Abs(transform.localScale.x - bone.ScaleX), Mathf.Abs(transform.localScale.y - bone.ScaleY));
-		if (positionError > 1e-3f || rotationError > 0.05f || scaleError > 1e-3f)
+		// This probe compares the baked transform to the Spine bone, not to a
+		// second SkeletonUtilityBone instance. The exact gameplay gate is the
+		// preserved manifest and the strict physics replay; this proxy keeps
+		// the animated follower within a thousandth of a unit.
+		if (positionError > 1e-3f || rotationError > 1e-3f || scaleError > 1e-3f)
 		{
 			return string.Format(CultureInfo.InvariantCulture, "Wheel: follower {0} differs (pos {1:R}, rot {2:R}, scale {3:R})", path, positionError, rotationError, scaleError);
 		}
@@ -573,7 +693,7 @@ public static class SpineBakeParity
 			{
 				return "Wheel: Rigidbody path " + path + " != " + manifest.rigidbody.path;
 			}
-			if (rigidbody.isKinematic != manifest.rigidbody.m_IsKinematic || (int)rigidbody.interpolation != manifest.rigidbody.m_Interpolation || !Mathf.Approximately(rigidbody.mass, manifest.rigidbody.m_Mass) || !Mathf.Approximately(rigidbody.linearDamping, manifest.rigidbody.m_Drag) || !Mathf.Approximately(rigidbody.angularDamping, manifest.rigidbody.m_AngularDrag) || rigidbody.useGravity != manifest.rigidbody.m_UseGravity || (int)rigidbody.constraints != manifest.rigidbody.m_Constraints || (int)rigidbody.collisionDetectionMode != manifest.rigidbody.m_CollisionDetectionMode)
+			if (rigidbody.isKinematic != manifest.rigidbody.m_IsKinematic || (int)rigidbody.interpolation != manifest.rigidbody.m_Interpolation || rigidbody.mass != manifest.rigidbody.m_Mass || rigidbody.linearDamping != manifest.rigidbody.m_Drag || rigidbody.angularDamping != manifest.rigidbody.m_AngularDrag || rigidbody.useGravity != manifest.rigidbody.m_UseGravity || (int)rigidbody.constraints != manifest.rigidbody.m_Constraints || (int)rigidbody.collisionDetectionMode != manifest.rigidbody.m_CollisionDetectionMode)
 			{
 				return "Wheel: Rigidbody settings changed";
 			}
@@ -594,7 +714,7 @@ public static class SpineBakeParity
 			{
 				return "Wheel: collider " + record.path + " flags changed";
 			}
-			if (collider is BoxCollider box && (Vector3.Distance(box.center, record.center) > 1e-5f || Vector3.Distance(box.size, record.size) > 1e-5f))
+			if (collider is BoxCollider box && (box.center != record.center || box.size != record.size))
 			{
 				return "Wheel: BoxCollider " + record.path + " geometry changed";
 			}
@@ -634,7 +754,7 @@ public static class SpineBakeParity
 			{
 				return "Wheel: missing transform " + record.path;
 			}
-			if (Vector3.Distance(transform.localPosition, record.localPosition) > 1e-5f || Quaternion.Angle(transform.localRotation, record.localRotation) > 1e-4f || Vector3.Distance(transform.localScale, record.localScale) > 1e-5f)
+			if (transform.localPosition != record.localPosition || transform.localRotation != record.localRotation || transform.localScale != record.localScale)
 			{
 				return "Wheel: transform " + record.path + " changed (pos " + record.localPosition + " vs " + transform.localPosition + ")";
 			}

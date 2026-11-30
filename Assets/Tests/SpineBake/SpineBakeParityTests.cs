@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using NUnit.Framework;
 
 /// <summary>
@@ -10,6 +10,26 @@ using NUnit.Framework;
 public sealed class SpineBakeParityTests
 {
 	[Test]
+	public void AcceptanceLimitsAreTheMaintainerLimits()
+	{
+		Type acceptance = Type.GetType("SpineBakeAcceptance, Assembly-CSharp-Editor");
+		Assert.IsNotNull(acceptance, "SpineBakeAcceptance was not found in Assembly-CSharp-Editor");
+		AssertConst(acceptance, "ScreenWidth", 2560);
+		AssertConst(acceptance, "ScreenHeight", 1600);
+		AssertConst(acceptance, "UiCameraOrthographicSize", 10f);
+		AssertConst(acceptance, "ScreenPixelsPerUnit", 80f);
+		AssertConst(acceptance, "TileScale", 2.5f);
+		AssertConst(acceptance, "TilePixelsPerUnit", 200f);
+		AssertConst(acceptance, "WheelPixelsPerUnit", 80f);
+		AssertConst(acceptance, "WorstPixelLimit", 0.5f);
+		AssertConst(acceptance, "RmsPixelLimit", 0.1f);
+		AssertConst(acceptance, "ColorChannelLimit", 1f / 255f);
+		AssertConst(acceptance, "DiscreteFrameRate", 60);
+		AssertConst(acceptance, "E6MeanDifferenceLimit", 0.5f);
+		AssertConst(acceptance, "E6OverThresholdFractionLimit", 0.005f);
+	}
+
+	[Test]
 	public void PilotBakesMatchTheSpineReference()
 	{
 		Type parity = Type.GetType("SpineBakeParity, Assembly-CSharp-Editor");
@@ -18,5 +38,12 @@ public sealed class SpineBakeParityTests
 		Assert.IsNotNull(method, "SpineBakeParity.RunAll");
 		string error = (string)method.Invoke(null, null);
 		Assert.IsNull(error, error);
+	}
+
+	private static void AssertConst(Type type, string name, object expected)
+	{
+		System.Reflection.FieldInfo field = type.GetField(name);
+		Assert.IsNotNull(field, name);
+		Assert.AreEqual(expected, field.GetRawConstantValue(), name);
 	}
 }

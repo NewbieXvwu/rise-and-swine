@@ -21,12 +21,22 @@ Status: proposed
 
 - 只在 `Assets/SpineBaked/` 下生成副本，原 `EpisodeButtonMM.prefab`、`MainMenu.unity` 和已转换对象之外的 Spine 组件都没有改动；Spine 运行时仍留在本 PR 中。
 - 烘焙器是 Editor-only 的 `Assets/Editor/SpineBake/`。这些剪辑是在 Editor 里用仓库中的 Spine 3.4.02 运行时采样原动画得到的，不是运行时路径，也没有把 Spine 运行时打进新的资源；文档和提交说明如实写明这一点。
-- 表示方式：骨骼层级加每个附件的原生 `MeshRenderer`。Spine 骨骼的 2×2 仿射矩阵可能带继承或 `inheritScale=false` 产生的剪切，Unity Transform 的 TRS 无法表示，因此把解算出的矩阵直接写进附件上的 `SpineBakedRenderer`，由非 legacy 的 `AnimationClip` 播放。附件切换用 stepped `m_Enabled`，槽颜色用 `m_Color` 曲线，事件写成剪辑事件。线性关键帧和 Douglas-Peucker 约减都以 60 Hz 采样为基线，只在 0.25 px 目标内删键。
-- 校验：`ElPorkado_Idle` 在 1,125 个采样点、117,400 个顶点上最坏 0.141 px、RMS 0.0189 px；`Wheel_Parent` 的两个剪辑在 1,360 个顶点上最坏 0.0581 px、RMS 0.00734 px。Spine 标为 stepped 的段改用 Constant tangent；评审指出的 Shock 槽颜色 4.8666 s 步进在前后各 0.00005 s 与参考顶点颜色比对通过。离散附件、事件顺序（`Unlock` 1 个事件）和 wheel 的 122 个 transform、4 个 Collider、运动学 Rigidbody 都逐项比对通过。
+- 表示方式：骨骼层级加每个附件的原生 `MeshRenderer`。Spine 骨骼的 2×2 仿射矩阵可能带继承或 `inheritScale=false` 产生的剪切，Unity Transform 的 TRS 无法表示，因此把解算出的矩阵直接写进附件上的 `SpineBakedRenderer`，由非 legacy 的 `AnimationClip` 播放。附件切换用 stepped `m_Enabled`，槽颜色用 `m_Color` 曲线，事件写成剪辑事件。线性关键帧和 Douglas-Peucker 约减都以 60 Hz 采样为基线，并在维护者的 0.5 px / 0.1 px / 1/255 预算内删键。
+- 校验：`ElPorkado_Idle` 在 1,127 个采样点、117,608 个顶点上最坏 0.209 px、RMS 0.0280 px；`Wheel_Parent` 的两个剪辑在 1,376 个顶点上最坏 0.0861 px、RMS 0.0108 px。颜色按 1/255 逐通道细化，并在所有非步进采样点与参考比对；Spine 标为 stepped 的段改用 Constant tangent，Shock 槽 4.8666 s 步进在前后各 0.00005 s 通过。离散附件、事件顺序（`Unlock` 1 个事件）和 wheel 的 122 个 transform、4 个 Collider、运动学 Rigidbody 都逐项比对通过。
 - E6：`tools/screenshots/compare.py` 比较 8 张前后截图，0 失败；中位平均差 0.000，最坏 0.034（`wheel_PopUp` 起始帧 0.135% 像素超阈值，最大差 28），tile 三帧完全一致。
-- 严格回放：`PhysicsReplayTests.Strict` 在完整 EditMode 套件里通过，84.8 s；单独运行为 89.1 s。
+- 严格回放：`PhysicsReplayTests.Strict` 在完整 EditMode 套件（41/41）里通过，84.4 s；单独运行为 89.1 s。
 - 实测 StandaloneOSX 的 LZ4 包：ElPorkado 纯数据（剪辑 + 网格）114,320 B，对照原 `ElPorkado.bytes` 7,312 B（15.6×）；整组 898,896 B（123×）。wheel 纯数据 11,088 B，对照原 `Wheel_Parent.bytes` 1,840 B（6.0×）；整组 10,189,040 B（5,538×，含未转换的 prize 子骨架和贴图依赖）。2× 目标还没有达到，必须先做下面的体积计划。
 - 已知边界：6.7 秒的 tile 剪辑约 6.3 MB（60 Hz、21 根骨、36 个附件；保留步进边界两侧的键后变大），批量转换前还要继续约减和复用；重新烘焙会重新分配 prefab 内部的序列化 fileID，稳定资产 ID 和就地覆盖还没做。试点副本没有接回真实 prefab/scene 的消费者，`TextDialog`、`AnimatedButton`、`LootWheel` 的切换留到下一 PR。加权网格、FFD、draw order 和过渡混合仍未验证。
+
+## 验收上限（维护者）
+
+这些上限只写在一处：`Assets/Editor/SpineBake/SpineBakeAcceptance.cs`；`SpineBakeParityTests` 断言常量，parity 检查执行这些上限。
+
+- **像素换算**：菜单由 `HUDCamera`（正交尺寸 10）绘制，2560×1600 屏幕上 1 个骨架单位 = `1600 / (2 × 10) = 80` 屏幕像素。episode tile 的 `EpisodeAnimation` 本地缩放是 2.5，所以 tile 的 1 个骨架单位 = 200 像素；wheel 的缩放是 1，所以是 80 像素。
+- **纯视觉动画**：顶点位置 worst ≤ 0.5 px、RMS ≤ 0.1 px（上述屏幕像素），这同时约束帧间抖动。离散变化（附件切换、draw order、stepped 颜色、事件）必须在与 Spine 参考相同的 60 Hz 帧上；stepped 通道保持步进，不能变成斜坡。这两个试点没有 `DrawOrderTimeline`，检查遇到它会直接失败而不是悄悄压平；真正使用 draw order 的资产要先补曲线才能通过。颜色和 alpha 在步进边界之外 ≤ 1/255 每通道。循环接缝（0、duration 和前后采样）也满足同样的顶点/颜色上限，不能有 pop。E6 截图平均绝对差 ≤ 0.5（0–255），超过 `compare.py` 阈值的像素 ≤ 0.5%；任何超限帧都要人工看过后才能接受。
+- **游戏性、输入和物理：精确**。Collider、Rigidbody、用于点击区域的跟随骨、转盘 spinner 读取的 transform、触发游戏逻辑或声音的事件顺序，都必须和原版同值、同更新相位、同顺序；`PhysicsReplayTests.Strict` 必须原样通过。试点用 wheel manifest 精确比对 transform、4 个 Collider 和运动学 Rigidbody，parity 在 60 Hz 渲染边界检查跟随骨。
+- **当前差距**：试点跟随骨仍由 `PreLateUpdate` 播放系统写，原版是 `SkeletonAnimation.Update`；移到原 `Update` 相位是下面的切换门槛。
+- **体积预算**：后续减键和曲线共享花的就是这份视觉预算；约减容差从 0.5 px / 0.1 px / 1/255 推导，不能单独拍；步进边界永远保留。
 
 ## 切换前必须完成（评审遗留）
 
