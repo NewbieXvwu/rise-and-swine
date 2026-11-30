@@ -208,12 +208,13 @@ jobs:
           if-no-files-found: ignore
           compression-level: 0
 
-      # A recorded linuxeditor-x64 strict report, for review before it is
-      # checked in as tools/physics-replay/baselines/linuxeditor-x64.strict.json.
+      # This run's strict replay report: the baseline to review and check in
+      # as tools/physics-replay/baselines/linuxeditor-x64.strict.json after a
+      # Unity upgrade or an intended physics change.
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: physics-replay-candidate
+          name: physics-replay-linuxeditor-x64
           path: ci-output/physics-replay/
           if-no-files-found: ignore
           retention-days: 30
