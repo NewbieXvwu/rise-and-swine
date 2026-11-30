@@ -1,0 +1,93 @@
+[
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+    "member": "CakeRaceMenu.OnEnable()",
+    "old": "bool",
+    "new": "leaderboardOpened",
+    "line": 145
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs",
+    "member": "CakeRaceMode.SetGameState(LevelManager.GameState,LevelManager.GameState)",
+    "old": "bool",
+    "new": "autoBuildAvailable",
+    "line": 283
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.AddSandboxStar(string,string,bool)",
+    "old": "int",
+    "new": "starState",
+    "line": 348
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.AddPartBox(string,string)",
+    "old": "int",
+    "new": "partBoxCount",
+    "line": 376
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.AddRaceLevelUnlockedStars(int)",
+    "old": "int",
+    "new": "currentStars",
+    "line": 767
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.GetTimerIds()",
+    "old": "string",
+    "new": "serializedIds",
+    "line": 783
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.GetInt(string,int,Location,Action<int>)",
+    "old": "int",
+    "new": "storedValue",
+    "line": 833
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.GetFloat(string,float,Location,Action<float>)",
+    "old": "float",
+    "new": "storedValue",
+    "line": 848
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.GetString(string,string,Location,Action<string>)",
+    "old": "string",
+    "new": "storedValue",
+    "line": 863
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.GetBool(string,bool,Location,Action<bool>)",
+    "old": "bool",
+    "new": "storedValue",
+    "line": 878
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.UpgradeDataFormatVersion(bool)",
+    "old": "int",
+    "new": "levelStarCount",
+    "line": 1003
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameProgress.cs",
+    "member": "GameProgress.ReportExperienceGiven(PlayerProgress.ExperienceType,string)",
+    "old": "int",
+    "new": "givenCount",
+    "line": 1115
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingPigFeedButton.cs",
+    "member": "KingPigFeedButton.CheckWiggle()",
+    "old": "bool",
+    "new": "chiefPigExploded",
+    "line": 30
+  }
+]
