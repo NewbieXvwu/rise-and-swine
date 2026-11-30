@@ -10,7 +10,9 @@ public sealed class PhysicsReplayTests
 	[Timeout(1_800_000)]
 	public IEnumerator Strict() => Run(false);
 
+	// Hours for all levels; run it on purpose (see tools/physics-replay/README.md).
 	[UnityTest]
+	[Explicit]
 	[Timeout(43_200_000)]
 	public IEnumerator Statistical() => Run(true);
 
