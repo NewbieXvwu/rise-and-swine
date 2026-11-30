@@ -1,0 +1,6 @@
+unknown escape in the name	valid=True id="a" name="PQ" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+unknown escape in the name (writer output)	valid=True id="R-7_2" name="ab" level=4 kingsFavorite=False times=[0:5] cakes=1 collected=1	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+missing comma	valid=True id="a" name="P" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+two commas	valid=True id="a" name="P" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+escaped surrogate pair in the name	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0	valid=True id="a" name="P😀Q" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1
+hexadecimal unknown number	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0	valid=True id="a" name="P" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1
