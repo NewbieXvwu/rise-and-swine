@@ -270,29 +270,29 @@ public class CommonAudio : ScriptableObject
 
 	private AudioSource GetAudioSource(BundleDataObject bundleDataObject)
 	{
-		GameObject gameObject = bundleDataObject.LoadValue<GameObject>();
-		if (gameObject != null)
+		GameObject prefab = bundleDataObject.LoadValue<GameObject>();
+		if (prefab != null)
 		{
-			AudioSource component = gameObject.GetComponent<AudioSource>();
-			AddLoadedBundle(bundleDataObject, component);
-			return component;
+			AudioSource source = prefab.GetComponent<AudioSource>();
+			AddLoadedBundle(bundleDataObject, source);
+			return source;
 		}
 		return null;
 	}
 
 	private AudioSource[] GetAudioSource(BundleDataObject[] bundleDataObject)
 	{
-		List<AudioSource> list = new List<AudioSource>();
+		List<AudioSource> sources = new List<AudioSource>();
 		for (int i = 0; i < bundleDataObject.Length; i++)
 		{
 			AudioSource audioSource = GetAudioSource(bundleDataObject[i]);
 			if (audioSource != null)
 			{
 				AddLoadedBundle(bundleDataObject[i], audioSource);
-				list.Add(audioSource);
+				sources.Add(audioSource);
 			}
 		}
-		return list.ToArray();
+		return sources.ToArray();
 	}
 
 	private void AddLoadedBundle(BundleDataObject bundleDataObject, AudioSource source)
