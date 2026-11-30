@@ -4,10 +4,8 @@
     "BuildTypeChina": false, 
     "BuildTypeContentLimited": false, 
     "BuildTypeHD": true, 
-    "CustomerId": "GooglePlay", 
     "EnableCheats": true, 
     "EnableRovioNews": true, 
     "EnableTrialModeSimulation": false, 
-    "SkynestBackend": "production", 
     "SvnRevision": "12577"
 }

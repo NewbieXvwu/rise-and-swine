@@ -59,7 +59,9 @@ public class HatchManager : Singleton<HatchManager>
 
     public static bool IsProductionBuild()
     {
-        return Singleton<BuildCustomizationLoader>.Instance.SkynestBackend.Equals("production");
+        // The fork only ships the production PlayFab backend. The Skynest
+        // build switch that used to choose between production and dev is gone.
+        return true;
     }
 
     private void LoginAuto()

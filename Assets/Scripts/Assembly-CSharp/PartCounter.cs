@@ -6,10 +6,6 @@ public class PartCounter : MonoBehaviour
 	private void Awake()
 	{
 		this.m_textMesh = base.GetComponent<TextMesh>();
-		if (((Singleton<BuildCustomizationLoader>.Instance.IsHDVersion && Singleton<BuildCustomizationLoader>.Instance.CustomerID.Equals("amazon")) || (Singleton<BuildCustomizationLoader>.Instance.IsHDVersion && Singleton<BuildCustomizationLoader>.Instance.CustomerID.Equals("nook"))) && Screen.width > 1024)
-		{
-			this.m_textMesh.GetComponent<Renderer>().material.shader = Shader.Find("_Custom/Unlit_Alpha8Bit_Color");
-		}
 		EventManager.Connect<PartCountChanged>(new EventManager.OnEvent<PartCountChanged>(this.ReceivePartCountChangedEvent));
 	}
 
