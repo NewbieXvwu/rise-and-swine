@@ -229,7 +229,6 @@ traveledDistance
 {LootCrateType}_crates_collected
 {}_3starred
 {}_Rotation_Tutorial_Completed
-{}_ad_unlocked
 {}_autobuild_available
 {}_challenge_1
 {}_challenge_2
@@ -247,6 +246,5 @@ traveledDistance
 {}_star_{}
 {}_stars
 {}_time
-{}_used
 {}_{}
 {}{LootCrateType}
