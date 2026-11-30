@@ -106,7 +106,7 @@ public class UnlockLevelRowPanel : MonoBehaviour
 		if (transform)
 		{
 			Button component = transform.GetComponent<Button>();
-			component.MethodToCall.SetMethod(this, "PayButtonPressed");
+			component.MethodToCall.SetMethod(this, nameof(PayButtonPressed));
 		}
 	}
 

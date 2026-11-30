@@ -407,11 +407,11 @@ public class LevelSelector : WPFMonoBehaviour
 			}
 			if (i == 0 && GameProgress.GetInt(this.OpeningCutscene + "_played", 0, GameProgress.Location.Local, null) == 0)
 			{
-				button.MethodToCall.SetMethod(button.MethodToCall.TargetObject.GetComponent(button.MethodToCall.TargetComponent), "LoadOpeningCutscene");
+				button.MethodToCall.SetMethod(button.MethodToCall.TargetObject.GetComponent(button.MethodToCall.TargetComponent), nameof(LevelSelector.LoadOpeningCutscene));
 			}
 			if (this.MidCutscene != null && i == 15 && LevelInfo.IsLevelUnlocked(this.EpisodeIndex, i) && GameProgress.GetInt(this.MidCutscene + "_played", 0, GameProgress.Location.Local, null) == 0)
 			{
-				button.MethodToCall.SetMethod(button.MethodToCall.TargetObject.GetComponent(button.MethodToCall.TargetComponent), "LoadMidCutscene");
+				button.MethodToCall.SetMethod(button.MethodToCall.TargetObject.GetComponent(button.MethodToCall.TargetComponent), nameof(LevelSelector.LoadMidCutscene));
 			}
 			int index;
 			if (Singleton<DailyChallenge>.Instance.IsDailyChallenge(this.EpisodeIndex, i, out index) && Singleton<DailyChallenge>.Instance.IsLocationRevealed(index) && !Singleton<DailyChallenge>.Instance.DailyChallengeCollected(index))
@@ -776,7 +776,7 @@ public class LevelSelector : WPFMonoBehaviour
 	{
 		button.transform.Find("LevelNumber").GetComponent<TextMesh>().text = LevelSelector.DifferentiatedLevelLabel(index);
 		button.transform.Find("Lock").gameObject.SetActive(false);
-		button.MethodToCall.SetMethod(base.gameObject.GetComponent<LevelSelector>(), (!isJoker) ? "LoadLevel" : "LoadStarLevel", index.ToString());
+		button.MethodToCall.SetMethod(base.gameObject.GetComponent<LevelSelector>(), (!isJoker) ? nameof(LevelSelector.LoadLevel) : nameof(LevelSelector.LoadStarLevel), index.ToString());
 		ButtonAnimation component = button.GetComponent<ButtonAnimation>();
 		if (component != null)
 		{
@@ -921,7 +921,7 @@ public class LevelSelector : WPFMonoBehaviour
 		}
 		if (isContentLimited)
 		{
-			button.MethodToCall.SetMethod(base.gameObject.GetComponent<LevelSelector>(), "ShowContentLimitNotification");
+			button.MethodToCall.SetMethod(base.gameObject.GetComponent<LevelSelector>(), nameof(LevelSelector.ShowContentLimitNotification));
 		}
 		if (isJoker)
 		{

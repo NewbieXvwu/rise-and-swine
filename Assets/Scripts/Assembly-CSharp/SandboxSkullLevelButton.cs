@@ -41,7 +41,7 @@ public class SandboxSkullLevelButton : MonoBehaviour
 		if (flag)
 		{
 			Button component = base.GetComponent<Button>();
-			component.MethodToCall.SetMethod(this.m_sandboxSelector.gameObject.GetComponent<SandboxSelector>(), "LoadSandboxLevel", this.m_sandboxIdentifier);
+			component.MethodToCall.SetMethod(this.m_sandboxSelector.gameObject.GetComponent<SandboxSelector>(), nameof(SandboxSelector.LoadSandboxLevel), this.m_sandboxIdentifier);
 			if (this.collectSet != null)
 			{
 				this.collectSet.gameObject.SetActive(false);
@@ -80,7 +80,7 @@ public class SandboxSkullLevelButton : MonoBehaviour
 				if (component2 != null)
 				{
 					Button component3 = base.GetComponent<Button>();
-					component3.MethodToCall.SetMethod(component2, "Show");
+					component3.MethodToCall.SetMethod(component2, nameof(TooltipInfo.Show));
 					component3.Lock(false);
 				}
 			}
@@ -106,7 +106,7 @@ public class SandboxSkullLevelButton : MonoBehaviour
 			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(gameData.m_specialSandboxUnlockDialog);
 			SpecialSandboxUnlockDialog dialog = gameObject.GetComponent<SpecialSandboxUnlockDialog>();
 			gameObject.transform.position = new Vector3(0f, 0f, -10f);
-			button.MethodToCall.SetMethod(dialog, "Open");
+			button.MethodToCall.SetMethod(dialog, nameof(SpecialSandboxUnlockDialog.Open));
 			dialog.Type = ((!collectable.Equals("Skulls")) ? SpecialSandboxUnlockDialog.UnlockType.Statue : SpecialSandboxUnlockDialog.UnlockType.Skull);
 			dialog.Collected = collected;
 			dialog.Required = required;
