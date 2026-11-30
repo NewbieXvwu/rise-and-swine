@@ -8,11 +8,11 @@ public class Shop : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		pageScroller = GetComponent<PageScroller>();
-		pageScroller.PageCount = m_pages.Length;
-		pageScroller.OnPageChanged += OnPageChanged;
+		m_pageScroller = GetComponent<PageScroller>();
+		m_pageScroller.PageCount = m_pages.Length;
+		m_pageScroller.OnPageChanged += OnPageChanged;
 		m_currentPage = 0;
-		pageScroller.SetPage(m_currentPage);
+		m_pageScroller.SetPage(m_currentPage);
 		if (m_currentPage == 0)
 		{
 			OnPageChanged(-1, m_currentPage);
@@ -25,12 +25,12 @@ public class Shop : WPFMonoBehaviour
 	private void OnDestroy()
 	{
 		EventManager.Disconnect(new EventManager.OnEvent<ShopManager.PurchaseEvent>(OnPurchaseItem));
-		if (subscribedToPurchaseEvents)
+		if (m_subscribedToPurchaseEvents)
 		{
 			ShopManager.onPurchaseSucceeded -= OnPurchaseSucceeded;
 			ShopManager.onPurchaseSucceeded -= UnlockScreen;
 			ShopManager.onPurchaseFailed -= UnlockScreen;
-			subscribedToPurchaseEvents = false;
+			m_subscribedToPurchaseEvents = false;
 		}
 		if (m_LockOverlay != null)
 		{
@@ -40,23 +40,23 @@ public class Shop : WPFMonoBehaviour
 
 	private void Start()
 	{
-		isStarted = true;
+		m_isStarted = true;
 		LayoutItems();
 		UpdateAllData();
 	}
 
 	private void OnEnable()
 	{
-		if (isStarted)
+		if (m_isStarted)
 		{
 			UpdateAllData();
 		}
-		if (!subscribedToPurchaseEvents)
+		if (!m_subscribedToPurchaseEvents)
 		{
 			ShopManager.onPurchaseSucceeded += OnPurchaseSucceeded;
 			ShopManager.onPurchaseSucceeded += UnlockScreen;
 			ShopManager.onPurchaseFailed += UnlockScreen;
-			subscribedToPurchaseEvents = true;
+			m_subscribedToPurchaseEvents = true;
 		}
 		KeyListener.keyReleased += HandleKeyReleased;
 		Singleton<KeyListener>.Instance.GrabFocus(this);
@@ -79,10 +79,10 @@ public class Shop : WPFMonoBehaviour
 
 	private void UpdateAllData()
 	{
-		if (!isProductListHandlerAttached)
+		if (!m_isProductListHandlerAttached)
 		{
 			VirtualCatalogManager.onVirtualProductListParsed += OnVirtualProductListParsed;
-			isProductListHandlerAttached = true;
+			m_isProductListHandlerAttached = true;
 		}
 		UpdatePrices(CurrencyType.SnoutCoin, true);
 		UpdatePurchasedCounters();
@@ -98,17 +98,17 @@ public class Shop : WPFMonoBehaviour
 
 	private void OnDisable()
 	{
-		if (isProductListHandlerAttached)
+		if (m_isProductListHandlerAttached)
 		{
 			VirtualCatalogManager.onVirtualProductListParsed -= OnVirtualProductListParsed;
-			isProductListHandlerAttached = false;
+			m_isProductListHandlerAttached = false;
 		}
-		if (subscribedToPurchaseEvents)
+		if (m_subscribedToPurchaseEvents)
 		{
 			ShopManager.onPurchaseSucceeded -= OnPurchaseSucceeded;
 			ShopManager.onPurchaseSucceeded -= UnlockScreen;
 			ShopManager.onPurchaseFailed -= UnlockScreen;
-			subscribedToPurchaseEvents = false;
+			m_subscribedToPurchaseEvents = false;
 		}
 		KeyListener.keyReleased -= HandleKeyReleased;
 		if (Singleton<KeyListener>.IsInstantiated())
@@ -590,25 +590,25 @@ public class Shop : WPFMonoBehaviour
 
 	private void ShowConfirmationPopup(GameObject dialogPrefab, string inAppPurchaseItemTypeAsString, string spriteID, string effectID, string itemKey, string descriptionKey, int cost, int itemCount, Func<bool> requirements, Action onClose = null)
 	{
-		if (dialogPrefab != null && confirmDialog == null)
+		if (dialogPrefab != null && m_confirmDialog == null)
 		{
 			GameObject popup = Instantiate<GameObject>(dialogPrefab);
 			popup.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 5f;
-			confirmDialog = popup.GetComponent<PurchaseProductConfirmDialog>();
-			confirmDialog.Close();
+			m_confirmDialog = popup.GetComponent<PurchaseProductConfirmDialog>();
+			m_confirmDialog.Close();
 		}
-		if (confirmDialog != null)
+		if (m_confirmDialog != null)
 		{
-			confirmDialog.ItemCount = itemCount;
-			confirmDialog.ItemSpriteID = spriteID;
-			confirmDialog.EffectSpriteID = effectID;
-			confirmDialog.Cost = cost;
-			confirmDialog.ShowConfirmEnabled = null;
-			confirmDialog.ItemLocalizationKey = itemKey;
-			confirmDialog.ItemDescriptionKey = descriptionKey;
-			confirmDialog.Open();
+			m_confirmDialog.ItemCount = itemCount;
+			m_confirmDialog.ItemSpriteID = spriteID;
+			m_confirmDialog.EffectSpriteID = effectID;
+			m_confirmDialog.Cost = cost;
+			m_confirmDialog.ShowConfirmEnabled = null;
+			m_confirmDialog.ItemLocalizationKey = itemKey;
+			m_confirmDialog.ItemDescriptionKey = descriptionKey;
+			m_confirmDialog.Open();
 			bool wasShopOpen = gameObject.activeSelf;
-			confirmDialog.SetOnConfirm(delegate
+			m_confirmDialog.SetOnConfirm(delegate
 			{
 				if (requirements())
 				{
@@ -620,17 +620,17 @@ public class Shop : WPFMonoBehaviour
 					{
 						gameObject.SetActive(true);
 					}
-					confirmDialog.Close();
+					m_confirmDialog.Close();
 					NotEnoughCoinsPopup.Show();
 				}
 			});
-			confirmDialog.onClose += delegate ()
+			m_confirmDialog.onClose += delegate ()
 			{
 				if (onClose != null)
 				{
 					onClose();
 				}
-				Destroy(confirmDialog.gameObject);
+				Destroy(m_confirmDialog.gameObject);
 			};
 		}
 	}
@@ -642,12 +642,12 @@ public class Shop : WPFMonoBehaviour
 
 	public void PurchaseItem(string inAppPurchaseItemTypeAsString)
 	{
-		if (!subscribedToPurchaseEvents)
+		if (!m_subscribedToPurchaseEvents)
 		{
 			ShopManager.onPurchaseSucceeded += OnPurchaseSucceeded;
 			ShopManager.onPurchaseSucceeded += UnlockScreen;
 			ShopManager.onPurchaseFailed += UnlockScreen;
-			subscribedToPurchaseEvents = true;
+			m_subscribedToPurchaseEvents = true;
 		}
 		if (!Enum.IsDefined(typeof(ShopProduct), inAppPurchaseItemTypeAsString))
 		{
@@ -683,19 +683,19 @@ public class Shop : WPFMonoBehaviour
 		yield break;
 	}
 
-	private const string SUPER_GLUE_KEY = "IAP_SUPER_GLUE";
+	private const string SuperGlueKey = "IAP_SUPER_GLUE";
 
-	private const string SUPER_MAGNET_KEY = "IAP_SUPER_MAGNET";
+	private const string SuperMagnetKey = "IAP_SUPER_MAGNET";
 
-	private const string TURBO_CHARGE_KEY = "IAP_TURBO_CHARGE";
+	private const string TurboChargeKey = "IAP_TURBO_CHARGE";
 
-	private const string NIGHTVISION_KEY = "IAP_NIGHTVISION";
+	private const string NightVisionKey = "IAP_NIGHTVISION";
 
-	private const string LOOTCRATE_KEY = "IAP_WOODEN_LOOTCRATE";
+	private const string WoodenLootCrateKey = "IAP_WOODEN_LOOTCRATE";
 
-	private const string BLUEPRINT_KEY = "IAP_BLUEPRINT";
+	private const string BlueprintKey = "IAP_BLUEPRINT";
 
-	private const string BUNDLE_KEY = "IAP_BUNDLE";
+	private const string BundleKey = "IAP_BUNDLE";
 
 	public GameObject m_SelectionBack;
 
@@ -717,7 +717,7 @@ public class Shop : WPFMonoBehaviour
 	public GameObject m_LockOverlay;
 
 
-	private TextDialog starterPackDialog;
+	private TextDialog m_starterPackDialog;
 
 	private ShopRibbon[] m_ribbons;
 
@@ -725,18 +725,18 @@ public class Shop : WPFMonoBehaviour
 
 	private int m_currentPage = -1;
 
-	private PageScroller pageScroller;
+	private PageScroller m_pageScroller;
 
 	private Action m_onClose;
 
-	private bool isProductListHandlerAttached;
+	private bool m_isProductListHandlerAttached;
 
-	private bool isStarted;
+	private bool m_isStarted;
 
 
-	private bool subscribedToPurchaseEvents;
+	private bool m_subscribedToPurchaseEvents;
 
-	private PurchaseProductConfirmDialog confirmDialog;
+	private PurchaseProductConfirmDialog m_confirmDialog;
 
 	public enum PriceIndicator
 	{
