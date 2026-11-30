@@ -8,3 +8,5 @@
 7b8f0dfc87fe2465c8ef75b16a6708c708cf74dc
 # Re-save the project settings with Unity 6.7
 503d53bcb579b95845627fdc2b4aeab61ade3b7a
+# Migrate EventProperty data to the event type enum
+45759c64e2072166a0627948400dc49a11630385

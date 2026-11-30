@@ -1,8 +1,8 @@
 ﻿using UnityEngine;
 
-public class TextMeshLocaleShader : MonoBehaviour
+public class TextMeshLocaleShader : MonoBehaviour, ITextObjectUpdatedReceiver
 {
-	private void TextUpdated(GameObject caller)
+	public void TextUpdated(GameObject caller)
 	{
 		if (caller != base.gameObject)
 		{

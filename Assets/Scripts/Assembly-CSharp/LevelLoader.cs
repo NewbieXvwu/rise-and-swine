@@ -194,7 +194,29 @@ public class LevelLoader : MonoBehaviour
 				ObjectDeserializer.ReadFile(obj, reader2);
 			}
 		}
-		obj.SendMessage("OnDataLoaded", SendMessageOptions.DontRequireReceiver);
+		// Every component in its order on the object, as SendMessage("OnDataLoaded")
+		// did: level objects (LevelManager among them) finish their setup here,
+		// before the next object is read.
+		MessageDispatch.Send<MonoBehaviour>(obj, LevelLoader.SendDataLoaded);
+	}
+
+	private static void SendDataLoaded(MonoBehaviour behaviour)
+	{
+		if (behaviour is IDataLoadedReceiver receiver)
+		{
+			receiver.OnDataLoaded();
+		}
+		else if (behaviour is MentalTools.BezierCurve)
+		{
+			// MentalTools is third-party code we do not edit, so BezierCurve cannot
+			// implement IDataLoadedReceiver. Its private OnDataLoaded() does exactly
+			// this (LitArea in night levels).
+			MentalTools.BezierMesh mesh = behaviour.GetComponent<MentalTools.BezierMesh>();
+			if (mesh != null)
+			{
+				mesh.CreateMesh();
+			}
+		}
 	}
 
 	private void ReadTerrain(GameObject obj, BinaryReader reader)

@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 
-public sealed class LevelManager : WPFMonoBehaviour
+public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 {
     public static int GameModeIndex { get; set; }
 

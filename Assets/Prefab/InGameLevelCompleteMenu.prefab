@@ -1969,7 +1969,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: UIEvent
+      m_eventType: 1
     m_parameters:
     - typeName: UIEvent+Type
       name: type
@@ -3257,7 +3257,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.2
@@ -3422,7 +3422,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.2
@@ -8904,7 +8904,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.2
@@ -9570,7 +9570,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.2
@@ -11160,7 +11160,7 @@ MonoBehaviour:
   messageParameter: 3
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.2
@@ -14227,7 +14227,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: UIEvent
+      m_eventType: 1
     m_parameters:
     - typeName: UIEvent+Type
       name: type
@@ -17980,7 +17980,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: UIEvent
+      m_eventType: 1
     m_parameters:
     - typeName: UIEvent+Type
       name: type
@@ -25497,7 +25497,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.2
@@ -25676,7 +25676,7 @@ MonoBehaviour:
   messageParameter: 1
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.2
@@ -28351,7 +28351,7 @@ MonoBehaviour:
   messageParameter: 2
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.2
@@ -28820,7 +28820,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.2
@@ -30265,7 +30265,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.1
@@ -30429,7 +30429,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.2
@@ -34300,7 +34300,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.2
@@ -37738,7 +37738,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.1
@@ -37968,7 +37968,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.2
@@ -41171,7 +41171,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters:
     - typeName: UIEvent+Type
       name: type
@@ -41691,7 +41691,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: UIEvent
+      m_eventType: 1
     m_parameters:
     - typeName: UIEvent+Type
       name: type

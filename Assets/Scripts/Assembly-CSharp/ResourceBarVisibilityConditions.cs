@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class ResourceBarVisibilityConditions : MonoBehaviour
+public class ResourceBarVisibilityConditions : MonoBehaviour, IShowButtonReceiver, IHideButtonReceiver, IEnableButtonReceiver, IDisableButtonReceiver
 {
 	private void Start()
 	{
@@ -33,22 +33,22 @@ public class ResourceBarVisibilityConditions : MonoBehaviour
 		ResourceBar.Instance.ShowItem(this.item, ResourceBar.Instance.IsItemActive(this.item), newState);
 	}
 
-	private void OnHideButton(GameObject sender)
+	public void OnHideButton(GameObject sender)
 	{
 		Singleton<ComplexVisibilityManager>.Instance.StateChanged(this.visibilityConditions, false);
 	}
 
-	private void OnShowButton(GameObject sender)
+	public void OnShowButton(GameObject sender)
 	{
 		Singleton<ComplexVisibilityManager>.Instance.StateChanged(this.visibilityConditions, true);
 	}
 
-	private void OnEnableButton(GameObject sender)
+	public void OnEnableButton(GameObject sender)
 	{
 		Singleton<ComplexVisibilityManager>.Instance.StateChanged(this.enableConditions, true);
 	}
 
-	private void OnDisableButton(GameObject sender)
+	public void OnDisableButton(GameObject sender)
 	{
 		Singleton<ComplexVisibilityManager>.Instance.StateChanged(this.enableConditions, false);
 	}

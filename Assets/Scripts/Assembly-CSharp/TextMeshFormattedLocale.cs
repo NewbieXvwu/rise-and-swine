@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-public class TextMeshFormattedLocale : MonoBehaviour
+public class TextMeshFormattedLocale : MonoBehaviour, ITextObjectUpdatedReceiver
 {
 	private void Awake()
 	{
@@ -19,7 +19,7 @@ public class TextMeshFormattedLocale : MonoBehaviour
 		this.TextUpdated(this.textMesh.gameObject);
 	}
 
-	private void TextUpdated(GameObject go)
+	public void TextUpdated(GameObject go)
 	{
 		if (this.textMesh == null || this.items == null || this.items.Length < 1)
 		{

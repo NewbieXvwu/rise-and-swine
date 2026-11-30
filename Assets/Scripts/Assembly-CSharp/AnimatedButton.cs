@@ -23,7 +23,6 @@ public class AnimatedButton : Widget
 	private void Awake()
 	{
 		this.methodToCall.PrepareCall();
-		this.eventToSend.PrepareSend();
 		if (this.skeletonAnimation.state == null)
 		{
 			this.skeletonAnimation.Initialize(true);

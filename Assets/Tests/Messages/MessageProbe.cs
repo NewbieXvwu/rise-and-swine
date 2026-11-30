@@ -1,0 +1,24 @@
+#if UNITY_EDITOR
+using UnityEngine;
+
+// A receiver with a parameter, like TextMeshHelper.TextUpdated(GameObject).
+public class MessageProbe : MessageProbeBase, ITextObjectUpdatedReceiver
+{
+	public bool logArgument;
+
+	public void TextUpdated(GameObject textObject)
+	{
+		Record(logArgument ? $"{label}({(textObject == null ? "null" : textObject.name)})" : label);
+	}
+
+	private void Shadowed()
+	{
+		Log.Add("base.Shadowed");
+	}
+
+	private void OnlyInBase()
+	{
+		Log.Add("base.OnlyInBase");
+	}
+}
+#endif

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
-public class LevelRigidbody : WPFMonoBehaviour
+public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 {
 	private void Awake()
 	{
@@ -16,7 +16,7 @@ public class LevelRigidbody : WPFMonoBehaviour
 		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
 	}
 
-	private void OnDataLoaded()
+	public virtual void OnDataLoaded()
 	{
 		if (this.isDataLoaded)
 		{

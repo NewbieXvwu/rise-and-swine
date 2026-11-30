@@ -976,7 +976,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: UIEvent
+      m_eventType: 1
     m_parameters:
     - typeName: UIEvent+Type
       name: type
@@ -2193,7 +2193,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 0
   mouseOverScale: 1.2

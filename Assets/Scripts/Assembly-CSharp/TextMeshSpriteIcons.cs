@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 
-public class TextMeshSpriteIcons : MonoBehaviour
+public class TextMeshSpriteIcons : MonoBehaviour, ITextUpdatedReceiver
 {
 	private void Awake()
 	{
@@ -19,7 +19,7 @@ public class TextMeshSpriteIcons : MonoBehaviour
 		this.initialized = true;
 	}
 
-	private void TextUpdated()
+	public void TextUpdated()
 	{
 		this.UpdateIcons();
 	}

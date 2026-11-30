@@ -1,0 +1,24 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+// Records the messages it receives for MessageDispatchTests.
+public abstract class MessageProbeBase : MonoBehaviour
+{
+	public static readonly List<string> Log = new List<string>();
+
+	public string label;
+
+	public bool throws;
+
+	protected void Record(string entry)
+	{
+		Log.Add(entry);
+		if (throws)
+		{
+			throw new InvalidOperationException($"MessageProbe {label}");
+		}
+	}
+}
+#endif

@@ -30,8 +30,8 @@ In this project, many member and type names are stored in data and looked up by 
 
 1. **Level data `.bytes`** (`Assets/BundledAssets/**/*_data.bytes`). Rovio's private binary format stores about 80 **field names** directly, for example `m_constructionGridRows`, `m_partTypeCounts`, `m_targetTime`, `m_pressureID`, `targetForce`, `m_darkLevel`, `m_oneStarContraption`, `m_threeStarContraption`. `ObjectDeserializer` assigns them by name with `GetField`/`GetProperty` and **silently skips** names it cannot find. `[FormerlySerializedAs]` has no effect on this path. The hand-written aliases in `ObjectDeserializer` (`"time"` → `m_Time`, `m_IsKinematic` → `isKinematic`, `"orthographic size"`) exist for this reason.
 2. **`MethodCaller`** and **`PullButton.methodToCall`**: prefabs store method names and component names, looked up with `GetComponent(string)` and `GetMethod`.
-3. **`EventProperty`**: finds types with `Type.GetType(m_eventTypeName)` by class name. Putting those classes in a namespace breaks it.
-4. **`SendMessage` / `BroadcastMessage`**: about 7 message names (`Lit`, `TextUpdated`, `OnDataLoaded`, `VerticalScrollButtonActivate`, `On{Show,Hide,Enable,Disable}Button`), all with `DontRequireReceiver`, so a missing receiver raises no error.
+3. **`EventProperty`**: buttons store the event they send as the **integer value** of `EventProperty.EventType`, so never reorder or renumber it. A UI event stores its `UIEvent.Type` as a number in a string, so never reorder or renumber `UIEvent.Type` either. Event classes are not looked up by name.
+4. **Messages**: the game's former `SendMessage` names (`Lit`, `TextUpdated`, `OnDataLoaded`, `VerticalScrollButtonActivate`, `On{Show,Hide,Enable,Disable}Button`) are now interfaces sent with `MessageDispatch` (`Assets/Scripts/Messages/`). A rename is a compile error, but keep the method names (MethodCaller and PullButton data may name them) and keep the receivers and their order exactly as `SendMessage` had them (`MessageDispatchTests`). `PullButton.methodToCall` is the only string message left; do not add new `SendMessage` / `BroadcastMessage` calls.
 5. **Save data keys**: `GameProgress` (`Progress.dat`, AES with a SHA1 check), `Settings.xml`, `Achievements.xml`, `PlayerPrefs` keys, and the contraption XML from `WPFPrefs` (`partType` is stored as the **integer value** of the enum, so never reorder or renumber `BasePart.PartType`).
 6. **Unity YAML serialized field names** in prefabs and scenes. A rename needs `[FormerlySerializedAs("oldName")]`.
 
@@ -58,7 +58,7 @@ Unless a task explicitly says it changes behaviour:
 - `Camera.main` is cached by Unity since 2020.2.
 - `OnLevelWasLoaded()` in `IAPInterface` is that class's own method, not Unity's obsolete callback.
 - `TEXTCOORD1` in `curve.shader` is a typo only, with no effect.
-- `preserve="all"` in `Assets/link.xml` is intentional (reflection in `MethodCaller`, `EventProperty`, `ObjectDeserializer`).
+- `preserve="all"` in `Assets/link.xml` is intentional (reflection in `MethodCaller` and `ObjectDeserializer`).
 - `new WaitForSeconds`, `OverlapSphereNonAlloc`: not worth changing.
 
 ## Code style

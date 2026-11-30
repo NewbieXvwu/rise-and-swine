@@ -1,7 +1,7 @@
 ﻿using System;
 using UnityEngine;
 
-public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget
+public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget, IEnableButtonReceiver, IDisableButtonReceiver
 {
 	public static PlayerProgressBar Instance
 	{
@@ -326,7 +326,7 @@ public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget
 		}
 	}
 
-	private void OnEnableButton(GameObject sender)
+	public void OnEnableButton(GameObject sender)
 	{
 		if (this.currentState == PlayerProgressBar.State.WaitingLevelInactive)
 		{
@@ -334,7 +334,7 @@ public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget
 		}
 	}
 
-	private void OnDisableButton(GameObject sender)
+	public void OnDisableButton(GameObject sender)
 	{
 		if (this.currentState == PlayerProgressBar.State.WaitingLevelActive)
 		{
