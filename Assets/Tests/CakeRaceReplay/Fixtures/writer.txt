@@ -1,0 +1,12 @@
+one cake	{"uniqueIdentifier":"R-1_0","playerName":"guest-3f9a2c","playerLevel":"20","kingsFavorite":"0","collectTimes":{"0":"3443"}}
+cakes and explosions	{"uniqueIdentifier":"R-3_0","playerName":"Hogster|228062759078","playerLevel":"20","kingsFavorite":"0","collectTimes":{"3":"3221","2":"1180","-1":"-2","1":"165"}}
+king's favourite part	{"uniqueIdentifier":"S-7_2","playerName":"guest-3f9a2c","playerLevel":"8","kingsFavorite":"1","collectTimes":{"0":"5261","2":"4066","-1":"3255"}}
+many cakes	{"uniqueIdentifier":"R-12_1","playerName":"player","playerLevel":"30","kingsFavorite":"0","collectTimes":{"9":"900","0":"100","7":"700","-3":"30","4":"400","11":"1100","2":"200","-1":"10","6":"600","10":"1000","5":"500"}}
+level 0 and a large time	{"uniqueIdentifier":"R-2_0","playerName":"p","playerLevel":"0","kingsFavorite":"0","collectTimes":{"0":"2147483647"}}
+level above the cap	{"uniqueIdentifier":"R-2_1","playerName":"p","playerLevel":"99","kingsFavorite":"1","collectTimes":{"1":"1"}}
+spaces, accents and a bar in the name	{"uniqueIdentifier":"R-4_0","playerName":"Pögg Ü |x| ✓","playerLevel":"5","kingsFavorite":"0","collectTimes":{"0":"4000"}}
+empty name	{"uniqueIdentifier":"R-5_0","playerName":"","playerLevel":"3","kingsFavorite":"0","collectTimes":{"0":"1"}}
+null name	{"uniqueIdentifier":"R-5_1","playerName":"","playerLevel":"3","kingsFavorite":"0","collectTimes":{"0":"1"}}
+no cakes	{"uniqueIdentifier":"R-6_0","playerName":"p","playerLevel":"4","kingsFavorite":"0","collectTimes":{}}
+quote in the name	{"uniqueIdentifier":"R-7_0","playerName":"a"b","playerLevel":"4","kingsFavorite":"0","collectTimes":{"0":"5"}}
+escapable backslash in the name	{"uniqueIdentifier":"R-7_1","playerName":"a\nb","playerLevel":"4","kingsFavorite":"0","collectTimes":{"0":"5"}}

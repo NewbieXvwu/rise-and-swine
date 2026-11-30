@@ -25,6 +25,3 @@ generated_code = true
 
 [**/e2d*.cs]
 generated_code = true
-
-[Assets/Scripts/Assembly-CSharp-firstpass/**.cs]
-generated_code = true

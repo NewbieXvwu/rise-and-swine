@@ -1,6 +1,6 @@
 # One JSON library (F4)
 
-Research for task F4: replace the decompiled JSON libraries (MiniJSON, JsonFx, SharpJson) with the Newtonsoft Json.NET package the project already pins, without changing behaviour. Researched read-only on 2026-12-01 (GPT, from `main` after PR #72). Unity, IL2CPP players and live payloads were not run; the open points are listed at the end. **Status:** steps 1 and 2 are implemented; JsonFx is gone and the app-config pipeline uses Newtonsoft. MiniJSON remains only for Cake Race replays (step 3).
+Research for task F4: replace the decompiled JSON libraries (MiniJSON, JsonFx, SharpJson) with the Newtonsoft Json.NET package the project already pins, without changing behaviour. Researched read-only on 2026-12-01 (GPT, from `main` after PR #72). Unity, IL2CPP players and live payloads were not run; the open points are listed at the end. **Status:** steps 1 to 3 are implemented; JsonFx and MiniJSON are gone, and the app-config pipeline and Cake Race replays read with Newtonsoft. SharpJson goes with the Spine runtime (step 4).
 
 ## Where each library is used
 
@@ -10,7 +10,7 @@ Research for task F4: replace the decompiled JSON libraries (MiniJSON, JsonFx, S
 | Newtonsoft (F4 step 2, via `JsonValue`) | `GameConfigurationManager.OnDataLoaded` | The `gameconfiguration` section through `JsonValue.DecodeObject` into `ConfigData`, keeping key order. Used by the loot wheel, shop ribbons, progression and Cake Race scoring. |
 | Newtonsoft (F4 step 2, via `JsonValue`) | `VirtualCatalogManager`, `LootCrateRewards` | `virtualcatalog` and `lootcraterewards`. String prices and counts; the first record wins for a duplicate `productID`; crate slots follow array order. |
 | Newtonsoft (F4 step 2, via `JsonValue`) | `DailyChallengeProgram` | `defaultdailyprogram` and `specialdays`. A second, private `LoadData` file reader and its two filename constants have no callers: delete them. |
-| MiniJSON | `CakeRaceReplay(string)` | Opponent replays from matchmaking and leaderboards, and personal bests stored as strings in `Progress.dat` (`cake_race_track_{0}_pb_replay`). The writer, `TrimmedString()`, is hand-written and stays as it is. |
+| Newtonsoft (F4 step 3, via `JsonValue.DecodeObject`) | `CakeRaceReplay(string)` | Opponent replays from matchmaking and leaderboards, and personal bests stored as strings in `Progress.dat` (`cake_race_track_{0}_pb_replay`). The writer, `TrimmedString()`, is hand-written and stays as it is. MiniJSON, the old reader, is deleted. |
 | JsonFx (removed in F4 step 1) | `BuildCustomizationLoader.Awake` | `Resources/gameconfig.bytes` into `BuildConfiguration`. Read only; it had no other caller. |
 | SharpJson | `Spine.Json.Deserialize` | The 34 Spine skeleton exports (all JSON), read into Spine runtime data. Goes away with the Spine runtime. |
 | Newtonsoft (already) | `PlayFabRest`, `PlayFabMatchMaking`, `OfflineCakeRace` | REST bodies and responses, matchmaking parameters, and `Resources/cakerace/offline_baseline.json`. Already on the target library. |
@@ -57,7 +57,7 @@ Every number becomes an invariant `float`; objects are `Dictionary<string, objec
 
 1. **Build configuration to Newtonsoft; delete JsonFx.** An EditMode test compares every `BuildConfiguration` property from the shipped asset against the old reader, plus a `BuildTypeAppup: true` case that would expose case-insensitive binding.
 2. **App config pipeline; delete the unused daily file reader.** Implemented in F4 step 2. Compare the five real sections against the old two-pass result on the same runtime: crate thresholds in order, catalog grants and first matches, both loot wheel lists and the inverse-weight sum's float bits. A seeded crate opening through the part retries must end with the same `Random.state`. Run the strict physics replay once.
-3. **Replay reads; delete MiniJSON.** Same single-pass reader, writer unchanged. Compare validity, fields, cake lookups, explosion scores and personal-best decisions on the real writer's output, an anonymised saved personal best, and real matchmaking and leaderboard payloads; round-trip through `SettingsData` and check the stored replay string. The save-compat fixture has no Cake Race replay yet.
+3. **Replay reads; delete MiniJSON.** Implemented in F4 step 3 (`.agents/notes/implemented/simplification/2026-12-01-cake-race-replay-newtonsoft.md`), including the malformed inputs the two readers treat differently. Same single-pass reader, writer unchanged. Compare validity, fields, cake lookups, explosion scores and personal-best decisions on the real writer's output, an anonymised saved personal best, and real matchmaking and leaderboard payloads; round-trip through `SettingsData` and check the stored replay string. The save-compat fixture has no Cake Race replay yet.
 4. **SharpJson goes with the Spine runtime** (`.agents/notes/proposed/architecture/2026-11-30-bake-spine-to-native.md`). Swapping Spine's parser on its own would mean editing vendor code, which the rules allow only to delete or replace it.
 
 ## Not verified
