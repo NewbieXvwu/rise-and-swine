@@ -207,20 +207,22 @@ public class ScreenshotCapture : MonoBehaviour
 				string episodeName = episode.Name;
 				int index = j;
 				string id = string.Format("level/{0}/{1:00}", episode.Name, j + 1);
-				list.Add(new Target(id, id + "/run", () => this.Level(id, () => gameManager.LoadLevelSelectionAndLevel(episodeName, index))));
+				list.Add(new Target(id, id + "/run", () => this.Level(id, true, () => gameManager.LoadLevelSelectionAndLevel(episodeName, index))));
 			}
 		}
 		foreach (SandboxLevels.LevelData levelData in gameData.m_sandboxLevels.Levels)
 		{
 			string identifier = levelData.m_identifier;
 			string id = "level/sandbox/" + identifier;
-			list.Add(new Target(id, id + "/run", () => this.Level(id, () => gameManager.LoadSandboxLevel(identifier, 0))));
+			// Sandbox levels have no one-star blueprint, so there is nothing to
+			// start and no /run shot to ask for.
+			list.Add(new Target(id, () => this.Level(id, false, () => gameManager.LoadSandboxLevel(identifier, 0))));
 		}
 		foreach (RaceLevels.LevelData levelData in gameData.m_raceLevels.Levels)
 		{
 			string identifier = levelData.m_identifier;
 			string id = "level/race/" + identifier;
-			list.Add(new Target(id, id + "/run", () => this.Level(id, () => gameManager.LoadRaceLevel(identifier))));
+			list.Add(new Target(id, id + "/run", () => this.Level(id, true, () => gameManager.LoadRaceLevel(identifier))));
 		}
 		// Last, so that adding them left the timing of every earlier target
 		// unchanged. A cutscene is drawn by a single Base camera.
@@ -264,7 +266,7 @@ public class ScreenshotCapture : MonoBehaviour
 
 	// The construction screen once the level preview has finished, then the
 	// same level a moment after the contraption was started.
-	private IEnumerator Level(string id, Action load)
+	private IEnumerator Level(string id, bool run, Action load)
 	{
 		string runId = id + "/run";
 		this.Stage(this.Selected(id) ? id : runId, "load");
@@ -281,7 +283,7 @@ public class ScreenshotCapture : MonoBehaviour
 			yield return this.Capture(id);
 		}
 		LevelManager levelManager = WPFMonoBehaviour.levelManager;
-		if (!this.Selected(runId))
+		if (!run || !this.Selected(runId))
 		{
 			yield break;
 		}

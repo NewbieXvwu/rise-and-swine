@@ -13,6 +13,9 @@ Options:
   --extra "ARGS"                more ScreenshotCapture arguments, for example
                                 "-rs-capture-msaa 0 -rs-capture-rcas 0"
   --timeout SECONDS             per size (default 4 hours)
+  --front                       (player) bring the window to the front once it
+                                has started; macOS stops drawing a window that
+                                is completely covered, and the player with it
 
 The Editor must already be running for --project-path, with the Pipeline
 package (see AGENTS.md, "Unity"). Runs with different filters start from
@@ -96,7 +99,7 @@ def capture_editor(project, out, size, pattern, extra, timeout):
             sys.exit("Play mode stopped before the capture finished (%d images); see the Editor log." % count)
 
 
-def capture_player(app, out, size, pattern, extra, timeout):
+def capture_player(app, out, size, pattern, extra, timeout, front):
     executable = app
     if app.endswith(".app"):
         name = os.path.splitext(os.path.basename(app))[0]
@@ -117,13 +120,19 @@ def capture_player(app, out, size, pattern, extra, timeout):
     args += shlex.split(extra or "")
     clear_run(out)
     started = time.time()
+    process = subprocess.Popen(args)
+    if front and app.endswith(".app"):
+        time.sleep(3)
+        # Once only: the player must not keep taking the focus away.
+        subprocess.run(["osascript", "-e", 'tell application "%s" to activate' % os.path.abspath(app)], check=False)
     try:
-        result = subprocess.run(args, timeout=timeout, check=False)
+        returncode = process.wait(timeout=timeout)
     except subprocess.TimeoutExpired:
+        process.kill()
         sys.exit("Capture timed out after %d s (%d images)" % (timeout, count_pngs(out)))
     log = os.path.join(out, "player.log")
-    if result.returncode != 0:
-        sys.exit("The player exited with code %d; see %s" % (result.returncode, log))
+    if returncode != 0:
+        sys.exit("The player exited with code %d; see %s" % (returncode, log))
     if not finished(out, started):
         sys.exit("The player quit without finishing the capture; see %s" % log)
 
@@ -139,6 +148,7 @@ def main():
     parser.add_argument("--filter", default=None)
     parser.add_argument("--extra", default=None)
     parser.add_argument("--timeout", type=int, default=4 * 3600)
+    parser.add_argument("--front", action="store_true")
     args = parser.parse_args()
     for size in args.sizes.split(","):
         out = os.path.abspath(os.path.join(args.out, size))
@@ -148,7 +158,7 @@ def main():
         if args.editor:
             capture_editor(os.path.abspath(args.project_path), out, size, args.filter, args.extra, args.timeout)
         else:
-            capture_player(args.app, out, size, args.filter, args.extra, args.timeout)
+            capture_player(args.app, out, size, args.filter, args.extra, args.timeout, args.front)
         print("  done: %d images in %.0f s" % (count_pngs(out), time.time() - started), flush=True)
 
 
