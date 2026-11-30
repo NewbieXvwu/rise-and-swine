@@ -104,7 +104,7 @@ public class PoweredUmbrella : BasePart
 		if (m_open)
 		{
 			Vector3 position = transform.position + 0.2f * transform.up;
-			Vector3 vector = rigidbody.linearVelocity - WindVelocity;
+			Vector3 vector = CachedRigidbody.linearVelocity - WindVelocity;
 			WindVelocity = Vector3.zero;
 			float d = Vector3.Dot(transform.up, vector.normalized);
 			float magnitude = (d * vector).magnitude;
@@ -115,7 +115,7 @@ public class PoweredUmbrella : BasePart
 				num2 = 60f * Mathf.Sign(num2);
 			}
 			Vector3 a = transform.up;
-			rigidbody.AddForceAtPosition(num2 * a, position, ForceMode.Force);
+			CachedRigidbody.AddForceAtPosition(num2 * a, position, ForceMode.Force);
 			d = Vector3.Dot(transform.right, vector.normalized);
 			magnitude = (d * vector).magnitude;
 			num = Mathf.Sign(Vector3.Cross(transform.up, vector).z);
@@ -125,7 +125,7 @@ public class PoweredUmbrella : BasePart
 				num2 = 60f * Mathf.Sign(num2);
 			}
 			a = transform.right;
-			rigidbody.AddForceAtPosition(num2 * a, position, ForceMode.Force);
+			CachedRigidbody.AddForceAtPosition(num2 * a, position, ForceMode.Force);
 		}
 		if (m_enabled)
 		{
@@ -143,7 +143,7 @@ public class PoweredUmbrella : BasePart
 				m_visualization.transform.localScale = localScale;
 				m_visualization.transform.localPosition = localPosition;
 				float maximumForce = m_maximumForce;
-				rigidbody.AddForce(maximumForce * transform.up, ForceMode.Force);
+				CachedRigidbody.AddForce(maximumForce * transform.up, ForceMode.Force);
 			}
 			else
 			{
@@ -158,7 +158,7 @@ public class PoweredUmbrella : BasePart
 				m_visualization.transform.localScale = localScale2;
 				m_visualization.transform.localPosition = localPosition2;
 				float d2 = -0.2f * m_maximumForce;
-				rigidbody.AddForce(d2 * transform.up, ForceMode.Force);
+				CachedRigidbody.AddForce(d2 * transform.up, ForceMode.Force);
 			}
 			if (m_timer > m_moveTime)
 			{

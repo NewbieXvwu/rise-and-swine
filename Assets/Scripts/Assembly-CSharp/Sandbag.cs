@@ -61,20 +61,20 @@ public class Sandbag : BasePart
 			sphereCollider.radius = 0.13f;
 			sphereCollider.center = new Vector3(0f, -0.1f, 0f);
 		}
-		if (!rigidbody)
+		if (!CachedRigidbody)
 		{
-			rigidbody = gameObject.AddComponent<Rigidbody>();
+			CachedRigidbody = gameObject.AddComponent<Rigidbody>();
 		}
-		rigidbody.mass = m_mass;
-		rigidbody.linearDamping = 1f;
-		rigidbody.angularDamping = 10f;
-		rigidbody.constraints = (RigidbodyConstraints)56;
+		CachedRigidbody.mass = m_mass;
+		CachedRigidbody.linearDamping = 1f;
+		CachedRigidbody.angularDamping = 10f;
+		CachedRigidbody.constraints = (RigidbodyConstraints)56;
 		if (m_connectedPart)
 		{
 			Vector3 position = transform.position;
 			transform.position = m_connectedPart.transform.position - Vector3.up * 0.5f;
 			SpringJoint springJoint = gameObject.AddJoint<SpringJoint>();
-			springJoint.connectedBody = m_connectedPart.rigidbody;
+			springJoint.connectedBody = m_connectedPart.CachedRigidbody;
 			m_connectedLocalPos = m_connectedPart.transform.InverseTransformPoint(transform.position);
 			int numberOfBalloons = m_numberOfBalloons;
 			Vector3 b;
@@ -150,7 +150,7 @@ public class Sandbag : BasePart
 			if (component && component.connectedBody)
 			{
 				component.connectedBody.AddForce(5f * Vector3.up, ForceMode.Impulse);
-				rigidbody.AddForce(-4f * Vector3.up, ForceMode.Impulse);
+				CachedRigidbody.AddForce(-4f * Vector3.up, ForceMode.Impulse);
 			}
 			if (component)
 			{

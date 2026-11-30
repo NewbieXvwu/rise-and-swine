@@ -194,7 +194,7 @@ public class StickyWheel : BasePart
 				float num2 = 1f - Mathf.Abs(num) / m_maximumSpeed;
 				num2 = Mathf.Pow(num2, 0.5f);
 				float d = m_thrust * m_maximumForce * num2;
-				rigidbody.AddForceAtPosition(vector * d, raycastHit.point, ForceMode.Force);
+				CachedRigidbody.AddForceAtPosition(vector * d, raycastHit.point, ForceMode.Force);
 				if (!colliderRigidbody && layer != BasePart.m_groundLayer && raycastHit.collider.transform.parent != null)
 				{
 					colliderRigidbody = raycastHit.collider.transform.parent.GetComponent<Rigidbody>();
@@ -205,7 +205,7 @@ public class StickyWheel : BasePart
 				}
 			}
 			vector = Vector3.Cross(raycastHit.normal, Vector3.forward * -1f);
-			rigidbody.AddForceAtPosition(vector * m_drag * num, (m_lastPosition + raycastHit.point) * 0.5f, ForceMode.Force);
+			CachedRigidbody.AddForceAtPosition(vector * m_drag * num, (m_lastPosition + raycastHit.point) * 0.5f, ForceMode.Force);
 			m_grounded = true;
 		}
 		else
@@ -230,7 +230,7 @@ public class StickyWheel : BasePart
 			m_fallOffForce = m_lastContactDirection * m_stickiness;
 			if (colliderRigidbody == null)
 			{
-				rigidbody.AddForceAtPosition(m_fallOffForce, (m_lastPosition + raycastHit.point) * 0.5f, ForceMode.Force);
+				CachedRigidbody.AddForceAtPosition(m_fallOffForce, (m_lastPosition + raycastHit.point) * 0.5f, ForceMode.Force);
 			}
 		}
 		else
@@ -241,7 +241,7 @@ public class StickyWheel : BasePart
 
 	private float SpeedInDirection(Vector3 direction)
 	{
-		Vector3 vector = rigidbody.linearVelocity;
+		Vector3 vector = CachedRigidbody.linearVelocity;
 		if (colliderRigidbody)
 		{
 			vector -= colliderRigidbody.linearVelocity;

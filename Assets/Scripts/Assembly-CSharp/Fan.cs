@@ -120,7 +120,7 @@ public class Fan : WPFMonoBehaviour
 		Rigidbody rigidbody = (!(other.tag == "Dynamic")) ? null : other.GetComponent<Rigidbody>();
 		if (rigidbody == null && component != null && ShouldAffect(component))
 		{
-			rigidbody = component.rigidbody;
+			rigidbody = component.CachedRigidbody;
 		}
 		if (rigidbody != null && !affectedParts.Contains(rigidbody))
 		{
@@ -136,7 +136,7 @@ public class Fan : WPFMonoBehaviour
 	{
 		BasePart component = other.GetComponent<BasePart>();
 		Rigidbody rigidbody = other.GetComponent<Rigidbody>();
-		rigidbody = ((!(component != null)) ? rigidbody : component.rigidbody);
+		rigidbody = ((!(component != null)) ? rigidbody : component.CachedRigidbody);
 		if (rigidbody != null && affectedParts.Contains(rigidbody))
 		{
 			affectedParts.Remove(rigidbody);
@@ -189,13 +189,13 @@ public class Fan : WPFMonoBehaviour
 			{
 				partsInZone.RemoveAt(i);
 			}
-			else if (affectedParts.Contains(partsInZone[i].rigidbody))
+			else if (affectedParts.Contains(partsInZone[i].CachedRigidbody))
 			{
 				partsInZone.RemoveAt(i);
 			}
 			else if (partsInZone[i].contraption.PartIsConnected(partsInZone[i]))
 			{
-				affectedParts.Add(partsInZone[i].rigidbody);
+				affectedParts.Add(partsInZone[i].CachedRigidbody);
 				partsInZone.RemoveAt(i);
 			}
 		}

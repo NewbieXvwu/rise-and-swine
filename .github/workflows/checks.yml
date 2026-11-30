@@ -42,6 +42,9 @@ jobs:
       - name: Local rename self-test
         run: dotnet run --project tools/format/RenameLocals/RenameLocals.csproj -c Release -- --self-test
 
+      - name: Member rename self-test
+        run: dotnet run --project tools/format/RenameMembers/RenameMembers.csproj -c Release -- --self-test
+
       - name: Check the workflows with actionlint
         shell: bash
         run: |

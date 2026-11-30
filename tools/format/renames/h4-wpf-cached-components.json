@@ -1,0 +1,6 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "P:WPFMonoBehaviour.animation", "new": "CachedAnimation" },
+  { "assembly": "Assembly-CSharp", "member": "P:WPFMonoBehaviour.collider", "new": "CachedCollider" },
+  { "assembly": "Assembly-CSharp", "member": "P:WPFMonoBehaviour.renderer", "new": "CachedRenderer" },
+  { "assembly": "Assembly-CSharp", "member": "P:WPFMonoBehaviour.rigidbody", "new": "CachedRigidbody" }
+]

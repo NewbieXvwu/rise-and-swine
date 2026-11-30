@@ -3,7 +3,7 @@
 
 Usage:
   python3 -I tools/format/compare_il.py [--inputs SNAPSHOT | --unity-project DIR] [--dag 200b0aE] \
-      [--player-dag 200000P] --base REV --head REV --work DIR
+      [--player-dag 200000P] [--local-names] [--member-renames JSON] --base REV --head REV --work DIR
 
 For each first-party assembly in a Bee DAG (`200b0aE` is the Editor), the
 script runs the exact `csc` command Bee ran (from `Library/Bee/<dag>.dag.json`
@@ -237,6 +237,8 @@ def main():
     parser.add_argument("--player-dag", help="macOS player DAG whose defines the IL2CPP player configurations edit")
     parser.add_argument("--local-names", action="store_true",
                         help="ignore the names of compiler-generated fields made for hoisted and captured locals (H2)")
+    parser.add_argument("--member-renames",
+                        help="member rename mapping (RenameMembers, H4): the base is compared under the new names")
     parser.add_argument("--base", required=True)
     parser.add_argument("--head", required=True)
     parser.add_argument("--work", required=True, help="scratch folder outside the repository")
@@ -271,6 +273,7 @@ def main():
         result = subprocess.run(
             [dotnet, PROOF_DLL, "il", *[a for f in search for a in ("--search", f)],
              *(["--local-names"] if args.local_names else []),
+             *(["--member-renames", os.path.abspath(args.member_renames)] if args.member_renames else []),
              "--base", os.path.join(work, "base", configuration, name + ".dll"),
              "--head", os.path.join(work, "head", configuration, name + ".dll"),
              "--dump", os.path.join(work, "dump", configuration)],

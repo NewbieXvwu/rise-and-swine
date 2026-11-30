@@ -72,15 +72,15 @@ public class Wings : BasePart
 
 	public override void EnsureRigidbody()
 	{
-		if (rigidbody == null)
+		if (CachedRigidbody == null)
 		{
-			rigidbody = gameObject.AddComponent<Rigidbody>();
+			CachedRigidbody = gameObject.AddComponent<Rigidbody>();
 		}
-		rigidbody.constraints = (RigidbodyConstraints)56;
-		rigidbody.mass = m_mass;
-		rigidbody.linearDamping = 1f;
-		rigidbody.angularDamping = 0.2f;
-		rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
+		CachedRigidbody.constraints = (RigidbodyConstraints)56;
+		CachedRigidbody.mass = m_mass;
+		CachedRigidbody.linearDamping = 1f;
+		CachedRigidbody.angularDamping = 0.2f;
+		CachedRigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
 	}
 
 	public void FixedUpdate()
@@ -89,7 +89,7 @@ public class Wings : BasePart
 		{
 			return;
 		}
-		Vector3 vector = rigidbody.linearVelocity - WindVelocity;
+		Vector3 vector = CachedRigidbody.linearVelocity - WindVelocity;
 		WindVelocity = Vector3.zero;
 		Vector3 right = transform.right;
 		float num = (!IsFlipped()) ? 1f : -1f;
@@ -99,7 +99,7 @@ public class Wings : BasePart
 		Vector3 a = Vector3.Cross(transform.forward, vector.normalized);
 		Vector3 vector2 = liftConstant * vector.sqrMagnitude * num3 * a;
 		vector2 = Vector3.ClampMagnitude(vector2, 100f);
-		rigidbody.AddForce(vector2, ForceMode.Force);
+		CachedRigidbody.AddForce(vector2, ForceMode.Force);
 	}
 
 	public float liftConstant = 0.8f;

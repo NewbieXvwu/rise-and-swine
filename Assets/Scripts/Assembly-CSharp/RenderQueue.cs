@@ -5,17 +5,17 @@ public class RenderQueue : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		if (renderer)
+		if (CachedRenderer)
 		{
-			renderQueue = renderer.sharedMaterial.renderQueue;
+			renderQueue = CachedRenderer.sharedMaterial.renderQueue;
 		}
 	}
 
 	private void Update()
 	{
-		if (renderer && setNow)
+		if (CachedRenderer && setNow)
 		{
-			renderer.sharedMaterial.renderQueue = renderQueue;
+			CachedRenderer.sharedMaterial.renderQueue = renderQueue;
 			setNow = false;
 		}
 	}

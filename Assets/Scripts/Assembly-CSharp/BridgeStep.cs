@@ -60,7 +60,7 @@ public class BridgeStep : LevelRigidbody
 
 	private IEnumerator LoadStateRoutine()
 	{
-		rigidbody.isKinematic = true;
+		CachedRigidbody.isKinematic = true;
 		yield return new WaitForFixedUpdate();
 		ResetTransform();
 		ResetJoints();
@@ -105,11 +105,11 @@ public class BridgeStep : LevelRigidbody
 
 	private void ResetRigidbody()
 	{
-		rigidbody.Sleep();
-		rigidbody.isKinematic = m_isKinematic;
+		CachedRigidbody.Sleep();
+		CachedRigidbody.isKinematic = m_isKinematic;
 		if (!m_isKinematic)
 		{
-			rigidbody.WakeUp();
+			CachedRigidbody.WakeUp();
 		}
 	}
 

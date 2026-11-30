@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class WPFMonoBehaviour : MonoBehaviour
 {
-	public new Animation animation
+	public Animation CachedAnimation
 	{
 		get
 		{
@@ -20,7 +20,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 		}
 	}
 
-	public new Collider collider
+	public Collider CachedCollider
 	{
 		get
 		{
@@ -36,7 +36,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 		}
 	}
 
-	public new Renderer renderer
+	public Renderer CachedRenderer
 	{
 		get
 		{
@@ -52,7 +52,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 		}
 	}
 
-	public new Rigidbody rigidbody
+	public Rigidbody CachedRigidbody
 	{
 		get
 		{
