@@ -26,7 +26,17 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 
 	private readonly Dictionary<string, float> m_BoneAngles = new Dictionary<string, float>(StringComparer.Ordinal);
 
-	private readonly Dictionary<string, float> m_FollowerAngles = new Dictionary<string, float>(StringComparer.Ordinal);
+	private readonly Dictionary<string, FollowerState> m_FollowerStates = new Dictionary<string, FollowerState>(StringComparer.Ordinal);
+
+	private sealed class FollowerState
+	{
+		public float X;
+		public float Y;
+		public float Rotation;
+		public float ScaleX;
+		public float ScaleY;
+		public float ScaleZ;
+	}
 
 	private SpineBakedRenderer[] m_Renderers;
 
@@ -57,6 +67,8 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 	private float m_LastEventTime;
 
 	private bool m_HasLastEventTime;
+
+	private bool m_Completed;
 
 	public event Action<SpineCompactEvent> EventFired;
 
@@ -133,6 +145,7 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 				m_LastAppliedTime = 0f;
 				m_LastEventTime = -1f;
 				m_HasLastEventTime = true;
+				m_Completed = false;
 				Cache();
 				if (initial || resetPose)
 				{
@@ -161,6 +174,10 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 				return;
 			}
 		}
+		if (m_Completed)
+		{
+			return;
+		}
 		float lastApplied = m_LastAppliedTime;
 		m_Time += deltaTime;
 		if (m_Previous != null)
@@ -184,11 +201,11 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 			m_LastEventTime = 0f;
 			m_HasLastEventTime = true;
 		}
-		if (!m_Current.Loop && m_Current.Duration > 0f && lastApplied >= m_Current.Duration)
-		{
-			m_Time = Mathf.Min(m_Time, m_Current.Duration);
-		}
 		Sample(m_Time);
+		if (m_Pending == null && !m_Current.Loop && m_Current.Duration > 0f && m_LastAppliedTime >= m_Current.Duration)
+		{
+			m_Completed = true;
+		}
 	}
 
 	/// <summary>
@@ -224,9 +241,9 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		{
 			return;
 		}
-		if (m_Current == null)
+		if (m_Current == null || m_Completed)
 		{
-			Play(clipName);
+			Play(clipName, false);
 			return;
 		}
 		if (delay <= 0f)
@@ -264,7 +281,15 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		{
 			time = m_Current.Duration;
 		}
-		float alpha = m_Previous != null ? Mathf.Clamp01(m_MixTime / m_MixDuration) : 1f;
+		float alpha = 1f;
+		if (m_Previous != null)
+		{
+			alpha = m_MixTime / m_MixDuration;
+			if (alpha >= 1f)
+			{
+				alpha = 1f;
+			}
+		}
 		if (m_Previous != null)
 		{
 			float previousTime = m_PreviousTime;
@@ -279,6 +304,7 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 			SampleClip(m_Previous, previousTime, 1f, false);
 		}
 		SampleClip(m_Current, time, alpha, true);
+		CommitFollowers();
 		m_LastAppliedTime = m_Time;
 		if (alpha >= 1f)
 		{
@@ -414,48 +440,71 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 
 	private void ApplyFollower(SpineCompactClipData clip, SpineCompactFollowerTrack track, float time, float alpha)
 	{
-		Transform transform = Find(track.Path);
-		if (transform == null || track.Times == null || track.Times.Length == 0 || time < track.Times[0])
+		if (track.Times == null || track.Times.Length == 0 || time < track.Times[0])
 		{
 			return;
 		}
-		Vector3 position = transform.localPosition;
-		Vector3 scale = transform.localScale;
+		if (!m_FollowerStates.TryGetValue(track.Path, out FollowerState state))
+		{
+			Transform missing = Find(track.Path);
+			if (missing == null)
+			{
+				return;
+			}
+			state = new FollowerState
+			{
+				X = missing.localPosition.x,
+				Y = missing.localPosition.y,
+				Rotation = missing.localRotation.eulerAngles.z,
+				ScaleX = missing.localScale.x,
+				ScaleY = missing.localScale.y,
+				ScaleZ = missing.localScale.z
+			};
+			m_FollowerStates[track.Path] = state;
+		}
 		if (track.HasX || track.HasY)
 		{
-			float targetX = EvaluateTranslate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time, track.DataX);
-			float targetY = EvaluateTranslate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time, track.DataY);
-			if (m_Previous != null)
+			// Keep Spine's complete expression here. Materialising a rounded
+			// target first loses the one ULP that the real timeline preserves
+			// while subtracting the current bone value.
+			if (time >= track.Times[track.Times.Length - 1])
 			{
-				float followerDelta = targetX - position.x;
-				float followerChange = followerDelta * alpha;
-				position.x = position.x + followerChange;
+				state.X += (track.DataX + track.X[track.X.Length - 1] - state.X) * alpha;
+				state.Y += (track.DataY + track.Y[track.Y.Length - 1] - state.Y) * alpha;
 			}
 			else
 			{
-				position.x += (targetX - position.x) * alpha;
+				int index = Frame(track.Times, time);
+				float percent = Percent(track.Times, index, time);
+				float curve = CurvePercent(track.CurveTypes[index], track.CurveOffsets[index], clip.CurveCatalog, percent);
+				state.X += (track.DataX + track.X[index] + (track.X[index + 1] - track.X[index]) * curve - state.X) * alpha;
+				state.Y += (track.DataY + track.Y[index] + (track.Y[index + 1] - track.Y[index]) * curve - state.Y) * alpha;
 			}
-			position.y += (targetY - position.y) * alpha;
-			position.z = 0f;
 		}
 		if (track.HasScaleX || track.HasScaleY)
 		{
-			float targetX = track.DataScaleX * Evaluate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time);
-			float targetY = track.DataScaleY * Evaluate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time);
-			scale.x += (targetX - scale.x) * alpha;
-			scale.y += (targetY - scale.y) * alpha;
+			if (time >= track.Times[track.Times.Length - 1])
+			{
+				state.ScaleX += (track.DataScaleX * track.X[track.X.Length - 1] - state.ScaleX) * alpha;
+				state.ScaleY += (track.DataScaleY * track.Y[track.Y.Length - 1] - state.ScaleY) * alpha;
+			}
+			else
+			{
+				int index = Frame(track.Times, time);
+				float percent = Percent(track.Times, index, time);
+				float curve = CurvePercent(track.CurveTypes[index], track.CurveOffsets[index], clip.CurveCatalog, percent);
+				state.ScaleX += (track.DataScaleX * (track.X[index] + (track.X[index + 1] - track.X[index]) * curve) - state.ScaleX) * alpha;
+				state.ScaleY += (track.DataScaleY * (track.Y[index] + (track.Y[index + 1] - track.Y[index]) * curve) - state.ScaleY) * alpha;
+			}
 		}
 		if (track.HasScaleZ)
 		{
-			scale.z = track.DataScaleZ;
+			state.ScaleZ = track.DataScaleZ;
 		}
-		transform.localPosition = position;
-		transform.localScale = scale;
 		if (track.HasRotation)
 		{
 			float target = track.DataRotation + EvaluateAngle(track.Times, track.X, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time);
-			float current = m_FollowerAngles.TryGetValue(track.Path, out float angle) ? angle : transform.localRotation.eulerAngles.z;
-			float delta = target - current;
+			float delta = target - state.Rotation;
 			while (delta > 180f)
 			{
 				delta -= 360f;
@@ -464,9 +513,23 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 			{
 				delta += 360f;
 			}
-			float next = current + delta * alpha;
-			m_FollowerAngles[track.Path] = next;
-			transform.localRotation = Quaternion.Euler(0f, 0f, next);
+			state.Rotation += delta * alpha;
+		}
+	}
+
+	private void CommitFollowers()
+	{
+		foreach (KeyValuePair<string, FollowerState> pair in m_FollowerStates)
+		{
+			Transform transform = Find(pair.Key);
+			if (transform == null)
+			{
+				continue;
+			}
+			FollowerState state = pair.Value;
+			transform.localPosition = new Vector3(state.X, state.Y, 0f);
+			transform.localRotation = Quaternion.Euler(0f, 0f, state.Rotation);
+			transform.localScale = new Vector3(state.ScaleX, state.ScaleY, state.ScaleZ);
 		}
 	}
 
@@ -581,6 +644,7 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 
 	private void ResetPose()
 	{
+		m_FollowerStates.Clear();
 		for (int i = 0; i < m_Current.FollowerSetup.Length; i++)
 		{
 			SpineCompactTransformSetup setup = m_Current.FollowerSetup[i];
@@ -590,7 +654,15 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 				transform.localPosition = setup.Position;
 				transform.localRotation = setup.Rotation;
 				transform.localScale = setup.Scale;
-				m_FollowerAngles[setup.Path] = transform.localRotation.eulerAngles.z;
+				m_FollowerStates[setup.Path] = new FollowerState
+				{
+					X = setup.Position.x,
+					Y = setup.Position.y,
+					Rotation = setup.Rotation.eulerAngles.z,
+					ScaleX = setup.Scale.x,
+					ScaleY = setup.Scale.y,
+					ScaleZ = setup.Scale.z
+				};
 			}
 		}
 		m_BoneAngles.Clear();

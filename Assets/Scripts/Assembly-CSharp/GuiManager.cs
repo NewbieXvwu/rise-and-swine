@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
@@ -183,6 +184,10 @@ public class GuiManager : Singleton<GuiManager>
 		}
 	}
 
+#if UNITY_EDITOR
+	public static Action<Ray, bool, RaycastHit> RaycastTraced;
+#endif
+
 	private Widget RayCast(Vector2 screenPosition)
 	{
 		Widget widget = null;
@@ -190,7 +195,16 @@ public class GuiManager : Singleton<GuiManager>
 		guiLayerMask = 1 << camera.gameObject.layer;
 		Ray ray = camera.ScreenPointToRay(screenPosition);
 		RaycastHit raycastHit;
+#if UNITY_EDITOR
+		bool tracedHit = GamePhysics.Raycast(ray, out raycastHit, 100f, guiLayerMask);
+		if (RaycastTraced != null)
+		{
+			RaycastTraced(ray, tracedHit, raycastHit);
+		}
+		if (tracedHit)
+#else
 		if (GamePhysics.Raycast(ray, out raycastHit, 100f, guiLayerMask))
+#endif
 		{
 			widget = raycastHit.collider.gameObject.GetComponent<Widget>();
 		}
