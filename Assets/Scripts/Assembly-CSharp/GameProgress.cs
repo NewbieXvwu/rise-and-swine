@@ -345,8 +345,8 @@ public class GameProgress : MonoBehaviour
 	public static void AddSandboxStar(string levelName, string starName, bool snoutCoinsCollected = false)
 	{
 		string key = levelName + "_star_" + starName;
-		int @int = GameProgress.m_data.GetInt(key, 0);
-		if (@int == 0)
+		int starState = GameProgress.m_data.GetInt(key, 0);
+		if (starState == 0)
 		{
 			GameProgress.m_data.SetInt(key, (!snoutCoinsCollected) ? 1 : 2);
 			string starsKey = levelName + "_stars";
@@ -354,7 +354,7 @@ public class GameProgress : MonoBehaviour
 			starCount++;
 			GameProgress.m_data.SetInt(starsKey, starCount);
 		}
-		else if (@int == 1 && snoutCoinsCollected)
+		else if (starState == 1 && snoutCoinsCollected)
 		{
 			GameProgress.m_data.SetInt(key, 2);
 		}
@@ -373,8 +373,8 @@ public class GameProgress : MonoBehaviour
 		{
 			GameProgress.m_data.SetInt(key, 1);
 			string partsKey = levelName + "_parts";
-			int @int = GameProgress.m_data.GetInt(partsKey, 0);
-			GameProgress.m_data.SetInt(partsKey, @int + 1);
+			int partBoxCount = GameProgress.m_data.GetInt(partsKey, 0);
+			GameProgress.m_data.SetInt(partsKey, partBoxCount + 1);
 		}
 	}
 
@@ -764,8 +764,8 @@ public class GameProgress : MonoBehaviour
 	public static void AddRaceLevelUnlockedStars(int value)
 	{
 		string key = "race_level_unlocked_stars";
-		int @int = GameProgress.m_data.GetInt(key, 0);
-		GameProgress.m_data.SetInt(key, @int + value);
+		int currentStars = GameProgress.m_data.GetInt(key, 0);
+		GameProgress.m_data.SetInt(key, currentStars + value);
 	}
 
 	public static bool AllLevelsUnlocked()
@@ -780,12 +780,12 @@ public class GameProgress : MonoBehaviour
 
 	public static string[] GetTimerIds()
 	{
-		string @string = GameProgress.m_data.GetString("TimerIds", string.Empty);
-		if (string.IsNullOrEmpty(@string))
+		string serializedIds = GameProgress.m_data.GetString("TimerIds", string.Empty);
+		if (string.IsNullOrEmpty(serializedIds))
 		{
 			return new string[0];
 		}
-		return @string.Split(new char[]
+		return serializedIds.Split(new char[]
 		{
 			','
 		});
@@ -830,12 +830,12 @@ public class GameProgress : MonoBehaviour
 
 	public static int GetInt(string key, int defaultValue = 0, Location location = GameProgress.Location.Local, Action<int> response = null)
 	{
-		int @int = GameProgress.m_data.GetInt(key, defaultValue);
+		int storedValue = GameProgress.m_data.GetInt(key, defaultValue);
 		if (response != null)
 		{
-			response(@int);
+			response(storedValue);
 		}
-		return @int;
+		return storedValue;
 	}
 
 	public static void SetFloat(string key, float value, Location location = GameProgress.Location.Local)
@@ -845,12 +845,12 @@ public class GameProgress : MonoBehaviour
 
 	public static float GetFloat(string key, float defaultValue = 0f, Location location = GameProgress.Location.Local, Action<float> response = null)
 	{
-		float @float = GameProgress.m_data.GetFloat(key, defaultValue);
+		float storedValue = GameProgress.m_data.GetFloat(key, defaultValue);
 		if (response != null)
 		{
-			response(@float);
+			response(storedValue);
 		}
-		return @float;
+		return storedValue;
 	}
 
 	public static void SetString(string key, string value, Location location = GameProgress.Location.Local)
@@ -860,12 +860,12 @@ public class GameProgress : MonoBehaviour
 
 	public static string GetString(string key, string defaultValue = "", Location location = GameProgress.Location.Local, Action<string> response = null)
 	{
-		string @string = GameProgress.m_data.GetString(key, defaultValue);
+		string storedValue = GameProgress.m_data.GetString(key, defaultValue);
 		if (response != null)
 		{
-			response(@string);
+			response(storedValue);
 		}
-		return @string;
+		return storedValue;
 	}
 
 	public static void SetBool(string key, bool value, Location location = GameProgress.Location.Local)
@@ -875,12 +875,12 @@ public class GameProgress : MonoBehaviour
 
 	public static bool GetBool(string key, bool defaultValue = false, Location location = GameProgress.Location.Local, Action<bool> response = null)
 	{
-		bool @bool = GameProgress.m_data.GetBool(key, defaultValue);
+		bool storedValue = GameProgress.m_data.GetBool(key, defaultValue);
 		if (response != null)
 		{
-			response(@bool);
+			response(storedValue);
 		}
-		return @bool;
+		return storedValue;
 	}
 
 	public static bool HasKey(string key, Location location = GameProgress.Location.Local, Action<bool> response = null)
@@ -1000,9 +1000,9 @@ public class GameProgress : MonoBehaviour
 				int levelIndex = 0;
 				foreach (EpisodeLevelInfo episodeLevelInfo in episode.LevelInfos)
 				{
-					int @int = GameProgress.GetInt(episodeLevelInfo.sceneName + "_stars", 0, GameProgress.Location.Local, null);
+					int levelStarCount = GameProgress.GetInt(episodeLevelInfo.sceneName + "_stars", 0, GameProgress.Location.Local, null);
 					bool isJokerLevel = LevelInfo.IsStarLevel(episodeIndex, levelIndex);
-					for (int starIndex = 0; starIndex < Mathf.Clamp(@int, 0, 3); starIndex++)
+					for (int starIndex = 0; starIndex < Mathf.Clamp(levelStarCount, 0, 3); starIndex++)
 					{
 						if (isJokerLevel)
 						{
@@ -1112,8 +1112,8 @@ public class GameProgress : MonoBehaviour
 	public static void ReportExperienceGiven(PlayerProgress.ExperienceType expType, string identifier = "")
 	{
 		string key = string.Format("exp_{0}{1}", expType.ToString(), identifier);
-		int @int = GameProgress.m_data.GetInt(key, 0);
-		GameProgress.m_data.SetInt(key, @int + 1);
+		int givenCount = GameProgress.m_data.GetInt(key, 0);
+		GameProgress.m_data.SetInt(key, givenCount + 1);
 	}
 
 	public static void SetMinimumLockedLevel(int episode, int level)

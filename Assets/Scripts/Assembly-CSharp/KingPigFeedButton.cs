@@ -27,11 +27,11 @@ public class KingPigFeedButton : Button
 
 	private void CheckWiggle()
 	{
-		bool @bool = GameProgress.GetBool("ChiefPigExploded", false, GameProgress.Location.Local, null);
+		bool chiefPigExploded = GameProgress.GetBool("ChiefPigExploded", false, GameProgress.Location.Local, null);
 		bool kingPigVisited = GameProgress.GetBool("Kingpig_Visited", false, GameProgress.Location.Local, null);
 		if (!Singleton<BuildCustomizationLoader>.Instance.IsChina)
 		{
-			gameObject.SetActive(@bool);
+			gameObject.SetActive(chiefPigExploded);
 		}
 		if (!kingPigVisited || (HasDesserts() && KingPigFeedButton.LastDessertCount != KingPigFeedButton.CurrentDessertCount()))
 		{
