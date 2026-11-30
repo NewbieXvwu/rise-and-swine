@@ -282,25 +282,11 @@ public class CakeRaceMode : GameMode
                     }
                     bool @bool = GameProgress.GetBool(base.gameManager.CurrentSceneName + "_autobuild_available", false, GameProgress.Location.Local, null);
                     bool bool2 = GameProgress.GetBool("PermanentBlueprint", false, GameProgress.Location.Local, null);
-                    if (!this.levelManager.m_sandbox && this.retries % 5 == 0)
-                    {
-                        int @int = GameProgress.GetInt("branded_reward_gifts_today", 0, GameProgress.Location.Local, null);
-                        int num2 = 2;
-                        if (Singleton<GameConfigurationManager>.IsInstantiated() && Singleton<GameConfigurationManager>.Instance.HasValue("branded_reward_gift_count", "count"))
-                        {
-                            num2 = Singleton<GameConfigurationManager>.Instance.GetValue<int>("branded_reward_gift_count", "count");
-                        }
-                        if (@int < num2)
-                        {
-                            if (!GameProgress.HasKey("branded_reward_gift_time", GameProgress.Location.Local, null))
-                            {
-                                GameProgress.SetInt("branded_reward_gift_time", Singleton<TimeManager>.Instance.CurrentEpochTime, GameProgress.Location.Local);
-                            }
-                            GameProgress.SetInt("branded_reward_gifts_today", @int + 1, GameProgress.Location.Local);
-                            this.openMechanicGift = true;
-                        }
-                    }
-                    else if (!this.levelManager.m_sandbox && this.retries == 5 && ((!bool2 && !this.levelManager.SuperBluePrintsAllowed) || (!@bool && this.levelManager.SuperBluePrintsAllowed)))
+                    // Cake races never showed the branded mechanic gift, so their
+                    // retries must not spend one of the two daily gifts either. The
+                    // original gate was the missing ad texture, which kept this branch
+                    // dead until the ad code was removed.
+                    if (!this.levelManager.m_sandbox && this.retries == 5 && ((!bool2 && !this.levelManager.SuperBluePrintsAllowed) || (!@bool && this.levelManager.SuperBluePrintsAllowed)))
                     {
                         int num3 = GameProgress.GetInt("Mechanic_Promotion_Count", 0, GameProgress.Location.Local, null);
                         long num4 = Convert.ToInt64(GameProgress.GetString("Last_Mechanic_Promotion_Time_Binary", "0", GameProgress.Location.Local, null));
@@ -989,8 +975,6 @@ public class CakeRaceMode : GameMode
     private const string BRANDED_REWARD_GIFT_TIME = "branded_reward_gift_time";
 
     private const string BRANDED_REWARD_COOLDOWN = "branded_reward_cooldown";
-
-    private bool openMechanicGift;
 
     private static int currentRaceTrackIndex;
 
