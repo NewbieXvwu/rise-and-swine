@@ -52,6 +52,16 @@ internal sealed class ModelMethod
 	public string FilePath { get; init; } = "";
 }
 
+internal sealed class ModelEnumMember
+{
+	public required string Name { get; init; }
+	/// <summary>The initializer as written, or null when the value is implicit.</summary>
+	public string? Initializer { get; init; }
+	/// <summary>The numeric value, when it is a literal or implicit.</summary>
+	public long? Value { get; init; }
+	public int Line { get; init; }
+}
+
 internal sealed class ModelType
 {
 	public required string FullName { get; set; }
@@ -66,6 +76,7 @@ internal sealed class ModelType
 	public List<ModelProperty> Properties { get; } = new();
 	public List<ModelMethod> Methods { get; } = new();
 	public List<ModelType> NestedTypes { get; } = new();
+	public List<ModelEnumMember> EnumMembers { get; } = new();
 
 	public bool IsEnum => Kind == ModelTypeKind.Enum;
 	public bool IsValueType => Kind is ModelTypeKind.Struct or ModelTypeKind.Enum;
@@ -321,7 +332,32 @@ internal sealed class CodeModel
 		{
 			type.BaseTypeNames.Add(baseType.Type.ToString());
 		}
+		long? next = 0;
+		foreach (var member in syntax.Members)
+		{
+			var initializer = member.EqualsValue?.Value;
+			long? value = initializer == null ? next : LiteralValue(initializer);
+			type.EnumMembers.Add(new ModelEnumMember
+			{
+				Name = member.Identifier.ValueText,
+				Initializer = initializer?.ToString(),
+				Value = value,
+				Line = member.GetLocation().GetLineSpan().StartLinePosition.Line + 1,
+			});
+			next = value + 1;
+		}
 		_types.Add(type);
+	}
+
+	private static long? LiteralValue(ExpressionSyntax expression)
+	{
+		return expression switch
+		{
+			LiteralExpressionSyntax literal when literal.Token.Value is IConvertible number && literal.IsKind(SyntaxKind.NumericLiteralExpression) => Convert.ToInt64(number),
+			PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryMinusExpression } negative => -LiteralValue(negative.Operand),
+			ParenthesizedExpressionSyntax parenthesized => LiteralValue(parenthesized.Expression),
+			_ => null,
+		};
 	}
 
 	private ModelType ParseNestedEnum(
