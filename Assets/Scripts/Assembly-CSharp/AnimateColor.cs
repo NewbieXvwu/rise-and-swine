@@ -42,6 +42,7 @@ public class AnimateColor : MonoBehaviour
 
 	public string colorName = "_Color";
 
+	// Sandbox_Toggle.anim animates this field by name.
 	public Color color = Color.white;
 
 	private MeshRenderer m_renderer;
