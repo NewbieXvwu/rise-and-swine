@@ -1,6 +1,0 @@
-{
-  "name": "RiseAndSwine.SaveMigrationTests",
-  "references": ["RiseAndSwine.SaveMigration"],
-  "optionalUnityReferences": ["TestAssemblies"],
-  "includePlatforms": ["Editor"]
-}

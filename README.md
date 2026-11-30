@@ -7,22 +7,14 @@ A maintained fork of Bad Piggies 2.3.6, based on [Bad-Piggies-Original](https://
 [Releases](https://github.com/NewbieXvwu/rise-and-swine/releases) contain:
 
 - **macOS** (Apple Silicon): `rise-and-swine-macos-arm64.zip`.
-- **iPhone and iPad** (iOS / iPadOS 15 or later): `rise-and-swine-ios.ipa`, unsigned. Sign and install it with a sideloading tool such as AltStore, SideStore or Sideloadly, or install it with TrollStore. Saves appear in the Files app under On My iPhone / iPad › Rise and Swine (see [Saves](#saves)).
+- **iPhone and iPad** (iOS / iPadOS 15 or later): `rise-and-swine-ios.ipa`, unsigned. Sign and install it with a sideloading tool such as AltStore, SideStore or Sideloadly, or install it with TrollStore. Saves appear in the Files app under On My iPhone / iPad › Rise and Swine.
 
 Windows, Linux, Android and Web builds are planned.
 
 ## Saves
 
-Progress, settings, achievements and contraptions are kept in:
-
-| Platform | Folder |
-|---|---|
-| macOS | `~/Library/Application Support/com.newbiexvwu.riseandswine` |
-| iPhone and iPad | the app's Documents folder, shown in the Files app under On My iPhone / iPad › Rise and Swine |
-| Windows | `%USERPROFILE%\AppData\LocalLow\NewbieXvwu\Rise and Swine` |
-| Linux | `~/.config/unity3d/NewbieXvwu/Rise and Swine` |
-
-When a build starts and its folder has no `Progress.dat` yet, it copies the save of an earlier build once: on macOS from `com.Company.ProductName` (the first release, Build 6, used that name), on Windows and Linux from the folder of builds still named `Rovio Entertainment Ltd.` / `Bad Piggies`. The old folder is left as it is, and a save that already exists is never replaced. If you played Build 6 on a Mac and have since started a later build, the old save is still in `~/Library/Application Support/com.Company.ProductName`; to use it, quit the game, back up the new folder, and copy the old files into it.
+- **macOS**: `~/Library/Application Support/com.newbiexvwu.riseandswine`, always. Unity would switch to `~/Library/Application Support/NewbieXvwu/Rise and Swine` wherever the Editor has created that folder; the game ignores it, so Editor test progress never replaces a real save.
+- **iPhone and iPad**: the app's Documents folder, shown in the Files app under On My iPhone / iPad › Rise and Swine.
 
 ## Building
 

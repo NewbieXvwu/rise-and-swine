@@ -113,8 +113,9 @@ snapshotted.
 Only string literals are collected. A name built with string concatenation or
 an interpolated string is not in the snapshot; the list documents the names
 that can be checked statically. `PlayerPrefs` keys are the exception: they are
-resolved through `const string` fields too (see 7), so
-`PlayerPrefs.GetString(HatchManager.InstallIdKey)` is in the snapshot.
+resolved through `const string` fields too (`Const` in the same or an outer
+type, or `Type.Const`), so `PlayerPrefs.GetString(HatchManager.InstallIdKey)`
+is in the snapshot.
 
 ### 6. Unity YAML serialized fields
 
@@ -131,24 +132,14 @@ Unity's own header keys (`m_ObjectHideFlags`, `m_CorrespondingSourceObject`,
 `serializedVersion`) are exempt. Unity engine fields (Vector3 x/y/z and so on)
 are not modelled; recursion stops at them.
 
-### 7. `PlayerPrefs` keys and the save location migration
+### 7. Save folder
 
-On Windows and Linux the `PlayerPrefs` store is keyed by the company and
-product name, so renaming the product moves it. `SaveLocationMigration` copies
-the old values, but `PlayerPrefs` cannot list its keys, so the migration copies
-exactly the keys in `SaveLocationStartup.MigratedStringKeys`
-(`Assets/Scripts/Assembly-CSharp/Desktop/SaveLocationStartup.cs`). For every
-`PlayerPrefs.Get*/Set*/HasKey/DeleteKey` call in `Assets/Scripts` (except the
-migration's own copying in `SaveLocationMigration`):
-
-- the key must be a string literal or a `const string` field, so it can be
-  known without running the game;
-- it must be in `MigratedStringKeys`;
-- `SetInt`/`SetFloat` and their getters fail outright, because the migration
-  only reads string values today (`LegacyPlayerPrefs`).
-
-Every entry in `MigratedStringKeys` must itself be a constant and must be used
-by some call, so the list cannot go stale.
+Game code must reach the save folder through `WPFPrefs.PersistentDataPath`; a
+direct `Application.persistentDataPath` anywhere else in `Assets/Scripts` fails.
+A macOS player's `persistentDataPath` switches to
+`~/Library/Application Support/<company>/<product>` when that folder exists,
+which only the Editor creates, so the property pins the bundle identifier
+folder there.
 
 ## Files to update deliberately
 
@@ -195,10 +186,8 @@ the expected problem:
    `[FormerlySerializedAs]`;
 9. renames `WorkshopMenu.ChainPulled`, a `PullButton` receiver;
 10. adds `SendMessage("X")`, which is not in the snapshot and has no receiver;
-11. adds a `PlayerPrefs` key through a `const` that the migration does not list;
-12. builds a `PlayerPrefs` key from a variable;
-13. stores a number in `PlayerPrefs`;
-14. drops `HatchManager.InstallIdKey` from `MigratedStringKeys`.
+11. adds a `PlayerPrefs` key through a `const`, which is not in the snapshot;
+12. reads `Application.persistentDataPath` directly (split across two lines).
 
 CI runs it on every pull request.
 
