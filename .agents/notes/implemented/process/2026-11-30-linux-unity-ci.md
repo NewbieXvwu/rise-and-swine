@@ -31,7 +31,7 @@ GOAL.md §5.1 要求合并到 main（改动涉及代码或资产时）和手动�
 
 - Windows 用 **Mono**：Linux 主机的 6.7 没有 Windows IL2CPP 模块，Windows IL2CPP 需要 Windows 主机和 Visual Studio 编译器。Linux x64、Android arm64（调试签名 APK，`com.newbiexvwu.riseandswine`）、Web 用 IL2CPP。Web 打开 `decompressionFallback`，产物在普通静态文件服务器上也能跑。
 - 构建脚本在 `Assets/Editor/`：`LinuxPlayerBuild`、`WindowsPlayerBuild`、`AndroidPlayerBuild`、`WebPlayerBuild`，和 Mac/iOS 一样只在自己的构建目标激活时编译（`#if UNITY_STANDALONE_LINUX` 等），共用 `ReleaseBuildSteps.StageAssetBundles` 和新增的 `ReleaseBuildSteps.BuildPlayer`。这些脚本只在 CI 的临时检出里改 PlayerSettings，不还原。
-- 严格物理回放（`PhysicsReplayTests.Strict`，一个自己进入 Play 模式的 Edit Mode 测试）按 `<平台>-<架构>.strict.json` 选基线（`PhysicsReplay.cs`），Linux 上是 `tools/physics-replay/baselines/linuxeditor-x64.strict.json`，和 macOS 一样强制比较：基线缺失或 Unity 版本不同都让任务失败。这份基线来自两次独立的 CI 录制（运行 46415839048 和 46432843369，全战役 698 条），两次结果逐条相同（只有耗时不同）。每次运行都把自己的报告作为 `physics-replay-linuxeditor-x64` 产物上传，升级 Unity 或有意改变物理后，审核这份报告再提交为新基线。
+- 严格物理回放（`PhysicsReplayTests.Strict`，一个自己进入 Play 模式的 Edit Mode 测试）在 Linux 上按 `<平台>-<架构>.<cpu>.strict.json` 选基线（`PhysicsReplay.cs`），例如 `tools/physics-replay/baselines/linuxeditor-x64.intel-xeon-6975p-c.strict.json`，有基线的 CPU 和 macOS 一样强制比较，Unity 版本不同也让任务失败；runner 的 CPU 没有基线时测试为 inconclusive，任务给出警告和候选报告（见 `.agents/notes/implemented/testing/2026-12-01-linux-replay-cpu-baselines.md`）。Intel 基线来自两次独立的 CI 录制（运行 46415839048 和 46432843369，全战役 698 条），两次结果逐条相同（只有耗时不同）。每次运行都把自己的报告作为 `physics-replay-linuxeditor-x64` 产物上传，升级 Unity 或有意改变物理后，审核这份报告再提交为新基线。
 - 测试按程序集选，不用 `-testFilter` 排除：Test Framework 的正则只要祖先节点（程序集、fixture）匹配就选中整棵子树，负向前瞻排除不了。脚本从 asmdef 解析测试程序集：`includePlatforms` 只有 `Editor` 的是 Edit Mode（除物理回放外一次跑完），其余是 Play Mode，每个程序集单独一次 Editor 运行、单独一个 Play 会话，和 `tools/ci/local-unity-check.sh` 一致；物理回放单独一步。
 - 导入缓存只存 Linux 目标，在 Linux 播放器构建后、切换到其他目标前保存，范围和 macOS 发布一样。
 
@@ -54,7 +54,7 @@ GOAL.md §5.1 要求合并到 main（改动涉及代码或资产时）和手动�
   - iOS 发布会排在同一次 push 的 Linux 任务后面。
   - Windows 是 Mono 而不是 IL2CPP，浮点行为可能和其他平台不同；要 Windows IL2CPP 需加一个 Windows runner 任务进同一并发组。
   - Linux 基线的 698 条里只有 91 条和 macOS 哈希相同，符合"跨平台浮点不保证一致"的预期，所以两个平台各自比较。
-  - 托管 runner 的 CPU 型号不固定（第二次录制在 Intel Xeon 6975P-C 上，`prepare` 步骤会打印型号）。如果以后哈希只在某种 CPU 上不同，要先查清原因，不能直接重录。
+  - 托管 runner 的 CPU 型号不固定（`prepare` 步骤会打印型号）。AMD EPYC 7763 上的严格哈希确实和 Intel Xeon 6975P-C 不同，查明是 CPU 相关的浮点差异后，Linux 基线改为按 CPU 分开（见 `.agents/notes/implemented/testing/2026-12-01-linux-replay-cpu-baselines.md`）。
   - 升级 Unity 时 Linux 严格回放会失败，直到用该次运行的报告更新基线，和 macOS 基线一样。
   - 7.0 金丝雀只跑编译和 EditMode；7.0 去掉了 Mono 桌面播放器、`Environment.Exit` 会抛异常（游戏和编辑器代码里都没用到）。7000.0.0a22 打开项目没有编译错误；`SaveCompatContraptionTests` 的两个测试在 7.0 的 CoreCLR 上写出的蓝图文件第 64 字节起和黄金文件不同，待单独调查。
 

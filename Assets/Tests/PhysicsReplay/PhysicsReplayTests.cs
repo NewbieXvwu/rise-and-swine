@@ -12,6 +12,7 @@ public sealed class PhysicsReplayTests
 {
 	private const string FailureKey = "RiseAndSwine.PhysicsReplay.Failure";
 	private const string MuteKey = "RiseAndSwine.PhysicsReplay.WasMuted";
+	private const string MissingBaselineKey = "RiseAndSwine.PhysicsReplay.MissingBaseline";
 
 	[UnityTest]
 	[Timeout(1_800_000)]
@@ -29,6 +30,7 @@ public sealed class PhysicsReplayTests
 	private static IEnumerator InOwnPlaySession(bool statistical)
 	{
 		SessionState.EraseString(FailureKey);
+		SessionState.EraseString(MissingBaselineKey);
 		// Thousands of attempts would otherwise play their sounds on the
 		// machine's speakers. Muting the Editor's output leaves AudioSource
 		// state as it is.
@@ -46,14 +48,22 @@ public sealed class PhysicsReplayTests
 			yield return null;
 		}
 		SessionState.SetString(FailureKey, (string)replay.GetProperty("Failure").GetValue(null) ?? string.Empty);
+		SessionState.SetString(MissingBaselineKey,
+			(string)replay.GetProperty("MissingBaseline").GetValue(null) ?? string.Empty);
 		yield return new ExitPlayMode();
 
 		string failure = SessionState.GetString(FailureKey, string.Empty);
+		string missingBaseline = SessionState.GetString(MissingBaselineKey, string.Empty);
 		SessionState.EraseString(FailureKey);
+		SessionState.EraseString(MissingBaselineKey);
 		EditorUtility.audioMasterMute = SessionState.GetBool(MuteKey, false);
 		if (failure.Length != 0)
 		{
 			Assert.Fail(failure);
+		}
+		if (missingBaseline.Length != 0)
+		{
+			Assert.Inconclusive(missingBaseline);
 		}
 	}
 }
