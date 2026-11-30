@@ -9,28 +9,28 @@ public class Effector : WPFMonoBehaviour
 
 	private void FixedUpdate()
 	{
-		foreach (GameObject gameObject in this.m_influenceList)
+		foreach (GameObject gameObject in m_influenceList)
 		{
 			if (gameObject && gameObject.GetComponent<Rigidbody>())
 			{
-				switch (this.m_type)
+				switch (m_type)
 				{
-				case Effector.Type.Wind:
-					if (this.m_hasLinearFadeout)
-					{
-						gameObject.GetComponent<Rigidbody>().AddForce((Vector3.right * Mathf.Cos(this.m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(this.m_angle * 0.0174532924f)) * this.m_strenght / Mathf.Clamp((gameObject.transform.position - base.transform.position).magnitude, 1f, 100f), ForceMode.Force);
-					}
-					else
-					{
-						gameObject.GetComponent<Rigidbody>().AddForce((Vector3.right * Mathf.Cos(this.m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(this.m_angle * 0.0174532924f)) * this.m_strenght, ForceMode.Force);
-					}
-					break;
-				case Effector.Type.Magnet:
-					gameObject.GetComponent<Rigidbody>().AddForce((base.transform.position + this.m_effectorCenterPoint - gameObject.transform.position).normalized * this.m_strenght, ForceMode.Acceleration);
-					break;
-				case Effector.Type.Formula:
-					this.ApplyFormulaEffector(this.m_formulaType, gameObject.GetComponent<Rigidbody>());
-					break;
+					case Effector.Type.Wind:
+						if (m_hasLinearFadeout)
+						{
+							gameObject.GetComponent<Rigidbody>().AddForce((Vector3.right * Mathf.Cos(m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(m_angle * 0.0174532924f)) * m_strenght / Mathf.Clamp((gameObject.transform.position - transform.position).magnitude, 1f, 100f), ForceMode.Force);
+						}
+						else
+						{
+							gameObject.GetComponent<Rigidbody>().AddForce((Vector3.right * Mathf.Cos(m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(m_angle * 0.0174532924f)) * m_strenght, ForceMode.Force);
+						}
+						break;
+					case Effector.Type.Magnet:
+						gameObject.GetComponent<Rigidbody>().AddForce((transform.position + m_effectorCenterPoint - gameObject.transform.position).normalized * m_strenght, ForceMode.Acceleration);
+						break;
+					case Effector.Type.Formula:
+						ApplyFormulaEffector(m_formulaType, gameObject.GetComponent<Rigidbody>());
+						break;
 				}
 			}
 		}
@@ -40,17 +40,17 @@ public class Effector : WPFMonoBehaviour
 	{
 		if (c.GetComponent<Rigidbody>())
 		{
-			if (this.m_interactionTypeList.Count == 0)
+			if (m_interactionTypeList.Count == 0)
 			{
-				this.m_influenceList.Add(c.gameObject);
+				m_influenceList.Add(c.gameObject);
 				return;
 			}
-			foreach (string type in this.m_interactionTypeList)
+			foreach (string type in m_interactionTypeList)
 			{
 				Component component = c.GetComponent(type);
-				if ((component && this.m_interactionType == Effector.InteractionType.Include) || (!component && this.m_interactionType == Effector.InteractionType.Exclude))
+				if ((component && m_interactionType == Effector.InteractionType.Include) || (!component && m_interactionType == Effector.InteractionType.Exclude))
 				{
-					this.m_influenceList.Add(c.gameObject);
+					m_influenceList.Add(c.gameObject);
 				}
 			}
 		}
@@ -58,22 +58,22 @@ public class Effector : WPFMonoBehaviour
 
 	private void OnTriggerExit(Collider c)
 	{
-		this.m_influenceList.Remove(c.gameObject);
+		m_influenceList.Remove(c.gameObject);
 	}
 
 	private void OnCollisionEnter(Collision c)
 	{
 		if (c.rigidbody)
 		{
-            Type type = this.m_type;
+			Type type = m_type;
 			if (type == Effector.Type.Bumper)
 			{
 				for (int i = 0; i < c.contactCount; i++)
 				{
 					ContactPoint contactPoint = c.GetContact(i);
-					if (Vector3.Dot(contactPoint.normal, base.transform.up) <= 0.707f)
+					if (Vector3.Dot(contactPoint.normal, transform.up) <= 0.707f)
 					{
-						this.Bump(contactPoint.otherCollider.gameObject);
+						Bump(contactPoint.otherCollider.gameObject);
 					}
 				}
 			}
@@ -84,35 +84,35 @@ public class Effector : WPFMonoBehaviour
 	{
 		switch (type)
 		{
-		case Effector.FormulaType.Sin:
-			rb.AddForce((Vector3.right * Mathf.Cos(this.m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(this.m_angle * 0.0174532924f)) * this.m_strenght * Mathf.Sin(Time.time), ForceMode.Force);
-			break;
-		case Effector.FormulaType.Cos:
-			rb.AddForce((Vector3.right * Mathf.Cos(this.m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(this.m_angle * 0.0174532924f)) * this.m_strenght * Mathf.Cos(Time.time), ForceMode.Force);
-			break;
-		case Effector.FormulaType.AbsSin:
-			rb.AddForce((Vector3.right * Mathf.Cos(this.m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(this.m_angle * 0.0174532924f)) * this.m_strenght * Mathf.Abs(Mathf.Cos(Time.time)), ForceMode.Force);
-			break;
-		case Effector.FormulaType.AbsCos:
-			rb.AddForce((Vector3.right * Mathf.Cos(this.m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(this.m_angle * 0.0174532924f)) * this.m_strenght * Mathf.Abs(Mathf.Cos(Time.time)), ForceMode.Force);
-			break;
+			case Effector.FormulaType.Sin:
+				rb.AddForce((Vector3.right * Mathf.Cos(m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(m_angle * 0.0174532924f)) * m_strenght * Mathf.Sin(Time.time), ForceMode.Force);
+				break;
+			case Effector.FormulaType.Cos:
+				rb.AddForce((Vector3.right * Mathf.Cos(m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(m_angle * 0.0174532924f)) * m_strenght * Mathf.Cos(Time.time), ForceMode.Force);
+				break;
+			case Effector.FormulaType.AbsSin:
+				rb.AddForce((Vector3.right * Mathf.Cos(m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(m_angle * 0.0174532924f)) * m_strenght * Mathf.Abs(Mathf.Cos(Time.time)), ForceMode.Force);
+				break;
+			case Effector.FormulaType.AbsCos:
+				rb.AddForce((Vector3.right * Mathf.Cos(m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(m_angle * 0.0174532924f)) * m_strenght * Mathf.Abs(Mathf.Cos(Time.time)), ForceMode.Force);
+				break;
 		}
 	}
 
 	private void Bump(GameObject go)
 	{
-		Vector3 vector = base.transform.up;
-		vector = (go.transform.position - base.transform.position).normalized;
+		Vector3 vector = transform.up;
+		vector = (go.transform.position - transform.position).normalized;
 		Vector3 velocity = go.GetComponent<Rigidbody>().linearVelocity;
 		float num = Vector3.Dot(vector, velocity);
 		Vector3 b = vector * num;
 		Vector3 a = velocity - b;
-		num = Mathf.Max(this.m_strenght, Mathf.Abs(num));
+		num = Mathf.Max(m_strenght, Mathf.Abs(num));
 		Vector3 velocity2 = a + vector * num;
 		go.GetComponent<Rigidbody>().linearVelocity = velocity2;
-		if (base.animation)
+		if (animation)
 		{
-			base.animation.Play();
+			animation.Play();
 		}
 	}
 

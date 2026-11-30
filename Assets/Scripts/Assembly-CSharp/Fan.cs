@@ -7,10 +7,10 @@ public class Fan : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		this.boxCollider = (base.GetComponent<Collider>() as BoxCollider);
-		this.affectedParts = new List<Rigidbody>();
-		this.partsInZone = new List<BasePart>();
-		this.fanRotation = new Vector3(0f, 10f);
+		boxCollider = (GetComponent<Collider>() as BoxCollider);
+		affectedParts = new List<Rigidbody>();
+		partsInZone = new List<BasePart>();
+		fanRotation = new Vector3(0f, 10f);
 	}
 
 	private IEnumerator Start()
@@ -19,60 +19,60 @@ public class Fan : WPFMonoBehaviour
 		{
 			yield return null;
 		}
-		this.audioManager = Singleton<AudioManager>.Instance;
-		EventManager.Connect(new EventManager.OnEvent<UIEvent>(this.ReceiveUIEvent));
-		this.fanSound = WPFMonoBehaviour.gameData.commonAudioCollection.environmentFanLoop;
-		this.targetVolume = this.fanSound.volume;
-		this.InitValues();
+		audioManager = Singleton<AudioManager>.Instance;
+		EventManager.Connect(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
+		fanSound = WPFMonoBehaviour.gameData.commonAudioCollection.environmentFanLoop;
+		targetVolume = fanSound.volume;
+		InitValues();
 		yield break;
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(this.ReceiveUIEvent));
+		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
 	}
 
 	private void InitValues()
 	{
-		this.delayedStart += this.onTime;
-		this.fanTop = this.FanTop;
-		this.fanUp = this.FanUp;
-		this.paused = true;
-		this.spinDown = new AnimationCurve();
-		this.initialized = true;
+		delayedStart += onTime;
+		fanTop = FanTop;
+		fanUp = FanUp;
+		paused = true;
+		spinDown = new AnimationCurve();
+		initialized = true;
 	}
 
 	public Vector3 FanTop
 	{
 		get
 		{
-			if (this.initialized)
+			if (initialized)
 			{
-				return this.fanTop;
+				return fanTop;
 			}
-			if (this.boxCollider == null)
+			if (boxCollider == null)
 			{
-				this.boxCollider = (base.GetComponent<Collider>() as BoxCollider);
+				boxCollider = (GetComponent<Collider>() as BoxCollider);
 			}
-			this.fanTop = base.transform.position + this.boxCollider.center.magnitude * this.FanUp + this.FanUp * (this.boxCollider.size.y / 2f);
-			return this.fanTop;
+			fanTop = transform.position + boxCollider.center.magnitude * FanUp + FanUp * (boxCollider.size.y / 2f);
+			return fanTop;
 		}
 		set
 		{
-			if (this.boxCollider == null)
+			if (boxCollider == null)
 			{
-				this.boxCollider = (base.GetComponent<Collider>() as BoxCollider);
+				boxCollider = (GetComponent<Collider>() as BoxCollider);
 			}
-			float num = Vector3.Angle(value - base.transform.position, Vector3.up);
-			if (value.x > base.transform.position.x)
+			float num = Vector3.Angle(value - transform.position, Vector3.up);
+			if (value.x > transform.position.x)
 			{
 				num = -num;
 			}
-			base.transform.rotation = Quaternion.Euler(new Vector3(0f, 0f, num));
-			float magnitude = (value - base.transform.position).magnitude;
-			this.boxCollider.size = new Vector3(this.boxCollider.size.x, magnitude);
-			this.boxCollider.center = base.transform.InverseTransformPoint((value - base.transform.position).normalized * magnitude / 2f + base.transform.position);
-			this.fanTop = base.transform.position + this.boxCollider.center.magnitude * this.FanUp + this.FanUp * (this.boxCollider.size.y / 2f);
+			transform.rotation = Quaternion.Euler(new Vector3(0f, 0f, num));
+			float magnitude = (value - transform.position).magnitude;
+			boxCollider.size = new Vector3(boxCollider.size.x, magnitude);
+			boxCollider.center = transform.InverseTransformPoint((value - transform.position).normalized * magnitude / 2f + transform.position);
+			fanTop = transform.position + boxCollider.center.magnitude * FanUp + FanUp * (boxCollider.size.y / 2f);
 		}
 	}
 
@@ -80,12 +80,12 @@ public class Fan : WPFMonoBehaviour
 	{
 		get
 		{
-			if (this.initialized)
+			if (initialized)
 			{
-				return this.fanUp;
+				return fanUp;
 			}
-			this.fanUp = base.transform.up;
-			return this.fanUp;
+			fanUp = transform.up;
+			return fanUp;
 		}
 	}
 
@@ -118,17 +118,17 @@ public class Fan : WPFMonoBehaviour
 	{
 		BasePart component = other.GetComponent<BasePart>();
 		Rigidbody rigidbody = (!(other.tag == "Dynamic")) ? null : other.GetComponent<Rigidbody>();
-		if (rigidbody == null && component != null && this.ShouldAffect(component))
+		if (rigidbody == null && component != null && ShouldAffect(component))
 		{
 			rigidbody = component.rigidbody;
 		}
-		if (rigidbody != null && !this.affectedParts.Contains(rigidbody))
+		if (rigidbody != null && !affectedParts.Contains(rigidbody))
 		{
-			this.affectedParts.Add(rigidbody);
+			affectedParts.Add(rigidbody);
 		}
 		if (component != null)
 		{
-			this.partsInZone.Add(component);
+			partsInZone.Add(component);
 		}
 	}
 
@@ -137,149 +137,149 @@ public class Fan : WPFMonoBehaviour
 		BasePart component = other.GetComponent<BasePart>();
 		Rigidbody rigidbody = other.GetComponent<Rigidbody>();
 		rigidbody = ((!(component != null)) ? rigidbody : component.rigidbody);
-		if (rigidbody != null && this.affectedParts.Contains(rigidbody))
+		if (rigidbody != null && affectedParts.Contains(rigidbody))
 		{
-			this.affectedParts.Remove(rigidbody);
+			affectedParts.Remove(rigidbody);
 		}
 		if (component != null)
 		{
-			this.partsInZone.Remove(component);
+			partsInZone.Remove(component);
 		}
 	}
 
 	private void Update()
 	{
-		if (this.paused)
+		if (paused)
 		{
 			return;
 		}
-		switch (this.state)
+		switch (state)
 		{
-		case State.Inactive:
-			this.Inactive();
-			break;
-		case State.DelayedStart:
-			this.DelayedStart();
-			break;
-		case State.SpinUp:
-			this.SpinUp();
-			break;
-		case State.SpinDown:
-			this.SpinDown();
-			break;
-		case State.Spinning:
-			this.Spinning();
-			break;
+			case State.Inactive:
+				Inactive();
+				break;
+			case State.DelayedStart:
+				DelayedStart();
+				break;
+			case State.SpinUp:
+				SpinUp();
+				break;
+			case State.SpinDown:
+				SpinDown();
+				break;
+			case State.Spinning:
+				Spinning();
+				break;
 		}
-		if (this.running)
+		if (running)
 		{
-			this.fanSprite.transform.Rotate(this.fanRotation * Mathf.Clamp(this.force, 0f, 10f));
+			fanSprite.transform.Rotate(fanRotation * Mathf.Clamp(force, 0f, 10f));
 		}
 	}
 
 	private void FixedUpdate()
 	{
-		if (!this.running)
+		if (!running)
 		{
 			return;
 		}
-		for (int i = 0; i < this.partsInZone.Count; i++)
+		for (int i = 0; i < partsInZone.Count; i++)
 		{
-			if (this.partsInZone[i] == null)
+			if (partsInZone[i] == null)
 			{
-				this.partsInZone.RemoveAt(i);
+				partsInZone.RemoveAt(i);
 			}
-			else if (this.affectedParts.Contains(this.partsInZone[i].rigidbody))
+			else if (affectedParts.Contains(partsInZone[i].rigidbody))
 			{
-				this.partsInZone.RemoveAt(i);
+				partsInZone.RemoveAt(i);
 			}
-			else if (this.partsInZone[i].contraption.PartIsConnected(this.partsInZone[i]))
+			else if (partsInZone[i].contraption.PartIsConnected(partsInZone[i]))
 			{
-				this.affectedParts.Add(this.partsInZone[i].rigidbody);
-				this.partsInZone.RemoveAt(i);
+				affectedParts.Add(partsInZone[i].rigidbody);
+				partsInZone.RemoveAt(i);
 			}
 		}
-		for (int j = 0; j < this.affectedParts.Count; j++)
+		for (int j = 0; j < affectedParts.Count; j++)
 		{
-			if (this.affectedParts[j] == null)
+			if (affectedParts[j] == null)
 			{
-				this.affectedParts.RemoveAt(j);
+				affectedParts.RemoveAt(j);
 			}
 			else
 			{
-				Vector3 vector = this.CalculateForce(this.affectedParts[j].transform.position);
-				this.affectedParts[j].AddForce(vector);
+				Vector3 vector = CalculateForce(affectedParts[j].transform.position);
+				affectedParts[j].AddForce(vector);
 			}
 		}
 	}
 
 	private Vector3 CalculateForce(Vector3 position)
 	{
-		Vector3 vector = this.NormalizePosition(position);
-		float num = this.verticalRamp.Evaluate(vector.y);
-		float num2 = this.horizontalRamp.Evaluate(vector.x);
-		return this.fanUp * (num * num2) * this.force;
+		Vector3 vector = NormalizePosition(position);
+		float num = verticalRamp.Evaluate(vector.y);
+		float num2 = horizontalRamp.Evaluate(vector.x);
+		return fanUp * (num * num2) * force;
 	}
 
 	private Vector3 NormalizePosition(Vector3 position)
 	{
-		Vector3 vector = this.FanTop;
-		Vector3 onNormal = this.FanUp;
+		Vector3 vector = FanTop;
+		Vector3 onNormal = FanUp;
 		Vector3 result = default(Vector3);
 		Vector3 b = Vector3.Project(position - vector, onNormal) + vector;
-		result.y = Mathf.Clamp01((vector - b).magnitude / this.boxCollider.size.y);
-		result.x = Mathf.Clamp01((position - b).magnitude / (this.boxCollider.size.x / 2f));
+		result.y = Mathf.Clamp01((vector - b).magnitude / boxCollider.size.y);
+		result.x = Mathf.Clamp01((position - b).magnitude / (boxCollider.size.x / 2f));
 		result.x = Mathf.Abs(result.x -= 1f);
 		return result;
 	}
 
 	private bool ContraptionInProximity()
 	{
-		if (this.contraptionTf == null)
+		if (contraptionTf == null)
 		{
-			this.FindContraption();
+			FindContraption();
 		}
-		return !(this.contraptionTf == null) && (this.contraptionTf.position - base.transform.position).sqrMagnitude < this.hearingDistance;
+		return !(contraptionTf == null) && (contraptionTf.position - transform.position).sqrMagnitude < hearingDistance;
 	}
 
 	private void FindContraption()
 	{
-		if (this.contraptionTf == null)
+		if (contraptionTf == null)
 		{
-			this.contraptionTf = Camera.main.transform;
+			contraptionTf = Camera.main.transform;
 		}
-		if (this.contraptionTf == null)
+		if (contraptionTf == null)
 		{
 		}
 	}
 
 	public void TurnOn()
 	{
-		base.StartCoroutine(this.AudioFadeIn());
-		this.state = State.SpinUp;
-		this.running = true;
-		this.particles.Play();
-		ParticleSystem.EmissionModule emission = this.particles.emission;
+		StartCoroutine(AudioFadeIn());
+		state = State.SpinUp;
+		running = true;
+		particles.Play();
+		ParticleSystem.EmissionModule emission = particles.emission;
 		emission.enabled = true;
-		this.counter = 0f;
+		counter = 0f;
 	}
 
 	public void TurnOff()
 	{
-		this.running = false;
-		ParticleSystem.EmissionModule emission = this.particles.emission;
+		running = false;
+		ParticleSystem.EmissionModule emission = particles.emission;
 		emission.enabled = false;
-		this.state = State.SpinDown;
-		this.counter = 0f;
-		for (int i = 0; i < this.spinDown.length; i++)
+		state = State.SpinDown;
+		counter = 0f;
+		for (int i = 0; i < spinDown.length; i++)
 		{
-			this.spinDown.RemoveKey(i);
+			spinDown.RemoveKey(i);
 		}
-		this.spinDown.AddKey(new Keyframe(0f, Mathf.Clamp(this.force, 0f, 10f)));
-		this.spinDown.AddKey(new Keyframe(2f, 0f));
-		this.angleLeft = 360f - this.fanSprite.transform.localRotation.eulerAngles.y;
-		this.angleLeft += ((this.angleLeft >= 180f) ? 0f : 180f);
-		base.StartCoroutine(this.AudioFadeOut());
+		spinDown.AddKey(new Keyframe(0f, Mathf.Clamp(force, 0f, 10f)));
+		spinDown.AddKey(new Keyframe(2f, 0f));
+		angleLeft = 360f - fanSprite.transform.localRotation.eulerAngles.y;
+		angleLeft += ((angleLeft >= 180f) ? 0f : 180f);
+		StartCoroutine(AudioFadeOut());
 	}
 
 	private void ReceiveUIEvent(UIEvent data)
@@ -293,148 +293,148 @@ public class Fan : WPFMonoBehaviour
 				{
 					if (type == UIEvent.Type.ContinueFromPause)
 					{
-						this.paused = false;
+						paused = false;
 					}
 				}
 				else
 				{
-					this.paused = true;
+					paused = true;
 				}
 			}
 			else
 			{
-				this.paused = false;
-				if (!this.alwaysOn && this.delayedStart > 0f)
+				paused = false;
+				if (!alwaysOn && delayedStart > 0f)
 				{
-					this.state = State.DelayedStart;
+					state = State.DelayedStart;
 				}
 				else
 				{
-					this.TurnOn();
+					TurnOn();
 				}
-				this.FindContraption();
+				FindContraption();
 			}
 		}
 		else
 		{
-			this.TurnOff();
-			this.state = State.Inactive;
-			this.fanSprite.transform.localRotation = Quaternion.identity;
-			this.paused = true;
+			TurnOff();
+			state = State.Inactive;
+			fanSprite.transform.localRotation = Quaternion.identity;
+			paused = true;
 		}
 	}
 
 	private void DelayedStart()
 	{
-		if (this.counter < this.delayedStart)
+		if (counter < delayedStart)
 		{
-			this.counter += Time.deltaTime;
+			counter += Time.deltaTime;
 		}
 		else
 		{
-			this.TurnOn();
+			TurnOn();
 		}
 	}
 
 	private void SpinUp()
 	{
-		if (this.counter < this.startTime)
+		if (counter < startTime)
 		{
-			this.counter += Time.deltaTime;
-			float num = this.counter / this.startTime;
-			this.force = this.targetForce * Mathf.Clamp01(this.spinupRamp.Evaluate(num));
-			if (this.loopingSound != null)
+			counter += Time.deltaTime;
+			float num = counter / startTime;
+			force = targetForce * Mathf.Clamp01(spinupRamp.Evaluate(num));
+			if (loopingSound != null)
 			{
-				this.loopingSound.GetComponent<AudioSource>().volume = num;
+				loopingSound.GetComponent<AudioSource>().volume = num;
 			}
 		}
 		else
 		{
-			this.state = State.Spinning;
-			this.counter = 0f;
-			this.force = this.targetForce;
+			state = State.Spinning;
+			counter = 0f;
+			force = targetForce;
 		}
 	}
 
 	private void SpinDown()
 	{
-		if (this.angleLeft > 0f && !this.running)
+		if (angleLeft > 0f && !running)
 		{
-			float num = this.spinDown.Evaluate(this.counter);
-			this.fanSprite.transform.Rotate(new Vector3(0f, 1f) * num);
-			this.angleLeft -= num;
-			if (this.angleLeft < 3f || this.counter > 2f)
+			float num = spinDown.Evaluate(counter);
+			fanSprite.transform.Rotate(new Vector3(0f, 1f) * num);
+			angleLeft -= num;
+			if (angleLeft < 3f || counter > 2f)
 			{
-				if (Mathf.Abs(this.fanSprite.transform.localRotation.eulerAngles.y - 180f) < 90f)
+				if (Mathf.Abs(fanSprite.transform.localRotation.eulerAngles.y - 180f) < 90f)
 				{
-					this.fanSprite.transform.localRotation = Quaternion.Euler(new Vector3(0f, 180f));
+					fanSprite.transform.localRotation = Quaternion.Euler(new Vector3(0f, 180f));
 				}
 				else
 				{
-					this.fanSprite.transform.localRotation = Quaternion.identity;
+					fanSprite.transform.localRotation = Quaternion.identity;
 				}
-				this.angleLeft = 0f;
+				angleLeft = 0f;
 			}
-			this.counter += Time.deltaTime;
+			counter += Time.deltaTime;
 		}
 		else
 		{
-			this.state = State.Inactive;
-			this.counter = 0f;
-			this.running = false;
+			state = State.Inactive;
+			counter = 0f;
+			running = false;
 		}
 	}
 
 	private void Inactive()
 	{
-		if (this.counter < this.offTime)
+		if (counter < offTime)
 		{
-			this.counter += Time.deltaTime;
+			counter += Time.deltaTime;
 		}
 		else
 		{
-			this.TurnOn();
+			TurnOn();
 		}
 	}
 
 	private void Spinning()
 	{
-		if (this.alwaysOn)
+		if (alwaysOn)
 		{
 			return;
 		}
-		if (this.counter < this.onTime)
+		if (counter < onTime)
 		{
-			this.counter += Time.deltaTime;
+			counter += Time.deltaTime;
 		}
 		else
 		{
-			this.TurnOff();
+			TurnOff();
 		}
 	}
 
 	private IEnumerator AudioFadeIn()
 	{
-		if (this.ContraptionInProximity())
+		if (ContraptionInProximity())
 		{
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.environmentFanStart, base.transform.position);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.environmentFanStart, transform.position);
 		}
 		yield return new WaitForSeconds(0.5f);
-		if (this.ContraptionInProximity())
+		if (ContraptionInProximity())
 		{
-			this.loopingSound = this.audioManager.SpawnCombinedLoopingEffect(this.fanSound, base.gameObject.transform);
+			loopingSound = audioManager.SpawnCombinedLoopingEffect(fanSound, gameObject.transform);
 		}
 		float time = 2f;
 		float counter = 0f;
-		while (counter < time && this.loopingSound != null)
+		while (counter < time && loopingSound != null)
 		{
 			counter += Time.deltaTime;
-			this.loopingSound.GetComponent<AudioSource>().volume = counter / time * this.targetVolume;
+			loopingSound.GetComponent<AudioSource>().volume = counter / time * targetVolume;
 			yield return null;
 		}
-		if (this.loopingSound != null)
+		if (loopingSound != null)
 		{
-			this.loopingSound.GetComponent<AudioSource>().volume = this.targetVolume;
+			loopingSound.GetComponent<AudioSource>().volume = targetVolume;
 		}
 		yield break;
 	}
@@ -443,16 +443,16 @@ public class Fan : WPFMonoBehaviour
 	{
 		float time = 0.75f;
 		float counter = time;
-		while (counter > 0f && this.loopingSound != null)
+		while (counter > 0f && loopingSound != null)
 		{
 			counter -= Time.deltaTime;
-			this.loopingSound.GetComponent<AudioSource>().volume = counter / time * this.targetVolume;
+			loopingSound.GetComponent<AudioSource>().volume = counter / time * targetVolume;
 			yield return null;
 		}
-		if (this.loopingSound != null)
+		if (loopingSound != null)
 		{
-			this.audioManager.RemoveCombinedLoopingEffect(this.fanSound, this.loopingSound);
-			this.loopingSound = null;
+			audioManager.RemoveCombinedLoopingEffect(fanSound, loopingSound);
+			loopingSound = null;
 		}
 		yield break;
 	}

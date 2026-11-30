@@ -5,102 +5,102 @@ public class PressureButton : WPFMonoBehaviour, IDataLoadedReceiver
 {
 	public void OnDataLoaded()
 	{
-		if (!this.m_button)
+		if (!m_button)
 		{
-			this.m_button = base.transform.Find("Button").gameObject;
+			m_button = transform.Find("Button").gameObject;
 		}
-		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
+		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
-		base.StopAllCoroutines();
+		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
+		StopAllCoroutines();
 	}
 
 	public void OnTriggerEnter(Collider other)
 	{
-		if (this.m_oneTimer && this.m_isPressed)
+		if (m_oneTimer && m_isPressed)
 		{
 			return;
 		}
 		if (other.gameObject.layer == LayerMask.NameToLayer("Contraption") || other.gameObject.tag == "Dynamic")
 		{
-			base.StopAllCoroutines();
-			this.Pressed();
+			StopAllCoroutines();
+			Pressed();
 		}
 	}
 
 	public void OnTriggerStay(Collider other)
 	{
-		if (this.m_oneTimer && this.m_isPressed)
+		if (m_oneTimer && m_isPressed)
 		{
 			return;
 		}
-		if ((other.gameObject.layer == LayerMask.NameToLayer("Contraption") || other.gameObject.tag == "Dynamic") && !this.m_isPressed)
+		if ((other.gameObject.layer == LayerMask.NameToLayer("Contraption") || other.gameObject.tag == "Dynamic") && !m_isPressed)
 		{
-			this.Pressed();
+			Pressed();
 		}
 	}
 
 	public void OnTriggerExit(Collider other)
 	{
-		if ((!this.m_oneTimer && other.gameObject.layer == LayerMask.NameToLayer("Contraption")) || other.gameObject.tag == "Dynamic")
+		if ((!m_oneTimer && other.gameObject.layer == LayerMask.NameToLayer("Contraption")) || other.gameObject.tag == "Dynamic")
 		{
-			base.StartCoroutine(this.ReleaseDelayed(0.1f));
+			StartCoroutine(ReleaseDelayed(0.1f));
 		}
 	}
 
 	private IEnumerator ReleaseDelayed(float delay)
 	{
-		this.m_isPressed = false;
-		if (this.m_timer > 0f)
+		m_isPressed = false;
+		if (m_timer > 0f)
 		{
-			delay = this.m_timer;
+			delay = m_timer;
 		}
 		yield return new WaitForSeconds(delay);
-		if (!this.m_isPressed)
+		if (!m_isPressed)
 		{
-			this.Released();
+			Released();
 		}
 		yield break;
 	}
 
 	private void Released()
 	{
-		if (!this.m_isPressed)
+		if (!m_isPressed)
 		{
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.pressureButtonRelease, base.transform);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.pressureButtonRelease, transform);
 		}
-		if (this.m_button)
+		if (m_button)
 		{
-			this.m_button.SetActive(true);
+			m_button.SetActive(true);
 		}
-		EventManager.Send(new PressureButtonReleased(this.m_pressureID));
-		this.m_isPressed = false;
+		EventManager.Send(new PressureButtonReleased(m_pressureID));
+		m_isPressed = false;
 	}
 
 	private void Pressed()
 	{
-		if (!this.m_isPressed)
+		if (!m_isPressed)
 		{
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.pressureButtonClick, base.transform);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.pressureButtonClick, transform);
 		}
-		this.m_isPressed = true;
-		if (this.m_button)
+		m_isPressed = true;
+		if (m_button)
 		{
-			this.m_button.SetActive(false);
+			m_button.SetActive(false);
 		}
-		EventManager.Send(new PressureButtonPressed(this.m_pressureID));
+		EventManager.Send(new PressureButtonPressed(m_pressureID));
 	}
 
 	private void OnGameStateChanged(GameStateChanged newState)
 	{
-		if ((newState.state == LevelManager.GameState.Running && this.lastTrackedState == LevelManager.GameState.Building) || ((newState.state == LevelManager.GameState.Building || newState.state == LevelManager.GameState.ShowingUnlockedParts) && (this.lastTrackedState == LevelManager.GameState.Running || this.lastTrackedState == LevelManager.GameState.PausedWhileRunning)))
+		if ((newState.state == LevelManager.GameState.Running && lastTrackedState == LevelManager.GameState.Building) || ((newState.state == LevelManager.GameState.Building || newState.state == LevelManager.GameState.ShowingUnlockedParts) && (lastTrackedState == LevelManager.GameState.Running || lastTrackedState == LevelManager.GameState.PausedWhileRunning)))
 		{
-			this.Released();
+			Released();
 		}
-		this.lastTrackedState = newState.state;
+		lastTrackedState = newState.state;
 	}
 
 	[SerializeField]

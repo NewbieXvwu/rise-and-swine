@@ -8,71 +8,71 @@ public class ButtonList : MonoBehaviour
 	{
 		get
 		{
-			return this.m_buttons;
+			return m_buttons;
 		}
 	}
 
 	private void Start()
 	{
-		if (this.m_buttons.Count > 0)
+		if (m_buttons.Count > 0)
 		{
-			this.m_spriteSize = this.m_buttons[0].GetComponent<Sprite>().Size;
+			m_spriteSize = m_buttons[0].GetComponent<Sprite>().Size;
 		}
 	}
 
 	public void Sort(IComparer<GameObject> comparer)
 	{
-		this.m_buttons.Sort(comparer);
-		this.PlaceButtons((float)Screen.width, (float)Screen.height);
+		m_buttons.Sort(comparer);
+		PlaceButtons((float)Screen.width, (float)Screen.height);
 	}
 
 	private void Update()
 	{
-		if (this.m_screenWidth != (float)Screen.width || this.m_screenHeight != (float)Screen.height)
+		if (m_screenWidth != (float)Screen.width || m_screenHeight != (float)Screen.height)
 		{
-			this.PlaceButtons((float)Screen.width, (float)Screen.height);
-			this.m_screenWidth = (float)Screen.width;
-			this.m_screenHeight = (float)Screen.height;
+			PlaceButtons((float)Screen.width, (float)Screen.height);
+			m_screenWidth = (float)Screen.width;
+			m_screenHeight = (float)Screen.height;
 		}
 		if (Keyboard.current?.rKey.wasPressedThisFrame == true)
 		{
-			this.PlaceButtons((float)Screen.width, (float)Screen.height);
+			PlaceButtons((float)Screen.width, (float)Screen.height);
 		}
 	}
 
 	private void PlaceButtons(float screenWidth, float screenHeight)
 	{
 		int num = 0;
-		foreach (GameObject gameObject in this.m_buttons)
+		foreach (GameObject gameObject in m_buttons)
 		{
 			if (gameObject.GetComponent<Renderer>().enabled)
 			{
 				num++;
 			}
 		}
-		float num2 = this.m_spriteSize.x + this.m_spacing;
-		Vector3 vector = base.transform.position - 0.5f * ((float)(num - 1) * num2) * Vector3.right;
+		float num2 = m_spriteSize.x + m_spacing;
+		Vector3 vector = transform.position - 0.5f * ((float)(num - 1) * num2) * Vector3.right;
 		float num3 = 1f;
-		float num4 = vector.x - base.transform.position.x;
+		float num4 = vector.x - transform.position.x;
 		float num5 = 10f * screenWidth / screenHeight - 0.5f * num2;
 		if (num4 < -num5)
 		{
-			num2 = this.m_spriteSize.x + 0.25f * this.m_spacing;
-			num4 = (base.transform.position - 0.5f * ((float)(num - 1) * num2) * Vector3.right).x - base.transform.position.x;
+			num2 = m_spriteSize.x + 0.25f * m_spacing;
+			num4 = (transform.position - 0.5f * ((float)(num - 1) * num2) * Vector3.right).x - transform.position.x;
 			num5 = 10f * screenWidth / screenHeight - 0.5f * num2;
 		}
 		if (num4 < -num5)
 		{
 			num3 = -num5 / num4;
-			base.transform.localScale = new Vector3(num3, 1f, 1f);
+			transform.localScale = new Vector3(num3, 1f, 1f);
 		}
 		else
 		{
-			base.transform.localScale = Vector3.one;
+			transform.localScale = Vector3.one;
 		}
-		vector = base.transform.position - num3 * (0.5f * ((float)(num - 1) * num2) * Vector3.right);
+		vector = transform.position - num3 * (0.5f * ((float)(num - 1) * num2) * Vector3.right);
 		num2 *= num3;
-		foreach (GameObject gameObject2 in this.m_buttons)
+		foreach (GameObject gameObject2 in m_buttons)
 		{
 			if (gameObject2.GetComponent<Renderer>().enabled)
 			{
@@ -84,11 +84,11 @@ public class ButtonList : MonoBehaviour
 
 	private void OnDrawGizmos()
 	{
-		if (this.m_refreshPlacementInEditor)
+		if (m_refreshPlacementInEditor)
 		{
-			this.Start();
-			this.PlaceButtons(1024f, 768f);
-			this.m_refreshPlacementInEditor = false;
+			Start();
+			PlaceButtons(1024f, 768f);
+			m_refreshPlacementInEditor = false;
 		}
 	}
 

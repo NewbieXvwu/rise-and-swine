@@ -10,7 +10,7 @@
 
 	public override bool IsCompleted()
 	{
-		return WPFMonoBehaviour.levelManager.IsPartTransported(this.partToTransport);
+		return WPFMonoBehaviour.levelManager.IsPartTransported(partToTransport);
 	}
 
 	public BasePart.PartType partToTransport;

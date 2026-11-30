@@ -8,47 +8,47 @@ namespace CakeRace
 	{
 		public CakeRaceInfo(int episodeIndex, int levelIndex, int trackIndex)
 		{
-			this.m_episodeIndex = episodeIndex;
-			this.m_levelIndex = levelIndex;
-			this.m_identifier = string.Empty;
-			this.m_trackIndex = trackIndex;
-			this.m_timeLimit = 10;
-			this.m_cakeLocations = new ObjectLocation[0];
-			this.m_customParts = new LevelManager.PartCount[0];
-			this.m_startInfo = default(StartInfo);
-			this.m_jsonReplay = string.Empty;
-			this.m_cameraLimits = new LevelManager.CameraLimits();
-			this.m_props = new ObjectLocation[0];
-			this.m_tutorialBookPrefab = null;
-			this.m_gridCellPrefab = null;
-			this.m_tag = CakeRaceInfo.Tag.Undefined;
-			this.m_cakeZoomLevels = new float[0];
+			m_episodeIndex = episodeIndex;
+			m_levelIndex = levelIndex;
+			m_identifier = string.Empty;
+			m_trackIndex = trackIndex;
+			m_timeLimit = 10;
+			m_cakeLocations = new ObjectLocation[0];
+			m_customParts = new LevelManager.PartCount[0];
+			m_startInfo = default(StartInfo);
+			m_jsonReplay = string.Empty;
+			m_cameraLimits = new LevelManager.CameraLimits();
+			m_props = new ObjectLocation[0];
+			m_tutorialBookPrefab = null;
+			m_gridCellPrefab = null;
+			m_tag = CakeRaceInfo.Tag.Undefined;
+			m_cakeZoomLevels = new float[0];
 		}
 
 		public CakeRaceInfo(string identifier, int trackIndex)
 		{
-			this.m_episodeIndex = -1;
-			this.m_levelIndex = -1;
-			this.m_identifier = identifier;
-			this.m_trackIndex = trackIndex;
-			this.m_timeLimit = 10;
-			this.m_cakeLocations = new ObjectLocation[0];
-			this.m_customParts = new LevelManager.PartCount[0];
-			this.m_startInfo = default(StartInfo);
-			this.m_jsonReplay = string.Empty;
-			this.m_cameraLimits = new LevelManager.CameraLimits();
-			this.m_props = new ObjectLocation[0];
-			this.m_tutorialBookPrefab = null;
-			this.m_gridCellPrefab = null;
-			this.m_tag = CakeRaceInfo.Tag.Undefined;
-			this.m_cakeZoomLevels = new float[0];
+			m_episodeIndex = -1;
+			m_levelIndex = -1;
+			m_identifier = identifier;
+			m_trackIndex = trackIndex;
+			m_timeLimit = 10;
+			m_cakeLocations = new ObjectLocation[0];
+			m_customParts = new LevelManager.PartCount[0];
+			m_startInfo = default(StartInfo);
+			m_jsonReplay = string.Empty;
+			m_cameraLimits = new LevelManager.CameraLimits();
+			m_props = new ObjectLocation[0];
+			m_tutorialBookPrefab = null;
+			m_gridCellPrefab = null;
+			m_tag = CakeRaceInfo.Tag.Undefined;
+			m_cakeZoomLevels = new float[0];
 		}
 
 		public int EpisodeIndex
 		{
 			get
 			{
-				return this.m_episodeIndex;
+				return m_episodeIndex;
 			}
 		}
 
@@ -56,7 +56,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.m_levelIndex;
+				return m_levelIndex;
 			}
 		}
 
@@ -64,7 +64,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.m_trackIndex;
+				return m_trackIndex;
 			}
 		}
 
@@ -72,7 +72,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.m_identifier;
+				return m_identifier;
 			}
 		}
 
@@ -80,7 +80,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return (!this.RegularLevel) ? string.Format("{0}_{1}", this.Identifier, this.TrackIndex) : string.Format("{0}-{1}_{2}", this.EpisodeIndex, this.LevelIndex, this.TrackIndex);
+				return (!RegularLevel) ? string.Format("{0}_{1}", Identifier, TrackIndex) : string.Format("{0}-{1}_{2}", EpisodeIndex, LevelIndex, TrackIndex);
 			}
 		}
 
@@ -88,7 +88,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.m_timeLimit;
+				return m_timeLimit;
 			}
 		}
 
@@ -96,7 +96,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.m_cakeLocations;
+				return m_cakeLocations;
 			}
 		}
 
@@ -104,7 +104,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.m_customParts;
+				return m_customParts;
 			}
 		}
 
@@ -112,7 +112,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.m_startInfo;
+				return m_startInfo;
 			}
 		}
 
@@ -120,7 +120,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.m_jsonReplay;
+				return m_jsonReplay;
 			}
 		}
 
@@ -128,7 +128,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return string.IsNullOrEmpty(this.m_identifier);
+				return string.IsNullOrEmpty(m_identifier);
 			}
 		}
 
@@ -136,7 +136,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return !string.IsNullOrEmpty(this.m_identifier);
+				return !string.IsNullOrEmpty(m_identifier);
 			}
 		}
 
@@ -144,7 +144,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.m_cameraLimits;
+				return m_cameraLimits;
 			}
 		}
 
@@ -152,7 +152,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.m_props;
+				return m_props;
 			}
 		}
 
@@ -160,7 +160,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.m_tutorialBookPrefab;
+				return m_tutorialBookPrefab;
 			}
 		}
 
@@ -168,7 +168,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.m_gridCellPrefab;
+				return m_gridCellPrefab;
 			}
 		}
 
@@ -176,7 +176,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.m_tag;
+				return m_tag;
 			}
 		}
 
@@ -184,7 +184,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.m_cakeZoomLevels;
+				return m_cakeZoomLevels;
 			}
 		}
 
@@ -205,21 +205,21 @@ namespace CakeRace
 				return false;
 			}
 			CakeRaceInfo other = (CakeRaceInfo)obj;
-			return this.Equals(other);
+			return Equals(other);
 		}
 
 		public bool Equals(CakeRaceInfo other)
 		{
-			return this.m_episodeIndex == other.m_episodeIndex && this.m_levelIndex == other.m_levelIndex && this.m_identifier == other.m_identifier && this.m_trackIndex == other.m_trackIndex;
+			return m_episodeIndex == other.m_episodeIndex && m_levelIndex == other.m_levelIndex && m_identifier == other.m_identifier && m_trackIndex == other.m_trackIndex;
 		}
 
 		public override int GetHashCode()
 		{
 			int num = 17;
-			num *= this.m_episodeIndex * 23;
-			num *= this.m_levelIndex * 79;
-			num *= this.m_trackIndex * 773;
-			return num * this.m_identifier.GetHashCode();
+			num *= m_episodeIndex * 23;
+			num *= m_levelIndex * 79;
+			num *= m_trackIndex * 773;
+			return num * m_identifier.GetHashCode();
 		}
 
 		private const int DEFAULT_TIME_LIMIT = 10;

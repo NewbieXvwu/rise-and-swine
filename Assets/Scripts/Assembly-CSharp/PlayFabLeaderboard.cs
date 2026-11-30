@@ -18,7 +18,7 @@ public class PlayFabLeaderboard : MonoBehaviour
 
 	public void GetScore(Leaderboard board, Action<PlayFabRest.PlayerStatisticsResult> cb, Action<string> errorCb)
 	{
-		base.StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.GetPlayerStatistics(new List<string>
+		StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.GetPlayerStatistics(new List<string>
 		{
 			board.ToString()
 		}, cb, errorCb));
@@ -26,12 +26,12 @@ public class PlayFabLeaderboard : MonoBehaviour
 
 	public void GetLeaderboard(Leaderboard board, Action<PlayFabRest.LeaderboardResult> cb, Action<string> errorCb, bool previousSeason = false, int startPosition = 0, int maxCount = 50)
 	{
-		base.StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.GetLeaderboard(PlayFabLeaderboard.GetBoardName(board, previousSeason), startPosition, maxCount, cb, errorCb));
+		StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.GetLeaderboard(PlayFabLeaderboard.GetBoardName(board, previousSeason), startPosition, maxCount, cb, errorCb));
 	}
 
 	public void GetLeaderboardAroundPlayer(Leaderboard board, Action<PlayFabRest.LeaderboardResult> cb, Action<string> errorCb, bool previousSeason = false, int maxCount = 1)
 	{
-		base.StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.GetLeaderboardAroundPlayer(PlayFabLeaderboard.GetBoardName(board, previousSeason), maxCount, cb, errorCb));
+		StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.GetLeaderboardAroundPlayer(PlayFabLeaderboard.GetBoardName(board, previousSeason), maxCount, cb, errorCb));
 	}
 
 	private static string GetBoardName(Leaderboard board, bool previousSeason = false)
@@ -40,13 +40,13 @@ public class PlayFabLeaderboard : MonoBehaviour
 		{
 			switch (board)
 			{
-			case PlayFabLeaderboard.Leaderboard.CakeRaceCupF:
-			case PlayFabLeaderboard.Leaderboard.CakeRaceCupE:
-			case PlayFabLeaderboard.Leaderboard.CakeRaceCupD:
-			case PlayFabLeaderboard.Leaderboard.CakeRaceCupC:
-			case PlayFabLeaderboard.Leaderboard.CakeRaceCupB:
-			case PlayFabLeaderboard.Leaderboard.CakeRaceCupA:
-				return string.Format("{0}2", board.ToString());
+				case PlayFabLeaderboard.Leaderboard.CakeRaceCupF:
+				case PlayFabLeaderboard.Leaderboard.CakeRaceCupE:
+				case PlayFabLeaderboard.Leaderboard.CakeRaceCupD:
+				case PlayFabLeaderboard.Leaderboard.CakeRaceCupC:
+				case PlayFabLeaderboard.Leaderboard.CakeRaceCupB:
+				case PlayFabLeaderboard.Leaderboard.CakeRaceCupA:
+					return string.Format("{0}2", board.ToString());
 			}
 		}
 		return board.ToString();

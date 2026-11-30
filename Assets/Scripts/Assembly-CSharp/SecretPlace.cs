@@ -6,23 +6,23 @@ public class SecretPlace : OneTimeCollectable
 	protected override void Start()
 	{
 		base.Start();
-		this.m_disablingGoal = false;
+		m_disablingGoal = false;
 		bool @bool = GameProgress.GetBool("SECRET_DISCOVERED_" + Singleton<GameManager>.Instance.CurrentSceneName, false, GameProgress.Location.Local, null);
 		if (@bool)
 		{
-			this.DisableGoal(true);
+			DisableGoal(true);
 		}
 	}
 
 	public override void Collect()
 	{
-		if (this.collected)
+		if (collected)
 		{
 			return;
 		}
-		if (this.collectedEffect)
+		if (collectedEffect)
 		{
-			UnityEngine.Object.Instantiate<ParticleSystem>(this.collectedEffect, base.transform.position, base.transform.rotation);
+			Instantiate<ParticleSystem>(collectedEffect, transform.position, transform.rotation);
 		}
 		AudioManager instance = Singleton<AudioManager>.Instance;
 		instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected);
@@ -31,36 +31,36 @@ public class SecretPlace : OneTimeCollectable
 		{
 			Singleton<PlayerProgress>.Instance.AddExperience(PlayerProgress.ExperienceType.AllHiddenSkullsFound);
 		}
-		this.collected = true;
-		this.m_disablingGoal = true;
-		this.m_animationTimer = 0f;
-		this.OnCollected();
+		collected = true;
+		m_disablingGoal = true;
+		m_animationTimer = 0f;
+		OnCollected();
 	}
 
 	private void Update()
 	{
-		if (this.m_disablingGoal)
+		if (m_disablingGoal)
 		{
-			this.m_animationTimer += Time.deltaTime;
-			if (this.m_animationTimer < 0.2f)
+			m_animationTimer += Time.deltaTime;
+			if (m_animationTimer < 0.2f)
 			{
-				base.transform.localScale += Vector3.one * Time.deltaTime;
+				transform.localScale += Vector3.one * Time.deltaTime;
 			}
-			else if (this.m_animationTimer < 1f)
+			else if (m_animationTimer < 1f)
 			{
-				base.transform.localScale -= Vector3.one * Time.deltaTime;
+				transform.localScale -= Vector3.one * Time.deltaTime;
 			}
 			else
 			{
-				this.DisableGoal(true);
-				this.m_disablingGoal = false;
+				DisableGoal(true);
+				m_disablingGoal = false;
 			}
 		}
 	}
 
 	public override void OnCollected()
 	{
-		base.StartCoroutine(this.ShowPopup());
+		StartCoroutine(ShowPopup());
 		GameProgress.SetBool("SECRET_DISCOVERED_" + Singleton<GameManager>.Instance.CurrentSceneName, true, GameProgress.Location.Local);
 		GameProgress.AddSecretSkull();
 	}
@@ -68,7 +68,7 @@ public class SecretPlace : OneTimeCollectable
 	private IEnumerator ShowPopup()
 	{
 		yield return new WaitForSeconds(0.5f);
-		UnityEngine.Object.Instantiate<GameObject>(this.m_skullPopup.gameObject, WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 50f, Quaternion.identity);
+		Instantiate<GameObject>(m_skullPopup.gameObject, WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 50f, Quaternion.identity);
 		yield break;
 	}
 

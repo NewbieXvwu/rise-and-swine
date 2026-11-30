@@ -5,49 +5,49 @@ public class MenuLootCrateSlotIndicator : MonoBehaviour
 {
 	private void Awake()
 	{
-		this.shine.SetActive(false);
+		shine.SetActive(false);
 	}
 
 	private void Start()
 	{
 		if (Singleton<TimeManager>.IsInstantiated() && Singleton<TimeManager>.Instance.Initialized)
 		{
-			this.Check();
+			Check();
 		}
 		else
 		{
-			Singleton<TimeManager>.Instance.OnInitialize += this.Check;
+			Singleton<TimeManager>.Instance.OnInitialize += Check;
 		}
 	}
 
 	private void OnDestroy()
 	{
-		base.StopAllCoroutines();
+		StopAllCoroutines();
 		// TimeManager is persistent; without this a destroyed indicator (e.g.
 		// after leaving the main menu before the clock synced) still got called.
 		if (Singleton<TimeManager>.IsInstantiated())
 		{
-			Singleton<TimeManager>.Instance.OnInitialize -= this.Check;
+			Singleton<TimeManager>.Instance.OnInitialize -= Check;
 		}
 	}
 
 	private void Check()
 	{
 		int num;
-		if (this.AnyLootCrateCollectible(out num))
+		if (AnyLootCrateCollectible(out num))
 		{
-			this.SpawnCrateIcon(this.GetLootCrateType(num));
+			SpawnCrateIcon(GetLootCrateType(num));
 		}
-		else if (this.FindNextUnlock(out num))
+		else if (FindNextUnlock(out num))
 		{
-			this.SetTimer(num);
+			SetTimer(num);
 		}
 	}
 
 	private bool AnyLootCrateCollectible(out int index)
 	{
 		index = -1;
-		for (int i = 0; i < this.slotCount; i++)
+		for (int i = 0; i < slotCount; i++)
 		{
 			string slotIdentifier = LootCrateSlot.GetSlotIdentifier(i);
 			if (GameProgress.HasKey(slotIdentifier, GameProgress.Location.Local, null))
@@ -85,7 +85,7 @@ public class MenuLootCrateSlotIndicator : MonoBehaviour
 	{
 		index = -1;
 		float num = float.MaxValue;
-		for (int i = 0; i < this.slotCount; i++)
+		for (int i = 0; i < slotCount; i++)
 		{
 			string slotIdentifier = LootCrateSlot.GetSlotIdentifier(i);
 			if (Singleton<TimeManager>.Instance.HasTimer(slotIdentifier) && Singleton<TimeManager>.Instance.TimeLeft(slotIdentifier) < num)
@@ -103,17 +103,17 @@ public class MenuLootCrateSlotIndicator : MonoBehaviour
 		if (Singleton<TimeManager>.Instance.HasTimer(slotIdentifier))
 		{
 			float seconds = Singleton<TimeManager>.Instance.TimeLeft(slotIdentifier);
-			base.StartCoroutine(CoroutineRunner.DelayActionSequence(new Action(this.Check), seconds, true));
+			StartCoroutine(CoroutineRunner.DelayActionSequence(new Action(Check), seconds, true));
 		}
 	}
 
 	private void SpawnCrateIcon(LootCrateType type)
 	{
-		GameObject go = LootCrateGraphicSpawner.CreateCrateSilhouette(type, base.transform, Vector3.zero, Vector3.one, Quaternion.identity);
-		LayerHelper.SetLayer(go, base.gameObject.layer, true);
-		GameObject go2 = LootCrateGraphicSpawner.CreateCrateSmall(type, base.transform, Vector3.back * 0.1f, Vector3.one, Quaternion.identity);
-		LayerHelper.SetLayer(go2, base.gameObject.layer, true);
-		this.shine.SetActive(true);
+		GameObject go = LootCrateGraphicSpawner.CreateCrateSilhouette(type, transform, Vector3.zero, Vector3.one, Quaternion.identity);
+		LayerHelper.SetLayer(go, gameObject.layer, true);
+		GameObject go2 = LootCrateGraphicSpawner.CreateCrateSmall(type, transform, Vector3.back * 0.1f, Vector3.one, Quaternion.identity);
+		LayerHelper.SetLayer(go2, gameObject.layer, true);
+		shine.SetActive(true);
 	}
 
 	[SerializeField]

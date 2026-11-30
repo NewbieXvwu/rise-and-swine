@@ -6,29 +6,29 @@ public class ExplodingGrapplingHookProjectile : WPFMonoBehaviour
 {
 	private void Start()
 	{
-		this.m_triggered = false;
-		this.m_renderer = base.GetComponentInChildren<Renderer>();
-		EventManager.Connect<UIEvent>(new EventManager.OnEvent<UIEvent>(this.OnUIEvent));
-		this.m_forceDirection = base.transform.parent.TransformDirection(Vector3.right).normalized;
-		base.rigidbody.AddForceAtPosition(this.m_forceDirection * this.m_force, Vector3.zero, ForceMode.Impulse);
-		if (base.rigidbody == null)
+		m_triggered = false;
+		m_renderer = GetComponentInChildren<Renderer>();
+		EventManager.Connect<UIEvent>(new EventManager.OnEvent<UIEvent>(OnUIEvent));
+		m_forceDirection = transform.parent.TransformDirection(Vector3.right).normalized;
+		rigidbody.AddForceAtPosition(m_forceDirection * m_force, Vector3.zero, ForceMode.Impulse);
+		if (rigidbody == null)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 		}
 		else
 		{
-			base.StartCoroutine(this.TTL(this.m_ttl));
+			StartCoroutine(TTL(m_ttl));
 		}
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect<UIEvent>(new EventManager.OnEvent<UIEvent>(this.OnUIEvent));
+		EventManager.Disconnect<UIEvent>(new EventManager.OnEvent<UIEvent>(OnUIEvent));
 	}
 
 	private void OnCollisionEnter(Collision collision)
 	{
-		this.Explode();
+		Explode();
 	}
 
 	private void FixedUpdate()
@@ -37,17 +37,17 @@ public class ExplodingGrapplingHookProjectile : WPFMonoBehaviour
 
 	public void Explode()
 	{
-		if (!this.m_triggered)
+		if (!m_triggered)
 		{
-			this.m_triggered = true;
-			Collider[] array = GamePhysics.OverlapSphere(base.transform.position, this.m_explosionRadius);
+			m_triggered = true;
+			Collider[] array = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
 			foreach (Collider collider in array)
 			{
-				GameObject gameObject = this.FindParentWithRigidBody(collider.gameObject);
+				GameObject gameObject = FindParentWithRigidBody(collider.gameObject);
 				if (gameObject != null)
 				{
-					int num = this.CountChildColliders(gameObject, 0);
-					this.AddExplosionForce(gameObject, 1f / (float)num);
+					int num = CountChildColliders(gameObject, 0);
+					AddExplosionForce(gameObject, 1f / (float)num);
 				}
 				TNT component = collider.GetComponent<TNT>();
 				if (component)
@@ -55,12 +55,12 @@ public class ExplodingGrapplingHookProjectile : WPFMonoBehaviour
 					component.Explode();
 				}
 			}
-			WPFMonoBehaviour.effectManager.CreateParticles(this.m_smokeCloud, base.transform.position - Vector3.forward * 12f, true);
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, base.transform.position);
-			base.StartCoroutine(this.ShineLight());
-			if (this.OnExplosion != null)
+			WPFMonoBehaviour.effectManager.CreateParticles(m_smokeCloud, transform.position - Vector3.forward * 12f, true);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, transform.position);
+			StartCoroutine(ShineLight());
+			if (OnExplosion != null)
 			{
-				this.OnExplosion();
+				OnExplosion();
 			}
 		}
 	}
@@ -73,7 +73,7 @@ public class ExplodingGrapplingHookProjectile : WPFMonoBehaviour
 		}
 		for (int i = 0; i < obj.transform.childCount; i++)
 		{
-			count = this.CountChildColliders(obj.transform.GetChild(i).gameObject, count);
+			count = CountChildColliders(obj.transform.GetChild(i).gameObject, count);
 		}
 		return count;
 	}
@@ -86,16 +86,16 @@ public class ExplodingGrapplingHookProjectile : WPFMonoBehaviour
 		}
 		if (obj.transform.parent)
 		{
-			return this.FindParentWithRigidBody(obj.transform.parent.gameObject);
+			return FindParentWithRigidBody(obj.transform.parent.gameObject);
 		}
 		return null;
 	}
 
 	private void AddExplosionForce(GameObject target, float forceFactor)
 	{
-		Vector3 vector = target.transform.position - base.transform.position;
+		Vector3 vector = target.transform.position - transform.position;
 		float f = Mathf.Max(vector.magnitude, 1f);
-		float num = forceFactor * this.m_explosionImpulse / Mathf.Pow(f, 1.5f);
+		float num = forceFactor * m_explosionImpulse / Mathf.Pow(f, 1.5f);
 		Rigidbody component = target.GetComponent<Rigidbody>();
 		if (component.mass < 0.1f)
 		{
@@ -110,26 +110,26 @@ public class ExplodingGrapplingHookProjectile : WPFMonoBehaviour
 
 	private IEnumerator ShineLight()
 	{
-		PointLightSource pls = base.GetComponentInChildren<PointLightSource>();
+		PointLightSource pls = GetComponentInChildren<PointLightSource>();
 		if (pls)
 		{
-			if (this.m_renderer != null)
+			if (m_renderer != null)
 			{
-				this.m_renderer.enabled = false;
+				m_renderer.enabled = false;
 			}
 			PointLightSource pointLightSource = pls;
-			pointLightSource.onLightTurnOff = (Action)Delegate.Combine(pointLightSource.onLightTurnOff, new Action(delegate()
+			pointLightSource.onLightTurnOff = (Action)Delegate.Combine(pointLightSource.onLightTurnOff, new Action(delegate ()
 			{
-				base.gameObject.SetActive(false);
+				gameObject.SetActive(false);
 			}));
 			pls.isEnabled = true;
 			yield return new WaitForSeconds(pls.turnOnCurve[pls.turnOnCurve.length - 1].time);
 			pls.isEnabled = false;
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 		}
 		else
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 		}
 		yield break;
 	}
@@ -142,7 +142,7 @@ public class ExplodingGrapplingHookProjectile : WPFMonoBehaviour
 			current += Time.deltaTime;
 			yield return null;
 		}
-		this.Explode();
+		Explode();
 		yield break;
 	}
 
@@ -150,7 +150,7 @@ public class ExplodingGrapplingHookProjectile : WPFMonoBehaviour
 	{
 		if (data.type == UIEvent.Type.Building)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 		}
 	}
 

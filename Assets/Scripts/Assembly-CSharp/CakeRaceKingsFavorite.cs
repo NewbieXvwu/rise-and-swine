@@ -9,49 +9,49 @@ public class CakeRaceKingsFavorite : Singleton<CakeRaceKingsFavorite>
 	{
 		if (Singleton<PlayFabManager>.Instance.Initialized)
 		{
-			this.FetchRandomSeed();
+			FetchRandomSeed();
 		}
 		else
 		{
 			PlayFabManager instance = Singleton<PlayFabManager>.Instance;
-			instance.OnLogin = (Action<string, string>)Delegate.Combine(instance.OnLogin, new Action<string, string>(this.OnPlayFabLogin));
+			instance.OnLogin = (Action<string, string>)Delegate.Combine(instance.OnLogin, new Action<string, string>(OnPlayFabLogin));
 		}
-		base.SetAsPersistant();
+		SetAsPersistant();
 	}
 
 	private void OnPlayFabLogin(string playfabId, string facebookbId)
 	{
-		this.FetchRandomSeed();
+		FetchRandomSeed();
 	}
 
 	private void UpdateRandomPart(int newSeed)
 	{
-		this.randomSeed = newSeed;
-		var random = new GameplayRandom(this.randomSeed);
+		randomSeed = newSeed;
+		var random = new GameplayRandom(randomSeed);
 		BasePart.PartTier partTier = (BasePart.PartTier)random.Range(0, 4);
 		List<BasePart> allTierParts = CustomizationManager.GetAllTierParts(partTier, (partTier != BasePart.PartTier.Regular) ? CustomizationManager.PartFlags.Craftable : CustomizationManager.PartFlags.None);
 		if (allTierParts.Count > 0)
 		{
 			int index = random.Range(0, allTierParts.Count);
-			this.CurrentFavorite = allTierParts[index];
+			CurrentFavorite = allTierParts[index];
 		}
-		if (this.OnPartAcquired != null)
+		if (OnPartAcquired != null)
 		{
-			this.OnPartAcquired();
+			OnPartAcquired();
 		}
 	}
 
 	private void FetchRandomSeed()
 	{
-		if (this.isFetchingSeed)
+		if (isFetchingSeed)
 		{
 			return;
 		}
-		this.isFetchingSeed = true;
+		isFetchingSeed = true;
 		Singleton<PlayFabManager>.Instance.GetTitleData(new List<string>
 		{
 			"kings_favorite_random_seed"
-		}, new Action<PlayFabRest.TitleDataResult>(this.OnSeedFetched), new Action<string>(this.OnSeedFetchError));
+		}, new Action<PlayFabRest.TitleDataResult>(OnSeedFetched), new Action<string>(OnSeedFetchError));
 	}
 
 	private void OnSeedFetched(PlayFabRest.TitleDataResult result)
@@ -59,20 +59,20 @@ public class CakeRaceKingsFavorite : Singleton<CakeRaceKingsFavorite>
 		int newSeed;
 		if (result != null && result.Data != null && result.Data.ContainsKey("kings_favorite_random_seed") && int.TryParse(result.Data["kings_favorite_random_seed"], out newSeed))
 		{
-			this.UpdateRandomPart(newSeed);
+			UpdateRandomPart(newSeed);
 		}
-		this.isFetchingSeed = false;
+		isFetchingSeed = false;
 	}
 
 	private void OnSeedFetchError(string error)
 	{
-		this.isFetchingSeed = false;
+		isFetchingSeed = false;
 	}
 
 	public void ClearCurrentFavorite()
 	{
-		this.CurrentFavorite = null;
-		this.FetchRandomSeed();
+		CurrentFavorite = null;
+		FetchRandomSeed();
 	}
 
 	private const string RANDOM_SEED_KEY = "kings_favorite_random_seed";

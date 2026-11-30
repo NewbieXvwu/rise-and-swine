@@ -4,8 +4,8 @@ public class LevelsUnlockDialog : MonoBehaviour, ITextObjectUpdatedReceiver
 {
 	public static GameObject Create()
 	{
-        Object original = Resources.Load("UI/PageLevelsLocked");
-		GameObject gameObject = UnityEngine.Object.Instantiate(original) as GameObject;
+		Object original = Resources.Load("UI/PageLevelsLocked");
+		GameObject gameObject = Instantiate(original) as GameObject;
 		gameObject.name = "RegistrationDialog";
 		GameObject gameObject2 = GameObject.FindGameObjectWithTag("HUDCamera");
 		gameObject.transform.position = gameObject2.transform.position + Vector3.forward * 5f;
@@ -29,38 +29,38 @@ public class LevelsUnlockDialog : MonoBehaviour, ITextObjectUpdatedReceiver
 	{
 		Singleton<GuiManager>.Instance.GrabPointer(this);
 		Singleton<KeyListener>.Instance.GrabFocus(this);
-		KeyListener.keyReleased += this.HandleKeyReleased;
+		KeyListener.keyReleased += HandleKeyReleased;
 	}
 
 	private void OnDisable()
 	{
 		Singleton<GuiManager>.Instance.ReleasePointer(this);
 		Singleton<KeyListener>.Instance.ReleaseFocus(this);
-		KeyListener.keyReleased -= this.HandleKeyReleased;
+		KeyListener.keyReleased -= HandleKeyReleased;
 	}
 
 	private void HandleKeyReleased(KeyCode obj)
 	{
 		if (obj == KeyCode.Escape)
 		{
-			this.DismissDialog();
+			DismissDialog();
 		}
 	}
 
 	public void DismissDialog()
 	{
-		if (this.isButton)
+		if (isButton)
 		{
 			return;
 		}
-		UnityEngine.Object.Destroy(base.gameObject);
+		Destroy(gameObject);
 	}
 
 	private void HandleKeyPressed(KeyCode key)
 	{
 		if (key == KeyCode.Escape)
 		{
-			this.DismissDialog();
+			DismissDialog();
 		}
 	}
 
@@ -69,9 +69,9 @@ public class LevelsUnlockDialog : MonoBehaviour, ITextObjectUpdatedReceiver
 		TextMesh component = textObject.GetComponent<TextMesh>();
 		if (component.text.Contains("%"))
 		{
-			if (this.isButton)
+			if (isButton)
 			{
-				component.text = component.text.Replace("%3", base.gameObject.transform.FindChildRecursively("PriceText").GetComponent<TextMesh>().text);
+				component.text = component.text.Replace("%3", gameObject.transform.FindChildRecursively("PriceText").GetComponent<TextMesh>().text);
 			}
 			string text = GameProgress.GetMinimumLockedLevel(Singleton<GameManager>.Instance.CurrentEpisodeIndex).ToString();
 			component.text = component.text.Replace("%1", text);

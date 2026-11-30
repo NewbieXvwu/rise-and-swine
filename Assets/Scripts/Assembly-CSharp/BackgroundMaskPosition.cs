@@ -4,7 +4,7 @@ public class BackgroundMaskPosition : MonoBehaviour
 {
 	private void OnEnable()
 	{
-		BackgroundMask.Show(true, this, this.sortingLayerName, base.transform, Vector3.zero, false);
+		BackgroundMask.Show(true, this, sortingLayerName, transform, Vector3.zero, false);
 	}
 
 	private void OnDisable()

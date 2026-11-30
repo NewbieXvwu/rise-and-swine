@@ -10,7 +10,7 @@ public class Tail : BasePart
 		{
 			return true;
 		}
-		List<BasePart> list = base.contraption.FindNeighbours(this.m_coordX, this.m_coordY);
+		List<BasePart> list = contraption.FindNeighbours(m_coordX, m_coordY);
 		int num = 0;
 		foreach (BasePart basePart in list)
 		{
@@ -24,53 +24,53 @@ public class Tail : BasePart
 
 	private void Start()
 	{
-		this.liftCoefficients.AddPoint(-180f, 0f);
-		this.liftCoefficients.AddPoint(-135f, -1.5f);
-		this.liftCoefficients.AddPoint(-90f, 0f);
-		this.liftCoefficients.AddPoint(-45f, -1.5f);
-		this.liftCoefficients.AddPoint(-10f, 0f);
-		this.liftCoefficients.AddPoint(10f, 1f);
-		this.liftCoefficients.AddPoint(45f, 1.5f);
-		this.liftCoefficients.AddPoint(90f, 0f);
-		this.liftCoefficients.AddPoint(135f, -1.5f);
-		this.liftCoefficients.AddPoint(180f, 0f);
+		liftCoefficients.AddPoint(-180f, 0f);
+		liftCoefficients.AddPoint(-135f, -1.5f);
+		liftCoefficients.AddPoint(-90f, 0f);
+		liftCoefficients.AddPoint(-45f, -1.5f);
+		liftCoefficients.AddPoint(-10f, 0f);
+		liftCoefficients.AddPoint(10f, 1f);
+		liftCoefficients.AddPoint(45f, 1.5f);
+		liftCoefficients.AddPoint(90f, 0f);
+		liftCoefficients.AddPoint(135f, -1.5f);
+		liftCoefficients.AddPoint(180f, 0f);
 	}
 
 	public override void EnsureRigidbody()
 	{
-		if (base.rigidbody == null)
+		if (rigidbody == null)
 		{
-			base.rigidbody = base.gameObject.AddComponent<Rigidbody>();
+			rigidbody = gameObject.AddComponent<Rigidbody>();
 		}
-		base.rigidbody.constraints = (RigidbodyConstraints)56;
-		base.rigidbody.mass = this.m_mass;
-		base.rigidbody.linearDamping = 1f;
-		base.rigidbody.angularDamping = 0.2f;
-		base.rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
+		rigidbody.constraints = (RigidbodyConstraints)56;
+		rigidbody.mass = m_mass;
+		rigidbody.linearDamping = 1f;
+		rigidbody.angularDamping = 0.2f;
+		rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
 	}
 
 	public void FixedUpdate()
 	{
-		if (!base.contraption || !base.contraption.IsRunning)
+		if (!contraption || !contraption.IsRunning)
 		{
 			return;
 		}
-		Vector3 vector = base.rigidbody.linearVelocity - base.WindVelocity;
-		base.WindVelocity = Vector3.zero;
-		Vector3 vector2 = base.transform.right;
-		float num = (!base.IsFlipped()) ? 1f : -1f;
+		Vector3 vector = rigidbody.linearVelocity - WindVelocity;
+		WindVelocity = Vector3.zero;
+		Vector3 vector2 = transform.right;
+		float num = (!IsFlipped()) ? 1f : -1f;
 		float num2 = Vector3.Angle(new Vector3(num, 0f, 0f), vector2);
 		float num3 = Mathf.Sign(Vector3.Cross(new Vector3(1f, 0f, 0f), vector2).z);
 		num2 = num3 * num2;
 		float angle = 0.4f * (num2 - 30f);
-		vector2 = Quaternion.AngleAxis(angle, base.transform.forward) * vector2;
+		vector2 = Quaternion.AngleAxis(angle, transform.forward) * vector2;
 		float num4 = num * Mathf.Sign(Vector3.Cross(vector, vector2).z);
 		float x = num4 * Vector3.Angle(vector, vector2);
-		float num5 = this.liftCoefficients.Get(x);
-		Vector3 a = Vector3.Cross(base.transform.forward, vector.normalized);
-		Vector3 vector3 = this.liftConstant * vector.sqrMagnitude * num5 * a;
+		float num5 = liftCoefficients.Get(x);
+		Vector3 a = Vector3.Cross(transform.forward, vector.normalized);
+		Vector3 vector3 = liftConstant * vector.sqrMagnitude * num5 * a;
 		vector3 = Vector3.ClampMagnitude(vector3, 100f);
-		base.rigidbody.AddForce(vector3, ForceMode.Force);
+		rigidbody.AddForce(vector3, ForceMode.Force);
 	}
 
 	public float liftConstant;

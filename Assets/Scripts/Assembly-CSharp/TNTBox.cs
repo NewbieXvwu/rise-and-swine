@@ -8,30 +8,30 @@ public class TNTBox : Goal
 	private void OnCollisionEnter(Collision c)
 	{
 		float magnitude = c.relativeVelocity.magnitude;
-		if (magnitude > this.m_triggerSpeed)
+		if (magnitude > m_triggerSpeed)
 		{
-			this.Explode();
+			Explode();
 		}
 	}
 
 	private void Awake()
 	{
-		this.m_renderer = base.GetComponent<Renderer>();
+		m_renderer = GetComponent<Renderer>();
 	}
 
 	public void Explode()
 	{
-		if (!this.m_triggered)
+		if (!m_triggered)
 		{
-			this.m_triggered = true;
-			Collider[] array = GamePhysics.OverlapSphere(base.transform.position, this.m_explosionRadius);
+			m_triggered = true;
+			Collider[] array = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
 			foreach (Collider collider in array)
 			{
-				GameObject gameObject = this.FindParentWithRigidBody(collider.gameObject);
+				GameObject gameObject = FindParentWithRigidBody(collider.gameObject);
 				if (gameObject != null)
 				{
-					int num = this.CountChildColliders(gameObject, 0);
-					this.AddExplosionForce(gameObject, 1f / (float)num);
+					int num = CountChildColliders(gameObject, 0);
+					AddExplosionForce(gameObject, 1f / (float)num);
 				}
 				TNT component = collider.GetComponent<TNT>();
 				if (component)
@@ -39,9 +39,9 @@ public class TNTBox : Goal
 					component.Explode();
 				}
 			}
-			WPFMonoBehaviour.effectManager.CreateParticles(this.m_smokeCloud, base.transform.position - Vector3.forward * 12f, true);
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, base.transform.position);
-			base.StartCoroutine(this.ShineLight());
+			WPFMonoBehaviour.effectManager.CreateParticles(m_smokeCloud, transform.position - Vector3.forward * 12f, true);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, transform.position);
+			StartCoroutine(ShineLight());
 		}
 	}
 
@@ -53,7 +53,7 @@ public class TNTBox : Goal
 		}
 		for (int i = 0; i < obj.transform.childCount; i++)
 		{
-			count = this.CountChildColliders(obj.transform.GetChild(i).gameObject, count);
+			count = CountChildColliders(obj.transform.GetChild(i).gameObject, count);
 		}
 		return count;
 	}
@@ -66,16 +66,16 @@ public class TNTBox : Goal
 		}
 		if (obj.transform.parent)
 		{
-			return this.FindParentWithRigidBody(obj.transform.parent.gameObject);
+			return FindParentWithRigidBody(obj.transform.parent.gameObject);
 		}
 		return null;
 	}
 
 	private void AddExplosionForce(GameObject target, float forceFactor)
 	{
-		Vector3 vector = target.transform.position - base.transform.position;
+		Vector3 vector = target.transform.position - transform.position;
 		float f = Mathf.Max(vector.magnitude, 1f);
-		float num = forceFactor * this.m_explosionImpulse / Mathf.Pow(f, 1.5f);
+		float num = forceFactor * m_explosionImpulse / Mathf.Pow(f, 1.5f);
 		Rigidbody component = target.GetComponent<Rigidbody>();
 		if (component.mass < 0.1f)
 		{
@@ -90,17 +90,17 @@ public class TNTBox : Goal
 
 	private IEnumerator ShineLight()
 	{
-		PointLightSource pls = base.GetComponentInChildren<PointLightSource>();
+		PointLightSource pls = GetComponentInChildren<PointLightSource>();
 		if (pls)
 		{
-			if (this.m_renderer != null)
+			if (m_renderer != null)
 			{
-				this.m_renderer.enabled = false;
+				m_renderer.enabled = false;
 			}
 			PointLightSource pointLightSource = pls;
-			pointLightSource.onLightTurnOff = (Action)Delegate.Combine(pointLightSource.onLightTurnOff, new Action(delegate()
+			pointLightSource.onLightTurnOff = (Action)Delegate.Combine(pointLightSource.onLightTurnOff, new Action(delegate ()
 			{
-				base.gameObject.SetActive(false);
+				gameObject.SetActive(false);
 			}));
 			pls.isEnabled = true;
 			yield return new WaitForSeconds(pls.turnOnCurve[pls.turnOnCurve.length - 1].time);
@@ -108,7 +108,7 @@ public class TNTBox : Goal
 		}
 		else
 		{
-			base.gameObject.SetActive(false);
+			gameObject.SetActive(false);
 		}
 		yield break;
 	}
@@ -119,12 +119,12 @@ public class TNTBox : Goal
 
 	protected override void OnReset()
 	{
-		this.m_triggered = false;
-		if (this.m_renderer != null)
+		m_triggered = false;
+		if (m_renderer != null)
 		{
-			this.m_renderer.enabled = true;
+			m_renderer.enabled = true;
 		}
-		base.gameObject.SetActive(true);
+		gameObject.SetActive(true);
 	}
 
 	public float m_explosionImpulse;

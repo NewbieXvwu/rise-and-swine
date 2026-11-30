@@ -6,7 +6,7 @@ public class HUD : WPFMonoBehaviour
 	{
 		if (WPFMonoBehaviour.gameData.m_blueprintPrefab)
 		{
-			Transform transform = UnityEngine.Object.Instantiate<Transform>(WPFMonoBehaviour.gameData.m_blueprintPrefab, WPFMonoBehaviour.levelManager.StartingPosition, Quaternion.identity);
+			Transform transform = Instantiate<Transform>(WPFMonoBehaviour.gameData.m_blueprintPrefab, WPFMonoBehaviour.levelManager.StartingPosition, Quaternion.identity);
 			transform.name = "BlueprintUI";
 			transform.parent = WPFMonoBehaviour.levelManager.transform;
 			if (WPFMonoBehaviour.levelManager.m_blueprintTexture)

@@ -8,7 +8,7 @@ public class AnimatedButton : Widget
 	{
 		get
 		{
-			return this.methodToCall;
+			return methodToCall;
 		}
 	}
 
@@ -16,116 +16,116 @@ public class AnimatedButton : Widget
 	{
 		get
 		{
-			return this.eventToSend;
+			return eventToSend;
 		}
 	}
 
 	private void Awake()
 	{
-		this.methodToCall.PrepareCall();
-		if (this.skeletonAnimation.state == null)
+		methodToCall.PrepareCall();
+		if (skeletonAnimation.state == null)
 		{
-			this.skeletonAnimation.Initialize(true);
+			skeletonAnimation.Initialize(true);
 		}
-		this.skeletonAnimation.state.Event += this.OnAnimationEvent;
-		if (this.requirements != null)
+		skeletonAnimation.state.Event += OnAnimationEvent;
+		if (requirements != null)
 		{
-			PlayerLevelRequirement playerLevelRequirement = this.requirements;
-			playerLevelRequirement.OnUnlock = (Action<bool>)Delegate.Combine(playerLevelRequirement.OnUnlock, new Action<bool>(this.OnUnlockActions));
+			PlayerLevelRequirement playerLevelRequirement = requirements;
+			playerLevelRequirement.OnUnlock = (Action<bool>)Delegate.Combine(playerLevelRequirement.OnUnlock, new Action<bool>(OnUnlockActions));
 		}
 	}
 
 	private void OnAnimationEvent(Spine.AnimationState state, int trackIndex, Spine.Event e)
 	{
-		if (this.OnOpenAnimationEvent != null)
+		if (OnOpenAnimationEvent != null)
 		{
-			this.OnOpenAnimationEvent(e);
+			OnOpenAnimationEvent(e);
 		}
 	}
 
 	private void OnDestroy()
 	{
-		if (this.requirements != null)
+		if (requirements != null)
 		{
-			PlayerLevelRequirement playerLevelRequirement = this.requirements;
-			playerLevelRequirement.OnUnlock = (Action<bool>)Delegate.Remove(playerLevelRequirement.OnUnlock, new Action<bool>(this.OnUnlockActions));
+			PlayerLevelRequirement playerLevelRequirement = requirements;
+			playerLevelRequirement.OnUnlock = (Action<bool>)Delegate.Remove(playerLevelRequirement.OnUnlock, new Action<bool>(OnUnlockActions));
 		}
 	}
 
 	private void Start()
 	{
-		this.SetIdle(false);
+		SetIdle(false);
 	}
 
 	private void OnUnlockActions(bool unlocked)
 	{
 		if (unlocked)
 		{
-			this.UnlockSequence(false);
+			UnlockSequence(false);
 		}
 		else
 		{
-			this.SetIdle(true);
+			SetIdle(true);
 		}
 	}
 
 	private void SetIdle(bool force = false)
 	{
-		if (this.idleSet && !force)
+		if (idleSet && !force)
 		{
 			return;
 		}
-		this.locked = (this.requirements != null && this.requirements.IsLocked);
-		string text = (!this.locked) ? this.unlockedIdle : this.lockedIdle;
+		locked = (requirements != null && requirements.IsLocked);
+		string text = (!locked) ? unlockedIdle : lockedIdle;
 		if (!string.IsNullOrEmpty(text))
 		{
-			this.skeletonAnimation.state.ClearTracks();
-			this.skeletonAnimation.state.AddAnimation(0, text, true, 0f);
-			this.idleSet = true;
+			skeletonAnimation.state.ClearTracks();
+			skeletonAnimation.state.AddAnimation(0, text, true, 0f);
+			idleSet = true;
 		}
 	}
 
 	public void UnlockSequence(bool forcePlayUnlock = false)
 	{
-		string key = string.Format("UnlockShown_{0}", base.gameObject.name);
-		if (!string.IsNullOrEmpty(this.unlock) && (forcePlayUnlock || !GameProgress.GetBool(key, false, GameProgress.Location.Local, null)))
+		string key = string.Format("UnlockShown_{0}", gameObject.name);
+		if (!string.IsNullOrEmpty(unlock) && (forcePlayUnlock || !GameProgress.GetBool(key, false, GameProgress.Location.Local, null)))
 		{
-			this.skeletonAnimation.state.ClearTracks();
-			this.skeletonAnimation.state.AddAnimation(0, this.unlock, false, 0f);
+			skeletonAnimation.state.ClearTracks();
+			skeletonAnimation.state.AddAnimation(0, unlock, false, 0f);
 			GameProgress.SetBool(key, true, GameProgress.Location.Local);
-			if (!string.IsNullOrEmpty(this.unlockedIdle))
+			if (!string.IsNullOrEmpty(unlockedIdle))
 			{
-				this.skeletonAnimation.state.AddAnimation(0, this.unlockedIdle, true, 0f);
+				skeletonAnimation.state.AddAnimation(0, unlockedIdle, true, 0f);
 			}
-			this.idleSet = true;
-			this.locked = false;
+			idleSet = true;
+			locked = false;
 		}
 	}
 
 	protected override void OnActivate()
 	{
-		if (this.locked)
+		if (locked)
 		{
-			if (!string.IsNullOrEmpty(this.touchLocked) || !string.IsNullOrEmpty(this.lockedIdle))
+			if (!string.IsNullOrEmpty(touchLocked) || !string.IsNullOrEmpty(lockedIdle))
 			{
-				this.skeletonAnimation.state.ClearTracks();
+				skeletonAnimation.state.ClearTracks();
 			}
-			if (!string.IsNullOrEmpty(this.touchLocked))
+			if (!string.IsNullOrEmpty(touchLocked))
 			{
-				this.skeletonAnimation.state.AddAnimation(0, this.touchLocked, false, 0f);
+				skeletonAnimation.state.AddAnimation(0, touchLocked, false, 0f);
 			}
-			if (!string.IsNullOrEmpty(this.lockedIdle))
+			if (!string.IsNullOrEmpty(lockedIdle))
 			{
-				this.skeletonAnimation.state.AddAnimation(0, this.lockedIdle, true, 0f);
+				skeletonAnimation.state.AddAnimation(0, lockedIdle, true, 0f);
 			}
 		}
-		if (this.eventToSend.HasEvent())
+		if (eventToSend.HasEvent())
 		{
-			this.eventToSend.Send();
+			eventToSend.Send();
 		}
-		if (this.methodToCall.TargetComponent != null)
+		if (methodToCall.TargetComponent != null)
 		{
-			this.methodToCall.Call();
+			methodToCall.Call();
 		}
 	}
 
@@ -133,11 +133,11 @@ public class AnimatedButton : Widget
 	{
 		if (input.type == InputEvent.EventType.Press)
 		{
-			base.Activate();
+			Activate();
 		}
 		else if (input.type == InputEvent.EventType.Release)
 		{
-			base.Release();
+			Release();
 		}
 	}
 

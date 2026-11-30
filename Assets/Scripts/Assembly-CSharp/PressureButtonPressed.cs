@@ -2,7 +2,7 @@
 {
 	public PressureButtonPressed(int _id)
 	{
-		this.id = _id;
+		id = _id;
 	}
 
 	public int id;

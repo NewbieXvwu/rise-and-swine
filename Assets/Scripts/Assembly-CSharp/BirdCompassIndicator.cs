@@ -6,122 +6,122 @@ public class BirdCompassIndicator : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_done;
+			return m_done;
 		}
 	}
 
 	public void AttachToBird(Bird bird)
 	{
-		this.m_bird = bird;
+		m_bird = bird;
 	}
 
 	public void Show()
 	{
-		if (this.m_bird == null || this.m_bird.IsCollided())
+		if (m_bird == null || m_bird.IsCollided())
 		{
-			this.TurnOff();
+			TurnOff();
 			return;
 		}
-		if (!base.gameObject.activeInHierarchy)
+		if (!gameObject.activeInHierarchy)
 		{
-			this.SetBirdImage();
-			this.UpdateArrow();
-			base.gameObject.SetActive(true);
+			SetBirdImage();
+			UpdateArrow();
+			gameObject.SetActive(true);
 		}
 	}
 
 	public void Hide()
 	{
-		if (base.gameObject.activeInHierarchy)
+		if (gameObject.activeInHierarchy)
 		{
-			base.gameObject.SetActive(false);
+			gameObject.SetActive(false);
 		}
 	}
 
 	private void SetBirdImage()
 	{
-		string text = this.m_bird.GetBirdType().ToString();
-		if (this.m_bird.IsSleeping())
+		string text = m_bird.GetBirdType().ToString();
+		if (m_bird.IsSleeping())
 		{
 			text += "_sleep";
-			this.m_compassAnimation.Play("Sleep");
+			m_compassAnimation.Play("Sleep");
 		}
 		else
 		{
 			text += "_awake";
-			this.m_compassAnimation.Play("Awake");
+			m_compassAnimation.Play("Awake");
 		}
-		this.m_animation.Play(text);
+		m_animation.Play(text);
 	}
 
 	private void Awake()
 	{
-		this.UpdateViewExtents();
-		this.m_animation = base.GetComponent<SpriteAnimation>();
-		this.m_compassAnimation = base.transform.Find("BirdCompassArrow").GetComponent<SpriteAnimation>();
-		this.m_meter = base.transform.Find("BirdCompassArrow/WakeUpMeter").GetComponent<LineRenderer>();
+		UpdateViewExtents();
+		m_animation = GetComponent<SpriteAnimation>();
+		m_compassAnimation = transform.Find("BirdCompassArrow").GetComponent<SpriteAnimation>();
+		m_meter = transform.Find("BirdCompassArrow/WakeUpMeter").GetComponent<LineRenderer>();
 	}
 
 	private void Update()
 	{
-		if (this.m_bird == null || this.m_bird.IsCollided() || this.m_bird.transform.position.y < -20f)
+		if (m_bird == null || m_bird.IsCollided() || m_bird.transform.position.y < -20f)
 		{
-			this.TurnOff();
+			TurnOff();
 			return;
 		}
-		this.SetBirdImage();
-		this.DrawMeter(this.m_bird.WakeUpProgress());
-		this.UpdateArrow();
+		SetBirdImage();
+		DrawMeter(m_bird.WakeUpProgress());
+		UpdateArrow();
 	}
 
 	private void TurnOff()
 	{
-		this.m_done = true;
-		base.gameObject.SetActive(false);
+		m_done = true;
+		gameObject.SetActive(false);
 	}
 
 	private void DrawMeter(float ratio)
 	{
 		int num = (int)(ratio * 2f * 3.14159274f / 0.08726647f) + 1;
-		this.m_meter.positionCount = num;
+		m_meter.positionCount = num;
 		for (int i = 0; i < num; i++)
 		{
 			float f = 1.57079637f - (float)i * 0.08726647f;
 			float x = 0.9f * Mathf.Cos(f);
 			float y = 0.9f * Mathf.Sin(f);
-			this.m_meter.SetPosition(i, new Vector3(x, y));
+			m_meter.SetPosition(i, new Vector3(x, y));
 		}
 	}
 
 	private void UpdateViewExtents()
 	{
-		this.m_viewHalfWidth = 10f * (float)Screen.width / (float)Screen.height;
-		this.m_viewHalfHeight = this.m_viewHalfWidth * (float)Screen.height / (float)Screen.width;
+		m_viewHalfWidth = 10f * (float)Screen.width / (float)Screen.height;
+		m_viewHalfHeight = m_viewHalfWidth * (float)Screen.height / (float)Screen.width;
 	}
 
 	private void UpdateArrow()
 	{
-		if (this.m_bird == null)
+		if (m_bird == null)
 		{
 			return;
 		}
 		// The window can be resized at any time, so derive the HUD extents from the
 		// current aspect ratio instead of the one seen in Awake().
-		this.UpdateViewExtents();
+		UpdateViewExtents();
 		float num = 0f;
 		float num2 = 0f;
-		this.m_hudCamera = GameObject.FindWithTag("HUDCamera");
-		if (this.m_hudCamera)
+		m_hudCamera = GameObject.FindWithTag("HUDCamera");
+		if (m_hudCamera)
 		{
-			num = this.m_hudCamera.transform.position.x;
-			num2 = this.m_hudCamera.transform.position.y;
+			num = m_hudCamera.transform.position.x;
+			num2 = m_hudCamera.transform.position.y;
 		}
-		Vector2 vector = this.m_bird.transform.position - Camera.main.transform.position;
+		Vector2 vector = m_bird.transform.position - Camera.main.transform.position;
 		vector.Normalize();
-		float num3 = Mathf.Min(Mathf.Abs(this.m_viewHalfWidth / vector.x), Mathf.Abs(this.m_viewHalfHeight / vector.y));
-		vector.Scale(new Vector3(num3 + this.m_offset, num3 + this.m_offset, 0f));
-		base.transform.position = new Vector3(num + vector.x, num2 + vector.y, base.transform.position.z);
-		Transform child = base.transform.GetChild(0);
+		float num3 = Mathf.Min(Mathf.Abs(m_viewHalfWidth / vector.x), Mathf.Abs(m_viewHalfHeight / vector.y));
+		vector.Scale(new Vector3(num3 + m_offset, num3 + m_offset, 0f));
+		transform.position = new Vector3(num + vector.x, num2 + vector.y, transform.position.z);
+		Transform child = transform.GetChild(0);
 		if (child != null)
 		{
 			child.localRotation = Quaternion.LookRotation(child.forward, new Vector3(vector.x, vector.y, 0f));
@@ -131,7 +131,7 @@ public class BirdCompassIndicator : WPFMonoBehaviour
 	public bool CheckBirdOnScreen()
 	{
 		Vector3 position = Camera.main.transform.position;
-		return Mathf.Abs(this.m_bird.transform.position.y - position.y) < Camera.main.orthographicSize && Mathf.Abs(this.m_bird.transform.position.x - position.x) < Camera.main.orthographicSize * (float)Screen.width / (float)Screen.height;
+		return Mathf.Abs(m_bird.transform.position.y - position.y) < Camera.main.orthographicSize && Mathf.Abs(m_bird.transform.position.x - position.x) < Camera.main.orthographicSize * (float)Screen.width / (float)Screen.height;
 	}
 
 	private Bird m_bird;

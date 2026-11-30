@@ -8,19 +8,19 @@ public class SettingsPopup : TextDialog
 
 	protected override void Awake()
 	{
-        base.Awake();
-        if (this.m_notConnectedBubble != null)
-        {
-            this.m_notConnectedBubble.SetActive(!SettingsPopup.s_optionsBubbleShowed);
-        }
-        EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(this.OnPlayerChanged));
-    }
+		base.Awake();
+		if (m_notConnectedBubble != null)
+		{
+			m_notConnectedBubble.SetActive(!SettingsPopup.s_optionsBubbleShowed);
+		}
+		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
+	}
 
 	protected override void OnEnable()
 	{
 		base.OnEnable();
 		SettingsPopup.AnyOpen = true;
-		this.OnPlayerChanged(null);
+		OnPlayerChanged(null);
 	}
 
 	protected override void OnDisable()
@@ -31,18 +31,18 @@ public class SettingsPopup : TextDialog
 
 	private void OnPlayerChanged(PlayerChangedEvent data)
 	{
-		if (this.m_supportId != null)
+		if (m_supportId != null)
 		{
-			this.m_supportId.text = ((HatchManager.CurrentPlayer == null) ? string.Empty : HatchManager.CurrentPlayer.HatchCustomerID);
+			m_supportId.text = ((HatchManager.CurrentPlayer == null) ? string.Empty : HatchManager.CurrentPlayer.HatchCustomerID);
 		}
 	}
 
 	public new void Open()
 	{
 		base.Open();
-		if (this.m_notConnectedBubble != null)
+		if (m_notConnectedBubble != null)
 		{
-			this.m_notConnectedBubble.SetActive(false);
+			m_notConnectedBubble.SetActive(false);
 		}
 		SettingsPopup.s_optionsBubbleShowed = true;
 	}
@@ -54,7 +54,7 @@ public class SettingsPopup : TextDialog
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<PlayerChangedEvent>(this.OnPlayerChanged));
+		EventManager.Disconnect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 	}
 
 	[SerializeField]

@@ -5,54 +5,54 @@ public class PartListingScrollbutton : Widget
 {
 	private void Update()
 	{
-		if (!this.interacting)
+		if (!interacting)
 		{
-			base.transform.position = this.graphicsTf.position + Vector3.back;
+			transform.position = graphicsTf.position + Vector3.back;
 		}
 	}
 
 	protected override void OnInput(InputEvent input)
 	{
-		if (input.type == InputEvent.EventType.Drag && !this.interacting)
+		if (input.type == InputEvent.EventType.Drag && !interacting)
 		{
-			this.interacting = true;
-			if (this.OnDragBegin != null)
+			interacting = true;
+			if (OnDragBegin != null)
 			{
-				this.OnDragBegin();
+				OnDragBegin();
 			}
 		}
 		if (input.type == InputEvent.EventType.Drag)
 		{
 			Vector3 vector = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(input.position);
-			vector = base.transform.parent.InverseTransformPoint(vector);
+			vector = transform.parent.InverseTransformPoint(vector);
 			vector.z = -1f;
-			base.transform.localPosition = vector;
-			if (this.OnDrag != null)
+			transform.localPosition = vector;
+			if (OnDrag != null)
 			{
-				this.OnDrag(vector.x);
+				OnDrag(vector.x);
 			}
 		}
-		if (input.type == InputEvent.EventType.Release && this.interacting)
+		if (input.type == InputEvent.EventType.Release && interacting)
 		{
-			this.interacting = false;
-			if (this.OnDragEnd != null)
+			interacting = false;
+			if (OnDragEnd != null)
 			{
-				this.OnDragEnd();
+				OnDragEnd();
 			}
 		}
-		this.lastEvent = input.type;
-		this.receivingInput = true;
+		lastEvent = input.type;
+		receivingInput = true;
 	}
 
 	private void LateUpdate()
 	{
-		if (!this.receivingInput && this.lastEvent != InputEvent.EventType.Release)
+		if (!receivingInput && lastEvent != InputEvent.EventType.Release)
 		{
-			this.OnInput(new InputEvent(InputEvent.EventType.Release, InputManager.MousePosition));
+			OnInput(new InputEvent(InputEvent.EventType.Release, InputManager.MousePosition));
 		}
 		else
 		{
-			this.receivingInput = false;
+			receivingInput = false;
 		}
 	}
 

@@ -13,7 +13,7 @@ public class SpriteIconData : MonoBehaviour
 				GameObject gameObject = Resources.Load<GameObject>("Utility/SpriteIconData");
 				if (gameObject != null)
 				{
-					GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(gameObject);
+					GameObject gameObject2 = Instantiate<GameObject>(gameObject);
 					SpriteIconData._instance = gameObject2.GetComponent<SpriteIconData>();
 				}
 			}
@@ -28,11 +28,11 @@ public class SpriteIconData : MonoBehaviour
 
 	public SpriteIcon GetSpriteIcon(string tag)
 	{
-		if (this.icons == null || string.IsNullOrEmpty(tag))
+		if (icons == null || string.IsNullOrEmpty(tag))
 		{
 			return null;
 		}
-		foreach (SpriteIcon spriteIcon in this.icons)
+		foreach (SpriteIcon spriteIcon in icons)
 		{
 			if (spriteIcon.tag.Equals(tag))
 			{
@@ -44,15 +44,15 @@ public class SpriteIconData : MonoBehaviour
 
 	public List<string> GetTags()
 	{
-		if (this.iconTags == null || this.iconTags.Count == 0)
+		if (iconTags == null || iconTags.Count == 0)
 		{
-			this.iconTags = new List<string>();
-			foreach (SpriteIcon spriteIcon in this.icons)
+			iconTags = new List<string>();
+			foreach (SpriteIcon spriteIcon in icons)
 			{
-				this.iconTags.Add(spriteIcon.tag);
+				iconTags.Add(spriteIcon.tag);
 			}
 		}
-		return this.iconTags;
+		return iconTags;
 	}
 
 	private static SpriteIconData _instance;
@@ -67,10 +67,10 @@ public class SpriteIconData : MonoBehaviour
 	{
 		public SpriteIcon()
 		{
-			this.tag = string.Empty;
-			this.spriteId = string.Empty;
-			this.scale = 1f;
-			this.atlasReference = null;
+			tag = string.Empty;
+			spriteId = string.Empty;
+			scale = 1f;
+			atlasReference = null;
 		}
 
 		public string tag;

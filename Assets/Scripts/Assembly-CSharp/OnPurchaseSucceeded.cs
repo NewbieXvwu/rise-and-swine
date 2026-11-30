@@ -4,29 +4,29 @@ public class OnPurchaseSucceeded : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.particlesPrefab);
-		this.particles = gameObject.GetComponent<ParticleSystem>();
-		this.particles.Stop();
-		ShopManager.onPurchaseSucceeded += this.OnPurchase;
+		GameObject gameObject = Instantiate<GameObject>(particlesPrefab);
+		particles = gameObject.GetComponent<ParticleSystem>();
+		particles.Stop();
+		ShopManager.onPurchaseSucceeded += OnPurchase;
 	}
 
 	private void OnDestroy()
 	{
-		ShopManager.onPurchaseSucceeded -= this.OnPurchase;
+		ShopManager.onPurchaseSucceeded -= OnPurchase;
 	}
 
 	private void OnPurchase(ShopProduct item)
 	{
-		for (int i = 0; i < this.items.Length; i++)
+		for (int i = 0; i < items.Length; i++)
 		{
-			if (this.items[i] == item)
+			if (items[i] == item)
 			{
-				this.particles.transform.position = base.transform.position;
-				this.particles.Play();
+				particles.transform.position = transform.position;
+				particles.Play();
 				Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinPurchase);
-				if (this.buildMenu != null)
+				if (buildMenu != null)
 				{
-					this.buildMenu.RefreshPowerUpCounts();
+					buildMenu.RefreshPowerUpCounts();
 				}
 				break;
 			}

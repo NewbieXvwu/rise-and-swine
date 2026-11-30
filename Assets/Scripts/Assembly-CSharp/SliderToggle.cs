@@ -6,70 +6,70 @@ public class SliderToggle : Widget
 	{
 		get
 		{
-			return this.episodeSelector != null && this.episodeSelector.IsRotated;
+			return episodeSelector != null && episodeSelector.IsRotated;
 		}
 	}
 
 	private void Awake()
 	{
-		this.hudCamera = Singleton<GuiManager>.Instance.FindCamera();
-		this.slider = base.transform.Find("Slider");
-		this.leftIcon = base.transform.Find("LeftIcon");
-		this.rightIcon = base.transform.Find("RightIcon");
-		if (this.slider == null)
+		hudCamera = Singleton<GuiManager>.Instance.FindCamera();
+		slider = transform.Find("Slider");
+		leftIcon = transform.Find("LeftIcon");
+		rightIcon = transform.Find("RightIcon");
+		if (slider == null)
 		{
 			return;
 		}
-		this.sliderLeftPosition = this.slider.localPosition;
-		this.sliderRightPosition = Vector3.up * this.sliderLeftPosition.y + Vector3.right * Mathf.Abs(this.sliderLeftPosition.x);
+		sliderLeftPosition = slider.localPosition;
+		sliderRightPosition = Vector3.up * sliderLeftPosition.y + Vector3.right * Mathf.Abs(sliderLeftPosition.x);
 	}
 
 	private void Start()
 	{
-		this.slider.localPosition = ((!this.IsToggled) ? this.sliderLeftPosition : this.sliderRightPosition);
+		slider.localPosition = ((!IsToggled) ? sliderLeftPosition : sliderRightPosition);
 	}
 
 	private void Update()
 	{
-		if (this.leftIcon != null)
+		if (leftIcon != null)
 		{
-			this.leftIcon.localScale = Vector3.Lerp(this.leftIcon.localScale, (!this.IsToggled) ? (Vector3.one * 1.2f) : Vector3.one, Time.deltaTime * 20f);
+			leftIcon.localScale = Vector3.Lerp(leftIcon.localScale, (!IsToggled) ? (Vector3.one * 1.2f) : Vector3.one, Time.deltaTime * 20f);
 		}
-		if (this.rightIcon != null)
+		if (rightIcon != null)
 		{
-			this.rightIcon.localScale = Vector3.Lerp(this.rightIcon.localScale, (!this.IsToggled) ? Vector3.one : (Vector3.one * 1.2f), Time.deltaTime * 20f);
+			rightIcon.localScale = Vector3.Lerp(rightIcon.localScale, (!IsToggled) ? Vector3.one : (Vector3.one * 1.2f), Time.deltaTime * 20f);
 		}
-		if (this.isDragging)
+		if (isDragging)
 		{
-			if (this.wasToggled != this.IsToggled && this.m_toggleSound && Time.realtimeSinceStartup - this.lastTimeToggleSoundPlayed > this.m_toggleSound.clip.length * 0.3f)
+			if (wasToggled != IsToggled && m_toggleSound && Time.realtimeSinceStartup - lastTimeToggleSoundPlayed > m_toggleSound.clip.length * 0.3f)
 			{
-				Singleton<AudioManager>.Instance.Play2dEffect(this.m_toggleSound);
-				this.lastTimeToggleSoundPlayed = Time.realtimeSinceStartup;
+				Singleton<AudioManager>.Instance.Play2dEffect(m_toggleSound);
+				lastTimeToggleSoundPlayed = Time.realtimeSinceStartup;
 			}
 			GuiManager.Pointer pointer = GuiManager.GetPointer();
 			if (pointer.widget != this)
 			{
-				this.OnInput(new InputEvent(InputEvent.EventType.Release, pointer.position));
+				OnInput(new InputEvent(InputEvent.EventType.Release, pointer.position));
 			}
-			this.wasToggled = this.IsToggled;
+			wasToggled = IsToggled;
 			return;
 		}
-		this.wasToggled = this.IsToggled;
-		if (this.freezeFrames > 0)
+		wasToggled = IsToggled;
+		if (freezeFrames > 0)
 		{
-			this.freezeFrames--;
+			freezeFrames--;
 			return;
 		}
-		this.slider.localPosition = Vector3.Lerp(this.slider.localPosition, (!this.IsToggled) ? this.sliderLeftPosition : this.sliderRightPosition, Time.deltaTime * 20f);
+		slider.localPosition = Vector3.Lerp(slider.localPosition, (!IsToggled) ? sliderLeftPosition : sliderRightPosition, Time.deltaTime * 20f);
 	}
 
 	protected override void OnInput(InputEvent input)
 	{
-		if (this.slider == null)
+		if (slider == null)
 		{
 			return;
 		}
-		if (this.episodeSelector != null && this.episodeSelector.IsRotating)
+		if (episodeSelector != null && episodeSelector.IsRotating)
 		{
 			return;
 		}
@@ -80,17 +80,17 @@ public class SliderToggle : Widget
 			{
 				if (type == InputEvent.EventType.Drag)
 				{
-					this.OnDrag(input.position);
+					OnDrag(input.position);
 				}
 			}
 			else
 			{
-				this.OnPress(false, default(Vector3), false);
+				OnPress(false, default(Vector3), false);
 			}
 		}
 		else
 		{
-			this.OnPress(true, input.position, false);
+			OnPress(true, input.position, false);
 		}
 	}
 
@@ -98,54 +98,54 @@ public class SliderToggle : Widget
 	{
 		if (pressed)
 		{
-			this.toggleStateAtPress = this.IsToggled;
-			this.pressStartTime = Time.realtimeSinceStartup;
-			this.isDragging = true;
-			this.lastDragPosition = position;
-			if (this.episodeSelector != null)
+			toggleStateAtPress = IsToggled;
+			pressStartTime = Time.realtimeSinceStartup;
+			isDragging = true;
+			lastDragPosition = position;
+			if (episodeSelector != null)
 			{
-				this.episodeSelector.PrepareRotation();
+				episodeSelector.PrepareRotation();
 			}
 		}
-		else if (this.isDragging)
+		else if (isDragging)
 		{
-			this.isDragging = false;
-			Vector3 vector = this.hudCamera.WorldToScreenPoint(base.transform.position);
-			bool flag = this.toggleStateAtPress == this.IsToggled && Time.realtimeSinceStartup - this.pressStartTime < this.clickThreshold && ((!this.toggleStateAtPress && this.lastDragPosition.x > vector.x) || (this.toggleStateAtPress && this.lastDragPosition.x < vector.x));
-			if (this.m_toggleSound && flag)
+			isDragging = false;
+			Vector3 vector = hudCamera.WorldToScreenPoint(transform.position);
+			bool flag = toggleStateAtPress == IsToggled && Time.realtimeSinceStartup - pressStartTime < clickThreshold && ((!toggleStateAtPress && lastDragPosition.x > vector.x) || (toggleStateAtPress && lastDragPosition.x < vector.x));
+			if (m_toggleSound && flag)
 			{
-				Singleton<AudioManager>.Instance.Play2dEffect(this.m_toggleSound);
+				Singleton<AudioManager>.Instance.Play2dEffect(m_toggleSound);
 			}
 			if (flag || forceToggle)
 			{
-				this.freezeFrames = 4;
+				freezeFrames = 4;
 			}
-			if (this.episodeSelector != null)
+			if (episodeSelector != null)
 			{
-				this.episodeSelector.ReleaseRotation(flag || forceToggle);
+				episodeSelector.ReleaseRotation(flag || forceToggle);
 			}
 		}
 	}
 
 	private void OnDrag(Vector3 position)
 	{
-		if (!this.isDragging)
+		if (!isDragging)
 		{
 			return;
 		}
-		this.slider.position += Vector3.right * ((position - this.lastDragPosition) * (20f / (float)Screen.height)).x;
-		if (this.slider.localPosition.x < this.sliderLeftPosition.x)
+		slider.position += Vector3.right * ((position - lastDragPosition) * (20f / (float)Screen.height)).x;
+		if (slider.localPosition.x < sliderLeftPosition.x)
 		{
-			this.slider.localPosition = this.sliderLeftPosition;
+			slider.localPosition = sliderLeftPosition;
 		}
-		else if (this.slider.localPosition.x > this.sliderRightPosition.x)
+		else if (slider.localPosition.x > sliderRightPosition.x)
 		{
-			this.slider.localPosition = this.sliderRightPosition;
+			slider.localPosition = sliderRightPosition;
 		}
-		this.lastDragPosition = position;
-		if (this.episodeSelector != null)
+		lastDragPosition = position;
+		if (episodeSelector != null)
 		{
-			this.episodeSelector.SetRotation(this.slider.localPosition.x / this.sliderRightPosition.x);
+			episodeSelector.SetRotation(slider.localPosition.x / sliderRightPosition.x);
 		}
 	}
 

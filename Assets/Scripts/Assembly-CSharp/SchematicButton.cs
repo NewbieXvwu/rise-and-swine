@@ -8,7 +8,7 @@ public class SchematicButton : SliderButton
 	{
 		get
 		{
-			return (!(SchematicButton.levelManager != null)) ? (SchematicButton.levelManager = UnityEngine.Object.FindAnyObjectByType<LevelManager>()) : SchematicButton.levelManager;
+			return (!(SchematicButton.levelManager != null)) ? (SchematicButton.levelManager = FindAnyObjectByType<LevelManager>()) : SchematicButton.levelManager;
 		}
 	}
 
@@ -28,7 +28,7 @@ public class SchematicButton : SliderButton
 	{
 		get
 		{
-			return this.isButtonOut;
+			return isButtonOut;
 		}
 	}
 
@@ -39,14 +39,14 @@ public class SchematicButton : SliderButton
 		{
 			return;
 		}
-		this.origPositions = new List<Vector3>();
-		this.targetPositions = new List<Vector3>();
-		foreach (GameObject gameObject in this.toggleList)
+		origPositions = new List<Vector3>();
+		targetPositions = new List<Vector3>();
+		foreach (GameObject gameObject in toggleList)
 		{
-			this.origPositions.Add(gameObject.transform.position);
-			this.targetPositions.Add(gameObject.transform.position + new Vector3(0f, 5f));
+			origPositions.Add(gameObject.transform.position);
+			targetPositions.Add(gameObject.transform.position + new Vector3(0f, 5f));
 		}
-		for (int i = 0; i < this.SLOT_COUNT; i++)
+		for (int i = 0; i < SLOT_COUNT; i++)
 		{
 			Transform transform = base.transform.FindChildRecursively(string.Format("Slot{0:00}", i + 1));
 			if (!(transform == null))
@@ -54,7 +54,7 @@ public class SchematicButton : SliderButton
 				Transform transform2 = transform.Find("SlotSelected");
 				if (!(transform2 == null))
 				{
-					this.selectedSlotSprites.Add(transform2);
+					selectedSlotSprites.Add(transform2);
 					transform2.GetComponent<Renderer>().enabled = false;
 				}
 			}
@@ -67,32 +67,32 @@ public class SchematicButton : SliderButton
 
 	private void OnEnable()
 	{
-		this.button.transform.Find("Gear").transform.rotation = Quaternion.identity;
-		this.isButtonOut = (this.lastIsPlaying = (this.coroutineRunning = false));
-		this.EnableRendererRecursively(base.gameObject, false);
-		this.ActivateToggleList(true);
-		if (this.toggleList != null && this.origPositions != null)
+		button.transform.Find("Gear").transform.rotation = Quaternion.identity;
+		isButtonOut = (lastIsPlaying = (coroutineRunning = false));
+		EnableRendererRecursively(gameObject, false);
+		ActivateToggleList(true);
+		if (toggleList != null && origPositions != null)
 		{
-			for (int i = 0; i < this.toggleList.Count; i++)
+			for (int i = 0; i < toggleList.Count; i++)
 			{
-				this.toggleList[i].transform.position = this.origPositions[i];
+				toggleList[i].transform.position = origPositions[i];
 			}
 		}
-		EventManager.Connect(new EventManager.OnEvent<UIEvent>(this.OnReceivedEvent));
+		EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnReceivedEvent));
 	}
 
 	private void OnDisable()
 	{
-		for (int i = 0; i < base.transform.childCount; i++)
+		for (int i = 0; i < transform.childCount; i++)
 		{
-			Transform child = base.transform.GetChild(i);
+			Transform child = transform.GetChild(i);
 			Vector3 localPosition = child.localPosition;
 			localPosition.x = (localPosition.y = 0f);
 			child.localPosition = localPosition;
 			child.localRotation = Quaternion.identity;
 			child.localScale = Vector3.one * 0.2f;
 		}
-		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(this.OnReceivedEvent));
+		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(OnReceivedEvent));
 	}
 
 	private void OnReceivedEvent(UIEvent data)
@@ -124,67 +124,67 @@ public class SchematicButton : SliderButton
 		if (num >= 0)
 		{
 			GameProgress.SetInt(SchematicButton.LastLoadedSlotKey, num, GameProgress.Location.Local);
-			for (int i = 0; i < this.selectedSlotSprites.Count; i++)
+			for (int i = 0; i < selectedSlotSprites.Count; i++)
 			{
-				this.selectedSlotSprites[i].GetComponent<Renderer>().enabled = (num == i);
+				selectedSlotSprites[i].GetComponent<Renderer>().enabled = (num == i);
 			}
 		}
 	}
 
 	public void OnPressed()
 	{
-		if (base.GetComponent<Animation>().isPlaying || this.coroutineRunning)
+		if (GetComponent<Animation>().isPlaying || coroutineRunning)
 		{
 			return;
 		}
-		this.EnableRendererRecursively(base.gameObject, true);
+		EnableRendererRecursively(gameObject, true);
 		int @int = GameProgress.GetInt(SchematicButton.LastLoadedSlotKey, 0, GameProgress.Location.Local, null);
-		for (int i = 0; i < this.selectedSlotSprites.Count; i++)
+		for (int i = 0; i < selectedSlotSprites.Count; i++)
 		{
-			this.selectedSlotSprites[i].GetComponent<Renderer>().enabled = (@int == i);
+			selectedSlotSprites[i].GetComponent<Renderer>().enabled = (@int == i);
 		}
-		bool flag = this.isButtonOut;
-		this.InitAnimationStates(flag, new AnimationState[]
+		bool flag = isButtonOut;
+		InitAnimationStates(flag, new AnimationState[]
 		{
-			base.GetComponent<Animation>()["SchematicsButtonSlide"],
-			this.button.GetComponent<Animation>()["ToolBoxButton"]
+			GetComponent<Animation>()["SchematicsButtonSlide"],
+			button.GetComponent<Animation>()["ToolBoxButton"]
 		});
-		this.button.GetComponent<Animation>().Play();
-		base.GetComponent<Animation>().Play();
-		this.isButtonOut = !this.isButtonOut;
-		if (this.isButtonOut)
+		button.GetComponent<Animation>().Play();
+		GetComponent<Animation>().Play();
+		isButtonOut = !isButtonOut;
+		if (isButtonOut)
 		{
 		}
-		for (int j = 0; j < this.toggleList.Count; j++)
+		for (int j = 0; j < toggleList.Count; j++)
 		{
 			if (flag)
 			{
-				base.StartCoroutine(this.MoveObject(this.toggleList[j].transform, this.origPositions[j]));
+				StartCoroutine(MoveObject(toggleList[j].transform, origPositions[j]));
 			}
 			else
 			{
-				base.StartCoroutine(this.MoveObject(this.toggleList[j].transform, this.targetPositions[j]));
+				StartCoroutine(MoveObject(toggleList[j].transform, targetPositions[j]));
 			}
 		}
 	}
 
 	private void Update()
 	{
-		if (!base.GetComponent<Animation>().isPlaying && this.lastIsPlaying && !this.isButtonOut)
+		if (!GetComponent<Animation>().isPlaying && lastIsPlaying && !isButtonOut)
 		{
-			this.ActivateToggleList(true);
+			ActivateToggleList(true);
 		}
-		if (this.m_openList)
+		if (m_openList)
 		{
-			this.OnPressed();
-			this.m_openList = false;
+			OnPressed();
+			m_openList = false;
 		}
-		this.lastIsPlaying = base.GetComponent<Animation>().isPlaying;
+		lastIsPlaying = GetComponent<Animation>().isPlaying;
 	}
 
 	private void ActivateToggleList(bool state)
 	{
-		foreach (GameObject gameObject in this.toggleList)
+		foreach (GameObject gameObject in toggleList)
 		{
 			gameObject.SetActive(state);
 		}
@@ -211,28 +211,28 @@ public class SchematicButton : SliderButton
 		}
 		for (int i = 0; i < obj.transform.childCount; i++)
 		{
-			this.EnableRendererRecursively(obj.transform.GetChild(i).gameObject, enable);
+			EnableRendererRecursively(obj.transform.GetChild(i).gameObject, enable);
 		}
 	}
 
 	public void OpenMenu()
 	{
-		this.ActivateToggleList(true);
+		ActivateToggleList(true);
 	}
 
 	private IEnumerator MoveObject(Transform tf, Vector3 targetPos)
 	{
-		this.coroutineRunning = true;
+		coroutineRunning = true;
 		Vector3 startPos = tf.position;
 		float step = 0f;
 		while (step < 1f)
 		{
 			tf.position = Vector3.Lerp(startPos, targetPos, step);
-			step += this.hideSpeed * Time.deltaTime;
+			step += hideSpeed * Time.deltaTime;
 			yield return null;
 		}
 		tf.position = targetPos;
-		this.coroutineRunning = false;
+		coroutineRunning = false;
 		yield break;
 	}
 

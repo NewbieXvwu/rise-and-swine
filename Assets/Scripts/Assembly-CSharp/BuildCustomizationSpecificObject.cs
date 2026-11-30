@@ -2,32 +2,32 @@
 {
 	private void Start()
 	{
-		Condition condition = this.m_condition;
+		Condition condition = m_condition;
 		if (condition != BuildCustomizationSpecificObject.Condition.IsContentLimited)
 		{
 			if (condition != BuildCustomizationSpecificObject.Condition.IsContentLimitedHasFieldOfDreams)
 			{
 				if (condition == BuildCustomizationSpecificObject.Condition.HasLeaderboards)
 				{
-					this.DestroyIf(true);
+					DestroyIf(true);
 				}
 			}
 			else
 			{
-				this.DestroyIf(GameProgress.GetFullVersionUnlocked() || !GameProgress.GetSandboxUnlocked("S-F"));
+				DestroyIf(GameProgress.GetFullVersionUnlocked() || !GameProgress.GetSandboxUnlocked("S-F"));
 			}
 		}
 		else
 		{
-			this.DestroyIf(GameProgress.GetFullVersionUnlocked());
+			DestroyIf(GameProgress.GetFullVersionUnlocked());
 		}
 	}
 
 	private void DestroyIf(bool flag)
 	{
-		if (flag && !this.m_not)
+		if (flag && !m_not)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 		}
 	}
 

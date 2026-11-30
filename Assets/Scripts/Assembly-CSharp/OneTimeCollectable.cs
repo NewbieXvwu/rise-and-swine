@@ -8,7 +8,7 @@ public abstract class OneTimeCollectable : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.disabled;
+			return disabled;
 		}
 	}
 
@@ -16,7 +16,7 @@ public abstract class OneTimeCollectable : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.startPosition;
+			return startPosition;
 		}
 	}
 
@@ -24,61 +24,61 @@ public abstract class OneTimeCollectable : WPFMonoBehaviour
 	{
 		get
 		{
-			if (string.IsNullOrEmpty(this.cachedNameKey))
+			if (string.IsNullOrEmpty(cachedNameKey))
 			{
-				this.cachedNameKey = this.GetNameKey();
+				cachedNameKey = GetNameKey();
 			}
-			return this.cachedNameKey;
+			return cachedNameKey;
 		}
 	}
 
 	protected virtual void Start()
 	{
-		this.startPosition = base.transform.position;
-		this.startPositionInited = true;
-		this.isDynamic = (base.GetComponent<LevelRigidbody>() != null);
-		this.isBox = (this is PartBox || this is StarBox);
-		if (this.isBox)
+		startPosition = transform.position;
+		startPositionInited = true;
+		isDynamic = (GetComponent<LevelRigidbody>() != null);
+		isBox = (this is PartBox || this is StarBox);
+		if (isBox)
 		{
-			this.CheckIfGhost();
+			CheckIfGhost();
 		}
-		this.components = base.GetComponents<Component>();
-		EventManager.Connect<UIEvent>(new EventManager.OnEvent<UIEvent>(this.OnUIEvent));
-		EventManager.Connect<GameStateChanged>(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
+		components = GetComponents<Component>();
+		EventManager.Connect<UIEvent>(new EventManager.OnEvent<UIEvent>(OnUIEvent));
+		EventManager.Connect<GameStateChanged>(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 	}
 
 	protected virtual void OnDestroy()
 	{
-		EventManager.Disconnect<UIEvent>(new EventManager.OnEvent<UIEvent>(this.OnUIEvent));
-		EventManager.Disconnect<GameStateChanged>(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
+		EventManager.Disconnect<UIEvent>(new EventManager.OnEvent<UIEvent>(OnUIEvent));
+		EventManager.Disconnect<GameStateChanged>(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 	}
 
 	public void ResetToStartPosition()
 	{
-		if (this.startPositionInited && !this.collected)
+		if (startPositionInited && !collected)
 		{
-			base.transform.position = this.startPosition;
+			transform.position = startPosition;
 		}
 	}
 
 	private void OnTriggerEnter(Collider col)
 	{
-		if (this.disabled || WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed)
+		if (disabled || WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed)
 		{
 			return;
 		}
-		BasePart basePart = this.FindPart(col);
+		BasePart basePart = FindPart(col);
 		if (basePart && WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.ContraptionRunning)
 		{
 			WPFMonoBehaviour.levelManager.ContraptionRunning.FinishConnectedComponentSearch();
 			BasePart basePart2 = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPig();
 			if (WPFMonoBehaviour.levelManager.ContraptionRunning.IsConnectedToPig(basePart, col))
 			{
-				this.Collect();
+				Collect();
 			}
 			else if (basePart.m_partType == BasePart.PartType.GoldenPig)
 			{
-				this.Collect();
+				Collect();
 			}
 			else
 			{
@@ -88,7 +88,7 @@ public abstract class OneTimeCollectable : WPFMonoBehaviour
 					BasePart basePart3 = parts[i];
 					if (basePart3 != null && basePart3.ConnectedComponent == basePart.ConnectedComponent && Vector3.Distance(basePart3.transform.position, basePart2.transform.position) < 2.5f)
 					{
-						this.Collect();
+						Collect();
 						break;
 					}
 				}
@@ -113,35 +113,35 @@ public abstract class OneTimeCollectable : WPFMonoBehaviour
 
 	protected virtual void DisableGoal(bool disable = true)
 	{
-		this.HideChildren(base.transform, disable);
-		this.disabled = disable;
-		this.collected = disable;
-		for (int i = 0; i < this.components.Length; i++)
+		HideChildren(transform, disable);
+		disabled = disable;
+		collected = disable;
+		for (int i = 0; i < components.Length; i++)
 		{
-			if (this.components[i] is MonoBehaviour)
+			if (components[i] is MonoBehaviour)
 			{
-				(this.components[i] as MonoBehaviour).enabled = !disable;
+				(components[i] as MonoBehaviour).enabled = !disable;
 			}
-			else if (this.components[i] is Renderer)
+			else if (components[i] is Renderer)
 			{
-				(this.components[i] as Renderer).enabled = !disable;
+				(components[i] as Renderer).enabled = !disable;
 			}
-			else if (this.components[i] is Collider)
+			else if (components[i] is Collider)
 			{
-				(this.components[i] as Collider).enabled = !disable;
+				(components[i] as Collider).enabled = !disable;
 			}
-			else if (this.components[i] is Rigidbody)
+			else if (components[i] is Rigidbody)
 			{
-				UnityEngine.Debug.LogWarning("DisableGoal for " + base.transform.name + ", isKinematic will be " + (!this.isDynamic || disable).ToString());
-				(this.components[i] as Rigidbody).isKinematic = (!this.isDynamic || disable);
-				(this.components[i] as Rigidbody).detectCollisions = !disable;
+				UnityEngine.Debug.LogWarning("DisableGoal for " + transform.name + ", isKinematic will be " + (!isDynamic || disable).ToString());
+				(components[i] as Rigidbody).isKinematic = (!isDynamic || disable);
+				(components[i] as Rigidbody).detectCollisions = !disable;
 			}
 		}
 	}
 
 	public virtual bool IsDisabled()
 	{
-		return this.disabled;
+		return disabled;
 	}
 
 	private void HideChildren(Transform parent, bool hide = true)
@@ -155,26 +155,26 @@ public abstract class OneTimeCollectable : WPFMonoBehaviour
 				component.enabled = !hide;
 			}
 			child.gameObject.SetActive(!hide);
-			this.HideChildren(child, hide);
+			HideChildren(child, hide);
 		}
 	}
 
 	public virtual void Collect()
 	{
-		if (this.collected)
+		if (collected)
 		{
 			return;
 		}
-		if (this.collectedEffect)
+		if (collectedEffect)
 		{
-			UnityEngine.Object.Instantiate<ParticleSystem>(this.collectedEffect, base.transform.position, base.transform.rotation);
+			Instantiate<ParticleSystem>(collectedEffect, transform.position, transform.rotation);
 		}
 		AudioManager instance = Singleton<AudioManager>.Instance;
 		instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected);
-		this.collected = true;
-		this.DisableGoal(true);
+		collected = true;
+		DisableGoal(true);
 		EventManager.Send<ObjectiveAchieved>(default(ObjectiveAchieved));
-		this.OnCollected();
+		OnCollected();
 	}
 
 	public virtual void OnCollected()
@@ -183,21 +183,21 @@ public abstract class OneTimeCollectable : WPFMonoBehaviour
 
 	protected virtual void OnUIEvent(UIEvent data)
 	{
-		if (!this.isBox)
+		if (!isBox)
 		{
 			return;
 		}
-		if (this.disabled && data.type == UIEvent.Type.Building)
+		if (disabled && data.type == UIEvent.Type.Building)
 		{
-			this.CheckIfGhost();
-			if (base.rigidbody != null)
+			CheckIfGhost();
+			if (rigidbody != null)
 			{
-				base.rigidbody.isKinematic = true;
+				rigidbody.isKinematic = true;
 			}
 		}
-		if (!this.disabled && this.isDynamic && data.type == UIEvent.Type.Play)
+		if (!disabled && isDynamic && data.type == UIEvent.Type.Play)
 		{
-			base.rigidbody.isKinematic = false;
+			rigidbody.isKinematic = false;
 		}
 	}
 
@@ -205,7 +205,7 @@ public abstract class OneTimeCollectable : WPFMonoBehaviour
 	{
 		if (data.state == LevelManager.GameState.Building)
 		{
-			this.ResetToStartPosition();
+			ResetToStartPosition();
 		}
 	}
 
@@ -213,17 +213,17 @@ public abstract class OneTimeCollectable : WPFMonoBehaviour
 	{
 		if (this is StarBox || this is PartBox)
 		{
-			if (!string.IsNullOrEmpty(this.NameKey))
+			if (!string.IsNullOrEmpty(NameKey))
 			{
-				this.isGhost = GameProgress.HasSandboxStar(Singleton<GameManager>.Instance.CurrentSceneName, this.NameKey);
+				isGhost = GameProgress.HasSandboxStar(Singleton<GameManager>.Instance.CurrentSceneName, NameKey);
 			}
-			if (this.isGhost && this is StarBox)
+			if (isGhost && this is StarBox)
 			{
-				this.MakeGhostBox();
+				MakeGhostBox();
 			}
-			else if (this.isGhost && this is PartBox)
+			else if (isGhost && this is PartBox)
 			{
-				this.MakeGhostBox();
+				MakeGhostBox();
 			}
 			return;
 		}
@@ -231,7 +231,7 @@ public abstract class OneTimeCollectable : WPFMonoBehaviour
 
 	private void MakeGhostBox()
 	{
-		MeshRenderer component = base.GetComponent<MeshRenderer>();
+		MeshRenderer component = GetComponent<MeshRenderer>();
 		if (component == null)
 		{
 			return;
@@ -243,17 +243,17 @@ public abstract class OneTimeCollectable : WPFMonoBehaviour
 		{
 			transform.gameObject.SetActive(false);
 		}
-		if (this.disabled)
+		if (disabled)
 		{
-			this.DisableGoal(false);
+			DisableGoal(false);
 		}
 	}
 
 	protected void ShowXPParticles()
 	{
-		if (this.xpParticles)
+		if (xpParticles)
 		{
-			UnityEngine.Object.Instantiate<GameObject>(this.xpParticles, base.transform.position, base.transform.rotation);
+			Instantiate<GameObject>(xpParticles, transform.position, transform.rotation);
 		}
 	}
 

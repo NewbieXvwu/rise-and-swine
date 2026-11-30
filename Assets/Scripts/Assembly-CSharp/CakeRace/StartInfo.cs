@@ -11,7 +11,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.m_position;
+				return m_position;
 			}
 		}
 
@@ -19,7 +19,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return new List<int>(this.m_gridData);
+				return new List<int>(m_gridData);
 			}
 		}
 
@@ -27,16 +27,16 @@ namespace CakeRace
 		{
 			columns = 0;
 			rows = 0;
-			if (this.m_gridData == null)
+			if (m_gridData == null)
 			{
 				return;
 			}
-			for (int i = 0; i < this.m_gridData.Length; i++)
+			for (int i = 0; i < m_gridData.Length; i++)
 			{
-				if (this.m_gridData[i] > 0)
+				if (m_gridData[i] > 0)
 				{
 					rows++;
-					columns = Mathf.Max(columns, WPFMonoBehaviour.GetNumberOfHighestBit(this.m_gridData[i]) + 1);
+					columns = Mathf.Max(columns, WPFMonoBehaviour.GetNumberOfHighestBit(m_gridData[i]) + 1);
 				}
 			}
 		}

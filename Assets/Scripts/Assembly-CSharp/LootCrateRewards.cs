@@ -74,7 +74,7 @@ public static class LootCrateRewards
 		{
 			return null;
 		}
-        SlotRewards[] array = new SlotRewards[LootCrateRewards.Slots[type].Count];
+		SlotRewards[] array = new SlotRewards[LootCrateRewards.Slots[type].Count];
 		for (int i = 0; i < LootCrateRewards.Slots[type].Count; i++)
 		{
 			array[i] = LootCrateRewards.Slots[type][i].GetRewards();
@@ -156,7 +156,7 @@ public static class LootCrateRewards
 		{
 			get
 			{
-				return this.type;
+				return type;
 			}
 		}
 
@@ -164,7 +164,7 @@ public static class LootCrateRewards
 		{
 			get
 			{
-				return (BasePart.PartTier)((this.type != LootCrateRewards.Reward.Part) ? 0 : this.value);
+				return (BasePart.PartTier)((type != LootCrateRewards.Reward.Part) ? 0 : value);
 			}
 		}
 
@@ -172,7 +172,7 @@ public static class LootCrateRewards
 		{
 			get
 			{
-				return (Powerup)((this.type != LootCrateRewards.Reward.Powerup) ? 0 : this.value);
+				return (Powerup)((type != LootCrateRewards.Reward.Powerup) ? 0 : value);
 			}
 		}
 
@@ -180,7 +180,7 @@ public static class LootCrateRewards
 		{
 			get
 			{
-				return (this.type != LootCrateRewards.Reward.Dessert) ? 0 : this.value;
+				return (type != LootCrateRewards.Reward.Dessert) ? 0 : value;
 			}
 		}
 
@@ -188,7 +188,7 @@ public static class LootCrateRewards
 		{
 			get
 			{
-				return (this.type != LootCrateRewards.Reward.Scrap) ? 0 : this.value;
+				return (type != LootCrateRewards.Reward.Scrap) ? 0 : value;
 			}
 		}
 
@@ -196,7 +196,7 @@ public static class LootCrateRewards
 		{
 			get
 			{
-				return (this.type != LootCrateRewards.Reward.Coin) ? 0 : this.value;
+				return (type != LootCrateRewards.Reward.Coin) ? 0 : value;
 			}
 		}
 
@@ -204,7 +204,7 @@ public static class LootCrateRewards
 		{
 			get
 			{
-				return this.type == LootCrateRewards.Reward.Dessert && this.value == 0;
+				return type == LootCrateRewards.Reward.Dessert && value == 0;
 			}
 		}
 
@@ -212,30 +212,30 @@ public static class LootCrateRewards
 		{
 			StringBuilder stringBuilder = new StringBuilder();
 			stringBuilder.Append("Reward type: ");
-			stringBuilder.Append(this.type);
+			stringBuilder.Append(type);
 			stringBuilder.Append("\n");
-			switch (this.type)
+			switch (type)
 			{
-			case LootCrateRewards.Reward.Part:
-				stringBuilder.Append("Part tier: ");
-				stringBuilder.Append(this.PartTier);
-				break;
-			case LootCrateRewards.Reward.Powerup:
-				stringBuilder.Append("Powerup type: ");
-				stringBuilder.Append(this.Powerup);
-				break;
-			case LootCrateRewards.Reward.Dessert:
-				stringBuilder.Append("Dessert count: ");
-				stringBuilder.Append(this.Desserts);
-				break;
-			case LootCrateRewards.Reward.Scrap:
-				stringBuilder.Append("Scrap count: ");
-				stringBuilder.Append(this.Scrap);
-				break;
-			case LootCrateRewards.Reward.Coin:
-				stringBuilder.Append("Coin amount: ");
-				stringBuilder.Append(this.Coins);
-				break;
+				case LootCrateRewards.Reward.Part:
+					stringBuilder.Append("Part tier: ");
+					stringBuilder.Append(PartTier);
+					break;
+				case LootCrateRewards.Reward.Powerup:
+					stringBuilder.Append("Powerup type: ");
+					stringBuilder.Append(Powerup);
+					break;
+				case LootCrateRewards.Reward.Dessert:
+					stringBuilder.Append("Dessert count: ");
+					stringBuilder.Append(Desserts);
+					break;
+				case LootCrateRewards.Reward.Scrap:
+					stringBuilder.Append("Scrap count: ");
+					stringBuilder.Append(Scrap);
+					break;
+				case LootCrateRewards.Reward.Coin:
+					stringBuilder.Append("Coin amount: ");
+					stringBuilder.Append(Coins);
+					break;
 			}
 			return stringBuilder.ToString();
 		}
@@ -249,59 +249,59 @@ public static class LootCrateRewards
 	{
 		public Slot(Dictionary<string, object> data)
 		{
-			this.chances = new List<Tuple<Reward, int>>();
-			this.noDessertChances = new List<Tuple<Reward, int>>();
+			chances = new List<Tuple<Reward, int>>();
+			noDessertChances = new List<Tuple<Reward, int>>();
 			int num = Convert.ToInt32(LootCrateRewards.GetValue(data, "PartChance"));
 			int num2 = Convert.ToInt32(LootCrateRewards.GetValue(data, "PowerupChance"));
 			int num3 = Convert.ToInt32(LootCrateRewards.GetValue(data, "DessertChance"));
 			int num4 = Convert.ToInt32(LootCrateRewards.GetValue(data, "ScrapChance"));
 			int num5 = Convert.ToInt32(LootCrateRewards.GetValue(data, "CoinChance"));
 			int num6 = Convert.ToInt32(LootCrateRewards.GetValue(data, "GoldenCupCakeChance"));
-			this.scrapVariation = Convert.ToInt32(LootCrateRewards.GetValue(data, "ScrapVariation"));
-			this.lootBoxMask = Convert.ToInt32(LootCrateRewards.GetValue(data, "LootBoxMask"));
+			scrapVariation = Convert.ToInt32(LootCrateRewards.GetValue(data, "ScrapVariation"));
+			lootBoxMask = Convert.ToInt32(LootCrateRewards.GetValue(data, "LootBoxMask"));
 			if (num > 0)
 			{
-				this.partChances = this.FromDictionary<BasePart.PartTier, int>(LootCrateRewards.GetValue(data, "PartChances") as Dictionary<string, object>);
-				this.chances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Part, num));
-				this.noDessertChances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Part, num));
+				partChances = FromDictionary<BasePart.PartTier, int>(LootCrateRewards.GetValue(data, "PartChances") as Dictionary<string, object>);
+				chances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Part, num));
+				noDessertChances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Part, num));
 			}
 			if (num2 > 0)
 			{
-				this.powerupChances = this.FromDictionary<Powerup, int>(LootCrateRewards.GetValue(data, "PowerupChances") as Dictionary<string, object>);
-				int num7 = (this.chances.Count <= 0) ? 0 : this.chances[this.chances.Count - 1].Item2;
-				this.chances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Powerup, num2 + num7));
-				this.noDessertChances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Powerup, num2 + num7));
+				powerupChances = FromDictionary<Powerup, int>(LootCrateRewards.GetValue(data, "PowerupChances") as Dictionary<string, object>);
+				int num7 = (chances.Count <= 0) ? 0 : chances[chances.Count - 1].Item2;
+				chances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Powerup, num2 + num7));
+				noDessertChances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Powerup, num2 + num7));
 			}
 			if (num3 > 0)
 			{
-				this.dessertChances = this.FromDictionary<int, int>(LootCrateRewards.GetValue(data, "DessertChances") as Dictionary<string, object>);
-				int num8 = (this.chances.Count <= 0) ? 0 : this.chances[this.chances.Count - 1].Item2;
-				this.chances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Dessert, num3 + num8));
+				dessertChances = FromDictionary<int, int>(LootCrateRewards.GetValue(data, "DessertChances") as Dictionary<string, object>);
+				int num8 = (chances.Count <= 0) ? 0 : chances[chances.Count - 1].Item2;
+				chances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Dessert, num3 + num8));
 			}
 			if (num4 > 0)
 			{
-				this.scrapChances = this.FromDictionary<int, int>(LootCrateRewards.GetValue(data, "ScrapChances") as Dictionary<string, object>);
-				int num9 = (this.chances.Count <= 0) ? 0 : this.chances[this.chances.Count - 1].Item2;
-				this.chances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Scrap, num4 + num9));
-				num9 = ((this.noDessertChances.Count <= 0) ? 0 : this.noDessertChances[this.noDessertChances.Count - 1].Item2);
-				this.noDessertChances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Scrap, num4 + num9));
+				scrapChances = FromDictionary<int, int>(LootCrateRewards.GetValue(data, "ScrapChances") as Dictionary<string, object>);
+				int num9 = (chances.Count <= 0) ? 0 : chances[chances.Count - 1].Item2;
+				chances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Scrap, num4 + num9));
+				num9 = ((noDessertChances.Count <= 0) ? 0 : noDessertChances[noDessertChances.Count - 1].Item2);
+				noDessertChances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Scrap, num4 + num9));
 			}
 			if (num5 > 0)
 			{
-				this.coinChances = this.FromDictionary<int, int>(LootCrateRewards.GetValue(data, "CoinChances") as Dictionary<string, object>);
-				int num10 = (this.chances.Count <= 0) ? 0 : this.chances[this.chances.Count - 1].Item2;
-				this.chances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Coin, num5 + num10));
-				num10 = ((this.noDessertChances.Count <= 0) ? 0 : this.noDessertChances[this.noDessertChances.Count - 1].Item2);
-				this.noDessertChances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Coin, num5 + num10));
+				coinChances = FromDictionary<int, int>(LootCrateRewards.GetValue(data, "CoinChances") as Dictionary<string, object>);
+				int num10 = (chances.Count <= 0) ? 0 : chances[chances.Count - 1].Item2;
+				chances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Coin, num5 + num10));
+				num10 = ((noDessertChances.Count <= 0) ? 0 : noDessertChances[noDessertChances.Count - 1].Item2);
+				noDessertChances.Add(new Tuple<Reward, int>(LootCrateRewards.Reward.Coin, num5 + num10));
 			}
 			if (num6 > 0)
 			{
-				if (this.dessertChances == null)
+				if (dessertChances == null)
 				{
-					this.dessertChances = new List<Tuple<int, int>>();
+					dessertChances = new List<Tuple<int, int>>();
 				}
-				int num11 = (this.dessertChances.Count <= 0) ? 0 : this.dessertChances[this.dessertChances.Count - 1].Item2;
-				this.dessertChances.Add(new Tuple<int, int>(0, num6 + num11));
+				int num11 = (dessertChances.Count <= 0) ? 0 : dessertChances[dessertChances.Count - 1].Item2;
+				dessertChances.Add(new Tuple<int, int>(0, num6 + num11));
 			}
 		}
 
@@ -311,9 +311,9 @@ public static class LootCrateRewards
 			{
 				if (Application.isPlaying)
 				{
-					return (!GameProgress.GetBool("ChiefPigExploded", false, GameProgress.Location.Local, null)) ? this.noDessertChances : this.chances;
+					return (!GameProgress.GetBool("ChiefPigExploded", false, GameProgress.Location.Local, null)) ? noDessertChances : chances;
 				}
-				return this.chances;
+				return chances;
 			}
 		}
 
@@ -321,7 +321,7 @@ public static class LootCrateRewards
 		{
 			get
 			{
-				return this.MaxChance(LootCrateRewards.Reward.Part) + this.MaxChance(LootCrateRewards.Reward.Powerup) + this.MaxChance(LootCrateRewards.Reward.Scrap) + this.MaxChance(LootCrateRewards.Reward.Coin) + this.MaxChance(LootCrateRewards.Reward.Dessert);
+				return MaxChance(LootCrateRewards.Reward.Part) + MaxChance(LootCrateRewards.Reward.Powerup) + MaxChance(LootCrateRewards.Reward.Scrap) + MaxChance(LootCrateRewards.Reward.Coin) + MaxChance(LootCrateRewards.Reward.Dessert);
 			}
 		}
 
@@ -353,8 +353,8 @@ public static class LootCrateRewards
 
 		public SlotRewards GetRewards()
 		{
-			List<Tuple<Reward, int>> currentChances = this.CurrentChances;
-            Reward type = LootCrateRewards.Reward.None;
+			List<Tuple<Reward, int>> currentChances = CurrentChances;
+			Reward type = LootCrateRewards.Reward.None;
 			int num = 0;
 			int num2 = UnityEngine.Random.Range(0, currentChances[currentChances.Count - 1].Item2);
 			for (int i = 0; i < currentChances.Count; i++)
@@ -367,43 +367,43 @@ public static class LootCrateRewards
 			}
 			switch (type)
 			{
-			case LootCrateRewards.Reward.Part:
-				num2 = UnityEngine.Random.Range(0, this.partChances[this.partChances.Count - 1].Item2);
-				num = (int)this.partChances[this.GetRewardIndex(this.partChances, num2)].Item1;
-				break;
-			case LootCrateRewards.Reward.Powerup:
-				num2 = UnityEngine.Random.Range(0, this.powerupChances[this.powerupChances.Count - 1].Item2);
-				num = (int)this.powerupChances[this.GetRewardIndex(this.powerupChances, num2)].Item1;
-				break;
-			case LootCrateRewards.Reward.Dessert:
-				num2 = UnityEngine.Random.Range(0, this.dessertChances[this.dessertChances.Count - 1].Item2);
-				num = this.dessertChances[this.GetRewardIndex(this.dessertChances, num2)].Item1;
-				break;
-			case LootCrateRewards.Reward.Scrap:
-			{
-				num2 = UnityEngine.Random.Range(0, this.scrapChances[this.scrapChances.Count - 1].Item2);
-				num = this.scrapChances[this.GetRewardIndex(this.scrapChances, num2)].Item1;
-				float num3 = (float)UnityEngine.Random.Range(-this.scrapVariation, this.scrapVariation);
-				num = Mathf.RoundToInt((float)num * (1f + num3 / 100f));
-				break;
-			}
-			case LootCrateRewards.Reward.Coin:
-				num2 = UnityEngine.Random.Range(0, this.coinChances[this.coinChances.Count - 1].Item2);
-				num = this.coinChances[this.GetRewardIndex(this.coinChances, num2)].Item1;
-				break;
+				case LootCrateRewards.Reward.Part:
+					num2 = UnityEngine.Random.Range(0, partChances[partChances.Count - 1].Item2);
+					num = (int)partChances[GetRewardIndex(partChances, num2)].Item1;
+					break;
+				case LootCrateRewards.Reward.Powerup:
+					num2 = UnityEngine.Random.Range(0, powerupChances[powerupChances.Count - 1].Item2);
+					num = (int)powerupChances[GetRewardIndex(powerupChances, num2)].Item1;
+					break;
+				case LootCrateRewards.Reward.Dessert:
+					num2 = UnityEngine.Random.Range(0, dessertChances[dessertChances.Count - 1].Item2);
+					num = dessertChances[GetRewardIndex(dessertChances, num2)].Item1;
+					break;
+				case LootCrateRewards.Reward.Scrap:
+					{
+						num2 = UnityEngine.Random.Range(0, scrapChances[scrapChances.Count - 1].Item2);
+						num = scrapChances[GetRewardIndex(scrapChances, num2)].Item1;
+						float num3 = (float)UnityEngine.Random.Range(-scrapVariation, scrapVariation);
+						num = Mathf.RoundToInt((float)num * (1f + num3 / 100f));
+						break;
+					}
+				case LootCrateRewards.Reward.Coin:
+					num2 = UnityEngine.Random.Range(0, coinChances[coinChances.Count - 1].Item2);
+					num = coinChances[GetRewardIndex(coinChances, num2)].Item1;
+					break;
 			}
 			return new SlotRewards(type, num);
 		}
 
 		public Tuple<Reward, BasePart.PartTier> MinimumReward()
 		{
-			if (this.MaxChance(LootCrateRewards.Reward.Part) == this.ChanceMax)
+			if (MaxChance(LootCrateRewards.Reward.Part) == ChanceMax)
 			{
-				if (this.PartChance(BasePart.PartTier.Common) > 0)
+				if (PartChance(BasePart.PartTier.Common) > 0)
 				{
 					return new Tuple<Reward, BasePart.PartTier>(LootCrateRewards.Reward.Part, BasePart.PartTier.Common);
 				}
-				if (this.PartChance(BasePart.PartTier.Rare) > 0)
+				if (PartChance(BasePart.PartTier.Rare) > 0)
 				{
 					return new Tuple<Reward, BasePart.PartTier>(LootCrateRewards.Reward.Part, BasePart.PartTier.Rare);
 				}
@@ -411,19 +411,19 @@ public static class LootCrateRewards
 			}
 			else
 			{
-				if (this.MaxChance(LootCrateRewards.Reward.Dessert) > 0)
+				if (MaxChance(LootCrateRewards.Reward.Dessert) > 0)
 				{
 					return new Tuple<Reward, BasePart.PartTier>(LootCrateRewards.Reward.Dessert, BasePart.PartTier.Regular);
 				}
-				if (this.MaxChance(LootCrateRewards.Reward.Scrap) > 0)
+				if (MaxChance(LootCrateRewards.Reward.Scrap) > 0)
 				{
 					return new Tuple<Reward, BasePart.PartTier>(LootCrateRewards.Reward.Scrap, BasePart.PartTier.Regular);
 				}
-				if (this.MaxChance(LootCrateRewards.Reward.Powerup) > 0)
+				if (MaxChance(LootCrateRewards.Reward.Powerup) > 0)
 				{
 					return new Tuple<Reward, BasePart.PartTier>(LootCrateRewards.Reward.Powerup, BasePart.PartTier.Regular);
 				}
-				if (this.MaxChance(LootCrateRewards.Reward.Coin) > 0)
+				if (MaxChance(LootCrateRewards.Reward.Coin) > 0)
 				{
 					return new Tuple<Reward, BasePart.PartTier>(LootCrateRewards.Reward.Coin, BasePart.PartTier.Regular);
 				}
@@ -435,16 +435,16 @@ public static class LootCrateRewards
 		{
 			switch (type)
 			{
-			case LootCrateRewards.Reward.Part:
-				return (this.partChances == null) ? 0 : this.partChances[this.partChances.Count - 1].Item2;
-			case LootCrateRewards.Reward.Powerup:
-				return (this.powerupChances == null) ? 0 : this.powerupChances[this.powerupChances.Count - 1].Item2;
-			case LootCrateRewards.Reward.Dessert:
-				return (this.dessertChances == null) ? 0 : this.dessertChances[this.dessertChances.Count - 1].Item2;
-			case LootCrateRewards.Reward.Scrap:
-				return (this.scrapChances == null) ? 0 : this.scrapChances[this.scrapChances.Count - 1].Item2;
-			case LootCrateRewards.Reward.Coin:
-				return (this.coinChances == null) ? 0 : this.coinChances[this.coinChances.Count - 1].Item2;
+				case LootCrateRewards.Reward.Part:
+					return (partChances == null) ? 0 : partChances[partChances.Count - 1].Item2;
+				case LootCrateRewards.Reward.Powerup:
+					return (powerupChances == null) ? 0 : powerupChances[powerupChances.Count - 1].Item2;
+				case LootCrateRewards.Reward.Dessert:
+					return (dessertChances == null) ? 0 : dessertChances[dessertChances.Count - 1].Item2;
+				case LootCrateRewards.Reward.Scrap:
+					return (scrapChances == null) ? 0 : scrapChances[scrapChances.Count - 1].Item2;
+				case LootCrateRewards.Reward.Coin:
+					return (coinChances == null) ? 0 : coinChances[coinChances.Count - 1].Item2;
 			}
 			return 0;
 		}
@@ -452,11 +452,11 @@ public static class LootCrateRewards
 		private int PartChance(BasePart.PartTier tier)
 		{
 			int result = 0;
-			for (int i = 0; i < this.partChances.Count; i++)
+			for (int i = 0; i < partChances.Count; i++)
 			{
-				if (this.partChances[i].Item1 == tier)
+				if (partChances[i].Item1 == tier)
 				{
-					result = this.partChances[i].Item2;
+					result = partChances[i].Item2;
 					break;
 				}
 			}
@@ -479,7 +479,7 @@ public static class LootCrateRewards
 		public bool ForLootCrate(LootCrateType type)
 		{
 			int num = 1 << (int)type;
-			return (num & this.lootBoxMask) == num;
+			return (num & lootBoxMask) == num;
 		}
 
 		private const string PART_CHANCES = "PartChances";

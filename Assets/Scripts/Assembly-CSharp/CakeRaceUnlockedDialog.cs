@@ -3,8 +3,8 @@
 	protected override void Awake()
 	{
 		base.Awake();
-		base.onClose += this.HandleClosed;
-		this.m_try = false;
+		onClose += HandleClosed;
+		m_try = false;
 		ResourceBar.Instance.ShowItem(ResourceBar.Item.PlayerProgress, true, false);
 	}
 
@@ -22,31 +22,31 @@
 
 	private void OnDestroy()
 	{
-		base.onClose -= this.HandleClosed;
+		onClose -= HandleClosed;
 	}
 
 	public void TryNow()
 	{
-		this.m_try = true;
-		this.Close();
+		m_try = true;
+		Close();
 	}
 
 	public new void Close()
 	{
-		if (this.m_try)
+		if (m_try)
 		{
-			this.ForceCakeRace();
+			ForceCakeRace();
 		}
 		else
 		{
-			this.UnlockCakeRace();
+			UnlockCakeRace();
 		}
 		base.Close();
 	}
 
 	private void ForceCakeRace()
 	{
-		MainMenu mainMenu = UnityEngine.Object.FindAnyObjectByType<MainMenu>();
+		MainMenu mainMenu = FindAnyObjectByType<MainMenu>();
 		if (Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.MainMenu && mainMenu != null)
 		{
 			mainMenu.ForceCakeRaceButton();
@@ -59,7 +59,7 @@
 
 	private void UnlockCakeRace()
 	{
-		MainMenu mainMenu = UnityEngine.Object.FindAnyObjectByType<MainMenu>();
+		MainMenu mainMenu = FindAnyObjectByType<MainMenu>();
 		if (Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.MainMenu && mainMenu != null)
 		{
 			mainMenu.UnlockCakeRaceButton();
@@ -68,7 +68,7 @@
 
 	private void HandleClosed()
 	{
-		UnityEngine.Object.Destroy(base.gameObject);
+		Destroy(gameObject);
 	}
 
 	private bool m_try;

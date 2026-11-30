@@ -13,19 +13,19 @@ public class FreeLootCrate : MonoBehaviour
 
 	private void Awake()
 	{
-		Singleton<NetworkManager>.Instance.CheckAccess(new NetworkManager.OnCheckResponseDelegate(this.OnCheckNetworkResponse));
+		Singleton<NetworkManager>.Instance.CheckAccess(new NetworkManager.OnCheckResponseDelegate(OnCheckNetworkResponse));
 		NetworkManager instance = Singleton<NetworkManager>.Instance;
-		instance.OnNetworkChange = (NetworkManager.OnNetworkChangedDelegate)Delegate.Combine(instance.OnNetworkChange, new NetworkManager.OnNetworkChangedDelegate(this.OnNetworkChange));
+		instance.OnNetworkChange = (NetworkManager.OnNetworkChangedDelegate)Delegate.Combine(instance.OnNetworkChange, new NetworkManager.OnNetworkChangedDelegate(OnNetworkChange));
 	}
 
 	private void OnEnable()
 	{
-		if (string.IsNullOrEmpty(this.crateID))
+		if (string.IsNullOrEmpty(crateID))
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 			return;
 		}
-		this.Initialize(this.isEnabled);
+		Initialize(isEnabled);
 	}
 
 	private void OnDestroy()
@@ -33,43 +33,43 @@ public class FreeLootCrate : MonoBehaviour
 		if (Singleton<NetworkManager>.IsInstantiated())
 		{
 			NetworkManager instance = Singleton<NetworkManager>.Instance;
-			instance.OnNetworkChange = (NetworkManager.OnNetworkChangedDelegate)Delegate.Remove(instance.OnNetworkChange, new NetworkManager.OnNetworkChangedDelegate(this.OnNetworkChange));
-			Singleton<NetworkManager>.Instance.UnsubscribeFromResponse(new NetworkManager.OnCheckResponseDelegate(this.OnCheckNetworkResponse));
+			instance.OnNetworkChange = (NetworkManager.OnNetworkChangedDelegate)Delegate.Remove(instance.OnNetworkChange, new NetworkManager.OnNetworkChangedDelegate(OnNetworkChange));
+			Singleton<NetworkManager>.Instance.UnsubscribeFromResponse(new NetworkManager.OnCheckResponseDelegate(OnCheckNetworkResponse));
 		}
 	}
 
 	private void OnCheckNetworkResponse(bool hasNetwork)
 	{
-		Singleton<NetworkManager>.Instance.UnsubscribeFromResponse(new NetworkManager.OnCheckResponseDelegate(this.OnCheckNetworkResponse));
-		this.Initialize(hasNetwork);
+		Singleton<NetworkManager>.Instance.UnsubscribeFromResponse(new NetworkManager.OnCheckResponseDelegate(OnCheckNetworkResponse));
+		Initialize(hasNetwork);
 	}
 
 	private void OnNetworkChange(bool hasNetwork)
 	{
-		this.Initialize(hasNetwork);
+		Initialize(hasNetwork);
 	}
 
 	private void Initialize(bool enable)
 	{
-		this.isEnabled = (GameProgress.GetInt(this.crateID + this.crateType.ToString(), 0, GameProgress.Location.Local, null) == 0 && enable);
-		base.gameObject.SetActive(this.isEnabled);
+		isEnabled = (GameProgress.GetInt(crateID + crateType.ToString(), 0, GameProgress.Location.Local, null) == 0 && enable);
+		gameObject.SetActive(isEnabled);
 	}
 
 	public void GiveReward()
 	{
-		int @int = GameProgress.GetInt(this.crateID + this.crateType.ToString(), 0, GameProgress.Location.Local, null);
+		int @int = GameProgress.GetInt(crateID + crateType.ToString(), 0, GameProgress.Location.Local, null);
 		if (@int <= 0)
 		{
-			GameProgress.SetInt(this.crateID + this.crateType.ToString(), @int + 1, GameProgress.Location.Local);
+			GameProgress.SetInt(crateID + crateType.ToString(), @int + 1, GameProgress.Location.Local);
 			WorkshopMenu.AnyLootCrateCollected = true;
 			if (FreeLootCrate.OnFreeLootCrateCollected != null)
 			{
 				FreeLootCrate.OnFreeLootCrateCollected();
 			}
 			Camera hudCamera = Singleton<GuiManager>.Instance.FindCamera();
-			LootCrate.SpawnLootCrateOpeningDialog(this.crateType, 1, hudCamera, null, new LootCrate.AnalyticData(this.crateID, "free", LootCrate.AdWatched.NotApplicaple));
+			LootCrate.SpawnLootCrateOpeningDialog(crateType, 1, hudCamera, null, new LootCrate.AnalyticData(crateID, "free", LootCrate.AdWatched.NotApplicaple));
 		}
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 	}
 
 	public static Action OnFreeLootCrateCollected;

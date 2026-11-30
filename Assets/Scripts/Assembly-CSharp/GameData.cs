@@ -8,7 +8,7 @@ public class GameData : ScriptableObject
 {
 	public GameObject GetPart(BasePart.PartType type)
 	{
-		foreach (GameObject gameObject in this.m_parts)
+		foreach (GameObject gameObject in m_parts)
 		{
 			if (gameObject.GetComponent<BasePart>().m_partType == type)
 			{
@@ -20,7 +20,7 @@ public class GameData : ScriptableObject
 
 	public CustomPartInfo GetCustomPart(BasePart.PartType type)
 	{
-		foreach (CustomPartInfo customPartInfo in this.m_customParts)
+		foreach (CustomPartInfo customPartInfo in m_customParts)
 		{
 			if (type != BasePart.PartType.Pumpkin || GameProgress.HasKey("SecretPumpkin", GameProgress.Location.Local, null))
 			{
@@ -35,12 +35,12 @@ public class GameData : ScriptableObject
 
 	public int GetCustomPartIndex(BasePart.PartType type, string partName)
 	{
-		GameObject part = this.GetPart(type);
+		GameObject part = GetPart(type);
 		if (part != null && part.name.Equals(partName))
 		{
 			return 0;
 		}
-		CustomPartInfo customPart = this.GetCustomPart(type);
+		CustomPartInfo customPart = GetCustomPart(type);
 		for (int i = 0; i < customPart.PartList.Count; i++)
 		{
 			if (customPart.PartList[i].name.Equals(partName))
@@ -55,10 +55,10 @@ public class GameData : ScriptableObject
 	{
 		if (customIndex <= 0)
 		{
-			GameObject part = this.GetPart(type);
+			GameObject part = GetPart(type);
 			return (!(part == null)) ? part.GetComponent<BasePart>() : null;
 		}
-		CustomPartInfo customPart = this.GetCustomPart(type);
+		CustomPartInfo customPart = GetCustomPart(type);
 		if (customIndex > 0 && customIndex - 1 < customPart.PartList.Count)
 		{
 			return customPart.PartList[customIndex - 1];
@@ -68,27 +68,27 @@ public class GameData : ScriptableObject
 
 	public PartReaction GetPartReaction(BasePart.PartType partType)
 	{
-		if (this.m_partReactions == null)
+		if (m_partReactions == null)
 		{
-			if (this.m_partReactionList == null)
+			if (m_partReactionList == null)
 				return null;
 
-			this.ReadPartReactions();
+			ReadPartReactions();
 		}
 
-		this.m_partReactions.TryGetValue(partType, out PartReaction result);
+		m_partReactions.TryGetValue(partType, out PartReaction result);
 		return result;
 	}
 
 	public RaceLevels.LevelData FindRaceLevel(string identifier)
 	{
-		return this.m_raceLevels.GetLevelData(identifier);
+		return m_raceLevels.GetLevelData(identifier);
 	}
 
 	private void ReadPartReactions()
 	{
-		this.m_partReactions = new Dictionary<BasePart.PartType, PartReaction>();
-		string text = this.m_partReactionList.text;
+		m_partReactions = new Dictionary<BasePart.PartType, PartReaction>();
+		string text = m_partReactionList.text;
 		char[] separator = new char[]
 		{
 			'\n'
@@ -107,12 +107,12 @@ public class GameData : ScriptableObject
 				string text3 = array3[0].Trim();
 				if (text3 != string.Empty)
 				{
-					BasePart.PartType partType = this.PartNameToType(text3);
+					BasePart.PartType partType = PartNameToType(text3);
 					if (partType != BasePart.PartType.Unknown)
 					{
 						float fun = float.Parse(array3[1], CultureInfo.InvariantCulture);
 						float fear = float.Parse(array3[2], CultureInfo.InvariantCulture);
-						this.m_partReactions[partType] = new PartReaction(fun, fear);
+						m_partReactions[partType] = new PartReaction(fun, fear);
 					}
 				}
 			}
@@ -123,7 +123,7 @@ public class GameData : ScriptableObject
 	private BasePart.PartType PartNameToType(string name)
 	{
 		BasePart.PartType result = BasePart.PartType.Unknown;
-		foreach (GameObject gameObject in this.m_parts)
+		foreach (GameObject gameObject in m_parts)
 		{
 			BasePart.PartType partType = gameObject.GetComponent<BasePart>().m_partType;
 			if (partType.ToString() == name)
@@ -273,8 +273,6 @@ public class GameData : ScriptableObject
 	public GameObject m_cakeRaceLockedPopup;
 
 	public GameObject m_cakeRaceUnlockedPopup;
-
-	public GameObject m_disconnectCloudSavePopup;
 
 	public GameObject m_noFreeCrateSlotsPopup;
 

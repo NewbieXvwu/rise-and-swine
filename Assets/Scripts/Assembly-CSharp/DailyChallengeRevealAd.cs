@@ -5,10 +5,10 @@ public class DailyChallengeRevealAd : MonoBehaviour
 {
 	private void Awake()
 	{
-		this.adLoading.SetActive(false);
-		this.adDisabled.SetActive(false);
-		this.adEnabled.SetActive(false);
-		this.adWatched.SetActive(false);
+		adLoading.SetActive(false);
+		adDisabled.SetActive(false);
+		adEnabled.SetActive(false);
+		adWatched.SetActive(false);
 	}
 
 	private void OnDestroy()
@@ -16,80 +16,80 @@ public class DailyChallengeRevealAd : MonoBehaviour
 		if (Singleton<DailyChallenge>.IsInstantiated())
 		{
 			DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-			instance.OnInitialize = (Action)Delegate.Remove(instance.OnInitialize, new Action(this.Initialize));
+			instance.OnInitialize = (Action)Delegate.Remove(instance.OnInitialize, new Action(Initialize));
 			DailyChallenge instance2 = Singleton<DailyChallenge>.Instance;
-			instance2.OnDailyChallengeChanged = (Action)Delegate.Remove(instance2.OnDailyChallengeChanged, new Action(this.Refresh));
+			instance2.OnDailyChallengeChanged = (Action)Delegate.Remove(instance2.OnDailyChallengeChanged, new Action(Refresh));
 		}
 	}
 
 	private void Initialize()
 	{
-		if (this.initialized || !Singleton<DailyChallenge>.Instance.Initialized)
+		if (initialized || !Singleton<DailyChallenge>.Instance.Initialized)
 		{
 			return;
 		}
-		Singleton<DailyChallenge>.Instance.OnInitialize = (Action)Delegate.Remove(Singleton<DailyChallenge>.Instance.OnInitialize, new Action(this.Initialize));
+		Singleton<DailyChallenge>.Instance.OnInitialize = (Action)Delegate.Remove(Singleton<DailyChallenge>.Instance.OnInitialize, new Action(Initialize));
 		DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-		instance.OnDailyChallengeChanged = (Action)Delegate.Combine(instance.OnDailyChallengeChanged, new Action(this.Refresh));
-		this.initialized = true;
-		this.Refresh();
+		instance.OnDailyChallengeChanged = (Action)Delegate.Combine(instance.OnDailyChallengeChanged, new Action(Refresh));
+		initialized = true;
+		Refresh();
 	}
 
 	private void Refresh()
 	{
-		if (Singleton<DailyChallenge>.Instance.Challenges[this.challengeIndex].collected)
+		if (Singleton<DailyChallenge>.Instance.Challenges[challengeIndex].collected)
 		{
-			this.adDisabled.SetActive(false);
-			this.adEnabled.SetActive(false);
-			this.adLoading.SetActive(false);
-			this.adWatched.SetActive(false);
+			adDisabled.SetActive(false);
+			adEnabled.SetActive(false);
+			adLoading.SetActive(false);
+			adWatched.SetActive(false);
 		}
 		else
 		{
 			// The location is free now: opening the challenge reveals it
 			// instead of asking for a video that this fork cannot play.
-			this.EnableLevelButton();
+			EnableLevelButton();
 		}
-		this.debugLootCrateLocation.text = Singleton<DailyChallenge>.Instance.Challenges[this.challengeIndex].Location;
+		debugLootCrateLocation.text = Singleton<DailyChallenge>.Instance.Challenges[challengeIndex].Location;
 	}
 
 	private void OnEnable()
 	{
-		if (this.initialized)
+		if (initialized)
 		{
-			this.Refresh();
+			Refresh();
 			return;
 		}
 		if (Singleton<DailyChallenge>.IsInstantiated())
 		{
 			if (Singleton<DailyChallenge>.Instance.Initialized)
 			{
-				this.Initialize();
+				Initialize();
 			}
 			else
 			{
 				DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-				instance.OnInitialize = (Action)Delegate.Combine(instance.OnInitialize, new Action(this.Initialize));
+				instance.OnInitialize = (Action)Delegate.Combine(instance.OnInitialize, new Action(Initialize));
 			}
 		}
 	}
 
 	private void EnableLevelButton()
 	{
-		this.adDisabled.SetActive(false);
-		this.adEnabled.SetActive(false);
-		this.adLoading.SetActive(false);
-		Singleton<DailyChallenge>.Instance.SetLocationRevealed(this.challengeIndex);
+		adDisabled.SetActive(false);
+		adEnabled.SetActive(false);
+		adLoading.SetActive(false);
+		Singleton<DailyChallenge>.Instance.SetLocationRevealed(challengeIndex);
 		// The reveal no longer downloads a challenge image, so the loader never
 		// reaches ImageReady and waiting for it kept the play button hidden.
-		this.adWatched.SetActive(!Singleton<DailyChallenge>.Instance.DailyChallengeCollected(this.challengeIndex));
-		this.debugLootCrateLocation.transform.parent.gameObject.SetActive(!Singleton<DailyChallenge>.Instance.DailyChallengeCollected(this.challengeIndex));
-		this.debugLootCrateLocation.text = Singleton<DailyChallenge>.Instance.Challenges[this.challengeIndex].Location;
+		adWatched.SetActive(!Singleton<DailyChallenge>.Instance.DailyChallengeCollected(challengeIndex));
+		debugLootCrateLocation.transform.parent.gameObject.SetActive(!Singleton<DailyChallenge>.Instance.DailyChallengeCollected(challengeIndex));
+		debugLootCrateLocation.text = Singleton<DailyChallenge>.Instance.Challenges[challengeIndex].Location;
 	}
 
 	public void WatchAd()
 	{
-		this.EnableLevelButton();
+		EnableLevelButton();
 	}
 
 	[SerializeField]
@@ -105,13 +105,7 @@ public class DailyChallengeRevealAd : MonoBehaviour
 	private GameObject adLoading;
 
 	[SerializeField]
-	private TextMesh loadingIndicator;
-
-	[SerializeField]
 	private int challengeIndex;
-
-	[SerializeField]
-	private DailyChallengeLoader loaders;
 
 	[SerializeField]
 	private TextMesh debugLootCrateLocation;

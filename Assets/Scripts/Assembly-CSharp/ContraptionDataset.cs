@@ -8,20 +8,20 @@ public class ContraptionDataset
 	{
 		get
 		{
-			return this.m_contraptionDataSet;
+			return m_contraptionDataSet;
 		}
 	}
 
 	public void AddPart(int x, int y, int partType, int customPartIndex, BasePart.GridRotation rotation, bool flipped)
 	{
-        ContraptionDatasetUnit contraptionDatasetUnit = new ContraptionDatasetUnit();
+		ContraptionDatasetUnit contraptionDatasetUnit = new ContraptionDatasetUnit();
 		contraptionDatasetUnit.x = x;
 		contraptionDatasetUnit.y = y;
 		contraptionDatasetUnit.partType = partType;
 		contraptionDatasetUnit.customPartIndex = customPartIndex;
 		contraptionDatasetUnit.rot = (int)rotation;
 		contraptionDatasetUnit.flipped = flipped;
-		this.m_contraptionDataSet.Add(contraptionDatasetUnit);
+		m_contraptionDataSet.Add(contraptionDatasetUnit);
 	}
 
 	[XmlArray("ContraptionDatasetList")]

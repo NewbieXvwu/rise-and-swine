@@ -5,17 +5,17 @@ public class RandomAnimPlay : MonoBehaviour
 {
 	private void Start()
 	{
-		base.StartCoroutine(this.PlayAnimation());
+		StartCoroutine(PlayAnimation());
 	}
 
 	private IEnumerator PlayAnimation()
 	{
-		for (;;)
+		for (; ; )
 		{
-			yield return new WaitForSeconds(this.minTimeout + UnityEngine.Random.value * (this.maxTimeout - this.minTimeout));
-			if (this.animationName != null && !base.GetComponent<Animation>().IsPlaying(this.animationName))
+			yield return new WaitForSeconds(minTimeout + UnityEngine.Random.value * (maxTimeout - minTimeout));
+			if (animationName != null && !GetComponent<Animation>().IsPlaying(animationName))
 			{
-				base.GetComponent<Animation>().Play(this.animationName);
+				GetComponent<Animation>().Play(animationName);
 			}
 		}
 		yield break;

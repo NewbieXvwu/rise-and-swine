@@ -7,34 +7,34 @@ public class WorkshopButton : Button
 	{
 		bool flag = WorkshopMenu.FirstLootCrateCollected || WorkshopMenu.AnyLootCrateCollected;
 		bool @bool = GameProgress.GetBool("Workshop_Visited", false, GameProgress.Location.Local, null);
-		base.gameObject.SetActive(flag);
+		gameObject.SetActive(flag);
 		if (flag && !@bool)
 		{
-			this.Wiggle();
+			Wiggle();
 		}
 		else if (!flag && !@bool)
 		{
-			FreeLootCrate.OnFreeLootCrateCollected = (Action)Delegate.Combine(FreeLootCrate.OnFreeLootCrateCollected, new Action(this.ButtonAwake));
-			ShopManager.onPurchaseSucceeded += this.OnItemPurchase;
+			FreeLootCrate.OnFreeLootCrateCollected = (Action)Delegate.Combine(FreeLootCrate.OnFreeLootCrateCollected, new Action(ButtonAwake));
+			ShopManager.onPurchaseSucceeded += OnItemPurchase;
 		}
 	}
 
 	private void OnDestroy()
 	{
-		FreeLootCrate.OnFreeLootCrateCollected = (Action)Delegate.Remove(FreeLootCrate.OnFreeLootCrateCollected, new Action(this.ButtonAwake));
-		ShopManager.onPurchaseSucceeded -= this.OnItemPurchase;
+		FreeLootCrate.OnFreeLootCrateCollected = (Action)Delegate.Remove(FreeLootCrate.OnFreeLootCrateCollected, new Action(ButtonAwake));
+		ShopManager.onPurchaseSucceeded -= OnItemPurchase;
 	}
 
 	private void Wiggle()
 	{
-		if (this.tagAdded)
+		if (tagAdded)
 		{
 			return;
 		}
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.newTag);
-		gameObject.transform.parent = base.transform;
+		GameObject gameObject = Instantiate<GameObject>(newTag);
+		gameObject.transform.parent = transform;
 		gameObject.transform.localPosition = new Vector3(1.1f, 1.1f, -1f);
-		this.tagAdded = true;
+		tagAdded = true;
 	}
 
 	private void Start()
@@ -45,14 +45,14 @@ public class WorkshopButton : Button
 	{
 		switch (type)
 		{
-		case ShopProduct.WoodenLootCrate:
-		case ShopProduct.MetalLootCrate:
-		case ShopProduct.GoldenLootCrate:
-		case ShopProduct.WoodenLootCrateSale:
-		case ShopProduct.MetalLootCrateSale:
-		case ShopProduct.GoldenLootCrateSale:
-			this.ButtonAwake();
-			break;
+			case ShopProduct.WoodenLootCrate:
+			case ShopProduct.MetalLootCrate:
+			case ShopProduct.GoldenLootCrate:
+			case ShopProduct.WoodenLootCrateSale:
+			case ShopProduct.MetalLootCrateSale:
+			case ShopProduct.GoldenLootCrateSale:
+				ButtonAwake();
+				break;
 		}
 	}
 

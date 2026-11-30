@@ -1,6 +1,6 @@
 # Project Auditor baseline (Unity 6000.7.0b11)
 
-Run on 2026-11-29 on `main` after the one-time migration (commit `96eb2d51`), platform StandaloneOSX, with the built-in Project Auditor and `com.unity.project-auditor-rules` 3.2.0 (installed only for the run). 11,255 issues in total; most are performance hints (StringBuilder/`string.Concat`/boxing allocations: about 4,500) that do not matter for this game.
+Run on 2026-11-29 on `main` after the one-time migration (commit `84415bc3`), platform StandaloneOSX, with the built-in Project Auditor and `com.unity.project-auditor-rules` 3.2.0 (installed only for the run). 11,255 issues in total; most are performance hints (StringBuilder/`string.Concat`/boxing allocations: about 4,500) that do not matter for this game.
 
 How to reproduce: open the project in the Editor, install `com.unity.project-auditor-rules`, run `new Unity.ProjectAuditor.Editor.ProjectAuditor().Audit(new AnalysisParams { Platform = BuildTarget.StandaloneOSX }, null)` and save the report.
 

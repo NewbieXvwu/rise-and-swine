@@ -5,12 +5,12 @@ public class VisibilityCondition : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		this.m_renderer = base.gameObject.GetComponent<Renderer>();
-		this.m_collider = base.gameObject.GetComponent<Collider>();
-		this.m_transform = base.gameObject.transform;
+		m_renderer = gameObject.GetComponent<Renderer>();
+		m_collider = gameObject.GetComponent<Collider>();
+		m_transform = gameObject.transform;
 		if (Singleton<VisibilityConditionManager>.IsInstantiated())
 		{
-			Singleton<VisibilityConditionManager>.Instance.SubscribeToConditionChange(new VisibilityConditionManager.ConditionChange(this.SetEnabled), this.condition);
+			Singleton<VisibilityConditionManager>.Instance.SubscribeToConditionChange(new VisibilityConditionManager.ConditionChange(SetEnabled), condition);
 		}
 	}
 
@@ -18,7 +18,7 @@ public class VisibilityCondition : WPFMonoBehaviour
 	{
 		if (Singleton<VisibilityConditionManager>.IsInstantiated())
 		{
-			Singleton<VisibilityConditionManager>.Instance.UnsubscribeToConditionChange(new VisibilityConditionManager.ConditionChange(this.SetEnabled), this.condition);
+			Singleton<VisibilityConditionManager>.Instance.UnsubscribeToConditionChange(new VisibilityConditionManager.ConditionChange(SetEnabled), condition);
 		}
 	}
 
@@ -26,7 +26,7 @@ public class VisibilityCondition : WPFMonoBehaviour
 	{
 		if (Singleton<VisibilityConditionManager>.IsInstantiated())
 		{
-			this.SetEnabled(this.condition, Singleton<VisibilityConditionManager>.Instance.GetState(this.condition));
+			SetEnabled(condition, Singleton<VisibilityConditionManager>.Instance.GetState(condition));
 		}
 	}
 
@@ -37,26 +37,26 @@ public class VisibilityCondition : WPFMonoBehaviour
 			return;
 		}
 		bool flag = false;
-		if (this.not)
+		if (not)
 		{
 			enabled = !enabled;
 		}
-		if (this.m_renderer && this.m_renderer.enabled != enabled)
+		if (m_renderer && m_renderer.enabled != enabled)
 		{
 			flag = true;
-			this.m_renderer.enabled = enabled;
+			m_renderer.enabled = enabled;
 		}
-		if (this.m_collider && this.m_collider.enabled != enabled)
+		if (m_collider && m_collider.enabled != enabled)
 		{
 			flag = true;
-			this.m_collider.enabled = enabled;
+			m_collider.enabled = enabled;
 		}
-		if (flag || !this.m_renderer)
+		if (flag || !m_renderer)
 		{
-			int childCount = this.m_transform.childCount;
+			int childCount = m_transform.childCount;
 			for (int i = 0; i < childCount; i++)
 			{
-				Transform child = this.m_transform.GetChild(i);
+				Transform child = m_transform.GetChild(i);
 				Renderer component = child.GetComponent<Renderer>();
 				if (component && component.enabled != enabled)
 				{
@@ -64,9 +64,9 @@ public class VisibilityCondition : WPFMonoBehaviour
 				}
 			}
 		}
-		if (this.disableGameObject)
+		if (disableGameObject)
 		{
-			base.gameObject.SetActive(enabled);
+			gameObject.SetActive(enabled);
 		}
 	}
 

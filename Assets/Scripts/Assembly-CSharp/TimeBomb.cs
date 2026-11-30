@@ -18,27 +18,27 @@ public class TimeBomb : BasePart
 	public override void Awake()
 	{
 		base.Awake();
-		this.m_Visualization = base.transform.Find("Visualization").gameObject;
+		m_Visualization = transform.Find("Visualization").gameObject;
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect<GameStateChanged>(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
+		EventManager.Disconnect<GameStateChanged>(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 	}
 
 	public override void Initialize()
 	{
-		base.contraption.ChangeOneShotPartAmount(this.m_partType, this.EffectDirection(), 1);
-		EventManager.Connect<GameStateChanged>(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
-		this.CheckRotations();
+		contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), 1);
+		EventManager.Connect<GameStateChanged>(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
+		CheckRotations();
 	}
 
 	private void OnGameStateChanged(GameStateChanged data)
 	{
 		if (data.state == LevelManager.GameState.CakeRaceCompleted)
 		{
-			EventManager.Disconnect<GameStateChanged>(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
-			this.Explode();
+			EventManager.Disconnect<GameStateChanged>(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
+			Explode();
 		}
 	}
 
@@ -48,23 +48,23 @@ public class TimeBomb : BasePart
 
 	protected override void OnTouch()
 	{
-		this.Explode();
+		Explode();
 	}
 
 	public void Explode()
 	{
-		if (!this.m_triggered)
+		if (!m_triggered)
 		{
-			this.m_triggered = true;
-			base.contraption.ChangeOneShotPartAmount(this.m_partType, this.EffectDirection(), -1);
-			Collider[] array = GamePhysics.OverlapSphere(base.transform.position, this.m_explosionRadius);
+			m_triggered = true;
+			contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), -1);
+			Collider[] array = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
 			foreach (Collider collider in array)
 			{
-				GameObject gameObject = this.FindParentWithRigidBody(collider.gameObject);
+				GameObject gameObject = FindParentWithRigidBody(collider.gameObject);
 				if (gameObject != null)
 				{
-					int num = this.CountChildColliders(gameObject, 0);
-					this.AddExplosionForce(gameObject, 1f / (float)num);
+					int num = CountChildColliders(gameObject, 0);
+					AddExplosionForce(gameObject, 1f / (float)num);
 				}
 				TNT component = collider.GetComponent<TNT>();
 				if (component)
@@ -72,10 +72,10 @@ public class TimeBomb : BasePart
 					component.Explode();
 				}
 			}
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, base.transform.position);
-			WPFMonoBehaviour.effectManager.CreateParticles(this.smokeCloudPrefab, base.transform.position - Vector3.forward * 12f, true);
-			base.contraption.RemovePart(this);
-			List<Joint> list = base.contraption.FindPartFixedJoints(this);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, transform.position);
+			WPFMonoBehaviour.effectManager.CreateParticles(smokeCloudPrefab, transform.position - Vector3.forward * 12f, true);
+			contraption.RemovePart(this);
+			List<Joint> list = contraption.FindPartFixedJoints(this);
 			if (list.Count > 0)
 			{
 				for (int j = 0; j < list.Count; j++)
@@ -84,13 +84,13 @@ public class TimeBomb : BasePart
 					bool flag2 = float.IsInfinity(list[j].breakForce);
 					if (!flag2 || flag)
 					{
-						UnityEngine.Object.Destroy(list[j]);
+						Destroy(list[j]);
 					}
 				}
-				base.HandleJointBreak(float.MaxValue, true);
+				HandleJointBreak(float.MaxValue, true);
 			}
-			base.StartCoroutine(this.ShineLight());
-			EventManager.Disconnect<GameStateChanged>(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
+			StartCoroutine(ShineLight());
+			EventManager.Disconnect<GameStateChanged>(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 			EventManager.Send<TimeBombExplodeEvent>(new TimeBombExplodeEvent());
 		}
 	}
@@ -103,7 +103,7 @@ public class TimeBomb : BasePart
 		}
 		for (int i = 0; i < obj.transform.childCount; i++)
 		{
-			count = this.CountChildColliders(obj.transform.GetChild(i).gameObject, count);
+			count = CountChildColliders(obj.transform.GetChild(i).gameObject, count);
 		}
 		return count;
 	}
@@ -116,16 +116,16 @@ public class TimeBomb : BasePart
 		}
 		if (obj.transform.parent)
 		{
-			return this.FindParentWithRigidBody(obj.transform.parent.gameObject);
+			return FindParentWithRigidBody(obj.transform.parent.gameObject);
 		}
 		return null;
 	}
 
 	private void AddExplosionForce(GameObject target, float forceFactor)
 	{
-		Vector3 vector = target.transform.position - base.transform.position;
+		Vector3 vector = target.transform.position - transform.position;
 		float f = Mathf.Max(vector.magnitude, 1f);
-		float num = forceFactor * this.m_explosionImpulse / Mathf.Pow(f, 1.5f);
+		float num = forceFactor * m_explosionImpulse / Mathf.Pow(f, 1.5f);
 		Rigidbody component = target.GetComponent<Rigidbody>();
 		if (component.mass < 0.1f)
 		{
@@ -138,7 +138,7 @@ public class TimeBomb : BasePart
 		Pig component2 = target.GetComponent<Pig>();
 		if (component2)
 		{
-			component2.PrepareForTNT(base.transform.position, num);
+			component2.PrepareForTNT(transform.position, num);
 			num *= 1.15f;
 		}
 		component.AddForce(num * vector.normalized, ForceMode.Impulse);
@@ -146,7 +146,7 @@ public class TimeBomb : BasePart
 
 	private void Update()
 	{
-		Vector3 position = base.transform.position;
+		Vector3 position = transform.position;
 		LevelManager.CameraLimits currentCameraLimits = WPFMonoBehaviour.levelManager.CurrentCameraLimits;
 		if (position.x > currentCameraLimits.topLeft.x + currentCameraLimits.size.x * 1.1f || position.x < currentCameraLimits.topLeft.x - currentCameraLimits.size.x * 0.1f)
 		{
@@ -156,18 +156,18 @@ public class TimeBomb : BasePart
 
 	private IEnumerator ShineLight()
 	{
-		PointLightSource pls = base.GetComponentInChildren<PointLightSource>();
+		PointLightSource pls = GetComponentInChildren<PointLightSource>();
 		if (pls)
 		{
-			MeshRenderer renderer = base.transform.GetComponentInChildren<MeshRenderer>();
+			MeshRenderer renderer = transform.GetComponentInChildren<MeshRenderer>();
 			if (renderer)
 			{
 				renderer.enabled = false;
 			}
 			PointLightSource pointLightSource = pls;
-			pointLightSource.onLightTurnOff = (Action)Delegate.Combine(pointLightSource.onLightTurnOff, new Action(delegate()
+			pointLightSource.onLightTurnOff = (Action)Delegate.Combine(pointLightSource.onLightTurnOff, new Action(delegate ()
 			{
-				UnityEngine.Object.Destroy(base.gameObject);
+				Destroy(gameObject);
 			}));
 			pls.isEnabled = true;
 			yield return new WaitForSeconds(pls.turnOnCurve[pls.turnOnCurve.length - 1].time);
@@ -175,16 +175,16 @@ public class TimeBomb : BasePart
 		}
 		else
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 		}
 		yield break;
 	}
 
 	public override void SetRotation(BasePart.GridRotation rotation)
 	{
-		this.m_gridRotation = rotation;
-		this.m_Visualization.transform.localRotation = Quaternion.AngleAxis(base.GetRotationAngle(rotation), Vector3.forward);
-		this.CheckRotations();
+		m_gridRotation = rotation;
+		m_Visualization.transform.localRotation = Quaternion.AngleAxis(GetRotationAngle(rotation), Vector3.forward);
+		CheckRotations();
 	}
 
 	private void FlipRotation(Transform target, bool flipX, bool flipY)
@@ -211,13 +211,13 @@ public class TimeBomb : BasePart
 
 	private void CheckRotations()
 	{
-		if (this.m_checkRotation && this.m_gridRotation == BasePart.GridRotation.Deg_90)
+		if (m_checkRotation && m_gridRotation == BasePart.GridRotation.Deg_90)
 		{
-			this.FlipRotation(this.m_Visualization.transform, true, false);
+			FlipRotation(m_Visualization.transform, true, false);
 		}
-		else if (this.m_checkRotation)
+		else if (m_checkRotation)
 		{
-			this.FlipRotation(this.m_Visualization.transform, false, false);
+			FlipRotation(m_Visualization.transform, false, false);
 		}
 	}
 

@@ -8,11 +8,11 @@ public class UnmanagedSprite : MonoBehaviour
 	{
 		get
 		{
-			if (this.cachedRenderer == null)
+			if (cachedRenderer == null)
 			{
-				this.cachedRenderer = base.GetComponent<Renderer>();
+				cachedRenderer = GetComponent<Renderer>();
 			}
-			return this.cachedRenderer;
+			return cachedRenderer;
 		}
 	}
 
@@ -20,7 +20,7 @@ public class UnmanagedSprite : MonoBehaviour
 	{
 		get
 		{
-			return new Vector2(base.transform.localScale.x * (float)this.m_spriteWidth / 768f * 20f, base.transform.localScale.y * (float)this.m_spriteHeight / 768f * 20f);
+			return new Vector2(transform.localScale.x * (float)m_spriteWidth / 768f * 20f, transform.localScale.y * (float)m_spriteHeight / 768f * 20f);
 		}
 	}
 
@@ -28,63 +28,63 @@ public class UnmanagedSprite : MonoBehaviour
 	{
 		get
 		{
-			return this.m_spriteMesh;
+			return m_spriteMesh;
 		}
 	}
 
 	private void Awake()
 	{
-		MeshFilter meshFilter = base.GetComponent(typeof(MeshFilter)) as MeshFilter;
+		MeshFilter meshFilter = GetComponent(typeof(MeshFilter)) as MeshFilter;
 		if (!meshFilter.sharedMesh)
 		{
-			this.CreatePlane(meshFilter, this.m_spriteWidth, this.m_spriteHeight);
-			this.MapUVToTexture(this.m_UVx, this.m_UVy, this.m_width, this.m_height);
+			CreatePlane(meshFilter, m_spriteWidth, m_spriteHeight);
+			MapUVToTexture(m_UVx, m_UVy, m_width, m_height);
 		}
-		this.m_meshFilter = meshFilter;
+		m_meshFilter = meshFilter;
 	}
 
 	public void RebuildMesh()
 	{
-		MeshFilter mf = base.GetComponent(typeof(MeshFilter)) as MeshFilter;
-		this.CreatePlane(mf, this.m_spriteWidth, this.m_spriteHeight);
-		this.MapUVToTexture(this.m_UVx, this.m_UVy, this.m_width, this.m_height);
-		if (this.m_updateCollider)
+		MeshFilter mf = GetComponent(typeof(MeshFilter)) as MeshFilter;
+		CreatePlane(mf, m_spriteWidth, m_spriteHeight);
+		MapUVToTexture(m_UVx, m_UVy, m_width, m_height);
+		if (m_updateCollider)
 		{
-			this.UpdateCollider();
+			UpdateCollider();
 		}
 	}
 
 	public void ResetSize()
 	{
-		Texture texture = base.GetComponent<Renderer>().sharedMaterial.mainTexture;
+		Texture texture = GetComponent<Renderer>().sharedMaterial.mainTexture;
 		float artScale = ArtScale.For(texture);
-		this.m_textureWidth = this.m_width * Mathf.RoundToInt(texture.width / artScale) / this.m_atlasGridSubdivisions;
-		this.m_textureHeight = this.m_height * Mathf.RoundToInt(texture.height / artScale) / this.m_atlasGridSubdivisions;
-		this.m_spriteWidth = (int)(this.m_scale * (float)(this.m_textureWidth - 2 * this.m_border));
-		this.m_spriteHeight = (int)(this.m_scale * (float)(this.m_textureHeight - 2 * this.m_border));
-		this.RebuildMesh();
+		m_textureWidth = m_width * Mathf.RoundToInt(texture.width / artScale) / m_atlasGridSubdivisions;
+		m_textureHeight = m_height * Mathf.RoundToInt(texture.height / artScale) / m_atlasGridSubdivisions;
+		m_spriteWidth = (int)(m_scale * (float)(m_textureWidth - 2 * m_border));
+		m_spriteHeight = (int)(m_scale * (float)(m_textureHeight - 2 * m_border));
+		RebuildMesh();
 	}
 
 	public void MapUVToTexture(int UVx, int UVy, int width, int height)
 	{
-		if (this.m_spriteMesh == null)
+		if (m_spriteMesh == null)
 		{
 			return;
 		}
-		this.m_UVx = UVx;
-		this.m_UVy = UVy;
-		this.m_width = width;
-		this.m_height = height;
-		Vector2[] array = this.CalculateUVs(this.m_UVx, this.m_UVy, this.m_width, this.m_height);
-		this.m_uvRect = new Rect(array[0].x, array[0].y, array[2].x - array[0].x, array[2].y - array[0].y);
-		this.m_spriteMesh.uv = array;
+		m_UVx = UVx;
+		m_UVy = UVy;
+		m_width = width;
+		m_height = height;
+		Vector2[] array = CalculateUVs(m_UVx, m_UVy, m_width, m_height);
+		m_uvRect = new Rect(array[0].x, array[0].y, array[2].x - array[0].x, array[2].y - array[0].y);
+		m_spriteMesh.uv = array;
 	}
 
 	public Vector2[] CalculateUVs(int UVx, int UVy, int width, int height)
 	{
-		float num = 1f / (float)this.m_atlasGridSubdivisions;
+		float num = 1f / (float)m_atlasGridSubdivisions;
 		float num2 = 0.00048828125f;
-		float num3 = (float)this.m_border / 1024f;
+		float num3 = (float)m_border / 1024f;
 		float num4 = (float)UVx * num + num2 + num3;
 		float num5 = (float)UVy * num + num2 + num3;
 		float x = num4 + num * (float)width - 2f * num2 - 2f * num3;
@@ -100,7 +100,7 @@ public class UnmanagedSprite : MonoBehaviour
 
 	public void ChangeUVs(Vector2[] uv)
 	{
-		this.m_meshFilter.mesh.uv = uv;
+		m_meshFilter.mesh.uv = uv;
 	}
 
 	public void Instantiate()
@@ -137,19 +137,19 @@ public class UnmanagedSprite : MonoBehaviour
 				0
 			}
 		};
-		this.m_spriteMesh = mf.sharedMesh;
+		m_spriteMesh = mf.sharedMesh;
 		mf.sharedMesh.RecalculateNormals();
 		mf.sharedMesh.RecalculateBounds();
 	}
 
 	private void UpdateCollider()
 	{
-		BoxCollider component = base.GetComponent<BoxCollider>();
+		BoxCollider component = GetComponent<BoxCollider>();
 		if (component)
 		{
 			float z = component.size.z;
-			component.center = this.SpriteMesh.bounds.center;
-			Vector3 size = 2f * this.SpriteMesh.bounds.extents;
+			component.center = SpriteMesh.bounds.center;
+			Vector3 size = 2f * SpriteMesh.bounds.extents;
 			size.z = z;
 			component.size = size;
 		}
@@ -159,30 +159,30 @@ public class UnmanagedSprite : MonoBehaviour
 	{
 		if (!Application.isPlaying)
 		{
-			MeshFilter component = base.transform.GetComponent<MeshFilter>();
+			MeshFilter component = transform.GetComponent<MeshFilter>();
 			if (!component)
 			{
 				return;
 			}
-			Material material = base.GetComponent<Renderer>().sharedMaterial;
+			Material material = GetComponent<Renderer>().sharedMaterial;
 			if (material && material.mainTexture)
 			{
 				Texture texture = material.mainTexture;
 				float artScale = ArtScale.For(texture);
-				this.m_textureWidth = this.m_width * Mathf.RoundToInt(texture.width / artScale) / this.m_atlasGridSubdivisions;
-				this.m_textureHeight = this.m_height * Mathf.RoundToInt(texture.height / artScale) / this.m_atlasGridSubdivisions;
-				if (this.m_spriteWidth == 0)
+				m_textureWidth = m_width * Mathf.RoundToInt(texture.width / artScale) / m_atlasGridSubdivisions;
+				m_textureHeight = m_height * Mathf.RoundToInt(texture.height / artScale) / m_atlasGridSubdivisions;
+				if (m_spriteWidth == 0)
 				{
-					this.m_spriteWidth = (int)(this.m_scale * (float)this.m_textureWidth);
+					m_spriteWidth = (int)(m_scale * (float)m_textureWidth);
 				}
-				if (this.m_spriteHeight == 0)
+				if (m_spriteHeight == 0)
 				{
-					this.m_spriteHeight = (int)(this.m_scale * (float)this.m_textureHeight);
+					m_spriteHeight = (int)(m_scale * (float)m_textureHeight);
 				}
 				if (!component.sharedMesh)
 				{
-					this.CreatePlane(component, this.m_spriteWidth, this.m_spriteHeight);
-					this.MapUVToTexture(this.m_UVx, this.m_UVy, this.m_width, this.m_height);
+					CreatePlane(component, m_spriteWidth, m_spriteHeight);
+					MapUVToTexture(m_UVx, m_UVy, m_width, m_height);
 				}
 			}
 		}

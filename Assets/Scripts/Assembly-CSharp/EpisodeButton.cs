@@ -6,108 +6,108 @@ public class EpisodeButton : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_episodeLevelsGameDataIndex;
+			return m_episodeLevelsGameDataIndex;
 		}
 	}
 
 	private void Awake()
 	{
-		if (string.IsNullOrEmpty(this.m_episodeBundleName))
+		if (string.IsNullOrEmpty(m_episodeBundleName))
 		{
-			GameManager.EpisodeType type = this.m_type;
+			GameManager.EpisodeType type = m_type;
 			if (type != GameManager.EpisodeType.Normal)
 			{
 				if (type != GameManager.EpisodeType.Race)
 				{
 					if (type == GameManager.EpisodeType.Sandbox)
 					{
-						this.m_episodeBundleName = "Episode_Sandbox_Levels";
+						m_episodeBundleName = "Episode_Sandbox_Levels";
 					}
 				}
 				else
 				{
-					this.m_episodeBundleName = "Episode_Race_Levels";
+					m_episodeBundleName = "Episode_Race_Levels";
 				}
 			}
 			else
 			{
-				this.m_episodeBundleName = Bundle.GetAssetBundleID(this.m_episodeLevelsGameDataIndex);
+				m_episodeBundleName = Bundle.GetAssetBundleID(m_episodeLevelsGameDataIndex);
 			}
 		}
-		if (this.m_contentLock)
+		if (m_contentLock)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_contentLock);
+			GameObject gameObject = Instantiate<GameObject>(m_contentLock);
 			gameObject.transform.parent = base.gameObject.transform;
 			gameObject.transform.localPosition = new Vector3(0f, -0.5f, 0f);
 			gameObject.GetComponent<ContentLock>().Activate(false);
 		}
-		if (!Bundle.HasBundle(this.m_episodeBundleName) && this.m_contentNotAvailable)
+		if (!Bundle.HasBundle(m_episodeBundleName) && m_contentNotAvailable)
 		{
-			Button component = base.GetComponent<Button>();
+			Button component = GetComponent<Button>();
 			if (component != null)
 			{
-				UnityEngine.Object.DestroyImmediate(component);
+				DestroyImmediate(component);
 			}
-			GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.m_contentNotAvailable);
-			gameObject2.transform.parent = base.gameObject.transform;
+			GameObject gameObject2 = Instantiate<GameObject>(m_contentNotAvailable);
+			gameObject2.transform.parent = gameObject.transform;
 			gameObject2.transform.localPosition = new Vector3(0f, -0.5f, 0f);
-			if (this.m_hideOnContentNotAvailable != null)
+			if (m_hideOnContentNotAvailable != null)
 			{
-				for (int i = 0; i < this.m_hideOnContentNotAvailable.Length; i++)
+				for (int i = 0; i < m_hideOnContentNotAvailable.Length; i++)
 				{
-					if (this.m_hideOnContentNotAvailable[i] != null)
+					if (m_hideOnContentNotAvailable[i] != null)
 					{
-						this.m_hideOnContentNotAvailable[i].SetActive(false);
+						m_hideOnContentNotAvailable[i].SetActive(false);
 					}
 				}
 			}
 		}
-		if (this.m_newContent && Bundle.HasBundle(this.m_episodeBundleName) && GameProgress.GetBool(this.m_episodeBundleName + "_new_content", true, GameProgress.Location.Local, null))
+		if (m_newContent && Bundle.HasBundle(m_episodeBundleName) && GameProgress.GetBool(m_episodeBundleName + "_new_content", true, GameProgress.Location.Local, null))
 		{
 			Transform transform = base.transform.Find("NewTag");
 			if (transform)
 			{
-				this.m_newContent = UnityEngine.Object.Instantiate<GameObject>(this.m_newContent);
-				this.m_newContent.transform.parent = transform;
-				this.m_newContent.transform.localPosition = Vector3.zero;
+				m_newContent = Instantiate<GameObject>(m_newContent);
+				m_newContent.transform.parent = transform;
+				m_newContent.transform.localPosition = Vector3.zero;
 			}
 			else
 			{
-				this.m_newContent = null;
+				m_newContent = null;
 			}
 		}
-		Transform transform2 = base.transform.Find("Background");
+		Transform transform2 = transform.Find("Background");
 		if (transform2 != null)
 		{
-			this.materialInstance = transform2.GetComponent<Renderer>().material;
-			this.materialInstance.color = this.m_bgcolor;
-			AtlasMaterials.Instance.AddMaterialInstance(this.materialInstance);
+			materialInstance = transform2.GetComponent<Renderer>().material;
+			materialInstance.color = m_bgcolor;
+			AtlasMaterials.Instance.AddMaterialInstance(materialInstance);
 		}
 		int num = 0;
 		int num2 = 0;
-		if (this.m_type == GameManager.EpisodeType.Sandbox)
+		if (m_type == GameManager.EpisodeType.Sandbox)
 		{
-			num = this.CalculateSandboxStars();
+			num = CalculateSandboxStars();
 			foreach (SandboxLevels.LevelData levelData in WPFMonoBehaviour.gameData.m_sandboxLevels.Levels)
 			{
 				num2 += levelData.m_starBoxCount;
 			}
 		}
-		else if (this.m_type == GameManager.EpisodeType.Race)
+		else if (m_type == GameManager.EpisodeType.Race)
 		{
-			num = this.CalculateRaceLevelStars();
+			num = CalculateRaceLevelStars();
 			num2 = 3 * WPFMonoBehaviour.gameData.m_raceLevels.Levels.Count;
 		}
 		else
 		{
-			num = this.CalculateEpisodeStars();
-			num2 = 3 * WPFMonoBehaviour.gameData.m_episodeLevels[this.m_episodeLevelsGameDataIndex].LevelInfos.Count;
-			if ((this.pageTwoComingSoon || this.pageThreeComingSoon) && num2 >= 90)
+			num = CalculateEpisodeStars();
+			num2 = 3 * WPFMonoBehaviour.gameData.m_episodeLevels[m_episodeLevelsGameDataIndex].LevelInfos.Count;
+			if ((pageTwoComingSoon || pageThreeComingSoon) && num2 >= 90)
 			{
-				num2 -= 45 * ((!this.pageTwoComingSoon || !this.pageThreeComingSoon || num2 < 135) ? 1 : 2);
+				num2 -= 45 * ((!pageTwoComingSoon || !pageThreeComingSoon || num2 < 135) ? 1 : 2);
 			}
 		}
-		Transform transform3 = base.transform.Find("StarText");
+		Transform transform3 = transform.Find("StarText");
 		if (transform3 != null)
 		{
 			transform3.GetComponent<TextMesh>().text = string.Concat(new object[]
@@ -118,7 +118,7 @@ public class EpisodeButton : WPFMonoBehaviour
 				num2
 			});
 		}
-		Transform transform4 = base.transform.Find("EpisodeAnimation");
+		Transform transform4 = transform.Find("EpisodeAnimation");
 		if (transform4 != null)
 		{
 			transform4.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder = 1;
@@ -129,24 +129,24 @@ public class EpisodeButton : WPFMonoBehaviour
 	{
 		if (AtlasMaterials.IsInstantiated)
 		{
-			AtlasMaterials.Instance.RemoveMaterialInstance(this.materialInstance);
+			AtlasMaterials.Instance.RemoveMaterialInstance(materialInstance);
 		}
 	}
 
 	public void GoToLevelSelection(string levelSelectionPage)
 	{
-		if (this.m_newContent)
+		if (m_newContent)
 		{
-			GameProgress.SetBool(this.m_episodeBundleName + "_new_content", false, GameProgress.Location.Local);
+			GameProgress.SetBool(m_episodeBundleName + "_new_content", false, GameProgress.Location.Local);
 		}
-		UserSettings.SetString(CompactEpisodeSelector.CurrentEpisodeKey, base.gameObject.name);
+		UserSettings.SetString(CompactEpisodeSelector.CurrentEpisodeKey, gameObject.name);
 		Singleton<GameManager>.Instance.LoadLevelSelection(levelSelectionPage, false);
 	}
 
 	private int CalculateEpisodeStars()
 	{
 		int num = 0;
-		foreach (EpisodeLevelInfo episodeLevelInfo in WPFMonoBehaviour.gameData.m_episodeLevels[this.m_episodeLevelsGameDataIndex].LevelInfos)
+		foreach (EpisodeLevelInfo episodeLevelInfo in WPFMonoBehaviour.gameData.m_episodeLevels[m_episodeLevelsGameDataIndex].LevelInfos)
 		{
 			num += GameProgress.GetInt(episodeLevelInfo.sceneName + "_stars", 0, GameProgress.Location.Local, null);
 		}

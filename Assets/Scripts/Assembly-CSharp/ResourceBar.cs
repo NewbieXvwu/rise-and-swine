@@ -10,7 +10,7 @@ public class ResourceBar : WPFMonoBehaviour
 		{
 			if (ResourceBar.instance == null)
 			{
-				UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_resourceBar);
+				Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_resourceBar);
 			}
 			return ResourceBar.instance;
 		}
@@ -20,14 +20,14 @@ public class ResourceBar : WPFMonoBehaviour
 	{
 		if (ResourceBar.instance != null)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 			return;
 		}
 		ResourceBar.instance = this;
-		UnityEngine.Object.DontDestroyOnLoad(base.gameObject);
-		this.leftItems = base.transform.Find("Left");
-		this.rightItems = base.transform.Find("Right");
-		this.locked = new Dictionary<Item, bool>
+		DontDestroyOnLoad(gameObject);
+		leftItems = transform.Find("Left");
+		rightItems = transform.Find("Right");
+		locked = new Dictionary<Item, bool>
 		{
 			{
 				ResourceBar.Item.PlayerProgress,
@@ -46,49 +46,49 @@ public class ResourceBar : WPFMonoBehaviour
 				false
 			}
 		};
-		this.pending = new Dictionary<Item, Tuple<bool, bool>>
+		pending = new Dictionary<Item, Tuple<bool, bool>>
 		{
 			{
 				ResourceBar.Item.PlayerProgress,
-				new Tuple<bool, bool>(this.IsItemActive(ResourceBar.Item.PlayerProgress), this.IsItemEnabled(ResourceBar.Item.PlayerProgress))
+				new Tuple<bool, bool>(IsItemActive(ResourceBar.Item.PlayerProgress), IsItemEnabled(ResourceBar.Item.PlayerProgress))
 			},
 			{
 				ResourceBar.Item.Scrap,
-				new Tuple<bool, bool>(this.IsItemActive(ResourceBar.Item.Scrap), this.IsItemEnabled(ResourceBar.Item.Scrap))
+				new Tuple<bool, bool>(IsItemActive(ResourceBar.Item.Scrap), IsItemEnabled(ResourceBar.Item.Scrap))
 			},
 			{
 				ResourceBar.Item.SnoutCoin,
-				new Tuple<bool, bool>(this.IsItemActive(ResourceBar.Item.SnoutCoin), this.IsItemEnabled(ResourceBar.Item.SnoutCoin))
+				new Tuple<bool, bool>(IsItemActive(ResourceBar.Item.SnoutCoin), IsItemEnabled(ResourceBar.Item.SnoutCoin))
 			},
 			{
 				ResourceBar.Item.StarCounter,
-				new Tuple<bool, bool>(this.IsItemActive(ResourceBar.Item.StarCounter), this.IsItemEnabled(ResourceBar.Item.StarCounter))
+				new Tuple<bool, bool>(IsItemActive(ResourceBar.Item.StarCounter), IsItemEnabled(ResourceBar.Item.StarCounter))
 			}
 		};
-		this.ShowItem(ResourceBar.Item.SnoutCoin, false, true);
-		this.ShowItem(ResourceBar.Item.Scrap, false, true);
-		this.ShowItem(ResourceBar.Item.PlayerProgress, false, true);
-		this.ShowItem(ResourceBar.Item.StarCounter, false, true);
-		SceneManager.sceneLoaded += this.OnSceneLoaded;
+		ShowItem(ResourceBar.Item.SnoutCoin, false, true);
+		ShowItem(ResourceBar.Item.Scrap, false, true);
+		ShowItem(ResourceBar.Item.PlayerProgress, false, true);
+		ShowItem(ResourceBar.Item.StarCounter, false, true);
+		SceneManager.sceneLoaded += OnSceneLoaded;
 	}
 
 	private void OnDestroy()
 	{
-		SceneManager.sceneLoaded -= this.OnSceneLoaded;
+		SceneManager.sceneLoaded -= OnSceneLoaded;
 	}
 
 	private void UpdateLayout()
 	{
 		if (WPFMonoBehaviour.hudCamera)
 		{
-			base.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.up * WPFMonoBehaviour.hudCamera.orthographicSize + Vector3.forward * 1f;
+			transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.up * WPFMonoBehaviour.hudCamera.orthographicSize + Vector3.forward * 1f;
 		}
 		float num = 0f;
-		if (this.leftItems != null)
+		if (leftItems != null)
 		{
-			for (int i = 0; i < this.leftItems.childCount; i++)
+			for (int i = 0; i < leftItems.childCount; i++)
 			{
-				Transform child = this.leftItems.GetChild(i);
+				Transform child = leftItems.GetChild(i);
 				if (child.gameObject.activeInHierarchy)
 				{
 					ResourceBarItem component = child.GetComponent<ResourceBarItem>();
@@ -102,11 +102,11 @@ public class ResourceBar : WPFMonoBehaviour
 			}
 		}
 		num = 0f;
-		if (this.rightItems != null)
+		if (rightItems != null)
 		{
-			for (int j = this.rightItems.childCount - 1; j >= 0; j--)
+			for (int j = rightItems.childCount - 1; j >= 0; j--)
 			{
-				Transform child2 = this.rightItems.GetChild(j);
+				Transform child2 = rightItems.GetChild(j);
 				if (child2.gameObject.activeInHierarchy)
 				{
 					ResourceBarItem component2 = child2.GetComponent<ResourceBarItem>();
@@ -123,60 +123,60 @@ public class ResourceBar : WPFMonoBehaviour
 
 	public bool IsItemActive(Item itemToShow)
 	{
-		if (this.locked[itemToShow])
+		if (locked[itemToShow])
 		{
-			return this.pending[itemToShow].Item1;
+			return pending[itemToShow].Item1;
 		}
-		return this.items != null && itemToShow < (Item)this.items.Length && this.items[(int)itemToShow] != null && this.items[(int)itemToShow].IsShowing;
+		return items != null && itemToShow < (Item)items.Length && items[(int)itemToShow] != null && items[(int)itemToShow].IsShowing;
 	}
 
 	public bool IsItemEnabled(Item itemToShow)
 	{
-		if (this.locked[itemToShow])
+		if (locked[itemToShow])
 		{
-			return this.pending[itemToShow].Item2;
+			return pending[itemToShow].Item2;
 		}
-		return this.items != null && itemToShow < (Item)this.items.Length && this.items[(int)itemToShow] != null && this.items[(int)itemToShow].IsEnabled;
+		return items != null && itemToShow < (Item)items.Length && items[(int)itemToShow] != null && items[(int)itemToShow].IsEnabled;
 	}
 
 	public void ShowItem(Item itemToShow, bool showItem, bool enableItem = true)
 	{
-		if (this.locked[itemToShow])
+		if (locked[itemToShow])
 		{
-			this.pending[itemToShow].Item1 = showItem;
-			this.pending[itemToShow].Item2 = enableItem;
+			pending[itemToShow].Item1 = showItem;
+			pending[itemToShow].Item2 = enableItem;
 		}
-		else if (this.items != null && itemToShow < (Item)this.items.Length && this.items[(int)itemToShow] != null)
+		else if (items != null && itemToShow < (Item)items.Length && items[(int)itemToShow] != null)
 		{
-			this.items[(int)itemToShow].SetItem(showItem, enableItem);
+			items[(int)itemToShow].SetItem(showItem, enableItem);
 		}
 	}
 
 	public void LockItem(Item item, bool showItem, bool enableItem, bool revertable)
 	{
-		if (this.locked[item])
+		if (locked[item])
 		{
 			return;
 		}
-		this.pending[item].Item1 = ((!revertable) ? showItem : this.IsItemActive(item));
-		this.pending[item].Item2 = ((!revertable) ? enableItem : this.IsItemEnabled(item));
-		this.ShowItem(item, showItem, enableItem);
-		this.locked[item] = true;
+		pending[item].Item1 = ((!revertable) ? showItem : IsItemActive(item));
+		pending[item].Item2 = ((!revertable) ? enableItem : IsItemEnabled(item));
+		ShowItem(item, showItem, enableItem);
+		locked[item] = true;
 	}
 
 	public void ReleaseItem(Item item)
 	{
-		if (!this.locked[item])
+		if (!locked[item])
 		{
 			return;
 		}
-		this.locked[item] = false;
-		this.ShowItem(item, this.pending[item].Item1, this.pending[item].Item2);
+		locked[item] = false;
+		ShowItem(item, pending[item].Item1, pending[item].Item2);
 	}
 
 	private void OnSceneLoaded(Scene scene, LoadSceneMode loadSceneMode)
 	{
-		this.UpdateLayout();
+		UpdateLayout();
 	}
 
 	private static ResourceBar instance;

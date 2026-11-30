@@ -9,7 +9,7 @@ A maintained fork of Bad Piggies 2.3.6, based on [Bad-Piggies-Original](https://
 - **macOS** (Apple Silicon): `rise-and-swine-macos-arm64.zip`.
 - **iPhone and iPad** (iOS / iPadOS 15 or later): `rise-and-swine-ios.ipa`, unsigned. Sign and install it with a sideloading tool such as AltStore, SideStore or Sideloadly, or install it with TrollStore. Saves appear in the Files app under On My iPhone / iPad › Rise and Swine.
 
-Windows, Linux, Android and Web builds are planned.
+Windows (x64, Mono), Linux (x64), Android (arm64 APK, debug-signed) and Web builds are not released yet. The [Linux Unity workflow](https://github.com/NewbieXvwu/rise-and-swine/actions/workflows/linux-unity.yml) builds them after each change to `main` and keeps them as workflow artifacts for testing.
 
 ## Saves
 
@@ -23,7 +23,7 @@ Windows, Linux, Android and Web builds are planned.
 3. Build the AssetBundles once, and again after changing anything under `Assets/BundledAssets`: **Assets › Build AssetBundles**. They go to `Assets/StreamingAssets/AssetBundles`, where the game loads them.
 4. Open `Assets/Scene/Scenes/UI/SplashScreen.unity` and press Play, or make a build with **File › Build Profiles**.
 
-The release builds run `MacReleaseBuild.Build` and `IosReleaseBuild.Build` (in `Assets/Editor/`) from the command line; see `.github/workflows/`.
+The release builds run `MacReleaseBuild.Build` and `IosReleaseBuild.Build` (in `Assets/Editor/`) from the command line, and the Linux CI runs `LinuxPlayerBuild`, `WindowsPlayerBuild`, `AndroidPlayerBuild` and `WebPlayerBuild`; see `.github/workflows/`.
 
 ## Contributing
 

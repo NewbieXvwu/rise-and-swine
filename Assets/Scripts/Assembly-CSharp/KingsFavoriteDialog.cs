@@ -5,7 +5,7 @@ public class KingsFavoriteDialog : TextDialog
 	protected override void Awake()
 	{
 		base.Awake();
-		TextMesh[] componentsInChildren = this.descriptionText.GetComponentsInChildren<TextMesh>(true);
+		TextMesh[] componentsInChildren = descriptionText.GetComponentsInChildren<TextMesh>(true);
 		for (int i = 0; i < componentsInChildren.Length; i++)
 		{
 			TextMeshLocale component = componentsInChildren[i].GetComponent<TextMeshLocale>();
@@ -22,11 +22,11 @@ public class KingsFavoriteDialog : TextDialog
 				componentsInChildren[i].text = string.Format(componentsInChildren[i].text, num.ToString());
 				if (TextMeshHelper.UsesKanjiCharacters())
 				{
-					TextMeshHelper.Wrap(componentsInChildren[i], this.maxKanjiCharacterInLine, false);
+					TextMeshHelper.Wrap(componentsInChildren[i], maxKanjiCharacterInLine, false);
 				}
 				else
 				{
-					TextMeshHelper.Wrap(componentsInChildren[i], this.maxCharactersInLine, false);
+					TextMeshHelper.Wrap(componentsInChildren[i], maxCharactersInLine, false);
 				}
 			}
 		}
@@ -35,7 +35,7 @@ public class KingsFavoriteDialog : TextDialog
 	protected override void OnEnable()
 	{
 		base.OnEnable();
-		this.UpdatePart();
+		UpdatePart();
 	}
 
 	public new void Open()
@@ -50,26 +50,26 @@ public class KingsFavoriteDialog : TextDialog
 
 	private void UpdatePart()
 	{
-		if (this.favoritePart != null)
+		if (favoritePart != null)
 		{
-			UnityEngine.Object.Destroy(this.favoritePart);
+			Destroy(favoritePart);
 		}
 		if (Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite == null)
 		{
-			this.Close();
+			Close();
 		}
 		BasePart currentFavorite = Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite;
-		this.favoritePart = UnityEngine.Object.Instantiate<GameObject>(this.partTierBackgrounds[(int)currentFavorite.m_partTier]);
-		this.favoritePart.transform.parent = this.partRoot;
-		this.favoritePart.transform.localScale = Vector3.one * 0.7f;
-		this.favoritePart.transform.localPosition = Vector3.zero;
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(currentFavorite.m_constructionIconSprite.gameObject);
+		favoritePart = Instantiate<GameObject>(partTierBackgrounds[(int)currentFavorite.m_partTier]);
+		favoritePart.transform.parent = partRoot;
+		favoritePart.transform.localScale = Vector3.one * 0.7f;
+		favoritePart.transform.localPosition = Vector3.zero;
+		GameObject gameObject = Instantiate<GameObject>(currentFavorite.m_constructionIconSprite.gameObject);
 		gameObject.transform.localScale = Vector3.one;
-		gameObject.transform.parent = this.favoritePart.transform;
+		gameObject.transform.parent = favoritePart.transform;
 		gameObject.transform.localPosition = Vector3.back * 0.1f;
 		gameObject.transform.localRotation = Quaternion.identity;
-		LayerHelper.SetLayer(this.favoritePart, base.gameObject.layer, true);
-		LayerHelper.SetSortingLayer(this.favoritePart, "Popup", true);
+		LayerHelper.SetLayer(favoritePart, base.gameObject.layer, true);
+		LayerHelper.SetSortingLayer(favoritePart, "Popup", true);
 	}
 
 	[SerializeField]

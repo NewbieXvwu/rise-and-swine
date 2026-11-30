@@ -6,21 +6,21 @@ public class RaceTimeCounter : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(this.ReceiveGameStateChangeEvent));
-		this.timeCounter = base.transform.Find("TimeCounter").gameObject;
-		this.timeText = this.timeCounter.GetComponent<TextMesh>();
-		this.timeText.GetComponent<Renderer>().material.color = new Color(1f, 1f, 1f);
-		this.timeTextShadow = this.timeCounter.transform.Find("TimeCounterShadow").GetComponent<TextMesh>();
-		this.targetTime = base.transform.Find("TargetTime").gameObject;
-		this.targetTimeText = this.targetTime.GetComponent<TextMesh>();
-		this.targetTimeTextShadow = this.targetTime.transform.Find("TargetTimeShadow").GetComponent<TextMesh>();
-		this.m_timeSeparator = base.transform.Find("TimeSeparator").gameObject;
+		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
+		timeCounter = transform.Find("TimeCounter").gameObject;
+		timeText = timeCounter.GetComponent<TextMesh>();
+		timeText.GetComponent<Renderer>().material.color = new Color(1f, 1f, 1f);
+		timeTextShadow = timeCounter.transform.Find("TimeCounterShadow").GetComponent<TextMesh>();
+		targetTime = transform.Find("TargetTime").gameObject;
+		targetTimeText = targetTime.GetComponent<TextMesh>();
+		targetTimeTextShadow = targetTime.transform.Find("TargetTimeShadow").GetComponent<TextMesh>();
+		m_timeSeparator = transform.Find("TimeSeparator").gameObject;
 	}
 
 	private void Start()
 	{
-		this.m_timeLimits = WPFMonoBehaviour.levelManager.TimeLimits;
-		this.UpdateTargetTime();
+		m_timeLimits = WPFMonoBehaviour.levelManager.TimeLimits;
+		UpdateTargetTime();
 	}
 
 	public static string FormatTime(float time)
@@ -44,21 +44,21 @@ public class RaceTimeCounter : WPFMonoBehaviour
 	{
 		float num = -1f;
 		int num2 = 2;
-		if (WPFMonoBehaviour.levelManager.TimeElapsed <= this.m_timeLimits[0])
+		if (WPFMonoBehaviour.levelManager.TimeElapsed <= m_timeLimits[0])
 		{
-			num = this.m_timeLimits[0];
+			num = m_timeLimits[0];
 			num2 = 0;
 		}
-		else if (WPFMonoBehaviour.levelManager.TimeElapsed <= this.m_timeLimits[1])
+		else if (WPFMonoBehaviour.levelManager.TimeElapsed <= m_timeLimits[1])
 		{
-			num = this.m_timeLimits[1];
+			num = m_timeLimits[1];
 			num2 = 1;
 		}
-		if (num != this.m_currentTargetTime)
+		if (num != m_currentTargetTime)
 		{
-			this.m_currentTargetTime = num;
+			m_currentTargetTime = num;
 			num = Mathf.Min(num, 3599.99f);
-			this.targetTimeText.GetComponent<Renderer>().material.color = this.m_colors[num2];
+			targetTimeText.GetComponent<Renderer>().material.color = m_colors[num2];
 			TimeSpan timeSpan = TimeSpan.FromSeconds((double)num);
 			string text;
 			if (num >= 0f)
@@ -68,30 +68,30 @@ public class RaceTimeCounter : WPFMonoBehaviour
 			else
 			{
 				text = string.Empty;
-				if (this.m_timeSeparator.activeInHierarchy)
+				if (m_timeSeparator.activeInHierarchy)
 				{
-					this.m_timeSeparator.SetActive(false);
+					m_timeSeparator.SetActive(false);
 				}
 			}
-			this.targetTimeText.text = text;
-			this.targetTimeTextShadow.text = text;
+			targetTimeText.text = text;
+			targetTimeTextShadow.text = text;
 		}
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(this.ReceiveGameStateChangeEvent));
+		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
 	}
 
 	private void ReceiveGameStateChangeEvent(GameStateChanged newState)
 	{
 		if (newState.state == LevelManager.GameState.Running)
 		{
-			this.running = true;
+			running = true;
 		}
 		else
 		{
-			this.running = false;
+			running = false;
 		}
 	}
 
@@ -99,7 +99,7 @@ public class RaceTimeCounter : WPFMonoBehaviour
 	{
 		if (!WPFMonoBehaviour.levelManager.m_raceLevel || !(WPFMonoBehaviour.levelManager.CurrentGameMode is BaseGameMode))
 		{
-			base.gameObject.SetActive(false);
+			gameObject.SetActive(false);
 		}
 	}
 
@@ -107,16 +107,16 @@ public class RaceTimeCounter : WPFMonoBehaviour
 	{
 		float timeElapsed = WPFMonoBehaviour.levelManager.TimeElapsed;
 		string text = RaceTimeCounter.FormatTime(timeElapsed);
-		this.timeText.text = text;
-		this.timeTextShadow.text = text;
+		timeText.text = text;
+		timeTextShadow.text = text;
 	}
 
 	private void Update()
 	{
-		if (this.running)
+		if (running)
 		{
-			this.UpdateTime();
-			this.UpdateTargetTime();
+			UpdateTime();
+			UpdateTargetTime();
 		}
 	}
 

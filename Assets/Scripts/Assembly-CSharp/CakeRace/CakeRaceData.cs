@@ -10,11 +10,11 @@ namespace CakeRace
 		public bool GetInfo(int episodeIndex, int levelIndex, int trackIndex, out CakeRaceInfo? info)
 		{
 			info = null;
-			for (int i = 0; i < this.data.Count; i++)
+			for (int i = 0; i < data.Count; i++)
 			{
-				if (this.data[i].EpisodeIndex == episodeIndex && this.data[i].LevelIndex == levelIndex && this.data[i].TrackIndex == trackIndex && this.data[i].RegularLevel)
+				if (data[i].EpisodeIndex == episodeIndex && data[i].LevelIndex == levelIndex && data[i].TrackIndex == trackIndex && data[i].RegularLevel)
 				{
-					info = new CakeRaceInfo?(this.data[i]);
+					info = new CakeRaceInfo?(data[i]);
 					return true;
 				}
 			}
@@ -28,11 +28,11 @@ namespace CakeRace
 			{
 				return false;
 			}
-			for (int i = 0; i < this.data.Count; i++)
+			for (int i = 0; i < data.Count; i++)
 			{
-				if (this.data[i].Identifier == identifier && this.data[i].TrackIndex == trackIndex && this.data[i].SpecialLevel)
+				if (data[i].Identifier == identifier && data[i].TrackIndex == trackIndex && data[i].SpecialLevel)
 				{
-					info = new CakeRaceInfo?(this.data[i]);
+					info = new CakeRaceInfo?(data[i]);
 					return true;
 				}
 			}
@@ -68,17 +68,17 @@ namespace CakeRace
 			}
 			if (!string.IsNullOrEmpty(text))
 			{
-				return this.GetInfo(text, trackIndex, out info);
+				return GetInfo(text, trackIndex, out info);
 			}
-			return num >= 0 && num2 >= 0 && this.GetInfo(num, num2, trackIndex, out info);
+			return num >= 0 && num2 >= 0 && GetInfo(num, num2, trackIndex, out info);
 		}
 
 		public int GetTrackCount(int episodeIndex, int levelIndex)
 		{
 			int num = 0;
-			for (int i = 0; i < this.data.Count; i++)
+			for (int i = 0; i < data.Count; i++)
 			{
-				if (this.data[i].EpisodeIndex == episodeIndex && this.data[i].LevelIndex == levelIndex && this.data[i].RegularLevel)
+				if (data[i].EpisodeIndex == episodeIndex && data[i].LevelIndex == levelIndex && data[i].RegularLevel)
 				{
 					num++;
 				}
@@ -93,9 +93,9 @@ namespace CakeRace
 			{
 				return num;
 			}
-			for (int i = 0; i < this.data.Count; i++)
+			for (int i = 0; i < data.Count; i++)
 			{
-				if (this.data[i].Identifier == identifier && this.data[i].SpecialLevel)
+				if (data[i].Identifier == identifier && data[i].SpecialLevel)
 				{
 					num++;
 				}

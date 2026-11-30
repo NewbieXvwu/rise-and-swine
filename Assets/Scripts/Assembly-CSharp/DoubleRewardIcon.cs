@@ -16,37 +16,37 @@ public class DoubleRewardIcon : MonoBehaviour
 	{
 		if (DoubleRewardIcon.instance == null || DoubleRewardIcon.instance == this)
 		{
-			this.renderers = base.GetComponentsInChildren<MeshRenderer>();
+			renderers = GetComponentsInChildren<MeshRenderer>();
 			DoubleRewardIcon.instance = this;
 		}
 		else
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 		}
 	}
 
 	private void OnEnable()
 	{
-		base.StartCoroutine(this.UpdateTimeField());
+		StartCoroutine(UpdateTimeField());
 	}
 
 	private void OnDisable()
 	{
-		base.StopAllCoroutines();
+		StopAllCoroutines();
 	}
 
 	private IEnumerator UpdateTimeField()
 	{
-		while (base.enabled)
+		while (enabled)
 		{
 			float remaining = Singleton<DoubleRewardManager>.Instance.DoubleRewardTimeRemaining;
 			if (remaining <= 0f)
 			{
-				base.gameObject.SetActive(false);
+				gameObject.SetActive(false);
 				yield break;
 			}
 			TimeSpan time = TimeSpan.FromSeconds((double)remaining);
-			if (this.NeedsUpdate(time))
+			if (NeedsUpdate(time))
 			{
 				string text;
 				if (time.Hours > 0)
@@ -61,9 +61,9 @@ public class DoubleRewardIcon : MonoBehaviour
 				{
 					text = string.Format("{0}s", time.Seconds);
 				}
-				for (int i = 0; i < this.timeFields.Length; i++)
+				for (int i = 0; i < timeFields.Length; i++)
 				{
-					this.timeFields[i].text = text;
+					timeFields[i].text = text;
 				}
 			}
 			yield return null;
@@ -73,18 +73,18 @@ public class DoubleRewardIcon : MonoBehaviour
 
 	private bool NeedsUpdate(TimeSpan time)
 	{
-		bool result = time.Hours != this.prevHours || time.Minutes != this.prevMinutes || time.Seconds != this.prevSeconds;
-		this.prevHours = time.Hours;
-		this.prevMinutes = time.Minutes;
-		this.prevSeconds = time.Seconds;
+		bool result = time.Hours != prevHours || time.Minutes != prevMinutes || time.Seconds != prevSeconds;
+		prevHours = time.Hours;
+		prevMinutes = time.Minutes;
+		prevSeconds = time.Seconds;
 		return result;
 	}
 
 	public void SetSortingLayer(string layer)
 	{
-		for (int i = 0; i < this.renderers.Length; i++)
+		for (int i = 0; i < renderers.Length; i++)
 		{
-			this.renderers[i].sortingLayerName = layer;
+			renderers[i].sortingLayerName = layer;
 		}
 	}
 

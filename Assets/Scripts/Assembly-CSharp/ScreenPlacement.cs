@@ -9,15 +9,15 @@ public class ScreenPlacement : MonoBehaviour
 
 	private void OnEnable()
 	{
-		this.PlaceHorizontal();
+		PlaceHorizontal();
 	}
 
 	private void Update()
 	{
-		bool flag = Screen.width != this.lastScreenWidth || Screen.height != this.lastScreenHeight || ScreenPlacement.SafeArea != this.lastSafeArea;
+		bool flag = Screen.width != lastScreenWidth || Screen.height != lastScreenHeight || ScreenPlacement.SafeArea != lastSafeArea;
 		if (flag)
 		{
-			this.PlaceHorizontal();
+			PlaceHorizontal();
 		}
 	}
 
@@ -42,20 +42,20 @@ public class ScreenPlacement : MonoBehaviour
 		bool flag = Screen.width > 0 && Screen.height > 0;
 		if (flag)
 		{
-			this.lastScreenWidth = Screen.width;
-			this.lastScreenHeight = Screen.height;
+			lastScreenWidth = Screen.width;
+			lastScreenHeight = Screen.height;
 		}
-		this.lastSafeArea = ScreenPlacement.SafeArea;
+		lastSafeArea = ScreenPlacement.SafeArea;
 		// Buttons and counters keep their distance from the safe edge instead
 		// of the physical one. Anchors placed off-screen on purpose (slide-in
 		// start points, decorations peeking in) stay relative to the real edge.
 		float leftInset = 0f;
 		float rightInset = 0f;
-		if (this.lastSafeArea.width > 0f && this.lastScreenWidth > 0)
+		if (lastSafeArea.width > 0f && lastScreenWidth > 0)
 		{
-			float maxInset = 0.25f * (float)this.lastScreenWidth;
-			leftInset = Mathf.Clamp(this.lastSafeArea.xMin, 0f, maxInset);
-			rightInset = Mathf.Clamp((float)this.lastScreenWidth - this.lastSafeArea.xMax, 0f, maxInset);
+			float maxInset = 0.25f * (float)lastScreenWidth;
+			leftInset = Mathf.Clamp(lastSafeArea.xMin, 0f, maxInset);
+			rightInset = Mathf.Clamp((float)lastScreenWidth - lastSafeArea.xMax, 0f, maxInset);
 		}
 		float num = 0f;
 		GameObject gameObject = GameObject.FindWithTag("HUDCamera");
@@ -63,23 +63,23 @@ public class ScreenPlacement : MonoBehaviour
 		{
 			num = gameObject.transform.position.x;
 		}
-		if (this.m_anchor == ScreenPlacement.Anchor.Left)
+		if (m_anchor == ScreenPlacement.Anchor.Left)
 		{
-			float num2 = 10f * (float)this.lastScreenWidth / (float)this.lastScreenHeight;
-			float num3 = (float)this.lastScreenHeight / 768f;
-			float edge = -0.5f * (float)this.lastScreenWidth + ((this.relativePosition < 0f) ? 0f : leftInset);
-			Vector3 position = base.transform.position;
-			position.x = (edge + num3 * this.relativePosition) / (0.5f * (float)this.lastScreenWidth) * num2 + num;
-			base.transform.position = position;
+			float num2 = 10f * (float)lastScreenWidth / (float)lastScreenHeight;
+			float num3 = (float)lastScreenHeight / 768f;
+			float edge = -0.5f * (float)lastScreenWidth + ((relativePosition < 0f) ? 0f : leftInset);
+			Vector3 position = transform.position;
+			position.x = (edge + num3 * relativePosition) / (0.5f * (float)lastScreenWidth) * num2 + num;
+			transform.position = position;
 		}
-		else if (this.m_anchor == ScreenPlacement.Anchor.Right)
+		else if (m_anchor == ScreenPlacement.Anchor.Right)
 		{
-			float num4 = 10f * (float)this.lastScreenWidth / (float)this.lastScreenHeight;
-			float num5 = (float)this.lastScreenHeight / 768f;
-			float edge2 = 0.5f * (float)this.lastScreenWidth - ((this.relativePosition > 0f) ? 0f : rightInset);
-			Vector3 position2 = base.transform.position;
-			position2.x = (edge2 + num5 * this.relativePosition) / (0.5f * (float)this.lastScreenWidth) * num4 + num;
-			base.transform.position = position2;
+			float num4 = 10f * (float)lastScreenWidth / (float)lastScreenHeight;
+			float num5 = (float)lastScreenHeight / 768f;
+			float edge2 = 0.5f * (float)lastScreenWidth - ((relativePosition > 0f) ? 0f : rightInset);
+			Vector3 position2 = transform.position;
+			position2.x = (edge2 + num5 * relativePosition) / (0.5f * (float)lastScreenWidth) * num4 + num;
+			transform.position = position2;
 		}
 	}
 
@@ -87,19 +87,19 @@ public class ScreenPlacement : MonoBehaviour
 	{
 		if (!Application.isPlaying)
 		{
-			this.CalculateHorizontal();
+			CalculateHorizontal();
 		}
 	}
 
 	private void CalculateHorizontal()
 	{
-		if (this.m_anchor == ScreenPlacement.Anchor.Left)
+		if (m_anchor == ScreenPlacement.Anchor.Left)
 		{
-			this.relativePosition = base.transform.position.x / 13.333333f * 512f + 512f;
+			relativePosition = transform.position.x / 13.333333f * 512f + 512f;
 		}
-		else if (this.m_anchor == ScreenPlacement.Anchor.Right)
+		else if (m_anchor == ScreenPlacement.Anchor.Right)
 		{
-			this.relativePosition = base.transform.position.x / 13.333333f * 512f - 512f;
+			relativePosition = transform.position.x / 13.333333f * 512f - 512f;
 		}
 	}
 

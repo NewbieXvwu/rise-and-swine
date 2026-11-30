@@ -2,7 +2,7 @@
 
 **Decision: no-go for deleting the runtime now. Go for a post-URP pilot using Unity clips and skinned meshes, with asset-specific handling for the exceptional rigs.** The audit found no Spine animation driving a contraption, a level collider or a gameplay joint. It did find a kinematic Rigidbody under the animated loot wheel and 75 bone-following UI BoxColliders. A full cutover also depends on preserving live Workshop bone inputs, the Cake Race timer's stacked tracks and loot crate transitions with mesh deformation. Standalone clip playback cannot establish parity for those cases.
 
-This is a static audit of [`db46e13a`](https://github.com/NewbieXvwu/rise-and-swine/tree/db46e13abbb4c94feb3e38faec4b712c29c1cf77), Unity `6000.7.0b11`. It establishes the checked-in data and call paths. Vertex errors, screenshots, performance and playback parity await the pilot. The pinned Spine 3.4.02 runtime is the reference evaluator, including its local integration behavior. [Editor version](../../ProjectSettings/ProjectVersion.txt#L1) · [Runtime identification and license](third-party-and-ci.md#spine) · [Behavior requirements](../../AGENTS.md#behaviour-must-not-change)
+This is a static audit of [`fedee9b8`](https://github.com/NewbieXvwu/rise-and-swine/tree/fedee9b8a05deb4e732009fc7afbbda164c43f4c), Unity `6000.7.0b11`. It establishes the checked-in data and call paths. Vertex errors, screenshots, performance and playback parity await the pilot. The pinned Spine 3.4.02 runtime is the reference evaluator, including its local integration behavior. [Editor version](../../ProjectSettings/ProjectVersion.txt#L1) · [Runtime identification and license](third-party-and-ci.md#spine) · [Behavior requirements](../../AGENTS.md#behaviour-must-not-change)
 
 ## What ships
 

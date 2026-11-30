@@ -6,12 +6,12 @@ public class WindArea : MonoBehaviour
 {
 	private void Awake()
 	{
-		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(this.ReceiveGameStateChangeEvent));
+		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(this.ReceiveGameStateChangeEvent));
+		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
 	}
 
 	private void Start()
@@ -22,15 +22,15 @@ public class WindArea : MonoBehaviour
 	{
 		if (newState.state == LevelManager.GameState.Running)
 		{
-			this.windEnabled = true;
+			windEnabled = true;
 		}
 		else
 		{
-			this.windEnabled = false;
+			windEnabled = false;
 		}
 		if (newState.state == LevelManager.GameState.Building)
 		{
-			this.ResetToInitialState();
+			ResetToInitialState();
 		}
 	}
 
@@ -39,7 +39,7 @@ public class WindArea : MonoBehaviour
 		BasePart component = other.GetComponent<BasePart>();
 		if (component)
 		{
-			this.affectedParts.Add(component);
+			affectedParts.Add(component);
 		}
 	}
 
@@ -48,25 +48,25 @@ public class WindArea : MonoBehaviour
 		BasePart component = other.GetComponent<BasePart>();
 		if (component)
 		{
-			this.affectedParts.Remove(component);
+			affectedParts.Remove(component);
 		}
 	}
 
 	private void FixedUpdate()
 	{
-		if (this.windEnabled)
+		if (windEnabled)
 		{
-			Vector3 a = this.WindDirection();
-			foreach (BasePart basePart in this.affectedParts)
+			Vector3 a = WindDirection();
+			foreach (BasePart basePart in affectedParts)
 			{
 				if (basePart)
 				{
 					Rigidbody rigidbody = basePart.rigidbody;
 					if (rigidbody)
 					{
-						rigidbody.AddForce(a * this.m_windPowerFactor);
+						rigidbody.AddForce(a * m_windPowerFactor);
 					}
-					basePart.WindVelocity = 4f * a.normalized * this.m_windPowerFactor;
+					basePart.WindVelocity = 4f * a.normalized * m_windPowerFactor;
 				}
 			}
 		}
@@ -74,22 +74,22 @@ public class WindArea : MonoBehaviour
 
 	private void ResetToInitialState()
 	{
-		this.affectedParts.Clear();
+		affectedParts.Clear();
 	}
 
 	private Vector3 WindDirection()
 	{
-		return this.windDirectionHandle - base.transform.position;
+		return windDirectionHandle - transform.position;
 	}
 
 	private void OnDrawGizmos()
 	{
-		Bounds bounds = base.GetComponent<BoxCollider>().bounds;
+		Bounds bounds = GetComponent<BoxCollider>().bounds;
 		for (float num = bounds.min.y; num <= bounds.max.y; num += 8f)
 		{
 			for (float num2 = bounds.min.x; num2 <= bounds.max.x; num2 += 8f)
 			{
-				GizmoUtils.DrawArrow(new Vector3(num2, num, base.transform.position.z), this.WindDirection());
+				GizmoUtils.DrawArrow(new Vector3(num2, num, transform.position.z), WindDirection());
 			}
 		}
 	}

@@ -4,20 +4,20 @@ public class PageDot : MonoBehaviour
 {
 	private void Awake()
 	{
-		this.m_spriteOn = base.transform.Find("SpriteOn").gameObject;
-		this.m_spriteOff = base.transform.Find("SpriteOff").gameObject;
+		m_spriteOn = transform.Find("SpriteOn").gameObject;
+		m_spriteOff = transform.Find("SpriteOff").gameObject;
 	}
 
 	public void Enable()
 	{
-		this.m_spriteOn.SetActive(true);
-		this.m_spriteOff.SetActive(false);
+		m_spriteOn.SetActive(true);
+		m_spriteOff.SetActive(false);
 	}
 
 	public void Disable()
 	{
-		this.m_spriteOn.SetActive(false);
-		this.m_spriteOff.SetActive(true);
+		m_spriteOn.SetActive(false);
+		m_spriteOff.SetActive(true);
 	}
 
 	private GameObject m_spriteOn;

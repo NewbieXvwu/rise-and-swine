@@ -1,4 +1,4 @@
 ﻿namespace CakeRace
 {
-    public delegate void OnCakeCollectedHandler(Cake cake);
+	public delegate void OnCakeCollectedHandler(Cake cake);
 }

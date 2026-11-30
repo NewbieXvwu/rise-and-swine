@@ -7,7 +7,7 @@ public class DoubleRewardManager : Singleton<DoubleRewardManager>
 	{
 		get
 		{
-			return this.DoubleRewardTimeRemaining > 0f;
+			return DoubleRewardTimeRemaining > 0f;
 		}
 	}
 
@@ -15,7 +15,7 @@ public class DoubleRewardManager : Singleton<DoubleRewardManager>
 	{
 		get
 		{
-			if (this.HasDoubleReward || !Singleton<TimeManager>.IsInstantiated())
+			if (HasDoubleReward || !Singleton<TimeManager>.IsInstantiated())
 			{
 				return false;
 			}
@@ -27,7 +27,7 @@ public class DoubleRewardManager : Singleton<DoubleRewardManager>
 	{
 		get
 		{
-			return this.doubleRewardEndTime - Time.realtimeSinceStartup;
+			return doubleRewardEndTime - Time.realtimeSinceStartup;
 		}
 	}
 
@@ -35,7 +35,7 @@ public class DoubleRewardManager : Singleton<DoubleRewardManager>
 	{
 		get
 		{
-			return this.rewardCoins;
+			return rewardCoins;
 		}
 	}
 
@@ -43,7 +43,7 @@ public class DoubleRewardManager : Singleton<DoubleRewardManager>
 	{
 		get
 		{
-			TimeSpan time = TimeSpan.FromSeconds((double)Mathf.Clamp((float)this.rewardTime, 0f, float.MaxValue));
+			TimeSpan time = TimeSpan.FromSeconds((double)Mathf.Clamp((float)rewardTime, 0f, float.MaxValue));
 			if (time.TotalMinutes > 0.0)
 			{
 				return TimeFormatter.Format2Minutes(time);
@@ -56,7 +56,7 @@ public class DoubleRewardManager : Singleton<DoubleRewardManager>
 	{
 		get
 		{
-			TimeSpan time = TimeSpan.FromSeconds((double)Mathf.Clamp(this.DoubleRewardTimeRemaining, 0f, float.MaxValue));
+			TimeSpan time = TimeSpan.FromSeconds((double)Mathf.Clamp(DoubleRewardTimeRemaining, 0f, float.MaxValue));
 			if (time.TotalMinutes > 0.0)
 			{
 				return TimeFormatter.Format2Minutes(time);
@@ -67,33 +67,33 @@ public class DoubleRewardManager : Singleton<DoubleRewardManager>
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 		if (Singleton<GameConfigurationManager>.Instance.HasData)
 		{
-			this.ReadConfiguration();
-			this.Initialize();
+			ReadConfiguration();
+			Initialize();
 		}
 		else
 		{
 			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
 			instance.OnHasData = (Action)Delegate.Combine(instance.OnHasData, new Action(delegate ()
 			{
-				this.ReadConfiguration();
-				this.Initialize();
+				ReadConfiguration();
+				Initialize();
 			}));
 		}
 	}
 
 	private void ReadConfiguration()
 	{
-		this.rewardTime = Singleton<GameConfigurationManager>.Instance.GetValue<int>("double_reward_duration", "seconds");
-		this.cooldownTime = Singleton<GameConfigurationManager>.Instance.GetValue<int>("double_reward_interval", "seconds");
-		this.rewardCoins = Singleton<GameConfigurationManager>.Instance.GetValue<int>("double_reward_coin_reward", "coin_reward");
+		rewardTime = Singleton<GameConfigurationManager>.Instance.GetValue<int>("double_reward_duration", "seconds");
+		cooldownTime = Singleton<GameConfigurationManager>.Instance.GetValue<int>("double_reward_interval", "seconds");
+		rewardCoins = Singleton<GameConfigurationManager>.Instance.GetValue<int>("double_reward_coin_reward", "coin_reward");
 	}
 
 	private void Initialize()
 	{
-		this.RestoreActiveReward();
+		RestoreActiveReward();
 	}
 
 	// The reward window survives leaving the level; the icon counts down the
@@ -106,30 +106,30 @@ public class DoubleRewardManager : Singleton<DoubleRewardManager>
 		}
 		int start = GameProgress.GetDoubleRewardStartTime();
 		int now = Singleton<TimeManager>.Instance.CurrentEpochTime;
-		if (start > 0 && now >= start && now < start + this.rewardTime)
+		if (start > 0 && now >= start && now < start + rewardTime)
 		{
-			this.doubleRewardEndTime = Time.realtimeSinceStartup + (float)(start + this.rewardTime - now);
+			doubleRewardEndTime = Time.realtimeSinceStartup + (float)(start + rewardTime - now);
 		}
 	}
 
 	public bool ClaimReward()
 	{
-		if (!this.CanClaimReward)
+		if (!CanClaimReward)
 		{
 			return false;
 		}
 		int now = Singleton<TimeManager>.Instance.CurrentEpochTime;
 		GameProgress.SetDoubleRewardStartTime(now);
-		GameProgress.StartDoubleRewardCooldown(this.cooldownTime);
-		this.doubleRewardEndTime = Time.realtimeSinceStartup + (float)this.rewardTime;
+		GameProgress.StartDoubleRewardCooldown(cooldownTime);
+		doubleRewardEndTime = Time.realtimeSinceStartup + (float)rewardTime;
 		if (DoubleRewardIcon.Instance != null)
 		{
 			DoubleRewardIcon.Instance.gameObject.SetActive(true);
 		}
-		if (this.OnRewardClaimed != null)
+		if (OnRewardClaimed != null)
 		{
-			this.OnRewardClaimed();
-			this.OnRewardClaimed = null;
+			OnRewardClaimed();
+			OnRewardClaimed = null;
 		}
 		return true;
 	}

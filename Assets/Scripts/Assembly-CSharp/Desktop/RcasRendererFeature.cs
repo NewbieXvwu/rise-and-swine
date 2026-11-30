@@ -15,7 +15,7 @@ using UnityEngine.Rendering.Universal;
 // orientation on every graphics API (and with MSAA), presents the sharpened
 // frame. RCAS itself only ever goes texture to texture. Drawing it straight
 // onto the screen is what once turned the frame upside down on macOS with
-// MSAA on (commit b9d80cf2).
+// MSAA on (commit 1510c0ec).
 // The UI Toolkit panels (settings, cheats) are drawn by URP after that final
 // copy and stay unsharpened.
 public class RcasRendererFeature : ScriptableRendererFeature
@@ -43,20 +43,20 @@ public class RcasRendererFeature : ScriptableRendererFeature
 		RenderPipelineManager.beginContextRendering -= RcasRendererFeature.FindLastBaseCamera;
 		RenderPipelineManager.beginContextRendering += RcasRendererFeature.FindLastBaseCamera;
 		RcasRendererFeature.Available = false;
-		if (this.m_shader == null || !this.m_shader.isSupported)
+		if (m_shader == null || !m_shader.isSupported)
 		{
 			Debug.LogError("RcasRendererFeature: Hidden/RiseAndSwine/DesktopPost is missing or unsupported; RCAS is disabled.");
 			return;
 		}
-		CoreUtils.Destroy(this.m_material);
-		this.m_material = CoreUtils.CreateEngineMaterial(this.m_shader);
-		this.m_pass = new RcasPass(this.m_material);
+		CoreUtils.Destroy(m_material);
+		m_material = CoreUtils.CreateEngineMaterial(m_shader);
+		m_pass = new RcasPass(m_material);
 		RcasRendererFeature.Available = true;
 	}
 
 	public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
 	{
-		if (!RcasRendererFeature.Enabled || this.m_pass == null)
+		if (!RcasRendererFeature.Enabled || m_pass == null)
 		{
 			return;
 		}
@@ -69,17 +69,17 @@ public class RcasRendererFeature : ScriptableRendererFeature
 		{
 			return;
 		}
-		this.m_material.SetFloat(RcasConId, RcasRendererFeature.Con);
-		renderer.EnqueuePass(this.m_pass);
+		m_material.SetFloat(RcasConId, RcasRendererFeature.Con);
+		renderer.EnqueuePass(m_pass);
 	}
 
 	protected override void Dispose(bool disposing)
 	{
 		RenderPipelineManager.beginContextRendering -= RcasRendererFeature.FindLastBaseCamera;
 		RcasRendererFeature.Available = false;
-		CoreUtils.Destroy(this.m_material);
-		this.m_material = null;
-		this.m_pass = null;
+		CoreUtils.Destroy(m_material);
+		m_material = null;
+		m_pass = null;
 	}
 
 	// The cameras URP renders in a frame are sorted by depth, and only the
@@ -106,11 +106,11 @@ public class RcasRendererFeature : ScriptableRendererFeature
 	{
 		public RcasPass(Material material)
 		{
-			this.m_material = material;
-			base.renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
+			m_material = material;
+			renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
 			// The camera colour must be a texture RCAS can read, not the screen.
-			base.requiresIntermediateTexture = true;
-			base.profilingSampler = new ProfilingSampler("RS RCAS");
+			requiresIntermediateTexture = true;
+			profilingSampler = new ProfilingSampler("RS RCAS");
 		}
 
 		public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
@@ -128,10 +128,10 @@ public class RcasRendererFeature : ScriptableRendererFeature
 			desc.depthBufferBits = DepthBits.None;
 			desc.filterMode = FilterMode.Point;
 			TextureHandle destination = renderGraph.CreateTexture(desc);
-			using (IRasterRenderGraphBuilder builder = renderGraph.AddRasterRenderPass<PassData>("RS RCAS", out PassData passData, base.profilingSampler))
+			using (IRasterRenderGraphBuilder builder = renderGraph.AddRasterRenderPass<PassData>("RS RCAS", out PassData passData, profilingSampler))
 			{
 				passData.source = source;
-				passData.material = this.m_material;
+				passData.material = m_material;
 				builder.UseTexture(source, AccessFlags.Read);
 				builder.SetRenderAttachment(destination, 0, AccessFlags.Write);
 				builder.SetRenderFunc(static (PassData data, RasterGraphContext context) =>

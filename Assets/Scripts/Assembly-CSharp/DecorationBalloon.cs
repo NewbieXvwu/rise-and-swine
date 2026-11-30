@@ -6,24 +6,24 @@ public class DecorationBalloon : WPFMonoBehaviour
 {
 	private void Start()
 	{
-		this.m_rope = base.gameObject.AddComponent<RopeVisualization>();
-		this.m_rope.m_stringMaterial = this.m_stringMaterial;
-		this.m_rope.m_pos1Anchor = Vector3.down * 0.5f + 1.1f * Vector3.forward;
-		if (this.m_anchor == null)
+		m_rope = gameObject.AddComponent<RopeVisualization>();
+		m_rope.m_stringMaterial = m_stringMaterial;
+		m_rope.m_pos1Anchor = Vector3.down * 0.5f + 1.1f * Vector3.forward;
+		if (m_anchor == null)
 		{
-			this.m_anchor = new GameObject("Anchor")
+			m_anchor = new GameObject("Anchor")
 			{
-				transform = 
+				transform =
 				{
-					parent = base.transform,
+					parent = transform,
 					localPosition = Vector3.down * 2.5f
 				}
 			}.transform;
 		}
-		this.m_rope.m_pos2Transform = this.m_anchor;
-		Vector3 pos2Anchor = this.m_anchor.transform.InverseTransformPoint(base.transform.position);
+		m_rope.m_pos2Transform = m_anchor;
+		Vector3 pos2Anchor = m_anchor.transform.InverseTransformPoint(transform.position);
 		pos2Anchor.y = 0f;
-		this.m_rope.m_pos2Anchor = pos2Anchor;
+		m_rope.m_pos2Anchor = pos2Anchor;
 	}
 
 	private void Update()
@@ -50,9 +50,9 @@ public class DecorationBalloon : WPFMonoBehaviour
 		Ray ray = WPFMonoBehaviour.mainCamera.ScreenPointToRay(position);
 		int layerMask = 1 << LayerMask.NameToLayer("Default");
 		RaycastHit raycastHit;
-		if (GamePhysics.Raycast(ray, out raycastHit, 3.40282347E+38f, layerMask) && raycastHit.transform == base.transform)
+		if (GamePhysics.Raycast(ray, out raycastHit, 3.40282347E+38f, layerMask) && raycastHit.transform == transform)
 		{
-			this.Pop();
+			Pop();
 		}
 	}
 
@@ -61,11 +61,11 @@ public class DecorationBalloon : WPFMonoBehaviour
 	{
 		AudioSource balloonPop = WPFMonoBehaviour.gameData.commonAudioCollection.balloonPop;
 		Singleton<AudioManager>.Instance.SpawnOneShotEffect(balloonPop, WPFMonoBehaviour.hudCamera.transform);
-		ParticleSystem component = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_ballonParticles).GetComponent<ParticleSystem>();
-		component.transform.position = base.transform.position;
-		LayerHelper.SetLayer(component.gameObject, base.gameObject.layer, true);
+		ParticleSystem component = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_ballonParticles).GetComponent<ParticleSystem>();
+		component.transform.position = transform.position;
+		LayerHelper.SetLayer(component.gameObject, gameObject.layer, true);
 		component.Play();
-		UnityEngine.Object.Destroy(base.gameObject);
+		Destroy(gameObject);
 	}
 
 	[SerializeField]

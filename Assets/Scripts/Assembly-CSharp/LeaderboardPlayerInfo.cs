@@ -8,20 +8,20 @@ public class LeaderboardPlayerInfo : MonoBehaviour
 	{
 		get
 		{
-			return (this.replayEntries != null) ? this.replayEntries.Count : 0;
+			return (replayEntries != null) ? replayEntries.Count : 0;
 		}
 	}
 
 	private void Init()
 	{
-		if (this.isInit)
+		if (isInit)
 		{
 			return;
 		}
 		Transform transform = base.transform.Find("RankScore/RankLabel");
 		if (transform != null)
 		{
-			this.rankLabel = transform.GetComponentsInChildren<TextMesh>();
+			rankLabel = transform.GetComponentsInChildren<TextMesh>();
 		}
 		string[] array = new string[]
 		{
@@ -30,76 +30,76 @@ public class LeaderboardPlayerInfo : MonoBehaviour
 			"3",
 			"x"
 		};
-		this.rankBackgrounds = new MeshRenderer[4];
-		for (int i = 0; i < this.rankBackgrounds.Length; i++)
+		rankBackgrounds = new MeshRenderer[4];
+		for (int i = 0; i < rankBackgrounds.Length; i++)
 		{
 			transform = base.transform.Find("RankScore/RankIcons/" + array[i]);
 			if (transform != null)
 			{
-				this.rankBackgrounds[i] = transform.GetComponent<MeshRenderer>();
+				rankBackgrounds[i] = transform.GetComponent<MeshRenderer>();
 			}
 		}
 		transform = base.transform.Find("RankScore/ScorePanel/ScoreLabel");
 		if (transform != null)
 		{
-			this.scoreLabel = transform.GetComponentsInChildren<TextMesh>();
+			scoreLabel = transform.GetComponentsInChildren<TextMesh>();
 		}
 		transform = base.transform.Find("RankScore/Reward/CoinPrize/Amount");
 		if (transform != null)
 		{
-			this.coinRewardLabel = transform.GetComponentsInChildren<TextMesh>();
+			coinRewardLabel = transform.GetComponentsInChildren<TextMesh>();
 		}
-		this.rewardCrateContainer = base.transform.Find("RankScore/Reward/CratePrize");
-		this.trophies = base.transform.Find("Trophies");
-		if (this.trophies != null)
+		rewardCrateContainer = base.transform.Find("RankScore/Reward/CratePrize");
+		trophies = base.transform.Find("Trophies");
+		if (trophies != null)
 		{
-			transform = this.trophies.Find("CoinsWonPanel/CoinsLabel");
+			transform = trophies.Find("CoinsWonPanel/CoinsLabel");
 			if (transform != null)
 			{
-				this.totalCoinsWonLabel = transform.GetComponentsInChildren<TextMesh>();
+				totalCoinsWonLabel = transform.GetComponentsInChildren<TextMesh>();
 			}
-			transform = this.trophies.Find("RankPanel/RankLabel");
+			transform = trophies.Find("RankPanel/RankLabel");
 			if (transform != null)
 			{
-				this.highestRankLabel = transform.GetComponentsInChildren<TextMesh>();
+				highestRankLabel = transform.GetComponentsInChildren<TextMesh>();
 			}
-			this.trophyIcons = new Transform[3];
-			this.trophyAmountLabels = new List<TextMesh[]>();
+			trophyIcons = new Transform[3];
+			trophyAmountLabels = new List<TextMesh[]>();
 			for (int j = 1; j <= 3; j++)
 			{
-				transform = this.trophies.Find(string.Format("Trophies/{0}", j));
+				transform = trophies.Find(string.Format("Trophies/{0}", j));
 				if (transform != null)
 				{
-					this.trophyIcons[j - 1] = transform;
+					trophyIcons[j - 1] = transform;
 				}
-				transform = this.trophies.Find(string.Format("Trophies/{0}Amount", j));
+				transform = trophies.Find(string.Format("Trophies/{0}Amount", j));
 				if (transform != null)
 				{
-					this.trophyAmountLabels.Add(transform.GetComponentsInChildren<TextMesh>());
+					trophyAmountLabels.Add(transform.GetComponentsInChildren<TextMesh>());
 				}
 			}
 		}
-		this.scroller = base.GetComponent<VerticalScroller>();
-		this.isInit = true;
+		scroller = GetComponent<VerticalScroller>();
+		isInit = true;
 	}
 
 	public void SetRankScoreInfo(int rank, int score, bool isLocalPlayer = false)
 	{
-		this.Init();
-		this.trophies.gameObject.SetActive(isLocalPlayer);
-		this.scroller.SetLowerPadding((!isLocalPlayer) ? -5.5f : 2f);
-		TextMeshHelper.UpdateTextMeshes(this.rankLabel, (rank > 0) ? rank.ToString() : "-", false);
-		TextMeshHelper.UpdateTextMeshes(this.scoreLabel, (score > 0) ? string.Format("{0:n0}", score) : "-", false);
-		for (int i = 0; i < this.rankBackgrounds.Length; i++)
+		Init();
+		trophies.gameObject.SetActive(isLocalPlayer);
+		scroller.SetLowerPadding((!isLocalPlayer) ? -5.5f : 2f);
+		TextMeshHelper.UpdateTextMeshes(rankLabel, (rank > 0) ? rank.ToString() : "-", false);
+		TextMeshHelper.UpdateTextMeshes(scoreLabel, (score > 0) ? string.Format("{0:n0}", score) : "-", false);
+		for (int i = 0; i < rankBackgrounds.Length; i++)
 		{
-			if (this.rankBackgrounds[i] != null)
+			if (rankBackgrounds[i] != null)
 			{
-				this.rankBackgrounds[i].enabled = (i + 1 == rank || (i == 3 && (rank > 3 || rank == 0)));
+				rankBackgrounds[i].enabled = (i + 1 == rank || (i == 3 && (rank > 3 || rank == 0)));
 			}
 		}
 		if (isLocalPlayer)
 		{
-			this.UpdatePlayerStats();
+			UpdatePlayerStats();
 		}
 	}
 
@@ -126,49 +126,49 @@ public class LeaderboardPlayerInfo : MonoBehaviour
 			{
 				num = GameProgress.GetInt("cake_race_gold_trophies_won", 0, GameProgress.Location.Local, null);
 			}
-			this.trophyIcons[i].gameObject.SetActive(num > 0);
-			TextMeshHelper.UpdateTextMeshes(this.trophyAmountLabels[i], (num <= 0) ? string.Empty : num.ToString(), false);
+			trophyIcons[i].gameObject.SetActive(num > 0);
+			TextMeshHelper.UpdateTextMeshes(trophyAmountLabels[i], (num <= 0) ? string.Empty : num.ToString(), false);
 		}
 		int @int = GameProgress.GetInt("cake_race_coins_won", 0, GameProgress.Location.Local, null);
-		TextMeshHelper.UpdateTextMeshes(this.totalCoinsWonLabel, string.Format("[snout] {0}", @int), false);
-		TextMeshSpriteIcons.EnsureSpriteIcon(this.totalCoinsWonLabel);
+		TextMeshHelper.UpdateTextMeshes(totalCoinsWonLabel, string.Format("[snout] {0}", @int), false);
+		TextMeshSpriteIcons.EnsureSpriteIcon(totalCoinsWonLabel);
 		int int2 = GameProgress.GetInt("cake_race_highest_rank", 0, GameProgress.Location.Local, null);
-		TextMeshHelper.UpdateTextMeshes(this.highestRankLabel, (int2 <= 0) ? "-" : int2.ToString(), false);
+		TextMeshHelper.UpdateTextMeshes(highestRankLabel, (int2 <= 0) ? "-" : int2.ToString(), false);
 	}
 
 	public void SetRewards(LootCrateType crateType, int snoutCoins)
 	{
-		TextMeshHelper.UpdateTextMeshes(this.coinRewardLabel, snoutCoins.ToString(), false);
-		for (int i = 0; i < this.rewardCrateContainer.childCount; i++)
+		TextMeshHelper.UpdateTextMeshes(coinRewardLabel, snoutCoins.ToString(), false);
+		for (int i = 0; i < rewardCrateContainer.childCount; i++)
 		{
-			Transform child = this.rewardCrateContainer.GetChild(i);
+			Transform child = rewardCrateContainer.GetChild(i);
 			child.gameObject.SetActive(child.name.Equals(crateType.ToString()));
 		}
 	}
 
 	public void AddCakeRaceReplayEntry(int index, CakeRaceReplayEntry entry)
 	{
-		if (this.replayEntries == null)
+		if (replayEntries == null)
 		{
-			this.replayEntries = new Dictionary<int, CakeRaceReplayEntry>();
+			replayEntries = new Dictionary<int, CakeRaceReplayEntry>();
 		}
-		if (!this.replayEntries.ContainsKey(index))
+		if (!replayEntries.ContainsKey(index))
 		{
-			this.replayEntries.Add(index, entry);
+			replayEntries.Add(index, entry);
 		}
 	}
 
 	public void UpdateReplayEntry(int index, CakeRaceReplay replay)
 	{
-		if (this.replayEntries != null && this.replayEntries.ContainsKey(index) && this.replayEntries[index] != null)
+		if (replayEntries != null && replayEntries.ContainsKey(index) && replayEntries[index] != null)
 		{
 			if (replay == null || !replay.IsValid)
 			{
-				this.replayEntries[index].SetInfo(index, 0, 0, false);
+				replayEntries[index].SetInfo(index, 0, 0, false);
 			}
 			else
 			{
-				this.replayEntries[index].SetInfo(index, replay);
+				replayEntries[index].SetInfo(index, replay);
 			}
 		}
 	}

@@ -8,7 +8,7 @@ public class PredefinedRewards : Singleton<PredefinedRewards>
 	{
 		get
 		{
-			return this.initialized;
+			return initialized;
 		}
 	}
 
@@ -16,7 +16,7 @@ public class PredefinedRewards : Singleton<PredefinedRewards>
 	{
 		get
 		{
-			return this.RewardsGiven >= this.rewardsAmount;
+			return RewardsGiven >= rewardsAmount;
 		}
 	}
 
@@ -46,53 +46,53 @@ public class PredefinedRewards : Singleton<PredefinedRewards>
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 		if (Singleton<GameConfigurationManager>.Instance.HasData)
 		{
-			this.Initialize();
+			Initialize();
 		}
 		else
 		{
 			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData = (Action)Delegate.Combine(instance.OnHasData, new Action(this.Initialize));
+			instance.OnHasData = (Action)Delegate.Combine(instance.OnHasData, new Action(Initialize));
 		}
 	}
 
 	private void Initialize()
 	{
-		this.rewards = new List<BasePart.PartType>();
+		rewards = new List<BasePart.PartType>();
 		Dictionary<string, string> values = Singleton<GameConfigurationManager>.Instance.GetValues("first_predefined_reward");
 		Dictionary<string, string> values2 = Singleton<GameConfigurationManager>.Instance.GetValues("predefined_rewards");
 		if (values.ContainsKey("reward"))
 		{
 			object obj;
-			if (!this.TryParse(typeof(BasePart.PartType), values["reward"], out obj))
+			if (!TryParse(typeof(BasePart.PartType), values["reward"], out obj))
 			{
 				return;
 			}
-			this.firstReward = (BasePart.PartType)obj;
+			firstReward = (BasePart.PartType)obj;
 		}
-		if (values2.ContainsKey("amount") && int.TryParse(values2["amount"], out this.rewardsAmount))
+		if (values2.ContainsKey("amount") && int.TryParse(values2["amount"], out rewardsAmount))
 		{
-			for (int i = 0; i < this.rewardsAmount; i++)
+			for (int i = 0; i < rewardsAmount; i++)
 			{
 				if (!values2.ContainsKey("reward_" + i.ToString()))
 				{
 					return;
 				}
 				object obj2;
-				if (!this.TryParse(typeof(BasePart.PartType), values2["reward_" + i.ToString()], out obj2))
+				if (!TryParse(typeof(BasePart.PartType), values2["reward_" + i.ToString()], out obj2))
 				{
 					return;
 				}
 				BasePart.PartType type = (BasePart.PartType)obj2;
-				if (!this.GetRewardGiven(type))
+				if (!GetRewardGiven(type))
 				{
-					this.rewards.Add((BasePart.PartType)obj2);
+					rewards.Add((BasePart.PartType)obj2);
 				}
 			}
 		}
-		this.initialized = true;
+		initialized = true;
 	}
 
 	private bool TryParse(Type type, string value, out object target)
@@ -115,18 +115,18 @@ public class PredefinedRewards : Singleton<PredefinedRewards>
 	public bool GetReward(BasePart.PartTier tier, out BasePart part)
 	{
 		part = null;
-		if (this.rewards != null && this.rewards.Count > 0)
+		if (rewards != null && rewards.Count > 0)
 		{
-			int num = UnityEngine.Random.Range(0, this.rewards.Count);
+			int num = UnityEngine.Random.Range(0, rewards.Count);
 			int num2 = num;
 			do
 			{
 				num++;
-				if (num >= this.rewards.Count)
+				if (num >= rewards.Count)
 				{
 					num = 0;
 				}
-				BasePart.PartType type = (!this.FirstRewardGiven) ? this.firstReward : this.rewards[num];
+				BasePart.PartType type = (!FirstRewardGiven) ? firstReward : rewards[num];
 				List<BasePart> customParts = CustomizationManager.GetCustomParts(type, tier, true);
 				if (customParts.Count > 0)
 				{
@@ -142,13 +142,13 @@ public class PredefinedRewards : Singleton<PredefinedRewards>
 						if (customParts[num3].craftable)
 						{
 							part = customParts[num3];
-							if (this.FirstRewardGiven)
+							if (FirstRewardGiven)
 							{
-								this.SetRewardGiven(type, true);
+								SetRewardGiven(type, true);
 							}
 							else
 							{
-								this.FirstRewardGiven = true;
+								FirstRewardGiven = true;
 							}
 							num = num2;
 							num3 = num4;
@@ -179,13 +179,13 @@ public class PredefinedRewards : Singleton<PredefinedRewards>
 
 	private void SetRewardGiven(BasePart.PartType type, bool given)
 	{
-		if (given && this.rewards.Contains(type))
+		if (given && rewards.Contains(type))
 		{
-			this.rewards.Remove(type);
+			rewards.Remove(type);
 		}
 		if (given)
 		{
-			this.RewardsGiven++;
+			RewardsGiven++;
 		}
 		GameProgress.SetBool("Pre_RewardGiven_" + type.ToString(), given, GameProgress.Location.Local);
 	}

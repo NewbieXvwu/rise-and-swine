@@ -9,7 +9,7 @@ public class DailyChallenge : Singleton<DailyChallenge>
 	{
 		get
 		{
-			if (this.initialized)
+			if (initialized)
 			{
 				return new TimeSpan(0, 0, 0, Mathf.RoundToInt(Singleton<TimeManager>.Instance.TimeLeft("daily_challenge_timer")));
 			}
@@ -21,7 +21,7 @@ public class DailyChallenge : Singleton<DailyChallenge>
 	{
 		get
 		{
-			return (this.dailyChallenges != null) ? this.dailyChallenges.Length : 0;
+			return (dailyChallenges != null) ? dailyChallenges.Length : 0;
 		}
 	}
 
@@ -29,7 +29,7 @@ public class DailyChallenge : Singleton<DailyChallenge>
 	{
 		get
 		{
-			return this.dailyChallenges;
+			return dailyChallenges;
 		}
 	}
 
@@ -37,7 +37,7 @@ public class DailyChallenge : Singleton<DailyChallenge>
 	{
 		get
 		{
-			return this.dailyChallenges != null;
+			return dailyChallenges != null;
 		}
 	}
 
@@ -45,7 +45,7 @@ public class DailyChallenge : Singleton<DailyChallenge>
 	{
 		get
 		{
-			return this.initialized;
+			return initialized;
 		}
 	}
 
@@ -53,14 +53,14 @@ public class DailyChallenge : Singleton<DailyChallenge>
 	{
 		get
 		{
-			if (!this.HasChallenge)
+			if (!HasChallenge)
 			{
 				return 0;
 			}
 			int num = 0;
-			for (int i = 0; i < this.dailyChallenges.Length; i++)
+			for (int i = 0; i < dailyChallenges.Length; i++)
 			{
-				if (!this.dailyChallenges[i].collected)
+				if (!dailyChallenges[i].collected)
 				{
 					num++;
 				}
@@ -83,17 +83,17 @@ public class DailyChallenge : Singleton<DailyChallenge>
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
-		this.dailyChallengeProgram = new DailyChallengeProgram();
-		base.StartCoroutine(this.WaitFor(new Func<bool>(this.CanInitialize), new Action(this.Initialize)));
-		EventManager.Connect(new EventManager.OnEvent<GameLevelLoaded>(this.OnLevelLoaded));
-		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(this.OnPlayerChanged));
+		SetAsPersistant();
+		dailyChallengeProgram = new DailyChallengeProgram();
+		StartCoroutine(WaitFor(new Func<bool>(CanInitialize), new Action(Initialize)));
+		EventManager.Connect(new EventManager.OnEvent<GameLevelLoaded>(OnLevelLoaded));
+		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<GameLevelLoaded>(this.OnLevelLoaded));
-		EventManager.Disconnect(new EventManager.OnEvent<PlayerChangedEvent>(this.OnPlayerChanged));
+		EventManager.Disconnect(new EventManager.OnEvent<GameLevelLoaded>(OnLevelLoaded));
+		EventManager.Disconnect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 	}
 
 	private void OnLevelLoaded(GameLevelLoaded data)
@@ -102,24 +102,24 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		if (levelManager != null && levelManager.CurrentGameMode is BaseGameMode && !levelManager.m_sandbox && !levelManager.m_raceLevel)
 		{
 			int index = 0;
-			if (this.IsDailyChallenge(data.episodeIndex, data.levelIndex, out index) && !this.dailyChallenges[index].collected)
+			if (IsDailyChallenge(data.episodeIndex, data.levelIndex, out index) && !dailyChallenges[index].collected)
 			{
-				DailyLevel daily = Singleton<GameManager>.instance.gameData.m_dailyChallengeData.GetDaily(this.dailyChallenges[index].DailyKey);
+				DailyLevel daily = Singleton<GameManager>.instance.gameData.m_dailyChallengeData.GetDaily(dailyChallenges[index].DailyKey);
 				Vector3 position;
-				if (daily != null && daily.GetPosition(this.dailyChallenges[index].positionIndex, out position))
+				if (daily != null && daily.GetPosition(dailyChallenges[index].positionIndex, out position))
 				{
-					GameObject gameObject = WPFMonoBehaviour.gameData.m_lootCrates[(int)this.TodaysLootCrate(index)];
-					GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(gameObject, position, Quaternion.identity);
+					GameObject gameObject = WPFMonoBehaviour.gameData.m_lootCrates[(int)TodaysLootCrate(index)];
+					GameObject gameObject2 = Instantiate<GameObject>(gameObject, position, Quaternion.identity);
 					LootCrate component = gameObject2.GetComponent<LootCrate>();
 					LootCrate lootCrate = component;
-					lootCrate.OnCollect = (Action)Delegate.Combine(lootCrate.OnCollect, new Action(delegate()
+					lootCrate.OnCollect = (Action)Delegate.Combine(lootCrate.OnCollect, new Action(delegate ()
 					{
-						this.OnDailyRewardCollected(index);
+						OnDailyRewardCollected(index);
 					}));
 					LootCrate lootCrate2 = component;
-					lootCrate2.RewardExperience = (Func<int>)Delegate.Combine(lootCrate2.RewardExperience, new Func<int>(this.RewardExperience));
-					component.SetAnalyticData(index, this.dailyChallenges[index].adRevealed);
-					this.dailyChallenges[index].revealed = true;
+					lootCrate2.RewardExperience = (Func<int>)Delegate.Combine(lootCrate2.RewardExperience, new Func<int>(RewardExperience));
+					component.SetAnalyticData(index, dailyChallenges[index].adRevealed);
+					dailyChallenges[index].revealed = true;
 					UnityEngine.Debug.LogWarning("Instantiated " + gameObject.name + " at position " + position.ToString());
 				}
 			}
@@ -128,12 +128,12 @@ public class DailyChallenge : Singleton<DailyChallenge>
 
 	private void OnPlayerChanged(PlayerChangedEvent data)
 	{
-		if (!this.initialized)
+		if (!initialized)
 		{
 			return;
 		}
-		this.initialized = false;
-		base.StartCoroutine(this.WaitFor(new Func<bool>(this.CanInitialize), new Action(this.Initialize)));
+		initialized = false;
+		StartCoroutine(WaitFor(new Func<bool>(CanInitialize), new Action(Initialize)));
 	}
 
 	private bool CanInitialize()
@@ -145,36 +145,36 @@ public class DailyChallenge : Singleton<DailyChallenge>
 			return false;
 		}
 #endif
-		return LootCrateRewards.Initialized && Singleton<TimeManager>.Instance.Initialized && Singleton<GameConfigurationManager>.Instance.HasData && this.dailyChallengeProgram.Initialized && Singleton<PredefinedRewards>.Instance && Singleton<PredefinedRewards>.Instance.Initialized;
+		return LootCrateRewards.Initialized && Singleton<TimeManager>.Instance.Initialized && Singleton<GameConfigurationManager>.Instance.HasData && dailyChallengeProgram.Initialized && Singleton<PredefinedRewards>.Instance && Singleton<PredefinedRewards>.Instance.Initialized;
 	}
 
 	private void Initialize()
 	{
-		if (this.initialized)
+		if (initialized)
 		{
 			return;
 		}
 		Dictionary<string, string> values = Singleton<GameConfigurationManager>.Instance.GetValues("daily_challenge");
 		if (values != null)
 		{
-			this.challengeConfigs = new ChallengeConfigs(values);
+			challengeConfigs = new ChallengeConfigs(values);
 		}
 		if (Singleton<TimeManager>.Instance.HasTimer("daily_challenge_timer"))
 		{
-			Singleton<TimeManager>.Instance.Subscribe("daily_challenge_timer", new OnTimedOut(this.OnDailyRewardEnded));
-			this.dailyChallenges = this.LoadDailyChallenges();
+			Singleton<TimeManager>.Instance.Subscribe("daily_challenge_timer", new OnTimedOut(OnDailyRewardEnded));
+			dailyChallenges = LoadDailyChallenges();
 		}
 		else
 		{
-			this.CreateNewChallenges();
+			CreateNewChallenges();
 		}
-		this.initialized = true;
-		if (this.OnInitialize != null)
+		initialized = true;
+		if (OnInitialize != null)
 		{
-			this.OnInitialize();
-			this.OnInitialize = null;
+			OnInitialize();
+			OnInitialize = null;
 		}
-		base.StartCoroutine(this.WaitForTimeManager());
+		StartCoroutine(WaitForTimeManager());
 	}
 
 	private IEnumerator WaitForTimeManager()
@@ -185,50 +185,50 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		}
 		if (Singleton<TimeManager>.Instance.Initialized)
 		{
-			this.AddNotifications();
+			AddNotifications();
 		}
 		else
 		{
-			Singleton<TimeManager>.Instance.OnInitialize += this.AddNotifications;
+			Singleton<TimeManager>.Instance.OnInitialize += AddNotifications;
 		}
 		yield break;
 	}
 
 	private void AddNotifications()
 	{
-		Singleton<TimeManager>.Instance.OnInitialize -= this.AddNotifications;
+		Singleton<TimeManager>.Instance.OnInitialize -= AddNotifications;
 	}
 
 	private void OnDailyRewardEnded(int secondsAgo)
 	{
-		this.CreateNewChallenges();
-		if (this.OnDailyChallengeChanged != null)
+		CreateNewChallenges();
+		if (OnDailyChallengeChanged != null)
 		{
-			this.OnDailyChallengeChanged();
+			OnDailyChallengeChanged();
 		}
 	}
 
 	private void OnDailyRewardCollected(int index)
 	{
-		if (this.dailyChallenges == null || index < 0 || index >= this.dailyChallenges.Length)
+		if (dailyChallenges == null || index < 0 || index >= dailyChallenges.Length)
 		{
 			return;
 		}
-		if (!this.FirstChallengeCollected && index == 0)
+		if (!FirstChallengeCollected && index == 0)
 		{
-			this.FirstChallengeCollected = true;
+			FirstChallengeCollected = true;
 		}
-		this.dailyChallenges[index].collected = true;
-		this.SaveDailyChallenge(this.dailyChallenges[index], index);
+		dailyChallenges[index].collected = true;
+		SaveDailyChallenge(dailyChallenges[index], index);
 	}
 
 	private int RewardExperience()
 	{
 		ResourceBar.Instance.ShowItem(ResourceBar.Item.PlayerProgress, true, true);
 		int num = 0;
-		for (int i = 0; i < this.dailyChallenges.Length; i++)
+		for (int i = 0; i < dailyChallenges.Length; i++)
 		{
-			if (this.dailyChallenges[i].collected)
+			if (dailyChallenges[i].collected)
 			{
 				num++;
 			}
@@ -247,18 +247,18 @@ public class DailyChallenge : Singleton<DailyChallenge>
 
 	private void CreateNewChallenges()
 	{
-		this.dailyChallenges = new ChallengeInfo[3];
+		dailyChallenges = new ChallengeInfo[3];
 		for (int i = 0; i < 3; i++)
 		{
-			this.dailyChallenges[i] = DailyChallenge.ChallengeInfo.Empty;
+			dailyChallenges[i] = DailyChallenge.ChallengeInfo.Empty;
 		}
 		var random = new GameplayRandom(UnityEngine.Random.Range(0, int.MaxValue));
 		for (int j = 0; j < 3; j++)
 		{
-			this.dailyChallenges[j] = this.CreateNewChallenge(this.TodaysLootCrate(j), 0, random);
+			dailyChallenges[j] = CreateNewChallenge(TodaysLootCrate(j), 0, random);
 		}
-		this.SaveDailyChallenges(this.dailyChallenges);
-		this.CreateNewTimer();
+		SaveDailyChallenges(dailyChallenges);
+		CreateNewTimer();
 	}
 
 	private ChallengeInfo CreateNewChallenge(LootCrateType type, int tryCount, GameplayRandom random)
@@ -268,18 +268,18 @@ public class DailyChallenge : Singleton<DailyChallenge>
 			return default(ChallengeInfo);
 		}
 		float num = random.Range(0f, 100f);
-		float unlockLevelChance = this.challengeConfigs.GetUnlockLevelChance(type);
-		float num2 = unlockLevelChance + this.challengeConfigs.GetLockedLevelChance1(type);
-		float num3 = num2 + this.challengeConfigs.GetLockedLevelChance2(type);
-		float num4 = num3 + this.challengeConfigs.GetUnlockedJokerLevelChance(type);
-		float num5 = num4 + this.challengeConfigs.GetLockedJokerLevelChanche(type);
+		float unlockLevelChance = challengeConfigs.GetUnlockLevelChance(type);
+		float num2 = unlockLevelChance + challengeConfigs.GetLockedLevelChance1(type);
+		float num3 = num2 + challengeConfigs.GetLockedLevelChance2(type);
+		float num4 = num3 + challengeConfigs.GetUnlockedJokerLevelChance(type);
+		float num5 = num4 + challengeConfigs.GetLockedJokerLevelChanche(type);
 		List<ChallengeInfo> list;
 		List<ChallengeInfo> list2;
 		List<ChallengeInfo> list3;
 		List<ChallengeInfo> list4;
 		List<ChallengeInfo> list5;
-		this.GetPossibleLevels(type, out list, out list2, out list3, out list4, out list5);
-        ChallengeInfo challengeInfo;
+		GetPossibleLevels(type, out list, out list2, out list3, out list4, out list5);
+		ChallengeInfo challengeInfo;
 		if (num < unlockLevelChance && list.Count > 0)
 		{
 			challengeInfo = list[random.Range(0, list.Count)];
@@ -314,11 +314,11 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		}
 		else
 		{
-			challengeInfo = this.CreateNewChallenge(type, tryCount + 1, random);
+			challengeInfo = CreateNewChallenge(type, tryCount + 1, random);
 		}
-		if (this.IsDailyChallenge(challengeInfo) && !string.IsNullOrEmpty(challengeInfo.levelName))
+		if (IsDailyChallenge(challengeInfo) && !string.IsNullOrEmpty(challengeInfo.levelName))
 		{
-			challengeInfo = this.CreateNewChallenge(type, tryCount, random);
+			challengeInfo = CreateNewChallenge(type, tryCount, random);
 		}
 		DailyLevel daily = Singleton<GameManager>.instance.gameData.m_dailyChallengeData.GetDaily(challengeInfo.DailyKey);
 		if (daily != null)
@@ -341,19 +341,19 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			Singleton<TimeManager>.Instance.RemoveTimer("daily_challenge_timer");
 		}
-		Singleton<TimeManager>.Instance.CreateTimer("daily_challenge_timer", time, new OnTimedOut(this.OnDailyRewardEnded));
+		Singleton<TimeManager>.Instance.CreateTimer("daily_challenge_timer", time, new OnTimedOut(OnDailyRewardEnded));
 	}
 
 	private void GetPossibleLevels(LootCrateType type, out List<ChallengeInfo> unlockedLevels, out List<ChallengeInfo> lockedLevels1, out List<ChallengeInfo> lockedLevels2, out List<ChallengeInfo> unlockedJokerLevels, out List<ChallengeInfo> lockedJokerLevels)
 	{
-		int num = this.challengeConfigs.MaxUnlockDistance1(type);
-		int num2 = this.challengeConfigs.MaxUnlockDistance2(type);
+		int num = challengeConfigs.MaxUnlockDistance1(type);
+		int num2 = challengeConfigs.MaxUnlockDistance2(type);
 		unlockedLevels = new List<ChallengeInfo>();
 		lockedLevels1 = new List<ChallengeInfo>();
 		lockedLevels2 = new List<ChallengeInfo>();
 		unlockedJokerLevels = new List<ChallengeInfo>();
 		lockedJokerLevels = new List<ChallengeInfo>();
-		if (!this.FirstChallengeCollected && !this.IsDailyChallenge(0, 0, 0))
+		if (!FirstChallengeCollected && !IsDailyChallenge(0, 0, 0))
 		{
 			unlockedLevels.Add(new ChallengeInfo(LevelInfo.GetLevelNames(0)[0], 0, 0));
 			return;
@@ -402,7 +402,7 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			date = Singleton<TimeManager>.Instance.CurrentTime;
 		}
-		return (!this.overrideLoot) ? this.dailyChallengeProgram.GetLootCrateType(date, index) : this.lootCrate;
+		return (!overrideLoot) ? dailyChallengeProgram.GetLootCrateType(date, index) : lootCrate;
 	}
 
 	public LootCrateType TomorrowsLootCrate(int index)
@@ -412,19 +412,19 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			dateTime = Singleton<TimeManager>.Instance.CurrentTime;
 		}
-		return this.dailyChallengeProgram.GetLootCrateType(dateTime.AddDays(1.0), index);
+		return dailyChallengeProgram.GetLootCrateType(dateTime.AddDays(1.0), index);
 	}
 
 	public bool DailyChallengeCollected(int index)
 	{
-		return this.dailyChallenges[index].collected;
+		return dailyChallenges[index].collected;
 	}
 
 	public bool AllLocationsRevealed()
 	{
-		for (int i = 0; i < this.dailyChallenges.Length; i++)
+		for (int i = 0; i < dailyChallenges.Length; i++)
 		{
-			if (!this.dailyChallenges[i].revealed)
+			if (!dailyChallenges[i].revealed)
 			{
 				return false;
 			}
@@ -434,38 +434,38 @@ public class DailyChallenge : Singleton<DailyChallenge>
 
 	public bool IsLocationRevealed(int index)
 	{
-		return this.dailyChallenges[index].revealed;
+		return dailyChallenges[index].revealed;
 	}
 
 	public void SetLocationsRevealed()
 	{
-		for (int i = 0; i < this.dailyChallenges.Length; i++)
+		for (int i = 0; i < dailyChallenges.Length; i++)
 		{
-			this.SetLocationRevealed(i);
+			SetLocationRevealed(i);
 		}
 	}
 
 	public void SetLocationRevealed(int index)
 	{
-		this.dailyChallenges[index].revealed = true;
-		this.SaveDailyChallenge(this.dailyChallenges[index], index);
+		dailyChallenges[index].revealed = true;
+		SaveDailyChallenge(dailyChallenges[index], index);
 	}
 
 	public void SetLocationAdRevealed(int index)
 	{
-		this.dailyChallenges[index].adRevealed = true;
-		this.SaveDailyChallenge(this.dailyChallenges[index], index);
+		dailyChallenges[index].adRevealed = true;
+		SaveDailyChallenge(dailyChallenges[index], index);
 	}
 
 	public bool IsDailyChallenge(ChallengeInfo info)
 	{
-		if (this.dailyChallenges == null)
+		if (dailyChallenges == null)
 		{
 			return false;
 		}
-		for (int i = 0; i < this.dailyChallenges.Length; i++)
+		for (int i = 0; i < dailyChallenges.Length; i++)
 		{
-			if (this.dailyChallenges[i].Equals(info))
+			if (dailyChallenges[i].Equals(info))
 			{
 				return true;
 			}
@@ -475,13 +475,13 @@ public class DailyChallenge : Singleton<DailyChallenge>
 
 	public bool IsDailyChallenge(int epIndex, int lvlIndex, int posIndex)
 	{
-		if (this.dailyChallenges == null)
+		if (dailyChallenges == null)
 		{
 			return false;
 		}
-		for (int i = 0; i < this.dailyChallenges.Length; i++)
+		for (int i = 0; i < dailyChallenges.Length; i++)
 		{
-			if (this.dailyChallenges[i].episodeIndex == epIndex && this.dailyChallenges[i].levelIndex == lvlIndex && this.dailyChallenges[i].positionIndex == posIndex)
+			if (dailyChallenges[i].episodeIndex == epIndex && dailyChallenges[i].levelIndex == lvlIndex && dailyChallenges[i].positionIndex == posIndex)
 			{
 				return true;
 			}
@@ -492,13 +492,13 @@ public class DailyChallenge : Singleton<DailyChallenge>
 	public bool IsDailyChallenge(string levelName, out int index)
 	{
 		index = -1;
-		if (this.dailyChallenges == null)
+		if (dailyChallenges == null)
 		{
 			return false;
 		}
-		for (int i = 0; i < this.dailyChallenges.Length; i++)
+		for (int i = 0; i < dailyChallenges.Length; i++)
 		{
-			if (this.dailyChallenges[i].levelName == levelName)
+			if (dailyChallenges[i].levelName == levelName)
 			{
 				index = i;
 				return true;
@@ -510,13 +510,13 @@ public class DailyChallenge : Singleton<DailyChallenge>
 	public bool IsDailyChallenge(int episodeIndex, int levelIndex, out int index)
 	{
 		index = -1;
-		if (this.dailyChallenges == null)
+		if (dailyChallenges == null)
 		{
 			return false;
 		}
-		for (int i = 0; i < this.dailyChallenges.Length; i++)
+		for (int i = 0; i < dailyChallenges.Length; i++)
 		{
-			if (this.dailyChallenges[i].episodeIndex == episodeIndex && this.dailyChallenges[i].levelIndex == levelIndex)
+			if (dailyChallenges[i].episodeIndex == episodeIndex && dailyChallenges[i].levelIndex == levelIndex)
 			{
 				index = i;
 				return true;
@@ -533,7 +533,7 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		}
 		for (int i = 0; i < infos.Length; i++)
 		{
-			this.SaveDailyChallenge(infos[i], i);
+			SaveDailyChallenge(infos[i], i);
 		}
 	}
 
@@ -550,10 +550,10 @@ public class DailyChallenge : Singleton<DailyChallenge>
 
 	private ChallengeInfo[] LoadDailyChallenges()
 	{
-        ChallengeInfo[] array = new ChallengeInfo[3];
+		ChallengeInfo[] array = new ChallengeInfo[3];
 		for (int i = 0; i < 3; i++)
 		{
-			array[i] = this.LoadDailyChallenge(i);
+			array[i] = LoadDailyChallenge(i);
 		}
 		return array;
 	}
@@ -567,7 +567,7 @@ public class DailyChallenge : Singleton<DailyChallenge>
 	{
 		for (int i = 0; i < 3; i++)
 		{
-			this.DeleteDailyChallenge(i);
+			DeleteDailyChallenge(i);
 		}
 	}
 
@@ -636,10 +636,10 @@ public class DailyChallenge : Singleton<DailyChallenge>
 			this.levelName = levelName;
 			this.episodeIndex = episodeIndex;
 			this.levelIndex = levelIndex;
-			this.positionIndex = 0;
-			this.collected = false;
-			this.revealed = Singleton<BuildCustomizationLoader>.instance.IsOdyssey;
-			this.adRevealed = false;
+			positionIndex = 0;
+			collected = false;
+			revealed = Singleton<BuildCustomizationLoader>.instance.IsOdyssey;
+			adRevealed = false;
 		}
 
 		public ChallengeInfo(string levelName, int episodeIndex, int levelIndex, int positionIndex, bool collected, bool revealed, bool adRevealed)
@@ -665,7 +665,7 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			get
 			{
-				return string.Format("{0}-{1}", this.episodeIndex, this.levelIndex);
+				return string.Format("{0}-{1}", episodeIndex, levelIndex);
 			}
 		}
 
@@ -673,7 +673,7 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			get
 			{
-				return string.Format("{0}-{1}-{2}.png", DailyChallenge.ChallengeInfo.episodes[this.episodeIndex], this.LevelCode, this.positionIndex);
+				return string.Format("{0}-{1}-{2}.png", DailyChallenge.ChallengeInfo.episodes[episodeIndex], LevelCode, positionIndex);
 			}
 		}
 
@@ -681,7 +681,7 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			get
 			{
-				return string.Format("{0}-{1}", DailyChallenge.ChallengeInfo.episodes[this.episodeIndex], this.LevelCode);
+				return string.Format("{0}-{1}", DailyChallenge.ChallengeInfo.episodes[episodeIndex], LevelCode);
 			}
 		}
 
@@ -689,7 +689,7 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			get
 			{
-				return ((this.levelIndex + 1) % 5 != 0) ? (this.levelIndex + 1 - this.levelIndex / 5).ToString() : DailyChallenge.ChallengeInfo.jokerLevelNames[this.levelIndex / 5];
+				return ((levelIndex + 1) % 5 != 0) ? (levelIndex + 1 - levelIndex / 5).ToString() : DailyChallenge.ChallengeInfo.jokerLevelNames[levelIndex / 5];
 			}
 		}
 
@@ -697,10 +697,10 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			return string.Format("LevelName: '{0}', EpisodeIndex: '{1}', LevelIndex: '{2}', PositionIndex: '{3}'", new object[]
 			{
-				this.levelName,
-				this.episodeIndex,
-				this.levelIndex,
-				this.positionIndex
+				levelName,
+				episodeIndex,
+				levelIndex,
+				positionIndex
 			});
 		}
 
@@ -708,8 +708,8 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			if (obj is ChallengeInfo)
 			{
-                ChallengeInfo challengeInfo = (ChallengeInfo)obj;
-				return challengeInfo.episodeIndex == this.episodeIndex && challengeInfo.levelIndex == this.levelIndex && challengeInfo.positionIndex == this.positionIndex;
+				ChallengeInfo challengeInfo = (ChallengeInfo)obj;
+				return challengeInfo.episodeIndex == episodeIndex && challengeInfo.levelIndex == levelIndex && challengeInfo.positionIndex == positionIndex;
 			}
 			return false;
 		}
@@ -761,49 +761,49 @@ public class DailyChallenge : Singleton<DailyChallenge>
 	{
 		public ChallengeConfigs(Dictionary<string, string> data)
 		{
-			this.unlockedLevelChance = new Dictionary<LootCrateType, float>();
-			this.unlockedLevelChance.Add(LootCrateType.Wood, (!data.ContainsKey("unlocked_chance_wood")) ? 0f : float.Parse(data["unlocked_chance_wood"]));
-			this.unlockedLevelChance.Add(LootCrateType.Metal, (!data.ContainsKey("unlocked_chance_metal")) ? 0f : float.Parse(data["unlocked_chance_metal"]));
-			this.unlockedLevelChance.Add(LootCrateType.Gold, (!data.ContainsKey("unlocked_chance_gold")) ? 0f : float.Parse(data["unlocked_chance_gold"]));
-			this.lockedLevelChance1 = new Dictionary<LootCrateType, float>();
-			this.lockedLevelChance1.Add(LootCrateType.Wood, (!data.ContainsKey("1_locked_chance_wood")) ? 0f : float.Parse(data["1_locked_chance_wood"]));
-			this.lockedLevelChance1.Add(LootCrateType.Metal, (!data.ContainsKey("1_locked_chance_metal")) ? 0f : float.Parse(data["1_locked_chance_metal"]));
-			this.lockedLevelChance1.Add(LootCrateType.Gold, (!data.ContainsKey("1_locked_chance_gold")) ? 0f : float.Parse(data["1_locked_chance_gold"]));
-			this.lockedLevelChance2 = new Dictionary<LootCrateType, float>();
-			this.lockedLevelChance2.Add(LootCrateType.Wood, (!data.ContainsKey("2_locked_chance_wood")) ? 0f : float.Parse(data["2_locked_chance_wood"]));
-			this.lockedLevelChance2.Add(LootCrateType.Metal, (!data.ContainsKey("2_locked_chance_metal")) ? 0f : float.Parse(data["2_locked_chance_metal"]));
-			this.lockedLevelChance2.Add(LootCrateType.Gold, (!data.ContainsKey("2_locked_chance_gold")) ? 0f : float.Parse(data["2_locked_chance_gold"]));
-			this.unlockedJokerLevelChance = new Dictionary<LootCrateType, float>();
-			this.unlockedJokerLevelChance.Add(LootCrateType.Wood, (!data.ContainsKey("unlocked_joker_level_wood")) ? 0f : float.Parse(data["unlocked_joker_level_wood"]));
-			this.unlockedJokerLevelChance.Add(LootCrateType.Metal, (!data.ContainsKey("unlocked_joker_level_metal")) ? 0f : float.Parse(data["unlocked_joker_level_metal"]));
-			this.unlockedJokerLevelChance.Add(LootCrateType.Gold, (!data.ContainsKey("unlocked_joker_level_gold")) ? 0f : float.Parse(data["unlocked_joker_level_gold"]));
-			this.lockedJokerLevelChance = new Dictionary<LootCrateType, float>();
-			this.lockedJokerLevelChance.Add(LootCrateType.Wood, (!data.ContainsKey("locked_joker_level_wood")) ? 0f : float.Parse(data["locked_joker_level_wood"]));
-			this.lockedJokerLevelChance.Add(LootCrateType.Metal, (!data.ContainsKey("locked_joker_level_metal")) ? 0f : float.Parse(data["locked_joker_level_metal"]));
-			this.lockedJokerLevelChance.Add(LootCrateType.Gold, (!data.ContainsKey("locked_joker_level_gold")) ? 0f : float.Parse(data["locked_joker_level_gold"]));
-			this.maxUnlockDistance1 = new Dictionary<LootCrateType, int>();
-			this.maxUnlockDistance1.Add(LootCrateType.Wood, (!data.ContainsKey("1_max_unlock_distance_wood")) ? 0 : int.Parse(data["1_max_unlock_distance_wood"]));
-			this.maxUnlockDistance1.Add(LootCrateType.Metal, (!data.ContainsKey("1_max_unlock_distance_metal")) ? 0 : int.Parse(data["1_max_unlock_distance_metal"]));
-			this.maxUnlockDistance1.Add(LootCrateType.Gold, (!data.ContainsKey("1_max_unlock_distance_gold")) ? 0 : int.Parse(data["1_max_unlock_distance_gold"]));
-			this.maxUnlockDistance2 = new Dictionary<LootCrateType, int>();
-			this.maxUnlockDistance2.Add(LootCrateType.Wood, (!data.ContainsKey("2_max_unlock_distance_wood")) ? 0 : int.Parse(data["2_max_unlock_distance_wood"]));
-			this.maxUnlockDistance2.Add(LootCrateType.Metal, (!data.ContainsKey("2_max_unlock_distance_metal")) ? 0 : int.Parse(data["2_max_unlock_distance_metal"]));
-			this.maxUnlockDistance2.Add(LootCrateType.Gold, (!data.ContainsKey("2_max_unlock_distance_gold")) ? 0 : int.Parse(data["2_max_unlock_distance_gold"]));
+			unlockedLevelChance = new Dictionary<LootCrateType, float>();
+			unlockedLevelChance.Add(LootCrateType.Wood, (!data.ContainsKey("unlocked_chance_wood")) ? 0f : float.Parse(data["unlocked_chance_wood"]));
+			unlockedLevelChance.Add(LootCrateType.Metal, (!data.ContainsKey("unlocked_chance_metal")) ? 0f : float.Parse(data["unlocked_chance_metal"]));
+			unlockedLevelChance.Add(LootCrateType.Gold, (!data.ContainsKey("unlocked_chance_gold")) ? 0f : float.Parse(data["unlocked_chance_gold"]));
+			lockedLevelChance1 = new Dictionary<LootCrateType, float>();
+			lockedLevelChance1.Add(LootCrateType.Wood, (!data.ContainsKey("1_locked_chance_wood")) ? 0f : float.Parse(data["1_locked_chance_wood"]));
+			lockedLevelChance1.Add(LootCrateType.Metal, (!data.ContainsKey("1_locked_chance_metal")) ? 0f : float.Parse(data["1_locked_chance_metal"]));
+			lockedLevelChance1.Add(LootCrateType.Gold, (!data.ContainsKey("1_locked_chance_gold")) ? 0f : float.Parse(data["1_locked_chance_gold"]));
+			lockedLevelChance2 = new Dictionary<LootCrateType, float>();
+			lockedLevelChance2.Add(LootCrateType.Wood, (!data.ContainsKey("2_locked_chance_wood")) ? 0f : float.Parse(data["2_locked_chance_wood"]));
+			lockedLevelChance2.Add(LootCrateType.Metal, (!data.ContainsKey("2_locked_chance_metal")) ? 0f : float.Parse(data["2_locked_chance_metal"]));
+			lockedLevelChance2.Add(LootCrateType.Gold, (!data.ContainsKey("2_locked_chance_gold")) ? 0f : float.Parse(data["2_locked_chance_gold"]));
+			unlockedJokerLevelChance = new Dictionary<LootCrateType, float>();
+			unlockedJokerLevelChance.Add(LootCrateType.Wood, (!data.ContainsKey("unlocked_joker_level_wood")) ? 0f : float.Parse(data["unlocked_joker_level_wood"]));
+			unlockedJokerLevelChance.Add(LootCrateType.Metal, (!data.ContainsKey("unlocked_joker_level_metal")) ? 0f : float.Parse(data["unlocked_joker_level_metal"]));
+			unlockedJokerLevelChance.Add(LootCrateType.Gold, (!data.ContainsKey("unlocked_joker_level_gold")) ? 0f : float.Parse(data["unlocked_joker_level_gold"]));
+			lockedJokerLevelChance = new Dictionary<LootCrateType, float>();
+			lockedJokerLevelChance.Add(LootCrateType.Wood, (!data.ContainsKey("locked_joker_level_wood")) ? 0f : float.Parse(data["locked_joker_level_wood"]));
+			lockedJokerLevelChance.Add(LootCrateType.Metal, (!data.ContainsKey("locked_joker_level_metal")) ? 0f : float.Parse(data["locked_joker_level_metal"]));
+			lockedJokerLevelChance.Add(LootCrateType.Gold, (!data.ContainsKey("locked_joker_level_gold")) ? 0f : float.Parse(data["locked_joker_level_gold"]));
+			maxUnlockDistance1 = new Dictionary<LootCrateType, int>();
+			maxUnlockDistance1.Add(LootCrateType.Wood, (!data.ContainsKey("1_max_unlock_distance_wood")) ? 0 : int.Parse(data["1_max_unlock_distance_wood"]));
+			maxUnlockDistance1.Add(LootCrateType.Metal, (!data.ContainsKey("1_max_unlock_distance_metal")) ? 0 : int.Parse(data["1_max_unlock_distance_metal"]));
+			maxUnlockDistance1.Add(LootCrateType.Gold, (!data.ContainsKey("1_max_unlock_distance_gold")) ? 0 : int.Parse(data["1_max_unlock_distance_gold"]));
+			maxUnlockDistance2 = new Dictionary<LootCrateType, int>();
+			maxUnlockDistance2.Add(LootCrateType.Wood, (!data.ContainsKey("2_max_unlock_distance_wood")) ? 0 : int.Parse(data["2_max_unlock_distance_wood"]));
+			maxUnlockDistance2.Add(LootCrateType.Metal, (!data.ContainsKey("2_max_unlock_distance_metal")) ? 0 : int.Parse(data["2_max_unlock_distance_metal"]));
+			maxUnlockDistance2.Add(LootCrateType.Gold, (!data.ContainsKey("2_max_unlock_distance_gold")) ? 0 : int.Parse(data["2_max_unlock_distance_gold"]));
 		}
 
 		public float GetUnlockLevelChance(LootCrateType type)
 		{
 			switch (type)
 			{
-			case LootCrateType.Wood:
-			case LootCrateType.Bronze:
-				return this.unlockedLevelChance[LootCrateType.Metal];
-			case LootCrateType.Metal:
-			case LootCrateType.Gold:
-			case LootCrateType.Marble:
-				return this.unlockedLevelChance[LootCrateType.Gold];
-			default:
-				return this.unlockedLevelChance[LootCrateType.Wood];
+				case LootCrateType.Wood:
+				case LootCrateType.Bronze:
+					return unlockedLevelChance[LootCrateType.Metal];
+				case LootCrateType.Metal:
+				case LootCrateType.Gold:
+				case LootCrateType.Marble:
+					return unlockedLevelChance[LootCrateType.Gold];
+				default:
+					return unlockedLevelChance[LootCrateType.Wood];
 			}
 		}
 
@@ -811,15 +811,15 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			switch (type)
 			{
-			case LootCrateType.Wood:
-			case LootCrateType.Bronze:
-				return this.lockedLevelChance1[LootCrateType.Metal];
-			case LootCrateType.Metal:
-			case LootCrateType.Gold:
-			case LootCrateType.Marble:
-				return this.lockedLevelChance1[LootCrateType.Gold];
-			default:
-				return this.lockedLevelChance1[LootCrateType.Wood];
+				case LootCrateType.Wood:
+				case LootCrateType.Bronze:
+					return lockedLevelChance1[LootCrateType.Metal];
+				case LootCrateType.Metal:
+				case LootCrateType.Gold:
+				case LootCrateType.Marble:
+					return lockedLevelChance1[LootCrateType.Gold];
+				default:
+					return lockedLevelChance1[LootCrateType.Wood];
 			}
 		}
 
@@ -827,15 +827,15 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			switch (type)
 			{
-			case LootCrateType.Wood:
-			case LootCrateType.Bronze:
-				return this.lockedLevelChance2[LootCrateType.Metal];
-			case LootCrateType.Metal:
-			case LootCrateType.Gold:
-			case LootCrateType.Marble:
-				return this.lockedLevelChance2[LootCrateType.Gold];
-			default:
-				return this.lockedLevelChance2[LootCrateType.Wood];
+				case LootCrateType.Wood:
+				case LootCrateType.Bronze:
+					return lockedLevelChance2[LootCrateType.Metal];
+				case LootCrateType.Metal:
+				case LootCrateType.Gold:
+				case LootCrateType.Marble:
+					return lockedLevelChance2[LootCrateType.Gold];
+				default:
+					return lockedLevelChance2[LootCrateType.Wood];
 			}
 		}
 
@@ -843,15 +843,15 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			switch (type)
 			{
-			case LootCrateType.Wood:
-			case LootCrateType.Bronze:
-				return this.unlockedJokerLevelChance[LootCrateType.Metal];
-			case LootCrateType.Metal:
-			case LootCrateType.Gold:
-			case LootCrateType.Marble:
-				return this.unlockedJokerLevelChance[LootCrateType.Gold];
-			default:
-				return this.unlockedJokerLevelChance[LootCrateType.Wood];
+				case LootCrateType.Wood:
+				case LootCrateType.Bronze:
+					return unlockedJokerLevelChance[LootCrateType.Metal];
+				case LootCrateType.Metal:
+				case LootCrateType.Gold:
+				case LootCrateType.Marble:
+					return unlockedJokerLevelChance[LootCrateType.Gold];
+				default:
+					return unlockedJokerLevelChance[LootCrateType.Wood];
 			}
 		}
 
@@ -859,15 +859,15 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			switch (type)
 			{
-			case LootCrateType.Wood:
-			case LootCrateType.Bronze:
-				return this.lockedJokerLevelChance[LootCrateType.Metal];
-			case LootCrateType.Metal:
-			case LootCrateType.Gold:
-			case LootCrateType.Marble:
-				return this.lockedJokerLevelChance[LootCrateType.Gold];
-			default:
-				return this.lockedJokerLevelChance[LootCrateType.Wood];
+				case LootCrateType.Wood:
+				case LootCrateType.Bronze:
+					return lockedJokerLevelChance[LootCrateType.Metal];
+				case LootCrateType.Metal:
+				case LootCrateType.Gold:
+				case LootCrateType.Marble:
+					return lockedJokerLevelChance[LootCrateType.Gold];
+				default:
+					return lockedJokerLevelChance[LootCrateType.Wood];
 			}
 		}
 
@@ -875,15 +875,15 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			switch (type)
 			{
-			case LootCrateType.Wood:
-			case LootCrateType.Bronze:
-				return this.maxUnlockDistance1[LootCrateType.Metal];
-			case LootCrateType.Metal:
-			case LootCrateType.Gold:
-			case LootCrateType.Marble:
-				return this.maxUnlockDistance1[LootCrateType.Gold];
-			default:
-				return this.maxUnlockDistance1[LootCrateType.Wood];
+				case LootCrateType.Wood:
+				case LootCrateType.Bronze:
+					return maxUnlockDistance1[LootCrateType.Metal];
+				case LootCrateType.Metal:
+				case LootCrateType.Gold:
+				case LootCrateType.Marble:
+					return maxUnlockDistance1[LootCrateType.Gold];
+				default:
+					return maxUnlockDistance1[LootCrateType.Wood];
 			}
 		}
 
@@ -891,15 +891,15 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			switch (type)
 			{
-			case LootCrateType.Wood:
-			case LootCrateType.Bronze:
-				return this.maxUnlockDistance2[LootCrateType.Metal];
-			case LootCrateType.Metal:
-			case LootCrateType.Gold:
-			case LootCrateType.Marble:
-				return this.maxUnlockDistance2[LootCrateType.Gold];
-			default:
-				return this.maxUnlockDistance2[LootCrateType.Wood];
+				case LootCrateType.Wood:
+				case LootCrateType.Bronze:
+					return maxUnlockDistance2[LootCrateType.Metal];
+				case LootCrateType.Metal:
+				case LootCrateType.Gold:
+				case LootCrateType.Marble:
+					return maxUnlockDistance2[LootCrateType.Gold];
+				default:
+					return maxUnlockDistance2[LootCrateType.Wood];
 			}
 		}
 

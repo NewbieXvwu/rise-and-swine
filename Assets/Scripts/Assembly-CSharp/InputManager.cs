@@ -5,7 +5,7 @@ using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 
 public class InputManager : Singleton<InputManager>
 {
-        public bool UsesTouchInput { get; set; } // * This value may change at any time
+	public bool UsesTouchInput { get; set; } // * This value may change at any time
 
 	// Game code uses bottom-left screen pixels, including when the panel converts to UI coordinates.
 	public static Vector3 MousePosition => Mouse.current?.position.ReadValue() ?? Vector2.zero;
@@ -27,21 +27,21 @@ public class InputManager : Singleton<InputManager>
 	private void Awake()
 	{
 		RuntimePlatform runtimePlatform = Application.platform;
-		this.UsesTouchInput = runtimePlatform == RuntimePlatform.IPhonePlayer || runtimePlatform == RuntimePlatform.Android; // * This is just a default value
-		base.SetAsPersistant();
+		UsesTouchInput = runtimePlatform == RuntimePlatform.IPhonePlayer || runtimePlatform == RuntimePlatform.Android; // * This is just a default value
+		SetAsPersistant();
 	}
 
 	private void Update()
 	{
-		bool usesTouch = this.UsesTouchInput;
+		bool usesTouch = UsesTouchInput;
 
 		if (!usesTouch && Touch.activeTouches.Count != 0)
 		{
-			this.UsesTouchInput = true;
+			UsesTouchInput = true;
 		}
 		else if (usesTouch && InputManager.CheckMouse())
 		{
-			this.UsesTouchInput = false;		
+			UsesTouchInput = false;
 		}
 	}
 

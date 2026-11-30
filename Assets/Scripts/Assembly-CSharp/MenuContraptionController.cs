@@ -5,61 +5,61 @@ public class MenuContraptionController : MonoBehaviour
 {
 	public void StartRemoveTimer(float time)
 	{
-		this.m_removeTimerStarted = true;
-		this.m_removeTime = time;
+		m_removeTimerStarted = true;
+		m_removeTime = time;
 	}
 
 	public Contraption CreateContraption(TextAsset contraptionData)
 	{
-		this.m_contraptionData = contraptionData;
+		m_contraptionData = contraptionData;
 		Vector2 v = base.transform.position;
 		v.x = -5f + -15f * (float)Screen.width / (float)Screen.height;
 		base.transform.position = v;
-		Transform transform = UnityEngine.Object.Instantiate<Transform>(this.m_gameData.m_contraptionPrefab, base.transform.position, Quaternion.identity);
+		Transform transform = Instantiate<Transform>(m_gameData.m_contraptionPrefab, base.transform.position, Quaternion.identity);
 		transform.parent = base.transform;
-		this.m_contraption = transform.GetComponent<Contraption>();
-		ContraptionDataset cds = WPFPrefs.LoadContraptionDataset(this.m_contraptionData);
-		this.BuildContraption(cds);
-		this.m_contraption.StartContraption();
-		this.m_contraption.ActivateAllPoweredParts();
-		return this.m_contraption;
+		m_contraption = transform.GetComponent<Contraption>();
+		ContraptionDataset cds = WPFPrefs.LoadContraptionDataset(m_contraptionData);
+		BuildContraption(cds);
+		m_contraption.StartContraption();
+		m_contraption.ActivateAllPoweredParts();
+		return m_contraption;
 	}
 
 	private void Update()
 	{
-		if (this.m_removeTimerStarted)
+		if (m_removeTimerStarted)
 		{
-			this.m_timer += Time.deltaTime;
-			if (this.m_timer > this.m_removeTime)
+			m_timer += Time.deltaTime;
+			if (m_timer > m_removeTime)
 			{
-				this.m_removeTimerStarted = false;
-				this.m_removePhase = true;
-				this.m_timer = 0f;
-				this.m_contraption.DestroyAllJoints();
-				this.m_contraption.ActivateParts((BasePart part) => BasePart.BaseType(part.m_partType) == BasePart.PartType.Balloon || BasePart.BaseType(part.m_partType) == BasePart.PartType.Sandbag);
-				this.m_partsToRemove = new Queue<BasePart>(this.m_contraption.Parts);
+				m_removeTimerStarted = false;
+				m_removePhase = true;
+				m_timer = 0f;
+				m_contraption.DestroyAllJoints();
+				m_contraption.ActivateParts((BasePart part) => BasePart.BaseType(part.m_partType) == BasePart.PartType.Balloon || BasePart.BaseType(part.m_partType) == BasePart.PartType.Sandbag);
+				m_partsToRemove = new Queue<BasePart>(m_contraption.Parts);
 			}
 		}
-		else if (this.m_removePhase)
+		else if (m_removePhase)
 		{
-			if (this.m_partsToRemove.Count > 0)
+			if (m_partsToRemove.Count > 0)
 			{
-				this.m_timer += Time.deltaTime;
-				if (this.m_timer > 0.05f)
+				m_timer += Time.deltaTime;
+				if (m_timer > 0.05f)
 				{
-					this.m_timer -= 0.05f;
-					BasePart basePart = this.m_partsToRemove.Dequeue();
+					m_timer -= 0.05f;
+					BasePart basePart = m_partsToRemove.Dequeue();
 					if (basePart)
 					{
-						WPFMonoBehaviour.effectManager.CreateParticles(this.m_gameData.m_dustParticles.GetComponent<ParticleSystem>(), basePart.transform.position, false);
+						WPFMonoBehaviour.effectManager.CreateParticles(m_gameData.m_dustParticles.GetComponent<ParticleSystem>(), basePart.transform.position, false);
 						basePart.transform.position += 1000f * Vector3.right;
 					}
 				}
 			}
 			else
 			{
-				UnityEngine.Object.Destroy(base.gameObject);
-				UnityEngine.Object.Destroy(this.m_contraption.gameObject);
+				Destroy(gameObject);
+				Destroy(m_contraption.gameObject);
 			}
 		}
 	}
@@ -70,7 +70,7 @@ public class MenuContraptionController : MonoBehaviour
 		foreach (ContraptionDataset.ContraptionDatasetUnit contraptionDatasetUnit in cds.ContraptionDatasetList)
 		{
 			BasePart.PartType partType = (BasePart.PartType)contraptionDatasetUnit.partType;
-			List<BasePart> list = new List<BasePart>(this.m_gameData.GetCustomPart(partType).PartList);
+			List<BasePart> list = new List<BasePart>(m_gameData.GetCustomPart(partType).PartList);
 			for (int i = 0; i < list.Count; i++)
 			{
 				if (!list[i].craftable && !list[i].lootCrateReward)
@@ -81,7 +81,7 @@ public class MenuContraptionController : MonoBehaviour
 			BasePart basePart;
 			if (dictionary.ContainsKey(partType))
 			{
-				basePart = ((dictionary[partType] != -1) ? list[dictionary[partType]] : this.m_gameData.GetPart(partType).GetComponent<BasePart>());
+				basePart = ((dictionary[partType] != -1) ? list[dictionary[partType]] : m_gameData.GetPart(partType).GetComponent<BasePart>());
 			}
 			else if (UnityEngine.Random.Range(0, 100) > 50 && list.Count > 0)
 			{
@@ -91,7 +91,7 @@ public class MenuContraptionController : MonoBehaviour
 			}
 			else
 			{
-				basePart = this.m_gameData.GetPart(partType).GetComponent<BasePart>();
+				basePart = m_gameData.GetPart(partType).GetComponent<BasePart>();
 				dictionary.Add(partType, -1);
 			}
 			if (contraptionDatasetUnit == null)
@@ -100,13 +100,13 @@ public class MenuContraptionController : MonoBehaviour
 			if (basePart == null)
 			{
 			}
-			this.BuildPart(contraptionDatasetUnit, basePart);
+			BuildPart(contraptionDatasetUnit, basePart);
 		}
 	}
 
 	private BasePart BuildPart(ContraptionDataset.ContraptionDatasetUnit cdu, BasePart partPrefab)
 	{
-		BasePart basePart = this.InstantiatePart(cdu.x, cdu.y, partPrefab);
+		BasePart basePart = InstantiatePart(cdu.x, cdu.y, partPrefab);
 		if (cdu.flipped)
 		{
 			basePart.SetFlipped(true);
@@ -120,10 +120,10 @@ public class MenuContraptionController : MonoBehaviour
 
 	private BasePart InstantiatePart(int coordX, int coordY, BasePart partPrefab)
 	{
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(partPrefab.gameObject);
+		GameObject gameObject = Instantiate<GameObject>(partPrefab.gameObject);
 		BasePart component = gameObject.GetComponent<BasePart>();
 		component.PrePlaced();
-		this.m_contraption.SetPartAt(coordX, coordY, component);
+		m_contraption.SetPartAt(coordX, coordY, component);
 		return component;
 	}
 

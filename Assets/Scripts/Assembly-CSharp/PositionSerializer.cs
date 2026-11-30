@@ -6,16 +6,16 @@ public class PositionSerializer : ExportAction, IDataLoadedReceiver
 {
 	public void OnDataLoaded()
 	{
-		if (base.transform.childCount != this.prefab.transform.childCount)
+		if (transform.childCount != prefab.transform.childCount)
 		{
-			for (int i = 0; i < this.prefab.transform.childCount; i++)
+			for (int i = 0; i < prefab.transform.childCount; i++)
 			{
-				GameObject gameObject = this.prefab.transform.GetChild(i).gameObject;
-				GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(gameObject);
-				gameObject2.transform.parent = base.transform;
-				if (this.childLocalPositions.Count >= this.prefab.transform.childCount)
+				GameObject gameObject = prefab.transform.GetChild(i).gameObject;
+				GameObject gameObject2 = Instantiate<GameObject>(gameObject);
+				gameObject2.transform.parent = transform;
+				if (childLocalPositions.Count >= prefab.transform.childCount)
 				{
-					gameObject2.transform.localPosition = this.childLocalPositions[i];
+					gameObject2.transform.localPosition = childLocalPositions[i];
 				}
 			}
 		}
@@ -23,33 +23,33 @@ public class PositionSerializer : ExportAction, IDataLoadedReceiver
 
 	public void DestroyChildren()
 	{
-		for (int i = base.transform.childCount - 1; i >= 0; i--)
+		for (int i = transform.childCount - 1; i >= 0; i--)
 		{
-			UnityEngine.Object.DestroyImmediate(base.transform.GetChild(i).gameObject);
+			DestroyImmediate(transform.GetChild(i).gameObject);
 		}
 	}
 
 	public override void StartActions()
 	{
-		if (base.transform.childCount == 0)
+		if (transform.childCount == 0)
 		{
 			return;
 		}
-		this.DestroyChildren();
+		DestroyChildren();
 	}
 
 	public override void EndActions()
 	{
-		this.OnDataLoaded();
+		OnDataLoaded();
 	}
 
 	public void SavePositions()
 	{
-		this.childLocalPositions = new List<Vector3>();
-		for (int i = 0; i < base.transform.childCount; i++)
+		childLocalPositions = new List<Vector3>();
+		for (int i = 0; i < transform.childCount; i++)
 		{
-			Vector3 localPosition = base.transform.GetChild(i).localPosition;
-			this.childLocalPositions.Add(localPosition);
+			Vector3 localPosition = transform.GetChild(i).localPosition;
+			childLocalPositions.Add(localPosition);
 		}
 	}
 

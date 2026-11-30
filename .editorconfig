@@ -1,0 +1,30 @@
+# Formatter settings for first-party C#. tools/format/first_party_files.py
+# lists the files the formatter passes may touch.
+root = true
+
+[*.cs]
+indent_style = tab
+indent_size = tab
+tab_width = 4
+# charset and end_of_line are left unset: the tree mixes BOM and no BOM, and
+# one file uses CRLF. The formatter keeps each file's own.
+
+# Redundant `this.` (IDE0003). Suggestions only, so builds are not affected.
+dotnet_style_qualification_for_field = false:suggestion
+dotnet_style_qualification_for_property = false:suggestion
+dotnet_style_qualification_for_method = false:suggestion
+dotnet_style_qualification_for_event = false:suggestion
+
+# Vendored code is not edited except to delete or replace it. These sections
+# are the list of vendored C#: first_party_files.py reads every section that
+# sets `generated_code = true`. That setting makes Roslyn analyzers, code fixes
+# and dotnet format treat the files as generated and leave them alone. The tab
+# settings above still describe them: most vendored files are tab-indented.
+[**/{Spine,SharpJson,MentalTools,Ionic,PlayFab}/**.cs]
+generated_code = true
+
+[**/e2d*.cs]
+generated_code = true
+
+[Assets/Scripts/{Assembly-CSharp-firstpass,Pathfinding.JsonFx}/**.cs]
+generated_code = true

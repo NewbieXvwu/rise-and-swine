@@ -7,7 +7,7 @@ public class BuildCustomizationLoader : Singleton<BuildCustomizationLoader>
 	{
 		get
 		{
-			return this.m_configuration.BuildTypeChina;
+			return m_configuration.BuildTypeChina;
 		}
 	}
 
@@ -15,7 +15,7 @@ public class BuildCustomizationLoader : Singleton<BuildCustomizationLoader>
 	{
 		get
 		{
-			return this.m_configuration.SvnRevision;
+			return m_configuration.SvnRevision;
 		}
 	}
 
@@ -23,7 +23,7 @@ public class BuildCustomizationLoader : Singleton<BuildCustomizationLoader>
 	{
 		get
 		{
-			return this.m_configuration.ApplicationVersion;
+			return m_configuration.ApplicationVersion;
 		}
 	}
 
@@ -31,7 +31,7 @@ public class BuildCustomizationLoader : Singleton<BuildCustomizationLoader>
 	{
 		get
 		{
-			return this.m_configuration.BuildTypeContentLimited;
+			return m_configuration.BuildTypeContentLimited;
 		}
 	}
 
@@ -39,7 +39,7 @@ public class BuildCustomizationLoader : Singleton<BuildCustomizationLoader>
 	{
 		get
 		{
-			return this.m_configuration.BuildTypeHD;
+			return m_configuration.BuildTypeHD;
 		}
 	}
 
@@ -47,7 +47,7 @@ public class BuildCustomizationLoader : Singleton<BuildCustomizationLoader>
 	{
 		get
 		{
-			return this.m_configuration.DevelopmentBuild;
+			return m_configuration.DevelopmentBuild;
 		}
 	}
 
@@ -55,7 +55,7 @@ public class BuildCustomizationLoader : Singleton<BuildCustomizationLoader>
 	{
 		get
 		{
-			return this.m_configuration.EnableCheats;
+			return m_configuration.EnableCheats;
 		}
 	}
 
@@ -63,7 +63,7 @@ public class BuildCustomizationLoader : Singleton<BuildCustomizationLoader>
 	{
 		get
 		{
-			return this.m_configuration.LessCheats;
+			return m_configuration.LessCheats;
 		}
 	}
 
@@ -78,13 +78,13 @@ public class BuildCustomizationLoader : Singleton<BuildCustomizationLoader>
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 		TextAsset textAsset = Resources.Load<TextAsset>("gameConfig");
-		this.m_configuration = JsonReader.Deserialize<BuildConfiguration>(textAsset.text);
-		if (this.m_gameBuildParamLoader)
+		m_configuration = JsonReader.Deserialize<BuildConfiguration>(textAsset.text);
+		if (m_gameBuildParamLoader)
 		{
-			this.m_gameBuildParamLoader = UnityEngine.Object.Instantiate<GameObject>(this.m_gameBuildParamLoader);
-			this.m_gameBuildParamLoader.SetActive(true);
+			m_gameBuildParamLoader = Instantiate<GameObject>(m_gameBuildParamLoader);
+			m_gameBuildParamLoader.SetActive(true);
 		}
 	}
 

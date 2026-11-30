@@ -10,9 +10,9 @@ public class LootWheel : WPFMonoBehaviour
 		get
 		{
 			int num = 0;
-			for (int i = 0; i < this.wheelSlots.Length; i++)
+			for (int i = 0; i < wheelSlots.Length; i++)
 			{
-				num += this.wheelSlots[i].TotalRewards;
+				num += wheelSlots[i].TotalRewards;
 			}
 			return num;
 		}
@@ -23,9 +23,9 @@ public class LootWheel : WPFMonoBehaviour
 		get
 		{
 			int num = 0;
-			for (int i = 0; i < this.wheelSlots.Length; i++)
+			for (int i = 0; i < wheelSlots.Length; i++)
 			{
-				num += this.wheelSlots[i].RewardsLeft;
+				num += wheelSlots[i].RewardsLeft;
 			}
 			return num;
 		}
@@ -35,7 +35,7 @@ public class LootWheel : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.initialized;
+			return initialized;
 		}
 	}
 
@@ -43,109 +43,109 @@ public class LootWheel : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.currentSpin > 0;
+			return currentSpin > 0;
 		}
 	}
 
 	private void Awake()
 	{
-		this.initialized = false;
-		this.subscribed = false;
-		this.spinner = new LootWheelSpinner(this.wheelRigidbody, this.needleTransform, this.wheelSlots);
-		this.rewards = new LootWheelRewards();
-		this.epicStarAnim = this.epicPartStarsRoot.gameObject.GetComponentInChildren<SkeletonAnimation>(true);
-		this.rareStarAnim = this.rarePartStarsRoot.gameObject.GetComponentInChildren<SkeletonAnimation>(true);
-		this.commonStarAnim = this.commonPartStarsRoot.gameObject.GetComponentInChildren<SkeletonAnimation>(true);
+		initialized = false;
+		subscribed = false;
+		spinner = new LootWheelSpinner(wheelRigidbody, needleTransform, wheelSlots);
+		rewards = new LootWheelRewards();
+		epicStarAnim = epicPartStarsRoot.gameObject.GetComponentInChildren<SkeletonAnimation>(true);
+		rareStarAnim = rarePartStarsRoot.gameObject.GetComponentInChildren<SkeletonAnimation>(true);
+		commonStarAnim = commonPartStarsRoot.gameObject.GetComponentInChildren<SkeletonAnimation>(true);
 	}
 
 	private void OnDestroy()
 	{
-		if (this.epicStarAnim != null && this.epicStarAnim.state != null)
+		if (epicStarAnim != null && epicStarAnim.state != null)
 		{
-			this.epicStarAnim.state.Complete -= this.OnStarAnimationComplete;
+			epicStarAnim.state.Complete -= OnStarAnimationComplete;
 		}
-		if (this.rareStarAnim != null && this.rareStarAnim.state != null)
+		if (rareStarAnim != null && rareStarAnim.state != null)
 		{
-			this.rareStarAnim.state.Complete -= this.OnStarAnimationComplete;
+			rareStarAnim.state.Complete -= OnStarAnimationComplete;
 		}
-		if (this.commonStarAnim != null && this.commonStarAnim.state != null)
+		if (commonStarAnim != null && commonStarAnim.state != null)
 		{
-			this.commonStarAnim.state.Complete -= this.OnStarAnimationComplete;
+			commonStarAnim.state.Complete -= OnStarAnimationComplete;
 		}
-		if (this.rewards != null)
+		if (rewards != null)
 		{
-			LootWheelRewards lootWheelRewards = this.rewards;
-			lootWheelRewards.OnInitialized = (Action)Delegate.Remove(lootWheelRewards.OnInitialized, new Action(this.Initialize));
+			LootWheelRewards lootWheelRewards = rewards;
+			lootWheelRewards.OnInitialized = (Action)Delegate.Remove(lootWheelRewards.OnInitialized, new Action(Initialize));
 		}
 	}
 
 	public void ForceReInit()
 	{
-		this.initialized = false;
-		if (this.rewards.Initialized)
+		initialized = false;
+		if (rewards.Initialized)
 		{
-			this.Initialize();
+			Initialize();
 		}
 		else
 		{
-			LootWheelRewards lootWheelRewards = this.rewards;
-			lootWheelRewards.OnInitialized = (Action)Delegate.Combine(lootWheelRewards.OnInitialized, new Action(this.Initialize));
+			LootWheelRewards lootWheelRewards = rewards;
+			lootWheelRewards.OnInitialized = (Action)Delegate.Combine(lootWheelRewards.OnInitialized, new Action(Initialize));
 		}
 	}
 
 	private void Initialize()
 	{
-		for (int i = 0; i < this.wheelSlots.Length; i++)
+		for (int i = 0; i < wheelSlots.Length; i++)
 		{
-			LootWheelRewards.LootWheelReward[] array = this.wheelSlots[i].InitReward(this.rewards);
-			if (this.wheelSlots[i].SlotType == LootWheel.WheelSlotType.Part)
+			LootWheelRewards.LootWheelReward[] array = wheelSlots[i].InitReward(rewards);
+			if (wheelSlots[i].SlotType == LootWheel.WheelSlotType.Part)
 			{
-				if (this.commonPart != null)
+				if (commonPart != null)
 				{
-					UnityEngine.Object.Destroy(this.commonPart);
+					Destroy(commonPart);
 				}
-				this.commonPart = this.InstantiateRewardImage(this.commonPartRoot, array[0]);
-				if (this.rarePart != null)
+				commonPart = InstantiateRewardImage(commonPartRoot, array[0]);
+				if (rarePart != null)
 				{
-					UnityEngine.Object.Destroy(this.rarePart);
+					Destroy(rarePart);
 				}
-				this.rarePart = this.InstantiateRewardImage(this.rarePartRoot, array[1]);
-				if (this.epicPart != null)
+				rarePart = InstantiateRewardImage(rarePartRoot, array[1]);
+				if (epicPart != null)
 				{
-					UnityEngine.Object.Destroy(this.epicPart);
+					Destroy(epicPart);
 				}
-				this.epicPart = this.InstantiateRewardImage(this.epicPartRoot, array[2]);
+				epicPart = InstantiateRewardImage(epicPartRoot, array[2]);
 			}
 		}
-		if (!this.subscribed)
+		if (!subscribed)
 		{
-			if (this.epicStarAnim != null && this.epicStarAnim.state != null)
+			if (epicStarAnim != null && epicStarAnim.state != null)
 			{
-				this.epicStarAnim.state.Complete += this.OnStarAnimationComplete;
+				epicStarAnim.state.Complete += OnStarAnimationComplete;
 			}
-			if (this.rareStarAnim != null && this.rareStarAnim.state != null)
+			if (rareStarAnim != null && rareStarAnim.state != null)
 			{
-				this.rareStarAnim.state.Complete += this.OnStarAnimationComplete;
+				rareStarAnim.state.Complete += OnStarAnimationComplete;
 			}
-			if (this.commonStarAnim != null && this.commonStarAnim.state != null)
+			if (commonStarAnim != null && commonStarAnim.state != null)
 			{
-				this.commonStarAnim.state.Complete += this.OnStarAnimationComplete;
+				commonStarAnim.state.Complete += OnStarAnimationComplete;
 			}
-			this.subscribed = true;
+			subscribed = true;
 		}
-		this.SetStarsEnabled(BasePart.PartTier.Epic, false, null);
-		this.SetStarsEnabled(BasePart.PartTier.Rare, false, null);
-		this.SetStarsEnabled(BasePart.PartTier.Common, false, null);
-		this.SetCheckMark(BasePart.PartTier.Epic, false);
-		this.SetCheckMark(BasePart.PartTier.Rare, false);
-		this.SetCheckMark(BasePart.PartTier.Common, false);
-		this.currentSpin = 0;
-		this.currentPrice = this.CalculateSpinPrice(this.currentSpin);
-		this.SetPriceToButton(this.currentPrice);
-		this.SetSpinText(this.currentSpin);
-		this.popup.DoneButtonHidden = true;
-		this.popup.SpinButtonEnabled = true;
-		this.initialized = true;
+		SetStarsEnabled(BasePart.PartTier.Epic, false, null);
+		SetStarsEnabled(BasePart.PartTier.Rare, false, null);
+		SetStarsEnabled(BasePart.PartTier.Common, false, null);
+		SetCheckMark(BasePart.PartTier.Epic, false);
+		SetCheckMark(BasePart.PartTier.Rare, false);
+		SetCheckMark(BasePart.PartTier.Common, false);
+		currentSpin = 0;
+		currentPrice = CalculateSpinPrice(currentSpin);
+		SetPriceToButton(currentPrice);
+		SetSpinText(currentSpin);
+		popup.DoneButtonHidden = true;
+		popup.SpinButtonEnabled = true;
+		initialized = true;
 	}
 
 	private GameObject InstantiateRewardImage(Transform root, LootWheelRewards.LootWheelReward reward)
@@ -160,8 +160,8 @@ public class LootWheel : WPFMonoBehaviour
 				return null;
 			}
 			gameObject.SetActive(true);
-			gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.scrapIconPrefab);
-			GameObject gameObject3 = UnityEngine.Object.Instantiate<GameObject>(this.genericTextPrefab);
+			gameObject2 = Instantiate<GameObject>(scrapIconPrefab);
+			GameObject gameObject3 = Instantiate<GameObject>(genericTextPrefab);
 			gameObject3.transform.parent = gameObject.transform;
 			gameObject3.transform.localPosition = Vector3.zero;
 			gameObject3.transform.position += new Vector3(0f, -0.05f, -0.1f);
@@ -173,56 +173,56 @@ public class LootWheel : WPFMonoBehaviour
 				componentsInChildren[i].anchor = TextAnchor.MiddleCenter;
 				componentsInChildren[i].text = reward.Amount.ToString();
 			}
-			this.SetLayer(gameObject3, base.gameObject.layer);
-			this.SetSortingLayer(gameObject3, "Popup");
-			this.SetOrderInLayer(gameObject3, 0);
+			SetLayer(gameObject3, base.gameObject.layer);
+			SetSortingLayer(gameObject3, "Popup");
+			SetOrderInLayer(gameObject3, 0);
 		}
 		else
 		{
-			gameObject2 = UnityEngine.Object.Instantiate<GameObject>(reward.PartReward.m_constructionIconSprite.gameObject);
+			gameObject2 = Instantiate<GameObject>(reward.PartReward.m_constructionIconSprite.gameObject);
 			gameObject.SetActive(false);
 		}
 		gameObject2.transform.parent = root;
 		gameObject2.transform.localPosition = Vector3.zero;
-		this.SetSortingLayer(gameObject2, "Popup");
-		this.SetLayer(gameObject2, base.gameObject.layer);
-		this.SetOrderInLayer(gameObject2, 0);
+		SetSortingLayer(gameObject2, "Popup");
+		SetLayer(gameObject2, base.gameObject.layer);
+		SetOrderInLayer(gameObject2, 0);
 		return gameObject2;
 	}
 
 	public void Spin()
 	{
-		if (!this.initialized || this.spinner.IsSpinning)
+		if (!initialized || spinner.IsSpinning)
 		{
 			return;
 		}
-        WheelSlot target = this.GetRewardSlot(0);
-		if (target != null && GameProgress.UseSnoutCoins(this.currentPrice))
+		WheelSlot target = GetRewardSlot(0);
+		if (target != null && GameProgress.UseSnoutCoins(currentPrice))
 		{
-			if (this.currentPrice > 0)
+			if (currentPrice > 0)
 			{
 				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse);
 			}
 			SnoutButton.Instance.UpdateAmount(false);
-			this.popup.SpinButtonEnabled = false;
-			this.popup.DoneButtonEnabled = false;
-			this.spinner.Spin(target, this.initialSpinTime, this.spinVelocity, this.decelerationRate, this.tickSoundRate, delegate
+			popup.SpinButtonEnabled = false;
+			popup.DoneButtonEnabled = false;
+			spinner.Spin(target, initialSpinTime, spinVelocity, decelerationRate, tickSoundRate, delegate
 			{
-				this.OnSpinEnd(target);
+				OnSpinEnd(target);
 			});
-			this.SendFlurryLootWheelSpinEvent(target, this.currentPrice);
+			SendFlurryLootWheelSpinEvent(target, currentPrice);
 		}
 		else
 		{
 			NotEnoughCoinsPopup.Show();
-			this.popup.gameObject.SetActive(true);
+			popup.gameObject.SetActive(true);
 		}
 	}
 
 	private void OnSpinEnd(WheelSlot reward)
 	{
-		this.currentSpin++;
-		this.GiveReward(reward);
+		currentSpin++;
+		GiveReward(reward);
 	}
 
 	private WheelSlot GetRewardSlot(int counter = 0)
@@ -232,9 +232,9 @@ public class LootWheel : WPFMonoBehaviour
 			return null;
 		}
 		float num = 0f;
-		for (int i = 0; i < this.wheelSlots.Length; i++)
+		for (int i = 0; i < wheelSlots.Length; i++)
 		{
-			num += this.wheelSlots[i].Probability;
+			num += wheelSlots[i].Probability;
 		}
 		if (num <= 0f)
 		{
@@ -242,15 +242,15 @@ public class LootWheel : WPFMonoBehaviour
 		}
 		float num2 = UnityEngine.Random.Range(0f, 1f) * num;
 		float num3 = 0f;
-		for (int j = 0; j < this.wheelSlots.Length; j++)
+		for (int j = 0; j < wheelSlots.Length; j++)
 		{
-			num3 += this.wheelSlots[j].Probability;
+			num3 += wheelSlots[j].Probability;
 			if (num2 <= num3)
 			{
-				return this.wheelSlots[j];
+				return wheelSlots[j];
 			}
 		}
-		return this.GetRewardSlot(++counter);
+		return GetRewardSlot(++counter);
 	}
 
 	private void GiveReward(WheelSlot slot)
@@ -262,37 +262,37 @@ public class LootWheel : WPFMonoBehaviour
 		}
 		switch (reward.Type)
 		{
-		case LootWheelRewards.RewardType.Dessert:
-			this.RewardDesserts(reward.Amount);
-			break;
-		case LootWheelRewards.RewardType.Scrap:
-			this.RewardScrap(reward.Amount);
-			ScrapButton.Instance.UpdateAmount(false);
-			break;
-		case LootWheelRewards.RewardType.Powerup:
-			this.RewardPowerup(reward.PowerupReward);
-			break;
-		case LootWheelRewards.RewardType.Part:
-			this.RewardPart(reward.PartReward);
-			break;
+			case LootWheelRewards.RewardType.Dessert:
+				RewardDesserts(reward.Amount);
+				break;
+			case LootWheelRewards.RewardType.Scrap:
+				RewardScrap(reward.Amount);
+				ScrapButton.Instance.UpdateAmount(false);
+				break;
+			case LootWheelRewards.RewardType.Powerup:
+				RewardPowerup(reward.PowerupReward);
+				break;
+			case LootWheelRewards.RewardType.Part:
+				RewardPart(reward.PartReward);
+				break;
 		}
 		if (slot.SlotType == LootWheel.WheelSlotType.Part)
 		{
-			this.SetStarsEnabled((BasePart.PartTier)slot.RewardIndex, true, delegate
+			SetStarsEnabled((BasePart.PartTier)slot.RewardIndex, true, delegate
 			{
-				this.shakeAnimation.state.AddAnimation(0, this.shakeAnimationName, false, 0f);
+				shakeAnimation.state.AddAnimation(0, shakeAnimationName, false, 0f);
 				CoroutineRunner.Instance.DelayAction(delegate
 				{
-					this.ShowRewardRoutine(slot, reward.Amount, reward.Type, delegate
+					ShowRewardRoutine(slot, reward.Amount, reward.Type, delegate
 					{
-						this.SetCheckMark((BasePart.PartTier)slot.RewardIndex, true);
+						SetCheckMark((BasePart.PartTier)slot.RewardIndex, true);
 					});
 				}, 0.3f, false);
 			});
 		}
 		else
 		{
-			this.ShowRewardRoutine(slot, reward.Amount, reward.Type, delegate
+			ShowRewardRoutine(slot, reward.Amount, reward.Type, delegate
 			{
 				slot.SetCollectIndicator(true);
 			});
@@ -322,21 +322,21 @@ public class LootWheel : WPFMonoBehaviour
 	{
 		switch (powerup)
 		{
-		case LootCrateRewards.Powerup.Magnet:
-			GameProgress.AddSuperMagnet(1);
-			break;
-		case LootCrateRewards.Powerup.Superglue:
-			GameProgress.AddSuperGlue(1);
-			break;
-		case LootCrateRewards.Powerup.Turbo:
-			GameProgress.AddTurboCharge(1);
-			break;
-		case LootCrateRewards.Powerup.Supermechanic:
-			GameProgress.AddBluePrints(1);
-			break;
-		case LootCrateRewards.Powerup.NightVision:
-			GameProgress.AddNightVision(1);
-			break;
+			case LootCrateRewards.Powerup.Magnet:
+				GameProgress.AddSuperMagnet(1);
+				break;
+			case LootCrateRewards.Powerup.Superglue:
+				GameProgress.AddSuperGlue(1);
+				break;
+			case LootCrateRewards.Powerup.Turbo:
+				GameProgress.AddTurboCharge(1);
+				break;
+			case LootCrateRewards.Powerup.Supermechanic:
+				GameProgress.AddBluePrints(1);
+				break;
+			case LootCrateRewards.Powerup.NightVision:
+				GameProgress.AddNightVision(1);
+				break;
 		}
 	}
 
@@ -349,17 +349,17 @@ public class LootWheel : WPFMonoBehaviour
 		{
 			if (slot.RewardIndex == 1)
 			{
-				copy = this.commonPart.transform.parent.gameObject;
+				copy = commonPart.transform.parent.gameObject;
 				bgType = LootWheelRewardingRoutine.BackgroundType.Common;
 			}
 			else if (slot.RewardIndex == 2)
 			{
-				copy = this.rarePart.transform.parent.gameObject;
+				copy = rarePart.transform.parent.gameObject;
 				bgType = LootWheelRewardingRoutine.BackgroundType.Rare;
 			}
 			else
 			{
-				copy = this.epicPart.transform.parent.gameObject;
+				copy = epicPart.transform.parent.gameObject;
 				bgType = LootWheelRewardingRoutine.BackgroundType.Epic;
 			}
 			showHorns = true;
@@ -374,14 +374,14 @@ public class LootWheel : WPFMonoBehaviour
 		}
 		CoroutineRunner.Instance.DelayAction(delegate
 		{
-			this.rewardRoutine.ShowRewarding(showHorns, rewardAmount, UnityEngine.Object.Instantiate<GameObject>(copy), bgType, OnEnd);
-			this.popup.DoneButtonEnabled = true;
-			if ((!Singleton<BuildCustomizationLoader>.Instance.IsOdyssey && this.currentSpin < this.TotalRewards) || (Singleton<BuildCustomizationLoader>.Instance.IsOdyssey && this.currentSpin < this.odysseySpinCount))
+			rewardRoutine.ShowRewarding(showHorns, rewardAmount, Instantiate<GameObject>(copy), bgType, OnEnd);
+			popup.DoneButtonEnabled = true;
+			if ((!Singleton<BuildCustomizationLoader>.Instance.IsOdyssey && currentSpin < TotalRewards) || (Singleton<BuildCustomizationLoader>.Instance.IsOdyssey && currentSpin < odysseySpinCount))
 			{
-				this.popup.SpinButtonEnabled = true;
-				this.currentPrice = this.CalculateSpinPrice(this.currentSpin);
-				this.SetPriceToButton(this.currentPrice);
-				this.SetSpinText(this.currentSpin);
+				popup.SpinButtonEnabled = true;
+				currentPrice = CalculateSpinPrice(currentSpin);
+				SetPriceToButton(currentPrice);
+				SetSpinText(currentSpin);
 			}
 		}, 0.5f, false);
 	}
@@ -389,8 +389,8 @@ public class LootWheel : WPFMonoBehaviour
 	private void SetSpinText(int currentSpins)
 	{
 		bool flag = currentSpins <= 0;
-		this.spinText.SetActive(flag);
-		this.spinAgainText.SetActive(!flag);
+		spinText.SetActive(flag);
+		spinAgainText.SetActive(!flag);
 	}
 
 	private int CalculateSpinPrice(int currentSpin)
@@ -403,9 +403,9 @@ public class LootWheel : WPFMonoBehaviour
 		{
 			return 0;
 		}
-		float num = this.rewards.RewardValueAvg * 2f * this.rewards.SpinPriceVariation / (float)this.TotalRewards;
-		float num2 = this.rewards.RewardValueAvg * (1f - this.rewards.SpinPriceVariation);
-		float num3 = (num2 + (float)currentSpin * num) * this.rewards.SpinPriceMultiplier;
+		float num = rewards.RewardValueAvg * 2f * rewards.SpinPriceVariation / (float)TotalRewards;
+		float num2 = rewards.RewardValueAvg * (1f - rewards.SpinPriceVariation);
+		float num3 = (num2 + (float)currentSpin * num) * rewards.SpinPriceMultiplier;
 		return Mathf.RoundToInt(num3 / 10f) * 10;
 	}
 
@@ -413,13 +413,13 @@ public class LootWheel : WPFMonoBehaviour
 	{
 		if (price <= 0)
 		{
-			this.popup.ResetSpinButtonTextMaterials();
-			this.popup.SpinButtonText = "TEXT_FREE";
-			this.popup.RefreshSpinButtonTranslation();
+			popup.ResetSpinButtonTextMaterials();
+			popup.SpinButtonText = "TEXT_FREE";
+			popup.RefreshSpinButtonTranslation();
 		}
 		else
 		{
-			this.popup.SpinButtonText = string.Format("[snout] {0}", price);
+			popup.SpinButtonText = string.Format("[snout] {0}", price);
 		}
 	}
 
@@ -431,17 +431,17 @@ public class LootWheel : WPFMonoBehaviour
 			{
 				if (tier == BasePart.PartTier.Common)
 				{
-					this.SetStarEnabled(this.commonPartStarsRoot, enabled, OnAnimationEnd);
+					SetStarEnabled(commonPartStarsRoot, enabled, OnAnimationEnd);
 				}
 			}
 			else
 			{
-				this.SetStarEnabled(this.rarePartStarsRoot, enabled, OnAnimationEnd);
+				SetStarEnabled(rarePartStarsRoot, enabled, OnAnimationEnd);
 			}
 		}
 		else
 		{
-			this.SetStarEnabled(this.epicPartStarsRoot, enabled, OnAnimationEnd);
+			SetStarEnabled(epicPartStarsRoot, enabled, OnAnimationEnd);
 		}
 	}
 
@@ -453,17 +453,17 @@ public class LootWheel : WPFMonoBehaviour
 			{
 				if (tier == BasePart.PartTier.Common)
 				{
-					this.SetCheckMark(this.commonPartStarsRoot.parent, enabled);
+					SetCheckMark(commonPartStarsRoot.parent, enabled);
 				}
 			}
 			else
 			{
-				this.SetCheckMark(this.rarePartStarsRoot.parent, enabled);
+				SetCheckMark(rarePartStarsRoot.parent, enabled);
 			}
 		}
 		else
 		{
-			this.SetCheckMark(this.epicPartStarsRoot.parent, enabled);
+			SetCheckMark(epicPartStarsRoot.parent, enabled);
 		}
 	}
 
@@ -473,18 +473,18 @@ public class LootWheel : WPFMonoBehaviour
 		if (enabled)
 		{
 			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.lootWheelStarExplosion);
-			this.OnStarAnimationEnd = (Action)Delegate.Combine(this.OnStarAnimationEnd, OnAnimationEnd);
+			OnStarAnimationEnd = (Action)Delegate.Combine(OnStarAnimationEnd, OnAnimationEnd);
 			SkeletonAnimation componentInChildren = starRoot.gameObject.GetComponentInChildren<SkeletonAnimation>();
-			componentInChildren.state.AddAnimation(0, this.starAnimationName, false, 0f);
+			componentInChildren.state.AddAnimation(0, starAnimationName, false, 0f);
 		}
 	}
 
 	private void OnStarAnimationComplete(Spine.AnimationState state, int trackIndex, int loopCount)
 	{
-		if (this.OnStarAnimationEnd != null)
+		if (OnStarAnimationEnd != null)
 		{
-			this.OnStarAnimationEnd();
-			this.OnStarAnimationEnd = null;
+			OnStarAnimationEnd();
+			OnStarAnimationEnd = null;
 		}
 	}
 
@@ -516,7 +516,7 @@ public class LootWheel : WPFMonoBehaviour
 		go.layer = layer;
 		for (int i = 0; i < go.transform.childCount; i++)
 		{
-			this.SetLayer(go.transform.GetChild(i).gameObject, layer);
+			SetLayer(go.transform.GetChild(i).gameObject, layer);
 		}
 	}
 
@@ -637,7 +637,7 @@ public class LootWheel : WPFMonoBehaviour
 		{
 			get
 			{
-				return this.m_rotationBegin;
+				return m_rotationBegin;
 			}
 		}
 
@@ -645,7 +645,7 @@ public class LootWheel : WPFMonoBehaviour
 		{
 			get
 			{
-				return this.m_rotationEnd;
+				return m_rotationEnd;
 			}
 		}
 
@@ -653,7 +653,7 @@ public class LootWheel : WPFMonoBehaviour
 		{
 			get
 			{
-				return this.m_slotType;
+				return m_slotType;
 			}
 		}
 
@@ -661,7 +661,7 @@ public class LootWheel : WPFMonoBehaviour
 		{
 			get
 			{
-				return this.m_rewardIndex;
+				return m_rewardIndex;
 			}
 		}
 
@@ -669,7 +669,7 @@ public class LootWheel : WPFMonoBehaviour
 		{
 			get
 			{
-				return this.m_rewardIndex >= this.m_rewards.Length;
+				return m_rewardIndex >= m_rewards.Length;
 			}
 		}
 
@@ -677,7 +677,7 @@ public class LootWheel : WPFMonoBehaviour
 		{
 			get
 			{
-				return this.m_rewards.Length - this.m_rewardIndex;
+				return m_rewards.Length - m_rewardIndex;
 			}
 		}
 
@@ -685,7 +685,7 @@ public class LootWheel : WPFMonoBehaviour
 		{
 			get
 			{
-				return this.m_rewards.Length;
+				return m_rewards.Length;
 			}
 		}
 
@@ -693,7 +693,7 @@ public class LootWheel : WPFMonoBehaviour
 		{
 			get
 			{
-				return this.m_collectableIcon;
+				return m_collectableIcon;
 			}
 		}
 
@@ -701,14 +701,14 @@ public class LootWheel : WPFMonoBehaviour
 		{
 			get
 			{
-				if (this.m_rewardIndex >= this.m_rewards.Length)
+				if (m_rewardIndex >= m_rewards.Length)
 				{
 					return 0f;
 				}
 				float num = 0f;
-				for (int i = 0; i < this.m_probabilities.Length; i++)
+				for (int i = 0; i < m_probabilities.Length; i++)
 				{
-					num += this.m_probabilities[i];
+					num += m_probabilities[i];
 				}
 				return num;
 			}
@@ -716,90 +716,90 @@ public class LootWheel : WPFMonoBehaviour
 
 		public LootWheelRewards.LootWheelReward[] InitReward(LootWheelRewards rewards)
 		{
-			this.m_rewardIndex = 0;
-			switch (this.m_slotType)
+			m_rewardIndex = 0;
+			switch (m_slotType)
 			{
-			case LootWheel.WheelSlotType.Part:
-				this.m_rewards = new LootWheelRewards.LootWheelReward[]
-				{
+				case LootWheel.WheelSlotType.Part:
+					m_rewards = new LootWheelRewards.LootWheelReward[]
+					{
 					rewards.GetReward(LootWheelRewards.WheelReward.CommonPart),
 					rewards.GetReward(LootWheelRewards.WheelReward.RarePart),
 					rewards.GetReward(LootWheelRewards.WheelReward.EpicPart)
-				};
-				break;
-			case LootWheel.WheelSlotType.Scrap1:
-				this.m_rewards = new LootWheelRewards.LootWheelReward[]
-				{
+					};
+					break;
+				case LootWheel.WheelSlotType.Scrap1:
+					m_rewards = new LootWheelRewards.LootWheelReward[]
+					{
 					rewards.GetReward(LootWheelRewards.WheelReward.Scrap1)
-				};
-				break;
-			case LootWheel.WheelSlotType.Scrap2:
-				this.m_rewards = new LootWheelRewards.LootWheelReward[]
-				{
+					};
+					break;
+				case LootWheel.WheelSlotType.Scrap2:
+					m_rewards = new LootWheelRewards.LootWheelReward[]
+					{
 					rewards.GetReward(LootWheelRewards.WheelReward.Scrap2)
-				};
-				break;
-			case LootWheel.WheelSlotType.Dessert1:
-				this.m_rewards = new LootWheelRewards.LootWheelReward[]
-				{
+					};
+					break;
+				case LootWheel.WheelSlotType.Dessert1:
+					m_rewards = new LootWheelRewards.LootWheelReward[]
+					{
 					rewards.GetReward(LootWheelRewards.WheelReward.Dessert1)
-				};
-				break;
-			case LootWheel.WheelSlotType.Dessert2:
-				this.m_rewards = new LootWheelRewards.LootWheelReward[]
-				{
+					};
+					break;
+				case LootWheel.WheelSlotType.Dessert2:
+					m_rewards = new LootWheelRewards.LootWheelReward[]
+					{
 					rewards.GetReward(LootWheelRewards.WheelReward.Dessert2)
-				};
-				break;
-			case LootWheel.WheelSlotType.Dessert3:
-				this.m_rewards = new LootWheelRewards.LootWheelReward[]
-				{
+					};
+					break;
+				case LootWheel.WheelSlotType.Dessert3:
+					m_rewards = new LootWheelRewards.LootWheelReward[]
+					{
 					rewards.GetReward(LootWheelRewards.WheelReward.Dessert3)
-				};
-				break;
-			case LootWheel.WheelSlotType.Powerup:
-				this.m_rewards = new LootWheelRewards.LootWheelReward[]
-				{
+					};
+					break;
+				case LootWheel.WheelSlotType.Powerup:
+					m_rewards = new LootWheelRewards.LootWheelReward[]
+					{
 					rewards.GetReward(LootWheelRewards.WheelReward.Powerup)
-				};
-				break;
+					};
+					break;
 			}
-			this.m_probabilities = new float[this.m_rewards.Length];
-			for (int i = 0; i < this.m_probabilities.Length; i++)
+			m_probabilities = new float[m_rewards.Length];
+			for (int i = 0; i < m_probabilities.Length; i++)
 			{
-				float num = (float)rewards.TotalRewardValues / (float)this.m_rewards[i].TotalValue;
-				this.m_probabilities[i] = num / rewards.TotalRewardInverseValues;
+				float num = (float)rewards.TotalRewardValues / (float)m_rewards[i].TotalValue;
+				m_probabilities[i] = num / rewards.TotalRewardInverseValues;
 			}
-			if (this.m_countIndicator != null && this.m_rewards.Length > 0)
+			if (m_countIndicator != null && m_rewards.Length > 0)
 			{
-				TextMesh[] componentsInChildren = this.m_countIndicator.gameObject.GetComponentsInChildren<TextMesh>();
+				TextMesh[] componentsInChildren = m_countIndicator.gameObject.GetComponentsInChildren<TextMesh>();
 				for (int j = 0; j < componentsInChildren.Length; j++)
 				{
-					componentsInChildren[j].text = this.m_rewards[0].Amount.ToString();
+					componentsInChildren[j].text = m_rewards[0].Amount.ToString();
 				}
 			}
-			if (this.m_slotType == LootWheel.WheelSlotType.Part)
+			if (m_slotType == LootWheel.WheelSlotType.Part)
 			{
-				this.CheckDuplicateParts();
+				CheckDuplicateParts();
 			}
-			if (this.m_slotType == LootWheel.WheelSlotType.Powerup && this.m_rewards.Length > 0)
+			if (m_slotType == LootWheel.WheelSlotType.Powerup && m_rewards.Length > 0)
 			{
-				this.CreatePowerupIcon(this.m_rewards[0].PowerupReward);
+				CreatePowerupIcon(m_rewards[0].PowerupReward);
 			}
-			this.m_collectedIndicator.SetActive(false);
-			return this.m_rewards;
+			m_collectedIndicator.SetActive(false);
+			return m_rewards;
 		}
 
 		public void SetCollectIndicator(bool set)
 		{
-			this.m_collectedIndicator.SetActive(set);
+			m_collectedIndicator.SetActive(set);
 		}
 
 		public bool PeekReward(out LootWheelRewards.LootWheelReward reward)
 		{
-			if (this.m_rewardIndex < this.m_rewards.Length && this.m_rewardIndex >= 0)
+			if (m_rewardIndex < m_rewards.Length && m_rewardIndex >= 0)
 			{
-				reward = this.m_rewards[this.m_rewardIndex];
+				reward = m_rewards[m_rewardIndex];
 				return true;
 			}
 			reward = LootWheelRewards.LootWheelReward.Empty;
@@ -808,9 +808,9 @@ public class LootWheel : WPFMonoBehaviour
 
 		public bool GetReward(out LootWheelRewards.LootWheelReward reward)
 		{
-			if (this.m_rewardIndex < this.m_rewards.Length && this.m_rewardIndex >= 0)
+			if (m_rewardIndex < m_rewards.Length && m_rewardIndex >= 0)
 			{
-				reward = this.m_rewards[this.m_rewardIndex++];
+				reward = m_rewards[m_rewardIndex++];
 				return true;
 			}
 			reward = LootWheelRewards.LootWheelReward.Empty;
@@ -820,45 +820,45 @@ public class LootWheel : WPFMonoBehaviour
 		private void CheckDuplicateParts()
 		{
 			ConfigData config = Singleton<GameConfigurationManager>.Instance.GetConfig("part_salvage_rewards");
-			for (int i = 0; i < this.m_rewards.Length; i++)
+			for (int i = 0; i < m_rewards.Length; i++)
 			{
-				if (CustomizationManager.IsPartUnlocked(this.m_rewards[i].PartReward))
+				if (CustomizationManager.IsPartUnlocked(m_rewards[i].PartReward))
 				{
-					int amount = int.Parse(config[this.m_rewards[i].PartReward.m_partTier.ToString()]);
-					this.m_rewards[i] = new LootWheelRewards.LootWheelReward(amount, this.m_rewards[i].SingleValue, LootWheelRewards.RewardType.Scrap);
+					int amount = int.Parse(config[m_rewards[i].PartReward.m_partTier.ToString()]);
+					m_rewards[i] = new LootWheelRewards.LootWheelReward(amount, m_rewards[i].SingleValue, LootWheelRewards.RewardType.Scrap);
 				}
 			}
 		}
 
 		private void CreatePowerupIcon(LootCrateRewards.Powerup powerup)
 		{
-			if (this.m_collectableIcon == null)
+			if (m_collectableIcon == null)
 			{
 				return;
 			}
-            Sprite component = this.m_collectableIcon.GetComponent<Sprite>();
+			Sprite component = m_collectableIcon.GetComponent<Sprite>();
 			if (component == null)
 			{
 				return;
 			}
 			string text = string.Empty;
-			switch (this.m_rewards[0].PowerupReward)
+			switch (m_rewards[0].PowerupReward)
 			{
-			case LootCrateRewards.Powerup.Magnet:
-				text = WPFMonoBehaviour.gameData.m_superMagnetIcon.GetComponent<Sprite>().Id;
-				break;
-			case LootCrateRewards.Powerup.Superglue:
-				text = WPFMonoBehaviour.gameData.m_superGlueIcon.GetComponent<Sprite>().Id;
-				break;
-			case LootCrateRewards.Powerup.Turbo:
-				text = WPFMonoBehaviour.gameData.m_turboChargeIcon.GetComponent<Sprite>().Id;
-				break;
-			case LootCrateRewards.Powerup.Supermechanic:
-				text = WPFMonoBehaviour.gameData.m_superMechanicIcon.GetComponent<Sprite>().Id;
-				break;
-			case LootCrateRewards.Powerup.NightVision:
-				text = WPFMonoBehaviour.gameData.m_nightVisionIcon.GetComponent<Sprite>().Id;
-				break;
+				case LootCrateRewards.Powerup.Magnet:
+					text = WPFMonoBehaviour.gameData.m_superMagnetIcon.GetComponent<Sprite>().Id;
+					break;
+				case LootCrateRewards.Powerup.Superglue:
+					text = WPFMonoBehaviour.gameData.m_superGlueIcon.GetComponent<Sprite>().Id;
+					break;
+				case LootCrateRewards.Powerup.Turbo:
+					text = WPFMonoBehaviour.gameData.m_turboChargeIcon.GetComponent<Sprite>().Id;
+					break;
+				case LootCrateRewards.Powerup.Supermechanic:
+					text = WPFMonoBehaviour.gameData.m_superMechanicIcon.GetComponent<Sprite>().Id;
+					break;
+				case LootCrateRewards.Powerup.NightVision:
+					text = WPFMonoBehaviour.gameData.m_nightVisionIcon.GetComponent<Sprite>().Id;
+					break;
 			}
 			if (!string.IsNullOrEmpty(text))
 			{

@@ -8,18 +8,18 @@ public class SandboxSelector : MonoBehaviour
 	{
 		get
 		{
-			return this.m_sandboxLevels.Levels;
+			return m_sandboxLevels.Levels;
 		}
 	}
 
 	public SandboxLevels.LevelData FindLevel(string identifier)
 	{
-		return this.m_sandboxLevels.GetLevelData(identifier);
+		return m_sandboxLevels.GetLevelData(identifier);
 	}
 
 	public string FindLevelFile(string identifier)
 	{
-		SandboxLevels.LevelData levelData = this.m_sandboxLevels.GetLevelData(identifier);
+		SandboxLevels.LevelData levelData = m_sandboxLevels.GetLevelData(identifier);
 		if (levelData != null)
 		{
 			return levelData.SceneName;
@@ -57,7 +57,7 @@ public class SandboxSelector : MonoBehaviour
 		if (episodeSelector != null)
 		{
 			episodeSelector.gameObject.SetActive(false);
-			onClose = delegate()
+			onClose = delegate ()
 			{
 				episodeSelector.gameObject.SetActive(true);
 			};

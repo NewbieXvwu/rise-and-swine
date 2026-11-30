@@ -8,7 +8,7 @@ public class LootCrateGraphicSpawner : WPFMonoBehaviour
 		{
 			if (LootCrateGraphicSpawner.s_instance == null)
 			{
-				GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_lootCrateGraphicsSpawner);
+				GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_lootCrateGraphicsSpawner);
 				LootCrateGraphicSpawner.s_instance = gameObject.GetComponent<LootCrateGraphicSpawner>();
 			}
 			return LootCrateGraphicSpawner.s_instance;
@@ -24,29 +24,29 @@ public class LootCrateGraphicSpawner : WPFMonoBehaviour
 		GameObject prefab;
 		switch (type)
 		{
-		case LootCrateType.Wood:
-			prefab = LootCrateGraphicSpawner.Instance.woodCrate;
-			break;
-		case LootCrateType.Metal:
-			prefab = LootCrateGraphicSpawner.Instance.metalCrate;
-			break;
-		case LootCrateType.Gold:
-			prefab = LootCrateGraphicSpawner.Instance.goldCrate;
-			break;
-		case LootCrateType.Cardboard:
-			prefab = LootCrateGraphicSpawner.Instance.cardboardCrate;
-			break;
-		case LootCrateType.Glass:
-			prefab = LootCrateGraphicSpawner.Instance.glassCrate;
-			break;
-		case LootCrateType.Bronze:
-			prefab = LootCrateGraphicSpawner.Instance.bronzeCrate;
-			break;
-		case LootCrateType.Marble:
-			prefab = LootCrateGraphicSpawner.Instance.marbleCrate;
-			break;
-		default:
-			return null;
+			case LootCrateType.Wood:
+				prefab = LootCrateGraphicSpawner.Instance.woodCrate;
+				break;
+			case LootCrateType.Metal:
+				prefab = LootCrateGraphicSpawner.Instance.metalCrate;
+				break;
+			case LootCrateType.Gold:
+				prefab = LootCrateGraphicSpawner.Instance.goldCrate;
+				break;
+			case LootCrateType.Cardboard:
+				prefab = LootCrateGraphicSpawner.Instance.cardboardCrate;
+				break;
+			case LootCrateType.Glass:
+				prefab = LootCrateGraphicSpawner.Instance.glassCrate;
+				break;
+			case LootCrateType.Bronze:
+				prefab = LootCrateGraphicSpawner.Instance.bronzeCrate;
+				break;
+			case LootCrateType.Marble:
+				prefab = LootCrateGraphicSpawner.Instance.marbleCrate;
+				break;
+			default:
+				return null;
 		}
 		return LootCrateGraphicSpawner.CreateObject(prefab, parent, localPosition, localScale, localRotation);
 	}
@@ -60,29 +60,29 @@ public class LootCrateGraphicSpawner : WPFMonoBehaviour
 		GameObject prefab;
 		switch (type)
 		{
-		case LootCrateType.Wood:
-			prefab = LootCrateGraphicSpawner.Instance.woodCrateSmall;
-			break;
-		case LootCrateType.Metal:
-			prefab = LootCrateGraphicSpawner.Instance.metalCrateSmall;
-			break;
-		case LootCrateType.Gold:
-			prefab = LootCrateGraphicSpawner.Instance.goldCrateSmall;
-			break;
-		case LootCrateType.Cardboard:
-			prefab = LootCrateGraphicSpawner.Instance.cardboardCrateSmall;
-			break;
-		case LootCrateType.Glass:
-			prefab = LootCrateGraphicSpawner.Instance.glassCrateSmall;
-			break;
-		case LootCrateType.Bronze:
-			prefab = LootCrateGraphicSpawner.Instance.bronzeCrateSmall;
-			break;
-		case LootCrateType.Marble:
-			prefab = LootCrateGraphicSpawner.Instance.marbleCrateSmall;
-			break;
-		default:
-			return null;
+			case LootCrateType.Wood:
+				prefab = LootCrateGraphicSpawner.Instance.woodCrateSmall;
+				break;
+			case LootCrateType.Metal:
+				prefab = LootCrateGraphicSpawner.Instance.metalCrateSmall;
+				break;
+			case LootCrateType.Gold:
+				prefab = LootCrateGraphicSpawner.Instance.goldCrateSmall;
+				break;
+			case LootCrateType.Cardboard:
+				prefab = LootCrateGraphicSpawner.Instance.cardboardCrateSmall;
+				break;
+			case LootCrateType.Glass:
+				prefab = LootCrateGraphicSpawner.Instance.glassCrateSmall;
+				break;
+			case LootCrateType.Bronze:
+				prefab = LootCrateGraphicSpawner.Instance.bronzeCrateSmall;
+				break;
+			case LootCrateType.Marble:
+				prefab = LootCrateGraphicSpawner.Instance.marbleCrateSmall;
+				break;
+			default:
+				return null;
 		}
 		return LootCrateGraphicSpawner.CreateObject(prefab, parent, localPosition, localScale, localRotation);
 	}
@@ -96,36 +96,36 @@ public class LootCrateGraphicSpawner : WPFMonoBehaviour
 		GameObject prefab;
 		switch (type)
 		{
-		case LootCrateType.Wood:
-			prefab = LootCrateGraphicSpawner.Instance.woodCrateSilhouette;
-			break;
-		case LootCrateType.Metal:
-			prefab = LootCrateGraphicSpawner.Instance.metalCrateSilhouette;
-			break;
-		case LootCrateType.Gold:
-			prefab = LootCrateGraphicSpawner.Instance.goldCrateSilhouette;
-			break;
-		case LootCrateType.Cardboard:
-			prefab = LootCrateGraphicSpawner.Instance.cardboardCrateSilhouette;
-			break;
-		case LootCrateType.Glass:
-			prefab = LootCrateGraphicSpawner.Instance.glassCrateSilhouette;
-			break;
-		case LootCrateType.Bronze:
-			prefab = LootCrateGraphicSpawner.Instance.bronzeCrateSilhouette;
-			break;
-		case LootCrateType.Marble:
-			prefab = LootCrateGraphicSpawner.Instance.marbleCrateSilhouette;
-			break;
-		default:
-			return null;
+			case LootCrateType.Wood:
+				prefab = LootCrateGraphicSpawner.Instance.woodCrateSilhouette;
+				break;
+			case LootCrateType.Metal:
+				prefab = LootCrateGraphicSpawner.Instance.metalCrateSilhouette;
+				break;
+			case LootCrateType.Gold:
+				prefab = LootCrateGraphicSpawner.Instance.goldCrateSilhouette;
+				break;
+			case LootCrateType.Cardboard:
+				prefab = LootCrateGraphicSpawner.Instance.cardboardCrateSilhouette;
+				break;
+			case LootCrateType.Glass:
+				prefab = LootCrateGraphicSpawner.Instance.glassCrateSilhouette;
+				break;
+			case LootCrateType.Bronze:
+				prefab = LootCrateGraphicSpawner.Instance.bronzeCrateSilhouette;
+				break;
+			case LootCrateType.Marble:
+				prefab = LootCrateGraphicSpawner.Instance.marbleCrateSilhouette;
+				break;
+			default:
+				return null;
 		}
 		return LootCrateGraphicSpawner.CreateObject(prefab, parent, localPosition, localScale, localRotation);
 	}
 
 	private static GameObject CreateObject(GameObject prefab, Transform parent, Vector3 localPosition, Vector3 localScale, Quaternion localRotation)
 	{
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(prefab);
+		GameObject gameObject = Instantiate<GameObject>(prefab);
 		gameObject.transform.parent = parent;
 		gameObject.transform.localPosition = localPosition;
 		gameObject.transform.localRotation = localRotation;

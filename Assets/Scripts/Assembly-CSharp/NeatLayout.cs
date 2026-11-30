@@ -7,7 +7,7 @@ public class NeatLayout : MonoBehaviour
 	{
 		get
 		{
-			return this.ActiveChildCount / (this.RowMax + 1) + 1;
+			return ActiveChildCount / (RowMax + 1) + 1;
 		}
 	}
 
@@ -15,15 +15,15 @@ public class NeatLayout : MonoBehaviour
 	{
 		get
 		{
-			if (!this.evenDistribution)
+			if (!evenDistribution)
 			{
-				return this.rowItems;
+				return rowItems;
 			}
-			if (this.ActiveChildCount < 2 * this.rowItems - 2)
+			if (ActiveChildCount < 2 * rowItems - 2)
 			{
-				return Mathf.CeilToInt((float)this.ActiveChildCount / 2f);
+				return Mathf.CeilToInt((float)ActiveChildCount / 2f);
 			}
-			return this.rowItems;
+			return rowItems;
 		}
 	}
 
@@ -32,11 +32,11 @@ public class NeatLayout : MonoBehaviour
 		get
 		{
 			int num = 0;
-			for (int i = 0; i < base.transform.childCount; i++)
+			for (int i = 0; i < transform.childCount; i++)
 			{
-				if (base.transform.GetChild(i).gameObject.activeSelf)
+				if (transform.GetChild(i).gameObject.activeSelf)
 				{
-					MeshRenderer[] componentsInChildren = base.transform.GetChild(i).GetComponentsInChildren<MeshRenderer>();
+					MeshRenderer[] componentsInChildren = transform.GetChild(i).GetComponentsInChildren<MeshRenderer>();
 					for (int j = 0; j < componentsInChildren.Length; j++)
 					{
 						if (componentsInChildren[j].enabled)
@@ -53,12 +53,12 @@ public class NeatLayout : MonoBehaviour
 
 	private int ObjectsInRow(int row)
 	{
-		return Mathf.Clamp(this.ActiveChildCount - row * this.RowMax, 0, this.RowMax);
+		return Mathf.Clamp(ActiveChildCount - row * RowMax, 0, RowMax);
 	}
 
 	private int RowIndex(int index)
 	{
-		return index % this.RowMax;
+		return index % RowMax;
 	}
 
 	private bool IsActive(Transform child)
@@ -76,47 +76,47 @@ public class NeatLayout : MonoBehaviour
 
 	private void Start()
 	{
-		this.OrganizeChildren();
+		OrganizeChildren();
 	}
 
 	private void OnEnable()
 	{
-		this.OrganizeChildren();
+		OrganizeChildren();
 	}
 
 	private void OrganizeChildren()
 	{
 		int num = 0;
-		for (int i = 0; i < base.transform.childCount; i++)
+		for (int i = 0; i < transform.childCount; i++)
 		{
-			Transform child = base.transform.GetChild(i);
-			if (this.IsActive(child) && child.gameObject.activeInHierarchy)
+			Transform child = transform.GetChild(i);
+			if (IsActive(child) && child.gameObject.activeInHierarchy)
 			{
-				Vector2 v = new Vector2(this.horizontalGap, this.verticalGap);
-				int num2 = num / this.RowMax;
-                Align align = this.align;
+				Vector2 v = new Vector2(horizontalGap, verticalGap);
+				int num2 = num / RowMax;
+				Align align = this.align;
 				if (align != NeatLayout.Align.Middle)
 				{
 					if (align != NeatLayout.Align.Right)
 					{
 						if (align == NeatLayout.Align.Left)
 						{
-							v.y = this.verticalGap * (float)num2;
-							v.x = this.horizontalGap * (float)num;
+							v.y = verticalGap * (float)num2;
+							v.x = horizontalGap * (float)num;
 						}
 					}
 					else
 					{
-						v.y = this.verticalGap * (float)num2;
-						v.x = -this.horizontalGap * (float)num;
+						v.y = verticalGap * (float)num2;
+						v.x = -horizontalGap * (float)num;
 					}
 				}
 				else
 				{
-					v.y *= -((float)num2 - (float)this.TotalRows / 2f);
-					v.x *= (float)this.RowIndex(num) - (float)this.ObjectsInRow(num2) / 2f;
-					v.y -= this.verticalGap / 2f;
-					v.x += this.horizontalGap / 2f;
+					v.y *= -((float)num2 - (float)TotalRows / 2f);
+					v.x *= (float)RowIndex(num) - (float)ObjectsInRow(num2) / 2f;
+					v.y -= verticalGap / 2f;
+					v.x += horizontalGap / 2f;
 				}
 				child.localPosition = v;
 				num++;

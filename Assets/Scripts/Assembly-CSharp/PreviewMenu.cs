@@ -5,12 +5,12 @@ public class PreviewMenu : WPFMonoBehaviour
 {
 	public void SetGoal(GoalChallenge challenge)
 	{
-		this.m_goal = challenge;
+		m_goal = challenge;
 	}
 
 	public void SetChallenges(List<Challenge> challenges)
 	{
-		this.m_challenges = challenges;
+		m_challenges = challenges;
 	}
 
 	public void OpenObjectiveTutorial(string slot)
@@ -18,12 +18,12 @@ public class PreviewMenu : WPFMonoBehaviour
 		int num = int.Parse(slot) - 2;
 		if (num >= 0 && num <= 1)
 		{
-			WPFMonoBehaviour.levelManager.m_levelCompleteTutorialBookPagePrefab = this.m_challenges[num].m_tutorialBookPage;
+			WPFMonoBehaviour.levelManager.m_levelCompleteTutorialBookPagePrefab = m_challenges[num].m_tutorialBookPage;
 			EventManager.Send(new UIEvent(UIEvent.Type.OpenTutorial));
 		}
 		else
 		{
-			WPFMonoBehaviour.levelManager.m_levelCompleteTutorialBookPagePrefab = this.m_goal.TutorialPage;
+			WPFMonoBehaviour.levelManager.m_levelCompleteTutorialBookPagePrefab = m_goal.TutorialPage;
 			EventManager.Send(new UIEvent(UIEvent.Type.OpenTutorial));
 		}
 	}
@@ -32,67 +32,67 @@ public class PreviewMenu : WPFMonoBehaviour
 	{
 		if (WPFMonoBehaviour.levelManager.m_sandbox || WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode)
 		{
-			GameObject gameObject = base.transform.Find("ObjectivePanel").gameObject;
+			GameObject gameObject = transform.Find("ObjectivePanel").gameObject;
 			gameObject.SetActive(false);
-			this.UpdateChallenges();
+			UpdateChallenges();
 		}
 	}
 
 	private void Start()
 	{
-		GameObject gameObject = base.transform.Find("ObjectivePanel").gameObject;
+		GameObject gameObject = transform.Find("ObjectivePanel").gameObject;
 		if (WPFMonoBehaviour.levelManager.m_sandbox)
 		{
 			gameObject.SetActive(false);
 			return;
 		}
-		this.m_objectiveOne = gameObject.transform.Find("ObjectiveSlot1").GetComponent<ObjectiveSlot>();
-		this.m_objectiveTwo = gameObject.transform.Find("ObjectiveSlot2").GetComponent<ObjectiveSlot>();
-		this.m_objectiveThree = gameObject.transform.Find("ObjectiveSlot3").GetComponent<ObjectiveSlot>();
-		if (this.m_challenges.Count >= 2)
+		m_objectiveOne = gameObject.transform.Find("ObjectiveSlot1").GetComponent<ObjectiveSlot>();
+		m_objectiveTwo = gameObject.transform.Find("ObjectiveSlot2").GetComponent<ObjectiveSlot>();
+		m_objectiveThree = gameObject.transform.Find("ObjectiveSlot3").GetComponent<ObjectiveSlot>();
+		if (m_challenges.Count >= 2)
 		{
-			bool flag = GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, this.m_challenges[0].ChallengeNumber);
-			bool flag2 = GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, this.m_challenges[1].ChallengeNumber);
+			bool flag = GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[0].ChallengeNumber);
+			bool flag2 = GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[1].ChallengeNumber);
 			if (!flag && flag2)
 			{
-				Challenge value = this.m_challenges[0];
-				this.m_challenges[0] = this.m_challenges[1];
-				this.m_challenges[1] = value;
+				Challenge value = m_challenges[0];
+				m_challenges[0] = m_challenges[1];
+				m_challenges[1] = value;
 			}
 		}
-		if (this.m_challenges == null || this.m_challenges.Count == 0)
+		if (m_challenges == null || m_challenges.Count == 0)
 		{
 			return;
 		}
 		string currentSceneName = Singleton<GameManager>.Instance.CurrentSceneName;
 		bool flag3 = GameProgress.HasCollectedSnoutCoins(currentSceneName, 0);
-		bool flag4 = GameProgress.HasCollectedSnoutCoins(currentSceneName, this.m_challenges[0].ChallengeNumber);
-		bool flag5 = GameProgress.HasCollectedSnoutCoins(currentSceneName, this.m_challenges[1].ChallengeNumber);
-		this.m_objectiveOne.ShowSnoutReward(!flag3, 1, false);
-		this.m_objectiveTwo.ShowSnoutReward(!flag4, 1, false);
-		this.m_objectiveThree.ShowSnoutReward(!flag5, 1, false);
+		bool flag4 = GameProgress.HasCollectedSnoutCoins(currentSceneName, m_challenges[0].ChallengeNumber);
+		bool flag5 = GameProgress.HasCollectedSnoutCoins(currentSceneName, m_challenges[1].ChallengeNumber);
+		m_objectiveOne.ShowSnoutReward(!flag3, 1, false);
+		m_objectiveTwo.ShowSnoutReward(!flag4, 1, false);
+		m_objectiveThree.ShowSnoutReward(!flag5, 1, false);
 		bool flag6 = GameProgress.IsLevelCompleted(Singleton<GameManager>.Instance.CurrentSceneName);
 		if (flag6)
 		{
-			this.m_objectiveOne.SetSucceededImmediate();
+			m_objectiveOne.SetSucceededImmediate();
 		}
-		this.m_objectiveOne.SetChallenge(this.m_goal);
-		if (this.m_challenges.Count >= 1)
+		m_objectiveOne.SetChallenge(m_goal);
+		if (m_challenges.Count >= 1)
 		{
-			this.m_objectiveTwo.SetChallenge(this.m_challenges[0]);
-			bool flag7 = GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, this.m_challenges[0].ChallengeNumber);
+			m_objectiveTwo.SetChallenge(m_challenges[0]);
+			bool flag7 = GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[0].ChallengeNumber);
 			if (flag7)
 			{
-				this.m_objectiveTwo.SetSucceededImmediate();
+				m_objectiveTwo.SetSucceededImmediate();
 			}
 		}
-		if (this.m_challenges.Count >= 2)
+		if (m_challenges.Count >= 2)
 		{
-			this.m_objectiveThree.SetChallenge(this.m_challenges[1]);
-			bool flag8 = GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, this.m_challenges[1].ChallengeNumber);
+			m_objectiveThree.SetChallenge(m_challenges[1]);
+			bool flag8 = GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[1].ChallengeNumber);
 			if (flag8)
 			{
-				this.m_objectiveThree.SetSucceededImmediate();
+				m_objectiveThree.SetSucceededImmediate();
 			}
 		}
 	}
@@ -103,17 +103,17 @@ public class PreviewMenu : WPFMonoBehaviour
 		{
 			return;
 		}
-		GameObject gameObject = base.transform.Find("ObjectivePanel").gameObject;
-		this.m_challenges = WPFMonoBehaviour.levelManager.Challenges;
-		this.m_objectiveTwo = gameObject.transform.Find("ObjectiveSlot2").GetComponent<ObjectiveSlot>();
-		this.m_objectiveThree = gameObject.transform.Find("ObjectiveSlot3").GetComponent<ObjectiveSlot>();
-		if (this.m_challenges.Count >= 1)
+		GameObject gameObject = transform.Find("ObjectivePanel").gameObject;
+		m_challenges = WPFMonoBehaviour.levelManager.Challenges;
+		m_objectiveTwo = gameObject.transform.Find("ObjectiveSlot2").GetComponent<ObjectiveSlot>();
+		m_objectiveThree = gameObject.transform.Find("ObjectiveSlot3").GetComponent<ObjectiveSlot>();
+		if (m_challenges.Count >= 1)
 		{
-			this.m_objectiveTwo.SetChallenge(this.m_challenges[0]);
+			m_objectiveTwo.SetChallenge(m_challenges[0]);
 		}
-		if (this.m_challenges.Count >= 2)
+		if (m_challenges.Count >= 2)
 		{
-			this.m_objectiveThree.SetChallenge(this.m_challenges[1]);
+			m_objectiveThree.SetChallenge(m_challenges[1]);
 		}
 	}
 

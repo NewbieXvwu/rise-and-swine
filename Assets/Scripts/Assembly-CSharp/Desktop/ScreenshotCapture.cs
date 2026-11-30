@@ -81,7 +81,7 @@ public class ScreenshotCapture : MonoBehaviour
 		Time.captureDeltaTime = FrozenStep;
 		Application.runInBackground = true;
 		GameObject gameObject = new GameObject("RS Screenshot Capture");
-		UnityEngine.Object.DontDestroyOnLoad(gameObject);
+		DontDestroyOnLoad(gameObject);
 		ScreenshotCapture capture = gameObject.AddComponent<ScreenshotCapture>();
 		capture.m_directory = Path.GetFullPath(directory);
 		capture.m_filter = ScreenshotCapture.Argument("-rs-capture-filter");
@@ -101,34 +101,34 @@ public class ScreenshotCapture : MonoBehaviour
 		Debug.developerConsoleVisible = false;
 		if (Time.frameCount % 500 == 0)
 		{
-			this.Log("frame " + Time.frameCount + " in " + SceneManager.GetActiveScene().name + ", " + UnityEngine.Screen.width + "x" + UnityEngine.Screen.height);
+			Log("frame " + Time.frameCount + " in " + SceneManager.GetActiveScene().name + ", " + UnityEngine.Screen.width + "x" + UnityEngine.Screen.height);
 		}
 	}
 
 	private IEnumerator Start()
 	{
 		double start = Time.timeAsDouble;
-		Directory.CreateDirectory(this.m_directory);
-		this.Log("capture to " + this.m_directory + " at " + this.m_width + "x" + this.m_height);
-		yield return this.WaitForWindow();
+		Directory.CreateDirectory(m_directory);
+		Log("capture to " + m_directory + " at " + m_width + "x" + m_height);
+		yield return WaitForWindow();
 		// The graphics options are saved settings, readable once UserSettings
 		// has loaded, which happens within the first frames of the splash.
-		yield return this.WaitFor(() => UserSettings.IsReady, LoadTimeoutFrames);
-		this.ApplyGraphicsOverrides();
-		yield return this.Splash();
-		yield return this.WaitFor(() => this.SceneIs("MainMenu") && !Loader.isLoadingLevel, LoadTimeoutFrames);
-		yield return this.WaitForDailyChallenge();
-		yield return this.Thaw(start);
-		List<Target> targets = this.BuildTargets();
+		yield return WaitFor(() => UserSettings.IsReady, LoadTimeoutFrames);
+		ApplyGraphicsOverrides();
+		yield return Splash();
+		yield return WaitFor(() => SceneIs("MainMenu") && !Loader.isLoadingLevel, LoadTimeoutFrames);
+		yield return WaitForDailyChallenge();
+		yield return Thaw(start);
+		List<Target> targets = BuildTargets();
 		foreach (Target target in targets)
 		{
-			if (this.Selected(target.id))
+			if (Selected(target.id))
 			{
-				this.m_expected.Add(target.id);
+				m_expected.Add(target.id);
 			}
-			if (target.runId != null && this.Selected(target.runId))
+			if (target.runId != null && Selected(target.runId))
 			{
-				this.m_expected.Add(target.runId);
+				m_expected.Add(target.runId);
 			}
 		}
 		if (ScreenshotCapture.HasFlag("-rs-capture-list"))
@@ -142,22 +142,22 @@ public class ScreenshotCapture : MonoBehaviour
 					stringBuilder.Append(target.runId).Append('\n');
 				}
 			}
-			File.WriteAllText(Path.Combine(this.m_directory, "targets.txt"), stringBuilder.ToString());
-			this.Finish();
+			File.WriteAllText(Path.Combine(m_directory, "targets.txt"), stringBuilder.ToString());
+			Finish();
 			yield break;
 		}
 		foreach (Target target in targets)
 		{
-			if (!this.Selected(target.id) && (target.runId == null || !this.Selected(target.runId)))
+			if (!Selected(target.id) && (target.runId == null || !Selected(target.runId)))
 			{
 				continue;
 			}
-			this.Log("target " + target.id);
+			Log("target " + target.id);
 			ScreenshotCapture.HideFrameCounter();
 			UnityEngine.Random.InitState(Seed);
-			yield return this.Guard(target.run(), target.id);
+			yield return Guard(target.run(), target.id);
 		}
-		this.Finish();
+		Finish();
 	}
 
 	// The splash screen is only shown while the game starts up, until the main
@@ -167,21 +167,21 @@ public class ScreenshotCapture : MonoBehaviour
 	private IEnumerator Splash()
 	{
 		const string id = "ui/splash";
-		if (!this.Selected(id))
+		if (!Selected(id))
 		{
 			yield break;
 		}
-		this.m_expected.Add(id);
-		this.Stage(id, "splash");
+		m_expected.Add(id);
+		Stage(id, "splash");
 		ScreenshotCapture.HideFrameCounter();
 		UnityEngine.Random.InitState(Seed);
-		yield return this.Settle(SplashFrames);
-		if (!this.SceneIs("SplashScreen"))
+		yield return Settle(SplashFrames);
+		if (!SceneIs("SplashScreen"))
 		{
-			this.Fail(id, "splash", "the game had left the splash screen (" + SceneManager.GetActiveScene().name + ")");
+			Fail(id, "splash", "the game had left the splash screen (" + SceneManager.GetActiveScene().name + ")");
 			yield break;
 		}
-		yield return this.Capture(id);
+		yield return Capture(id);
 	}
 
 	private List<Target> BuildTargets()
@@ -189,19 +189,19 @@ public class ScreenshotCapture : MonoBehaviour
 		GameManager gameManager = Singleton<GameManager>.Instance;
 		GameData gameData = gameManager.gameData;
 		List<Target> list = new List<Target>();
-		list.Add(new Target("ui/main_menu", () => this.MenuScreen("ui/main_menu", "MainMenu", () => gameManager.LoadMainMenu(false))));
-		list.Add(new Target("ui/settings_panel", () => this.SettingsPanel("ui/settings_panel")));
-		list.Add(new Target("ui/episode_selection", () => this.MenuScreen("ui/episode_selection", "EpisodeSelection", () => gameManager.LoadEpisodeSelection(false))));
+		list.Add(new Target("ui/main_menu", () => MenuScreen("ui/main_menu", "MainMenu", () => gameManager.LoadMainMenu(false))));
+		list.Add(new Target("ui/settings_panel", () => SettingsPanel("ui/settings_panel")));
+		list.Add(new Target("ui/episode_selection", () => MenuScreen("ui/episode_selection", "EpisodeSelection", () => gameManager.LoadEpisodeSelection(false))));
 		for (int i = 0; i < gameData.m_episodeLevels.Count; i++)
 		{
 			string name = gameData.m_episodeLevels[i].Name;
 			string id = "ui/level_selection/" + name;
-			list.Add(new Target(id, () => this.MenuScreen(id, name, () => gameManager.LoadLevelSelection(name, false))));
+			list.Add(new Target(id, () => MenuScreen(id, name, () => gameManager.LoadLevelSelection(name, false))));
 		}
-		list.Add(new Target("ui/level_selection/SandboxLevelSelection", () => this.MenuScreen("ui/level_selection/SandboxLevelSelection", "SandboxLevelSelection", () => Singleton<Loader>.Instance.LoadLevel("SandboxLevelSelection", GameManager.GameState.SandboxLevelSelection, false, true))));
-		list.Add(new Target("ui/level_selection/RaceLevelSelection", () => this.MenuScreen("ui/level_selection/RaceLevelSelection", "RaceLevelSelection", () => gameManager.LoadRaceLevelSelection())));
-		list.Add(new Target("ui/cake_race_menu", () => this.MenuScreen("ui/cake_race_menu", "CakeRaceMenu", () => gameManager.LoadCakeRaceMenu(false))));
-		list.Add(new Target("ui/cheats_panel", () => this.MenuScreen("ui/cheats_panel", "CheatsPanel", () => gameManager.LoadCheatsPanel())));
+		list.Add(new Target("ui/level_selection/SandboxLevelSelection", () => MenuScreen("ui/level_selection/SandboxLevelSelection", "SandboxLevelSelection", () => Singleton<Loader>.Instance.LoadLevel("SandboxLevelSelection", GameManager.GameState.SandboxLevelSelection, false, true))));
+		list.Add(new Target("ui/level_selection/RaceLevelSelection", () => MenuScreen("ui/level_selection/RaceLevelSelection", "RaceLevelSelection", () => gameManager.LoadRaceLevelSelection())));
+		list.Add(new Target("ui/cake_race_menu", () => MenuScreen("ui/cake_race_menu", "CakeRaceMenu", () => gameManager.LoadCakeRaceMenu(false))));
+		list.Add(new Target("ui/cheats_panel", () => MenuScreen("ui/cheats_panel", "CheatsPanel", () => gameManager.LoadCheatsPanel())));
 		for (int i = 0; i < gameData.m_episodeLevels.Count; i++)
 		{
 			Episode episode = gameData.m_episodeLevels[i];
@@ -210,7 +210,7 @@ public class ScreenshotCapture : MonoBehaviour
 				string episodeName = episode.Name;
 				int index = j;
 				string id = string.Format("level/{0}/{1:00}", episode.Name, j + 1);
-				list.Add(new Target(id, id + "/run", () => this.Level(id, true, () => gameManager.LoadLevelSelectionAndLevel(episodeName, index))));
+				list.Add(new Target(id, id + "/run", () => Level(id, true, () => gameManager.LoadLevelSelectionAndLevel(episodeName, index))));
 			}
 		}
 		foreach (SandboxLevels.LevelData levelData in gameData.m_sandboxLevels.Levels)
@@ -219,13 +219,13 @@ public class ScreenshotCapture : MonoBehaviour
 			string id = "level/sandbox/" + identifier;
 			// Sandbox levels have no one-star blueprint, so there is nothing to
 			// start and no /run shot to ask for.
-			list.Add(new Target(id, () => this.Level(id, false, () => gameManager.LoadSandboxLevel(identifier, 0))));
+			list.Add(new Target(id, () => Level(id, false, () => gameManager.LoadSandboxLevel(identifier, 0))));
 		}
 		foreach (RaceLevels.LevelData levelData in gameData.m_raceLevels.Levels)
 		{
 			string identifier = levelData.m_identifier;
 			string id = "level/race/" + identifier;
-			list.Add(new Target(id, id + "/run", () => this.Level(id, true, () => gameManager.LoadRaceLevel(identifier))));
+			list.Add(new Target(id, id + "/run", () => Level(id, true, () => gameManager.LoadRaceLevel(identifier))));
 		}
 		// Last, so that adding them left the timing of every earlier target
 		// unchanged. A cutscene is drawn by a single Base camera.
@@ -236,7 +236,7 @@ public class ScreenshotCapture : MonoBehaviour
 			if (path.Contains("/Cutscenes/") && name.StartsWith("Episode", StringComparison.Ordinal))
 			{
 				string id = "cutscene/" + name;
-				list.Add(new Target(id, () => this.MenuScreen(id, name, () => Singleton<Loader>.Instance.LoadLevel(name, GameManager.GameState.Cutscene, false, true))));
+				list.Add(new Target(id, () => MenuScreen(id, name, () => Singleton<Loader>.Instance.LoadLevel(name, GameManager.GameState.Cutscene, false, true))));
 			}
 		}
 		return list;
@@ -244,27 +244,27 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private IEnumerator MenuScreen(string id, string scene, Action load)
 	{
-		this.Stage(id, "load");
-		yield return this.Load(load, () => this.SceneIs(scene) && !Loader.isLoadingLevel);
-		this.Stage(id, "settle");
+		Stage(id, "load");
+		yield return Load(load, () => SceneIs(scene) && !Loader.isLoadingLevel);
+		Stage(id, "settle");
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
-		yield return this.Settle(ScreenFrames);
-		yield return this.Capture(id);
+		yield return Settle(ScreenFrames);
+		yield return Capture(id);
 	}
 
 	private IEnumerator SettingsPanel(string id)
 	{
-		if (!this.SceneIs("MainMenu"))
+		if (!SceneIs("MainMenu"))
 		{
-			yield return this.MenuScreen("ui/main_menu", "MainMenu", () => Singleton<GameManager>.Instance.LoadMainMenu(false));
+			yield return MenuScreen("ui/main_menu", "MainMenu", () => Singleton<GameManager>.Instance.LoadMainMenu(false));
 		}
-		this.Stage(id, "open");
+		Stage(id, "open");
 		DesktopSettingsPanel.Open();
-		yield return this.Settle(PanelFrames);
-		yield return this.Capture(id);
+		yield return Settle(PanelFrames);
+		yield return Capture(id);
 		DesktopSettingsPanel.Close();
-		yield return this.Settle(2);
+		yield return Settle(2);
 	}
 
 	// The construction screen once the level preview has finished, then the
@@ -272,51 +272,51 @@ public class ScreenshotCapture : MonoBehaviour
 	private IEnumerator Level(string id, bool run, Action load)
 	{
 		string runId = id + "/run";
-		this.Stage(this.Selected(id) ? id : runId, "load");
-		yield return this.Load(load, () => this.SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+		Stage(Selected(id) ? id : runId, "load");
+		yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
 		ScreenshotCapture.RemoveDailyLootCrates();
-		this.Stage(this.m_stageShot, "preview");
-		yield return this.WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+		Stage(m_stageShot, "preview");
+		yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
 		ScreenshotCapture.RemoveDailyLootCrates();
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
-		yield return this.Settle(BuildFrames);
-		if (this.Selected(id))
+		yield return Settle(BuildFrames);
+		if (Selected(id))
 		{
-			yield return this.Capture(id);
+			yield return Capture(id);
 		}
 		LevelManager levelManager = WPFMonoBehaviour.levelManager;
-		if (!run || !this.Selected(runId))
+		if (!run || !Selected(runId))
 		{
 			yield break;
 		}
 		if (levelManager == null || levelManager.gameState != LevelManager.GameState.Building)
 		{
-			this.Fail(runId, "build", "the level is not in its construction screen");
+			Fail(runId, "build", "the level is not in its construction screen");
 			yield break;
 		}
-		this.Stage(runId, "auto-build");
+		Stage(runId, "auto-build");
 		// An empty grid cannot start, so the level's own one-star blueprint is
 		// built first, as the blueprint button would.
 		if (levelManager.m_oneStarContraption != null)
 		{
 			UnityEngine.Random.InitState(Seed);
 			levelManager.SetGameState(LevelManager.GameState.AutoBuilding);
-			yield return this.WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Building, AutoBuildTimeoutFrames);
+			yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Building, AutoBuildTimeoutFrames);
 		}
 		if (levelManager == null || levelManager.ContraptionProto == null || !levelManager.ContraptionProto.ValidateContraption())
 		{
-			this.Fail(runId, "auto-build", "no contraption that can start");
+			Fail(runId, "auto-build", "no contraption that can start");
 			yield break;
 		}
-		this.Stage(runId, "start");
+		Stage(runId, "start");
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
-		this.Log("starting the contraption");
+		Log("starting the contraption");
 		EventManager.Send(new UIEvent(UIEvent.Type.Play));
-		this.Stage(runId, "run");
-		yield return this.Settle(RunFrames);
-		yield return this.Capture(runId);
+		Stage(runId, "run");
+		yield return Settle(RunFrames);
+		yield return Capture(runId);
 	}
 
 	// The daily challenge sets itself up once the network and the clock
@@ -330,7 +330,7 @@ public class ScreenshotCapture : MonoBehaviour
 		{
 			if (Time.realtimeSinceStartup > deadline)
 			{
-				this.Log("warning: the daily challenge did not set itself up; later targets may differ between runs");
+				Log("warning: the daily challenge did not set itself up; later targets may differ between runs");
 				yield break;
 			}
 			yield return null;
@@ -342,9 +342,9 @@ public class ScreenshotCapture : MonoBehaviour
 	// simulates, the same level.
 	private static void RemoveDailyLootCrates()
 	{
-		foreach (LootCrate lootCrate in UnityEngine.Object.FindObjectsByType<LootCrate>())
+		foreach (LootCrate lootCrate in FindObjectsByType<LootCrate>())
 		{
-			UnityEngine.Object.Destroy(lootCrate.gameObject);
+			Destroy(lootCrate.gameObject);
 		}
 	}
 
@@ -355,8 +355,8 @@ public class ScreenshotCapture : MonoBehaviour
 		double start = Time.timeAsDouble;
 		Time.captureDeltaTime = FrozenStep;
 		load();
-		yield return this.WaitFor(loaded, LoadTimeoutFrames);
-		yield return this.Thaw(start);
+		yield return WaitFor(loaded, LoadTimeoutFrames);
+		yield return Thaw(start);
 	}
 
 	private IEnumerator Thaw(double start)
@@ -384,46 +384,46 @@ public class ScreenshotCapture : MonoBehaviour
 			catch (Exception exception)
 			{
 				Debug.LogException(exception);
-				this.Fail(this.m_stageShot ?? id, this.m_stage, exception.GetType().Name + ": " + exception.Message);
+				Fail(m_stageShot ?? id, m_stage, exception.GetType().Name + ": " + exception.Message);
 				yield break;
 			}
 			IEnumerator nested = current as IEnumerator;
-			yield return (nested != null) ? this.Guard(nested, id) : current;
+			yield return (nested != null) ? Guard(nested, id) : current;
 		}
 	}
 
 	// The scene and level state of the frame that is captured, for capture.json.
 	private void NoteRenderedState()
 	{
-		this.m_renderedScene = SceneManager.GetActiveScene().name;
-		this.m_renderedState = (WPFMonoBehaviour.levelManager != null) ? WPFMonoBehaviour.levelManager.gameState.ToString() : string.Empty;
+		m_renderedScene = SceneManager.GetActiveScene().name;
+		m_renderedState = (WPFMonoBehaviour.levelManager != null) ? WPFMonoBehaviour.levelManager.gameState.ToString() : string.Empty;
 	}
 
 	// Which shot the harness is working towards and how far it got, for the
 	// "failed" list.
 	private void Stage(string shot, string stage)
 	{
-		this.m_stageShot = shot;
-		this.m_stage = stage;
+		m_stageShot = shot;
+		m_stage = stage;
 	}
 
 	private void Fail(string shot, string stage, string reason)
 	{
-		this.Log("failed " + shot + " at " + stage + ": " + reason);
-		this.m_failures.Add(string.Format("{{\"id\":\"{0}\",\"stage\":\"{1}\",\"reason\":\"{2}\"}}", ScreenshotCapture.Json(shot), ScreenshotCapture.Json(stage), ScreenshotCapture.Json(reason)));
+		Log("failed " + shot + " at " + stage + ": " + reason);
+		m_failures.Add(string.Format("{{\"id\":\"{0}\",\"stage\":\"{1}\",\"reason\":\"{2}\"}}", ScreenshotCapture.Json(shot), ScreenshotCapture.Json(stage), ScreenshotCapture.Json(reason)));
 	}
 
 	private IEnumerator WaitForWindow()
 	{
 		for (int i = 0; i < 600; i++)
 		{
-			if (UnityEngine.Screen.width == this.m_width && UnityEngine.Screen.height == this.m_height)
+			if (UnityEngine.Screen.width == m_width && UnityEngine.Screen.height == m_height)
 			{
 				yield break;
 			}
 			yield return null;
 		}
-		this.Log("warning: window is " + UnityEngine.Screen.width + "x" + UnityEngine.Screen.height + ", not " + this.m_width + "x" + this.m_height);
+		Log("warning: window is " + UnityEngine.Screen.width + "x" + UnityEngine.Screen.height + ", not " + m_width + "x" + m_height);
 	}
 
 	private IEnumerator WaitFor(Func<bool> condition, int maxFrames)
@@ -436,8 +436,8 @@ public class ScreenshotCapture : MonoBehaviour
 			}
 			yield return null;
 		}
-		this.m_timedOut = true;
-		this.Log("warning: timed out after " + maxFrames + " frames in " + SceneManager.GetActiveScene().name);
+		m_timedOut = true;
+		Log("warning: timed out after " + maxFrames + " frames in " + SceneManager.GetActiveScene().name);
 	}
 
 	// Also measures the real time a frame takes while the target settles, a
@@ -450,15 +450,15 @@ public class ScreenshotCapture : MonoBehaviour
 		{
 			yield return null;
 		}
-		this.m_frameMilliseconds = (frames > 0) ? stopwatch.Elapsed.TotalMilliseconds / (double)frames : 0.0;
+		m_frameMilliseconds = (frames > 0) ? stopwatch.Elapsed.TotalMilliseconds / (double)frames : 0.0;
 	}
 
 	private IEnumerator Capture(string id)
 	{
 		Texture2D texture = null;
-		if (this.m_offscreen)
+		if (m_offscreen)
 		{
-			yield return this.CaptureOffscreen(delegate(Texture2D result)
+			yield return CaptureOffscreen(delegate (Texture2D result)
 			{
 				texture = result;
 			});
@@ -469,21 +469,21 @@ public class ScreenshotCapture : MonoBehaviour
 			// the UI Toolkit panels have drawn into it, in the right
 			// orientation on every graphics API.
 			yield return new WaitForEndOfFrame();
-			this.NoteRenderedState();
+			NoteRenderedState();
 			texture = ScreenCapture.CaptureScreenshotAsTexture();
 		}
 		int width = texture.width;
 		int height = texture.height;
 		byte[] png = texture.EncodeToPNG();
-		UnityEngine.Object.Destroy(texture);
+		Destroy(texture);
 		string file = id + ".png";
-		string path = Path.Combine(this.m_directory, file);
+		string path = Path.Combine(m_directory, file);
 		Directory.CreateDirectory(Path.GetDirectoryName(path));
 		File.WriteAllBytes(path, png);
-		string state = this.m_renderedState;
-		this.m_entries.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, "{{\"id\":\"{0}\",\"file\":\"{1}\",\"scene\":\"{2}\",\"levelState\":\"{3}\",\"width\":{4},\"height\":{5},\"frame\":{6},\"timedOut\":{7},\"frameMs\":{8:0.###}}}", ScreenshotCapture.Json(id), ScreenshotCapture.Json(file), ScreenshotCapture.Json(this.m_renderedScene), state, width, height, Time.frameCount, this.m_timedOut ? "true" : "false", this.m_frameMilliseconds));
-		this.m_timedOut = false;
-		this.Log("captured " + id);
+		string state = m_renderedState;
+		m_entries.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, "{{\"id\":\"{0}\",\"file\":\"{1}\",\"scene\":\"{2}\",\"levelState\":\"{3}\",\"width\":{4},\"height\":{5},\"frame\":{6},\"timedOut\":{7},\"frameMs\":{8:0.###}}}", ScreenshotCapture.Json(id), ScreenshotCapture.Json(file), ScreenshotCapture.Json(m_renderedScene), state, width, height, Time.frameCount, m_timedOut ? "true" : "false", m_frameMilliseconds));
+		m_timedOut = false;
+		Log("captured " + id);
 	}
 
 	// Renders what the screen cameras show into a render texture, the way the
@@ -495,7 +495,7 @@ public class ScreenshotCapture : MonoBehaviour
 	private IEnumerator CaptureOffscreen(Action<Texture2D> done)
 	{
 		yield return new WaitForEndOfFrame();
-		this.NoteRenderedState();
+		NoteRenderedState();
 		int width = UnityEngine.Screen.width;
 		int height = UnityEngine.Screen.height;
 		UniversalRenderPipelineAsset pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
@@ -515,7 +515,7 @@ public class ScreenshotCapture : MonoBehaviour
 		Graphics.Blit(composite, final);
 		RenderTexture.ReleaseTemporary(composite);
 		List<PanelSettings> panels = new List<PanelSettings>();
-		foreach (UIDocument document in UnityEngine.Object.FindObjectsByType<UIDocument>())
+		foreach (UIDocument document in FindObjectsByType<UIDocument>())
 		{
 			if (document.panelSettings != null && document.panelSettings.targetTexture == null && !panels.Contains(document.panelSettings))
 			{
@@ -557,7 +557,7 @@ public class ScreenshotCapture : MonoBehaviour
 			}
 		}
 		List<Camera> sorted = new List<Camera>(list);
-		sorted.Sort(delegate(Camera a, Camera b)
+		sorted.Sort(delegate (Camera a, Camera b)
 		{
 			int order = a.depth.CompareTo(b.depth);
 			return (order != 0) ? order : list.IndexOf(a).CompareTo(list.IndexOf(b));
@@ -569,7 +569,7 @@ public class ScreenshotCapture : MonoBehaviour
 	// from run to run.
 	private static void HideFrameCounter()
 	{
-		foreach (FPSCounter fpsCounter in UnityEngine.Object.FindObjectsByType<FPSCounter>())
+		foreach (FPSCounter fpsCounter in FindObjectsByType<FPSCounter>())
 		{
 			fpsCounter.enabled = false;
 		}
@@ -581,19 +581,19 @@ public class ScreenshotCapture : MonoBehaviour
 		stringBuilder.Append("{\n\"pipeline\":\"").Append(ScreenshotCapture.Json(ScreenshotCapture.PipelineName())).Append("\",\n");
 		stringBuilder.Append("\"unity\":\"").Append(ScreenshotCapture.Json(Application.unityVersion)).Append("\",\n");
 		stringBuilder.Append("\"graphicsDevice\":\"").Append(ScreenshotCapture.Json(SystemInfo.graphicsDeviceType.ToString())).Append("\",\n");
-		stringBuilder.Append("\"mode\":\"").Append(this.m_offscreen ? "offscreen" : "screen").Append("\",\n");
-		stringBuilder.Append("\"size\":\"").Append(this.m_width).Append('x').Append(this.m_height).Append("\",\n");
+		stringBuilder.Append("\"mode\":\"").Append(m_offscreen ? "offscreen" : "screen").Append("\",\n");
+		stringBuilder.Append("\"size\":\"").Append(m_width).Append('x').Append(m_height).Append("\",\n");
 		stringBuilder.Append("\"options\":{\"msaa\":").Append(GraphicsOptions.Msaa).Append(",\"rcas\":").Append(GraphicsOptions.Rcas ? "true" : "false").Append(",\"bicubic\":").Append(GraphicsOptions.Bicubic ? "true" : "false").Append("},\n");
 		stringBuilder.Append("\"expected\":[");
-		for (int i = 0; i < this.m_expected.Count; i++)
+		for (int i = 0; i < m_expected.Count; i++)
 		{
-			stringBuilder.Append((i > 0) ? "," : string.Empty).Append('"').Append(ScreenshotCapture.Json(this.m_expected[i])).Append('"');
+			stringBuilder.Append((i > 0) ? "," : string.Empty).Append('"').Append(ScreenshotCapture.Json(m_expected[i])).Append('"');
 		}
 		stringBuilder.Append("],\n");
-		stringBuilder.Append("\"failed\":[").Append(string.Join(",", this.m_failures.ToArray())).Append("],\n");
-		stringBuilder.Append("\"captures\":[\n").Append(string.Join(",\n", this.m_entries.ToArray())).Append("\n]\n}\n");
-		File.WriteAllText(Path.Combine(this.m_directory, "capture.json"), stringBuilder.ToString());
-		this.Log("done, " + this.m_entries.Count + " captures");
+		stringBuilder.Append("\"failed\":[").Append(string.Join(",", m_failures.ToArray())).Append("],\n");
+		stringBuilder.Append("\"captures\":[\n").Append(string.Join(",\n", m_entries.ToArray())).Append("\n]\n}\n");
+		File.WriteAllText(Path.Combine(m_directory, "capture.json"), stringBuilder.ToString());
+		Log("done, " + m_entries.Count + " captures");
 #if UNITY_EDITOR
 		Environment.SetEnvironmentVariable("RS_CAPTURE_ARGS", null);
 		UnityEditor.EditorApplication.isPlaying = false;
@@ -629,7 +629,7 @@ public class ScreenshotCapture : MonoBehaviour
 	// the capture frame the same in every run.
 	private static void RestartParticles()
 	{
-		ParticleSystem[] array = UnityEngine.Object.FindObjectsByType<ParticleSystem>();
+		ParticleSystem[] array = FindObjectsByType<ParticleSystem>();
 		for (int i = 0; i < array.Length; i++)
 		{
 			ParticleSystem particleSystem = array[i];
@@ -672,7 +672,7 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private bool Selected(string id)
 	{
-		return string.IsNullOrEmpty(this.m_filter) || Regex.IsMatch(id, this.m_filter);
+		return string.IsNullOrEmpty(m_filter) || Regex.IsMatch(id, m_filter);
 	}
 
 	private bool SceneIs(string scene)

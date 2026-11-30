@@ -6,19 +6,19 @@ public class AlienTNT : TNT
 {
 	public override void Explode()
 	{
-		if (this.m_triggered)
+		if (m_triggered)
 		{
 			return;
 		}
-		this.m_triggered = true;
-		Collider[] array = GamePhysics.OverlapSphere(base.transform.position, this.m_explosionRadius);
+		m_triggered = true;
+		Collider[] array = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
 		foreach (Collider collider in array)
 		{
-			GameObject gameObject = base.FindParentWithRigidBody(collider.gameObject);
+			GameObject gameObject = FindParentWithRigidBody(collider.gameObject);
 			if (gameObject != null)
 			{
-				int num = base.CountChildColliders(gameObject, 0);
-				base.AddExplosionForce(gameObject, 1f / (float)num);
+				int num = CountChildColliders(gameObject, 0);
+				AddExplosionForce(gameObject, 1f / (float)num);
 			}
 			TNT component = collider.GetComponent<TNT>();
 			if (component && !(component is AlienTNT))
@@ -26,13 +26,13 @@ public class AlienTNT : TNT
 				component.Explode();
 			}
 		}
-		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, base.transform.position);
-		WPFMonoBehaviour.effectManager.CreateParticles(this.smokeCloud, base.transform.position - Vector3.forward * 5f, true);
-		if (this.extraEffect)
+		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, transform.position);
+		WPFMonoBehaviour.effectManager.CreateParticles(smokeCloud, transform.position - Vector3.forward * 5f, true);
+		if (extraEffect)
 		{
-			WPFMonoBehaviour.effectManager.CreateParticles(this.extraEffect, base.transform.position - Vector3.forward * 4f, true);
+			WPFMonoBehaviour.effectManager.CreateParticles(extraEffect, transform.position - Vector3.forward * 4f, true);
 		}
-		base.StartCoroutine(this.ShineLight());
+		StartCoroutine(ShineLight());
 	}
 
 	public override void OnCollisionEnter(Collision c)
@@ -41,23 +41,23 @@ public class AlienTNT : TNT
 
 	protected new virtual void LateUpdate()
 	{
-		this.m_triggered = false;
+		m_triggered = false;
 	}
 
 	protected override IEnumerator ShineLight()
 	{
-		PointLightSource pls = base.GetComponentInChildren<PointLightSource>();
+		PointLightSource pls = GetComponentInChildren<PointLightSource>();
 		if (pls)
 		{
-			MeshRenderer renderer = base.transform.GetComponentInChildren<MeshRenderer>();
+			MeshRenderer renderer = transform.GetComponentInChildren<MeshRenderer>();
 			if (renderer)
 			{
 				renderer.enabled = false;
 			}
 			PointLightSource pointLightSource = pls;
-			pointLightSource.onLightTurnOff = (Action)Delegate.Combine(pointLightSource.onLightTurnOff, new Action(delegate()
+			pointLightSource.onLightTurnOff = (Action)Delegate.Combine(pointLightSource.onLightTurnOff, new Action(delegate ()
 			{
-				UnityEngine.Object.Destroy(base.gameObject);
+				Destroy(gameObject);
 			}));
 			pls.isEnabled = true;
 			yield return new WaitForSeconds(pls.turnOnCurve[pls.turnOnCurve.length - 1].time);

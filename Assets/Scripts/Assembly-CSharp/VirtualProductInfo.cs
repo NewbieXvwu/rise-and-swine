@@ -6,23 +6,23 @@ public class VirtualProductInfo
 {
 	public VirtualProductInfo(string newProductID, string newLocalizationKey, CurrencyType newCurrencyType, int newPrice, Dictionary<string, string> newRewards)
 	{
-		this.productID = newProductID;
-		this.localizationKey = newLocalizationKey;
-		this.currencyType = newCurrencyType;
-		this.price = newPrice;
-		this.rewards = newRewards;
+		productID = newProductID;
+		localizationKey = newLocalizationKey;
+		currencyType = newCurrencyType;
+		price = newPrice;
+		rewards = newRewards;
 	}
 
 	public VirtualProductInfo(Dictionary<string, object> hash)
 	{
-		this.productID = (string)GetValue(hash, "productID");
-		this.localizationKey = (string)GetValue(hash, "localizationKey");
-		this.price = int.Parse((string)GetValue(hash, "price"));
-		this.rewards = ToRewards(GetValue(hash, "rewards"));
+		productID = (string)GetValue(hash, "productID");
+		localizationKey = (string)GetValue(hash, "localizationKey");
+		price = int.Parse((string)GetValue(hash, "price"));
+		rewards = ToRewards(GetValue(hash, "rewards"));
 		string currencyName = (string)GetValue(hash, "currencyType");
 		if (Enum.IsDefined(typeof(CurrencyType), currencyName))
 		{
-			this.currencyType = (CurrencyType)Enum.Parse(typeof(CurrencyType), currencyName);
+			currencyType = (CurrencyType)Enum.Parse(typeof(CurrencyType), currencyName);
 		}
 	}
 
@@ -32,23 +32,23 @@ public class VirtualProductInfo
 		{
 			{
 				"productID",
-				this.productID
+				productID
 			},
 			{
 				"localizationKey",
-				this.localizationKey
+				localizationKey
 			},
 			{
 				"currencyType",
-				this.currencyType.ToString()
+				currencyType.ToString()
 			},
 			{
 				"price",
-				this.price.ToString()
+				price.ToString()
 			},
 			{
 				"rewards",
-				this.rewards
+				rewards
 			}
 		};
 	}
@@ -81,13 +81,13 @@ public class VirtualProductInfo
 		return string.Format(string.Concat(new string[]
 		{
 			"[VirtualProductInfo] ",
-			this.productID,
+			productID,
 			", ",
-			this.localizationKey,
+			localizationKey,
 			", ",
-			this.currencyType.ToString(),
+			currencyType.ToString(),
 			", ",
-			this.price.ToString()
+			price.ToString()
 		}), new object[0]);
 	}
 

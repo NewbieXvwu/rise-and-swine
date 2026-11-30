@@ -7,7 +7,7 @@ public class EpisodeSelector : MonoBehaviour
 	{
 		get
 		{
-			return Mathf.Clamp(Mathf.RoundToInt(this.m_scrollPivot.transform.localPosition.x / -this.m_hudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width, 0f, 0f)).x), 0, this.m_pageCount);
+			return Mathf.Clamp(Mathf.RoundToInt(m_scrollPivot.transform.localPosition.x / -m_hudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width, 0f, 0f)).x), 0, m_pageCount);
 		}
 	}
 
@@ -15,28 +15,28 @@ public class EpisodeSelector : MonoBehaviour
 	{
 		get
 		{
-			return this.m_episodes;
+			return m_episodes;
 		}
 	}
 
 	private void Awake()
 	{
 		Singleton<GameManager>.Instance.CreateMenuBackground();
-		this.m_hudCamera = GameObject.FindGameObjectWithTag("HUDCamera").GetComponent<Camera>();
-		this.m_scrollPivot = base.transform.Find("ScrollPivot").gameObject;
-		for (int i = 0; i < this.m_episodes.Count; i++)
+		m_hudCamera = GameObject.FindGameObjectWithTag("HUDCamera").GetComponent<Camera>();
+		m_scrollPivot = transform.Find("ScrollPivot").gameObject;
+		for (int i = 0; i < m_episodes.Count; i++)
 		{
-			this.m_episodes[i] = UnityEngine.Object.Instantiate<GameObject>(this.m_episodes[i]);
-			this.m_episodes[i].transform.parent = this.m_scrollPivot.transform;
+			m_episodes[i] = Instantiate<GameObject>(m_episodes[i]);
+			m_episodes[i].transform.parent = m_scrollPivot.transform;
 		}
-		this.m_screenWidth = Screen.width;
-		this.m_screenHeight = Screen.height;
-		this.Layout();
-		if (this.m_pageCount > 1)
+		m_screenWidth = Screen.width;
+		m_screenHeight = Screen.height;
+		Layout();
+		if (m_pageCount > 1)
 		{
-			this.CreatePageDots();
+			CreatePageDots();
 		}
-		this.SetPage(UserSettings.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", 0));
+		SetPage(UserSettings.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", 0));
 	}
 
 	private void Start()
@@ -50,248 +50,248 @@ public class EpisodeSelector : MonoBehaviour
 
 	private void SetPage(int page)
 	{
-		this.m_page = Mathf.Clamp(page, 0, this.m_pageCount - 1);
-		Vector3 position = new Vector3(-this.m_hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + Screen.width * this.m_page), 0f, 0f)).x, this.m_scrollPivot.transform.localPosition.y, this.m_scrollPivot.transform.localPosition.z);
-		this.m_scrollPivot.transform.position = position;
-		for (int i = 0; i < this.m_dotsList.Count; i++)
+		m_page = Mathf.Clamp(page, 0, m_pageCount - 1);
+		Vector3 position = new Vector3(-m_hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + Screen.width * m_page), 0f, 0f)).x, m_scrollPivot.transform.localPosition.y, m_scrollPivot.transform.localPosition.z);
+		m_scrollPivot.transform.position = position;
+		for (int i = 0; i < m_dotsList.Count; i++)
 		{
-			if (i == this.m_page)
+			if (i == m_page)
 			{
-				this.m_dotsList[i].Enable();
+				m_dotsList[i].Enable();
 			}
 			else
 			{
-				this.m_dotsList[i].Disable();
+				m_dotsList[i].Disable();
 			}
 		}
 	}
 
 	public void NextPage()
 	{
-		this.m_page = Mathf.Clamp(this.m_page + 1, 0, this.m_pageCount - 1);
-		for (int i = 0; i < this.m_dotsList.Count; i++)
+		m_page = Mathf.Clamp(m_page + 1, 0, m_pageCount - 1);
+		for (int i = 0; i < m_dotsList.Count; i++)
 		{
-			if (i == this.m_page)
+			if (i == m_page)
 			{
-				this.m_dotsList[i].Enable();
+				m_dotsList[i].Enable();
 			}
 			else
 			{
-				this.m_dotsList[i].Disable();
+				m_dotsList[i].Disable();
 			}
 		}
 	}
 
 	public void PreviousPage()
 	{
-		this.m_page = Mathf.Clamp(this.m_page - 1, 0, this.m_pageCount - 1);
-		for (int i = 0; i < this.m_dotsList.Count; i++)
+		m_page = Mathf.Clamp(m_page - 1, 0, m_pageCount - 1);
+		for (int i = 0; i < m_dotsList.Count; i++)
 		{
-			if (i == this.m_page)
+			if (i == m_page)
 			{
-				this.m_dotsList[i].Enable();
+				m_dotsList[i].Enable();
 			}
 			else
 			{
-				this.m_dotsList[i].Disable();
+				m_dotsList[i].Disable();
 			}
 		}
 	}
 
 	private void OnEnable()
 	{
-		KeyListener.keyReleased += this.HandleKeyListenerkeyReleased;
-		KeyListener.mouseScroll += this.HandleKeyListenerMouseScroll;
-		this.SetPage(UserSettings.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", 0));
+		KeyListener.keyReleased += HandleKeyListenerkeyReleased;
+		KeyListener.mouseScroll += HandleKeyListenerMouseScroll;
+		SetPage(UserSettings.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", 0));
 	}
 
 	private void OnDisable()
 	{
-		KeyListener.keyReleased -= this.HandleKeyListenerkeyReleased;
-		KeyListener.mouseScroll -= this.HandleKeyListenerMouseScroll;
+		KeyListener.keyReleased -= HandleKeyListenerkeyReleased;
+		KeyListener.mouseScroll -= HandleKeyListenerMouseScroll;
 	}
 
 	private void Update()
 	{
-		if (this.m_screenWidth != Screen.width || this.m_screenHeight != Screen.height)
+		if (m_screenWidth != Screen.width || m_screenHeight != Screen.height)
 		{
-			this.m_screenWidth = Screen.width;
-			this.m_screenHeight = Screen.height;
+			m_screenWidth = Screen.width;
+			m_screenHeight = Screen.height;
 			// Keep the page the player was looking at; the layout (and possibly the
 			// number of pages) changes with the window size, the page does not.
-			int page = this.m_page;
-			this.Layout();
-			this.RebuildPageDots();
-			this.SetPage(page);
-			this.m_interacting = false;
+			int page = m_page;
+			Layout();
+			RebuildPageDots();
+			SetPage(page);
+			m_interacting = false;
 		}
-		if (this.m_pageCount <= 1)
+		if (m_pageCount <= 1)
 		{
 			return;
 		}
 		// Two-finger trackpad swipe: the pages follow the fingers like a mouse
 		// drag and settle on the next / previous page when the fingers lift.
 		bool flagSwipeEnded;
-		float num0 = this.m_trackpadSwipe.Update(out flagSwipeEnded);
-		if (num0 != 0f && !this.m_interacting)
+		float num0 = m_trackpadSwipe.Update(out flagSwipeEnded);
+		if (num0 != 0f && !m_interacting)
 		{
-			float num00 = num0 * 2f * this.m_hudCamera.orthographicSize / (float)Screen.height;
-			this.m_scrollPivot.transform.localPosition = new Vector3(Mathf.Clamp(this.m_scrollPivot.transform.localPosition.x + num00, this.m_rightDragLimit, this.m_leftDragLimit), this.m_scrollPivot.transform.localPosition.y, this.m_scrollPivot.transform.localPosition.z);
+			float num00 = num0 * 2f * m_hudCamera.orthographicSize / (float)Screen.height;
+			m_scrollPivot.transform.localPosition = new Vector3(Mathf.Clamp(m_scrollPivot.transform.localPosition.x + num00, m_rightDragLimit, m_leftDragLimit), m_scrollPivot.transform.localPosition.y, m_scrollPivot.transform.localPosition.z);
 			if (!Singleton<InputManager>.Instance.UsesTouchInput)
 			{
-				this.m_rightScroll.SetActive(false);
-				this.m_leftScroll.SetActive(false);
+				m_rightScroll.SetActive(false);
+				m_leftScroll.SetActive(false);
 			}
 		}
-		if (flagSwipeEnded && !this.m_interacting)
+		if (flagSwipeEnded && !m_interacting)
 		{
-			int num01 = this.m_trackpadSwipe.PageStep();
+			int num01 = m_trackpadSwipe.PageStep();
 			if (num01 > 0)
 			{
-				this.NextPage();
+				NextPage();
 			}
 			else if (num01 < 0)
 			{
-				this.PreviousPage();
+				PreviousPage();
 			}
 		}
-		if (!this.m_interacting && !this.m_trackpadSwipe.Active)
+		if (!m_interacting && !m_trackpadSwipe.Active)
 		{
-			Vector3 a = new Vector3(-this.m_hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + Screen.width * this.m_page), 0f, 0f)).x, this.m_scrollPivot.transform.localPosition.y, this.m_scrollPivot.transform.localPosition.z);
-			this.m_scrollPivot.transform.position += (a - this.m_scrollPivot.transform.position) * Time.deltaTime * 4f;
-			float magnitude = (a - this.m_scrollPivot.transform.position).magnitude;
+			Vector3 a = new Vector3(-m_hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + Screen.width * m_page), 0f, 0f)).x, m_scrollPivot.transform.localPosition.y, m_scrollPivot.transform.localPosition.z);
+			m_scrollPivot.transform.position += (a - m_scrollPivot.transform.position) * Time.deltaTime * 4f;
+			float magnitude = (a - m_scrollPivot.transform.position).magnitude;
 			if (magnitude < 1f)
 			{
-				if (UserSettings.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", -1) != this.m_page)
+				if (UserSettings.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", -1) != m_page)
 				{
-					UserSettings.SetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", this.m_page);
+					UserSettings.SetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", m_page);
 				}
 				if (!Singleton<InputManager>.Instance.UsesTouchInput)
 				{
-					this.m_rightScroll.SetActive(true);
-					this.m_leftScroll.SetActive(true);
+					m_rightScroll.SetActive(true);
+					m_leftScroll.SetActive(true);
 				}
 			}
 			else if (!Singleton<InputManager>.Instance.UsesTouchInput)
 			{
-				this.m_rightScroll.SetActive(false);
-				this.m_leftScroll.SetActive(false);
+				m_rightScroll.SetActive(false);
+				m_leftScroll.SetActive(false);
 			}
 			if (!Singleton<InputManager>.Instance.UsesTouchInput)
 			{
-				if (this.CurrentPage == 0)
+				if (CurrentPage == 0)
 				{
-					this.m_leftScroll.SetActive(false);
+					m_leftScroll.SetActive(false);
 				}
-				if (this.CurrentPage == this.m_pageCount || this.m_pageCount == 1)
+				if (CurrentPage == m_pageCount || m_pageCount == 1)
 				{
-					this.m_rightScroll.SetActive(false);
+					m_rightScroll.SetActive(false);
 				}
 			}
 		}
 		GuiManager.Pointer pointer = GuiManager.GetPointer();
-		if (pointer.down && pointer.widget != this.m_leftScroll.GetComponent<Widget>() && pointer.widget != this.m_rightScroll.GetComponent<Widget>())
+		if (pointer.down && pointer.widget != m_leftScroll.GetComponent<Widget>() && pointer.widget != m_rightScroll.GetComponent<Widget>())
 		{
-			this.m_initialInputPos = pointer.position;
-			this.m_lastInputPos = pointer.position;
-			this.m_interacting = true;
+			m_initialInputPos = pointer.position;
+			m_lastInputPos = pointer.position;
+			m_interacting = true;
 		}
-		if (pointer.dragging && this.m_interacting)
+		if (pointer.dragging && m_interacting)
 		{
-			Vector3 vector = this.m_hudCamera.ScreenToWorldPoint(this.m_lastInputPos);
-			Vector3 vector2 = this.m_hudCamera.ScreenToWorldPoint(pointer.position);
-			this.m_lastInputPos = pointer.position;
+			Vector3 vector = m_hudCamera.ScreenToWorldPoint(m_lastInputPos);
+			Vector3 vector2 = m_hudCamera.ScreenToWorldPoint(pointer.position);
+			m_lastInputPos = pointer.position;
 			float num2 = vector2.x - vector.x;
-			this.m_scrollPivot.transform.localPosition = new Vector3(Mathf.Clamp(this.m_scrollPivot.transform.localPosition.x + num2, this.m_rightDragLimit, this.m_leftDragLimit), this.m_scrollPivot.transform.localPosition.y, this.m_scrollPivot.transform.localPosition.z);
-			Vector3 vector3 = this.m_hudCamera.ScreenToWorldPoint(this.m_initialInputPos);
+			m_scrollPivot.transform.localPosition = new Vector3(Mathf.Clamp(m_scrollPivot.transform.localPosition.x + num2, m_rightDragLimit, m_leftDragLimit), m_scrollPivot.transform.localPosition.y, m_scrollPivot.transform.localPosition.z);
+			Vector3 vector3 = m_hudCamera.ScreenToWorldPoint(m_initialInputPos);
 			if (!Singleton<InputManager>.Instance.UsesTouchInput && Mathf.Abs(vector2.x - vector3.x) > 0.2f)
 			{
-				this.m_rightScroll.SetActive(false);
-				this.m_leftScroll.SetActive(false);
+				m_rightScroll.SetActive(false);
+				m_leftScroll.SetActive(false);
 			}
 			if (Mathf.Abs(vector2.x - vector3.x) > 1f)
 			{
 				Singleton<GuiManager>.Instance.ResetFocus();
 			}
 		}
-		if (pointer.up && this.m_interacting)
+		if (pointer.up && m_interacting)
 		{
-			float num3 = this.m_lastInputPos.x - this.m_initialInputPos.x;
+			float num3 = m_lastInputPos.x - m_initialInputPos.x;
 			if (num3 < (float)(-(float)Screen.width / 16))
 			{
-				this.m_page++;
-				this.m_page = Mathf.Clamp(this.m_page, 0, this.m_pageCount - 1);
-				for (int j = 0; j < this.m_dotsList.Count; j++)
+				m_page++;
+				m_page = Mathf.Clamp(m_page, 0, m_pageCount - 1);
+				for (int j = 0; j < m_dotsList.Count; j++)
 				{
-					if (j == this.m_page)
+					if (j == m_page)
 					{
-						this.m_dotsList[j].Enable();
+						m_dotsList[j].Enable();
 					}
 					else
 					{
-						this.m_dotsList[j].Disable();
+						m_dotsList[j].Disable();
 					}
 				}
 			}
 			else if (num3 > (float)(Screen.width / 16))
 			{
-				this.m_page--;
-				this.m_page = Mathf.Clamp(this.m_page, 0, this.m_pageCount - 1);
-				for (int k = 0; k < this.m_dotsList.Count; k++)
+				m_page--;
+				m_page = Mathf.Clamp(m_page, 0, m_pageCount - 1);
+				for (int k = 0; k < m_dotsList.Count; k++)
 				{
-					if (k == this.m_page)
+					if (k == m_page)
 					{
-						this.m_dotsList[k].Enable();
+						m_dotsList[k].Enable();
 					}
 					else
 					{
-						this.m_dotsList[k].Disable();
+						m_dotsList[k].Disable();
 					}
 				}
 			}
-			this.m_page = Mathf.Clamp(this.m_page, 0, this.m_pageCount - 1);
-			this.m_interacting = false;
+			m_page = Mathf.Clamp(m_page, 0, m_pageCount - 1);
+			m_interacting = false;
 		}
 	}
 
 	private void Layout()
 	{
-		float num = 2f * this.m_hudCamera.orthographicSize * (float)Screen.width / (float)Screen.height;
-		int count = this.m_episodes.Count;
-		Vector2 size = this.m_episodes[0].GetComponent<Sprite>().Size;
-		float num2 = this.EdgeMargin + size.x / 2f + this.m_scrollButtonMargin;
+		float num = 2f * m_hudCamera.orthographicSize * (float)Screen.width / (float)Screen.height;
+		int count = m_episodes.Count;
+		Vector2 size = m_episodes[0].GetComponent<Sprite>().Size;
+		float num2 = EdgeMargin + size.x / 2f + m_scrollButtonMargin;
 		float y = 1f;
 		Vector3 vector = new Vector3(-num / 2f + num2, y);
 		float num3 = num - 2f * num2;
 		float num4 = num3 / (float)(count - 1);
-		if (num4 < this.MinGap)
+		if (num4 < MinGap)
 		{
-			this.MinGap = 6.5f;
-			this.EdgeMargin = 2f;
-			num2 = this.EdgeMargin + size.x / 2f + this.m_scrollButtonMargin;
+			MinGap = 6.5f;
+			EdgeMargin = 2f;
+			num2 = EdgeMargin + size.x / 2f + m_scrollButtonMargin;
 			y = 1f;
 			vector = new Vector3(-num / 2f + num2, y);
 			num3 = num - 2f * num2;
-			this.m_episodesPerPage = (int)(num3 / this.MinGap) + 1;
-			if (this.m_episodesPerPage < count && this.gameData != null && this.m_episodesPerPage > this.gameData.m_episodeLevels.Count)
+			m_episodesPerPage = (int)(num3 / MinGap) + 1;
+			if (m_episodesPerPage < count && gameData != null && m_episodesPerPage > gameData.m_episodeLevels.Count)
 			{
-				this.m_episodesPerPage = this.gameData.m_episodeLevels.Count;
+				m_episodesPerPage = gameData.m_episodeLevels.Count;
 			}
-			vector.x = -((float)(this.m_episodesPerPage - 1) * this.MinGap) / 2f;
-			num4 = this.MinGap;
-			this.m_pageCount = this.m_episodes.Count / this.m_episodesPerPage + ((this.m_episodes.Count % this.m_episodesPerPage != 0) ? 1 : 0);
+			vector.x = -((float)(m_episodesPerPage - 1) * MinGap) / 2f;
+			num4 = MinGap;
+			m_pageCount = m_episodes.Count / m_episodesPerPage + ((m_episodes.Count % m_episodesPerPage != 0) ? 1 : 0);
 		}
-		else if (num4 > this.MaxGap)
+		else if (num4 > MaxGap)
 		{
-			this.m_pageCount = 1;
-			vector.x += (num4 - this.MaxGap) * (float)(count - 1) / 2f;
-			num4 = this.MaxGap;
+			m_pageCount = 1;
+			vector.x += (num4 - MaxGap) * (float)(count - 1) / 2f;
+			num4 = MaxGap;
 		}
-		if (this.m_pageCount == 1)
+		if (m_pageCount == 1)
 		{
 			for (int i = 0; i < count; i++)
 			{
-				this.m_episodes[i].transform.position = vector + Vector3.right * num4 * (float)i;
+				m_episodes[i].transform.position = vector + Vector3.right * num4 * (float)i;
 			}
 		}
 		else
@@ -301,16 +301,16 @@ public class EpisodeSelector : MonoBehaviour
 			int num5 = 0;
 			while (j < count)
 			{
-				int num6 = this.m_episodesPerPage;
+				int num6 = m_episodesPerPage;
 				if (num6 > count - j)
 				{
 					num6 = count - j;
 				}
-				a.x = -((float)(num6 - 1) * this.MinGap) / 2f;
+				a.x = -((float)(num6 - 1) * MinGap) / 2f;
 				vector = a + (float)num5 * num * Vector3.right;
 				for (int k = 0; k < num6; k++)
 				{
-					this.m_episodes[j].transform.position = vector + Vector3.right * num4 * (float)k;
+					m_episodes[j].transform.position = vector + Vector3.right * num4 * (float)k;
 					j++;
 					if (j >= count)
 					{
@@ -320,12 +320,12 @@ public class EpisodeSelector : MonoBehaviour
 				num5++;
 			}
 		}
-		this.m_rightDragLimit = -this.m_hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width * this.m_pageCount) - this.EdgeMargin, 0f, 0f)).x;
-		this.m_leftDragLimit = -this.m_hudCamera.ScreenToWorldPoint(new Vector3(this.EdgeMargin, 0f, 0f)).x;
-		if (Singleton<InputManager>.Instance.UsesTouchInput || this.m_pageCount <= 1)
+		m_rightDragLimit = -m_hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width * m_pageCount) - EdgeMargin, 0f, 0f)).x;
+		m_leftDragLimit = -m_hudCamera.ScreenToWorldPoint(new Vector3(EdgeMargin, 0f, 0f)).x;
+		if (Singleton<InputManager>.Instance.UsesTouchInput || m_pageCount <= 1)
 		{
-			this.m_leftScroll.SetActive(false);
-			this.m_rightScroll.SetActive(false);
+			m_leftScroll.SetActive(false);
+			m_rightScroll.SetActive(false);
 		}
 	}
 
@@ -335,37 +335,37 @@ public class EpisodeSelector : MonoBehaviour
 		if (transform != null)
 		{
 			transform.name = "PageDots (stale)";
-			UnityEngine.Object.Destroy(transform.gameObject);
+			Destroy(transform.gameObject);
 		}
-		this.m_dotsList.Clear();
-		if (this.m_pageCount > 1)
+		m_dotsList.Clear();
+		if (m_pageCount > 1)
 		{
-			this.CreatePageDots();
+			CreatePageDots();
 		}
 	}
 
 	private void CreatePageDots()
 	{
-		Vector3 position = -Vector3.up * this.m_hudCamera.orthographicSize / 1.25f;
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(new GameObject(), position, Quaternion.identity);
+		Vector3 position = -Vector3.up * m_hudCamera.orthographicSize / 1.25f;
+		GameObject gameObject = Instantiate<GameObject>(new GameObject(), position, Quaternion.identity);
 		gameObject.name = "PageDots";
-		gameObject.transform.parent = base.transform;
-		float num = -(float)this.m_pageCount / 2f * 1.2f;
-		for (int i = 0; i < this.m_pageCount; i++)
+		gameObject.transform.parent = transform;
+		float num = -(float)m_pageCount / 2f * 1.2f;
+		for (int i = 0; i < m_pageCount; i++)
 		{
-			GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.m_pageDot);
+			GameObject gameObject2 = Instantiate<GameObject>(m_pageDot);
 			gameObject2.transform.parent = gameObject.transform;
 			gameObject2.transform.localPosition = new Vector3(num + (float)i * 1.2f, 0f, -95f);
 			gameObject2.name = "Dot" + i + 1;
 			PageDot component = gameObject2.GetComponent<PageDot>();
-			this.m_dotsList.Add(component);
-			if (i == this.m_page)
+			m_dotsList.Add(component);
+			if (i == m_page)
 			{
-				this.m_dotsList[i].Enable();
+				m_dotsList[i].Enable();
 			}
 			else
 			{
-				this.m_dotsList[i].Disable();
+				m_dotsList[i].Disable();
 			}
 		}
 	}
@@ -377,7 +377,7 @@ public class EpisodeSelector : MonoBehaviour
 
 	public void GoToMainMenu()
 	{
-		this.SendExitEpisodeSelectionFlurryEvent();
+		SendExitEpisodeSelectionFlurryEvent();
 		Singleton<GameManager>.Instance.LoadMainMenu(false);
 	}
 
@@ -385,15 +385,15 @@ public class EpisodeSelector : MonoBehaviour
 	{
 		if (obj == KeyCode.Escape)
 		{
-			this.GoToMainMenu();
+			GoToMainMenu();
 		}
-		else if (!Singleton<InputManager>.Instance.UsesTouchInput && obj == KeyCode.RightArrow && this.m_page < this.m_pageCount - 1 && !this.m_interacting)
+		else if (!Singleton<InputManager>.Instance.UsesTouchInput && obj == KeyCode.RightArrow && m_page < m_pageCount - 1 && !m_interacting)
 		{
-			this.NextPage();
+			NextPage();
 		}
-		else if (!Singleton<InputManager>.Instance.UsesTouchInput && obj == KeyCode.LeftArrow && this.m_page > 0 && !this.m_interacting)
+		else if (!Singleton<InputManager>.Instance.UsesTouchInput && obj == KeyCode.LeftArrow && m_page > 0 && !m_interacting)
 		{
-			this.PreviousPage();
+			PreviousPage();
 		}
 	}
 
@@ -404,19 +404,19 @@ public class EpisodeSelector : MonoBehaviour
 		{
 			return;
 		}
-		if (this.m_interacting || this.m_pageCount <= 1)
+		if (m_interacting || m_pageCount <= 1)
 		{
-			this.m_scrollPager.Reset();
+			m_scrollPager.Reset();
 			return;
 		}
-		int num = this.m_scrollPager.Feed(delta);
-		if (num > 0 && this.m_page < this.m_pageCount - 1)
+		int num = m_scrollPager.Feed(delta);
+		if (num > 0 && m_page < m_pageCount - 1)
 		{
-			this.NextPage();
+			NextPage();
 		}
-		else if (num < 0 && this.m_page > 0)
+		else if (num < 0 && m_page > 0)
 		{
-			this.PreviousPage();
+			PreviousPage();
 		}
 	}
 

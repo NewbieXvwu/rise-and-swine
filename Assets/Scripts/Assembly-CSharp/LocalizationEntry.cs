@@ -13,7 +13,7 @@ public class LocalizationEntry : IComparable<LocalizationEntry>
 
 	public int CompareTo(LocalizationEntry other)
 	{
-		return this.locale.CompareTo(other.locale);
+		return locale.CompareTo(other.locale);
 	}
 
 	public string locale;

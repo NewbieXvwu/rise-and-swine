@@ -94,20 +94,20 @@ public static class UiControls
 	// Darkens a control while it is held down.
 	public static void PressFeedback(VisualElement element)
 	{
-		element.RegisterCallback<PointerDownEvent>(delegate(PointerDownEvent e)
+		element.RegisterCallback<PointerDownEvent>(delegate (PointerDownEvent e)
 		{
 			element.style.opacity = 0.75f;
 		}, TrickleDown.TrickleDown);
-		EventCallback<PointerUpEvent> up = delegate(PointerUpEvent e)
+		EventCallback<PointerUpEvent> up = delegate (PointerUpEvent e)
 		{
 			element.style.opacity = 1f;
 		};
 		element.RegisterCallback<PointerUpEvent>(up, TrickleDown.TrickleDown);
-		element.RegisterCallback<PointerLeaveEvent>(delegate(PointerLeaveEvent e)
+		element.RegisterCallback<PointerLeaveEvent>(delegate (PointerLeaveEvent e)
 		{
 			element.style.opacity = 1f;
 		});
-		element.RegisterCallback<PointerCancelEvent>(delegate(PointerCancelEvent e)
+		element.RegisterCallback<PointerCancelEvent>(delegate (PointerCancelEvent e)
 		{
 			element.style.opacity = 1f;
 		});
@@ -118,51 +118,51 @@ public static class UiControls
 	{
 		public Switch(UiTheme theme, bool value, Action<bool> onChange)
 		{
-			this.m_theme = theme;
-			this.m_onChange = onChange;
+			m_theme = theme;
+			m_onChange = onChange;
 			float num = theme.controlHeight * 0.8f;
-			base.style.width = num * 1.75f;
-			base.style.height = num;
-			base.style.flexShrink = 0f;
+			style.width = num * 1.75f;
+			style.height = num;
+			style.flexShrink = 0f;
 			RuntimeUi.Radius(this, num * 0.5f);
-			base.style.justifyContent = Justify.Center;
-			this.m_knob = new VisualElement();
-			this.m_knob.pickingMode = PickingMode.Ignore;
+			style.justifyContent = Justify.Center;
+			m_knob = new VisualElement();
+			m_knob.pickingMode = PickingMode.Ignore;
 			float num2 = num - 8f;
-			this.m_knob.style.width = num2;
-			this.m_knob.style.height = num2;
-			RuntimeUi.Radius(this.m_knob, num2 * 0.5f);
-			this.m_knob.style.backgroundColor = theme.knob;
-			this.m_knob.style.position = Position.Absolute;
-			this.m_knob.style.top = 4f - theme.lip * 0.5f;
-			base.Add(this.m_knob);
-			this.m_travel = num * 1.75f - num2 - 8f;
-			this.AddManipulator(new Clickable(delegate()
+			m_knob.style.width = num2;
+			m_knob.style.height = num2;
+			RuntimeUi.Radius(m_knob, num2 * 0.5f);
+			m_knob.style.backgroundColor = theme.knob;
+			m_knob.style.position = Position.Absolute;
+			m_knob.style.top = 4f - theme.lip * 0.5f;
+			Add(m_knob);
+			m_travel = num * 1.75f - num2 - 8f;
+			this.AddManipulator(new Clickable(delegate ()
 			{
-				this.Set(!this.m_value);
-				if (this.m_onChange != null)
+				Set(!m_value);
+				if (m_onChange != null)
 				{
-					this.m_onChange(this.m_value);
+					m_onChange(m_value);
 				}
 			}));
-			this.Set(value);
+			Set(value);
 		}
 
 		public bool Value
 		{
 			get
 			{
-				return this.m_value;
+				return m_value;
 			}
 		}
 
 		public void Set(bool value)
 		{
-			this.m_value = value;
-			base.style.backgroundColor = ((!value) ? this.m_theme.track : this.m_theme.accent);
-			base.style.borderBottomWidth = this.m_theme.lip;
-			base.style.borderBottomColor = ((!value) ? new Color(0f, 0f, 0f, 0.25f) : this.m_theme.accentEdge);
-			this.m_knob.style.left = 4f + ((!value) ? 0f : this.m_travel);
+			m_value = value;
+			style.backgroundColor = ((!value) ? m_theme.track : m_theme.accent);
+			style.borderBottomWidth = m_theme.lip;
+			style.borderBottomColor = ((!value) ? new Color(0f, 0f, 0f, 0.25f) : m_theme.accentEdge);
+			m_knob.style.left = 4f + ((!value) ? 0f : m_travel);
 		}
 
 		private readonly UiTheme m_theme;
@@ -181,28 +181,28 @@ public static class UiControls
 	{
 		public Segmented(UiTheme theme, string[] options, int selected, Action<int> onChange)
 		{
-			this.m_theme = theme;
-			this.m_onChange = onChange;
-			base.style.flexDirection = FlexDirection.Row;
-			base.style.flexWrap = Wrap.Wrap;
-			base.style.backgroundColor = theme.track;
+			m_theme = theme;
+			m_onChange = onChange;
+			style.flexDirection = FlexDirection.Row;
+			style.flexWrap = Wrap.Wrap;
+			style.backgroundColor = theme.track;
 			RuntimeUi.Radius(this, theme.controlHeight * 0.5f + 3f);
 			RuntimeUi.Padding(this, 3f, 3f);
-			base.style.flexShrink = 1f;
-			this.m_items = new VisualElement[options.Length];
+			style.flexShrink = 1f;
+			m_items = new VisualElement[options.Length];
 			for (int i = 0; i < options.Length; i++)
 			{
 				int index = i;
-				VisualElement visualElement = RuntimeUi.Tappable(delegate()
+				VisualElement visualElement = RuntimeUi.Tappable(delegate ()
 				{
-					if (index == this.m_selected)
+					if (index == m_selected)
 					{
 						return;
 					}
-					this.Set(index);
-					if (this.m_onChange != null)
+					Set(index);
+					if (m_onChange != null)
 					{
-						this.m_onChange(index);
+						m_onChange(index);
 					}
 				});
 				visualElement.style.minHeight = theme.controlHeight - 6f;
@@ -216,23 +216,23 @@ public static class UiControls
 				label.name = "text";
 				label.style.whiteSpace = WhiteSpace.NoWrap;
 				visualElement.Add(label);
-				base.Add(visualElement);
-				this.m_items[i] = visualElement;
+				Add(visualElement);
+				m_items[i] = visualElement;
 			}
-			this.Set(selected);
+			Set(selected);
 		}
 
 		public void Set(int selected)
 		{
-			this.m_selected = selected;
-			for (int i = 0; i < this.m_items.Length; i++)
+			m_selected = selected;
+			for (int i = 0; i < m_items.Length; i++)
 			{
 				bool flag = i == selected;
-				VisualElement visualElement = this.m_items[i];
-				visualElement.style.backgroundColor = ((!flag) ? Color.clear : this.m_theme.accent);
-				visualElement.style.borderBottomWidth = ((!flag) ? 0f : this.m_theme.lip);
-				visualElement.style.borderBottomColor = this.m_theme.accentEdge;
-				visualElement.Q<Label>("text").style.color = ((!flag) ? this.m_theme.trackText : this.m_theme.accentText);
+				VisualElement visualElement = m_items[i];
+				visualElement.style.backgroundColor = ((!flag) ? Color.clear : m_theme.accent);
+				visualElement.style.borderBottomWidth = ((!flag) ? 0f : m_theme.lip);
+				visualElement.style.borderBottomColor = m_theme.accentEdge;
+				visualElement.Q<Label>("text").style.color = ((!flag) ? m_theme.trackText : m_theme.accentText);
 			}
 		}
 
@@ -250,18 +250,18 @@ public static class UiControls
 	{
 		public Slider(UiTheme theme, float value, Func<float, string> format, Action<float> onChange)
 		{
-			this.m_theme = theme;
-			this.m_format = format;
-			this.m_onChange = onChange;
-			base.style.flexDirection = FlexDirection.Row;
-			base.style.alignItems = Align.Center;
-			base.style.flexGrow = 1f;
-			base.style.minWidth = 180f;
-			this.m_hit = new VisualElement();
-			this.m_hit.style.flexGrow = 1f;
-			this.m_hit.style.height = theme.controlHeight;
-			this.m_hit.style.justifyContent = Justify.Center;
-			base.Add(this.m_hit);
+			m_theme = theme;
+			m_format = format;
+			m_onChange = onChange;
+			style.flexDirection = FlexDirection.Row;
+			style.alignItems = Align.Center;
+			style.flexGrow = 1f;
+			style.minWidth = 180f;
+			m_hit = new VisualElement();
+			m_hit.style.flexGrow = 1f;
+			m_hit.style.height = theme.controlHeight;
+			m_hit.style.justifyContent = Justify.Center;
+			Add(m_hit);
 			VisualElement visualElement = new VisualElement();
 			visualElement.pickingMode = PickingMode.Ignore;
 			visualElement.style.height = 12f;
@@ -269,50 +269,50 @@ public static class UiControls
 			RuntimeUi.Radius(visualElement, 6f);
 			visualElement.style.marginLeft = theme.controlHeight * 0.35f;
 			visualElement.style.marginRight = theme.controlHeight * 0.35f;
-			this.m_hit.Add(visualElement);
-			this.m_fill = new VisualElement();
-			this.m_fill.pickingMode = PickingMode.Ignore;
-			this.m_fill.style.height = 12f;
-			this.m_fill.style.backgroundColor = theme.accent;
-			RuntimeUi.Radius(this.m_fill, 6f);
-			visualElement.Add(this.m_fill);
-			this.m_knob = new VisualElement();
-			this.m_knob.pickingMode = PickingMode.Ignore;
+			m_hit.Add(visualElement);
+			m_fill = new VisualElement();
+			m_fill.pickingMode = PickingMode.Ignore;
+			m_fill.style.height = 12f;
+			m_fill.style.backgroundColor = theme.accent;
+			RuntimeUi.Radius(m_fill, 6f);
+			visualElement.Add(m_fill);
+			m_knob = new VisualElement();
+			m_knob.pickingMode = PickingMode.Ignore;
 			float num = theme.controlHeight * 0.7f;
-			this.m_knob.style.position = Position.Absolute;
-			this.m_knob.style.width = num;
-			this.m_knob.style.height = num;
-			this.m_knob.style.top = (12f - num) * 0.5f;
-			this.m_knob.style.marginLeft = -num * 0.5f;
-			RuntimeUi.Radius(this.m_knob, num * 0.5f);
-			this.m_knob.style.backgroundColor = theme.knob;
-			RuntimeUi.Border(this.m_knob, 3f, theme.accentEdge);
-			visualElement.Add(this.m_knob);
-			this.m_track = visualElement;
-			this.m_value = UiControls.Slider.Clamp01(value);
-			this.m_label = UiControls.Title(theme, string.Empty, theme.controlTextSize, theme.text);
-			this.m_label.style.width = 52f;
-			this.m_label.style.unityTextAlign = TextAnchor.MiddleRight;
-			this.m_label.style.whiteSpace = WhiteSpace.NoWrap;
-			base.Add(this.m_label);
-			this.m_hit.RegisterCallback<PointerDownEvent>(new EventCallback<PointerDownEvent>(this.OnDown));
-			this.m_hit.RegisterCallback<PointerMoveEvent>(new EventCallback<PointerMoveEvent>(this.OnMove));
-			this.m_hit.RegisterCallback<PointerUpEvent>(new EventCallback<PointerUpEvent>(this.OnUp));
-			this.m_hit.RegisterCallback<PointerCaptureOutEvent>(delegate(PointerCaptureOutEvent e)
+			m_knob.style.position = Position.Absolute;
+			m_knob.style.width = num;
+			m_knob.style.height = num;
+			m_knob.style.top = (12f - num) * 0.5f;
+			m_knob.style.marginLeft = -num * 0.5f;
+			RuntimeUi.Radius(m_knob, num * 0.5f);
+			m_knob.style.backgroundColor = theme.knob;
+			RuntimeUi.Border(m_knob, 3f, theme.accentEdge);
+			visualElement.Add(m_knob);
+			m_track = visualElement;
+			m_value = UiControls.Slider.Clamp01(value);
+			m_label = UiControls.Title(theme, string.Empty, theme.controlTextSize, theme.text);
+			m_label.style.width = 52f;
+			m_label.style.unityTextAlign = TextAnchor.MiddleRight;
+			m_label.style.whiteSpace = WhiteSpace.NoWrap;
+			Add(m_label);
+			m_hit.RegisterCallback<PointerDownEvent>(new EventCallback<PointerDownEvent>(OnDown));
+			m_hit.RegisterCallback<PointerMoveEvent>(new EventCallback<PointerMoveEvent>(OnMove));
+			m_hit.RegisterCallback<PointerUpEvent>(new EventCallback<PointerUpEvent>(OnUp));
+			m_hit.RegisterCallback<PointerCaptureOutEvent>(delegate (PointerCaptureOutEvent e)
 			{
-				this.m_dragging = -1;
+				m_dragging = -1;
 			});
-			this.m_track.RegisterCallback<GeometryChangedEvent>(delegate(GeometryChangedEvent e)
+			m_track.RegisterCallback<GeometryChangedEvent>(delegate (GeometryChangedEvent e)
 			{
-				this.Refresh();
+				Refresh();
 			});
-			this.Refresh();
+			Refresh();
 		}
 
 		public void Set(float value)
 		{
-			this.m_value = UiControls.Slider.Clamp01(value);
-			this.Refresh();
+			m_value = UiControls.Slider.Clamp01(value);
+			Refresh();
 		}
 
 		private static float Clamp01(float value)
@@ -322,41 +322,41 @@ public static class UiControls
 
 		private void Refresh()
 		{
-			float num = this.m_value * 100f;
-			this.m_fill.style.width = Length.Percent(num);
-			this.m_knob.style.left = Length.Percent(num);
-			this.m_label.text = ((this.m_format == null) ? string.Format("{0:0}%", num) : this.m_format(this.m_value));
+			float num = m_value * 100f;
+			m_fill.style.width = Length.Percent(num);
+			m_knob.style.left = Length.Percent(num);
+			m_label.text = ((m_format == null) ? string.Format("{0:0}%", num) : m_format(m_value));
 		}
 
 		private void OnDown(PointerDownEvent e)
 		{
-			this.m_dragging = e.pointerId;
-			this.m_hit.CapturePointer(e.pointerId);
-			this.Drag(e.position);
+			m_dragging = e.pointerId;
+			m_hit.CapturePointer(e.pointerId);
+			Drag(e.position);
 			e.StopPropagation();
 		}
 
 		private void OnMove(PointerMoveEvent e)
 		{
-			if (e.pointerId == this.m_dragging)
+			if (e.pointerId == m_dragging)
 			{
-				this.Drag(e.position);
+				Drag(e.position);
 				e.StopPropagation();
 			}
 		}
 
 		private void OnUp(PointerUpEvent e)
 		{
-			if (e.pointerId == this.m_dragging)
+			if (e.pointerId == m_dragging)
 			{
-				this.m_dragging = -1;
-				this.m_hit.ReleasePointer(e.pointerId);
+				m_dragging = -1;
+				m_hit.ReleasePointer(e.pointerId);
 			}
 		}
 
 		private void Drag(Vector2 panelPosition)
 		{
-			Rect worldBound = this.m_track.worldBound;
+			Rect worldBound = m_track.worldBound;
 			if (worldBound.width <= 1f)
 			{
 				return;
@@ -364,15 +364,15 @@ public static class UiControls
 			float num = Mathf.Clamp01((panelPosition.x - worldBound.xMin) / worldBound.width);
 			// Snap to whole percent so the label and the stored value agree.
 			num = Mathf.Round(num * 100f) / 100f;
-			if (Mathf.Abs(num - this.m_value) < 0.0001f)
+			if (Mathf.Abs(num - m_value) < 0.0001f)
 			{
 				return;
 			}
-			this.m_value = num;
-			this.Refresh();
-			if (this.m_onChange != null)
+			m_value = num;
+			Refresh();
+			if (m_onChange != null)
 			{
-				this.m_onChange(num);
+				m_onChange(num);
 			}
 		}
 

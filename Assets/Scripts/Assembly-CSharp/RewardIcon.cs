@@ -6,45 +6,45 @@ public class RewardIcon : MonoBehaviour
 	{
 		get
 		{
-			return this.m_buttonState;
+			return m_buttonState;
 		}
 	}
 
 	public void Awake()
 	{
-		this.RefreshButtonImage();
+		RefreshButtonImage();
 	}
 
 	public RewardIcon SetButtonState(State state)
 	{
-		this.m_buttonState = state;
-		this.RefreshButtonImage();
+		m_buttonState = state;
+		RefreshButtonImage();
 		return this;
 	}
 
 	private void RefreshButtonImage()
 	{
-        State buttonState = this.m_buttonState;
+		State buttonState = m_buttonState;
 		if (buttonState != RewardIcon.State.NotAvailable)
 		{
 			if (buttonState != RewardIcon.State.ClaimNow)
 			{
 				if (buttonState == RewardIcon.State.Claimed)
 				{
-					this.disabledSprite.SetActive(true);
-					this.claimNowSprite.SetActive(false);
+					disabledSprite.SetActive(true);
+					claimNowSprite.SetActive(false);
 				}
 			}
 			else
 			{
-				this.disabledSprite.SetActive(false);
-				this.claimNowSprite.SetActive(true);
+				disabledSprite.SetActive(false);
+				claimNowSprite.SetActive(true);
 			}
 		}
 		else
 		{
-			this.disabledSprite.SetActive(true);
-			this.claimNowSprite.SetActive(false);
+			disabledSprite.SetActive(true);
+			claimNowSprite.SetActive(false);
 		}
 	}
 

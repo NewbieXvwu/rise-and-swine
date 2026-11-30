@@ -8,15 +8,15 @@ public class WPFMonoBehaviour : MonoBehaviour
 	{
 		get
 		{
-			if (this.cachedAnimation == null)
+			if (cachedAnimation == null)
 			{
-				this.cachedAnimation = base.GetComponent<Animation>();
+				cachedAnimation = GetComponent<Animation>();
 			}
-			return this.cachedAnimation;
+			return cachedAnimation;
 		}
 		set
 		{
-			this.cachedAnimation = value;
+			cachedAnimation = value;
 		}
 	}
 
@@ -24,15 +24,15 @@ public class WPFMonoBehaviour : MonoBehaviour
 	{
 		get
 		{
-			if (this.cachedCollider == null)
+			if (cachedCollider == null)
 			{
-				this.cachedCollider = base.GetComponent<Collider>();
+				cachedCollider = GetComponent<Collider>();
 			}
-			return this.cachedCollider;
+			return cachedCollider;
 		}
 		set
 		{
-			this.cachedCollider = value;
+			cachedCollider = value;
 		}
 	}
 
@@ -40,15 +40,15 @@ public class WPFMonoBehaviour : MonoBehaviour
 	{
 		get
 		{
-			if (this.cachedRenderer == null)
+			if (cachedRenderer == null)
 			{
-				this.cachedRenderer = base.GetComponent<MeshRenderer>();
+				cachedRenderer = GetComponent<MeshRenderer>();
 			}
-			return this.cachedRenderer;
+			return cachedRenderer;
 		}
 		set
 		{
-			this.cachedRenderer = value;
+			cachedRenderer = value;
 		}
 	}
 
@@ -56,15 +56,15 @@ public class WPFMonoBehaviour : MonoBehaviour
 	{
 		get
 		{
-			if (this.cachedRigidbody == null)
+			if (cachedRigidbody == null)
 			{
-				this.cachedRigidbody = base.GetComponent<Rigidbody>();
+				cachedRigidbody = GetComponent<Rigidbody>();
 			}
-			return this.cachedRigidbody;
+			return cachedRigidbody;
 		}
 		set
 		{
-			this.cachedRigidbody = value;
+			cachedRigidbody = value;
 		}
 	}
 
@@ -76,7 +76,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 			{
 				return WPFMonoBehaviour.s_ingameCamera;
 			}
-			IngameCamera[] array = UnityEngine.Object.FindObjectsByType<IngameCamera>();
+			IngameCamera[] array = FindObjectsByType<IngameCamera>();
 			if (array.Length > 0)
 			{
 				WPFMonoBehaviour.s_ingameCamera = array[0];
@@ -93,7 +93,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 			{
 				return WPFMonoBehaviour.s_levelSelector;
 			}
-			WPFMonoBehaviour.s_levelSelector = UnityEngine.Object.FindAnyObjectByType<LevelSelector>();
+			WPFMonoBehaviour.s_levelSelector = FindAnyObjectByType<LevelSelector>();
 			return WPFMonoBehaviour.s_levelSelector;
 		}
 	}
@@ -140,7 +140,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 			{
 				return null;
 			}
-			LevelManager[] array = UnityEngine.Object.FindObjectsByType<LevelManager>();
+			LevelManager[] array = FindObjectsByType<LevelManager>();
 			if (array.Length > 0)
 			{
 				WPFMonoBehaviour.s_levelManager = array[0];
@@ -157,7 +157,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 			{
 				return WPFMonoBehaviour.s_effectManager;
 			}
-			EffectManager[] array = UnityEngine.Object.FindObjectsByType<EffectManager>();
+			EffectManager[] array = FindObjectsByType<EffectManager>();
 			if (array.Length > 0)
 			{
 				WPFMonoBehaviour.s_effectManager = array[0];
@@ -197,8 +197,8 @@ public class WPFMonoBehaviour : MonoBehaviour
 	}
 
 	public static T FindSceneObjectOfType<T>() where T : Object
-    {
-		T[] array = UnityEngine.Object.FindObjectsByType<T>();
+	{
+		T[] array = FindObjectsByType<T>();
 		if (array.Length > 0)
 		{
 			return array[0];
@@ -264,16 +264,16 @@ public class WPFMonoBehaviour : MonoBehaviour
 	public T[] GetComponentsOnlyInChildren<T>() where T : Component
 	{
 		List<T> list = new List<T>();
-		for (int i = 0; i < base.transform.childCount; i++)
+		for (int i = 0; i < transform.childCount; i++)
 		{
-			list.AddRange(base.transform.GetChild(i).GetComponentsInChildren<T>());
+			list.AddRange(transform.GetChild(i).GetComponentsInChildren<T>());
 		}
 		return list.ToArray();
 	}
 
 	public List<T> GetActiveComponents<T>() where T : Component
 	{
-		List<T> list = new List<T>(base.GetComponentsInChildren<T>(true));
+		List<T> list = new List<T>(GetComponentsInChildren<T>(true));
 		int i = 0;
 		while (i < list.Count)
 		{
@@ -293,10 +293,10 @@ public class WPFMonoBehaviour : MonoBehaviour
 			{
 				goto IL_93;
 			}
-			IL_9E:
+		IL_9E:
 			i++;
 			continue;
-			IL_93:
+		IL_93:
 			list.RemoveAt(i--);
 			goto IL_9E;
 		}

@@ -9,11 +9,11 @@ public class Sprite : MonoBehaviour, SpriteMeshGenerator
 	{
 		get
 		{
-			if (this.cachedRenderer == null)
+			if (cachedRenderer == null)
 			{
-				this.cachedRenderer = base.GetComponent<Renderer>();
+				cachedRenderer = GetComponent<Renderer>();
 			}
-			return this.cachedRenderer;
+			return cachedRenderer;
 		}
 	}
 
@@ -21,7 +21,7 @@ public class Sprite : MonoBehaviour, SpriteMeshGenerator
 	{
 		get
 		{
-			return this.m_id;
+			return m_id;
 		}
 	}
 
@@ -29,7 +29,7 @@ public class Sprite : MonoBehaviour, SpriteMeshGenerator
 	{
 		get
 		{
-			return new Vector2(base.transform.localScale.x * (float)this.m_spriteWidth / 768f * 20f, base.transform.localScale.y * (float)this.m_spriteHeight / 768f * 20f);
+			return new Vector2(transform.localScale.x * (float)m_spriteWidth / 768f * 20f, transform.localScale.y * (float)m_spriteHeight / 768f * 20f);
 		}
 	}
 
@@ -37,21 +37,21 @@ public class Sprite : MonoBehaviour, SpriteMeshGenerator
 	{
 		get
 		{
-			return base.GetComponent<MeshFilter>().sharedMesh;
+			return GetComponent<MeshFilter>().sharedMesh;
 		}
 	}
 
 	public void GetPreviewImage(out float aspectRatio, out Rect uvRect)
 	{
-		if (base.GetComponent<MeshFilter>().sharedMesh != null)
+		if (GetComponent<MeshFilter>().sharedMesh != null)
 		{
-			aspectRatio = (float)this.m_spriteWidth / (float)this.m_spriteHeight;
-			uvRect = this.m_uvRect;
+			aspectRatio = (float)m_spriteWidth / (float)m_spriteHeight;
+			uvRect = m_uvRect;
 		}
 		else
 		{
 			RuntimeSpriteDatabase component = Resources.Load<GameObject>("GUISystem/SpriteDatabase").GetComponent<RuntimeSpriteDatabase>();
-			SpriteData spriteData = component.Find(this.m_id);
+			SpriteData spriteData = component.Find(m_id);
 			if (spriteData != null)
 			{
 				if ((float)spriteData.height > 0f)
@@ -84,8 +84,8 @@ public class Sprite : MonoBehaviour, SpriteMeshGenerator
 			return;
 		}
 		RuntimeSpriteDatabase instance = Singleton<RuntimeSpriteDatabase>.Instance;
-		SpriteData data = instance.Find(this.m_id);
-		this.SelectSprite(data, false);
+		SpriteData data = instance.Find(m_id);
+		SelectSprite(data, false);
 	}
 
 	private void OnDestroy()
@@ -94,53 +94,53 @@ public class Sprite : MonoBehaviour, SpriteMeshGenerator
 
 	public void RebuildMesh()
 	{
-		MeshFilter component = base.GetComponent<MeshFilter>();
+		MeshFilter component = GetComponent<MeshFilter>();
 		if (component.sharedMesh != null)
 		{
-			UnityEngine.Object.DestroyImmediate(component.sharedMesh);
+			DestroyImmediate(component.sharedMesh);
 		}
 		component.sharedMesh = null;
 		RuntimeSpriteDatabase component2 = Resources.Load<GameObject>("GUISystem/SpriteDatabase").GetComponent<RuntimeSpriteDatabase>();
-		SpriteData data = component2.Find(this.m_id);
-		this.SelectSprite(data, false);
+		SpriteData data = component2.Find(m_id);
+		SelectSprite(data, false);
 	}
 
 	public void SelectSprite(SpriteData data, bool forceResetMesh = false)
 	{
-		this.m_id = data.id;
-		MeshFilter meshFilter = base.GetComponent(typeof(MeshFilter)) as MeshFilter;
-		int num = (int)(this.m_scaleX * (float)data.width);
-		int num2 = (int)(this.m_scaleY * (float)data.height);
+		m_id = data.id;
+		MeshFilter meshFilter = GetComponent(typeof(MeshFilter)) as MeshFilter;
+		int num = (int)(m_scaleX * (float)data.width);
+		int num2 = (int)(m_scaleY * (float)data.height);
 		int num3 = data.selectionX + data.selectionWidth / 2;
 		int num4 = data.selectionY + data.selectionHeight / 2;
 		int num5 = data.UVx + data.width / 2;
 		int num6 = data.UVy + data.height / 2;
 		int num7 = num3 - num5;
 		int num8 = num4 - num6;
-		int num9 = (int)(this.m_scaleX * (float)(num7 + data.pivotX + this.m_pivotX));
-		int num10 = (int)(this.m_scaleY * (float)(num8 + data.pivotY + this.m_pivotY));
-		if (meshFilter.sharedMesh == null || forceResetMesh || num != this.m_spriteWidth || num2 != this.m_spriteHeight || num9 != this.m_spritePivotX || num10 != this.m_spritePivotY)
+		int num9 = (int)(m_scaleX * (float)(num7 + data.pivotX + m_pivotX));
+		int num10 = (int)(m_scaleY * (float)(num8 + data.pivotY + m_pivotY));
+		if (meshFilter.sharedMesh == null || forceResetMesh || num != m_spriteWidth || num2 != m_spriteHeight || num9 != m_spritePivotX || num10 != m_spritePivotY)
 		{
-			this.m_spritePivotX = num9;
-			this.m_spritePivotY = num10;
-			this.m_spriteWidth = num;
-			this.m_spriteHeight = num2;
-			this.CreateMesh(meshFilter, this.m_spriteWidth, this.m_spriteHeight, this.m_spritePivotX, this.m_spritePivotY);
-			this.ResetUVs(data, meshFilter.sharedMesh);
-			if (this.m_updateCollider)
+			m_spritePivotX = num9;
+			m_spritePivotY = num10;
+			m_spriteWidth = num;
+			m_spriteHeight = num2;
+			CreateMesh(meshFilter, m_spriteWidth, m_spriteHeight, m_spritePivotX, m_spritePivotY);
+			ResetUVs(data, meshFilter.sharedMesh);
+			if (m_updateCollider)
 			{
-				this.UpdateCollider();
+				UpdateCollider();
 			}
 		}
-		else if (this.m_uvRect != data.uv)
+		else if (m_uvRect != data.uv)
 		{
-			this.ResetUVs(data, meshFilter.sharedMesh);
+			ResetUVs(data, meshFilter.sharedMesh);
 		}
 	}
 
 	private void ResetUVs(SpriteData data, Mesh mesh)
 	{
-		this.m_uvRect = data.uv;
+		m_uvRect = data.uv;
 		float num = 0f;
 		float num2 = 0f;
 		if (data.opaqueBorderPixels > 0)
@@ -157,8 +157,8 @@ public class Sprite : MonoBehaviour, SpriteMeshGenerator
 		array[2].y = data.uv.y + data.uv.height - 1f * num2;
 		array[3].x = data.uv.x + data.uv.width - 1f * num;
 		array[3].y = data.uv.y + num2;
-		this.m_uvRect = data.uv;
-		if (this.RenderingEnabled())
+		m_uvRect = data.uv;
+		if (RenderingEnabled())
 		{
 			mesh.uv = array;
 		}
@@ -166,7 +166,7 @@ public class Sprite : MonoBehaviour, SpriteMeshGenerator
 
 	public void CreateMesh(MeshFilter mf, int width, int height, int pivotX, int pivotY)
 	{
-		if (!this.RenderingEnabled())
+		if (!RenderingEnabled())
 		{
 			return;
 		}
@@ -209,12 +209,12 @@ public class Sprite : MonoBehaviour, SpriteMeshGenerator
 
 	private void UpdateCollider()
 	{
-		BoxCollider component = base.GetComponent<BoxCollider>();
+		BoxCollider component = GetComponent<BoxCollider>();
 		if (component)
 		{
 			float z = component.size.z;
-			component.center = this.SpriteMesh.bounds.center;
-			Vector3 size = 2f * this.SpriteMesh.bounds.extents;
+			component.center = SpriteMesh.bounds.center;
+			Vector3 size = 2f * SpriteMesh.bounds.extents;
 			size.z = z;
 			component.size = size;
 		}
@@ -222,28 +222,28 @@ public class Sprite : MonoBehaviour, SpriteMeshGenerator
 
 	private void OnDrawGizmos()
 	{
-		this.RefreshEditorView();
+		RefreshEditorView();
 	}
 
 	public void RefreshEditorView()
 	{
 		if (!Application.isPlaying)
 		{
-			MeshFilter component = base.transform.GetComponent<MeshFilter>();
+			MeshFilter component = transform.GetComponent<MeshFilter>();
 			if (!component)
 			{
 				return;
 			}
-			if (base.GetComponent<Renderer>().sharedMaterial && base.GetComponent<Renderer>().sharedMaterial.mainTexture)
+			if (GetComponent<Renderer>().sharedMaterial && GetComponent<Renderer>().sharedMaterial.mainTexture)
 			{
-				if (this.m_spriteDatabase == null)
+				if (m_spriteDatabase == null)
 				{
-					this.m_spriteDatabase = Resources.Load<GameObject>("GUISystem/SpriteDatabase").GetComponent<RuntimeSpriteDatabase>();
+					m_spriteDatabase = Resources.Load<GameObject>("GUISystem/SpriteDatabase").GetComponent<RuntimeSpriteDatabase>();
 				}
-				SpriteData spriteData = this.m_spriteDatabase.Find(this.m_id);
+				SpriteData spriteData = m_spriteDatabase.Find(m_id);
 				if (spriteData != null)
 				{
-					this.SelectSprite(spriteData, false);
+					SelectSprite(spriteData, false);
 				}
 			}
 		}

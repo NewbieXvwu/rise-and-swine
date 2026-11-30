@@ -7,9 +7,9 @@ public class Lantern : PointLight
 	{
 		base.Awake();
 		PointLightSource lightSource = this.lightSource;
-		lightSource.onLightTurnOff = (Action)Delegate.Combine(lightSource.onLightTurnOff, new Action(this.OnLightOff));
+		lightSource.onLightTurnOff = (Action)Delegate.Combine(lightSource.onLightTurnOff, new Action(OnLightOff));
 		PointLightSource lightSource2 = this.lightSource;
-		lightSource2.onLightTurnOn = (Action)Delegate.Combine(lightSource2.onLightTurnOn, new Action(this.OnLightOn));
+		lightSource2.onLightTurnOn = (Action)Delegate.Combine(lightSource2.onLightTurnOn, new Action(OnLightOn));
 	}
 
 	private void OnDestroy()
@@ -19,39 +19,39 @@ public class Lantern : PointLight
 			return;
 		}
 		PointLightSource lightSource = this.lightSource;
-		lightSource.onLightTurnOff = (Action)Delegate.Remove(lightSource.onLightTurnOff, new Action(this.OnLightOff));
+		lightSource.onLightTurnOff = (Action)Delegate.Remove(lightSource.onLightTurnOff, new Action(OnLightOff));
 		PointLightSource lightSource2 = this.lightSource;
-		lightSource2.onLightTurnOn = (Action)Delegate.Remove(lightSource2.onLightTurnOn, new Action(this.OnLightOn));
+		lightSource2.onLightTurnOn = (Action)Delegate.Remove(lightSource2.onLightTurnOn, new Action(OnLightOn));
 	}
 
 	private void OnLightOff()
 	{
-		this.enableFlicker = false;
+		enableFlicker = false;
 	}
 
 	private void OnLightOn()
 	{
-		this.enableFlicker = true;
-		this.originalSize = this.lightSource.size;
-		if (this.lightTransform == null)
+		enableFlicker = true;
+		originalSize = lightSource.size;
+		if (lightTransform == null)
 		{
-			this.lightTransform = this.lightSource.lightTransform;
+			lightTransform = lightSource.lightTransform;
 		}
-		if (this.lightCollider == null)
+		if (lightCollider == null)
 		{
-			this.lightCollider = base.GetComponentInChildren<SphereCollider>();
+			lightCollider = GetComponentInChildren<SphereCollider>();
 		}
 	}
 
 	private void Update()
 	{
-		if (!this.enableFlicker || this.lightTransform == null)
+		if (!enableFlicker || lightTransform == null)
 		{
 			return;
 		}
-		float num = Mathf.Sin(Time.realtimeSinceStartup * this.mainSinSpeed) * Mathf.Sin(Time.realtimeSinceStartup * this.subSinSpeed) * this.flicker;
-		this.lightTransform.localScale = new Vector3(this.originalSize + num, this.originalSize + num, this.lightTransform.localScale.z);
-		this.lightCollider.radius = this.originalSize + num;
+		float num = Mathf.Sin(Time.realtimeSinceStartup * mainSinSpeed) * Mathf.Sin(Time.realtimeSinceStartup * subSinSpeed) * flicker;
+		lightTransform.localScale = new Vector3(originalSize + num, originalSize + num, lightTransform.localScale.z);
+		lightCollider.radius = originalSize + num;
 	}
 
 	[SerializeField]

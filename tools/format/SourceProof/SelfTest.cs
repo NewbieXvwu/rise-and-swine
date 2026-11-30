@@ -1,0 +1,166 @@
+using System.Text;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+
+namespace SourceProof;
+
+// Shows that each proof catches what it must catch and accepts what a
+// whitespace pass may do. Every case is a small before/after pair.
+internal static class SelfTest
+{
+	private const string Bom = "\uFEFF";
+
+	private static readonly (string Name, string Before, string After, bool Allowed)[] TokenCases =
+	{
+		("re-indented code", "class C\n{\n    int x;\n}\n", "class C\n{\n\tint x;\n}\n", true),
+		("spacing between tokens", "class C { int x = 1+2; }\n", "class C { int x = 1 + 2; }\n", true),
+		("trailing whitespace after code", "class C { int x; }   \n", "class C { int x; }\n", true),
+		("re-indented directive", "class C\n{\n    #region R\n    #endregion\n}\n", "class C\n{\n\t#region R\n\t#endregion\n}\n", true),
+		("re-indented documentation comment", "class C\n{\n    /// <summary>x</summary>\n    int x;\n}\n", "class C\n{\n\t/// <summary>x</summary>\n\tint x;\n}\n", true),
+		("space inside a string", "class C { string s = \"a  b\"; }\n", "class C { string s = \"a b\"; }\n", false),
+		("space inside a verbatim string line", "class C { string s = @\"a\n    b\"; }\n", "class C { string s = @\"a\n\tb\"; }\n", false),
+		("comment text", "class C { } // note\n", "class C { } //  note\n", false),
+		("token in an inactive branch", "class C {\n#if NOPE\n int x = 1;\n#endif\n}\n", "class C {\n#if NOPE\n int x = 2;\n#endif\n}\n", false),
+		("whitespace in an inactive branch", "class C {\n#if NOPE\n int x = 1;\n#endif\n}\n", "class C {\n#if NOPE\n\tint x  =  1;\n#endif\n}\n", false),
+		("directive-like line of a verbatim string in an inactive branch",
+			"class C {\n#if NOPE\n string s = @\"\n# region label\n\";\n#endif\n}\n",
+			"class C {\n#if NOPE\n string s = @\"\n#region label\n\";\n#endif\n}\n", false),
+		("indentation of a directive-like line of a verbatim string in an inactive branch",
+			"class C {\n#if NOPE\n string s = @\"\n#region label\n#endregion\n\";\n#endif\n}\n",
+			"class C {\n#if NOPE\n string s = @\"\n    #region label\n#endregion\n\";\n#endif\n}\n", false),
+		("whitespace inside a directive", "class C {\n#if A || B\n#endif\n}\n", "class C {\n#if A||B\n#endif\n}\n", false),
+		("whitespace inside a documentation comment", "class C\n{\n\t/// <param name = \"x\"/>\n\tvoid M(int x) { }\n}\n",
+			"class C\n{\n\t/// <param name=\"x\"/>\n\tvoid M(int x) { }\n}\n", false),
+		("line joined", "class C\n{\n\tint x;\n}\n", "class C {\n\tint x;\n}\n\n", false),
+		("modifier added", "class C { void M() { } }\n", "class C { private void M() { } }\n", false),
+		("BOM removed", Bom + "class C { }\n", "class C { }\n", false),
+		("line ending changed", "class C\r\n{\r\n}\r\n", "class C\r\n{\n}\r\n", false),
+	};
+
+	// Cases for --allow-this-qualifier (the IDE0003 pass).
+	private static readonly (string Name, string Before, string After, bool Allowed)[] ThisCases =
+	{
+		("this. dropped", "class C { int x; void M() { this.x = 1; this.M(); } }\n", "class C { int x; void M() { x = 1; M(); } }\n", true),
+		("this. dropped and re-indented", "class C\n{\n    int x;\n    void M() { this.x = 1; }\n}\n", "class C\n{\n\tint x;\n\tvoid M() { x = 1; }\n}\n", true),
+		("this. dropped around a comment", "class C { int x; void M() { this /* keep */ .x = 1; } }\n", "class C { int x; void M() { /* keep */ x = 1; } }\n", true),
+		("this. dropped and the comment between changed", "class C { int x; void M() { this /* keep */ .x = 1; } }\n", "class C { int x; void M() { /* kept */ x = 1; } }\n", false),
+		("this. dropped in an expression body", "class C { int x; int Y => this.x; }\n", "class C { int x; int Y => x; }\n", true),
+		("this. dropped and another token changed", "class C { int x; void M() { this.x = 1; } }\n", "class C { int x; void M() { x = 2; } }\n", false),
+		("this passed as an argument dropped", "class C { void M(C c) { M(this); } }\n", "class C { void M(C c) { M(); } }\n", false),
+		("this. added", "class C { int x; void M() { x = 1; } }\n", "class C { int x; void M() { this.x = 1; } }\n", false),
+		("base. dropped", "class C { public override string ToString() => base.ToString(); }\n", "class C { public override string ToString() => ToString(); }\n", false),
+		("this. dropped and a line joined", "class C\n{\n\tint x;\n\tvoid M()\n\t{ this.x = 1; }\n}\n", "class C\n{\n\tint x;\n\tvoid M() { x = 1; }\n\n}\n", false),
+	};
+
+	// Cases for --allow-prefix base. --allow-prefix UnityEngine.Object. (the IDE0002 pass).
+	private static readonly (string Name, string Before, string After, bool Allowed)[] QualifierCases =
+	{
+		("base. and UnityEngine.Object. dropped", "class C : UnityEngine.Object { int x; void M() { base.x = 1; UnityEngine.Object.Destroy(this); } }\n",
+			"class C : UnityEngine.Object { int x; void M() { x = 1; Destroy(this); } }\n", true),
+		("only UnityEngine. dropped", "class C { void M() { UnityEngine.Object.Destroy(null); } }\n", "class C { void M() { Object.Destroy(null); } }\n", false),
+		("a namespace qualifier dropped", "class C { void M() { UnityEngine.Debug.Log(1); } }\n", "class C { void M() { Debug.Log(1); } }\n", false),
+		("base. replaced by this.", "class C { int x; void M() { base.x = 1; } }\n", "class C { int x; void M() { this.x = 1; } }\n", false),
+	};
+
+	public static int Run()
+	{
+		var failures = 0;
+		var options = TokenProof.Options(Array.Empty<string>());
+		var groups = new (string Label, (string, string, string, bool)[] Cases, HashSet<string>? Prefixes)[]
+		{
+			("tokens", TokenCases, null),
+			("tokens (this.)", ThisCases, new HashSet<string> { "this." }),
+			("tokens (base., UnityEngine.Object.)", QualifierCases, new HashSet<string> { "base.", "UnityEngine.Object." }),
+		};
+		foreach (var (label, cases, prefixes) in groups)
+		{
+			foreach (var (name, before, after, allowed) in cases)
+			{
+				var problem = TokenProof.Compare(Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after), options, new TokenProof.Stats(), prefixes);
+				var ok = allowed ? problem == null : problem != null;
+				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {label}: {name}: {(problem ?? "allowed")}");
+				failures += ok ? 0 : 1;
+			}
+		}
+		{
+			// keep-only: drop UnityEngine.Object. but put back the namespace qualifier the fix also dropped.
+			const string before = "class C { void M() { UnityEngine.Object.Destroy(null); UnityEngine.Debug.Log(1); } }\n";
+			const string after = "class C { void M() { Object.Destroy(null); Debug.Log(1); } }\n";
+			const string wanted = "class C { void M() { UnityEngine.Object.Destroy(null); UnityEngine.Debug.Log(1); } }\n";
+			var removals = TokenProof.FindRemovals(before, after, options, out var problem);
+			var result = removals == null ? problem : TokenProof.RemoveTokens(before, removals.Where(r => r.Prefix == "UnityEngine.Object."));
+			var ok = result == wanted;
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} keep-only: unwanted qualifier drops are put back: {result?.TrimEnd()}");
+			failures += ok ? 0 : 1;
+		}
+		failures += IlCases();
+		Console.WriteLine(failures == 0 ? "Self-test passed." : $"Self-test: {failures} cases failed.");
+		return failures == 0 ? 0 : 1;
+	}
+
+	private static int IlCases()
+	{
+		var directory = Path.Combine(Path.GetTempPath(), "sourceproof-selftest-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(directory);
+		try
+		{
+			var runtime = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+				.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
+			var search = new List<string> { directory, Path.GetDirectoryName(typeof(object).Assembly.Location)! };
+			const string library = "namespace N { public static class T { public static void M() { } } }";
+			var a = Compile(directory, "A", library, runtime);
+			var b = Compile(directory, "B", library, runtime);
+			const string client = "class U { void X() { N.T.M(); } }";
+			const string swapped = "extern alias LA; extern alias LB; class U { void W() { LA::N.T.M(); LB::N.T.M(); } void X() { {0}::N.T.M(); } void Y() { {1}::N.T.M(); } }";
+			var aliased = new[] { a.WithAliases(new[] { "LA" }), b.WithAliases(new[] { "LB" }) };
+			const string marshal = "using System.Runtime.InteropServices; static class P { [DllImport(\"x\")] static extern void F([MarshalAs(UnmanagedType.{0})] bool b); }";
+			const string pinvoke = "using System.Runtime.InteropServices; static class P { [DllImport(\"x\", CharSet = CharSet.{0})] static extern void F(string s); }";
+			var cases = new (string Name, string Before, string After, MetadataReference[] BeforeRefs, MetadataReference[] AfterRefs, bool Allowed)[]
+			{
+				("same source built twice", client, client, new[] { a }, new[] { a }, true),
+				("call moved to the same type in another assembly", client, client, new[] { a }, new[] { b }, false),
+				// Both assemblies are referenced in the same order (W uses A first),
+				// so only the call operands in X and Y differ.
+				("calls swapped between identical types in two assemblies", swapped.Replace("{0}", "LA").Replace("{1}", "LB"),
+					swapped.Replace("{0}", "LB").Replace("{1}", "LA"), aliased, aliased, false),
+				("MarshalAs I1 became Bool", marshal.Replace("{0}", "I1"), marshal.Replace("{0}", "Bool"), Array.Empty<MetadataReference>(), Array.Empty<MetadataReference>(), false),
+				("P/Invoke CharSet changed", pinvoke.Replace("{0}", "Ansi"), pinvoke.Replace("{0}", "Unicode"), Array.Empty<MetadataReference>(), Array.Empty<MetadataReference>(), false),
+				("string constant changed", "class S { string s = \"a b\"; }", "class S { string s = \"a  b\"; }", Array.Empty<MetadataReference>(), Array.Empty<MetadataReference>(), false),
+			};
+			var failures = 0;
+			var index = 0;
+			foreach (var (name, before, after, beforeRefs, afterRefs, allowed) in cases)
+			{
+				var folder = Path.Combine(directory, (index++).ToString());
+				Directory.CreateDirectory(Path.Combine(folder, "base"));
+				Directory.CreateDirectory(Path.Combine(folder, "head"));
+				Compile(Path.Combine(folder, "base"), "Client", before, runtime.Concat(beforeRefs).ToList());
+				Compile(Path.Combine(folder, "head"), "Client", after, runtime.Concat(afterRefs).ToList());
+				var difference = IlProof.FirstDifference(
+					IlProof.Dump(Path.Combine(folder, "base", "Client.dll"), search),
+					IlProof.Dump(Path.Combine(folder, "head", "Client.dll"), search));
+				var ok = allowed ? difference == null : difference != null;
+				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il: {name}: {(difference?.Replace("\n", " ") ?? "identical")}");
+				failures += ok ? 0 : 1;
+			}
+			return failures;
+		}
+		finally
+		{
+			Directory.Delete(directory, recursive: true);
+		}
+	}
+
+	private static MetadataReference Compile(string directory, string name, string source, List<MetadataReference> references)
+	{
+		var compilation = CSharpCompilation.Create(name,
+			new[] { CSharpSyntaxTree.ParseText(source) },
+			references,
+			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, deterministic: true));
+		var path = Path.Combine(directory, name + ".dll");
+		var result = compilation.Emit(path);
+		if (!result.Success)
+			throw new InvalidOperationException($"self-test source {name} does not compile: {string.Join("; ", result.Diagnostics)}");
+		return MetadataReference.CreateFromFile(path);
+	}
+}

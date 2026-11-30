@@ -6,7 +6,7 @@ public class LightTrigger : MonoBehaviour, ILightReceiver
 	{
 		get
 		{
-			return this.pls;
+			return pls;
 		}
 	}
 
@@ -17,21 +17,21 @@ public class LightTrigger : MonoBehaviour, ILightReceiver
 
 	private void Start()
 	{
-		this.cachedTransform = base.transform;
+		cachedTransform = transform;
 	}
 
 	private void Update()
 	{
-		this.cachedTransform.position += Vector3.zero;
+		cachedTransform.position += Vector3.zero;
 	}
 
 	private void OnTriggerEnter(Collider c)
 	{
-		if (this.pls == null)
+		if (pls == null)
 		{
 			return;
 		}
-		if (this.pls.lightType == PointLightMask.LightType.PointLight && this.pls.canLitObjects && this.pls.isEnabled)
+		if (pls.lightType == PointLightMask.LightType.PointLight && pls.canLitObjects && pls.isEnabled)
 		{
 			MessageDispatch.SendUpwards<ILightReceiver>(c, r => r.Lit());
 		}
@@ -39,23 +39,23 @@ public class LightTrigger : MonoBehaviour, ILightReceiver
 
 	private void OnTriggerStay(Collider c)
 	{
-		if (this.pls == null)
+		if (pls == null)
 		{
 			return;
 		}
-		if (this.pls.lightType == PointLightMask.LightType.PointLight && this.pls.canLitObjects && this.pls.isEnabled)
+		if (pls.lightType == PointLightMask.LightType.PointLight && pls.canLitObjects && pls.isEnabled)
 		{
 			MessageDispatch.Send<ILightReceiver>(c, r => r.Lit());
 		}
-		else if (this.pls.lightType == PointLightMask.LightType.BeamLight && this.pls.canLitObjects && this.pls.isEnabled)
+		else if (pls.lightType == PointLightMask.LightType.BeamLight && pls.canLitObjects && pls.isEnabled)
 		{
-			float beamAngle = this.pls.beamAngle;
+			float beamAngle = pls.beamAngle;
 			Vector3 a = Vector3.up * c.transform.position.y + Vector3.right * c.transform.position.x;
-			Vector3 b = Vector3.up * base.transform.position.y + Vector3.right * base.transform.position.x;
+			Vector3 b = Vector3.up * transform.position.y + Vector3.right * transform.position.x;
 			Vector3 from = a - b;
-			float num = Vector3.Angle(from, this.pls.transform.up);
+			float num = Vector3.Angle(from, pls.transform.up);
 			float num2 = Vector3.Distance(a, b);
-			if (num2 <= this.pls.baseLightSize + this.pls.borderWidth || num < beamAngle * 0.5f)
+			if (num2 <= pls.baseLightSize + pls.borderWidth || num < beamAngle * 0.5f)
 			{
 				MessageDispatch.SendUpwards<ILightReceiver>(c, r => r.Lit());
 			}
@@ -64,9 +64,9 @@ public class LightTrigger : MonoBehaviour, ILightReceiver
 
 	public void Lit()
 	{
-		if (this.pls != null && !this.pls.isEnabled && this.pls.canBeLit)
+		if (pls != null && !pls.isEnabled && pls.canBeLit)
 		{
-			this.pls.isEnabled = true;
+			pls.isEnabled = true;
 		}
 	}
 

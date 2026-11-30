@@ -30,28 +30,28 @@ public class CustomizationsFullCheck : WPFMonoBehaviour
 
 	private void Awake()
 	{
-		this.Check();
+		Check();
 	}
 
 	public void Check()
 	{
-		this.commonTierIndicator.SetActive(this.AllCommon);
-		this.rareTierIndicator.SetActive(this.AllRare);
-		this.epicTierIndicator.SetActive(this.AllEpic);
-		if (!this.lamp1Disabled && this.AllCommon)
+		commonTierIndicator.SetActive(AllCommon);
+		rareTierIndicator.SetActive(AllRare);
+		epicTierIndicator.SetActive(AllEpic);
+		if (!lamp1Disabled && AllCommon)
 		{
-			base.StartCoroutine(this.CreateOverride(this.lamp1));
-			this.lamp1Disabled = true;
+			StartCoroutine(CreateOverride(lamp1));
+			lamp1Disabled = true;
 		}
-		if (!this.lamp2Disabled && this.AllRare)
+		if (!lamp2Disabled && AllRare)
 		{
-			base.StartCoroutine(this.CreateOverride(this.lamp2));
-			this.lamp2Disabled = true;
+			StartCoroutine(CreateOverride(lamp2));
+			lamp2Disabled = true;
 		}
-		if (!this.lamp3Disabled && this.AllEpic)
+		if (!lamp3Disabled && AllEpic)
 		{
-			base.StartCoroutine(this.CreateOverride(this.lamp3));
-			this.lamp3Disabled = true;
+			StartCoroutine(CreateOverride(lamp3));
+			lamp3Disabled = true;
 		}
 	}
 

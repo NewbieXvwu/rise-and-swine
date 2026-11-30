@@ -9,7 +9,7 @@ public class InGameFlightMenu : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.buttonList;
+			return buttonList;
 		}
 	}
 
@@ -17,27 +17,27 @@ public class InGameFlightMenu : WPFMonoBehaviour
 	{
 		if (WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.ContraptionRunning)
 		{
-			this.SetGadgetButtonOrder(WPFMonoBehaviour.levelManager.ContraptionRunning.PartPlacements);
+			SetGadgetButtonOrder(WPFMonoBehaviour.levelManager.ContraptionRunning.PartPlacements);
 		}
 		bool flag = WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode;
 		if (!Singleton<BuildCustomizationLoader>.Instance.CheatsEnabled || WPFMonoBehaviour.levelManager.m_sandbox || flag)
 		{
-			this.cheatButton1Star.SetActive(false);
-			this.cheatButton3Stars.SetActive(false);
+			cheatButton1Star.SetActive(false);
+			cheatButton3Stars.SetActive(false);
 		}
-		this.editorButtons.SetActive(false);
-		this.leftButtons[0].SetActive(!flag);
-		this.leftButtons[1].SetActive(flag);
-		this.leftButtons[2].SetActive(!flag);
-		base.StartCoroutine(this.WaitEndOfAwake());
+		editorButtons.SetActive(false);
+		leftButtons[0].SetActive(!flag);
+		leftButtons[1].SetActive(flag);
+		leftButtons[2].SetActive(!flag);
+		StartCoroutine(WaitEndOfAwake());
 		// The snapshot button is iOS-only, so it stays hidden.
-		this.snapshotButton.SetActive(false);
+		snapshotButton.SetActive(false);
 	}
 
 	private IEnumerator WaitEndOfAwake()
 	{
 		yield return new WaitForEndOfFrame();
-		GridLayout grid = this.leftButtons[0].transform.parent.GetComponent<GridLayout>();
+		GridLayout grid = leftButtons[0].transform.parent.GetComponent<GridLayout>();
 		if (grid != null)
 		{
 			grid.UpdateLayout();
@@ -48,7 +48,7 @@ public class InGameFlightMenu : WPFMonoBehaviour
 	private void SetGadgetButtonOrder(List<Contraption.PartPlacementInfo> parts)
 	{
 		int num = 0;
-		List<GadgetButton> buttons = this.buttonList.Buttons;
+		List<GadgetButton> buttons = buttonList.Buttons;
 		for (int i = 0; i < buttons.Count; i++)
 		{
 			buttons[i].UpdateState();
@@ -72,7 +72,7 @@ public class InGameFlightMenu : WPFMonoBehaviour
 			}
 			buttons[i].Enabled = enabled;
 		}
-		this.buttonList.Sort(new InGameFlightMenu.PartButtonOrder((float)num / 2f + ((num % 2 != 0) ? 0.5f : 0f)));
+		buttonList.Sort(new InGameFlightMenu.PartButtonOrder((float)num / 2f + ((num % 2 != 0) ? 0.5f : 0f)));
 	}
 
 	public static BasePart.PartType CombinedTypeForGadgetButtonOrdering(BasePart.PartType originalType)
@@ -126,8 +126,8 @@ public class InGameFlightMenu : WPFMonoBehaviour
 
 		public int Compare(GadgetButton obj1, GadgetButton obj2)
 		{
-			float placementOrder = this.middle;
-			float placementOrder2 = this.middle;
+			float placementOrder = middle;
+			float placementOrder2 = middle;
 			if (obj1)
 			{
 				placementOrder = obj1.PlacementOrder;

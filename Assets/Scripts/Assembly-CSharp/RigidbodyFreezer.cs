@@ -4,24 +4,24 @@ public class RigidbodyFreezer : WPFMonoBehaviour
 {
 	private void Start()
 	{
-		EventManager.Connect(new EventManager.OnEvent<UIEvent>(this.ReceiveUIEvent));
-		this.frozen = false;
-		this.rigidbodies = base.GetComponentsInChildren<Rigidbody>(true);
-		this.origConstraints = new RigidbodyConstraints[this.rigidbodies.Length];
-		for (int i = 0; i < this.rigidbodies.Length; i++)
+		EventManager.Connect(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
+		frozen = false;
+		rigidbodies = GetComponentsInChildren<Rigidbody>(true);
+		origConstraints = new RigidbodyConstraints[rigidbodies.Length];
+		for (int i = 0; i < rigidbodies.Length; i++)
 		{
-			this.origConstraints[i] = this.rigidbodies[i].constraints;
+			origConstraints[i] = rigidbodies[i].constraints;
 		}
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(this.ReceiveUIEvent));
+		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
 	}
 
 	private void Update()
 	{
-		this.CheckDistance();
+		CheckDistance();
 	}
 
 	private void ReceiveUIEvent(UIEvent data)
@@ -29,70 +29,70 @@ public class RigidbodyFreezer : WPFMonoBehaviour
 		UIEvent.Type type = data.type;
 		if (type == UIEvent.Type.Play)
 		{
-			this.Freeze();
-			this.FindContraption();
+			Freeze();
+			FindContraption();
 		}
 	}
 
 	private void FindContraption()
 	{
-		if (this.contraptionTf == null)
+		if (contraptionTf == null)
 		{
 			BasePart basePart = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPart(BasePart.PartType.Pig);
 			if (basePart)
 			{
-				this.contraptionTf = basePart.transform;
+				contraptionTf = basePart.transform;
 			}
 		}
-		if (this.contraptionTf == null)
+		if (contraptionTf == null)
 		{
 		}
 	}
 
 	private void Freeze()
 	{
-		for (int i = 0; i < this.rigidbodies.Length; i++)
+		for (int i = 0; i < rigidbodies.Length; i++)
 		{
-			if (this.rigidbodies[i])
+			if (rigidbodies[i])
 			{
-				this.rigidbodies[i].constraints = RigidbodyConstraints.FreezeAll;
-				this.rigidbodies[i].Sleep();
+				rigidbodies[i].constraints = RigidbodyConstraints.FreezeAll;
+				rigidbodies[i].Sleep();
 			}
 		}
-		this.frozen = true;
+		frozen = true;
 	}
 
 	private void Unfreeze()
 	{
-		for (int i = 0; i < this.rigidbodies.Length; i++)
+		for (int i = 0; i < rigidbodies.Length; i++)
 		{
-			this.rigidbodies[i].constraints = this.origConstraints[i];
-			this.rigidbodies[i].WakeUp();
+			rigidbodies[i].constraints = origConstraints[i];
+			rigidbodies[i].WakeUp();
 		}
-		this.frozen = false;
+		frozen = false;
 	}
 
 	private void CheckDistance()
 	{
-		if (this.contraptionTf == null || (this.unfreezeOnce && !this.frozen))
+		if (contraptionTf == null || (unfreezeOnce && !frozen))
 		{
 			return;
 		}
-		if ((this.contraptionTf.position - base.transform.position).sqrMagnitude < this.sqrDistanceLimit)
+		if ((contraptionTf.position - transform.position).sqrMagnitude < sqrDistanceLimit)
 		{
-			if (!this.frozen)
+			if (!frozen)
 			{
 				return;
 			}
-			this.Unfreeze();
+			Unfreeze();
 		}
 		else
 		{
-			if (this.frozen)
+			if (frozen)
 			{
 				return;
 			}
-			this.Freeze();
+			Freeze();
 		}
 	}
 

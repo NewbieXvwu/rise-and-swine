@@ -18,20 +18,20 @@ public class GameProgress : MonoBehaviour
 
 	private void Awake()
 	{
-		this.m_gameData = Singleton<GameManager>.Instance.gameData;
+		m_gameData = Singleton<GameManager>.Instance.gameData;
 		GameProgress.instance = this;
 		GameProgress.m_currentPlayer = null;
 		GameProgress.ChangePlayer(string.Empty);
-		UnityEngine.Object.DontDestroyOnLoad(this);
-		EventManager.Connect(new EventManager.OnEvent<LoadLevelEvent>(this.ReceiveLoadingLevelEvent));
-		HatchManager.onLogout = (Action)Delegate.Combine(HatchManager.onLogout, new Action(this.OnLogoutActions));
+		DontDestroyOnLoad(this);
+		EventManager.Connect(new EventManager.OnEvent<LoadLevelEvent>(ReceiveLoadingLevelEvent));
+		HatchManager.onLogout = (Action)Delegate.Combine(HatchManager.onLogout, new Action(OnLogoutActions));
 		GameProgress.EnableAutoSave = true;
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<LoadLevelEvent>(this.ReceiveLoadingLevelEvent));
-		HatchManager.onLogout = (Action)Delegate.Remove(HatchManager.onLogout, new Action(this.OnLogoutActions));
+		EventManager.Disconnect(new EventManager.OnEvent<LoadLevelEvent>(ReceiveLoadingLevelEvent));
+		HatchManager.onLogout = (Action)Delegate.Remove(HatchManager.onLogout, new Action(OnLogoutActions));
 	}
 
 	private void Update()

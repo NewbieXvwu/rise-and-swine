@@ -5,29 +5,29 @@ public class GridAnchor : MonoBehaviour
 {
 	private void Awake()
 	{
-		this.OnUpdateLayout();
-		if (this.grid != null)
+		OnUpdateLayout();
+		if (grid != null)
 		{
-			GridLayout gridLayout = this.grid;
-			gridLayout.onUpdateLayout = (Action)Delegate.Combine(gridLayout.onUpdateLayout, new Action(this.OnUpdateLayout));
+			GridLayout gridLayout = grid;
+			gridLayout.onUpdateLayout = (Action)Delegate.Combine(gridLayout.onUpdateLayout, new Action(OnUpdateLayout));
 		}
 	}
 
 	private void OnDestroy()
 	{
-		if (this.grid != null)
+		if (grid != null)
 		{
-			GridLayout gridLayout = this.grid;
-			gridLayout.onUpdateLayout = (Action)Delegate.Remove(gridLayout.onUpdateLayout, new Action(this.OnUpdateLayout));
+			GridLayout gridLayout = grid;
+			gridLayout.onUpdateLayout = (Action)Delegate.Remove(gridLayout.onUpdateLayout, new Action(OnUpdateLayout));
 		}
 	}
 
 	private void OnUpdateLayout()
 	{
-        SnapSide snapSide = this.snapToSide;
+		SnapSide snapSide = snapToSide;
 		if (snapSide == GridAnchor.SnapSide.Bottom)
 		{
-			base.transform.position = this.grid.transform.position + Vector3.down * (this.grid.VerticalGap * (float)this.grid.transform.childCount);
+			transform.position = grid.transform.position + Vector3.down * (grid.VerticalGap * (float)grid.transform.childCount);
 		}
 	}
 

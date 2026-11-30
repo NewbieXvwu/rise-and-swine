@@ -5,28 +5,28 @@ public class AudioTimeRandomizer : MonoBehaviour
 {
 	private void Start()
 	{
-		this.baseAudioSource = base.GetComponent<AudioSource>();
-		this.audioManager = Singleton<AudioManager>.Instance;
-		base.StartCoroutine(this.SpawnAudios());
+		baseAudioSource = GetComponent<AudioSource>();
+		audioManager = Singleton<AudioManager>.Instance;
+		StartCoroutine(SpawnAudios());
 	}
 
 	private void OnDestroy()
 	{
-		this.doRandomize = false;
+		doRandomize = false;
 	}
 
 	private IEnumerator SpawnAudios()
 	{
-		while (this.doRandomize)
+		while (doRandomize)
 		{
-			yield return new WaitForSeconds(UnityEngine.Random.Range(this.minDelay, this.maxDelay));
-			if (this.is3DSound)
+			yield return new WaitForSeconds(UnityEngine.Random.Range(minDelay, maxDelay));
+			if (is3DSound)
 			{
-				this.audioManager.SpawnOneShotEffect(this.baseAudioSource, base.transform);
+				audioManager.SpawnOneShotEffect(baseAudioSource, transform);
 			}
 			else
 			{
-				this.audioManager.Play2dEffect(this.baseAudioSource);
+				audioManager.Play2dEffect(baseAudioSource);
 			}
 		}
 		yield break;

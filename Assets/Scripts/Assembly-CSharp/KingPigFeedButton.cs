@@ -16,13 +16,13 @@ public class KingPigFeedButton : Button
 
 	protected override void ButtonAwake()
 	{
-		this.CheckWiggle();
-		EventManager.Connect(new EventManager.OnEvent<UIEvent>(this.OnUIEvent));
+		CheckWiggle();
+		EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnUIEvent));
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(this.OnUIEvent));
+		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(OnUIEvent));
 	}
 
 	private void CheckWiggle()
@@ -31,11 +31,11 @@ public class KingPigFeedButton : Button
 		bool bool2 = GameProgress.GetBool("Kingpig_Visited", false, GameProgress.Location.Local, null);
 		if (!Singleton<BuildCustomizationLoader>.Instance.IsChina)
 		{
-			base.gameObject.SetActive(@bool);
+			gameObject.SetActive(@bool);
 		}
-		if (!bool2 || (this.HasDesserts() && KingPigFeedButton.LastDessertCount != KingPigFeedButton.CurrentDessertCount()))
+		if (!bool2 || (HasDesserts() && KingPigFeedButton.LastDessertCount != KingPigFeedButton.CurrentDessertCount()))
 		{
-			this.Wiggle();
+			Wiggle();
 		}
 	}
 
@@ -63,12 +63,12 @@ public class KingPigFeedButton : Button
 
 	private void Wiggle()
 	{
-		if (this.newTag != null && !this.wiggling)
+		if (newTag != null && !wiggling)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.newTag);
-			gameObject.transform.parent = base.transform;
+			GameObject gameObject = Instantiate<GameObject>(newTag);
+			gameObject.transform.parent = transform;
 			gameObject.transform.localPosition = new Vector3(1.1f, 1.1f, -1f);
-			this.wiggling = true;
+			wiggling = true;
 		}
 	}
 
@@ -82,7 +82,7 @@ public class KingPigFeedButton : Button
 	{
 		if (data.type == UIEvent.Type.ClosedLootWheel)
 		{
-			this.CheckWiggle();
+			CheckWiggle();
 		}
 	}
 

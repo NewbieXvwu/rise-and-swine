@@ -4,19 +4,19 @@ public class CheatsToggle : MonoBehaviour
 {
 	private void Start()
 	{
-		this.toggleState = this.startState;
-		for (int i = 0; i < this.cheats.Length; i++)
+		toggleState = startState;
+		for (int i = 0; i < cheats.Length; i++)
 		{
-			this.cheats[i].SetActive(this.startState);
+			cheats[i].SetActive(startState);
 		}
 	}
 
 	public void Toggle()
 	{
-		this.toggleState = !this.toggleState;
-		for (int i = 0; i < this.cheats.Length; i++)
+		toggleState = !toggleState;
+		for (int i = 0; i < cheats.Length; i++)
 		{
-			this.cheats[i].SetActive(this.toggleState);
+			cheats[i].SetActive(toggleState);
 		}
 	}
 

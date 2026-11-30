@@ -9,42 +9,42 @@ public class RuntimeSpriteDatabase : Singleton<RuntimeSpriteDatabase>
 {
 	private void Awake()
 	{
-		UnityEngine.Object.DontDestroyOnLoad(this);
+		DontDestroyOnLoad(this);
 		Singleton<RuntimeSpriteDatabase>.instance = this;
 	}
 
 	public void SetData(List<SpriteData> data)
 	{
-		if (this.m_data != null)
+		if (m_data != null)
 		{
-			this.m_data.Clear();
+			m_data.Clear();
 		}
 		else
 		{
-			this.m_data = new Dictionary<string, SpriteData>();
+			m_data = new Dictionary<string, SpriteData>();
 		}
 		foreach (SpriteData spriteData in data)
 		{
-			this.m_data[spriteData.id] = spriteData;
+			m_data[spriteData.id] = spriteData;
 		}
 	}
 
 	public SpriteData Find(string id)
 	{
-		if (this.m_data == null)
+		if (m_data == null)
 		{
-			this.Load();
+			Load();
 		}
 		SpriteData result;
-		this.m_data.TryGetValue(id, out result);
+		m_data.TryGetValue(id, out result);
 		return result;
 	}
 
 	private void Load()
 	{
 		List<SpriteData> data = new List<SpriteData>();
-		this.Load(data);
-		this.SetData(data);
+		Load(data);
+		SetData(data);
 	}
 
 	public void Load(List<SpriteData> data)

@@ -1,6 +1,6 @@
 # Migrate legacy animation and world-space text
 
-Land both migrations after URP. Capture their reference results from the same post-URP player before changing either subsystem. Keep the animation and text cutovers in separate PRs so rendering and gameplay differences can be attributed to a single change. The inventories below use `main` at `43742cb2` and Unity `6000.7.0b11`. Refresh affected locations after Phase H renames. [ProjectVersion.txt:1](../../ProjectSettings/ProjectVersion.txt#L1) · [Phase H](phase-h.md) · [Modding architecture](../architecture/modding.md#principles)
+Land both migrations after URP. Capture their reference results from the same post-URP player before changing either subsystem. Keep the animation and text cutovers in separate PRs so rendering and gameplay differences can be attributed to a single change. The inventories below use `main` at `5f10a66f` and Unity `6000.7.0b11`. Refresh affected locations after Phase H renames. [ProjectVersion.txt:1](../../ProjectSettings/ProjectVersion.txt#L1) · [Phase H](phase-h.md) · [Modding architecture](../architecture/modding.md#principles)
 
 ## Animation inventory
 

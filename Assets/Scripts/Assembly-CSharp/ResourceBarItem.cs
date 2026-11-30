@@ -6,7 +6,7 @@ public class ResourceBarItem : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.paddingLeft + this.paddingRight;
+			return paddingLeft + paddingRight;
 		}
 	}
 
@@ -14,7 +14,7 @@ public class ResourceBarItem : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.paddingLeft;
+			return paddingLeft;
 		}
 	}
 
@@ -22,7 +22,7 @@ public class ResourceBarItem : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.paddingRight;
+			return paddingRight;
 		}
 	}
 
@@ -30,7 +30,7 @@ public class ResourceBarItem : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.show;
+			return show;
 		}
 	}
 
@@ -39,47 +39,47 @@ public class ResourceBarItem : WPFMonoBehaviour
 	public void SetItem(bool show, bool enable)
 	{
 		this.show = show;
-		this.IsEnabled = enable;
-		base.transform.localPosition = Vector3.right * base.transform.localPosition.x + Vector3.up * ((!show) ? 3f : 0f);
-		if (this.enabledObjects != null)
+		IsEnabled = enable;
+		transform.localPosition = Vector3.right * transform.localPosition.x + Vector3.up * ((!show) ? 3f : 0f);
+		if (enabledObjects != null)
 		{
-			this.enabledObjects.SetActive(enable);
+			enabledObjects.SetActive(enable);
 		}
-		if (base.collider != null)
+		if (collider != null)
 		{
-			base.collider.enabled = enable;
+			collider.enabled = enable;
 		}
 		if (show)
 		{
-			MessageDispatch.Send<IShowButtonReceiver>(base.gameObject, r => r.OnShowButton(gameObject));
+			MessageDispatch.Send<IShowButtonReceiver>(gameObject, r => r.OnShowButton(gameObject));
 		}
 		else
 		{
-			MessageDispatch.Send<IHideButtonReceiver>(base.gameObject, r => r.OnHideButton(gameObject));
+			MessageDispatch.Send<IHideButtonReceiver>(gameObject, r => r.OnHideButton(gameObject));
 		}
 		if (enable)
 		{
-			MessageDispatch.Send<IEnableButtonReceiver>(base.gameObject, r => r.OnEnableButton(gameObject));
+			MessageDispatch.Send<IEnableButtonReceiver>(gameObject, r => r.OnEnableButton(gameObject));
 		}
 		else
 		{
-			MessageDispatch.Send<IDisableButtonReceiver>(base.gameObject, r => r.OnDisableButton(gameObject));
+			MessageDispatch.Send<IDisableButtonReceiver>(gameObject, r => r.OnDisableButton(gameObject));
 		}
-		this.isInit = true;
+		isInit = true;
 	}
 
 	public void SetHorizontalPosition(float horizontalPosition)
 	{
-		base.transform.localPosition = new Vector3(horizontalPosition, base.transform.localPosition.y, base.transform.localPosition.z);
+		transform.localPosition = new Vector3(horizontalPosition, transform.localPosition.y, transform.localPosition.z);
 	}
 
 	private void OnDrawGizmos()
 	{
-		if (base.transform != null)
+		if (transform != null)
 		{
 			Gizmos.color = Color.white;
-			float d = this.paddingRight - this.paddingLeft;
-			Gizmos.DrawWireCube(base.transform.position + Vector3.right * d * 0.5f, Vector3.right * this.Width + Vector3.up * 2f);
+			float d = paddingRight - paddingLeft;
+			Gizmos.DrawWireCube(transform.position + Vector3.right * d * 0.5f, Vector3.right * Width + Vector3.up * 2f);
 		}
 	}
 

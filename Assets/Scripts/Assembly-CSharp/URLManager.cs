@@ -4,7 +4,7 @@ public class URLManager : Singleton<URLManager>
 {
 	private void Awake()
 	{
-		UnityEngine.Object.DontDestroyOnLoad(this);
+		DontDestroyOnLoad(this);
 		Singleton<URLManager>.instance = this;
 	}
 
@@ -12,20 +12,20 @@ public class URLManager : Singleton<URLManager>
 	{
 		switch (type)
 		{
-		case URLManager.LinkType.Youtube:
-		case URLManager.LinkType.YoutubeChina:
-		case URLManager.LinkType.CrossPromoNewsLetter:
-			// The Rovio channels are gone; send news/info links to the fork.
-			Application.OpenURL(URLManager.ProjectUrl);
-			break;
-		case URLManager.LinkType.Eula:
-			Application.OpenURL(URLManager.LicenseUrl);
-			break;
-		default:
-			// Facebook, Twitter, Renren, Weibo, the app-store links and the
-			// cross-promotions no longer have a live target.
-			Debug.Log("URLManager: link '" + type + "' is no longer available.");
-			break;
+			case URLManager.LinkType.Youtube:
+			case URLManager.LinkType.YoutubeChina:
+			case URLManager.LinkType.CrossPromoNewsLetter:
+				// The Rovio channels are gone; send news/info links to the fork.
+				Application.OpenURL(URLManager.ProjectUrl);
+				break;
+			case URLManager.LinkType.Eula:
+				Application.OpenURL(URLManager.LicenseUrl);
+				break;
+			default:
+				// Facebook, Twitter, Renren, Weibo, the app-store links and the
+				// cross-promotions no longer have a live target.
+				Debug.Log("URLManager: link '" + type + "' is no longer available.");
+				break;
 		}
 	}
 

@@ -4,24 +4,24 @@ public class ContentLock : MonoBehaviour
 {
 	public void Activate(bool forceLimit = false)
 	{
-		EpisodeButton component = base.transform.parent.GetComponent<EpisodeButton>();
+		EpisodeButton component = transform.parent.GetComponent<EpisodeButton>();
 		int index = component.Index;
 		if (LevelInfo.IsContentLimited(index, 0) || forceLimit)
 		{
-			this.OverrideButtonAction();
+			OverrideButtonAction();
 		}
 		else
 		{
-			base.gameObject.SetActive(false);
+			gameObject.SetActive(false);
 		}
 	}
 
 	private void OverrideButtonAction()
 	{
-		Button component = base.transform.parent.GetComponent<Button>();
+		Button component = transform.parent.GetComponent<Button>();
 		if (component != null)
 		{
-			component.MethodToCall.SetMethod(base.gameObject.GetComponent<ContentLock>(), nameof(ContentLock.ShowContentLimitNotification));
+			component.MethodToCall.SetMethod(gameObject.GetComponent<ContentLock>(), nameof(ContentLock.ShowContentLimitNotification));
 		}
 	}
 

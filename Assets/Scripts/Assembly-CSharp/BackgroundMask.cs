@@ -17,7 +17,7 @@ public class BackgroundMask : MonoBehaviour
 				GameObject gameObject = Resources.Load<GameObject>("UI/BackgroundMask");
 				if (gameObject != null)
 				{
-					GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(gameObject);
+					GameObject gameObject2 = Instantiate<GameObject>(gameObject);
 					gameObject2.name = "BackgroundMask";
 					BackgroundMask.instance = gameObject2.GetComponent<BackgroundMask>();
 				}
@@ -59,7 +59,7 @@ public class BackgroundMask : MonoBehaviour
 		BackgroundMask.applySmoothFade = smoothFade;
 		if (show)
 		{
-            BackgroundData backgroundData = new BackgroundData(sortingLayerName, target, offset, owner);
+			BackgroundData backgroundData = new BackgroundData(sortingLayerName, target, offset, owner);
 			if (!BackgroundMask.Add(backgroundData))
 			{
 				return;
@@ -167,7 +167,7 @@ public class BackgroundMask : MonoBehaviour
 	{
 		if (BackgroundMask.depthPositions.Count > 0)
 		{
-			base.transform.position = BackgroundMask.depthPositions.Peek().TargetPosition;
+			transform.position = BackgroundMask.depthPositions.Peek().TargetPosition;
 		}
 	}
 
@@ -236,7 +236,7 @@ public class BackgroundMask : MonoBehaviour
 		{
 			get
 			{
-				return ((!(this.target != null)) ? Vector3.zero : this.target.position) + this.offset;
+				return ((!(target != null)) ? Vector3.zero : target.position) + offset;
 			}
 		}
 
@@ -253,14 +253,14 @@ public class BackgroundMask : MonoBehaviour
 	{
 		public StackList()
 		{
-			this.list = new List<T>();
+			list = new List<T>();
 		}
 
 		public int Count
 		{
 			get
 			{
-				return this.list.Count;
+				return list.Count;
 			}
 		}
 
@@ -268,33 +268,33 @@ public class BackgroundMask : MonoBehaviour
 		{
 			get
 			{
-				return this.Count - 1;
+				return Count - 1;
 			}
 		}
 
 		public void Push(T element)
 		{
-			this.list.Add(element);
+			list.Add(element);
 		}
 
 		public T Pop()
 		{
-			if (this.Count <= 0)
+			if (Count <= 0)
 			{
 				return default(T);
 			}
-			T result = this.list[this.Head];
-			this.list.RemoveAt(this.Head);
+			T result = list[Head];
+			list.RemoveAt(Head);
 			return result;
 		}
 
 		public T Peek()
 		{
-			if (this.Count <= 0)
+			if (Count <= 0)
 			{
 				return default(T);
 			}
-			return this.list[this.Head];
+			return list[Head];
 		}
 
 		public List<T> list;

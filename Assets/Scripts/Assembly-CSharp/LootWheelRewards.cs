@@ -6,12 +6,12 @@ public class LootWheelRewards
 	{
 		if (Singleton<GameConfigurationManager>.Instance.HasData)
 		{
-			this.Initialize();
+			Initialize();
 		}
 		else
 		{
 			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData = (Action)Delegate.Combine(instance.OnHasData, new Action(this.Initialize));
+			instance.OnHasData = (Action)Delegate.Combine(instance.OnHasData, new Action(Initialize));
 		}
 	}
 
@@ -19,7 +19,7 @@ public class LootWheelRewards
 	{
 		get
 		{
-			return this.m_initialized;
+			return m_initialized;
 		}
 	}
 
@@ -27,7 +27,7 @@ public class LootWheelRewards
 	{
 		get
 		{
-			return this.m_totalValue;
+			return m_totalValue;
 		}
 	}
 
@@ -35,7 +35,7 @@ public class LootWheelRewards
 	{
 		get
 		{
-			return this.m_totalInverseValue;
+			return m_totalInverseValue;
 		}
 	}
 
@@ -43,7 +43,7 @@ public class LootWheelRewards
 	{
 		get
 		{
-			return this.m_rewardValueAvg;
+			return m_rewardValueAvg;
 		}
 	}
 
@@ -51,7 +51,7 @@ public class LootWheelRewards
 	{
 		get
 		{
-			return this.m_spinPriceVariation;
+			return m_spinPriceVariation;
 		}
 	}
 
@@ -59,46 +59,46 @@ public class LootWheelRewards
 	{
 		get
 		{
-			return this.m_spinPriceMultiplier;
+			return m_spinPriceMultiplier;
 		}
 	}
 
 	private void Initialize()
 	{
 		GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-		instance.OnHasData = (Action)Delegate.Remove(instance.OnHasData, new Action(this.Initialize));
-		this.m_amounts = Singleton<GameConfigurationManager>.Instance.GetConfig("loot_wheel_prize_amounts");
-		this.m_values = Singleton<GameConfigurationManager>.Instance.GetConfig("loot_wheel_prize_values");
-		this.m_totalValue = 0;
-		for (int i = 0; i < this.m_values.Keys.Length; i++)
+		instance.OnHasData = (Action)Delegate.Remove(instance.OnHasData, new Action(Initialize));
+		m_amounts = Singleton<GameConfigurationManager>.Instance.GetConfig("loot_wheel_prize_amounts");
+		m_values = Singleton<GameConfigurationManager>.Instance.GetConfig("loot_wheel_prize_values");
+		m_totalValue = 0;
+		for (int i = 0; i < m_values.Keys.Length; i++)
 		{
-			int num = int.Parse(this.m_amounts[this.m_amounts.Keys[i]]);
-			int num2 = int.Parse(this.m_values[this.m_values.Keys[i]]);
-			this.m_totalValue += num * num2;
+			int num = int.Parse(m_amounts[m_amounts.Keys[i]]);
+			int num2 = int.Parse(m_values[m_values.Keys[i]]);
+			m_totalValue += num * num2;
 		}
-		this.m_totalInverseValue = 0f;
-		for (int j = 0; j < this.m_values.Keys.Length; j++)
+		m_totalInverseValue = 0f;
+		for (int j = 0; j < m_values.Keys.Length; j++)
 		{
-			int num3 = int.Parse(this.m_amounts[this.m_amounts.Keys[j]]);
-			int num4 = int.Parse(this.m_values[this.m_values.Keys[j]]);
-			this.m_totalInverseValue += (float)this.m_totalValue / ((float)num3 * (float)num4);
+			int num3 = int.Parse(m_amounts[m_amounts.Keys[j]]);
+			int num4 = int.Parse(m_values[m_values.Keys[j]]);
+			m_totalInverseValue += (float)m_totalValue / ((float)num3 * (float)num4);
 		}
-		this.m_rewardValueAvg = (float)this.m_totalValue / (float)this.m_values.Count;
+		m_rewardValueAvg = (float)m_totalValue / (float)m_values.Count;
 		if (Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
 		{
-			this.m_spinPriceMultiplier = 0f;
-			this.m_spinPriceVariation = 0f;
+			m_spinPriceMultiplier = 0f;
+			m_spinPriceVariation = 0f;
 		}
 		else
 		{
 			ConfigData config = Singleton<GameConfigurationManager>.Instance.GetConfig("loot_wheel_spin_price_params");
-			this.m_spinPriceVariation = float.Parse(config["variation_percentage"]);
-			this.m_spinPriceMultiplier = float.Parse(config["price_multiplier"]);
+			m_spinPriceVariation = float.Parse(config["variation_percentage"]);
+			m_spinPriceMultiplier = float.Parse(config["price_multiplier"]);
 		}
-		this.m_initialized = true;
-		if (this.OnInitialized != null)
+		m_initialized = true;
+		if (OnInitialized != null)
 		{
-			this.OnInitialized();
+			OnInitialized();
 		}
 	}
 
@@ -106,26 +106,26 @@ public class LootWheelRewards
 	{
 		switch (slot)
 		{
-		case LootWheelRewards.WheelReward.Dessert1:
-			return new LootWheelReward("dessert_0", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Dessert);
-		case LootWheelRewards.WheelReward.Dessert2:
-			return new LootWheelReward("dessert_1", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Dessert);
-		case LootWheelRewards.WheelReward.Dessert3:
-			return new LootWheelReward("dessert_2", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Dessert);
-		case LootWheelRewards.WheelReward.Scrap1:
-			return new LootWheelReward("scrap_0", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Scrap);
-		case LootWheelRewards.WheelReward.Scrap2:
-			return new LootWheelReward("scrap_1", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Scrap);
-		case LootWheelRewards.WheelReward.Powerup:
-			return new LootWheelReward("powerup", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Powerup, this.GetRandomPowerup());
-		case LootWheelRewards.WheelReward.CommonPart:
-			return new LootWheelReward("common", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Part, this.GetRandomPart(BasePart.PartTier.Common));
-		case LootWheelRewards.WheelReward.RarePart:
-			return new LootWheelReward("rare", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Part, this.GetRandomPart(BasePart.PartTier.Rare));
-		case LootWheelRewards.WheelReward.EpicPart:
-			return new LootWheelReward("epic", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Part, this.GetRandomPart(BasePart.PartTier.Epic));
-		default:
-			throw new ArgumentException("Not a valid argument!");
+			case LootWheelRewards.WheelReward.Dessert1:
+				return new LootWheelReward("dessert_0", m_amounts, m_values, LootWheelRewards.RewardType.Dessert);
+			case LootWheelRewards.WheelReward.Dessert2:
+				return new LootWheelReward("dessert_1", m_amounts, m_values, LootWheelRewards.RewardType.Dessert);
+			case LootWheelRewards.WheelReward.Dessert3:
+				return new LootWheelReward("dessert_2", m_amounts, m_values, LootWheelRewards.RewardType.Dessert);
+			case LootWheelRewards.WheelReward.Scrap1:
+				return new LootWheelReward("scrap_0", m_amounts, m_values, LootWheelRewards.RewardType.Scrap);
+			case LootWheelRewards.WheelReward.Scrap2:
+				return new LootWheelReward("scrap_1", m_amounts, m_values, LootWheelRewards.RewardType.Scrap);
+			case LootWheelRewards.WheelReward.Powerup:
+				return new LootWheelReward("powerup", m_amounts, m_values, LootWheelRewards.RewardType.Powerup, GetRandomPowerup());
+			case LootWheelRewards.WheelReward.CommonPart:
+				return new LootWheelReward("common", m_amounts, m_values, LootWheelRewards.RewardType.Part, GetRandomPart(BasePart.PartTier.Common));
+			case LootWheelRewards.WheelReward.RarePart:
+				return new LootWheelReward("rare", m_amounts, m_values, LootWheelRewards.RewardType.Part, GetRandomPart(BasePart.PartTier.Rare));
+			case LootWheelRewards.WheelReward.EpicPart:
+				return new LootWheelReward("epic", m_amounts, m_values, LootWheelRewards.RewardType.Part, GetRandomPart(BasePart.PartTier.Epic));
+			default:
+				throw new ArgumentException("Not a valid argument!");
 		}
 	}
 
@@ -143,16 +143,16 @@ public class LootWheelRewards
 	{
 		switch (UnityEngine.Random.Range(0, 4))
 		{
-		case 0:
-			return LootCrateRewards.Powerup.Magnet;
-		case 1:
-			return LootCrateRewards.Powerup.NightVision;
-		case 2:
-			return LootCrateRewards.Powerup.Superglue;
-		case 3:
-			return LootCrateRewards.Powerup.Turbo;
-		default:
-			return LootCrateRewards.Powerup.None;
+			case 0:
+				return LootCrateRewards.Powerup.Magnet;
+			case 1:
+				return LootCrateRewards.Powerup.NightVision;
+			case 2:
+				return LootCrateRewards.Powerup.Superglue;
+			case 3:
+				return LootCrateRewards.Powerup.Turbo;
+			default:
+				return LootCrateRewards.Powerup.None;
 		}
 	}
 
@@ -229,45 +229,45 @@ public class LootWheelRewards
 	{
 		public LootWheelReward(int amount, int value, RewardType type)
 		{
-			this.m_amount = amount;
-			this.m_value = value;
-			this.m_type = type;
-			this.m_powerup = LootCrateRewards.Powerup.None;
-			this.m_part = null;
+			m_amount = amount;
+			m_value = value;
+			m_type = type;
+			m_powerup = LootCrateRewards.Powerup.None;
+			m_part = null;
 		}
 
 		public LootWheelReward(string key, ConfigData amounts, ConfigData values, RewardType type)
 		{
-			this.m_amount = int.Parse(amounts[key]);
-			this.m_value = int.Parse(values[key]);
-			this.m_type = type;
-			this.m_powerup = LootCrateRewards.Powerup.None;
-			this.m_part = null;
+			m_amount = int.Parse(amounts[key]);
+			m_value = int.Parse(values[key]);
+			m_type = type;
+			m_powerup = LootCrateRewards.Powerup.None;
+			m_part = null;
 		}
 
 		public LootWheelReward(string key, ConfigData amounts, ConfigData values, RewardType type, LootCrateRewards.Powerup powerup)
 		{
-			this.m_amount = int.Parse(amounts[key]);
-			this.m_value = int.Parse(values[key]);
-			this.m_type = type;
-			this.m_powerup = powerup;
-			this.m_part = null;
+			m_amount = int.Parse(amounts[key]);
+			m_value = int.Parse(values[key]);
+			m_type = type;
+			m_powerup = powerup;
+			m_part = null;
 		}
 
 		public LootWheelReward(string key, ConfigData amounts, ConfigData values, RewardType type, BasePart part)
 		{
-			this.m_amount = int.Parse(amounts[key]);
-			this.m_value = int.Parse(values[key]);
-			this.m_type = type;
-			this.m_powerup = LootCrateRewards.Powerup.None;
-			this.m_part = part;
+			m_amount = int.Parse(amounts[key]);
+			m_value = int.Parse(values[key]);
+			m_type = type;
+			m_powerup = LootCrateRewards.Powerup.None;
+			m_part = part;
 		}
 
 		public int Amount
 		{
 			get
 			{
-				return this.m_amount;
+				return m_amount;
 			}
 		}
 
@@ -275,7 +275,7 @@ public class LootWheelRewards
 		{
 			get
 			{
-				return this.m_value;
+				return m_value;
 			}
 		}
 
@@ -283,7 +283,7 @@ public class LootWheelRewards
 		{
 			get
 			{
-				return this.m_amount * this.m_value;
+				return m_amount * m_value;
 			}
 		}
 
@@ -291,7 +291,7 @@ public class LootWheelRewards
 		{
 			get
 			{
-				return this.m_type;
+				return m_type;
 			}
 		}
 
@@ -299,7 +299,7 @@ public class LootWheelRewards
 		{
 			get
 			{
-				return this.m_powerup;
+				return m_powerup;
 			}
 		}
 
@@ -307,7 +307,7 @@ public class LootWheelRewards
 		{
 			get
 			{
-				return this.m_part;
+				return m_part;
 			}
 		}
 

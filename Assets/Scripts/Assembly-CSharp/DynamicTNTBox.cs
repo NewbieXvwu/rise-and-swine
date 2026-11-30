@@ -8,25 +8,25 @@ public class DynamicTNTBox : WPFMonoBehaviour
 	private void OnCollisionEnter(Collision c)
 	{
 		float magnitude = c.relativeVelocity.magnitude;
-		if (magnitude > this.m_triggerSpeed)
+		if (magnitude > m_triggerSpeed)
 		{
-			this.Explode();
+			Explode();
 		}
 	}
 
 	public void Explode()
 	{
-		if (!this.m_triggered)
+		if (!m_triggered)
 		{
-			this.m_triggered = true;
-			Collider[] array = GamePhysics.OverlapSphere(base.transform.position, this.m_explosionRadius);
+			m_triggered = true;
+			Collider[] array = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
 			foreach (Collider collider in array)
 			{
-				GameObject gameObject = this.FindParentWithRigidBody(collider.gameObject);
+				GameObject gameObject = FindParentWithRigidBody(collider.gameObject);
 				if (gameObject != null)
 				{
-					int num = this.CountChildColliders(gameObject, 0);
-					this.AddExplosionForce(gameObject, 1f / (float)num);
+					int num = CountChildColliders(gameObject, 0);
+					AddExplosionForce(gameObject, 1f / (float)num);
 				}
 				TNT component = collider.GetComponent<TNT>();
 				if (component)
@@ -34,10 +34,10 @@ public class DynamicTNTBox : WPFMonoBehaviour
 					component.Explode();
 				}
 			}
-			WPFMonoBehaviour.effectManager.CreateParticles(this.m_smokeCloud, base.transform.position - Vector3.forward * 12f, true);
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, base.transform.position);
-			base.renderer.enabled = false;
-			base.StartCoroutine(this.ShineLight());
+			WPFMonoBehaviour.effectManager.CreateParticles(m_smokeCloud, transform.position - Vector3.forward * 12f, true);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, transform.position);
+			renderer.enabled = false;
+			StartCoroutine(ShineLight());
 		}
 	}
 
@@ -49,7 +49,7 @@ public class DynamicTNTBox : WPFMonoBehaviour
 		}
 		for (int i = 0; i < obj.transform.childCount; i++)
 		{
-			count = this.CountChildColliders(obj.transform.GetChild(i).gameObject, count);
+			count = CountChildColliders(obj.transform.GetChild(i).gameObject, count);
 		}
 		return count;
 	}
@@ -62,16 +62,16 @@ public class DynamicTNTBox : WPFMonoBehaviour
 		}
 		if (obj.transform.parent)
 		{
-			return this.FindParentWithRigidBody(obj.transform.parent.gameObject);
+			return FindParentWithRigidBody(obj.transform.parent.gameObject);
 		}
 		return null;
 	}
 
 	private void AddExplosionForce(GameObject target, float forceFactor)
 	{
-		Vector3 vector = target.transform.position - base.transform.position;
+		Vector3 vector = target.transform.position - transform.position;
 		float f = Mathf.Max(vector.magnitude, 1f);
-		float num = forceFactor * this.m_explosionImpulse / Mathf.Pow(f, 1.5f);
+		float num = forceFactor * m_explosionImpulse / Mathf.Pow(f, 1.5f);
 		Rigidbody component = target.GetComponent<Rigidbody>();
 		if (component.mass < 0.1f)
 		{
@@ -86,17 +86,17 @@ public class DynamicTNTBox : WPFMonoBehaviour
 
 	private IEnumerator ShineLight()
 	{
-		PointLightSource pls = base.GetComponentInChildren<PointLightSource>();
+		PointLightSource pls = GetComponentInChildren<PointLightSource>();
 		if (pls)
 		{
-			if (base.renderer)
+			if (renderer)
 			{
-				base.renderer.enabled = false;
+				renderer.enabled = false;
 			}
 			PointLightSource pointLightSource = pls;
-			pointLightSource.onLightTurnOff = (Action)Delegate.Combine(pointLightSource.onLightTurnOff, new Action(delegate()
+			pointLightSource.onLightTurnOff = (Action)Delegate.Combine(pointLightSource.onLightTurnOff, new Action(delegate ()
 			{
-				UnityEngine.Object.Destroy(base.gameObject);
+				Destroy(gameObject);
 			}));
 			pls.isEnabled = true;
 			yield return new WaitForSeconds(pls.turnOnCurve[pls.turnOnCurve.length - 1].time);
@@ -104,7 +104,7 @@ public class DynamicTNTBox : WPFMonoBehaviour
 		}
 		else
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 		}
 		yield break;
 	}

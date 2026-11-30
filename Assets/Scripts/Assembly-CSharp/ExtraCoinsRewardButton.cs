@@ -4,15 +4,15 @@ public class ExtraCoinsRewardButton : MonoBehaviour
 {
 	private void Awake()
 	{
-		this.rewardAmount = 50;
+		rewardAmount = 50;
 		if (Singleton<GameConfigurationManager>.IsInstantiated() && Singleton<GameConfigurationManager>.Instance.HasData)
 		{
-			this.rewardAmount = Singleton<GameConfigurationManager>.Instance.GetValue<int>("extra_coins_video", "coin_reward");
+			rewardAmount = Singleton<GameConfigurationManager>.Instance.GetValue<int>("extra_coins_video", "coin_reward");
 		}
-		if (this.labels != null && this.labels.Length > 0)
+		if (labels != null && labels.Length > 0)
 		{
-			string text = string.Format(this.stringFormat, this.rewardAmount);
-			TextMeshHelper.UpdateTextMeshes(this.labels, text, false);
+			string text = string.Format(stringFormat, rewardAmount);
+			TextMeshHelper.UpdateTextMeshes(labels, text, false);
 		}
 	}
 
@@ -20,25 +20,25 @@ public class ExtraCoinsRewardButton : MonoBehaviour
 	{
 		// The button is a limited freebie, so it simply stays hidden until its
 		// cooldown has passed instead of showing an ad error.
-		if (this.rewardAmount <= 0 || GameProgress.IsExtraCoinsCooldownActive())
+		if (rewardAmount <= 0 || GameProgress.IsExtraCoinsCooldownActive())
 		{
-			base.gameObject.SetActive(false);
+			gameObject.SetActive(false);
 			return;
 		}
-		this.SetStatus(ExtraCoinsRewardButton.Status.Initialized);
+		SetStatus(ExtraCoinsRewardButton.Status.Initialized);
 	}
 
 	public void OnPress()
 	{
-		if (this.rewardAmount <= 0 || GameProgress.IsExtraCoinsCooldownActive())
+		if (rewardAmount <= 0 || GameProgress.IsExtraCoinsCooldownActive())
 		{
 			return;
 		}
 		GameProgress.StartExtraCoinsCooldown(ExtraCoinsRewardButton.CooldownSeconds);
-		GameProgress.AddSnoutCoins(this.rewardAmount);
-		SnoutButton.Instance.AddParticles(base.gameObject, this.rewardAmount, 1f / (float)this.rewardAmount, 0f, this.m_particleRandom);
-		base.gameObject.SetActive(false);
-		GridLayout component = base.transform.parent.GetComponent<GridLayout>();
+		GameProgress.AddSnoutCoins(rewardAmount);
+		SnoutButton.Instance.AddParticles(gameObject, rewardAmount, 1f / (float)rewardAmount, 0f, m_particleRandom);
+		gameObject.SetActive(false);
+		GridLayout component = transform.parent.GetComponent<GridLayout>();
 		if (component != null)
 		{
 			component.UpdateLayout();
@@ -53,25 +53,25 @@ public class ExtraCoinsRewardButton : MonoBehaviour
 			{
 				if (newStatus == ExtraCoinsRewardButton.Status.Uninitialized)
 				{
-					this.loadSpinner.SetActive(true);
-					this.errorContent.SetActive(false);
-					this.buttonContent.SetActive(false);
+					loadSpinner.SetActive(true);
+					errorContent.SetActive(false);
+					buttonContent.SetActive(false);
 				}
 			}
 			else
 			{
-				this.loadSpinner.SetActive(false);
-				this.errorContent.SetActive(false);
-				this.buttonContent.SetActive(true);
+				loadSpinner.SetActive(false);
+				errorContent.SetActive(false);
+				buttonContent.SetActive(true);
 			}
 		}
 		else
 		{
-			this.loadSpinner.SetActive(false);
-			this.errorContent.SetActive(true);
-			this.buttonContent.SetActive(false);
+			loadSpinner.SetActive(false);
+			errorContent.SetActive(true);
+			buttonContent.SetActive(false);
 		}
-		this.status = newStatus;
+		status = newStatus;
 	}
 
 	private const int CooldownSeconds = 1800;

@@ -4,10 +4,10 @@ public class Mushroom : PointLight
 {
 	public override void Awake()
 	{
-		this.activeSprite.SetActive(this.activated);
-		this.inactiveSprite.SetActive(!this.activated);
-		this.lightSource = base.GetComponent<PointLightSource>();
-		this.lightSource.isEnabled = this.activated;
+		activeSprite.SetActive(activated);
+		inactiveSprite.SetActive(!activated);
+		lightSource = GetComponent<PointLightSource>();
+		lightSource.isEnabled = activated;
 	}
 
 	public override bool HasOnOffToggle()
@@ -27,10 +27,10 @@ public class Mushroom : PointLight
 
 	public override void PostInitialize()
 	{
-		this.activated = true;
-		this.activeSprite.SetActive(this.activated);
-		this.inactiveSprite.SetActive(!this.activated);
-		this.lightSource.isEnabled = this.activated;
+		activated = true;
+		activeSprite.SetActive(activated);
+		inactiveSprite.SetActive(!activated);
+		lightSource.isEnabled = activated;
 		base.PostInitialize();
 	}
 

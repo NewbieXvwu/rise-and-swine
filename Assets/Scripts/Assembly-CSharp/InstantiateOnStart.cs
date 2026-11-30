@@ -4,16 +4,16 @@ public class InstantiateOnStart : MonoBehaviour
 {
 	private void Start()
 	{
-		if (base.GetComponent<Renderer>())
+		if (GetComponent<Renderer>())
 		{
-			base.GetComponent<Renderer>().enabled = this.m_selfRendererEnabled;
+			GetComponent<Renderer>().enabled = m_selfRendererEnabled;
 		}
-		if (this.m_Prefab)
+		if (m_Prefab)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_Prefab, base.transform.position, base.transform.rotation);
-			if (this.m_MakeItChild)
+			GameObject gameObject = Instantiate<GameObject>(m_Prefab, transform.position, transform.rotation);
+			if (m_MakeItChild)
 			{
-				gameObject.transform.parent = base.transform;
+				gameObject.transform.parent = transform;
 			}
 		}
 	}

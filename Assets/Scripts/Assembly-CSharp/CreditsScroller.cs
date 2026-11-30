@@ -6,7 +6,7 @@ public class CreditsScroller : MonoBehaviour
 	public void InstantiateCredits()
 	{
 		float y = 0f;
-		List<CreditsCluster> list = new List<CreditsCluster>(base.GetComponentsInChildren<CreditsCluster>());
+		List<CreditsCluster> list = new List<CreditsCluster>(GetComponentsInChildren<CreditsCluster>());
 		list.Sort((CreditsCluster c1, CreditsCluster c2) => c1.gameObject.name.CompareTo(c2.gameObject.name));
 		foreach (CreditsCluster creditsCluster in list.ToArray())
 		{
@@ -16,33 +16,33 @@ public class CreditsScroller : MonoBehaviour
 
 	public void CleanCredits()
 	{
-		foreach (CreditsCluster creditsCluster in base.GetComponentsInChildren<CreditsCluster>())
+		foreach (CreditsCluster creditsCluster in GetComponentsInChildren<CreditsCluster>())
 		{
 			TextMesh[] componentsInChildren2 = creditsCluster.GetComponentsInChildren<TextMesh>();
 			foreach (TextMesh textMesh in componentsInChildren2)
 			{
-				UnityEngine.Object.DestroyImmediate(textMesh.gameObject);
+				DestroyImmediate(textMesh.gameObject);
 			}
 		}
 	}
 
 	private void Start()
 	{
-		if (this.m_disableScrolling)
+		if (m_disableScrolling)
 		{
 			return;
 		}
-		base.transform.position = new Vector3(base.transform.position.x, 25f, base.transform.position.z);
-		this.m_position = base.transform.position;
-		Transform[] componentsInChildren = base.GetComponentsInChildren<Transform>();
+		transform.position = new Vector3(transform.position.x, 25f, transform.position.z);
+		m_position = transform.position;
+		Transform[] componentsInChildren = GetComponentsInChildren<Transform>();
 		foreach (Transform transform in componentsInChildren)
 		{
-			if (-transform.localPosition.y > this.wrapLimitUp)
+			if (-transform.localPosition.y > wrapLimitUp)
 			{
-				this.wrapLimitUp = -transform.localPosition.y;
+				wrapLimitUp = -transform.localPosition.y;
 			}
 		}
-		this.wrapLimitUp += 12f;
+		wrapLimitUp += 12f;
 	}
 
 	private void Awake()
@@ -58,27 +58,27 @@ public class CreditsScroller : MonoBehaviour
 
 	private void OnEnable()
 	{
-		if (this.m_disableScrolling)
+		if (m_disableScrolling)
 		{
 			return;
 		}
-		this.m_scrolling = true;
-		base.transform.position = (this.m_position = new Vector3(this.m_position.x, 25f, this.m_position.z));
+		m_scrolling = true;
+		transform.position = (m_position = new Vector3(m_position.x, 25f, m_position.z));
 	}
 
 	private void OnDisable()
 	{
-		if (this.m_disableScrolling)
+		if (m_disableScrolling)
 		{
 			return;
 		}
-		base.transform.position = new Vector3(base.transform.position.x, this.wrapLimitUp, base.transform.position.z);
-		this.m_position = base.transform.position;
+		transform.position = new Vector3(transform.position.x, wrapLimitUp, transform.position.z);
+		m_position = transform.position;
 	}
 
 	private void Update()
 	{
-		if (this.m_disableScrolling)
+		if (m_disableScrolling)
 		{
 			return;
 		}
@@ -86,57 +86,57 @@ public class CreditsScroller : MonoBehaviour
 		GuiManager.Pointer pointer = GuiManager.GetPointer();
 		if (pointer.up)
 		{
-			this.m_scrolling = true;
+			m_scrolling = true;
 		}
 		if (pointer.down)
 		{
-			this.m_scrolling = false;
-			this.m_dragStartPosition = component.ScreenToWorldPoint(pointer.position);
+			m_scrolling = false;
+			m_dragStartPosition = component.ScreenToWorldPoint(pointer.position);
 		}
 		else if (pointer.dragging && !LootCrateOpenDialog.DialogOpen)
 		{
 			Vector3 vector = component.ScreenToWorldPoint(pointer.position);
-			Vector3 newDelta = vector - this.m_dragStartPosition;
-			this.CalculateScrollVelocity(newDelta);
-			this.m_dragStartPosition = vector;
-			this.m_position.y = this.m_position.y + newDelta.y;
+			Vector3 newDelta = vector - m_dragStartPosition;
+			CalculateScrollVelocity(newDelta);
+			m_dragStartPosition = vector;
+			m_position.y = m_position.y + newDelta.y;
 		}
 		else if (InputManager.MouseWheelAxis != 0f)
 		{
-			this.m_position.y = this.m_position.y + -10f * InputManager.MouseWheelAxis;
+			m_position.y = m_position.y + -10f * InputManager.MouseWheelAxis;
 		}
-		else if (this.m_scrollVelocity.magnitude > 0.01f)
+		else if (m_scrollVelocity.magnitude > 0.01f)
 		{
-			Vector3 vector2 = Time.deltaTime * this.m_scrollVelocity;
-			this.m_scrollVelocity *= Mathf.Pow(0.925f, Time.deltaTime / 0.0166666675f);
-			this.m_position.y = this.m_position.y + vector2.y;
+			Vector3 vector2 = Time.deltaTime * m_scrollVelocity;
+			m_scrollVelocity *= Mathf.Pow(0.925f, Time.deltaTime / 0.0166666675f);
+			m_position.y = m_position.y + vector2.y;
 		}
-		if (this.m_scrolling || LootCrateOpenDialog.DialogOpen)
+		if (m_scrolling || LootCrateOpenDialog.DialogOpen)
 		{
-			this.m_position.y = this.m_position.y + 1.5f * Time.deltaTime;
+			m_position.y = m_position.y + 1.5f * Time.deltaTime;
 		}
-		if (this.m_position.y < 25f)
+		if (m_position.y < 25f)
 		{
-			this.m_position = new Vector3(this.m_position.x, this.wrapLimitUp, this.m_position.z);
+			m_position = new Vector3(m_position.x, wrapLimitUp, m_position.z);
 		}
-		else if (this.m_position.y > this.wrapLimitUp)
+		else if (m_position.y > wrapLimitUp)
 		{
-			this.m_position = new Vector3(this.m_position.x, 25f, this.m_position.z);
+			m_position = new Vector3(m_position.x, 25f, m_position.z);
 		}
-		base.transform.position = this.m_position;
+		transform.position = m_position;
 	}
 
 	private void CalculateScrollVelocity(Vector3 newDelta)
 	{
-		while (this.m_scrollHistory.Count > 0 && this.m_scrollHistory.Peek().time < Time.time - 0.1f)
+		while (m_scrollHistory.Count > 0 && m_scrollHistory.Peek().time < Time.time - 0.1f)
 		{
-			this.m_scrollHistory.Dequeue();
+			m_scrollHistory.Dequeue();
 		}
-		this.m_scrollHistory.Enqueue(new ScrollData(Time.time, newDelta));
+		m_scrollHistory.Enqueue(new ScrollData(Time.time, newDelta));
 		Vector3 vector = Vector3.zero;
-		float time = this.m_scrollHistory.Peek().time;
+		float time = m_scrollHistory.Peek().time;
 		float num = 0f;
-		foreach (ScrollData scrollData in this.m_scrollHistory)
+		foreach (ScrollData scrollData in m_scrollHistory)
 		{
 			vector += scrollData.delta;
 			num = scrollData.time - time;
@@ -145,20 +145,20 @@ public class CreditsScroller : MonoBehaviour
 		{
 			vector /= num;
 		}
-		this.m_scrollVelocity = vector;
+		m_scrollVelocity = vector;
 	}
 
-    public void LaunchEula()
-    {
-        URLManager.Instance.OpenURL(URLManager.LinkType.Eula);
-    }
+	public void LaunchEula()
+	{
+		URLManager.Instance.OpenURL(URLManager.LinkType.Eula);
+	}
 
-    public void LaunchPrivacyPolicy()
-    {
-        URLManager.Instance.OpenURL(URLManager.LinkType.Privacy);
-    }
+	public void LaunchPrivacyPolicy()
+	{
+		URLManager.Instance.OpenURL(URLManager.LinkType.Privacy);
+	}
 
-    public bool m_disableScrolling;
+	public bool m_disableScrolling;
 
 	private bool m_scrolling;
 

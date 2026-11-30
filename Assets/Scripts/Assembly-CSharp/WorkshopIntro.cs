@@ -7,23 +7,23 @@ public class WorkshopIntro : MonoBehaviour
 	{
 		if (Singleton<GameConfigurationManager>.Instance.HasData)
 		{
-			this.Initialize();
+			Initialize();
 		}
 		else
 		{
 			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData = (Action)Delegate.Combine(instance.OnHasData, new Action(this.Initialize));
+			instance.OnHasData = (Action)Delegate.Combine(instance.OnHasData, new Action(Initialize));
 		}
 	}
 
 	private void Start()
 	{
-		this.ChangeButtonText();
+		ChangeButtonText();
 	}
 
 	private void OnEnable()
 	{
-		BackgroundMask.Show(true, this, "Popup", base.transform, Vector3.forward, false);
+		BackgroundMask.Show(true, this, "Popup", transform, Vector3.forward, false);
 		EventManager.Send(new UIEvent(UIEvent.Type.OpenedWorkshopIntroduction));
 	}
 
@@ -38,22 +38,22 @@ public class WorkshopIntro : MonoBehaviour
 		if (Singleton<GameConfigurationManager>.IsInstantiated())
 		{
 			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData = (Action)Delegate.Remove(instance.OnHasData, new Action(this.Initialize));
+			instance.OnHasData = (Action)Delegate.Remove(instance.OnHasData, new Action(Initialize));
 		}
 	}
 
 	private void Initialize()
 	{
-		base.GetComponent<TextDialog>().onClose += this.OnPressOk;
-		this.reward = Singleton<GameConfigurationManager>.Instance.GetValue<int>("part_crafting_prices", "Common");
+		GetComponent<TextDialog>().onClose += OnPressOk;
+		reward = Singleton<GameConfigurationManager>.Instance.GetValue<int>("part_crafting_prices", "Common");
 	}
 
 	private void OnPressOk()
 	{
-		base.GetComponent<TextDialog>().onClose -= this.OnPressOk;
-		int num = Mathf.Clamp(this.reward, 0, 200);
-		ScrapButton.Instance.AddParticles(base.gameObject, num, 0f, (float)num);
-		GameProgress.AddScrap(this.reward);
+		GetComponent<TextDialog>().onClose -= OnPressOk;
+		int num = Mathf.Clamp(reward, 0, 200);
+		ScrapButton.Instance.AddParticles(gameObject, num, 0f, (float)num);
+		GameProgress.AddScrap(reward);
 		if (WorkshopIntro.OnPressedOk != null)
 		{
 			WorkshopIntro.OnPressedOk();
@@ -62,19 +62,19 @@ public class WorkshopIntro : MonoBehaviour
 
 	private void ChangeButtonText()
 	{
-		if (this.okButton == null)
+		if (okButton == null)
 		{
 			return;
 		}
-		TextMesh component = this.okButton.GetComponent<TextMesh>();
-		TextMeshLocale component2 = this.okButton.GetComponent<TextMeshLocale>();
+		TextMesh component = okButton.GetComponent<TextMesh>();
+		TextMeshLocale component2 = okButton.GetComponent<TextMeshLocale>();
 		if (component == null || component2 == null)
 		{
 			return;
 		}
 		component2.RefreshTranslation(component.text);
 		component2.enabled = false;
-		component.text = string.Format(component.text, this.reward);
+		component.text = string.Format(component.text, reward);
 	}
 
 	public static Action OnPressedOk;

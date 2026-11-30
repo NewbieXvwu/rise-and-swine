@@ -10,7 +10,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.m_position;
+				return m_position;
 			}
 		}
 
@@ -18,7 +18,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.m_rotation;
+				return m_rotation;
 			}
 		}
 
@@ -26,7 +26,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.m_prefab;
+				return m_prefab;
 			}
 		}
 

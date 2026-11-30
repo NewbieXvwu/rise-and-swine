@@ -6,9 +6,9 @@ public class TextMeshHelper : MonoBehaviour, ITextObjectUpdatedReceiver
 {
 	public void TextUpdated(GameObject go)
 	{
-		if (go != null && go == base.gameObject)
+		if (go != null && go == gameObject)
 		{
-			TextMeshHelper.Wrap(go.GetComponent<TextMesh>(), (!TextMeshHelper.UsesKanjiCharacters()) ? this.maxCharacters : this.maxKanjiCharacters, this.splitHyphen);
+			TextMeshHelper.Wrap(go.GetComponent<TextMesh>(), (!TextMeshHelper.UsesKanjiCharacters()) ? maxCharacters : maxKanjiCharacters, splitHyphen);
 		}
 	}
 

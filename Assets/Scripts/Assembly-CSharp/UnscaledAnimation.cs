@@ -4,15 +4,15 @@ public class UnscaledAnimation : MonoBehaviour
 {
 	private void Update()
 	{
-		if (this.animation.isPlaying && Time.timeScale != 1f)
+		if (animation.isPlaying && Time.timeScale != 1f)
 		{
-			this.animation[this.animation.clip.name].time = (this.time += Time.unscaledDeltaTime);
-			this.animation.Sample();
+			animation[animation.clip.name].time = (time += Time.unscaledDeltaTime);
+			animation.Sample();
 		}
-		if (this.animation[this.animation.clip.name].time > this.animation.clip.length)
+		if (animation[animation.clip.name].time > animation.clip.length)
 		{
-			this.animation.Stop();
-			this.time = 0f;
+			animation.Stop();
+			time = 0f;
 		}
 	}
 

@@ -10,7 +10,7 @@ public class CoroutineRunner : Singleton<CoroutineRunner>
 		{
 			if (Singleton<CoroutineRunner>.instance == null)
 			{
-				Singleton<CoroutineRunner>.instance = UnityEngine.Object.FindAnyObjectByType<CoroutineRunner>();
+				Singleton<CoroutineRunner>.instance = FindAnyObjectByType<CoroutineRunner>();
 				if (Singleton<CoroutineRunner>.instance == null)
 				{
 					GameObject gameObject = new GameObject("CoroutineRunner (Singleton)", new Type[]
@@ -26,12 +26,12 @@ public class CoroutineRunner : Singleton<CoroutineRunner>
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 	}
 
 	public void DelayAction(Action action, float seconds, bool realTime = true)
 	{
-		base.StartCoroutine(CoroutineRunner.DelayActionSequence(action, seconds, realTime));
+		StartCoroutine(CoroutineRunner.DelayActionSequence(action, seconds, realTime));
 	}
 
 	public static IEnumerator DelayActionSequence(Action action, float seconds, bool realTime)
@@ -95,7 +95,7 @@ public class CoroutineRunner : Singleton<CoroutineRunner>
 	public static IEnumerator DeltaAction(float duration, bool realTime, Action<float> action)
 	{
 		float durationLeft = duration;
-		for (;;)
+		for (; ; )
 		{
 			yield return null;
 			durationLeft -= ((!realTime) ? Time.deltaTime : Time.unscaledDeltaTime);
@@ -117,7 +117,7 @@ public class CoroutineRunner : Singleton<CoroutineRunner>
 			}
 		}
 		yield break;
-		Block_4:
+	Block_4:
 		yield break;
 	}
 }

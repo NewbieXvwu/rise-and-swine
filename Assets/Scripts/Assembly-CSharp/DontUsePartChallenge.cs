@@ -10,14 +10,14 @@
 
 	public override bool IsCompleted()
 	{
-		return !WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(this.m_partType);
+		return !WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(m_partType);
 	}
 
 	private void Start()
 	{
-		if (this.m_icons.Count >= 1)
+		if (m_icons.Count >= 1)
 		{
-			this.m_icons[0].icon = WPFMonoBehaviour.gameData.GetPart(this.m_partType).GetComponent<BasePart>().m_constructionIconSprite.gameObject;
+			m_icons[0].icon = WPFMonoBehaviour.gameData.GetPart(m_partType).GetComponent<BasePart>().m_constructionIconSprite.gameObject;
 		}
 	}
 

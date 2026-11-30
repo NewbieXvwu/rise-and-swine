@@ -307,7 +307,7 @@ public static class RuntimeUi
 		scrollView.contentContainer.style.flexShrink = 0f;
 		scrollView.contentContainer.style.flexGrow = 0f;
 		// Items keep their height instead of being squeezed to fit.
-		scrollView.contentContainer.RegisterCallback<GeometryChangedEvent>(delegate(GeometryChangedEvent e)
+		scrollView.contentContainer.RegisterCallback<GeometryChangedEvent>(delegate (GeometryChangedEvent e)
 		{
 			foreach (VisualElement visualElement2 in scrollView.contentContainer.Children())
 			{
@@ -316,11 +316,11 @@ public static class RuntimeUi
 			RuntimeUi.ScrollTo(scrollView, scrollView.scrollOffset.y);
 		});
 		// Keep the ScrollView's own wheel handling out; Update below scrolls.
-		scrollView.RegisterCallback<WheelEvent>(delegate(WheelEvent e)
+		scrollView.RegisterCallback<WheelEvent>(delegate (WheelEvent e)
 		{
 			e.StopImmediatePropagation();
 		}, TrickleDown.TrickleDown);
-		scrollView.schedule.Execute(delegate()
+		scrollView.schedule.Execute(delegate ()
 		{
 			RuntimeUi.ApplyWheel(scrollView);
 		}).Every(0L);
@@ -416,7 +416,7 @@ public static class RuntimeUi
 		scrollView.hierarchy.Add(bar);
 		float knobHeight = 0f;
 		float knobTop = 0f;
-		Action layout = delegate()
+		Action layout = delegate ()
 		{
 			// From the list, not the bar: a hidden bar has no height of its own.
 			float height = scrollView.layout.height - 8f;
@@ -437,7 +437,7 @@ public static class RuntimeUi
 		scrollView.schedule.Execute(layout).Every(0L);
 		int dragging = -1;
 		float grabOffset = 0f;
-		Action<float> dragTo = delegate(float y)
+		Action<float> dragTo = delegate (float y)
 		{
 			float num = scrollView.layout.height - 8f - knobHeight;
 			if (num > 0f)
@@ -446,7 +446,7 @@ public static class RuntimeUi
 				layout();
 			}
 		};
-		bar.RegisterCallback<PointerDownEvent>(delegate(PointerDownEvent e)
+		bar.RegisterCallback<PointerDownEvent>(delegate (PointerDownEvent e)
 		{
 			float y = e.localPosition.y;
 			// On the thumb: keep the grab point. On the track: centre the thumb
@@ -457,7 +457,7 @@ public static class RuntimeUi
 			dragTo(y);
 			e.StopPropagation();
 		});
-		bar.RegisterCallback<PointerMoveEvent>(delegate(PointerMoveEvent e)
+		bar.RegisterCallback<PointerMoveEvent>(delegate (PointerMoveEvent e)
 		{
 			if (e.pointerId == dragging)
 			{
@@ -465,7 +465,7 @@ public static class RuntimeUi
 				e.StopPropagation();
 			}
 		});
-		bar.RegisterCallback<PointerUpEvent>(delegate(PointerUpEvent e)
+		bar.RegisterCallback<PointerUpEvent>(delegate (PointerUpEvent e)
 		{
 			if (e.pointerId == dragging)
 			{
@@ -473,7 +473,7 @@ public static class RuntimeUi
 				bar.ReleasePointer(e.pointerId);
 			}
 		});
-		bar.RegisterCallback<PointerCaptureOutEvent>(delegate(PointerCaptureOutEvent e)
+		bar.RegisterCallback<PointerCaptureOutEvent>(delegate (PointerCaptureOutEvent e)
 		{
 			dragging = -1;
 		});
@@ -496,11 +496,11 @@ public static class RuntimeUi
 
 	public static void TrackTextInput(TextField field)
 	{
-		field.RegisterCallback<FocusInEvent>(delegate(FocusInEvent e)
+		field.RegisterCallback<FocusInEvent>(delegate (FocusInEvent e)
 		{
 			RuntimeUi.s_textFocus = field;
 		});
-		field.RegisterCallback<FocusOutEvent>(delegate(FocusOutEvent e)
+		field.RegisterCallback<FocusOutEvent>(delegate (FocusOutEvent e)
 		{
 			if (RuntimeUi.s_textFocus == field)
 			{

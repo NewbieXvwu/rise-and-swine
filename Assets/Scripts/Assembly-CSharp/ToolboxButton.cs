@@ -7,83 +7,83 @@ public class ToolboxButton : SliderButton
 	{
 		get
 		{
-			return this.isButtonOut;
+			return isButtonOut;
 		}
 	}
 
 	private void OnEnable()
 	{
-		this.InitAnimationStates(this.isButtonOut, new AnimationState[]
+		InitAnimationStates(isButtonOut, new AnimationState[]
 		{
-			base.GetComponent<Animation>()["ToolBoxButtonSlide"],
-			this.m_button.GetComponent<Animation>()["ToolBoxButton"]
+			GetComponent<Animation>()["ToolBoxButtonSlide"],
+			m_button.GetComponent<Animation>()["ToolBoxButton"]
 		});
-		this.m_button.transform.Find("Gear").transform.rotation = Quaternion.identity;
-		this.EnableRendererRecursively(base.gameObject, this.isButtonOut);
-		this.ActivateToggleList(!this.isButtonOut);
-		this.m_powerupTutorialShown = GameProgress.GetBool("PowerupTutorialShown", false, GameProgress.Location.Local, null);
+		m_button.transform.Find("Gear").transform.rotation = Quaternion.identity;
+		EnableRendererRecursively(gameObject, isButtonOut);
+		ActivateToggleList(!isButtonOut);
+		m_powerupTutorialShown = GameProgress.GetBool("PowerupTutorialShown", false, GameProgress.Location.Local, null);
 	}
 
 	private void Reset()
 	{
-		for (int i = 0; i < base.transform.childCount; i++)
+		for (int i = 0; i < transform.childCount; i++)
 		{
-			Transform child = base.transform.GetChild(i);
+			Transform child = transform.GetChild(i);
 			Vector3 localPosition = child.localPosition;
 			localPosition.x = (localPosition.y = 0f);
 			child.localPosition = localPosition;
 			child.localRotation = Quaternion.identity;
 			child.localScale = Vector3.one * 0.2f;
 		}
-		this.isButtonOut = false;
+		isButtonOut = false;
 	}
 
 	public void OnPressed()
 	{
-		if (base.GetComponent<Animation>().isPlaying)
+		if (GetComponent<Animation>().isPlaying)
 		{
 			return;
 		}
-		this.EnableRendererRecursively(base.gameObject, true);
-		bool reverse = this.isButtonOut;
-		this.InitAnimationStates(reverse, new AnimationState[]
+		EnableRendererRecursively(gameObject, true);
+		bool reverse = isButtonOut;
+		InitAnimationStates(reverse, new AnimationState[]
 		{
-			base.GetComponent<Animation>()["ToolBoxButtonSlide"],
-			this.m_button.GetComponent<Animation>()["ToolBoxButton"]
+			GetComponent<Animation>()["ToolBoxButtonSlide"],
+			m_button.GetComponent<Animation>()["ToolBoxButton"]
 		});
-		base.GetComponent<Animation>().Play();
-		this.m_button.GetComponent<Animation>().Play();
-		this.isButtonOut = !this.isButtonOut;
-		if (this.isButtonOut)
+		GetComponent<Animation>().Play();
+		m_button.GetComponent<Animation>().Play();
+		isButtonOut = !isButtonOut;
+		if (isButtonOut)
 		{
-			this.ActivateToggleList(false);
+			ActivateToggleList(false);
 		}
-		if (!this.m_powerupTutorialShown && !WPFMonoBehaviour.levelManager.m_showPowerupTutorial)
+		if (!m_powerupTutorialShown && !WPFMonoBehaviour.levelManager.m_showPowerupTutorial)
 		{
 			WPFMonoBehaviour.levelManager.m_showPowerupTutorial = true;
 			EventManager.Send(new UIEvent(UIEvent.Type.OpenTutorial));
-			this.m_openList = true;
+			m_openList = true;
 		}
 	}
 
 	private void Update()
 	{
-		if (!base.GetComponent<Animation>().isPlaying && this.lastIsPlaying && !this.isButtonOut)
+		if (!GetComponent<Animation>().isPlaying && lastIsPlaying && !isButtonOut)
 		{
-			this.ActivateToggleList(true);
+			ActivateToggleList(true);
 		}
-		if (this.m_openList)
+		if (m_openList)
 		{
-			this.Reset();
-			this.OnPressed();
-			this.m_openList = false;
+			Reset();
+			OnPressed();
+			m_openList = false;
 		}
-		this.lastIsPlaying = base.GetComponent<Animation>().isPlaying;
+		lastIsPlaying = GetComponent<Animation>().isPlaying;
 	}
 
 	private void ActivateToggleList(bool state)
 	{
-		foreach (GameObject gameObject in this.m_toggleList)
+		foreach (GameObject gameObject in m_toggleList)
 		{
 			gameObject.SetActive(state);
 		}
@@ -110,13 +110,13 @@ public class ToolboxButton : SliderButton
 		}
 		for (int i = 0; i < obj.transform.childCount; i++)
 		{
-			this.EnableRendererRecursively(obj.transform.GetChild(i).gameObject, enable);
+			EnableRendererRecursively(obj.transform.GetChild(i).gameObject, enable);
 		}
 	}
 
 	public void OpenMenu()
 	{
-		this.ActivateToggleList(true);
+		ActivateToggleList(true);
 	}
 
 	public List<GameObject> m_toggleList = new List<GameObject>();

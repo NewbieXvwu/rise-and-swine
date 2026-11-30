@@ -7,7 +7,7 @@ public class CakeRacePersonalBestDialog : WPFMonoBehaviour
 	{
 		if (!(WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode))
 		{
-			base.gameObject.SetActive(false);
+			gameObject.SetActive(false);
 		}
 	}
 
@@ -17,28 +17,28 @@ public class CakeRacePersonalBestDialog : WPFMonoBehaviour
 		{
 			return;
 		}
-		this.SetScore((WPFMonoBehaviour.levelManager.CurrentGameMode as CakeRaceMode).PersonalBest());
+		SetScore((WPFMonoBehaviour.levelManager.CurrentGameMode as CakeRaceMode).PersonalBest());
 	}
 
 	private void SetScore(CakeRaceReplay replay)
 	{
 		if (replay == null)
 		{
-			for (int i = 0; i < this.cakes.Length; i++)
+			for (int i = 0; i < cakes.Length; i++)
 			{
-				this.cakes[i].SetActive(false);
+				cakes[i].SetActive(false);
 			}
-			this.score.text = "-";
-			this.kingsFavorite.SetActive(false);
+			score.text = "-";
+			kingsFavorite.SetActive(false);
 		}
 		else
 		{
-			for (int j = 0; j < this.cakes.Length; j++)
+			for (int j = 0; j < cakes.Length; j++)
 			{
-				this.cakes[j].SetActive(replay.CakesCollected > j);
+				cakes[j].SetActive(replay.CakesCollected > j);
 			}
-			this.score.text = string.Format("{0:N0}", CakeRaceReplay.TotalScore(replay));
-			this.kingsFavorite.SetActive(replay.HasKingsFavoritePart);
+			score.text = string.Format("{0:N0}", CakeRaceReplay.TotalScore(replay));
+			kingsFavorite.SetActive(replay.HasKingsFavoritePart);
 		}
 	}
 
@@ -50,15 +50,15 @@ public class CakeRacePersonalBestDialog : WPFMonoBehaviour
 		}
 		switch (data.type)
 		{
-		case UIEvent.Type.Building:
-		case UIEvent.Type.Play:
-		case UIEvent.Type.Pause:
-			base.gameObject.SetActive(false);
-			break;
-		case UIEvent.Type.Preview:
-			this.SetScore((WPFMonoBehaviour.levelManager.CurrentGameMode as CakeRaceMode).PersonalBest());
-			base.gameObject.SetActive(true);
-			break;
+			case UIEvent.Type.Building:
+			case UIEvent.Type.Play:
+			case UIEvent.Type.Pause:
+				gameObject.SetActive(false);
+				break;
+			case UIEvent.Type.Preview:
+				SetScore((WPFMonoBehaviour.levelManager.CurrentGameMode as CakeRaceMode).PersonalBest());
+				gameObject.SetActive(true);
+				break;
 		}
 	}
 

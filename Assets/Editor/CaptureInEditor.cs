@@ -18,78 +18,78 @@ using UnityEngine;
 [InitializeOnLoad]
 public static class CaptureInEditor
 {
-    private const string SavedSettingsKey = "RS.CaptureInEditor.PlayerSettings";
+	private const string SavedSettingsKey = "RS.CaptureInEditor.PlayerSettings";
 
-    static CaptureInEditor()
-    {
-        EditorApplication.playModeStateChanged += HandlePlayModeStateChanged;
-        // A capture that ended in a domain reload outside Play mode.
-        if (!EditorApplication.isPlayingOrWillChangePlaymode)
-            RestorePlayerSettings();
-    }
+	static CaptureInEditor()
+	{
+		EditorApplication.playModeStateChanged += HandlePlayModeStateChanged;
+		// A capture that ended in a domain reload outside Play mode.
+		if (!EditorApplication.isPlayingOrWillChangePlaymode)
+			RestorePlayerSettings();
+	}
 
-    public static bool IsRunning
-    {
-        get { return !string.IsNullOrEmpty(SessionState.GetString(SavedSettingsKey, string.Empty)); }
-    }
+	public static bool IsRunning
+	{
+		get { return !string.IsNullOrEmpty(SessionState.GetString(SavedSettingsKey, string.Empty)); }
+	}
 
-    // size: "1920x1080"; filter: a regular expression over target ids, or
-    // empty; extraArguments: more ScreenshotCapture arguments, space separated.
-    public static string Start(string directory, string size, string filter, string extraArguments)
-    {
-        if (EditorApplication.isPlayingOrWillChangePlaymode)
-            throw new InvalidOperationException("Leave Play mode before starting a capture.");
+	// size: "1920x1080"; filter: a regular expression over target ids, or
+	// empty; extraArguments: more ScreenshotCapture arguments, space separated.
+	public static string Start(string directory, string size, string filter, string extraArguments)
+	{
+		if (EditorApplication.isPlayingOrWillChangePlaymode)
+			throw new InvalidOperationException("Leave Play mode before starting a capture.");
 
-        string[] dimensions = size.Split('x');
-        PlayModeWindow.SetCustomRenderingResolution(uint.Parse(dimensions[0]), uint.Parse(dimensions[1]), "Screenshot capture");
+		string[] dimensions = size.Split('x');
+		PlayModeWindow.SetCustomRenderingResolution(uint.Parse(dimensions[0]), uint.Parse(dimensions[1]), "Screenshot capture");
 
-        string arguments = "-rs-capture\n" + directory + "\n-rs-capture-size\n" + size + "\n-rs-capture-fresh";
-        if (!string.IsNullOrEmpty(filter))
-            arguments += "\n-rs-capture-filter\n" + filter;
-        if (!string.IsNullOrEmpty(extraArguments))
-            arguments += "\n" + string.Join("\n", extraArguments.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
-        Environment.SetEnvironmentVariable("RS_CAPTURE_ARGS", arguments);
+		string arguments = "-rs-capture\n" + directory + "\n-rs-capture-size\n" + size + "\n-rs-capture-fresh";
+		if (!string.IsNullOrEmpty(filter))
+			arguments += "\n-rs-capture-filter\n" + filter;
+		if (!string.IsNullOrEmpty(extraArguments))
+			arguments += "\n" + string.Join("\n", extraArguments.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
+		Environment.SetEnvironmentVariable("RS_CAPTURE_ARGS", arguments);
 
-        SwitchPlayerSettings();
-        EditorSceneManager.OpenScene(EditorBuildSettings.scenes[0].path);
-        EditorApplication.isPlaying = true;
-        return "started";
-    }
+		SwitchPlayerSettings();
+		EditorSceneManager.OpenScene(EditorBuildSettings.scenes[0].path);
+		EditorApplication.isPlaying = true;
+		return "started";
+	}
 
-    private static void HandlePlayModeStateChanged(PlayModeStateChange change)
-    {
-        if (change == PlayModeStateChange.EnteredEditMode)
-        {
-            Environment.SetEnvironmentVariable("RS_CAPTURE_ARGS", null);
-            RestorePlayerSettings();
-        }
-    }
+	private static void HandlePlayModeStateChanged(PlayModeStateChange change)
+	{
+		if (change == PlayModeStateChange.EnteredEditMode)
+		{
+			Environment.SetEnvironmentVariable("RS_CAPTURE_ARGS", null);
+			RestorePlayerSettings();
+		}
+	}
 
-    private static UnityEngine.Object PlayerSettingsObject()
-    {
-        return AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0];
-    }
+	private static UnityEngine.Object PlayerSettingsObject()
+	{
+		return AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0];
+	}
 
-    private static void SwitchPlayerSettings()
-    {
-        UnityEngine.Object playerSettings = PlayerSettingsObject();
-        SessionState.SetString(SavedSettingsKey, EditorJsonUtility.ToJson(playerSettings));
-        string identifier = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Standalone);
-        // Apart from the capture player's too, so both can run at once.
-        PlayerSettings.productName = CaptureBuild.ProductName + " (Editor)";
-        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, identifier + ".editor" + CaptureBuild.IdentifierSuffix);
-    }
+	private static void SwitchPlayerSettings()
+	{
+		UnityEngine.Object playerSettings = PlayerSettingsObject();
+		SessionState.SetString(SavedSettingsKey, EditorJsonUtility.ToJson(playerSettings));
+		string identifier = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Standalone);
+		// Apart from the capture player's too, so both can run at once.
+		PlayerSettings.productName = CaptureBuild.ProductName + " (Editor)";
+		PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, identifier + ".editor" + CaptureBuild.IdentifierSuffix);
+	}
 
-    private static void RestorePlayerSettings()
-    {
-        string saved = SessionState.GetString(SavedSettingsKey, string.Empty);
-        if (string.IsNullOrEmpty(saved))
-            return;
+	private static void RestorePlayerSettings()
+	{
+		string saved = SessionState.GetString(SavedSettingsKey, string.Empty);
+		if (string.IsNullOrEmpty(saved))
+			return;
 
-        UnityEngine.Object playerSettings = PlayerSettingsObject();
-        EditorJsonUtility.FromJsonOverwrite(saved, playerSettings);
-        EditorUtility.SetDirty(playerSettings);
-        AssetDatabase.SaveAssets();
-        SessionState.EraseString(SavedSettingsKey);
-    }
+		UnityEngine.Object playerSettings = PlayerSettingsObject();
+		EditorJsonUtility.FromJsonOverwrite(saved, playerSettings);
+		EditorUtility.SetDirty(playerSettings);
+		AssetDatabase.SaveAssets();
+		SessionState.EraseString(SavedSettingsKey);
+	}
 }

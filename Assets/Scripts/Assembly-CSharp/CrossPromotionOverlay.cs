@@ -5,23 +5,23 @@ public class CrossPromotionOverlay : MonoBehaviour
 {
 	public void Start()
 	{
-		this.shopStartPosition = base.transform.Find("Layout/ShopButton").gameObject.transform.localPosition;
-		this.spaceStartPosition = base.transform.Find("Layout/SpaceButton").gameObject.transform.localPosition;
+		shopStartPosition = transform.Find("Layout/ShopButton").gameObject.transform.localPosition;
+		spaceStartPosition = transform.Find("Layout/SpaceButton").gameObject.transform.localPosition;
 	}
 
 	public void Update()
 	{
 		if (Singleton<Localizer>.Instance.CurrentLocale == "zh-CN" || Singleton<BuildCustomizationLoader>.Instance.IsChina)
 		{
-			base.transform.Find("Layout/SeasonsButton").gameObject.SetActive(false);
-			base.transform.Find("Layout/ShopButton").gameObject.transform.localPosition = this.shopStartPosition + Vector3.left * 3.74f;
-			base.transform.Find("Layout/SpaceButton").gameObject.transform.localPosition = this.spaceStartPosition + Vector3.left * 3.74f;
+			transform.Find("Layout/SeasonsButton").gameObject.SetActive(false);
+			transform.Find("Layout/ShopButton").gameObject.transform.localPosition = shopStartPosition + Vector3.left * 3.74f;
+			transform.Find("Layout/SpaceButton").gameObject.transform.localPosition = spaceStartPosition + Vector3.left * 3.74f;
 		}
 		else
 		{
-			base.transform.Find("Layout/SeasonsButton").gameObject.SetActive(true);
-			base.transform.Find("Layout/ShopButton").gameObject.transform.localPosition = this.shopStartPosition;
-			base.transform.Find("Layout/SpaceButton").gameObject.transform.localPosition = this.spaceStartPosition;
+			transform.Find("Layout/SeasonsButton").gameObject.SetActive(true);
+			transform.Find("Layout/ShopButton").gameObject.transform.localPosition = shopStartPosition;
+			transform.Find("Layout/SpaceButton").gameObject.transform.localPosition = spaceStartPosition;
 		}
 	}
 
@@ -29,7 +29,7 @@ public class CrossPromotionOverlay : MonoBehaviour
 	// (Assets/Tests/NameGuards checks it); rename the event with the method.
 	public void DismissDialog()
 	{
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 	}
 
 	public void OpenUrl(URLManager.LinkType linkType)
@@ -39,7 +39,7 @@ public class CrossPromotionOverlay : MonoBehaviour
 
 	public void CloseDialog()
 	{
-		base.GetComponent<AnimationPlayback>().Play("CrossPromotionOverlayFadeOut");
+		GetComponent<AnimationPlayback>().Play("CrossPromotionOverlayFadeOut");
 	}
 
 	private Vector3 shopStartPosition;

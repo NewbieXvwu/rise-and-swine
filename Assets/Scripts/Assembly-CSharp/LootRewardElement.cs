@@ -9,7 +9,7 @@ public class LootRewardElement : MonoBehaviour
 	{
 		get
 		{
-			return this.iconRoot;
+			return iconRoot;
 		}
 	}
 
@@ -17,11 +17,11 @@ public class LootRewardElement : MonoBehaviour
 	{
 		get
 		{
-			return this.isDuplicatePart;
+			return isDuplicatePart;
 		}
 		set
 		{
-			this.isDuplicatePart = value;
+			isDuplicatePart = value;
 		}
 	}
 
@@ -29,7 +29,7 @@ public class LootRewardElement : MonoBehaviour
 	{
 		get
 		{
-			return this.blingEffect;
+			return blingEffect;
 		}
 	}
 
@@ -37,13 +37,13 @@ public class LootRewardElement : MonoBehaviour
 	{
 		get
 		{
-			return this.tier;
+			return tier;
 		}
 	}
 
 	private void Awake()
 	{
-		this.skeletonAnimation = base.GetComponentInChildren<SkeletonAnimation>();
+		skeletonAnimation = GetComponentInChildren<SkeletonAnimation>();
 	}
 
 	private IEnumerator WaitForOpening()
@@ -54,15 +54,15 @@ public class LootRewardElement : MonoBehaviour
 			waitTimeLeft -= GameTime.RealTimeDelta;
 			yield return null;
 		}
-		while (base.transform.parent.localPosition.magnitude > 0.1f)
+		while (transform.parent.localPosition.magnitude > 0.1f)
 		{
 			yield return null;
 		}
-		if (this.onRewardOpened != null)
+		if (onRewardOpened != null)
 		{
-			this.onRewardOpened();
+			onRewardOpened();
 		}
-		if (this.openingEffect != null)
+		if (openingEffect != null)
 		{
 			waitTimeLeft = 0.5f;
 			while (waitTimeLeft > 0f)
@@ -70,80 +70,80 @@ public class LootRewardElement : MonoBehaviour
 				waitTimeLeft -= GameTime.RealTimeDelta;
 				yield return null;
 			}
-			GameObject go = UnityEngine.Object.Instantiate<GameObject>(this.openingEffect, base.transform.position, Quaternion.identity);
-			go.transform.parent = base.transform.parent;
+			GameObject go = Instantiate<GameObject>(openingEffect, transform.position, Quaternion.identity);
+			go.transform.parent = transform.parent;
 			go.transform.localScale = Vector3.one;
 			go.transform.localPosition = Vector3.right * 1.5f - Vector3.forward * 2f;
-			this.openingEffectAnimation = go.GetComponentInChildren<RealtimeSkeletonAnimation>();
-			if (this.openingEffectAnimation != null)
+			openingEffectAnimation = go.GetComponentInChildren<RealtimeSkeletonAnimation>();
+			if (openingEffectAnimation != null)
 			{
-				this.openingEffectAnimation.state.End += this.OnEffectAnimationEnd;
-				this.openingEffectAnimation.state.SetAnimation(0, "Intro1", false);
-				this.openingEffectAnimation.state.AddAnimation(0, "Outro", false, 0f);
+				openingEffectAnimation.state.End += OnEffectAnimationEnd;
+				openingEffectAnimation.state.SetAnimation(0, "Intro1", false);
+				openingEffectAnimation.state.AddAnimation(0, "Outro", false, 0f);
 			}
 		}
-		this.PlayJumpAnimation();
+		PlayJumpAnimation();
 		yield break;
 	}
 
 	private void OnEffectAnimationEnd(Spine.AnimationState state, int trackIndex)
 	{
-		if (this.openingEffectAnimation != null && state.ToString().Equals("Outro"))
+		if (openingEffectAnimation != null && state.ToString().Equals("Outro"))
 		{
-			this.openingEffectAnimation.state.End -= this.OnEffectAnimationEnd;
-			UnityEngine.Object.Destroy(this.openingEffectAnimation.transform.parent.gameObject);
+			openingEffectAnimation.state.End -= OnEffectAnimationEnd;
+			Destroy(openingEffectAnimation.transform.parent.gameObject);
 		}
 	}
 
 	private void OnOpenStart()
 	{
-		if (this.parentButton != null)
+		if (parentButton != null)
 		{
-			LootCrateButton lootCrateButton = this.parentButton;
-			lootCrateButton.onOpeningStart = (Action)Delegate.Remove(lootCrateButton.onOpeningStart, new Action(this.OnOpenStart));
+			LootCrateButton lootCrateButton = parentButton;
+			lootCrateButton.onOpeningStart = (Action)Delegate.Remove(lootCrateButton.onOpeningStart, new Action(OnOpenStart));
 		}
-		base.StartCoroutine(this.WaitForOpening());
+		StartCoroutine(WaitForOpening());
 	}
 
 	public void InitElement(LootCrateButton button)
 	{
-		this.parentButton = button;
-		LootCrateButton lootCrateButton = this.parentButton;
-		lootCrateButton.onOpeningStart = (Action)Delegate.Combine(lootCrateButton.onOpeningStart, new Action(this.OnOpenStart));
+		parentButton = button;
+		LootCrateButton lootCrateButton = parentButton;
+		lootCrateButton.onOpeningStart = (Action)Delegate.Combine(lootCrateButton.onOpeningStart, new Action(OnOpenStart));
 	}
 
 	private void PlayJumpAnimation()
 	{
-		if (this.tier == BasePart.PartTier.Regular || this.tier == BasePart.PartTier.Common)
+		if (tier == BasePart.PartTier.Regular || tier == BasePart.PartTier.Common)
 		{
 			return;
 		}
-		if (this.tier == BasePart.PartTier.Rare)
+		if (tier == BasePart.PartTier.Rare)
 		{
-			this.skeletonAnimation.state.AddAnimation(0, "Rare_Item", false, 0f);
+			skeletonAnimation.state.AddAnimation(0, "Rare_Item", false, 0f);
 		}
-		if (this.tier == BasePart.PartTier.Epic)
+		if (tier == BasePart.PartTier.Epic)
 		{
-			this.skeletonAnimation.state.AddAnimation(0, "Epic_Item", false, 0f);
+			skeletonAnimation.state.AddAnimation(0, "Epic_Item", false, 0f);
 		}
-		this.waitingAnimation = this.isDuplicatePart;
-		this.skeletonAnimation.state.End += this.OnJumpAnimationEnd;
+		waitingAnimation = isDuplicatePart;
+		skeletonAnimation.state.End += OnJumpAnimationEnd;
 	}
 
 	private void OnJumpAnimationEnd(Spine.AnimationState state, int trackIndex)
 	{
-		this.waitingAnimation = false;
-		this.skeletonAnimation.state.End -= this.OnJumpAnimationEnd;
+		waitingAnimation = false;
+		skeletonAnimation.state.End -= OnJumpAnimationEnd;
 	}
 
 	public void PlayScrapAnimation()
 	{
-		if (this.skeletonAnimation != null)
+		if (skeletonAnimation != null)
 		{
-			this.skeletonAnimation.state.SetAnimation(0, "Scrap1", false);
+			skeletonAnimation.state.SetAnimation(0, "Scrap1", false);
 		}
-		ScrapButton.Instance.AddParticles(base.gameObject, 10, 1f, 0f);
-		base.StartCoroutine(this.DelaySalvageSound());
+		ScrapButton.Instance.AddParticles(gameObject, 10, 1f, 0f);
+		StartCoroutine(DelaySalvageSound());
 	}
 
 	private IEnumerator DelaySalvageSound()
@@ -160,7 +160,7 @@ public class LootRewardElement : MonoBehaviour
 
 	public IEnumerator WaitJumpAnimation()
 	{
-		while (this.waitingAnimation)
+		while (waitingAnimation)
 		{
 			yield return null;
 		}

@@ -8,7 +8,7 @@ public class CameraPreview : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_done;
+			return m_done;
 		}
 	}
 
@@ -20,7 +20,7 @@ public class CameraPreview : WPFMonoBehaviour
 			{
 				return WPFMonoBehaviour.levelManager.CustomPreview;
 			}
-			return this.m_controlPoints;
+			return m_controlPoints;
 		}
 	}
 
@@ -30,75 +30,75 @@ public class CameraPreview : WPFMonoBehaviour
 
 	private void Start()
 	{
-		this.m_controlPoints = this.ControlPoints;
-		if (this.m_controlPoints.Count < 3)
+		m_controlPoints = ControlPoints;
+		if (m_controlPoints.Count < 3)
 		{
 			return;
 		}
-		this.m_controlPoints.Insert(0, this.m_controlPoints[0]);
-		this.m_controlPoints.Add(this.m_controlPoints[this.m_controlPoints.Count - 1]);
+		m_controlPoints.Insert(0, m_controlPoints[0]);
+		m_controlPoints.Add(m_controlPoints[m_controlPoints.Count - 1]);
 		if (Singleton<BuildCustomizationLoader>.Instance.IsHDVersion)
 		{
-			this.m_controlPoints[this.m_controlPoints.Count - 1].zoom += 0.35f;
+			m_controlPoints[m_controlPoints.Count - 1].zoom += 0.35f;
 		}
 		int num = WPFMonoBehaviour.levelManager.ConstructionUI.PartSelectorRowCount();
 		if (num > 1 && WPFMonoBehaviour.levelManager.m_constructionGridRows.Count - 1 >= 6)
 		{
-			this.m_controlPoints[this.m_controlPoints.Count - 1].position += -0.5f * Vector2.up;
-			this.m_controlPoints[this.m_controlPoints.Count - 1].zoom += 0.5f;
+			m_controlPoints[m_controlPoints.Count - 1].position += -0.5f * Vector2.up;
+			m_controlPoints[m_controlPoints.Count - 1].zoom += 0.5f;
 		}
 		WPFMonoBehaviour.levelManager.ConstructionUI.SetPartSelectorMaxRowCount(num);
 	}
 
 	public void UpdateCameraPreview(ref Vector3 cameraPosition, ref float cameraOrtoSize)
 	{
-		if (this.m_done)
+		if (m_done)
 		{
 			return;
 		}
 		if (GuiManager.GetPointer().down)
 		{
-			this.m_fastPreviewMultiplier = 6;
+			m_fastPreviewMultiplier = 6;
 		}
 		Vector2 a = cameraPosition;
-		this.m_timer += Time.deltaTime * (float)this.m_fastPreviewMultiplier;
-		float num = (a - new Vector2(this.m_controlPoints[this.m_currentControlPointIndex + 1].position.x, this.m_controlPoints[this.m_currentControlPointIndex + 1].position.y)).magnitude;
-		float num2 = Mathf.Abs(cameraOrtoSize - this.m_controlPoints[this.m_currentControlPointIndex + 1].zoom);
-		if (this.m_timer > this.m_animationTime / (float)(this.m_controlPoints.Count - 3))
+		m_timer += Time.deltaTime * (float)m_fastPreviewMultiplier;
+		float num = (a - new Vector2(m_controlPoints[m_currentControlPointIndex + 1].position.x, m_controlPoints[m_currentControlPointIndex + 1].position.y)).magnitude;
+		float num2 = Mathf.Abs(cameraOrtoSize - m_controlPoints[m_currentControlPointIndex + 1].zoom);
+		if (m_timer > m_animationTime / (float)(m_controlPoints.Count - 3))
 		{
-			this.m_timer = this.m_animationTime / (float)(this.m_controlPoints.Count - 3);
+			m_timer = m_animationTime / (float)(m_controlPoints.Count - 3);
 			num = 0f;
 			num2 = 0f;
 		}
 		if (num < 0.5f && num2 < 0.5f)
 		{
-			this.m_currentControlPointIndex++;
-			this.m_timer = 0f;
-			if (this.m_currentControlPointIndex == this.m_controlPoints.Count - 2)
+			m_currentControlPointIndex++;
+			m_timer = 0f;
+			if (m_currentControlPointIndex == m_controlPoints.Count - 2)
 			{
-				this.m_done = true;
+				m_done = true;
 				return;
 			}
 		}
 		float i;
-		switch (this.m_easing)
+		switch (m_easing)
 		{
-		case CameraPreview.EasingAnimation.EasingIn:
-			i = MathsUtil.EasingInQuad(this.m_timer, 0f, 1f, this.m_animationTime / (float)(this.m_controlPoints.Count - 3));
-			break;
-		case CameraPreview.EasingAnimation.EasingOut:
-			i = MathsUtil.EasingOutQuad(this.m_timer, 0f, 1f, this.m_animationTime / (float)(this.m_controlPoints.Count - 3));
-			break;
-		case CameraPreview.EasingAnimation.EasingInOut:
-			i = MathsUtil.EaseInOutQuad(this.m_timer, 0f, 1f, this.m_animationTime / (float)(this.m_controlPoints.Count - 3));
-			break;
-		default:
-			i = this.m_timer / (this.m_animationTime / (float)(this.m_controlPoints.Count - 3));
-			break;
+			case CameraPreview.EasingAnimation.EasingIn:
+				i = MathsUtil.EasingInQuad(m_timer, 0f, 1f, m_animationTime / (float)(m_controlPoints.Count - 3));
+				break;
+			case CameraPreview.EasingAnimation.EasingOut:
+				i = MathsUtil.EasingOutQuad(m_timer, 0f, 1f, m_animationTime / (float)(m_controlPoints.Count - 3));
+				break;
+			case CameraPreview.EasingAnimation.EasingInOut:
+				i = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, m_animationTime / (float)(m_controlPoints.Count - 3));
+				break;
+			default:
+				i = m_timer / (m_animationTime / (float)(m_controlPoints.Count - 3));
+				break;
 		}
-		float x = MathsUtil.CatmullRomInterpolate(this.m_controlPoints[this.m_currentControlPointIndex - 1].position.x, this.m_controlPoints[this.m_currentControlPointIndex].position.x, this.m_controlPoints[this.m_currentControlPointIndex + 1].position.x, this.m_controlPoints[this.m_currentControlPointIndex + 2].position.x, i);
-		float y = MathsUtil.CatmullRomInterpolate(this.m_controlPoints[this.m_currentControlPointIndex - 1].position.y, this.m_controlPoints[this.m_currentControlPointIndex].position.y, this.m_controlPoints[this.m_currentControlPointIndex + 1].position.y, this.m_controlPoints[this.m_currentControlPointIndex + 2].position.y, i);
-		float num3 = MathsUtil.CatmullRomInterpolate(this.m_controlPoints[this.m_currentControlPointIndex - 1].zoom, this.m_controlPoints[this.m_currentControlPointIndex].zoom, this.m_controlPoints[this.m_currentControlPointIndex + 1].zoom, this.m_controlPoints[this.m_currentControlPointIndex + 2].zoom, i);
+		float x = MathsUtil.CatmullRomInterpolate(m_controlPoints[m_currentControlPointIndex - 1].position.x, m_controlPoints[m_currentControlPointIndex].position.x, m_controlPoints[m_currentControlPointIndex + 1].position.x, m_controlPoints[m_currentControlPointIndex + 2].position.x, i);
+		float y = MathsUtil.CatmullRomInterpolate(m_controlPoints[m_currentControlPointIndex - 1].position.y, m_controlPoints[m_currentControlPointIndex].position.y, m_controlPoints[m_currentControlPointIndex + 1].position.y, m_controlPoints[m_currentControlPointIndex + 2].position.y, i);
+		float num3 = MathsUtil.CatmullRomInterpolate(m_controlPoints[m_currentControlPointIndex - 1].zoom, m_controlPoints[m_currentControlPointIndex].zoom, m_controlPoints[m_currentControlPointIndex + 1].zoom, m_controlPoints[m_currentControlPointIndex + 2].zoom, i);
 		cameraPosition = new Vector3(x, y, cameraPosition.z);
 		cameraOrtoSize = num3;
 	}
@@ -131,8 +131,8 @@ public class CameraPreview : WPFMonoBehaviour
 	{
 		public CameraControlPoint()
 		{
-			this.zoom = 1f;
-			this.easing = CameraPreview.EasingAnimation.EasingInOut;
+			zoom = 1f;
+			easing = CameraPreview.EasingAnimation.EasingInOut;
 		}
 
 		public Vector2 position;

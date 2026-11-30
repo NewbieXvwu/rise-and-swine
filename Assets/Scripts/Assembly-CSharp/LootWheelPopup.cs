@@ -7,12 +7,12 @@ public class LootWheelPopup : TextDialog
 	{
 		get
 		{
-			return this.enabledSpinButton.activeSelf;
+			return enabledSpinButton.activeSelf;
 		}
 		set
 		{
-			this.enabledSpinButton.SetActive(value);
-			this.disabledSpinButton.SetActive(!value);
+			enabledSpinButton.SetActive(value);
+			disabledSpinButton.SetActive(!value);
 		}
 	}
 
@@ -20,7 +20,7 @@ public class LootWheelPopup : TextDialog
 	{
 		set
 		{
-			TextMesh[] componentsInChildren = this.enabledSpinButton.transform.parent.GetComponentsInChildren<TextMesh>(true);
+			TextMesh[] componentsInChildren = enabledSpinButton.transform.parent.GetComponentsInChildren<TextMesh>(true);
 			for (int i = 0; i < componentsInChildren.Length; i++)
 			{
 				componentsInChildren[i].text = value;
@@ -33,12 +33,12 @@ public class LootWheelPopup : TextDialog
 	{
 		get
 		{
-			return this.enabledDoneButton.activeSelf;
+			return enabledDoneButton.activeSelf;
 		}
 		set
 		{
-			this.enabledDoneButton.SetActive(value);
-			this.disabledDoneButton.SetActive(!value);
+			enabledDoneButton.SetActive(value);
+			disabledDoneButton.SetActive(!value);
 		}
 	}
 
@@ -46,12 +46,12 @@ public class LootWheelPopup : TextDialog
 	{
 		get
 		{
-			return this.enabledDoneButton.activeSelf && this.disabledDoneButton.activeSelf;
+			return enabledDoneButton.activeSelf && disabledDoneButton.activeSelf;
 		}
 		set
 		{
-			this.enabledDoneButton.SetActive(!value);
-			this.disabledDoneButton.SetActive(!value);
+			enabledDoneButton.SetActive(!value);
+			disabledDoneButton.SetActive(!value);
 		}
 	}
 
@@ -68,31 +68,31 @@ public class LootWheelPopup : TextDialog
 		base.Awake();
 		if (LootWheelPopup.s_instance != null)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 			return;
 		}
-		this.rendererMaterialPair = new Dictionary<MeshRenderer, Material[]>();
-		MeshRenderer[] componentsInChildren = this.enabledSpinButton.transform.parent.GetComponentsInChildren<MeshRenderer>(true);
+		rendererMaterialPair = new Dictionary<MeshRenderer, Material[]>();
+		MeshRenderer[] componentsInChildren = enabledSpinButton.transform.parent.GetComponentsInChildren<MeshRenderer>(true);
 		for (int i = 0; i < componentsInChildren.Length; i++)
 		{
-			this.rendererMaterialPair.Add(componentsInChildren[i], componentsInChildren[i].sharedMaterials);
+			rendererMaterialPair.Add(componentsInChildren[i], componentsInChildren[i].sharedMaterials);
 		}
-		EventManager.Connect(new EventManager.OnEvent<LevelUpEvent>(this.OnLevelUpEvent));
-		UnityEngine.Object.DontDestroyOnLoad(this);
+		EventManager.Connect(new EventManager.OnEvent<LevelUpEvent>(OnLevelUpEvent));
+		DontDestroyOnLoad(this);
 		LootWheelPopup.s_instance = this;
 	}
 
 	protected override void Start()
 	{
 		base.Start();
-		this.Close();
+		Close();
 	}
 
 	protected override void OnEnable()
 	{
 		base.OnEnable();
-		this.scrapWasVsibile = ResourceBar.Instance.IsItemActive(ResourceBar.Item.Scrap);
-		if (this.scrapWasVsibile)
+		scrapWasVsibile = ResourceBar.Instance.IsItemActive(ResourceBar.Item.Scrap);
+		if (scrapWasVsibile)
 		{
 			ResourceBar.Instance.ShowItem(ResourceBar.Item.Scrap, false, true);
 		}
@@ -102,7 +102,7 @@ public class LootWheelPopup : TextDialog
 	protected override void OnDisable()
 	{
 		base.OnDisable();
-		if (this.scrapWasVsibile)
+		if (scrapWasVsibile)
 		{
 			ResourceBar.Instance.ShowItem(ResourceBar.Item.Scrap, true, true);
 		}
@@ -111,25 +111,25 @@ public class LootWheelPopup : TextDialog
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<LevelUpEvent>(this.OnLevelUpEvent));
+		EventManager.Disconnect(new EventManager.OnEvent<LevelUpEvent>(OnLevelUpEvent));
 	}
 
 	private void OnLevelUpEvent(LevelUpEvent data)
 	{
-		this.Open();
+		Open();
 	}
 
 	public override void Open()
 	{
 		base.Open();
-		base.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 6f;
-		this.lootWheel.ForceReInit();
+		transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 6f;
+		lootWheel.ForceReInit();
 		Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.jokerLevelUnlocked);
 	}
 
 	public void RefreshSpinButtonTranslation()
 	{
-		TextMeshLocale[] componentsInChildren = this.enabledSpinButton.transform.parent.GetComponentsInChildren<TextMeshLocale>(true);
+		TextMeshLocale[] componentsInChildren = enabledSpinButton.transform.parent.GetComponentsInChildren<TextMeshLocale>(true);
 		for (int i = 0; i < componentsInChildren.Length; i++)
 		{
 			componentsInChildren[i].RefreshTranslation(null);
@@ -138,11 +138,11 @@ public class LootWheelPopup : TextDialog
 
 	public void ResetSpinButtonTextMaterials()
 	{
-		if (this.rendererMaterialPair == null)
+		if (rendererMaterialPair == null)
 		{
 			return;
 		}
-		foreach (KeyValuePair<MeshRenderer, Material[]> keyValuePair in this.rendererMaterialPair)
+		foreach (KeyValuePair<MeshRenderer, Material[]> keyValuePair in rendererMaterialPair)
 		{
 			keyValuePair.Key.sharedMaterials = keyValuePair.Value;
 		}

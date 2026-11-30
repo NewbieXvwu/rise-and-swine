@@ -10,37 +10,37 @@ public class LootCrateSlots : MonoBehaviour
 	{
 		LootCrateSlots.instance = this;
 		List<LootCrateSlot> list = new List<LootCrateSlot>();
-		for (int i = 0; i < this.slotCount; i++)
+		for (int i = 0; i < slotCount; i++)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.lootCrateSlotPrefab);
+			GameObject gameObject = Instantiate<GameObject>(lootCrateSlotPrefab);
 			if (gameObject != null)
 			{
 				gameObject.name = string.Format("Slot{0}", i + 1);
-				gameObject.transform.parent = base.transform;
+				gameObject.transform.parent = transform;
 				LootCrateSlot component = gameObject.GetComponent<LootCrateSlot>();
 				component.Initialize(false, i, LootCrateType.None);
 				list.Add(component);
 			}
 		}
-		this.slots = list.ToArray();
-		LootCrateSlots.SlotsAvailable = this.slots.Length;
-		GridLayout component2 = base.GetComponent<GridLayout>();
+		slots = list.ToArray();
+		LootCrateSlots.SlotsAvailable = slots.Length;
+		GridLayout component2 = GetComponent<GridLayout>();
 		component2.UpdateLayout();
-		if (this.slotsFullBubble != null)
+		if (slotsFullBubble != null)
 		{
-			this.slotsFullBubble.transform.position = this.slots[this.slotCount - 1].transform.position;
+			slotsFullBubble.transform.position = slots[slotCount - 1].transform.position;
 		}
-		this.ShowFullBubble(LootCrateSlots.AreSlotsFull());
+		ShowFullBubble(LootCrateSlots.AreSlotsFull());
 		if (LootCrateSlots.overflowCrateType != LootCrateType.None)
 		{
 			LootCrateType crateType = LootCrateSlots.overflowCrateType;
-			this.unlockCrateSlotDialog = this.ShowNoFreeSlotsDialog(crateType, delegate
+			unlockCrateSlotDialog = ShowNoFreeSlotsDialog(crateType, delegate
 			{
-				if (this.unlockCrateSlotDialog != null && GameProgress.UseSnoutCoins(this.unlockCrateSlotDialog.SnoutCoinPrice))
+				if (unlockCrateSlotDialog != null && GameProgress.UseSnoutCoins(unlockCrateSlotDialog.SnoutCoinPrice))
 				{
 					Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse);
-					LootCrate.SpawnLootCrateOpeningDialog(crateType, 1, WPFMonoBehaviour.hudCamera, null, new LootCrate.AnalyticData("CakeRaceOverflowUnlock", this.unlockCrateSlotDialog.SnoutCoinPrice.ToString(), LootCrate.AdWatched.NotApplicaple));
-					this.SendLootCrateUnlockedFlurryEvent(crateType, this.unlockCrateSlotDialog.SnoutCoinPrice, "overflow");
+					LootCrate.SpawnLootCrateOpeningDialog(crateType, 1, WPFMonoBehaviour.hudCamera, null, new LootCrate.AnalyticData("CakeRaceOverflowUnlock", unlockCrateSlotDialog.SnoutCoinPrice.ToString(), LootCrate.AdWatched.NotApplicaple));
+					SendLootCrateUnlockedFlurryEvent(crateType, unlockCrateSlotDialog.SnoutCoinPrice, "overflow");
 				}
 			});
 			LootCrateSlots.overflowCrateType = LootCrateType.None;
@@ -54,14 +54,14 @@ public class LootCrateSlots : MonoBehaviour
 
 	public bool IsPopUpOpen()
 	{
-		return this.unlockCrateSlotDialog != null;
+		return unlockCrateSlotDialog != null;
 	}
 
 	public void ShowFullBubble(bool show)
 	{
-		if (this.slotsFullBubble != null)
+		if (slotsFullBubble != null)
 		{
-			this.slotsFullBubble.SetActive(show);
+			slotsFullBubble.SetActive(show);
 		}
 	}
 
@@ -81,18 +81,18 @@ public class LootCrateSlots : MonoBehaviour
 		{
 			return;
 		}
-		if (this.unlockCrateSlotDialogPrefab == null)
+		if (unlockCrateSlotDialogPrefab == null)
 		{
 			return;
 		}
-		if (this.unlockCrateSlotDialog == null)
+		if (unlockCrateSlotDialog == null)
 		{
-			this.unlockCrateSlotDialog = UnityEngine.Object.Instantiate<GameObject>(this.unlockCrateSlotDialogPrefab).GetComponent<UnlockLootCrateSlotDialog>();
+			unlockCrateSlotDialog = Instantiate<GameObject>(unlockCrateSlotDialogPrefab).GetComponent<UnlockLootCrateSlotDialog>();
 		}
-		this.unlockCrateSlotDialog.Open();
-		this.unlockCrateSlotDialog.SetInfoLabel(unlockType);
-		this.unlockCrateSlotDialog.SetOnConfirm(onConfirm);
-		this.unlockCrateSlotDialog.InitPopup(price, timeLeft, LootCrateSlots.GetCratePrefab(crateType), crateType);
+		unlockCrateSlotDialog.Open();
+		unlockCrateSlotDialog.SetInfoLabel(unlockType);
+		unlockCrateSlotDialog.SetOnConfirm(onConfirm);
+		unlockCrateSlotDialog.InitPopup(price, timeLeft, LootCrateSlots.GetCratePrefab(crateType), crateType);
 	}
 
 	public UnlockLootCrateSlotDialog ShowNoFreeSlotsDialog(LootCrateType crateType, TextDialog.OnConfirm onConfirm)
@@ -101,7 +101,7 @@ public class LootCrateSlots : MonoBehaviour
 		{
 			return null;
 		}
-		UnlockLootCrateSlotDialog component = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_noFreeCrateSlotsPopup).GetComponent<UnlockLootCrateSlotDialog>();
+		UnlockLootCrateSlotDialog component = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_noFreeCrateSlotsPopup).GetComponent<UnlockLootCrateSlotDialog>();
 		component.Open();
 		component.SetOnConfirm(onConfirm);
 		int openTimeForCrate = LootCrateSlots.GetOpenTimeForCrate(crateType);
@@ -212,22 +212,22 @@ public class LootCrateSlots : MonoBehaviour
 		}
 		switch (crateType)
 		{
-		case LootCrateType.Wood:
-			return LootCrateSlots.HoursToSeconds(8f);
-		case LootCrateType.Metal:
-			return LootCrateSlots.HoursToSeconds(24f);
-		case LootCrateType.Gold:
-			return LootCrateSlots.HoursToSeconds(48f);
-		case LootCrateType.Cardboard:
-			return LootCrateSlots.HoursToSeconds(2f);
-		case LootCrateType.Glass:
-			return LootCrateSlots.HoursToSeconds(4f);
-		case LootCrateType.Bronze:
-			return LootCrateSlots.HoursToSeconds(16f);
-		case LootCrateType.Marble:
-			return LootCrateSlots.HoursToSeconds(28f);
-		default:
-			return LootCrateSlots.HoursToSeconds(72f);
+			case LootCrateType.Wood:
+				return LootCrateSlots.HoursToSeconds(8f);
+			case LootCrateType.Metal:
+				return LootCrateSlots.HoursToSeconds(24f);
+			case LootCrateType.Gold:
+				return LootCrateSlots.HoursToSeconds(48f);
+			case LootCrateType.Cardboard:
+				return LootCrateSlots.HoursToSeconds(2f);
+			case LootCrateType.Glass:
+				return LootCrateSlots.HoursToSeconds(4f);
+			case LootCrateType.Bronze:
+				return LootCrateSlots.HoursToSeconds(16f);
+			case LootCrateType.Marble:
+				return LootCrateSlots.HoursToSeconds(28f);
+			default:
+				return LootCrateSlots.HoursToSeconds(72f);
 		}
 	}
 

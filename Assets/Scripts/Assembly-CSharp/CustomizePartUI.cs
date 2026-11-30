@@ -6,18 +6,18 @@ public class CustomizePartUI : WPFMonoBehaviour
 {
 	public void InitButtons(PartListing partListing, Action<BasePart.PartType> onButtonPressed)
 	{
-		this.cachedPartListing = partListing;
+		cachedPartListing = partListing;
 		this.onButtonPressed = onButtonPressed;
-		if (this.initButtonsDone)
+		if (initButtonsDone)
 		{
 			return;
 		}
-		if (this.customPartWidget != null)
+		if (customPartWidget != null)
 		{
-			Transform transform = this.cachedPartListing.transform.Find("Close");
+			Transform transform = cachedPartListing.transform.Find("Close");
 			if (transform)
 			{
-				this.customPartWidget.closeButton = transform.GetComponent<Button>();
+				customPartWidget.closeButton = transform.GetComponent<Button>();
 			}
 		}
 		for (int i = 0; i < Enum.GetNames(typeof(BasePart.PartType)).Length; i++)
@@ -25,7 +25,7 @@ public class CustomizePartUI : WPFMonoBehaviour
 			for (int j = 0; j < Enum.GetNames(typeof(BasePart.PartTier)).Length; j++)
 			{
 				BasePart.PartType partType = (BasePart.PartType)i;
-				List<GameObject> partTierInstances = this.cachedPartListing.GetPartTierInstances(partType, (BasePart.PartTier)j);
+				List<GameObject> partTierInstances = cachedPartListing.GetPartTierInstances(partType, (BasePart.PartTier)j);
 				if (partTierInstances != null)
 				{
 					for (int k = 0; k < partTierInstances.Count; k++)
@@ -51,22 +51,22 @@ public class CustomizePartUI : WPFMonoBehaviour
 				}
 			}
 		}
-		this.cachedPartListing.CreateSelectionIcons();
-		this.initButtonsDone = true;
+		cachedPartListing.CreateSelectionIcons();
+		initButtonsDone = true;
 	}
 
 	public void CustomButtonPressed(int partTypeIndex, int partIndex)
 	{
-		if (this.cachedPartListing.LastMovement > 1.5f)
+		if (cachedPartListing.LastMovement > 1.5f)
 		{
 			return;
 		}
 		BasePart customPart = WPFMonoBehaviour.gameData.GetCustomPart((BasePart.PartType)partTypeIndex, partIndex);
-		this.cachedPartListing.UpdateSelectionIcon((BasePart.PartType)partTypeIndex, customPart.name);
-		this.cachedPartListing.PlaySelectionAudio((BasePart.PartType)partTypeIndex, customPart.name);
+		cachedPartListing.UpdateSelectionIcon((BasePart.PartType)partTypeIndex, customPart.name);
+		cachedPartListing.PlaySelectionAudio((BasePart.PartType)partTypeIndex, customPart.name);
 		if (!CustomizationManager.IsPartUsed(customPart))
 		{
-			this.cachedPartListing.ShowExperienceParticles((BasePart.PartType)partTypeIndex, customPart.name);
+			cachedPartListing.ShowExperienceParticles((BasePart.PartType)partTypeIndex, customPart.name);
 			CustomizationManager.SetPartUsed(customPart, true);
 		}
 		if (CustomizationManager.IsPartNew(customPart))
@@ -75,12 +75,12 @@ public class CustomizePartUI : WPFMonoBehaviour
 		}
 		CustomizationManager.SetLastUsedPartIndex((BasePart.PartType)partTypeIndex, partIndex);
 		EventManager.Send(new PartCustomizationEvent((BasePart.PartType)partTypeIndex, partIndex));
-		if (this.onButtonPressed != null)
+		if (onButtonPressed != null)
 		{
-			this.onButtonPressed((BasePart.PartType)partTypeIndex);
-			if (this.customPartWidget != null)
+			onButtonPressed((BasePart.PartType)partTypeIndex);
+			if (customPartWidget != null)
 			{
-				this.customPartWidget.ClosePastList();
+				customPartWidget.ClosePastList();
 			}
 		}
 	}

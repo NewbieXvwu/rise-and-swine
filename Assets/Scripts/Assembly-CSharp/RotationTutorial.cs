@@ -8,22 +8,22 @@ public class RotationTutorial : WPFMonoBehaviour
 	{
 		if (GameProgress.GetBool(Singleton<GameManager>.Instance.CurrentSceneName + "_Rotation_Tutorial_Completed", false, GameProgress.Location.Local, null))
 		{
-			this.m_state = RotationTutorial.State.Stopped;
+			m_state = RotationTutorial.State.Stopped;
 			return;
 		}
-		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(this.ReceiveGameStateChanged));
-		this.m_pointerVisual = UnityEngine.Object.Instantiate<GameObject>(this.m_pointerPrefab);
-		this.m_clickIndicator = UnityEngine.Object.Instantiate<GameObject>(this.m_clickIndicatorPrefab);
-		this.m_rotationIcon = UnityEngine.Object.Instantiate<GameObject>(this.m_rotationIconPrefab);
-		this.m_clickIndicator.SetActive(false);
-		this.SetRenderQueue(this.m_pointerVisual, 3002);
-		this.SetRenderQueue(this.m_clickIndicator, 3002);
-		this.SetRenderQueue(this.m_rotationIcon, 3002);
-		this.m_pointer = new Pointer(this.m_pointerVisual, this.m_clickIndicator, this.m_rotationIcon);
-		this.m_acceptablePartsList = new List<BasePart.PartType>();
-		this.m_acceptablePartsList.Add(BasePart.PartType.CokeBottle);
-		this.m_acceptablePartsList.Add(BasePart.PartType.SpringBoxingGlove);
-		this.m_acceptablePartsList.Add(BasePart.PartType.GrapplingHook);
+		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChanged));
+		m_pointerVisual = Instantiate<GameObject>(m_pointerPrefab);
+		m_clickIndicator = Instantiate<GameObject>(m_clickIndicatorPrefab);
+		m_rotationIcon = Instantiate<GameObject>(m_rotationIconPrefab);
+		m_clickIndicator.SetActive(false);
+		SetRenderQueue(m_pointerVisual, 3002);
+		SetRenderQueue(m_clickIndicator, 3002);
+		SetRenderQueue(m_rotationIcon, 3002);
+		m_pointer = new Pointer(m_pointerVisual, m_clickIndicator, m_rotationIcon);
+		m_acceptablePartsList = new List<BasePart.PartType>();
+		m_acceptablePartsList.Add(BasePart.PartType.CokeBottle);
+		m_acceptablePartsList.Add(BasePart.PartType.SpringBoxingGlove);
+		m_acceptablePartsList.Add(BasePart.PartType.GrapplingHook);
 	}
 
 	private void SetRenderQueue(GameObject parent, int queue)
@@ -34,13 +34,13 @@ public class RotationTutorial : WPFMonoBehaviour
 		}
 		for (int i = 0; i < parent.transform.childCount; i++)
 		{
-			this.SetRenderQueue(parent.transform.GetChild(i).gameObject, queue);
+			SetRenderQueue(parent.transform.GetChild(i).gameObject, queue);
 		}
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(this.ReceiveGameStateChanged));
+		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChanged));
 	}
 
 	public static Vector3 PositionOnSpline(List<Vector3> controlPoints, float t)
@@ -57,58 +57,58 @@ public class RotationTutorial : WPFMonoBehaviour
 
 	private void Update()
 	{
-		if (this.m_state == RotationTutorial.State.Waiting)
+		if (m_state == RotationTutorial.State.Waiting)
 		{
-			foreach (BasePart.PartType type in this.m_acceptablePartsList)
+			foreach (BasePart.PartType type in m_acceptablePartsList)
 			{
 				if (WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(type))
 				{
-					this.m_startTimer -= Time.deltaTime;
-					if (this.m_startTimer <= 0f)
+					m_startTimer -= Time.deltaTime;
+					if (m_startTimer <= 0f)
 					{
-						this.SetupTutorial();
+						SetupTutorial();
 					}
 				}
 			}
 		}
-		else if (this.m_state == RotationTutorial.State.Playing)
+		else if (m_state == RotationTutorial.State.Playing)
 		{
-			if (this.m_targetPart)
+			if (m_targetPart)
 			{
-				this.m_timeline.Update();
-				if (this.m_timeline.IsFinished())
+				m_timeline.Update();
+				if (m_timeline.IsFinished())
 				{
-					this.m_timeline.Start();
+					m_timeline.Start();
 				}
-				if (this.m_targetPart.transform.position != this.m_originalTargetPosition)
+				if (m_targetPart.transform.position != m_originalTargetPosition)
 				{
-					this.SetupTutorial();
+					SetupTutorial();
 				}
-				if (this.m_targetPart.m_gridRotation == this.m_originalTargetRotation)
+				if (m_targetPart.m_gridRotation == m_originalTargetRotation)
 				{
-					this.m_originalTargetRotation = this.m_targetPart.m_gridRotation;
-					this.m_pointer.Show(false);
-					this.m_startTimer = 1f;
-					this.m_state = RotationTutorial.State.Stopped;
+					m_originalTargetRotation = m_targetPart.m_gridRotation;
+					m_pointer.Show(false);
+					m_startTimer = 1f;
+					m_state = RotationTutorial.State.Stopped;
 					GameProgress.SetBool(Singleton<GameManager>.Instance.CurrentSceneName + "_Rotation_Tutorial_Completed", true, GameProgress.Location.Local);
 				}
 			}
 			else
 			{
-				foreach (BasePart.PartType type2 in this.m_acceptablePartsList)
+				foreach (BasePart.PartType type2 in m_acceptablePartsList)
 				{
 					if (WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(type2))
 					{
-						this.m_startTimer -= Time.deltaTime;
-						if (this.m_startTimer <= 0f)
+						m_startTimer -= Time.deltaTime;
+						if (m_startTimer <= 0f)
 						{
-							this.SetupTutorial();
+							SetupTutorial();
 						}
 					}
 					else
 					{
-						this.m_pointer.Show(false);
-						this.m_startTimer = 1f;
+						m_pointer.Show(false);
+						m_startTimer = 1f;
 					}
 				}
 			}
@@ -117,45 +117,45 @@ public class RotationTutorial : WPFMonoBehaviour
 
 	private void SetupTutorial()
 	{
-		foreach (BasePart.PartType type in this.m_acceptablePartsList)
+		foreach (BasePart.PartType type in m_acceptablePartsList)
 		{
-			this.m_targetPart = WPFMonoBehaviour.levelManager.ContraptionProto.FindPart(type);
-			if (this.m_targetPart != null)
+			m_targetPart = WPFMonoBehaviour.levelManager.ContraptionProto.FindPart(type);
+			if (m_targetPart != null)
 			{
 				break;
 			}
 		}
-		if (this.m_targetPart == null)
+		if (m_targetPart == null)
 		{
 			throw new MissingReferenceException("Could not find a proper part for rotation tutorial.");
 		}
-		this.m_originalTargetPosition = this.m_targetPart.transform.position;
-		this.m_state = RotationTutorial.State.Playing;
-		this.m_timeline = new PointerTimeLine(this.m_pointer);
-		Vector3 position = WPFMonoBehaviour.ingameCamera.GetComponent<Camera>().WorldToScreenPoint(this.m_targetPart.transform.position + 0.3f * Vector3.down);
+		m_originalTargetPosition = m_targetPart.transform.position;
+		m_state = RotationTutorial.State.Playing;
+		m_timeline = new PointerTimeLine(m_pointer);
+		Vector3 position = WPFMonoBehaviour.ingameCamera.GetComponent<Camera>().WorldToScreenPoint(m_targetPart.transform.position + 0.3f * Vector3.down);
 		Vector3 item = WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(position);
 		List<Vector3> list = new List<Vector3>();
 		list.Add(item);
-		this.m_timeline.AddEvent(new PointerTimeLine.Move(list, 0.5f));
-		this.m_timeline.AddEvent(new PointerTimeLine.Press());
-		this.m_timeline.AddEvent(new PointerTimeLine.Wait(0.5f));
-		this.m_timeline.Start();
+		m_timeline.AddEvent(new PointerTimeLine.Move(list, 0.5f));
+		m_timeline.AddEvent(new PointerTimeLine.Press());
+		m_timeline.AddEvent(new PointerTimeLine.Wait(0.5f));
+		m_timeline.Start();
 	}
 
 	private void ReceiveGameStateChanged(GameStateChanged data)
 	{
-		if (this.m_state == RotationTutorial.State.Stopped)
+		if (m_state == RotationTutorial.State.Stopped)
 		{
 			return;
 		}
 		if (data.state == LevelManager.GameState.Building)
 		{
-			base.StartCoroutine(this.StartTutorial());
+			StartCoroutine(StartTutorial());
 		}
 		else
 		{
-			this.m_state = RotationTutorial.State.Initial;
-			this.m_pointer.Show(false);
+			m_state = RotationTutorial.State.Initial;
+			m_pointer.Show(false);
 		}
 	}
 
@@ -170,8 +170,8 @@ public class RotationTutorial : WPFMonoBehaviour
 		while (Vector3.Distance(WPFMonoBehaviour.ingameCamera.transform.position, cameraPosition) >= 0.05f);
 		if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building)
 		{
-			this.m_state = RotationTutorial.State.Waiting;
-			this.m_startTimer = 1f;
+			m_state = RotationTutorial.State.Waiting;
+			m_startTimer = 1f;
 		}
 		yield break;
 	}
@@ -223,10 +223,10 @@ public class RotationTutorial : WPFMonoBehaviour
 	{
 		public Pointer(GameObject pointer, GameObject clickIndicator, GameObject rotationIcon)
 		{
-			this.m_pointer = pointer;
-			this.m_pointer.transform.localScale = 1.05f * Vector3.zero;
-			this.m_clickIndicator = clickIndicator;
-			this.m_rotationIcon = rotationIcon;
+			m_pointer = pointer;
+			m_pointer.transform.localScale = 1.05f * Vector3.zero;
+			m_clickIndicator = clickIndicator;
+			m_rotationIcon = rotationIcon;
 		}
 
 		public void SetPressHandler(OnPress onPress)
@@ -236,8 +236,8 @@ public class RotationTutorial : WPFMonoBehaviour
 
 		public void SetPosition(Vector3 position)
 		{
-			this.m_pointer.transform.position = position;
-			this.m_rotationIcon.transform.position = position - 2.75f * Vector3.up + 0.25f * Vector3.right;
+			m_pointer.transform.position = position;
+			m_rotationIcon.transform.position = position - 2.75f * Vector3.up + 0.25f * Vector3.right;
 		}
 
 		public void Show(bool show)
@@ -246,53 +246,53 @@ public class RotationTutorial : WPFMonoBehaviour
 			// is torn down they can be destroyed before LevelManager.OnDestroy
 			// sends its last state change here (Tutorial.Pointer has the same
 			// checks).
-			if (this.m_pointer)
+			if (m_pointer)
 			{
-				this.m_pointer.SetActive(show);
+				m_pointer.SetActive(show);
 			}
-			if (this.m_rotationIcon)
+			if (m_rotationIcon)
 			{
-				this.m_rotationIcon.SetActive(show);
+				m_rotationIcon.SetActive(show);
 			}
-			if (!show && this.m_clickIndicator)
+			if (!show && m_clickIndicator)
 			{
-				this.m_clickIndicator.SetActive(false);
+				m_clickIndicator.SetActive(false);
 			}
 		}
 
 		public void Press()
 		{
-			this.m_pressTimer = 0f;
-			this.m_clickIndicatorOn = true;
-			if (this.m_clickIndicator)
+			m_pressTimer = 0f;
+			m_clickIndicatorOn = true;
+			if (m_clickIndicator)
 			{
-				this.m_clickIndicator.SetActive(true);
-				this.m_clickIndicator.transform.position = this.m_pointer.transform.position;
+				m_clickIndicator.SetActive(true);
+				m_clickIndicator.transform.position = m_pointer.transform.position;
 			}
-			this.m_pointer.transform.localScale = 0.85f * Vector3.one;
-			if (this.onPress != null)
+			m_pointer.transform.localScale = 0.85f * Vector3.one;
+			if (onPress != null)
 			{
-				this.onPress();
+				onPress();
 			}
 		}
 
 		public void Release()
 		{
-			this.m_pointer.transform.localScale = 1.05f * Vector3.one;
+			m_pointer.transform.localScale = 1.05f * Vector3.one;
 		}
 
 		public void Update()
 		{
-			this.m_pressTimer += Time.deltaTime;
-			if (this.m_clickIndicatorOn && this.m_pressTimer >= 0.5f)
+			m_pressTimer += Time.deltaTime;
+			if (m_clickIndicatorOn && m_pressTimer >= 0.5f)
 			{
-				this.m_clickIndicatorOn = false;
-				if (this.m_clickIndicator)
+				m_clickIndicatorOn = false;
+				if (m_clickIndicator)
 				{
-					this.m_clickIndicator.SetActive(false);
+					m_clickIndicator.SetActive(false);
 				}
 			}
-			this.m_rotationIcon.transform.Rotate(Vector3.forward, -1f * Time.deltaTime);
+			m_rotationIcon.transform.Rotate(Vector3.forward, -1f * Time.deltaTime);
 		}
 
 		private GameObject m_pointer;
@@ -314,51 +314,51 @@ public class RotationTutorial : WPFMonoBehaviour
 	{
 		public PointerTimeLine(Pointer pointer)
 		{
-			this.m_pointer = pointer;
+			m_pointer = pointer;
 		}
 
 		public bool IsFinished()
 		{
-			return this.m_finished;
+			return m_finished;
 		}
 
 		public void Start()
 		{
-			this.m_pointer.Release();
-			this.m_eventIndex = 0;
-			if (this.m_eventIndex < this.m_events.Count)
+			m_pointer.Release();
+			m_eventIndex = 0;
+			if (m_eventIndex < m_events.Count)
 			{
-				this.m_events[this.m_eventIndex].Start();
+				m_events[m_eventIndex].Start();
 			}
-			this.m_finished = false;
+			m_finished = false;
 		}
 
 		public void Update()
 		{
-			if (this.m_eventIndex < this.m_events.Count)
+			if (m_eventIndex < m_events.Count)
 			{
-                PointerEvent pointerEvent = this.m_events[this.m_eventIndex];
+				PointerEvent pointerEvent = m_events[m_eventIndex];
 				pointerEvent.Update();
 				if (pointerEvent.Finished())
 				{
-					this.m_eventIndex++;
-					if (this.m_eventIndex < this.m_events.Count)
+					m_eventIndex++;
+					if (m_eventIndex < m_events.Count)
 					{
-						this.m_events[this.m_eventIndex].Start();
+						m_events[m_eventIndex].Start();
 					}
 					else
 					{
-						this.m_finished = true;
+						m_finished = true;
 					}
 				}
 			}
-			this.m_pointer.Update();
+			m_pointer.Update();
 		}
 
 		public void AddEvent(PointerEvent e)
 		{
-			e.SetPointer(this.m_pointer);
-			this.m_events.Add(e);
+			e.SetPointer(m_pointer);
+			m_events.Add(e);
 		}
 
 		private Pointer m_pointer;
@@ -375,7 +375,7 @@ public class RotationTutorial : WPFMonoBehaviour
 		{
 			public void SetPointer(Pointer pointer)
 			{
-				this.m_pointer = pointer;
+				m_pointer = pointer;
 			}
 
 			public virtual void Start()
@@ -388,7 +388,7 @@ public class RotationTutorial : WPFMonoBehaviour
 
 			public virtual bool Finished()
 			{
-				return this.m_finished;
+				return m_finished;
 			}
 
 			protected Pointer m_pointer;
@@ -397,34 +397,34 @@ public class RotationTutorial : WPFMonoBehaviour
 		}
 
 		public class Move : PointerEvent
-        {
+		{
 			public Move(List<Vector3> positions, float time)
 			{
-				this.m_time = time;
-				this.m_positions = positions;
+				m_time = time;
+				m_positions = positions;
 			}
 
 			public override void Start()
 			{
-				this.m_timer = 0f;
-				this.m_finished = false;
-				if (this.m_positions.Count > 0)
+				m_timer = 0f;
+				m_finished = false;
+				if (m_positions.Count > 0)
 				{
-					this.m_pointer.SetPosition(this.m_positions[0]);
+					m_pointer.SetPosition(m_positions[0]);
 				}
-				this.m_pointer.Show(true);
+				m_pointer.Show(true);
 			}
 
 			public override void Update()
 			{
-				this.m_timer += Time.deltaTime;
-				if (this.m_timer >= this.m_time)
+				m_timer += Time.deltaTime;
+				if (m_timer >= m_time)
 				{
-					this.m_finished = true;
+					m_finished = true;
 				}
-				float num = MathsUtil.EaseInOutQuad(this.m_timer, 0f, 1f, this.m_time);
-				num = 0.5f * num + 0.5f * (this.m_timer / this.m_time);
-				this.m_pointer.SetPosition(Tutorial.PositionOnSpline(this.m_positions, num));
+				float num = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, m_time);
+				num = 0.5f * num + 0.5f * (m_timer / m_time);
+				m_pointer.SetPosition(Tutorial.PositionOnSpline(m_positions, num));
 			}
 
 			private float m_time;
@@ -435,24 +435,24 @@ public class RotationTutorial : WPFMonoBehaviour
 		}
 
 		public class Wait : PointerEvent
-        {
+		{
 			public Wait(float time)
 			{
-				this.m_time = time;
+				m_time = time;
 			}
 
 			public override void Start()
 			{
-				this.m_finished = false;
-				this.m_timer = 0f;
+				m_finished = false;
+				m_timer = 0f;
 			}
 
 			public override void Update()
 			{
-				this.m_timer += Time.deltaTime;
-				if (this.m_timer > this.m_time)
+				m_timer += Time.deltaTime;
+				if (m_timer > m_time)
 				{
-					this.m_finished = true;
+					m_finished = true;
 				}
 			}
 
@@ -462,29 +462,29 @@ public class RotationTutorial : WPFMonoBehaviour
 		}
 
 		public class Press : PointerEvent
-        {
+		{
 			public override void Start()
 			{
-				this.m_pointer.Press();
-				this.m_finished = true;
+				m_pointer.Press();
+				m_finished = true;
 			}
 		}
 
 		public class Release : PointerEvent
-        {
+		{
 			public override void Start()
 			{
-				this.m_pointer.Release();
-				this.m_finished = true;
+				m_pointer.Release();
+				m_finished = true;
 			}
 		}
 
 		public class Hide : PointerEvent
-        {
+		{
 			public override void Start()
 			{
-				this.m_pointer.Show(false);
-				this.m_finished = true;
+				m_pointer.Show(false);
+				m_finished = true;
 			}
 		}
 	}

@@ -8,7 +8,7 @@ public abstract class BasePropulsion : BasePart
 		{
 			return true;
 		}
-		List<BasePart> list = base.contraption.FindNeighbours(this.m_coordX, this.m_coordY);
+		List<BasePart> list = contraption.FindNeighbours(m_coordX, m_coordY);
 		int num = 0;
 		foreach (BasePart basePart in list)
 		{

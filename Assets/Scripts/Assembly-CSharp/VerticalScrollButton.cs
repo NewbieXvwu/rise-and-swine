@@ -4,7 +4,7 @@ public class VerticalScrollButton : Widget
 {
 	public void SetScroller(VerticalScroller scroller)
 	{
-		this.vScroller = scroller;
+		vScroller = scroller;
 	}
 
 	protected override void OnInput(InputEvent input)
@@ -16,26 +16,26 @@ public class VerticalScrollButton : Widget
 			{
 				if (type == InputEvent.EventType.Drag)
 				{
-					if (Mathf.Abs(this.dragStartedAt - input.position.y) > this.dragStartLimit)
+					if (Mathf.Abs(dragStartedAt - input.position.y) > dragStartLimit)
 					{
-						this.dragStartedAt = -1f;
-						this.vScroller.OnDrag(input.position);
+						dragStartedAt = -1f;
+						vScroller.OnDrag(input.position);
 					}
 				}
 			}
 			else
 			{
-				this.vScroller.OnRelease();
-				if (Mathf.Abs(this.dragStartedAt - input.position.y) <= this.dragStartLimit)
+				vScroller.OnRelease();
+				if (Mathf.Abs(dragStartedAt - input.position.y) <= dragStartLimit)
 				{
-					MessageDispatch.Send<IVerticalScrollButtonReceiver>(base.gameObject, r => r.VerticalScrollButtonActivate());
+					MessageDispatch.Send<IVerticalScrollButtonReceiver>(gameObject, r => r.VerticalScrollButtonActivate());
 				}
 			}
 		}
 		else
 		{
-			this.vScroller.OnPress(input.position);
-			this.dragStartedAt = input.position.y;
+			vScroller.OnPress(input.position);
+			dragStartedAt = input.position.y;
 		}
 	}
 

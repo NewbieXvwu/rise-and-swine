@@ -6,27 +6,27 @@ public class CakeRaceMeter : MonoBehaviour
 {
 	public void EatCake()
 	{
-		if (this.currentCake >= 0 && this.currentCake < this.cakes.Length)
+		if (currentCake >= 0 && currentCake < cakes.Length)
 		{
-			this.cakes[this.currentCake].state.SetAnimation(0, this.eatAnimationName, false);
-			this.currentCake++;
+			cakes[currentCake].state.SetAnimation(0, eatAnimationName, false);
+			currentCake++;
 		}
 	}
 
 	public void ResetCakes()
 	{
-		this.currentCake = 0;
-		if (this.cakes == null)
+		currentCake = 0;
+		if (cakes == null)
 		{
-			base.StartCoroutine(this.Init());
+			StartCoroutine(Init());
 		}
 		else
 		{
 			for (int i = 4; i >= 0; i--)
 			{
-				if (this.cakes[i] != null)
+				if (cakes[i] != null)
 				{
-					base.StartCoroutine(this.DelayAnimation(this.cakes[i], 1f + 0.2f * (float)i));
+					StartCoroutine(DelayAnimation(cakes[i], 1f + 0.2f * (float)i));
 				}
 			}
 		}
@@ -37,8 +37,8 @@ public class CakeRaceMeter : MonoBehaviour
 		Renderer rend = anim.GetComponent<Renderer>();
 		rend.enabled = false;
 		yield return new WaitForSeconds(seconds);
-		anim.state.SetAnimation(0, this.introAnimationName, false);
-		anim.state.AddAnimation(0, this.idleAnimationName, true, 0f);
+		anim.state.SetAnimation(0, introAnimationName, false);
+		anim.state.AddAnimation(0, idleAnimationName, true, 0f);
 		yield return null;
 		rend.enabled = true;
 		yield break;
@@ -47,22 +47,22 @@ public class CakeRaceMeter : MonoBehaviour
 	private IEnumerator Init()
 	{
 		yield return null;
-		this.cakes = new SkeletonAnimation[5];
+		cakes = new SkeletonAnimation[5];
 		for (int i = 0; i < 5; i++)
 		{
 			Transform transform = base.transform.Find(string.Format("Cakes/Cake{0}", i));
 			if (transform != null)
 			{
-				this.cakes[i] = transform.GetComponent<SkeletonAnimation>();
+				cakes[i] = transform.GetComponent<SkeletonAnimation>();
 			}
 		}
-		this.ResetCakes();
+		ResetCakes();
 		yield break;
 	}
 
 	public void SetScoreLabel(string text)
 	{
-		TextMeshHelper.UpdateTextMeshes(this.scoreLabel, text, false);
+		TextMeshHelper.UpdateTextMeshes(scoreLabel, text, false);
 	}
 
 	public void SetPlayerInfo(string name, int level, bool refreshTranslation = false)
@@ -76,10 +76,10 @@ public class CakeRaceMeter : MonoBehaviour
 			// The local player's labels have TextMeshLocale in the prefab, the
 			// opponent's do not. Add it so the key resolves and the locale font
 			// is used for CJK names.
-			TextMeshHelper.EnsureTextMeshLocale(this.nameLabel);
+			TextMeshHelper.EnsureTextMeshLocale(nameLabel);
 		}
-		TextMeshHelper.UpdateTextMeshes(this.nameLabel, name, refreshTranslation);
-		TextMeshHelper.UpdateTextMeshes(this.levelLabel, Mathf.Clamp(level, 0, 999).ToString(), refreshTranslation);
+		TextMeshHelper.UpdateTextMeshes(nameLabel, name, refreshTranslation);
+		TextMeshHelper.UpdateTextMeshes(levelLabel, Mathf.Clamp(level, 0, 999).ToString(), refreshTranslation);
 	}
 
 	[SerializeField]

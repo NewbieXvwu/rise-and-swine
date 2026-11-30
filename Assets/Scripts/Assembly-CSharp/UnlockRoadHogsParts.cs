@@ -6,28 +6,28 @@ public class UnlockRoadHogsParts : TextDialog
 	{
 		set
 		{
-			this.enabledOkButtonText.text = value;
-			this.disabledOkButtonText.text = value;
+			enabledOkButtonText.text = value;
+			disabledOkButtonText.text = value;
 		}
 	}
 
 	protected override void OnEnable()
 	{
 		Singleton<KeyListener>.Instance.GrabFocus(this);
-		KeyListener.keyReleased += base.HandleKeyReleased;
+		KeyListener.keyReleased += HandleKeyReleased;
 		EventManager.Send(new UIEvent(UIEvent.Type.OpenedPurchaseRoadHogsParts));
-		base.EnableConfirmButton();
+		EnableConfirmButton();
 		TextDialog.s_dialogOpen = true;
 	}
 
 	protected override void OnDisable()
 	{
-		this.isOpened = false;
+		isOpened = false;
 		if (Singleton<KeyListener>.Instance)
 		{
 			Singleton<KeyListener>.Instance.ReleaseFocus(this);
 		}
-		KeyListener.keyReleased -= base.HandleKeyReleased;
+		KeyListener.keyReleased -= HandleKeyReleased;
 		EventManager.Send(new UIEvent(UIEvent.Type.ClosedPurchaseRoadHogsParts));
 		TextDialog.s_dialogOpen = false;
 	}

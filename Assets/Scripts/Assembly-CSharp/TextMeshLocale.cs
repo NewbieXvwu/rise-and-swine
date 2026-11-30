@@ -7,67 +7,67 @@ public class TextMeshLocale : MonoBehaviour
 	{
 		set
 		{
-			this.postfix = value;
-			this.targetTextMesh.text = this.localeParameters.translation + this.postfix;
+			postfix = value;
+			targetTextMesh.text = localeParameters.translation + postfix;
 		}
 	}
 
 	private void Start()
 	{
-		this.ApplyLocale(null);
+		ApplyLocale(null);
 	}
 
 	private void ApplyLocale(string localeName = null)
 	{
-		this.localeParameters = Singleton<Localizer>.Instance.Resolve(this.originalTextContents, localeName);
+		localeParameters = Singleton<Localizer>.Instance.Resolve(originalTextContents, localeName);
 		Font font = Singleton<Localizer>.Instance.GetFont(localeName);
 		if (font)
 		{
-			Color color = this.targetTextMesh.GetComponent<Renderer>().material.color;
-			this.targetTextMesh.font = font;
-			this.targetTextMesh.GetComponent<Renderer>().material = font.material;
-			this.targetTextMesh.GetComponent<Renderer>().material.color = color;
+			Color color = targetTextMesh.GetComponent<Renderer>().material.color;
+			targetTextMesh.font = font;
+			targetTextMesh.GetComponent<Renderer>().material = font.material;
+			targetTextMesh.GetComponent<Renderer>().material.color = color;
 		}
-		this.targetTextMesh.text = this.localeParameters.translation + this.postfix;
-		TextUpdatedMessage.SendUpwards(base.gameObject);
-		this.targetTextMesh.characterSize = this.originalCharacterSize * this.localeParameters.characterSizeFactor;
-		this.targetTextMesh.lineSpacing = this.originalLineSpacing * this.localeParameters.lineSpacingFactor;
+		targetTextMesh.text = localeParameters.translation + postfix;
+		TextUpdatedMessage.SendUpwards(gameObject);
+		targetTextMesh.characterSize = originalCharacterSize * localeParameters.characterSizeFactor;
+		targetTextMesh.lineSpacing = originalLineSpacing * localeParameters.lineSpacingFactor;
 	}
 
 	public void RefreshTranslation(string localeName = null)
 	{
-		this.Init();
-		this.originalTextContents = this.targetTextMesh.text;
-		this.ApplyLocale(localeName);
+		Init();
+		originalTextContents = targetTextMesh.text;
+		ApplyLocale(localeName);
 	}
 
 	private void Awake()
 	{
-		this.Init();
+		Init();
 	}
 
 	private void Init()
 	{
-		if (this.isInitialized)
+		if (isInitialized)
 		{
 			return;
 		}
-		this.targetTextMesh = base.GetComponent<TextMesh>();
-		this.originalCharacterSize = TextSharpener.BaseCharacterSize(this.targetTextMesh);
-		this.originalLineSpacing = this.targetTextMesh.lineSpacing;
-		this.originalTextContents = this.targetTextMesh.text;
-		EventManager.Connect(new EventManager.OnEvent<LocalizationReloaded>(this.ReceiveLocalizationReloaded));
-		this.isInitialized = true;
+		targetTextMesh = GetComponent<TextMesh>();
+		originalCharacterSize = TextSharpener.BaseCharacterSize(targetTextMesh);
+		originalLineSpacing = targetTextMesh.lineSpacing;
+		originalTextContents = targetTextMesh.text;
+		EventManager.Connect(new EventManager.OnEvent<LocalizationReloaded>(ReceiveLocalizationReloaded));
+		isInitialized = true;
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<LocalizationReloaded>(this.ReceiveLocalizationReloaded));
+		EventManager.Disconnect(new EventManager.OnEvent<LocalizationReloaded>(ReceiveLocalizationReloaded));
 	}
 
 	private void ReceiveLocalizationReloaded(LocalizationReloaded localizationReloaded)
 	{
-		this.ApplyLocale(null);
+		ApplyLocale(null);
 	}
 
 	private TextMesh targetTextMesh;

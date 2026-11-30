@@ -8,24 +8,24 @@ public class Loader : Singleton<Loader>
 	{
 		get
 		{
-			return this.m_lastLoadedLevel;
+			return m_lastLoadedLevel;
 		}
 	}
 
 	public void LoadLevel(string levelName, GameManager.GameState nextState, bool showLoadingScreen, bool enableGUIAfterLoad = true)
 	{
 		Loader.isLoadingLevel = true;
-		this.m_lastLoadedLevel = levelName;
+		m_lastLoadedLevel = levelName;
 		if (showLoadingScreen)
 		{
-			this.Show();
+			Show();
 		}
 		else
 		{
-			base.gameObject.SetActive(true);
+			gameObject.SetActive(true);
 		}
 		GameProgress.Save();
-		CoroutineRunner.Instance.StartCoroutine(this.LoadLevelAsync(levelName, nextState, enableGUIAfterLoad));
+		CoroutineRunner.Instance.StartCoroutine(LoadLevelAsync(levelName, nextState, enableGUIAfterLoad));
 	}
 
 	private IEnumerator LoadLevelAsync(string levelName, GameManager.GameState nextState, bool enableGUIAfterLoad = true)
@@ -45,7 +45,7 @@ public class Loader : Singleton<Loader>
 				}
 			}
 		}
-		CoroutineRunner.Instance.StartCoroutine(this.DelayLoadLevelEvent(Singleton<GameManager>.Instance.GetGameState(), nextState, levelName));
+		CoroutineRunner.Instance.StartCoroutine(DelayLoadLevelEvent(Singleton<GameManager>.Instance.GetGameState(), nextState, levelName));
 		Singleton<GameManager>.Instance.SetLoadingLevelGameState(nextState);
 		AsyncOperation async = SceneManager.LoadSceneAsync(levelName);
 		yield return async;
@@ -60,30 +60,30 @@ public class Loader : Singleton<Loader>
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
-		this.originalPosition = base.transform.position;
-		SceneManager.sceneLoaded += this.OnSceneLoaded;
+		SetAsPersistant();
+		originalPosition = transform.position;
+		SceneManager.sceneLoaded += OnSceneLoaded;
 	}
 
 	private void OnDestroy()
 	{
-		SceneManager.sceneLoaded -= this.OnSceneLoaded;
+		SceneManager.sceneLoaded -= OnSceneLoaded;
 	}
 
 	private void Start()
 	{
-		this.Hide();
+		Hide();
 	}
 
 	private void Show()
 	{
-		this.RepositionToNearplane();
-		base.gameObject.SetActive(true);
+		RepositionToNearplane();
+		gameObject.SetActive(true);
 	}
 
 	private void Hide()
 	{
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 	}
 
 	private void RepositionToNearplane()
@@ -92,16 +92,16 @@ public class Loader : Singleton<Loader>
 		if (hudCamera)
 		{
 			float z = hudCamera.transform.position.z + hudCamera.nearClipPlane * 2f;
-			base.transform.position = new Vector3(this.originalPosition.x, this.originalPosition.y - hudCamera.transform.InverseTransformPoint(0f, 0f, 0f).y, z);
+			transform.position = new Vector3(originalPosition.x, originalPosition.y - hudCamera.transform.InverseTransformPoint(0f, 0f, 0f).y, z);
 		}
 	}
 
 	private void OnSceneLoaded(Scene scene, LoadSceneMode loadSceneMode)
 	{
 		Singleton<GuiManager>.Instance.IsEnabled = true;
-		this.Hide();
-		this.RepositionToNearplane();
-		this.DisableScreenSleep(Singleton<GameManager>.Instance.IsInGame());
+		Hide();
+		RepositionToNearplane();
+		DisableScreenSleep(Singleton<GameManager>.Instance.IsInGame());
 		EventManager.SendOnNextUpdate(CoroutineRunner.Instance, new LevelLoadedEvent(Singleton<GameManager>.Instance.GetGameState()));
 	}
 

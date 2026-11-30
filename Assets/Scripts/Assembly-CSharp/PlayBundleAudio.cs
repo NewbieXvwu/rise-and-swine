@@ -4,15 +4,15 @@ public class PlayBundleAudio : WPFMonoBehaviour
 {
 	private void Start()
 	{
-		if (this.playOnStart)
+		if (playOnStart)
 		{
-			this.Play2dEffect();
+			Play2dEffect();
 		}
 	}
 
 	public void Play2dEffect()
 	{
-		AudioSource loadedAudioSource = WPFMonoBehaviour.gameData.commonAudioCollection.GetLoadedAudioSource(this.bundleAudio);
+		AudioSource loadedAudioSource = WPFMonoBehaviour.gameData.commonAudioCollection.GetLoadedAudioSource(bundleAudio);
 		if (loadedAudioSource != null)
 		{
 			Singleton<AudioManager>.Instance.Play2dEffect(loadedAudioSource);

@@ -8,56 +8,56 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		this.horns = base.transform.Find("Horns");
-		this.hornAnimations = this.horns.gameObject.GetComponentsInChildren<SkeletonAnimation>();
-		this.hornRenderers = this.horns.gameObject.GetComponentsInChildren<Renderer>();
-		if (this.hornAnimations[0].state == null)
+		horns = transform.Find("Horns");
+		hornAnimations = horns.gameObject.GetComponentsInChildren<SkeletonAnimation>();
+		hornRenderers = horns.gameObject.GetComponentsInChildren<Renderer>();
+		if (hornAnimations[0].state == null)
 		{
-			this.hornAnimations[0].Initialize(true);
+			hornAnimations[0].Initialize(true);
 		}
-		this.hornAnimations[0].state.Event += this.OnAnimationEvent;
-		this.horns.gameObject.SetActive(false);
-		this.rewardParticleSystem = this.CreateParticles(this.rewardParticles, Vector3.zero, base.transform);
-		this.rewardParticleSystem.Stop();
-		ParticleSystem.MainModule rewardMain = this.rewardParticleSystem.main;
+		hornAnimations[0].state.Event += OnAnimationEvent;
+		horns.gameObject.SetActive(false);
+		rewardParticleSystem = CreateParticles(rewardParticles, Vector3.zero, transform);
+		rewardParticleSystem.Stop();
+		ParticleSystem.MainModule rewardMain = rewardParticleSystem.main;
 		rewardMain.playOnAwake = false;
-		this.confetti1ParticleSystem = this.CreateParticles(this.confettiParticles, new Vector3(0.333333343f, 0f), base.transform);
-		ParticleSystem.MainModule confetti1Main = this.confetti1ParticleSystem.main;
+		confetti1ParticleSystem = CreateParticles(confettiParticles, new Vector3(0.333333343f, 0f), transform);
+		ParticleSystem.MainModule confetti1Main = confetti1ParticleSystem.main;
 		confetti1Main.playOnAwake = false;
-		this.confetti1ParticleSystem.Stop();
-		this.confetti2ParticleSystem = this.CreateParticles(this.confettiParticles, new Vector3(0.6666667f, 0f), base.transform);
-		ParticleSystem.MainModule confetti2Main = this.confetti2ParticleSystem.main;
+		confetti1ParticleSystem.Stop();
+		confetti2ParticleSystem = CreateParticles(confettiParticles, new Vector3(0.6666667f, 0f), transform);
+		ParticleSystem.MainModule confetti2Main = confetti2ParticleSystem.main;
 		confetti2Main.playOnAwake = false;
-		this.confetti2ParticleSystem.Stop();
-		if (this.rewardAnimation.state == null)
+		confetti2ParticleSystem.Stop();
+		if (rewardAnimation.state == null)
 		{
-			this.rewardAnimation.Initialize(true);
+			rewardAnimation.Initialize(true);
 		}
-		this.rewardAnimation.state.Event += this.OnAnimationEvent;
-		this.bgDictionary = new Dictionary<BackgroundType, GameObject>
+		rewardAnimation.state.Event += OnAnimationEvent;
+		bgDictionary = new Dictionary<BackgroundType, GameObject>
 		{
 			{
 				LootWheelRewardingRoutine.BackgroundType.Epic,
-				this.epicRewardBackground
+				epicRewardBackground
 			},
 			{
 				LootWheelRewardingRoutine.BackgroundType.Rare,
-				this.rareRewardBackground
+				rareRewardBackground
 			},
 			{
 				LootWheelRewardingRoutine.BackgroundType.Common,
-				this.commonRewardBackground
+				commonRewardBackground
 			},
 			{
 				LootWheelRewardingRoutine.BackgroundType.Regular,
-				this.regularRewardBackground
+				regularRewardBackground
 			}
 		};
 	}
 
 	private ParticleSystem CreateParticles(GameObject prefab, Vector3 screenPosition, Transform parent)
 	{
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(prefab);
+		GameObject gameObject = Instantiate<GameObject>(prefab);
 		LayerHelper.SetSortingLayer(gameObject, "Popup", true);
 		LayerHelper.SetLayer(gameObject, base.gameObject.layer, true);
 		LayerHelper.SetOrderInLayer(gameObject, 1, true);
@@ -75,7 +75,7 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 	{
 		Singleton<GuiManager>.Instance.GrabPointer(this);
 		Singleton<KeyListener>.Instance.GrabFocus(this);
-		KeyListener.keyReleased += this.HandleKeyReleased;
+		KeyListener.keyReleased += HandleKeyReleased;
 	}
 
 	private void OnDisable()
@@ -88,63 +88,63 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 		{
 			Singleton<KeyListener>.Instance.ReleaseFocus(this);
 		}
-		KeyListener.keyReleased -= this.HandleKeyReleased;
-		base.StopAllCoroutines();
-		this.horns.gameObject.SetActive(false);
-		if (this.icon)
+		KeyListener.keyReleased -= HandleKeyReleased;
+		StopAllCoroutines();
+		horns.gameObject.SetActive(false);
+		if (icon)
 		{
-			UnityEngine.Object.Destroy(this.icon);
+			Destroy(icon);
 		}
-		if (this.OnClosed != null)
+		if (OnClosed != null)
 		{
-			this.OnClosed();
-			this.OnClosed = null;
+			OnClosed();
+			OnClosed = null;
 		}
-		for (int i = 0; i < this.hornAnimations.Length; i++)
+		for (int i = 0; i < hornAnimations.Length; i++)
 		{
-			if (this.hornAnimations[i] && this.hornAnimations[i].state != null)
+			if (hornAnimations[i] && hornAnimations[i].state != null)
 			{
-				this.hornAnimations[i].state.ClearTracks();
+				hornAnimations[i].state.ClearTracks();
 			}
 		}
-		if (this.rewardAnimation != null && this.rewardAnimation.state != null)
+		if (rewardAnimation != null && rewardAnimation.state != null)
 		{
-			this.rewardAnimation.state.End -= this.OnAnimationEnd;
+			rewardAnimation.state.End -= OnAnimationEnd;
 		}
 	}
 
 	public void OnPressed()
 	{
-		if (!base.gameObject.activeSelf)
+		if (!gameObject.activeSelf)
 		{
 			return;
 		}
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 		BackgroundMask.Show(false, this, string.Empty, null, default(Vector3), false);
-		if (this.OnClosed != null)
+		if (OnClosed != null)
 		{
-			this.OnClosed();
+			OnClosed();
 		}
 	}
 
 	public void ShowRewarding(bool showHorns, int rewardAmount, GameObject target, BackgroundType bgType, Action OnEnd)
 	{
-		base.gameObject.SetActive(true);
-		this.ShowHorns(showHorns);
-		BackgroundMask.Show(true, this, "Popup", base.transform, Vector3.forward * 0.1f, false);
-		this.icon = this.ConstructIcon(target, bgType, rewardAmount);
-		this.icon.transform.parent = this.targetPosition;
-		this.icon.transform.localPosition = Vector3.zero;
-		this.icon.transform.localRotation = Quaternion.identity;
-		this.icon.transform.localScale = Vector3.one;
-		this.OnClosed = OnEnd;
-		this.ShowAnimation();
+		gameObject.SetActive(true);
+		ShowHorns(showHorns);
+		BackgroundMask.Show(true, this, "Popup", transform, Vector3.forward * 0.1f, false);
+		icon = ConstructIcon(target, bgType, rewardAmount);
+		icon.transform.parent = targetPosition;
+		icon.transform.localPosition = Vector3.zero;
+		icon.transform.localRotation = Quaternion.identity;
+		icon.transform.localScale = Vector3.one;
+		OnClosed = OnEnd;
+		ShowAnimation();
 	}
 
 	private GameObject ConstructIcon(GameObject target, BackgroundType bgType, int rewardAmount)
 	{
 		GameObject gameObject = new GameObject();
-		gameObject = UnityEngine.Object.Instantiate<GameObject>(this.bgDictionary[bgType]);
+		gameObject = Instantiate<GameObject>(bgDictionary[bgType]);
 		target.transform.parent = gameObject.transform;
 		target.transform.localPosition = Vector3.back * 0.1f;
 		target.transform.localRotation = Quaternion.identity;
@@ -172,23 +172,23 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 
 	private void ShowAnimation()
 	{
-		this.rewardAnimation.state.ClearTracks();
+		rewardAnimation.state.ClearTracks();
 		Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.lootWheelPrizeFly);
-		this.rewardAnimation.state.AddAnimation(0, this.rewardAnimationName, false, 0f);
-		this.rewardAnimation.state.End += this.OnAnimationEnd;
+		rewardAnimation.state.AddAnimation(0, rewardAnimationName, false, 0f);
+		rewardAnimation.state.End += OnAnimationEnd;
 	}
 
 	private void OnAnimationEnd(Spine.AnimationState state, int trackIndex)
 	{
-		if (this.icon != null)
+		if (icon != null)
 		{
-			this.rewardParticleSystem.transform.position = this.icon.transform.position;
-			this.rewardParticleSystem.Play();
+			rewardParticleSystem.transform.position = icon.transform.position;
+			rewardParticleSystem.Play();
 			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected);
-			ParticleSystem.MainModule main = this.rewardParticleSystem.main;
-			base.StartCoroutine(CoroutineRunner.DelayActionSequence(delegate
+			ParticleSystem.MainModule main = rewardParticleSystem.main;
+			StartCoroutine(CoroutineRunner.DelayActionSequence(delegate
 			{
-				this.OnPressed();
+				OnPressed();
 			}, main.startLifetimeMultiplier + main.duration, false));
 		}
 	}
@@ -212,12 +212,12 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 					}
 					else
 					{
-						this.confetti2ParticleSystem.Play();
+						confetti2ParticleSystem.Play();
 					}
 				}
 				else
 				{
-					this.confetti1ParticleSystem.Play();
+					confetti1ParticleSystem.Play();
 				}
 			}
 			else
@@ -230,29 +230,29 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 
 	private void ShowHorns(bool show)
 	{
-		this.horns.gameObject.SetActive(show);
+		horns.gameObject.SetActive(show);
 		if (!show)
 		{
 			return;
 		}
-		base.StartCoroutine(this.ShowHorns());
+		StartCoroutine(ShowHorns());
 	}
 
 	private IEnumerator ShowHorns()
 	{
-		for (int i = 0; i < this.hornRenderers.Length; i++)
+		for (int i = 0; i < hornRenderers.Length; i++)
 		{
-			this.hornRenderers[i].enabled = false;
+			hornRenderers[i].enabled = false;
 		}
-		for (int j = 0; j < this.hornAnimations.Length; j++)
+		for (int j = 0; j < hornAnimations.Length; j++)
 		{
-			this.hornAnimations[j].state.ClearTracks();
-			this.hornAnimations[j].state.AddAnimation(0, this.hornAnimation, false, 0f);
+			hornAnimations[j].state.ClearTracks();
+			hornAnimations[j].state.AddAnimation(0, hornAnimation, false, 0f);
 		}
 		yield return null;
-		for (int k = 0; k < this.hornRenderers.Length; k++)
+		for (int k = 0; k < hornRenderers.Length; k++)
 		{
-			this.hornRenderers[k].enabled = true;
+			hornRenderers[k].enabled = true;
 		}
 		yield return new WaitForSeconds(1f);
 		Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.winTrumpet[0]);
@@ -263,7 +263,7 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 	{
 		if (key == KeyCode.Escape)
 		{
-			this.OnPressed();
+			OnPressed();
 		}
 	}
 

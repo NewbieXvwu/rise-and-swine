@@ -8,24 +8,24 @@ public class Rope : BasePart
 	{
 		get
 		{
-			return this.m_nodes[this.m_nodes.Count / 2].gameObject.transform.position;
+			return m_nodes[m_nodes.Count / 2].gameObject.transform.position;
 		}
 	}
 
 	public bool IsCut()
 	{
-		return this.m_ropeCut;
+		return m_ropeCut;
 	}
 
 	public bool IsLeftPart(Collider collider)
 	{
-		if (!this.m_ropeCut)
+		if (!m_ropeCut)
 		{
 			return true;
 		}
-		for (int i = 0; i < this.m_cutIndex; i++)
+		for (int i = 0; i < m_cutIndex; i++)
 		{
-			if (this.m_nodes[i].gameObject.GetComponent<Collider>() == collider)
+			if (m_nodes[i].gameObject.GetComponent<Collider>() == collider)
 			{
 				return true;
 			}
@@ -37,7 +37,7 @@ public class Rope : BasePart
 	{
 		get
 		{
-			return this.m_leftPart;
+			return m_leftPart;
 		}
 	}
 
@@ -45,7 +45,7 @@ public class Rope : BasePart
 	{
 		get
 		{
-			return this.m_rightPart;
+			return m_rightPart;
 		}
 	}
 
@@ -53,7 +53,7 @@ public class Rope : BasePart
 	{
 		get
 		{
-			return this.m_nodes[0].gameObject;
+			return m_nodes[0].gameObject;
 		}
 	}
 
@@ -61,7 +61,7 @@ public class Rope : BasePart
 	{
 		get
 		{
-			return this.m_nodes[this.m_nodes.Count - 1].gameObject;
+			return m_nodes[m_nodes.Count - 1].gameObject;
 		}
 	}
 
@@ -80,63 +80,63 @@ public class Rope : BasePart
 	public override void Awake()
 	{
 		base.Awake();
-		if (this.m_gridVisualizationNode)
+		if (m_gridVisualizationNode)
 		{
-			this.m_gridVisualizationNode.SetActive(true);
+			m_gridVisualizationNode.SetActive(true);
 		}
 	}
 
 	private void Start()
 	{
-		if (base.rigidbody)
+		if (rigidbody)
 		{
-			base.rigidbody.isKinematic = true;
+			rigidbody.isKinematic = true;
 		}
-		this.m_lineRenderer = base.GetComponent<LineRenderer>();
-		if (!this.m_lineRenderer)
+		m_lineRenderer = GetComponent<LineRenderer>();
+		if (!m_lineRenderer)
 		{
-			this.m_lineRenderer = base.gameObject.AddComponent<LineRenderer>();
+			m_lineRenderer = gameObject.AddComponent<LineRenderer>();
 		}
-		this.m_lineRenderer.useWorldSpace = true;
-		this.m_lineRenderer.startWidth = 0.2f;
-		this.m_lineRenderer.endWidth = 0.2f;
+		m_lineRenderer.useWorldSpace = true;
+		m_lineRenderer.startWidth = 0.2f;
+		m_lineRenderer.endWidth = 0.2f;
 		Color color = new Color(255f, 60f, 90f);
-		this.m_lineRenderer.startColor = color;
-		this.m_lineRenderer.endColor = color;
-		this.m_lineRenderer.sharedMaterial = this.m_material;
+		m_lineRenderer.startColor = color;
+		m_lineRenderer.endColor = color;
+		m_lineRenderer.sharedMaterial = m_material;
 	}
 
 	private void CreateSecondLineRenderer()
 	{
-		this.m_lineRenderer2 = new GameObject
+		m_lineRenderer2 = new GameObject
 		{
 			name = "LineRenderer2",
-			transform = 
+			transform =
 			{
-				parent = base.transform
+				parent = transform
 			}
 		}.AddComponent<LineRenderer>();
-		this.m_lineRenderer2.useWorldSpace = true;
-		this.m_lineRenderer2.startWidth = 0.2f;
-		this.m_lineRenderer2.endWidth = 0.2f;
+		m_lineRenderer2.useWorldSpace = true;
+		m_lineRenderer2.startWidth = 0.2f;
+		m_lineRenderer2.endWidth = 0.2f;
 		Color color = new Color(255f, 60f, 90f);
-		this.m_lineRenderer2.startColor = color;
-		this.m_lineRenderer2.endColor = color;
-		this.m_lineRenderer2.sharedMaterial = this.m_material;
+		m_lineRenderer2.startColor = color;
+		m_lineRenderer2.endColor = color;
+		m_lineRenderer2.sharedMaterial = m_material;
 	}
 
 	public override void Initialize()
 	{
-		if (this.RightPart && this.RightPart.GetComponent<Rope>())
+		if (RightPart && RightPart.GetComponent<Rope>())
 		{
-			Rope.Node node = this.m_nodes[this.m_nodes.Count - 1];
-			node.gameObject.transform.position = this.RightPart.GetComponent<Rope>().FirstSegment.transform.position;
-			this.CreateJoint(node.gameObject, this.RightPart.GetComponent<Rope>().FirstSegment.GetComponent<Rigidbody>());
+			Rope.Node node = m_nodes[m_nodes.Count - 1];
+			node.gameObject.transform.position = RightPart.GetComponent<Rope>().FirstSegment.transform.position;
+			CreateJoint(node.gameObject, RightPart.GetComponent<Rope>().FirstSegment.GetComponent<Rigidbody>());
 		}
-		base.contraption.ChangeOneShotPartAmount(BasePart.BaseType(this.m_partType), this.EffectDirection(), 1);
-		if (this.m_gridVisualizationNode)
+		contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), 1);
+		if (m_gridVisualizationNode)
 		{
-			this.m_gridVisualizationNode.SetActive(false);
+			m_gridVisualizationNode.SetActive(false);
 		}
 	}
 
@@ -144,16 +144,16 @@ public class Rope : BasePart
 	{
 		int num = -1;
 		float num2 = 1000f;
-		for (int i = 0; i < this.m_nodes.Count; i++)
+		for (int i = 0; i < m_nodes.Count; i++)
 		{
-			Vector3 position2 = this.m_nodes[i].gameObject.transform.position;
+			Vector3 position2 = m_nodes[i].gameObject.transform.position;
 			position2.z = 0f;
 			float num3 = Vector3.Distance(position2, position);
-			if (num3 <= this.m_interactiveRadius && num3 < num2)
+			if (num3 <= m_interactiveRadius && num3 < num2)
 			{
 				num2 = num3;
 				num = i;
-				num = Mathf.Clamp(num, 2, this.m_nodes.Count - 2);
+				num = Mathf.Clamp(num, 2, m_nodes.Count - 2);
 			}
 		}
 		return num;
@@ -161,68 +161,68 @@ public class Rope : BasePart
 
 	public override bool IsInInteractiveRadius(Vector3 position)
 	{
-		return this.FindInteractiveSegment(position) != -1;
+		return FindInteractiveSegment(position) != -1;
 	}
 
 	protected override void OnTouch(bool hasPosition, Vector3 touchPosition)
 	{
-		if (!this.m_ropeCut)
+		if (!m_ropeCut)
 		{
 			int num = -1;
 			if (hasPosition)
 			{
-				num = this.FindInteractiveSegment(touchPosition);
+				num = FindInteractiveSegment(touchPosition);
 			}
 			if (num != -1)
 			{
-				this.Cut(num);
+				Cut(num);
 			}
 			else
 			{
-				this.Cut(4);
+				Cut(4);
 			}
 		}
 	}
 
 	private void Update()
 	{
-		if (!this.m_ropeCut)
+		if (!m_ropeCut)
 		{
-			this.RenderRope(this.m_lineRenderer, 0, this.m_nodes.Count);
+			RenderRope(m_lineRenderer, 0, m_nodes.Count);
 		}
 		else
 		{
-			this.RenderRope(this.m_lineRenderer, 0, this.m_cutIndex);
-			this.RenderRope(this.m_lineRenderer2, this.m_cutIndex, this.m_nodes.Count);
+			RenderRope(m_lineRenderer, 0, m_cutIndex);
+			RenderRope(m_lineRenderer2, m_cutIndex, m_nodes.Count);
 		}
 	}
 
 	private void RenderRope(LineRenderer lineRenderer, int startIndex, int endIndex)
 	{
-		this.m_splinePoints.Clear();
+		m_splinePoints.Clear();
 		Rope rope = null;
-		if (this.m_leftPart)
+		if (m_leftPart)
 		{
-			rope = this.m_leftPart.GetComponent<Rope>();
+			rope = m_leftPart.GetComponent<Rope>();
 		}
 		for (int i = startIndex; i < endIndex; i++)
 		{
-			Rigidbody rigidbody = this.m_nodes[i].rigidbody;
+			Rigidbody rigidbody = m_nodes[i].rigidbody;
 			Vector3 position = rigidbody.gameObject.transform.position;
 			if (i == 0 && rope)
 			{
 				position = rope.LastSegment.transform.position;
 			}
 			position.z = -1f;
-			this.m_splinePoints.Add(position);
+			m_splinePoints.Add(position);
 		}
-		if (this.m_splinePoints.Count > 1)
+		if (m_splinePoints.Count > 1)
 		{
 			lineRenderer.positionCount = 20;
 			for (int j = 0; j < 20; j++)
 			{
 				float t = (float)j / 19f;
-				lineRenderer.SetPosition(j, Rope.PositionOnSpline(this.m_splinePoints, t));
+				lineRenderer.SetPosition(j, Rope.PositionOnSpline(m_splinePoints, t));
 			}
 		}
 		else
@@ -239,7 +239,7 @@ public class Rope : BasePart
 		hingeJoint.breakForce = float.PositiveInfinity;
 		hingeJoint.breakTorque = float.PositiveInfinity;
 		hingeJoint.enablePreprocessing = false;
-		this.AddConnectedBodyToJoint(hingeJoint, connectedBody);
+		AddConnectedBodyToJoint(hingeJoint, connectedBody);
 		return hingeJoint;
 	}
 
@@ -254,13 +254,13 @@ public class Rope : BasePart
 
 	public void Create(BasePart leftPart, BasePart rightPart)
 	{
-		this.m_leftPart = leftPart;
-		this.m_rightPart = rightPart;
-		Vector3 vector = base.transform.position - 0.5f * base.transform.right;
-		Quaternion quaternion = base.transform.rotation;
+		m_leftPart = leftPart;
+		m_rightPart = rightPart;
+		Vector3 vector = transform.position - 0.5f * transform.right;
+		Quaternion quaternion = transform.rotation;
 		float num = 74.4f;
 		quaternion = Quaternion.AngleAxis(-num, Vector3.forward);
-		if (this.m_gridRotation != BasePart.GridRotation.Deg_0)
+		if (m_gridRotation != BasePart.GridRotation.Deg_0)
 		{
 			quaternion *= Quaternion.AngleAxis(-90f, Vector3.forward);
 		}
@@ -268,53 +268,53 @@ public class Rope : BasePart
 		Joint joint = null;
 		if (leftPart && !leftPart.GetComponent<Rope>())
 		{
-			joint = this.CreateJoint(leftPart.gameObject, null);
+			joint = CreateJoint(leftPart.gameObject, null);
 		}
 		for (int i = 0; i < num2; i++)
 		{
 			if (i == num2 - 1 && rightPart && !rightPart.GetComponent<Rope>())
 			{
-				vector = base.transform.position + 0.5f * base.transform.right;
+				vector = transform.position + 0.5f * transform.right;
 			}
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_segment, vector, quaternion);
+			GameObject gameObject = Instantiate<GameObject>(m_segment, vector, quaternion);
 			Rigidbody component = gameObject.GetComponent<Rigidbody>();
 			if (joint != null)
 			{
-				this.AddConnectedBodyToJoint(joint, component);
+				AddConnectedBodyToJoint(joint, component);
 				joint = null;
 			}
-			this.m_nodes.Add(new Rope.Node(gameObject, component, joint));
+			m_nodes.Add(new Rope.Node(gameObject, component, joint));
 			if (i == num2 - 1 && rightPart && !rightPart.GetComponent<Rope>())
 			{
-				joint = this.CreateJoint(rightPart.gameObject, component);
+				joint = CreateJoint(rightPart.gameObject, component);
 			}
 			vector += 0.5f * (quaternion * Vector3.right);
 			quaternion = ((i % 2 != 0) ? Quaternion.AngleAxis(-num, Vector3.forward) : Quaternion.AngleAxis(num, Vector3.forward));
-			if (this.m_gridRotation != BasePart.GridRotation.Deg_0)
+			if (m_gridRotation != BasePart.GridRotation.Deg_0)
 			{
 				quaternion *= Quaternion.AngleAxis(-90f, Vector3.forward);
 			}
-			gameObject.transform.parent = base.transform;
+			gameObject.transform.parent = transform;
 		}
-		if (base.renderer)
+		if (renderer)
 		{
-			base.renderer.enabled = false;
+			renderer.enabled = false;
 		}
 	}
 
 	private void Cut(int nodeIndex)
 	{
-		if (!this.m_ropeCut)
+		if (!m_ropeCut)
 		{
-			base.contraption.ChangeOneShotPartAmount(BasePart.BaseType(this.m_partType), this.EffectDirection(), -1);
-			this.m_ropeCut = true;
-			this.m_cutIndex = nodeIndex;
-			this.CreateSecondLineRenderer();
-			int num = this.m_cutIndex;
-			this.m_lineRenderer.material.mainTextureScale = new Vector2(20f * (float)(num - 1) / (float)(this.m_nodes.Count - 1), 1f);
-			num = this.m_nodes.Count - num;
-			this.m_lineRenderer2.material.mainTextureScale = new Vector2(20f * (float)(num - 1) / (float)(this.m_nodes.Count - 1), 1f);
-			base.contraption.FindComponentsConnectedByRope();
+			contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), -1);
+			m_ropeCut = true;
+			m_cutIndex = nodeIndex;
+			CreateSecondLineRenderer();
+			int num = m_cutIndex;
+			m_lineRenderer.material.mainTextureScale = new Vector2(20f * (float)(num - 1) / (float)(m_nodes.Count - 1), 1f);
+			num = m_nodes.Count - num;
+			m_lineRenderer2.material.mainTextureScale = new Vector2(20f * (float)(num - 1) / (float)(m_nodes.Count - 1), 1f);
+			contraption.FindComponentsConnectedByRope();
 		}
 	}
 
@@ -325,29 +325,29 @@ public class Rope : BasePart
 
 	private float ResponseCurve(float t)
 	{
-		return (this.Sigmoid(8f * (t - 0.5f)) - 0.01798f) / 0.9641f;
+		return (Sigmoid(8f * (t - 0.5f)) - 0.01798f) / 0.9641f;
 	}
 
 	public void FixedUpdate()
 	{
-		if (this.m_nodes.Count == 0)
+		if (m_nodes.Count == 0)
 		{
 			return;
 		}
-		float num = Mathf.Max(this.m_nodes[0].rigidbody.linearVelocity.magnitude, this.m_nodes[this.m_nodes.Count - 1].rigidbody.linearVelocity.magnitude);
-		Rope rope = (!(this.m_rightPart != null)) ? null : this.m_rightPart.GetComponent<Rope>();
+		float num = Mathf.Max(m_nodes[0].rigidbody.linearVelocity.magnitude, m_nodes[m_nodes.Count - 1].rigidbody.linearVelocity.magnitude);
+		Rope rope = (!(m_rightPart != null)) ? null : m_rightPart.GetComponent<Rope>();
 		if (rope)
 		{
-			Vector3 position = this.m_nodes[this.m_nodes.Count - 1].rigidbody.position;
+			Vector3 position = m_nodes[m_nodes.Count - 1].rigidbody.position;
 			Vector3 position2 = rope.FirstSegment.GetComponent<Rigidbody>().position;
 			if (Vector3.Distance(position, position2) > 0.1f)
 			{
 				rope.FirstSegment.GetComponent<Rigidbody>().position = position;
 			}
 		}
-		for (int i = 0; i < this.m_nodes.Count; i++)
+		for (int i = 0; i < m_nodes.Count; i++)
 		{
-			Rigidbody rigidbody = this.m_nodes[i].rigidbody;
+			Rigidbody rigidbody = m_nodes[i].rigidbody;
 			Rigidbody rigidbody2;
 			if (i == 0)
 			{
@@ -355,27 +355,27 @@ public class Rope : BasePart
 			}
 			else
 			{
-				rigidbody2 = this.m_nodes[i - 1].rigidbody;
+				rigidbody2 = m_nodes[i - 1].rigidbody;
 			}
 			Rigidbody rigidbody3;
-			if (i == this.m_nodes.Count - 1)
+			if (i == m_nodes.Count - 1)
 			{
 				rigidbody3 = rigidbody;
 			}
 			else
 			{
-				rigidbody3 = this.m_nodes[i + 1].rigidbody;
+				rigidbody3 = m_nodes[i + 1].rigidbody;
 			}
 			float magnitude = (rigidbody.linearVelocity - 0.4f * rigidbody2.linearVelocity - 0.4f * rigidbody3.linearVelocity).magnitude;
 			rigidbody.AddForce(-0.02f * magnitude * magnitude * rigidbody.linearVelocity.normalized, ForceMode.Force);
 			rigidbody.linearDamping = 0.5f + 6f / (1f + 4f * num * num);
 		}
-		for (int j = 1; j < this.m_nodes.Count; j++)
+		for (int j = 1; j < m_nodes.Count; j++)
 		{
-			if (!this.m_ropeCut || j != this.m_cutIndex)
+			if (!m_ropeCut || j != m_cutIndex)
 			{
-				Rigidbody rigidbody4 = this.m_nodes[j - 1].rigidbody;
-				Rigidbody rigidbody5 = this.m_nodes[j].rigidbody;
+				Rigidbody rigidbody4 = m_nodes[j - 1].rigidbody;
+				Rigidbody rigidbody5 = m_nodes[j].rigidbody;
 				Vector3 a = rigidbody5.gameObject.transform.position - rigidbody4.gameObject.transform.position;
 				float num2 = a.magnitude;
 				if (num2 > 0.5f)
@@ -402,49 +402,49 @@ public class Rope : BasePart
 				}
 			}
 		}
-		if (!this.m_ropeCut)
+		if (!m_ropeCut)
 		{
-			this.PullEndpoints();
+			PullEndpoints();
 		}
 	}
 
 	private void PullEndpoints()
 	{
 		float num = 0f;
-		for (int i = 1; i < this.m_nodes.Count; i++)
+		for (int i = 1; i < m_nodes.Count; i++)
 		{
-			Rigidbody rigidbody = this.m_nodes[i - 1].rigidbody;
-			Rigidbody rigidbody2 = this.m_nodes[i].rigidbody;
+			Rigidbody rigidbody = m_nodes[i - 1].rigidbody;
+			Rigidbody rigidbody2 = m_nodes[i].rigidbody;
 			if (rigidbody && rigidbody2)
 			{
 				float num2 = Vector3.Distance(rigidbody.position, rigidbody2.position);
-				if (i > 1 && i < this.m_nodes.Count - 2)
+				if (i > 1 && i < m_nodes.Count - 2)
 				{
 					if (num2 > 1.25f)
 					{
-						this.Cut(i);
+						Cut(i);
 						return;
 					}
 				}
 				else if (num2 > 1.75f)
 				{
-					this.Cut(i);
+					Cut(i);
 					return;
 				}
 				num += num2;
 			}
 		}
-		float num3 = 0.5f * (float)this.m_nodes.Count;
+		float num3 = 0.5f * (float)m_nodes.Count;
 		float num4 = num / (1.18f * num3) - 1f;
 		float num5 = 0.4f;
-		num4 = num5 * this.ResponseCurve(num4 / num5);
+		num4 = num5 * ResponseCurve(num4 / num5);
 		num4 = Mathf.Clamp(num4, 0f, num5);
-		float num6 = num4 - this.m_previousStretchFactor;
-		this.m_previousStretchFactor = num4;
+		float num6 = num4 - m_previousStretchFactor;
+		m_previousStretchFactor = num4;
 		if (num > 1.18f * num3)
 		{
-			Rigidbody rigidbody3 = this.m_nodes[0].rigidbody;
-			Rigidbody rigidbody4 = this.m_nodes[1].rigidbody;
+			Rigidbody rigidbody3 = m_nodes[0].rigidbody;
+			Rigidbody rigidbody4 = m_nodes[1].rigidbody;
 			Vector3 position = rigidbody3.position;
 			Vector3 position2 = rigidbody4.position;
 			if (num6 < 0f)
@@ -455,16 +455,16 @@ public class Rope : BasePart
 			float num8 = num7 * num4;
 			num8 = Mathf.Clamp(num8, 0f, 300f);
 			Vector3 force = num8 * (position2 - position).normalized;
-			if (this.LeftPart)
+			if (LeftPart)
 			{
 				rigidbody3.AddForceAtPosition(force, position, ForceMode.Force);
 			}
-			rigidbody3 = this.m_nodes[this.m_nodes.Count - 1].rigidbody;
-			rigidbody4 = this.m_nodes[this.m_nodes.Count - 2].rigidbody;
+			rigidbody3 = m_nodes[m_nodes.Count - 1].rigidbody;
+			rigidbody4 = m_nodes[m_nodes.Count - 2].rigidbody;
 			position = rigidbody3.position;
 			position2 = rigidbody4.position;
 			force = num8 * (position2 - position).normalized;
-			if (this.RightPart)
+			if (RightPart)
 			{
 				rigidbody3.AddForceAtPosition(force, position, ForceMode.Force);
 			}

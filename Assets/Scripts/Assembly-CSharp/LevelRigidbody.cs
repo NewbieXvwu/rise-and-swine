@@ -8,103 +8,103 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 {
 	private void Awake()
 	{
-		this.m_transform = base.transform;
-		this.m_hingeJoint = base.GetComponent<HingeJoint>();
-		this.m_fixedJoint = base.GetComponent<FixedJoint>();
-		this.m_iceMaterial = Resources.Load<PhysicsMaterial>("Ground_PhysMat_Ice");
-		this.m_icePartLayer = LayerMask.NameToLayer("IcePart");
-		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
+		m_transform = transform;
+		m_hingeJoint = GetComponent<HingeJoint>();
+		m_fixedJoint = GetComponent<FixedJoint>();
+		m_iceMaterial = Resources.Load<PhysicsMaterial>("Ground_PhysMat_Ice");
+		m_icePartLayer = LayerMask.NameToLayer("IcePart");
+		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 	}
 
 	public virtual void OnDataLoaded()
 	{
-		if (this.isDataLoaded)
+		if (isDataLoaded)
 		{
 			return;
 		}
-		this.isDataLoaded = true;
-		if (this.lockPosition)
+		isDataLoaded = true;
+		if (lockPosition)
 		{
-			base.gameObject.layer = LayerMask.NameToLayer("FixedRigidbody");
+			gameObject.layer = LayerMask.NameToLayer("FixedRigidbody");
 		}
-		this.SaveState();
-		this.LoadState();
-		base.rigidbody.isKinematic = this.freezeOnEnd;
+		SaveState();
+		LoadState();
+		rigidbody.isKinematic = freezeOnEnd;
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
+		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 	}
 
 	private void OnGameStateChanged(GameStateChanged newState)
 	{
-		if (newState.state == LevelManager.GameState.Running && this.lastTrackedState == LevelManager.GameState.Building)
+		if (newState.state == LevelManager.GameState.Running && lastTrackedState == LevelManager.GameState.Building)
 		{
-			this.ResetRigidbody();
+			ResetRigidbody();
 			if (WPFMonoBehaviour.levelManager.HasGroundIce)
 			{
-				this.UpdateIceCollider();
+				UpdateIceCollider();
 			}
 		}
-		else if ((newState.state == LevelManager.GameState.Building || newState.state == LevelManager.GameState.ShowingUnlockedParts) && (this.lastTrackedState == LevelManager.GameState.Running || this.lastTrackedState == LevelManager.GameState.PausedWhileRunning))
+		else if ((newState.state == LevelManager.GameState.Building || newState.state == LevelManager.GameState.ShowingUnlockedParts) && (lastTrackedState == LevelManager.GameState.Running || lastTrackedState == LevelManager.GameState.PausedWhileRunning))
 		{
-			this.EndLevel();
+			EndLevel();
 		}
-		this.lastTrackedState = newState.state;
+		lastTrackedState = newState.state;
 	}
 
 	private void SaveState()
 	{
-		this.m_originalPosition = base.transform.localPosition;
-		this.m_originalRotation = base.transform.localRotation;
-		this.m_originalIsKinematic = base.rigidbody.isKinematic;
-		if (this.m_hingeJoint)
+		m_originalPosition = transform.localPosition;
+		m_originalRotation = transform.localRotation;
+		m_originalIsKinematic = rigidbody.isKinematic;
+		if (m_hingeJoint)
 		{
-			if (this.m_originalHingeJointValues == null)
+			if (m_originalHingeJointValues == null)
 			{
-				this.m_originalHingeJointValues = new HingeJointValues();
+				m_originalHingeJointValues = new HingeJointValues();
 			}
-			this.m_originalHingeJointValues.connectedBody = this.m_hingeJoint.connectedBody;
-			this.m_originalHingeJointValues.anchor = this.m_hingeJoint.anchor;
-			this.m_originalHingeJointValues.axis = this.m_hingeJoint.axis;
-			this.m_originalHingeJointValues.connectedAnchor = this.m_hingeJoint.connectedAnchor;
-			this.m_originalHingeJointValues.autoConfigureConnectedAnchor = this.m_hingeJoint.autoConfigureConnectedAnchor;
-			this.m_originalHingeJointValues.useMotor = this.m_hingeJoint.useMotor;
-			this.m_originalHingeJointValues.motor = this.m_hingeJoint.motor;
-			this.m_originalHingeJointValues.useSpring = this.m_hingeJoint.useSpring;
-			this.m_originalHingeJointValues.spring = this.m_hingeJoint.spring;
-			this.m_originalHingeJointValues.useLimits = this.m_hingeJoint.useLimits;
-			this.m_originalHingeJointValues.limits = this.m_hingeJoint.limits;
-			this.m_originalHingeJointValues.breakForce = this.m_hingeJoint.breakForce;
-			this.m_originalHingeJointValues.breakTorque = this.m_hingeJoint.breakTorque;
-			this.m_originalHingeJointValues.enableCollision = this.m_hingeJoint.enableCollision;
-			this.m_originalHingeJointValues.enablePreprocessing = this.m_hingeJoint.enablePreprocessing;
+			m_originalHingeJointValues.connectedBody = m_hingeJoint.connectedBody;
+			m_originalHingeJointValues.anchor = m_hingeJoint.anchor;
+			m_originalHingeJointValues.axis = m_hingeJoint.axis;
+			m_originalHingeJointValues.connectedAnchor = m_hingeJoint.connectedAnchor;
+			m_originalHingeJointValues.autoConfigureConnectedAnchor = m_hingeJoint.autoConfigureConnectedAnchor;
+			m_originalHingeJointValues.useMotor = m_hingeJoint.useMotor;
+			m_originalHingeJointValues.motor = m_hingeJoint.motor;
+			m_originalHingeJointValues.useSpring = m_hingeJoint.useSpring;
+			m_originalHingeJointValues.spring = m_hingeJoint.spring;
+			m_originalHingeJointValues.useLimits = m_hingeJoint.useLimits;
+			m_originalHingeJointValues.limits = m_hingeJoint.limits;
+			m_originalHingeJointValues.breakForce = m_hingeJoint.breakForce;
+			m_originalHingeJointValues.breakTorque = m_hingeJoint.breakTorque;
+			m_originalHingeJointValues.enableCollision = m_hingeJoint.enableCollision;
+			m_originalHingeJointValues.enablePreprocessing = m_hingeJoint.enablePreprocessing;
 		}
 	}
 
 	private void LoadState()
 	{
-		if (base.gameObject != null && base.gameObject.activeInHierarchy)
+		if (gameObject != null && gameObject.activeInHierarchy)
 		{
-			base.StartCoroutine(this.LoadStateRoutine());
+			StartCoroutine(LoadStateRoutine());
 		}
 	}
 
 	private IEnumerator LoadStateRoutine()
 	{
-		this.ResetRigidbody();
-		this.ResetTransform();
+		ResetRigidbody();
+		ResetTransform();
 		yield return new WaitForFixedUpdate();
-		this.ResetJoints();
-		this.ResetEffects();
+		ResetJoints();
+		ResetEffects();
 		yield break;
 	}
 
 	private void EndLevel()
 	{
-		this.LoadState();
-		base.rigidbody.isKinematic = this.freezeOnEnd;
+		LoadState();
+		rigidbody.isKinematic = freezeOnEnd;
 	}
 
 	private void ResetRigidbody()
@@ -113,161 +113,161 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 		{
 			return;
 		}
-		base.rigidbody.Sleep();
-		base.rigidbody.isKinematic = this.m_originalIsKinematic;
-		if (!this.m_originalIsKinematic)
+		rigidbody.Sleep();
+		rigidbody.isKinematic = m_originalIsKinematic;
+		if (!m_originalIsKinematic)
 		{
-			base.rigidbody.WakeUp();
+			rigidbody.WakeUp();
 		}
-		this.m_broken = false;
+		m_broken = false;
 	}
 
 	private void ResetTransform()
 	{
-		this.m_transform = (this.m_transform ?? base.transform);
-		bool isKinematic = base.rigidbody.isKinematic;
-		base.rigidbody.isKinematic = true;
-		this.m_transform.localPosition = this.m_originalPosition;
-		this.m_transform.localRotation = this.m_originalRotation;
-		base.rigidbody.isKinematic = isKinematic;
+		m_transform = (m_transform ?? transform);
+		bool isKinematic = rigidbody.isKinematic;
+		rigidbody.isKinematic = true;
+		m_transform.localPosition = m_originalPosition;
+		m_transform.localRotation = m_originalRotation;
+		rigidbody.isKinematic = isKinematic;
 	}
 
 	private void ResetJoints()
 	{
-		if (this.lockPosition)
+		if (lockPosition)
 		{
-			if (this.m_fixedJoint == null)
+			if (m_fixedJoint == null)
 			{
-				this.m_fixedJoint = base.gameObject.AddJoint<FixedJoint>();
+				m_fixedJoint = gameObject.AddJoint<FixedJoint>();
 			}
-			this.m_fixedJoint.breakForce = this.breakForce;
-			this.m_fixedJoint.enablePreprocessing = false;
+			m_fixedJoint.breakForce = breakForce;
+			m_fixedJoint.enablePreprocessing = false;
 		}
-		if (this.m_hingeJoint == null && this.m_originalHingeJointValues != null)
+		if (m_hingeJoint == null && m_originalHingeJointValues != null)
 		{
-			this.m_hingeJoint = base.gameObject.AddJoint<HingeJoint>();
+			m_hingeJoint = gameObject.AddJoint<HingeJoint>();
 		}
-		if (this.m_originalHingeJointValues == null || this.m_hingeJoint == null)
+		if (m_originalHingeJointValues == null || m_hingeJoint == null)
 		{
 			return;
 		}
-		this.m_hingeJoint.autoConfigureConnectedAnchor = this.m_originalHingeJointValues.autoConfigureConnectedAnchor;
-		this.m_hingeJoint.connectedBody = this.m_originalHingeJointValues.connectedBody;
-		this.m_hingeJoint.anchor = this.m_originalHingeJointValues.anchor;
-		this.m_hingeJoint.axis = this.m_originalHingeJointValues.axis;
-		this.m_hingeJoint.connectedAnchor = this.m_originalHingeJointValues.connectedAnchor;
-		this.m_hingeJoint.motor = this.m_originalHingeJointValues.motor;
-		this.m_hingeJoint.useMotor = this.m_originalHingeJointValues.useMotor;
-		this.m_hingeJoint.spring = this.m_originalHingeJointValues.spring;
-		this.m_hingeJoint.useSpring = this.m_originalHingeJointValues.useSpring;
-		this.m_hingeJoint.limits = this.m_originalHingeJointValues.limits;
-		this.m_hingeJoint.useLimits = this.m_originalHingeJointValues.useLimits;
-		this.m_hingeJoint.breakForce = this.m_originalHingeJointValues.breakForce;
-		this.m_hingeJoint.breakTorque = this.m_originalHingeJointValues.breakTorque;
-		this.m_hingeJoint.enableCollision = this.m_originalHingeJointValues.enableCollision;
-		this.m_hingeJoint.enablePreprocessing = this.m_originalHingeJointValues.enablePreprocessing;
+		m_hingeJoint.autoConfigureConnectedAnchor = m_originalHingeJointValues.autoConfigureConnectedAnchor;
+		m_hingeJoint.connectedBody = m_originalHingeJointValues.connectedBody;
+		m_hingeJoint.anchor = m_originalHingeJointValues.anchor;
+		m_hingeJoint.axis = m_originalHingeJointValues.axis;
+		m_hingeJoint.connectedAnchor = m_originalHingeJointValues.connectedAnchor;
+		m_hingeJoint.motor = m_originalHingeJointValues.motor;
+		m_hingeJoint.useMotor = m_originalHingeJointValues.useMotor;
+		m_hingeJoint.spring = m_originalHingeJointValues.spring;
+		m_hingeJoint.useSpring = m_originalHingeJointValues.useSpring;
+		m_hingeJoint.limits = m_originalHingeJointValues.limits;
+		m_hingeJoint.useLimits = m_originalHingeJointValues.useLimits;
+		m_hingeJoint.breakForce = m_originalHingeJointValues.breakForce;
+		m_hingeJoint.breakTorque = m_originalHingeJointValues.breakTorque;
+		m_hingeJoint.enableCollision = m_originalHingeJointValues.enableCollision;
+		m_hingeJoint.enablePreprocessing = m_originalHingeJointValues.enablePreprocessing;
 	}
 
 	private void ResetEffects()
 	{
-		if (this.breakEffect == null)
+		if (breakEffect == null)
 		{
 			return;
 		}
-		this.breakEffect.transform.parent = base.transform;
-		this.breakEffect.transform.localPosition = Vector3.zero;
-		this.breakEffect.Stop();
+		breakEffect.transform.parent = transform;
+		breakEffect.transform.localPosition = Vector3.zero;
+		breakEffect.Stop();
 	}
 
 	private void UpdateIceCollider()
 	{
-		if (!this.m_createIceColliders)
+		if (!m_createIceColliders)
 		{
 			return;
 		}
-		if (this.m_iceColliders == null)
+		if (m_iceColliders == null)
 		{
-			this.m_normalColliders = new List<Collider>(base.gameObject.GetComponentsInChildren<Collider>(true));
-			this.m_iceColliders = new List<Transform>();
-			for (int i = 0; i < this.m_normalColliders.Count; i++)
+			m_normalColliders = new List<Collider>(gameObject.GetComponentsInChildren<Collider>(true));
+			m_iceColliders = new List<Transform>();
+			for (int i = 0; i < m_normalColliders.Count; i++)
 			{
-				if (this.m_normalColliders[i].gameObject.layer == LayerMask.NameToLayer("Light") || this.m_normalColliders[i].gameObject.layer == LayerMask.NameToLayer("Mouth") || this.m_normalColliders[i].isTrigger)
+				if (m_normalColliders[i].gameObject.layer == LayerMask.NameToLayer("Light") || m_normalColliders[i].gameObject.layer == LayerMask.NameToLayer("Mouth") || m_normalColliders[i].isTrigger)
 				{
-					this.m_normalColliders.RemoveAt(i--);
+					m_normalColliders.RemoveAt(i--);
 				}
 				else
 				{
 					Collider collider = new GameObject("IceCollider_" + i)
 					{
-						transform = 
+						transform =
 						{
-							parent = this.m_normalColliders[i].transform,
+							parent = m_normalColliders[i].transform,
 							localScale = Vector3.one,
 							localPosition = Vector3.zero,
 							localRotation = Quaternion.identity
 						},
-						layer = this.m_icePartLayer
-					}.AddComponent(this.m_normalColliders[i].GetType()) as Collider;
+						layer = m_icePartLayer
+					}.AddComponent(m_normalColliders[i].GetType()) as Collider;
 					if (collider != null)
 					{
-						this.m_iceColliders.Add(collider.transform);
+						m_iceColliders.Add(collider.transform);
 					}
 				}
 			}
 		}
 		bool flag = false;
-		foreach (Transform transform in this.m_iceColliders)
+		foreach (Transform transform in m_iceColliders)
 		{
 			if (transform.GetComponent<Collider>() != null)
 			{
-				UnityEngine.Object.Destroy(transform.GetComponent<Collider>());
+				Destroy(transform.GetComponent<Collider>());
 				flag = true;
 			}
 		}
-		for (int j = 0; j < this.m_iceColliders.Count; j++)
+		for (int j = 0; j < m_iceColliders.Count; j++)
 		{
-			if (this.m_normalColliders[j] is SphereCollider)
+			if (m_normalColliders[j] is SphereCollider)
 			{
-				SphereCollider sphereCollider = this.m_iceColliders[j].GetComponent<Collider>() as SphereCollider;
+				SphereCollider sphereCollider = m_iceColliders[j].GetComponent<Collider>() as SphereCollider;
 				if (sphereCollider == null || flag)
 				{
-					sphereCollider = this.m_iceColliders[j].gameObject.AddComponent<SphereCollider>();
-					sphereCollider.radius = ((!(this.m_normalColliders[j] as SphereCollider == null)) ? (this.m_normalColliders[j] as SphereCollider).radius : 0.5f);
-					sphereCollider.center = ((!(this.m_normalColliders[j] as SphereCollider == null)) ? (this.m_normalColliders[j] as SphereCollider).center : Vector3.zero);
+					sphereCollider = m_iceColliders[j].gameObject.AddComponent<SphereCollider>();
+					sphereCollider.radius = ((!(m_normalColliders[j] as SphereCollider == null)) ? (m_normalColliders[j] as SphereCollider).radius : 0.5f);
+					sphereCollider.center = ((!(m_normalColliders[j] as SphereCollider == null)) ? (m_normalColliders[j] as SphereCollider).center : Vector3.zero);
 				}
 				if (sphereCollider != null)
 				{
-					sphereCollider.sharedMaterial = this.m_iceMaterial;
+					sphereCollider.sharedMaterial = m_iceMaterial;
 				}
 			}
-			else if (this.m_normalColliders[j] is BoxCollider)
+			else if (m_normalColliders[j] is BoxCollider)
 			{
-				BoxCollider boxCollider = this.m_iceColliders[j].GetComponent<Collider>() as BoxCollider;
+				BoxCollider boxCollider = m_iceColliders[j].GetComponent<Collider>() as BoxCollider;
 				if (boxCollider == null || flag)
 				{
-					boxCollider = this.m_iceColliders[j].gameObject.AddComponent<BoxCollider>();
-					boxCollider.size = (this.m_normalColliders[j] as BoxCollider).size;
-					boxCollider.center = (this.m_normalColliders[j] as BoxCollider).center;
+					boxCollider = m_iceColliders[j].gameObject.AddComponent<BoxCollider>();
+					boxCollider.size = (m_normalColliders[j] as BoxCollider).size;
+					boxCollider.center = (m_normalColliders[j] as BoxCollider).center;
 				}
 				if (boxCollider != null)
 				{
-					boxCollider.sharedMaterial = this.m_iceMaterial;
+					boxCollider.sharedMaterial = m_iceMaterial;
 				}
 			}
-			else if (this.m_normalColliders[j] is CapsuleCollider)
+			else if (m_normalColliders[j] is CapsuleCollider)
 			{
-				CapsuleCollider capsuleCollider = this.m_iceColliders[j].GetComponent<Collider>() as CapsuleCollider;
+				CapsuleCollider capsuleCollider = m_iceColliders[j].GetComponent<Collider>() as CapsuleCollider;
 				if (capsuleCollider == null || flag)
 				{
-					capsuleCollider = this.m_iceColliders[j].gameObject.AddComponent<CapsuleCollider>();
-					capsuleCollider.center = (this.m_normalColliders[j] as CapsuleCollider).center;
-					capsuleCollider.radius = (this.m_normalColliders[j] as CapsuleCollider).radius;
-					capsuleCollider.height = (this.m_normalColliders[j] as CapsuleCollider).height;
-					capsuleCollider.direction = (this.m_normalColliders[j] as CapsuleCollider).direction;
+					capsuleCollider = m_iceColliders[j].gameObject.AddComponent<CapsuleCollider>();
+					capsuleCollider.center = (m_normalColliders[j] as CapsuleCollider).center;
+					capsuleCollider.radius = (m_normalColliders[j] as CapsuleCollider).radius;
+					capsuleCollider.height = (m_normalColliders[j] as CapsuleCollider).height;
+					capsuleCollider.direction = (m_normalColliders[j] as CapsuleCollider).direction;
 				}
 				if (capsuleCollider != null)
 				{
-					capsuleCollider.sharedMaterial = this.m_iceMaterial;
+					capsuleCollider.sharedMaterial = m_iceMaterial;
 				}
 			}
 		}
@@ -285,13 +285,13 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 				num = num2;
 			}
 		}
-		if (!this.breakOnlyByGoldenPig && !this.breakOnlyByBird)
+		if (!breakOnlyByGoldenPig && !breakOnlyByBird)
 		{
-			this.Break(num);
+			Break(num);
 		}
-		if (!this.lockPosition && Time.time - this.m_lastTimePlayedSFX > 0.25f)
+		if (!lockPosition && Time.time - m_lastTimePlayedSFX > 0.25f)
 		{
-			this.PlayCollisionSFX(c);
+			PlayCollisionSFX(c);
 		}
 	}
 
@@ -299,30 +299,30 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 	{
 		GoldenPig component = other.GetComponent<GoldenPig>();
 		Bird component2 = other.GetComponent<Bird>();
-		if ((this.breakOnlyByGoldenPig && component) || (this.breakOnlyByBird && component2))
+		if ((breakOnlyByGoldenPig && component) || (breakOnlyByBird && component2))
 		{
-			this.Break(1f);
+			Break(1f);
 		}
 	}
 
 	public void Break(float collisionSpeed)
 	{
-		if ((!this.m_broken && !this.lockPosition && collisionSpeed > this.breakForce) || (this.lockPosition && this.m_fixedJoint == null))
+		if ((!m_broken && !lockPosition && collisionSpeed > breakForce) || (lockPosition && m_fixedJoint == null))
 		{
-			this.m_broken = true;
-			if (this.breakEffect != null)
+			m_broken = true;
+			if (breakEffect != null)
 			{
-				this.breakEffect.transform.parent = null;
-				this.breakEffect.Play();
+				breakEffect.transform.parent = null;
+				breakEffect.Play();
 			}
-			this.PlayBreakSFX();
+			PlayBreakSFX();
 			// It is about to be teleported away; without this an interpolated body
 			// would be drawn sweeping across the screen for a frame.
-			base.rigidbody.interpolation = RigidbodyInterpolation.None;
-			base.rigidbody.isKinematic = true;
-			if (this.chainReactionBreaking)
+			rigidbody.interpolation = RigidbodyInterpolation.None;
+			rigidbody.isKinematic = true;
+			if (chainReactionBreaking)
 			{
-				Collider[] array = GamePhysics.OverlapSphere(base.transform.position, 2f);
+				Collider[] array = GamePhysics.OverlapSphere(transform.position, 2f);
 				foreach (Collider collider in array)
 				{
 					LevelRigidbody component = collider.GetComponent<LevelRigidbody>();
@@ -332,20 +332,20 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 					}
 				}
 			}
-			base.transform.position = -Vector3.up * 1000f;
+			transform.position = -Vector3.up * 1000f;
 		}
 	}
 
 	protected void PlayBreakSFX()
 	{
 		AudioSource[] array = null;
-		if (this.isRock)
+		if (isRock)
 		{
 			array = WPFMonoBehaviour.gameData.commonAudioCollection.collisionRockBreak;
 		}
 		if (array != null)
 		{
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(array, base.transform.position);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(array, transform.position);
 		}
 	}
 
@@ -389,12 +389,12 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 			if (num > 8f)
 			{
 				Singleton<AudioManager>.Instance.SpawnOneShotEffect(array2, soundPosition);
-				this.m_lastTimePlayedSFX = Time.time;
+				m_lastTimePlayedSFX = Time.time;
 			}
 			else if (num > 2.5f)
 			{
 				AudioSource audioSource = Singleton<AudioManager>.Instance.SpawnOneShotEffect(array, soundPosition);
-				this.m_lastTimePlayedSFX = Time.time;
+				m_lastTimePlayedSFX = Time.time;
 				if (audioSource)
 				{
 					audioSource.volume = (num - 2f) / 8f;

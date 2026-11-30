@@ -6,114 +6,114 @@ public class CustomizePartWidget : Widget
 {
 	private void Start()
 	{
-		this.constructionUI = UnityEngine.Object.FindAnyObjectByType<ConstructionUI>();
-		EventManager.Connect(new EventManager.OnEvent<PartSelectedEvent>(this.OnPartSelected));
-		EventManager.Connect(new EventManager.OnEvent<LootCrateOpenDialog.LootCrateDelivered>(this.OnLootCrateDelivered));
-		this.CreatePartListing();
-		this.UpdateNewTagState();
-		if (this.constructionUI != null)
+		constructionUI = FindAnyObjectByType<ConstructionUI>();
+		EventManager.Connect(new EventManager.OnEvent<PartSelectedEvent>(OnPartSelected));
+		EventManager.Connect(new EventManager.OnEvent<LootCrateOpenDialog.LootCrateDelivered>(OnLootCrateDelivered));
+		CreatePartListing();
+		UpdateNewTagState();
+		if (constructionUI != null)
 		{
 			ConstructionUI constructionUI = this.constructionUI;
-			constructionUI.OnPartsUnlocked = (Action)Delegate.Combine(constructionUI.OnPartsUnlocked, new Action(this.OnPartsUnlocked));
+			constructionUI.OnPartsUnlocked = (Action)Delegate.Combine(constructionUI.OnPartsUnlocked, new Action(OnPartsUnlocked));
 		}
 	}
 
 	private void OnDestroy()
 	{
-		if (this.constructionUI != null)
+		if (constructionUI != null)
 		{
 			ConstructionUI constructionUI = this.constructionUI;
-			constructionUI.OnPartsUnlocked = (Action)Delegate.Remove(constructionUI.OnPartsUnlocked, new Action(this.OnPartsUnlocked));
+			constructionUI.OnPartsUnlocked = (Action)Delegate.Remove(constructionUI.OnPartsUnlocked, new Action(OnPartsUnlocked));
 		}
-		EventManager.Disconnect(new EventManager.OnEvent<PartSelectedEvent>(this.OnPartSelected));
-		EventManager.Disconnect(new EventManager.OnEvent<LootCrateOpenDialog.LootCrateDelivered>(this.OnLootCrateDelivered));
+		EventManager.Disconnect(new EventManager.OnEvent<PartSelectedEvent>(OnPartSelected));
+		EventManager.Disconnect(new EventManager.OnEvent<LootCrateOpenDialog.LootCrateDelivered>(OnLootCrateDelivered));
 	}
 
 	private void OnPartsUnlocked()
 	{
-		this.CreatePartScope(UnityEngine.Object.FindAnyObjectByType<LevelManager>());
-		this.partListing.SetPartScope(this.scope);
+		CreatePartScope(FindAnyObjectByType<LevelManager>());
+		partListing.SetPartScope(scope);
 	}
 
 	private void OnPartSelected(PartSelectedEvent evnt)
 	{
-		this.centerPart = evnt.type;
+		centerPart = evnt.type;
 	}
 
 	private void OnLootCrateDelivered(LootCrateOpenDialog.LootCrateDelivered data)
 	{
-		this.UpdateNewTagState();
+		UpdateNewTagState();
 	}
 
 	public void OpenCustomizationForPart(BasePart part, Action<BasePart.PartType> onClose = null)
 	{
-		this.onPartListClose = onClose;
+		onPartListClose = onClose;
 		if (part)
 		{
-			this.centerPart = part.m_partType;
+			centerPart = part.m_partType;
 		}
-		this.OpenPartList();
+		OpenPartList();
 	}
 
 	public void ClosePastList()
 	{
-		this.onPartListClose = null;
-		if (this.closeButton != null)
+		onPartListClose = null;
+		if (closeButton != null)
 		{
-			this.closeButton.Activate();
+			closeButton.Activate();
 		}
 	}
 
 	public void OpenPartList()
 	{
-		if (this.constructionUI != null)
+		if (constructionUI != null)
 		{
-			this.constructionUI.SetEnabled(false, false);
+			constructionUI.SetEnabled(false, false);
 		}
-		if (this.partListing == null)
+		if (partListing == null)
 		{
-			this.CreatePartListing();
+			CreatePartListing();
 		}
-		LevelManager levelManager = UnityEngine.Object.FindAnyObjectByType<LevelManager>();
+		LevelManager levelManager = FindAnyObjectByType<LevelManager>();
 		LevelManager.GameState previousState = LevelManager.GameState.Building;
 		if (levelManager != null)
 		{
 			previousState = levelManager.gameState;
 			levelManager.SetGameState(LevelManager.GameState.CustomizingPart);
 		}
-		this.partListing.CenterOnPart(this.centerPart);
-		this.partListing.Open(delegate
+		partListing.CenterOnPart(centerPart);
+		partListing.Open(delegate
 		{
-			if (this.constructionUI != null)
+			if (constructionUI != null)
 			{
-				this.constructionUI.SetEnabled(true, true);
+				constructionUI.SetEnabled(true, true);
 				levelManager.SetGameState(previousState);
 			}
-			this.UpdateNewTagState();
+			UpdateNewTagState();
 		});
-		if (this.customizeMenu == null)
+		if (customizeMenu == null)
 		{
-			this.customizeMenu = base.gameObject.AddComponent<CustomizePartUI>();
+			customizeMenu = gameObject.AddComponent<CustomizePartUI>();
 		}
-		this.customizeMenu.customPartWidget = this;
-		this.customizeMenu.InitButtons(this.partListing, this.onPartListClose);
-		this.centerPart = BasePart.PartType.Unknown;
+		customizeMenu.customPartWidget = this;
+		customizeMenu.InitButtons(partListing, onPartListClose);
+		centerPart = BasePart.PartType.Unknown;
 	}
 
 	private void CreatePartListing()
 	{
-		if (this.partListing != null)
+		if (partListing != null)
 		{
 			return;
 		}
-		this.partListing = PartListing.Create();
-		this.partListing.transform.parent = base.transform.parent.parent;
-		this.partListing.Close();
-		if (this.scope == null)
+		partListing = PartListing.Create();
+		partListing.transform.parent = transform.parent.parent;
+		partListing.Close();
+		if (scope == null)
 		{
-			this.CreatePartScope(UnityEngine.Object.FindAnyObjectByType<LevelManager>());
+			CreatePartScope(FindAnyObjectByType<LevelManager>());
 		}
-		this.partListing.SetPartScope(this.scope);
+		partListing.SetPartScope(scope);
 	}
 
 	private void CreatePartScope(LevelManager levelManager)
@@ -122,16 +122,16 @@ public class CustomizePartWidget : Widget
 		{
 			return;
 		}
-		this.scope = new List<BasePart.PartType>();
+		scope = new List<BasePart.PartType>();
 		for (int i = 0; i < levelManager.ConstructionUI.PartDescriptors.Count; i++)
 		{
-			this.scope.Add(levelManager.ConstructionUI.PartDescriptors[i].part.m_partType);
+			scope.Add(levelManager.ConstructionUI.PartDescriptors[i].part.m_partType);
 		}
 		for (int j = 0; j < levelManager.ConstructionUI.UnlockedParts.Count; j++)
 		{
-			if (!this.scope.Contains(levelManager.ConstructionUI.UnlockedParts[j].part.m_partType))
+			if (!scope.Contains(levelManager.ConstructionUI.UnlockedParts[j].part.m_partType))
 			{
-				this.scope.Add(levelManager.ConstructionUI.UnlockedParts[j].part.m_partType);
+				scope.Add(levelManager.ConstructionUI.UnlockedParts[j].part.m_partType);
 			}
 		}
 	}
@@ -153,18 +153,18 @@ public class CustomizePartWidget : Widget
 
 	public void UpdateNewTagState()
 	{
-		this.newTag.SetActive(this.NewPartsInScope());
+		newTag.SetActive(NewPartsInScope());
 	}
 
 	private bool NewPartsInScope()
 	{
-		if (this.scope == null)
+		if (scope == null)
 		{
 			return CustomizationManager.HasNewParts();
 		}
-		for (int i = 0; i < this.scope.Count; i++)
+		for (int i = 0; i < scope.Count; i++)
 		{
-			List<BasePart> customParts = CustomizationManager.GetCustomParts(this.scope[i], false);
+			List<BasePart> customParts = CustomizationManager.GetCustomParts(scope[i], false);
 			for (int j = 0; j < customParts.Count; j++)
 			{
 				if (CustomizationManager.IsPartNew(customParts[j]))

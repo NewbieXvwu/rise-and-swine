@@ -5,71 +5,71 @@ public class FreeCrateAdReward : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		this.renderers = base.GetComponentsInChildren<Renderer>(true);
-		this.colliders = base.GetComponentsInChildren<Collider>(true);
-		this.Activate(false);
+		renderers = GetComponentsInChildren<Renderer>(true);
+		colliders = GetComponentsInChildren<Collider>(true);
+		Activate(false);
 		if (Singleton<GameConfigurationManager>.Instance.HasData)
 		{
-			this.Initialize();
+			Initialize();
 		}
 		else
 		{
 			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData = (Action)Delegate.Combine(instance.OnHasData, new Action(this.Initialize));
+			instance.OnHasData = (Action)Delegate.Combine(instance.OnHasData, new Action(Initialize));
 		}
 	}
 
 	private void Initialize()
 	{
 		GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-		instance.OnHasData = (Action)Delegate.Remove(instance.OnHasData, new Action(this.Initialize));
+		instance.OnHasData = (Action)Delegate.Remove(instance.OnHasData, new Action(Initialize));
 		string value = Singleton<GameConfigurationManager>.Instance.GetValue<string>("free_crate_ad_reward", "LootCrateType");
 		try
 		{
-			this.reward = (LootCrateType)Enum.Parse(typeof(LootCrateType), value);
+			reward = (LootCrateType)Enum.Parse(typeof(LootCrateType), value);
 		}
 		catch (ArgumentException)
 		{
-			this.reward = LootCrateType.Cardboard;
+			reward = LootCrateType.Cardboard;
 		}
 		if (GameProgress.IsFreeCrateCooldownActive())
 		{
-			this.Activate(false);
+			Activate(false);
 			return;
 		}
-		this.CreateCrateIcon();
-		this.Activate(true);
+		CreateCrateIcon();
+		Activate(true);
 	}
 
 	private void CreateCrateIcon()
 	{
-		if (this.currentCrateIcon != null)
+		if (currentCrateIcon != null)
 		{
-			UnityEngine.Object.Destroy(this.currentCrateIcon);
+			Destroy(currentCrateIcon);
 		}
-		this.currentCrateIcon = LootCrateGraphicSpawner.CreateCrate(this.reward, this.cratePosition, Vector3.zero, Vector3.one, Quaternion.identity);
-		LayerHelper.SetLayer(this.currentCrateIcon, base.gameObject.layer, true);
+		currentCrateIcon = LootCrateGraphicSpawner.CreateCrate(reward, cratePosition, Vector3.zero, Vector3.one, Quaternion.identity);
+		LayerHelper.SetLayer(currentCrateIcon, gameObject.layer, true);
 	}
 
 	private void Activate(bool activate)
 	{
-		for (int i = 0; i < this.renderers.Length; i++)
+		for (int i = 0; i < renderers.Length; i++)
 		{
-			if (this.renderers[i] != null)
+			if (renderers[i] != null)
 			{
-				this.renderers[i].enabled = activate;
+				renderers[i].enabled = activate;
 			}
 		}
-		for (int j = 0; j < this.colliders.Length; j++)
+		for (int j = 0; j < colliders.Length; j++)
 		{
-			if (this.colliders[j] != null)
+			if (colliders[j] != null)
 			{
-				this.colliders[j].enabled = activate;
+				colliders[j].enabled = activate;
 			}
 		}
-		if (this.currentCrateIcon != null)
+		if (currentCrateIcon != null)
 		{
-			this.currentCrateIcon.SetActive(activate);
+			currentCrateIcon.SetActive(activate);
 		}
 	}
 
@@ -80,8 +80,8 @@ public class FreeCrateAdReward : WPFMonoBehaviour
 			return;
 		}
 		GameProgress.StartFreeCrateCooldown(FreeCrateAdReward.CooldownSeconds);
-		LootCrate.SpawnLootCrateOpeningDialog(this.reward, 1, WPFMonoBehaviour.hudCamera, null, new LootCrate.AnalyticData("Advertisement", "0", LootCrate.AdWatched.NotApplicaple));
-		this.Activate(false);
+		LootCrate.SpawnLootCrateOpeningDialog(reward, 1, WPFMonoBehaviour.hudCamera, null, new LootCrate.AnalyticData("Advertisement", "0", LootCrate.AdWatched.NotApplicaple));
+		Activate(false);
 	}
 
 	private const string CRATE_CONFIG_NAME = "free_crate_ad_reward";

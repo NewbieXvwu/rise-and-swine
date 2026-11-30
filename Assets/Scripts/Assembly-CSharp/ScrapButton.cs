@@ -18,11 +18,11 @@ public class ScrapButton : SoftCurrencyButton
 		{
 			if (Singleton<DoubleRewardManager>.Instance.HasDoubleReward)
 			{
-				this.OnGainedDoubleReward();
+				OnGainedDoubleReward();
 			}
 			else
 			{
-				this.OnDoubleRewardEnded();
+				OnDoubleRewardEnded();
 			}
 		}
 	}
@@ -32,25 +32,25 @@ public class ScrapButton : SoftCurrencyButton
 		if (Singleton<DoubleRewardManager>.IsInstantiated())
 		{
 			DoubleRewardManager doubleRewardManager = Singleton<DoubleRewardManager>.Instance;
-			doubleRewardManager.OnRewardClaimed = (Action)Delegate.Remove(doubleRewardManager.OnRewardClaimed, new Action(this.OnGainedDoubleReward));
+			doubleRewardManager.OnRewardClaimed = (Action)Delegate.Remove(doubleRewardManager.OnRewardClaimed, new Action(OnGainedDoubleReward));
 		}
 	}
 
 	protected override void ButtonEnabled()
 	{
-		EventManager.Connect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(this.OnCraftingMachineEvent));
-		this.UpdateCount(GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null));
-		base.UpdateAmount(true);
+		EventManager.Connect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
+		UpdateCount(GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null));
+		UpdateAmount(true);
 	}
 
 	protected override void ButtonDisabled()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(this.OnCraftingMachineEvent));
+		EventManager.Disconnect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
 	}
 
 	protected override int GetCurrencyCount()
 	{
-		return GameProgress.ScrapCount() - this.scrapCountInsideMachine;
+		return GameProgress.ScrapCount() - scrapCountInsideMachine;
 	}
 
 	public override AudioSource[] GetHitSounds()
@@ -77,14 +77,14 @@ public class ScrapButton : SoftCurrencyButton
 		WorkshopMenu.CraftingMachineAction action = data.action;
 		if (action == WorkshopMenu.CraftingMachineAction.RemoveScrap || action == WorkshopMenu.CraftingMachineAction.AddScrap || action == WorkshopMenu.CraftingMachineAction.ResetScrap)
 		{
-			this.UpdateCount(data.scrapAmountInMachine);
+			UpdateCount(data.scrapAmountInMachine);
 		}
 	}
 
 	private void UpdateCount(int insideMachineAmount)
 	{
-		this.scrapCountInsideMachine = insideMachineAmount;
-		base.UpdateAmount(false);
+		scrapCountInsideMachine = insideMachineAmount;
+		UpdateAmount(false);
 	}
 
 	public void OpenWorkshop()
@@ -94,13 +94,13 @@ public class ScrapButton : SoftCurrencyButton
 	private void OnDoubleRewardEnded()
 	{
 		DoubleRewardManager doubleRewardManager = Singleton<DoubleRewardManager>.Instance;
-		doubleRewardManager.OnRewardClaimed = (Action)Delegate.Combine(doubleRewardManager.OnRewardClaimed, new Action(this.OnGainedDoubleReward));
+		doubleRewardManager.OnRewardClaimed = (Action)Delegate.Combine(doubleRewardManager.OnRewardClaimed, new Action(OnGainedDoubleReward));
 	}
 
 	private void OnGainedDoubleReward()
 	{
 		DoubleRewardManager doubleRewardManager = Singleton<DoubleRewardManager>.Instance;
-		doubleRewardManager.OnRewardClaimed = (Action)Delegate.Remove(doubleRewardManager.OnRewardClaimed, new Action(this.OnGainedDoubleReward));
+		doubleRewardManager.OnRewardClaimed = (Action)Delegate.Remove(doubleRewardManager.OnRewardClaimed, new Action(OnGainedDoubleReward));
 	}
 
 	private void UpdatePlacement(float relativePosition)

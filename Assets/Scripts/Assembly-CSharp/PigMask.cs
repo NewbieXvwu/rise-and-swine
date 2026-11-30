@@ -5,18 +5,18 @@ public class PigMask : MonoBehaviour
 {
 	private void Start()
 	{
-		if (base.transform.childCount > 0)
+		if (transform.childCount > 0)
 		{
-			this.m_mask = base.transform.GetChild(0).gameObject;
+			m_mask = transform.GetChild(0).gameObject;
 		}
-		if (this.m_mask == null && Singleton<GameManager>.IsInstantiated() && Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.Level && Singleton<GameManager>.Instance.CurrentEpisodeLabel.Equals("5"))
+		if (m_mask == null && Singleton<GameManager>.IsInstantiated() && Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.Level && Singleton<GameManager>.Instance.CurrentEpisodeLabel.Equals("5"))
 		{
-			this.m_mask = UnityEngine.Object.Instantiate<GameObject>(this.m_masks[UnityEngine.Random.Range(0, this.m_masks.Length)], base.transform.position, base.transform.rotation);
-			this.m_mask.transform.parent = base.transform;
+			m_mask = Instantiate<GameObject>(m_masks[UnityEngine.Random.Range(0, m_masks.Length)], transform.position, transform.rotation);
+			m_mask.transform.parent = transform;
 		}
-		if (this.m_mask != null && WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running)
+		if (m_mask != null && WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running)
 		{
-			base.StartCoroutine(this.FlyAway());
+			StartCoroutine(FlyAway());
 		}
 	}
 
@@ -26,29 +26,29 @@ public class PigMask : MonoBehaviour
 		{
 			yield return new WaitForSeconds(0.1f);
 		}
-		Vector3 lastPos = base.transform.position;
+		Vector3 lastPos = transform.position;
 		float lastTime = Time.time;
-		for (;;)
+		for (; ; )
 		{
 			yield return new WaitForSeconds(0.1f);
 			float now = Time.time;
 			float delta = now - lastTime;
-			float curSpeed = Vector3.Distance(base.transform.position, lastPos) / delta;
-			if (curSpeed > this.m_speedThreshold)
+			float curSpeed = Vector3.Distance(transform.position, lastPos) / delta;
+			if (curSpeed > m_speedThreshold)
 			{
 				break;
 			}
-			lastPos = base.transform.position;
+			lastPos = transform.position;
 			lastTime = now;
 		}
-		Transform vis = this.m_mask.transform.Find("Visualization");
+		Transform vis = m_mask.transform.Find("Visualization");
 		Quaternion visRot = vis.rotation;
-		base.transform.parent = null;
-		base.transform.localRotation = Quaternion.identity;
+		transform.parent = null;
+		transform.localRotation = Quaternion.identity;
 		vis.rotation = visRot;
-		this.m_mask.GetComponent<Animation>().Play();
+		m_mask.GetComponent<Animation>().Play();
 		yield return new WaitForSeconds(1.2f);
-		UnityEngine.Object.Destroy(base.gameObject);
+		Destroy(gameObject);
 		yield break;
 	}
 

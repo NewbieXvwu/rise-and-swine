@@ -5,46 +5,46 @@ public class ParallaxManager : MonoBehaviour
 {
 	private void Start()
 	{
-		this.m_backgroundLayerFurther = GameObject.FindGameObjectsWithTag("ParallaxLayerFurther");
-		this.m_backgroundLayerFar = GameObject.FindGameObjectsWithTag("ParallaxLayerFar");
-		this.m_backgroundLayerNear = GameObject.FindGameObjectsWithTag("ParallaxLayerNear");
-		this.m_backgroundLayerSky = GameObject.FindGameObjectsWithTag("ParallaxLayerSky");
-		this.m_backgroundLayerFixedFollowCamera = GameObject.FindGameObjectsWithTag("ParallaxLayerFixedFollowCamera");
+		m_backgroundLayerFurther = GameObject.FindGameObjectsWithTag("ParallaxLayerFurther");
+		m_backgroundLayerFar = GameObject.FindGameObjectsWithTag("ParallaxLayerFar");
+		m_backgroundLayerNear = GameObject.FindGameObjectsWithTag("ParallaxLayerNear");
+		m_backgroundLayerSky = GameObject.FindGameObjectsWithTag("ParallaxLayerSky");
+		m_backgroundLayerFixedFollowCamera = GameObject.FindGameObjectsWithTag("ParallaxLayerFixedFollowCamera");
 		int num = GameObject.FindGameObjectsWithTag("ParallaxLayerForeground").Length;
-		this.m_backgroundLayerForeground = GameObject.FindGameObjectsWithTag("ParallaxLayerForeground");
-		foreach (GameObject gameObject in this.m_backgroundLayerForeground)
+		m_backgroundLayerForeground = GameObject.FindGameObjectsWithTag("ParallaxLayerForeground");
+		foreach (GameObject gameObject in m_backgroundLayerForeground)
 		{
 			gameObject.AddComponent<BaseTransform>();
 		}
-		foreach (GameObject gameObject2 in this.m_backgroundLayerFar)
+		foreach (GameObject gameObject2 in m_backgroundLayerFar)
 		{
 			gameObject2.AddComponent<BaseTransform>();
 		}
-		foreach (GameObject gameObject3 in this.m_backgroundLayerNear)
+		foreach (GameObject gameObject3 in m_backgroundLayerNear)
 		{
 			gameObject3.AddComponent<BaseTransform>();
 		}
-		foreach (GameObject gameObject4 in this.m_backgroundLayerFurther)
+		foreach (GameObject gameObject4 in m_backgroundLayerFurther)
 		{
 			gameObject4.AddComponent<BaseTransform>();
 		}
-		foreach (GameObject gameObject5 in this.m_backgroundLayerSky)
+		foreach (GameObject gameObject5 in m_backgroundLayerSky)
 		{
 			gameObject5.AddComponent<BaseTransform>();
 		}
-		foreach (GameObject gameObject6 in this.m_backgroundLayerFixedFollowCamera)
+		foreach (GameObject gameObject6 in m_backgroundLayerFixedFollowCamera)
 		{
 			gameObject6.AddComponent<BaseTransform>();
 		}
-		foreach (ParallaxCustomLayer parallaxCustomLayer in this.m_miscellanousLayer)
+		foreach (ParallaxCustomLayer parallaxCustomLayer in m_miscellanousLayer)
 		{
 			parallaxCustomLayer.layer.AddComponent<BaseTransform>();
 		}
 		if (num > 0)
 		{
-			this.m_fgLimitY = this.m_backgroundLayerForeground[0].transform.position.y;
+			m_fgLimitY = m_backgroundLayerForeground[0].transform.position.y;
 		}
-		this.m_oldPosition = base.transform.position;
+		m_oldPosition = transform.position;
 	}
 
 	private void SetHorizontalPosition(GameObject[] objects, float scale)
@@ -52,55 +52,55 @@ public class ParallaxManager : MonoBehaviour
 		foreach (GameObject gameObject in objects)
 		{
 			Vector3 position = gameObject.transform.position;
-			position.x = gameObject.GetComponent<BaseTransform>().position.x + this.m_offset.x * scale;
+			position.x = gameObject.GetComponent<BaseTransform>().position.x + m_offset.x * scale;
 			gameObject.transform.position = position;
 		}
 	}
 
 	private void Update()
 	{
-		float num = base.transform.position.x - this.m_oldPosition.x;
-		float num2 = base.transform.position.y - this.m_oldPosition.y;
-		this.m_offset.x = this.m_offset.x + num;
+		float num = transform.position.x - m_oldPosition.x;
+		float num2 = transform.position.y - m_oldPosition.y;
+		m_offset.x = m_offset.x + num;
 		if (num != 0f)
 		{
-			this.SetHorizontalPosition(this.m_backgroundLayerForeground, -0.4f);
-			this.SetHorizontalPosition(this.m_backgroundLayerFurther, 0.7f);
-			this.SetHorizontalPosition(this.m_backgroundLayerFar, 0.6f);
-			this.SetHorizontalPosition(this.m_backgroundLayerNear, 0.4f);
-			this.SetHorizontalPosition(this.m_backgroundLayerSky, 0.8f);
-			this.SetHorizontalPosition(this.m_backgroundLayerFixedFollowCamera, 1f);
-			for (int i = 0; i < this.m_miscellanousLayer.Count; i++)
+			SetHorizontalPosition(m_backgroundLayerForeground, -0.4f);
+			SetHorizontalPosition(m_backgroundLayerFurther, 0.7f);
+			SetHorizontalPosition(m_backgroundLayerFar, 0.6f);
+			SetHorizontalPosition(m_backgroundLayerNear, 0.4f);
+			SetHorizontalPosition(m_backgroundLayerSky, 0.8f);
+			SetHorizontalPosition(m_backgroundLayerFixedFollowCamera, 1f);
+			for (int i = 0; i < m_miscellanousLayer.Count; i++)
 			{
-                ParallaxCustomLayer parallaxCustomLayer = this.m_miscellanousLayer[i];
+				ParallaxCustomLayer parallaxCustomLayer = m_miscellanousLayer[i];
 				Vector3 position = parallaxCustomLayer.layer.transform.position;
-				position.x = parallaxCustomLayer.layer.GetComponent<BaseTransform>().position.x + this.m_offset.x * parallaxCustomLayer.speedX;
+				position.x = parallaxCustomLayer.layer.GetComponent<BaseTransform>().position.x + m_offset.x * parallaxCustomLayer.speedX;
 				parallaxCustomLayer.layer.transform.position = position;
 			}
 		}
 		if (num2 != 0f)
 		{
-			for (int j = 0; j < this.m_backgroundLayerForeground.Length; j++)
+			for (int j = 0; j < m_backgroundLayerForeground.Length; j++)
 			{
-				GameObject gameObject = this.m_backgroundLayerForeground[j];
+				GameObject gameObject = m_backgroundLayerForeground[j];
 				Vector3 vector = gameObject.transform.position;
-				if (vector.y <= this.m_fgLimitY)
+				if (vector.y <= m_fgLimitY)
 				{
 					vector -= Vector3.up * num2 * 0.2f;
 				}
 				else
 				{
-					vector.y = this.m_fgLimitY;
+					vector.y = m_fgLimitY;
 				}
 				gameObject.transform.position = vector;
 			}
 		}
-		this.m_oldPosition = base.transform.position;
+		m_oldPosition = transform.position;
 	}
 
 	public void RegisterParallaxLayer(ParallaxCustomLayer pcl)
 	{
-		this.m_miscellanousLayer.Add(pcl);
+		m_miscellanousLayer.Add(pcl);
 		pcl.layer.AddComponent<BaseTransform>();
 	}
 

@@ -6,11 +6,11 @@ public class SandboxUnlockDialog : TextDialog
 	{
 		get
 		{
-			return this.sandboxIdentifier;
+			return sandboxIdentifier;
 		}
 		set
 		{
-			this.sandboxIdentifier = value;
+			sandboxIdentifier = value;
 		}
 	}
 
@@ -18,11 +18,11 @@ public class SandboxUnlockDialog : TextDialog
 	{
 		get
 		{
-			return this.cost;
+			return cost;
 		}
 		set
 		{
-			this.cost = value;
+			cost = value;
 		}
 	}
 
@@ -33,8 +33,8 @@ public class SandboxUnlockDialog : TextDialog
 
 	public new void Open()
 	{
-		this.RebuildIcons();
-		this.RebuildTexts();
+		RebuildIcons();
+		RebuildTexts();
 		base.Open();
 	}
 
@@ -55,41 +55,41 @@ public class SandboxUnlockDialog : TextDialog
 
 	public void RebuildIcons()
 	{
-		this.ep1Sprite.SetActive(false);
-		this.ep2Sprite.SetActive(false);
-		this.ep3Sprite.SetActive(false);
-		this.ep4Sprite.SetActive(false);
-		this.ep6Sprite.SetActive(false);
-		string text = this.sandboxIdentifier;
+		ep1Sprite.SetActive(false);
+		ep2Sprite.SetActive(false);
+		ep3Sprite.SetActive(false);
+		ep4Sprite.SetActive(false);
+		ep6Sprite.SetActive(false);
+		string text = sandboxIdentifier;
 		switch (text)
 		{
-		case "S-1":
-		case "S-2":
-			this.ep1Sprite.SetActive(true);
-			break;
-		case "S-7":
-		case "S-8":
-			this.ep2Sprite.SetActive(true);
-			break;
-		case "S-3":
-		case "S-4":
-			this.ep3Sprite.SetActive(true);
-			break;
-		case "S-5":
-		case "S-6":
-			this.ep4Sprite.SetActive(true);
-			break;
-		case "S-9":
-		case "S-10":
-			this.ep6Sprite.SetActive(true);
-			break;
+			case "S-1":
+			case "S-2":
+				ep1Sprite.SetActive(true);
+				break;
+			case "S-7":
+			case "S-8":
+				ep2Sprite.SetActive(true);
+				break;
+			case "S-3":
+			case "S-4":
+				ep3Sprite.SetActive(true);
+				break;
+			case "S-5":
+			case "S-6":
+				ep4Sprite.SetActive(true);
+				break;
+			case "S-9":
+			case "S-10":
+				ep6Sprite.SetActive(true);
+				break;
 		}
 	}
 
 	public void RebuildTexts()
 	{
-		string text = string.Format("[snout] {0}", this.cost);
-		TextMesh[] componentsInChildren = this.costTextEnabled.gameObject.GetComponentsInChildren<TextMesh>(true);
+		string text = string.Format("[snout] {0}", cost);
+		TextMesh[] componentsInChildren = costTextEnabled.gameObject.GetComponentsInChildren<TextMesh>(true);
 		for (int i = 0; i < componentsInChildren.Length; i++)
 		{
 			componentsInChildren[i].text = text;

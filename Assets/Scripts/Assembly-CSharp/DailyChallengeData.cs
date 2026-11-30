@@ -9,33 +9,33 @@ public class DailyChallengeData : ScriptableObject
 	{
 		get
 		{
-			return this.dailyLevels.Count;
+			return dailyLevels.Count;
 		}
 	}
 
 	private void OnEnable()
 	{
-		if (this.dailyLevels == null)
+		if (dailyLevels == null)
 		{
-			this.dailyLevels = new List<DailyLevel>();
+			dailyLevels = new List<DailyLevel>();
 		}
 	}
 
 	public void AddDaily(DailyLevel daily)
 	{
-		if (this.GetDaily(daily.GetKey()) == null)
+		if (GetDaily(daily.GetKey()) == null)
 		{
-			this.dailyLevels.Add(daily);
+			dailyLevels.Add(daily);
 		}
 	}
 
 	public DailyLevel GetDaily(string key)
 	{
-		for (int i = 0; i < this.dailyLevels.Count; i++)
+		for (int i = 0; i < dailyLevels.Count; i++)
 		{
-			if (this.dailyLevels[i].GetKey().Equals(key))
+			if (dailyLevels[i].GetKey().Equals(key))
 			{
-				return this.dailyLevels[i];
+				return dailyLevels[i];
 			}
 		}
 		return null;

@@ -52,7 +52,7 @@ public class RewardPigRescuePopup : MonoBehaviour
 		{
 			return;
 		}
-        RewardType rewardType = (RewardType)num;
+		RewardType rewardType = (RewardType)num;
 		int rewardCount;
 		if (!int.TryParse(array[1], out rewardCount))
 		{
@@ -63,33 +63,33 @@ public class RewardPigRescuePopup : MonoBehaviour
 
 	private void OnEnable()
 	{
-		if (this.rewardIcons == null || !RewardPigRescuePopup.HasRewardPending)
+		if (rewardIcons == null || !RewardPigRescuePopup.HasRewardPending)
 		{
-			this.ClosePopup();
+			ClosePopup();
 			return;
 		}
 		int currentRewardType = (int)RewardPigRescuePopup.CurrentRewardType;
-		for (int i = 0; i < this.rewardIcons.Length; i++)
+		for (int i = 0; i < rewardIcons.Length; i++)
 		{
-			if (this.rewardIcons[i] != null)
+			if (rewardIcons[i] != null)
 			{
-				this.rewardIcons[i].enabled = (i == currentRewardType);
+				rewardIcons[i].enabled = (i == currentRewardType);
 			}
 		}
-		this.rewardCountText.text = string.Format("x{0}", RewardPigRescuePopup.CurrentRewardCount);
+		rewardCountText.text = string.Format("x{0}", RewardPigRescuePopup.CurrentRewardCount);
 	}
 
 	private void OnDisable()
 	{
-		if (this.isClaimSequence)
+		if (isClaimSequence)
 		{
-			this.ClosePopup();
+			ClosePopup();
 		}
 	}
 
 	public void ClaimReward()
 	{
-        RewardType currentRewardType = RewardPigRescuePopup.CurrentRewardType;
+		RewardType currentRewardType = RewardPigRescuePopup.CurrentRewardType;
 		int currentRewardCount = RewardPigRescuePopup.CurrentRewardCount;
 		GameProgress.DeleteKey("PigRescueRewardType", GameProgress.Location.Local);
 		GameProgress.DeleteKey("PigRescueRewardCount", GameProgress.Location.Local);
@@ -99,29 +99,29 @@ public class RewardPigRescuePopup : MonoBehaviour
 		}
 		switch (currentRewardType)
 		{
-		case RewardPigRescuePopup.RewardType.Turbo:
-			GameProgress.AddTurboCharge(currentRewardCount);
-			break;
-		case RewardPigRescuePopup.RewardType.Glue:
-			GameProgress.AddSuperGlue(currentRewardCount);
-			break;
-		case RewardPigRescuePopup.RewardType.Magnet:
-			GameProgress.AddSuperMagnet(currentRewardCount);
-			break;
-		case RewardPigRescuePopup.RewardType.Nightvision:
-			GameProgress.AddNightVision(currentRewardCount);
-			break;
-		case RewardPigRescuePopup.RewardType.Supermechanic:
-			GameProgress.AddBluePrints(currentRewardCount);
-			break;
+			case RewardPigRescuePopup.RewardType.Turbo:
+				GameProgress.AddTurboCharge(currentRewardCount);
+				break;
+			case RewardPigRescuePopup.RewardType.Glue:
+				GameProgress.AddSuperGlue(currentRewardCount);
+				break;
+			case RewardPigRescuePopup.RewardType.Magnet:
+				GameProgress.AddSuperMagnet(currentRewardCount);
+				break;
+			case RewardPigRescuePopup.RewardType.Nightvision:
+				GameProgress.AddNightVision(currentRewardCount);
+				break;
+			case RewardPigRescuePopup.RewardType.Supermechanic:
+				GameProgress.AddBluePrints(currentRewardCount);
+				break;
 		}
-		base.StartCoroutine(this.ClaimSequence());
+		StartCoroutine(ClaimSequence());
 	}
 
 	private IEnumerator ClaimSequence()
 	{
-		this.isClaimSequence = true;
-		Transform rewardIcons = base.transform.Find("RewardIcons");
+		isClaimSequence = true;
+		Transform rewardIcons = transform.Find("RewardIcons");
 		if (rewardIcons != null)
 		{
 			Transform countTransform = rewardIcons.Find("RewardCountText");
@@ -143,14 +143,14 @@ public class RewardPigRescuePopup : MonoBehaviour
 				}
 			}
 		}
-		this.isClaimSequence = false;
-		this.ClosePopup();
+		isClaimSequence = false;
+		ClosePopup();
 		yield break;
 	}
 
 	private void ClosePopup()
 	{
-		UnityEngine.Object.Destroy(base.gameObject);
+		Destroy(gameObject);
 	}
 
 	public MeshRenderer[] rewardIcons;

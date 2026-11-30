@@ -4,16 +4,16 @@ public class Levitation : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		this.tf = base.transform;
-		this.original = this.tf.localPosition;
-		this.max = 6.28318548f;
+		tf = transform;
+		original = tf.localPosition;
+		max = 6.28318548f;
 	}
 
 	private void Update()
 	{
-		this.t += Time.unscaledDeltaTime * this.speed;
-		this.t %= this.max;
-		this.tf.localPosition = this.original + new Vector3(0f, Mathf.Sin(this.t) * this.magnitude);
+		t += Time.unscaledDeltaTime * speed;
+		t %= max;
+		tf.localPosition = original + new Vector3(0f, Mathf.Sin(t) * magnitude);
 	}
 
 	[SerializeField]

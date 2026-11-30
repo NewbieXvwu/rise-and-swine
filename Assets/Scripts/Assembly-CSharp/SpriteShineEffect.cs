@@ -4,35 +4,35 @@ public class SpriteShineEffect : MonoBehaviour
 {
 	public void ShineOnce()
 	{
-		if (!this.isInit)
+		if (!isInit)
 		{
-			this.sprites = base.GetComponentsInChildren<global::Sprite>();
-			if (this.sprites == null || this.sprites.Length == 0)
+			sprites = GetComponentsInChildren<global::Sprite>();
+			if (sprites == null || sprites.Length == 0)
 			{
 				return;
 			}
-			this.originalMaterials = new Material[this.sprites.Length];
-			this.shineMaterials = new Material[this.sprites.Length];
-			for (int i = 0; i < this.sprites.Length; i++)
+			originalMaterials = new Material[sprites.Length];
+			shineMaterials = new Material[sprites.Length];
+			for (int i = 0; i < sprites.Length; i++)
 			{
-				this.originalMaterials[i] = this.sprites[i].renderer.sharedMaterial;
-				this.shineMaterials[i] = AtlasMaterials.Instance.GetCachedMaterialInstance(this.originalMaterials[i], AtlasMaterials.MaterialType.Shiny);
-				if (this.shineMaterials[i] == null)
+				originalMaterials[i] = sprites[i].renderer.sharedMaterial;
+				shineMaterials[i] = AtlasMaterials.Instance.GetCachedMaterialInstance(originalMaterials[i], AtlasMaterials.MaterialType.Shiny);
+				if (shineMaterials[i] == null)
 				{
 					return;
 				}
-				this.shineMaterials[i].SetFloat("_Scale", 1f / this.width);
-				this.shineMaterials[i].SetColor("_Color", this.shineColor);
+				shineMaterials[i].SetFloat("_Scale", 1f / width);
+				shineMaterials[i].SetColor("_Color", shineColor);
 			}
-			this.isInit = true;
+			isInit = true;
 		}
-		for (int j = 0; j < this.sprites.Length; j++)
+		for (int j = 0; j < sprites.Length; j++)
 		{
-			this.sprites[j].renderer.sharedMaterial = this.shineMaterials[j];
-			this.SetCenter(this.shineMaterials[j]);
+			sprites[j].renderer.sharedMaterial = shineMaterials[j];
+			SetCenter(shineMaterials[j]);
 		}
-		this.shineFade = 0f;
-		this.isShining = true;
+		shineFade = 0f;
+		isShining = true;
 	}
 
 	private void SetCenter(Material mat)
@@ -41,31 +41,31 @@ public class SpriteShineEffect : MonoBehaviour
 		{
 			return;
 		}
-		mat.SetFloat("_Center", Mathf.Lerp(this.offsetLeft - this.width, this.offsetRight + this.width, this.shineFade));
+		mat.SetFloat("_Center", Mathf.Lerp(offsetLeft - width, offsetRight + width, shineFade));
 	}
 
 	private void Update()
 	{
-		if (this.isShining)
+		if (isShining)
 		{
-			this.shineFade += ((!this.unscaledDeltaTime) ? GameTime.DeltaTime : GameTime.RealTimeDelta) * this.shineSpeed;
-			for (int i = 0; i < this.sprites.Length; i++)
+			shineFade += ((!unscaledDeltaTime) ? GameTime.DeltaTime : GameTime.RealTimeDelta) * shineSpeed;
+			for (int i = 0; i < sprites.Length; i++)
 			{
-				this.SetCenter(this.shineMaterials[i]);
-				if (this.shineFade >= 1f)
+				SetCenter(shineMaterials[i]);
+				if (shineFade >= 1f)
 				{
-					this.sprites[i].renderer.sharedMaterial = this.originalMaterials[i];
+					sprites[i].renderer.sharedMaterial = originalMaterials[i];
 				}
 			}
-			if (this.shineFade >= 1f)
+			if (shineFade >= 1f)
 			{
-				this.isShining = false;
-				this.shineEnded = Time.realtimeSinceStartup;
+				isShining = false;
+				shineEnded = Time.realtimeSinceStartup;
 			}
 		}
-		else if (this.alwaysShine && this.shineEnded + this.shineInterval < Time.realtimeSinceStartup)
+		else if (alwaysShine && shineEnded + shineInterval < Time.realtimeSinceStartup)
 		{
-			this.ShineOnce();
+			ShineOnce();
 		}
 	}
 
