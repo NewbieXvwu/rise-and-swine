@@ -39,6 +39,9 @@ jobs:
       - name: Delegate rewrite self-test
         run: dotnet run --project tools/format/DelegateRewrite/DelegateRewrite.csproj -c Release -- --self-test
 
+      - name: Local rename self-test
+        run: dotnet run --project tools/format/RenameLocals/RenameLocals.csproj -c Release -- --self-test
+
       - name: Check the workflows with actionlint
         shell: bash
         run: |

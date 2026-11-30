@@ -17,6 +17,7 @@ Status: implemented
   - `tools/format/compare_il.py` 用 Bee 在 `Library/Bee/200b0aE.dag.json` 里记录的原样 `csc` 命令行（去掉 `/shared`，不留编译服务器进程）和 rsp 副本，把基线和本轮改动先后导出到**同一个目录**编译，再用 Mono.Cecil 把两边程序集规范化成文本比较：声明、签名、特性、常量、字段数据、封送（`MarshalAs`）、P/Invoke 和安全声明、资源和导出类型，以及每个方法的局部变量、指令、跳转目标和异常区域；每个类型和成员都连同它所在的程序集（名字、版本、公钥）一起写出，调用改指向另一个程序集里同名同签名的方法也算差异；不读 MVID、调试目录和符号。必须同一目录：Unity 的 `MonoScriptInfoGenerator` 源生成器会把源文件的绝对路径编进 `UnitySourceGeneratedAssemblyMonoScriptTypes_v1`，换目录就会出现与改动无关的差异。发布用的 macOS 和 iOS 播放器都是 IL2CPP（`MacReleaseBuild`、`IosReleaseBuild`），而 Unity 在打出播放器之前不会写出它的编译输入，本机也没有 IL2CPP 或 iOS 的 rsp。`--player-dag 200000P` 取那个 DAG 里 macOS 播放器（Mono）的 define，改成两个发布配置：`macos-il2cpp`（`ENABLE_MONO` 换成 `ENABLE_IL2CPP`）和 `ios-il2cpp`（再把 standalone/macOS 的平台符号换成 `UNITY_IOS`、`UNITY_IPHONE`、`PLATFORM_IOS`），用 Editor 的输入为播放器包含的程序集（按 asmdef 的平台、define 约束和测试程序集判断）各编一遍。脚本先打印源码里所有 `#if` 用到的符号（`SourceProof symbols`，目前 9 个）在每个配置里是否定义，只有这些符号能改变编译结果，这张表就是核对改出来的 define 是否正确的依据。
 - **证明工具自己也要有反例**：`SourceProof self-test` 用 Roslyn 现编的小例子证明两种比较都接受空白改动、抓住上面列的每一种差异，CI 的 `checks.yml` 每个 PR 都跑。
 - **委托赋值（H1.4）不用 `dotnet format`**：没有现成的分析器做这件事，`tools/format/DelegateRewrite` 用 Roslyn 语义模型自己改写。它按每个 rsp 建一个编译（编译有错误就停），只改写 `x = (T)Delegate.Combine(x, h);`（Remove 同理）这种结果直接赋回、两边是同一个局部变量或字段、强转类型就是变量类型、`h` 本身就是这个委托类型的语句；字段必须是静态的、在 `this` 上或在局部变量上。实测（同一段代码两种写法编译后比较 IL）这些情况两种写法的 IL 完全相同；字段在参数上时 `+=` 改用 `dup` 加载接收者，field-like event 的 `+=` 调用 add 访问器（CompareExchange 循环），属性要调 get/set，这些都不改，连同数组元素和"先存到别的变量再合并"的情况一起列在 PR 里。`SourceProof tokens --allow-delegate-assignment` 只接受这种语句换成 `x += h;`，IL 比较证明其余。
+- **局部变量改名（H2）用映射文件驱动**：DeepSeek 按子系统写映射（`tools/format/renames/<切片>.json`，每条是文件、成员键、旧名、新名、可选的声明行），`tools/format/RenameLocals` 用该程序集的完整编译和语义模型执行。成员键由语法算出（`Type.Method(参数类型原文)`、`Type.Prop.get` 等），代码在 `SourceProof/MemberKey.cs`，改名工具链接同一个文件，所以工具和证明对"哪个成员"的理解一致。只改绑定到该局部变量的标识符 token；新名是关键字、不是 camelCase、在声明或使用处已经能看到同名符号（会冲突或遮蔽字段、参数等）、局部变量的拼写会被观察到（推断的匿名类型成员名或元组元素名、`nameof`、`[CallerArgumentExpression]`）、成员的未启用 `#if` 分支里出现旧名或新名，都拒绝；全部改完后文件必须编译通过，并且文件里每个标识符绑定的符号与改名前相同，否则整份映射都不写。`SourceProof tokens --allow-local-renames` 只接受映射里的标识符在映射的成员里从旧名变成新名。局部变量名本来不在 IL 里，唯一的例外是编译器按局部变量命名的字段：迭代器/async 状态机里提升的局部变量（`<num>5__2`）和 lambda 捕获的局部变量（闭包类字段）；`compare_il.py --local-names` 只对编译器生成类型里的这两类字段按位置而不是名字比较。
 - **提交纪律**：每一轮的格式化结果单独一个提交，不夹带其他内容；合并后由后续提交把它的哈希写进 `.git-blame-ignore-revs`。
 
 ## Alternatives considered
@@ -29,6 +30,8 @@ Status: implemented
 - **在 IL 比较里只写成员全名** — 第一版这样做，输出短；但 GPT 审查指出，调用从 `A.dll` 的 `N.T.M()` 改指到 `B.dll` 里同名同签名的方法时全名不变，`MarshalAs(I1)` 改成 `Bool` 也看不出来，所以改为带程序集范围并比较封送等声明元数据。
 - **打一次 IL2CPP / iOS 播放器拿真实 rsp** — define 最准；但要在集成工作树里跑完整的播放器构建（IL2CPP 还要转 C++），一次就是几十分钟，而且每次 Unity 升级都可能变。代码只测试 9 个符号，按平台规则改 define、再打印这 9 个符号的取值供核对，更便宜也足够。
 - **给 field-like event 的 `+=` 写一条 IL 等价规则** — 单线程的 Unity 代码里，add 访问器的 CompareExchange 循环和直接 Combine 再赋值行为相同，写一条只认这种模式的规则就能把它们也改掉；但只有 1 处（`TimeManager.cs`），为它扩大"IL 必须完全相同"的证明标准不值得，留给单独审查。
+- **用 Roslyn 的 `Renamer` 改局部变量名** — 它是 IDE 用的同一套改名，冲突检测现成；但它要一个 Workspace，遇到冲突会自己加限定或改别处来消解，改动范围不再只是那个局部变量，与"只改映射里的名字"的证明对不上。自己做改名，只动绑定到该局部变量的 token，再用"改名前后每个标识符绑定同一个符号"兜底，更窄也更好证明。
+- **`--local-names` 时完全不比较编译器生成字段的名字** — 更简单；但会连带放过把捕获换成另一个变量之类的改动。只把名字换成按位置的编号，字段的顺序、类型和每处使用仍然逐条比较。
 - **用 `ilspycmd` 输出 IL 再 diff** — 输出现成；但要额外下载安装工具，而 Mono.Cecil 0.11.4 已在本机 NuGet 缓存里，规范化规则也能自己定（例如解析元数据 token、忽略 MVID）。
 
 ## Consequences

@@ -52,6 +52,7 @@ ExportedObj/
 !tools/namecheck/NameCheck.csproj
 !tools/format/SourceProof/SourceProof.csproj
 !tools/format/DelegateRewrite/DelegateRewrite.csproj
+!tools/format/RenameLocals/RenameLocals.csproj
 
 # Unity3D generated meta files
 *.pidb.meta
