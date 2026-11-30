@@ -225,6 +225,9 @@ public class CakeRaceMode : GameMode
     {
         base.CleanUp();
         EventManager.Disconnect(new EventManager.OnEvent<TimeBomb.BombOutOfBounds>(this.OnBombOutOfBounds));
+        // StartRace subscribes and only EndRace unsubscribes, so a race left
+        // from the pause menu kept this mode listening for the next race's bomb.
+        EventManager.Disconnect(new EventManager.OnEvent<TimeBombExplodeEvent>(this.OnTimeBombExplode));
         CakeRaceMode.cakeRaceInfo = null;
     }
 

@@ -485,10 +485,21 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 
     private void OnDestroy()
     {
-        this.SetGameState(LevelManager.GameState.Undefined);
-        if (this.m_gameMode != null)
+        // The game mode is subscribed to UIEvent and PigOutOfBounds for as
+        // long as it lives. A handler of this last state change that throws
+        // (the scene is half torn down by now) used to skip CleanUp, and the
+        // dead level's game mode then answered every later UIEvent first:
+        // Play sent a second GameStateChanged(Running) to the next level.
+        try
         {
-            this.m_gameMode.CleanUp();
+            this.SetGameState(LevelManager.GameState.Undefined);
+        }
+        finally
+        {
+            if (this.m_gameMode != null)
+            {
+                this.m_gameMode.CleanUp();
+            }
         }
     }
 
