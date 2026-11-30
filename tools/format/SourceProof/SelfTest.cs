@@ -189,12 +189,54 @@ internal static class SelfTest
 				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il: {name}: {(difference?.Replace("\n", " ") ?? "identical")}");
 				failures += ok ? 0 : 1;
 			}
+			failures += MemberRenameCases(directory, runtime, search);
 			return failures;
 		}
 		finally
 		{
 			Directory.Delete(directory, recursive: true);
 		}
+	}
+
+	// The base side of a member rename is dumped with the mapping: the rename
+	// alone is accepted, a rename the mapping does not list or any other
+	// change is not.
+	private static int MemberRenameCases(string directory, List<MetadataReference> runtime, List<string> search)
+	{
+		const string code = "public class W { public object {0} { get { return null; } set { } } public int {1}; } "
+			+ "public class D : W { int M() { {0} = this.{0}; return {1} + {2}; } }";
+		string Source(string property, string field, string constant) =>
+			code.Replace("{0}", property).Replace("{1}", field).Replace("{2}", constant);
+		var mapping = new List<FormatShared.MemberRename> { new("Client", "P:W.animation", "CachedAnimation") };
+		var cases = new (string Name, string After, bool Allowed)[]
+		{
+			("a property renamed as mapped", Source("CachedAnimation", "count", "1"), true),
+			("a property renamed as mapped, with another change", Source("CachedAnimation", "count", "2"), false),
+			("a property renamed as mapped and a field renamed without a mapping", Source("CachedAnimation", "Count", "1"), false),
+			("a property renamed differently than mapped", Source("Animation", "count", "1"), false),
+		};
+		var failures = 0;
+		var index = 0;
+		foreach (var (name, after, allowed) in cases)
+		{
+			var folder = Path.Combine(directory, "rename" + index++);
+			Directory.CreateDirectory(Path.Combine(folder, "base"));
+			Directory.CreateDirectory(Path.Combine(folder, "head"));
+			Compile(Path.Combine(folder, "base"), "Client", Source("animation", "count", "1"), runtime);
+			Compile(Path.Combine(folder, "head"), "Client", after, runtime);
+			var difference = IlProof.FirstDifference(
+				IlProof.Dump(Path.Combine(folder, "base", "Client.dll"), search, memberRenames: mapping),
+				IlProof.Dump(Path.Combine(folder, "head", "Client.dll"), search));
+			var ok = allowed ? difference == null : difference != null;
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il: {name}: {(difference?.Replace("\n", " ") ?? "identical")}");
+			failures += ok ? 0 : 1;
+		}
+		var unmapped = IlProof.FirstDifference(
+			IlProof.Dump(Path.Combine(directory, "rename0", "base", "Client.dll"), search),
+			IlProof.Dump(Path.Combine(directory, "rename0", "head", "Client.dll"), search));
+		var unmappedOk = unmapped != null;
+		Console.WriteLine($"{(unmappedOk ? "ok  " : "FAIL")} il: a property renamed, compared without the mapping: {(unmapped?.Replace("\n", " ") ?? "identical")}");
+		return failures + (unmappedOk ? 0 : 1);
 	}
 
 	private static MetadataReference Compile(string directory, string name, string source, List<MetadataReference> references)

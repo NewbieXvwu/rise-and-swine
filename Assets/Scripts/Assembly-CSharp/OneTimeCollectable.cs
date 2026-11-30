@@ -190,14 +190,14 @@ public abstract class OneTimeCollectable : WPFMonoBehaviour
 		if (disabled && data.type == UIEvent.Type.Building)
 		{
 			CheckIfGhost();
-			if (rigidbody != null)
+			if (CachedRigidbody != null)
 			{
-				rigidbody.isKinematic = true;
+				CachedRigidbody.isKinematic = true;
 			}
 		}
 		if (!disabled && isDynamic && data.type == UIEvent.Type.Play)
 		{
-			rigidbody.isKinematic = false;
+			CachedRigidbody.isKinematic = false;
 		}
 	}
 

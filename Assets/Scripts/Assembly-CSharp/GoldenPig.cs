@@ -10,8 +10,8 @@ public class GoldenPig : BasePart
 
 	public override void Initialize()
 	{
-		rigidbody.linearDamping = 0.5f;
-		rigidbody.angularDamping = 1f;
+		CachedRigidbody.linearDamping = 0.5f;
+		CachedRigidbody.angularDamping = 1f;
 		if (!loopingRollingSound)
 		{
 			loopingRollingSound = Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.goldenPigRoll, transform).GetComponent<AudioSource>();
@@ -31,7 +31,7 @@ public class GoldenPig : BasePart
 		{
 			return;
 		}
-		targetVolume = ((!m_isOnGround) ? 0f : (Mathf.Clamp01(rigidbody.linearVelocity.magnitude) / 1f));
+		targetVolume = ((!m_isOnGround) ? 0f : (Mathf.Clamp01(CachedRigidbody.linearVelocity.magnitude) / 1f));
 		loopingRollingSound.volume = Mathf.Lerp(loopingRollingSound.volume, targetVolume, Time.deltaTime * 5f);
 	}
 

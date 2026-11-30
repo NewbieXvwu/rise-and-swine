@@ -36,7 +36,7 @@ public class DynamicTNTBox : WPFMonoBehaviour
 			}
 			WPFMonoBehaviour.effectManager.CreateParticles(m_smokeCloud, transform.position - Vector3.forward * 12f, true);
 			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, transform.position);
-			renderer.enabled = false;
+			CachedRenderer.enabled = false;
 			StartCoroutine(ShineLight());
 		}
 	}
@@ -89,9 +89,9 @@ public class DynamicTNTBox : WPFMonoBehaviour
 		PointLightSource pls = GetComponentInChildren<PointLightSource>();
 		if (pls)
 		{
-			if (renderer)
+			if (CachedRenderer)
 			{
-				renderer.enabled = false;
+				CachedRenderer.enabled = false;
 			}
 			PointLightSource pointLightSource = pls;
 			pointLightSource.onLightTurnOff += new Action(delegate ()

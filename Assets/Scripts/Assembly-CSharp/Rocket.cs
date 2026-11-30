@@ -188,12 +188,12 @@ public class Rocket : BasePropulsion
 		Vector3 position = transform.position + zero * 0.5f;
 		Vector3 vector = transform.TransformDirection(m_direction);
 		num3 = LimitForceForSpeed(num3, vector);
-		rigidbody.AddForceAtPosition(num3 * vector, position, ForceMode.Force);
+		CachedRigidbody.AddForceAtPosition(num3 * vector, position, ForceMode.Force);
 	}
 
 	private float LimitForceForSpeed(float forceMagnitude, Vector3 forceDir)
 	{
-		Vector3 velocity = rigidbody.linearVelocity;
+		Vector3 velocity = CachedRigidbody.linearVelocity;
 		float num = Vector3.Dot(velocity.normalized, forceDir);
 		if (num > 0f)
 		{
@@ -282,7 +282,7 @@ public class Rocket : BasePropulsion
 		}
 		WPFMonoBehaviour.effectManager.CreateParticles(m_smokeCloud, transform.position - Vector3.forward * 12f, true);
 		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, transform.position);
-		renderer.enabled = false;
+		CachedRenderer.enabled = false;
 		StartCoroutine(ShineExplosionLight());
 	}
 
@@ -335,9 +335,9 @@ public class Rocket : BasePropulsion
 		if (pls)
 		{
 			pls.size = 4f;
-			if (renderer)
+			if (CachedRenderer)
 			{
-				renderer.enabled = false;
+				CachedRenderer.enabled = false;
 			}
 			PointLightSource pointLightSource = pls;
 			pointLightSource.onLightTurnOff += new Action(delegate ()

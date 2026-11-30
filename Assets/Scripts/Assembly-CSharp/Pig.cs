@@ -44,14 +44,14 @@ public class Pig : BasePart
 
 	public override void OnDetach()
 	{
-		rigidbody.collisionDetectionMode = CollisionDetectionMode.Continuous;
+		CachedRigidbody.collisionDetectionMode = CollisionDetectionMode.Continuous;
 		m_detached = true;
 		base.OnDetach();
 	}
 
 	public override void PostInitialize()
 	{
-		rigidbody.collisionDetectionMode = ((!(enclosedInto == null)) ? CollisionDetectionMode.Discrete : CollisionDetectionMode.Continuous);
+		CachedRigidbody.collisionDetectionMode = ((!(enclosedInto == null)) ? CollisionDetectionMode.Discrete : CollisionDetectionMode.Continuous);
 		base.PostInitialize();
 	}
 
@@ -97,16 +97,16 @@ public class Pig : BasePart
 
 	public override void EnsureRigidbody()
 	{
-		if (rigidbody == null)
+		if (CachedRigidbody == null)
 		{
-			rigidbody = gameObject.AddComponent<Rigidbody>();
+			CachedRigidbody = gameObject.AddComponent<Rigidbody>();
 		}
-		rigidbody.constraints = (RigidbodyConstraints)56;
-		rigidbody.mass = m_mass;
-		rigidbody.linearDamping = 0.2f;
-		rigidbody.angularDamping = 0.05f;
-		rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
-		rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
+		CachedRigidbody.constraints = (RigidbodyConstraints)56;
+		CachedRigidbody.mass = m_mass;
+		CachedRigidbody.linearDamping = 0.2f;
+		CachedRigidbody.angularDamping = 0.05f;
+		CachedRigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
+		CachedRigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
 	}
 
 	private void OnDestroy()
@@ -119,16 +119,16 @@ public class Pig : BasePart
 		{
 			return;
 		}
-		float magnitude = rigidbody.linearVelocity.magnitude;
+		float magnitude = CachedRigidbody.linearVelocity.magnitude;
 		if (magnitude < 1f)
 		{
-			rigidbody.linearDamping = 0.2f + 2.5f * (1f - magnitude);
-			rigidbody.angularDamping = 0.2f + 2.5f * (1f - magnitude);
+			CachedRigidbody.linearDamping = 0.2f + 2.5f * (1f - magnitude);
+			CachedRigidbody.angularDamping = 0.2f + 2.5f * (1f - magnitude);
 		}
 		else
 		{
-			rigidbody.linearDamping = 0.2f;
-			rigidbody.angularDamping = 0.05f;
+			CachedRigidbody.linearDamping = 0.2f;
+			CachedRigidbody.angularDamping = 0.05f;
 		}
 	}
 
@@ -144,7 +144,7 @@ public class Pig : BasePart
 			Destroy(component);
 			HandleJointBreak(force, true);
 		}
-		rigidbody.collisionDetectionMode = CollisionDetectionMode.Continuous;
+		CachedRigidbody.collisionDetectionMode = CollisionDetectionMode.Continuous;
 	}
 
 	private void Start()
@@ -182,13 +182,13 @@ public class Pig : BasePart
 		}
 		if (enclosedInto == null)
 		{
-			m_rolledDistance += rigidbody.linearVelocity.magnitude * Time.deltaTime;
+			m_rolledDistance += CachedRigidbody.linearVelocity.magnitude * Time.deltaTime;
 		}
 		else
 		{
-			m_traveledDistance += rigidbody.linearVelocity.magnitude * Time.deltaTime;
+			m_traveledDistance += CachedRigidbody.linearVelocity.magnitude * Time.deltaTime;
 		}
-		m_currentMagnitude = rigidbody.linearVelocity.magnitude;
+		m_currentMagnitude = CachedRigidbody.linearVelocity.magnitude;
 		if (Mathf.Abs(m_currentMagnitude - m_previousMagnitude) > 5f && !m_isPlayingAnimation)
 		{
 			PlayAnimation(Pig.Expressions.Hit, 1f);
@@ -287,7 +287,7 @@ public class Pig : BasePart
 
 	private Pig.Expressions SelectExpression()
 	{
-		Vector3 velocity = rigidbody.linearVelocity;
+		Vector3 velocity = CachedRigidbody.linearVelocity;
 		Pig.Expressions result = Pig.Expressions.Normal;
 		if (Time.time > m_expressionSetTime + 1f)
 		{

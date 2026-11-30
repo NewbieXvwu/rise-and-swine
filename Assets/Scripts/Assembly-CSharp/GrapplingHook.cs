@@ -81,7 +81,7 @@ public class GrapplingHook : BasePart
 		m_Visualization.transform.localRotation = Quaternion.identity;
 		transform.localRotation = Quaternion.AngleAxis(GetRotationAngle(m_gridRotation), Vector3.forward);
 		base.EnsureRigidbody();
-		rigidbody.collisionDetectionMode = CollisionDetectionMode.Continuous;
+		CachedRigidbody.collisionDetectionMode = CollisionDetectionMode.Continuous;
 	}
 
 	public override void PrePlaced()
@@ -155,7 +155,7 @@ public class GrapplingHook : BasePart
 		linearLimit.limit = m_maxHookDistance;
 		m_joint.linearLimit = linearLimit;
 		m_joint.linearLimitSpring = linearLimitSpring;
-		m_joint.connectedBody = rigidbody;
+		m_joint.connectedBody = CachedRigidbody;
 		m_joint.enablePreprocessing = false;
 		m_SpringVisualization.SetActive(false);
 		IgnoreCollisions();
@@ -172,12 +172,12 @@ public class GrapplingHook : BasePart
 
 	private void IgnoreCollisions()
 	{
-		if (collider != null && m_GrapplingHook != null && m_GrapplingHook.activeInHierarchy && m_GrapplingHook.GetComponent<Collider>() != null)
+		if (CachedCollider != null && m_GrapplingHook != null && m_GrapplingHook.activeInHierarchy && m_GrapplingHook.GetComponent<Collider>() != null)
 		{
-			Physics.IgnoreCollision(collider, m_GrapplingHook.GetComponent<Collider>());
-			if (m_enclosedInto != null && m_enclosedInto.collider != null)
+			Physics.IgnoreCollision(CachedCollider, m_GrapplingHook.GetComponent<Collider>());
+			if (m_enclosedInto != null && m_enclosedInto.CachedCollider != null)
 			{
-				Physics.IgnoreCollision(m_enclosedInto.collider, m_GrapplingHook.GetComponent<Collider>());
+				Physics.IgnoreCollision(m_enclosedInto.CachedCollider, m_GrapplingHook.GetComponent<Collider>());
 			}
 		}
 	}
@@ -215,7 +215,7 @@ public class GrapplingHook : BasePart
 
 	private void Update()
 	{
-		if (m_State != GrapplingHook.State.WindedUp && rigidbody && m_GrapplingHookRigidbody)
+		if (m_State != GrapplingHook.State.WindedUp && CachedRigidbody && m_GrapplingHookRigidbody)
 		{
 			Vector3 position = transform.position;
 			Vector3 position2 = m_GrapplingHook.transform.position;

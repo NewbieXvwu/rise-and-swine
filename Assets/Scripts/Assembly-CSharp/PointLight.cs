@@ -50,9 +50,9 @@ public class PointLight : BasePart
 		{
 			lightSource.isEnabled = activated;
 		}
-		if (rigidbody)
+		if (CachedRigidbody)
 		{
-			rigidbody.WakeUp();
+			CachedRigidbody.WakeUp();
 		}
 	}
 

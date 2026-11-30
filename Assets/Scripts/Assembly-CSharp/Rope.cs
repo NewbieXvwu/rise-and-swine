@@ -88,9 +88,9 @@ public class Rope : BasePart
 
 	private void Start()
 	{
-		if (rigidbody)
+		if (CachedRigidbody)
 		{
-			rigidbody.isKinematic = true;
+			CachedRigidbody.isKinematic = true;
 		}
 		m_lineRenderer = GetComponent<LineRenderer>();
 		if (!m_lineRenderer)
@@ -296,9 +296,9 @@ public class Rope : BasePart
 			}
 			gameObject.transform.parent = transform;
 		}
-		if (renderer)
+		if (CachedRenderer)
 		{
-			renderer.enabled = false;
+			CachedRenderer.enabled = false;
 		}
 	}
 

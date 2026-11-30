@@ -36,3 +36,5 @@ bbdca53689f148b52355a261c394c60998b0b9a7
 346a7c52bb5221ebf4e68b6ea013374424489c8a
 # Rename the remaining verbatim locals (H2)
 932fc466877ad11ea4c4535f99067ba327959b92
+# Rename WPFMonoBehaviour's component shadows to Cached names (H4)
+04caa0f9132c55088276a8ab1804a2b35f8e0841

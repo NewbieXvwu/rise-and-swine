@@ -29,8 +29,8 @@ public class LootCrate : Collectable
 		{
 			dialog = LootCrate.SpawnLootCrateOpeningDialog();
 		}
-		rigidbody.useGravity = false;
-		rigidbody.isKinematic = true;
+		CachedRigidbody.useGravity = false;
+		CachedRigidbody.isKinematic = true;
 	}
 
 	protected override void OnGoalEnter(BasePart part)
@@ -71,8 +71,8 @@ public class LootCrate : Collectable
 		collected = false;
 		transform.position = originalCratePosition;
 		DisableGoal(false);
-		rigidbody.useGravity = false;
-		rigidbody.isKinematic = true;
+		CachedRigidbody.useGravity = false;
+		CachedRigidbody.isKinematic = true;
 	}
 
 	private IEnumerator SpawnDialog(int experience)

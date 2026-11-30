@@ -74,14 +74,14 @@ public class Balloon : BasePart
 			SphereCollider sphereCollider = gameObject.AddComponent<SphereCollider>();
 			sphereCollider.radius = 0.5f;
 		}
-		if (!rigidbody)
+		if (!CachedRigidbody)
 		{
 			gameObject.AddComponent<Rigidbody>();
 		}
-		rigidbody.mass = 0.1f;
-		rigidbody.linearDamping = 2f;
-		rigidbody.angularDamping = 0.5f;
-		rigidbody.constraints = (RigidbodyConstraints)48;
+		CachedRigidbody.mass = 0.1f;
+		CachedRigidbody.linearDamping = 2f;
+		CachedRigidbody.angularDamping = 0.5f;
+		CachedRigidbody.constraints = (RigidbodyConstraints)48;
 		if (m_connectedPart)
 		{
 			m_connectedPart.EnsureRigidbody();
@@ -100,7 +100,7 @@ public class Balloon : BasePart
 			}
 			base.transform.position = m_connectedPart.transform.position + b;
 			m_springJoint = gameObject.AddJoint<SpringJoint>();
-			m_springJoint.connectedBody = m_connectedPart.rigidbody;
+			m_springJoint.connectedBody = m_connectedPart.CachedRigidbody;
 			contraption.AddJointToMap(this, m_connectedPart, m_springJoint);
 			float maxDistance = contraption.GameplayRandom.Range(0.8f, 1.2f) * num2 + num3;
 			m_springJoint.minDistance = 0f;
@@ -142,7 +142,7 @@ public class Balloon : BasePart
 
 	private float LimitForceForSpeed(float forceMagnitude, Vector3 forceDir)
 	{
-		Vector3 velocity = rigidbody.linearVelocity;
+		Vector3 velocity = CachedRigidbody.linearVelocity;
 		float num = Vector3.Dot(velocity.normalized, forceDir);
 		if (num > 0f)
 		{
@@ -158,7 +158,7 @@ public class Balloon : BasePart
 	public void FixedUpdate()
 	{
 		float d = LimitForceForSpeed(m_force, m_direction);
-		rigidbody.AddForce(d * m_direction, ForceMode.Force);
+		CachedRigidbody.AddForce(d * m_direction, ForceMode.Force);
 		if (m_springJoint && !m_springJoint.connectedBody)
 		{
 			Destroy(m_rope.GetComponent<LineRenderer>());
@@ -214,11 +214,11 @@ public class Balloon : BasePart
 
 	public override void EnsureRigidbody()
 	{
-		if (rigidbody == null)
+		if (CachedRigidbody == null)
 		{
-			rigidbody = gameObject.AddComponent<Rigidbody>();
+			CachedRigidbody = gameObject.AddComponent<Rigidbody>();
 		}
-		rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
+		CachedRigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
 	}
 
 	public float m_force = 10f;

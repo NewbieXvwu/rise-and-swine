@@ -78,7 +78,7 @@ public class Bellows : BasePropulsion
 			Vector3 vector = transform.TransformDirection(m_direction);
 			Vector3 position = transform.position + vector * 0.5f;
 			Vector3 a = vector;
-			rigidbody.AddForceAtPosition(d * a, position, ForceMode.Force);
+			CachedRigidbody.AddForceAtPosition(d * a, position, ForceMode.Force);
 		}
 		Vector3 one = Vector3.one;
 		one.y *= Bellows.CompressionScale(num);

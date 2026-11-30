@@ -491,7 +491,7 @@ public class BasePart : WPFMonoBehaviour
 
 	public virtual bool IsInInteractiveRadius(Vector3 position)
 	{
-		Vector3 position2 = transform.position - rigidbody.linearVelocity * Time.deltaTime;
+		Vector3 position2 = transform.position - CachedRigidbody.linearVelocity * Time.deltaTime;
 		position2.z = 0f;
 		return Vector3.Distance(position2, position) <= m_interactiveRadius;
 	}
@@ -525,7 +525,7 @@ public class BasePart : WPFMonoBehaviour
 	public virtual void OnCollisionEnter(Collision c)
 	{
 		BasePart component = c.collider.GetComponent<BasePart>();
-		if ((c.gameObject.layer == BasePart.m_groundLayer || c.gameObject.CompareTag("Ground")) && contraption.IsConnectedToPig(this, collider))
+		if ((c.gameObject.layer == BasePart.m_groundLayer || c.gameObject.CompareTag("Ground")) && contraption.IsConnectedToPig(this, CachedCollider))
 		{
 			m_lastTimeTouchedGround = Time.time;
 			contraption.SetTouchingGround(true);
@@ -546,11 +546,11 @@ public class BasePart : WPFMonoBehaviour
 			for (int i = 0; i < num; i++)
 			{
 				ContactPoint contactPoint = c.GetContact(i);
-				if (contactPoint.otherCollider.CompareTag("Untagged") && rigidbody)
+				if (contactPoint.otherCollider.CompareTag("Untagged") && CachedRigidbody)
 				{
 					BasePart.m_lastTimeUsedCollisionParticles = Time.time;
 					WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_dustParticles, transform.position - Vector3.forward, false);
-					float num2 = Vector3.Dot(rigidbody.GetPointVelocity(contactPoint.point), contactPoint.normal);
+					float num2 = Vector3.Dot(CachedRigidbody.GetPointVelocity(contactPoint.point), contactPoint.normal);
 					if (m_breakVelocity > 0f && num2 > m_breakVelocity && !m_broken)
 					{
 						OnBreak();
@@ -761,16 +761,16 @@ public class BasePart : WPFMonoBehaviour
 
 	public virtual void EnsureRigidbody()
 	{
-		if (rigidbody == null)
+		if (CachedRigidbody == null)
 		{
-			rigidbody = gameObject.AddComponent<Rigidbody>();
+			CachedRigidbody = gameObject.AddComponent<Rigidbody>();
 		}
-		rigidbody.constraints = (RigidbodyConstraints)56;
-		rigidbody.mass = m_mass;
-		rigidbody.linearDamping = 0.2f;
-		rigidbody.angularDamping = 0.05f;
-		rigidbody.useGravity = true;
-		rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
+		CachedRigidbody.constraints = (RigidbodyConstraints)56;
+		CachedRigidbody.mass = m_mass;
+		CachedRigidbody.linearDamping = 0.2f;
+		CachedRigidbody.angularDamping = 0.05f;
+		CachedRigidbody.useGravity = true;
+		CachedRigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
 		if (gameObject.layer == LayerMask.NameToLayer("Default") || gameObject.layer == LayerMask.NameToLayer("Contraption"))
 		{
 			gameObject.layer = LayerMask.NameToLayer("Contraption");
@@ -823,7 +823,7 @@ public class BasePart : WPFMonoBehaviour
 		{
 			PlayBreakAudio(this);
 			Vector3 position = transform.position;
-			Vector3 normalized = rigidbody.linearVelocity.normalized;
+			Vector3 normalized = CachedRigidbody.linearVelocity.normalized;
 			GameObject sprite = (m_partType != BasePart.PartType.WoodenFrame && m_partType != BasePart.PartType.Pig) ? WPFMonoBehaviour.gameData.m_snapSprite : WPFMonoBehaviour.gameData.m_krakSprite;
 			WPFMonoBehaviour.effectManager.ShowBreakEffect(sprite, position - 2f * normalized + new Vector3(0f, 0f, -10f), Quaternion.AngleAxis(UnityEngine.Random.Range(-30f, 30f), Vector3.forward));
 		}
@@ -835,11 +835,11 @@ public class BasePart : WPFMonoBehaviour
 
 	protected virtual void UpdateSoundEffect()
 	{
-		if (!rigidbody)
+		if (!CachedRigidbody)
 		{
 			return;
 		}
-		float num = Mathf.Abs(rigidbody.linearVelocity.magnitude);
+		float num = Mathf.Abs(CachedRigidbody.linearVelocity.magnitude);
 		float num2 = 1f;
 		float num3 = 10f;
 		if (m_isOnIce && num > num2)
