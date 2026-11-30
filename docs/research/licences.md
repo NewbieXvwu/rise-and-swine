@@ -40,6 +40,14 @@ The [tagged Spine Runtimes Software License v2.5](https://github.com/EsotericSof
 
 **Legacy fonts.** All four `.otf` files named for CC Battle Cry are byte-identical and identify themselves as `AngryBirdsPiggies` by Active Images / Comicraft. The two `AngryBirds` TrueType files are also byte-identical. Their `head.fontRevision` is 1.0 and they lack copyright, version-string and license name records. Both font families declare OS/2 `fsType = 0x0004` (preview and print embedding). The flag describes a technical embedding permission and does not establish rights to publish the raw font or give players general runtime access to it. The `AngryBirdsPiggies` embedded terms allow the purchaser to use the font in distributed projects, with purchaser and installation limits. Whether Rovio's actual font agreement covers this fork, its public raw files, or a Unity player that packages the font is unverified. The similarly named retail Comicraft font and community recreations do not resolve the rights for these files. [Embedded agreement location and file inventory](../../THIRD-PARTY-NOTICES.md#fonts) · [OpenType OS/2 `fsType`](https://learn.microsoft.com/en-us/typography/opentype/spec/os2#fstype)
 
+## Maintainer decisions (2026-11-30)
+
+The maintainer settled the open questions below as follows:
+
+- The game is a fork of decompiled code and its original content is Rovio's. The repository does not claim otherwise and will be taken down if Rovio asks. Licensing questions about the original game's own content (art, audio, fonts, levels, and code that shipped inside the original game, such as MentalTools, MiniJSON and the JsonFx adaptation) are acknowledged and not pursued further.
+- Every dependency this fork adds is checked for its licence before it is added, and recorded in `THIRD-PARTY-NOTICES.md` with the notices it requires.
+- Spine: the runtime is minimised out of the game. The animations are baked into native Unity clips (`.agents/notes/proposed/architecture/2026-11-30-bake-spine-to-native.md`), the Spine runtime is then removed from the players, and the documentation states plainly that the clips were produced by sampling the original animations with the Spine 3.4.02 runtime in the Editor.
+
 ## Open questions for the maintainer
 
 1. Which Esoteric agreement or written permission covers the decompiled Spine 3.4.02 copy, licensed integrators and contributors, public source and binary releases? Ask specifically about the editor-only sampler, redistribution of native output, the public modding model, missing source headers, and historical copies.
