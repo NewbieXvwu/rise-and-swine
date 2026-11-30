@@ -9,10 +9,12 @@ data" in `AGENTS.md`.
 `Namecheck skipped: dotnet was not found...` when it is not. CI always installs
 .NET 8, so a pull request is always checked.
 
-The C# is parsed with Roslyn syntax trees, not regexes. No semantic model or
-Unity references are needed: the game does not compile outside Unity, and the
-checker only needs declared names and types. The binary and YAML readers live
-in the same app so there is one type model.
+The C# is parsed with Roslyn syntax trees, not regexes. Most checks need no
+semantic model or Unity references: the game does not compile outside Unity,
+and the checker only needs declared names and types. The audio-output guard is
+the exception: it compiles the scripts with a minimal `UnityEngine` stub so
+Roslyn binds `AudioSource` and `AudioListener` members. The binary and YAML
+readers live in the same app so there is one type model.
 
 ## What is checked
 
@@ -365,3 +367,15 @@ CI runs it on every pull request.
 - `GetComponent(string)` for `MethodCaller` is checked against the class name.
   The target object is not required to have the component in the same YAML
   file, because scripts can add it at run time.
+
+### 11. Audio output
+
+Game code must ask `Desktop/AudioOutput.cs` for playback and playback state.
+The checker builds a Roslyn semantic model (scripts plus a minimal
+`UnityEngine.AudioSource`/`AudioListener` stub) and rejects direct
+`AudioSource.Play`/`PlayOneShot`/`PlayDelayed`/`PlayScheduled`/`Stop`/`Pause`/
+`UnPause`/`isPlaying`/`time`/`timeSamples` and `AudioListener.pause`/`volume`
+outside `Desktop/AudioOutput.cs` and `Desktop/SilentAudioWatcher.cs`. A
+`GetComponent<AudioSource>().Play()` fallback covers the case where the
+component call does not bind. Tests, `TestSupport` and Editor code are exempt.
+`ParticleSystem.Play` and `Animation.Play` do not bind to the stub and pass.

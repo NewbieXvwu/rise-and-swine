@@ -61,6 +61,36 @@ internal static class SelfTest
 				() => File.WriteAllText(physicsProbe, "using UnityEngine;\npublic class SelfTestPhysicsProbe : MonoBehaviour\n{\n\t// Physics.Raycast(origin, direction) in a comment is not code.\n\tprivate string m_text = \"Physics.OverlapSphere(position, radius)\";\n\n\tprivate bool Probe()\n\t{\n\t\treturn Physics2D.Raycast(Vector2.zero, Vector2.up) && GamePhysics.CheckSphere(Vector3.zero, 1f, -1);\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(physicsProbe));
 
+			var audioProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestAudioProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"play an AudioSource directly in game code",
+				() => File.WriteAllText(audioProbe, "using UnityEngine;\npublic class SelfTestAudioProbe : MonoBehaviour\n{\n\tprivate AudioSource m_source;\n\tprivate void Probe()\n\t{\n\t\tm_source.Play();\n\t\tGetComponent<AudioSource>().Play();\n\t\tAudioListener.pause = true;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(audioProbe),
+				"AudioSource.Play bypasses AudioOutput",
+				"AudioListener.pause bypasses AudioOutput");
+
+			CheckClean(
+				fixture,
+				failures,
+				"call ParticleSystem.Play and Animation.Play",
+				() => File.WriteAllText(audioProbe, "using UnityEngine;\npublic class SelfTestAudioProbe : MonoBehaviour\n{\n\tprivate ParticleSystem m_particles;\n\tprivate Animation m_animation;\n\tprivate void Probe()\n\t{\n\t\tm_particles.Play();\n\t\tm_animation.Play();\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(audioProbe));
+
+			var audioOutput = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/Desktop/AudioOutput.cs");
+			CheckClean(
+				fixture,
+				failures,
+				"play an AudioSource inside AudioOutput",
+				() =>
+				{
+					var text = File.ReadAllText(audioOutput);
+					var at = text.LastIndexOf('}');
+					File.WriteAllText(audioOutput, text.Insert(at, "\n\tprivate static void SelfTestPlay(AudioSource source)\n\t{\n\t\tsource.Play();\n\t}\n"));
+				},
+				Restorer(audioOutput));
+
 			var levelManager = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/LevelManager.cs");
 			Check(
 				fixture,

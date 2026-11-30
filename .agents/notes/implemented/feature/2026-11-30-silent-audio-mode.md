@@ -18,6 +18,7 @@ Status: implemented
 - 静音开关是 `AudioOutput.SilentMode`。Editor 下用 `SessionState` 保存，默认值取 `Application.isBatchMode`，所以批处理 Editor 里的测试和 `tools/ci/local-unity-check.sh` 默认静音，正式版和普通交互 Editor 默认关闭。`PhysicsReplay.Begin` 和 `PlayModeSmokeTestSupport.Begin` 显式打开；`PlayModeSmokeTestSupport.End` 恢复之前的值。
 - `RS_REAL_AUDIO=1` 是关闭测试静音的反向开关：`PhysicsReplay.Begin` 和 smoke 的支持代码读这个环境变量，用于“静音关闭时严格回放仍然通过”的验收。
 - 所有直接调用点都改走 `AudioOutput`：`AudioManager`、`MusicManager`、`LevelComplete`、`MotorWheel`、`GoldenPig`、`WorkshopMenu`、`DessertSelector`、`Pig`、`BasePart`、`ScreenshotCapture`。粒子系统和 `Animation` 的同名方法保持原样。
+- `tools/namecheck` 新增语义检查：用最小 `UnityEngine` stub 让 Roslyn 绑定 `AudioSource`/`AudioListener` 的传输和状态成员，禁止 `Desktop/AudioOutput.cs`、`Desktop/SilentAudioWatcher.cs`、测试和 Editor 代码以外的直接使用；`GetComponent<AudioSource>().Play()` 有语法回退。自测覆盖直接调用失败、`AudioOutput` 内部通过、`ParticleSystem.Play`/`Animation.Play` 通过。
 
 ### Play-on-awake 和焦点暂停
 
@@ -51,7 +52,7 @@ Unity 的 `playOnAwake` 在脚本拿到 `AudioSource` 之前就会原生开始�
 
 - **行为**：静音模式下不再有游戏声音，但活动名单、音量、`isPlaying`、播放时间和音乐恢复位置保持原值。严格回放和统计分布是验收标准。
 - **随机数**：`AudioOutput` 不调用 `UnityEngine.Random`；`AudioManager` 的 0.15 秒重复抑制和随机 clip 选择原样保留。
-- **性能**：每个被播放的 source 多一个弱表项和几次 double 运算；`SilentAudioWatcher` 每帧 tick 时钟，并每 15 帧扫描一次 play-on-awake 源。没有额外协程或组件。
+- **性能**：每个被播放的 source 多一个弱表项和几次 double 运算；`SilentAudioWatcher` 每帧 tick 时钟，并每 15 帧扫描一次 play-on-awake 源。没有额外协程或组件。Namecheck 的音频检查会额外编译一次脚本，约 20 秒。
 - **未来 mod 接口**：mod 替换音频时只需要改 `AudioOutput` 这一层；静音/真实切换也只在这里。
 - **系统音频**：如上一节，`pmset` 无 `audio-out` 需要 Editor 启动时 Disable Unity Audio；单靠运行时代码做不到。这一限制已写进 `tools/physics-replay/README.md`。
 - **未覆盖**：没有直接调用 `AudioSource.PlayOneShot`、`PlayDelayed`、`PlayScheduled` 的游戏代码；层提供了这些方法供未来使用。粒子/动画的同名 API 不属于音频。
