@@ -216,6 +216,24 @@ public class TextMeshHelper : MonoBehaviour
 
 	private const string NoLineEnd = "（「『《〈【〔([{";
 
+	// Some runtime labels are cloned or authored without TextMeshLocale. Adding
+	// it here is enough for UpdateTextMeshes to translate the new text and to
+	// switch to the locale font (CJK labels would otherwise keep the Latin one).
+	public static void EnsureTextMeshLocale(TextMesh[] textMeshes)
+	{
+		if (textMeshes == null)
+		{
+			return;
+		}
+		for (int i = 0; i < textMeshes.Length; i++)
+		{
+			if (textMeshes[i] != null && textMeshes[i].GetComponent<TextMeshLocale>() == null)
+			{
+				textMeshes[i].gameObject.AddComponent<TextMeshLocale>();
+			}
+		}
+	}
+
 	public static void UpdateTextMeshes(TextMesh[] textMeshes, string text, bool refreshTranslations = false)
 	{
 		if (textMeshes == null || textMeshes.Length == 0)

@@ -1,0 +1,346 @@
+{
+  "daysLeft": 1,
+  "emptyResponses": 73,
+  "levels": {
+    "R-2_0": {
+      "collectTimes": {
+        "-1": {
+          "count": 11,
+          "max": 5657,
+          "median": -1,
+          "min": -1,
+          "p25": -1,
+          "p75": 5657
+        },
+        "0": {
+          "count": 11,
+          "max": 6485,
+          "median": 5505,
+          "min": 5505,
+          "p25": 5505,
+          "p75": 6485
+        },
+        "1": {
+          "count": 6,
+          "max": 3888,
+          "median": 3888,
+          "min": 3888,
+          "p25": 3888,
+          "p75": 3888
+        },
+        "2": {
+          "count": 6,
+          "max": 1937,
+          "median": 1937,
+          "min": 1937,
+          "p25": 1937,
+          "p75": 1937
+        },
+        "3": {
+          "count": 6,
+          "max": 634,
+          "median": 634,
+          "min": 634,
+          "p25": 634,
+          "p75": 634
+        }
+      },
+      "playerLevels": [
+        5,
+        12
+      ],
+      "samples": 11
+    },
+    "R-4_0": {
+      "collectTimes": {
+        "-1": {
+          "count": 5,
+          "max": 2722,
+          "median": 2722,
+          "min": 2722,
+          "p25": 2722,
+          "p75": 2722
+        },
+        "1": {
+          "count": 5,
+          "max": 3600,
+          "median": 3600,
+          "min": 3600,
+          "p25": 3600,
+          "p75": 3600
+        }
+      },
+      "playerLevels": [
+        5
+      ],
+      "samples": 5
+    },
+    "R-4_1": {
+      "collectTimes": {
+        "-1": {
+          "count": 1,
+          "max": 2458,
+          "median": 2458,
+          "min": 2458,
+          "p25": 2458,
+          "p75": 2458
+        },
+        "0": {
+          "count": 2,
+          "max": 3760,
+          "median": 3686,
+          "min": 3613,
+          "p25": 3613,
+          "p75": 3760
+        },
+        "1": {
+          "count": 2,
+          "max": 3553,
+          "median": 3486,
+          "min": 3419,
+          "p25": 3419,
+          "p75": 3553
+        },
+        "2": {
+          "count": 2,
+          "max": 3427,
+          "median": 3261,
+          "min": 3096,
+          "p25": 3096,
+          "p75": 3427
+        },
+        "3": {
+          "count": 2,
+          "max": 3154,
+          "median": 2928,
+          "min": 2703,
+          "p25": 2703,
+          "p75": 3154
+        },
+        "4": {
+          "count": 1,
+          "max": 3079,
+          "median": 3079,
+          "min": 3079,
+          "p25": 3079,
+          "p75": 3079
+        }
+      },
+      "playerLevels": [
+        23,
+        27
+      ],
+      "samples": 2
+    }
+  },
+  "requests": 93,
+  "sampledAt": "2026-11-29T17:15:00Z",
+  "samples": [
+    {
+      "collectTimes": {
+        "-1": -1,
+        "0": 5505,
+        "1": 3888,
+        "2": 1937,
+        "3": 634
+      },
+      "handicap": -18,
+      "playerLevel": 12,
+      "trackIndex": 0,
+      "uniqueIdentifier": "R-2_0"
+    },
+    {
+      "collectTimes": {
+        "-1": -1,
+        "0": 5505,
+        "1": 3888,
+        "2": 1937,
+        "3": 634
+      },
+      "handicap": -15,
+      "playerLevel": 12,
+      "trackIndex": 0,
+      "uniqueIdentifier": "R-2_0"
+    },
+    {
+      "collectTimes": {
+        "-1": -1,
+        "0": 5505,
+        "1": 3888,
+        "2": 1937,
+        "3": 634
+      },
+      "handicap": -12,
+      "playerLevel": 12,
+      "trackIndex": 0,
+      "uniqueIdentifier": "R-2_0"
+    },
+    {
+      "collectTimes": {
+        "-1": -1,
+        "0": 5505,
+        "1": 3888,
+        "2": 1937,
+        "3": 634
+      },
+      "handicap": -9,
+      "playerLevel": 12,
+      "trackIndex": 0,
+      "uniqueIdentifier": "R-2_0"
+    },
+    {
+      "collectTimes": {
+        "-1": -1,
+        "0": 5505,
+        "1": 3888,
+        "2": 1937,
+        "3": 634
+      },
+      "handicap": -6,
+      "playerLevel": 12,
+      "trackIndex": 0,
+      "uniqueIdentifier": "R-2_0"
+    },
+    {
+      "collectTimes": {
+        "-1": -1,
+        "0": 5505,
+        "1": 3888,
+        "2": 1937,
+        "3": 634
+      },
+      "handicap": -3,
+      "playerLevel": 12,
+      "trackIndex": 0,
+      "uniqueIdentifier": "R-2_0"
+    },
+    {
+      "collectTimes": {
+        "-1": 5657,
+        "0": 6485
+      },
+      "handicap": 0,
+      "playerLevel": 5,
+      "trackIndex": 0,
+      "uniqueIdentifier": "R-2_0"
+    },
+    {
+      "collectTimes": {
+        "0": 3760,
+        "1": 3553,
+        "2": 3427,
+        "3": 3154,
+        "4": 3079
+      },
+      "handicap": 3,
+      "playerLevel": 27,
+      "trackIndex": 0,
+      "uniqueIdentifier": "R-4_1"
+    },
+    {
+      "collectTimes": {
+        "-1": 2458,
+        "0": 3613,
+        "1": 3419,
+        "2": 3096,
+        "3": 2703
+      },
+      "handicap": 6,
+      "playerLevel": 23,
+      "trackIndex": 0,
+      "uniqueIdentifier": "R-4_1"
+    },
+    {
+      "collectTimes": {
+        "-1": 5657,
+        "0": 6485
+      },
+      "handicap": 9,
+      "playerLevel": 5,
+      "trackIndex": 0,
+      "uniqueIdentifier": "R-2_0"
+    },
+    {
+      "collectTimes": {
+        "-1": 5657,
+        "0": 6485
+      },
+      "handicap": 12,
+      "playerLevel": 5,
+      "trackIndex": 0,
+      "uniqueIdentifier": "R-2_0"
+    },
+    {
+      "collectTimes": {
+        "-1": 5657,
+        "0": 6485
+      },
+      "handicap": 15,
+      "playerLevel": 5,
+      "trackIndex": 0,
+      "uniqueIdentifier": "R-2_0"
+    },
+    {
+      "collectTimes": {
+        "-1": 5657,
+        "0": 6485
+      },
+      "handicap": 18,
+      "playerLevel": 5,
+      "trackIndex": 0,
+      "uniqueIdentifier": "R-2_0"
+    },
+    {
+      "collectTimes": {
+        "-1": 2722,
+        "1": 3600
+      },
+      "handicap": 0,
+      "playerLevel": 5,
+      "trackIndex": 1,
+      "uniqueIdentifier": "R-4_0"
+    },
+    {
+      "collectTimes": {
+        "-1": 2722,
+        "1": 3600
+      },
+      "handicap": 9,
+      "playerLevel": 5,
+      "trackIndex": 1,
+      "uniqueIdentifier": "R-4_0"
+    },
+    {
+      "collectTimes": {
+        "-1": 2722,
+        "1": 3600
+      },
+      "handicap": 12,
+      "playerLevel": 5,
+      "trackIndex": 1,
+      "uniqueIdentifier": "R-4_0"
+    },
+    {
+      "collectTimes": {
+        "-1": 2722,
+        "1": 3600
+      },
+      "handicap": 15,
+      "playerLevel": 5,
+      "trackIndex": 1,
+      "uniqueIdentifier": "R-4_0"
+    },
+    {
+      "collectTimes": {
+        "-1": 2722,
+        "1": 3600
+      },
+      "handicap": 18,
+      "playerLevel": 5,
+      "trackIndex": 1,
+      "uniqueIdentifier": "R-4_0"
+    }
+  ],
+  "titleId": "27DC",
+  "week": "512"
+}

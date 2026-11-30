@@ -50,7 +50,9 @@ public class CakeRaceHUD : WPFMonoBehaviour
 				}
 				else if (CakeRaceMode.OpponentReplay != null)
 				{
-					this.raceMeters[1].SetPlayerInfo(CakeRaceMode.OpponentReplay.GetPlayerName(), CakeRaceMode.OpponentReplay.PlayerLevel, false);
+					// A locally generated opponent uses a localization key as its
+					// name; online opponents keep their own player name.
+					this.raceMeters[1].SetPlayerInfo(CakeRaceMode.OpponentReplay.GetPlayerName(), CakeRaceMode.OpponentReplay.PlayerLevel, CakeRaceMode.OpponentReplay.IsLocallyGenerated);
 				}
 				this.raceMeters[1].ResetCakes();
 			}
