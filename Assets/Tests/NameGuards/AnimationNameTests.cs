@@ -9,23 +9,10 @@ using UnityEngine;
 // Animation clips name game code by string. An event names a method Unity
 // calls on the animated GameObject, and a curve names a component type, a
 // field and a child path. A rename compiles and the clip silently does
-// nothing, so every clip is checked on every object in a prefab or scene
-// that plays it (an Animation or an Animator), as Unity resolves it there.
+// nothing, so every clip is checked on the objects in prefabs and scenes
+// that play it (an Animation or an Animator), as Unity resolves it there.
 public class AnimationNameTests
 {
-	// Curves that resolve to nothing on an object that plays them today, so
-	// they have never had an effect. Key: asset, clip, curve path, curve type.
-	// Remove an entry when the clip or the prefab is fixed; a stale entry fails.
-	private static readonly Dictionary<string, string> KnownUnresolved = new Dictionary<string, string>
-	{
-		{ "Assets/Prefab/InGameBuildMenu.prefab|GearAnimation|Gear|Transform", "the Animation is on Gear itself, so the clip's child path Gear does not exist here; it does in MainMenu.unity" },
-		{ "Assets/Prefab/InGameBuildMenu.prefab|ToolBoxButtonSlide|MoreBundles|Transform", "the tool box has no MoreBundles button any more" },
-		{ "Assets/Prefab/InGameFlightMenu.prefab|SandboxStarCounterCompleted|Background|ScreenPlacement", "the counters' children have no ScreenPlacement, so relativePosition is never animated" },
-		{ "Assets/Prefab/InGameFlightMenu.prefab|SandboxStarCounterCompleted|StarIcon|ScreenPlacement", "the counters' children have no ScreenPlacement, so relativePosition is never animated" },
-		{ "Assets/Prefab/InGameFlightMenu.prefab|SandboxStarCounterCompleted|StarsCounter|ScreenPlacement", "the counters' children have no ScreenPlacement, and DessertsCounter has no StarsCounter child" },
-		{ "Assets/Prefab/InGameFlightMenu.prefab|SandboxStarCounterCompleted|StarburstEffect|ScreenPlacement", "neither counter has a StarburstEffect child" },
-	};
-
 	// The parameter types Unity can pass to an animation event receiver.
 	private static readonly Type[] EventParameterTypes = { typeof(float), typeof(int), typeof(string), typeof(AnimationEvent) };
 
@@ -54,11 +41,16 @@ public class AnimationNameTests
 		Assert.IsEmpty(problems, string.Join("\n", problems));
 	}
 
+	// A curve must bind on at least one object that plays its clip. A clip can
+	// be shared by objects with different children (GearAnimation turns a
+	// child Gear in MainMenu, while InGameBuildMenu plays it on Gear itself),
+	// so a curve that binds on one of them is alive; one that binds on none is
+	// broken by a rename, or dead and should be deleted from the clip.
 	[Test]
 	public void AnimationCurvesResolve()
 	{
-		List<string> problems = new List<string>();
-		HashSet<string> knownSeen = new HashSet<string>();
+		Dictionary<string, string> unresolved = new Dictionary<string, string>();
+		HashSet<string> resolved = new HashSet<string>();
 		int checkedBindings = 0;
 		NameGuardAssets.ForEachRootUsing(NameGuardAssets.Paths(".anim"), (assetPath, root) =>
 		{
@@ -66,24 +58,24 @@ public class AnimationNameTests
 			{
 				foreach (AnimationClip clip in AnimationNameTests.ClipsPlayedBy(animated))
 				{
-					checkedBindings += AnimationUtility.GetCurveBindings(clip).Length + AnimationUtility.GetObjectReferenceCurveBindings(clip).Length;
-					foreach (EditorCurveBinding binding in AnimationNameTests.UnresolvedBindings(animated, clip))
+					List<EditorCurveBinding> missing = AnimationNameTests.UnresolvedBindings(animated, clip).ToList();
+					foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(clip).Concat(AnimationUtility.GetObjectReferenceCurveBindings(clip)))
 					{
-						string key = assetPath + "|" + clip.name + "|" + binding.path + "|" + (binding.type == null ? "?" : binding.type.Name);
-						if (AnimationNameTests.KnownUnresolved.ContainsKey(key))
+						checkedBindings++;
+						string key = AssetDatabase.GetAssetPath(clip) + ": " + AnimationNameTests.Describe(binding);
+						if (!missing.Contains(binding))
 						{
-							knownSeen.Add(key);
-							continue;
+							resolved.Add(key);
 						}
-						problems.Add(assetPath + ": " + NameGuardAssets.HierarchyPath(animated.transform) + " plays " + clip.name + ", whose curve " + AnimationNameTests.Describe(binding) + " resolves to nothing");
+						else if (!unresolved.ContainsKey(key))
+						{
+							unresolved[key] = key + " resolves on no object that plays it, e.g. " + assetPath + ": " + NameGuardAssets.HierarchyPath(animated.transform);
+						}
 					}
 				}
 			}
 		});
-		foreach (string key in AnimationNameTests.KnownUnresolved.Keys.Where(key => !knownSeen.Contains(key)))
-		{
-			problems.Add("KnownUnresolved entry " + key + " now resolves (or is no longer played); remove it");
-		}
+		List<string> problems = unresolved.Where(entry => !resolved.Contains(entry.Key)).Select(entry => entry.Value).OrderBy(problem => problem, StringComparer.Ordinal).ToList();
 		Assert.That(checkedBindings, Is.GreaterThan(0), "No curve was checked.");
 		Assert.IsEmpty(problems, string.Join("\n", problems));
 	}
@@ -120,27 +112,32 @@ public class AnimationNameTests
 	{
 		GameObject animated = new GameObject("AnimationProbe");
 		AnimationClip clip = new AnimationClip { legacy = true };
+		Material material = new Material(Shader.Find("Sprites/Default"));
 		try
 		{
 			// Real clips are played by an Animation component, so the probe has one.
 			animated.AddComponent<Animation>().AddClip(clip, "Probe");
 			animated.AddComponent<AnimationProbe>();
+			animated.AddComponent<MeshRenderer>().sharedMaterial = material;
 			new GameObject("Child").transform.SetParent(animated.transform, false);
 			AnimationCurve curve = AnimationCurve.Linear(0f, 0f, 1f, 1f);
 			AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve("", typeof(AnimationProbe), "value"), curve);
 			AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve("", typeof(AnimationProbe), "renamedValue"), curve);
 			AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve("Child", typeof(Transform), "m_LocalPosition.x"), curve);
 			AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve("MissingChild", typeof(Transform), "m_LocalPosition.x"), curve);
+			AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve("", typeof(Material), "_Color.a"), curve);
+			AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve("MissingChild", typeof(Material), "_Color.a"), curve);
 			List<string> unresolved = AnimationNameTests.UnresolvedBindings(animated, clip)
 				.Select(binding => binding.path + "/" + binding.propertyName)
 				.OrderBy(name => name, StringComparer.Ordinal)
 				.ToList();
-			CollectionAssert.AreEqual(new[] { "/renamedValue", "MissingChild/m_LocalPosition.x" }, unresolved);
+			CollectionAssert.AreEqual(new[] { "/renamedValue", "MissingChild/_Color.a", "MissingChild/m_LocalPosition.x" }, unresolved);
 		}
 		finally
 		{
 			UnityEngine.Object.DestroyImmediate(animated);
 			UnityEngine.Object.DestroyImmediate(clip);
+			UnityEngine.Object.DestroyImmediate(material);
 		}
 	}
 
@@ -215,13 +212,19 @@ public class AnimationNameTests
 	// path, the component type or the property is missing.
 	private static IEnumerable<EditorCurveBinding> UnresolvedBindings(GameObject animated, AnimationClip clip)
 	{
-		foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(clip))
+		EditorCurveBinding[] bindings = AnimationUtility.GetCurveBindings(clip);
+		foreach (EditorCurveBinding binding in bindings)
 		{
-			// Unity 3-era legacy clips animate Material properties directly
-			// (class ID 21). Unity cannot bind a curve to a material, so these
-			// have never applied, and no game code name is involved.
+			if (AnimationNameTests.IsEulerHint(binding, bindings))
+			{
+				continue;
+			}
 			if (binding.type != null && typeof(Material).IsAssignableFrom(binding.type))
 			{
+				if (!AnimationNameTests.MaterialCurveResolves(animated, binding))
+				{
+					yield return binding;
+				}
 				continue;
 			}
 			float value;
@@ -238,6 +241,33 @@ public class AnimationNameTests
 				yield return binding;
 			}
 		}
+	}
+
+	// Unity writes Transform's m_LocalEulerAnglesHint, an Editor-only
+	// property players do not have, beside a rotation curve to remember how
+	// the rotation was typed. It is never animated, and saving the clip writes
+	// it again, so it is not a binding to check.
+	private static bool IsEulerHint(EditorCurveBinding binding, EditorCurveBinding[] bindings)
+	{
+		return binding.type == typeof(Transform) &&
+			   binding.propertyName.StartsWith("m_LocalEulerAnglesHint.", StringComparison.Ordinal) &&
+			   bindings.Any(rotation => rotation.type == typeof(Transform) && rotation.path == binding.path &&
+										(rotation.propertyName.StartsWith("m_LocalRotation.", StringComparison.Ordinal) ||
+										 rotation.propertyName.StartsWith("localEulerAngles", StringComparison.Ordinal)));
+	}
+
+	// Legacy clips from Unity 3 animate a material directly (class ID 21).
+	// Legacy Animation applies such a curve to the material of the renderer at
+	// the curve's path (GoalVanishing fades the goal flag this way), but
+	// GetFloatValue does not resolve it, so it is checked here: the renderer
+	// must exist and one of its materials must have the property.
+	private static bool MaterialCurveResolves(GameObject animated, EditorCurveBinding binding)
+	{
+		Transform target = binding.path.Length == 0 ? animated.transform : animated.transform.Find(binding.path);
+		Renderer renderer = target == null ? null : target.GetComponent<Renderer>();
+		int dot = binding.propertyName.IndexOf('.');
+		string property = dot < 0 ? binding.propertyName : binding.propertyName.Substring(0, dot);
+		return renderer != null && renderer.sharedMaterials.Any(material => material != null && material.HasProperty(property));
 	}
 
 	private static string Describe(EditorCurveBinding binding)

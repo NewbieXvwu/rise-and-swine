@@ -27,26 +27,12 @@ internal static class NameGuardAssets
 	// Calls visit with the root of every prefab and every root object of
 	// every scene. A scene that is not open already is opened additively and
 	// closed again without saving, so the Editor's own scenes are untouched.
-	// With loadContents, a prefab is loaded into its own preview scene, as
-	// scene objects, for APIs that resolve bindings the way a playing object
-	// does; otherwise the prefab asset itself is visited.
-	public static void ForEachRoot(IEnumerable<string> prefabs, IEnumerable<string> scenes, Action<string, GameObject> visit, bool loadContents = false)
+	// Prefabs are visited as assets, not loaded into a scene, so no
+	// [ExecuteInEditMode] script runs (AnimateColor calls DontDestroyOnLoad).
+	public static void ForEachRoot(IEnumerable<string> prefabs, IEnumerable<string> scenes, Action<string, GameObject> visit)
 	{
 		foreach (string path in prefabs)
 		{
-			if (loadContents)
-			{
-				GameObject contents = PrefabUtility.LoadPrefabContents(path);
-				try
-				{
-					visit(path, contents);
-				}
-				finally
-				{
-					PrefabUtility.UnloadPrefabContents(contents);
-				}
-				continue;
-			}
 			GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
 			if (prefab != null)
 			{
@@ -79,12 +65,12 @@ internal static class NameGuardAssets
 	}
 
 	// The prefabs and scenes that use any of the given assets, directly or
-	// through another asset (a controller, a nested prefab), as scene objects.
+	// through another asset (a controller, a nested prefab).
 	public static void ForEachRootUsing(ICollection<string> assetPaths, Action<string, GameObject> visit)
 	{
 		HashSet<string> used = new HashSet<string>(assetPaths, StringComparer.Ordinal);
 		Func<string, bool> uses = path => AssetDatabase.GetDependencies(path, true).Any(used.Contains);
-		NameGuardAssets.ForEachRoot(NameGuardAssets.Paths(".prefab").Where(uses), NameGuardAssets.Paths(".unity").Where(uses), visit, true);
+		NameGuardAssets.ForEachRoot(NameGuardAssets.Paths(".prefab").Where(uses), NameGuardAssets.Paths(".unity").Where(uses), visit);
 	}
 
 	public static string HierarchyPath(Transform transform)

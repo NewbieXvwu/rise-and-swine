@@ -3,7 +3,8 @@
     "rootNamespace": "",
     "references": [
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "UnityEditor.TestRunner",
+        "RiseAndSwine.Tests.NameGuards.Probes"
     ],
     "includePlatforms": [
         "Editor"
