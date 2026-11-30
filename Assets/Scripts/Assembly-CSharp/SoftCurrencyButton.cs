@@ -277,7 +277,7 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 				float distance = 20f + (float)random.NextDouble() * 5f;
 				velocity = new Vector2((float)System.Math.Cos(angle), (float)System.Math.Sin(angle)) * distance;
 			}
-			this.currencyEffect.AddParticle(target.transform, velocity, delay + num);
+			this.currencyEffect.AddParticle(target.transform, velocity, delay + num, random);
 		}
 	}
 
