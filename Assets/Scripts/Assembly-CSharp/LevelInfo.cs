@@ -3,16 +3,14 @@ using UnityEngine;
 
 public class LevelInfo
 {
+	// The full version is free now, so only the China build still has a
+	// content limit to explain; elsewhere nothing needs to be shown.
 	public static void DisplayContentLimitNotification()
 	{
 		if (Singleton<BuildCustomizationLoader>.Instance.IsChina)
 		{
 			GameObject gameObject = LevelsUnlockDialog.Create();
 			gameObject.SetActive(true);
-		}
-		else
-		{
-			EventManager.Send(new UIEvent(UIEvent.Type.OpenUnlockFullVersionIapMenu));
 		}
 	}
 
@@ -179,75 +177,6 @@ public class LevelInfo
 			}
 		}
 		return true;
-	}
-
-	public static bool CanAdUnlockNextLevel(LevelManager levelManager = null)
-	{
-		int episodeIndex = Singleton<GameManager>.Instance.CurrentEpisodeIndex;
-		int levelIndex = Singleton<GameManager>.Instance.NextLevel();
-		if (levelManager != null && levelManager.m_raceLevel)
-		{
-			episodeIndex = -1;
-			string text = Singleton<GameManager>.Instance.NextRaceLevel();
-			for (int i = 0; i < Singleton<GameManager>.Instance.gameData.m_raceLevels.Levels.Count; i++)
-			{
-				if (text.Equals(Singleton<GameManager>.Instance.gameData.m_raceLevels.Levels[i].m_identifier))
-				{
-					levelIndex = i;
-					break;
-				}
-			}
-		}
-		return LevelInfo.CanAdUnlock(episodeIndex, levelIndex);
-	}
-
-	public static bool CanAdUnlock(int episodeIndex, int levelIndex)
-	{
-		if (!Singleton<BuildCustomizationLoader>.Instance.IsContentLimited)
-		{
-			return false;
-		}
-		bool flag = false;
-		List<string> list;
-		if (episodeIndex == -1)
-		{
-			flag = true;
-			list = new List<string>();
-			List<string> list2 = new List<string>();
-			for (int i = 0; i < Singleton<GameManager>.Instance.gameData.m_raceLevels.Levels.Count; i++)
-			{
-				list.Add(Singleton<GameManager>.Instance.gameData.m_raceLevels.Levels[i].SceneName);
-				list2.Add(Singleton<GameManager>.Instance.gameData.m_raceLevels.Levels[i].m_identifier);
-			}
-		}
-		else
-		{
-			list = LevelInfo.GetLevelNames(episodeIndex);
-		}
-		bool flag2 = true;
-		if (!flag && LevelInfo.IsStarLevel(episodeIndex, levelIndex))
-		{
-			int num;
-			int num2;
-			LevelInfo.GetStarLevelStars(episodeIndex, levelIndex, out num, out num2);
-			return !flag2 && num >= num2 && LevelInfo.IsContentLimited(episodeIndex, levelIndex);
-		}
-		int num3 = levelIndex - 1;
-		if (!flag && num3 > 0 && LevelInfo.IsStarLevel(episodeIndex, num3))
-		{
-			num3--;
-		}
-		if (num3 < 0)
-		{
-			return true;
-		}
-		if (GameProgress.IsLevelCompleted(list[num3]) && levelIndex < list.Count && !GameProgress.IsLevelCompleted(list[levelIndex]) && LevelInfo.IsContentLimited(episodeIndex, (!flag) ? levelIndex : (levelIndex + 1)) && !flag2)
-		{
-			return true;
-		}
-		int num4 = levelIndex / 5;
-		int num5 = num4 - 1;
-		return !flag && !flag2 && num4 != 0 && (LevelInfo.IsLevelUnlocked(episodeIndex, num5 * 5) || !LevelInfo.IsContentLimited(episodeIndex, num5 * 5));
 	}
 
 	public static int PreviousNormalLevelIndex(int episodeIndex, int levelIndex)

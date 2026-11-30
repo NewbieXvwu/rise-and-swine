@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 4706284395734382}
   - component: {fileID: 114834527181421358}
   m_Layer: 0
-  m_Name: IapManager
+  m_Name: ShopManager
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -41,12 +41,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1339581412702681}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2957e3e606f2f999423451c205116a4a, type: 3}
+  m_Script: {fileID: 11500000, guid: 5d7c0186113542bfbab49642233114f2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_iapUnlockFullVersionPage: {fileID: 1943002737924664, guid: 41e5115778fa348844652476fb2ae1a1, type: 3}
-  m_errorPopup: {fileID: 1770137548406604, guid: d653627df4bd54924d8aba347a2a2bcc, type: 3}
   m_ShopPage: {fileID: 1034258955652804, guid: d189d1d8edc72cb04608e65295121e9d, type: 3}
-  m_priceAllowedChars: "0123456789,. $\u20AC\xA3\xA5\uFFE5\u5143"
-  m_reward: {fileID: 1368178835488343, guid: f96a5a704284808c487bf63741cd0dd7, type: 3}
-  m_catalog: {fileID: 0}

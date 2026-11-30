@@ -6877,16 +6877,16 @@ ofrecerte una mejor experiencia!</es-ES>
 	</text>
 	<text>
 		<text_id>WATCH_AD_DOUBLE_REWARDS</text_id>
-		<description>Watch a video and double coin rewards</description>
+		<description>Double coin rewards for a limited time</description>
 		<en-EN>Double your rewards for {0}!</en-EN>
 		<fr-FR>Doublez vos récompenses pendant {0} !</fr-FR>
 		<it-IT>Raddoppia le ricompense per {0}!</it-IT>
 		<de-DE>Verdopple deine Belohnungen für {0}!</de-DE>
 		<es-ES>¡Duplica tus recompensas durante {0}!</es-ES>
-		<zh-CN>看视频，{0} 内奖励翻倍！</zh-CN>
-		<zh-TW>看影片，{0} 內獎勵翻倍！</zh-TW>
+		<zh-CN>奖励翻倍，持续 {0}！</zh-CN>
+		<zh-TW>獎勵翻倍，持續 {0}！</zh-TW>
 		<ja-JP>{0}の報酬2倍！</ja-JP>
-		<BR-PT>奖励翻倍，持续 {0} ！</BR-PT>
+		<BR-PT>Recompensas em dobro por {0}!</BR-PT>
 		<ko-KR />
 		<ru-RU />
 		<tr-TR />
@@ -7117,19 +7117,19 @@ ofrecerte una mejor experiencia!</es-ES>
 	</text>
 	<text>
 		<text_id>REVEAL_AD</text_id>
-		<description> </description>
-		<en-EN>Watch a video to find the level</en-EN>
-		<fr-FR>Regardez une vidéo pour trouver le niveau</fr-FR>
-		<it-IT>Guarda un video per trovare il livello</it-IT>
-		<de-DE>Sieh dir ein Video an, um den Level zu entdecken</de-DE>
-		<es-ES>Mira un vídeo para encontrar el nivel</es-ES>
-		<zh-CN>看个视频，揭晓关卡位置</zh-CN>
-		<zh-TW>看個影片，揭曉關卡位置</zh-TW>
-		<ja-JP>動画を見てレベルを見つけよう</ja-JP>
-		<BR-PT>Veja um vídeo para achar o nível</BR-PT>
-		<ko-KR>동영상을 보고 레벨을 찾으세요</ko-KR>
-		<ru-RU>Чтобы найти этот уровень, посмотри видео</ru-RU>
-		<tr-TR>Seviyeyi bulmak için bir video izle</tr-TR>
+		<description>The daily challenge location is shown</description>
+		<en-EN>The level is revealed here</en-EN>
+		<fr-FR>Le niveau est révélé ici</fr-FR>
+		<it-IT>Il livello è qui</it-IT>
+		<de-DE>Hier wird das Level angezeigt</de-DE>
+		<es-ES>El nivel se muestra aquí</es-ES>
+		<zh-CN>关卡位置已揭晓</zh-CN>
+		<zh-TW>關卡位置已揭曉</zh-TW>
+		<ja-JP>レベルの場所がわかった</ja-JP>
+		<BR-PT>O nível foi revelado aqui</BR-PT>
+		<ko-KR>레벨 위치가 공개되었습니다</ko-KR>
+		<ru-RU>Местоположение уровня показано</ru-RU>
+		<tr-TR>Seviyenin yeri burada gösterilir</tr-TR>
 	</text>
 	<text>
 		<text_id>AD_ERROR</text_id>
@@ -8691,5 +8691,43 @@ We also use your birthday and gender to analyze our playerbase demographics.</en
 
 	<!-- Added by rise-and-swine: ids used by the game but missing from the data -->
 
+
+	<text>
+		<text_id>NOT_ENOUGH_SNOUT_COINS</text_id>
+		<description>Shown when the player cannot afford an item with snout coins</description>
+		<en-EN>Not enough coins!</en-EN>
+		<fr-FR>Pas assez de pièces !</fr-FR>
+		<it-IT>Monete insufficienti!</it-IT>
+		<de-DE>Nicht genug Münzen!</de-DE>
+		<es-ES>¡No hay suficientes monedas!</es-ES>
+		<zh-CN>金币不足！</zh-CN>
+		<zh-TW>金幣不足！</zh-TW>
+		<ja-JP>コインが足りません！</ja-JP>
+	</text>
+
+	<text>
+		<text_id>IAP_METAL_LOOTCRATE</text_id>
+		<description>Name of the metal loot crate in the shop</description>
+		<en-EN>Metal loot crate</en-EN>
+		<fr-FR>Caisse en métal</fr-FR>
+		<it-IT>Cassa di metallo</it-IT>
+		<de-DE>Metallkiste</de-DE>
+		<es-ES>Caja de metal</es-ES>
+		<zh-CN>金属宝箱</zh-CN>
+		<zh-TW>金屬寶箱</zh-TW>
+		<ja-JP>金属の箱</ja-JP>
+	</text>
+	<text>
+		<text_id>IAP_GOLD_LOOTCRATE</text_id>
+		<description>Name of the gold loot crate in the shop</description>
+		<en-EN>Gold loot crate</en-EN>
+		<fr-FR>Caisse en or</fr-FR>
+		<it-IT>Cassa d'oro</it-IT>
+		<de-DE>Goldkiste</de-DE>
+		<es-ES>Caja de oro</es-ES>
+		<zh-CN>黄金宝箱</zh-CN>
+		<zh-TW>黃金寶箱</zh-TW>
+		<ja-JP>金の箱</ja-JP>
+	</text>
 
 </texts>

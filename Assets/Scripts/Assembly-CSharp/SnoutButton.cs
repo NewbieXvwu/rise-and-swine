@@ -18,12 +18,12 @@ public class SnoutButton : SoftCurrencyButton, IShowButtonReceiver
 
 	protected override void ButtonEnabled()
 	{
-		IapManager.onPurchaseSucceeded += this.OnPurchase;
+		ShopManager.onPurchaseSucceeded += this.OnPurchase;
 	}
 
 	protected override void ButtonDisabled()
 	{
-		IapManager.onPurchaseSucceeded -= this.OnPurchase;
+		ShopManager.onPurchaseSucceeded -= this.OnPurchase;
 	}
 
 	protected override int GetCurrencyCount()
@@ -50,10 +50,10 @@ public class SnoutButton : SoftCurrencyButton, IShowButtonReceiver
 	{
 	}
 
-	private void OnPurchase(IapManager.InAppPurchaseItemType type)
+	private void OnPurchase(ShopProduct type)
 	{
 		base.UpdateAmount(false);
-		if (!Singleton<IapManager>.Instance.SnoutCoinPurchasable(type))
+		if (!Singleton<ShopManager>.Instance.SnoutCoinPurchasable(type))
 		{
 			this.PlayPurchaseSound();
 		}
@@ -68,18 +68,13 @@ public class SnoutButton : SoftCurrencyButton, IShowButtonReceiver
 		Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinPurchase);
 	}
 
-	public void OpenSnoutCoinPopup()
-	{
-		Singleton<IapManager>.Instance.OpenShopPage(new Action(base.RecoverToPreviousPosition), "SnoutCoinShop");
-	}
-
-	public override void AddParticles(GameObject target, int amount, float delay = 0f, float burstRate = 0f)
+	public override void AddParticles(GameObject target, int amount, float delay = 0f, float burstRate = 0f, System.Random random = null)
 	{
 		if (Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
 		{
 			return;
 		}
-		base.AddParticles(target, amount, delay, burstRate);
+		base.AddParticles(target, amount, delay, burstRate, random);
 	}
 
 	public override void ShowButton(bool show = true)

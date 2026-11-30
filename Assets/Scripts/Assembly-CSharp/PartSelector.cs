@@ -365,10 +365,10 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 					this.CreatePartList(false);
 					dialog.Close();
 				}
-				else if (!requirements() && Singleton<IapManager>.IsInstantiated())
+				else if (!requirements())
 				{
 					dialog.Close();
-					Singleton<IapManager>.Instance.OpenShopPage(new Action(dialog.Open), "SnoutCoinShop");
+					NotEnoughCoinsPopup.Show();
 				}
 				else
 				{

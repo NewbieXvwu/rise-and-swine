@@ -41,10 +41,6 @@ public class LevelComplete : WPFMonoBehaviour
 
     private void OnEnable()
     {
-        if (Singleton<BuildCustomizationLoader>.Instance.IAPEnabled)
-        {
-            IapManager.onPurchaseSucceeded += this.HandleIapManageronPurchaseSucceeded;
-        }
         KeyListener.keyPressed += this.HandleKeyListenerkeyPressed;
         if (this.m_music)
         {
@@ -54,10 +50,6 @@ public class LevelComplete : WPFMonoBehaviour
 
     private void OnDisable()
     {
-        if (Singleton<BuildCustomizationLoader>.IsInstantiated() && Singleton<BuildCustomizationLoader>.Instance.IAPEnabled)
-        {
-            IapManager.onPurchaseSucceeded -= this.HandleIapManageronPurchaseSucceeded;
-        }
         KeyListener.keyPressed -= this.HandleKeyListenerkeyPressed;
     }
 
@@ -69,12 +61,8 @@ public class LevelComplete : WPFMonoBehaviour
         }
     }
 
-    private void HandleIapManageronPurchaseSucceeded(IapManager.InAppPurchaseItemType type)
+    private void ReportLeaderboardScoreCallback(bool result)
     {
-        if (type == IapManager.InAppPurchaseItemType.UnlockFullVersion || type == IapManager.InAppPurchaseItemType.UnlockTenLevels || type == IapManager.InAppPurchaseItemType.UnlockEpisode)
-        {
-            Singleton<GameManager>.Instance.LoadNextLevel();
-        }
     }
 
     private void Awake()
@@ -751,17 +739,6 @@ public class LevelComplete : WPFMonoBehaviour
         }
     }
 
-    private void ShowUnlockLevelRewardButton(Transform[] buttons)
-    {
-        buttons[2].localPosition -= Vector3.up * 4f;
-        if (buttons[2] != null && WPFMonoBehaviour.gameData.m_unlockLevelAdButtonPrefab != null)
-        {
-            GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_unlockLevelAdButtonPrefab);
-            gameObject.transform.parent = buttons[2];
-            gameObject.transform.localPosition = -Vector3.forward * 2f;
-        }
-    }
-
     private IEnumerator ShowUnlockedLevel(float delay, string rewardBonusLevelName)
     {
         yield return new WaitForSeconds(delay);
@@ -1151,14 +1128,6 @@ public class LevelComplete : WPFMonoBehaviour
     public void LoadMidCutscene()
     {
         Singleton<GameManager>.Instance.LoadMidCutscene(false);
-    }
-
-    public void OpenUnlockFullVersionPurchasePage()
-    {
-        if (Singleton<BuildCustomizationLoader>.Instance.IAPEnabled)
-        {
-            Singleton<IapManager>.Instance.EnableUnlockFullVersionPurchasePage();
-        }
     }
 
     public void SendUnlockedBonusLevelFlurryEvent(string played_id, string unlocked_id)

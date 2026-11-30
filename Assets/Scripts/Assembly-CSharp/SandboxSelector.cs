@@ -38,10 +38,6 @@ public class SandboxSelector : MonoBehaviour
 	private void Start()
 	{
 		Singleton<GameManager>.Instance.OpenSandboxEpisode(this);
-		if (!Singleton<BuildCustomizationLoader>.Instance.IsOdyssey && !Singleton<BuildCustomizationLoader>.Instance.IAPEnabled && Singleton<BuildCustomizationLoader>.Instance.CustomerID != "nook")
-		{
-			UnityEngine.Object.Destroy(GameObject.Find("SandboxButtonSpecialIAP"));
-		}
 	}
 
 	public void LoadSandboxLevel(string identifier)
@@ -66,7 +62,7 @@ public class SandboxSelector : MonoBehaviour
 				episodeSelector.gameObject.SetActive(true);
 			};
 		}
-		Singleton<IapManager>.Instance.OpenShopPage(onClose, "FieldOfDreams");
+		Singleton<ShopManager>.Instance.OpenShopPage(onClose, "FieldOfDreams");
 	}
 
 	public static string SANDBOX_BUNDLE = "Episode_Sandbox_Levels";

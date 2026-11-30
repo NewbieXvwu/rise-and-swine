@@ -71,7 +71,7 @@ public class WorkshopMenu : MonoBehaviour
 		this.commonPrice = Singleton<GameConfigurationManager>.Instance.GetValue<int>(WorkshopMenu.CRAFT_PRICE_CONFIG_KEY, BasePart.PartTier.Common.ToString());
 		this.rarePrice = Singleton<GameConfigurationManager>.Instance.GetValue<int>(WorkshopMenu.CRAFT_PRICE_CONFIG_KEY, BasePart.PartTier.Rare.ToString());
 		this.epicPrice = Singleton<GameConfigurationManager>.Instance.GetValue<int>(WorkshopMenu.CRAFT_PRICE_CONFIG_KEY, BasePart.PartTier.Epic.ToString());
-		IapManager.onPurchaseSucceeded += this.OnItemPurchase;
+		ShopManager.onPurchaseSucceeded += this.OnItemPurchase;
 		KeyListener.keyReleased += this.HandleKeyReleased;
 		WorkshopMenu.isDestroyed = false;
 	}
@@ -103,9 +103,9 @@ public class WorkshopMenu : MonoBehaviour
 		}
 	}
 
-	private void OnItemPurchase(IapManager.InAppPurchaseItemType type)
+	private void OnItemPurchase(ShopProduct type)
 	{
-		if (type == IapManager.InAppPurchaseItemType.WoodenLootCrate || type == IapManager.InAppPurchaseItemType.MetalLootCrate || type == IapManager.InAppPurchaseItemType.GoldenLootCrate)
+		if (type == ShopProduct.WoodenLootCrate || type == ShopProduct.MetalLootCrate || type == ShopProduct.GoldenLootCrate)
 		{
 			this.partListingButton.UpdateNewTagState();
 		}
@@ -194,7 +194,7 @@ public class WorkshopMenu : MonoBehaviour
 		alienCraftingMachineConverter2.OnMachineBehindCurtain = (Action)Delegate.Remove(alienCraftingMachineConverter2.OnMachineBehindCurtain, new Action(this.OnMachineBehindCurtain));
 		AlienCraftingMachineConverter alienCraftingMachineConverter3 = this.alienConverter;
 		alienCraftingMachineConverter3.OnEndUpgrade = (Action)Delegate.Remove(alienCraftingMachineConverter3.OnEndUpgrade, new Action(this.OnUpgradeMachineEnd));
-		IapManager.onPurchaseSucceeded -= this.OnItemPurchase;
+		ShopManager.onPurchaseSucceeded -= this.OnItemPurchase;
 		KeyListener.keyReleased -= this.HandleKeyReleased;
 	}
 
@@ -274,7 +274,7 @@ public class WorkshopMenu : MonoBehaviour
 			return;
 		}
 		this.SetActive(false);
-		Singleton<IapManager>.Instance.OpenShopPage(delegate
+		Singleton<ShopManager>.Instance.OpenShopPage(delegate
 		{
 			this.SetActive(true);
 		}, "LootCrates");
@@ -508,14 +508,10 @@ public class WorkshopMenu : MonoBehaviour
 						this.AddScrap(0);
 						this.getMoreScrapDialog.Close();
 					}
-					else if (Singleton<IapManager>.IsInstantiated())
-					{
-						this.getMoreScrapDialog.Close();
-						Singleton<IapManager>.Instance.OpenShopPage(new Action(this.getMoreScrapDialog.Open), "SnoutCoinShop");
-					}
 					else
 					{
 						this.getMoreScrapDialog.Close();
+						NotEnoughCoinsPopup.Show();
 					}
 				});
 				this.getMoreScrapDialog.Open();

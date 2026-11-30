@@ -1,16 +1,10 @@
-﻿using System;
-using System.Collections;
+﻿using System.Collections;
 using Spine.Unity;
 using UnityEngine;
 using UnityEngine.Serialization;
 
 public class DoubleRewardButton : WPFMonoBehaviour
 {
-	private bool CanShowDisabledButton()
-	{
-		return !Singleton<BuildCustomizationLoader>.Instance.IsOdyssey;
-	}
-
 	public LevelComplete LevelComplete
 	{
 		get
@@ -31,10 +25,6 @@ public class DoubleRewardButton : WPFMonoBehaviour
 		this.button = base.transform.Find("Button/Button").gameObject;
 		this.snoutCoins = base.transform.Find("Button/SnoutCoins").gameObject;
 		this.colliders = base.GetComponentsInChildren<Collider>();
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_videoNotFoundDialog);
-		this.videoNotFoundDialog = gameObject.GetComponent<TextDialog>();
-		this.videoNotFoundDialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + new Vector3(0f, 0f, 1f);
-		this.videoNotFoundDialog.Close();
 		this.SetRewardText(this.snoutCoins.transform);
 		this.Disable();
 	}
@@ -42,23 +32,6 @@ public class DoubleRewardButton : WPFMonoBehaviour
 	private void Start()
 	{
 		this.Localize(this.texts.transform);
-	}
-
-	private void OnDestroy()
-	{
-		if (Singleton<DoubleRewardManager>.IsInstantiated())
-		{
-			DoubleRewardManager instance = Singleton<DoubleRewardManager>.Instance;
-			instance.OnInitialize = (Action)Delegate.Remove(instance.OnInitialize, new Action(this.Enable));
-			DoubleRewardManager instance2 = Singleton<DoubleRewardManager>.Instance;
-			instance2.OnAdWatched = (Action)Delegate.Remove(instance2.OnAdWatched, new Action(this.DoubleRewardAdWatched));
-			DoubleRewardManager instance3 = Singleton<DoubleRewardManager>.Instance;
-			instance3.OnAdLoaded = (Action<bool>)Delegate.Remove(instance3.OnAdLoaded, new Action<bool>(this.AdLoadedResponse));
-			DoubleRewardManager instance4 = Singleton<DoubleRewardManager>.Instance;
-			instance4.OnAdFailed = (Action)Delegate.Remove(instance4.OnAdFailed, new Action(this.AdFailed));
-			DoubleRewardManager instance5 = Singleton<DoubleRewardManager>.Instance;
-			instance5.OnConfirmationFailed = (Action)Delegate.Remove(instance5.OnConfirmationFailed, new Action(this.OnConfirmationFailed));
-		}
 	}
 
 	private void Localize(Transform texts)
@@ -105,15 +78,7 @@ public class DoubleRewardButton : WPFMonoBehaviour
 
 	public void Show()
 	{
-		if (Singleton<DoubleRewardManager>.Instance.CurrentStatus == DoubleRewardManager.Status.Initialized)
-		{
-			this.Enable();
-		}
-		else
-		{
-			DoubleRewardManager instance = Singleton<DoubleRewardManager>.Instance;
-			instance.OnInitialize = (Action)Delegate.Combine(instance.OnInitialize, new Action(this.Enable));
-		}
+		this.Enable();
 	}
 
 	private void Enable()
@@ -122,153 +87,21 @@ public class DoubleRewardButton : WPFMonoBehaviour
 		{
 			this.colliders[i].enabled = false;
 		}
-		if (Singleton<DoubleRewardManager>.Instance.HasDoubleReward)
+		if (Singleton<DoubleRewardManager>.Instance.HasDoubleReward || !Singleton<DoubleRewardManager>.Instance.CanClaimReward)
 		{
+			this.Disable();
 			return;
 		}
-		if (Singleton<DoubleRewardManager>.Instance.HasAd)
-		{
-			Singleton<NetworkManager>.Instance.CheckAccess(new NetworkManager.OnCheckResponseDelegate(this.OnNetworkCheck));
-		}
-		else if (Singleton<DoubleRewardManager>.Instance.LoadingAd)
-		{
-			this.SetRenderers(this.texts, false);
-			this.SetRenderers(this.enabledIcon, false);
-			this.SetRenderers(this.snoutCoins, false);
-			this.SetRenderers(this.disabledIcon, false);
-			this.SetRenderers(this.button, false);
-			DoubleRewardManager instance = Singleton<DoubleRewardManager>.Instance;
-			instance.OnAdLoaded = (Action<bool>)Delegate.Combine(instance.OnAdLoaded, new Action<bool>(this.AdLoadedResponse));
-		}
-		else
-		{
-			this.SetRenderers(this.texts, false);
-			this.SetRenderers(this.enabledIcon, false);
-			this.SetRenderers(this.snoutCoins, false);
-			this.SetRenderers(this.disabledIcon, false);
-			this.SetRenderers(this.button, false);
-			DoubleRewardManager instance2 = Singleton<DoubleRewardManager>.Instance;
-			instance2.OnAdLoaded = (Action<bool>)Delegate.Combine(instance2.OnAdLoaded, new Action<bool>(this.AdLoadedResponse));
-			Singleton<DoubleRewardManager>.Instance.RefreshAd();
-		}
+		base.StartCoroutine(this.ShowAnimation());
 	}
 
-	private void OnNetworkCheck(bool hasInternet)
+	public void ClaimDoubleReward()
 	{
-		if (hasInternet && HatchManager.IsLoggedIn && this != null)
+		if (!Singleton<DoubleRewardManager>.Instance.ClaimReward())
 		{
-			base.StartCoroutine(this.ShowAnimation());
-		}
-	}
-
-	private void SetRenderers(GameObject target, bool mode)
-	{
-		if (target == null)
-		{
+			this.Disable();
 			return;
 		}
-		Renderer[] componentsInChildren = target.GetComponentsInChildren<Renderer>();
-		for (int i = 0; i < componentsInChildren.Length; i++)
-		{
-			componentsInChildren[i].enabled = mode;
-		}
-	}
-
-	private void AdLoadedResponse(bool success)
-	{
-		DoubleRewardManager instance = Singleton<DoubleRewardManager>.Instance;
-		instance.OnAdLoaded = (Action<bool>)Delegate.Remove(instance.OnAdLoaded, new Action<bool>(this.AdLoadedResponse));
-		this.Enable();
-	}
-
-	private void Disable()
-	{
-		this.SetRenderers(this.texts, false);
-		this.SetRenderers(this.enabledIcon, false);
-		this.SetRenderers(this.snoutCoins, false);
-		this.SetRenderers(this.disabledIcon, false);
-		this.SetRenderers(this.button, false);
-		for (int i = 0; i < this.colliders.Length; i++)
-		{
-			this.colliders[i].enabled = false;
-		}
-	}
-
-	public void WatchDoubleRewardAd()
-	{
-		if (this.isWatchingAd)
-		{
-			return;
-		}
-		if (Singleton<DoubleRewardManager>.Instance.HasAd)
-		{
-			this.isWatchingAd = true;
-			DoubleRewardManager instance = Singleton<DoubleRewardManager>.Instance;
-			instance.OnAdWatched = (Action)Delegate.Combine(instance.OnAdWatched, new Action(this.DoubleRewardAdWatched));
-			DoubleRewardManager instance2 = Singleton<DoubleRewardManager>.Instance;
-			instance2.OnAdFailed = (Action)Delegate.Combine(instance2.OnAdFailed, new Action(this.AdFailed));
-			DoubleRewardManager instance3 = Singleton<DoubleRewardManager>.Instance;
-			instance3.OnConfirmationFailed = (Action)Delegate.Combine(instance3.OnConfirmationFailed, new Action(this.OnConfirmationFailed));
-			Singleton<DoubleRewardManager>.Instance.PlayAd();
-			if (this.unlockGo != null)
-			{
-				this.unlockGo.SetActive(true);
-			}
-		}
-		else
-		{
-			this.AdFailed();
-		}
-	}
-
-	public void UnlockUI()
-	{
-		GameTime.Pause(false);
-		Singleton<GuiManager>.Instance.enabled = true;
-		this.isWatchingAd = false;
-		if (this.unlockGo != null)
-		{
-			this.unlockGo.SetActive(false);
-		}
-	}
-
-	private void AdFailed()
-	{
-		if (!this.confirmationFailedDialog || !this.confirmationFailedDialog.IsOpen)
-		{
-			this.videoNotFoundDialog.Open();
-		}
-		this.snoutCoins.SetActive(false);
-		this.texts.SetActive(false);
-		this.enabledIcon.SetActive(false);
-		this.button.SetActive(false);
-		this.disabledIcon.SetActive(false);
-		for (int i = 0; i < this.colliders.Length; i++)
-		{
-			this.colliders[i].enabled = false;
-		}
-		this.UnlockUI();
-	}
-
-	private void OnConfirmationFailed()
-	{
-		this.isWatchingAd = false;
-		if (this.confirmationFailedDialog == null)
-		{
-			this.confirmationFailedDialog = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_confirmationFailedDialog).GetComponent<TextDialog>();
-			this.confirmationFailedDialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position;
-			this.confirmationFailedDialog.transform.position += Vector3.forward;
-			this.confirmationFailedDialog.Close();
-		}
-		if (!this.videoNotFoundDialog || !this.videoNotFoundDialog.IsOpen)
-		{
-			this.confirmationFailedDialog.Open();
-		}
-		this.Enable();
-	}
-
-	private void DoubleRewardAdWatched()
-	{
 		int value = Singleton<GameConfigurationManager>.Instance.GetValue<int>("level_complete_snout_reward", "One");
 		int value2 = Singleton<GameConfigurationManager>.Instance.GetValue<int>("level_complete_snout_reward", "Two");
 		int value3 = Singleton<GameConfigurationManager>.Instance.GetValue<int>("level_complete_snout_reward", "Three");
@@ -291,21 +124,33 @@ public class DoubleRewardButton : WPFMonoBehaviour
 			num += value3;
 		}
 		GameProgress.AddSnoutCoins(num);
-		this.UnlockUI();
 		this.Disable();
-		DoubleRewardManager instance = Singleton<DoubleRewardManager>.Instance;
-		instance.OnAdWatched = (Action)Delegate.Remove(instance.OnAdWatched, new Action(this.DoubleRewardAdWatched));
-		DoubleRewardManager instance2 = Singleton<DoubleRewardManager>.Instance;
-		instance2.OnAdFailed = (Action)Delegate.Remove(instance2.OnAdFailed, new Action(this.AdFailed));
-		this.isWatchingAd = false;
 	}
 
-	private IEnumerator UpdateText(TextMesh target, Func<string> update)
+	private void Disable()
 	{
-		target.text = update();
-		this.Wrap(target);
-		yield return new WaitForSeconds(0.1f);
-		yield break;
+		this.SetRenderers(this.texts, false);
+		this.SetRenderers(this.enabledIcon, false);
+		this.SetRenderers(this.snoutCoins, false);
+		this.SetRenderers(this.disabledIcon, false);
+		this.SetRenderers(this.button, false);
+		for (int i = 0; i < this.colliders.Length; i++)
+		{
+			this.colliders[i].enabled = false;
+		}
+	}
+
+	private void SetRenderers(GameObject target, bool mode)
+	{
+		if (target == null)
+		{
+			return;
+		}
+		Renderer[] componentsInChildren = target.GetComponentsInChildren<Renderer>();
+		for (int i = 0; i < componentsInChildren.Length; i++)
+		{
+			componentsInChildren[i].enabled = mode;
+		}
 	}
 
 	private IEnumerator ShowAnimation()
@@ -361,11 +206,5 @@ public class DoubleRewardButton : WPFMonoBehaviour
 
 	private GameObject snoutCoins;
 
-	private TextDialog videoNotFoundDialog;
-
-	private TextDialog confirmationFailedDialog;
-
 	private LevelComplete levelComplete;
-
-	private bool isWatchingAd;
 }

@@ -11,8 +11,6 @@ public class TextDialog : WPFMonoBehaviour
 
 	private event OnConfirm onConfirm;
 
-	public event OnOpen onShopPageOpened;
-
 	public Func<bool> ShowConfirmEnabled
 	{
 		get
@@ -144,31 +142,7 @@ public class TextDialog : WPFMonoBehaviour
 
 	public void OpenShop()
 	{
-		if (Singleton<IapManager>.IsInstantiated())
-		{
-			Singleton<IapManager>.Instance.OpenShopPage(new Action(this.EnableConfirmButton), "SnoutCoinShop");
-		}
-	}
-
-	public void OpenShopPageAndClose(string shopPage)
-	{
-		if (Singleton<IapManager>.IsInstantiated())
-		{
-			MainMenu mainMenu = UnityEngine.Object.FindAnyObjectByType<MainMenu>();
-			if (string.IsNullOrEmpty(shopPage) && mainMenu != null)
-			{
-				mainMenu.OpenShop();
-			}
-			else
-			{
-				Singleton<IapManager>.Instance.OpenShopPage(null, shopPage);
-			}
-			if (this.onShopPageOpened != null)
-			{
-				this.onShopPageOpened();
-			}
-		}
-		this.Close();
+		NotEnoughCoinsPopup.Show();
 	}
 
 	public void SetOnConfirm(OnConfirm onConfirm)

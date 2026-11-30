@@ -4,10 +4,10 @@ public class CurrencyParticleBurst : WPFMonoBehaviour
 {
 	private void Start()
 	{
-		IapManager.CurrencyType currencyType = this.currencyType;
-		if (currencyType != IapManager.CurrencyType.SnoutCoin)
+		CurrencyType currencyType = this.currencyType;
+		if (currencyType != CurrencyType.SnoutCoin)
 		{
-			if (currencyType == IapManager.CurrencyType.Scrap)
+			if (currencyType == CurrencyType.Scrap)
 			{
 				this.parentButton = ScrapButton.Instance;
 			}
@@ -58,7 +58,7 @@ public class CurrencyParticleBurst : WPFMonoBehaviour
 	}
 
 	[SerializeField]
-	private IapManager.CurrencyType currencyType = IapManager.CurrencyType.SnoutCoin;
+	private CurrencyType currencyType = CurrencyType.SnoutCoin;
 
 	[SerializeField]
 	private int burstAmount = 1;

@@ -27,16 +27,9 @@ public class MainMenu : MonoBehaviour
 		{
 			this.m_settingsPopup.SetActive(false);
 		}
-		if (Singleton<BuildCustomizationLoader>.Instance.IAPEnabled)
+		if (this.m_iapButton != null)
 		{
-			if (GameProgress.GetSandboxUnlocked("S-F"))
-			{
-				this.m_iapButton.SetActive(false);
-			}
-		}
-		else
-		{
-			this.m_iapButton.SetActive(false);
+			this.m_iapButton.SetActive(!GameProgress.GetSandboxUnlocked("S-F"));
 		}
 		AnimatedButton animatedButton = this.cakeRaceButton;
 		animatedButton.OnOpenAnimationEvent = (Action<Spine.Event>)Delegate.Combine(animatedButton.OnOpenAnimationEvent, new Action<Spine.Event>(this.OnCakeRaceUnlockAnimationEvent));
@@ -137,7 +130,7 @@ public class MainMenu : MonoBehaviour
 		}
 		if (this.shopButton)
 		{
-			this.shopButton.SetActive(Singleton<BuildCustomizationLoader>.Instance.IAPEnabled);
+			this.shopButton.SetActive(true);
 		}
 	}
 
@@ -220,22 +213,9 @@ public class MainMenu : MonoBehaviour
 		}
 	}
 
-	public void ConnectShopToRestoreConfirmButton(Shop shop)
-	{
-		if (this.m_confirmationIAPRestoreSettingsButton != null)
-		{
-			this.m_confirmationIAPRestoreSettingsButton.MethodToCall.SetMethod(shop, nameof(Shop.RestorePurchasedItems));
-		}
-	}
-
 	public void OpenSandboxIAP()
 	{
 		Singleton<GameManager>.Instance.LoadSandboxLevelSelectionAndOpenIapMenu();
-	}
-
-	public void OpenUnlockFullVersionIAP()
-	{
-		Singleton<IapManager>.Instance.EnableUnlockFullVersionPurchasePage();
 	}
 
 	public void OpenLevelMenu()
@@ -475,18 +455,15 @@ public class MainMenu : MonoBehaviour
 		{
 			return;
 		}
-        if (Singleton<BuildCustomizationLoader>.Instance.IAPEnabled)
+        if (this.gearButtonAnimation != null && this.gearButtonAnimation.isPlaying)
         {
-            if (this.gearButtonAnimation != null && this.gearButtonAnimation.isPlaying)
-            {
-                return;
-            }
-            this.mainMenuNode.SetActive(false);
-            Singleton<IapManager>.Instance.OpenShopPage(delegate
-            {
-                this.mainMenuNode.SetActive(true);
-            }, null);
+            return;
         }
+        this.mainMenuNode.SetActive(false);
+        Singleton<ShopManager>.Instance.OpenShopPage(delegate
+        {
+            this.mainMenuNode.SetActive(true);
+        }, null);
     }
 
 	public void OpenRovioProductsOverlay()
@@ -511,11 +488,6 @@ public class MainMenu : MonoBehaviour
 
 	public void OpenGamesVideoChannel()
 	{
-	}
-
-	public void RestoreIAP()
-	{
-		Singleton<IapManager>.Instance.RestorePurchasedItems();
 	}
 
 	public void OpenConfirmationPopup()
@@ -552,9 +524,6 @@ public class MainMenu : MonoBehaviour
 	private GameObject m_confirmationPopup;
 
 	[SerializeField]
-	private GameObject m_PromoPopupPrefab;
-
-	[SerializeField]
 	private GameObject m_ShopDialog;
 
 	[SerializeField]
@@ -568,9 +537,6 @@ public class MainMenu : MonoBehaviour
 
 	[SerializeField]
 	private GameObject m_crossPromotionOverlay;
-
-	[SerializeField]
-	private Button m_confirmationIAPRestoreSettingsButton;
 
 	[SerializeField]
 	private Animation gearButtonAnimation;

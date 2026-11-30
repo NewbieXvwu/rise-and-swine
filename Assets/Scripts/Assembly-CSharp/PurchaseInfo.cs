@@ -6,8 +6,8 @@ public class PurchaseInfo : MonoBehaviour
 {
 	private void Start()
 	{
-        Sprite sprite = null;
-        Sprite sprite2 = null;
+		Sprite sprite = null;
+		Sprite sprite2 = null;
 		Transform transform = base.transform.Find("Icon");
 		Transform transform2 = base.transform.Find("Deco");
 		if (transform != null)
@@ -30,18 +30,7 @@ public class PurchaseInfo : MonoBehaviour
 		base.GetComponent<Collider>().enabled = false;
 		this.SetCount(0, this.countTf);
 		this.UpdateParameters();
-		if (this.currencyType == IapManager.CurrencyType.RealMoney)
-		{
-			if (Singleton<IapManager>.IsInstantiated() && Singleton<IapManager>.Instance.PurchaseListInited)
-			{
-				this.UpdatePurchaseCount();
-			}
-			else
-			{
-				IapManager.onProductListParsed += this.UpdatePurchaseCount;
-			}
-		}
-		else if (Singleton<VirtualCatalogManager>.IsInstantiated() && Singleton<VirtualCatalogManager>.Instance.HasCatalog)
+		if (Singleton<VirtualCatalogManager>.IsInstantiated() && Singleton<VirtualCatalogManager>.Instance.HasCatalog)
 		{
 			this.UpdatePurchaseCount();
 		}
@@ -49,18 +38,15 @@ public class PurchaseInfo : MonoBehaviour
 		{
 			VirtualCatalogManager.onVirtualProductListParsed += this.UpdatePurchaseCount;
 		}
-		IapManager.onPurchaseSucceeded += this.OnPurchaseSucceeded;
 	}
 
 	private void OnDestroy()
 	{
-		IapManager.onProductListParsed -= this.UpdatePurchaseCount;
 		VirtualCatalogManager.onVirtualProductListParsed -= this.UpdatePurchaseCount;
 		if (this.offerTimeLocalizer != null)
 		{
 			this.offerTimeLocalizer.Dispose();
 		}
-		IapManager.onPurchaseSucceeded -= this.OnPurchaseSucceeded;
 	}
 
 	private void UpdateParameters()
@@ -68,7 +54,7 @@ public class PurchaseInfo : MonoBehaviour
 		Button component = base.GetComponent<Button>();
 		if (component)
 		{
-			string text = (!this.isSaleItem) ? this.purchaseItem.ToString() : this.saleItem.ToString();
+			string text = this.purchaseItem.ToString();
 			List<MethodCaller.Parameter> parametersForInspector = component.MethodToCall.GetParametersForInspector();
 			int count = parametersForInspector.Count;
 			if (count == 4 && parametersForInspector[3].type != null)
@@ -107,40 +93,9 @@ public class PurchaseInfo : MonoBehaviour
 
 	private void UpdatePurchaseCount()
 	{
-		if (this.currencyType == IapManager.CurrencyType.RealMoney)
+		if (this.IsCoinLootCrate(this.purchaseItem))
 		{
-			if (Singleton<IapManager>.Instance.IsBundleProduct(this.purchaseItem))
-			{
-				if (Singleton<IapManager>.Instance.HasBundleInfo(this.purchaseItem))
-				{
-					using (IEnumerator<IapManager.BundleItem> enumerator = Singleton<IapManager>.Instance.GetBundleInfo(this.purchaseItem).GetEnumerator())
-					{
-						if (enumerator.MoveNext())
-						{
-							IapManager.BundleItem bundleItem = enumerator.Current;
-							this.SetCount(bundleItem.count, this.countTf);
-						}
-					}
-				}
-				else
-				{
-					int num = 0;
-					string[] names = Enum.GetNames(typeof(IapManager.BundleItem.BundleItemType));
-					for (int i = 0; i < names.Length; i++)
-					{
-						num++;
-					}
-					if (num > 0)
-					{
-						this.SetCount(0, this.countTf);
-					}
-				}
-			}
-			else
-			{
-				this.currentCount = Singleton<IapManager>.Instance.GetPurchaseItemTypeCount(this.purchaseItem);
-				this.SetCount(this.currentCount, this.countTf);
-			}
+			this.SetCount(1, this.countTf);
 		}
 		else
 		{
@@ -149,7 +104,7 @@ public class PurchaseInfo : MonoBehaviour
 			{
 				foreach (KeyValuePair<string, string> pair in productRewards)
 				{
-					if (Enum.IsDefined(typeof(IapManager.BundleItem.BundleItemType), pair.Key))
+					if (Enum.IsDefined(typeof(ShopBundleItem.BundleItemType), pair.Key))
 					{
 						this.currentCount = int.Parse(pair.Value);
 						this.SetCount(this.currentCount, this.countTf);
@@ -170,9 +125,14 @@ public class PurchaseInfo : MonoBehaviour
 		this.UpdateParameters();
 	}
 
+	private bool IsCoinLootCrate(ShopProduct type)
+	{
+		return type == ShopProduct.WoodenLootCrate || type == ShopProduct.MetalLootCrate || type == ShopProduct.GoldenLootCrate;
+	}
+
 	private void SetCount(int count, Transform countTrans)
 	{
-		if (count > 0 || this.currencyType != IapManager.CurrencyType.SnoutCoin)
+		if (count > 0 || this.currencyType != CurrencyType.SnoutCoin || this.purchaseItem != ShopProduct.Undefined)
 		{
 			base.GetComponent<Collider>().enabled = this.colliderEnabled;
 			if (countTrans)
@@ -206,88 +166,19 @@ public class PurchaseInfo : MonoBehaviour
 
 	public void Purchase()
 	{
-		EventManager.Send(new IapManager.PurchaseEvent((!this.isSaleItem) ? this.purchaseItem : this.saleItem));
-	}
-
-	private void OnPurchaseSucceeded(IapManager.InAppPurchaseItemType type)
-	{
-		if (!string.IsNullOrEmpty(this.currentSaleKey) && type == this.saleItem)
-		{
-			GameProgress.SetBool(this.currentSaleKey + "_used", true, GameProgress.Location.Local);
-		}
+		EventManager.Send(new ShopManager.PurchaseEvent(this.purchaseItem));
 	}
 
 	public void CheckOnSale()
 	{
-		int num;
-		this.isSaleItem = this.IsSaleOn(this.saleItem.ToString(), out num);
-		if (this.isSaleItem && base.transform.parent != null && base.transform.parent.parent != null)
-		{
-			Transform transform = base.transform.parent.parent.Find("OfferBanner/OfferText");
-			TextMesh textMesh = null;
-			if (transform != null)
-			{
-				textMesh = transform.GetComponent<TextMesh>();
-			}
-			if (textMesh != null)
-			{
-				if (this.offerTimeLocalizer == null)
-				{
-					this.offerTimeLocalizer = new RefreshLocalizer(textMesh);
-				}
-				int days = num / 86400;
-				int hours = num % 86400 / 3600;
-				this.offerTimeLocalizer.Update = delegate()
-				{
-					if (days > 0)
-					{
-						return string.Format("{0}d {1}h", days, hours);
-					}
-					return string.Format("{0}h", hours);
-				};
-				this.offerTimeLocalizer.Refresh();
-			}
-		}
+		this.isSaleItem = false;
 	}
 
-	private bool IsSaleOn(string saleItemKey, out int saleLeft)
-	{
-		GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-		ConfigData config = instance.GetConfig("iap_sale_items");
-		if (!Singleton<IapManager>.Instance.HasProduct(this.saleItem))
-		{
-			saleLeft = -1;
-			return false;
-		}
-		if (config != null)
-		{
-			for (int i = 0; i < config.Keys.Length; i++)
-			{
-				if (config.Keys[i].StartsWith(saleItemKey))
-				{
-					string[] array = config[config.Keys[i]].Split(new char[]
-					{
-						'-'
-					});
-					int saleTimeLeft = Shop.GetSaleTimeLeft(array[0], (array.Length <= 1) ? string.Empty : array[1]);
-					if (saleTimeLeft > 0 && !GameProgress.GetBool(config.Keys[i] + "_used", false, GameProgress.Location.Local, null))
-					{
-						saleLeft = saleTimeLeft;
-						this.currentSaleKey = config.Keys[i];
-						return true;
-					}
-				}
-			}
-		}
-		saleLeft = -1;
-		return false;
-	}
+	public ShopProduct purchaseItem;
 
-	public IapManager.InAppPurchaseItemType purchaseItem;
+	public ShopProduct saleItem;
 
-	public IapManager.InAppPurchaseItemType saleItem;
-
-	public IapManager.CurrencyType currencyType = IapManager.CurrencyType.SnoutCoin;
+	public CurrencyType currencyType = CurrencyType.SnoutCoin;
 
 	public bool doUpdatePrice = true;
 

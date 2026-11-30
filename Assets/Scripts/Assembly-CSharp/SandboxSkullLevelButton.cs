@@ -126,10 +126,10 @@ public class SandboxSkullLevelButton : MonoBehaviour
 					EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(this.DelayedPurchaseSound));
 					dialog.Close();
 				}
-				else if (!requirements() && Singleton<IapManager>.IsInstantiated())
+				else if (!requirements())
 				{
 					dialog.Close();
-					Singleton<IapManager>.Instance.OpenShopPage(new Action(dialog.Open), "SnoutCoinShop");
+					NotEnoughCoinsPopup.Show();
 				}
 				else
 				{

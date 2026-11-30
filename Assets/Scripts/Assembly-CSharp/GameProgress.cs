@@ -152,17 +152,6 @@ public class GameProgress : MonoBehaviour
 		return GameProgress.m_data.GetInt(levelName + "_completed", 0) == 1;
 	}
 
-	[Obsolete("Obsolete in 2.2.0")]
-	public static void SetLevelAdUnlocked(string levelName)
-	{
-		GameProgress.m_data.SetInt(levelName + "_ad_unlocked", 1);
-	}
-
-	public static bool IsLevelAdUnlocked(string levelName)
-	{
-		return GameProgress.m_data.GetInt(levelName + "_ad_unlocked", 0) == 1;
-	}
-
 	public static void SetShowRowUnlockStarEffect(int episodeIndex, int row, bool show)
 	{
 		GameProgress.m_data.SetBool(string.Concat(new object[]
@@ -220,6 +209,42 @@ public class GameProgress : MonoBehaviour
 	public static int GetDoubleRewardStartTime()
 	{
 		return GameProgress.m_data.GetInt("double_reward_start_time", -1);
+	}
+
+	// Cooldowns use the epoch clock so they survive restarting the game.
+	public static bool IsDoubleRewardCooldownActive()
+	{
+		return GameProgress.GetInt("double_reward_cooldown_until", 0, GameProgress.Location.Local, null) > GameProgress.EpochNow();
+	}
+
+	public static void StartDoubleRewardCooldown(int seconds)
+	{
+		GameProgress.SetInt("double_reward_cooldown_until", GameProgress.EpochNow() + seconds, GameProgress.Location.Local);
+	}
+
+	public static bool IsExtraCoinsCooldownActive()
+	{
+		return GameProgress.GetInt("extra_coins_cooldown_until", 0, GameProgress.Location.Local, null) > GameProgress.EpochNow();
+	}
+
+	public static void StartExtraCoinsCooldown(int seconds)
+	{
+		GameProgress.SetInt("extra_coins_cooldown_until", GameProgress.EpochNow() + seconds, GameProgress.Location.Local);
+	}
+
+	public static bool IsFreeCrateCooldownActive()
+	{
+		return GameProgress.GetInt("free_crate_cooldown_until", 0, GameProgress.Location.Local, null) > GameProgress.EpochNow();
+	}
+
+	public static void StartFreeCrateCooldown(int seconds)
+	{
+		GameProgress.SetInt("free_crate_cooldown_until", GameProgress.EpochNow() + seconds, GameProgress.Location.Local);
+	}
+
+	private static int EpochNow()
+	{
+		return Singleton<TimeManager>.IsInstantiated() ? Singleton<TimeManager>.Instance.CurrentEpochTime : 0;
 	}
 
 	public static bool HasCollectedSnoutCoins(string levelName, int challengeNumber)

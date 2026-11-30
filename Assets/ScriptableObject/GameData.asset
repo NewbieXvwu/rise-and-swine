@@ -511,27 +511,21 @@ MonoBehaviour:
   - {fileID: 1781765768777784, guid: 9b210d75cd2868b642970d25d92e11b4, type: 3}
   m_LevelDessertsCount: 3
   m_BonusDessert: {fileID: 1591027680388743, guid: 381fadbda3813d9b4c48be7c658151d6, type: 3}
-  m_unlockLevelAdButtonPrefab: {fileID: 1549310184567236, guid: 17c21ebe7c447b90421df381994abdf6, type: 3}
   m_tooltipPrefab: {fileID: 1288906485218578, guid: b0fdcb87d88e12a040ff1fbce49f2c0c, type: 3}
   m_levelUnlockDialog: {fileID: 1785814559710038, guid: 2c18c19bfcc345834f58f96a170f6b27, type: 3}
   m_sandboxUnlockDialog: {fileID: 1785814559710038, guid: 2c18c19bfcc345834f58f96a170f6b27, type: 3}
   m_specialSandboxUnlockDialog: {fileID: 1257328038602997, guid: d220f36459d300824db831cd6ec3bf03, type: 3}
   m_unlockPartTierDialog: {fileID: 1263385261130674, guid: 0d54bdefb37485ad49f155eb163cb493, type: 3}
   m_genericButtonPrefab: {fileID: 1967091340660273, guid: a7fc2b83a58c369846622911f33223b0, type: 3}
-  m_levelRowUnlockPanel: {fileID: 1569727463997043, guid: 0b4b32b56031598846bc823f84c4ceab, type: 3}
   m_lockedLevelRowPanel: {fileID: 1197596682866703, guid: d7dbdc347d0297bb44a094035c215c27, type: 3}
   m_purchaseProductConfirmDialog: {fileID: 1873255125073817, guid: d0be7fbf69a1549a4be7382751ce2fd4, type: 3}
   m_purchaseLootcrateConfirmDialog: {fileID: 1084050202262943, guid: a4cde84661ce379f4abc78a7a8923724, type: 3}
   m_lpaUnlockDialog: {fileID: 1182842461752706, guid: 3dc10ed4c0b0d78d464714eb7d7fbdee, type: 3}
   m_snoutCoinButtonPrefab: {fileID: 1720684508149834, guid: 76fbaf0f77af58964f4d6c9cfa815561, type: 3}
   m_scrapButtonPrefab: {fileID: 1448214363158081, guid: 7576ed43b197839f46eddb627b44b9e0, type: 3}
-  m_snoutCoinAdRewardDialog: {fileID: 1047543763935860, guid: 1f9826c8b60f27bc45974ff2377497ca, type: 3}
   m_starCountInfoPrefab: {fileID: 1762172456397515, guid: 198a4b6c4eb363ba47322a93c14f197b, type: 3}
   m_roadHogsUnlockDialog: {fileID: 1846790834413770, guid: 002c81fd2b8d56994daa8f7c16aac4ab, type: 3}
-  m_starterPackDialog: {fileID: 1592194271071547, guid: 976e4f40e27f7a9b426fb75656db5cbb, type: 3}
-  m_videoNotFoundDialog: {fileID: 1405850471950867, guid: 955fdf025bec788a42c07d427ff42821, type: 3}
   m_dailyChallengeDialog: {fileID: 1315388795307379, guid: de63c6809b1b13bb4ef0e1695897464e, type: 3}
-  m_confirmationFailedDialog: {fileID: 1269162224458031, guid: 17be117b9fb259b840c74af9983e634f, type: 3}
   m_getMoreScrapDialog: {fileID: 1895585380210406, guid: 50aaf8e4aca98f934304b6f9232caa7b, type: 3}
   m_dailyChallengeData: {fileID: 11400000, guid: 6845cf13c5faea9d4b205f8a1966e8ae, type: 2}
   m_lootCrates:

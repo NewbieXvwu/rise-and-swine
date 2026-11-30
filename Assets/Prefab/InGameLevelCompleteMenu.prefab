@@ -37901,7 +37901,6 @@ GameObject:
   m_Component:
   - component: {fileID: 4618657524469400}
   - component: {fileID: 65509596054696655}
-  - component: {fileID: 114085778945922198}
   m_Layer: 10
   m_Name: UnlockUI
   m_TagString: Untagged
@@ -37945,37 +37944,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 50, y: 30, z: 0}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &114085778945922198
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1847105046500098}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: eb71946a771317a44d57b8c3ae63a382, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  methodToCall:
-    m_targetObject: {fileID: 1763901606698456}
-    m_targetComponent: DoubleRewardButton
-    m_methodToInvoke: UnlockUI
-    m_parameters: []
-  messageTargetObject: {fileID: 0}
-  targetComponent: PausePage
-  methodToInvoke: ReplayLastVideo
-  messageParameter: 
-  eventToSend:
-    m_event:
-      m_eventType: 0
-    m_parameters: []
-  animate: 1
-  mouseOverScale: 1.2
-  activateOnHold: 0
-  activateOnPress: 0
-  soundEffect: {fileID: 82603350665041255, guid: 352aacfd38e39e8d4b98aa5124f05284, type: 3}
-  disableSound: 0
 --- !u!1 &1847406066995954
 GameObject:
   m_ObjectHideFlags: 0
@@ -41163,7 +41131,7 @@ MonoBehaviour:
   methodToCall:
     m_targetObject: {fileID: 1763901606698456}
     m_targetComponent: DoubleRewardButton
-    m_methodToInvoke: WatchDoubleRewardAd
+    m_methodToInvoke: ClaimDoubleReward
     m_parameters: []
   messageTargetObject: {fileID: 0}
   targetComponent: 

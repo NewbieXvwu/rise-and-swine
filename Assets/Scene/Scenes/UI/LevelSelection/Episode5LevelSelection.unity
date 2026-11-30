@@ -12059,8 +12059,6 @@ MonoBehaviour:
   m_leftScroll: {fileID: 165}
   m_rightScroll: {fileID: 122}
   m_comingSoonIcon: {fileID: 1370032635863589, guid: 39fdfaa0e29b53a04cfeb9e18e70d921, type: 3}
-  m_pageContentLimitedOverlay: {fileID: 1976461444898422, guid: 27bd7b3aef764da748a56b5d5b4437dd, type: 3}
-  m_partialPageContentLimitedOverlay: {fileID: 1461481532207320, guid: 855ddfd75d28a7b4426e20fa6ded0368, type: 3}
   m_pageDot: {fileID: 1144029695800158, guid: fd1726f25f339a914a15b0824cd9c59b, type: 3}
   m_starEffect: {fileID: 1474885312742281, guid: d969f285bed604a84bf41a854edc5a14, type: 3}
   m_woodCrate: {fileID: 1472779486218330, guid: b47c42c4cfb792984ce88fc26f4a3462, type: 3}
