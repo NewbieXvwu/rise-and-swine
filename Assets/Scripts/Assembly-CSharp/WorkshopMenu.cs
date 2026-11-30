@@ -690,10 +690,6 @@ public class WorkshopMenu : MonoBehaviour
 			string key = "CraftCount" + basePart.m_partTier.ToString();
 			int @int = GameProgress.GetInt(key, 0, GameProgress.Location.Local, null);
 			GameProgress.SetInt(key, @int + 1, GameProgress.Location.Local);
-			if (Singleton<SocialGameManager>.IsInstantiated() && basePart.m_partTier == BasePart.PartTier.Epic)
-			{
-				Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.CRAFT_PARTS", 100.0);
-			}
 			this.partsCraftedWhileInScreen++;
 			EventManager.Send(new CraftingMachineEvent(WorkshopMenu.CraftingMachineAction.CraftPart, 0));
 		}

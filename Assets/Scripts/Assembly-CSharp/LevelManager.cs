@@ -734,56 +734,6 @@ public sealed class LevelManager : WPFMonoBehaviour
         this.ContraptionRunning.ActivatePartType(data.partType, data.direction);
     }
 
-    public void CheckForLevelStartAchievements()
-    {
-        if (Singleton<SocialGameManager>.IsInstantiated())
-        {
-            Singleton<SocialGameManager>.Instance.TryReportAchievementProgress("grp.COMPLEX_COMPLEX", 100.0, (int limit) => this.ContraptionProto.Parts.Count >= limit);
-            List<BasePart.PartType> pinkParts = new List<BasePart.PartType>();
-            List<BasePart.PartType> boneParts = new List<BasePart.PartType>();
-            List<BasePart.PartType> goldenParts = new List<BasePart.PartType>();
-            List<BasePart.PartType> blackParts = new List<BasePart.PartType>();
-            foreach (BasePart basePart in this.ContraptionProto.Parts)
-            {
-                if (basePart.tags != null && basePart.tags.Count > 0)
-                {
-                    if (!pinkParts.Contains(basePart.m_partType) && basePart.tags.Contains("Pink"))
-                    {
-                        pinkParts.Add(basePart.m_partType);
-                    }
-                    if (!boneParts.Contains(basePart.m_partType) && basePart.tags.Contains("Bone"))
-                    {
-                        boneParts.Add(basePart.m_partType);
-                    }
-                    if (!goldenParts.Contains(basePart.m_partType) && basePart.tags.Contains("Gold"))
-                    {
-                        goldenParts.Add(basePart.m_partType);
-                    }
-                    if (!blackParts.Contains(basePart.m_partType) && basePart.tags.Contains("Black"))
-                    {
-                        blackParts.Add(basePart.m_partType);
-                    }
-                }
-            }
-            if (pinkParts.Count > 0)
-            {
-                Singleton<SocialGameManager>.Instance.TryReportAchievementProgress("grp.PINK_BUILDER", 100.0, (int limit) => pinkParts.Count >= limit);
-            }
-            if (boneParts.Count > 0)
-            {
-                Singleton<SocialGameManager>.Instance.TryReportAchievementProgress("grp.BONE_BUILDER", 100.0, (int limit) => boneParts.Count >= limit);
-            }
-            if (goldenParts.Count > 0)
-            {
-                Singleton<SocialGameManager>.Instance.TryReportAchievementProgress("grp.GOLDEN_BUILDER", 100.0, (int limit) => goldenParts.Count >= limit);
-            }
-            if (blackParts.Count > 0)
-            {
-                Singleton<SocialGameManager>.Instance.TryReportAchievementProgress("grp.BLACK_BUILDER", 100.0, (int limit) => blackParts.Count >= limit);
-            }
-        }
-    }
-
     public void PlaceBuildArea()
     {
         float x = this.m_gameMode.ContraptionProto.FindPig().transform.localPosition.x;
@@ -945,13 +895,6 @@ public sealed class LevelManager : WPFMonoBehaviour
                 value = string.Join(";", array);
             }
             GameProgress.SetString(key, value, GameProgress.Location.Local);
-        }
-        if (Singleton<SocialGameManager>.IsInstantiated() && !LevelManager.isConfectionerReported)
-        {
-            if (Singleton<SocialGameManager>.Instance.TryReportAchievementProgress("grp.CONFECTIONER", 100.0, (int limit) => GameProgress.TotalDessertCount() > limit))
-            {
-                LevelManager.isConfectionerReported = true;
-            }
         }
     }
 
@@ -1742,8 +1685,6 @@ public sealed class LevelManager : WPFMonoBehaviour
     private GameMode m_gameMode;
 
     public bool m_toolboxOpenUponShopActivation;
-
-    private static bool isConfectionerReported;
 
     [Serializable]
     public class CameraLimits

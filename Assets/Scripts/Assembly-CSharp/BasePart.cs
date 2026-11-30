@@ -818,7 +818,6 @@ public class BasePart : WPFMonoBehaviour
 
 	public void HandleJointBreak(float breakForce, bool playEffects = true)
 	{
-		this.CheckForBrokenPartsAchievement();
 		this.contraption.m_jointDetached |= 2;
 		if (playEffects)
 		{
@@ -877,31 +876,6 @@ public class BasePart : WPFMonoBehaviour
 		if (this.m_slidingSound)
 		{
 			this.m_slidingSound.volume = 0f;
-		}
-	}
-
-	public void CheckForBrokenPartsAchievement()
-	{
-		if (Singleton<SocialGameManager>.IsInstantiated() && Singleton<GameManager>.Instance.IsInGame())
-		{
-			int brokenParts = GameProgress.GetInt("Broken_Parts", 0, GameProgress.Location.Local, null) + 1;
-			GameProgress.SetInt("Broken_Parts", brokenParts, GameProgress.Location.Local);
-			Action<List<string>> action = delegate (List<string> achievements)
-			{
-				foreach (string achievementId in achievements)
-				{
-					if (Singleton<SocialGameManager>.Instance.TryReportAchievementProgress(achievementId, 100.0, (int limit) => brokenParts >= limit))
-					{
-						break;
-					}
-				}
-			};
-			action(new List<string>
-			{
-				"grp.VETERAN_WRECKER",
-				"grp.QUALIFIED_WRECKER",
-				"grp.JUNIOR_WRECKER"
-			});
 		}
 	}
 

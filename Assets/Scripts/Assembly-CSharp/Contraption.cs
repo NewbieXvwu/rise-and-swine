@@ -2212,10 +2212,6 @@ public class Contraption : WPFMonoBehaviour
         if (this.m_currentGlue == Glue.Type.None)
         {
             Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.SuperGlueApplied);
-            if (Singleton<SocialGameManager>.IsInstantiated())
-            {
-                Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.INDESTRUCTIBLE", 100.0);
-            }
         }
         this.m_currentGlue = type;
         Glue.ShowSuperGlue(this, type);
@@ -2258,10 +2254,6 @@ public class Contraption : WPFMonoBehaviour
     {
         if (this.m_enginePowerFactor != WPFMonoBehaviour.gameData.m_turboChargePowerFactor)
         {
-            if (Singleton<SocialGameManager>.IsInstantiated())
-            {
-                Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.SUPER_CHARGED", 100.0);
-            }
             Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.TurboChargeApplied);
         }
         this.m_enginePowerFactor = WPFMonoBehaviour.gameData.m_turboChargePowerFactor;

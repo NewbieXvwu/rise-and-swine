@@ -67,10 +67,6 @@ public class GadgetButton : Button
 	protected override void OnActivate()
 	{
 		base.OnActivate();
-		if ((this.m_partType == BasePart.PartType.RedRocket || this.m_partType == BasePart.PartType.Rocket) && Singleton<SocialGameManager>.IsInstantiated())
-		{
-			Singleton<SocialGameManager>.Instance.TryReportAchievementProgress("grp.CRASH_COURSE", 100.0, (int limit) => this.levelManager.ContraptionProto.GetPartCount(this.m_partType) >= limit);
-		}
 		EventManager.Send(new GadgetControlEvent(this.m_partType, this.m_direction));
 	}
 

@@ -86,10 +86,6 @@ public class LightManager : MonoBehaviour
 		component.sharedMaterial = ((!this.nvOn) ? this.maskNormalMaterial : this.maskNVMaterial);
 		this.container.borderMaterial = ((!this.nvOn) ? this.lightBorderNormalMaterial : this.lightBorderNVMaterial);
 		this.UpdateLights(true);
-		if (Singleton<SocialGameManager>.IsInstantiated())
-		{
-			Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.LIGHT_UP_DARKNESS", 100.0);
-		}
 	}
 
 	private void OnGameStateChanged(GameStateChanged newState)

@@ -197,14 +197,6 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 		return null;
 	}
 
-	private void CheckAchievements()
-	{
-		if (Singleton<SocialGameManager>.IsInstantiated())
-		{
-			Singleton<SocialGameManager>.Instance.TryReportAchievementProgress("grp.FEEDER", 100.0, (int limit) => GameProgress.EatenDessertsCount() >= limit);
-		}
-	}
-
 	private FeedingPrize.PrizeType GiveReward(GameObject dessert)
 	{
 		FeedingPrize.PrizeType result = FeedingPrize.PrizeType.None;
@@ -373,10 +365,6 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 						int amount = Singleton<PlayerProgress>.Instance.AddExperience(PlayerProgress.ExperienceType.KingBurp);
 						PlayerProgressBar.Instance.AddParticles(vector, amount, 1.3f, 0f, null);
 					}
-					if (Singleton<SocialGameManager>.IsInstantiated())
-					{
-						Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.KINGS_FAVORITE", 100.0);
-					}
 				}
 				result = feedingPrize2.type;
 			}
@@ -503,7 +491,6 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 		GameProgress.EatDesserts(gameObject.GetComponent<Dessert>().saveId, 1);
 		int num = GameProgress.DessertCount(gameObject.GetComponent<Dessert>().saveId);
 		this.SetButtonCount(widget, num);
-		this.CheckAchievements();
 		this.availableDessertsCount--;
 		base.StartCoroutine(this.PlayChewingAnim(1f));
 		if (num <= 0)

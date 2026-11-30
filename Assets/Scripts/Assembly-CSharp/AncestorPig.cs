@@ -186,7 +186,6 @@ public class AncestorPig : WPFMonoBehaviour
 		base.GetComponent<Collider>().enabled = false;
 		this.disappearEffect.Play();
 		this.isSeen = true;
-		this.CheckForAncestorPigAchievement();
 	}
 
 	public void DestroyChildren()
@@ -257,16 +256,6 @@ public class AncestorPig : WPFMonoBehaviour
 		if (this.childObject)
 		{
 			this.childObject.transform.position = base.transform.position + Vector3.up * -this.childObject.GetComponent<Collider>().bounds.extents.y;
-		}
-	}
-
-	public void CheckForAncestorPigAchievement()
-	{
-		if (Singleton<SocialGameManager>.IsInstantiated() && Singleton<GameManager>.Instance.IsInGame())
-		{
-			int revealedAncestorPigs = GameProgress.GetInt("Revealed_Ancestor_Pigs", 0, GameProgress.Location.Local, null) + 1;
-			GameProgress.SetInt("Revealed_Ancestor_Pigs", revealedAncestorPigs, GameProgress.Location.Local);
-			Singleton<SocialGameManager>.Instance.TryReportAchievementProgress("grp.SOMEONES_THERE", 100.0, (int limit) => revealedAncestorPigs > limit);
 		}
 	}
 

@@ -97,7 +97,6 @@ public abstract class GameMode
             case UIEvent.Type.Play:
                 if (!this.levelManager.ConstructionUI.IsDragging())
                 {
-                    this.levelManager.CheckForLevelStartAchievements();
                     LevelManager.GameState gameState = (this.levelManager.gameState != LevelManager.GameState.Building) ? LevelManager.GameState.Continue : LevelManager.GameState.Running;
                     if (this.levelManager.gameState == LevelManager.GameState.Building)
                     {

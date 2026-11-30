@@ -32,7 +32,6 @@ public class AlienTNT : TNT
 		{
 			WPFMonoBehaviour.effectManager.CreateParticles(this.extraEffect, base.transform.position - Vector3.forward * 4f, true);
 		}
-		base.CheckForTNTAchievement();
 		base.StartCoroutine(this.ShineLight());
 	}
 

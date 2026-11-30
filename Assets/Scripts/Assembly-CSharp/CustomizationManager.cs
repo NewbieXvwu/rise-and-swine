@@ -13,7 +13,6 @@ public class CustomizationManager
         GameProgress.SetBool(part.name, true, GameProgress.Location.Local);
         CustomizationManager.SetPartNew(part, true);
         CustomizationManager.SetPartUsed(part, false);
-        CustomizationManager.CheckUnlockPartAchievements();
         if (CustomizationManager.OnPartUnlocked != null)
         {
             CustomizationManager.OnPartUnlocked(part);
@@ -336,70 +335,6 @@ public class CustomizationManager
     public static int GetLastUsedPartIndex(BasePart.PartType partType)
     {
         return UserSettings.GetInt("LastUsed_" + partType.ToString(), 0);
-    }
-
-    private static void CheckUnlockPartAchievements()
-    {
-        if (!Singleton<SocialGameManager>.IsInstantiated())
-        {
-            return;
-        }
-        bool flag = false;
-        int common = 0;
-        int rare = 0;
-        int epic = 0;
-        List<BasePart> allTierParts = CustomizationManager.GetAllTierParts(BasePart.PartTier.Common, CustomizationManager.PartFlags.None);
-        List<BasePart> allTierParts2 = CustomizationManager.GetAllTierParts(BasePart.PartTier.Rare, CustomizationManager.PartFlags.None);
-        List<BasePart> allTierParts3 = CustomizationManager.GetAllTierParts(BasePart.PartTier.Epic, CustomizationManager.PartFlags.None);
-        foreach (BasePart basePart in allTierParts)
-        {
-            if (CustomizationManager.IsPartUnlocked(basePart))
-            {
-                common++;
-                if (basePart.tags != null && basePart.tags.Contains("Gold"))
-                {
-                    flag = true;
-                }
-            }
-        }
-        foreach (BasePart basePart2 in allTierParts2)
-        {
-            if (CustomizationManager.IsPartUnlocked(basePart2))
-            {
-                rare++;
-                if (basePart2.tags != null && basePart2.tags.Contains("Gold"))
-                {
-                    flag = true;
-                }
-            }
-        }
-        foreach (BasePart basePart3 in allTierParts3)
-        {
-            if (CustomizationManager.IsPartUnlocked(basePart3))
-            {
-                epic++;
-                if (basePart3.tags != null && basePart3.tags.Contains("Gold"))
-                {
-                    flag = true;
-                }
-            }
-        }
-        if (common > 0)
-        {
-            Singleton<SocialGameManager>.Instance.TryReportAchievementProgress("grp.COMMON_COLLECTOR", 100.0, (int limit) => common >= limit);
-        }
-        if (rare > 0)
-        {
-            Singleton<SocialGameManager>.Instance.TryReportAchievementProgress("grp.RARE_COLLECTOR", 100.0, (int limit) => rare >= limit);
-        }
-        if (epic > 0)
-        {
-            Singleton<SocialGameManager>.Instance.TryReportAchievementProgress("grp.EPIC_COLLECTOR", 100.0, (int limit) => epic >= limit);
-        }
-        if (flag)
-        {
-            Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.GET_GOLDEN_PART", 100.0);
-        }
     }
 
     public static Action<BasePart> OnPartUnlocked;

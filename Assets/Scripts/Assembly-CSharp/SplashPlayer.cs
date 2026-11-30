@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using UnityEngine;
 
 public class SplashPlayer : MonoBehaviour
@@ -19,7 +19,8 @@ public class SplashPlayer : MonoBehaviour
 		string arg;
 		if (Singleton<BuildCustomizationLoader>.Instance.IsHDVersion)
 		{
-			// ActiveDeviceFamily is Android, which the old check always matched.
+			// The old platform check always matched Android, so HD builds use
+			// the iPad sequence.
 			arg = "iPad";
 		}
 		else
