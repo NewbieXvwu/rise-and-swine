@@ -51,6 +51,18 @@ run_tests() {
     python3 -I .github/scripts/nunit-summary.py "$results" "$name"
 }
 
+# Test assemblies by where they run: "editor" (includePlatforms is Editor
+# only, Edit Mode) or "player" (Play Mode), from their .asmdef files.
+replay_assembly=RiseAndSwine.PhysicsReplayTests
+test_assemblies() {
+    # shellcheck disable=SC2016 # $kind is a jq variable.
+    find Assets -name '*.asmdef' -print0 | xargs -0 jq -r --arg kind "$1" '
+        select(((.optionalUnityReferences // []) | index("TestAssemblies")) or
+            ((.references // []) | index("UnityEngine.TestRunner")))
+        | select(((.includePlatforms // []) == ["Editor"]) == ($kind == "editor"))
+        | .name' | sort
+}
+
 case "${1:-}" in
     prepare)
         # The Editor with the Android and Web modules is about 26 GB installed
@@ -181,29 +193,34 @@ case "${1:-}" in
             -buildTarget StandaloneLinux64 -quit -executeMethod LinuxPlayerBuild.StageAssetBundles
         ;;
     editmode)
-        run_tests "$(editor_for "$(project_version)")" "$PWD" EditMode EditMode "" -buildTarget StandaloneLinux64
-        ;;
-    playmode)
-        # Every PlayMode test assembly except the physics replays, which need a
-        # fresh Play mode session each (tools/physics-replay/README.md). A
-        # -testFilter cannot leave them out: a regex selects a test when any of
-        # its ancestors (its assembly, its fixture) matches.
-        assemblies="$(find Assets -name '*.asmdef' -print0 | xargs -0 jq -r '
-            select(((.optionalUnityReferences // []) | index("TestAssemblies")) or
-                ((.references // []) | index("UnityEngine.TestRunner")))
-            | select((.includePlatforms // []) | index("Editor") | not)
-            | select(.name != "RiseAndSwine.PhysicsReplayTests") | .name' | sort | paste -sd ';' -)"
-        [[ -n "$assemblies" ]] || { echo "::error::No PlayMode test assemblies besides the physics replays."; exit 1; }
-        echo "PlayMode test assemblies: $assemblies"
-        run_tests "$(editor_for "$(project_version)")" "$PWD" PlayMode PlayMode "" \
+        # Every Edit Mode test assembly except the physics replays, which have
+        # their own step. A -testFilter cannot leave them out: its regex
+        # selects a test when any ancestor (assembly, fixture) matches.
+        assemblies="$(test_assemblies editor | grep -vx "$replay_assembly" | paste -sd ';' -)"
+        [[ -n "$assemblies" ]] || { echo "::error::No Edit Mode test assemblies besides the physics replays."; exit 1; }
+        echo "Edit Mode test assemblies: $assemblies"
+        run_tests "$(editor_for "$(project_version)")" "$PWD" EditMode EditMode "" \
             -assemblyNames "$assemblies" -buildTarget StandaloneLinux64
         ;;
+    playmode)
+        # One Editor run, so one Play session, per Play Mode test assembly, as
+        # in tools/ci/local-unity-check.sh: no assembly sees another's
+        # leftover state.
+        status=0
+        # The list is read on fd 3 so the Editor cannot consume it from stdin.
+        while IFS= read -r assembly <&3; do
+            run_tests "$(editor_for "$(project_version)")" "$PWD" "PlayMode-$assembly" PlayMode "" \
+                -assemblyNames "$assembly" -buildTarget StandaloneLinux64 || status=1
+        done 3< <(test_assemblies player)
+        exit "$status"
+        ;;
     physics-replay)
-        # The strict replay compares against tools/physics-replay/baselines/
-        # <platform>.strict.json, keyed by the Editor's platform and process
-        # architecture (PhysicsReplay.Run), and fails without one. Until a
-        # reviewed linuxeditor-x64 baseline is checked in, record a candidate
-        # with the accepted level selection instead and only report the result.
+        # The strict replay (an Edit Mode test that enters Play mode itself)
+        # compares against tools/physics-replay/baselines/<platform>.strict.json,
+        # keyed by the Editor's platform and process architecture
+        # (PhysicsReplay.cs), and fails without one. Until a reviewed
+        # linuxeditor-x64 baseline is checked in, record a candidate with the
+        # macOS baseline's level selection instead and only report the result.
         baseline=tools/physics-replay/baselines/linuxeditor-x64.strict.json
         recording=false
         if [[ ! -f "$baseline" ]]; then
@@ -214,8 +231,8 @@ case "${1:-}" in
             echo "::warning title=Physics replay::No $baseline yet. Recording a candidate for levels matching $PHYSICS_REPLAY_FILTER instead of comparing; the result does not fail the job."
         fi
         status=0
-        run_tests "$(editor_for "$(project_version)")" "$PWD" PhysicsReplayStrict PlayMode '^PhysicsReplayTests\.Strict$' \
-            -buildTarget StandaloneLinux64 -job-worker-count 0 || status=$?
+        run_tests "$(editor_for "$(project_version)")" "$PWD" PhysicsReplayStrict EditMode '^PhysicsReplayTests\.Strict$' \
+            -assemblyNames "$replay_assembly" -buildTarget StandaloneLinux64 || status=$?
         mkdir -p "$out/physics-replay"
         cp Library/PhysicsReplay/*.json "$out/physics-replay/" 2>/dev/null || true
         if [[ "$recording" == true ]]; then
