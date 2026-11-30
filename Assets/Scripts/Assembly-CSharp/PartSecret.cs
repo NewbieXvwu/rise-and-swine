@@ -1,4 +1,7 @@
 ﻿using UnityEngine;
+using UnityEngine.InputSystem;
+using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 public class PartSecret : MonoBehaviour
 {
@@ -26,18 +29,18 @@ public class PartSecret : MonoBehaviour
 		}
 		Vector3 position = Vector3.zero;
 		bool flag = false;
-		for (int i = 0; i < Input.touchCount; i++)
+		for (int i = 0; i < Touch.activeTouches.Count; i++)
 		{
-			Touch touch = Input.GetTouch(i);
+			Touch touch = Touch.activeTouches[i];
 			if (touch.phase == TouchPhase.Began)
 			{
-				position = touch.position;
+				position = touch.screenPosition;
 				flag = true;
 			}
 		}
-		if (Input.GetMouseButtonDown(0))
+		if (Mouse.current?.leftButton.wasPressedThisFrame == true)
 		{
-			position = Input.mousePosition;
+			position = InputManager.MousePosition;
 			flag = true;
 		}
 		if (!flag)

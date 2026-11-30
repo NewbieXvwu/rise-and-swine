@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 
 public class ConstructionUI : WPFMonoBehaviour
 {
@@ -129,7 +131,7 @@ public class ConstructionUI : WPFMonoBehaviour
 		{
 			return;
 		}
-		Vector3 vector = WPFMonoBehaviour.ScreenToZ0(Input.mousePosition) - base.transform.position;
+		Vector3 vector = WPFMonoBehaviour.ScreenToZ0(InputManager.MousePosition) - base.transform.position;
 		int x = Mathf.RoundToInt(vector.x);
 		int y = Mathf.RoundToInt(vector.y);
 		this.ChangeCoordinatesToSelectBigPart(ref x, ref y);
@@ -335,7 +337,7 @@ public class ConstructionUI : WPFMonoBehaviour
 			}
 		}
 		this.SetButtonPositions();
-		if (Input.touchCount > 1)
+		if (Touch.activeTouches.Count > 1)
 		{
 			this.CancelDrag();
 		}
@@ -1050,7 +1052,8 @@ public class ConstructionUI : WPFMonoBehaviour
 
 	private static bool DeleteModifierHeld()
 	{
-		return Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt) || Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+		var keyboard = Keyboard.current;
+		return keyboard != null && (keyboard.altKey.isPressed || keyboard.ctrlKey.isPressed);
 	}
 
 	private void OnCustomPartListClosed(BasePart.PartType partType = BasePart.PartType.Unknown)

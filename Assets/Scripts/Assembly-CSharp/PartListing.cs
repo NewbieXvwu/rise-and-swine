@@ -867,7 +867,7 @@ public class PartListing : Widget
 			return;
 		}
 		Vector2 scrollDelta = TrackpadInput.ScrollDelta;
-		if (scrollDelta == Vector2.zero || !this.PointerIsTouching(Input.mousePosition))
+		if (scrollDelta == Vector2.zero || !this.PointerIsTouching(InputManager.MousePosition))
 		{
 			return;
 		}

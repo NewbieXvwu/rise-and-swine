@@ -39,10 +39,10 @@ public class Cutscene : MonoBehaviour
 			this.m_position.y = this.m_position.y + newDelta.y;
 			this.m_position.y = Mathf.Clamp(this.m_position.y, min, num2);
 		}
-		else if (Input.GetAxis("Mouse ScrollWheel") != 0f)
+		else if (InputManager.MouseWheelAxis != 0f)
 		{
 			float min2 = Mathf.Min(a, this.m_position.y);
-			this.m_position.y = this.m_position.y + -10f * Input.GetAxis("Mouse ScrollWheel") * 2f;
+			this.m_position.y = this.m_position.y + -10f * InputManager.MouseWheelAxis * 2f;
 			this.m_position.y = Mathf.Clamp(this.m_position.y, min2, num2);
 		}
 		else if (this.m_scrollVelocity.magnitude > 0.01f)

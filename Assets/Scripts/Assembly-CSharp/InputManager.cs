@@ -1,15 +1,31 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
+﻿using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.EnhancedTouch;
+using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 
 public class InputManager : Singleton<InputManager>
 {
         public bool UsesTouchInput { get; set; } // * This value may change at any time
 
+	// Game code uses bottom-left screen pixels, including when the panel converts to UI coordinates.
+	public static Vector3 MousePosition => Mouse.current?.position.ReadValue() ?? Vector2.zero;
+
+	public static Vector2 MouseScroll => Mouse.current?.scroll.ReadValue() ?? Vector2.zero;
+
+	public static float MouseWheelAxis => MouseScroll.y * TrackpadInput.LineToWheelAxis;
+
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+	private static void EnableTouchInput()
+	{
+		if (!EnhancedTouchSupport.enabled)
+		{
+			EnhancedTouchSupport.Enable();
+		}
+	}
+
 #if !UNITY_WEBGL
 	private void Awake()
 	{
-		Input.simulateMouseWithTouches = false;
 		RuntimePlatform runtimePlatform = Application.platform;
 		this.UsesTouchInput = runtimePlatform == RuntimePlatform.IPhonePlayer || runtimePlatform == RuntimePlatform.Android; // * This is just a default value
 		base.SetAsPersistant();
@@ -19,7 +35,7 @@ public class InputManager : Singleton<InputManager>
 	{
 		bool usesTouch = this.UsesTouchInput;
 
-		if (!usesTouch && Input.touchCount != 0)
+		if (!usesTouch && Touch.activeTouches.Count != 0)
 		{
 			this.UsesTouchInput = true;
 		}
@@ -31,8 +47,8 @@ public class InputManager : Singleton<InputManager>
 
 	private static bool CheckMouse()
 	{
-		if (!Input.mousePresent) return false;
-		return Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2);
+		var mouse = Mouse.current;
+		return mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame || mouse.middleButton.wasPressedThisFrame);
 	}
 #endif
 }

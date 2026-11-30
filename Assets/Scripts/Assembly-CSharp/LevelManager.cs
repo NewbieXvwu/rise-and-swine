@@ -2,6 +2,8 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 
 public sealed class LevelManager : WPFMonoBehaviour
 {
@@ -1162,7 +1164,7 @@ public sealed class LevelManager : WPFMonoBehaviour
     private void UpdatePreview()
     {
         this.m_previewTime += Time.deltaTime * this.m_previewSpeed;
-        bool flag = Input.touchCount > 0 || Input.GetMouseButtonDown(0);
+        bool flag = Touch.activeTouches.Count > 0 || Mouse.current?.leftButton.wasPressedThisFrame == true;
         if (this.m_previewTime > this.m_previewWaitTime || flag)
         {
             this.SetGameState(LevelManager.GameState.PreviewMoving);
