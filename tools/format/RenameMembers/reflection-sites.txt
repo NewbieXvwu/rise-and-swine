@@ -33,7 +33,6 @@ RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEve
 RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
 AuthoredAnimationAssetTests.ConverterDoesNotExposeABatchSingleAssetEntry()	converter.GetMethods()	test: checks that two method names (string constants) are absent
 AppConfigTests.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
-AudioOutputTests.Method(string,object[])	AudioOutputType.GetMethods()	test: AudioOutput method names are string constants at the callers
 BuildConfigurationTests.Read(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
 CakeRaceReplayTests.Call(string,params object[])	SupportType.GetMethod(method)	test: TestSupport method names are string constants at the callers
 LevelDataNameTests.AliasesAreNotShadowedOrAmbiguous()	type.GetFields()	test: [LevelDataName] aliases against reflection; names from the attributes
