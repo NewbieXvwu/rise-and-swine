@@ -8,109 +8,109 @@ public class Shop : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		this.pageScroller = base.GetComponent<PageScroller>();
-		this.pageScroller.PageCount = this.m_pages.Length;
-		this.pageScroller.OnPageChanged += this.OnPageChanged;
-		this.m_currentPage = 0;
-		this.pageScroller.SetPage(this.m_currentPage);
-		if (this.m_currentPage == 0)
+		pageScroller = base.GetComponent<PageScroller>();
+		pageScroller.PageCount = m_pages.Length;
+		pageScroller.OnPageChanged += OnPageChanged;
+		m_currentPage = 0;
+		pageScroller.SetPage(m_currentPage);
+		if (m_currentPage == 0)
 		{
-			this.OnPageChanged(-1, this.m_currentPage);
+			OnPageChanged(-1, m_currentPage);
 		}
-		this.m_BestValueRibbon.SetActive(false);
-		this.m_MostPopularRibbon.SetActive(false);
-		EventManager.Connect(new EventManager.OnEvent<ShopManager.PurchaseEvent>(this.OnPurchaseItem));
+		m_BestValueRibbon.SetActive(false);
+		m_MostPopularRibbon.SetActive(false);
+		EventManager.Connect(new EventManager.OnEvent<ShopManager.PurchaseEvent>(OnPurchaseItem));
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<ShopManager.PurchaseEvent>(this.OnPurchaseItem));
-		if (this.subscribedToPurchaseEvents)
+		EventManager.Disconnect(new EventManager.OnEvent<ShopManager.PurchaseEvent>(OnPurchaseItem));
+		if (subscribedToPurchaseEvents)
 		{
-			ShopManager.onPurchaseSucceeded -= this.OnPurchaseSucceeded;
-			ShopManager.onPurchaseSucceeded -= this.UnlockScreen;
-			ShopManager.onPurchaseFailed -= this.UnlockScreen;
-			this.subscribedToPurchaseEvents = false;
+			ShopManager.onPurchaseSucceeded -= OnPurchaseSucceeded;
+			ShopManager.onPurchaseSucceeded -= UnlockScreen;
+			ShopManager.onPurchaseFailed -= UnlockScreen;
+			subscribedToPurchaseEvents = false;
 		}
-		if (this.m_LockOverlay != null)
+		if (m_LockOverlay != null)
 		{
-			UnityEngine.Object.Destroy(this.m_LockOverlay);
+			UnityEngine.Object.Destroy(m_LockOverlay);
 		}
 	}
 
 	private void Start()
 	{
-		this.isStarted = true;
-		this.LayoutItems();
-		this.UpdateAllData();
+		isStarted = true;
+		LayoutItems();
+		UpdateAllData();
 	}
 
 	private void OnEnable()
 	{
-		if (this.isStarted)
+		if (isStarted)
 		{
-			this.UpdateAllData();
+			UpdateAllData();
 		}
-		if (!this.subscribedToPurchaseEvents)
+		if (!subscribedToPurchaseEvents)
 		{
-			ShopManager.onPurchaseSucceeded += this.OnPurchaseSucceeded;
-			ShopManager.onPurchaseSucceeded += this.UnlockScreen;
-			ShopManager.onPurchaseFailed += this.UnlockScreen;
-			this.subscribedToPurchaseEvents = true;
+			ShopManager.onPurchaseSucceeded += OnPurchaseSucceeded;
+			ShopManager.onPurchaseSucceeded += UnlockScreen;
+			ShopManager.onPurchaseFailed += UnlockScreen;
+			subscribedToPurchaseEvents = true;
 		}
-		KeyListener.keyReleased += this.HandleKeyReleased;
+		KeyListener.keyReleased += HandleKeyReleased;
 		Singleton<KeyListener>.Instance.GrabFocus(this);
-		this.UpdateLowerButtons(GameProgress.GetInt("LastShopPage", 0, GameProgress.Location.Local, null));
-		this.UpdateBestPrices();
+		UpdateLowerButtons(GameProgress.GetInt("LastShopPage", 0, GameProgress.Location.Local, null));
+		UpdateBestPrices();
 	}
 
 	private void LockScreen()
 	{
-		this.m_LockOverlay.transform.parent = base.transform.parent;
-		this.m_LockOverlay.SetActive(true);
+		m_LockOverlay.transform.parent = base.transform.parent;
+		m_LockOverlay.SetActive(true);
 		EventManager.Send(new UIEvent(UIEvent.Type.ShopLockedScreen));
 	}
 
 	public void UnlockScreen(ShopProduct type = ShopProduct.Undefined)
 	{
-		this.m_LockOverlay.SetActive(false);
+		m_LockOverlay.SetActive(false);
 		EventManager.Send(new UIEvent(UIEvent.Type.ShopUnlockedScreen));
 	}
 
 	private void UpdateAllData()
 	{
-		if (!this.isProductListHandlerAttached)
+		if (!isProductListHandlerAttached)
 		{
-			VirtualCatalogManager.onVirtualProductListParsed += this.OnVirtualProductListParsed;
-			this.isProductListHandlerAttached = true;
+			VirtualCatalogManager.onVirtualProductListParsed += OnVirtualProductListParsed;
+			isProductListHandlerAttached = true;
 		}
-		this.UpdatePrices(CurrencyType.SnoutCoin, true);
-		this.UpdatePurchasedCounters();
+		UpdatePrices(CurrencyType.SnoutCoin, true);
+		UpdatePurchasedCounters();
 	}
 
 	private void HandleKeyReleased(KeyCode keyCode)
 	{
-		if (keyCode == KeyCode.Escape && !this.m_LockOverlay.activeSelf)
+		if (keyCode == KeyCode.Escape && !m_LockOverlay.activeSelf)
 		{
-			this.Close();
+			Close();
 		}
 	}
 
 	private void OnDisable()
 	{
-		if (this.isProductListHandlerAttached)
+		if (isProductListHandlerAttached)
 		{
-			VirtualCatalogManager.onVirtualProductListParsed -= this.OnVirtualProductListParsed;
-			this.isProductListHandlerAttached = false;
+			VirtualCatalogManager.onVirtualProductListParsed -= OnVirtualProductListParsed;
+			isProductListHandlerAttached = false;
 		}
-		if (this.subscribedToPurchaseEvents)
+		if (subscribedToPurchaseEvents)
 		{
-			ShopManager.onPurchaseSucceeded -= this.OnPurchaseSucceeded;
-			ShopManager.onPurchaseSucceeded -= this.UnlockScreen;
-			ShopManager.onPurchaseFailed -= this.UnlockScreen;
-			this.subscribedToPurchaseEvents = false;
+			ShopManager.onPurchaseSucceeded -= OnPurchaseSucceeded;
+			ShopManager.onPurchaseSucceeded -= UnlockScreen;
+			ShopManager.onPurchaseFailed -= UnlockScreen;
+			subscribedToPurchaseEvents = false;
 		}
-		KeyListener.keyReleased -= this.HandleKeyReleased;
+		KeyListener.keyReleased -= HandleKeyReleased;
 		if (Singleton<KeyListener>.IsInstantiated())
 		{
 			Singleton<KeyListener>.Instance.ReleaseFocus(this);
@@ -119,8 +119,8 @@ public class Shop : WPFMonoBehaviour
 
 	private void OnVirtualProductListParsed()
 	{
-		this.UpdatePrices(CurrencyType.SnoutCoin, false);
-		this.UpdatePurchasedCounters();
+		UpdatePrices(CurrencyType.SnoutCoin, false);
+		UpdatePurchasedCounters();
 	}
 
 	private void UpdateBestPrices()
@@ -163,8 +163,8 @@ public class Shop : WPFMonoBehaviour
 				}
 			}
 		}
-		this.m_ribbons = list.ToArray();
-		this.UpdateRibbons();
+		m_ribbons = list.ToArray();
+		UpdateRibbons();
 	}
 
 	public string GetFormattedPrice(ShopProduct purchaseType)
@@ -188,7 +188,7 @@ public class Shop : WPFMonoBehaviour
 		{
 			if (updateAll || componentsInChildren[i].currencyType == updateType)
 			{
-				this.SetPriceIndicator(componentsInChildren[i], this.GetFormattedPrice(componentsInChildren[i].purchaseItem));
+				SetPriceIndicator(componentsInChildren[i], GetFormattedPrice(componentsInChildren[i].purchaseItem));
 			}
 		}
 	}
@@ -207,7 +207,7 @@ public class Shop : WPFMonoBehaviour
 			sale.gameObject.SetActive(false);
 		}
 		Vector3 offset = -Vector3.right * price.transform.localPosition.x;
-		Transform purchased = price.FindChildOrInstantiate("PurchasedIndicator", this.m_purchasedIndicator, price.transform.position + offset, price.transform.rotation);
+		Transform purchased = price.FindChildOrInstantiate("PurchasedIndicator", m_purchasedIndicator, price.transform.position + offset, price.transform.rotation);
 		Transform hideIfPurchased = infoData.transform.Find("HideIfPurchased");
 		Renderer infoRenderer = infoData.GetComponent<Renderer>();
 		if (infoRenderer != null)
@@ -280,15 +280,15 @@ public class Shop : WPFMonoBehaviour
 	public void ChangeShopPage(string pageName, bool immediatly = false)
 	{
 		bool flag = pageName.Equals("PowerUps");
-		bool flag2 = this.IsPowerUpPage(pageName);
-		bool flag3 = this.IsPowerUpPage(this.m_pages[this.m_currentPage].name);
+		bool flag2 = IsPowerUpPage(pageName);
+		bool flag3 = IsPowerUpPage(m_pages[m_currentPage].name);
 		if ((flag2 || flag) && flag && !flag3)
 		{
 			pageName = "SuperGlue";
 		}
-		for (int i = 0; i < this.m_pages.Length; i++)
+		for (int i = 0; i < m_pages.Length; i++)
 		{
-			if (this.m_pages[i].name == pageName)
+			if (m_pages[i].name == pageName)
 			{
 				if (immediatly)
 				{
@@ -298,7 +298,7 @@ public class Shop : WPFMonoBehaviour
 				{
 					base.GetComponent<PageScroller>().ScrollToPage(i);
 				}
-				this.UpdateLowerButtons(i);
+				UpdateLowerButtons(i);
 				break;
 			}
 		}
@@ -306,24 +306,24 @@ public class Shop : WPFMonoBehaviour
 
 	private void UpdateLowerButtons(int page)
 	{
-		this.m_currentPage = page;
+		m_currentPage = page;
 	}
 
 	private void UpdateRibbons()
 	{
-		if (this.m_ribbons == null || this.m_ribbons.Length <= 0)
+		if (m_ribbons == null || m_ribbons.Length <= 0)
 		{
 			return;
 		}
-		for (int i = 0; i < this.m_ribbons.Length; i++)
+		for (int i = 0; i < m_ribbons.Length; i++)
 		{
-			this.m_ribbons[i].ribbon = this.AddRibbon(this.m_ribbons[i]);
+			m_ribbons[i].ribbon = AddRibbon(m_ribbons[i]);
 		}
 	}
 
 	private GameObject AddRibbon(ShopRibbon ribbon)
 	{
-		Transform transform = this.m_ShopItems.transform.Find("Pages/" + ribbon.itemId);
+		Transform transform = m_ShopItems.transform.Find("Pages/" + ribbon.itemId);
 		if (!transform || !transform.gameObject.activeInHierarchy)
 		{
 			return null;
@@ -336,13 +336,13 @@ public class Shop : WPFMonoBehaviour
 			if (ribbonType == ShopRibbon.Ribbon.MostPopular)
 			{
 				text = "MostPopularRibbon";
-				original = this.m_MostPopularRibbon;
+				original = m_MostPopularRibbon;
 			}
 		}
 		else
 		{
 			text = "BestValueRibbon";
-			original = this.m_BestValueRibbon;
+			original = m_BestValueRibbon;
 		}
 		if (string.IsNullOrEmpty(text))
 		{
@@ -368,11 +368,11 @@ public class Shop : WPFMonoBehaviour
 
 	public void UpdatePurchasedCounters()
 	{
-		if (this.m_ShopToolBar == null)
+		if (m_ShopToolBar == null)
 		{
 			return;
 		}
-		Transform transform = this.m_ShopToolBar.transform.Find("Pages");
+		Transform transform = m_ShopToolBar.transform.Find("Pages");
 		int num = transform.childCount;
 		while (--num >= 0)
 		{
@@ -407,48 +407,48 @@ public class Shop : WPFMonoBehaviour
 	private void LayoutItems()
 	{
 		float num = 2f * WPFMonoBehaviour.hudCamera.orthographicSize * (float)Screen.width / (float)Screen.height;
-		for (int i = 0; i < this.m_pages.Length; i++)
+		for (int i = 0; i < m_pages.Length; i++)
 		{
-			Vector3 localPosition = this.m_pages[i].transform.localPosition;
+			Vector3 localPosition = m_pages[i].transform.localPosition;
 			localPosition.x = (float)i * num;
-			this.m_pages[i].transform.localPosition = localPosition;
-			this.m_pages[i].SetActive(true);
+			m_pages[i].transform.localPosition = localPosition;
+			m_pages[i].SetActive(true);
 		}
 	}
 
 	private void OnPageChanged(int oldPage, int newPage)
 	{
-		Transform transform = this.m_ShopToolBar.transform.Find("Pages");
+		Transform transform = m_ShopToolBar.transform.Find("Pages");
 		if (oldPage >= 0)
 		{
 			Transform child = transform.GetChild(oldPage);
 			Vector3 localPosition = child.localPosition;
 			localPosition.y = 0f;
-			base.StartCoroutine(this.MoveTo(child, child.localPosition, localPosition));
+			base.StartCoroutine(MoveTo(child, child.localPosition, localPosition));
 		}
 		if (newPage >= 0)
 		{
 			Transform child2 = transform.GetChild(newPage);
 			Vector3 localPosition2 = child2.localPosition;
 			localPosition2.y = 0.4f;
-			base.StartCoroutine(this.MoveTo(child2, child2.localPosition, localPosition2));
+			base.StartCoroutine(MoveTo(child2, child2.localPosition, localPosition2));
 		}
-		this.UpdateLowerButtons(newPage);
+		UpdateLowerButtons(newPage);
 	}
 
 	private void OnPurchaseSucceeded(ShopProduct type)
 	{
-		this.UpdatePurchasedCounters();
+		UpdatePurchasedCounters();
 		if (base.gameObject.activeInHierarchy)
 		{
-			base.StartCoroutine(this.WaitAndUpdate());
+			base.StartCoroutine(WaitAndUpdate());
 		}
 	}
 
 	private IEnumerator WaitAndUpdate()
 	{
 		yield return null;
-		this.UpdatePrices(CurrencyType.SnoutCoin, false);
+		UpdatePrices(CurrencyType.SnoutCoin, false);
 		yield break;
 	}
 
@@ -456,27 +456,27 @@ public class Shop : WPFMonoBehaviour
 	{
 		if (Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
 		{
-			this.Close();
+			Close();
 			return;
 		}
 		Singleton<ShopManager>.Instance.UpdatePosition();
 		if (onClose != null)
 		{
-			this.m_onClose = (Action)Delegate.Combine(this.m_onClose, onClose);
+			m_onClose = (Action)Delegate.Combine(m_onClose, onClose);
 		}
 		if (!base.gameObject.activeSelf)
 		{
 			EventManager.Send(new UIEvent(UIEvent.Type.OpenIapMenu));
 			base.gameObject.SetActive(true);
 		}
-		this.LayoutItems();
+		LayoutItems();
 		if (!string.IsNullOrEmpty(pageName))
 		{
-			this.ChangeShopPage(pageName, true);
+			ChangeShopPage(pageName, true);
 		}
 		else
 		{
-			this.ChangeShopPage("LootCrates", true);
+			ChangeShopPage("LootCrates", true);
 		}
 	}
 
@@ -487,11 +487,11 @@ public class Shop : WPFMonoBehaviour
 			EventManager.Send(new UIEvent(UIEvent.Type.CloseIapMenu));
 			base.gameObject.SetActive(false);
 		}
-		if (this.m_onClose != null)
+		if (m_onClose != null)
 		{
-			this.m_onClose();
+			m_onClose();
 		}
-		this.m_onClose = null;
+		m_onClose = null;
 	}
 
 	public void ConfirmSinglePurchase(string inAppPurchaseItemTypeAsString, string spriteID, string effectID, int itemCount, Action onClose)
@@ -500,9 +500,9 @@ public class Shop : WPFMonoBehaviour
 		{
 			ShopProduct inAppPurchaseItemType = (ShopProduct)Enum.Parse(typeof(ShopProduct), inAppPurchaseItemTypeAsString);
 			int price = Singleton<VirtualCatalogManager>.Instance.GetProductPrice(inAppPurchaseItemType);
-			string itemKey = this.ItemLocalizationKey(inAppPurchaseItemType);
+			string itemKey = ItemLocalizationKey(inAppPurchaseItemType);
 			string productLocalizationKey = Singleton<VirtualCatalogManager>.Instance.GetProductLocalizationKey(inAppPurchaseItemType);
-			this.ShowConfirmationPopup(Singleton<GameManager>.Instance.gameData.m_purchaseProductConfirmDialog, inAppPurchaseItemTypeAsString, spriteID, effectID, itemKey, productLocalizationKey, price, itemCount, () => GameProgress.SnoutCoinCount() >= price, onClose);
+			ShowConfirmationPopup(Singleton<GameManager>.Instance.gameData.m_purchaseProductConfirmDialog, inAppPurchaseItemTypeAsString, spriteID, effectID, itemKey, productLocalizationKey, price, itemCount, () => GameProgress.SnoutCoinCount() >= price, onClose);
 		}
 	}
 
@@ -512,9 +512,9 @@ public class Shop : WPFMonoBehaviour
 		{
 			ShopProduct inAppPurchaseItemType = (ShopProduct)Enum.Parse(typeof(ShopProduct), inAppPurchaseItemTypeAsString);
 			int price = Singleton<VirtualCatalogManager>.Instance.GetProductPrice(inAppPurchaseItemType);
-			string itemKey = this.ItemLocalizationKey(inAppPurchaseItemType);
+			string itemKey = ItemLocalizationKey(inAppPurchaseItemType);
 			string productLocalizationKey = Singleton<VirtualCatalogManager>.Instance.GetProductLocalizationKey(inAppPurchaseItemType);
-			this.ShowConfirmationPopup(Singleton<GameManager>.Instance.gameData.m_purchaseProductConfirmDialog, inAppPurchaseItemTypeAsString, spriteID, effectID, itemKey, productLocalizationKey, price, itemCount, () => GameProgress.SnoutCoinCount() >= price, null);
+			ShowConfirmationPopup(Singleton<GameManager>.Instance.gameData.m_purchaseProductConfirmDialog, inAppPurchaseItemTypeAsString, spriteID, effectID, itemKey, productLocalizationKey, price, itemCount, () => GameProgress.SnoutCoinCount() >= price, null);
 		}
 	}
 
@@ -524,9 +524,9 @@ public class Shop : WPFMonoBehaviour
 		{
 			ShopProduct inAppPurchaseItemType = (ShopProduct)Enum.Parse(typeof(ShopProduct), inAppPurchaseItemTypeAsString);
 			int price = Singleton<VirtualCatalogManager>.Instance.GetProductPrice(inAppPurchaseItemType);
-			string itemKey = this.ItemLocalizationKey(inAppPurchaseItemType);
+			string itemKey = ItemLocalizationKey(inAppPurchaseItemType);
 			string productLocalizationKey = Singleton<VirtualCatalogManager>.Instance.GetProductLocalizationKey(inAppPurchaseItemType);
-			this.ShowConfirmationPopup(Singleton<GameManager>.Instance.gameData.m_purchaseLootcrateConfirmDialog, inAppPurchaseItemTypeAsString, string.Empty, string.Empty, itemKey, productLocalizationKey, price, 0, () => GameProgress.SnoutCoinCount() >= price, null);
+			ShowConfirmationPopup(Singleton<GameManager>.Instance.gameData.m_purchaseLootcrateConfirmDialog, inAppPurchaseItemTypeAsString, string.Empty, string.Empty, itemKey, productLocalizationKey, price, 0, () => GameProgress.SnoutCoinCount() >= price, null);
 		}
 	}
 
@@ -590,71 +590,71 @@ public class Shop : WPFMonoBehaviour
 
 	private void ShowConfirmationPopup(GameObject dialogPrefab, string inAppPurchaseItemTypeAsString, string spriteID, string effectID, string itemKey, string descriptionKey, int cost, int itemCount, Func<bool> requirements, Action onClose = null)
 	{
-		if (dialogPrefab != null && this.confirmDialog == null)
+		if (dialogPrefab != null && confirmDialog == null)
 		{
 			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(dialogPrefab);
 			gameObject.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 5f;
-			this.confirmDialog = gameObject.GetComponent<PurchaseProductConfirmDialog>();
-			this.confirmDialog.Close();
+			confirmDialog = gameObject.GetComponent<PurchaseProductConfirmDialog>();
+			confirmDialog.Close();
 		}
-		if (this.confirmDialog != null)
+		if (confirmDialog != null)
 		{
-			this.confirmDialog.ItemCount = itemCount;
-			this.confirmDialog.ItemSpriteID = spriteID;
-			this.confirmDialog.EffectSpriteID = effectID;
-			this.confirmDialog.Cost = cost;
-			this.confirmDialog.ShowConfirmEnabled = null;
-			this.confirmDialog.ItemLocalizationKey = itemKey;
-			this.confirmDialog.ItemDescriptionKey = descriptionKey;
-			this.confirmDialog.Open();
+			confirmDialog.ItemCount = itemCount;
+			confirmDialog.ItemSpriteID = spriteID;
+			confirmDialog.EffectSpriteID = effectID;
+			confirmDialog.Cost = cost;
+			confirmDialog.ShowConfirmEnabled = null;
+			confirmDialog.ItemLocalizationKey = itemKey;
+			confirmDialog.ItemDescriptionKey = descriptionKey;
+			confirmDialog.Open();
 			bool shopWasOpen = base.gameObject.activeSelf;
-			this.confirmDialog.SetOnConfirm(delegate
+			confirmDialog.SetOnConfirm(delegate
 			{
 				if (requirements())
 				{
-					this.PurchaseItem(inAppPurchaseItemTypeAsString);
+					PurchaseItem(inAppPurchaseItemTypeAsString);
 				}
 				else
 				{
 					if (shopWasOpen)
 					{
-						this.gameObject.SetActive(true);
+						gameObject.SetActive(true);
 					}
-					this.confirmDialog.Close();
+					confirmDialog.Close();
 					NotEnoughCoinsPopup.Show();
 				}
 			});
-			this.confirmDialog.onClose += delegate ()
+			confirmDialog.onClose += delegate ()
 			{
 				if (onClose != null)
 				{
 					onClose();
 				}
-				UnityEngine.Object.Destroy(this.confirmDialog.gameObject);
+				UnityEngine.Object.Destroy(confirmDialog.gameObject);
 			};
 		}
 	}
 
 	private void OnPurchaseItem(ShopManager.PurchaseEvent data)
 	{
-		this.PurchaseItem(data.itemType.ToString());
+		PurchaseItem(data.itemType.ToString());
 	}
 
 	public void PurchaseItem(string inAppPurchaseItemTypeAsString)
 	{
-		if (!this.subscribedToPurchaseEvents)
+		if (!subscribedToPurchaseEvents)
 		{
-			ShopManager.onPurchaseSucceeded += this.OnPurchaseSucceeded;
-			ShopManager.onPurchaseSucceeded += this.UnlockScreen;
-			ShopManager.onPurchaseFailed += this.UnlockScreen;
-			this.subscribedToPurchaseEvents = true;
+			ShopManager.onPurchaseSucceeded += OnPurchaseSucceeded;
+			ShopManager.onPurchaseSucceeded += UnlockScreen;
+			ShopManager.onPurchaseFailed += UnlockScreen;
+			subscribedToPurchaseEvents = true;
 		}
 		if (!Enum.IsDefined(typeof(ShopProduct), inAppPurchaseItemTypeAsString))
 		{
 			return;
 		}
 		ShopProduct purchaseId = (ShopProduct)Enum.Parse(typeof(ShopProduct), inAppPurchaseItemTypeAsString);
-		if (string.IsNullOrEmpty(this.GetFormattedPrice(purchaseId)))
+		if (string.IsNullOrEmpty(GetFormattedPrice(purchaseId)))
 		{
 			UnityEngine.Debug.LogError("[Shop] No snout coin price for " + purchaseId);
 			return;
@@ -666,7 +666,7 @@ public class Shop : WPFMonoBehaviour
 			NotEnoughCoinsPopup.Show();
 			return;
 		}
-		this.LockScreen();
+		LockScreen();
 		Singleton<ShopManager>.Instance.PurchaseItem(purchaseId);
 	}
 

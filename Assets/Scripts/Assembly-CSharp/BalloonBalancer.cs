@@ -4,16 +4,16 @@ public class BalloonBalancer : MonoBehaviour
 {
 	private void Update()
 	{
-		if (this.m_joint)
+		if (m_joint)
 		{
-			this.m_joint.connectedAnchor = base.transform.position;
+			m_joint.connectedAnchor = base.transform.position;
 		}
 	}
 
 	public void AddBalloon()
 	{
-		this.m_balloonCount++;
-		if (!this.m_joint)
+		m_balloonCount++;
+		if (!m_joint)
 		{
 			ConfigurableJoint configurableJoint = base.gameObject.AddJoint<ConfigurableJoint>();
 			configurableJoint.configuredInWorldSpace = false;
@@ -30,27 +30,27 @@ public class BalloonBalancer : MonoBehaviour
 			angularXLimitSpring.spring = 100f;
 			configurableJoint.angularXLimitSpring = angularXLimitSpring;
 			configurableJoint.enablePreprocessing = false;
-			this.m_joint = configurableJoint;
+			m_joint = configurableJoint;
 		}
 	}
 
 	public void RemoveBalloon()
 	{
-		this.m_balloonCount--;
-		if (this.m_joint && this.m_balloonCount == 0)
+		m_balloonCount--;
+		if (m_joint && m_balloonCount == 0)
 		{
-			UnityEngine.Object.Destroy(this.m_joint);
-			this.m_joint = null;
+			UnityEngine.Object.Destroy(m_joint);
+			m_joint = null;
 		}
 	}
 
 	public void Configure(float powerFactor)
 	{
-		if (this.m_joint)
+		if (m_joint)
 		{
-			SoftJointLimitSpring angularXLimitSpring = this.m_joint.angularXLimitSpring;
-			angularXLimitSpring.spring = (float)this.m_balloonCount * 20f * powerFactor;
-			this.m_joint.angularXLimitSpring = angularXLimitSpring;
+			SoftJointLimitSpring angularXLimitSpring = m_joint.angularXLimitSpring;
+			angularXLimitSpring.spring = (float)m_balloonCount * 20f * powerFactor;
+			m_joint.angularXLimitSpring = angularXLimitSpring;
 		}
 	}
 

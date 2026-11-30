@@ -7,7 +7,7 @@ public class CustomSpritePanel : MonoBehaviour
 	{
 		get
 		{
-			return Mathf.Clamp(this.width, 3f, 100f) - 1f;
+			return Mathf.Clamp(width, 3f, 100f) - 1f;
 		}
 	}
 
@@ -15,7 +15,7 @@ public class CustomSpritePanel : MonoBehaviour
 	{
 		get
 		{
-			return Mathf.Clamp(this.height, 3f, 100f) - 1f;
+			return Mathf.Clamp(height, 3f, 100f) - 1f;
 		}
 	}
 
@@ -23,7 +23,7 @@ public class CustomSpritePanel : MonoBehaviour
 	{
 		get
 		{
-			return this.Width * 0.5f;
+			return Width * 0.5f;
 		}
 	}
 
@@ -31,95 +31,95 @@ public class CustomSpritePanel : MonoBehaviour
 	{
 		get
 		{
-			return this.Height * 0.5f;
+			return Height * 0.5f;
 		}
 	}
 
 	private void Enable()
 	{
-		this.UpdatePieces();
+		UpdatePieces();
 	}
 
 	private void Update()
 	{
-		this.UpdatePieces();
+		UpdatePieces();
 	}
 
 	private void UpdatePieces()
 	{
-		if (!this.hasChanged || this.pieces == null || this.pieceOffsets == null)
+		if (!hasChanged || pieces == null || pieceOffsets == null)
 		{
 			return;
 		}
-		float num = (this.width >= 10f) ? ((this.width - 10f) * 0.15f) : 0f;
-		float num2 = (this.height >= 10f) ? ((this.height - 10f) * 0.15f) : 0f;
-		if (this.pieces.Length > 0 && this.pieces[0] != null && this.pieceOffsets.Length > 0)
+		float num = (width >= 10f) ? ((width - 10f) * 0.15f) : 0f;
+		float num2 = (height >= 10f) ? ((height - 10f) * 0.15f) : 0f;
+		if (pieces.Length > 0 && pieces[0] != null && pieceOffsets.Length > 0)
 		{
-			this.pieces[0].localPosition = -Vector3.right * this.HalfWidth + Vector3.up * this.HalfHeight + this.pieceOffsets[0];
+			pieces[0].localPosition = -Vector3.right * HalfWidth + Vector3.up * HalfHeight + pieceOffsets[0];
 		}
-		if (this.pieces.Length > 1 && this.pieces[1] != null && this.pieceOffsets.Length > 1)
+		if (pieces.Length > 1 && pieces[1] != null && pieceOffsets.Length > 1)
 		{
-			this.pieces[1].localPosition = Vector3.up * this.HalfHeight + this.pieceOffsets[1];
+			pieces[1].localPosition = Vector3.up * HalfHeight + pieceOffsets[1];
 		}
-		if (this.pieces.Length > 1 && this.pieces[1] != null)
+		if (pieces.Length > 1 && pieces[1] != null)
 		{
-			this.pieces[1].localScale = Vector3.up + Vector3.right * (this.HalfWidth + num);
+			pieces[1].localScale = Vector3.up + Vector3.right * (HalfWidth + num);
 		}
-		if (this.pieces.Length > 2 && this.pieces[2] != null && this.pieceOffsets.Length > 2)
+		if (pieces.Length > 2 && pieces[2] != null && pieceOffsets.Length > 2)
 		{
-			this.pieces[2].localPosition = Vector3.right * this.HalfWidth + Vector3.up * this.HalfHeight + this.pieceOffsets[2];
+			pieces[2].localPosition = Vector3.right * HalfWidth + Vector3.up * HalfHeight + pieceOffsets[2];
 		}
-		if (this.pieces.Length > 3 && this.pieces[3] != null && this.pieceOffsets.Length > 3)
+		if (pieces.Length > 3 && pieces[3] != null && pieceOffsets.Length > 3)
 		{
-			this.pieces[3].localPosition = Vector3.right * this.HalfWidth + this.pieceOffsets[3];
+			pieces[3].localPosition = Vector3.right * HalfWidth + pieceOffsets[3];
 		}
-		if (this.pieces.Length > 3 && this.pieces[3] != null)
+		if (pieces.Length > 3 && pieces[3] != null)
 		{
-			this.pieces[3].localScale = Vector3.up + Vector3.right * (this.HalfHeight + num2);
+			pieces[3].localScale = Vector3.up + Vector3.right * (HalfHeight + num2);
 		}
-		if (this.pieces.Length > 4 && this.pieces[4] != null && this.pieceOffsets.Length > 4)
+		if (pieces.Length > 4 && pieces[4] != null && pieceOffsets.Length > 4)
 		{
-			this.pieces[4].localPosition = Vector3.right * this.HalfWidth - Vector3.up * this.HalfHeight + this.pieceOffsets[4];
+			pieces[4].localPosition = Vector3.right * HalfWidth - Vector3.up * HalfHeight + pieceOffsets[4];
 		}
-		if (this.pieces.Length > 5 && this.pieces[5] != null && this.pieceOffsets.Length > 5)
+		if (pieces.Length > 5 && pieces[5] != null && pieceOffsets.Length > 5)
 		{
-			this.pieces[5].localPosition = -Vector3.up * this.HalfHeight + this.pieceOffsets[5];
+			pieces[5].localPosition = -Vector3.up * HalfHeight + pieceOffsets[5];
 		}
-		if (this.pieces.Length > 5 && this.pieces[5] != null)
+		if (pieces.Length > 5 && pieces[5] != null)
 		{
-			this.pieces[5].localScale = Vector3.up + Vector3.right * (this.HalfWidth + num);
+			pieces[5].localScale = Vector3.up + Vector3.right * (HalfWidth + num);
 		}
-		if (this.pieces.Length > 6 && this.pieces[6] != null && this.pieceOffsets.Length > 6)
+		if (pieces.Length > 6 && pieces[6] != null && pieceOffsets.Length > 6)
 		{
-			this.pieces[6].localPosition = -Vector3.right * this.HalfWidth - Vector3.up * this.HalfHeight + this.pieceOffsets[6];
+			pieces[6].localPosition = -Vector3.right * HalfWidth - Vector3.up * HalfHeight + pieceOffsets[6];
 		}
-		if (this.pieces.Length > 7 && this.pieces[7] != null && this.pieceOffsets.Length > 7)
+		if (pieces.Length > 7 && pieces[7] != null && pieceOffsets.Length > 7)
 		{
-			this.pieces[7].localPosition = -Vector3.right * this.HalfWidth + this.pieceOffsets[7];
+			pieces[7].localPosition = -Vector3.right * HalfWidth + pieceOffsets[7];
 		}
-		if (this.pieces.Length > 7 && this.pieces[7] != null)
+		if (pieces.Length > 7 && pieces[7] != null)
 		{
-			this.pieces[7].localScale = Vector3.up + Vector3.right * (this.HalfHeight + num2);
+			pieces[7].localScale = Vector3.up + Vector3.right * (HalfHeight + num2);
 		}
-		if (this.pieces.Length > 8 && this.pieces[8] != null && this.pieceOffsets.Length > 8)
+		if (pieces.Length > 8 && pieces[8] != null && pieceOffsets.Length > 8)
 		{
-			this.pieces[8].localPosition = Vector3.zero + this.pieceOffsets[8];
+			pieces[8].localPosition = Vector3.zero + pieceOffsets[8];
 		}
-		if (this.pieces.Length > 8 && this.pieces[8] != null)
+		if (pieces.Length > 8 && pieces[8] != null)
 		{
-			this.pieces[8].localScale = Vector3.right * (this.HalfWidth + num + 0.2f) + Vector3.up * (this.HalfHeight + num2 + 0.2f);
+			pieces[8].localScale = Vector3.right * (HalfWidth + num + 0.2f) + Vector3.up * (HalfHeight + num2 + 0.2f);
 		}
-		if (this.masks == null)
+		if (masks == null)
 		{
 			return;
 		}
-		if (this.masks.Length > 0 && this.masks[0] != null)
+		if (masks.Length > 0 && masks[0] != null)
 		{
-			this.masks[0].localPosition = Vector3.right * (this.HalfWidth + 8.2f) - Vector3.forward * 5f;
+			masks[0].localPosition = Vector3.right * (HalfWidth + 8.2f) - Vector3.forward * 5f;
 		}
-		if (this.masks.Length > 1 && this.masks[1] != null)
+		if (masks.Length > 1 && masks[1] != null)
 		{
-			this.masks[1].localPosition = -Vector3.right * (this.HalfWidth + 8.2f) - Vector3.forward * 5f;
+			masks[1].localPosition = -Vector3.right * (HalfWidth + 8.2f) - Vector3.forward * 5f;
 		}
 	}
 

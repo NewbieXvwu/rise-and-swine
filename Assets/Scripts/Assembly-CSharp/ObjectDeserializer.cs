@@ -782,7 +782,7 @@ public class ObjectDeserializer
 		{
 			get
 			{
-				return int.Parse(this.value);
+				return int.Parse(value);
 			}
 		}
 
@@ -790,7 +790,7 @@ public class ObjectDeserializer
 		{
 			get
 			{
-				return float.Parse(this.value, CultureInfo.InvariantCulture);
+				return float.Parse(value, CultureInfo.InvariantCulture);
 			}
 		}
 
@@ -798,7 +798,7 @@ public class ObjectDeserializer
 		{
 			get
 			{
-				return this.value.Substring(1, this.value.Length - 2);
+				return value.Substring(1, value.Length - 2);
 			}
 		}
 
@@ -806,7 +806,7 @@ public class ObjectDeserializer
 		{
 			get
 			{
-				return this.value == "True";
+				return value == "True";
 			}
 		}
 
@@ -821,28 +821,28 @@ public class ObjectDeserializer
 	{
 		public ObjectReader(StreamReader reader, List<UnityEngine.Object> references)
 		{
-			this.m_reader = reader;
-			this.m_references = references;
+			m_reader = reader;
+			m_references = references;
 		}
 
 		public UnityEngine.Object GetReferencedObject(int index)
 		{
-			if (this.m_references != null)
+			if (m_references != null)
 			{
-				return this.m_references[index];
+				return m_references[index];
 			}
 			return null;
 		}
 
 		private string ReadLine()
 		{
-			this.m_indentationRead = false;
-			return this.m_reader.ReadLine();
+			m_indentationRead = false;
+			return m_reader.ReadLine();
 		}
 
 		public ObjectDeserializer.PropertyData ReadProperty()
 		{
-			string text = this.ReadLine();
+			string text = ReadLine();
 			string[] array = text.Split(new char[]
 			{
 				' '
@@ -877,8 +877,8 @@ public class ObjectDeserializer
 
 		public ObjectDeserializer.PropertyData ReadTypeAndName()
 		{
-			string text = this.ReadLine();
-			string[] array = text.Split(this.Delimiters, 2);
+			string text = ReadLine();
+			string[] array = text.Split(Delimiters, 2);
 			if (array.Length == 2)
 			{
 				return new ObjectDeserializer.PropertyData(array[0], array[1]);
@@ -888,18 +888,18 @@ public class ObjectDeserializer
 
 		public int GetIndentation()
 		{
-			if (this.m_indentationRead)
+			if (m_indentationRead)
 			{
-				return this.m_indentation;
+				return m_indentation;
 			}
 			int num = 0;
-			while (this.m_reader.Peek() == 9)
+			while (m_reader.Peek() == 9)
 			{
 				num++;
-				this.m_reader.Read();
+				m_reader.Read();
 			}
-			this.m_indentation = num;
-			this.m_indentationRead = true;
+			m_indentation = num;
+			m_indentationRead = true;
 			return num;
 		}
 

@@ -6,30 +6,30 @@ public class DailyChallengeProgram
 {
 	public DailyChallengeProgram()
 	{
-		this.specialDays = new Dictionary<DateTime, LootCrateType[]>();
-		this.defaultProgram = new Dictionary<DayOfWeek, LootCrateType[]>();
-		this.specialDaysJson = new SecureJsonManager("specialdays");
-		this.defaultProgramJson = new SecureJsonManager("defaultdailyprogram");
-		this.specialDaysJson.Initialize(new Action<string>(this.OnSpecialDaysLoaded));
-		this.defaultProgramJson.Initialize(new Action<string>(this.OnDefaultProgramLoaded));
+		specialDays = new Dictionary<DateTime, LootCrateType[]>();
+		defaultProgram = new Dictionary<DayOfWeek, LootCrateType[]>();
+		specialDaysJson = new SecureJsonManager("specialdays");
+		defaultProgramJson = new SecureJsonManager("defaultdailyprogram");
+		specialDaysJson.Initialize(new Action<string>(OnSpecialDaysLoaded));
+		defaultProgramJson.Initialize(new Action<string>(OnDefaultProgramLoaded));
 	}
 
 	public bool Initialized
 	{
 		get
 		{
-			return this.specialDaysInitialized && this.defaultProgramInitialized;
+			return specialDaysInitialized && defaultProgramInitialized;
 		}
 	}
 
 	private void OnSpecialDaysLoaded(string data)
 	{
-		this.specialDaysInitialized = this.LoadSpecialDays(data);
+		specialDaysInitialized = LoadSpecialDays(data);
 	}
 
 	private void OnDefaultProgramLoaded(string data)
 	{
-		this.defaultProgramInitialized = this.LoadDefaultProgram(data);
+		defaultProgramInitialized = LoadDefaultProgram(data);
 	}
 
 	private bool LoadSpecialDays(string rawData)
@@ -39,9 +39,9 @@ public class DailyChallengeProgram
 			return true;
 		}
 		Dictionary<string, object> data;
-		if (this.DecodeJson(rawData, out data))
+		if (DecodeJson(rawData, out data))
 		{
-			this.specialDays = new Dictionary<DateTime, LootCrateType[]>();
+			specialDays = new Dictionary<DateTime, LootCrateType[]>();
 			foreach (KeyValuePair<string, object> pair in data)
 			{
 				DateTime key = new DateTime(long.Parse(pair.Key));
@@ -51,7 +51,7 @@ public class DailyChallengeProgram
 				{
 					array[i] = (LootCrateType)Convert.ChangeType(values[i], typeof(int));
 				}
-				this.specialDays.Add(key, array);
+				specialDays.Add(key, array);
 			}
 			return true;
 		}
@@ -61,9 +61,9 @@ public class DailyChallengeProgram
 	private bool LoadDefaultProgram(string rawData)
 	{
 		Dictionary<string, object> data;
-		if (this.DecodeJson(rawData, out data))
+		if (DecodeJson(rawData, out data))
 		{
-			this.defaultProgram = new Dictionary<DayOfWeek, LootCrateType[]>();
+			defaultProgram = new Dictionary<DayOfWeek, LootCrateType[]>();
 			foreach (KeyValuePair<string, object> pair in data)
 			{
 				DayOfWeek key = (DayOfWeek)int.Parse(pair.Key);
@@ -73,7 +73,7 @@ public class DailyChallengeProgram
 				{
 					array[i] = (LootCrateType)Convert.ChangeType(values[i], typeof(int));
 				}
-				this.defaultProgram.Add(key, array);
+				defaultProgram.Add(key, array);
 			}
 			return true;
 		}
@@ -129,13 +129,13 @@ public class DailyChallengeProgram
 
 	public LootCrateType GetLootCrateType(DateTime date, int index)
 	{
-		if (this.specialDays.ContainsKey(date) && index >= 0 && index < this.specialDays[date].Length)
+		if (specialDays.ContainsKey(date) && index >= 0 && index < specialDays[date].Length)
 		{
-			return this.specialDays[date][index];
+			return specialDays[date][index];
 		}
-		if (this.defaultProgram.ContainsKey(date.DayOfWeek) && index >= 0 && index < this.defaultProgram[date.DayOfWeek].Length)
+		if (defaultProgram.ContainsKey(date.DayOfWeek) && index >= 0 && index < defaultProgram[date.DayOfWeek].Length)
 		{
-			return this.defaultProgram[date.DayOfWeek][index];
+			return defaultProgram[date.DayOfWeek][index];
 		}
 		return LootCrateType.Wood;
 	}

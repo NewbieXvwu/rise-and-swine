@@ -11,7 +11,7 @@
 	protected override void OnTouch()
 	{
 		base.OnTouch();
-		if (!base.contraption.HasNightVision && LightManager.Instance != null && (this.activated ^ LightManager.Instance.NightVisionOn))
+		if (!base.contraption.HasNightVision && LightManager.Instance != null && (activated ^ LightManager.Instance.NightVisionOn))
 		{
 			LightManager.Instance.ToggleNightVision();
 		}

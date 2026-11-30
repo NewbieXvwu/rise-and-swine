@@ -7,18 +7,18 @@ public class RaceLevelSelector : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_raceLevels.Levels;
+			return m_raceLevels.Levels;
 		}
 	}
 
 	public RaceLevels.LevelData FindLevel(string identifier)
 	{
-		return this.m_raceLevels.GetLevelData(identifier);
+		return m_raceLevels.GetLevelData(identifier);
 	}
 
 	public string FindLevelFile(string identifier)
 	{
-		RaceLevels.LevelData levelData = this.m_raceLevels.GetLevelData(identifier);
+		RaceLevels.LevelData levelData = m_raceLevels.GetLevelData(identifier);
 		if (levelData != null)
 		{
 			return levelData.SceneName;
@@ -28,12 +28,12 @@ public class RaceLevelSelector : WPFMonoBehaviour
 
 	private void OnEnable()
 	{
-		KeyListener.keyPressed += this.HandleKeyListenerkeyPressed;
+		KeyListener.keyPressed += HandleKeyListenerkeyPressed;
 	}
 
 	private void OnDisable()
 	{
-		KeyListener.keyPressed -= this.HandleKeyListenerkeyPressed;
+		KeyListener.keyPressed -= HandleKeyListenerkeyPressed;
 	}
 
 	private void Awake()
@@ -69,7 +69,7 @@ public class RaceLevelSelector : WPFMonoBehaviour
 	{
 		if (obj == KeyCode.Escape)
 		{
-			this.GoToEpisodeSelection();
+			GoToEpisodeSelection();
 		}
 	}
 

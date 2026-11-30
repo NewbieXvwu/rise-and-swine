@@ -6,22 +6,22 @@ public class PlayFabWorkingIcon : MonoBehaviour
 {
 	private void Awake()
 	{
-		this.renderers = base.GetComponentsInChildren<MeshRenderer>();
-		this.Show(false);
+		renderers = base.GetComponentsInChildren<MeshRenderer>();
+		Show(false);
 		UnityEngine.Object.DontDestroyOnLoad(base.gameObject);
 	}
 
 	private void Show(bool show = true)
 	{
-		if (this.renderers == null || this.renderers.Length <= 0)
+		if (renderers == null || renderers.Length <= 0)
 		{
 			return;
 		}
-		for (int i = 0; i < this.renderers.Length; i++)
+		for (int i = 0; i < renderers.Length; i++)
 		{
-			if (this.renderers[i] != null)
+			if (renderers[i] != null)
 			{
-				this.renderers[i].enabled = show;
+				renderers[i].enabled = show;
 			}
 		}
 	}

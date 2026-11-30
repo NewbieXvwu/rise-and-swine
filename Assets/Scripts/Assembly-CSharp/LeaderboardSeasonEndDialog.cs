@@ -7,60 +7,60 @@ public class LeaderboardSeasonEndDialog : TextDialog
 	protected override void Awake()
 	{
 		base.Awake();
-		Transform transform = this.dialogRoot.transform.Find("TitleRibbon/TitleLabel");
+		Transform transform = dialogRoot.transform.Find("TitleRibbon/TitleLabel");
 		if (transform != null)
 		{
-			this.titleLabel = transform.GetComponentsInChildren<TextMesh>();
+			titleLabel = transform.GetComponentsInChildren<TextMesh>();
 		}
-		transform = this.dialogRoot.transform.Find("RewardContainer/RankLabel");
+		transform = dialogRoot.transform.Find("RewardContainer/RankLabel");
 		if (transform != null)
 		{
-			this.rankLabel = transform.GetComponentsInChildren<TextMesh>();
+			rankLabel = transform.GetComponentsInChildren<TextMesh>();
 		}
-		transform = this.dialogRoot.transform.Find("RewardContainer/RewardLabel");
+		transform = dialogRoot.transform.Find("RewardContainer/RewardLabel");
 		if (transform != null)
 		{
-			this.rewardLabel = transform.GetComponentsInChildren<TextMesh>();
+			rewardLabel = transform.GetComponentsInChildren<TextMesh>();
 		}
-		Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(this.titleLocalizationKey, null);
-		TextMeshHelper.UpdateTextMeshes(this.titleLabel, string.Format(localeParameters.translation, CakeRaceMenu.CurrentCakeRaceWeek() - 1), false);
+		Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(titleLocalizationKey, null);
+		TextMeshHelper.UpdateTextMeshes(titleLabel, string.Format(localeParameters.translation, CakeRaceMenu.CurrentCakeRaceWeek() - 1), false);
 	}
 
 	// The settlement can run weeks after the season ended, so the title names the
 	// week that was actually paid out instead of the week before the current one.
 	public void SetSeason(int week)
 	{
-		Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(this.titleLocalizationKey, null);
-		TextMeshHelper.UpdateTextMeshes(this.titleLabel, string.Format(localeParameters.translation, week), false);
+		Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(titleLocalizationKey, null);
+		TextMeshHelper.UpdateTextMeshes(titleLabel, string.Format(localeParameters.translation, week), false);
 	}
 
 	public void SetLoading(bool loading)
 	{
-		this.isLoading = loading;
-		this.loadingState.SetActive(loading);
-		this.rewardState.SetActive(!loading);
+		isLoading = loading;
+		loadingState.SetActive(loading);
+		rewardState.SetActive(!loading);
 	}
 
 	public void SetCrateRankAndReward(LootCrateType crateType, int rank, int reward)
 	{
 		this.reward = reward;
-		Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(this.rankLocalizationKey, null);
-		TextMeshHelper.UpdateTextMeshes(this.rankLabel, string.Format(localeParameters.translation, rank), false);
-		TextMeshHelper.Wrap(this.rankLabel, 15);
-		Localizer.LocaleParameters localeParameters2 = Singleton<Localizer>.Instance.Resolve(this.snoutRewardLocalizationKey, null);
-		TextMeshHelper.UpdateTextMeshes(this.rewardLabel, string.Format(localeParameters2.translation, reward), false);
-		TextMeshSpriteIcons.EnsureSpriteIcon(this.rewardLabel);
-		TextMeshHelper.Wrap(this.rewardLabel, 15);
-		this.lootCrate.gameObject.SetActive(crateType != LootCrateType.None);
-		this.barrelContainer.SetActive(crateType == LootCrateType.None);
+		Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(rankLocalizationKey, null);
+		TextMeshHelper.UpdateTextMeshes(rankLabel, string.Format(localeParameters.translation, rank), false);
+		TextMeshHelper.Wrap(rankLabel, 15);
+		Localizer.LocaleParameters localeParameters2 = Singleton<Localizer>.Instance.Resolve(snoutRewardLocalizationKey, null);
+		TextMeshHelper.UpdateTextMeshes(rewardLabel, string.Format(localeParameters2.translation, reward), false);
+		TextMeshSpriteIcons.EnsureSpriteIcon(rewardLabel);
+		TextMeshHelper.Wrap(rewardLabel, 15);
+		lootCrate.gameObject.SetActive(crateType != LootCrateType.None);
+		barrelContainer.SetActive(crateType == LootCrateType.None);
 		if (crateType != LootCrateType.None)
 		{
-			this.lootCrate.initialSkinName = crateType.ToString();
-			this.lootCrate.Initialize(true);
-			this.lootCrate.state.SetAnimation(0, "Idle", true);
-			this.lootCrate.Update(Time.deltaTime);
+			lootCrate.initialSkinName = crateType.ToString();
+			lootCrate.Initialize(true);
+			lootCrate.state.SetAnimation(0, "Idle", true);
+			lootCrate.Update(Time.deltaTime);
 		}
-		this.SetLoading(false);
+		SetLoading(false);
 	}
 
 	private void OnDestroy()
@@ -69,14 +69,14 @@ public class LeaderboardSeasonEndDialog : TextDialog
 
 	public new void Close()
 	{
-		if (this.isLoading)
+		if (isLoading)
 		{
 			return;
 		}
 		base.Close();
-		if (this.reward > 0)
+		if (reward > 0)
 		{
-			CoroutineRunner.Instance.StartCoroutine(this.SnoutCoinBurst(this.reward));
+			CoroutineRunner.Instance.StartCoroutine(SnoutCoinBurst(reward));
 		}
 		UnityEngine.Object.Destroy(base.gameObject);
 	}

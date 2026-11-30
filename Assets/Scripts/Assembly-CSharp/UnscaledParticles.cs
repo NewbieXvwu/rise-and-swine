@@ -4,9 +4,9 @@ public class UnscaledParticles : MonoBehaviour
 {
 	private void Awake()
 	{
-		if (this.particles == null)
+		if (particles == null)
 		{
-			this.particles = base.GetComponent<ParticleSystem>();
+			particles = base.GetComponent<ParticleSystem>();
 		}
 	}
 
@@ -14,7 +14,7 @@ public class UnscaledParticles : MonoBehaviour
 	{
 		if (Time.timeScale != 1f)
 		{
-			this.particles.Simulate(Time.unscaledDeltaTime, true, false);
+			particles.Simulate(Time.unscaledDeltaTime, true, false);
 		}
 	}
 

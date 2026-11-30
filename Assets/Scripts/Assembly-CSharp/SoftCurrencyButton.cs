@@ -7,7 +7,7 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 	{
 		get
 		{
-			return this.screenPlacementFromTop;
+			return screenPlacementFromTop;
 		}
 	}
 
@@ -15,7 +15,7 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 	{
 		get
 		{
-			return this.screenPlacementFromBottom;
+			return screenPlacementFromBottom;
 		}
 	}
 
@@ -23,7 +23,7 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 	{
 		get
 		{
-			return this.screenPlacement;
+			return screenPlacement;
 		}
 	}
 
@@ -31,7 +31,7 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 	{
 		get
 		{
-			return this.currencyEffect;
+			return currencyEffect;
 		}
 	}
 
@@ -41,27 +41,27 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 
 	private void Awake()
 	{
-		this.currencyEffect = base.GetComponent<CurrencyParticleEffect>();
-		this.screenPlacement = base.GetComponent<ScreenPlacement>();
-		if (this.currencyEffect)
+		currencyEffect = base.GetComponent<CurrencyParticleEffect>();
+		screenPlacement = base.GetComponent<ScreenPlacement>();
+		if (currencyEffect)
 		{
-			this.currencyEffect.SetTarget(this);
+			currencyEffect.SetTarget(this);
 		}
-		this.shinyEffect = base.transform.Find("SoftCurrencyIcon/Shiny");
-		this.plusIcon = base.transform.Find("PlusIcon");
-		this.ShowButton(false);
-		this.ButtonAwake();
-		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(this.OnPlayerChanged));
+		shinyEffect = base.transform.Find("SoftCurrencyIcon/Shiny");
+		plusIcon = base.transform.Find("PlusIcon");
+		ShowButton(false);
+		ButtonAwake();
+		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<PlayerChangedEvent>(this.OnPlayerChanged));
+		EventManager.Disconnect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 	}
 
 	protected virtual void OnPlayerChanged(PlayerChangedEvent data)
 	{
-		this.UpdateAmount(true);
+		UpdateAmount(true);
 	}
 
 	protected virtual void ButtonEnabled()
@@ -70,9 +70,9 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 
 	private void OnEnable()
 	{
-		this.nextUpdate = Time.realtimeSinceStartup + 2f;
-		this.UpdateAmount(true);
-		this.ButtonEnabled();
+		nextUpdate = Time.realtimeSinceStartup + 2f;
+		UpdateAmount(true);
+		ButtonEnabled();
 	}
 
 	protected virtual void ButtonDisabled()
@@ -81,12 +81,12 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 
 	private void OnDisable()
 	{
-		this.isShining = false;
-		if (this.shinyEffect != null)
+		isShining = false;
+		if (shinyEffect != null)
 		{
-			this.shinyEffect.localScale = Vector3.one * 0.001f;
+			shinyEffect.localScale = Vector3.one * 0.001f;
 		}
-		this.ButtonDisabled();
+		ButtonDisabled();
 	}
 
 	protected virtual int GetCurrencyCount()
@@ -96,45 +96,45 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 
 	public void UpdateAmount(bool forceUpdate = false)
 	{
-		if (this.labels == null || !GameProgress.Initialized)
+		if (labels == null || !GameProgress.Initialized)
 		{
 			return;
 		}
-		this.snapCounter = false;
-		this.targetAmount = this.GetCurrencyCount();
-		this.nextUpdate = Time.realtimeSinceStartup;
+		snapCounter = false;
+		targetAmount = GetCurrencyCount();
+		nextUpdate = Time.realtimeSinceStartup;
 		if (forceUpdate)
 		{
-			this.currentAmount = this.targetAmount;
-			TextMeshHelper.UpdateTextMeshes(this.labels, string.Format("{0}", this.currentAmount), false);
+			currentAmount = targetAmount;
+			TextMeshHelper.UpdateTextMeshes(labels, string.Format("{0}", currentAmount), false);
 		}
 	}
 
 	private IEnumerator ShinyEffect()
 	{
-		if (this.isShining || this.shinyEffect == null)
+		if (isShining || shinyEffect == null)
 		{
 			yield break;
 		}
-		this.isShining = true;
+		isShining = true;
 		float fade = 0f;
 		while (fade < 1f)
 		{
 			fade += Time.deltaTime;
-			this.shinyEffect.localEulerAngles = Vector3.forward * fade * 540f;
+			shinyEffect.localEulerAngles = Vector3.forward * fade * 540f;
 			if (fade <= 0.5f)
 			{
-				this.shinyEffect.localScale = Vector3.Lerp(Vector3.one * 0.001f, Vector3.one, fade * 2f);
+				shinyEffect.localScale = Vector3.Lerp(Vector3.one * 0.001f, Vector3.one, fade * 2f);
 			}
 			else
 			{
-				this.shinyEffect.localScale = Vector3.Lerp(Vector3.one, Vector3.one * 0.001f, (fade - 0.5f) * 2f);
+				shinyEffect.localScale = Vector3.Lerp(Vector3.one, Vector3.one * 0.001f, (fade - 0.5f) * 2f);
 			}
 			yield return null;
 		}
-		this.shinyEffect.localScale = Vector3.one * 0.001f;
+		shinyEffect.localScale = Vector3.one * 0.001f;
 		yield return new WaitForSeconds(UnityEngine.Random.Range(10f, 15f));
-		this.isShining = false;
+		isShining = false;
 		yield break;
 	}
 
@@ -155,15 +155,15 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 
 	private void PlayLoopSound()
 	{
-		if (this.counterLoopSource == null)
+		if (counterLoopSource == null)
 		{
-			AudioSource loopSound = this.GetLoopSound();
+			AudioSource loopSound = GetLoopSound();
 			if (loopSound != null)
 			{
-				this.counterLoopSource = Singleton<AudioManager>.Instance.SpawnLoopingEffect(loopSound, base.transform).GetComponent<AudioSource>();
+				counterLoopSource = Singleton<AudioManager>.Instance.SpawnLoopingEffect(loopSound, base.transform).GetComponent<AudioSource>();
 			}
 		}
-		int num = this.targetAmount - this.currentAmount;
+		int num = targetAmount - currentAmount;
 		float b;
 		if (num > 0)
 		{
@@ -173,20 +173,20 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 		{
 			b = 0.8f;
 		}
-		if (this.counterLoopSource != null)
+		if (counterLoopSource != null)
 		{
-			this.counterLoopSource.pitch = Mathf.Lerp(this.counterLoopSource.pitch, b, Time.deltaTime);
+			counterLoopSource.pitch = Mathf.Lerp(counterLoopSource.pitch, b, Time.deltaTime);
 		}
 	}
 
 	private void StopLoopSound()
 	{
-		if (this.counterLoopSource != null)
+		if (counterLoopSource != null)
 		{
-			GameObject gameObject = this.counterLoopSource.gameObject;
+			GameObject gameObject = counterLoopSource.gameObject;
 			Singleton<AudioManager>.Instance.RemoveLoopingEffect(ref gameObject);
-			this.counterLoopSource.pitch = 1f;
-			this.counterLoopSource = null;
+			counterLoopSource.pitch = 1f;
+			counterLoopSource = null;
 		}
 	}
 
@@ -219,43 +219,43 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 
 	private void Update()
 	{
-		if (!this.isShining)
+		if (!isShining)
 		{
-			base.StartCoroutine(this.ShinyEffect());
+			base.StartCoroutine(ShinyEffect());
 		}
-		if (this.currentAmount != this.targetAmount && Time.realtimeSinceStartup >= this.nextUpdate && this.labels != null)
+		if (currentAmount != targetAmount && Time.realtimeSinceStartup >= nextUpdate && labels != null)
 		{
-			this.nextUpdate = Time.realtimeSinceStartup + SoftCurrencyButton.updateInterval;
-			int deltaAmount = SoftCurrencyButton.GetDeltaAmount(this.currentAmount, this.targetAmount);
-			if (this.currentAmount < this.targetAmount)
+			nextUpdate = Time.realtimeSinceStartup + SoftCurrencyButton.updateInterval;
+			int deltaAmount = SoftCurrencyButton.GetDeltaAmount(currentAmount, targetAmount);
+			if (currentAmount < targetAmount)
 			{
-				this.currentAmount += deltaAmount;
+				currentAmount += deltaAmount;
 			}
-			else if (this.currentAmount > this.targetAmount)
+			else if (currentAmount > targetAmount)
 			{
-				this.currentAmount -= deltaAmount;
+				currentAmount -= deltaAmount;
 			}
-			for (int i = 0; i < this.labels.Length; i++)
+			for (int i = 0; i < labels.Length; i++)
 			{
-				this.labels[i].text = string.Format("{0}", this.currentAmount);
+				labels[i].text = string.Format("{0}", currentAmount);
 			}
 		}
-		if (this.targetAmount - this.currentAmount != 0)
+		if (targetAmount - currentAmount != 0)
 		{
-			this.PlayLoopSound();
+			PlayLoopSound();
 		}
 		else
 		{
-			this.StopLoopSound();
+			StopLoopSound();
 		}
-		this.OnUpdate();
+		OnUpdate();
 	}
 
 	public virtual void AddParticles(GameObject target, int amount, float delay = 0f, float burstRate = 0f, System.Random random = null)
 	{
 		// Every burst sets the counter mode for its own coins.
-		this.snapCounter = random != null;
-		if (this.currencyEffect == null)
+		snapCounter = random != null;
+		if (currencyEffect == null)
 		{
 			return;
 		}
@@ -280,32 +280,32 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 				float distance = 20f + (float)random.NextDouble() * 5f;
 				velocity = new Vector2((float)System.Math.Cos(angle), (float)System.Math.Sin(angle)) * distance;
 			}
-			this.currencyEffect.AddParticle(target.transform, velocity, delay + num, random);
+			currencyEffect.AddParticle(target.transform, velocity, delay + num, random);
 		}
 	}
 
 	public void CurrencyParticleAdded(int amount = 1)
 	{
-		this.targetAmount += amount;
-		if (this.snapCounter)
+		targetAmount += amount;
+		if (snapCounter)
 		{
 			// A burst with its own generator shows its total at once: the counter
 			// roll picks a random step, which would advance the global sequence the
 			// contraption seed comes from.
-			this.currentAmount = this.targetAmount;
-			this.nextUpdate = Time.realtimeSinceStartup;
-			if (this.labels != null)
+			currentAmount = targetAmount;
+			nextUpdate = Time.realtimeSinceStartup;
+			if (labels != null)
 			{
-				TextMeshHelper.UpdateTextMeshes(this.labels, string.Format("{0}", this.currentAmount), false);
+				TextMeshHelper.UpdateTextMeshes(labels, string.Format("{0}", currentAmount), false);
 			}
 		}
 	}
 
 	public void EnableButton(bool enable)
 	{
-		if (this.plusIcon != null)
+		if (plusIcon != null)
 		{
-			this.plusIcon.gameObject.SetActive(enable);
+			plusIcon.gameObject.SetActive(enable);
 		}
 		if (base.GetComponent<Collider>() != null)
 		{
@@ -313,13 +313,13 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 		}
 		if (enable)
 		{
-			this.nextUpdate = Time.realtimeSinceStartup + 2f;
+			nextUpdate = Time.realtimeSinceStartup + 2f;
 		}
 	}
 
 	public virtual void ShowButton(bool show = true)
 	{
-		this.UpdateAmount(true);
+		UpdateAmount(true);
 	}
 
 	public void RecoverToPreviousPosition()
@@ -328,8 +328,8 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 
 	public void SetCurrencyButton(Transform target, Position pos, bool enableButton)
 	{
-		this.EnableButton(enableButton);
-		this.ShowButton(true);
+		EnableButton(enableButton);
+		ShowButton(true);
 	}
 
 	[SerializeField]

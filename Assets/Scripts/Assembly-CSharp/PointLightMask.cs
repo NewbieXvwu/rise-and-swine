@@ -5,94 +5,94 @@ public class PointLightMask : MonoBehaviour
 {
 	protected void Awake()
 	{
-		this.meshFilter = base.GetComponent<MeshFilter>();
-		this.mesh = this.meshFilter.mesh;
+		meshFilter = base.GetComponent<MeshFilter>();
+		mesh = meshFilter.mesh;
 	}
 
 	public virtual void UpdateMesh()
 	{
-		this.radius = 1f;
-		if (this.border != null)
+		radius = 1f;
+		if (border != null)
 		{
-			this.borderMesh = this.border.GetComponent<MeshFilter>().mesh;
+			borderMesh = border.GetComponent<MeshFilter>().mesh;
 		}
-		if (this.mesh.vertices.Length != this.vertexCount + 1 || this.radius != this.lastRadius)
+		if (mesh.vertices.Length != vertexCount + 1 || radius != lastRadius)
 		{
-			this.mesh.Clear();
-			this.newVertices = new Vector3[this.vertexCount + 1];
-			this.newVertices[0] = Vector3.zero;
-			this.newTriangles = new int[(this.vertexCount - 1) * 3 + 3];
+			mesh.Clear();
+			newVertices = new Vector3[vertexCount + 1];
+			newVertices[0] = Vector3.zero;
+			newTriangles = new int[(vertexCount - 1) * 3 + 3];
 			int num = 1;
-			for (int i = 0; i < this.newTriangles.Length; i += 3)
+			for (int i = 0; i < newTriangles.Length; i += 3)
 			{
-				this.newTriangles[i] = 0;
-				this.newTriangles[i + 1] = num + 1;
-				this.newTriangles[i + 2] = num;
-				if (i >= (this.vertexCount - 1) * 3)
+				newTriangles[i] = 0;
+				newTriangles[i + 1] = num + 1;
+				newTriangles[i + 2] = num;
+				if (i >= (vertexCount - 1) * 3)
 				{
-					this.newTriangles[i] = 0;
-					this.newTriangles[i + 1] = 1;
-					this.newTriangles[i + 2] = num;
+					newTriangles[i] = 0;
+					newTriangles[i + 1] = 1;
+					newTriangles[i + 2] = num;
 				}
 				else
 				{
 					num++;
 				}
 			}
-			for (int j = 0; j < this.vertexCount; j++)
+			for (int j = 0; j < vertexCount; j++)
 			{
-				float f = 6.28318548f / (float)this.vertexCount * (float)j;
-				float x = this.newVertices[0].x + this.radius * Mathf.Cos(f);
-				float y = this.newVertices[0].y + this.radius * Mathf.Sin(f);
-				this.newVertices[j + 1] = new Vector3(x, y);
+				float f = 6.28318548f / (float)vertexCount * (float)j;
+				float x = newVertices[0].x + radius * Mathf.Cos(f);
+				float y = newVertices[0].y + radius * Mathf.Sin(f);
+				newVertices[j + 1] = new Vector3(x, y);
 			}
-			this.newUV = new Vector2[this.newVertices.Length];
-			for (int k = 0; k < this.newUV.Length; k++)
+			newUV = new Vector2[newVertices.Length];
+			for (int k = 0; k < newUV.Length; k++)
 			{
-				this.newUV[k] = new Vector2(this.newVertices[k].x, this.newVertices[k].y);
+				newUV[k] = new Vector2(newVertices[k].x, newVertices[k].y);
 			}
-			if (this.border != null)
+			if (border != null)
 			{
-				this.borderVertices = new Vector3[this.vertexCount + 1];
-				this.borderTriangles = new int[(this.vertexCount - 1) * 3 + 3];
+				borderVertices = new Vector3[vertexCount + 1];
+				borderTriangles = new int[(vertexCount - 1) * 3 + 3];
 				num = 1;
-				for (int l = 0; l < this.borderTriangles.Length; l += 3)
+				for (int l = 0; l < borderTriangles.Length; l += 3)
 				{
-					this.borderTriangles[l] = 0;
-					this.borderTriangles[l + 1] = num + 1;
-					this.borderTriangles[l + 2] = num;
-					if (l >= (this.vertexCount - 1) * 3)
+					borderTriangles[l] = 0;
+					borderTriangles[l + 1] = num + 1;
+					borderTriangles[l + 2] = num;
+					if (l >= (vertexCount - 1) * 3)
 					{
-						this.borderTriangles[l] = 0;
-						this.borderTriangles[l + 1] = 1;
-						this.borderTriangles[l + 2] = num;
+						borderTriangles[l] = 0;
+						borderTriangles[l + 1] = 1;
+						borderTriangles[l + 2] = num;
 					}
 					else
 					{
 						num++;
 					}
 				}
-				for (int m = 0; m < this.borderVertices.Length; m++)
+				for (int m = 0; m < borderVertices.Length; m++)
 				{
-					this.borderVertices[m] = this.newVertices[m];
+					borderVertices[m] = newVertices[m];
 				}
-				this.borderUV = new Vector2[this.borderVertices.Length];
-				for (int n = 0; n < this.borderUV.Length; n++)
+				borderUV = new Vector2[borderVertices.Length];
+				for (int n = 0; n < borderUV.Length; n++)
 				{
-					this.borderUV[n] = new Vector2(this.borderVertices[n].x, this.borderVertices[n].y);
+					borderUV[n] = new Vector2(borderVertices[n].x, borderVertices[n].y);
 				}
-				this.borderMesh.vertices = this.borderVertices;
-				this.borderMesh.uv = this.borderUV;
-				this.borderMesh.triangles = this.borderTriangles;
-				this.borderMesh.RecalculateNormals();
-				this.borderMesh.RecalculateBounds();
+				borderMesh.vertices = borderVertices;
+				borderMesh.uv = borderUV;
+				borderMesh.triangles = borderTriangles;
+				borderMesh.RecalculateNormals();
+				borderMesh.RecalculateBounds();
 			}
-			this.mesh.vertices = this.newVertices;
-			this.mesh.uv = this.newUV;
-			this.mesh.triangles = this.newTriangles;
-			this.mesh.RecalculateNormals();
-			this.mesh.RecalculateBounds();
-			this.lastRadius = this.radius;
+			mesh.vertices = newVertices;
+			mesh.uv = newUV;
+			mesh.triangles = newTriangles;
+			mesh.RecalculateNormals();
+			mesh.RecalculateBounds();
+			lastRadius = radius;
 		}
 	}
 

@@ -8,21 +8,21 @@ public class CrateCompass : MonoBehaviour
 		{
 			UnityEngine.Object.Destroy(base.transform.GetChild(i).gameObject);
 		}
-		this.m_crates = UnityEngine.Object.FindObjectsByType<LootCrate>();
-		this.m_indicators = new CrateCompassIndicator[this.m_crates.Length];
-		for (int j = 0; j < this.m_crates.Length; j++)
+		m_crates = UnityEngine.Object.FindObjectsByType<LootCrate>();
+		m_indicators = new CrateCompassIndicator[m_crates.Length];
+		for (int j = 0; j < m_crates.Length; j++)
 		{
 			float z = -98f + 0.1f * (float)j;
-			CrateCompassIndicator crateCompassIndicator = UnityEngine.Object.Instantiate<CrateCompassIndicator>(this.m_indicatorPrefab, new Vector3(0f, 15f, z), new Quaternion(0f, 0f, 0f, 0f));
-			crateCompassIndicator.AttachToCrate(this.m_crates[j]);
+			CrateCompassIndicator crateCompassIndicator = UnityEngine.Object.Instantiate<CrateCompassIndicator>(m_indicatorPrefab, new Vector3(0f, 15f, z), new Quaternion(0f, 0f, 0f, 0f));
+			crateCompassIndicator.AttachToCrate(m_crates[j]);
 			crateCompassIndicator.transform.parent = base.transform;
-			this.m_indicators[j] = crateCompassIndicator;
+			m_indicators[j] = crateCompassIndicator;
 		}
 	}
 
 	private void Update()
 	{
-		foreach (CrateCompassIndicator crateCompassIndicator in this.m_indicators)
+		foreach (CrateCompassIndicator crateCompassIndicator in m_indicators)
 		{
 			if (!crateCompassIndicator.Done)
 			{

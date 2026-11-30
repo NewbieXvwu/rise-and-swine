@@ -10,7 +10,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.m_cakeIndex;
+				return m_cakeIndex;
 			}
 		}
 
@@ -18,19 +18,19 @@ namespace CakeRace
 
 		protected override string GetNameKey()
 		{
-			return string.Format("Cake{0}", this.m_cakeIndex);
+			return string.Format("Cake{0}", m_cakeIndex);
 		}
 
 		private void Awake()
 		{
-			this.m_cakeIndex = Cake.s_cakeCount++;
-			this.CollectedByOtherPlayer = false;
+			m_cakeIndex = Cake.s_cakeCount++;
+			CollectedByOtherPlayer = false;
 		}
 
 		protected override void Start()
 		{
 			base.Start();
-			this.isDynamic = false;
+			isDynamic = false;
 		}
 
 		protected override void OnDestroy()
@@ -41,33 +41,33 @@ namespace CakeRace
 
 		public override void Collect()
 		{
-			if (WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Running || this.collected)
+			if (WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Running || collected)
 			{
 				return;
 			}
-			if (this.collectedEffect)
+			if (collectedEffect)
 			{
-				UnityEngine.Object.Instantiate<ParticleSystem>(this.collectedEffect, base.transform.position, base.transform.rotation);
+				UnityEngine.Object.Instantiate<ParticleSystem>(collectedEffect, base.transform.position, base.transform.rotation);
 			}
 			AudioManager instance = Singleton<AudioManager>.Instance;
 			instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected);
-			this.collected = true;
-			this.DisableGoal(true);
+			collected = true;
+			DisableGoal(true);
 			EventManager.Send(default(ObjectiveAchieved));
-			this.OnCollected();
+			OnCollected();
 		}
 
 		public override void OnCollected()
 		{
-			if (this.OnCakeCollected != null)
+			if (OnCakeCollected != null)
 			{
-				this.OnCakeCollected(this);
+				OnCakeCollected(this);
 			}
 		}
 
 		public void Reset()
 		{
-			this.DisableGoal(false);
+			DisableGoal(false);
 		}
 
 		private static int s_cakeCount;

@@ -27,11 +27,11 @@ public sealed class TrackpadSwipe
 		ended = false;
 		if (Singleton<InputManager>.Instance.UsesTouchInput || GuiManager.PointerGrabbed || DesktopSettingsPanel.IsOpen)
 		{
-			if (this.Active)
+			if (Active)
 			{
-				this.Active = false;
+				Active = false;
 				ended = true;
-				this.Velocity = 0f;
+				Velocity = 0f;
 			}
 			return 0f;
 		}
@@ -44,23 +44,23 @@ public sealed class TrackpadSwipe
 			// vertical two-finger scroll pages too, like the wheel does.
 			float lines = (Mathf.Abs(scrollDelta.x) >= Mathf.Abs(scrollDelta.y)) ? scrollDelta.x : scrollDelta.y;
 			float num = TrackpadInput.LinesToPixels(lines);
-			if (!this.Active)
+			if (!Active)
 			{
-				this.Active = true;
-				this.Distance = 0f;
-				this.m_velocity = 0f;
+				Active = true;
+				Distance = 0f;
+				m_velocity = 0f;
 			}
-			this.Distance += num;
+			Distance += num;
 			float num2 = Mathf.Max(Time.unscaledDeltaTime, 0.001f);
-			this.m_velocity = Mathf.Lerp(this.m_velocity, num / num2, 0.5f);
-			this.m_lastTime = unscaledTime;
+			m_velocity = Mathf.Lerp(m_velocity, num / num2, 0.5f);
+			m_lastTime = unscaledTime;
 			return num;
 		}
-		if (this.Active && (TrackpadInput.IsMomentum || unscaledTime - this.m_lastTime > 0.12f))
+		if (Active && (TrackpadInput.IsMomentum || unscaledTime - m_lastTime > 0.12f))
 		{
-			this.Active = false;
+			Active = false;
 			ended = true;
-			this.Velocity = this.m_velocity;
+			Velocity = m_velocity;
 		}
 		return 0f;
 	}
@@ -72,11 +72,11 @@ public sealed class TrackpadSwipe
 	{
 		float num = (float)Screen.width / 16f;
 		float num2 = (float)Screen.width * 1.2f;
-		if (this.Distance < -num || (this.Distance < 0f && this.Velocity < -num2))
+		if (Distance < -num || (Distance < 0f && Velocity < -num2))
 		{
 			return 1;
 		}
-		if (this.Distance > num || (this.Distance > 0f && this.Velocity > num2))
+		if (Distance > num || (Distance > 0f && Velocity > num2))
 		{
 			return -1;
 		}

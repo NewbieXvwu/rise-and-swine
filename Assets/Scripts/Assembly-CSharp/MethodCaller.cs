@@ -10,7 +10,7 @@ public class MethodCaller
 	{
 		get
 		{
-			return this.m_targetObject;
+			return m_targetObject;
 		}
 	}
 
@@ -18,7 +18,7 @@ public class MethodCaller
 	{
 		get
 		{
-			return this.m_targetComponent;
+			return m_targetComponent;
 		}
 	}
 
@@ -26,76 +26,76 @@ public class MethodCaller
 	{
 		get
 		{
-			return this.m_methodToInvoke;
+			return m_methodToInvoke;
 		}
 	}
 
 	public void Reset()
 	{
-		this.m_targetObject = null;
-		this.m_targetComponent = null;
-		this.m_methodToInvoke = null;
-		this.m_parameters = null;
-		this.m_methodInfo = null;
+		m_targetObject = null;
+		m_targetComponent = null;
+		m_methodToInvoke = null;
+		m_parameters = null;
+		m_methodInfo = null;
 	}
 
 	public void ResetTargetObject(GameObject obj)
 	{
-		this.m_targetObject = obj;
-		this.m_targetComponent = null;
-		this.m_methodToInvoke = null;
-		this.m_parameters = null;
-		this.m_methodInfo = null;
+		m_targetObject = obj;
+		m_targetComponent = null;
+		m_methodToInvoke = null;
+		m_parameters = null;
+		m_methodInfo = null;
 	}
 
 	public void ResetComponent(string component)
 	{
-		this.m_targetComponent = component;
-		this.m_methodToInvoke = null;
-		this.m_parameters = null;
-		this.m_methodInfo = null;
+		m_targetComponent = component;
+		m_methodToInvoke = null;
+		m_parameters = null;
+		m_methodInfo = null;
 	}
 
 	public void SetMethod(Component targetComponent, string method)
 	{
-		this.m_targetObject = targetComponent.gameObject;
-		this.m_targetComponent = targetComponent.GetType().Name;
-		this.m_methodToInvoke = method;
-		this.PrepareCall();
+		m_targetObject = targetComponent.gameObject;
+		m_targetComponent = targetComponent.GetType().Name;
+		m_methodToInvoke = method;
+		PrepareCall();
 	}
 
 	public void SetMethod(Component targetComponent, string method, object parameter)
 	{
-		this.SetMethod(targetComponent, method);
-		this.SetParameter(parameter);
+		SetMethod(targetComponent, method);
+		SetParameter(parameter);
 	}
 
 	public void SetMethod(Component targetComponent, string method, object[] parameters)
 	{
-		this.SetMethod(targetComponent, method);
-		this.SetParameters(parameters);
+		SetMethod(targetComponent, method);
+		SetParameters(parameters);
 	}
 
 	public void SetParameter(object parameter)
 	{
-		List<Parameter> parameters = this.GetParameters();
+		List<Parameter> parameters = GetParameters();
 		parameters[0].SetValue(parameter);
-		this.PrepareCall();
+		PrepareCall();
 	}
 
 	public void SetParameters(object[] parameters)
 	{
-		List<Parameter> parameters2 = this.GetParameters();
+		List<Parameter> parameters2 = GetParameters();
 		for (int i = 0; i < parameters.Length; i++)
 		{
 			parameters2[i].SetValue(parameters[i]);
 		}
-		this.PrepareCall();
+		PrepareCall();
 	}
 
 	public T GetParameter<T>(int index)
 	{
-		List<Parameter> parameters = this.GetParameters();
+		List<Parameter> parameters = GetParameters();
 		if (index >= parameters.Count)
 		{
 			throw new Exception(string.Concat(new object[]
@@ -103,7 +103,7 @@ public class MethodCaller
 				"MethodCaller: invalid parameter index ",
 				index,
 				" for ",
-				this.m_methodToInvoke
+				m_methodToInvoke
 			}));
 		}
 		Parameter parameter = parameters[index];
@@ -114,7 +114,7 @@ public class MethodCaller
 				"MethodCaller: invalid parameter index ",
 				index,
 				" for ",
-				this.m_methodToInvoke
+				m_methodToInvoke
 			}));
 		}
 		if (parameter.type.IsSubclassOf(typeof(Enum)))
@@ -138,14 +138,14 @@ public class MethodCaller
 
 	public List<Parameter> GetParametersForInspector()
 	{
-		return this.GetParameters();
+		return GetParameters();
 	}
 
 	private List<Parameter> GetParameters()
 	{
 		List<Parameter> list = new List<Parameter>();
-		Component component = this.m_targetObject.GetComponent(this.m_targetComponent);
-		MethodInfo method = component.GetType().GetMethod(this.m_methodToInvoke);
+		Component component = m_targetObject.GetComponent(m_targetComponent);
+		MethodInfo method = component.GetType().GetMethod(m_methodToInvoke);
 		if (method != null)
 		{
 			ParameterInfo[] parameters = method.GetParameters();
@@ -153,38 +153,38 @@ public class MethodCaller
 			{
 				list.Add(new Parameter(parameterInfo.ParameterType, parameterInfo.ParameterType.FullName, parameterInfo.Name));
 			}
-			if (this.m_parameters == null)
+			if (m_parameters == null)
 			{
-				this.m_parameters = list;
+				m_parameters = list;
 			}
 			else
 			{
 				for (int j = 0; j < list.Count; j++)
 				{
-					if (j < this.m_parameters.Count)
+					if (j < m_parameters.Count)
 					{
-						this.m_parameters[j].typeName = list[j].typeName;
-						this.m_parameters[j].type = list[j].type;
-						this.m_parameters[j].name = list[j].name;
+						m_parameters[j].typeName = list[j].typeName;
+						m_parameters[j].type = list[j].type;
+						m_parameters[j].name = list[j].name;
 					}
 					else
 					{
-						this.m_parameters.Add(list[j]);
+						m_parameters.Add(list[j]);
 					}
 				}
-				for (int k = list.Count; k < this.m_parameters.Count; k++)
+				for (int k = list.Count; k < m_parameters.Count; k++)
 				{
-					this.m_parameters[k].type = null;
+					m_parameters[k].type = null;
 				}
 			}
-			return this.m_parameters;
+			return m_parameters;
 		}
 		return new List<Parameter>();
 	}
 
 	public object[] CreateParameterObjects()
 	{
-		List<Parameter> parameters = this.GetParameters();
+		List<Parameter> parameters = GetParameters();
 		int num = 0;
 		for (int i = 0; i < parameters.Count; i++)
 		{
@@ -219,21 +219,21 @@ public class MethodCaller
 
 	public void PrepareCall()
 	{
-		if (this.m_targetObject && this.m_targetComponent != string.Empty && this.m_methodToInvoke != string.Empty)
+		if (m_targetObject && m_targetComponent != string.Empty && m_methodToInvoke != string.Empty)
 		{
-			this.m_component = this.m_targetObject.GetComponent(this.m_targetComponent);
-			if (this.m_component)
+			m_component = m_targetObject.GetComponent(m_targetComponent);
+			if (m_component)
 			{
-				this.m_methodInfo = this.m_component.GetType().GetMethod(this.m_methodToInvoke);
-				if (this.m_methodInfo != null)
+				m_methodInfo = m_component.GetType().GetMethod(m_methodToInvoke);
+				if (m_methodInfo != null)
 				{
-					this.m_callParameters = this.CreateParameterObjects();
+					m_callParameters = CreateParameterObjects();
 				}
 				else
 				{
 					// Prefab data names the method; a rename compiles and the
 					// button would only fail when pressed.
-					Debug.LogError("MethodCaller: " + this.m_targetComponent + " on " + this.m_targetObject.name + " has no public method " + this.m_methodToInvoke);
+					Debug.LogError("MethodCaller: " + m_targetComponent + " on " + m_targetObject.name + " has no public method " + m_methodToInvoke);
 				}
 			}
 		}
@@ -241,22 +241,22 @@ public class MethodCaller
 
 	public void Call()
 	{
-		if (this.m_methodInfo == null)
+		if (m_methodInfo == null)
 		{
-			if (!this.m_targetObject)
+			if (!m_targetObject)
 			{
 				return;
 			}
-			this.PrepareCall();
-			if (this.m_methodInfo == null && !this.m_component)
+			PrepareCall();
+			if (m_methodInfo == null && !m_component)
 			{
 				// PrepareCall stays quiet when the component is missing, because
 				// Button calls it from Awake and a script may add the component
 				// later. The Invoke below still throws as it always has.
-				Debug.LogError("MethodCaller: cannot call " + this.m_targetComponent + "." + this.m_methodToInvoke + " on " + this.m_targetObject.name + ": no such component");
+				Debug.LogError("MethodCaller: cannot call " + m_targetComponent + "." + m_methodToInvoke + " on " + m_targetObject.name + ": no such component");
 			}
 		}
-		this.m_methodInfo.Invoke(this.m_component, this.m_callParameters);
+		m_methodInfo.Invoke(m_component, m_callParameters);
 	}
 
 	[SerializeField]
@@ -285,28 +285,28 @@ public class MethodCaller
 			this.type = type;
 			this.typeName = typeName;
 			this.name = name;
-			this.stringValue = string.Empty;
+			stringValue = string.Empty;
 		}
 
 		public void SetValue(object value)
 		{
-			if (value.GetType() == this.type)
+			if (value.GetType() == type)
 			{
-				if (this.type.IsSubclassOf(typeof(Enum)))
+				if (type.IsSubclassOf(typeof(Enum)))
 				{
-					this.stringValue = value.ToString();
+					stringValue = value.ToString();
 				}
-				else if (this.type == typeof(int))
+				else if (type == typeof(int))
 				{
-					this.intValue = (int)value;
+					intValue = (int)value;
 				}
-				else if (this.type == typeof(bool))
+				else if (type == typeof(bool))
 				{
-					this.boolValue = (bool)value;
+					boolValue = (bool)value;
 				}
-				else if (this.type == typeof(string))
+				else if (type == typeof(string))
 				{
-					this.stringValue = (string)value;
+					stringValue = (string)value;
 				}
 			}
 		}

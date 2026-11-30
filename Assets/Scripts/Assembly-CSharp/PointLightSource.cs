@@ -9,138 +9,138 @@ public class PointLightSource : MonoBehaviour
 	{
 		get
 		{
-			return this._isEnabled;
+			return _isEnabled;
 		}
 		set
 		{
-			this._isEnabled = value;
-			if (this._isEnabled)
+			_isEnabled = value;
+			if (_isEnabled)
 			{
-				this.ResetLayer();
+				ResetLayer();
 			}
-			this.Toggle();
+			Toggle();
 		}
 	}
 
 	public void Init()
 	{
-		this.lightTransform.localPosition = ((!this.isEnabled) ? new Vector3(this.lightTransform.localPosition.x, this.lightTransform.localPosition.y, -100f) : new Vector3(this.lightTransform.localPosition.x, this.lightTransform.localPosition.y, 0f));
-		if (this.baseLightTransform)
+		lightTransform.localPosition = ((!isEnabled) ? new Vector3(lightTransform.localPosition.x, lightTransform.localPosition.y, -100f) : new Vector3(lightTransform.localPosition.x, lightTransform.localPosition.y, 0f));
+		if (baseLightTransform)
 		{
-			this.baseLightTransform.localPosition = ((!this.isEnabled) ? new Vector3(this.baseLightTransform.localPosition.x, this.baseLightTransform.localPosition.y, -100f) : new Vector3(this.baseLightTransform.localPosition.x, this.baseLightTransform.localPosition.y, 0f));
+			baseLightTransform.localPosition = ((!isEnabled) ? new Vector3(baseLightTransform.localPosition.x, baseLightTransform.localPosition.y, -100f) : new Vector3(baseLightTransform.localPosition.x, baseLightTransform.localPosition.y, 0f));
 		}
-		if (!this.canCollide)
+		if (!canCollide)
 		{
 			return;
 		}
-		this.lt = base.GetComponentInChildren<LightTrigger>();
-		if (this.lt == null)
+		lt = base.GetComponentInChildren<LightTrigger>();
+		if (lt == null)
 		{
 			GameObject gameObject = new GameObject(base.transform.name + "_LightCollider");
 			gameObject.transform.parent = base.transform;
 			gameObject.transform.localPosition = Vector3.zero;
 			gameObject.transform.localRotation = Quaternion.identity;
 			gameObject.layer = LayerMask.NameToLayer("Light");
-			if (gameObject.GetComponent<Rigidbody>() == null && base.gameObject.isStatic && this.canCollide)
+			if (gameObject.GetComponent<Rigidbody>() == null && base.gameObject.isStatic && canCollide)
 			{
 				gameObject.AddComponent<Rigidbody>();
 				gameObject.GetComponent<Rigidbody>().isKinematic = true;
 				gameObject.GetComponent<Rigidbody>().useGravity = false;
 			}
-			if (this.lightType == PointLightMask.LightType.PointLight)
+			if (lightType == PointLightMask.LightType.PointLight)
 			{
-				this.sphereCollider = gameObject.AddComponent<SphereCollider>();
-				this.sphereCollider.radius = ((!this.isEnabled) ? this.minColliderSize : this.colliderSize);
-				this.sphereCollider.isTrigger = true;
+				sphereCollider = gameObject.AddComponent<SphereCollider>();
+				sphereCollider.radius = ((!isEnabled) ? minColliderSize : colliderSize);
+				sphereCollider.isTrigger = true;
 			}
-			else if (this.lightType == PointLightMask.LightType.BeamLight)
+			else if (lightType == PointLightMask.LightType.BeamLight)
 			{
-				this.sphereCollider = gameObject.AddComponent<SphereCollider>();
-				this.sphereCollider.radius = ((!this.isEnabled) ? this.minColliderSize : this.colliderSize);
-				this.sphereCollider.isTrigger = true;
-				this.sphereCollider.center = Vector3.up * this.beamArcCenter.y;
-				this.sphereCollider2 = gameObject.AddComponent<SphereCollider>();
-				this.sphereCollider2.radius = ((!this.isEnabled) ? this.minColliderSize : (this.size / 2f));
-				this.sphereCollider2.isTrigger = true;
-				this.sphereCollider2.center = Vector3.up * (this.size / 2f);
-				this.baseLightCollider = gameObject.AddComponent<SphereCollider>();
-				this.baseLightCollider.radius = ((!this.isEnabled) ? this.minColliderSize : (this.baseLightSize + 0.5f));
-				this.baseLightCollider.isTrigger = true;
-				this.baseLightCollider.center = Vector3.zero;
+				sphereCollider = gameObject.AddComponent<SphereCollider>();
+				sphereCollider.radius = ((!isEnabled) ? minColliderSize : colliderSize);
+				sphereCollider.isTrigger = true;
+				sphereCollider.center = Vector3.up * beamArcCenter.y;
+				sphereCollider2 = gameObject.AddComponent<SphereCollider>();
+				sphereCollider2.radius = ((!isEnabled) ? minColliderSize : (size / 2f));
+				sphereCollider2.isTrigger = true;
+				sphereCollider2.center = Vector3.up * (size / 2f);
+				baseLightCollider = gameObject.AddComponent<SphereCollider>();
+				baseLightCollider.radius = ((!isEnabled) ? minColliderSize : (baseLightSize + 0.5f));
+				baseLightCollider.isTrigger = true;
+				baseLightCollider.center = Vector3.zero;
 			}
-			this.lt = gameObject.AddComponent<LightTrigger>();
-			this.lt.Init(this);
+			lt = gameObject.AddComponent<LightTrigger>();
+			lt.Init(this);
 		}
 		else
 		{
-			if (this.lightType == PointLightMask.LightType.PointLight)
+			if (lightType == PointLightMask.LightType.PointLight)
 			{
-				this.sphereCollider = this.lt.gameObject.GetComponent<SphereCollider>();
-				this.sphereCollider.radius = ((!this.isEnabled) ? this.minColliderSize : this.colliderSize);
-				this.sphereCollider.isTrigger = true;
-				this.sphereCollider.gameObject.layer = LayerMask.NameToLayer("Light");
+				sphereCollider = lt.gameObject.GetComponent<SphereCollider>();
+				sphereCollider.radius = ((!isEnabled) ? minColliderSize : colliderSize);
+				sphereCollider.isTrigger = true;
+				sphereCollider.gameObject.layer = LayerMask.NameToLayer("Light");
 			}
-			else if (this.lightType == PointLightMask.LightType.BeamLight)
+			else if (lightType == PointLightMask.LightType.BeamLight)
 			{
-				SphereCollider[] components = this.lt.gameObject.GetComponents<SphereCollider>();
-				this.sphereCollider = components[0];
-				this.sphereCollider2 = components[1];
-				this.baseLightCollider = components[2];
-				this.sphereCollider.radius = ((!this.isEnabled) ? this.minColliderSize : this.colliderSize);
-				this.sphereCollider.isTrigger = true;
-				this.sphereCollider.center = this.beamArcCenter;
-				this.sphereCollider2.radius = ((!this.isEnabled) ? this.minColliderSize : (this.size / 2f));
-				this.sphereCollider2.isTrigger = true;
-				this.sphereCollider2.center = Vector3.up * (this.size / 2f);
-				this.baseLightCollider.radius = ((!this.isEnabled) ? this.minColliderSize : (this.baseLightSize + 0.5f));
-				this.baseLightCollider.isTrigger = true;
-				this.baseLightCollider.center = Vector3.zero;
+				SphereCollider[] components = lt.gameObject.GetComponents<SphereCollider>();
+				sphereCollider = components[0];
+				sphereCollider2 = components[1];
+				baseLightCollider = components[2];
+				sphereCollider.radius = ((!isEnabled) ? minColliderSize : colliderSize);
+				sphereCollider.isTrigger = true;
+				sphereCollider.center = beamArcCenter;
+				sphereCollider2.radius = ((!isEnabled) ? minColliderSize : (size / 2f));
+				sphereCollider2.isTrigger = true;
+				sphereCollider2.center = Vector3.up * (size / 2f);
+				baseLightCollider.radius = ((!isEnabled) ? minColliderSize : (baseLightSize + 0.5f));
+				baseLightCollider.isTrigger = true;
+				baseLightCollider.center = Vector3.zero;
 			}
-			this.lt.Init(this);
+			lt.Init(this);
 		}
-		this.RefreshColliderSizes(this.isEnabled);
+		RefreshColliderSizes(isEnabled);
 	}
 
 	private void RefreshColliderSizes(bool _enabled)
 	{
-		if (!this.canCollide)
+		if (!canCollide)
 		{
 			return;
 		}
-		if (this.lightType == PointLightMask.LightType.PointLight)
+		if (lightType == PointLightMask.LightType.PointLight)
 		{
-			if (this.sphereCollider != null)
+			if (sphereCollider != null)
 			{
-				this.sphereCollider.radius = ((!_enabled) ? this.minColliderSize : this.colliderSize);
+				sphereCollider.radius = ((!_enabled) ? minColliderSize : colliderSize);
 			}
 		}
-		else if (this.lightType == PointLightMask.LightType.BeamLight)
+		else if (lightType == PointLightMask.LightType.BeamLight)
 		{
-			if (this.sphereCollider != null)
+			if (sphereCollider != null)
 			{
-				this.sphereCollider.radius = ((!_enabled) ? this.minColliderSize : this.colliderSize);
+				sphereCollider.radius = ((!_enabled) ? minColliderSize : colliderSize);
 			}
-			if (this.sphereCollider2 != null)
+			if (sphereCollider2 != null)
 			{
-				this.sphereCollider2.radius = ((!_enabled) ? this.minColliderSize : (this.size / 2f));
+				sphereCollider2.radius = ((!_enabled) ? minColliderSize : (size / 2f));
 			}
-			if (this.baseLightCollider != null)
+			if (baseLightCollider != null)
 			{
-				this.baseLightCollider.radius = ((!_enabled) ? this.minColliderSize : (this.baseLightSize + 0.5f));
+				baseLightCollider.radius = ((!_enabled) ? minColliderSize : (baseLightSize + 0.5f));
 			}
-			if (!this.canBeLit)
+			if (!canBeLit)
 			{
-				if (this.sphereCollider != null)
+				if (sphereCollider != null)
 				{
-					this.sphereCollider.enabled = _enabled;
+					sphereCollider.enabled = _enabled;
 				}
-				if (this.sphereCollider2 != null)
+				if (sphereCollider2 != null)
 				{
-					this.sphereCollider2.enabled = _enabled;
+					sphereCollider2.enabled = _enabled;
 				}
-				if (this.baseLightCollider != null)
+				if (baseLightCollider != null)
 				{
-					this.baseLightCollider.enabled = _enabled;
+					baseLightCollider.enabled = _enabled;
 				}
 			}
 		}
@@ -148,136 +148,136 @@ public class PointLightSource : MonoBehaviour
 
 	private void ResetLayer()
 	{
-		if (this.sphereCollider != null)
+		if (sphereCollider != null)
 		{
-			this.sphereCollider.gameObject.layer = LayerMask.NameToLayer("Light");
+			sphereCollider.gameObject.layer = LayerMask.NameToLayer("Light");
 		}
 	}
 
 	private void Toggle()
 	{
-		if (this.lightTransform != null)
+		if (lightTransform != null)
 		{
-			base.StartCoroutine(this.LitSequence());
+			base.StartCoroutine(LitSequence());
 		}
 	}
 
 	private IEnumerator LitSequence()
 	{
 		float duration = 0f;
-		if (this.isEnabled)
+		if (isEnabled)
 		{
-			duration = this.turnOnCurve[this.turnOnCurve.length - 1].time;
-			this.lightTransform.localPosition = new Vector3(this.lightTransform.localPosition.x, this.lightTransform.localPosition.y, 0f);
-			if (this.baseLightTransform)
+			duration = turnOnCurve[turnOnCurve.length - 1].time;
+			lightTransform.localPosition = new Vector3(lightTransform.localPosition.x, lightTransform.localPosition.y, 0f);
+			if (baseLightTransform)
 			{
-				this.baseLightTransform.localPosition = new Vector3(this.baseLightTransform.localPosition.x, this.baseLightTransform.localPosition.y, 0f);
+				baseLightTransform.localPosition = new Vector3(baseLightTransform.localPosition.x, baseLightTransform.localPosition.y, 0f);
 			}
 		}
 		else
 		{
-			duration = this.turnOffCurve[this.turnOffCurve.length - 1].time;
+			duration = turnOffCurve[turnOffCurve.length - 1].time;
 		}
-		this.RefreshColliderSizes(!this.isEnabled);
+		RefreshColliderSizes(!isEnabled);
 		float timer = 0f;
-		if (this.canCollide && this.sphereCollider == null)
+		if (canCollide && sphereCollider == null)
 		{
 			UnityEngine.Debug.LogWarning(base.transform.name + " collider is NULL");
 		}
-		while (this.usesCurves && timer < duration)
+		while (usesCurves && timer < duration)
 		{
 			float fade = 1f;
-			if (this._isEnabled)
+			if (_isEnabled)
 			{
-				fade = this.turnOnCurve.Evaluate(timer);
+				fade = turnOnCurve.Evaluate(timer);
 			}
 			else
 			{
-				fade = this.turnOffCurve.Evaluate(timer);
+				fade = turnOffCurve.Evaluate(timer);
 			}
-			if (this.lightType == PointLightMask.LightType.PointLight)
+			if (lightType == PointLightMask.LightType.PointLight)
 			{
-				this.lightTransform.localScale = Vector3.up * fade * this.size + Vector3.right * fade * this.size;
-				if (this.sphereCollider != null)
+				lightTransform.localScale = Vector3.up * fade * size + Vector3.right * fade * size;
+				if (sphereCollider != null)
 				{
-					this.sphereCollider.radius = fade * this.colliderSize;
+					sphereCollider.radius = fade * colliderSize;
 				}
 			}
 			else
 			{
-				this.lightTransform.localScale = Vector3.up * fade + Vector3.right * fade;
-				this.baseLightTransform.localScale = Vector3.up * fade * this.baseLightSize + Vector3.right * fade * this.baseLightSize;
-				if (this.sphereCollider != null)
+				lightTransform.localScale = Vector3.up * fade + Vector3.right * fade;
+				baseLightTransform.localScale = Vector3.up * fade * baseLightSize + Vector3.right * fade * baseLightSize;
+				if (sphereCollider != null)
 				{
-					this.sphereCollider.radius = fade * this.colliderSize;
+					sphereCollider.radius = fade * colliderSize;
 				}
-				if (this.sphereCollider2 != null)
+				if (sphereCollider2 != null)
 				{
-					this.sphereCollider2.radius = fade * (this.size / 2f);
+					sphereCollider2.radius = fade * (size / 2f);
 				}
-				if (this.baseLightCollider != null)
+				if (baseLightCollider != null)
 				{
-					this.baseLightCollider.radius = fade * (this.baseLightSize + 0.5f);
+					baseLightCollider.radius = fade * (baseLightSize + 0.5f);
 				}
 			}
-			if (this.lt)
+			if (lt)
 			{
-				this.lt.transform.position += Vector3.zero;
+				lt.transform.position += Vector3.zero;
 			}
 			timer += Time.deltaTime;
 			yield return null;
 		}
-		if (this.lightType == PointLightMask.LightType.PointLight)
+		if (lightType == PointLightMask.LightType.PointLight)
 		{
-			this.lightTransform.localScale = Vector3.up * this.size + Vector3.right * this.size;
+			lightTransform.localScale = Vector3.up * size + Vector3.right * size;
 		}
 		else
 		{
-			this.lightTransform.localScale = Vector3.up + Vector3.right;
-			this.baseLightTransform.localScale = Vector3.up * this.baseLightSize + Vector3.right * this.baseLightSize;
+			lightTransform.localScale = Vector3.up + Vector3.right;
+			baseLightTransform.localScale = Vector3.up * baseLightSize + Vector3.right * baseLightSize;
 		}
-		this.RefreshColliderSizes(this.isEnabled);
-		if (!this.isEnabled)
+		RefreshColliderSizes(isEnabled);
+		if (!isEnabled)
 		{
-			this.lightTransform.localPosition = new Vector3(this.lightTransform.localPosition.x, this.lightTransform.localPosition.y, -100f);
-			if (this.baseLightTransform)
+			lightTransform.localPosition = new Vector3(lightTransform.localPosition.x, lightTransform.localPosition.y, -100f);
+			if (baseLightTransform)
 			{
-				this.baseLightTransform.localPosition = new Vector3(this.baseLightTransform.localPosition.x, this.baseLightTransform.localPosition.y, 100f);
+				baseLightTransform.localPosition = new Vector3(baseLightTransform.localPosition.x, baseLightTransform.localPosition.y, 100f);
 			}
-			if (this.onLightTurnOff != null)
+			if (onLightTurnOff != null)
 			{
-				this.onLightTurnOff();
+				onLightTurnOff();
 			}
 		}
-		else if (this.isEnabled && this.onLightTurnOn != null)
+		else if (isEnabled && onLightTurnOn != null)
 		{
-			this.onLightTurnOn();
+			onLightTurnOn();
 		}
 		yield break;
 	}
 
 	private void OnDrawGizmos()
 	{
-		if (this.lightType == PointLightMask.LightType.PointLight)
+		if (lightType == PointLightMask.LightType.PointLight)
 		{
 			Gizmos.color = Color.yellow;
-			Gizmos.DrawWireSphere(base.transform.position, this.size + this.borderWidth);
+			Gizmos.DrawWireSphere(base.transform.position, size + borderWidth);
 			Gizmos.color = Color.red;
-			Gizmos.DrawWireSphere(base.transform.position, this.minColliderSize);
+			Gizmos.DrawWireSphere(base.transform.position, minColliderSize);
 		}
-		else if (this.lightType == PointLightMask.LightType.BeamLight)
+		else if (lightType == PointLightMask.LightType.BeamLight)
 		{
 			Gizmos.color = Color.white;
-			Vector3 a = Quaternion.AngleAxis(0f - this.beamAngle / 2f, base.transform.forward) * base.transform.up;
-			Vector3 a2 = Quaternion.AngleAxis(this.beamAngle - this.beamAngle / 2f, base.transform.forward) * base.transform.up;
-			Gizmos.DrawLine(base.transform.position, base.transform.position + a * this.size);
-			Gizmos.DrawLine(base.transform.position, base.transform.position + a2 * this.size);
+			Vector3 a = Quaternion.AngleAxis(0f - beamAngle / 2f, base.transform.forward) * base.transform.up;
+			Vector3 a2 = Quaternion.AngleAxis(beamAngle - beamAngle / 2f, base.transform.forward) * base.transform.up;
+			Gizmos.DrawLine(base.transform.position, base.transform.position + a * size);
+			Gizmos.DrawLine(base.transform.position, base.transform.position + a2 * size);
 			Gizmos.color = Color.green;
-			float num = this.beamAngle * 0.6f;
+			float num = beamAngle * 0.6f;
 			a = Quaternion.AngleAxis(0f - num, base.transform.forward) * base.transform.up;
 			a2 = Quaternion.AngleAxis(num * 2f - num, base.transform.forward) * base.transform.up;
-			Gizmos.DrawLine(base.transform.position, base.transform.position + a * this.size);
-			Gizmos.DrawLine(base.transform.position, base.transform.position + a2 * this.size);
+			Gizmos.DrawLine(base.transform.position, base.transform.position + a * size);
+			Gizmos.DrawLine(base.transform.position, base.transform.position + a2 * size);
 		}
 	}
 

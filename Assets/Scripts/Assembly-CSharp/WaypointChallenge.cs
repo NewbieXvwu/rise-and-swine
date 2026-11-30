@@ -10,7 +10,7 @@
 
 	public override bool IsCompleted()
 	{
-		return this.m_target.collected;
+		return m_target.collected;
 	}
 
 	public Collectable m_target;

@@ -25,8 +25,8 @@ public class CryptoUtility
 		// two-argument constructor used, so the derived key and IV stay the same.
 		using (Rfc2898DeriveBytes rfc2898DeriveBytes = new Rfc2898DeriveBytes(key, salt, 1000, HashAlgorithmName.SHA1))
 		{
-			this.m_keyBytes = rfc2898DeriveBytes.GetBytes(32);
-			this.m_ivBytes = rfc2898DeriveBytes.GetBytes(16);
+			m_keyBytes = rfc2898DeriveBytes.GetBytes(32);
+			m_ivBytes = rfc2898DeriveBytes.GetBytes(16);
 		}
 	}
 
@@ -35,8 +35,8 @@ public class CryptoUtility
 		byte[] result;
 		using (Aes aes = Aes.Create())
 		{
-			aes.Key = this.m_keyBytes;
-			aes.IV = this.m_ivBytes;
+			aes.Key = m_keyBytes;
+			aes.IV = m_ivBytes;
 			using (MemoryStream memoryStream = new MemoryStream())
 			{
 				using (CryptoStream cryptoStream = new CryptoStream(memoryStream, aes.CreateEncryptor(), CryptoStreamMode.Write))
@@ -58,8 +58,8 @@ public class CryptoUtility
 		byte[] result;
 		using (Aes aes = Aes.Create())
 		{
-			aes.Key = this.m_keyBytes;
-			aes.IV = this.m_ivBytes;
+			aes.Key = m_keyBytes;
+			aes.IV = m_ivBytes;
 			using (MemoryStream memoryStream = new MemoryStream())
 			{
 				using (CryptoStream cryptoStream = new CryptoStream(memoryStream, aes.CreateDecryptor(), CryptoStreamMode.Write))

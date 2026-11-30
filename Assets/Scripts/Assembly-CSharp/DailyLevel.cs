@@ -15,25 +15,25 @@ public class DailyLevel
 	{
 		get
 		{
-			return (this.collectablePositions != null) ? this.collectablePositions.Count : 0;
+			return (collectablePositions != null) ? collectablePositions.Count : 0;
 		}
 	}
 
 	public string GetKey()
 	{
-		return this.episodeIndex.ToString() + "-" + this.levelIndex.ToString();
+		return episodeIndex.ToString() + "-" + levelIndex.ToString();
 	}
 
 	public void AddPosition(Vector3 position)
 	{
-		this.SetPosition(int.MaxValue, position);
+		SetPosition(int.MaxValue, position);
 	}
 
 	public void DeletePosition(int index)
 	{
-		if (index >= 0 && index < this.collectablePositions.Count)
+		if (index >= 0 && index < collectablePositions.Count)
 		{
-			this.collectablePositions.RemoveAt(index);
+			collectablePositions.RemoveAt(index);
 		}
 	}
 
@@ -43,34 +43,34 @@ public class DailyLevel
 		{
 			return;
 		}
-		if (this.collectablePositions == null)
+		if (collectablePositions == null)
 		{
-			this.collectablePositions = new List<Vector3>();
+			collectablePositions = new List<Vector3>();
 		}
-		if (index < this.collectablePositions.Count)
+		if (index < collectablePositions.Count)
 		{
-			this.collectablePositions[index] = position;
+			collectablePositions[index] = position;
 		}
 		else
 		{
-			this.collectablePositions.Add(position);
+			collectablePositions.Add(position);
 		}
 	}
 
 	public bool GetPosition(int index, out Vector3 position)
 	{
 		position = Vector3.zero;
-		if (this.collectablePositions == null || index < 0 || index >= this.collectablePositions.Count)
+		if (collectablePositions == null || index < 0 || index >= collectablePositions.Count)
 		{
 			return false;
 		}
-		position = this.collectablePositions[index];
+		position = collectablePositions[index];
 		return true;
 	}
 
 	public bool ValidPositionIndex(int index)
 	{
-		return this.collectablePositions != null && index >= 0 && index < this.collectablePositions.Count;
+		return collectablePositions != null && index >= 0 && index < collectablePositions.Count;
 	}
 
 	[SerializeField]

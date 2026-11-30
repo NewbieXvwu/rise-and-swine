@@ -6,20 +6,20 @@ public class LootWheelSpinner
 {
 	public LootWheelSpinner(Rigidbody wheel, Transform needle, LootWheel.WheelSlot[] slots)
 	{
-		this.m_wheel = wheel;
-		this.m_needle = needle;
-		this.m_slots = slots;
-		this.m_spinning = false;
-		this.m_needleMovement = new AnimationCurve();
-		this.m_needleMovement.AddKey(new Keyframe(0f, 0f));
-		this.m_needleMovement.AddKey(new Keyframe(1f, 1f));
+		m_wheel = wheel;
+		m_needle = needle;
+		m_slots = slots;
+		m_spinning = false;
+		m_needleMovement = new AnimationCurve();
+		m_needleMovement.AddKey(new Keyframe(0f, 0f));
+		m_needleMovement.AddKey(new Keyframe(1f, 1f));
 	}
 
 	public bool IsSpinning
 	{
 		get
 		{
-			return this.m_spinning;
+			return m_spinning;
 		}
 	}
 
@@ -27,11 +27,11 @@ public class LootWheelSpinner
 	{
 		get
 		{
-			return this.m_wheel.rotation.eulerAngles.z;
+			return m_wheel.rotation.eulerAngles.z;
 		}
 		set
 		{
-			this.m_wheel.rotation = Quaternion.Euler(new Vector3(0f, 0f, value));
+			m_wheel.rotation = Quaternion.Euler(new Vector3(0f, 0f, value));
 		}
 	}
 
@@ -43,14 +43,14 @@ public class LootWheelSpinner
 			num += 360f;
 		}
 		float num2 = UnityEngine.Random.Range(1.5f, num - 1.5f);
-		CoroutineRunner.Instance.StartCoroutine(this.SpinRoutine(initialSpin, velocity, target.RotationBegin - num2, deceleration, tickingRate, OnSpinEnd));
+		CoroutineRunner.Instance.StartCoroutine(SpinRoutine(initialSpin, velocity, target.RotationBegin - num2, deceleration, tickingRate, OnSpinEnd));
 	}
 
 	private IEnumerator SpinRoutine(float initialSpinTime, float angularVelocity, float targetRotation, float deceleration, float tickingRate, Action OnSpinEnd)
 	{
-		this.m_wheel.interpolation = RigidbodyInterpolation.Interpolate;
+		m_wheel.interpolation = RigidbodyInterpolation.Interpolate;
 		deceleration = Mathf.Max(deceleration, 0.05f);
-		this.m_spinning = true;
+		m_spinning = true;
 		float decelerationDist = angularVelocity / 2f * (angularVelocity / deceleration + 1f);
 		float decelerationAngle;
 		if (decelerationDist > targetRotation)
@@ -62,13 +62,13 @@ public class LootWheelSpinner
 			float num = Mathf.Ceil((targetRotation - decelerationDist) / -360f);
 			decelerationAngle = targetRotation - decelerationDist + num * 360f;
 		}
-		CoroutineRunner.Instance.StartCoroutine(this.PlayTickSounds(tickingRate));
-		CoroutineRunner.Instance.StartCoroutine(this.MoveNeedle());
-		yield return CoroutineRunner.Instance.StartCoroutine(this.InitialSpin(initialSpinTime, angularVelocity));
-		yield return CoroutineRunner.Instance.StartCoroutine(this.SpinTo(decelerationAngle, angularVelocity, deceleration));
-		yield return CoroutineRunner.Instance.StartCoroutine(this.Decelerate(angularVelocity, deceleration));
-		this.m_wheel.interpolation = RigidbodyInterpolation.None;
-		this.m_spinning = false;
+		CoroutineRunner.Instance.StartCoroutine(PlayTickSounds(tickingRate));
+		CoroutineRunner.Instance.StartCoroutine(MoveNeedle());
+		yield return CoroutineRunner.Instance.StartCoroutine(InitialSpin(initialSpinTime, angularVelocity));
+		yield return CoroutineRunner.Instance.StartCoroutine(SpinTo(decelerationAngle, angularVelocity, deceleration));
+		yield return CoroutineRunner.Instance.StartCoroutine(Decelerate(angularVelocity, deceleration));
+		m_wheel.interpolation = RigidbodyInterpolation.None;
+		m_spinning = false;
 		if (OnSpinEnd != null)
 		{
 			OnSpinEnd();
@@ -78,11 +78,11 @@ public class LootWheelSpinner
 
 	private IEnumerator InitialSpin(float spinTime, float angularVelocity)
 	{
-		this.m_currentSpinVelocity = angularVelocity;
+		m_currentSpinVelocity = angularVelocity;
 		while (spinTime > 0f)
 		{
 			yield return new WaitForFixedUpdate();
-			this.WheelRotation -= angularVelocity;
+			WheelRotation -= angularVelocity;
 			spinTime -= Time.deltaTime;
 		}
 		yield break;
@@ -92,12 +92,12 @@ public class LootWheelSpinner
 	{
 		float targetVelocity;
 		int iterations;
-		this.FindVelocity(targetRotation, this.WheelRotation, angularVelocity - deceleration, angularVelocity, out targetVelocity, out iterations);
-		this.m_currentSpinVelocity = targetVelocity;
+		FindVelocity(targetRotation, WheelRotation, angularVelocity - deceleration, angularVelocity, out targetVelocity, out iterations);
+		m_currentSpinVelocity = targetVelocity;
 		for (int i = 0; i < iterations; i++)
 		{
 			yield return new WaitForFixedUpdate();
-			this.WheelRotation -= targetVelocity;
+			WheelRotation -= targetVelocity;
 		}
 		yield break;
 	}
@@ -120,9 +120,9 @@ public class LootWheelSpinner
 		while (currentVelocity > 0f)
 		{
 			yield return new WaitForFixedUpdate();
-			this.WheelRotation -= currentVelocity;
+			WheelRotation -= currentVelocity;
 			currentVelocity -= rate;
-			this.m_currentSpinVelocity = currentVelocity;
+			m_currentSpinVelocity = currentVelocity;
 		}
 		yield break;
 	}
@@ -131,9 +131,9 @@ public class LootWheelSpinner
 	{
 		float current = 0f;
 		AudioSource[] spinClicks = WPFMonoBehaviour.gameData.commonAudioCollection.lootWheelTickSounds;
-		while (this.m_spinning)
+		while (m_spinning)
 		{
-			current += this.m_currentSpinVelocity * Time.deltaTime;
+			current += m_currentSpinVelocity * Time.deltaTime;
 			if (current > rate)
 			{
 				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(spinClicks[UnityEngine.Random.Range(0, spinClicks.Length)]);
@@ -146,25 +146,25 @@ public class LootWheelSpinner
 
 	private IEnumerator MoveNeedle()
 	{
-		Vector3 needleRotation = this.m_needle.rotation.eulerAngles;
-		Vector3 wheelRotation = this.m_wheel.rotation.eulerAngles;
-		float nextTick = this.NextSlotBegin(wheelRotation.z);
+		Vector3 needleRotation = m_needle.rotation.eulerAngles;
+		Vector3 wheelRotation = m_wheel.rotation.eulerAngles;
+		float nextTick = NextSlotBegin(wheelRotation.z);
 		float initialRotation = needleRotation.z;
 		float range = 80f;
 		float t = 0f;
 		float rate = 5f;
 		bool rising = false;
 		float previousRotation = wheelRotation.z;
-		while (this.m_spinning)
+		while (m_spinning)
 		{
-			wheelRotation = this.m_wheel.rotation.eulerAngles;
+			wheelRotation = m_wheel.rotation.eulerAngles;
 			float currentRotation = wheelRotation.z;
-			if (this.InRange(previousRotation, currentRotation, nextTick))
+			if (InRange(previousRotation, currentRotation, nextTick))
 			{
-				nextTick = this.NextSlotBegin(wheelRotation.z);
+				nextTick = NextSlotBegin(wheelRotation.z);
 				rising = (t < 0.85f || rising);
 			}
-			float delta = this.m_needleMovement.Evaluate(t);
+			float delta = m_needleMovement.Evaluate(t);
 			needleRotation.z = initialRotation + delta * range;
 			if (rising)
 			{
@@ -177,16 +177,16 @@ public class LootWheelSpinner
 				t -= rate * Time.deltaTime;
 				t = Mathf.Clamp01(t);
 			}
-			this.m_needle.rotation = Quaternion.Euler(needleRotation);
+			m_needle.rotation = Quaternion.Euler(needleRotation);
 			previousRotation = wheelRotation.z;
 			yield return null;
 		}
 		while (t > 0f)
 		{
 			t -= rate * Time.deltaTime;
-			float delta2 = this.m_needleMovement.Evaluate(t);
+			float delta2 = m_needleMovement.Evaluate(t);
 			needleRotation.z = initialRotation + delta2 * range;
-			this.m_needle.rotation = Quaternion.Euler(needleRotation);
+			m_needle.rotation = Quaternion.Euler(needleRotation);
 			yield return null;
 		}
 		yield break;
@@ -194,11 +194,11 @@ public class LootWheelSpinner
 
 	private float NextSlotBegin(float rotation)
 	{
-		for (int i = 0; i < this.m_slots.Length; i++)
+		for (int i = 0; i < m_slots.Length; i++)
 		{
-			float rotationBegin = this.m_slots[i].RotationBegin;
-			float rotationEnd = this.m_slots[i].RotationEnd;
-			if (this.InRange(rotationBegin, rotationEnd, rotation))
+			float rotationBegin = m_slots[i].RotationBegin;
+			float rotationEnd = m_slots[i].RotationEnd;
+			if (InRange(rotationBegin, rotationEnd, rotation))
 			{
 				return rotationEnd;
 			}

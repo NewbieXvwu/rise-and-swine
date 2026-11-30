@@ -5,33 +5,33 @@ public class GameObjectEvents : MonoBehaviour
 {
 	private void OnEnable()
 	{
-		if (this.OnEnabled != null)
+		if (OnEnabled != null)
 		{
-			this.OnEnabled(true);
+			OnEnabled(true);
 		}
 	}
 
 	private void OnDisable()
 	{
-		if (this.OnEnabled != null)
+		if (OnEnabled != null)
 		{
-			this.OnEnabled(false);
+			OnEnabled(false);
 		}
 	}
 
 	private void OnBecameVisible()
 	{
-		if (this.OnVisible != null)
+		if (OnVisible != null)
 		{
-			this.OnVisible(true);
+			OnVisible(true);
 		}
 	}
 
 	private void OnBecameInvisible()
 	{
-		if (this.OnVisible != null)
+		if (OnVisible != null)
 		{
-			this.OnVisible(false);
+			OnVisible(false);
 		}
 	}
 

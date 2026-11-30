@@ -5,17 +5,17 @@ public class ButtonCallback : MonoBehaviour
 {
 	public void OkButtonPressed()
 	{
-		if (this.onOkCallback != null)
+		if (onOkCallback != null)
 		{
-			this.onOkCallback();
+			onOkCallback();
 		}
 	}
 
 	public void CancelButtonPressed()
 	{
-		if (this.onCancelCallback != null)
+		if (onCancelCallback != null)
 		{
-			this.onCancelCallback();
+			onCancelCallback();
 		}
 	}
 

@@ -9,18 +9,18 @@ public class Dialog : MonoBehaviour
 	public void Open()
 	{
 		base.gameObject.SetActive(true);
-		if (this.onOpen != null)
+		if (onOpen != null)
 		{
-			this.onOpen();
+			onOpen();
 		}
 	}
 
 	public void Close()
 	{
 		base.gameObject.SetActive(false);
-		if (this.onClose != null)
+		if (onClose != null)
 		{
-			this.onClose();
+			onClose();
 		}
 	}
 
@@ -28,21 +28,21 @@ public class Dialog : MonoBehaviour
 	{
 		Singleton<GuiManager>.Instance.GrabPointer(this);
 		Singleton<KeyListener>.Instance.GrabFocus(this);
-		KeyListener.keyReleased += this.HandleKeyReleased;
+		KeyListener.keyReleased += HandleKeyReleased;
 	}
 
 	private void OnDisable()
 	{
 		Singleton<GuiManager>.Instance.ReleasePointer(this);
 		Singleton<KeyListener>.Instance.ReleaseFocus(this);
-		KeyListener.keyReleased -= this.HandleKeyReleased;
+		KeyListener.keyReleased -= HandleKeyReleased;
 	}
 
 	private void HandleKeyReleased(KeyCode obj)
 	{
 		if (obj == KeyCode.Escape)
 		{
-			this.Close();
+			Close();
 		}
 	}
 

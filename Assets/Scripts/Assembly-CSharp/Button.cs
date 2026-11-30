@@ -9,7 +9,7 @@ public class Button : Widget
 	{
 		get
 		{
-			return this.eventToSend;
+			return eventToSend;
 		}
 	}
 
@@ -17,28 +17,28 @@ public class Button : Widget
 	{
 		get
 		{
-			return this.methodToCall;
+			return methodToCall;
 		}
 	}
 
 	public void Lock(bool lockState)
 	{
-		this.m_locked = lockState;
+		m_locked = lockState;
 	}
 
 	public void SetInputDelegate(InputDelegate handler)
 	{
-		this.m_inputDelegate = (InputDelegate)Delegate.Combine(this.m_inputDelegate, handler);
+		m_inputDelegate = (InputDelegate)Delegate.Combine(m_inputDelegate, handler);
 	}
 
 	public void RemoveInputDelegate(InputDelegate handler)
 	{
-		this.m_inputDelegate = (InputDelegate)Delegate.Remove(this.m_inputDelegate, handler);
+		m_inputDelegate = (InputDelegate)Delegate.Remove(m_inputDelegate, handler);
 	}
 
 	public void SetActivateOnRelease(bool activate)
 	{
-		this.activateOnRelease = activate;
+		activateOnRelease = activate;
 	}
 
 	// InactiveButton turns the press animation off while it is attached. It
@@ -50,21 +50,21 @@ public class Button : Widget
 
 	private void Awake()
 	{
-		this.originalScale = base.transform.localScale;
-		this.BindTarget();
-		this.methodToCall.PrepareCall();
-		this.ButtonAwake();
-		if (this.activateOnHold)
+		originalScale = base.transform.localScale;
+		BindTarget();
+		methodToCall.PrepareCall();
+		ButtonAwake();
+		if (activateOnHold)
 		{
-			this.activateOnRelease = false;
+			activateOnRelease = false;
 		}
-		if (this.activateOnPress)
+		if (activateOnPress)
 		{
-			this.activateOnRelease = false;
+			activateOnRelease = false;
 		}
-		if (this.soundEffect == null && !this.disableSound)
+		if (soundEffect == null && !disableSound)
 		{
-			this.soundEffect = Singleton<GuiManager>.Instance.DefaultButtonAudio;
+			soundEffect = Singleton<GuiManager>.Instance.DefaultButtonAudio;
 		}
 	}
 
@@ -78,13 +78,13 @@ public class Button : Widget
 
 	protected override void OnActivate()
 	{
-		if (this.eventToSend.HasEvent())
+		if (eventToSend.HasEvent())
 		{
-			this.eventToSend.Send();
+			eventToSend.Send();
 		}
-		if (this.methodToCall.TargetComponent != null)
+		if (methodToCall.TargetComponent != null)
 		{
-			this.methodToCall.Call();
+			methodToCall.Call();
 		}
 	}
 
@@ -93,15 +93,15 @@ public class Button : Widget
 		AudioManager instance = Singleton<AudioManager>.Instance;
 		if (input.type == InputEvent.EventType.Press)
 		{
-			this.mouseOver = true;
-			this.down = true;
-			if (this.activateOnPress)
+			mouseOver = true;
+			down = true;
+			if (activateOnPress)
 			{
-				if (this.animate && this.soundEffect)
+				if (animate && soundEffect)
 				{
-					instance.Play2dEffect(this.soundEffect);
+					instance.Play2dEffect(soundEffect);
 				}
-				if (!this.m_locked)
+				if (!m_locked)
 				{
 					base.Activate();
 				}
@@ -109,76 +109,76 @@ public class Button : Widget
 		}
 		else if (input.type == InputEvent.EventType.Release)
 		{
-			this.down = false;
-			if (this.activateOnRelease)
+			down = false;
+			if (activateOnRelease)
 			{
-				if (this.animate && this.soundEffect)
+				if (animate && soundEffect)
 				{
-					instance.Play2dEffect(this.soundEffect);
+					instance.Play2dEffect(soundEffect);
 				}
-				if (!this.m_locked)
+				if (!m_locked)
 				{
 					base.Activate();
 				}
 			}
-			if (this.activateOnPress)
+			if (activateOnPress)
 			{
 				base.Release();
 			}
 		}
 		else if (input.type == InputEvent.EventType.MouseEnter)
 		{
-			this.mouseOver = true;
+			mouseOver = true;
 		}
 		else if (input.type == InputEvent.EventType.MouseReturn)
 		{
-			this.down = true;
-			if (this.activateOnPress)
+			down = true;
+			if (activateOnPress)
 			{
 				base.Activate();
 			}
 		}
 		else if (input.type == InputEvent.EventType.MouseLeave)
 		{
-			if (this.activateOnPress && this.down)
+			if (activateOnPress && down)
 			{
 				base.Release();
 			}
-			this.mouseOver = false;
-			this.down = false;
+			mouseOver = false;
+			down = false;
 		}
-		if (this.m_inputDelegate != null)
+		if (m_inputDelegate != null)
 		{
-			this.m_inputDelegate(input);
+			m_inputDelegate(input);
 		}
 	}
 
 	private void Update()
 	{
-		if (this.activateOnHold && this.down && !this.m_locked)
+		if (activateOnHold && down && !m_locked)
 		{
 			base.Activate();
 		}
-		if (this.animate)
+		if (animate)
 		{
-			bool flag = !this.down && this.mouseOver;
+			bool flag = !down && mouseOver;
 			if (Singleton<InputManager>.Instance.UsesTouchInput)
 			{
-				flag = (this.down || this.mouseOver);
+				flag = (down || mouseOver);
 			}
-			float num = base.transform.localScale.x / this.originalScale.x;
-			if (flag && num < this.mouseOverScale)
+			float num = base.transform.localScale.x / originalScale.x;
+			if (flag && num < mouseOverScale)
 			{
-				num = Mathf.Min(num + GameTime.RealTimeDelta * 7f, this.mouseOverScale);
-				base.transform.localScale = num * this.originalScale;
+				num = Mathf.Min(num + GameTime.RealTimeDelta * 7f, mouseOverScale);
+				base.transform.localScale = num * originalScale;
 			}
 			else if (!flag && num > 1f)
 			{
 				num = Mathf.Max(num - GameTime.RealTimeDelta * 7f, 1f);
-				base.transform.localScale = num * this.originalScale;
+				base.transform.localScale = num * originalScale;
 			}
 		}
-		this.ButtonUpdate();
+		ButtonUpdate();
 	}
 
 	protected virtual void ButtonUpdate()

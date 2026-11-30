@@ -10,18 +10,18 @@ public class LevelComplete : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.coinsCollected;
+			return coinsCollected;
 		}
 	}
 
 	public void SetGoal(GoalChallenge challenge)
 	{
-		this.m_goal = challenge;
+		m_goal = challenge;
 	}
 
 	public void SetChallenges(List<Challenge> challenges)
 	{
-		this.m_challenges = challenges;
+		m_challenges = challenges;
 	}
 
 	public void OpenObjectiveTutorial(string slot)
@@ -29,28 +29,28 @@ public class LevelComplete : WPFMonoBehaviour
 		int num = int.Parse(slot) - 2;
 		if (num >= 0 && num <= 1)
 		{
-			WPFMonoBehaviour.levelManager.m_levelCompleteTutorialBookPagePrefab = this.m_challenges[num].m_tutorialBookPage;
+			WPFMonoBehaviour.levelManager.m_levelCompleteTutorialBookPagePrefab = m_challenges[num].m_tutorialBookPage;
 			EventManager.Send(new UIEvent(UIEvent.Type.OpenTutorial));
 		}
 		else
 		{
-			WPFMonoBehaviour.levelManager.m_levelCompleteTutorialBookPagePrefab = this.m_goal.TutorialPage;
+			WPFMonoBehaviour.levelManager.m_levelCompleteTutorialBookPagePrefab = m_goal.TutorialPage;
 			EventManager.Send(new UIEvent(UIEvent.Type.OpenTutorial));
 		}
 	}
 
 	private void OnEnable()
 	{
-		KeyListener.keyPressed += this.HandleKeyListenerkeyPressed;
-		if (this.m_music)
+		KeyListener.keyPressed += HandleKeyListenerkeyPressed;
+		if (m_music)
 		{
-			this.m_music.GetComponent<AudioSource>().Play();
+			m_music.GetComponent<AudioSource>().Play();
 		}
 	}
 
 	private void OnDisable()
 	{
-		KeyListener.keyPressed -= this.HandleKeyListenerkeyPressed;
+		KeyListener.keyPressed -= HandleKeyListenerkeyPressed;
 	}
 
 	private void HandleKeyListenerkeyPressed(KeyCode obj)
@@ -67,26 +67,26 @@ public class LevelComplete : WPFMonoBehaviour
 
 	private void Awake()
 	{
-		this.doubleRewardButton.LevelComplete = this;
+		doubleRewardButton.LevelComplete = this;
 	}
 
 	private IEnumerator Start()
 	{
-		this.bShakeCamera = false;
+		bShakeCamera = false;
 		PlayerProgressBar.Instance.CanLevelUp = false;
-		this.m_objectiveOne.GetComponent<Collider>().enabled = false;
-		this.m_objectiveTwo.GetComponent<Collider>().enabled = false;
-		this.m_objectiveThree.GetComponent<Collider>().enabled = false;
-		this.m_controlsPosition = this.m_controlsPanel.transform.position;
-		this.m_controlsHidePosition = this.m_controlsPosition + new Vector3(0f, -5f, 0f);
-		this.m_controlsPanel.transform.position = this.m_controlsHidePosition;
-		this.m_starPanelPosition = this.m_starPanel.transform.position;
-		this.m_starPanelHidePosition = this.m_starPanelPosition + new Vector3(0f, 12f, 0f);
-		this.m_starPanel.transform.position = this.m_starPanelHidePosition;
-		this.m_backgroundPosition = this.m_background.transform.position;
-		this.m_backgroundHidePosition = this.m_backgroundPosition + new Vector3(0f, 12f, 0f);
-		this.m_background.transform.position = this.m_backgroundHidePosition;
-		this.m_hasDoubleRewards = Singleton<DoubleRewardManager>.Instance.HasDoubleReward;
+		m_objectiveOne.GetComponent<Collider>().enabled = false;
+		m_objectiveTwo.GetComponent<Collider>().enabled = false;
+		m_objectiveThree.GetComponent<Collider>().enabled = false;
+		m_controlsPosition = m_controlsPanel.transform.position;
+		m_controlsHidePosition = m_controlsPosition + new Vector3(0f, -5f, 0f);
+		m_controlsPanel.transform.position = m_controlsHidePosition;
+		m_starPanelPosition = m_starPanel.transform.position;
+		m_starPanelHidePosition = m_starPanelPosition + new Vector3(0f, 12f, 0f);
+		m_starPanel.transform.position = m_starPanelHidePosition;
+		m_backgroundPosition = m_background.transform.position;
+		m_backgroundHidePosition = m_backgroundPosition + new Vector3(0f, 12f, 0f);
+		m_background.transform.position = m_backgroundHidePosition;
+		m_hasDoubleRewards = Singleton<DoubleRewardManager>.Instance.HasDoubleReward;
 		GameObject bestTimeStamp = base.transform.Find("StarPanel/NewBestTimeStamp").gameObject;
 		bestTimeStamp.SetActive(false);
 		GameObject resultTime = base.transform.Find("StarPanel/ResultTime").gameObject;
@@ -118,14 +118,14 @@ public class LevelComplete : WPFMonoBehaviour
 			resultTime.GetComponent<Renderer>().enabled = false;
 			resultTime.transform.Find("ResultTimeShadow").GetComponent<Renderer>().enabled = false;
 		}
-		this.m_starOne.SetActive(false);
-		this.m_starTwo.SetActive(false);
-		this.m_starThree.SetActive(false);
-		if (this.m_challenges.Count >= 2 && this.m_challenges[1].IsCompleted() && !this.m_challenges[0].IsCompleted())
+		m_starOne.SetActive(false);
+		m_starTwo.SetActive(false);
+		m_starThree.SetActive(false);
+		if (m_challenges.Count >= 2 && m_challenges[1].IsCompleted() && !m_challenges[0].IsCompleted())
 		{
-			Challenge value = this.m_challenges[0];
-			this.m_challenges[0] = this.m_challenges[1];
-			this.m_challenges[1] = value;
+			Challenge value = m_challenges[0];
+			m_challenges[0] = m_challenges[1];
+			m_challenges[1] = value;
 		}
 		float waitTime = 0.1f;
 		while (!Mathf.Approximately(Time.timeScale, 1f) || waitTime > 0f)
@@ -133,12 +133,12 @@ public class LevelComplete : WPFMonoBehaviour
 			waitTime -= Time.deltaTime;
 			yield return null;
 		}
-		base.StartCoroutine(this.ShowStarPanel(1.5f));
+		base.StartCoroutine(ShowStarPanel(1.5f));
 		float coinEffectDelay = 0.875f;
 		int challenge0SnoutCoinsCount = Singleton<GameConfigurationManager>.Instance.GetValue<int>("level_complete_snout_reward", "One");
 		int challenge1SnoutCoinsCount = Singleton<GameConfigurationManager>.Instance.GetValue<int>("level_complete_snout_reward", "Two");
 		int challenge2SnoutCoinsCount = Singleton<GameConfigurationManager>.Instance.GetValue<int>("level_complete_snout_reward", "Three");
-		if (this.m_hasDoubleRewards)
+		if (m_hasDoubleRewards)
 		{
 			challenge0SnoutCoinsCount *= 2;
 			challenge1SnoutCoinsCount *= 2;
@@ -147,25 +147,25 @@ public class LevelComplete : WPFMonoBehaviour
 		float firstStarTime = 2f;
 		string currentScene = Singleton<GameManager>.Instance.CurrentSceneName;
 		bool levelCompletedPreviously = GameProgress.IsLevelCompleted(currentScene);
-		bool challenge1CompletedPreviously = GameProgress.IsChallengeCompleted(currentScene, this.m_challenges[0].ChallengeNumber);
-		bool challenge2CompletedPreviously = GameProgress.IsChallengeCompleted(currentScene, this.m_challenges[1].ChallengeNumber);
+		bool challenge1CompletedPreviously = GameProgress.IsChallengeCompleted(currentScene, m_challenges[0].ChallengeNumber);
+		bool challenge2CompletedPreviously = GameProgress.IsChallengeCompleted(currentScene, m_challenges[1].ChallengeNumber);
 		bool challenge0SnoutCoinsCollected = GameProgress.HasCollectedSnoutCoins(currentScene, 0);
-		bool challenge1SnoutCoinsCollected = GameProgress.HasCollectedSnoutCoins(currentScene, this.m_challenges[0].ChallengeNumber);
-		bool challenge2SnoutCoinsCollected = GameProgress.HasCollectedSnoutCoins(currentScene, this.m_challenges[1].ChallengeNumber);
-		bool challenge1Completed = this.m_challenges.Count >= 1 && this.m_challenges[0].IsCompleted();
-		bool challenge2Completed = this.m_challenges.Count >= 2 && this.m_challenges[1].IsCompleted();
-		this.m_objectiveOne.SetChallenge(this.m_goal);
+		bool challenge1SnoutCoinsCollected = GameProgress.HasCollectedSnoutCoins(currentScene, m_challenges[0].ChallengeNumber);
+		bool challenge2SnoutCoinsCollected = GameProgress.HasCollectedSnoutCoins(currentScene, m_challenges[1].ChallengeNumber);
+		bool challenge1Completed = m_challenges.Count >= 1 && m_challenges[0].IsCompleted();
+		bool challenge2Completed = m_challenges.Count >= 2 && m_challenges[1].IsCompleted();
+		m_objectiveOne.SetChallenge(m_goal);
 		if (!challenge0SnoutCoinsCollected)
 		{
 			GameProgress.SetChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, 0, true, challenge0SnoutCoinsCount > 0);
 		}
-		if (this.m_challenges.Count >= 1)
+		if (m_challenges.Count >= 1)
 		{
-			this.m_objectiveTwo.SetChallenge(this.m_challenges[0]);
+			m_objectiveTwo.SetChallenge(m_challenges[0]);
 		}
-		if (this.m_challenges.Count >= 2)
+		if (m_challenges.Count >= 2)
 		{
-			this.m_objectiveThree.SetChallenge(this.m_challenges[1]);
+			m_objectiveThree.SetChallenge(m_challenges[1]);
 		}
 		int snoutCoins = 0;
 		int totalStars = 0;
@@ -208,15 +208,15 @@ public class LevelComplete : WPFMonoBehaviour
 		int newStarsThisRun = 0;
 		if (levelCompletedPreviously)
 		{
-			base.StartCoroutine(this.PlayOldStarEffects(this.m_objectiveOne, this.m_starOne, firstStarTime, true, WPFMonoBehaviour.gameData.commonAudioCollection.starEffects[starSoundIndex], "StarAppearing"));
+			base.StartCoroutine(PlayOldStarEffects(m_objectiveOne, m_starOne, firstStarTime, true, WPFMonoBehaviour.gameData.commonAudioCollection.starEffects[starSoundIndex], "StarAppearing"));
 			starSoundIndex++;
 			previousStars = "1";
 		}
 		else
 		{
-			this.LevelCompletedForFirstTime();
+			LevelCompletedForFirstTime();
 			firstStarTime += 0.2f;
-			base.StartCoroutine(this.PlayStarEffects(this.m_objectiveOne, this.m_starOne, null, firstStarTime, WPFMonoBehaviour.gameData.commonAudioCollection.starEffects[starSoundIndex], "StarAppearing"));
+			base.StartCoroutine(PlayStarEffects(m_objectiveOne, m_starOne, null, firstStarTime, WPFMonoBehaviour.gameData.commonAudioCollection.starEffects[starSoundIndex], "StarAppearing"));
 			starSoundIndex++;
 			GameProgress.SetLevelCompleted(Singleton<GameManager>.Instance.CurrentSceneName);
 			newStars = "1";
@@ -225,16 +225,16 @@ public class LevelComplete : WPFMonoBehaviour
 		if (!challenge0SnoutCoinsCollected)
 		{
 			snoutCoins += challenge0SnoutCoinsCount;
-			this.coinsCollected |= LevelComplete.CoinsCollected.Challenge1;
-			if (SnoutButton.Instance && this.m_starOne)
+			coinsCollected |= LevelComplete.CoinsCollected.Challenge1;
+			if (SnoutButton.Instance && m_starOne)
 			{
 				for (int i = 0; i < challenge0SnoutCoinsCount; i++)
 				{
-					SnoutButton.Instance.AddParticles(this.m_starOne, 1, firstStarTime + coinEffectDelay + 0.2f * (float)i, 0f);
+					SnoutButton.Instance.AddParticles(m_starOne, 1, firstStarTime + coinEffectDelay + 0.2f * (float)i, 0f);
 				}
 			}
 		}
-		this.m_objectiveOne.ShowSnoutReward(!challenge0SnoutCoinsCollected, challenge0SnoutCoinsCount, true);
+		m_objectiveOne.ShowSnoutReward(!challenge0SnoutCoinsCollected, challenge0SnoutCoinsCount, true);
 		float secondStarTime = firstStarTime + 0.7f;
 		if (challenge1CompletedPreviously)
 		{
@@ -246,12 +246,12 @@ public class LevelComplete : WPFMonoBehaviour
 					snoutCoinsCollected = false;
 				}
 				snoutCoins += challenge2SnoutCoinsCount;
-				this.coinsCollected |= LevelComplete.CoinsCollected.Challenge3;
-				if (SnoutButton.Instance && this.m_starTwo)
+				coinsCollected |= LevelComplete.CoinsCollected.Challenge3;
+				if (SnoutButton.Instance && m_starTwo)
 				{
 					for (int j = 0; j < challenge2SnoutCoinsCount; j++)
 					{
-						SnoutButton.Instance.AddParticles(this.m_starTwo, 1, secondStarTime + coinEffectDelay + 0.2f * (float)j, 0f);
+						SnoutButton.Instance.AddParticles(m_starTwo, 1, secondStarTime + coinEffectDelay + 0.2f * (float)j, 0f);
 					}
 				}
 			}
@@ -262,18 +262,18 @@ public class LevelComplete : WPFMonoBehaviour
 					snoutCoinsCollected = false;
 				}
 				snoutCoins += challenge1SnoutCoinsCount;
-				this.coinsCollected |= LevelComplete.CoinsCollected.Challenge2;
-				if (SnoutButton.Instance && this.m_starTwo)
+				coinsCollected |= LevelComplete.CoinsCollected.Challenge2;
+				if (SnoutButton.Instance && m_starTwo)
 				{
 					for (int k = 0; k < challenge1SnoutCoinsCount; k++)
 					{
-						SnoutButton.Instance.AddParticles(this.m_starTwo, 1, secondStarTime + coinEffectDelay + 0.2f * (float)k, 0f);
+						SnoutButton.Instance.AddParticles(m_starTwo, 1, secondStarTime + coinEffectDelay + 0.2f * (float)k, 0f);
 					}
 				}
 			}
 			if (challenge1Completed && !challenge1SnoutCoinsCollected)
 			{
-				GameProgress.SetChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, this.m_challenges[0].ChallengeNumber, true, snoutCoinsCollected);
+				GameProgress.SetChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[0].ChallengeNumber, true, snoutCoinsCollected);
 			}
 			AudioSource starAudio = null;
 			if (challenge1Completed)
@@ -281,7 +281,7 @@ public class LevelComplete : WPFMonoBehaviour
 				starAudio = WPFMonoBehaviour.gameData.commonAudioCollection.starEffects[starSoundIndex];
 				starSoundIndex++;
 			}
-			base.StartCoroutine(this.PlayOldStarEffects(this.m_objectiveTwo, this.m_starTwo, secondStarTime, challenge1Completed, starAudio, "StarAppearing2"));
+			base.StartCoroutine(PlayOldStarEffects(m_objectiveTwo, m_starTwo, secondStarTime, challenge1Completed, starAudio, "StarAppearing2"));
 			previousStars += ",2";
 		}
 		else if (challenge1Completed)
@@ -294,12 +294,12 @@ public class LevelComplete : WPFMonoBehaviour
 					snoutCoinsCollected2 = false;
 				}
 				snoutCoins += challenge2SnoutCoinsCount;
-				this.coinsCollected |= LevelComplete.CoinsCollected.Challenge3;
-				if (SnoutButton.Instance && this.m_starTwo)
+				coinsCollected |= LevelComplete.CoinsCollected.Challenge3;
+				if (SnoutButton.Instance && m_starTwo)
 				{
 					for (int l = 0; l < challenge2SnoutCoinsCount; l++)
 					{
-						SnoutButton.Instance.AddParticles(this.m_starTwo, 1, secondStarTime + coinEffectDelay + 0.2f * (float)l, 0f);
+						SnoutButton.Instance.AddParticles(m_starTwo, 1, secondStarTime + coinEffectDelay + 0.2f * (float)l, 0f);
 					}
 				}
 			}
@@ -310,28 +310,28 @@ public class LevelComplete : WPFMonoBehaviour
 					snoutCoinsCollected2 = false;
 				}
 				snoutCoins += challenge1SnoutCoinsCount;
-				this.coinsCollected |= LevelComplete.CoinsCollected.Challenge2;
-				if (SnoutButton.Instance && this.m_starTwo)
+				coinsCollected |= LevelComplete.CoinsCollected.Challenge2;
+				if (SnoutButton.Instance && m_starTwo)
 				{
 					for (int m = 0; m < challenge1SnoutCoinsCount; m++)
 					{
-						SnoutButton.Instance.AddParticles(this.m_starTwo, 1, secondStarTime + coinEffectDelay + 0.2f * (float)m, 0f);
+						SnoutButton.Instance.AddParticles(m_starTwo, 1, secondStarTime + coinEffectDelay + 0.2f * (float)m, 0f);
 					}
 				}
 			}
-			base.StartCoroutine(this.PlayStarEffects(this.m_objectiveTwo, this.m_starTwo, this.m_challenges[0], secondStarTime, WPFMonoBehaviour.gameData.commonAudioCollection.starEffects[starSoundIndex], "StarAppearing2"));
+			base.StartCoroutine(PlayStarEffects(m_objectiveTwo, m_starTwo, m_challenges[0], secondStarTime, WPFMonoBehaviour.gameData.commonAudioCollection.starEffects[starSoundIndex], "StarAppearing2"));
 			starSoundIndex++;
-			GameProgress.SetChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, this.m_challenges[0].ChallengeNumber, true, snoutCoinsCollected2);
+			GameProgress.SetChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[0].ChallengeNumber, true, snoutCoinsCollected2);
 			newStars += ",2";
 			newStarsThisRun++;
 		}
 		if (challenge1SnoutCoinsCollected)
 		{
-			this.m_objectiveTwo.ShowSnoutReward(false, 0, true);
+			m_objectiveTwo.ShowSnoutReward(false, 0, true);
 		}
 		else
 		{
-			this.m_objectiveTwo.ShowSnoutReward(true, (!challenge2SnoutCoinsCollected) ? challenge1SnoutCoinsCount : challenge2SnoutCoinsCount, true);
+			m_objectiveTwo.ShowSnoutReward(true, (!challenge2SnoutCoinsCollected) ? challenge1SnoutCoinsCount : challenge2SnoutCoinsCount, true);
 		}
 		float thirdStarTime = secondStarTime + 0.7f;
 		if (challenge2CompletedPreviously)
@@ -344,12 +344,12 @@ public class LevelComplete : WPFMonoBehaviour
 					snoutCoinsCollected3 = false;
 				}
 				snoutCoins += challenge2SnoutCoinsCount;
-				this.coinsCollected |= LevelComplete.CoinsCollected.Challenge3;
-				if (SnoutButton.Instance && this.m_starThree)
+				coinsCollected |= LevelComplete.CoinsCollected.Challenge3;
+				if (SnoutButton.Instance && m_starThree)
 				{
 					for (int n = 0; n < challenge2SnoutCoinsCount; n++)
 					{
-						SnoutButton.Instance.AddParticles(this.m_starThree, 1, thirdStarTime + coinEffectDelay + 0.2f * (float)n, 0f);
+						SnoutButton.Instance.AddParticles(m_starThree, 1, thirdStarTime + coinEffectDelay + 0.2f * (float)n, 0f);
 					}
 				}
 			}
@@ -360,18 +360,18 @@ public class LevelComplete : WPFMonoBehaviour
 					snoutCoinsCollected3 = false;
 				}
 				snoutCoins += challenge1SnoutCoinsCount;
-				this.coinsCollected |= LevelComplete.CoinsCollected.Challenge2;
-				if (SnoutButton.Instance && this.m_starThree)
+				coinsCollected |= LevelComplete.CoinsCollected.Challenge2;
+				if (SnoutButton.Instance && m_starThree)
 				{
 					for (int num3 = 0; num3 < challenge1SnoutCoinsCount; num3++)
 					{
-						SnoutButton.Instance.AddParticles(this.m_starThree, 1, thirdStarTime + coinEffectDelay + 0.2f * (float)num3, 0f);
+						SnoutButton.Instance.AddParticles(m_starThree, 1, thirdStarTime + coinEffectDelay + 0.2f * (float)num3, 0f);
 					}
 				}
 			}
 			if (challenge2Completed && !challenge2SnoutCoinsCollected)
 			{
-				GameProgress.SetChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, this.m_challenges[1].ChallengeNumber, true, snoutCoinsCollected3);
+				GameProgress.SetChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[1].ChallengeNumber, true, snoutCoinsCollected3);
 			}
 			AudioSource starAudio2 = null;
 			if (challenge2Completed)
@@ -379,7 +379,7 @@ public class LevelComplete : WPFMonoBehaviour
 				starAudio2 = WPFMonoBehaviour.gameData.commonAudioCollection.starEffects[starSoundIndex];
 				starSoundIndex++;
 			}
-			base.StartCoroutine(this.PlayOldStarEffects(this.m_objectiveThree, this.m_starThree, thirdStarTime, challenge2Completed, starAudio2, "StarAppearing3"));
+			base.StartCoroutine(PlayOldStarEffects(m_objectiveThree, m_starThree, thirdStarTime, challenge2Completed, starAudio2, "StarAppearing3"));
 			previousStars += ",3";
 		}
 		else if (challenge2Completed)
@@ -392,12 +392,12 @@ public class LevelComplete : WPFMonoBehaviour
 					snoutCoinsCollected4 = false;
 				}
 				snoutCoins += challenge2SnoutCoinsCount;
-				this.coinsCollected |= LevelComplete.CoinsCollected.Challenge3;
-				if (SnoutButton.Instance && this.m_starThree)
+				coinsCollected |= LevelComplete.CoinsCollected.Challenge3;
+				if (SnoutButton.Instance && m_starThree)
 				{
 					for (int num4 = 0; num4 < challenge2SnoutCoinsCount; num4++)
 					{
-						SnoutButton.Instance.AddParticles(this.m_starThree, 1, thirdStarTime + coinEffectDelay + 0.2f * (float)num4, 0f);
+						SnoutButton.Instance.AddParticles(m_starThree, 1, thirdStarTime + coinEffectDelay + 0.2f * (float)num4, 0f);
 					}
 				}
 			}
@@ -408,28 +408,28 @@ public class LevelComplete : WPFMonoBehaviour
 					snoutCoinsCollected4 = false;
 				}
 				snoutCoins += challenge1SnoutCoinsCount;
-				this.coinsCollected |= LevelComplete.CoinsCollected.Challenge2;
-				if (SnoutButton.Instance && this.m_starThree)
+				coinsCollected |= LevelComplete.CoinsCollected.Challenge2;
+				if (SnoutButton.Instance && m_starThree)
 				{
 					for (int num5 = 0; num5 < challenge1SnoutCoinsCount; num5++)
 					{
-						SnoutButton.Instance.AddParticles(this.m_starThree, 1, thirdStarTime + coinEffectDelay + 0.2f * (float)num5, 0f);
+						SnoutButton.Instance.AddParticles(m_starThree, 1, thirdStarTime + coinEffectDelay + 0.2f * (float)num5, 0f);
 					}
 				}
 			}
-			base.StartCoroutine(this.PlayStarEffects(this.m_objectiveThree, this.m_starThree, this.m_challenges[1], thirdStarTime, WPFMonoBehaviour.gameData.commonAudioCollection.starEffects[starSoundIndex], "StarAppearing3"));
+			base.StartCoroutine(PlayStarEffects(m_objectiveThree, m_starThree, m_challenges[1], thirdStarTime, WPFMonoBehaviour.gameData.commonAudioCollection.starEffects[starSoundIndex], "StarAppearing3"));
 			starSoundIndex++;
-			GameProgress.SetChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, this.m_challenges[1].ChallengeNumber, true, snoutCoinsCollected4);
+			GameProgress.SetChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[1].ChallengeNumber, true, snoutCoinsCollected4);
 			newStars += ",3";
 			newStarsThisRun++;
 		}
 		if (challenge2SnoutCoinsCollected)
 		{
-			this.m_objectiveThree.ShowSnoutReward(false, 0, true);
+			m_objectiveThree.ShowSnoutReward(false, 0, true);
 		}
 		else
 		{
-			this.m_objectiveThree.ShowSnoutReward(true, (!challenge1SnoutCoinsCollected && !challenge1Completed && challenge2Completed) ? challenge1SnoutCoinsCount : challenge2SnoutCoinsCount, true);
+			m_objectiveThree.ShowSnoutReward(true, (!challenge1SnoutCoinsCollected && !challenge1Completed && challenge2Completed) ? challenge1SnoutCoinsCount : challenge2SnoutCoinsCount, true);
 		}
 		GameProgress.AddSnoutCoins(snoutCoins);
 		bool isJokerLevel = LevelInfo.IsStarLevel(Singleton<GameManager>.Instance.CurrentEpisodeIndex, Singleton<GameManager>.Instance.CurrentLevel);
@@ -442,50 +442,50 @@ public class LevelComplete : WPFMonoBehaviour
 			GameProgress.ReportExperienceGiven(xpTypeOneStar, sceneKey);
 			PlayerProgressBar.Instance.DelayUpdate();
 			int count = Singleton<PlayerProgress>.Instance.AddExperience(xpTypeOneStar);
-			this.AddExperienceParticles(this.m_starOne, count, firstStarTime + coinEffectDelay);
+			AddExperienceParticles(m_starOne, count, firstStarTime + coinEffectDelay);
 		}
 		if ((challenge1CompletedPreviously || challenge1Completed || challenge2CompletedPreviously || challenge2Completed) && GameProgress.ExperienceGiven(xpTypeTwoStars, sceneKey) == 0)
 		{
 			GameProgress.ReportExperienceGiven(xpTypeTwoStars, sceneKey);
 			PlayerProgressBar.Instance.DelayUpdate();
 			int count2 = Singleton<PlayerProgress>.Instance.AddExperience(xpTypeTwoStars);
-			this.AddExperienceParticles(this.m_starTwo, count2, secondStarTime + coinEffectDelay);
+			AddExperienceParticles(m_starTwo, count2, secondStarTime + coinEffectDelay);
 		}
 		if (challenge1Completed && challenge2CompletedPreviously && GameProgress.ExperienceGiven(xpTypeThreeStars, sceneKey) == 0)
 		{
 			GameProgress.ReportExperienceGiven(xpTypeThreeStars, sceneKey);
 			PlayerProgressBar.Instance.DelayUpdate();
 			int count3 = Singleton<PlayerProgress>.Instance.AddExperience(xpTypeThreeStars);
-			this.AddExperienceParticles(this.m_starTwo, count3, secondStarTime + coinEffectDelay);
+			AddExperienceParticles(m_starTwo, count3, secondStarTime + coinEffectDelay);
 		}
 		else if (challenge1Completed && challenge2CompletedPreviously && GameProgress.ExperienceGiven(xpTypeThreeStars, sceneKey) == 0)
 		{
 			GameProgress.ReportExperienceGiven(xpTypeThreeStars, sceneKey);
 			PlayerProgressBar.Instance.DelayUpdate();
 			int count4 = Singleton<PlayerProgress>.Instance.AddExperience(xpTypeThreeStars);
-			this.AddExperienceParticles(this.m_starThree, count4, thirdStarTime + coinEffectDelay);
+			AddExperienceParticles(m_starThree, count4, thirdStarTime + coinEffectDelay);
 		}
 		else if ((challenge1CompletedPreviously || challenge1Completed) && (challenge2CompletedPreviously || challenge2Completed) && GameProgress.ExperienceGiven(xpTypeThreeStars, sceneKey) == 0)
 		{
 			GameProgress.ReportExperienceGiven(xpTypeThreeStars, sceneKey);
 			PlayerProgressBar.Instance.DelayUpdate();
 			int count5 = Singleton<PlayerProgress>.Instance.AddExperience(xpTypeThreeStars);
-			this.AddExperienceParticles(this.m_starThree, count5, thirdStarTime + coinEffectDelay);
+			AddExperienceParticles(m_starThree, count5, thirdStarTime + coinEffectDelay);
 		}
 		bool wasRowThreeStarred = Singleton<GameManager>.Instance.CurrentStarLevelUnlocked();
 		GameProgress.SetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_stars", totalStars, GameProgress.Location.Local);
 		bool isRowThreeStarred = Singleton<GameManager>.Instance.CurrentStarLevelUnlocked();
-		this.m_jokerLevelUnlocked = (isRowThreeStarred && !wasRowThreeStarred);
-		base.StartCoroutine(this.StartMusic(thirdStarTime + 1f, WPFMonoBehaviour.gameData.commonAudioCollection.starLoops[totalStars - 1]));
-		base.StartCoroutine(this.ShowBackground(1.5f, thirdStarTime - 1.5f));
-		BasePart.PartType newRacePart = this.GetNewRacePart(newStarsThisRun);
+		m_jokerLevelUnlocked = (isRowThreeStarred && !wasRowThreeStarred);
+		base.StartCoroutine(StartMusic(thirdStarTime + 1f, WPFMonoBehaviour.gameData.commonAudioCollection.starLoops[totalStars - 1]));
+		base.StartCoroutine(ShowBackground(1.5f, thirdStarTime - 1.5f));
+		BasePart.PartType newRacePart = GetNewRacePart(newStarsThisRun);
 		if (newRacePart != BasePart.PartType.Unknown)
 		{
-			this.m_unlockedRaceLevelPart = newRacePart;
+			m_unlockedRaceLevelPart = newRacePart;
 		}
-		if (!this.ShowRewards(ref thirdStarTime))
+		if (!ShowRewards(ref thirdStarTime))
 		{
-			base.StartCoroutine(this.ShowLonelyPig(thirdStarTime + 1f, totalStars, true));
+			base.StartCoroutine(ShowLonelyPig(thirdStarTime + 1f, totalStars, true));
 		}
 		if (WPFMonoBehaviour.levelManager != null)
 		{
@@ -499,58 +499,58 @@ public class LevelComplete : WPFMonoBehaviour
 			}
 			if (WPFMonoBehaviour.levelManager.LevelDessertsCount > 0)
 			{
-				this.ShowDessertButton();
+				ShowDessertButton();
 			}
 		}
 		base.StartCoroutine(CoroutineRunner.DelayActionSequence(delegate
 		{
 			PlayerProgressBar.Instance.CanLevelUp = true;
 		}, thirdStarTime + 1.5f, false));
-		base.StartCoroutine(this.ShowControls(thirdStarTime + 1.5f));
-		base.StartCoroutine(this.ShowEpisodeThreeStarred(thirdStarTime + 2f));
+		base.StartCoroutine(ShowControls(thirdStarTime + 1.5f));
+		base.StartCoroutine(ShowEpisodeThreeStarred(thirdStarTime + 2f));
 		if (WPFMonoBehaviour.levelManager)
 		{
 			LevelComplete.SendLevelCompleteEvent(previousStars, newStars);
 		}
-		if ((challenge1Completed || challenge1CompletedPreviously) && this.m_challenges[0].Type == Challenge.ChallengeType.Time)
+		if ((challenge1Completed || challenge1CompletedPreviously) && m_challenges[0].Type == Challenge.ChallengeType.Time)
 		{
-			if (this.rewardVideoButton)
+			if (rewardVideoButton)
 			{
-				this.rewardVideoButton.SetActive(false);
+				rewardVideoButton.SetActive(false);
 			}
-			if (this.extraCoinsRewardButton)
+			if (extraCoinsRewardButton)
 			{
-				this.extraCoinsRewardButton.gameObject.SetActive(true);
+				extraCoinsRewardButton.gameObject.SetActive(true);
 			}
 		}
-		else if ((challenge2Completed || challenge2CompletedPreviously) && this.m_challenges[1].Type == Challenge.ChallengeType.Time)
+		else if ((challenge2Completed || challenge2CompletedPreviously) && m_challenges[1].Type == Challenge.ChallengeType.Time)
 		{
-			if (this.rewardVideoButton)
+			if (rewardVideoButton)
 			{
-				this.rewardVideoButton.SetActive(false);
+				rewardVideoButton.SetActive(false);
 			}
-			if (this.extraCoinsRewardButton)
+			if (extraCoinsRewardButton)
 			{
-				this.extraCoinsRewardButton.gameObject.SetActive(true);
+				extraCoinsRewardButton.gameObject.SetActive(true);
 			}
 		}
 		else
 		{
 			bool flag3 = false;
-			if (this.rewardVideoButton)
+			if (rewardVideoButton)
 			{
-				this.rewardVideoButton.SetActive(true);
+				rewardVideoButton.SetActive(true);
 				flag3 = true;
-				this.hasTransformed = true;
+				hasTransformed = true;
 			}
-			if (this.extraCoinsRewardButton)
+			if (extraCoinsRewardButton)
 			{
-				this.extraCoinsRewardButton.gameObject.SetActive(!flag3);
+				extraCoinsRewardButton.gameObject.SetActive(!flag3);
 			}
 		}
-		if (this.m_buttonGridLayout)
+		if (m_buttonGridLayout)
 		{
-			this.m_buttonGridLayout.UpdateLayout();
+			m_buttonGridLayout.UpdateLayout();
 		}
 		yield break;
 	}
@@ -580,7 +580,7 @@ public class LevelComplete : WPFMonoBehaviour
 					{
 						partType = levelUnlockablePartsData.m_tiers[i].m_part;
 						num2 = levelUnlockablePartsData.m_tiers[i].m_starLimit;
-						this.m_raceLevelNumber = levelUnlockablePartsData;
+						m_raceLevelNumber = levelUnlockablePartsData;
 						race_level_id = levelUnlockablePartsData.m_identifier;
 					}
 				}
@@ -588,14 +588,14 @@ public class LevelComplete : WPFMonoBehaviour
 		}
 		if (partType != BasePart.PartType.Unknown)
 		{
-			this.SendUnlockedRaceLevelPartFlurryEvent(Singleton<GameManager>.Instance.CurrentLevelIdentifier, race_level_id, partType.ToString());
+			SendUnlockedRaceLevelPartFlurryEvent(Singleton<GameManager>.Instance.CurrentLevelIdentifier, race_level_id, partType.ToString());
 		}
 		return partType;
 	}
 
 	private bool ShowRewards(ref float delay)
 	{
-		if (this.m_jokerLevelUnlocked)
+		if (m_jokerLevelUnlocked)
 		{
 			string text = LevelSelector.DifferentiatedLevelLabel(Singleton<GameManager>.Instance.GetCurrentRowJokerLevelIndex());
 			EpisodeLevelInfo currentRowJokerLevel = Singleton<GameManager>.Instance.GetCurrentRowJokerLevel();
@@ -620,30 +620,30 @@ public class LevelComplete : WPFMonoBehaviour
 			component.MethodToCall.SetMethod(base.gameObject.GetComponent<LevelComplete>(), nameof(LevelComplete.LoadJokerLevel), currentRowJokerLevel.sceneName);
 			component.transform.Find("LevelNumber").GetComponent<TextMesh>().text = text;
 			string currentLevelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
-			this.SendUnlockedBonusLevelFlurryEvent(currentLevelIdentifier, Singleton<GameManager>.Instance.CurrentEpisodeLabel + "-" + text);
-			base.StartCoroutine(this.ShowUnlockedLevel(delay, text2));
+			SendUnlockedBonusLevelFlurryEvent(currentLevelIdentifier, Singleton<GameManager>.Instance.CurrentEpisodeLabel + "-" + text);
+			base.StartCoroutine(ShowUnlockedLevel(delay, text2));
 		}
-		else if (this.m_unlockedRaceLevelPart != BasePart.PartType.Unknown)
+		else if (m_unlockedRaceLevelPart != BasePart.PartType.Unknown)
 		{
 			delay += 0.5f;
-			base.StartCoroutine(this.ShowUnlockedRaceLevelPart(delay + 1f));
+			base.StartCoroutine(ShowUnlockedRaceLevelPart(delay + 1f));
 			delay += 0.5f;
 		}
-		else if (this.m_unlockedPart != BasePart.PartType.Unknown)
+		else if (m_unlockedPart != BasePart.PartType.Unknown)
 		{
 			delay += 0.5f;
-			base.StartCoroutine(this.ShowUnlockedPart(delay + 1f));
+			base.StartCoroutine(ShowUnlockedPart(delay + 1f));
 			delay += 0.5f;
 		}
 		else
 		{
-			if (!this.m_sandboxUnlocked)
+			if (!m_sandboxUnlocked)
 			{
 				return false;
 			}
 			Button component2 = base.transform.Find("Rewards/SandboxUnlock/Open/Sandbox").GetComponent<Button>();
 			component2.MethodToCall.SetMethod(base.gameObject.GetComponent<LevelComplete>(), nameof(LevelComplete.LoadSandboxLevelSelection));
-			base.StartCoroutine(this.ShowUnlockedSandbox(delay + 1f));
+			base.StartCoroutine(ShowUnlockedSandbox(delay + 1f));
 		}
 		return true;
 	}
@@ -655,14 +655,14 @@ public class LevelComplete : WPFMonoBehaviour
 			foreach (LevelManager.PartCount partCount in WPFMonoBehaviour.levelManager.m_partsToUnlockOnCompletion)
 			{
 				GameProgress.AddSandboxParts(partCount.type, partCount.count, true);
-				this.m_unlockedPart = partCount.type;
+				m_unlockedPart = partCount.type;
 			}
 			string sandboxToOpenForCurrentLevel = Singleton<GameManager>.Instance.SandboxToOpenForCurrentLevel;
 			if (sandboxToOpenForCurrentLevel != string.Empty)
 			{
 				GameProgress.SetSandboxUnlocked(sandboxToOpenForCurrentLevel, true);
 				GameProgress.UnlockButton("EpisodeButtonSandbox");
-				this.m_sandboxUnlocked = true;
+				m_sandboxUnlocked = true;
 			}
 			if (Singleton<GameManager>.Instance.CurrentEpisodeType == GameManager.EpisodeType.Race && Singleton<GameManager>.Instance.HasNextLevel())
 			{
@@ -678,7 +678,7 @@ public class LevelComplete : WPFMonoBehaviour
 
 	private void SetNextLevelButtons()
 	{
-		if (this.m_controlsPanel == null)
+		if (m_controlsPanel == null)
 		{
 			return;
 		}
@@ -695,7 +695,7 @@ public class LevelComplete : WPFMonoBehaviour
 		}
 		for (int i = 0; i < names.Length; i++)
 		{
-			Transform transform = this.m_controlsPanel.transform.Find("ButtonList/" + names[i]);
+			Transform transform = m_controlsPanel.transform.Find("ButtonList/" + names[i]);
 			array[i] = transform;
 			if (transform != null)
 			{
@@ -768,19 +768,19 @@ public class LevelComplete : WPFMonoBehaviour
 
 	public void ResumeAnimations()
 	{
-		this.SetNextLevelButtons();
+		SetNextLevelButtons();
 		int @int = GameProgress.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_stars", 0, GameProgress.Location.Local, null);
-		if (!GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, this.m_challenges[0].ChallengeNumber))
+		if (!GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[0].ChallengeNumber))
 		{
-			this.m_starTwo.GetComponent<Renderer>().enabled = false;
+			m_starTwo.GetComponent<Renderer>().enabled = false;
 		}
-		if (!GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, this.m_challenges[1].ChallengeNumber))
+		if (!GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[1].ChallengeNumber))
 		{
-			this.m_starThree.GetComponent<Renderer>().enabled = false;
+			m_starThree.GetComponent<Renderer>().enabled = false;
 		}
-		if (!this.m_jokerLevelUnlocked && this.m_unlockedPart == BasePart.PartType.Unknown && this.m_unlockedRaceLevelPart == BasePart.PartType.Unknown && !this.m_sandboxUnlocked)
+		if (!m_jokerLevelUnlocked && m_unlockedPart == BasePart.PartType.Unknown && m_unlockedRaceLevelPart == BasePart.PartType.Unknown && !m_sandboxUnlocked)
 		{
-			base.StartCoroutine(this.ShowLonelyPig(0f, @int, false));
+			base.StartCoroutine(ShowLonelyPig(0f, @int, false));
 		}
 	}
 
@@ -876,7 +876,7 @@ public class LevelComplete : WPFMonoBehaviour
 		yield return new WaitForSeconds(delay);
 		RewardView reward = GameObject.Find("Rewards").transform.Find("UnlockPart").GetComponent<RewardView>();
 		reward.ShowOpen();
-		reward.SetPart(this.m_unlockedPart);
+		reward.SetPart(m_unlockedPart);
 		GameObject.Find("Rewards").GetComponent<Animation>().Play("RewardAnimation");
 		GameObject.Find("PigLevelComplete").GetComponent<Animation>().wrapMode = WrapMode.Loop;
 		GameObject.Find("PigLevelComplete").GetComponent<Animation>().Play("PigLevelCompleteAnimation");
@@ -890,11 +890,11 @@ public class LevelComplete : WPFMonoBehaviour
 		yield return new WaitForSeconds(delay);
 		RewardView reward = GameObject.Find("Rewards").transform.Find("UnlockRaceLevelPart").GetComponent<RewardView>();
 		reward.ShowOpen();
-		reward.SetPart(this.m_unlockedRaceLevelPart);
-		if (this.m_raceLevelNumber != null)
+		reward.SetPart(m_unlockedRaceLevelPart);
+		if (m_raceLevelNumber != null)
 		{
-			reward.transform.Find("Open/RaceLevelButton/LevelNumber").GetComponent<TextMesh>().text = this.m_raceLevelNumber.m_levelNumber;
-			reward.transform.Find("Open/RaceLevelButton").GetComponent<Button>().MethodToCall.SetParameter(this.m_raceLevelNumber.m_identifier);
+			reward.transform.Find("Open/RaceLevelButton/LevelNumber").GetComponent<TextMesh>().text = m_raceLevelNumber.m_levelNumber;
+			reward.transform.Find("Open/RaceLevelButton").GetComponent<Button>().MethodToCall.SetParameter(m_raceLevelNumber.m_identifier);
 		}
 		GameObject.Find("Rewards").GetComponent<Animation>().Play("RewardAnimation");
 		GameObject.Find("PigLevelComplete").GetComponent<Animation>().wrapMode = WrapMode.Loop;
@@ -911,7 +911,7 @@ public class LevelComplete : WPFMonoBehaviour
 		while (t < 1f)
 		{
 			t = Mathf.Min(t + Time.deltaTime / 0.3f, 1f);
-			this.m_starPanel.transform.position = Vector3.Slerp(this.m_starPanelHidePosition, this.m_starPanelPosition, t);
+			m_starPanel.transform.position = Vector3.Slerp(m_starPanelHidePosition, m_starPanelPosition, t);
 			yield return 0;
 		}
 		yield break;
@@ -922,27 +922,27 @@ public class LevelComplete : WPFMonoBehaviour
 		yield return new WaitForSeconds(delay1);
 		if (!WPFMonoBehaviour.levelManager || WPFMonoBehaviour.levelManager.m_raceLevel)
 		{
-			this.m_backgroundPosition.y = this.m_backgroundPosition.y - 1.6f;
+			m_backgroundPosition.y = m_backgroundPosition.y - 1.6f;
 		}
 		float t = 0f;
 		while (t < 1f)
 		{
 			t = Mathf.Min(t + Time.deltaTime / 0.3f, 1f);
-			this.m_background.transform.position = Vector3.Slerp(this.m_backgroundHidePosition, this.m_backgroundPosition, t);
+			m_background.transform.position = Vector3.Slerp(m_backgroundHidePosition, m_backgroundPosition, t);
 			yield return 0;
 		}
 		if (!WPFMonoBehaviour.levelManager || WPFMonoBehaviour.levelManager.m_raceLevel)
 		{
-			this.m_backgroundPosition.y = this.m_backgroundPosition.y + 1.6f;
+			m_backgroundPosition.y = m_backgroundPosition.y + 1.6f;
 		}
 		yield return new WaitForSeconds(delay2);
-		this.m_backgroundHidePosition = this.m_backgroundPosition;
-		this.m_backgroundPosition.y = this.m_backgroundPosition.y - 12.5f;
+		m_backgroundHidePosition = m_backgroundPosition;
+		m_backgroundPosition.y = m_backgroundPosition.y - 12.5f;
 		t = 0f;
 		while (t < 1f)
 		{
 			t = Mathf.Min(t + Time.deltaTime / 0.3f, 1f);
-			this.m_background.transform.position = Vector3.Slerp(this.m_backgroundHidePosition, this.m_backgroundPosition, t);
+			m_background.transform.position = Vector3.Slerp(m_backgroundHidePosition, m_backgroundPosition, t);
 			yield return 0;
 		}
 		yield break;
@@ -950,24 +950,24 @@ public class LevelComplete : WPFMonoBehaviour
 
 	private IEnumerator ShowControls(float delay)
 	{
-		this.SetNextLevelButtons();
+		SetNextLevelButtons();
 		yield return new WaitForSeconds(delay);
 		float t = 0f;
 		while (t < 1f)
 		{
 			t = Mathf.Min(t + Time.deltaTime / 0.25f, 1f);
-			this.m_controlsPanel.transform.position = Vector3.Slerp(this.m_controlsHidePosition, this.m_controlsPosition, t);
+			m_controlsPanel.transform.position = Vector3.Slerp(m_controlsHidePosition, m_controlsPosition, t);
 			yield return 0;
 		}
-		if (!this.m_hasDoubleRewards)
+		if (!m_hasDoubleRewards)
 		{
-			this.UpdateScreenPlacements(this.doubleRewardAnimation.transform.parent.gameObject);
-			this.doubleRewardButton.gameObject.SetActive(true);
-			this.doubleRewardButton.Show();
+			UpdateScreenPlacements(doubleRewardAnimation.transform.parent.gameObject);
+			doubleRewardButton.gameObject.SetActive(true);
+			doubleRewardButton.Show();
 		}
-		this.m_objectiveOne.GetComponent<Collider>().enabled = true;
-		this.m_objectiveTwo.GetComponent<Collider>().enabled = true;
-		this.m_objectiveThree.GetComponent<Collider>().enabled = true;
+		m_objectiveOne.GetComponent<Collider>().enabled = true;
+		m_objectiveTwo.GetComponent<Collider>().enabled = true;
+		m_objectiveThree.GetComponent<Collider>().enabled = true;
 		if (SnoutButton.Instance != null)
 		{
 			SnoutButton.Instance.EnableButton(true);
@@ -993,9 +993,9 @@ public class LevelComplete : WPFMonoBehaviour
 		if (episode != string.Empty && Singleton<GameManager>.Instance.CurrentEpisodeThreeStarred() && !GameProgress.IsEpisodeThreeStarred(episode))
 		{
 			GameProgress.SetEpisodeThreeStarred(episode, true);
-			this.m_episodeThreeStarStamp.GetComponent<Animation>().Play();
-			GameObject gameObject = (!(episode == "RaceLevelSelection")) ? UnityEngine.Object.Instantiate<GameObject>(this.episodeTitles[episodeIndex]) : UnityEngine.Object.Instantiate<GameObject>(this.roadHogsTitle);
-			gameObject.transform.parent = this.m_episodeThreeStarStamp.transform;
+			m_episodeThreeStarStamp.GetComponent<Animation>().Play();
+			GameObject gameObject = (!(episode == "RaceLevelSelection")) ? UnityEngine.Object.Instantiate<GameObject>(episodeTitles[episodeIndex]) : UnityEngine.Object.Instantiate<GameObject>(roadHogsTitle);
+			gameObject.transform.parent = m_episodeThreeStarStamp.transform;
 			gameObject.transform.localPosition = new Vector3(0f, 0.345f, 0f);
 			gameObject.transform.rotation = Quaternion.identity;
 		}
@@ -1005,16 +1005,16 @@ public class LevelComplete : WPFMonoBehaviour
 	private IEnumerator PlayStarEffects(ObjectiveSlot objective, GameObject star, Challenge challenge, float delay, AudioSource starAudio, string anim)
 	{
 		yield return new WaitForSeconds(delay);
-		base.StartCoroutine(this.PlayStarEffects(objective, star, 0.25f, starAudio, anim));
+		base.StartCoroutine(PlayStarEffects(objective, star, 0.25f, starAudio, anim));
 		yield break;
 	}
 
 	private IEnumerator ShakeCamera(float power)
 	{
 		GameObject go = GameObject.Find("CameraSystem");
-		this.bShakeCamera = true;
+		bShakeCamera = true;
 		Vector3 originalPos = go.transform.position;
-		while (this.bShakeCamera)
+		while (bShakeCamera)
 		{
 			Vector2 newPosition = UnityEngine.Random.insideUnitCircle * power;
 			Vector3 pos = go.transform.position;
@@ -1032,7 +1032,7 @@ public class LevelComplete : WPFMonoBehaviour
 		star.GetComponent<Animation>().Play(anim);
 		yield return new WaitForSeconds(0.5f);
 		Singleton<AudioManager>.Instance.Play2dEffect(starAudio);
-		base.StartCoroutine(this.ShakeCamera(16f));
+		base.StartCoroutine(ShakeCamera(16f));
 		foreach (ParticleSystem particleSystem in star.GetComponentsInChildren<ParticleSystem>())
 		{
 			particleSystem.Play();
@@ -1040,7 +1040,7 @@ public class LevelComplete : WPFMonoBehaviour
 		yield return new WaitForSeconds(0.1f);
 		objective.SetSucceeded();
 		yield return new WaitForSeconds(0.2f);
-		this.bShakeCamera = false;
+		bShakeCamera = false;
 		yield break;
 	}
 
@@ -1056,7 +1056,7 @@ public class LevelComplete : WPFMonoBehaviour
 			{
 				Singleton<AudioManager>.Instance.Play2dEffect(starAudio);
 			}
-			base.StartCoroutine(this.ShakeCamera(16f));
+			base.StartCoroutine(ShakeCamera(16f));
 			foreach (ParticleSystem particleSystem in star.GetComponentsInChildren<ParticleSystem>())
 			{
 				particleSystem.Play();
@@ -1064,7 +1064,7 @@ public class LevelComplete : WPFMonoBehaviour
 			yield return new WaitForSeconds(0.1f);
 			objective.SetSucceeded();
 			yield return new WaitForSeconds(0.2f);
-			this.bShakeCamera = false;
+			bShakeCamera = false;
 		}
 		else
 		{
@@ -1077,32 +1077,32 @@ public class LevelComplete : WPFMonoBehaviour
 	{
 		yield return new WaitForSeconds(delay);
 		WPFMonoBehaviour.levelManager.StopAmbient();
-		this.m_music = Singleton<AudioManager>.Instance.SpawnLoopingEffect(music, base.transform);
+		m_music = Singleton<AudioManager>.Instance.SpawnLoopingEffect(music, base.transform);
 		yield break;
 	}
 
 	public void LoadJokerLevel(string levelName)
 	{
-		this.SendSpecialLevelEnteredFlurryEvent(Singleton<GameManager>.Instance.CurrentLevelIdentifier, levelName);
+		SendSpecialLevelEnteredFlurryEvent(Singleton<GameManager>.Instance.CurrentLevelIdentifier, levelName);
 		Singleton<GameManager>.Instance.LoadStarLevelTransition(levelName);
 	}
 
 	public void LoadSandboxLevelSelection(string levelName)
 	{
-		this.SendSpecialLevelEnteredFlurryEvent(Singleton<GameManager>.Instance.CurrentLevelIdentifier, "0");
+		SendSpecialLevelEnteredFlurryEvent(Singleton<GameManager>.Instance.CurrentLevelIdentifier, "0");
 		Singleton<GameManager>.Instance.LoadSandboxLevelSelection();
 	}
 
 	public void LoadRaceLevel(string identifier)
 	{
-		this.SendSpecialLevelEnteredFlurryEvent(Singleton<GameManager>.Instance.CurrentLevelIdentifier, identifier);
+		SendSpecialLevelEnteredFlurryEvent(Singleton<GameManager>.Instance.CurrentLevelIdentifier, identifier);
 		if (Bundle.IsBundleLoaded("Episode_Race_Levels"))
 		{
 			Singleton<GameManager>.Instance.LoadRaceLevelFromLevelCompleteMenu(identifier);
 		}
 		else
 		{
-			base.StartCoroutine(this.LoadRaceLevelDelayed(identifier));
+			base.StartCoroutine(LoadRaceLevelDelayed(identifier));
 		}
 	}
 

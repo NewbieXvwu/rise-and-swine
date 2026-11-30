@@ -8,7 +8,7 @@ public class ContraptionDataset
 	{
 		get
 		{
-			return this.m_contraptionDataSet;
+			return m_contraptionDataSet;
 		}
 	}
 
@@ -21,7 +21,7 @@ public class ContraptionDataset
 		contraptionDatasetUnit.customPartIndex = customPartIndex;
 		contraptionDatasetUnit.rot = (int)rotation;
 		contraptionDatasetUnit.flipped = flipped;
-		this.m_contraptionDataSet.Add(contraptionDatasetUnit);
+		m_contraptionDataSet.Add(contraptionDatasetUnit);
 	}
 
 	[XmlArray("ContraptionDatasetList")]

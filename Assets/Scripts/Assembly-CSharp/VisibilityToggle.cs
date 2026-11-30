@@ -5,19 +5,19 @@ public class VisibilityToggle : MonoBehaviour
 {
 	private void Awake()
 	{
-		this.Enable(this.isEnabledAtStart);
-		if (string.IsNullOrEmpty(this.gameConfigTitle) || string.IsNullOrEmpty(this.gameConfigKey) || Singleton<GameConfigurationManager>.Instance == null)
+		Enable(isEnabledAtStart);
+		if (string.IsNullOrEmpty(gameConfigTitle) || string.IsNullOrEmpty(gameConfigKey) || Singleton<GameConfigurationManager>.Instance == null)
 		{
 			return;
 		}
 		if (Singleton<GameConfigurationManager>.Instance.HasData)
 		{
-			this.OnDataFetched();
+			OnDataFetched();
 		}
 		else
 		{
 			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData = (Action)Delegate.Combine(instance.OnHasData, new Action(this.OnDataFetched));
+			instance.OnHasData = (Action)Delegate.Combine(instance.OnHasData, new Action(OnDataFetched));
 		}
 	}
 
@@ -26,13 +26,13 @@ public class VisibilityToggle : MonoBehaviour
 		if (Singleton<GameConfigurationManager>.Instance != null)
 		{
 			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData = (Action)Delegate.Remove(instance.OnHasData, new Action(this.OnDataFetched));
+			instance.OnHasData = (Action)Delegate.Remove(instance.OnHasData, new Action(OnDataFetched));
 		}
 	}
 
 	private void OnDataFetched()
 	{
-		this.Enable(Singleton<GameConfigurationManager>.Instance.GetValue<bool>(this.gameConfigTitle, this.gameConfigKey));
+		Enable(Singleton<GameConfigurationManager>.Instance.GetValue<bool>(gameConfigTitle, gameConfigKey));
 	}
 
 	private void Enable(bool enable)

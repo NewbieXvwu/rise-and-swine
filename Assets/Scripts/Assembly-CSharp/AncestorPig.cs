@@ -5,78 +5,78 @@ public class AncestorPig : WPFMonoBehaviour
 {
 	private void Start()
 	{
-		this.cachedTransform = base.transform;
-		this.disappearEffect = base.transform.Find("DisappearEffect").GetComponent<ParticleSystem>();
-		this.childPos = base.transform.Find("ChildPos").gameObject;
-		this.graphics = base.transform.Find("Graphics").gameObject;
-		this.eyes = this.graphics.transform.Find("Eyes").gameObject;
-		this.pupilMover = this.graphics.transform.Find("PupilMover").gameObject;
-		this.eyeAnimation = this.eyes.GetComponent<SpriteAnimation>();
-		this.blinkTimer = UnityEngine.Random.Range(3f, 6f);
-		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
+		cachedTransform = base.transform;
+		disappearEffect = base.transform.Find("DisappearEffect").GetComponent<ParticleSystem>();
+		childPos = base.transform.Find("ChildPos").gameObject;
+		graphics = base.transform.Find("Graphics").gameObject;
+		eyes = graphics.transform.Find("Eyes").gameObject;
+		pupilMover = graphics.transform.Find("PupilMover").gameObject;
+		eyeAnimation = eyes.GetComponent<SpriteAnimation>();
+		blinkTimer = UnityEngine.Random.Range(3f, 6f);
+		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 		if (!base.GetComponent<Collider>())
 		{
 			return;
 		}
 		float x = base.GetComponent<Collider>().bounds.extents.x;
 		float y = base.GetComponent<Collider>().bounds.extents.y;
-		this.collisionPoints = new List<Vector3>();
-		this.collisionPoints.Add(base.transform.position);
-		this.collisionPoints.Add(base.transform.TransformPoint(Vector3.right * x));
-		this.collisionPoints.Add(base.transform.TransformPoint(Vector3.right * -x));
-		this.collisionPoints.Add(base.transform.TransformPoint(Vector3.up * y));
-		this.collisionPoints.Add(base.transform.TransformPoint(Vector3.up * -y));
+		collisionPoints = new List<Vector3>();
+		collisionPoints.Add(base.transform.position);
+		collisionPoints.Add(base.transform.TransformPoint(Vector3.right * x));
+		collisionPoints.Add(base.transform.TransformPoint(Vector3.right * -x));
+		collisionPoints.Add(base.transform.TransformPoint(Vector3.up * y));
+		collisionPoints.Add(base.transform.TransformPoint(Vector3.up * -y));
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
+		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 	}
 
 	private void Update()
 	{
-		if (!this.isSeen)
+		if (!isSeen)
 		{
-			this.cachedTransform.position += Vector3.zero;
-			this.graphics.SetActive(true);
+			cachedTransform.position += Vector3.zero;
+			graphics.SetActive(true);
 			base.GetComponent<Collider>().enabled = true;
-			if (this.eyeAnimation)
+			if (eyeAnimation)
 			{
-				this.blinkTimer -= Time.deltaTime;
-				if (this.blinkTimer <= 0f)
+				blinkTimer -= Time.deltaTime;
+				if (blinkTimer <= 0f)
 				{
-					switch (this.blinkTimes[this.currentBlinkTime])
+					switch (blinkTimes[currentBlinkTime])
 					{
 						case 1:
-							this.eyeAnimation.Play("FastBlink");
-							this.blinkTimer = 0.4f;
+							eyeAnimation.Play("FastBlink");
+							blinkTimer = 0.4f;
 							goto IL_103;
 						case 2:
-							this.eyeAnimation.Play("SlowBlink");
-							this.blinkTimer = 0.9f;
+							eyeAnimation.Play("SlowBlink");
+							blinkTimer = 0.9f;
 							goto IL_103;
 					}
-					this.eyeAnimation.Play("Normal");
-					this.blinkTimer = UnityEngine.Random.Range(3f, 6f);
+					eyeAnimation.Play("Normal");
+					blinkTimer = UnityEngine.Random.Range(3f, 6f);
 				IL_103:
-					this.currentBlinkTime++;
-					if (this.currentBlinkTime == this.blinkTimes.Length)
+					currentBlinkTime++;
+					if (currentBlinkTime == blinkTimes.Length)
 					{
-						this.currentBlinkTime = 0;
+						currentBlinkTime = 0;
 					}
 				}
 				else
 				{
-					this.eyeAnimation.Play("Normal");
+					eyeAnimation.Play("Normal");
 				}
-				if (this.pig != null)
+				if (pig != null)
 				{
-					Vector3 a = this.pig.transform.position - base.transform.position;
+					Vector3 a = pig.transform.position - base.transform.position;
 					if (a.sqrMagnitude > 1f)
 					{
 						a.Normalize();
 					}
-					this.pupilMover.transform.localPosition = 0.035f * a;
+					pupilMover.transform.localPosition = 0.035f * a;
 				}
 			}
 		}
@@ -86,36 +86,36 @@ public class AncestorPig : WPFMonoBehaviour
 	{
 		if (newState.state == LevelManager.GameState.Building)
 		{
-			this.Recreate();
+			Recreate();
 		}
 		if (newState.state == LevelManager.GameState.Running)
 		{
-			this.Recreate();
-			this.pig = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPart(BasePart.PartType.Pig).gameObject;
+			Recreate();
+			pig = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPart(BasePart.PartType.Pig).gameObject;
 		}
 	}
 
 	private void Recreate()
 	{
-		this.CreateChild();
-		this.graphics.SetActive(false);
+		CreateChild();
+		graphics.SetActive(false);
 		base.GetComponent<Collider>().enabled = false;
-		if (this.disappearEffect != null)
+		if (disappearEffect != null)
 		{
-			this.disappearEffect.Stop();
+			disappearEffect.Stop();
 		}
-		this.isSeen = false;
-		this.blinkTimer = UnityEngine.Random.Range(3f, 6f);
+		isSeen = false;
+		blinkTimer = UnityEngine.Random.Range(3f, 6f);
 	}
 
 	private void OnTriggerEnter(Collider c)
 	{
-		this.CheckIfSeen(c);
+		CheckIfSeen(c);
 	}
 
 	private void OnTriggerStay(Collider c)
 	{
-		this.CheckIfSeen(c);
+		CheckIfSeen(c);
 	}
 
 	private void CheckIfSeen(Collider c)
@@ -130,28 +130,28 @@ public class AncestorPig : WPFMonoBehaviour
 			}
 			if (lightSource && lightSource.lightType == PointLightMask.LightType.PointLight)
 			{
-				this.Disappear();
+				Disappear();
 			}
 			else if (lightSource.lightType == PointLightMask.LightType.BeamLight)
 			{
 				if (Vector3.Distance(base.transform.position, lightSource.beamArcCenter) < lightSource.colliderSize)
 				{
-					this.Disappear();
+					Disappear();
 				}
 				else
 				{
 					float beamAngle = lightSource.beamAngle;
 					Vector3 b = Vector3.up * c.transform.position.y + Vector3.right * c.transform.position.x;
-					if (this.collisionPoints != null && this.collisionPoints.Count > 0)
+					if (collisionPoints != null && collisionPoints.Count > 0)
 					{
-						foreach (Vector3 a in this.collisionPoints)
+						foreach (Vector3 a in collisionPoints)
 						{
 							Vector3 from = a - b;
 							float num = Vector3.Angle(from, lightSource.transform.up);
 							float num2 = Vector3.Distance(a, b);
 							if (num2 <= lightSource.baseLightSize + lightSource.borderWidth || num < beamAngle * 0.5f)
 							{
-								this.Disappear();
+								Disappear();
 							}
 						}
 					}
@@ -163,7 +163,7 @@ public class AncestorPig : WPFMonoBehaviour
 						float num2 = Vector3.Distance(a2, b);
 						if (num2 <= lightSource.baseLightSize + lightSource.borderWidth || num < beamAngle * 0.5f)
 						{
-							this.Disappear();
+							Disappear();
 						}
 					}
 				}
@@ -173,41 +173,41 @@ public class AncestorPig : WPFMonoBehaviour
 
 	private void Disappear()
 	{
-		if (this.childObject && this.childObject.GetComponent<Rigidbody>())
+		if (childObject && childObject.GetComponent<Rigidbody>())
 		{
-			this.childObject.GetComponent<Rigidbody>().isKinematic = false;
-			this.childObject.GetComponent<Rigidbody>().WakeUp();
+			childObject.GetComponent<Rigidbody>().isKinematic = false;
+			childObject.GetComponent<Rigidbody>().WakeUp();
 		}
-		if (this.graphics.activeInHierarchy)
+		if (graphics.activeInHierarchy)
 		{
 			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.ancientPigDisappear, base.transform.position);
 		}
-		this.graphics.SetActive(false);
+		graphics.SetActive(false);
 		base.GetComponent<Collider>().enabled = false;
-		this.disappearEffect.Play();
-		this.isSeen = true;
+		disappearEffect.Play();
+		isSeen = true;
 	}
 
 	public void DestroyChildren()
 	{
-		if (this.childObject && this.childObject.GetComponent<Goal>())
+		if (childObject && childObject.GetComponent<Goal>())
 		{
 			return;
 		}
-		if (this.childObject != null)
+		if (childObject != null)
 		{
-			this.childObject.transform.parent = null;
-			UnityEngine.Object.Destroy(this.childObject);
+			childObject.transform.parent = null;
+			UnityEngine.Object.Destroy(childObject);
 		}
-		if (this.childPos == null)
+		if (childPos == null)
 		{
-			this.childPos = base.transform.Find("ChildPos").gameObject;
+			childPos = base.transform.Find("ChildPos").gameObject;
 		}
-		if (this.childPos.transform.childCount > 0)
+		if (childPos.transform.childCount > 0)
 		{
-			for (int i = 0; i < this.childPos.transform.childCount; i++)
+			for (int i = 0; i < childPos.transform.childCount; i++)
 			{
-				Transform child = this.childPos.transform.GetChild(i);
+				Transform child = childPos.transform.GetChild(i);
 				child.parent = null;
 				UnityEngine.Object.Destroy(child.gameObject);
 			}
@@ -216,8 +216,8 @@ public class AncestorPig : WPFMonoBehaviour
 
 	private void CreateChild()
 	{
-		this.DestroyChildren();
-		if (this.childPrefab == null)
+		DestroyChildren();
+		if (childPrefab == null)
 		{
 			SphereCollider sphereCollider = (SphereCollider)base.GetComponent<Collider>();
 			float radius = sphereCollider.radius;
@@ -228,34 +228,34 @@ public class AncestorPig : WPFMonoBehaviour
 				Challenge componentInParent = raycastHit.collider.GetComponentInParent<Challenge>();
 				if (componentInParent)
 				{
-					this.childObject = componentInParent.gameObject;
-					if (this.childObject.GetComponent<Rigidbody>())
+					childObject = componentInParent.gameObject;
+					if (childObject.GetComponent<Rigidbody>())
 					{
-						this.childObject.GetComponent<Rigidbody>().isKinematic = true;
+						childObject.GetComponent<Rigidbody>().isKinematic = true;
 					}
-					this.childObject.transform.rotation = Quaternion.identity;
+					childObject.transform.rotation = Quaternion.identity;
 				}
 			}
 		}
 		else
 		{
-			if (this.childPos == null)
+			if (childPos == null)
 			{
-				this.childPos = base.transform.Find("ChildPos").gameObject;
+				childPos = base.transform.Find("ChildPos").gameObject;
 			}
-			this.childObject = UnityEngine.Object.Instantiate<GameObject>(this.childPrefab);
-			this.childObject.name = this.childPrefab.name;
-			this.childObject.transform.parent = this.childPos.transform;
-			this.childObject.transform.localScale = Vector3.one;
-			this.childObject.transform.localRotation = Quaternion.identity;
-			if (this.childObject.GetComponent<Rigidbody>())
+			childObject = UnityEngine.Object.Instantiate<GameObject>(childPrefab);
+			childObject.name = childPrefab.name;
+			childObject.transform.parent = childPos.transform;
+			childObject.transform.localScale = Vector3.one;
+			childObject.transform.localRotation = Quaternion.identity;
+			if (childObject.GetComponent<Rigidbody>())
 			{
-				this.childObject.GetComponent<Rigidbody>().isKinematic = true;
+				childObject.GetComponent<Rigidbody>().isKinematic = true;
 			}
 		}
-		if (this.childObject)
+		if (childObject)
 		{
-			this.childObject.transform.position = base.transform.position + Vector3.up * -this.childObject.GetComponent<Collider>().bounds.extents.y;
+			childObject.transform.position = base.transform.position + Vector3.up * -childObject.GetComponent<Collider>().bounds.extents.y;
 		}
 	}
 

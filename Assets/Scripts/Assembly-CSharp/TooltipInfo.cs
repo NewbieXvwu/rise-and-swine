@@ -4,7 +4,7 @@ public class TooltipInfo : MonoBehaviour
 {
 	private void Awake()
 	{
-		if (!this.useAttachedButton)
+		if (!useAttachedButton)
 		{
 			return;
 		}
@@ -22,13 +22,13 @@ public class TooltipInfo : MonoBehaviour
 
 	public void Show()
 	{
-		if (this.tooltip == null)
+		if (tooltip == null)
 		{
 			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_tooltipPrefab);
 			gameObject.transform.position = base.transform.position;
-			this.tooltip = gameObject.GetComponent<Tooltip>();
-			this.tooltip.SetLocaleKey(this.tooltipLocaleKey);
-			this.tooltip.SetTarget((!(this.tooltipTarget != null)) ? base.transform : this.tooltipTarget);
+			tooltip = gameObject.GetComponent<Tooltip>();
+			tooltip.SetLocaleKey(tooltipLocaleKey);
+			tooltip.SetTarget((!(tooltipTarget != null)) ? base.transform : tooltipTarget);
 		}
 	}
 

@@ -44,7 +44,7 @@ public class StarBox : OneTimeCollectable
 		}
 		else
 		{
-			this.DisableGoal(true);
+			DisableGoal(true);
 		}
 		return result;
 	}
@@ -76,9 +76,9 @@ public class StarBox : OneTimeCollectable
 		{
 			StarBox.onCollected();
 		}
-		if (this.onCollect != null)
+		if (onCollect != null)
 		{
-			this.onCollect();
+			onCollect();
 		}
 	}
 

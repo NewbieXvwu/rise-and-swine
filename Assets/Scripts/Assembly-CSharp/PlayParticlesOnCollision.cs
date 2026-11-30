@@ -7,66 +7,66 @@ public class PlayParticlesOnCollision : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_enabled;
+			return m_enabled;
 		}
 		set
 		{
-			this.m_LastPlayTime = 0f;
-			this.m_enabled = value;
+			m_LastPlayTime = 0f;
+			m_enabled = value;
 		}
 	}
 
 	private bool HandleContactPoint(ContactPoint cp, Collision coll)
 	{
 		bool result = false;
-		if ((this.m_CollisionLayerMask.value & 1 << cp.otherCollider.gameObject.layer) != 0)
+		if ((m_CollisionLayerMask.value & 1 << cp.otherCollider.gameObject.layer) != 0)
 		{
-			if (Time.time - this.m_LastPlayTime >= this.m_Timeout && coll.relativeVelocity.magnitude > this.m_MinRelativeSpeed)
+			if (Time.time - m_LastPlayTime >= m_Timeout && coll.relativeVelocity.magnitude > m_MinRelativeSpeed)
 			{
 				Vector3 point = cp.point;
-				point.z += this.m_ZOffset;
-				using (List<Action>.Enumerator enumerator = this.m_ActionList.GetEnumerator())
+				point.z += m_ZOffset;
+				using (List<Action>.Enumerator enumerator = m_ActionList.GetEnumerator())
 				{
 					while (enumerator.MoveNext())
 					{
 						switch (enumerator.Current)
 						{
 							case PlayParticlesOnCollision.Action.PlayByEffectManager:
-								WPFMonoBehaviour.effectManager.CreateParticles(this.m_ParticlesPrefab, point, false);
+								WPFMonoBehaviour.effectManager.CreateParticles(m_ParticlesPrefab, point, false);
 								break;
 							case PlayParticlesOnCollision.Action.ShowEffectByEffectManager:
-								WPFMonoBehaviour.effectManager.ShowBreakEffect(this.m_ParticlesPrefab, point, Quaternion.identity);
+								WPFMonoBehaviour.effectManager.ShowBreakEffect(m_ParticlesPrefab, point, Quaternion.identity);
 								break;
 							case PlayParticlesOnCollision.Action.PlayParticleSystem:
-								this.m_ParticlesPrefab.GetComponent<ParticleSystem>().Play();
+								m_ParticlesPrefab.GetComponent<ParticleSystem>().Play();
 								break;
 							case PlayParticlesOnCollision.Action.Instantinate:
-								UnityEngine.Object.Instantiate<GameObject>(this.m_ParticlesPrefab, point, Quaternion.identity);
+								UnityEngine.Object.Instantiate<GameObject>(m_ParticlesPrefab, point, Quaternion.identity);
 								break;
 							case PlayParticlesOnCollision.Action.SpawnAudioOneShotEffect:
-								if (this.m_AudioOneShotEffect)
+								if (m_AudioOneShotEffect)
 								{
-									Singleton<AudioManager>.Instance.SpawnOneShotEffect(this.m_AudioOneShotEffect, point);
+									Singleton<AudioManager>.Instance.SpawnOneShotEffect(m_AudioOneShotEffect, point);
 								}
 								break;
 						}
 					}
 				}
-				this.m_LastPlayTime = Time.time;
+				m_LastPlayTime = Time.time;
 			}
-			result = !this.m_PlayOnEachContact;
+			result = !m_PlayOnEachContact;
 		}
 		return result;
 	}
 
 	private void HandleCollisionEvent(CollisionEvent collEvent, Collision coll)
 	{
-		if (this.m_enabled && this.m_CollisionEvent == collEvent)
+		if (m_enabled && m_CollisionEvent == collEvent)
 		{
 			for (int i = 0; i < coll.contactCount; i++)
 			{
 				ContactPoint cp = coll.GetContact(i);
-				if (this.HandleContactPoint(cp, coll))
+				if (HandleContactPoint(cp, coll))
 				{
 					break;
 				}
@@ -76,17 +76,17 @@ public class PlayParticlesOnCollision : WPFMonoBehaviour
 
 	public void OnCollisionEnter(Collision coll)
 	{
-		this.HandleCollisionEvent(PlayParticlesOnCollision.CollisionEvent.Enter, coll);
+		HandleCollisionEvent(PlayParticlesOnCollision.CollisionEvent.Enter, coll);
 	}
 
 	public void OnCollisionStay(Collision coll)
 	{
-		this.HandleCollisionEvent(PlayParticlesOnCollision.CollisionEvent.Stay, coll);
+		HandleCollisionEvent(PlayParticlesOnCollision.CollisionEvent.Stay, coll);
 	}
 
 	public void OnCollisionExit(Collision coll)
 	{
-		this.HandleCollisionEvent(PlayParticlesOnCollision.CollisionEvent.Exit, coll);
+		HandleCollisionEvent(PlayParticlesOnCollision.CollisionEvent.Exit, coll);
 	}
 
 	private bool m_enabled = true;

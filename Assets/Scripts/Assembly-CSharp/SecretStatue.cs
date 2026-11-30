@@ -6,27 +6,27 @@ public class SecretStatue : OneTimeCollectable
 	protected override void Start()
 	{
 		base.Start();
-		this.pls = base.GetComponent<PointLightSource>();
+		pls = base.GetComponent<PointLightSource>();
 		bool @bool = GameProgress.GetBool("SECRET_DISCOVERED_" + Singleton<GameManager>.Instance.CurrentSceneName + "_statue", false, GameProgress.Location.Local, null);
 		if (@bool)
 		{
-			this.DisableGoal(true);
+			DisableGoal(true);
 		}
 	}
 
 	private void OnTriggerEnter(Collider c)
 	{
-		this.CheckIfSeen(c);
+		CheckIfSeen(c);
 	}
 
 	private void OnTriggerStay(Collider c)
 	{
-		this.CheckIfSeen(c);
+		CheckIfSeen(c);
 	}
 
 	private void CheckIfSeen(Collider c)
 	{
-		if (this.disabled || WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed)
+		if (disabled || WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed)
 		{
 			return;
 		}
@@ -36,13 +36,13 @@ public class SecretStatue : OneTimeCollectable
 			PointLightSource lightSource = component.LightSource;
 			if (lightSource && lightSource.lightType == PointLightMask.LightType.PointLight)
 			{
-				this.Collect();
+				Collect();
 			}
 			else if (lightSource.lightType == PointLightMask.LightType.BeamLight)
 			{
 				if (Vector3.Distance(base.transform.position, lightSource.beamArcCenter) < lightSource.colliderSize)
 				{
-					this.Collect();
+					Collect();
 				}
 				else
 				{
@@ -53,7 +53,7 @@ public class SecretStatue : OneTimeCollectable
 					float num = Vector3.Angle(from, lightSource.transform.up);
 					if (num < beamAngle * 0.5f)
 					{
-						this.Collect();
+						Collect();
 					}
 				}
 			}
@@ -62,27 +62,27 @@ public class SecretStatue : OneTimeCollectable
 
 	protected override void DisableGoal(bool disable = true)
 	{
-		this.disabled = disable;
-		for (int i = 0; i < this.components.Length; i++)
+		disabled = disable;
+		for (int i = 0; i < components.Length; i++)
 		{
-			if (this.components[i] is Collider)
+			if (components[i] is Collider)
 			{
-				(this.components[i] as Collider).enabled = !disable;
+				(components[i] as Collider).enabled = !disable;
 			}
 		}
-		this.pls.usesCurves = !disable;
-		this.pls.isEnabled = disable;
+		pls.usesCurves = !disable;
+		pls.isEnabled = disable;
 	}
 
 	public override void Collect()
 	{
-		if (this.collected)
+		if (collected)
 		{
 			return;
 		}
-		if (this.collectedEffect)
+		if (collectedEffect)
 		{
-			UnityEngine.Object.Instantiate<ParticleSystem>(this.collectedEffect, base.transform.position, base.transform.rotation);
+			UnityEngine.Object.Instantiate<ParticleSystem>(collectedEffect, base.transform.position, base.transform.rotation);
 		}
 		AudioManager instance = Singleton<AudioManager>.Instance;
 		instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.secretStatueFound);
@@ -91,14 +91,14 @@ public class SecretStatue : OneTimeCollectable
 		{
 			Singleton<PlayerProgress>.Instance.AddExperience(PlayerProgress.ExperienceType.AllHiddenStatuesFound);
 		}
-		this.collected = true;
-		this.pls.isEnabled = this.collected;
-		this.OnCollected();
+		collected = true;
+		pls.isEnabled = collected;
+		OnCollected();
 	}
 
 	public override void OnCollected()
 	{
-		base.StartCoroutine(this.ShowPopup());
+		base.StartCoroutine(ShowPopup());
 		GameProgress.SetBool("SECRET_DISCOVERED_" + Singleton<GameManager>.Instance.CurrentSceneName + "_statue", true, GameProgress.Location.Local);
 		GameProgress.AddSecretStatue();
 	}
@@ -106,7 +106,7 @@ public class SecretStatue : OneTimeCollectable
 	private IEnumerator ShowPopup()
 	{
 		yield return new WaitForSeconds(0.5f);
-		UnityEngine.Object.Instantiate<GameObject>(this.statuePopup.gameObject, WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 50f, Quaternion.identity);
+		UnityEngine.Object.Instantiate<GameObject>(statuePopup.gameObject, WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 50f, Quaternion.identity);
 		yield break;
 	}
 

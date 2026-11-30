@@ -6,51 +6,51 @@ public class ResourceBarVisibilityConditions : MonoBehaviour, IShowButtonReceive
 {
 	private void Start()
 	{
-		ResourceBarItemCondition resourceBarItemCondition = this.visibilityConditions;
-		resourceBarItemCondition.OnStateChangedEvent = (Action<bool>)Delegate.Combine(resourceBarItemCondition.OnStateChangedEvent, new Action<bool>(this.OnVisibilityChanged));
-		ResourceBarItemCondition resourceBarItemCondition2 = this.enableConditions;
-		resourceBarItemCondition2.OnStateChangedEvent = (Action<bool>)Delegate.Combine(resourceBarItemCondition2.OnStateChangedEvent, new Action<bool>(this.OnEnableChanged));
-		Singleton<ComplexVisibilityManager>.Instance.Subscribe(this.visibilityConditions, ResourceBar.Instance.IsItemActive(this.item));
-		Singleton<ComplexVisibilityManager>.Instance.Subscribe(this.enableConditions, ResourceBar.Instance.IsItemEnabled(this.item));
+		ResourceBarItemCondition resourceBarItemCondition = visibilityConditions;
+		resourceBarItemCondition.OnStateChangedEvent = (Action<bool>)Delegate.Combine(resourceBarItemCondition.OnStateChangedEvent, new Action<bool>(OnVisibilityChanged));
+		ResourceBarItemCondition resourceBarItemCondition2 = enableConditions;
+		resourceBarItemCondition2.OnStateChangedEvent = (Action<bool>)Delegate.Combine(resourceBarItemCondition2.OnStateChangedEvent, new Action<bool>(OnEnableChanged));
+		Singleton<ComplexVisibilityManager>.Instance.Subscribe(visibilityConditions, ResourceBar.Instance.IsItemActive(item));
+		Singleton<ComplexVisibilityManager>.Instance.Subscribe(enableConditions, ResourceBar.Instance.IsItemEnabled(item));
 	}
 
 	private void OnDestroy()
 	{
 		if (Singleton<ComplexVisibilityManager>.IsInstantiated())
 		{
-			Singleton<ComplexVisibilityManager>.Instance.Unsubscribe(this.visibilityConditions);
-			Singleton<ComplexVisibilityManager>.Instance.Unsubscribe(this.enableConditions);
+			Singleton<ComplexVisibilityManager>.Instance.Unsubscribe(visibilityConditions);
+			Singleton<ComplexVisibilityManager>.Instance.Unsubscribe(enableConditions);
 		}
 	}
 
 	private void OnVisibilityChanged(bool newState)
 	{
-		ResourceBar.Instance.ShowItem(this.item, newState, ResourceBar.Instance.IsItemEnabled(this.item));
+		ResourceBar.Instance.ShowItem(item, newState, ResourceBar.Instance.IsItemEnabled(item));
 	}
 
 	private void OnEnableChanged(bool newState)
 	{
-		ResourceBar.Instance.ShowItem(this.item, ResourceBar.Instance.IsItemActive(this.item), newState);
+		ResourceBar.Instance.ShowItem(item, ResourceBar.Instance.IsItemActive(item), newState);
 	}
 
 	public void OnHideButton(GameObject sender)
 	{
-		Singleton<ComplexVisibilityManager>.Instance.StateChanged(this.visibilityConditions, false);
+		Singleton<ComplexVisibilityManager>.Instance.StateChanged(visibilityConditions, false);
 	}
 
 	public void OnShowButton(GameObject sender)
 	{
-		Singleton<ComplexVisibilityManager>.Instance.StateChanged(this.visibilityConditions, true);
+		Singleton<ComplexVisibilityManager>.Instance.StateChanged(visibilityConditions, true);
 	}
 
 	public void OnEnableButton(GameObject sender)
 	{
-		Singleton<ComplexVisibilityManager>.Instance.StateChanged(this.enableConditions, true);
+		Singleton<ComplexVisibilityManager>.Instance.StateChanged(enableConditions, true);
 	}
 
 	public void OnDisableButton(GameObject sender)
 	{
-		Singleton<ComplexVisibilityManager>.Instance.StateChanged(this.enableConditions, false);
+		Singleton<ComplexVisibilityManager>.Instance.StateChanged(enableConditions, false);
 	}
 
 	[SerializeField]
@@ -69,7 +69,7 @@ public class ResourceBarVisibilityConditions : MonoBehaviour, IShowButtonReceive
 		{
 			get
 			{
-				return this.showConditions;
+				return showConditions;
 			}
 		}
 
@@ -77,15 +77,15 @@ public class ResourceBarVisibilityConditions : MonoBehaviour, IShowButtonReceive
 		{
 			get
 			{
-				return this.hideConditions;
+				return hideConditions;
 			}
 		}
 
 		public void OnStateChanged(bool newState)
 		{
-			if (this.OnStateChangedEvent != null)
+			if (OnStateChangedEvent != null)
 			{
-				this.OnStateChangedEvent(newState);
+				OnStateChangedEvent(newState);
 			}
 		}
 

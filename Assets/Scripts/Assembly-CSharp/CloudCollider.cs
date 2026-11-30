@@ -6,19 +6,19 @@ public class CloudCollider : WPFMonoBehaviour
 {
 	private void Start()
 	{
-		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
+		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
+		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 	}
 
 	private void OnGameStateChanged(GameStateChanged newState)
 	{
 		if (newState.state == LevelManager.GameState.Running)
 		{
-			this.visitedContraptionPartList = new List<BasePart>();
+			visitedContraptionPartList = new List<BasePart>();
 		}
 	}
 
@@ -29,13 +29,13 @@ public class CloudCollider : WPFMonoBehaviour
 		{
 			return;
 		}
-		if (this.visitedContraptionPartList.Contains(component))
+		if (visitedContraptionPartList.Contains(component))
 		{
 			return;
 		}
 		if (component.m_partType == BasePart.PartType.Pig)
 		{
-			this.pig = (Pig)component;
+			pig = (Pig)component;
 		}
 		WPFMonoBehaviour.levelManager.ContraptionRunning.FinishConnectedComponentSearch();
 		List<BasePart> parts = WPFMonoBehaviour.levelManager.ContraptionRunning.Parts;
@@ -44,32 +44,32 @@ public class CloudCollider : WPFMonoBehaviour
 			BasePart basePart = parts[i];
 			if (basePart && basePart.ConnectedComponent == component.ConnectedComponent)
 			{
-				this.visitedContraptionPartList.Add(basePart);
+				visitedContraptionPartList.Add(basePart);
 				if (basePart.m_partType == BasePart.PartType.Pig)
 				{
-					this.pig = (Pig)basePart;
+					pig = (Pig)basePart;
 				}
 			}
 		}
-		this.visitedContraptionPartList.Add(component);
-		if (this.pig != null)
+		visitedContraptionPartList.Add(component);
+		if (pig != null)
 		{
-			this.pig.CheckCameraLimits = false;
+			pig.CheckCameraLimits = false;
 		}
-		if (this.particleEffect)
+		if (particleEffect)
 		{
-			WPFMonoBehaviour.effectManager.CreateParticles(this.particleEffect, component.transform.position, true);
+			WPFMonoBehaviour.effectManager.CreateParticles(particleEffect, component.transform.position, true);
 			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.pigFall, other.transform.position);
-			base.StartCoroutine(this.DelayedToBuilding(5f));
+			base.StartCoroutine(DelayedToBuilding(5f));
 		}
 	}
 
 	private IEnumerator DelayedToBuilding(float duration)
 	{
 		yield return new WaitForSeconds(duration);
-		if (this.pig != null)
+		if (pig != null)
 		{
-			this.pig.CheckCameraLimits = true;
+			pig.CheckCameraLimits = true;
 		}
 		yield break;
 	}

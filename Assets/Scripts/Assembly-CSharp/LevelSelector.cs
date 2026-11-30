@@ -24,11 +24,11 @@ public class LevelSelector : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_levels;
+			return m_levels;
 		}
 		set
 		{
-			this.m_levels = value;
+			m_levels = value;
 		}
 	}
 
@@ -36,11 +36,11 @@ public class LevelSelector : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_starlimitsLevels;
+			return m_starlimitsLevels;
 		}
 		set
 		{
-			this.m_starlimitsLevels = value;
+			m_starlimitsLevels = value;
 		}
 	}
 
@@ -48,7 +48,7 @@ public class LevelSelector : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_episodeLevelsGameDataIndex;
+			return m_episodeLevelsGameDataIndex;
 		}
 	}
 
@@ -56,7 +56,7 @@ public class LevelSelector : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_startingCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0);
+			return m_startingCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0);
 		}
 	}
 
@@ -64,9 +64,9 @@ public class LevelSelector : WPFMonoBehaviour
 	{
 		get
 		{
-			if (this.m_midCutsceneButton != null)
+			if (m_midCutsceneButton != null)
 			{
-				return this.m_midCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0);
+				return m_midCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0);
 			}
 			return null;
 		}
@@ -76,7 +76,7 @@ public class LevelSelector : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_endingCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0);
+			return m_endingCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0);
 		}
 	}
 
@@ -84,7 +84,7 @@ public class LevelSelector : WPFMonoBehaviour
 	{
 		get
 		{
-			return Mathf.Clamp(Mathf.RoundToInt(this.m_buttonGrid.transform.localPosition.x / -WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width, 0f, 0f)).x), 1, this.m_pageCount);
+			return Mathf.Clamp(Mathf.RoundToInt(m_buttonGrid.transform.localPosition.x / -WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width, 0f, 0f)).x), 1, m_pageCount);
 		}
 	}
 
@@ -98,11 +98,11 @@ public class LevelSelector : WPFMonoBehaviour
 
 	private void OnEnable()
 	{
-		EventManager.Connect(new EventManager.OnEvent<UIEvent>(this.ReceiveUIEvent));
-		KeyListener.keyReleased += this.HandleKeyListenerkeyReleased;
+		EventManager.Connect(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
+		KeyListener.keyReleased += HandleKeyListenerkeyReleased;
 		if (DeviceInfo.IsDesktop)
 		{
-			KeyListener.mouseScroll += this.HandleKeyListenerMouseScroll;
+			KeyListener.mouseScroll += HandleKeyListenerMouseScroll;
 		}
 	}
 
@@ -110,15 +110,15 @@ public class LevelSelector : WPFMonoBehaviour
 	{
 		if (obj == KeyCode.Escape)
 		{
-			this.GoToEpisodeSelection();
+			GoToEpisodeSelection();
 		}
-		else if (!Singleton<InputManager>.Instance.UsesTouchInput && obj == KeyCode.RightArrow && this.m_page < this.m_pageCount - 1 && !this.m_interacting)
+		else if (!Singleton<InputManager>.Instance.UsesTouchInput && obj == KeyCode.RightArrow && m_page < m_pageCount - 1 && !m_interacting)
 		{
-			this.NextPage();
+			NextPage();
 		}
-		else if (!Singleton<InputManager>.Instance.UsesTouchInput && obj == KeyCode.LeftArrow && this.m_page > 0 && !this.m_interacting)
+		else if (!Singleton<InputManager>.Instance.UsesTouchInput && obj == KeyCode.LeftArrow && m_page > 0 && !m_interacting)
 		{
-			this.PreviousPage();
+			PreviousPage();
 		}
 	}
 
@@ -129,29 +129,29 @@ public class LevelSelector : WPFMonoBehaviour
 		{
 			return;
 		}
-		if (this.m_interacting || this.m_pageCount <= 1)
+		if (m_interacting || m_pageCount <= 1)
 		{
-			this.m_scrollPager.Reset();
+			m_scrollPager.Reset();
 			return;
 		}
-		int num = this.m_scrollPager.Feed(delta);
-		if (num > 0 && this.m_page < this.m_pageCount - 1)
+		int num = m_scrollPager.Feed(delta);
+		if (num > 0 && m_page < m_pageCount - 1)
 		{
-			this.NextPage();
+			NextPage();
 		}
-		else if (num < 0 && this.m_page > 0)
+		else if (num < 0 && m_page > 0)
 		{
-			this.PreviousPage();
+			PreviousPage();
 		}
 	}
 
 	private void OnDisable()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(this.ReceiveUIEvent));
-		KeyListener.keyReleased -= this.HandleKeyListenerkeyReleased;
+		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
+		KeyListener.keyReleased -= HandleKeyListenerkeyReleased;
 		if (DeviceInfo.IsDesktop)
 		{
-			KeyListener.mouseScroll -= this.HandleKeyListenerMouseScroll;
+			KeyListener.mouseScroll -= HandleKeyListenerMouseScroll;
 		}
 	}
 
@@ -161,13 +161,13 @@ public class LevelSelector : WPFMonoBehaviour
 		{
 			GameTime.Pause(false);
 		}
-		this.m_page = UserSettings.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", 0);
+		m_page = UserSettings.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", 0);
 		if (GameProgress.GetBool("show_content_limit_popup", false, GameProgress.Location.Local, null))
 		{
 			GameProgress.DeleteKey("show_content_limit_popup", GameProgress.Location.Local);
 			if (Singleton<BuildCustomizationLoader>.Instance.IsContentLimited)
 			{
-				if (this.m_page == 0)
+				if (m_page == 0)
 				{
 					EventManager.SendOnNextUpdate(this, new PulseButtonEvent(UIEvent.Type.OpenUnlockFullVersionIapMenu, false));
 					LevelInfo.DisplayContentLimitNotification();
@@ -178,22 +178,22 @@ public class LevelSelector : WPFMonoBehaviour
 				LevelInfo.DisplayContentLimitNotification();
 			}
 		}
-		this.Levels = WPFMonoBehaviour.gameData.m_episodeLevels[this.EpisodeIndex].m_levelInfos;
-		this.StarLevelLimits = WPFMonoBehaviour.gameData.m_episodeLevels[this.EpisodeIndex].StarLevelLimits;
-		this.m_pageCount = Mathf.RoundToInt((float)(this.m_levels.Count / this.m_levelsPerPage));
-		this.m_buttonGrid = base.transform.Find("ButtonGrid").GetComponent<ButtonGrid>();
-		this.m_currentScreenWidth = Screen.width;
-		this.m_currentScreenHeight = Screen.height;
-		this.m_currentUsesTouchInput = Singleton<InputManager>.Instance.UsesTouchInput;
-		this.m_page = Mathf.Min(this.m_page, this.m_pageCount);
+		Levels = WPFMonoBehaviour.gameData.m_episodeLevels[EpisodeIndex].m_levelInfos;
+		StarLevelLimits = WPFMonoBehaviour.gameData.m_episodeLevels[EpisodeIndex].StarLevelLimits;
+		m_pageCount = Mathf.RoundToInt((float)(m_levels.Count / m_levelsPerPage));
+		m_buttonGrid = base.transform.Find("ButtonGrid").GetComponent<ButtonGrid>();
+		m_currentScreenWidth = Screen.width;
+		m_currentScreenHeight = Screen.height;
+		m_currentUsesTouchInput = Singleton<InputManager>.Instance.UsesTouchInput;
+		m_page = Mathf.Min(m_page, m_pageCount);
 		Singleton<GameManager>.Instance.OpenEpisode(this);
-		this.CreateButtons();
-		this.CreatePageDots();
-		this.LayoutButtons(this.m_page);
+		CreateButtons();
+		CreatePageDots();
+		LayoutButtons(m_page);
 		if (Singleton<InputManager>.Instance.UsesTouchInput)
 		{
-			this.m_leftScroll.SetActive(false);
-			this.m_rightScroll.SetActive(false);
+			m_leftScroll.SetActive(false);
+			m_rightScroll.SetActive(false);
 		}
 		if (GameProgress.TotalDessertCount() > 0)
 		{
@@ -232,19 +232,19 @@ public class LevelSelector : WPFMonoBehaviour
 
 	public void LoadLevel(string levelIndex)
 	{
-		if (this.startedLevelLoading)
+		if (startedLevelLoading)
 		{
 			return;
 		}
-		this.startedLevelLoading = true;
-		this.SendStandardFlurryEvent("Select Level", levelIndex);
+		startedLevelLoading = true;
+		SendStandardFlurryEvent("Select Level", levelIndex);
 		int num = int.Parse(levelIndex);
 		if (num >= 0)
 		{
-			if (this.m_oneTimeCutscene.enabled && !GameProgress.GetBool(this.m_oneTimeCutscene.saveId, false, GameProgress.Location.Local, null))
+			if (m_oneTimeCutscene.enabled && !GameProgress.GetBool(m_oneTimeCutscene.saveId, false, GameProgress.Location.Local, null))
 			{
-				Singleton<GameManager>.Instance.LoadLevelAfterCutScene(this.m_levels[num], this.m_oneTimeCutscene.cutScene);
-				GameProgress.SetBool(this.m_oneTimeCutscene.saveId, true, GameProgress.Location.Local);
+				Singleton<GameManager>.Instance.LoadLevelAfterCutScene(m_levels[num], m_oneTimeCutscene.cutScene);
+				GameProgress.SetBool(m_oneTimeCutscene.saveId, true, GameProgress.Location.Local);
 			}
 			else
 			{
@@ -252,7 +252,7 @@ public class LevelSelector : WPFMonoBehaviour
 			}
 			return;
 		}
-		this.startedLevelLoading = false;
+		startedLevelLoading = false;
 	}
 
 	public IEnumerator LoadLevelDelayed(string episodeBundleId, int levelIndex)
@@ -261,10 +261,10 @@ public class LevelSelector : WPFMonoBehaviour
 		{
 			yield return null;
 		}
-		if (this.m_oneTimeCutscene.enabled && !GameProgress.GetBool(this.m_oneTimeCutscene.saveId, false, GameProgress.Location.Local, null))
+		if (m_oneTimeCutscene.enabled && !GameProgress.GetBool(m_oneTimeCutscene.saveId, false, GameProgress.Location.Local, null))
 		{
-			Singleton<GameManager>.Instance.LoadLevelAfterCutScene(this.m_levels[levelIndex], this.m_oneTimeCutscene.cutScene);
-			GameProgress.SetBool(this.m_oneTimeCutscene.saveId, true, GameProgress.Location.Local);
+			Singleton<GameManager>.Instance.LoadLevelAfterCutScene(m_levels[levelIndex], m_oneTimeCutscene.cutScene);
+			GameProgress.SetBool(m_oneTimeCutscene.saveId, true, GameProgress.Location.Local);
 		}
 		else
 		{
@@ -275,24 +275,24 @@ public class LevelSelector : WPFMonoBehaviour
 
 	public void LoadStarLevel(string levelIndex)
 	{
-		this.SendStandardFlurryEvent("Select Level", levelIndex);
-		if (this.m_oneTimeCutscene.enabled && !GameProgress.GetBool(this.m_oneTimeCutscene.saveId, false, GameProgress.Location.Local, null))
+		SendStandardFlurryEvent("Select Level", levelIndex);
+		if (m_oneTimeCutscene.enabled && !GameProgress.GetBool(m_oneTimeCutscene.saveId, false, GameProgress.Location.Local, null))
 		{
-			Singleton<GameManager>.Instance.LoadLevelAfterCutScene(this.m_levels[int.Parse(levelIndex)], this.m_oneTimeCutscene.cutScene);
-			GameProgress.SetBool(this.m_oneTimeCutscene.saveId, true, GameProgress.Location.Local);
+			Singleton<GameManager>.Instance.LoadLevelAfterCutScene(m_levels[int.Parse(levelIndex)], m_oneTimeCutscene.cutScene);
+			GameProgress.SetBool(m_oneTimeCutscene.saveId, true, GameProgress.Location.Local);
 		}
 		else
 		{
-			Singleton<GameManager>.Instance.LoadStarLevelTransition(this.m_levels[int.Parse(levelIndex)]);
+			Singleton<GameManager>.Instance.LoadStarLevelTransition(m_levels[int.Parse(levelIndex)]);
 		}
 	}
 
 	public void LoadOpeningCutscene(string cutscene)
 	{
 		Singleton<GameManager>.Instance.LoadOpeningCutscene();
-		if (this.m_oneTimeCutscene.enabled)
+		if (m_oneTimeCutscene.enabled)
 		{
-			GameProgress.SetBool(this.m_oneTimeCutscene.saveId, true, GameProgress.Location.Local);
+			GameProgress.SetBool(m_oneTimeCutscene.saveId, true, GameProgress.Location.Local);
 		}
 	}
 
@@ -308,42 +308,42 @@ public class LevelSelector : WPFMonoBehaviour
 
 	public void NextPage()
 	{
-		int page = this.m_page;
-		this.m_page = Mathf.Clamp(this.m_page + 1, 0, this.m_pageCount - 1);
-		if (page != this.m_page)
+		int page = m_page;
+		m_page = Mathf.Clamp(m_page + 1, 0, m_pageCount - 1);
+		if (page != m_page)
 		{
-			this.OnPageChanged();
+			OnPageChanged();
 		}
-		for (int i = 0; i < this.m_dotsList.Count; i++)
+		for (int i = 0; i < m_dotsList.Count; i++)
 		{
-			if (i == this.m_page)
+			if (i == m_page)
 			{
-				this.m_dotsList[i].Enable();
+				m_dotsList[i].Enable();
 			}
 			else
 			{
-				this.m_dotsList[i].Disable();
+				m_dotsList[i].Disable();
 			}
 		}
 	}
 
 	public void PreviousPage()
 	{
-		int page = this.m_page;
-		this.m_page = Mathf.Clamp(this.m_page - 1, 0, this.m_pageCount - 1);
-		if (page != this.m_page)
+		int page = m_page;
+		m_page = Mathf.Clamp(m_page - 1, 0, m_pageCount - 1);
+		if (page != m_page)
 		{
-			this.OnPageChanged();
+			OnPageChanged();
 		}
-		for (int i = 0; i < this.m_dotsList.Count; i++)
+		for (int i = 0; i < m_dotsList.Count; i++)
 		{
-			if (i == this.m_page)
+			if (i == m_page)
 			{
-				this.m_dotsList[i].Enable();
+				m_dotsList[i].Enable();
 			}
 			else
 			{
-				this.m_dotsList[i].Disable();
+				m_dotsList[i].Disable();
 			}
 		}
 	}
@@ -351,86 +351,86 @@ public class LevelSelector : WPFMonoBehaviour
 	private void CreateButtons()
 	{
 		int num = 0;
-		this.m_buttonGrid.Clear();
-		for (int i = 0; i < this.m_levels.Count; i++)
+		m_buttonGrid.Clear();
+		for (int i = 0; i < m_levels.Count; i++)
 		{
 			int num2 = i / 5;
 			int page = num2 / 3;
-			bool flag = LevelInfo.IsContentLimited(this.EpisodeIndex, i);
-			bool flag2 = LevelInfo.IsStarLevel(this.EpisodeIndex, i);
-			bool flag3 = LevelInfo.IsLevelUnlocked(this.EpisodeIndex, i);
+			bool flag = LevelInfo.IsContentLimited(EpisodeIndex, i);
+			bool flag2 = LevelInfo.IsStarLevel(EpisodeIndex, i);
+			bool flag3 = LevelInfo.IsLevelUnlocked(EpisodeIndex, i);
 			bool flag5 = i % 5 == 0;
-			bool flag6 = i == 0 || LevelInfo.IsLevelCompleted(this.EpisodeIndex, (!flag5) ? (i - 1) : (i - 2));
+			bool flag6 = i == 0 || LevelInfo.IsLevelCompleted(EpisodeIndex, (!flag5) ? (i - 1) : (i - 2));
 			bool flag7 = true;
-			bool flag8 = LevelInfo.IsLevelUnlocked(this.EpisodeIndex, num2 * 5);
-			bool showRowUnlockStarEffect = GameProgress.GetShowRowUnlockStarEffect(this.EpisodeIndex, num2);
+			bool flag8 = LevelInfo.IsLevelUnlocked(EpisodeIndex, num2 * 5);
+			bool showRowUnlockStarEffect = GameProgress.GetShowRowUnlockStarEffect(EpisodeIndex, num2);
 			bool flag9 = num2 != 0 || true;
-			Button button = (!flag2) ? UnityEngine.Object.Instantiate<GameObject>(this.m_levelButtonPrefab).GetComponent<Button>() : UnityEngine.Object.Instantiate<GameObject>(this.m_levelJokerButtonPrefab).GetComponent<Button>();
+			Button button = (!flag2) ? UnityEngine.Object.Instantiate<GameObject>(m_levelButtonPrefab).GetComponent<Button>() : UnityEngine.Object.Instantiate<GameObject>(m_levelJokerButtonPrefab).GetComponent<Button>();
 			button.name = "LevelButton";
-			button.transform.parent = this.m_buttonGrid.transform;
-			this.m_buttonGrid.AddButton(button);
+			button.transform.parent = m_buttonGrid.transform;
+			m_buttonGrid.AddButton(button);
 			if (flag3 || ((flag7 || flag8) && flag6 && !flag2))
 			{
 				num = i;
-				this.UnlockLevel(button, i, flag2);
+				UnlockLevel(button, i, flag2);
 			}
 			else if (flag2 && (flag7 || !flag))
 			{
-				this.LockLevel(button, i, flag2, false, true);
+				LockLevel(button, i, flag2, false, true);
 			}
 			else if (!flag)
 			{
-				this.LockLevel(button, i, flag2, false, false);
+				LockLevel(button, i, flag2, false, false);
 			}
 			else if (flag5 && !flag9)
 			{
-				this.AddLockedPanel(button);
-				this.LockLevel(button, i, flag2, LevelInfo.IsContentLimited(this.EpisodeIndex, i), flag7 || flag8);
+				AddLockedPanel(button);
+				LockLevel(button, i, flag2, LevelInfo.IsContentLimited(EpisodeIndex, i), flag7 || flag8);
 			}
 			else
 			{
-				bool isContentLimited = LevelInfo.IsContentLimited(this.EpisodeIndex, i);
-				this.LockLevel(button, i, flag2, isContentLimited, flag7 || flag8);
+				bool isContentLimited = LevelInfo.IsContentLimited(EpisodeIndex, i);
+				LockLevel(button, i, flag2, isContentLimited, flag7 || flag8);
 			}
 			if (showRowUnlockStarEffect)
 			{
-				this.ShowStarEffect();
-				GameProgress.SetShowRowUnlockStarEffect(this.EpisodeIndex, num2, false);
+				ShowStarEffect();
+				GameProgress.SetShowRowUnlockStarEffect(EpisodeIndex, num2, false);
 			}
-			if (i == 0 && GameProgress.GetInt(this.OpeningCutscene + "_played", 0, GameProgress.Location.Local, null) == 0)
+			if (i == 0 && GameProgress.GetInt(OpeningCutscene + "_played", 0, GameProgress.Location.Local, null) == 0)
 			{
 				button.MethodToCall.SetMethod(button.MethodToCall.TargetObject.GetComponent(button.MethodToCall.TargetComponent), nameof(LevelSelector.LoadOpeningCutscene));
 			}
-			if (this.MidCutscene != null && i == 15 && LevelInfo.IsLevelUnlocked(this.EpisodeIndex, i) && GameProgress.GetInt(this.MidCutscene + "_played", 0, GameProgress.Location.Local, null) == 0)
+			if (MidCutscene != null && i == 15 && LevelInfo.IsLevelUnlocked(EpisodeIndex, i) && GameProgress.GetInt(MidCutscene + "_played", 0, GameProgress.Location.Local, null) == 0)
 			{
 				button.MethodToCall.SetMethod(button.MethodToCall.TargetObject.GetComponent(button.MethodToCall.TargetComponent), nameof(LevelSelector.LoadMidCutscene));
 			}
 			int index;
-			if (Singleton<DailyChallenge>.Instance.IsDailyChallenge(this.EpisodeIndex, i, out index) && Singleton<DailyChallenge>.Instance.IsLocationRevealed(index) && !Singleton<DailyChallenge>.Instance.DailyChallengeCollected(index))
+			if (Singleton<DailyChallenge>.Instance.IsDailyChallenge(EpisodeIndex, i, out index) && Singleton<DailyChallenge>.Instance.IsLocationRevealed(index) && !Singleton<DailyChallenge>.Instance.DailyChallengeCollected(index))
 			{
 				GameObject gameObject;
 				switch (Singleton<DailyChallenge>.Instance.TodaysLootCrate(index))
 				{
 					default:
-						gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_woodCrate);
+						gameObject = UnityEngine.Object.Instantiate<GameObject>(m_woodCrate);
 						break;
 					case LootCrateType.Metal:
-						gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_metalCrate);
+						gameObject = UnityEngine.Object.Instantiate<GameObject>(m_metalCrate);
 						break;
 					case LootCrateType.Gold:
-						gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_goldCrate);
+						gameObject = UnityEngine.Object.Instantiate<GameObject>(m_goldCrate);
 						break;
 					case LootCrateType.Cardboard:
-						gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_cardboardCrate);
+						gameObject = UnityEngine.Object.Instantiate<GameObject>(m_cardboardCrate);
 						break;
 					case LootCrateType.Glass:
-						gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_glassCrate);
+						gameObject = UnityEngine.Object.Instantiate<GameObject>(m_glassCrate);
 						break;
 					case LootCrateType.Bronze:
-						gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_bronzeCrate);
+						gameObject = UnityEngine.Object.Instantiate<GameObject>(m_bronzeCrate);
 						break;
 					case LootCrateType.Marble:
-						gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_marbleCrate);
+						gameObject = UnityEngine.Object.Instantiate<GameObject>(m_marbleCrate);
 						break;
 				}
 				gameObject.layer = button.gameObject.layer;
@@ -439,43 +439,43 @@ public class LevelSelector : WPFMonoBehaviour
 				gameObject.GetComponent<Animation>().Play();
 			}
 		}
-		if (this.m_pageTwoComingSoon && this.m_levels.Count > 15)
+		if (m_pageTwoComingSoon && m_levels.Count > 15)
 		{
-			GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.m_comingSoonIcon);
-			gameObject2.transform.parent = this.m_buttonGrid.transform.GetChild(22);
+			GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(m_comingSoonIcon);
+			gameObject2.transform.parent = m_buttonGrid.transform.GetChild(22);
 			gameObject2.transform.localPosition = Vector3.zero - Vector3.forward * 4f;
-			if (!this.m_pageThreeComingSoon || this.m_levels.Count <= 30)
+			if (!m_pageThreeComingSoon || m_levels.Count <= 30)
 			{
 				Transform transform = UnityEngine.Object.Instantiate<Transform>(gameObject2.transform.GetChild(0));
 				transform.parent = gameObject2.transform;
 				Vector3 localPosition = Vector3.zero + Vector3.right * WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width * 1.5f, 0f, 0f)).x;
 				localPosition.y = gameObject2.transform.GetChild(0).transform.localPosition.y;
 				transform.transform.localPosition = localPosition;
-				this.m_extraDarkLayerRight = transform.gameObject;
+				m_extraDarkLayerRight = transform.gameObject;
 			}
 		}
-		if (this.m_pageThreeComingSoon && this.m_levels.Count > 30)
+		if (m_pageThreeComingSoon && m_levels.Count > 30)
 		{
-			GameObject gameObject3 = UnityEngine.Object.Instantiate<GameObject>(this.m_comingSoonIcon);
-			gameObject3.transform.parent = this.m_buttonGrid.transform.GetChild(37);
+			GameObject gameObject3 = UnityEngine.Object.Instantiate<GameObject>(m_comingSoonIcon);
+			gameObject3.transform.parent = m_buttonGrid.transform.GetChild(37);
 			gameObject3.transform.localPosition = Vector3.zero - Vector3.forward * 4f;
 			Transform transform2 = UnityEngine.Object.Instantiate<Transform>(gameObject3.transform.GetChild(0));
 			transform2.parent = gameObject3.transform;
 			Vector3 localPosition2 = Vector3.zero + Vector3.right * WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width * 1.5f, 0f, 0f)).x;
 			localPosition2.y = gameObject3.transform.GetChild(0).transform.localPosition.y;
 			transform2.transform.localPosition = localPosition2;
-			this.m_extraDarkLayerRight = transform2.gameObject;
+			m_extraDarkLayerRight = transform2.gameObject;
 		}
-		this.m_startingCutsceneButton.gameObject.SetActive(GameProgress.GetInt(this.m_startingCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0) + "_played", 0, GameProgress.Location.Local, null) == 1);
-		bool active = num >= this.m_midCutsceneButtonPage * 15 && this.m_levels.Count > 15 && !string.IsNullOrEmpty(this.MidCutscene) && GameProgress.GetInt(this.m_midCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0) + "_played", 0, GameProgress.Location.Local, null) == 1;
-		bool active2 = this.m_levels.Count > 15 && !string.IsNullOrEmpty(this.EndingCutscene) && GameProgress.GetInt(this.m_endingCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0) + "_played", 0, GameProgress.Location.Local, null) == 1;
-		if (this.m_midCutsceneButton)
+		m_startingCutsceneButton.gameObject.SetActive(GameProgress.GetInt(m_startingCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0) + "_played", 0, GameProgress.Location.Local, null) == 1);
+		bool active = num >= m_midCutsceneButtonPage * 15 && m_levels.Count > 15 && !string.IsNullOrEmpty(MidCutscene) && GameProgress.GetInt(m_midCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0) + "_played", 0, GameProgress.Location.Local, null) == 1;
+		bool active2 = m_levels.Count > 15 && !string.IsNullOrEmpty(EndingCutscene) && GameProgress.GetInt(m_endingCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0) + "_played", 0, GameProgress.Location.Local, null) == 1;
+		if (m_midCutsceneButton)
 		{
-			this.m_midCutsceneButton.gameObject.SetActive(active);
+			m_midCutsceneButton.gameObject.SetActive(active);
 		}
-		if (this.m_endingCutsceneButton)
+		if (m_endingCutsceneButton)
 		{
-			this.m_endingCutsceneButton.gameObject.SetActive(active2);
+			m_endingCutsceneButton.gameObject.SetActive(active2);
 		}
 	}
 
@@ -485,22 +485,22 @@ public class LevelSelector : WPFMonoBehaviour
 		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(new GameObject(), position, Quaternion.identity);
 		gameObject.name = "PageDots";
 		gameObject.transform.parent = base.transform;
-		float num = -(float)this.m_pageCount / 2f * 1.2f;
-		for (int i = 0; i < this.m_pageCount; i++)
+		float num = -(float)m_pageCount / 2f * 1.2f;
+		for (int i = 0; i < m_pageCount; i++)
 		{
-			GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.m_pageDot);
+			GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(m_pageDot);
 			gameObject2.transform.parent = gameObject.transform;
 			gameObject2.transform.localPosition = new Vector3(num + (float)i * 1.2f, 0f, -95f);
 			gameObject2.name = "Dot" + i + 1;
 			PageDot component = gameObject2.GetComponent<PageDot>();
-			this.m_dotsList.Add(component);
-			if (i == this.m_page)
+			m_dotsList.Add(component);
+			if (i == m_page)
 			{
-				this.m_dotsList[i].Enable();
+				m_dotsList[i].Enable();
 			}
 			else
 			{
-				this.m_dotsList[i].Disable();
+				m_dotsList[i].Disable();
 			}
 		}
 	}
@@ -509,195 +509,195 @@ public class LevelSelector : WPFMonoBehaviour
 
 	private void LayoutButtons(int activePage)
 	{
-		int page = this.m_page;
-		this.m_page = activePage;
-		if (page != this.m_page)
+		int page = m_page;
+		m_page = activePage;
+		if (page != m_page)
 		{
-			this.OnPageChanged();
+			OnPageChanged();
 		}
 		float num = Mathf.Clamp((float)Screen.width / 7f, (float)(80 * Screen.width) / 1024f, (float)(160 * Screen.height) / 768f);
-		Vector2 vector = new Vector2(((float)Screen.width - num * (float)(this.m_buttonGrid.horizontalCount - 1)) / 2f, (float)Screen.height * 0.75f);
+		Vector2 vector = new Vector2(((float)Screen.width - num * (float)(m_buttonGrid.horizontalCount - 1)) / 2f, (float)Screen.height * 0.75f);
 		Vector2 vector2 = new Vector2(num, (float)Screen.height * 0.22f);
 		int num2 = Screen.width / 4;
-		this.m_rightDragLimit = -WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width * this.m_pageCount - num2), 0f, 0f)).x;
-		this.m_leftDragLimit = -WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)num2, 0f, 0f)).x;
-		int num3 = Screen.width * this.m_page;
-		this.m_buttonGrid.transform.position = new Vector3(-WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + num3), 0f, 0f)).x, this.m_buttonGrid.transform.localPosition.y, this.m_buttonGrid.transform.localPosition.z);
-		for (int i = this.m_buttonGrid.transform.childCount - 1; i >= 0; i--)
+		m_rightDragLimit = -WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width * m_pageCount - num2), 0f, 0f)).x;
+		m_leftDragLimit = -WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)num2, 0f, 0f)).x;
+		int num3 = Screen.width * m_page;
+		m_buttonGrid.transform.position = new Vector3(-WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + num3), 0f, 0f)).x, m_buttonGrid.transform.localPosition.y, m_buttonGrid.transform.localPosition.z);
+		for (int i = m_buttonGrid.transform.childCount - 1; i >= 0; i--)
 		{
-			int num4 = i % this.m_levelsPerPage / 5;
+			int num4 = i % m_levelsPerPage / 5;
 			int num5 = i % 5;
-			int num6 = i / this.m_levelsPerPage;
+			int num6 = i / m_levelsPerPage;
 			int num7 = Screen.width * num6;
-			Button component = this.m_buttonGrid.transform.GetChild(i).GetComponent<Button>();
+			Button component = m_buttonGrid.transform.GetChild(i).GetComponent<Button>();
 			Vector3 position = new Vector3(vector.x + (float)num5 * vector2.x + (float)num7 - (float)num3, vector.y - (float)num4 * vector2.y, 20f);
 			Vector3 position2 = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(position);
-			if (!GameProgress.GetFullVersionUnlocked() && this.m_episodeLevelsGameDataIndex > 0 && num6 == 0 && num4 == 0)
+			if (!GameProgress.GetFullVersionUnlocked() && m_episodeLevelsGameDataIndex > 0 && num6 == 0 && num4 == 0)
 			{
 				position2.z -= 10f;
 			}
 			component.transform.position = position2;
 		}
-		for (int j = 0; j < this.m_dotsList.Count; j++)
+		for (int j = 0; j < m_dotsList.Count; j++)
 		{
-			if (j == this.m_page)
+			if (j == m_page)
 			{
-				this.m_dotsList[j].Enable();
+				m_dotsList[j].Enable();
 			}
 			else
 			{
-				this.m_dotsList[j].Disable();
+				m_dotsList[j].Disable();
 			}
 		}
-		if (this.m_extraDarkLayerRight)
+		if (m_extraDarkLayerRight)
 		{
-			Vector3 localPosition = this.m_extraDarkLayerRight.transform.localPosition;
+			Vector3 localPosition = m_extraDarkLayerRight.transform.localPosition;
 			localPosition.x = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width * 1.5f, 0f, 0f)).x;
-			this.m_extraDarkLayerRight.transform.localPosition = localPosition;
+			m_extraDarkLayerRight.transform.localPosition = localPosition;
 		}
 	}
 
 	private void Update()
 	{
-		if (this.m_currentScreenWidth != Screen.width || this.m_currentScreenHeight != Screen.height || this.m_currentUsesTouchInput != Singleton<InputManager>.Instance.UsesTouchInput)
+		if (m_currentScreenWidth != Screen.width || m_currentScreenHeight != Screen.height || m_currentUsesTouchInput != Singleton<InputManager>.Instance.UsesTouchInput)
 		{
-			this.LayoutButtons(this.m_page);
-			this.m_currentScreenWidth = Screen.width;
-			this.m_currentScreenHeight = Screen.height;
+			LayoutButtons(m_page);
+			m_currentScreenWidth = Screen.width;
+			m_currentScreenHeight = Screen.height;
 		}
 		// Two-finger trackpad swipe: the pages follow the fingers like a mouse
 		// drag and settle on the next / previous page when the fingers lift.
 		bool flagSwipeEnded;
-		float num0 = this.m_trackpadSwipe.Update(out flagSwipeEnded);
-		if (num0 != 0f && !this.m_interacting && !this.m_isDialogOpen)
+		float num0 = m_trackpadSwipe.Update(out flagSwipeEnded);
+		if (num0 != 0f && !m_interacting && !m_isDialogOpen)
 		{
 			float num00 = num0 * 2f * WPFMonoBehaviour.hudCamera.orthographicSize / (float)Screen.height;
-			this.m_buttonGrid.transform.localPosition = new Vector3(Mathf.Clamp(this.m_buttonGrid.transform.localPosition.x + num00, this.m_rightDragLimit, this.m_leftDragLimit), this.m_buttonGrid.transform.localPosition.y, this.m_buttonGrid.transform.localPosition.z);
+			m_buttonGrid.transform.localPosition = new Vector3(Mathf.Clamp(m_buttonGrid.transform.localPosition.x + num00, m_rightDragLimit, m_leftDragLimit), m_buttonGrid.transform.localPosition.y, m_buttonGrid.transform.localPosition.z);
 			if (!Singleton<InputManager>.Instance.UsesTouchInput)
 			{
-				this.m_rightScroll.SetActive(false);
-				this.m_leftScroll.SetActive(false);
+				m_rightScroll.SetActive(false);
+				m_leftScroll.SetActive(false);
 			}
 		}
-		if (flagSwipeEnded && !this.m_interacting)
+		if (flagSwipeEnded && !m_interacting)
 		{
-			int num01 = this.m_trackpadSwipe.PageStep();
+			int num01 = m_trackpadSwipe.PageStep();
 			if (num01 > 0)
 			{
-				this.NextPage();
+				NextPage();
 			}
 			else if (num01 < 0)
 			{
-				this.PreviousPage();
+				PreviousPage();
 			}
 		}
-		if (!this.m_interacting && !this.m_trackpadSwipe.Active)
+		if (!m_interacting && !m_trackpadSwipe.Active)
 		{
-			Vector3 a = new Vector3(-WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + Screen.width * this.m_page), 0f, 0f)).x, this.m_buttonGrid.transform.localPosition.y, this.m_buttonGrid.transform.localPosition.z);
-			this.m_buttonGrid.transform.position += (a - this.m_buttonGrid.transform.position) * Time.deltaTime * 4f;
-			float magnitude = (a - this.m_buttonGrid.transform.position).magnitude;
+			Vector3 a = new Vector3(-WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + Screen.width * m_page), 0f, 0f)).x, m_buttonGrid.transform.localPosition.y, m_buttonGrid.transform.localPosition.z);
+			m_buttonGrid.transform.position += (a - m_buttonGrid.transform.position) * Time.deltaTime * 4f;
+			float magnitude = (a - m_buttonGrid.transform.position).magnitude;
 			if (magnitude < 1f)
 			{
-				if (UserSettings.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", -1) != this.m_page)
+				if (UserSettings.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", -1) != m_page)
 				{
-					UserSettings.SetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", this.m_page);
+					UserSettings.SetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", m_page);
 				}
 				if (!Singleton<InputManager>.Instance.UsesTouchInput)
 				{
-					this.m_rightScroll.SetActive(true);
-					this.m_leftScroll.SetActive(true);
+					m_rightScroll.SetActive(true);
+					m_leftScroll.SetActive(true);
 				}
 			}
 			else if (!Singleton<InputManager>.Instance.UsesTouchInput)
 			{
-				this.m_rightScroll.SetActive(false);
-				this.m_leftScroll.SetActive(false);
+				m_rightScroll.SetActive(false);
+				m_leftScroll.SetActive(false);
 			}
 			if (!Singleton<InputManager>.Instance.UsesTouchInput)
 			{
-				if (this.CurrentPage == 0)
+				if (CurrentPage == 0)
 				{
-					this.m_leftScroll.SetActive(false);
+					m_leftScroll.SetActive(false);
 				}
-				if (this.CurrentPage == this.m_pageCount || this.m_pageCount == 1)
+				if (CurrentPage == m_pageCount || m_pageCount == 1)
 				{
-					this.m_rightScroll.SetActive(false);
+					m_rightScroll.SetActive(false);
 				}
 			}
 		}
-		if (this.m_isDialogOpen)
+		if (m_isDialogOpen)
 		{
 			return;
 		}
 		GuiManager.Pointer pointer = GuiManager.GetPointer();
-		if (pointer.down && pointer.widget != this.m_leftScroll.GetComponent<Widget>() && pointer.widget != this.m_rightScroll.GetComponent<Widget>())
+		if (pointer.down && pointer.widget != m_leftScroll.GetComponent<Widget>() && pointer.widget != m_rightScroll.GetComponent<Widget>())
 		{
-			this.m_initialInputPos = pointer.position;
-			this.m_lastInputPos = pointer.position;
-			this.m_interacting = true;
+			m_initialInputPos = pointer.position;
+			m_lastInputPos = pointer.position;
+			m_interacting = true;
 		}
-		if (pointer.dragging && this.m_interacting)
+		if (pointer.dragging && m_interacting)
 		{
-			Vector3 vector = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(this.m_lastInputPos);
+			Vector3 vector = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(m_lastInputPos);
 			Vector3 vector2 = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(pointer.position);
-			this.m_lastInputPos = pointer.position;
+			m_lastInputPos = pointer.position;
 			float num = vector2.x - vector.x;
-			this.m_buttonGrid.transform.localPosition = new Vector3(Mathf.Clamp(this.m_buttonGrid.transform.localPosition.x + num, this.m_rightDragLimit, this.m_leftDragLimit), this.m_buttonGrid.transform.localPosition.y, this.m_buttonGrid.transform.localPosition.z);
-			Vector3 vector3 = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(this.m_initialInputPos);
+			m_buttonGrid.transform.localPosition = new Vector3(Mathf.Clamp(m_buttonGrid.transform.localPosition.x + num, m_rightDragLimit, m_leftDragLimit), m_buttonGrid.transform.localPosition.y, m_buttonGrid.transform.localPosition.z);
+			Vector3 vector3 = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(m_initialInputPos);
 			if (!Singleton<InputManager>.Instance.UsesTouchInput && Mathf.Abs(vector2.x - vector3.x) > 0.2f)
 			{
-				this.m_rightScroll.SetActive(false);
-				this.m_leftScroll.SetActive(false);
+				m_rightScroll.SetActive(false);
+				m_leftScroll.SetActive(false);
 			}
 			if (Mathf.Abs(vector2.x - vector3.x) > 1f)
 			{
 				Singleton<GuiManager>.Instance.ResetFocus();
 			}
 		}
-		if (pointer.up && this.m_interacting)
+		if (pointer.up && m_interacting)
 		{
-			float num2 = this.m_lastInputPos.x - this.m_initialInputPos.x;
-			int page = this.m_page;
+			float num2 = m_lastInputPos.x - m_initialInputPos.x;
+			int page = m_page;
 			if (num2 < (float)(-(float)Screen.width / 16))
 			{
-				this.m_page++;
-				this.m_page = Mathf.Clamp(this.m_page, 0, this.m_pageCount - 1);
-				for (int i = 0; i < this.m_dotsList.Count; i++)
+				m_page++;
+				m_page = Mathf.Clamp(m_page, 0, m_pageCount - 1);
+				for (int i = 0; i < m_dotsList.Count; i++)
 				{
-					if (i == this.m_page)
+					if (i == m_page)
 					{
-						this.m_dotsList[i].Enable();
+						m_dotsList[i].Enable();
 					}
 					else
 					{
-						this.m_dotsList[i].Disable();
+						m_dotsList[i].Disable();
 					}
 				}
 			}
 			else if (num2 > (float)(Screen.width / 16))
 			{
-				this.m_page--;
-				this.m_page = Mathf.Clamp(this.m_page, 0, this.m_pageCount - 1);
-				for (int j = 0; j < this.m_dotsList.Count; j++)
+				m_page--;
+				m_page = Mathf.Clamp(m_page, 0, m_pageCount - 1);
+				for (int j = 0; j < m_dotsList.Count; j++)
 				{
-					if (j == this.m_page)
+					if (j == m_page)
 					{
-						this.m_dotsList[j].Enable();
+						m_dotsList[j].Enable();
 					}
 					else
 					{
-						this.m_dotsList[j].Disable();
+						m_dotsList[j].Disable();
 					}
 				}
 			}
-			this.m_page = Mathf.Clamp(this.m_page, 0, this.m_pageCount - 1);
-			if (page != this.m_page)
+			m_page = Mathf.Clamp(m_page, 0, m_pageCount - 1);
+			if (page != m_page)
 			{
-				this.OnPageChanged();
+				OnPageChanged();
 			}
-			this.m_interacting = false;
+			m_interacting = false;
 		}
-		if (this.m_startingCutsceneButton.gameObject.activeInHierarchy)
+		if (m_startingCutsceneButton.gameObject.activeInHierarchy)
 		{
 			float num3 = 4f;
 			float num4 = (float)Screen.width / (float)Screen.height;
@@ -705,10 +705,10 @@ public class LevelSelector : WPFMonoBehaviour
 			{
 				num3 /= 1.45f / num4;
 			}
-			Vector3 position = this.m_buttonGrid.transform.GetChild(0).position - Vector3.right * num3;
-			this.m_startingCutsceneButton.position = position;
+			Vector3 position = m_buttonGrid.transform.GetChild(0).position - Vector3.right * num3;
+			m_startingCutsceneButton.position = position;
 		}
-		if (this.m_midCutsceneButton && this.m_midCutsceneButton.gameObject.activeInHierarchy && this.m_midCutsceneButtonPage * 15 < this.m_buttonGrid.transform.childCount)
+		if (m_midCutsceneButton && m_midCutsceneButton.gameObject.activeInHierarchy && m_midCutsceneButtonPage * 15 < m_buttonGrid.transform.childCount)
 		{
 			float num5 = 4f;
 			float num6 = (float)Screen.width / (float)Screen.height;
@@ -716,12 +716,12 @@ public class LevelSelector : WPFMonoBehaviour
 			{
 				num5 /= 1.45f / num6;
 			}
-			int num7 = this.m_midCutsceneButtonPage * 15;
-			Mathf.Clamp(num7, 0, this.m_buttonGrid.transform.childCount - 1);
-			Vector3 position2 = this.m_buttonGrid.transform.GetChild(num7).position - Vector3.right * num5;
-			this.m_midCutsceneButton.position = position2;
+			int num7 = m_midCutsceneButtonPage * 15;
+			Mathf.Clamp(num7, 0, m_buttonGrid.transform.childCount - 1);
+			Vector3 position2 = m_buttonGrid.transform.GetChild(num7).position - Vector3.right * num5;
+			m_midCutsceneButton.position = position2;
 		}
-		if (this.m_endingCutsceneButton.gameObject.activeInHierarchy)
+		if (m_endingCutsceneButton.gameObject.activeInHierarchy)
 		{
 			float num8 = 4f;
 			float num9 = (float)Screen.width / (float)Screen.height;
@@ -729,7 +729,7 @@ public class LevelSelector : WPFMonoBehaviour
 			{
 				num8 /= 1.45f / num9;
 			}
-			this.m_endingCutsceneButton.position = this.m_buttonGrid.transform.GetChild(this.m_buttonGrid.transform.childCount - 1).position + Vector3.right * num8;
+			m_endingCutsceneButton.position = m_buttonGrid.transform.GetChild(m_buttonGrid.transform.childCount - 1).position + Vector3.right * num8;
 		}
 	}
 
@@ -740,8 +740,8 @@ public class LevelSelector : WPFMonoBehaviour
 
 	private void ShowStarEffect()
 	{
-		base.StartCoroutine(this.PlaySoundEffect());
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_starEffect);
+		base.StartCoroutine(PlaySoundEffect());
+		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(m_starEffect);
 		gameObject.transform.position = new Vector3(0f, 0f, -90f);
 		gameObject.GetComponent<ParticleSystem>().Play();
 	}
@@ -763,7 +763,7 @@ public class LevelSelector : WPFMonoBehaviour
 		{
 			component.RemoveInputListener();
 		}
-		string sceneName = this.Levels[index].sceneName;
+		string sceneName = Levels[index].sceneName;
 		int @int = GameProgress.GetInt(sceneName + "_stars", 0, GameProgress.Location.Local, null);
 		bool flag = GameProgress.HasCollectedSnoutCoins(sceneName, 0);
 		bool flag2 = GameProgress.HasCollectedSnoutCoins(sceneName, 1);
@@ -808,7 +808,7 @@ public class LevelSelector : WPFMonoBehaviour
 	{
 		if (WPFMonoBehaviour.gameData.m_lockedLevelRowPanel)
 		{
-			float num = Mathf.Abs((WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(Vector3.zero) - WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3(this.ButtonXGap, 0f, 0f))).x);
+			float num = Mathf.Abs((WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(Vector3.zero) - WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3(ButtonXGap, 0f, 0f))).x);
 			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_lockedLevelRowPanel);
 			gameObject.transform.parent = button.transform;
 			gameObject.transform.localPosition = new Vector3(2f * num, 0f, 1f);
@@ -832,7 +832,7 @@ public class LevelSelector : WPFMonoBehaviour
 		}
 		if (isJoker)
 		{
-			this.UpdateJokerStars(button, index, isAdUnlocked);
+			UpdateJokerStars(button, index, isAdUnlocked);
 		}
 	}
 
@@ -842,7 +842,7 @@ public class LevelSelector : WPFMonoBehaviour
 		{
 			int num;
 			int num2;
-			LevelInfo.GetStarLevelStars(this.EpisodeIndex, levelIndex, out num, out num2);
+			LevelInfo.GetStarLevelStars(EpisodeIndex, levelIndex, out num, out num2);
 			TextMesh component = jokerButton.transform.Find("StarSetsLocked/StarsCollected").GetComponent<TextMesh>();
 			component.text = string.Concat(new object[]
 			{
@@ -863,7 +863,7 @@ public class LevelSelector : WPFMonoBehaviour
 	{
 		if (paused)
 		{
-			this.m_interacting = false;
+			m_interacting = false;
 		}
 	}
 

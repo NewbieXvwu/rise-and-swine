@@ -7,23 +7,23 @@ public class Spring : BasePart
 	public override void Awake()
 	{
 		base.Awake();
-		this.m_visualization = base.transform.Find("SpringVisualization").gameObject;
-		this.m_jointBroken = false;
+		m_visualization = base.transform.Find("SpringVisualization").gameObject;
+		m_jointBroken = false;
 	}
 
 	private void Update()
 	{
-		if (base.rigidbody && this.m_connectedBody)
+		if (base.rigidbody && m_connectedBody)
 		{
-			Vector3 vector = base.transform.TransformPoint(this.m_localConnectionPoint);
-			Vector3 vector2 = this.m_connectedBody.transform.TransformPoint(this.m_remoteConnectionPoint);
-			Vector3 localScale = this.m_visualization.transform.localScale;
+			Vector3 vector = base.transform.TransformPoint(m_localConnectionPoint);
+			Vector3 vector2 = m_connectedBody.transform.TransformPoint(m_remoteConnectionPoint);
+			Vector3 localScale = m_visualization.transform.localScale;
 			localScale.y = Vector3.Distance(vector, vector2);
-			this.m_visualization.transform.localScale = localScale;
-			this.m_visualization.transform.position = 0.5f * (vector + vector2);
+			m_visualization.transform.localScale = localScale;
+			m_visualization.transform.position = 0.5f * (vector + vector2);
 			Vector3 vector3 = vector2 - vector;
 			float z = Mathf.Atan2(vector3.y, vector3.x) * 57.29578f + 90f;
-			this.m_visualization.transform.rotation = Quaternion.Euler(0f, 0f, z);
+			m_visualization.transform.rotation = Quaternion.Euler(0f, 0f, z);
 		}
 	}
 
@@ -31,9 +31,9 @@ public class Spring : BasePart
 	{
 		base.OnJointBreak(breakForce);
 		yield return null;
-		if (this.joint == null)
+		if (joint == null)
 		{
-			this.CreateSpringBody(BasePart.Direction.Down);
+			CreateSpringBody(BasePart.Direction.Down);
 		}
 		yield break;
 	}
@@ -46,12 +46,12 @@ public class Spring : BasePart
 
 	private void FixedUpdate()
 	{
-		if (this.m_jointBroken || base.transform == null || this.m_connectedBody == null)
+		if (m_jointBroken || base.transform == null || m_connectedBody == null)
 		{
 			return;
 		}
-		Vector3 a = base.transform.TransformPoint(this.m_localConnectionPoint);
-		Vector3 b = this.m_connectedBody.transform.TransformPoint(this.m_remoteConnectionPoint);
+		Vector3 a = base.transform.TransformPoint(m_localConnectionPoint);
+		Vector3 b = m_connectedBody.transform.TransformPoint(m_remoteConnectionPoint);
 		if (Vector3.Distance(a, b) > 3f && !base.contraption.HasSuperGlue)
 		{
 			List<Joint> list = base.contraption.FindPartFixedJoints(this);
@@ -60,7 +60,7 @@ public class Spring : BasePart
 				UnityEngine.Object.Destroy(list[i]);
 			}
 			base.HandleJointBreak(float.MaxValue, true);
-			this.m_jointBroken = true;
+			m_jointBroken = true;
 		}
 	}
 
@@ -85,16 +85,16 @@ public class Spring : BasePart
 		linearLimit.limit = 0.1f;
 		linearLimit.bounciness = 1f;
 		configurableJoint.linearLimit = linearLimit;
-		this.m_connectedBody = part.rigidbody;
-		this.m_localConnectionPoint = new Vector3(0f, 0.5f, 0f);
-		this.m_remoteConnectionPoint = part.transform.InverseTransformPoint(base.transform.position - 0.5f * base.transform.up);
-		this.joint = configurableJoint;
+		m_connectedBody = part.rigidbody;
+		m_localConnectionPoint = new Vector3(0f, 0.5f, 0f);
+		m_remoteConnectionPoint = part.transform.InverseTransformPoint(base.transform.position - 0.5f * base.transform.up);
+		joint = configurableJoint;
 		return configurableJoint;
 	}
 
 	public void CreateSpringBody(BasePart.Direction direction)
 	{
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_endPointPrefab, base.transform.position, base.transform.rotation);
+		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(m_endPointPrefab, base.transform.position, base.transform.rotation);
 		ConfigurableJoint configurableJoint = base.gameObject.AddJoint<ConfigurableJoint>();
 		configurableJoint.connectedBody = gameObject.GetComponent<Rigidbody>();
 		configurableJoint.angularXMotion = ConfigurableJointMotion.Locked;
@@ -114,19 +114,19 @@ public class Spring : BasePart
 		linearLimit.bounciness = 1f;
 		configurableJoint.linearLimit = linearLimit;
 		gameObject.transform.parent = base.transform;
-		if (this.m_connectedBody == null)
+		if (m_connectedBody == null)
 		{
-			this.m_connectedBody = gameObject.GetComponent<Rigidbody>();
-			this.m_localConnectionPoint = new Vector3(0f, 0.5f, 0f);
-			this.m_remoteConnectionPoint = gameObject.transform.InverseTransformPoint(base.transform.position - 0.5f * base.transform.up);
+			m_connectedBody = gameObject.GetComponent<Rigidbody>();
+			m_localConnectionPoint = new Vector3(0f, 0.5f, 0f);
+			m_remoteConnectionPoint = gameObject.transform.InverseTransformPoint(base.transform.position - 0.5f * base.transform.up);
 		}
 		else
 		{
-			Vector3 position = this.m_connectedBody.position + (base.transform.position - this.m_connectedBody.position).normalized * 0.5f;
-			this.m_connectedBody = gameObject.GetComponent<Rigidbody>();
-			this.m_connectedBody.position = position;
-			this.m_localConnectionPoint = new Vector3(0f, 0.5f, 0f);
-			this.m_remoteConnectionPoint = gameObject.transform.InverseTransformPoint(base.transform.position - 0.5f * base.transform.up);
+			Vector3 position = m_connectedBody.position + (base.transform.position - m_connectedBody.position).normalized * 0.5f;
+			m_connectedBody = gameObject.GetComponent<Rigidbody>();
+			m_connectedBody.position = position;
+			m_localConnectionPoint = new Vector3(0f, 0.5f, 0f);
+			m_remoteConnectionPoint = gameObject.transform.InverseTransformPoint(base.transform.position - 0.5f * base.transform.up);
 		}
 	}
 

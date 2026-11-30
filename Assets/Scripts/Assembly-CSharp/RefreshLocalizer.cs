@@ -6,22 +6,22 @@ public class RefreshLocalizer : IDisposable
 	public RefreshLocalizer(TextMesh target)
 	{
 		this.target = target;
-		this.originalText = target.text;
-		this.originalCharacterSize = TextSharpener.BaseCharacterSize(target);
-		this.originalLineSpacing = target.lineSpacing;
-		this.ReloadLocalization(default(LocalizationReloaded));
-		EventManager.Connect(new EventManager.OnEvent<LocalizationReloaded>(this.ReloadLocalization));
+		originalText = target.text;
+		originalCharacterSize = TextSharpener.BaseCharacterSize(target);
+		originalLineSpacing = target.lineSpacing;
+		ReloadLocalization(default(LocalizationReloaded));
+		EventManager.Connect(new EventManager.OnEvent<LocalizationReloaded>(ReloadLocalization));
 	}
 
 	public Func<string> Update
 	{
 		get
 		{
-			return this.update;
+			return update;
 		}
 		set
 		{
-			this.update = value;
+			update = value;
 		}
 	}
 
@@ -29,56 +29,56 @@ public class RefreshLocalizer : IDisposable
 	{
 		get
 		{
-			return this.target;
+			return target;
 		}
 	}
 
 	~RefreshLocalizer()
 	{
-		this.Dispose();
+		Dispose();
 	}
 
 	public void Dispose()
 	{
-		if (this.disposed)
+		if (disposed)
 		{
 			return;
 		}
-		EventManager.Disconnect(new EventManager.OnEvent<LocalizationReloaded>(this.ReloadLocalization));
-		this.target = null;
-		this.originalText = null;
-		this.localizedText = null;
-		this.update = null;
+		EventManager.Disconnect(new EventManager.OnEvent<LocalizationReloaded>(ReloadLocalization));
+		target = null;
+		originalText = null;
+		localizedText = null;
+		update = null;
 		GC.SuppressFinalize(this);
 	}
 
 	private void ReloadLocalization(LocalizationReloaded localizationReloaded)
 	{
-		this.ApplyLocale(null);
-		this.Refresh();
+		ApplyLocale(null);
+		Refresh();
 	}
 
 	private void ApplyLocale(string localeName = null)
 	{
-		Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(this.originalText, localeName);
+		Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(originalText, localeName);
 		Font font = Singleton<Localizer>.Instance.GetFont(localeName);
 		if (font)
 		{
-			Color color = this.target.GetComponent<Renderer>().material.color;
-			this.target.font = font;
-			this.target.GetComponent<Renderer>().material = font.material;
-			this.target.GetComponent<Renderer>().material.color = color;
+			Color color = target.GetComponent<Renderer>().material.color;
+			target.font = font;
+			target.GetComponent<Renderer>().material = font.material;
+			target.GetComponent<Renderer>().material.color = color;
 		}
-		this.localizedText = localeParameters.translation;
-		this.target.characterSize = this.originalCharacterSize * localeParameters.characterSizeFactor;
-		this.target.lineSpacing = this.originalLineSpacing * localeParameters.lineSpacingFactor;
+		localizedText = localeParameters.translation;
+		target.characterSize = originalCharacterSize * localeParameters.characterSizeFactor;
+		target.lineSpacing = originalLineSpacing * localeParameters.lineSpacingFactor;
 	}
 
 	public void Refresh()
 	{
-		if (this.update != null)
+		if (update != null)
 		{
-			this.target.text = string.Format(this.localizedText, this.update());
+			target.text = string.Format(localizedText, update());
 		}
 	}
 

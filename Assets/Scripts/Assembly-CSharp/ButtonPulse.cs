@@ -7,66 +7,66 @@ public class ButtonPulse : MonoBehaviour
 {
 	private void Awake()
 	{
-		this.Initialize();
+		Initialize();
 	}
 
 	private void Initialize()
 	{
-		if (this.m_initialized)
+		if (m_initialized)
 		{
 			return;
 		}
-		this.m_button = base.GetComponent<Button>();
-		this.m_button.SetInputDelegate(new Button.InputDelegate(this.OnButtonInput));
-		this.m_animation = base.GetComponent<Animation>();
-		if (this.m_button.EventToSend.EventType == EventProperty.EventType.UI)
+		m_button = base.GetComponent<Button>();
+		m_button.SetInputDelegate(new Button.InputDelegate(OnButtonInput));
+		m_animation = base.GetComponent<Animation>();
+		if (m_button.EventToSend.EventType == EventProperty.EventType.UI)
 		{
-			this.m_buttonEvent = this.m_button.EventToSend.UIEventType;
+			m_buttonEvent = m_button.EventToSend.UIEventType;
 		}
-		EventManager.Connect(new EventManager.OnEvent<PulseButtonEvent>(this.ReceivePulseButtonEvent));
-		this.m_initialized = true;
+		EventManager.Connect(new EventManager.OnEvent<PulseButtonEvent>(ReceivePulseButtonEvent));
+		m_initialized = true;
 	}
 
 	private void OnEnable()
 	{
-		if (this.m_playAutomatically)
+		if (m_playAutomatically)
 		{
-			this.ReceivePulseButtonEvent(new PulseButtonEvent(this.m_buttonEvent, true));
+			ReceivePulseButtonEvent(new PulseButtonEvent(m_buttonEvent, true));
 		}
 	}
 
 	private void OnDisable()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<PulseButtonEvent>(this.ReceivePulseButtonEvent));
+		EventManager.Disconnect(new EventManager.OnEvent<PulseButtonEvent>(ReceivePulseButtonEvent));
 	}
 
 	private void OnButtonInput(InputEvent input)
 	{
-		this.m_animation.Stop();
+		m_animation.Stop();
 	}
 
 	public void Pulse()
 	{
-		this.Initialize();
-		this.m_animation.Play(this.m_animationName);
+		Initialize();
+		m_animation.Play(m_animationName);
 	}
 
 	public void StopPulse()
 	{
-		EventManager.Send(new PulseButtonEvent(this.m_buttonEvent, false));
+		EventManager.Send(new PulseButtonEvent(m_buttonEvent, false));
 	}
 
 	private void ReceivePulseButtonEvent(PulseButtonEvent data)
 	{
-		if (data.buttonEvent == this.m_buttonEvent)
+		if (data.buttonEvent == m_buttonEvent)
 		{
 			if (data.pulse)
 			{
-				this.m_animation.Play(this.m_animationName);
+				m_animation.Play(m_animationName);
 			}
 			else
 			{
-				this.m_animation.Stop();
+				m_animation.Stop();
 			}
 		}
 	}

@@ -4,12 +4,12 @@ public class CreditsCluster : MonoBehaviour
 {
 	public float CreateCreditsCluster(Vector3 offset)
 	{
-		this.CreateCreditsLine(this.clusterLabelId, offset, true);
+		CreateCreditsLine(clusterLabelId, offset, true);
 		float num = offset.y;
-		foreach (string textContent in this.names)
+		foreach (string textContent in names)
 		{
 			num -= 1f;
-			this.CreateCreditsLine(textContent, new Vector3(0f, num, 0f), false);
+			CreateCreditsLine(textContent, new Vector3(0f, num, 0f), false);
 		}
 		return num - 0.5f;
 	}
@@ -20,21 +20,21 @@ public class CreditsCluster : MonoBehaviour
 
 	private void CreateCreditsLine(string textContent, Vector3 offset, bool localize)
 	{
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.creditsTextPrefab);
+		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(creditsTextPrefab);
 		gameObject.transform.parent = base.transform;
 		gameObject.transform.Translate(offset);
 		gameObject.GetComponent<TextMesh>().text = textContent;
-		GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.creditsTextPrefab);
+		GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(creditsTextPrefab);
 		gameObject2.transform.parent = base.transform;
 		gameObject2.GetComponent<TextMesh>().text = textContent;
-		gameObject2.transform.Translate(offset + this.shadowOffset);
-		gameObject2.GetComponent<Renderer>().material = this.dropShadowMaterial;
+		gameObject2.transform.Translate(offset + shadowOffset);
+		gameObject2.GetComponent<Renderer>().material = dropShadowMaterial;
 		gameObject2.GetComponent<TextMesh>().offsetZ = 0.1f;
 		if (localize)
 		{
 			gameObject.gameObject.AddComponent<TextMeshLocale>();
-			gameObject.GetComponent<TextMesh>().characterSize = this.characterSize;
-			gameObject2.GetComponent<TextMesh>().characterSize = this.characterSize;
+			gameObject.GetComponent<TextMesh>().characterSize = characterSize;
+			gameObject2.GetComponent<TextMesh>().characterSize = characterSize;
 			gameObject2.gameObject.AddComponent<TextMeshLocale>();
 		}
 		if (textContent.Length > 10)

@@ -28,19 +28,19 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 	private void Awake()
 	{
 		DailyChallengeDialog.instance = this;
-		this.localizer = new RefreshLocalizer(base.transform.Find("TimeLeft/Text").GetComponent<TextMesh>());
-		this.localizer.Update = (() => string.Format("{0}h {1}m", Singleton<DailyChallenge>.Instance.DailyChallengeTimeLeft.Hours, Singleton<DailyChallenge>.Instance.DailyChallengeTimeLeft.Minutes));
+		localizer = new RefreshLocalizer(base.transform.Find("TimeLeft/Text").GetComponent<TextMesh>());
+		localizer.Update = (() => string.Format("{0}h {1}m", Singleton<DailyChallenge>.Instance.DailyChallengeTimeLeft.Hours, Singleton<DailyChallenge>.Instance.DailyChallengeTimeLeft.Minutes));
 		UnityEngine.Object.DontDestroyOnLoad(this);
-		SceneManager.sceneLoaded += this.OnSceneLoaded;
+		SceneManager.sceneLoaded += OnSceneLoaded;
 	}
 
 	private void OnEnable()
 	{
 		Singleton<GuiManager>.Instance.GrabPointer(this);
 		Singleton<KeyListener>.Instance.GrabFocus(this);
-		KeyListener.keyReleased += this.HandleKeyRelease;
+		KeyListener.keyReleased += HandleKeyRelease;
 		EventManager.Send(new UIEvent(UIEvent.Type.OpenedDailyChallengeDialog));
-		base.StartCoroutine(this.UpdateTimeLeft());
+		base.StartCoroutine(UpdateTimeLeft());
 		DailyChallengeDialog.s_dialogOpen = true;
 	}
 
@@ -55,7 +55,7 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 			Singleton<KeyListener>.Instance.ReleaseFocus(this);
 		}
 		EventManager.Send(new UIEvent(UIEvent.Type.ClosedDailyChallengeDialog));
-		KeyListener.keyReleased -= this.HandleKeyRelease;
+		KeyListener.keyReleased -= HandleKeyRelease;
 		DailyChallengeDialog.s_dialogOpen = false;
 	}
 
@@ -63,14 +63,14 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 	{
 		if (key == KeyCode.Escape)
 		{
-			this.Close();
+			Close();
 		}
 	}
 
 	private void OnDestroy()
 	{
-		this.localizer.Dispose();
-		SceneManager.sceneLoaded -= this.OnSceneLoaded;
+		localizer.Dispose();
+		SceneManager.sceneLoaded -= OnSceneLoaded;
 	}
 
 	public static DailyChallengeDialog Create()
@@ -98,10 +98,10 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 	public void Close()
 	{
 		base.gameObject.SetActive(false);
-		if (this.OnClose != null)
+		if (OnClose != null)
 		{
-			this.OnClose();
-			this.OnClose = null;
+			OnClose();
+			OnClose = null;
 		}
 	}
 
@@ -119,7 +119,7 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 		int episodeIndex = Singleton<DailyChallenge>.Instance.Challenges[index].episodeIndex;
 		if (Singleton<GameManager>.Instance.IsInGame() && levelIndex == Singleton<GameManager>.Instance.CurrentLevel && episodeIndex == Singleton<GameManager>.Instance.CurrentEpisodeIndex)
 		{
-			this.Close();
+			Close();
 			WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.Continue);
 			return;
 		}
@@ -128,18 +128,18 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 		{
 			BackgroundMask.SetParent(base.transform);
 			Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(DailyChallengeDialog.LevelSelectionPages[episodeIndex], levelIndex);
-			this.OnGameLevelLoaded = (Action)Delegate.Combine(this.OnGameLevelLoaded, new Action(delegate ()
+			OnGameLevelLoaded = (Action)Delegate.Combine(OnGameLevelLoaded, new Action(delegate ()
 			{
 				BackgroundMask.SetParent(null);
-				this.gameObject.SetActive(false);
+				gameObject.SetActive(false);
 			}));
 		}
 		else
 		{
 			Singleton<GameManager>.Instance.LoadLevelSelection(DailyChallengeDialog.LevelSelectionPages[episodeIndex], true);
-			this.OnSceneWasLoaded = (Action)Delegate.Combine(this.OnSceneWasLoaded, new Action(delegate ()
+			OnSceneWasLoaded = (Action)Delegate.Combine(OnSceneWasLoaded, new Action(delegate ()
 			{
-				this.gameObject.SetActive(false);
+				gameObject.SetActive(false);
 				if (!WPFMonoBehaviour.levelSelector)
 				{
 					return;
@@ -165,15 +165,15 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 	private void OnSceneLoaded(Scene scene, LoadSceneMode loadSceneMode)
 	{
 		base.transform.position = DailyChallengeDialog.DefaultPosition;
-		if (this.OnSceneWasLoaded != null)
+		if (OnSceneWasLoaded != null)
 		{
-			this.OnSceneWasLoaded();
-			this.OnSceneWasLoaded = null;
+			OnSceneWasLoaded();
+			OnSceneWasLoaded = null;
 		}
-		if (Singleton<GameManager>.Instance.IsInGame() && this.OnGameLevelLoaded != null)
+		if (Singleton<GameManager>.Instance.IsInGame() && OnGameLevelLoaded != null)
 		{
-			this.OnGameLevelLoaded();
-			this.OnGameLevelLoaded = null;
+			OnGameLevelLoaded();
+			OnGameLevelLoaded = null;
 		}
 	}
 
@@ -204,7 +204,7 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 	{
 		for (int i = 0; i < Singleton<DailyChallenge>.Instance.Count; i++)
 		{
-			this.ChangeDay(i);
+			ChangeDay(i);
 		}
 	}
 
@@ -230,18 +230,18 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 
 	private IEnumerator UpdateTimeLeft()
 	{
-		this.localizer.Target.gameObject.SetActive(false);
+		localizer.Target.gameObject.SetActive(false);
 		while ((!Singleton<DailyChallenge>.IsInstantiated() || !Singleton<DailyChallenge>.Instance.Initialized) && base.gameObject.activeInHierarchy)
 		{
 			yield return null;
 		}
-		this.localizer.Target.gameObject.SetActive(true);
+		localizer.Target.gameObject.SetActive(true);
 		while (Singleton<DailyChallenge>.Instance.HasChallenge && base.gameObject.activeInHierarchy)
 		{
 			TimeSpan ts = Singleton<DailyChallenge>.Instance.DailyChallengeTimeLeft;
-			if (this.NeedsUpdate(ts))
+			if (NeedsUpdate(ts))
 			{
-				this.localizer.Refresh();
+				localizer.Refresh();
 			}
 			yield return null;
 		}
@@ -250,9 +250,9 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 
 	private bool NeedsUpdate(TimeSpan time)
 	{
-		bool result = time.Hours != this.prevHour || time.Minutes != this.prevMinutes;
-		this.prevHour = time.Hours;
-		this.prevMinutes = time.Minutes;
+		bool result = time.Hours != prevHour || time.Minutes != prevMinutes;
+		prevHour = time.Hours;
+		prevMinutes = time.Minutes;
 		return result;
 	}
 

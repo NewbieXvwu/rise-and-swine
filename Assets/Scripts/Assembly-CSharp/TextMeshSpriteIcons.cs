@@ -5,50 +5,50 @@ public class TextMeshSpriteIcons : MonoBehaviour, ITextUpdatedReceiver
 {
 	private void Awake()
 	{
-		this.Initialize();
+		Initialize();
 	}
 
 	private void Initialize()
 	{
-		if (this.initialized)
+		if (initialized)
 		{
 			return;
 		}
-		this.textMesh = base.GetComponent<TextMesh>();
-		this.originalText = ((!(this.textMesh == null)) ? this.textMesh.text : null);
-		this.initialized = true;
+		textMesh = base.GetComponent<TextMesh>();
+		originalText = ((!(textMesh == null)) ? textMesh.text : null);
+		initialized = true;
 	}
 
 	public void TextUpdated()
 	{
-		this.UpdateIcons();
+		UpdateIcons();
 	}
 
 	public void UpdateIcons()
 	{
-		this.Initialize();
-		if (this.textMesh == null || string.IsNullOrEmpty(this.originalText))
+		Initialize();
+		if (textMesh == null || string.IsNullOrEmpty(originalText))
 		{
 			return;
 		}
-		if (string.IsNullOrEmpty(this.originalText = this.textMesh.text))
+		if (string.IsNullOrEmpty(originalText = textMesh.text))
 		{
 			return;
 		}
-		if (!this.ContainsTag())
+		if (!ContainsTag())
 		{
 			return;
 		}
-		Renderer component = this.textMesh.GetComponent<Renderer>();
-		this.textMesh.text = string.Empty;
+		Renderer component = textMesh.GetComponent<Renderer>();
+		textMesh.text = string.Empty;
 		bool enabled = component.enabled;
 		component.enabled = false;
-		string text = this.originalText;
+		string text = originalText;
 		RuntimeSpriteDatabase instance = Singleton<RuntimeSpriteDatabase>.Instance;
 		List<Material> list = new List<Material>();
 		foreach (string text2 in SpriteIconData.Instance.GetTags())
 		{
-			if (this.originalText.Contains(text2))
+			if (originalText.Contains(text2))
 			{
 				SpriteIconData.SpriteIcon spriteIcon = SpriteIconData.Instance.GetSpriteIcon(text2);
 				SpriteData spriteData = instance.Find(spriteIcon.spriteId);
@@ -68,7 +68,7 @@ public class TextMeshSpriteIcons : MonoBehaviour, ITextUpdatedReceiver
 						list.Add(atlasReference);
 						num = list.Count;
 					}
-					int num2 = Mathf.FloorToInt(spriteIcon.scale * (float)this.textMesh.font.fontSize);
+					int num2 = Mathf.FloorToInt(spriteIcon.scale * (float)textMesh.font.fontSize);
 					spriteIcon.quad = string.Format("<quad material={5} size={0} x={1:0.000} y={2:0.000} width={3:0.000} height={4:0.000} />", new object[]
 					{
 						num2,
@@ -97,18 +97,18 @@ public class TextMeshSpriteIcons : MonoBehaviour, ITextUpdatedReceiver
 		component.enabled = enabled;
 		text = " " + text + " ";
 		text = text.Replace("  ", " ");
-		this.textMesh.text = text;
+		textMesh.text = text;
 	}
 
 	private bool ContainsTag()
 	{
-		if (string.IsNullOrEmpty(this.originalText))
+		if (string.IsNullOrEmpty(originalText))
 		{
 			return false;
 		}
 		foreach (string value in SpriteIconData.Instance.GetTags())
 		{
-			if (this.originalText.Contains(value))
+			if (originalText.Contains(value))
 			{
 				return true;
 			}

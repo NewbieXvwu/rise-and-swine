@@ -2,8 +2,8 @@
 {
 	public Tuple()
 	{
-		this.item1 = default(T1);
-		this.item2 = default(T2);
+		item1 = default(T1);
+		item2 = default(T2);
 	}
 
 	public Tuple(T1 item1, T2 item2)
@@ -16,11 +16,11 @@
 	{
 		get
 		{
-			return this.item1;
+			return item1;
 		}
 		set
 		{
-			this.item1 = value;
+			item1 = value;
 		}
 	}
 
@@ -28,11 +28,11 @@
 	{
 		get
 		{
-			return this.item2;
+			return item2;
 		}
 		set
 		{
-			this.item2 = value;
+			item2 = value;
 		}
 	}
 

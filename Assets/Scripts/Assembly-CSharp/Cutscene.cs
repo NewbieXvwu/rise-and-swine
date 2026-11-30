@@ -5,65 +5,65 @@ public class Cutscene : MonoBehaviour
 {
 	public void Awake()
 	{
-		this.m_scrolling = true;
-		float y = this.m_comic.GetComponent<UnmanagedSprite>().Size.y;
-		this.m_position = new Vector3(0f, -10f - 0.5f * y + 3f);
-		this.m_continueButtonHeight = this.m_continueButton.GetComponent<Sprite>().Size.y;
+		m_scrolling = true;
+		float y = m_comic.GetComponent<UnmanagedSprite>().Size.y;
+		m_position = new Vector3(0f, -10f - 0.5f * y + 3f);
+		m_continueButtonHeight = m_continueButton.GetComponent<Sprite>().Size.y;
 	}
 
 	private void Update()
 	{
 		float num = (float)Screen.width / (float)Screen.height / 1.33333337f;
-		this.m_comic.transform.localScale = new Vector3(num, num, num);
-		float y = this.m_comic.GetComponent<UnmanagedSprite>().Size.y;
-		float num2 = 0.5f * y - 10f + 1.3f * num * this.m_continueButtonHeight;
+		m_comic.transform.localScale = new Vector3(num, num, num);
+		float y = m_comic.GetComponent<UnmanagedSprite>().Size.y;
+		float num2 = 0.5f * y - 10f + 1.3f * num * m_continueButtonHeight;
 		float a = 10f - 0.5f * y;
 		Camera component = GameObject.FindGameObjectWithTag("HUDCamera").GetComponent<Camera>();
 		GuiManager.Pointer pointer = GuiManager.GetPointer();
 		if (pointer.up)
 		{
-			this.m_scrolling = true;
+			m_scrolling = true;
 		}
 		if (pointer.down)
 		{
-			this.m_scrolling = false;
-			this.m_dragStartPosition = component.ScreenToWorldPoint(pointer.position);
+			m_scrolling = false;
+			m_dragStartPosition = component.ScreenToWorldPoint(pointer.position);
 		}
 		else if (pointer.dragging)
 		{
 			Vector3 vector = component.ScreenToWorldPoint(pointer.position);
-			Vector3 newDelta = vector - this.m_dragStartPosition;
-			this.CalculateScrollVelocity(newDelta);
-			this.m_dragStartPosition = vector;
-			float min = Mathf.Min(a, this.m_position.y);
-			this.m_position.y = this.m_position.y + newDelta.y;
-			this.m_position.y = Mathf.Clamp(this.m_position.y, min, num2);
+			Vector3 newDelta = vector - m_dragStartPosition;
+			CalculateScrollVelocity(newDelta);
+			m_dragStartPosition = vector;
+			float min = Mathf.Min(a, m_position.y);
+			m_position.y = m_position.y + newDelta.y;
+			m_position.y = Mathf.Clamp(m_position.y, min, num2);
 		}
 		else if (InputManager.MouseWheelAxis != 0f)
 		{
-			float min2 = Mathf.Min(a, this.m_position.y);
-			this.m_position.y = this.m_position.y + -10f * InputManager.MouseWheelAxis * 2f;
-			this.m_position.y = Mathf.Clamp(this.m_position.y, min2, num2);
+			float min2 = Mathf.Min(a, m_position.y);
+			m_position.y = m_position.y + -10f * InputManager.MouseWheelAxis * 2f;
+			m_position.y = Mathf.Clamp(m_position.y, min2, num2);
 		}
-		else if (this.m_scrollVelocity.magnitude > 0.01f)
+		else if (m_scrollVelocity.magnitude > 0.01f)
 		{
-			Vector3 vector2 = Time.deltaTime * this.m_scrollVelocity;
-			this.m_scrollVelocity *= Mathf.Pow(0.925f, Time.deltaTime / 0.0166666675f);
-			float min3 = Mathf.Min(a, this.m_position.y);
-			this.m_position.y = this.m_position.y + vector2.y;
-			this.m_position.y = Mathf.Clamp(this.m_position.y, min3, num2);
+			Vector3 vector2 = Time.deltaTime * m_scrollVelocity;
+			m_scrollVelocity *= Mathf.Pow(0.925f, Time.deltaTime / 0.0166666675f);
+			float min3 = Mathf.Min(a, m_position.y);
+			m_position.y = m_position.y + vector2.y;
+			m_position.y = Mathf.Clamp(m_position.y, min3, num2);
 		}
-		if (this.m_scrolling)
+		if (m_scrolling)
 		{
-			this.m_position.y = this.m_position.y + 2f * Time.deltaTime;
-			this.m_position.y = Mathf.Min(this.m_position.y, num2);
+			m_position.y = m_position.y + 2f * Time.deltaTime;
+			m_position.y = Mathf.Min(m_position.y, num2);
 		}
-		this.m_comic.transform.position = this.m_position;
+		m_comic.transform.position = m_position;
 	}
 
 	public void Continue()
 	{
-		Type cutsceneType = this.m_cutsceneType;
+		Type cutsceneType = m_cutsceneType;
 		if (cutsceneType != Cutscene.Type.EpisodeStart)
 		{
 			if (cutsceneType == Cutscene.Type.EpisodeEnd)
@@ -84,15 +84,15 @@ public class Cutscene : MonoBehaviour
 
 	private void CalculateScrollVelocity(Vector3 newDelta)
 	{
-		while (this.m_scrollHistory.Count > 0 && this.m_scrollHistory.Peek().time < Time.time - 0.1f)
+		while (m_scrollHistory.Count > 0 && m_scrollHistory.Peek().time < Time.time - 0.1f)
 		{
-			this.m_scrollHistory.Dequeue();
+			m_scrollHistory.Dequeue();
 		}
-		this.m_scrollHistory.Enqueue(new ScrollData(Time.time, newDelta));
+		m_scrollHistory.Enqueue(new ScrollData(Time.time, newDelta));
 		Vector3 vector = Vector3.zero;
-		float time = this.m_scrollHistory.Peek().time;
+		float time = m_scrollHistory.Peek().time;
 		float num = 0f;
-		foreach (ScrollData scrollData in this.m_scrollHistory)
+		foreach (ScrollData scrollData in m_scrollHistory)
 		{
 			vector += scrollData.delta;
 			num = scrollData.time - time;
@@ -101,7 +101,7 @@ public class Cutscene : MonoBehaviour
 		{
 			vector /= num;
 		}
-		this.m_scrollVelocity = vector;
+		m_scrollVelocity = vector;
 	}
 
 	[SerializeField]

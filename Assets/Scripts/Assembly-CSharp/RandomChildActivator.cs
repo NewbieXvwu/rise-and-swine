@@ -5,21 +5,21 @@ public class RandomChildActivator : MonoBehaviour
 {
 	public GameObject ActivateChild()
 	{
-		if (this.children == null || this.children.Count == 0 || RandomChildActivator.indexToActivate > this.children.Count - 1)
+		if (children == null || children.Count == 0 || RandomChildActivator.indexToActivate > children.Count - 1)
 		{
 			return null;
 		}
 		GameObject result = null;
-		for (int i = 0; i < this.children.Count; i++)
+		for (int i = 0; i < children.Count; i++)
 		{
 			if (i == RandomChildActivator.indexToActivate)
 			{
-				this.children[i].SetActive(true);
-				result = this.children[i];
+				children[i].SetActive(true);
+				result = children[i];
 			}
 			else
 			{
-				this.children[i].SetActive(false);
+				children[i].SetActive(false);
 			}
 		}
 		return result;
@@ -28,7 +28,7 @@ public class RandomChildActivator : MonoBehaviour
 	[ContextMenu("Random")]
 	private void Rand()
 	{
-		RandomChildActivator.indexToActivate = UnityEngine.Random.Range(0, this.children.Count);
+		RandomChildActivator.indexToActivate = UnityEngine.Random.Range(0, children.Count);
 	}
 
 	public List<GameObject> children;

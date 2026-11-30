@@ -5,7 +5,7 @@ public class DessertPlace : MonoBehaviour
 	private void OnDrawGizmos()
 	{
 		Gizmos.matrix = base.transform.localToWorldMatrix;
-		if (this.isFlying)
+		if (isFlying)
 		{
 			Gizmos.color = new Color(1f, 1.05f, 0f, 0.6f);
 		}

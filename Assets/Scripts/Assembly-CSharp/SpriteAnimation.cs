@@ -7,24 +7,24 @@ public class SpriteAnimation : MonoBehaviour
 {
 	private void OnEnable()
 	{
-		if (this.m_AutoPlay && !string.IsNullOrEmpty(this.m_AutoPlayName))
+		if (m_AutoPlay && !string.IsNullOrEmpty(m_AutoPlayName))
 		{
-			this.Play(this.m_AutoPlayName);
+			Play(m_AutoPlayName);
 		}
 	}
 
 	public List<Animation> GetAnimations()
 	{
-		return this.m_animations;
+		return m_animations;
 	}
 
 	public Animation GetAnimation(string name)
 	{
-		for (int i = 0; i < this.m_animations.Count; i++)
+		for (int i = 0; i < m_animations.Count; i++)
 		{
-			if (this.m_animations[i].name == name)
+			if (m_animations[i].name == name)
 			{
-				return this.m_animations[i];
+				return m_animations[i];
 			}
 		}
 		return null;
@@ -32,83 +32,83 @@ public class SpriteAnimation : MonoBehaviour
 
 	public void CopyFrom(SpriteAnimation source)
 	{
-		this.m_animations = new List<Animation>(source.m_animations);
-		this.m_childAnimations = new List<SpriteAnimation>(source.m_childAnimations);
-		this.InitializeAnimations(Singleton<RuntimeSpriteDatabase>.Instance);
+		m_animations = new List<Animation>(source.m_animations);
+		m_childAnimations = new List<SpriteAnimation>(source.m_childAnimations);
+		InitializeAnimations(Singleton<RuntimeSpriteDatabase>.Instance);
 	}
 
 	public void Play(string name)
 	{
-		if (!this.m_initialized)
+		if (!m_initialized)
 		{
-			this.InitializeAnimations(Singleton<RuntimeSpriteDatabase>.Instance);
+			InitializeAnimations(Singleton<RuntimeSpriteDatabase>.Instance);
 		}
-		this.m_nextAnimation = null;
-		for (int i = 0; i < this.m_animations.Count; i++)
+		m_nextAnimation = null;
+		for (int i = 0; i < m_animations.Count; i++)
 		{
-			if (this.m_animations[i].name == name)
+			if (m_animations[i].name == name)
 			{
-				this.m_nextAnimation = this.m_animations[i];
+				m_nextAnimation = m_animations[i];
 				break;
 			}
 		}
-		if (this.m_nextAnimation == null && this.m_animations.Count > 0)
+		if (m_nextAnimation == null && m_animations.Count > 0)
 		{
-			this.m_nextAnimation = this.m_animations[0];
+			m_nextAnimation = m_animations[0];
 		}
-		if (this.m_currentAnimation == null && this.m_nextAnimation != null)
+		if (m_currentAnimation == null && m_nextAnimation != null)
 		{
-			this.PlayImmediately(this.m_nextAnimation);
+			PlayImmediately(m_nextAnimation);
 		}
 	}
 
 	private void PlayImmediately(Animation animation)
 	{
-		if (!this.m_initialized)
+		if (!m_initialized)
 		{
-			this.InitializeAnimations(Singleton<RuntimeSpriteDatabase>.Instance);
+			InitializeAnimations(Singleton<RuntimeSpriteDatabase>.Instance);
 		}
-		this.m_currentAnimation = animation;
-		this.m_nextAnimation = null;
-		this.m_timer = 0f;
-		this.m_frame = 0;
-		this.m_meshFilter.sharedMesh = this.m_currentAnimation.frames[this.m_frame].mesh;
-		for (int i = 0; i < this.m_childAnimations.Count; i++)
+		m_currentAnimation = animation;
+		m_nextAnimation = null;
+		m_timer = 0f;
+		m_frame = 0;
+		m_meshFilter.sharedMesh = m_currentAnimation.frames[m_frame].mesh;
+		for (int i = 0; i < m_childAnimations.Count; i++)
 		{
-			this.m_childAnimations[i].PlayImmediately(animation.name);
+			m_childAnimations[i].PlayImmediately(animation.name);
 		}
-		if (this.onPlay != null)
+		if (onPlay != null)
 		{
-			this.onPlay(animation.name);
+			onPlay(animation.name);
 		}
 	}
 
 	private void PlayImmediately(string name)
 	{
-		this.m_currentAnimation = null;
-		this.Play(name);
+		m_currentAnimation = null;
+		Play(name);
 	}
 
 	public List<Animation> Animations
 	{
 		get
 		{
-			return this.m_animations;
+			return m_animations;
 		}
 		set
 		{
-			this.m_animations = value;
+			m_animations = value;
 		}
 	}
 
 	public void InitializeAnimations(RuntimeSpriteDatabase db)
 	{
-		this.m_timer = 0f;
-		this.m_frame = 0;
-		this.m_sprite = base.GetComponent<global::Sprite>();
-		this.m_meshFilter = base.GetComponent<MeshFilter>();
-		string id = this.m_sprite.Id;
-		foreach (Animation animation in this.m_animations)
+		m_timer = 0f;
+		m_frame = 0;
+		m_sprite = base.GetComponent<global::Sprite>();
+		m_meshFilter = base.GetComponent<MeshFilter>();
+		string id = m_sprite.Id;
+		foreach (Animation animation in m_animations)
 		{
 			float num = 0f;
 			foreach (FrameTiming frameTiming in animation.frames)
@@ -116,50 +116,50 @@ public class SpriteAnimation : MonoBehaviour
 				num += frameTiming.time;
 				frameTiming.endTime = num;
 				SpriteData data = db.Find(frameTiming.id);
-				this.m_sprite.SelectSprite(data, true);
-				frameTiming.mesh = this.m_sprite.GetComponent<MeshFilter>().sharedMesh;
+				m_sprite.SelectSprite(data, true);
+				frameTiming.mesh = m_sprite.GetComponent<MeshFilter>().sharedMesh;
 			}
 		}
-		this.m_sprite.SelectSprite(db.Find(id), true);
-		this.m_initialized = true;
+		m_sprite.SelectSprite(db.Find(id), true);
+		m_initialized = true;
 	}
 
 	private void Awake()
 	{
-		if (!this.m_initialized)
+		if (!m_initialized)
 		{
-			this.m_sprite = base.GetComponent<global::Sprite>();
-			this.m_meshFilter = base.GetComponent<MeshFilter>();
-			this.m_timer = 0f;
-			this.m_frame = 0;
-			this.InitializeAnimations(Singleton<RuntimeSpriteDatabase>.Instance);
+			m_sprite = base.GetComponent<global::Sprite>();
+			m_meshFilter = base.GetComponent<MeshFilter>();
+			m_timer = 0f;
+			m_frame = 0;
+			InitializeAnimations(Singleton<RuntimeSpriteDatabase>.Instance);
 		}
 	}
 
 	private void Update()
 	{
-		if (this.m_currentAnimation != null)
+		if (m_currentAnimation != null)
 		{
-			this.m_timer += Time.deltaTime;
-			if (this.m_timer >= this.m_currentAnimation.frames[this.m_frame].endTime)
+			m_timer += Time.deltaTime;
+			if (m_timer >= m_currentAnimation.frames[m_frame].endTime)
 			{
-				if (this.m_frame >= this.m_currentAnimation.frames.Count - 1)
+				if (m_frame >= m_currentAnimation.frames.Count - 1)
 				{
-					if (this.m_nextAnimation != null)
+					if (m_nextAnimation != null)
 					{
-						this.PlayImmediately(this.m_nextAnimation);
+						PlayImmediately(m_nextAnimation);
 					}
-					else if (this.m_currentAnimation.loop)
+					else if (m_currentAnimation.loop)
 					{
-						this.m_frame = 0;
-						this.m_timer = 0f;
-						this.m_meshFilter.sharedMesh = this.m_currentAnimation.frames[this.m_frame].mesh;
+						m_frame = 0;
+						m_timer = 0f;
+						m_meshFilter.sharedMesh = m_currentAnimation.frames[m_frame].mesh;
 					}
 				}
 				else
 				{
-					this.m_frame++;
-					this.m_meshFilter.sharedMesh = this.m_currentAnimation.frames[this.m_frame].mesh;
+					m_frame++;
+					m_meshFilter.sharedMesh = m_currentAnimation.frames[m_frame].mesh;
 				}
 			}
 		}
@@ -204,13 +204,13 @@ public class SpriteAnimation : MonoBehaviour
 		public Animation(string name)
 		{
 			this.name = name;
-			this.frames = new List<FrameTiming>();
+			frames = new List<FrameTiming>();
 		}
 
 		public Animation()
 		{
-			this.name = string.Empty;
-			this.frames = new List<FrameTiming>();
+			name = string.Empty;
+			frames = new List<FrameTiming>();
 		}
 
 		public string name;
@@ -227,16 +227,16 @@ public class SpriteAnimation : MonoBehaviour
 		{
 			this.id = id;
 			this.time = time;
-			this.timeText = this.time.ToString();
-			this.uv = new Vector2[4];
-			this.uv[0].x = uvRect.x;
-			this.uv[0].y = uvRect.y;
-			this.uv[1].x = uvRect.x;
-			this.uv[1].y = uvRect.y + uvRect.height;
-			this.uv[2].x = uvRect.x + uvRect.width;
-			this.uv[2].y = uvRect.y + uvRect.height;
-			this.uv[3].x = uvRect.x + uvRect.width;
-			this.uv[3].y = uvRect.y;
+			timeText = this.time.ToString();
+			uv = new Vector2[4];
+			uv[0].x = uvRect.x;
+			uv[0].y = uvRect.y;
+			uv[1].x = uvRect.x;
+			uv[1].y = uvRect.y + uvRect.height;
+			uv[2].x = uvRect.x + uvRect.width;
+			uv[2].y = uvRect.y + uvRect.height;
+			uv[3].x = uvRect.x + uvRect.width;
+			uv[3].y = uvRect.y;
 		}
 
 		public string id;

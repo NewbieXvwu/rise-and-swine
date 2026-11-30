@@ -35,10 +35,10 @@ public class SnoutCoinSingle : WPFMonoBehaviour
 
 	private void Update()
 	{
-		this.lifeTime -= Time.deltaTime;
-		base.transform.position += Vector3.up * this.speed * Time.deltaTime;
-		base.transform.localScale = Vector3.Lerp(Vector3.one * 0.01f, Vector3.one, Mathf.Clamp01(this.lifeTime * 2f));
-		if (this.lifeTime <= 0f)
+		lifeTime -= Time.deltaTime;
+		base.transform.position += Vector3.up * speed * Time.deltaTime;
+		base.transform.localScale = Vector3.Lerp(Vector3.one * 0.01f, Vector3.one, Mathf.Clamp01(lifeTime * 2f));
+		if (lifeTime <= 0f)
 		{
 			UnityEngine.Object.Destroy(base.gameObject);
 		}

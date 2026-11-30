@@ -10,21 +10,21 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
 	{
 		get
 		{
-			return this.hasCatalog;
+			return hasCatalog;
 		}
 	}
 
 	private void Awake()
 	{
 		base.SetAsPersistant();
-		this.hasCatalog = false;
-		this.secureJson = new SecureJsonManager("virtualcatalog");
-		this.secureJson.Initialize(new Action<string>(this.OnDataLoaded));
+		hasCatalog = false;
+		secureJson = new SecureJsonManager("virtualcatalog");
+		secureJson.Initialize(new Action<string>(OnDataLoaded));
 	}
 
 	private void OnDataLoaded(string rawData)
 	{
-		this.virtualCatalogDictionary = new Dictionary<string, VirtualProductInfo>();
+		virtualCatalogDictionary = new Dictionary<string, VirtualProductInfo>();
 		Dictionary<string, object> data = JsonValue.DecodeObject(rawData);
 		if (data != null)
 		{
@@ -37,14 +37,14 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
 					if (product.ContainsKey("productID"))
 					{
 						string key = (string)product["productID"];
-						if (!this.virtualCatalogDictionary.ContainsKey(key))
+						if (!virtualCatalogDictionary.ContainsKey(key))
 						{
 							VirtualProductInfo value = new VirtualProductInfo(product);
-							this.virtualCatalogDictionary.Add(key, value);
+							virtualCatalogDictionary.Add(key, value);
 						}
 					}
 				}
-				this.hasCatalog = true;
+				hasCatalog = true;
 				if (VirtualCatalogManager.onVirtualProductListParsed != null)
 				{
 					VirtualCatalogManager.onVirtualProductListParsed();
@@ -60,9 +60,9 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
 		{
 			return -1;
 		}
-		if (this.virtualCatalogDictionary != null && this.virtualCatalogDictionary.ContainsKey(catalogId))
+		if (virtualCatalogDictionary != null && virtualCatalogDictionary.ContainsKey(catalogId))
 		{
-			return this.virtualCatalogDictionary[catalogId].price;
+			return virtualCatalogDictionary[catalogId].price;
 		}
 		return -1;
 	}
@@ -74,18 +74,18 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
 		{
 			return string.Empty;
 		}
-		if (this.virtualCatalogDictionary != null && this.virtualCatalogDictionary.ContainsKey(catalogId))
+		if (virtualCatalogDictionary != null && virtualCatalogDictionary.ContainsKey(catalogId))
 		{
-			return this.virtualCatalogDictionary[catalogId].localizationKey;
+			return virtualCatalogDictionary[catalogId].localizationKey;
 		}
 		return string.Empty;
 	}
 
 	public int GetProductPrice(string id)
 	{
-		if (this.virtualCatalogDictionary != null && this.virtualCatalogDictionary.ContainsKey(id))
+		if (virtualCatalogDictionary != null && virtualCatalogDictionary.ContainsKey(id))
 		{
-			return this.virtualCatalogDictionary[id].price;
+			return virtualCatalogDictionary[id].price;
 		}
 		return -1;
 	}
@@ -97,16 +97,16 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
 		{
 			return null;
 		}
-		if (this.virtualCatalogDictionary != null && this.virtualCatalogDictionary.ContainsKey(catalogId))
+		if (virtualCatalogDictionary != null && virtualCatalogDictionary.ContainsKey(catalogId))
 		{
-			return this.virtualCatalogDictionary[catalogId].rewards;
+			return virtualCatalogDictionary[catalogId].rewards;
 		}
 		return null;
 	}
 
 	public int GetCustomRewardValue(string itemName, string customKey)
 	{
-		Dictionary<string, string> productRewards = this.GetProductRewards(itemName);
+		Dictionary<string, string> productRewards = GetProductRewards(itemName);
 		int result;
 		if (productRewards != null && productRewards.TryGetValue(customKey, out string reward) && int.TryParse(reward, out result))
 		{
@@ -117,7 +117,7 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
 
 	public int GetProductRewardCount(ShopProduct itemType)
 	{
-		Dictionary<string, string> productRewards = this.GetProductRewards(itemType);
+		Dictionary<string, string> productRewards = GetProductRewards(itemType);
 		if (productRewards == null)
 		{
 			return 0;
@@ -127,7 +127,7 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
 
 	public ShopBundleItem[] GetProductRewardsAsBundleItems(ShopProduct itemType)
 	{
-		Dictionary<string, string> productRewards = this.GetProductRewards(itemType);
+		Dictionary<string, string> productRewards = GetProductRewards(itemType);
 		List<ShopBundleItem> list = new List<ShopBundleItem>();
 		if (productRewards == null)
 		{
@@ -147,9 +147,9 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
 
 	public Dictionary<string, string> GetProductRewards(string id)
 	{
-		if (this.virtualCatalogDictionary != null && this.virtualCatalogDictionary.ContainsKey(id))
+		if (virtualCatalogDictionary != null && virtualCatalogDictionary.ContainsKey(id))
 		{
-			return this.virtualCatalogDictionary[id].rewards;
+			return virtualCatalogDictionary[id].rewards;
 		}
 		return null;
 	}
@@ -166,7 +166,7 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
 			if (pair.Value is Dictionary<string, object>)
 			{
 				contents.Append('\n');
-				this.PrintDictionary((Dictionary<string, object>)pair.Value, indentation + 1, ref contents);
+				PrintDictionary((Dictionary<string, object>)pair.Value, indentation + 1, ref contents);
 			}
 			else if (pair.Value is List<object>)
 			{
@@ -175,7 +175,7 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
 				{
 					if (obj is Dictionary<string, object>)
 					{
-						this.PrintDictionary((Dictionary<string, object>)obj, indentation + 1, ref contents);
+						PrintDictionary((Dictionary<string, object>)obj, indentation + 1, ref contents);
 					}
 					contents.Append('\n');
 				}

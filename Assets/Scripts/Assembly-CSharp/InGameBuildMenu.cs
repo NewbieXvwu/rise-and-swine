@@ -7,7 +7,7 @@ public class InGameBuildMenu : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.superBuildSelection;
+			return superBuildSelection;
 		}
 	}
 
@@ -15,7 +15,7 @@ public class InGameBuildMenu : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.autoBuildButton;
+			return autoBuildButton;
 		}
 	}
 
@@ -23,7 +23,7 @@ public class InGameBuildMenu : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.tutorialButton;
+			return tutorialButton;
 		}
 	}
 
@@ -31,7 +31,7 @@ public class InGameBuildMenu : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.playButton;
+			return playButton;
 		}
 	}
 
@@ -39,7 +39,7 @@ public class InGameBuildMenu : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.nightVisionButton;
+			return nightVisionButton;
 		}
 	}
 
@@ -47,7 +47,7 @@ public class InGameBuildMenu : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.superBluePrintButton;
+			return superBluePrintButton;
 		}
 	}
 
@@ -55,7 +55,7 @@ public class InGameBuildMenu : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.turboChargeButton;
+			return turboChargeButton;
 		}
 	}
 
@@ -63,7 +63,7 @@ public class InGameBuildMenu : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.superMagnetButton;
+			return superMagnetButton;
 		}
 	}
 
@@ -71,7 +71,7 @@ public class InGameBuildMenu : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.superGlueButton;
+			return superGlueButton;
 		}
 	}
 
@@ -79,7 +79,7 @@ public class InGameBuildMenu : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.toolboxButton;
+			return toolboxButton;
 		}
 	}
 
@@ -87,7 +87,7 @@ public class InGameBuildMenu : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.partSelector;
+			return partSelector;
 		}
 	}
 
@@ -95,20 +95,20 @@ public class InGameBuildMenu : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.pigMechanic;
+			return pigMechanic;
 		}
 	}
 
 	private void Awake()
 	{
-		EventManager.Connect<PartPlacedEvent>(new EventManager.OnEvent<PartPlacedEvent>(this.OnPartPlaced));
-		EventManager.Connect<PartRemovedEvent>(new EventManager.OnEvent<PartRemovedEvent>(this.OnPartRemoved));
+		EventManager.Connect<PartPlacedEvent>(new EventManager.OnEvent<PartPlacedEvent>(OnPartPlaced));
+		EventManager.Connect<PartRemovedEvent>(new EventManager.OnEvent<PartRemovedEvent>(OnPartRemoved));
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect<PartPlacedEvent>(new EventManager.OnEvent<PartPlacedEvent>(this.OnPartPlaced));
-		EventManager.Disconnect<PartRemovedEvent>(new EventManager.OnEvent<PartRemovedEvent>(this.OnPartRemoved));
+		EventManager.Disconnect<PartPlacedEvent>(new EventManager.OnEvent<PartPlacedEvent>(OnPartPlaced));
+		EventManager.Disconnect<PartRemovedEvent>(new EventManager.OnEvent<PartRemovedEvent>(OnPartRemoved));
 	}
 
 	private void OnPartRemoved(PartRemovedEvent data)
@@ -131,11 +131,11 @@ public class InGameBuildMenu : WPFMonoBehaviour
 	{
 		if (WPFMonoBehaviour.levelManager)
 		{
-			this.superGlueButton.SetAvailable(WPFMonoBehaviour.levelManager.SuperGlueAllowed);
-			this.superMagnetButton.SetAvailable(WPFMonoBehaviour.levelManager.SuperMagnetAllowed);
-			this.turboChargeButton.SetAvailable(WPFMonoBehaviour.levelManager.TurboChargeAllowed);
-			this.superBluePrintButton.SetAvailable(WPFMonoBehaviour.levelManager.SuperBluePrintsAllowed);
-			this.nightVisionButton.SetAvailable(WPFMonoBehaviour.levelManager.m_darkLevel);
+			superGlueButton.SetAvailable(WPFMonoBehaviour.levelManager.SuperGlueAllowed);
+			superMagnetButton.SetAvailable(WPFMonoBehaviour.levelManager.SuperMagnetAllowed);
+			turboChargeButton.SetAvailable(WPFMonoBehaviour.levelManager.TurboChargeAllowed);
+			superBluePrintButton.SetAvailable(WPFMonoBehaviour.levelManager.SuperBluePrintsAllowed);
+			nightVisionButton.SetAvailable(WPFMonoBehaviour.levelManager.m_darkLevel);
 		}
 	}
 
@@ -151,54 +151,54 @@ public class InGameBuildMenu : WPFMonoBehaviour
 		{
 			WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.ApplySuperGlue(Glue.Type.Alien);
 		}
-		this.SetButtonAmountText(this.superBluePrintButton, GameProgress.BluePrintCount());
-		this.SetButtonAmountText(this.superGlueButton, GameProgress.SuperGlueCount());
-		this.SetButtonAmountText(this.superMagnetButton, GameProgress.SuperMagnetCount());
-		this.SetButtonAmountText(this.turboChargeButton, GameProgress.TurboChargeCount());
-		this.SetButtonAmountText(this.nightVisionButton, GameProgress.NightVisionCount());
+		SetButtonAmountText(superBluePrintButton, GameProgress.BluePrintCount());
+		SetButtonAmountText(superGlueButton, GameProgress.SuperGlueCount());
+		SetButtonAmountText(superMagnetButton, GameProgress.SuperMagnetCount());
+		SetButtonAmountText(turboChargeButton, GameProgress.TurboChargeCount());
+		SetButtonAmountText(nightVisionButton, GameProgress.NightVisionCount());
 		if (WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.ContraptionProto)
 		{
-			this.superGlueButton.SetUsedState(WPFMonoBehaviour.levelManager.ContraptionProto.HasRegularGlue);
-			this.superMagnetButton.SetUsedState(WPFMonoBehaviour.levelManager.ContraptionProto.HasSuperMagnet);
-			this.turboChargeButton.SetUsedState(WPFMonoBehaviour.levelManager.ContraptionProto.HasTurboCharge);
-			this.nightVisionButton.SetUsedState(WPFMonoBehaviour.levelManager.ContraptionProto.HasNightVision);
+			superGlueButton.SetUsedState(WPFMonoBehaviour.levelManager.ContraptionProto.HasRegularGlue);
+			superMagnetButton.SetUsedState(WPFMonoBehaviour.levelManager.ContraptionProto.HasSuperMagnet);
+			turboChargeButton.SetUsedState(WPFMonoBehaviour.levelManager.ContraptionProto.HasTurboCharge);
+			nightVisionButton.SetUsedState(WPFMonoBehaviour.levelManager.ContraptionProto.HasNightVision);
 		}
 		else
 		{
-			this.superGlueButton.SetUsedState(false);
-			this.superMagnetButton.SetUsedState(false);
-			this.turboChargeButton.SetUsedState(false);
-			this.nightVisionButton.SetUsedState(false);
+			superGlueButton.SetUsedState(false);
+			superMagnetButton.SetUsedState(false);
+			turboChargeButton.SetUsedState(false);
+			nightVisionButton.SetUsedState(false);
 		}
 		bool @bool = GameProgress.GetBool(Singleton<GameManager>.Instance.CurrentSceneName + "_autobuild_available", false, GameProgress.Location.Local, null);
-		this.superBluePrintButton.SetUsedState(@bool);
-		this.SetSuperAutoBuildAvailable(@bool);
-		EventManager.Connect<InGameBuildMenu.AutoBuildEvent>(new EventManager.OnEvent<InGameBuildMenu.AutoBuildEvent>(this.SetSuperAutoBuildButtonAmount));
-		EventManager.Connect<InGameBuildMenu.ApplySuperGlueEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplySuperGlueEvent>(this.SetSuperGlueButtonAmount));
-		EventManager.Connect<InGameBuildMenu.ApplySuperMagnetEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplySuperMagnetEvent>(this.SetSuperMagnetButtonAmount));
-		EventManager.Connect<InGameBuildMenu.ApplyTurboChargeEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplyTurboChargeEvent>(this.SetTurboChargeButtonAmount));
-		EventManager.Connect<InGameBuildMenu.ApplyNightVisionEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplyNightVisionEvent>(this.SetNightVisionButtonAmount));
-		OnPurchaseSucceeded component = this.superGlueButton.GetComponent<OnPurchaseSucceeded>();
+		superBluePrintButton.SetUsedState(@bool);
+		SetSuperAutoBuildAvailable(@bool);
+		EventManager.Connect<InGameBuildMenu.AutoBuildEvent>(new EventManager.OnEvent<InGameBuildMenu.AutoBuildEvent>(SetSuperAutoBuildButtonAmount));
+		EventManager.Connect<InGameBuildMenu.ApplySuperGlueEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplySuperGlueEvent>(SetSuperGlueButtonAmount));
+		EventManager.Connect<InGameBuildMenu.ApplySuperMagnetEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplySuperMagnetEvent>(SetSuperMagnetButtonAmount));
+		EventManager.Connect<InGameBuildMenu.ApplyTurboChargeEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplyTurboChargeEvent>(SetTurboChargeButtonAmount));
+		EventManager.Connect<InGameBuildMenu.ApplyNightVisionEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplyNightVisionEvent>(SetNightVisionButtonAmount));
+		OnPurchaseSucceeded component = superGlueButton.GetComponent<OnPurchaseSucceeded>();
 		if (component != null)
 		{
 			component.buildMenu = this;
 		}
-		component = this.superMagnetButton.GetComponent<OnPurchaseSucceeded>();
+		component = superMagnetButton.GetComponent<OnPurchaseSucceeded>();
 		if (component != null)
 		{
 			component.buildMenu = this;
 		}
-		component = this.turboChargeButton.GetComponent<OnPurchaseSucceeded>();
+		component = turboChargeButton.GetComponent<OnPurchaseSucceeded>();
 		if (component != null)
 		{
 			component.buildMenu = this;
 		}
-		component = this.nightVisionButton.GetComponent<OnPurchaseSucceeded>();
+		component = nightVisionButton.GetComponent<OnPurchaseSucceeded>();
 		if (component != null)
 		{
 			component.buildMenu = this;
 		}
-		component = this.superBluePrintButton.GetComponent<OnPurchaseSucceeded>();
+		component = superBluePrintButton.GetComponent<OnPurchaseSucceeded>();
 		if (component != null)
 		{
 			component.buildMenu = this;
@@ -207,59 +207,59 @@ public class InGameBuildMenu : WPFMonoBehaviour
 
 	private void OnDisable()
 	{
-		EventManager.Disconnect<InGameBuildMenu.AutoBuildEvent>(new EventManager.OnEvent<InGameBuildMenu.AutoBuildEvent>(this.SetSuperAutoBuildButtonAmount));
-		EventManager.Disconnect<InGameBuildMenu.ApplySuperGlueEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplySuperGlueEvent>(this.SetSuperGlueButtonAmount));
-		EventManager.Disconnect<InGameBuildMenu.ApplySuperMagnetEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplySuperMagnetEvent>(this.SetSuperMagnetButtonAmount));
-		EventManager.Disconnect<InGameBuildMenu.ApplyTurboChargeEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplyTurboChargeEvent>(this.SetTurboChargeButtonAmount));
-		EventManager.Disconnect<InGameBuildMenu.ApplyNightVisionEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplyNightVisionEvent>(this.SetNightVisionButtonAmount));
+		EventManager.Disconnect<InGameBuildMenu.AutoBuildEvent>(new EventManager.OnEvent<InGameBuildMenu.AutoBuildEvent>(SetSuperAutoBuildButtonAmount));
+		EventManager.Disconnect<InGameBuildMenu.ApplySuperGlueEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplySuperGlueEvent>(SetSuperGlueButtonAmount));
+		EventManager.Disconnect<InGameBuildMenu.ApplySuperMagnetEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplySuperMagnetEvent>(SetSuperMagnetButtonAmount));
+		EventManager.Disconnect<InGameBuildMenu.ApplyTurboChargeEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplyTurboChargeEvent>(SetTurboChargeButtonAmount));
+		EventManager.Disconnect<InGameBuildMenu.ApplyNightVisionEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplyNightVisionEvent>(SetNightVisionButtonAmount));
 	}
 
 	public void SetSuperAutoBuildAvailable(bool available)
 	{
 		if (available)
 		{
-			this.autoBuildButton.gameObject.SetActive(false);
-			this.superBuildSelection.gameObject.SetActive(true);
+			autoBuildButton.gameObject.SetActive(false);
+			superBuildSelection.gameObject.SetActive(true);
 		}
 	}
 
 	public void RefreshPowerUpCounts()
 	{
-		this.SetSuperAutoBuildButtonAmount(new InGameBuildMenu.AutoBuildEvent(GameProgress.BluePrintCount(), false));
-		this.SetSuperGlueButtonAmount(new InGameBuildMenu.ApplySuperGlueEvent(GameProgress.SuperGlueCount(), false));
-		this.SetSuperMagnetButtonAmount(new InGameBuildMenu.ApplySuperMagnetEvent(GameProgress.SuperMagnetCount(), false));
-		this.SetTurboChargeButtonAmount(new InGameBuildMenu.ApplyTurboChargeEvent(GameProgress.TurboChargeCount(), false));
-		this.SetNightVisionButtonAmount(new InGameBuildMenu.ApplyNightVisionEvent(GameProgress.NightVisionCount(), false));
+		SetSuperAutoBuildButtonAmount(new InGameBuildMenu.AutoBuildEvent(GameProgress.BluePrintCount(), false));
+		SetSuperGlueButtonAmount(new InGameBuildMenu.ApplySuperGlueEvent(GameProgress.SuperGlueCount(), false));
+		SetSuperMagnetButtonAmount(new InGameBuildMenu.ApplySuperMagnetEvent(GameProgress.SuperMagnetCount(), false));
+		SetTurboChargeButtonAmount(new InGameBuildMenu.ApplyTurboChargeEvent(GameProgress.TurboChargeCount(), false));
+		SetNightVisionButtonAmount(new InGameBuildMenu.ApplyNightVisionEvent(GameProgress.NightVisionCount(), false));
 	}
 
 	private void SetSuperAutoBuildButtonAmount(InGameBuildMenu.AutoBuildEvent eventData)
 	{
-		this.SetButtonAmountText(this.superBluePrintButton, eventData.availableBlueprints);
-		this.superBluePrintButton.SetUsedState(eventData.usedState);
+		SetButtonAmountText(superBluePrintButton, eventData.availableBlueprints);
+		superBluePrintButton.SetUsedState(eventData.usedState);
 	}
 
 	private void SetSuperGlueButtonAmount(InGameBuildMenu.ApplySuperGlueEvent eventData)
 	{
-		this.SetButtonAmountText(this.superGlueButton, eventData.availableSuperGlue);
-		this.superGlueButton.SetUsedState(eventData.usedState);
+		SetButtonAmountText(superGlueButton, eventData.availableSuperGlue);
+		superGlueButton.SetUsedState(eventData.usedState);
 	}
 
 	private void SetSuperMagnetButtonAmount(InGameBuildMenu.ApplySuperMagnetEvent eventData)
 	{
-		this.SetButtonAmountText(this.superMagnetButton, eventData.availableSuperMagnet);
-		this.superMagnetButton.SetUsedState(eventData.usedState);
+		SetButtonAmountText(superMagnetButton, eventData.availableSuperMagnet);
+		superMagnetButton.SetUsedState(eventData.usedState);
 	}
 
 	private void SetTurboChargeButtonAmount(InGameBuildMenu.ApplyTurboChargeEvent eventData)
 	{
-		this.SetButtonAmountText(this.turboChargeButton, eventData.availableTurboCharge);
-		this.turboChargeButton.SetUsedState(eventData.usedState);
+		SetButtonAmountText(turboChargeButton, eventData.availableTurboCharge);
+		turboChargeButton.SetUsedState(eventData.usedState);
 	}
 
 	private void SetNightVisionButtonAmount(InGameBuildMenu.ApplyNightVisionEvent eventData)
 	{
-		this.SetButtonAmountText(this.nightVisionButton, eventData.availableNightVision);
-		this.nightVisionButton.SetUsedState(eventData.usedState);
+		SetButtonAmountText(nightVisionButton, eventData.availableNightVision);
+		nightVisionButton.SetUsedState(eventData.usedState);
 	}
 
 	[SerializeField]

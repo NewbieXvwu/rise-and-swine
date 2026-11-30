@@ -15,32 +15,32 @@ public class ShopManager : Singleton<ShopManager>
 	private void Awake()
 	{
 		base.SetAsPersistant();
-		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(this.OnPlayerChanged));
-		EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(this.OnLevelLoadedEvent));
+		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
+		EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoadedEvent));
 	}
 
 	private void Start()
 	{
-		this.CreatePages();
+		CreatePages();
 	}
 
 	private void OnPlayerChanged(PlayerChangedEvent data)
 	{
-		this.CreatePages();
+		CreatePages();
 	}
 
 	private void CreatePages()
 	{
-		if (this.m_ShopPageInstance != null)
+		if (m_ShopPageInstance != null)
 		{
-			this.m_Shop = null;
-			UnityEngine.Object.Destroy(this.m_ShopPageInstance);
+			m_Shop = null;
+			UnityEngine.Object.Destroy(m_ShopPageInstance);
 		}
-		this.m_ShopPageInstance = UnityEngine.Object.Instantiate<GameObject>(this.m_ShopPage);
-		this.m_ShopPageInstance.transform.parent = base.transform;
-		this.m_ShopPageInstance.transform.localPosition = Vector3.zero;
-		this.m_ShopPageInstance.SetActive(false);
-		this.m_Shop = this.GetShop();
+		m_ShopPageInstance = UnityEngine.Object.Instantiate<GameObject>(m_ShopPage);
+		m_ShopPageInstance.transform.parent = base.transform;
+		m_ShopPageInstance.transform.localPosition = Vector3.zero;
+		m_ShopPageInstance.SetActive(false);
+		m_Shop = GetShop();
 	}
 
 	private void OnLevelLoadedEvent(LevelLoadedEvent data)
@@ -65,8 +65,8 @@ public class ShopManager : Singleton<ShopManager>
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<PlayerChangedEvent>(this.OnPlayerChanged));
-		EventManager.Disconnect(new EventManager.OnEvent<LevelLoadedEvent>(this.OnLevelLoadedEvent));
+		EventManager.Disconnect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
+		EventManager.Disconnect(new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoadedEvent));
 	}
 
 	public void UpdatePosition()
@@ -87,7 +87,7 @@ public class ShopManager : Singleton<ShopManager>
 
 	public void PurchaseItem(ShopProduct type)
 	{
-		if (!this.SnoutCoinPurchasable(type))
+		if (!SnoutCoinPurchasable(type))
 		{
 			UnityEngine.Debug.LogError("[ShopManager] No catalog entry for " + type);
 			ShopManager.NotifyPurchaseFailed(type);
@@ -102,7 +102,7 @@ public class ShopManager : Singleton<ShopManager>
 		}
 		// A one-off unlock must never charge twice: the shop row stays clickable
 		// until its price refresh lands, and the delivery below would fail.
-		if (this.IsItemPurchased(type))
+		if (IsItemPurchased(type))
 		{
 			ShopManager.NotifyPurchaseFailed(type);
 			return;
@@ -112,7 +112,7 @@ public class ShopManager : Singleton<ShopManager>
 			ShopManager.NotifyPurchaseFailed(type);
 			return;
 		}
-		if (!this.DeliverItem(type))
+		if (!DeliverItem(type))
 		{
 			ShopManager.NotifyPurchaseFailed(type);
 			return;
@@ -134,7 +134,7 @@ public class ShopManager : Singleton<ShopManager>
 
 	private bool DeliverItem(ShopProduct product)
 	{
-		int purchaseItemTypeCount = this.GetPurchaseItemTypeCount(product);
+		int purchaseItemTypeCount = GetPurchaseItemTypeCount(product);
 		switch (product)
 		{
 			case ShopProduct.Undefined:
@@ -147,7 +147,7 @@ public class ShopManager : Singleton<ShopManager>
 				GameProgress.SetFullVersionUnlocked(true);
 				break;
 			case ShopProduct.UnlockSpecialSandbox:
-				this.TryGiveFreeCrate("S-F_GoldenCrate", "fod");
+				TryGiveFreeCrate("S-F_GoldenCrate", "fod");
 				if (GameProgress.GetSandboxUnlocked("S-F"))
 				{
 					return false;
@@ -205,7 +205,7 @@ public class ShopManager : Singleton<ShopManager>
 					ShopBundleItem[] rewards = Singleton<VirtualCatalogManager>.Instance.GetProductRewardsAsBundleItems(product);
 					for (int i = 0; i < rewards.Length; i++)
 					{
-						this.AddBundleItem(rewards[i]);
+						AddBundleItem(rewards[i]);
 					}
 					break;
 				}
@@ -224,7 +224,7 @@ public class ShopManager : Singleton<ShopManager>
 						crateType = LootCrateType.Gold;
 					}
 					string price = Singleton<VirtualCatalogManager>.Instance.GetProductPrice(product).ToString();
-					this.GiveLootCrate(crateType, 1, price, "shop");
+					GiveLootCrate(crateType, 1, price, "shop");
 					break;
 				}
 			default:
@@ -260,7 +260,7 @@ public class ShopManager : Singleton<ShopManager>
 	{
 		if (!GameProgress.GetBool(key, false, GameProgress.Location.Local, null))
 		{
-			this.GiveLootCrate(LootCrateType.Gold, 1, "free", analyticName);
+			GiveLootCrate(LootCrateType.Gold, 1, "free", analyticName);
 			GameProgress.SetBool(key, true, GameProgress.Location.Local);
 		}
 	}
@@ -275,7 +275,7 @@ public class ShopManager : Singleton<ShopManager>
 
 	public int GetPurchaseItemTypeCount(ShopProduct type)
 	{
-		if (this.SnoutCoinPurchasable(type))
+		if (SnoutCoinPurchasable(type))
 		{
 			Dictionary<string, string> productRewards = Singleton<VirtualCatalogManager>.Instance.GetProductRewards(type);
 			if (productRewards != null)
@@ -291,7 +291,7 @@ public class ShopManager : Singleton<ShopManager>
 			}
 			return 0;
 		}
-		if (this.IsBundleProduct(type))
+		if (IsBundleProduct(type))
 		{
 			return 1;
 		}
@@ -322,21 +322,21 @@ public class ShopManager : Singleton<ShopManager>
 
 	public bool IsShopPageOpened()
 	{
-		return this.m_ShopPageInstance != null && this.m_ShopPageInstance.activeInHierarchy;
+		return m_ShopPageInstance != null && m_ShopPageInstance.activeInHierarchy;
 	}
 
 	public void OpenShopPage(Action onClose, string pageName = null)
 	{
-		this.m_ShopPageInstance.GetComponent<Shop>().Open(onClose, pageName);
+		m_ShopPageInstance.GetComponent<Shop>().Open(onClose, pageName);
 	}
 
 	public Shop GetShop()
 	{
-		if (this.m_Shop == null && this.m_ShopPageInstance != null)
+		if (m_Shop == null && m_ShopPageInstance != null)
 		{
-			this.m_Shop = this.m_ShopPageInstance.GetComponent<Shop>();
+			m_Shop = m_ShopPageInstance.GetComponent<Shop>();
 		}
-		return this.m_Shop;
+		return m_Shop;
 	}
 
 	public static string GetCatalogId(ShopProduct type)

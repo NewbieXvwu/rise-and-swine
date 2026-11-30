@@ -7,13 +7,13 @@ public class StickyWheel : BasePart
 	{
 		get
 		{
-			return this.m_hasContact;
+			return m_hasContact;
 		}
 	}
 
 	public override bool CanBeEnabled()
 	{
-		return this.m_maximumSpeed > 0f;
+		return m_maximumSpeed > 0f;
 	}
 
 	public override bool HasOnOffToggle()
@@ -23,37 +23,37 @@ public class StickyWheel : BasePart
 
 	public override bool IsEnabled()
 	{
-		return this.m_enabled;
+		return m_enabled;
 	}
 
 	private void Start()
 	{
-		this.m_wheelPivot = base.transform.Find("WheelPivot");
-		this.m_fakeWheelPivot = base.transform.Find("FakeWheelPivot");
-		this.m_radius = base.GetComponent<SphereCollider>().radius;
-		this.m_circumference = 6.28318548f * this.m_radius;
+		m_wheelPivot = base.transform.Find("WheelPivot");
+		m_fakeWheelPivot = base.transform.Find("FakeWheelPivot");
+		m_radius = base.GetComponent<SphereCollider>().radius;
+		m_circumference = 6.28318548f * m_radius;
 		if (base.transform.Find("SupportCollider"))
 		{
-			this.m_supportCollider = base.transform.Find("SupportCollider").GetComponent<Collider>();
+			m_supportCollider = base.transform.Find("SupportCollider").GetComponent<Collider>();
 		}
-		this.m_nonCollideLayerMask = 1 << LayerMask.NameToLayer("NonCollidingPart");
-		this.m_nonCollideLayerMask |= 1 << LayerMask.NameToLayer("Light");
-		this.m_nonCollideLayerMask |= 1 << LayerMask.NameToLayer("IcePart");
+		m_nonCollideLayerMask = 1 << LayerMask.NameToLayer("NonCollidingPart");
+		m_nonCollideLayerMask |= 1 << LayerMask.NameToLayer("Light");
+		m_nonCollideLayerMask |= 1 << LayerMask.NameToLayer("IcePart");
 		BasePart.m_groundLayer = LayerMask.NameToLayer("Ground");
-		this.m_contraptionLayer = LayerMask.NameToLayer("Contraption");
-		this.CheckIsConnected();
+		m_contraptionLayer = LayerMask.NameToLayer("Contraption");
+		CheckIsConnected();
 	}
 
 	private void CheckIsConnected()
 	{
 		List<BasePart> parts = base.contraption.Parts;
-		this.m_connected = false;
+		m_connected = false;
 		for (int i = 0; i < parts.Count; i++)
 		{
 			BasePart basePart = parts[i];
-			if (!this.Equals(basePart) && base.contraption.IsConnectedTo(this, basePart))
+			if (!Equals(basePart) && base.contraption.IsConnectedTo(this, basePart))
 			{
-				this.m_connected = true;
+				m_connected = true;
 				return;
 			}
 		}
@@ -61,21 +61,21 @@ public class StickyWheel : BasePart
 
 	private void SpawnSound()
 	{
-		this.loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.stickyWheelLoop, base.transform).GetComponent<AudioSource>();
-		this.loopingWheelSound.volume = 0f;
+		loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.stickyWheelLoop, base.transform).GetComponent<AudioSource>();
+		loopingWheelSound.volume = 0f;
 	}
 
 	public override void InitializeEngine()
 	{
 		float enginePowerFactor = base.contraption.GetEnginePowerFactor(this);
-		this.m_maximumForce = this.m_force * enginePowerFactor;
-		this.m_maximumSpeed = 15f * enginePowerFactor;
+		m_maximumForce = m_force * enginePowerFactor;
+		m_maximumSpeed = 15f * enginePowerFactor;
 	}
 
 	private void ReinitializeEngine()
 	{
 		float enginePowerFactor = base.contraption.GetEnginePowerFactor(this);
-		this.m_maximumForce = this.m_force * enginePowerFactor;
+		m_maximumForce = m_force * enginePowerFactor;
 	}
 
 	public override void OnCollisionStay(Collision collisionInfo)
@@ -84,9 +84,9 @@ public class StickyWheel : BasePart
 		for (int i = 0; i < collisionInfo.contactCount; i++)
 		{
 			ContactPoint contactPoint = collisionInfo.GetContact(i);
-			if (contactPoint.otherCollider != this.m_supportCollider)
+			if (contactPoint.otherCollider != m_supportCollider)
 			{
-				this.m_lastContactDirection = (contactPoint.point - this.m_lastPosition).normalized;
+				m_lastContactDirection = (contactPoint.point - m_lastPosition).normalized;
 				break;
 			}
 		}
@@ -98,61 +98,61 @@ public class StickyWheel : BasePart
 		{
 			return;
 		}
-		if (this.m_spinSpeed == 0f)
+		if (m_spinSpeed == 0f)
 		{
-			this.m_spinSpeed = this.SpeedInDirection(this.m_lastForceDirection);
+			m_spinSpeed = SpeedInDirection(m_lastForceDirection);
 		}
 		float z = base.transform.rotation.eulerAngles.z;
-		this.m_angle += -360f * this.m_spinSpeed / this.m_circumference * Time.deltaTime;
-		if (this.m_wheelPivot)
+		m_angle += -360f * m_spinSpeed / m_circumference * Time.deltaTime;
+		if (m_wheelPivot)
 		{
-			this.m_wheelPivot.transform.localRotation = Quaternion.AngleAxis(-z + this.m_angle, Vector3.forward);
+			m_wheelPivot.transform.localRotation = Quaternion.AngleAxis(-z + m_angle, Vector3.forward);
 		}
-		if (this.m_fakeWheelPivot)
+		if (m_fakeWheelPivot)
 		{
-			float angle = -z + Mathf.Sin(2f * this.m_angle * 0.0174532924f) * 8f;
-			this.m_fakeWheelPivot.transform.localRotation = Quaternion.AngleAxis(angle, Vector3.forward);
+			float angle = -z + Mathf.Sin(2f * m_angle * 0.0174532924f) * 8f;
+			m_fakeWheelPivot.transform.localRotation = Quaternion.AngleAxis(angle, Vector3.forward);
 		}
-		if (this.m_connected)
+		if (m_connected)
 		{
-			this.CheckIsConnected();
+			CheckIsConnected();
 		}
-		this.UpdateSoundEffect();
+		UpdateSoundEffect();
 	}
 
 	protected override void UpdateSoundEffect()
 	{
 		float num = 1f;
-		if (Mathf.Abs(this.m_spinSpeed) > num && this.m_grounded)
+		if (Mathf.Abs(m_spinSpeed) > num && m_grounded)
 		{
-			if (!this.loopingWheelSound)
+			if (!loopingWheelSound)
 			{
-				this.SpawnSound();
+				SpawnSound();
 			}
 			float num2 = 1f;
 			float num3 = 0.1f;
-			float num4 = this.SpeedInDirection(this.m_lastForceDirection);
-			float num5 = (num2 - num3) / this.m_maximumSpeed * num4;
+			float num4 = SpeedInDirection(m_lastForceDirection);
+			float num5 = (num2 - num3) / m_maximumSpeed * num4;
 			num5 = Mathf.Clamp(num5, num3, num2);
-			this.loopingWheelSound.pitch = num5;
-			if (this.m_hasContact)
+			loopingWheelSound.pitch = num5;
+			if (m_hasContact)
 			{
-				this.loopingWheelSound.volume = 0.15f * (Mathf.Abs(this.m_spinSpeed) / num - 1f);
+				loopingWheelSound.volume = 0.15f * (Mathf.Abs(m_spinSpeed) / num - 1f);
 			}
 			else
 			{
-				this.loopingWheelSound.volume = 0f;
+				loopingWheelSound.volume = 0f;
 			}
 		}
-		else if (this.loopingWheelSound)
+		else if (loopingWheelSound)
 		{
-			this.loopingWheelSound.volume = 0f;
+			loopingWheelSound.volume = 0f;
 		}
 	}
 
 	private bool CanCollide(int otherLayer)
 	{
-		return (this.m_nonCollideLayerMask & 1 << otherLayer) == 0;
+		return (m_nonCollideLayerMask & 1 << otherLayer) == 0;
 	}
 
 	private void FixedUpdate()
@@ -161,102 +161,102 @@ public class StickyWheel : BasePart
 		{
 			return;
 		}
-		this.ReinitializeEngine();
-		if (this.m_enabled)
+		ReinitializeEngine();
+		if (m_enabled)
 		{
-			this.m_thrustTimer += Time.deltaTime * 1f;
-			this.m_thrustTimer = Mathf.Min(this.m_thrustTimer, 1f);
-			this.m_thrust = Mathf.Pow(this.m_thrustTimer, 0.4f);
+			m_thrustTimer += Time.deltaTime * 1f;
+			m_thrustTimer = Mathf.Min(m_thrustTimer, 1f);
+			m_thrust = Mathf.Pow(m_thrustTimer, 0.4f);
 			if (base.contraption.ConnectedToGearbox(this) && base.contraption.GetGearbox(this).IsEnabled())
 			{
-				this.m_thrust = -this.m_thrust;
+				m_thrust = -m_thrust;
 			}
 		}
 		else
 		{
-			this.m_thrustTimer = 0f;
-			this.m_thrust = 0f;
+			m_thrustTimer = 0f;
+			m_thrust = 0f;
 		}
-		this.m_lastPosition = this.m_wheelPivot.transform.position;
+		m_lastPosition = m_wheelPivot.transform.position;
 		RaycastHit raycastHit;
-		this.hasHit = GamePhysics.Raycast(this.m_lastPosition, this.m_lastContactDirection, out raycastHit, this.m_radius + 0.1f, ~this.m_nonCollideLayerMask);
-		if (this.hasHit && raycastHit.collider != this.m_supportCollider && this.CanCollide(raycastHit.collider.gameObject.layer))
+		hasHit = GamePhysics.Raycast(m_lastPosition, m_lastContactDirection, out raycastHit, m_radius + 0.1f, ~m_nonCollideLayerMask);
+		if (hasHit && raycastHit.collider != m_supportCollider && CanCollide(raycastHit.collider.gameObject.layer))
 		{
 			int layer = raycastHit.collider.gameObject.layer;
 			Vector3 vector = Vector3.Cross(raycastHit.normal, Vector3.forward);
-			float num = this.SpeedInDirection(vector);
-			this.m_lastForceDirection = vector;
-			this.m_spinSpeed = 0f;
-			this.m_hasContact = true;
-			this.colliderRigidbody = ((layer != BasePart.m_groundLayer) ? raycastHit.collider.gameObject.GetComponent<Rigidbody>() : null);
-			if (this.m_enabled && this.m_maximumSpeed > 0f && num < this.m_maximumSpeed && num > -this.m_maximumSpeed)
+			float num = SpeedInDirection(vector);
+			m_lastForceDirection = vector;
+			m_spinSpeed = 0f;
+			m_hasContact = true;
+			colliderRigidbody = ((layer != BasePart.m_groundLayer) ? raycastHit.collider.gameObject.GetComponent<Rigidbody>() : null);
+			if (m_enabled && m_maximumSpeed > 0f && num < m_maximumSpeed && num > -m_maximumSpeed)
 			{
-				float num2 = 1f - Mathf.Abs(num) / this.m_maximumSpeed;
+				float num2 = 1f - Mathf.Abs(num) / m_maximumSpeed;
 				num2 = Mathf.Pow(num2, 0.5f);
-				float d = this.m_thrust * this.m_maximumForce * num2;
+				float d = m_thrust * m_maximumForce * num2;
 				base.rigidbody.AddForceAtPosition(vector * d, raycastHit.point, ForceMode.Force);
-				if (!this.colliderRigidbody && layer != BasePart.m_groundLayer && raycastHit.collider.transform.parent != null)
+				if (!colliderRigidbody && layer != BasePart.m_groundLayer && raycastHit.collider.transform.parent != null)
 				{
-					this.colliderRigidbody = raycastHit.collider.transform.parent.GetComponent<Rigidbody>();
+					colliderRigidbody = raycastHit.collider.transform.parent.GetComponent<Rigidbody>();
 				}
-				if (this.colliderRigidbody != null && !this.colliderRigidbody.isKinematic)
+				if (colliderRigidbody != null && !colliderRigidbody.isKinematic)
 				{
-					this.colliderRigidbody.AddForceAtPosition(-vector * d, raycastHit.point, ForceMode.Force);
+					colliderRigidbody.AddForceAtPosition(-vector * d, raycastHit.point, ForceMode.Force);
 				}
 			}
 			vector = Vector3.Cross(raycastHit.normal, Vector3.forward * -1f);
-			base.rigidbody.AddForceAtPosition(vector * this.m_drag * num, (this.m_lastPosition + raycastHit.point) * 0.5f, ForceMode.Force);
-			this.m_grounded = true;
+			base.rigidbody.AddForceAtPosition(vector * m_drag * num, (m_lastPosition + raycastHit.point) * 0.5f, ForceMode.Force);
+			m_grounded = true;
 		}
 		else
 		{
-			this.m_hasContact = false;
-			this.colliderRigidbody = null;
-			if (this.m_enabled)
+			m_hasContact = false;
+			colliderRigidbody = null;
+			if (m_enabled)
 			{
-				this.m_spinSpeed = this.m_maximumSpeed;
+				m_spinSpeed = m_maximumSpeed;
 				if (base.contraption.ConnectedToGearbox(this) && base.contraption.GetGearbox(this).IsEnabled())
 				{
-					this.m_spinSpeed = -this.m_maximumSpeed;
+					m_spinSpeed = -m_maximumSpeed;
 				}
 			}
 			else
 			{
-				this.m_spinSpeed *= 0.98f;
+				m_spinSpeed *= 0.98f;
 			}
 		}
-		if (this.hasHit && raycastHit.collider != this.m_supportCollider && raycastHit.collider.gameObject.layer != this.m_contraptionLayer && this.CanCollide(raycastHit.collider.gameObject.layer) && this.m_connected)
+		if (hasHit && raycastHit.collider != m_supportCollider && raycastHit.collider.gameObject.layer != m_contraptionLayer && CanCollide(raycastHit.collider.gameObject.layer) && m_connected)
 		{
-			this.m_fallOffForce = this.m_lastContactDirection * this.m_stickiness;
-			if (this.colliderRigidbody == null)
+			m_fallOffForce = m_lastContactDirection * m_stickiness;
+			if (colliderRigidbody == null)
 			{
-				base.rigidbody.AddForceAtPosition(this.m_fallOffForce, (this.m_lastPosition + raycastHit.point) * 0.5f, ForceMode.Force);
+				base.rigidbody.AddForceAtPosition(m_fallOffForce, (m_lastPosition + raycastHit.point) * 0.5f, ForceMode.Force);
 			}
 		}
 		else
 		{
-			this.m_fallOffForce = Vector3.zero;
+			m_fallOffForce = Vector3.zero;
 		}
 	}
 
 	private float SpeedInDirection(Vector3 direction)
 	{
 		Vector3 vector = base.rigidbody.linearVelocity;
-		if (this.colliderRigidbody)
+		if (colliderRigidbody)
 		{
-			vector -= this.colliderRigidbody.linearVelocity;
+			vector -= colliderRigidbody.linearVelocity;
 		}
 		return Vector3.Dot(vector, direction);
 	}
 
 	protected override void OnTouch()
 	{
-		this.SetEnabled(!this.m_enabled);
+		SetEnabled(!m_enabled);
 	}
 
 	public override void SetEnabled(bool enabled)
 	{
-		this.m_enabled = enabled;
+		m_enabled = enabled;
 		base.contraption.UpdateEngineStates(base.ConnectedComponent);
 	}
 

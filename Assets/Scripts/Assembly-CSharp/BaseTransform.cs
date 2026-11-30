@@ -4,9 +4,9 @@ public class BaseTransform : MonoBehaviour
 {
 	public void Awake()
 	{
-		this.position = base.transform.position;
-		this.rotation = base.transform.rotation;
-		this.localScale = base.transform.localScale;
+		position = base.transform.position;
+		rotation = base.transform.rotation;
+		localScale = base.transform.localScale;
 	}
 
 	public Vector3 position;

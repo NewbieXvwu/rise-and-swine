@@ -6,9 +6,9 @@ public class PointLight : BasePart
 	public override void Awake()
 	{
 		base.Awake();
-		this.activeSprite.SetActive(this.activated);
-		this.inactiveSprite.SetActive(!this.activated);
-		this.lightSource = base.GetComponent<PointLightSource>();
+		activeSprite.SetActive(activated);
+		inactiveSprite.SetActive(!activated);
+		lightSource = base.GetComponent<PointLightSource>();
 	}
 
 	public override bool CanBeEnabled()
@@ -23,7 +23,7 @@ public class PointLight : BasePart
 
 	public override bool IsEnabled()
 	{
-		return this.activated;
+		return activated;
 	}
 
 	public override bool IsIntegralPart()
@@ -43,12 +43,12 @@ public class PointLight : BasePart
 
 	protected override void OnTouch()
 	{
-		this.activated = !this.activated;
-		this.activeSprite.SetActive(this.activated);
-		this.inactiveSprite.SetActive(!this.activated);
-		if (this.lightSource)
+		activated = !activated;
+		activeSprite.SetActive(activated);
+		inactiveSprite.SetActive(!activated);
+		if (lightSource)
 		{
-			this.lightSource.isEnabled = this.activated;
+			lightSource.isEnabled = activated;
 		}
 		if (base.rigidbody)
 		{

@@ -7,7 +7,7 @@ public class PlayerLevelRequirement : MonoBehaviour
 	{
 		get
 		{
-			return this.isLocked;
+			return isLocked;
 		}
 	}
 
@@ -15,7 +15,7 @@ public class PlayerLevelRequirement : MonoBehaviour
 	{
 		get
 		{
-			return this.levelRequirement;
+			return levelRequirement;
 		}
 	}
 
@@ -31,48 +31,48 @@ public class PlayerLevelRequirement : MonoBehaviour
 
 	public string GetConfigKey()
 	{
-		return this.levelRequirementKey;
+		return levelRequirementKey;
 	}
 
 	private void OnEnable()
 	{
-		int requiredLevel = PlayerLevelRequirement.GetRequiredLevel(this.levelRequirementKey);
+		int requiredLevel = PlayerLevelRequirement.GetRequiredLevel(levelRequirementKey);
 		if (requiredLevel >= 0)
 		{
-			this.levelRequirement = requiredLevel;
+			levelRequirement = requiredLevel;
 		}
-		this.Lock(this.levelRequirement > Singleton<PlayerProgress>.Instance.Level);
-		EventManager.Connect(new EventManager.OnEvent<PlayerProgressEvent>(this.OnPlayerProgressEvent));
+		Lock(levelRequirement > Singleton<PlayerProgress>.Instance.Level);
+		EventManager.Connect(new EventManager.OnEvent<PlayerProgressEvent>(OnPlayerProgressEvent));
 	}
 
 	private void OnDisable()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<PlayerProgressEvent>(this.OnPlayerProgressEvent));
+		EventManager.Disconnect(new EventManager.OnEvent<PlayerProgressEvent>(OnPlayerProgressEvent));
 	}
 
 	private void OnPlayerProgressEvent(PlayerProgressEvent data)
 	{
-		this.Lock(this.levelRequirement > Singleton<PlayerProgress>.Instance.Level);
+		Lock(levelRequirement > Singleton<PlayerProgress>.Instance.Level);
 	}
 
 	private void Lock(bool doLock)
 	{
-		this.isLocked = doLock;
-		if (this.lockedContainer)
+		isLocked = doLock;
+		if (lockedContainer)
 		{
-			this.lockedContainer.SetActive(doLock);
+			lockedContainer.SetActive(doLock);
 		}
-		if (this.unlockedContainer)
+		if (unlockedContainer)
 		{
-			this.unlockedContainer.SetActive(!doLock);
+			unlockedContainer.SetActive(!doLock);
 		}
 		if (doLock)
 		{
-			TextMeshHelper.UpdateTextMeshes(this.levelLabel, this.levelRequirement.ToString(), false);
+			TextMeshHelper.UpdateTextMeshes(levelLabel, levelRequirement.ToString(), false);
 		}
-		if (this.OnUnlock != null)
+		if (OnUnlock != null)
 		{
-			this.OnUnlock(!doLock);
+			OnUnlock(!doLock);
 		}
 	}
 

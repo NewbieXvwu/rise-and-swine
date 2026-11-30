@@ -7,85 +7,85 @@ public class ExtendedScrollList : Widget, WidgetListener
 	{
 		get
 		{
-			return this.usedRows;
+			return usedRows;
 		}
 	}
 
 	public void SetButtonScale(float buttonScale)
 	{
 		this.buttonScale = buttonScale;
-		this.offset *= buttonScale;
+		offset *= buttonScale;
 	}
 
 	public void SetMaxRows(int rows)
 	{
-		this.maxRows = rows;
+		maxRows = rows;
 	}
 
 	public void ScrollLeft()
 	{
-		this.scrollTargetOffset = this.scrollOffset - 0.5f * this.scrollAreaWidth;
-		this.updatePlacement = true;
-		this.onRightBorder = false;
-		float num = -0.5f * (float)this.horizontalCount * this.offset.x;
-		float num2 = this.ScreenWidth() * 0.5f;
-		float num3 = num - this.scrollTargetOffset;
-		float num4 = -num2 + this.scrollButtonWidth;
+		scrollTargetOffset = scrollOffset - 0.5f * scrollAreaWidth;
+		updatePlacement = true;
+		onRightBorder = false;
+		float num = -0.5f * (float)horizontalCount * offset.x;
+		float num2 = ScreenWidth() * 0.5f;
+		float num3 = num - scrollTargetOffset;
+		float num4 = -num2 + scrollButtonWidth;
 		if (Mathf.Abs(num3 - num4) < 3f)
 		{
-			this.scrollTargetOffset -= 3f;
+			scrollTargetOffset -= 3f;
 		}
 		if (num3 > num4)
 		{
-			this.scrollTargetOffset = num - num4 - 0.01f;
+			scrollTargetOffset = num - num4 - 0.01f;
 		}
-		this.scrollTargetSet = true;
-		this.scrollTargetStart = this.scrollOffset;
-		this.scrollTargetSetTime = Time.time;
+		scrollTargetSet = true;
+		scrollTargetStart = scrollOffset;
+		scrollTargetSetTime = Time.time;
 	}
 
 	public void ScrollRight()
 	{
-		this.scrollTargetOffset = this.scrollOffset + 0.5f * this.scrollAreaWidth;
-		this.updatePlacement = true;
-		this.onLeftBorder = false;
-		float num = 0.5f * (float)this.horizontalCount * this.offset.x;
-		float num2 = this.ScreenWidth() * 0.5f;
-		float num3 = num - this.scrollTargetOffset;
-		float num4 = num2 - this.scrollButtonWidth;
+		scrollTargetOffset = scrollOffset + 0.5f * scrollAreaWidth;
+		updatePlacement = true;
+		onLeftBorder = false;
+		float num = 0.5f * (float)horizontalCount * offset.x;
+		float num2 = ScreenWidth() * 0.5f;
+		float num3 = num - scrollTargetOffset;
+		float num4 = num2 - scrollButtonWidth;
 		if (Mathf.Abs(num3 - num4) < 3f)
 		{
-			this.scrollTargetOffset += 3f;
+			scrollTargetOffset += 3f;
 		}
 		if (num3 < num4)
 		{
-			this.scrollTargetOffset = num - num4 + 0.01f;
+			scrollTargetOffset = num - num4 + 0.01f;
 		}
-		this.scrollTargetSet = true;
-		this.scrollTargetStart = this.scrollOffset;
-		this.scrollTargetSetTime = Time.time;
+		scrollTargetSet = true;
+		scrollTargetStart = scrollOffset;
+		scrollTargetSetTime = Time.time;
 	}
 
 	public override void SetListener(WidgetListener listener)
 	{
-		this.m_listener = listener;
+		m_listener = listener;
 	}
 
 	protected override void OnInput(InputEvent input)
 	{
-		if (input.type == InputEvent.EventType.Press && this.canScroll)
+		if (input.type == InputEvent.EventType.Press && canScroll)
 		{
-			this.dragging = true;
-			this.dragStart = Singleton<GuiManager>.Instance.FindCamera().ScreenToWorldPoint(GuiManager.GetPointer().position);
-			this.scrollOffsetAtDragStart = this.scrollOffset;
-			this.dragDirectionDetected = false;
-			this.dragLocked = false;
+			dragging = true;
+			dragStart = Singleton<GuiManager>.Instance.FindCamera().ScreenToWorldPoint(GuiManager.GetPointer().position);
+			scrollOffsetAtDragStart = scrollOffset;
+			dragDirectionDetected = false;
+			dragLocked = false;
 		}
 	}
 
 	public GameObject FindButton(object dragObject)
 	{
-		foreach (GameObject gameObject in this.buttons)
+		foreach (GameObject gameObject in buttons)
 		{
 			DraggableButton component = gameObject.GetComponent<DraggableButton>();
 			if (component && component.DragObject == dragObject)
@@ -98,12 +98,12 @@ public class ExtendedScrollList : Widget, WidgetListener
 
 	public void SetSelection(object targetObject)
 	{
-		foreach (GameObject gameObject in this.buttons)
+		foreach (GameObject gameObject in buttons)
 		{
 			DraggableButton component = gameObject.GetComponent<DraggableButton>();
 			if (component && component.DragObject == targetObject)
 			{
-				this.Select(component, targetObject);
+				Select(component, targetObject);
 				component.Select();
 			}
 		}
@@ -111,7 +111,7 @@ public class ExtendedScrollList : Widget, WidgetListener
 
 	public void Select(Widget widget, object targetObject)
 	{
-		foreach (GameObject gameObject in this.buttons)
+		foreach (GameObject gameObject in buttons)
 		{
 			Widget component = gameObject.GetComponent<Widget>();
 			if (component && component != widget)
@@ -119,9 +119,9 @@ public class ExtendedScrollList : Widget, WidgetListener
 				component.Deselect();
 			}
 		}
-		if (this.m_listener != null)
+		if (m_listener != null)
 		{
-			this.m_listener.Select(widget, targetObject);
+			m_listener.Select(widget, targetObject);
 		}
 		if (targetObject is ConstructionUI.PartDesc)
 		{
@@ -131,7 +131,7 @@ public class ExtendedScrollList : Widget, WidgetListener
 
 	public void ResetSelection()
 	{
-		foreach (GameObject gameObject in this.buttons)
+		foreach (GameObject gameObject in buttons)
 		{
 			Widget component = gameObject.GetComponent<Widget>();
 			if (component)
@@ -143,88 +143,88 @@ public class ExtendedScrollList : Widget, WidgetListener
 
 	public void StartDrag(Widget widget, object targetObject)
 	{
-		if (this.m_listener != null)
+		if (m_listener != null)
 		{
-			this.m_listener.StartDrag(widget, targetObject);
+			m_listener.StartDrag(widget, targetObject);
 		}
 	}
 
 	public void CancelDrag(Widget widget, object targetObject)
 	{
-		if (this.m_listener != null)
+		if (m_listener != null)
 		{
-			this.m_listener.CancelDrag(widget, targetObject);
+			m_listener.CancelDrag(widget, targetObject);
 		}
 	}
 
 	public void Drop(Widget widget, Vector3 dropPosition, object targetObject)
 	{
-		if (this.m_listener != null)
+		if (m_listener != null)
 		{
-			this.m_listener.Drop(widget, dropPosition, targetObject);
+			m_listener.Drop(widget, dropPosition, targetObject);
 		}
 	}
 
 	public void AddButton(Widget button)
 	{
-		button.transform.localScale *= this.buttonScale;
+		button.transform.localScale *= buttonScale;
 		button.SetListener(this);
-		this.buttons.Add(button.gameObject);
-		this.PlaceButtons(ExtendedScrollList.Action.Place);
+		buttons.Add(button.gameObject);
+		PlaceButtons(ExtendedScrollList.Action.Place);
 	}
 
 	public void RemoveButton(Widget button)
 	{
 		button.SetListener(null);
-		this.buttons.Remove(button.gameObject);
+		buttons.Remove(button.gameObject);
 		UnityEngine.Object.Destroy(button.gameObject);
-		this.PlaceButtons(ExtendedScrollList.Action.Place);
+		PlaceButtons(ExtendedScrollList.Action.Place);
 	}
 
 	private float ScreenWidth()
 	{
-		if (this.fillScreenWidth)
+		if (fillScreenWidth)
 		{
-			return 20f * (float)Screen.width / (float)Screen.height - this.leftMargin - this.rightMargin;
+			return 20f * (float)Screen.width / (float)Screen.height - leftMargin - rightMargin;
 		}
-		if (this.screenWidth <= 0f)
+		if (screenWidth <= 0f)
 		{
-			float x = this.leftButton.transform.Find("Button").GetComponent<Collider>().bounds.min.x;
-			float x2 = this.rightButton.transform.Find("Button").GetComponent<Collider>().bounds.max.x;
-			this.screenWidth = Mathf.Abs(x - x2);
+			float x = leftButton.transform.Find("Button").GetComponent<Collider>().bounds.min.x;
+			float x2 = rightButton.transform.Find("Button").GetComponent<Collider>().bounds.max.x;
+			screenWidth = Mathf.Abs(x - x2);
 		}
-		return this.screenWidth;
+		return screenWidth;
 	}
 
 	private void Start()
 	{
-		Vector3 point = this.leftButton.transform.Find("Button").GetComponent<Sprite>().Size;
-		this.scrollButtonWidth = Mathf.Abs((this.leftButton.transform.Find("Button").transform.rotation * point).x);
-		if (this.fillScreenWidth)
+		Vector3 point = leftButton.transform.Find("Button").GetComponent<Sprite>().Size;
+		scrollButtonWidth = Mathf.Abs((leftButton.transform.Find("Button").transform.rotation * point).x);
+		if (fillScreenWidth)
 		{
-			float num = (float)this.horizontalCount * this.offset.x * 0.5f;
-			if (num > 10f * (float)Screen.width / (float)Screen.height - this.leftMargin - this.rightMargin)
+			float num = (float)horizontalCount * offset.x * 0.5f;
+			if (num > 10f * (float)Screen.width / (float)Screen.height - leftMargin - rightMargin)
 			{
-				this.marginShiftApplied = true;
+				marginShiftApplied = true;
 				Vector3 localPosition = base.transform.localPosition;
-				localPosition.x += 0.5f * this.leftMargin;
-				localPosition.x -= 0.5f * this.rightMargin;
+				localPosition.x += 0.5f * leftMargin;
+				localPosition.x -= 0.5f * rightMargin;
 				base.transform.localPosition = localPosition;
-				localPosition = this.scrollButtonOffset.transform.localPosition;
-				localPosition.x += 0.5f * this.leftMargin;
-				localPosition.x -= 0.5f * this.rightMargin;
-				this.scrollButtonOffset.transform.localPosition = localPosition;
+				localPosition = scrollButtonOffset.transform.localPosition;
+				localPosition.x += 0.5f * leftMargin;
+				localPosition.x -= 0.5f * rightMargin;
+				scrollButtonOffset.transform.localPosition = localPosition;
 			}
 		}
-		this.scrollAreaWidth = this.ScreenWidth() - 2.5f * this.scrollButtonWidth;
-		float num2 = -0.5f * (float)this.horizontalCount * this.offset.x;
-		float num3 = this.ScreenWidth() * 0.5f;
-		float num4 = -num3 + this.scrollButtonWidth;
-		this.scrollOffset = num2 - num4 - 0.01f;
-		this.SetBorderStates();
-		this.lastScreenWidth = Screen.width;
-		this.lastScreenHeight = Screen.height;
-		this.started = true;
+		scrollAreaWidth = ScreenWidth() - 2.5f * scrollButtonWidth;
+		float num2 = -0.5f * (float)horizontalCount * offset.x;
+		float num3 = ScreenWidth() * 0.5f;
+		float num4 = -num3 + scrollButtonWidth;
+		scrollOffset = num2 - num4 - 0.01f;
+		SetBorderStates();
+		lastScreenWidth = Screen.width;
+		lastScreenHeight = Screen.height;
+		started = true;
 	}
 
 	// The list was laid out for the window size at Start(); re-run that layout
@@ -232,36 +232,36 @@ public class ExtendedScrollList : Widget, WidgetListener
 	// stale margins, scroll limits and button positions.
 	private void OnScreenResized()
 	{
-		if (this.fillScreenWidth)
+		if (fillScreenWidth)
 		{
-			float num = (float)this.horizontalCount * this.offset.x * 0.5f;
-			bool flag = num > 10f * (float)Screen.width / (float)Screen.height - this.leftMargin - this.rightMargin;
-			if (flag != this.marginShiftApplied)
+			float num = (float)horizontalCount * offset.x * 0.5f;
+			bool flag = num > 10f * (float)Screen.width / (float)Screen.height - leftMargin - rightMargin;
+			if (flag != marginShiftApplied)
 			{
-				float num2 = (!flag) ? (-(0.5f * this.leftMargin - 0.5f * this.rightMargin)) : (0.5f * this.leftMargin - 0.5f * this.rightMargin);
+				float num2 = (!flag) ? (-(0.5f * leftMargin - 0.5f * rightMargin)) : (0.5f * leftMargin - 0.5f * rightMargin);
 				Vector3 localPosition = base.transform.localPosition;
 				localPosition.x += num2;
 				base.transform.localPosition = localPosition;
-				localPosition = this.scrollButtonOffset.transform.localPosition;
+				localPosition = scrollButtonOffset.transform.localPosition;
 				localPosition.x += num2;
-				this.scrollButtonOffset.transform.localPosition = localPosition;
-				this.marginShiftApplied = flag;
+				scrollButtonOffset.transform.localPosition = localPosition;
+				marginShiftApplied = flag;
 			}
 		}
-		this.scrollAreaWidth = this.ScreenWidth() - 2.5f * this.scrollButtonWidth;
-		this.scrollTargetSet = false;
-		this.scrollVelocity = 0f;
-		this.onLeftBorder = false;
-		this.onRightBorder = false;
-		this.PlaceButtons(ExtendedScrollList.Action.Place);
-		this.SetBorderStates();
+		scrollAreaWidth = ScreenWidth() - 2.5f * scrollButtonWidth;
+		scrollTargetSet = false;
+		scrollVelocity = 0f;
+		onLeftBorder = false;
+		onRightBorder = false;
+		PlaceButtons(ExtendedScrollList.Action.Place);
+		SetBorderStates();
 	}
 
 	// Two-finger trackpad swipes (either axis) and the mouse wheel scroll the list
 	// while the pointer is over it.
 	private void HandleScrollInput()
 	{
-		if (!this.canScroll || this.dragging || Singleton<InputManager>.Instance.UsesTouchInput)
+		if (!canScroll || dragging || Singleton<InputManager>.Instance.UsesTouchInput)
 		{
 			return;
 		}
@@ -271,18 +271,18 @@ public class ExtendedScrollList : Widget, WidgetListener
 			return;
 		}
 		Camera camera = Singleton<GuiManager>.Instance.FindCamera();
-		if (camera == null || !this.IsPointerOver(camera))
+		if (camera == null || !IsPointerOver(camera))
 		{
 			return;
 		}
 		float num = (Mathf.Abs(scrollDelta.x) <= Mathf.Abs(scrollDelta.y)) ? scrollDelta.y : scrollDelta.x;
-		float num2 = (!TrackpadInput.IsPreciseScroll) ? (num * this.offset.x) : (TrackpadInput.LinesToPixels(num) * 2f * camera.orthographicSize / (float)Screen.height);
-		this.scrollOffset -= num2;
-		this.scrollVelocity = 0f;
-		this.scrollTargetSet = false;
-		this.onLeftBorder = false;
-		this.onRightBorder = false;
-		this.PlaceButtons(ExtendedScrollList.Action.Place);
+		float num2 = (!TrackpadInput.IsPreciseScroll) ? (num * offset.x) : (TrackpadInput.LinesToPixels(num) * 2f * camera.orthographicSize / (float)Screen.height);
+		scrollOffset -= num2;
+		scrollVelocity = 0f;
+		scrollTargetSet = false;
+		onLeftBorder = false;
+		onRightBorder = false;
+		PlaceButtons(ExtendedScrollList.Action.Place);
 		TrackpadInput.ClaimScroll();
 	}
 
@@ -294,129 +294,129 @@ public class ExtendedScrollList : Widget, WidgetListener
 			return hoveredWidget.transform.IsChildOf(base.transform);
 		}
 		Vector3 vector = camera.ScreenToWorldPoint(InputManager.MousePosition);
-		float y = this.buttonPrefab.GetComponent<Sprite>().Size.y;
-		float num = Mathf.Max(this.offset.y, y);
-		float num2 = base.transform.position.y - 0.5f * y + 0.5f * (float)(this.usedRows - 1) * this.offset.y;
-		float num3 = 0.5f * (float)this.usedRows * num;
-		return Mathf.Abs(vector.y - num2) <= num3 && Mathf.Abs(vector.x - base.transform.position.x) <= 0.5f * this.ScreenWidth();
+		float y = buttonPrefab.GetComponent<Sprite>().Size.y;
+		float num = Mathf.Max(offset.y, y);
+		float num2 = base.transform.position.y - 0.5f * y + 0.5f * (float)(usedRows - 1) * offset.y;
+		float num3 = 0.5f * (float)usedRows * num;
+		return Mathf.Abs(vector.y - num2) <= num3 && Mathf.Abs(vector.x - base.transform.position.x) <= 0.5f * ScreenWidth();
 	}
 
 	private void Update()
 	{
-		if (this.started && (this.lastScreenWidth != Screen.width || this.lastScreenHeight != Screen.height))
+		if (started && (lastScreenWidth != Screen.width || lastScreenHeight != Screen.height))
 		{
-			this.lastScreenWidth = Screen.width;
-			this.lastScreenHeight = Screen.height;
-			this.OnScreenResized();
+			lastScreenWidth = Screen.width;
+			lastScreenHeight = Screen.height;
+			OnScreenResized();
 		}
-		this.HandleScrollInput();
-		if (this.scrollTargetSet)
+		HandleScrollInput();
+		if (scrollTargetSet)
 		{
-			float num = Mathf.Abs(this.scrollTargetStart - this.scrollTargetOffset) / (0.5f * this.scrollAreaWidth);
+			float num = Mathf.Abs(scrollTargetStart - scrollTargetOffset) / (0.5f * scrollAreaWidth);
 			if (num < 0.1f)
 			{
 				num = 0.1f;
 			}
-			float num2 = Mathf.Pow(4f * (Time.time - this.scrollTargetSetTime) / num, 1f);
+			float num2 = Mathf.Pow(4f * (Time.time - scrollTargetSetTime) / num, 1f);
 			if (num2 > 1f)
 			{
 				num2 = 1f;
-				this.scrollTargetSet = false;
+				scrollTargetSet = false;
 			}
-			this.scrollOffset = Mathf.Lerp(this.scrollTargetStart, this.scrollTargetOffset, num2);
-			this.PlaceButtons(ExtendedScrollList.Action.Place);
+			scrollOffset = Mathf.Lerp(scrollTargetStart, scrollTargetOffset, num2);
+			PlaceButtons(ExtendedScrollList.Action.Place);
 		}
-		if (this.dragging)
+		if (dragging)
 		{
 			Vector3 b = Singleton<GuiManager>.Instance.FindCamera().ScreenToWorldPoint(GuiManager.GetPointer().position);
-			if (this.dragDirectionDetected && this.dragLocked)
+			if (dragDirectionDetected && dragLocked)
 			{
-				float num3 = this.dragStart.x - b.x;
+				float num3 = dragStart.x - b.x;
 				if (num3 != 0f)
 				{
-					this.onLeftBorder = false;
-					this.onRightBorder = false;
+					onLeftBorder = false;
+					onRightBorder = false;
 				}
-				this.scrollOffset = this.scrollOffsetAtDragStart + num3;
-				while (this.scrollHistory.Count > 0)
+				scrollOffset = scrollOffsetAtDragStart + num3;
+				while (scrollHistory.Count > 0)
 				{
-					ScrollInfo scrollInfo = this.scrollHistory.Peek();
+					ScrollInfo scrollInfo = scrollHistory.Peek();
 					if (scrollInfo.time >= Time.time - 0.1f)
 					{
 						float num4 = Time.time - scrollInfo.time;
 						if (num4 > 0f)
 						{
-							this.scrollVelocity = (this.scrollOffset - scrollInfo.offset) / num4;
+							scrollVelocity = (scrollOffset - scrollInfo.offset) / num4;
 						}
 						break;
 					}
-					this.scrollHistory.Dequeue();
+					scrollHistory.Dequeue();
 				}
-				this.scrollHistory.Enqueue(new ScrollInfo(Time.time, this.scrollOffset));
-				this.PlaceButtons(ExtendedScrollList.Action.Place);
+				scrollHistory.Enqueue(new ScrollInfo(Time.time, scrollOffset));
+				PlaceButtons(ExtendedScrollList.Action.Place);
 			}
-			if (!this.dragDirectionDetected && Vector3.Distance(this.dragStart, b) > 0.5f)
+			if (!dragDirectionDetected && Vector3.Distance(dragStart, b) > 0.5f)
 			{
-				this.dragDirectionDetected = true;
-				bool flag = Mathf.Abs(this.dragStart.x - b.x) < 2.5f * (b.y - this.dragStart.y);
+				dragDirectionDetected = true;
+				bool flag = Mathf.Abs(dragStart.x - b.x) < 2.5f * (b.y - dragStart.y);
 				if (flag)
 				{
-					this.dragging = false;
+					dragging = false;
 				}
 				else
 				{
-					this.dragLocked = true;
+					dragLocked = true;
 				}
 			}
-			if (GuiManager.GetPointer().up || (this.dragDirectionDetected && !this.dragLocked))
+			if (GuiManager.GetPointer().up || (dragDirectionDetected && !dragLocked))
 			{
-				this.dragging = false;
+				dragging = false;
 			}
 		}
-		else if (Mathf.Abs(this.scrollVelocity) > 0.01f)
+		else if (Mathf.Abs(scrollVelocity) > 0.01f)
 		{
-			float num5 = Time.deltaTime * this.scrollVelocity;
+			float num5 = Time.deltaTime * scrollVelocity;
 			if (num5 != 0f)
 			{
-				this.onLeftBorder = false;
-				this.onRightBorder = false;
+				onLeftBorder = false;
+				onRightBorder = false;
 			}
-			this.scrollOffset += num5;
-			this.scrollVelocity *= Mathf.Pow(0.9f, Time.deltaTime / 0.0166666675f);
-			this.PlaceButtons(ExtendedScrollList.Action.Place);
+			scrollOffset += num5;
+			scrollVelocity *= Mathf.Pow(0.9f, Time.deltaTime / 0.0166666675f);
+			PlaceButtons(ExtendedScrollList.Action.Place);
 		}
-		this.SetBorderStates();
-		if (this.updatePlacement)
+		SetBorderStates();
+		if (updatePlacement)
 		{
-			this.PlaceButtons(ExtendedScrollList.Action.Place);
-			this.updatePlacement = false;
+			PlaceButtons(ExtendedScrollList.Action.Place);
+			updatePlacement = false;
 		}
 	}
 
 	public void Clear()
 	{
-		foreach (GameObject obj in this.buttons)
+		foreach (GameObject obj in buttons)
 		{
 			UnityEngine.Object.Destroy(obj);
 		}
-		this.buttons.Clear();
+		buttons.Clear();
 	}
 
 	private void OnDrawGizmos()
 	{
-		if (this.buttonPrefab)
+		if (buttonPrefab)
 		{
-			this.PlaceButtons(ExtendedScrollList.Action.DrawGizmos);
+			PlaceButtons(ExtendedScrollList.Action.DrawGizmos);
 		}
-		if (!Application.isPlaying && this.fillScreenWidth)
+		if (!Application.isPlaying && fillScreenWidth)
 		{
 			float y = 1f;
-			if (this.leftButton)
+			if (leftButton)
 			{
-				y = this.leftButton.transform.Find("Button").GetComponent<Collider>().bounds.size.y;
+				y = leftButton.transform.Find("Button").GetComponent<Collider>().bounds.size.y;
 			}
-			float num = -13.333333f + this.leftMargin;
-			float num2 = 13.333333f + this.rightMargin;
+			float num = -13.333333f + leftMargin;
+			float num2 = 13.333333f + rightMargin;
 			Vector3 position = base.transform.position;
 			position.x = 0.5f * (num + num2);
 			Gizmos.DrawWireCube(position, new Vector3(num2 - num, y, 0f));
@@ -425,84 +425,84 @@ public class ExtendedScrollList : Widget, WidgetListener
 
 	private void SetBorderStates()
 	{
-		float num = -0.5f * (float)this.horizontalCount * this.offset.x;
-		float num2 = this.ScreenWidth() * 0.5f;
+		float num = -0.5f * (float)horizontalCount * offset.x;
+		float num2 = ScreenWidth() * 0.5f;
 		if (num > -num2)
 		{
-			if (this.leftButton.activeInHierarchy || this.rightButton.activeInHierarchy)
+			if (leftButton.activeInHierarchy || rightButton.activeInHierarchy)
 			{
-				if (this.scrollOffset != 0f || this.scrollVelocity != 0f)
+				if (scrollOffset != 0f || scrollVelocity != 0f)
 				{
-					this.scrollOffset = 0f;
-					this.scrollVelocity = 0f;
-					this.PlaceButtons(ExtendedScrollList.Action.Place);
+					scrollOffset = 0f;
+					scrollVelocity = 0f;
+					PlaceButtons(ExtendedScrollList.Action.Place);
 				}
-				this.leftButton.SetActive(false);
-				this.rightButton.SetActive(false);
-				this.canScroll = false;
+				leftButton.SetActive(false);
+				rightButton.SetActive(false);
+				canScroll = false;
 			}
 		}
-		else if (!this.leftButton.activeInHierarchy || !this.rightButton.activeInHierarchy)
+		else if (!leftButton.activeInHierarchy || !rightButton.activeInHierarchy)
 		{
-			this.leftButton.SetActive(true);
-			this.EnableScrollButtonLeft(true);
-			this.rightButton.SetActive(true);
-			this.EnableScrollButtonRight(true);
-			this.canScroll = true;
+			leftButton.SetActive(true);
+			EnableScrollButtonLeft(true);
+			rightButton.SetActive(true);
+			EnableScrollButtonRight(true);
+			canScroll = true;
 		}
-		if (this.canScroll)
+		if (canScroll)
 		{
-			float num3 = num - this.scrollOffset;
-			float num4 = -num2 + this.scrollButtonWidth;
+			float num3 = num - scrollOffset;
+			float num4 = -num2 + scrollButtonWidth;
 			if (num3 - num4 > 0.001f)
 			{
-				this.scrollOffset = num - num4;
-				this.scrollVelocity = 0f;
-				this.EnableScrollButtonLeft(false);
-				this.onLeftBorder = true;
-				this.PlaceButtons(ExtendedScrollList.Action.Place);
+				scrollOffset = num - num4;
+				scrollVelocity = 0f;
+				EnableScrollButtonLeft(false);
+				onLeftBorder = true;
+				PlaceButtons(ExtendedScrollList.Action.Place);
 			}
-			else if (!this.onLeftBorder)
+			else if (!onLeftBorder)
 			{
-				this.EnableScrollButtonLeft(true);
+				EnableScrollButtonLeft(true);
 			}
 			float num5 = -num;
-			float num6 = num5 - this.scrollOffset;
-			float num7 = num2 - this.scrollButtonWidth;
+			float num6 = num5 - scrollOffset;
+			float num7 = num2 - scrollButtonWidth;
 			if (num6 - num7 < -0.001f)
 			{
-				this.scrollOffset = num5 - num7;
-				this.scrollVelocity = 0f;
-				this.EnableScrollButtonRight(false);
-				this.onRightBorder = true;
-				this.PlaceButtons(ExtendedScrollList.Action.Place);
+				scrollOffset = num5 - num7;
+				scrollVelocity = 0f;
+				EnableScrollButtonRight(false);
+				onRightBorder = true;
+				PlaceButtons(ExtendedScrollList.Action.Place);
 			}
-			else if (!this.onRightBorder)
+			else if (!onRightBorder)
 			{
-				this.EnableScrollButtonRight(true);
+				EnableScrollButtonRight(true);
 			}
 		}
 		else
 		{
-			this.scrollOffset = 0f;
+			scrollOffset = 0f;
 		}
 	}
 
 	private void EnableScrollButtonLeft(bool enable)
 	{
-		if (this.isLeftEnabled != enable)
+		if (isLeftEnabled != enable)
 		{
-			this.isLeftEnabled = enable;
-			this.EnableRendererRecursively(this.leftButton, enable);
+			isLeftEnabled = enable;
+			EnableRendererRecursively(leftButton, enable);
 		}
 	}
 
 	private void EnableScrollButtonRight(bool enable)
 	{
-		if (this.isRightEnabled != enable)
+		if (isRightEnabled != enable)
 		{
-			this.isRightEnabled = enable;
-			this.EnableRendererRecursively(this.rightButton, enable);
+			isRightEnabled = enable;
+			EnableRendererRecursively(rightButton, enable);
 		}
 	}
 
@@ -520,80 +520,80 @@ public class ExtendedScrollList : Widget, WidgetListener
 		}
 		for (int i = 0; i < obj.transform.childCount; i++)
 		{
-			this.EnableRendererRecursively(obj.transform.GetChild(i).gameObject, enable);
+			EnableRendererRecursively(obj.transform.GetChild(i).gameObject, enable);
 		}
 	}
 
 	private void PlaceScrollButtons()
 	{
-		Vector3 localPosition = this.scrollButtonOffset.transform.localPosition;
-		if (this.usedRows > 1)
+		Vector3 localPosition = scrollButtonOffset.transform.localPosition;
+		if (usedRows > 1)
 		{
-			localPosition.y = 0.5f * (float)(this.usedRows - 1) * this.offset.y;
+			localPosition.y = 0.5f * (float)(usedRows - 1) * offset.y;
 		}
 		else
 		{
 			localPosition.y = 0f;
 		}
-		float num = this.ScreenWidth() * 0.5f;
-		Vector3 localPosition2 = this.leftButton.transform.localPosition;
-		localPosition2.x = -num + this.scrollButtonWidth * 0.5f;
-		this.leftButton.transform.localPosition = localPosition2;
-		localPosition2 = this.rightButton.transform.localPosition;
-		localPosition2.x = num - this.scrollButtonWidth * 0.5f;
-		this.rightButton.transform.localPosition = localPosition2;
-		this.scrollButtonOffset.transform.localPosition = localPosition;
+		float num = ScreenWidth() * 0.5f;
+		Vector3 localPosition2 = leftButton.transform.localPosition;
+		localPosition2.x = -num + scrollButtonWidth * 0.5f;
+		leftButton.transform.localPosition = localPosition2;
+		localPosition2 = rightButton.transform.localPosition;
+		localPosition2.x = num - scrollButtonWidth * 0.5f;
+		rightButton.transform.localPosition = localPosition2;
+		scrollButtonOffset.transform.localPosition = localPosition;
 	}
 
 	private void PlaceButtons(Action action)
 	{
 		if (action == ExtendedScrollList.Action.Place)
 		{
-			this.horizontalCount = this.buttons.Count;
-			this.scrollAreaWidth = this.ScreenWidth() - 2.5f * this.scrollButtonWidth;
-			int num = (int)this.scrollAreaWidth / (int)this.offset.x - 3;
-			if (this.horizontalCount > num)
+			horizontalCount = buttons.Count;
+			scrollAreaWidth = ScreenWidth() - 2.5f * scrollButtonWidth;
+			int num = (int)scrollAreaWidth / (int)offset.x - 3;
+			if (horizontalCount > num)
 			{
-				this.usedRows = this.maxRows;
-				this.horizontalCount = this.horizontalCount / this.usedRows + ((this.horizontalCount % this.usedRows != 0) ? 1 : 0);
+				usedRows = maxRows;
+				horizontalCount = horizontalCount / usedRows + ((horizontalCount % usedRows != 0) ? 1 : 0);
 			}
 			else
 			{
-				this.usedRows = 1;
+				usedRows = 1;
 			}
-			this.PlaceScrollButtons();
+			PlaceScrollButtons();
 		}
 		int num2 = 0;
 		int num3 = 0;
 		Vector3 position = base.transform.position;
-		position.x -= 0.5f * ((float)(this.horizontalCount - 1) * this.offset.x) + this.scrollOffset;
-		position.y -= 0.5f * this.buttonPrefab.GetComponent<Sprite>().Size.y;
-		position.y += (float)(this.usedRows - 1) * this.offset.y;
+		position.x -= 0.5f * ((float)(horizontalCount - 1) * offset.x) + scrollOffset;
+		position.y -= 0.5f * buttonPrefab.GetComponent<Sprite>().Size.y;
+		position.y += (float)(usedRows - 1) * offset.y;
 		Vector3 vector = position;
-		int num4 = this.count;
+		int num4 = count;
 		if (action == ExtendedScrollList.Action.Place)
 		{
-			num4 = this.buttons.Count;
+			num4 = buttons.Count;
 		}
 		for (int i = 0; i < num4; i++)
 		{
 			if (action == ExtendedScrollList.Action.Place)
 			{
-				this.buttons[i].transform.position = vector;
+				buttons[i].transform.position = vector;
 			}
 			else
 			{
-				Gizmos.DrawWireCube(vector, this.buttonPrefab.GetComponent<Sprite>().Size);
+				Gizmos.DrawWireCube(vector, buttonPrefab.GetComponent<Sprite>().Size);
 			}
-			vector.x += this.offset.x;
+			vector.x += offset.x;
 			num2++;
-			if (num2 >= this.horizontalCount)
+			if (num2 >= horizontalCount)
 			{
 				num2 = 0;
 				vector.x = position.x;
-				vector.y -= this.offset.y;
+				vector.y -= offset.y;
 				num3++;
-				if (num3 >= this.usedRows)
+				if (num3 >= usedRows)
 				{
 					vector = new Vector3(100000f, 0f, 0f);
 				}
@@ -603,11 +603,11 @@ public class ExtendedScrollList : Widget, WidgetListener
 
 	private void OnEnable()
 	{
-		this.ScreenWidth();
-		this.isLeftEnabled = (this.isRightEnabled = true);
-		this.EnableScrollButtonLeft(false);
-		this.EnableScrollButtonRight(false);
-		this.SetBorderStates();
+		ScreenWidth();
+		isLeftEnabled = (isRightEnabled = true);
+		EnableScrollButtonLeft(false);
+		EnableScrollButtonRight(false);
+		SetBorderStates();
 	}
 
 	public GameObject leftButton;

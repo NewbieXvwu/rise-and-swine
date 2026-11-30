@@ -4,46 +4,46 @@ public class RopeVisualization : MonoBehaviour
 {
 	private void Awake()
 	{
-		this.lr = base.gameObject.AddComponent<LineRenderer>();
+		lr = base.gameObject.AddComponent<LineRenderer>();
 	}
 
 	public void Start()
 	{
-		this.lr.material = this.m_stringMaterial;
-		this.lr.positionCount = 2;
-		this.lr.startWidth = 0.05f;
-		this.lr.endWidth = 0.05f;
-		this.lr.startColor = Color.black;
-		this.lr.endColor = Color.black;
+		lr.material = m_stringMaterial;
+		lr.positionCount = 2;
+		lr.startWidth = 0.05f;
+		lr.endWidth = 0.05f;
+		lr.startColor = Color.black;
+		lr.endColor = Color.black;
 	}
 
 	private void OnDisable()
 	{
-		if (this.lr)
+		if (lr)
 		{
-			this.lr.enabled = false;
+			lr.enabled = false;
 		}
 	}
 
 	private void OnEnable()
 	{
-		if (this.lr)
+		if (lr)
 		{
-			this.lr.enabled = true;
+			lr.enabled = true;
 		}
 	}
 
 	private void OnDestroy()
 	{
-		UnityEngine.Object.Destroy(this.lr);
+		UnityEngine.Object.Destroy(lr);
 	}
 
 	public void LateUpdate()
 	{
-		Vector3 position = base.transform.TransformPoint(this.m_pos1Anchor);
-		Vector3 position2 = this.m_pos2Transform.TransformPoint(this.m_pos2Anchor);
-		this.lr.SetPosition(0, position);
-		this.lr.SetPosition(1, position2);
+		Vector3 position = base.transform.TransformPoint(m_pos1Anchor);
+		Vector3 position2 = m_pos2Transform.TransformPoint(m_pos2Anchor);
+		lr.SetPosition(0, position);
+		lr.SetPosition(1, position2);
 	}
 
 	public Material m_stringMaterial;

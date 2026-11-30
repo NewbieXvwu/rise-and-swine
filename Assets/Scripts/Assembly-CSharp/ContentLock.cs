@@ -8,7 +8,7 @@ public class ContentLock : MonoBehaviour
 		int index = component.Index;
 		if (LevelInfo.IsContentLimited(index, 0) || forceLimit)
 		{
-			this.OverrideButtonAction();
+			OverrideButtonAction();
 		}
 		else
 		{

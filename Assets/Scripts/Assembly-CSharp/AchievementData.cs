@@ -12,11 +12,11 @@ public class AchievementData : Singleton<AchievementData>
 	{
 		get
 		{
-			return this.m_fileName;
+			return m_fileName;
 		}
 		set
 		{
-			this.m_fileName = value;
+			m_fileName = value;
 		}
 	}
 
@@ -24,13 +24,13 @@ public class AchievementData : Singleton<AchievementData>
 	{
 		if (paused)
 		{
-			this.Save();
+			Save();
 		}
 	}
 
 	private void OnApplicationQuit()
 	{
-		this.Save();
+		Save();
 	}
 
 	public void Save()
@@ -45,7 +45,7 @@ public class AchievementData : Singleton<AchievementData>
 		XmlWriter xmlWriter = XmlWriter.Create(memoryStream, xmlWriterSettings);
 		xmlWriter.WriteStartDocument();
 		xmlWriter.WriteStartElement("data");
-		foreach (KeyValuePair<string, AchievementDataHolder> keyValuePair in this.m_achievementData)
+		foreach (KeyValuePair<string, AchievementDataHolder> keyValuePair in m_achievementData)
 		{
 			xmlWriter.WriteStartElement("Achievement");
 			xmlWriter.WriteAttributeString("id", keyValuePair.Key);
@@ -58,17 +58,17 @@ public class AchievementData : Singleton<AchievementData>
 		xmlWriter.WriteEndDocument();
 		xmlWriter.Close();
 		byte[] array = memoryStream.ToArray();
-		if (!this.m_useEncryption)
+		if (!m_useEncryption)
 		{
-			FileStream fileStream = new FileStream(this.m_fileName, FileMode.Create);
+			FileStream fileStream = new FileStream(m_fileName, FileMode.Create);
 			fileStream.Write(array, 0, array.Length);
 			fileStream.Close();
 		}
 		else
 		{
-			byte[] array2 = this.m_crypto.Encrypt(array);
+			byte[] array2 = m_crypto.Encrypt(array);
 			byte[] array3 = CryptoUtility.ComputeHash(array2);
-			FileStream fileStream2 = new FileStream(this.m_fileName, FileMode.Create);
+			FileStream fileStream2 = new FileStream(m_fileName, FileMode.Create);
 			fileStream2.Write(array3, 0, array3.Length);
 			fileStream2.Write(array2, 0, array2.Length);
 			fileStream2.Close();
@@ -77,24 +77,24 @@ public class AchievementData : Singleton<AchievementData>
 
 	public bool Load()
 	{
-		if (!File.Exists(this.m_fileName))
+		if (!File.Exists(m_fileName))
 		{
 			return false;
 		}
 		try
 		{
-			FileStream fileStream = new FileStream(this.m_fileName, FileMode.Open);
+			FileStream fileStream = new FileStream(m_fileName, FileMode.Open);
 			byte[] array = new byte[fileStream.Length];
 			fileStream.Read(array, 0, array.Length);
 			fileStream.Close();
 			byte[] buffer;
-			if (this.m_useEncryption)
+			if (m_useEncryption)
 			{
 				if (array.Length < 20)
 				{
 					throw new IOException("Corrupted data file: could not read hash");
 				}
-				byte[] array2 = this.m_crypto.ComputeHash(array, 20, array.Length - 20);
+				byte[] array2 = m_crypto.ComputeHash(array, 20, array.Length - 20);
 				for (int i = 0; i < 20; i++)
 				{
 					if (array2[i] != array[i])
@@ -102,14 +102,14 @@ public class AchievementData : Singleton<AchievementData>
 						throw new IOException("Corrupted data file");
 					}
 				}
-				buffer = this.m_crypto.Decrypt(array, 20);
+				buffer = m_crypto.Decrypt(array, 20);
 			}
 			else
 			{
 				buffer = array;
 			}
 			MemoryStream stream = new MemoryStream(buffer);
-			this.LoadXml(stream);
+			LoadXml(stream);
 			return true;
 		}
 		catch
@@ -121,7 +121,7 @@ public class AchievementData : Singleton<AchievementData>
 	private void LoadXml(Stream stream)
 	{
 		XDocument xdocument = XDocument.Load(stream);
-		this.m_achievementData.Clear();
+		m_achievementData.Clear();
 		foreach (XElement xelement in xdocument.Element("data").Elements("Achievement"))
 		{
 			XAttribute xattribute = xelement.Attribute("id");
@@ -153,21 +153,21 @@ public class AchievementData : Singleton<AchievementData>
 			{
 				adh.synced = false;
 			}
-			this.SetAchievement(xattribute.Value, adh);
+			SetAchievement(xattribute.Value, adh);
 		}
 	}
 
 	public void SetAchievement(string id, AchievementDataHolder adh)
 	{
-		this.m_achievementData[id] = adh;
-		this.Save();
+		m_achievementData[id] = adh;
+		Save();
 	}
 
 	public AchievementDataHolder GetAchievement(string id)
 	{
-		if (this.m_achievementData.ContainsKey(id))
+		if (m_achievementData.ContainsKey(id))
 		{
-			return this.m_achievementData[id];
+			return m_achievementData[id];
 		}
 		return default(AchievementDataHolder);
 	}
@@ -176,7 +176,7 @@ public class AchievementData : Singleton<AchievementData>
 	{
 		get
 		{
-			return this.m_achievementLimits;
+			return m_achievementLimits;
 		}
 	}
 
@@ -185,7 +185,7 @@ public class AchievementData : Singleton<AchievementData>
 		get
 		{
 			Dictionary<string, double> dictionary = new Dictionary<string, double>();
-			foreach (KeyValuePair<string, AchievementDataHolder> pair in this.m_achievementData)
+			foreach (KeyValuePair<string, AchievementDataHolder> pair in m_achievementData)
 			{
 				dictionary.Add(pair.Key, pair.Value.progress);
 			}
@@ -195,21 +195,21 @@ public class AchievementData : Singleton<AchievementData>
 
 	private void InitializeAchievementLimits()
 	{
-		foreach (AchievementDescriptor achievementDescriptor in this.m_achievementList)
+		foreach (AchievementDescriptor achievementDescriptor in m_achievementList)
 		{
-			this.m_achievementLimits.Add(achievementDescriptor.id, achievementDescriptor);
+			m_achievementLimits.Add(achievementDescriptor.id, achievementDescriptor);
 		}
-		this.m_limitsInitialized = true;
+		m_limitsInitialized = true;
 	}
 
 	public int GetAchievementLimit(string id)
 	{
-		if (!this.m_limitsInitialized)
+		if (!m_limitsInitialized)
 		{
-			this.InitializeAchievementLimits();
+			InitializeAchievementLimits();
 		}
 		AchievementDescriptor achievementDescriptor;
-		if (this.m_achievementLimits.TryGetValue(id, out achievementDescriptor))
+		if (m_achievementLimits.TryGetValue(id, out achievementDescriptor))
 		{
 			return (int)achievementDescriptor.limit;
 		}
@@ -219,22 +219,22 @@ public class AchievementData : Singleton<AchievementData>
 	private void Awake()
 	{
 		base.SetAsPersistant();
-		this.m_fileName = WPFPrefs.PersistentDataPath + "/Achievements.xml";
-		this.m_useEncryption = true;
-		this.m_crypto = new CryptoUtility("fHHg5#%3RRfnJi78&%lP?65");
-		this.InitializeAchievementLimits();
-		bool flag = !this.Load();
+		m_fileName = WPFPrefs.PersistentDataPath + "/Achievements.xml";
+		m_useEncryption = true;
+		m_crypto = new CryptoUtility("fHHg5#%3RRfnJi78&%lP?65");
+		InitializeAchievementLimits();
+		bool flag = !Load();
 		if (flag)
 		{
-			foreach (KeyValuePair<string, AchievementDescriptor> keyValuePair in this.m_achievementLimits)
+			foreach (KeyValuePair<string, AchievementDescriptor> keyValuePair in m_achievementLimits)
 			{
 				AchievementDataHolder value;
 				value.progress = 0.0;
 				value.completed = false;
 				value.synced = false;
-				this.m_achievementData.Add(keyValuePair.Key, value);
+				m_achievementData.Add(keyValuePair.Key, value);
 			}
-			this.Save();
+			Save();
 		}
 	}
 

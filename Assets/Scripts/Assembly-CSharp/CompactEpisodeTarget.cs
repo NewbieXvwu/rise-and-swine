@@ -4,15 +4,15 @@ public class CompactEpisodeTarget : Widget
 {
 	protected override void OnActivate()
 	{
-		if (this.episodeSelector != null)
+		if (episodeSelector != null)
 		{
-			this.episodeSelector.MoveToTargetIndex(this.elementIndex, this.isSandboxSelection);
+			episodeSelector.MoveToTargetIndex(elementIndex, isSandboxSelection);
 		}
 	}
 
 	public void SetAsLastTarget()
 	{
-		UserSettings.SetInt(CompactEpisodeSelector.CurrentSandboxEpisodeKey, this.elementIndex);
+		UserSettings.SetInt(CompactEpisodeSelector.CurrentSandboxEpisodeKey, elementIndex);
 	}
 
 	[SerializeField]

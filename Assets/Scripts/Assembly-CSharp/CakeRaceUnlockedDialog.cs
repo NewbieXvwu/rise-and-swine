@@ -3,8 +3,8 @@
 	protected override void Awake()
 	{
 		base.Awake();
-		base.onClose += this.HandleClosed;
-		this.m_try = false;
+		base.onClose += HandleClosed;
+		m_try = false;
 		ResourceBar.Instance.ShowItem(ResourceBar.Item.PlayerProgress, true, false);
 	}
 
@@ -22,24 +22,24 @@
 
 	private void OnDestroy()
 	{
-		base.onClose -= this.HandleClosed;
+		base.onClose -= HandleClosed;
 	}
 
 	public void TryNow()
 	{
-		this.m_try = true;
-		this.Close();
+		m_try = true;
+		Close();
 	}
 
 	public new void Close()
 	{
-		if (this.m_try)
+		if (m_try)
 		{
-			this.ForceCakeRace();
+			ForceCakeRace();
 		}
 		else
 		{
-			this.UnlockCakeRace();
+			UnlockCakeRace();
 		}
 		base.Close();
 	}

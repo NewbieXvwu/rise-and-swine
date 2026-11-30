@@ -5,39 +5,39 @@ public class MenuContraptionManager : MonoBehaviour
 {
 	private void Start()
 	{
-		this.m_camera = GameObject.FindWithTag("MainCamera").GetComponent<Camera>();
-		this.m_defaultCameraPosition = this.m_camera.transform.position;
-		this.m_zoomOutPosition = this.m_defaultCameraPosition;
+		m_camera = GameObject.FindWithTag("MainCamera").GetComponent<Camera>();
+		m_defaultCameraPosition = m_camera.transform.position;
+		m_zoomOutPosition = m_defaultCameraPosition;
 		Object[] array = Resources.LoadAll("MenuContraptions");
 		foreach (Object @object in array)
 		{
-			this.m_contraptionAssets.Add(@object as TextAsset);
+			m_contraptionAssets.Add(@object as TextAsset);
 		}
-		this.ShuffleContraptions();
-		this.CreateContraption();
+		ShuffleContraptions();
+		CreateContraption();
 	}
 
 	private void SetState(State state)
 	{
-		this.m_state = state;
-		this.m_timer = 0f;
+		m_state = state;
+		m_timer = 0f;
 		if (state == MenuContraptionManager.State.Returning)
 		{
-			this.m_cameraStartPosition = this.m_camera.transform.position;
-			this.m_cameraStartSize = this.m_camera.orthographicSize;
-			this.m_zoomOutPosition = this.m_defaultCameraPosition;
+			m_cameraStartPosition = m_camera.transform.position;
+			m_cameraStartSize = m_camera.orthographicSize;
+			m_zoomOutPosition = m_defaultCameraPosition;
 		}
 		if (state == MenuContraptionManager.State.Default)
 		{
-			this.m_cameraTarget = null;
+			m_cameraTarget = null;
 		}
 	}
 
 	private Vector3 CameraTargetPosition()
 	{
-		float z = this.m_camera.transform.position.z;
-		float num = this.m_cameraTarget.transform.position.x;
-		float num2 = this.m_cameraTarget.transform.position.y;
+		float z = m_camera.transform.position.z;
+		float num = m_cameraTarget.transform.position.x;
+		float num2 = m_cameraTarget.transform.position.y;
 		num = Mathf.Clamp(num, -100f, 100f);
 		num2 = Mathf.Clamp(num2, -10f, 50f);
 		return new Vector3(num, num2, z);
@@ -45,145 +45,145 @@ public class MenuContraptionManager : MonoBehaviour
 
 	private void Update()
 	{
-		if (this.m_contraptionAssets.Count == 0)
+		if (m_contraptionAssets.Count == 0)
 		{
 			return;
 		}
-		this.m_timer += Time.deltaTime;
-		this.m_resourceUnloadTimer += Time.deltaTime;
-		if (this.m_resourceUnloadTimer > 600f)
+		m_timer += Time.deltaTime;
+		m_resourceUnloadTimer += Time.deltaTime;
+		if (m_resourceUnloadTimer > 600f)
 		{
-			this.m_resourceUnloadTimer = 0f;
+			m_resourceUnloadTimer = 0f;
 			Resources.UnloadUnusedAssets();
 		}
 		float num = 0.666f;
 		float num2 = 8f;
-		if (this.m_state == MenuContraptionManager.State.Default)
+		if (m_state == MenuContraptionManager.State.Default)
 		{
-			if (this.m_cameraTarget)
+			if (m_cameraTarget)
 			{
-				this.SetState(MenuContraptionManager.State.Zooming);
+				SetState(MenuContraptionManager.State.Zooming);
 			}
 			else
 			{
-				this.CreateContraption();
+				CreateContraption();
 			}
 		}
-		else if (this.m_state == MenuContraptionManager.State.Zooming)
+		else if (m_state == MenuContraptionManager.State.Zooming)
 		{
 			float num3 = 4f;
-			float t = MathsUtil.EaseInOutQuad(this.m_timer, 0f, 1f, num3);
-			Vector3 vector = this.CameraTargetPosition();
-			vector = num * vector + (1f - num) * this.m_defaultCameraPosition;
-			this.m_camera.transform.position = Vector3.Slerp(this.m_zoomOutPosition, vector, t);
-			this.m_camera.orthographicSize = Mathf.Lerp(15f, num2, t);
-			if (this.m_timer > num3)
+			float t = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, num3);
+			Vector3 vector = CameraTargetPosition();
+			vector = num * vector + (1f - num) * m_defaultCameraPosition;
+			m_camera.transform.position = Vector3.Slerp(m_zoomOutPosition, vector, t);
+			m_camera.orthographicSize = Mathf.Lerp(15f, num2, t);
+			if (m_timer > num3)
 			{
-				this.SetState(MenuContraptionManager.State.Following);
+				SetState(MenuContraptionManager.State.Following);
 			}
 		}
-		else if (this.m_state == MenuContraptionManager.State.ReturnToZoom)
+		else if (m_state == MenuContraptionManager.State.ReturnToZoom)
 		{
-			this.m_returnTimer += Time.deltaTime;
+			m_returnTimer += Time.deltaTime;
 			float num4 = 5f;
-			float t2 = MathsUtil.EaseInOutQuad(this.m_timer, 0f, 1f, num4);
-			Vector3 vector2 = this.CameraTargetPosition();
-			vector2 = num * vector2 + (1f - num) * this.m_defaultCameraPosition;
-			Vector3 vector3 = Vector3.Slerp(this.m_zoomOutPosition, vector2, t2);
+			float t2 = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, num4);
+			Vector3 vector2 = CameraTargetPosition();
+			vector2 = num * vector2 + (1f - num) * m_defaultCameraPosition;
+			Vector3 vector3 = Vector3.Slerp(m_zoomOutPosition, vector2, t2);
 			Vector3 a = vector3;
 			float num5 = 1f;
-			if (this.m_returnTimer < 4f)
+			if (m_returnTimer < 4f)
 			{
-				float t3 = MathsUtil.EaseInOutQuad(this.m_returnTimer, 0f, 1f, 4f);
-				a = Vector3.Slerp(this.m_cameraStartPosition, this.m_zoomOutPosition, t3);
-				num5 = MathsUtil.EaseInOutQuad(Mathf.Clamp(this.m_timer, 0f, 1f), 0f, 1f, 1f);
+				float t3 = MathsUtil.EaseInOutQuad(m_returnTimer, 0f, 1f, 4f);
+				a = Vector3.Slerp(m_cameraStartPosition, m_zoomOutPosition, t3);
+				num5 = MathsUtil.EaseInOutQuad(Mathf.Clamp(m_timer, 0f, 1f), 0f, 1f, 1f);
 			}
-			this.m_camera.orthographicSize = Mathf.Lerp(15f, num2, t2);
-			this.m_camera.transform.position = num5 * vector3 + (1f - num5) * a;
-			if (this.m_timer > num4)
+			m_camera.orthographicSize = Mathf.Lerp(15f, num2, t2);
+			m_camera.transform.position = num5 * vector3 + (1f - num5) * a;
+			if (m_timer > num4)
 			{
-				this.SetState(MenuContraptionManager.State.Following);
+				SetState(MenuContraptionManager.State.Following);
 			}
 		}
-		else if (this.m_state == MenuContraptionManager.State.Following)
+		else if (m_state == MenuContraptionManager.State.Following)
 		{
-			if (!this.m_cameraTarget)
+			if (!m_cameraTarget)
 			{
-				this.SetState(MenuContraptionManager.State.Returning);
+				SetState(MenuContraptionManager.State.Returning);
 				return;
 			}
-			Vector3 vector4 = this.CameraTargetPosition();
-			vector4 = num * vector4 + (1f - num) * this.m_defaultCameraPosition;
-			this.m_camera.transform.position = vector4;
-			this.m_camera.orthographicSize = num2;
-			Vector3 position = this.m_cameraTarget.transform.position;
-			Vector3 position2 = this.m_camera.transform.position;
-			Vector2 vector5 = new Vector2(this.m_camera.orthographicSize * (float)Screen.width / (float)Screen.height, this.m_camera.orthographicSize);
+			Vector3 vector4 = CameraTargetPosition();
+			vector4 = num * vector4 + (1f - num) * m_defaultCameraPosition;
+			m_camera.transform.position = vector4;
+			m_camera.orthographicSize = num2;
+			Vector3 position = m_cameraTarget.transform.position;
+			Vector3 position2 = m_camera.transform.position;
+			Vector2 vector5 = new Vector2(m_camera.orthographicSize * (float)Screen.width / (float)Screen.height, m_camera.orthographicSize);
 			float num6 = -5f + -15f * (float)Screen.width / (float)Screen.height;
 			if (position.x > position2.x + vector5.x - 5f || position.x < num6 - 10f || position.y > position2.y + vector5.y - 5f || position.y < -15f)
 			{
-				this.m_contraptionController.StartRemoveTimer(4f);
-				this.SetState(MenuContraptionManager.State.Returning);
+				m_contraptionController.StartRemoveTimer(4f);
+				SetState(MenuContraptionManager.State.Returning);
 			}
-			if (this.m_timer > 30f)
+			if (m_timer > 30f)
 			{
-				this.m_contraptionController.StartRemoveTimer(4f);
-				this.SetState(MenuContraptionManager.State.Returning);
+				m_contraptionController.StartRemoveTimer(4f);
+				SetState(MenuContraptionManager.State.Returning);
 			}
-			if (this.m_contraption.IsMovementStopped())
+			if (m_contraption.IsMovementStopped())
 			{
-				this.m_contraptionController.StartRemoveTimer(4f);
-				this.SetState(MenuContraptionManager.State.Returning);
+				m_contraptionController.StartRemoveTimer(4f);
+				SetState(MenuContraptionManager.State.Returning);
 			}
 		}
-		else if (this.m_state == MenuContraptionManager.State.Returning)
+		else if (m_state == MenuContraptionManager.State.Returning)
 		{
 			float num7 = 4f;
-			float t4 = MathsUtil.EaseInOutQuad(this.m_timer, 0f, 1f, num7);
-			float num8 = MathsUtil.EaseInOutQuad(this.m_timer, 0f, 1f, num7 - 1f);
-			Vector3 vector6 = Vector3.Slerp(this.m_cameraStartPosition, this.m_zoomOutPosition, t4);
-			this.m_camera.orthographicSize = Mathf.Lerp(this.m_cameraStartSize, 15f, num8);
+			float t4 = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, num7);
+			float num8 = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, num7 - 1f);
+			Vector3 vector6 = Vector3.Slerp(m_cameraStartPosition, m_zoomOutPosition, t4);
+			m_camera.orthographicSize = Mathf.Lerp(m_cameraStartSize, 15f, num8);
 			Vector3 a2 = vector6;
-			if (this.m_cameraTarget)
+			if (m_cameraTarget)
 			{
-				a2 = this.CameraTargetPosition();
-				a2 = num * a2 + (1f - num) * this.m_defaultCameraPosition;
+				a2 = CameraTargetPosition();
+				a2 = num * a2 + (1f - num) * m_defaultCameraPosition;
 			}
-			this.m_camera.transform.position = num8 * vector6 + (1f - num8) * a2;
-			if (this.m_timer > num7 - 1f)
+			m_camera.transform.position = num8 * vector6 + (1f - num8) * a2;
+			if (m_timer > num7 - 1f)
 			{
-				this.m_returnTimer = this.m_timer;
-				this.SetState(MenuContraptionManager.State.ReturnToZoom);
-				this.CreateContraption();
+				m_returnTimer = m_timer;
+				SetState(MenuContraptionManager.State.ReturnToZoom);
+				CreateContraption();
 			}
 		}
 	}
 
 	private void CreateContraption()
 	{
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_menuContraptionControllerPrefab.gameObject);
+		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(m_menuContraptionControllerPrefab.gameObject);
 		gameObject.transform.parent = base.transform;
 		gameObject.transform.localPosition = Vector3.zero;
-		this.m_contraptionController = gameObject.GetComponent<MenuContraptionController>();
-		Contraption contraption = gameObject.GetComponent<MenuContraptionController>().CreateContraption(this.m_contraptionAssets[this.m_contraptionIndex]);
-		this.m_contraption = contraption;
-		this.m_cameraTarget = contraption.FindPig().gameObject;
-		this.m_contraptionIndex++;
-		if (this.m_contraptionIndex >= this.m_contraptionAssets.Count)
+		m_contraptionController = gameObject.GetComponent<MenuContraptionController>();
+		Contraption contraption = gameObject.GetComponent<MenuContraptionController>().CreateContraption(m_contraptionAssets[m_contraptionIndex]);
+		m_contraption = contraption;
+		m_cameraTarget = contraption.FindPig().gameObject;
+		m_contraptionIndex++;
+		if (m_contraptionIndex >= m_contraptionAssets.Count)
 		{
-			this.m_contraptionIndex = 0;
-			this.ShuffleContraptions();
+			m_contraptionIndex = 0;
+			ShuffleContraptions();
 		}
 	}
 
 	private void ShuffleContraptions()
 	{
-		for (int i = 0; i < this.m_contraptionAssets.Count - 1; i++)
+		for (int i = 0; i < m_contraptionAssets.Count - 1; i++)
 		{
-			int index = UnityEngine.Random.Range(i, this.m_contraptionAssets.Count);
-			TextAsset value = this.m_contraptionAssets[i];
-			this.m_contraptionAssets[i] = this.m_contraptionAssets[index];
-			this.m_contraptionAssets[index] = value;
+			int index = UnityEngine.Random.Range(i, m_contraptionAssets.Count);
+			TextAsset value = m_contraptionAssets[i];
+			m_contraptionAssets[i] = m_contraptionAssets[index];
+			m_contraptionAssets[index] = value;
 		}
 	}
 

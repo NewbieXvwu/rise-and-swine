@@ -9,9 +9,9 @@ public class DessertFood : MonoBehaviour
 
 	public void OnMouthTriggerEnter(Collider other)
 	{
-		if (this.m_DessertSelector && !this.m_DessertSelector.IsEating())
+		if (m_DessertSelector && !m_DessertSelector.IsEating())
 		{
-			this.m_DessertSelector.EatDessert(this.m_DessertButton);
+			m_DessertSelector.EatDessert(m_DessertButton);
 			base.gameObject.GetComponent<Collider>().enabled = false;
 			UnityEngine.Object.Destroy(base.gameObject, 0.02f);
 		}
@@ -21,9 +21,9 @@ public class DessertFood : MonoBehaviour
 	{
 		if (coll.collider.tag == "Ground")
 		{
-			if (coll.relativeVelocity.magnitude > 3f && this.m_DessertSelector && !this.m_DessertSelector.IsEating())
+			if (coll.relativeVelocity.magnitude > 3f && m_DessertSelector && !m_DessertSelector.IsEating())
 			{
-				this.m_DessertSelector.MissDessert(this.m_DessertButton);
+				m_DessertSelector.MissDessert(m_DessertButton);
 			}
 			UnityEngine.Object.Destroy(base.gameObject);
 		}

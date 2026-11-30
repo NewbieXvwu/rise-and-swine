@@ -9,23 +9,23 @@ public class CurrencyParticleBurst : WPFMonoBehaviour
 		{
 			if (currencyType == CurrencyType.Scrap)
 			{
-				this.parentButton = ScrapButton.Instance;
+				parentButton = ScrapButton.Instance;
 			}
 		}
 		else
 		{
-			this.parentButton = SnoutButton.Instance;
+			parentButton = SnoutButton.Instance;
 		}
-		if (this.burstAmount <= 0 || this.parentButton == null || this.parentButton.CurrencyEffect == null)
+		if (burstAmount <= 0 || parentButton == null || parentButton.CurrencyEffect == null)
 		{
-			this.CheckDestroy();
+			CheckDestroy();
 			return;
 		}
 	}
 
 	private void CheckDestroy()
 	{
-		if (this.selfDestruct)
+		if (selfDestruct)
 		{
 			UnityEngine.Object.Destroy(base.gameObject);
 		}
@@ -33,27 +33,27 @@ public class CurrencyParticleBurst : WPFMonoBehaviour
 
 	public void Burst()
 	{
-		if (this.parentButton == null || this.parentButton.CurrencyEffect == null)
+		if (parentButton == null || parentButton.CurrencyEffect == null)
 		{
 			return;
 		}
-		this.burstRate = Mathf.Clamp(this.burstRate, 1f, float.PositiveInfinity);
+		burstRate = Mathf.Clamp(burstRate, 1f, float.PositiveInfinity);
 		float num = 0f;
-		for (int i = 0; i < this.burstAmount; i++)
+		for (int i = 0; i < burstAmount; i++)
 		{
-			this.parentButton.CurrencyEffect.AddParticle(base.transform.position, UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(20f, 25f), num);
-			num += 1f / this.burstRate;
+			parentButton.CurrencyEffect.AddParticle(base.transform.position, UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(20f, 25f), num);
+			num += 1f / burstRate;
 		}
-		this.CheckDestroy();
+		CheckDestroy();
 	}
 
 	public void SetBurst(int newAmount, float newRate, bool burstNow = true)
 	{
-		this.burstAmount = newAmount;
-		this.burstRate = newRate;
+		burstAmount = newAmount;
+		burstRate = newRate;
 		if (burstNow)
 		{
-			this.Burst();
+			Burst();
 		}
 	}
 

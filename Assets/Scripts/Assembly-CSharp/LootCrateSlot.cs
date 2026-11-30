@@ -6,116 +6,116 @@ public class LootCrateSlot : WPFMonoBehaviour
 {
 	private void FindComponents()
 	{
-		if (this.areComponentsSet)
+		if (areComponentsSet)
 		{
 			return;
 		}
-		this.lootCrateSlots = base.transform.parent.GetComponent<LootCrateSlots>();
-		this.priceTf = this.activeTf.Find("Price");
-		this.timeTf = this.activeTf.Find("Time");
-		this.crateHolder = this.activeTf.Find("Crate");
-		Transform transform = this.priceTf.Find("Label");
+		lootCrateSlots = base.transform.parent.GetComponent<LootCrateSlots>();
+		priceTf = activeTf.Find("Price");
+		timeTf = activeTf.Find("Time");
+		crateHolder = activeTf.Find("Crate");
+		Transform transform = priceTf.Find("Label");
 		if (transform != null)
 		{
-			this.priceLabel = transform.GetComponentsInChildren<TextMesh>();
+			priceLabel = transform.GetComponentsInChildren<TextMesh>();
 		}
-		transform = this.timeTf.Find("Label");
+		transform = timeTf.Find("Label");
 		if (transform != null)
 		{
-			this.timeLabel = transform.GetComponentsInChildren<TextMesh>();
+			timeLabel = transform.GetComponentsInChildren<TextMesh>();
 		}
-		transform = this.activeTf.Find("Info");
+		transform = activeTf.Find("Info");
 		if (transform != null)
 		{
-			this.activeInfoLabel = transform.GetComponentsInChildren<TextMesh>();
+			activeInfoLabel = transform.GetComponentsInChildren<TextMesh>();
 		}
-		transform = this.timeTf.Find("Lock");
+		transform = timeTf.Find("Lock");
 		if (transform != null)
 		{
-			this.lockIcon = transform.GetComponent<Renderer>();
+			lockIcon = transform.GetComponent<Renderer>();
 		}
-		transform = this.timeTf.Find("Clock");
+		transform = timeTf.Find("Clock");
 		if (transform != null)
 		{
-			this.clockIcon = transform.GetComponent<Renderer>();
+			clockIcon = transform.GetComponent<Renderer>();
 		}
-		this.areComponentsSet = true;
-		this.ChangeState(LootCrateSlot.State.Empty);
+		areComponentsSet = true;
+		ChangeState(LootCrateSlot.State.Empty);
 	}
 
 	private void OnDestroy()
 	{
-		if (Singleton<TimeManager>.IsInstantiated() && Singleton<TimeManager>.Instance.HasTimer(this.identifier))
+		if (Singleton<TimeManager>.IsInstantiated() && Singleton<TimeManager>.Instance.HasTimer(identifier))
 		{
-			Singleton<TimeManager>.Instance.Unsubscribe(this.identifier, new OnTimedOut(this.OnCrateUnlocked));
+			Singleton<TimeManager>.Instance.Unsubscribe(identifier, new OnTimedOut(OnCrateUnlocked));
 		}
 	}
 
 	private void ChangeState(State newState)
 	{
-		this.state = newState;
-		if (this.state == LootCrateSlot.State.Empty)
+		state = newState;
+		if (state == LootCrateSlot.State.Empty)
 		{
-			this.crateType = LootCrateType.None;
+			crateType = LootCrateType.None;
 		}
-		this.activeTf.gameObject.SetActive(this.state != LootCrateSlot.State.Empty);
-		this.emptyTf.gameObject.SetActive(this.state == LootCrateSlot.State.Empty);
-		this.unlockedTf.gameObject.SetActive(this.state == LootCrateSlot.State.Unlocked);
-		this.priceTf.gameObject.SetActive(this.state == LootCrateSlot.State.Locked);
-		this.timeTf.gameObject.SetActive(this.state != LootCrateSlot.State.Unlocked);
-		this.lockIcon.enabled = (this.state == LootCrateSlot.State.Inactive);
-		this.clockIcon.enabled = (this.state == LootCrateSlot.State.Locked);
-		bool flag = this.state == LootCrateSlot.State.Unlocked || this.state == LootCrateSlot.State.Inactive;
-		this.crateHolder.transform.localScale = Vector3.one * ((!flag) ? 1f : 1.2f);
-		this.crateHolder.transform.localPosition = Vector3.up * ((!flag) ? 0.1f : 0f);
-		if (this.crateType != LootCrateType.None && this.crateHolder.childCount == 0 && this.state != LootCrateSlot.State.Empty)
+		activeTf.gameObject.SetActive(state != LootCrateSlot.State.Empty);
+		emptyTf.gameObject.SetActive(state == LootCrateSlot.State.Empty);
+		unlockedTf.gameObject.SetActive(state == LootCrateSlot.State.Unlocked);
+		priceTf.gameObject.SetActive(state == LootCrateSlot.State.Locked);
+		timeTf.gameObject.SetActive(state != LootCrateSlot.State.Unlocked);
+		lockIcon.enabled = (state == LootCrateSlot.State.Inactive);
+		clockIcon.enabled = (state == LootCrateSlot.State.Locked);
+		bool flag = state == LootCrateSlot.State.Unlocked || state == LootCrateSlot.State.Inactive;
+		crateHolder.transform.localScale = Vector3.one * ((!flag) ? 1f : 1.2f);
+		crateHolder.transform.localPosition = Vector3.up * ((!flag) ? 0.1f : 0f);
+		if (crateType != LootCrateType.None && crateHolder.childCount == 0 && state != LootCrateSlot.State.Empty)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(LootCrateSlots.GetCratePrefab(this.crateType));
-			gameObject.transform.parent = this.crateHolder;
+			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(LootCrateSlots.GetCratePrefab(crateType));
+			gameObject.transform.parent = crateHolder;
 			gameObject.transform.localPosition = Vector3.zero;
 			gameObject.transform.localScale = Vector3.one;
 			gameObject.transform.localRotation = Quaternion.identity;
 		}
-		else if (this.crateHolder.childCount > 0 && this.state == LootCrateSlot.State.Empty)
+		else if (crateHolder.childCount > 0 && state == LootCrateSlot.State.Empty)
 		{
-			for (int i = 0; i < this.crateHolder.childCount; i++)
+			for (int i = 0; i < crateHolder.childCount; i++)
 			{
-				Transform child = this.crateHolder.GetChild(i);
+				Transform child = crateHolder.GetChild(i);
 				if (child)
 				{
 					UnityEngine.Object.Destroy(child.gameObject);
 				}
 			}
 		}
-		if (this.state == LootCrateSlot.State.Locked)
+		if (state == LootCrateSlot.State.Locked)
 		{
-			Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(this.openNowLocalization, null);
-			TextMeshHelper.UpdateTextMeshes(this.activeInfoLabel, localeParameters.translation, false);
-			TextMeshHelper.Wrap(this.activeInfoLabel, (!TextMeshHelper.UsesKanjiCharacters()) ? 8 : 4);
+			Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(openNowLocalization, null);
+			TextMeshHelper.UpdateTextMeshes(activeInfoLabel, localeParameters.translation, false);
+			TextMeshHelper.Wrap(activeInfoLabel, (!TextMeshHelper.UsesKanjiCharacters()) ? 8 : 4);
 		}
 		else
 		{
-			TextMeshHelper.UpdateTextMeshes(this.activeInfoLabel, string.Empty, false);
+			TextMeshHelper.UpdateTextMeshes(activeInfoLabel, string.Empty, false);
 		}
-		this.UpdateLabels();
+		UpdateLabels();
 	}
 
 	private void Update()
 	{
-		if (this.nextLabelUpdateTime <= Time.realtimeSinceStartup)
+		if (nextLabelUpdateTime <= Time.realtimeSinceStartup)
 		{
-			this.nextLabelUpdateTime = Time.realtimeSinceStartup + 60f;
-			this.UpdateLabels();
+			nextLabelUpdateTime = Time.realtimeSinceStartup + 60f;
+			UpdateLabels();
 		}
 	}
 
 	private void UpdateLabels()
 	{
-		string formattedTimeFromSeconds = LootCrateSlot.GetFormattedTimeFromSeconds((int)this.TimeLeftInSeconds());
-		this.nextLabelUpdateTime = Time.realtimeSinceStartup + 1f;
-		TextMeshHelper.UpdateTextMeshes(this.timeLabel, formattedTimeFromSeconds, false);
-		TextMeshHelper.UpdateTextMeshes(this.priceLabel, string.Format("{0} [snout]", LootCrateSlot.GetSnoutCoinPrice(this.crateType, this.TimeLeftInSeconds())), false);
-		TextMeshSpriteIcons[] componentsInChildren = this.priceTf.GetComponentsInChildren<TextMeshSpriteIcons>();
+		string formattedTimeFromSeconds = LootCrateSlot.GetFormattedTimeFromSeconds((int)TimeLeftInSeconds());
+		nextLabelUpdateTime = Time.realtimeSinceStartup + 1f;
+		TextMeshHelper.UpdateTextMeshes(timeLabel, formattedTimeFromSeconds, false);
+		TextMeshHelper.UpdateTextMeshes(priceLabel, string.Format("{0} [snout]", LootCrateSlot.GetSnoutCoinPrice(crateType, TimeLeftInSeconds())), false);
+		TextMeshSpriteIcons[] componentsInChildren = priceTf.GetComponentsInChildren<TextMeshSpriteIcons>();
 		if (componentsInChildren != null)
 		{
 			for (int i = 0; i < componentsInChildren.Length; i++)
@@ -156,104 +156,104 @@ public class LootCrateSlot : WPFMonoBehaviour
 
 	private float TimeLeftInSeconds()
 	{
-		if (!string.IsNullOrEmpty(this.identifier) && Singleton<TimeManager>.Instance.HasTimer(this.identifier))
+		if (!string.IsNullOrEmpty(identifier) && Singleton<TimeManager>.Instance.HasTimer(identifier))
 		{
-			return Mathf.Clamp(Singleton<TimeManager>.Instance.TimeLeft(this.identifier), 0f, float.MaxValue);
+			return Mathf.Clamp(Singleton<TimeManager>.Instance.TimeLeft(identifier), 0f, float.MaxValue);
 		}
-		if (this.state == LootCrateSlot.State.Inactive)
+		if (state == LootCrateSlot.State.Inactive)
 		{
-			return (float)LootCrateSlots.GetOpenTimeForCrate(this.crateType);
+			return (float)LootCrateSlots.GetOpenTimeForCrate(crateType);
 		}
 		return 0f;
 	}
 
 	public bool IsOccupied()
 	{
-		return this.state != LootCrateSlot.State.Empty;
+		return state != LootCrateSlot.State.Empty;
 	}
 
 	public void Initialize(bool isNew, int index, LootCrateType crateType)
 	{
-		this.FindComponents();
+		FindComponents();
 		this.index = index;
 		this.crateType = crateType;
-		this.identifier = LootCrateSlot.GetSlotIdentifier(index);
-		this.hasTimer = false;
+		identifier = LootCrateSlot.GetSlotIdentifier(index);
+		hasTimer = false;
 		if (isNew)
 		{
 			LootCrateSlots.AddLootCrateToSlot(index, crateType);
-			this.ChangeState(LootCrateSlot.State.Inactive);
+			ChangeState(LootCrateSlot.State.Inactive);
 		}
 		else
 		{
-			this.TryRecover();
+			TryRecover();
 		}
 	}
 
 	private void TryRecover()
 	{
-		string[] array = GameProgress.GetString(this.identifier, string.Empty, GameProgress.Location.Local, null).Split(new char[]
+		string[] array = GameProgress.GetString(identifier, string.Empty, GameProgress.Location.Local, null).Split(new char[]
 		{
 			','
 		});
-		if (array != null && array.Length >= 2 && this.UpdateSlotFromString(array) && this.state == LootCrateSlot.State.Empty)
+		if (array != null && array.Length >= 2 && UpdateSlotFromString(array) && state == LootCrateSlot.State.Empty)
 		{
-			GameProgress.DeleteKey(this.identifier, GameProgress.Location.Local);
+			GameProgress.DeleteKey(identifier, GameProgress.Location.Local);
 			return;
 		}
 		if (!Singleton<TimeManager>.Instance.Initialized)
 		{
-			Singleton<TimeManager>.Instance.OnInitialize += this.UpdateTimer;
+			Singleton<TimeManager>.Instance.OnInitialize += UpdateTimer;
 		}
 		else
 		{
-			this.UpdateTimer();
+			UpdateTimer();
 		}
 	}
 
 	private void UpdateTimer()
 	{
-		Singleton<TimeManager>.Instance.OnInitialize -= this.UpdateTimer;
-		this.hasTimer = Singleton<TimeManager>.Instance.HasTimer(this.identifier);
-		if (this.hasTimer)
+		Singleton<TimeManager>.Instance.OnInitialize -= UpdateTimer;
+		hasTimer = Singleton<TimeManager>.Instance.HasTimer(identifier);
+		if (hasTimer)
 		{
-			Singleton<TimeManager>.Instance.Subscribe(this.identifier, new OnTimedOut(this.OnCrateUnlocked));
-			GameProgress.SetString(this.identifier, string.Format("{0},{1}", LootCrateSlot.State.Locked.ToString(), this.crateType.ToString()), GameProgress.Location.Local);
-			this.ChangeState(LootCrateSlot.State.Locked);
+			Singleton<TimeManager>.Instance.Subscribe(identifier, new OnTimedOut(OnCrateUnlocked));
+			GameProgress.SetString(identifier, string.Format("{0},{1}", LootCrateSlot.State.Locked.ToString(), crateType.ToString()), GameProgress.Location.Local);
+			ChangeState(LootCrateSlot.State.Locked);
 		}
 	}
 
 	public void OpenCrate()
 	{
-		if (Singleton<TimeManager>.Instance.HasTimer(this.identifier))
+		if (Singleton<TimeManager>.Instance.HasTimer(identifier))
 		{
-			Singleton<TimeManager>.Instance.RemoveTimer(this.identifier);
+			Singleton<TimeManager>.Instance.RemoveTimer(identifier);
 		}
-		GameProgress.DeleteKey(this.identifier, GameProgress.Location.Local);
-		LootCrate.SpawnLootCrateOpeningDialog(this.crateType, 1, WPFMonoBehaviour.s_hudCamera, null, new LootCrate.AnalyticData("Slot", this.unlockPrice.ToString(), LootCrate.AdWatched.NotApplicaple));
-		this.ChangeState(LootCrateSlot.State.Empty);
-		LootCrateSlots.InformCrateOpened(this.identifier, this.crateType);
+		GameProgress.DeleteKey(identifier, GameProgress.Location.Local);
+		LootCrate.SpawnLootCrateOpeningDialog(crateType, 1, WPFMonoBehaviour.s_hudCamera, null, new LootCrate.AnalyticData("Slot", unlockPrice.ToString(), LootCrate.AdWatched.NotApplicaple));
+		ChangeState(LootCrateSlot.State.Empty);
+		LootCrateSlots.InformCrateOpened(identifier, crateType);
 	}
 
 	private void OnCrateUnlocked(int secondsSinceDone)
 	{
-		if (GameProgress.HasKey(this.identifier, GameProgress.Location.Local, null))
+		if (GameProgress.HasKey(identifier, GameProgress.Location.Local, null))
 		{
-			GameProgress.SetString(this.identifier, string.Format("{0},{1}", LootCrateSlot.State.Unlocked.ToString(), this.crateType.ToString()), GameProgress.Location.Local);
-			this.ChangeState(LootCrateSlot.State.Unlocked);
+			GameProgress.SetString(identifier, string.Format("{0},{1}", LootCrateSlot.State.Unlocked.ToString(), crateType.ToString()), GameProgress.Location.Local);
+			ChangeState(LootCrateSlot.State.Unlocked);
 		}
-		LootCrateSlots.InformCrateUnlocked(this.identifier, this.crateType, this.unlockPrice);
+		LootCrateSlots.InformCrateUnlocked(identifier, crateType, unlockPrice);
 	}
 
 	private bool UpdateSlotFromString(string[] data)
 	{
 		try
 		{
-			this.crateType = (LootCrateType)Enum.Parse(typeof(LootCrateType), data[1], true);
+			crateType = (LootCrateType)Enum.Parse(typeof(LootCrateType), data[1], true);
 		}
 		catch
 		{
-			this.crateType = LootCrateType.None;
+			crateType = LootCrateType.None;
 		}
 		State newState = LootCrateSlot.State.Empty;
 		try
@@ -266,14 +266,14 @@ public class LootCrateSlot : WPFMonoBehaviour
 		}
 		if (data.Length > 2 && data[2] == "new")
 		{
-			this.AppearAnimation();
-			GameProgress.SetString(this.identifier, string.Format("{0},{1}", data[0], data[1]), GameProgress.Location.Local);
+			AppearAnimation();
+			GameProgress.SetString(identifier, string.Format("{0},{1}", data[0], data[1]), GameProgress.Location.Local);
 		}
-		if (this.crateType == LootCrateType.None)
+		if (crateType == LootCrateType.None)
 		{
 			newState = LootCrateSlot.State.Empty;
 		}
-		this.ChangeState(newState);
+		ChangeState(newState);
 		return true;
 	}
 
@@ -301,68 +301,68 @@ public class LootCrateSlot : WPFMonoBehaviour
 		UnityEngine.Debug.LogWarning(string.Concat(new string[]
 		{
 			"[OnSlotPressed] ",
-			this.index.ToString(),
+			index.ToString(),
 			": state(",
-			this.state.ToString(),
+			state.ToString(),
 			")"
 		}));
-		if (this.state == LootCrateSlot.State.Inactive)
+		if (state == LootCrateSlot.State.Inactive)
 		{
 			if (LootCrateSlots.IsUnlockingInProgress())
 			{
-				this.ShowPurchasePopup(UnlockLootCrateSlotDialog.UnlockType.PurchaseInactiveCrate);
+				ShowPurchasePopup(UnlockLootCrateSlotDialog.UnlockType.PurchaseInactiveCrate);
 			}
 			else
 			{
-				this.ShowPurchasePopup(UnlockLootCrateSlotDialog.UnlockType.StartUnlocking);
+				ShowPurchasePopup(UnlockLootCrateSlotDialog.UnlockType.StartUnlocking);
 			}
 		}
-		else if (this.state == LootCrateSlot.State.Locked)
+		else if (state == LootCrateSlot.State.Locked)
 		{
-			this.ShowPurchasePopup(UnlockLootCrateSlotDialog.UnlockType.PurchaseLockedCrate);
+			ShowPurchasePopup(UnlockLootCrateSlotDialog.UnlockType.PurchaseLockedCrate);
 		}
-		else if (this.state == LootCrateSlot.State.Unlocked)
+		else if (state == LootCrateSlot.State.Unlocked)
 		{
-			this.OpenCrate();
+			OpenCrate();
 		}
 	}
 
 	private void ShowPurchasePopup(UnlockLootCrateSlotDialog.UnlockType unlockType)
 	{
-		this.unlockPrice = 0;
-		int snoutPrice = LootCrateSlot.GetSnoutCoinPrice(this.crateType, this.TimeLeftInSeconds());
-		this.lootCrateSlots.ShowUnlockDialog(this.crateType, snoutPrice, (int)this.TimeLeftInSeconds(), delegate
+		unlockPrice = 0;
+		int snoutPrice = LootCrateSlot.GetSnoutCoinPrice(crateType, TimeLeftInSeconds());
+		lootCrateSlots.ShowUnlockDialog(crateType, snoutPrice, (int)TimeLeftInSeconds(), delegate
 		{
 			if (unlockType == UnlockLootCrateSlotDialog.UnlockType.StartUnlocking)
 			{
-				this.ActivateLootCrateSlot();
+				ActivateLootCrateSlot();
 			}
 			else if (GameProgress.UseSnoutCoins(snoutPrice))
 			{
-				this.unlockPrice = snoutPrice;
+				unlockPrice = snoutPrice;
 				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse);
 				SnoutButton.Instance.UpdateAmount(false);
-				this.OnCrateUnlocked(0);
-				this.OpenCrate();
+				OnCrateUnlocked(0);
+				OpenCrate();
 			}
 		}, unlockType);
 	}
 
 	private void ActivateLootCrateSlot()
 	{
-		int num = LootCrateSlots.TryToActivateLootCrateAtSlot(this.index, this.crateType, new OnTimedOut(this.OnCrateUnlocked));
+		int num = LootCrateSlots.TryToActivateLootCrateAtSlot(index, crateType, new OnTimedOut(OnCrateUnlocked));
 		if (num != -1)
 		{
 			if (num != 0)
 			{
 				if (num == 1)
 				{
-					this.UpdateTimer();
+					UpdateTimer();
 				}
 			}
 			else
 			{
-				this.ChangeState(LootCrateSlot.State.Locked);
+				ChangeState(LootCrateSlot.State.Locked);
 			}
 		}
 	}
@@ -374,10 +374,10 @@ public class LootCrateSlot : WPFMonoBehaviour
 
 	private void AppearAnimation()
 	{
-		this.skeletonAnimation.transform.parent = base.transform.parent;
-		base.transform.parent = this.animationTf;
-		this.skeletonAnimation.state.AddAnimation(0, "Intro1", false, 0f);
-		this.skeletonAnimation.state.Update(Time.deltaTime);
+		skeletonAnimation.transform.parent = base.transform.parent;
+		base.transform.parent = animationTf;
+		skeletonAnimation.state.AddAnimation(0, "Intro1", false, 0f);
+		skeletonAnimation.state.Update(Time.deltaTime);
 	}
 
 	[SerializeField]

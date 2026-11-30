@@ -4,11 +4,11 @@ public class ReplaceWithPrefab : MonoBehaviour
 {
 	private void Awake()
 	{
-		if (this.prefab == null)
+		if (prefab == null)
 		{
 			return;
 		}
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.prefab);
+		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(prefab);
 		gameObject.transform.parent = base.transform.parent;
 		gameObject.transform.localPosition = base.transform.localPosition;
 		gameObject.transform.localRotation = base.transform.localRotation;

@@ -9,7 +9,7 @@ public class Localizer : Singleton<Localizer>
 	{
 		get
 		{
-			return this.languageSpecificFont;
+			return languageSpecificFont;
 		}
 	}
 
@@ -17,7 +17,7 @@ public class Localizer : Singleton<Localizer>
 	{
 		get
 		{
-			return this.englishFont;
+			return englishFont;
 		}
 	}
 
@@ -25,7 +25,7 @@ public class Localizer : Singleton<Localizer>
 	{
 		get
 		{
-			return this.currentLocale;
+			return currentLocale;
 		}
 	}
 
@@ -38,9 +38,9 @@ public class Localizer : Singleton<Localizer>
 	private void Awake()
 	{
 		base.SetAsPersistant();
-		this.currentLocale = this.DetectLocale();
-		this.PopulateTranslations(this.currentLocale);
-		this.localizationDataInitalized = true;
+		currentLocale = DetectLocale();
+		PopulateTranslations(currentLocale);
+		localizationDataInitalized = true;
 	}
 
 	// Locales the player can choose from in the settings panel.
@@ -48,9 +48,9 @@ public class Localizer : Singleton<Localizer>
 	{
 		get
 		{
-			if (this.allowedLocales != null && this.allowedLocales.Length > 0)
+			if (allowedLocales != null && allowedLocales.Length > 0)
 			{
-				return this.allowedLocales;
+				return allowedLocales;
 			}
 			return new string[] { "en-EN", "fr-FR", "it-IT", "de-DE", "es-ES", "zh-CN", "zh-TW", "ja-JP" };
 		}
@@ -73,21 +73,21 @@ public class Localizer : Singleton<Localizer>
 		{
 			UserSettings.SetString(Localizer.LocaleOverrideKey, localeId ?? string.Empty);
 		}
-		this.ApplyLocaleOverride();
+		ApplyLocaleOverride();
 	}
 
 	// Called once UserSettings is available (it may load after this singleton).
 	public void ApplyLocaleOverride()
 	{
-		if (this.localizationDataInitalized && this.DetectLocale() != this.currentLocale)
+		if (localizationDataInitalized && DetectLocale() != currentLocale)
 		{
-			this.RefreshLocalization();
+			RefreshLocalization();
 		}
 	}
 
 	private bool IsSelectableLocale(string localeId)
 	{
-		foreach (string a in this.SelectableLocales)
+		foreach (string a in SelectableLocales)
 		{
 			if (a == localeId)
 			{
@@ -100,7 +100,7 @@ public class Localizer : Singleton<Localizer>
 	private string DetectLocale()
 	{
 		string localeOverride = Localizer.LocaleOverride;
-		if (!string.IsNullOrEmpty(localeOverride) && this.IsSelectableLocale(localeOverride))
+		if (!string.IsNullOrEmpty(localeOverride) && IsSelectableLocale(localeOverride))
 		{
 			return localeOverride;
 		}
@@ -174,9 +174,9 @@ public class Localizer : Singleton<Localizer>
 				localeId = "es-ES";
 				break;
 		}
-		if (this.allowedLocales != null && this.allowedLocales.Length > 0)
+		if (allowedLocales != null && allowedLocales.Length > 0)
 		{
-			foreach (string x in this.allowedLocales)
+			foreach (string x in allowedLocales)
 			{
 				if (x == localeId)
 				{
@@ -195,7 +195,7 @@ public class Localizer : Singleton<Localizer>
 
 	public LocaleParameters Resolve(string textId, string localeName = null)
 	{
-		Dictionary<string, LocaleParameters> dictionary = (!(localeName == "en-EN")) ? this.activeTranslations : this.englishTranslations;
+		Dictionary<string, LocaleParameters> dictionary = (!(localeName == "en-EN")) ? activeTranslations : englishTranslations;
 		if (!dictionary.ContainsKey(textId) || dictionary[textId].translation == string.Empty)
 		{
 			LocaleParameters localeParameters = new LocaleParameters();
@@ -209,18 +209,18 @@ public class Localizer : Singleton<Localizer>
 	{
 		if (fontName != "default")
 		{
-			this.languageSpecificFont = (Font)Resources.Load("Localization/Fonts/" + fontName, typeof(Font));
-			return this.languageSpecificFont;
+			languageSpecificFont = (Font)Resources.Load("Localization/Fonts/" + fontName, typeof(Font));
+			return languageSpecificFont;
 		}
 		return true;
 	}
 
 	private void PopulateTranslations(string localeId)
 	{
-		bool flag = this.englishTranslations == null;
+		bool flag = englishTranslations == null;
 		if (flag)
 		{
-			this.englishTranslations = new Dictionary<string, LocaleParameters>();
+			englishTranslations = new Dictionary<string, LocaleParameters>();
 		}
 		XDocument xdocument = Localizer.LoadLocalizationFile();
 		XElement xelement = null;
@@ -237,10 +237,10 @@ public class Localizer : Singleton<Localizer>
 			XElement xelement2 = xelement.Element("font");
 			if (xelement2 != null)
 			{
-				this.LoadFont(xelement2.Value);
+				LoadFont(xelement2.Value);
 			}
 		}
-		if (this.englishFont == null)
+		if (englishFont == null)
 		{
 			XElement xelement3 = null;
 			foreach (XElement lang in xdocument.Element("texts").Elements("languages").Descendants())
@@ -256,7 +256,7 @@ public class Localizer : Singleton<Localizer>
 				XElement xelement4 = xelement3.Element("font");
 				if (xelement4 != null)
 				{
-					this.englishFont = (Font)Resources.Load("Localization/Fonts/" + xelement4.Value, typeof(Font));
+					englishFont = (Font)Resources.Load("Localization/Fonts/" + xelement4.Value, typeof(Font));
 				}
 			}
 		}
@@ -269,13 +269,13 @@ public class Localizer : Singleton<Localizer>
 			{
 				xelement6 = xelement5.Element("en-EN");
 			}
-			if (!this.activeTranslations.ContainsKey(value))
+			if (!activeTranslations.ContainsKey(value))
 			{
-				this.activeTranslations.Add(value, this.FormulateTranslation(xelement6));
+				activeTranslations.Add(value, FormulateTranslation(xelement6));
 				if (flag)
 				{
 					xelement6 = xelement5.Element("en-EN");
-					this.englishTranslations.Add(value, this.FormulateTranslation(xelement6));
+					englishTranslations.Add(value, FormulateTranslation(xelement6));
 				}
 			}
 		}
@@ -302,21 +302,21 @@ public class Localizer : Singleton<Localizer>
 	{
 		if (!paused)
 		{
-			string a = this.DetectLocale();
-			if (a != this.currentLocale)
+			string a = DetectLocale();
+			if (a != currentLocale)
 			{
-				this.RefreshLocalization();
+				RefreshLocalization();
 			}
 		}
 	}
 
 	private void RefreshLocalization()
 	{
-		this.activeTranslations.Clear();
-		this.languageSpecificFont = null;
-		this.currentLocale = this.DetectLocale();
-		this.PopulateTranslations(this.currentLocale);
-		EventManager.Send(new LocalizationReloaded(this.currentLocale));
+		activeTranslations.Clear();
+		languageSpecificFont = null;
+		currentLocale = DetectLocale();
+		PopulateTranslations(currentLocale);
+		EventManager.Send(new LocalizationReloaded(currentLocale));
 	}
 
 	public string[] allowedLocales;

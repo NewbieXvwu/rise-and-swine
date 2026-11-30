@@ -6,24 +6,24 @@ public class SpriteLocalizer : MonoBehaviour, IEnumerable<LocalizationEntry>, IE
 {
 	private void Awake()
 	{
-		this.m_defaultSprite = base.gameObject.GetComponent<Sprite>().Id;
+		m_defaultSprite = base.gameObject.GetComponent<Sprite>().Id;
 	}
 
 	private void OnEnable()
 	{
-		EventManager.Connect(new EventManager.OnEvent<LocalizationReloaded>(this.RefreshSpriteLocale));
-		this.RefreshSpriteLocale(new LocalizationReloaded(Singleton<Localizer>.Instance.CurrentLocale));
+		EventManager.Connect(new EventManager.OnEvent<LocalizationReloaded>(RefreshSpriteLocale));
+		RefreshSpriteLocale(new LocalizationReloaded(Singleton<Localizer>.Instance.CurrentLocale));
 	}
 
 	private void OnDisable()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<LocalizationReloaded>(this.RefreshSpriteLocale));
+		EventManager.Disconnect(new EventManager.OnEvent<LocalizationReloaded>(RefreshSpriteLocale));
 	}
 
 	private void RefreshSpriteLocale(LocalizationReloaded localeChange)
 	{
 		string currentLanguage = localeChange.currentLanguage;
-		string localizedSprite = this.GetLocalizedSprite(currentLanguage);
+		string localizedSprite = GetLocalizedSprite(currentLanguage);
 		RuntimeSpriteDatabase instance = Singleton<RuntimeSpriteDatabase>.Instance;
 		SpriteData data = instance.Find(localizedSprite);
 		base.gameObject.GetComponent<Sprite>().SelectSprite(data, false);
@@ -31,73 +31,73 @@ public class SpriteLocalizer : MonoBehaviour, IEnumerable<LocalizationEntry>, IE
 
 	public IEnumerator<LocalizationEntry> GetEnumerator()
 	{
-		return this.m_mapping.GetEnumerator();
+		return m_mapping.GetEnumerator();
 	}
 
 	public void AddLocalization(string locale, string sprite = "")
 	{
-		this.m_mapping.Add(new LocalizationEntry(locale, sprite));
-		this.m_mapping.Sort();
+		m_mapping.Add(new LocalizationEntry(locale, sprite));
+		m_mapping.Sort();
 	}
 
 	public void RemoveLocalization(string locale)
 	{
-		int? num = this.LocaleToIndex(locale);
-		this.m_mapping.RemoveAt(num.Value);
+		int? num = LocaleToIndex(locale);
+		m_mapping.RemoveAt(num.Value);
 	}
 
 	public bool ContainsLocalization(string locale)
 	{
-		return this.LocaleToIndex(locale) != null;
+		return LocaleToIndex(locale) != null;
 	}
 
 	public string GetDefaultSprite()
 	{
-		if (this.m_defaultSprite == null)
+		if (m_defaultSprite == null)
 		{
 			return base.gameObject.GetComponent<Sprite>().Id;
 		}
-		return this.m_defaultSprite;
+		return m_defaultSprite;
 	}
 
 	public string GetSprite(string locale)
 	{
 		if (locale == "en-EN")
 		{
-			return this.GetDefaultSprite();
+			return GetDefaultSprite();
 		}
-		int? num = this.LocaleToIndex(locale);
+		int? num = LocaleToIndex(locale);
 		if (num != null)
 		{
-			return this.m_mapping[num.Value].sprite;
+			return m_mapping[num.Value].sprite;
 		}
 		return null;
 	}
 
 	public string GetLocalizedSprite(string locale)
 	{
-		string sprite = this.GetSprite(locale);
+		string sprite = GetSprite(locale);
 		if (sprite != null && sprite.Length > 0)
 		{
 			return sprite;
 		}
-		return this.m_defaultSprite;
+		return m_defaultSprite;
 	}
 
 	public void SetSprite(string locale, string sprite)
 	{
-		int? num = this.LocaleToIndex(locale);
-		this.m_mapping[num.Value].sprite = sprite;
+		int? num = LocaleToIndex(locale);
+		m_mapping[num.Value].sprite = sprite;
 	}
 
 	IEnumerator IEnumerable.GetEnumerator()
 	{
-		return this.GetEnumerator();
+		return GetEnumerator();
 	}
 
 	private int? LocaleToIndex(string locale)
 	{
-		int num = this.m_mapping.BinarySearch(new LocalizationEntry(locale, null));
+		int num = m_mapping.BinarySearch(new LocalizationEntry(locale, null));
 		if (num >= 0)
 		{
 			return new int?(num);

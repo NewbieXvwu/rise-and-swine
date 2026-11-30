@@ -21,7 +21,7 @@ public class AlienCraftingMachineConverter : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_showingRoutine;
+			return m_showingRoutine;
 		}
 	}
 
@@ -29,38 +29,38 @@ public class AlienCraftingMachineConverter : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.customizationsCheck.AllCommon && this.customizationsCheck.AllRare && this.customizationsCheck.AllEpic;
+			return customizationsCheck.AllCommon && customizationsCheck.AllRare && customizationsCheck.AllEpic;
 		}
 	}
 
 	private void Awake()
 	{
-		this.m_curtainRenderers = this.m_curtainAnimation.gameObject.GetComponentsInChildren<Renderer>();
-		for (int i = 0; i < this.m_curtainRenderers.Length; i++)
+		m_curtainRenderers = m_curtainAnimation.gameObject.GetComponentsInChildren<Renderer>();
+		for (int i = 0; i < m_curtainRenderers.Length; i++)
 		{
-			this.m_curtainRenderers[i].enabled = false;
+			m_curtainRenderers[i].enabled = false;
 		}
 	}
 
 	private void Start()
 	{
-		if (this.IsAlienMachine && !this.RoutineShown)
+		if (IsAlienMachine && !RoutineShown)
 		{
-			EventManager.Connect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(this.OnCraftingMachineEvent));
+			EventManager.Connect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
 		}
-		EventManager.Connect(new EventManager.OnEvent<UIEvent>(this.OnUIEvenet));
+		EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnUIEvenet));
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(this.OnCraftingMachineEvent));
-		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(this.OnUIEvenet));
+		EventManager.Disconnect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
+		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(OnUIEvenet));
 	}
 
 	[ContextMenu("Upgrade to alien machine")]
 	private void ContextMenuShow()
 	{
-		base.StartCoroutine(this.Show());
+		base.StartCoroutine(Show());
 	}
 
 	private void OnCraftingMachineEvent(WorkshopMenu.CraftingMachineEvent data)
@@ -68,8 +68,8 @@ public class AlienCraftingMachineConverter : WPFMonoBehaviour
 		WorkshopMenu.CraftingMachineAction action = data.action;
 		if (action == WorkshopMenu.CraftingMachineAction.Idle)
 		{
-			EventManager.Disconnect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(this.OnCraftingMachineEvent));
-			this.Check();
+			EventManager.Disconnect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
+			Check();
 		}
 	}
 
@@ -78,77 +78,77 @@ public class AlienCraftingMachineConverter : WPFMonoBehaviour
 		UIEvent.Type type = data.type;
 		if (type == UIEvent.Type.ClosedLootWheel)
 		{
-			this.Check();
+			Check();
 		}
 	}
 
 	public void Check()
 	{
-		if (this.IsAlienMachine && !this.RoutineShown)
+		if (IsAlienMachine && !RoutineShown)
 		{
-			base.StartCoroutine(this.Show());
+			base.StartCoroutine(Show());
 		}
 	}
 
 	private IEnumerator Show()
 	{
-		this.m_showingRoutine = true;
-		if (this.OnBeginUpgrade != null)
+		m_showingRoutine = true;
+		if (OnBeginUpgrade != null)
 		{
-			this.OnBeginUpgrade();
+			OnBeginUpgrade();
 		}
-		this.m_curtainAnimation.state.End += this.OnIntroEnd;
-		this.m_curtainAnimation.state.SetAnimation(0, this.m_curtainIntroAnimationName, false);
+		m_curtainAnimation.state.End += OnIntroEnd;
+		m_curtainAnimation.state.SetAnimation(0, m_curtainIntroAnimationName, false);
 		yield return null;
-		for (int i = 0; i < this.m_curtainRenderers.Length; i++)
+		for (int i = 0; i < m_curtainRenderers.Length; i++)
 		{
-			this.m_curtainRenderers[i].enabled = true;
+			m_curtainRenderers[i].enabled = true;
 		}
 		yield break;
 	}
 
 	private void OnIntroEnd(Spine.AnimationState state, int trackIndex)
 	{
-		this.m_curtainAnimation.state.End -= this.OnIntroEnd;
+		m_curtainAnimation.state.End -= OnIntroEnd;
 		AudioSource craftPart = WPFMonoBehaviour.gameData.commonAudioCollection.craftPart;
 		Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(craftPart);
-		this.dustParticles.Play();
-		this.ConvertToAlien();
-		if (this.OnMachineBehindCurtain != null)
+		dustParticles.Play();
+		ConvertToAlien();
+		if (OnMachineBehindCurtain != null)
 		{
-			this.OnMachineBehindCurtain();
+			OnMachineBehindCurtain();
 		}
 		CoroutineRunner.Instance.DelayAction(delegate
 		{
-			this.dustParticles.Stop();
-			this.m_curtainAnimation.state.End += this.OnOutroEnd;
-			this.m_curtainAnimation.state.SetAnimation(0, this.m_curtainOutroAnimationName, false);
+			dustParticles.Stop();
+			m_curtainAnimation.state.End += OnOutroEnd;
+			m_curtainAnimation.state.SetAnimation(0, m_curtainOutroAnimationName, false);
 			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.alienMachineReveal);
 		}, craftPart.clip.length, false);
 	}
 
 	public void ConvertToAlien()
 	{
-		this.m_craftingMachineAnimation.initialSkinName = this.m_alienSkinName;
-		this.m_craftingMachineAnimation.Initialize(true);
-		this.alienScrapCounter.SetActive(true);
-		this.normalScrapCounter.SetActive(false);
-		this.alienPartSilhouette.SetActive(true);
-		for (int i = 0; i < this.m_collectIndicators.Length; i++)
+		m_craftingMachineAnimation.initialSkinName = m_alienSkinName;
+		m_craftingMachineAnimation.Initialize(true);
+		alienScrapCounter.SetActive(true);
+		normalScrapCounter.SetActive(false);
+		alienPartSilhouette.SetActive(true);
+		for (int i = 0; i < m_collectIndicators.Length; i++)
 		{
-			this.m_collectIndicators[i].SetActive(false);
+			m_collectIndicators[i].SetActive(false);
 		}
 	}
 
 	private void OnOutroEnd(Spine.AnimationState state, int trackIndex)
 	{
-		this.m_curtainAnimation.state.End -= this.OnOutroEnd;
-		this.m_isAlienMachine = true;
-		this.RoutineShown = true;
-		this.m_showingRoutine = false;
-		if (this.OnEndUpgrade != null)
+		m_curtainAnimation.state.End -= OnOutroEnd;
+		m_isAlienMachine = true;
+		RoutineShown = true;
+		m_showingRoutine = false;
+		if (OnEndUpgrade != null)
 		{
-			this.OnEndUpgrade();
+			OnEndUpgrade();
 		}
 	}
 

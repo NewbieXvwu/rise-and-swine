@@ -37,7 +37,7 @@ public class TextSharpener : MonoBehaviour
 
 	private void OnDestroy()
 	{
-		this.RestoreAll();
+		RestoreAll();
 		if (TextSharpener.s_instance == this)
 		{
 			TextSharpener.s_instance = null;
@@ -47,43 +47,43 @@ public class TextSharpener : MonoBehaviour
 	private void LateUpdate()
 	{
 		bool sharpText = GraphicsOptions.SharpText;
-		if (sharpText != this.m_enabled)
+		if (sharpText != m_enabled)
 		{
-			this.m_enabled = sharpText;
+			m_enabled = sharpText;
 			if (!sharpText)
 			{
-				this.RestoreAll();
+				RestoreAll();
 			}
-			this.m_nextScanTime = 0f;
+			m_nextScanTime = 0f;
 		}
 		if (!sharpText)
 		{
 			return;
 		}
 		float unscaledTime = Time.unscaledTime;
-		bool flag = Screen.height != this.m_screenHeight;
-		if (flag || unscaledTime >= this.m_nextScanTime)
+		bool flag = Screen.height != m_screenHeight;
+		if (flag || unscaledTime >= m_nextScanTime)
 		{
-			this.m_screenHeight = Screen.height;
-			this.m_nextScanTime = unscaledTime + 0.25f;
-			this.Scan(flag);
+			m_screenHeight = Screen.height;
+			m_nextScanTime = unscaledTime + 0.25f;
+			Scan(flag);
 		}
 		else
 		{
-			this.VerifyTracked();
+			VerifyTracked();
 		}
 	}
 
 	// Finds new texts and re-evaluates the factor of every tracked one.
 	private void Scan(bool recomputeAll)
 	{
-		this.m_cameraByLayer.Clear();
+		m_cameraByLayer.Clear();
 		TextMesh[] array = UnityEngine.Object.FindObjectsByType<TextMesh>(FindObjectsInactive.Exclude);
 		for (int i = 0; i < array.Length; i++)
 		{
 			TextMesh textMesh = array[i];
 			TextSharpener.Entry entry;
-			if (!this.m_entries.TryGetValue(textMesh, out entry))
+			if (!m_entries.TryGetValue(textMesh, out entry))
 			{
 				entry = new TextSharpener.Entry();
 				entry.textMesh = textMesh;
@@ -92,15 +92,15 @@ public class TextSharpener : MonoBehaviour
 				entry.appliedFontSize = textMesh.fontSize;
 				entry.appliedCharacterSize = textMesh.characterSize;
 				entry.factor = 1;
-				this.m_entries.Add(textMesh, entry);
+				m_entries.Add(textMesh, entry);
 			}
 			else
 			{
-				this.Rebase(entry);
+				Rebase(entry);
 			}
-			this.Apply(entry, this.ComputeFactor(entry));
+			Apply(entry, ComputeFactor(entry));
 		}
-		this.RemoveDestroyed();
+		RemoveDestroyed();
 	}
 
 	// Cheap per-frame check: picks up scripts that changed fontSize or
@@ -108,7 +108,7 @@ public class TextSharpener : MonoBehaviour
 	private void VerifyTracked()
 	{
 		bool flag = false;
-		foreach (TextSharpener.Entry entry in this.m_entries.Values)
+		foreach (TextSharpener.Entry entry in m_entries.Values)
 		{
 			if (entry.textMesh == null)
 			{
@@ -116,13 +116,13 @@ public class TextSharpener : MonoBehaviour
 			}
 			else if (entry.textMesh.fontSize != entry.appliedFontSize || !Mathf.Approximately(entry.textMesh.characterSize, entry.appliedCharacterSize))
 			{
-				this.Rebase(entry);
-				this.Apply(entry, entry.factor);
+				Rebase(entry);
+				Apply(entry, entry.factor);
 			}
 		}
 		if (flag)
 		{
-			this.RemoveDestroyed();
+			RemoveDestroyed();
 		}
 	}
 
@@ -155,7 +155,7 @@ public class TextSharpener : MonoBehaviour
 			return 1;
 		}
 		int num = TextSharpener.EffectiveFontSize(entry.baseFontSize, font);
-		Camera camera = this.CameraForLayer(textMesh.gameObject.layer);
+		Camera camera = CameraForLayer(textMesh.gameObject.layer);
 		if (camera == null || !camera.orthographic || camera.orthographicSize <= 0f)
 		{
 			return 1;
@@ -208,7 +208,7 @@ public class TextSharpener : MonoBehaviour
 	private Camera CameraForLayer(int layer)
 	{
 		Camera camera;
-		if (this.m_cameraByLayer.TryGetValue(layer, out camera))
+		if (m_cameraByLayer.TryGetValue(layer, out camera))
 		{
 			return camera;
 		}
@@ -222,36 +222,36 @@ public class TextSharpener : MonoBehaviour
 				camera = camera2;
 			}
 		}
-		this.m_cameraByLayer[layer] = camera;
+		m_cameraByLayer[layer] = camera;
 		return camera;
 	}
 
 	private void RestoreAll()
 	{
-		foreach (TextSharpener.Entry entry in this.m_entries.Values)
+		foreach (TextSharpener.Entry entry in m_entries.Values)
 		{
 			if (entry.textMesh != null)
 			{
-				this.Rebase(entry);
-				this.Apply(entry, 1);
+				Rebase(entry);
+				Apply(entry, 1);
 			}
 		}
-		this.m_entries.Clear();
+		m_entries.Clear();
 	}
 
 	private void RemoveDestroyed()
 	{
-		this.m_removed.Clear();
-		foreach (KeyValuePair<TextMesh, TextSharpener.Entry> keyValuePair in this.m_entries)
+		m_removed.Clear();
+		foreach (KeyValuePair<TextMesh, TextSharpener.Entry> keyValuePair in m_entries)
 		{
 			if (keyValuePair.Value.textMesh == null)
 			{
-				this.m_removed.Add(keyValuePair.Key);
+				m_removed.Add(keyValuePair.Key);
 			}
 		}
-		for (int i = 0; i < this.m_removed.Count; i++)
+		for (int i = 0; i < m_removed.Count; i++)
 		{
-			this.m_entries.Remove(this.m_removed[i]);
+			m_entries.Remove(m_removed[i]);
 		}
 	}
 

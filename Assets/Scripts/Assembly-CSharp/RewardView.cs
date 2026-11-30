@@ -6,123 +6,123 @@ public class RewardView : WPFMonoBehaviour
 	{
 		if (base.transform.Find("Locked"))
 		{
-			this.m_locked = base.transform.Find("Locked").gameObject;
-			this.EnableRendererRecursively(this.m_locked, false);
+			m_locked = base.transform.Find("Locked").gameObject;
+			EnableRendererRecursively(m_locked, false);
 		}
-		this.m_open = base.transform.Find("Open").gameObject;
-		this.EnableRendererRecursively(this.m_open, false);
+		m_open = base.transform.Find("Open").gameObject;
+		EnableRendererRecursively(m_open, false);
 	}
 
 	private void OnEnable()
 	{
-		if (this.m_animationPlaying)
+		if (m_animationPlaying)
 		{
-			this.m_animationPlaying.Play();
-			this.m_animationPlaying[this.m_animationPlaying.clip.name].time = this.m_animationTime;
+			m_animationPlaying.Play();
+			m_animationPlaying[m_animationPlaying.clip.name].time = m_animationTime;
 		}
 	}
 
 	private void Update()
 	{
-		if (this.m_animationTimerStarted)
+		if (m_animationTimerStarted)
 		{
-			this.m_animationTimer -= Time.deltaTime;
-			if (this.m_animationTimer <= 0f)
+			m_animationTimer -= Time.deltaTime;
+			if (m_animationTimer <= 0f)
 			{
-				this.m_animationTimerStarted = false;
-				if (this.m_animationNode)
+				m_animationTimerStarted = false;
+				if (m_animationNode)
 				{
 					Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.sandboxLevelUnlocked);
-					this.m_animationNode.GetComponent<Animation>().Play();
-					this.m_animationPlaying = this.m_animationNode.GetComponent<Animation>();
+					m_animationNode.GetComponent<Animation>().Play();
+					m_animationPlaying = m_animationNode.GetComponent<Animation>();
 				}
-				if (this.m_plusNode)
+				if (m_plusNode)
 				{
-					this.m_plusNode.GetComponent<Renderer>().enabled = false;
+					m_plusNode.GetComponent<Renderer>().enabled = false;
 				}
 			}
 		}
-		if (this.m_particleTimerStarted)
+		if (m_particleTimerStarted)
 		{
-			this.m_particleTimer -= Time.deltaTime;
-			if (this.m_particleTimer <= 0f)
+			m_particleTimer -= Time.deltaTime;
+			if (m_particleTimer <= 0f)
 			{
-				this.m_particleTimerStarted = false;
-				if (this.m_particleNode)
+				m_particleTimerStarted = false;
+				if (m_particleNode)
 				{
-					this.m_particleNode.GetComponent<ParticleSystem>().Play();
+					m_particleNode.GetComponent<ParticleSystem>().Play();
 				}
 			}
 		}
-		if (this.m_animationPlaying)
+		if (m_animationPlaying)
 		{
-			if (this.m_animationPlaying.isPlaying)
+			if (m_animationPlaying.isPlaying)
 			{
-				this.m_animationTime = this.m_animationPlaying[this.m_animationPlaying.clip.name].time;
+				m_animationTime = m_animationPlaying[m_animationPlaying.clip.name].time;
 			}
 			else
 			{
-				this.m_animationPlaying = null;
+				m_animationPlaying = null;
 			}
 		}
 	}
 
 	public void SetPart(BasePart.PartType type)
 	{
-		this.m_animationNode = base.transform.Find("Open").transform.Find("PartOffset").Find("AnimationNode").gameObject;
-		this.m_plusNode = base.transform.Find("Open").transform.Find("PartOffset").transform.Find("Plus").gameObject;
-		this.m_particleNode = base.transform.Find("Open").transform.Find("PartOffset").transform.Find("StarBurstEffect").gameObject;
+		m_animationNode = base.transform.Find("Open").transform.Find("PartOffset").Find("AnimationNode").gameObject;
+		m_plusNode = base.transform.Find("Open").transform.Find("PartOffset").transform.Find("Plus").gameObject;
+		m_particleNode = base.transform.Find("Open").transform.Find("PartOffset").transform.Find("StarBurstEffect").gameObject;
 		for (int i = 0; i < 3; i++)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_partIconBackground);
-			gameObject.transform.parent = this.m_animationNode.transform;
+			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(m_partIconBackground);
+			gameObject.transform.parent = m_animationNode.transform;
 			int index = (!gameObject.GetComponent<Renderer>().sharedMaterial.name.StartsWith("IngameAtlas2")) ? 0 : 1;
 			Material material = AtlasMaterials.Instance.PartQueueZMaterials[index];
 			gameObject.GetComponent<Renderer>().material = material;
 			gameObject.transform.localPosition = new Vector3(0f, 0f, 0.1f);
 			gameObject.transform.localScale = 3f * Vector3.one;
 		}
-		GameObject part = this.m_gameData.GetPart(type);
+		GameObject part = m_gameData.GetPart(type);
 		Sprite constructionIconSprite = part.GetComponent<BasePart>().m_constructionIconSprite;
 		GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(constructionIconSprite.gameObject);
 		int index2 = (!gameObject2.GetComponent<Renderer>().sharedMaterial.name.StartsWith("IngameAtlas2")) ? 0 : 1;
 		Material material2 = AtlasMaterials.Instance.PartQueueZMaterials[index2];
 		gameObject2.GetComponent<Renderer>().material = material2;
-		gameObject2.transform.parent = this.m_animationNode.transform;
+		gameObject2.transform.parent = m_animationNode.transform;
 		gameObject2.transform.localPosition = Vector3.zero;
 		gameObject2.transform.localScale = 2.75f * Vector3.one;
-		this.m_animationTimerStarted = true;
-		this.m_animationTimer = 2.8f;
-		this.m_particleTimerStarted = true;
-		this.m_particleTimer = 3.8f;
+		m_animationTimerStarted = true;
+		m_animationTimer = 2.8f;
+		m_particleTimerStarted = true;
+		m_particleTimer = 3.8f;
 	}
 
 	public bool HasLocked()
 	{
-		return this.m_locked != null;
+		return m_locked != null;
 	}
 
 	public void ShowLocked()
 	{
-		this.EnableRendererRecursively(this.m_open, false);
-		this.EnableRendererRecursively(this.m_locked, true);
+		EnableRendererRecursively(m_open, false);
+		EnableRendererRecursively(m_locked, true);
 	}
 
 	public void ShowOpen()
 	{
-		if (this.m_locked)
+		if (m_locked)
 		{
-			this.EnableRendererRecursively(this.m_locked, false);
+			EnableRendererRecursively(m_locked, false);
 		}
-		this.EnableRendererRecursively(this.m_open, true);
+		EnableRendererRecursively(m_open, true);
 	}
 
 	public void Hide()
 	{
-		this.EnableRendererRecursively(this.m_open, false);
-		if (this.m_locked)
+		EnableRendererRecursively(m_open, false);
+		if (m_locked)
 		{
-			this.EnableRendererRecursively(this.m_locked, false);
+			EnableRendererRecursively(m_locked, false);
 		}
 	}
 
@@ -138,7 +138,7 @@ public class RewardView : WPFMonoBehaviour
 		}
 		for (int i = 0; i < obj.transform.childCount; i++)
 		{
-			this.EnableRendererRecursively(obj.transform.GetChild(i).gameObject, enable);
+			EnableRendererRecursively(obj.transform.GetChild(i).gameObject, enable);
 		}
 	}
 

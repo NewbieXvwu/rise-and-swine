@@ -10,7 +10,7 @@ public class Tail : BasePart
 		{
 			return true;
 		}
-		List<BasePart> list = base.contraption.FindNeighbours(this.m_coordX, this.m_coordY);
+		List<BasePart> list = base.contraption.FindNeighbours(m_coordX, m_coordY);
 		int num = 0;
 		foreach (BasePart basePart in list)
 		{
@@ -24,16 +24,16 @@ public class Tail : BasePart
 
 	private void Start()
 	{
-		this.liftCoefficients.AddPoint(-180f, 0f);
-		this.liftCoefficients.AddPoint(-135f, -1.5f);
-		this.liftCoefficients.AddPoint(-90f, 0f);
-		this.liftCoefficients.AddPoint(-45f, -1.5f);
-		this.liftCoefficients.AddPoint(-10f, 0f);
-		this.liftCoefficients.AddPoint(10f, 1f);
-		this.liftCoefficients.AddPoint(45f, 1.5f);
-		this.liftCoefficients.AddPoint(90f, 0f);
-		this.liftCoefficients.AddPoint(135f, -1.5f);
-		this.liftCoefficients.AddPoint(180f, 0f);
+		liftCoefficients.AddPoint(-180f, 0f);
+		liftCoefficients.AddPoint(-135f, -1.5f);
+		liftCoefficients.AddPoint(-90f, 0f);
+		liftCoefficients.AddPoint(-45f, -1.5f);
+		liftCoefficients.AddPoint(-10f, 0f);
+		liftCoefficients.AddPoint(10f, 1f);
+		liftCoefficients.AddPoint(45f, 1.5f);
+		liftCoefficients.AddPoint(90f, 0f);
+		liftCoefficients.AddPoint(135f, -1.5f);
+		liftCoefficients.AddPoint(180f, 0f);
 	}
 
 	public override void EnsureRigidbody()
@@ -43,7 +43,7 @@ public class Tail : BasePart
 			base.rigidbody = base.gameObject.AddComponent<Rigidbody>();
 		}
 		base.rigidbody.constraints = (RigidbodyConstraints)56;
-		base.rigidbody.mass = this.m_mass;
+		base.rigidbody.mass = m_mass;
 		base.rigidbody.linearDamping = 1f;
 		base.rigidbody.angularDamping = 0.2f;
 		base.rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
@@ -66,9 +66,9 @@ public class Tail : BasePart
 		vector2 = Quaternion.AngleAxis(angle, base.transform.forward) * vector2;
 		float num4 = num * Mathf.Sign(Vector3.Cross(vector, vector2).z);
 		float x = num4 * Vector3.Angle(vector, vector2);
-		float num5 = this.liftCoefficients.Get(x);
+		float num5 = liftCoefficients.Get(x);
 		Vector3 a = Vector3.Cross(base.transform.forward, vector.normalized);
-		Vector3 vector3 = this.liftConstant * vector.sqrMagnitude * num5 * a;
+		Vector3 vector3 = liftConstant * vector.sqrMagnitude * num5 * a;
 		vector3 = Vector3.ClampMagnitude(vector3, 100f);
 		base.rigidbody.AddForce(vector3, ForceMode.Force);
 	}

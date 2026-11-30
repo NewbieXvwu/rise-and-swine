@@ -6,14 +6,14 @@ public class BundleSelector
 {
 	public BundleSelector()
 	{
-		this.assetBundle = string.Empty;
+		assetBundle = string.Empty;
 	}
 
 	public string AssetBundle
 	{
 		get
 		{
-			return this.assetBundle;
+			return assetBundle;
 		}
 	}
 

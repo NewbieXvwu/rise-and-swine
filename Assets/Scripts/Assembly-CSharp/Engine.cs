@@ -14,7 +14,7 @@ public class Engine : BasePart
 
 	public override bool IsEnabled()
 	{
-		return this.m_running;
+		return m_running;
 	}
 
 	public override bool IsIntegralPart()
@@ -29,71 +29,71 @@ public class Engine : BasePart
 
 	public override bool ValidatePart()
 	{
-		return this.m_enclosedInto != null;
+		return m_enclosedInto != null;
 	}
 
 	public override void Initialize()
 	{
 		base.contraption.m_enginesAmount++;
-		this.m_visualizationPart = base.transform.GetChild(0);
-		this.m_visualizationPartPosition = this.m_visualizationPart.localPosition;
+		m_visualizationPart = base.transform.GetChild(0);
+		m_visualizationPartPosition = m_visualizationPart.localPosition;
 	}
 
 	public override void OnDetach()
 	{
-		this.m_engineBroken = true;
-		if (this.m_running)
+		m_engineBroken = true;
+		if (m_running)
 		{
-			this.SetEnabled(false);
+			SetEnabled(false);
 		}
 		base.contraption.m_enginesAmount--;
-		this.audioManager.RemoveCombinedLoopingEffect(this.m_engineSound, this.loopingSound);
+		audioManager.RemoveCombinedLoopingEffect(m_engineSound, loopingSound);
 		base.OnDetach();
 	}
 
 	private void Start()
 	{
-		this.audioManager = Singleton<AudioManager>.Instance;
-		BasePart.PartType partType = this.m_partType;
+		audioManager = Singleton<AudioManager>.Instance;
+		BasePart.PartType partType = m_partType;
 		if (partType != BasePart.PartType.EngineSmall)
 		{
 			if (partType != BasePart.PartType.Engine)
 			{
 				if (partType == BasePart.PartType.EngineBig)
 				{
-					this.m_engineSound = WPFMonoBehaviour.gameData.commonAudioCollection.V8Engine;
+					m_engineSound = WPFMonoBehaviour.gameData.commonAudioCollection.V8Engine;
 				}
 			}
 			else
 			{
-				this.m_engineSound = WPFMonoBehaviour.gameData.commonAudioCollection.engine;
+				m_engineSound = WPFMonoBehaviour.gameData.commonAudioCollection.engine;
 			}
 		}
 		else if (base.HasTag("Alien"))
 		{
-			this.m_engineSound = WPFMonoBehaviour.gameData.commonAudioCollection.alienEngineLoop;
+			m_engineSound = WPFMonoBehaviour.gameData.commonAudioCollection.alienEngineLoop;
 		}
 		else
 		{
-			this.m_engineSound = WPFMonoBehaviour.gameData.commonAudioCollection.electricEngine;
+			m_engineSound = WPFMonoBehaviour.gameData.commonAudioCollection.electricEngine;
 		}
 	}
 
 	private void Update()
 	{
-		if (this.m_running && !this.loopingSound)
+		if (m_running && !loopingSound)
 		{
-			this.loopingSound = this.audioManager.SpawnCombinedLoopingEffect(this.m_engineSound, base.gameObject.transform);
-			this.loopingSound.GetComponent<AudioSource>().pitch = Mathf.Clamp(0.8f + 0.1f * (float)base.contraption.m_enginesAmount, 0f, 1f);
+			loopingSound = audioManager.SpawnCombinedLoopingEffect(m_engineSound, base.gameObject.transform);
+			loopingSound.GetComponent<AudioSource>().pitch = Mathf.Clamp(0.8f + 0.1f * (float)base.contraption.m_enginesAmount, 0f, 1f);
 		}
-		else if (!this.m_running && this.loopingSound)
+		else if (!m_running && loopingSound)
 		{
-			this.audioManager.RemoveCombinedLoopingEffect(this.m_engineSound, this.loopingSound);
-			this.loopingSound = null;
+			audioManager.RemoveCombinedLoopingEffect(m_engineSound, loopingSound);
+			loopingSound = null;
 		}
-		if (this.m_running)
+		if (m_running)
 		{
-			this.PlayEngineAnimation();
+			PlayEngineAnimation();
 		}
 	}
 
@@ -101,7 +101,7 @@ public class Engine : BasePart
 	{
 		if (Time.deltaTime > 0f)
 		{
-			this.m_visualizationPart.localPosition = this.m_visualizationPartPosition + (Vector3)UnityEngine.Random.insideUnitCircle * 0.1f;
+			m_visualizationPart.localPosition = m_visualizationPartPosition + (Vector3)UnityEngine.Random.insideUnitCircle * 0.1f;
 		}
 	}
 
@@ -109,33 +109,33 @@ public class Engine : BasePart
 	{
 		if (base.contraption.ActivateAllPoweredParts(base.ConnectedComponent) == 0)
 		{
-			this.SetEnabled(!this.m_running);
+			SetEnabled(!m_running);
 		}
 	}
 
 	public override void SetEnabled(bool enabled)
 	{
-		this.m_running = (enabled && !this.m_engineBroken);
-		if (this.smokeEmitter != null)
+		m_running = (enabled && !m_engineBroken);
+		if (smokeEmitter != null)
 		{
-			if (this.m_running)
+			if (m_running)
 			{
-				this.smokeEmitter.Play();
+				smokeEmitter.Play();
 			}
 			else
 			{
-				this.smokeEmitter.Stop();
+				smokeEmitter.Stop();
 			}
 		}
-		if (this.flameEmitter != null)
+		if (flameEmitter != null)
 		{
-			if (this.m_running)
+			if (m_running)
 			{
-				this.flameEmitter.Play();
+				flameEmitter.Play();
 			}
 			else
 			{
-				this.flameEmitter.Stop();
+				flameEmitter.Stop();
 			}
 		}
 	}

@@ -9,7 +9,7 @@ public class CustomPartInfo
 	{
 		get
 		{
-			return this.partType;
+			return partType;
 		}
 	}
 
@@ -17,7 +17,7 @@ public class CustomPartInfo
 	{
 		get
 		{
-			return this.customParts;
+			return customParts;
 		}
 	}
 

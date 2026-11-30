@@ -6,82 +6,82 @@ public class LevelBalloon : WPFMonoBehaviour
 {
 	private void Start()
 	{
-		if (!this.useTargetAltitude)
+		if (!useTargetAltitude)
 		{
-			this.targetAltitude = base.transform.position.y;
+			targetAltitude = base.transform.position.y;
 		}
-		this.ropeVisual = base.GetComponent<RopeVisualization>();
-		this.collected = false;
-		this.rope = base.GetComponent<SpringJoint>();
-		if (this.box.IsDisabled())
+		ropeVisual = base.GetComponent<RopeVisualization>();
+		collected = false;
+		rope = base.GetComponent<SpringJoint>();
+		if (box.IsDisabled())
 		{
 			UnityEngine.Object.Destroy(base.transform.parent.gameObject);
 			return;
 		}
-		this.partBox = (this.box as PartBox);
-		this.starBox = (this.box as StarBox);
-		if (this.partBox != null)
+		partBox = (box as PartBox);
+		starBox = (box as StarBox);
+		if (partBox != null)
 		{
-			this.partBox.onCollect += this.PartBoxCollected;
+			partBox.onCollect += PartBoxCollected;
 		}
-		else if (this.starBox != null)
+		else if (starBox != null)
 		{
-			this.starBox.onCollect += this.StarBoxCollected;
+			starBox.onCollect += StarBoxCollected;
 		}
-		this.SaveState();
-		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
+		SaveState();
+		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 	}
 
 	private void OnDestroy()
 	{
-		if (this.partBox != null)
+		if (partBox != null)
 		{
-			this.partBox.onCollect -= this.PartBoxCollected;
+			partBox.onCollect -= PartBoxCollected;
 		}
-		else if (this.starBox != null)
+		else if (starBox != null)
 		{
-			this.starBox.onCollect -= this.StarBoxCollected;
+			starBox.onCollect -= StarBoxCollected;
 		}
-		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
+		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 	}
 
 	private void FixedUpdate()
 	{
-		if (this.collected || base.transform.position.y < this.targetAltitude)
+		if (collected || base.transform.position.y < targetAltitude)
 		{
-			base.rigidbody.AddForce(Vector3.up * this.upForce);
+			base.rigidbody.AddForce(Vector3.up * upForce);
 		}
 		else
 		{
-			float d = Mathf.Abs(base.transform.position.y - this.targetAltitude - 1f) / 1f;
-			base.rigidbody.AddForce(Vector3.up * this.upForce * d);
+			float d = Mathf.Abs(base.transform.position.y - targetAltitude - 1f) / 1f;
+			base.rigidbody.AddForce(Vector3.up * upForce * d);
 		}
 	}
 
 	private void PartBoxCollected(PartBox partbox)
 	{
-		this.collected = true;
-		if (this.popOnCollect)
+		collected = true;
+		if (popOnCollect)
 		{
-			this.Pop();
+			Pop();
 		}
 		else
 		{
-			this.Detach();
+			Detach();
 		}
 	}
 
 	private void StarBoxCollected()
 	{
-		this.PartBoxCollected(null);
+		PartBoxCollected(null);
 	}
 
 	private void OnCollisionEnter(Collision collision)
 	{
-		if (collision.relativeVelocity.magnitude > this.breakForce)
+		if (collision.relativeVelocity.magnitude > breakForce)
 		{
-			this.Detach();
-			this.Pop();
+			Detach();
+			Pop();
 		}
 	}
 
@@ -90,7 +90,7 @@ public class LevelBalloon : WPFMonoBehaviour
 		LevelManager.GameState state = newState.state;
 		if (state == LevelManager.GameState.Running || state == LevelManager.GameState.ShowingUnlockedParts || state == LevelManager.GameState.Building)
 		{
-			this.LoadState();
+			LoadState();
 		}
 	}
 
@@ -104,58 +104,58 @@ public class LevelBalloon : WPFMonoBehaviour
 
 	private void Detach()
 	{
-		UnityEngine.Object.Destroy(this.rope);
-		this.ropeVisual.enabled = false;
+		UnityEngine.Object.Destroy(rope);
+		ropeVisual.enabled = false;
 	}
 
 	private void SaveState()
 	{
-		this.origPosition = base.transform.position;
-		this.origRotation = base.transform.rotation;
-		this.SaveSpringJointValues();
+		origPosition = base.transform.position;
+		origRotation = base.transform.rotation;
+		SaveSpringJointValues();
 	}
 
 	private void LoadState()
 	{
-		base.transform.position = this.origPosition;
-		base.transform.rotation = this.origRotation;
+		base.transform.position = origPosition;
+		base.transform.rotation = origRotation;
 		base.gameObject.SetActive(true);
-		this.ropeVisual.enabled = true;
-		this.collected = false;
-		this.LoadSpringJointValues();
+		ropeVisual.enabled = true;
+		collected = false;
+		LoadSpringJointValues();
 	}
 
 	private void SaveSpringJointValues()
 	{
-		this.springJointValues = new SpringJointValues();
-		this.springJointValues.autoConfigureConnectedAnchor = this.rope.autoConfigureConnectedAnchor;
-		this.springJointValues.anchor = this.rope.anchor;
-		this.springJointValues.breakForce = this.rope.breakForce;
-		this.springJointValues.breakTorque = this.rope.breakTorque;
-		this.springJointValues.connectedAnchor = this.rope.connectedAnchor;
-		this.springJointValues.connectedRigidbody = this.rope.connectedBody;
-		this.springJointValues.enableCollision = this.rope.enableCollision;
-		this.springJointValues.maxDistance = this.rope.maxDistance;
-		this.springJointValues.minDistance = this.rope.minDistance;
-		this.springJointValues.damper = this.rope.damper;
+		springJointValues = new SpringJointValues();
+		springJointValues.autoConfigureConnectedAnchor = rope.autoConfigureConnectedAnchor;
+		springJointValues.anchor = rope.anchor;
+		springJointValues.breakForce = rope.breakForce;
+		springJointValues.breakTorque = rope.breakTorque;
+		springJointValues.connectedAnchor = rope.connectedAnchor;
+		springJointValues.connectedRigidbody = rope.connectedBody;
+		springJointValues.enableCollision = rope.enableCollision;
+		springJointValues.maxDistance = rope.maxDistance;
+		springJointValues.minDistance = rope.minDistance;
+		springJointValues.damper = rope.damper;
 	}
 
 	private void LoadSpringJointValues()
 	{
-		if (this.rope == null)
+		if (rope == null)
 		{
-			this.rope = base.gameObject.AddJoint<SpringJoint>();
+			rope = base.gameObject.AddJoint<SpringJoint>();
 		}
-		this.rope.autoConfigureConnectedAnchor = this.springJointValues.autoConfigureConnectedAnchor;
-		this.rope.anchor = this.springJointValues.anchor;
-		this.rope.breakForce = this.springJointValues.breakForce;
-		this.rope.breakTorque = this.springJointValues.breakTorque;
-		this.rope.connectedAnchor = this.springJointValues.connectedAnchor;
-		this.rope.connectedBody = this.springJointValues.connectedRigidbody;
-		this.rope.enableCollision = this.springJointValues.enableCollision;
-		this.rope.maxDistance = this.springJointValues.maxDistance;
-		this.rope.minDistance = this.springJointValues.minDistance;
-		this.rope.damper = this.springJointValues.damper;
+		rope.autoConfigureConnectedAnchor = springJointValues.autoConfigureConnectedAnchor;
+		rope.anchor = springJointValues.anchor;
+		rope.breakForce = springJointValues.breakForce;
+		rope.breakTorque = springJointValues.breakTorque;
+		rope.connectedAnchor = springJointValues.connectedAnchor;
+		rope.connectedBody = springJointValues.connectedRigidbody;
+		rope.enableCollision = springJointValues.enableCollision;
+		rope.maxDistance = springJointValues.maxDistance;
+		rope.minDistance = springJointValues.minDistance;
+		rope.damper = springJointValues.damper;
 	}
 
 	public bool popOnCollect;

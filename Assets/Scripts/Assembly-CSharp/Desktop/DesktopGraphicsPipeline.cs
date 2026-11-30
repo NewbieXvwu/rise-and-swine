@@ -32,7 +32,7 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 	{
 		get
 		{
-			return this.m_active;
+			return m_active;
 		}
 	}
 
@@ -64,29 +64,29 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 	private void Awake()
 	{
 		DesktopGraphicsPipeline.Instance = this;
-		this.m_pipelineAsset = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
-		if (this.m_pipelineAsset == null)
+		m_pipelineAsset = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+		if (m_pipelineAsset == null)
 		{
 			Debug.LogError("The Universal Render Pipeline asset is missing; MSAA and RCAS options have no effect.");
 		}
 		else
 		{
-			this.m_assetMsaa = this.m_pipelineAsset.msaaSampleCount;
+			m_assetMsaa = m_pipelineAsset.msaaSampleCount;
 		}
 	}
 
 	private void OnEnable()
 	{
-		GraphicsOptions.Changed += this.HandleOptionsChanged;
-		SceneManager.sceneLoaded += this.HandleSceneLoaded;
-		this.m_optionsDirty = true;
+		GraphicsOptions.Changed += HandleOptionsChanged;
+		SceneManager.sceneLoaded += HandleSceneLoaded;
+		m_optionsDirty = true;
 	}
 
 	private void OnDisable()
 	{
-		GraphicsOptions.Changed -= this.HandleOptionsChanged;
-		SceneManager.sceneLoaded -= this.HandleSceneLoaded;
-		this.SetActive(false);
+		GraphicsOptions.Changed -= HandleOptionsChanged;
+		SceneManager.sceneLoaded -= HandleSceneLoaded;
+		SetActive(false);
 	}
 
 	private void OnApplicationQuit()
@@ -108,9 +108,9 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 		RcasRendererFeature.Enabled = false;
 		// MSAA is set on the pipeline asset itself; in the Editor that change
 		// would outlive Play mode, so the asset gets its own value back.
-		if (this.m_pipelineAsset != null)
+		if (m_pipelineAsset != null)
 		{
-			this.m_pipelineAsset.msaaSampleCount = this.m_assetMsaa;
+			m_pipelineAsset.msaaSampleCount = m_assetMsaa;
 		}
 		if (DesktopGraphicsPipeline.Instance == this)
 		{
@@ -120,36 +120,36 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 
 	private void HandleOptionsChanged()
 	{
-		this.m_optionsDirty = true;
+		m_optionsDirty = true;
 	}
 
 	private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
 	{
-		this.m_interpolationDirty = true;
+		m_interpolationDirty = true;
 	}
 
 	private void LateUpdate()
 	{
 		GraphicsOptions.EnsureLoaded();
 		GraphicsOptions.FlushIfDue(!DesktopSettingsPanel.IsOpen);
-		if (Singleton<Localizer>.IsInstantiated() && UserSettings.IsReady && !this.m_localeApplied)
+		if (Singleton<Localizer>.IsInstantiated() && UserSettings.IsReady && !m_localeApplied)
 		{
 			// The saved language can only be read once UserSettings is loaded,
 			// which may be after the Localizer singleton picked the system one.
-			this.m_localeApplied = true;
+			m_localeApplied = true;
 			Singleton<Localizer>.Instance.ApplyLocaleOverride();
 		}
-		if (this.m_optionsDirty)
+		if (m_optionsDirty)
 		{
-			this.m_optionsDirty = false;
-			this.ApplyStaticOptions();
+			m_optionsDirty = false;
+			ApplyStaticOptions();
 		}
-		if (this.m_interpolationDirty)
+		if (m_interpolationDirty)
 		{
-			this.m_interpolationDirty = false;
+			m_interpolationDirty = false;
 			DesktopGraphicsPipeline.ApplyRigidbodyInterpolation();
 		}
-		this.UpdateRcas();
+		UpdateRcas();
 	}
 
 	// Options that do not depend on the screen size.
@@ -163,14 +163,14 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 		{
 			Shader.DisableKeyword("RS_BICUBIC");
 		}
-		this.ApplyFrameRate();
-		if (this.m_appliedInterpolation != GraphicsOptions.PhysicsInterpolation)
+		ApplyFrameRate();
+		if (m_appliedInterpolation != GraphicsOptions.PhysicsInterpolation)
 		{
-			this.m_appliedInterpolation = GraphicsOptions.PhysicsInterpolation;
+			m_appliedInterpolation = GraphicsOptions.PhysicsInterpolation;
 			DesktopGraphicsPipeline.ApplyRigidbodyInterpolation();
 		}
-		this.ApplyCursor();
-		this.m_appliedBackbufferMsaa = -1;
+		ApplyCursor();
+		m_appliedBackbufferMsaa = -1;
 	}
 
 	private void ApplyFrameRate()
@@ -202,13 +202,13 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 		}
 		if (GraphicsOptions.CartoonCursor)
 		{
-			if (this.m_cursorTexture == null)
+			if (m_cursorTexture == null)
 			{
-				this.m_cursorTexture = Resources.Load<Texture2D>("cursor");
+				m_cursorTexture = Resources.Load<Texture2D>("cursor");
 			}
-			if (this.m_cursorTexture != null)
+			if (m_cursorTexture != null)
 			{
-				Cursor.SetCursor(this.m_cursorTexture, Vector2.zero, CursorMode.Auto);
+				Cursor.SetCursor(m_cursorTexture, Vector2.zero, CursorMode.Auto);
 				return;
 			}
 		}
@@ -234,39 +234,39 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 
 	private void UpdateRcas()
 	{
-		this.SetBackbufferMsaa(GraphicsOptions.Msaa);
+		SetBackbufferMsaa(GraphicsOptions.Msaa);
 		bool active = RcasRendererFeature.Available && GraphicsOptions.Rcas && Screen.width > 0 && Screen.height > 0;
 		if (active)
 		{
 			// FsrRcasCon(): sharpness in stops -> linear (exp2(-stops)).
 			RcasRendererFeature.Con = Mathf.Pow(2f, -GraphicsOptions.RcasStops);
 		}
-		this.SetActive(active);
+		SetActive(active);
 	}
 
 	// URP takes the sample count from its pipeline asset (for the camera
 	// targets and the back buffer), not from QualitySettings.
 	private void SetBackbufferMsaa(int samples)
 	{
-		if (this.m_appliedBackbufferMsaa == samples)
+		if (m_appliedBackbufferMsaa == samples)
 		{
 			return;
 		}
-		this.m_appliedBackbufferMsaa = samples;
+		m_appliedBackbufferMsaa = samples;
 		int sampleCount = Mathf.Max(1, samples);
-		if (this.m_pipelineAsset != null && this.m_pipelineAsset.msaaSampleCount != sampleCount)
+		if (m_pipelineAsset != null && m_pipelineAsset.msaaSampleCount != sampleCount)
 		{
-			this.m_pipelineAsset.msaaSampleCount = sampleCount;
+			m_pipelineAsset.msaaSampleCount = sampleCount;
 		}
 	}
 
 	private void SetActive(bool active)
 	{
-		if (this.m_active == active)
+		if (m_active == active)
 		{
 			return;
 		}
-		this.m_active = active;
+		m_active = active;
 		RcasRendererFeature.Enabled = active;
 	}
 

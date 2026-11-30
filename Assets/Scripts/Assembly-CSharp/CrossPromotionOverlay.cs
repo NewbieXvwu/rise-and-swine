@@ -5,8 +5,8 @@ public class CrossPromotionOverlay : MonoBehaviour
 {
 	public void Start()
 	{
-		this.shopStartPosition = base.transform.Find("Layout/ShopButton").gameObject.transform.localPosition;
-		this.spaceStartPosition = base.transform.Find("Layout/SpaceButton").gameObject.transform.localPosition;
+		shopStartPosition = base.transform.Find("Layout/ShopButton").gameObject.transform.localPosition;
+		spaceStartPosition = base.transform.Find("Layout/SpaceButton").gameObject.transform.localPosition;
 	}
 
 	public void Update()
@@ -14,14 +14,14 @@ public class CrossPromotionOverlay : MonoBehaviour
 		if (Singleton<Localizer>.Instance.CurrentLocale == "zh-CN" || Singleton<BuildCustomizationLoader>.Instance.IsChina)
 		{
 			base.transform.Find("Layout/SeasonsButton").gameObject.SetActive(false);
-			base.transform.Find("Layout/ShopButton").gameObject.transform.localPosition = this.shopStartPosition + Vector3.left * 3.74f;
-			base.transform.Find("Layout/SpaceButton").gameObject.transform.localPosition = this.spaceStartPosition + Vector3.left * 3.74f;
+			base.transform.Find("Layout/ShopButton").gameObject.transform.localPosition = shopStartPosition + Vector3.left * 3.74f;
+			base.transform.Find("Layout/SpaceButton").gameObject.transform.localPosition = spaceStartPosition + Vector3.left * 3.74f;
 		}
 		else
 		{
 			base.transform.Find("Layout/SeasonsButton").gameObject.SetActive(true);
-			base.transform.Find("Layout/ShopButton").gameObject.transform.localPosition = this.shopStartPosition;
-			base.transform.Find("Layout/SpaceButton").gameObject.transform.localPosition = this.spaceStartPosition;
+			base.transform.Find("Layout/ShopButton").gameObject.transform.localPosition = shopStartPosition;
+			base.transform.Find("Layout/SpaceButton").gameObject.transform.localPosition = spaceStartPosition;
 		}
 	}
 

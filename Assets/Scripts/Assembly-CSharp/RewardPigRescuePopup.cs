@@ -63,27 +63,27 @@ public class RewardPigRescuePopup : MonoBehaviour
 
 	private void OnEnable()
 	{
-		if (this.rewardIcons == null || !RewardPigRescuePopup.HasRewardPending)
+		if (rewardIcons == null || !RewardPigRescuePopup.HasRewardPending)
 		{
-			this.ClosePopup();
+			ClosePopup();
 			return;
 		}
 		int currentRewardType = (int)RewardPigRescuePopup.CurrentRewardType;
-		for (int i = 0; i < this.rewardIcons.Length; i++)
+		for (int i = 0; i < rewardIcons.Length; i++)
 		{
-			if (this.rewardIcons[i] != null)
+			if (rewardIcons[i] != null)
 			{
-				this.rewardIcons[i].enabled = (i == currentRewardType);
+				rewardIcons[i].enabled = (i == currentRewardType);
 			}
 		}
-		this.rewardCountText.text = string.Format("x{0}", RewardPigRescuePopup.CurrentRewardCount);
+		rewardCountText.text = string.Format("x{0}", RewardPigRescuePopup.CurrentRewardCount);
 	}
 
 	private void OnDisable()
 	{
-		if (this.isClaimSequence)
+		if (isClaimSequence)
 		{
-			this.ClosePopup();
+			ClosePopup();
 		}
 	}
 
@@ -115,12 +115,12 @@ public class RewardPigRescuePopup : MonoBehaviour
 				GameProgress.AddBluePrints(currentRewardCount);
 				break;
 		}
-		base.StartCoroutine(this.ClaimSequence());
+		base.StartCoroutine(ClaimSequence());
 	}
 
 	private IEnumerator ClaimSequence()
 	{
-		this.isClaimSequence = true;
+		isClaimSequence = true;
 		Transform rewardIcons = base.transform.Find("RewardIcons");
 		if (rewardIcons != null)
 		{
@@ -143,8 +143,8 @@ public class RewardPigRescuePopup : MonoBehaviour
 				}
 			}
 		}
-		this.isClaimSequence = false;
-		this.ClosePopup();
+		isClaimSequence = false;
+		ClosePopup();
 		yield break;
 	}
 

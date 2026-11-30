@@ -16,12 +16,12 @@ public class NotificationPopup : TextDialog
 
 	public void SetText(string message)
 	{
-		TextMesh[] componentsInChildren = this.m_text.GetComponentsInChildren<TextMesh>();
+		TextMesh[] componentsInChildren = m_text.GetComponentsInChildren<TextMesh>();
 		for (int i = 0; i < componentsInChildren.Length; i++)
 		{
 			componentsInChildren[i].text = message;
 		}
-		TextMeshLocale[] componentsInChildren2 = this.m_text.GetComponentsInChildren<TextMeshLocale>();
+		TextMeshLocale[] componentsInChildren2 = m_text.GetComponentsInChildren<TextMeshLocale>();
 		for (int j = 0; j < componentsInChildren2.Length; j++)
 		{
 			componentsInChildren2[j].RefreshTranslation(null);

@@ -8,7 +8,7 @@ public class RaceLevels : MonoBehaviour
 	{
 		get
 		{
-			return this.m_name;
+			return m_name;
 		}
 	}
 
@@ -16,7 +16,7 @@ public class RaceLevels : MonoBehaviour
 	{
 		get
 		{
-			return this.m_label;
+			return m_label;
 		}
 	}
 
@@ -24,7 +24,7 @@ public class RaceLevels : MonoBehaviour
 	{
 		get
 		{
-			return this.m_flurryID;
+			return m_flurryID;
 		}
 	}
 
@@ -32,16 +32,16 @@ public class RaceLevels : MonoBehaviour
 	{
 		get
 		{
-			return this.m_levels;
+			return m_levels;
 		}
 	}
 
 	public int GetLevelIndex(string identifier)
 	{
 		int result = -1;
-		for (int i = 0; i < this.m_levels.Count; i++)
+		for (int i = 0; i < m_levels.Count; i++)
 		{
-			if (this.m_levels[i].m_identifier == identifier)
+			if (m_levels[i].m_identifier == identifier)
 			{
 				result = i;
 				break;
@@ -52,7 +52,7 @@ public class RaceLevels : MonoBehaviour
 
 	public LevelData GetLevelData(string identifier)
 	{
-		foreach (LevelData levelData in this.m_levels)
+		foreach (LevelData levelData in m_levels)
 		{
 			if (levelData.m_identifier == identifier)
 			{
@@ -66,13 +66,13 @@ public class RaceLevels : MonoBehaviour
 	{
 		get
 		{
-			return this.m_unlockables;
+			return m_unlockables;
 		}
 	}
 
 	public LevelUnlockablePartsData GetLevelUnlockableData(string identifier)
 	{
-		foreach (LevelUnlockablePartsData levelUnlockablePartsData in this.m_unlockables)
+		foreach (LevelUnlockablePartsData levelUnlockablePartsData in m_unlockables)
 		{
 			if (levelUnlockablePartsData.m_identifier == identifier)
 			{
@@ -104,12 +104,12 @@ public class RaceLevels : MonoBehaviour
 		{
 			get
 			{
-				if (string.IsNullOrEmpty(this.m_sceneName))
+				if (string.IsNullOrEmpty(m_sceneName))
 				{
-					this.m_sceneName = this.m_levelLoaderPath.Substring(this.m_levelLoaderPath.LastIndexOf('/') + 1);
-					this.m_sceneName = this.m_sceneName.Remove(this.m_sceneName.LastIndexOf('_'));
+					m_sceneName = m_levelLoaderPath.Substring(m_levelLoaderPath.LastIndexOf('/') + 1);
+					m_sceneName = m_sceneName.Remove(m_sceneName.LastIndexOf('_'));
 				}
-				return this.m_sceneName;
+				return m_sceneName;
 			}
 		}
 

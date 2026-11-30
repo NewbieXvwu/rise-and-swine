@@ -9,29 +9,29 @@ public class DoubleRewardButton : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.levelComplete;
+			return levelComplete;
 		}
 		set
 		{
-			this.levelComplete = value;
+			levelComplete = value;
 		}
 	}
 
 	private void Awake()
 	{
-		this.enabledIcon = base.transform.Find("Button/EnabledIcon").gameObject;
-		this.disabledIcon = base.transform.Find("Button/DisabledIcon").gameObject;
-		this.texts = base.transform.Find("Button/Texts").gameObject;
-		this.button = base.transform.Find("Button/Button").gameObject;
-		this.snoutCoins = base.transform.Find("Button/SnoutCoins").gameObject;
-		this.colliders = base.GetComponentsInChildren<Collider>();
-		this.SetRewardText(this.snoutCoins.transform);
-		this.Disable();
+		enabledIcon = base.transform.Find("Button/EnabledIcon").gameObject;
+		disabledIcon = base.transform.Find("Button/DisabledIcon").gameObject;
+		texts = base.transform.Find("Button/Texts").gameObject;
+		button = base.transform.Find("Button/Button").gameObject;
+		snoutCoins = base.transform.Find("Button/SnoutCoins").gameObject;
+		colliders = base.GetComponentsInChildren<Collider>();
+		SetRewardText(snoutCoins.transform);
+		Disable();
 	}
 
 	private void Start()
 	{
-		this.Localize(this.texts.transform);
+		Localize(texts.transform);
 	}
 
 	private void Localize(Transform texts)
@@ -49,7 +49,7 @@ public class DoubleRewardButton : WPFMonoBehaviour
 				component.RefreshTranslation(componentsInChildren[i].text);
 				component.enabled = false;
 				componentsInChildren[i].text = string.Format(componentsInChildren[i].text, Singleton<DoubleRewardManager>.Instance.FormattedRewardTime);
-				this.Wrap(componentsInChildren[i]);
+				Wrap(componentsInChildren[i]);
 			}
 		}
 	}
@@ -68,38 +68,38 @@ public class DoubleRewardButton : WPFMonoBehaviour
 	{
 		if (TextMeshHelper.UsesKanjiCharacters())
 		{
-			TextMeshHelper.Wrap(target, this.maxKanjiCharactersInLine, false);
+			TextMeshHelper.Wrap(target, maxKanjiCharactersInLine, false);
 		}
 		else
 		{
-			TextMeshHelper.Wrap(target, this.maxCharacterInLine, false);
+			TextMeshHelper.Wrap(target, maxCharacterInLine, false);
 		}
 	}
 
 	public void Show()
 	{
-		this.Enable();
+		Enable();
 	}
 
 	private void Enable()
 	{
-		for (int i = 0; i < this.colliders.Length; i++)
+		for (int i = 0; i < colliders.Length; i++)
 		{
-			this.colliders[i].enabled = false;
+			colliders[i].enabled = false;
 		}
 		if (Singleton<DoubleRewardManager>.Instance.HasDoubleReward || !Singleton<DoubleRewardManager>.Instance.CanClaimReward)
 		{
-			this.Disable();
+			Disable();
 			return;
 		}
-		base.StartCoroutine(this.ShowAnimation());
+		base.StartCoroutine(ShowAnimation());
 	}
 
 	public void ClaimDoubleReward()
 	{
 		if (!Singleton<DoubleRewardManager>.Instance.ClaimReward())
 		{
-			this.Disable();
+			Disable();
 			return;
 		}
 		int value = Singleton<GameConfigurationManager>.Instance.GetValue<int>("level_complete_snout_reward", "One");
@@ -108,35 +108,35 @@ public class DoubleRewardButton : WPFMonoBehaviour
 		int num = 0;
 		num += Singleton<DoubleRewardManager>.Instance.RewardCoins;
 		SnoutButton.Instance.AddParticles(base.gameObject, Singleton<DoubleRewardManager>.Instance.RewardCoins, 0f, 0f);
-		if (this.levelComplete && (this.levelComplete.CoinsCollectedNow & LevelComplete.CoinsCollected.Challenge1) == LevelComplete.CoinsCollected.Challenge1)
+		if (levelComplete && (levelComplete.CoinsCollectedNow & LevelComplete.CoinsCollected.Challenge1) == LevelComplete.CoinsCollected.Challenge1)
 		{
-			SnoutButton.Instance.AddParticles(this.starOne, value, 0f, 0f);
+			SnoutButton.Instance.AddParticles(starOne, value, 0f, 0f);
 			num += value;
 		}
-		if (this.levelComplete && (this.levelComplete.CoinsCollectedNow & LevelComplete.CoinsCollected.Challenge2) == LevelComplete.CoinsCollected.Challenge2)
+		if (levelComplete && (levelComplete.CoinsCollectedNow & LevelComplete.CoinsCollected.Challenge2) == LevelComplete.CoinsCollected.Challenge2)
 		{
-			SnoutButton.Instance.AddParticles(this.starTwo, value2, 0f, 0f);
+			SnoutButton.Instance.AddParticles(starTwo, value2, 0f, 0f);
 			num += value2;
 		}
-		if (this.levelComplete && (this.levelComplete.CoinsCollectedNow & LevelComplete.CoinsCollected.Challenge3) == LevelComplete.CoinsCollected.Challenge3)
+		if (levelComplete && (levelComplete.CoinsCollectedNow & LevelComplete.CoinsCollected.Challenge3) == LevelComplete.CoinsCollected.Challenge3)
 		{
-			SnoutButton.Instance.AddParticles(this.starThree, value3, 0f, 0f);
+			SnoutButton.Instance.AddParticles(starThree, value3, 0f, 0f);
 			num += value3;
 		}
 		GameProgress.AddSnoutCoins(num);
-		this.Disable();
+		Disable();
 	}
 
 	private void Disable()
 	{
-		this.SetRenderers(this.texts, false);
-		this.SetRenderers(this.enabledIcon, false);
-		this.SetRenderers(this.snoutCoins, false);
-		this.SetRenderers(this.disabledIcon, false);
-		this.SetRenderers(this.button, false);
-		for (int i = 0; i < this.colliders.Length; i++)
+		SetRenderers(texts, false);
+		SetRenderers(enabledIcon, false);
+		SetRenderers(snoutCoins, false);
+		SetRenderers(disabledIcon, false);
+		SetRenderers(button, false);
+		for (int i = 0; i < colliders.Length; i++)
 		{
-			this.colliders[i].enabled = false;
+			colliders[i].enabled = false;
 		}
 	}
 
@@ -155,19 +155,19 @@ public class DoubleRewardButton : WPFMonoBehaviour
 
 	private IEnumerator ShowAnimation()
 	{
-		if (this.sklAnimation != null)
+		if (sklAnimation != null)
 		{
-			this.sklAnimation.state.SetAnimation(0, "Intro1", false);
+			sklAnimation.state.SetAnimation(0, "Intro1", false);
 		}
 		yield return null;
-		this.SetRenderers(this.texts, true);
-		this.SetRenderers(this.enabledIcon, true);
-		this.SetRenderers(this.snoutCoins, true);
-		this.SetRenderers(this.disabledIcon, false);
-		this.SetRenderers(this.button, true);
-		for (int i = 0; i < this.colliders.Length; i++)
+		SetRenderers(texts, true);
+		SetRenderers(enabledIcon, true);
+		SetRenderers(snoutCoins, true);
+		SetRenderers(disabledIcon, false);
+		SetRenderers(button, true);
+		for (int i = 0; i < colliders.Length; i++)
 		{
-			this.colliders[i].enabled = true;
+			colliders[i].enabled = true;
 		}
 		yield break;
 	}

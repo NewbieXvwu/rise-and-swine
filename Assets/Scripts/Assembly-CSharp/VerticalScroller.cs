@@ -7,7 +7,7 @@ public class VerticalScroller : Widget
 	{
 		get
 		{
-			return this.upperPadding + this.lowerPadding + this.height;
+			return upperPadding + lowerPadding + height;
 		}
 	}
 
@@ -15,7 +15,7 @@ public class VerticalScroller : Widget
 	{
 		get
 		{
-			return this.upperBound - this.upperPadding;
+			return upperBound - upperPadding;
 		}
 	}
 
@@ -23,54 +23,54 @@ public class VerticalScroller : Widget
 	{
 		get
 		{
-			return this.lowerBound;
+			return lowerBound;
 		}
 	}
 
 	private void Awake()
 	{
-		this.hudCamera = WPFMonoBehaviour.hudCamera;
-		if (this.lowerBound > this.upperBound)
+		hudCamera = WPFMonoBehaviour.hudCamera;
+		if (lowerBound > upperBound)
 		{
-			this.lowerBound = this.upperBound;
+			lowerBound = upperBound;
 		}
 	}
 
 	private void Update()
 	{
-		if (this.isDragging && Mouse.current?.leftButton.wasReleasedThisFrame == true)
+		if (isDragging && Mouse.current?.leftButton.wasReleasedThisFrame == true)
 		{
-			this.isDragging = false;
+			isDragging = false;
 		}
-		if (!this.isDragging)
+		if (!isDragging)
 		{
-			if (this.root.transform.localPosition.y < this.UpperBound)
+			if (root.transform.localPosition.y < UpperBound)
 			{
-				float d = this.UpperBound - this.root.transform.localPosition.y;
-				this.Move(Vector3.up * Time.deltaTime * d * this.snapBackStrength);
+				float d = UpperBound - root.transform.localPosition.y;
+				Move(Vector3.up * Time.deltaTime * d * snapBackStrength);
 			}
-			else if (this.root.transform.localPosition.y > this.TotalHeight + this.LowerBound)
+			else if (root.transform.localPosition.y > TotalHeight + LowerBound)
 			{
-				float d2 = this.root.transform.localPosition.y - (this.TotalHeight + this.LowerBound);
-				this.Move(Vector3.down * Time.deltaTime * d2 * this.snapBackStrength);
+				float d2 = root.transform.localPosition.y - (TotalHeight + LowerBound);
+				Move(Vector3.down * Time.deltaTime * d2 * snapBackStrength);
 			}
-			else if (!Mathf.Approximately(this.velocity, 0f))
+			else if (!Mathf.Approximately(velocity, 0f))
 			{
-				this.Move(Vector3.up * Time.deltaTime * this.velocity);
-				if (this.velocity > 0f)
+				Move(Vector3.up * Time.deltaTime * velocity);
+				if (velocity > 0f)
 				{
-					this.velocity -= Time.deltaTime * 10f;
-					if (this.velocity < 0f)
+					velocity -= Time.deltaTime * 10f;
+					if (velocity < 0f)
 					{
-						this.velocity = 0f;
+						velocity = 0f;
 					}
 				}
 				else
 				{
-					this.velocity += Time.deltaTime * 10f;
-					if (this.velocity > 0f)
+					velocity += Time.deltaTime * 10f;
+					if (velocity > 0f)
 					{
-						this.velocity = 0f;
+						velocity = 0f;
 					}
 				}
 			}
@@ -79,16 +79,16 @@ public class VerticalScroller : Widget
 
 	private void Move(Vector3 deltaMovement)
 	{
-		this.root.transform.localPosition += deltaMovement;
-		for (int i = 0; i < this.followRoot.Length; i++)
+		root.transform.localPosition += deltaMovement;
+		for (int i = 0; i < followRoot.Length; i++)
 		{
-			this.followRoot[i].transform.localPosition += deltaMovement;
+			followRoot[i].transform.localPosition += deltaMovement;
 		}
 	}
 
 	public void AddHeight(float delta)
 	{
-		this.height += delta;
+		height += delta;
 	}
 
 	protected override void OnInput(InputEvent input)
@@ -100,58 +100,58 @@ public class VerticalScroller : Widget
 			{
 				if (type == InputEvent.EventType.Drag)
 				{
-					this.OnDrag(input.position);
+					OnDrag(input.position);
 				}
 			}
 			else
 			{
-				this.OnRelease();
+				OnRelease();
 			}
 		}
 		else
 		{
-			this.OnPress(input.position);
+			OnPress(input.position);
 		}
 	}
 
 	public void OnPress(Vector3 position)
 	{
-		if (this.isDragging)
+		if (isDragging)
 		{
 			return;
 		}
-		this.isDragging = true;
-		this.lastPosition = this.hudCamera.ScreenToWorldPoint(position).y;
+		isDragging = true;
+		lastPosition = hudCamera.ScreenToWorldPoint(position).y;
 	}
 
 	public new void OnRelease()
 	{
-		this.isDragging = false;
+		isDragging = false;
 	}
 
 	public void OnDrag(Vector3 position)
 	{
-		if (this.isDragging)
+		if (isDragging)
 		{
-			Vector3 vector = this.hudCamera.ScreenToWorldPoint(position);
-			this.Move(Vector3.up * (vector.y - this.lastPosition));
-			this.velocity = vector.y - this.lastPosition;
-			this.lastPosition = vector.y;
+			Vector3 vector = hudCamera.ScreenToWorldPoint(position);
+			Move(Vector3.up * (vector.y - lastPosition));
+			velocity = vector.y - lastPosition;
+			lastPosition = vector.y;
 		}
 	}
 
 	public void SetLowerPadding(float newValue)
 	{
-		this.lowerPadding = newValue;
+		lowerPadding = newValue;
 	}
 
 	private void OnDrawGizmos()
 	{
 		Gizmos.color = Color.white;
-		Gizmos.DrawLine(base.transform.position + Vector3.up * this.lowerBound + Vector3.left * this.width * 0.5f, base.transform.position + Vector3.up * this.upperBound + Vector3.left * this.width * 0.5f);
-		Gizmos.DrawLine(base.transform.position + Vector3.up * this.lowerBound + Vector3.right * this.width * 0.5f, base.transform.position + Vector3.up * this.upperBound + Vector3.right * this.width * 0.5f);
-		Gizmos.DrawLine(base.transform.position + Vector3.up * this.lowerBound + Vector3.left * this.width * 0.5f, base.transform.position + Vector3.up * this.lowerBound + Vector3.right * this.width * 0.5f);
-		Gizmos.DrawLine(base.transform.position + Vector3.up * this.upperBound + Vector3.left * this.width * 0.5f, base.transform.position + Vector3.up * this.upperBound + Vector3.right * this.width * 0.5f);
+		Gizmos.DrawLine(base.transform.position + Vector3.up * lowerBound + Vector3.left * width * 0.5f, base.transform.position + Vector3.up * upperBound + Vector3.left * width * 0.5f);
+		Gizmos.DrawLine(base.transform.position + Vector3.up * lowerBound + Vector3.right * width * 0.5f, base.transform.position + Vector3.up * upperBound + Vector3.right * width * 0.5f);
+		Gizmos.DrawLine(base.transform.position + Vector3.up * lowerBound + Vector3.left * width * 0.5f, base.transform.position + Vector3.up * lowerBound + Vector3.right * width * 0.5f);
+		Gizmos.DrawLine(base.transform.position + Vector3.up * upperBound + Vector3.left * width * 0.5f, base.transform.position + Vector3.up * upperBound + Vector3.right * width * 0.5f);
 	}
 
 	[SerializeField]

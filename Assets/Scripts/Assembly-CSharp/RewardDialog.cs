@@ -8,10 +8,10 @@ public class RewardDialog : MonoBehaviour
 {
 	private void Awake()
 	{
-		this.infoTxt = this.infoText.GetComponent<TextMesh>();
-		this.infoTxt.text = string.Empty;
-		this.claimBtnTxt = this.claimButtonText.GetComponent<TextMesh>();
-		this.sb = new StringBuilder();
+		infoTxt = infoText.GetComponent<TextMesh>();
+		infoTxt.text = string.Empty;
+		claimBtnTxt = claimButtonText.GetComponent<TextMesh>();
+		sb = new StringBuilder();
 	}
 
 	private void UpdateTextMeshLocale(TextMesh textMesh, string localeKey, int maxRowCharacters = -1, string postfix = "")
@@ -42,14 +42,14 @@ public class RewardDialog : MonoBehaviour
 	{
 		if (focus)
 		{
-			this.UpdateTextMeshLocale(this.errorText, "REWARD_ERROR", 24, string.Empty);
+			UpdateTextMeshLocale(errorText, "REWARD_ERROR", 24, string.Empty);
 		}
 	}
 
 	private void Start()
 	{
-		this.PopulateDailyRewards();
-		this.UpdateScales();
+		PopulateDailyRewards();
+		UpdateScales();
 		base.gameObject.SetActive(false);
 	}
 
@@ -57,13 +57,13 @@ public class RewardDialog : MonoBehaviour
 	{
 		Singleton<GuiManager>.Instance.GrabPointer(this);
 		Singleton<KeyListener>.Instance.GrabFocus(this);
-		KeyListener.keyReleased += this.HandleKeyReleased;
+		KeyListener.keyReleased += HandleKeyReleased;
 		if (!Singleton<RewardSystem>.IsInstantiated())
 		{
 			UnityEngine.Object.Destroy(base.gameObject);
 			return;
 		}
-		base.StartCoroutine(this.OnEnableRoutine());
+		base.StartCoroutine(OnEnableRoutine());
 	}
 
 	private void OnDisable()
@@ -78,31 +78,31 @@ public class RewardDialog : MonoBehaviour
 		{
 			Singleton<KeyListener>.Instance.ReleaseFocus(this);
 		}
-		KeyListener.keyReleased -= this.HandleKeyReleased;
+		KeyListener.keyReleased -= HandleKeyReleased;
 	}
 
 	private IEnumerator OnEnableRoutine()
 	{
-		this.loadingIcon.gameObject.SetActive(true);
-		this.rewardContainer.gameObject.SetActive(false);
-		this.infoTxt.text = string.Empty;
-		this.claimButtonRenderer.gameObject.SetActive(false);
-		this.closeButton.gameObject.SetActive(false);
-		this.errorText.GetComponent<Renderer>().enabled = false;
-		this.hideFirstDayMask.enabled = true;
-		this.timedOut = false;
-		this.panel.width = 16f;
-		this.SetDayTexts(2);
+		loadingIcon.gameObject.SetActive(true);
+		rewardContainer.gameObject.SetActive(false);
+		infoTxt.text = string.Empty;
+		claimButtonRenderer.gameObject.SetActive(false);
+		closeButton.gameObject.SetActive(false);
+		errorText.GetComponent<Renderer>().enabled = false;
+		hideFirstDayMask.enabled = true;
+		timedOut = false;
+		panel.width = 16f;
+		SetDayTexts(2);
 		yield return null;
-		this.SetDayTexts(-1);
-		this.centerDayBG.localScale = Vector3.one + Vector3.right * 0.8f;
+		SetDayTexts(-1);
+		centerDayBG.localScale = Vector3.one + Vector3.right * 0.8f;
 		float timeLeftToShowCloseButton = 2f;
 		bool isShowingCloseButton = false;
 		bool canShowCloseButton = true;
 		float timeCounter = 0f;
 		if (Application.internetReachability == NetworkReachability.NotReachable)
 		{
-			timeCounter = this.waitTime;
+			timeCounter = waitTime;
 		}
 		while (!Singleton<RewardSystem>.Instance.HasTime)
 		{
@@ -110,42 +110,42 @@ public class RewardDialog : MonoBehaviour
 			if (!isShowingCloseButton && timeLeftToShowCloseButton <= 0f)
 			{
 				isShowingCloseButton = false;
-				this.closeButton.gameObject.SetActive(true);
+				closeButton.gameObject.SetActive(true);
 			}
 			timeCounter += Time.unscaledDeltaTime;
-			if (timeCounter > this.waitTime)
+			if (timeCounter > waitTime)
 			{
 				isShowingCloseButton = false;
-				this.errorText.GetComponent<Renderer>().enabled = true;
-				this.closeButton.gameObject.SetActive(true);
-				this.loadingIcon.gameObject.SetActive(false);
-				this.timedOut = true;
+				errorText.GetComponent<Renderer>().enabled = true;
+				closeButton.gameObject.SetActive(true);
+				loadingIcon.gameObject.SetActive(false);
+				timedOut = true;
 				yield return null;
-				this.UpdateTextMeshLocale(this.errorText, "REWARD_ERROR", 24, string.Empty);
+				UpdateTextMeshLocale(errorText, "REWARD_ERROR", 24, string.Empty);
 				yield break;
 			}
 			yield return null;
 		}
 		if (Singleton<RewardSystem>.Instance.IsRewardReady())
 		{
-			this.ReadyToClaim();
+			ReadyToClaim();
 		}
 		else
 		{
-			this.claimBtnTxt.text = string.Empty;
+			claimBtnTxt.text = string.Empty;
 		}
-		if (this.claimRewardSequencePlaying || this.waitingToClaimReward)
+		if (claimRewardSequencePlaying || waitingToClaimReward)
 		{
 			canShowCloseButton = false;
-			this.closeButton.gameObject.SetActive(false);
+			closeButton.gameObject.SetActive(false);
 		}
 		RewardSystem.FreezeResetTime = true;
-		this.rewardContainer.gameObject.SetActive(true);
-		this.claimButtonRenderer.gameObject.SetActive(true);
-		this.loadingIcon.gameObject.SetActive(false);
-		this.PopulateDailyRewards();
-		this.UpdateScales();
-		this.SetDayActive(RewardSystem.CurrentLevel, true);
+		rewardContainer.gameObject.SetActive(true);
+		claimButtonRenderer.gameObject.SetActive(true);
+		loadingIcon.gameObject.SetActive(false);
+		PopulateDailyRewards();
+		UpdateScales();
+		SetDayActive(RewardSystem.CurrentLevel, true);
 		if (!isShowingCloseButton && canShowCloseButton)
 		{
 			while (timeLeftToShowCloseButton > 0f)
@@ -153,14 +153,14 @@ public class RewardDialog : MonoBehaviour
 				timeLeftToShowCloseButton -= Time.deltaTime;
 				yield return null;
 			}
-			this.closeButton.gameObject.SetActive(true);
+			closeButton.gameObject.SetActive(true);
 		}
 		yield break;
 	}
 
 	private void Update()
 	{
-		this.UpdateClaimText();
+		UpdateClaimText();
 	}
 
 	private void SetInfoText(PrizeType prizeType, bool isBundle = false)
@@ -168,65 +168,65 @@ public class RewardDialog : MonoBehaviour
 		string localeKey = string.Empty;
 		if (isBundle)
 		{
-			localeKey = this.BundleRewardInfo;
+			localeKey = BundleRewardInfo;
 		}
 		else
 		{
-			if (!this.RewardInfos.ContainsKey(prizeType))
+			if (!RewardInfos.ContainsKey(prizeType))
 			{
-				this.infoTxt.text = string.Empty;
+				infoTxt.text = string.Empty;
 				return;
 			}
-			localeKey = this.RewardInfos[prizeType];
+			localeKey = RewardInfos[prizeType];
 		}
-		this.UpdateTextMeshLocale(this.infoTxt, localeKey, (!Singleton<Localizer>.Instance.CurrentLocale.Equals("ja-JP")) ? 24 : 18, string.Empty);
+		UpdateTextMeshLocale(infoTxt, localeKey, (!Singleton<Localizer>.Instance.CurrentLocale.Equals("ja-JP")) ? 24 : 18, string.Empty);
 	}
 
 	private void PopulateDailyRewards()
 	{
 		List<DailyRewardBundle> rewards = Singleton<RewardSystem>.Instance.Rewards;
-		if (this.dailyRewards != null)
+		if (dailyRewards != null)
 		{
-			for (int i = 0; i < this.dailyRewards.Length; i++)
+			for (int i = 0; i < dailyRewards.Length; i++)
 			{
-				if (this.dailyRewards[i] != null)
+				if (dailyRewards[i] != null)
 				{
-					UnityEngine.Object.Destroy(this.dailyRewards[i].gameObject);
+					UnityEngine.Object.Destroy(dailyRewards[i].gameObject);
 				}
 			}
 		}
-		this.dailyRewards = new Transform[rewards.Count];
+		dailyRewards = new Transform[rewards.Count];
 		UnityEngine.Object original = Resources.Load("UI/Amazon/DailyReward");
 		for (int j = 0; j < rewards.Count; j++)
 		{
 			GameObject gameObject = UnityEngine.Object.Instantiate(original) as GameObject;
-			gameObject.transform.parent = this.rewardContainer.transform;
+			gameObject.transform.parent = rewardContainer.transform;
 			gameObject.transform.localPosition = new Vector3((float)j * 6.8f, 0f);
-			gameObject.layer = this.rewardContainer.gameObject.layer;
+			gameObject.layer = rewardContainer.gameObject.layer;
 			Reward component = gameObject.GetComponent<Reward>();
 			component.SetRewards(rewards[j].GetRewards(j));
 			component.SetState(RewardSystem.GetRewardStateForDay(j));
-			this.dailyRewards[j] = gameObject.transform;
+			dailyRewards[j] = gameObject.transform;
 		}
 	}
 
 	public void ClaimReward()
 	{
-		if (this.claimRewardSequencePlaying)
+		if (claimRewardSequencePlaying)
 		{
 			return;
 		}
 		if (Singleton<RewardSystem>.Instance.IsRewardReady())
 		{
-			this.claimBtnTxt.text = string.Empty;
-			this.claimButtonSprite.m_id = this.claimButtonInactiveSprite;
-			this.claimButtonSprite.RebuildMesh();
-			this.claimButtonRenderer.gameObject.SetActive(false);
-			this.SetDayActive(RewardSystem.CurrentLevel, false);
+			claimBtnTxt.text = string.Empty;
+			claimButtonSprite.m_id = claimButtonInactiveSprite;
+			claimButtonSprite.RebuildMesh();
+			claimButtonRenderer.gameObject.SetActive(false);
+			SetDayActive(RewardSystem.CurrentLevel, false);
 			Singleton<RewardSystem>.Instance.ClaimReward();
-			if (this.collectSound != null && this.collectSound.GetComponent<AudioSource>() != null)
+			if (collectSound != null && collectSound.GetComponent<AudioSource>() != null)
 			{
-				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(this.collectSound.GetComponent<AudioSource>());
+				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(collectSound.GetComponent<AudioSource>());
 			}
 		}
 	}
@@ -234,50 +234,50 @@ public class RewardDialog : MonoBehaviour
 	public void Open()
 	{
 		base.gameObject.SetActive(true);
-		this.mainMenu.gameObject.SetActive(false);
+		mainMenu.gameObject.SetActive(false);
 	}
 
 	public void Close()
 	{
-		if (this.waitingToClaimReward)
+		if (waitingToClaimReward)
 		{
 			return;
 		}
 		RewardSystem.FreezeResetTime = false;
 		base.gameObject.SetActive(false);
-		this.mainMenu.gameObject.SetActive(true);
+		mainMenu.gameObject.SetActive(true);
 	}
 
 	public void SetDayActive(int day, bool instant)
 	{
 		if (instant)
 		{
-			this.rewardContainer.localPosition = new Vector3(-(float)day * 6.8f, this.rewardContainer.localPosition.y);
-			this.UpdateScales();
-			this.panel.width = ((day > 0) ? 21f : 16f);
-			this.hideFirstDayMask.enabled = (day <= 0);
-			this.centerDayBG.localScale = Vector3.one + Vector3.right * ((day > 0) ? 0f : 0.8f);
-			this.SetDayTexts(day);
+			rewardContainer.localPosition = new Vector3(-(float)day * 6.8f, rewardContainer.localPosition.y);
+			UpdateScales();
+			panel.width = ((day > 0) ? 21f : 16f);
+			hideFirstDayMask.enabled = (day <= 0);
+			centerDayBG.localScale = Vector3.one + Vector3.right * ((day > 0) ? 0f : 0.8f);
+			SetDayTexts(day);
 			if (!Singleton<RewardSystem>.Instance.IsRewardReady())
 			{
-				this.UpdateTextMeshLocale(this.infoTxt, "REWARD_LATER", (!Singleton<Localizer>.Instance.CurrentLocale.Equals("ja-JP")) ? 24 : 18, string.Empty);
+				UpdateTextMeshLocale(infoTxt, "REWARD_LATER", (!Singleton<Localizer>.Instance.CurrentLocale.Equals("ja-JP")) ? 24 : 18, string.Empty);
 			}
 		}
 		else
 		{
-			Singleton<RewardSystem>.Instance.StartCoroutine(this.SetDay(day));
+			Singleton<RewardSystem>.Instance.StartCoroutine(SetDay(day));
 		}
 	}
 
 	private IEnumerator SetDay(int day)
 	{
-		this.closeButton.gameObject.SetActive(false);
-		this.claimRewardSequencePlaying = true;
-		this.waitingToClaimReward = false;
-		yield return Singleton<RewardSystem>.Instance.StartCoroutine(this.ClaimRewardSequence(day));
+		closeButton.gameObject.SetActive(false);
+		claimRewardSequencePlaying = true;
+		waitingToClaimReward = false;
+		yield return Singleton<RewardSystem>.Instance.StartCoroutine(ClaimRewardSequence(day));
 		if (day + 1 >= RewardSystem.AmountOfDays)
 		{
-			this.PopulateDailyRewards();
+			PopulateDailyRewards();
 			day = -1;
 		}
 		bool isShowingCloseButton = false;
@@ -288,68 +288,68 @@ public class RewardDialog : MonoBehaviour
 			if (!isShowingCloseButton && timeLeftToShowCloseButton <= 0f)
 			{
 				isShowingCloseButton = false;
-				this.closeButton.gameObject.SetActive(true);
+				closeButton.gameObject.SetActive(true);
 			}
 			yield return null;
 		}
 		float targetX = -(float)(day + 1) * 6.8f;
 		float counter = 0f;
-		float moveDistance = Mathf.Abs(this.rewardContainer.localPosition.x) - Mathf.Abs(targetX);
-		float startX = this.rewardContainer.localPosition.x;
-		if (this.moveSound != null && this.moveSound.GetComponent<AudioSource>() != null)
+		float moveDistance = Mathf.Abs(rewardContainer.localPosition.x) - Mathf.Abs(targetX);
+		float startX = rewardContainer.localPosition.x;
+		if (moveSound != null && moveSound.GetComponent<AudioSource>() != null)
 		{
-			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(this.moveSound.GetComponent<AudioSource>());
+			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(moveSound.GetComponent<AudioSource>());
 		}
-		float startingPanelWidth = this.panel.width;
+		float startingPanelWidth = panel.width;
 		float panelTargetWidth = (day >= 0) ? 21f : 16f;
-		float startingDayBGWidth = this.centerDayBG.localScale.x - 1f;
+		float startingDayBGWidth = centerDayBG.localScale.x - 1f;
 		float dayBGTargetWidth = (day >= 0) ? 0f : 0.8f;
 		bool updatedDayTexts = false;
-		while (counter < this.translationTime)
+		while (counter < translationTime)
 		{
-			this.panel.width = Mathf.Lerp(startingPanelWidth, panelTargetWidth, counter / (this.translationTime * 0.5f));
-			this.centerDayBG.localScale = Vector3.one + Vector3.right * Mathf.Lerp(startingDayBGWidth, dayBGTargetWidth, (counter + 0.2f) / this.translationTime);
-			this.rewardContainer.localPosition = new Vector3(startX + this.translationCurve.Evaluate(counter) * moveDistance, this.rewardContainer.localPosition.y, 0f);
-			this.UpdateScales();
-			if (!updatedDayTexts && counter > this.translationTime * 0.25f)
+			panel.width = Mathf.Lerp(startingPanelWidth, panelTargetWidth, counter / (translationTime * 0.5f));
+			centerDayBG.localScale = Vector3.one + Vector3.right * Mathf.Lerp(startingDayBGWidth, dayBGTargetWidth, (counter + 0.2f) / translationTime);
+			rewardContainer.localPosition = new Vector3(startX + translationCurve.Evaluate(counter) * moveDistance, rewardContainer.localPosition.y, 0f);
+			UpdateScales();
+			if (!updatedDayTexts && counter > translationTime * 0.25f)
 			{
-				this.hideFirstDayMask.enabled = false;
+				hideFirstDayMask.enabled = false;
 				updatedDayTexts = true;
-				this.SetDayTexts(day + 1);
+				SetDayTexts(day + 1);
 			}
 			yield return null;
 			counter += Time.deltaTime;
 		}
-		this.hideFirstDayMask.enabled = (day < 0);
-		this.panel.width = panelTargetWidth;
-		this.rewardContainer.localPosition = new Vector3(targetX, this.rewardContainer.localPosition.y);
-		this.UpdateScales();
-		this.UpdateTextMeshLocale(this.infoTxt, "REWARD_LATER", (!Singleton<Localizer>.Instance.CurrentLocale.Equals("ja-JP")) ? 24 : 18, string.Empty);
-		this.claimRewardSequencePlaying = false;
-		this.claimButtonRenderer.gameObject.SetActive(true);
-		this.closeButton.gameObject.SetActive(true);
+		hideFirstDayMask.enabled = (day < 0);
+		panel.width = panelTargetWidth;
+		rewardContainer.localPosition = new Vector3(targetX, rewardContainer.localPosition.y);
+		UpdateScales();
+		UpdateTextMeshLocale(infoTxt, "REWARD_LATER", (!Singleton<Localizer>.Instance.CurrentLocale.Equals("ja-JP")) ? 24 : 18, string.Empty);
+		claimRewardSequencePlaying = false;
+		claimButtonRenderer.gameObject.SetActive(true);
+		closeButton.gameObject.SetActive(true);
 		yield break;
 	}
 
 	private void SetDayTexts(int day)
 	{
-		for (int i = 0; i < this.dayTexts.Length; i++)
+		for (int i = 0; i < dayTexts.Length; i++)
 		{
-			this.dayTexts[i].transform.parent.gameObject.SetActive((day == 0 && i == 1) || day > 0);
+			dayTexts[i].transform.parent.gameObject.SetActive((day == 0 && i == 1) || day > 0);
 			int num = day + i;
 			if (num < 1 || num > 30)
 			{
-				this.dayTexts[i].text = "-";
+				dayTexts[i].text = "-";
 			}
 			else if (i == 1 && day == 0)
 			{
-				this.dayTexts[i].transform.localScale = Vector3.one * this.GetLocalizationScale(true);
-				this.SetDayText(this.dayTexts[i], "REWARD_FIRST_DAY", -1);
+				dayTexts[i].transform.localScale = Vector3.one * GetLocalizationScale(true);
+				SetDayText(dayTexts[i], "REWARD_FIRST_DAY", -1);
 			}
 			else
 			{
-				this.dayTexts[i].transform.localScale = Vector3.one * this.GetLocalizationScale(false);
-				this.SetDayText(this.dayTexts[i], "REWARD_DAY", num);
+				dayTexts[i].transform.localScale = Vector3.one * GetLocalizationScale(false);
+				SetDayText(dayTexts[i], "REWARD_DAY", num);
 			}
 		}
 	}
@@ -381,16 +381,16 @@ public class RewardDialog : MonoBehaviour
 
 	private void SetDayText(TextMesh tm, string localeKey, int day)
 	{
-		this.UpdateTextMeshLocale(tm, localeKey, -1, (day <= 0) ? string.Empty : string.Format(" {0}", day));
+		UpdateTextMeshLocale(tm, localeKey, -1, (day <= 0) ? string.Empty : string.Format(" {0}", day));
 	}
 
 	private IEnumerator ClaimRewardSequence(int day)
 	{
-		if (this.dailyRewards == null || day < 0 || day >= this.dailyRewards.Length)
+		if (dailyRewards == null || day < 0 || day >= dailyRewards.Length)
 		{
 			yield break;
 		}
-		Reward reward = this.dailyRewards[day].GetComponent<Reward>();
+		Reward reward = dailyRewards[day].GetComponent<Reward>();
 		if (reward == null || reward.RewardIcon == null)
 		{
 			yield break;
@@ -424,8 +424,8 @@ public class RewardDialog : MonoBehaviour
 			float fade = 0f;
 			while (fade < 1f)
 			{
-				rewardTf.localPosition = new Vector3(rewardTf.localPosition.x, startYIcon + this.translationCurve.Evaluate(fade) * 2f, originalIconPosition.z - 0.5f);
-				reward.RewardCount.transform.localPosition = new Vector3(reward.RewardCount.transform.localPosition.x, startYCount + this.translationCurve.Evaluate(fade) * 2f, originalCountPosition.z - 1f);
+				rewardTf.localPosition = new Vector3(rewardTf.localPosition.x, startYIcon + translationCurve.Evaluate(fade) * 2f, originalIconPosition.z - 0.5f);
+				reward.RewardCount.transform.localPosition = new Vector3(reward.RewardCount.transform.localPosition.x, startYCount + translationCurve.Evaluate(fade) * 2f, originalCountPosition.z - 1f);
 				fade += Time.deltaTime;
 				yield return null;
 			}
@@ -443,86 +443,86 @@ public class RewardDialog : MonoBehaviour
 
 	private void UpdateScales()
 	{
-		if (this.dailyRewards == null)
+		if (dailyRewards == null)
 		{
 			return;
 		}
-		for (int i = 0; i < this.dailyRewards.Length; i++)
+		for (int i = 0; i < dailyRewards.Length; i++)
 		{
-			float num = Mathf.Clamp(Mathf.Abs(this.dailyRewards[i].position.x - base.transform.position.x), 0f, 11f) / 11f;
-			num = this.scalingCurve.Evaluate(num);
-			this.dailyRewards[i].localScale = new Vector3(num, num, 1f);
+			float num = Mathf.Clamp(Mathf.Abs(dailyRewards[i].position.x - base.transform.position.x), 0f, 11f) / 11f;
+			num = scalingCurve.Evaluate(num);
+			dailyRewards[i].localScale = new Vector3(num, num, 1f);
 		}
 	}
 
 	private void UpdateClaimText()
 	{
-		if (this.timedOut || this.waitingToClaimReward || this.claimRewardSequencePlaying || !Singleton<RewardSystem>.Instance.HasTime)
+		if (timedOut || waitingToClaimReward || claimRewardSequencePlaying || !Singleton<RewardSystem>.Instance.HasTime)
 		{
 			return;
 		}
 		int num = Singleton<RewardSystem>.Instance.SecondsToNextReward();
-		if (num == this.lastTimeUpdated)
+		if (num == lastTimeUpdated)
 		{
 			return;
 		}
-		this.lastTimeUpdated = num;
+		lastTimeUpdated = num;
 		if (num > 0)
 		{
 			TimeSpan timeSpan = new TimeSpan(0, 0, num);
-			this.sb.Remove(0, this.sb.Length);
+			sb.Remove(0, sb.Length);
 			int num2 = Mathf.RoundToInt((float)timeSpan.TotalHours);
 			int minutes = timeSpan.Minutes;
 			int seconds = timeSpan.Seconds;
 			if (num2 > 0)
 			{
-				this.sb.Append(string.Format("{0}h ", num2));
+				sb.Append(string.Format("{0}h ", num2));
 			}
 			if (minutes > 0)
 			{
-				this.sb.Append(string.Format("{0}m ", minutes));
+				sb.Append(string.Format("{0}m ", minutes));
 			}
 			if (seconds >= 0)
 			{
-				this.sb.Append(string.Format("{0}s ", seconds));
+				sb.Append(string.Format("{0}s ", seconds));
 			}
-			this.claimBtnTxt.transform.localScale = Vector3.one * 0.16f;
-			this.claimBtnTxt.text = this.sb.ToString();
-			this.claimButtonSprite.m_id = this.claimButtonInactiveSprite;
-			this.claimButtonSprite.RebuildMesh();
+			claimBtnTxt.transform.localScale = Vector3.one * 0.16f;
+			claimBtnTxt.text = sb.ToString();
+			claimButtonSprite.m_id = claimButtonInactiveSprite;
+			claimButtonSprite.RebuildMesh();
 		}
 		else
 		{
-			this.ReadyToClaim();
+			ReadyToClaim();
 		}
 	}
 
 	private void ReadyToClaim()
 	{
-		this.waitingToClaimReward = true;
-		this.closeButton.gameObject.SetActive(false);
-		this.claimButtonSprite.m_id = this.claimButtonActiveSprite;
-		this.claimButtonSprite.RebuildMesh();
-		this.claimBtnTxt.gameObject.SetActive(true);
-		this.UpdateTextMeshLocale(this.claimBtnTxt, "REWARD_CLAIM", -1, string.Empty);
-		this.claimBtnTxt.transform.localScale = Vector3.one * 0.24f;
+		waitingToClaimReward = true;
+		closeButton.gameObject.SetActive(false);
+		claimButtonSprite.m_id = claimButtonActiveSprite;
+		claimButtonSprite.RebuildMesh();
+		claimBtnTxt.gameObject.SetActive(true);
+		UpdateTextMeshLocale(claimBtnTxt, "REWARD_CLAIM", -1, string.Empty);
+		claimBtnTxt.transform.localScale = Vector3.one * 0.24f;
 		int currentLevel = RewardSystem.CurrentLevel;
-		if (this.dailyRewards == null || currentLevel < 0 || currentLevel >= this.dailyRewards.Length)
+		if (dailyRewards == null || currentLevel < 0 || currentLevel >= dailyRewards.Length)
 		{
 			return;
 		}
-		Reward component = this.dailyRewards[currentLevel].GetComponent<Reward>();
+		Reward component = dailyRewards[currentLevel].GetComponent<Reward>();
 		component.SetState(RewardSystem.GetRewardStateForDay(currentLevel));
 		List<DailyReward> rewards = Singleton<RewardSystem>.Instance.Rewards[currentLevel].GetRewards(currentLevel);
 		bool isBundle = rewards.Count > 1;
-		this.SetInfoText(rewards[0].prize, isBundle);
+		SetInfoText(rewards[0].prize, isBundle);
 	}
 
 	private void HandleKeyReleased(KeyCode obj)
 	{
 		if (obj == KeyCode.Escape)
 		{
-			this.Close();
+			Close();
 		}
 	}
 

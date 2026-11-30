@@ -9,15 +9,15 @@ public class CakeRaceHUD : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		if (this.timer != null)
+		if (timer != null)
 		{
-			this.timerLabel = this.timer.GetComponentsInChildren<TextMesh>();
+			timerLabel = timer.GetComponentsInChildren<TextMesh>();
 		}
-		if (this.cakeBarAnimation != null)
+		if (cakeBarAnimation != null)
 		{
-			this.cakeBarRenderer = this.cakeBarAnimation.GetComponent<MeshRenderer>();
+			cakeBarRenderer = cakeBarAnimation.GetComponent<MeshRenderer>();
 		}
-		EventManager.Connect(new EventManager.OnEvent<UIEvent>(this.OnUIEvent));
+		EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnUIEvent));
 	}
 
 	private void OnEnable()
@@ -25,41 +25,41 @@ public class CakeRaceHUD : WPFMonoBehaviour
 		if (WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode)
 		{
 			this.cakeRaceMode = (WPFMonoBehaviour.levelManager.CurrentGameMode as CakeRaceMode);
-			this.OnScoreUpdate(0);
+			OnScoreUpdate(0);
 			CakeRaceMode cakeRaceMode = this.cakeRaceMode;
-			cakeRaceMode.ScoreUpdated = (Action<int>)Delegate.Combine(cakeRaceMode.ScoreUpdated, new Action<int>(this.OnScoreUpdate));
+			cakeRaceMode.ScoreUpdated = (Action<int>)Delegate.Combine(cakeRaceMode.ScoreUpdated, new Action<int>(OnScoreUpdate));
 			CakeRaceMode cakeRaceMode2 = this.cakeRaceMode;
-			cakeRaceMode2.CakeCollected = (Action<int>)Delegate.Combine(cakeRaceMode2.CakeCollected, new Action<int>(this.OnCakeCollected));
-			if (this.raceMeters.Length > 0)
+			cakeRaceMode2.CakeCollected = (Action<int>)Delegate.Combine(cakeRaceMode2.CakeCollected, new Action<int>(OnCakeCollected));
+			if (raceMeters.Length > 0)
 			{
 				if (HatchManager.CurrentPlayer != null)
 				{
-					this.raceMeters[0].SetPlayerInfo("CAKE_RACE_YOU", Singleton<PlayerProgress>.Instance.Level, true);
+					raceMeters[0].SetPlayerInfo("CAKE_RACE_YOU", Singleton<PlayerProgress>.Instance.Level, true);
 				}
 				else
 				{
-					this.raceMeters[0].SetPlayerInfo("EditorMode", Singleton<PlayerProgress>.Instance.Level, false);
+					raceMeters[0].SetPlayerInfo("EditorMode", Singleton<PlayerProgress>.Instance.Level, false);
 				}
-				this.raceMeters[0].ResetCakes();
+				raceMeters[0].ResetCakes();
 			}
-			if (this.raceMeters.Length > 1)
+			if (raceMeters.Length > 1)
 			{
 				if (CakeRaceMode.IsPreviewMode)
 				{
-					this.raceMeters[1].SetPlayerInfo("PreviewMode", Singleton<PlayerProgress>.Instance.Level, false);
+					raceMeters[1].SetPlayerInfo("PreviewMode", Singleton<PlayerProgress>.Instance.Level, false);
 				}
 				else if (CakeRaceMode.OpponentReplay != null)
 				{
 					// A locally generated opponent uses a localization key as its
 					// name; online opponents keep their own player name.
-					this.raceMeters[1].SetPlayerInfo(CakeRaceMode.OpponentReplay.GetPlayerName(), CakeRaceMode.OpponentReplay.PlayerLevel, CakeRaceMode.OpponentReplay.IsLocallyGenerated);
+					raceMeters[1].SetPlayerInfo(CakeRaceMode.OpponentReplay.GetPlayerName(), CakeRaceMode.OpponentReplay.PlayerLevel, CakeRaceMode.OpponentReplay.IsLocallyGenerated);
 				}
-				this.raceMeters[1].ResetCakes();
+				raceMeters[1].ResetCakes();
 			}
-			base.StartCoroutine(this.CakeBarIntroSequence());
+			base.StartCoroutine(CakeBarIntroSequence());
 			if (!CakeRaceMode.IsPreviewMode)
 			{
-				base.StartCoroutine(this.PlayOpponentReplay());
+				base.StartCoroutine(PlayOpponentReplay());
 			}
 		}
 		else
@@ -70,28 +70,28 @@ public class CakeRaceHUD : WPFMonoBehaviour
 		{
 			base.StartCoroutine(CoroutineRunner.DelayFrames(delegate
 			{
-				this.SetTimeBombMode(CakeRaceHUD.TimerMode.Intro, true, false);
-				this.SetTimeBombMode(CakeRaceHUD.TimerMode.Normal, false, true);
+				SetTimeBombMode(CakeRaceHUD.TimerMode.Intro, true, false);
+				SetTimeBombMode(CakeRaceHUD.TimerMode.Normal, false, true);
 			}, 1));
 		}
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(this.OnUIEvent));
+		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(OnUIEvent));
 	}
 
 	private void InitTimeBombAnimations()
 	{
-		float seconds = this.cakeRaceMode.RaceTimeLeft / 2f;
+		float seconds = cakeRaceMode.RaceTimeLeft / 2f;
 		base.StartCoroutine(CoroutineRunner.DelayActionSequence(delegate
 		{
-			this.SetTimeBombMode(CakeRaceHUD.TimerMode.Intermediate, false, true);
+			SetTimeBombMode(CakeRaceHUD.TimerMode.Intermediate, false, true);
 		}, seconds, false));
-		float seconds2 = this.cakeRaceMode.RaceTimeLeft - 10f;
+		float seconds2 = cakeRaceMode.RaceTimeLeft - 10f;
 		base.StartCoroutine(CoroutineRunner.DelayActionSequence(delegate
 		{
-			this.SetTimeBombMode(CakeRaceHUD.TimerMode.Critical, false, true);
+			SetTimeBombMode(CakeRaceHUD.TimerMode.Critical, false, true);
 		}, seconds2, false));
 	}
 
@@ -118,12 +118,12 @@ public class CakeRaceHUD : WPFMonoBehaviour
 
 	private IEnumerator PlayOpponentReplay()
 	{
-		if (this.raceMeters.Length <= 1 || CakeRaceMode.OpponentReplay == null)
+		if (raceMeters.Length <= 1 || CakeRaceMode.OpponentReplay == null)
 		{
 			yield break;
 		}
-		this.cakeRaceMode.OpponentScore = 0;
-		this.raceMeters[1].SetScoreLabel(string.Format("{0:n0}", this.cakeRaceMode.OpponentScore));
+		cakeRaceMode.OpponentScore = 0;
+		raceMeters[1].SetScoreLabel(string.Format("{0:n0}", cakeRaceMode.OpponentScore));
 		bool[] collected = new bool[CakeRaceMode.OpponentReplay.GetCollectedCakeCount()];
 		for (int i = 0; i < collected.Length; i++)
 		{
@@ -135,15 +135,15 @@ public class CakeRaceHUD : WPFMonoBehaviour
 			yield return null;
 			for (int j = 0; j < collected.Length; j++)
 			{
-				int num = this.cakeRaceMode.RaceTimeLeftInHundrethOfSeconds();
+				int num = cakeRaceMode.RaceTimeLeftInHundrethOfSeconds();
 				int cakeCollectTime = CakeRaceMode.OpponentReplay.GetCakeCollectTime(j);
 				if (!collected[j] && cakeCollectTime >= 0 && cakeCollectTime >= num)
 				{
 					collected[j] = true;
 					collectedCount++;
-					this.cakeRaceMode.OpponentScore += CakeRaceReplay.CalculateCakeScore(false, cakeCollectTime, CakeRaceMode.OpponentReplay.PlayerLevel, CakeRaceMode.OpponentReplay.HasKingsFavoritePart);
-					this.raceMeters[1].EatCake();
-					this.raceMeters[1].SetScoreLabel(string.Format("{0:n0}", this.cakeRaceMode.OpponentScore));
+					cakeRaceMode.OpponentScore += CakeRaceReplay.CalculateCakeScore(false, cakeCollectTime, CakeRaceMode.OpponentReplay.PlayerLevel, CakeRaceMode.OpponentReplay.HasKingsFavoritePart);
+					raceMeters[1].EatCake();
+					raceMeters[1].SetScoreLabel(string.Format("{0:n0}", cakeRaceMode.OpponentScore));
 				}
 			}
 		}
@@ -154,59 +154,59 @@ public class CakeRaceHUD : WPFMonoBehaviour
 	{
 		if (clearAnimations)
 		{
-			this.timeBombAnimation.state.ClearTracks();
+			timeBombAnimation.state.ClearTracks();
 		}
 		string text = string.Empty;
-		for (int i = 0; i < this.bombAnimations.Count; i++)
+		for (int i = 0; i < bombAnimations.Count; i++)
 		{
-			if (this.bombAnimations[i].Mode == mode)
+			if (bombAnimations[i].Mode == mode)
 			{
-				text = this.bombAnimations[i].Animation;
+				text = bombAnimations[i].Animation;
 				break;
 			}
 		}
 		if (!string.IsNullOrEmpty(text))
 		{
-			this.timeBombAnimation.state.SetAnimation(this.timeBombAnimation.state.Tracks.Count, text, loopAnimation);
+			timeBombAnimation.state.SetAnimation(timeBombAnimation.state.Tracks.Count, text, loopAnimation);
 		}
 	}
 
 	private void OnDisable()
 	{
-		if (this.cakeRaceMode != null)
+		if (cakeRaceMode != null)
 		{
 			CakeRaceMode cakeRaceMode = this.cakeRaceMode;
-			cakeRaceMode.ScoreUpdated = (Action<int>)Delegate.Remove(cakeRaceMode.ScoreUpdated, new Action<int>(this.OnScoreUpdate));
+			cakeRaceMode.ScoreUpdated = (Action<int>)Delegate.Remove(cakeRaceMode.ScoreUpdated, new Action<int>(OnScoreUpdate));
 			CakeRaceMode cakeRaceMode2 = this.cakeRaceMode;
-			cakeRaceMode2.CakeCollected = (Action<int>)Delegate.Remove(cakeRaceMode2.CakeCollected, new Action<int>(this.OnCakeCollected));
+			cakeRaceMode2.CakeCollected = (Action<int>)Delegate.Remove(cakeRaceMode2.CakeCollected, new Action<int>(OnCakeCollected));
 		}
 		base.StopAllCoroutines();
 	}
 
 	private IEnumerator CakeBarIntroSequence()
 	{
-		this.cakeBarRenderer.enabled = false;
+		cakeBarRenderer.enabled = false;
 		yield return null;
-		if (this.cakeBarAnimation != null)
+		if (cakeBarAnimation != null)
 		{
-			this.cakeBarAnimation.state.SetAnimation(0, this.cakeBarIntroAnimation, false);
+			cakeBarAnimation.state.SetAnimation(0, cakeBarIntroAnimation, false);
 		}
 		yield return null;
-		this.cakeBarRenderer.enabled = true;
+		cakeBarRenderer.enabled = true;
 		yield break;
 	}
 
 	private void Update()
 	{
-		if (this.cakeRaceMode != null)
+		if (cakeRaceMode != null)
 		{
-			this.SetTimerLabel(this.cakeRaceMode.RaceTimeLeft);
+			SetTimerLabel(cakeRaceMode.RaceTimeLeft);
 		}
 	}
 
 	private void SetTimerLabel(float totalSeconds)
 	{
-		if (this.timerLabel == null || this.timerLabel.Length < 2)
+		if (timerLabel == null || timerLabel.Length < 2)
 		{
 			return;
 		}
@@ -214,18 +214,18 @@ public class CakeRaceHUD : WPFMonoBehaviour
 		int num = Mathf.FloorToInt(totalSeconds / 60f);
 		int num2 = Mathf.FloorToInt(totalSeconds % 60f);
 		int num3 = (int)(100f * (totalSeconds - (float)(num * 60 + num2)));
-		this.timerLabel[0].text = string.Format("{0:00}:{1:00}:{2:00}", num, num2, num3);
-		this.timerLabel[1].text = this.timerLabel[0].text;
+		timerLabel[0].text = string.Format("{0:00}:{1:00}:{2:00}", num, num2, num3);
+		timerLabel[1].text = timerLabel[0].text;
 	}
 
 	private void OnScoreUpdate(int newScore)
 	{
-		this.raceMeters[0].SetScoreLabel(string.Format("{0:n0}", newScore));
+		raceMeters[0].SetScoreLabel(string.Format("{0:n0}", newScore));
 	}
 
 	private void OnCakeCollected(int index)
 	{
-		this.raceMeters[0].EatCake();
+		raceMeters[0].EatCake();
 	}
 
 	private void OnUIEvent(UIEvent data)
@@ -233,7 +233,7 @@ public class CakeRaceHUD : WPFMonoBehaviour
 		UIEvent.Type type = data.type;
 		if (type == UIEvent.Type.CakeRaceTimerStarted)
 		{
-			this.InitTimeBombAnimations();
+			InitTimeBombAnimations();
 		}
 	}
 
@@ -281,7 +281,7 @@ public class CakeRaceHUD : WPFMonoBehaviour
 		{
 			get
 			{
-				return this.m_mode;
+				return m_mode;
 			}
 		}
 
@@ -289,7 +289,7 @@ public class CakeRaceHUD : WPFMonoBehaviour
 		{
 			get
 			{
-				return this.m_animation;
+				return m_animation;
 			}
 		}
 

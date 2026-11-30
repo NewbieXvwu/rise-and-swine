@@ -11,20 +11,20 @@ public class SettingsData
 {
 	public SettingsData(string fileName, bool useEncryption, string key)
 	{
-		this.m_fileName = fileName;
-		this.m_useEncryption = useEncryption;
-		this.m_crypto = new CryptoUtility(key);
+		m_fileName = fileName;
+		m_useEncryption = useEncryption;
+		m_crypto = new CryptoUtility(key);
 	}
 
 	public string FileName
 	{
 		get
 		{
-			return this.m_fileName;
+			return m_fileName;
 		}
 		set
 		{
-			this.m_fileName = value;
+			m_fileName = value;
 		}
 	}
 
@@ -32,14 +32,14 @@ public class SettingsData
 	{
 		get
 		{
-			return this.m_changedSinceSave;
+			return m_changedSinceSave;
 		}
 	}
 
 	public T Get<T>(string key, T defaultValue)
 	{
 		object obj;
-		if (this.m_data.TryGetValue(key, out obj))
+		if (m_data.TryGetValue(key, out obj))
 		{
 			return (T)((object)obj);
 		}
@@ -48,76 +48,76 @@ public class SettingsData
 
 	public void SetInt(string key, int value)
 	{
-		this.SetValue(key, value);
+		SetValue(key, value);
 	}
 
 	public int GetInt(string key, int defaultValue)
 	{
-		return this.Get(key, defaultValue);
+		return Get(key, defaultValue);
 	}
 
 	public int AddToInt(string key, int delta, int minValue = -2147483648, int maxValue = 2147483647)
 	{
 		object obj;
-		if (this.m_data.TryGetValue(key, out obj))
+		if (m_data.TryGetValue(key, out obj))
 		{
 			int num = Mathf.Clamp((int)obj + delta, minValue, maxValue);
-			this.SetValue(key, num);
+			SetValue(key, num);
 			return num;
 		}
 		int num2 = Mathf.Clamp(delta, minValue, maxValue);
-		this.SetValue(key, num2);
+		SetValue(key, num2);
 		return num2;
 	}
 
 	public void SetFloat(string key, float value)
 	{
-		this.SetValue(key, value);
+		SetValue(key, value);
 	}
 
 	public float GetFloat(string key, float defaultValue)
 	{
-		return this.Get(key, defaultValue);
+		return Get(key, defaultValue);
 	}
 
 	public void SetString(string key, string value)
 	{
-		this.SetValue(key, value);
+		SetValue(key, value);
 	}
 
 	public string GetString(string key, string defaultValue)
 	{
-		return this.Get(key, defaultValue);
+		return Get(key, defaultValue);
 	}
 
 	public void SetBool(string key, bool value)
 	{
-		this.SetValue(key, value);
+		SetValue(key, value);
 	}
 
 	public bool GetBool(string key, bool defaultValue)
 	{
-		return this.Get(key, defaultValue);
+		return Get(key, defaultValue);
 	}
 
 	public bool HasKey(string key)
 	{
-		return this.m_data.ContainsKey(key);
+		return m_data.ContainsKey(key);
 	}
 
 	public void DeleteKey(string key)
 	{
-		this.Change(delegate
+		Change(delegate
 		{
-			this.m_data.Remove(key);
+			m_data.Remove(key);
 		});
 	}
 
 	public void DeleteAll()
 	{
-		this.Change(delegate
+		Change(delegate
 		{
-			this.m_data.Clear();
+			m_data.Clear();
 		});
 	}
 
@@ -133,7 +133,7 @@ public class SettingsData
 		XmlWriter xmlWriter = XmlWriter.Create(memoryStream, xmlWriterSettings);
 		xmlWriter.WriteStartDocument();
 		xmlWriter.WriteStartElement("data");
-		foreach (KeyValuePair<string, object> keyValuePair in this.m_data)
+		foreach (KeyValuePair<string, object> keyValuePair in m_data)
 		{
 			xmlWriter.WriteStartElement(keyValuePair.Value.GetType().Name);
 			xmlWriter.WriteAttributeString("key", keyValuePair.Key);
@@ -145,17 +145,17 @@ public class SettingsData
 		xmlWriter.WriteEndElement();
 		xmlWriter.WriteEndDocument();
 		xmlWriter.Close();
-		if (this.m_useEncryption)
+		if (m_useEncryption)
 		{
-			byte[] array = this.m_crypto.Encrypt(memoryStream.ToArray());
+			byte[] array = m_crypto.Encrypt(memoryStream.ToArray());
 			byte[] array2 = CryptoUtility.ComputeHash(array);
-			return this.TransactionalFileWrite(this.m_fileName, new byte[][]
+			return TransactionalFileWrite(m_fileName, new byte[][]
 			{
 				array2,
 				array
 			});
 		}
-		return this.TransactionalFileWrite(this.m_fileName, new byte[][]
+		return TransactionalFileWrite(m_fileName, new byte[][]
 		{
 			memoryStream.ToArray()
 		});
@@ -165,9 +165,9 @@ public class SettingsData
 	{
 		try
 		{
-			if (File.Exists(this.m_fileName))
+			if (File.Exists(m_fileName))
 			{
-				this.Load(this.m_fileName);
+				Load(m_fileName);
 				return;
 			}
 		}
@@ -176,9 +176,9 @@ public class SettingsData
 		}
 		try
 		{
-			if (File.Exists(this.m_fileName + ".bak"))
+			if (File.Exists(m_fileName + ".bak"))
 			{
-				this.Load(this.m_fileName + ".bak");
+				Load(m_fileName + ".bak");
 				return;
 			}
 		}
@@ -187,9 +187,9 @@ public class SettingsData
 		}
 		try
 		{
-			if (File.Exists(this.m_fileName + ".bak2"))
+			if (File.Exists(m_fileName + ".bak2"))
 			{
-				this.Load(this.m_fileName + ".bak2");
+				Load(m_fileName + ".bak2");
 			}
 		}
 		catch
@@ -201,12 +201,12 @@ public class SettingsData
 	{
 		try
 		{
-			if (File.Exists(this.m_fileName))
+			if (File.Exists(m_fileName))
 			{
-				FileInfo fileInfo = new FileInfo(this.m_fileName);
+				FileInfo fileInfo = new FileInfo(m_fileName);
 				if (fileInfo.Length > 0L)
 				{
-					File.Copy(this.m_fileName, this.m_fileName + ".bak2", true);
+					File.Copy(m_fileName, m_fileName + ".bak2", true);
 				}
 			}
 		}
@@ -222,13 +222,13 @@ public class SettingsData
 		fileStream.Read(array, 0, array.Length);
 		fileStream.Close();
 		byte[] buffer;
-		if (this.m_useEncryption)
+		if (m_useEncryption)
 		{
 			if (array.Length < 20)
 			{
 				throw new IOException("Corrupted data file: could not read hash");
 			}
-			byte[] array2 = this.m_crypto.ComputeHash(array, 20, array.Length - 20);
+			byte[] array2 = m_crypto.ComputeHash(array, 20, array.Length - 20);
 			for (int i = 0; i < 20; i++)
 			{
 				if (array2[i] != array[i])
@@ -236,20 +236,20 @@ public class SettingsData
 					throw new IOException("Corrupted data file");
 				}
 			}
-			buffer = this.m_crypto.Decrypt(array, 20);
+			buffer = m_crypto.Decrypt(array, 20);
 		}
 		else
 		{
 			buffer = array;
 		}
 		MemoryStream stream = new MemoryStream(buffer);
-		this.LoadXml(stream);
+		LoadXml(stream);
 	}
 
 	public void LoadXml(Stream stream)
 	{
 		XDocument xdocument = XDocument.Load(stream);
-		this.DeleteAll();
+		DeleteAll();
 		foreach (XElement xelement in xdocument.Element("data").Elements())
 		{
 			XAttribute xattribute = xelement.Attribute("key");
@@ -259,7 +259,7 @@ public class SettingsData
 				int value;
 				if (int.TryParse(xattribute2.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out value) || int.TryParse(xattribute2.Value, out value))
 				{
-					this.SetInt(xattribute.Value, value);
+					SetInt(xattribute.Value, value);
 				}
 			}
 			else if (xelement.Name == "Single")
@@ -269,7 +269,7 @@ public class SettingsData
 				// locale still load through the current-culture fallback.
 				if (float.TryParse(xattribute2.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out value2) || float.TryParse(xattribute2.Value, out value2))
 				{
-					this.SetFloat(xattribute.Value, value2);
+					SetFloat(xattribute.Value, value2);
 				}
 			}
 			else if (xelement.Name == "Boolean")
@@ -277,33 +277,33 @@ public class SettingsData
 				bool value3;
 				if (bool.TryParse(xattribute2.Value, out value3))
 				{
-					this.SetBool(xattribute.Value, value3);
+					SetBool(xattribute.Value, value3);
 				}
 			}
 			else if (xelement.Name == "String")
 			{
-				this.SetString(xattribute.Value, xattribute2.Value);
+				SetString(xattribute.Value, xattribute2.Value);
 			}
 		}
 	}
 
 	public void Set<T>(string key, T value)
 	{
-		this.SetValue(key, value);
+		SetValue(key, value);
 	}
 
 	private void SetValue(string key, object value)
 	{
-		this.Change(delegate
+		Change(delegate
 		{
-			this.m_data[key] = value;
+			m_data[key] = value;
 		});
 	}
 
 	private void Change(Action ChangeData)
 	{
 		ChangeData();
-		this.m_changedSinceSave = true;
+		m_changedSinceSave = true;
 	}
 
 	private bool TransactionalFileWrite(string filename, params byte[][] args)
@@ -326,7 +326,7 @@ public class SettingsData
 			{
 				File.Move(text, filename);
 			}
-			this.m_changedSinceSave = false;
+			m_changedSinceSave = false;
 		}
 		catch
 		{

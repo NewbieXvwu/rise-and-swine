@@ -4,9 +4,9 @@ public class JointBreakEvent : MonoBehaviour
 {
 	private void OnJointBreak(float breakForce)
 	{
-		if (this.onJointBreak != null)
+		if (onJointBreak != null)
 		{
-			this.onJointBreak(this);
+			onJointBreak(this);
 		}
 	}
 

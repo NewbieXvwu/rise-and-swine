@@ -6,51 +6,51 @@ public class MaterialAnimation : MonoBehaviour
 {
 	private void Awake()
 	{
-		this.renderer = base.GetComponent<Renderer>();
-		if (this.renderer == null || this.renderer.sharedMaterial == null)
+		renderer = base.GetComponent<Renderer>();
+		if (renderer == null || renderer.sharedMaterial == null)
 		{
 			return;
 		}
-		this.originalMaterial = this.renderer.sharedMaterial;
-		this.animationMaterial = new Material(this.renderer.sharedMaterial.shader);
-		this.animationMaterial.CopyPropertiesFromMaterial(this.renderer.sharedMaterial);
-		AtlasMaterials.Instance.AddMaterialInstance(this.animationMaterial);
+		originalMaterial = renderer.sharedMaterial;
+		animationMaterial = new Material(renderer.sharedMaterial.shader);
+		animationMaterial.CopyPropertiesFromMaterial(renderer.sharedMaterial);
+		AtlasMaterials.Instance.AddMaterialInstance(animationMaterial);
 	}
 
 	private void OnDestroy()
 	{
-		if (this.animationMaterial != null && AtlasMaterials.IsInstantiated)
+		if (animationMaterial != null && AtlasMaterials.IsInstantiated)
 		{
-			AtlasMaterials.Instance.AddMaterialInstance(this.animationMaterial);
+			AtlasMaterials.Instance.AddMaterialInstance(animationMaterial);
 		}
 	}
 
 	private void Start()
 	{
-		if (this.autoStart)
+		if (autoStart)
 		{
-			this.PlayAnimation(true, (this.autoStartLoopCount >= 0) ? this.autoStartLoopCount : int.MaxValue);
+			PlayAnimation(true, (autoStartLoopCount >= 0) ? autoStartLoopCount : int.MaxValue);
 		}
 	}
 
 	private IEnumerator Loop()
 	{
-		if (this.isLooping || this.animationNodes == null || this.animationNodes.Length == 0 || this.animationMaterial == null)
+		if (isLooping || animationNodes == null || animationNodes.Length == 0 || animationMaterial == null)
 		{
 			yield break;
 		}
-		this.renderer.sharedMaterial = this.animationMaterial;
-		this.isLooping = true;
-		Color prevColor = this.animationNodes[0].Color;
+		renderer.sharedMaterial = animationMaterial;
+		isLooping = true;
+		Color prevColor = animationNodes[0].Color;
 		do
 		{
-			for (int i = 0; i < this.animationNodes.Length; i++)
+			for (int i = 0; i < animationNodes.Length; i++)
 			{
-				if (!this.smoothTransition)
+				if (!smoothTransition)
 				{
-					this.animationMaterial.color = this.animationNodes[i].Color;
+					animationMaterial.color = animationNodes[i].Color;
 				}
-				float time = this.animationNodes[i].Time;
+				float time = animationNodes[i].Time;
 				if (Mathf.Approximately(time, 0f) || time < 0f)
 				{
 					time = 0.01f;
@@ -58,27 +58,27 @@ public class MaterialAnimation : MonoBehaviour
 				float waitTime = time;
 				while (waitTime > 0f)
 				{
-					if (this.smoothTransition)
+					if (smoothTransition)
 					{
-						this.animationMaterial.color = Color.Lerp(prevColor, this.animationNodes[i].Color, waitTime / time);
+						animationMaterial.color = Color.Lerp(prevColor, animationNodes[i].Color, waitTime / time);
 					}
 					waitTime -= GameTime.RealTimeDelta;
 					yield return null;
 				}
-				prevColor = this.animationNodes[i].Color;
+				prevColor = animationNodes[i].Color;
 			}
-			this.loopsLeft--;
+			loopsLeft--;
 		}
-		while (this.loopsLeft >= 0);
-		this.isLooping = false;
-		this.renderer.sharedMaterial = this.originalMaterial;
+		while (loopsLeft >= 0);
+		isLooping = false;
+		renderer.sharedMaterial = originalMaterial;
 		yield break;
 	}
 
 	public void PlayAnimation(bool loop = false, int loopCount = 0)
 	{
-		this.loopsLeft = loopCount;
-		base.StartCoroutine(this.Loop());
+		loopsLeft = loopCount;
+		base.StartCoroutine(Loop());
 	}
 
 	[SerializeField]
@@ -110,7 +110,7 @@ public class MaterialAnimation : MonoBehaviour
 		{
 			get
 			{
-				return this.color;
+				return color;
 			}
 		}
 
@@ -118,7 +118,7 @@ public class MaterialAnimation : MonoBehaviour
 		{
 			get
 			{
-				return this.time;
+				return time;
 			}
 		}
 

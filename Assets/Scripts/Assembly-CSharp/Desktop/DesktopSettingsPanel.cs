@@ -46,7 +46,7 @@ public class DesktopSettingsPanel : MonoBehaviour
 	private void Awake()
 	{
 		DesktopSettingsPanel.s_instance = this;
-		this.m_document = RuntimeUi.CreateDocument(base.gameObject, 900);
+		m_document = RuntimeUi.CreateDocument(base.gameObject, 900);
 	}
 
 	private void OnDestroy()
@@ -77,52 +77,52 @@ public class DesktopSettingsPanel : MonoBehaviour
 			DesktopSettingsPanel.Close();
 		}
 		DesktopSettingsPanel.s_entryVisible = !DesktopSettingsPanel.IsOpen && SettingsPopup.AnyOpen;
-		this.Sync();
+		Sync();
 	}
 
 	private void OnDisable()
 	{
 		DesktopSettingsPanel.Close();
 		DesktopSettingsPanel.s_entryVisible = false;
-		this.Sync();
+		Sync();
 	}
 
 	// Builds or rebuilds the screen when what it shows changed, and keeps the
 	// scale and safe-area insets current (windows resize, phones rotate).
 	private void Sync()
 	{
-		if (this.m_document == null || this.m_document.rootVisualElement == null)
+		if (m_document == null || m_document.rootVisualElement == null)
 		{
 			return;
 		}
 		bool flag = DesktopSettingsPanel.IsOpen || DesktopSettingsPanel.s_entryVisible;
 		string currentLocale = RuntimeUi.CurrentLocale;
-		if (currentLocale != this.m_locale)
+		if (currentLocale != m_locale)
 		{
-			this.m_dirty = true;
+			m_dirty = true;
 		}
-		if (flag && (this.m_dirty || this.m_root == null))
+		if (flag && (m_dirty || m_root == null))
 		{
-			this.Build(currentLocale);
+			Build(currentLocale);
 		}
-		if (this.m_root == null)
+		if (m_root == null)
 		{
 			return;
 		}
 		float num = RuntimeUi.PointScale(360f, 300f);
-		if (this.m_document.panelSettings.scale != num)
+		if (m_document.panelSettings.scale != num)
 		{
-			this.m_document.panelSettings.scale = num;
+			m_document.panelSettings.scale = num;
 		}
 		Vector4 vector = RuntimeUi.SafeInsets(num);
-		this.m_root.style.paddingLeft = vector.x;
-		this.m_root.style.paddingTop = vector.y;
-		this.m_root.style.paddingRight = vector.z;
-		this.m_root.style.paddingBottom = vector.w;
-		RuntimeUi.SetVisible(this.m_root, flag);
-		RuntimeUi.SetVisible(this.m_backdrop, DesktopSettingsPanel.IsOpen);
-		RuntimeUi.SetVisible(this.m_frame, DesktopSettingsPanel.IsOpen);
-		RuntimeUi.SetVisible(this.m_entry, DesktopSettingsPanel.s_entryVisible);
+		m_root.style.paddingLeft = vector.x;
+		m_root.style.paddingTop = vector.y;
+		m_root.style.paddingRight = vector.z;
+		m_root.style.paddingBottom = vector.w;
+		RuntimeUi.SetVisible(m_root, flag);
+		RuntimeUi.SetVisible(m_backdrop, DesktopSettingsPanel.IsOpen);
+		RuntimeUi.SetVisible(m_frame, DesktopSettingsPanel.IsOpen);
+		RuntimeUi.SetVisible(m_entry, DesktopSettingsPanel.s_entryVisible);
 	}
 
 	// --- look ------------------------------------------------------------------
@@ -172,33 +172,33 @@ public class DesktopSettingsPanel : MonoBehaviour
 
 	private void Build(string locale)
 	{
-		this.m_dirty = false;
-		this.m_locale = locale;
-		this.m_lang = DesktopSettingsPanel.LanguageIndex(locale);
-		UiTheme uitheme = this.Theme(locale);
-		this.m_theme = uitheme;
-		VisualElement rootVisualElement = this.m_document.rootVisualElement;
+		m_dirty = false;
+		m_locale = locale;
+		m_lang = DesktopSettingsPanel.LanguageIndex(locale);
+		UiTheme uitheme = Theme(locale);
+		m_theme = uitheme;
+		VisualElement rootVisualElement = m_document.rootVisualElement;
 		rootVisualElement.Clear();
 		rootVisualElement.pickingMode = PickingMode.Ignore;
 		RuntimeUi.Fill(rootVisualElement);
-		this.m_root = RuntimeUi.Box();
-		RuntimeUi.Fill(this.m_root);
-		this.m_root.style.unityFontDefinition = uitheme.font;
-		this.m_root.style.alignItems = Align.Center;
-		this.m_root.style.justifyContent = Justify.Center;
-		rootVisualElement.Add(this.m_root);
-		this.m_backdrop = RuntimeUi.Tappable(new Action(DesktopSettingsPanel.Close));
-		this.m_backdrop.style.position = Position.Absolute;
-		this.m_backdrop.style.left = -200f;
-		this.m_backdrop.style.top = -200f;
-		this.m_backdrop.style.right = -200f;
-		this.m_backdrop.style.bottom = -200f;
-		this.m_backdrop.style.backgroundColor = new Color(0f, 0.04f, 0.1f, 0.6f);
-		this.m_root.Add(this.m_backdrop);
-		this.m_frame = this.BuildPanel(uitheme);
-		this.m_root.Add(this.m_frame);
-		this.m_entry = this.BuildEntry(uitheme);
-		this.m_root.Add(this.m_entry);
+		m_root = RuntimeUi.Box();
+		RuntimeUi.Fill(m_root);
+		m_root.style.unityFontDefinition = uitheme.font;
+		m_root.style.alignItems = Align.Center;
+		m_root.style.justifyContent = Justify.Center;
+		rootVisualElement.Add(m_root);
+		m_backdrop = RuntimeUi.Tappable(new Action(DesktopSettingsPanel.Close));
+		m_backdrop.style.position = Position.Absolute;
+		m_backdrop.style.left = -200f;
+		m_backdrop.style.top = -200f;
+		m_backdrop.style.right = -200f;
+		m_backdrop.style.bottom = -200f;
+		m_backdrop.style.backgroundColor = new Color(0f, 0.04f, 0.1f, 0.6f);
+		m_root.Add(m_backdrop);
+		m_frame = BuildPanel(uitheme);
+		m_root.Add(m_frame);
+		m_entry = BuildEntry(uitheme);
+		m_root.Add(m_entry);
 	}
 
 	private VisualElement BuildPanel(UiTheme theme)
@@ -229,7 +229,7 @@ public class DesktopSettingsPanel : MonoBehaviour
 		visualElement3.style.alignItems = Align.Center;
 		visualElement3.style.marginBottom = 10f;
 		visualElement3.style.paddingLeft = 6f;
-		Label label = UiControls.Title(theme, this.T("title"), 26f, Color.white);
+		Label label = UiControls.Title(theme, T("title"), 26f, Color.white);
 		label.style.flexGrow = 1f;
 		label.style.flexShrink = 1f;
 		RuntimeUi.Outline(label, 0.22f, DesktopSettingsPanel.Ink);
@@ -238,22 +238,22 @@ public class DesktopSettingsPanel : MonoBehaviour
 		visualElement2.Add(visualElement3);
 		ScrollView scrollView = RuntimeUi.Scroller();
 		scrollView.contentContainer.style.paddingBottom = 4f;
-		this.AddGraphics(scrollView, theme);
-		this.AddSmoothness(scrollView, theme);
-		this.AddAudio(scrollView, theme);
-		this.AddGeneral(scrollView, theme);
-		this.AddControls(scrollView, theme);
-		this.AddDeveloper(scrollView, theme);
+		AddGraphics(scrollView, theme);
+		AddSmoothness(scrollView, theme);
+		AddAudio(scrollView, theme);
+		AddGeneral(scrollView, theme);
+		AddControls(scrollView, theme);
+		AddDeveloper(scrollView, theme);
 		// Reset sits at the end of the list; closing is the red button (or a
 		// tap outside), as on the game's own popups.
-		VisualElement visualElement4 = UiControls.Pill(theme, this.T("reset"), DesktopSettingsPanel.ButtonYellow, DesktopSettingsPanel.ButtonYellowEdge, DesktopSettingsPanel.Brown, delegate ()
+		VisualElement visualElement4 = UiControls.Pill(theme, T("reset"), DesktopSettingsPanel.ButtonYellow, DesktopSettingsPanel.ButtonYellowEdge, DesktopSettingsPanel.Brown, delegate ()
 		{
 			GraphicsOptions.ResetToDefaults();
 			if (Singleton<Localizer>.IsInstantiated())
 			{
 				Singleton<Localizer>.Instance.SetLocaleOverride(string.Empty);
 			}
-			this.m_dirty = true;
+			m_dirty = true;
 		});
 		visualElement4.Q<Label>("text").style.unityTextOutlineWidth = 0f;
 		visualElement4.style.alignSelf = Align.Center;
@@ -294,7 +294,7 @@ public class DesktopSettingsPanel : MonoBehaviour
 
 	private VisualElement BuildEntry(UiTheme theme)
 	{
-		VisualElement visualElement = UiControls.Pill(theme, this.T("title"), theme.accent, theme.accentEdge, Color.white, new Action(DesktopSettingsPanel.Open));
+		VisualElement visualElement = UiControls.Pill(theme, T("title"), theme.accent, theme.accentEdge, Color.white, new Action(DesktopSettingsPanel.Open));
 		visualElement.style.position = Position.Absolute;
 		visualElement.style.bottom = 12f;
 		visualElement.style.alignSelf = Align.Center;
@@ -306,7 +306,7 @@ public class DesktopSettingsPanel : MonoBehaviour
 
 	private void Section(VisualElement parent, UiTheme theme, string key)
 	{
-		Label label = UiControls.Title(theme, this.T(key), 21f, DesktopSettingsPanel.Yellow);
+		Label label = UiControls.Title(theme, T(key), 21f, DesktopSettingsPanel.Yellow);
 		RuntimeUi.Outline(label, 0.22f, DesktopSettingsPanel.Ink);
 		label.style.marginTop = 12f;
 		label.style.marginBottom = 6f;
@@ -317,7 +317,7 @@ public class DesktopSettingsPanel : MonoBehaviour
 
 	private VisualElement Row(UiTheme theme, string key, VisualElement control)
 	{
-		return UiControls.Row(theme, this.T(key), this.T(key + "_d", false), control);
+		return UiControls.Row(theme, T(key), T(key + "_d", false), control);
 	}
 
 	private static int Index(int[] values, int value)
@@ -334,17 +334,17 @@ public class DesktopSettingsPanel : MonoBehaviour
 
 	private void AddGraphics(VisualElement parent, UiTheme theme)
 	{
-		this.Section(parent, theme, "graphics");
-		parent.Add(this.Row(theme, "msaa", new UiControls.Segmented(theme, new string[] { this.T("off"), "2x", "4x", "8x" }, DesktopSettingsPanel.Index(GraphicsOptions.MsaaChoices, GraphicsOptions.Msaa), delegate (int i)
+		Section(parent, theme, "graphics");
+		parent.Add(Row(theme, "msaa", new UiControls.Segmented(theme, new string[] { T("off"), "2x", "4x", "8x" }, DesktopSettingsPanel.Index(GraphicsOptions.MsaaChoices, GraphicsOptions.Msaa), delegate (int i)
 		{
 			GraphicsOptions.Msaa = GraphicsOptions.MsaaChoices[i];
 		})));
 		// The slider shows strength (right = sharper); RCAS itself takes stops.
-		VisualElement strength = this.Row(theme, "strength", new UiControls.Slider(theme, 1f - GraphicsOptions.RcasStops / GraphicsOptions.MaxRcasStops, null, delegate (float v)
+		VisualElement strength = Row(theme, "strength", new UiControls.Slider(theme, 1f - GraphicsOptions.RcasStops / GraphicsOptions.MaxRcasStops, null, delegate (float v)
 		{
 			GraphicsOptions.RcasStops = (1f - v) * GraphicsOptions.MaxRcasStops;
 		}));
-		parent.Add(this.Row(theme, "rcas", new UiControls.Switch(theme, GraphicsOptions.Rcas, delegate (bool on)
+		parent.Add(Row(theme, "rcas", new UiControls.Switch(theme, GraphicsOptions.Rcas, delegate (bool on)
 		{
 			GraphicsOptions.Rcas = on;
 			RuntimeUi.SetVisible(strength, on);
@@ -352,17 +352,17 @@ public class DesktopSettingsPanel : MonoBehaviour
 		strength.style.marginLeft = 24f;
 		RuntimeUi.SetVisible(strength, GraphicsOptions.Rcas);
 		parent.Add(strength);
-		parent.Add(this.Row(theme, "bicubic", new UiControls.Switch(theme, GraphicsOptions.Bicubic, delegate (bool on)
+		parent.Add(Row(theme, "bicubic", new UiControls.Switch(theme, GraphicsOptions.Bicubic, delegate (bool on)
 		{
 			GraphicsOptions.Bicubic = on;
 		})));
-		parent.Add(this.Row(theme, "sharptext", new UiControls.Switch(theme, GraphicsOptions.SharpText, delegate (bool on)
+		parent.Add(Row(theme, "sharptext", new UiControls.Switch(theme, GraphicsOptions.SharpText, delegate (bool on)
 		{
 			GraphicsOptions.SharpText = on;
 		})));
 		if (DeviceInfo.IsDesktop)
 		{
-			parent.Add(this.Row(theme, "showfps", new UiControls.Switch(theme, GraphicsOptions.ShowFps, delegate (bool on)
+			parent.Add(Row(theme, "showfps", new UiControls.Switch(theme, GraphicsOptions.ShowFps, delegate (bool on)
 			{
 				GraphicsOptions.ShowFps = on;
 			})));
@@ -371,19 +371,19 @@ public class DesktopSettingsPanel : MonoBehaviour
 
 	private void AddSmoothness(VisualElement parent, UiTheme theme)
 	{
-		this.Section(parent, theme, "smooth");
-		parent.Add(this.Row(theme, "interp", new UiControls.Switch(theme, GraphicsOptions.PhysicsInterpolation, delegate (bool on)
+		Section(parent, theme, "smooth");
+		parent.Add(Row(theme, "interp", new UiControls.Switch(theme, GraphicsOptions.PhysicsInterpolation, delegate (bool on)
 		{
 			GraphicsOptions.PhysicsInterpolation = on;
 		})));
 		if (DeviceInfo.IsDesktop)
 		{
-			parent.Add(this.Row(theme, "vsync", new UiControls.Switch(theme, GraphicsOptions.VSync, delegate (bool on)
+			parent.Add(Row(theme, "vsync", new UiControls.Switch(theme, GraphicsOptions.VSync, delegate (bool on)
 			{
 				GraphicsOptions.VSync = on;
 			})));
 		}
-		parent.Add(this.Row(theme, "fps", new UiControls.Segmented(theme, new string[] { this.T("display"), "30", "60", "120" }, DesktopSettingsPanel.Index(GraphicsOptions.FrameRateCapChoices, GraphicsOptions.FrameRateCap), delegate (int i)
+		parent.Add(Row(theme, "fps", new UiControls.Segmented(theme, new string[] { T("display"), "30", "60", "120" }, DesktopSettingsPanel.Index(GraphicsOptions.FrameRateCapChoices, GraphicsOptions.FrameRateCap), delegate (int i)
 		{
 			GraphicsOptions.FrameRateCap = GraphicsOptions.FrameRateCapChoices[i];
 		})));
@@ -391,12 +391,12 @@ public class DesktopSettingsPanel : MonoBehaviour
 
 	private void AddAudio(VisualElement parent, UiTheme theme)
 	{
-		this.Section(parent, theme, "audio");
-		parent.Add(this.Row(theme, "music", new UiControls.Slider(theme, GraphicsOptions.MusicVolume, null, delegate (float v)
+		Section(parent, theme, "audio");
+		parent.Add(Row(theme, "music", new UiControls.Slider(theme, GraphicsOptions.MusicVolume, null, delegate (float v)
 		{
 			GraphicsOptions.MusicVolume = v;
 		})));
-		parent.Add(this.Row(theme, "sfx", new UiControls.Slider(theme, GraphicsOptions.SfxVolume, null, delegate (float v)
+		parent.Add(Row(theme, "sfx", new UiControls.Slider(theme, GraphicsOptions.SfxVolume, null, delegate (float v)
 		{
 			GraphicsOptions.SfxVolume = v;
 		})));
@@ -404,13 +404,13 @@ public class DesktopSettingsPanel : MonoBehaviour
 
 	private void AddGeneral(VisualElement parent, UiTheme theme)
 	{
-		this.Section(parent, theme, "general");
+		Section(parent, theme, "general");
 		if (Singleton<Localizer>.IsInstantiated())
 		{
 			Localizer localizer = Singleton<Localizer>.Instance;
 			string[] locales = localizer.SelectableLocales;
 			string[] array = new string[locales.Length + 1];
-			array[0] = this.T("system");
+			array[0] = T("system");
 			int selected = 0;
 			for (int i = 0; i < locales.Length; i++)
 			{
@@ -438,7 +438,7 @@ public class DesktopSettingsPanel : MonoBehaviour
 					segmented[j + 1].Q<Label>("text").style.unityFontDefinition = RuntimeUi.PlainFont(locales[j]);
 				}
 			}
-			VisualElement visualElement2 = this.Row(theme, "language", segmented);
+			VisualElement visualElement2 = Row(theme, "language", segmented);
 			segmented.style.flexBasis = Length.Percent(100f);
 			segmented.style.flexShrink = 1f;
 			segmented.style.marginTop = 8f;
@@ -447,7 +447,7 @@ public class DesktopSettingsPanel : MonoBehaviour
 		}
 		if (DeviceInfo.IsDesktop)
 		{
-			parent.Add(this.Row(theme, "cursor", new UiControls.Switch(theme, GraphicsOptions.CartoonCursor, delegate (bool on)
+			parent.Add(Row(theme, "cursor", new UiControls.Switch(theme, GraphicsOptions.CartoonCursor, delegate (bool on)
 			{
 				GraphicsOptions.CartoonCursor = on;
 			})));
@@ -461,7 +461,7 @@ public class DesktopSettingsPanel : MonoBehaviour
 		{
 			return;
 		}
-		this.Section(parent, theme, "controls");
+		Section(parent, theme, "controls");
 		bool flag = Application.platform == RuntimePlatform.OSXPlayer || Application.platform == RuntimePlatform.OSXEditor;
 		string mod = (!flag) ? "Ctrl" : "Cmd";
 		string alt = (!flag) ? "Alt" : "Option";
@@ -471,7 +471,7 @@ public class DesktopSettingsPanel : MonoBehaviour
 		RuntimeUi.Padding(visualElement, 8f, 16f);
 		foreach (string[] array in DesktopSettingsPanel.Shortcuts)
 		{
-			string text = this.Pick(array, 0).Replace("{mod}", mod).Replace("{alt}", alt);
+			string text = Pick(array, 0).Replace("{mod}", mod).Replace("{alt}", alt);
 			if (array.Length > 8)
 			{
 				text = ((!flag) ? array[9] : array[8]);
@@ -488,7 +488,7 @@ public class DesktopSettingsPanel : MonoBehaviour
 			label.style.flexShrink = 0f;
 			label.style.marginRight = 12f;
 			visualElement2.Add(label);
-			Label label2 = RuntimeUi.Text(this.Pick(array, 4), 15f, Color.white);
+			Label label2 = RuntimeUi.Text(Pick(array, 4), 15f, Color.white);
 			label2.style.flexGrow = 1f;
 			label2.style.flexBasis = 160f;
 			visualElement2.Add(label2);
@@ -504,8 +504,8 @@ public class DesktopSettingsPanel : MonoBehaviour
 		{
 			return;
 		}
-		this.Section(parent, theme, "developer");
-		parent.Add(this.Row(theme, "debug", UiControls.Pill(theme, this.T("open"), theme.track, new Color(0f, 0f, 0f, 0.25f), Color.white, delegate ()
+		Section(parent, theme, "developer");
+		parent.Add(Row(theme, "debug", UiControls.Pill(theme, T("open"), theme.track, new Color(0f, 0f, 0f, 0.25f), Color.white, delegate ()
 		{
 			DesktopSettingsPanel.Close();
 			Singleton<GameManager>.Instance.LoadCheatsPanel();
@@ -530,7 +530,7 @@ public class DesktopSettingsPanel : MonoBehaviour
 
 	private string Pick(string[] row, int offset)
 	{
-		int num = (this.m_lang >= 1 && this.m_lang <= 3) ? this.m_lang : 0;
+		int num = (m_lang >= 1 && m_lang <= 3) ? m_lang : 0;
 		return row[offset + num];
 	}
 
@@ -561,7 +561,7 @@ public class DesktopSettingsPanel : MonoBehaviour
 
 	private string T(string key)
 	{
-		return this.T(key, true);
+		return T(key, true);
 	}
 
 	private string T(string key, bool required)
@@ -571,7 +571,7 @@ public class DesktopSettingsPanel : MonoBehaviour
 		{
 			return (!required) ? null : key;
 		}
-		return array[this.m_lang];
+		return array[m_lang];
 	}
 
 	private static readonly Dictionary<string, string[]> Strings = new Dictionary<string, string[]>

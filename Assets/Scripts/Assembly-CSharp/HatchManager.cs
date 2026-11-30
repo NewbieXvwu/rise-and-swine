@@ -42,18 +42,18 @@ public class HatchManager : Singleton<HatchManager>
 
 	private void Start()
 	{
-		Singleton<NetworkManager>.Instance.CheckAccess(new NetworkManager.OnCheckResponseDelegate(this.OnNetworkAccessChecked));
+		Singleton<NetworkManager>.Instance.CheckAccess(new NetworkManager.OnCheckResponseDelegate(OnNetworkAccessChecked));
 	}
 
 	private void OnNetworkAccessChecked(bool hasNetwork)
 	{
 		if (hasNetwork)
 		{
-			this.LoginAuto();
+			LoginAuto();
 		}
 		else
 		{
-			this.OnLoginError();
+			OnLoginError();
 		}
 	}
 
@@ -67,12 +67,12 @@ public class HatchManager : Singleton<HatchManager>
 	private void LoginAuto()
 	{
 		HatchManager.m_isLoggedIn = false;
-		this.InitPlayer(true);
+		InitPlayer(true);
 	}
 
 	private void OnLoginError()
 	{
-		this.InitPlayer(false);
+		InitPlayer(false);
 		if (HatchManager.onLoginFailed != null)
 		{
 			HatchManager.onLoginFailed();
@@ -97,7 +97,7 @@ public class HatchManager : Singleton<HatchManager>
 		if (online)
 		{
 			Singleton<PlayFabManager>.Instance.Logout();
-			this.LoginToPlayFab();
+			LoginToPlayFab();
 		}
 	}
 
@@ -117,14 +117,14 @@ public class HatchManager : Singleton<HatchManager>
 	private void LoginToPlayFab()
 	{
 		PlayFabManager instance = Singleton<PlayFabManager>.Instance;
-		instance.OnLogin = (Action<string, string>)Delegate.Combine(instance.OnLogin, new Action<string, string>(this.OnPlayFabLogin));
+		instance.OnLogin = (Action<string, string>)Delegate.Combine(instance.OnLogin, new Action<string, string>(OnPlayFabLogin));
 		Singleton<PlayFabManager>.Instance.Login(HatchManager.CurrentPlayer);
 	}
 
 	private void OnPlayFabLogin(string playFabId, string facebookId)
 	{
 		PlayFabManager instance = Singleton<PlayFabManager>.Instance;
-		instance.OnLogin = (Action<string, string>)Delegate.Remove(instance.OnLogin, new Action<string, string>(this.OnPlayFabLogin));
+		instance.OnLogin = (Action<string, string>)Delegate.Remove(instance.OnLogin, new Action<string, string>(OnPlayFabLogin));
 		if (!string.IsNullOrEmpty(playFabId))
 		{
 			if (HatchManager.onPlayFabLoginSuccess != null)
@@ -132,11 +132,11 @@ public class HatchManager : Singleton<HatchManager>
 				HatchManager.onPlayFabLoginSuccess();
 			}
 			HatchManager.CurrentPlayer.AddPlayFabID(playFabId);
-			this.PlayerIsReady();
+			PlayerIsReady();
 		}
 		else
 		{
-			this.OnLoginError();
+			OnLoginError();
 		}
 	}
 
@@ -162,8 +162,8 @@ public class HatchManager : Singleton<HatchManager>
 	{
 		public HatchPlayer(string hatchID, string hatchCustomerID)
 		{
-			this.HatchID = hatchID;
-			this.HatchCustomerID = hatchCustomerID;
+			HatchID = hatchID;
+			HatchCustomerID = hatchCustomerID;
 		}
 
 		public string HatchID { get; private set; }
@@ -180,12 +180,12 @@ public class HatchManager : Singleton<HatchManager>
 
 		public void AddPlayFabID(string playFabID)
 		{
-			this.PlayFabID = playFabID;
+			PlayFabID = playFabID;
 		}
 
 		public void AddPlayFabDisplayName(string playFabDisplayName)
 		{
-			this.PlayFabDisplayName = playFabDisplayName;
+			PlayFabDisplayName = playFabDisplayName;
 		}
 	}
 }

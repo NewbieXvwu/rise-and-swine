@@ -6,9 +6,9 @@ public class StarLevelTransition : MonoBehaviour
 	// (Assets/Tests/NameGuards checks it); rename the event with the method.
 	private void LoadLevel()
 	{
-		if (!this.m_loading)
+		if (!m_loading)
 		{
-			this.m_loading = true;
+			m_loading = true;
 			Singleton<GameManager>.Instance.LoadStarLevelAfterTransition();
 		}
 	}
@@ -21,11 +21,11 @@ public class StarLevelTransition : MonoBehaviour
 
 	private void Update()
 	{
-		this.m_skipTimer += Time.deltaTime;
-		if (GuiManager.GetPointer().up && !this.m_skip && this.m_skipTimer > 1f)
+		m_skipTimer += Time.deltaTime;
+		if (GuiManager.GetPointer().up && !m_skip && m_skipTimer > 1f)
 		{
-			this.m_skip = true;
-			this.LoadLevel();
+			m_skip = true;
+			LoadLevel();
 		}
 	}
 

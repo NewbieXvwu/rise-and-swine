@@ -4,11 +4,11 @@
 	{
 		get
 		{
-			return this.mTimerMode;
+			return mTimerMode;
 		}
 		set
 		{
-			this.mTimerMode = value;
+			mTimerMode = value;
 		}
 	}
 
@@ -16,11 +16,11 @@
 	{
 		get
 		{
-			return this.mLevel;
+			return mLevel;
 		}
 		set
 		{
-			this.mLevel = value;
+			mLevel = value;
 		}
 	}
 
@@ -28,11 +28,11 @@
 	{
 		get
 		{
-			return this.mPendingRewardLevel;
+			return mPendingRewardLevel;
 		}
 		set
 		{
-			this.mPendingRewardLevel = value;
+			mPendingRewardLevel = value;
 		}
 	}
 
@@ -40,11 +40,11 @@
 	{
 		get
 		{
-			return this.mRewardTime;
+			return mRewardTime;
 		}
 		set
 		{
-			this.mRewardTime = value;
+			mRewardTime = value;
 		}
 	}
 
@@ -52,11 +52,11 @@
 	{
 		get
 		{
-			return this.mResetTime;
+			return mResetTime;
 		}
 		set
 		{
-			this.mResetTime = value;
+			mResetTime = value;
 		}
 	}
 
@@ -64,11 +64,11 @@
 	{
 		get
 		{
-			return this.mServerTime;
+			return mServerTime;
 		}
 		set
 		{
-			this.mServerTime = value;
+			mServerTime = value;
 		}
 	}
 
@@ -76,11 +76,11 @@
 	{
 		get
 		{
-			return this.mServerTimeUpdated;
+			return mServerTimeUpdated;
 		}
 		set
 		{
-			this.mServerTimeUpdated = value;
+			mServerTimeUpdated = value;
 		}
 	}
 
@@ -88,11 +88,11 @@
 	{
 		get
 		{
-			return this.mRandomSeed;
+			return mRandomSeed;
 		}
 		set
 		{
-			this.mRandomSeed = value;
+			mRandomSeed = value;
 		}
 	}
 

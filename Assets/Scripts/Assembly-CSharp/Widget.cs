@@ -12,7 +12,7 @@ public class Widget : MonoBehaviour
 		{
 			base.transform.parent.GetComponent<Widget>().SendInput(input);
 		}
-		this.OnInput(input);
+		OnInput(input);
 	}
 
 	public void Activate()
@@ -21,7 +21,7 @@ public class Widget : MonoBehaviour
 		{
 			base.transform.parent.GetComponent<Widget>().Activate();
 		}
-		this.OnActivate();
+		OnActivate();
 	}
 
 	public void Release()
@@ -30,7 +30,7 @@ public class Widget : MonoBehaviour
 		{
 			base.transform.parent.GetComponent<Widget>().Release();
 		}
-		this.OnRelease();
+		OnRelease();
 	}
 
 	public virtual bool AllowMultitouch()

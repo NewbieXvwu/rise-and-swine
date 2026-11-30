@@ -6,7 +6,7 @@ public class GoalChallenge : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_icon;
+			return m_icon;
 		}
 	}
 
@@ -14,7 +14,7 @@ public class GoalChallenge : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_tutorialPage;
+			return m_tutorialPage;
 		}
 	}
 

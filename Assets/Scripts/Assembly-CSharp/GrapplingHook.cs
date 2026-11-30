@@ -5,7 +5,7 @@ public class GrapplingHook : BasePart
 {
 	public override bool CanBeEnabled()
 	{
-		return this.m_CanBeEnabled;
+		return m_CanBeEnabled;
 	}
 
 	public override bool CanBeEnclosed()
@@ -15,7 +15,7 @@ public class GrapplingHook : BasePart
 
 	public override bool IsEnabled()
 	{
-		return this.m_enabled;
+		return m_enabled;
 	}
 
 	public override bool HasOnOffToggle()
@@ -25,38 +25,38 @@ public class GrapplingHook : BasePart
 
 	public override BasePart.Direction EffectDirection()
 	{
-		return BasePart.RotateWithEightDirections(BasePart.Direction.Right, this.m_gridRotation);
+		return BasePart.RotateWithEightDirections(BasePart.Direction.Right, m_gridRotation);
 	}
 
 	public override void Awake()
 	{
 		base.Awake();
-		this.m_leftAttachment = base.transform.Find("LeftAttachment").gameObject;
-		this.m_rightAttachment = base.transform.Find("RightAttachment").gameObject;
-		this.m_topAttachment = base.transform.Find("TopAttachment").gameObject;
-		this.m_bottomAttachment = base.transform.Find("BottomAttachment").gameObject;
-		this.m_bottomLeftAttachment = base.transform.Find("BottomLeftAttachment").gameObject;
-		this.m_bottomRightAttachment = base.transform.Find("BottomRightAttachment").gameObject;
-		this.m_topLeftAttachment = base.transform.Find("TopLeftAttachment").gameObject;
-		this.m_topRightAttachment = base.transform.Find("TopRightAttachment").gameObject;
-		this.m_leftAttachment.SetActive(false);
-		this.m_rightAttachment.SetActive(false);
-		this.m_topAttachment.SetActive(false);
-		this.m_bottomAttachment.SetActive(false);
-		this.m_bottomLeftAttachment.SetActive(false);
-		this.m_bottomRightAttachment.SetActive(false);
-		this.m_topLeftAttachment.SetActive(false);
-		this.m_topRightAttachment.SetActive(false);
-		this.m_SpringVisualization = base.transform.Find("SpringVisualization").gameObject;
-		this.m_SpringVisualization.SetActive(false);
-		this.m_SpringVisualizationInitZ = this.m_SpringVisualization.transform.localPosition.z;
-		this.m_eightWay = true;
+		m_leftAttachment = base.transform.Find("LeftAttachment").gameObject;
+		m_rightAttachment = base.transform.Find("RightAttachment").gameObject;
+		m_topAttachment = base.transform.Find("TopAttachment").gameObject;
+		m_bottomAttachment = base.transform.Find("BottomAttachment").gameObject;
+		m_bottomLeftAttachment = base.transform.Find("BottomLeftAttachment").gameObject;
+		m_bottomRightAttachment = base.transform.Find("BottomRightAttachment").gameObject;
+		m_topLeftAttachment = base.transform.Find("TopLeftAttachment").gameObject;
+		m_topRightAttachment = base.transform.Find("TopRightAttachment").gameObject;
+		m_leftAttachment.SetActive(false);
+		m_rightAttachment.SetActive(false);
+		m_topAttachment.SetActive(false);
+		m_bottomAttachment.SetActive(false);
+		m_bottomLeftAttachment.SetActive(false);
+		m_bottomRightAttachment.SetActive(false);
+		m_topLeftAttachment.SetActive(false);
+		m_topRightAttachment.SetActive(false);
+		m_SpringVisualization = base.transform.Find("SpringVisualization").gameObject;
+		m_SpringVisualization.SetActive(false);
+		m_SpringVisualizationInitZ = m_SpringVisualization.transform.localPosition.z;
+		m_eightWay = true;
 		GameObject gameObject = base.transform.Find("Visualization").gameObject;
 		if (gameObject != null)
 		{
-			this.m_Visualization = gameObject;
+			m_Visualization = gameObject;
 		}
-		this.m_enabled = false;
+		m_enabled = false;
 	}
 
 	public override BasePart.GridRotation AutoAlignRotation(BasePart.JointConnectionDirection target)
@@ -78,8 +78,8 @@ public class GrapplingHook : BasePart
 
 	public override void EnsureRigidbody()
 	{
-		this.m_Visualization.transform.localRotation = Quaternion.identity;
-		base.transform.localRotation = Quaternion.AngleAxis(base.GetRotationAngle(this.m_gridRotation), Vector3.forward);
+		m_Visualization.transform.localRotation = Quaternion.identity;
+		base.transform.localRotation = Quaternion.AngleAxis(base.GetRotationAngle(m_gridRotation), Vector3.forward);
 		base.EnsureRigidbody();
 		base.rigidbody.collisionDetectionMode = CollisionDetectionMode.Continuous;
 	}
@@ -87,182 +87,182 @@ public class GrapplingHook : BasePart
 	public override void PrePlaced()
 	{
 		base.PrePlaced();
-		this.SetRotation(BasePart.GridRotation.Deg_0);
+		SetRotation(BasePart.GridRotation.Deg_0);
 	}
 
 	public override void ChangeVisualConnections()
 	{
-		bool flag = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Up, this.m_gridRotation));
-		bool flag2 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Down, this.m_gridRotation));
-		bool flag3 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Left, this.m_gridRotation));
-		bool flag4 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Right, this.m_gridRotation));
-		bool flag5 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.UpLeft, this.m_gridRotation));
-		bool flag6 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.DownLeft, this.m_gridRotation));
-		bool flag7 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.UpRight, this.m_gridRotation));
-		bool flag8 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.DownRight, this.m_gridRotation));
-		bool flag9 = this.m_gridRotation == BasePart.GridRotation.Deg_135 || this.m_gridRotation == BasePart.GridRotation.Deg_45 || this.m_gridRotation == BasePart.GridRotation.Deg_225 || this.m_gridRotation == BasePart.GridRotation.Deg_315;
-		this.m_leftAttachment.SetActive(flag3 && !flag9);
-		this.m_rightAttachment.SetActive(flag4 && !flag9);
-		this.m_topAttachment.SetActive(flag && !flag9);
-		this.m_bottomAttachment.SetActive((flag2 && !flag9) || (!flag && !flag3 && !flag4 && !flag9));
-		this.m_bottomLeftAttachment.SetActive(flag6 && flag9);
-		this.m_bottomRightAttachment.SetActive(flag8 && flag9);
-		this.m_topLeftAttachment.SetActive(flag5 && flag9);
-		this.m_topRightAttachment.SetActive(flag7 && flag9);
+		bool flag = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Up, m_gridRotation));
+		bool flag2 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Down, m_gridRotation));
+		bool flag3 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Left, m_gridRotation));
+		bool flag4 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Right, m_gridRotation));
+		bool flag5 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.UpLeft, m_gridRotation));
+		bool flag6 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.DownLeft, m_gridRotation));
+		bool flag7 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.UpRight, m_gridRotation));
+		bool flag8 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.DownRight, m_gridRotation));
+		bool flag9 = m_gridRotation == BasePart.GridRotation.Deg_135 || m_gridRotation == BasePart.GridRotation.Deg_45 || m_gridRotation == BasePart.GridRotation.Deg_225 || m_gridRotation == BasePart.GridRotation.Deg_315;
+		m_leftAttachment.SetActive(flag3 && !flag9);
+		m_rightAttachment.SetActive(flag4 && !flag9);
+		m_topAttachment.SetActive(flag && !flag9);
+		m_bottomAttachment.SetActive((flag2 && !flag9) || (!flag && !flag3 && !flag4 && !flag9));
+		m_bottomLeftAttachment.SetActive(flag6 && flag9);
+		m_bottomRightAttachment.SetActive(flag8 && flag9);
+		m_topLeftAttachment.SetActive(flag5 && flag9);
+		m_topRightAttachment.SetActive(flag7 && flag9);
 		if (!flag && !flag6 && !flag3 && !flag4 && !flag5 && !flag6 && !flag7 && !flag8)
 		{
-			this.m_bottomAttachment.SetActive(true);
+			m_bottomAttachment.SetActive(true);
 		}
-		this.m_SpringVisualization.SetActive(false);
+		m_SpringVisualization.SetActive(false);
 	}
 
 	public override void Initialize()
 	{
-		this.m_GrapplingHook = UnityEngine.Object.Instantiate<GameObject>(this.m_GrapplingHookPrefab, base.transform.position, base.transform.rotation);
-		this.m_GrapplingHookRigidbody = this.m_GrapplingHook.GetComponent<Rigidbody>();
-		this.m_GrapplingHook.transform.parent = base.transform;
-		this.m_GrapplingHookScript = this.m_GrapplingHook.GetComponent<Hook>();
-		this.m_GrapplingHook.SetActive(true);
-		this.InitializeGrapplingHook();
+		m_GrapplingHook = UnityEngine.Object.Instantiate<GameObject>(m_GrapplingHookPrefab, base.transform.position, base.transform.rotation);
+		m_GrapplingHookRigidbody = m_GrapplingHook.GetComponent<Rigidbody>();
+		m_GrapplingHook.transform.parent = base.transform;
+		m_GrapplingHookScript = m_GrapplingHook.GetComponent<Hook>();
+		m_GrapplingHook.SetActive(true);
+		InitializeGrapplingHook();
 		if (WPFMonoBehaviour.levelManager.ContraptionRunning == null)
 		{
 			return;
 		}
-		BasePart.Direction direction = this.EffectDirection();
+		BasePart.Direction direction = EffectDirection();
 		int num = (direction != BasePart.Direction.Left) ? ((direction != BasePart.Direction.Right) ? 0 : 1) : -1;
 		int num2 = (direction != BasePart.Direction.Down) ? ((direction != BasePart.Direction.Up) ? 0 : 1) : -1;
-		BasePart basePart = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPartAt(this.m_coordX + num, this.m_coordY + num2);
-		this.m_CanBeEnabled = (!WPFMonoBehaviour.levelManager.ContraptionRunning.HasSuperGlue || !this.m_FixedJointToBreak[0] || basePart.m_partType == BasePart.PartType.TNT);
+		BasePart basePart = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPartAt(m_coordX + num, m_coordY + num2);
+		m_CanBeEnabled = (!WPFMonoBehaviour.levelManager.ContraptionRunning.HasSuperGlue || !m_FixedJointToBreak[0] || basePart.m_partType == BasePart.PartType.TNT);
 	}
 
 	private void InitializeGrapplingHook()
 	{
-		this.m_GrapplingHook.SetActive(true);
-		this.m_joint = this.m_GrapplingHook.GetComponent<ConfigurableJoint>();
-		if (this.m_joint == null)
+		m_GrapplingHook.SetActive(true);
+		m_joint = m_GrapplingHook.GetComponent<ConfigurableJoint>();
+		if (m_joint == null)
 		{
-			this.m_joint = this.m_GrapplingHook.AddJoint<ConfigurableJoint>();
+			m_joint = m_GrapplingHook.AddJoint<ConfigurableJoint>();
 		}
-		this.m_joint.projectionMode = JointProjectionMode.PositionAndRotation;
-		this.m_joint.xMotion = ConfigurableJointMotion.Free;
-		this.m_joint.yMotion = ConfigurableJointMotion.Free;
-		this.m_joint.zMotion = ConfigurableJointMotion.Locked;
+		m_joint.projectionMode = JointProjectionMode.PositionAndRotation;
+		m_joint.xMotion = ConfigurableJointMotion.Free;
+		m_joint.yMotion = ConfigurableJointMotion.Free;
+		m_joint.zMotion = ConfigurableJointMotion.Locked;
 		SoftJointLimitSpring linearLimitSpring = default(SoftJointLimitSpring);
 		SoftJointLimit linearLimit = default(SoftJointLimit);
 		linearLimit.bounciness = 1f;
-		linearLimitSpring.spring = this.m_springStrength;
+		linearLimitSpring.spring = m_springStrength;
 		linearLimitSpring.damper = 1.5f;
-		linearLimit.limit = this.m_maxHookDistance;
-		this.m_joint.linearLimit = linearLimit;
-		this.m_joint.linearLimitSpring = linearLimitSpring;
-		this.m_joint.connectedBody = base.rigidbody;
-		this.m_joint.enablePreprocessing = false;
-		this.m_SpringVisualization.SetActive(false);
-		this.IgnoreCollisions();
-		this.m_GrapplingHook.transform.position = base.transform.position;
-		this.m_GrapplingHook.transform.rotation = base.transform.rotation;
-		if (this.m_GrapplingHookSolverIterCount < 0)
+		linearLimit.limit = m_maxHookDistance;
+		m_joint.linearLimit = linearLimit;
+		m_joint.linearLimitSpring = linearLimitSpring;
+		m_joint.connectedBody = base.rigidbody;
+		m_joint.enablePreprocessing = false;
+		m_SpringVisualization.SetActive(false);
+		IgnoreCollisions();
+		m_GrapplingHook.transform.position = base.transform.position;
+		m_GrapplingHook.transform.rotation = base.transform.rotation;
+		if (m_GrapplingHookSolverIterCount < 0)
 		{
-			this.m_GrapplingHookSolverIterCount = (int)((float)this.m_GrapplingHookRigidbody.solverIterations * 1.6f);
+			m_GrapplingHookSolverIterCount = (int)((float)m_GrapplingHookRigidbody.solverIterations * 1.6f);
 		}
-		this.m_GrapplingHookRigidbody.solverIterations = this.m_GrapplingHookSolverIterCount;
-		this.m_State = GrapplingHook.State.WindedUp;
-		this.m_GrapplingHook.SetActive(false);
+		m_GrapplingHookRigidbody.solverIterations = m_GrapplingHookSolverIterCount;
+		m_State = GrapplingHook.State.WindedUp;
+		m_GrapplingHook.SetActive(false);
 	}
 
 	private void IgnoreCollisions()
 	{
-		if (base.collider != null && this.m_GrapplingHook != null && this.m_GrapplingHook.activeInHierarchy && this.m_GrapplingHook.GetComponent<Collider>() != null)
+		if (base.collider != null && m_GrapplingHook != null && m_GrapplingHook.activeInHierarchy && m_GrapplingHook.GetComponent<Collider>() != null)
 		{
-			Physics.IgnoreCollision(base.collider, this.m_GrapplingHook.GetComponent<Collider>());
-			if (this.m_enclosedInto != null && this.m_enclosedInto.collider != null)
+			Physics.IgnoreCollision(base.collider, m_GrapplingHook.GetComponent<Collider>());
+			if (m_enclosedInto != null && m_enclosedInto.collider != null)
 			{
-				Physics.IgnoreCollision(this.m_enclosedInto.collider, this.m_GrapplingHook.GetComponent<Collider>());
+				Physics.IgnoreCollision(m_enclosedInto.collider, m_GrapplingHook.GetComponent<Collider>());
 			}
 		}
 	}
 
 	private void Shoot()
 	{
-		this.m_State = GrapplingHook.State.Shoot;
-		this.m_enabled = true;
-		this.m_SpringVisualization.SetActive(true);
+		m_State = GrapplingHook.State.Shoot;
+		m_enabled = true;
+		m_SpringVisualization.SetActive(true);
 		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookLaunch, base.transform.position);
-		this.m_shotStartTime = Time.time;
-		Vector3 vector = base.transform.TransformDirection(this.m_direction);
-		this.m_GrapplingHook.transform.parent = base.transform;
-		this.m_GrapplingHook.transform.position = base.transform.position;
-		this.m_GrapplingHook.transform.rotation = base.transform.rotation;
-		this.m_GrapplingHook.SetActive(true);
-		this.m_Visualization.SetActive(false);
-		this.m_GrapplingHookRigidbody.AddForce(vector.normalized * 20f, ForceMode.Impulse);
+		m_shotStartTime = Time.time;
+		Vector3 vector = base.transform.TransformDirection(m_direction);
+		m_GrapplingHook.transform.parent = base.transform;
+		m_GrapplingHook.transform.position = base.transform.position;
+		m_GrapplingHook.transform.rotation = base.transform.rotation;
+		m_GrapplingHook.SetActive(true);
+		m_Visualization.SetActive(false);
+		m_GrapplingHookRigidbody.AddForce(vector.normalized * 20f, ForceMode.Impulse);
 	}
 
 	protected override void OnTouch()
 	{
-		if (!this.m_enabled && this.CanBeEnabled() && Time.time - this.m_plungerTimer > this.m_plungerResetTimer)
+		if (!m_enabled && CanBeEnabled() && Time.time - m_plungerTimer > m_plungerResetTimer)
 		{
-			this.Shoot();
+			Shoot();
 		}
-		else if (this.m_State == GrapplingHook.State.Shoot || this.m_State == GrapplingHook.State.Winding || this.m_State == GrapplingHook.State.Idle)
+		else if (m_State == GrapplingHook.State.Shoot || m_State == GrapplingHook.State.Winding || m_State == GrapplingHook.State.Idle)
 		{
 			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookMiss, base.transform.position);
-			this.m_State = GrapplingHook.State.Rewind;
+			m_State = GrapplingHook.State.Rewind;
 			base.contraption.SetHangingFromHook(false, base.GetEntityId());
-			this.m_ReWindingStartTime = Time.time;
+			m_ReWindingStartTime = Time.time;
 		}
 	}
 
 	private void Update()
 	{
-		if (this.m_State != GrapplingHook.State.WindedUp && base.rigidbody && this.m_GrapplingHookRigidbody)
+		if (m_State != GrapplingHook.State.WindedUp && base.rigidbody && m_GrapplingHookRigidbody)
 		{
 			Vector3 position = base.transform.position;
-			Vector3 position2 = this.m_GrapplingHook.transform.position;
-			this.m_SpringVisualization.transform.rotation = Quaternion.LookRotation(Vector3.back, position2 - position);
-			Vector3 localScale = this.m_SpringVisualization.transform.localScale;
+			Vector3 position2 = m_GrapplingHook.transform.position;
+			m_SpringVisualization.transform.rotation = Quaternion.LookRotation(Vector3.back, position2 - position);
+			Vector3 localScale = m_SpringVisualization.transform.localScale;
 			localScale.y = Vector3.Distance(position, position2) * 1.25f;
-			this.m_SpringVisualization.transform.localScale = localScale;
-			this.m_SpringVisualization.transform.position = 0.5f * (position + position2);
-			Vector3 localPosition = this.m_SpringVisualization.transform.localPosition;
-			localPosition.z = this.m_SpringVisualizationInitZ;
-			this.m_SpringVisualization.transform.localPosition = localPosition;
+			m_SpringVisualization.transform.localScale = localScale;
+			m_SpringVisualization.transform.position = 0.5f * (position + position2);
+			Vector3 localPosition = m_SpringVisualization.transform.localPosition;
+			localPosition.z = m_SpringVisualizationInitZ;
+			m_SpringVisualization.transform.localPosition = localPosition;
 		}
 	}
 
 	private void FixedUpdate()
 	{
-		this.IgnoreCollisions();
-		switch (this.m_State)
+		IgnoreCollisions();
+		switch (m_State)
 		{
 			case GrapplingHook.State.WindedUp:
-				if (!this.m_Visualization.activeSelf && Time.time - this.m_plungerTimer > this.m_plungerResetTimer)
+				if (!m_Visualization.activeSelf && Time.time - m_plungerTimer > m_plungerResetTimer)
 				{
-					this.PlaySound(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookReset);
-					this.m_Visualization.SetActive(true);
+					PlaySound(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookReset);
+					m_Visualization.SetActive(true);
 				}
 				break;
 			case GrapplingHook.State.Shoot:
-				if (this.m_GrapplingHookScript.GetAttachType() != Hook.AttachType.None)
+				if (m_GrapplingHookScript.GetAttachType() != Hook.AttachType.None)
 				{
-					this.m_State = GrapplingHook.State.Winding;
-					this.m_hookDistance = this.HookDistance();
-					Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookAttach, this.m_GrapplingHook.transform.position);
-					this.m_loopingReelSound = Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookReeling, base.transform);
-					SoftJointLimit linearLimit = this.m_joint.linearLimit;
-					linearLimit.limit = this.m_hookDistance;
-					this.m_joint.linearLimit = linearLimit;
+					m_State = GrapplingHook.State.Winding;
+					m_hookDistance = HookDistance();
+					Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookAttach, m_GrapplingHook.transform.position);
+					m_loopingReelSound = Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookReeling, base.transform);
+					SoftJointLimit linearLimit = m_joint.linearLimit;
+					linearLimit.limit = m_hookDistance;
+					m_joint.linearLimit = linearLimit;
 				}
-				else if ((this.m_GrapplingHookScript.GetAttachType() == Hook.AttachType.None && this.HookDistance() > this.m_maxHookDistance) || Time.time - this.m_shotStartTime > this.m_ShootTime)
+				else if ((m_GrapplingHookScript.GetAttachType() == Hook.AttachType.None && HookDistance() > m_maxHookDistance) || Time.time - m_shotStartTime > m_ShootTime)
 				{
 					Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookMiss, base.transform.position);
-					this.m_ReWindingStartTime = Time.time;
-					this.m_State = GrapplingHook.State.Rewind;
+					m_ReWindingStartTime = Time.time;
+					m_State = GrapplingHook.State.Rewind;
 				}
 				break;
 			case GrapplingHook.State.Winding:
 				{
-					float num = this.HookDistance();
+					float num = HookDistance();
 					if (base.contraption.IsConnectedToPig(this, base.GetComponent<Collider>()))
 					{
 						base.contraption.SetHangingFromHook(true, base.GetEntityId());
@@ -271,84 +271,84 @@ public class GrapplingHook : BasePart
 					{
 						base.contraption.SetHangingFromHook(false, base.GetEntityId());
 					}
-					if (num < this.m_minimumDistance)
+					if (num < m_minimumDistance)
 					{
-						if (this.m_loopingReelSound != null)
+						if (m_loopingReelSound != null)
 						{
-							Singleton<AudioManager>.Instance.StopLoopingEffect(this.m_loopingReelSound.GetComponent<AudioSource>());
+							Singleton<AudioManager>.Instance.StopLoopingEffect(m_loopingReelSound.GetComponent<AudioSource>());
 						}
-						if (this.m_joint != null)
+						if (m_joint != null)
 						{
-							SoftJointLimit linearLimit2 = this.m_joint.linearLimit;
-							linearLimit2.limit = this.m_minimumDistance;
-							this.m_joint.linearLimit = linearLimit2;
-							this.m_joint.zMotion = ConfigurableJointMotion.Locked;
-							this.m_joint.xMotion = ConfigurableJointMotion.Limited;
-							this.m_joint.yMotion = ConfigurableJointMotion.Limited;
+							SoftJointLimit linearLimit2 = m_joint.linearLimit;
+							linearLimit2.limit = m_minimumDistance;
+							m_joint.linearLimit = linearLimit2;
+							m_joint.zMotion = ConfigurableJointMotion.Locked;
+							m_joint.xMotion = ConfigurableJointMotion.Limited;
+							m_joint.yMotion = ConfigurableJointMotion.Limited;
 						}
 					}
-					else if (this.m_GrapplingHookScript != null && this.m_GrapplingHookScript.GetAttachType() != Hook.AttachType.None)
+					else if (m_GrapplingHookScript != null && m_GrapplingHookScript.GetAttachType() != Hook.AttachType.None)
 					{
-						if ((double)num > 1.1 * (double)this.m_maxHookDistance)
+						if ((double)num > 1.1 * (double)m_maxHookDistance)
 						{
-							this.PlaySound(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookDetach);
-							this.m_State = GrapplingHook.State.Rewind;
+							PlaySound(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookDetach);
+							m_State = GrapplingHook.State.Rewind;
 							base.contraption.SetHangingFromHook(false, base.GetEntityId());
 						}
 						else
 						{
-							this.m_joint.zMotion = ConfigurableJointMotion.Locked;
-							this.m_joint.xMotion = ConfigurableJointMotion.Limited;
-							this.m_joint.yMotion = ConfigurableJointMotion.Limited;
-							if (this.m_minimumDistance < num)
+							m_joint.zMotion = ConfigurableJointMotion.Locked;
+							m_joint.xMotion = ConfigurableJointMotion.Limited;
+							m_joint.yMotion = ConfigurableJointMotion.Limited;
+							if (m_minimumDistance < num)
 							{
-								SoftJointLimit linearLimit3 = this.m_joint.linearLimit;
-								linearLimit3.limit -= this.m_maxWindingSpeed * Time.fixedDeltaTime;
-								if (linearLimit3.limit < this.m_minimumDistance)
+								SoftJointLimit linearLimit3 = m_joint.linearLimit;
+								linearLimit3.limit -= m_maxWindingSpeed * Time.fixedDeltaTime;
+								if (linearLimit3.limit < m_minimumDistance)
 								{
-									linearLimit3.limit = this.m_minimumDistance;
-									if (this.m_loopingReelSound != null)
+									linearLimit3.limit = m_minimumDistance;
+									if (m_loopingReelSound != null)
 									{
-										Singleton<AudioManager>.Instance.StopLoopingEffect(this.m_loopingReelSound.GetComponent<AudioSource>());
+										Singleton<AudioManager>.Instance.StopLoopingEffect(m_loopingReelSound.GetComponent<AudioSource>());
 									}
 								}
-								this.m_joint.linearLimit = linearLimit3;
+								m_joint.linearLimit = linearLimit3;
 							}
 						}
 					}
 					break;
 				}
 			case GrapplingHook.State.Rewind:
-				if (this.m_joint != null)
+				if (m_joint != null)
 				{
-					if (this.m_loopingReelSound != null)
+					if (m_loopingReelSound != null)
 					{
-						Singleton<AudioManager>.Instance.StopLoopingEffect(this.m_loopingReelSound.GetComponent<AudioSource>());
+						Singleton<AudioManager>.Instance.StopLoopingEffect(m_loopingReelSound.GetComponent<AudioSource>());
 					}
-					if (Time.time - this.m_ReWindingStartTime < this.m_rewindingTime && this.HookDistance() > 1f)
+					if (Time.time - m_ReWindingStartTime < m_rewindingTime && HookDistance() > 1f)
 					{
-						this.m_GrapplingHookScript.Reset();
-						this.m_GrapplingHookRigidbody.AddForceAtPosition((base.transform.position - this.m_GrapplingHook.transform.position).normalized * 40f, this.m_GrapplingHook.transform.position, ForceMode.Force);
-						float magnitude = this.m_GrapplingHookRigidbody.linearVelocity.magnitude;
-						this.m_GrapplingHookRigidbody.linearVelocity = (base.transform.position - this.m_GrapplingHook.transform.position).normalized * magnitude;
+						m_GrapplingHookScript.Reset();
+						m_GrapplingHookRigidbody.AddForceAtPosition((base.transform.position - m_GrapplingHook.transform.position).normalized * 40f, m_GrapplingHook.transform.position, ForceMode.Force);
+						float magnitude = m_GrapplingHookRigidbody.linearVelocity.magnitude;
+						m_GrapplingHookRigidbody.linearVelocity = (base.transform.position - m_GrapplingHook.transform.position).normalized * magnitude;
 					}
 					else
 					{
-						this.m_State = GrapplingHook.State.Detach;
+						m_State = GrapplingHook.State.Detach;
 					}
 				}
 				break;
 			case GrapplingHook.State.Detach:
-				if (this.m_loopingReelSound != null)
+				if (m_loopingReelSound != null)
 				{
-					Singleton<AudioManager>.Instance.StopLoopingEffect(this.m_loopingReelSound.GetComponent<AudioSource>());
+					Singleton<AudioManager>.Instance.StopLoopingEffect(m_loopingReelSound.GetComponent<AudioSource>());
 				}
-				this.m_State = GrapplingHook.State.WindedUp;
-				this.m_enabled = false;
-				this.InitializeGrapplingHook();
-				this.m_GrapplingHookRigidbody.linearVelocity = Vector3.zero;
-				this.m_GrapplingHookScript.Reset();
-				this.m_plungerTimer = Time.time;
+				m_State = GrapplingHook.State.WindedUp;
+				m_enabled = false;
+				InitializeGrapplingHook();
+				m_GrapplingHookRigidbody.linearVelocity = Vector3.zero;
+				m_GrapplingHookScript.Reset();
+				m_plungerTimer = Time.time;
 				break;
 		}
 		if (base.contraption != null && base.contraption.GetTouchingGround())
@@ -360,19 +360,19 @@ public class GrapplingHook : BasePart
 
 	private void PlaySound(AudioSource soundEffect)
 	{
-		Singleton<AudioManager>.Instance.SpawnOneShotEffect(soundEffect, this.m_GrapplingHook.transform.position);
+		Singleton<AudioManager>.Instance.SpawnOneShotEffect(soundEffect, m_GrapplingHook.transform.position);
 	}
 
 	private float HookDistance()
 	{
-		return (this.m_GrapplingHook.transform.position - base.transform.position).magnitude;
+		return (m_GrapplingHook.transform.position - base.transform.position).magnitude;
 	}
 
 	private void OnDestroy()
 	{
-		if (this.m_GrapplingHook != null)
+		if (m_GrapplingHook != null)
 		{
-			UnityEngine.Object.Destroy(this.m_GrapplingHook);
+			UnityEngine.Object.Destroy(m_GrapplingHook);
 		}
 	}
 

@@ -6,21 +6,21 @@ public class GadgetButton : Button
 	{
 		get
 		{
-			return this.m_enabled;
+			return m_enabled;
 		}
 		set
 		{
-			this.colliders = base.GetComponentsInChildren<Collider>();
-			this.renderers = base.GetComponentsInChildren<Renderer>();
-			for (int i = 0; i < this.colliders.Length; i++)
+			colliders = base.GetComponentsInChildren<Collider>();
+			renderers = base.GetComponentsInChildren<Renderer>();
+			for (int i = 0; i < colliders.Length; i++)
 			{
-				this.colliders[i].enabled = value;
+				colliders[i].enabled = value;
 			}
-			for (int j = 0; j < this.renderers.Length; j++)
+			for (int j = 0; j < renderers.Length; j++)
 			{
-				this.renderers[j].enabled = value;
+				renderers[j].enabled = value;
 			}
-			this.m_enabled = value;
+			m_enabled = value;
 		}
 	}
 
@@ -28,7 +28,7 @@ public class GadgetButton : Button
 	{
 		get
 		{
-			return this.visibilityCondition;
+			return visibilityCondition;
 		}
 	}
 
@@ -41,124 +41,124 @@ public class GadgetButton : Button
 	{
 		get
 		{
-			return this.m_placementOrder;
+			return m_placementOrder;
 		}
 		set
 		{
-			this.m_placementOrder = value;
-			this.m_stateUpdateTimer = 0.01f * this.m_placementOrder;
+			m_placementOrder = value;
+			m_stateUpdateTimer = 0.01f * m_placementOrder;
 		}
 	}
 
 	protected override void ButtonAwake()
 	{
-		this.m_spriteAnimation = base.gameObject.AddComponent<SpriteAnimation>();
-		this.m_spriteAnimation.CopyFrom(this.m_buttonAnimationPrefab);
-		if (this.soundEffect == null)
+		m_spriteAnimation = base.gameObject.AddComponent<SpriteAnimation>();
+		m_spriteAnimation.CopyFrom(m_buttonAnimationPrefab);
+		if (soundEffect == null)
 		{
-			this.soundEffect = Singleton<GameManager>.Instance.gameData.commonAudioCollection.gadgetButtonClick;
+			soundEffect = Singleton<GameManager>.Instance.gameData.commonAudioCollection.gadgetButtonClick;
 		}
-		this.levelManager = WPFMonoBehaviour.levelManager;
-		this.colliders = base.GetComponentsInChildren<Collider>();
-		this.renderers = base.GetComponentsInChildren<Renderer>();
-		this.visibilityCondition = base.GetComponent<VisibilityCondition>();
+		levelManager = WPFMonoBehaviour.levelManager;
+		colliders = base.GetComponentsInChildren<Collider>();
+		renderers = base.GetComponentsInChildren<Renderer>();
+		visibilityCondition = base.GetComponent<VisibilityCondition>();
 	}
 
 	protected override void OnActivate()
 	{
 		base.OnActivate();
-		EventManager.Send(new GadgetControlEvent(this.m_partType, this.m_direction));
+		EventManager.Send(new GadgetControlEvent(m_partType, m_direction));
 	}
 
 	private void OnEnable()
 	{
-		this.m_gadgetSprite = base.transform.Find("Gadget").gameObject;
-		this.UpdateState();
+		m_gadgetSprite = base.transform.Find("Gadget").gameObject;
+		UpdateState();
 	}
 
 	protected override void ButtonUpdate()
 	{
-		this.m_stateUpdateTimer += Time.deltaTime;
-		if (this.m_stateUpdateTimer >= 0.2f)
+		m_stateUpdateTimer += Time.deltaTime;
+		if (m_stateUpdateTimer >= 0.2f)
 		{
-			this.UpdateState();
-			this.m_stateUpdateTimer = 0f;
+			UpdateState();
+			m_stateUpdateTimer = 0f;
 		}
-		if (this.m_partsEnabled)
+		if (m_partsEnabled)
 		{
-			this.m_enabledTimer += Time.deltaTime;
-			if (this.m_partType == BasePart.PartType.Bellows)
+			m_enabledTimer += Time.deltaTime;
+			if (m_partType == BasePart.PartType.Bellows)
 			{
-				Vector3 localScale = this.m_gadgetSprite.transform.localScale;
-				localScale.y = Bellows.CompressionScale(this.m_enabledTimer);
-				this.m_gadgetSprite.transform.localScale = localScale;
-				if (this.m_enabledTimer > 0.8f + ((!Bellows.HasAlienBellows) ? 0.3f : 0.15f))
+				Vector3 localScale = m_gadgetSprite.transform.localScale;
+				localScale.y = Bellows.CompressionScale(m_enabledTimer);
+				m_gadgetSprite.transform.localScale = localScale;
+				if (m_enabledTimer > 0.8f + ((!Bellows.HasAlienBellows) ? 0.3f : 0.15f))
 				{
-					this.m_enabledTimer = 0f;
+					m_enabledTimer = 0f;
 				}
 			}
 			else
 			{
-				this.m_gadgetSprite.transform.localPosition = (Vector3)UnityEngine.Random.insideUnitCircle * 0.075f + new Vector3(0f, 0f, -0.1f);
+				m_gadgetSprite.transform.localPosition = (Vector3)UnityEngine.Random.insideUnitCircle * 0.075f + new Vector3(0f, 0f, -0.1f);
 			}
 		}
 	}
 
 	public void UpdateState()
 	{
-		if (this.m_partType != BasePart.PartType.Engine)
+		if (m_partType != BasePart.PartType.Engine)
 		{
-			this.UpdateGadgetState();
+			UpdateGadgetState();
 		}
-		else if (this.levelManager && this.levelManager.ContraptionRunning)
+		else if (levelManager && levelManager.ContraptionRunning)
 		{
-			bool flag = this.levelManager.ContraptionRunning.AllPoweredPartsEnabled();
+			bool flag = levelManager.ContraptionRunning.AllPoweredPartsEnabled();
 			if (flag)
 			{
-				this.m_spriteAnimation.Play("On");
+				m_spriteAnimation.Play("On");
 			}
 			else
 			{
-				this.m_spriteAnimation.Play("Off");
+				m_spriteAnimation.Play("Off");
 			}
-			this.m_partsEnabled = flag;
+			m_partsEnabled = flag;
 		}
 	}
 
 	private void UpdateGadgetState()
 	{
-		if (!this.levelManager || !this.levelManager.ContraptionRunning)
+		if (!levelManager || !levelManager.ContraptionRunning)
 		{
 			return;
 		}
-		bool flag = (this.m_partTier != BasePart.PartTier.Regular) ? this.levelManager.ContraptionRunning.AnyPartsEnabled(this.m_partType, this.m_partTier, this.m_direction) : this.levelManager.ContraptionRunning.AnyPartsEnabled(this.m_partType, this.m_direction);
-		if (!flag && this.m_partsEnabled)
+		bool flag = (m_partTier != BasePart.PartTier.Regular) ? levelManager.ContraptionRunning.AnyPartsEnabled(m_partType, m_partTier, m_direction) : levelManager.ContraptionRunning.AnyPartsEnabled(m_partType, m_direction);
+		if (!flag && m_partsEnabled)
 		{
-			this.m_gadgetSprite.transform.localPosition = new Vector3(0f, 0f, -0.1f);
-			this.m_gadgetSprite.transform.localScale = Vector3.one;
-			this.m_enabledTimer = 0f;
+			m_gadgetSprite.transform.localPosition = new Vector3(0f, 0f, -0.1f);
+			m_gadgetSprite.transform.localScale = Vector3.one;
+			m_enabledTimer = 0f;
 		}
-		if (flag != this.m_partsEnabled)
+		if (flag != m_partsEnabled)
 		{
 			if (flag)
 			{
-				this.m_spriteAnimation.Play("On");
+				m_spriteAnimation.Play("On");
 			}
 			else
 			{
-				this.m_spriteAnimation.Play("Off");
+				m_spriteAnimation.Play("Off");
 			}
 		}
-		this.m_partsEnabled = flag;
-		if (this.m_partType != BasePart.PartType.Engine)
+		m_partsEnabled = flag;
+		if (m_partType != BasePart.PartType.Engine)
 		{
-			if (!this.levelManager.m_showOnlyEngineButton)
+			if (!levelManager.m_showOnlyEngineButton)
 			{
-				this.Enabled = this.levelManager.ContraptionRunning.HasActiveParts(this.m_partType, this.m_direction);
+				Enabled = levelManager.ContraptionRunning.HasActiveParts(m_partType, m_direction);
 			}
 			else
 			{
-				this.Enabled = false;
+				Enabled = false;
 			}
 		}
 	}

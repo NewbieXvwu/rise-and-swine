@@ -9,17 +9,17 @@ public class CakeRaceLockedDialog : TextDialog
 
 	public void SetLevelRequirement(int levelRequirement)
 	{
-		Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(this.descriptionKey, null);
+		Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(descriptionKey, null);
 		if (localeParameters.translation.Contains("{0}"))
 		{
-			TextMeshHelper.UpdateTextMeshes(this.descriptionLabel, string.Format(localeParameters.translation, levelRequirement), false);
+			TextMeshHelper.UpdateTextMeshes(descriptionLabel, string.Format(localeParameters.translation, levelRequirement), false);
 		}
 		else
 		{
-			TextMeshHelper.UpdateTextMeshes(this.descriptionLabel, localeParameters.translation, false);
+			TextMeshHelper.UpdateTextMeshes(descriptionLabel, localeParameters.translation, false);
 		}
-		TextMeshHelper.Wrap(this.descriptionLabel, (!TextMeshHelper.UsesKanjiCharacters()) ? 16 : 8);
-		TextMeshHelper.UpdateTextMeshes(this.levelRequirementLabel, levelRequirement.ToString(), false);
+		TextMeshHelper.Wrap(descriptionLabel, (!TextMeshHelper.UsesKanjiCharacters()) ? 16 : 8);
+		TextMeshHelper.UpdateTextMeshes(levelRequirementLabel, levelRequirement.ToString(), false);
 	}
 
 	[SerializeField]

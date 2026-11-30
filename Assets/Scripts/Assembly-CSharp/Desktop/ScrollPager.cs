@@ -25,51 +25,51 @@ public sealed class ScrollPager
 		}
 		float unscaledTime = Time.unscaledTime;
 		int gestureSerial = TrackpadInput.GestureSerial;
-		bool flag = TrackpadInput.HasNativeBridge && gestureSerial != this.m_gestureSerial;
-		this.m_gestureSerial = gestureSerial;
-		if (flag || unscaledTime - this.m_lastScrollTime > this.QuietGap)
+		bool flag = TrackpadInput.HasNativeBridge && gestureSerial != m_gestureSerial;
+		m_gestureSerial = gestureSerial;
+		if (flag || unscaledTime - m_lastScrollTime > QuietGap)
 		{
-			this.m_locked = false;
-			this.m_accumulated = 0f;
+			m_locked = false;
+			m_accumulated = 0f;
 		}
-		this.m_lastScrollTime = unscaledTime;
+		m_lastScrollTime = unscaledTime;
 		bool isPreciseScroll = TrackpadInput.IsPreciseScroll;
-		if (this.m_locked)
+		if (m_locked)
 		{
 			bool flag2 = TrackpadInput.HasNativeBridge && isPreciseScroll;
-			if (flag2 || TrackpadInput.IsMomentum || unscaledTime - this.m_lockTime < this.Cooldown)
+			if (flag2 || TrackpadInput.IsMomentum || unscaledTime - m_lockTime < Cooldown)
 			{
 				return 0;
 			}
-			this.m_locked = false;
-			this.m_accumulated = 0f;
+			m_locked = false;
+			m_accumulated = 0f;
 		}
 		if (TrackpadInput.IsMomentum)
 		{
 			return 0;
 		}
 		float num = (Mathf.Abs(delta.x) <= Mathf.Abs(delta.y)) ? delta.y : delta.x;
-		if (this.m_accumulated != 0f && Mathf.Sign(num) != Mathf.Sign(this.m_accumulated))
+		if (m_accumulated != 0f && Mathf.Sign(num) != Mathf.Sign(m_accumulated))
 		{
-			this.m_accumulated = 0f;
+			m_accumulated = 0f;
 		}
-		this.m_accumulated += num;
-		float num2 = (!isPreciseScroll) ? this.WheelThreshold : this.TrackpadThreshold;
-		if (Mathf.Abs(this.m_accumulated) < num2)
+		m_accumulated += num;
+		float num2 = (!isPreciseScroll) ? WheelThreshold : TrackpadThreshold;
+		if (Mathf.Abs(m_accumulated) < num2)
 		{
 			return 0;
 		}
-		int result = (this.m_accumulated >= 0f) ? -1 : 1;
-		this.m_accumulated = 0f;
-		this.m_locked = true;
-		this.m_lockTime = unscaledTime;
+		int result = (m_accumulated >= 0f) ? -1 : 1;
+		m_accumulated = 0f;
+		m_locked = true;
+		m_lockTime = unscaledTime;
 		return result;
 	}
 
 	public void Reset()
 	{
-		this.m_accumulated = 0f;
-		this.m_locked = false;
+		m_accumulated = 0f;
+		m_locked = false;
 	}
 
 	// Lines of travel a trackpad swipe needs before it counts (~25 points).

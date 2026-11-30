@@ -7,18 +7,18 @@ public class Cork : WPFMonoBehaviour
 		this.velocity = velocity;
 		this.rotation = rotation;
 		this.lifetime = lifetime;
-		this.flying = true;
+		flying = true;
 		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bottleCork, base.transform.position);
 	}
 
 	private void Update()
 	{
-		if (this.flying)
+		if (flying)
 		{
-			base.transform.position += Time.deltaTime * (this.velocity + Time.deltaTime * 9.81f * Vector3.down);
-			base.transform.rotation *= Quaternion.AngleAxis(Time.deltaTime * this.rotation, Vector3.forward);
-			this.lifetime -= Time.deltaTime;
-			if (this.lifetime <= 0f)
+			base.transform.position += Time.deltaTime * (velocity + Time.deltaTime * 9.81f * Vector3.down);
+			base.transform.rotation *= Quaternion.AngleAxis(Time.deltaTime * rotation, Vector3.forward);
+			lifetime -= Time.deltaTime;
+			if (lifetime <= 0f)
 			{
 				UnityEngine.Object.Destroy(base.gameObject);
 			}

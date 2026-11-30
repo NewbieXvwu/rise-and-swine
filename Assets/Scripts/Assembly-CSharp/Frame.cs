@@ -15,15 +15,15 @@ public class Frame : BasePart
 
 	public override void Initialize()
 	{
-		if (this.m_enclosedPart)
+		if (m_enclosedPart)
 		{
-			FixedJoint fixedJoint = this.m_enclosedPart.gameObject.AddJoint<FixedJoint>();
+			FixedJoint fixedJoint = m_enclosedPart.gameObject.AddJoint<FixedJoint>();
 			fixedJoint.connectedBody = base.rigidbody;
-			float breakForce = base.contraption.GetJointConnectionStrength(this.GetJointConnectionStrength()) + base.contraption.GetJointConnectionStrength(this.m_enclosedPart.GetJointConnectionStrength());
+			float breakForce = base.contraption.GetJointConnectionStrength(GetJointConnectionStrength()) + base.contraption.GetJointConnectionStrength(m_enclosedPart.GetJointConnectionStrength());
 			fixedJoint.breakForce = breakForce;
 			fixedJoint.enablePreprocessing = false;
-			base.contraption.AddJointToMap(this, this.m_enclosedPart, fixedJoint);
-			this.IgnoreCollisionRecursive(base.collider, this.m_enclosedPart.gameObject);
+			base.contraption.AddJointToMap(this, m_enclosedPart, fixedJoint);
+			IgnoreCollisionRecursive(base.collider, m_enclosedPart.gameObject);
 		}
 	}
 
@@ -35,7 +35,7 @@ public class Frame : BasePart
 		}
 		for (int i = 0; i < part.transform.childCount; i++)
 		{
-			this.IgnoreCollisionRecursive(collider, part.transform.GetChild(i).gameObject);
+			IgnoreCollisionRecursive(collider, part.transform.GetChild(i).gameObject);
 		}
 	}
 

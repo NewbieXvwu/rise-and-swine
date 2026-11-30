@@ -7,66 +7,66 @@ public class Rocket : BasePropulsion
 {
 	public override bool IsEnabled()
 	{
-		float num = Time.time - this.m_timeBoostStarted;
-		return num < this.m_ignitionTime + this.m_boostDuration + this.m_boostEndDuration;
+		float num = Time.time - m_timeBoostStarted;
+		return num < m_ignitionTime + m_boostDuration + m_boostEndDuration;
 	}
 
 	public override BasePart.Direction EffectDirection()
 	{
-		return BasePart.Rotate(BasePart.Direction.Right, this.m_gridRotation);
+		return BasePart.Rotate(BasePart.Direction.Right, m_gridRotation);
 	}
 
 	public override void Awake()
 	{
 		base.Awake();
-		this.m_leftAttachment = base.transform.Find("LeftAttachment").gameObject;
-		this.m_rightAttachment = base.transform.Find("RightAttachment").gameObject;
-		this.m_topAttachment = base.transform.Find("TopAttachment").gameObject;
-		this.m_bottomAttachment = base.transform.Find("BottomAttachment").gameObject;
-		this.m_leftAttachment.SetActive(false);
-		this.m_rightAttachment.SetActive(false);
-		this.m_topAttachment.SetActive(false);
-		this.m_bottomAttachment.SetActive(false);
+		m_leftAttachment = base.transform.Find("LeftAttachment").gameObject;
+		m_rightAttachment = base.transform.Find("RightAttachment").gameObject;
+		m_topAttachment = base.transform.Find("TopAttachment").gameObject;
+		m_bottomAttachment = base.transform.Find("BottomAttachment").gameObject;
+		m_leftAttachment.SetActive(false);
+		m_rightAttachment.SetActive(false);
+		m_topAttachment.SetActive(false);
+		m_bottomAttachment.SetActive(false);
 		Transform transform = base.transform.Find("BottleVisualization");
 		if (transform)
 		{
-			this.m_visualization = transform.gameObject;
+			m_visualization = transform.gameObject;
 		}
-		this.m_origScale = base.transform.localScale;
-		this.m_timeBoostStarted = -1000f;
-		this.m_boostUsed = false;
-		this.m_currentAlpha = 1f;
-		this.m_currentAlpha2 = 1f;
-		this.m_enabled = false;
-		if (this.m_content2)
+		m_origScale = base.transform.localScale;
+		m_timeBoostStarted = -1000f;
+		m_boostUsed = false;
+		m_currentAlpha = 1f;
+		m_currentAlpha2 = 1f;
+		m_enabled = false;
+		if (m_content2)
 		{
-			this.m_content2.material.color = new Color(0f, 0f, 0f, 0f);
+			m_content2.material.color = new Color(0f, 0f, 0f, 0f);
 		}
 	}
 
 	private void OnDestroy()
 	{
-		if (this.m_loopAudioObject)
+		if (m_loopAudioObject)
 		{
-			Singleton<AudioManager>.Instance.StopLoopingEffect(this.m_loopAudioObject.GetComponent<AudioSource>());
-			UnityEngine.Object.Destroy(this.m_loopAudioObject);
+			Singleton<AudioManager>.Instance.StopLoopingEffect(m_loopAudioObject.GetComponent<AudioSource>());
+			UnityEngine.Object.Destroy(m_loopAudioObject);
 		}
 	}
 
 	public override void ChangeVisualConnections()
 	{
-		bool flag = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Up, this.m_gridRotation));
-		bool flag2 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Down, this.m_gridRotation));
-		bool flag3 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Left, this.m_gridRotation));
-		bool flag4 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Right, this.m_gridRotation));
-		this.m_leftAttachment.SetActive(flag3);
-		this.m_rightAttachment.SetActive(flag4);
-		this.m_topAttachment.SetActive(flag);
-		this.m_bottomAttachment.SetActive(flag2 || (!flag && !flag3 && !flag4));
-		this.m_leftAttachment.GetComponent<BoxCollider>().isTrigger = !this.m_leftAttachment.activeInHierarchy;
-		this.m_rightAttachment.GetComponent<BoxCollider>().isTrigger = !this.m_rightAttachment.activeInHierarchy;
-		this.m_topAttachment.GetComponent<BoxCollider>().isTrigger = !this.m_topAttachment.activeInHierarchy;
-		this.m_bottomAttachment.GetComponent<BoxCollider>().isTrigger = !this.m_bottomAttachment.activeInHierarchy;
+		bool flag = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Up, m_gridRotation));
+		bool flag2 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Down, m_gridRotation));
+		bool flag3 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Left, m_gridRotation));
+		bool flag4 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Right, m_gridRotation));
+		m_leftAttachment.SetActive(flag3);
+		m_rightAttachment.SetActive(flag4);
+		m_topAttachment.SetActive(flag);
+		m_bottomAttachment.SetActive(flag2 || (!flag && !flag3 && !flag4));
+		m_leftAttachment.GetComponent<BoxCollider>().isTrigger = !m_leftAttachment.activeInHierarchy;
+		m_rightAttachment.GetComponent<BoxCollider>().isTrigger = !m_rightAttachment.activeInHierarchy;
+		m_topAttachment.GetComponent<BoxCollider>().isTrigger = !m_topAttachment.activeInHierarchy;
+		m_bottomAttachment.GetComponent<BoxCollider>().isTrigger = !m_bottomAttachment.activeInHierarchy;
 	}
 
 	public override BasePart.GridRotation AutoAlignRotation(BasePart.JointConnectionDirection target)
@@ -88,68 +88,68 @@ public class Rocket : BasePropulsion
 
 	public override void Initialize()
 	{
-		base.contraption.ChangeOneShotPartAmount(this.m_partType, this.EffectDirection(), 1);
+		base.contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), 1);
 	}
 
 	public void Update()
 	{
-		float num = Time.time - this.m_timeBoostStarted;
-		if (this.m_boostUsed && this.m_content && this.m_currentAlpha > 0f)
+		float num = Time.time - m_timeBoostStarted;
+		if (m_boostUsed && m_content && m_currentAlpha > 0f)
 		{
-			this.m_currentAlpha -= Time.deltaTime;
-			if (this.m_currentAlpha < 0f)
+			m_currentAlpha -= Time.deltaTime;
+			if (m_currentAlpha < 0f)
 			{
-				this.m_currentAlpha = 0f;
+				m_currentAlpha = 0f;
 			}
-			this.m_content.material.color = new Color(this.m_currentAlpha, this.m_currentAlpha, this.m_currentAlpha, this.m_currentAlpha);
-			if (this.m_content2)
+			m_content.material.color = new Color(m_currentAlpha, m_currentAlpha, m_currentAlpha, m_currentAlpha);
+			if (m_content2)
 			{
-				this.m_content2.material.color = new Color(1f - this.m_currentAlpha, 1f - this.m_currentAlpha, 1f - this.m_currentAlpha, 1f - this.m_currentAlpha);
+				m_content2.material.color = new Color(1f - m_currentAlpha, 1f - m_currentAlpha, 1f - m_currentAlpha, 1f - m_currentAlpha);
 			}
 		}
-		if (num < this.m_ignitionTime)
+		if (num < m_ignitionTime)
 		{
 			return;
 		}
-		if (this.m_boostUsed && this.m_content2 && this.m_currentAlpha2 > 0f)
+		if (m_boostUsed && m_content2 && m_currentAlpha2 > 0f)
 		{
-			this.m_currentAlpha2 -= Time.deltaTime;
-			if (this.m_currentAlpha2 < 0f)
+			m_currentAlpha2 -= Time.deltaTime;
+			if (m_currentAlpha2 < 0f)
 			{
-				this.m_currentAlpha2 = 0f;
+				m_currentAlpha2 = 0f;
 			}
-			Color color = new Color(this.m_currentAlpha2, this.m_currentAlpha2, this.m_currentAlpha2, this.m_currentAlpha2);
-			this.m_content2.material.color = color;
+			Color color = new Color(m_currentAlpha2, m_currentAlpha2, m_currentAlpha2, m_currentAlpha2);
+			m_content2.material.color = color;
 		}
 	}
 
 	public void FixedUpdate()
 	{
-		if (!this.m_enabled)
+		if (!m_enabled)
 		{
 			return;
 		}
-		float num = Time.time - this.m_timeBoostStarted;
-		if (num < this.m_ignitionTime)
+		float num = Time.time - m_timeBoostStarted;
+		if (num < m_ignitionTime)
 		{
-			if (this.m_visualization)
+			if (m_visualization)
 			{
-				this.m_visualization.transform.localPosition = UnityEngine.Random.insideUnitCircle * 0.1f;
+				m_visualization.transform.localPosition = UnityEngine.Random.insideUnitCircle * 0.1f;
 			}
 			return;
 		}
 		float num2 = 1f;
-		if (num > this.m_ignitionTime)
+		if (num > m_ignitionTime)
 		{
-			if (this.m_boostUsed)
+			if (m_boostUsed)
 			{
-				if (this.m_particlesIgnitionInstance && this.m_particlesIgnitionInstance.isPlaying)
+				if (m_particlesIgnitionInstance && m_particlesIgnitionInstance.isPlaying)
 				{
-					this.m_particlesIgnitionInstance.Stop();
+					m_particlesIgnitionInstance.Stop();
 				}
-				if (this.m_visualization)
+				if (m_visualization)
 				{
-					Transform transform = this.m_visualization.transform.Find("Cork");
+					Transform transform = m_visualization.transform.Find("Cork");
 					if (transform)
 					{
 						transform.parent = base.transform.parent;
@@ -157,37 +157,37 @@ public class Rocket : BasePropulsion
 					}
 				}
 			}
-			if (num < this.m_ignitionTime + this.m_boostDuration + this.m_boostEndDuration)
+			if (num < m_ignitionTime + m_boostDuration + m_boostEndDuration)
 			{
-				if (!this.m_particlesFiringInstance.isPlaying)
+				if (!m_particlesFiringInstance.isPlaying)
 				{
-					this.m_particlesFiringInstance.Play();
+					m_particlesFiringInstance.Play();
 				}
 			}
-			else if (this.m_particlesFiringInstance)
+			else if (m_particlesFiringInstance)
 			{
-				this.m_particlesFiringInstance.Stop();
+				m_particlesFiringInstance.Stop();
 			}
 		}
-		if (num > this.m_ignitionTime + this.m_boostDuration + this.m_boostEndDuration)
+		if (num > m_ignitionTime + m_boostDuration + m_boostEndDuration)
 		{
-			if (this.m_explodes)
+			if (m_explodes)
 			{
-				this.Explode();
+				Explode();
 			}
-			UnityEngine.Object.Destroy(this.m_particlesIgnitionInstance.gameObject);
-			UnityEngine.Object.Destroy(this.m_particlesFiringInstance.gameObject);
-			this.m_enabled = false;
+			UnityEngine.Object.Destroy(m_particlesIgnitionInstance.gameObject);
+			UnityEngine.Object.Destroy(m_particlesFiringInstance.gameObject);
+			m_enabled = false;
 		}
-		if (num > this.m_ignitionTime + this.m_boostDuration)
+		if (num > m_ignitionTime + m_boostDuration)
 		{
-			num2 = 1f - (num - this.m_boostDuration - this.m_ignitionTime) / this.m_boostEndDuration;
+			num2 = 1f - (num - m_boostDuration - m_ignitionTime) / m_boostEndDuration;
 		}
-		float num3 = num2 * this.m_boostForce;
+		float num3 = num2 * m_boostForce;
 		Vector3 zero = Vector3.zero;
 		Vector3 position = base.transform.position + zero * 0.5f;
-		Vector3 vector = base.transform.TransformDirection(this.m_direction);
-		num3 = this.LimitForceForSpeed(num3, vector);
+		Vector3 vector = base.transform.TransformDirection(m_direction);
+		num3 = LimitForceForSpeed(num3, vector);
 		base.rigidbody.AddForceAtPosition(num3 * vector, position, ForceMode.Force);
 	}
 
@@ -198,9 +198,9 @@ public class Rocket : BasePropulsion
 		if (num > 0f)
 		{
 			Vector3 vector = velocity * num;
-			if (vector.magnitude > this.m_maximumSpeed)
+			if (vector.magnitude > m_maximumSpeed)
 			{
-				return forceMagnitude / (1f + vector.magnitude - this.m_maximumSpeed);
+				return forceMagnitude / (1f + vector.magnitude - m_maximumSpeed);
 			}
 		}
 		return forceMagnitude;
@@ -208,35 +208,35 @@ public class Rocket : BasePropulsion
 
 	protected override void OnTouch()
 	{
-		if (this.m_boostUsed)
+		if (m_boostUsed)
 		{
 			return;
 		}
-		this.m_enabled = !this.m_enabled;
-		this.m_particlesIgnitionInstance.Play();
-		this.m_timeBoostStarted = Time.time;
-		this.m_boostUsed = true;
-		base.contraption.ChangeOneShotPartAmount(this.m_partType, this.EffectDirection(), -1);
-		if (this.m_loopAudio != null)
+		m_enabled = !m_enabled;
+		m_particlesIgnitionInstance.Play();
+		m_timeBoostStarted = Time.time;
+		m_boostUsed = true;
+		base.contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), -1);
+		if (m_loopAudio != null)
 		{
 			float length;
-			if (this.m_shakeAudio != null)
+			if (m_shakeAudio != null)
 			{
-				length = this.m_shakeAudio.clip.length;
-				Singleton<AudioManager>.Instance.SpawnOneShotEffect(this.m_shakeAudio, base.transform);
+				length = m_shakeAudio.clip.length;
+				Singleton<AudioManager>.Instance.SpawnOneShotEffect(m_shakeAudio, base.transform);
 			}
 			else
 			{
-				length = this.m_launchAudio.clip.length;
+				length = m_launchAudio.clip.length;
 			}
 			base.StartCoroutine(CoroutineRunner.DelayActionSequence(delegate
 			{
-				this.m_loopAudioObject = Singleton<AudioManager>.Instance.SpawnLoopingEffect(this.m_loopAudio, base.transform);
-				AudioSource loopAudioSource = this.m_loopAudioObject.GetComponent<AudioSource>();
+				m_loopAudioObject = Singleton<AudioManager>.Instance.SpawnLoopingEffect(m_loopAudio, base.transform);
+				AudioSource loopAudioSource = m_loopAudioObject.GetComponent<AudioSource>();
 				float originalVolume = loopAudioSource.volume;
-				if (this.m_loopAudioTimeLimit > 0f)
+				if (m_loopAudioTimeLimit > 0f)
 				{
-					base.StartCoroutine(CoroutineRunner.DeltaAction(this.m_loopAudioTimeLimit, false, delegate (float t)
+					base.StartCoroutine(CoroutineRunner.DeltaAction(m_loopAudioTimeLimit, false, delegate (float t)
 					{
 						loopAudioSource.volume = originalVolume * t;
 					}));
@@ -245,34 +245,34 @@ public class Rocket : BasePropulsion
 		}
 		else
 		{
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(this.m_launchAudio, base.transform);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(m_launchAudio, base.transform);
 		}
-		base.StartCoroutine(this.ShineRocketLight());
+		base.StartCoroutine(ShineRocketLight());
 	}
 
 	private IEnumerator ShineRocketLight()
 	{
-		this.pls = base.GetComponentInChildren<PointLightSource>();
-		if (this.pls)
+		pls = base.GetComponentInChildren<PointLightSource>();
+		if (pls)
 		{
-			yield return new WaitForSeconds(this.m_ignitionTime);
-			this.pls.isEnabled = true;
-			yield return new WaitForSeconds(this.m_boostDuration + this.m_boostEndDuration);
-			this.pls.isEnabled = false;
+			yield return new WaitForSeconds(m_ignitionTime);
+			pls.isEnabled = true;
+			yield return new WaitForSeconds(m_boostDuration + m_boostEndDuration);
+			pls.isEnabled = false;
 		}
 		yield break;
 	}
 
 	public void Explode()
 	{
-		Collider[] array = GamePhysics.OverlapSphere(base.transform.position, this.m_explosionRadius);
+		Collider[] array = GamePhysics.OverlapSphere(base.transform.position, m_explosionRadius);
 		foreach (Collider collider in array)
 		{
-			GameObject gameObject = this.FindParentWithRigidBody(collider.gameObject);
+			GameObject gameObject = FindParentWithRigidBody(collider.gameObject);
 			if (gameObject != null)
 			{
-				int num = this.CountChildColliders(gameObject, 0);
-				this.AddExplosionForce(gameObject, 1f / (float)num);
+				int num = CountChildColliders(gameObject, 0);
+				AddExplosionForce(gameObject, 1f / (float)num);
 			}
 			TNT component = collider.GetComponent<TNT>();
 			if (component)
@@ -280,10 +280,10 @@ public class Rocket : BasePropulsion
 				component.Explode();
 			}
 		}
-		WPFMonoBehaviour.effectManager.CreateParticles(this.m_smokeCloud, base.transform.position - Vector3.forward * 12f, true);
+		WPFMonoBehaviour.effectManager.CreateParticles(m_smokeCloud, base.transform.position - Vector3.forward * 12f, true);
 		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, base.transform.position);
 		base.renderer.enabled = false;
-		base.StartCoroutine(this.ShineExplosionLight());
+		base.StartCoroutine(ShineExplosionLight());
 	}
 
 	private GameObject FindParentWithRigidBody(GameObject obj)
@@ -294,7 +294,7 @@ public class Rocket : BasePropulsion
 		}
 		if (obj.transform.parent)
 		{
-			return this.FindParentWithRigidBody(obj.transform.parent.gameObject);
+			return FindParentWithRigidBody(obj.transform.parent.gameObject);
 		}
 		return null;
 	}
@@ -307,7 +307,7 @@ public class Rocket : BasePropulsion
 		}
 		for (int i = 0; i < obj.transform.childCount; i++)
 		{
-			count = this.CountChildColliders(obj.transform.GetChild(i).gameObject, count);
+			count = CountChildColliders(obj.transform.GetChild(i).gameObject, count);
 		}
 		return count;
 	}
@@ -316,7 +316,7 @@ public class Rocket : BasePropulsion
 	{
 		Vector3 vector = target.transform.position - base.transform.position;
 		float f = Mathf.Max(vector.magnitude, 1f);
-		float num = forceFactor * this.m_explosionImpulse / Mathf.Pow(f, 1.5f);
+		float num = forceFactor * m_explosionImpulse / Mathf.Pow(f, 1.5f);
 		Rigidbody component = target.GetComponent<Rigidbody>();
 		if (component.mass < 0.1f)
 		{

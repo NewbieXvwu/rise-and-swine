@@ -12,27 +12,27 @@ public class GoldenPig : BasePart
 	{
 		base.rigidbody.linearDamping = 0.5f;
 		base.rigidbody.angularDamping = 1f;
-		if (!this.loopingRollingSound)
+		if (!loopingRollingSound)
 		{
-			this.loopingRollingSound = Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.goldenPigRoll, base.transform).GetComponent<AudioSource>();
+			loopingRollingSound = Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.goldenPigRoll, base.transform).GetComponent<AudioSource>();
 		}
-		this.loopingRollingSound.volume = 0f;
-		this.loopingRollingSound.Play();
+		loopingRollingSound.volume = 0f;
+		loopingRollingSound.Play();
 	}
 
 	private void Update()
 	{
-		this.UpdateSoundEffect();
+		UpdateSoundEffect();
 	}
 
 	protected override void UpdateSoundEffect()
 	{
-		if (!this.loopingRollingSound)
+		if (!loopingRollingSound)
 		{
 			return;
 		}
-		this.targetVolume = ((!this.m_isOnGround) ? 0f : (Mathf.Clamp01(base.rigidbody.linearVelocity.magnitude) / 1f));
-		this.loopingRollingSound.volume = Mathf.Lerp(this.loopingRollingSound.volume, this.targetVolume, Time.deltaTime * 5f);
+		targetVolume = ((!m_isOnGround) ? 0f : (Mathf.Clamp01(base.rigidbody.linearVelocity.magnitude) / 1f));
+		loopingRollingSound.volume = Mathf.Lerp(loopingRollingSound.volume, targetVolume, Time.deltaTime * 5f);
 	}
 
 	private AudioSource loopingRollingSound;

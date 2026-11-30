@@ -7,7 +7,7 @@ public class Bellows : BasePropulsion
 	{
 		get
 		{
-			return (!this.m_alienBellow) ? 0.3f : 0.15f;
+			return (!m_alienBellow) ? 0.3f : 0.15f;
 		}
 	}
 
@@ -21,7 +21,7 @@ public class Bellows : BasePropulsion
 
 	public override bool CanBeEnabled()
 	{
-		return this.m_isConnected;
+		return m_isConnected;
 	}
 
 	public override bool HasOnOffToggle()
@@ -31,23 +31,23 @@ public class Bellows : BasePropulsion
 
 	public override bool IsEnabled()
 	{
-		return this.m_enabled;
+		return m_enabled;
 	}
 
 	public override BasePart.Direction EffectDirection()
 	{
-		return BasePart.Rotate(BasePart.Direction.Right, this.m_gridRotation);
+		return BasePart.Rotate(BasePart.Direction.Right, m_gridRotation);
 	}
 
 	public override void InitializeEngine()
 	{
-		this.m_isConnected = (base.contraption.ComponentPartCount(base.ConnectedComponent) > 1);
+		m_isConnected = (base.contraption.ComponentPartCount(base.ConnectedComponent) > 1);
 	}
 
 	private void Start()
 	{
-		this.m_timeBoostStarted = -1000f;
-		if (this.m_alienBellow)
+		m_timeBoostStarted = -1000f;
+		if (m_alienBellow)
 		{
 			Bellows.m_alienBellowCount++;
 		}
@@ -55,7 +55,7 @@ public class Bellows : BasePropulsion
 
 	private void OnDestroy()
 	{
-		if (this.m_alienBellow)
+		if (m_alienBellow)
 		{
 			Bellows.m_alienBellowCount--;
 		}
@@ -63,28 +63,28 @@ public class Bellows : BasePropulsion
 
 	public void FixedUpdate()
 	{
-		float num = Time.time - this.m_timeBoostStarted;
-		if (num > 0.8f + this.InflateDuration)
+		float num = Time.time - m_timeBoostStarted;
+		if (num > 0.8f + InflateDuration)
 		{
-			this.m_enabled = false;
+			m_enabled = false;
 			return;
 		}
 		if (num < 0.5f)
 		{
-			this.m_enabled = true;
+			m_enabled = true;
 			float num2 = 1f - num / 0.5f;
 			num2 = 1f - num2 * num2;
-			float d = num2 * this.m_boostForce;
-			Vector3 vector = base.transform.TransformDirection(this.m_direction);
+			float d = num2 * m_boostForce;
+			Vector3 vector = base.transform.TransformDirection(m_direction);
 			Vector3 position = base.transform.position + vector * 0.5f;
 			Vector3 a = vector;
 			base.rigidbody.AddForceAtPosition(d * a, position, ForceMode.Force);
 		}
 		Vector3 one = Vector3.one;
 		one.y *= Bellows.CompressionScale(num);
-		if (this.scaleTarget != null)
+		if (scaleTarget != null)
 		{
-			this.scaleTarget.localScale = one;
+			scaleTarget.localScale = one;
 		}
 		else
 		{
@@ -94,16 +94,16 @@ public class Bellows : BasePropulsion
 
 	protected override void OnTouch()
 	{
-		if (!this.m_isConnected)
+		if (!m_isConnected)
 		{
 			return;
 		}
-		float num = Time.time - this.m_timeBoostStarted;
-		if (num < 0.8f + this.InflateDuration)
+		float num = Time.time - m_timeBoostStarted;
+		if (num < 0.8f + InflateDuration)
 		{
 			return;
 		}
-		this.m_timeBoostStarted = Time.time;
+		m_timeBoostStarted = Time.time;
 		if (base.HasTag("Fart"))
 		{
 			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bellowsFarts, base.transform.position);
@@ -116,7 +116,7 @@ public class Bellows : BasePropulsion
 		{
 			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bellowsPuff, base.transform.position);
 		}
-		this.smokeEmitter.Emit(UnityEngine.Random.Range(1, 2));
+		smokeEmitter.Emit(UnityEngine.Random.Range(1, 2));
 	}
 
 	public static float CompressionScale(float time)

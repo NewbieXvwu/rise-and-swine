@@ -13,7 +13,7 @@ public class SingletonSpawner : MonoBehaviour
 
 	private void Awake()
 	{
-		this.Initialize();
+		Initialize();
 	}
 
 	private void Initialize()
@@ -31,7 +31,7 @@ public class SingletonSpawner : MonoBehaviour
 			// Do not keep rendering at full speed while the window is in the background.
 			Application.runInBackground = false;
 		}
-		foreach (GameObject gameObject in this.m_commonSingletons)
+		foreach (GameObject gameObject in m_commonSingletons)
 		{
 			if (!GameObject.Find(gameObject.name))
 			{

@@ -20,33 +20,33 @@ public class MainMenu : MonoBehaviour
 	private void Awake()
 	{
 		MainMenu.isGameHallExitOpened = false;
-		this.shopButton = GameObject.Find("MainShopButton");
-		this.m_crossPromotionOverlay = UnityEngine.Object.Instantiate<GameObject>(this.m_crossPromotionOverlay);
-		this.m_crossPromotionOverlay.SetActive(false);
-		if (this.m_settingsPopup != null)
+		shopButton = GameObject.Find("MainShopButton");
+		m_crossPromotionOverlay = UnityEngine.Object.Instantiate<GameObject>(m_crossPromotionOverlay);
+		m_crossPromotionOverlay.SetActive(false);
+		if (m_settingsPopup != null)
 		{
-			this.m_settingsPopup.SetActive(false);
+			m_settingsPopup.SetActive(false);
 		}
-		if (this.m_iapButton != null)
+		if (m_iapButton != null)
 		{
-			this.m_iapButton.SetActive(!GameProgress.GetSandboxUnlocked("S-F"));
+			m_iapButton.SetActive(!GameProgress.GetSandboxUnlocked("S-F"));
 		}
-		AnimatedButton animatedButton = this.cakeRaceButton;
-		animatedButton.OnOpenAnimationEvent = (Action<Spine.Event>)Delegate.Combine(animatedButton.OnOpenAnimationEvent, new Action<Spine.Event>(this.OnCakeRaceUnlockAnimationEvent));
-		HatchManager.onLoginSuccess = (Action)Delegate.Combine(HatchManager.onLoginSuccess, new Action(this.HideLockScreen));
-		HatchManager.onLoginFailed = (Action)Delegate.Combine(HatchManager.onLoginFailed, new Action(this.HideLockScreen));
-		HatchManager.onLogout = (Action)Delegate.Combine(HatchManager.onLogout, new Action(this.LoggedOut));
+		AnimatedButton animatedButton = cakeRaceButton;
+		animatedButton.OnOpenAnimationEvent = (Action<Spine.Event>)Delegate.Combine(animatedButton.OnOpenAnimationEvent, new Action<Spine.Event>(OnCakeRaceUnlockAnimationEvent));
+		HatchManager.onLoginSuccess = (Action)Delegate.Combine(HatchManager.onLoginSuccess, new Action(HideLockScreen));
+		HatchManager.onLoginFailed = (Action)Delegate.Combine(HatchManager.onLoginFailed, new Action(HideLockScreen));
+		HatchManager.onLogout = (Action)Delegate.Combine(HatchManager.onLogout, new Action(LoggedOut));
 	}
 
 	private void HideLockScreen()
 	{
-		this.lockScreen.SetActive(false);
+		lockScreen.SetActive(false);
 	}
 
 	private void LoggedOut()
 	{
-		this.lockScreen.SetActive(true);
-		this.lockScreen.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 0.5f;
+		lockScreen.SetActive(true);
+		lockScreen.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 0.5f;
 	}
 
 	private void CheckRewardCallback(string rewardData)
@@ -54,33 +54,33 @@ public class MainMenu : MonoBehaviour
 		RewardPigRescuePopup.ProcessReward(rewardData);
 		if (RewardPigRescuePopup.HasRewardPending)
 		{
-			this.ShowRewardPopup();
+			ShowRewardPopup();
 		}
 	}
 
 	private void ShowRewardPopup()
 	{
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_pigRescueRewardPrefab);
+		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(m_pigRescueRewardPrefab);
 		gameObject.transform.position = -Vector3.forward * 20f;
 	}
 
 	private void OnEnable()
 	{
-		KeyListener.keyReleased += this.HandleKeyListenerKeyReleased;
+		KeyListener.keyReleased += HandleKeyListenerKeyReleased;
 		if (GameProgress.HasKey("CakeRaceUnlockShown", GameProgress.Location.Local, null) && !GameProgress.GetBool("CakeRaceUnlockShown", false, GameProgress.Location.Local, null))
 		{
-			this.ForceCakeRaceButton();
+			ForceCakeRaceButton();
 		}
 	}
 
 	private void OnDisable()
 	{
-		KeyListener.keyReleased -= this.HandleKeyListenerKeyReleased;
+		KeyListener.keyReleased -= HandleKeyListenerKeyReleased;
 	}
 
 	public bool IsUserInMainMenu()
 	{
-		if (!this.mainMenuNode.activeInHierarchy)
+		if (!mainMenuNode.activeInHierarchy)
 		{
 			return false;
 		}
@@ -95,27 +95,27 @@ public class MainMenu : MonoBehaviour
 	{
 		if (keyCode == KeyCode.Escape)
 		{
-			if (this.m_crossPromotionOverlay != null && this.m_crossPromotionOverlay.activeInHierarchy)
+			if (m_crossPromotionOverlay != null && m_crossPromotionOverlay.activeInHierarchy)
 			{
-				this.m_crossPromotionOverlay.GetComponent<CrossPromotionOverlay>().CloseDialog();
+				m_crossPromotionOverlay.GetComponent<CrossPromotionOverlay>().CloseDialog();
 			}
-			else if (this.creditsMenuInstance != null && this.creditsMenuInstance.activeInHierarchy)
+			else if (creditsMenuInstance != null && creditsMenuInstance.activeInHierarchy)
 			{
-				this.CloseCredits();
+				CloseCredits();
 			}
-			else if (this.m_confirmationPopup != null && this.m_confirmationPopup.activeInHierarchy)
+			else if (m_confirmationPopup != null && m_confirmationPopup.activeInHierarchy)
 			{
-				this.m_confirmationPopup.GetComponent<ConfirmationPopup>().DismissDialog();
+				m_confirmationPopup.GetComponent<ConfirmationPopup>().DismissDialog();
 			}
-			else if (this.mainMenuNode != null && this.mainMenuNode.activeInHierarchy && Application.platform != RuntimePlatform.IPhonePlayer)
+			else if (mainMenuNode != null && mainMenuNode.activeInHierarchy && Application.platform != RuntimePlatform.IPhonePlayer)
 			{
 				// Escape is Android's back button. iOS apps never quit themselves
 				// (Application.Quit would look like a crash), so an iPad keyboard's
 				// Esc key does not offer to.
-				this.OpenConfirmationPopup();
+				OpenConfirmationPopup();
 			}
 		}
-		if (keyCode == KeyCode.Return && this.m_confirmationPopup != null && this.m_confirmationPopup.activeInHierarchy)
+		if (keyCode == KeyCode.Return && m_confirmationPopup != null && m_confirmationPopup.activeInHierarchy)
 		{
 			Application.Quit();
 		}
@@ -128,33 +128,33 @@ public class MainMenu : MonoBehaviour
 		{
 			gameObject.SetActive(Singleton<BuildCustomizationLoader>.Instance.IsHDVersion);
 		}
-		if (this.shopButton)
+		if (shopButton)
 		{
-			this.shopButton.SetActive(true);
+			shopButton.SetActive(true);
 		}
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<PlayerChangedEvent>(this.OnPlayerChanged));
-		HatchManager.onLoginSuccess = (Action)Delegate.Remove(HatchManager.onLoginSuccess, new Action(this.HideLockScreen));
-		HatchManager.onLoginFailed = (Action)Delegate.Remove(HatchManager.onLoginFailed, new Action(this.HideLockScreen));
-		HatchManager.onLogout = (Action)Delegate.Remove(HatchManager.onLogout, new Action(this.LoggedOut));
+		EventManager.Disconnect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
+		HatchManager.onLoginSuccess = (Action)Delegate.Remove(HatchManager.onLoginSuccess, new Action(HideLockScreen));
+		HatchManager.onLoginFailed = (Action)Delegate.Remove(HatchManager.onLoginFailed, new Action(HideLockScreen));
+		HatchManager.onLogout = (Action)Delegate.Remove(HatchManager.onLogout, new Action(LoggedOut));
 	}
 
 	private void Start()
 	{
-		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(this.OnPlayerChanged));
-		this.creditsMenuInstance = UnityEngine.Object.Instantiate<GameObject>(this.creditsMenu);
-		this.creditsMenuInstance.SetActive(false);
-		this.InitButtons();
-		Transform filmButton = this.mainMenuNode.transform.FindChildRecursively("FilmButton");
+		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
+		creditsMenuInstance = UnityEngine.Object.Instantiate<GameObject>(creditsMenu);
+		creditsMenuInstance.SetActive(false);
+		InitButtons();
+		Transform filmButton = mainMenuNode.transform.FindChildRecursively("FilmButton");
 		if (filmButton != null)
 		{
 			// The film button opened the Rovio YouTube channel.
 			filmButton.gameObject.SetActive(false);
 		}
-		Transform toonsLayout = this.mainMenuNode.transform.FindChildRecursively("ToonsTvLayout");
+		Transform toonsLayout = mainMenuNode.transform.FindChildRecursively("ToonsTvLayout");
 		if (toonsLayout != null)
 		{
 			// Toons.TV and the Rovio YouTube channel are gone, so remove the
@@ -183,12 +183,12 @@ public class MainMenu : MonoBehaviour
 
 	private void OnPlayerChanged(PlayerChangedEvent data)
 	{
-		if (this.creditsMenuInstance != null)
+		if (creditsMenuInstance != null)
 		{
-			UnityEngine.Object.Destroy(this.creditsMenuInstance);
+			UnityEngine.Object.Destroy(creditsMenuInstance);
 		}
-		this.creditsMenuInstance = UnityEngine.Object.Instantiate<GameObject>(this.creditsMenu);
-		this.creditsMenuInstance.SetActive(false);
+		creditsMenuInstance = UnityEngine.Object.Instantiate<GameObject>(creditsMenu);
+		creditsMenuInstance.SetActive(false);
 	}
 
 	public void OpenSandboxIAP()
@@ -211,24 +211,24 @@ public class MainMenu : MonoBehaviour
 		{
 			return;
 		}
-		if (this.cakeRaceRequirement.IsLocked)
+		if (cakeRaceRequirement.IsLocked)
 		{
-			if (this.cakeRaceLockedDialog == null)
+			if (cakeRaceLockedDialog == null)
 			{
 				GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_cakeRaceLockedPopup);
 				gameObject.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 2f;
-				this.cakeRaceLockedDialog = gameObject.GetComponent<CakeRaceLockedDialog>();
+				cakeRaceLockedDialog = gameObject.GetComponent<CakeRaceLockedDialog>();
 			}
-			this.cakeRaceLockedDialog.Open();
-			this.cakeRaceLockedDialog.SetLevelRequirement(this.cakeRaceRequirement.RequiredLevel);
+			cakeRaceLockedDialog.Open();
+			cakeRaceLockedDialog.SetLevelRequirement(cakeRaceRequirement.RequiredLevel);
 		}
-		else if (this.CakeRaceIntroShown)
+		else if (CakeRaceIntroShown)
 		{
 			Singleton<GameManager>.Instance.LoadCakeRaceMenu(false);
 		}
-		else if (!this.CakeRaceIntroShown)
+		else if (!CakeRaceIntroShown)
 		{
-			this.CakeRaceIntroShown = true;
+			CakeRaceIntroShown = true;
 			Singleton<Loader>.Instance.LoadLevel("CakeRaceIntro", GameManager.GameState.Cutscene, true, true);
 		}
 	}
@@ -236,16 +236,16 @@ public class MainMenu : MonoBehaviour
 	[ContextMenu("Show cake race unlock")]
 	public void ForceCakeRaceButton()
 	{
-		this.cakeRaceLockScreen.SetActive(true);
-		this.cakeRaceButton.transform.parent = null;
-		this.cakeRaceButton.transform.position = new Vector3(this.cakeRaceButton.transform.position.x, this.cakeRaceButton.transform.position.y, this.cakeRaceLockScreen.transform.position.z - 1f);
-		this.UnlockCakeRaceButton();
-		this.CreateCakeRaceButtonTutorial();
+		cakeRaceLockScreen.SetActive(true);
+		cakeRaceButton.transform.parent = null;
+		cakeRaceButton.transform.position = new Vector3(cakeRaceButton.transform.position.x, cakeRaceButton.transform.position.y, cakeRaceLockScreen.transform.position.z - 1f);
+		UnlockCakeRaceButton();
+		CreateCakeRaceButtonTutorial();
 	}
 
 	public void UnlockCakeRaceButton()
 	{
-		this.cakeRaceButton.UnlockSequence(true);
+		cakeRaceButton.UnlockSequence(true);
 	}
 
 	private void OnCakeRaceUnlockAnimationEvent(Spine.Event e)
@@ -268,8 +268,8 @@ public class MainMenu : MonoBehaviour
 		Tutorial.Pointer pointer2 = new Tutorial.Pointer(pointer, gameObject);
 		Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointer2);
 		List<Vector3> list = new List<Vector3>();
-		list.Add(this.cakeRaceButton.transform.position + 21f * Vector3.down + Vector3.back);
-		list.Add(this.cakeRaceButton.transform.position + 5f * Vector3.up + Vector3.back);
+		list.Add(cakeRaceButton.transform.position + 21f * Vector3.down + Vector3.back);
+		list.Add(cakeRaceButton.transform.position + 5f * Vector3.up + Vector3.back);
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.1f));
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(list, 2.5f));
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Press());
@@ -277,7 +277,7 @@ public class MainMenu : MonoBehaviour
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Release());
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.75f));
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Hide());
-		base.StartCoroutine(this.UpdateTimeline(pointerTimeLine));
+		base.StartCoroutine(UpdateTimeline(pointerTimeLine));
 	}
 
 	private IEnumerator UpdateTimeline(Tutorial.PointerTimeLine timeline)
@@ -301,8 +301,8 @@ public class MainMenu : MonoBehaviour
 		{
 			return;
 		}
-		this.mainMenuNode.SetActive(true);
-		this.creditsMenuInstance.SetActive(false);
+		mainMenuNode.SetActive(true);
+		creditsMenuInstance.SetActive(false);
 	}
 
 	public void OpenCredits()
@@ -311,9 +311,9 @@ public class MainMenu : MonoBehaviour
 		{
 			return;
 		}
-		this.m_settingsPopup.SetActive(false);
-		this.mainMenuNode.SetActive(false);
-		this.creditsMenuInstance.SetActive(true);
+		m_settingsPopup.SetActive(false);
+		mainMenuNode.SetActive(false);
+		creditsMenuInstance.SetActive(true);
 	}
 
 	public void OpenGameCenter()
@@ -334,15 +334,15 @@ public class MainMenu : MonoBehaviour
 		{
 			return;
 		}
-		bool reverse = this.bSocialButtonsOut;
-		this.InitAnimationStates(reverse, new AnimationState[]
+		bool reverse = bSocialButtonsOut;
+		InitAnimationStates(reverse, new AnimationState[]
 		{
 			gameObject.GetComponent<Animation>()["SocialButtonSlide"],
 			gameObject2.GetComponent<Animation>()["MainMenuArrowAnimation"]
 		});
 		gameObject2.GetComponent<Animation>().Play();
 		gameObject.GetComponent<Animation>().Play();
-		this.bSocialButtonsOut = !this.bSocialButtonsOut;
+		bSocialButtonsOut = !bSocialButtonsOut;
 	}
 
 	private void InitAnimationStates(bool reverse, params AnimationState[] states)
@@ -397,14 +397,14 @@ public class MainMenu : MonoBehaviour
 		{
 			return;
 		}
-		if (this.gearButtonAnimation != null && this.gearButtonAnimation.isPlaying)
+		if (gearButtonAnimation != null && gearButtonAnimation.isPlaying)
 		{
 			return;
 		}
-		this.mainMenuNode.SetActive(false);
+		mainMenuNode.SetActive(false);
 		Singleton<ShopManager>.Instance.OpenShopPage(delegate
 		{
-			this.mainMenuNode.SetActive(true);
+			mainMenuNode.SetActive(true);
 		}, null);
 	}
 
@@ -414,7 +414,7 @@ public class MainMenu : MonoBehaviour
 		{
 			return;
 		}
-		this.m_crossPromotionOverlay.SetActive(true);
+		m_crossPromotionOverlay.SetActive(true);
 	}
 
 	public void OpenToons()
@@ -430,7 +430,7 @@ public class MainMenu : MonoBehaviour
 
 	public void OpenConfirmationPopup()
 	{
-		this.m_confirmationPopup.SetActive(true);
+		m_confirmationPopup.SetActive(true);
 	}
 
 	public void SetFullscreen()

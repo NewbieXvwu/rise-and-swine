@@ -9,16 +9,16 @@ public class PageScroller : MonoBehaviour
 	{
 		get
 		{
-			return this.m_pageCount;
+			return m_pageCount;
 		}
 		set
 		{
 			if (value > 0)
 			{
-				this.m_pageCount = value;
-				if (this.m_page >= this.m_pageCount)
+				m_pageCount = value;
+				if (m_page >= m_pageCount)
 				{
-					this.ScrollToPage(this.m_pageCount - 1);
+					ScrollToPage(m_pageCount - 1);
 				}
 				return;
 			}
@@ -30,52 +30,52 @@ public class PageScroller : MonoBehaviour
 	{
 		get
 		{
-			return this.m_page;
+			return m_page;
 		}
 	}
 
 	private void Start()
 	{
-		this.m_hudCamera = Singleton<GuiManager>.Instance.FindCamera();
+		m_hudCamera = Singleton<GuiManager>.Instance.FindCamera();
 	}
 
 	private void OnEnable()
 	{
-		this.m_hudCamera = Singleton<GuiManager>.Instance.FindCamera();
+		m_hudCamera = Singleton<GuiManager>.Instance.FindCamera();
 	}
 
 	public void ScrollToPage(int newPage)
 	{
-		if (newPage >= 0 && newPage < this.m_pageCount && newPage != this.m_page)
+		if (newPage >= 0 && newPage < m_pageCount && newPage != m_page)
 		{
-			if (this.OnPageChanged != null)
+			if (OnPageChanged != null)
 			{
-				this.OnPageChanged(this.m_page, newPage);
+				OnPageChanged(m_page, newPage);
 			}
-			this.m_page = newPage;
+			m_page = newPage;
 		}
 	}
 
 	public void SetPage(int newPage)
 	{
-		if (newPage >= 0 && newPage < this.m_pageCount && newPage != this.m_page)
+		if (newPage >= 0 && newPage < m_pageCount && newPage != m_page)
 		{
-			if (this.OnPageChanged != null)
+			if (OnPageChanged != null)
 			{
-				this.OnPageChanged(this.m_page, newPage);
+				OnPageChanged(m_page, newPage);
 			}
-			this.m_page = newPage;
-			this.m_scrollPivot.localPosition = this.GetTargetPosition(this.m_page);
+			m_page = newPage;
+			m_scrollPivot.localPosition = GetTargetPosition(m_page);
 		}
 	}
 
 	private Vector3 GetTargetPosition(int pageNum)
 	{
-		if (!this.m_hudCamera)
+		if (!m_hudCamera)
 		{
-			this.m_hudCamera = Singleton<GuiManager>.Instance.FindCamera();
+			m_hudCamera = Singleton<GuiManager>.Instance.FindCamera();
 		}
-		Vector3 result = new Vector3(-this.m_hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + Screen.width * pageNum), 0f, 0f)).x + this.m_hudCamera.transform.position.x, this.m_scrollPivot.localPosition.y, this.m_scrollPivot.localPosition.z);
+		Vector3 result = new Vector3(-m_hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + Screen.width * pageNum), 0f, 0f)).x + m_hudCamera.transform.position.x, m_scrollPivot.localPosition.y, m_scrollPivot.localPosition.z);
 		return result;
 	}
 
@@ -84,16 +84,16 @@ public class PageScroller : MonoBehaviour
 		GuiManager.Pointer pointer = GuiManager.GetPointer();
 		if (pointer.down)
 		{
-			this.m_pointerDownPos = (this.m_lastInputPos = pointer.position);
+			m_pointerDownPos = (m_lastInputPos = pointer.position);
 		}
 		if (pointer.dragging && !LootCrateOpenDialog.DialogOpen && !TextDialog.DialogOpen)
 		{
-			Vector3 vector = this.m_hudCamera.ScreenToWorldPoint(this.m_lastInputPos);
-			Vector3 vector2 = this.m_hudCamera.ScreenToWorldPoint(pointer.position);
-			this.m_lastInputPos = pointer.position;
+			Vector3 vector = m_hudCamera.ScreenToWorldPoint(m_lastInputPos);
+			Vector3 vector2 = m_hudCamera.ScreenToWorldPoint(pointer.position);
+			m_lastInputPos = pointer.position;
 			float num = vector2.x - vector.x;
-			this.m_scrollPivot.localPosition = new Vector3(this.m_scrollPivot.localPosition.x + num, this.m_scrollPivot.localPosition.y, this.m_scrollPivot.localPosition.z);
-			Vector3 vector3 = this.m_hudCamera.ScreenToWorldPoint(this.m_pointerDownPos);
+			m_scrollPivot.localPosition = new Vector3(m_scrollPivot.localPosition.x + num, m_scrollPivot.localPosition.y, m_scrollPivot.localPosition.z);
+			Vector3 vector3 = m_hudCamera.ScreenToWorldPoint(m_pointerDownPos);
 			if (Mathf.Abs(vector2.x - vector3.x) > 1f)
 			{
 				Singleton<GuiManager>.Instance.ResetFocus();
@@ -101,25 +101,25 @@ public class PageScroller : MonoBehaviour
 		}
 		if (pointer.up)
 		{
-			float num2 = this.m_lastInputPos.x - this.m_pointerDownPos.x;
+			float num2 = m_lastInputPos.x - m_pointerDownPos.x;
 			if (Mathf.Abs(num2) > (float)(Screen.width / 16))
 			{
-				int page = this.m_page;
-				this.m_page += ((num2 >= 0f) ? -1 : 1);
-				this.m_page = Mathf.Clamp(this.m_page, 0, this.m_pageCount - 1);
-				if (page != this.m_page)
+				int page = m_page;
+				m_page += ((num2 >= 0f) ? -1 : 1);
+				m_page = Mathf.Clamp(m_page, 0, m_pageCount - 1);
+				if (page != m_page)
 				{
-					this.OnPageChanged(page, this.m_page);
+					OnPageChanged(page, m_page);
 				}
 			}
 		}
-		this.HandleTrackpad();
-		if (!pointer.down && !pointer.dragging && !this.m_trackpadSwipe.Active)
+		HandleTrackpad();
+		if (!pointer.down && !pointer.dragging && !m_trackpadSwipe.Active)
 		{
-			Vector3 targetPosition = this.GetTargetPosition(this.m_page);
-			if (Vector3.SqrMagnitude(targetPosition - this.m_scrollPivot.localPosition) > 1E-05f)
+			Vector3 targetPosition = GetTargetPosition(m_page);
+			if (Vector3.SqrMagnitude(targetPosition - m_scrollPivot.localPosition) > 1E-05f)
 			{
-				this.m_scrollPivot.localPosition += (targetPosition - this.m_scrollPivot.localPosition) * Time.unscaledDeltaTime * 4f;
+				m_scrollPivot.localPosition += (targetPosition - m_scrollPivot.localPosition) * Time.unscaledDeltaTime * 4f;
 			}
 		}
 	}
@@ -128,29 +128,29 @@ public class PageScroller : MonoBehaviour
 	// a mouse wheel steps one page per notch.
 	private void HandleTrackpad()
 	{
-		if (LootCrateOpenDialog.DialogOpen || TextDialog.DialogOpen || this.m_hudCamera == null)
+		if (LootCrateOpenDialog.DialogOpen || TextDialog.DialogOpen || m_hudCamera == null)
 		{
 			return;
 		}
 		bool flag;
-		float num = this.m_trackpadSwipe.Update(out flag);
+		float num = m_trackpadSwipe.Update(out flag);
 		if (num != 0f)
 		{
-			float num2 = num * 2f * this.m_hudCamera.orthographicSize / (float)Screen.height;
-			this.m_scrollPivot.localPosition = new Vector3(this.m_scrollPivot.localPosition.x + num2, this.m_scrollPivot.localPosition.y, this.m_scrollPivot.localPosition.z);
+			float num2 = num * 2f * m_hudCamera.orthographicSize / (float)Screen.height;
+			m_scrollPivot.localPosition = new Vector3(m_scrollPivot.localPosition.x + num2, m_scrollPivot.localPosition.y, m_scrollPivot.localPosition.z);
 		}
 		int num3 = 0;
 		if (flag)
 		{
-			num3 = this.m_trackpadSwipe.PageStep();
+			num3 = m_trackpadSwipe.PageStep();
 		}
 		else if (!TrackpadInput.IsPreciseScroll && !Singleton<InputManager>.Instance.UsesTouchInput && !GuiManager.PointerGrabbed)
 		{
-			num3 = this.m_scrollPager.Feed(TrackpadInput.ScrollDelta);
+			num3 = m_scrollPager.Feed(TrackpadInput.ScrollDelta);
 		}
 		if (num3 != 0)
 		{
-			this.ScrollToPage(Mathf.Clamp(this.m_page + num3, 0, this.m_pageCount - 1));
+			ScrollToPage(Mathf.Clamp(m_page + num3, 0, m_pageCount - 1));
 		}
 	}
 

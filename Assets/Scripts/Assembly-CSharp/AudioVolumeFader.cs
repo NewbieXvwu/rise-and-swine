@@ -6,61 +6,61 @@ public class AudioVolumeFader : MonoBehaviour
 {
 	private void Start()
 	{
-		this.fadeAudioSource = base.gameObject.GetComponent<AudioSource>();
-		this.originalVolume = this.fadeAudioSource.volume;
-		this.fadeStep = this.originalVolume / this.fadeTime;
-		this.fadeAudioSource.volume = 0f;
+		fadeAudioSource = base.gameObject.GetComponent<AudioSource>();
+		originalVolume = fadeAudioSource.volume;
+		fadeStep = originalVolume / fadeTime;
+		fadeAudioSource.volume = 0f;
 	}
 
 	public float FadeIn()
 	{
-		this.activeFade = AudioVolumeFader.ActiveFade.FadeIn;
-		base.StartCoroutine(this.DoFadeIn());
-		return this.fadeTime;
+		activeFade = AudioVolumeFader.ActiveFade.FadeIn;
+		base.StartCoroutine(DoFadeIn());
+		return fadeTime;
 	}
 
 	public float FadeOut()
 	{
-		this.activeFade = AudioVolumeFader.ActiveFade.FadeOut;
-		base.StartCoroutine(this.DoFadeOut());
-		return this.fadeTime;
+		activeFade = AudioVolumeFader.ActiveFade.FadeOut;
+		base.StartCoroutine(DoFadeOut());
+		return fadeTime;
 	}
 
 	private IEnumerator DoFadeOut()
 	{
-		while (this.activeFade == AudioVolumeFader.ActiveFade.FadeIn)
+		while (activeFade == AudioVolumeFader.ActiveFade.FadeIn)
 		{
 			yield return new WaitForEndOfFrame();
 		}
-		this.activeFade = AudioVolumeFader.ActiveFade.FadeOut;
-		float linearVolume = this.fadeAudioSource.volume;
-		while (linearVolume > 0f && this.activeFade != AudioVolumeFader.ActiveFade.FadeIn)
+		activeFade = AudioVolumeFader.ActiveFade.FadeOut;
+		float linearVolume = fadeAudioSource.volume;
+		while (linearVolume > 0f && activeFade != AudioVolumeFader.ActiveFade.FadeIn)
 		{
-			linearVolume -= this.fadeStep * Time.deltaTime;
-			linearVolume = Mathf.Clamp(linearVolume, 0f, this.originalVolume);
-			this.fadeAudioSource.volume = linearVolume;
+			linearVolume -= fadeStep * Time.deltaTime;
+			linearVolume = Mathf.Clamp(linearVolume, 0f, originalVolume);
+			fadeAudioSource.volume = linearVolume;
 			yield return new WaitForEndOfFrame();
 		}
-		this.activeFade = AudioVolumeFader.ActiveFade.NoFade;
+		activeFade = AudioVolumeFader.ActiveFade.NoFade;
 		yield break;
 	}
 
 	private IEnumerator DoFadeIn()
 	{
-		while (this.activeFade == AudioVolumeFader.ActiveFade.FadeOut)
+		while (activeFade == AudioVolumeFader.ActiveFade.FadeOut)
 		{
 			yield return new WaitForEndOfFrame();
 		}
-		this.activeFade = AudioVolumeFader.ActiveFade.FadeIn;
-		float linearVolume = this.fadeAudioSource.volume;
-		while (linearVolume < this.originalVolume && this.activeFade != AudioVolumeFader.ActiveFade.FadeOut)
+		activeFade = AudioVolumeFader.ActiveFade.FadeIn;
+		float linearVolume = fadeAudioSource.volume;
+		while (linearVolume < originalVolume && activeFade != AudioVolumeFader.ActiveFade.FadeOut)
 		{
-			linearVolume += this.fadeStep * Time.deltaTime;
-			linearVolume = Mathf.Clamp(linearVolume, 0f, this.originalVolume);
-			this.fadeAudioSource.volume = linearVolume;
+			linearVolume += fadeStep * Time.deltaTime;
+			linearVolume = Mathf.Clamp(linearVolume, 0f, originalVolume);
+			fadeAudioSource.volume = linearVolume;
 			yield return new WaitForEndOfFrame();
 		}
-		this.activeFade = AudioVolumeFader.ActiveFade.NoFade;
+		activeFade = AudioVolumeFader.ActiveFade.NoFade;
 		yield break;
 	}
 

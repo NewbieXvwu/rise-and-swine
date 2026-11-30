@@ -8,19 +8,19 @@ public class TextMeshLocaleShader : MonoBehaviour, ITextObjectUpdatedReceiver
 		{
 			return;
 		}
-		if (this.renderer == null)
+		if (renderer == null)
 		{
-			this.renderer = base.GetComponent<Renderer>();
+			renderer = base.GetComponent<Renderer>();
 			TextMesh component = base.GetComponent<TextMesh>();
 			if (component != null)
 			{
-				this.originalColor = component.color;
+				originalColor = component.color;
 			}
 		}
-		if (this.renderer != null)
+		if (renderer != null)
 		{
-			this.renderer.material.shader = this.shader;
-			this.renderer.material.color = this.originalColor;
+			renderer.material.shader = shader;
+			renderer.material.color = originalColor;
 		}
 	}
 

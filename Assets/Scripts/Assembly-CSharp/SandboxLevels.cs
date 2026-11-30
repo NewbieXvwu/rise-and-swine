@@ -8,7 +8,7 @@ public class SandboxLevels : MonoBehaviour
 	{
 		get
 		{
-			return this.m_name;
+			return m_name;
 		}
 	}
 
@@ -16,7 +16,7 @@ public class SandboxLevels : MonoBehaviour
 	{
 		get
 		{
-			return this.m_label;
+			return m_label;
 		}
 	}
 
@@ -24,7 +24,7 @@ public class SandboxLevels : MonoBehaviour
 	{
 		get
 		{
-			return this.m_flurryID;
+			return m_flurryID;
 		}
 	}
 
@@ -32,7 +32,7 @@ public class SandboxLevels : MonoBehaviour
 	{
 		get
 		{
-			return this.m_clearAchievement;
+			return m_clearAchievement;
 		}
 	}
 
@@ -40,7 +40,7 @@ public class SandboxLevels : MonoBehaviour
 	{
 		get
 		{
-			return this.m_3starAchievement;
+			return m_3starAchievement;
 		}
 	}
 
@@ -48,7 +48,7 @@ public class SandboxLevels : MonoBehaviour
 	{
 		get
 		{
-			return this.m_special3StarAchievement;
+			return m_special3StarAchievement;
 		}
 	}
 
@@ -56,13 +56,13 @@ public class SandboxLevels : MonoBehaviour
 	{
 		get
 		{
-			return this.m_levels;
+			return m_levels;
 		}
 	}
 
 	public LevelData GetLevelData(string identifier)
 	{
-		foreach (LevelData levelData in this.m_levels)
+		foreach (LevelData levelData in m_levels)
 		{
 			if (levelData.m_identifier == identifier)
 			{
@@ -100,12 +100,12 @@ public class SandboxLevels : MonoBehaviour
 		{
 			get
 			{
-				if (string.IsNullOrEmpty(this.m_sceneName))
+				if (string.IsNullOrEmpty(m_sceneName))
 				{
-					this.m_sceneName = this.m_levelLoaderPath.Substring(this.m_levelLoaderPath.LastIndexOf('/') + 1);
-					this.m_sceneName = this.m_sceneName.Remove(this.m_sceneName.LastIndexOf('_'));
+					m_sceneName = m_levelLoaderPath.Substring(m_levelLoaderPath.LastIndexOf('/') + 1);
+					m_sceneName = m_sceneName.Remove(m_sceneName.LastIndexOf('_'));
 				}
-				return this.m_sceneName;
+				return m_sceneName;
 			}
 		}
 

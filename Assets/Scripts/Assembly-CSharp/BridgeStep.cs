@@ -6,11 +6,11 @@ public class BridgeStep : LevelRigidbody
 {
 	private void Awake()
 	{
-		if (this.breakForce < 0.0001f)
+		if (breakForce < 0.0001f)
 		{
 		}
-		this.m_transform = base.transform;
-		this.m_hingeJoint = base.GetComponent<HingeJoint>();
+		m_transform = base.transform;
+		m_hingeJoint = base.GetComponent<HingeJoint>();
 	}
 
 	// Empty on purpose and does not call base: SendMessage only ran the most derived
@@ -21,93 +21,93 @@ public class BridgeStep : LevelRigidbody
 
 	public void Init(bool isKinematic)
 	{
-		this.m_isKinematic = isKinematic;
-		this.freezeOnEnd = false;
-		this.SaveState();
-		this.LoadState();
+		m_isKinematic = isKinematic;
+		freezeOnEnd = false;
+		SaveState();
+		LoadState();
 	}
 
 	private void SaveState()
 	{
-		this.m_originalPosition = base.transform.localPosition;
-		this.m_originalRotation = base.transform.localRotation;
-		if (this.m_hingeJoint)
+		m_originalPosition = base.transform.localPosition;
+		m_originalRotation = base.transform.localRotation;
+		if (m_hingeJoint)
 		{
-			if (this.m_originalHingeJointValues == null)
+			if (m_originalHingeJointValues == null)
 			{
-				this.m_originalHingeJointValues = new HingeJointValues();
+				m_originalHingeJointValues = new HingeJointValues();
 			}
-			this.m_originalHingeJointValues.connectedBody = this.m_hingeJoint.connectedBody;
-			this.m_originalHingeJointValues.anchor = this.m_hingeJoint.anchor;
-			this.m_originalHingeJointValues.axis = this.m_hingeJoint.axis;
-			this.m_originalHingeJointValues.connectedAnchor = this.m_hingeJoint.connectedAnchor;
-			this.m_originalHingeJointValues.autoConfigureConnectedAnchor = this.m_hingeJoint.autoConfigureConnectedAnchor;
-			this.m_originalHingeJointValues.useMotor = this.m_hingeJoint.useMotor;
-			this.m_originalHingeJointValues.motor = this.m_hingeJoint.motor;
-			this.m_originalHingeJointValues.useSpring = this.m_hingeJoint.useSpring;
-			this.m_originalHingeJointValues.spring = this.m_hingeJoint.spring;
-			this.m_originalHingeJointValues.useLimits = this.m_hingeJoint.useLimits;
-			this.m_originalHingeJointValues.limits = this.m_hingeJoint.limits;
-			this.m_originalHingeJointValues.breakForce = this.m_hingeJoint.breakForce;
-			this.m_originalHingeJointValues.breakTorque = this.m_hingeJoint.breakTorque;
+			m_originalHingeJointValues.connectedBody = m_hingeJoint.connectedBody;
+			m_originalHingeJointValues.anchor = m_hingeJoint.anchor;
+			m_originalHingeJointValues.axis = m_hingeJoint.axis;
+			m_originalHingeJointValues.connectedAnchor = m_hingeJoint.connectedAnchor;
+			m_originalHingeJointValues.autoConfigureConnectedAnchor = m_hingeJoint.autoConfigureConnectedAnchor;
+			m_originalHingeJointValues.useMotor = m_hingeJoint.useMotor;
+			m_originalHingeJointValues.motor = m_hingeJoint.motor;
+			m_originalHingeJointValues.useSpring = m_hingeJoint.useSpring;
+			m_originalHingeJointValues.spring = m_hingeJoint.spring;
+			m_originalHingeJointValues.useLimits = m_hingeJoint.useLimits;
+			m_originalHingeJointValues.limits = m_hingeJoint.limits;
+			m_originalHingeJointValues.breakForce = m_hingeJoint.breakForce;
+			m_originalHingeJointValues.breakTorque = m_hingeJoint.breakTorque;
 		}
 	}
 
 	public void LoadState()
 	{
-		base.StartCoroutine(this.LoadStateRoutine());
+		base.StartCoroutine(LoadStateRoutine());
 	}
 
 	private IEnumerator LoadStateRoutine()
 	{
 		base.rigidbody.isKinematic = true;
 		yield return new WaitForFixedUpdate();
-		this.ResetTransform();
-		this.ResetJoints();
+		ResetTransform();
+		ResetJoints();
 		yield return new WaitForFixedUpdate();
-		this.ResetRigidbody();
+		ResetRigidbody();
 		yield break;
 	}
 
 	private void ResetTransform()
 	{
-		this.m_transform = (this.m_transform ?? base.transform);
-		this.m_transform.localPosition = this.m_originalPosition;
-		this.m_transform.localRotation = this.m_originalRotation;
+		m_transform = (m_transform ?? base.transform);
+		m_transform.localPosition = m_originalPosition;
+		m_transform.localRotation = m_originalRotation;
 	}
 
 	private void ResetJoints()
 	{
-		if (this.m_hingeJoint == null && this.m_originalHingeJointValues != null)
+		if (m_hingeJoint == null && m_originalHingeJointValues != null)
 		{
-			this.m_hingeJoint = base.gameObject.AddJoint<HingeJoint>();
+			m_hingeJoint = base.gameObject.AddJoint<HingeJoint>();
 		}
-		if (this.m_originalHingeJointValues == null || this.m_hingeJoint == null)
+		if (m_originalHingeJointValues == null || m_hingeJoint == null)
 		{
 			return;
 		}
-		this.m_hingeJoint.autoConfigureConnectedAnchor = this.m_originalHingeJointValues.autoConfigureConnectedAnchor;
-		this.m_hingeJoint.connectedBody = this.m_originalHingeJointValues.connectedBody;
-		this.m_hingeJoint.anchor = this.m_originalHingeJointValues.anchor;
-		this.m_hingeJoint.axis = this.m_originalHingeJointValues.axis;
-		this.m_hingeJoint.connectedAnchor = this.m_originalHingeJointValues.connectedAnchor;
-		this.m_hingeJoint.motor = this.m_originalHingeJointValues.motor;
-		this.m_hingeJoint.useMotor = this.m_originalHingeJointValues.useMotor;
-		this.m_hingeJoint.spring = this.m_originalHingeJointValues.spring;
-		this.m_hingeJoint.useSpring = this.m_originalHingeJointValues.useSpring;
-		this.m_hingeJoint.limits = this.m_originalHingeJointValues.limits;
-		this.m_hingeJoint.useLimits = this.m_originalHingeJointValues.useLimits;
-		this.m_hingeJoint.breakForce = this.m_originalHingeJointValues.breakForce;
-		this.m_hingeJoint.breakTorque = this.m_originalHingeJointValues.breakTorque;
-		this.m_hingeJoint.enableCollision = this.m_originalHingeJointValues.enableCollision;
-		this.m_hingeJoint.enablePreprocessing = this.m_originalHingeJointValues.enablePreprocessing;
+		m_hingeJoint.autoConfigureConnectedAnchor = m_originalHingeJointValues.autoConfigureConnectedAnchor;
+		m_hingeJoint.connectedBody = m_originalHingeJointValues.connectedBody;
+		m_hingeJoint.anchor = m_originalHingeJointValues.anchor;
+		m_hingeJoint.axis = m_originalHingeJointValues.axis;
+		m_hingeJoint.connectedAnchor = m_originalHingeJointValues.connectedAnchor;
+		m_hingeJoint.motor = m_originalHingeJointValues.motor;
+		m_hingeJoint.useMotor = m_originalHingeJointValues.useMotor;
+		m_hingeJoint.spring = m_originalHingeJointValues.spring;
+		m_hingeJoint.useSpring = m_originalHingeJointValues.useSpring;
+		m_hingeJoint.limits = m_originalHingeJointValues.limits;
+		m_hingeJoint.useLimits = m_originalHingeJointValues.useLimits;
+		m_hingeJoint.breakForce = m_originalHingeJointValues.breakForce;
+		m_hingeJoint.breakTorque = m_originalHingeJointValues.breakTorque;
+		m_hingeJoint.enableCollision = m_originalHingeJointValues.enableCollision;
+		m_hingeJoint.enablePreprocessing = m_originalHingeJointValues.enablePreprocessing;
 	}
 
 	private void ResetRigidbody()
 	{
 		base.rigidbody.Sleep();
-		base.rigidbody.isKinematic = this.m_isKinematic;
-		if (!this.m_isKinematic)
+		base.rigidbody.isKinematic = m_isKinematic;
+		if (!m_isKinematic)
 		{
 			base.rigidbody.WakeUp();
 		}

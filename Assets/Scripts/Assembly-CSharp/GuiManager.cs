@@ -41,11 +41,11 @@ public class GuiManager : Singleton<GuiManager>
 	{
 		get
 		{
-			return this.m_defaultButtonAudio;
+			return m_defaultButtonAudio;
 		}
 		set
 		{
-			this.m_defaultButtonAudio = value;
+			m_defaultButtonAudio = value;
 		}
 	}
 
@@ -81,18 +81,18 @@ public class GuiManager : Singleton<GuiManager>
 	// redo it when the camera goes away or a new scene was loaded.
 	public Camera FindCamera()
 	{
-		if (this.m_hudCamera != null && this.m_hudCameraScene == GuiManager.s_sceneLoadCount && this.m_hudCamera.isActiveAndEnabled)
+		if (m_hudCamera != null && m_hudCameraScene == GuiManager.s_sceneLoadCount && m_hudCamera.isActiveAndEnabled)
 		{
-			return this.m_hudCamera;
+			return m_hudCamera;
 		}
-		this.m_hudCamera = null;
-		this.m_hudCameraScene = GuiManager.s_sceneLoadCount;
+		m_hudCamera = null;
+		m_hudCameraScene = GuiManager.s_sceneLoadCount;
 		GameObject gameObject = GameObject.FindGameObjectWithTag("HUDCamera");
 		if (gameObject)
 		{
-			this.m_hudCamera = gameObject.GetComponent<Camera>();
+			m_hudCamera = gameObject.GetComponent<Camera>();
 		}
-		return this.m_hudCamera;
+		return m_hudCamera;
 	}
 
 	// Camera.main (cached by Unity) or, in scenes without one, the HUD camera.
@@ -118,18 +118,18 @@ public class GuiManager : Singleton<GuiManager>
 	public void GrabPointer(object obj)
 	{
 		GuiManager.pointerGrabCount++;
-		this.m_pointerGrabList.Add(obj);
+		m_pointerGrabList.Add(obj);
 	}
 
 	public void ReleasePointer(object obj)
 	{
 		GuiManager.pointerGrabCount--;
-		this.m_pointerGrabList.Remove(obj);
+		m_pointerGrabList.Remove(obj);
 	}
 
 	public void ResetFocus()
 	{
-		foreach (FocusData focusData in this.m_focusData)
+		foreach (FocusData focusData in m_focusData)
 		{
 			if (focusData.mouseOver != null)
 			{
@@ -146,28 +146,28 @@ public class GuiManager : Singleton<GuiManager>
 	{
 		UnityEngine.Object.DontDestroyOnLoad(this);
 		Singleton<GuiManager>.instance = this;
-		this.guiLayerMask = 1 << base.gameObject.layer;
-		this.m_touchIds = new List<int>();
-		this.m_focusData = new List<FocusData>();
-		this.m_pointers = new List<Pointer>();
+		guiLayerMask = 1 << base.gameObject.layer;
+		m_touchIds = new List<int>();
+		m_focusData = new List<FocusData>();
+		m_pointers = new List<Pointer>();
 		for (int i = 0; i < 4; i++)
 		{
-			this.m_touchIds.Add(-1);
-			this.m_focusData.Add(new FocusData());
-			this.m_pointers.Add(new Pointer());
+			m_touchIds.Add(-1);
+			m_focusData.Add(new FocusData());
+			m_pointers.Add(new Pointer());
 		}
-		this.m_originalResolutionWidth = Screen.width;
-		this.m_originalResolutionHeight = Screen.height;
-		this.m_startedInFullScreen = Screen.fullScreen;
-		this.m_lastFullScreen = Screen.fullScreen;
-		if (this.m_startedInFullScreen && DeviceInfo.IsDesktop)
+		m_originalResolutionWidth = Screen.width;
+		m_originalResolutionHeight = Screen.height;
+		m_startedInFullScreen = Screen.fullScreen;
+		m_lastFullScreen = Screen.fullScreen;
+		if (m_startedInFullScreen && DeviceInfo.IsDesktop)
 		{
 			// m_originalResolution* is the size to restore when leaving full screen
 			// (kept up to date by TrackWindowedSize). If the game has never been
 			// windowed, open a comfortable window instead of a display-sized one.
 			Resolution currentResolution = Screen.currentResolution;
-			this.m_originalResolutionWidth = Mathf.Max(640, Mathf.RoundToInt((float)currentResolution.width * 0.75f));
-			this.m_originalResolutionHeight = Mathf.Max(480, Mathf.RoundToInt((float)currentResolution.height * 0.75f));
+			m_originalResolutionWidth = Mathf.Max(640, Mathf.RoundToInt((float)currentResolution.width * 0.75f));
+			m_originalResolutionHeight = Mathf.Max(480, Mathf.RoundToInt((float)currentResolution.height * 0.75f));
 		}
 	}
 
@@ -175,26 +175,26 @@ public class GuiManager : Singleton<GuiManager>
 	{
 		get
 		{
-			return this.m_enabled;
+			return m_enabled;
 		}
 		set
 		{
-			this.m_enabled = value;
+			m_enabled = value;
 		}
 	}
 
 	private Widget RayCast(Vector2 screenPosition)
 	{
 		Widget widget = null;
-		Camera camera = this.FindCamera();
-		this.guiLayerMask = 1 << camera.gameObject.layer;
+		Camera camera = FindCamera();
+		guiLayerMask = 1 << camera.gameObject.layer;
 		Ray ray = camera.ScreenPointToRay(screenPosition);
 		RaycastHit raycastHit;
-		if (GamePhysics.Raycast(ray, out raycastHit, 100f, this.guiLayerMask))
+		if (GamePhysics.Raycast(ray, out raycastHit, 100f, guiLayerMask))
 		{
 			widget = raycastHit.collider.gameObject.GetComponent<Widget>();
 		}
-		if (widget != null && widget.transform.position.z > this.m_layerBottomZ)
+		if (widget != null && widget.transform.position.z > m_layerBottomZ)
 		{
 			widget = null;
 		}
@@ -203,69 +203,69 @@ public class GuiManager : Singleton<GuiManager>
 
 	private void MouseInput()
 	{
-		FocusData focusData = this.m_focusData[0];
+		FocusData focusData = m_focusData[0];
 		focusData.primary = true;
 		var mouse = Mouse.current;
 		var primary = mouse?.leftButton;
 		var secondary = mouse?.rightButton;
 		bool pressed = primary?.isPressed == true;
 		bool released = primary?.wasReleasedThisFrame == true;
-		this.PointerInput(0, true, primary?.wasPressedThisFrame == true, released, pressed, InputManager.MousePosition, 0, focusData, this.m_pointers[0]);
-		this.m_pointers[0].secondaryDown = secondary?.wasPressedThisFrame == true;
-		this.m_pointers[0].secondaryUp = secondary?.wasReleasedThisFrame == true;
-		this.m_pointers[0].secondaryDragging = secondary?.isPressed == true;
+		PointerInput(0, true, primary?.wasPressedThisFrame == true, released, pressed, InputManager.MousePosition, 0, focusData, m_pointers[0]);
+		m_pointers[0].secondaryDown = secondary?.wasPressedThisFrame == true;
+		m_pointers[0].secondaryUp = secondary?.wasReleasedThisFrame == true;
+		m_pointers[0].secondaryDragging = secondary?.isPressed == true;
 		if (pressed || released)
 		{
-			this.m_touchCount = 1;
+			m_touchCount = 1;
 		}
 		else
 		{
-			this.m_touchCount = 0;
+			m_touchCount = 0;
 		}
 	}
 
 	private void TouchInput()
 	{
-		this.m_touchCount = 0;
-		for (int i = 0; i < this.m_touchIds.Count; i++)
+		m_touchCount = 0;
+		for (int i = 0; i < m_touchIds.Count; i++)
 		{
-			int num = this.FindTouch(i);
+			int num = FindTouch(i);
 			if (num != -1)
 			{
 				Touch touch = Touch.activeTouches[num];
-				this.m_touchIds[i] = touch.touchId;
+				m_touchIds[i] = touch.touchId;
 				bool flag = touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled;
-				FocusData focusData = this.GetFocusData(touch.touchId);
+				FocusData focusData = GetFocusData(touch.touchId);
 				if (i == 0)
 				{
 					focusData.primary = true;
 				}
-				this.PointerInput(i, true, touch.phase == TouchPhase.Began, flag, !flag, touch.screenPosition, touch.touchId, focusData, this.m_pointers[i]);
-				this.m_touchCount++;
+				PointerInput(i, true, touch.phase == TouchPhase.Began, flag, !flag, touch.screenPosition, touch.touchId, focusData, m_pointers[i]);
+				m_touchCount++;
 			}
 			else
 			{
-				this.m_touchIds[i] = -1;
-				this.PointerInput(i, false, false, false, false, Vector3.zero, -1, null, this.m_pointers[i]);
+				m_touchIds[i] = -1;
+				PointerInput(i, false, false, false, false, Vector3.zero, -1, null, m_pointers[i]);
 			}
 		}
 	}
 
 	private FocusData GetFocusData(int fingerId)
 	{
-		for (int i = 0; i < this.m_focusData.Count; i++)
+		for (int i = 0; i < m_focusData.Count; i++)
 		{
-			if (this.m_focusData[i].fingerId == fingerId)
+			if (m_focusData[i].fingerId == fingerId)
 			{
-				return this.m_focusData[i];
+				return m_focusData[i];
 			}
 		}
-		for (int j = 0; j < this.m_focusData.Count; j++)
+		for (int j = 0; j < m_focusData.Count; j++)
 		{
-			if (this.m_focusData[j].fingerId == -1)
+			if (m_focusData[j].fingerId == -1)
 			{
-				this.m_focusData[j].fingerId = fingerId;
-				return this.m_focusData[j];
+				m_focusData[j].fingerId = fingerId;
+				return m_focusData[j];
 			}
 		}
 		return new FocusData();
@@ -277,12 +277,12 @@ public class GuiManager : Singleton<GuiManager>
 		for (int i = 0; i < Touch.activeTouches.Count; i++)
 		{
 			Touch touch = Touch.activeTouches[i];
-			if (this.m_touchIds[touchIdIndex] == -1 || this.m_touchIds[touchIdIndex] == touch.touchId)
+			if (m_touchIds[touchIdIndex] == -1 || m_touchIds[touchIdIndex] == touch.touchId)
 			{
 				bool flag = false;
 				for (int j = 0; j < touchIdIndex; j++)
 				{
-					if (touch.touchId == this.m_touchIds[j])
+					if (touch.touchId == m_touchIds[j])
 					{
 						flag = true;
 						break;
@@ -300,35 +300,35 @@ public class GuiManager : Singleton<GuiManager>
 
 	private void Update()
 	{
-		if (!this.m_enabled)
+		if (!m_enabled)
 		{
 			return;
 		}
 		bool usesTouchInput = Singleton<InputManager>.Instance.UsesTouchInput;
-		if (this.OverlayCapturesPointer(usesTouchInput))
+		if (OverlayCapturesPointer(usesTouchInput))
 		{
 			// The settings overlay is under the pointer: keep clicks and
 			// taps from also reaching the game widgets behind it.
-			if (!this.m_pointerCapturedByOverlay)
+			if (!m_pointerCapturedByOverlay)
 			{
-				this.ResetFocus();
-				this.m_pointerCapturedByOverlay = true;
+				ResetFocus();
+				m_pointerCapturedByOverlay = true;
 			}
-			this.ClearPointers();
+			ClearPointers();
 		}
 		else if (usesTouchInput)
 		{
-			this.m_pointerCapturedByOverlay = false;
-			this.TouchInput();
-			this.HandleDoubleClick();
+			m_pointerCapturedByOverlay = false;
+			TouchInput();
+			HandleDoubleClick();
 		}
 		else
 		{
-			this.m_pointerCapturedByOverlay = false;
-			this.MouseInput();
-			this.HandleDoubleClick();
+			m_pointerCapturedByOverlay = false;
+			MouseInput();
+			HandleDoubleClick();
 		}
-		this.TrackWindowedSize();
+		TrackWindowedSize();
 	}
 
 	private bool OverlayCapturesPointer(bool usesTouchInput)
@@ -353,11 +353,11 @@ public class GuiManager : Singleton<GuiManager>
 
 	private void ClearPointers()
 	{
-		this.m_touchCount = 0;
-		this.m_doubleClickActive = false;
-		for (int i = 0; i < this.m_pointers.Count; i++)
+		m_touchCount = 0;
+		m_doubleClickActive = false;
+		for (int i = 0; i < m_pointers.Count; i++)
 		{
-			Pointer pointer = this.m_pointers[i];
+			Pointer pointer = m_pointers[i];
 			pointer.touching = false;
 			pointer.down = false;
 			pointer.up = false;
@@ -380,80 +380,80 @@ public class GuiManager : Singleton<GuiManager>
 	{
 		bool fullScreen = Screen.fullScreen;
 		float unscaledTime = Time.unscaledTime;
-		if (fullScreen != this.m_lastFullScreen)
+		if (fullScreen != m_lastFullScreen)
 		{
-			this.m_lastFullScreen = fullScreen;
-			this.m_fullScreenChangeTime = unscaledTime;
+			m_lastFullScreen = fullScreen;
+			m_fullScreenChangeTime = unscaledTime;
 		}
-		if (!DeviceInfo.IsDesktop || fullScreen || unscaledTime - this.m_fullScreenChangeTime < 1f)
+		if (!DeviceInfo.IsDesktop || fullScreen || unscaledTime - m_fullScreenChangeTime < 1f)
 		{
-			this.m_windowedCandidateWidth = -1;
+			m_windowedCandidateWidth = -1;
 			return;
 		}
 		int width = Screen.width;
 		int height = Screen.height;
-		if (width == this.m_originalResolutionWidth && height == this.m_originalResolutionHeight)
+		if (width == m_originalResolutionWidth && height == m_originalResolutionHeight)
 		{
 			return;
 		}
-		if (width != this.m_windowedCandidateWidth || height != this.m_windowedCandidateHeight)
+		if (width != m_windowedCandidateWidth || height != m_windowedCandidateHeight)
 		{
-			this.m_windowedCandidateWidth = width;
-			this.m_windowedCandidateHeight = height;
-			this.m_windowedCandidateTime = unscaledTime;
+			m_windowedCandidateWidth = width;
+			m_windowedCandidateHeight = height;
+			m_windowedCandidateTime = unscaledTime;
 			return;
 		}
-		if (unscaledTime - this.m_windowedCandidateTime >= 0.5f)
+		if (unscaledTime - m_windowedCandidateTime >= 0.5f)
 		{
-			this.m_originalResolutionWidth = width;
-			this.m_originalResolutionHeight = height;
+			m_originalResolutionWidth = width;
+			m_originalResolutionHeight = height;
 		}
 	}
 
 	private void HandleDoubleClick()
 	{
-		if (this.m_touchCount == 1)
+		if (m_touchCount == 1)
 		{
-			Pointer pointer = this.m_pointers[0];
+			Pointer pointer = m_pointers[0];
 			if (pointer.secondaryDragging)
 			{
-				this.m_doubleClickActive = false;
+				m_doubleClickActive = false;
 			}
-			else if (!this.m_doubleClickActive)
+			else if (!m_doubleClickActive)
 			{
 				if (pointer.up)
 				{
-					this.m_doubleClickActive = true;
-					this.m_doubleClickStartTime = Time.time;
-					this.m_doubleClickPosition = pointer.position;
+					m_doubleClickActive = true;
+					m_doubleClickStartTime = Time.time;
+					m_doubleClickPosition = pointer.position;
 				}
 			}
 			else if (pointer.up)
 			{
 				// 100 logical pixels, i.e. 200 physical pixels on a 2x Retina display.
 				float num = DisplayMetrics.Scale(100f);
-				if (Time.time - this.m_doubleClickStartTime < 0.4f && (pointer.position - this.m_doubleClickPosition).sqrMagnitude < num * num)
+				if (Time.time - m_doubleClickStartTime < 0.4f && (pointer.position - m_doubleClickPosition).sqrMagnitude < num * num)
 				{
-					this.m_doubleClickActive = false;
+					m_doubleClickActive = false;
 					pointer.doubleClick = true;
 				}
 				else
 				{
-					this.m_doubleClickActive = true;
-					this.m_doubleClickStartTime = Time.time;
-					this.m_doubleClickPosition = pointer.position;
+					m_doubleClickActive = true;
+					m_doubleClickStartTime = Time.time;
+					m_doubleClickPosition = pointer.position;
 				}
 			}
 		}
-		else if (this.m_touchCount > 1)
+		else if (m_touchCount > 1)
 		{
-			this.m_doubleClickActive = false;
+			m_doubleClickActive = false;
 		}
 	}
 
 	private void PointerInput(int pointerIndex, bool touching, bool pointerDown, bool pointerUp, bool dragging, Vector3 position, int fingerId, FocusData focus, Pointer pointer)
 	{
-		Widget widget = this.RayCast(position);
+		Widget widget = RayCast(position);
 		pointer.touching = touching;
 		pointer.down = pointerDown;
 		pointer.up = pointerUp;
@@ -535,41 +535,41 @@ public class GuiManager : Singleton<GuiManager>
 
 	private void OnEnable()
 	{
-		KeyListener.keyPressed += this.HandleKeyListenerkeyPressed;
+		KeyListener.keyPressed += HandleKeyListenerkeyPressed;
 		HUDLayer[] array = UnityEngine.Object.FindObjectsByType<HUDLayer>();
 	}
 
 	private void OnDisable()
 	{
-		KeyListener.keyPressed -= this.HandleKeyListenerkeyPressed;
+		KeyListener.keyPressed -= HandleKeyListenerkeyPressed;
 	}
 
 	public void AddLayer(HUDLayer layer)
 	{
-		float topLayerZ = this.GetTopLayerZ();
+		float topLayerZ = GetTopLayerZ();
 		Vector3 position = layer.transform.position;
 		position.z = topLayerZ;
 		layer.transform.position = position;
-		this.m_layerBottomZ = position.z + 1f;
-		this.m_layers.Add(layer);
-		this.UpdateCameraZ();
+		m_layerBottomZ = position.z + 1f;
+		m_layers.Add(layer);
+		UpdateCameraZ();
 	}
 
 	public void RemoveLayer(HUDLayer layer)
 	{
-		this.m_layers.Remove(layer);
-		if (this.m_layers.Count > 0)
+		m_layers.Remove(layer);
+		if (m_layers.Count > 0)
 		{
-			this.m_layerBottomZ = this.m_layers[this.m_layers.Count - 1].transform.position.z + 1f;
+			m_layerBottomZ = m_layers[m_layers.Count - 1].transform.position.z + 1f;
 		}
-		this.UpdateCameraZ();
+		UpdateCameraZ();
 	}
 
 	private float GetTopLayerZ()
 	{
-		if (this.m_layers.Count > 0)
+		if (m_layers.Count > 0)
 		{
-			HUDLayer hudlayer = this.m_layers[this.m_layers.Count - 1];
+			HUDLayer hudlayer = m_layers[m_layers.Count - 1];
 			return hudlayer.transform.position.z - hudlayer.GetDepth() - 2f;
 		}
 		return 0f;
@@ -577,8 +577,8 @@ public class GuiManager : Singleton<GuiManager>
 
 	private void UpdateCameraZ()
 	{
-		float topLayerZ = this.GetTopLayerZ();
-		Camera camera = this.FindCamera();
+		float topLayerZ = GetTopLayerZ();
+		Camera camera = FindCamera();
 		if (camera)
 		{
 			Vector3 position = camera.transform.position;
@@ -594,7 +594,7 @@ public class GuiManager : Singleton<GuiManager>
 		bool flag = obj == KeyCode.Return && Keyboard.current?.altKey.isPressed == true;
 		if (DeviceInfo.IsDesktop && (obj == KeyCode.F || flag))
 		{
-			this.SetFullscreen();
+			SetFullscreen();
 		}
 	}
 
@@ -609,7 +609,7 @@ public class GuiManager : Singleton<GuiManager>
 		}
 		else
 		{
-			Screen.SetResolution(this.m_originalResolutionWidth, this.m_originalResolutionHeight, false);
+			Screen.SetResolution(m_originalResolutionWidth, m_originalResolutionHeight, false);
 		}
 	}
 
