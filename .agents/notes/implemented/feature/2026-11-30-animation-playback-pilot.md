@@ -17,6 +17,7 @@ Status: implemented
 - Editor 转换器先扫描批次里的全部 owner，决定哪些组件会跳过；被跳过 owner 共享的剪辑先复制成隔离副本，绝不为转换中的 owner 翻转原剪辑的 `legacy`。每个剪辑的 `wrapMode` 和曲线长度在翻转前记录。转换器保留剪辑顺序和空槽、把 `playback` 字段写进 `AnimationHandler`，并在销毁旧组件前检查遗漏的序列化引用。`AnimationHandler` 暂时同时保留旧 `animation` 字段和新 `playback` 字段；未迁移的 owner 继续走旧路径，A2 再删旧字段。
 - 试点只转换三只鸟 prefab 的 Visualization 和根组件、`CrossPromotionOverlay.prefab` 和 `StarLevelTransition.unity`。`Bird.JumpToSlingshot` 改成同步 `Sample()`，调用顺序、`FixedUpdate` 位置和位置计算顺序不变。`CrossPromotionOverlay.CloseDialog` 改用新组件；`DisableAfterAnimation` 和手动 UI 采样脚本不改，用 PlayMode 对照测试覆盖它们的序列。
 - 事件接收者名字保持 `DismissDialog`、`LoadLevel`、`OnAnimFinished` 不变。转换器只改组件类型和序列化字段，不碰剪辑事件表。
+- H0 名称守卫把 `AnimationPlayback` 当作旧 `Animation`：`tools/namecheck/AnimationChecks.cs` 从 prefab/scene YAML 读取 `m_Clip`/`m_Clips` 并要求事件接收者；`Assets/Tests/NameGuards/AnimationNameTests.cs` 通过 `SerializedObject` 读取同一列表，不实例化 prefab、不打开场景、不跑游戏代码。两边的 self-test 都覆盖“重命名 `AnimationPlayback` owner 上的接收者/字段”的失败路径。
 
 ## Alternatives considered
 
@@ -36,6 +37,7 @@ Status: implemented
 ## Testing
 
 - `python3 -I tools/check.py`：通过（提交前运行）。
+- 名称检查：`dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --self-test` 通过（36 个故意破坏、3 个无害改动）；EditMode 36/36。
 - PlayMode `AnimationPlaybackParityTests`：7 个用例对照旧组件和新组件的状态、时间、事件顺序、交叉淡化、手动采样、反向播放、打断和运行时完成事件，全部通过。
 - PlayMode `BirdSampleTests`：三只鸟在 0–4 秒的 41 个采样点上根位置逐位一致；`AnimationHandler` 的 Sleep/Normal 交叉淡化权重达到预期。
 - PlayMode `PhysicsReplayTests.Strict`（rebase 到含每关独立物理场景的 main 后，全新 batch 进程）：277 关、607 次尝试、104.94 秒，与签入基线一致。

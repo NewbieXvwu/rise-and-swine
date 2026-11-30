@@ -1,4 +1,4 @@
-namespace NameCheck;
+﻿namespace NameCheck;
 
 /// <summary>
 /// Names that animation clips store, checked from the YAML so that scenes are
@@ -16,6 +16,8 @@ namespace NameCheck;
 internal static class AnimationChecks
 {
 	private const string ClipFileId = "7400000";
+
+	private const string PlaybackType = "RiseAndSwine.Modding.AnimationPlayback";
 
 	// Behaviour's own animatable property, not a script field.
 	private static readonly HashSet<string> BehaviourProperties = new(StringComparer.Ordinal) { "m_Enabled" };
@@ -117,24 +119,17 @@ internal static class AnimationChecks
 		foreach (var document in documents)
 		{
 			IEnumerable<string> guids;
-			if (document.ClassId == 111)
+			if (document.ClassId == 111 || (document.ClassId == 114 && IsAnimationPlayback(document, model)))
 			{
-				// Animation: m_Animation and m_Animations name the clips.
-				guids = document.Children.SelectMany(UnityYaml.Walk)
-					.Select(n => n.Value)
-					.Where(v => UnityYaml.FileIdOf(v)?.ToString() == ClipFileId)
-					.Select(UnityYaml.ScriptGuid)
-					.OfType<string>();
+				// Animation and AnimationPlayback both name their clips in
+				// m_Animation/m_Animations or m_Clip/m_Clips.
+				guids = ClipGuids(document);
 			}
 			else if (document.ClassId == 95 && document.Child("m_Controller") is { } controller &&
 					 UnityYaml.ScriptGuid(controller.Value) is { } controllerGuid &&
 					 FindByGuid(root, controllerGuid, ".controller") is { } controllerPath)
 			{
-				guids = UnityYaml.Read(controllerPath).SelectMany(d => d.Children.SelectMany(UnityYaml.Walk))
-					.Select(n => n.Value)
-					.Where(v => UnityYaml.FileIdOf(v)?.ToString() == ClipFileId)
-					.Select(UnityYaml.ScriptGuid)
-					.OfType<string>();
+				guids = ClipGuids(UnityYaml.Read(controllerPath).SelectMany(d => d.Children));
 			}
 			else
 			{
@@ -169,6 +164,30 @@ internal static class AnimationChecks
 				}
 			}
 		}
+	}
+
+	private static IEnumerable<string> ClipGuids(YamlDocument document)
+	{
+		return ClipGuids(document.Children);
+	}
+
+	private static IEnumerable<string> ClipGuids(IEnumerable<YamlNode> nodes)
+	{
+		return nodes.SelectMany(UnityYaml.Walk)
+			.Select(n => n.Value)
+			.Where(v => UnityYaml.FileIdOf(v)?.ToString() == ClipFileId)
+			.Select(UnityYaml.ScriptGuid)
+			.OfType<string>();
+	}
+
+	private static bool IsAnimationPlayback(YamlDocument document, CodeModel model)
+	{
+		var guid = document.Child("m_Script") is { } script ? UnityYaml.ScriptGuid(script.Value) : null;
+		if (guid == null || !model.GuidToScript.TryGetValue(guid, out var scriptPath))
+		{
+			return false;
+		}
+		return model.TypeForScript(scriptPath)?.FullName == PlaybackType;
 	}
 
 	private static bool CanReceive(CodeModel model, ModelMethod method)
