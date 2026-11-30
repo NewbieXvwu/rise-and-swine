@@ -22,4 +22,4 @@ Unity 6 把固定步长存成有理数。重新保存项目设置后，`TimeMana
 
 ## Risks
 
-这是物理行为改动，严格层哈希会全部变化。必须等统计层能完整跑完全部关卡（当前在 "Expected physics step 508, got 507" 处中断，修复中）之后再做。
+这是物理行为改动，严格层哈希会全部变化。必须等统计层能完整跑完全部关卡之后再做。那次 "Expected physics step 508, got 507" 中断是因为捕获间隔比固定步长少一个 tick，[物理回放测试](../../implemented/testing/2026-11-29-physics-replay-tests.md) 现在按固定步长的 tick 数设置间隔，改成 2822400 后也成立。
