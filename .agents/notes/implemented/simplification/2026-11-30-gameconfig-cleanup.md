@@ -8,7 +8,7 @@ Status: implemented
 
 ## Decision
 
-- `EnableCheats: true` 保留。`BuildCustomizationLoader.CheatsEnabled` 仍被 `InGameFlightMenu`（作弊按钮）、`RewardSystem`（计时器调试）、`VisibilityConditionManager`（条件 33）、`LevelInfo` 和 `DesktopSettingsPanel` 读取，且这些代码没有 `#if UNITY_EDITOR` 包裹；release 包里确实会显示作弊入口。f0c1d870 的提交说明就是“为玩家打开 cheats menu”。删掉键会让属性默认成 false，直接关闭玩家可见功能，因此不动。
+- `EnableCheats: true` 保留。`BuildCustomizationLoader.CheatsEnabled` 仍被 `InGameFlightMenu`（作弊按钮）、`RewardSystem`（计时器调试）、`VisibilityConditionManager`（条件 33）、`LevelInfo` 和 `DesktopSettingsPanel` 读取，且这些代码没有 `#if UNITY_EDITOR` 包裹；release 包里确实会显示作弊入口。ad28e030 的提交说明就是“为玩家打开 cheats menu”。删掉键会让属性默认成 false，直接关闭玩家可见功能，因此不动。
 - `CustomerId`：只有 `"GooglePlay"`。`PartCounter` 的 amazon/nook 分支、`LevelsUnlockDialog` 的 chinatelecom 分支和 `IsOdyssey` 都因此为假，删除属性与键，并按当前值折叠这些分支：`PartCounter` 不再换 shader，`LevelsUnlockDialog` 不再处理 chinatelecom，`IsOdyssey` 返回 false。`SandboxSelector` 原来还有一项 nook 判断，但它所在的整段平台判断已经随 `IapManager` 删除而在 #41 里消失（`SandboxButtonSpecialIAP` 现在就是走金币购买 `S-F` 的入口，不再被销毁），所以这里没有可折叠的残留。
 - `SkynestBackend`：Skynest SDK 已经不在，唯一读者是 `HatchManager.IsProductionBuild()`，它只决定 PlayFab 用 production 还是 dev title。当前配置固定为 `"production"`，因此删除属性与键，并让 `IsProductionBuild()` 返回 true；`PlayFabManager` 和 `NetworkManager` 仍拿到生产 title。`PlayFabManager.prefab` 里的 `devTitleID` 字段保留，避免改 Unity YAML。
 - `EnableAds`、`EnableFlurry`、`EnableIAP`、`IapProvider` 与 `IapManager` 已由 #41 删除，这个 PR 不重复处理；#41 的说明记录在 [`2026-11-30-economy-without-iap-and-ads.md`](../../proposed/feature/2026-11-30-economy-without-iap-and-ads.md)。

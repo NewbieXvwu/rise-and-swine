@@ -3,10 +3,10 @@
 # (GitHub's blame view reads this file automatically.)
 
 # Apply the Unity API Updater to the game scripts
-126419539f7f6b6dfd26270a188b8393fc67cb6b
+b549be63dfff63a27f8516e75114c86eb07e8c56
 # Reserialize every asset with Unity 6.7
-7b8f0dfc87fe2465c8ef75b16a6708c708cf74dc
+5454342ea3a8e9f1c95535d55ae2e94d914aaf9f
 # Re-save the project settings with Unity 6.7
-503d53bcb579b95845627fdc2b4aeab61ade3b7a
+a798b5ecf2cba2e343960f1810547465c8d9a40f
 # Migrate EventProperty data to the event type enum
-45759c64e2072166a0627948400dc49a11630385
+9e715108f92c8234c2f338e7a47c96572d7d3767

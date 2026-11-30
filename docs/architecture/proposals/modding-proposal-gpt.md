@@ -1,6 +1,6 @@
 # Phase I: Modding architecture
 
-Base reviewed: `0aa6e15a3216783497554caea38e7c91512e243f`, Unity `6000.7.0b11`. This proposal assumes Phase H supplies the final names and preserves the legacy data contracts through the transition. [ProjectVersion.txt:1–2](../../../ProjectSettings/ProjectVersion.txt#L1-L2) · [AGENTS.md:27–53](../../../AGENTS.md#L27-L53)
+Base reviewed: `9819157d7b8e99c367e252f26c4f54edae34785d`, Unity `6000.7.0b11`. This proposal assumes Phase H supplies the final names and preserves the legacy data contracts through the transition. [ProjectVersion.txt:1–2](../../../ProjectSettings/ProjectVersion.txt#L1-L2) · [AGENTS.md:27–53](../../../AGENTS.md#L27-L53)
 
 Ship a desktop mod profile on Unity 6.7 with two entry points: native content and trusted managed code. Keep an empty mod profile equivalent to today's game. Use a common content catalog for built-in and mod assets, keep the existing level transition, and separate asset conversion, assembly moves, and scripting-backend changes into independently reversible releases. The first vertical slice should be one new episode with a level and part, one replacement of a vanilla level, one legacy contraption, and one real Harmony patch in a release-format macOS player.
 
