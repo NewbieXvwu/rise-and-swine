@@ -716,9 +716,14 @@ public static class SpineCompactBaker
 			}
 		}
 		string path = AnimationUtility.CalculateTransformPath(target, target.root);
-		AddFollowerTrack(tracks, data, animation, boneName, path, 0, translate, catalog);
-		AddFollowerTrack(tracks, data, animation, boneName, path, 1, null, catalog);
-		AddFollowerTrack(tracks, data, animation, boneName, path, 2, scale, catalog);
+		if (translate != null)
+		{
+			AddFollowerTrack(tracks, data, animation, boneName, path, 0, translate, catalog);
+		}
+		if (scale != null)
+		{
+			AddFollowerTrack(tracks, data, animation, boneName, path, 2, scale, catalog);
+		}
 	}
 
 	private static void AddFollowerTrack(List<SpineCompactFollowerTrack> tracks, SkeletonData data, Animation animation, string boneName, string path, int kind, CurveTimeline timeline, CurveCatalog catalog)
@@ -743,30 +748,22 @@ public static class SpineCompactBaker
 		}
 		var x = new float[count];
 		var y = new float[count];
-		var z = new float[count];
-		var rotation = new float[count];
-		var skeleton = new Skeleton(data);
-		skeleton.SetSkin(data.DefaultSkin);
 		for (int i = 0; i < count; i++)
 		{
-			skeleton.SetToSetupPose();
-			animation.Apply(skeleton, Mathf.Max(0f, times[i] - 1f / 60f), times[i], false, null);
-			skeleton.UpdateWorldTransform();
-			Bone bone = skeleton.FindBone(boneName);
-			switch (kind)
+			if (timeline != null)
 			{
-				case 0:
-					x[i] = bone.X;
-					y[i] = bone.Y;
-					break;
-				case 1:
-					rotation[i] = bone.AppliedRotation;
-					break;
-				default:
-					x[i] = bone.ScaleX;
-					y[i] = bone.ScaleY;
-					z[i] = bone.WorldSignX;
-					break;
+				float[] frames = GetFrames(timeline);
+				int stride = kind == 1 ? 2 : 3;
+				x[i] = frames[i * stride + 1];
+				if (kind != 1)
+				{
+					y[i] = frames[i * stride + 2];
+				}
+			}
+			else
+			{
+				x[i] = kind == 2 ? 1f : 0f;
+				y[i] = kind == 2 ? 1f : 0f;
 			}
 		}
 		var types = new byte[Math.Max(0, count - 1)];
@@ -783,6 +780,7 @@ public static class SpineCompactBaker
 				}
 			}
 		}
+		BoneData boneData = data.FindBone(boneName);
 		tracks.Add(new SpineCompactFollowerTrack
 		{
 			Path = path,
@@ -792,13 +790,19 @@ public static class SpineCompactBaker
 			HasScaleX = kind == 2,
 			HasScaleY = kind == 2,
 			HasScaleZ = kind == 2,
+			DataX = boneData != null ? boneData.X : 0f,
+			DataY = boneData != null ? boneData.Y : 0f,
+			DataRotation = boneData != null ? boneData.Rotation : 0f,
+			DataScaleX = boneData != null ? boneData.ScaleX : 1f,
+			DataScaleY = boneData != null ? boneData.ScaleY : 1f,
+			DataScaleZ = 1f,
 			Times = times,
 			X = x,
 			Y = y,
-			Rotation = rotation,
-			ScaleX = x,
-			ScaleY = y,
-			ScaleZ = z,
+			Rotation = Array.Empty<float>(),
+			ScaleX = Array.Empty<float>(),
+			ScaleY = Array.Empty<float>(),
+			ScaleZ = Array.Empty<float>(),
 			CurveTypes = types,
 			CurveOffsets = offsets,
 			Curves = Array.Empty<float>(),

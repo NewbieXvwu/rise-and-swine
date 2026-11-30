@@ -41,6 +41,11 @@ public static class SpineBakeParity
 		{
 			return error;
 		}
+		error = CheckAttachmentLoop();
+		if (error != null)
+		{
+			return error;
+		}
 		return CheckBoneSemantics();
 	}
 
@@ -340,14 +345,14 @@ public static class SpineBakeParity
 			{
 				return error;
 			}
+			error = RunRealEventFrames(animationName, data, animation, clip);
+			if (error != null)
+			{
+				return error;
+			}
 			Debug.Log("Spine bake parity events: " + animationName + " " + reference.Count + " packed events in order");
 		}
-		var seam = new List<SpineCompactEvent>
-		{
-			new SpineCompactEvent { Time = 0f, Name = "head" },
-			new SpineCompactEvent { Time = 0.999f, Name = "tail" },
-		};
-		string seamError = RunPackedEvents(EventClip("SyntheticSeam", 1f, seam, true), "Events synthetic seam");
+		string seamError = CheckSyntheticSeam();
 		if (seamError != null)
 		{
 			return seamError;
@@ -385,6 +390,113 @@ public static class SpineBakeParity
 			Events = events.ToArray(),
 		};
 	}
+
+	private static string CheckSyntheticSeam()
+	{
+		var events = new List<SpineCompactEvent>
+		{
+			new SpineCompactEvent { Time = 0f, Name = "head" },
+			new SpineCompactEvent { Time = 0.9999999f, Name = "tail" },
+		};
+		SpineCompactClipData clip = EventClip("SyntheticSeam", 1f, events, true);
+		var instance = new GameObject("SpineBakeSeamProbe");
+		try
+		{
+			var playback = instance.AddComponent<SpineCompactPlayback>();
+			var names = new List<string>();
+			playback.EventFired += record => names.Add(record.Name);
+			playback.Configure(SpineCompactFormat.Pack(new[] { clip }), clip.Name, false);
+			playback.Play(clip.Name);
+			if (names.Count != 1 || names[0] != "head")
+			{
+				return "Events seam: first sample did not emit head (" + string.Join(",", names) + ")";
+			}
+			playback.Tick(0.9999997f);
+			if (names.Count != 1)
+			{
+				return "Events seam: tail fired before the wrap (" + string.Join(",", names) + ")";
+			}
+			playback.Tick(0.02f);
+			string actual = string.Join(",", names);
+			if (actual != "head,tail,head")
+			{
+				return "Events seam: one Tick crossing the end gave " + actual + ", expected head,tail,head";
+			}
+			return null;
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(instance);
+		}
+	}
+
+	private static string RunRealEventFrames(string animationName, SkeletonData data, Animation animation, SpineCompactClipData clip)
+	{
+		GameObject live = new GameObject("SpineBakeEventFrames");
+		try
+		{
+			var skeletonAnimation = live.AddComponent<SkeletonAnimation>();
+			skeletonAnimation.skeletonDataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>("Assets/ScriptableObject/CakeRace_MenuButton_SkeletonData.asset");
+			skeletonAnimation.Initialize(false);
+			var liveFrames = new List<int>();
+			currentFrame = 0;
+			skeletonAnimation.state.Event += (state, trackIndex, record) =>
+			{
+				if (record.Data.Name == "LockBreak")
+				{
+					liveFrames.Add(currentFrame);
+				}
+			};
+			skeletonAnimation.skeleton.SetToSetupPose();
+			skeletonAnimation.state.SetAnimation(0, animation, false);
+			skeletonAnimation.Update(0f);
+			var instance = new GameObject("SpineBakePackedEventFrames");
+			var playback = instance.AddComponent<SpineCompactPlayback>();
+			var packedFrames = new List<int>();
+			int packedFrame = 0;
+			playback.EventFired += record =>
+			{
+				if (record.Name == "LockBreak")
+				{
+					packedFrames.Add(packedFrame);
+				}
+			};
+			playback.Configure(SpineCompactFormat.Pack(new[] { clip }), clip.Name, false);
+			playback.Play(clip.Name);
+			int frames = Mathf.CeilToInt(animation.Duration * 60f) + 2;
+			for (int frame = 1; frame <= frames; frame++)
+			{
+				currentFrame = frame;
+				skeletonAnimation.Update(1f / 60f);
+				packedFrame = frame;
+				playback.Tick(1f / 60f);
+			}
+			UnityEngine.Object.DestroyImmediate(instance);
+			instance = null;
+			if (liveFrames.Count == 0)
+			{
+				return "Events " + animationName + ": live AnimationState fired no LockBreak";
+			}
+			if (liveFrames.Count != packedFrames.Count)
+			{
+				return "Events " + animationName + ": live fired " + liveFrames.Count + " LockBreak frames, packed " + packedFrames.Count;
+			}
+			for (int i = 0; i < liveFrames.Count; i++)
+			{
+				if (liveFrames[i] != packedFrames[i])
+				{
+					return "Events " + animationName + ": LockBreak frame " + liveFrames[i] + " live, " + packedFrames[i] + " packed";
+				}
+			}
+			return null;
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(live);
+		}
+	}
+
+	private static int currentFrame;
 
 	private static string RunPackedEvents(SpineCompactClipData clip, string label)
 	{
@@ -513,6 +625,77 @@ public static class SpineBakeParity
 		}
 	}
 
+	private static string CheckAttachmentLoop()
+	{
+		const string dataPath = "Assets/ScriptableObject/ElPorkado_SkeletonData.asset";
+		const string prefabPath = "Assets/SpineBaked/ElPorkado/ElPorkado_Baked.prefab";
+		SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(dataPath);
+		GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+		if (dataAsset == null || prefab == null)
+		{
+			return "Attachment loop: missing ElPorkado assets";
+		}
+		SkeletonData data = dataAsset.GetSkeletonData(false);
+		Spine.Animation animation = data.FindAnimation("ElPorkado_Idle");
+		if (animation == null)
+		{
+			return "Attachment loop: animation missing";
+		}
+		GameObject live = new GameObject("SpineBakeAttachmentLoop");
+		Scene preview = EditorSceneManager.NewPreviewScene();
+		GameObject instance = UnityEngine.Object.Instantiate(prefab);
+		SceneManager.MoveGameObjectToScene(instance, preview);
+		try
+		{
+			var skeletonAnimation = live.AddComponent<SkeletonAnimation>();
+			skeletonAnimation.skeletonDataAsset = dataAsset;
+			skeletonAnimation.Initialize(false);
+			skeletonAnimation.skeleton.SetToSetupPose();
+			skeletonAnimation.state.SetAnimation(0, animation, true);
+			skeletonAnimation.Update(0f);
+			var playback = instance.GetComponent<SpineCompactPlayback>();
+			if (playback == null)
+			{
+				return "Attachment loop: playback missing";
+			}
+			playback.Play(animation.Name);
+			var renderers = instance.GetComponentsInChildren<SpineBakedRenderer>(true);
+			int frames = Mathf.CeilToInt(animation.Duration * 60f) * 3;
+			for (int frame = 1; frame <= frames; frame++)
+			{
+				skeletonAnimation.Update(1f / 60f);
+				playback.Tick(1f / 60f);
+				for (int slotIndex = 0; slotIndex < skeletonAnimation.skeleton.Slots.Count; slotIndex++)
+				{
+					Slot slot = skeletonAnimation.skeleton.Slots.Items[slotIndex];
+					string active = slot.Attachment != null ? slot.Attachment.Name : string.Empty;
+					foreach (SpineBakedRenderer renderer in renderers)
+					{
+						if (renderer.SlotIndex != slotIndex)
+						{
+							continue;
+						}
+						MeshRenderer mesh = renderer.GetComponent<MeshRenderer>();
+						bool enabled = mesh != null && mesh.enabled;
+						bool expected = string.Equals(renderer.AttachmentName, active, StringComparison.Ordinal);
+						if (enabled != expected)
+						{
+							return string.Format(CultureInfo.InvariantCulture, "Attachment loop: frame {0} t={1:R} slot {2} enabled={3}, Spine has {4}", frame, playback.ClipTime, slot.Data.Name, enabled, active);
+						}
+					}
+				}
+			}
+			Debug.Log("Spine bake parity attachments: 3 loops frame-exact");
+			return null;
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(live);
+			UnityEngine.Object.DestroyImmediate(instance);
+			EditorSceneManager.ClosePreviewScene(preview);
+		}
+	}
+
 	private static string CheckBoneSemantics()
 	{
 		var firstKey = new SpineCompactBoneTrack
@@ -528,7 +711,7 @@ public static class SpineBakeParity
 			CurveOffsets = new[] { -1 },
 			Curves = Array.Empty<float>(),
 		};
-		string error = RunBoneProbe("first key", firstKey, "position", 5f);
+		string error = RunBoneProbe("first key", firstKey, "position");
 		if (error != null)
 		{
 			return error;
@@ -554,9 +737,11 @@ public static class SpineBakeParity
 			playback.Configure(SpineCompactFormat.Pack(new[] { BoneClip(rotation) }), "bone", false);
 			playback.Play("bone");
 			playback.Sample(0.5f);
-			if (Mathf.Abs(Mathf.DeltaAngle(bone.localRotation.eulerAngles.z, 180f)) > 0.01f)
+			Bone reference = ReferenceBone(rotation, 0.5f);
+			Quaternion expected = Quaternion.Euler(0f, 0f, reference.Rotation);
+			if (!BitEqual(bone.localRotation, expected))
 			{
-				return string.Format(CultureInfo.InvariantCulture, "Bone rotation: shortest angle gave {0:R}, expected 180", bone.localRotation.eulerAngles.z);
+				return string.Format(CultureInfo.InvariantCulture, "Bone rotation: shortest angle gave {0:R}, Spine gave {1:R}", bone.localRotation.eulerAngles.z, reference.Rotation);
 			}
 		}
 		finally
@@ -576,7 +761,7 @@ public static class SpineBakeParity
 			CurveOffsets = new[] { -1 },
 			Curves = Array.Empty<float>(),
 		};
-		error = RunBoneProbe("translate order", translate, "position", 0.3f + (0.35f - 0.3f), true);
+		error = RunBoneProbe("translate order", translate, "position", true);
 		if (error != null)
 		{
 			return error;
@@ -594,13 +779,63 @@ public static class SpineBakeParity
 			CurveOffsets = new[] { -1 },
 			Curves = Array.Empty<float>(),
 		};
-		error = RunBoneProbe("scale order", scale, "scale", 2f + (4f - 2f), true);
+		error = RunBoneProbe("scale order", scale, "scale", true);
 		if (error != null)
 		{
 			return error;
 		}
 		Debug.Log("Spine bake parity bone semantics: first key, shortest rotation, translate/scale order passed");
 		return null;
+	}
+
+	private static Bone ReferenceBone(SpineCompactBoneTrack track, float time)
+	{
+		var data = new SkeletonData();
+		data.Bones.Add(new BoneData(0, "Bone", null)
+		{
+			X = track.DataX,
+			Y = track.DataY,
+			Rotation = track.DataRotation,
+			ScaleX = track.DataScaleX,
+			ScaleY = track.DataScaleY,
+		});
+		var skeleton = new Skeleton(data);
+		skeleton.SetToSetupPose();
+		Bone bone = skeleton.Bones.Items[0];
+		CurveTimeline timeline;
+		if (track.Kind == 1)
+		{
+			var rotate = new RotateTimeline(track.Times.Length) { BoneIndex = 0 };
+			for (int i = 0; i < track.Times.Length; i++)
+			{
+				rotate.SetFrame(i, track.Times[i], track.X[i]);
+			}
+			timeline = rotate;
+		}
+		else if (track.Kind == 2)
+		{
+			var scale = new ScaleTimeline(track.Times.Length) { BoneIndex = 0 };
+			for (int i = 0; i < track.Times.Length; i++)
+			{
+				scale.SetFrame(i, track.Times[i], track.X[i], track.Y[i]);
+			}
+			timeline = scale;
+		}
+		else
+		{
+			var translate = new TranslateTimeline(track.Times.Length) { BoneIndex = 0 };
+			for (int i = 0; i < track.Times.Length; i++)
+			{
+				translate.SetFrame(i, track.Times[i], track.X[i], track.Y[i]);
+			}
+			timeline = translate;
+		}
+		timeline.Apply(skeleton, 0f, 0f, null, 1f);
+		if (time > 0f)
+		{
+			timeline.Apply(skeleton, 0f, time, null, 1f);
+		}
+		return bone;
 	}
 
 	private static SpineCompactClipData BoneClip(SpineCompactBoneTrack track)
@@ -626,7 +861,7 @@ public static class SpineBakeParity
 		};
 	}
 
-	private static string RunBoneProbe(string label, SpineCompactBoneTrack track, string channel, float expected, bool exact = false)
+	private static string RunBoneProbe(string label, SpineCompactBoneTrack track, string channel, bool exact = false)
 	{
 		var probe = new GameObject("SpineBakeBoneProbe");
 		try
@@ -648,9 +883,11 @@ public static class SpineBakeParity
 			}
 			playback.Sample(0.5f);
 			float actual = channel == "position" ? bone.localPosition.x : bone.localScale.x;
+			Bone reference = ReferenceBone(track, 0.5f);
+			float expected = channel == "position" ? reference.X : reference.ScaleX;
 			if (exact ? !BitEqual(actual, expected) : Mathf.Abs(actual - expected) > 1e-4f)
 			{
-				return string.Format(CultureInfo.InvariantCulture, "{0}: {1} was {2:R}, expected {3:R}", label, channel, actual, expected);
+				return string.Format(CultureInfo.InvariantCulture, "{0}: {1} was {2:R}, Spine gave {3:R}", label, channel, actual, expected);
 			}
 			return null;
 		}
@@ -976,7 +1213,7 @@ public static class SpineBakeParity
 			var animation = liveRoot.AddComponent<SkeletonAnimation>();
 			animation.skeletonDataAsset = dataAsset;
 			animation.Initialize(false);
-			if (animation.skeleton == null)
+			if (animation.skeleton == null || animation.state == null)
 			{
 				return "Wheel: could not initialise the live SkeletonAnimation";
 			}
@@ -998,21 +1235,21 @@ public static class SpineBakeParity
 				return "Wheel: missing baked follower transforms";
 			}
 			SkeletonData data = dataAsset.GetSkeletonData(false);
-			Spine.Animation popUp = data.FindAnimation("PopUp");
-			Spine.Animation shake = data.FindAnimation("Shake");
-			foreach (Spine.Animation current in new[] { popUp, shake })
+			foreach (string name in new[] { "PopUp", "Shake" })
 			{
+				Spine.Animation current = data.FindAnimation(name);
 				if (current == null)
 				{
-					return "Wheel: missing live follower animation";
+					return "Wheel: missing live follower animation " + name;
 				}
-				playback.Play(current.Name);
 				animation.skeleton.SetToSetupPose();
-				current.Apply(animation.skeleton, 0f, 0f, false, null);
-				animation.skeleton.UpdateWorldTransform();
+				animation.state.ClearTracks();
+				animation.state.SetAnimation(0, current, false);
+				animation.Update(0f);
 				rootBone.DoUpdate();
 				shakeBone.DoUpdate();
-				string compare = CompareLiveFollower(current.Name, 0f, rootFollower.transform, shakeFollower.transform, bakedRootFollower, bakedShakeFollower);
+				playback.Play(name);
+				string compare = CompareLiveFollower(name, 0f, rootFollower.transform, shakeFollower.transform, bakedRootFollower, bakedShakeFollower);
 				if (compare != null)
 				{
 					return compare;
@@ -1020,18 +1257,53 @@ public static class SpineBakeParity
 				int steps = Mathf.CeilToInt(current.Duration * 60f);
 				for (int i = 1; i <= steps; i++)
 				{
-					float previous = playback.ClipTime;
-					playback.Tick(1f / 60f);
-					float time = playback.ClipTime;
-					current.Apply(animation.skeleton, previous, time, false, null);
-					animation.skeleton.UpdateWorldTransform();
+					animation.Update(1f / 60f);
 					rootBone.DoUpdate();
 					shakeBone.DoUpdate();
-					compare = CompareLiveFollower(current.Name, playback.ClipTime, rootFollower.transform, shakeFollower.transform, bakedRootFollower, bakedShakeFollower);
+					playback.Tick(1f / 60f);
+					compare = CompareLiveFollower(name, animation.state.GetCurrent(0).Time, rootFollower.transform, shakeFollower.transform, bakedRootFollower, bakedShakeFollower);
 					if (compare != null)
 					{
 						return compare;
 					}
+				}
+			}
+			// The real transition: PopUp is partly through, then Shake replaces
+			// it on the same track and must inherit the current follower pose.
+			animation.skeleton.SetToSetupPose();
+			animation.state.ClearTracks();
+			animation.state.SetAnimation(0, "PopUp", false);
+			animation.Update(0f);
+			playback.Play("PopUp");
+			for (int i = 0; i < 15; i++)
+			{
+				animation.Update(1f / 60f);
+				rootBone.DoUpdate();
+				shakeBone.DoUpdate();
+				playback.Tick(1f / 60f);
+			}
+			animation.state.ClearTracks();
+			animation.state.SetAnimation(0, "Shake", false);
+			animation.Update(0f);
+			rootBone.DoUpdate();
+			shakeBone.DoUpdate();
+			playback.Play("Shake", false);
+			string transition = CompareLiveFollower("PopUp->Shake", 0f, rootFollower.transform, shakeFollower.transform, bakedRootFollower, bakedShakeFollower);
+			if (transition != null)
+			{
+				return transition;
+			}
+			int shakeSteps = Mathf.CeilToInt(data.FindAnimation("Shake").Duration * 60f);
+			for (int i = 1; i <= shakeSteps; i++)
+			{
+				animation.Update(1f / 60f);
+				rootBone.DoUpdate();
+				shakeBone.DoUpdate();
+				playback.Tick(1f / 60f);
+				transition = CompareLiveFollower("PopUp->Shake", animation.state.GetCurrent(0) != null ? animation.state.GetCurrent(0).Time : 0f, rootFollower.transform, shakeFollower.transform, bakedRootFollower, bakedShakeFollower);
+				if (transition != null)
+				{
+					return transition;
 				}
 			}
 			return null;
@@ -1041,6 +1313,7 @@ public static class SpineBakeParity
 			UnityEngine.Object.DestroyImmediate(liveRoot);
 		}
 	}
+
 
 	private static void ConfigureLiveFollower(SkeletonUtilityBone follower, SkeletonUtility utility, Skeleton skeleton, string boneName, bool position, bool rotation, bool scale)
 	{

@@ -77,6 +77,12 @@ public sealed class SpineCompactFollowerTrack
 	public bool HasScaleX;
 	public bool HasScaleY;
 	public bool HasScaleZ;
+	public float DataX;
+	public float DataY;
+	public float DataRotation;
+	public float DataScaleX;
+	public float DataScaleY;
+	public float DataScaleZ;
 	public float[] Times;
 	public float[] X;
 	public float[] Y;

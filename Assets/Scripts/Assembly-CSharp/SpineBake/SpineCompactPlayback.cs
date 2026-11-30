@@ -26,6 +26,8 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 
 	private readonly Dictionary<string, float> m_BoneAngles = new Dictionary<string, float>(StringComparer.Ordinal);
 
+	private readonly Dictionary<string, float> m_FollowerAngles = new Dictionary<string, float>(StringComparer.Ordinal);
+
 	private SpineBakedRenderer[] m_Renderers;
 
 	private Mesh[] m_Meshes;
@@ -46,7 +48,17 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 
 	public string ClipName => m_ClipName;
 
-	public float ClipTime => m_Time;
+	public float ClipTime
+	{
+		get
+		{
+			if (m_Current != null && m_Current.Loop && m_Current.Duration > 0f)
+			{
+				return m_Time % m_Current.Duration;
+			}
+			return m_Time;
+		}
+	}
 
 	public float Duration => m_Current != null ? m_Current.Duration : 0f;
 
@@ -71,8 +83,9 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		m_Clips = null;
 	}
 
-	public void Play(string clipName)
+	public void Play(string clipName, bool resetPose = true)
 	{
+		bool initial = m_Current == null;
 		byte[] data = m_Clip != null ? m_Clip.bytes : m_Data;
 		if (data == null)
 		{
@@ -96,7 +109,10 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 				m_LastEventTime = -1f;
 				m_HasLastEventTime = true;
 				Cache();
-				ResetPose();
+				if (initial || resetPose)
+				{
+					ResetPose();
+				}
 				Sample(0f);
 				return;
 			}
@@ -121,18 +137,17 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 			}
 		}
 		m_Time += deltaTime;
-		if (m_Current.Duration > 0f)
+		if (!m_Current.Loop && m_Current.Duration > 0f && m_Time > m_Current.Duration)
 		{
-			if (m_Current.Loop)
-			{
-				m_Time = Mathf.Repeat(m_Time, m_Current.Duration);
-			}
-			else if (m_Time > m_Current.Duration)
-			{
-				m_Time = m_Current.Duration;
-			}
+			m_Time = m_Current.Duration;
 		}
 		Sample(m_Time);
+	}
+
+	public void Seek(float time)
+	{
+		m_Time = time;
+		Sample(time);
 	}
 
 	public void Sample(float time)
@@ -147,7 +162,7 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		}
 		if (m_Current.Loop && m_Current.Duration > 0f)
 		{
-			time = Mathf.Repeat(time, m_Current.Duration);
+			time %= m_Current.Duration;
 		}
 		else if (!m_Current.Loop && time > m_Current.Duration)
 		{
@@ -191,7 +206,16 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		{
 			float target = track.DataRotation + EvaluateAngle(track.Times, track.X, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
 			float current = m_BoneAngles.TryGetValue(track.Path, out float angle) ? angle : transform.localRotation.eulerAngles.z;
-			float next = current + Mathf.DeltaAngle(current, target);
+			float delta = target - current;
+			while (delta > 180f)
+			{
+				delta -= 360f;
+			}
+			while (delta < -180f)
+			{
+				delta += 360f;
+			}
+			float next = current + delta;
 			m_BoneAngles[track.Path] = next;
 			transform.localRotation = Quaternion.Euler(0f, 0f, next);
 		}
@@ -207,8 +231,8 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		}
 		else
 		{
-			float targetX = track.DataX + Evaluate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
-			float targetY = track.DataY + Evaluate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+			float targetX = EvaluateTranslate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time, track.DataX);
+			float targetY = EvaluateTranslate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time, track.DataY);
 			Vector3 position = transform.localPosition;
 			position.x += (targetX - position.x);
 			position.y += (targetY - position.y);
@@ -226,8 +250,8 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		}
 		if (track.Kind == 0)
 		{
-			float x = track.DataX + Evaluate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
-			float y = track.DataY + Evaluate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+			float x = EvaluateTranslate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time, track.DataX);
+			float y = EvaluateTranslate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time, track.DataY);
 			Vector3 world = face.TransformPoint(new Vector3(x, y, 0f));
 			ear.localPosition = ear.parent != null ? ear.parent.InverseTransformPoint(world) : world;
 		}
@@ -262,31 +286,43 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		}
 		Vector3 position = transform.localPosition;
 		Vector3 scale = transform.localScale;
-		if (track.HasX)
+		if (track.HasX || track.HasY)
 		{
-			position.x = Evaluate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+			float targetX = EvaluateTranslate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time, track.DataX);
+			float targetY = EvaluateTranslate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time, track.DataY);
+			position.x += (targetX - position.x);
+			position.y += (targetY - position.y);
+			position.z = 0f;
 		}
-		if (track.HasY)
+		if (track.HasScaleX || track.HasScaleY)
 		{
-			position.y = Evaluate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
-		}
-		if (track.HasScaleX)
-		{
-			scale.x = Evaluate(track.Times, track.ScaleX, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
-		}
-		if (track.HasScaleY)
-		{
-			scale.y = Evaluate(track.Times, track.ScaleY, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+			float targetX = track.DataScaleX * Evaluate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+			float targetY = track.DataScaleY * Evaluate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+			scale.x += (targetX - scale.x);
+			scale.y += (targetY - scale.y);
 		}
 		if (track.HasScaleZ)
 		{
-			scale.z = Evaluate(track.Times, track.ScaleZ, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+			scale.z = track.DataScaleZ;
 		}
 		transform.localPosition = position;
 		transform.localScale = scale;
 		if (track.HasRotation)
 		{
-			transform.localRotation = Quaternion.Euler(0f, 0f, Evaluate(track.Times, track.Rotation, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time));
+			float target = track.DataRotation + EvaluateAngle(track.Times, track.X, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+			float current = m_FollowerAngles.TryGetValue(track.Path, out float angle) ? angle : transform.localRotation.eulerAngles.z;
+			float delta = target - current;
+			while (delta > 180f)
+			{
+				delta -= 360f;
+			}
+			while (delta < -180f)
+			{
+				delta += 360f;
+			}
+			float next = current + delta;
+			m_FollowerAngles[track.Path] = next;
+			transform.localRotation = Quaternion.Euler(0f, 0f, next);
 		}
 	}
 
@@ -398,6 +434,7 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 				transform.localPosition = setup.Position;
 				transform.localRotation = setup.Rotation;
 				transform.localScale = setup.Scale;
+				m_FollowerAngles[setup.Path] = transform.localRotation.eulerAngles.z;
 			}
 		}
 		m_BoneAngles.Clear();
@@ -493,6 +530,18 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		float percent = Percent(times, index, time);
 		float curve = CurvePercent(types[index], offsets[index], catalog, percent);
 		return values[index] + (values[index + 1] - values[index]) * curve;
+	}
+
+	private static float EvaluateTranslate(float[] times, float[] values, byte[] types, int[] offsets, float[] catalog, float time, float data)
+	{
+		if (time >= times[times.Length - 1])
+		{
+			return data + values[times.Length - 1];
+		}
+		int index = Frame(times, time);
+		float percent = Percent(times, index, time);
+		float curve = CurvePercent(types[index], offsets[index], catalog, percent);
+		return (data + values[index]) + (values[index + 1] - values[index]) * curve;
 	}
 
 	private static float EvaluateAngle(float[] times, float[] values, byte[] types, int[] offsets, float[] catalog, float time)

@@ -107,6 +107,12 @@ public static class SpineCompactFormat
 			w.Write(item.HasScaleX);
 			w.Write(item.HasScaleY);
 			w.Write(item.HasScaleZ);
+			w.Write(item.DataX);
+			w.Write(item.DataY);
+			w.Write(item.DataRotation);
+			w.Write(item.DataScaleX);
+			w.Write(item.DataScaleY);
+			w.Write(item.DataScaleZ);
 			WriteFloats(w, item.Times);
 			WriteFloats(w, item.X);
 			WriteFloats(w, item.Y);
@@ -226,6 +232,12 @@ public static class SpineCompactFormat
 			HasScaleX = r.ReadBoolean(),
 			HasScaleY = r.ReadBoolean(),
 			HasScaleZ = r.ReadBoolean(),
+			DataX = r.ReadSingle(),
+			DataY = r.ReadSingle(),
+			DataRotation = r.ReadSingle(),
+			DataScaleX = r.ReadSingle(),
+			DataScaleY = r.ReadSingle(),
+			DataScaleZ = r.ReadSingle(),
 			Times = ReadFloats(r),
 			X = ReadFloats(r),
 			Y = ReadFloats(r),
