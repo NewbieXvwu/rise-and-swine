@@ -8,7 +8,7 @@ public static class LootCrateRewards
 	static LootCrateRewards()
 	{
 		SecureJsonManager secureJsonManager = LootCrateRewards.secureJson;
-		secureJsonManager.Initialize(new Action<string>(LootCrateRewards.Initialize));
+		secureJsonManager.Initialize(new Action<object>(LootCrateRewards.Initialize));
 	}
 
 	public static bool Initialized
@@ -41,9 +41,9 @@ public static class LootCrateRewards
 		}
 	}
 
-	private static void Initialize(string rawData)
+	private static void Initialize(object rawData)
 	{
-		Dictionary<string, object> data = JsonValue.DecodeObject(rawData);
+		Dictionary<string, object> data = JsonValue.ToDictionary(rawData);
 		List<object> slotList = GetValue(data, "data") as List<object>;
 		int num = Enum.GetNames(typeof(LootCrateType)).Length - 1;
 		foreach (object obj in slotList)

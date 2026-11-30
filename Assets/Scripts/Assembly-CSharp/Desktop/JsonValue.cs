@@ -7,6 +7,8 @@ using System.Collections.Generic;
 // or reward.
 public static class JsonValue
 {
+	// The MiniJSON path for CakeRaceReplay (F4 step 3). App-config consumers use
+	// ToDictionary on the object graph AppConfigJson already produced.
 	public static Dictionary<string, object> DecodeObject(string json)
 	{
 		return ToDictionary(MiniJSON.jsonDecode(json));

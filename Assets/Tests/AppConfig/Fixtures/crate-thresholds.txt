@@ -1,0 +1,11 @@
+chances[Part=1,];noDessertChances[Part=1,];partChances[Rare=5,Common=98,Epic=100,];powerupChances[];dessertChances[];scrapChances[];coinChances[];
+chances[Part=8,Powerup=18,Dessert=50,Scrap=100,];noDessertChances[Part=8,Powerup=18,Scrap=68,];partChances[Rare=2,Common=7,Epic=8,];powerupChances[Turbo=5,Magnet=10,Superglue=15,NightVision=20,Supermechanic=25,];dessertChances[2=15,5=25,10=30,0=32,];scrapChances[5=30,10=45,16=50,];coinChances[];
+chances[Part=8,Powerup=18,Dessert=50,Scrap=100,];noDessertChances[Part=8,Powerup=18,Scrap=68,];partChances[Rare=2,Common=7,Epic=8,];powerupChances[Turbo=2,Magnet=4,Superglue=6,NightVision=8,Supermechanic=10,];dessertChances[2=15,5=25,10=30,0=32,];scrapChances[10=30,16=35,12=50,];coinChances[];
+chances[Part=1,];noDessertChances[Part=1,];partChances[Rare=95,Epic=100,];powerupChances[];dessertChances[];scrapChances[];coinChances[];
+chances[Part=1,];noDessertChances[Part=1,];partChances[Epic=1,];powerupChances[];dessertChances[];scrapChances[];coinChances[];
+chances[Part=8,Powerup=18,Dessert=50,Scrap=100,];noDessertChances[Part=8,Powerup=18,Scrap=68,];partChances[Rare=2,Common=7,Epic=8,];powerupChances[Turbo=2,Magnet=4,Superglue=6,NightVision=8,Supermechanic=10,];dessertChances[2=15,5=25,10=30,0=32,];scrapChances[20=15,10=45,35=50,];coinChances[];
+chances[Part=8,Powerup=18,Dessert=50,Scrap=100,];noDessertChances[Part=8,Powerup=18,Scrap=68,];partChances[Rare=2,Common=7,Epic=8,];powerupChances[Turbo=2,Magnet=4,Superglue=6,NightVision=8,Supermechanic=10,];dessertChances[2=15,5=25,10=30,0=32,];scrapChances[20=15,10=45,35=50,];coinChances[];
+chances[Part=8,Powerup=18,Dessert=50,Scrap=100,];noDessertChances[Part=8,Powerup=18,Scrap=68,];partChances[Rare=2,Common=7,Epic=8,];powerupChances[Turbo=2,Magnet=4,Superglue=6,NightVision=8,Supermechanic=10,];dessertChances[8=10,3=25,15=30,0=32,];scrapChances[16=30,75=35,35=50,];coinChances[];
+chances[Scrap=1,];noDessertChances[Scrap=1,];partChances[];powerupChances[];dessertChances[];scrapChances[10=1,];coinChances[];
+chances[Part=1,];noDessertChances[Part=1,];partChances[Common=1,];powerupChances[];dessertChances[];scrapChances[];coinChances[];
+chances[Part=1,];noDessertChances[Part=1,];partChances[Rare=1,];powerupChances[];dessertChances[];scrapChances[];coinChances[];

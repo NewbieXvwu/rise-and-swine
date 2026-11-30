@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.IO;
 
 public class DailyChallengeProgram
 {
@@ -10,8 +9,8 @@ public class DailyChallengeProgram
 		defaultProgram = new Dictionary<DayOfWeek, LootCrateType[]>();
 		specialDaysJson = new SecureJsonManager("specialdays");
 		defaultProgramJson = new SecureJsonManager("defaultdailyprogram");
-		specialDaysJson.Initialize(new Action<string>(OnSpecialDaysLoaded));
-		defaultProgramJson.Initialize(new Action<string>(OnDefaultProgramLoaded));
+		specialDaysJson.Initialize(new Action<object>(OnSpecialDaysLoaded));
+		defaultProgramJson.Initialize(new Action<object>(OnDefaultProgramLoaded));
 	}
 
 	public bool Initialized
@@ -22,19 +21,19 @@ public class DailyChallengeProgram
 		}
 	}
 
-	private void OnSpecialDaysLoaded(string data)
+	private void OnSpecialDaysLoaded(object data)
 	{
 		specialDaysInitialized = LoadSpecialDays(data);
 	}
 
-	private void OnDefaultProgramLoaded(string data)
+	private void OnDefaultProgramLoaded(object data)
 	{
 		defaultProgramInitialized = LoadDefaultProgram(data);
 	}
 
-	private bool LoadSpecialDays(string rawData)
+	private bool LoadSpecialDays(object rawData)
 	{
-		if (string.IsNullOrEmpty(rawData))
+		if (rawData == null)
 		{
 			return true;
 		}
@@ -58,8 +57,12 @@ public class DailyChallengeProgram
 		return false;
 	}
 
-	private bool LoadDefaultProgram(string rawData)
+	private bool LoadDefaultProgram(object rawData)
 	{
+		if (rawData == null)
+		{
+			return true;
+		}
 		Dictionary<string, object> data;
 		if (DecodeJson(rawData, out data))
 		{
@@ -80,49 +83,18 @@ public class DailyChallengeProgram
 		return false;
 	}
 
-	private bool DecodeJson(string rawData, out Dictionary<string, object> data)
+	private bool DecodeJson(object rawData, out Dictionary<string, object> data)
 	{
 		bool result;
 		try
 		{
-			data = JsonValue.DecodeObject(rawData);
+			data = JsonValue.ToDictionary(rawData);
 			result = true;
 		}
 		catch
 		{
 			data = null;
 			result = false;
-		}
-		return result;
-	}
-
-	private bool LoadData(string path, out Dictionary<string, object> data)
-	{
-		if (!File.Exists(path))
-		{
-			data = null;
-			return false;
-		}
-		StreamReader streamReader = null;
-		bool result;
-		try
-		{
-			streamReader = new StreamReader(path);
-			string json = streamReader.ReadToEnd();
-			data = JsonValue.DecodeObject(json);
-			result = true;
-		}
-		catch
-		{
-			data = null;
-			result = false;
-		}
-		finally
-		{
-			if (streamReader != null)
-			{
-				streamReader.Dispose();
-			}
 		}
 		return result;
 	}
@@ -139,10 +111,6 @@ public class DailyChallengeProgram
 		}
 		return LootCrateType.Wood;
 	}
-
-	private const string SPECIAL_DAYS_JSON = "specialdays.json";
-
-	private const string DEFAULT_PROGRAM_JSON = "defaultdailyprogram.json";
 
 	private SecureJsonManager specialDaysJson;
 

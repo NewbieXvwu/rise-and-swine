@@ -10,21 +10,11 @@ using Newtonsoft.Json;
 using UnityEngine;
 
 // The EditMode tests cannot reference Assembly-CSharp, so all reads and
-// snapshots go through this editor-only helper. OldSection and everything
-// ending in Old are removed after the game switches to AppConfigJson; the
-// remaining methods then compare the new pipeline against the committed
-// snapshots captured from the old one.
+// snapshots go through this editor-only helper. The committed fixtures are
+// snapshots captured from the old MiniJSON pipeline; these methods expose the
+// new pipeline for comparison.
 public static class AppConfigTestSupport
 {
-	public static readonly string[] Sections =
-	{
-		"gameconfiguration",
-		"virtualcatalog",
-		"lootcraterewards",
-		"defaultdailyprogram",
-		"specialdays"
-	};
-
 	private static readonly string[] SlotFields =
 	{
 		"chances",
@@ -36,86 +26,32 @@ public static class AppConfigTestSupport
 		"coinChances"
 	};
 
-	public static string SnapshotOld(string section)
+	public static string Snapshot(string section)
 	{
-		return Canonical(OldSection(section));
+		return Canonical(Section(section));
 	}
 
-	public static string SnapshotNew(string section)
+	public static int WheelBits()
 	{
-		return Canonical(NewSection(section));
+		return WheelBits(Section("gameconfiguration"));
 	}
 
-	public static int WheelBitsOld()
+	public static string CrateThresholds()
 	{
-		return WheelBits(OldSection("gameconfiguration"));
+		return CrateThresholds(Section("lootcraterewards"));
 	}
 
-	public static int WheelBitsNew()
+	public static string[] CatalogIds()
 	{
-		return WheelBits(NewSection("gameconfiguration"));
+		return CatalogIds(Section("virtualcatalog"));
 	}
 
-	public static string CrateThresholdsOld()
+	public static string SlotRewards()
 	{
-		return CrateThresholds(OldSection("lootcraterewards"));
+		return SlotRewards(Section("lootcraterewards"));
 	}
 
-	public static string CrateThresholdsNew()
-	{
-		return CrateThresholds(NewSection("lootcraterewards"));
-	}
-
-	public static string[] CatalogIdsOld()
-	{
-		return CatalogIds(OldSection("virtualcatalog"));
-	}
-
-	public static string[] CatalogIdsNew()
-	{
-		return CatalogIds(NewSection("virtualcatalog"));
-	}
-
-	public static string SlotRewardsOld()
-	{
-		return SlotRewards(OldSection("lootcraterewards"));
-	}
-
-	public static string SlotRewardsNew()
-	{
-		return SlotRewards(NewSection("lootcraterewards"));
-	}
-
-	// One-off capture used before the switch: the files become the fixtures the
-	// tests compare the new pipeline against.
-	public static string WriteOldSnapshots(string directory)
-	{
-		Directory.CreateDirectory(directory);
-		foreach (string section in Sections)
-		{
-			File.WriteAllText(Path.Combine(directory, section + ".txt"), SnapshotOld(section));
-		}
-		File.WriteAllText(
-			Path.Combine(directory, "wheel-inverse-bits.txt"),
-			WheelBitsOld().ToString(CultureInfo.InvariantCulture) + "\n");
-		File.WriteAllText(Path.Combine(directory, "crate-thresholds.txt"), CrateThresholdsOld());
-		File.WriteAllText(Path.Combine(directory, "catalog-ids.txt"), string.Join("\n", CatalogIdsOld()) + "\n");
-		File.WriteAllText(Path.Combine(directory, "slot-rewards.txt"), SlotRewardsOld());
-		return directory;
-	}
-
-	private static Dictionary<string, object> OldSection(string section)
-	{
-		string json = null;
-		new SecureJsonManager(section).Initialize(value => json = value);
-		if (json == null)
-		{
-			return null;
-		}
-		return JsonValue.DecodeObject(json);
-	}
-
-	private static Dictionary<string, object> NewSection(string section)
+	private static Dictionary<string, object> Section(string section)
 	{
 		return JsonValue.ToDictionary(AppConfigJson.ReadSection(RawConfig(), section));
 	}

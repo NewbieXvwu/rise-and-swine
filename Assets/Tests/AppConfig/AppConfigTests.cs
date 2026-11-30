@@ -1,13 +1,17 @@
 ﻿using System;
+using System.IO;
 using System.Reflection;
 using NUnit.Framework;
+using UnityEngine;
 
-// The test assembly cannot reference Assembly-CSharp, so the two pipelines and
-// the derived reward sequences are reached through AppConfigTestSupport.
+// The test assembly cannot reference Assembly-CSharp, so the new pipeline and
+// the derived reward sequences are reached through AppConfigTestSupport. The
+// fixture files were captured from the old MiniJSON pipeline before the switch.
 public sealed class AppConfigTests
 {
 	private const string SupportTypeName = "AppConfigTestSupport, Assembly-CSharp";
 	private static readonly Type SupportType = Type.GetType(SupportTypeName, throwOnError: true);
+	private static readonly string FixtureDirectory = Path.Combine(Application.dataPath, "Tests", "AppConfig", "Fixtures");
 
 	private static readonly string[] Sections =
 	{
@@ -19,51 +23,58 @@ public sealed class AppConfigTests
 	};
 
 	[Test]
-	public void AllSectionsMatchOldPipeline()
+	public void AllSectionsMatchCapturedSnapshots()
 	{
 		foreach (string section in Sections)
 		{
 			Assert.That(
-				ReadString("SnapshotNew", section),
-				Is.EqualTo(ReadString("SnapshotOld", section)),
+				ReadString("Snapshot", section),
+				Is.EqualTo(Fixture(section + ".txt")),
 				"The new app-config pipeline changed section " + section + ", including key order or value types.");
 		}
 	}
 
 	[Test]
-	public void LootWheelInverseWeightBitsMatchOldPipeline()
+	public void LootWheelInverseWeightBitsMatchCapturedValue()
 	{
 		Assert.That(
-			ReadInt("WheelBitsNew"),
-			Is.EqualTo(ReadInt("WheelBitsOld")),
+			ReadInt("WheelBits"),
+			Is.EqualTo(int.Parse(Fixture("wheel-inverse-bits.txt").Trim())),
 			"The loot wheel inverse-weight float sum changed.");
 	}
 
 	[Test]
-	public void CrateThresholdSequencesMatchOldPipeline()
+	public void CrateThresholdSequencesMatchCapturedSnapshots()
 	{
 		Assert.That(
-			ReadString("CrateThresholdsNew"),
-			Is.EqualTo(ReadString("CrateThresholdsOld")),
+			ReadString("CrateThresholds"),
+			Is.EqualTo(Fixture("crate-thresholds.txt")),
 			"A loot crate threshold sequence changed.");
 	}
 
 	[Test]
-	public void CatalogGrantOrderMatchesOldPipeline()
+	public void CatalogGrantOrderMatchesCapturedSnapshot()
 	{
 		Assert.That(
-			ReadArray("CatalogIdsNew"),
-			Is.EqualTo(ReadArray("CatalogIdsOld")),
+			ReadArray("CatalogIds"),
+			Is.EqualTo(File.ReadAllLines(Path.Combine(FixtureDirectory, "catalog-ids.txt"))),
 			"The virtual catalog grant order changed.");
 	}
 
 	[Test]
-	public void SeededSlotRewardsMatchOldRandomState()
+	public void SeededSlotRewardsMatchCapturedRandomState()
 	{
 		Assert.That(
-			ReadString("SlotRewardsNew"),
-			Is.EqualTo(ReadString("SlotRewardsOld")),
+			ReadString("SlotRewards"),
+			Is.EqualTo(Fixture("slot-rewards.txt")),
 			"The seeded crate-slot reward sequence or Random.state changed.");
+	}
+
+	private static string Fixture(string name)
+	{
+		string path = Path.Combine(FixtureDirectory, name);
+		Assert.That(File.Exists(path), Is.True, "Missing app-config fixture: " + path);
+		return File.ReadAllText(path);
 	}
 
 	private static string ReadString(string methodName, params object[] arguments)
