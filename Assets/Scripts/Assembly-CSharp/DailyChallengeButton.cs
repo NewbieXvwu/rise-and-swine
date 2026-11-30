@@ -102,8 +102,8 @@ public class DailyChallengeButton : WPFMonoBehaviour
 		}
 		else
 		{
-			DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-			instance.OnInitialize += new Action(OnDailyChallengeInitialized);
+			DailyChallenge dailyChallenge = Singleton<DailyChallenge>.Instance;
+			dailyChallenge.OnInitialize += new Action(OnDailyChallengeInitialized);
 		}
 	}
 
@@ -130,10 +130,10 @@ public class DailyChallengeButton : WPFMonoBehaviour
 	{
 		if (Singleton<DailyChallenge>.IsInstantiated())
 		{
-			DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-			instance.OnDailyChallengeChanged -= new Action(UpdateLootCrates);
-			DailyChallenge instance2 = Singleton<DailyChallenge>.Instance;
-			instance2.OnInitialize -= new Action(OnDailyChallengeInitialized);
+			DailyChallenge dailyChallenge = Singleton<DailyChallenge>.Instance;
+			dailyChallenge.OnDailyChallengeChanged -= new Action(UpdateLootCrates);
+			DailyChallenge dailyChallengeEvents = Singleton<DailyChallenge>.Instance;
+			dailyChallengeEvents.OnInitialize -= new Action(OnDailyChallengeInitialized);
 		}
 		HatchManager.onLoginSuccess -= OnLoginFinished;
 		HatchManager.onLoginFailed -= OnLoginFinished;
@@ -146,8 +146,8 @@ public class DailyChallengeButton : WPFMonoBehaviour
 	private void OnDailyChallengeInitialized()
 	{
 		UpdateLootCrates();
-		DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-		instance.OnDailyChallengeChanged += new Action(UpdateLootCrates);
+		DailyChallenge dailyChallenge = Singleton<DailyChallenge>.Instance;
+		dailyChallenge.OnDailyChallengeChanged += new Action(UpdateLootCrates);
 	}
 
 	private void UpdateLootCrates()
@@ -161,62 +161,62 @@ public class DailyChallengeButton : WPFMonoBehaviour
 		{
 			return;
 		}
-		int num = 0;
+		int uncollectedCount = 0;
 		for (int j = 0; j < cratePositions.Length; j++)
 		{
-			GameObject gameObject;
-			GameObject gameObject2;
+			GameObject silhouette;
+			GameObject crate;
 			switch (Singleton<DailyChallenge>.Instance.TodaysLootCrate(j))
 			{
 				case LootCrateType.Wood:
-					gameObject = Instantiate<GameObject>(woodCrateSilhouette);
-					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? Instantiate<GameObject>(woodCrate) : null);
+					silhouette = Instantiate<GameObject>(woodCrateSilhouette);
+					crate = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? Instantiate<GameObject>(woodCrate) : null);
 					break;
 				case LootCrateType.Metal:
-					gameObject = Instantiate<GameObject>(metalCrateSilhouette);
-					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? Instantiate<GameObject>(metalCrate) : null);
+					silhouette = Instantiate<GameObject>(metalCrateSilhouette);
+					crate = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? Instantiate<GameObject>(metalCrate) : null);
 					break;
 				case LootCrateType.Gold:
-					gameObject = Instantiate<GameObject>(goldCrateSilhouette);
-					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? Instantiate<GameObject>(goldCrate) : null);
+					silhouette = Instantiate<GameObject>(goldCrateSilhouette);
+					crate = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? Instantiate<GameObject>(goldCrate) : null);
 					break;
 				case LootCrateType.Cardboard:
-					gameObject = Instantiate<GameObject>(cardboardCrateSilhouette);
-					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? Instantiate<GameObject>(cardboardCrate) : null);
+					silhouette = Instantiate<GameObject>(cardboardCrateSilhouette);
+					crate = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? Instantiate<GameObject>(cardboardCrate) : null);
 					break;
 				case LootCrateType.Glass:
-					gameObject = Instantiate<GameObject>(glassCrateSilhouette);
-					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? Instantiate<GameObject>(glassCrate) : null);
+					silhouette = Instantiate<GameObject>(glassCrateSilhouette);
+					crate = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? Instantiate<GameObject>(glassCrate) : null);
 					break;
 				case LootCrateType.Bronze:
-					gameObject = Instantiate<GameObject>(bronzeCrateSilhouette);
-					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? Instantiate<GameObject>(bronzeCrate) : null);
+					silhouette = Instantiate<GameObject>(bronzeCrateSilhouette);
+					crate = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? Instantiate<GameObject>(bronzeCrate) : null);
 					break;
 				case LootCrateType.Marble:
-					gameObject = Instantiate<GameObject>(marbleCrateSilhouette);
-					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? Instantiate<GameObject>(marbleCrate) : null);
+					silhouette = Instantiate<GameObject>(marbleCrateSilhouette);
+					crate = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? Instantiate<GameObject>(marbleCrate) : null);
 					break;
 				default:
-					gameObject = Instantiate<GameObject>(woodCrateSilhouette);
-					gameObject2 = null;
+					silhouette = Instantiate<GameObject>(woodCrateSilhouette);
+					crate = null;
 					break;
 			}
-			gameObject.transform.parent = lootCrates.transform;
-			gameObject.transform.position = cratePositions[j].transform.position;
-			gameObject.transform.localScale = Vector3.one;
-			gameObject.transform.localRotation = Quaternion.identity;
-			gameObject.layer = base.gameObject.layer;
-			if (gameObject2 != null)
+			silhouette.transform.parent = lootCrates.transform;
+			silhouette.transform.position = cratePositions[j].transform.position;
+			silhouette.transform.localScale = Vector3.one;
+			silhouette.transform.localRotation = Quaternion.identity;
+			silhouette.layer = base.gameObject.layer;
+			if (crate != null)
 			{
-				gameObject2.transform.parent = lootCrates.transform;
-				gameObject2.transform.localPosition = gameObject.transform.localPosition + new Vector3(0f, 0f, -0.1f);
-				gameObject2.transform.localScale = Vector3.one;
-				gameObject2.transform.localRotation = Quaternion.identity;
-				gameObject2.layer = base.gameObject.layer;
+				crate.transform.parent = lootCrates.transform;
+				crate.transform.localPosition = silhouette.transform.localPosition + new Vector3(0f, 0f, -0.1f);
+				crate.transform.localScale = Vector3.one;
+				crate.transform.localRotation = Quaternion.identity;
+				crate.layer = base.gameObject.layer;
 			}
-			num += ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected) ? 1 : 0);
+			uncollectedCount += ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected) ? 1 : 0);
 		}
-		if (num > 0)
+		if (uncollectedCount > 0)
 		{
 			anim.state.SetAnimation(0, "LootFound", true);
 		}
