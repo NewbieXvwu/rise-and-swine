@@ -584,7 +584,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bf9de652126511954ec2c7b0c4876de3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  purchaseItem: 0
+  purchaseItem: 24
   saleItem: 0
   currencyType: 1
   doUpdatePrice: 1
