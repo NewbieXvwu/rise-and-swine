@@ -359,7 +359,6 @@ public class LevelSelector : WPFMonoBehaviour
 			bool flag = LevelInfo.IsContentLimited(this.EpisodeIndex, i);
 			bool flag2 = LevelInfo.IsStarLevel(this.EpisodeIndex, i);
 			bool flag3 = LevelInfo.IsLevelUnlocked(this.EpisodeIndex, i);
-			bool flag4 = LevelInfo.CanAdUnlock(this.EpisodeIndex, i);
 			bool flag5 = i % 5 == 0;
 			bool flag6 = i == 0 || LevelInfo.IsLevelCompleted(this.EpisodeIndex, (!flag5) ? (i - 1) : (i - 2));
 			bool flag7 = true;
@@ -382,11 +381,6 @@ public class LevelSelector : WPFMonoBehaviour
 			else if (!flag)
 			{
 				this.LockLevel(button, i, flag2, false, false);
-			}
-			else if (flag5 && flag9 && flag4)
-			{
-				this.AddUnlockPanel(button, num2, page, this.EpisodeIndex, flag6);
-				this.LockLevel(button, i, flag2, LevelInfo.IsContentLimited(this.EpisodeIndex, i), flag7 || flag8);
 			}
 			else if (flag5 && !flag9)
 			{
@@ -807,70 +801,6 @@ public class LevelSelector : WPFMonoBehaviour
 		{
 			GameObject gameObject = button.transform.Find("StarSetsLocked").gameObject;
 			gameObject.SetActive(false);
-		}
-	}
-
-	private void AddUnlockPanel(Button button, int row, int page, int episodeIndex, bool pulse)
-	{
-		if (WPFMonoBehaviour.gameData.m_levelRowUnlockPanel)
-		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_levelRowUnlockPanel);
-			UnlockLevelRowPanel component = gameObject.GetComponent<UnlockLevelRowPanel>();
-			gameObject.transform.parent = button.transform;
-			float num = Mathf.Abs((WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(Vector3.zero) - WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3(this.ButtonXGap, 0f, 0f))).x);
-			float x = button.GetComponent<BoxCollider>().size.x;
-			float num2 = 16.666666f + x;
-			float num3 = num * 4f + x;
-			component.BackgroundScale = new Vector2(num3 / num2, 1f);
-			float x2 = 2f * num - component.RealSize.x / component.PanelSize.x * (component.PanelSize.x - 25f) / 2f;
-			gameObject.transform.localPosition = new Vector3(x2, 0f, 1f);
-			string[] levels = new string[]
-			{
-				LevelInfo.GetLevelNames(episodeIndex)[row * 5],
-				LevelInfo.GetLevelNames(episodeIndex)[row * 5 + 1],
-				LevelInfo.GetLevelNames(episodeIndex)[row * 5 + 2],
-				LevelInfo.GetLevelNames(episodeIndex)[row * 5 + 3],
-				LevelInfo.GetLevelNames(episodeIndex)[row * 5 + 4]
-			};
-			component.UnlockDialog.OnAdFinishedSuccesfully = delegate()
-			{
-				GameProgress.SetShowRowUnlockStarEffect(episodeIndex, row, true);
-				Singleton<GameManager>.Instance.ReloadCurrentLevel(true);
-			};
-			if (pulse)
-			{
-				component.PulseButton();
-			}
-			int cost = Singleton<VirtualCatalogManager>.Instance.GetProductPrice(string.Format("level_row_{0}_unlock", row));
-			if (cost <= 0)
-			{
-				cost = 20 + row * 5;
-			}
-			component.Page = page;
-			component.SetCost(cost);
-			GameObject gameObject2 = component.UnlockDialog.transform.Find("PayUnlockBtn").gameObject;
-			if (gameObject2 != null)
-			{
-				Button component2 = gameObject2.GetComponent<Button>();
-				component2.enabled = (GameProgress.SnoutCoinCount() >= cost);
-				component.Pay += delegate()
-				{
-					if (!GameProgress.IsLevelAdUnlocked(levels[0]) && GameProgress.UseSnoutCoins(cost))
-					{
-						GameProgress.SetShowRowUnlockStarEffect(episodeIndex, row, true);
-						Singleton<GameManager>.Instance.ReloadCurrentLevel(true);
-						EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(this.DelayedPurchaseSound));
-					}
-				};
-			}
-			component.UnlockDialog.onOpen += delegate()
-			{
-				this.m_isDialogOpen = true;
-			};
-			component.UnlockDialog.onClose += delegate()
-			{
-				this.m_isDialogOpen = false;
-			};
 		}
 	}
 

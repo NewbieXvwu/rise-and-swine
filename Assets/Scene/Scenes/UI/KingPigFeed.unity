@@ -29912,7 +29912,7 @@ MonoBehaviour:
   methodToCall:
     m_targetObject: {fileID: 69}
     m_targetComponent: DoubleRewardButton
-    m_methodToInvoke: WatchDoubleRewardAd
+    m_methodToInvoke: ClaimDoubleReward
     m_parameters: []
   messageTargetObject: {fileID: 0}
   targetComponent: 

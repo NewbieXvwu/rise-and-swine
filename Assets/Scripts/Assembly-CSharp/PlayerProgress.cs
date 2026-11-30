@@ -176,7 +176,7 @@ public class PlayerProgress : Singleton<PlayerProgress>
 				num = num2;
 			}
 		}
-		if (Singleton<DoubleRewardManager>.IsInstantiated() && Singleton<DoubleRewardManager>.Instance.CurrentStatus == DoubleRewardManager.Status.Initialized && Singleton<DoubleRewardManager>.Instance.HasDoubleReward)
+		if (Singleton<DoubleRewardManager>.IsInstantiated() && Singleton<DoubleRewardManager>.Instance.HasDoubleReward)
 		{
 			return num * 2;
 		}

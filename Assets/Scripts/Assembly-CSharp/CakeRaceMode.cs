@@ -282,7 +282,7 @@ public class CakeRaceMode : GameMode
                     }
                     bool @bool = GameProgress.GetBool(base.gameManager.CurrentSceneName + "_autobuild_available", false, GameProgress.Location.Local, null);
                     bool bool2 = GameProgress.GetBool("PermanentBlueprint", false, GameProgress.Location.Local, null);
-                    if (!this.levelManager.m_sandbox && this.retries % 5 == 0 && AdvertisementHandler.GetRewardNativeTexture() != null)
+                    if (!this.levelManager.m_sandbox && this.retries % 5 == 0)
                     {
                         int @int = GameProgress.GetInt("branded_reward_gifts_today", 0, GameProgress.Location.Local, null);
                         int num2 = 2;

@@ -11,7 +11,6 @@ public class RaceLevelButton : MonoBehaviour
 		bool flag2 = false;
 		bool flag3 = GameProgress.GetRaceLevelUnlocked(this.m_raceLevelIdentifier) || GameProgress.AllLevelsUnlocked();
 		bool flag4 = LevelInfo.IsContentLimited(-1, this.m_levelNumber);
-		bool flag5 = GameProgress.IsLevelAdUnlocked(this.m_raceLevelIdentifier);
 		int levelIndex = this.m_raceLevelSelector.m_raceLevels.GetLevelIndex(this.m_raceLevelIdentifier);
 		if (levelIndex > 0)
 		{
@@ -44,7 +43,7 @@ public class RaceLevelButton : MonoBehaviour
 		{
 			GameProgress.SetRaceLevelUnlocked(this.m_raceLevelIdentifier, true);
 		}
-		if (flag4 && (flag || flag2 || flag5))
+		if (flag4 && (flag || flag2))
 		{
 			flag4 = false;
 		}
@@ -132,7 +131,7 @@ public class RaceLevelButton : MonoBehaviour
 			dialog.Close();
 			dialog.SetOnConfirm(delegate
 			{
-				if (!GameProgress.GetRaceLevelUnlocked(levelIdentifier) && !GameProgress.IsLevelAdUnlocked(levelIdentifier) && requirements() && GameProgress.UseSnoutCoins(price))
+				if (!GameProgress.GetRaceLevelUnlocked(levelIdentifier) && requirements() && GameProgress.UseSnoutCoins(price))
 				{
 					GameProgress.SetRaceLevelUnlocked(levelIdentifier, true);
 					GameProgress.SetButtonUnlockState("RaceLevelButton_" + levelIdentifier, GameProgress.ButtonUnlockState.Locked);
