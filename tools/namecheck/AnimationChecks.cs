@@ -98,13 +98,53 @@ internal static class AnimationChecks
 		{
 			return;
 		}
-		model.Record(type, field);
+		RecordPath(model, type, attribute.Value.Trim().Split('.'));
 		var exists = model.BaseChain(type).Prepend(type)
 			.SelectMany(t => t.Fields)
 			.Any(f => f.IsSerializedField && f.Name == field);
 		if (!exists)
 		{
 			problems.Add($"{relative}: curve {curve.ChildValue("path")?.Trim()}/{attribute.Value.Trim()} animates {type.FullName}.{field}, which is not a serialized field; animation curves bind by the current field name (line {attribute.Line})");
+		}
+	}
+
+	// A curve on a field of a nested serialized type (settings.weight, or
+	// items.Array.data[0].weight for a list) binds by every name in its path,
+	// so each is recorded with the type it is looked up on; a name past a type
+	// the model cannot resolve is recorded for any type, and the path ends at
+	// a Unity type.
+	private static readonly HashSet<string> UnityValueTypes = new(StringComparer.Ordinal)
+	{
+		"Color", "Color32", "Vector2", "Vector3", "Vector4", "Vector2Int", "Vector3Int", "Quaternion", "Rect", "Bounds", "Matrix4x4",
+	};
+
+	private static void RecordPath(CodeModel model, ModelType type, string[] segments)
+	{
+		ModelType? current = type;
+		for (var i = 0; i < segments.Length; i++)
+		{
+			if (segments[i] == "Array" && i + 1 < segments.Length && segments[i + 1].StartsWith("data[", StringComparison.Ordinal))
+			{
+				i++;
+				continue;
+			}
+			model.Record(current, segments[i]);
+			var field = current == null ? null : model.BaseChain(current).Prepend(current).SelectMany(t => t.Fields)
+				.FirstOrDefault(f => f.IsSerializedField && f.Name == segments[i]);
+			if (field == null)
+			{
+				current = null;
+				continue;
+			}
+			var list = i + 1 < segments.Length && segments[i + 1] == "Array";
+			var typeName = list ? model.ElementTypeName(field.TypeName) : field.TypeName;
+			var simple = CodeModel.NormalizeTypeName(typeName).Split('.').Last();
+			if (model.IsUnityType(CodeModel.NormalizeTypeName(typeName)) || UnityValueTypes.Contains(simple))
+			{
+				// Color.a, Vector3.x: Unity's own fields, which no rename touches.
+				return;
+			}
+			current = model.ResolveTypeName(typeName, current);
 		}
 	}
 

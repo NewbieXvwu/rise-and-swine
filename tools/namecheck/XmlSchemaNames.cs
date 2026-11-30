@@ -15,8 +15,8 @@ namespace NameCheck;
 /// instance fields and properties with a setter (or a get-only collection),
 /// [XmlIgnore] skipped, [XmlRoot]/[XmlElement]/[XmlAttribute]/[XmlArray]/
 /// [XmlArrayItem] names, otherwise the member name, a list's items named after
-/// their type. Inherited members are not modelled; the serialized types have
-/// no base class.
+/// their type. Members a class inherits from a base class of the game are
+/// written first, as XmlSerializer writes them.
 /// </summary>
 internal static class XmlSchemaNames
 {
@@ -57,6 +57,13 @@ internal static class XmlSchemaNames
 		HashSet<string> visiting,
 		List<(string, string, int)> result)
 	{
+		if (type is ClassDeclarationSyntax { BaseList: { } bases }
+			&& bases.Types.Select(b => SimpleName(b.Type)).FirstOrDefault(types.ContainsKey) is { } baseName
+			&& types[baseName] is ClassDeclarationSyntax baseClass && visiting.Add(baseName))
+		{
+			Walk(root, types, baseClass, path, visiting, result);
+			visiting.Remove(baseName);
+		}
 		foreach (var member in type.Members)
 		{
 			if (!member.Modifiers.Any(SyntaxKind.PublicKeyword) || member.Modifiers.Any(SyntaxKind.StaticKeyword) ||
