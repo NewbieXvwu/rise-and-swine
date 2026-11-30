@@ -14,19 +14,23 @@ on:
 permissions:
   contents: read
 
-# Shared with every Unity workflow (iOS Release, Linux Unity): one Unity
-# license activation at a time. queue: max keeps every waiting run instead of
-# letting a newer one replace it; see linux-unity.yml.
+# A newer push supersedes this workflow's older run, waiting or running: only
+# the latest main needs a release. A cancelled build still returns its Unity
+# license (if: always()). The build job also joins the shared license group;
+# see linux-unity.yml.
 concurrency:
-  group: unity-license
-  queue: max
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     name: Build macOS arm64
     runs-on: macos-26
     timeout-minutes: 90
+    concurrency:
+      group: unity-license
+      queue: max
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -76,7 +80,7 @@ jobs:
         run: bash .github/scripts/unity-macos.sh build
 
       - name: Return the Unity license
-        if: always() && steps.activate.outcome == 'success'
+        if: always()
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}

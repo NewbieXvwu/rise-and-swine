@@ -16,14 +16,20 @@ on:
 permissions:
   contents: read
 
-# One Unity license activation at a time across every Unity workflow (macOS
-# Release, iOS Release, Linux Unity): the Personal license allows two devices
-# at once, the owner's Mac and CI. queue: max keeps every waiting run, in
-# arrival order, instead of the default single pending run, which a newer run
-# from any of these workflows would replace (cancel).
+# Two levels of concurrency:
+# - This workflow's own group: a newer push replaces a run that is still
+#   waiting, because the latest main covers the commits before it. A running
+#   run finishes: at about an hour, it would rarely get to finish on a busy
+#   day if every push cancelled it. A run cancelled by hand still returns its
+#   Unity license (if: always()).
+# - The unity-license group on every Unity job in every workflow (macOS
+#   Release, iOS Release, Linux Unity): one Unity license activation at a
+#   time, because the Personal license allows two devices at once, the
+#   owner's Mac and CI. queue: max keeps every waiting job in arrival order;
+#   with the default single pending slot, a job from any of these workflows
+#   would cancel the one already waiting.
 concurrency:
-  group: unity-license
-  queue: max
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,6 +38,10 @@ jobs:
     runs-on: ubuntu-24.04
     # Below GitHub's 6-hour limit, so a timeout still runs the license return.
     timeout-minutes: 330
+    concurrency:
+      group: unity-license
+      queue: max
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -92,12 +102,12 @@ jobs:
         timeout-minutes: 90
         run: bash .github/scripts/unity-linux.sh stage-bundles
 
-      - name: EditMode tests
+      - name: Edit Mode tests
         if: ${{ !cancelled() && steps.activate.outcome == 'success' }}
         timeout-minutes: 30
         run: bash .github/scripts/unity-linux.sh editmode
 
-      - name: PlayMode tests
+      - name: Play Mode tests
         if: ${{ !cancelled() && steps.stage.outcome == 'success' }}
         timeout-minutes: 30
         run: bash .github/scripts/unity-linux.sh playmode
@@ -228,6 +238,10 @@ jobs:
     continue-on-error: true
     runs-on: ubuntu-24.04
     timeout-minutes: 150
+    concurrency:
+      group: unity-license
+      queue: max
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7.0.1
         with:

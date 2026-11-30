@@ -9,25 +9,29 @@ GOAL.md §5.1 要求合并到 main（改动涉及代码或资产时）和手动�
 ## Decision
 
 - `.github/workflows/linux-unity.yml` 在 push 到 main 且改动 `Assets/`、`Packages/`、`ProjectSettings/`、`.github/` 时运行，也可手动触发；不设定时任务。用 GitHub 托管的 `ubuntu-24.04` runner，脚本是 `.github/scripts/unity-linux.sh`。
-- 激活和归还沿用 `unity-macos.sh` 的做法（同一组 secrets，账号 + 密码走 `Unity.Licensing.Client --activate-all --include-personal`，归还走 `--return-ulf`，找不到 ulf 时 `--deactivate-all`）。唯一区别：激活**之前**就写下激活方式，所以激活中途失败时，`if: always()` 的归还步骤也会尝试归还。
+- 激活和归还沿用 `unity-macos.sh` 的做法（同一组 secrets，账号 + 密码走 `Unity.Licensing.Client --activate-all --include-personal`，归还走 `--return-ulf`，找不到 ulf 时 `--deactivate-all`）。两个脚本都在激活**之前**写下激活方式，所有工作流的归还步骤都是 `if: always()`：激活中途失败、任务被取消或超时，归还都会执行；没尝试过激活时归还直接退出。
 - **一个任务做完 6.7 的全部工作**：安装 Editor 和 `linux-il2cpp windows-mono android webgl` 模块 → 激活 → 导入并为 Linux 打包资源包 → EditMode → PlayMode（除物理回放外）→ 严格物理回放 → Linux、Windows、Android、Web 四个播放器 → 归还 → 打包上传产物。激活成功后每一步都跑（`!cancelled()`），一个测试或平台失败不会挡住其余平台。各步有自己的 `timeout-minutes`，任务总超时 330 分钟，低于 GitHub 的 6 小时上限，这样超时也能执行归还。
 - **金丝雀是第二个任务**，`needs` 第一个任务、`if: !cancelled()`、`continue-on-error: true`：在新 runner 上用 Unity CLI 找最新的 7.0 beta（没有就 alpha），只装 Editor，自己激活和归还；把 `git archive HEAD` 解到 runner 临时目录里的副本上打开、编译、跑 EditMode，上传日志。副本随 runner 销毁，7.0 写出的东西不可能回到仓库。
-- **所有 Unity 工作流共用一个并发组** `unity-license`，`queue: max`、`cancel-in-progress: false`，写在工作流级别：macOS Release、iOS Release、Linux Unity。工作流内的两个任务靠 `needs` 先后执行，所以 CI 任何时刻最多占一台设备。
+- **两层并发组**：
+  - **许可证组**：每个用到 Unity 的任务（macOS Release 和 iOS Release 的构建任务、Linux Unity 的两个任务）在任务级别加入 `unity-license`，`queue: max`、`cancel-in-progress: false`。所有 Unity 任务严格串行，CI 任何时刻最多占一台设备。
+  - **工作流组** `${{ github.workflow }}-${{ github.ref }}`：macOS Release 和 iOS Release 用 `cancel-in-progress: true`，main 上新的 push 取消同一工作流较早的运行（排队中或运行中），中间提交不单独发布；被取消的构建靠 `if: always()` 归还许可证。Linux Unity 用 `cancel-in-progress: false`：新 push 只替换还在等待的运行，正在跑的跑完。它一次约一小时，在合并频繁的日子里如果每次 push 都取消它，可能一直跑不完。
 
 ## 并发组的排队语义
 
-- GitHub 默认（`queue: single`）一个组里只保留一个等待中的运行，新来的会把它取消，而且不分来自哪个工作流。三个工作流共用一个组时，这会让例如 Linux 运行顶掉一个等待中的 macOS 发布。
-- `queue: max`（GitHub 2026 年 5 月起支持）让最多 100 个运行按**到达顺序**等待，超出的才被取消；它不能和 `cancel-in-progress: true` 一起用。顺序按到达时间，不按提交顺序。
+- GitHub 默认（`queue: single`）一个组里只保留一个等待中的运行或任务，新来的会把它取消，而且不分来自哪个工作流。三个工作流共用许可证组时，这会让例如 Linux 任务顶掉一个等待中的 macOS 发布。
+- `queue: max`（GitHub 2026 年 5 月起支持，任务级别也可用）让最多 100 个任务按**到达顺序**等待，超出的才被取消；它不能和 `cancel-in-progress: true` 一起用。所以"新提交取代旧发布"放在另一层（工作流组），不和许可证组混在一起。
+- 工作流组和许可证组名字不同，不会出现子任务等父工作流持有的锁。
 - 一次 push 同时触发 macOS Release 和 Linux Unity，iOS Release 要等 macOS Release 结束后才到达，所以 iOS 会排在 Linux 后面（多等约一小时）。
-- 并发组只在 CI 内部串行。所有者本机的 Editor 是第二台设备；如果本机同时开着两个 Editor 会话、或者 CI 归还失败，名额会被占满。
+- macOS 发布运行被取消时，它触发的 iOS 运行的构建任务按条件跳过；这个空运行仍会取消正在跑的较早 iOS 运行，后者对应的是更早的提交，没有损失。
+- 并发组只在 CI 内部串行。所有者本机的 Editor 是第二台设备；如果本机同时开着两个 Editor 会话、或者 CI 归还失败，名额会被占满。本 PR 合并之前，main 上的发布工作流还不在许可证组里，分支上的测试运行可能和它们重叠（试运行时发生过：首次运行和 main 的 macOS/iOS 发布重叠时激活照样成功，Unity 当时没有拒绝）。
 - 仓库固定的 actionlint 1.7.12 还不认识 `queue`（rhysd/actionlint#657），`checks.yml` 只忽略这一条诊断。
 
 ## 平台与测试细节
 
 - Windows 用 **Mono**：Linux 主机的 6.7 没有 Windows IL2CPP 模块，Windows IL2CPP 需要 Windows 主机和 Visual Studio 编译器。Linux x64、Android arm64（调试签名 APK，`com.newbiexvwu.riseandswine`）、Web 用 IL2CPP。Web 打开 `decompressionFallback`，产物在普通静态文件服务器上也能跑。
 - 构建脚本在 `Assets/Editor/`：`LinuxPlayerBuild`、`WindowsPlayerBuild`、`AndroidPlayerBuild`、`WebPlayerBuild`，和 Mac/iOS 一样只在自己的构建目标激活时编译（`#if UNITY_STANDALONE_LINUX` 等），共用 `ReleaseBuildSteps.StageAssetBundles` 和新增的 `ReleaseBuildSteps.BuildPlayer`。这些脚本只在 CI 的临时检出里改 PlayerSettings，不还原。
-- 严格物理回放按 `<平台>-<架构>.strict.json` 选基线（`PhysicsReplay.Run`），Linux 上是 `linuxeditor-x64`。仓库里还没有这份基线时，脚本打出警告，用 `PHYSICS_REPLAY_RECORD=1` 和 macOS 严格基线的关卡选择录一份候选，作为 `physics-replay-candidate` 产物上传，结果不让任务失败；基线审核后提交到 `tools/physics-replay/baselines/`，同一步骤自动改为比较并强制通过。
-- PlayMode 分两次进程：物理回放要独占一个新的 Play 模式会话。其余 PlayMode 测试用 `-assemblyNames` 选程序集（从 asmdef 解析），不用 `-testFilter`：Test Framework 的正则只要祖先节点（程序集、fixture）匹配就选中整棵子树，负向前瞻排除不了。
+- 严格物理回放（`PhysicsReplayTests.Strict`，一个自己进入 Play 模式的 Edit Mode 测试）按 `<平台>-<架构>.strict.json` 选基线（`PhysicsReplay.cs`），Linux 上是 `linuxeditor-x64`。仓库里还没有这份基线时，脚本打出警告，用 `PHYSICS_REPLAY_RECORD=1` 和 macOS 严格基线的关卡选择录一份候选，作为 `physics-replay-candidate` 产物上传，结果不让任务失败；基线审核后提交到 `tools/physics-replay/baselines/`，同一步骤自动改为比较并强制通过。
+- 测试按程序集选，不用 `-testFilter` 排除：Test Framework 的正则只要祖先节点（程序集、fixture）匹配就选中整棵子树，负向前瞻排除不了。脚本从 asmdef 解析测试程序集：`includePlatforms` 只有 `Editor` 的是 Edit Mode（除物理回放外一次跑完），其余是 Play Mode，每个程序集单独一次 Editor 运行、单独一个 Play 会话，和 `tools/ci/local-unity-check.sh` 一致；物理回放单独一步。
 - 导入缓存只存 Linux 目标，在 Linux 播放器构建后、切换到其他目标前保存，范围和 macOS 发布一样。
 
 ## Alternatives considered
@@ -36,12 +40,15 @@ GOAL.md §5.1 要求合并到 main（改动涉及代码或资产时）和手动�
 - **全部留在本机跑** — 不占 CI；但其他平台构建和 7.0 金丝雀需要在本机装更多模块和 7.0 alpha，还会占住所有者的 Editor。
 - **每个平台一个任务** — 每个任务磁盘和时间都独立；但每个任务都要重新装约 26 GB 的 Editor、重新导入、多一次激活/归还。实测托管 runner 根分区有 88 GB 可用，整个 6.7 任务约 50 分钟，一个任务足够。
 - **保持默认队列，用 `workflow_run` 把 Linux 接在 iOS 后面** — 能避免同组互相替换；但两次连续 push 时，第二次 push 的 macOS 运行仍会被第一次的 iOS 运行顶掉，而且 Linux 拿不到自己的 paths 过滤。`queue: max` 直接解决。
+- **只用一个组（工作流级别的 `unity-license`）** — 最简单；但"新提交取代旧发布"要 `cancel-in-progress: true`，而它和 `queue: max` 不能同时用，许可证组又必须排队、不能取消。所以分成两层。
+- **借第二个人的 Unity Personal 账号并行跑 CI** — 所有者提出过；没采用，Unity 账号和 Personal 许可证属于个人，只能用一个许可证、两台设备。
 
 ## Consequences
 
 - **收益**：合并后约一小时内拿到四个平台的产物（Actions 产物，不发布 Release）、完整测试结果和 7.0 金丝雀报告；三个 Unity 工作流排队而不互相取消。
 - **代价与已知上限**：
   - 某次归还失败（runner 崩溃、网络中断、GitHub 强杀超过 6 小时的任务）时名额会被占住，要到 Unity 账号里手动移除这台机器的激活；脚本只能给警告。
+  - 发布工作流在合并很密时可能一直被下一次 push 取消，直到合并停下来才出一次发布。
   - iOS 发布会排在同一次 push 的 Linux 任务后面。
   - Windows 是 Mono 而不是 IL2CPP，浮点行为可能和其他平台不同；要 Windows IL2CPP 需加一个 Windows runner 任务进同一并发组。
   - Linux 严格物理回放在审核并提交 `linuxeditor-x64` 基线之前只报告。首次录制的 362 条结果里只有 49 条和 macOS 哈希相同，符合"跨平台浮点不保证一致"的预期。
