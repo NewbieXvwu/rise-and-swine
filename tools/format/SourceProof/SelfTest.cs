@@ -81,6 +81,17 @@ internal static class SelfTest
 			"using System; class C { Action a; void M(Action h) { a += h; } }\n", false),
 	};
 
+	// Cases for --allow-local-renames with one mapped rename: C.M(): num → count.
+	private static readonly (string Name, string Before, string After, bool Allowed)[] RenameCases =
+	{
+		("the mapped local renamed", "class C { int M() { int num = 1; return num; } }\n", "class C { int M() { int count = 1; return count; } }\n", true),
+		("the same name in another member", "class C { int M() { int num = 1; return num; } int N() { int num = 2; return num; } }\n",
+			"class C { int M() { int count = 1; return count; } int N() { int count = 2; return count; } }\n", false),
+		("another new name", "class C { int M() { int num = 1; return num; } }\n", "class C { int M() { int total = 1; return total; } }\n", false),
+		("renamed in a comment too", "class C { int M() { int num = 1; return num; } // num\n}\n", "class C { int M() { int count = 1; return count; } // count\n}\n", false),
+		("renamed in a string too", "class C { string M() { int num = 1; return \"num\" + num; } }\n", "class C { string M() { int count = 1; return \"count\" + count; } }\n", false),
+	};
+
 	public static int Run()
 	{
 		var failures = 0;
@@ -91,13 +102,15 @@ internal static class SelfTest
 			("tokens (this.)", ThisCases, new HashSet<string> { "this." }),
 			("tokens (base., UnityEngine.Object.)", QualifierCases, new HashSet<string> { "base.", "UnityEngine.Object." }),
 			("tokens (delegates)", DelegateCases, null),
+			("tokens (local renames)", RenameCases, null),
 		};
 		foreach (var (label, cases, prefixes) in groups)
 		{
 			foreach (var (name, before, after, allowed) in cases)
 			{
 				var problem = TokenProof.Compare(Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after), options, new TokenProof.Stats(), prefixes,
-					allowDelegates: cases == DelegateCases);
+					allowDelegates: cases == DelegateCases,
+					renames: cases == RenameCases ? new[] { new FormatShared.Rename("Case.cs", "C.M()", "num", "count") } : null);
 				var ok = allowed ? problem == null : problem != null;
 				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {label}: {name}: {(problem ?? "allowed")}");
 				failures += ok ? 0 : 1;
@@ -136,21 +149,30 @@ internal static class SelfTest
 			var aliased = new[] { a.WithAliases(new[] { "LA" }), b.WithAliases(new[] { "LB" }) };
 			const string marshal = "using System.Runtime.InteropServices; static class P { [DllImport(\"x\")] static extern void F([MarshalAs(UnmanagedType.{0})] bool b); }";
 			const string pinvoke = "using System.Runtime.InteropServices; static class P { [DllImport(\"x\", CharSet = CharSet.{0})] static extern void F(string s); }";
-			var cases = new (string Name, string Before, string After, MetadataReference[] BeforeRefs, MetadataReference[] AfterRefs, bool Allowed)[]
+			var none = Array.Empty<MetadataReference>();
+			const string captured = "using System; class L { Func<int> M() { int {0} = 1; return () => {0} + {1}; } }";
+			const string hoisted = "using System.Collections.Generic; class L { IEnumerable<int> M() { int {0} = 1; yield return {0}; yield return {0}; } }";
+			var cases = new (string Name, string Before, string After, MetadataReference[] BeforeRefs, MetadataReference[] AfterRefs, bool Allowed, bool LocalNames)[]
 			{
-				("same source built twice", client, client, new[] { a }, new[] { a }, true),
-				("call moved to the same type in another assembly", client, client, new[] { a }, new[] { b }, false),
+				("same source built twice", client, client, new[] { a }, new[] { a }, true, false),
+				("call moved to the same type in another assembly", client, client, new[] { a }, new[] { b }, false, false),
+				("a renamed local", "class L { int M() { int num = 1; return num + 1; } }", "class L { int M() { int count = 1; return count + 1; } }", none, none, true, false),
+				("a renamed captured local, names compared", captured.Replace("{0}", "num").Replace("{1}", "1"), captured.Replace("{0}", "count").Replace("{1}", "1"), none, none, false, false),
+				("a renamed captured local, local names ignored", captured.Replace("{0}", "num").Replace("{1}", "1"), captured.Replace("{0}", "count").Replace("{1}", "1"), none, none, true, true),
+				("a renamed captured local with another change, local names ignored", captured.Replace("{0}", "num").Replace("{1}", "1"), captured.Replace("{0}", "count").Replace("{1}", "2"), none, none, false, true),
+				("a renamed iterator local, names compared", hoisted.Replace("{0}", "num"), hoisted.Replace("{0}", "count"), none, none, false, false),
+				("a renamed iterator local, local names ignored", hoisted.Replace("{0}", "num"), hoisted.Replace("{0}", "count"), none, none, true, true),
 				// Both assemblies are referenced in the same order (W uses A first),
 				// so only the call operands in X and Y differ.
 				("calls swapped between identical types in two assemblies", swapped.Replace("{0}", "LA").Replace("{1}", "LB"),
-					swapped.Replace("{0}", "LB").Replace("{1}", "LA"), aliased, aliased, false),
-				("MarshalAs I1 became Bool", marshal.Replace("{0}", "I1"), marshal.Replace("{0}", "Bool"), Array.Empty<MetadataReference>(), Array.Empty<MetadataReference>(), false),
-				("P/Invoke CharSet changed", pinvoke.Replace("{0}", "Ansi"), pinvoke.Replace("{0}", "Unicode"), Array.Empty<MetadataReference>(), Array.Empty<MetadataReference>(), false),
-				("string constant changed", "class S { string s = \"a b\"; }", "class S { string s = \"a  b\"; }", Array.Empty<MetadataReference>(), Array.Empty<MetadataReference>(), false),
+					swapped.Replace("{0}", "LB").Replace("{1}", "LA"), aliased, aliased, false, false),
+				("MarshalAs I1 became Bool", marshal.Replace("{0}", "I1"), marshal.Replace("{0}", "Bool"), none, none, false, false),
+				("P/Invoke CharSet changed", pinvoke.Replace("{0}", "Ansi"), pinvoke.Replace("{0}", "Unicode"), none, none, false, false),
+				("string constant changed", "class S { string s = \"a b\"; }", "class S { string s = \"a  b\"; }", none, none, false, false),
 			};
 			var failures = 0;
 			var index = 0;
-			foreach (var (name, before, after, beforeRefs, afterRefs, allowed) in cases)
+			foreach (var (name, before, after, beforeRefs, afterRefs, allowed, localNames) in cases)
 			{
 				var folder = Path.Combine(directory, (index++).ToString());
 				Directory.CreateDirectory(Path.Combine(folder, "base"));
@@ -158,8 +180,8 @@ internal static class SelfTest
 				Compile(Path.Combine(folder, "base"), "Client", before, runtime.Concat(beforeRefs).ToList());
 				Compile(Path.Combine(folder, "head"), "Client", after, runtime.Concat(afterRefs).ToList());
 				var difference = IlProof.FirstDifference(
-					IlProof.Dump(Path.Combine(folder, "base", "Client.dll"), search),
-					IlProof.Dump(Path.Combine(folder, "head", "Client.dll"), search));
+					IlProof.Dump(Path.Combine(folder, "base", "Client.dll"), search, localNames),
+					IlProof.Dump(Path.Combine(folder, "head", "Client.dll"), search, localNames));
 				var ok = allowed ? difference == null : difference != null;
 				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il: {name}: {(difference?.Replace("\n", " ") ?? "identical")}");
 				failures += ok ? 0 : 1;

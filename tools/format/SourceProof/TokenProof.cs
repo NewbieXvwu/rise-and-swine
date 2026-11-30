@@ -1,4 +1,5 @@
 using System.Text;
+using FormatShared;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -25,7 +26,8 @@ namespace SourceProof;
 // qualifier go; comments between them stay. --allow-delegate-assignment lets
 // `x = (T)Delegate.Combine(x, h);` become `x += h;` (Remove: `-=`) where both x
 // are the same text and only whitespace lies between the replaced tokens.
-// Nothing else may change.
+// --allow-local-renames MAPPING lets an identifier change from a mapped local's
+// old name to its new name inside the mapped member. Nothing else may change.
 //
 // Files are parsed with the defines the formatter used: those of the response
 // file (--rsp) that compiles them, or --define. Code that is active for the
@@ -44,6 +46,7 @@ internal static class TokenProof
 	private sealed record DelegateAssignment(string Operator, SyntaxKind OperatorKind, int[] TokenStarts, int CloseStart);
 
 	public const string CombineRewrite = "Delegate.Combine → +=";
+	public const string LocalRename = "renamed local identifiers";
 	public const string RemoveRewrite = "Delegate.Remove → -=";
 
 	// The qualifiers that could be dropped, by the start of their first token.
@@ -69,7 +72,8 @@ internal static class TokenProof
 		return byFile;
 	}
 
-	public static int Run(string baseRoot, string headRoot, List<string> files, string[] symbols, List<string> rsps, ISet<string> prefixes, bool allowDelegates)
+	public static int Run(string baseRoot, string headRoot, List<string> files, string[] symbols, List<string> rsps, ISet<string> prefixes, bool allowDelegates,
+		List<Rename>? renames)
 	{
 		var fallback = Options(symbols);
 		var byFile = OptionsByFile(rsps);
@@ -89,7 +93,7 @@ internal static class TokenProof
 				options = fallback;
 				fallbacks++;
 			}
-			var problem = Compare(before, after, options, stats, prefixes, allowDelegates);
+			var problem = Compare(before, after, options, stats, prefixes, allowDelegates, renames?.Where(r => r.File == file).ToList());
 			if (problem != null)
 			{
 				failures++;
@@ -98,13 +102,14 @@ internal static class TokenProof
 		}
 		var allowed = "whitespace"
 			+ (prefixes.Count == 0 ? "" : ", dropped " + string.Join(", ", prefixes.Order().Select(p => $"`{p}`")))
-			+ (allowDelegates ? ", delegate operators" : "");
+			+ (allowDelegates ? ", delegate operators" : "")
+			+ (renames != null ? ", mapped local renames" : "");
 		Console.WriteLine($"{stats.Files} files, {stats.Changed} changed, {failures} with a difference other than {allowed}.");
 		Console.WriteLine($"Changed files: {stats.Tokens} tokens, {stats.Directives} directives, "
 			+ $"{stats.DisabledRegions} inactive regions, {stats.Comments} comments compared"
 			+ (rsps.Count > 0 ? $"; {fallbacks} changed files in no response file used --define." : "."));
 		foreach (var (prefix, count) in stats.Removed)
-			Console.WriteLine(prefix is CombineRewrite or RemoveRewrite ? $"{prefix}: {count}." : $"Removed `{prefix}` qualifiers: {count}.");
+			Console.WriteLine(prefix is CombineRewrite or RemoveRewrite or LocalRename ? $"{prefix}: {count}." : $"Removed `{prefix}` qualifiers: {count}.");
 		return failures == 0 ? 0 : 1;
 	}
 
@@ -133,15 +138,19 @@ internal static class TokenProof
 	// runs on the base without their tokens.
 	// With allowDelegates, `x = (T)Delegate.Combine(x, h);` may become `x += h;`
 	// (Remove: `-=`) where x is the same text on both sides.
-	public static string? Compare(byte[] before, byte[] after, CSharpParseOptions options, Stats stats, ISet<string>? prefixes = null, bool allowDelegates = false)
+	// With renames, an identifier may change from a mapped local's old name to
+	// its new one inside the mapped member (MemberKey); that the identifier is
+	// that local is for the IL comparison to show.
+	public static string? Compare(byte[] before, byte[] after, CSharpParseOptions options, Stats stats, ISet<string>? prefixes = null, bool allowDelegates = false,
+		IReadOnlyList<Rename>? renames = null)
 	{
 		var problem = CompareBytes(before, after);
 		if (problem != null)
 			return problem;
 		var (a, b) = (Decode(before), Decode(after));
-		if ((prefixes == null || prefixes.Count == 0) && !allowDelegates)
-			return CompareLines(a, b) ?? CompareTokens(a, b, options, stats, null, false, out _);
-		problem = CompareTokens(a, b, options, stats, prefixes == null ? null : prefixes.Contains, allowDelegates, out var removals);
+		if ((prefixes == null || prefixes.Count == 0) && !allowDelegates && renames == null)
+			return CompareLines(a, b) ?? CompareTokens(a, b, options, stats, null, false, null, out _);
+		problem = CompareTokens(a, b, options, stats, prefixes == null ? null : prefixes.Contains, allowDelegates, renames, out var removals);
 		if (problem != null)
 			return problem;
 		foreach (var removal in removals.Where(r => r.Prefix.Length > 0))
@@ -153,7 +162,7 @@ internal static class TokenProof
 	// other difference.
 	public static List<Removal>? FindRemovals(string before, string after, CSharpParseOptions options, out string? problem)
 	{
-		problem = CompareTokens(before, after, options, new Stats(), _ => true, false, out var removals);
+		problem = CompareTokens(before, after, options, new Stats(), _ => true, false, null, out var removals);
 		return problem == null ? removals : null;
 	}
 
@@ -245,11 +254,12 @@ internal static class TokenProof
 
 	// `allow` is null when nothing may be dropped; otherwise it says which
 	// qualifiers may be, and `removals` collects them.
-	private static string? CompareTokens(string before, string after, CSharpParseOptions options, Stats stats, Func<string, bool>? allow, bool allowDelegates, out List<Removal> removals)
+	private static string? CompareTokens(string before, string after, CSharpParseOptions options, Stats stats, Func<string, bool>? allow, bool allowDelegates,
+		IReadOnlyList<Rename>? renames, out List<Removal> removals)
 	{
 		removals = new List<Removal>();
-		var (a, qualifiers, delegates) = Items(before, options, stats);
-		var (b, _, _) = Items(after, options, null);
+		var (a, qualifiers, delegates, root) = Items(before, options, stats);
+		var (b, _, _, _) = Items(after, options, null);
 		var closes = new HashSet<int>();
 		var i = 0;
 		var j = 0;
@@ -279,6 +289,16 @@ internal static class TokenProof
 				a.RemoveRange(i + 1, site.TokenStarts.Length - 1);
 				a[i] = a[i] with { Kind = site.OperatorKind.ToString(), Text = site.Operator };
 				closes.Add(site.CloseStart);
+				continue;
+			}
+			if (renames != null && a[i].IsToken && b[j].IsToken && a[i].Kind == nameof(SyntaxKind.IdentifierToken) && b[j].Kind == a[i].Kind
+				&& renames.Any(r => r.Old == a[i].Text && r.New == b[j].Text)
+				&& MemberKey.Of(root.FindToken(a[i].Span.Start).Parent!) is { } member
+				&& renames.Any(r => r.Old == a[i].Text && r.New == b[j].Text && r.Member == member))
+			{
+				removals.Add(new Removal(LocalRename, new[] { a[i].Span }, a[i].Line, b[j].Text));
+				i++;
+				j++;
 				continue;
 			}
 			var dropped = allow == null ? null : Dropped(a, i, b[j], qualifiers);
@@ -415,7 +435,7 @@ internal static class TokenProof
 	private static string Show(string text) =>
 		"\"" + (text.Length > 60 ? text[..60] + "…" : text).Replace("\r", "\\r").Replace("\n", "\\n").Replace("\t", "\\t") + "\"";
 
-	private static (List<Item> Items, Dictionary<int, List<Qualifier>> Qualifiers, Dictionary<int, DelegateAssignment> Delegates) Items(string text, CSharpParseOptions options, Stats? stats)
+	private static (List<Item> Items, Dictionary<int, List<Qualifier>> Qualifiers, Dictionary<int, DelegateAssignment> Delegates, SyntaxNode Root) Items(string text, CSharpParseOptions options, Stats? stats)
 	{
 		var root = CSharpSyntaxTree.ParseText(text, options).GetRoot();
 		var items = new List<Item>();
@@ -427,7 +447,7 @@ internal static class TokenProof
 			items.Add(new Item(token.Kind().ToString(), token.Text, Line(token.GetLocation()), token.Span, true));
 			AddTrivia(token.TrailingTrivia, items, stats);
 		}
-		return (items, Qualifiers(root), DelegateAssignments(root));
+		return (items, Qualifiers(root), DelegateAssignments(root), root);
 	}
 
 	private static void AddTrivia(SyntaxTriviaList list, List<Item> items, Stats? stats)

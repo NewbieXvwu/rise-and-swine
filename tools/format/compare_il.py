@@ -232,6 +232,8 @@ def main():
     parser.add_argument("--unity-project", required=True)
     parser.add_argument("--dag", default="200b0aE", help="Bee DAG to rebuild (default: 200b0aE, the Editor)")
     parser.add_argument("--player-dag", help="macOS player DAG whose defines the IL2CPP player configurations edit")
+    parser.add_argument("--local-names", action="store_true",
+                        help="ignore the names of compiler-generated fields made for hoisted and captured locals (H2)")
     parser.add_argument("--base", required=True)
     parser.add_argument("--head", required=True)
     parser.add_argument("--work", required=True, help="scratch folder outside the repository")
@@ -265,6 +267,7 @@ def main():
                     search += [folder]
         result = subprocess.run(
             [dotnet, PROOF_DLL, "il", *[a for f in search for a in ("--search", f)],
+             *(["--local-names"] if args.local_names else []),
              "--base", os.path.join(work, "base", configuration, name + ".dll"),
              "--head", os.path.join(work, "head", configuration, name + ".dll"),
              "--dump", os.path.join(work, "dump", configuration)],

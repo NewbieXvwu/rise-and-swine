@@ -1,8 +1,8 @@
 # Formatter passes
 
-Tools for the Phase H mechanical rewrites (`docs/plans/phase-h.md`, H1): run
-one `dotnet format` pass over the first-party C# and prove it changed only
-what it was allowed to. Each pass lands as its own commit, recorded in
+Tools for the Phase H mechanical rewrites (`docs/plans/phase-h.md`, H1 and
+H2): run one pass over the first-party C# and prove it changed only what it
+was allowed to. Each pass lands as its own commit, recorded in
 `.git-blame-ignore-revs` by a follow-up commit.
 
 | File | What it does |
@@ -11,6 +11,8 @@ what it was allowed to. Each pass lands as its own commit, recorded in
 | `run_format.py` | Builds a temporary SDK project per Unity assembly from the Bee compiler response files and runs `dotnet format` on it with `--include` set to the first-party files. |
 | `SourceProof/` | `tokens`: compares two checkouts token by token. `il`: compares two builds of an assembly. `generated`, `symbols`: helpers for the scripts. `self-test`: runs both proofs on cases they must accept or reject (CI runs it). |
 | `DelegateRewrite/` | The H1.4 rewrite: `x = (T)Delegate.Combine(x, h);` → `x += h;` (Remove: `-=`) where the semantic model shows the IL is the same; lists every site it leaves and why. `--self-test` (CI runs it). |
+| `RenameLocals/` | H2: renames local variables from a mapping file with the semantic model, refusing anything unsafe; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming locals (H2)". |
+| `renames/` | The H2 mapping files, one per slice, kept as the input of each rename commit. |
 | `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly. |
 
 The formatter settings live in `/.editorconfig`. Its sections with
@@ -131,3 +133,105 @@ shows that each proof accepts what a whitespace pass may do and catches, among
 others, whitespace inside strings, directives, documentation comments and
 inactive branches, a call moved to an identically named type in another
 assembly, and changed marshalling.
+
+## Renaming locals (H2)
+
+H2 renames decompiler locals (`num`, `flag`, `gameObject2`, …) one subsystem
+slice at a time (`docs/plans/phase-h.md`, H2 row). A slice is one PR, at most
+about 1,500 changed lines, and only renames locals: parameters, fields,
+members and labels come later. The integration worktree must have compiled the
+revision you start from (the tools stop if its response files list other
+files; ask for it to be parked at `main`).
+
+### 1. Write the mapping
+
+```sh
+INT=~/rise-and-swine-int
+RSPS=$(for f in $INT/Library/Bee/artifacts/200b0aE.dag/*.rsp; do
+    case $f in *.mvfrm.rsp) ;; *) echo --rsp "$f";; esac; done)
+dotnet build tools/format/RenameLocals/RenameLocals.csproj -c Release
+RL="dotnet tools/format/RenameLocals/bin/Release/net8.0/RenameLocals.dll"
+$RL list --root . --unity-project $INT $RSPS \
+    Assets/Scripts/Assembly-CSharp/AudioManager.cs ... > /tmp/locals.json
+```
+
+`list` prints every local of the files in the mapping format, with `"new"`
+empty. Copy the ones worth renaming into `tools/format/renames/<slice>.json`,
+fill in `"new"` and delete the rest:
+
+```json
+[
+  { "file": "Assets/Scripts/Assembly-CSharp/AudioManager.cs",
+    "member": "AudioManager.SpawnOneShotEffect(AudioSource[],Vector3)",
+    "old": "num", "new": "index", "line": 62 }
+]
+```
+
+- `member` is the member the local is declared in, written the way `list`
+  writes it: `Type.Method(parameter types as written)`, `Type..ctor(...)`,
+  `Type.Property.get`, `Type.field` for an initializer; nested types and the
+  namespace are part of it. Locals in lambdas and local functions belong to
+  the member around them.
+- `line` is the line of the declaration. Keep it from `list`: it is required
+  when the member has two locals with the same old name (in separate blocks)
+  and harmless otherwise.
+- Names are camelCase and say what the value is (`index`, `nearestDistance`,
+  `musicSource`), not its type when a better word exists. Don't reuse the
+  name of a field, property or method of the class (the tool refuses names
+  that shadow).
+
+### 2. Apply it
+
+```sh
+$RL apply --root . --unity-project $INT $RSPS --mapping tools/format/renames/<slice>.json          # check
+$RL apply --root . --unity-project $INT $RSPS --mapping tools/format/renames/<slice>.json --write  # edit
+```
+
+`apply` writes nothing unless every rename passes. It renames only identifier
+tokens bound to the local, never comments, strings or inactive `#if` code, and
+refuses, with the reason:
+
+- a new name that is a keyword, not camelCase, or already visible where the
+  local is declared or used (another local, a parameter, a field, property,
+  method or type): it would collide or shadow;
+- a local whose spelling is observable: `new { local }` (an inferred
+  anonymous-type member), `(local, …)` (an inferred tuple element name),
+  `nameof(local)`, or an argument captured by `[CallerArgumentExpression]`;
+- a member where the old or new name appears in an inactive `#if` branch
+  (rename those by hand with the branch active, in a separate commit);
+- any result that does not compile, or in which any identifier of the file
+  binds to a different symbol than before.
+
+Fix the mapping (another name, or drop the entry) and run it again.
+
+### 3. Commit, prove, record
+
+Three commits, as in H1: the mapping file (and nothing else), the tool output
+(`--write`, nothing else), then the output commit's hash in
+`.git-blame-ignore-revs`. Prove the output commit against its parent:
+
+```sh
+$TOKENS --allow-local-renames tools/format/renames/<slice>.json
+python3 -I tools/format/compare_il.py --unity-project $INT \
+    --player-dag 200000P --local-names --base <parent> --head <output> --work /tmp/format-il
+```
+
+The token proof accepts an identifier changing only from a mapped old name to
+its new name, inside the mapped member; comments, strings, everything else
+must be identical. The IL must be identical in all 18 assemblies. Local names
+are not in the IL at all, with one exception that `--local-names` handles:
+the compiler names fields after locals it hoists into an iterator or async
+state machine (`<num>5__2`) and after locals a lambda captures (a display
+class field `num`). `--local-names` compares those fields by position instead
+of name, and only those; everything about them (order, types, every use) must
+still match.
+
+### What the reviewer checks
+
+- The mapping is the only hand-written input, and every name in it reads
+  well in its code: right meaning, camelCase, no type names where a role word
+  exists, consistent within the file.
+- The output commit is exactly what `apply --write` produces from the mapping
+  (rerun it on the parent and compare), and the PR body shows `apply` with no
+  refusals, the token proof and the IL comparison.
+- Nothing outside locals changed: no parameters, fields or members.

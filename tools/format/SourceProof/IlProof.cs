@@ -16,10 +16,10 @@ namespace SourceProof;
 // not read, so build identity and source paths do not count as differences.
 internal static class IlProof
 {
-	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search)
+	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, bool localNames = false)
 	{
-		var a = Dump(basePath, search);
-		var b = Dump(headPath, search);
+		var a = Dump(basePath, search, localNames);
+		var b = Dump(headPath, search, localNames);
 		if (dumpDir != null)
 		{
 			Directory.CreateDirectory(dumpDir);
@@ -50,13 +50,63 @@ internal static class IlProof
 		return a.Count == b.Count ? null : $"dump length changed from {a.Count} to {b.Count} lines";
 	}
 
-	public static List<string> Dump(string path, List<string> search)
+	// Set while a module is dumped with localNames: the compiler-generated
+	// fields that carry a local variable's name, and the name they get instead.
+	[ThreadStatic]
+	private static Dictionary<(string Type, string Field), string>? s_localFields;
+
+	// With localNames, the fields the compiler names after locals are compared
+	// without those names: locals hoisted into an iterator or async state
+	// machine (`<name>5__2`) and locals captured by a lambda (a display-class
+	// field named like the local). Renaming a local changes those names and
+	// nothing else; every other name, and the fields' order, types and uses,
+	// still has to match.
+	public static List<string> Dump(string path, List<string> search, bool localNames = false)
 	{
 		using var resolver = new DefaultAssemblyResolver();
 		foreach (var directory in search)
 			resolver.AddSearchDirectory(directory);
 		var parameters = new ReaderParameters { ReadSymbols = false, ReadingMode = ReadingMode.Immediate, AssemblyResolver = resolver };
 		using var assembly = AssemblyDefinition.ReadAssembly(path, parameters);
+		s_localFields = localNames ? LocalFields(assembly.MainModule) : null;
+		try
+		{
+			return DumpModule(assembly);
+		}
+		finally
+		{
+			s_localFields = null;
+		}
+	}
+
+	private static Dictionary<(string Type, string Field), string> LocalFields(ModuleDefinition module)
+	{
+		var map = new Dictionary<(string, string), string>();
+		foreach (var type in module.GetTypes())
+		{
+			if (!type.Name.StartsWith('<')
+				|| !type.CustomAttributes.Any(a => a.AttributeType.FullName == "System.Runtime.CompilerServices.CompilerGeneratedAttribute"))
+				continue;
+			var captured = 0;
+			foreach (var field in type.Fields)
+			{
+				if (field.Name.StartsWith("<>", StringComparison.Ordinal))
+					continue;
+				var hoisted = field.Name.IndexOf(">5__", StringComparison.Ordinal);
+				if (field.Name.StartsWith('<') && hoisted > 0)
+					map[(type.FullName, field.Name)] = "<local>" + field.Name[(hoisted + 1)..];
+				else if (!field.Name.StartsWith('<'))
+					map[(type.FullName, field.Name)] = $"<captured#{captured++}>";
+			}
+		}
+		return map;
+	}
+
+	private static string FieldName(TypeReference declaringType, string name) =>
+		s_localFields != null && s_localFields.TryGetValue((declaringType.GetElementType().FullName, name), out var normalized) ? normalized : name;
+
+	private static List<string> DumpModule(AssemblyDefinition assembly)
+	{
 		var lines = new List<string>();
 		var module = assembly.MainModule;
 		lines.Add($"assembly {assembly.FullName} {assembly.Name.Attributes} {assembly.Name.HashAlgorithm}");
@@ -103,7 +153,7 @@ internal static class IlProof
 			var data = field.InitialValue is { Length: > 0 } initial ? " data=" + Convert.ToHexString(initial) : "";
 			var offset = field.HasLayoutInfo ? $" offset={field.Offset}" : "";
 			var rva = field.RVA != 0 ? " rva" : "";
-			lines.Add($"  field {field.Attributes} {Name(field.FieldType)} {field.Name}{constant}{data}{offset}{rva}{Marshal(field)}");
+			lines.Add($"  field {field.Attributes} {Name(field.FieldType)} {FieldName(type, field.Name)}{constant}{data}{offset}{rva}{Marshal(field)}");
 			AddAttributes(lines, "    ", field);
 		}
 		foreach (var property in type.Properties)
@@ -220,7 +270,7 @@ internal static class IlProof
 	}
 
 	private static string Name(FieldReference field) =>
-		$"{Name(field.FieldType)} {Name(field.DeclaringType)}::{field.Name}";
+		$"{Name(field.FieldType)} {Name(field.DeclaringType)}::{FieldName(field.DeclaringType, field.Name)}";
 
 	private static string Marshal(IMarshalInfoProvider provider)
 	{
