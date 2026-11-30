@@ -12,22 +12,28 @@ Status: implemented
 
 - **C# 能写死的就不用字符串**：`SetMethod` 的方法名一律写 `nameof(...)`（目标不是 `this` 时写成 `nameof(类型.方法)`）；`InactiveButton` 改走 `internal Button.SetAnimate`。`tools/namecheck/MethodCallerCodeChecks.cs` 要求名字是 `nameof` 或常量，并按 `Type.GetMethod(name)` 的规则核对：目标类型（从第一个参数的声明类型读出，读不出时用 `nameof` 的限定类型）上必须恰有一个同名公有方法。
 - **存档格式进快照**：`expected/part-types.txt` 记录 `BasePart.PartType` 的"名字 = 数值"，契约 XML 存的是数值；`wpf-names.txt` 补上 `[XmlAttribute]` 的名字，以及 `XmlSerializer` 对没有命名特性的公有成员默认使用的名字（`ContraptionDatasetList` 来自公有属性，而 `[XmlArray]` 所在的受保护字段 `XmlSerializer` 根本不读）。`gameprogress.txt`/`usersettings.txt` 的键写成模式：字面量原样，看不出的值写 `{}`，枚举值写 `{类型}`，跟踪常量、拼接、`string.Format`、插值和局部变量的赋值；用到的枚举成员名也进快照，所以改一个 `PartType` 成员名会让 `part_{BasePart.PartType}` 这一族键的检查失败。
-- **资产里的名字用 Unity 自己的 API 查**（`Assets/Tests/NameGuards/`，EditMode）：每个播放剪辑的 `Animation`/`Animator` 上，事件函数必须有签名兼容的接收方法（`AnimationUtility.GetAnimationEvents`），每条曲线必须能绑定（`AnimationUtility.GetFloatValue` / `GetObjectReferenceValue`）；每个预制体、场景和 ScriptableObject 引用的脚本必须有类（`MonoScript.GetClass()`、`GameObjectUtility.GetMonoBehavioursWithMissingScriptCount`）。今天就绑定不上的 6 条曲线列在测试的 `KnownUnresolved` 里并写明原因，条目过时也失败；Unity 3 时代直接动画 `Material`（class ID 21）的曲线按规则跳过，因为 Unity 不能把曲线绑到材质上。审计里那 75 个不在 `Assets/Scripts` 的脚本引用全是 URP/SRP core 包的脚本，没有丢失脚本。
-- **查找失败要出声**：`ObjectDeserializer` 找不到组件类型时 `Debug.LogError`（namecheck 本来就会因 `(component)` 失败，`known-unresolved.txt` 里没有这类条目）。`MethodCaller.Call()` 在方法解析不了时先 `Debug.LogError` 写出组件和方法名，再照旧抛出原来的 `NullReferenceException`。`PrepareCall` 本身保持安静：`Button.Awake` 对每个按钮都调用它，而 `InGameFlightMenu` 的三个编辑器按钮和 `InGameMechanicGiftScreen` 的礼物盒是已知的坏数据（`known-methodcallers.txt`），这两个菜单在每个关卡开始时都以激活状态实例化，在这里报错会让每个关卡都报错。
-- 只在动画数据里出现名字的方法和字段（`StarLevelTransition.LoadLevel`、`CrossPromotionOverlay.DismissDialog`、`AnimateColor.color`、`ScreenPlacement.relativePosition`）带注释，阶段 H 改名时能看到。
+- **资产里的名字用 Unity 自己的 API 查**（`Assets/Tests/NameGuards/`，EditMode）：每个播放剪辑的 `Animation`/`Animator` 上，事件函数必须有签名兼容的接收方法（`AnimationUtility.GetAnimationEvents`）；每条曲线必须至少在一个播放它的对象上能绑定（`AnimationUtility.GetFloatValue` / `GetObjectReferenceValue`）。只要求"至少一个"，是因为同一个剪辑会被层级不同的对象共用：`GearAnimation` 在 `MainMenu` 里转子物体 `Gear`，在 `InGameBuildMenu` 里挂在 `Gear` 自己身上，那条曲线在后者里不生效、在前者里生效，不是死数据。每个预制体、场景和 ScriptableObject 引用的脚本必须有类（`MonoScript.GetClass()`、`GameObjectUtility.GetMonoBehavioursWithMissingScriptCount`）。审计里那 75 个不在 `Assets/Scripts` 的脚本引用全是 URP/SRP core 包的脚本，没有丢失脚本。测试不设已知例外清单。
+- **两类曲线按"它是什么"处理，不按失败名单**：`Transform.m_LocalEulerAnglesHint` 是 Unity 写在旋转曲线旁、只存在于 Editor 的提示属性，播放器里没有这个属性，Unity 保存剪辑时还会重新写出它，所以旁边有旋转曲线时跳过；Unity 3 时代直接动画 `Material`（class ID 21）的曲线 `GetFloatValue` 解析不了，但旧版 `Animation` 会把它应用到该路径渲染器的材质上（在 Unity 里采样 `GoalVanishing` 确认目标旗的 alpha 会变化），所以改为检查该路径有渲染器、材质有这个属性。
+- **从不生效的数据直接删除**（项目所有者的决定：废弃的东西趁早删，不登记成例外）：`ToolBoxButtonSlide` 里指向已不存在的 `MoreBundles` 的曲线、`SandboxStarCounterCompleted` 里绑到 `ScreenPlacement.relativePosition` 却找不到组件的 4 条曲线（唯一使用者 `InGameFlightMenu` 的这些子物体上没有 `ScreenPlacement`），都用 `AnimationUtility.SetEditorCurve(clip, binding, null)` 由 Unity 改写剪辑；删除前后剪辑长度不变（Unity 同时写出了 Editor 用的 `m_EditorCurves`）。`InGameFlightMenu` 的 `EditorButtons`（三个开发用按钮）被 `InGameFlightMenu.OnEnable` 无条件隐藏，`InGameMechanicGiftScreen` 的礼物界面因广告纹理从未赋值会在打开当帧关闭，这四个按钮玩家都点不到；清空它们指向不存在方法的 `MethodCaller` 映射，`known-methodcallers.txt` 因此少了 4 条。按钮物体本身不删：删掉 `EditorButtons` 后严格物理回放（`PhysicsReplayTests.Strict`）的哈希大面积变化，很可能因为这些按钮的 `BoxCollider` 在实例化到隐藏之间进过物理场景；只清空映射时回放不变。
+- **查找失败要出声**：`ObjectDeserializer` 找不到组件类型时 `Debug.LogError`（namecheck 本来就会因 `(component)` 失败，`known-unresolved.txt` 里没有这类条目）。`MethodCaller.PrepareCall` 在组件存在但没有该公有方法时报错（`Button.Awake` 会调用它，所以坏数据在实例化时就出声）；组件不存在时它保持安静，因为脚本可能稍后再加组件，此时由 `Call()` 在照旧抛出 `NullReferenceException` 前报错。
+- 只在动画数据里出现名字的方法和字段（`StarLevelTransition.LoadLevel`、`CrossPromotionOverlay.DismissDialog`、`AnimateColor.color`）带注释，阶段 H 改名时能看到。
 
 ## Alternatives considered
 
-- **在 `PrepareCall` 里报错** — 任务原本这样要求，失败时最早出声，冒烟测试还能顺带抓到主菜单和关卡里坏掉的按钮；但上述四个已知坏按钮每个关卡都会报错，冒烟测试（要求零错误）会一直失败，而修这些预制体数据属于名字即数据清单，要另开任务批准。改在 `Call()` 里报，只在真正调用失败时出声；坏数据清理后可以挪回 `PrepareCall`。
+- **只在 `Call()` 里报错** — 第一版这样做：`InGameFlightMenu` 的三个开发按钮和礼物盒在每个关卡开始时都会触发 `PrepareCall`，冒烟测试要求零错误；但这样坏数据要等玩家按下才出声。确认这四个按钮玩家点不到、清空了它们的映射之后，报错就放回 `PrepareCall`。
+- **删除点不到的按钮物体** — 最干净；但改变了严格物理回放，违背"手感完全不变"，所以只清空映射。
+- **测试里列已知绑定不上的曲线** — 第一版这样做，能精确到每个预制体；但项目所有者要求死数据直接删、不登记，共享剪辑的情况改用"至少一个对象能绑定"的规则。
+- **删除 `m_LocalEulerAnglesHint` 和材质曲线** — 试过：前者删掉后 Unity 保存时又写回来；后者在 Unity 里采样证实会改材质颜色，是活数据，删了会改变表现。
 - **用 namecheck 读 `.anim` 文本检查曲线和事件** — 不用开 Unity，每个 PR 秒级运行；但要自己复原层级、预制体覆盖和 Animator 控制器里的剪辑，Unity 怎么绑定才是权威，所以用 EditMode 测试。
 - **快照里把整族键展开成每个 `PartType` 成员一行** — 直接看得到每个键；但每族要乘以约 50 个成员，快照膨胀而信息不增加，"模式 + 枚举成员名"等价。
 
 ## Consequences
 
 - **收益**：上述八类改名在 `tools/check.py` 或本机 PR 检查的 EditMode 测试里失败，阶段 H 可以放心改名；快照只增不减。
-- **代价与已知上限**：namecheck 只读语法，表达式类型只认 `this`、局部变量、参数、字段/属性、强转、`as` 和 `GetComponent<T>()`，读不出时要求限定 `nameof`；键模式不跨方法追踪参数（只有 `{}` 的键不进快照）。EditMode 测试会以附加方式打开全部 33 个场景，然后不保存关闭。`KnownUnresolved` 和材质曲线规则是从 YAML 离线分析得出的，首次在 Unity 里运行时可能需要校准。`DraggableButton` 的 `methodToInvoke` 反射不在本次范围内。
+- **代价与已知上限**：namecheck 只读语法，表达式类型只认 `this`、局部变量、参数、字段/属性、强转、`as` 和 `GetComponent<T>()`，读不出时要求限定 `nameof`；键模式不跨方法追踪参数（只有 `{}` 的键不进快照）。EditMode 测试以资产形式读预制体（不实例化，`[ExecuteInEditMode]` 脚本不会运行），并以附加方式打开全部 33 个场景，然后不保存关闭。"至少一个对象能绑定"会漏掉共享剪辑在某一个预制体里路径失效的情况（路径守卫是后续任务）。剩下的 `known-methodcallers.txt` 条目（`NotificationQueryDialog`、`ConnectToFacebookDialog.Login`、`CustomizePartUI.Close`）在对话框实例化时会报错，是否删除要看玩家能否打开它们。`DraggableButton` 的 `methodToInvoke` 反射不在本次范围内。
 
 ## Verification
 
 - `python3 -I tools/check.py` 和 `dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --self-test`（新增 9 个故意破坏：关卡组件类改名、`SetMethod` 用字符串、目标方法改成私有、`nameof` 限定错类、改 XML 属性名、改 `XmlSerializer` 读的公有属性名、插入 `PartType` 成员、改 `LootCrateType` 成员名、改键族前缀）。
-- `Assets/Tests/NameGuards/` 的 `EventCheckFindsMissingAndIncompatibleReceivers`、`CurveCheckFindsRenamedFieldsAndMissingPaths`、`ChecksFindTheBrokenFixture` 用内存对象和 `Fixtures/` 下的坏预制体证明检查会失败。
+- 本地 Unity 6000.7.0b11（批处理 Editor）：EditMode 30 个、PlayMode 12 个（含 `PhysicsReplayTests.Strict`）全部通过，冒烟流程（启动画面 → 主菜单 → 1-1 建造界面）零错误。
+- `Assets/Tests/NameGuards/` 的 `EventCheckFindsMissingAndIncompatibleReceivers`、`CurveCheckFindsRenamedFieldsAndMissingPaths`（含材质曲线）、`ChecksFindTheBrokenFixture` 用内存对象（探针组件放在运行时测试程序集 `Probes/` 里，Editor 程序集的 MonoBehaviour 不能挂到物体上）和 `Fixtures/` 下的坏预制体证明检查会失败；把 `SandboxStarCounterCompleted` 恢复成删除前的版本，`AnimationCurvesResolve` 会列出那 4 条曲线。
