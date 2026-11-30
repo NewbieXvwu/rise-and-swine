@@ -104,7 +104,7 @@ snapshot:
 | `expected/gameprogress.txt` | `GameProgress` get/set/has/delete keys, as key patterns (see below), and the members of every enum a key is built from |
 | `expected/usersettings.txt` | `UserSettings` (`Settings.xml`) keys, as key patterns |
 | `expected/xml-names.txt` | `Settings.xml` and `Achievements.xml` element/attribute names |
-| `expected/wpf-names.txt` | `WPFPrefs` path/format names and `XmlSerializer` names for contraptions and ghosts: names in `[XmlRoot]`/`[XmlElement]`/`[XmlAttribute]`/`[XmlArray]`/`[XmlArrayItem]`, and the default names of public members without one (the member name, and a list's element type name) |
+| `expected/wpf-names.txt` | `WPFPrefs` path/format names, and the XML shape `XmlSerializer` gives each `new XmlSerializer(typeof(T))` type as element paths with `@` before an attribute (`ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType`). XmlSerializer's rules are mirrored: public members only, `[XmlIgnore]`, the names in `[XmlRoot]`/`[XmlElement]`/`[XmlAttribute]`/`[XmlArray]`/`[XmlArrayItem]`, otherwise the member name, and list items named after their type. Dropping `[XmlAttribute]` turns `@partType` into `/partType` and fails |
 | `expected/event-enums.txt` | `EventProperty.EventType` (`event`) and `UIEvent.Type` (`ui-event`) members as `Name = number`, because prefabs store the numbers (see 4) |
 | `expected/part-types.txt` | `BasePart.PartType` members as `Name = number`, because contraption XML stores `partType` as the number |
 
@@ -121,7 +121,9 @@ is in the snapshot.
 
 Save keys (`gameprogress`, `usersettings`) are collected as patterns. The first
 argument is followed through constants, `+`, `string.Format`, interpolated
-strings, and the initializer and assignments of a local. Literal text is kept,
+strings, the initializer and assignments of a local or of a non-serialized
+field of the same class, and the return values of a game method that builds the
+key (`LootCrateSlot.GetSlotIdentifier(index)` is `LootCrateSlot_{}`). Literal text is kept,
 a value the checker cannot know (a level name, an index, a parameter) becomes
 `{}`, and an enum value becomes `{Type}`, because its `ToString()` is the member
 name. So `levelName + "_part_" + part.ToString()` is
@@ -181,7 +183,9 @@ type of the first argument when the syntax shows it (`this`, a local,
 parameter, field or property, a cast, `as`, `GetComponent<T>()`); otherwise
 the `nameof` must be qualified, `nameof(Type.Method)`, and that type is used.
 When both are known, the qualifier must be the target type or one of its base
-classes. The class that owns `SetMethod` is found by its
+classes. `SetParameter(s)` writes one method parameter per value, so the method
+must take at least as many parameters as `SetMethod` passes (one value, or the
+elements of an `object[]` written in place). The class that owns `SetMethod` is found by its
 `SetMethod(Component, string)` signature, not by name; its own overloads are
 not checked. At run time `MethodCaller.PrepareCall` logs an error when the
 component has no such public method, and `Call()` logs one when the component
@@ -249,11 +253,13 @@ the expected problem:
 17. queries `Physics` inside `#if UNITY_EDITOR && !UNITY_IOS`;
 18. renames the `TimeChallenge` class, a component the level data names;
 19. writes a `SetMethod` name as a string, makes a `SetMethod` target private,
-    and qualifies a `nameof` with a class the target is not;
-20. renames a contraption `[XmlAttribute]`, and the public
+    qualifies a `nameof` with a class the target is not, and passes more
+    parameters than the method takes;
+20. renames a contraption `[XmlAttribute]`, drops one, and renames the public
     `ContraptionDatasetList` property `XmlSerializer` writes;
 21. inserts a `BasePart.PartType` member, renames a `LootCrateType` member a
-    save key family uses, and changes the `part_unlocked_` key prefix.
+    save key family uses, changes the `part_unlocked_` key prefix, and changes
+    the key `LootCrateSlot.GetSlotIdentifier` builds.
 
 CI runs it on every pull request.
 

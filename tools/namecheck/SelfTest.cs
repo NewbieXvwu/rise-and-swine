@@ -316,8 +316,16 @@ internal static class SelfTest
 				"rename a contraption XML attribute",
 				() => Replace(contraption, "[XmlAttribute(\"partType\")]", "[XmlAttribute(\"part\")]"),
 				Restorer(contraption),
-				"wpf-names string \"part\" is new",
-				"wpf-names.txt: \"partType\" is listed but no longer used");
+				"wpf-names string \"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@part\" is new",
+				"wpf-names.txt: \"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"drop [XmlAttribute] from a contraption field",
+				() => Replace(contraption, "\t\t[XmlAttribute(\"partType\")]\n", ""),
+				Restorer(contraption),
+				"wpf-names string \"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit/partType\" is new");
 
 			Check(
 				fixture,
@@ -325,7 +333,26 @@ internal static class SelfTest
 				"rename the public list XmlSerializer writes",
 				() => Replace(contraption, "public List<ContraptionDatasetUnit> ContraptionDatasetList", "public List<ContraptionDatasetUnit> Parts"),
 				Restorer(contraption),
-				"wpf-names string \"Parts\" is new");
+				"wpf-names string \"ContraptionDataset/Parts\" is new");
+
+			var customizePart = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/CustomizePartUI.cs");
+			Check(
+				fixture,
+				failures,
+				"pass more SetMethod parameters than the method takes",
+				() => Replace(customizePart, "public void CustomButtonPressed(int partTypeIndex, int partIndex)", "public void CustomButtonPressed(int partTypeIndex)"),
+				Restorer(customizePart),
+				"SetMethod passes 2 parameter(s) to CustomizePartUI.CustomButtonPressed, which takes 1");
+
+			var lootCrateSlot = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/LootCrateSlot.cs");
+			Check(
+				fixture,
+				failures,
+				"change a save key a helper method builds",
+				() => Replace(lootCrateSlot, "string.Format(\"LootCrateSlot_{0}\", index)", "string.Format(\"LootCrateSlot{0}\", index)"),
+				Restorer(lootCrateSlot),
+				"gameprogress string \"LootCrateSlot{}\" is new",
+				"gameprogress.txt: \"LootCrateSlot_{}\" is listed but no longer used");
 
 			var basePart = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/BasePart.cs");
 			Check(
