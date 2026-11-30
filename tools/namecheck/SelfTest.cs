@@ -276,6 +276,38 @@ internal static class SelfTest
 				() => MoveTargetTimeToChallenge(challengeTargetTime, "\t[LevelDataName(\"m_targetTime\")]\n\tpublic new System.Single TargetTime { get; set; }\n"),
 				Restorer(timeChallenge, challenge));
 
+			// Unity's types do not bind here: Image may be UnityEngine.UI.Image
+			// or UnityEngine.UIElements.Image, and reflection hides the base
+			// property only for the same type.
+			Check(
+				fixture,
+				failures,
+				"redeclare a property with an unresolved type the checker cannot compare",
+				() => MoveTargetTimeToChallenge(
+					"\t[LevelDataName(\"m_targetTime\")]\n\tpublic UnityEngine.UI.Image TargetTime { get; set; }\n\n",
+					"\t[LevelDataName(\"m_targetTime\")]\n\tpublic new UnityEngine.UIElements.Image TargetTime { get; set; }\n"),
+				Restorer(timeChallenge, challenge),
+				"cannot tell whether TimeChallenge.TargetTime hides Challenge.TargetTime");
+
+			Check(
+				fixture,
+				failures,
+				"redeclare a property with the same unresolved type written in another scope",
+				() => MoveTargetTimeToChallenge(
+					"\t[LevelDataName(\"m_targetTime\")]\n\tpublic Image TargetTime { get; set; }\n\n",
+					"\t[LevelDataName(\"m_targetTime\")]\n\tpublic new Image TargetTime { get; set; }\n"),
+				Restorer(timeChallenge, challenge),
+				"cannot tell whether TimeChallenge.TargetTime hides Challenge.TargetTime");
+
+			CheckClean(
+				fixture,
+				failures,
+				"redeclare a property with the same unresolved type written from global::",
+				() => MoveTargetTimeToChallenge(
+					"\t[LevelDataName(\"m_targetTime\")]\n\tpublic global::UnityEngine.UI.Image TargetTime { get; set; }\n\n",
+					"\t[LevelDataName(\"m_targetTime\")]\n\tpublic new global::UnityEngine.UI.Image TargetTime { get; set; }\n"),
+				Restorer(timeChallenge, challenge));
+
 			// A base class's private set accessor is not returned when the
 			// property is reflected from a derived class.
 			Check(

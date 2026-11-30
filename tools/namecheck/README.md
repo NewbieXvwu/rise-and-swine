@@ -60,8 +60,12 @@ checked together: its own and those of its base classes that are not
 properties only the most derived declaration: an override, or a redeclaration
 with the same type, hides the base property together with its attributes.
 Types are compared by the symbol Roslyn binds them to (`System.Single` and a
-`using` alias of it are `float`); Unity's types do not bind without its
-assemblies and are compared by name without their namespace. As in Mono's
+`using` alias of it are `float`). Unity's types do not bind without its
+assemblies: two of them count as the same only when written the same way in
+the same scope (the same usings and namespaces) or both from `global::`, and
+when the checker cannot tell whether a redeclaration with an alias hides the
+base property (`UnityEngine.UI.Image` and `UnityEngine.UIElements.Image`, or
+`Image` under different usings) it reports the pair. As in Mono's
 `property_equal`, a redeclaration that shares no accessor kind with the base
 property hides it by name alone. A base property's `private set` is not
 returned on a derived type, so the property is read-only there. An alias

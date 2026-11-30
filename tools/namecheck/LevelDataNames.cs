@@ -150,6 +150,27 @@ internal static class LevelDataNames
 			}
 		}
 
+		// Whether a redeclared property hides the base one decides which alias
+		// GetProperties returns. When a type does not bind without Unity's
+		// assemblies the checker cannot tell, so the pair is an error.
+		var chain = model.BaseChain(type).Prepend(type).ToList();
+		for (var i = 0; i < chain.Count; i++)
+		{
+			foreach (var derived in chain[i].Properties.Where(p => !p.IsStatic && !p.IsIndexer && (i == 0 || p.Access != "private")))
+			{
+				for (var j = i + 1; j < chain.Count; j++)
+				{
+					foreach (var hidden in chain[j].Properties.Where(p => p.Name == derived.Name && !p.IsStatic && !p.IsIndexer && p.Access != "private"))
+					{
+						if ((derived.LevelDataNames.Count > 0 || hidden.LevelDataNames.Count > 0) && model.Hides(derived, hidden) == null)
+						{
+							add($"{derived.FilePath}: cannot tell whether {chain[i].FullName}.{derived.Name} hides {chain[j].FullName}.{hidden.Name}, which decides the [LevelDataName] reflection finds: their types ({derived.TypeName}, {hidden.TypeName}) do not bind without Unity's assemblies and are not written the same way in the same scope; write them the same way, or rename one property (line {derived.Line})");
+						}
+					}
+				}
+			}
+		}
+
 		// A base class property with a private set accessor is read-only when
 		// reflected from a derived type, so ObjectDeserializer skips it there.
 		foreach (var property in model.VisibleProperties(type))

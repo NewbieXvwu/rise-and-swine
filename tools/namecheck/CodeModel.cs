@@ -846,7 +846,9 @@ internal sealed class CodeModel
 				{
 					continue;
 				}
-				if (seen.Any(derived => derived.Name == property.Name && (derived.IsOverride || SameSignature(derived, property))))
+				// When the checker cannot tell (Hides is null), the base counts as
+				// hidden here and LevelDataNames reports the pair.
+				if (seen.Any(derived => derived.Name == property.Name && Hides(derived, property) != false))
 				{
 					continue;
 				}
@@ -878,23 +880,30 @@ internal sealed class CodeModel
 	public static bool HasSetterOn(ModelProperty property, ModelType reflected) =>
 		property.HasSetter && (ReferenceEquals(property.DeclaringType, reflected) || property.SetterAccess != "private");
 
-	private bool SameSignature(ModelProperty derived, ModelProperty baseProperty)
+	/// <summary>
+	/// Whether a derived class property with the same name hides a base class
+	/// property from GetProperties: true, false, or null when the checker
+	/// cannot tell because a type does not bind without Unity's assemblies.
+	/// </summary>
+	public bool? Hides(ModelProperty derived, ModelProperty baseProperty)
 	{
+		if (derived.IsOverride)
+		{
+			return true;
+		}
 		var sharesAccessor = (derived.HasGetter && baseProperty.HasGetter) || (derived.HasSetter && baseProperty.HasSetter);
-		return !sharesAccessor || SameType(derived, baseProperty);
+		return sharesAccessor ? SameType(derived, baseProperty) : true;
 	}
-
-	private static readonly SymbolDisplayFormat NameOnlyFormat = new(
-		typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameOnly,
-		genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
-		miscellaneousOptions: SymbolDisplayMiscellaneousOptions.UseSpecialTypes);
 
 	/// <summary>
 	/// Two declared types compared by the symbols they bind to. Unity's types
-	/// do not bind without its assemblies; when either side is unresolved the
-	/// names are compared without their namespaces.
+	/// do not bind without its assemblies (Image may be UnityEngine.UI.Image
+	/// or UnityEngine.UIElements.Image), so two unresolved types are the same
+	/// only when they are written the same way in the same scope (the same
+	/// usings and enclosing namespaces), and unknown otherwise. A type that
+	/// binds is never the same as one that does not.
 	/// </summary>
-	private bool SameType(ModelProperty a, ModelProperty b)
+	private bool? SameType(ModelProperty a, ModelProperty b)
 	{
 		var left = BindType(a.TypeSyntax);
 		var right = BindType(b.TypeSyntax);
@@ -902,12 +911,52 @@ internal sealed class CodeModel
 		{
 			return NormalizeTypeName(a.TypeName) == NormalizeTypeName(b.TypeName);
 		}
-		if (ContainsError(left) || ContainsError(right))
+		var leftError = ContainsError(left);
+		var rightError = ContainsError(right);
+		if (leftError && rightError)
 		{
-			return left.ToDisplayString(NameOnlyFormat) == right.ToDisplayString(NameOnlyFormat);
+			return WrittenInScope(a.TypeSyntax!) == WrittenInScope(b.TypeSyntax!) ? true : null;
+		}
+		if (leftError || rightError)
+		{
+			return false;
 		}
 		return SymbolEqualityComparer.Default.Equals(left, right);
 	}
+
+	/// <summary>
+	/// A type as written, with every using directive and namespace that
+	/// decides what it binds to; a type whose every name starts at
+	/// `global::` binds the same way anywhere.
+	/// </summary>
+	private static string WrittenInScope(TypeSyntax type)
+	{
+		var written = string.Concat(type.ToString().Where(c => !char.IsWhiteSpace(c)));
+		// Every whole name in the type: the type itself and each type argument.
+		var roots = type.DescendantNodesAndSelf().OfType<NameSyntax>()
+			.Where(n => n.Parent is not (QualifiedNameSyntax or AliasQualifiedNameSyntax));
+		if (roots.All(root => Leftmost(root) is AliasQualifiedNameSyntax { Alias.Identifier.ValueText: "global" }))
+		{
+			return written;
+		}
+		var scope = new List<string>();
+		foreach (var ancestor in type.Ancestors())
+		{
+			switch (ancestor)
+			{
+				case BaseNamespaceDeclarationSyntax ns:
+					scope.Add("namespace " + ns.Name);
+					scope.AddRange(ns.Usings.Select(u => u.ToString()));
+					break;
+				case CompilationUnitSyntax unit:
+					scope.AddRange(unit.Usings.Select(u => u.ToString()));
+					break;
+			}
+		}
+		return written + " | " + string.Join(" | ", scope);
+	}
+
+	private static NameSyntax Leftmost(NameSyntax name) => name is QualifiedNameSyntax qualified ? Leftmost(qualified.Left) : name;
 
 	private static bool ContainsError(ITypeSymbol type) => type switch
 	{
