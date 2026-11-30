@@ -100,6 +100,7 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 		{
 			return;
 		}
+		this.snapCounter = false;
 		this.targetAmount = this.GetCurrencyCount();
 		this.nextUpdate = Time.realtimeSinceStartup;
 		if (forceUpdate)
@@ -252,6 +253,8 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 
 	public virtual void AddParticles(GameObject target, int amount, float delay = 0f, float burstRate = 0f, System.Random random = null)
 	{
+		// Every burst sets the counter mode for its own coins.
+		this.snapCounter = random != null;
 		if (this.currencyEffect == null)
 		{
 			return;
@@ -284,6 +287,18 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 	public void CurrencyParticleAdded(int amount = 1)
 	{
 		this.targetAmount += amount;
+		if (this.snapCounter)
+		{
+			// A burst with its own generator shows its total at once: the counter
+			// roll picks a random step, which would advance the global sequence the
+			// contraption seed comes from.
+			this.currentAmount = this.targetAmount;
+			this.nextUpdate = Time.realtimeSinceStartup;
+			if (this.labels != null)
+			{
+				TextMeshHelper.UpdateTextMeshes(this.labels, string.Format("{0}", this.currentAmount), false);
+			}
+		}
 	}
 
 	public void EnableButton(bool enable)
@@ -349,6 +364,8 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 	private Vector3 previousPosition = Vector3.zero;
 
 	private bool isShining;
+
+	private bool snapCounter;
 
 	public enum Position
 	{
