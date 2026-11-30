@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using NUnit.Framework;
 using UnityEditor;
@@ -32,8 +32,8 @@ public sealed class PhysicsReplayTests
 		SessionState.EraseString(FailureKey);
 		SessionState.EraseString(MissingBaselineKey);
 		// Thousands of attempts would otherwise play their sounds on the
-		// machine's speakers. Muting the Editor's output leaves AudioSource
-		// state as it is.
+		// machine's speakers. PhysicsReplay.Begin also switches AudioOutput to
+		// its silent clock; this master mute is belt-and-braces.
 		SessionState.SetBool(MuteKey, EditorUtility.audioMasterMute);
 		EditorUtility.audioMasterMute = true;
 		// Play mode starts from the open scenes; an empty one boots nothing.

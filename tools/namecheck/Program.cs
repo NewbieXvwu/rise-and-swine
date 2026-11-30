@@ -102,6 +102,7 @@ internal static class Program
 		SaveDirectoryChecks.Run(root, problems);
 		RenderingChecks.Run(root, problems);
 		PhysicsQueryChecks.Run(root, problems);
+		AudioOutputChecks.Run(root, problems);
 		return problems;
 	}
 

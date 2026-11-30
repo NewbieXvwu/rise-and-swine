@@ -227,7 +227,7 @@ public class KingPig : BasePart
 			{
 				if (m_currentSound)
 				{
-					m_currentSound.Stop();
+					AudioOutput.Stop(m_currentSound);
 				}
 				m_currentSound = Singleton<AudioManager>.Instance.SpawnOneShotEffect(expressionAudio, transform);
 			}

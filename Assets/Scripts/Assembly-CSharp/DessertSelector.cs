@@ -430,7 +430,7 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 			}
 			if (m_LastAudioExpression == Pig.Expressions.WaitForFood)
 			{
-				m_LastExpressionSound.Stop();
+				AudioOutput.Stop(m_LastExpressionSound);
 			}
 		}
 		PigExpressionSound pigExpressionSound = null;

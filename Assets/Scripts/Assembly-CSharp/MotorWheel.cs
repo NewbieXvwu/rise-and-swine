@@ -126,7 +126,7 @@ public class MotorWheel : BasePart
 					}
 					if (wheelBrushSoundStart)
 					{
-						wheelBrushSoundStart.Stop();
+						AudioOutput.Stop(wheelBrushSoundStart);
 						Destroy(wheelBrushSoundStart);
 					}
 					wheelBrushSoundStart = Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.motorWheelOnIceStart, transform);
@@ -140,7 +140,7 @@ public class MotorWheel : BasePart
 						{
 							wheelBrushSoundStart.volume = 0.4f * (1f - Mathf.Clamp01(-CachedRigidbody.linearVelocity.x * 0.1f));
 						}
-						wheelBrushSoundStart.Play();
+						AudioOutput.Play(wheelBrushSoundStart);
 					}
 				}
 				if (loopingIceSurfaceSoundTime > 1.4f)
@@ -163,7 +163,7 @@ public class MotorWheel : BasePart
 			{
 				if (wheelBrushSoundStart)
 				{
-					wheelBrushSoundStart.Stop();
+					AudioOutput.Stop(wheelBrushSoundStart);
 					Destroy(wheelBrushSoundStart);
 				}
 				if (loopingWheelBrushSound)
@@ -189,7 +189,7 @@ public class MotorWheel : BasePart
 			}
 			if (wheelBrushSoundStart)
 			{
-				wheelBrushSoundStart.Stop();
+				AudioOutput.Stop(wheelBrushSoundStart);
 				Destroy(wheelBrushSoundStart);
 			}
 		}
