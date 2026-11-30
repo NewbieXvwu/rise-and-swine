@@ -30,18 +30,6 @@ public class LevelsUnlockDialog : MonoBehaviour, ITextObjectUpdatedReceiver
 		Singleton<GuiManager>.Instance.GrabPointer(this);
 		Singleton<KeyListener>.Instance.GrabFocus(this);
 		KeyListener.keyReleased += this.HandleKeyReleased;
-		if (base.gameObject.transform.FindChildRecursively("Dialog") == null)
-		{
-			return;
-		}
-		GameObject gameObject = base.gameObject.transform.FindChildRecursively("Dialog").gameObject;
-		if (Singleton<BuildCustomizationLoader>.Instance.CustomerID == "chinatelecom" && gameObject.transform.Find("AboutChinatelecom") != null)
-		{
-			gameObject.transform.Find("AboutChinatelecom").gameObject.SetActive(true);
-			gameObject.transform.Find("AboutChinatelecom").transform.localPosition = new Vector3(0f, -7.5f, -1f);
-			gameObject.transform.Find("Popup").transform.localScale = new Vector3(1f, 1.2f, 1f);
-			gameObject.transform.Find("Popup").transform.localPosition = new Vector3(0f, -1.7f, 1f);
-		}
 	}
 
 	private void OnDisable()
