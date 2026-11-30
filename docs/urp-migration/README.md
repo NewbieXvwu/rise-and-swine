@@ -7,6 +7,10 @@ URP (`baselines/urp.json`), taken offscreen in the Editor with the same
 capture harness, each in a fresh Editor session, and from the capture player
 reading the real back buffer.
 
+`birp-vs-urp.jpg` is from the runs recorded in the baselines; the other
+images are from earlier runs of the same comparison and show behaviour that
+has not changed since.
+
 - `birp-vs-urp.jpg`: splash screen, settings panel (UI Toolkit), a
   construction screen, a night level and a cutscene, Built-in / URP /
   difference x8. All are bit-identical or within a few pixel levels.
