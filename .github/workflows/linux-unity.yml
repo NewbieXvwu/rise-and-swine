@@ -113,6 +113,7 @@ jobs:
         run: bash .github/scripts/unity-linux.sh playmode
 
       - name: Strict physics replay
+        id: replay
         if: ${{ !cancelled() && steps.stage.outcome == 'success' }}
         timeout-minutes: 45
         run: bash .github/scripts/unity-linux.sh physics-replay
@@ -209,7 +210,7 @@ jobs:
           compression-level: 0
 
       # This run's strict replay report: the baseline to review and check in
-      # as tools/physics-replay/baselines/linuxeditor-x64.strict.json after a
+      # under tools/physics-replay/baselines/ with the same file name, after a
       # Unity upgrade or an intended physics change.
       - uses: actions/upload-artifact@v7.0.2
         if: always()
@@ -217,6 +218,16 @@ jobs:
           name: physics-replay-linuxeditor-x64
           path: ci-output/physics-replay/
           if-no-files-found: ignore
+          retention-days: 30
+
+      # The same report under a name that stands out when the runner's CPU has
+      # no baseline yet and the strict replay compared nothing.
+      - uses: actions/upload-artifact@v7.0.2
+        if: ${{ always() && steps.replay.outputs.candidate != '' }}
+        with:
+          name: physics-replay-candidate-${{ steps.replay.outputs.candidate }}
+          path: ci-output/physics-replay/
+          if-no-files-found: error
           retention-days: 30
 
       - uses: actions/upload-artifact@v7.0.2

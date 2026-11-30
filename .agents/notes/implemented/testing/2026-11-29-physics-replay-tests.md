@@ -8,7 +8,7 @@ Status: implemented
 
 ## Decision
 
-- **严格层**（`PhysicsReplayTests.Strict`，每个 PR 都跑）：固定种子 20261129，`Physics.simulationMode = Script`，用 `Time.captureDeltaTime` 按固定步长推进完整游戏循环（Update/FixedUpdate/协程都照常跑），加载每关自带的 `m_oneStarContraption` / `m_threeStarContraption` 蓝图跑 120 步，对每步全部刚体的位置、旋转、速度做逐位哈希（同名刚体排序后再合并）。基线 `tools/physics-replay/baselines/osxeditor-arm64.strict.json` 覆盖全部 277 关、607 份蓝图（约 2.5 分钟），按平台和 Unity 版本分开存。
+- **严格层**（`PhysicsReplayTests.Strict`，每个 PR 都跑）：固定种子 20261129，`Physics.simulationMode = Script`，用 `Time.captureDeltaTime` 按固定步长推进完整游戏循环（Update/FixedUpdate/协程都照常跑），加载每关自带的 `m_oneStarContraption` / `m_threeStarContraption` 蓝图跑 120 步，对每步全部刚体的位置、旋转、速度做逐位哈希（同名刚体排序后再合并）。基线 `tools/physics-replay/baselines/osxeditor-arm64.strict.json` 覆盖全部 277 关、607 份蓝图（约 2.5 分钟），按平台和 Unity 版本分开存，Linux 上另按 CPU 分开（`.agents/notes/implemented/testing/2026-12-01-linux-replay-cpu-baselines.md`）。
 - **统计层**（`PhysicsReplayTests.Statistical`，标 `[Explicit]`，只在有意改行为或切换后端时跑）：每份蓝图 50 个种子、1000 步，比较通关率（5 个百分点加 1.96 个合并标准误）。基线覆盖全部 277 关、607 份蓝图共 30,350 次尝试，录制约 3.7 小时。种子只影响 `GameplayRandom` 的抽取，没有这类零件的蓝图 50 次都是同一条轨迹，所以只有 39 份蓝图的通关率介于 0 和 100% 之间。
 - **随机数隔离**（E3）：影响物理的随机数（气球绳长和偏移、弹簧拳套方向、场景布置）改用 `GameplayRandom` 独立序列，每次关卡尝试从全局序列取一个种子；装饰性随机（眨眼、表情）继续用全局 `UnityEngine.Random`。
 - **每次尝试一个全新的 PhysX 场景**：关卡场景用 `LocalPhysicsMode.Physics3D` 创建，只模拟这个场景，卸载时一起销毁。PhysX 的结果取决于场景以前容纳过的所有 actor，不只是当前的 actor；默认物理场景贯穿整个 Play 会话，所以以前创建又删除过的任何碰撞体都会改变后面的结果。

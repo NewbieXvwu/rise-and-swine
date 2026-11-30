@@ -228,16 +228,32 @@ case "${1:-}" in
         ;;
     physics-replay)
         # The strict replay (an Edit Mode test that enters Play mode itself)
-        # compares against tools/physics-replay/baselines/<platform>.strict.json,
-        # keyed by the Editor's platform and process architecture, here
-        # linuxeditor-x64, and fails when that baseline is missing or was
-        # recorded with another Unity version (PhysicsReplay.cs). The run's own
-        # report is kept for re-recording the baseline.
+        # compares against tools/physics-replay/baselines/<report>, where the
+        # report is named linuxeditor-x64.<cpu>.strict.json after the Editor's
+        # platform, process architecture and CPU (PhysicsReplay.cs). It fails
+        # on a difference or a baseline from another Unity version. With no
+        # baseline for this runner's CPU, the test records the report and is
+        # inconclusive; this step then warns and names the report as a
+        # candidate, which the workflow uploads. The run's own report is kept
+        # for re-recording the baseline either way.
         status=0
         run_tests "$(editor_for "$(project_version)")" "$PWD" PhysicsReplayStrict EditMode '^PhysicsReplayTests\.Strict$' \
             -assemblyNames "$replay_assembly" -buildTarget StandaloneLinux64 || status=$?
         mkdir -p "$out/physics-replay"
         cp Library/PhysicsReplay/*.json "$out/physics-replay/" 2>/dev/null || true
+        shopt -s nullglob
+        for report in Library/PhysicsReplay/*.strict.json; do
+            name="${report##*/}"
+            [[ "$status" == 0 && ! -f "tools/physics-replay/baselines/$name" ]] || continue
+            cpu="${name#linuxeditor-x64.}"
+            cpu="${cpu%.strict.json}"
+            echo "::warning title=Strict physics replay skipped::No baseline for this runner's CPU ($cpu). Uploaded the report as physics-replay-candidate-$cpu; check it in as tools/physics-replay/baselines/$name after two runs on this CPU give identical results."
+            {
+                echo "**Strict physics replay: skipped.** No baseline for this runner's CPU (\`$cpu\`), so nothing was compared."
+                echo "The report is the \`physics-replay-candidate-$cpu\` artifact. Check it in as \`tools/physics-replay/baselines/$name\` after two runs on this CPU give identical results (tools/physics-replay/README.md)."
+            } >>"$GITHUB_STEP_SUMMARY"
+            echo "candidate=$cpu" >>"$GITHUB_OUTPUT"
+        done
         exit "$status"
         ;;
     build)
