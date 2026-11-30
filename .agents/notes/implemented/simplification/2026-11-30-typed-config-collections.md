@@ -12,7 +12,7 @@ Status: implemented
 - 第三方 `MiniJSON` 不改。`SecureJsonManager` 仍用 `IDictionary` 持有 `rawAppConfig` 的子树，并把原始对象交回 `MiniJSON.jsonEncode`，因为 MiniJSON 只序列化 `Hashtable` / `ArrayList`。
 - 游戏侧 API 改为泛型：`GameConfigurationManager.GetValues` 返回 `Dictionary<string, string>`，`VirtualCatalogManager.GetProductRewards` 返回 `Dictionary<string, string>`，`VirtualProductInfo.rewards` 改为 `Dictionary<string, string>`。`ConfigData` 继续用并行的 `keys` / `values` 列表保存顺序，避免 `Keys` / `Values` 变成字典枚举。
 - `ConfigData` 的 `ToHashtable` 改成 `ToDictionary`。旧实现新建 `Hashtable` 时会重新散列，顺序与 `keys` 列表不同；新实现按 `keys` 列表顺序插入。唯一枚举 `GetValues` 结果的 `Shop.UpdateBestPrices` 按 Android 道具 ID 分行，当前数据每个 ID 只有一条，顺序不影响结果。
-- `IngameCamera` 的字符串协程已在 6470b965 改为 `IEnumerator` / `Coroutine` 重载，本次不再改动。
+- `IngameCamera` 的字符串协程已在 1a545757 改为 `IEnumerator` / `Coroutine` 重载，本次不再改动。
 
 ## Alternatives considered
 

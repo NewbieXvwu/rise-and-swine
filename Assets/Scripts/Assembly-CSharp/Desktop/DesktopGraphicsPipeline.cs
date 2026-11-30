@@ -22,7 +22,7 @@ using UnityEngine.SceneManagement;
 // visible on Retina panels anyway. The Built-in pipeline version then drew
 // RCAS from a presenter camera's command buffer; drawing it straight onto the
 // screen turned the frame upside down on macOS with MSAA on (commit
-// b9d80cf2). The renderer feature never draws to the screen itself.
+// 1510c0ec). The renderer feature never draws to the screen itself.
 public class DesktopGraphicsPipeline : MonoBehaviour
 {
 	public static DesktopGraphicsPipeline Instance { get; private set; }
