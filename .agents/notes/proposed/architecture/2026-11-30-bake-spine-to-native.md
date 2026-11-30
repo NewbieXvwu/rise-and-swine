@@ -20,15 +20,16 @@ Status: proposed
 ## 试点结果（2026-11-30）
 
 - **第一次尝试（否掉）**：按 60 Hz 采样解算后的骨骼矩阵，把每条附件的 2×2 仿射写进 `SpineBakedRenderer`，用普通 `AnimationClip` 播放。顶点和 E6 都过了，但 data-only LZ4 是原数据的 15.6×（ElPorkado）和 6.0×（wheel），按体积否决。
-- **现在的表示**：只在 `Assets/SpineBaked/` 下生成副本，原 prefab、场景和消费者不动；Spine 运行时仍在本 PR 中。compact 烘焙器从解析出的 timeline 直接生成通道，普通骨保留 Unity 原生 Transform 层级，由 `SpineCompactPlayback` 读取一个打包的 `*.bytes`。每个 track 存作者时间、局部值和共享的 19-float `CurveTimeline.GetCurvePercent` 表，按 Spine 的区间判断和浮点顺序求值。附件不再有逐附件仿射字段。
-- **耳骨例外**：`Ear_L`、`Ear_R` 因 `inheritScale=false` 重新挂到根下，用 60 Hz 加作者关键时间的 world track 驱动；这是唯一的采样通道，最坏点仍在上限内。
+- **现在的表示**：只在 `Assets/SpineBaked/` 下生成副本，原 prefab、场景和消费者不动；Spine 运行时仍在本 PR 中。compact 烘焙器从解析出的 timeline 直接生成通道，普通骨保留 Unity 原生 Transform 层级，由 `SpineCompactPlayback` 读取一个打包的 `*.bytes`。每个 track 存作者帧值和 setup data 值，共享 19-float `CurveTimeline.GetCurvePercent` 表，按 Spine 的区间判断和浮点顺序求值。附件不再有逐附件仿射字段。
+- **连续播放语义**：只有 `Play` 重置 setup；`Sample` 在 track 第一个 key 之前保留当前值。旋转保留当前角并走最短路径（170° -> -170° 走 20°，不是 340°）；平移先加 setup 值、缩放先乘 setup 值再插值，保持运行时的浮点顺序。`Tick` 是真实 `Update` 时钟，loop 只由 clip 的 `Loop` 决定；event 从 -1 开始，第一帧发 t=0，环绕时先发尾部再发头部。
+- **耳骨**：`Ear_L`、`Ear_R` 保留局部曲线并重新挂到根下；播放时用 Face 的完整变换算起点、用祖先旋转链算朝向，不再使用 60 Hz world track。
 - **附件与颜色**：36 个 region 共享 35 份打包单位几何（UV、角点顺序、尺寸、偏移），运行时每个几何只建一次 `Mesh`；附件切换、槽颜色和事件作为离散记录存进同一 clip；draw order 仍然直接拒绝，不压平。颜色先取 byte alpha，再预乘 RGB。
-- **wheel**：唯一的 `bg` region 挂在 `BN_Shake` 下，没有仿射 helper。`PopUp` 的 root Y 位置/Y 缩放和 `Shake` 的 `BN_Shake` X/Y 平移用精确 easing 表的 compact follower track，放在原 `Update` 相位。parity 里建真实 `SkeletonAnimation` + `SkeletonUtilityBone`，逐位比对所有采样时刻，包括 wheel 父级写入；全部相等。122 个 transform、4 个 Collider 和运动学 Rigidbody 都保留。
-- **校验**：`ElPorkado_Idle` 在 1,127 个采样点、117,608 个顶点上最坏 **0.4517 px**、RMS **0.0209 px**；`Wheel_Parent` 两个剪辑 1,376 个顶点最坏 **4.77e-06 px**、RMS **1.22e-06 px**。颜色按 1/255 逐通道比对，Shock 的 4.8666 s 步进前后 0.00005 s 通过。事件顺序（`Unlock` 1 个）和 wheel 跟随骨逐位比对通过。
-- **E6**：`tools/screenshots/compare.py` 比较 8 张前后截图，0 失败；中位平均差 0.023，最坏 0.034（`wheel_PopUp` 起始帧 0.135% 像素超阈值，最大差 28）。
-- **完整测试**：EditMode 41/41 通过；`PhysicsReplayTests.Strict` 在套件里 96.72 s。
-- **实测 StandaloneOSX LZ4**：ElPorkado compact 纯数据 14,272 B，原 `ElPorkado.bytes` 7,312 B（1.95×）；wheel compact 纯数据 1,904 B，原 `Wheel_Parent.bytes` 1,840 B（1.03×）。维护者目标 ≤2×（14,624 B / 3,680 B）**已达到**。整组 prefab 依赖和未转换的 prize 子骨架不在这个纯数据目标内，仍是后续切换的剩余体积。
-- **已知边界**：compact 路径只覆盖 region 附件；加权网格、FFD/deform、draw order、过渡混合未验证；事件已存并暴露 `EventFired`，消费者还没接；重烘仍会重新分配 prefab 内部 fileID；试点副本没接回真实 prefab/scene，`TextDialog`、`AnimatedButton`、`LootWheel` 的消费者迁移留到下一 PR。
+- **wheel**：唯一的 `bg` region 挂在 `BN_Shake` 下，没有仿射 helper。root 和 `BN_Shake` 都按场景 `SkeletonUtilityBone` 实际写入的全部 position/rotation/scale 通道烘焙，放在原 `Update` 相位。parity 里建真实 `SkeletonAnimation` + `SkeletonUtilityBone`，通过 `Tick` 跑连续 PopUp -> Shake，逐位比对每个局部 position/rotation/scale 分量；全部相等。122 个 transform、4 个 Collider 和运动学 Rigidbody 都保留。
+- **校验**：`ElPorkado_Idle` 在 1,127 个采样点、117,608 个顶点上最坏 **0.0567 px**、RMS **0.0201 px**；`Wheel_Parent` 两个剪辑 1,376 个顶点最坏 **4.77e-06 px**、RMS **1.22e-06 px**。颜色按 1/255 逐通道比对，Shock 的 4.8666 s 步进前后 0.00005 s 通过。packed playback 的 `Unlock`/`Unlock2` 各 1 个事件、合成 seam 的尾/头顺序、t=0 event、loop、最短角/首 key/平移缩放顺序都通过；wheel 全通道逐位比对通过。
+- **E6**：`tools/screenshots/compare.py` 比较 8 张前后截图，0 失败；中位平均差 0.024，最坏 0.034（`wheel_PopUp` 起始帧 0.135% 像素超阈值，最大差 28）。
+- **完整测试**：EditMode 41/41 通过；`PhysicsReplayTests.Strict` 在套件里 97.99 s。
+- **实测 StandaloneOSX LZ4**：ElPorkado compact 纯数据 7,232 B，原 `ElPorkado.bytes` 7,312 B（0.99×）；wheel compact 纯数据 2,032 B，原 `Wheel_Parent.bytes` 1,840 B（1.10×）。维护者目标 ≤2×（14,624 B / 3,680 B）已明显低于上限。ear 改为局部曲线后 ElPorkado 从 14,272 B 降到 7,232 B。整组 prefab 依赖和未转换的 prize 子骨架不在纯数据目标内。
+- **已知边界**：compact 路径只覆盖 region 附件；加权网格、FFD/deform、draw order、过渡混合未验证；事件已存并暴露 `EventFired`，消费者还没接。`BakeAll` 保留目录和 `.meta`，clip/prefab GUID 稳定；ElPorkado root prefab 内部 fileID 稳定，但 tile/wheel prefab 内部 fileID 每次仍会变。颜色只保留一份 4 顶点缓冲，变化时才上传。试点副本没接回真实 prefab/scene，`TextDialog`、`AnimatedButton`、`LootWheel` 的消费者迁移留到下一 PR。
 
 ## 验收上限（维护者）
 

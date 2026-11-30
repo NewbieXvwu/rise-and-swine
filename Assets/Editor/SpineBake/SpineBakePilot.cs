@@ -27,10 +27,6 @@ public static class SpineBakePilot
 	[MenuItem("Tools/Rise and Swine/Spine Bake/Bake Pilot Assets")]
 	public static void BakeAll()
 	{
-		if (AssetDatabase.IsValidFolder(Root))
-		{
-			AssetDatabase.DeleteAsset(Root);
-		}
 		AssetDatabase.Refresh();
 		EnsureFolder(ElPorkadoFolder);
 		EnsureFolder(WheelFolder);
@@ -56,7 +52,6 @@ public static class SpineBakePilot
 		var options = new SpineBakeOptions
 		{
 			OutputFolder = ElPorkadoFolder,
-			SampleRate = 60f,
 			SkinName = "default",
 			Loop = true,
 			DefaultAnimation = "ElPorkado_Idle",
@@ -130,8 +125,7 @@ public static class SpineBakePilot
 			var options = new SpineBakeOptions
 			{
 				OutputFolder = WheelFolder,
-				SampleRate = 60f,
-				SkinName = "default",
+					SkinName = "default",
 				Loop = false,
 				DefaultAnimation = null,
 				PrefabName = "LootWheel_Baked",

@@ -10,7 +10,7 @@ public sealed class SpineCompactClipData
 	public bool Loop;
 	public SpineCompactBoneSetup[] Setup;
 	public SpineCompactBoneTrack[] Bones;
-	public SpineCompactWorldTrack[] Worlds;
+	public SpineCompactEarTrack[] Ears;
 	public SpineCompactFollowerTrack[] Followers;
 	public SpineCompactSlotTrack[] Slots;
 	public SpineCompactColorTrack[] Colors;
@@ -35,6 +35,11 @@ public sealed class SpineCompactBoneTrack
 	public string Path;
 	/// <summary>0 = position, 1 = rotation (degrees), 2 = scale.</summary>
 	public int Kind;
+	public float DataX;
+	public float DataY;
+	public float DataRotation;
+	public float DataScaleX;
+	public float DataScaleY;
 	public float[] Times;
 	public float[] X;
 	public float[] Y;
@@ -44,15 +49,22 @@ public sealed class SpineCompactBoneTrack
 }
 
 [Serializable]
-public sealed class SpineCompactWorldTrack
+public sealed class SpineCompactEarTrack
 {
 	public string Path;
+	public string FacePath;
+	public string[] RotationChain;
+	public int Kind;
+	public float DataX;
+	public float DataY;
+	public float DataRotation;
+	public float DataScaleX;
+	public float DataScaleY;
 	public float[] Times;
 	public float[] X;
 	public float[] Y;
-	public float[] Rotation;
-	public float[] ScaleX;
-	public float[] ScaleY;
+	public byte[] CurveTypes;
+	public int[] CurveOffsets;
 }
 
 [Serializable]
@@ -61,13 +73,17 @@ public sealed class SpineCompactFollowerTrack
 	public string Path;
 	public bool HasX;
 	public bool HasY;
+	public bool HasRotation;
 	public bool HasScaleX;
 	public bool HasScaleY;
+	public bool HasScaleZ;
 	public float[] Times;
 	public float[] X;
 	public float[] Y;
+	public float[] Rotation;
 	public float[] ScaleX;
 	public float[] ScaleY;
+	public float[] ScaleZ;
 	public byte[] CurveTypes;
 	public int[] CurveOffsets;
 	public float[] Curves;

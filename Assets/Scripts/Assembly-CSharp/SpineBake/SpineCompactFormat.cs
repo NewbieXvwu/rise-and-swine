@@ -69,6 +69,11 @@ public static class SpineCompactFormat
 		{
 			w.Write(item.Path ?? string.Empty);
 			w.Write(item.Kind);
+			w.Write(item.DataX);
+			w.Write(item.DataY);
+			w.Write(item.DataRotation);
+			w.Write(item.DataScaleX);
+			w.Write(item.DataScaleY);
 			WriteFloats(w, item.Times);
 			WriteFloats(w, item.X);
 			WriteFloats(w, item.Y);
@@ -76,28 +81,39 @@ public static class SpineCompactFormat
 			WriteInts(w, item.CurveOffsets);
 			WriteFloats(w, item.Curves);
 		});
-		WriteArray(writer, clip.Worlds, (w, item) =>
+		WriteArray(writer, clip.Ears, (w, item) =>
 		{
 			w.Write(item.Path ?? string.Empty);
+			w.Write(item.FacePath ?? string.Empty);
+			WriteArray(w, item.RotationChain, (ww, path) => ww.Write(path ?? string.Empty));
+			w.Write(item.Kind);
+			w.Write(item.DataX);
+			w.Write(item.DataY);
+			w.Write(item.DataRotation);
+			w.Write(item.DataScaleX);
+			w.Write(item.DataScaleY);
 			WriteFloats(w, item.Times);
 			WriteFloats(w, item.X);
 			WriteFloats(w, item.Y);
-			WriteFloats(w, item.Rotation);
-			WriteFloats(w, item.ScaleX);
-			WriteFloats(w, item.ScaleY);
+			WriteBytes(w, item.CurveTypes);
+			WriteInts(w, item.CurveOffsets);
 		});
 		WriteArray(writer, clip.Followers, (w, item) =>
 		{
 			w.Write(item.Path ?? string.Empty);
 			w.Write(item.HasX);
 			w.Write(item.HasY);
+			w.Write(item.HasRotation);
 			w.Write(item.HasScaleX);
 			w.Write(item.HasScaleY);
+			w.Write(item.HasScaleZ);
 			WriteFloats(w, item.Times);
 			WriteFloats(w, item.X);
 			WriteFloats(w, item.Y);
+			WriteFloats(w, item.Rotation);
 			WriteFloats(w, item.ScaleX);
 			WriteFloats(w, item.ScaleY);
+			WriteFloats(w, item.ScaleZ);
 			WriteBytes(w, item.CurveTypes);
 			WriteInts(w, item.CurveOffsets);
 			WriteFloats(w, item.Curves);
@@ -172,6 +188,11 @@ public static class SpineCompactFormat
 		{
 			Path = r.ReadString(),
 			Kind = r.ReadInt32(),
+			DataX = r.ReadSingle(),
+			DataY = r.ReadSingle(),
+			DataRotation = r.ReadSingle(),
+			DataScaleX = r.ReadSingle(),
+			DataScaleY = r.ReadSingle(),
 			Times = ReadFloats(r),
 			X = ReadFloats(r),
 			Y = ReadFloats(r),
@@ -179,28 +200,39 @@ public static class SpineCompactFormat
 			CurveOffsets = ReadInts(r),
 			Curves = ReadFloats(r),
 		});
-		clip.Worlds = ReadArray(reader, r => new SpineCompactWorldTrack
+		clip.Ears = ReadArray(reader, r => new SpineCompactEarTrack
 		{
 			Path = r.ReadString(),
+			FacePath = r.ReadString(),
+			RotationChain = ReadArray(r, rr => rr.ReadString()),
+			Kind = r.ReadInt32(),
+			DataX = r.ReadSingle(),
+			DataY = r.ReadSingle(),
+			DataRotation = r.ReadSingle(),
+			DataScaleX = r.ReadSingle(),
+			DataScaleY = r.ReadSingle(),
 			Times = ReadFloats(r),
 			X = ReadFloats(r),
 			Y = ReadFloats(r),
-			Rotation = ReadFloats(r),
-			ScaleX = ReadFloats(r),
-			ScaleY = ReadFloats(r),
+			CurveTypes = ReadBytes(r),
+			CurveOffsets = ReadInts(r),
 		});
 		clip.Followers = ReadArray(reader, r => new SpineCompactFollowerTrack
 		{
 			Path = r.ReadString(),
 			HasX = r.ReadBoolean(),
 			HasY = r.ReadBoolean(),
+			HasRotation = r.ReadBoolean(),
 			HasScaleX = r.ReadBoolean(),
 			HasScaleY = r.ReadBoolean(),
+			HasScaleZ = r.ReadBoolean(),
 			Times = ReadFloats(r),
 			X = ReadFloats(r),
 			Y = ReadFloats(r),
+			Rotation = ReadFloats(r),
 			ScaleX = ReadFloats(r),
 			ScaleY = ReadFloats(r),
+			ScaleZ = ReadFloats(r),
 			CurveTypes = ReadBytes(r),
 			CurveOffsets = ReadInts(r),
 			Curves = ReadFloats(r),

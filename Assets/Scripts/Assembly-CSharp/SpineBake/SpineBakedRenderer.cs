@@ -20,6 +20,11 @@ public sealed class SpineBakedRenderer : MonoBehaviour
 
 	public int MeshIndex;
 
+	/// <summary>State restored by Play before a clip's first key.</summary>
+	public bool SetupEnabled = true;
+
+	public Color SetupColor = Color.white;
+
 	[SerializeField]
 	private Color m_Color = Color.white;
 
@@ -30,16 +35,21 @@ public sealed class SpineBakedRenderer : MonoBehaviour
 
 	private Mesh m_ColorMesh;
 
+	private Color32[] m_ColorBuffer;
+
+	private bool m_ColorDirty;
+
 	public Color Color
 	{
 		get => m_Color;
 		set
 		{
-			m_Color = value;
-			if (Application.isPlaying)
+			if (m_Color.r == value.r && m_Color.g == value.g && m_Color.b == value.b && m_Color.a == value.a)
 			{
-				ApplyColor();
+				return;
 			}
+			m_Color = value;
+			m_ColorDirty = true;
 		}
 	}
 
@@ -81,7 +91,7 @@ public sealed class SpineBakedRenderer : MonoBehaviour
 	/// <summary>Write the animated slot colour into a private mesh instance.</summary>
 	public void ApplyColor()
 	{
-		if (!m_AnimateColor)
+		if (!m_AnimateColor || (!m_ColorDirty && m_ColorMesh != null))
 		{
 			return;
 		}
@@ -96,11 +106,24 @@ public sealed class SpineBakedRenderer : MonoBehaviour
 			m_ColorMesh.name = filter.sharedMesh.name + " (Baked Colour)";
 			filter.sharedMesh = m_ColorMesh;
 		}
-		Color32[] colors = GetDeformedColors();
-		if (colors != null)
+		int count = m_ColorMesh.vertexCount;
+		if (m_ColorBuffer == null || m_ColorBuffer.Length != count)
 		{
-			m_ColorMesh.colors32 = colors;
+			m_ColorBuffer = new Color32[count];
 		}
+		Color32 color = m_Color;
+		for (int i = 0; i < count; i++)
+		{
+			m_ColorBuffer[i] = color;
+		}
+		m_ColorMesh.colors32 = m_ColorBuffer;
+		m_ColorDirty = false;
+	}
+
+	/// <summary>Marks the colour dirty; the next LateUpdate uploads once.</summary>
+	public void SetColor(Color color)
+	{
+		Color = color;
 	}
 
 	private MeshFilter GetFilter()
@@ -114,7 +137,7 @@ public sealed class SpineBakedRenderer : MonoBehaviour
 
 	private void LateUpdate()
 	{
-		if (Application.isPlaying && m_AnimateColor)
+		if (Application.isPlaying)
 		{
 			ApplyColor();
 		}

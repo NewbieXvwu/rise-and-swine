@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Applies a compact parsed-timeline clip to the native bone hierarchy. The evaluation
-/// uses the same interval search and CurveTimeline table lookup as Spine
-/// 3.4.02; the wheel's compact follower tracks are expected to match the
-/// original SkeletonUtilityBone writes bit-for-bit.
+/// Applies a compact parsed-timeline clip to the native bone hierarchy. The
+/// evaluation uses the same interval search, CurveTimeline table lookup and
+/// float operation order as Spine 3.4.02. Continuous playback keeps the
+/// previous pose before a track's first key, as the runtime does.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class SpineCompactPlayback : MonoBehaviour
@@ -20,10 +20,11 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 	[SerializeField]
 	private bool m_PlayAutomatically;
 
-	[SerializeField]
-	private bool m_Loop;
+	private byte[] m_Data;
 
 	private Dictionary<string, Transform> m_Transforms;
+
+	private readonly Dictionary<string, float> m_BoneAngles = new Dictionary<string, float>(StringComparer.Ordinal);
 
 	private SpineBakedRenderer[] m_Renderers;
 
@@ -45,9 +46,25 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 
 	public string ClipName => m_ClipName;
 
+	public float ClipTime => m_Time;
+
+	public float Duration => m_Current != null ? m_Current.Duration : 0f;
+
 	public void Configure(TextAsset clip, string clipName, bool playAutomatically)
 	{
 		m_Clip = clip;
+		m_Data = null;
+		m_ClipName = clipName;
+		m_PlayAutomatically = playAutomatically;
+		m_Current = null;
+		m_Clips = null;
+	}
+
+	/// <summary>Test/embedded entry point, so a packed clip does not need an asset.</summary>
+	public void Configure(byte[] data, string clipName, bool playAutomatically)
+	{
+		m_Clip = null;
+		m_Data = data;
 		m_ClipName = clipName;
 		m_PlayAutomatically = playAutomatically;
 		m_Current = null;
@@ -56,13 +73,14 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 
 	public void Play(string clipName)
 	{
-		if (m_Clip == null)
+		byte[] data = m_Clip != null ? m_Clip.bytes : m_Data;
+		if (data == null)
 		{
 			return;
 		}
 		if (m_Clips == null)
 		{
-			m_Clips = SpineCompactFormat.Unpack(m_Clip.bytes);
+			m_Clips = SpineCompactFormat.Unpack(data);
 		}
 		if (m_Clips == null)
 		{
@@ -75,11 +93,46 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 				m_ClipName = clipName;
 				m_Current = clip;
 				m_Time = 0f;
-				m_HasLastEventTime = false;
+				m_LastEventTime = -1f;
+				m_HasLastEventTime = true;
+				Cache();
+				ResetPose();
 				Sample(0f);
 				return;
 			}
 		}
+	}
+
+	/// <summary>
+	/// Advance the real playback clock. Update calls this with Time.deltaTime;
+	/// the acceptance probe calls it directly with a fixed step.
+	/// </summary>
+	public void Tick(float deltaTime)
+	{
+		if (m_Current == null)
+		{
+			if (m_PlayAutomatically)
+			{
+				Play(m_ClipName);
+			}
+			if (m_Current == null)
+			{
+				return;
+			}
+		}
+		m_Time += deltaTime;
+		if (m_Current.Duration > 0f)
+		{
+			if (m_Current.Loop)
+			{
+				m_Time = Mathf.Repeat(m_Time, m_Current.Duration);
+			}
+			else if (m_Time > m_Current.Duration)
+			{
+				m_Time = m_Current.Duration;
+			}
+		}
+		Sample(m_Time);
 	}
 
 	public void Sample(float time)
@@ -96,38 +149,19 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		{
 			time = Mathf.Repeat(time, m_Current.Duration);
 		}
+		else if (!m_Current.Loop && time > m_Current.Duration)
+		{
+			time = m_Current.Duration;
+		}
 		Cache();
 		BuildMeshes();
-		for (int i = 0; i < m_Current.FollowerSetup.Length; i++)
-		{
-			SpineCompactTransformSetup setup = m_Current.FollowerSetup[i];
-			Transform transform = Find(setup.Path);
-			if (transform != null)
-			{
-				transform.localPosition = setup.Position;
-				transform.localRotation = setup.Rotation;
-				transform.localScale = setup.Scale;
-			}
-		}
-		for (int i = 0; i < m_Current.Setup.Length; i++)
-		{
-			SpineCompactBoneSetup setup = m_Current.Setup[i];
-			Transform transform = Find(setup.Path);
-			if (transform == null)
-			{
-				continue;
-			}
-			transform.localPosition = setup.Position;
-			transform.localRotation = Quaternion.Euler(0f, 0f, setup.Rotation);
-			transform.localScale = setup.Scale;
-		}
 		for (int i = 0; i < m_Current.Bones.Length; i++)
 		{
 			ApplyBone(m_Current.Bones[i], time);
 		}
-		for (int i = 0; i < m_Current.Worlds.Length; i++)
+		for (int i = 0; i < m_Current.Ears.Length; i++)
 		{
-			ApplyWorld(m_Current.Worlds[i], time);
+			ApplyEar(m_Current.Ears[i], time);
 		}
 		for (int i = 0; i < m_Current.Followers.Length; i++)
 		{
@@ -141,18 +175,7 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		{
 			ApplyColor(m_Current.Colors[i], time);
 		}
-		float previous = m_HasLastEventTime ? m_LastEventTime : time;
-		if (m_Current.Events != null && EventFired != null)
-		{
-			for (int i = 0; i < m_Current.Events.Length; i++)
-			{
-				SpineCompactEvent record = m_Current.Events[i];
-				if (record.Time > previous && record.Time <= time)
-				{
-					EventFired(record);
-				}
-			}
-		}
+		DispatchEvents(m_HasLastEventTime ? m_LastEventTime : -1f, time);
 		m_LastEventTime = time;
 		m_HasLastEventTime = true;
 	}
@@ -160,51 +183,74 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 	private void ApplyBone(SpineCompactBoneTrack track, float time)
 	{
 		Transform transform = Find(track.Path);
-		if (transform == null || track.Times == null || track.Times.Length == 0)
-		{
-			return;
-		}
-		if (time < track.Times[0])
-		{
-			return;
-		}
-		float value = Evaluate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
-		if (track.Kind == 1)
-		{
-			transform.localRotation = Quaternion.Euler(0f, 0f, value);
-		}
-		else if (track.Kind == 2)
-		{
-			float y = Evaluate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
-			transform.localScale = new Vector3(value, y, 1f);
-		}
-		else
-		{
-			float y = Evaluate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
-			transform.localPosition = new Vector3(value, y, 0f);
-		}
-	}
-
-	private void ApplyWorld(SpineCompactWorldTrack track, float time)
-	{
-		Transform transform = Find(track.Path);
 		if (transform == null || track.Times == null || track.Times.Length == 0 || time < track.Times[0])
 		{
 			return;
 		}
-		int index = Frame(track.Times, time);
-		if (index < 0)
+		if (track.Kind == 1)
+		{
+			float target = track.DataRotation + EvaluateAngle(track.Times, track.X, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+			float current = m_BoneAngles.TryGetValue(track.Path, out float angle) ? angle : transform.localRotation.eulerAngles.z;
+			float next = current + Mathf.DeltaAngle(current, target);
+			m_BoneAngles[track.Path] = next;
+			transform.localRotation = Quaternion.Euler(0f, 0f, next);
+		}
+		else if (track.Kind == 2)
+		{
+			float value = Evaluate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+			float targetX = track.DataScaleX * value;
+			float targetY = track.DataScaleY * Evaluate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+			Vector3 scale = transform.localScale;
+			scale.x += (targetX - scale.x);
+			scale.y += (targetY - scale.y);
+			transform.localScale = scale;
+		}
+		else
+		{
+			float targetX = track.DataX + Evaluate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+			float targetY = track.DataY + Evaluate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+			Vector3 position = transform.localPosition;
+			position.x += (targetX - position.x);
+			position.y += (targetY - position.y);
+			transform.localPosition = position;
+		}
+	}
+
+	private void ApplyEar(SpineCompactEarTrack track, float time)
+	{
+		Transform ear = Find(track.Path);
+		Transform face = Find(track.FacePath);
+		if (ear == null || face == null || track.Times == null || track.Times.Length == 0 || time < track.Times[0])
 		{
 			return;
 		}
-		float x = Lerp(track.X, index, time, track.Times);
-		float y = Lerp(track.Y, index, time, track.Times);
-		float rotation = Lerp(track.Rotation, index, time, track.Times);
-		float sx = Lerp(track.ScaleX, index, time, track.Times);
-		float sy = Lerp(track.ScaleY, index, time, track.Times);
-		transform.localPosition = new Vector3(x, y, 0f);
-		transform.localRotation = Quaternion.Euler(0f, 0f, rotation);
-		transform.localScale = new Vector3(sx, sy, 1f);
+		if (track.Kind == 0)
+		{
+			float x = track.DataX + Evaluate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+			float y = track.DataY + Evaluate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+			Vector3 world = face.TransformPoint(new Vector3(x, y, 0f));
+			ear.localPosition = ear.parent != null ? ear.parent.InverseTransformPoint(world) : world;
+		}
+		else if (track.Kind == 1)
+		{
+			float chain = 0f;
+			for (int i = 0; i < track.RotationChain.Length; i++)
+			{
+				Transform ancestor = Find(track.RotationChain[i]);
+				if (ancestor != null)
+				{
+					chain += ancestor.localEulerAngles.z;
+				}
+			}
+			float local = track.DataRotation + EvaluateAngle(track.Times, track.X, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+			ear.localRotation = Quaternion.Euler(0f, 0f, chain + local);
+		}
+		else
+		{
+			float x = track.DataScaleX * Evaluate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+			float y = track.DataScaleY * Evaluate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+			ear.localScale = new Vector3(x, y, 1f);
+		}
 	}
 
 	private void ApplyFollower(SpineCompactFollowerTrack track, float time)
@@ -216,12 +262,32 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		}
 		Vector3 position = transform.localPosition;
 		Vector3 scale = transform.localScale;
-		if (track.HasX) position.x = Evaluate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
-		if (track.HasY) position.y = Evaluate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
-		if (track.HasScaleX) scale.x = Evaluate(track.Times, track.ScaleX, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
-		if (track.HasScaleY) scale.y = Evaluate(track.Times, track.ScaleY, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+		if (track.HasX)
+		{
+			position.x = Evaluate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+		}
+		if (track.HasY)
+		{
+			position.y = Evaluate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+		}
+		if (track.HasScaleX)
+		{
+			scale.x = Evaluate(track.Times, track.ScaleX, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+		}
+		if (track.HasScaleY)
+		{
+			scale.y = Evaluate(track.Times, track.ScaleY, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+		}
+		if (track.HasScaleZ)
+		{
+			scale.z = Evaluate(track.Times, track.ScaleZ, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time);
+		}
 		transform.localPosition = position;
 		transform.localScale = scale;
+		if (track.HasRotation)
+		{
+			transform.localRotation = Quaternion.Euler(0f, 0f, Evaluate(track.Times, track.Rotation, track.CurveTypes, track.CurveOffsets, m_Current.CurveCatalog, time));
+		}
 	}
 
 	private void ApplySlot(SpineCompactSlotTrack track, float time)
@@ -253,25 +319,20 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		{
 			return;
 		}
-		int index = Frame(track.Times, time);
-		if (index < 0)
-		{
-			return;
-		}
-		Color32 color = ColorAt(track, index, time);
+		Color32 color = ColorAt(track, time);
 		for (int i = 0; i < m_Renderers.Length; i++)
 		{
 			SpineBakedRenderer renderer = m_Renderers[i];
 			if (renderer.SlotIndex == track.SlotIndex)
 			{
 				renderer.Color = color;
-				renderer.ApplyColor();
 			}
 		}
 	}
 
-	private Color32 ColorAt(SpineCompactColorTrack track, int index, float time)
+	private Color32 ColorAt(SpineCompactColorTrack track, float time)
 	{
+		int index = Frame(track.Times, time);
 		Color32 a = track.Colors[index];
 		if (index + 1 >= track.Colors.Length)
 		{
@@ -287,27 +348,103 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 			(byte)Mathf.RoundToInt(Mathf.Lerp(a.a, b.a, curve)));
 	}
 
+	private void DispatchEvents(float lastTime, float time)
+	{
+		if (EventFired == null || m_Current.Events == null || m_Current.Events.Length == 0)
+		{
+			return;
+		}
+		if (lastTime > time)
+		{
+			DispatchEvents(lastTime, float.MaxValue);
+			lastTime = -1f;
+		}
+		else if (lastTime >= m_Current.Events[m_Current.Events.Length - 1].Time)
+		{
+			return;
+		}
+		if (time < m_Current.Events[0].Time)
+		{
+			return;
+		}
+		int index;
+		if (lastTime < m_Current.Events[0].Time)
+		{
+			index = 0;
+		}
+		else
+		{
+			index = Frame(m_Current.Events, lastTime) + 1;
+			while (index > 0 && index < m_Current.Events.Length && m_Current.Events[index - 1].Time == m_Current.Events[index].Time)
+			{
+				index--;
+			}
+		}
+		while (index < m_Current.Events.Length && time >= m_Current.Events[index].Time)
+		{
+			EventFired(m_Current.Events[index]);
+			index++;
+		}
+	}
+
+	private void ResetPose()
+	{
+		for (int i = 0; i < m_Current.FollowerSetup.Length; i++)
+		{
+			SpineCompactTransformSetup setup = m_Current.FollowerSetup[i];
+			Transform transform = Find(setup.Path);
+			if (transform != null)
+			{
+				transform.localPosition = setup.Position;
+				transform.localRotation = setup.Rotation;
+				transform.localScale = setup.Scale;
+			}
+		}
+		m_BoneAngles.Clear();
+		for (int i = 0; i < m_Current.Setup.Length; i++)
+		{
+			SpineCompactBoneSetup setup = m_Current.Setup[i];
+			Transform transform = Find(setup.Path);
+			if (transform == null)
+			{
+				continue;
+			}
+			transform.localPosition = setup.Position;
+			transform.localRotation = Quaternion.Euler(0f, 0f, setup.Rotation);
+			transform.localScale = setup.Scale;
+			m_BoneAngles[setup.Path] = setup.Rotation;
+		}
+		for (int i = 0; i < m_Renderers.Length; i++)
+		{
+			SpineBakedRenderer renderer = m_Renderers[i];
+			MeshRenderer mesh = renderer.GetComponent<MeshRenderer>();
+			if (mesh != null)
+			{
+				mesh.enabled = renderer.SetupEnabled;
+			}
+			renderer.Color = renderer.SetupColor;
+		}
+	}
+
 	/// <summary>
-	/// The same lookup as CurveTimeline.GetCurvePercent. table[0] is the type
-	/// and the remaining 18 floats are the 9 x/y knots.
+	/// CurveTimeline.GetCurvePercent with the same table layout and float order.
 	/// </summary>
 	private static float CurvePercent(byte type, int offset, float[] catalog, float percent)
 	{
 		percent = Mathf.Clamp01(percent);
 		if (type == 0)
 		{
-			return Mathf.Clamp01(percent);
+			return percent;
 		}
 		if (type == 1)
 		{
 			return 0f;
 		}
-		float[] table = catalog;
 		int i = offset * 19;
-		float num = table[i];
+		float num = catalog[i];
 		if (num == 0f)
 		{
-			return Mathf.Clamp01(percent);
+			return percent;
 		}
 		if (num == 1f)
 		{
@@ -319,7 +456,7 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		int num4 = i + 18;
 		while (i < num4)
 		{
-			num2 = table[i];
+			num2 = catalog[i];
 			if (num2 >= percent)
 			{
 				float num5;
@@ -331,23 +468,19 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 				}
 				else
 				{
-					num5 = table[i - 2];
-					num6 = table[i - 1];
+					num5 = catalog[i - 2];
+					num6 = catalog[i - 1];
 				}
-				return num6 + (table[i + 1] - num6) * (percent - num5) / (num2 - num5);
+				return num6 + (catalog[i + 1] - num6) * (percent - num5) / (num2 - num5);
 			}
 			i += 2;
 		}
-		float num7 = table[i - 1];
+		float num7 = catalog[i - 1];
 		return num7 + (1f - num7) * (percent - num2) / (1f - num2);
 	}
 
 	private static float Evaluate(float[] times, float[] values, byte[] types, int[] offsets, float[] catalog, float time)
 	{
-		if (times == null || times.Length == 0)
-		{
-			return 0f;
-		}
 		if (time < times[0])
 		{
 			return values[0];
@@ -362,14 +495,25 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		return values[index] + (values[index + 1] - values[index]) * curve;
 	}
 
-	private static float Lerp(float[] values, int index, float time, float[] times)
+	private static float EvaluateAngle(float[] times, float[] values, byte[] types, int[] offsets, float[] catalog, float time)
 	{
-		if (index + 1 >= values.Length)
+		if (time >= times[times.Length - 1])
 		{
-			return values[values.Length - 1];
+			return values[times.Length - 1];
 		}
+		int index = Frame(times, time);
 		float percent = Percent(times, index, time);
-		return values[index] + (values[index + 1] - values[index]) * percent;
+		float curve = CurvePercent(types[index], offsets[index], catalog, percent);
+		float delta = values[index + 1] - values[index];
+		while (delta > 180f)
+		{
+			delta -= 360f;
+		}
+		while (delta < -180f)
+		{
+			delta += 360f;
+		}
+		return values[index] + delta * curve;
 	}
 
 	private static float Percent(float[] times, int index, float time)
@@ -380,10 +524,6 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 	/// <summary>The index of the last key at or before time, matching Spine's interval test.</summary>
 	private static int Frame(float[] times, float time)
 	{
-		if (time < times[0])
-		{
-			return -1;
-		}
 		int low = 0;
 		int high = times.Length;
 		while (low < high)
@@ -401,12 +541,27 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		return low - 1;
 	}
 
+	private static int Frame(SpineCompactEvent[] events, float time)
+	{
+		int low = 0;
+		int high = events.Length;
+		while (low < high)
+		{
+			int middle = (low + high) >> 1;
+			if (events[middle].Time <= time)
+			{
+				low = middle + 1;
+			}
+			else
+			{
+				high = middle;
+			}
+		}
+		return low - 1;
+	}
+
 	private static int StateIndex(float[] times, float time)
 	{
-		if (time < times[0])
-		{
-			return -1;
-		}
 		int index = 0;
 		for (int i = 1; i < times.Length; i++)
 		{
@@ -515,22 +670,6 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 
 	private void Update()
 	{
-		if (m_Current == null)
-		{
-			if (m_PlayAutomatically)
-			{
-				Play(m_ClipName);
-			}
-			return;
-		}
-		// The pilot capture and parity probe call Sample explicitly; this is
-		// only the runtime Update-phase fallback. The clip clock is owned by
-		// the caller once the consumer is migrated.
-		m_Time += Time.deltaTime;
-		if (m_Current.Duration > 0f && m_Time > m_Current.Duration)
-		{
-			m_Time = m_Loop && m_Current.Loop ? m_Time % m_Current.Duration : m_Current.Duration;
-		}
-		Sample(m_Time);
+		Tick(UnityEngine.Time.deltaTime);
 	}
 }

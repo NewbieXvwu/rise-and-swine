@@ -88,8 +88,8 @@ public static class SpineCompactBaker
 		{
 			Setup(rootFollower), Setup(shakeFollower),
 		};
-		SpineCompactClipData popUp = BuildWheelClip(data, skeleton, "PopUp", rootFollower, shakeFollower, false);
-		SpineCompactClipData shake = BuildWheelClip(data, skeleton, "Shake", rootFollower, shakeFollower, true);
+		SpineCompactClipData popUp = BuildWheelClip(data, "PopUp", rootFollower, shakeFollower);
+		SpineCompactClipData shake = BuildWheelClip(data, "Shake", rootFollower, shakeFollower);
 		string clipFolder = Path.Combine(options.OutputFolder, "Clips").Replace('\\', '/');
 		EnsureFolder(clipFolder);
 		string clipPath = Path.Combine(clipFolder, "Wheel_Parent_Compact.bytes").Replace('\\', '/');
@@ -123,7 +123,9 @@ public static class SpineCompactBaker
 		baked.SlotIndex = 0;
 		baked.SlotName = "bg";
 		baked.AttachmentName = "bg";
-		baked.Color = SpineBaker.GetColor(skeleton, skeleton.Slots.Items[0], bg);
+		baked.SetupEnabled = true;
+		baked.SetupColor = SpineBaker.GetColor(skeleton, skeleton.Slots.Items[0], bg);
+		baked.Color = baked.SetupColor;
 		renderers.Add(baked);
 
 		// Remove the old root region renderer and the old playback.
@@ -292,7 +294,9 @@ public static class SpineCompactBaker
 				baked.SlotIndex = s;
 				baked.SlotName = slotData.Name;
 				baked.AttachmentName = attachment.Name ?? string.Empty;
-				baked.Color = SpineBaker.GetColor(skeleton, slot, attachment);
+				baked.SetupEnabled = slot.Attachment == attachment;
+				baked.SetupColor = SpineBaker.GetColor(skeleton, slot, attachment);
+				baked.Color = baked.SetupColor;
 				SetAnimateColor(baked, HasColor(data, s));
 				count++;
 				result.VertexCount += 4;
@@ -367,7 +371,7 @@ public static class SpineCompactBaker
 		return false;
 	}
 
-	private static SpineCompactClipData BuildClip(SkeletonData data, Animation animation, SpineBakeOptions options, GameObject root, Dictionary<string, Transform> bones, params string[] worldBones)
+	private static SpineCompactClipData BuildClip(SkeletonData data, Animation animation, SpineBakeOptions options, GameObject root, Dictionary<string, Transform> bones, params string[] earBones)
 	{
 		var clip = new SpineCompactClipData
 		{
@@ -376,7 +380,7 @@ public static class SpineCompactBaker
 			Loop = options.Loop,
 			Setup = root.GetComponent<SpineCompactSetupHolder>().Setup,
 			Bones = Array.Empty<SpineCompactBoneTrack>(),
-			Worlds = Array.Empty<SpineCompactWorldTrack>(),
+			Ears = Array.Empty<SpineCompactEarTrack>(),
 			Followers = Array.Empty<SpineCompactFollowerTrack>(),
 			Slots = Array.Empty<SpineCompactSlotTrack>(),
 			Colors = Array.Empty<SpineCompactColorTrack>(),
@@ -385,7 +389,7 @@ public static class SpineCompactBaker
 		};
 		var catalog = new CurveCatalog();
 		var boneTracks = new List<SpineCompactBoneTrack>();
-		var worldTracks = new List<SpineCompactWorldTrack>();
+		var earTracks = new List<SpineCompactEarTrack>();
 		var slotTracks = new List<SpineCompactSlotTrack>();
 		var colorTracks = new List<SpineCompactColorTrack>();
 		var eventRecords = new List<SpineCompactEvent>();
@@ -443,22 +447,19 @@ public static class SpineCompactBaker
 			}
 		}
 		clip.Bones = boneTracks.ToArray();
+		if (earBones != null)
+		{
+			foreach (string name in earBones)
+			{
+				AddEarTracks(earTracks, data, animation, root, bones, name, catalog);
+			}
+		}
+		clip.Ears = earTracks.ToArray();
 		clip.Slots = slotTracks.ToArray();
 		clip.Colors = colorTracks.ToArray();
 		clip.CurveCatalog = catalog.Data.ToArray();
+		eventRecords.Sort((left, right) => left.Time.CompareTo(right.Time));
 		clip.Events = eventRecords.ToArray();
-		if (worldBones != null && worldBones.Length > 0)
-		{
-			foreach (string name in worldBones)
-			{
-				SpineCompactWorldTrack track = BuildWorldTrack(data, animation, options.Loop, name);
-				if (track != null)
-				{
-					worldTracks.Add(track);
-				}
-			}
-		}
-		clip.Worlds = worldTracks.ToArray();
 		return clip;
 	}
 
@@ -480,19 +481,10 @@ public static class SpineCompactBaker
 		for (int i = 0; i < count; i++)
 		{
 			times[i] = frames[i * stride];
-			if (kind == 1)
+			x[i] = frames[i * stride + 1];
+			if (kind != 1)
 			{
-				x[i] = dataRotation + frames[i * stride + 1];
-			}
-			else if (kind == 2)
-			{
-				x[i] = dataScaleX * frames[i * stride + 1];
-				y[i] = dataScaleY * frames[i * stride + 2];
-			}
-			else
-			{
-				x[i] = dataScaleX + frames[i * stride + 1];
-				y[i] = dataScaleY + frames[i * stride + 2];
+				y[i] = frames[i * stride + 2];
 			}
 			if (i < count - 1)
 			{
@@ -508,6 +500,11 @@ public static class SpineCompactBaker
 		{
 			Path = boneName,
 			Kind = kind,
+			DataX = kind == 0 ? dataScaleX : 0f,
+			DataY = kind == 0 ? dataScaleY : 0f,
+			DataRotation = kind == 1 ? dataRotation : 0f,
+			DataScaleX = kind == 2 ? dataScaleX : 1f,
+			DataScaleY = kind == 2 ? dataScaleY : 1f,
 			Times = times,
 			X = x,
 			Y = y,
@@ -556,74 +553,110 @@ public static class SpineCompactBaker
 		};
 	}
 
-	private static SpineCompactWorldTrack BuildWorldTrack(SkeletonData data, Animation animation, bool loop, string boneName)
+	private static void AddEarTracks(List<SpineCompactEarTrack> tracks, SkeletonData data, Animation animation, GameObject root, Dictionary<string, Transform> bones, string earName, CurveCatalog catalog)
 	{
-		Bone bone = new Skeleton(data).FindBone(boneName);
-		if (bone == null)
+		BoneData ear = data.FindBone(earName);
+		if (ear == null || ear.Parent == null)
 		{
-			return null;
+			return;
 		}
-		var times = new SortedSet<float>();
-		times.Add(0f);
-		times.Add(animation.Duration);
-		for (float t = 0f; t < animation.Duration; t += 1f / 60f)
+		var chain = new List<string>();
+		for (BoneData parent = ear.Parent; parent != null; parent = parent.Parent)
 		{
-			times.Add(t);
+			chain.Add(BonePath(root, bones, parent.Name));
 		}
-		foreach (Timeline timeline in animation.Timelines)
+		chain.Reverse();
+		string facePath = BonePath(root, bones, ear.Parent.Name);
+		string earPath = BonePath(root, bones, ear.Name);
+		AddEarTrack(tracks, animation, earPath, facePath, chain.ToArray(), 0, ear, catalog);
+		AddEarTrack(tracks, animation, earPath, facePath, chain.ToArray(), 1, ear, catalog);
+		AddEarTrack(tracks, animation, earPath, facePath, chain.ToArray(), 2, ear, catalog);
+	}
+
+	private static void AddEarTrack(List<SpineCompactEarTrack> tracks, Animation animation, string earPath, string facePath, string[] chain, int kind, BoneData ear, CurveCatalog catalog)
+	{
+		CurveTimeline timeline = null;
+		foreach (Timeline candidate in animation.Timelines)
 		{
-			if (!(timeline is RotateTimeline) && !(timeline is TranslateTimeline))
+			if (kind == 1 && candidate is RotateTimeline rotate && rotate.BoneIndex == ear.Index)
 			{
-				continue;
+				timeline = rotate;
+				break;
 			}
+			if (kind == 0 && candidate is TranslateTimeline translate && !(candidate is ScaleTimeline) && translate.BoneIndex == ear.Index)
+			{
+				timeline = translate;
+				break;
+			}
+			if (kind == 2 && candidate is ScaleTimeline scale && scale.BoneIndex == ear.Index)
+			{
+				timeline = scale;
+				break;
+			}
+		}
+		float[] times;
+		float[] x;
+		float[] y;
+		byte[] types;
+		int[] offsets;
+		if (timeline != null)
+		{
 			float[] frames = GetFrames(timeline);
-			if (frames == null)
+			int stride = kind == 1 ? 2 : 3;
+			int count = frames.Length / stride;
+			times = new float[count];
+			x = new float[count];
+			y = new float[count];
+			types = new byte[Math.Max(0, count - 1)];
+			offsets = new int[Math.Max(0, count - 1)];
+			for (int i = 0; i < count; i++)
 			{
-				continue;
-			}
-			int stride = timeline is RotateTimeline ? 2 : 3;
-			for (int i = 0; i < frames.Length; i += stride)
-			{
-				if (frames[i] >= 0f && frames[i] <= animation.Duration)
+				times[i] = frames[i * stride];
+				x[i] = frames[i * stride + 1];
+				if (kind != 1)
 				{
-					times.Add(frames[i]);
+					y[i] = frames[i * stride + 2];
+				}
+				if (i < count - 1)
+				{
+					types[i] = (byte)timeline.GetCurveType(i);
+					offsets[i] = -1;
+					if (types[i] == 2)
+					{
+						offsets[i] = catalog.Add(timeline, i);
+					}
 				}
 			}
 		}
-		var list = new List<float>(times);
-		var x = new float[list.Count];
-		var y = new float[list.Count];
-		var rotation = new float[list.Count];
-		var scaleX = new float[list.Count];
-		var scaleY = new float[list.Count];
-		var skeleton = new Skeleton(data);
-		skeleton.SetSkin(data.DefaultSkin);
-		for (int i = 0; i < list.Count; i++)
+		else
 		{
-			skeleton.SetToSetupPose();
-			animation.Apply(skeleton, Mathf.Max(0f, list[i] - 1f / 60f), list[i], loop, null);
-			skeleton.UpdateWorldTransform();
-			Bone current = skeleton.FindBone(boneName);
-			SpineBaker.Matrix2x3 world = SpineBaker.GetRootMatrix(skeleton, current);
-			x[i] = world.Tx;
-			y[i] = world.Ty;
-			rotation[i] = world.Rotation;
-			scaleX[i] = world.ScaleX;
-			scaleY[i] = world.ScaleY;
+			float duration = animation.Duration > 0f ? animation.Duration : 0.0001f;
+			times = new[] { 0f, duration };
+			x = new[] { kind == 2 ? 1f : 0f, kind == 2 ? 1f : 0f };
+			y = new[] { kind == 2 ? 1f : 0f, kind == 2 ? 1f : 0f };
+			types = new byte[1];
+			offsets = new[] { -1 };
 		}
-		return new SpineCompactWorldTrack
+		tracks.Add(new SpineCompactEarTrack
 		{
-			Path = boneName,
-			Times = list.ToArray(),
+			Path = earPath,
+			FacePath = facePath,
+			RotationChain = chain,
+			Kind = kind,
+			DataX = ear.X,
+			DataY = ear.Y,
+			DataRotation = ear.Rotation,
+			DataScaleX = ear.ScaleX,
+			DataScaleY = ear.ScaleY,
+			Times = times,
 			X = x,
 			Y = y,
-			Rotation = rotation,
-			ScaleX = scaleX,
-			ScaleY = scaleY,
-		};
+			CurveTypes = types,
+			CurveOffsets = offsets,
+		});
 	}
 
-	private static SpineCompactClipData BuildWheelClip(SkeletonData data, Skeleton skeleton, string name, Transform rootFollower, Transform shakeFollower, bool shake)
+	private static SpineCompactClipData BuildWheelClip(SkeletonData data, string name, Transform rootFollower, Transform shakeFollower)
 	{
 		Animation animation = data.FindAnimation(name);
 		if (animation == null)
@@ -638,23 +671,9 @@ public static class SpineCompactBaker
 			{
 				throw new InvalidOperationException("Wheel compact clip does not store events or draw order: " + name);
 			}
-			if (timeline is ScaleTimeline scale)
-			{
-				SpineCompactFollowerTrack track = FollowerTrack(scale, rootFollower, catalog);
-				track.HasX = false;
-				track.HasY = false;
-				track.HasScaleX = false;
-				track.HasScaleY = true;
-				tracks.Add(track);
-			}
-			else if (timeline is TranslateTimeline translate)
-			{
-				SpineCompactFollowerTrack track = FollowerTrack(translate, translate.BoneIndex == 0 ? rootFollower : shakeFollower, catalog);
-				track.HasX = shake;
-				track.HasY = true;
-				tracks.Add(track);
-			}
 		}
+		AddFollowerTracks(tracks, data, animation, "root", rootFollower, catalog);
+		AddFollowerTracks(tracks, data, animation, "BN_Shake", shakeFollower, catalog);
 		return new SpineCompactClipData
 		{
 			Name = name,
@@ -662,7 +681,7 @@ public static class SpineCompactBaker
 			Loop = false,
 			Setup = Array.Empty<SpineCompactBoneSetup>(),
 			Bones = Array.Empty<SpineCompactBoneTrack>(),
-			Worlds = Array.Empty<SpineCompactWorldTrack>(),
+			Ears = Array.Empty<SpineCompactEarTrack>(),
 			Followers = tracks.ToArray(),
 			Slots = Array.Empty<SpineCompactSlotTrack>(),
 			Colors = Array.Empty<SpineCompactColorTrack>(),
@@ -676,42 +695,114 @@ public static class SpineCompactBaker
 		};
 	}
 
-	private static SpineCompactFollowerTrack FollowerTrack(TranslateTimeline timeline, Transform target, CurveCatalog catalog)
+	private static void AddFollowerTracks(List<SpineCompactFollowerTrack> tracks, SkeletonData data, Animation animation, string boneName, Transform target, CurveCatalog catalog)
 	{
-		float[] frames = timeline.Frames;
-		int count = frames.Length / 3;
-		var times = new float[count];
+		BoneData boneData = data.FindBone(boneName);
+		if (boneData == null)
+		{
+			throw new InvalidOperationException("Wheel follower bone " + boneName + " not found.");
+		}
+		TranslateTimeline translate = null;
+		ScaleTimeline scale = null;
+		foreach (Timeline timeline in animation.Timelines)
+		{
+			if (timeline is ScaleTimeline scaleTimeline && scaleTimeline.BoneIndex == boneData.Index)
+			{
+				scale = scaleTimeline;
+			}
+			else if (timeline is TranslateTimeline translateTimeline && !(timeline is ScaleTimeline) && translateTimeline.BoneIndex == boneData.Index)
+			{
+				translate = translateTimeline;
+			}
+		}
+		string path = AnimationUtility.CalculateTransformPath(target, target.root);
+		AddFollowerTrack(tracks, data, animation, boneName, path, 0, translate, catalog);
+		AddFollowerTrack(tracks, data, animation, boneName, path, 1, null, catalog);
+		AddFollowerTrack(tracks, data, animation, boneName, path, 2, scale, catalog);
+	}
+
+	private static void AddFollowerTrack(List<SpineCompactFollowerTrack> tracks, SkeletonData data, Animation animation, string boneName, string path, int kind, CurveTimeline timeline, CurveCatalog catalog)
+	{
+		float duration = animation.Duration > 0f ? animation.Duration : 0.0001f;
+		int count = 2;
+		float[] times;
+		if (timeline != null)
+		{
+			float[] frames = GetFrames(timeline);
+			int stride = kind == 1 ? 2 : 3;
+			count = frames.Length / stride;
+			times = new float[count];
+			for (int i = 0; i < count; i++)
+			{
+				times[i] = frames[i * stride];
+			}
+		}
+		else
+		{
+			times = new[] { 0f, duration };
+		}
 		var x = new float[count];
 		var y = new float[count];
-		var types = new byte[count - 1];
-		var offsets = new int[count - 1];
+		var z = new float[count];
+		var rotation = new float[count];
+		var skeleton = new Skeleton(data);
+		skeleton.SetSkin(data.DefaultSkin);
 		for (int i = 0; i < count; i++)
 		{
-			times[i] = frames[i * 3];
-			x[i] = frames[i * 3 + 1];
-			y[i] = frames[i * 3 + 2];
-			if (i < count - 1)
+			skeleton.SetToSetupPose();
+			animation.Apply(skeleton, Mathf.Max(0f, times[i] - 1f / 60f), times[i], false, null);
+			skeleton.UpdateWorldTransform();
+			Bone bone = skeleton.FindBone(boneName);
+			switch (kind)
+			{
+				case 0:
+					x[i] = bone.X;
+					y[i] = bone.Y;
+					break;
+				case 1:
+					rotation[i] = bone.AppliedRotation;
+					break;
+				default:
+					x[i] = bone.ScaleX;
+					y[i] = bone.ScaleY;
+					z[i] = bone.WorldSignX;
+					break;
+			}
+		}
+		var types = new byte[Math.Max(0, count - 1)];
+		var offsets = new int[Math.Max(0, count - 1)];
+		for (int i = 0; i < count - 1; i++)
+		{
+			offsets[i] = -1;
+			if (timeline != null)
 			{
 				types[i] = (byte)timeline.GetCurveType(i);
-				offsets[i] = -1;
 				if (types[i] == 2)
 				{
 					offsets[i] = catalog.Add(timeline, i);
 				}
 			}
 		}
-		return new SpineCompactFollowerTrack
+		tracks.Add(new SpineCompactFollowerTrack
 		{
-			Path = AnimationUtility.CalculateTransformPath(target, target.root),
+			Path = path,
+			HasX = kind == 0,
+			HasY = kind == 0,
+			HasRotation = kind == 1,
+			HasScaleX = kind == 2,
+			HasScaleY = kind == 2,
+			HasScaleZ = kind == 2,
 			Times = times,
 			X = x,
 			Y = y,
+			Rotation = rotation,
 			ScaleX = x,
 			ScaleY = y,
+			ScaleZ = z,
 			CurveTypes = types,
 			CurveOffsets = offsets,
 			Curves = Array.Empty<float>(),
-		};
+		});
 	}
 
 	private static float[] GetFrames(Timeline timeline)
