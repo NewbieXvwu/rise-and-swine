@@ -6,7 +6,9 @@
 #
 # The integration worktree must already have a resident Editor (see
 # AGENTS.md, "Unity"):
-#   "$UNITY" -batchmode -projectPath <worktree> -logFile <log> &
+#   "$UNITY" -batchmode -projectPath <worktree> -logFile <log> -job-worker-count 0 &
+# (-job-worker-count 0: some long-running Editor sessions gave other strict
+# physics replay hashes with job worker threads; see tools/physics-replay.)
 # The script checks out the PR head (detached), recompiles, runs the
 # EditMode and PlayMode tests, plays from the splash screen to the main
 # menu and into level 1-1, and posts success or failure with a short summary.
@@ -40,6 +42,12 @@ git -C "$project" checkout --quiet --detach "$head"
 target=(--project-path "$project" --no-banner)
 unity status --until-ready "${target[@]}" >/dev/null || fail "No Editor is running for the integration worktree"
 unity command editor set_auto_tick --enabled true "${target[@]}" >/dev/null
+
+# A batch-mode Editor does not notice Packages/manifest.json changes by
+# itself, so resolve packages before compiling.
+unity command script eval 'UnityEditor.PackageManager.Client.Resolve(); return "ok";' "${target[@]}" >/dev/null || true
+sleep 5
+unity status --until-ready "${target[@]}" >/dev/null
 
 # Recompile and wait for the domain reload to finish.
 unity recompile "$project" --no-banner >"$results/compile.txt" 2>&1 || true
