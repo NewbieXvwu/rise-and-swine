@@ -1,6 +1,6 @@
 # One JSON library (F4)
 
-Research for task F4: replace the decompiled JSON libraries (MiniJSON, JsonFx, SharpJson) with the Newtonsoft Json.NET package the project already pins, without changing behaviour. Researched read-only on 2026-12-01 (GPT, from `main` after PR #72). Unity, IL2CPP players and live payloads were not run; the open points are listed at the end.
+Research for task F4: replace the decompiled JSON libraries (MiniJSON, JsonFx, SharpJson) with the Newtonsoft Json.NET package the project already pins, without changing behaviour. Researched read-only on 2026-12-01 (GPT, from `main` after PR #72). Unity, IL2CPP players and live payloads were not run; the open points are listed at the end. **Status:** step 1 is implemented; JsonFx is gone from the tree.
 
 ## Where each library is used
 
@@ -11,7 +11,7 @@ Research for task F4: replace the decompiled JSON libraries (MiniJSON, JsonFx, S
 | MiniJSON | `VirtualCatalogManager`, `LootCrateRewards` | `virtualcatalog` and `lootcraterewards`. String prices and counts; the first record wins for a duplicate `productID`; crate slots follow array order. |
 | MiniJSON | `DailyChallengeProgram` | `defaultdailyprogram` and `specialdays`. A second, private `LoadData` file reader and its two filename constants have no callers: delete them. |
 | MiniJSON | `CakeRaceReplay(string)` | Opponent replays from matchmaking and leaderboards, and personal bests stored as strings in `Progress.dat` (`cake_race_track_{0}_pb_replay`). The writer, `TrimmedString()`, is hand-written and stays as it is. |
-| JsonFx | `BuildCustomizationLoader.Awake` | `Resources/gameconfig.bytes` into `BuildConfiguration`. Read only; the only caller left. |
+| JsonFx (removed in F4 step 1) | `BuildCustomizationLoader.Awake` | `Resources/gameconfig.bytes` into `BuildConfiguration`. Read only; it had no other caller. |
 | SharpJson | `Spine.Json.Deserialize` | The 34 Spine skeleton exports (all JSON), read into Spine runtime data. Goes away with the Spine runtime. |
 | Newtonsoft (already) | `PlayFabRest`, `PlayFabMatchMaking`, `OfflineCakeRace` | REST bodies and responses, matchmaking parameters, and `Resources/cakerace/offline_baseline.json`. Already on the target library. |
 
