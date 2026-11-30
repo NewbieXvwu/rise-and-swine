@@ -35,5 +35,7 @@ I suspect that the original name of Bad Piggies (from before the release) is "Wh
 
 ## Credits
 
+See [third-party notices](THIRD-PARTY-NOTICES.md) for component credits and license texts, and [licensing research](docs/research/licences.md) for distribution questions still open.
+
 - Texture upscaling uses [4x-UltraSharpV2](https://openmodeldb.info/models/4x-UltraSharpV2) by Kim2091, licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 - Chinese and Japanese text uses [ZCOOL KuaiLe](https://github.com/googlefonts/zcool-kuaile) (Simplified Chinese), [LXGW Marker Gothic](https://github.com/lxgw/LxgwMarkerGothic) (Traditional Chinese) and [Mochiy Pop P One](https://github.com/fontdasu/Mochiypop) (Japanese), all licensed under the [SIL Open Font License 1.1](https://openfontlicense.org). Their license texts are in `Assets/Resources/localization/fonts`.
