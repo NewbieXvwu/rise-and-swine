@@ -10,8 +10,8 @@ public class LootWheelRewards
 		}
 		else
 		{
-			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData += new Action(Initialize);
+			GameConfigurationManager configManager = Singleton<GameConfigurationManager>.Instance;
+			configManager.OnHasData += new Action(Initialize);
 		}
 	}
 
@@ -65,23 +65,23 @@ public class LootWheelRewards
 
 	private void Initialize()
 	{
-		GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-		instance.OnHasData -= new Action(Initialize);
+		GameConfigurationManager configManager = Singleton<GameConfigurationManager>.Instance;
+		configManager.OnHasData -= new Action(Initialize);
 		m_amounts = Singleton<GameConfigurationManager>.Instance.GetConfig("loot_wheel_prize_amounts");
 		m_values = Singleton<GameConfigurationManager>.Instance.GetConfig("loot_wheel_prize_values");
 		m_totalValue = 0;
 		for (int i = 0; i < m_values.Keys.Length; i++)
 		{
-			int num = int.Parse(m_amounts[m_amounts.Keys[i]]);
-			int num2 = int.Parse(m_values[m_values.Keys[i]]);
-			m_totalValue += num * num2;
+			int prizeAmount = int.Parse(m_amounts[m_amounts.Keys[i]]);
+			int prizeValue = int.Parse(m_values[m_values.Keys[i]]);
+			m_totalValue += prizeAmount * prizeValue;
 		}
 		m_totalInverseValue = 0f;
 		for (int j = 0; j < m_values.Keys.Length; j++)
 		{
-			int num3 = int.Parse(m_amounts[m_amounts.Keys[j]]);
-			int num4 = int.Parse(m_values[m_values.Keys[j]]);
-			m_totalInverseValue += (float)m_totalValue / ((float)num3 * (float)num4);
+			int inversePrizeAmount = int.Parse(m_amounts[m_amounts.Keys[j]]);
+			int inversePrizeValue = int.Parse(m_values[m_values.Keys[j]]);
+			m_totalInverseValue += (float)m_totalValue / ((float)inversePrizeAmount * (float)inversePrizeValue);
 		}
 		m_rewardValueAvg = (float)m_totalValue / (float)m_values.Count;
 		if (Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
@@ -91,9 +91,9 @@ public class LootWheelRewards
 		}
 		else
 		{
-			ConfigData config = Singleton<GameConfigurationManager>.Instance.GetConfig("loot_wheel_spin_price_params");
-			m_spinPriceVariation = float.Parse(config["variation_percentage"]);
-			m_spinPriceMultiplier = float.Parse(config["price_multiplier"]);
+			ConfigData spinPriceConfig = Singleton<GameConfigurationManager>.Instance.GetConfig("loot_wheel_spin_price_params");
+			m_spinPriceVariation = float.Parse(spinPriceConfig["variation_percentage"]);
+			m_spinPriceMultiplier = float.Parse(spinPriceConfig["price_multiplier"]);
 		}
 		m_initialized = true;
 		if (OnInitialized != null)

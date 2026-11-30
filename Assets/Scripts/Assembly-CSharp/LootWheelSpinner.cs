@@ -37,13 +37,13 @@ public class LootWheelSpinner
 
 	public void Spin(LootWheel.WheelSlot target, float initialSpin, float velocity, float deceleration, float tickingRate, Action OnSpinEnd)
 	{
-		float num = target.RotationBegin - target.RotationEnd;
-		if (num < 0f)
+		float slotSpan = target.RotationBegin - target.RotationEnd;
+		if (slotSpan < 0f)
 		{
-			num += 360f;
+			slotSpan += 360f;
 		}
-		float num2 = UnityEngine.Random.Range(1.5f, num - 1.5f);
-		CoroutineRunner.Instance.StartCoroutine(SpinRoutine(initialSpin, velocity, target.RotationBegin - num2, deceleration, tickingRate, OnSpinEnd));
+		float offset = UnityEngine.Random.Range(1.5f, slotSpan - 1.5f);
+		CoroutineRunner.Instance.StartCoroutine(SpinRoutine(initialSpin, velocity, target.RotationBegin - offset, deceleration, tickingRate, OnSpinEnd));
 	}
 
 	private IEnumerator SpinRoutine(float initialSpinTime, float angularVelocity, float targetRotation, float deceleration, float tickingRate, Action OnSpinEnd)
@@ -106,12 +106,12 @@ public class LootWheelSpinner
 	{
 		velocity = 0f;
 		iterations = 0;
-		float num = (current <= target) ? (360f - (target - current)) : (current - target);
+		float angularDistance = (current <= target) ? (360f - (target - current)) : (current - target);
 		while (velocity < min || velocity > max)
 		{
-			iterations = Mathf.CeilToInt(num / max);
-			velocity = num / (float)iterations;
-			num += 360f;
+			iterations = Mathf.CeilToInt(angularDistance / max);
+			velocity = angularDistance / (float)iterations;
+			angularDistance += 360f;
 		}
 	}
 
