@@ -114,6 +114,12 @@ For each `PullButton`, `callObject` is resolved in the same YAML file, and at
 least one script on that object must have a method with the `methodToCall` name
 that `SendMessage` could call (including private methods).
 
+`DraggableButton` calls the public method `methodToInvoke` of the component
+`targetComponent` with `GetComponent(string)` and `GetMethod`, as
+`MethodCaller` does. A stored pair must name a component and exactly one
+public method; both empty means no call (every shipped `DraggableButton`
+stores none today).
+
 ### 4. `EventSender` events
 
 Buttons store the event they send as `EventProperty.m_eventType`, the integer
@@ -148,7 +154,7 @@ snapshot:
 | `expected/gameprogress.txt` | `GameProgress` get/set/has/delete keys, as key patterns (see below), and the members of every enum a key is built from |
 | `expected/usersettings.txt` | `UserSettings` (`Settings.xml`) keys, as key patterns |
 | `expected/xml-names.txt` | `Settings.xml` and `Achievements.xml` element/attribute names |
-| `expected/wpf-names.txt` | `WPFPrefs` path/format names, and the XML shape `XmlSerializer` gives each `new XmlSerializer(typeof(T))` type as element paths with `@` before an attribute (`ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType`). XmlSerializer's rules are mirrored: public members only, `[XmlIgnore]`, the names in `[XmlRoot]`/`[XmlElement]`/`[XmlAttribute]`/`[XmlArray]`/`[XmlArrayItem]`, otherwise the member name, and list items named after their type. Dropping `[XmlAttribute]` turns `@partType` into `/partType` and fails |
+| `expected/wpf-names.txt` | `WPFPrefs` path/format names, and the XML shape `XmlSerializer` gives each `new XmlSerializer(typeof(T))` type as element paths with `@` before an attribute (`ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType`). XmlSerializer's rules are mirrored: public members only, `[XmlIgnore]`, the names in `[XmlRoot]`/`[XmlElement]`/`[XmlAttribute]`/`[XmlArray]`/`[XmlArrayItem]`, otherwise the member name, and list items named after their type; members a type inherits from a base class of the game come first, as XmlSerializer writes them. Dropping `[XmlAttribute]` turns `@partType` into `/partType` and fails |
 | `expected/event-enums.txt` | `EventProperty.EventType` (`event`) and `UIEvent.Type` (`ui-event`) members as `Name = number`, because prefabs store the numbers (see 4) |
 | `expected/part-types.txt` | `BasePart.PartType` members as `Name = number`, because contraption XML stores `partType` as the number |
 
@@ -322,7 +328,9 @@ the expected problem:
    without overflowing;
 8. renames `Button.methodToCall`, a serialized field with no
    `[FormerlySerializedAs]`;
-9. renames `WorkshopMenu.ChainPulled`, a `PullButton` receiver;
+9. renames `WorkshopMenu.ChainPulled`, a `PullButton` receiver, and points a
+   `DraggableButton` in `PartButton.prefab` at a method that does not exist
+   (passing: at a public method);
 10. adds `SendMessage("X")`, which is not in the snapshot and has no receiver;
 11. adds a `PlayerPrefs` key through a `const`, which is not in the snapshot;
 12. reads `Application.persistentDataPath` directly (split across two lines);
@@ -335,8 +343,10 @@ the expected problem:
 19. writes a `SetMethod` name as a string, makes a `SetMethod` target private,
     qualifies a `nameof` with a class the target is not, and passes more
     parameters than the method takes;
-20. renames a contraption `[XmlAttribute]`, drops one, and renames the public
-    `ContraptionDatasetList` property `XmlSerializer` writes;
+20. renames a contraption `[XmlAttribute]`, drops one, renames the public
+    `ContraptionDatasetList` property `XmlSerializer` writes, and adds an
+    `[XmlAttribute]` in a new base class of `ContraptionDatasetUnit` (passing:
+    moving one there unchanged);
 21. inserts a `BasePart.PartType` member, renames a `LootCrateType` member a
     save key family uses, changes the `part_unlocked_` key prefix, and changes
     the key `LootCrateSlot.GetSlotIdentifier` builds;

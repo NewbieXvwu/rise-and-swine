@@ -14,6 +14,7 @@ namespace RenameMembers;
 //
 //   RenameMembers list  --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] FILE...
 //   RenameMembers apply --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] --mapping JSON [--write]
+//   RenameMembers sites --root REPO [--inputs SNAPSHOT | --unity-project DIR]
 //   RenameMembers --self-test
 //
 // `list` prints the members declared in the given files that a batch may
@@ -25,7 +26,10 @@ namespace RenameMembers;
 // Before anything else both run tools/namecheck, which must pass, to learn
 // which names data looks up (NameGuards); `apply` runs it again on the
 // renamed sources and refuses anything it reports that it did not before.
-// Without --allow-public, only private and internal members are renamed. The compiler inputs come from a
+// Without --allow-public, only private and internal members are renamed.
+// `sites` prints every call that finds members by a name that is not a
+// constant (ReflectionUses), the types it searches, and whether
+// reflection-sites.txt lists it. The compiler inputs come from a
 // compile-input snapshot (tools/format/snapshot_inputs.py): --inputs, or by
 // default the one for the checkout in the current directory. Every Editor
 // response file becomes a project; a reference to another response file's
@@ -50,7 +54,7 @@ internal static class Program
 	{
 		if (args.Length == 1 && args[0] == "--self-test")
 			return SelfTest.Run();
-		if (args.Length == 0 || args[0] is not ("apply" or "list"))
+		if (args.Length == 0 || args[0] is not ("apply" or "list" or "sites"))
 			return Usage();
 		string? root = null, unityProject = null, mapping = null, inputs = null;
 		var write = false;
@@ -78,12 +82,15 @@ internal static class Program
 			?? throw new InvalidDataException("no compile-input snapshot for this checkout: create one (tools/format/snapshot_inputs.py) or pass --unity-project");
 		if (root == null || (mapping == null) == (args[0] == "apply"))
 			return Usage();
+		var sites = ReadSites(root);
+		if (args[0] == "sites")
+			return Sites(root, Projects(root, unityProject), sites);
 
 		var lookups = new List<(string Check, string Type, string Name)>();
 		var baseline = NameCheck.Program.CheckAll(root, lookups: lookups);
 		if (baseline.Count > 0)
 			throw new InvalidDataException($"namecheck does not pass before the renames ({baseline.Count} problems, first: {baseline[0]}); fix that first");
-		var guards = new NameGuards { Lookups = lookups, AllowPublic = allowPublic };
+		var guards = new NameGuards { Lookups = lookups, AllowPublic = allowPublic, ReflectionSites = sites };
 		var projects = Projects(root, unityProject);
 		if (args[0] == "list")
 			return List(root, projects, guards, files);
@@ -122,10 +129,46 @@ internal static class Program
 		return 0;
 	}
 
+	// reflection-sites.txt: a member's documentation ID, a tab, and where the
+	// names its reflection calls take come from.
+	private static Dictionary<string, string> ReadSites(string root)
+	{
+		var path = Path.Combine(root, "tools", "format", "RenameMembers", "reflection-sites.txt");
+		var sites = new Dictionary<string, string>(StringComparer.Ordinal);
+		foreach (var raw in File.Exists(path) ? File.ReadAllLines(path) : Array.Empty<string>())
+		{
+			var line = raw.Trim();
+			if (line.Length == 0 || line.StartsWith('#'))
+				continue;
+			var tab = line.IndexOf('\t');
+			if (tab <= 0 || line[(tab + 1)..].Trim().Length == 0)
+				throw new InvalidDataException($"{path}: a line is a member ID, a tab and the reason: {line}");
+			sites[line[..tab]] = line[(tab + 1)..].Trim();
+		}
+		return sites;
+	}
+
+	private static int Sites(string root, List<Project> projects, Dictionary<string, string> listed)
+	{
+		var compilations = MemberRenamer.Compile(projects);
+		var all = compilations.Values.SelectMany(c => NameGuards.AllTypes(c.Assembly.GlobalNamespace)).ToList();
+		var uses = ReflectionUses.Find(compilations, all, root);
+		foreach (var site in uses.Sites.OrderBy(s => s.Where, StringComparer.Ordinal))
+		{
+			var reach = site.Reach == null ? "unknown types"
+				: $"{site.Reach.Count(t => t.Locations.Any(l => l.IsInSource))} game types ({string.Join(", ", site.Reach.Where(t => t.Locations.Any(l => l.IsInSource)).Take(3).Select(t => t.Name))}{(site.Reach.Count > 3 ? ", ..." : "")})";
+			Console.WriteLine($"{site.Where}\t{site.Call}\t{site.Member}\t{reach}\t{(listed.TryGetValue(site.Member, out var why) ? "listed: " + why : "NOT LISTED")}");
+		}
+		foreach (var stale in listed.Keys.Where(m => !uses.Sites.Any(s => s.Member == m)))
+			Console.WriteLine($"stale entry in reflection-sites.txt: {stale}");
+		return 0;
+	}
+
 	private static int Usage()
 	{
 		Console.Error.WriteLine("usage: RenameMembers list  --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] FILE...");
 		Console.Error.WriteLine("       RenameMembers apply --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] --mapping JSON [--write]");
+		Console.Error.WriteLine("       RenameMembers sites --root REPO [--inputs SNAPSHOT | --unity-project DIR]");
 		Console.Error.WriteLine("       RenameMembers --self-test");
 		return 2;
 	}

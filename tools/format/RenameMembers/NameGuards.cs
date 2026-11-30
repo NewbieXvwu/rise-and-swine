@@ -25,6 +25,11 @@ public sealed class NameGuards
 	// H3 batches rename private and internal members.
 	public bool AllowPublic { get; init; }
 
+	// The members whose calls find members by a name that is not a constant,
+	// with where those names come from (tools/format/RenameMembers/reflection-sites.txt):
+	// member documentation ID to reason.
+	public IReadOnlyDictionary<string, string>? ReflectionSites { get; init; }
+
 	// namecheck's check names (tools/namecheck/Program.cs, CheckAll).
 	public const string LevelData = "level data";
 	public const string Yaml = "prefab, scene and asset YAML";
@@ -52,16 +57,6 @@ public sealed class NameGuards
 		"OnStateMachineEnter", "OnStateMachineExit",
 	};
 
-	// Calls that find a member by a string: reflection, Unity's messages,
-	// Invoke and string coroutines.
-	private static readonly HashSet<string> ByName = new(StringComparer.Ordinal)
-	{
-		"GetField", "GetProperty", "GetMethod", "GetMember", "GetEvent", "GetNestedType", "InvokeMember", "GetRuntimeField",
-		"GetRuntimeProperty", "GetRuntimeMethod", "GetRuntimeEvent", "SendMessage", "SendMessageUpwards", "BroadcastMessage",
-		"Invoke", "InvokeRepeating", "CancelInvoke", "IsInvoking", "StartCoroutine", "StopCoroutine", "FindProperty",
-		"FindPropertyRelative", "SetMethod",
-	};
-
 	// Serializers that write member names: their roots and every type their
 	// members reach are left alone.
 	private static readonly HashSet<string> Serializers = new(StringComparer.Ordinal)
@@ -72,8 +67,9 @@ public sealed class NameGuards
 	};
 
 	// Worked out once per set of compilations.
-	private (CSharpCompilation For, Dictionary<INamedTypeSymbol, string> Types)? _serialized;
+	private (object For, Dictionary<INamedTypeSymbol, string> Types)? _serialized;
 	private (object For, List<INamedTypeSymbol> Types)? _allTypes;
+	private (object For, ReflectionUses Uses)? _reflection;
 
 	// Why the member cannot be renamed as asked, or null. compilations are
 	// all the projects before the renames; root is where paths are shown from.
@@ -84,9 +80,9 @@ public sealed class NameGuards
 		return Scope(symbol)
 			?? Kind(symbol)
 			?? Unity(rename, symbol, probe)
-			?? Serialization(symbol, compilations[rename.Assembly], root)
+			?? Serialization(symbol, compilations, root)
 			?? Data(rename, symbol, compilations, probe)
-			?? Strings(rename, compilations, root, probe);
+			?? Strings(rename, symbol, compilations, root, probe);
 	}
 
 	// Whether level data looks the member's name up on its type family, for
@@ -184,53 +180,65 @@ public sealed class NameGuards
 
 	// A member a serializer writes by name: of a type a serializer call
 	// reaches, or carrying a serializer's attribute.
-	private string? Serialization(ISymbol symbol, CSharpCompilation compilation, string root)
+	private string? Serialization(ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
 	{
 		if (symbol.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ContainingNamespace?.ToDisplayString() is
 			"System.Xml.Serialization" or "Newtonsoft.Json" or "System.Runtime.Serialization") is { } attribute)
 			return $"[{attribute.AttributeClass!.Name}] gives a serializer its name";
 		if (symbol is not (IFieldSymbol or IPropertySymbol))
 			return null;
-		if (_serialized?.For != compilation)
-			_serialized = (compilation, SerializedTypes(compilation, root));
+		if (_serialized?.For != compilations)
+			_serialized = (compilations, SerializedTypes(compilations, AllTypes(compilations), root));
 		return _serialized.Value.Types.TryGetValue(symbol.ContainingType.OriginalDefinition, out var where)
 			? $"a serializer writes {symbol.ContainingType.Name}'s members by name ({where})" : null;
 	}
 
-	// The source types a serializer call reaches: the types it is given
-	// (type arguments, typeof, the static type of the object) and the types of
-	// their fields and properties, recursively.
-	private static Dictionary<INamedTypeSymbol, string> SerializedTypes(CSharpCompilation compilation, string root)
+	// The source types a serializer call in any assembly reaches: the types it
+	// is given (type arguments, typeof, the static type of an object and the
+	// types derived from it, which it may be at run time), their base classes
+	// (a serializer writes inherited members too), and the types of their
+	// fields and properties, recursively.
+	private static Dictionary<INamedTypeSymbol, string> SerializedTypes(IReadOnlyDictionary<string, CSharpCompilation> compilations,
+		IReadOnlyList<INamedTypeSymbol> allTypes, string root)
 	{
 		var found = new Dictionary<INamedTypeSymbol, string>(SymbolEqualityComparer.Default);
 		var queue = new Queue<(ITypeSymbol Type, string Where)>();
-		foreach (var tree in compilation.SyntaxTrees)
+		foreach (var compilation in compilations.Values)
 		{
-			var text = tree.GetText().ToString();
-			if (!Serializers.Any(s => text.Contains(s[(s.LastIndexOf('.') + 1)..], StringComparison.Ordinal)))
-				continue;
-			var model = compilation.GetSemanticModel(tree);
-			foreach (var node in tree.GetRoot().DescendantNodes().Where(n => n is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax))
+			foreach (var tree in compilation.SyntaxTrees)
 			{
-				var operation = model.GetOperation(node);
-				var (method, arguments) = operation switch
-				{
-					IInvocationOperation invocation => (invocation.TargetMethod, invocation.Arguments),
-					IObjectCreationOperation creation => (creation.Constructor, creation.Arguments),
-					_ => (null, default),
-				};
-				if (method == null || !Serializers.Contains(method.ContainingType.ToDisplayString()))
+				var text = tree.GetText().ToString();
+				if (!Serializers.Any(s => text.Contains(s[(s.LastIndexOf('.') + 1)..], StringComparison.Ordinal)))
 					continue;
-				var where = $"{Relative(root, tree.FilePath)}:{node.GetLocation().GetLineSpan().StartLinePosition.Line + 1}";
-				foreach (var argument in method.TypeArguments)
-					queue.Enqueue((argument, where));
-				foreach (var argument in arguments)
+				var model = compilation.GetSemanticModel(tree);
+				foreach (var node in tree.GetRoot().DescendantNodes().Where(n => n is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax))
 				{
-					var value = argument.Value is IConversionOperation conversion ? conversion.Operand : argument.Value;
-					if (value is ITypeOfOperation typeOf)
-						queue.Enqueue((typeOf.TypeOperand, where));
-					else if (value.Type != null)
-						queue.Enqueue((value.Type, where));
+					var operation = model.GetOperation(node);
+					var (method, arguments) = operation switch
+					{
+						IInvocationOperation invocation => (invocation.TargetMethod, invocation.Arguments),
+						IObjectCreationOperation creation => (creation.Constructor, creation.Arguments),
+						_ => (null, default),
+					};
+					if (method == null || !Serializers.Contains(method.ContainingType.ToDisplayString()))
+						continue;
+					var where = $"{Relative(root, tree.FilePath)}:{node.GetLocation().GetLineSpan().StartLinePosition.Line + 1}";
+					foreach (var argument in method.TypeArguments)
+						queue.Enqueue((argument, where));
+					foreach (var argument in arguments)
+					{
+						var value = argument.Value is IConversionOperation conversion ? conversion.Operand : argument.Value;
+						if (value is ITypeOfOperation typeOf)
+						{
+							queue.Enqueue((typeOf.TypeOperand, where));
+						}
+						else if (value.Type is { SpecialType: SpecialType.None } type)
+						{
+							queue.Enqueue((type, where));
+							foreach (var derived in allTypes.Where(t => Inherits(t, type)))
+								queue.Enqueue((derived, where));
+						}
+					}
 				}
 			}
 		}
@@ -248,6 +256,8 @@ public sealed class NameGuards
 					var definition = named.OriginalDefinition;
 					if (!definition.Locations.Any(l => l.IsInSource) || !found.TryAdd(definition, where))
 						continue;
+					if (definition.BaseType != null)
+						queue.Enqueue((definition.BaseType, where));
 					foreach (var member in definition.GetMembers().Where(m => !m.IsStatic))
 					{
 						if (member is IFieldSymbol field)
@@ -259,6 +269,24 @@ public sealed class NameGuards
 			}
 		}
 		return found;
+	}
+
+	// Whether type derives from (or implements) other, compared by definition.
+	private static bool Inherits(INamedTypeSymbol type, ITypeSymbol other)
+	{
+		for (var current = type.BaseType; current != null; current = current.BaseType)
+		{
+			if (SymbolEqualityComparer.Default.Equals(current.OriginalDefinition, other.OriginalDefinition))
+				return true;
+		}
+		return type.AllInterfaces.Any(i => SymbolEqualityComparer.Default.Equals(i.OriginalDefinition, other.OriginalDefinition));
+	}
+
+	private IReadOnlyList<INamedTypeSymbol> AllTypes(IReadOnlyDictionary<string, CSharpCompilation> compilations)
+	{
+		if (_allTypes?.For != compilations)
+			_allTypes = (compilations, compilations.Values.SelectMany(c => AllTypes(c.Assembly.GlobalNamespace)).ToList());
+		return _allTypes.Value.Types;
 	}
 
 	// The type in namecheck's naming: Ns.Outer+Inner.
@@ -274,8 +302,10 @@ public sealed class NameGuards
 	{
 		var type = symbol.ContainingType;
 		var family = Family(type, compilations);
+		// A lookup on any type ("": a message or coroutine name, or a curve
+		// path past a type namecheck cannot resolve) counts on every type.
 		bool Here((string Check, string Type, string Name) lookup) =>
-			family.Contains(lookup.Type) || (lookup.Type.Length == 0 && symbol is IMethodSymbol);
+			family.Contains(lookup.Type) || lookup.Type.Length == 0;
 		var checks = Lookups.Where(l => l.Name == rename.Old && Here(l)).Select(l => l.Check).Distinct().ToList();
 		foreach (var check in checks)
 		{
@@ -308,9 +338,7 @@ public sealed class NameGuards
 		var family = new HashSet<string>(StringComparer.Ordinal);
 		for (var current = type; current != null; current = current.BaseType)
 			family.Add(ModelName(current.OriginalDefinition));
-		if (_allTypes?.For != compilations)
-			_allTypes = (compilations, compilations.Values.SelectMany(c => AllTypes(c.Assembly.GlobalNamespace)).ToList());
-		foreach (var other in _allTypes.Value.Types)
+		foreach (var other in AllTypes(compilations))
 		{
 			for (var current = other.BaseType; current != null; current = current.BaseType)
 			{
@@ -321,38 +349,38 @@ public sealed class NameGuards
 		return family;
 	}
 
-	// A string that may name the member: the old name as any string literal
-	// in any assembly (reflection, Invoke, SendMessage and tests reach private
-	// members that way), or the new name given to a call that finds members by
-	// name or to an attribute.
-	private static string? Strings(MemberRename rename, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root, bool probe)
+	// A string that may name the member (ReflectionUses): the old name as any
+	// constant string in any assembly (reflection, Invoke, SendMessage and
+	// tests reach private members that way, also through helpers), or the new
+	// name given to a call that finds members by name or to an attribute; and
+	// a call that finds members by a name that is not a constant, where the
+	// member's type is among those it searches, or the types are unknown,
+	// unless reflection-sites.txt (ReflectionSites) says where its names come
+	// from.
+	private string? Strings(MemberRename rename, ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root, bool probe)
 	{
-		foreach (var tree in compilations.Values.SelectMany(c => c.SyntaxTrees).Distinct())
+		if (_reflection?.For != compilations)
+			_reflection = (compilations, ReflectionUses.Find(compilations, AllTypes(compilations), root));
+		var uses = _reflection.Value.Uses;
+		if (uses.Constants.TryGetValue(rename.Old, out var where))
+			return $"the string \"{rename.Old}\" at {where} may name it (reflection, Invoke, SendMessage or a test)";
+		if (!probe && uses.Lookups.TryGetValue(rename.New, out where))
+			return $"the string \"{rename.New}\" at {where} looks a member up by the new name";
+		var listed = ReflectionSites ?? new Dictionary<string, string>();
+		var stale = listed.Keys.FirstOrDefault(member => !uses.Sites.Any(site => site.Member == member));
+		if (stale != null)
+			return $"reflection-sites.txt lists {stale}, which no longer finds members by a name that is not a constant; remove the line";
+		var type = symbol.ContainingType.OriginalDefinition;
+		foreach (var site in uses.Sites.Where(s => !listed.ContainsKey(s.Member)))
 		{
-			var text = tree.GetText().ToString();
-			if (!text.Contains(rename.Old, StringComparison.Ordinal) && !text.Contains(rename.New, StringComparison.Ordinal))
-				continue;
-			foreach (var literal in tree.GetRoot().DescendantNodes().OfType<LiteralExpressionSyntax>().Where(l => l.IsKind(SyntaxKind.StringLiteralExpression)))
-			{
-				var value = literal.Token.ValueText;
-				var where = $"{Relative(root, tree.FilePath)}:{literal.GetLocation().GetLineSpan().StartLinePosition.Line + 1}";
-				if (value == rename.Old)
-					return $"the string \"{value}\" at {where} may name it (reflection, Invoke, SendMessage or a test)";
-				if (!probe && value == rename.New && (literal.Ancestors().Any(a => a is AttributeSyntax)
-					|| literal.Ancestors().OfType<InvocationExpressionSyntax>().FirstOrDefault() is { } call && ByName.Contains(CalledName(call))))
-					return $"the string \"{value}\" at {where} looks a member up by the new name";
-			}
+			if (site.Reach == null)
+				return $"{site.Call} at {site.Where} ({site.Member}) finds members by a name that is not a constant in types it cannot tell; "
+					+ "list the member in tools/format/RenameMembers/reflection-sites.txt with where its names come from, or name the member with nameof";
+			if ((!site.MethodsOnly || symbol is IMethodSymbol) && site.Reach.Any(t => SymbolEqualityComparer.Default.Equals(t, type)))
+				return $"{site.Call} at {site.Where} ({site.Member}) finds members of {symbol.ContainingType.Name} by a name that is not a constant";
 		}
 		return null;
 	}
-
-	private static string CalledName(InvocationExpressionSyntax call) => call.Expression switch
-	{
-		MemberAccessExpressionSyntax access => access.Name.Identifier.ValueText,
-		SimpleNameSyntax name => name.Identifier.ValueText,
-		MemberBindingExpressionSyntax binding => binding.Name.Identifier.ValueText,
-		_ => "",
-	};
 
 	public static string Relative(string root, string path) =>
 		root.Length > 0 && Path.IsPathRooted(path) ? Path.GetRelativePath(root, path).Replace('\\', '/') : path;

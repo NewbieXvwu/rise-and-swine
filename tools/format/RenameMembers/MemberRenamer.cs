@@ -364,8 +364,11 @@ public static class MemberRenamer
 		if (symbol.IsVirtual || symbol.IsAbstract || symbol.IsOverride)
 			return "virtual, abstract and override members are not supported";
 		var target = symbol;
+		// On a type derived from a generic base the implementation is the
+		// constructed member (B<int>.Run), so definitions are compared.
 		bool Implements(INamedTypeSymbol type) =>
-			type.AllInterfaces.SelectMany(i => i.GetMembers()).Any(m => SymbolEqualityComparer.Default.Equals(type.FindImplementationForInterfaceMember(m), target));
+			type.AllInterfaces.SelectMany(i => i.GetMembers()).Any(m =>
+				SymbolEqualityComparer.Default.Equals(type.FindImplementationForInterfaceMember(m)?.OriginalDefinition, target.OriginalDefinition));
 		var declaring = symbol.ContainingType;
 		if (Implements(declaring) || Derived(compilations, declaring).Any(Implements))
 			return "it implements an interface member";
@@ -429,19 +432,22 @@ public static class MemberRenamer
 		return null;
 	}
 
-	// The line where the member's own code calls a method with a
-	// [CallerMemberName] parameter it leaves to the compiler, or null.
+	// The line where the member's own code calls a method, constructor or
+	// indexer with a [CallerMemberName] parameter it leaves to the compiler,
+	// or null.
 	private static int? CallerMemberName(ISymbol symbol, CSharpCompilation compilation)
 	{
 		foreach (var reference in symbol.DeclaringSyntaxReferences)
 		{
 			var model = compilation.GetSemanticModel(reference.SyntaxTree);
-			foreach (var node in reference.GetSyntax().DescendantNodes().Where(n => n is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax))
+			foreach (var node in reference.GetSyntax().DescendantNodes()
+				.Where(n => n is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax or ElementAccessExpressionSyntax or ImplicitElementAccessSyntax))
 			{
 				var arguments = model.GetOperation(node) switch
 				{
 					Microsoft.CodeAnalysis.Operations.IInvocationOperation invocation => invocation.Arguments,
 					Microsoft.CodeAnalysis.Operations.IObjectCreationOperation creation => creation.Arguments,
+					Microsoft.CodeAnalysis.Operations.IPropertyReferenceOperation indexer => indexer.Arguments,
 					_ => default,
 				};
 				if (!arguments.IsDefault && arguments.Any(a => a.ArgumentKind == Microsoft.CodeAnalysis.Operations.ArgumentKind.DefaultValue

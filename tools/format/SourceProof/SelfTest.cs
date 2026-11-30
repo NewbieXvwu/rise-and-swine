@@ -346,12 +346,39 @@ internal static class SelfTest
 				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il (member renames): {name}: {(difference?.Replace("\n", " ") ?? $"identical, {result.Renamed} names renamed")}");
 				failures += ok ? 0 : 1;
 			}
-			return failures + CrossAssemblyCases(directory, runtime, search);
+			return failures + CrossAssemblyCases(directory, runtime, search) + AttributeAssemblyCase(directory, references, search);
 		}
 		finally
 		{
 			Directory.Delete(directory, recursive: true);
 		}
+	}
+
+	// A requested attribute belongs to the assembly that declares the member:
+	// another assembly's member with the same ID does not need it.
+	private static int AttributeAssemblyCase(string directory, List<MetadataReference> references, List<string> search)
+	{
+		var folder = Path.Combine(directory, "attribute-assembly");
+		const string serialized = "using UnityEngine.Serialization; public class W { [FormerlySerializedAs(\"x\")] public int y; {0} }";
+		Compile(Directory.CreateDirectory(Path.Combine(folder, "base")).FullName, "Lib", serialized.Replace("{0}", "public int speed;"), references);
+		Compile(Directory.CreateDirectory(Path.Combine(folder, "head")).FullName, "Lib",
+			serialized.Replace("{0}", "[FormerlySerializedAs(\"speed\")] public int velocity;"), references);
+		const string other = "class W { public int velocity; }";
+		Compile(Path.Combine(folder, "base"), "Client", other, references);
+		Compile(Path.Combine(folder, "head"), "Client", other, references);
+		var mapping = new[] { new FormatShared.MemberRename("Lib", "F:W.speed", "velocity", FormerlySerializedAs: true) };
+		var differences = new List<string>();
+		foreach (var assembly in new[] { "Lib", "Client" })
+		{
+			var result = IlRenames.Dump(Path.Combine(folder, "base", assembly + ".dll"), Path.Combine(folder, "head", assembly + ".dll"), search, false, mapping);
+			var difference = result.Problems.Count > 0 ? string.Join("; ", result.Problems) : IlProof.FirstDifference(result.Base, result.Head);
+			if (difference != null)
+				differences.Add($"{assembly}: {difference}");
+		}
+		var ok = differences.Count == 0;
+		Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il (member renames): the requested attribute only on the declaring assembly's member"
+			+ (ok ? "" : ": " + string.Join(" ", differences).Replace("\n", " ")));
+		return ok ? 0 : 1;
 	}
 
 	// A member of one assembly renamed where another assembly uses it: the

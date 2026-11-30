@@ -1,0 +1,36 @@
+# Members whose code finds or lists members by a name that is not a
+# compile-time constant, and where those names come from (RenameMembers,
+# NameGuards). A member listed here does not block renames; one that is not
+# blocks renames of every member its calls can reach (`RenameMembers sites`
+# prints them). Each line: the member's documentation ID, a tab, the reason.
+# The names from data are checked by tools/namecheck, whose lookups
+# RenameMembers reads; the string constants passed by callers are refused by
+# the old-name constant rule.
+M:ObjectDeserializer.ReadComponent(System.Object,System.Int32,ObjectDeserializer.ObjectReader)	level data field names; namecheck reads every name in the shipped levels
+M:ObjectDeserializer.SetProperty(System.Object,System.String,System.Object)	level data field and property names; namecheck reads every name in the shipped levels
+M:ObjectDeserializer.ReadAnimationCurve(System.Object,System.String,System.Int32,ObjectDeserializer.ObjectReader)	level data field names; namecheck reads every name in the shipped levels
+M:ObjectDeserializer.ReadArray(System.Object,System.String,System.Int32,ObjectDeserializer.ObjectReader)	level data field names; namecheck reads every name in the shipped levels
+M:ObjectDeserializer.LegacyNames.#ctor(System.Type)	[LevelDataName] aliases of level data members; namecheck models the same attribute
+M:ObjectDeserializer.PrintObjectInfo(System.Object)	a debug dump of every member; prints names, looks none up
+M:MethodCaller.GetParameters	MethodCaller method names in prefabs and scenes (namecheck) and from SetMethod, which takes nameof (namecheck)
+M:MethodCaller.PrepareCall	MethodCaller method names in prefabs and scenes (namecheck) and from SetMethod, which takes nameof (namecheck)
+M:DraggableButton.BindTarget	DraggableButton targetComponent and methodToInvoke in prefabs (namecheck)
+M:PullButton.Activate	PullButton.methodToCall in prefabs and scenes (namecheck)
+M:RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(UnityEngine.AnimationEvent,RiseAndSwine.Modding.PlaybackEvent)	animation event function names in clips (namecheck)
+M:UrpMigration.Set(UnityEditor.SerializedObject,System.String,System.Int32)	URP asset property paths, string constants at the callers in UrpMigration
+M:UrpMigration.Set(UnityEditor.SerializedObject,System.String,System.Boolean)	URP asset property paths, string constants at the callers in UrpMigration
+M:AppConfigTestSupport.AppendSlotThresholds(System.Text.StringBuilder,System.Object)	test support: field names are string constants at the callers
+M:SaveCompatTestSupport.SetField(System.Object,System.String,System.Object)	test support: field names are string constants at the callers
+M:AppConfigTests.Invoke(System.String,System.Object[])	test: TestSupport method names are string constants at the callers
+M:BuildConfigurationTests.Read(System.String,System.Object[])	test: TestSupport method names are string constants at the callers
+M:CakeRaceReplayTests.Call(System.String,System.Object[])	test: TestSupport method names are string constants at the callers
+M:PlayModeSmokeTests.Property(System.String)	test: TestSupport property names are string constants at the callers
+M:PlayModeSmokeTests.Invoke(System.String,System.Object[])	test: TestSupport method names are string constants at the callers
+M:SaveCompatFixture.Invoke(System.String,System.Object[])	test: TestSupport method names are string constants at the callers
+M:SpineBakeParityTests.AssertConst(System.Type,System.String,System.Object)	test: constant names are string constants at the callers
+M:AuthoredAnimationAssetTests.ConverterDoesNotExposeABatchSingleAssetEntry	test: checks that two method names (string constants) are absent
+M:AnimationNameTests.InstanceMethods(System.Type)	test: animation event receivers by the names in clips (namecheck checks the same names)
+M:LevelDataNameTests.AliasesAreNotShadowedOrAmbiguous	test: [LevelDataName] aliases against reflection; names from the attributes
+M:LevelDataNameTests.DeclaredAliasesReachDerivedTypes	test: [LevelDataName] aliases against reflection; names from the attributes
+M:LevelDataNameTests.FindAlias(System.Type,System.String,System.Reflection.PropertyInfo)	test: [LevelDataName] aliases against reflection; names from the attributes
+M:LevelDataNameTests.ResolvesDirectly(System.Type,System.String)	test: level data names against reflection; names from the attributes and levels
