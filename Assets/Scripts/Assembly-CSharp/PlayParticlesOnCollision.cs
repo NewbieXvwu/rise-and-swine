@@ -63,8 +63,9 @@ public class PlayParticlesOnCollision : WPFMonoBehaviour
 	{
 		if (this.m_enabled && this.m_CollisionEvent == collEvent)
 		{
-			foreach (ContactPoint cp in coll.contacts)
+			for (int i = 0; i < coll.contactCount; i++)
 			{
+				ContactPoint cp = coll.GetContact(i);
 				if (this.HandleContactPoint(cp, coll))
 				{
 					break;

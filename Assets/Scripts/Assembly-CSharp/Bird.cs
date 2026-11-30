@@ -56,8 +56,9 @@ public class Bird : WPFMonoBehaviour
 	private void OnCollisionEnter(Collision col)
 	{
 		bool flag = false;
-		foreach (ContactPoint contactPoint in col.contacts)
+		for (int i = 0; i < col.contactCount; i++)
 		{
+			ContactPoint contactPoint = col.GetContact(i);
 			if (contactPoint.otherCollider.tag == "Contraption")
 			{
 				flag = true;

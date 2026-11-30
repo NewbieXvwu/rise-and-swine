@@ -92,9 +92,9 @@ public class Hook : MonoBehaviour
 			}
 			this.m_rigidbody.linearVelocity = Vector3.zero;
 			this.m_rigidbody.angularVelocity = Vector3.zero;
-			if (coll.contacts.Length > 0)
+			if (coll.contactCount > 0)
 			{
-				base.transform.position = coll.contacts[0].point;
+				base.transform.position = coll.GetContact(0).point;
 			}
 		}
 		if (coll.transform.tag == "Goal")

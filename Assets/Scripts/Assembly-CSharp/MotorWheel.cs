@@ -65,11 +65,12 @@ public class MotorWheel : BasePart
 	public override void OnCollisionStay(Collision collisionInfo)
 	{
 		base.OnCollisionStay(collisionInfo);
-		for (int i = 0; i < collisionInfo.contacts.Length; i++)
+		for (int i = 0; i < collisionInfo.contactCount; i++)
 		{
-			if (collisionInfo.contacts[i].otherCollider != this.m_supportCollider)
+			ContactPoint contactPoint = collisionInfo.GetContact(i);
+			if (contactPoint.otherCollider != this.m_supportCollider)
 			{
-				this.m_lastContactDirection = (collisionInfo.contacts[i].point - this.m_lastPosition).normalized;
+				this.m_lastContactDirection = (contactPoint.point - this.m_lastPosition).normalized;
 				break;
 			}
 		}
