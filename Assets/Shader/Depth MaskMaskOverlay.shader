@@ -8,19 +8,15 @@ Shader "Depth Mask/MaskOverlay" {
 		Tags { "IGNOREPROJECTOR" = "true" "QUEUE" = "Transparent" "RenderType" = "Transparent" }
 		Pass {
 			LOD 100
-			Tags { "IGNOREPROJECTOR" = "true" "LIGHTMODE" = "Vertex" "QUEUE" = "Transparent" "RenderType" = "Transparent" }
+			Tags { "IGNOREPROJECTOR" = "true" "QUEUE" = "Transparent" "RenderType" = "Transparent" }
 			Blend SrcAlpha OneMinusSrcAlpha, SrcAlpha OneMinusSrcAlpha
 			ZWrite Off
-			Fog {
-				Mode Off
-			}
 			CGPROGRAM
 			#pragma vertex vert
 			#pragma fragment frag
             #include "UnityCG.cginc"
             struct appdata {
                 float4 vertex : POSITION;
-				float3 normal : NORMAL;
                 float2 texcoord : TEXCOORD0;
             };
             struct v2f {
@@ -30,24 +26,20 @@ Shader "Depth Mask/MaskOverlay" {
             };
 			float4 _MainTex_ST;
 			fixed4 _Color;
+            // This pass used to be the Built-in pipeline's per-vertex lit pass
+            // (LightMode Vertex), which URP does not draw. It added the diffuse
+            // light of up to eight vertex lights to an ambient term, but the
+            // game has no Light components, so every one of those lights was
+            // black and only the ambient term ever reached the screen. That
+            // term is all the pass computes now, as an unlit pass.
+            // The ambient term was glstate_lightmodel_ambient, which Built-in
+            // set to half the scene's ambient colour (UNITY_LIGHTMODEL_AMBIENT
+            // is twice it) and URP never sets. URP does set unity_AmbientSky
+            // to the scene's ambient colour for every camera.
             v2f vert(appdata v)
             {
-				float4x4 var = (unity_WorldToObject * unity_MatrixInvV);
-				float3x3 var2;
-				var2[0] = float4(var[0].x, var[1].x, var[2].x, var[3].x);
-				var2[1] = float4(var[0].y, var[1].y, var[2].y, var[3].y);
-				var2[2] = float4(var[0].z, var[1].z, var[2].z, var[3].z);
-				half3 eyeNormal = normalize(mul(var2, v.normal));
-				half3 var3 = (_Color.xyz * glstate_lightmodel_ambient.xyz);
-				for (int i = 0; i < 8; i++)
-				{
-					half3 dirToLight = unity_LightPosition[i].xyz;
-					var3 = (var3 + min((
-						((max(dot(eyeNormal, dirToLight), 0.0) * _Color.xyz) * unity_LightColor[i].xyz)
-						* 0.5), half3(1.0, 1.0, 1.0)));
-				}
 				half4 var4;
-				var4.xyz = var3;
+				var4.xyz = (_Color.xyz * (unity_AmbientSky.xyz * 0.5));
 				var4.w = _Color.w;
 				v2f o;
 				o.vertex = UnityObjectToClipPos(v.vertex);

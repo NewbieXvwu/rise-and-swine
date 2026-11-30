@@ -9,9 +9,6 @@ Shader "_Custom/Utility_ZWrite" {
 			Tags { "IGNOREPROJECTOR" = "true" "QUEUE" = "Transparent" "RenderType" = "Transparent" }
 			ColorMask 0
 			Cull Off
-			Fog {
-				Mode Off
-			}
 			CGPROGRAM
 			#pragma vertex vert
 			#pragma fragment frag

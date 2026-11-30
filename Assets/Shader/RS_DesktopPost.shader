@@ -1,6 +1,7 @@
-// Presentation pass used by DesktopGraphicsPipeline.cs: AMD FidelityFX Super
+// Presentation pass used by RcasRendererFeature.cs: AMD FidelityFX Super
 // Resolution 1.0 RCAS (Robust Contrast Adaptive Sharpening), RCAS only: no
-// EASU, no scaling.
+// EASU, no scaling. It runs as a URP render graph pass, texture to texture of
+// the same size, with the core Blit.hlsl full-screen triangle.
 //
 // The RCAS code below is a line-by-line port of FsrRcasF() (32-bit, non-packed
 // path, FSR_RCAS_DENOISE and FSR_RCAS_PASSTHROUGH_ALPHA not defined) and of the
@@ -27,25 +28,23 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 Shader "Hidden/RiseAndSwine/DesktopPost" {
-	Properties {
-		_MainTex ("Source", 2D) = "black" {}
-	}
 	SubShader {
+		Tags { "RenderPipeline" = "UniversalPipeline" }
 		Cull Off
 		ZWrite Off
 		ZTest Always
 
 		// FSR 1.0 RCAS.
 		Pass {
-			CGPROGRAM
-			#pragma vertex vert
-			#pragma fragment frag
+			Name "RCAS"
+			HLSLPROGRAM
+			#pragma vertex Vert
+			#pragma fragment Frag
 			// asuint/asfloat (APrxMedRcpF1) need shader model 3.5+.
 			#pragma target 3.5
-			#include "UnityCG.cginc"
+			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+			#include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
 
-			sampler2D _MainTex;
-			float4 _MainTex_TexelSize;
 			// con.x from FsrRcasCon(): exp2(-sharpness in stops).
 			float _RS_RcasCon;
 
@@ -65,47 +64,15 @@ Shader "Hidden/RiseAndSwine/DesktopPost" {
 				return b * (-b * a + 2.0);
 			}
 
-			// FsrRcasLoadF(): the source has point filtering and the same size as
-			// the destination, so this is an exact texel fetch (clamped at edges).
-			// The source is a same-size copy of the camera target. Should a
-			// command-buffer blit not fill in _MainTex_TexelSize, fall back to the
-			// camera's pixel size.
-			// _MainTex_TexelSize.y is negative for a source Unity stores upside
-			// down (screen copies with MSAA on Metal / D3D); the sign is handled in
-			// vert, the sizes here are always positive.
-			float4 RcasTexelSize()
-			{
-				return (_MainTex_TexelSize.z > 0.0) ? abs(_MainTex_TexelSize) : float4(1.0 / _ScreenParams.xy, _ScreenParams.xy);
-			}
-
-			struct v2f_rcas
-			{
-				float4 pos : SV_POSITION;
-				float2 uv : TEXCOORD0;
-			};
-
-			// vert_img plus the flip Unity documents for sources stored upside
-			// down; without it the negative texel size turned the frame over.
-			v2f_rcas vert(appdata_img v)
-			{
-				v2f_rcas o;
-				o.pos = UnityObjectToClipPos(v.vertex);
-				o.uv = v.texcoord;
-				#if UNITY_UV_STARTS_AT_TOP
-				if (_MainTex_TexelSize.y < 0.0)
-				{
-					o.uv.y = 1.0 - o.uv.y;
-				}
-				#endif
-				return o;
-			}
-
+			// FsrRcasLoadF(): the source has the same size as the destination, so
+			// this is an exact texel fetch, clamped at the edges as FSR's own
+			// loads do instead of wrapping.
 			float4 FsrRcasLoadF(int2 p)
 			{
-				// Clamp at the edges, as FSR's own loads do, instead of wrapping.
-				p = clamp(p, int2(0, 0), int2(RcasTexelSize().zw) - 1);
-				float2 uv = (float2(p) + 0.5) * RcasTexelSize().xy;
-				return tex2Dlod(_MainTex, float4(uv, 0.0, 0.0));
+				uint width, height;
+				_BlitTexture.GetDimensions(width, height);
+				p = clamp(p, int2(0, 0), int2(width, height) - 1);
+				return LOAD_TEXTURE2D_X(_BlitTexture, p);
 			}
 
 			// No input colour conversion (FsrRcasInputF is a no-op).
@@ -177,14 +144,18 @@ Shader "Hidden/RiseAndSwine/DesktopPost" {
 				pixB = (lobe * bB + lobe * dB + lobe * hB + lobe * fB + eB) * rcpL;
 			}
 
-			fixed4 frag(v2f_rcas i) : SV_Target
+			// The destination pixel is read at the same coordinates in the source:
+			// both are render textures of one size and orientation, so the
+			// mapping is exact and needs no flip on any graphics API. (RCAS is
+			// symmetric between up and down anyway.)
+			float4 Frag(Varyings input) : SV_Target
 			{
-				uint2 ip = uint2(floor(i.uv * RcasTexelSize().zw));
+				uint2 ip = uint2(input.positionCS.xy);
 				float r, g, b;
 				FsrRcasF(r, g, b, ip, _RS_RcasCon);
-				return fixed4(r, g, b, 1.0);
+				return float4(r, g, b, 1.0);
 			}
-			ENDCG
+			ENDHLSL
 		}
 	}
 	Fallback Off

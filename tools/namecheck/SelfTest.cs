@@ -167,6 +167,41 @@ internal static class SelfTest
 				"send-messages string \"X\" is new",
 				"send-messages \"X\" has no receiver method anywhere");
 
+			var renderingProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestRenderingProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"use Built-in pipeline camera hooks",
+				() => File.WriteAllText(renderingProbe, "using UnityEngine;\nusing UnityEngine.Rendering;\npublic class SelfTestRenderingProbe : MonoBehaviour\n{\n\t// OnPreRender in a comment is not code.\n\tprivate string m_text = \"OnRenderImage in a string is not code either\";\n\n\tprivate void OnRenderImage(RenderTexture source, RenderTexture destination)\n\t{\n\t}\n\n\tprivate void Hook(Camera camera, CommandBuffer buffer)\n\t{\n\t\tcamera.AddCommandBuffer(\n\t\t\tCameraEvent\n\t\t\t\t.AfterEverything,\n\t\t\tbuffer);\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(renderingProbe),
+				"Assembly-CSharp/SelfTestRenderingProbe.cs:8: OnRenderImage is a Built-in pipeline camera callback",
+				"Assembly-CSharp/SelfTestRenderingProbe.cs:14: AddCommandBuffer attaches a command buffer",
+				"Assembly-CSharp/SelfTestRenderingProbe.cs:16: CameraEvent.AfterEverything is a Built-in pipeline camera event");
+
+			Check(
+				fixture,
+				failures,
+				"stop a HUD overlay camera from clearing depth",
+				() => ReplaceAfter(
+					Path.Combine(fixture, "Assets/Scene/Scenes/UI/Workshop.unity"),
+					"m_CameraType: 1",
+					"m_ClearDepth: 1",
+					"m_ClearDepth: 0"),
+				null,
+				"has clear flags 3 but m_ClearDepth 0");
+
+			Check(
+				fixture,
+				failures,
+				"take the HUD overlay camera out of its stack",
+				() => ReplaceAfter(
+					Path.Combine(fixture, "Assets/Scene/Scenes/UI/Workshop.unity"),
+					"m_CameraType: 0",
+					"m_Cameras:\n  - {fileID:",
+					"m_Cameras: []\n  m_Removed: {fileID:"),
+				null,
+				"is in no Base camera's stack");
+
 			if (failures.Count > 0)
 			{
 				foreach (var failure in failures)
@@ -274,6 +309,19 @@ internal static class SelfTest
 			throw new InvalidOperationException($"{Path.GetFileName(path)} does not contain {oldText}");
 		}
 		File.WriteAllText(path, text.Replace(oldText, newText, StringComparison.Ordinal));
+	}
+
+	// Replaces the first oldText after the first anchor.
+	private static void ReplaceAfter(string path, string anchor, string oldText, string newText)
+	{
+		var text = File.ReadAllText(path);
+		var start = text.IndexOf(anchor, StringComparison.Ordinal);
+		var at = start < 0 ? -1 : text.IndexOf(oldText, start, StringComparison.Ordinal);
+		if (at < 0)
+		{
+			throw new InvalidOperationException($"{Path.GetFileName(path)} has no {oldText} after {anchor}");
+		}
+		File.WriteAllText(path, text[..at] + newText + text[(at + oldText.Length)..]);
 	}
 
 	private static void BuildFixture(string root, string fixture)

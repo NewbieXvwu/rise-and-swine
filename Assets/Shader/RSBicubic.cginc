@@ -47,8 +47,11 @@ float4 RS_SampleCatmullRom(sampler2D tex, float2 uv, float4 texelSize)
 	return saturate(result);
 }
 
+// One return statement: an early return from inside the dynamic branch made
+// the compiler warn about a potentially uninitialized result.
 float4 RS_SampleMagnified(sampler2D tex, float2 uv, float4 texelSize)
 {
+	float4 result;
 #if defined(RS_BICUBIC)
 	float2 dx = ddx(uv);
 	float2 dy = ddy(uv);
@@ -57,13 +60,17 @@ float4 RS_SampleMagnified(sampler2D tex, float2 uv, float4 texelSize)
 	UNITY_BRANCH
 	if (max(footprint.x, footprint.y) < 1.0)
 	{
-		return RS_SampleCatmullRom(tex, uv, texelSize);
+		result = RS_SampleCatmullRom(tex, uv, texelSize);
 	}
-	// Minified: regular (mipmapped where available) filtering.
-	return tex2Dgrad(tex, uv, dx, dy);
+	else
+	{
+		// Minified: regular (mipmapped where available) filtering.
+		result = tex2Dgrad(tex, uv, dx, dy);
+	}
 #else
-	return tex2D(tex, uv);
+	result = tex2D(tex, uv);
 #endif
+	return result;
 }
 
 #define RS_SAMPLE(tex, uv) RS_SampleMagnified(tex, uv, tex##_TexelSize)

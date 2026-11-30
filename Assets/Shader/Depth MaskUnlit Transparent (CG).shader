@@ -9,9 +9,6 @@ Shader "Depth Mask/Unlit Transparent (CG)" {
 			Tags { "IGNOREPROJECTOR" = "true" "QUEUE" = "Transparent+2" }
 			Blend DstColor Zero, DstColor Zero
 			ZTest Less
-			Fog {
-				Mode Off
-			}
 			CGPROGRAM
 			#pragma vertex vert
 			#pragma fragment frag
@@ -41,5 +38,7 @@ Shader "Depth Mask/Unlit Transparent (CG)" {
 			ENDCG
 		}
 	}
-	Fallback "Diffuse"
+	// The Built-in pipeline's legacy shaders are no fallback under URP (and
+	// are gone in Unity 7); the SubShader above runs on every target.
+	Fallback Off
 }
