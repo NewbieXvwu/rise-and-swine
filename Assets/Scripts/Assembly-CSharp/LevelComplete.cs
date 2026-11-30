@@ -739,17 +739,6 @@ public class LevelComplete : WPFMonoBehaviour
         }
     }
 
-    private void ShowUnlockLevelRewardButton(Transform[] buttons)
-    {
-        buttons[2].localPosition -= Vector3.up * 4f;
-        if (buttons[2] != null && WPFMonoBehaviour.gameData.m_unlockLevelAdButtonPrefab != null)
-        {
-            GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_unlockLevelAdButtonPrefab);
-            gameObject.transform.parent = buttons[2];
-            gameObject.transform.localPosition = -Vector3.forward * 2f;
-        }
-    }
-
     private IEnumerator ShowUnlockedLevel(float delay, string rewardBonusLevelName)
     {
         yield return new WaitForSeconds(delay);
