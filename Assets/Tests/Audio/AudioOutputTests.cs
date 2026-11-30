@@ -298,14 +298,28 @@ public sealed class AudioOutputTests
 
 	private static MethodInfo Method(string name, object[] arguments)
 	{
-		foreach (MethodInfo method in AudioOutputType.GetMethods(BindingFlags.Public | BindingFlags.Static))
+		// Literal names, not GetMethods(): RenameMembers treats a loop over a
+		// type it cannot resolve as a dynamic lookup, which would block every
+		// member rename in the project. Each name is a string constant here.
+		MethodInfo method = name switch
 		{
-			if (method.Name == name && method.GetParameters().Length == arguments.Length)
-			{
-				return method;
-			}
-		}
-		Assert.Fail("Missing AudioOutput." + name);
-		return null;
+			"GetTime" => AudioOutputType.GetMethod("GetTime", BindingFlags.Public | BindingFlags.Static),
+			"IsPlaying" => AudioOutputType.GetMethod("IsPlaying", BindingFlags.Public | BindingFlags.Static),
+			"Pause" => AudioOutputType.GetMethod("Pause", BindingFlags.Public | BindingFlags.Static),
+			"Play" => AudioOutputType.GetMethod("Play", BindingFlags.Public | BindingFlags.Static),
+			"PlayOnAwake" => AudioOutputType.GetMethod("PlayOnAwake", BindingFlags.Public | BindingFlags.Static),
+			"PlayOneShot" => AudioOutputType.GetMethod("PlayOneShot", BindingFlags.Public | BindingFlags.Static),
+			"PlayScheduled" => AudioOutputType.GetMethod("PlayScheduled", BindingFlags.Public | BindingFlags.Static),
+			"SetListenerPause" => AudioOutputType.GetMethod("SetListenerPause", BindingFlags.Public | BindingFlags.Static),
+			"SetListenerVolume" => AudioOutputType.GetMethod("SetListenerVolume", BindingFlags.Public | BindingFlags.Static),
+			"SetTime" => AudioOutputType.GetMethod("SetTime", BindingFlags.Public | BindingFlags.Static),
+			"Stop" => AudioOutputType.GetMethod("Stop", BindingFlags.Public | BindingFlags.Static),
+			"Tick" => AudioOutputType.GetMethod("Tick", BindingFlags.Public | BindingFlags.Static),
+			"UnPause" => AudioOutputType.GetMethod("UnPause", BindingFlags.Public | BindingFlags.Static),
+			_ => null
+		};
+		Assert.That(method, Is.Not.Null, "Missing AudioOutput." + name);
+		Assert.That(method.GetParameters().Length, Is.EqualTo(arguments.Length), "Wrong parameter count for AudioOutput." + name);
+		return method;
 	}
 }
