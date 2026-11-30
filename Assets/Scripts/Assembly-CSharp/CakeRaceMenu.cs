@@ -142,9 +142,9 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			{
 				lockIcon.gameObject.SetActive(false);
 			}
-			bool @bool = GameProgress.GetBool("leaderboard_opened", false, GameProgress.Location.Local, null);
+			bool leaderboardOpened = GameProgress.GetBool("leaderboard_opened", false, GameProgress.Location.Local, null);
 			Transform newContentTag = leaderboardButton.transform.Find("NewContentTag");
-			newContentTag.gameObject.SetActive(!CakeRaceMenu.IsTutorial && !@bool);
+			newContentTag.gameObject.SetActive(!CakeRaceMenu.IsTutorial && !leaderboardOpened);
 		}
 		UpdateCupIcon();
 	}

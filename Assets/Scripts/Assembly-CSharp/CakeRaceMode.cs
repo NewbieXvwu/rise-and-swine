@@ -280,13 +280,13 @@ public class CakeRaceMode : GameMode
 							GameProgress.SetInt(TutorialPromotionCount, 1, GameProgress.Location.Local);
 						}
 					}
-					bool @bool = GameProgress.GetBool(gameManager.CurrentSceneName + "_autobuild_available", false, GameProgress.Location.Local, null);
+					bool autoBuildAvailable = GameProgress.GetBool(gameManager.CurrentSceneName + "_autobuild_available", false, GameProgress.Location.Local, null);
 					bool permanentBlueprint = GameProgress.GetBool("PermanentBlueprint", false, GameProgress.Location.Local, null);
 					// Cake races never showed the branded mechanic gift, so their
 					// retries must not spend one of the two daily gifts either. The
 					// original gate was the missing ad texture, which kept this branch
 					// dead until the ad code was removed.
-					if (!levelManager.m_sandbox && retries == 5 && ((!permanentBlueprint && !levelManager.SuperBluePrintsAllowed) || (!@bool && levelManager.SuperBluePrintsAllowed)))
+					if (!levelManager.m_sandbox && retries == 5 && ((!permanentBlueprint && !levelManager.SuperBluePrintsAllowed) || (!autoBuildAvailable && levelManager.SuperBluePrintsAllowed)))
 					{
 						int mechanicPromotionCount = GameProgress.GetInt("Mechanic_Promotion_Count", 0, GameProgress.Location.Local, null);
 						long lastPromotionTicks = Convert.ToInt64(GameProgress.GetString("Last_Mechanic_Promotion_Time_Binary", "0", GameProgress.Location.Local, null));
