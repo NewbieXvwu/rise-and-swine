@@ -50,7 +50,7 @@ public class FaceRotation : MonoBehaviour
 			{
 				return;
 			}
-			Vector3 a = camera.ScreenToWorldPoint(Input.mousePosition);
+			Vector3 a = camera.ScreenToWorldPoint(InputManager.MousePosition);
 			Vector3 a2 = a - base.transform.position;
 			a2.z = 0f;
 			this.m_normalizedDirection = 0.3f * a2;

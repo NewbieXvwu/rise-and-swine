@@ -48,7 +48,7 @@ public class PartListingScrollbutton : Widget
 	{
 		if (!this.receivingInput && this.lastEvent != InputEvent.EventType.Release)
 		{
-			this.OnInput(new InputEvent(InputEvent.EventType.Release, Input.mousePosition));
+			this.OnInput(new InputEvent(InputEvent.EventType.Release, InputManager.MousePosition));
 		}
 		else
 		{

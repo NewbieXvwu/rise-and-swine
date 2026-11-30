@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 // The debug menu (CheatsPanel scene). Built with UI Toolkit in code: entries
@@ -48,7 +49,7 @@ public class CheatsUtility : WPFMonoBehaviour
 				RuntimeUi.SetVisible(this.m_nav, flag);
 			}
 		}
-		if (Input.GetKeyDown(KeyCode.Escape))
+		if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
 		{
 			if (!string.IsNullOrEmpty(this.m_query))
 			{

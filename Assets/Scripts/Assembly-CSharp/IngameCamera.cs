@@ -1,6 +1,8 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 public class IngameCamera : WPFMonoBehaviour
 {
@@ -172,12 +174,12 @@ public class IngameCamera : WPFMonoBehaviour
 					Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.cameraZoomOut);
 				}
 			}
-			else if (Input.touchCount == 2)
+			else if (Touch.activeTouches.Count == 2)
 			{
-				Touch touch = Input.GetTouch(0);
-				Touch touch2 = Input.GetTouch(1);
-				Vector2 vector = touch.position - touch2.position;
-				Vector2 vector2 = touch.position - touch.deltaPosition - (touch2.position - touch2.deltaPosition);
+				Touch touch = Touch.activeTouches[0];
+				Touch touch2 = Touch.activeTouches[1];
+				Vector2 vector = touch.screenPosition - touch2.screenPosition;
+				Vector2 vector2 = touch.screenPosition - touch.delta - (touch2.screenPosition - touch2.delta);
 				float num2 = vector.magnitude - vector2.magnitude;
 				num2 /= (float)Screen.height;
 				this.m_zoomGestureDistance += num2;
@@ -212,12 +214,12 @@ public class IngameCamera : WPFMonoBehaviour
 					this.ResetZoomIntent();
 				}
 			}
-			else if (Input.touchCount == 2 && this.currentFOV < 10f)
+			else if (Touch.activeTouches.Count == 2 && this.currentFOV < 10f)
 			{
-				Touch touch3 = Input.GetTouch(0);
-				Touch touch4 = Input.GetTouch(1);
-				Vector2 vector3 = touch3.position - touch4.position;
-				Vector2 vector4 = touch3.position - touch3.deltaPosition - (touch4.position - touch4.deltaPosition);
+				Touch touch3 = Touch.activeTouches[0];
+				Touch touch4 = Touch.activeTouches[1];
+				Vector2 vector3 = touch3.screenPosition - touch4.screenPosition;
+				Vector2 vector4 = touch3.screenPosition - touch3.delta - (touch4.screenPosition - touch4.delta);
 				float num4 = vector3.magnitude - vector4.magnitude;
 				num4 /= (float)Screen.height;
 				this.m_zoomGestureDistance += num4;
@@ -523,7 +525,7 @@ public class IngameCamera : WPFMonoBehaviour
 			float num3 = currentFOV - num2;
 			if (num3 < 0f)
 			{
-				Vector3 a4 = WPFMonoBehaviour.ScreenToZ0(Input.mousePosition) - currentPos;
+				Vector3 a4 = WPFMonoBehaviour.ScreenToZ0(InputManager.MousePosition) - currentPos;
 				a4.z = 0f;
 				Vector3 vector2 = -0.15f * num3 * a4;
 				Vector3 a5 = currentPos + vector2;
@@ -644,7 +646,7 @@ public class IngameCamera : WPFMonoBehaviour
 			float num2 = currentFOV - num;
 			if (num2 < 0f)
 			{
-				Vector3 a = WPFMonoBehaviour.ScreenToZ0(Input.mousePosition) - currentPos;
+				Vector3 a = WPFMonoBehaviour.ScreenToZ0(InputManager.MousePosition) - currentPos;
 				a.z = 0f;
 				Vector3 vector = -0.15f * num2 * a;
 				Vector3 a2 = currentPos + vector;
@@ -670,22 +672,22 @@ public class IngameCamera : WPFMonoBehaviour
 		}
 		if (!Singleton<InputManager>.Instance.UsesTouchInput)
 		{
-			Vector3 vector = WPFMonoBehaviour.ScreenToZ0(this.m_panStartPosition) - WPFMonoBehaviour.ScreenToZ0(Input.mousePosition);
-			this.m_panStartPosition = Input.mousePosition;
+			Vector3 vector = WPFMonoBehaviour.ScreenToZ0(this.m_panStartPosition) - WPFMonoBehaviour.ScreenToZ0(InputManager.MousePosition);
+			this.m_panStartPosition = InputManager.MousePosition;
 			this.CalculatePanningSpeed(vector);
 			return vector;
 		}
-		if (Input.touchCount != 1)
+		if (Touch.activeTouches.Count != 1)
 		{
 			return Vector3.zero;
 		}
-		Touch touch = Input.GetTouch(0);
-		if (touch.fingerId != this.m_panTouchFingerId)
+		Touch touch = Touch.activeTouches[0];
+		if (touch.touchId != this.m_panTouchFingerId)
 		{
 			return Vector3.zero;
 		}
-		Vector3 vector2 = WPFMonoBehaviour.ScreenToZ0(this.m_panStartPosition) - WPFMonoBehaviour.ScreenToZ0(touch.position);
-		this.m_panStartPosition = touch.position;
+		Vector3 vector2 = WPFMonoBehaviour.ScreenToZ0(this.m_panStartPosition) - WPFMonoBehaviour.ScreenToZ0(touch.screenPosition);
+		this.m_panStartPosition = touch.screenPosition;
 		this.CalculatePanningSpeed(vector2);
 		return vector2;
 	}
@@ -734,7 +736,7 @@ public class IngameCamera : WPFMonoBehaviour
 		}
 		if (Singleton<InputManager>.Instance.UsesTouchInput)
 		{
-			if (Input.touchCount != 2)
+			if (Touch.activeTouches.Count != 2)
 			{
 				return 0f;
 			}
@@ -744,10 +746,10 @@ public class IngameCamera : WPFMonoBehaviour
 				{
 					return 0f;
 				}
-				Touch touch = Input.GetTouch(0);
-				Touch touch2 = Input.GetTouch(1);
-				Vector2 vector = touch.position - touch2.position;
-				Vector2 vector2 = touch.position - touch.deltaPosition - (touch2.position - touch2.deltaPosition);
+				Touch touch = Touch.activeTouches[0];
+				Touch touch2 = Touch.activeTouches[1];
+				Vector2 vector = touch.screenPosition - touch2.screenPosition;
+				Vector2 vector2 = touch.screenPosition - touch.delta - (touch2.screenPosition - touch2.delta);
 				float num = vector.magnitude - vector2.magnitude;
 				return -num * GameTime.DeltaTime;
 			}
@@ -885,17 +887,17 @@ public class IngameCamera : WPFMonoBehaviour
 	{
 		if (Singleton<InputManager>.Instance.UsesTouchInput)
 		{
-			if (Input.touchCount == 1)
+			if (Touch.activeTouches.Count == 1)
 			{
 				if (!this.isPanning)
 				{
-					if (!this.m_isStartingPan && Input.GetTouch(0).phase == TouchPhase.Began && !GuiManager.GetPointer().onWidget)
+					if (!this.m_isStartingPan && Touch.activeTouches[0].phase == TouchPhase.Began && !GuiManager.GetPointer().onWidget)
 					{
-						this.m_panStartPosition = Input.GetTouch(0).position;
-						this.m_panTouchFingerId = Input.GetTouch(0).fingerId;
+						this.m_panStartPosition = Touch.activeTouches[0].screenPosition;
+						this.m_panTouchFingerId = Touch.activeTouches[0].touchId;
 						this.m_isStartingPan = true;
 					}
-					if (this.m_isStartingPan && Input.GetTouch(0).fingerId == this.m_panTouchFingerId && Vector3.Distance(Input.GetTouch(0).position, this.m_panStartPosition) > DisplayMetrics.Scale(30f))
+					if (this.m_isStartingPan && Touch.activeTouches[0].touchId == this.m_panTouchFingerId && Vector3.Distance(Touch.activeTouches[0].screenPosition, this.m_panStartPosition) > DisplayMetrics.Scale(30f))
 					{
 						this.isPanning = true;
 						this.m_panningSpeed = 0f;
@@ -913,12 +915,12 @@ public class IngameCamera : WPFMonoBehaviour
 			GuiManager.Pointer pointer = GuiManager.GetPointer();
 			if (pointer.down && !pointer.onWidget)
 			{
-				this.m_panStartPosition = Input.mousePosition;
+				this.m_panStartPosition = InputManager.MousePosition;
 				this.m_isStartingPan = true;
 			}
 			if (pointer.dragging)
 			{
-				if (this.m_isStartingPan && Vector3.Distance(Input.mousePosition, this.m_panStartPosition) > DisplayMetrics.Scale(30f))
+				if (this.m_isStartingPan && Vector3.Distance(InputManager.MousePosition, this.m_panStartPosition) > DisplayMetrics.Scale(30f))
 				{
 					this.isPanning = true;
 					this.m_isStartingPan = false;
