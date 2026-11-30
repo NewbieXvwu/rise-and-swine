@@ -142,6 +142,10 @@ public class PurchaseInfo : MonoBehaviour
 				this.SetCount(this.currentCount, this.countTf);
 			}
 		}
+		else if (this.IsCoinLootCrate(this.purchaseItem))
+		{
+			this.SetCount(1, this.countTf);
+		}
 		else
 		{
 			Dictionary<string, string> productRewards = Singleton<VirtualCatalogManager>.Instance.GetProductRewards(this.purchaseItem);
@@ -168,6 +172,11 @@ public class PurchaseInfo : MonoBehaviour
 			}
 		}
 		this.UpdateParameters();
+	}
+
+	private bool IsCoinLootCrate(IapManager.InAppPurchaseItemType type)
+	{
+		return type == IapManager.InAppPurchaseItemType.WoodenLootCrate || type == IapManager.InAppPurchaseItemType.MetalLootCrate || type == IapManager.InAppPurchaseItemType.GoldenLootCrate;
 	}
 
 	private void SetCount(int count, Transform countTrans)

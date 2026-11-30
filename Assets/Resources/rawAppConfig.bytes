@@ -641,6 +641,20 @@
         "currencyType": "SnoutCoin"
       },
       {
+        "rewards": {},
+        "price": "300",
+        "localizationKey": "IAP_FOD_PAGE_TEXT",
+        "productID": "special_sandbox",
+        "currencyType": "SnoutCoin"
+      },
+      {
+        "rewards": {},
+        "price": "1500",
+        "localizationKey": "IAP_PERMANENT_BLUEPRINT_PAGE_TEXT",
+        "productID": "mechanic",
+        "currencyType": "SnoutCoin"
+      },
+      {
         "rewards": { "WoodenCrate": "1" },
         "price": "160",
         "localizationKey": "IAP_WOODEN_LOOTCRATE_TEXT",
@@ -649,17 +663,17 @@
       },
       {
         "rewards": {},
-        "price": "199",
-        "localizationKey": "localization_id",
+        "price": "360",
+        "localizationKey": "IAP_LOOTCRATE_TITLE",
         "productID": "lootcrate_metal",
-        "currencyType": "RealMoney"
+        "currencyType": "SnoutCoin"
       },
       {
         "rewards": {},
-        "price": "499",
-        "localizationKey": "localization_id",
-        "productID": "lootcrate_gold",
-        "currencyType": "RealMoney"
+        "price": "720",
+        "localizationKey": "IAP_LOOTCRATE_TITLE",
+        "productID": "lootcrate_golden",
+        "currencyType": "SnoutCoin"
       },
       {
         "rewards": { "WoodenCrate": "1" },
@@ -667,27 +681,6 @@
         "localizationKey": "IAP_WOODEN_LOOTCRATE_TEXT",
         "productID": "lootcrate_wooden_sale",
         "currencyType": "SnoutCoin"
-      },
-      {
-        "rewards": {},
-        "price": "99",
-        "localizationKey": "localization_id",
-        "productID": "lootcrate_metal_sale",
-        "currencyType": "RealMoney"
-      },
-      {
-        "rewards": {},
-        "price": "299",
-        "localizationKey": "localization_id",
-        "productID": "lootcrate_gold_sale",
-        "currencyType": "RealMoney"
-      },
-      {
-        "rewards": {},
-        "price": "999",
-        "localizationKey": "localization_id",
-        "productID": "lootcrate_gold_pack",
-        "currencyType": "RealMoney"
       },
       {
         "rewards": {},
