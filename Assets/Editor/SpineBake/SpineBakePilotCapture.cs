@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using RiseAndSwine.Modding;
@@ -44,18 +43,45 @@ public static class SpineBakePilotCapture
 		string after = Path.Combine(outputRoot, "after");
 		Directory.CreateDirectory(before);
 		Directory.CreateDirectory(after);
+		Scene menu = default(Scene);
+		GameObject originalWheel = null;
 		var report = new System.Text.StringBuilder();
 		try
 		{
+			// The pilot does not ship a second copy of the original wheel.
+			// Pull it out of MainMenu for the comparison only, then close the
+			// menu scene without saving.
+			menu = EditorSceneManager.OpenScene("Assets/Scene/Scenes/UI/MainMenu.unity", OpenSceneMode.Additive);
+			GameObject source = SpineBakePilot.FindWheelSource(menu);
+			if (source == null)
+			{
+				throw new InvalidOperationException("The loot wheel popup was not found in MainMenu.");
+			}
+			originalWheel = Object.Instantiate(source);
+			originalWheel.name = "Wheel";
+			SceneManager.MoveGameObjectToScene(originalWheel, scene);
+			originalWheel.transform.SetParent(original.transform, false);
+			originalWheel.transform.localPosition = new Vector3(0f, -12f, 0f);
+			// Close the source scene now. The copy lives in the pilot scene;
+			// keeping MainMenu open would draw its real UI over the capture.
+			EditorSceneManager.CloseScene(menu, true);
+			menu = default(Scene);
 			CaptureTile(original, baked, camera, before, after, report);
 			CaptureWheel(original, baked, camera, before, after, report);
 		}
 		finally
 		{
-			Scene current = SceneManager.GetActiveScene();
-			if (current.IsValid() && current.isDirty && !string.IsNullOrEmpty(current.path))
+			if (originalWheel != null)
 			{
-				EditorSceneManager.SaveScene(current);
+				Object.DestroyImmediate(originalWheel);
+			}
+			if (menu.IsValid())
+			{
+				EditorSceneManager.CloseScene(menu, true);
+			}
+			if (scene.IsValid())
+			{
+				EditorSceneManager.CloseScene(scene, true);
 			}
 			EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 		}

@@ -1,5 +1,5 @@
 {
-    "rootPath": "LootWheel_Original",
+    "rootPath": "LootWheel",
     "rigidbody": {
         "path": "SkeletonUtility-Root/root/BN_Shake/LootWheel/Wheel",
         "m_IsKinematic": true,

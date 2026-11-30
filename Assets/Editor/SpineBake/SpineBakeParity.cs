@@ -1,12 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Text;
-using RiseAndSwine.Modding;
 using Spine;
 using Spine.Unity;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Animation = Spine.Animation;
 using SpineEvent = Spine.Event;
 
@@ -60,13 +60,11 @@ public static class SpineBakeParity
 		{
 			return "ElPorkado: animation not found";
 		}
+		Scene preview = EditorSceneManager.NewPreviewScene();
 		GameObject instance = UnityEngine.Object.Instantiate(prefab);
+		SceneManager.MoveGameObjectToScene(instance, preview);
 		try
 		{
-			AnimationPlayback playback = instance.GetComponent<AnimationPlayback>();
-			playback.AddClip(clip, "ElPorkado_Idle", PlaybackWrapMode.Loop);
-			playback.Play("ElPorkado_Idle");
-			WarmUp(playback, "ElPorkado_Idle");
 			var renderers = instance.GetComponentsInChildren<SpineBakedRenderer>(true);
 			var byKey = new Dictionary<string, SpineBakedRenderer>(StringComparer.Ordinal);
 			foreach (SpineBakedRenderer renderer in renderers)
@@ -86,12 +84,7 @@ public static class SpineBakeParity
 				skeleton.SetToSetupPose();
 				animation.Apply(skeleton, Mathf.Max(0f, time - 1f / 60f), time, true, null);
 				skeleton.UpdateWorldTransform();
-				playback["ElPorkado_Idle"].Time = time;
-				playback.Sample();
-				foreach (SpineBakedRenderer renderer in renderers)
-				{
-					renderer.Apply();
-				}
+				clip.SampleAnimation(instance, time);
 				for (int s = 0; s < skeleton.Slots.Count; s++)
 				{
 					Slot slot = skeleton.Slots.Items[s];
@@ -122,7 +115,7 @@ public static class SpineBakeParity
 						new Vector3(world[2], world[3], 0f),
 						new Vector3(world[4], world[5], 0f),
 					};
-					Vector3[] actual = baked.GetComponent<MeshFilter>().sharedMesh.vertices;
+					Vector3[] actual = baked.GetDeformedVertices();
 					if (actual.Length != 4)
 					{
 						return "ElPorkado: " + key + " has " + actual.Length + " vertices";
@@ -150,6 +143,11 @@ public static class SpineBakeParity
 			{
 				return "ElPorkado: baked clip has " + clip.events.Length + " events";
 			}
+			string colorError = CheckColorSteps(instance, data, animation, clip);
+			if (colorError != null)
+			{
+				return colorError;
+			}
 			float rms = Mathf.Sqrt((float)(sum / Mathf.Max(1, count)));
 			float worstPixels = worst * TileScale * HudPixelsPerUnit;
 			float rmsPixels = rms * TileScale * HudPixelsPerUnit;
@@ -163,6 +161,7 @@ public static class SpineBakeParity
 		finally
 		{
 			UnityEngine.Object.DestroyImmediate(instance);
+			EditorSceneManager.ClosePreviewScene(preview);
 		}
 	}
 
@@ -180,10 +179,11 @@ public static class SpineBakeParity
 		}
 		WheelManifest manifest = JsonUtility.FromJson<WheelManifest>(manifestAsset.text);
 		SkeletonData data = dataAsset.GetSkeletonData(false);
+		Scene preview = EditorSceneManager.NewPreviewScene();
 		GameObject instance = UnityEngine.Object.Instantiate(prefab);
+		SceneManager.MoveGameObjectToScene(instance, preview);
 		try
 		{
-			AnimationPlayback playback = instance.GetComponent<AnimationPlayback>();
 			var renderers = instance.GetComponentsInChildren<SpineBakedRenderer>(true);
 			if (renderers.Length != 1)
 			{
@@ -203,17 +203,12 @@ public static class SpineBakeParity
 				{
 					return "Wheel: missing " + animationName;
 				}
-				playback.AddClip(clip, animationName, PlaybackWrapMode.Once);
-				playback.Play(animationName);
-				WarmUp(playback, animationName);
 				foreach (float time in SampleTimes(animation, 60f, false))
 				{
 					skeleton.SetToSetupPose();
 					animation.Apply(skeleton, Mathf.Max(0f, time - 1f / 60f), time, false, null);
 					skeleton.UpdateWorldTransform();
-					playback[animationName].Time = time;
-					playback.Sample();
-					baked.Apply();
+					clip.SampleAnimation(instance, time);
 					Slot slot = skeleton.FindSlot("bg");
 					var region = slot.Attachment as RegionAttachment;
 					if (region == null)
@@ -229,7 +224,7 @@ public static class SpineBakeParity
 						new Vector3(world[2], world[3], 0f),
 						new Vector3(world[4], world[5], 0f),
 					};
-					Vector3[] actual = baked.GetComponent<MeshFilter>().sharedMesh.vertices;
+					Vector3[] actual = baked.GetDeformedVertices();
 					for (int i = 0; i < 4; i++)
 					{
 						float distance = Vector3.Distance(expected[i], actual[i]);
@@ -273,6 +268,7 @@ public static class SpineBakeParity
 		finally
 		{
 			UnityEngine.Object.DestroyImmediate(instance);
+			EditorSceneManager.ClosePreviewScene(preview);
 		}
 	}
 
@@ -334,19 +330,107 @@ public static class SpineBakeParity
 		return "Events: no animation with authored events was found";
 	}
 
+	private static string CheckColorSteps(GameObject instance, SkeletonData data, Animation animation, AnimationClip clip)
+	{
+		const float probe = 0.00005f;
+		var skeleton = new Skeleton(data);
+		skeleton.SetSkin(data.FindSkin("default"));
+		int transitions = 0;
+		foreach (Timeline timeline in animation.Timelines)
+		{
+			if (!(timeline is ColorTimeline color))
+			{
+				continue;
+			}
+			float[] frames = color.Frames;
+			for (int i = 0; i < color.FrameCount - 1; i++)
+			{
+				if (color.GetCurveType(i) != 1f)
+				{
+					continue;
+				}
+				float time = frames[(i + 1) * 5];
+				if (time <= 0f || time >= animation.Duration)
+				{
+					continue;
+				}
+				float beforeTime = Mathf.Max(0f, time - probe);
+				float afterTime = Mathf.Min(animation.Duration, time + probe);
+				Color before = ReferenceColor(skeleton, animation, color.SlotIndex, beforeTime);
+				Color after = ReferenceColor(skeleton, animation, color.SlotIndex, afterTime);
+				if (ColorDistance(before, after) <= 0.1f)
+				{
+					continue;
+				}
+				string error = CheckBakedColor(instance, clip, color.SlotIndex, beforeTime, before, "before");
+				if (error != null)
+				{
+					return error;
+				}
+				error = CheckBakedColor(instance, clip, color.SlotIndex, afterTime, after, "after");
+				if (error != null)
+				{
+					return error;
+				}
+				transitions++;
+			}
+		}
+		if (transitions == 0)
+		{
+			return "ElPorkado: no stepped colour transition was found";
+		}
+		Debug.Log("Spine bake parity colour steps: " + transitions + " stepped transitions");
+		return null;
+	}
+
+	private static Color ReferenceColor(Skeleton skeleton, Animation animation, int slotIndex, float time)
+	{
+		skeleton.SetToSetupPose();
+		animation.Apply(skeleton, Mathf.Max(0f, time - 1f / 60f), time, true, null);
+		skeleton.UpdateWorldTransform();
+		Slot slot = skeleton.Slots.Items[slotIndex];
+		return SpineBaker.GetColor(skeleton, slot, slot.Attachment);
+	}
+
+	private static string CheckBakedColor(GameObject instance, AnimationClip clip, int slotIndex, float time, Color expectedColor, string side)
+	{
+		clip.SampleAnimation(instance, time);
+		SpineBakedRenderer found = null;
+		foreach (SpineBakedRenderer renderer in instance.GetComponentsInChildren<SpineBakedRenderer>(true))
+		{
+			if (renderer.SlotIndex == slotIndex && renderer.GetComponent<MeshRenderer>().enabled)
+			{
+				found = renderer;
+				break;
+			}
+		}
+		if (found == null)
+		{
+			return "ElPorkado: no enabled baked renderer for colour slot " + slotIndex + " " + side + " " + time.ToString("R", CultureInfo.InvariantCulture);
+		}
+		Color32[] colors = found.GetDeformedColors();
+		if (colors == null || colors.Length == 0)
+		{
+			return "ElPorkado: colour slot " + slotIndex + " has no baked colour " + side + " " + time.ToString("R", CultureInfo.InvariantCulture);
+		}
+		Color32 expected = expectedColor;
+		Color32 actual = colors[0];
+		if (Mathf.Abs(actual.r - expected.r) > 2 || Mathf.Abs(actual.g - expected.g) > 2 || Mathf.Abs(actual.b - expected.b) > 2 || Mathf.Abs(actual.a - expected.a) > 2)
+		{
+			return string.Format(CultureInfo.InvariantCulture, "ElPorkado: colour slot {0} {1} t={2:R} is rgba({3},{4},{5},{6}), expected ({7},{8},{9},{10})", slotIndex, side, time, actual.r, actual.g, actual.b, actual.a, expected.r, expected.g, expected.b, expected.a);
+		}
+		return null;
+	}
+
+	private static float ColorDistance(Color a, Color b)
+	{
+		return Mathf.Max(Mathf.Abs(a.r - b.r), Mathf.Abs(a.g - b.g), Mathf.Abs(a.b - b.b), Mathf.Abs(a.a - b.a));
+	}
+
 	private static bool IsRenderBoundary(float time)
 	{
 		float frames = time * 60f;
 		return Mathf.Abs(frames - Mathf.Round(frames)) < 1e-3f;
-	}
-
-	private static void WarmUp(AnimationPlayback playback, string name)
-	{
-		playback[name].Time = 0f;
-		playback.Sample();
-		// The first EditMode evaluation initialises the Animator's binding
-		// table. The real Player has done that in Awake, so warm up once.
-		playback.Sample();
 	}
 
 	private static List<float> SampleTimes(Animation animation, float rate, bool loop)

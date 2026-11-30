@@ -636,7 +636,7 @@ public static class SpineBaker
 		return null;
 	}
 
-	private static Color GetColor(Skeleton skeleton, Slot slot, Attachment attachment)
+	internal static Color GetColor(Skeleton skeleton, Slot slot, Attachment attachment)
 	{
 		float a = skeleton.A * slot.A * GetAlpha(attachment);
 		float r = skeleton.R * slot.R * GetRed(attachment);
@@ -754,6 +754,9 @@ public static class SpineBaker
 		var drawOrders = new Dictionary<int, int[]>();
 		var events = new List<AnimationEvent>();
 		CollectEvents(animation, events);
+		var boneSteps = new Dictionary<string, BoneSteps>();
+		var slotColorSteps = new Dictionary<int, HashSet<float>>();
+		CollectStepTimes(animation, data, boneSteps, slotColorSteps);
 		foreach (Bone bone in skeleton.Bones)
 		{
 			boneFrames[bone] = new BoneFrame[sampleTimes.Count];
@@ -794,18 +797,19 @@ public static class SpineBaker
 			Bone bone = skeleton.Bones.Items[b];
 			string path = rig != null ? AnimationUtility.CalculateTransformPath(rig.Bones[bone.Data.Name], rig.Root.transform) : bone.Data.Name;
 			BoneFrame[] frames = boneFrames[bone];
-			AddVectorCurve(clip, path, "m_LocalPosition.x", frames, f => f.Local.Tx);
-			AddVectorCurve(clip, path, "m_LocalPosition.y", frames, f => f.Local.Ty);
-			AddVectorCurve(clip, path, "m_LocalPosition.z", frames, f => 0f);
+			boneSteps.TryGetValue(bone.Data.Name, out BoneSteps steps);
+			AddVectorCurve(clip, path, "m_LocalPosition.x", frames, f => f.Local.Tx, steps?.Translate);
+			AddVectorCurve(clip, path, "m_LocalPosition.y", frames, f => f.Local.Ty, steps?.Translate);
+			AddVectorCurve(clip, path, "m_LocalPosition.z", frames, f => 0f, steps?.Translate);
 			float[] angles = new float[frames.Length];
 			for (int i = 0; i < frames.Length; i++)
 			{
 				angles[i] = frames[i].Local.Rotation;
 			}
-			AddQuaternionCurves(clip, path, angles, sampleTimes);
-			AddVectorCurve(clip, path, "m_LocalScale.x", frames, f => f.Local.ScaleX);
-			AddVectorCurve(clip, path, "m_LocalScale.y", frames, f => f.Local.ScaleY);
-			AddVectorCurve(clip, path, "m_LocalScale.z", frames, f => 1f);
+			AddQuaternionCurves(clip, path, angles, sampleTimes, steps?.Rotate);
+			AddVectorCurve(clip, path, "m_LocalScale.x", frames, f => f.Local.ScaleX, steps?.Scale);
+			AddVectorCurve(clip, path, "m_LocalScale.y", frames, f => f.Local.ScaleY, steps?.Scale);
+			AddVectorCurve(clip, path, "m_LocalScale.z", frames, f => 1f, steps?.Scale);
 			for (int i = 0; i < frames.Length; i++)
 			{
 				if (frames[i].Local.Shear > ShearTolerance)
@@ -845,12 +849,13 @@ public static class SpineBaker
 					}
 					string path = AnimationUtility.CalculateTransformPath(renderer.transform, rig.Root.transform);
 					Matrix2x3[] matrices = slotMatrices[s];
-					AddCurve(clip, path, typeof(SpineBakedRenderer), "m_A", sampleTimes, i => matrices[i].A);
-					AddCurve(clip, path, typeof(SpineBakedRenderer), "m_B", sampleTimes, i => matrices[i].B);
-					AddCurve(clip, path, typeof(SpineBakedRenderer), "m_C", sampleTimes, i => matrices[i].C);
-					AddCurve(clip, path, typeof(SpineBakedRenderer), "m_D", sampleTimes, i => matrices[i].D);
-					AddCurve(clip, path, typeof(SpineBakedRenderer), "m_Tx", sampleTimes, i => matrices[i].Tx);
-					AddCurve(clip, path, typeof(SpineBakedRenderer), "m_Ty", sampleTimes, i => matrices[i].Ty);
+					HashSet<float> matrixSteps = MatrixSteps(skeleton, s, boneSteps);
+					AddCurve(clip, path, typeof(SpineBakedRenderer), "m_A", sampleTimes, i => matrices[i].A, stepTimes: matrixSteps);
+					AddCurve(clip, path, typeof(SpineBakedRenderer), "m_B", sampleTimes, i => matrices[i].B, stepTimes: matrixSteps);
+					AddCurve(clip, path, typeof(SpineBakedRenderer), "m_C", sampleTimes, i => matrices[i].C, stepTimes: matrixSteps);
+					AddCurve(clip, path, typeof(SpineBakedRenderer), "m_D", sampleTimes, i => matrices[i].D, stepTimes: matrixSteps);
+					AddCurve(clip, path, typeof(SpineBakedRenderer), "m_Tx", sampleTimes, i => matrices[i].Tx, stepTimes: matrixSteps);
+					AddCurve(clip, path, typeof(SpineBakedRenderer), "m_Ty", sampleTimes, i => matrices[i].Ty, stepTimes: matrixSteps);
 				}
 			}
 			for (int s = 0; s < data.Slots.Count; s++)
@@ -859,6 +864,7 @@ public static class SpineBaker
 				{
 					continue;
 				}
+				slotColorSteps.TryGetValue(s, out HashSet<float> colorSteps);
 				foreach (Attachment attachment in rig.Variants[s])
 				{
 					string attachmentName = attachment.Name ?? string.Empty;
@@ -867,15 +873,18 @@ public static class SpineBaker
 						continue;
 					}
 					string path = AnimationUtility.CalculateTransformPath(renderer.transform, rig.Root.transform);
-					AddCurve(clip, path, typeof(SpineBakedRenderer), "m_Color.r", sampleTimes, i => slotColors[s][i].r, ColourTolerance);
-					AddCurve(clip, path, typeof(SpineBakedRenderer), "m_Color.g", sampleTimes, i => slotColors[s][i].g, ColourTolerance);
-					AddCurve(clip, path, typeof(SpineBakedRenderer), "m_Color.b", sampleTimes, i => slotColors[s][i].b, ColourTolerance);
-					AddCurve(clip, path, typeof(SpineBakedRenderer), "m_Color.a", sampleTimes, i => slotColors[s][i].a, ColourTolerance);
+					AddCurve(clip, path, typeof(SpineBakedRenderer), "m_Color.r", sampleTimes, i => slotColors[s][i].r, ColourTolerance, colorSteps);
+					AddCurve(clip, path, typeof(SpineBakedRenderer), "m_Color.g", sampleTimes, i => slotColors[s][i].g, ColourTolerance, colorSteps);
+					AddCurve(clip, path, typeof(SpineBakedRenderer), "m_Color.b", sampleTimes, i => slotColors[s][i].b, ColourTolerance, colorSteps);
+					AddCurve(clip, path, typeof(SpineBakedRenderer), "m_Color.a", sampleTimes, i => slotColors[s][i].a, ColourTolerance, colorSteps);
 				}
 			}
 		}
 		AnimationUtility.SetAnimationEvents(clip, events.ToArray());
-		clip.EnsureQuaternionContinuity();
+		// AddQuaternionCurves already flips signs so consecutive keys take
+		// the short arc. Calling EnsureQuaternionContinuity here would rewrite
+		// tangents after the step modes are set and turn stepped rotations
+		// back into ramps.
 		return clip;
 	}
 
@@ -989,6 +998,98 @@ public static class SpineBaker
 		return Mathf.Sqrt(dx * dx + dy * dy);
 	}
 
+	private sealed class BoneSteps
+	{
+		public readonly HashSet<float> Translate = new HashSet<float>();
+
+		public readonly HashSet<float> Rotate = new HashSet<float>();
+
+		public readonly HashSet<float> Scale = new HashSet<float>();
+
+		public readonly HashSet<float> Shear = new HashSet<float>();
+	}
+
+	/// <summary>
+	/// Collects the frame times whose segment Spine marks as stepped. The
+	/// timeline applies the next frame's value at that time, so the segment
+	/// before it must be constant.
+	/// </summary>
+	private static void CollectStepTimes(Animation animation, SkeletonData data, Dictionary<string, BoneSteps> boneSteps, Dictionary<int, HashSet<float>> colorSteps)
+	{
+		foreach (Timeline timeline in animation.Timelines)
+		{
+			if (timeline is ColorTimeline color)
+			{
+				if (!colorSteps.TryGetValue(color.SlotIndex, out HashSet<float> steps))
+				{
+					steps = new HashSet<float>();
+					colorSteps[color.SlotIndex] = steps;
+				}
+				AddCurveSteps(color, color.Frames, 5, animation.Duration, steps);
+			}
+			else if (timeline is RotateTimeline rotate)
+			{
+				AddCurveSteps(rotate, rotate.Frames, 2, animation.Duration, GetBoneSteps(data, rotate.BoneIndex, boneSteps).Rotate);
+			}
+			else if (timeline is ScaleTimeline scale)
+			{
+				AddCurveSteps(scale, scale.Frames, 3, animation.Duration, GetBoneSteps(data, scale.BoneIndex, boneSteps).Scale);
+			}
+			else if (timeline is ShearTimeline shear)
+			{
+				AddCurveSteps(shear, shear.Frames, 3, animation.Duration, GetBoneSteps(data, shear.BoneIndex, boneSteps).Shear);
+			}
+			else if (timeline is TranslateTimeline translate)
+			{
+				AddCurveSteps(translate, translate.Frames, 3, animation.Duration, GetBoneSteps(data, translate.BoneIndex, boneSteps).Translate);
+			}
+		}
+	}
+
+	private static BoneSteps GetBoneSteps(SkeletonData data, int boneIndex, Dictionary<string, BoneSteps> boneSteps)
+	{
+		string name = data.Bones.Items[boneIndex].Name;
+		if (!boneSteps.TryGetValue(name, out BoneSteps steps))
+		{
+			steps = new BoneSteps();
+			boneSteps[name] = steps;
+		}
+		return steps;
+	}
+
+	private static void AddCurveSteps(CurveTimeline timeline, float[] frames, int stride, float duration, HashSet<float> steps)
+	{
+		for (int i = 0; i < timeline.FrameCount - 1; i++)
+		{
+			if (timeline.GetCurveType(i) != 1f)
+			{
+				continue;
+			}
+			float time = frames[(i + 1) * stride];
+			if (time > 0f && time <= duration)
+			{
+				steps.Add(time);
+			}
+		}
+	}
+
+	private static HashSet<float> MatrixSteps(Skeleton skeleton, int slotIndex, Dictionary<string, BoneSteps> boneSteps)
+	{
+		var result = new HashSet<float>();
+		for (Bone bone = skeleton.Slots.Items[slotIndex].Bone; bone != null; bone = bone.Parent)
+		{
+			if (!boneSteps.TryGetValue(bone.Data.Name, out BoneSteps steps))
+			{
+				continue;
+			}
+			result.UnionWith(steps.Translate);
+			result.UnionWith(steps.Rotate);
+			result.UnionWith(steps.Scale);
+			result.UnionWith(steps.Shear);
+		}
+		return result;
+	}
+
 	private static void CollectEvents(Animation animation, List<AnimationEvent> events)
 	{
 		foreach (Timeline timeline in animation.Timelines)
@@ -1085,23 +1186,23 @@ public static class SpineBaker
 		transform.localScale = new Vector3(local.ScaleX, local.ScaleY, 1f);
 	}
 
-	private static void AddVectorCurve(AnimationClip clip, string path, string property, BoneFrame[] frames, Func<BoneFrame, float> value)
+	private static void AddVectorCurve(AnimationClip clip, string path, string property, BoneFrame[] frames, Func<BoneFrame, float> value, ICollection<float> stepTimes = null)
 	{
 		var keys = new Keyframe[frames.Length];
 		for (int i = 0; i < frames.Length; i++)
 		{
 			keys[i] = new Keyframe(frames[i].Time, value(frames[i]));
 		}
-		var curve = LinearCurve(Reduce(keys, PositionTolerance));
-		AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), property), curve);
+		AddFloatCurve(clip, path, typeof(Transform), property, keys, PositionTolerance, stepTimes);
 	}
 
-	private static void AddQuaternionCurves(AnimationClip clip, string path, float[] angles, List<float> times)
+	private static void AddQuaternionCurves(AnimationClip clip, string path, float[] angles, List<float> times, ICollection<float> stepTimes = null)
 	{
 		var x = new Keyframe[angles.Length];
 		var y = new Keyframe[angles.Length];
 		var z = new Keyframe[angles.Length];
 		var w = new Keyframe[angles.Length];
+		HashSet<float> steps = stepTimes != null ? new HashSet<float>(stepTimes) : new HashSet<float>();
 		Quaternion previous = Quaternion.identity;
 		for (int i = 0; i < angles.Length; i++)
 		{
@@ -1115,21 +1216,101 @@ public static class SpineBaker
 			y[i] = new Keyframe(times[i], q.y);
 			z[i] = new Keyframe(times[i], q.z);
 			w[i] = new Keyframe(times[i], q.w);
+			if (i > 0 && times[i] - times[i - 1] <= 2f * KeyEpsilon && Mathf.Abs(Mathf.DeltaAngle(angles[i - 1], angles[i])) > 1f)
+			{
+				steps.Add(times[i]);
+			}
 		}
-		AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalRotation.x"), LinearCurve(Reduce(x, RotationTolerance)));
-		AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalRotation.y"), LinearCurve(Reduce(y, RotationTolerance)));
-		AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalRotation.z"), LinearCurve(Reduce(z, RotationTolerance)));
-		AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalRotation.w"), LinearCurve(Reduce(w, RotationTolerance)));
+		AddFloatCurve(clip, path, typeof(Transform), "m_LocalRotation.x", x, RotationTolerance, steps, false);
+		AddFloatCurve(clip, path, typeof(Transform), "m_LocalRotation.y", y, RotationTolerance, steps, false);
+		AddFloatCurve(clip, path, typeof(Transform), "m_LocalRotation.z", z, RotationTolerance, steps, false);
+		AddFloatCurve(clip, path, typeof(Transform), "m_LocalRotation.w", w, RotationTolerance, steps, false);
 	}
 
-	private static void AddCurve(AnimationClip clip, string path, Type type, string property, List<float> times, Func<int, float> value, float tolerance = PositionTolerance)
+	private static void AddCurve(AnimationClip clip, string path, Type type, string property, List<float> times, Func<int, float> value, float tolerance = PositionTolerance, ICollection<float> stepTimes = null)
 	{
 		var keys = new Keyframe[times.Count];
 		for (int i = 0; i < times.Count; i++)
 		{
 			keys[i] = new Keyframe(times[i], value(i));
 		}
-		AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, type, property), LinearCurve(Reduce(keys, tolerance)));
+		AddFloatCurve(clip, path, type, property, keys, tolerance, stepTimes);
+	}
+
+	private static void AddFloatCurve(AnimationClip clip, string path, Type type, string property, Keyframe[] keys, float tolerance, ICollection<float> stepTimes, bool detectJumps = true)
+	{
+		var steps = stepTimes != null ? new HashSet<float>(stepTimes) : new HashSet<float>();
+		if (detectJumps)
+		{
+			// Quaternion components can jump when a sign is flipped even
+			// though the rotation is continuous, so rotation curves pass
+			// false and rely on the angle/timeline steps instead.
+			AddJumpSteps(keys, Mathf.Max(0.01f, tolerance * 10f), steps);
+		}
+		// Keep a key immediately before and after the step as well as the
+		// step itself. Unity's constant tangent mode is a key-side flag and
+		// keeping the two neighbouring samples bounds any flat hold to one
+		// sample interval; without them a long segment can stay at the old
+		// value while the source is already moving again.
+		float duration = keys.Length > 0 ? keys[keys.Length - 1].time : 0f;
+		var keep = new HashSet<float>(steps);
+		foreach (float step in steps)
+		{
+			keep.Add(Mathf.Max(0f, step - KeyEpsilon));
+			keep.Add(Mathf.Min(duration, step + KeyEpsilon));
+		}
+		var curve = LinearCurve(Reduce(keys, tolerance, keep));
+		ApplyStepModes(curve, steps);
+		AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, type, property), curve);
+	}
+
+	/// <summary>
+	/// Detects a jump that is packed into a single sample interval. A Spine
+	/// timeline can be stepped without its keys saying so (a duplicated frame
+	/// or a colour alpha jump), and a ramp across such a tiny interval is
+	/// visible as a half-transparent frame.
+	/// </summary>
+	private static void AddJumpSteps(Keyframe[] keys, float threshold, HashSet<float> steps)
+	{
+		for (int i = 1; i < keys.Length; i++)
+		{
+			if (keys[i].time - keys[i - 1].time <= 2f * KeyEpsilon && Mathf.Abs(keys[i].value - keys[i - 1].value) > threshold)
+			{
+				steps.Add(keys[i].time);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Holds the value before a step until the step key, instead of letting
+	/// Unity's Hermite interpolation ramp between the two keys. Only that side
+	/// of each key changes, so a following linear segment stays linear.
+	/// </summary>
+	private static void ApplyStepModes(AnimationCurve curve, IEnumerable<float> steps)
+	{
+		if (steps == null)
+		{
+			return;
+		}
+		Keyframe[] keys = curve.keys;
+		foreach (float step in steps)
+		{
+			int after = -1;
+			for (int i = 0; i < keys.Length; i++)
+			{
+				if (keys[i].time >= step - 1e-5f)
+				{
+					after = i;
+					break;
+				}
+			}
+			if (after <= 0)
+			{
+				continue;
+			}
+			AnimationUtility.SetKeyRightTangentMode(curve, after - 1, AnimationUtility.TangentMode.Constant);
+			AnimationUtility.SetKeyLeftTangentMode(curve, after, AnimationUtility.TangentMode.Constant);
+		}
 	}
 
 	private static AnimationCurve LinearCurve(Keyframe[] keys)
@@ -1169,7 +1350,7 @@ public static class SpineBaker
 	/// within <paramref name="tolerance"/> of its value. Stepped changes stay
 	/// because the line across a jump misses by the jump height.
 	/// </summary>
-	private static Keyframe[] Reduce(Keyframe[] keys, float tolerance)
+	private static Keyframe[] Reduce(Keyframe[] keys, float tolerance, HashSet<float> keepTimes = null)
 	{
 		if (keys == null || keys.Length <= 2)
 		{
@@ -1178,6 +1359,16 @@ public static class SpineBaker
 		var keep = new bool[keys.Length];
 		keep[0] = true;
 		keep[keys.Length - 1] = true;
+		if (keepTimes != null)
+		{
+			for (int i = 0; i < keys.Length; i++)
+			{
+				if (keepTimes.Contains(keys[i].time))
+				{
+					keep[i] = true;
+				}
+			}
+		}
 		var stack = new Stack<int[]>();
 		stack.Push(new[] { 0, keys.Length - 1 });
 		while (stack.Count > 0)

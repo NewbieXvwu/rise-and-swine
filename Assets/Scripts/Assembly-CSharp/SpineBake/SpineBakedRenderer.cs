@@ -50,9 +50,6 @@ public sealed class SpineBakedRenderer : MonoBehaviour
 
 	private Vector3[] m_SourceVertices;
 
-	private Vector3[] m_Vertices;
-
-	private Color32[] m_Colors;
 
 	public Color Color
 	{
@@ -67,47 +64,86 @@ public sealed class SpineBakedRenderer : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// Returns the vertices after the current matrix. This is read-only: it
+	/// neither instantiates the mesh nor marks the object dirty, so the
+	/// EditMode parity test can sample a preview scene without changing it.
+	/// </summary>
+	public Vector3[] GetDeformedVertices()
+	{
+		if (!EnsureSource())
+		{
+			return new Vector3[0];
+		}
+		var vertices = new Vector3[m_SourceVertices.Length];
+		for (int i = 0; i < m_SourceVertices.Length; i++)
+		{
+			Vector3 v = m_SourceVertices[i];
+			vertices[i] = new Vector3(m_A * v.x + m_B * v.y + m_Tx, m_C * v.x + m_D * v.y + m_Ty, 0f);
+		}
+		return vertices;
+	}
+
+	/// <summary>
+	/// Returns the colour after the current colour curve, one entry per
+	/// source vertex, or null when this attachment has no colour timeline.
+	/// Like <see cref="GetDeformedVertices"/>, this is read-only.
+	/// </summary>
+	public Color32[] GetDeformedColors()
+	{
+		if (!m_AnimateColor || !EnsureSource())
+		{
+			return null;
+		}
+		var colors = new Color32[m_SourceVertices.Length];
+		Color32 color = m_Color;
+		for (int i = 0; i < colors.Length; i++)
+		{
+			colors[i] = color;
+		}
+		return colors;
+	}
+
 	/// <summary>Applies the current matrix and colour. Safe to call from tests.</summary>
 	public void Apply()
 	{
-		if (m_Filter == null)
-		{
-			m_Filter = GetComponent<MeshFilter>();
-		}
-		if (m_Filter == null)
+		Vector3[] vertices = GetDeformedVertices();
+		if (vertices.Length == 0)
 		{
 			return;
 		}
 		if (m_Mesh == null)
 		{
 			Mesh source = m_Filter.sharedMesh;
-			if (source == null)
-			{
-				return;
-			}
-			m_SourceVertices = source.vertices;
-			m_Vertices = new Vector3[m_SourceVertices.Length];
-			m_Colors = new Color32[m_SourceVertices.Length];
 			m_Mesh = Instantiate(source);
 			m_Mesh.name = source.name + " (Baked)";
 			m_Filter.sharedMesh = m_Mesh;
 		}
-		for (int i = 0; i < m_SourceVertices.Length; i++)
-		{
-			Vector3 v = m_SourceVertices[i];
-			m_Vertices[i] = new Vector3(m_A * v.x + m_B * v.y + m_Tx, m_C * v.x + m_D * v.y + m_Ty, 0f);
-		}
-		m_Mesh.vertices = m_Vertices;
+		m_Mesh.vertices = vertices;
 		m_Mesh.RecalculateBounds();
-		if (m_AnimateColor)
+		Color32[] colors = GetDeformedColors();
+		if (colors != null)
 		{
-			Color32 color = m_Color;
-			for (int i = 0; i < m_Colors.Length; i++)
-			{
-				m_Colors[i] = color;
-			}
-			m_Mesh.colors32 = m_Colors;
+			m_Mesh.colors32 = colors;
 		}
+	}
+
+	private bool EnsureSource()
+	{
+		if (m_SourceVertices != null)
+		{
+			return true;
+		}
+		if (m_Filter == null)
+		{
+			m_Filter = GetComponent<MeshFilter>();
+		}
+		if (m_Filter == null || m_Filter.sharedMesh == null)
+		{
+			return false;
+		}
+		m_SourceVertices = m_Filter.sharedMesh.vertices;
+		return true;
 	}
 
 	private void OnDidApplyAnimationProperties()

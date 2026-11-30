@@ -36,7 +36,6 @@ public static class SpineBakePilot
 		EnsureFolder(WheelFolder);
 		EnsureFolder(PilotFolder);
 		BakeElPorkado();
-		BuildOriginalWheel();
 		BuildWheel();
 		BuildBakedTile();
 		BuildScene();
@@ -71,28 +70,6 @@ public static class SpineBakePilot
 		Debug.Log("ElPorkado bake: " + result);
 	}
 
-	private static void BuildOriginalWheel()
-	{
-		Scene scene = EditorSceneManager.OpenScene("Assets/Scene/Scenes/UI/MainMenu.unity", OpenSceneMode.Additive);
-		try
-		{
-			GameObject source = FindWheelSource(scene);
-			if (source == null)
-			{
-				throw new InvalidOperationException("The loot wheel popup was not found in MainMenu.");
-			}
-			GameObject copy = Object.Instantiate(source);
-			copy.name = "LootWheel_Original";
-			WriteManifest(copy);
-			PrefabUtility.SaveAsPrefabAsset(copy, WheelFolder + "/LootWheel_Original.prefab");
-			Object.DestroyImmediate(copy);
-		}
-		finally
-		{
-			EditorSceneManager.CloseScene(scene, true);
-		}
-	}
-
 	private static void BuildWheel()
 	{
 		Scene scene = EditorSceneManager.OpenScene("Assets/Scene/Scenes/UI/MainMenu.unity", OpenSceneMode.Additive);
@@ -103,6 +80,7 @@ public static class SpineBakePilot
 			{
 				throw new InvalidOperationException("The loot wheel popup was not found in MainMenu.");
 			}
+			WriteManifest(source);
 			GameObject copy = Object.Instantiate(source);
 			copy.name = "LootWheel_Baked";
 			copy.transform.SetParent(null);
@@ -171,7 +149,7 @@ public static class SpineBakePilot
 		}
 	}
 
-	private static GameObject FindWheelSource(Scene scene)
+	internal static GameObject FindWheelSource(Scene scene)
 	{
 		SkeletonDataAsset data = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>("Assets/ScriptableObject/Wheel_Parent_SkeletonData.asset");
 		foreach (GameObject root in scene.GetRootGameObjects())
@@ -238,9 +216,6 @@ public static class SpineBakePilot
 		tileOriginal.name = "Tile";
 		GameObject tileBaked = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(ElPorkadoFolder + "/EpisodeButtonMM_Baked.prefab"), baked.transform);
 		tileBaked.name = "Tile";
-		GameObject wheelOriginal = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(WheelFolder + "/LootWheel_Original.prefab"), original.transform);
-		wheelOriginal.name = "Wheel";
-		wheelOriginal.transform.localPosition = new Vector3(0f, -12f, 0f);
 		GameObject wheelBaked = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(WheelFolder + "/LootWheel_Baked.prefab"), baked.transform);
 		wheelBaked.name = "Wheel";
 		wheelBaked.transform.localPosition = new Vector3(0f, -12f, 0f);

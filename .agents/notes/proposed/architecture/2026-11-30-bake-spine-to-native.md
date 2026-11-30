@@ -22,10 +22,19 @@ Status: proposed
 - 只在 `Assets/SpineBaked/` 下生成副本，原 `EpisodeButtonMM.prefab`、`MainMenu.unity` 和已转换对象之外的 Spine 组件都没有改动；Spine 运行时仍留在本 PR 中。
 - 烘焙器是 Editor-only 的 `Assets/Editor/SpineBake/`。这些剪辑是在 Editor 里用仓库中的 Spine 3.4.02 运行时采样原动画得到的，不是运行时路径，也没有把 Spine 运行时打进新的资源；文档和提交说明如实写明这一点。
 - 表示方式：骨骼层级加每个附件的原生 `MeshRenderer`。Spine 骨骼的 2×2 仿射矩阵可能带继承或 `inheritScale=false` 产生的剪切，Unity Transform 的 TRS 无法表示，因此把解算出的矩阵直接写进附件上的 `SpineBakedRenderer`，由非 legacy 的 `AnimationClip` 播放。附件切换用 stepped `m_Enabled`，槽颜色用 `m_Color` 曲线，事件写成剪辑事件。线性关键帧和 Douglas-Peucker 约减都以 60 Hz 采样为基线，只在 0.25 px 目标内删键。
-- 校验：`ElPorkado_Idle` 在 1,125 个采样点、117,400 个顶点上最坏 0.143 px、RMS 0.019 px；`Wheel_Parent` 的两个剪辑在 1,360 个顶点上最坏 0.058 px、RMS 0.0076 px。离散附件、事件顺序（`Unlock` 1 个事件）和 wheel 的 122 个 transform、4 个 Collider、运动学 Rigidbody 都逐项比对通过。
-- E6：`tools/screenshots/compare.py` 比较 8 张前后截图，0 失败；中位平均差 0.000，最坏 0.034（`wheel_PopUp` 起始帧 0.135% 像素超阈值，最大差 28），tile 0.5 s 平均差 0.007。
-- 严格回放：`PhysicsReplayTests.Strict` 通过，86.9 s。
-- 已知边界：6.7 秒的 tile 剪辑约 4.5 MB（60 Hz、21 根骨、36 个附件），批量转换前还要继续约减和复用；重新烘焙会重新分配 prefab 内部的序列化 fileID，稳定资产 ID 和就地覆盖还没做。试点副本没有接回真实 prefab/scene 的消费者，`TextDialog`、`AnimatedButton`、`LootWheel` 的切换留到下一 PR。加权网格、FFD、draw order 和过渡混合仍未验证。
+- 校验：`ElPorkado_Idle` 在 1,125 个采样点、117,400 个顶点上最坏 0.141 px、RMS 0.0189 px；`Wheel_Parent` 的两个剪辑在 1,360 个顶点上最坏 0.0581 px、RMS 0.00734 px。Spine 标为 stepped 的段改用 Constant tangent；评审指出的 Shock 槽颜色 4.8666 s 步进在前后各 0.00005 s 与参考顶点颜色比对通过。离散附件、事件顺序（`Unlock` 1 个事件）和 wheel 的 122 个 transform、4 个 Collider、运动学 Rigidbody 都逐项比对通过。
+- E6：`tools/screenshots/compare.py` 比较 8 张前后截图，0 失败；中位平均差 0.000，最坏 0.034（`wheel_PopUp` 起始帧 0.135% 像素超阈值，最大差 28），tile 三帧完全一致。
+- 严格回放：`PhysicsReplayTests.Strict` 在完整 EditMode 套件里通过，86.9 s；单独运行为 89.1 s。
+- 已知边界：6.7 秒的 tile 剪辑约 6.3 MB（60 Hz、21 根骨、36 个附件；保留步进边界两侧的键后变大），批量转换前还要继续约减和复用；重新烘焙会重新分配 prefab 内部的序列化 fileID，稳定资产 ID 和就地覆盖还没做。试点副本没有接回真实 prefab/scene 的消费者，`TextDialog`、`AnimatedButton`、`LootWheel` 的切换留到下一 PR。加权网格、FFD、draw order 和过渡混合仍未验证。
+
+## 切换前必须完成（评审遗留）
+
+- **层和外部排序**：烘焙附件现在没有继承源 `Renderer` 的 layer；UI 源在 layer 10，烘焙器写的是 0，接入真实摄像机栈后会落到背景摄像机。切换时附件必须继承源渲染器的 layer，并保留它在原层级里的外部排序位置，不能只在烘焙根上加一个 `SortingGroup`。
+- **跟随骨的更新相位**：原版 `SkeletonAnimation.Update` 在同一帧的 `Update` 里写跟随骨；烘焙版由 `PreLateUpdate` 的播放系统写，`GuiManager.Update` 的射线检测会读到上一帧的姿态。切换时把跟随骨改到原 `Update` 相位，并在真实菜单里验证点击区域和固定步长的转盘轨迹。
+- **刷新开销**：`SpineBakedRenderer` 现在每帧刷新所有附件，包括隐藏的。切换前改成每帧只刷新一次，跳过隐藏或未变化的附件，并在重新显示时立即应用当前姿态。
+- **事件**：把 marker 接到强类型回调；MainMenu 现在订阅 Spine 事件，切换后要验证 `Unlock` 和 `Unlock2` 各只播放一次声音。
+- **就地重烘**：正式引用出现前，重烘必须就地更新资产，保持 GUID 和内部 file ID 稳定；当前重烘会重新分配 prefab 内部 ID。
+- **体积**：评审给出的方向是去重相同曲线并让共享骨只驱动一份（216 条仿射曲线 / 8,350 个键降到 86 / 3,379），删除 flattened 分支上不再读取的骨骼曲线（约 0.74 MB），按投影后的顶点误差而不是逐系数容差联合减键，并保留步进边界；刚性部件用原生骨，只有真正有剪切的部件才用仿射。
 
 ## Alternatives considered
 
