@@ -38,11 +38,6 @@ internal static class StringChecks
 		"WriteStartElement", "WriteAttributeString", "Element", "Elements", "Attribute",
 	};
 
-	private static readonly HashSet<string> XmlAttributeNames = new(StringComparer.Ordinal)
-	{
-		"XmlRoot", "XmlElement", "XmlAttribute", "XmlArray", "XmlArrayItem",
-	};
-
 	private sealed class Occurrence
 	{
 		public required string Name { get; init; }
@@ -108,7 +103,7 @@ internal static class StringChecks
 			.Select(file => (File: file, Unit: CSharpSyntaxTree.ParseText(File.ReadAllText(file), options, path: file).GetCompilationUnitRoot()))
 			.ToList();
 		var constants = ConstantStrings(units.Select(u => u.Unit));
-		var keys = new SaveKeys(constants, new ExpressionTypes(model));
+		var keys = new SaveKeys(constants, new ExpressionTypes(model), units.Select(u => u.Unit));
 		foreach (var (file, unit) in units)
 		{
 			var relative = CodeModel.Relative(root, file);
@@ -185,32 +180,13 @@ internal static class StringChecks
 					}
 				}
 			}
+		}
 
-			if (fileName is "ContraptionDataset.cs" or "GhostPlayer.cs" or "PlayerPreferences.cs")
-			{
-				foreach (var (name, line) in XmlSerializerDefaultNames(unit))
-				{
-					Add(categories["wpf-names"], name, relative, line);
-				}
-				foreach (var attribute in unit.DescendantNodes().OfType<AttributeSyntax>())
-				{
-					if (!XmlAttributeNames.Any(name => CodeModel.IsAttribute(attribute, name)) ||
-						attribute.ArgumentList == null)
-					{
-						continue;
-					}
-					foreach (var argument in attribute.ArgumentList.Arguments)
-					{
-						if (argument.Expression is LiteralExpressionSyntax literal &&
-							literal.IsKind(SyntaxKind.StringLiteralExpression) &&
-							literal.Token.ValueText.Length > 0)
-						{
-							Add(categories["wpf-names"], literal.Token.ValueText, relative,
-								literal.GetLocation().GetLineSpan().StartLinePosition.Line + 1);
-						}
-					}
-				}
-			}
+		// The XML that XmlSerializer reads and writes for contraptions and ghosts,
+		// as element/attribute paths (see XmlSchemaNames).
+		foreach (var (path, file, line) in XmlSchemaNames.Collect(root, units.Select(u => u.Unit)))
+		{
+			Add(categories["wpf-names"], path, file, line);
 		}
 
 		foreach (var type in keys.Enums.OrderBy(t => t.FullName, StringComparer.Ordinal))
@@ -288,71 +264,6 @@ internal static class StringChecks
 			return fileName == "UserSettings.cs" ? "usersettings" : "gameprogress";
 		}
 		return null;
-	}
-
-	// The names XmlSerializer gives public members that have no naming
-	// attribute: the member name, and for a list or array without
-	// [XmlArrayItem] the element type's name. XmlSerializer ignores non-public
-	// members, so ContraptionDataset's element names come from its public
-	// ContraptionDatasetList property, not from the protected field the
-	// [XmlArray] attribute is on.
-	private static IEnumerable<(string Name, int Line)> XmlSerializerDefaultNames(CompilationUnitSyntax unit)
-	{
-		foreach (var member in unit.DescendantNodes().OfType<MemberDeclarationSyntax>())
-		{
-			if (!member.Modifiers.Any(SyntaxKind.PublicKeyword) || member.Modifiers.Any(SyntaxKind.StaticKeyword) ||
-				member.Modifiers.Any(SyntaxKind.ConstKeyword))
-			{
-				continue;
-			}
-			var attributes = member.AttributeLists.SelectMany(l => l.Attributes).ToList();
-			if (attributes.Any(a => CodeModel.IsAttribute(a, "XmlIgnore")))
-			{
-				continue;
-			}
-			TypeSyntax type;
-			IEnumerable<SyntaxToken> names;
-			switch (member)
-			{
-				case FieldDeclarationSyntax field:
-					type = field.Declaration.Type;
-					names = field.Declaration.Variables.Select(v => v.Identifier);
-					break;
-				case PropertyDeclarationSyntax property:
-					type = property.Type;
-					names = new[] { property.Identifier };
-					// A get-only property is serialized only when it is a
-					// collection, which XmlSerializer fills in place.
-					if (property.AccessorList?.Accessors.Any(a => a.IsKind(SyntaxKind.SetAccessorDeclaration)) != true &&
-						type is not (ArrayTypeSyntax or GenericNameSyntax { Identifier.ValueText: "List" }))
-					{
-						continue;
-					}
-					break;
-				default:
-					continue;
-			}
-			var named = attributes.Any(a => (CodeModel.IsAttribute(a, "XmlElement") || CodeModel.IsAttribute(a, "XmlAttribute") ||
-											 CodeModel.IsAttribute(a, "XmlArray")) && a.ArgumentList?.Arguments.Count > 0);
-			foreach (var name in names)
-			{
-				if (!named)
-				{
-					yield return (name.ValueText, name.GetLocation().GetLineSpan().StartLinePosition.Line + 1);
-				}
-			}
-			var element = type switch
-			{
-				ArrayTypeSyntax array => array.ElementType,
-				GenericNameSyntax { Identifier.ValueText: "List", TypeArgumentList.Arguments.Count: 1 } list => list.TypeArgumentList.Arguments[0],
-				QualifiedNameSyntax { Right: GenericNameSyntax { Identifier.ValueText: "List", TypeArgumentList.Arguments.Count: 1 } list } => list.TypeArgumentList.Arguments[0],
-				_ => null,
-			};
-			if (element != null && !attributes.Any(a => CodeModel.IsAttribute(a, "XmlArrayItem") && a.ArgumentList?.Arguments.Count > 0))
-			{
-				yield return (element.ToString().Split('.').Last(), type.GetLocation().GetLineSpan().StartLinePosition.Line + 1);
-			}
-		}
 	}
 
 	private static void Add(
