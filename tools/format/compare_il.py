@@ -12,9 +12,13 @@ in a compile-input snapshot, by default the one for --base or --head
 whose outputs go to WORK. Both revisions are exported in turn to the same
 folder and compiled there, so source paths are equal too: Unity's MonoScript
 source generator compiles absolute source paths into every assembly. `/shared`
-is dropped so no compiler server is left running. References, analyzers and
-source generators stay those of the Unity checkout, the same for both builds.
-Then `SourceProof il` compares each pair of assemblies.
+is dropped so no compiler server is left running. Analyzers, source
+generators and engine and package references stay those of the Unity
+checkout, the same for both builds; a reference to another assembly this
+script builds is replaced by the one it just built from the same revision and
+configuration (assemblies are built in reference order), so a change in one
+assembly that makes a call in another bind differently is compiled as it
+would be. Then `SourceProof il` compares each pair of assemblies.
 
 The release players use IL2CPP on macOS and iOS (MacReleaseBuild,
 IosReleaseBuild), and Unity has no compiler inputs for them until a player is
@@ -70,7 +74,15 @@ def csc_nodes(unity_project, dag):
     return found
 
 
-def rewrite_rsp(args, unity_project, out_dir, sources):
+def assembly_of(path):
+    """The assembly name of a reference path: X for X.dll or X.ref.dll."""
+    name = os.path.basename(path.strip('"'))
+    return name[:-len(".ref.dll")] if name.endswith(".ref.dll") else os.path.splitext(name)[0]
+
+
+def rewrite_rsp(args, unity_project, out_dir, sources, built=None):
+    """The response file with outputs in out_dir and references to the assemblies in built
+    (name -> path) replaced by those builds."""
     lines = []
     for arg in args:
         if is_source(arg):
@@ -79,6 +91,8 @@ def rewrite_rsp(args, unity_project, out_dir, sources):
         option = key.lstrip("-/").lower()
         if sep and option in ("out", "refout"):
             value = os.path.join(out_dir, os.path.basename(value))
+        elif sep and option in ("r", "reference") and built and assembly_of(value) in built:
+            value = built[assembly_of(value)]
         elif sep and option in PATH_OPTIONS and not os.path.isabs(value):
             value = os.path.join(unity_project, value)
         lines.append(f'{key}:"{value}"' if sep and option in PATH_OPTIONS + ("out", "refout") else arg)
@@ -206,13 +220,34 @@ def export(rev, tree):
     subprocess.run(["tar", "-x", "-C", tree], input=archive, check=True)
 
 
+def references(args):
+    return {assembly_of(a.partition(":")[2]) for a in args if a.lstrip("-/").lower().startswith(("r:", "reference:"))}
+
+
+def build_order(jobs):
+    """The jobs with every assembly after the assemblies of its configuration that it references."""
+    ordered, done = [], set()
+    pending = list(jobs)
+    while pending:
+        names = {(c, n) for c, n, *_ in pending}
+        ready = [j for j in pending if not any((j[0], r) in names for r in references(j[3]) if r != j[1])]
+        if not ready:
+            sys.exit("compare_il.py: the assemblies reference each other in a cycle: "
+                     + ", ".join(sorted(f"{c}/{n}" for c, n in names)))
+        ordered += ready
+        done.update((c, n) for c, n, *_ in ready)
+        pending = [j for j in pending if (j[0], j[1]) not in done]
+    return ordered
+
+
 def build(jobs, unity_project, tree, out_root):
-    for configuration, name, node, args, sources in jobs:
+    built = {}
+    for configuration, name, node, args, sources in build_order(jobs):
         out_dir = os.path.join(out_root, configuration)
         os.makedirs(out_dir, exist_ok=True)
         rsp = os.path.join(out_dir, name + ".rsp")
         with open(rsp, "w", encoding="utf-8") as f:
-            f.write(rewrite_rsp(args, unity_project, out_dir, sources))
+            f.write(rewrite_rsp(args, unity_project, out_dir, sources, built.setdefault(configuration, {})))
         command = []
         for arg in shlex.split(node["Action"]):
             if arg == "/shared":
@@ -227,6 +262,11 @@ def build(jobs, unity_project, tree, out_root):
         if result.returncode != 0:
             print(result.stdout[-4000:], file=sys.stderr)
             sys.exit(f"compare_il.py: {configuration}/{name} does not compile")
+        refout = [a.partition(":")[2].strip('"') for a in args if a.lstrip("-/").lower().startswith("refout:")]
+        output = os.path.join(out_dir, os.path.basename(refout[0]) if refout else name + ".dll")
+        if not os.path.isfile(output):
+            sys.exit(f"compare_il.py: {configuration}/{name} wrote no {output}")
+        built[configuration][name] = output
 
 
 def main():

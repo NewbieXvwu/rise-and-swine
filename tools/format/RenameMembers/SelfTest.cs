@@ -68,6 +68,12 @@ internal static class SelfTest
 		new("an interface member implemented for a derived type",
 			"public interface I { void Run(); } public class B { public void Run() { } } public class D : B, I { }", "",
 			new[] { R("M:B.Run", "Go") }, null, "implements an interface member"),
+		new("a hiding method a derived type's interface dispatches to",
+			"public interface I { int Run(); } public class A { public int Run() => 1; } public class B : A { public new int Run() => 2; } public class D : B, I { }", "",
+			new[] { R("M:B.Run", "Go") }, null, "implements an interface member"),
+		new("a hiding method another assembly's derived type dispatches to",
+			"public interface I { int Run(); } public class A { public int Run() => 1; } public class B : A { public new int Run() => 2; }",
+			"class D : B, I { }", new[] { R("M:B.Run", "Go") }, null, "implements an interface member"),
 
 		// H3: names stored in data, and the batch's scope.
 		new("a private field and a private method with a lambda",

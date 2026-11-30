@@ -402,7 +402,10 @@ The head is dumped as it is, except that each requested
 `[FormerlySerializedAs("old")]` or `[LevelDataName("old")]` on the renamed
 member is left out, and must be there. The IL must then be identical in every
 assembly: a use the rename missed, another name, a missing or extra
-attribute or any other change is a difference.
+attribute or any other change is a difference. Each side's assemblies are
+compiled against that side's own builds of the assemblies they reference, so
+a call in one assembly that binds to something else after a rename in
+another shows up too.
 
 ### What the reviewer checks
 
