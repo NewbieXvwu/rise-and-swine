@@ -452,6 +452,18 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		{
 			return;
 		}
+		// The week fetch re-ranks the cup before the reward can be shown, and the
+		// full-crate-slots popup can defer the payout to a later session. Keep the
+		// cup the week was played in until it is paid.
+		int pendingCup = GameProgress.GetInt("cake_race_reward_cup", -1, GameProgress.Location.Local, null);
+		if (pendingCup >= 0)
+		{
+			rewardCup = (PlayFabLeaderboard.Leaderboard)pendingCup;
+		}
+		else
+		{
+			GameProgress.SetInt("cake_race_reward_cup", (int)rewardCup, GameProgress.Location.Local);
+		}
 		this.rewardSeasonWeek = recordedWeek;
 		if (!GameProgress.HasKey(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, GameProgress.Location.Local, null))
 		{
@@ -489,6 +501,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			if (this.rewardSeasonWeek > 0)
 			{
 				GameProgress.SetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, this.rewardSeasonWeek, GameProgress.Location.Local);
+				GameProgress.DeleteKey("cake_race_reward_cup", GameProgress.Location.Local);
 			}
 			this.isRewardingPlayer = false;
 			this.TryToShowCupEndAnimation(false);
@@ -517,6 +530,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			// Mark the season only once everything is granted, so a late duplicate
 			// week response cannot reward it twice and a quit cannot lose it.
 			GameProgress.SetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, this.rewardSeasonWeek, GameProgress.Location.Local);
+			GameProgress.DeleteKey("cake_race_reward_cup", GameProgress.Location.Local);
 		}
 		GameObject go = UnityEngine.Object.Instantiate<GameObject>(this.seasonEndDialogPopup, Vector3.zero, Quaternion.identity);
 		go.transform.position += Vector3.back * 20f;
