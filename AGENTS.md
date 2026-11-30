@@ -30,18 +30,19 @@ A maintained fork of a decompiled Bad Piggies 2.3.6. It is on Unity 6 (Universal
 In this project, many member and type names are stored in data and looked up by string at run time. Renaming one still compiles, but the game silently breaks. Before you rename or remove a field, property, method, class or enum value, check every list below.
 
 1. **Level data `.bytes`** (`Assets/BundledAssets/**/*_data.bytes`). Rovio's private binary format stores about 80 **field names** directly, for example `m_constructionGridRows`, `m_partTypeCounts`, `m_targetTime`, `m_pressureID`, `targetForce`, `m_darkLevel`, `m_oneStarContraption`, `m_threeStarContraption`. `ObjectDeserializer` assigns them by name with `GetField`/`GetProperty` and **silently skips** names it cannot find. `[FormerlySerializedAs]` has no effect on this path. The hand-written aliases in `ObjectDeserializer` (`"time"` → `m_Time`, `m_IsKinematic` → `isKinematic`, `"orthographic size"`) exist for this reason.
-2. **`MethodCaller`** and **`PullButton.methodToCall`**: prefabs store method names and component names, looked up with `GetComponent(string)` and `GetMethod`.
+2. **`MethodCaller`** and **`PullButton.methodToCall`**: prefabs store method names and component names, looked up with `GetComponent(string)` and `GetMethod`. Code that calls `MethodCaller.SetMethod` names the method with `nameof`.
 3. **`EventProperty`**: buttons store the event they send as the **integer value** of `EventProperty.EventType`, so never reorder or renumber it. A UI event stores its `UIEvent.Type` as a number in a string, so never reorder or renumber `UIEvent.Type` either. Event classes are not looked up by name.
 4. **Messages**: the game's former `SendMessage` names (`Lit`, `TextUpdated`, `OnDataLoaded`, `VerticalScrollButtonActivate`, `On{Show,Hide,Enable,Disable}Button`) are now interfaces sent with `MessageDispatch` (`Assets/Scripts/Messages/`). A rename is a compile error, but keep the method names (MethodCaller and PullButton data may name them) and keep the receivers and their order exactly as `SendMessage` had them (`MessageDispatchTests`). `PullButton.methodToCall` is the only string message left; do not add new `SendMessage` / `BroadcastMessage` calls.
-5. **Save data keys**: `GameProgress` (`Progress.dat`, AES with a SHA1 check), `Settings.xml`, `Achievements.xml`, `PlayerPrefs` keys, and the contraption XML from `WPFPrefs` (`partType` is stored as the **integer value** of the enum, so never reorder or renumber `BasePart.PartType`).
+5. **Save data keys**: `GameProgress` (`Progress.dat`, AES with a SHA1 check), `Settings.xml`, `Achievements.xml`, `PlayerPrefs` keys, and the contraption XML from `WPFPrefs` (`partType` is stored as the **integer value** of the enum, so never reorder or renumber `BasePart.PartType`). Some keys are built from an enum member's name (`"part_" + part.ToString()`), so renaming a `PartType`, `LootCrateType` or other key enum member changes them.
 6. **Unity YAML serialized field names** in prefabs and scenes. A rename needs `[FormerlySerializedAs("oldName")]`.
+7. **Unity asset bindings**: animation events name a method on the animated object (`StarLevelTransition.LoadLevel`, `CrossPromotionOverlay.DismissDialog`), animation curves name a component type, a field and a child path, and prefabs, scenes and assets find a MonoBehaviour or ScriptableObject class by its script file's name. Rename such a class together with its file. `Assets/Tests/NameGuards/` checks all three.
 
 Rules that follow from this:
 
 - If something can be written in code, do not use a string: use an interface, an enum or `nameof`.
 - If something must stay data-driven, it must be covered by a check in `tools/check.py`.
 - Any lookup that fails ("not found") must log an error, never skip silently.
-- Changes that touch any of the six lists above are made or approved by the main agent (Claude), and reviewed by a model from another provider.
+- Changes that touch any of the seven lists above are made or approved by the main agent (Claude), and reviewed by a model from another provider.
 
 ## Behaviour must not change
 
