@@ -46,10 +46,6 @@ public class LootCrate : Collectable
 		if (!WorkshopMenu.FirstLootCrateCollected)
 		{
 			WorkshopMenu.FirstLootCrateCollected = true;
-			if (Singleton<SocialGameManager>.IsInstantiated())
-			{
-				Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.HIDDEN_CRATE", 100.0);
-			}
 		}
 		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected, base.transform.position);
 		this.collected = true;

@@ -282,7 +282,6 @@ public class Rocket : BasePropulsion
 		}
 		WPFMonoBehaviour.effectManager.CreateParticles(this.m_smokeCloud, base.transform.position - Vector3.forward * 12f, true);
 		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, base.transform.position);
-		this.CheckForTNTAchievement();
 		base.renderer.enabled = false;
 		base.StartCoroutine(this.ShineExplosionLight());
 	}
@@ -328,25 +327,6 @@ public class Rocket : BasePropulsion
 			num *= component.mass / 0.4f;
 		}
 		component.AddForce(num * vector.normalized, ForceMode.Impulse);
-	}
-
-	public void CheckForTNTAchievement()
-	{
-		if (Singleton<SocialGameManager>.IsInstantiated())
-		{
-			int brokenTNTs = GameProgress.GetInt("Broken_TNTs", 0, GameProgress.Location.Local, null) + 1;
-			GameProgress.SetInt("Broken_TNTs", brokenTNTs, GameProgress.Location.Local);
-			List<string> list = new List<string>
-			{
-				"grp.BOOM_BOOM_III",
-				"grp.BOOM_BOOM_II",
-				"grp.BOOM_BOOM_I"
-			};
-			foreach (string achievementId in list)
-			{
-				Singleton<SocialGameManager>.Instance.TryReportAchievementProgress(achievementId, 100.0, (int limit) => brokenTNTs >= limit);
-			}
-		}
 	}
 
 	private IEnumerator ShineExplosionLight()

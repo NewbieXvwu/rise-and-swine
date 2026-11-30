@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -30,7 +30,7 @@ public class InGameFlightMenu : WPFMonoBehaviour
 		this.leftButtons[1].SetActive(flag);
 		this.leftButtons[2].SetActive(!flag);
 		base.StartCoroutine(this.WaitEndOfAwake());
-		// ActiveDeviceFamily is Android, so the snapshot button is always hidden.
+		// The snapshot button is iOS-only, so it stays hidden.
 		this.snapshotButton.SetActive(false);
 	}
 

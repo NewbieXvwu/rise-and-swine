@@ -74,7 +74,6 @@ public class TimeBomb : BasePart
 			}
 			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, base.transform.position);
 			WPFMonoBehaviour.effectManager.CreateParticles(this.smokeCloudPrefab, base.transform.position - Vector3.forward * 12f, true);
-			this.CheckForAchievements();
 			base.contraption.RemovePart(this);
 			List<Joint> list = base.contraption.FindPartFixedJoints(this);
 			if (list.Count > 0)
@@ -143,13 +142,6 @@ public class TimeBomb : BasePart
 			num *= 1.15f;
 		}
 		component.AddForce(num * vector.normalized, ForceMode.Impulse);
-	}
-
-	public void CheckForAchievements()
-	{
-		if (!Singleton<SocialGameManager>.IsInstantiated() || Singleton<GameManager>.Instance.IsInGame())
-		{
-		}
 	}
 
 	private void Update()

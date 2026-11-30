@@ -30,7 +30,6 @@ public class RaceLevelSelector : WPFMonoBehaviour
 	{
 		KeyListener.keyPressed += this.HandleKeyListenerkeyPressed;
 		EventManager.Connect(new EventManager.OnEvent<UIEvent>(this.ReceiveUIEvent));
-		GameCenterManager.onAuthenticationSucceeded += this.ShowLeaderboardButton;
 		IapManager.onPurchaseSucceeded += this.HandleIapManagerOnPurchaseSucceeded;
 	}
 
@@ -38,7 +37,6 @@ public class RaceLevelSelector : WPFMonoBehaviour
 	{
 		KeyListener.keyPressed -= this.HandleKeyListenerkeyPressed;
 		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(this.ReceiveUIEvent));
-		GameCenterManager.onAuthenticationSucceeded -= this.ShowLeaderboardButton;
 		IapManager.onPurchaseSucceeded -= this.HandleIapManagerOnPurchaseSucceeded;
 	}
 
@@ -53,7 +51,6 @@ public class RaceLevelSelector : WPFMonoBehaviour
 	private void Start()
 	{
 		Singleton<GameManager>.Instance.OpenRaceEpisode(this);
-		this.ShowLeaderboardButton(false);
 	}
 
 	public void LoadRaceLevel(string identifier)
@@ -66,25 +63,10 @@ public class RaceLevelSelector : WPFMonoBehaviour
 		Singleton<GameManager>.Instance.LoadEpisodeSelection(false);
 	}
 
-	public void ShowLeaderboardButton(bool show)
-	{
-		if (!Singleton<SocialGameManager>.IsInstantiated())
-		{
-			return;
-		}
-		Transform transform = base.transform.Find("LeaderboardButton");
-		if (transform != null && transform.gameObject)
-		{
-			transform.gameObject.SetActive(show || Singleton<SocialGameManager>.Instance.Authenticated);
-		}
-	}
-
 	public void OpenLeaderboard()
 	{
-		if (Singleton<SocialGameManager>.IsInstantiated())
-		{
-			Singleton<SocialGameManager>.Instance.ShowLeaderboardsView();
-		}
+		// Race leaderboards used Apple Game Center. The race menu still names
+		// this method, so keep it as a no-op.
 	}
 
 	public void ReceiveUIEvent(UIEvent data)

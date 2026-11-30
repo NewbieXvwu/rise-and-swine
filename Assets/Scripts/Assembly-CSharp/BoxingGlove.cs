@@ -2,14 +2,6 @@
 
 public class BoxingGlove : MonoBehaviour
 {
-	private void OnCollisionEnter(Collision coll)
-	{
-		if (!BoxingGlove.suckerPunchReported && Singleton<SocialGameManager>.IsInstantiated() && coll.collider.gameObject.GetComponent<KingPig>())
-		{
-			BoxingGlove.suckerPunchReported = true;
-			Singleton<SocialGameManager>.Instance.ReportAchievementProgress("grp.SUCKER_PUNCH", 100.0);
-		}
-	}
-
-	private static bool suckerPunchReported;
+	// Five glove prefabs carry this marker component. Its only logic reported
+	// an achievement, so the component is now intentionally empty.
 }
