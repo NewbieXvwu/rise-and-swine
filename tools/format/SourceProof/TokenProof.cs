@@ -34,7 +34,8 @@ namespace SourceProof;
 // formatter but parsed as inactive here would be reported as changed.
 internal static class TokenProof
 {
-	private readonly record struct Item(string Kind, string Text, int Line, TextSpan Span, bool IsToken);
+	// Value is a token's ValueText: `int` for the verbatim identifier `@int`.
+	private readonly record struct Item(string Kind, string Text, int Line, TextSpan Span, bool IsToken, string? Value = null);
 
 	// A qualifier the head dropped: its text and the spans of its tokens in the base.
 	// A delegate assignment rewrite is a removal too: its first span (from `=` to
@@ -291,10 +292,13 @@ internal static class TokenProof
 				closes.Add(site.CloseStart);
 				continue;
 			}
+			// A mapping names a local by its name, not its spelling: `int` for a
+			// local written `@int`. The new name is never verbatim (RenameLocals
+			// refuses keywords), so its text is its name.
 			if (renames != null && a[i].IsToken && b[j].IsToken && a[i].Kind == nameof(SyntaxKind.IdentifierToken) && b[j].Kind == a[i].Kind
-				&& renames.Any(r => r.Old == a[i].Text && r.New == b[j].Text)
+				&& renames.Any(r => r.Old == a[i].Value && r.New == b[j].Text)
 				&& MemberKey.Of(root.FindToken(a[i].Span.Start).Parent!) is { } member
-				&& renames.Any(r => r.Old == a[i].Text && r.New == b[j].Text && r.Member == member))
+				&& renames.Any(r => r.Old == a[i].Value && r.New == b[j].Text && r.Member == member))
 			{
 				removals.Add(new Removal(LocalRename, new[] { a[i].Span }, a[i].Line, b[j].Text));
 				i++;
@@ -444,7 +448,7 @@ internal static class TokenProof
 			AddTrivia(token.LeadingTrivia, items, stats);
 			if (stats != null)
 				stats.Tokens++;
-			items.Add(new Item(token.Kind().ToString(), token.Text, Line(token.GetLocation()), token.Span, true));
+			items.Add(new Item(token.Kind().ToString(), token.Text, Line(token.GetLocation()), token.Span, true, token.ValueText));
 			AddTrivia(token.TrailingTrivia, items, stats);
 		}
 		return (items, Qualifiers(root), DelegateAssignments(root), root);
