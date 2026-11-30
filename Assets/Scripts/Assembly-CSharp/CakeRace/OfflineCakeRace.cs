@@ -6,9 +6,9 @@ using UnityEngine;
 
 namespace CakeRace
 {
-	// Local replacement for the PlayFab week and opponent calls. The menu uses
-	// the saved week when there is one; a fresh install falls back to the ISO
-	// week of the local date. Opponents come from Assets/Resources/cakerace:
+	// Local replacement for the PlayFab week and opponent calls. The week comes
+	// from the ISO week of the local date, online or offline, so an offline
+	// season still advances. Opponents come from Assets/Resources/cakerace:
 	// one real-ish run per level whose sparse cake indices are kept, with a
 	// small System.Random perturbation per attempt. UnityEngine.Random is never
 	// used here because it shares its sequence with physics.
@@ -18,9 +18,8 @@ namespace CakeRace
 
 		public static int CurrentWeek { get; private set; }
 
-		// ISO week-year of the derived week, or 0 when CurrentWeek came from
-		// cake_race_current_week. The season ID uses this only for the derived
-		// week; a saved online week keeps the calendar year exactly as before.
+		// ISO week-year of the derived week. The season ID uses it so a week that
+		// starts in the previous calendar year keeps its ISO week-year.
 		public static int CurrentWeekYear { get; private set; }
 
 		public static bool EnterOfflineMode()
@@ -41,12 +40,9 @@ namespace CakeRace
 
 		private static int ResolveWeek(out int weekYear)
 		{
-			int savedWeek = GameProgress.GetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_WEEK_KEY, 0, GameProgress.Location.Local, null);
-			if (savedWeek > 0)
-			{
-				weekYear = 0;
-				return savedWeek;
-			}
+			// Always the local calendar week: reusing the last saved online week
+			// kept an offline player in the same week for as long as they stayed
+			// offline, so their wins never completed a season.
 			DateTime now = DateTime.Now;
 			if (Singleton<TimeManager>.IsInstantiated())
 			{
@@ -58,6 +54,15 @@ namespace CakeRace
 			int week;
 			OfflineCakeRace.GetIsoWeek(now, out week, out weekYear);
 			return Math.Max(1, week);
+		}
+
+		// The week the local calendar is in, independent of what the server last
+		// reported. Wins are recorded and seasons settled against this so an
+		// offline season completes the same way an online one does.
+		public static int LocalWeek()
+		{
+			int weekYear;
+			return OfflineCakeRace.ResolveWeek(out weekYear);
 		}
 
 		private static void GetIsoWeek(DateTime date, out int week, out int year)

@@ -276,6 +276,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			return;
 		}
 		this.SetLockScreen(false, string.Empty, false);
+		this.SettleCompletedSeason();
 		this.InitRaceMenu();
 	}
 
@@ -346,7 +347,6 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		bool seasonChanged = previousWeek > 0 && previousWeek != weekNumber;
 		if (seasonChanged && !CakeRaceMenu.IsTutorial)
 		{
-			PlayFabLeaderboard.Leaderboard currentLeaderboardCup = CakeRaceMenu.GetCurrentLeaderboardCup();
 			Singleton<CakeRaceKingsFavorite>.Instance.ClearCurrentFavorite();
 			CakeRaceMode.ClearPersonalBestData();
 			int cupIndexFromPlayerLevel = CakeRaceMenu.GetCupIndexFromPlayerLevel();
@@ -356,21 +356,8 @@ public class CakeRaceMenu : WPFMonoBehaviour
 				GameProgress.SetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, currentCup, GameProgress.Location.Local);
 				GameProgress.SetBool(CakeRaceMenu.GAMEPROGRESS_SHOW_CUP_ANIMATION, true, GameProgress.Location.Local);
 			}
-			this.rewardSeasonWeek = previousWeek;
-			bool alreadyRewarded = GameProgress.GetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, -1, GameProgress.Location.Local, null) == previousWeek;
-			if (!alreadyRewarded && !this.isRewardingPlayer)
-			{
-				if (GameProgress.HasKey(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, GameProgress.Location.Local, null))
-				{
-					this.RewardCupPlayer(currentLeaderboardCup);
-				}
-				else
-				{
-					GameProgress.SetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, currentCup, GameProgress.Location.Local);
-					base.StartCoroutine(this.WaitPopUpAndShowCupEndAnimation());
-				}
-			}
 		}
+		this.SettleCompletedSeason();
 		UnityEngine.Debug.LogWarning("[CakeRaceMenu] current cup is " + ((PlayFabLeaderboard.Leaderboard)currentCup).ToString());
 		this.ShowNotice(OnlineNotice.LocaleKey);
 		if (!this.ApplyWeek(weekNumber))
@@ -428,6 +415,34 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			}
 		}
 		return (int)PlayFabLeaderboard.LowestCup();
+	}
+
+	// The tally is recorded under the local calendar week, so a week is complete
+	// as soon as the clock leaves it, online or offline. The rewarded week key
+	// keeps the payout exactly-once.
+	private void SettleCompletedSeason()
+	{
+		if (this.isRewardingPlayer || CakeRaceMenu.IsTutorial)
+		{
+			return;
+		}
+		int recordedWeek = GameProgress.GetInt("cake_race_week_wins_week", 0, GameProgress.Location.Local, null);
+		if (recordedWeek <= 0 || recordedWeek >= CakeRaceMenu.LocalCakeRaceWeek())
+		{
+			return;
+		}
+		if (GameProgress.GetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, -1, GameProgress.Location.Local, null) == recordedWeek)
+		{
+			return;
+		}
+		this.rewardSeasonWeek = recordedWeek;
+		if (!GameProgress.HasKey(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, GameProgress.Location.Local, null))
+		{
+			GameProgress.SetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local);
+			base.StartCoroutine(this.WaitPopUpAndShowCupEndAnimation());
+			return;
+		}
+		this.RewardCupPlayer(CakeRaceMenu.GetCurrentLeaderboardCup());
 	}
 
 	private void RewardCupPlayer(PlayFabLeaderboard.Leaderboard currentLeaderboard)
@@ -523,17 +538,27 @@ public class CakeRaceMenu : WPFMonoBehaviour
 	}
 
 	// The leaderboard is read-only in this fork, so a local win tally replaces
-	// the server rank for the season reward tiers. The tally resets when the
-	// first win of a new week is recorded.
+	// the server rank for the season reward tiers. The week comes from the local
+	// clock so the tally is the same online and offline, and it resets only once
+	// that week has been settled.
 	public static void RecordLocalWin()
 	{
-		int week = CakeRaceMenu.CurrentCakeRaceWeek();
+		int week = CakeRaceMenu.LocalCakeRaceWeek();
 		if (week <= 0)
 		{
 			return;
 		}
-		if (GameProgress.GetInt("cake_race_week_wins_week", 0, GameProgress.Location.Local, null) != week)
+		int recordedWeek = GameProgress.GetInt("cake_race_week_wins_week", 0, GameProgress.Location.Local, null);
+		if (recordedWeek != week)
 		{
+			int rewardedWeek = GameProgress.GetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, -1, GameProgress.Location.Local, null);
+			if (!CakeRaceMenu.IsTutorial && recordedWeek > 0 && recordedWeek < week && recordedWeek != rewardedWeek)
+			{
+				// The finished week still has to be paid out. The menu settles it
+				// before the next race can start, so do not replace its tally.
+				UnityEngine.Debug.LogWarning("[CakeRaceMenu] Week " + recordedWeek + " awaits its season reward; not counting this win.");
+				return;
+			}
 			GameProgress.SetInt("cake_race_week_wins_week", week, GameProgress.Location.Local);
 			GameProgress.SetInt("cake_race_week_wins", 0, GameProgress.Location.Local);
 		}
@@ -1136,6 +1161,13 @@ public class CakeRaceMenu : WPFMonoBehaviour
 	public static PlayFabLeaderboard.Leaderboard GetCurrentLeaderboardCup()
 	{
 		return (PlayFabLeaderboard.Leaderboard)GameProgress.GetInt("cake_race_current_cup", (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local, null);
+	}
+
+	// The week the local calendar is in. Season wins and settlements use it so
+	// an offline season completes like an online one.
+	public static int LocalCakeRaceWeek()
+	{
+		return OfflineCakeRace.LocalWeek();
 	}
 
 	public static int CurrentCakeRaceWeek()
