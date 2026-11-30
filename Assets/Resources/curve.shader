@@ -60,5 +60,7 @@ Shader "e2d/Curve" {
 			ENDCG
 		}
 	}
-	Fallback "VertexLit"
+	// The Built-in pipeline's legacy shaders are no fallback under URP (and
+	// are gone in Unity 7); the SubShader above runs on every target.
+	Fallback Off
 }
