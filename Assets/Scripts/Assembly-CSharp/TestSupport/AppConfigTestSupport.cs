@@ -53,7 +53,8 @@ public static class AppConfigTestSupport
 
 	private static Dictionary<string, object> Section(string section)
 	{
-		return JsonValue.ToDictionary(AppConfigJson.ReadSection(RawConfig(), section));
+		AppConfigJson.TryReadSection(RawConfig(), section, out object value);
+		return JsonValue.ToDictionary(value);
 	}
 
 	private static string RawConfig()
@@ -172,7 +173,6 @@ public static class AppConfigTestSupport
 
 	private static string SlotRewards(Dictionary<string, object> lootCrateRewards)
 	{
-		var text = new StringBuilder();
 		Type slotType = SlotType();
 		MethodInfo getRewards = slotType.GetMethod(
 			"GetRewards", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
@@ -180,6 +180,22 @@ public static class AppConfigTestSupport
 		{
 			throw new InvalidOperationException("LootCrateRewards.Slot.GetRewards was not found.");
 		}
+		// Seeding changes the global sequence the rest of the Editor session draws
+		// from, so put it back afterwards.
+		UnityEngine.Random.State savedState = UnityEngine.Random.state;
+		try
+		{
+			return SeededSlotRewards(lootCrateRewards, getRewards);
+		}
+		finally
+		{
+			UnityEngine.Random.state = savedState;
+		}
+	}
+
+	private static string SeededSlotRewards(Dictionary<string, object> lootCrateRewards, MethodInfo getRewards)
+	{
+		var text = new StringBuilder();
 		int slotIndex = 0;
 		foreach (object slotData in (List<object>)lootCrateRewards["data"])
 		{

@@ -11,15 +11,19 @@ using Newtonsoft.Json;
 // MiniJSON encoded and re-parsed the selected section.
 internal static class AppConfigJson
 {
-	internal static object ReadSection(string json, string section)
+	// A section that is present but null still counts as found: the old pipeline
+	// handed its consumer the text "null" in that case.
+	internal static bool TryReadSection(string json, string section, out object value)
 	{
 		object root = Read(json);
 		IDictionary table = root as IDictionary;
 		if (table == null || !table.Contains(section))
 		{
-			return null;
+			value = null;
+			return false;
 		}
-		return RebuildInEnumerationOrder(table[section]);
+		value = RebuildInEnumerationOrder(table[section]);
+		return true;
 	}
 
 	internal static object Read(string json)

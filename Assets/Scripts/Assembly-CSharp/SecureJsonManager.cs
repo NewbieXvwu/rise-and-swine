@@ -11,8 +11,7 @@ public class SecureJsonManager
 	public void Initialize(Action<object> onDataLoaded)
 	{
 		string rawAppConfig = Resources.Load<TextAsset>("rawAppConfig").text;
-		object section = AppConfigJson.ReadSection(rawAppConfig, fileName);
-		if (section != null && onDataLoaded != null)
+		if (AppConfigJson.TryReadSection(rawAppConfig, fileName, out object section) && onDataLoaded != null)
 		{
 			onDataLoaded(section);
 		}
