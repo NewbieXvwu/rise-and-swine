@@ -312,7 +312,11 @@ case "${1:-}" in
             } >>"$GITHUB_STEP_SUMMARY"
             exit 1
         fi
-        run_tests "$editor" "$copy" canary-EditMode EditMode "" || status=$?
+        # The strict replay has no 7.0 baseline (strict baselines are per Unity
+        # version), so the canary runs the other Edit Mode assemblies, as the
+        # 6.7 job's Edit Mode step does.
+        assemblies="$(test_assemblies editor | grep -vx "$replay_assembly" | paste -sd ';' -)"
+        run_tests "$editor" "$copy" canary-EditMode EditMode "" -assemblyNames "$assemblies" || status=$?
         echo "**Unity $version**: opened (exit $status); EditMode results above." >>"$GITHUB_STEP_SUMMARY"
         exit "$status"
         ;;

@@ -11,7 +11,7 @@ GOAL.md §5.1 要求合并到 main（改动涉及代码或资产时）和手动�
 - `.github/workflows/linux-unity.yml` 在 push 到 main 且改动 `Assets/`、`Packages/`、`ProjectSettings/`、`.github/` 时运行，也可手动触发；不设定时任务。用 GitHub 托管的 `ubuntu-24.04` runner，脚本是 `.github/scripts/unity-linux.sh`。
 - 激活和归还沿用 `unity-macos.sh` 的做法（同一组 secrets，账号 + 密码走 `Unity.Licensing.Client --activate-all --include-personal`，归还走 `--return-ulf`，找不到 ulf 时 `--deactivate-all`）。两个脚本都在激活**之前**写下激活方式，所有工作流的归还步骤都是 `if: always()`：激活中途失败、任务被取消或超时，归还都会执行；没尝试过激活时归还直接退出。
 - **一个任务做完 6.7 的全部工作**：安装 Editor 和 `linux-il2cpp windows-mono android webgl` 模块 → 激活 → 导入并为 Linux 打包资源包 → EditMode → PlayMode（除物理回放外）→ 严格物理回放 → Linux、Windows、Android、Web 四个播放器 → 归还 → 打包上传产物。激活成功后每一步都跑（`!cancelled()`），一个测试或平台失败不会挡住其余平台。各步有自己的 `timeout-minutes`，任务总超时 330 分钟，低于 GitHub 的 6 小时上限，这样超时也能执行归还。
-- **金丝雀是第二个任务**，`needs` 第一个任务、`if: !cancelled()`、`continue-on-error: true`：在新 runner 上用 Unity CLI 找最新的 7.0 beta（没有就 alpha），只装 Editor，自己激活和归还；把 `git archive HEAD` 解到 runner 临时目录里的副本上打开、编译、跑 EditMode，上传日志。副本随 runner 销毁，7.0 写出的东西不可能回到仓库。
+- **金丝雀是第二个任务**，`needs` 第一个任务、`if: !cancelled()`、`continue-on-error: true`：在新 runner 上用 Unity CLI 找最新的 7.0 beta（没有就 alpha），只装 Editor，自己激活和归还；把 `git archive HEAD` 解到 runner 临时目录里的副本上打开、编译、跑除物理回放外的 Edit Mode 测试（严格基线按 Unity 版本分开，7.0 没有），上传日志。副本随 runner 销毁，7.0 写出的东西不可能回到仓库。
 - **两层并发组**：
   - **许可证组**：每个用到 Unity 的任务（macOS Release 和 iOS Release 的构建任务、Linux Unity 的两个任务）在任务级别加入 `unity-license`，`queue: max`、`cancel-in-progress: false`。所有 Unity 任务严格串行，CI 任何时刻最多占一台设备。
   - **工作流组** `${{ github.workflow }}-${{ github.ref }}`：macOS Release 和 iOS Release 用 `cancel-in-progress: true`，main 上新的 push 取消同一工作流较早的运行（排队中或运行中），中间提交不单独发布；被取消的构建靠 `if: always()` 归还许可证。Linux Unity 用 `cancel-in-progress: false`：新 push 只替换还在等待的运行，正在跑的跑完。它一次约一小时，在合并频繁的日子里如果每次 push 都取消它，可能一直跑不完。
@@ -38,7 +38,7 @@ GOAL.md §5.1 要求合并到 main（改动涉及代码或资产时）和手动�
 
 - **自托管的常驻 Linux runner** — 一次登录永久激活，最稳；但所有者没有现成机器，托管 runner 上逐次激活/归还在 macOS 发布上已经稳定运行。
 - **全部留在本机跑** — 不占 CI；但其他平台构建和 7.0 金丝雀需要在本机装更多模块和 7.0 alpha，还会占住所有者的 Editor。
-- **每个平台一个任务** — 每个任务磁盘和时间都独立；但每个任务都要重新装约 26 GB 的 Editor、重新导入、多一次激活/归还。实测托管 runner 根分区有 88 GB 可用，整个 6.7 任务约 50 分钟，一个任务足够。
+- **每个平台一个任务** — 每个任务磁盘和时间都独立；但每个任务都要重新装约 26 GB 的 Editor、重新导入、多一次激活/归还。实测托管 runner 根分区有 88 GB 可用，整个 6.7 任务约 52 分钟（安装 7、导入 3、测试 4、Linux 9、Windows 2、Android 12、Web 11），一个任务足够。
 - **保持默认队列，用 `workflow_run` 把 Linux 接在 iOS 后面** — 能避免同组互相替换；但两次连续 push 时，第二次 push 的 macOS 运行仍会被第一次的 iOS 运行顶掉，而且 Linux 拿不到自己的 paths 过滤。`queue: max` 直接解决。
 - **只用一个组（工作流级别的 `unity-license`）** — 最简单；但"新提交取代旧发布"要 `cancel-in-progress: true`，而它和 `queue: max` 不能同时用，许可证组又必须排队、不能取消。所以分成两层。
 - **借第二个人的 Unity Personal 账号并行跑 CI** — 所有者提出过；没采用，Unity 账号和 Personal 许可证属于个人，只能用一个许可证、两台设备。
@@ -51,9 +51,9 @@ GOAL.md §5.1 要求合并到 main（改动涉及代码或资产时）和手动�
   - 发布工作流在合并很密时可能一直被下一次 push 取消，直到合并停下来才出一次发布。
   - iOS 发布会排在同一次 push 的 Linux 任务后面。
   - Windows 是 Mono 而不是 IL2CPP，浮点行为可能和其他平台不同；要 Windows IL2CPP 需加一个 Windows runner 任务进同一并发组。
-  - Linux 严格物理回放在审核并提交 `linuxeditor-x64` 基线之前只报告。首次录制的 362 条结果里只有 49 条和 macOS 哈希相同，符合"跨平台浮点不保证一致"的预期。
-  - 7.0 金丝雀只跑编译和 EditMode；7.0 去掉了 Mono 桌面播放器、`Environment.Exit` 会抛异常（游戏和编辑器代码里都没用到）。首次运行（7000.0.0a22）没有编译错误，EditMode 24 个通过 22 个：`SaveCompatContraptionTests` 的两个测试在 7.0 的 CoreCLR 上写出的蓝图文件第 64 字节起和黄金文件不同，待单独调查。
+  - Linux 严格物理回放在审核并提交 `linuxeditor-x64` 基线之前只报告。按现在的全战役选择（`.*`，698 条结果）录制的候选里只有 91 条和 macOS 哈希相同，符合"跨平台浮点不保证一致"的预期。
+  - 7.0 金丝雀只跑编译和 EditMode；7.0 去掉了 Mono 桌面播放器、`Environment.Exit` 会抛异常（游戏和编辑器代码里都没用到）。7000.0.0a22 打开项目没有编译错误；`SaveCompatContraptionTests` 的两个测试在 7.0 的 CoreCLR 上写出的蓝图文件第 64 字节起和黄金文件不同，待单独调查。
 
 ## Verification
 
-调研：`docs/research/third-party-and-ci.md`。在分支上临时加 push 触发器跑通后删掉；运行记录见 PR。
+调研：`docs/research/third-party-and-ci.md`。分支上临时加 push 触发器跑通后删掉：<https://github.com/NewbieXvwu/rise-and-swine/actions/runs/46415839048>（6.7 任务全部通过：Edit Mode 38、Play Mode 15 + 11、严格回放候选录制、四个平台产物；许可证激活和归还都确认；金丝雀按预期只报告）。
