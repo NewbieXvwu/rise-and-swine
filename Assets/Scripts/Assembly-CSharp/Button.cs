@@ -41,6 +41,13 @@ public class Button : Widget
 		this.activateOnRelease = activate;
 	}
 
+	// InactiveButton turns the press animation off while it is attached. It
+	// used to set the field by reflection, which a rename broke silently.
+	internal void SetAnimate(bool state)
+	{
+		animate = state;
+	}
+
 	private void Awake()
 	{
 		this.originalScale = base.transform.localScale;
