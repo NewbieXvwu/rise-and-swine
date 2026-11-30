@@ -22,7 +22,7 @@ targets in order; `-rs-capture-list` writes their ids to `targets.txt`:
 | `ui/cake_race_menu`, `ui/cheats_panel` | the cake race menu and the cheats panel (UI Toolkit) |
 | `level/<episode scene>/<NN>` | every episode level's construction screen, once the preview has finished |
 | `level/sandbox/<id>`, `level/race/<id>` | the same for sandbox and race levels |
-| `<level id>/run` | 25 frames (0.5 s) after starting the level's own one-star blueprint, built by the auto-build |
+| `<level id>/run` | 25 frames (0.5 s) after starting the level's own one-star blueprint, built by the auto-build (episode and race levels; sandbox levels have no blueprint) |
 | `cutscene/<scene>` | every episode cutscene, 2 s in (drawn by a single Base camera) |
 
 Two window sizes by default: 1920x1080 and 1440x1080 (4:3).
@@ -73,6 +73,7 @@ unity command script eval 'return CaptureBuild.BuildTo(System.IO.Path.GetFullPat
 python3 -I tools/screenshots/capture.py --app "Builds/capture/Rise and Swine Capture.app" --out ~/rs-screenshots/player
 
 # Options: --sizes 1920x1080 --filter '^level/Episode1' --extra "-rs-capture-msaa 0 -rs-capture-rcas 0"
+# --front: bring the player window to the front once; macOS stops drawing a covered window.
 ```
 
 A full run (about 600 images per size) takes about 5 minutes per size in the
