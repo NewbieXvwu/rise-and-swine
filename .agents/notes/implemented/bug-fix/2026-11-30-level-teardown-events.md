@@ -30,7 +30,7 @@ Status: implemented
 
 - **在 `EventManager.Send` 里逐个处理者 `try/catch` 并记日志** — 一个处理者出错不再连累别的处理者，以后再出类似 bug 也不会漏状态；但它会掩盖这次这种订阅泄漏，旧 `GameMode` 照样挂着、照样先处理每个 UI 事件，只是不再抛异常。它还改变了所有事件的异常语义，每次发送都要分配调用列表。根源修好后没有剩下需要它兜底的已知情况，所以不加。
 - **把 `CleanUp` 挪到 `SetGameState(Undefined)` 之前** — 同样能保证退订；但会改变拆除顺序，`GameMode` 在最后一次状态变化里还订阅着 `UIEvent`，处理者可能在这次状态变化里发 UI 事件。`try/finally` 保持原顺序。
-- **拆除时不再发 `Undefined`** — 最省事；但这是原版行为，`MusicManager` 等常驻对象靠它切换状态，不能删。
+- **拆除时不再发 `Undefined`** — 最省事；但这是原版行为，所有订阅 `GameStateChanged` 的对象（包括常驻的 `MusicManager`，它对这个状态只做通用的原生音乐检查）都会在拆除时收到它，删掉会改变它们看到的事件序列。
 
 ## Consequences
 
