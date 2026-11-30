@@ -1,11 +1,1316 @@
 {
     "unity": "6000.7.0b11",
     "platform": "osxeditor-arm64",
-    "selection": "episode_2/scenario_60_loader|episode_3/level_0[24]_loader",
+    "selection": ".*",
     "steps": 1000,
     "timestep": 0.019999992102384567,
-    "seconds": 82.61521619999999,
+    "seconds": 13419.8552962,
     "results": [
+        {
+            "key": "episode_1/level_05/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_05/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_14/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_14/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_14/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_14/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_15/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_15/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_15/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_15/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_17/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_17/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_17/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 4,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_17/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_18/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_18/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_20/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_20/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_20/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_21/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_21/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_22/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_22/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_24/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_24/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_24/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_25/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_25/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_25/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_26/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_26/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_26/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_30/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_30/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_31/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_31/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_31/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_32/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_32/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_32/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_49/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/level_49/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test02/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test02/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test02/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test05/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test05/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test05/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test11/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test11/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test13/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test13/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test21/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test21/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test21/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test22/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test22/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test23/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test23/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test25/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test25/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test26/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test26/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 8,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test28/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test28/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test28/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test31/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test31/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test31/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test35/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test35/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test36/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test36/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test36/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test39/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test39/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test39/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test40/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test40/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test41/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test41/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test43/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test43/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test44/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test44/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test45/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test45/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test47/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test47/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test51/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test51/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1/test51/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/level_23/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/level_23/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/level_23/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/level_27/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/level_27/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/level_29/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/level_29/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/level_33/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/level_33/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/level_33/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/test29/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/test29/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/test29/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/test29/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/test29/three-star-4",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/test33/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/test33/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/test33/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/test33/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/test34/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/test34/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/test34/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/test34/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/test34/three-star-4",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/test37/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/test37/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/test42/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/test42/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/test42/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_cave/test42/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 4,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_sandbox/level_sandbox_01/one-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_sandbox/level_sandbox_01/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_sandbox/level_sandbox_02/one-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_sandbox/level_sandbox_02/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_sandbox/level_sandbox_03/one-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_sandbox/level_sandbox_03/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_sandbox/level_sandbox_04/one-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_sandbox/level_sandbox_04/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_sandbox/level_sandbox_05/one-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_1_sandbox/level_sandbox_05/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/course_02/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/course_02/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/course_02/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/course_04/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 8,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/course_04/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/course_04/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/course_04/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 7,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_58/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_58/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_58/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_58/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_59/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_59/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
         {
             "key": "episode_2/scenario_60/one-star",
             "missing": false,
@@ -17,6 +1322,1005 @@
         },
         {
             "key": "episode_2/scenario_60/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_61/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_61/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_61/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_63/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_63/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_63/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_67/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_67/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_69/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_69/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_70/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_70/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_71/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_71/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_72/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_72/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_72/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_73/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_73/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_74/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_74/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_75/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_75/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_75/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_79/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_79/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_80/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_80/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_81/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_81/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_82/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_82/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_85/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_85/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_86/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_86/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_87/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_87/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_87/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_88/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_88/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_90/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_90/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_91/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_91/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_91/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_92/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_92/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_94/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/scenario_94/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_12/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_12/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_12/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_12/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_12/three-star-4",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_12/three-star-5",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_14/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_14/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_14/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_20/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_20/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_20/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_20/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_21/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_21/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_21/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_21/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_25/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_25/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 24,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_25/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 33,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_27/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_27/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_27/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_28/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_28/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_28/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_28/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_29/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_29/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_29/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_31/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_31/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_31/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2/track_31/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_cave/scenario_62/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_cave/scenario_62/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_cave/scenario_65/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_cave/scenario_65/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_cave/scenario_65/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_cave/scenario_76/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_cave/scenario_76/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_cave/scenario_76/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 36,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_cave/scenario_77/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_cave/scenario_77/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_cave/scenario_84/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_cave/scenario_84/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_cave/scenario_89/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_cave/scenario_89/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_cave/scenario_93/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_cave/scenario_93/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_cave/track_18/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_cave/track_18/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_cave/track_22/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_cave/track_22/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_cave/track_22/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_sandbox/level_sandbox_09/one-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_sandbox/level_sandbox_09/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_sandbox/level_sandbox_10/one-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_2_sandbox/level_sandbox_10/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_01/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_01/three-star",
             "missing": true,
             "runs": 0,
             "passes": 0,
@@ -43,7 +2347,7 @@
             "startTicks": 0
         },
         {
-            "key": "episode_3/level_04/one-star",
+            "key": "episode_3/level_03/one-star",
             "missing": false,
             "runs": 50,
             "passes": 0,
@@ -52,9 +2356,3933 @@
             "startTicks": 0
         },
         {
+            "key": "episode_3/level_03/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_04/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
             "key": "episode_3/level_04/three-star",
             "missing": false,
             "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_06/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 39,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_06/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_07/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_07/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_08/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_08/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_08/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_09/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_09/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_10/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 14,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_10/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_10/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_11/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_11/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_12/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_12/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_13/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_13/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_16/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_16/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_19/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_19/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_37/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_37/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 5,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_37/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_38/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_38/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_38/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_39/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 24,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_39/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_40/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_40/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_41/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_41/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_42/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_42/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_42/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_44/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_44/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_45/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_45/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_46/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_46/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_47/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/level_47/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test01/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test01/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test03/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test03/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test04/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test04/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test06/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test06/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test07/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test07/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test08/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test08/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test10/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 11,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test10/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test10/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test10/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test14/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test14/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test17/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test17/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test27/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test27/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test27/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test48/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test48/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test49/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3/test49/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/level_34/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/level_34/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/level_35/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 35,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/level_35/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/level_35/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/level_36/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/level_36/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/level_48/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/level_48/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/level_48/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/test09/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/test09/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/test09/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/test09/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/test12/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/test12/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/test12/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/test16/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/test16/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/test16/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 4,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/test16/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/test16/three-star-4",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/test18/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/test18/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/test50/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_3_cave/test50/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/level_43/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/level_43/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/level_43/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/level_43/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/level_51/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/level_51/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/level_52/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 42,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/level_52/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/level_52/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/level_53/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/level_53/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/level_53/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/level_53/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/level_54/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 49,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/level_54/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 33,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/level_54/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_03/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_03/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_11/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_11/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_12/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 4,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_12/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_14/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_14/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_16/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_16/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_18/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_18/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_20/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_20/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_22/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_22/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_25/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_25/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_27/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_27/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_27/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_28/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_28/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_29/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_29/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_32/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_32/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_33/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_33/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_35/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_35/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_36/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_36/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_38/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_38/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_38/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_39/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_39/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_40/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_40/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_41/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_41/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_41/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_42/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_42/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_42/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_42/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_42/three-star-4",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_42/three-star-5",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_50/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_50/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_50/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_50/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_51/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 2,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_51/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_51/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_51/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 10,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_51/three-star-4",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_52/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_52/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_53/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_53/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_53/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_53/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 34,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_53/three-star-4",
+            "missing": false,
+            "runs": 50,
+            "passes": 40,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_54/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_54/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_56/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_56/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/scenario_56/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/test20/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/test20/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/test52/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/test52/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/test54/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/test54/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/track_07/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4/track_07/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/scenario_15/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/scenario_15/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/scenario_15/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/scenario_15/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/scenario_30/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/scenario_30/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/scenario_30/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/scenario_49/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 49,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/scenario_49/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 49,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/scenario_49/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 26,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/scenario_49/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 35,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/scenario_49/three-star-4",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/scenario_49/three-star-5",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/test15/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/test15/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/test15/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/test53/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/test53/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/test59/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/test59/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/test59/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/track_03/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/track_03/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/track_05/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/track_05/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/track_06/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_cave/track_06/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_sandbox/level_sandbox_06/one-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_sandbox/level_sandbox_06/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_sandbox/level_sandbox_07/one-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_sandbox/level_sandbox_07/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_sandbox/level_sandbox_08/one-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_4_sandbox/level_sandbox_08/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_02/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_02/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_05/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_05/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_05/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_09/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 1,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_09/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_100/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_100/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_13/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_13/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_21/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_21/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_24/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_24/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_24/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_24/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 20,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_26/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_26/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_26/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_31/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_31/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_37/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_37/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_44/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 44,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_44/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_44/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_45/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_45/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_55/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_55/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_78/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_78/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_78/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_83/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_83/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_83/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_95/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_95/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_96/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_96/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_96/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_98/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/scenario_98/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/test30/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/test30/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/test30/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/test30/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 49,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/test55/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/test55/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/test55/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/test57/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/test57/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/track_04/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/track_04/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/track_04/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/track_13/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/track_13/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/track_13/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/track_13/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/track_30/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/track_30/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5/track_30/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5_cave/scenario_06/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5_cave/scenario_06/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5_cave/scenario_06/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5_cave/scenario_06/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 3,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5_cave/scenario_08/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5_cave/scenario_08/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5_cave/scenario_10/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5_cave/scenario_10/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5_cave/scenario_46/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5_cave/scenario_46/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5_cave/scenario_97/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5_cave/scenario_97/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5_cave/scenario_99/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_5_cave/scenario_99/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_10/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_10/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_11/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_11/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_12/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_12/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_13/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_13/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_14/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_14/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_15/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_15/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_16/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_16/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_16/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_17/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_17/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_17/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_18/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_18/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_19/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_19/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_1/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_1/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_20/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_20/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_20/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_20/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_21/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_21/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_21/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_22/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_22/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_23/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_23/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_24/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_24/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_25/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_25/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_26/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_26/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_26/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_27/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_27/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_27/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_28/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_28/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_28/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_29/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_29/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_2/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_2/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_30/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 35,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_30/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_30/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_31/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_31/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_31/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_32/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_32/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_32/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_32/three-star-3",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_33/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_33/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 24,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_34/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_34/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 11,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_34/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_35/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_35/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_35/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 16,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_36/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 33,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_36/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 22,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_3/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_3/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_4/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_4/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_5/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_5/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 25,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_6/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_6/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_7/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_7/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_8/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_8/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_9/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_9/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_i/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_i/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_i/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_ii/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_ii/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_iii/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_iii/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 50,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_iv/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_iv/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_iv/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_ix/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_ix/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_v/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_v/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_vi/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_vi/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_vii/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_vii/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_vii/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_viii/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_viii/three-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6/episode_6_level_viii/three-star-2",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6_sandbox/episode_6_dark sandbox/one-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6_sandbox/episode_6_dark sandbox/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6_sandbox/episode_6_ice sandbox/one-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6_sandbox/episode_6_ice sandbox/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6_sandbox/episode_6_tower sandbox/one-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_6_sandbox/episode_6_tower sandbox/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_mm/mmsandbox/one-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_mm/mmsandbox/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_race/level_race_01/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_race/level_race_01/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_race/level_race_02/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_race/level_race_02/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_race/level_race_03/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_race/level_race_03/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_race/level_race_04/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_race/level_race_04/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_race/level_race_05/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_race/level_race_05/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_race/level_race_06/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_race/level_race_06/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_race/level_race_07/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_race/level_race_07/three-star",
+            "missing": true,
+            "runs": 0,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_race/level_race_08/one-star",
+            "missing": false,
+            "runs": 50,
+            "passes": 0,
+            "hash": "",
+            "simulatedSteps": 0,
+            "startTicks": 0
+        },
+        {
+            "key": "episode_race/level_race_08/three-star",
+            "missing": true,
+            "runs": 0,
             "passes": 0,
             "hash": "",
             "simulatedSteps": 0,
