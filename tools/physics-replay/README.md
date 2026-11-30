@@ -1,6 +1,6 @@
 # Physics replay tests
 
-Run each layer in a fresh batch-mode PlayMode session. Unity must have the project’s startup bundles in `Assets/StreamingAssets/AssetBundles`. The release bundle staging step creates them. On macOS, run this once against the batch-mode Editor for the checkout:
+Both layers are Edit Mode tests that enter Play mode themselves, run the replay in that session and leave Play mode again. Strict replay aligns the native clock from the start of a Play session, so it cannot share a session with Play Mode tests that ran before it. Run them in a batch-mode Editor. The tests mute the Editor's audio output (`EditorUtility.audioMasterMute`) while they run. When you launch a resident Editor for other work, mute it as well with `unity command script eval 'UnityEditor.EditorUtility.audioMasterMute = true; return "ok";' --project-path "$PWD"`. This mutes the output only and leaves `AudioSource` state, and so the replay, unchanged. Unity must have the project’s startup bundles in `Assets/StreamingAssets/AssetBundles`. The release bundle staging step creates them. On macOS, run this once against the batch-mode Editor for the checkout:
 
 ```sh
 unity command script eval 'return ReleaseBuildSteps.StageAssetBundles(UnityEditor.BuildTarget.StandaloneOSX, System.IO.Path.GetFullPath("Library/MacReleaseBundles"));' --project-path "$PWD" --timeout 1800
@@ -9,16 +9,16 @@ unity command script eval 'return ReleaseBuildSteps.StageAssetBundles(UnityEdito
 With the resident Editor closed, compare the checked-in strict baseline. It covers the whole campaign: 277 levels and 607 available blueprints, including the cave, sandbox and race loaders. It takes about 2.5 minutes. Editor launch flags such as `-job-worker-count` do not change the result:
 
 ```sh
-unity test "$PWD" --mode PlayMode --filter PhysicsReplayTests.Strict --timeout 1800
+unity test "$PWD" --mode EditMode --filter PhysicsReplayTests.Strict --timeout 1800
 ```
 
-In a resident Editor, run `unity command test run --mode playmode --filter PhysicsReplayTests.Strict --async-tests true --project-path "$PWD"` and poll `unity command test status`. Every test run enters Play mode afresh, so earlier Play sessions, recompiles and package resolves in the same Editor do not matter.
+In a resident Editor, run `unity command test run --mode editor --filter PhysicsReplayTests.Strict --async-tests true --project-path "$PWD"` and poll `unity command test status`. Each replay test enters Play mode afresh, so earlier Play sessions, recompiles, package resolves and other tests in the same run do not matter.
 
 The statistical layer is `[Explicit]`. A full comparison takes about 3.7 hours. A comparison may select any subset of the baseline's levels. For example:
 
 ```sh
 PHYSICS_REPLAY_FILTER='episode_2/scenario_60_loader|episode_3/level_0[24]_loader' \
-  unity test "$PWD" --mode PlayMode --filter PhysicsReplayTests.Statistical --timeout 1200
+  unity test "$PWD" --mode EditMode --filter PhysicsReplayTests.Statistical --timeout 1200
 ```
 
 In a resident Editor, pass `--include-explicit true --timeout 43200` to `unity command test run`.
@@ -30,14 +30,14 @@ Set `PHYSICS_REPLAY_RECORD=1` to record results in `Library/PhysicsReplay`. Pass
 For a full campaign diagnostic recording:
 
 ```sh
-PHYSICS_REPLAY_RECORD=1 unity test "$PWD" --mode PlayMode --filter PhysicsReplayTests.Strict --timeout 1800
+PHYSICS_REPLAY_RECORD=1 unity test "$PWD" --mode EditMode --filter PhysicsReplayTests.Strict --timeout 1800
 ```
 
 For a filtered strict run, set `PHYSICS_REPLAY_BASELINE` to the path of a baseline recorded with that level selection. Strict runs reproduce the original scene sequence and launch times for their selected levels.
 
 ## Replay contract
 
-The test assembly calls the Editor-only harness in `Assembly-CSharp` through one reflection entry point. This keeps the level, goal and contraption code in their existing predefined assembly. The harness reads episode assets from the Asset Database and then uses the normal binary level reader. Game saves and contraptions use a fixture profile under `Library/PhysicsReplay`. The fixture turns off live pointer and account input, daily challenges, and the post-goal rewards screen. Missing cosmetic pig sounds use another sound from the same expression on the replay instance.
+The Edit Mode test opens an empty scene, enters Play mode and calls `PhysicsReplay.Begin` in the Editor-only harness in `Assembly-CSharp` through reflection. This keeps the level, goal and contraption code in their existing predefined assembly. `Begin` starts the replay as a coroutine on a host object, so each `yield return null` is one player-loop frame, as in a Play Mode test. The test polls until the replay finishes, leaves Play mode, and reports any failure. Entering and leaving Play mode reload the scripting domain, so the result crosses the reloads in `SessionState`. The harness reads episode assets from the Asset Database and then uses the normal binary level reader. Game saves and contraptions use a fixture profile under `Library/PhysicsReplay`. The fixture turns off live pointer and account input, daily challenges, and the post-goal rewards screen. Missing cosmetic pig sounds use another sound from the same expression on the replay instance.
 
 Each attempt instantiates fresh level objects, loads the blueprint via the game’s reader, and drives the normal build and running states. The inventory covers the one-star asset and every nonempty three-star entry apart from the appended copy of the one-star asset. Missing blueprint slots are recorded explicitly. On the first frame after launch, the fixture activates engines and rockets and taps the boxing gloves. The shipped blueprints contain part layouts. Solutions that need steering, staged activations or manual construction changes can time out with this input schedule.
 

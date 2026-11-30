@@ -39,7 +39,72 @@ public static class PhysicsReplay
 		return asset;
 	}
 
-	public static IEnumerator Run(bool statistical)
+	// Read by the test after Begin, before it leaves Play mode.
+	public static bool Finished { get; private set; }
+	public static string Failure { get; private set; }
+
+	// Starts a replay in the current Play session. The tests enter Play mode
+	// themselves, because strict replay aligns the native clock from its start
+	// and an earlier test in the same session would have moved it on.
+	public static void Begin(bool statistical)
+	{
+		Require(Application.isPlaying, "Begin a physics replay in Play mode.");
+		Finished = false;
+		Failure = null;
+		var host = new GameObject("Physics replay");
+		Object.DontDestroyOnLoad(host);
+		host.AddComponent<Host>().Statistical = statistical;
+	}
+
+	private sealed class Host : MonoBehaviour
+	{
+		public bool Statistical;
+
+		// Start runs inside the player loop, as a PlayMode test's coroutine did.
+		private void Start() => StartCoroutine(Drive(Run(Statistical)));
+
+		// Steps nested iterators itself, as Unity would, so that an exception
+		// anywhere ends the replay with its message instead of a stalled coroutine.
+		private static IEnumerator Drive(IEnumerator run)
+		{
+			var stack = new Stack<IEnumerator>();
+			stack.Push(run);
+			while (stack.Count > 0)
+			{
+				object current;
+				try
+				{
+					if (!stack.Peek().MoveNext())
+					{
+						stack.Pop();
+						continue;
+					}
+					current = stack.Peek().Current;
+				}
+				catch (Exception e)
+				{
+					// The thrower has finished; the iterators waiting on it run their finally blocks.
+					stack.Pop();
+					while (stack.Count > 0)
+					{
+						(stack.Pop() as IDisposable)?.Dispose();
+					}
+					Failure = $"{e.GetType().Name}: {e.Message}\n{e.StackTrace}";
+					Finished = true;
+					yield break;
+				}
+				if (current is IEnumerator nested)
+				{
+					stack.Push(nested);
+					continue;
+				}
+				yield return current;
+			}
+			Finished = true;
+		}
+	}
+
+	private static IEnumerator Run(bool statistical)
 	{
 		if (!Application.isBatchMode)
 		{

@@ -16,11 +16,14 @@ Status: implemented
 - 捕获帧间隔精确设为固定步长的 tick 数（`2822399`）。用浮点 `fixedDeltaTime` 换算会少一个 tick，每 2,822,399 帧就有一帧没有物理步。
 - 不再改作业线程数：线程数对哈希没有影响。
 - 回放关闭每日挑战（它按真实时间生成木箱，会改变刚体集合）。
+- **两层都是自己进入 Play 模式的 Edit Mode 测试**：测试先开一个空场景，`yield return new EnterPlayMode()`，再用 `PhysicsReplay.Begin` 在宿主物体上以协程跑回放（每个 `yield return null` 仍是一帧），结束后退出 Play 模式；跨域重载的结果放在 `SessionState`。严格层从 Play 会话开始对齐原生时钟，若和别的 Play Mode 测试共用一个会话，时钟已经走过，会报 "The native clock passed this replay's start time"。
 
 ## Alternatives considered
 
 - **只调 `Physics.Simulate`、跳过游戏循环** — 快得多；但发动机、磁铁、拳套、气球等逻辑写在 `Update` 里，跳过就不是这个游戏了。详见 [被否的提案](../../rejected/testing/2026-11-30-physics-only-replay.md)。
 - **只做统计层** — 能容忍浮点噪声；但无法证明纯重构"一个比特都没变"，严格层才是重构的门槛。
+- **严格层继续当 Play Mode 测试，只在 CI 脚本里单独跑一次** — 改动最小；但任何人一次跑全部 Play Mode 测试都会再次撞上时钟问题。
+- **按相对时间对齐时钟** — 不用新会话；但游戏代码读的是绝对 `Time.time`，起点不同浮点舍入就不同，哈希无法与基线比较。
 - **把作业线程设为 0** — 曾经这样做，以为线程竞争造成分歧；实测线程数对哈希没有影响，已撤销。
 - **在运行时打开增强确定性（enhanced determinism）或重建默认场景** — 在 Play 模式里改 `DynamicsManager.asset` 的增强确定性、宽相位或摩擦类型再改回，默认场景都不会重建；而且打开增强确定性会让回放与游戏（关闭）的求解不同。
 - **每次尝试之间对默认场景多模拟一步"冲掉"残留** — 只能抵消"多一步"这一种扰动，创建再删除物体留下的影响仍在。
@@ -36,4 +39,4 @@ Status: implemented
 
 ## Verification
 
-`tools/ci/local-unity-check.sh <pr>` 的 PlayMode 部分；手动：`unity command test run --mode playmode --filter PhysicsReplayTests.Strict --async-tests true --project-path <worktree>`，再轮询 `unity command test status`。
+`tools/ci/local-unity-check.sh <pr>` 的 Edit Mode 部分；手动：`unity command test run --mode editor --filter PhysicsReplayTests.Strict --async-tests true --project-path <worktree>`，再轮询 `unity command test status`。
