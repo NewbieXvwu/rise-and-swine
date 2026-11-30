@@ -360,6 +360,13 @@ public class DesktopSettingsPanel : MonoBehaviour
 		{
 			GraphicsOptions.SharpText = on;
 		})));
+		if (DeviceInfo.IsDesktop)
+		{
+			parent.Add(this.Row(theme, "showfps", new UiControls.Switch(theme, GraphicsOptions.ShowFps, delegate(bool on)
+			{
+				GraphicsOptions.ShowFps = on;
+			})));
+		}
 	}
 
 	private void AddSmoothness(VisualElement parent, UiTheme theme)
@@ -581,6 +588,8 @@ public class DesktopSettingsPanel : MonoBehaviour
 		{ "bicubic_d", new string[] { "Bicubic (Catmull-Rom) filtering keeps enlarged art from blurring", "用双三次插值 (Catmull-Rom) 放大，边缘不发糊", "用雙三次插值 (Catmull-Rom) 放大，邊緣不發糊", "バイキュービック (Catmull-Rom) 補間でぼやけを抑えます", "Un filtrage bicubique (Catmull-Rom) évite le flou", "Bikubische Filterung (Catmull-Rom) gegen Unschärfe", "Il filtro bicubico (Catmull-Rom) evita la sfocatura", "El filtrado bicúbico (Catmull-Rom) evita el desenfoque" } },
 		{ "sharptext", new string[] { "Sharp text", "高清文字", "高清文字", "くっきり文字", "Texte net", "Scharfer Text", "Testo nitido", "Texto nítido" } },
 		{ "sharptext_d", new string[] { "Redraws text at full resolution on high-DPI screens", "在高分屏上按实际像素重新绘制文字", "在高解析度螢幕上按實際像素重新繪製文字", "高解像度の画面で文字を実ピクセルで描き直します", "Redessine le texte en pleine résolution sur les écrans haute densité", "Zeichnet Text auf hochauflösenden Bildschirmen neu", "Ridisegna il testo a piena risoluzione sugli schermi ad alta densità", "Redibuja el texto a resolución completa en pantallas de alta densidad" } },
+		{ "showfps", new string[] { "FPS counter", "帧率显示", "幀率顯示", "FPS カウンター", "Compteur FPS", "FPS-Anzeige", "Contatore FPS", "Contador de FPS" } },
+		{ "showfps_d", new string[] { "Shows the frame rate at the bottom-left corner of the screen", "在屏幕左下角显示实时帧率", "在螢幕左下角顯示即時幀率", "画面の左下にフレームレートを表示します", "Affiche la fréquence d'images en bas à gauche de l'écran", "Zeigt die Bildrate unten links auf dem Bildschirm", "Mostra i fotogrammi al secondo in basso a sinistra", "Muestra la tasa de fotogramas en la esquina inferior izquierda" } },
 		{ "smooth", new string[] { "Smoothness", "流畅度", "流暢度", "なめらかさ", "Fluidité", "Flüssigkeit", "Fluidità", "Fluidez" } },
 		{ "interp", new string[] { "Physics interpolation", "物理插值", "物理插值", "物理補間", "Interpolation physique", "Physik-Interpolation", "Interpolazione fisica", "Interpolación física" } },
 		{ "interp_d", new string[] { "Smoother motion on 120 Hz screens", "高刷新率屏幕上运动更丝滑", "高更新率螢幕上動態更流暢", "120 Hz の画面で動きがなめらかに", "Des mouvements plus fluides sur les écrans 120 Hz", "Flüssigere Bewegung auf 120-Hz-Bildschirmen", "Movimento più fluido sugli schermi a 120 Hz", "Movimiento más fluido en pantallas de 120 Hz" } },
