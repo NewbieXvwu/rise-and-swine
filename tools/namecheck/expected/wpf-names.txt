@@ -12,4 +12,12 @@ Coords
 Data/Contraptions
 Data/SuperContraptions
 GhostPlayer
+PositionData
 _contraption
+customPartIndex
+flipped
+partType
+rot
+x
+y
+z

@@ -17,9 +17,18 @@ CakeRaceUnlockShown
 ChiefPigExploded
 CoinCrazeSale_lastShown
 CollectedFirstLootCrate
+CraftCount{BasePart.PartTier}
 CrateCrazeSale_lastShown
+Crate_amount_{LootCrateType}
 DailyChallengeCutscene
 DailyChallengeShown
+DailyChallenge_{}_AdRevealed
+DailyChallenge_{}_Collected
+DailyChallenge_{}_EpisodeIndex
+DailyChallenge_{}_LevelIndex
+DailyChallenge_{}_LevelName
+DailyChallenge_{}_PositionIndex
+DailyChallenge_{}_Revealed
 DataFormatVersion
 EatenDessertsCount
 FirstChallengeCollected
@@ -39,6 +48,7 @@ LootCrateTutorialShown
 Machine_scrap_amount
 Mechanic_Promotion_Count
 MenuBackground
+MinimumLockedLevel{}
 NewParts
 NightVisions_Available
 PermanentBlueprint
@@ -46,12 +56,19 @@ PigRescueRewardCount
 PigRescueRewardType
 PowerupTutorialShown
 Pre_FirstRewardGiven
+Pre_RewardGiven_{BasePart.PartType}
 Pre_RewardsGiven
 REPLAY_LEVEL
+SECRET_DISCOVERED_{}
+SECRET_DISCOVERED_{}_statue
 Scrap
+Season_{}_losses
+Season_{}_wins
 SecretPumpkin
+SkullsCollected
 SnoutCoins
 StarterPack
+StatuesFound
 SuperGlue_Available
 SuperMagnet_Available
 TimeOffset
@@ -67,10 +84,13 @@ Tutorial_Promotion_Count
 UnlockAllFreeLevels
 UnlockAllLevels
 UnlockShown_CakeRaceButton
+UnlockShown_{}
 Workshop_Tutorial
 Workshop_Visited
 branded_reward_gift_time
 branded_reward_gifts_today
+button_unlock_SandboxLevelButton_{}
+button_unlock_{}
 cake_race_bronze_trophies_won
 cake_race_coins_won
 cake_race_current_cup
@@ -80,24 +100,149 @@ cake_race_first_day
 cake_race_gold_trophies_won
 cake_race_highest_rank
 cake_race_last_played
+cake_race_rewarded_week
 cake_race_show_cup_animation
 cake_race_silver_trophies_won
 cake_race_total_losses
 cake_race_total_wins
+cake_race_track_{}_pb_replay
 cheat_leaderboard_test
 cheat_leaderboard_test_local_rank
 cup_advance_cheat
 cup_rank_cheat
 double_reward_start_time
+enum BasePart.PartTier: Common
+enum BasePart.PartTier: Epic
+enum BasePart.PartTier: Legendary
+enum BasePart.PartTier: Rare
+enum BasePart.PartTier: Regular
+enum BasePart.PartType: Balloon
+enum BasePart.PartType: Balloons2
+enum BasePart.PartType: Balloons3
+enum BasePart.PartType: Basket
+enum BasePart.PartType: Bellows
+enum BasePart.PartType: CartWheel
+enum BasePart.PartType: CokeBottle
+enum BasePart.PartType: Egg
+enum BasePart.PartType: Engine
+enum BasePart.PartType: EngineBig
+enum BasePart.PartType: EngineSmall
+enum BasePart.PartType: Fan
+enum BasePart.PartType: Gearbox
+enum BasePart.PartType: GoldenPig
+enum BasePart.PartType: GrapplingHook
+enum BasePart.PartType: JetEngine
+enum BasePart.PartType: Kicker
+enum BasePart.PartType: KingPig
+enum BasePart.PartType: MAX
+enum BasePart.PartType: MetalFrame
+enum BasePart.PartType: MetalTail
+enum BasePart.PartType: MetalWing
+enum BasePart.PartType: MotorWheel
+enum BasePart.PartType: NormalWheel
+enum BasePart.PartType: ObsoleteWheel
+enum BasePart.PartType: Pig
+enum BasePart.PartType: PointLight
+enum BasePart.PartType: PoweredUmbrella
+enum BasePart.PartType: Propeller
+enum BasePart.PartType: Pumpkin
+enum BasePart.PartType: RedRocket
+enum BasePart.PartType: Rocket
+enum BasePart.PartType: Rope
+enum BasePart.PartType: Rotor
+enum BasePart.PartType: Sandbag
+enum BasePart.PartType: Sandbag2
+enum BasePart.PartType: Sandbag3
+enum BasePart.PartType: SmallWheel
+enum BasePart.PartType: SodaBottle
+enum BasePart.PartType: SpotLight
+enum BasePart.PartType: Spring
+enum BasePart.PartType: SpringBoxingGlove
+enum BasePart.PartType: StickyWheel
+enum BasePart.PartType: TNT
+enum BasePart.PartType: Tailplane
+enum BasePart.PartType: TimeBomb
+enum BasePart.PartType: Umbrella
+enum BasePart.PartType: Unknown
+enum BasePart.PartType: Wings
+enum BasePart.PartType: WoodenFrame
+enum LootCrateType: Bronze
+enum LootCrateType: Cardboard
+enum LootCrateType: Glass
+enum LootCrateType: Gold
+enum LootCrateType: Marble
+enum LootCrateType: Metal
+enum LootCrateType: None
+enum LootCrateType: Wood
+enum PlayerProgress.ExperienceType: AllHiddenSkullsFound
+enum PlayerProgress.ExperienceType: AllHiddenStatuesFound
+enum PlayerProgress.ExperienceType: CommonPartCrafted
+enum PlayerProgress.ExperienceType: DailyLootCrateCollected1st
+enum PlayerProgress.ExperienceType: DailyLootCrateCollected2nd
+enum PlayerProgress.ExperienceType: DailyLootCrateCollected3rd
+enum PlayerProgress.ExperienceType: EpicPartCrafted
+enum PlayerProgress.ExperienceType: EveryplayVideoShared
+enum PlayerProgress.ExperienceType: HiddenSkullFound
+enum PlayerProgress.ExperienceType: HiddenStatueFound
+enum PlayerProgress.ExperienceType: JokerLevelComplete1Star
+enum PlayerProgress.ExperienceType: JokerLevelComplete2Star
+enum PlayerProgress.ExperienceType: JokerLevelComplete3Star
+enum PlayerProgress.ExperienceType: KingBurp
+enum PlayerProgress.ExperienceType: LegendaryPartCrafted
+enum PlayerProgress.ExperienceType: LevelComplete1Star
+enum PlayerProgress.ExperienceType: LevelComplete2Star
+enum PlayerProgress.ExperienceType: LevelComplete3Star
+enum PlayerProgress.ExperienceType: LoseCakeRace
+enum PlayerProgress.ExperienceType: NewCommonPartViewed
+enum PlayerProgress.ExperienceType: NewEpicPartViewed
+enum PlayerProgress.ExperienceType: NewLegendaryPartViewed
+enum PlayerProgress.ExperienceType: NewRarePartViewed
+enum PlayerProgress.ExperienceType: PartBoxCollectedSandbox
+enum PlayerProgress.ExperienceType: RarePartCrafted
+enum PlayerProgress.ExperienceType: StarBoxCollectedSandbox
+enum PlayerProgress.ExperienceType: UnknownSource
+enum PlayerProgress.ExperienceType: WinCakeRace
+exp_{PlayerProgress.ExperienceType}{}
 leaderboard_opened
 loot_crates_added_to_slots
 loot_crates_unlocked_from_slots
 notification_clicked
+part_unlocked_{BasePart.PartType}
+part_{BasePart.PartType}
 player_experience
 player_level
 player_pending_experience
+race_level_part_unlocked_{}_{}
+race_level_unlocked_stars
+race_level_unlocked_{}
 rolledDistance
+sandbox_unlocked_S-{}
+sandbox_unlocked_{}
 scenario_31_stars
 show_content_limit_popup
 show_count_snout_intro
 traveledDistance
+{LootCrateType}_crates_collected
+{}_3starred
+{}_Rotation_Tutorial_Completed
+{}_ad_unlocked
+{}_autobuild_available
+{}_challenge_1
+{}_challenge_2
+{}_challenge_{}
+{}_completed
+{}_dessert_placement
+{}_isNew
+{}_isUsed
+{}_new_content
+{}_part_unlocked_{BasePart.PartType}
+{}_part_{BasePart.PartType}
+{}_part_{}
+{}_parts
+{}_played
+{}_star_{}
+{}_stars
+{}_time
+{}_used
+{}_{}
+{}{LootCrateType}

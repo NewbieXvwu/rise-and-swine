@@ -272,6 +272,92 @@ internal static class SelfTest
 				"Assembly-CSharp/SelfTestPhysicsProbe.cs:7: Physics.CheckSphere queries the default physics scene");
 
 
+			Check(
+				fixture,
+				failures,
+				"rename a component class a level uses",
+				() => Replace(
+					Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/TimeChallenge.cs"),
+					"public class TimeChallenge :",
+					"public class TimeChallengeRenamed :"),
+				Restorer(Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/TimeChallenge.cs")),
+				"TimeChallenge.(component) resolves to nothing in ObjectDeserializer");
+
+			var unlockPanel = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/UnlockLevelRowPanel.cs");
+			Check(
+				fixture,
+				failures,
+				"name a SetMethod target with a string",
+				() => Replace(unlockPanel, "nameof(PayButtonPressed)", "\"PayButtonPressed\""),
+				Restorer(unlockPanel),
+				"SetMethod names its method with \"PayButtonPressed\"; use nameof(...)");
+
+			Check(
+				fixture,
+				failures,
+				"make a SetMethod target private",
+				() => Replace(unlockPanel, "public void PayButtonPressed(", "private void PayButtonPressed("),
+				Restorer(unlockPanel),
+				"SetMethod calls UnlockLevelRowPanel.PayButtonPressed, which is not a public method");
+
+			var shopPopup = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SnoutCoinShopPopup.cs");
+			Check(
+				fixture,
+				failures,
+				"qualify a SetMethod nameof with the wrong class",
+				() => Replace(shopPopup, "nameof(PurchaseInfo.Purchase)", "nameof(Shop.Purchase)"),
+				Restorer(shopPopup),
+				"SetMethod calls Purchase on PurchaseInfo, but nameof names Shop");
+
+			var contraption = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/ContraptionDataset.cs");
+			Check(
+				fixture,
+				failures,
+				"rename a contraption XML attribute",
+				() => Replace(contraption, "[XmlAttribute(\"partType\")]", "[XmlAttribute(\"part\")]"),
+				Restorer(contraption),
+				"wpf-names string \"part\" is new",
+				"wpf-names.txt: \"partType\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"rename the public list XmlSerializer writes",
+				() => Replace(contraption, "public List<ContraptionDatasetUnit> ContraptionDatasetList", "public List<ContraptionDatasetUnit> Parts"),
+				Restorer(contraption),
+				"wpf-names string \"Parts\" is new");
+
+			var basePart = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/BasePart.cs");
+			Check(
+				fixture,
+				failures,
+				"insert a BasePart.PartType member",
+				() => Replace(basePart, "\t\tBalloon,\n\t\tBalloons2,\n", "\t\tBalloon,\n\t\tInserted,\n\t\tBalloons2,\n"),
+				Restorer(basePart),
+				"part-types string \"Inserted = 2\" is new",
+				"part-types string \"Balloons2 = 3\" is new",
+				"gameprogress string \"enum BasePart.PartType: Inserted\" is new");
+
+			var lootCrateType = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/LootCrateType.cs");
+			Check(
+				fixture,
+				failures,
+				"rename an enum member a save key family uses",
+				() => Replace(lootCrateType, "\tWood,\n", "\tWooden,\n"),
+				Restorer(lootCrateType),
+				"gameprogress string \"enum LootCrateType: Wooden\" is new",
+				"gameprogress.txt: \"enum LootCrateType: Wood\" is listed but no longer used");
+
+			var gameProgress = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/GameProgress.cs");
+			Check(
+				fixture,
+				failures,
+				"change the prefix of a save key family",
+				() => Replace(gameProgress, "\"part_unlocked_\" + part.ToString()", "\"part_unlock_\" + part.ToString()"),
+				Restorer(gameProgress),
+				"gameprogress string \"part_unlock_{BasePart.PartType}\" is new",
+				"gameprogress.txt: \"part_unlocked_{BasePart.PartType}\" is listed but no longer used");
+
 			if (failures.Count > 0)
 			{
 				foreach (var failure in failures)
