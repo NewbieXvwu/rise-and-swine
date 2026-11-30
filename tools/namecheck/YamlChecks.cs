@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Numerics;
+
 namespace NameCheck;
 
 internal static class YamlChecks
@@ -45,6 +48,7 @@ internal static class YamlChecks
 						p.EndsWith(".asset", StringComparison.OrdinalIgnoreCase))
 			.OrderBy(p => p, StringComparer.Ordinal);
 		var unknownScripts = new HashSet<string>(StringComparer.Ordinal);
+		var eventEnums = EventEnums.Find(model, problems);
 		foreach (var file in files)
 		{
 			List<YamlDocument> documents;
@@ -64,7 +68,7 @@ internal static class YamlChecks
 
 			var relative = CodeModel.Relative(root, file);
 			CheckSerializedFields(relative, documents, model, config, unknownScripts, problems);
-			CheckEventProperties(relative, documents, model, problems);
+			CheckEventProperties(relative, documents, eventEnums, problems);
 			CheckMethodCallers(relative, documents, model, config, problems);
 			CheckPullButtons(relative, documents, model, config, problems);
 		}
@@ -195,14 +199,11 @@ internal static class YamlChecks
 	private static void CheckEventProperties(
 		string relative,
 		List<YamlDocument> documents,
-		CodeModel model,
+		EventEnums? enums,
 		List<string> problems)
 	{
-		var eventType = model.ByFullName("EventProperty+EventType");
-		var uiType = model.ByFullName("UIEvent+Type");
-		if (eventType == null || uiType == null)
+		if (enums == null)
 		{
-			problems.Add($"{relative}: cannot check EventProperty: enum {(eventType == null ? "EventProperty.EventType" : "UIEvent.Type")} not found");
 			return;
 		}
 		foreach (var document in documents)
@@ -215,12 +216,13 @@ internal static class YamlChecks
 				{
 					continue;
 				}
-				var member = long.TryParse(valueNode.Value.Trim(), out var value)
-					? eventType.EnumMembers.FirstOrDefault(m => m.Value == value)
+				var stored = valueNode.Value.Trim();
+				var member = BigInteger.TryParse(stored, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value)
+					? enums.EventValues.FirstOrDefault(m => m.Value == value).Member
 					: null;
 				if (member == null)
 				{
-					problems.Add($"{relative}: EventProperty.m_eventType {valueNode.Value.Trim()} is not a value of EventProperty.EventType (line {valueNode.Line})");
+					problems.Add($"{relative}: EventProperty.m_eventType {stored} is not a value of {enums.EventType.FullName} (line {valueNode.Line})");
 					continue;
 				}
 				if (member.Name != "UI")
@@ -230,15 +232,15 @@ internal static class YamlChecks
 					continue;
 				}
 				// EventSender.UIEventType reads the first parameter with
-				// Enum.Parse(typeof(UIEvent.Type), stringValue).
+				// Enum.Parse, which accepts a number or a member name.
 				var parameter = node.Child("m_parameters")?.Items.FirstOrDefault();
-				var stored = parameter?.ChildValue("stringValue")?.Trim();
-				var valid = stored != null && (long.TryParse(stored, out var number)
-					? uiType.EnumMembers.Any(m => m.Value == number)
-					: uiType.EnumMembers.Any(m => m.Name == stored));
+				var argument = parameter?.ChildValue("stringValue")?.Trim();
+				var valid = argument != null && (BigInteger.TryParse(argument, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)
+					? enums.UiValues.Any(m => m.Value == number)
+					: enums.UiValues.Any(m => m.Member.Name == argument));
 				if (!valid)
 				{
-					problems.Add($"{relative}: UI event sends \"{stored}\", which is not a UIEvent.Type value (line {valueNode.Line})");
+					problems.Add($"{relative}: UI event sends \"{argument}\", which is not a {enums.UiType.FullName} value (line {valueNode.Line})");
 				}
 			}
 		}
