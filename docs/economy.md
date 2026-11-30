@@ -118,10 +118,12 @@ missing scrap with coins adds scrap but does not spend it.
 
 ## Cake Race season rewards
 
-At a week change the season is settled once (`cake_race_rewarded_week`). The
-settlement runs when the menu fetches the new week from the online service; a
-session that never reaches it keeps its local win tally. The tier comes from
-the number of races won locally during that week, online or offline:
+A season is settled once (`cake_race_rewarded_week`) as soon as the local
+calendar week moves past the week the wins were recorded under. The settlement
+runs whenever the cake race menu opens, offline as well as online, and it
+grants the coins and the season chest together before the settled week is
+stored. The tier comes from the number of races won locally during that week,
+online or offline:
 
 | Local wins that week | Reward tier |
 |---|---|
