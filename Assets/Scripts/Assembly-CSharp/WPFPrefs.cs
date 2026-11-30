@@ -47,30 +47,6 @@ public class WPFPrefs : UnityEngine.Object
 	private static string s_macSaveDirectory;
 #endif
 
-	public static void WriteGhostPlayerData(string filename, GhostPlayer gp)
-	{
-		XmlSerializer xmlSerializer = new XmlSerializer(typeof(GhostPlayer));
-		FileStream fileStream = new FileStream(PersistentDataPath + "/" + filename, FileMode.Create);
-		xmlSerializer.Serialize(fileStream, gp);
-		fileStream.Close();
-	}
-
-	public static GhostPlayer ReadGhostPlayerData(string filename)
-	{
-		XmlSerializer xmlSerializer = new XmlSerializer(typeof(GhostPlayer));
-		GhostPlayer result = new GhostPlayer();
-		try
-		{
-			FileStream fileStream = new FileStream(PersistentDataPath + "/" + filename, FileMode.Open);
-			result = (xmlSerializer.Deserialize(fileStream) as GhostPlayer);
-			fileStream.Close();
-		}
-		catch
-		{
-		}
-		return result;
-	}
-
 	public static string ContraptionFileName(string levelName)
 	{
 		byte[] value = CryptoUtility.ComputeHash(Encoding.UTF8.GetBytes(levelName));
@@ -82,7 +58,7 @@ public class WPFPrefs : UnityEngine.Object
 		XmlSerializer xmlSerializer = new XmlSerializer(typeof(ContraptionDataset));
 		MemoryStream memoryStream = new MemoryStream();
 		StreamWriter textWriter = new StreamWriter(memoryStream, Encoding.UTF8);
-		xmlSerializer.Serialize(textWriter, cds);
+		xmlSerializer.Serialize(textWriter, cds, WPFPrefs.SaveNamespaces());
 		byte[] clearTextBytes = memoryStream.ToArray();
 		memoryStream.Close();
 		byte[] array = WPFPrefs.m_crypto.Encrypt(clearTextBytes);
@@ -90,23 +66,6 @@ public class WPFPrefs : UnityEngine.Object
 		string text = PersistentDataPath + "/contraptions";
 		Directory.CreateDirectory(text);
 		FileStream fileStream = new FileStream(text + "/" + str, FileMode.Create);
-		fileStream.Write(array, 0, array.Length);
-		fileStream.Close();
-	}
-
-	public static void SaveLevelBluePrint(string levelName, ContraptionDataset cds, bool isSuperBlueprint = false, int superBluePrintIndex = 0)
-	{
-		XmlSerializer xmlSerializer = new XmlSerializer(typeof(ContraptionDataset));
-		MemoryStream memoryStream = new MemoryStream();
-		StreamWriter textWriter = new StreamWriter(memoryStream, Encoding.UTF8);
-		xmlSerializer.Serialize(textWriter, cds);
-		byte[] array = memoryStream.ToArray();
-		memoryStream.Close();
-		string path = (!isSuperBlueprint) ? "Data/Contraptions" : "Data/SuperContraptions";
-		string path2 = levelName + "_contraption" + ((!isSuperBlueprint) ? string.Empty : string.Format("_{0:00}", superBluePrintIndex + 1)) + ".xml";
-		string path3 = Path.Combine(Application.dataPath, path);
-		string path4 = Path.Combine(path3, path2);
-		FileStream fileStream = new FileStream(path4, FileMode.Create);
 		fileStream.Write(array, 0, array.Length);
 		fileStream.Close();
 	}
@@ -151,6 +110,18 @@ public class WPFPrefs : UnityEngine.Object
 		{
 		}
 		return result;
+	}
+
+	// Without explicit namespaces XmlSerializer declares xsd and xsi on the root
+	// in whatever order its runtime enumerates them: Mono (Unity 6) writes xsd
+	// first, as the original game did, .NET (Unity 7) writes xsi first. Naming
+	// them keeps a saved contraption byte-identical on both.
+	private static XmlSerializerNamespaces SaveNamespaces()
+	{
+		XmlSerializerNamespaces namespaces = new XmlSerializerNamespaces();
+		namespaces.Add("xsd", "http://www.w3.org/2001/XMLSchema");
+		namespaces.Add("xsi", "http://www.w3.org/2001/XMLSchema-instance");
+		return namespaces;
 	}
 
 	private static CryptoUtility m_crypto = new CryptoUtility("3b91A049Ca7HvSjhxT35");
