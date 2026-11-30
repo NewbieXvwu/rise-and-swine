@@ -74,6 +74,12 @@ public static class Renamer
 		foreach (var rename in renames)
 		{
 			var where = $"{rename.File}: {rename.Member}: {rename.Old} → {rename.New}";
+			var invalid = RenameMapping.Check(rename);
+			if (invalid != null)
+			{
+				problems.Add(invalid);
+				continue;
+			}
 			var candidates = locals.Where(l => l.Member == rename.Member && l.Symbol.Name == rename.Old
 				&& (rename.Line == null || l.Line == rename.Line)).ToList();
 			if (candidates.Count == 0)

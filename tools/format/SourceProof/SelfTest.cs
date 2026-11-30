@@ -81,7 +81,8 @@ internal static class SelfTest
 			"using System; class C { Action a; void M(Action h) { a += h; } }\n", false),
 	};
 
-	// Cases for --allow-local-renames with one mapped rename: C.M(): num → count.
+	// Cases for --allow-local-renames with two mapped renames: C.M(): num → count
+	// and int → number (a local written `@int`).
 	private static readonly (string Name, string Before, string After, bool Allowed)[] RenameCases =
 	{
 		("the mapped local renamed", "class C { int M() { int num = 1; return num; } }\n", "class C { int M() { int count = 1; return count; } }\n", true),
@@ -89,6 +90,8 @@ internal static class SelfTest
 			"class C { int M() { int count = 1; return count; } int N() { int count = 2; return count; } }\n", false),
 		("another new name", "class C { int M() { int num = 1; return num; } }\n", "class C { int M() { int total = 1; return total; } }\n", false),
 		("renamed in a comment too", "class C { int M() { int num = 1; return num; } // num\n}\n", "class C { int M() { int count = 1; return count; } // count\n}\n", false),
+		("a verbatim local renamed (mapped as int)", "class C { int M() { int @int = 1; return @int; } }\n", "class C { int M() { int number = 1; return number; } }\n", true),
+		("a verbatim spelling dropped outside the mapping", "class C { int M() { int @x = 1; return @x; } }\n", "class C { int M() { int x = 1; return x; } }\n", false),
 		("renamed in a string too", "class C { string M() { int num = 1; return \"num\" + num; } }\n", "class C { string M() { int count = 1; return \"count\" + count; } }\n", false),
 	};
 
@@ -110,7 +113,7 @@ internal static class SelfTest
 			{
 				var problem = TokenProof.Compare(Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after), options, new TokenProof.Stats(), prefixes,
 					allowDelegates: cases == DelegateCases,
-					renames: cases == RenameCases ? new[] { new FormatShared.Rename("Case.cs", "C.M()", "num", "count") } : null);
+					renames: cases == RenameCases ? new[] { new FormatShared.Rename("Case.cs", "C.M()", "num", "count"), new FormatShared.Rename("Case.cs", "C.M()", "int", "number") } : null);
 				var ok = allowed ? problem == null : problem != null;
 				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {label}: {name}: {(problem ?? "allowed")}");
 				failures += ok ? 0 : 1;
