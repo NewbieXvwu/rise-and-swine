@@ -6,31 +6,31 @@ public class SandboxLevelSpecialButton : MonoBehaviour
 	{
 		if (base.transform.parent != null && base.transform.parent.parent != null)
 		{
-			this.m_sandboxSelector = base.transform.parent.parent.GetComponent<SandboxSelector>();
+			m_sandboxSelector = base.transform.parent.parent.GetComponent<SandboxSelector>();
 		}
-		this.starSet = base.transform.Find("StarSet");
-		if (this.starSet != null)
+		starSet = base.transform.Find("StarSet");
+		if (starSet != null)
 		{
-			this.starSet.parent = base.transform.parent;
+			starSet.parent = base.transform.parent;
 		}
-		if (this.IsUnlocked())
+		if (IsUnlocked())
 		{
-			this.ShowUnlocked();
+			ShowUnlocked();
 		}
 		else
 		{
-			this.ShowLocked();
+			ShowLocked();
 		}
 	}
 
 	private void OnEnable()
 	{
-		ShopManager.onPurchaseSucceeded += this.HandleShopManageronPurchaseSucceeded;
+		ShopManager.onPurchaseSucceeded += HandleShopManageronPurchaseSucceeded;
 	}
 
 	private void OnDisable()
 	{
-		ShopManager.onPurchaseSucceeded -= this.HandleShopManageronPurchaseSucceeded;
+		ShopManager.onPurchaseSucceeded -= HandleShopManageronPurchaseSucceeded;
 	}
 
 	private bool IsUnlocked()
@@ -41,16 +41,16 @@ public class SandboxLevelSpecialButton : MonoBehaviour
 	private void ShowLocked()
 	{
 		Button component = base.GetComponent<Button>();
-		component.MethodToCall.SetMethod(this.m_sandboxSelector, nameof(SandboxSelector.OpenIAPPopup));
+		component.MethodToCall.SetMethod(m_sandboxSelector, nameof(SandboxSelector.OpenIAPPopup));
 	}
 
 	private void ShowUnlocked()
 	{
 		Button component = base.GetComponent<Button>();
-		component.MethodToCall.SetMethod(this.m_sandboxSelector.gameObject.GetComponent<SandboxSelector>(), nameof(SandboxSelector.LoadSandboxLevel), this.m_sandboxIdentifier);
+		component.MethodToCall.SetMethod(m_sandboxSelector.gameObject.GetComponent<SandboxSelector>(), nameof(SandboxSelector.LoadSandboxLevel), m_sandboxIdentifier);
 		base.transform.Find("Finger").gameObject.SetActive(false);
-		string str = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(this.m_sandboxIdentifier).m_starBoxCount.ToString();
-		this.m_starsText.text = GameProgress.SandboxStarCount(this.m_sandboxSelector.FindLevelFile(this.m_sandboxIdentifier)).ToString() + "/" + str;
+		string str = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
+		m_starsText.text = GameProgress.SandboxStarCount(m_sandboxSelector.FindLevelFile(m_sandboxIdentifier)).ToString() + "/" + str;
 	}
 
 	private void HandleShopManageronPurchaseSucceeded(ShopProduct type)
@@ -61,7 +61,7 @@ public class SandboxLevelSpecialButton : MonoBehaviour
 		{
 			return;
 		}
-		this.ShowUnlocked();
+		ShowUnlocked();
 	}
 
 	[SerializeField]

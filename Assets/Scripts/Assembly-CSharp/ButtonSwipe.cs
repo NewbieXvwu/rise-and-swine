@@ -5,11 +5,11 @@ public class ButtonSwipe : MonoBehaviour
 {
 	private void OnEnable()
 	{
-		this.m_button = base.GetComponent<Button>();
-		this.m_button.SetInputDelegate(new Button.InputDelegate(this.OnButtonInput));
-		if (this.m_disableButtonRelease)
+		m_button = base.GetComponent<Button>();
+		m_button.SetInputDelegate(new Button.InputDelegate(OnButtonInput));
+		if (m_disableButtonRelease)
 		{
-			this.m_button.SetActivateOnRelease(false);
+			m_button.SetActivateOnRelease(false);
 		}
 	}
 
@@ -17,24 +17,24 @@ public class ButtonSwipe : MonoBehaviour
 	{
 		if (input.type == InputEvent.EventType.Press)
 		{
-			this.m_dragStart = input.position;
+			m_dragStart = input.position;
 		}
 		if (input.type == InputEvent.EventType.Drag)
 		{
-			Vector3 vector = input.position - this.m_dragStart;
+			Vector3 vector = input.position - m_dragStart;
 			vector /= (float)Screen.height;
 			float num;
-			if (this.m_directional)
+			if (m_directional)
 			{
-				num = Vector3.Dot(this.m_direction.normalized, vector);
+				num = Vector3.Dot(m_direction.normalized, vector);
 			}
 			else
 			{
 				num = vector.magnitude;
 			}
-			if (num > this.m_thresholdDistance)
+			if (num > m_thresholdDistance)
 			{
-				this.m_button.Activate();
+				m_button.Activate();
 			}
 		}
 	}

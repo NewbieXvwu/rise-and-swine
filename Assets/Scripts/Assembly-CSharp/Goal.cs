@@ -5,24 +5,24 @@ public abstract class Goal : WPFMonoBehaviour
 {
 	protected virtual void Start()
 	{
-		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
+		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 	}
 
 	protected virtual void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
+		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 	}
 
 	private void OnTriggerEnter(Collider col)
 	{
-		BasePart basePart = this.FindPart(col);
+		BasePart basePart = FindPart(col);
 		if (basePart && (!(base.tag == "Goal") || !(col.transform.tag == "Sharp")))
 		{
 			WPFMonoBehaviour.levelManager.ContraptionRunning.FinishConnectedComponentSearch();
-			this.CheckIfPartReachedGoal(basePart, col, BasePart.PartType.Pig);
-			if (this.m_extraTargetPart != BasePart.PartType.Unknown)
+			CheckIfPartReachedGoal(basePart, col, BasePart.PartType.Pig);
+			if (m_extraTargetPart != BasePart.PartType.Unknown)
 			{
-				this.CheckIfPartReachedGoal(basePart, col, this.m_extraTargetPart);
+				CheckIfPartReachedGoal(basePart, col, m_extraTargetPart);
 			}
 		}
 	}
@@ -45,7 +45,7 @@ public abstract class Goal : WPFMonoBehaviour
 		}
 		if (flag)
 		{
-			this.OnGoalEnter(basePart);
+			OnGoalEnter(basePart);
 			return true;
 		}
 		List<BasePart> parts = WPFMonoBehaviour.levelManager.ContraptionRunning.Parts;
@@ -54,7 +54,7 @@ public abstract class Goal : WPFMonoBehaviour
 			BasePart basePart2 = parts[i];
 			if (basePart2 && basePart2.ConnectedComponent == part.ConnectedComponent && Vector3.Distance(basePart2.Position, basePart.Position) < 2.5f)
 			{
-				this.OnGoalEnter(basePart);
+				OnGoalEnter(basePart);
 				return true;
 			}
 		}
@@ -80,7 +80,7 @@ public abstract class Goal : WPFMonoBehaviour
 	{
 		if (data.state == LevelManager.GameState.Building)
 		{
-			this.OnReset();
+			OnReset();
 		}
 	}
 

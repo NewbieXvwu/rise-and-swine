@@ -6,11 +6,11 @@ public class PurchaseProductConfirmDialog : TextDialog
 	{
 		get
 		{
-			return this.itemSpriteID;
+			return itemSpriteID;
 		}
 		set
 		{
-			this.itemSpriteID = value;
+			itemSpriteID = value;
 		}
 	}
 
@@ -18,11 +18,11 @@ public class PurchaseProductConfirmDialog : TextDialog
 	{
 		get
 		{
-			return this.effectSpriteID;
+			return effectSpriteID;
 		}
 		set
 		{
-			this.effectSpriteID = value;
+			effectSpriteID = value;
 		}
 	}
 
@@ -30,11 +30,11 @@ public class PurchaseProductConfirmDialog : TextDialog
 	{
 		get
 		{
-			return this.itemLocalizationKey;
+			return itemLocalizationKey;
 		}
 		set
 		{
-			this.itemLocalizationKey = value;
+			itemLocalizationKey = value;
 		}
 	}
 
@@ -42,11 +42,11 @@ public class PurchaseProductConfirmDialog : TextDialog
 	{
 		get
 		{
-			return this.itemDescriptionKey;
+			return itemDescriptionKey;
 		}
 		set
 		{
-			this.itemDescriptionKey = value;
+			itemDescriptionKey = value;
 		}
 	}
 
@@ -54,11 +54,11 @@ public class PurchaseProductConfirmDialog : TextDialog
 	{
 		get
 		{
-			return this.itemCount;
+			return itemCount;
 		}
 		set
 		{
-			this.itemCount = value;
+			itemCount = value;
 		}
 	}
 
@@ -66,17 +66,17 @@ public class PurchaseProductConfirmDialog : TextDialog
 	{
 		get
 		{
-			return this.cost;
+			return cost;
 		}
 		set
 		{
-			this.cost = value;
+			cost = value;
 		}
 	}
 
 	protected override void Awake()
 	{
-		this.defaultScale = new Vector2(this.itemIcon.m_scaleX, this.itemIcon.m_scaleY);
+		defaultScale = new Vector2(itemIcon.m_scaleX, itemIcon.m_scaleY);
 		if (WPFMonoBehaviour.levelManager != null)
 		{
 			WPFMonoBehaviour.levelManager.ConstructionUI.DisableFunctionality = true;
@@ -94,15 +94,15 @@ public class PurchaseProductConfirmDialog : TextDialog
 
 	protected override void Start()
 	{
-		this.RebuildIcons();
-		this.RebuildTexts();
+		RebuildIcons();
+		RebuildTexts();
 	}
 
 	public new void Open()
 	{
 		base.Open();
-		this.RebuildIcons();
-		this.RebuildTexts();
+		RebuildIcons();
+		RebuildTexts();
 		EventManager.Send(new UIEvent(UIEvent.Type.OpenedPurchaseConfirmation));
 	}
 
@@ -116,14 +116,14 @@ public class PurchaseProductConfirmDialog : TextDialog
 	{
 		if (obj == KeyCode.Escape)
 		{
-			this.Close();
+			Close();
 		}
 	}
 
 	public new void Confirm()
 	{
 		base.Confirm();
-		this.Close();
+		Close();
 	}
 
 	public void RebuildIcons()
@@ -131,35 +131,35 @@ public class PurchaseProductConfirmDialog : TextDialog
 		if (Singleton<RuntimeSpriteDatabase>.Instance != null)
 		{
 			Vector2 vector;
-			if (TextDialog.SpriteScale.GetCustomScale(this.customScales, this.itemSpriteID, out vector))
+			if (TextDialog.SpriteScale.GetCustomScale(customScales, itemSpriteID, out vector))
 			{
-				this.itemIcon.m_scaleX = vector.x;
-				this.itemIcon.m_scaleY = vector.y;
+				itemIcon.m_scaleX = vector.x;
+				itemIcon.m_scaleY = vector.y;
 			}
 			else
 			{
-				this.itemIcon.m_scaleX = this.defaultScale.x;
-				this.itemIcon.m_scaleY = this.defaultScale.y;
+				itemIcon.m_scaleX = defaultScale.x;
+				itemIcon.m_scaleY = defaultScale.y;
 			}
-			SpriteData spriteData = Singleton<RuntimeSpriteDatabase>.Instance.Find(this.itemSpriteID);
+			SpriteData spriteData = Singleton<RuntimeSpriteDatabase>.Instance.Find(itemSpriteID);
 			if (spriteData != null)
 			{
-				this.itemIcon.SelectSprite(spriteData, true);
+				itemIcon.SelectSprite(spriteData, true);
 			}
 		}
 	}
 
 	public void RebuildTexts()
 	{
-		if (this.itemCountTf != null && this.countText != null)
+		if (itemCountTf != null && countText != null)
 		{
-			string text = (this.itemCount <= 0) ? string.Empty : string.Format("x{0}", this.itemCount);
-			this.countText.Text = text;
+			string text = (itemCount <= 0) ? string.Empty : string.Format("x{0}", itemCount);
+			countText.Text = text;
 		}
-		this.RefreshTexts(this.costText, string.Format("[snout] {0}", this.cost), false, true);
-		this.RefreshTexts(this.productName, this.itemLocalizationKey, true, false);
-		this.RefreshTexts(this.description, this.itemDescriptionKey, true, false);
-		base.EnableConfirmButton(this.cost > 0);
+		RefreshTexts(costText, string.Format("[snout] {0}", cost), false, true);
+		RefreshTexts(productName, itemLocalizationKey, true, false);
+		RefreshTexts(description, itemDescriptionKey, true, false);
+		base.EnableConfirmButton(cost > 0);
 	}
 
 	private void RefreshTexts(GameObject target, string text, bool updateLocale, bool updateSprites)

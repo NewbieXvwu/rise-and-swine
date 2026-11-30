@@ -6,22 +6,22 @@ public class SliderButton : MonoBehaviour
 {
 	protected virtual void Start()
 	{
-		this.SetInitialValues();
+		SetInitialValues();
 	}
 
 	public void SetInitialValues()
 	{
 		int num = 0;
-		foreach (string text in this.ButtonOrder)
+		foreach (string text in ButtonOrder)
 		{
 			Transform transform = base.transform.FindChildRecursively(text);
 			if (!(transform == null) && (!(transform.GetComponent<Collider>() != null) || transform.GetComponent<Collider>().enabled))
 			{
-				if (this.dicOriginalButtonsTransforms.ContainsKey(text))
+				if (dicOriginalButtonsTransforms.ContainsKey(text))
 				{
-					transform.localPosition = this.dicOriginalButtonsTransforms[text].position;
-					transform.localRotation = this.dicOriginalButtonsTransforms[text].rotation;
-					transform.localScale = this.dicOriginalButtonsTransforms[text].scale;
+					transform.localPosition = dicOriginalButtonsTransforms[text].position;
+					transform.localRotation = dicOriginalButtonsTransforms[text].rotation;
+					transform.localScale = dicOriginalButtonsTransforms[text].scale;
 				}
 				else
 				{
@@ -29,7 +29,7 @@ public class SliderButton : MonoBehaviour
 					value.position = transform.localPosition;
 					value.rotation = transform.localRotation;
 					value.scale = transform.localScale;
-					this.dicOriginalButtonsTransforms.Add(text, value);
+					dicOriginalButtonsTransforms.Add(text, value);
 				}
 				float num2 = Mathf.Sign(transform.transform.position.x);
 				transform.transform.localRotation *= Quaternion.AngleAxis(num2 * -180f, Vector3.back);

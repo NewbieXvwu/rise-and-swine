@@ -9,24 +9,24 @@ public class AssetTextureLoader : MonoBehaviour
 	{
 		if (Bundle.initialized)
 		{
-			this.InitTextures();
+			InitTextures();
 		}
 		else
 		{
-			Bundle.AssetBundlesLoaded = (Action)Delegate.Combine(Bundle.AssetBundlesLoaded, new Action(this.InitTextures));
+			Bundle.AssetBundlesLoaded = (Action)Delegate.Combine(Bundle.AssetBundlesLoaded, new Action(InitTextures));
 		}
 	}
 
 	private void OnDestroy()
 	{
-		Bundle.AssetBundlesLoaded = (Action)Delegate.Remove(Bundle.AssetBundlesLoaded, new Action(this.InitTextures));
+		Bundle.AssetBundlesLoaded = (Action)Delegate.Remove(Bundle.AssetBundlesLoaded, new Action(InitTextures));
 	}
 
 	private void InitTextures()
 	{
 		GC.Collect();
 		Resources.UnloadUnusedAssets();
-		foreach (MaterialTexturePair materialTexturePair in this.materials)
+		foreach (MaterialTexturePair materialTexturePair in materials)
 		{
 			materialTexturePair.material.mainTexture = materialTexturePair.bundleData.LoadValue<Texture2D>();
 		}

@@ -5,14 +5,14 @@ public class PartLevitation : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		this.part = base.GetComponent<BasePart>();
+		part = base.GetComponent<BasePart>();
 	}
 
 	private void FixedUpdate()
 	{
 		if (base.rigidbody != null)
 		{
-			float d = (!(this.part.enclosedInto == null)) ? this.enclosedForce : this.force;
+			float d = (!(part.enclosedInto == null)) ? enclosedForce : force;
 			base.rigidbody.AddForce(Vector3.up * d, ForceMode.Force);
 		}
 	}

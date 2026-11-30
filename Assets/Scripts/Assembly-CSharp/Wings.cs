@@ -10,7 +10,7 @@ public class Wings : BasePart
 		{
 			return true;
 		}
-		List<BasePart> list = base.contraption.FindNeighbours(this.m_coordX, this.m_coordY);
+		List<BasePart> list = base.contraption.FindNeighbours(m_coordX, m_coordY);
 		int num = 0;
 		foreach (BasePart basePart in list)
 		{
@@ -55,19 +55,19 @@ public class Wings : BasePart
 
 	private void Start()
 	{
-		this.liftCoefficients.AddPoint(-180f, 0f);
-		this.liftCoefficients.AddPoint(-135f, -0.2f);
-		this.liftCoefficients.AddPoint(-90f, 0f);
-		this.liftCoefficients.AddPoint(-45f, -0.2f);
-		this.liftCoefficients.AddPoint(-10f, 0f);
-		this.liftCoefficients.AddPoint(10f, 1.5f);
-		this.liftCoefficients.AddPoint(15f, 1.75f);
-		this.liftCoefficients.AddPoint(19f, 0.8f);
-		this.liftCoefficients.AddPoint(22f, 0.1f);
-		this.liftCoefficients.AddPoint(45f, 0.2f);
-		this.liftCoefficients.AddPoint(90f, 0f);
-		this.liftCoefficients.AddPoint(135f, -0.2f);
-		this.liftCoefficients.AddPoint(180f, 0f);
+		liftCoefficients.AddPoint(-180f, 0f);
+		liftCoefficients.AddPoint(-135f, -0.2f);
+		liftCoefficients.AddPoint(-90f, 0f);
+		liftCoefficients.AddPoint(-45f, -0.2f);
+		liftCoefficients.AddPoint(-10f, 0f);
+		liftCoefficients.AddPoint(10f, 1.5f);
+		liftCoefficients.AddPoint(15f, 1.75f);
+		liftCoefficients.AddPoint(19f, 0.8f);
+		liftCoefficients.AddPoint(22f, 0.1f);
+		liftCoefficients.AddPoint(45f, 0.2f);
+		liftCoefficients.AddPoint(90f, 0f);
+		liftCoefficients.AddPoint(135f, -0.2f);
+		liftCoefficients.AddPoint(180f, 0f);
 	}
 
 	public override void EnsureRigidbody()
@@ -77,7 +77,7 @@ public class Wings : BasePart
 			base.rigidbody = base.gameObject.AddComponent<Rigidbody>();
 		}
 		base.rigidbody.constraints = (RigidbodyConstraints)56;
-		base.rigidbody.mass = this.m_mass;
+		base.rigidbody.mass = m_mass;
 		base.rigidbody.linearDamping = 1f;
 		base.rigidbody.angularDamping = 0.2f;
 		base.rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
@@ -95,9 +95,9 @@ public class Wings : BasePart
 		float num = (!base.IsFlipped()) ? 1f : -1f;
 		float num2 = num * Mathf.Sign(Vector3.Cross(vector, right).z);
 		float x = num2 * Vector3.Angle(vector, right);
-		float num3 = this.liftCoefficients.Get(x);
+		float num3 = liftCoefficients.Get(x);
 		Vector3 a = Vector3.Cross(base.transform.forward, vector.normalized);
-		Vector3 vector2 = this.liftConstant * vector.sqrMagnitude * num3 * a;
+		Vector3 vector2 = liftConstant * vector.sqrMagnitude * num3 * a;
 		vector2 = Vector3.ClampMagnitude(vector2, 100f);
 		base.rigidbody.AddForce(vector2, ForceMode.Force);
 	}

@@ -7,23 +7,23 @@ public class SpriteFont : MonoBehaviour
 {
 	public SpriteSymbol GetSymbol(char c)
 	{
-		return this.m_charToSpriteSymbol[c];
+		return m_charToSpriteSymbol[c];
 	}
 
 	public void Initialize(RuntimeSpriteDatabase db)
 	{
-		this.m_charToSpriteSymbol.Clear();
-		int count = this.m_symbols.Count;
+		m_charToSpriteSymbol.Clear();
+		int count = m_symbols.Count;
 		for (int i = 0; i < count; i++)
 		{
-			if (this.m_symbols[i].spriteId != string.Empty)
+			if (m_symbols[i].spriteId != string.Empty)
 			{
-				SpriteData spriteData = db.Find(this.m_symbols[i].spriteId);
-				this.m_symbols[i].spriteData = spriteData;
+				SpriteData spriteData = db.Find(m_symbols[i].spriteId);
+				m_symbols[i].spriteData = spriteData;
 				if (spriteData == null)
 				{
 				}
-				this.m_charToSpriteSymbol.Add(this.m_symbols[i].symbol[0], this.m_symbols[i]);
+				m_charToSpriteSymbol.Add(m_symbols[i].symbol[0], m_symbols[i]);
 				Rect uv = spriteData.uv;
 				Vector2[] array = new Vector2[4];
 				array[0].x = uv.x;
@@ -34,7 +34,7 @@ public class SpriteFont : MonoBehaviour
 				array[2].y = uv.y + uv.height;
 				array[3].x = uv.x + uv.width;
 				array[3].y = uv.y;
-				this.m_symbols[i].uv = array;
+				m_symbols[i].uv = array;
 			}
 		}
 	}

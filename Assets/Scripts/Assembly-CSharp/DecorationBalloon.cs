@@ -6,12 +6,12 @@ public class DecorationBalloon : WPFMonoBehaviour
 {
 	private void Start()
 	{
-		this.m_rope = base.gameObject.AddComponent<RopeVisualization>();
-		this.m_rope.m_stringMaterial = this.m_stringMaterial;
-		this.m_rope.m_pos1Anchor = Vector3.down * 0.5f + 1.1f * Vector3.forward;
-		if (this.m_anchor == null)
+		m_rope = base.gameObject.AddComponent<RopeVisualization>();
+		m_rope.m_stringMaterial = m_stringMaterial;
+		m_rope.m_pos1Anchor = Vector3.down * 0.5f + 1.1f * Vector3.forward;
+		if (m_anchor == null)
 		{
-			this.m_anchor = new GameObject("Anchor")
+			m_anchor = new GameObject("Anchor")
 			{
 				transform =
 				{
@@ -20,10 +20,10 @@ public class DecorationBalloon : WPFMonoBehaviour
 				}
 			}.transform;
 		}
-		this.m_rope.m_pos2Transform = this.m_anchor;
-		Vector3 pos2Anchor = this.m_anchor.transform.InverseTransformPoint(base.transform.position);
+		m_rope.m_pos2Transform = m_anchor;
+		Vector3 pos2Anchor = m_anchor.transform.InverseTransformPoint(base.transform.position);
 		pos2Anchor.y = 0f;
-		this.m_rope.m_pos2Anchor = pos2Anchor;
+		m_rope.m_pos2Anchor = pos2Anchor;
 	}
 
 	private void Update()
@@ -52,7 +52,7 @@ public class DecorationBalloon : WPFMonoBehaviour
 		RaycastHit raycastHit;
 		if (GamePhysics.Raycast(ray, out raycastHit, 3.40282347E+38f, layerMask) && raycastHit.transform == base.transform)
 		{
-			this.Pop();
+			Pop();
 		}
 	}
 

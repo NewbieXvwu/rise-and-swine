@@ -6,18 +6,18 @@ public class InGameTutorialMenu : WPFMonoBehaviour
 	{
 		if (WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode)
 		{
-			this.m_tutorialBook = UnityEngine.Object.Instantiate<GameObject>(this.m_cakeRaceTutorialBookPrefab);
+			m_tutorialBook = UnityEngine.Object.Instantiate<GameObject>(m_cakeRaceTutorialBookPrefab);
 		}
 		else
 		{
-			this.m_tutorialBook = UnityEngine.Object.Instantiate<GameObject>(this.m_tutorialBookPrefab);
+			m_tutorialBook = UnityEngine.Object.Instantiate<GameObject>(m_tutorialBookPrefab);
 		}
-		this.m_tutorialBook.transform.parent = base.transform;
+		m_tutorialBook.transform.parent = base.transform;
 	}
 
 	private void OnDisable()
 	{
-		UnityEngine.Object.Destroy(this.m_tutorialBook);
+		UnityEngine.Object.Destroy(m_tutorialBook);
 		if (WPFMonoBehaviour.levelManager.m_showPowerupTutorial)
 		{
 			WPFMonoBehaviour.levelManager.m_showPowerupTutorial = false;

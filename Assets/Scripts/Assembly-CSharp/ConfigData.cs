@@ -6,19 +6,19 @@ public class ConfigData
 	public ConfigData(string configId)
 	{
 		this.configId = configId;
-		this.keys = new List<string>();
-		this.values = new List<string>();
+		keys = new List<string>();
+		values = new List<string>();
 	}
 
 	public ConfigData(string configId, Dictionary<string, object> data)
 	{
 		this.configId = configId;
-		this.keys = new List<string>();
-		this.values = new List<string>();
+		keys = new List<string>();
+		values = new List<string>();
 		foreach (KeyValuePair<string, object> pair in data)
 		{
-			this.keys.Add(pair.Key);
-			this.values.Add((string)pair.Value);
+			keys.Add(pair.Key);
+			values.Add((string)pair.Value);
 		}
 	}
 
@@ -26,11 +26,11 @@ public class ConfigData
 	{
 		get
 		{
-			return this.configId;
+			return configId;
 		}
 		set
 		{
-			this.configId = value;
+			configId = value;
 		}
 	}
 
@@ -38,7 +38,7 @@ public class ConfigData
 	{
 		get
 		{
-			return this.keys.Count;
+			return keys.Count;
 		}
 	}
 
@@ -46,7 +46,7 @@ public class ConfigData
 	{
 		get
 		{
-			return this.keys.ToArray();
+			return keys.ToArray();
 		}
 	}
 
@@ -54,7 +54,7 @@ public class ConfigData
 	{
 		get
 		{
-			return this.values.ToArray();
+			return values.ToArray();
 		}
 	}
 
@@ -62,17 +62,17 @@ public class ConfigData
 	{
 		get
 		{
-			if (this.keys.Contains(key))
+			if (keys.Contains(key))
 			{
-				return this.values[this.keys.IndexOf(key)];
+				return values[keys.IndexOf(key)];
 			}
 			throw new KeyNotFoundException("Key not found");
 		}
 		set
 		{
-			if (this.keys.Contains(key))
+			if (keys.Contains(key))
 			{
-				this.values[this.keys.IndexOf(key)] = value;
+				values[keys.IndexOf(key)] = value;
 				return;
 			}
 			throw new KeyNotFoundException("Key not found");
@@ -81,44 +81,44 @@ public class ConfigData
 
 	public bool HasKey(string key)
 	{
-		return this.keys != null && this.keys.Contains(key);
+		return keys != null && keys.Contains(key);
 	}
 
 	public void AddValue(string key, string value)
 	{
-		if (this.keys.Contains(key))
+		if (keys.Contains(key))
 		{
 			throw new ArgumentException("Key already exists");
 		}
-		this.keys.Add(key);
-		this.values.Add(value);
+		keys.Add(key);
+		values.Add(value);
 	}
 
 	public void RemoveValue(string key)
 	{
-		if (!this.keys.Contains(key))
+		if (!keys.Contains(key))
 		{
 			throw new KeyNotFoundException("Key not found");
 		}
-		int index = this.keys.IndexOf(key);
-		this.keys.RemoveAt(index);
-		this.values.RemoveAt(index);
+		int index = keys.IndexOf(key);
+		keys.RemoveAt(index);
+		values.RemoveAt(index);
 	}
 
 	public void ReplaceKey(string oldKey, string newKey)
 	{
-		if (this.keys.Contains(oldKey))
+		if (keys.Contains(oldKey))
 		{
-			this.keys[this.keys.IndexOf(oldKey)] = newKey;
+			keys[keys.IndexOf(oldKey)] = newKey;
 		}
 	}
 
 	public Dictionary<string, string> ToDictionary()
 	{
-		Dictionary<string, string> dictionary = new Dictionary<string, string>(this.keys.Count);
-		for (int i = 0; i < this.keys.Count; i++)
+		Dictionary<string, string> dictionary = new Dictionary<string, string>(keys.Count);
+		for (int i = 0; i < keys.Count; i++)
 		{
-			dictionary.Add(this.keys[i], this.values[i]);
+			dictionary.Add(keys[i], values[i]);
 		}
 		return dictionary;
 	}

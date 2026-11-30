@@ -19,90 +19,90 @@ public class TNT : BasePart
 		Transform transform4 = base.transform.Find("BottomAttachment");
 		if (transform)
 		{
-			this.m_leftAttachment = transform.gameObject;
-			this.m_leftAttachment.SetActive(false);
+			m_leftAttachment = transform.gameObject;
+			m_leftAttachment.SetActive(false);
 		}
 		if (transform2)
 		{
-			this.m_rightAttachment = transform2.gameObject;
-			this.m_rightAttachment.SetActive(false);
+			m_rightAttachment = transform2.gameObject;
+			m_rightAttachment.SetActive(false);
 		}
 		if (transform3)
 		{
-			this.m_topAttachment = transform3.gameObject;
-			this.m_topAttachment.SetActive(false);
+			m_topAttachment = transform3.gameObject;
+			m_topAttachment.SetActive(false);
 		}
 		if (transform4)
 		{
-			this.m_bottomAttachment = transform4.gameObject;
-			this.m_bottomAttachment.SetActive(false);
+			m_bottomAttachment = transform4.gameObject;
+			m_bottomAttachment.SetActive(false);
 		}
 	}
 
 	public override void Initialize()
 	{
-		base.contraption.ChangeOneShotPartAmount(this.m_partType, this.EffectDirection(), 1);
+		base.contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), 1);
 	}
 
 	public override void OnCollisionEnter(Collision c)
 	{
 		base.OnCollisionEnter(c);
 		float magnitude = c.relativeVelocity.magnitude;
-		if (magnitude > this.m_triggerSpeed)
+		if (magnitude > m_triggerSpeed)
 		{
-			this.Explode();
+			Explode();
 		}
 	}
 
 	public override void ChangeVisualConnections()
 	{
-		bool active = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Up, this.m_gridRotation));
-		bool active2 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Down, this.m_gridRotation));
-		bool active3 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Left, this.m_gridRotation));
-		bool active4 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Right, this.m_gridRotation));
-		if (this.m_leftAttachment)
+		bool active = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Up, m_gridRotation));
+		bool active2 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Down, m_gridRotation));
+		bool active3 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Left, m_gridRotation));
+		bool active4 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Right, m_gridRotation));
+		if (m_leftAttachment)
 		{
-			this.m_leftAttachment.SetActive(active3);
+			m_leftAttachment.SetActive(active3);
 		}
-		if (this.m_rightAttachment)
+		if (m_rightAttachment)
 		{
-			this.m_rightAttachment.SetActive(active4);
+			m_rightAttachment.SetActive(active4);
 		}
-		if (this.m_topAttachment)
+		if (m_topAttachment)
 		{
-			this.m_topAttachment.SetActive(active);
+			m_topAttachment.SetActive(active);
 		}
-		if (this.m_bottomAttachment)
+		if (m_bottomAttachment)
 		{
-			this.m_bottomAttachment.SetActive(active2);
+			m_bottomAttachment.SetActive(active2);
 		}
 	}
 
 	private void OnDrawGizmos()
 	{
 		Gizmos.color = Color.yellow;
-		Gizmos.DrawWireSphere(base.transform.position, this.m_explosionRadius);
+		Gizmos.DrawWireSphere(base.transform.position, m_explosionRadius);
 	}
 
 	protected override void OnTouch()
 	{
-		this.Explode();
+		Explode();
 	}
 
 	public virtual void Explode()
 	{
-		if (!this.m_triggered)
+		if (!m_triggered)
 		{
-			this.m_triggered = true;
-			base.contraption.ChangeOneShotPartAmount(this.m_partType, this.EffectDirection(), -1);
-			Collider[] array = GamePhysics.OverlapSphere(base.transform.position, this.m_explosionRadius);
+			m_triggered = true;
+			base.contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), -1);
+			Collider[] array = GamePhysics.OverlapSphere(base.transform.position, m_explosionRadius);
 			foreach (Collider collider in array)
 			{
-				GameObject gameObject = this.FindParentWithRigidBody(collider.gameObject);
+				GameObject gameObject = FindParentWithRigidBody(collider.gameObject);
 				if (gameObject != null)
 				{
-					int num = this.CountChildColliders(gameObject, 0);
-					this.AddExplosionForce(gameObject, 1f / (float)num);
+					int num = CountChildColliders(gameObject, 0);
+					AddExplosionForce(gameObject, 1f / (float)num);
 				}
 				TNT component = collider.GetComponent<TNT>();
 				if (component && !(component is AlienTNT))
@@ -111,10 +111,10 @@ public class TNT : BasePart
 				}
 			}
 			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, base.transform.position);
-			WPFMonoBehaviour.effectManager.CreateParticles(this.smokeCloud, base.transform.position - Vector3.forward * 5f, true);
-			if (this.extraEffect)
+			WPFMonoBehaviour.effectManager.CreateParticles(smokeCloud, base.transform.position - Vector3.forward * 5f, true);
+			if (extraEffect)
 			{
-				WPFMonoBehaviour.effectManager.CreateParticles(this.extraEffect, base.transform.position - Vector3.forward * 4f, true);
+				WPFMonoBehaviour.effectManager.CreateParticles(extraEffect, base.transform.position - Vector3.forward * 4f, true);
 			}
 			base.contraption.RemovePart(this);
 			List<Joint> list = base.contraption.FindPartFixedJoints(this);
@@ -131,7 +131,7 @@ public class TNT : BasePart
 				}
 				base.HandleJointBreak(float.MaxValue, true);
 			}
-			base.StartCoroutine(this.ShineLight());
+			base.StartCoroutine(ShineLight());
 		}
 	}
 
@@ -143,7 +143,7 @@ public class TNT : BasePart
 		}
 		for (int i = 0; i < obj.transform.childCount; i++)
 		{
-			count = this.CountChildColliders(obj.transform.GetChild(i).gameObject, count);
+			count = CountChildColliders(obj.transform.GetChild(i).gameObject, count);
 		}
 		return count;
 	}
@@ -156,7 +156,7 @@ public class TNT : BasePart
 		}
 		if (obj.transform.parent)
 		{
-			return this.FindParentWithRigidBody(obj.transform.parent.gameObject);
+			return FindParentWithRigidBody(obj.transform.parent.gameObject);
 		}
 		return null;
 	}
@@ -165,7 +165,7 @@ public class TNT : BasePart
 	{
 		Vector3 vector = target.transform.position - base.transform.position;
 		float f = Mathf.Max(vector.magnitude, 1f);
-		float num = forceFactor * this.m_explosionImpulse / Mathf.Pow(f, 1.5f);
+		float num = forceFactor * m_explosionImpulse / Mathf.Pow(f, 1.5f);
 		Rigidbody component = target.GetComponent<Rigidbody>();
 		if (component.mass < 0.1f)
 		{

@@ -14,7 +14,7 @@ namespace CakeRace
 			this.playerLevel = playerLevel;
 			this.kingsFavoriteUsed = kingsFavoriteUsed;
 			this.collectTimes = collectTimes;
-			this.IsValid = true;
+			IsValid = true;
 		}
 
 		public CakeRaceReplay(string jsonString)
@@ -28,7 +28,7 @@ namespace CakeRace
 					object value;
 					if (data.TryGetValue("uniqueIdentifier", out value))
 					{
-						this.uniqueIdentifier = (string)value;
+						uniqueIdentifier = (string)value;
 					}
 					else
 					{
@@ -36,7 +36,7 @@ namespace CakeRace
 					}
 					if (data.TryGetValue("playerName", out value))
 					{
-						this.playerName = (string)value;
+						playerName = (string)value;
 					}
 					else
 					{
@@ -47,7 +47,7 @@ namespace CakeRace
 						int num;
 						if (int.TryParse((string)value, out num))
 						{
-							this.playerLevel = num;
+							playerLevel = num;
 						}
 					}
 					else
@@ -57,9 +57,9 @@ namespace CakeRace
 					int num2;
 					if (data.TryGetValue("kingsFavorite", out value) && int.TryParse((string)value, out num2))
 					{
-						this.kingsFavoriteUsed = (num2 != 0);
+						kingsFavoriteUsed = (num2 != 0);
 					}
-					this.collectTimes = new Dictionary<int, int>();
+					collectTimes = new Dictionary<int, int>();
 					if (data.TryGetValue("collectTimes", out value) && value is Dictionary<string, object>)
 					{
 						foreach (KeyValuePair<string, object> pair in (Dictionary<string, object>)value)
@@ -68,7 +68,7 @@ namespace CakeRace
 							int collectTime;
 							if (int.TryParse(pair.Key, out key) && int.TryParse((string)pair.Value, out collectTime))
 							{
-								this.collectTimes.Add(key, collectTime);
+								collectTimes.Add(key, collectTime);
 							}
 						}
 					}
@@ -81,11 +81,11 @@ namespace CakeRace
 				{
 					flag = true;
 				}
-				this.IsValid = !flag;
+				IsValid = !flag;
 			}
 			catch
 			{
-				this.IsValid = false;
+				IsValid = false;
 			}
 		}
 
@@ -93,7 +93,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.uniqueIdentifier;
+				return uniqueIdentifier;
 			}
 		}
 
@@ -101,7 +101,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.playerName;
+				return playerName;
 			}
 		}
 
@@ -109,7 +109,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.playerLevel;
+				return playerLevel;
 			}
 		}
 
@@ -117,7 +117,7 @@ namespace CakeRace
 		{
 			get
 			{
-				return this.kingsFavoriteUsed;
+				return kingsFavoriteUsed;
 			}
 		}
 
@@ -132,7 +132,7 @@ namespace CakeRace
 			get
 			{
 				int count = 0;
-				foreach (KeyValuePair<int, int> value in this.collectTimes)
+				foreach (KeyValuePair<int, int> value in collectTimes)
 				{
 					if (value.Key >= 0)
 					{
@@ -145,17 +145,17 @@ namespace CakeRace
 
 		public void SetPlayerLevel(int level)
 		{
-			this.playerLevel = level;
+			playerLevel = level;
 		}
 
 		public string GetPlayerName()
 		{
 			string result = "guest";
-			if (!string.IsNullOrEmpty(this.playerName))
+			if (!string.IsNullOrEmpty(playerName))
 			{
-				if (this.playerName.Contains("|"))
+				if (playerName.Contains("|"))
 				{
-					string[] array = this.PlayerName.Split(new char[]
+					string[] array = PlayerName.Split(new char[]
 					{
 						'|'
 					});
@@ -163,7 +163,7 @@ namespace CakeRace
 				}
 				else
 				{
-					result = this.playerName;
+					result = playerName;
 				}
 			}
 			return result;
@@ -171,25 +171,25 @@ namespace CakeRace
 
 		public int GetCollectedCakeCount()
 		{
-			if (this.collectTimes != null)
+			if (collectTimes != null)
 			{
-				return this.collectTimes.Count;
+				return collectTimes.Count;
 			}
 			return 0;
 		}
 
 		public int GetCakeCollectTime(int index)
 		{
-			if (this.collectTimes.ContainsKey(index))
+			if (collectTimes.ContainsKey(index))
 			{
-				return this.collectTimes[index];
+				return collectTimes[index];
 			}
 			return -1;
 		}
 
 		public Dictionary<int, int> GetAllCakeCollectedTimes()
 		{
-			return this.collectTimes;
+			return collectTimes;
 		}
 
 		public void SetPlayerName(string playerName)
@@ -199,28 +199,28 @@ namespace CakeRace
 
 		public void SetLocallyGenerated()
 		{
-			this.IsLocallyGenerated = true;
+			IsLocallyGenerated = true;
 		}
 
 		public void SetCollectedCake(int cakeIndex, int collectTime)
 		{
-			if (this.collectTimes == null)
+			if (collectTimes == null)
 			{
-				this.collectTimes = new Dictionary<int, int>();
+				collectTimes = new Dictionary<int, int>();
 			}
-			if (this.collectTimes.ContainsKey(cakeIndex))
+			if (collectTimes.ContainsKey(cakeIndex))
 			{
-				this.collectTimes[cakeIndex] = collectTime;
+				collectTimes[cakeIndex] = collectTime;
 			}
 			else
 			{
-				this.collectTimes.Add(cakeIndex, collectTime);
+				collectTimes.Add(cakeIndex, collectTime);
 			}
 		}
 
 		public void SetKingsFavoritePartUsed(bool newState = true)
 		{
-			this.kingsFavoriteUsed = newState;
+			kingsFavoriteUsed = newState;
 		}
 
 		public static int TotalScore(CakeRaceReplay replay)
@@ -246,16 +246,16 @@ namespace CakeRace
 
 		public string TrimmedString()
 		{
-			int count = this.collectTimes.Count;
+			int count = collectTimes.Count;
 			int num = 0;
 			StringBuilder stringBuilder = new StringBuilder();
 			stringBuilder.Append("{");
-			stringBuilder.Append("\"uniqueIdentifier\":\"" + this.uniqueIdentifier + "\",");
-			stringBuilder.Append("\"playerName\":\"" + this.playerName + "\",");
-			stringBuilder.Append("\"playerLevel\":\"" + this.playerLevel.ToString() + "\",");
-			stringBuilder.Append("\"kingsFavorite\":\"" + ((!this.kingsFavoriteUsed) ? "0" : "1") + "\",");
+			stringBuilder.Append("\"uniqueIdentifier\":\"" + uniqueIdentifier + "\",");
+			stringBuilder.Append("\"playerName\":\"" + playerName + "\",");
+			stringBuilder.Append("\"playerLevel\":\"" + playerLevel.ToString() + "\",");
+			stringBuilder.Append("\"kingsFavorite\":\"" + ((!kingsFavoriteUsed) ? "0" : "1") + "\",");
 			stringBuilder.Append("\"collectTimes\":{");
-			foreach (KeyValuePair<int, int> keyValuePair in this.collectTimes)
+			foreach (KeyValuePair<int, int> keyValuePair in collectTimes)
 			{
 				stringBuilder.Append(string.Concat(new string[]
 				{
@@ -277,16 +277,16 @@ namespace CakeRace
 
 		public override string ToString()
 		{
-			int num = (this.collectTimes != null) ? this.collectTimes.Count : 0;
+			int num = (collectTimes != null) ? collectTimes.Count : 0;
 			int num2 = 0;
 			StringBuilder stringBuilder = new StringBuilder();
 			stringBuilder.AppendLine("{");
-			stringBuilder.AppendLine("    \"uniqueIdentifier\":\"" + this.uniqueIdentifier + "\",");
-			stringBuilder.AppendLine("    \"playerName\":\"" + this.playerName + "\",");
-			stringBuilder.AppendLine("    \"playerLevel\":\"" + this.playerLevel.ToString() + "\",");
-			stringBuilder.AppendLine("    \"kingsFavorite\":\"" + ((!this.kingsFavoriteUsed) ? "0" : "1") + "\",");
+			stringBuilder.AppendLine("    \"uniqueIdentifier\":\"" + uniqueIdentifier + "\",");
+			stringBuilder.AppendLine("    \"playerName\":\"" + playerName + "\",");
+			stringBuilder.AppendLine("    \"playerLevel\":\"" + playerLevel.ToString() + "\",");
+			stringBuilder.AppendLine("    \"kingsFavorite\":\"" + ((!kingsFavoriteUsed) ? "0" : "1") + "\",");
 			stringBuilder.AppendLine("    \"collectTimes\": {");
-			foreach (KeyValuePair<int, int> keyValuePair in this.collectTimes)
+			foreach (KeyValuePair<int, int> keyValuePair in collectTimes)
 			{
 				stringBuilder.Append(string.Concat(new string[]
 				{

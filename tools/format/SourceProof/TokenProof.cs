@@ -1,6 +1,7 @@
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
 namespace SourceProof;
@@ -18,19 +19,22 @@ namespace SourceProof;
 //   except for horizontal whitespace at the start and end of each line, so
 //   whitespace inside them (`# region` or `name = "x"`) counts.
 //
+// --allow-this-qualifier also lets the head drop `this.` in front of a member
+// access (the IDE0003 pass); nothing else may change.
+//
 // Files are parsed with the defines the formatter used: those of the response
 // file (--rsp) that compiles them, or --define. Code that is active for the
 // formatter but parsed as inactive here would be reported as changed.
 internal static class TokenProof
 {
-	private readonly record struct Item(string Kind, string Text, int Line);
+	private readonly record struct Item(string Kind, string Text, int Line, TextSpan Span);
 
 	public sealed class Stats
 	{
-		public int Files, Changed, Tokens, Directives, DisabledRegions, Comments;
+		public int Files, Changed, Tokens, Directives, DisabledRegions, Comments, RemovedQualifiers;
 	}
 
-	public static int Run(string baseRoot, string headRoot, List<string> files, string[] symbols, List<string> rsps)
+	public static int Run(string baseRoot, string headRoot, List<string> files, string[] symbols, List<string> rsps, bool allowThisQualifier)
 	{
 		var fallback = Options(symbols);
 		var byFile = new Dictionary<string, CSharpParseOptions>();
@@ -57,17 +61,20 @@ internal static class TokenProof
 				options = fallback;
 				fallbacks++;
 			}
-			var problem = Compare(before, after, options, stats);
+			var problem = Compare(before, after, options, stats, allowThisQualifier);
 			if (problem != null)
 			{
 				failures++;
 				Console.WriteLine($"{file}: {problem}");
 			}
 		}
-		Console.WriteLine($"{stats.Files} files, {stats.Changed} changed, {failures} with a difference other than whitespace.");
+		var allowed = allowThisQualifier ? "whitespace and dropped `this.`" : "whitespace";
+		Console.WriteLine($"{stats.Files} files, {stats.Changed} changed, {failures} with a difference other than {allowed}.");
 		Console.WriteLine($"Changed files: {stats.Tokens} tokens, {stats.Directives} directives, "
 			+ $"{stats.DisabledRegions} inactive regions, {stats.Comments} comments compared"
 			+ (rsps.Count > 0 ? $"; {fallbacks} changed files in no response file used --define." : "."));
+		if (allowThisQualifier)
+			Console.WriteLine($"Removed `this.` qualifiers: {stats.RemovedQualifiers}.");
 		return failures == 0 ? 0 : 1;
 	}
 
@@ -92,10 +99,26 @@ internal static class TokenProof
 	}
 
 	// Null when the two versions differ only as allowed, else the first difference.
-	public static string? Compare(byte[] before, byte[] after, CSharpParseOptions options, Stats stats) =>
-		CompareBytes(before, after)
-		?? CompareLines(Decode(before), Decode(after))
-		?? CompareTokens(Decode(before), Decode(after), options, stats);
+	// With allowThisQualifier, the head may also drop `this.` in front of a
+	// member access; the line check then runs on the base without those tokens.
+	public static string? Compare(byte[] before, byte[] after, CSharpParseOptions options, Stats stats, bool allowThisQualifier = false)
+	{
+		var problem = CompareBytes(before, after);
+		if (problem != null)
+			return problem;
+		var (a, b) = (Decode(before), Decode(after));
+		if (!allowThisQualifier)
+			return CompareLines(a, b) ?? CompareTokens(a, b, options, stats, null);
+		var removed = new List<TextSpan>();
+		problem = CompareTokens(a, b, options, stats, removed);
+		if (problem != null)
+			return problem;
+		stats.RemovedQualifiers += removed.Count / 2;
+		var builder = new StringBuilder(a);
+		foreach (var span in removed.OrderByDescending(s => s.Start))
+			builder.Remove(span.Start, span.Length);
+		return CompareLines(builder.ToString(), b);
+	}
 
 	private static string Decode(byte[] bytes)
 	{
@@ -165,19 +188,50 @@ internal static class TokenProof
 		return builder.ToString();
 	}
 
-	private static string? CompareTokens(string before, string after, CSharpParseOptions options, Stats stats)
+	// `removed` is null when nothing may be removed; otherwise it collects the
+	// spans of the `this` and `.` tokens the head dropped.
+	private static string? CompareTokens(string before, string after, CSharpParseOptions options, Stats stats, List<TextSpan>? removed)
 	{
 		var a = Items(before, options, stats);
 		var b = Items(after, options, null);
-		var count = Math.Min(a.Count, b.Count);
-		for (var i = 0; i < count; i++)
+		var i = 0;
+		var j = 0;
+		while (i < a.Count && j < b.Count)
 		{
-			if (a[i].Kind != b[i].Kind || a[i].Text != b[i].Text)
-				return $"line {a[i].Line}: {a[i].Kind} {Show(a[i].Text)} became {b[i].Kind} {Show(b[i].Text)} (line {b[i].Line})";
+			if (a[i].Kind == b[j].Kind && a[i].Text == b[j].Text)
+			{
+				i++;
+				j++;
+			}
+			else if (removed != null && a[i].Kind == ThisQualifier && i + 1 < a.Count && a[i + 1].Kind == ThisQualifierDot)
+			{
+				removed.Add(a[i].Span);
+				removed.Add(a[i + 1].Span);
+				i += 2;
+			}
+			else
+			{
+				return $"line {a[i].Line}: {a[i].Kind} {Show(a[i].Text)} became {b[j].Kind} {Show(b[j].Text)} (line {b[j].Line})";
+			}
 		}
-		if (a.Count != b.Count)
+		if (i != a.Count || j != b.Count)
 			return $"token count changed from {a.Count} to {b.Count}";
 		return null;
+	}
+
+	// `this` and the `.` after it, where `this.` qualifies a member access.
+	private const string ThisQualifier = "ThisQualifier";
+	private const string ThisQualifierDot = "ThisQualifierDot";
+
+	private static string TokenKind(SyntaxToken token)
+	{
+		if (token.IsKind(SyntaxKind.ThisKeyword) && token.Parent is ThisExpressionSyntax { Parent: MemberAccessExpressionSyntax access } expression
+			&& access.Expression == expression && access.IsKind(SyntaxKind.SimpleMemberAccessExpression))
+			return ThisQualifier;
+		if (token.IsKind(SyntaxKind.DotToken) && token.Parent is MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } dotted
+			&& dotted.OperatorToken == token)
+			return ThisQualifierDot;
+		return token.Kind().ToString();
 	}
 
 	private static string Show(string text) =>
@@ -193,7 +247,7 @@ internal static class TokenProof
 				AddTrivia(trivia, items, stats);
 			if (stats != null)
 				stats.Tokens++;
-			items.Add(new Item(token.Kind().ToString(), token.Text, Line(token.GetLocation())));
+			items.Add(new Item(TokenKind(token), token.Text, Line(token.GetLocation()), token.Span));
 			foreach (var trivia in token.TrailingTrivia)
 				AddTrivia(trivia, items, stats);
 		}
@@ -221,7 +275,7 @@ internal static class TokenProof
 		// comments, may only be re-indented or lose trailing whitespace.
 		if (kind != SyntaxKind.DisabledTextTrivia)
 			text = TrimLines(text);
-		items.Add(new Item(kind.ToString(), text, Line(trivia.GetLocation())));
+		items.Add(new Item(kind.ToString(), text, Line(trivia.GetLocation()), trivia.Span));
 	}
 
 	private static string TrimLines(string text)

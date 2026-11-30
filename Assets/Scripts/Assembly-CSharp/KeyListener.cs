@@ -20,24 +20,24 @@ public class KeyListener : Singleton<KeyListener>
 	public void GrabFocus(object obj)
 	{
 		KeyListener.focusCount++;
-		this.m_focusQueue.Add(obj);
+		m_focusQueue.Add(obj);
 	}
 
 	public void ReleaseFocus(object obj)
 	{
 		KeyListener.focusCount--;
-		this.m_focusQueue.Remove(obj);
+		m_focusQueue.Remove(obj);
 	}
 
 	private bool HasFocus(object obj)
 	{
-		return this.m_focusQueue[this.m_focusQueue.Count - 1] == obj;
+		return m_focusQueue[m_focusQueue.Count - 1] == obj;
 	}
 
 	private void InvokeDelegates<T>(Action<T> multicastDelegate, T arg)
 	{
 		Delegate[] invocationList = multicastDelegate.GetInvocationList();
-		if (this.m_focusQueue.Count == 0)
+		if (m_focusQueue.Count == 0)
 		{
 			foreach (Delegate @delegate in invocationList)
 			{
@@ -48,7 +48,7 @@ public class KeyListener : Singleton<KeyListener>
 		{
 			foreach (Delegate delegate2 in invocationList)
 			{
-				if (this.HasFocus(delegate2.Target))
+				if (HasFocus(delegate2.Target))
 				{
 					((Action<T>)delegate2)(arg);
 					break;
@@ -68,9 +68,9 @@ public class KeyListener : Singleton<KeyListener>
 		var keyboard = Keyboard.current;
 		if (keyboard != null && (KeyListener.keyPressed != null || KeyListener.keyReleased != null || KeyListener.keyHold != null))
 		{
-			for (int i = 0; i < this.m_hotkeys.Count; i++)
+			for (int i = 0; i < m_hotkeys.Count; i++)
 			{
-				KeyCode keyCode = this.m_hotkeys[i];
+				KeyCode keyCode = m_hotkeys[i];
 				Key key = ToInputSystemKey(keyCode);
 				if (key == Key.None)
 				{
@@ -79,15 +79,15 @@ public class KeyListener : Singleton<KeyListener>
 				var control = keyboard[key];
 				if (control.wasReleasedThisFrame && KeyListener.keyReleased != null)
 				{
-					this.InvokeDelegates(KeyListener.keyReleased, keyCode);
+					InvokeDelegates(KeyListener.keyReleased, keyCode);
 				}
 				if (control.wasPressedThisFrame && KeyListener.keyPressed != null)
 				{
-					this.InvokeDelegates(KeyListener.keyPressed, keyCode);
+					InvokeDelegates(KeyListener.keyPressed, keyCode);
 				}
 				if (control.isPressed && KeyListener.keyHold != null)
 				{
-					this.InvokeDelegates(KeyListener.keyHold, keyCode);
+					InvokeDelegates(KeyListener.keyHold, keyCode);
 				}
 			}
 		}
@@ -96,7 +96,7 @@ public class KeyListener : Singleton<KeyListener>
 			float axisRaw = InputManager.MouseWheelAxis;
 			if (axisRaw != 0f)
 			{
-				this.InvokeDelegates(KeyListener.mouseWheel, axisRaw);
+				InvokeDelegates(KeyListener.mouseWheel, axisRaw);
 			}
 		}
 		if (KeyListener.mouseScroll != null)
@@ -104,7 +104,7 @@ public class KeyListener : Singleton<KeyListener>
 			Vector2 scrollDelta = TrackpadInput.ScrollDelta;
 			if (scrollDelta != Vector2.zero)
 			{
-				this.InvokeDelegates(KeyListener.mouseScroll, scrollDelta);
+				InvokeDelegates(KeyListener.mouseScroll, scrollDelta);
 			}
 		}
 	}

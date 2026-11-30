@@ -245,9 +245,9 @@ public static class GraphicsOptions
 	{
 		public Option(string key, T defaultValue)
 		{
-			this.m_key = key;
-			this.m_default = defaultValue;
-			this.m_value = defaultValue;
+			m_key = key;
+			m_default = defaultValue;
+			m_value = defaultValue;
 		}
 
 		public T Value
@@ -255,17 +255,17 @@ public static class GraphicsOptions
 			get
 			{
 				GraphicsOptions.EnsureLoaded();
-				return this.m_value;
+				return m_value;
 			}
 			set
 			{
 				GraphicsOptions.EnsureLoaded();
-				if (this.m_value.Equals(value))
+				if (m_value.Equals(value))
 				{
 					return;
 				}
-				this.m_value = value;
-				this.m_dirty = true;
+				m_value = value;
+				m_dirty = true;
 				GraphicsOptions.s_dirty = true;
 				GraphicsOptions.s_lastChangeTime = Time.unscaledTime;
 				GraphicsOptions.RaiseChanged();
@@ -277,43 +277,43 @@ public static class GraphicsOptions
 			object obj;
 			if (typeof(T) == typeof(bool))
 			{
-				obj = UserSettings.GetBool(this.m_key, (bool)(object)this.m_default);
+				obj = UserSettings.GetBool(m_key, (bool)(object)m_default);
 			}
 			else if (typeof(T) == typeof(int))
 			{
-				obj = UserSettings.GetInt(this.m_key, (int)(object)this.m_default);
+				obj = UserSettings.GetInt(m_key, (int)(object)m_default);
 			}
 			else
 			{
-				obj = UserSettings.GetFloat(this.m_key, (float)(object)this.m_default);
+				obj = UserSettings.GetFloat(m_key, (float)(object)m_default);
 			}
-			this.m_value = (T)obj;
+			m_value = (T)obj;
 		}
 
 		public void Reset()
 		{
-			this.Value = this.m_default;
+			Value = m_default;
 		}
 
 		public void Flush()
 		{
-			if (!this.m_dirty || !UserSettings.IsReady)
+			if (!m_dirty || !UserSettings.IsReady)
 			{
 				return;
 			}
-			this.m_dirty = false;
-			object value = this.m_value;
+			m_dirty = false;
+			object value = m_value;
 			if (value is bool)
 			{
-				UserSettings.SetBool(this.m_key, (bool)value);
+				UserSettings.SetBool(m_key, (bool)value);
 			}
 			else if (value is int)
 			{
-				UserSettings.SetInt(this.m_key, (int)value);
+				UserSettings.SetInt(m_key, (int)value);
 			}
 			else
 			{
-				UserSettings.SetFloat(this.m_key, (float)value);
+				UserSettings.SetFloat(m_key, (float)value);
 			}
 		}
 

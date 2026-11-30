@@ -8,51 +8,51 @@ public class MeshCombine : Singleton<MeshCombine>
 {
 	private void Awake()
 	{
-		SceneManager.sceneLoaded += this.OnSceneLoaded;
+		SceneManager.sceneLoaded += OnSceneLoaded;
 	}
 
 	private void OnDestroy()
 	{
-		SceneManager.sceneLoaded -= this.OnSceneLoaded;
+		SceneManager.sceneLoaded -= OnSceneLoaded;
 	}
 
 	private void Start()
 	{
 		base.SetAsPersistant();
-		this.CombineScene();
+		CombineScene();
 	}
 
 	private void OnSceneLoaded(Scene scene, LoadSceneMode loadSceneMode)
 	{
-		this.CombineScene();
+		CombineScene();
 	}
 
 	private void CombineScene()
 	{
-		List<List<GameObject>> list = this.FindGrounds();
+		List<List<GameObject>> list = FindGrounds();
 		for (int i = 0; i < list.Count; i++)
 		{
 			List<GameObject> list2 = new List<GameObject>();
 			for (int j = 0; j < list[i].Count; j++)
 			{
-				list2.AddRange(this.FindChilds(list[i][j]));
+				list2.AddRange(FindChilds(list[i][j]));
 			}
-			List<List<GameObject>> list3 = this.SortGameObjectsByMaterial(list2);
+			List<List<GameObject>> list3 = SortGameObjectsByMaterial(list2);
 			for (int k = 0; k < list3.Count; k++)
 			{
-				this.Combine(list3[k].ToArray());
+				Combine(list3[k].ToArray());
 			}
 		}
-		List<List<GameObject>> list4 = this.FindProps();
+		List<List<GameObject>> list4 = FindProps();
 		for (int l = 0; l < list4.Count; l++)
 		{
-			List<List<GameObject>> list5 = this.SortGameObjectsByMaterial(list4[l]);
+			List<List<GameObject>> list5 = SortGameObjectsByMaterial(list4[l]);
 			for (int m = 0; m < list5.Count; m++)
 			{
-				this.Combine(list5[m].ToArray());
+				Combine(list5[m].ToArray());
 			}
 		}
-		base.StartCoroutine(this.DelayedAction(delegate
+		base.StartCoroutine(DelayedAction(delegate
 		{
 			Resources.UnloadUnusedAssets();
 			GC.Collect();
@@ -69,7 +69,7 @@ public class MeshCombine : Singleton<MeshCombine>
 			{
 				list.Add(gameObject);
 			}
-			list.AddRange(this.FindChilds(gameObject));
+			list.AddRange(FindChilds(gameObject));
 		}
 		return list;
 	}
@@ -101,7 +101,7 @@ public class MeshCombine : Singleton<MeshCombine>
 			List<MeshFilter> list2 = new List<MeshFilter>();
 			while (list.Count > 0 && num2 + list[0].sharedMesh.vertexCount < 65534)
 			{
-				MeshFilter meshFilter = this.FindMeshFilter(list, 65534 - num2);
+				MeshFilter meshFilter = FindMeshFilter(list, 65534 - num2);
 				if (!(meshFilter != null))
 				{
 					break;
@@ -113,7 +113,7 @@ public class MeshCombine : Singleton<MeshCombine>
 					list.Remove(meshFilter);
 				}
 			}
-			this.Combine(list2.ToArray(), num);
+			Combine(list2.ToArray(), num);
 			num2 = 0;
 			flag = (list.Count > 0);
 		}
@@ -216,8 +216,8 @@ public class MeshCombine : Singleton<MeshCombine>
 		List<GameObject> list = new List<GameObject>(GameObject.FindGameObjectsWithTag("Ground"));
 		List<List<GameObject>> list2 = new List<List<GameObject>>();
 		List<int> list3 = new List<int>();
-		this.groundDepths = new List<int>();
-		this.groundDepths.Add(0);
+		groundDepths = new List<int>();
+		groundDepths.Add(0);
 		if (list.Count == 0)
 		{
 			return list2;
@@ -227,9 +227,9 @@ public class MeshCombine : Singleton<MeshCombine>
 		{
 			int num = (int)(list[i].transform.position.z * 100f);
 			bool flag = false;
-			for (int j = 0; j < this.groundDepths.Count; j++)
+			for (int j = 0; j < groundDepths.Count; j++)
 			{
-				if (this.groundDepths[j] == num)
+				if (groundDepths[j] == num)
 				{
 					flag = true;
 				}
@@ -237,9 +237,9 @@ public class MeshCombine : Singleton<MeshCombine>
 			if (!flag)
 			{
 				int num2 = -1;
-				for (int k = 0; k < this.groundDepths.Count; k++)
+				for (int k = 0; k < groundDepths.Count; k++)
 				{
-					if (this.groundDepths[k] > num)
+					if (groundDepths[k] > num)
 					{
 						num2 = k;
 						break;
@@ -247,17 +247,17 @@ public class MeshCombine : Singleton<MeshCombine>
 				}
 				if (num2 >= 0)
 				{
-					this.groundDepths.Insert(num2, num);
+					groundDepths.Insert(num2, num);
 				}
 				else
 				{
-					this.groundDepths.Add(num);
+					groundDepths.Add(num);
 				}
 			}
 			list3.Add(num);
-			if (!list4.Contains(this.GenerateGroundName(list[i], num)))
+			if (!list4.Contains(GenerateGroundName(list[i], num)))
 			{
-				list4.Add(this.GenerateGroundName(list[i], num));
+				list4.Add(GenerateGroundName(list[i], num));
 			}
 		}
 		for (int l = 0; l < list4.Count; l++)
@@ -266,7 +266,7 @@ public class MeshCombine : Singleton<MeshCombine>
 		}
 		for (int m = 0; m < list.Count; m++)
 		{
-			list2[list4.IndexOf(this.GenerateGroundName(list[m], list3[m]))].Add(list[m]);
+			list2[list4.IndexOf(GenerateGroundName(list[m], list3[m]))].Add(list[m]);
 		}
 		return list2;
 	}
@@ -293,13 +293,13 @@ public class MeshCombine : Singleton<MeshCombine>
 		{
 			list3.Add(false);
 		}
-		for (int j = 0; j < this.groundDepths.Count; j++)
+		for (int j = 0; j < groundDepths.Count; j++)
 		{
 			List<GameObject> list4 = new List<GameObject>();
 			for (int k = 0; k < list.Count; k++)
 			{
 				int num = (int)(list[k].transform.position.z * 100f);
-				if (!list3[k] && num < this.groundDepths[j])
+				if (!list3[k] && num < groundDepths[j])
 				{
 					int num2 = -1;
 					for (int l = 0; l < list4.Count; l++)

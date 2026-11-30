@@ -5,9 +5,9 @@ public class Dessert : OneTimeCollectable
 {
 	private void Awake()
 	{
-		if (this.prefabGlow && base.transform.childCount == 0)
+		if (prefabGlow && base.transform.childCount == 0)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.prefabGlow, base.transform.position + this.prefabGlow.transform.localPosition, this.prefabGlow.transform.localRotation * base.transform.rotation);
+			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(prefabGlow, base.transform.position + prefabGlow.transform.localPosition, prefabGlow.transform.localRotation * base.transform.rotation);
 			gameObject.transform.parent = base.transform;
 		}
 	}
@@ -20,20 +20,20 @@ public class Dessert : OneTimeCollectable
 
 	public override void Collect()
 	{
-		if (this.collected)
+		if (collected)
 		{
 			return;
 		}
-		if (this.collectedEffect)
+		if (collectedEffect)
 		{
-			UnityEngine.Object.Instantiate<ParticleSystem>(this.collectedEffect, base.transform.position, base.transform.rotation);
+			UnityEngine.Object.Instantiate<ParticleSystem>(collectedEffect, base.transform.position, base.transform.rotation);
 		}
 		AudioManager instance = Singleton<AudioManager>.Instance;
 		instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.dessertCollected);
-		this.collected = true;
-		this.DisableGoal(true);
+		collected = true;
+		DisableGoal(true);
 		EventManager.Send(default(ObjectiveAchieved));
-		this.OnCollected();
+		OnCollected();
 	}
 
 	protected override string GetNameKey()

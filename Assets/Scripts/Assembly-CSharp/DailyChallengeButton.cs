@@ -31,43 +31,43 @@ public class DailyChallengeButton : WPFMonoBehaviour
 
 	private void Awake()
 	{
-		if (!this.DailyChallengeShown && WPFMonoBehaviour.levelManager != null)
+		if (!DailyChallengeShown && WPFMonoBehaviour.levelManager != null)
 		{
 			UnityEngine.Object.Destroy(base.gameObject);
 			return;
 		}
-		this.lootCrates = new GameObject();
-		this.lootCrates.transform.parent = base.transform;
-		this.lootCrates.transform.localPosition = Vector3.zero;
-		this.lootCrates.transform.localScale = Vector3.one;
-		this.noConnAnim = this.noConnection.GetComponent<Animation>();
-		this.noConnection.SetActive(false);
-		this.networkFailure = true;
+		lootCrates = new GameObject();
+		lootCrates.transform.parent = base.transform;
+		lootCrates.transform.localPosition = Vector3.zero;
+		lootCrates.transform.localScale = Vector3.one;
+		noConnAnim = noConnection.GetComponent<Animation>();
+		noConnection.SetActive(false);
+		networkFailure = true;
 	}
 
 	private void Start()
 	{
-		this.dialog = DailyChallengeDialog.Create();
-		this.dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + new Vector3(0f, 0f, 10f);
-		this.dialog.Close();
-		if (this.ShowingCutscene)
+		dialog = DailyChallengeDialog.Create();
+		dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + new Vector3(0f, 0f, 10f);
+		dialog.Close();
+		if (ShowingCutscene)
 		{
-			this.dialog.Open();
-			this.ShowingCutscene = false;
-			this.DailyChallengeShown = true;
+			dialog.Open();
+			ShowingCutscene = false;
+			DailyChallengeShown = true;
 		}
-		this.anim.state.SetAnimation(0, "Search", true);
-		base.StartCoroutine(this.LoadingIndicator());
-		this.loading = true;
-		this.checkingNetwork = true;
-		Singleton<NetworkManager>.Instance.CheckAccess(new NetworkManager.OnCheckResponseDelegate(this.OnNetworkCheck));
+		anim.state.SetAnimation(0, "Search", true);
+		base.StartCoroutine(LoadingIndicator());
+		loading = true;
+		checkingNetwork = true;
+		Singleton<NetworkManager>.Instance.CheckAccess(new NetworkManager.OnCheckResponseDelegate(OnNetworkCheck));
 	}
 
 	private void OnEnable()
 	{
-		if (!this.checkingNetwork && !this.networkFailure)
+		if (!checkingNetwork && !networkFailure)
 		{
-			this.UpdateLootCrates();
+			UpdateLootCrates();
 		}
 	}
 
@@ -75,7 +75,7 @@ public class DailyChallengeButton : WPFMonoBehaviour
 	{
 		if (!hasInternet)
 		{
-			this.SetNetworkFailure(true);
+			SetNetworkFailure(true);
 			return;
 		}
 		if (!HatchManager.IsLoggedIn && !HatchManager.HasLoginError)
@@ -83,46 +83,46 @@ public class DailyChallengeButton : WPFMonoBehaviour
 			// The connection is up but the PlayFab login has not finished yet.
 			// Keep the spinner instead of showing "no connection" for a login
 			// that is merely in progress.
-			this.checkingNetwork = true;
-			HatchManager.onLoginSuccess -= this.OnLoginFinished;
-			HatchManager.onLoginSuccess += this.OnLoginFinished;
-			HatchManager.onLoginFailed -= this.OnLoginFinished;
-			HatchManager.onLoginFailed += this.OnLoginFinished;
+			checkingNetwork = true;
+			HatchManager.onLoginSuccess -= OnLoginFinished;
+			HatchManager.onLoginSuccess += OnLoginFinished;
+			HatchManager.onLoginFailed -= OnLoginFinished;
+			HatchManager.onLoginFailed += OnLoginFinished;
 			return;
 		}
 		if (!HatchManager.IsLoggedIn)
 		{
-			this.SetNetworkFailure(true);
+			SetNetworkFailure(true);
 			return;
 		}
-		this.SetNetworkFailure(false);
+		SetNetworkFailure(false);
 		if (Singleton<DailyChallenge>.Instance.Initialized)
 		{
-			this.OnDailyChallengeInitialized();
+			OnDailyChallengeInitialized();
 		}
 		else
 		{
 			DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-			instance.OnInitialize = (Action)Delegate.Combine(instance.OnInitialize, new Action(this.OnDailyChallengeInitialized));
+			instance.OnInitialize = (Action)Delegate.Combine(instance.OnInitialize, new Action(OnDailyChallengeInitialized));
 		}
 	}
 
 	private void OnLoginFinished()
 	{
-		HatchManager.onLoginSuccess -= this.OnLoginFinished;
-		HatchManager.onLoginFailed -= this.OnLoginFinished;
-		this.OnNetworkCheck(true);
+		HatchManager.onLoginSuccess -= OnLoginFinished;
+		HatchManager.onLoginFailed -= OnLoginFinished;
+		OnNetworkCheck(true);
 	}
 
 	private void SetNetworkFailure(bool failure)
 	{
-		this.networkFailure = failure;
-		this.checkingNetwork = false;
-		this.loading = false;
-		this.loadingIndicator.SetActive(false);
+		networkFailure = failure;
+		checkingNetwork = false;
+		loading = false;
+		loadingIndicator.SetActive(false);
 		if (failure)
 		{
-			this.UpdateLootCrates();
+			UpdateLootCrates();
 		}
 	}
 
@@ -131,84 +131,84 @@ public class DailyChallengeButton : WPFMonoBehaviour
 		if (Singleton<DailyChallenge>.IsInstantiated())
 		{
 			DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-			instance.OnDailyChallengeChanged = (Action)Delegate.Remove(instance.OnDailyChallengeChanged, new Action(this.UpdateLootCrates));
+			instance.OnDailyChallengeChanged = (Action)Delegate.Remove(instance.OnDailyChallengeChanged, new Action(UpdateLootCrates));
 			DailyChallenge instance2 = Singleton<DailyChallenge>.Instance;
-			instance2.OnInitialize = (Action)Delegate.Remove(instance2.OnInitialize, new Action(this.OnDailyChallengeInitialized));
+			instance2.OnInitialize = (Action)Delegate.Remove(instance2.OnInitialize, new Action(OnDailyChallengeInitialized));
 		}
-		HatchManager.onLoginSuccess -= this.OnLoginFinished;
-		HatchManager.onLoginFailed -= this.OnLoginFinished;
+		HatchManager.onLoginSuccess -= OnLoginFinished;
+		HatchManager.onLoginFailed -= OnLoginFinished;
 		if (Singleton<NetworkManager>.IsInstantiated())
 		{
-			Singleton<NetworkManager>.Instance.UnsubscribeFromResponse(new NetworkManager.OnCheckResponseDelegate(this.OnNetworkCheck));
+			Singleton<NetworkManager>.Instance.UnsubscribeFromResponse(new NetworkManager.OnCheckResponseDelegate(OnNetworkCheck));
 		}
 	}
 
 	private void OnDailyChallengeInitialized()
 	{
-		this.UpdateLootCrates();
+		UpdateLootCrates();
 		DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-		instance.OnDailyChallengeChanged = (Action)Delegate.Combine(instance.OnDailyChallengeChanged, new Action(this.UpdateLootCrates));
+		instance.OnDailyChallengeChanged = (Action)Delegate.Combine(instance.OnDailyChallengeChanged, new Action(UpdateLootCrates));
 	}
 
 	private void UpdateLootCrates()
 	{
-		for (int i = 0; i < this.lootCrates.transform.childCount; i++)
+		for (int i = 0; i < lootCrates.transform.childCount; i++)
 		{
-			UnityEngine.Object.Destroy(this.lootCrates.transform.GetChild(i).gameObject);
+			UnityEngine.Object.Destroy(lootCrates.transform.GetChild(i).gameObject);
 		}
-		this.noConnection.SetActive(this.networkFailure);
-		if (this.networkFailure)
+		noConnection.SetActive(networkFailure);
+		if (networkFailure)
 		{
 			return;
 		}
 		int num = 0;
-		for (int j = 0; j < this.cratePositions.Length; j++)
+		for (int j = 0; j < cratePositions.Length; j++)
 		{
 			GameObject gameObject;
 			GameObject gameObject2;
 			switch (Singleton<DailyChallenge>.Instance.TodaysLootCrate(j))
 			{
 				case LootCrateType.Wood:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.woodCrateSilhouette);
-					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !this.networkFailure) ? UnityEngine.Object.Instantiate<GameObject>(this.woodCrate) : null);
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(woodCrateSilhouette);
+					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? UnityEngine.Object.Instantiate<GameObject>(woodCrate) : null);
 					break;
 				case LootCrateType.Metal:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.metalCrateSilhouette);
-					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !this.networkFailure) ? UnityEngine.Object.Instantiate<GameObject>(this.metalCrate) : null);
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(metalCrateSilhouette);
+					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? UnityEngine.Object.Instantiate<GameObject>(metalCrate) : null);
 					break;
 				case LootCrateType.Gold:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.goldCrateSilhouette);
-					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !this.networkFailure) ? UnityEngine.Object.Instantiate<GameObject>(this.goldCrate) : null);
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(goldCrateSilhouette);
+					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? UnityEngine.Object.Instantiate<GameObject>(goldCrate) : null);
 					break;
 				case LootCrateType.Cardboard:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.cardboardCrateSilhouette);
-					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !this.networkFailure) ? UnityEngine.Object.Instantiate<GameObject>(this.cardboardCrate) : null);
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(cardboardCrateSilhouette);
+					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? UnityEngine.Object.Instantiate<GameObject>(cardboardCrate) : null);
 					break;
 				case LootCrateType.Glass:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.glassCrateSilhouette);
-					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !this.networkFailure) ? UnityEngine.Object.Instantiate<GameObject>(this.glassCrate) : null);
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(glassCrateSilhouette);
+					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? UnityEngine.Object.Instantiate<GameObject>(glassCrate) : null);
 					break;
 				case LootCrateType.Bronze:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.bronzeCrateSilhouette);
-					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !this.networkFailure) ? UnityEngine.Object.Instantiate<GameObject>(this.bronzeCrate) : null);
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(bronzeCrateSilhouette);
+					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? UnityEngine.Object.Instantiate<GameObject>(bronzeCrate) : null);
 					break;
 				case LootCrateType.Marble:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.marbleCrateSilhouette);
-					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !this.networkFailure) ? UnityEngine.Object.Instantiate<GameObject>(this.marbleCrate) : null);
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(marbleCrateSilhouette);
+					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? UnityEngine.Object.Instantiate<GameObject>(marbleCrate) : null);
 					break;
 				default:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.woodCrateSilhouette);
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(woodCrateSilhouette);
 					gameObject2 = null;
 					break;
 			}
-			gameObject.transform.parent = this.lootCrates.transform;
-			gameObject.transform.position = this.cratePositions[j].transform.position;
+			gameObject.transform.parent = lootCrates.transform;
+			gameObject.transform.position = cratePositions[j].transform.position;
 			gameObject.transform.localScale = Vector3.one;
 			gameObject.transform.localRotation = Quaternion.identity;
 			gameObject.layer = base.gameObject.layer;
 			if (gameObject2 != null)
 			{
-				gameObject2.transform.parent = this.lootCrates.transform;
+				gameObject2.transform.parent = lootCrates.transform;
 				gameObject2.transform.localPosition = gameObject.transform.localPosition + new Vector3(0f, 0f, -0.1f);
 				gameObject2.transform.localScale = Vector3.one;
 				gameObject2.transform.localRotation = Quaternion.identity;
@@ -218,30 +218,30 @@ public class DailyChallengeButton : WPFMonoBehaviour
 		}
 		if (num > 0)
 		{
-			this.anim.state.SetAnimation(0, "LootFound", true);
+			anim.state.SetAnimation(0, "LootFound", true);
 		}
 	}
 
 	public void OnPress()
 	{
-		if (this.networkFailure)
+		if (networkFailure)
 		{
-			if (!this.checkingNetwork)
+			if (!checkingNetwork)
 			{
-				this.noConnAnim.Play();
-				this.checkingNetwork = true;
-				Singleton<NetworkManager>.Instance.CheckAccess(new NetworkManager.OnCheckResponseDelegate(this.OnNetworkCheck));
+				noConnAnim.Play();
+				checkingNetwork = true;
+				Singleton<NetworkManager>.Instance.CheckAccess(new NetworkManager.OnCheckResponseDelegate(OnNetworkCheck));
 			}
 			return;
 		}
-		if (this.DailyChallengeShown && WPFMonoBehaviour.levelManager == null)
+		if (DailyChallengeShown && WPFMonoBehaviour.levelManager == null)
 		{
-			this.dialog.Open();
+			dialog.Open();
 		}
-		else if (this.DailyChallengeShown && WPFMonoBehaviour.levelManager != null)
+		else if (DailyChallengeShown && WPFMonoBehaviour.levelManager != null)
 		{
 			WPFMonoBehaviour.levelManager.InGameGUI.Hide();
-			this.dialog.Open(delegate ()
+			dialog.Open(delegate ()
 			{
 				if (WPFMonoBehaviour.levelManager)
 				{
@@ -251,7 +251,7 @@ public class DailyChallengeButton : WPFMonoBehaviour
 		}
 		else
 		{
-			this.ShowingCutscene = true;
+			ShowingCutscene = true;
 			Singleton<Loader>.Instance.LoadLevel("DailyChallenge", GameManager.GameState.Cutscene, true, true);
 		}
 	}
@@ -262,17 +262,17 @@ public class DailyChallengeButton : WPFMonoBehaviour
 
 	private IEnumerator LoadingIndicator()
 	{
-		TextMesh[] texts = this.loadingIndicator.GetComponentsInChildren<TextMesh>();
-		this.loadingIndicator.gameObject.SetActive(true);
+		TextMesh[] texts = loadingIndicator.GetComponentsInChildren<TextMesh>();
+		loadingIndicator.gameObject.SetActive(true);
 		float wait = 0.6f;
 		for (int i = 0; i < texts.Length; i++)
 		{
 			texts[i].text = string.Empty;
 		}
 		yield return new WaitForRealSeconds(wait);
-		while (this.loading)
+		while (loading)
 		{
-			if (!this.loadingIndicator.gameObject.activeInHierarchy || !this.loading)
+			if (!loadingIndicator.gameObject.activeInHierarchy || !loading)
 			{
 				break;
 			}
@@ -281,7 +281,7 @@ public class DailyChallengeButton : WPFMonoBehaviour
 				texts[j].text = ".";
 			}
 			yield return new WaitForRealSeconds(wait);
-			if (!this.loadingIndicator.gameObject.activeInHierarchy || !this.loading)
+			if (!loadingIndicator.gameObject.activeInHierarchy || !loading)
 			{
 				break;
 			}
@@ -290,7 +290,7 @@ public class DailyChallengeButton : WPFMonoBehaviour
 				texts[k].text = "..";
 			}
 			yield return new WaitForRealSeconds(wait);
-			if (!this.loadingIndicator.gameObject.activeInHierarchy || !this.loading)
+			if (!loadingIndicator.gameObject.activeInHierarchy || !loading)
 			{
 				break;
 			}
@@ -300,7 +300,7 @@ public class DailyChallengeButton : WPFMonoBehaviour
 			}
 			yield return new WaitForRealSeconds(wait);
 		}
-		this.loadingIndicator.gameObject.SetActive(false);
+		loadingIndicator.gameObject.SetActive(false);
 		yield break;
 	}
 

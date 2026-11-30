@@ -22,28 +22,28 @@ public class PlayFabRest
 
 	public string SessionTicket { get; private set; }
 
-	public bool IsLoggedIn => !string.IsNullOrEmpty(this.SessionTicket);
+	public bool IsLoggedIn => !string.IsNullOrEmpty(SessionTicket);
 
-	public string TitleId => this.titleId;
+	public string TitleId => titleId;
 
 	public void Logout()
 	{
-		this.SessionTicket = null;
+		SessionTicket = null;
 	}
 
 	public IEnumerator Login(string customId, Action<LoginResult> onSuccess, Action<string> onError)
 	{
 		JObject body = new JObject
 		{
-			{ "TitleId", this.titleId },
+			{ "TitleId", titleId },
 			{ "CustomId", customId },
 			{ "CreateAccount", true }
 		};
-		yield return this.Send("/Client/LoginWithCustomID", body, false, delegate (JObject data)
+		yield return Send("/Client/LoginWithCustomID", body, false, delegate (JObject data)
 		{
 			string ticket = GetRequiredString(data, "SessionTicket");
 			string playFabId = GetRequiredString(data, "PlayFabId");
-			this.SessionTicket = ticket;
+			SessionTicket = ticket;
 			onSuccess?.Invoke(new LoginResult(playFabId));
 		}, onError);
 	}
@@ -56,7 +56,7 @@ public class PlayFabRest
 			{ "StartPosition", startPosition },
 			{ "MaxResultsCount", maxCount }
 		};
-		yield return this.Send("/Client/GetLeaderboard", body, true, delegate (JObject data)
+		yield return Send("/Client/GetLeaderboard", body, true, delegate (JObject data)
 		{
 			onSuccess?.Invoke(ParseLeaderboard(data));
 		}, onError);
@@ -69,7 +69,7 @@ public class PlayFabRest
 			{ "StatisticName", statisticName },
 			{ "MaxResultsCount", maxCount }
 		};
-		yield return this.Send("/Client/GetLeaderboardAroundPlayer", body, true, delegate (JObject data)
+		yield return Send("/Client/GetLeaderboardAroundPlayer", body, true, delegate (JObject data)
 		{
 			onSuccess?.Invoke(ParseLeaderboard(data));
 		}, onError);
@@ -78,7 +78,7 @@ public class PlayFabRest
 	public IEnumerator GetPlayerStatistics(List<string> statisticNames, Action<PlayerStatisticsResult> onSuccess, Action<string> onError)
 	{
 		JObject body = new JObject { { "StatisticNames", ToJArray(statisticNames) } };
-		yield return this.Send("/Client/GetPlayerStatistics", body, true, delegate (JObject data)
+		yield return Send("/Client/GetPlayerStatistics", body, true, delegate (JObject data)
 		{
 			JArray statistics = data["Statistics"] as JArray;
 			if (statistics == null)
@@ -111,7 +111,7 @@ public class PlayFabRest
 			{ "PlayFabId", playFabId },
 			{ "Keys", ToJArray(keys) }
 		};
-		yield return this.Send("/Client/GetUserData", body, true, delegate (JObject data)
+		yield return Send("/Client/GetUserData", body, true, delegate (JObject data)
 		{
 			JObject records = data["Data"] as JObject;
 			if (records == null)
@@ -136,7 +136,7 @@ public class PlayFabRest
 	public IEnumerator GetTitleData(List<string> keys, Action<TitleDataResult> onSuccess, Action<string> onError)
 	{
 		JObject body = new JObject { { "Keys", ToJArray(keys) } };
-		yield return this.Send("/Client/GetTitleData", body, true, delegate (JObject data)
+		yield return Send("/Client/GetTitleData", body, true, delegate (JObject data)
 		{
 			JObject values = data["Data"] as JObject;
 			if (values == null)
@@ -159,7 +159,7 @@ public class PlayFabRest
 		{
 			body["FunctionParameter"] = parameters;
 		}
-		yield return this.Send("/Client/ExecuteCloudScript", body, true, delegate (JObject data)
+		yield return Send("/Client/ExecuteCloudScript", body, true, delegate (JObject data)
 		{
 			// PlayFab reports script failures inside an HTTP 200 with an Error
 			// object and no FunctionResult. Treating that as success made the
@@ -184,25 +184,25 @@ public class PlayFabRest
 	private IEnumerator Send(string endpoint, JObject body, bool authorized, Action<JObject> onSuccess, Action<string> onError)
 	{
 		string json = (body == null) ? "{}" : body.ToString(Formatting.None);
-		using (UnityWebRequest request = new UnityWebRequest(this.BaseUrl + endpoint, "POST"))
+		using (UnityWebRequest request = new UnityWebRequest(BaseUrl + endpoint, "POST"))
 		{
 			request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
 			request.downloadHandler = new DownloadHandlerBuffer();
 			request.SetRequestHeader("Content-Type", "application/json");
 			if (authorized)
 			{
-				if (!this.IsLoggedIn)
+				if (!IsLoggedIn)
 				{
-					this.Fail(endpoint, "not logged in", onError);
+					Fail(endpoint, "not logged in", onError);
 					yield break;
 				}
-				request.SetRequestHeader("X-Authorization", this.SessionTicket);
+				request.SetRequestHeader("X-Authorization", SessionTicket);
 			}
 			request.timeout = PlayFabRest.RequestTimeoutSeconds;
 			yield return request.SendWebRequest();
 			if (request.result != UnityWebRequest.Result.Success)
 			{
-				this.Fail(endpoint, GetErrorMessage(request), onError);
+				Fail(endpoint, GetErrorMessage(request), onError);
 				yield break;
 			}
 			JObject response;
@@ -212,13 +212,13 @@ public class PlayFabRest
 			}
 			catch (Exception exception)
 			{
-				this.Fail(endpoint, "malformed response: " + exception.Message, onError);
+				Fail(endpoint, "malformed response: " + exception.Message, onError);
 				yield break;
 			}
 			JObject data = response["data"] as JObject;
 			if (data == null)
 			{
-				this.Fail(endpoint, "response is missing data", onError);
+				Fail(endpoint, "response is missing data", onError);
 				yield break;
 			}
 			try
@@ -227,7 +227,7 @@ public class PlayFabRest
 			}
 			catch (Exception exception)
 			{
-				this.Fail(endpoint, exception.Message, onError);
+				Fail(endpoint, exception.Message, onError);
 			}
 		}
 	}
@@ -353,7 +353,7 @@ public class PlayFabRest
 		}
 	}
 
-	private string BaseUrl => "https://" + this.titleId + ".playfabapi.com";
+	private string BaseUrl => "https://" + titleId + ".playfabapi.com";
 
 	private const int RequestTimeoutSeconds = 10;
 
@@ -363,7 +363,7 @@ public class PlayFabRest
 	{
 		public LoginResult(string playFabId)
 		{
-			this.PlayFabId = playFabId;
+			PlayFabId = playFabId;
 		}
 
 		public string PlayFabId { get; private set; }

@@ -7,48 +7,48 @@ public class PositionAnimator : MonoBehaviour
 {
 	private void Start()
 	{
-		this.StartAnimation();
+		StartAnimation();
 	}
 
 	private void OnEnable()
 	{
-		this.StartAnimation();
+		StartAnimation();
 	}
 
 	private void OnDisable()
 	{
-		this.StopAnimation();
+		StopAnimation();
 	}
 
 	private void StartAnimation()
 	{
-		if (!this.animating)
+		if (!animating)
 		{
-			base.StartCoroutine(this.Animate());
+			base.StartCoroutine(Animate());
 		}
 	}
 
 	private void StopAnimation()
 	{
-		this.animating = false;
+		animating = false;
 	}
 
 	private IEnumerator Animate()
 	{
-		this.animating = true;
-		while (this.animating)
+		animating = true;
+		while (animating)
 		{
-			for (int i = 0; i < this.animStates.Count; i++)
+			for (int i = 0; i < animStates.Count; i++)
 			{
-				for (int j = 0; j < this.animStates[i].objectStates.Count; j++)
+				for (int j = 0; j < animStates[i].objectStates.Count; j++)
 				{
-					Transform obj = this.animStates[i].objectStates[j].obj;
+					Transform obj = animStates[i].objectStates[j].obj;
 					if (!(obj == null))
 					{
-						if (this.animStates[i].objectStates[j].enabled)
+						if (animStates[i].objectStates[j].enabled)
 						{
 							obj.gameObject.SetActive(true);
-							obj.localPosition = new Vector3(this.animStates[i].objectStates[j].pos.x, this.animStates[i].objectStates[j].pos.y, obj.localPosition.z);
+							obj.localPosition = new Vector3(animStates[i].objectStates[j].pos.x, animStates[i].objectStates[j].pos.y, obj.localPosition.z);
 						}
 						else
 						{
@@ -56,7 +56,7 @@ public class PositionAnimator : MonoBehaviour
 						}
 					}
 				}
-				yield return new WaitForSeconds(this.animStates[i].length);
+				yield return new WaitForSeconds(animStates[i].length);
 			}
 		}
 		yield break;

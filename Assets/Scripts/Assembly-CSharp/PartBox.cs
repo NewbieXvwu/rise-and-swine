@@ -10,7 +10,7 @@ public class PartBox : OneTimeCollectable, IDataLoadedReceiver
 	{
 		get
 		{
-			return "IsPartTutorialShown_" + this.partType.ToString();
+			return "IsPartTutorialShown_" + partType.ToString();
 		}
 	}
 
@@ -19,32 +19,32 @@ public class PartBox : OneTimeCollectable, IDataLoadedReceiver
 		foreach (GameObject gameObject in WPFMonoBehaviour.gameData.m_parts)
 		{
 			BasePart component = gameObject.GetComponent<BasePart>();
-			if (component.m_partType == this.partType)
+			if (component.m_partType == partType)
 			{
-				if (this.partSpriteParent == null)
+				if (partSpriteParent == null)
 				{
-					this.partSpriteParent = new GameObject(string.Format("PartVisualisation_{0}", this.partType));
+					partSpriteParent = new GameObject(string.Format("PartVisualisation_{0}", partType));
 				}
 				GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(component.m_constructionIconSprite.gameObject);
 				gameObject2.layer = base.gameObject.layer;
-				this.partSprite = gameObject2.transform;
-				this.partSprite.name = "PartVisualisation";
-				this.partSprite.parent = this.partSpriteParent.transform;
-				this.partSprite.localPosition = Vector3.zero;
-				this.partSprite.localRotation = Quaternion.identity;
-				this.partSprite.GetComponent<Renderer>().enabled = false;
-				if (this.collectAnimation != null)
+				partSprite = gameObject2.transform;
+				partSprite.name = "PartVisualisation";
+				partSprite.parent = partSpriteParent.transform;
+				partSprite.localPosition = Vector3.zero;
+				partSprite.localRotation = Quaternion.identity;
+				partSprite.GetComponent<Renderer>().enabled = false;
+				if (collectAnimation != null)
 				{
-					Animation animation = this.partSprite.gameObject.AddComponent<Animation>();
+					Animation animation = partSprite.gameObject.AddComponent<Animation>();
 					animation.playAutomatically = false;
-					animation.AddClip(this.collectAnimation, this.collectAnimation.name);
+					animation.AddClip(collectAnimation, collectAnimation.name);
 				}
 			}
 		}
 		if (GameProgress.HasKey(string.Format("{0}_star_{1}", Singleton<GameManager>.Instance.CurrentSceneName, base.NameKey), GameProgress.Location.Local, null) && !GameProgress.HasKey(string.Format("{0}_part_{1}", Singleton<GameManager>.Instance.CurrentSceneName, base.NameKey), GameProgress.Location.Local, null))
 		{
 			GameProgress.AddPartBox(Singleton<GameManager>.Instance.CurrentSceneName, base.NameKey);
-			GameProgress.AddSandboxParts(Singleton<GameManager>.Instance.CurrentSceneName, this.partType, this.count, true);
+			GameProgress.AddSandboxParts(Singleton<GameManager>.Instance.CurrentSceneName, partType, count, true);
 		}
 	}
 
@@ -66,7 +66,7 @@ public class PartBox : OneTimeCollectable, IDataLoadedReceiver
 		}
 		else
 		{
-			this.DisableGoal(true);
+			DisableGoal(true);
 		}
 		return result;
 	}
@@ -94,28 +94,28 @@ public class PartBox : OneTimeCollectable, IDataLoadedReceiver
 				GameProgress.AddSandboxStar(Singleton<GameManager>.Instance.CurrentSceneName, base.NameKey, false);
 			}
 		}
-		if (!this.isGhost)
+		if (!isGhost)
 		{
 			GameProgress.AddPartBox(Singleton<GameManager>.Instance.CurrentSceneName, base.NameKey);
-			GameProgress.AddSandboxParts(Singleton<GameManager>.Instance.CurrentSceneName, this.partType, this.count, true);
-			if (this.partSprite != null)
+			GameProgress.AddSandboxParts(Singleton<GameManager>.Instance.CurrentSceneName, partType, count, true);
+			if (partSprite != null)
 			{
-				this.partSpriteParent.transform.position = base.transform.position - Vector3.forward * 2f;
-				this.partSprite.GetComponent<Renderer>().enabled = true;
-				if (this.partSprite.GetComponent<Animation>() != null && this.collectAnimation != null)
+				partSpriteParent.transform.position = base.transform.position - Vector3.forward * 2f;
+				partSprite.GetComponent<Renderer>().enabled = true;
+				if (partSprite.GetComponent<Animation>() != null && collectAnimation != null)
 				{
-					this.partSprite.GetComponent<Animation>().Play(this.collectAnimation.name);
+					partSprite.GetComponent<Animation>().Play(collectAnimation.name);
 				}
 			}
-			if (this.tutoPage != null)
+			if (tutoPage != null)
 			{
-				if (GameProgress.GetBool(this.TutorialShownKey, false, GameProgress.Location.Local, null))
+				if (GameProgress.GetBool(TutorialShownKey, false, GameProgress.Location.Local, null))
 				{
-					this.showTutorial = false;
+					showTutorial = false;
 				}
 				else
 				{
-					this.showTutorial = true;
+					showTutorial = true;
 				}
 			}
 		}
@@ -123,21 +123,21 @@ public class PartBox : OneTimeCollectable, IDataLoadedReceiver
 		{
 			PartBox.onCollected();
 		}
-		if (this.onCollect != null)
+		if (onCollect != null)
 		{
-			this.onCollect(this);
+			onCollect(this);
 		}
 	}
 
 	protected override void OnUIEvent(UIEvent data)
 	{
 		base.OnUIEvent(data);
-		if (this.showTutorial && data.type == UIEvent.Type.Building)
+		if (showTutorial && data.type == UIEvent.Type.Building)
 		{
-			WPFMonoBehaviour.levelManager.m_levelCompleteTutorialBookPagePrefab = this.tutoPage;
+			WPFMonoBehaviour.levelManager.m_levelCompleteTutorialBookPagePrefab = tutoPage;
 			EventManager.Send(new UIEvent(UIEvent.Type.OpenTutorial));
-			GameProgress.SetBool(this.TutorialShownKey, true, GameProgress.Location.Local);
-			this.showTutorial = false;
+			GameProgress.SetBool(TutorialShownKey, true, GameProgress.Location.Local);
+			showTutorial = false;
 		}
 	}
 

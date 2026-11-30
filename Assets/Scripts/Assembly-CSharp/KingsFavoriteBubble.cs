@@ -5,17 +5,17 @@ public class KingsFavoriteBubble : MonoBehaviour
 {
 	private void Awake()
 	{
-		if (this.anim != null)
+		if (anim != null)
 		{
-			this.anim.gameObject.SetActive(false);
+			anim.gameObject.SetActive(false);
 		}
 	}
 
 	private void Start()
 	{
 		CakeRaceKingsFavorite instance = Singleton<CakeRaceKingsFavorite>.Instance;
-		instance.OnPartAcquired = (Action)Delegate.Combine(instance.OnPartAcquired, new Action(this.ShowCurrentFavoritePart));
-		this.ShowCurrentFavoritePart();
+		instance.OnPartAcquired = (Action)Delegate.Combine(instance.OnPartAcquired, new Action(ShowCurrentFavoritePart));
+		ShowCurrentFavoritePart();
 	}
 
 	private void OnDestroy()
@@ -23,7 +23,7 @@ public class KingsFavoriteBubble : MonoBehaviour
 		if (Singleton<CakeRaceKingsFavorite>.IsInstantiated())
 		{
 			CakeRaceKingsFavorite instance = Singleton<CakeRaceKingsFavorite>.Instance;
-			instance.OnPartAcquired = (Action)Delegate.Remove(instance.OnPartAcquired, new Action(this.ShowCurrentFavoritePart));
+			instance.OnPartAcquired = (Action)Delegate.Remove(instance.OnPartAcquired, new Action(ShowCurrentFavoritePart));
 		}
 	}
 
@@ -33,35 +33,35 @@ public class KingsFavoriteBubble : MonoBehaviour
 		{
 			return;
 		}
-		if (this.partContainer.childCount > 0)
+		if (partContainer.childCount > 0)
 		{
-			for (int i = 0; i < this.partContainer.childCount; i++)
+			for (int i = 0; i < partContainer.childCount; i++)
 			{
-				UnityEngine.Object.Destroy(this.partContainer.GetChild(i).gameObject);
+				UnityEngine.Object.Destroy(partContainer.GetChild(i).gameObject);
 			}
 		}
 		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_constructionIconSprite.gameObject);
-		gameObject.transform.parent = this.partContainer;
+		gameObject.transform.parent = partContainer;
 		gameObject.transform.localPosition = Vector3.back * 0.5f;
-		GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.partTierBackgrounds[(int)Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partTier]);
-		gameObject2.transform.parent = this.partContainer;
+		GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(partTierBackgrounds[(int)Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partTier]);
+		gameObject2.transform.parent = partContainer;
 		gameObject2.transform.localScale = Vector3.one * 0.5f;
 		gameObject2.transform.localPosition = Vector3.zero;
-		if (this.anim != null)
+		if (anim != null)
 		{
-			this.anim.gameObject.SetActive(true);
-			this.anim.state.SetAnimation(0, "Intro1", false);
+			anim.gameObject.SetActive(true);
+			anim.state.SetAnimation(0, "Intro1", false);
 		}
 	}
 
 	public void OpenDialog()
 	{
-		if (this.dialog == null)
+		if (dialog == null)
 		{
-			this.dialog = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_kingsFavoriteDialog).GetComponent<KingsFavoriteDialog>();
-			this.dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 5f;
+			dialog = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_kingsFavoriteDialog).GetComponent<KingsFavoriteDialog>();
+			dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 5f;
 		}
-		this.dialog.Open();
+		dialog.Open();
 	}
 
 	[SerializeField]

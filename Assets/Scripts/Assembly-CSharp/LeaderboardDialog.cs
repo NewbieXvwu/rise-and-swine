@@ -10,126 +10,126 @@ public class LeaderboardDialog : TextDialog
 	{
 		get
 		{
-			return this.showingCupAnimationPhase >= 0;
+			return showingCupAnimationPhase >= 0;
 		}
 	}
 
 	protected override void OnEnable()
 	{
 		base.OnEnable();
-		if (this.titleLabel == null)
+		if (titleLabel == null)
 		{
-			Transform transform = this.dialogRoot.transform.Find("Title/Label");
+			Transform transform = dialogRoot.transform.Find("Title/Label");
 			if (transform != null)
 			{
-				this.titleLabel = transform.GetComponentsInChildren<TextMesh>();
+				titleLabel = transform.GetComponentsInChildren<TextMesh>();
 			}
 		}
-		Transform transform2 = this.dialogRoot.transform.Find("ListContainer");
-		this.leaderboardListScroller = transform2.GetComponent<VerticalScroller>();
-		Transform transform3 = this.dialogRoot.transform.Find("ListContainer/SingleRankGrid");
+		Transform transform2 = dialogRoot.transform.Find("ListContainer");
+		leaderboardListScroller = transform2.GetComponent<VerticalScroller>();
+		Transform transform3 = dialogRoot.transform.Find("ListContainer/SingleRankGrid");
 		if (transform3 != null)
 		{
-			this.singleRanksGrid = transform3.GetComponent<GridLayout>();
+			singleRanksGrid = transform3.GetComponent<GridLayout>();
 		}
-		Transform transform4 = this.dialogRoot.transform.Find("ListContainer/Top50Grid");
+		Transform transform4 = dialogRoot.transform.Find("ListContainer/Top50Grid");
 		if (transform4 != null)
 		{
-			this.top50Grid = transform4.GetComponent<GridLayout>();
+			top50Grid = transform4.GetComponent<GridLayout>();
 		}
-		if (this.leaderboardEntries == null)
+		if (leaderboardEntries == null)
 		{
-			this.DecreaseLeaderboardScrollerHeight(this.top50Grid.VerticalGap);
-			this.leaderboardEntries = new Dictionary<int, LeaderboardEntry>();
-			if (this.singleRanks != null)
+			DecreaseLeaderboardScrollerHeight(top50Grid.VerticalGap);
+			leaderboardEntries = new Dictionary<int, LeaderboardEntry>();
+			if (singleRanks != null)
 			{
-				int num = this.singleRanks.Length;
+				int num = singleRanks.Length;
 			}
-			for (int i = 0; i < this.TotalEntryCount(); i++)
+			for (int i = 0; i < TotalEntryCount(); i++)
 			{
 				string name = string.Format("{0:0000}", i);
-				GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>((i < 50) ? this.entryPrefab : this.singleEntryPrefab);
-				gameObject.transform.parent = ((i < 50) ? this.top50Grid.transform : this.singleRanksGrid.transform);
+				GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>((i < 50) ? entryPrefab : singleEntryPrefab);
+				gameObject.transform.parent = ((i < 50) ? top50Grid.transform : singleRanksGrid.transform);
 				gameObject.transform.SetAsLastSibling();
 				gameObject.name = name;
 				LeaderboardEntry component = gameObject.transform.GetComponent<LeaderboardEntry>();
 				component.Init(this);
-				component.ParentGrid = ((i < 50) ? this.top50Grid : this.singleRanksGrid);
-				this.leaderboardEntries.Add(i, component);
+				component.ParentGrid = ((i < 50) ? top50Grid : singleRanksGrid);
+				leaderboardEntries.Add(i, component);
 				if (transform4 != null)
 				{
 					VerticalScrollButton component2 = gameObject.transform.GetComponent<VerticalScrollButton>();
-					component2.SetScroller(this.leaderboardListScroller);
+					component2.SetScroller(leaderboardListScroller);
 				}
 			}
 		}
-		this.UpdateGridLayout();
-		if (this.playerInfo == null)
+		UpdateGridLayout();
+		if (playerInfo == null)
 		{
-			transform2 = this.dialogRoot.transform.Find("PlayerInfoContainer");
+			transform2 = dialogRoot.transform.Find("PlayerInfoContainer");
 			VerticalScroller component3 = transform2.GetComponent<VerticalScroller>();
 			transform4 = transform2.Find("ReplayGrid");
 			if (transform4 != null)
 			{
-				this.replayGrid = transform4.GetComponent<GridLayout>();
+				replayGrid = transform4.GetComponent<GridLayout>();
 			}
-			this.playerInfo = transform2.gameObject.AddComponent<LeaderboardPlayerInfo>();
+			playerInfo = transform2.gameObject.AddComponent<LeaderboardPlayerInfo>();
 			for (int j = 0; j < 7; j++)
 			{
 				string name2 = string.Format("{0:0000}", j);
-				GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.cakeRaceReplayEntryPrefab);
-				gameObject2.transform.parent = this.replayGrid.transform;
+				GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(cakeRaceReplayEntryPrefab);
+				gameObject2.transform.parent = replayGrid.transform;
 				gameObject2.transform.SetAsLastSibling();
 				gameObject2.name = name2;
 				CakeRaceReplayEntry component4 = gameObject2.transform.GetComponent<CakeRaceReplayEntry>();
 				component4.SetDialog(this);
-				this.playerInfo.AddCakeRaceReplayEntry(j, component4);
-				if (this.replayGrid != null && j > 0)
+				playerInfo.AddCakeRaceReplayEntry(j, component4);
+				if (replayGrid != null && j > 0)
 				{
-					component3.AddHeight(this.replayGrid.VerticalGap);
+					component3.AddHeight(replayGrid.VerticalGap);
 				}
 			}
 		}
-		this.replayGrid.UpdateLayout();
-		if (this.cupInfo == null)
+		replayGrid.UpdateLayout();
+		if (cupInfo == null)
 		{
-			transform2 = this.dialogRoot.transform.Find("CupInfoContainer");
-			this.cupInfo = transform2.gameObject.AddComponent<LeaderboardCupInfo>();
-			this.cupInfo.Init(this);
+			transform2 = dialogRoot.transform.Find("CupInfoContainer");
+			cupInfo = transform2.gameObject.AddComponent<LeaderboardCupInfo>();
+			cupInfo.Init(this);
 		}
-		base.StartCoroutine(this.FetchLeaderboard());
-		this.SetTitle(this.GetCupAndSeasonTitle());
-		this.UpdateDaysLeft();
-		if (this.readOnlyNotice == null && this.daysLeftTextMesh != null && this.daysLeftTextMesh.Length > 0)
+		base.StartCoroutine(FetchLeaderboard());
+		SetTitle(GetCupAndSeasonTitle());
+		UpdateDaysLeft();
+		if (readOnlyNotice == null && daysLeftTextMesh != null && daysLeftTextMesh.Length > 0)
 		{
 			// A centred line just under the title banner and its days-left
 			// label, above the list container.
-			TextMesh anchor = this.daysLeftTextMesh[0];
-			this.readOnlyNotice = OnlineNotice.Add(anchor, anchor.transform.parent, new Vector3(0f, -2.6f, -0.1f), anchor.transform.localScale);
+			TextMesh anchor = daysLeftTextMesh[0];
+			readOnlyNotice = OnlineNotice.Add(anchor, anchor.transform.parent, new Vector3(0f, -2.6f, -0.1f), anchor.transform.localScale);
 		}
-		EventManager.Connect(new EventManager.OnEvent<UIEvent>(this.OnReceivedUIEvent));
+		EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
 	}
 
 	private IEnumerator FetchLeaderboard()
 	{
-		this.ChangeView(LeaderboardDialog.LeaderboardView.Loading, string.Empty);
-		this.loadingView = LeaderboardDialog.LeaderboardView.List;
-		this.currentLeaderboard = null;
-		this.currentPlayerLeaderboard = null;
-		this.leaderboardFailed = false;
-		Singleton<PlayFabManager>.Instance.Leaderboard.GetLeaderboard(CakeRaceMenu.GetCurrentLeaderboardCup(), new Action<PlayFabRest.LeaderboardResult>(this.OnTopLeaderboardResult), new Action<string>(this.OnLeaderboardError), false, 0, this.topRanks);
-		Singleton<PlayFabManager>.Instance.Leaderboard.GetLeaderboardAroundPlayer(CakeRaceMenu.GetCurrentLeaderboardCup(), new Action<PlayFabRest.LeaderboardResult>(this.OnPlayerLeaderboardResult), new Action<string>(this.OnLeaderboardError), false, 1);
-		while (!this.leaderboardFailed && (this.currentLeaderboard == null || this.currentPlayerLeaderboard == null))
+		ChangeView(LeaderboardDialog.LeaderboardView.Loading, string.Empty);
+		loadingView = LeaderboardDialog.LeaderboardView.List;
+		currentLeaderboard = null;
+		currentPlayerLeaderboard = null;
+		leaderboardFailed = false;
+		Singleton<PlayFabManager>.Instance.Leaderboard.GetLeaderboard(CakeRaceMenu.GetCurrentLeaderboardCup(), new Action<PlayFabRest.LeaderboardResult>(OnTopLeaderboardResult), new Action<string>(OnLeaderboardError), false, 0, topRanks);
+		Singleton<PlayFabManager>.Instance.Leaderboard.GetLeaderboardAroundPlayer(CakeRaceMenu.GetCurrentLeaderboardCup(), new Action<PlayFabRest.LeaderboardResult>(OnPlayerLeaderboardResult), new Action<string>(OnLeaderboardError), false, 1);
+		while (!leaderboardFailed && (currentLeaderboard == null || currentPlayerLeaderboard == null))
 		{
 			yield return null;
 		}
-		if (this.leaderboardFailed)
+		if (leaderboardFailed)
 		{
 			yield break;
 		}
-		if (this.currentView == LeaderboardDialog.LeaderboardView.Loading && this.loadingView == LeaderboardDialog.LeaderboardView.List)
+		if (currentView == LeaderboardDialog.LeaderboardView.Loading && loadingView == LeaderboardDialog.LeaderboardView.List)
 		{
-			this.UpdateLeaderboard(this.currentLeaderboard, this.currentPlayerLeaderboard);
+			UpdateLeaderboard(currentLeaderboard, currentPlayerLeaderboard);
 		}
 		yield break;
 	}
@@ -137,27 +137,27 @@ public class LeaderboardDialog : TextDialog
 	protected override void OnDisable()
 	{
 		base.OnDisable();
-		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(this.OnReceivedUIEvent));
+		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
 	}
 
 	public new void Close()
 	{
-		if (this.showingCupAnimationPhase == 0)
+		if (showingCupAnimationPhase == 0)
 		{
 			return;
 		}
-		if (this.showingCupAnimationPhase == 1 || this.currentView == LeaderboardDialog.LeaderboardView.List || this.loadingView == LeaderboardDialog.LeaderboardView.List || this.currentView == LeaderboardDialog.LeaderboardView.Error)
+		if (showingCupAnimationPhase == 1 || currentView == LeaderboardDialog.LeaderboardView.List || loadingView == LeaderboardDialog.LeaderboardView.List || currentView == LeaderboardDialog.LeaderboardView.Error)
 		{
-			this.showingCupAnimationPhase = -1;
+			showingCupAnimationPhase = -1;
 			base.Close();
 		}
-		else if (this.currentView == LeaderboardDialog.LeaderboardView.PlayerInfo || this.currentView == LeaderboardDialog.LeaderboardView.CupInfo)
+		else if (currentView == LeaderboardDialog.LeaderboardView.PlayerInfo || currentView == LeaderboardDialog.LeaderboardView.CupInfo)
 		{
-			this.ChangeView(LeaderboardDialog.LeaderboardView.List, this.GetCupAndSeasonTitle());
+			ChangeView(LeaderboardDialog.LeaderboardView.List, GetCupAndSeasonTitle());
 		}
 		else
 		{
-			this.ChangeView(this.previousView, this.previousTitle);
+			ChangeView(previousView, previousTitle);
 		}
 	}
 
@@ -186,7 +186,7 @@ public class LeaderboardDialog : TextDialog
 
 	private void SetTitle(string title)
 	{
-		TextMeshHelper.UpdateTextMeshes(this.titleLabel, title, false);
+		TextMeshHelper.UpdateTextMeshes(titleLabel, title, false);
 	}
 
 	private string GetCupAndSeasonTitle()
@@ -199,83 +199,83 @@ public class LeaderboardDialog : TextDialog
 	private int TotalEntryCount()
 	{
 		int num = 0;
-		if (this.singleRanks != null)
+		if (singleRanks != null)
 		{
-			num = this.singleRanks.Length;
+			num = singleRanks.Length;
 		}
-		return this.topRanks + num + 1;
+		return topRanks + num + 1;
 	}
 
 	private int HighestRankEntry()
 	{
-		if (this.singleRanks != null && this.singleRanks.Length > 0)
+		if (singleRanks != null && singleRanks.Length > 0)
 		{
-			return this.singleRanks[this.singleRanks.Length - 1];
+			return singleRanks[singleRanks.Length - 1];
 		}
-		return this.topRanks;
+		return topRanks;
 	}
 
 	private void ChangeView(LeaderboardView newView, string newTitle = "")
 	{
 		UnityEngine.Debug.LogWarning("[LeaderboardDialog] ChangeView(" + newView.ToString() + ")");
-		this.loadingView = LeaderboardDialog.LeaderboardView.Loading;
-		this.previousTitle = this.currentTitle;
-		this.previousView = this.currentView;
+		loadingView = LeaderboardDialog.LeaderboardView.Loading;
+		previousTitle = currentTitle;
+		previousView = currentView;
 		if (!string.IsNullOrEmpty(newTitle))
 		{
-			this.currentTitle = newTitle;
+			currentTitle = newTitle;
 		}
-		this.currentView = newView;
-		if (this.viewContainers == null)
+		currentView = newView;
+		if (viewContainers == null)
 		{
 			return;
 		}
-		int num = (int)this.currentView;
-		for (int i = 0; i < this.viewContainers.Length; i++)
+		int num = (int)currentView;
+		for (int i = 0; i < viewContainers.Length; i++)
 		{
-			if (this.viewContainers[i] != null)
+			if (viewContainers[i] != null)
 			{
-				this.viewContainers[i].SetActive(num == i);
+				viewContainers[i].SetActive(num == i);
 			}
 		}
 		if (!string.IsNullOrEmpty(newTitle))
 		{
-			this.SetTitle(newTitle);
+			SetTitle(newTitle);
 		}
-		this.cupButton.SetActive(this.currentView != LeaderboardDialog.LeaderboardView.CupInfo && this.currentView != LeaderboardDialog.LeaderboardView.Loading);
+		cupButton.SetActive(currentView != LeaderboardDialog.LeaderboardView.CupInfo && currentView != LeaderboardDialog.LeaderboardView.Loading);
 	}
 
 	private int GetKeyFromIndex(int index)
 	{
 		if (index < 0)
 		{
-			return this.TotalEntryCount() - 1;
+			return TotalEntryCount() - 1;
 		}
-		if (index < this.topRanks)
+		if (index < topRanks)
 		{
 			return index;
 		}
-		int num = index - this.topRanks;
-		if (this.singleRanks != null && num >= 0 && num < this.singleRanks.Length)
+		int num = index - topRanks;
+		if (singleRanks != null && num >= 0 && num < singleRanks.Length)
 		{
-			return this.singleRanks[num];
+			return singleRanks[num];
 		}
 		return -1;
 	}
 
 	private int GetIndexFromRank(int rank)
 	{
-		if (rank <= this.topRanks)
+		if (rank <= topRanks)
 		{
 			return rank - 1;
 		}
-		if (this.singleRanks != null && this.singleRanks.Length > 0)
+		if (singleRanks != null && singleRanks.Length > 0)
 		{
-			for (int i = 0; i < this.singleRanks.Length; i++)
+			for (int i = 0; i < singleRanks.Length; i++)
 			{
-				if (rank == this.singleRanks[i])
+				if (rank == singleRanks[i])
 				{
-					return this.topRanks + i;
+					return topRanks + i;
 				}
 			}
 		}
@@ -284,99 +284,99 @@ public class LeaderboardDialog : TextDialog
 
 	public void IncreaseLeaderboardScrollerHeight(float value)
 	{
-		this.leaderboardListScroller.AddHeight(value);
+		leaderboardListScroller.AddHeight(value);
 	}
 
 	public void DecreaseLeaderboardScrollerHeight(float value)
 	{
-		this.leaderboardListScroller.AddHeight(-value);
+		leaderboardListScroller.AddHeight(-value);
 	}
 
 	private void UpdateLeaderboard(List<PlayFabRest.LeaderboardEntry> leaderboard, List<PlayFabRest.LeaderboardEntry> player)
 	{
-		if ((this.entryPrefab == null || this.top50Grid == null || this.singleRanks == null) && !this.ShowingCupAnimation)
+		if ((entryPrefab == null || top50Grid == null || singleRanks == null) && !ShowingCupAnimation)
 		{
-			this.ChangeView(LeaderboardDialog.LeaderboardView.Error, string.Empty);
+			ChangeView(LeaderboardDialog.LeaderboardView.Error, string.Empty);
 		}
-		this.localPlayerRank = ((player.Count <= 0) ? -1 : ((player[0].StatValue <= 0) ? -1 : player[0].Position));
+		localPlayerRank = ((player.Count <= 0) ? -1 : ((player[0].StatValue <= 0) ? -1 : player[0].Position));
 		LeaderboardEntry leaderboardEntry = null;
-		for (int i = 0; i < this.topRanks; i++)
+		for (int i = 0; i < topRanks; i++)
 		{
-			int keyFromIndex = this.GetKeyFromIndex(i);
-			if (this.leaderboardEntries.ContainsKey(keyFromIndex))
+			int keyFromIndex = GetKeyFromIndex(i);
+			if (leaderboardEntries.ContainsKey(keyFromIndex))
 			{
 				if (i < leaderboard.Count)
 				{
 					if (HatchManager.CurrentPlayer.PlayFabID.Equals(leaderboard[i].PlayFabId))
 					{
-						leaderboardEntry = this.leaderboardEntries[keyFromIndex];
+						leaderboardEntry = leaderboardEntries[keyFromIndex];
 					}
-					this.leaderboardEntries[keyFromIndex].SetInfo(leaderboard[i].PlayFabId, this.GetEntryDisplayName(leaderboard[i]), leaderboard[i].StatValue, leaderboard[i].Position);
+					leaderboardEntries[keyFromIndex].SetInfo(leaderboard[i].PlayFabId, GetEntryDisplayName(leaderboard[i]), leaderboard[i].StatValue, leaderboard[i].Position);
 				}
 				else
 				{
-					this.leaderboardEntries[keyFromIndex].SetInfo(string.Empty, "- empty -", 0, i);
+					leaderboardEntries[keyFromIndex].SetInfo(string.Empty, "- empty -", 0, i);
 				}
-				this.leaderboardEntries[keyFromIndex].SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), i + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), i + 1));
+				leaderboardEntries[keyFromIndex].SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), i + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), i + 1));
 			}
 		}
-		for (int j = 0; j < this.singleRanks.Length; j++)
+		for (int j = 0; j < singleRanks.Length; j++)
 		{
-			int indexFromRank = this.GetIndexFromRank(this.singleRanks[j]);
-			if (this.leaderboardEntries.ContainsKey(indexFromRank))
+			int indexFromRank = GetIndexFromRank(singleRanks[j]);
+			if (leaderboardEntries.ContainsKey(indexFromRank))
 			{
-				this.leaderboardEntries[indexFromRank].SetInfo(string.Empty, "- empty -", 0, this.singleRanks[j]);
+				leaderboardEntries[indexFromRank].SetInfo(string.Empty, "- empty -", 0, singleRanks[j]);
 			}
 		}
-		for (int k = 0; k < this.singleRanks.Length; k++)
+		for (int k = 0; k < singleRanks.Length; k++)
 		{
-			if (this.localPlayerRank <= this.topRanks && this.localPlayerRank >= 0)
+			if (localPlayerRank <= topRanks && localPlayerRank >= 0)
 			{
 				break;
 			}
-			int indexFromRank2 = this.GetIndexFromRank(this.singleRanks[k]);
-			int num = this.singleRanks[k] - 1;
-			if (this.leaderboardEntries.ContainsKey(indexFromRank2))
+			int indexFromRank2 = GetIndexFromRank(singleRanks[k]);
+			int num = singleRanks[k] - 1;
+			if (leaderboardEntries.ContainsKey(indexFromRank2))
 			{
-				if (this.localPlayerRank <= num && this.localPlayerRank >= 0)
+				if (localPlayerRank <= num && localPlayerRank >= 0)
 				{
-					leaderboardEntry = this.leaderboardEntries[indexFromRank2];
-					leaderboardEntry.SetInfo(player[0].PlayFabId, this.GetEntryDisplayName(player[0]), player[0].StatValue, this.localPlayerRank);
-					leaderboardEntry.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), this.localPlayerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), this.localPlayerRank + 1));
+					leaderboardEntry = leaderboardEntries[indexFromRank2];
+					leaderboardEntry.SetInfo(player[0].PlayFabId, GetEntryDisplayName(player[0]), player[0].StatValue, localPlayerRank);
+					leaderboardEntry.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), localPlayerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), localPlayerRank + 1));
 					break;
 				}
 				if (num < leaderboard.Count)
 				{
-					this.leaderboardEntries[indexFromRank2].SetInfo(leaderboard[num].PlayFabId, this.GetEntryDisplayName(leaderboard[num]), leaderboard[num].StatValue, num);
-					this.leaderboardEntries[indexFromRank2].SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), num + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), num + 1));
+					leaderboardEntries[indexFromRank2].SetInfo(leaderboard[num].PlayFabId, GetEntryDisplayName(leaderboard[num]), leaderboard[num].StatValue, num);
+					leaderboardEntries[indexFromRank2].SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), num + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), num + 1));
 				}
 			}
 		}
-		if (this.localPlayerRank < 0)
+		if (localPlayerRank < 0)
 		{
-			int keyFromIndex2 = this.GetKeyFromIndex((leaderboard.Count > 0) ? -1 : 0);
-			leaderboardEntry = this.leaderboardEntries[keyFromIndex2];
+			int keyFromIndex2 = GetKeyFromIndex((leaderboard.Count > 0) ? -1 : 0);
+			leaderboardEntry = leaderboardEntries[keyFromIndex2];
 			leaderboardEntry.SetInfo(HatchManager.CurrentPlayer.PlayFabID, HatchManager.CurrentPlayer.PlayFabDisplayName, 0, -1);
 			leaderboardEntry.SetRewards(LootCrateType.None, 0);
 		}
-		else if (this.localPlayerRank >= this.HighestRankEntry())
+		else if (localPlayerRank >= HighestRankEntry())
 		{
-			int keyFromIndex3 = this.GetKeyFromIndex(-1);
-			leaderboardEntry = this.leaderboardEntries[keyFromIndex3];
-			leaderboardEntry.SetInfo(player[0].PlayFabId, this.GetEntryDisplayName(player[0]), player[0].StatValue, this.localPlayerRank);
-			leaderboardEntry.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), this.localPlayerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), this.localPlayerRank + 1));
+			int keyFromIndex3 = GetKeyFromIndex(-1);
+			leaderboardEntry = leaderboardEntries[keyFromIndex3];
+			leaderboardEntry.SetInfo(player[0].PlayFabId, GetEntryDisplayName(player[0]), player[0].StatValue, localPlayerRank);
+			leaderboardEntry.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), localPlayerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), localPlayerRank + 1));
 		}
 		else
 		{
-			int keyFromIndex4 = this.GetKeyFromIndex(-1);
-			this.leaderboardEntries[keyFromIndex4].SetInfo(string.Empty, "- empty -", 0, -1);
+			int keyFromIndex4 = GetKeyFromIndex(-1);
+			leaderboardEntries[keyFromIndex4].SetInfo(string.Empty, "- empty -", 0, -1);
 		}
-		if (!this.ShowingCupAnimation)
+		if (!ShowingCupAnimation)
 		{
-			this.ChangeView(LeaderboardDialog.LeaderboardView.List, string.Empty);
+			ChangeView(LeaderboardDialog.LeaderboardView.List, string.Empty);
 		}
-		this.UpdateGridLayout();
-		this.PositionLeaderboard(leaderboardEntry);
+		UpdateGridLayout();
+		PositionLeaderboard(leaderboardEntry);
 	}
 
 	private string GetEntryDisplayName(PlayFabRest.LeaderboardEntry entry)
@@ -396,12 +396,12 @@ public class LeaderboardDialog : TextDialog
 
 	private void UpdateGridLayout()
 	{
-		this.top50Grid.UpdateLayout();
-		this.singleRanksGrid.UpdateLayout();
+		top50Grid.UpdateLayout();
+		singleRanksGrid.UpdateLayout();
 		Transform transform = null;
-		for (int i = 0; i < this.top50Grid.transform.childCount; i++)
+		for (int i = 0; i < top50Grid.transform.childCount; i++)
 		{
-			Transform child = this.top50Grid.transform.GetChild(i);
+			Transform child = top50Grid.transform.GetChild(i);
 			if (child.gameObject.activeSelf)
 			{
 				transform = child;
@@ -409,7 +409,7 @@ public class LeaderboardDialog : TextDialog
 		}
 		if (transform != null)
 		{
-			this.singleRanksGrid.transform.position = transform.transform.position + Vector3.down * this.singleRanksGrid.VerticalGap;
+			singleRanksGrid.transform.position = transform.transform.position + Vector3.down * singleRanksGrid.VerticalGap;
 		}
 	}
 
@@ -420,9 +420,9 @@ public class LeaderboardDialog : TextDialog
 			return;
 		}
 		Transform transform = null;
-		for (int i = 0; i < this.top50Grid.transform.childCount; i++)
+		for (int i = 0; i < top50Grid.transform.childCount; i++)
 		{
-			Transform child = this.top50Grid.transform.GetChild(i);
+			Transform child = top50Grid.transform.GetChild(i);
 			if (child.gameObject.activeSelf)
 			{
 				transform = child;
@@ -432,36 +432,36 @@ public class LeaderboardDialog : TextDialog
 		{
 			return;
 		}
-		float num = this.leaderboardListScroller.UpperBound;
+		float num = leaderboardListScroller.UpperBound;
 		Transform transform2 = target.transform;
 		num -= transform2.localPosition.y;
-		num -= (Mathf.Abs(this.leaderboardListScroller.UpperBound) + Mathf.Abs(this.leaderboardListScroller.LowerBound)) / 2f;
-		this.singleRanksGrid.transform.position = transform.transform.position + Vector3.down * this.singleRanksGrid.VerticalGap;
-		if (transform2.parent == this.singleRanksGrid.transform)
+		num -= (Mathf.Abs(leaderboardListScroller.UpperBound) + Mathf.Abs(leaderboardListScroller.LowerBound)) / 2f;
+		singleRanksGrid.transform.position = transform.transform.position + Vector3.down * singleRanksGrid.VerticalGap;
+		if (transform2.parent == singleRanksGrid.transform)
 		{
-			num -= transform.transform.localPosition.y + this.singleRanksGrid.VerticalGap;
+			num -= transform.transform.localPosition.y + singleRanksGrid.VerticalGap;
 		}
-		num = Mathf.Clamp(num, this.leaderboardListScroller.UpperBound, this.leaderboardListScroller.LowerBound + this.leaderboardListScroller.TotalHeight);
-		this.top50Grid.transform.localPosition = new Vector3(0f, num);
-		this.singleRanksGrid.transform.position = transform.transform.position + Vector3.down * this.singleRanksGrid.VerticalGap;
+		num = Mathf.Clamp(num, leaderboardListScroller.UpperBound, leaderboardListScroller.LowerBound + leaderboardListScroller.TotalHeight);
+		top50Grid.transform.localPosition = new Vector3(0f, num);
+		singleRanksGrid.transform.position = transform.transform.position + Vector3.down * singleRanksGrid.VerticalGap;
 	}
 
 	private void OnTopLeaderboardResult(PlayFabRest.LeaderboardResult result)
 	{
-		this.currentLeaderboard = result.Leaderboard;
+		currentLeaderboard = result.Leaderboard;
 	}
 
 	private void OnPlayerLeaderboardResult(PlayFabRest.LeaderboardResult result)
 	{
-		this.currentPlayerLeaderboard = result.Leaderboard;
+		currentPlayerLeaderboard = result.Leaderboard;
 	}
 
 	private void OnLeaderboardError(string error)
 	{
-		this.leaderboardFailed = true;
-		if (this.currentView == LeaderboardDialog.LeaderboardView.Loading && this.loadingView == LeaderboardDialog.LeaderboardView.List)
+		leaderboardFailed = true;
+		if (currentView == LeaderboardDialog.LeaderboardView.Loading && loadingView == LeaderboardDialog.LeaderboardView.List)
 		{
-			this.ChangeView(LeaderboardDialog.LeaderboardView.Error, string.Empty);
+			ChangeView(LeaderboardDialog.LeaderboardView.Error, string.Empty);
 		}
 	}
 
@@ -471,18 +471,18 @@ public class LeaderboardDialog : TextDialog
 		{
 			'|'
 		});
-		this.ChangeView(LeaderboardDialog.LeaderboardView.Loading, array[0]);
-		this.loadingView = LeaderboardDialog.LeaderboardView.PlayerInfo;
-		this.playerInfo.SetRankScoreInfo(playerRank + 1, playerScore, playfabID.Equals(HatchManager.CurrentPlayer.PlayFabID));
-		this.playerInfo.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), playerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), playerRank + 1));
+		ChangeView(LeaderboardDialog.LeaderboardView.Loading, array[0]);
+		loadingView = LeaderboardDialog.LeaderboardView.PlayerInfo;
+		playerInfo.SetRankScoreInfo(playerRank + 1, playerScore, playfabID.Equals(HatchManager.CurrentPlayer.PlayFabID));
+		playerInfo.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), playerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), playerRank + 1));
 		if (playfabID.Equals(HatchManager.CurrentPlayer.PlayFabID))
 		{
 			// This fork does not upload replays, so the server copy of our own
 			// tracks is stale or absent. Show the local personal bests instead.
-			this.UpdatePlayerInfo(this.GetLocalReplays());
+			UpdatePlayerInfo(GetLocalReplays());
 			return;
 		}
-		Singleton<PlayFabManager>.Instance.Users.GetUserReplays(playfabID, new Action<Dictionary<string, string>>(this.OnPlayerInfoResult), new Action<string>(this.OnPlayerInfoError));
+		Singleton<PlayFabManager>.Instance.Users.GetUserReplays(playfabID, new Action<Dictionary<string, string>>(OnPlayerInfoResult), new Action<string>(OnPlayerInfoError));
 	}
 
 	private Dictionary<string, string> GetLocalReplays()
@@ -503,10 +503,10 @@ public class LeaderboardDialog : TextDialog
 	{
 		if (replayData == null)
 		{
-			this.ChangeView(LeaderboardDialog.LeaderboardView.List, string.Empty);
+			ChangeView(LeaderboardDialog.LeaderboardView.List, string.Empty);
 			return;
 		}
-		for (int i = 0; i < this.playerInfo.CakeRaceReplayCount; i++)
+		for (int i = 0; i < playerInfo.CakeRaceReplayCount; i++)
 		{
 			string text = string.Format("replay_track_{0}", i);
 			if (replayData.ContainsKey(text))
@@ -520,37 +520,37 @@ public class LeaderboardDialog : TextDialog
 					replayData[text],
 					"]"
 				}));
-				this.playerInfo.UpdateReplayEntry(i, (!CakeRaceMenu.IsWeeklyTrack(i, cakeRaceReplay.UniqueIdentifier, true)) ? null : cakeRaceReplay);
+				playerInfo.UpdateReplayEntry(i, (!CakeRaceMenu.IsWeeklyTrack(i, cakeRaceReplay.UniqueIdentifier, true)) ? null : cakeRaceReplay);
 			}
 			else
 			{
-				this.playerInfo.UpdateReplayEntry(i, null);
+				playerInfo.UpdateReplayEntry(i, null);
 			}
 		}
-		this.ChangeView(LeaderboardDialog.LeaderboardView.PlayerInfo, string.Empty);
+		ChangeView(LeaderboardDialog.LeaderboardView.PlayerInfo, string.Empty);
 	}
 
 	private void OnPlayerInfoResult(Dictionary<string, string> result)
 	{
-		if (this.currentView == LeaderboardDialog.LeaderboardView.Loading && this.loadingView == LeaderboardDialog.LeaderboardView.PlayerInfo)
+		if (currentView == LeaderboardDialog.LeaderboardView.Loading && loadingView == LeaderboardDialog.LeaderboardView.PlayerInfo)
 		{
-			this.UpdatePlayerInfo(result);
+			UpdatePlayerInfo(result);
 		}
 	}
 
 	private void OnPlayerInfoError(string error)
 	{
-		if (this.currentView == LeaderboardDialog.LeaderboardView.Loading && this.loadingView == LeaderboardDialog.LeaderboardView.PlayerInfo)
+		if (currentView == LeaderboardDialog.LeaderboardView.Loading && loadingView == LeaderboardDialog.LeaderboardView.PlayerInfo)
 		{
-			this.UpdatePlayerInfo(null);
+			UpdatePlayerInfo(null);
 		}
 	}
 
 	private void UpdateDaysLeft()
 	{
-		string arg = string.Format("{0}", this.SeasonDaysLeft());
-		Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(this.daysLeftKey, null);
-		TextMeshHelper.UpdateTextMeshes(this.daysLeftTextMesh, string.Format(localeParameters.translation, arg), false);
+		string arg = string.Format("{0}", SeasonDaysLeft());
+		Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(daysLeftKey, null);
+		TextMeshHelper.UpdateTextMeshes(daysLeftTextMesh, string.Format(localeParameters.translation, arg), false);
 	}
 
 	private int SeasonDaysLeft()
@@ -560,16 +560,16 @@ public class LeaderboardDialog : TextDialog
 
 	public void OpenCupView()
 	{
-		this.ChangeView(LeaderboardDialog.LeaderboardView.CupInfo, this.GetCakeRaceCupsTitle());
+		ChangeView(LeaderboardDialog.LeaderboardView.CupInfo, GetCakeRaceCupsTitle());
 	}
 
 	public void ShowCupAnimation(int cupIndex)
 	{
-		this.showingCupAnimationPhase = 0;
-		this.OpenCupView();
-		this.cupInfo.ShowCupAnimation(cupIndex, delegate
+		showingCupAnimationPhase = 0;
+		OpenCupView();
+		cupInfo.ShowCupAnimation(cupIndex, delegate
 		{
-			this.showingCupAnimationPhase = 1;
+			showingCupAnimationPhase = 1;
 		});
 	}
 

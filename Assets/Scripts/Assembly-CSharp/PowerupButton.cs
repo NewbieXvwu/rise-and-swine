@@ -4,36 +4,36 @@ public class PowerupButton : MonoBehaviour
 {
 	private void Start()
 	{
-		this.Initialize();
+		Initialize();
 	}
 
 	private void Initialize()
 	{
-		if (this.initialized)
+		if (initialized)
 		{
 			return;
 		}
-		this.textMeshes = base.GetComponentsInChildren<TextMesh>();
-		this.initialized = true;
+		textMeshes = base.GetComponentsInChildren<TextMesh>();
+		initialized = true;
 	}
 
 	public void SetText(string text)
 	{
-		this.Initialize();
-		for (int i = 0; i < this.textMeshes.Length; i++)
+		Initialize();
+		for (int i = 0; i < textMeshes.Length; i++)
 		{
-			this.textMeshes[i].text = text;
+			textMeshes[i].text = text;
 		}
 	}
 
 	public void SetAvailable(bool available)
 	{
-		this.disabledIcon.SetActive(!available);
+		disabledIcon.SetActive(!available);
 	}
 
 	public void SetUsedState(bool used)
 	{
-		this.spriteAnimation.Play((!used) ? "Default" : "Used");
+		spriteAnimation.Play((!used) ? "Default" : "Used");
 	}
 
 	[SerializeField]

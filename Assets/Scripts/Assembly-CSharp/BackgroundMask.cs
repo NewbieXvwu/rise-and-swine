@@ -236,7 +236,7 @@ public class BackgroundMask : MonoBehaviour
 		{
 			get
 			{
-				return ((!(this.target != null)) ? Vector3.zero : this.target.position) + this.offset;
+				return ((!(target != null)) ? Vector3.zero : target.position) + offset;
 			}
 		}
 
@@ -253,14 +253,14 @@ public class BackgroundMask : MonoBehaviour
 	{
 		public StackList()
 		{
-			this.list = new List<T>();
+			list = new List<T>();
 		}
 
 		public int Count
 		{
 			get
 			{
-				return this.list.Count;
+				return list.Count;
 			}
 		}
 
@@ -268,33 +268,33 @@ public class BackgroundMask : MonoBehaviour
 		{
 			get
 			{
-				return this.Count - 1;
+				return Count - 1;
 			}
 		}
 
 		public void Push(T element)
 		{
-			this.list.Add(element);
+			list.Add(element);
 		}
 
 		public T Pop()
 		{
-			if (this.Count <= 0)
+			if (Count <= 0)
 			{
 				return default(T);
 			}
-			T result = this.list[this.Head];
-			this.list.RemoveAt(this.Head);
+			T result = list[Head];
+			list.RemoveAt(Head);
 			return result;
 		}
 
 		public T Peek()
 		{
-			if (this.Count <= 0)
+			if (Count <= 0)
 			{
 				return default(T);
 			}
-			return this.list[this.Head];
+			return list[Head];
 		}
 
 		public List<T> list;

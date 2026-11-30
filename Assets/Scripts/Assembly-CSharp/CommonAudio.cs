@@ -7,7 +7,7 @@ public class CommonAudio : ScriptableObject
 	{
 		get
 		{
-			return this.bundleMusicTheme.LoadValue<GameObject>();
+			return bundleMusicTheme.LoadValue<GameObject>();
 		}
 	}
 
@@ -15,7 +15,7 @@ public class CommonAudio : ScriptableObject
 	{
 		get
 		{
-			return this.bundleLevelSelectionMusic.LoadValue<GameObject>();
+			return bundleLevelSelectionMusic.LoadValue<GameObject>();
 		}
 	}
 
@@ -23,7 +23,7 @@ public class CommonAudio : ScriptableObject
 	{
 		get
 		{
-			return this.bundleInFlightMusic.LoadValue<GameObject>();
+			return bundleInFlightMusic.LoadValue<GameObject>();
 		}
 	}
 
@@ -31,7 +31,7 @@ public class CommonAudio : ScriptableObject
 	{
 		get
 		{
-			return this.bundleBuildMusic.LoadValue<GameObject>();
+			return bundleBuildMusic.LoadValue<GameObject>();
 		}
 	}
 
@@ -39,7 +39,7 @@ public class CommonAudio : ScriptableObject
 	{
 		get
 		{
-			return this.bundleFeedingMusic.LoadValue<GameObject>();
+			return bundleFeedingMusic.LoadValue<GameObject>();
 		}
 	}
 
@@ -47,7 +47,7 @@ public class CommonAudio : ScriptableObject
 	{
 		get
 		{
-			return this.bundleAmbientJungle.LoadValue<GameObject>();
+			return bundleAmbientJungle.LoadValue<GameObject>();
 		}
 	}
 
@@ -55,7 +55,7 @@ public class CommonAudio : ScriptableObject
 	{
 		get
 		{
-			return this.bundleAmbientPlateau.LoadValue<GameObject>();
+			return bundleAmbientPlateau.LoadValue<GameObject>();
 		}
 	}
 
@@ -63,7 +63,7 @@ public class CommonAudio : ScriptableObject
 	{
 		get
 		{
-			return this.bundleAmbientCave.LoadValue<GameObject>();
+			return bundleAmbientCave.LoadValue<GameObject>();
 		}
 	}
 
@@ -71,7 +71,7 @@ public class CommonAudio : ScriptableObject
 	{
 		get
 		{
-			return this.bundleAmbientNight.LoadValue<GameObject>();
+			return bundleAmbientNight.LoadValue<GameObject>();
 		}
 	}
 
@@ -79,7 +79,7 @@ public class CommonAudio : ScriptableObject
 	{
 		get
 		{
-			return this.bundleAmbientMorning.LoadValue<GameObject>();
+			return bundleAmbientMorning.LoadValue<GameObject>();
 		}
 	}
 
@@ -87,7 +87,7 @@ public class CommonAudio : ScriptableObject
 	{
 		get
 		{
-			return this.bundleAmbientHalloween.LoadValue<GameObject>();
+			return bundleAmbientHalloween.LoadValue<GameObject>();
 		}
 	}
 
@@ -95,7 +95,7 @@ public class CommonAudio : ScriptableObject
 	{
 		get
 		{
-			return this.bundleAmbientMaya.LoadValue<GameObject>();
+			return bundleAmbientMaya.LoadValue<GameObject>();
 		}
 	}
 
@@ -103,7 +103,7 @@ public class CommonAudio : ScriptableObject
 	{
 		get
 		{
-			return this.bundleCakeRaceTheme.LoadValue<GameObject>();
+			return bundleCakeRaceTheme.LoadValue<GameObject>();
 		}
 	}
 
@@ -111,161 +111,161 @@ public class CommonAudio : ScriptableObject
 	{
 		get
 		{
-			return this.bundleXmasThemeSong.LoadValue<GameObject>();
+			return bundleXmasThemeSong.LoadValue<GameObject>();
 		}
 	}
 
 	public void Initialize()
 	{
-		this.menuClick = this.GetAudioSource(this.bundleMenuClick);
-		this.gadgetButtonClick = this.GetAudioSource(this.bundleGadgetButtonClick);
-		this.menuHover = this.GetAudioSource(this.bundleMenuHover);
-		this.goalBoxCollected = this.GetAudioSource(this.bundleGoalBoxCollected);
-		this.bonusBoxCollected = this.GetAudioSource(this.bundleBonusBoxCollected);
-		this.dessertCollected = this.GetAudioSource(this.bundleDessertCollected);
-		this.placePart = this.GetAudioSource(this.bundlePlacePart);
-		this.rotatePart = this.GetAudioSource(this.bundleRotatePart);
-		this.dragPart = this.GetAudioSource(this.bundleDragPart);
-		this.removePart = this.GetAudioSource(this.bundleRemovePart);
-		this.clearBuildGrid = this.GetAudioSource(this.bundleClearBuildGrid);
-		this.buildContraption = this.GetAudioSource(this.bundleBuildContraption);
-		this.victory = this.GetAudioSource(this.bundleVictory);
-		this.starEffects = this.GetAudioSource(this.bundleStarEffects);
-		this.starLoops = this.GetAudioSource(this.bundleStarLoops);
-		this.balloonPop = this.GetAudioSource(this.bundleBalloonPop);
-		this.fan = this.GetAudioSource(this.bundleFan);
-		this.propeller = this.GetAudioSource(this.bundlePropeller);
-		this.motorWheelLoop = this.GetAudioSource(this.bundleMotorWheelLoop);
-		this.normalWheelLoop = this.GetAudioSource(this.bundleNormalWheelLoop);
-		this.smallWheelLoop = this.GetAudioSource(this.bundleSmallWheelLoop);
-		this.woodenWheelLoop = this.GetAudioSource(this.bundleWoodenWheelLoop);
-		this.stickyWheelLoop = this.GetAudioSource(this.bundleStickyWheelLoop);
-		this.rotorLoop = this.GetAudioSource(this.bundleRotorLoop);
-		this.bellowsPuff = this.GetAudioSource(this.bundleBellowsPuff);
-		this.electricEngine = this.GetAudioSource(this.bundleElectricEngine);
-		this.engine = this.GetAudioSource(this.bundleEngine);
-		this.V8Engine = this.GetAudioSource(this.bundleV8Engine);
-		this.bottleCork = this.GetAudioSource(this.bundleBottleCork);
-		this.umbrellaOpen = this.GetAudioSource(this.bundleUmbrellaOpen);
-		this.umbrellaClose = this.GetAudioSource(this.bundleUmbrellaClose);
-		this.tntExplosion = this.GetAudioSource(this.bundleTntExplosion);
-		this.sandbagCollision = this.GetAudioSource(this.bundleSandbagCollision);
-		this.springBoxingGloveShoot = this.GetAudioSource(this.bundleSpringBoxingGloveShoot);
-		this.springBoxingGloveWinding = this.GetAudioSource(this.bundleSpringBoxingGloveWinding);
-		this.grapplingHookAttach = this.GetAudioSource(this.bundleGrapplingHookAttach);
-		this.grapplingHookDetach = this.GetAudioSource(this.bundleGrapplingHookDetach);
-		this.grapplingHookLaunch = this.GetAudioSource(this.bundleGrapplingHookLaunch);
-		this.grapplingHookMiss = this.GetAudioSource(this.bundleGrapplingHookMiss);
-		this.grapplingHookReeling = this.GetAudioSource(this.bundleGrapplingHookReeling);
-		this.grapplingHookReset = this.GetAudioSource(this.bundleGrapplingHookReset);
-		this.kickerDetach = this.GetAudioSource(this.bundleKickerDetach);
-		this.SuperGlueApplied = this.GetAudioSource(this.bundleSuperGlueApplied);
-		this.SuperMagnetApplied = this.GetAudioSource(this.bundleSuperMagnetApplied);
-		this.TurboChargeApplied = this.GetAudioSource(this.bundleTurboChargeApplied);
-		this.collisionMetalHit = this.GetAudioSource(this.bundleCollisionMetalHit);
-		this.collisionMetalDamage = this.GetAudioSource(this.bundleCollisionMetalDamage);
-		this.collisionMetalBreak = this.GetAudioSource(this.bundleCollisionMetalBreak);
-		this.collisionWoodHit = this.GetAudioSource(this.bundleCollisionWoodHit);
-		this.collisionWoodDamage = this.GetAudioSource(this.bundleCollisionWoodDamage);
-		this.collisionWoodDestroy = this.GetAudioSource(this.bundleCollisionWoodDestroy);
-		this.tutorialIn = this.GetAudioSource(this.bundleTutorialIn);
-		this.tutorialOut = this.GetAudioSource(this.bundleTutorialOut);
-		this.tutorialFlip = this.GetAudioSource(this.bundleTutorialFlip);
-		this.cameraZoomIn = this.GetAudioSource(this.bundleCameraZoomIn);
-		this.cameraZoomOut = this.GetAudioSource(this.bundleCameraZoomOut);
-		this.jokerLevelUnlocked = this.GetAudioSource(this.bundleJokerLevelUnlocked);
-		this.sandboxLevelUnlocked = this.GetAudioSource(this.bundleSandboxLevelUnlocked);
-		this.birdWakeUp = this.GetAudioSource(this.bundleBirdWakeUp);
-		this.birdShot = this.GetAudioSource(this.bundleBirdShot);
-		this.slingshotStretched = this.GetAudioSource(this.bundleSlingshotStretched);
-		this.partSlideOnIceLoop = this.GetAudioSource(this.bundlePartSlideOnIceLoop);
-		this.motorWheelOnIceStart = this.GetAudioSource(this.bundleMotorWheelOnIceStart);
-		this.motorWheelOnIceLoop = this.GetAudioSource(this.bundleMotorWheelOnIceLoop);
-		this.gearboxSwitch = this.GetAudioSource(this.bundleGearboxSwitch);
-		this.environmentFanStart = this.GetAudioSource(this.bundleEnvironmentFanStart);
-		this.environmentFanLoop = this.GetAudioSource(this.bundleEnvironmentFanLoop);
-		this.toggleNightVision = this.GetAudioSource(this.bundleToggleNightVision);
-		this.toggleLamp = this.GetAudioSource(this.bundleToggleLamp);
-		this.ancientPigDisappear = this.GetAudioSource(this.bundleAncientPigDisappear);
-		this.goldenPigHit = this.GetAudioSource(this.bundleGoldenPigHit);
-		this.goldenPigRoll = this.GetAudioSource(this.bundleGoldenPigRoll);
-		this.secretStatueFound = this.GetAudioSource(this.bundleSecretStatueFound);
-		this.pigFall = this.GetAudioSource(this.bundlePigFall);
-		this.bridgeBreak = this.GetAudioSource(this.bundleBridgeBreak);
-		this.pressureButtonClick = this.GetAudioSource(this.bundlePressureButtonClick);
-		this.pressureButtonRelease = this.GetAudioSource(this.bundlePressureButtonRelease);
-		this.collisionRockBreak = this.GetAudioSource(this.bundleCollisionRockBreak);
-		this.snoutCoinHit = this.GetAudioSource(this.bundleSnoutCoinHit);
-		this.snoutCoinFly = this.GetAudioSource(this.bundleSnoutCoinFly);
-		this.snoutCoinPurchase = this.GetAudioSource(this.bundleSnoutCoinPurchase);
-		this.snoutCoinIntro = this.GetAudioSource(this.bundleSnoutCoinIntro);
-		this.snoutCoinUse = this.GetAudioSource(this.bundleSnoutCoinUse);
-		this.snoutCoinUnlock = this.GetAudioSource(this.bundleSnoutCoinUnlock);
-		this.inactiveButton = this.GetAudioSource(this.bundleInactiveButton);
-		this.toggleEpisode = this.GetAudioSource(this.bundleToggleEpisode);
-		this.snoutCoinCounterLoop = this.GetAudioSource(this.bundleSnoutCoinCounterLoop);
-		this.craftAmbience = this.GetAudioSource(this.bundleCraftAmbience);
-		this.craftEmpty = this.GetAudioSource(this.bundleCraftEmpty);
-		this.craftLeverCrank = this.GetAudioSource(this.bundleCraftLeverCrank);
-		this.machineIdles = this.GetAudioSource(this.bundleMachineIdles);
-		this.machineIntro = this.GetAudioSource(this.bundleMachineIntro);
-		this.craftPart = this.GetAudioSource(this.bundleCraftPart);
-		this.ejectScrap = this.GetAudioSource(this.bundleEjectScrap);
-		this.ejectScrapButton = this.GetAudioSource(this.bundleEjectScrapButton);
-		this.insertScrap = this.GetAudioSource(this.bundleInsertScrap);
-		this.lightBulb = this.GetAudioSource(this.bundleLightBulb);
-		this.pullChain = this.GetAudioSource(this.bundlePullChain);
-		this.releaseChain = this.GetAudioSource(this.bundleReleaseChain);
-		this.goldenCrateHits = this.GetAudioSource(this.bundleGoldenCrateHits);
-		this.metalCrateHits = this.GetAudioSource(this.bundleMetalCrateHits);
-		this.woodenCrateHits = this.GetAudioSource(this.bundleWoodenCrateHits);
-		this.salvagePart = this.GetAudioSource(this.bundleSalvagePart);
-		this.bellowsFarts = this.GetAudioSource(this.bundleBellowsFarts);
-		this.alienEngineLoop = this.GetAudioSource(this.bundleAlienEngineLoop);
-		this.giftTNTExplosion = this.GetAudioSource(this.bundleGiftTNTExplosion);
-		this.cratePillowHit = this.GetAudioSource(this.bundleCratePillowHit);
-		this.pillowDrops = this.GetAudioSource(this.bundlePillowDrops);
-		this.nutFly = this.GetAudioSource(this.bundleNutFly);
-		this.nutHit = this.GetAudioSource(this.bundleNutHit);
-		this.lootcrateEpicWow = this.GetAudioSource(this.bundleLootcrateEpicWow);
-		this.partCraftedJingle = this.GetAudioSource(this.bundlePartCraftedJingle);
-		this.rewardBounce = this.GetAudioSource(this.bundleRewardBounce);
-		this.lootWheelTickSounds = this.GetAudioSource(this.bundleLootWheelTickSounds);
-		this.lootWheelJackPot = this.GetAudioSource(this.bundleLootWheelJackPot);
-		this.lootWheelPrizeFly = this.GetAudioSource(this.bundleLootWheelPrizeFly);
-		this.lootWheelStarExplosion = this.GetAudioSource(this.bundleLootWheelStarExplosion);
-		this.confetti = this.GetAudioSource(this.bundleConfetti);
-		this.refereePigFall = this.GetAudioSource(this.bundleRefereePigFall);
-		this.refereePigFallImpact = this.GetAudioSource(this.bundleRefereePigFallImpact);
-		this.refereePigFlag = this.GetAudioSource(this.bundleRefereePigFlag);
-		this.refereePigImpact = this.GetAudioSource(this.bundleRefereePigImpact);
-		this.refereePigWhistle = this.GetAudioSource(this.bundleRefereePigWhistle);
-		this.safeDrop = this.GetAudioSource(this.bundleSafeDrop);
-		this.scoreCountDown = this.GetAudioSource(this.bundleScoreCountDown);
-		this.scoreCountUp = this.GetAudioSource(this.bundleScoreCountUp);
-		this.winTrumpet = this.GetAudioSource(this.bundleWinTrumpet);
-		this.youWinPillowAppear = this.GetAudioSource(this.bundleYouWinPillowAppear);
-		this.xpGain = this.GetAudioSource(this.bundleXPGain);
-		this.ghostBalloonPop = this.GetAudioSource(this.bundleGhostBalloonPop);
-		this.ghostBalloonWail = this.GetAudioSource(this.bundleGhostBalloonWail);
-		this.marbleCrateHits = this.GetAudioSource(this.bundleMarbleCrateHits);
-		this.glassCrateHits = this.GetAudioSource(this.bundleGlassCrateHits);
-		this.timeBombAlarm = this.GetAudioSource(this.bundleTimeBombAlarm);
-		this.alienLaserFire = this.GetAudioSource(this.bundleAlienLaserFire);
-		this.alienFan = this.GetAudioSource(this.bundleAlienFan);
-		this.alienRotor = this.GetAudioSource(this.bundleAlienRotor);
-		this.jingleBell = this.GetAudioSource(this.bundleJingleBell);
-		this.alienSodaBottleStart = this.GetAudioSource(this.bundleAlienSodaBottleStart);
-		this.alienSodaBottleLoop = this.GetAudioSource(this.bundleAlienSodaBottleLoop);
-		this.alienBeepBoop = this.GetAudioSource(this.bundleAlienBeepBoop);
-		this.alienLanguage = this.GetAudioSource(this.bundleAlienLanguage);
-		this.alienMachineReveal = this.GetAudioSource(this.bundleAlienMachineReveal);
-		this.craftingSlime = this.GetAudioSource(this.bundleCraftingSlime);
-		this.alienBellows = this.GetAudioSource(this.bundleAlienBellows);
-		this.alienPunch = this.GetAudioSource(this.bundleAlienPunch);
-		this.scoreAnticipation = this.GetAudioSource(this.bundleScoreAnticipation);
-		this.scoreImpact = this.GetAudioSource(this.bundleScoreImpact);
-		Bundle.UnloadAssetBundle(this.bundleEnvironmentFanLoop.AssetBundle, false);
+		menuClick = GetAudioSource(bundleMenuClick);
+		gadgetButtonClick = GetAudioSource(bundleGadgetButtonClick);
+		menuHover = GetAudioSource(bundleMenuHover);
+		goalBoxCollected = GetAudioSource(bundleGoalBoxCollected);
+		bonusBoxCollected = GetAudioSource(bundleBonusBoxCollected);
+		dessertCollected = GetAudioSource(bundleDessertCollected);
+		placePart = GetAudioSource(bundlePlacePart);
+		rotatePart = GetAudioSource(bundleRotatePart);
+		dragPart = GetAudioSource(bundleDragPart);
+		removePart = GetAudioSource(bundleRemovePart);
+		clearBuildGrid = GetAudioSource(bundleClearBuildGrid);
+		buildContraption = GetAudioSource(bundleBuildContraption);
+		victory = GetAudioSource(bundleVictory);
+		starEffects = GetAudioSource(bundleStarEffects);
+		starLoops = GetAudioSource(bundleStarLoops);
+		balloonPop = GetAudioSource(bundleBalloonPop);
+		fan = GetAudioSource(bundleFan);
+		propeller = GetAudioSource(bundlePropeller);
+		motorWheelLoop = GetAudioSource(bundleMotorWheelLoop);
+		normalWheelLoop = GetAudioSource(bundleNormalWheelLoop);
+		smallWheelLoop = GetAudioSource(bundleSmallWheelLoop);
+		woodenWheelLoop = GetAudioSource(bundleWoodenWheelLoop);
+		stickyWheelLoop = GetAudioSource(bundleStickyWheelLoop);
+		rotorLoop = GetAudioSource(bundleRotorLoop);
+		bellowsPuff = GetAudioSource(bundleBellowsPuff);
+		electricEngine = GetAudioSource(bundleElectricEngine);
+		engine = GetAudioSource(bundleEngine);
+		V8Engine = GetAudioSource(bundleV8Engine);
+		bottleCork = GetAudioSource(bundleBottleCork);
+		umbrellaOpen = GetAudioSource(bundleUmbrellaOpen);
+		umbrellaClose = GetAudioSource(bundleUmbrellaClose);
+		tntExplosion = GetAudioSource(bundleTntExplosion);
+		sandbagCollision = GetAudioSource(bundleSandbagCollision);
+		springBoxingGloveShoot = GetAudioSource(bundleSpringBoxingGloveShoot);
+		springBoxingGloveWinding = GetAudioSource(bundleSpringBoxingGloveWinding);
+		grapplingHookAttach = GetAudioSource(bundleGrapplingHookAttach);
+		grapplingHookDetach = GetAudioSource(bundleGrapplingHookDetach);
+		grapplingHookLaunch = GetAudioSource(bundleGrapplingHookLaunch);
+		grapplingHookMiss = GetAudioSource(bundleGrapplingHookMiss);
+		grapplingHookReeling = GetAudioSource(bundleGrapplingHookReeling);
+		grapplingHookReset = GetAudioSource(bundleGrapplingHookReset);
+		kickerDetach = GetAudioSource(bundleKickerDetach);
+		SuperGlueApplied = GetAudioSource(bundleSuperGlueApplied);
+		SuperMagnetApplied = GetAudioSource(bundleSuperMagnetApplied);
+		TurboChargeApplied = GetAudioSource(bundleTurboChargeApplied);
+		collisionMetalHit = GetAudioSource(bundleCollisionMetalHit);
+		collisionMetalDamage = GetAudioSource(bundleCollisionMetalDamage);
+		collisionMetalBreak = GetAudioSource(bundleCollisionMetalBreak);
+		collisionWoodHit = GetAudioSource(bundleCollisionWoodHit);
+		collisionWoodDamage = GetAudioSource(bundleCollisionWoodDamage);
+		collisionWoodDestroy = GetAudioSource(bundleCollisionWoodDestroy);
+		tutorialIn = GetAudioSource(bundleTutorialIn);
+		tutorialOut = GetAudioSource(bundleTutorialOut);
+		tutorialFlip = GetAudioSource(bundleTutorialFlip);
+		cameraZoomIn = GetAudioSource(bundleCameraZoomIn);
+		cameraZoomOut = GetAudioSource(bundleCameraZoomOut);
+		jokerLevelUnlocked = GetAudioSource(bundleJokerLevelUnlocked);
+		sandboxLevelUnlocked = GetAudioSource(bundleSandboxLevelUnlocked);
+		birdWakeUp = GetAudioSource(bundleBirdWakeUp);
+		birdShot = GetAudioSource(bundleBirdShot);
+		slingshotStretched = GetAudioSource(bundleSlingshotStretched);
+		partSlideOnIceLoop = GetAudioSource(bundlePartSlideOnIceLoop);
+		motorWheelOnIceStart = GetAudioSource(bundleMotorWheelOnIceStart);
+		motorWheelOnIceLoop = GetAudioSource(bundleMotorWheelOnIceLoop);
+		gearboxSwitch = GetAudioSource(bundleGearboxSwitch);
+		environmentFanStart = GetAudioSource(bundleEnvironmentFanStart);
+		environmentFanLoop = GetAudioSource(bundleEnvironmentFanLoop);
+		toggleNightVision = GetAudioSource(bundleToggleNightVision);
+		toggleLamp = GetAudioSource(bundleToggleLamp);
+		ancientPigDisappear = GetAudioSource(bundleAncientPigDisappear);
+		goldenPigHit = GetAudioSource(bundleGoldenPigHit);
+		goldenPigRoll = GetAudioSource(bundleGoldenPigRoll);
+		secretStatueFound = GetAudioSource(bundleSecretStatueFound);
+		pigFall = GetAudioSource(bundlePigFall);
+		bridgeBreak = GetAudioSource(bundleBridgeBreak);
+		pressureButtonClick = GetAudioSource(bundlePressureButtonClick);
+		pressureButtonRelease = GetAudioSource(bundlePressureButtonRelease);
+		collisionRockBreak = GetAudioSource(bundleCollisionRockBreak);
+		snoutCoinHit = GetAudioSource(bundleSnoutCoinHit);
+		snoutCoinFly = GetAudioSource(bundleSnoutCoinFly);
+		snoutCoinPurchase = GetAudioSource(bundleSnoutCoinPurchase);
+		snoutCoinIntro = GetAudioSource(bundleSnoutCoinIntro);
+		snoutCoinUse = GetAudioSource(bundleSnoutCoinUse);
+		snoutCoinUnlock = GetAudioSource(bundleSnoutCoinUnlock);
+		inactiveButton = GetAudioSource(bundleInactiveButton);
+		toggleEpisode = GetAudioSource(bundleToggleEpisode);
+		snoutCoinCounterLoop = GetAudioSource(bundleSnoutCoinCounterLoop);
+		craftAmbience = GetAudioSource(bundleCraftAmbience);
+		craftEmpty = GetAudioSource(bundleCraftEmpty);
+		craftLeverCrank = GetAudioSource(bundleCraftLeverCrank);
+		machineIdles = GetAudioSource(bundleMachineIdles);
+		machineIntro = GetAudioSource(bundleMachineIntro);
+		craftPart = GetAudioSource(bundleCraftPart);
+		ejectScrap = GetAudioSource(bundleEjectScrap);
+		ejectScrapButton = GetAudioSource(bundleEjectScrapButton);
+		insertScrap = GetAudioSource(bundleInsertScrap);
+		lightBulb = GetAudioSource(bundleLightBulb);
+		pullChain = GetAudioSource(bundlePullChain);
+		releaseChain = GetAudioSource(bundleReleaseChain);
+		goldenCrateHits = GetAudioSource(bundleGoldenCrateHits);
+		metalCrateHits = GetAudioSource(bundleMetalCrateHits);
+		woodenCrateHits = GetAudioSource(bundleWoodenCrateHits);
+		salvagePart = GetAudioSource(bundleSalvagePart);
+		bellowsFarts = GetAudioSource(bundleBellowsFarts);
+		alienEngineLoop = GetAudioSource(bundleAlienEngineLoop);
+		giftTNTExplosion = GetAudioSource(bundleGiftTNTExplosion);
+		cratePillowHit = GetAudioSource(bundleCratePillowHit);
+		pillowDrops = GetAudioSource(bundlePillowDrops);
+		nutFly = GetAudioSource(bundleNutFly);
+		nutHit = GetAudioSource(bundleNutHit);
+		lootcrateEpicWow = GetAudioSource(bundleLootcrateEpicWow);
+		partCraftedJingle = GetAudioSource(bundlePartCraftedJingle);
+		rewardBounce = GetAudioSource(bundleRewardBounce);
+		lootWheelTickSounds = GetAudioSource(bundleLootWheelTickSounds);
+		lootWheelJackPot = GetAudioSource(bundleLootWheelJackPot);
+		lootWheelPrizeFly = GetAudioSource(bundleLootWheelPrizeFly);
+		lootWheelStarExplosion = GetAudioSource(bundleLootWheelStarExplosion);
+		confetti = GetAudioSource(bundleConfetti);
+		refereePigFall = GetAudioSource(bundleRefereePigFall);
+		refereePigFallImpact = GetAudioSource(bundleRefereePigFallImpact);
+		refereePigFlag = GetAudioSource(bundleRefereePigFlag);
+		refereePigImpact = GetAudioSource(bundleRefereePigImpact);
+		refereePigWhistle = GetAudioSource(bundleRefereePigWhistle);
+		safeDrop = GetAudioSource(bundleSafeDrop);
+		scoreCountDown = GetAudioSource(bundleScoreCountDown);
+		scoreCountUp = GetAudioSource(bundleScoreCountUp);
+		winTrumpet = GetAudioSource(bundleWinTrumpet);
+		youWinPillowAppear = GetAudioSource(bundleYouWinPillowAppear);
+		xpGain = GetAudioSource(bundleXPGain);
+		ghostBalloonPop = GetAudioSource(bundleGhostBalloonPop);
+		ghostBalloonWail = GetAudioSource(bundleGhostBalloonWail);
+		marbleCrateHits = GetAudioSource(bundleMarbleCrateHits);
+		glassCrateHits = GetAudioSource(bundleGlassCrateHits);
+		timeBombAlarm = GetAudioSource(bundleTimeBombAlarm);
+		alienLaserFire = GetAudioSource(bundleAlienLaserFire);
+		alienFan = GetAudioSource(bundleAlienFan);
+		alienRotor = GetAudioSource(bundleAlienRotor);
+		jingleBell = GetAudioSource(bundleJingleBell);
+		alienSodaBottleStart = GetAudioSource(bundleAlienSodaBottleStart);
+		alienSodaBottleLoop = GetAudioSource(bundleAlienSodaBottleLoop);
+		alienBeepBoop = GetAudioSource(bundleAlienBeepBoop);
+		alienLanguage = GetAudioSource(bundleAlienLanguage);
+		alienMachineReveal = GetAudioSource(bundleAlienMachineReveal);
+		craftingSlime = GetAudioSource(bundleCraftingSlime);
+		alienBellows = GetAudioSource(bundleAlienBellows);
+		alienPunch = GetAudioSource(bundleAlienPunch);
+		scoreAnticipation = GetAudioSource(bundleScoreAnticipation);
+		scoreImpact = GetAudioSource(bundleScoreImpact);
+		Bundle.UnloadAssetBundle(bundleEnvironmentFanLoop.AssetBundle, false);
 	}
 
 	private AudioSource GetAudioSource(BundleDataObject bundleDataObject)
@@ -274,7 +274,7 @@ public class CommonAudio : ScriptableObject
 		if (gameObject != null)
 		{
 			AudioSource component = gameObject.GetComponent<AudioSource>();
-			this.AddLoadedBundle(bundleDataObject, component);
+			AddLoadedBundle(bundleDataObject, component);
 			return component;
 		}
 		return null;
@@ -285,10 +285,10 @@ public class CommonAudio : ScriptableObject
 		List<AudioSource> list = new List<AudioSource>();
 		for (int i = 0; i < bundleDataObject.Length; i++)
 		{
-			AudioSource audioSource = this.GetAudioSource(bundleDataObject[i]);
+			AudioSource audioSource = GetAudioSource(bundleDataObject[i]);
 			if (audioSource != null)
 			{
-				this.AddLoadedBundle(bundleDataObject[i], audioSource);
+				AddLoadedBundle(bundleDataObject[i], audioSource);
 				list.Add(audioSource);
 			}
 		}
@@ -297,23 +297,23 @@ public class CommonAudio : ScriptableObject
 
 	private void AddLoadedBundle(BundleDataObject bundleDataObject, AudioSource source)
 	{
-		if (this.loadedSources == null)
+		if (loadedSources == null)
 		{
-			this.loadedSources = new Dictionary<string, AudioSource>();
+			loadedSources = new Dictionary<string, AudioSource>();
 		}
-		if (!this.loadedSources.ContainsKey(bundleDataObject.AssetName))
+		if (!loadedSources.ContainsKey(bundleDataObject.AssetName))
 		{
-			this.loadedSources.Add(bundleDataObject.AssetName, source);
+			loadedSources.Add(bundleDataObject.AssetName, source);
 		}
 	}
 
 	public AudioSource GetLoadedAudioSource(BundleDataObject bundleDataObject)
 	{
-		if (this.loadedSources == null || !this.loadedSources.ContainsKey(bundleDataObject.AssetName))
+		if (loadedSources == null || !loadedSources.ContainsKey(bundleDataObject.AssetName))
 		{
 			return null;
 		}
-		return this.loadedSources[bundleDataObject.AssetName];
+		return loadedSources[bundleDataObject.AssetName];
 	}
 
 	[SerializeField]

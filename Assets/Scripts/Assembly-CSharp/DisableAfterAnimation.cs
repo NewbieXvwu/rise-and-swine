@@ -4,8 +4,8 @@ public class DisableAfterAnimation : MonoBehaviour
 {
 	private void OnEnable()
 	{
-		AnimationClip animationClip = (!base.GetComponent<Animation>() || string.IsNullOrEmpty(this.animName)) ? ((!base.GetComponent<Animation>()) ? null : base.GetComponent<Animation>().clip) : base.GetComponent<Animation>()[this.animName].clip;
-		if (this.target && animationClip)
+		AnimationClip animationClip = (!base.GetComponent<Animation>() || string.IsNullOrEmpty(animName)) ? ((!base.GetComponent<Animation>()) ? null : base.GetComponent<Animation>().clip) : base.GetComponent<Animation>()[animName].clip;
+		if (target && animationClip)
 		{
 			animationClip.AddEvent(new AnimationEvent
 			{
@@ -17,9 +17,9 @@ public class DisableAfterAnimation : MonoBehaviour
 
 	private void OnAnimFinished()
 	{
-		if (this.target)
+		if (target)
 		{
-			this.target.SetActive(false);
+			target.SetActive(false);
 		}
 	}
 

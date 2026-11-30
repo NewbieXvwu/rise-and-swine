@@ -2,20 +2,20 @@
 {
 	private void Awake()
 	{
-		this.cachedButton = base.GetComponent<Button>();
-		if (this.cachedButton != null)
+		cachedButton = base.GetComponent<Button>();
+		if (cachedButton != null)
 		{
-			InactiveButton.SetAnimate(this.cachedButton, false);
-			this.cachedButton.SetInputDelegate(new Button.InputDelegate(this.InputHandler));
+			InactiveButton.SetAnimate(cachedButton, false);
+			cachedButton.SetInputDelegate(new Button.InputDelegate(InputHandler));
 		}
 	}
 
 	private void OnDestroy()
 	{
-		if (this.cachedButton != null)
+		if (cachedButton != null)
 		{
-			InactiveButton.SetAnimate(this.cachedButton, true);
-			this.cachedButton.RemoveInputDelegate(new Button.InputDelegate(this.InputHandler));
+			InactiveButton.SetAnimate(cachedButton, true);
+			cachedButton.RemoveInputDelegate(new Button.InputDelegate(InputHandler));
 		}
 	}
 

@@ -6,16 +6,16 @@ public class PositionSerializer : ExportAction, IDataLoadedReceiver
 {
 	public void OnDataLoaded()
 	{
-		if (base.transform.childCount != this.prefab.transform.childCount)
+		if (base.transform.childCount != prefab.transform.childCount)
 		{
-			for (int i = 0; i < this.prefab.transform.childCount; i++)
+			for (int i = 0; i < prefab.transform.childCount; i++)
 			{
-				GameObject gameObject = this.prefab.transform.GetChild(i).gameObject;
+				GameObject gameObject = prefab.transform.GetChild(i).gameObject;
 				GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(gameObject);
 				gameObject2.transform.parent = base.transform;
-				if (this.childLocalPositions.Count >= this.prefab.transform.childCount)
+				if (childLocalPositions.Count >= prefab.transform.childCount)
 				{
-					gameObject2.transform.localPosition = this.childLocalPositions[i];
+					gameObject2.transform.localPosition = childLocalPositions[i];
 				}
 			}
 		}
@@ -35,21 +35,21 @@ public class PositionSerializer : ExportAction, IDataLoadedReceiver
 		{
 			return;
 		}
-		this.DestroyChildren();
+		DestroyChildren();
 	}
 
 	public override void EndActions()
 	{
-		this.OnDataLoaded();
+		OnDataLoaded();
 	}
 
 	public void SavePositions()
 	{
-		this.childLocalPositions = new List<Vector3>();
+		childLocalPositions = new List<Vector3>();
 		for (int i = 0; i < base.transform.childCount; i++)
 		{
 			Vector3 localPosition = base.transform.GetChild(i).localPosition;
-			this.childLocalPositions.Add(localPosition);
+			childLocalPositions.Add(localPosition);
 		}
 	}
 

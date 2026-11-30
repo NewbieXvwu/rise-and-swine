@@ -13,21 +13,21 @@ public class KingPigFeedLevel : MonoBehaviour
 
 	private void Start()
 	{
-		if (this.doubleRewardButton)
+		if (doubleRewardButton)
 		{
-			this.doubleRewardButton.gameObject.SetActive(true);
-			this.doubleRewardButton.Show();
+			doubleRewardButton.gameObject.SetActive(true);
+			doubleRewardButton.Show();
 		}
 	}
 
 	private void OnEnable()
 	{
-		KeyListener.keyReleased += this.HandleKeyReleased;
+		KeyListener.keyReleased += HandleKeyReleased;
 	}
 
 	private void OnDisable()
 	{
-		KeyListener.keyReleased -= this.HandleKeyReleased;
+		KeyListener.keyReleased -= HandleKeyReleased;
 	}
 
 	public void GoBack()
@@ -49,7 +49,7 @@ public class KingPigFeedLevel : MonoBehaviour
 		{
 			GameTime.Pause(false);
 		}
-		this.SendKingPigFeedingExitFlurryEvent();
+		SendKingPigFeedingExitFlurryEvent();
 	}
 
 	public void SendKingPigFeedingExitFlurryEvent()
@@ -61,7 +61,7 @@ public class KingPigFeedLevel : MonoBehaviour
 		bool flag = false;
 		if (obj == KeyCode.Escape && !flag)
 		{
-			this.GoBack();
+			GoBack();
 		}
 	}
 

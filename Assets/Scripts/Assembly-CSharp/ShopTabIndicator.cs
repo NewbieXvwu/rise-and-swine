@@ -4,20 +4,20 @@ public class ShopTabIndicator : MonoBehaviour
 {
 	private void OnEnable()
 	{
-		this.UpdateInidicator(ShopProduct.Undefined);
-		ShopManager.onPurchaseSucceeded += this.UpdateInidicator;
+		UpdateInidicator(ShopProduct.Undefined);
+		ShopManager.onPurchaseSucceeded += UpdateInidicator;
 	}
 
 	private void OnDisable()
 	{
-		ShopManager.onPurchaseSucceeded -= this.UpdateInidicator;
+		ShopManager.onPurchaseSucceeded -= UpdateInidicator;
 	}
 
 	private void UpdateInidicator(ShopProduct type)
 	{
 		if (Singleton<ShopManager>.IsInstantiated())
 		{
-			base.GetComponent<Renderer>().enabled = Singleton<ShopManager>.Instance.IsItemPurchased(this.m_purchaseItem);
+			base.GetComponent<Renderer>().enabled = Singleton<ShopManager>.Instance.IsItemPurchased(m_purchaseItem);
 		}
 	}
 

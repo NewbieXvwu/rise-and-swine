@@ -8,10 +8,10 @@ public class ShopOpener : MonoBehaviour
 		{
 			return;
 		}
-		this.toggledGameObject.SetActive(false);
+		toggledGameObject.SetActive(false);
 		Singleton<ShopManager>.Instance.OpenShopPage(delegate
 		{
-			this.toggledGameObject.SetActive(true);
+			toggledGameObject.SetActive(true);
 		}, null);
 	}
 

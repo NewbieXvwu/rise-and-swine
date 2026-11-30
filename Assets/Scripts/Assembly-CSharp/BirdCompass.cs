@@ -8,21 +8,21 @@ public class BirdCompass : WPFMonoBehaviour
 		{
 			UnityEngine.Object.Destroy(base.transform.GetChild(i).gameObject);
 		}
-		this.m_birds = UnityEngine.Object.FindObjectsByType<Bird>();
-		this.m_indicators = new BirdCompassIndicator[this.m_birds.Length];
-		for (int j = 0; j < this.m_birds.Length; j++)
+		m_birds = UnityEngine.Object.FindObjectsByType<Bird>();
+		m_indicators = new BirdCompassIndicator[m_birds.Length];
+		for (int j = 0; j < m_birds.Length; j++)
 		{
 			float z = -98f + 0.1f * (float)j;
-			BirdCompassIndicator birdCompassIndicator = UnityEngine.Object.Instantiate<BirdCompassIndicator>(this.m_indicatorPrefab, new Vector3(0f, 15f, z), new Quaternion(0f, 0f, 0f, 0f));
-			birdCompassIndicator.AttachToBird(this.m_birds[j]);
+			BirdCompassIndicator birdCompassIndicator = UnityEngine.Object.Instantiate<BirdCompassIndicator>(m_indicatorPrefab, new Vector3(0f, 15f, z), new Quaternion(0f, 0f, 0f, 0f));
+			birdCompassIndicator.AttachToBird(m_birds[j]);
 			birdCompassIndicator.transform.parent = base.transform;
-			this.m_indicators[j] = birdCompassIndicator;
+			m_indicators[j] = birdCompassIndicator;
 		}
 	}
 
 	private void Update()
 	{
-		foreach (BirdCompassIndicator birdCompassIndicator in this.m_indicators)
+		foreach (BirdCompassIndicator birdCompassIndicator in m_indicators)
 		{
 			if (!birdCompassIndicator.Done)
 			{

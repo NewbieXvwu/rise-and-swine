@@ -25,30 +25,30 @@ public class FPSCounter : MonoBehaviour
 	private void Awake()
 	{
 		DontDestroyOnLoad(base.gameObject);
-		this.stopwatch.Start();
-		GraphicsOptions.Changed += this.Sync;
-		this.Sync();
+		stopwatch.Start();
+		GraphicsOptions.Changed += Sync;
+		Sync();
 	}
 
 	private void OnDestroy()
 	{
-		GraphicsOptions.Changed -= this.Sync;
+		GraphicsOptions.Changed -= Sync;
 	}
 
 	private void Update()
 	{
-		this.frames++;
-		double elapsed = this.stopwatch.Elapsed.TotalSeconds;
+		frames++;
+		double elapsed = stopwatch.Elapsed.TotalSeconds;
 		if (elapsed < UpdateInterval)
 		{
 			return;
 		}
-		this.fps = (this.frames / elapsed).ToString("f2");
-		this.frames = 0;
-		this.stopwatch.Restart();
-		if (this.label != null)
+		fps = (frames / elapsed).ToString("f2");
+		frames = 0;
+		stopwatch.Restart();
+		if (label != null)
 		{
-			this.label.text = this.fps;
+			label.text = fps;
 		}
 	}
 
@@ -56,28 +56,28 @@ public class FPSCounter : MonoBehaviour
 	{
 		if (!GraphicsOptions.ShowFps)
 		{
-			if (this.document != null)
+			if (document != null)
 			{
-				this.document.enabled = false;
+				document.enabled = false;
 			}
 			return;
 		}
-		if (this.document == null)
+		if (document == null)
 		{
-			this.document = RuntimeUi.CreateDocument(base.gameObject, SortingOrder);
-			VisualElement root = this.document.rootVisualElement;
+			document = RuntimeUi.CreateDocument(base.gameObject, SortingOrder);
+			VisualElement root = document.rootVisualElement;
 			root.style.unityFontDefinition = RuntimeUi.PlainFont("en-EN");
-			this.label = RuntimeUi.Text(this.fps, 13f, Color.white);
-			this.label.name = "fps";
-			this.label.style.position = Position.Absolute;
-			this.label.style.left = 0f;
-			this.label.style.bottom = 0f;
-			this.label.style.width = 100f;
-			this.label.style.height = 20f;
-			this.label.style.unityTextAlign = TextAnchor.LowerLeft;
-			this.label.style.whiteSpace = WhiteSpace.NoWrap;
-			root.Add(this.label);
+			label = RuntimeUi.Text(fps, 13f, Color.white);
+			label.name = "fps";
+			label.style.position = Position.Absolute;
+			label.style.left = 0f;
+			label.style.bottom = 0f;
+			label.style.width = 100f;
+			label.style.height = 20f;
+			label.style.unityTextAlign = TextAnchor.LowerLeft;
+			label.style.whiteSpace = WhiteSpace.NoWrap;
+			root.Add(label);
 		}
-		this.document.enabled = true;
+		document.enabled = true;
 	}
 }

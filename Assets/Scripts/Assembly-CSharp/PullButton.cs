@@ -5,36 +5,36 @@ public class PullButton : Widget
 {
 	private void Awake()
 	{
-		this.hudCamera = GameObject.Find("HUDCamera").GetComponent<Camera>();
+		hudCamera = GameObject.Find("HUDCamera").GetComponent<Camera>();
 	}
 
 	private void Update()
 	{
-		if (!this.isDragging && !this.isLocked)
+		if (!isDragging && !isLocked)
 		{
 			PullType pullType = this.pullType;
 			if (pullType != PullButton.PullType.Position)
 			{
 				if (pullType == PullButton.PullType.Rotation)
 				{
-					float num = this.targetTf.localEulerAngles.z;
+					float num = targetTf.localEulerAngles.z;
 					if (num > 0f)
 					{
 						num -= 360f;
 					}
-					this.targetTf.localEulerAngles = Vector3.Slerp(Vector3.forward * num, this.originalPosition, Time.deltaTime * 20f);
+					targetTf.localEulerAngles = Vector3.Slerp(Vector3.forward * num, originalPosition, Time.deltaTime * 20f);
 				}
 			}
 			else
 			{
-				this.targetTf.localPosition = Vector3.Lerp(this.targetTf.localPosition, this.originalPosition, Time.deltaTime * 20f);
+				targetTf.localPosition = Vector3.Lerp(targetTf.localPosition, originalPosition, Time.deltaTime * 20f);
 			}
 		}
 	}
 
 	public void LockDragging(bool lockDragging)
 	{
-		this.isLocked = lockDragging;
+		isLocked = lockDragging;
 	}
 
 	public void SetPositionOffset(Vector3 positionOffset)
@@ -44,106 +44,106 @@ public class PullButton : Widget
 		{
 			if (pullType == PullButton.PullType.Rotation)
 			{
-				this.targetTf.localEulerAngles = this.originalPosition + positionOffset;
+				targetTf.localEulerAngles = originalPosition + positionOffset;
 			}
 		}
 		else
 		{
-			this.targetTf.localPosition = this.originalPosition + positionOffset;
+			targetTf.localPosition = originalPosition + positionOffset;
 		}
 	}
 
 	protected override void OnInput(InputEvent input)
 	{
 		base.OnInput(input);
-		if (this.isLocked)
+		if (isLocked)
 		{
 			return;
 		}
 		if (input.type == InputEvent.EventType.Press)
 		{
-			this.touchStartTime = Time.realtimeSinceStartup;
-			this.lastPosition = this.hudCamera.ScreenToWorldPoint(input.position);
-			this.isDragging = true;
+			touchStartTime = Time.realtimeSinceStartup;
+			lastPosition = hudCamera.ScreenToWorldPoint(input.position);
+			isDragging = true;
 		}
 		else if (input.type == InputEvent.EventType.Release)
 		{
-			if (Time.realtimeSinceStartup - this.touchStartTime < this.tapTresholdTime)
+			if (Time.realtimeSinceStartup - touchStartTime < tapTresholdTime)
 			{
-				base.StartCoroutine(this.ActivateSequence());
+				base.StartCoroutine(ActivateSequence());
 			}
-			this.isDragging = false;
+			isDragging = false;
 		}
-		else if (input.type == InputEvent.EventType.Drag && this.isDragging)
+		else if (input.type == InputEvent.EventType.Drag && isDragging)
 		{
-			Vector3 vector = this.hudCamera.ScreenToWorldPoint(input.position);
-			float num = (vector.y - this.lastPosition.y) * this.dragScale;
-			this.lastPosition = vector;
+			Vector3 vector = hudCamera.ScreenToWorldPoint(input.position);
+			float num = (vector.y - lastPosition.y) * dragScale;
+			lastPosition = vector;
 			PullType pullType = this.pullType;
 			if (pullType != PullButton.PullType.Position)
 			{
 				if (pullType == PullButton.PullType.Rotation)
 				{
-					float num2 = this.targetTf.localEulerAngles.z;
+					float num2 = targetTf.localEulerAngles.z;
 					if (num2 > 0f)
 					{
 						num2 -= 360f;
 					}
 					float num3 = num2 + num;
-					if (num3 < this.activatePosition.z)
+					if (num3 < activatePosition.z)
 					{
-						this.targetTf.localEulerAngles = this.activatePosition;
-						this.Activate();
+						targetTf.localEulerAngles = activatePosition;
+						Activate();
 					}
-					else if (num3 > this.originalPosition.z)
+					else if (num3 > originalPosition.z)
 					{
-						this.targetTf.localEulerAngles = this.originalPosition;
+						targetTf.localEulerAngles = originalPosition;
 					}
 					else
 					{
-						this.targetTf.localEulerAngles = Vector3.forward * num3;
+						targetTf.localEulerAngles = Vector3.forward * num3;
 					}
 				}
 			}
 			else
 			{
-				this.targetTf.Translate(Vector3.up * num);
-				if (this.targetTf.localPosition.y < this.activatePosition.y)
+				targetTf.Translate(Vector3.up * num);
+				if (targetTf.localPosition.y < activatePosition.y)
 				{
-					this.targetTf.localPosition = this.activatePosition;
-					this.Activate();
+					targetTf.localPosition = activatePosition;
+					Activate();
 				}
-				else if (this.targetTf.localPosition.y > this.originalPosition.y)
+				else if (targetTf.localPosition.y > originalPosition.y)
 				{
-					this.targetTf.localPosition = this.originalPosition;
+					targetTf.localPosition = originalPosition;
 				}
 			}
 		}
-		else if (input.type == InputEvent.EventType.MouseLeave && this.isDragging)
+		else if (input.type == InputEvent.EventType.MouseLeave && isDragging)
 		{
-			this.isDragging = false;
+			isDragging = false;
 		}
 	}
 
 	public bool IsActivating()
 	{
-		return this.isActivating;
+		return isActivating;
 	}
 
 	private IEnumerator ActivateSequence()
 	{
-		if (this.isLocked)
+		if (isLocked)
 		{
 			yield break;
 		}
-		if (this.pullStartAudio)
+		if (pullStartAudio)
 		{
-			this.pullStartAudio.Play2dEffect();
+			pullStartAudio.Play2dEffect();
 		}
-		this.isLocked = true;
-		this.isActivating = true;
+		isLocked = true;
+		isActivating = true;
 		yield return null;
-		this.isDragging = true;
+		isDragging = true;
 		float fade = 1f;
 		while (fade > 0f)
 		{
@@ -153,31 +153,31 @@ public class PullButton : Widget
 			{
 				if (pullType == PullButton.PullType.Rotation)
 				{
-					this.targetTf.localEulerAngles = Vector3.Slerp(this.activatePosition, this.originalPosition, fade);
+					targetTf.localEulerAngles = Vector3.Slerp(activatePosition, originalPosition, fade);
 				}
 			}
 			else
 			{
-				this.targetTf.localPosition = Vector3.Lerp(this.activatePosition, this.originalPosition, fade);
+				targetTf.localPosition = Vector3.Lerp(activatePosition, originalPosition, fade);
 			}
 			yield return null;
 		}
-		this.isActivating = false;
-		this.Activate();
-		this.isLocked = false;
+		isActivating = false;
+		Activate();
+		isLocked = false;
 		yield break;
 	}
 
 	private new void Activate()
 	{
-		this.isDragging = false;
-		if (this.callObject != null && !string.IsNullOrEmpty(this.methodToCall))
+		isDragging = false;
+		if (callObject != null && !string.IsNullOrEmpty(methodToCall))
 		{
-			this.callObject.SendMessage(this.methodToCall, SendMessageOptions.DontRequireReceiver);
+			callObject.SendMessage(methodToCall, SendMessageOptions.DontRequireReceiver);
 		}
-		if (this.pullEndAudio)
+		if (pullEndAudio)
 		{
-			this.pullEndAudio.Play2dEffect();
+			pullEndAudio.Play2dEffect();
 		}
 	}
 

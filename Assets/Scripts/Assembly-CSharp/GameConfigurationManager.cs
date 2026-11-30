@@ -7,60 +7,60 @@ public class GameConfigurationManager : Singleton<GameConfigurationManager>
 	{
 		get
 		{
-			return this.hasData;
+			return hasData;
 		}
 	}
 
 	private void Awake()
 	{
 		base.SetAsPersistant();
-		this.hasData = false;
-		this.secureJson = new SecureJsonManager("gameconfiguration");
-		this.secureJson.Initialize(new Action<string>(this.OnDataLoaded));
+		hasData = false;
+		secureJson = new SecureJsonManager("gameconfiguration");
+		secureJson.Initialize(new Action<string>(OnDataLoaded));
 	}
 
 	private void OnDestroy()
 	{
-		this.secureJson = null;
-		this.config = null;
+		secureJson = null;
+		config = null;
 	}
 
 	private void OnDataLoaded(string rawData)
 	{
-		this.config = new Dictionary<string, ConfigData>();
+		config = new Dictionary<string, ConfigData>();
 		Dictionary<string, object> data = JsonValue.DecodeObject(rawData);
 		foreach (KeyValuePair<string, object> pair in data)
 		{
 			try
 			{
-				this.config.Add(pair.Key, new ConfigData(pair.Key, pair.Value as Dictionary<string, object>));
+				config.Add(pair.Key, new ConfigData(pair.Key, pair.Value as Dictionary<string, object>));
 			}
 			catch
 			{
 			}
 		}
-		this.hasData = true;
-		if (this.OnHasData != null)
+		hasData = true;
+		if (OnHasData != null)
 		{
-			this.OnHasData();
+			OnHasData();
 		}
 	}
 
 	public Dictionary<string, string> GetValues(string itemKey)
 	{
-		if (this.config != null && this.config.ContainsKey(itemKey))
+		if (config != null && config.ContainsKey(itemKey))
 		{
-			return this.config[itemKey].ToDictionary();
+			return config[itemKey].ToDictionary();
 		}
 		return null;
 	}
 
 	public T GetValue<T>(string itemKey, string valueKey)
 	{
-		if (this.config != null && this.config.ContainsKey(itemKey) && this.config[itemKey].HasKey(valueKey))
+		if (config != null && config.ContainsKey(itemKey) && config[itemKey].HasKey(valueKey))
 		{
 			Type typeFromHandle = typeof(T);
-			string text = this.config[itemKey][valueKey];
+			string text = config[itemKey][valueKey];
 			if (typeFromHandle == typeof(int))
 			{
 				int num;
@@ -96,7 +96,7 @@ public class GameConfigurationManager : Singleton<GameConfigurationManager>
 	public ConfigData GetConfig(string itemKey)
 	{
 		ConfigData configData;
-		if (this.config != null && this.config.TryGetValue(itemKey, out configData))
+		if (config != null && config.TryGetValue(itemKey, out configData))
 		{
 			return configData;
 		}
@@ -105,12 +105,12 @@ public class GameConfigurationManager : Singleton<GameConfigurationManager>
 
 	public bool HasValue(string itemKey, string valueKey)
 	{
-		return this.config != null && this.config.ContainsKey(itemKey) && this.config[itemKey].HasKey(valueKey);
+		return config != null && config.ContainsKey(itemKey) && config[itemKey].HasKey(valueKey);
 	}
 
 	public bool HasConfig(string itemKey)
 	{
-		return this.config != null && this.config.ContainsKey(itemKey);
+		return config != null && config.ContainsKey(itemKey);
 	}
 
 	public Action OnHasData;

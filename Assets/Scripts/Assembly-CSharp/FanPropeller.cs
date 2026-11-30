@@ -5,16 +5,16 @@ public class FanPropeller : BasePropulsion
 {
 	public override BasePart.JointConnectionStrength GetJointConnectionStrength()
 	{
-		if (this.m_partType == BasePart.PartType.Fan && this.m_gridRotation == BasePart.GridRotation.Deg_270)
+		if (m_partType == BasePart.PartType.Fan && m_gridRotation == BasePart.GridRotation.Deg_270)
 		{
 			return BasePart.JointConnectionStrength.High;
 		}
-		return this.m_jointConnectionStrength;
+		return m_jointConnectionStrength;
 	}
 
 	public override bool CanBeEnabled()
 	{
-		return this.m_maximumRotationSpeed > 0f;
+		return m_maximumRotationSpeed > 0f;
 	}
 
 	public override bool HasOnOffToggle()
@@ -24,53 +24,53 @@ public class FanPropeller : BasePropulsion
 
 	public override bool IsEnabled()
 	{
-		return this.m_enabled;
+		return m_enabled;
 	}
 
 	public override BasePart.Direction EffectDirection()
 	{
-		return BasePart.Rotate(this.m_forceDirection, this.m_gridRotation);
+		return BasePart.Rotate(m_forceDirection, m_gridRotation);
 	}
 
 	public override void Awake()
 	{
 		base.Awake();
-		this.m_enabled = false;
+		m_enabled = false;
 	}
 
 	public override void Initialize()
 	{
-		this.m_origRot = this.m_fanVisualization.transform.localRotation;
-		this.m_enabled = false;
-		Vector3 directionVector = BasePart.GetDirectionVector(this.m_forceDirection);
-		this.m_originalDirection = base.transform.TransformDirection(directionVector);
-		this.m_rotorTargetDirection = this.m_originalDirection;
-		if (this.m_rotorTargetDirection.y < 0f)
+		m_origRot = m_fanVisualization.transform.localRotation;
+		m_enabled = false;
+		Vector3 directionVector = BasePart.GetDirectionVector(m_forceDirection);
+		m_originalDirection = base.transform.TransformDirection(directionVector);
+		m_rotorTargetDirection = m_originalDirection;
+		if (m_rotorTargetDirection.y < 0f)
 		{
-			this.m_rotorTargetDirection.y = 1f;
+			m_rotorTargetDirection.y = 1f;
 		}
 	}
 
 	public override void InitializeEngine()
 	{
-		this.powerFactor = base.contraption.GetEnginePowerFactor(this);
-		if (this.powerFactor > 1f)
+		powerFactor = base.contraption.GetEnginePowerFactor(this);
+		if (powerFactor > 1f)
 		{
-			this.powerFactor = Mathf.Pow(this.powerFactor, 0.75f);
+			powerFactor = Mathf.Pow(powerFactor, 0.75f);
 		}
-		this.m_maximumSpeed = this.powerFactor * this.m_defaultSpeed;
-		this.m_maximumForce = this.m_force * this.powerFactor;
-		this.m_maximumRotationSpeed = 1000f * this.powerFactor;
-		if (this.m_maximumRotationSpeed > 0f)
+		m_maximumSpeed = powerFactor * m_defaultSpeed;
+		m_maximumForce = m_force * powerFactor;
+		m_maximumRotationSpeed = 1000f * powerFactor;
+		if (m_maximumRotationSpeed > 0f)
 		{
-			this.m_maximumRotationSpeed += 700f;
+			m_maximumRotationSpeed += 700f;
 		}
 		else
 		{
-			this.m_angle = 0f;
-			if (this.m_enabled)
+			m_angle = 0f;
+			if (m_enabled)
 			{
-				this.SetEnabled(false);
+				SetEnabled(false);
 			}
 		}
 	}
@@ -81,67 +81,67 @@ public class FanPropeller : BasePropulsion
 		{
 			return;
 		}
-		if (this.m_enabled)
+		if (m_enabled)
 		{
-			this.m_rotationSpeed = this.m_maximumRotationSpeed;
+			m_rotationSpeed = m_maximumRotationSpeed;
 		}
-		else if (this.m_rotationSpeed < 450f)
+		else if (m_rotationSpeed < 450f)
 		{
-			this.m_rotationSpeed *= 0.9f;
+			m_rotationSpeed *= 0.9f;
 		}
 		else
 		{
-			this.m_rotationSpeed *= 0.98f;
+			m_rotationSpeed *= 0.98f;
 		}
-		this.m_angle += this.m_rotationSpeed * Time.deltaTime;
-		if (this.m_angle > 180f)
+		m_angle += m_rotationSpeed * Time.deltaTime;
+		if (m_angle > 180f)
 		{
-			this.m_angle -= 360f;
+			m_angle -= 360f;
 		}
-		if (!this.m_enabled)
+		if (!m_enabled)
 		{
-			if (this.m_isRotor)
+			if (m_isRotor)
 			{
 				base.rigidbody.angularDamping = 1f;
 			}
 			return;
 		}
-		if (this.m_isRotor)
+		if (m_isRotor)
 		{
 			base.rigidbody.angularDamping = 1000f;
 		}
-		Vector3 directionVector = BasePart.GetDirectionVector(this.m_forceDirection);
+		Vector3 directionVector = BasePart.GetDirectionVector(m_forceDirection);
 		Vector3 vector = base.transform.TransformDirection(directionVector);
 		Vector3 position = base.transform.position + vector * 0.5f;
 		Vector3 vector2 = vector;
-		if (this.m_isRotor)
+		if (m_isRotor)
 		{
-			float num = Vector3.Dot(vector2, this.m_rotorTargetDirection);
+			float num = Vector3.Dot(vector2, m_rotorTargetDirection);
 			if (num > 0f)
 			{
-				vector2 = 0.5f * (vector2 + this.m_rotorTargetDirection);
+				vector2 = 0.5f * (vector2 + m_rotorTargetDirection);
 			}
 		}
-		float num2 = this.LimitForceForSpeed(this.m_maximumForce, vector2);
+		float num2 = LimitForceForSpeed(m_maximumForce, vector2);
 		float num3 = 1f;
-		if (this.m_forceDirection == BasePart.Direction.Left)
+		if (m_forceDirection == BasePart.Direction.Left)
 		{
 			float value = Vector3.Dot(base.rigidbody.linearVelocity, -vector2);
 			float num4 = Mathf.Clamp(value, -2f, 2f);
 			Vector3 position2 = base.transform.position;
 			position2.z = 0f;
 			RaycastHit raycastHit;
-			if (GamePhysics.Raycast(position2, -vector2, out raycastHit, 1f) && this.m_enabled)
+			if (GamePhysics.Raycast(position2, -vector2, out raycastHit, 1f) && m_enabled)
 			{
 				num3 = 1f + (2f + num4) * Mathf.Pow(1f - raycastHit.distance, 1.5f);
 			}
 		}
-		if (this.m_partType == BasePart.PartType.Rotor && this.m_enabled)
+		if (m_partType == BasePart.PartType.Rotor && m_enabled)
 		{
 			Vector3 velocity = base.rigidbody.linearVelocity;
-			if (velocity.magnitude > this.m_maximumSpeed && Vector3.Dot(vector2, velocity) > 0f)
+			if (velocity.magnitude > m_maximumSpeed && Vector3.Dot(vector2, velocity) > 0f)
 			{
-				float num5 = velocity.magnitude - this.m_maximumSpeed;
+				float num5 = velocity.magnitude - m_maximumSpeed;
 				base.rigidbody.AddForceAtPosition(-4f * num5 * num5 * velocity.normalized, position, ForceMode.Force);
 			}
 		}
@@ -155,9 +155,9 @@ public class FanPropeller : BasePropulsion
 		if (num > 0f)
 		{
 			Vector3 vector = velocity * num;
-			if (vector.magnitude > this.m_maximumSpeed)
+			if (vector.magnitude > m_maximumSpeed)
 			{
-				return forceMagnitude / (1f + vector.magnitude - this.m_maximumSpeed);
+				return forceMagnitude / (1f + vector.magnitude - m_maximumSpeed);
 			}
 		}
 		return forceMagnitude;
@@ -165,72 +165,72 @@ public class FanPropeller : BasePropulsion
 
 	protected override void OnTouch()
 	{
-		this.SetEnabled(!this.m_enabled);
+		SetEnabled(!m_enabled);
 	}
 
 	public override void SetEnabled(bool toggle)
 	{
-		if (toggle && this.m_maximumRotationSpeed == 0f)
+		if (toggle && m_maximumRotationSpeed == 0f)
 		{
 			return;
 		}
-		this.m_enabled = toggle;
-		if (!this.m_enabled)
+		m_enabled = toggle;
+		if (!m_enabled)
 		{
-			this.m_rotationSpeed = 800f;
-			this.m_angle = 292.3f;
-			if (this.smokeCloud)
+			m_rotationSpeed = 800f;
+			m_angle = 292.3f;
+			if (smokeCloud)
 			{
-				this.smokeCloud.Stop();
+				smokeCloud.Stop();
 			}
 		}
-		else if (this.smokeCloud)
+		else if (smokeCloud)
 		{
-			this.smokeCloud.Play();
+			smokeCloud.Play();
 		}
 		base.contraption.UpdateEngineStates(base.ConnectedComponent);
-		if (this.m_enabled)
+		if (m_enabled)
 		{
-			this.PlayPropellerSound();
+			PlayPropellerSound();
 		}
-		else if (this.loopingSound)
+		else if (loopingSound)
 		{
-			Singleton<AudioManager>.Instance.RemoveCombinedLoopingEffect(this.loopingSoundPrefab, this.loopingSound);
+			Singleton<AudioManager>.Instance.RemoveCombinedLoopingEffect(loopingSoundPrefab, loopingSound);
 		}
 		Billboard component = base.GetComponent<Billboard>();
 		if (component)
 		{
-			component.enabled = !this.m_enabled;
+			component.enabled = !m_enabled;
 		}
 	}
 
 	public void PlayPropellerSound()
 	{
 		AudioManager instance = Singleton<AudioManager>.Instance;
-		BasePart.PartType partType = this.m_partType;
+		BasePart.PartType partType = m_partType;
 		if (partType != BasePart.PartType.Fan)
 		{
 			if (partType != BasePart.PartType.Rotor)
 			{
-				this.loopingSoundPrefab = ((this.m_partTier != BasePart.PartTier.Legendary) ? WPFMonoBehaviour.gameData.commonAudioCollection.propeller : WPFMonoBehaviour.gameData.commonAudioCollection.alienFan);
+				loopingSoundPrefab = ((m_partTier != BasePart.PartTier.Legendary) ? WPFMonoBehaviour.gameData.commonAudioCollection.propeller : WPFMonoBehaviour.gameData.commonAudioCollection.alienFan);
 			}
 			else
 			{
-				this.loopingSoundPrefab = ((this.m_partTier != BasePart.PartTier.Legendary) ? WPFMonoBehaviour.gameData.commonAudioCollection.rotorLoop : WPFMonoBehaviour.gameData.commonAudioCollection.alienRotor);
+				loopingSoundPrefab = ((m_partTier != BasePart.PartTier.Legendary) ? WPFMonoBehaviour.gameData.commonAudioCollection.rotorLoop : WPFMonoBehaviour.gameData.commonAudioCollection.alienRotor);
 			}
 		}
 		else
 		{
-			this.loopingSoundPrefab = ((this.m_partTier != BasePart.PartTier.Legendary) ? WPFMonoBehaviour.gameData.commonAudioCollection.fan : WPFMonoBehaviour.gameData.commonAudioCollection.alienFan);
+			loopingSoundPrefab = ((m_partTier != BasePart.PartTier.Legendary) ? WPFMonoBehaviour.gameData.commonAudioCollection.fan : WPFMonoBehaviour.gameData.commonAudioCollection.alienFan);
 		}
-		this.loopingSound = instance.SpawnCombinedLoopingEffect(this.loopingSoundPrefab, base.gameObject.transform);
+		loopingSound = instance.SpawnCombinedLoopingEffect(loopingSoundPrefab, base.gameObject.transform);
 	}
 
 	protected new void LateUpdate()
 	{
 		base.LateUpdate();
-		Vector3 axis = (!this.m_isRotor) ? Vector3.right : Vector3.up;
-		this.m_fanVisualization.transform.localRotation = this.m_origRot * Quaternion.AngleAxis(this.m_angle, axis);
+		Vector3 axis = (!m_isRotor) ? Vector3.right : Vector3.up;
+		m_fanVisualization.transform.localRotation = m_origRot * Quaternion.AngleAxis(m_angle, axis);
 	}
 
 	public float m_force;

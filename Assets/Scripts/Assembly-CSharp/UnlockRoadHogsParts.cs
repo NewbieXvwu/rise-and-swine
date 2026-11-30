@@ -6,8 +6,8 @@ public class UnlockRoadHogsParts : TextDialog
 	{
 		set
 		{
-			this.enabledOkButtonText.text = value;
-			this.disabledOkButtonText.text = value;
+			enabledOkButtonText.text = value;
+			disabledOkButtonText.text = value;
 		}
 	}
 
@@ -22,7 +22,7 @@ public class UnlockRoadHogsParts : TextDialog
 
 	protected override void OnDisable()
 	{
-		this.isOpened = false;
+		isOpened = false;
 		if (Singleton<KeyListener>.Instance)
 		{
 			Singleton<KeyListener>.Instance.ReleaseFocus(this);

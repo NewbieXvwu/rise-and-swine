@@ -4,27 +4,27 @@ public class ScoreCounters : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(this.ReceiveGameStateChangeEvent));
-		this.timeCounter = GameObject.Find("ScoreCounters/TimeCounter");
-		this.timeText = GameObject.Find("ScoreCounters/TimeCounter/TimeCounter").GetComponent<TextMesh>();
-		this.timeTextShadow = GameObject.Find("ScoreCounters/TimeCounter/TimeCounter/TimeCounterShadow").GetComponent<TextMesh>();
-		this.rewardTimeCounter = this.rewardTimeCounterObject.GetComponent<RewardTimeCounter>();
+		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
+		timeCounter = GameObject.Find("ScoreCounters/TimeCounter");
+		timeText = GameObject.Find("ScoreCounters/TimeCounter/TimeCounter").GetComponent<TextMesh>();
+		timeTextShadow = GameObject.Find("ScoreCounters/TimeCounter/TimeCounter/TimeCounterShadow").GetComponent<TextMesh>();
+		rewardTimeCounter = rewardTimeCounterObject.GetComponent<RewardTimeCounter>();
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(this.ReceiveGameStateChangeEvent));
+		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
 	}
 
 	private void ReceiveGameStateChangeEvent(GameStateChanged newState)
 	{
 		if (newState.state == LevelManager.GameState.Running)
 		{
-			this.running = true;
+			running = true;
 		}
 		else
 		{
-			this.running = false;
+			running = false;
 		}
 	}
 
@@ -32,18 +32,18 @@ public class ScoreCounters : WPFMonoBehaviour
 	{
 		if (WPFMonoBehaviour.levelManager && (WPFMonoBehaviour.levelManager.TimeLimit == 0f || WPFMonoBehaviour.levelManager.m_raceLevel))
 		{
-			this.timeCounter.SetActive(false);
+			timeCounter.SetActive(false);
 		}
 		else
 		{
-			this.timeCounter.SetActive(true);
-			if (this.rewardTimeCounter.IsActive())
+			timeCounter.SetActive(true);
+			if (rewardTimeCounter.IsActive())
 			{
-				this.UpdateTime(WPFMonoBehaviour.levelManager.OriginalTimeLimit);
+				UpdateTime(WPFMonoBehaviour.levelManager.OriginalTimeLimit);
 			}
 			else
 			{
-				this.UpdateTime(WPFMonoBehaviour.levelManager.OriginalTimeLimit - WPFMonoBehaviour.levelManager.TimeElapsed);
+				UpdateTime(WPFMonoBehaviour.levelManager.OriginalTimeLimit - WPFMonoBehaviour.levelManager.TimeElapsed);
 			}
 		}
 	}
@@ -56,38 +56,38 @@ public class ScoreCounters : WPFMonoBehaviour
 		{
 			timeLeft = -timeLeft;
 			str = "+";
-			if (!this.isTimerRed)
+			if (!isTimerRed)
 			{
-				this.timeText.GetComponent<Renderer>().material.color = new Color(1f, 0.4f, 0.4f);
-				this.isTimerRed = true;
+				timeText.GetComponent<Renderer>().material.color = new Color(1f, 0.4f, 0.4f);
+				isTimerRed = true;
 			}
 		}
-		else if (this.isTimerRed)
+		else if (isTimerRed)
 		{
-			this.timeText.GetComponent<Renderer>().material.color = new Color(1f, 1f, 1f);
-			this.isTimerRed = false;
+			timeText.GetComponent<Renderer>().material.color = new Color(1f, 1f, 1f);
+			isTimerRed = false;
 		}
 		int num = (int)timeLeft;
 		int num2 = (int)((timeLeft - (float)num) * 1000f) / 10;
 		string text = str + num.ToString("D2") + "." + num2.ToString("D2");
-		this.timeText.text = text;
-		this.timeTextShadow.text = text;
+		timeText.text = text;
+		timeTextShadow.text = text;
 	}
 
 	private void Update()
 	{
-		if (this.running && this.timeCounter.activeSelf)
+		if (running && timeCounter.activeSelf)
 		{
 			float time = Time.time;
-			if (time - this.lastTimeUpdate > 0.03f)
+			if (time - lastTimeUpdate > 0.03f)
 			{
-				if (this.rewardTimeCounter != null && this.rewardTimeCounter.IsActive())
+				if (rewardTimeCounter != null && rewardTimeCounter.IsActive())
 				{
-					this.rewardTimeCounter.UpdateTime();
+					rewardTimeCounter.UpdateTime();
 					return;
 				}
-				this.lastTimeUpdate = time;
-				this.UpdateTime(WPFMonoBehaviour.levelManager.TimeLimit - WPFMonoBehaviour.levelManager.TimeElapsed);
+				lastTimeUpdate = time;
+				UpdateTime(WPFMonoBehaviour.levelManager.TimeLimit - WPFMonoBehaviour.levelManager.TimeElapsed);
 			}
 		}
 	}

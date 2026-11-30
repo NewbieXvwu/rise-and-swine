@@ -5,7 +5,7 @@ public class BundleTexture : MonoBehaviour
 {
 	private void Awake()
 	{
-		if (this.targetRenderer == null || this.targetMaterialIndex < 0 || this.targetMaterialIndex >= this.targetRenderer.sharedMaterials.Length || this.targetRenderer.sharedMaterials[this.targetMaterialIndex] == null)
+		if (targetRenderer == null || targetMaterialIndex < 0 || targetMaterialIndex >= targetRenderer.sharedMaterials.Length || targetRenderer.sharedMaterials[targetMaterialIndex] == null)
 		{
 			return;
 		}
@@ -13,12 +13,12 @@ public class BundleTexture : MonoBehaviour
 		{
 			return;
 		}
-		Material material = this.targetRenderer.sharedMaterials[this.targetMaterialIndex];
+		Material material = targetRenderer.sharedMaterials[targetMaterialIndex];
 		if (material == null)
 		{
 			return;
 		}
-		Texture2D texture2D = this.bundleObject.LoadValue<Texture2D>();
+		Texture2D texture2D = bundleObject.LoadValue<Texture2D>();
 		if (texture2D != null)
 		{
 			material.mainTexture = texture2D;

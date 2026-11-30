@@ -23,13 +23,13 @@ public abstract class Challenge : WPFMonoBehaviour
 	protected virtual void Awake()
 	{
 		Challenge.s_challenges.Add(this);
-		this.Refresh();
+		Refresh();
 	}
 
 	protected virtual void OnDestroy()
 	{
 		Challenge.s_challenges.Remove(this);
-		this.Refresh();
+		Refresh();
 	}
 
 	private void Refresh()
@@ -45,11 +45,11 @@ public abstract class Challenge : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_challengeNumber;
+			return m_challengeNumber;
 		}
 		set
 		{
-			this.m_challengeNumber = value;
+			m_challengeNumber = value;
 		}
 	}
 
@@ -57,7 +57,7 @@ public abstract class Challenge : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_icons;
+			return m_icons;
 		}
 	}
 

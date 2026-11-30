@@ -8,7 +8,7 @@ public class LightManager : MonoBehaviour
 	{
 		get
 		{
-			return this.nvOn;
+			return nvOn;
 		}
 	}
 
@@ -23,46 +23,46 @@ public class LightManager : MonoBehaviour
 	private void Awake()
 	{
 		LightManager.instance = this;
-		this.nightVisionMask = UnityEngine.Object.Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/MaskQuadNightVision"));
-		this.nightVisionMask.transform.parent = WPFMonoBehaviour.ingameCamera.transform;
-		this.nightVisionMask.transform.localPosition = Vector3.forward * 0.5f;
-		this.nightVisionMask.SetActive(false);
-		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
+		nightVisionMask = UnityEngine.Object.Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/MaskQuadNightVision"));
+		nightVisionMask.transform.parent = WPFMonoBehaviour.ingameCamera.transform;
+		nightVisionMask.transform.localPosition = Vector3.forward * 0.5f;
+		nightVisionMask.SetActive(false);
+		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(this.OnGameStateChanged));
+		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 	}
 
 	public void Init(LevelManager _levelManager)
 	{
-		this.levelManager = _levelManager;
-		this.mask = UnityEngine.Object.Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/MaskQuad"));
-		this.mask.transform.parent = WPFMonoBehaviour.ingameCamera.transform;
-		this.mask.transform.localPosition = Vector3.forward * 2.5f;
-		this.pointLightPrefab = Resources.Load<GameObject>("Prefabs/Lights/PointLight");
+		levelManager = _levelManager;
+		mask = UnityEngine.Object.Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/MaskQuad"));
+		mask.transform.parent = WPFMonoBehaviour.ingameCamera.transform;
+		mask.transform.localPosition = Vector3.forward * 2.5f;
+		pointLightPrefab = Resources.Load<GameObject>("Prefabs/Lights/PointLight");
 		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/PointLightContainer"));
 		if (gameObject != null)
 		{
 			gameObject.transform.position = WPFMonoBehaviour.ingameCamera.transform.position + Vector3.forward;
-			this.container = gameObject.GetComponent<PointLightContainer>();
-			if (this.container != null)
+			container = gameObject.GetComponent<PointLightContainer>();
+			if (container != null)
 			{
-				GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.pointLightPrefab);
-				this.startPls = gameObject2.GetComponent<PointLightSource>();
-				if (this.startPls != null)
+				GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(pointLightPrefab);
+				startPls = gameObject2.GetComponent<PointLightSource>();
+				if (startPls != null)
 				{
-					this.startPls.size = 1f + 0.5f * (float)Mathf.Max(this.levelManager.GridWidth, this.levelManager.GridHeight);
-					this.startPls.usesCurves = false;
+					startPls.size = 1f + 0.5f * (float)Mathf.Max(levelManager.GridWidth, levelManager.GridHeight);
+					startPls.usesCurves = false;
 				}
 				if (gameObject2 != null)
 				{
 					gameObject2.name = "StartPointLight";
-					Vector3 vector = this.levelManager.StartingPosition;
-					vector += 0.5f * Vector3.up * (float)this.levelManager.GridHeight;
+					Vector3 vector = levelManager.StartingPosition;
+					vector += 0.5f * Vector3.up * (float)levelManager.GridHeight;
 					vector -= Vector3.up * 0.5f;
-					if (this.levelManager.GridWidth % 2 == 0)
+					if (levelManager.GridWidth % 2 == 0)
 					{
 						vector += Vector3.right * 0.5f;
 					}
@@ -70,49 +70,49 @@ public class LightManager : MonoBehaviour
 				}
 			}
 		}
-		this.isInit = true;
+		isInit = true;
 	}
 
 	[ContextMenu("Toggle Nightvision")]
 	public void ToggleNightVision()
 	{
-		if (!this.isInit)
+		if (!isInit)
 		{
 			return;
 		}
-		this.nvOn = !this.nvOn;
-		this.nightVisionMask.SetActive(this.nvOn);
-		Renderer component = this.mask.GetComponent<Renderer>();
-		component.sharedMaterial = ((!this.nvOn) ? this.maskNormalMaterial : this.maskNVMaterial);
-		this.container.borderMaterial = ((!this.nvOn) ? this.lightBorderNormalMaterial : this.lightBorderNVMaterial);
-		this.UpdateLights(true);
+		nvOn = !nvOn;
+		nightVisionMask.SetActive(nvOn);
+		Renderer component = mask.GetComponent<Renderer>();
+		component.sharedMaterial = ((!nvOn) ? maskNormalMaterial : maskNVMaterial);
+		container.borderMaterial = ((!nvOn) ? lightBorderNormalMaterial : lightBorderNVMaterial);
+		UpdateLights(true);
 	}
 
 	private void OnGameStateChanged(GameStateChanged newState)
 	{
-		if (!this.isInit)
+		if (!isInit)
 		{
 			return;
 		}
 		if (newState.state == LevelManager.GameState.Building)
 		{
-			if (this.startPls)
+			if (startPls)
 			{
-				this.startPls.isEnabled = true;
+				startPls.isEnabled = true;
 			}
-			if (this.disableNv && this.nvOn)
+			if (disableNv && nvOn)
 			{
-				this.ToggleNightVision();
-				this.disableNv = false;
+				ToggleNightVision();
+				disableNv = false;
 			}
 		}
 		else if (newState.state == LevelManager.GameState.Running)
 		{
-			if (this.startPls)
+			if (startPls)
 			{
-				this.startPls.isEnabled = false;
+				startPls.isEnabled = false;
 			}
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.pointLightPrefab);
+			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(pointLightPrefab);
 			PointLightSource component = gameObject.GetComponent<PointLightSource>();
 			if (component != null)
 			{
@@ -121,20 +121,20 @@ public class LightManager : MonoBehaviour
 				component.canLitObjects = true;
 				component.usesCurves = false;
 			}
-			if (this.nvOn)
+			if (nvOn)
 			{
-				this.disableNv = true;
+				disableNv = true;
 			}
 			if (gameObject != null)
 			{
-				gameObject.transform.parent = this.levelManager.ContraptionRunning.FindPig().transform;
+				gameObject.transform.parent = levelManager.ContraptionRunning.FindPig().transform;
 				gameObject.transform.localPosition = Vector3.zero;
 			}
-			BasePart basePart = this.levelManager.ContraptionRunning.FindPart(BasePart.PartType.GoldenPig);
+			BasePart basePart = levelManager.ContraptionRunning.FindPart(BasePart.PartType.GoldenPig);
 			if (basePart)
 			{
 				Transform transform = basePart.transform;
-				GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.pointLightPrefab);
+				GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(pointLightPrefab);
 				PointLightSource component2 = gameObject2.GetComponent<PointLightSource>();
 				if (component2 != null)
 				{
@@ -161,7 +161,7 @@ public class LightManager : MonoBehaviour
 			}
 			foreach (WPFMonoBehaviour wpfmonoBehaviour in list)
 			{
-				GameObject gameObject3 = UnityEngine.Object.Instantiate<GameObject>(this.pointLightPrefab);
+				GameObject gameObject3 = UnityEngine.Object.Instantiate<GameObject>(pointLightPrefab);
 				PointLightSource component3 = gameObject3.GetComponent<PointLightSource>();
 				component3.size = 4f;
 				component3.canCollide = true;
@@ -173,7 +173,7 @@ public class LightManager : MonoBehaviour
 			Rocket[] array4 = UnityEngine.Object.FindObjectsByType<Rocket>();
 			foreach (Rocket rocket in array4)
 			{
-				GameObject gameObject4 = UnityEngine.Object.Instantiate<GameObject>(this.pointLightPrefab);
+				GameObject gameObject4 = UnityEngine.Object.Instantiate<GameObject>(pointLightPrefab);
 				PointLightSource component4 = gameObject4.GetComponent<PointLightSource>();
 				component4.size = 2f;
 				component4.canCollide = true;
@@ -182,11 +182,11 @@ public class LightManager : MonoBehaviour
 				gameObject4.transform.parent = rocket.transform;
 				gameObject4.transform.localPosition = Vector3.zero;
 			}
-			this.UpdateLights(true);
+			UpdateLights(true);
 		}
 		if (newState.state == LevelManager.GameState.Building && newState.prevState == LevelManager.GameState.Running)
 		{
-			this.UpdateLights(true);
+			UpdateLights(true);
 		}
 	}
 
@@ -194,16 +194,16 @@ public class LightManager : MonoBehaviour
 	{
 		if (waitOneFrame)
 		{
-			base.StartCoroutine(this.WaitAndUpdate());
+			base.StartCoroutine(WaitAndUpdate());
 			return;
 		}
-		this.container.UpdateMeshes();
+		container.UpdateMeshes();
 	}
 
 	private IEnumerator WaitAndUpdate()
 	{
 		yield return new WaitForEndOfFrame();
-		this.UpdateLights(false);
+		UpdateLights(false);
 		yield break;
 	}
 

@@ -13,15 +13,15 @@ public class Bundle : MonoBehaviour
 		if (Bundle.instance == null)
 		{
 			Bundle.instance = this;
-			EventManager.Connect(new EventManager.OnEvent<LoadLevelEvent>(this.OnLoadLevelEvent));
+			EventManager.Connect(new EventManager.OnEvent<LoadLevelEvent>(OnLoadLevelEvent));
 			Bundle.checkingBundles = true;
 			if (SceneManager.GetActiveScene().name.Equals("SplashScreen"))
 			{
-				base.StartCoroutine(this.CheckAssetBundles());
+				base.StartCoroutine(CheckAssetBundles());
 			}
 			else
 			{
-				base.StartCoroutine(this.DelayAssetChecking());
+				base.StartCoroutine(DelayAssetChecking());
 			}
 			UnityEngine.Object.DontDestroyOnLoad(base.gameObject);
 			return;
@@ -36,7 +36,7 @@ public class Bundle : MonoBehaviour
 			yield return null;
 		}
 		yield return null;
-		base.StartCoroutine(this.CheckAssetBundles());
+		base.StartCoroutine(CheckAssetBundles());
 		yield break;
 	}
 
@@ -53,7 +53,7 @@ public class Bundle : MonoBehaviour
 				Bundle.bundleObjects[keyValuePair.Key].UnloadBundle(true);
 			}
 		}
-		EventManager.Disconnect(new EventManager.OnEvent<LoadLevelEvent>(this.OnLoadLevelEvent));
+		EventManager.Disconnect(new EventManager.OnEvent<LoadLevelEvent>(OnLoadLevelEvent));
 		Bundle.bundleObjects = null;
 		Bundle.initialized = false;
 	}
@@ -73,15 +73,15 @@ public class Bundle : MonoBehaviour
 
 	private IEnumerator CheckAssetBundles(bool offlineMode = false)
 	{
-		if (this.checkAssetBundleCount == 0)
+		if (checkAssetBundleCount == 0)
 		{
 			Bundle.bundleObjects = new Dictionary<string, BundleObject>();
 		}
 		Bundle.initialized = false;
-		this.checkAssetBundleCount++;
-		for (int i = 0; i < this.assetBundles.Count; i++)
+		checkAssetBundleCount++;
+		for (int i = 0; i < assetBundles.Count; i++)
 		{
-			string bundleId = this.assetBundles[i].assetBundleId;
+			string bundleId = assetBundles[i].assetBundleId;
 			BundleObject bo;
 			if (Bundle.bundleObjects.ContainsKey(bundleId))
 			{
@@ -89,7 +89,7 @@ public class Bundle : MonoBehaviour
 			}
 			else
 			{
-				bo = new BundleObject(bundleId, "unity3d", this.assetBundles[i].loadAtStart, string.Empty);
+				bo = new BundleObject(bundleId, "unity3d", assetBundles[i].loadAtStart, string.Empty);
 			}
 			string path = Path.Combine(UnityEngine.Application.streamingAssetsPath, "AssetBundles/" + bo.BundleFileName);
 			bo.SetBundleLocation(path);
@@ -103,9 +103,9 @@ public class Bundle : MonoBehaviour
 			if (keyValuePair2.Value.LoadAtStart)
 			{
 				string bundleId = keyValuePair2.Key;
-				base.StartCoroutine(this.LoadAssetBundle(bundleId, delegate
+				base.StartCoroutine(LoadAssetBundle(bundleId, delegate
 				{
-					this.BundleLoaded(bundleId);
+					BundleLoaded(bundleId);
 				}));
 			}
 		}
@@ -276,11 +276,11 @@ public class Bundle : MonoBehaviour
 		string levelName = data.levelName;
 		if (!string.IsNullOrEmpty(levelName) && (levelName == "MainMenu" || levelName == "EpisodeSelection"))
 		{
-			for (int i = 0; i < this.assetBundles.Count; i++)
+			for (int i = 0; i < assetBundles.Count; i++)
 			{
-				if (this.assetBundles[i].assetBundleId.StartsWith("Episode"))
+				if (assetBundles[i].assetBundleId.StartsWith("Episode"))
 				{
-					Bundle.UnloadAssetBundle(this.assetBundles[i].assetBundleId, true);
+					Bundle.UnloadAssetBundle(assetBundles[i].assetBundleId, true);
 				}
 			}
 		}
@@ -308,17 +308,17 @@ public class Bundle : MonoBehaviour
 	{
 		public BundleObject(string newBundleId, string newBundleFileExtension, bool newLoadAtStart, string newBundleLocation = "")
 		{
-			this.bundleLocation = newBundleLocation;
-			this.bundleId = newBundleId;
-			this.bundleFileExtension = newBundleFileExtension;
-			this.loadAtStart = newLoadAtStart;
+			bundleLocation = newBundleLocation;
+			bundleId = newBundleId;
+			bundleFileExtension = newBundleFileExtension;
+			loadAtStart = newLoadAtStart;
 		}
 
 		public string BundleFileName
 		{
 			get
 			{
-				return this.bundleId + "." + this.bundleFileExtension;
+				return bundleId + "." + bundleFileExtension;
 			}
 		}
 
@@ -326,7 +326,7 @@ public class Bundle : MonoBehaviour
 		{
 			get
 			{
-				return this.bundleId;
+				return bundleId;
 			}
 		}
 
@@ -334,7 +334,7 @@ public class Bundle : MonoBehaviour
 		{
 			get
 			{
-				return this.bundleLocation;
+				return bundleLocation;
 			}
 		}
 
@@ -342,7 +342,7 @@ public class Bundle : MonoBehaviour
 		{
 			get
 			{
-				return this.loadAtStart;
+				return loadAtStart;
 			}
 		}
 
@@ -350,7 +350,7 @@ public class Bundle : MonoBehaviour
 		{
 			get
 			{
-				return this.assetBundle != null;
+				return assetBundle != null;
 			}
 		}
 
@@ -358,28 +358,28 @@ public class Bundle : MonoBehaviour
 		{
 			get
 			{
-				return this.assetBundle;
+				return assetBundle;
 			}
 		}
 
 		public void SetBundleLocation(string newBundleLocation)
 		{
-			this.bundleLocation = newBundleLocation;
+			bundleLocation = newBundleLocation;
 		}
 
 		public void SetLoadedBundle(AssetBundle newAssetBundle)
 		{
-			this.assetBundle = newAssetBundle;
+			assetBundle = newAssetBundle;
 		}
 
 		public void UnloadBundle(bool unloadAllObjects)
 		{
-			if (this.assetBundle == null)
+			if (assetBundle == null)
 			{
 				return;
 			}
-			this.assetBundle.Unload(unloadAllObjects);
-			this.assetBundle = null;
+			assetBundle.Unload(unloadAllObjects);
+			assetBundle = null;
 		}
 
 		private string bundleId;

@@ -7,15 +7,15 @@ public class SplashScreenSequence : MonoBehaviour
 {
 	private IEnumerator Start()
 	{
-		base.StartCoroutine(this.PlaySplashSequence());
+		base.StartCoroutine(PlaySplashSequence());
 		yield return null;
-		base.StartCoroutine(this.RunStartUpChecks());
+		base.StartCoroutine(RunStartUpChecks());
 		yield break;
 	}
 
 	private GameObject LoadSplash(int id)
 	{
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_splashes[id].m_splash, Vector3.zero, Quaternion.identity);
+		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(m_splashes[id].m_splash, Vector3.zero, Quaternion.identity);
 		gameObject.SetActive(true);
 		return gameObject;
 	}
@@ -29,14 +29,14 @@ public class SplashScreenSequence : MonoBehaviour
 	private IEnumerator PlaySplashSequence()
 	{
 		int currentSplash = 0;
-		GameObject splash = this.LoadSplash(currentSplash);
-		yield return new WaitForSeconds(this.m_splashes[currentSplash].m_time);
-		while (++currentSplash < this.m_splashes.Count)
+		GameObject splash = LoadSplash(currentSplash);
+		yield return new WaitForSeconds(m_splashes[currentSplash].m_time);
+		while (++currentSplash < m_splashes.Count)
 		{
-			GameObject nextSplash = this.LoadSplash(currentSplash);
-			this.ReleaseSplash(splash);
+			GameObject nextSplash = LoadSplash(currentSplash);
+			ReleaseSplash(splash);
 			splash = nextSplash;
-			yield return new WaitForSeconds(this.m_splashes[currentSplash].m_time);
+			yield return new WaitForSeconds(m_splashes[currentSplash].m_time);
 		}
 		yield break;
 	}
@@ -53,7 +53,7 @@ public class SplashScreenSequence : MonoBehaviour
 			timeout -= GameTime.RealTimeDelta;
 			yield return null;
 		}
-		this.LoadMainMenu();
+		LoadMainMenu();
 		yield break;
 	}
 

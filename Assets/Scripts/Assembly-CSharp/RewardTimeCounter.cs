@@ -4,9 +4,9 @@ public class RewardTimeCounter : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(this.ReceiveGameStateChangeEvent));
-		this.m_timeText = this.m_timeRewardText.GetComponent<TextMesh>();
-		this.m_timeTextShadow = this.m_timeRewardTextShadow.GetComponent<TextMesh>();
+		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
+		m_timeText = m_timeRewardText.GetComponent<TextMesh>();
+		m_timeTextShadow = m_timeRewardTextShadow.GetComponent<TextMesh>();
 	}
 
 	private void Start()
@@ -15,22 +15,22 @@ public class RewardTimeCounter : WPFMonoBehaviour
 
 	public bool IsActive()
 	{
-		return base.gameObject.activeInHierarchy && this.m_isRunning;
+		return base.gameObject.activeInHierarchy && m_isRunning;
 	}
 
 	public bool IsRunning()
 	{
-		return base.gameObject.activeInHierarchy && this.m_isRunning;
+		return base.gameObject.activeInHierarchy && m_isRunning;
 	}
 
 	public void GiveReward(bool activates)
 	{
-		if (!this.m_isSetuped)
+		if (!m_isSetuped)
 		{
-			this.m_timeReward = (float)RewardVideoManager.TimeToReward;
-			this.UpdateText(this.m_timeReward);
-			this.SetupCounter();
-			this.m_isRunning = true;
+			m_timeReward = (float)RewardVideoManager.TimeToReward;
+			UpdateText(m_timeReward);
+			SetupCounter();
+			m_isRunning = true;
 		}
 		if (activates)
 		{
@@ -40,7 +40,7 @@ public class RewardTimeCounter : WPFMonoBehaviour
 
 	private void OnEnable()
 	{
-		if (!base.gameObject.activeSelf || !this.m_isSetuped)
+		if (!base.gameObject.activeSelf || !m_isSetuped)
 		{
 			base.gameObject.SetActive(false);
 		}
@@ -52,36 +52,36 @@ public class RewardTimeCounter : WPFMonoBehaviour
 		{
 			if (RewardVideoManager.AddTimeRewardCounterOnLevelStart)
 			{
-				this.GiveReward(true);
+				GiveReward(true);
 				RewardVideoManager.AddTimeRewardCounterOnLevelStart = false;
 			}
-			if (this.m_isSetuped && this.m_wasStopped && this.m_needRestart)
+			if (m_isSetuped && m_wasStopped && m_needRestart)
 			{
-				this.m_isRunning = true;
-				this.m_needRestart = false;
+				m_isRunning = true;
+				m_needRestart = false;
 			}
 		}
-		else if (newState.state == LevelManager.GameState.Building && this.m_isSetuped)
+		else if (newState.state == LevelManager.GameState.Building && m_isSetuped)
 		{
-			this.UpdateText(this.m_timeReward);
-			this.m_timeReward = (float)RewardVideoManager.TimeToReward;
-			this.m_timeLeft = this.m_timeReward;
-			this.Stop();
+			UpdateText(m_timeReward);
+			m_timeReward = (float)RewardVideoManager.TimeToReward;
+			m_timeLeft = m_timeReward;
+			Stop();
 		}
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(this.ReceiveGameStateChangeEvent));
+		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
 	}
 
 	private void Stop()
 	{
-		this.m_wasStopped = true;
-		this.m_isRunning = false;
-		this.m_timeLeft = 0f;
-		this.m_needRestart = true;
-		this.m_timeRewardText.GetComponent<Renderer>().material.color = new Color(1f, 1f, 1f);
+		m_wasStopped = true;
+		m_isRunning = false;
+		m_timeLeft = 0f;
+		m_needRestart = true;
+		m_timeRewardText.GetComponent<Renderer>().material.color = new Color(1f, 1f, 1f);
 	}
 
 	public void UpdateTime()
@@ -90,48 +90,48 @@ public class RewardTimeCounter : WPFMonoBehaviour
 		{
 			return;
 		}
-		this.m_timeLeft -= Time.deltaTime;
-		if (this.m_wasStopped)
+		m_timeLeft -= Time.deltaTime;
+		if (m_wasStopped)
 		{
-			this.m_timeLeft = this.m_timeReward;
-			this.m_wasStopped = false;
-			this.m_timeRewardText.GetComponent<Renderer>().material.color = new Color(1f, 1f, 1f);
+			m_timeLeft = m_timeReward;
+			m_wasStopped = false;
+			m_timeRewardText.GetComponent<Renderer>().material.color = new Color(1f, 1f, 1f);
 		}
-		if (this.m_timeLeft <= 1.401298E-45f)
+		if (m_timeLeft <= 1.401298E-45f)
 		{
-			this.m_wasStopped = true;
-			this.m_isRunning = false;
-			this.m_timeLeft = 0f;
-			this.m_timeRewardText.GetComponent<Renderer>().material.color = new Color(1f, 0.4f, 0.4f);
+			m_wasStopped = true;
+			m_isRunning = false;
+			m_timeLeft = 0f;
+			m_timeRewardText.GetComponent<Renderer>().material.color = new Color(1f, 0.4f, 0.4f);
 		}
-		this.UpdateText(this.m_timeLeft);
+		UpdateText(m_timeLeft);
 	}
 
 	private void SetupCounter()
 	{
-		this.SetTime((float)RewardVideoManager.TimeToReward);
-		this.m_timerBackgroundOldYPosition = this.m_timerBackground.transform.localPosition.y;
-		this.m_timerBackgroundNewYPosition = -0.88f;
-		this.m_timerBackgroundOldYScale = this.m_timerBackground.transform.localScale.y;
-		this.m_timerBackgroundNewYScale = 1.8f;
-		this.m_timerDefaultScale = this.m_timeRewardText.transform.localScale;
-		this.m_timeRewardText.transform.localScale = Vector3.zero;
-		this.m_animationRunning = true;
-		this.m_isSetuped = true;
+		SetTime((float)RewardVideoManager.TimeToReward);
+		m_timerBackgroundOldYPosition = m_timerBackground.transform.localPosition.y;
+		m_timerBackgroundNewYPosition = -0.88f;
+		m_timerBackgroundOldYScale = m_timerBackground.transform.localScale.y;
+		m_timerBackgroundNewYScale = 1.8f;
+		m_timerDefaultScale = m_timeRewardText.transform.localScale;
+		m_timeRewardText.transform.localScale = Vector3.zero;
+		m_animationRunning = true;
+		m_isSetuped = true;
 	}
 
 	private void Update()
 	{
-		if (this.m_animationRunning)
+		if (m_animationRunning)
 		{
-			this.m_timerBackground.transform.localPosition = new Vector3(this.m_timerBackground.transform.localPosition.x, Mathf.SmoothStep(this.m_timerBackgroundOldYPosition, this.m_timerBackgroundNewYPosition, this.m_elapsedAnimationTime / this.m_animationTime), this.m_timerBackground.transform.localPosition.z);
-			this.m_timerBackground.transform.localScale = new Vector3(this.m_timerBackground.transform.localScale.x, Mathf.SmoothStep(this.m_timerBackgroundOldYScale, this.m_timerBackgroundNewYScale, this.m_elapsedAnimationTime / this.m_animationTime), this.m_timerBackground.transform.localScale.z);
-			this.m_timeRewardText.transform.localScale = Vector3.Lerp(Vector3.zero, this.m_timerDefaultScale, this.m_elapsedAnimationTime / this.m_animationTime);
-			this.m_elapsedAnimationTime += Time.deltaTime;
-			if (this.m_elapsedAnimationTime >= this.m_animationTime)
+			m_timerBackground.transform.localPosition = new Vector3(m_timerBackground.transform.localPosition.x, Mathf.SmoothStep(m_timerBackgroundOldYPosition, m_timerBackgroundNewYPosition, m_elapsedAnimationTime / m_animationTime), m_timerBackground.transform.localPosition.z);
+			m_timerBackground.transform.localScale = new Vector3(m_timerBackground.transform.localScale.x, Mathf.SmoothStep(m_timerBackgroundOldYScale, m_timerBackgroundNewYScale, m_elapsedAnimationTime / m_animationTime), m_timerBackground.transform.localScale.z);
+			m_timeRewardText.transform.localScale = Vector3.Lerp(Vector3.zero, m_timerDefaultScale, m_elapsedAnimationTime / m_animationTime);
+			m_elapsedAnimationTime += Time.deltaTime;
+			if (m_elapsedAnimationTime >= m_animationTime)
 			{
-				this.m_animationRunning = false;
-				this.m_elapsedAnimationTime = 0f;
+				m_animationRunning = false;
+				m_elapsedAnimationTime = 0f;
 			}
 		}
 	}
@@ -141,16 +141,16 @@ public class RewardTimeCounter : WPFMonoBehaviour
 		int num = (int)time;
 		int num2 = (int)((time - (float)num) * 1000f) / 10;
 		string text = "+" + num.ToString("D2") + "." + num2.ToString("D2");
-		if (this.m_timeText)
+		if (m_timeText)
 		{
-			this.m_timeText.text = text;
-			this.m_timeTextShadow.text = text;
+			m_timeText.text = text;
+			m_timeTextShadow.text = text;
 		}
 	}
 
 	public void SetTime(float timeAdd)
 	{
-		this.m_timeReward = timeAdd;
+		m_timeReward = timeAdd;
 	}
 
 	public GameObject m_timeRewardText;

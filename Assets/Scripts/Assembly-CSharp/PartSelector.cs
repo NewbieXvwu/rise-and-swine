@@ -8,54 +8,54 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 	{
 		get
 		{
-			return this.m_scrollList.UsedRows;
+			return m_scrollList.UsedRows;
 		}
 	}
 
 	public void SetMaxRows(int rows)
 	{
-		this.m_scrollList.SetMaxRows(rows);
+		m_scrollList.SetMaxRows(rows);
 	}
 
 	public void SetConstructionUI(ConstructionUI constructionUI)
 	{
-		this.m_constructionUI = constructionUI;
+		m_constructionUI = constructionUI;
 	}
 
 	public GameObject FindPartButton(ConstructionUI.PartDesc partDesc)
 	{
-		return this.m_scrollList.FindButton(partDesc);
+		return m_scrollList.FindButton(partDesc);
 	}
 
 	public void SetSelection(ConstructionUI.PartDesc targetObject)
 	{
 		if (WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.AutoBuilding)
 		{
-			this.m_scrollList.SetSelection(targetObject);
+			m_scrollList.SetSelection(targetObject);
 		}
 	}
 
 	public void Select(Widget widget, object targetObject)
 	{
-		if (this.m_constructionUI && WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.AutoBuilding && WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.SuperAutoBuilding)
+		if (m_constructionUI && WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.AutoBuilding && WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.SuperAutoBuilding)
 		{
-			this.m_constructionUI.SelectPart((ConstructionUI.PartDesc)targetObject);
+			m_constructionUI.SelectPart((ConstructionUI.PartDesc)targetObject);
 		}
 	}
 
 	public void StartDrag(Widget widget, object targetObject)
 	{
-		if (this.m_constructionUI && WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.AutoBuilding && WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.SuperAutoBuilding)
+		if (m_constructionUI && WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.AutoBuilding && WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.SuperAutoBuilding)
 		{
-			this.m_constructionUI.StartDrag((ConstructionUI.PartDesc)targetObject);
+			m_constructionUI.StartDrag((ConstructionUI.PartDesc)targetObject);
 		}
 	}
 
 	public void CancelDrag(Widget widget, object targetObject)
 	{
-		if (this.m_constructionUI)
+		if (m_constructionUI)
 		{
-			this.m_constructionUI.CancelDrag((ConstructionUI.PartDesc)targetObject);
+			m_constructionUI.CancelDrag((ConstructionUI.PartDesc)targetObject);
 		}
 	}
 
@@ -65,53 +65,53 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 
 	public void SetParts(List<ConstructionUI.PartDesc> partDescs)
 	{
-		this.m_partDescs = new List<ConstructionUI.PartDesc>(partDescs);
-		foreach (ConstructionUI.PartDesc partDesc in this.m_partDescs)
+		m_partDescs = new List<ConstructionUI.PartDesc>(partDescs);
+		foreach (ConstructionUI.PartDesc partDesc in m_partDescs)
 		{
-			partDesc.sortKey = this.m_partOrder[partDesc.part.m_partType];
+			partDesc.sortKey = m_partOrder[partDesc.part.m_partType];
 		}
-		this.m_partDescs.Sort(new PartSelector.PartDescOrder(WPFMonoBehaviour.gameData));
-		this.CreatePartList(false);
+		m_partDescs.Sort(new PartSelector.PartDescOrder(WPFMonoBehaviour.gameData));
+		CreatePartList(false);
 	}
 
 	public void ResetSelection()
 	{
-		this.m_scrollList.ResetSelection();
+		m_scrollList.ResetSelection();
 	}
 
 	private void Awake()
 	{
-		this.m_scrollList = base.transform.Find("ScrollList").GetComponent<ExtendedScrollList>();
-		this.m_scrollList.SetListener(this);
+		m_scrollList = base.transform.Find("ScrollList").GetComponent<ExtendedScrollList>();
+		m_scrollList.SetListener(this);
 		if (Singleton<BuildCustomizationLoader>.Instance.IsHDVersion)
 		{
-			this.m_scrollList.SetMaxRows(2);
+			m_scrollList.SetMaxRows(2);
 		}
 		else
 		{
-			this.m_scrollList.SetButtonScale(1.5f);
+			m_scrollList.SetButtonScale(1.5f);
 			base.transform.Translate(new Vector3(0f, 0.5f, 0f));
 		}
-		this.ReadPartOrder();
+		ReadPartOrder();
 		if (!WPFMonoBehaviour.levelManager)
 		{
-			this.CreateTestPartList();
+			CreateTestPartList();
 		}
-		EventManager.Connect<CustomizePartUI.PartCustomizationEvent>(new EventManager.OnEvent<CustomizePartUI.PartCustomizationEvent>(this.OnPartCustomized));
+		EventManager.Connect<CustomizePartUI.PartCustomizationEvent>(new EventManager.OnEvent<CustomizePartUI.PartCustomizationEvent>(OnPartCustomized));
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect<CustomizePartUI.PartCustomizationEvent>(new EventManager.OnEvent<CustomizePartUI.PartCustomizationEvent>(this.OnPartCustomized));
+		EventManager.Disconnect<CustomizePartUI.PartCustomizationEvent>(new EventManager.OnEvent<CustomizePartUI.PartCustomizationEvent>(OnPartCustomized));
 	}
 
 	private void OnPartCustomized(CustomizePartUI.PartCustomizationEvent data)
 	{
-		if (this.m_partDescs == null)
+		if (m_partDescs == null)
 		{
 			return;
 		}
-		foreach (ConstructionUI.PartDesc partDesc in this.m_partDescs)
+		foreach (ConstructionUI.PartDesc partDesc in m_partDescs)
 		{
 			if (partDesc.part.m_partType == data.customizedPart)
 			{
@@ -142,24 +142,24 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 
 	private void LateUpdate()
 	{
-		Vector3 position = this.m_toolBox.position;
-		if (this.m_scrollList.leftButton.transform.position.y > position.y)
+		Vector3 position = m_toolBox.position;
+		if (m_scrollList.leftButton.transform.position.y > position.y)
 		{
-			position.y = this.m_scrollList.leftButton.transform.position.y;
-			this.m_toolBox.position = position;
+			position.y = m_scrollList.leftButton.transform.position.y;
+			m_toolBox.position = position;
 		}
-		position = this.m_partList.position;
-		if (this.m_scrollList.rightButton.transform.position.y > position.y)
+		position = m_partList.position;
+		if (m_scrollList.rightButton.transform.position.y > position.y)
 		{
-			position.y = this.m_scrollList.rightButton.transform.position.y;
-			this.m_partList.position = position;
+			position.y = m_scrollList.rightButton.transform.position.y;
+			m_partList.position = position;
 		}
 	}
 
 	private void ReadPartOrder()
 	{
-		this.m_partOrder.Clear();
-		string text = this.m_gameData.m_partOrderList.text;
+		m_partOrder.Clear();
+		string text = m_gameData.m_partOrderList.text;
 		char[] separator = new char[]
 		{
 			'\n'
@@ -172,7 +172,7 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 			if (text3 != string.Empty)
 			{
 				BasePart.PartType key = BasePart.PartType.Unknown;
-				foreach (GameObject gameObject in this.m_gameData.m_parts)
+				foreach (GameObject gameObject in m_gameData.m_parts)
 				{
 					BasePart.PartType partType = gameObject.GetComponent<BasePart>().m_partType;
 					if (partType.ToString() == text3)
@@ -181,7 +181,7 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 						break;
 					}
 				}
-				this.m_partOrder[key] = num;
+				m_partOrder[key] = num;
 				num++;
 			}
 		}
@@ -189,8 +189,8 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 
 	private void CreatePartList(bool handleDragIcons)
 	{
-		this.m_scrollList.Clear();
-		foreach (ConstructionUI.PartDesc partDesc in this.m_partDescs)
+		m_scrollList.Clear();
+		foreach (ConstructionUI.PartDesc partDesc in m_partDescs)
 		{
 			BasePart part = partDesc.part;
 			GameObject gameObject = part.m_constructionIconSprite.gameObject;
@@ -214,18 +214,18 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 								flag = false;
 								num = Mathf.Max(unlockableTier.m_starLimit - num3, 0);
 								num2 = unlockableTier.m_starLimit;
-								if (this.m_unlockPartTierDialog == null)
+								if (m_unlockPartTierDialog == null)
 								{
-									this.m_unlockPartTierDialog = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_unlockPartTierDialog).GetComponent<UnlockRoadHogsParts>();
-									this.m_unlockPartTierDialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + new Vector3(0f, 0f, 10f);
-									this.m_unlockPartTierDialog.Close();
-									this.m_unlockPartTierDialog.onOpen += delegate ()
+									m_unlockPartTierDialog = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_unlockPartTierDialog).GetComponent<UnlockRoadHogsParts>();
+									m_unlockPartTierDialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + new Vector3(0f, 0f, 10f);
+									m_unlockPartTierDialog.Close();
+									m_unlockPartTierDialog.onOpen += delegate ()
 									{
-										this.m_constructionUI.DisableFunctionality = true;
+										m_constructionUI.DisableFunctionality = true;
 									};
-									this.m_unlockPartTierDialog.onClose += delegate ()
+									m_unlockPartTierDialog.onClose += delegate ()
 									{
-										this.m_constructionUI.DisableFunctionality = false;
+										m_constructionUI.DisableFunctionality = false;
 									};
 								}
 							}
@@ -239,9 +239,9 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 					}
 				}
 			}
-			GameObject original = (!flag) ? this.m_partUnavailableButtonPrefab : this.m_partButtonPrefab;
+			GameObject original = (!flag) ? m_partUnavailableButtonPrefab : m_partButtonPrefab;
 			GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(original);
-			gameObject2.transform.parent = this.m_scrollList.transform;
+			gameObject2.transform.parent = m_scrollList.transform;
 			ConstructionUI.SetSortingOrder(gameObject2, 1, string.Empty);
 			if (flag)
 			{
@@ -265,7 +265,7 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 				if (productPrice > 0 && !Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
 				{
 					int totalCost = (num2 - num3) * productPrice;
-					this.AddUnlockStarTierPopup(gameObject2.GetComponent<UnavailablePartButton>(), this.m_unlockPartTierDialog, num2, num3, totalCost, () => GameProgress.SnoutCoinCount() >= totalCost);
+					AddUnlockStarTierPopup(gameObject2.GetComponent<UnavailablePartButton>(), m_unlockPartTierDialog, num2, num3, totalCost, () => GameProgress.SnoutCoinCount() >= totalCost);
 				}
 			}
 			GameObject gameObject3 = UnityEngine.Object.Instantiate<GameObject>(gameObject);
@@ -279,21 +279,21 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 				gameObject2.GetComponent<DraggableButton>().Icon = gameObject3;
 				if (flag2)
 				{
-					GameObject gameObject4 = UnityEngine.Object.Instantiate<GameObject>(this.m_partUnlockAnimatedLock);
+					GameObject gameObject4 = UnityEngine.Object.Instantiate<GameObject>(m_partUnlockAnimatedLock);
 					gameObject4.transform.parent = gameObject2.transform;
 					gameObject4.transform.localPosition = new Vector3(0f, 0.6f, -1f);
 				}
 			}
-			this.m_scrollList.AddButton(gameObject2.GetComponent<Widget>());
+			m_scrollList.AddButton(gameObject2.GetComponent<Widget>());
 		}
-		foreach (ConstructionUI.PartDesc partDesc2 in this.m_partDescs)
+		foreach (ConstructionUI.PartDesc partDesc2 in m_partDescs)
 		{
 			if (partDesc2 != null && !(partDesc2.part == null))
 			{
 				int lastUsedPartIndex = CustomizationManager.GetLastUsedPartIndex(partDesc2.part.m_partType);
 				if (lastUsedPartIndex > 0)
 				{
-					this.OnPartCustomized(new CustomizePartUI.PartCustomizationEvent(partDesc2.part.m_partType, lastUsedPartIndex));
+					OnPartCustomized(new CustomizePartUI.PartCustomizationEvent(partDesc2.part.m_partType, lastUsedPartIndex));
 				}
 			}
 		}
@@ -301,17 +301,17 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 
 	private void CreateTestPartList()
 	{
-		this.m_partDescs = new List<ConstructionUI.PartDesc>();
-		foreach (GameObject gameObject in this.m_gameData.m_parts)
+		m_partDescs = new List<ConstructionUI.PartDesc>();
+		foreach (GameObject gameObject in m_gameData.m_parts)
 		{
 			ConstructionUI.PartDesc partDesc = new ConstructionUI.PartDesc();
 			partDesc.part = gameObject.GetComponent<BasePart>();
-			partDesc.sortKey = this.m_partOrder[gameObject.GetComponent<BasePart>().m_partType];
+			partDesc.sortKey = m_partOrder[gameObject.GetComponent<BasePart>().m_partType];
 			partDesc.maxCount = UnityEngine.Random.Range(0, 20);
-			this.m_partDescs.Add(partDesc);
+			m_partDescs.Add(partDesc);
 		}
-		this.m_partDescs.Sort(new PartSelector.PartDescOrder(WPFMonoBehaviour.gameData));
-		this.CreatePartList(true);
+		m_partDescs.Sort(new PartSelector.PartDescOrder(WPFMonoBehaviour.gameData));
+		CreatePartList(true);
 	}
 
 	public void AddUnlockStarTierPopup(UnavailablePartButton button, UnlockRoadHogsParts dialog, int tier, int currentStars, int cost, Func<bool> requirements)
@@ -362,7 +362,7 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 						}
 					};
 					Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse);
-					this.CreatePartList(false);
+					CreatePartList(false);
 					dialog.Close();
 				}
 				else if (!requirements())
@@ -405,13 +405,13 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 	{
 		public PartDescOrder(GameData data)
 		{
-			this.gameData = data;
+			gameData = data;
 		}
 
 		public int Compare(ConstructionUI.PartDesc obj1, ConstructionUI.PartDesc obj2)
 		{
-			int partStarLimit = this.GetPartStarLimit(obj1.part.m_partType);
-			int partStarLimit2 = this.GetPartStarLimit(obj2.part.m_partType);
+			int partStarLimit = GetPartStarLimit(obj1.part.m_partType);
+			int partStarLimit2 = GetPartStarLimit(obj2.part.m_partType);
 			if (partStarLimit < partStarLimit2)
 			{
 				return -1;
@@ -434,7 +434,7 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 		private int GetPartStarLimit(BasePart.PartType part)
 		{
 			string currentLevelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
-			RaceLevels.LevelUnlockablePartsData levelUnlockableData = this.gameData.m_raceLevels.GetLevelUnlockableData(currentLevelIdentifier);
+			RaceLevels.LevelUnlockablePartsData levelUnlockableData = gameData.m_raceLevels.GetLevelUnlockableData(currentLevelIdentifier);
 			if (levelUnlockableData != null)
 			{
 				foreach (RaceLevels.UnlockableTier unlockableTier in levelUnlockableData.m_tiers)

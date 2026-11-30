@@ -6,15 +6,15 @@ public class BundleDataObject
 {
 	public BundleDataObject()
 	{
-		this.assetBundle = string.Empty;
-		this.assetName = string.Empty;
+		assetBundle = string.Empty;
+		assetName = string.Empty;
 	}
 
 	public string AssetBundle
 	{
 		get
 		{
-			return this.assetBundle;
+			return assetBundle;
 		}
 	}
 
@@ -22,17 +22,17 @@ public class BundleDataObject
 	{
 		get
 		{
-			return this.assetName;
+			return assetName;
 		}
 		set
 		{
-			this.assetName = value;
+			assetName = value;
 		}
 	}
 
 	public T LoadValue<T>() where T : UnityEngine.Object
 	{
-		string text = this.assetName;
+		string text = assetName;
 		if (typeof(T) == typeof(GameObject))
 		{
 			text += ".prefab";
@@ -41,21 +41,21 @@ public class BundleDataObject
 		{
 			text += ".bytes";
 		}
-		if (string.IsNullOrEmpty(this.assetName))
+		if (string.IsNullOrEmpty(assetName))
 		{
 			return default(T);
 		}
-		if (string.IsNullOrEmpty(this.assetBundle))
+		if (string.IsNullOrEmpty(assetBundle))
 		{
 			return Bundle.LoadObject<T>(text);
 		}
 #if UNITY_EDITOR
-		if (PhysicsReplay.ProfilePath != null && this.assetBundle.StartsWith("Episode_", StringComparison.Ordinal))
+		if (PhysicsReplay.ProfilePath != null && assetBundle.StartsWith("Episode_", StringComparison.Ordinal))
 		{
-			return PhysicsReplay.LoadEpisodeAsset<T>(this.assetBundle, text);
+			return PhysicsReplay.LoadEpisodeAsset<T>(assetBundle, text);
 		}
 #endif
-		return Bundle.LoadObject<T>(this.assetBundle, text);
+		return Bundle.LoadObject<T>(assetBundle, text);
 	}
 
 	[SerializeField]

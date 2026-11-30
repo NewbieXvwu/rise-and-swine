@@ -140,7 +140,8 @@ internal sealed class SaveKeys
 	}
 
 	// The game methods an invocation can call, matched by owner type and name
-	// and argument count: `Type.Method(...)`, `this.Method(...)`, `Method(...)`.
+	// and argument count: `Type.Method(...)`, `this.Method(...)`, `Method(...)`,
+	// `field.Method(...)` and `this.field.Method(...)`.
 	private IEnumerable<MethodDeclarationSyntax> Callees(InvocationExpressionSyntax invocation)
 	{
 		var count = invocation.ArgumentList.Arguments.Count;
@@ -159,6 +160,12 @@ internal sealed class SaveKeys
 			case MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax owner } access:
 				name = access.Name.Identifier.ValueText;
 				owners = new[] { _types.TypeOf(owner)?.SimpleName ?? owner.Identifier.ValueText };
+				break;
+			// `this.field.Method(...)` is `field.Method(...)`; the keys must not
+			// depend on a redundant qualifier.
+			case MemberAccessExpressionSyntax { Expression: MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } owner } access:
+				name = access.Name.Identifier.ValueText;
+				owners = _types.TypeOf(owner) is { } ownerType ? new[] { ownerType.SimpleName } : Array.Empty<string>();
 				break;
 			default:
 				return Array.Empty<MethodDeclarationSyntax>();

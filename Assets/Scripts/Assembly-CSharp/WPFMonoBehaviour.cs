@@ -8,15 +8,15 @@ public class WPFMonoBehaviour : MonoBehaviour
 	{
 		get
 		{
-			if (this.cachedAnimation == null)
+			if (cachedAnimation == null)
 			{
-				this.cachedAnimation = base.GetComponent<Animation>();
+				cachedAnimation = base.GetComponent<Animation>();
 			}
-			return this.cachedAnimation;
+			return cachedAnimation;
 		}
 		set
 		{
-			this.cachedAnimation = value;
+			cachedAnimation = value;
 		}
 	}
 
@@ -24,15 +24,15 @@ public class WPFMonoBehaviour : MonoBehaviour
 	{
 		get
 		{
-			if (this.cachedCollider == null)
+			if (cachedCollider == null)
 			{
-				this.cachedCollider = base.GetComponent<Collider>();
+				cachedCollider = base.GetComponent<Collider>();
 			}
-			return this.cachedCollider;
+			return cachedCollider;
 		}
 		set
 		{
-			this.cachedCollider = value;
+			cachedCollider = value;
 		}
 	}
 
@@ -40,15 +40,15 @@ public class WPFMonoBehaviour : MonoBehaviour
 	{
 		get
 		{
-			if (this.cachedRenderer == null)
+			if (cachedRenderer == null)
 			{
-				this.cachedRenderer = base.GetComponent<MeshRenderer>();
+				cachedRenderer = base.GetComponent<MeshRenderer>();
 			}
-			return this.cachedRenderer;
+			return cachedRenderer;
 		}
 		set
 		{
-			this.cachedRenderer = value;
+			cachedRenderer = value;
 		}
 	}
 
@@ -56,15 +56,15 @@ public class WPFMonoBehaviour : MonoBehaviour
 	{
 		get
 		{
-			if (this.cachedRigidbody == null)
+			if (cachedRigidbody == null)
 			{
-				this.cachedRigidbody = base.GetComponent<Rigidbody>();
+				cachedRigidbody = base.GetComponent<Rigidbody>();
 			}
-			return this.cachedRigidbody;
+			return cachedRigidbody;
 		}
 		set
 		{
-			this.cachedRigidbody = value;
+			cachedRigidbody = value;
 		}
 	}
 

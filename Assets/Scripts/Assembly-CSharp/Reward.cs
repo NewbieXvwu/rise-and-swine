@@ -7,7 +7,7 @@ public class Reward : MonoBehaviour
 	{
 		get
 		{
-			return this.rewardIcon;
+			return rewardIcon;
 		}
 	}
 
@@ -15,32 +15,32 @@ public class Reward : MonoBehaviour
 	{
 		get
 		{
-			return this.countTxt;
+			return countTxt;
 		}
 	}
 
 	private void Awake()
 	{
-		this.countTxt = this.rewardCount.GetComponent<TextMesh>();
-		this.UpdateBackground(false);
+		countTxt = rewardCount.GetComponent<TextMesh>();
+		UpdateBackground(false);
 	}
 
 	private void UpdateBackground(bool lit = false)
 	{
-		this.rewardBG.SetActive(!lit);
-		this.rewardBGLit.SetActive(lit);
+		rewardBG.SetActive(!lit);
+		rewardBGLit.SetActive(lit);
 	}
 
 	public void SetRewards(List<DailyReward> rewards)
 	{
-		if (this.rewardIcon != null)
+		if (rewardIcon != null)
 		{
-			UnityEngine.Object.Destroy(this.rewardIcon.gameObject);
+			UnityEngine.Object.Destroy(rewardIcon.gameObject);
 		}
 		if (rewards.Count > 1)
 		{
-			this.rewardIcon = ((GameObject)UnityEngine.Object.Instantiate(Resources.Load("UI/Amazon/RewardBundle"))).GetComponent<RewardIcon>();
-			this.SetRewardCount(0, "x");
+			rewardIcon = ((GameObject)UnityEngine.Object.Instantiate(Resources.Load("UI/Amazon/RewardBundle"))).GetComponent<RewardIcon>();
+			SetRewardCount(0, "x");
 		}
 		else
 		{
@@ -48,23 +48,23 @@ public class Reward : MonoBehaviour
 			{
 				return;
 			}
-			this.rewardIcon = UnityEngine.Object.Instantiate<GameObject>(this.GetRewardPrefab(rewards[0].prize)).GetComponent<RewardIcon>();
-			this.SetRewardCount(rewards[0].prizeCount, "x");
+			rewardIcon = UnityEngine.Object.Instantiate<GameObject>(GetRewardPrefab(rewards[0].prize)).GetComponent<RewardIcon>();
+			SetRewardCount(rewards[0].prizeCount, "x");
 		}
-		this.rewardIcon.transform.parent = base.transform;
-		this.rewardIcon.transform.localPosition = this.rewardPosition.localPosition;
-		this.rewardIcon.SetButtonState(RewardIcon.State.NotAvailable);
+		rewardIcon.transform.parent = base.transform;
+		rewardIcon.transform.localPosition = rewardPosition.localPosition;
+		rewardIcon.SetButtonState(RewardIcon.State.NotAvailable);
 	}
 
 	public GameObject GetRewardPrefab(PrizeType prizeType)
 	{
-		if (this.rewardPrefabs == null)
+		if (rewardPrefabs == null)
 		{
-			this.rewardPrefabs = new Dictionary<PrizeType, GameObject>();
+			rewardPrefabs = new Dictionary<PrizeType, GameObject>();
 		}
-		if (this.rewardPrefabs.ContainsKey(prizeType))
+		if (rewardPrefabs.ContainsKey(prizeType))
 		{
-			return this.rewardPrefabs[prizeType];
+			return rewardPrefabs[prizeType];
 		}
 		GameObject gameObject = null;
 		switch (prizeType)
@@ -85,20 +85,20 @@ public class Reward : MonoBehaviour
 				gameObject = (Resources.Load("UI/Amazon/RewardNightVision") as GameObject);
 				break;
 		}
-		this.rewardPrefabs.Add(prizeType, gameObject);
+		rewardPrefabs.Add(prizeType, gameObject);
 		return gameObject;
 	}
 
 	public void SetState(RewardIcon.State newState)
 	{
-		if (this.rewardIcon == null)
+		if (rewardIcon == null)
 		{
 			return;
 		}
-		this.rewardIcon.SetButtonState(newState);
-		this.claimedIcon.SetActive(newState == RewardIcon.State.Claimed);
-		this.countTxt.gameObject.SetActive(newState != RewardIcon.State.Claimed);
-		this.UpdateBackground(newState == RewardIcon.State.ClaimNow);
+		rewardIcon.SetButtonState(newState);
+		claimedIcon.SetActive(newState == RewardIcon.State.Claimed);
+		countTxt.gameObject.SetActive(newState != RewardIcon.State.Claimed);
+		UpdateBackground(newState == RewardIcon.State.ClaimNow);
 	}
 
 	public void SetDayText(string textKey, int day)
@@ -107,19 +107,19 @@ public class Reward : MonoBehaviour
 
 	public void SetRewardCount(int count, string prefix = "x")
 	{
-		if (this.countTxt == null)
+		if (countTxt == null)
 		{
 			return;
 		}
 		if (count > 0)
 		{
-			this.countTxt.GetComponent<Renderer>().enabled = true;
-			this.countTxt.text = string.Format("{0}{1}", prefix, count);
+			countTxt.GetComponent<Renderer>().enabled = true;
+			countTxt.text = string.Format("{0}{1}", prefix, count);
 		}
 		else
 		{
-			this.countTxt.text = string.Empty;
-			this.countTxt.GetComponent<Renderer>().enabled = false;
+			countTxt.text = string.Empty;
+			countTxt.GetComponent<Renderer>().enabled = false;
 		}
 	}
 

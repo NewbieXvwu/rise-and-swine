@@ -14,7 +14,7 @@ public class TimeManager : Singleton<TimeManager>
 	{
 		get
 		{
-			return this.lastServerTime > 0 && this.lastServerTimeCheck > 0f;
+			return lastServerTime > 0 && lastServerTimeCheck > 0f;
 		}
 	}
 
@@ -22,7 +22,7 @@ public class TimeManager : Singleton<TimeManager>
 	{
 		get
 		{
-			return (float)Singleton<TimeManager>.Instance.TimeFromStart.TotalSeconds - this.lastServerTimeCheck > 5f;
+			return (float)Singleton<TimeManager>.Instance.TimeFromStart.TotalSeconds - lastServerTimeCheck > 5f;
 		}
 	}
 
@@ -30,7 +30,7 @@ public class TimeManager : Singleton<TimeManager>
 	{
 		get
 		{
-			return this.initialized;
+			return initialized;
 		}
 	}
 
@@ -38,7 +38,7 @@ public class TimeManager : Singleton<TimeManager>
 	{
 		get
 		{
-			return new TimeSpan(0, 0, (int)(TimeManager.realtimeSinceStartup - this.sessionStart));
+			return new TimeSpan(0, 0, (int)(TimeManager.realtimeSinceStartup - sessionStart));
 		}
 	}
 
@@ -77,59 +77,59 @@ public class TimeManager : Singleton<TimeManager>
 	private void Awake()
 	{
 		base.SetAsPersistant();
-		this.sessionStart = TimeManager.realtimeSinceStartup;
-		this.timers = new Dictionary<string, Timer>();
-		this.lastServerTime = -1;
-		this.lastServerTimeCheck = -1f;
-		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(this.OnPlayerChanged));
+		sessionStart = TimeManager.realtimeSinceStartup;
+		timers = new Dictionary<string, Timer>();
+		lastServerTime = -1;
+		lastServerTimeCheck = -1f;
+		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<PlayerChangedEvent>(this.OnPlayerChanged));
+		EventManager.Disconnect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 	}
 
 	private void OnPlayerChanged(PlayerChangedEvent data)
 	{
-		this.initialized = false;
-		this.sessionStart = TimeManager.realtimeSinceStartup;
-		this.timers = new Dictionary<string, Timer>();
-		this.lastServerTime = -1;
-		this.lastServerTimeCheck = -1f;
+		initialized = false;
+		sessionStart = TimeManager.realtimeSinceStartup;
+		timers = new Dictionary<string, Timer>();
+		lastServerTime = -1;
+		lastServerTimeCheck = -1f;
 	}
 
 	private void Initialize()
 	{
-		if (this.initialized)
+		if (initialized)
 		{
 			return;
 		}
 		string[] timerIds = GameProgress.GetTimerIds();
 		for (int i = 0; i < timerIds.Length; i++)
 		{
-			if (!this.timers.ContainsKey(timerIds[i]))
+			if (!timers.ContainsKey(timerIds[i]))
 			{
-				this.timers.Add(timerIds[i], new Timer(timerIds[i], TimeManager.ConvertSeconds2DateTime(GameProgress.GetTimerData<int>(timerIds[i], "date")), null, this));
+				timers.Add(timerIds[i], new Timer(timerIds[i], TimeManager.ConvertSeconds2DateTime(GameProgress.GetTimerData<int>(timerIds[i], "date")), null, this));
 			}
 		}
-		this.initialized = true;
-		if (this.OnInitialize != null)
+		initialized = true;
+		if (OnInitialize != null)
 		{
-			this.OnInitialize();
+			OnInitialize();
 		}
 	}
 
 	private void Update()
 	{
 		TimeManager.m_realtimeSinceStartup += (double)Time.unscaledDeltaTime;
-		if (!this.HasTime && !this.timePending && this.CanUpdate)
+		if (!HasTime && !timePending && CanUpdate)
 		{
-			this.timePending = true;
-			this.ServerTimeSuccessfullCallback((ulong)this.lastServerTime);
+			timePending = true;
+			ServerTimeSuccessfullCallback((ulong)lastServerTime);
 		}
-		else if (this.HasTime)
+		else if (HasTime)
 		{
-			this.UpdateTimers();
+			UpdateTimers();
 		}
 	}
 
@@ -137,9 +137,9 @@ public class TimeManager : Singleton<TimeManager>
 	{
 		Action action = null;
 		Action action2 = null;
-		foreach (string key in this.timers.Keys)
+		foreach (string key in timers.Keys)
 		{
-			Timer timer = this.timers[key];
+			Timer timer = timers[key];
 			if (timer.Check())
 			{
 				action = (Action)Delegate.Combine(action, new Action(timer.Fire));
@@ -149,7 +149,7 @@ public class TimeManager : Singleton<TimeManager>
 		if (action != null || action2 != null)
 		{
 			action2();
-			this.SaveTimers();
+			SaveTimers();
 			action();
 		}
 	}
@@ -158,9 +158,9 @@ public class TimeManager : Singleton<TimeManager>
 	{
 		List<string> list = new List<string>();
 		List<string> list2 = new List<string>();
-		foreach (string text in this.timers.Keys)
+		foreach (string text in timers.Keys)
 		{
-			if (this.timers[text].Remove)
+			if (timers[text].Remove)
 			{
 				list.Add(text);
 			}
@@ -171,76 +171,76 @@ public class TimeManager : Singleton<TimeManager>
 		}
 		for (int i = 0; i < list.Count; i++)
 		{
-			this.timers.Remove(list[i]);
+			timers.Remove(list[i]);
 			GameProgress.RemoveTimerData(list[i], "date");
 		}
 		GameProgress.SetTimerIds(list2.ToArray());
 		for (int j = 0; j < list2.Count; j++)
 		{
-			GameProgress.SetTimerData(list2[j], "date", TimeManager.ConvertDateTime2Seconds(this.timers[list2[j]].Date));
+			GameProgress.SetTimerData(list2[j], "date", TimeManager.ConvertDateTime2Seconds(timers[list2[j]].Date));
 		}
 	}
 
 	private void ServerTimeSuccessfullCallback(ulong currentTime)
 	{
-		this.lastServerTimeCheck = (float)Singleton<TimeManager>.Instance.TimeFromStart.TotalSeconds;
-		this.lastServerTime = (int)currentTime;
-		this.timePending = false;
-		if (!this.initialized)
+		lastServerTimeCheck = (float)Singleton<TimeManager>.Instance.TimeFromStart.TotalSeconds;
+		lastServerTime = (int)currentTime;
+		timePending = false;
+		if (!initialized)
 		{
-			this.Initialize();
+			Initialize();
 		}
 	}
 
 	public void Subscribe(string id, OnTimedOut onTimedOut)
 	{
-		if (this.timers.ContainsKey(id))
+		if (timers.ContainsKey(id))
 		{
-			this.timers[id].onTimedOut += onTimedOut;
+			timers[id].onTimedOut += onTimedOut;
 		}
 	}
 
 	public void Unsubscribe(string id, OnTimedOut onTimedOut)
 	{
-		if (this.timers.ContainsKey(id))
+		if (timers.ContainsKey(id))
 		{
-			this.timers[id].onTimedOut -= onTimedOut;
+			timers[id].onTimedOut -= onTimedOut;
 		}
 	}
 
 	public bool HasTimer(string id)
 	{
-		return this.timers.ContainsKey(id);
+		return timers.ContainsKey(id);
 	}
 
 	public float TimeLeft(string id)
 	{
-		if (!this.timers.ContainsKey(id))
+		if (!timers.ContainsKey(id))
 		{
 			return -1f;
 		}
-		return this.timers[id].TimeLeft;
+		return timers[id].TimeLeft;
 	}
 
 	public void CreateTimer(string id, DateTime time, OnTimedOut onTimedOut)
 	{
-		this.timers.Add(id, new Timer(id, time, onTimedOut, this));
-		this.SaveTimers();
+		timers.Add(id, new Timer(id, time, onTimedOut, this));
+		SaveTimers();
 	}
 
 	public void RemoveTimer(string id)
 	{
-		this.timers[id].SetRemoved();
-		this.SaveTimers();
+		timers[id].SetRemoved();
+		SaveTimers();
 	}
 
 	public void RemoveAllTimers()
 	{
-		foreach (string key in this.timers.Keys)
+		foreach (string key in timers.Keys)
 		{
-			this.timers[key].SetRemoved();
+			timers[key].SetRemoved();
 		}
-		this.SaveTimers();
+		SaveTimers();
 	}
 
 	private int GetTimeOffset()
@@ -249,7 +249,7 @@ public class TimeManager : Singleton<TimeManager>
 		{
 			return GameProgress.GetInt("TimeOffset", 0, GameProgress.Location.Local, null);
 		}
-		int num = (int)DateTime.Now.Subtract(this.ServerTime).TotalSeconds;
+		int num = (int)DateTime.Now.Subtract(ServerTime).TotalSeconds;
 		GameProgress.SetInt("TimeOffset", num, GameProgress.Location.Local);
 		return num;
 	}
@@ -299,18 +299,18 @@ public class TimeManager : Singleton<TimeManager>
 	{
 		public Timer(string id, DateTime time, OnTimedOut onTimedOut, TimeManager timeMan)
 		{
-			this.confirmed = false;
-			this.confirming = false;
-			this.lastCheck = -60f;
+			confirmed = false;
+			confirming = false;
+			lastCheck = -60f;
 			this.id = id;
 			this.time = (float)time.Subtract(timeMan.CurrentTime).TotalSeconds;
-			this.inited = (float)timeMan.TimeFromStart.TotalSeconds;
+			inited = (float)timeMan.TimeFromStart.TotalSeconds;
 			if (onTimedOut != null)
 			{
 				this.onTimedOut = (OnTimedOut)Delegate.Combine(this.onTimedOut, onTimedOut);
 			}
-			this.date = time;
-			this.fired = false;
+			date = time;
+			fired = false;
 		}
 
 		public event OnTimedOut onTimedOut;
@@ -319,7 +319,7 @@ public class TimeManager : Singleton<TimeManager>
 		{
 			get
 			{
-				return this.fired;
+				return fired;
 			}
 		}
 
@@ -327,7 +327,7 @@ public class TimeManager : Singleton<TimeManager>
 		{
 			get
 			{
-				return this.remove;
+				return remove;
 			}
 		}
 
@@ -335,7 +335,7 @@ public class TimeManager : Singleton<TimeManager>
 		{
 			get
 			{
-				return this.time;
+				return time;
 			}
 		}
 
@@ -343,7 +343,7 @@ public class TimeManager : Singleton<TimeManager>
 		{
 			get
 			{
-				return this.inited + this.time - (float)Singleton<TimeManager>.Instance.TimeFromStart.TotalSeconds;
+				return inited + time - (float)Singleton<TimeManager>.Instance.TimeFromStart.TotalSeconds;
 			}
 		}
 
@@ -351,7 +351,7 @@ public class TimeManager : Singleton<TimeManager>
 		{
 			get
 			{
-				return this.date;
+				return date;
 			}
 		}
 
@@ -359,46 +359,46 @@ public class TimeManager : Singleton<TimeManager>
 		{
 			get
 			{
-				return TimeManager.realtimeSinceStartup - (double)this.lastCheck > 60.0;
+				return TimeManager.realtimeSinceStartup - (double)lastCheck > 60.0;
 			}
 		}
 
 		public bool Check()
 		{
-			if (this.TimeLeft < 0f && !this.confirming && !this.confirmed && this.CanCheck)
+			if (TimeLeft < 0f && !confirming && !confirmed && CanCheck)
 			{
-				this.confirming = true;
-				this.OnServerTimeSuccessfull(0u);
+				confirming = true;
+				OnServerTimeSuccessfull(0u);
 			}
-			return !this.fired && this.onTimedOut != null && this.TimeLeft < 0f && this.confirmed;
+			return !fired && onTimedOut != null && TimeLeft < 0f && confirmed;
 		}
 
 		public void Fire()
 		{
-			if (this.onTimedOut != null)
+			if (onTimedOut != null)
 			{
-				this.onTimedOut((int)(this.time - (float)Singleton<TimeManager>.Instance.TimeFromStart.TotalSeconds));
-				this.fired = true;
+				onTimedOut((int)(time - (float)Singleton<TimeManager>.Instance.TimeFromStart.TotalSeconds));
+				fired = true;
 			}
 		}
 
 		public void SetRemoved()
 		{
-			this.remove = true;
+			remove = true;
 		}
 
 		private void OnServerTimeSuccessfull(ulong serverTime)
 		{
 			DateTime t = DateTime.Now;
-			this.confirmed = (t >= this.date);
-			this.lastCheck = (float)TimeManager.realtimeSinceStartup;
-			this.confirming = false;
+			confirmed = (t >= date);
+			lastCheck = (float)TimeManager.realtimeSinceStartup;
+			confirming = false;
 		}
 
 		private void OnServerTimeUnsuccessfull(int errorCode, string message)
 		{
-			this.lastCheck = (float)TimeManager.realtimeSinceStartup;
-			this.confirming = false;
+			lastCheck = (float)TimeManager.realtimeSinceStartup;
+			confirming = false;
 		}
 
 		public const string DATE = "date";

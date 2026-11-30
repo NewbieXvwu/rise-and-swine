@@ -29,27 +29,27 @@ public class LevelsUnlockDialog : MonoBehaviour, ITextObjectUpdatedReceiver
 	{
 		Singleton<GuiManager>.Instance.GrabPointer(this);
 		Singleton<KeyListener>.Instance.GrabFocus(this);
-		KeyListener.keyReleased += this.HandleKeyReleased;
+		KeyListener.keyReleased += HandleKeyReleased;
 	}
 
 	private void OnDisable()
 	{
 		Singleton<GuiManager>.Instance.ReleasePointer(this);
 		Singleton<KeyListener>.Instance.ReleaseFocus(this);
-		KeyListener.keyReleased -= this.HandleKeyReleased;
+		KeyListener.keyReleased -= HandleKeyReleased;
 	}
 
 	private void HandleKeyReleased(KeyCode obj)
 	{
 		if (obj == KeyCode.Escape)
 		{
-			this.DismissDialog();
+			DismissDialog();
 		}
 	}
 
 	public void DismissDialog()
 	{
-		if (this.isButton)
+		if (isButton)
 		{
 			return;
 		}
@@ -60,7 +60,7 @@ public class LevelsUnlockDialog : MonoBehaviour, ITextObjectUpdatedReceiver
 	{
 		if (key == KeyCode.Escape)
 		{
-			this.DismissDialog();
+			DismissDialog();
 		}
 	}
 
@@ -69,7 +69,7 @@ public class LevelsUnlockDialog : MonoBehaviour, ITextObjectUpdatedReceiver
 		TextMesh component = textObject.GetComponent<TextMesh>();
 		if (component.text.Contains("%"))
 		{
-			if (this.isButton)
+			if (isButton)
 			{
 				component.text = component.text.Replace("%3", base.gameObject.transform.FindChildRecursively("PriceText").GetComponent<TextMesh>().text);
 			}

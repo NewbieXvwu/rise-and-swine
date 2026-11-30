@@ -7,7 +7,7 @@ public class Episode : MonoBehaviour
 	{
 		get
 		{
-			return this.m_name;
+			return m_name;
 		}
 	}
 
@@ -15,7 +15,7 @@ public class Episode : MonoBehaviour
 	{
 		get
 		{
-			return this.m_label;
+			return m_label;
 		}
 	}
 
@@ -23,7 +23,7 @@ public class Episode : MonoBehaviour
 	{
 		get
 		{
-			return this.m_flurryID;
+			return m_flurryID;
 		}
 	}
 
@@ -31,7 +31,7 @@ public class Episode : MonoBehaviour
 	{
 		get
 		{
-			return this.m_clearAchievement;
+			return m_clearAchievement;
 		}
 	}
 
@@ -39,7 +39,7 @@ public class Episode : MonoBehaviour
 	{
 		get
 		{
-			return this.m_3starAchievement;
+			return m_3starAchievement;
 		}
 	}
 
@@ -47,7 +47,7 @@ public class Episode : MonoBehaviour
 	{
 		get
 		{
-			return this.m_special3StarAchievement;
+			return m_special3StarAchievement;
 		}
 	}
 
@@ -55,7 +55,7 @@ public class Episode : MonoBehaviour
 	{
 		get
 		{
-			return this.m_overrideInFlightMusic;
+			return m_overrideInFlightMusic;
 		}
 	}
 
@@ -63,7 +63,7 @@ public class Episode : MonoBehaviour
 	{
 		get
 		{
-			return this.m_overrideBuildingMusic;
+			return m_overrideBuildingMusic;
 		}
 	}
 
@@ -71,7 +71,7 @@ public class Episode : MonoBehaviour
 	{
 		get
 		{
-			return this.inFlightMusic.LoadValue<GameObject>();
+			return inFlightMusic.LoadValue<GameObject>();
 		}
 	}
 
@@ -79,7 +79,7 @@ public class Episode : MonoBehaviour
 	{
 		get
 		{
-			return this.buildingMusic.LoadValue<GameObject>();
+			return buildingMusic.LoadValue<GameObject>();
 		}
 	}
 
@@ -87,7 +87,7 @@ public class Episode : MonoBehaviour
 	{
 		get
 		{
-			return this.m_levelInfos;
+			return m_levelInfos;
 		}
 	}
 
@@ -95,7 +95,7 @@ public class Episode : MonoBehaviour
 	{
 		get
 		{
-			return this.m_starLimits;
+			return m_starLimits;
 		}
 	}
 
@@ -103,7 +103,7 @@ public class Episode : MonoBehaviour
 	{
 		get
 		{
-			return this.totalLevelCount;
+			return totalLevelCount;
 		}
 	}
 

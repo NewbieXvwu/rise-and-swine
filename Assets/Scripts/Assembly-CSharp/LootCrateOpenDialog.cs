@@ -28,44 +28,44 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 
 	private void Awake()
 	{
-		this.lootCrateAnimationInstance = UnityEngine.Object.Instantiate<GameObject>(this.lootCrateAnimation, Vector3.up * 1000f, Quaternion.identity);
-		this.lootCrateAnimationInstance.SetActive(false);
+		lootCrateAnimationInstance = UnityEngine.Object.Instantiate<GameObject>(lootCrateAnimation, Vector3.up * 1000f, Quaternion.identity);
+		lootCrateAnimationInstance.SetActive(false);
 	}
 
 	public void PrepareOpening()
 	{
 		if (WPFMonoBehaviour.levelManager)
 		{
-			this.levelLootcrateOpened = true;
+			levelLootcrateOpened = true;
 			WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.LootCrateOpening);
 		}
 	}
 
 	public void AddLootCrate(LootCrateType lootCrateType, int amount, LootCrate.AnalyticData data, bool fromQueue = false, int xp = 0)
 	{
-		if (this.lootcrateRewardQueue == null)
+		if (lootcrateRewardQueue == null)
 		{
-			this.lootcrateRewardQueue = new Queue<LootCrateRewardQueueElement>();
+			lootcrateRewardQueue = new Queue<LootCrateRewardQueueElement>();
 		}
-		if (this.lootCrateAnimation != null)
+		if (lootCrateAnimation != null)
 		{
-			if (this.lootCrateAnimationInstance == null)
+			if (lootCrateAnimationInstance == null)
 			{
-				this.lootCrateAnimationInstance = UnityEngine.Object.Instantiate<GameObject>(this.lootCrateAnimation, Vector3.up * 1000f, Quaternion.identity);
+				lootCrateAnimationInstance = UnityEngine.Object.Instantiate<GameObject>(lootCrateAnimation, Vector3.up * 1000f, Quaternion.identity);
 			}
 			else
 			{
-				this.lootCrateAnimationInstance.SetActive(true);
+				lootCrateAnimationInstance.SetActive(true);
 			}
-			this.lootCrateAnimationInstance.transform.parent = base.transform;
+			lootCrateAnimationInstance.transform.parent = base.transform;
 			LootCrateRewardQueueElement lootCrateRewardQueueElement = null;
 			if (!fromQueue)
 			{
-				bool flag = this.lootcrateRewardQueue.Count == 0;
+				bool flag = lootcrateRewardQueue.Count == 0;
 				for (int i = 0; i < amount; i++)
 				{
 					lootCrateRewardQueueElement = new LootCrateRewardQueueElement(lootCrateType, data, xp);
-					this.lootcrateRewardQueue.Enqueue(lootCrateRewardQueueElement);
+					lootcrateRewardQueue.Enqueue(lootCrateRewardQueueElement);
 				}
 				if (!flag)
 				{
@@ -74,26 +74,26 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 			}
 			else
 			{
-				lootCrateRewardQueueElement = this.lootcrateRewardQueue.Peek();
+				lootCrateRewardQueueElement = lootcrateRewardQueue.Peek();
 			}
-			this.closeButton.SetActive(false);
-			this.closeButtonGfx.SetActive(false);
-			this.crateOpened = false;
+			closeButton.SetActive(false);
+			closeButtonGfx.SetActive(false);
+			crateOpened = false;
 			LootCrateRewards.SlotRewards[] randomRewards = LootCrateRewards.GetRandomRewards(lootCrateType);
 			if (randomRewards == null)
 			{
 				return;
 			}
 			int num = 0;
-			LootCrateButton componentInChildren = this.lootCrateAnimationInstance.GetComponentInChildren<LootCrateButton>();
+			LootCrateButton componentInChildren = lootCrateAnimationInstance.GetComponentInChildren<LootCrateButton>();
 			componentInChildren.GainedXP = lootCrateRewardQueueElement.xp;
 			componentInChildren.Init(lootCrateType);
 			LootCrateButton lootCrateButton = componentInChildren;
 			lootCrateButton.onOpeningDone = (Action)Delegate.Combine(lootCrateButton.onOpeningDone, new Action(delegate ()
 			{
-				base.StartCoroutine(this.CrateOpened());
+				base.StartCoroutine(CrateOpened());
 			}));
-			base.StartCoroutine(this.DelayIntro(componentInChildren, Vector3.forward * -1f));
+			base.StartCoroutine(DelayIntro(componentInChildren, Vector3.forward * -1f));
 			List<BasePart> list = new List<BasePart>();
 			int num2 = 0;
 			int num3 = 0;
@@ -147,7 +147,7 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 									CustomizationManager.UnlockPart(randomLootCrateRewardPartFromTier, lootCrateType.ToString() + "_crate");
 								}
 								componentInChildren.SetIcon(num, randomLootCrateRewardPartFromTier.m_constructionIconSprite.gameObject, string.Empty, (int)reward.PartTier, isDuplicatePart, true);
-								componentInChildren.SetScrapIcon(num, this.scrapIcons[0], num10.ToString());
+								componentInChildren.SetScrapIcon(num, scrapIcons[0], num10.ToString());
 								BasePart.PartTier partTier = reward.PartTier;
 								if (partTier != BasePart.PartTier.Common)
 								{
@@ -171,7 +171,7 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 							}
 						case LootCrateRewards.Reward.Powerup:
 							{
-								GameObject iconPrefab = this.powerUpIcons[reward.Powerup - LootCrateRewards.Powerup.Magnet];
+								GameObject iconPrefab = powerUpIcons[reward.Powerup - LootCrateRewards.Powerup.Magnet];
 								string customTypeOfGain = lootCrateType.ToString() + " crate";
 								switch (reward.Powerup)
 								{
@@ -200,14 +200,14 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 								GameObject gameObject = WPFMonoBehaviour.gameData.m_desserts[WPFMonoBehaviour.gameData.m_desserts.Count - 1];
 								Dessert component = gameObject.GetComponent<Dessert>();
 								GameProgress.AddDesserts(component.saveId, 1);
-								componentInChildren.SetIcon(num, this.dessertIcons[1], string.Empty, 0, false, true);
+								componentInChildren.SetIcon(num, dessertIcons[1], string.Empty, 0, false, true);
 							}
 							else
 							{
 								GameObject gameObject2 = WPFMonoBehaviour.gameData.m_desserts[UnityEngine.Random.Range(0, WPFMonoBehaviour.gameData.m_desserts.Count - 1)];
 								Dessert component2 = gameObject2.GetComponent<Dessert>();
 								GameProgress.AddDesserts(component2.saveId, reward.Desserts);
-								componentInChildren.SetIcon(num, this.dessertIcons[0], reward.Desserts.ToString(), 0, false, true);
+								componentInChildren.SetIcon(num, dessertIcons[0], reward.Desserts.ToString(), 0, false, true);
 							}
 							num3 += reward.Desserts;
 							break;
@@ -215,7 +215,7 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 							{
 								GameProgress.AddScrap(reward.Scrap);
 								num2 += reward.Scrap;
-								GameObject scrapRewardContainer = componentInChildren.SetIcon(num, this.scrapIcons[0], reward.Scrap.ToString(), 0, false, true);
+								GameObject scrapRewardContainer = componentInChildren.SetIcon(num, scrapIcons[0], reward.Scrap.ToString(), 0, false, true);
 								LootRewardElement component3 = scrapRewardContainer.GetComponent<LootRewardElement>();
 								if (component3 != null)
 								{
@@ -230,7 +230,7 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 						case LootCrateRewards.Reward.Coin:
 							{
 								GameProgress.AddSnoutCoins(reward.Coins);
-								GameObject coinRewardContainer = componentInChildren.SetIcon(num, this.coinIcons[0], reward.Coins.ToString(), 0, false, true);
+								GameObject coinRewardContainer = componentInChildren.SetIcon(num, coinIcons[0], reward.Coins.ToString(), 0, false, true);
 								LootRewardElement component4 = coinRewardContainer.GetComponent<LootRewardElement>();
 								if (component4 != null)
 								{
@@ -281,47 +281,47 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 
 	private IEnumerator CrateOpened()
 	{
-		this.closeButton.SetActive(true);
-		this.closeBtnAnimation.state.AddAnimation(0, "Intro1", false, 0f);
-		this.crateOpened = true;
+		closeButton.SetActive(true);
+		closeBtnAnimation.state.AddAnimation(0, "Intro1", false, 0f);
+		crateOpened = true;
 		yield return null;
-		this.closeButtonGfx.SetActive(true);
+		closeButtonGfx.SetActive(true);
 		yield break;
 	}
 
 	public void Close()
 	{
-		if (this.lootCrateAnimationInstance != null)
+		if (lootCrateAnimationInstance != null)
 		{
-			UnityEngine.Object.Destroy(this.lootCrateAnimationInstance);
-			this.lootCrateAnimationInstance = null;
+			UnityEngine.Object.Destroy(lootCrateAnimationInstance);
+			lootCrateAnimationInstance = null;
 		}
-		while (this.lootcrateRewardQueue.Count > 0)
+		while (lootcrateRewardQueue.Count > 0)
 		{
-			LootCrateRewardQueueElement lootCrateRewardQueueElement = this.lootcrateRewardQueue.Peek();
+			LootCrateRewardQueueElement lootCrateRewardQueueElement = lootcrateRewardQueue.Peek();
 			if (!lootCrateRewardQueueElement.isRewarded)
 			{
-				this.AddLootCrate(lootCrateRewardQueueElement.lootCrateType, 1, lootCrateRewardQueueElement.data, true, 0);
+				AddLootCrate(lootCrateRewardQueueElement.lootCrateType, 1, lootCrateRewardQueueElement.data, true, 0);
 				return;
 			}
-			this.lootcrateRewardQueue.Dequeue();
+			lootcrateRewardQueue.Dequeue();
 		}
-		if (this.levelLootcrateOpened && WPFMonoBehaviour.levelManager != null)
+		if (levelLootcrateOpened && WPFMonoBehaviour.levelManager != null)
 		{
 			WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.Continue);
 		}
-		this.levelLootcrateOpened = false;
+		levelLootcrateOpened = false;
 		base.gameObject.SetActive(false);
-		if (this.onClose != null)
+		if (onClose != null)
 		{
-			this.onClose();
+			onClose();
 		}
 	}
 
 	private void OnEnable()
 	{
-		this.closeButton.SetActive(false);
-		this.closeButtonGfx.SetActive(false);
+		closeButton.SetActive(false);
+		closeButtonGfx.SetActive(false);
 		if (Singleton<GuiManager>.IsInstantiated())
 		{
 			Singleton<GuiManager>.Instance.GrabPointer(this);
@@ -330,7 +330,7 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 		{
 			Singleton<KeyListener>.Instance.GrabFocus(this);
 		}
-		KeyListener.keyReleased += this.HandleKeyReleased;
+		KeyListener.keyReleased += HandleKeyReleased;
 		EventManager.Send(new UIEvent(UIEvent.Type.OpenedLootCrateDialog));
 		if (!Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
 		{
@@ -350,7 +350,7 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 		{
 			Singleton<KeyListener>.Instance.ReleaseFocus(this);
 		}
-		KeyListener.keyReleased -= this.HandleKeyReleased;
+		KeyListener.keyReleased -= HandleKeyReleased;
 		EventManager.Send(new UIEvent(UIEvent.Type.ClosedLootCrateDialog));
 		if (!Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
 		{
@@ -362,13 +362,13 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 
 	private void HandleKeyReleased(KeyCode obj)
 	{
-		if (!this.crateOpened)
+		if (!crateOpened)
 		{
 			return;
 		}
 		if (obj == KeyCode.Escape)
 		{
-			this.Close();
+			Close();
 		}
 	}
 
@@ -412,16 +412,16 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 	{
 		public LootCrateRewardQueueElement(LootCrateType _lootCrateType, LootCrate.AnalyticData _data, int _xp)
 		{
-			this.lootCrateType = _lootCrateType;
-			this.data = _data;
-			this.isRewarded = false;
-			this.xp = _xp;
+			lootCrateType = _lootCrateType;
+			data = _data;
+			isRewarded = false;
+			xp = _xp;
 		}
 
 		public void SetRewarded()
 		{
-			this.isRewarded = true;
-			GameProgress.RemoveLootcrate(this.lootCrateType);
+			isRewarded = true;
+			GameProgress.RemoveLootcrate(lootCrateType);
 		}
 
 		public LootCrateType lootCrateType;
@@ -444,7 +444,7 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 		{
 			get
 			{
-				return this.type;
+				return type;
 			}
 		}
 

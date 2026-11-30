@@ -5,10 +5,10 @@ public class UnlockSandboxSequence : MonoBehaviour
 {
 	private void Awake()
 	{
-		this.episodeSelector = CompactEpisodeSelector.Instance;
-		if (this.buttonLock == null)
+		episodeSelector = CompactEpisodeSelector.Instance;
+		if (buttonLock == null)
 		{
-			this.buttonLock = base.GetComponentInChildren<ButtonLock>();
+			buttonLock = base.GetComponentInChildren<ButtonLock>();
 		}
 		SandboxLevelButton component = base.GetComponent<SandboxLevelButton>();
 		if (component != null)
@@ -17,18 +17,18 @@ public class UnlockSandboxSequence : MonoBehaviour
 			{
 				GameProgress.SetSandboxUnlocked(component.m_sandboxIdentifier, true);
 			}
-			this.buttonUnlockKey = string.Format("SandboxLevelButton_{0}", component.m_sandboxIdentifier);
+			buttonUnlockKey = string.Format("SandboxLevelButton_{0}", component.m_sandboxIdentifier);
 			bool flag = GameProgress.GetFullVersionUnlocked() || GameProgress.GetSandboxUnlocked(component.m_sandboxIdentifier) || (component.m_sandboxIdentifier.Equals("S-F") && GameProgress.GetSandboxUnlocked("S-F"));
 			if (flag)
 			{
-				if (GameProgress.GetButtonUnlockState(this.buttonUnlockKey) == GameProgress.ButtonUnlockState.Locked)
+				if (GameProgress.GetButtonUnlockState(buttonUnlockKey) == GameProgress.ButtonUnlockState.Locked)
 				{
-					this.episodeSelector.StartCoroutine(this.UnlockSequence());
+					episodeSelector.StartCoroutine(UnlockSequence());
 				}
 			}
 			else
 			{
-				GameProgress.SetButtonUnlockState(this.buttonUnlockKey, GameProgress.ButtonUnlockState.Locked);
+				GameProgress.SetButtonUnlockState(buttonUnlockKey, GameProgress.ButtonUnlockState.Locked);
 				Transform transform = base.transform.Find("StarSet");
 				if (transform != null)
 				{
@@ -44,17 +44,17 @@ public class UnlockSandboxSequence : MonoBehaviour
 			{
 				GameProgress.SetSandboxUnlocked(component2.m_sandboxIdentifier, true);
 			}
-			this.buttonUnlockKey = string.Format("SandboxLevelButton_{0}", component2.m_sandboxIdentifier);
+			buttonUnlockKey = string.Format("SandboxLevelButton_{0}", component2.m_sandboxIdentifier);
 			bool flag2 = GameProgress.GetFullVersionUnlocked() || GameProgress.GetSandboxUnlocked(component2.m_sandboxIdentifier);
 			if (flag2)
 			{
-				if (GameProgress.GetButtonUnlockState(this.buttonUnlockKey) == GameProgress.ButtonUnlockState.Locked)
+				if (GameProgress.GetButtonUnlockState(buttonUnlockKey) == GameProgress.ButtonUnlockState.Locked)
 				{
-					this.episodeSelector.StartCoroutine(this.UnlockSequence());
+					episodeSelector.StartCoroutine(UnlockSequence());
 				}
 				else
 				{
-					GameProgress.SetButtonUnlockState(this.buttonUnlockKey, GameProgress.ButtonUnlockState.Locked);
+					GameProgress.SetButtonUnlockState(buttonUnlockKey, GameProgress.ButtonUnlockState.Locked);
 					Transform transform2 = base.transform.Find("StarSet");
 					if (transform2 != null)
 					{
@@ -67,27 +67,27 @@ public class UnlockSandboxSequence : MonoBehaviour
 
 	private IEnumerator UnlockSequence()
 	{
-		while (!this.episodeSelector.IsRotated)
+		while (!episodeSelector.IsRotated)
 		{
 			yield return null;
 		}
 		if (base.GetComponent<EpisodeButton>())
 		{
-			this.episodeSelector.MoveToTarget(base.transform);
+			episodeSelector.MoveToTarget(base.transform);
 		}
 		else
 		{
-			this.episodeSelector.MoveToTarget(base.transform.parent);
+			episodeSelector.MoveToTarget(base.transform.parent);
 		}
 		yield return new WaitForSeconds(0.5f);
-		while (!this.episodeSelector.IsRotated)
+		while (!episodeSelector.IsRotated)
 		{
 			yield return null;
 		}
-		GameProgress.UnlockButton(this.buttonUnlockKey);
-		if (this.buttonLock != null)
+		GameProgress.UnlockButton(buttonUnlockKey);
+		if (buttonLock != null)
 		{
-			this.buttonLock.NotifyUnlocked();
+			buttonLock.NotifyUnlocked();
 		}
 		yield break;
 	}

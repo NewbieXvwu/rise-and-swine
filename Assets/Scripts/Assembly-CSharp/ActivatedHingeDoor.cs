@@ -4,107 +4,107 @@ public class ActivatedHingeDoor : MonoBehaviour, IDataLoadedReceiver
 {
 	public void OnDataLoaded()
 	{
-		this.m_door = base.transform.Find("Door");
-		this.m_doorRigidbody = this.m_door.GetComponent<Rigidbody>();
-		this.m_startingRotation = this.m_door.localRotation;
-		this.m_joint = this.m_door.GetComponent<HingeJoint>();
+		m_door = base.transform.Find("Door");
+		m_doorRigidbody = m_door.GetComponent<Rigidbody>();
+		m_startingRotation = m_door.localRotation;
+		m_joint = m_door.GetComponent<HingeJoint>();
 		JointLimits limits = default(JointLimits);
-		if (this.m_activatedAngle > 0f)
+		if (m_activatedAngle > 0f)
 		{
-			limits.max = this.m_activatedAngle;
+			limits.max = m_activatedAngle;
 			limits.min = 0f;
 		}
-		if (this.m_activatedAngle < 0f)
+		if (m_activatedAngle < 0f)
 		{
 			limits.max = 0f;
-			limits.min = this.m_activatedAngle;
+			limits.min = m_activatedAngle;
 		}
-		if (this.m_joint)
+		if (m_joint)
 		{
-			this.m_joint.limits = limits;
+			m_joint.limits = limits;
 		}
-		this.m_activatedRotation = Quaternion.AngleAxis(this.m_activatedAngle, Vector3.forward);
-		EventManager.Connect(new EventManager.OnEvent<PressureButtonPressed>(this.OnPressurePlatePress));
-		EventManager.Connect(new EventManager.OnEvent<PressureButtonReleased>(this.OnPressurePlateReleased));
-		if (this.m_inverted)
+		m_activatedRotation = Quaternion.AngleAxis(m_activatedAngle, Vector3.forward);
+		EventManager.Connect(new EventManager.OnEvent<PressureButtonPressed>(OnPressurePlatePress));
+		EventManager.Connect(new EventManager.OnEvent<PressureButtonReleased>(OnPressurePlateReleased));
+		if (m_inverted)
 		{
-			this.m_rotationState = ActivatedHingeDoor.RotationState.Opening;
+			m_rotationState = ActivatedHingeDoor.RotationState.Opening;
 		}
-		this.m_rotationState = ActivatedHingeDoor.RotationState.Kinematic;
+		m_rotationState = ActivatedHingeDoor.RotationState.Kinematic;
 
 	}
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<PressureButtonPressed>(this.OnPressurePlatePress));
-		EventManager.Disconnect(new EventManager.OnEvent<PressureButtonReleased>(this.OnPressurePlateReleased));
+		EventManager.Disconnect(new EventManager.OnEvent<PressureButtonPressed>(OnPressurePlatePress));
+		EventManager.Disconnect(new EventManager.OnEvent<PressureButtonReleased>(OnPressurePlateReleased));
 	}
 
 	private void OnPressurePlatePress(PressureButtonPressed pressed)
 	{
-		if (this.m_pressureID != pressed.id)
+		if (m_pressureID != pressed.id)
 		{
 			return;
 		}
-		if (this.m_inverted)
+		if (m_inverted)
 		{
-			this.m_rotationState = ActivatedHingeDoor.RotationState.Closing;
+			m_rotationState = ActivatedHingeDoor.RotationState.Closing;
 		}
 		else
 		{
-			this.m_rotationState = ActivatedHingeDoor.RotationState.Opening;
+			m_rotationState = ActivatedHingeDoor.RotationState.Opening;
 		}
 	}
 
 	private void OnPressurePlateReleased(PressureButtonReleased released)
 	{
-		if (this.m_pressureID != released.id)
+		if (m_pressureID != released.id)
 		{
 			return;
 		}
-		if (this.m_inverted)
+		if (m_inverted)
 		{
-			this.m_rotationState = ActivatedHingeDoor.RotationState.Opening;
+			m_rotationState = ActivatedHingeDoor.RotationState.Opening;
 		}
 		else
 		{
-			this.m_rotationState = ActivatedHingeDoor.RotationState.Closing;
+			m_rotationState = ActivatedHingeDoor.RotationState.Closing;
 		}
 	}
 
 	private void FixedUpdate()
 	{
-		float num = Mathf.Abs(this.m_activatedAngle) - Mathf.Abs(this.m_joint.angle);
-		switch (this.m_rotationState)
+		float num = Mathf.Abs(m_activatedAngle) - Mathf.Abs(m_joint.angle);
+		switch (m_rotationState)
 		{
 			case ActivatedHingeDoor.RotationState.Kinematic:
-				if (!this.m_doorRigidbody.isKinematic)
+				if (!m_doorRigidbody.isKinematic)
 				{
-					this.m_doorRigidbody.isKinematic = true;
+					m_doorRigidbody.isKinematic = true;
 				}
 				break;
 			case ActivatedHingeDoor.RotationState.Opening:
-				this.m_doorRigidbody.isKinematic = false;
+				m_doorRigidbody.isKinematic = false;
 				if (num >= 1f)
 				{
-					this.m_doorRigidbody.AddTorque(this.m_activatedAngle * Vector3.forward * this.m_torque);
+					m_doorRigidbody.AddTorque(m_activatedAngle * Vector3.forward * m_torque);
 				}
 				else
 				{
-					this.m_rotationState = ActivatedHingeDoor.RotationState.Kinematic;
-					this.m_door.localRotation = this.m_activatedRotation;
+					m_rotationState = ActivatedHingeDoor.RotationState.Kinematic;
+					m_door.localRotation = m_activatedRotation;
 				}
 				break;
 			case ActivatedHingeDoor.RotationState.Closing:
-				this.m_doorRigidbody.isKinematic = false;
-				if (Mathf.Abs(this.m_activatedAngle) - num > 1f)
+				m_doorRigidbody.isKinematic = false;
+				if (Mathf.Abs(m_activatedAngle) - num > 1f)
 				{
-					this.m_doorRigidbody.AddTorque(-this.m_activatedAngle * Vector3.forward * this.m_torque);
+					m_doorRigidbody.AddTorque(-m_activatedAngle * Vector3.forward * m_torque);
 				}
 				else
 				{
-					this.m_rotationState = ActivatedHingeDoor.RotationState.Kinematic;
-					this.m_door.localRotation = this.m_startingRotation;
+					m_rotationState = ActivatedHingeDoor.RotationState.Kinematic;
+					m_door.localRotation = m_startingRotation;
 				}
 				break;
 		}

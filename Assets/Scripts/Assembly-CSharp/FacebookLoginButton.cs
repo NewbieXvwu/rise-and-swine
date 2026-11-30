@@ -4,14 +4,14 @@ public class FacebookLoginButton : MonoBehaviour
 {
 	private void Awake()
 	{
-		this.SetButtons(true);
+		SetButtons(true);
 	}
 
 	private void SetButtons(bool showLogin)
 	{
-		this.loginButton.SetActive(showLogin);
-		this.bubble.SetActive(showLogin);
-		this.logoutButton.SetActive(!showLogin);
+		loginButton.SetActive(showLogin);
+		bubble.SetActive(showLogin);
+		logoutButton.SetActive(!showLogin);
 	}
 
 	public void ButtonPressed()

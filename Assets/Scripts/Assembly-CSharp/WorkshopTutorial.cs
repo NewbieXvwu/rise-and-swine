@@ -7,20 +7,20 @@ public class WorkshopTutorial : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		this.stop = false;
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.pointerPrefab);
-		GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.clickPrefab);
+		stop = false;
+		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(pointerPrefab);
+		GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(clickPrefab);
 		gameObject2.SetActive(false);
-		EventManager.Connect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(this.OnCraftingMachineEvent));
-		WorkshopIntro.OnPressedOk = (Action)Delegate.Combine(WorkshopIntro.OnPressedOk, new Action(this.OnPopupWatched));
-		this.pointer = new Tutorial.Pointer(gameObject, gameObject2);
-		this.SetupTutorials();
+		EventManager.Connect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
+		WorkshopIntro.OnPressedOk = (Action)Delegate.Combine(WorkshopIntro.OnPressedOk, new Action(OnPopupWatched));
+		pointer = new Tutorial.Pointer(gameObject, gameObject2);
+		SetupTutorials();
 	}
 
 	private void OnDestroy()
 	{
-		WorkshopIntro.OnPressedOk = (Action)Delegate.Remove(WorkshopIntro.OnPressedOk, new Action(this.OnPopupWatched));
-		EventManager.Disconnect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(this.OnCraftingMachineEvent));
+		WorkshopIntro.OnPressedOk = (Action)Delegate.Remove(WorkshopIntro.OnPressedOk, new Action(OnPopupWatched));
+		EventManager.Disconnect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
 	}
 
 	private void OnCraftingMachineEvent(WorkshopMenu.CraftingMachineEvent data)
@@ -28,60 +28,60 @@ public class WorkshopTutorial : WPFMonoBehaviour
 		switch (data.action)
 		{
 			case WorkshopMenu.CraftingMachineAction.Idle:
-				this.machineReady = true;
+				machineReady = true;
 				break;
 			case WorkshopMenu.CraftingMachineAction.ResetScrap:
-				if (this.mode != WorkshopTutorial.Mode.StartMachine)
+				if (mode != WorkshopTutorial.Mode.StartMachine)
 				{
 					return;
 				}
 				GameProgress.SetInt("Workshop_Tutorial", 1, GameProgress.Location.Local);
-				this.SwitchMode(WorkshopTutorial.Mode.ScrapInsert);
+				SwitchMode(WorkshopTutorial.Mode.ScrapInsert);
 				break;
 			case WorkshopMenu.CraftingMachineAction.AddScrap:
-				if (this.mode != WorkshopTutorial.Mode.ScrapInsert)
+				if (mode != WorkshopTutorial.Mode.ScrapInsert)
 				{
 					return;
 				}
 				GameProgress.SetInt("Workshop_Tutorial", 2, GameProgress.Location.Local);
-				this.SwitchMode(WorkshopTutorial.Mode.StartMachine);
+				SwitchMode(WorkshopTutorial.Mode.StartMachine);
 				break;
 			case WorkshopMenu.CraftingMachineAction.CraftPart:
-				if (this.mode != WorkshopTutorial.Mode.StartMachine)
+				if (mode != WorkshopTutorial.Mode.StartMachine)
 				{
 					return;
 				}
 				GameProgress.SetInt("Workshop_Tutorial", 3, GameProgress.Location.Local);
-				this.SwitchMode(WorkshopTutorial.Mode.Finished);
+				SwitchMode(WorkshopTutorial.Mode.Finished);
 				break;
 		}
 	}
 
 	private bool CanBegin()
 	{
-		return this.machineReady && this.popupWatched;
+		return machineReady && popupWatched;
 	}
 
 	private void OnPopupWatched()
 	{
 		GameProgress.SetBool("Workshop_Visited", true, GameProgress.Location.Local);
 		GameProgress.SetInt("Workshop_Tutorial", 1, GameProgress.Location.Local);
-		this.popupWatched = true;
+		popupWatched = true;
 	}
 
 	private void SetupTutorials()
 	{
-		if (this.initialized)
+		if (initialized)
 		{
 			return;
 		}
-		this.mode = (Mode)GameProgress.GetInt("Workshop_Tutorial", 0, GameProgress.Location.Local, null);
-		switch (this.mode)
+		mode = (Mode)GameProgress.GetInt("Workshop_Tutorial", 0, GameProgress.Location.Local, null);
+		switch (mode)
 		{
 			case WorkshopTutorial.Mode.None:
-				this.scrapInsertTutorial = this.ScrapInsertTutorial();
-				this.startMachineTutorial = this.StartMachineTutorial();
-				this.pointer.Show(false);
+				scrapInsertTutorial = ScrapInsertTutorial();
+				startMachineTutorial = StartMachineTutorial();
+				pointer.Show(false);
 				if (!GameProgress.GetBool("Workshop_Visited", false, GameProgress.Location.Local, null))
 				{
 					GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_workshopIntroduction);
@@ -89,41 +89,41 @@ public class WorkshopTutorial : WPFMonoBehaviour
 				}
 				else
 				{
-					this.OnPopupWatched();
+					OnPopupWatched();
 				}
-				base.StartCoroutine(this.WaitFor(() => this.machineReady && this.popupWatched, delegate
+				base.StartCoroutine(WaitFor(() => machineReady && popupWatched, delegate
 				{
-					this.SwitchMode(WorkshopTutorial.Mode.ScrapInsert);
+					SwitchMode(WorkshopTutorial.Mode.ScrapInsert);
 				}));
 				break;
 			case WorkshopTutorial.Mode.WatchPopup:
-				this.scrapInsertTutorial = this.ScrapInsertTutorial();
-				this.startMachineTutorial = this.StartMachineTutorial();
-				this.pointer.Show(false);
-				base.StartCoroutine(this.WaitFor(() => this.machineReady, delegate
+				scrapInsertTutorial = ScrapInsertTutorial();
+				startMachineTutorial = StartMachineTutorial();
+				pointer.Show(false);
+				base.StartCoroutine(WaitFor(() => machineReady, delegate
 				{
-					this.SwitchMode(WorkshopTutorial.Mode.ScrapInsert);
+					SwitchMode(WorkshopTutorial.Mode.ScrapInsert);
 				}));
 				break;
 			case WorkshopTutorial.Mode.ScrapInsert:
-				this.scrapInsertTutorial = this.ScrapInsertTutorial();
-				this.startMachineTutorial = this.StartMachineTutorial();
-				this.pointer.Show(false);
-				base.StartCoroutine(this.WaitFor(() => this.machineReady, delegate
+				scrapInsertTutorial = ScrapInsertTutorial();
+				startMachineTutorial = StartMachineTutorial();
+				pointer.Show(false);
+				base.StartCoroutine(WaitFor(() => machineReady, delegate
 				{
-					this.SwitchMode(WorkshopTutorial.Mode.StartMachine);
+					SwitchMode(WorkshopTutorial.Mode.StartMachine);
 				}));
 				break;
 			case WorkshopTutorial.Mode.StartMachine:
 				UnityEngine.Object.Destroy(base.gameObject);
 				break;
 		}
-		this.initialized = true;
+		initialized = true;
 	}
 
 	private Tutorial.PointerTimeLine ScrapInsertTutorial()
 	{
-		Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(this.pointer);
+		Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointer);
 		GameObject gameObject = GameObject.Find("AddScrap");
 		List<Vector3> list = new List<Vector3>();
 		list.Add(gameObject.transform.position + 21f * Vector3.down);
@@ -140,7 +140,7 @@ public class WorkshopTutorial : WPFMonoBehaviour
 
 	private Tutorial.PointerTimeLine StartMachineTutorial()
 	{
-		Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(this.pointer);
+		Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointer);
 		GameObject gameObject = GameObject.Find("CrankLever");
 		List<Vector3> list = new List<Vector3>();
 		list.Add(gameObject.transform.position + 12f * Vector3.down);
@@ -157,21 +157,21 @@ public class WorkshopTutorial : WPFMonoBehaviour
 
 	private void Update()
 	{
-		if (this.playing)
+		if (playing)
 		{
-			this.timeLine.Update();
+			timeLine.Update();
 		}
-		if (this.stop && this.timeLine.IsFinished())
+		if (stop && timeLine.IsFinished())
 		{
-			this.playing = false;
+			playing = false;
 		}
-		if (this.playing && this.timeLine.IsFinished())
+		if (playing && timeLine.IsFinished())
 		{
-			this.timeLine.Start();
+			timeLine.Start();
 		}
-		if (!this.playing)
+		if (!playing)
 		{
-			this.pointer.Show(false);
+			pointer.Show(false);
 		}
 	}
 
@@ -188,21 +188,21 @@ public class WorkshopTutorial : WPFMonoBehaviour
 			{
 				if (mode == WorkshopTutorial.Mode.Finished)
 				{
-					this.playing = false;
+					playing = false;
 				}
 			}
 			else
 			{
-				this.timeLine = this.startMachineTutorial;
-				this.timeLine.Start();
-				this.playing = true;
+				timeLine = startMachineTutorial;
+				timeLine.Start();
+				playing = true;
 			}
 		}
 		else
 		{
-			this.timeLine = this.scrapInsertTutorial;
-			this.timeLine.Start();
-			this.playing = true;
+			timeLine = scrapInsertTutorial;
+			timeLine.Start();
+			playing = true;
 		}
 	}
 

@@ -6,12 +6,12 @@ public class AlienTNT : TNT
 {
 	public override void Explode()
 	{
-		if (this.m_triggered)
+		if (m_triggered)
 		{
 			return;
 		}
-		this.m_triggered = true;
-		Collider[] array = GamePhysics.OverlapSphere(base.transform.position, this.m_explosionRadius);
+		m_triggered = true;
+		Collider[] array = GamePhysics.OverlapSphere(base.transform.position, m_explosionRadius);
 		foreach (Collider collider in array)
 		{
 			GameObject gameObject = base.FindParentWithRigidBody(collider.gameObject);
@@ -27,12 +27,12 @@ public class AlienTNT : TNT
 			}
 		}
 		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, base.transform.position);
-		WPFMonoBehaviour.effectManager.CreateParticles(this.smokeCloud, base.transform.position - Vector3.forward * 5f, true);
-		if (this.extraEffect)
+		WPFMonoBehaviour.effectManager.CreateParticles(smokeCloud, base.transform.position - Vector3.forward * 5f, true);
+		if (extraEffect)
 		{
-			WPFMonoBehaviour.effectManager.CreateParticles(this.extraEffect, base.transform.position - Vector3.forward * 4f, true);
+			WPFMonoBehaviour.effectManager.CreateParticles(extraEffect, base.transform.position - Vector3.forward * 4f, true);
 		}
-		base.StartCoroutine(this.ShineLight());
+		base.StartCoroutine(ShineLight());
 	}
 
 	public override void OnCollisionEnter(Collision c)
@@ -41,7 +41,7 @@ public class AlienTNT : TNT
 
 	protected new virtual void LateUpdate()
 	{
-		this.m_triggered = false;
+		m_triggered = false;
 	}
 
 	protected override IEnumerator ShineLight()

@@ -6,16 +6,16 @@ public class FaceRotation : MonoBehaviour
 {
 	public void SetTargetDirection(Vector3 direction)
 	{
-		if (!this.m_followMouse)
+		if (!m_followMouse)
 		{
-			this.m_targetDirectionSet = true;
-			this.m_targetDirection = direction;
+			m_targetDirectionSet = true;
+			m_targetDirection = direction;
 		}
 	}
 
 	public void ScaleFaceZ(float scale)
 	{
-		foreach (TargetInfo targetInfo in this.m_targets)
+		foreach (TargetInfo targetInfo in m_targets)
 		{
 			if (targetInfo != null)
 			{
@@ -27,10 +27,10 @@ public class FaceRotation : MonoBehaviour
 
 	private void Start()
 	{
-		if (!this.m_positionsSet)
+		if (!m_positionsSet)
 		{
-			this.m_positionsSet = true;
-			foreach (TargetInfo targetInfo in this.m_targets)
+			m_positionsSet = true;
+			foreach (TargetInfo targetInfo in m_targets)
 			{
 				if (targetInfo != null)
 				{
@@ -38,12 +38,12 @@ public class FaceRotation : MonoBehaviour
 				}
 			}
 		}
-		this.m_targetDirectionSet = false;
+		m_targetDirectionSet = false;
 	}
 
 	private void Update()
 	{
-		if (this.m_followMouse)
+		if (m_followMouse)
 		{
 			Camera camera = GuiManager.MainOrHudCamera();
 			if (camera == null)
@@ -53,24 +53,24 @@ public class FaceRotation : MonoBehaviour
 			Vector3 a = camera.ScreenToWorldPoint(InputManager.MousePosition);
 			Vector3 a2 = a - base.transform.position;
 			a2.z = 0f;
-			this.m_normalizedDirection = 0.3f * a2;
+			m_normalizedDirection = 0.3f * a2;
 		}
-		if (this.m_targetDirectionSet)
+		if (m_targetDirectionSet)
 		{
-			this.m_normalizedDirection = this.m_targetDirection;
+			m_normalizedDirection = m_targetDirection;
 		}
-		this.m_normalizedDirection = Quaternion.Inverse(base.transform.rotation) * this.m_normalizedDirection;
-		if (this.m_normalizedDirection.sqrMagnitude > 1f)
+		m_normalizedDirection = Quaternion.Inverse(base.transform.rotation) * m_normalizedDirection;
+		if (m_normalizedDirection.sqrMagnitude > 1f)
 		{
-			this.m_normalizedDirection.Normalize();
+			m_normalizedDirection.Normalize();
 		}
-		Vector3 vector = this.m_maxMove * this.m_normalizedDirection;
-		Vector3 vector2 = new Vector3(vector.x, vector.y, this.m_zOffset);
+		Vector3 vector = m_maxMove * m_normalizedDirection;
+		Vector3 vector2 = new Vector3(vector.x, vector.y, m_zOffset);
 		Vector3 normalized = vector2.normalized;
-		Quaternion rotation = Quaternion.FromToRotation(new Vector3(0f, 0f, this.m_zOffset), normalized);
-		for (int i = 0; i < this.m_targets.Count; i++)
+		Quaternion rotation = Quaternion.FromToRotation(new Vector3(0f, 0f, m_zOffset), normalized);
+		for (int i = 0; i < m_targets.Count; i++)
 		{
-			this.RotateTarget(this.m_targets[i], rotation);
+			RotateTarget(m_targets[i], rotation);
 		}
 	}
 

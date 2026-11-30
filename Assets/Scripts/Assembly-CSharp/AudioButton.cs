@@ -4,42 +4,42 @@ public class AudioButton : MonoBehaviour
 {
 	private void OnEnable()
 	{
-		AudioManager.onAudioMuted += this.HandleAudioManageronAudioMuted;
-		this.audioOffButton = base.transform.Find("AudioOffButton").gameObject;
-		this.audioOnButton = base.transform.Find("AudioOnButton").gameObject;
-		this.audioOnButton.SetActive(false);
-		this.audioOffButton.SetActive(false);
-		this.RefreshAudioButtonState();
+		AudioManager.onAudioMuted += HandleAudioManageronAudioMuted;
+		audioOffButton = base.transform.Find("AudioOffButton").gameObject;
+		audioOnButton = base.transform.Find("AudioOnButton").gameObject;
+		audioOnButton.SetActive(false);
+		audioOffButton.SetActive(false);
+		RefreshAudioButtonState();
 	}
 
 	private void OnDisable()
 	{
-		AudioManager.onAudioMuted -= this.HandleAudioManageronAudioMuted;
+		AudioManager.onAudioMuted -= HandleAudioManageronAudioMuted;
 	}
 
 	private void HandleAudioManageronAudioMuted(bool muted)
 	{
-		this.RefreshAudioButtonState();
+		RefreshAudioButtonState();
 	}
 
 	private void RefreshAudioButtonState()
 	{
 		if (Singleton<AudioManager>.IsInstantiated() && Singleton<AudioManager>.Instance.AudioMuted)
 		{
-			this.audioOnButton.SetActive(false);
-			this.audioOffButton.SetActive(true);
+			audioOnButton.SetActive(false);
+			audioOffButton.SetActive(true);
 		}
 		else
 		{
-			this.audioOffButton.SetActive(false);
-			this.audioOnButton.SetActive(true);
+			audioOffButton.SetActive(false);
+			audioOnButton.SetActive(true);
 		}
 	}
 
 	public void ToggleAudio()
 	{
 		Singleton<AudioManager>.Instance.ToggleMute();
-		this.RefreshAudioButtonState();
+		RefreshAudioButtonState();
 	}
 
 	private GameObject audioOffButton;

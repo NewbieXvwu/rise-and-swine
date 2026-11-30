@@ -7,7 +7,7 @@ public class CameraSystem : MonoBehaviour
 	{
 		Vector3 position = base.transform.position;
 		position.z += -100f;
-		foreach (GameObject gameObject in this.m_cameraPrefabs)
+		foreach (GameObject gameObject in m_cameraPrefabs)
 		{
 			GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(gameObject);
 			gameObject2.name = gameObject.name;

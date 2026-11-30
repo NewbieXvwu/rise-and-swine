@@ -12,3 +12,5 @@ a798b5ecf2cba2e343960f1810547465c8d9a40f
 9e715108f92c8234c2f338e7a47c96572d7d3767
 # Format first-party C# whitespace with dotnet format
 8c238f7d8a68df9681ac9ded9012e014c3668a20
+# Remove redundant this qualifiers with dotnet format (IDE0003)
+a5aae01ee14f30fbc5f96d6548c3eb792fac6592

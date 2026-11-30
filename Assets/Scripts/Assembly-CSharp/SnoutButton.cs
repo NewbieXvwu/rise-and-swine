@@ -18,12 +18,12 @@ public class SnoutButton : SoftCurrencyButton, IShowButtonReceiver
 
 	protected override void ButtonEnabled()
 	{
-		ShopManager.onPurchaseSucceeded += this.OnPurchase;
+		ShopManager.onPurchaseSucceeded += OnPurchase;
 	}
 
 	protected override void ButtonDisabled()
 	{
-		ShopManager.onPurchaseSucceeded -= this.OnPurchase;
+		ShopManager.onPurchaseSucceeded -= OnPurchase;
 	}
 
 	protected override int GetCurrencyCount()
@@ -55,7 +55,7 @@ public class SnoutButton : SoftCurrencyButton, IShowButtonReceiver
 		base.UpdateAmount(false);
 		if (!Singleton<ShopManager>.Instance.SnoutCoinPurchasable(type))
 		{
-			this.PlayPurchaseSound();
+			PlayPurchaseSound();
 		}
 	}
 

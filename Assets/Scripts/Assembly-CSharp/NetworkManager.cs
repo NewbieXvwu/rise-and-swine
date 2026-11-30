@@ -5,13 +5,13 @@ using UnityEngine.Networking;
 
 public class NetworkManager : Singleton<NetworkManager>
 {
-	public bool HasNetworkAccess => this.connected;
+	public bool HasNetworkAccess => connected;
 
 	private void Awake()
 	{
-		this.connected = false;
-		this.checking = false;
-		this.lastCheck = -1f;
+		connected = false;
+		checking = false;
+		lastCheck = -1f;
 	}
 
 	private void Start()
@@ -25,10 +25,10 @@ public class NetworkManager : Singleton<NetworkManager>
 		// CheckAccess must not reuse the cached result.
 		if (focusStatus)
 		{
-			this.lastCheck = -1f;
-			if (!this.checking)
+			lastCheck = -1f;
+			if (!checking)
 			{
-				base.StartCoroutine(this.CheckAccess(NetworkManager.CheckTimeout));
+				base.StartCoroutine(CheckAccess(NetworkManager.CheckTimeout));
 			}
 		}
 	}
@@ -40,45 +40,45 @@ public class NetworkManager : Singleton<NetworkManager>
 			return;
 		}
 		// lastCheck is negative until the first check has finished.
-		if (this.lastCheck >= 0f && Time.realtimeSinceStartup - this.lastCheck < NetworkManager.MinimumInterval)
+		if (lastCheck >= 0f && Time.realtimeSinceStartup - lastCheck < NetworkManager.MinimumInterval)
 		{
-			OnResponse(this.connected);
+			OnResponse(connected);
 			return;
 		}
-		this.OnCheckResponse = (OnCheckResponseDelegate)Delegate.Combine(this.OnCheckResponse, OnResponse);
-		if (!this.checking)
+		OnCheckResponse = (OnCheckResponseDelegate)Delegate.Combine(OnCheckResponse, OnResponse);
+		if (!checking)
 		{
-			base.StartCoroutine(this.CheckAccess(NetworkManager.CheckTimeout));
+			base.StartCoroutine(CheckAccess(NetworkManager.CheckTimeout));
 		}
 	}
 
 	public void UnsubscribeFromResponse(OnCheckResponseDelegate OnResponse)
 	{
-		this.OnCheckResponse = (OnCheckResponseDelegate)Delegate.Remove(this.OnCheckResponse, OnResponse);
+		OnCheckResponse = (OnCheckResponseDelegate)Delegate.Remove(OnCheckResponse, OnResponse);
 	}
 
 	private void Update()
 	{
-		if (!this.continousCheck || this.checking)
+		if (!continousCheck || checking)
 		{
 			return;
 		}
-		if (this.lastCheck >= 0f && Time.realtimeSinceStartup - this.lastCheck < NetworkManager.UpdateInterval)
+		if (lastCheck >= 0f && Time.realtimeSinceStartup - lastCheck < NetworkManager.UpdateInterval)
 		{
 			return;
 		}
-		base.StartCoroutine(this.CheckAccess(NetworkManager.CheckTimeout));
+		base.StartCoroutine(CheckAccess(NetworkManager.CheckTimeout));
 	}
 
 	private IEnumerator CheckAccess(float timeout)
 	{
-		if (this.checking)
+		if (checking)
 		{
 			yield break;
 		}
-		this.checking = true;
+		checking = true;
 		bool online = false;
-		using (UnityWebRequest request = UnityWebRequest.Head(this.TitleEndpoint))
+		using (UnityWebRequest request = UnityWebRequest.Head(TitleEndpoint))
 		{
 			request.timeout = (int)timeout;
 			yield return request.SendWebRequest();
@@ -86,16 +86,16 @@ public class NetworkManager : Singleton<NetworkManager>
 			// only a transport failure means the player is offline.
 			online = request.result != UnityWebRequest.Result.ConnectionError && request.result != UnityWebRequest.Result.DataProcessingError;
 		}
-		bool changed = online != this.connected;
-		this.connected = online;
-		this.lastCheck = Time.realtimeSinceStartup;
-		this.checking = false;
-		OnCheckResponseDelegate callbacks = this.OnCheckResponse;
-		this.OnCheckResponse = null;
+		bool changed = online != connected;
+		connected = online;
+		lastCheck = Time.realtimeSinceStartup;
+		checking = false;
+		OnCheckResponseDelegate callbacks = OnCheckResponse;
+		OnCheckResponse = null;
 		callbacks?.Invoke(online);
 		if (changed)
 		{
-			this.OnNetworkChange?.Invoke(online);
+			OnNetworkChange?.Invoke(online);
 		}
 	}
 

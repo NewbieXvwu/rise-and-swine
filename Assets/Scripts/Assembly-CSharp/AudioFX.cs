@@ -4,17 +4,17 @@ public class AudioFX : MonoBehaviour
 {
 	public virtual void Awake()
 	{
-		if (this.type == AudioFX.FXType.Preprocess)
+		if (type == AudioFX.FXType.Preprocess)
 		{
-			this.ProcessAudio();
+			ProcessAudio();
 		}
 	}
 
 	public virtual void Update()
 	{
-		if (this.type == AudioFX.FXType.Continuous)
+		if (type == AudioFX.FXType.Continuous)
 		{
-			this.ProcessAudio();
+			ProcessAudio();
 		}
 	}
 

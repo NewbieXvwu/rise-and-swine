@@ -6,8 +6,8 @@ public class Gearbox : BasePart
 	public override void Awake()
 	{
 		base.Awake();
-		this.activeSprite.SetActive(this.activated);
-		this.inactiveSprite.SetActive(!this.activated);
+		activeSprite.SetActive(activated);
+		inactiveSprite.SetActive(!activated);
 	}
 
 	public override bool CanBeEnabled()
@@ -22,7 +22,7 @@ public class Gearbox : BasePart
 
 	public override bool IsEnabled()
 	{
-		return this.activated;
+		return activated;
 	}
 
 	public override bool IsIntegralPart()
@@ -37,7 +37,7 @@ public class Gearbox : BasePart
 
 	public override bool ValidatePart()
 	{
-		return this.m_enclosedInto != null;
+		return m_enclosedInto != null;
 	}
 
 	public override void OnDetach()
@@ -48,9 +48,9 @@ public class Gearbox : BasePart
 	protected override void OnTouch()
 	{
 		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.gearboxSwitch, base.transform.position);
-		this.activated = !this.activated;
-		this.activeSprite.SetActive(this.activated);
-		this.inactiveSprite.SetActive(!this.activated);
+		activated = !activated;
+		activeSprite.SetActive(activated);
+		inactiveSprite.SetActive(!activated);
 	}
 
 	public GameObject activeSprite;

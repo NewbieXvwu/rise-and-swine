@@ -27,21 +27,21 @@ public class InputManager : Singleton<InputManager>
 	private void Awake()
 	{
 		RuntimePlatform runtimePlatform = Application.platform;
-		this.UsesTouchInput = runtimePlatform == RuntimePlatform.IPhonePlayer || runtimePlatform == RuntimePlatform.Android; // * This is just a default value
+		UsesTouchInput = runtimePlatform == RuntimePlatform.IPhonePlayer || runtimePlatform == RuntimePlatform.Android; // * This is just a default value
 		base.SetAsPersistant();
 	}
 
 	private void Update()
 	{
-		bool usesTouch = this.UsesTouchInput;
+		bool usesTouch = UsesTouchInput;
 
 		if (!usesTouch && Touch.activeTouches.Count != 0)
 		{
-			this.UsesTouchInput = true;
+			UsesTouchInput = true;
 		}
 		else if (usesTouch && InputManager.CheckMouse())
 		{
-			this.UsesTouchInput = false;
+			UsesTouchInput = false;
 		}
 	}
 

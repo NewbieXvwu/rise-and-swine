@@ -8,12 +8,12 @@ public class RewardVideoButton : WPFMonoBehaviour
 		{
 			RewardVideoManager.HadRewardAlready = false;
 		}
-		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(this.ReceiveGameStateChange));
+		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChange));
 	}
 
 	private void Update()
 	{
-		if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running && this.updateRunning)
+		if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running && updateRunning)
 		{
 			float num = WPFMonoBehaviour.levelManager.TimeLimit - WPFMonoBehaviour.levelManager.TimeElapsed;
 			if (num < 0.3f)
@@ -24,9 +24,9 @@ public class RewardVideoButton : WPFMonoBehaviour
 				}
 				else
 				{
-					this.hideThisSession = true;
+					hideThisSession = true;
 					base.transform.localScale = Vector3.zero;
-					this.updateRunning = false;
+					updateRunning = false;
 				}
 			}
 		}
@@ -37,20 +37,20 @@ public class RewardVideoButton : WPFMonoBehaviour
 		WPFMonoBehaviour.levelManager.AddToTimeLimit((float)RewardVideoManager.TimeToReward);
 		RewardVideoManager.AddTimeRewardOnLevelStart = false;
 		RewardVideoManager.HadRewardAlready = true;
-		this.ShowTimer();
+		ShowTimer();
 	}
 
 	private void ShowTimer()
 	{
-		if (this.m_timerCounter)
+		if (m_timerCounter)
 		{
-			this.m_timerCounter.GetComponent<RewardTimeCounter>().GiveReward(true);
+			m_timerCounter.GetComponent<RewardTimeCounter>().GiveReward(true);
 		}
 	}
 
 	private void ShowButton()
 	{
-		this.SetTimeToButton();
+		SetTimeToButton();
 		base.gameObject.SetActive(true);
 	}
 
@@ -68,7 +68,7 @@ public class RewardVideoButton : WPFMonoBehaviour
 			TextMesh component2 = transform2.GetComponent<TextMesh>();
 			if (component != null && component2 != null)
 			{
-				string text = string.Format(this.m_timeFormat, RewardVideoManager.TimeToReward);
+				string text = string.Format(m_timeFormat, RewardVideoManager.TimeToReward);
 				component.text = text;
 				component2.text = text;
 			}
@@ -80,7 +80,7 @@ public class RewardVideoButton : WPFMonoBehaviour
 		LevelManager.GameState state = uiEvent.state;
 		if (state == LevelManager.GameState.Building)
 		{
-			this.hideThisSession = false;
+			hideThisSession = false;
 			RewardVideoManager.TimeToReward = 2;
 			if (RewardVideoManager.AddTimeRewardOnLevelStart)
 			{
@@ -91,11 +91,11 @@ public class RewardVideoButton : WPFMonoBehaviour
 				{
 					GameTime.Pause(false);
 				}
-				this.AddTime();
+				AddTime();
 			}
-			else if (!base.gameObject.activeInHierarchy && this.IsAllowedToShow())
+			else if (!base.gameObject.activeInHierarchy && IsAllowedToShow())
 			{
-				this.ShowButton();
+				ShowButton();
 			}
 		}
 	}
@@ -107,7 +107,7 @@ public class RewardVideoButton : WPFMonoBehaviour
 
 	private void OnDestroy()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(this.ReceiveGameStateChange));
+		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChange));
 		RewardVideoManager.AddTimeRewardCounterOnLevelStart = false;
 	}
 
@@ -130,14 +130,14 @@ public class RewardVideoButton : WPFMonoBehaviour
 			RewardVideoManager.HadRewardAlready = true;
 			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed)
 			{
-				this.AddRewardOnRetryLevel();
+				AddRewardOnRetryLevel();
 				EventManager.Send(new UIEvent(UIEvent.Type.ReplayLevel));
 				return;
 			}
-			this.AddTime();
-			if (this.m_previewMenu)
+			AddTime();
+			if (m_previewMenu)
 			{
-				PreviewMenu component = this.m_previewMenu.GetComponent<PreviewMenu>();
+				PreviewMenu component = m_previewMenu.GetComponent<PreviewMenu>();
 				if (component)
 				{
 					component.UpdateChallenges();
@@ -152,27 +152,27 @@ public class RewardVideoButton : WPFMonoBehaviour
 
 	private void OnEnable()
 	{
-		if (!this.hideThisSession)
+		if (!hideThisSession)
 		{
 			base.transform.localScale = Vector3.one;
 		}
-		this.updateRunning = true;
-		if (!this.IsAllowedToShow())
+		updateRunning = true;
+		if (!IsAllowedToShow())
 		{
 			base.gameObject.SetActive(false);
 		}
 		if (RewardVideoManager.HadRewardAlready)
 		{
-			this.ShowTimer();
+			ShowTimer();
 		}
-		this.SetTimeToButton();
+		SetTimeToButton();
 	}
 
 	private void Start()
 	{
 		if (RewardVideoManager.HadRewardAlready)
 		{
-			this.ShowTimer();
+			ShowTimer();
 		}
 		if (WPFMonoBehaviour.levelManager.TimeLimit <= 1.401298E-45f || WPFMonoBehaviour.levelManager.m_raceLevel || RewardVideoManager.HadRewardAlready || WPFMonoBehaviour.levelManager.IsTimeChallengesCompleted())
 		{
@@ -180,7 +180,7 @@ public class RewardVideoButton : WPFMonoBehaviour
 		}
 		else
 		{
-			this.SetTimeToButton();
+			SetTimeToButton();
 		}
 	}
 

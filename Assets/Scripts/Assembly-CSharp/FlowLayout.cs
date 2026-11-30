@@ -7,44 +7,44 @@ public class FlowLayout : MonoBehaviour
 {
 	private void Start()
 	{
-		this.Layout();
+		Layout();
 	}
 
 	public void removeButton(GameObject button)
 	{
-		this.m_order.Remove(button);
+		m_order.Remove(button);
 		UnityEngine.Object.Destroy(button);
 	}
 
 	public void Layout()
 	{
-		Vector3 b = FlowLayout.GetDirectionVector(this.m_direction) * this.m_gap;
+		Vector3 b = FlowLayout.GetDirectionVector(m_direction) * m_gap;
 		Vector3 vector = Vector3.zero;
-		if (this.m_direction == FlowLayout.Direction.CenterHorizontal)
+		if (m_direction == FlowLayout.Direction.CenterHorizontal)
 		{
 			int num = 0;
-			foreach (GameObject x in this.m_order)
+			foreach (GameObject x in m_order)
 			{
 				if (x.activeSelf)
 				{
 					num++;
 				}
 			}
-			vector.x = (float)(-(float)(num - 1)) * this.m_gap / 2f;
+			vector.x = (float)(-(float)(num - 1)) * m_gap / 2f;
 		}
-		else if (this.m_direction == FlowLayout.Direction.CenterVertical)
+		else if (m_direction == FlowLayout.Direction.CenterVertical)
 		{
 			int num2 = 0;
-			foreach (GameObject x in this.m_order)
+			foreach (GameObject x in m_order)
 			{
 				if (x.activeSelf)
 				{
 					num2++;
 				}
 			}
-			vector.y = (float)(num2 - 1) * this.m_gap / 2f;
+			vector.y = (float)(num2 - 1) * m_gap / 2f;
 		}
-		foreach (GameObject gameObject in this.m_order)
+		foreach (GameObject gameObject in m_order)
 		{
 			if (gameObject.activeSelf)
 			{

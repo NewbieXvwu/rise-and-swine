@@ -8,7 +8,7 @@ public class CompactEpisodeSelector : MonoBehaviour
 	{
 		get
 		{
-			return this.m_isRotated;
+			return m_isRotated;
 		}
 	}
 
@@ -16,7 +16,7 @@ public class CompactEpisodeSelector : MonoBehaviour
 	{
 		get
 		{
-			return this.m_isRotating;
+			return m_isRotating;
 		}
 	}
 
@@ -24,7 +24,7 @@ public class CompactEpisodeSelector : MonoBehaviour
 	{
 		get
 		{
-			return this.m_episodes;
+			return m_episodes;
 		}
 	}
 
@@ -40,11 +40,11 @@ public class CompactEpisodeSelector : MonoBehaviour
 	{
 		get
 		{
-			if (this.m_isRotated)
+			if (m_isRotated)
 			{
-				return this.m_episodesToggled;
+				return m_episodesToggled;
 			}
-			return this.m_episodes;
+			return m_episodes;
 		}
 	}
 
@@ -52,11 +52,11 @@ public class CompactEpisodeSelector : MonoBehaviour
 	{
 		get
 		{
-			if (this.m_isRotated)
+			if (m_isRotated)
 			{
-				return this.m_episodesToggled.Count;
+				return m_episodesToggled.Count;
 			}
-			return this.m_episodes.Count;
+			return m_episodes.Count;
 		}
 	}
 
@@ -64,26 +64,26 @@ public class CompactEpisodeSelector : MonoBehaviour
 	{
 		get
 		{
-			float num = 2f * this.m_hudCamera.orthographicSize * (float)Screen.width / (float)Screen.height;
-			float num2 = this.EdgeMargin + this.m_episodeSize.x / 2f + this.m_scrollButtonMargin;
+			float num = 2f * m_hudCamera.orthographicSize * (float)Screen.width / (float)Screen.height;
+			float num2 = EdgeMargin + m_episodeSize.x / 2f + m_scrollButtonMargin;
 			float num3 = num - 2f * num2;
-			float num4 = num3 / (float)(this.EpisodeCount - 1);
-			if (num4 < this.MinGap)
+			float num4 = num3 / (float)(EpisodeCount - 1);
+			if (num4 < MinGap)
 			{
-				this.MinGap = 6.5f;
-				this.EdgeMargin = 2f;
-				num2 = this.EdgeMargin + this.m_episodeSize.x / 2f + this.m_scrollButtonMargin;
+				MinGap = 6.5f;
+				EdgeMargin = 2f;
+				num2 = EdgeMargin + m_episodeSize.x / 2f + m_scrollButtonMargin;
 				num3 = num - 2f * num2;
-				this.m_episodesPerPage = (int)(num3 / this.MinGap) + 1;
-				if (this.m_episodesPerPage < this.EpisodeCount && this.gameData != null && this.m_episodesPerPage > this.gameData.m_episodeLevels.Count)
+				m_episodesPerPage = (int)(num3 / MinGap) + 1;
+				if (m_episodesPerPage < EpisodeCount && gameData != null && m_episodesPerPage > gameData.m_episodeLevels.Count)
 				{
-					this.m_episodesPerPage = this.gameData.m_episodeLevels.Count;
+					m_episodesPerPage = gameData.m_episodeLevels.Count;
 				}
-				num4 = this.MinGap;
+				num4 = MinGap;
 			}
-			else if (num4 > this.MaxGap)
+			else if (num4 > MaxGap)
 			{
-				num4 = this.MaxGap;
+				num4 = MaxGap;
 			}
 			return num4;
 		}
@@ -93,57 +93,57 @@ public class CompactEpisodeSelector : MonoBehaviour
 	{
 		get
 		{
-			return this.HorizontalGap * (float)this.EpisodeCount - this.m_episodeSize.x / 2f;
+			return HorizontalGap * (float)EpisodeCount - m_episodeSize.x / 2f;
 		}
 	}
 
 	private void Awake()
 	{
-		this.m_leftLimit = 0f;
-		this.m_rightLimit = 0f;
+		m_leftLimit = 0f;
+		m_rightLimit = 0f;
 		CompactEpisodeSelector.instance = this;
 		Singleton<GameManager>.Instance.CreateMenuBackground();
-		this.m_hudCamera = GameObject.FindGameObjectWithTag("HUDCamera").GetComponent<Camera>();
-		this.m_scrollPivot = base.transform.Find("ScrollPivot").gameObject;
-		this.SetCenterEpisode(null);
-		for (int i = 0; i < this.m_episodes.Count; i++)
+		m_hudCamera = GameObject.FindGameObjectWithTag("HUDCamera").GetComponent<Camera>();
+		m_scrollPivot = base.transform.Find("ScrollPivot").gameObject;
+		SetCenterEpisode(null);
+		for (int i = 0; i < m_episodes.Count; i++)
 		{
-			this.m_episodes[i] = UnityEngine.Object.Instantiate<GameObject>(this.m_episodes[i]);
-			this.m_episodes[i].transform.parent = this.m_scrollPivot.transform;
-			CompactEpisodeTarget component = this.m_episodes[i].GetComponent<CompactEpisodeTarget>();
+			m_episodes[i] = UnityEngine.Object.Instantiate<GameObject>(m_episodes[i]);
+			m_episodes[i].transform.parent = m_scrollPivot.transform;
+			CompactEpisodeTarget component = m_episodes[i].GetComponent<CompactEpisodeTarget>();
 			if (component != null)
 			{
 				component.episodeSelector = this;
 			}
 		}
-		for (int j = 0; j < this.m_episodesToggled.Count; j++)
+		for (int j = 0; j < m_episodesToggled.Count; j++)
 		{
-			this.m_episodesToggled[j] = UnityEngine.Object.Instantiate<GameObject>(this.m_episodesToggled[j]);
-			this.m_episodesToggled[j].transform.parent = this.m_scrollPivot.transform;
-			this.m_episodesToggled[j].SetActive(false);
-			CompactEpisodeTarget component2 = this.m_episodesToggled[j].GetComponent<CompactEpisodeTarget>();
+			m_episodesToggled[j] = UnityEngine.Object.Instantiate<GameObject>(m_episodesToggled[j]);
+			m_episodesToggled[j].transform.parent = m_scrollPivot.transform;
+			m_episodesToggled[j].SetActive(false);
+			CompactEpisodeTarget component2 = m_episodesToggled[j].GetComponent<CompactEpisodeTarget>();
 			if (component2 != null)
 			{
 				component2.episodeSelector = this;
 			}
 		}
-		if (this.m_preButtons != null && this.m_preButtons.Count > 0)
+		if (m_preButtons != null && m_preButtons.Count > 0)
 		{
-			for (int k = 0; k < this.m_preButtons.Count; k++)
+			for (int k = 0; k < m_preButtons.Count; k++)
 			{
-				this.m_preButtons[k] = UnityEngine.Object.Instantiate<GameObject>(this.m_preButtons[k]);
-				this.m_preButtons[k].transform.parent = this.m_scrollPivot.transform;
-				CompactEpisodeTarget component3 = this.m_preButtons[k].GetComponent<CompactEpisodeTarget>();
+				m_preButtons[k] = UnityEngine.Object.Instantiate<GameObject>(m_preButtons[k]);
+				m_preButtons[k].transform.parent = m_scrollPivot.transform;
+				CompactEpisodeTarget component3 = m_preButtons[k].GetComponent<CompactEpisodeTarget>();
 				if (component3 != null)
 				{
 					component3.episodeSelector = this;
 				}
 			}
 		}
-		this.m_screenWidth = Screen.width;
-		this.m_screenHeight = Screen.height;
-		this.isInitialized = true;
-		this.Layout();
+		m_screenWidth = Screen.width;
+		m_screenHeight = Screen.height;
+		isInitialized = true;
+		Layout();
 	}
 
 	private void Start()
@@ -156,68 +156,68 @@ public class CompactEpisodeSelector : MonoBehaviour
 		Transform transform = base.transform.Find("RightButtons/SandboxToggle/SandBox_Toggle(Clone)");
 		if (transform != null)
 		{
-			this.m_buttonToggleAnimation = transform.GetComponent<Animation>();
+			m_buttonToggleAnimation = transform.GetComponent<Animation>();
 		}
-		if (this.m_buttonToggleAnimation != null)
+		if (m_buttonToggleAnimation != null)
 		{
-			AnimationClip clip = this.m_buttonToggleAnimation.GetClip("Sandbox_Toggle");
+			AnimationClip clip = m_buttonToggleAnimation.GetClip("Sandbox_Toggle");
 			if (clip != null)
 			{
-				this.m_buttonToggleAnimation.clip = clip;
-				AnimationState animationState = this.m_buttonToggleAnimation["Sandbox_Toggle"];
+				m_buttonToggleAnimation.clip = clip;
+				AnimationState animationState = m_buttonToggleAnimation["Sandbox_Toggle"];
 				animationState.enabled = true;
 				animationState.speed = 0f;
-				animationState.normalizedTime = ((!this.m_isRotated) ? 0.5f : 1f);
-				this.m_buttonToggleAnimation.Play();
-				this.m_buttonToggleAnimation.Sample();
-				this.m_buttonToggleAnimation.Stop();
+				animationState.normalizedTime = ((!m_isRotated) ? 0.5f : 1f);
+				m_buttonToggleAnimation.Play();
+				m_buttonToggleAnimation.Sample();
+				m_buttonToggleAnimation.Stop();
 			}
 		}
 	}
 
 	private void OnEnable()
 	{
-		KeyListener.keyReleased += this.HandleKeyListenerkeyReleased;
-		KeyListener.mouseScroll += this.HandleKeyListenerMouseScroll;
+		KeyListener.keyReleased += HandleKeyListenerkeyReleased;
+		KeyListener.mouseScroll += HandleKeyListenerMouseScroll;
 	}
 
 	private void OnDisable()
 	{
-		KeyListener.keyReleased -= this.HandleKeyListenerkeyReleased;
-		KeyListener.mouseScroll -= this.HandleKeyListenerMouseScroll;
+		KeyListener.keyReleased -= HandleKeyListenerkeyReleased;
+		KeyListener.mouseScroll -= HandleKeyListenerMouseScroll;
 	}
 
 	private void Update()
 	{
-		if (this.m_screenWidth != Screen.width || this.m_screenHeight != Screen.height)
+		if (m_screenWidth != Screen.width || m_screenHeight != Screen.height)
 		{
-			this.m_screenWidth = Screen.width;
-			this.m_screenHeight = Screen.height;
+			m_screenWidth = Screen.width;
+			m_screenHeight = Screen.height;
 			// Layout() recentres on the saved episode; keep the one on screen instead.
-			GameObject centerEpisode = this.m_centerEpisode;
-			this.Layout();
+			GameObject centerEpisode = m_centerEpisode;
+			Layout();
 			if (centerEpisode != null && centerEpisode.activeInHierarchy)
 			{
-				this.m_centerEpisode = centerEpisode;
-				Vector3 localPosition = this.m_scrollPivot.transform.localPosition;
+				m_centerEpisode = centerEpisode;
+				Vector3 localPosition = m_scrollPivot.transform.localPosition;
 				localPosition.x -= centerEpisode.transform.position.x;
-				this.m_scrollPivot.transform.localPosition = localPosition;
-				this.xVelocity = 0f;
-				this.m_deltaX = 0f;
+				m_scrollPivot.transform.localPosition = localPosition;
+				xVelocity = 0f;
+				m_deltaX = 0f;
 			}
 		}
 		GuiManager.Pointer pointer = GuiManager.GetPointer();
 		if (pointer.down)
 		{
-			this.m_initialInputPos = pointer.position;
-			this.m_lastInputPos = pointer.position;
-			this.m_interacting = true;
+			m_initialInputPos = pointer.position;
+			m_lastInputPos = pointer.position;
+			m_interacting = true;
 			RaycastHit raycastHit;
-			if (GamePhysics.Raycast(this.m_hudCamera.ScreenPointToRay(pointer.position), out raycastHit))
+			if (GamePhysics.Raycast(m_hudCamera.ScreenPointToRay(pointer.position), out raycastHit))
 			{
 				if (raycastHit.collider.transform.name.Equals("SliderToggle"))
 				{
-					this.m_interacting = false;
+					m_interacting = false;
 				}
 				Transform parent = raycastHit.collider.transform.parent;
 				CompactEpisodeTarget component = raycastHit.collider.transform.GetComponent<CompactEpisodeTarget>();
@@ -225,27 +225,27 @@ public class CompactEpisodeSelector : MonoBehaviour
 				{
 					if (component)
 					{
-						this.SetCenterEpisode(raycastHit.collider.transform.gameObject);
+						SetCenterEpisode(raycastHit.collider.transform.gameObject);
 					}
 					else
 					{
-						this.SetCenterEpisode(parent.gameObject);
+						SetCenterEpisode(parent.gameObject);
 					}
-					if (this.m_centerEpisode == this.CurrentEpisodes[0] && this.m_preButtons != null)
+					if (m_centerEpisode == CurrentEpisodes[0] && m_preButtons != null)
 					{
-						this.SetCenterEpisode(this.m_preButtons[0]);
+						SetCenterEpisode(m_preButtons[0]);
 					}
-					else if (this.m_centerEpisode == this.CurrentEpisodes[this.EpisodeCount - 1])
+					else if (m_centerEpisode == CurrentEpisodes[EpisodeCount - 1])
 					{
-						this.SetCenterEpisode(this.CurrentEpisodes[this.EpisodeCount - 2]);
+						SetCenterEpisode(CurrentEpisodes[EpisodeCount - 2]);
 					}
-					if (this.m_isRotated)
+					if (m_isRotated)
 					{
-						for (int i = 0; i < this.m_episodesToggled.Count; i++)
+						for (int i = 0; i < m_episodesToggled.Count; i++)
 						{
-							if (this.m_centerEpisode == this.m_episodesToggled[i])
+							if (m_centerEpisode == m_episodesToggled[i])
 							{
-								int value = Mathf.Clamp(i, 0, this.m_episodesToggled.Count - 1);
+								int value = Mathf.Clamp(i, 0, m_episodesToggled.Count - 1);
 								UserSettings.SetInt(CompactEpisodeSelector.CurrentSandboxEpisodeKey, value);
 							}
 						}
@@ -254,139 +254,139 @@ public class CompactEpisodeSelector : MonoBehaviour
 			}
 		}
 		bool flag = TextDialog.DialogOpen || DailyChallengeDialog.DialogOpen || LootWheelPopup.DialogOpen;
-		if (pointer.dragging && this.m_interacting && !flag && this.m_movableEpisodes)
+		if (pointer.dragging && m_interacting && !flag && m_movableEpisodes)
 		{
-			Vector3 vector = this.m_hudCamera.ScreenToWorldPoint(this.m_lastInputPos);
-			Vector3 vector2 = this.m_hudCamera.ScreenToWorldPoint(pointer.position);
-			this.m_lastInputPos = pointer.position;
-			this.m_deltaX = vector2.x - vector.x;
-			if (Mathf.Abs(this.m_deltaX) > 0f)
+			Vector3 vector = m_hudCamera.ScreenToWorldPoint(m_lastInputPos);
+			Vector3 vector2 = m_hudCamera.ScreenToWorldPoint(pointer.position);
+			m_lastInputPos = pointer.position;
+			m_deltaX = vector2.x - vector.x;
+			if (Mathf.Abs(m_deltaX) > 0f)
 			{
-				this.MoveEpisodes(this.m_deltaX, true);
+				MoveEpisodes(m_deltaX, true);
 			}
-			Vector3 vector3 = this.m_hudCamera.ScreenToWorldPoint(this.m_initialInputPos);
-			if (!this.m_focusIsReset && Mathf.Abs(vector2.x - vector3.x) > 0.1f)
+			Vector3 vector3 = m_hudCamera.ScreenToWorldPoint(m_initialInputPos);
+			if (!m_focusIsReset && Mathf.Abs(vector2.x - vector3.x) > 0.1f)
 			{
-				this.m_focusIsReset = true;
+				m_focusIsReset = true;
 			}
-			if (this.m_focusIsReset)
+			if (m_focusIsReset)
 			{
 				Singleton<GuiManager>.Instance.ResetFocus();
 			}
 		}
-		if (pointer.up && this.m_interacting)
+		if (pointer.up && m_interacting)
 		{
-			this.m_focusIsReset = false;
-			this.m_interacting = false;
-			this.m_moveToCenter = true;
+			m_focusIsReset = false;
+			m_interacting = false;
+			m_moveToCenter = true;
 		}
-		if (!this.m_interacting && this.m_movableEpisodes && this.m_momentumSlide > 0 && this.m_centerEpisode && Time.unscaledTime >= this.m_scrollActiveUntil)
+		if (!m_interacting && m_movableEpisodes && m_momentumSlide > 0 && m_centerEpisode && Time.unscaledTime >= m_scrollActiveUntil)
 		{
-			float x = this.m_centerEpisode.transform.position.x;
-			if (Mathf.Abs(this.m_deltaX) > 0.1f)
+			float x = m_centerEpisode.transform.position.x;
+			if (Mathf.Abs(m_deltaX) > 0.1f)
 			{
-				this.MoveEpisodes(this.m_deltaX, true);
-				this.m_deltaX -= this.m_deltaX / (float)this.m_momentumSlide;
+				MoveEpisodes(m_deltaX, true);
+				m_deltaX -= m_deltaX / (float)m_momentumSlide;
 			}
-			else if (this.m_centerEpisode != null && this.m_moveToCenter)
+			else if (m_centerEpisode != null && m_moveToCenter)
 			{
-				float num = Mathf.SmoothDamp(x, 0f, ref this.xVelocity, 0.2f);
-				this.MoveEpisodes(num - x, false);
+				float num = Mathf.SmoothDamp(x, 0f, ref xVelocity, 0.2f);
+				MoveEpisodes(num - x, false);
 			}
 		}
-		this.ScaleEpisodes();
+		ScaleEpisodes();
 	}
 
 	private void SetCenterEpisode(GameObject target)
 	{
-		if (this.m_preButtons != null && this.m_preButtons.Count > 0 && target == this.m_preButtons[0])
+		if (m_preButtons != null && m_preButtons.Count > 0 && target == m_preButtons[0])
 		{
-			this.m_centerEpisode = ((!this.m_isRotated) ? this.m_preButtons[0] : this.m_episodesToggled[0]);
+			m_centerEpisode = ((!m_isRotated) ? m_preButtons[0] : m_episodesToggled[0]);
 		}
 		else
 		{
-			this.m_centerEpisode = target;
+			m_centerEpisode = target;
 		}
 	}
 
 	public void MoveToTarget(Transform newTarget)
 	{
-		this.SetCenterEpisode(newTarget.gameObject);
-		this.m_moveToCenter = true;
-		this.m_interacting = false;
+		SetCenterEpisode(newTarget.gameObject);
+		m_moveToCenter = true;
+		m_interacting = false;
 	}
 
 	public void MoveToTargetIndex(int index, bool isSandbox = false)
 	{
 		if (isSandbox)
 		{
-			index = Mathf.Clamp(index, 0, this.m_episodesToggled.Count - 1);
+			index = Mathf.Clamp(index, 0, m_episodesToggled.Count - 1);
 			UserSettings.SetInt(CompactEpisodeSelector.CurrentSandboxEpisodeKey, index);
-			if (index == 0 && this.m_preButtons != null)
+			if (index == 0 && m_preButtons != null)
 			{
-				this.SetCenterEpisode(this.m_preButtons[0]);
+				SetCenterEpisode(m_preButtons[0]);
 			}
 			else
 			{
-				this.SetCenterEpisode(this.m_episodesToggled[index]);
+				SetCenterEpisode(m_episodesToggled[index]);
 			}
 		}
 		else
 		{
-			index = Mathf.Clamp(index, 0, this.m_episodes.Count - 1);
-			UserSettings.SetString(CompactEpisodeSelector.CurrentEpisodeKey, this.m_episodes[index].name);
-			if (index == 0 && this.m_preButtons != null)
+			index = Mathf.Clamp(index, 0, m_episodes.Count - 1);
+			UserSettings.SetString(CompactEpisodeSelector.CurrentEpisodeKey, m_episodes[index].name);
+			if (index == 0 && m_preButtons != null)
 			{
-				this.SetCenterEpisode(this.m_preButtons[0]);
+				SetCenterEpisode(m_preButtons[0]);
 			}
 			else
 			{
-				this.SetCenterEpisode(this.m_episodes[index]);
+				SetCenterEpisode(m_episodes[index]);
 			}
 		}
-		this.m_moveToCenter = true;
-		this.m_interacting = false;
+		m_moveToCenter = true;
+		m_interacting = false;
 	}
 
 	private void MoveEpisodes(float delta, bool checkCenter = true)
 	{
-		float num = (this.m_preButtons == null || this.m_preButtons.Count <= 1) ? 0f : 2f;
-		if (this.m_scrollPivot.transform.localPosition.x > num + this.m_limitMargin && delta > 0f)
+		float num = (m_preButtons == null || m_preButtons.Count <= 1) ? 0f : 2f;
+		if (m_scrollPivot.transform.localPosition.x > num + m_limitMargin && delta > 0f)
 		{
-			if (this.m_preButtons != null && this.m_preButtons.Count > 1)
+			if (m_preButtons != null && m_preButtons.Count > 1)
 			{
-				this.SetCenterEpisode(this.m_preButtons[0]);
+				SetCenterEpisode(m_preButtons[0]);
 			}
 			else
 			{
-				this.SetCenterEpisode(this.CurrentEpisodes[0]);
+				SetCenterEpisode(CurrentEpisodes[0]);
 			}
-			this.m_deltaX = 0f;
+			m_deltaX = 0f;
 		}
-		else if (this.m_scrollPivot.transform.localPosition.x < -this.ScrollPivotWidth - this.m_limitMargin && delta < 0f)
+		else if (m_scrollPivot.transform.localPosition.x < -ScrollPivotWidth - m_limitMargin && delta < 0f)
 		{
-			this.SetCenterEpisode(this.CurrentEpisodes[this.EpisodeCount - 2]);
-			this.m_deltaX = 0f;
+			SetCenterEpisode(CurrentEpisodes[EpisodeCount - 2]);
+			m_deltaX = 0f;
 		}
 		else
 		{
-			this.m_scrollPivot.transform.localPosition = new Vector3(this.m_scrollPivot.transform.localPosition.x + delta, this.m_scrollPivot.transform.localPosition.y, this.m_scrollPivot.transform.localPosition.z);
+			m_scrollPivot.transform.localPosition = new Vector3(m_scrollPivot.transform.localPosition.x + delta, m_scrollPivot.transform.localPosition.y, m_scrollPivot.transform.localPosition.z);
 		}
 		if (checkCenter)
 		{
-			for (int i = 0; i < this.EpisodeCount; i++)
+			for (int i = 0; i < EpisodeCount; i++)
 			{
-				float num2 = Mathf.Abs(this.CurrentEpisodes[i].transform.position.x);
-				if (this.m_centerEpisode == null || num2 < Mathf.Abs(this.m_centerEpisode.transform.position.x))
+				float num2 = Mathf.Abs(CurrentEpisodes[i].transform.position.x);
+				if (m_centerEpisode == null || num2 < Mathf.Abs(m_centerEpisode.transform.position.x))
 				{
-					int num3 = Mathf.Clamp(i, 0, this.EpisodeCount - 2);
-					if (num3 == 0 && this.m_preButtons != null)
+					int num3 = Mathf.Clamp(i, 0, EpisodeCount - 2);
+					if (num3 == 0 && m_preButtons != null)
 					{
-						this.SetCenterEpisode(this.m_preButtons[0]);
+						SetCenterEpisode(m_preButtons[0]);
 					}
 					else
 					{
-						this.SetCenterEpisode(this.CurrentEpisodes[num3]);
+						SetCenterEpisode(CurrentEpisodes[num3]);
 					}
 				}
 			}
@@ -395,11 +395,11 @@ public class CompactEpisodeSelector : MonoBehaviour
 
 	private void ScaleEpisodes()
 	{
-		for (int i = 0; i < this.m_episodes.Count; i++)
+		for (int i = 0; i < m_episodes.Count; i++)
 		{
-			GameObject gameObject = this.m_episodes[i];
-			float time = 1f / (this.xMax - this.xMin) * (Mathf.Abs(gameObject.transform.position.x) - this.xMin);
-			float num = Mathf.Clamp01(this.scalingCurve.Evaluate(time));
+			GameObject gameObject = m_episodes[i];
+			float time = 1f / (xMax - xMin) * (Mathf.Abs(gameObject.transform.position.x) - xMin);
+			float num = Mathf.Clamp01(scalingCurve.Evaluate(time));
 			if (float.IsNaN(num))
 			{
 				num = 0f;
@@ -407,11 +407,11 @@ public class CompactEpisodeSelector : MonoBehaviour
 			gameObject.GetComponent<Collider>().enabled = (num >= 0.98f);
 			gameObject.transform.localScale = new Vector3(num, num, 1f);
 		}
-		for (int j = 0; j < this.m_episodesToggled.Count; j++)
+		for (int j = 0; j < m_episodesToggled.Count; j++)
 		{
-			GameObject gameObject2 = this.m_episodesToggled[j];
-			float time2 = 1f / (this.xMax - this.xMin) * (Mathf.Abs(gameObject2.transform.position.x) - this.xMin);
-			float num2 = Mathf.Clamp01(this.scalingCurve.Evaluate(time2));
+			GameObject gameObject2 = m_episodesToggled[j];
+			float time2 = 1f / (xMax - xMin) * (Mathf.Abs(gameObject2.transform.position.x) - xMin);
+			float num2 = Mathf.Clamp01(scalingCurve.Evaluate(time2));
 			if (float.IsNaN(num2))
 			{
 				num2 = 0f;
@@ -419,17 +419,17 @@ public class CompactEpisodeSelector : MonoBehaviour
 			gameObject2.GetComponent<Collider>().enabled = (num2 >= 0.98f);
 			gameObject2.transform.localScale = new Vector3(num2, num2, 1f);
 		}
-		if (this.m_preButtons != null && this.m_preButtons.Count > 0)
+		if (m_preButtons != null && m_preButtons.Count > 0)
 		{
-			for (int k = 0; k < this.m_preButtons.Count; k++)
+			for (int k = 0; k < m_preButtons.Count; k++)
 			{
-				float time3 = 1f / (this.xMax - this.xMin) * (Mathf.Abs(this.m_preButtons[k].transform.position.x) - this.xMin);
-				float num3 = Mathf.Clamp01(this.scalingCurve.Evaluate(time3));
+				float time3 = 1f / (xMax - xMin) * (Mathf.Abs(m_preButtons[k].transform.position.x) - xMin);
+				float num3 = Mathf.Clamp01(scalingCurve.Evaluate(time3));
 				if (float.IsNaN(num3))
 				{
 					num3 = 0f;
 				}
-				this.m_preButtons[k].transform.localScale = new Vector3(num3, num3, 1f);
+				m_preButtons[k].transform.localScale = new Vector3(num3, num3, 1f);
 			}
 		}
 	}
@@ -437,86 +437,86 @@ public class CompactEpisodeSelector : MonoBehaviour
 	[ContextMenu("Layout")]
 	private void Layout()
 	{
-		float horizontalGap = this.HorizontalGap;
-		Sprite component = this.m_episodes[0].GetComponent<Sprite>();
+		float horizontalGap = HorizontalGap;
+		Sprite component = m_episodes[0].GetComponent<Sprite>();
 		if (component == null)
 		{
-			UnmanagedSprite component2 = this.m_episodes[0].GetComponent<UnmanagedSprite>();
+			UnmanagedSprite component2 = m_episodes[0].GetComponent<UnmanagedSprite>();
 			if (component2 != null)
 			{
-				this.m_episodeSize = component2.Size;
+				m_episodeSize = component2.Size;
 			}
 		}
 		else
 		{
-			this.m_episodeSize = this.m_episodes[0].GetComponent<Sprite>().Size;
+			m_episodeSize = m_episodes[0].GetComponent<Sprite>().Size;
 		}
-		for (int i = 0; i < this.m_episodes.Count; i++)
+		for (int i = 0; i < m_episodes.Count; i++)
 		{
-			this.m_episodes[i].transform.localPosition = Vector3.right * this.m_episodeSize.x / 2f + Vector3.right * horizontalGap * (float)i;
+			m_episodes[i].transform.localPosition = Vector3.right * m_episodeSize.x / 2f + Vector3.right * horizontalGap * (float)i;
 		}
-		for (int j = 0; j < this.m_episodesToggled.Count; j++)
+		for (int j = 0; j < m_episodesToggled.Count; j++)
 		{
-			this.m_episodesToggled[j].transform.localPosition = Vector3.right * this.m_episodeSize.x / 2f + Vector3.right * horizontalGap * (float)j;
+			m_episodesToggled[j].transform.localPosition = Vector3.right * m_episodeSize.x / 2f + Vector3.right * horizontalGap * (float)j;
 		}
-		if (this.m_preButtons != null && this.m_preButtons.Count > 0)
+		if (m_preButtons != null && m_preButtons.Count > 0)
 		{
-			for (int k = 0; k < this.m_preButtons.Count; k++)
+			for (int k = 0; k < m_preButtons.Count; k++)
 			{
-				this.m_preButtons[k].transform.localPosition = Vector3.left * this.m_preButtonsOffsets[k] * (float)(k + 1);
+				m_preButtons[k].transform.localPosition = Vector3.left * m_preButtonsOffsets[k] * (float)(k + 1);
 			}
 		}
 		bool @bool = UserSettings.GetBool(CompactEpisodeSelector.IsEpisodeToggledKey, false);
 		if (@bool)
 		{
 			int @int = UserSettings.GetInt(CompactEpisodeSelector.CurrentSandboxEpisodeKey, 1);
-			if (Mathf.Clamp(@int, 0, this.m_episodesToggled.Count - 1) == 0 && this.m_preButtons != null)
+			if (Mathf.Clamp(@int, 0, m_episodesToggled.Count - 1) == 0 && m_preButtons != null)
 			{
-				this.SetCenterEpisode(this.m_preButtons[0]);
+				SetCenterEpisode(m_preButtons[0]);
 			}
 			else
 			{
-				this.SetCenterEpisode(this.m_episodesToggled[Mathf.Clamp(@int, 0, this.m_episodesToggled.Count - 1)]);
+				SetCenterEpisode(m_episodesToggled[Mathf.Clamp(@int, 0, m_episodesToggled.Count - 1)]);
 			}
 		}
-		else if (this.m_preButtons != null && this.m_preButtons.Count > 1)
+		else if (m_preButtons != null && m_preButtons.Count > 1)
 		{
-			this.SetCenterEpisode(this.m_preButtons[0]);
+			SetCenterEpisode(m_preButtons[0]);
 		}
 		else
 		{
-			this.SetCenterEpisode(this.m_episodes[0]);
+			SetCenterEpisode(m_episodes[0]);
 		}
-		if (this.m_centerEpisode != null)
+		if (m_centerEpisode != null)
 		{
 			int num = 0;
 			if (@bool)
 			{
-				for (int l = 0; l < this.m_episodesToggled.Count; l++)
+				for (int l = 0; l < m_episodesToggled.Count; l++)
 				{
-					if (this.m_episodesToggled[l] == this.m_centerEpisode)
+					if (m_episodesToggled[l] == m_centerEpisode)
 					{
-						num = Mathf.Clamp(l, 0, this.m_episodesToggled.Count - 1);
+						num = Mathf.Clamp(l, 0, m_episodesToggled.Count - 1);
 					}
 				}
 			}
 			else
 			{
-				for (int m = 0; m < this.m_episodes.Count; m++)
+				for (int m = 0; m < m_episodes.Count; m++)
 				{
-					if (this.m_episodes[m] == this.m_centerEpisode)
+					if (m_episodes[m] == m_centerEpisode)
 					{
-						num = Mathf.Clamp(m, 0, this.m_episodes.Count - 1);
+						num = Mathf.Clamp(m, 0, m_episodes.Count - 1);
 					}
 				}
 			}
-			this.m_scrollPivot.transform.localPosition = -Vector3.right * this.m_episodeSize.x / 2f - Vector3.right * horizontalGap * (float)num + Vector3.up * this.m_scrollPivot.transform.localPosition.y;
+			m_scrollPivot.transform.localPosition = -Vector3.right * m_episodeSize.x / 2f - Vector3.right * horizontalGap * (float)num + Vector3.up * m_scrollPivot.transform.localPosition.y;
 		}
-		this.MoveEpisodes(0f, false);
-		this.m_moveToCenter = true;
+		MoveEpisodes(0f, false);
+		m_moveToCenter = true;
 		if (@bool)
 		{
-			this.SetRotation(1f);
+			SetRotation(1f);
 		}
 	}
 
@@ -527,7 +527,7 @@ public class CompactEpisodeSelector : MonoBehaviour
 
 	public void GoToMainMenu()
 	{
-		this.SendExitEpisodeSelectionFlurryEvent();
+		SendExitEpisodeSelectionFlurryEvent();
 		Singleton<GameManager>.Instance.LoadMainMenu(false);
 	}
 
@@ -535,14 +535,14 @@ public class CompactEpisodeSelector : MonoBehaviour
 	{
 		if (obj == KeyCode.Escape)
 		{
-			this.GoToMainMenu();
+			GoToMainMenu();
 		}
 	}
 
 	private void HandleKeyListenerMouseScroll(Vector2 delta)
 	{
 		bool flag = TextDialog.DialogOpen || DailyChallengeDialog.DialogOpen || LootWheelPopup.DialogOpen;
-		if (flag || this.m_interacting || this.m_isRotating || !this.m_movableEpisodes || this.EpisodeCount < 2)
+		if (flag || m_interacting || m_isRotating || !m_movableEpisodes || EpisodeCount < 2)
 		{
 			return;
 		}
@@ -550,44 +550,44 @@ public class CompactEpisodeSelector : MonoBehaviour
 		{
 			// Trackpad: move with the fingers like a drag, snap once scrolling stops.
 			float num = (Mathf.Abs(delta.x) <= Mathf.Abs(delta.y)) ? delta.y : delta.x;
-			float delta2 = TrackpadInput.LinesToPixels(num) * 2f * this.m_hudCamera.orthographicSize / (float)Screen.height;
-			this.m_deltaX = 0f;
-			this.MoveEpisodes(delta2, true);
-			this.m_moveToCenter = true;
-			this.m_scrollActiveUntil = Time.unscaledTime + 0.12f;
+			float delta2 = TrackpadInput.LinesToPixels(num) * 2f * m_hudCamera.orthographicSize / (float)Screen.height;
+			m_deltaX = 0f;
+			MoveEpisodes(delta2, true);
+			m_moveToCenter = true;
+			m_scrollActiveUntil = Time.unscaledTime + 0.12f;
 			return;
 		}
-		int num2 = this.m_scrollPager.Feed(delta);
+		int num2 = m_scrollPager.Feed(delta);
 		if (num2 != 0)
 		{
-			this.StepCenterEpisode(num2);
+			StepCenterEpisode(num2);
 		}
 	}
 
 	private void StepCenterEpisode(int step)
 	{
-		bool flag = this.m_preButtons != null && this.m_preButtons.Count > 0;
+		bool flag = m_preButtons != null && m_preButtons.Count > 0;
 		int num = 0;
-		if (!flag || this.m_centerEpisode != this.m_preButtons[0])
+		if (!flag || m_centerEpisode != m_preButtons[0])
 		{
-			num = Mathf.Max(0, this.CurrentEpisodes.IndexOf(this.m_centerEpisode));
+			num = Mathf.Max(0, CurrentEpisodes.IndexOf(m_centerEpisode));
 		}
-		int num2 = Mathf.Clamp(num + step, 0, this.EpisodeCount - 2);
+		int num2 = Mathf.Clamp(num + step, 0, EpisodeCount - 2);
 		if (num2 == 0 && flag)
 		{
-			this.SetCenterEpisode(this.m_preButtons[0]);
+			SetCenterEpisode(m_preButtons[0]);
 		}
 		else
 		{
-			this.SetCenterEpisode(this.CurrentEpisodes[num2]);
+			SetCenterEpisode(CurrentEpisodes[num2]);
 		}
-		this.m_deltaX = 0f;
-		this.m_moveToCenter = true;
+		m_deltaX = 0f;
+		m_moveToCenter = true;
 	}
 
 	public void PrepareRotation()
 	{
-		if (this.m_isRotating)
+		if (m_isRotating)
 		{
 			return;
 		}
@@ -595,138 +595,138 @@ public class CompactEpisodeSelector : MonoBehaviour
 
 	public void ReleaseRotation(bool toggleRotation)
 	{
-		if (this.m_isRotating)
+		if (m_isRotating)
 		{
 			return;
 		}
-		base.StartCoroutine(this.RotateSequence(toggleRotation));
+		base.StartCoroutine(RotateSequence(toggleRotation));
 	}
 
 	public void SetRotation(float rotation)
 	{
-		if (!this.isInitialized)
+		if (!isInitialized)
 		{
 			return;
 		}
-		this.m_currentRotation = rotation;
-		bool isRotated = this.m_isRotated;
-		this.m_isRotated = (this.m_currentRotation >= 0f);
-		if (isRotated != this.m_isRotated)
+		m_currentRotation = rotation;
+		bool isRotated = m_isRotated;
+		m_isRotated = (m_currentRotation >= 0f);
+		if (isRotated != m_isRotated)
 		{
-			this.OnRotated(this.m_isRotated);
-			UserSettings.SetBool(CompactEpisodeSelector.IsEpisodeToggledKey, this.m_isRotated);
+			OnRotated(m_isRotated);
+			UserSettings.SetBool(CompactEpisodeSelector.IsEpisodeToggledKey, m_isRotated);
 		}
-		float t = (!this.m_isRotated) ? (this.m_currentRotation + 1f) : (1f - this.m_currentRotation);
-		Vector3 vector = (!this.m_isRotated) ? Vector3.zero : (Vector3.up * 90f);
-		Vector3 vector2 = (!this.m_isRotated) ? (Vector3.up * 90f) : Vector3.zero;
-		for (int i = 0; i < this.m_episodes.Count; i++)
+		float t = (!m_isRotated) ? (m_currentRotation + 1f) : (1f - m_currentRotation);
+		Vector3 vector = (!m_isRotated) ? Vector3.zero : (Vector3.up * 90f);
+		Vector3 vector2 = (!m_isRotated) ? (Vector3.up * 90f) : Vector3.zero;
+		for (int i = 0; i < m_episodes.Count; i++)
 		{
-			this.m_episodes[i].transform.localEulerAngles = Vector3.Lerp(vector, vector2, t);
-			if (this.m_episodes[i].activeInHierarchy && this.m_isRotated)
+			m_episodes[i].transform.localEulerAngles = Vector3.Lerp(vector, vector2, t);
+			if (m_episodes[i].activeInHierarchy && m_isRotated)
 			{
-				this.m_episodes[i].SetActive(false);
+				m_episodes[i].SetActive(false);
 			}
-			else if (!this.m_episodes[i].activeInHierarchy && !this.m_isRotated)
+			else if (!m_episodes[i].activeInHierarchy && !m_isRotated)
 			{
-				this.m_episodes[i].SetActive(true);
+				m_episodes[i].SetActive(true);
 			}
 		}
-		for (int j = 0; j < this.m_episodesToggled.Count; j++)
+		for (int j = 0; j < m_episodesToggled.Count; j++)
 		{
-			this.m_episodesToggled[j].transform.localEulerAngles = Vector3.Lerp(vector2, vector, t);
-			if (!this.m_episodesToggled[j].activeInHierarchy && this.m_isRotated)
+			m_episodesToggled[j].transform.localEulerAngles = Vector3.Lerp(vector2, vector, t);
+			if (!m_episodesToggled[j].activeInHierarchy && m_isRotated)
 			{
-				this.m_episodesToggled[j].SetActive(true);
+				m_episodesToggled[j].SetActive(true);
 			}
-			else if (this.m_episodesToggled[j].activeInHierarchy && !this.m_isRotated)
+			else if (m_episodesToggled[j].activeInHierarchy && !m_isRotated)
 			{
-				this.m_episodesToggled[j].SetActive(false);
+				m_episodesToggled[j].SetActive(false);
 			}
 		}
 	}
 
 	private IEnumerator RotateSequence(bool toggleRotation)
 	{
-		if (this.m_isRotating)
+		if (m_isRotating)
 		{
 			yield break;
 		}
-		this.m_isRotating = true;
-		float targetRotation = (!this.m_isRotated) ? -1f : 1f;
-		float newRotation = this.m_currentRotation;
+		m_isRotating = true;
+		float targetRotation = (!m_isRotated) ? -1f : 1f;
+		float newRotation = m_currentRotation;
 		if (toggleRotation)
 		{
 			targetRotation *= -1f;
 		}
-		float fromState = (!this.m_isRotated) ? 0.5f : 0f;
-		float toState = (!this.m_isRotated) ? 1f : 0.5f;
+		float fromState = (!m_isRotated) ? 0.5f : 0f;
+		float toState = (!m_isRotated) ? 1f : 0.5f;
 		AnimationState toggleState = null;
 		AnimationClip toggleClip = null;
-		if (this.m_buttonToggleAnimation != null)
+		if (m_buttonToggleAnimation != null)
 		{
-			toggleClip = this.m_buttonToggleAnimation.GetClip("Sandbox_Toggle");
+			toggleClip = m_buttonToggleAnimation.GetClip("Sandbox_Toggle");
 			if (toggleClip != null)
 			{
-				this.m_buttonToggleAnimation.clip = toggleClip;
-				toggleState = this.m_buttonToggleAnimation["Sandbox_Toggle"];
+				m_buttonToggleAnimation.clip = toggleClip;
+				toggleState = m_buttonToggleAnimation["Sandbox_Toggle"];
 				toggleState.enabled = true;
 				toggleState.speed = 0f;
 				toggleState.normalizedTime = 0f;
-				this.m_buttonToggleAnimation.Play();
+				m_buttonToggleAnimation.Play();
 			}
 		}
 		float fade = 0f;
 		while (fade < 1f)
 		{
-			if (this.m_buttonToggleAnimation != null && toggleState != null)
+			if (m_buttonToggleAnimation != null && toggleState != null)
 			{
 				toggleState.time = Mathf.Lerp(fromState, toState, fade);
-				this.m_buttonToggleAnimation.Sample();
+				m_buttonToggleAnimation.Sample();
 			}
 			newRotation = Mathf.Lerp(newRotation, targetRotation, fade);
-			this.SetRotation(newRotation);
+			SetRotation(newRotation);
 			fade += Time.deltaTime * 5f;
 			yield return null;
 		}
-		if (this.m_buttonToggleAnimation != null && toggleState != null)
+		if (m_buttonToggleAnimation != null && toggleState != null)
 		{
 			toggleState.normalizedTime = toState;
-			this.m_buttonToggleAnimation.Sample();
-			this.m_buttonToggleAnimation.Stop();
+			m_buttonToggleAnimation.Sample();
+			m_buttonToggleAnimation.Stop();
 		}
-		this.SetRotation(targetRotation);
-		this.m_isRotating = false;
+		SetRotation(targetRotation);
+		m_isRotating = false;
 		yield break;
 	}
 
 	private void OnRotated(bool rotated)
 	{
 		int num = -1;
-		for (int i = 0; i < this.m_episodes.Count; i++)
+		for (int i = 0; i < m_episodes.Count; i++)
 		{
-			if (this.m_centerEpisode == this.m_episodes[i])
+			if (m_centerEpisode == m_episodes[i])
 			{
 				num = i;
 			}
 		}
 		if (num < 0)
 		{
-			for (int j = 0; j < this.m_episodesToggled.Count; j++)
+			for (int j = 0; j < m_episodesToggled.Count; j++)
 			{
-				if (this.m_centerEpisode == this.m_episodesToggled[j])
+				if (m_centerEpisode == m_episodesToggled[j])
 				{
 					num = j;
 				}
 			}
 		}
-		int num2 = Mathf.Clamp(num, 0, this.EpisodeCount - 2);
-		if (num2 == 0 && this.m_preButtons != null)
+		int num2 = Mathf.Clamp(num, 0, EpisodeCount - 2);
+		if (num2 == 0 && m_preButtons != null)
 		{
-			this.SetCenterEpisode(this.m_preButtons[0]);
+			SetCenterEpisode(m_preButtons[0]);
 		}
 		else
 		{
-			this.SetCenterEpisode(this.CurrentEpisodes[num2]);
+			SetCenterEpisode(CurrentEpisodes[num2]);
 		}
 	}
 
@@ -736,16 +736,16 @@ public class CompactEpisodeSelector : MonoBehaviour
 
 	private void OnDrawGizmos()
 	{
-		if (this.m_centerEpisode != null)
+		if (m_centerEpisode != null)
 		{
 			Gizmos.color = Color.blue;
-			Gizmos.DrawSphere(this.m_centerEpisode.transform.position, 0.5f);
+			Gizmos.DrawSphere(m_centerEpisode.transform.position, 0.5f);
 			Gizmos.color = Color.yellow;
 			Gizmos.DrawSphere(base.transform.position, 0.5f);
 		}
 		Gizmos.color = Color.green;
-		Gizmos.DrawSphere(new Vector3(this.m_leftLimit, 0f), 0.5f);
-		Gizmos.DrawSphere(new Vector3(this.m_rightLimit, 0f), 0.5f);
+		Gizmos.DrawSphere(new Vector3(m_leftLimit, 0f), 0.5f);
+		Gizmos.DrawSphere(new Vector3(m_rightLimit, 0f), 0.5f);
 	}
 
 	[SerializeField]

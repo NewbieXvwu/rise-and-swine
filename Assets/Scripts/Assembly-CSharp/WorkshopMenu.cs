@@ -34,7 +34,7 @@ public class WorkshopMenu : MonoBehaviour
 	{
 		get
 		{
-			return this.machineIsLocked || this.introPlaying;
+			return machineIsLocked || introPlaying;
 		}
 	}
 
@@ -42,7 +42,7 @@ public class WorkshopMenu : MonoBehaviour
 	{
 		get
 		{
-			return (!this.IsAlienMachine) ? this.normalMachineLabel : this.alienMachineLabel;
+			return (!IsAlienMachine) ? normalMachineLabel : alienMachineLabel;
 		}
 	}
 
@@ -50,54 +50,54 @@ public class WorkshopMenu : MonoBehaviour
 	{
 		get
 		{
-			return this.alienConverter.IsAlienMachine;
+			return alienConverter.IsAlienMachine;
 		}
 	}
 
 	private void Awake()
 	{
-		this.gameData = WPFMonoBehaviour.gameData;
-		AlienCraftingMachineConverter alienCraftingMachineConverter = this.alienConverter;
-		alienCraftingMachineConverter.OnBeginUpgrade = (Action)Delegate.Combine(alienCraftingMachineConverter.OnBeginUpgrade, new Action(this.OnUpgradeMachineBegin));
-		AlienCraftingMachineConverter alienCraftingMachineConverter2 = this.alienConverter;
-		alienCraftingMachineConverter2.OnMachineBehindCurtain = (Action)Delegate.Combine(alienCraftingMachineConverter2.OnMachineBehindCurtain, new Action(this.OnMachineBehindCurtain));
-		AlienCraftingMachineConverter alienCraftingMachineConverter3 = this.alienConverter;
-		alienCraftingMachineConverter3.OnEndUpgrade = (Action)Delegate.Combine(alienCraftingMachineConverter3.OnEndUpgrade, new Action(this.OnUpgradeMachineEnd));
+		gameData = WPFMonoBehaviour.gameData;
+		AlienCraftingMachineConverter alienCraftingMachineConverter = alienConverter;
+		alienCraftingMachineConverter.OnBeginUpgrade = (Action)Delegate.Combine(alienCraftingMachineConverter.OnBeginUpgrade, new Action(OnUpgradeMachineBegin));
+		AlienCraftingMachineConverter alienCraftingMachineConverter2 = alienConverter;
+		alienCraftingMachineConverter2.OnMachineBehindCurtain = (Action)Delegate.Combine(alienCraftingMachineConverter2.OnMachineBehindCurtain, new Action(OnMachineBehindCurtain));
+		AlienCraftingMachineConverter alienCraftingMachineConverter3 = alienConverter;
+		alienCraftingMachineConverter3.OnEndUpgrade = (Action)Delegate.Combine(alienCraftingMachineConverter3.OnEndUpgrade, new Action(OnUpgradeMachineEnd));
 		Transform transform = base.transform.Find("LowerRightButtons/PartList");
 		if (transform != null)
 		{
-			this.partListingButton = transform.GetComponent<CustomizePartWidget>();
+			partListingButton = transform.GetComponent<CustomizePartWidget>();
 		}
-		this.commonPrice = Singleton<GameConfigurationManager>.Instance.GetValue<int>(WorkshopMenu.CRAFT_PRICE_CONFIG_KEY, BasePart.PartTier.Common.ToString());
-		this.rarePrice = Singleton<GameConfigurationManager>.Instance.GetValue<int>(WorkshopMenu.CRAFT_PRICE_CONFIG_KEY, BasePart.PartTier.Rare.ToString());
-		this.epicPrice = Singleton<GameConfigurationManager>.Instance.GetValue<int>(WorkshopMenu.CRAFT_PRICE_CONFIG_KEY, BasePart.PartTier.Epic.ToString());
-		ShopManager.onPurchaseSucceeded += this.OnItemPurchase;
-		KeyListener.keyReleased += this.HandleKeyReleased;
+		commonPrice = Singleton<GameConfigurationManager>.Instance.GetValue<int>(WorkshopMenu.CRAFT_PRICE_CONFIG_KEY, BasePart.PartTier.Common.ToString());
+		rarePrice = Singleton<GameConfigurationManager>.Instance.GetValue<int>(WorkshopMenu.CRAFT_PRICE_CONFIG_KEY, BasePart.PartTier.Rare.ToString());
+		epicPrice = Singleton<GameConfigurationManager>.Instance.GetValue<int>(WorkshopMenu.CRAFT_PRICE_CONFIG_KEY, BasePart.PartTier.Epic.ToString());
+		ShopManager.onPurchaseSucceeded += OnItemPurchase;
+		KeyListener.keyReleased += HandleKeyReleased;
 		WorkshopMenu.isDestroyed = false;
 	}
 
 	private void OnUpgradeMachineBegin()
 	{
-		this.machineIsLocked = true;
+		machineIsLocked = true;
 	}
 
 	private void OnMachineBehindCurtain()
 	{
-		this.UpdateLiquidTank((float)this.currentMachineScrapAmount, (float)AlienCustomizationManager.GetPrice(), false);
-		this.UpdateAlienPartSilhouette();
+		UpdateLiquidTank((float)currentMachineScrapAmount, (float)AlienCustomizationManager.GetPrice(), false);
+		UpdateAlienPartSilhouette();
 	}
 
 	private void OnUpgradeMachineEnd()
 	{
-		this.machineIsLocked = false;
-		this.machineAnimation.state.End += this.OnMachineAnimationEnd;
-		this.machineAnimation.state.Start += this.OnMachineAnimationStart;
-		this.machineAnimation.state.Event += this.OnAnimationEvent;
+		machineIsLocked = false;
+		machineAnimation.state.End += OnMachineAnimationEnd;
+		machineAnimation.state.Start += OnMachineAnimationStart;
+		machineAnimation.state.Event += OnAnimationEvent;
 	}
 
 	private void HandleKeyReleased(KeyCode obj)
 	{
-		if (obj == KeyCode.Escape && !this.machineIsLocked)
+		if (obj == KeyCode.Escape && !machineIsLocked)
 		{
 			Singleton<GameManager>.Instance.LoadEpisodeSelection(true);
 		}
@@ -107,16 +107,16 @@ public class WorkshopMenu : MonoBehaviour
 	{
 		if (type == ShopProduct.WoodenLootCrate || type == ShopProduct.MetalLootCrate || type == ShopProduct.GoldenLootCrate)
 		{
-			this.partListingButton.UpdateNewTagState();
+			partListingButton.UpdateNewTagState();
 		}
 	}
 
 	private void OnEnable()
 	{
-		EventManager.Connect(new EventManager.OnEvent<CraftingMachineEvent>(this.OnCraftingMachineEvent));
-		if (this.machineIdleLoop != null)
+		EventManager.Connect(new EventManager.OnEvent<CraftingMachineEvent>(OnCraftingMachineEvent));
+		if (machineIdleLoop != null)
 		{
-			AudioSource component = this.machineIdleLoop.GetComponent<AudioSource>();
+			AudioSource component = machineIdleLoop.GetComponent<AudioSource>();
 			if (component != null)
 			{
 				component.Play();
@@ -126,163 +126,163 @@ public class WorkshopMenu : MonoBehaviour
 
 	private void Start()
 	{
-		CoroutineRunner.Instance.StartCoroutine(this.Init());
+		CoroutineRunner.Instance.StartCoroutine(Init());
 	}
 
 	private IEnumerator Init()
 	{
-		if (this.alienConverter.IsAlienMachine && this.alienConverter.RoutineShown)
+		if (alienConverter.IsAlienMachine && alienConverter.RoutineShown)
 		{
-			this.alienConverter.ConvertToAlien();
-			this.UpdateAlienPartSilhouette();
-			this.UpdateLiquidTank((float)this.currentMachineScrapAmount, (float)AlienCustomizationManager.GetPrice(), true);
+			alienConverter.ConvertToAlien();
+			UpdateAlienPartSilhouette();
+			UpdateLiquidTank((float)currentMachineScrapAmount, (float)AlienCustomizationManager.GetPrice(), true);
 		}
-		this.SetMachineScrapAmount(GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null));
-		this.currentMachineScrapAmount = this.targetMachineScrapAmount;
-		this.UpdateMachineScrapLabel();
-		this.pullChainButton.LockDragging(true);
-		this.pullChainButton.SetPositionOffset(Vector3.up * 10f);
-		this.machineAnimation.state.End += this.OnMachineAnimationEnd;
-		this.machineAnimation.state.Start += this.OnMachineAnimationStart;
-		this.machineAnimation.state.Event += this.OnAnimationEvent;
-		this.SetMachineAnimation(this.introAnimationName, false, false, true);
-		this.machineAnimation.timeScale = 0f;
+		SetMachineScrapAmount(GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null));
+		currentMachineScrapAmount = targetMachineScrapAmount;
+		UpdateMachineScrapLabel();
+		pullChainButton.LockDragging(true);
+		pullChainButton.SetPositionOffset(Vector3.up * 10f);
+		machineAnimation.state.End += OnMachineAnimationEnd;
+		machineAnimation.state.Start += OnMachineAnimationStart;
+		machineAnimation.state.Event += OnAnimationEvent;
+		SetMachineAnimation(introAnimationName, false, false, true);
+		machineAnimation.timeScale = 0f;
 		yield return new WaitForSeconds(0.1f);
 		if (WorkshopMenu.isDestroyed)
 		{
 			yield break;
 		}
-		this.machineAnimation.timeScale = 1f;
-		Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(this.gameData.commonAudioCollection.machineIntro);
-		int idleAnimationIndex = (int)this.GetPartTierFromAmount(GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null));
-		this.SetMachineAnimation(this.idleAnimationNames[idleAnimationIndex], true, true, true);
-		if (this.collectRewardButton != null)
+		machineAnimation.timeScale = 1f;
+		Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(gameData.commonAudioCollection.machineIntro);
+		int idleAnimationIndex = (int)GetPartTierFromAmount(GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null));
+		SetMachineAnimation(idleAnimationNames[idleAnimationIndex], true, true, true);
+		if (collectRewardButton != null)
 		{
-			this.collectRewardButton.SetActive(false);
+			collectRewardButton.SetActive(false);
 		}
 		yield return new WaitForSeconds(1f);
 		if (WorkshopMenu.isDestroyed)
 		{
 			yield break;
 		}
-		this.SetMachineIdleSound(idleAnimationIndex);
+		SetMachineIdleSound(idleAnimationIndex);
 		float fade = 1f;
 		while (fade > 0f)
 		{
 			fade -= Time.deltaTime;
-			this.pullChainButton.SetPositionOffset(Vector3.up * fade * 10f);
+			pullChainButton.SetPositionOffset(Vector3.up * fade * 10f);
 			yield return null;
 			if (WorkshopMenu.isDestroyed)
 			{
 				yield break;
 			}
 		}
-		this.pullChainButton.LockDragging(false);
-		this.introPlaying = false;
+		pullChainButton.LockDragging(false);
+		introPlaying = false;
 		yield break;
 	}
 
 	private void OnDestroy()
 	{
 		WorkshopMenu.isDestroyed = true;
-		this.machineAnimation.state.End -= this.OnMachineAnimationEnd;
-		this.machineAnimation.state.Start -= this.OnMachineAnimationStart;
-		this.machineAnimation.state.Event -= this.OnAnimationEvent;
-		AlienCraftingMachineConverter alienCraftingMachineConverter = this.alienConverter;
-		alienCraftingMachineConverter.OnBeginUpgrade = (Action)Delegate.Remove(alienCraftingMachineConverter.OnBeginUpgrade, new Action(this.OnUpgradeMachineBegin));
-		AlienCraftingMachineConverter alienCraftingMachineConverter2 = this.alienConverter;
-		alienCraftingMachineConverter2.OnMachineBehindCurtain = (Action)Delegate.Remove(alienCraftingMachineConverter2.OnMachineBehindCurtain, new Action(this.OnMachineBehindCurtain));
-		AlienCraftingMachineConverter alienCraftingMachineConverter3 = this.alienConverter;
-		alienCraftingMachineConverter3.OnEndUpgrade = (Action)Delegate.Remove(alienCraftingMachineConverter3.OnEndUpgrade, new Action(this.OnUpgradeMachineEnd));
-		ShopManager.onPurchaseSucceeded -= this.OnItemPurchase;
-		KeyListener.keyReleased -= this.HandleKeyReleased;
+		machineAnimation.state.End -= OnMachineAnimationEnd;
+		machineAnimation.state.Start -= OnMachineAnimationStart;
+		machineAnimation.state.Event -= OnAnimationEvent;
+		AlienCraftingMachineConverter alienCraftingMachineConverter = alienConverter;
+		alienCraftingMachineConverter.OnBeginUpgrade = (Action)Delegate.Remove(alienCraftingMachineConverter.OnBeginUpgrade, new Action(OnUpgradeMachineBegin));
+		AlienCraftingMachineConverter alienCraftingMachineConverter2 = alienConverter;
+		alienCraftingMachineConverter2.OnMachineBehindCurtain = (Action)Delegate.Remove(alienCraftingMachineConverter2.OnMachineBehindCurtain, new Action(OnMachineBehindCurtain));
+		AlienCraftingMachineConverter alienCraftingMachineConverter3 = alienConverter;
+		alienCraftingMachineConverter3.OnEndUpgrade = (Action)Delegate.Remove(alienCraftingMachineConverter3.OnEndUpgrade, new Action(OnUpgradeMachineEnd));
+		ShopManager.onPurchaseSucceeded -= OnItemPurchase;
+		KeyListener.keyReleased -= HandleKeyReleased;
 	}
 
 	private void OnDisable()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<CraftingMachineEvent>(this.OnCraftingMachineEvent));
+		EventManager.Disconnect(new EventManager.OnEvent<CraftingMachineEvent>(OnCraftingMachineEvent));
 	}
 
 	private void OnCraftingMachineEvent(CraftingMachineEvent data)
 	{
-		this.SetMachineScrapAmount(GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null));
+		SetMachineScrapAmount(GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null));
 	}
 
 	private void UpdateMachineScrapLabel()
 	{
-		if (this.MachineLabel != null)
+		if (MachineLabel != null)
 		{
-			this.MachineLabel.Text = string.Format("{0}", Mathf.Clamp(this.currentMachineScrapAmount, 0, int.MaxValue));
+			MachineLabel.Text = string.Format("{0}", Mathf.Clamp(currentMachineScrapAmount, 0, int.MaxValue));
 		}
 	}
 
 	private void SetMachineScrapAmount(int newAmount)
 	{
-		if (this.targetMachineScrapAmount == newAmount)
+		if (targetMachineScrapAmount == newAmount)
 		{
 			return;
 		}
-		this.targetMachineScrapAmount = newAmount;
-		if (!this.IsAlienMachine && this.machineArrow != null)
+		targetMachineScrapAmount = newAmount;
+		if (!IsAlienMachine && machineArrow != null)
 		{
 			float num = 1f;
-			this.machineArrowStutterStrength = 1f;
+			machineArrowStutterStrength = 1f;
 			if (newAmount > 0)
 			{
-				if (newAmount < this.commonPrice)
+				if (newAmount < commonPrice)
 				{
-					num = (float)newAmount / (float)this.commonPrice * 38f;
-					this.machineArrowStutterStrength = 1f;
+					num = (float)newAmount / (float)commonPrice * 38f;
+					machineArrowStutterStrength = 1f;
 				}
-				else if (newAmount < this.rarePrice)
+				else if (newAmount < rarePrice)
 				{
-					num = 63f + (float)(newAmount - this.commonPrice) / (float)(this.rarePrice - this.commonPrice) * 22f;
-					this.machineArrowStutterStrength = 2f;
+					num = 63f + (float)(newAmount - commonPrice) / (float)(rarePrice - commonPrice) * 22f;
+					machineArrowStutterStrength = 2f;
 				}
-				else if (newAmount < this.epicPrice)
+				else if (newAmount < epicPrice)
 				{
-					num = 116f + (float)(newAmount - this.rarePrice) / (float)(this.epicPrice - this.rarePrice) * 22f;
-					this.machineArrowStutterStrength = 3f;
+					num = 116f + (float)(newAmount - rarePrice) / (float)(epicPrice - rarePrice) * 22f;
+					machineArrowStutterStrength = 3f;
 				}
 				else
 				{
 					num = 164f;
-					this.machineArrowStutterStrength = 4f;
+					machineArrowStutterStrength = 4f;
 				}
-				this.machineArrowStutterStrength *= 3f;
+				machineArrowStutterStrength *= 3f;
 				num = Mathf.Clamp(num, 1f, 164f);
 			}
-			this.machineArrowTargetAngle = -num;
-			float num2 = this.machineArrow.localEulerAngles.z;
+			machineArrowTargetAngle = -num;
+			float num2 = machineArrow.localEulerAngles.z;
 			if (Mathf.Approximately(num2, 0f) || num2 < 0f)
 			{
 				num2 += 360f;
 			}
-			this.machineArrowFromAngle = num2;
-			this.arrowAngleFade = 0f;
+			machineArrowFromAngle = num2;
+			arrowAngleFade = 0f;
 		}
-		else if (this.IsAlienMachine && this.liquidFillOverride != null)
+		else if (IsAlienMachine && liquidFillOverride != null)
 		{
-			this.UpdateLiquidTank((float)this.targetMachineScrapAmount, (float)AlienCustomizationManager.GetPrice(), false);
+			UpdateLiquidTank((float)targetMachineScrapAmount, (float)AlienCustomizationManager.GetPrice(), false);
 		}
 	}
 
 	public void OpenShop()
 	{
-		if (this.IsMachineLocked)
+		if (IsMachineLocked)
 		{
 			return;
 		}
-		this.SetActive(false);
+		SetActive(false);
 		Singleton<ShopManager>.Instance.OpenShopPage(delegate
 		{
-			this.SetActive(true);
+			SetActive(true);
 		}, "LootCrates");
 	}
 
 	private void SetActive(bool active)
 	{
-		foreach (GameObject gameObject in this.hideObjects)
+		foreach (GameObject gameObject in hideObjects)
 		{
 			if (gameObject)
 			{
@@ -294,19 +294,19 @@ public class WorkshopMenu : MonoBehaviour
 
 	public void OpenPartList()
 	{
-		if (this.pullLeverButton.IsActivating() || (this.IsMachineLocked && !this.waitingAnimationToEnd.Equals(this.introAnimationName)))
+		if (pullLeverButton.IsActivating() || (IsMachineLocked && !waitingAnimationToEnd.Equals(introAnimationName)))
 		{
 			return;
 		}
-		if (this.partListingButton)
+		if (partListingButton)
 		{
-			this.partListingButton.OpenPartList();
+			partListingButton.OpenPartList();
 		}
 	}
 
 	public void GoBack()
 	{
-		if (this.IsMachineLocked && !this.waitingAnimationToEnd.Equals(this.introAnimationName))
+		if (IsMachineLocked && !waitingAnimationToEnd.Equals(introAnimationName))
 		{
 			return;
 		}
@@ -322,52 +322,52 @@ public class WorkshopMenu : MonoBehaviour
 
 	private void Update()
 	{
-		if (this.machineArrow != null)
+		if (machineArrow != null)
 		{
-			float value = this.machineArrowTargetAngle + 360f + (Mathf.Sin(Time.time * this.machineArrowStutterStrength) + Mathf.Sin(Time.time * 2f * this.machineArrowStutterStrength) * this.machineArrowStutterStrength * 0.4f);
+			float value = machineArrowTargetAngle + 360f + (Mathf.Sin(Time.time * machineArrowStutterStrength) + Mathf.Sin(Time.time * 2f * machineArrowStutterStrength) * machineArrowStutterStrength * 0.4f);
 			Vector3 b = Vector3.forward * Mathf.Clamp(value, 1f, 359f);
-			this.arrowAngleFade += GameTime.DeltaTime;
-			this.machineArrow.localEulerAngles = Vector3.Lerp(Vector3.forward * this.machineArrowFromAngle, b, this.arrowAngleFade);
+			arrowAngleFade += GameTime.DeltaTime;
+			machineArrow.localEulerAngles = Vector3.Lerp(Vector3.forward * machineArrowFromAngle, b, arrowAngleFade);
 		}
-		if (this.targetMachineScrapAmount != this.currentMachineScrapAmount && Time.realtimeSinceStartup >= this.nextLabelUpdate)
+		if (targetMachineScrapAmount != currentMachineScrapAmount && Time.realtimeSinceStartup >= nextLabelUpdate)
 		{
-			this.nextLabelUpdate = Time.realtimeSinceStartup + SoftCurrencyButton.updateInterval;
-			int deltaAmount = SoftCurrencyButton.GetDeltaAmount(this.currentMachineScrapAmount, this.targetMachineScrapAmount);
-			if (this.currentMachineScrapAmount < this.targetMachineScrapAmount)
+			nextLabelUpdate = Time.realtimeSinceStartup + SoftCurrencyButton.updateInterval;
+			int deltaAmount = SoftCurrencyButton.GetDeltaAmount(currentMachineScrapAmount, targetMachineScrapAmount);
+			if (currentMachineScrapAmount < targetMachineScrapAmount)
 			{
-				this.currentMachineScrapAmount += deltaAmount;
+				currentMachineScrapAmount += deltaAmount;
 			}
-			else if (this.currentMachineScrapAmount > this.targetMachineScrapAmount)
+			else if (currentMachineScrapAmount > targetMachineScrapAmount)
 			{
-				this.currentMachineScrapAmount -= deltaAmount;
+				currentMachineScrapAmount -= deltaAmount;
 			}
-			this.UpdateMachineScrapLabel();
+			UpdateMachineScrapLabel();
 		}
-		if (!this.IsMachineLocked && this.queuedAddScrapActions > 0)
+		if (!IsMachineLocked && queuedAddScrapActions > 0)
 		{
-			this.queuedAddScrapActions--;
-			this.AddScrap(0);
+			queuedAddScrapActions--;
+			AddScrap(0);
 		}
 	}
 
 	public void ChainPulled()
 	{
-		if (this.pullChainButton.IsActivating())
+		if (pullChainButton.IsActivating())
 		{
 			return;
 		}
-		this.AddScrap(0);
-		Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(this.gameData.commonAudioCollection.pullChain);
+		AddScrap(0);
+		Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(gameData.commonAudioCollection.pullChain);
 	}
 
 	public void AddScrap(int addScrapAmount = 0)
 	{
-		this.queuedAddScrapActions++;
-		if (this.IsMachineLocked)
+		queuedAddScrapActions++;
+		if (IsMachineLocked)
 		{
 			return;
 		}
-		this.queuedAddScrapActions--;
+		queuedAddScrapActions--;
 		int num = GameProgress.ScrapCount();
 		int num2 = GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null);
 		int num3 = num - num2;
@@ -397,7 +397,7 @@ public class WorkshopMenu : MonoBehaviour
 			{
 				num5 = 2;
 			}
-			else if (this.IsAlienMachine && num4 + num2 < price)
+			else if (IsAlienMachine && num4 + num2 < price)
 			{
 				num5 = 2;
 			}
@@ -405,11 +405,11 @@ public class WorkshopMenu : MonoBehaviour
 			{
 				num5 = 3;
 			}
-			if (!this.IsAlienMachine && num4 + num2 > value3)
+			if (!IsAlienMachine && num4 + num2 > value3)
 			{
 				num4 = value3 - num2;
 			}
-			else if (this.IsAlienMachine && num4 + num2 > price)
+			else if (IsAlienMachine && num4 + num2 > price)
 			{
 				num4 = price - num2;
 			}
@@ -432,7 +432,7 @@ public class WorkshopMenu : MonoBehaviour
 			num4 = value3 - num2;
 			num5 = 2;
 		}
-		else if (this.IsAlienMachine && !flag4 && num2 < price)
+		else if (IsAlienMachine && !flag4 && num2 < price)
 		{
 			nextTier = BasePart.PartTier.Legendary;
 			num4 = price - num2;
@@ -446,35 +446,35 @@ public class WorkshopMenu : MonoBehaviour
 		{
 			if (num4 > num3)
 			{
-				this.ShowGetMoreScrapDialog(num4 - num3, nextTier);
+				ShowGetMoreScrapDialog(num4 - num3, nextTier);
 				num4 = num3;
 			}
-			int partTierFromAmount = (int)this.GetPartTierFromAmount(num2);
+			int partTierFromAmount = (int)GetPartTierFromAmount(num2);
 			num2 += num4;
 			GameProgress.SetInt("Machine_scrap_amount", num2, GameProgress.Location.Local);
 			EventManager.Send(new CraftingMachineEvent(WorkshopMenu.CraftingMachineAction.AddScrap, GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null)));
-			num5 = (int)this.GetPartTierFromAmount(num2);
+			num5 = (int)GetPartTierFromAmount(num2);
 			if (num5 >= 0)
 			{
-				this.SetMachineAnimation(this.chainPullAnimationName, false, true, false);
-				this.SetMachineAnimation(this.feedAnimationNames[num5], false, false, true);
-				this.SetMachineAnimation(this.idleAnimationNames[num5], true, true, true);
+				SetMachineAnimation(chainPullAnimationName, false, true, false);
+				SetMachineAnimation(feedAnimationNames[num5], false, false, true);
+				SetMachineAnimation(idleAnimationNames[num5], true, true, true);
 				if (num5 != partTierFromAmount)
 				{
-					this.SetMachineIdleSound(num5);
+					SetMachineIdleSound(num5);
 				}
 			}
-			base.StartCoroutine(this.MoveNuts(this.nutRootUpper, this.nutRootLower, num4, 0.2f));
-			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(this.gameData.commonAudioCollection.insertScrap);
+			base.StartCoroutine(MoveNuts(nutRootUpper, nutRootLower, num4, 0.2f));
+			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(gameData.commonAudioCollection.insertScrap);
 		}
 		else
 		{
-			this.queuedAddScrapActions = 0;
-			this.SetMachineAnimation(this.idleAnimationNames[num5], true, true, true);
-			this.SetMachineIdleSound(num5);
+			queuedAddScrapActions = 0;
+			SetMachineAnimation(idleAnimationNames[num5], true, true, true);
+			SetMachineIdleSound(num5);
 			if (num4 > 0 && num3 <= 0)
 			{
-				this.ShowGetMoreScrapDialog(num4, nextTier);
+				ShowGetMoreScrapDialog(num4, nextTier);
 			}
 		}
 	}
@@ -486,35 +486,35 @@ public class WorkshopMenu : MonoBehaviour
 		if (value > 0)
 		{
 			int price = missingScrapAmount * value;
-			if (this.getMoreScrapDialog == null && gameData.m_getMoreScrapDialog != null)
+			if (getMoreScrapDialog == null && gameData.m_getMoreScrapDialog != null)
 			{
 				GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(gameData.m_getMoreScrapDialog);
 				gameObject.transform.position = new Vector3(0f, 0f, -15f);
-				this.getMoreScrapDialog = gameObject.GetComponent<GetMoreScrapDialog>();
+				getMoreScrapDialog = gameObject.GetComponent<GetMoreScrapDialog>();
 			}
-			if (this.getMoreScrapDialog != null)
+			if (getMoreScrapDialog != null)
 			{
-				this.getMoreScrapDialog.SetScrapAmount(missingScrapAmount, nextTier);
-				this.getMoreScrapDialog.ConfirmButtonText = string.Format("[snout] {0}", price);
-				this.getMoreScrapDialog.ShowConfirmEnabled = (() => true);
-				this.getMoreScrapDialog.Close();
-				this.getMoreScrapDialog.SetOnConfirm(delegate
+				getMoreScrapDialog.SetScrapAmount(missingScrapAmount, nextTier);
+				getMoreScrapDialog.ConfirmButtonText = string.Format("[snout] {0}", price);
+				getMoreScrapDialog.ShowConfirmEnabled = (() => true);
+				getMoreScrapDialog.Close();
+				getMoreScrapDialog.SetOnConfirm(delegate
 				{
 					if (GameProgress.UseSnoutCoins(price))
 					{
 						Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse);
 						GameProgress.AddScrap(missingScrapAmount);
 						SnoutButton.Instance.UpdateAmount(false);
-						this.AddScrap(0);
-						this.getMoreScrapDialog.Close();
+						AddScrap(0);
+						getMoreScrapDialog.Close();
 					}
 					else
 					{
-						this.getMoreScrapDialog.Close();
+						getMoreScrapDialog.Close();
 						NotEnoughCoinsPopup.Show();
 					}
 				});
-				this.getMoreScrapDialog.Open();
+				getMoreScrapDialog.Open();
 			}
 		}
 	}
@@ -530,7 +530,7 @@ public class WorkshopMenu : MonoBehaviour
 		Transform[] nuts = new Transform[10];
 		for (int i = 0; i < nuts.Length; i++)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.nutPrefabs[0]);
+			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(nutPrefabs[0]);
 			nuts[i] = gameObject.transform;
 			nuts[i].position = spawnTf.position + Vector3.right * ((float)UnityEngine.Random.Range(0, i) / 10f) - Vector3.right;
 			nuts[i].localEulerAngles = Vector3.forward * UnityEngine.Random.Range(0f, 180f);
@@ -582,31 +582,31 @@ public class WorkshopMenu : MonoBehaviour
 		}
 		else
 		{
-			this.ResetScrap(false);
+			ResetScrap(false);
 		}
 	}
 
 	public void ResetScrap(bool playAnimation = true)
 	{
-		if (this.IsMachineLocked)
+		if (IsMachineLocked)
 		{
 			return;
 		}
-		this.queuedAddScrapActions = 0;
+		queuedAddScrapActions = 0;
 		if (playAnimation)
 		{
 			int @int = GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null);
 			if (@int > 0)
 			{
-				this.SetMachineAnimation(this.resetAnimationName, false, false, true);
-				this.SetMachineAnimation(this.idleAnimationNames[0], true, true, true);
-				base.StartCoroutine(this.MoveNuts(this.nutRootLower, this.nutRootUpper, @int, 0.5f));
-				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(this.gameData.commonAudioCollection.ejectScrap);
+				SetMachineAnimation(resetAnimationName, false, false, true);
+				SetMachineAnimation(idleAnimationNames[0], true, true, true);
+				base.StartCoroutine(MoveNuts(nutRootLower, nutRootUpper, @int, 0.5f));
+				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(gameData.commonAudioCollection.ejectScrap);
 			}
 		}
 		GameProgress.SetInt("Machine_scrap_amount", 0, GameProgress.Location.Local);
 		EventManager.Send(new CraftingMachineEvent(WorkshopMenu.CraftingMachineAction.ResetScrap, 0));
-		this.SetMachineIdleSound(0);
+		SetMachineIdleSound(0);
 	}
 
 	private BasePart.PartTier GetPartTierFromAmount(int amount)
@@ -630,18 +630,18 @@ public class WorkshopMenu : MonoBehaviour
 
 	public void CraftSelectedPart()
 	{
-		if (this.IsMachineLocked)
+		if (IsMachineLocked)
 		{
 			return;
 		}
-		this.queuedAddScrapActions = 0;
-		BasePart.PartTier partTierFromAmount = this.GetPartTierFromAmount(GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null));
-		Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(this.gameData.commonAudioCollection.craftLeverCrank);
+		queuedAddScrapActions = 0;
+		BasePart.PartTier partTierFromAmount = GetPartTierFromAmount(GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null));
+		Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(gameData.commonAudioCollection.craftLeverCrank);
 		if (partTierFromAmount == BasePart.PartTier.Regular)
 		{
-			this.SetMachineAnimation(this.insufficientScrapAnimationName, false, false, true);
-			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(this.gameData.commonAudioCollection.craftEmpty);
-			MaterialAnimation component = this.MachineLabel.GetComponent<MaterialAnimation>();
+			SetMachineAnimation(insufficientScrapAnimationName, false, false, true);
+			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(gameData.commonAudioCollection.craftEmpty);
+			MaterialAnimation component = MachineLabel.GetComponent<MaterialAnimation>();
 			if (component != null)
 			{
 				component.PlayAnimation(true, 5);
@@ -662,11 +662,11 @@ public class WorkshopMenu : MonoBehaviour
 		}
 		if (basePart && num > 0 && GameProgress.UseScrap(num))
 		{
-			this.SetMachineAnimation((!this.IsAlienMachine) ? this.craftAnimationName : this.slimeCraftAnimationName, false, false, false);
-			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(this.gameData.commonAudioCollection.craftPart);
+			SetMachineAnimation((!IsAlienMachine) ? craftAnimationName : slimeCraftAnimationName, false, false, false);
+			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(gameData.commonAudioCollection.craftPart);
 			CustomizationManager.UnlockPart(basePart, "crafted");
-			this.RemoveScrap(num);
-			this.SetMachineIdleSound(0);
+			RemoveScrap(num);
+			SetMachineIdleSound(0);
 			PlayerProgress.ExperienceType experienceType = PlayerProgress.ExperienceType.CommonPartCrafted;
 			if (partTierFromAmount == BasePart.PartTier.Rare)
 			{
@@ -682,11 +682,11 @@ public class WorkshopMenu : MonoBehaviour
 			}
 			PlayerProgressBar.Instance.DelayUpdate();
 			int exp = Singleton<PlayerProgress>.Instance.AddExperience(experienceType);
-			this.ShowReward(basePart, exp);
+			ShowReward(basePart, exp);
 			string key = "CraftCount" + basePart.m_partTier.ToString();
 			int @int = GameProgress.GetInt(key, 0, GameProgress.Location.Local, null);
 			GameProgress.SetInt(key, @int + 1, GameProgress.Location.Local);
-			this.partsCraftedWhileInScreen++;
+			partsCraftedWhileInScreen++;
 			EventManager.Send(new CraftingMachineEvent(WorkshopMenu.CraftingMachineAction.CraftPart, 0));
 		}
 		else if (basePart)
@@ -696,17 +696,17 @@ public class WorkshopMenu : MonoBehaviour
 
 	private void ShowReward(BasePart part, int exp)
 	{
-		if (this.rewardGameObject != null)
+		if (rewardGameObject != null)
 		{
-			UnityEngine.Object.Destroy(this.rewardGameObject);
+			UnityEngine.Object.Destroy(rewardGameObject);
 		}
-		this.rewardGameObject = UnityEngine.Object.Instantiate<GameObject>(this.lootRewardBackgrounds[(int)part.m_partTier]);
-		this.rewardGameObject.transform.parent = this.rewardSpawnRoot.transform;
-		this.rewardGameObject.transform.localPosition = Vector3.zero;
-		this.rewardGameObject.transform.localScale = Vector3.one * 2f;
-		this.rewardGameObject.transform.localRotation = Quaternion.identity;
+		rewardGameObject = UnityEngine.Object.Instantiate<GameObject>(lootRewardBackgrounds[(int)part.m_partTier]);
+		rewardGameObject.transform.parent = rewardSpawnRoot.transform;
+		rewardGameObject.transform.localPosition = Vector3.zero;
+		rewardGameObject.transform.localScale = Vector3.one * 2f;
+		rewardGameObject.transform.localRotation = Quaternion.identity;
 		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(part.m_constructionIconSprite.gameObject);
-		LootRewardElement component = this.rewardGameObject.GetComponent<LootRewardElement>();
+		LootRewardElement component = rewardGameObject.GetComponent<LootRewardElement>();
 		if (component)
 		{
 			gameObject.transform.parent = component.IconRoot;
@@ -714,7 +714,7 @@ public class WorkshopMenu : MonoBehaviour
 		gameObject.transform.localPosition = -Vector3.forward * 0.5f;
 		gameObject.transform.localScale = Vector3.one * 1.5f;
 		gameObject.transform.localEulerAngles = Vector3.forward * 270f;
-		base.StartCoroutine(this.WaitForReward(this.rewardGameObject, exp));
+		base.StartCoroutine(WaitForReward(rewardGameObject, exp));
 	}
 
 	private IEnumerator WaitForReward(GameObject reward, int exp)
@@ -744,9 +744,9 @@ public class WorkshopMenu : MonoBehaviour
 			waitTime -= Time.deltaTime;
 			yield return null;
 		}
-		if (this.IsAlienMachine)
+		if (IsAlienMachine)
 		{
-			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(this.gameData.commonAudioCollection.alienMachineReveal);
+			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(gameData.commonAudioCollection.alienMachineReveal);
 		}
 		foreach (MeshRenderer meshRenderer2 in mrs)
 		{
@@ -771,81 +771,81 @@ public class WorkshopMenu : MonoBehaviour
 				}
 			});
 		}
-		if (this.collectRewardButton != null)
+		if (collectRewardButton != null)
 		{
-			this.collectRewardButton.SetActive(true);
+			collectRewardButton.SetActive(true);
 		}
-		EventManager.Connect(new EventManager.OnEvent<LevelUpEvent>(this.OnPlayerLevelUp));
+		EventManager.Connect(new EventManager.OnEvent<LevelUpEvent>(OnPlayerLevelUp));
 		yield break;
 	}
 
 	private void OnPlayerLevelUp(LevelUpEvent data)
 	{
-		this.CollectReward(false);
+		CollectReward(false);
 	}
 
 	public void CollectReward(bool hideProgressBar = true)
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<LevelUpEvent>(this.OnPlayerLevelUp));
-		if (this.collectRewardButton != null)
+		EventManager.Disconnect(new EventManager.OnEvent<LevelUpEvent>(OnPlayerLevelUp));
+		if (collectRewardButton != null)
 		{
-			this.collectRewardButton.SetActive(false);
+			collectRewardButton.SetActive(false);
 		}
-		if (this.rewardGameObject != null)
+		if (rewardGameObject != null)
 		{
-			UnityEngine.Object.Destroy(this.rewardGameObject);
+			UnityEngine.Object.Destroy(rewardGameObject);
 		}
-		this.machineIsLocked = false;
+		machineIsLocked = false;
 		BackgroundMask.Show(false, this, "Popup", null, Vector3.back, true);
 		if (hideProgressBar)
 		{
 			ResourceBar.Instance.ShowItem(ResourceBar.Item.PlayerProgress, false, true);
 		}
 		ResourceBar.Instance.ShowItem(ResourceBar.Item.SnoutCoin, true, true);
-		this.SetMachineAnimation(this.hideRewardAnimationName, false, false, true);
-		this.partListingButton.UpdateNewTagState();
-		if (!this.IsAlienMachine)
+		SetMachineAnimation(hideRewardAnimationName, false, false, true);
+		partListingButton.UpdateNewTagState();
+		if (!IsAlienMachine)
 		{
-			this.customizationsFullCheck.Check();
+			customizationsFullCheck.Check();
 		}
 		else
 		{
-			this.UpdateAlienPartSilhouette();
+			UpdateAlienPartSilhouette();
 		}
-		this.alienConverter.Check();
+		alienConverter.Check();
 	}
 
 	private void SetMachineAnimation(string newAnimation, bool loop = false, bool queue = false, bool releaseAfterEnd = true)
 	{
-		if (this.machineAnimation != null)
+		if (machineAnimation != null)
 		{
 			if (queue)
 			{
-				this.machineAnimation.state.AddAnimation(0, newAnimation, loop, 0f);
+				machineAnimation.state.AddAnimation(0, newAnimation, loop, 0f);
 			}
 			else
 			{
-				this.machineIsLocked = true;
-				this.waitingAnimationToEnd = ((!releaseAfterEnd) ? string.Empty : newAnimation);
-				this.machineAnimation.state.SetAnimation(0, newAnimation, loop);
+				machineIsLocked = true;
+				waitingAnimationToEnd = ((!releaseAfterEnd) ? string.Empty : newAnimation);
+				machineAnimation.state.SetAnimation(0, newAnimation, loop);
 			}
 		}
 	}
 
 	private void OnMachineAnimationStart(Spine.AnimationState state, int trackIndex)
 	{
-		if (this.idleAnimationNames != null && this.idleAnimationNames.Length > 3)
+		if (idleAnimationNames != null && idleAnimationNames.Length > 3)
 		{
-			bool flag = this.idleAnimationNames[3].Equals(state.ToString());
-			if (this.machineSmokePuffEffect != null)
+			bool flag = idleAnimationNames[3].Equals(state.ToString());
+			if (machineSmokePuffEffect != null)
 			{
 				if (flag)
 				{
-					this.machineSmokePuffEffect.Play();
+					machineSmokePuffEffect.Play();
 				}
 				else
 				{
-					this.machineSmokePuffEffect.Stop();
+					machineSmokePuffEffect.Stop();
 				}
 			}
 		}
@@ -853,11 +853,11 @@ public class WorkshopMenu : MonoBehaviour
 
 	private void OnMachineAnimationEnd(Spine.AnimationState state, int trackIndex)
 	{
-		if (this.waitingAnimationToEnd.Equals(state.ToString()))
+		if (waitingAnimationToEnd.Equals(state.ToString()))
 		{
-			this.machineIsLocked = false;
+			machineIsLocked = false;
 		}
-		if (this.introAnimationName.Equals(state.ToString()))
+		if (introAnimationName.Equals(state.ToString()))
 		{
 			EventManager.Send(new CraftingMachineEvent(WorkshopMenu.CraftingMachineAction.Idle, 0));
 		}
@@ -865,16 +865,16 @@ public class WorkshopMenu : MonoBehaviour
 
 	private void SetMachineIdleSound(int index)
 	{
-		int num = Mathf.Clamp(index, 0, this.gameData.commonAudioCollection.machineIdles.Length - 1);
-		if (this.machineIdleLoop == null)
+		int num = Mathf.Clamp(index, 0, gameData.commonAudioCollection.machineIdles.Length - 1);
+		if (machineIdleLoop == null)
 		{
-			this.machineIdleLoop = Singleton<AudioManager>.Instance.SpawnLoopingEffect(this.gameData.commonAudioCollection.machineIdles[num], base.transform);
+			machineIdleLoop = Singleton<AudioManager>.Instance.SpawnLoopingEffect(gameData.commonAudioCollection.machineIdles[num], base.transform);
 		}
 		else
 		{
-			AudioSource component = this.machineIdleLoop.GetComponent<AudioSource>();
+			AudioSource component = machineIdleLoop.GetComponent<AudioSource>();
 			Singleton<AudioManager>.Instance.StopLoopingEffect(component);
-			this.machineIdleLoop = Singleton<AudioManager>.Instance.SpawnLoopingEffect(this.gameData.commonAudioCollection.machineIdles[num], base.transform);
+			machineIdleLoop = Singleton<AudioManager>.Instance.SpawnLoopingEffect(gameData.commonAudioCollection.machineIdles[num], base.transform);
 		}
 	}
 
@@ -895,32 +895,32 @@ public class WorkshopMenu : MonoBehaviour
 							{
 								if (name == "Item_Drop")
 								{
-									Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(this.gameData.commonAudioCollection.partCraftedJingle);
+									Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(gameData.commonAudioCollection.partCraftedJingle);
 								}
 							}
-							else if (this.IsAlienMachine)
+							else if (IsAlienMachine)
 							{
-								Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(this.gameData.commonAudioCollection.craftingSlime);
+								Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(gameData.commonAudioCollection.craftingSlime);
 							}
 						}
 						else
 						{
-							Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(this.gameData.commonAudioCollection.lightBulb);
+							Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(gameData.commonAudioCollection.lightBulb);
 						}
 					}
 					else
 					{
-						Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(this.gameData.commonAudioCollection.ejectScrapButton);
+						Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(gameData.commonAudioCollection.ejectScrapButton);
 					}
 				}
-				else if (this.machineCraftEmptyEffect)
+				else if (machineCraftEmptyEffect)
 				{
-					this.machineCraftEmptyEffect.Play();
+					machineCraftEmptyEffect.Play();
 				}
 			}
-			else if (this.machineDropEffect)
+			else if (machineDropEffect)
 			{
-				this.machineDropEffect.Play();
+				machineDropEffect.Play();
 			}
 		}
 	}
@@ -928,16 +928,16 @@ public class WorkshopMenu : MonoBehaviour
 	private void UpdateLiquidTank(float currentScrap, float requiredScrap, bool quick = false)
 	{
 		float num = currentScrap / requiredScrap;
-		float y = this.maxFill * num;
-		Vector3 localPosition = this.liquidFillOverride.localPosition;
+		float y = maxFill * num;
+		Vector3 localPosition = liquidFillOverride.localPosition;
 		localPosition.y = y;
 		if (quick)
 		{
-			this.liquidFillOverride.localPosition = localPosition;
+			liquidFillOverride.localPosition = localPosition;
 		}
 		else
 		{
-			base.StartCoroutine(CoroutineRunner.MoveObject(this.liquidFillOverride, localPosition, 1f, true));
+			base.StartCoroutine(CoroutineRunner.MoveObject(liquidFillOverride, localPosition, 1f, true));
 		}
 	}
 
@@ -949,21 +949,21 @@ public class WorkshopMenu : MonoBehaviour
 		}
 		if (!AlienCustomizationManager.HasCraftableItems)
 		{
-			this.nextAlienPartIcon.ClearSprite();
-			this.checkMark.SetActive(true);
+			nextAlienPartIcon.ClearSprite();
+			checkMark.SetActive(true);
 			return;
 		}
-		this.checkMark.SetActive(false);
+		checkMark.SetActive(false);
 		BasePart basePart;
 		if (AlienCustomizationManager.GetNextUnlockable(out basePart))
 		{
 			string id = basePart.m_constructionIconSprite.Id;
 			SpriteData spriteData = Singleton<RuntimeSpriteDatabase>.Instance.Find(id);
-			this.nextAlienPartIcon.SetSprite(basePart.m_constructionIconSprite.gameObject);
+			nextAlienPartIcon.SetSprite(basePart.m_constructionIconSprite.gameObject);
 		}
 		else
 		{
-			this.nextAlienPartIcon.ClearSprite();
+			nextAlienPartIcon.ClearSprite();
 		}
 	}
 

@@ -10,7 +10,7 @@ public class AnimationHandler : MonoBehaviour
 
 	private AnimationState FindAnimation(string name)
 	{
-		foreach (AnimationState animationState in this.m_states)
+		foreach (AnimationState animationState in m_states)
 		{
 			if (animationState.name == name)
 			{
@@ -22,14 +22,14 @@ public class AnimationHandler : MonoBehaviour
 
 	public void Play(string name)
 	{
-		if (this.m_spriteAnimation)
+		if (m_spriteAnimation)
 		{
-			this.m_spriteAnimation.onPlay = new SpriteAnimation.OnPlay(this.OnPlay);
-			this.m_spriteAnimation.Play(name);
+			m_spriteAnimation.onPlay = new SpriteAnimation.OnPlay(OnPlay);
+			m_spriteAnimation.Play(name);
 		}
 		else
 		{
-			this.OnPlay(name);
+			OnPlay(name);
 		}
 	}
 
@@ -44,19 +44,19 @@ public class AnimationHandler : MonoBehaviour
 
 	private void OnPlay(string name)
 	{
-		AnimationState animationState = this.FindAnimation(name);
-		if (this.m_spriteAnimation)
+		AnimationState animationState = FindAnimation(name);
+		if (m_spriteAnimation)
 		{
-			SpriteAnimation spriteAnimation = this.m_spriteAnimation;
-			spriteAnimation.onPlay = (SpriteAnimation.OnPlay)Delegate.Remove(spriteAnimation.onPlay, new SpriteAnimation.OnPlay(this.OnPlay));
+			SpriteAnimation spriteAnimation = m_spriteAnimation;
+			spriteAnimation.onPlay = (SpriteAnimation.OnPlay)Delegate.Remove(spriteAnimation.onPlay, new SpriteAnimation.OnPlay(OnPlay));
 		}
-		if (this.m_currentState != null)
+		if (m_currentState != null)
 		{
-			foreach (ParticleSystem particleSystem in this.m_currentState.particleSystems)
+			foreach (ParticleSystem particleSystem in m_currentState.particleSystems)
 			{
 				particleSystem.Stop();
 			}
-			foreach (AnimationInfo animationInfo in this.m_currentState.animations)
+			foreach (AnimationInfo animationInfo in m_currentState.animations)
 			{
 				bool flag = true;
 				foreach (AnimationInfo animationInfo2 in animationState.animations)
@@ -95,7 +95,7 @@ public class AnimationHandler : MonoBehaviour
 				animationInfo3.animation.CrossFade(animationInfo3.name, animationInfo3.crossFadeTime);
 			}
 		}
-		this.m_currentState = animationState;
+		m_currentState = animationState;
 	}
 
 	[SerializeField]

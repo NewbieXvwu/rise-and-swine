@@ -7,19 +7,19 @@ public class Hook : MonoBehaviour
 	{
 		get
 		{
-			return this.activeInHierarchy;
+			return activeInHierarchy;
 		}
 	}
 
 	public void Awake()
 	{
-		this.m_rigidbody = base.GetComponent<Rigidbody>();
-		this.attachType = Hook.AttachType.None;
+		m_rigidbody = base.GetComponent<Rigidbody>();
+		attachType = Hook.AttachType.None;
 	}
 
 	private void FixedUpdate()
 	{
-		float num = this.m_rigidbody.linearVelocity.magnitude * Time.fixedDeltaTime;
+		float num = m_rigidbody.linearVelocity.magnitude * Time.fixedDeltaTime;
 		if (num > 0.1f)
 		{
 			Ray ray = new Ray(base.transform.position, base.transform.right);
@@ -28,13 +28,13 @@ public class Hook : MonoBehaviour
 			if (GamePhysics.Raycast(ray, out raycastHit, num, ~layerMask.value) && (raycastHit.collider.tag == "Dynamic" || raycastHit.collider.tag == "Contraption"))
 			{
 				base.transform.parent = null;
-				this.attachType = Hook.AttachType.Dynamic;
-				this.m_rigidbody.linearVelocity = Vector3.zero;
-				this.m_rigidbody.angularVelocity = Vector3.zero;
+				attachType = Hook.AttachType.Dynamic;
+				m_rigidbody.linearVelocity = Vector3.zero;
+				m_rigidbody.angularVelocity = Vector3.zero;
 				base.transform.position = raycastHit.point;
 				if (raycastHit.rigidbody != null)
 				{
-					this.AttachToRigidbody(raycastHit.rigidbody);
+					AttachToRigidbody(raycastHit.rigidbody);
 				}
 			}
 		}
@@ -42,14 +42,14 @@ public class Hook : MonoBehaviour
 
 	private void AttachToRigidbody(Rigidbody rb)
 	{
-		if (this.m_dynamicJoint != null)
+		if (m_dynamicJoint != null)
 		{
-			UnityEngine.Object.Destroy(this.m_dynamicJoint);
+			UnityEngine.Object.Destroy(m_dynamicJoint);
 		}
-		this.m_dynamicJoint = rb.gameObject.AddJoint<FixedJoint>();
-		this.m_dynamicJoint.connectedBody = this.m_rigidbody;
-		this.m_dynamicJoint.breakForce = this.GetJointConnectionStrength(this.m_dynamicAttachJointStrength);
-		this.m_dynamicJoint.enablePreprocessing = false;
+		m_dynamicJoint = rb.gameObject.AddJoint<FixedJoint>();
+		m_dynamicJoint.connectedBody = m_rigidbody;
+		m_dynamicJoint.breakForce = GetJointConnectionStrength(m_dynamicAttachJointStrength);
+		m_dynamicJoint.enablePreprocessing = false;
 	}
 
 	public float GetJointConnectionStrength(BasePart.JointConnectionStrength strength)
@@ -77,21 +77,21 @@ public class Hook : MonoBehaviour
 		{
 			return;
 		}
-		if (coll != null && this.attachType == Hook.AttachType.None && this.m_stickingAllowed)
+		if (coll != null && attachType == Hook.AttachType.None && m_stickingAllowed)
 		{
 			base.transform.parent = null;
 			if (coll.rigidbody != null)
 			{
-				this.AttachToRigidbody(coll.rigidbody);
-				this.attachType = Hook.AttachType.Dynamic;
+				AttachToRigidbody(coll.rigidbody);
+				attachType = Hook.AttachType.Dynamic;
 			}
 			else
 			{
-				this.m_rigidbody.constraints = RigidbodyConstraints.FreezeAll;
-				this.attachType = Hook.AttachType.Static;
+				m_rigidbody.constraints = RigidbodyConstraints.FreezeAll;
+				attachType = Hook.AttachType.Static;
 			}
-			this.m_rigidbody.linearVelocity = Vector3.zero;
-			this.m_rigidbody.angularVelocity = Vector3.zero;
+			m_rigidbody.linearVelocity = Vector3.zero;
+			m_rigidbody.angularVelocity = Vector3.zero;
 			if (coll.contactCount > 0)
 			{
 				base.transform.position = coll.GetContact(0).point;
@@ -105,8 +105,8 @@ public class Hook : MonoBehaviour
 
 	public void OnEnable()
 	{
-		this.attachType = Hook.AttachType.None;
-		this.allowSticking(true);
+		attachType = Hook.AttachType.None;
+		allowSticking(true);
 		if (base.transform.parent != null)
 		{
 			base.transform.position = base.transform.parent.position;
@@ -115,7 +115,7 @@ public class Hook : MonoBehaviour
 
 	public Hook.AttachType GetAttachType()
 	{
-		return this.attachType;
+		return attachType;
 	}
 
 	public void SetActive(bool active)
@@ -125,18 +125,18 @@ public class Hook : MonoBehaviour
 
 	public void Reset()
 	{
-		this.m_rigidbody.constraints = (RigidbodyConstraints)56;
-		if (this.m_dynamicJoint != null)
+		m_rigidbody.constraints = (RigidbodyConstraints)56;
+		if (m_dynamicJoint != null)
 		{
-			UnityEngine.Object.Destroy(this.m_dynamicJoint);
+			UnityEngine.Object.Destroy(m_dynamicJoint);
 		}
-		this.allowSticking(false);
-		this.attachType = Hook.AttachType.None;
+		allowSticking(false);
+		attachType = Hook.AttachType.None;
 	}
 
 	public void allowSticking(bool allow)
 	{
-		this.m_stickingAllowed = allow;
+		m_stickingAllowed = allow;
 		base.GetComponent<Collider>().isTrigger = !allow;
 	}
 

@@ -4,6 +4,6 @@ public class RealtimeSkeletonAnimation : SkeletonAnimation
 {
 	public override void Update()
 	{
-		this.Update(GameTime.RealTimeDelta);
+		Update(GameTime.RealTimeDelta);
 	}
 }

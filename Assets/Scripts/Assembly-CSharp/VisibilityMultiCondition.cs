@@ -8,15 +8,15 @@ public class VisibilityMultiCondition : MonoBehaviour
 		{
 			return;
 		}
-		this.lastStates = new bool[this.conditions.Length];
-		this.m_renderer = base.gameObject.GetComponent<Renderer>();
-		this.m_collider = base.gameObject.GetComponent<Collider>();
-		this.m_transform = base.gameObject.transform;
-		for (int i = 0; i < this.conditions.Length; i++)
+		lastStates = new bool[conditions.Length];
+		m_renderer = base.gameObject.GetComponent<Renderer>();
+		m_collider = base.gameObject.GetComponent<Collider>();
+		m_transform = base.gameObject.transform;
+		for (int i = 0; i < conditions.Length; i++)
 		{
-			Singleton<VisibilityConditionManager>.Instance.SubscribeToConditionChange(new VisibilityConditionManager.ConditionChange(this.OnConditionChange), this.conditions[i].condition);
+			Singleton<VisibilityConditionManager>.Instance.SubscribeToConditionChange(new VisibilityConditionManager.ConditionChange(OnConditionChange), conditions[i].condition);
 		}
-		this.UpdateState(true);
+		UpdateState(true);
 	}
 
 	private void OnDestroy()
@@ -25,46 +25,46 @@ public class VisibilityMultiCondition : MonoBehaviour
 		{
 			return;
 		}
-		for (int i = 0; i < this.conditions.Length; i++)
+		for (int i = 0; i < conditions.Length; i++)
 		{
-			Singleton<VisibilityConditionManager>.Instance.UnsubscribeToConditionChange(new VisibilityConditionManager.ConditionChange(this.OnConditionChange), this.conditions[i].condition);
+			Singleton<VisibilityConditionManager>.Instance.UnsubscribeToConditionChange(new VisibilityConditionManager.ConditionChange(OnConditionChange), conditions[i].condition);
 		}
 	}
 
 	private void UpdateState(bool force = false)
 	{
 		bool flag = true;
-		for (int i = 0; i < this.lastStates.Length; i++)
+		for (int i = 0; i < lastStates.Length; i++)
 		{
-			if (!this.lastStates[i])
+			if (!lastStates[i])
 			{
 				flag = false;
 				break;
 			}
 		}
-		if (flag != this.lastState || force)
+		if (flag != lastState || force)
 		{
-			this.lastState = flag;
-			this.SetEnabled(flag);
+			lastState = flag;
+			SetEnabled(flag);
 		}
 	}
 
 	private void OnConditionChange(VisibilityCondition.Condition condition, bool state)
 	{
 		int num;
-		if (this.GetConditionIndex(condition, out num))
+		if (GetConditionIndex(condition, out num))
 		{
-			this.lastStates[num] = ((!this.conditions[num].not) ? state : (!state));
-			this.UpdateState(false);
+			lastStates[num] = ((!conditions[num].not) ? state : (!state));
+			UpdateState(false);
 		}
 	}
 
 	private bool GetConditionIndex(VisibilityCondition.Condition condition, out int index)
 	{
 		index = 0;
-		for (int i = 0; i < this.conditions.Length; i++)
+		for (int i = 0; i < conditions.Length; i++)
 		{
-			if (this.conditions[i].condition == condition)
+			if (conditions[i].condition == condition)
 			{
 				index = i;
 				return true;
@@ -76,22 +76,22 @@ public class VisibilityMultiCondition : MonoBehaviour
 	private void SetEnabled(bool enabled)
 	{
 		bool flag = false;
-		if (this.m_renderer && this.m_renderer.enabled != enabled)
+		if (m_renderer && m_renderer.enabled != enabled)
 		{
 			flag = true;
-			this.m_renderer.enabled = enabled;
+			m_renderer.enabled = enabled;
 		}
-		if (this.m_collider && this.m_collider.enabled != enabled)
+		if (m_collider && m_collider.enabled != enabled)
 		{
 			flag = true;
-			this.m_collider.enabled = enabled;
+			m_collider.enabled = enabled;
 		}
-		if (flag || !this.m_renderer)
+		if (flag || !m_renderer)
 		{
-			int childCount = this.m_transform.childCount;
+			int childCount = m_transform.childCount;
 			for (int i = 0; i < childCount; i++)
 			{
-				Transform child = this.m_transform.GetChild(i);
+				Transform child = m_transform.GetChild(i);
 				Renderer component = child.GetComponent<Renderer>();
 				if (component && component.enabled != enabled)
 				{
@@ -99,7 +99,7 @@ public class VisibilityMultiCondition : MonoBehaviour
 				}
 			}
 		}
-		if (this.disableGameObject)
+		if (disableGameObject)
 		{
 			base.gameObject.SetActive(enabled);
 		}

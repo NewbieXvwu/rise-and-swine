@@ -10,7 +10,7 @@ public class LevelLoader : MonoBehaviour
 	{
 		get
 		{
-			return this.m_data.AssetBundle;
+			return m_data.AssetBundle;
 		}
 	}
 
@@ -23,58 +23,58 @@ public class LevelLoader : MonoBehaviour
 	{
 		get
 		{
-			return this.m_sceneName;
+			return m_sceneName;
 		}
 	}
 
 	public void SetSceneName(string sceneName)
 	{
-		this.m_sceneName = sceneName;
+		m_sceneName = sceneName;
 	}
 
 	public void SetSingletonSpawner(GameObject singletonSpawner)
 	{
-		this.m_singletonSpawner = singletonSpawner;
+		m_singletonSpawner = singletonSpawner;
 	}
 
 	public void AddPrefab(GameObject prefab)
 	{
-		this.m_prefabs.Add(prefab);
+		m_prefabs.Add(prefab);
 	}
 
 	public void ClearPrefabs()
 	{
-		this.m_prefabs.Clear();
+		m_prefabs.Clear();
 	}
 
 	public void SetReferences(List<UnityEngine.Object> references)
 	{
-		this.m_references = references;
+		m_references = references;
 	}
 
 	public Dictionary<GameObject, int> GetPrefabMapping()
 	{
 		Dictionary<GameObject, int> dictionary = new Dictionary<GameObject, int>();
-		for (int i = 0; i < this.m_prefabs.Count; i++)
+		for (int i = 0; i < m_prefabs.Count; i++)
 		{
-			dictionary[this.m_prefabs[i]] = i;
+			dictionary[m_prefabs[i]] = i;
 		}
 		return dictionary;
 	}
 
 	private void Awake()
 	{
-		if (this.m_singletonSpawner)
+		if (m_singletonSpawner)
 		{
-			UnityEngine.Object.Instantiate<GameObject>(this.m_singletonSpawner);
+			UnityEngine.Object.Instantiate<GameObject>(m_singletonSpawner);
 		}
 		RenderSettings.ambientLight = Color.white;
-		TextAsset textAsset = this.m_data.LoadValue<TextAsset>();
+		TextAsset textAsset = m_data.LoadValue<TextAsset>();
 		using (MemoryStream memoryStream = new MemoryStream(textAsset.bytes, false))
 		{
 			BinaryReader reader = new BinaryReader(memoryStream);
 			LevelLoader.m_isLoadingLevel = true;
-			this.ReadLevel(reader);
+			ReadLevel(reader);
 			LevelLoader.m_isLoadingLevel = false;
 		}
 		Resources.UnloadAsset(textAsset);
@@ -84,24 +84,24 @@ public class LevelLoader : MonoBehaviour
 	private void ReadLevel(BinaryReader reader)
 	{
 		int objectCount = reader.ReadInt32();
-		this.m_recordCount = 0;
+		m_recordCount = 0;
 		for (int i = 0; i < objectCount; i++)
 		{
-			this.ReadObject(null, reader);
+			ReadObject(null, reader);
 		}
 	}
 
 	private void ReadObject(GameObject parent, BinaryReader reader)
 	{
-		int record = this.m_recordCount++;
+		int record = m_recordCount++;
 		short childCount = reader.ReadInt16();
 		if (childCount == 0)
 		{
-			this.ReadPrefabInstance(record, parent, reader);
+			ReadPrefabInstance(record, parent, reader);
 		}
 		else
 		{
-			this.ReadParentObject(childCount, parent, reader);
+			ReadParentObject(childCount, parent, reader);
 		}
 	}
 
@@ -109,10 +109,10 @@ public class LevelLoader : MonoBehaviour
 	{
 		string name = reader.ReadString();
 		short index = reader.ReadInt16();
-		GameObject original = this.m_prefabs[(int)index];
-		Vector3 position = this.ReadVector3(reader);
-		Vector3 euler = this.ReadVector3(reader);
-		Vector3 localScale = this.ReadVector3(reader);
+		GameObject original = m_prefabs[(int)index];
+		Vector3 position = ReadVector3(reader);
+		Vector3 euler = ReadVector3(reader);
+		Vector3 localScale = ReadVector3(reader);
 		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(original);
 		gameObject.name = name;
 		if (parent != null)
@@ -122,13 +122,13 @@ public class LevelLoader : MonoBehaviour
 		gameObject.transform.position = position;
 		gameObject.transform.rotation = Quaternion.Euler(euler);
 		gameObject.transform.localScale = localScale;
-		this.ReadData(record, gameObject, reader);
+		ReadData(record, gameObject, reader);
 	}
 
 	private void ReadParentObject(short childCount, GameObject parent, BinaryReader reader)
 	{
 		string name = reader.ReadString();
-		Vector3 position = this.ReadVector3(reader);
+		Vector3 position = ReadVector3(reader);
 		GameObject gameObject = new GameObject();
 		gameObject.name = name;
 		if (parent != null)
@@ -138,7 +138,7 @@ public class LevelLoader : MonoBehaviour
 		gameObject.transform.position = position;
 		for (int i = 0; i < (int)childCount; i++)
 		{
-			this.ReadObject(gameObject, reader);
+			ReadObject(gameObject, reader);
 		}
 	}
 
@@ -175,12 +175,12 @@ public class LevelLoader : MonoBehaviour
 		LevelLoader.DataType dataType = (LevelLoader.DataType)reader.ReadByte();
 		if (dataType == LevelLoader.DataType.Terrain)
 		{
-			this.ReadTerrain(obj, reader);
+			ReadTerrain(obj, reader);
 			LevelLoader.MarkTemplate(record, obj);
 		}
 		else if (dataType == LevelLoader.DataType.PrefabOverrides)
 		{
-			this.ReadPrefabOverrides(record, obj, reader);
+			ReadPrefabOverrides(record, obj, reader);
 		}
 		else
 		{
@@ -209,7 +209,7 @@ public class LevelLoader : MonoBehaviour
 		{
 			using (StreamReader streamReader = new StreamReader(memoryStream, Encoding.UTF8))
 			{
-				ObjectDeserializer.ObjectReader reader2 = new ObjectDeserializer.ObjectReader(streamReader, this.m_references);
+				ObjectDeserializer.ObjectReader reader2 = new ObjectDeserializer.ObjectReader(streamReader, m_references);
 				ObjectDeserializer.ReadFile(obj, reader2);
 			}
 		}
@@ -246,15 +246,15 @@ public class LevelLoader : MonoBehaviour
 		terrain.FillTextureTileOffsetY = reader.ReadSingle();
 		GameObject fill = obj.transform.Find("_fill").gameObject;
 		MeshFilter filter = fill.GetComponent<MeshFilter>();
-		Mesh sharedMesh = this.ReadMesh(false, true, false, reader, terrain);
-		Color color = this.ReadColor(reader);
+		Mesh sharedMesh = ReadMesh(false, true, false, reader, terrain);
+		Color color = ReadColor(reader);
 		int index = reader.ReadInt32();
 		filter.sharedMesh = sharedMesh;
 		fill.GetComponent<Renderer>().sharedMaterial.color = color;
-		fill.GetComponent<Renderer>().sharedMaterial.mainTexture = (this.m_references[index] as Texture2D);
+		fill.GetComponent<Renderer>().sharedMaterial.mainTexture = (m_references[index] as Texture2D);
 		GameObject curve = obj.transform.Find("_curve").gameObject;
 		filter = curve.GetComponent<MeshFilter>();
-		sharedMesh = this.ReadMesh(false, false, true, reader, terrain);
+		sharedMesh = ReadMesh(false, false, true, reader, terrain);
 		filter.sharedMesh = sharedMesh;
 		int curveTextureCount = reader.ReadInt32();
 		for (int i = 0; i < curveTextureCount; i++)
@@ -264,8 +264,8 @@ public class LevelLoader : MonoBehaviour
 				terrain.CurveTextures.Add(new e2dCurveTexture(null));
 			}
 			int index2 = reader.ReadInt32();
-			terrain.CurveTextures[i].texture = (this.m_references[index2] as Texture);
-			terrain.CurveTextures[i].size = this.ReadVector2(reader);
+			terrain.CurveTextures[i].texture = (m_references[index2] as Texture);
+			terrain.CurveTextures[i].size = ReadVector2(reader);
 			terrain.CurveTextures[i].fixedAngle = reader.ReadBoolean();
 			terrain.CurveTextures[i].fadeThreshold = reader.ReadSingle();
 		}
@@ -291,7 +291,7 @@ public class LevelLoader : MonoBehaviour
 		{
 			filter = fill.GetComponent<MeshFilter>();
 			Mesh sharedMesh2 = filter.sharedMesh;
-			this.CreateCollider(obj, sharedMesh2.vertices);
+			CreateCollider(obj, sharedMesh2.vertices);
 		}
 		else if (obj.transform.Find(e2dConstants.COLLIDER_MESH_NAME))
 		{
@@ -308,7 +308,7 @@ public class LevelLoader : MonoBehaviour
 		{
 			for (int i = 0; i < vertices.Length; i++)
 			{
-				vertices[i] = this.ReadVector2(reader);
+				vertices[i] = ReadVector2(reader);
 			}
 			Vector2[] uv = new Vector2[vertices.Length];
 			float num2 = 1f / terrain.FillTextureTileWidth;
@@ -326,7 +326,7 @@ public class LevelLoader : MonoBehaviour
 			Color[] colors = new Color[vertices.Length];
 			for (int k = 0; k < vertices.Length; k++)
 			{
-				vertices[k] = this.ReadVector2(reader);
+				vertices[k] = ReadVector2(reader);
 				vertices[k].z = -0.01f;
 				colors[k].r = (float)((k + 1) % 2);
 			}
@@ -351,7 +351,7 @@ public class LevelLoader : MonoBehaviour
 			Vector2[] uv = new Vector2[uvCount];
 			for (int m = 0; m < uv.Length; m++)
 			{
-				uv[m] = this.ReadVector2(reader);
+				uv[m] = ReadVector2(reader);
 			}
 			mesh.uv = uv;
 		}
@@ -407,7 +407,7 @@ public class LevelLoader : MonoBehaviour
 
 	public override string ToString()
 	{
-		return this.SceneName;
+		return SceneName;
 	}
 
 	[SerializeField]

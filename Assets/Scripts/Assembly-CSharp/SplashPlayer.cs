@@ -5,12 +5,12 @@ public class SplashPlayer : MonoBehaviour
 {
 	private IEnumerator Start()
 	{
-		UnityEngine.Object.Instantiate<GameObject>(this.singletonSpawnerPrefab);
+		UnityEngine.Object.Instantiate<GameObject>(singletonSpawnerPrefab);
 		while (!SingletonSpawner.SpawnDone)
 		{
 			yield return null;
 		}
-		this.StartSplash();
+		StartSplash();
 		yield break;
 	}
 

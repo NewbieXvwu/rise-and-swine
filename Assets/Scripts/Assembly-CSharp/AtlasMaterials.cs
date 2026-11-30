@@ -34,7 +34,7 @@ public class AtlasMaterials : MonoBehaviour
 	{
 		get
 		{
-			return this.normalMaterials;
+			return normalMaterials;
 		}
 	}
 
@@ -42,7 +42,7 @@ public class AtlasMaterials : MonoBehaviour
 	{
 		get
 		{
-			return this.dimmedRenderQueueMaterials;
+			return dimmedRenderQueueMaterials;
 		}
 	}
 
@@ -50,7 +50,7 @@ public class AtlasMaterials : MonoBehaviour
 	{
 		get
 		{
-			return this.renderQueueMaterials;
+			return renderQueueMaterials;
 		}
 	}
 
@@ -58,7 +58,7 @@ public class AtlasMaterials : MonoBehaviour
 	{
 		get
 		{
-			return this.partQueueZMaterials;
+			return partQueueZMaterials;
 		}
 	}
 
@@ -66,7 +66,7 @@ public class AtlasMaterials : MonoBehaviour
 	{
 		get
 		{
-			return this.grayMaterials;
+			return grayMaterials;
 		}
 	}
 
@@ -74,7 +74,7 @@ public class AtlasMaterials : MonoBehaviour
 	{
 		get
 		{
-			return this.shineMaterials;
+			return shineMaterials;
 		}
 	}
 
@@ -82,7 +82,7 @@ public class AtlasMaterials : MonoBehaviour
 	{
 		get
 		{
-			return this.alphaMaterials;
+			return alphaMaterials;
 		}
 	}
 
@@ -93,9 +93,9 @@ public class AtlasMaterials : MonoBehaviour
 			return null;
 		}
 		int num = -1;
-		for (int i = this.normalMaterials.Count - 1; i >= 0; i--)
+		for (int i = normalMaterials.Count - 1; i >= 0; i--)
 		{
-			if (source.name.StartsWith(this.normalMaterials[i].name))
+			if (source.name.StartsWith(normalMaterials[i].name))
 			{
 				num = i;
 				break;
@@ -108,45 +108,45 @@ public class AtlasMaterials : MonoBehaviour
 		switch (materialType)
 		{
 			case AtlasMaterials.MaterialType.Normal:
-				if (num < this.normalMaterials.Count)
+				if (num < normalMaterials.Count)
 				{
-					return this.normalMaterials[num];
+					return normalMaterials[num];
 				}
 				break;
 			case AtlasMaterials.MaterialType.Dimmed:
-				if (num < this.dimmedRenderQueueMaterials.Count)
+				if (num < dimmedRenderQueueMaterials.Count)
 				{
-					return this.dimmedRenderQueueMaterials[num];
+					return dimmedRenderQueueMaterials[num];
 				}
 				break;
 			case AtlasMaterials.MaterialType.PartRender:
-				if (num < this.renderQueueMaterials.Count)
+				if (num < renderQueueMaterials.Count)
 				{
-					return this.renderQueueMaterials[num];
+					return renderQueueMaterials[num];
 				}
 				break;
 			case AtlasMaterials.MaterialType.PartZ:
-				if (num < this.partQueueZMaterials.Count)
+				if (num < partQueueZMaterials.Count)
 				{
-					return this.partQueueZMaterials[num];
+					return partQueueZMaterials[num];
 				}
 				break;
 			case AtlasMaterials.MaterialType.Gray:
-				if (num < this.grayMaterials.Count)
+				if (num < grayMaterials.Count)
 				{
-					return this.grayMaterials[num];
+					return grayMaterials[num];
 				}
 				break;
 			case AtlasMaterials.MaterialType.Shiny:
-				if (num < this.shineMaterials.Count)
+				if (num < shineMaterials.Count)
 				{
-					return this.shineMaterials[num];
+					return shineMaterials[num];
 				}
 				break;
 			case AtlasMaterials.MaterialType.Alpha:
-				if (num < this.alphaMaterials.Count)
+				if (num < alphaMaterials.Count)
 				{
-					return this.alphaMaterials[num];
+					return alphaMaterials[num];
 				}
 				break;
 		}
@@ -159,24 +159,24 @@ public class AtlasMaterials : MonoBehaviour
 		{
 			return null;
 		}
-		if (this.cachedMaterialInstances == null)
+		if (cachedMaterialInstances == null)
 		{
-			this.cachedMaterialInstances = new Dictionary<string, Material>();
+			cachedMaterialInstances = new Dictionary<string, Material>();
 		}
-		string materialKey = this.GetMaterialKey(source, materialType);
+		string materialKey = GetMaterialKey(source, materialType);
 		Material material;
-		if (this.cachedMaterialInstances.TryGetValue(materialKey, out material))
+		if (cachedMaterialInstances.TryGetValue(materialKey, out material))
 		{
 			return material;
 		}
-		Material material2 = this.GetMaterial(source, materialType);
+		Material material2 = GetMaterial(source, materialType);
 		if (material2 == null)
 		{
 			return null;
 		}
 		material = new Material(material2);
-		this.cachedMaterialInstances.Add(materialKey, material);
-		this.AddMaterialInstance(material);
+		cachedMaterialInstances.Add(materialKey, material);
+		AddMaterialInstance(material);
 		return material;
 	}
 
@@ -201,15 +201,15 @@ public class AtlasMaterials : MonoBehaviour
 		{
 			return;
 		}
-		if (this.materialInstances == null)
+		if (materialInstances == null)
 		{
-			this.materialInstances = new Dictionary<int, List<Material>>();
+			materialInstances = new Dictionary<int, List<Material>>();
 		}
-		int indexForMaterial = this.GetIndexForMaterial(materialInstance);
-		if (indexForMaterial >= 0 && indexForMaterial < this.atlasMaterialReferencePaths.Count)
+		int indexForMaterial = GetIndexForMaterial(materialInstance);
+		if (indexForMaterial >= 0 && indexForMaterial < atlasMaterialReferencePaths.Count)
 		{
 			List<Material> list;
-			if (this.materialInstances.TryGetValue(indexForMaterial, out list))
+			if (materialInstances.TryGetValue(indexForMaterial, out list))
 			{
 				list.Add(materialInstance);
 			}
@@ -217,7 +217,7 @@ public class AtlasMaterials : MonoBehaviour
 			{
 				list = new List<Material>();
 				list.Add(materialInstance);
-				this.materialInstances.Add(indexForMaterial, list);
+				materialInstances.Add(indexForMaterial, list);
 			}
 		}
 	}
@@ -228,13 +228,13 @@ public class AtlasMaterials : MonoBehaviour
 		{
 			return;
 		}
-		if (this.materialInstances == null)
+		if (materialInstances == null)
 		{
-			this.materialInstances = new Dictionary<int, List<Material>>();
+			materialInstances = new Dictionary<int, List<Material>>();
 		}
-		int indexForMaterial = this.GetIndexForMaterial(materialInstance);
+		int indexForMaterial = GetIndexForMaterial(materialInstance);
 		List<Material> list;
-		if (indexForMaterial >= 0 && indexForMaterial < this.atlasMaterialReferencePaths.Count && this.materialInstances.TryGetValue(indexForMaterial, out list))
+		if (indexForMaterial >= 0 && indexForMaterial < atlasMaterialReferencePaths.Count && materialInstances.TryGetValue(indexForMaterial, out list))
 		{
 			list.Remove(materialInstance);
 		}
@@ -244,9 +244,9 @@ public class AtlasMaterials : MonoBehaviour
 	{
 		if (source != null)
 		{
-			for (int i = this.normalMaterials.Count - 1; i >= 0; i--)
+			for (int i = normalMaterials.Count - 1; i >= 0; i--)
 			{
-				if (source.mainTexture.name.StartsWith(this.normalMaterials[i].name))
+				if (source.mainTexture.name.StartsWith(normalMaterials[i].name))
 				{
 					return i;
 				}
@@ -264,16 +264,16 @@ public class AtlasMaterials : MonoBehaviour
 		{
 			return;
 		}
-		this.ReleaseTextureMemory(paused);
+		ReleaseTextureMemory(paused);
 	}
 
 	private void ReleaseTextureMemory(bool release)
 	{
-		this.SetEmptyAtlases(release);
-		if (this.loadingScreen != null && WPFMonoBehaviour.hudCamera != null)
+		SetEmptyAtlases(release);
+		if (loadingScreen != null && WPFMonoBehaviour.hudCamera != null)
 		{
-			this.loadingScreen.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward;
-			this.loadingScreen.SetActive(release);
+			loadingScreen.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward;
+			loadingScreen.SetActive(release);
 		}
 		Resources.UnloadUnusedAssets();
 		GC.Collect();
@@ -281,49 +281,49 @@ public class AtlasMaterials : MonoBehaviour
 
 	private void SetEmptyAtlases(bool setEmpty)
 	{
-		for (int i = 0; i < this.atlasMaterialReferencePaths.Count; i++)
+		for (int i = 0; i < atlasMaterialReferencePaths.Count; i++)
 		{
-			Texture mainTexture = this.emptyTexture;
-			if (!setEmpty && this.atlasMaterialReferencePaths[i] != null)
+			Texture mainTexture = emptyTexture;
+			if (!setEmpty && atlasMaterialReferencePaths[i] != null)
 			{
-				Material material = Resources.Load<Material>(this.atlasMaterialReferencePaths[i]);
+				Material material = Resources.Load<Material>(atlasMaterialReferencePaths[i]);
 				if (material != null)
 				{
 					mainTexture = material.mainTexture;
 				}
 			}
-			if (i < this.normalMaterials.Count)
+			if (i < normalMaterials.Count)
 			{
-				this.normalMaterials[i].mainTexture = mainTexture;
+				normalMaterials[i].mainTexture = mainTexture;
 			}
-			if (i < this.dimmedRenderQueueMaterials.Count)
+			if (i < dimmedRenderQueueMaterials.Count)
 			{
-				this.dimmedRenderQueueMaterials[i].mainTexture = mainTexture;
+				dimmedRenderQueueMaterials[i].mainTexture = mainTexture;
 			}
-			if (i < this.renderQueueMaterials.Count)
+			if (i < renderQueueMaterials.Count)
 			{
-				this.renderQueueMaterials[i].mainTexture = mainTexture;
+				renderQueueMaterials[i].mainTexture = mainTexture;
 			}
-			if (i < this.partQueueZMaterials.Count)
+			if (i < partQueueZMaterials.Count)
 			{
-				this.partQueueZMaterials[i].mainTexture = mainTexture;
+				partQueueZMaterials[i].mainTexture = mainTexture;
 			}
-			if (i < this.grayMaterials.Count)
+			if (i < grayMaterials.Count)
 			{
-				this.grayMaterials[i].mainTexture = mainTexture;
+				grayMaterials[i].mainTexture = mainTexture;
 			}
-			if (i < this.shineMaterials.Count)
+			if (i < shineMaterials.Count)
 			{
-				this.shineMaterials[i].mainTexture = mainTexture;
+				shineMaterials[i].mainTexture = mainTexture;
 			}
-			if (i < this.alphaMaterials.Count)
+			if (i < alphaMaterials.Count)
 			{
-				this.alphaMaterials[i].mainTexture = mainTexture;
+				alphaMaterials[i].mainTexture = mainTexture;
 			}
-			if (this.materialInstances != null)
+			if (materialInstances != null)
 			{
 				List<Material> list;
-				if (this.materialInstances.TryGetValue(i, out list) && list != null)
+				if (materialInstances.TryGetValue(i, out list) && list != null)
 				{
 					for (int j = 0; j < list.Count; j++)
 					{

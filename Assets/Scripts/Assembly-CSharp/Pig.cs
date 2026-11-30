@@ -8,11 +8,11 @@ public class Pig : BasePart
 	{
 		get
 		{
-			return this.m_checkCameraLimits;
+			return m_checkCameraLimits;
 		}
 		set
 		{
-			this.m_checkCameraLimits = value;
+			m_checkCameraLimits = value;
 		}
 	}
 
@@ -20,7 +20,7 @@ public class Pig : BasePart
 	{
 		get
 		{
-			return this.m_rolledDistance;
+			return m_rolledDistance;
 		}
 	}
 
@@ -28,7 +28,7 @@ public class Pig : BasePart
 	{
 		get
 		{
-			return this.m_traveledDistance;
+			return m_traveledDistance;
 		}
 	}
 
@@ -45,7 +45,7 @@ public class Pig : BasePart
 	public override void OnDetach()
 	{
 		base.rigidbody.collisionDetectionMode = CollisionDetectionMode.Continuous;
-		this.m_detached = true;
+		m_detached = true;
 		base.OnDetach();
 	}
 
@@ -58,41 +58,41 @@ public class Pig : BasePart
 	public override void Awake()
 	{
 		base.Awake();
-		this.m_visualizationPart = base.transform.Find("PigVisualization").transform;
-		this.m_faceRotation = this.m_visualizationPart.Find("Face").GetComponent<FaceRotation>();
-		this.m_faceAnimation = base.GetComponentInChildren<SpriteAnimation>();
-		this.m_pupilMover = this.m_visualizationPart.transform.Find("Face").Find("PupilMover");
-		this.m_lookDirectionChangeTime = Time.time + UnityEngine.Random.Range(2f, 4f);
-		this.m_lookAtDraggedPartDistance = UnityEngine.Random.Range(0f, 10f);
-		this.m_stopTestTimer = 0f;
-		this.m_replayPulseDone = false;
-		this.m_chorusFilter = base.GetComponent<AudioChorusFilter>();
-		this.m_distortionFilter = base.GetComponent<AudioDistortionFilter>();
-		this.m_echoFilter = base.GetComponent<AudioEchoFilter>();
-		this.m_hpFilter = base.GetComponent<AudioHighPassFilter>();
-		this.m_lpFilter = base.GetComponent<AudioLowPassFilter>();
-		this.m_reverbFilter = base.GetComponent<AudioReverbFilter>();
+		m_visualizationPart = base.transform.Find("PigVisualization").transform;
+		m_faceRotation = m_visualizationPart.Find("Face").GetComponent<FaceRotation>();
+		m_faceAnimation = base.GetComponentInChildren<SpriteAnimation>();
+		m_pupilMover = m_visualizationPart.transform.Find("Face").Find("PupilMover");
+		m_lookDirectionChangeTime = Time.time + UnityEngine.Random.Range(2f, 4f);
+		m_lookAtDraggedPartDistance = UnityEngine.Random.Range(0f, 10f);
+		m_stopTestTimer = 0f;
+		m_replayPulseDone = false;
+		m_chorusFilter = base.GetComponent<AudioChorusFilter>();
+		m_distortionFilter = base.GetComponent<AudioDistortionFilter>();
+		m_echoFilter = base.GetComponent<AudioEchoFilter>();
+		m_hpFilter = base.GetComponent<AudioHighPassFilter>();
+		m_lpFilter = base.GetComponent<AudioLowPassFilter>();
+		m_reverbFilter = base.GetComponent<AudioReverbFilter>();
 	}
 
 	private void OnEnable()
 	{
-		EventManager.Connect<DraggingPartEvent>(new EventManager.OnEvent<DraggingPartEvent>(this.ReceiveDraggingPartEvent));
-		EventManager.Connect<DragStartedEvent>(new EventManager.OnEvent<DragStartedEvent>(this.ReceiveDragStartedEvent));
-		EventManager.Connect<PartPlacedEvent>(new EventManager.OnEvent<PartPlacedEvent>(this.ReceivePartPlacedEvent));
-		EventManager.Connect<PartRemovedEvent>(new EventManager.OnEvent<PartRemovedEvent>(this.ReceivePartRemovedEvent));
-		EventManager.Connect<ObjectiveAchieved>(new EventManager.OnEvent<ObjectiveAchieved>(this.ReceiveObjectiveAchieved));
-		EventManager.Connect<UserInputEvent>(new EventManager.OnEvent<UserInputEvent>(this.ReceiveUserInputEvent));
-		this.m_randomBehaviorActive = false;
+		EventManager.Connect<DraggingPartEvent>(new EventManager.OnEvent<DraggingPartEvent>(ReceiveDraggingPartEvent));
+		EventManager.Connect<DragStartedEvent>(new EventManager.OnEvent<DragStartedEvent>(ReceiveDragStartedEvent));
+		EventManager.Connect<PartPlacedEvent>(new EventManager.OnEvent<PartPlacedEvent>(ReceivePartPlacedEvent));
+		EventManager.Connect<PartRemovedEvent>(new EventManager.OnEvent<PartRemovedEvent>(ReceivePartRemovedEvent));
+		EventManager.Connect<ObjectiveAchieved>(new EventManager.OnEvent<ObjectiveAchieved>(ReceiveObjectiveAchieved));
+		EventManager.Connect<UserInputEvent>(new EventManager.OnEvent<UserInputEvent>(ReceiveUserInputEvent));
+		m_randomBehaviorActive = false;
 	}
 
 	private void OnDisable()
 	{
-		EventManager.Disconnect<DraggingPartEvent>(new EventManager.OnEvent<DraggingPartEvent>(this.ReceiveDraggingPartEvent));
-		EventManager.Disconnect<DragStartedEvent>(new EventManager.OnEvent<DragStartedEvent>(this.ReceiveDragStartedEvent));
-		EventManager.Disconnect<PartPlacedEvent>(new EventManager.OnEvent<PartPlacedEvent>(this.ReceivePartPlacedEvent));
-		EventManager.Disconnect<PartRemovedEvent>(new EventManager.OnEvent<PartRemovedEvent>(this.ReceivePartRemovedEvent));
-		EventManager.Disconnect<ObjectiveAchieved>(new EventManager.OnEvent<ObjectiveAchieved>(this.ReceiveObjectiveAchieved));
-		EventManager.Disconnect<UserInputEvent>(new EventManager.OnEvent<UserInputEvent>(this.ReceiveUserInputEvent));
+		EventManager.Disconnect<DraggingPartEvent>(new EventManager.OnEvent<DraggingPartEvent>(ReceiveDraggingPartEvent));
+		EventManager.Disconnect<DragStartedEvent>(new EventManager.OnEvent<DragStartedEvent>(ReceiveDragStartedEvent));
+		EventManager.Disconnect<PartPlacedEvent>(new EventManager.OnEvent<PartPlacedEvent>(ReceivePartPlacedEvent));
+		EventManager.Disconnect<PartRemovedEvent>(new EventManager.OnEvent<PartRemovedEvent>(ReceivePartRemovedEvent));
+		EventManager.Disconnect<ObjectiveAchieved>(new EventManager.OnEvent<ObjectiveAchieved>(ReceiveObjectiveAchieved));
+		EventManager.Disconnect<UserInputEvent>(new EventManager.OnEvent<UserInputEvent>(ReceiveUserInputEvent));
 	}
 
 	public override void EnsureRigidbody()
@@ -102,7 +102,7 @@ public class Pig : BasePart
 			base.rigidbody = base.gameObject.AddComponent<Rigidbody>();
 		}
 		base.rigidbody.constraints = (RigidbodyConstraints)56;
-		base.rigidbody.mass = this.m_mass;
+		base.rigidbody.mass = m_mass;
 		base.rigidbody.linearDamping = 0.2f;
 		base.rigidbody.angularDamping = 0.05f;
 		base.rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
@@ -149,108 +149,108 @@ public class Pig : BasePart
 
 	private void Start()
 	{
-		this.m_traveledDistance = GameProgress.GetFloat("traveledDistance", 0f, GameProgress.Location.Local, null);
-		this.m_rolledDistance = GameProgress.GetFloat("rolledDistance", 0f, GameProgress.Location.Local, null);
+		m_traveledDistance = GameProgress.GetFloat("traveledDistance", 0f, GameProgress.Location.Local, null);
+		m_rolledDistance = GameProgress.GetFloat("rolledDistance", 0f, GameProgress.Location.Local, null);
 	}
 
 	private void Update()
 	{
-		this.UpdateBuildModeAnimations();
+		UpdateBuildModeAnimations();
 		float x = 0.2f * Mathf.PerlinNoise(0.75f * Time.time, 0f) - 0.1f;
 		float y = 0.2f * Mathf.PerlinNoise(0f, 0.75f * Time.time) - 0.1f;
-		this.m_faceRotation.SetTargetDirection(this.m_lookDirection + new Vector2(x, y));
-		this.m_blinkTimer -= Time.deltaTime;
+		m_faceRotation.SetTargetDirection(m_lookDirection + new Vector2(x, y));
+		m_blinkTimer -= Time.deltaTime;
 		bool flag = false;
-		if (this.m_blinkTimer <= 0f && this.m_currentExpression == Pig.Expressions.Normal)
+		if (m_blinkTimer <= 0f && m_currentExpression == Pig.Expressions.Normal)
 		{
-			this.m_faceAnimation.Play("Blink");
-			if (this.m_playerIsDraggingPart)
+			m_faceAnimation.Play("Blink");
+			if (m_playerIsDraggingPart)
 			{
-				this.m_pupilMover.transform.localPosition = 0.035f * this.m_lookTargetDirection;
+				m_pupilMover.transform.localPosition = 0.035f * m_lookTargetDirection;
 			}
 			else
 			{
-				this.m_pupilMover.transform.localPosition = 0.04f * UnityEngine.Random.insideUnitCircle;
+				m_pupilMover.transform.localPosition = 0.04f * UnityEngine.Random.insideUnitCircle;
 			}
-			this.m_blinkTimer = UnityEngine.Random.Range(1.5f, 4f);
+			m_blinkTimer = UnityEngine.Random.Range(1.5f, 4f);
 			flag = true;
 		}
-		this.m_playerIsDraggingPart = false;
+		m_playerIsDraggingPart = false;
 		if (!base.contraption || !base.contraption.IsRunning)
 		{
 			return;
 		}
 		if (base.enclosedInto == null)
 		{
-			this.m_rolledDistance += base.rigidbody.linearVelocity.magnitude * Time.deltaTime;
+			m_rolledDistance += base.rigidbody.linearVelocity.magnitude * Time.deltaTime;
 		}
 		else
 		{
-			this.m_traveledDistance += base.rigidbody.linearVelocity.magnitude * Time.deltaTime;
+			m_traveledDistance += base.rigidbody.linearVelocity.magnitude * Time.deltaTime;
 		}
-		this.m_currentMagnitude = base.rigidbody.linearVelocity.magnitude;
-		if (Mathf.Abs(this.m_currentMagnitude - this.m_previousMagnitude) > 5f && !this.m_isPlayingAnimation)
+		m_currentMagnitude = base.rigidbody.linearVelocity.magnitude;
+		if (Mathf.Abs(m_currentMagnitude - m_previousMagnitude) > 5f && !m_isPlayingAnimation)
 		{
-			this.PlayAnimation(Pig.Expressions.Hit, 1f);
-			this.starsLoop.Play();
-			this.m_starsTimer = 4f;
-			this.m_previousMagnitude = this.m_currentMagnitude;
+			PlayAnimation(Pig.Expressions.Hit, 1f);
+			starsLoop.Play();
+			m_starsTimer = 4f;
+			m_previousMagnitude = m_currentMagnitude;
 			return;
 		}
-		this.m_previousMagnitude = this.m_currentMagnitude;
-		if (!this.m_isPlayingAnimation)
+		m_previousMagnitude = m_currentMagnitude;
+		if (!m_isPlayingAnimation)
 		{
-			Pig.Expressions expression = this.SelectExpression();
+			Pig.Expressions expression = SelectExpression();
 			if (!flag)
 			{
-				this.SetExpression(expression);
+				SetExpression(expression);
 			}
 		}
 		if (!base.contraption.HasComponentEngine(base.ConnectedComponent) && base.contraption.HasPoweredPartsRunning(base.ConnectedComponent))
 		{
-			this.PlayWorkingAnimation();
-			if (!this.sweatLoop.isPlaying)
+			PlayWorkingAnimation();
+			if (!sweatLoop.isPlaying)
 			{
-				this.sweatLoop.Play();
+				sweatLoop.Play();
 			}
 		}
 		else
 		{
-			if (this.sweatLoop.isPlaying)
+			if (sweatLoop.isPlaying)
 			{
-				this.sweatLoop.Stop();
+				sweatLoop.Stop();
 			}
-			if (this.m_visualizationPart.localScale.x > 1.001f || this.m_visualizationPart.localScale.y > 1.001f || this.m_visualizationPart.localPosition.y > 0.001f)
+			if (m_visualizationPart.localScale.x > 1.001f || m_visualizationPart.localScale.y > 1.001f || m_visualizationPart.localPosition.y > 0.001f)
 			{
-				this.m_visualizationPart.localScale = 0.9f * this.m_visualizationPart.localScale + 0.1f * Vector3.one;
-				this.m_visualizationPart.localPosition = 0.9f * this.m_visualizationPart.localPosition + 0.1f * Vector3.zero;
-				this.m_workingTime = 0.5f;
+				m_visualizationPart.localScale = 0.9f * m_visualizationPart.localScale + 0.1f * Vector3.one;
+				m_visualizationPart.localPosition = 0.9f * m_visualizationPart.localPosition + 0.1f * Vector3.zero;
+				m_workingTime = 0.5f;
 			}
 		}
-		if (this.starsLoop.isPlaying)
+		if (starsLoop.isPlaying)
 		{
-			if (this.m_starsTimer > 0f)
+			if (m_starsTimer > 0f)
 			{
-				float num = this.m_starsTimer;
-				if (this.m_starsTimer > 2f)
+				float num = m_starsTimer;
+				if (m_starsTimer > 2f)
 				{
 					num *= 2f;
 				}
-				this.m_starsTimer -= Time.deltaTime;
+				m_starsTimer -= Time.deltaTime;
 			}
 			else
 			{
-				this.starsLoop.Stop();
+				starsLoop.Stop();
 			}
 		}
-		if (!this.m_replayPulseDone && Singleton<GameManager>.Instance.IsInGame())
+		if (!m_replayPulseDone && Singleton<GameManager>.Instance.IsInGame())
 		{
-			this.CheckStopped();
+			CheckStopped();
 		}
-		if (!this.m_faceZFlattened && !base.GetComponent<Joint>())
+		if (!m_faceZFlattened && !base.GetComponent<Joint>())
 		{
-			this.m_faceRotation.ScaleFaceZ(0.01f);
-			this.m_faceZFlattened = true;
+			m_faceRotation.ScaleFaceZ(0.01f);
+			m_faceZFlattened = true;
 		}
 	}
 
@@ -261,21 +261,21 @@ public class Pig : BasePart
 			return;
 		}
 		Vector3 position = base.transform.position;
-		if (Vector3.Distance(position, this.m_stopTestPosition) > 0.1f)
+		if (Vector3.Distance(position, m_stopTestPosition) > 0.1f)
 		{
-			this.m_stopTestPosition = position;
-			this.m_stopTestTimer = 0f;
+			m_stopTestPosition = position;
+			m_stopTestTimer = 0f;
 		}
 		else
 		{
-			this.m_stopTestTimer += Time.deltaTime;
-			if (this.m_stopTestTimer > 5f)
+			m_stopTestTimer += Time.deltaTime;
+			if (m_stopTestTimer > 5f)
 			{
 				EventManager.Send<PulseButtonEvent>(new PulseButtonEvent(UIEvent.Type.Building, true));
-				this.m_replayPulseDone = true;
+				m_replayPulseDone = true;
 			}
 		}
-		if (this.m_checkCameraLimits)
+		if (m_checkCameraLimits)
 		{
 			LevelManager.CameraLimits currentCameraLimits = WPFMonoBehaviour.levelManager.CurrentCameraLimits;
 			if (position.y < currentCameraLimits.topLeft.y - currentCameraLimits.size.y || position.x > currentCameraLimits.topLeft.x + currentCameraLimits.size.x * 1.1f || position.x < currentCameraLimits.topLeft.x - currentCameraLimits.size.x * 0.1f)
@@ -289,25 +289,25 @@ public class Pig : BasePart
 	{
 		Vector3 velocity = base.rigidbody.linearVelocity;
 		Pig.Expressions result = Pig.Expressions.Normal;
-		if (Time.time > this.m_expressionSetTime + 1f)
+		if (Time.time > m_expressionSetTime + 1f)
 		{
 			float num = velocity.magnitude + 0.3f * Mathf.Abs(velocity.y);
-			if (num > this.speedFunThreshold)
+			if (num > speedFunThreshold)
 			{
 				result = Pig.Expressions.Grin;
 			}
-			if (num > 0.5f * (this.speedFunThreshold + this.speedFearThreshold))
+			if (num > 0.5f * (speedFunThreshold + speedFearThreshold))
 			{
 				result = Pig.Expressions.FearfulGrin;
 			}
-			if (num > this.speedFearThreshold)
+			if (num > speedFearThreshold)
 			{
 				result = Pig.Expressions.Fear;
 			}
 			if (Time.time - base.contraption.GetGroundTouchTime(base.ConnectedComponent) > 0.25f)
 			{
 				float num2 = -velocity.y;
-				if (num2 > this.fallFearThreshold)
+				if (num2 > fallFearThreshold)
 				{
 					result = Pig.Expressions.Fear2;
 				}
@@ -315,7 +315,7 @@ public class Pig : BasePart
 		}
 		else
 		{
-			result = this.m_currentExpression;
+			result = m_currentExpression;
 		}
 		return result;
 	}
@@ -324,64 +324,64 @@ public class Pig : BasePart
 	{
 		if ((!Singleton<GameManager>.Instance.IsInGame() || WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Building) && Singleton<GameManager>.Instance.GetGameState() != GameManager.GameState.KingPigFeeding)
 		{
-			this.m_randomBehaviorActive = false;
+			m_randomBehaviorActive = false;
 			return;
 		}
-		this.FollowPartDragging();
-		this.m_funLevel *= Mathf.Pow(0.997f, Time.deltaTime / 0.0166666675f);
-		this.m_fearLevel *= Mathf.Pow(0.999f, Time.deltaTime / 0.0166666675f);
-		if (this.m_partRemoved)
+		FollowPartDragging();
+		m_funLevel *= Mathf.Pow(0.997f, Time.deltaTime / 0.0166666675f);
+		m_fearLevel *= Mathf.Pow(0.999f, Time.deltaTime / 0.0166666675f);
+		if (m_partRemoved)
 		{
-			this.m_partRemoved = false;
-			GameData.PartReaction partReaction = WPFMonoBehaviour.gameData.GetPartReaction(this.m_removedPartType);
+			m_partRemoved = false;
+			GameData.PartReaction partReaction = WPFMonoBehaviour.gameData.GetPartReaction(m_removedPartType);
 			if (partReaction != null)
 			{
-				this.m_funLevel -= partReaction.fun;
-				this.m_fearLevel -= partReaction.fear;
-				this.m_funLevel = Mathf.Clamp(this.m_funLevel, 0f, 100f);
-				this.m_fearLevel = Mathf.Clamp(this.m_fearLevel, 0f, 100f);
+				m_funLevel -= partReaction.fun;
+				m_fearLevel -= partReaction.fear;
+				m_funLevel = Mathf.Clamp(m_funLevel, 0f, 100f);
+				m_fearLevel = Mathf.Clamp(m_fearLevel, 0f, 100f);
 			}
 		}
-		if (this.m_lookAtDraggedPart)
+		if (m_lookAtDraggedPart)
 		{
-			this.m_randomBehaviorActive = false;
-			if (this.m_partPlaced)
+			m_randomBehaviorActive = false;
+			if (m_partPlaced)
 			{
-				this.m_partPlaced = false;
-				GameData.PartReaction partReaction2 = WPFMonoBehaviour.gameData.GetPartReaction(this.m_placedPartType);
+				m_partPlaced = false;
+				GameData.PartReaction partReaction2 = WPFMonoBehaviour.gameData.GetPartReaction(m_placedPartType);
 				if (partReaction2 != null)
 				{
-					this.m_funLevel += partReaction2.fun;
-					this.m_fearLevel += partReaction2.fear;
-					this.m_funLevel = Mathf.Clamp(this.m_funLevel, 0f, 100f);
-					this.m_fearLevel = Mathf.Clamp(this.m_fearLevel, 0f, 100f);
+					m_funLevel += partReaction2.fun;
+					m_fearLevel += partReaction2.fear;
+					m_funLevel = Mathf.Clamp(m_funLevel, 0f, 100f);
+					m_fearLevel = Mathf.Clamp(m_fearLevel, 0f, 100f);
 				}
-				if (this.m_fearLevel < 50f || partReaction2.fear == 0f)
+				if (m_fearLevel < 50f || partReaction2.fear == 0f)
 				{
-					if (UnityEngine.Random.Range(0f, 100f) < this.m_funLevel && this.m_expressionSetTime < Time.time - 3f)
+					if (UnityEngine.Random.Range(0f, 100f) < m_funLevel && m_expressionSetTime < Time.time - 3f)
 					{
-						this.PlayAnimation(Pig.Expressions.Laugh, 1.5f);
+						PlayAnimation(Pig.Expressions.Laugh, 1.5f);
 					}
 				}
-				else if (UnityEngine.Random.Range(0f, 100f) < this.m_fearLevel && this.m_expressionSetTime < Time.time - 3f)
+				else if (UnityEngine.Random.Range(0f, 100f) < m_fearLevel && m_expressionSetTime < Time.time - 3f)
 				{
-					this.PlayAnimation(Pig.Expressions.Fear, 1.5f);
+					PlayAnimation(Pig.Expressions.Fear, 1.5f);
 				}
 			}
 		}
 		else
 		{
-			if (!this.m_randomBehaviorActive)
+			if (!m_randomBehaviorActive)
 			{
-				this.m_randomBehaviorActive = true;
-				this.m_randomLaughTime = Time.time + UnityEngine.Random.Range(5f, 9f);
+				m_randomBehaviorActive = true;
+				m_randomLaughTime = Time.time + UnityEngine.Random.Range(5f, 9f);
 			}
-			if (Time.time >= this.m_randomLaughTime)
+			if (Time.time >= m_randomLaughTime)
 			{
-				this.m_randomLaughTime = Time.time + UnityEngine.Random.Range(5f, 9f);
-				if (this.m_expressionSetTime < Time.time - 3f)
+				m_randomLaughTime = Time.time + UnityEngine.Random.Range(5f, 9f);
+				if (m_expressionSetTime < Time.time - 3f)
 				{
-					this.PlayAnimation(Pig.Expressions.Laugh, 1.5f);
+					PlayAnimation(Pig.Expressions.Laugh, 1.5f);
 				}
 			}
 		}
@@ -389,65 +389,65 @@ public class Pig : BasePart
 
 	private void FollowPartDragging()
 	{
-		if (!this.m_playerIsDraggingPart && this.m_partPlacementTime > Time.time - 1.5f)
+		if (!m_playerIsDraggingPart && m_partPlacementTime > Time.time - 1.5f)
 		{
-			this.m_playerIsDraggingPart = true;
-			this.m_draggingPartPosition = this.m_partPlacementPosition;
+			m_playerIsDraggingPart = true;
+			m_draggingPartPosition = m_partPlacementPosition;
 		}
-		if (this.m_playerIsDraggingPart)
+		if (m_playerIsDraggingPart)
 		{
-			if (!this.m_lookAtDraggedPart && this.m_lookAtDraggedPartTimer < 1f && Vector2.Distance(base.transform.position, this.m_draggingPartPosition) < this.m_lookAtDraggedPartDistance)
+			if (!m_lookAtDraggedPart && m_lookAtDraggedPartTimer < 1f && Vector2.Distance(base.transform.position, m_draggingPartPosition) < m_lookAtDraggedPartDistance)
 			{
-				this.m_lookAtDraggedPart = true;
+				m_lookAtDraggedPart = true;
 			}
 		}
 		else
 		{
-			this.m_lookAtDraggedPart = false;
+			m_lookAtDraggedPart = false;
 		}
-		if (this.m_lookAtDraggedPart)
+		if (m_lookAtDraggedPart)
 		{
-			this.m_lookAtDraggedPartTimer += Time.deltaTime;
-			if (this.m_lookAtDraggedPartTimer > 8f)
+			m_lookAtDraggedPartTimer += Time.deltaTime;
+			if (m_lookAtDraggedPartTimer > 8f)
 			{
-				this.m_faceAnimation.Play("Hit");
-				this.m_blinkTimer = 0.2f;
-				this.m_lookAtDraggedPart = false;
+				m_faceAnimation.Play("Hit");
+				m_blinkTimer = 0.2f;
+				m_lookAtDraggedPart = false;
 			}
-			this.m_lookTargetDirection = this.m_draggingPartPosition - base.transform.position;
-			if (this.m_lookTargetDirection.sqrMagnitude > 1f)
+			m_lookTargetDirection = m_draggingPartPosition - base.transform.position;
+			if (m_lookTargetDirection.sqrMagnitude > 1f)
 			{
-				this.m_lookTargetDirection.Normalize();
+				m_lookTargetDirection.Normalize();
 			}
-			Vector2 a = this.m_lookTargetDirection - this.m_lookDirection;
-			this.m_lookDirection += 8f * Time.deltaTime * a;
+			Vector2 a = m_lookTargetDirection - m_lookDirection;
+			m_lookDirection += 8f * Time.deltaTime * a;
 		}
 		else
 		{
-			if (this.m_lookAtDraggedPartTimer > 0f)
+			if (m_lookAtDraggedPartTimer > 0f)
 			{
-				this.m_lookAtDraggedPartTimer -= Time.deltaTime;
+				m_lookAtDraggedPartTimer -= Time.deltaTime;
 			}
-			if (Time.time > this.m_lookDirectionChangeTime)
+			if (Time.time > m_lookDirectionChangeTime)
 			{
-				this.m_lookDirectionChangeTime = Time.time + UnityEngine.Random.Range(2f, 4f);
+				m_lookDirectionChangeTime = Time.time + UnityEngine.Random.Range(2f, 4f);
 				Vector2 insideUnitCircle = UnityEngine.Random.insideUnitCircle;
-				if (Vector2.Distance(this.m_lookTargetDirection, insideUnitCircle) < 0.3f)
+				if (Vector2.Distance(m_lookTargetDirection, insideUnitCircle) < 0.3f)
 				{
 					insideUnitCircle = UnityEngine.Random.insideUnitCircle;
 				}
-				this.m_lookTargetDirection = Mathf.Pow(insideUnitCircle.magnitude, 0.2f) * insideUnitCircle.normalized;
+				m_lookTargetDirection = Mathf.Pow(insideUnitCircle.magnitude, 0.2f) * insideUnitCircle.normalized;
 			}
-			Vector2 a2 = this.m_lookTargetDirection - this.m_lookDirection;
-			this.m_lookDirection += 2f * Time.deltaTime * a2;
+			Vector2 a2 = m_lookTargetDirection - m_lookDirection;
+			m_lookDirection += 2f * Time.deltaTime * a2;
 		}
-		if (this.m_playerIsDraggingPart)
+		if (m_playerIsDraggingPart)
 		{
-			Vector3 vector = 0.035f * this.m_lookTargetDirection;
-			if (Vector3.Distance(this.m_pupilMover.transform.localPosition, vector) > 0.0105000008f)
+			Vector3 vector = 0.035f * m_lookTargetDirection;
+			if (Vector3.Distance(m_pupilMover.transform.localPosition, vector) > 0.0105000008f)
 			{
-				Vector3 a3 = vector - this.m_pupilMover.transform.localPosition;
-				this.m_pupilMover.transform.localPosition += 4f * Time.deltaTime * a3;
+				Vector3 a3 = vector - m_pupilMover.transform.localPosition;
+				m_pupilMover.transform.localPosition += 4f * Time.deltaTime * a3;
 			}
 		}
 	}
@@ -455,37 +455,37 @@ public class Pig : BasePart
 	private void ReceiveUserInputEvent(UserInputEvent data)
 	{
 		EventManager.Send<PulseButtonEvent>(new PulseButtonEvent(UIEvent.Type.Building, false));
-		this.m_stopTestTimer = 0f;
+		m_stopTestTimer = 0f;
 	}
 
 	private void ReceiveDraggingPartEvent(DraggingPartEvent data)
 	{
-		this.m_playerIsDraggingPart = true;
-		this.m_draggingPartPosition = data.position;
+		m_playerIsDraggingPart = true;
+		m_draggingPartPosition = data.position;
 	}
 
 	private void ReceiveDragStartedEvent(DragStartedEvent data)
 	{
-		this.m_lookAtDraggedPartDistance = UnityEngine.Random.Range(0f, 10f);
+		m_lookAtDraggedPartDistance = UnityEngine.Random.Range(0f, 10f);
 	}
 
 	private void ReceivePartPlacedEvent(PartPlacedEvent data)
 	{
-		this.m_partPlacementTime = Time.time;
-		this.m_partPlacementPosition = data.position;
-		this.m_partPlaced = true;
-		this.m_placedPartType = data.partType;
+		m_partPlacementTime = Time.time;
+		m_partPlacementPosition = data.position;
+		m_partPlaced = true;
+		m_placedPartType = data.partType;
 	}
 
 	private void ReceivePartRemovedEvent(PartRemovedEvent data)
 	{
-		this.m_partRemoved = true;
-		this.m_removedPartType = data.partType;
+		m_partRemoved = true;
+		m_removedPartType = data.partType;
 	}
 
 	private void ReceiveObjectiveAchieved(ObjectiveAchieved data)
 	{
-		this.PlayAnimation(Pig.Expressions.Laugh, 3f);
+		PlayAnimation(Pig.Expressions.Laugh, 3f);
 	}
 
 	public override void OnCollisionEnter(Collision collision)
@@ -493,143 +493,143 @@ public class Pig : BasePart
 		base.OnCollisionEnter(collision);
 		if (collision.relativeVelocity.magnitude > 2f)
 		{
-			this.collisionStars.Play();
+			collisionStars.Play();
 		}
 	}
 
 	public void SetExpression(Pig.Expressions exp)
 	{
-		if (this.m_currentExpression != exp)
+		if (m_currentExpression != exp)
 		{
 			switch (exp)
 			{
 				case Pig.Expressions.Normal:
-					this.m_faceAnimation.Play("Normal");
+					m_faceAnimation.Play("Normal");
 					break;
 				case Pig.Expressions.Laugh:
-					this.m_faceAnimation.Play("Laugh");
+					m_faceAnimation.Play("Laugh");
 					break;
 				case Pig.Expressions.Grin:
-					this.m_faceAnimation.Play("Grin");
+					m_faceAnimation.Play("Grin");
 					break;
 				case Pig.Expressions.Fear:
-					this.m_faceAnimation.Play("Fear_1");
+					m_faceAnimation.Play("Fear_1");
 					break;
 				case Pig.Expressions.Fear2:
-					this.m_faceAnimation.Play("Fear_2");
+					m_faceAnimation.Play("Fear_2");
 					break;
 				case Pig.Expressions.Hit:
-					this.m_faceAnimation.Play("Hit");
+					m_faceAnimation.Play("Hit");
 					break;
 				case Pig.Expressions.Blink:
-					this.m_faceAnimation.Play("Blink");
+					m_faceAnimation.Play("Blink");
 					break;
 				case Pig.Expressions.FearfulGrin:
-					this.m_faceAnimation.Play("FearfulGrin");
+					m_faceAnimation.Play("FearfulGrin");
 					break;
 			}
 			if (Singleton<GameManager>.Instance.IsInGame() && WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Building)
 			{
-				AudioSource[] sound = this.m_expressions[(int)exp].sound;
+				AudioSource[] sound = m_expressions[(int)exp].sound;
 				if (sound != null && sound.Length > 0)
 				{
 					for (int i = 0; i < sound.Length; i++)
 					{
-						sound[i].pitch = this.m_pitch;
+						sound[i].pitch = m_pitch;
 					}
-					if (this.m_currentSound)
+					if (m_currentSound)
 					{
-						this.m_currentSound.Stop();
+						m_currentSound.Stop();
 					}
-					this.m_currentSound = ((!this.m_isSilent) ? Singleton<AudioManager>.Instance.SpawnOneShotEffect(sound, base.transform) : null);
-					if (this.m_chorusFilter)
+					m_currentSound = ((!m_isSilent) ? Singleton<AudioManager>.Instance.SpawnOneShotEffect(sound, base.transform) : null);
+					if (m_chorusFilter)
 					{
-						AudioChorusFilter audioChorusFilter = this.m_currentSound.gameObject.AddComponent<AudioChorusFilter>();
-						audioChorusFilter.dryMix = this.m_chorusFilter.dryMix;
-						audioChorusFilter.wetMix1 = this.m_chorusFilter.wetMix1;
-						audioChorusFilter.wetMix2 = this.m_chorusFilter.wetMix2;
-						audioChorusFilter.wetMix3 = this.m_chorusFilter.wetMix3;
-						audioChorusFilter.delay = this.m_chorusFilter.delay;
-						audioChorusFilter.rate = this.m_chorusFilter.rate;
-						audioChorusFilter.depth = this.m_chorusFilter.depth;
+						AudioChorusFilter audioChorusFilter = m_currentSound.gameObject.AddComponent<AudioChorusFilter>();
+						audioChorusFilter.dryMix = m_chorusFilter.dryMix;
+						audioChorusFilter.wetMix1 = m_chorusFilter.wetMix1;
+						audioChorusFilter.wetMix2 = m_chorusFilter.wetMix2;
+						audioChorusFilter.wetMix3 = m_chorusFilter.wetMix3;
+						audioChorusFilter.delay = m_chorusFilter.delay;
+						audioChorusFilter.rate = m_chorusFilter.rate;
+						audioChorusFilter.depth = m_chorusFilter.depth;
 					}
-					if (this.m_distortionFilter)
+					if (m_distortionFilter)
 					{
-						AudioDistortionFilter audioDistortionFilter = this.m_currentSound.gameObject.AddComponent<AudioDistortionFilter>();
-						audioDistortionFilter.distortionLevel = this.m_distortionFilter.distortionLevel;
+						AudioDistortionFilter audioDistortionFilter = m_currentSound.gameObject.AddComponent<AudioDistortionFilter>();
+						audioDistortionFilter.distortionLevel = m_distortionFilter.distortionLevel;
 					}
-					if (this.m_echoFilter)
+					if (m_echoFilter)
 					{
-						AudioEchoFilter audioEchoFilter = this.m_currentSound.gameObject.AddComponent<AudioEchoFilter>();
-						audioEchoFilter.delay = this.m_echoFilter.delay;
-						audioEchoFilter.decayRatio = this.m_echoFilter.decayRatio;
-						audioEchoFilter.wetMix = this.m_echoFilter.wetMix;
-						audioEchoFilter.dryMix = this.m_echoFilter.dryMix;
+						AudioEchoFilter audioEchoFilter = m_currentSound.gameObject.AddComponent<AudioEchoFilter>();
+						audioEchoFilter.delay = m_echoFilter.delay;
+						audioEchoFilter.decayRatio = m_echoFilter.decayRatio;
+						audioEchoFilter.wetMix = m_echoFilter.wetMix;
+						audioEchoFilter.dryMix = m_echoFilter.dryMix;
 					}
-					if (this.m_hpFilter)
+					if (m_hpFilter)
 					{
-						AudioHighPassFilter audioHighPassFilter = this.m_currentSound.gameObject.AddComponent<AudioHighPassFilter>();
-						audioHighPassFilter.cutoffFrequency = this.m_hpFilter.cutoffFrequency;
-						audioHighPassFilter.highpassResonanceQ = this.m_hpFilter.highpassResonanceQ;
+						AudioHighPassFilter audioHighPassFilter = m_currentSound.gameObject.AddComponent<AudioHighPassFilter>();
+						audioHighPassFilter.cutoffFrequency = m_hpFilter.cutoffFrequency;
+						audioHighPassFilter.highpassResonanceQ = m_hpFilter.highpassResonanceQ;
 					}
-					if (this.m_lpFilter)
+					if (m_lpFilter)
 					{
-						AudioLowPassFilter audioLowPassFilter = this.m_currentSound.gameObject.AddComponent<AudioLowPassFilter>();
-						audioLowPassFilter.cutoffFrequency = this.m_lpFilter.cutoffFrequency;
-						audioLowPassFilter.lowpassResonanceQ = this.m_lpFilter.lowpassResonanceQ;
+						AudioLowPassFilter audioLowPassFilter = m_currentSound.gameObject.AddComponent<AudioLowPassFilter>();
+						audioLowPassFilter.cutoffFrequency = m_lpFilter.cutoffFrequency;
+						audioLowPassFilter.lowpassResonanceQ = m_lpFilter.lowpassResonanceQ;
 					}
-					if (this.m_reverbFilter)
+					if (m_reverbFilter)
 					{
-						AudioReverbFilter audioReverbFilter = this.m_currentSound.gameObject.AddComponent<AudioReverbFilter>();
-						if (this.m_reverbFilter.reverbPreset == AudioReverbPreset.User)
+						AudioReverbFilter audioReverbFilter = m_currentSound.gameObject.AddComponent<AudioReverbFilter>();
+						if (m_reverbFilter.reverbPreset == AudioReverbPreset.User)
 						{
-							audioReverbFilter.dryLevel = this.m_reverbFilter.dryLevel;
-							audioReverbFilter.room = this.m_reverbFilter.room;
-							audioReverbFilter.roomHF = this.m_reverbFilter.roomHF;
-							audioReverbFilter.roomLF = this.m_reverbFilter.roomLF;
-							audioReverbFilter.decayTime = this.m_reverbFilter.decayTime;
-							audioReverbFilter.decayHFRatio = this.m_reverbFilter.decayHFRatio;
-							audioReverbFilter.reflectionsLevel = this.m_reverbFilter.reflectionsLevel;
-							audioReverbFilter.reflectionsDelay = this.m_reverbFilter.reflectionsDelay;
-							audioReverbFilter.hfReference = this.m_reverbFilter.hfReference;
-							audioReverbFilter.lfReference = this.m_reverbFilter.lfReference;
-							audioReverbFilter.diffusion = this.m_reverbFilter.diffusion;
-							audioReverbFilter.density = this.m_reverbFilter.density;
+							audioReverbFilter.dryLevel = m_reverbFilter.dryLevel;
+							audioReverbFilter.room = m_reverbFilter.room;
+							audioReverbFilter.roomHF = m_reverbFilter.roomHF;
+							audioReverbFilter.roomLF = m_reverbFilter.roomLF;
+							audioReverbFilter.decayTime = m_reverbFilter.decayTime;
+							audioReverbFilter.decayHFRatio = m_reverbFilter.decayHFRatio;
+							audioReverbFilter.reflectionsLevel = m_reverbFilter.reflectionsLevel;
+							audioReverbFilter.reflectionsDelay = m_reverbFilter.reflectionsDelay;
+							audioReverbFilter.hfReference = m_reverbFilter.hfReference;
+							audioReverbFilter.lfReference = m_reverbFilter.lfReference;
+							audioReverbFilter.diffusion = m_reverbFilter.diffusion;
+							audioReverbFilter.density = m_reverbFilter.density;
 						}
 						else
 						{
-							audioReverbFilter.reverbPreset = this.m_reverbFilter.reverbPreset;
+							audioReverbFilter.reverbPreset = m_reverbFilter.reverbPreset;
 						}
 					}
 				}
 			}
-			this.m_expressionSetTime = Time.time;
-			this.m_currentExpression = exp;
+			m_expressionSetTime = Time.time;
+			m_currentExpression = exp;
 		}
 	}
 
 	public void PlayAnimation(Pig.Expressions exp, float time)
 	{
-		base.StartCoroutine(this.AnimationCoroutine(exp, time));
+		base.StartCoroutine(AnimationCoroutine(exp, time));
 	}
 
 	private IEnumerator AnimationCoroutine(Pig.Expressions exp, float time)
 	{
-		this.m_isPlayingAnimation = true;
-		this.SetExpression(exp);
+		m_isPlayingAnimation = true;
+		SetExpression(exp);
 		yield return new WaitForSeconds(time);
-		this.SetExpression(Pig.Expressions.Normal);
-		this.m_isPlayingAnimation = false;
+		SetExpression(Pig.Expressions.Normal);
+		m_isPlayingAnimation = false;
 		yield break;
 	}
 
 	private void PlayWorkingAnimation()
 	{
-		if (!this.m_detached)
+		if (!m_detached)
 		{
-			this.m_workingTime += Time.deltaTime;
-			this.m_visualizationPart.localScale = new Vector3(Mathf.PingPong(this.m_workingTime * 0.2f + 0.1f, 0.1f) + 1f, Mathf.PingPong(this.m_workingTime * 0.2f, 0.1f) + 0.9f, 1f);
-			this.m_visualizationPart.localPosition = new Vector3(0f, -Mathf.PingPong(this.m_workingTime * 0.2f + 0.1f, 0.1f), 0f);
+			m_workingTime += Time.deltaTime;
+			m_visualizationPart.localScale = new Vector3(Mathf.PingPong(m_workingTime * 0.2f + 0.1f, 0.1f) + 1f, Mathf.PingPong(m_workingTime * 0.2f, 0.1f) + 0.9f, 1f);
+			m_visualizationPart.localPosition = new Vector3(0f, -Mathf.PingPong(m_workingTime * 0.2f + 0.1f, 0.1f), 0f);
 		}
 	}
 

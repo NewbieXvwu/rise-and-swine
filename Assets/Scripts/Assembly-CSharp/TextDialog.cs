@@ -15,11 +15,11 @@ public class TextDialog : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.showConfirmEnabled;
+			return showConfirmEnabled;
 		}
 		set
 		{
-			this.showConfirmEnabled = value;
+			showConfirmEnabled = value;
 		}
 	}
 
@@ -27,28 +27,28 @@ public class TextDialog : WPFMonoBehaviour
 	{
 		get
 		{
-			if (this.enabledConfirmButtonTxt != null && this.enabledConfirmButtonTxt.Length > 0)
+			if (enabledConfirmButtonTxt != null && enabledConfirmButtonTxt.Length > 0)
 			{
-				return this.enabledConfirmButtonTxt[0].text;
+				return enabledConfirmButtonTxt[0].text;
 			}
 			return string.Empty;
 		}
 		set
 		{
-			if (this.enabledConfirmButtonTxt != null)
+			if (enabledConfirmButtonTxt != null)
 			{
-				for (int i = 0; i < this.enabledConfirmButtonTxt.Length; i++)
+				for (int i = 0; i < enabledConfirmButtonTxt.Length; i++)
 				{
-					this.enabledConfirmButtonTxt[i].text = value;
-					TextUpdatedMessage.Send(this.enabledConfirmButtonTxt[i]);
+					enabledConfirmButtonTxt[i].text = value;
+					TextUpdatedMessage.Send(enabledConfirmButtonTxt[i]);
 				}
 			}
-			if (this.disabledConfirmButtonTxt != null)
+			if (disabledConfirmButtonTxt != null)
 			{
-				for (int j = 0; j < this.disabledConfirmButtonTxt.Length; j++)
+				for (int j = 0; j < disabledConfirmButtonTxt.Length; j++)
 				{
-					this.disabledConfirmButtonTxt[j].text = value;
-					TextUpdatedMessage.Send(this.disabledConfirmButtonTxt[j]);
+					disabledConfirmButtonTxt[j].text = value;
+					TextUpdatedMessage.Send(disabledConfirmButtonTxt[j]);
 				}
 			}
 		}
@@ -66,77 +66,77 @@ public class TextDialog : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.isOpened;
+			return isOpened;
 		}
 	}
 
 	protected virtual void Awake()
 	{
-		if (this.enabledConfirmButton)
+		if (enabledConfirmButton)
 		{
-			this.enabledConfirmButtonTxt = this.enabledConfirmButton.GetComponentsInChildren<TextMesh>();
-			this.enabledConfirmButton.SetActive(true);
+			enabledConfirmButtonTxt = enabledConfirmButton.GetComponentsInChildren<TextMesh>();
+			enabledConfirmButton.SetActive(true);
 		}
-		if (this.disabledConfirmButton)
+		if (disabledConfirmButton)
 		{
-			this.disabledConfirmButtonTxt = this.disabledConfirmButton.GetComponentsInChildren<TextMesh>();
-			this.disabledConfirmButton.SetActive(false);
+			disabledConfirmButtonTxt = disabledConfirmButton.GetComponentsInChildren<TextMesh>();
+			disabledConfirmButton.SetActive(false);
 		}
-		this.hidden = false;
-		this.appearAnimation = base.GetComponent<SkeletonAnimation>();
+		hidden = false;
+		appearAnimation = base.GetComponent<SkeletonAnimation>();
 		Transform transform = base.transform.Find("SkeletonUtility-Root/root/BN_Shake");
 		if (transform)
 		{
-			this.dialogRoot = transform.gameObject;
+			dialogRoot = transform.gameObject;
 		}
 	}
 
 	protected virtual void Start()
 	{
-		for (int i = 0; i < this.texts.Length; i++)
+		for (int i = 0; i < texts.Length; i++)
 		{
-			this.texts[i].textMesh.text = this.texts[i].localizationKey;
-			TextMeshLocale component = this.texts[i].textMesh.gameObject.GetComponent<TextMeshLocale>();
+			texts[i].textMesh.text = texts[i].localizationKey;
+			TextMeshLocale component = texts[i].textMesh.gameObject.GetComponent<TextMeshLocale>();
 			if (component != null)
 			{
 				component.RefreshTranslation(null);
 				component.enabled = false;
-				TextMeshHelper.Wrap(this.texts[i].textMesh, (!TextMeshHelper.UsesKanjiCharacters()) ? this.maxCharactersInLine : this.maxKanjiCharacterInLine, false);
+				TextMeshHelper.Wrap(texts[i].textMesh, (!TextMeshHelper.UsesKanjiCharacters()) ? maxCharactersInLine : maxKanjiCharacterInLine, false);
 			}
 		}
 	}
 
 	public virtual void Open()
 	{
-		if (this.isOpened)
+		if (isOpened)
 		{
 			return;
 		}
-		this.isOpened = true;
+		isOpened = true;
 		base.gameObject.SetActive(true);
-		this.UpdateTextMeshSpriteIcons();
-		this.PlayAppearAnimation();
-		if (this.onOpen != null)
+		UpdateTextMeshSpriteIcons();
+		PlayAppearAnimation();
+		if (onOpen != null)
 		{
-			this.onOpen();
+			onOpen();
 		}
 	}
 
 	public virtual void Close()
 	{
-		this.isOpened = false;
+		isOpened = false;
 		base.gameObject.SetActive(false);
-		if (this.onClose != null)
+		if (onClose != null)
 		{
-			this.onClose();
+			onClose();
 		}
 	}
 
 	public void Confirm()
 	{
-		if (this.onConfirm != null)
+		if (onConfirm != null)
 		{
-			this.onConfirm();
+			onConfirm();
 		}
 	}
 
@@ -152,34 +152,34 @@ public class TextDialog : WPFMonoBehaviour
 
 	protected void EnableConfirmButton()
 	{
-		if (this.showConfirmEnabled != null)
+		if (showConfirmEnabled != null)
 		{
-			this.EnableConfirmButton(this.showConfirmEnabled());
+			EnableConfirmButton(showConfirmEnabled());
 		}
 	}
 
 	protected void EnableConfirmButton(bool enable)
 	{
-		if (this.enabledConfirmButton && this.disabledConfirmButton)
+		if (enabledConfirmButton && disabledConfirmButton)
 		{
-			this.enabledConfirmButton.SetActive(enable);
-			this.disabledConfirmButton.SetActive(!enable);
+			enabledConfirmButton.SetActive(enable);
+			disabledConfirmButton.SetActive(!enable);
 		}
 	}
 
 	protected virtual void OnEnable()
 	{
-		this.isOpened = true;
+		isOpened = true;
 		Singleton<GuiManager>.Instance.GrabPointer(this);
 		Singleton<KeyListener>.Instance.GrabFocus(this);
-		KeyListener.keyReleased += this.HandleKeyReleased;
-		this.EnableConfirmButton();
+		KeyListener.keyReleased += HandleKeyReleased;
+		EnableConfirmButton();
 		TextDialog.s_dialogOpen = true;
 	}
 
 	protected virtual void OnDisable()
 	{
-		this.isOpened = false;
+		isOpened = false;
 		if (Singleton<GuiManager>.IsInstantiated())
 		{
 			Singleton<GuiManager>.Instance.ReleasePointer(this);
@@ -188,7 +188,7 @@ public class TextDialog : WPFMonoBehaviour
 		{
 			Singleton<KeyListener>.Instance.ReleaseFocus(this);
 		}
-		KeyListener.keyReleased -= this.HandleKeyReleased;
+		KeyListener.keyReleased -= HandleKeyReleased;
 		TextDialog.s_dialogOpen = false;
 	}
 
@@ -196,25 +196,25 @@ public class TextDialog : WPFMonoBehaviour
 	{
 		if (key == KeyCode.Escape)
 		{
-			this.Close();
+			Close();
 		}
 	}
 
 	protected void PlayAppearAnimation()
 	{
-		if (this.appearAnimation != null && this.dialogRoot != null)
+		if (appearAnimation != null && dialogRoot != null)
 		{
 			List<Renderer> renderers = base.GetActiveComponents<Renderer>();
 			for (int i = 0; i < renderers.Count; i++)
 			{
 				renderers[i].enabled = false;
 			}
-			if (this.appearAnimation.state == null)
+			if (appearAnimation.state == null)
 			{
-				this.appearAnimation.Initialize(true);
+				appearAnimation.Initialize(true);
 			}
-			this.appearAnimation.state.ClearTracks();
-			this.appearAnimation.state.SetAnimation(0, "PopUp", false);
+			appearAnimation.state.ClearTracks();
+			appearAnimation.state.SetAnimation(0, "PopUp", false);
 			base.StartCoroutine(CoroutineRunner.DelayFrames(delegate
 			{
 				for (int j = 0; j < renderers.Count; j++)
@@ -230,37 +230,37 @@ public class TextDialog : WPFMonoBehaviour
 
 	protected void Hide()
 	{
-		if (this.hidden)
+		if (hidden)
 		{
 			return;
 		}
-		this.activeColliders = base.GetActiveComponents<Collider>();
-		this.activeRenderers = base.GetActiveComponents<Renderer>();
-		for (int i = 0; i < this.activeColliders.Count; i++)
+		activeColliders = base.GetActiveComponents<Collider>();
+		activeRenderers = base.GetActiveComponents<Renderer>();
+		for (int i = 0; i < activeColliders.Count; i++)
 		{
-			this.activeColliders[i].enabled = false;
+			activeColliders[i].enabled = false;
 		}
-		for (int j = 0; j < this.activeRenderers.Count; j++)
+		for (int j = 0; j < activeRenderers.Count; j++)
 		{
-			this.activeRenderers[j].enabled = false;
+			activeRenderers[j].enabled = false;
 		}
-		this.hidden = true;
+		hidden = true;
 	}
 
 	protected void Show()
 	{
-		if (this.activeColliders == null || this.activeRenderers == null)
+		if (activeColliders == null || activeRenderers == null)
 		{
 		}
-		for (int i = 0; i < this.activeColliders.Count; i++)
+		for (int i = 0; i < activeColliders.Count; i++)
 		{
-			this.activeColliders[i].enabled = true;
+			activeColliders[i].enabled = true;
 		}
-		for (int j = 0; j < this.activeRenderers.Count; j++)
+		for (int j = 0; j < activeRenderers.Count; j++)
 		{
-			this.activeRenderers[j].enabled = true;
+			activeRenderers[j].enabled = true;
 		}
-		this.hidden = false;
+		hidden = false;
 	}
 
 	public void UpdateTextMeshSpriteIcons()

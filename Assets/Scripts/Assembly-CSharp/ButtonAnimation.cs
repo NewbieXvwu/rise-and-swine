@@ -8,11 +8,11 @@ public class ButtonAnimation : MonoBehaviour
 	{
 		get
 		{
-			return this.playWholeAnimation;
+			return playWholeAnimation;
 		}
 		set
 		{
-			this.playWholeAnimation = value;
+			playWholeAnimation = value;
 		}
 	}
 
@@ -20,87 +20,87 @@ public class ButtonAnimation : MonoBehaviour
 	{
 		get
 		{
-			return this.activateAnimationName;
+			return activateAnimationName;
 		}
 		set
 		{
-			this.activateAnimationName = value;
+			activateAnimationName = value;
 		}
 	}
 
 	private void OnEnable()
 	{
-		this.mouseOver = false;
+		mouseOver = false;
 		base.transform.localScale = Vector3.one;
-		this.ResetAnimation();
+		ResetAnimation();
 	}
 
 	private void Awake()
 	{
-		this.cachedButton = base.GetComponent<Button>();
-		this.cachedAnimation = base.GetComponent<Animation>();
-		if (this.cachedButton != null)
+		cachedButton = base.GetComponent<Button>();
+		cachedAnimation = base.GetComponent<Animation>();
+		if (cachedButton != null)
 		{
-			this.cachedButton.SetInputDelegate(new Button.InputDelegate(this.InputHandler));
-			this.hasDelegateSet = true;
+			cachedButton.SetInputDelegate(new Button.InputDelegate(InputHandler));
+			hasDelegateSet = true;
 		}
 	}
 
 	private void OnDestroy()
 	{
-		this.RemoveInputListener();
+		RemoveInputListener();
 	}
 
 	public void RemoveInputListener()
 	{
-		if (this.cachedButton != null && this.hasDelegateSet)
+		if (cachedButton != null && hasDelegateSet)
 		{
-			this.cachedButton.RemoveInputDelegate(new Button.InputDelegate(this.InputHandler));
-			this.hasDelegateSet = false;
+			cachedButton.RemoveInputDelegate(new Button.InputDelegate(InputHandler));
+			hasDelegateSet = false;
 		}
 	}
 
 	public void ResetAnimation()
 	{
-		if (this.cachedAnimation == null)
+		if (cachedAnimation == null)
 		{
 			return;
 		}
-		AnimationState animationState = this.cachedAnimation[this.activateAnimationName];
+		AnimationState animationState = cachedAnimation[activateAnimationName];
 		if (animationState != null)
 		{
 			animationState.enabled = true;
 			animationState.time = 0f;
-			this.cachedAnimation.Sample();
-			this.StopAnimation();
+			cachedAnimation.Sample();
+			StopAnimation();
 		}
 	}
 
 	public void PlayAnimation(string animationName)
 	{
-		if (this.cachedAnimation == null)
+		if (cachedAnimation == null)
 		{
 			return;
 		}
-		this.cachedAnimation.Play(animationName);
+		cachedAnimation.Play(animationName);
 	}
 
 	public void StopAnimation()
 	{
-		if (this.cachedAnimation == null)
+		if (cachedAnimation == null)
 		{
 			return;
 		}
-		this.cachedAnimation.Stop();
+		cachedAnimation.Stop();
 	}
 
 	private float GetAnimationClipLength(string clipName)
 	{
-		if (this.cachedAnimation == null)
+		if (cachedAnimation == null)
 		{
 			return 0f;
 		}
-		AnimationClip clip = this.cachedAnimation.GetClip(clipName);
+		AnimationClip clip = cachedAnimation.GetClip(clipName);
 		if (clip == null)
 		{
 			return 0f;
@@ -112,33 +112,33 @@ public class ButtonAnimation : MonoBehaviour
 	{
 		if (input.type == InputEvent.EventType.Press)
 		{
-			if (!string.IsNullOrEmpty(this.activateAnimationName))
+			if (!string.IsNullOrEmpty(activateAnimationName))
 			{
-				this.mouseOver = true;
-				this.PlayAnimation(this.activateAnimationName);
-				float animationClipLength = this.GetAnimationClipLength(this.activateAnimationName);
-				base.StartCoroutine(this.DelayScaling(animationClipLength));
+				mouseOver = true;
+				PlayAnimation(activateAnimationName);
+				float animationClipLength = GetAnimationClipLength(activateAnimationName);
+				base.StartCoroutine(DelayScaling(animationClipLength));
 			}
 		}
 		else if (input.type == InputEvent.EventType.Release || input.type == InputEvent.EventType.MouseLeave)
 		{
-			this.mouseOver = false;
+			mouseOver = false;
 		}
 	}
 
 	private IEnumerator DelayScaling(float delay)
 	{
-		if (this.playWholeAnimation)
+		if (playWholeAnimation)
 		{
 			yield return new WaitForSeconds(delay * 1.05f);
 		}
-		while (this.mouseOver)
+		while (mouseOver)
 		{
 			yield return null;
 		}
-		if (!this.playWholeAnimation)
+		if (!playWholeAnimation)
 		{
-			this.StopAnimation();
+			StopAnimation();
 		}
 		base.transform.localScale = Vector3.one;
 		yield break;

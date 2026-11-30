@@ -2,26 +2,26 @@ public class DisjointSet
 {
 	public DisjointSet(int count)
 	{
-		this.parents = new int[count];
+		parents = new int[count];
 		for (int i = 0; i < count; i++)
 		{
-			this.parents[i] = i;
+			parents[i] = i;
 		}
 	}
 
 	public int FindSet(int x)
 	{
-		int num = this.parents[x];
+		int num = parents[x];
 		if (x == num)
 		{
 			return num;
 		}
-		return this.parents[x] = this.FindSet(num);
+		return parents[x] = FindSet(num);
 	}
 
 	public void Union(int x, int y)
 	{
-		this.parents[this.FindSet(x)] = this.FindSet(y);
+		parents[FindSet(x)] = FindSet(y);
 	}
 
 	private int[] parents;

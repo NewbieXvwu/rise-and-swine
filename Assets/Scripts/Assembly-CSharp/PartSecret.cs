@@ -7,7 +7,7 @@ public class PartSecret : MonoBehaviour
 {
 	private void Awake()
 	{
-		if (GameProgress.GetBool(this.key, false, GameProgress.Location.Local, null))
+		if (GameProgress.GetBool(key, false, GameProgress.Location.Local, null))
 		{
 			UnityEngine.Object.Destroy(base.gameObject);
 		}
@@ -15,15 +15,15 @@ public class PartSecret : MonoBehaviour
 
 	private void Start()
 	{
-		if (this.gameCamera == null)
+		if (gameCamera == null)
 		{
-			this.gameCamera = WPFMonoBehaviour.mainCamera;
+			gameCamera = WPFMonoBehaviour.mainCamera;
 		}
 	}
 
 	private void Update()
 	{
-		if (this.gameCamera == null)
+		if (gameCamera == null)
 		{
 			return;
 		}
@@ -47,39 +47,39 @@ public class PartSecret : MonoBehaviour
 		{
 			return;
 		}
-		Ray ray = this.gameCamera.ScreenPointToRay(position);
+		Ray ray = gameCamera.ScreenPointToRay(position);
 		int layerMask = 1 << LayerMask.NameToLayer("Default");
 		RaycastHit raycastHit;
 		if (GamePhysics.Raycast(ray, out raycastHit, 3.40282347E+38f, layerMask) && raycastHit.transform == base.transform)
 		{
-			if (this.onTapAnimation)
+			if (onTapAnimation)
 			{
-				this.onTapAnimation.Play();
+				onTapAnimation.Play();
 			}
-			this.secretTapCount--;
-			if (this.secretTapCount == 0)
+			secretTapCount--;
+			if (secretTapCount == 0)
 			{
-				this.SetSecret();
+				SetSecret();
 			}
 		}
 	}
 
 	public void SetSecret()
 	{
-		GameProgress.SetBool(this.key, true, GameProgress.Location.Local);
-		UnityEngine.Debug.Log(this.key + " set");
-		this.Collect();
+		GameProgress.SetBool(key, true, GameProgress.Location.Local);
+		UnityEngine.Debug.Log(key + " set");
+		Collect();
 	}
 
 	private void Collect()
 	{
-		if (this.partToUnlock != null)
+		if (partToUnlock != null)
 		{
-			CustomizationManager.UnlockPart(this.partToUnlock, "secret");
+			CustomizationManager.UnlockPart(partToUnlock, "secret");
 		}
-		if (this.collectEffect != null)
+		if (collectEffect != null)
 		{
-			this.collectEffect.Emit(5);
+			collectEffect.Emit(5);
 		}
 		MeshRenderer[] componentsInChildren = base.GetComponentsInChildren<MeshRenderer>();
 		if (componentsInChildren != null && componentsInChildren.Length > 0)

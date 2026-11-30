@@ -6,11 +6,11 @@ public class SpecialSandboxUnlockDialog : TextDialog
 	{
 		get
 		{
-			return this.unlockType;
+			return unlockType;
 		}
 		set
 		{
-			this.unlockType = value;
+			unlockType = value;
 		}
 	}
 
@@ -18,11 +18,11 @@ public class SpecialSandboxUnlockDialog : TextDialog
 	{
 		get
 		{
-			return this.collected;
+			return collected;
 		}
 		set
 		{
-			this.collected = value;
+			collected = value;
 		}
 	}
 
@@ -30,11 +30,11 @@ public class SpecialSandboxUnlockDialog : TextDialog
 	{
 		get
 		{
-			return this.required;
+			return required;
 		}
 		set
 		{
-			this.required = value;
+			required = value;
 		}
 	}
 
@@ -42,11 +42,11 @@ public class SpecialSandboxUnlockDialog : TextDialog
 	{
 		get
 		{
-			return this.cost;
+			return cost;
 		}
 		set
 		{
-			this.cost = value;
+			cost = value;
 		}
 	}
 
@@ -57,18 +57,18 @@ public class SpecialSandboxUnlockDialog : TextDialog
 
 	protected override void Start()
 	{
-		if (this.isOpened)
+		if (isOpened)
 		{
 			return;
 		}
-		this.RebuildIcons();
-		this.RebuildTexts();
+		RebuildIcons();
+		RebuildTexts();
 	}
 
 	public new void Open()
 	{
-		this.RebuildIcons();
-		this.RebuildTexts();
+		RebuildIcons();
+		RebuildTexts();
 		base.Open();
 	}
 
@@ -97,12 +97,12 @@ public class SpecialSandboxUnlockDialog : TextDialog
 			{
 				if (unlockType == SpecialSandboxUnlockDialog.UnlockType.Statue)
 				{
-					this.sandboxLogo.SelectSprite(instance.Find(TextDialog.LocalizeSprite.GetLocalizedSprite(this.statueEpisodeIcon, Singleton<Localizer>.Instance.CurrentLocale)), true);
+					sandboxLogo.SelectSprite(instance.Find(TextDialog.LocalizeSprite.GetLocalizedSprite(statueEpisodeIcon, Singleton<Localizer>.Instance.CurrentLocale)), true);
 				}
 			}
 			else
 			{
-				this.sandboxLogo.SelectSprite(instance.Find(TextDialog.LocalizeSprite.GetLocalizedSprite(this.skullEpisodeIcon, Singleton<Localizer>.Instance.CurrentLocale)), true);
+				sandboxLogo.SelectSprite(instance.Find(TextDialog.LocalizeSprite.GetLocalizedSprite(skullEpisodeIcon, Singleton<Localizer>.Instance.CurrentLocale)), true);
 			}
 		}
 	}
@@ -110,7 +110,7 @@ public class SpecialSandboxUnlockDialog : TextDialog
 	public void RebuildTexts()
 	{
 		string arg = string.Empty;
-		string text = string.Format("[snout] {0}", this.cost);
+		string text = string.Format("[snout] {0}", cost);
 		UnlockType unlockType = this.unlockType;
 		if (unlockType != SpecialSandboxUnlockDialog.UnlockType.Skull)
 		{
@@ -123,16 +123,16 @@ public class SpecialSandboxUnlockDialog : TextDialog
 		{
 			arg = "[skull]";
 		}
-		string text2 = string.Format("{0} {1}/{2}", arg, this.collected, this.required);
-		for (int i = 0; i < this.collectedTexts.Length; i++)
+		string text2 = string.Format("{0} {1}/{2}", arg, collected, required);
+		for (int i = 0; i < collectedTexts.Length; i++)
 		{
-			this.collectedTexts[i].text = text2;
-			TextMeshSpriteIcons.EnsureSpriteIcon(this.collectedTexts[i]);
+			collectedTexts[i].text = text2;
+			TextMeshSpriteIcons.EnsureSpriteIcon(collectedTexts[i]);
 		}
-		this.costTextDisabled.text = text;
-		TextMeshSpriteIcons.EnsureSpriteIcon(this.costTextDisabled);
-		this.costTextEnabled.text = text;
-		TextMeshSpriteIcons.EnsureSpriteIcon(this.costTextEnabled);
+		costTextDisabled.text = text;
+		TextMeshSpriteIcons.EnsureSpriteIcon(costTextDisabled);
+		costTextEnabled.text = text;
+		TextMeshSpriteIcons.EnsureSpriteIcon(costTextEnabled);
 	}
 
 	[SerializeField]

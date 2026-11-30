@@ -48,51 +48,51 @@ public class CakeRaceMenu : WPFMonoBehaviour
 	private void Awake()
 	{
 		CakeRaceMenu.IsCakeRaceMenuOpen = true;
-		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(this.OnPlayerChanged));
-		this.rewardPendingCup = PlayFabLeaderboard.LowestCup();
+		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
+		rewardPendingCup = PlayFabLeaderboard.LowestCup();
 		Transform transform = base.transform.Find("HomeButton");
 		if (transform != null)
 		{
-			this.backButton = transform.gameObject;
+			backButton = transform.gameObject;
 		}
 	}
 
 	private void OnDestroy()
 	{
-		this.closed = true;
+		closed = true;
 		CakeRaceMenu.IsCakeRaceMenuOpen = false;
-		HatchManager.onLoginSuccess -= this.OnLoginFinished;
-		HatchManager.onLoginFailed -= this.OnLoginFinished;
-		EventManager.Disconnect(new EventManager.OnEvent<PlayerChangedEvent>(this.OnPlayerChanged));
+		HatchManager.onLoginSuccess -= OnLoginFinished;
+		HatchManager.onLoginFailed -= OnLoginFinished;
+		EventManager.Disconnect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 	}
 
 	private void OnEnable()
 	{
-		this.closed = false;
+		closed = false;
 		// A menu that is opened again must not inherit the previous attempt's
 		// derived week; CheckAccess will enter offline mode again if needed.
 		OfflineCakeRace.LeaveOfflineMode();
-		TextMeshHelper.UpdateTextMeshes(this.daysLeftLabel, string.Empty, false);
-		TextMeshHelper.UpdateTextMeshes(this.winsLabel, string.Empty, false);
-		WPFMonoBehaviour.mainCamera.backgroundColor = this.skyColor;
-		KeyListener.keyReleased += this.HandleKeyListenerkeyReleased;
+		TextMeshHelper.UpdateTextMeshes(daysLeftLabel, string.Empty, false);
+		TextMeshHelper.UpdateTextMeshes(winsLabel, string.Empty, false);
+		WPFMonoBehaviour.mainCamera.backgroundColor = skyColor;
+		KeyListener.keyReleased += HandleKeyListenerkeyReleased;
 		// The season list must exist before CheckAccess: its callback can run
 		// synchronously from the cached network result and the offline path
 		// needs the track table immediately.
-		this.InitSeasonTracks();
-		this.ShowNotice(OnlineNotice.LocaleKey);
+		InitSeasonTracks();
+		ShowNotice(OnlineNotice.LocaleKey);
 		if (!CakeRaceMenu.CakeRaceDisabled)
 		{
-			this.SetLockScreen(true, string.Empty, true);
+			SetLockScreen(true, string.Empty, true);
 			Singleton<NetworkManager>.Instance.CheckAccess(delegate (bool online)
 			{
-				if (this.closed)
+				if (closed)
 				{
 					return;
 				}
 				if (!online || HatchManager.HasLoginError)
 				{
-					this.StartOfflineRaceMenu();
+					StartOfflineRaceMenu();
 					return;
 				}
 				if (!HatchManager.IsLoggedIn)
@@ -100,53 +100,53 @@ public class CakeRaceMenu : WPFMonoBehaviour
 					// The network is up but the PlayFab login is still in
 					// flight. Loading the season now would fall back to week 0
 					// or leave the loading lock stuck, so wait for the result.
-					HatchManager.onLoginSuccess -= this.OnLoginFinished;
-					HatchManager.onLoginSuccess += this.OnLoginFinished;
-					HatchManager.onLoginFailed -= this.OnLoginFinished;
-					HatchManager.onLoginFailed += this.OnLoginFinished;
+					HatchManager.onLoginSuccess -= OnLoginFinished;
+					HatchManager.onLoginSuccess += OnLoginFinished;
+					HatchManager.onLoginFailed -= OnLoginFinished;
+					HatchManager.onLoginFailed += OnLoginFinished;
 					return;
 				}
 				OfflineCakeRace.LeaveOfflineMode();
-				this.InitRaceMenu();
+				InitRaceMenu();
 			});
 		}
 		else
 		{
-			this.SetLockScreen(true, this.cakeRaceDisabledErrorKey, false);
+			SetLockScreen(true, cakeRaceDisabledErrorKey, false);
 		}
 		if (!GameProgress.GetBool("CakeRaceUnlockShown", false, GameProgress.Location.Local, null))
 		{
 			GameProgress.SetBool("CakeRaceUnlockShown", true, GameProgress.Location.Local);
 		}
 		bool active = false;
-		if (this.infoLabel != null)
+		if (infoLabel != null)
 		{
-			for (int i = 0; i < this.infoLabel.Length; i++)
+			for (int i = 0; i < infoLabel.Length; i++)
 			{
-				if (this.infoLabel[i] != null)
+				if (infoLabel[i] != null)
 				{
-					this.infoLabel[i].gameObject.SetActive(active);
+					infoLabel[i].gameObject.SetActive(active);
 				}
 			}
 		}
-		if (this.leaderboardButton != null)
+		if (leaderboardButton != null)
 		{
-			Transform transform = this.leaderboardButton.transform.Find("Lock");
+			Transform transform = leaderboardButton.transform.Find("Lock");
 			if (CakeRaceMenu.IsTutorial)
 			{
 				transform.gameObject.SetActive(true);
-				this.leaderboardButton.GetComponent<Button>().MethodToCall.Reset();
-				this.leaderboardButton.AddComponent<ButtonAnimation>().ActivateAnimationName = "ButtonShake";
+				leaderboardButton.GetComponent<Button>().MethodToCall.Reset();
+				leaderboardButton.AddComponent<ButtonAnimation>().ActivateAnimationName = "ButtonShake";
 			}
 			else
 			{
 				transform.gameObject.SetActive(false);
 			}
 			bool @bool = GameProgress.GetBool("leaderboard_opened", false, GameProgress.Location.Local, null);
-			Transform transform2 = this.leaderboardButton.transform.Find("NewContentTag");
+			Transform transform2 = leaderboardButton.transform.Find("NewContentTag");
 			transform2.gameObject.SetActive(!CakeRaceMenu.IsTutorial && !@bool);
 		}
-		this.UpdateCupIcon();
+		UpdateCupIcon();
 	}
 
 	private void OnPlayerChanged(PlayerChangedEvent data)
@@ -193,45 +193,45 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	private void InitRaceMenu()
 	{
-		if (CakeRaceMenu.FindNewPlayer && !this.lootCrateSlots.IsPopUpOpen())
+		if (CakeRaceMenu.FindNewPlayer && !lootCrateSlots.IsPopUpOpen())
 		{
-			this.SetInfoLabel("Seaching for new opponent...");
+			SetInfoLabel("Seaching for new opponent...");
 			// "Next race" starts matchmaking without a week fetch, so settle the
 			// week that just ended here; otherwise the next win is dropped while
 			// last week is still unpaid.
-			this.SettleCompletedSeason(CakeRaceMenu.GetCurrentLeaderboardCup());
-			this.StartRace();
+			SettleCompletedSeason(CakeRaceMenu.GetCurrentLeaderboardCup());
+			StartRace();
 			return;
 		}
-		this.UpdateWinCount();
-		this.UpdateDaysLeft();
+		UpdateWinCount();
+		UpdateDaysLeft();
 		if (OfflineCakeRace.Active)
 		{
-			this.ShowNotice(OnlineNotice.OfflineLocaleKey);
-			this.SetInfoLabel("Ready to go (offline)");
-			this.TryToUnlockCakeRaceLockScreen();
+			ShowNotice(OnlineNotice.OfflineLocaleKey);
+			SetInfoLabel("Ready to go (offline)");
+			TryToUnlockCakeRaceLockScreen();
 			return;
 		}
-		this.ShowNotice(OnlineNotice.LocaleKey);
-		this.SetInfoLabel("Connecting...");
-		this.UpdateWeeklyTracks();
-		if (!this.fetchingWeeklyTrackData)
+		ShowNotice(OnlineNotice.LocaleKey);
+		SetInfoLabel("Connecting...");
+		UpdateWeeklyTracks();
+		if (!fetchingWeeklyTrackData)
 		{
-			this.SetInfoLabel("Ready to go");
+			SetInfoLabel("Ready to go");
 		}
 	}
 
 	private void SetLockScreen(bool locked, string localeKey, bool loading)
 	{
-		if (this.lockScreen != null)
+		if (lockScreen != null)
 		{
-			this.lockScreen.SetActive(locked);
-			TextMesh[] componentsInChildren = this.lockScreen.GetComponentsInChildren<TextMesh>();
+			lockScreen.SetActive(locked);
+			TextMesh[] componentsInChildren = lockScreen.GetComponentsInChildren<TextMesh>();
 			TextMeshHelper.UpdateTextMeshes(componentsInChildren, localeKey, !string.IsNullOrEmpty(localeKey));
 		}
-		if (this.lockScreenLoading != null)
+		if (lockScreenLoading != null)
 		{
-			this.lockScreenLoading.SetActive(loading);
+			lockScreenLoading.SetActive(loading);
 		}
 	}
 
@@ -242,20 +242,20 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		{
 			num = CakeRaceMenu.GetCurrentLeaderboardCup() - PlayFabLeaderboard.Leaderboard.CakeRaceCupF;
 		}
-		for (int i = 0; i < this.cupIcons.Length; i++)
+		for (int i = 0; i < cupIcons.Length; i++)
 		{
-			this.cupIcons[i].SetActive(num == i);
+			cupIcons[i].SetActive(num == i);
 		}
 	}
 
 	private void UpdateWeeklyTracks()
 	{
-		if (this.fetchingWeeklyTrackData)
+		if (fetchingWeeklyTrackData)
 		{
 			return;
 		}
-		this.fetchingWeeklyTrackData = true;
-		Singleton<PlayFabManager>.Instance.MatchMaking.GetCakeRaceWeek(new Action<string, string>(this.OnCakeRaceWeekFetched));
+		fetchingWeeklyTrackData = true;
+		Singleton<PlayFabManager>.Instance.MatchMaking.GetCakeRaceWeek(new Action<string, string>(OnCakeRaceWeekFetched));
 	}
 
 	// The offline rotation follows the local week, so a new week brings a new set
@@ -273,29 +273,29 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	private void StartOfflineRaceMenu()
 	{
-		if (!this.CanHandleServerResponse())
+		if (!CanHandleServerResponse())
 		{
 			return;
 		}
 		if (CakeRaceMenu.CakeRaceDisabled)
 		{
-			this.SetLockScreen(true, this.cakeRaceDisabledErrorKey, false);
+			SetLockScreen(true, cakeRaceDisabledErrorKey, false);
 			return;
 		}
 		if (CakeRaceMenu.AllSeasonTracks == null)
 		{
-			this.InitSeasonTracks();
+			InitSeasonTracks();
 		}
-		if (!OfflineCakeRace.EnterOfflineMode() || !this.ApplyWeek(OfflineCakeRace.CurrentWeek))
+		if (!OfflineCakeRace.EnterOfflineMode() || !ApplyWeek(OfflineCakeRace.CurrentWeek))
 		{
-			this.SetLockScreen(true, this.offlineErrorKey, false);
-			this.SetInfoLabel("Error fetching tracks");
+			SetLockScreen(true, offlineErrorKey, false);
+			SetInfoLabel("Error fetching tracks");
 			return;
 		}
-		this.SetLockScreen(false, string.Empty, false);
-		this.ClearPersonalBestsForWeek();
-		this.SettleCompletedSeason(CakeRaceMenu.GetCurrentLeaderboardCup());
-		this.InitRaceMenu();
+		SetLockScreen(false, string.Empty, false);
+		ClearPersonalBestsForWeek();
+		SettleCompletedSeason(CakeRaceMenu.GetCurrentLeaderboardCup());
+		InitRaceMenu();
 	}
 
 	// The online code divides the week by the current season's list length
@@ -334,16 +334,16 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			return false;
 		}
 		CakeRaceMenu.CurrentSeasonIndex = seasonIndex;
-		return this.HasWeeklyData();
+		return HasWeeklyData();
 	}
 
 	private void OnCakeRaceWeekFetched(string week, string daysLeft)
 	{
-		if (!this.CanHandleServerResponse())
+		if (!CanHandleServerResponse())
 		{
 			return;
 		}
-		this.fetchingWeeklyTrackData = false;
+		fetchingWeeklyTrackData = false;
 
 		int weekNumber;
 		if (!int.TryParse(week, out weekNumber) || weekNumber <= 0)
@@ -351,7 +351,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			// The cloud script failed even though network and login may be
 			// fine. Play the saved or locally derived week with a generated
 			// opponent instead of locking the menu.
-			this.StartOfflineRaceMenu();
+			StartOfflineRaceMenu();
 			return;
 		}
 
@@ -381,20 +381,20 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		// The records now belong to this local week even when the server week did
 		// not change, so the offline path does not clear them on the same week.
 		GameProgress.SetInt("cake_race_pb_week", CakeRaceMenu.LocalCakeRaceWeek(), GameProgress.Location.Local);
-		this.SettleCompletedSeason(rewardCup);
+		SettleCompletedSeason(rewardCup);
 		UnityEngine.Debug.LogWarning("[CakeRaceMenu] current cup is " + ((PlayFabLeaderboard.Leaderboard)currentCup).ToString());
-		this.ShowNotice(OnlineNotice.LocaleKey);
-		if (!this.ApplyWeek(weekNumber))
+		ShowNotice(OnlineNotice.LocaleKey);
+		if (!ApplyWeek(weekNumber))
 		{
-			this.SetLockScreen(true, this.offlineErrorKey, false);
-			this.SetInfoLabel("Error fetching tracks");
+			SetLockScreen(true, offlineErrorKey, false);
+			SetInfoLabel("Error fetching tracks");
 			return;
 		}
-		this.SetInfoLabel("Ready to go");
-		this.UpdateDaysLeft();
-		if (!this.isRewardingPlayer)
+		SetInfoLabel("Ready to go");
+		UpdateDaysLeft();
+		if (!isRewardingPlayer)
 		{
-			this.TryToUnlockCakeRaceLockScreen();
+			TryToUnlockCakeRaceLockScreen();
 		}
 	}
 
@@ -409,7 +409,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 				locked = false;
 			}
 		}
-		this.SetLockScreen(locked, this.cakeRaceVersionErrorKey, false);
+		SetLockScreen(locked, cakeRaceVersionErrorKey, false);
 	}
 
 	public static int GetCupIndexFromPlayerLevel()
@@ -435,7 +435,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 	// keeps the payout exactly-once.
 	private void SettleCompletedSeason(PlayFabLeaderboard.Leaderboard rewardCup)
 	{
-		if (this.isRewardingPlayer || CakeRaceMenu.IsTutorial)
+		if (isRewardingPlayer || CakeRaceMenu.IsTutorial)
 		{
 			return;
 		}
@@ -466,7 +466,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		{
 			GameProgress.SetInt("cake_race_reward_cup", (int)rewardCup, GameProgress.Location.Local);
 		}
-		this.rewardSeasonWeek = recordedWeek;
+		rewardSeasonWeek = recordedWeek;
 		if (!GameProgress.HasKey(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, GameProgress.Location.Local, null))
 		{
 			// A first season has no cup saved yet. Pin the default cup so the
@@ -475,43 +475,43 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			GameProgress.SetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local);
 			GameProgress.SetBool(CakeRaceMenu.GAMEPROGRESS_SHOW_CUP_ANIMATION, true, GameProgress.Location.Local);
 		}
-		this.RewardCupPlayer(rewardCup);
+		RewardCupPlayer(rewardCup);
 	}
 
 	private void RewardCupPlayer(PlayFabLeaderboard.Leaderboard currentLeaderboard)
 	{
-		this.rewardPendingCup = currentLeaderboard;
-		this.isRewardingPlayer = true;
-		this.RewardLocalSeasonWins();
+		rewardPendingCup = currentLeaderboard;
+		isRewardingPlayer = true;
+		RewardLocalSeasonWins();
 	}
 
 	private void RewardLocalSeasonWins()
 	{
-		if (!this.CanHandleServerResponse())
+		if (!CanHandleServerResponse())
 		{
 			return;
 		}
-		if (this.lootCrateSlots.IsPopUpOpen())
+		if (lootCrateSlots.IsPopUpOpen())
 		{
-			base.StartCoroutine(this.WaitPopUpAndRewardLocalWins());
+			base.StartCoroutine(WaitPopUpAndRewardLocalWins());
 			return;
 		}
-		int wins = CakeRaceMenu.GetLocalSeasonWins(this.rewardSeasonWeek);
+		int wins = CakeRaceMenu.GetLocalSeasonWins(rewardSeasonWeek);
 		int rank = CakeRaceMenu.GetLocalWinRank(wins);
 		if (rank <= 0)
 		{
-			if (this.rewardSeasonWeek > 0)
+			if (rewardSeasonWeek > 0)
 			{
-				GameProgress.SetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, this.rewardSeasonWeek, GameProgress.Location.Local);
+				GameProgress.SetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, rewardSeasonWeek, GameProgress.Location.Local);
 				GameProgress.DeleteKey("cake_race_reward_cup", GameProgress.Location.Local);
 			}
-			this.isRewardingPlayer = false;
-			this.TryToShowCupEndAnimation(false);
-			this.TryToUnlockCakeRaceLockScreen();
+			isRewardingPlayer = false;
+			TryToShowCupEndAnimation(false);
+			TryToUnlockCakeRaceLockScreen();
 			return;
 		}
 		CakeRaceMenu.UpdateSeasonStats(rank);
-		int currentCupIndex = (int)this.rewardPendingCup;
+		int currentCupIndex = (int)rewardPendingCup;
 		int seasonSnoutCoinReward = CakeRaceMenu.GetSeasonSnoutCoinReward(currentCupIndex, rank);
 		if (seasonSnoutCoinReward > 0)
 		{
@@ -527,44 +527,44 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			// settled week was already stored. The opener below consumes it.
 			GameProgress.AddLootcrate(crateType, 1);
 		}
-		if (this.rewardSeasonWeek > 0)
+		if (rewardSeasonWeek > 0)
 		{
 			// Mark the season only once everything is granted, so a late duplicate
 			// week response cannot reward it twice and a quit cannot lose it.
-			GameProgress.SetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, this.rewardSeasonWeek, GameProgress.Location.Local);
+			GameProgress.SetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, rewardSeasonWeek, GameProgress.Location.Local);
 			GameProgress.DeleteKey("cake_race_reward_cup", GameProgress.Location.Local);
 		}
-		GameObject go = UnityEngine.Object.Instantiate<GameObject>(this.seasonEndDialogPopup, Vector3.zero, Quaternion.identity);
+		GameObject go = UnityEngine.Object.Instantiate<GameObject>(seasonEndDialogPopup, Vector3.zero, Quaternion.identity);
 		go.transform.position += Vector3.back * 20f;
-		this.seasonEndDialog = go.GetComponent<LeaderboardSeasonEndDialog>();
-		this.seasonEndDialog.SetSeason(this.rewardSeasonWeek % 100);
-		this.seasonEndDialog.onClose += delegate ()
+		seasonEndDialog = go.GetComponent<LeaderboardSeasonEndDialog>();
+		seasonEndDialog.SetSeason(rewardSeasonWeek % 100);
+		seasonEndDialog.onClose += delegate ()
 		{
 			UnityEngine.Object.Destroy(go);
 		};
 		if (crateType != LootCrateType.None)
 		{
-			this.seasonEndDialog.onClose += delegate ()
+			seasonEndDialog.onClose += delegate ()
 			{
-				LootCrate.SpawnLootCrateOpeningDialog(crateType, 1, WPFMonoBehaviour.s_hudCamera, new Dialog.OnClose(this.OnDialogClosed), new LootCrate.AnalyticData(string.Format("{0}_reward", (PlayFabLeaderboard.Leaderboard)currentCupIndex), "0", LootCrate.AdWatched.NotApplicaple));
+				LootCrate.SpawnLootCrateOpeningDialog(crateType, 1, WPFMonoBehaviour.s_hudCamera, new Dialog.OnClose(OnDialogClosed), new LootCrate.AnalyticData(string.Format("{0}_reward", (PlayFabLeaderboard.Leaderboard)currentCupIndex), "0", LootCrate.AdWatched.NotApplicaple));
 			};
 		}
 		else
 		{
-			this.seasonEndDialog.onClose += this.OnDialogClosed;
+			seasonEndDialog.onClose += OnDialogClosed;
 		}
-		this.seasonEndDialog.SetCrateRankAndReward(crateType, rank, seasonSnoutCoinReward);
-		this.isRewardingPlayer = false;
+		seasonEndDialog.SetCrateRankAndReward(crateType, rank, seasonSnoutCoinReward);
+		isRewardingPlayer = false;
 	}
 
 	private IEnumerator WaitPopUpAndRewardLocalWins()
 	{
 		WaitForSeconds wfs = new WaitForSeconds(0.1f);
-		while (this.lootCrateSlots.IsPopUpOpen())
+		while (lootCrateSlots.IsPopUpOpen())
 		{
 			yield return wfs;
 		}
-		this.RewardLocalSeasonWins();
+		RewardLocalSeasonWins();
 		yield break;
 	}
 
@@ -573,15 +573,15 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		if (forceShow || GameProgress.GetBool("cake_race_show_cup_animation", false, GameProgress.Location.Local, null))
 		{
 			GameProgress.SetBool("cake_race_show_cup_animation", false, GameProgress.Location.Local);
-			this.OpenLeaderboardDialog();
-			this.leaderboardDialog.ShowCupAnimation(GameProgress.GetInt("cake_race_current_cup", (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local, null));
+			OpenLeaderboardDialog();
+			leaderboardDialog.ShowCupAnimation(GameProgress.GetInt("cake_race_current_cup", (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local, null));
 		}
 	}
 
 	private void OnDialogClosed()
 	{
-		this.TryToShowCupEndAnimation(false);
-		this.TryToUnlockCakeRaceLockScreen();
+		TryToShowCupEndAnimation(false);
+		TryToUnlockCakeRaceLockScreen();
 	}
 
 	// The leaderboard is read-only in this fork, so a local win tally replaces
@@ -730,58 +730,58 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	private void OnDisable()
 	{
-		this.closed = true;
-		HatchManager.onLoginSuccess -= this.OnLoginFinished;
-		HatchManager.onLoginFailed -= this.OnLoginFinished;
-		KeyListener.keyReleased -= this.HandleKeyListenerkeyReleased;
+		closed = true;
+		HatchManager.onLoginSuccess -= OnLoginFinished;
+		HatchManager.onLoginFailed -= OnLoginFinished;
+		KeyListener.keyReleased -= HandleKeyListenerkeyReleased;
 	}
 
 	private void OnLoginFinished()
 	{
-		HatchManager.onLoginSuccess -= this.OnLoginFinished;
-		HatchManager.onLoginFailed -= this.OnLoginFinished;
-		if (!this.CanHandleServerResponse())
+		HatchManager.onLoginSuccess -= OnLoginFinished;
+		HatchManager.onLoginFailed -= OnLoginFinished;
+		if (!CanHandleServerResponse())
 		{
 			return;
 		}
 		if (HatchManager.IsLoggedIn)
 		{
 			OfflineCakeRace.LeaveOfflineMode();
-			this.InitRaceMenu();
+			InitRaceMenu();
 		}
 		else
 		{
-			this.StartOfflineRaceMenu();
+			StartOfflineRaceMenu();
 		}
 	}
 
 	private bool CanHandleServerResponse()
 	{
-		return !this.closed && CakeRaceMenu.IsCakeRaceMenuOpen;
+		return !closed && CakeRaceMenu.IsCakeRaceMenuOpen;
 	}
 
 	private void HandleKeyListenerkeyReleased(KeyCode obj)
 	{
 		if (Singleton<GuiManager>.Instance.enabled && obj == KeyCode.Escape)
 		{
-			this.GoToMainMenu();
+			GoToMainMenu();
 		}
 	}
 
 	private void Update()
 	{
-		if (this.cloudRenderer != null)
+		if (cloudRenderer != null)
 		{
-			this.currentOffset += GameTime.RealTimeDelta * this.cloudSpeed;
-			if (this.currentOffset > 1f)
+			currentOffset += GameTime.RealTimeDelta * cloudSpeed;
+			if (currentOffset > 1f)
 			{
-				this.currentOffset -= 1f;
+				currentOffset -= 1f;
 			}
-			else if (this.currentOffset < -1f)
+			else if (currentOffset < -1f)
 			{
-				this.currentOffset += 1f;
+				currentOffset += 1f;
 			}
-			this.cloudRenderer.material.SetTextureOffset("_MainTex", Vector2.right * this.currentOffset);
+			cloudRenderer.material.SetTextureOffset("_MainTex", Vector2.right * currentOffset);
 		}
 	}
 
@@ -797,33 +797,33 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	private int GetWeeklyTrackIndex()
 	{
-		return this.currentWeeklyTrackIndex;
+		return currentWeeklyTrackIndex;
 	}
 
 	private int GenerateNewWeeklyTrackIndex()
 	{
 		if (CakeRaceMenu.WinCount >= 14)
 		{
-			this.currentWeeklyTrackIndex = UnityEngine.Random.Range(0, 7);
+			currentWeeklyTrackIndex = UnityEngine.Random.Range(0, 7);
 		}
 		else
 		{
-			this.currentWeeklyTrackIndex = CakeRaceMenu.WinCount % 7;
+			currentWeeklyTrackIndex = CakeRaceMenu.WinCount % 7;
 		}
-		return this.currentWeeklyTrackIndex;
+		return currentWeeklyTrackIndex;
 	}
 
 	public void StartRace()
 	{
-		if (CakeRaceMenu.WinCount < 0 || !this.HasWeeklyData())
+		if (CakeRaceMenu.WinCount < 0 || !HasWeeklyData())
 		{
-			this.SetInfoLabel("Error getting cake race data");
-			this.UpdateWeeklyTracks();
+			SetInfoLabel("Error getting cake race data");
+			UpdateWeeklyTracks();
 			return;
 		}
 		CakeRaceMenu.FindNewPlayer = false;
 		CakeRaceMenu.UseDefaultReplay = false;
-		this.useLocalOpponent = false;
+		useLocalOpponent = false;
 		DateTime serverTime = Singleton<TimeManager>.Instance.ServerTime;
 		DateTime value = serverTime;
 		if (!GameProgress.HasKey("cake_race_first_day", GameProgress.Location.Local, null))
@@ -846,36 +846,36 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		{
 			GameProgress.SetInt("cake_race_days_played", ++num, GameProgress.Location.Local);
 		}
-		this.GenerateNewWeeklyTrackIndex();
+		GenerateNewWeeklyTrackIndex();
 		if (CakeRaceMenu.IsTutorial)
 		{
 			CakeRaceMenu.UseDefaultReplay = true;
-			this.OnReplayFetched(null);
+			OnReplayFetched(null);
 		}
 		else
 		{
-			this.FindOpponent();
+			FindOpponent();
 		}
 	}
 
 	private void FindOpponent()
 	{
-		if (this.HasWeeklyData())
+		if (HasWeeklyData())
 		{
 			Singleton<GuiManager>.Instance.enabled = false;
-			this.SetInfoLabel("Searching for opponent");
-			this.useLocalOpponent = OfflineCakeRace.Active;
-			if (this.useLocalOpponent)
+			SetInfoLabel("Searching for opponent");
+			useLocalOpponent = OfflineCakeRace.Active;
+			if (useLocalOpponent)
 			{
-				this.OnReplayFetched(null);
+				OnReplayFetched(null);
 				return;
 			}
-			Singleton<PlayFabManager>.Instance.MatchMaking.FindOpponentReplay(this.GetWeeklyTrackIndex(), Singleton<PlayerProgress>.Instance.Level, this.GetSeasonHandicap(), new Action<string>(this.OnOpponentReplayFetched));
+			Singleton<PlayFabManager>.Instance.MatchMaking.FindOpponentReplay(GetWeeklyTrackIndex(), Singleton<PlayerProgress>.Instance.Level, GetSeasonHandicap(), new Action<string>(OnOpponentReplayFetched));
 		}
 		else
 		{
-			this.SetInfoLabel("Error fetching tracks");
-			this.UpdateWeeklyTracks();
+			SetInfoLabel("Error fetching tracks");
+			UpdateWeeklyTracks();
 		}
 	}
 
@@ -885,9 +885,9 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		{
 			// fetchOpponentReplay failed or returned nothing. Keep the race
 			// playable by building the opponent from the local baseline.
-			this.useLocalOpponent = true;
+			useLocalOpponent = true;
 		}
-		this.OnReplayFetched(replayJson);
+		OnReplayFetched(replayJson);
 	}
 
 	private int GetSeasonHandicap()
@@ -900,19 +900,19 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	private void OnReplayFetched(string replayJson)
 	{
-		if (!this.CanHandleServerResponse())
+		if (!CanHandleServerResponse())
 		{
 			return;
 		}
 		if (CakeRaceMenu.UseDefaultReplay || string.IsNullOrEmpty(replayJson))
 		{
-			if (this.useLocalOpponent)
+			if (useLocalOpponent)
 			{
-				this.LoadOfflineReplay();
+				LoadOfflineReplay();
 			}
 			else
 			{
-				this.LoadDefaultReplay();
+				LoadDefaultReplay();
 			}
 		}
 		else
@@ -922,72 +922,72 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			CakeRaceReplay cakeRaceReplay = new CakeRaceReplay(replayJson);
 			if (cakeRaceReplay.IsValid)
 			{
-				if (CakeRaceMenu.IsWeeklyTrack(this.currentWeeklyTrackIndex, cakeRaceReplay.UniqueIdentifier, false))
+				if (CakeRaceMenu.IsWeeklyTrack(currentWeeklyTrackIndex, cakeRaceReplay.UniqueIdentifier, false))
 				{
 					CakeRaceInfo? cakeRaceInfo;
 					if (WPFMonoBehaviour.gameData.m_cakeRaceData.GetInfo(cakeRaceReplay.UniqueIdentifier, out cakeRaceInfo))
 					{
 						CakeRaceMode.OpponentReplay = cakeRaceReplay;
-						this.SetInfoLabel("Opponent found");
-						this.LoadCakeRaceLevel(cakeRaceInfo.Value);
+						SetInfoLabel("Opponent found");
+						LoadCakeRaceLevel(cakeRaceInfo.Value);
 					}
 					else
 					{
-						this.SetInfoLabel("Opponent replay has unknown level");
-						this.LoadDefaultReplay();
+						SetInfoLabel("Opponent replay has unknown level");
+						LoadDefaultReplay();
 					}
 				}
 				else
 				{
-					this.SetInfoLabel("Opponent replay not from this week");
-					this.LoadDefaultReplay();
+					SetInfoLabel("Opponent replay not from this week");
+					LoadDefaultReplay();
 				}
 			}
 			else
 			{
-				this.SetInfoLabel("Opponent replay is invalid");
-				this.LoadDefaultReplay();
+				SetInfoLabel("Opponent replay is invalid");
+				LoadDefaultReplay();
 			}
 		}
 	}
 
 	private void LoadOfflineReplay()
 	{
-		this.useLocalOpponent = false;
+		useLocalOpponent = false;
 		CakeRaceMenu.UseDefaultReplay = false;
 		bool handedOff = false;
 		try
 		{
 			string[] tracks = CakeRaceMenu.WeeklyTrackIdentifiers;
-			int trackIndex = this.GetWeeklyTrackIndex();
+			int trackIndex = GetWeeklyTrackIndex();
 			if (tracks == null || trackIndex < 0 || trackIndex >= tracks.Length)
 			{
-				this.SetInfoLabel("Error fetching tracks");
+				SetInfoLabel("Error fetching tracks");
 				return;
 			}
 			CakeRaceInfo? info;
 			if (!WPFMonoBehaviour.gameData.m_cakeRaceData.GetInfo(tracks[trackIndex], out info))
 			{
-				this.SetInfoLabel("Error 404 for track " + tracks[trackIndex]);
+				SetInfoLabel("Error 404 for track " + tracks[trackIndex]);
 				return;
 			}
-			CakeRaceReplay replay = OfflineCakeRace.CreateReplay(info.Value, Singleton<PlayerProgress>.Instance.Level, this.GetSeasonHandicap());
+			CakeRaceReplay replay = OfflineCakeRace.CreateReplay(info.Value, Singleton<PlayerProgress>.Instance.Level, GetSeasonHandicap());
 			if (replay == null)
 			{
-				this.SetInfoLabel("Error generating offline opponent");
+				SetInfoLabel("Error generating offline opponent");
 				// Restore input before handing off; a successful level load
 				// turns the GUI off again for the race.
 				Singleton<GuiManager>.Instance.enabled = true;
 				handedOff = true;
-				this.LoadDefaultReplay();
+				LoadDefaultReplay();
 				return;
 			}
 			Singleton<GuiManager>.Instance.enabled = true;
 			CakeRaceMode.OpponentReplay = replay;
-			this.ShowNotice(OnlineNotice.OfflineLocaleKey);
-			this.SetInfoLabel("Offline opponent found");
+			ShowNotice(OnlineNotice.OfflineLocaleKey);
+			SetInfoLabel("Offline opponent found");
 			handedOff = true;
-			this.LoadCakeRaceLevel(info.Value);
+			LoadCakeRaceLevel(info.Value);
 		}
 		finally
 		{
@@ -1002,21 +1002,21 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	private void LoadDefaultReplay()
 	{
-		this.useLocalOpponent = false;
+		useLocalOpponent = false;
 		CakeRaceMenu.UseDefaultReplay = false;
 		CakeRaceInfo? cakeRaceInfo;
-		if (WPFMonoBehaviour.gameData.m_cakeRaceData.GetInfo(CakeRaceMenu.WeeklyTrackIdentifiers[this.GetWeeklyTrackIndex()], out cakeRaceInfo))
+		if (WPFMonoBehaviour.gameData.m_cakeRaceData.GetInfo(CakeRaceMenu.WeeklyTrackIdentifiers[GetWeeklyTrackIndex()], out cakeRaceInfo))
 		{
 			CakeRaceMode.OpponentReplay = new CakeRaceReplay(cakeRaceInfo.Value.Replay);
 			CakeRaceMode.OpponentReplay.SetPlayerLevel(Singleton<PlayerProgress>.Instance.Level);
 			CakeRaceMode.OpponentReplay.SetPlayerName("Hogster");
 			UnityEngine.Debug.LogWarning("[OnReplayFetched] DefaultOpponent\n" + cakeRaceInfo.Value.Replay);
-			this.SetInfoLabel("Default Opponent found");
-			this.LoadCakeRaceLevel(cakeRaceInfo.Value);
+			SetInfoLabel("Default Opponent found");
+			LoadCakeRaceLevel(cakeRaceInfo.Value);
 		}
 		else
 		{
-			this.SetInfoLabel("Error 404 for track " + CakeRaceMenu.WeeklyTrackIdentifiers[this.GetWeeklyTrackIndex()]);
+			SetInfoLabel("Error 404 for track " + CakeRaceMenu.WeeklyTrackIdentifiers[GetWeeklyTrackIndex()]);
 		}
 	}
 
@@ -1039,12 +1039,12 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			}
 			else
 			{
-				this.SetInfoLabel("Replay not supported");
+				SetInfoLabel("Replay not supported");
 			}
 		}
 		else
 		{
-			this.SetInfoLabel("Level type not supported");
+			SetInfoLabel("Level type not supported");
 		}
 	}
 
@@ -1052,7 +1052,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 	{
 		if (CakeRaceMenu.WinCount >= 0)
 		{
-			this.SetWinCount(CakeRaceMenu.WinCount);
+			SetWinCount(CakeRaceMenu.WinCount);
 			return;
 		}
 		// Wins are counted locally now that nothing is uploaded. The server
@@ -1061,21 +1061,21 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		int localWins = GameProgress.GetInt("cake_race_total_wins", -1, GameProgress.Location.Local, null);
 		if (localWins >= 0)
 		{
-			this.SetWinCount(localWins);
+			SetWinCount(localWins);
 		}
 		else if (!OfflineCakeRace.Active && Singleton<PlayFabManager>.Instance.Initialized)
 		{
-			Singleton<PlayFabManager>.Instance.Leaderboard.GetScore(PlayFabLeaderboard.Leaderboard.CakeRaceWins, new Action<PlayFabRest.PlayerStatisticsResult>(this.OnWinCountSuccess), new Action<string>(this.OnWinCountError));
+			Singleton<PlayFabManager>.Instance.Leaderboard.GetScore(PlayFabLeaderboard.Leaderboard.CakeRaceWins, new Action<PlayFabRest.PlayerStatisticsResult>(OnWinCountSuccess), new Action<string>(OnWinCountError));
 		}
 		else
 		{
-			this.SetWinCount(0);
+			SetWinCount(0);
 		}
 	}
 
 	private void OnWinCountSuccess(PlayFabRest.PlayerStatisticsResult result)
 	{
-		if (!this.CanHandleServerResponse())
+		if (!CanHandleServerResponse())
 		{
 			return;
 		}
@@ -1084,20 +1084,20 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		{
 			if (statisticValue.StatisticName.Equals(value))
 			{
-				this.SetWinCount(statisticValue.Value);
+				SetWinCount(statisticValue.Value);
 				return;
 			}
 		}
-		this.SetWinCount(0);
+		SetWinCount(0);
 	}
 
 	private void OnWinCountError(string error)
 	{
-		if (!this.CanHandleServerResponse())
+		if (!CanHandleServerResponse())
 		{
 			return;
 		}
-		this.SetWinCount(0);
+		SetWinCount(0);
 	}
 
 	private void SetWinCount(int wins)
@@ -1105,22 +1105,22 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		CakeRaceMenu.WinCount = wins;
 		if (CakeRaceMenu.IsTutorial)
 		{
-			Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(this.winsLabelKey, null);
-			TextMeshHelper.UpdateTextMeshes(this.winsLabel, string.Format(localeParameters.translation, CakeRaceMenu.WinCount), false);
-			TextMeshHelper.Wrap(this.winsLabel, (!TextMeshHelper.UsesKanjiCharacters()) ? 1 : 6);
+			Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(winsLabelKey, null);
+			TextMeshHelper.UpdateTextMeshes(winsLabel, string.Format(localeParameters.translation, CakeRaceMenu.WinCount), false);
+			TextMeshHelper.Wrap(winsLabel, (!TextMeshHelper.UsesKanjiCharacters()) ? 1 : 6);
 		}
 		else
 		{
-			TextMeshHelper.UpdateTextMeshes(this.winsLabel, string.Empty, false);
+			TextMeshHelper.UpdateTextMeshes(winsLabel, string.Empty, false);
 		}
 	}
 
 	private void UpdateDaysLeft()
 	{
-		string arg = string.Format("{0}", this.SeasonDaysLeft());
-		Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(this.daysLeftLabelKey, null);
-		TextMeshHelper.UpdateTextMeshes(this.daysLeftLabel, string.Format(localeParameters.translation, arg), false);
-		TextMeshHelper.Wrap(this.daysLeftLabel, 5);
+		string arg = string.Format("{0}", SeasonDaysLeft());
+		Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(daysLeftLabelKey, null);
+		TextMeshHelper.UpdateTextMeshes(daysLeftLabel, string.Format(localeParameters.translation, arg), false);
+		TextMeshHelper.Wrap(daysLeftLabel, 5);
 	}
 
 	private int SeasonDaysLeft()
@@ -1140,20 +1140,20 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	public void OpenLeaderboardDialog()
 	{
-		if (this.leaderboardDialogPrefab == null)
+		if (leaderboardDialogPrefab == null)
 		{
 			return;
 		}
-		if (this.leaderboardDialog == null)
+		if (leaderboardDialog == null)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.leaderboardDialogPrefab, 15f * Vector3.back + Vector3.down, Quaternion.identity);
-			this.leaderboardDialog = gameObject.GetComponent<LeaderboardDialog>();
+			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(leaderboardDialogPrefab, 15f * Vector3.back + Vector3.down, Quaternion.identity);
+			leaderboardDialog = gameObject.GetComponent<LeaderboardDialog>();
 		}
-		this.leaderboardDialog.Open();
+		leaderboardDialog.Open();
 		if (!GameProgress.GetBool("leaderboard_opened", false, GameProgress.Location.Local, null))
 		{
 			GameProgress.SetBool("leaderboard_opened", true, GameProgress.Location.Local);
-			Transform transform = this.leaderboardButton.transform.Find("NewContentTag");
+			Transform transform = leaderboardButton.transform.Find("NewContentTag");
 			transform.gameObject.SetActive(false);
 		}
 	}
@@ -1184,16 +1184,16 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	private void ShowNotice(string localeKey)
 	{
-		if (this.notice != null && this.noticeKey == localeKey)
+		if (notice != null && noticeKey == localeKey)
 		{
 			return;
 		}
-		if (this.notice != null)
+		if (notice != null)
 		{
-			UnityEngine.Object.Destroy(this.notice.gameObject);
-			this.notice = null;
+			UnityEngine.Object.Destroy(notice.gameObject);
+			notice = null;
 		}
-		if (this.daysLeftLabel == null || this.daysLeftLabel.Length == 0)
+		if (daysLeftLabel == null || daysLeftLabel.Length == 0)
 		{
 			return;
 		}
@@ -1207,8 +1207,8 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			position = startRace.localPosition + new Vector3(0f, 1.55f, 0f);
 		}
 		float scale = (localeKey == OnlineNotice.LocaleKey) ? 0.36f : 0.32f;
-		this.notice = OnlineNotice.Add(this.daysLeftLabel[0], base.transform, position, new Vector3(scale, scale, 1f), localeKey);
-		this.noticeKey = localeKey;
+		notice = OnlineNotice.Add(daysLeftLabel[0], base.transform, position, new Vector3(scale, scale, 1f), localeKey);
+		noticeKey = localeKey;
 	}
 
 	public static PlayFabLeaderboard.Leaderboard GetCurrentLeaderboardCup()

@@ -4,22 +4,22 @@ public class SimpleFloatingAnimation : MonoBehaviour
 {
 	private void Awake()
 	{
-		this.m_transform = base.transform;
-		this.m_startingPosition = Vector3.zero;
-		this.m_timer = 0f;
+		m_transform = base.transform;
+		m_startingPosition = Vector3.zero;
+		m_timer = 0f;
 	}
 
 	private void Update()
 	{
-		if (this.m_startingPosition == Vector3.zero)
+		if (m_startingPosition == Vector3.zero)
 		{
-			this.m_startingPosition = this.m_transform.position;
+			m_startingPosition = m_transform.position;
 		}
 		if (base.enabled)
 		{
-			this.m_transform.position = this.m_startingPosition + this.m_direction * Mathf.Sin((this.m_timer - 5f) * this.m_power);
+			m_transform.position = m_startingPosition + m_direction * Mathf.Sin((m_timer - 5f) * m_power);
 		}
-		this.m_timer += Time.deltaTime;
+		m_timer += Time.deltaTime;
 	}
 
 	public Vector3 m_direction;

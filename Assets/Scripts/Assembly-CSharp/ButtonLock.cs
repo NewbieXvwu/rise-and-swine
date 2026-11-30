@@ -5,41 +5,41 @@ public class ButtonLock : MonoBehaviour
 {
 	private void OnEnable()
 	{
-		if (this.isBeingUnlocked)
+		if (isBeingUnlocked)
 		{
-			this.NotifyUnlocked();
+			NotifyUnlocked();
 		}
 	}
 
 	private void OnDisable()
 	{
-		this.isBeingUnlocked = base.GetComponent<Animation>().isPlaying;
+		isBeingUnlocked = base.GetComponent<Animation>().isPlaying;
 	}
 
 	private void Start()
 	{
-		this.UpdateState();
-		this.m_started = true;
+		UpdateState();
+		m_started = true;
 	}
 
 	public void NotifyUnlocked()
 	{
-		if (this.m_started)
+		if (m_started)
 		{
-			this.UpdateState();
+			UpdateState();
 		}
 	}
 
 	private void UpdateState()
 	{
-		GameProgress.ButtonUnlockState buttonUnlockState = GameProgress.GetButtonUnlockState(this.m_buttonId);
+		GameProgress.ButtonUnlockState buttonUnlockState = GameProgress.GetButtonUnlockState(m_buttonId);
 		if (buttonUnlockState == GameProgress.ButtonUnlockState.Unlocked)
 		{
 			base.gameObject.SetActive(false);
 		}
 		else if (buttonUnlockState == GameProgress.ButtonUnlockState.UnlockNow)
 		{
-			this.Unlock();
+			Unlock();
 		}
 		else
 		{
@@ -54,12 +54,12 @@ public class ButtonLock : MonoBehaviour
 	private void Unlock()
 	{
 		base.gameObject.SetActive(true);
-		GameProgress.SetButtonUnlockState(this.m_buttonId, GameProgress.ButtonUnlockState.Unlocked);
+		GameProgress.SetButtonUnlockState(m_buttonId, GameProgress.ButtonUnlockState.Unlocked);
 		base.transform.parent.GetComponent<Button>().Lock(false);
 		RaceLevelButton component = base.transform.parent.GetComponent<RaceLevelButton>();
-		if (this.m_raceLevelSelector != null)
+		if (m_raceLevelSelector != null)
 		{
-			string sceneName = this.m_raceLevelSelector.m_raceLevels.GetLevelData(component.m_raceLevelIdentifier).SceneName;
+			string sceneName = m_raceLevelSelector.m_raceLevels.GetLevelData(component.m_raceLevelIdentifier).SceneName;
 			if (GameProgress.IsLevelCompleted(sceneName))
 			{
 				base.gameObject.SetActive(false);
@@ -67,22 +67,22 @@ public class ButtonLock : MonoBehaviour
 			}
 		}
 		base.GetComponent<Animation>().Play();
-		if (this.m_unlockSound)
+		if (m_unlockSound)
 		{
-			Singleton<AudioManager>.Instance.Play2dEffect(this.m_unlockSound);
+			Singleton<AudioManager>.Instance.Play2dEffect(m_unlockSound);
 		}
-		if (this.m_unlockParticles)
+		if (m_unlockParticles)
 		{
-			base.StartCoroutine(this.StartParticles(base.GetComponent<Animation>().clip.length));
+			base.StartCoroutine(StartParticles(base.GetComponent<Animation>().clip.length));
 		}
 	}
 
 	private IEnumerator StartParticles(float delay)
 	{
 		yield return new WaitForSeconds(delay);
-		if (this.m_unlockParticles)
+		if (m_unlockParticles)
 		{
-			this.m_unlockParticles.Play();
+			m_unlockParticles.Play();
 		}
 		yield break;
 	}

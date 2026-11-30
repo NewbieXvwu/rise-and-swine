@@ -43,70 +43,70 @@ public abstract class GameMode
 
 	public void Initialize(LevelManager newLevelManager)
 	{
-		EventManager.Connect(new EventManager.OnEvent<UIEvent>(this.ReceiveUIEvent));
-		EventManager.Connect(new EventManager.OnEvent<Pig.PigOutOfBounds>(this.OnPigOutOfBounds));
-		this.levelManager = newLevelManager;
-		this.levelStart = WPFMonoBehaviour.FindSceneObjectOfType<LevelStart>();
-		Vector3 position = (!this.levelStart) ? Vector3.zero : this.levelStart.transform.position;
-		if (this.gameData.m_contraptionPrefab)
+		EventManager.Connect(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
+		EventManager.Connect(new EventManager.OnEvent<Pig.PigOutOfBounds>(OnPigOutOfBounds));
+		levelManager = newLevelManager;
+		levelStart = WPFMonoBehaviour.FindSceneObjectOfType<LevelStart>();
+		Vector3 position = (!levelStart) ? Vector3.zero : levelStart.transform.position;
+		if (gameData.m_contraptionPrefab)
 		{
-			Transform transform = UnityEngine.Object.Instantiate(this.gameData.m_contraptionPrefab, position, Quaternion.identity);
-			this.ContraptionProto = transform.GetComponent<Contraption>();
+			Transform transform = UnityEngine.Object.Instantiate(gameData.m_contraptionPrefab, position, Quaternion.identity);
+			ContraptionProto = transform.GetComponent<Contraption>();
 		}
-		if (this.gameData.m_hudPrefab)
+		if (gameData.m_hudPrefab)
 		{
-			Transform transform2 = UnityEngine.Object.Instantiate(this.gameData.m_hudPrefab, position, Quaternion.identity);
-			transform2.parent = this.levelManager.transform;
+			Transform transform2 = UnityEngine.Object.Instantiate(gameData.m_hudPrefab, position, Quaternion.identity);
+			transform2.parent = levelManager.transform;
 		}
-		if (!this.ContraptionProto)
+		if (!ContraptionProto)
 		{
-			this.ContraptionProto = WPFMonoBehaviour.FindSceneObjectOfType<Contraption>();
+			ContraptionProto = WPFMonoBehaviour.FindSceneObjectOfType<Contraption>();
 		}
 	}
 
 	public virtual void CleanUp()
 	{
-		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(this.ReceiveUIEvent));
-		EventManager.Disconnect(new EventManager.OnEvent<Pig.PigOutOfBounds>(this.OnPigOutOfBounds));
+		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
+		EventManager.Disconnect(new EventManager.OnEvent<Pig.PigOutOfBounds>(OnPigOutOfBounds));
 	}
 
 	private void ReceiveUIEvent(UIEvent data)
 	{
-		if (this.HandleUIEvent(data))
+		if (HandleUIEvent(data))
 		{
 			return;
 		}
 		switch (data.type)
 		{
 			case UIEvent.Type.Building:
-				if (this.resourceUnloadTimer > 600f)
+				if (resourceUnloadTimer > 600f)
 				{
-					this.resourceUnloadTimer = 0f;
+					resourceUnloadTimer = 0f;
 					Resources.UnloadUnusedAssets();
 				}
-				if (this.levelManager.m_sandbox && this.levelManager.ConstructionUI.UnlockedParts.Count > 0)
+				if (levelManager.m_sandbox && levelManager.ConstructionUI.UnlockedParts.Count > 0)
 				{
-					this.StopRunningContraption();
-					this.levelManager.SetGameState(LevelManager.GameState.ShowingUnlockedParts);
+					StopRunningContraption();
+					levelManager.SetGameState(LevelManager.GameState.ShowingUnlockedParts);
 				}
 				else
 				{
-					this.levelManager.SetGameState(LevelManager.GameState.Building);
+					levelManager.SetGameState(LevelManager.GameState.Building);
 				}
 				break;
 			case UIEvent.Type.Play:
-				if (!this.levelManager.ConstructionUI.IsDragging())
+				if (!levelManager.ConstructionUI.IsDragging())
 				{
-					LevelManager.GameState gameState = (this.levelManager.gameState != LevelManager.GameState.Building) ? LevelManager.GameState.Continue : LevelManager.GameState.Running;
-					if (this.levelManager.gameState == LevelManager.GameState.Building)
+					LevelManager.GameState gameState = (levelManager.gameState != LevelManager.GameState.Building) ? LevelManager.GameState.Continue : LevelManager.GameState.Running;
+					if (levelManager.gameState == LevelManager.GameState.Building)
 					{
-						Singleton<AudioManager>.Instance.Play2dEffect(this.gameData.commonAudioCollection.buildContraption);
+						Singleton<AudioManager>.Instance.Play2dEffect(gameData.commonAudioCollection.buildContraption);
 					}
-					this.levelManager.SetGameState(gameState);
+					levelManager.SetGameState(gameState);
 				}
 				break;
 			case UIEvent.Type.LevelSelection:
-				this.levelManager.SetGameState(LevelManager.GameState.Undefined);
+				levelManager.SetGameState(LevelManager.GameState.Undefined);
 				if (Singleton<GameManager>.Instance.CurrentEpisode != string.Empty)
 				{
 					Singleton<GameManager>.Instance.LoadLevelSelection(Singleton<GameManager>.Instance.CurrentEpisode, true);
@@ -117,27 +117,27 @@ public abstract class GameMode
 				}
 				break;
 			case UIEvent.Type.NextLevel:
-				this.levelManager.SetGameState(LevelManager.GameState.Undefined);
+				levelManager.SetGameState(LevelManager.GameState.Undefined);
 				Singleton<GameManager>.Instance.LoadNextLevel();
 				break;
 			case UIEvent.Type.Preview:
 				{
-					LevelManager.GameState gameState2 = (this.levelManager.gameState != LevelManager.GameState.Running) ? LevelManager.GameState.PreviewWhileBuilding : LevelManager.GameState.PreviewWhileRunning;
-					this.levelManager.SetGameState(gameState2);
+					LevelManager.GameState gameState2 = (levelManager.gameState != LevelManager.GameState.Running) ? LevelManager.GameState.PreviewWhileBuilding : LevelManager.GameState.PreviewWhileRunning;
+					levelManager.SetGameState(gameState2);
 					break;
 				}
 			case UIEvent.Type.Clear:
-				this.levelManager.ConstructionUI.ClearContraption();
+				levelManager.ConstructionUI.ClearContraption();
 				break;
 			case UIEvent.Type.Pause:
 				{
-					LevelManager.GameState gameState3 = (this.levelManager.gameState != LevelManager.GameState.Running) ? LevelManager.GameState.PausedWhileBuilding : LevelManager.GameState.PausedWhileRunning;
-					this.levelManager.SetGameState(gameState3);
+					LevelManager.GameState gameState3 = (levelManager.gameState != LevelManager.GameState.Running) ? LevelManager.GameState.PausedWhileBuilding : LevelManager.GameState.PausedWhileRunning;
+					levelManager.SetGameState(gameState3);
 					break;
 				}
 			case UIEvent.Type.ReplayLevel:
-				this.levelManager.SetGameState(LevelManager.GameState.Undefined);
-				if (this.levelManager.m_darkLevel)
+				levelManager.SetGameState(LevelManager.GameState.Undefined);
+				if (levelManager.m_darkLevel)
 				{
 					LightManager.enabledLightPositions = new List<Vector3>();
 					PointLightSource[] array = UnityEngine.Object.FindObjectsByType<PointLightSource>();
@@ -153,7 +153,7 @@ public abstract class GameMode
 				break;
 			case UIEvent.Type.ActivateRockets:
 				{
-					Rocket[] componentsInChildren = this.ContraptionRunning.GetComponentsInChildren<Rocket>();
+					Rocket[] componentsInChildren = ContraptionRunning.GetComponentsInChildren<Rocket>();
 					foreach (Rocket rocket in componentsInChildren)
 					{
 						rocket.ProcessTouch();
@@ -162,156 +162,156 @@ public abstract class GameMode
 				}
 			case UIEvent.Type.ActivateEngines:
 				{
-					Engine[] componentsInChildren2 = this.ContraptionRunning.GetComponentsInChildren<Engine>();
+					Engine[] componentsInChildren2 = ContraptionRunning.GetComponentsInChildren<Engine>();
 					if (componentsInChildren2.Length > 0)
 					{
 						componentsInChildren2[0].ProcessTouch();
 					}
 					else
 					{
-						this.ContraptionRunning.m_pig.ProcessTouch();
+						ContraptionRunning.m_pig.ProcessTouch();
 					}
 					break;
 				}
 			case UIEvent.Type.BackFromPreview:
 				{
-					LevelManager.GameState gameState4 = (this.levelManager.gameState != LevelManager.GameState.PreviewWhileRunning) ? LevelManager.GameState.Building : LevelManager.GameState.Continue;
-					this.levelManager.SetGameState(gameState4);
+					LevelManager.GameState gameState4 = (levelManager.gameState != LevelManager.GameState.PreviewWhileRunning) ? LevelManager.GameState.Building : LevelManager.GameState.Continue;
+					levelManager.SetGameState(gameState4);
 					break;
 				}
 			case UIEvent.Type.ContinueFromPause:
 				{
-					LevelManager.GameState gameState5 = (this.levelManager.gameState != LevelManager.GameState.PausedWhileRunning) ? LevelManager.GameState.Building : LevelManager.GameState.Continue;
-					this.levelManager.SetGameState(gameState5);
+					LevelManager.GameState gameState5 = (levelManager.gameState != LevelManager.GameState.PausedWhileRunning) ? LevelManager.GameState.Building : LevelManager.GameState.Continue;
+					levelManager.SetGameState(gameState5);
 					break;
 				}
 			case UIEvent.Type.ReplayFlight:
-				this.StopRunningContraption();
-				this.levelManager.SetGameState(LevelManager.GameState.Running);
+				StopRunningContraption();
+				levelManager.SetGameState(LevelManager.GameState.Running);
 				break;
 			case UIEvent.Type.QuestModeBuild:
-				this.levelManager.PlaceBuildArea();
-				this.levelManager.SetGameState(LevelManager.GameState.Building);
+				levelManager.PlaceBuildArea();
+				levelManager.SetGameState(LevelManager.GameState.Building);
 				break;
 			case UIEvent.Type.OpenTutorial:
-				this.levelManager.StateBeforeTutorial = this.levelManager.gameState;
-				this.levelManager.SetGameState(LevelManager.GameState.TutorialBook);
-				Singleton<AudioManager>.Instance.Play2dEffect(this.gameData.commonAudioCollection.tutorialIn);
+				levelManager.StateBeforeTutorial = levelManager.gameState;
+				levelManager.SetGameState(LevelManager.GameState.TutorialBook);
+				Singleton<AudioManager>.Instance.Play2dEffect(gameData.commonAudioCollection.tutorialIn);
 				GameProgress.IncreaseTutorialBookOpenCount();
-				this.tutorialBookOpened = true;
+				tutorialBookOpened = true;
 				break;
 			case UIEvent.Type.CloseTutorial:
-				Singleton<AudioManager>.Instance.Play2dEffect(this.gameData.commonAudioCollection.tutorialOut);
-				if (this.levelManager.HasCompleted)
+				Singleton<AudioManager>.Instance.Play2dEffect(gameData.commonAudioCollection.tutorialOut);
+				if (levelManager.HasCompleted)
 				{
-					this.levelManager.SetGameState(LevelManager.GameState.Completed);
-					this.levelManager.InGameGUI.LevelCompleteMenu.ResumeAnimations();
+					levelManager.SetGameState(LevelManager.GameState.Completed);
+					levelManager.InGameGUI.LevelCompleteMenu.ResumeAnimations();
 				}
 				else
 				{
-					this.levelManager.SetGameState(this.levelManager.StateBeforeTutorial);
+					levelManager.SetGameState(levelManager.StateBeforeTutorial);
 				}
 				break;
 			case UIEvent.Type.EpisodeSelection:
 				Singleton<GameManager>.Instance.LoadEpisodeSelection(true);
 				break;
 			case UIEvent.Type.ApplySuperGlue:
-				if (this.levelManager.m_SuperGlueAllowed)
+				if (levelManager.m_SuperGlueAllowed)
 				{
 					int num = GameProgress.SuperGlueCount();
-					if (num > 0 || this.ContraptionProto.HasRegularGlue)
+					if (num > 0 || ContraptionProto.HasRegularGlue)
 					{
-						num += ((!this.ContraptionProto.HasRegularGlue) ? -1 : 1);
+						num += ((!ContraptionProto.HasRegularGlue) ? -1 : 1);
 						GameProgress.SetSuperGlueCount(num);
 						GameProgress.Save();
-						if (this.ContraptionProto.HasRegularGlue)
+						if (ContraptionProto.HasRegularGlue)
 						{
-							this.ContraptionProto.RemoveSuperGlue();
-							if (this.ContraptionProto.HasPart(BasePart.PartType.Egg, BasePart.PartTier.Legendary))
+							ContraptionProto.RemoveSuperGlue();
+							if (ContraptionProto.HasPart(BasePart.PartType.Egg, BasePart.PartTier.Legendary))
 							{
-								this.ContraptionProto.ApplySuperGlue(Glue.Type.Alien);
+								ContraptionProto.ApplySuperGlue(Glue.Type.Alien);
 							}
 						}
 						else
 						{
-							this.ContraptionProto.ApplySuperGlue(Glue.Type.Regular);
+							ContraptionProto.ApplySuperGlue(Glue.Type.Regular);
 						}
-						EventManager.Send(new InGameBuildMenu.ApplySuperGlueEvent(num, this.ContraptionProto.HasRegularGlue));
+						EventManager.Send(new InGameBuildMenu.ApplySuperGlueEvent(num, ContraptionProto.HasRegularGlue));
 					}
 					else
 					{
-						this.levelManager.ShowPurchaseDialog(ShopProduct.SuperGlueSingle);
+						levelManager.ShowPurchaseDialog(ShopProduct.SuperGlueSingle);
 					}
 				}
 				break;
 			case UIEvent.Type.ApplySuperMagnet:
-				if (this.levelManager.m_SuperMagnetAllowed)
+				if (levelManager.m_SuperMagnetAllowed)
 				{
 					int num2 = GameProgress.SuperMagnetCount();
-					if (num2 > 0 || this.ContraptionProto.HasSuperMagnet)
+					if (num2 > 0 || ContraptionProto.HasSuperMagnet)
 					{
-						num2 += ((!this.ContraptionProto.HasSuperMagnet) ? -1 : 1);
+						num2 += ((!ContraptionProto.HasSuperMagnet) ? -1 : 1);
 						GameProgress.SetSuperMagnetCount(num2);
 						GameProgress.Save();
-						this.ContraptionProto.HasSuperMagnet = !this.ContraptionProto.HasSuperMagnet;
-						EventManager.Send(new InGameBuildMenu.ApplySuperMagnetEvent(num2, this.ContraptionProto.HasSuperMagnet));
+						ContraptionProto.HasSuperMagnet = !ContraptionProto.HasSuperMagnet;
+						EventManager.Send(new InGameBuildMenu.ApplySuperMagnetEvent(num2, ContraptionProto.HasSuperMagnet));
 					}
 					else
 					{
-						this.levelManager.ShowPurchaseDialog(ShopProduct.SuperMagnetSingle);
+						levelManager.ShowPurchaseDialog(ShopProduct.SuperMagnetSingle);
 					}
 				}
 				break;
 			case UIEvent.Type.ApplyTurboCharge:
-				if (this.levelManager.m_TurboChargeAllowed)
+				if (levelManager.m_TurboChargeAllowed)
 				{
 					int num3 = GameProgress.TurboChargeCount();
-					if (num3 > 0 || this.ContraptionProto.HasTurboCharge)
+					if (num3 > 0 || ContraptionProto.HasTurboCharge)
 					{
-						num3 += ((!this.ContraptionProto.HasTurboCharge) ? -1 : 1);
+						num3 += ((!ContraptionProto.HasTurboCharge) ? -1 : 1);
 						GameProgress.SetTurboChargeCount(num3);
 						GameProgress.Save();
-						this.ContraptionProto.HasTurboCharge = !this.ContraptionProto.HasTurboCharge;
-						EventManager.Send(new InGameBuildMenu.ApplyTurboChargeEvent(num3, this.ContraptionProto.HasTurboCharge));
+						ContraptionProto.HasTurboCharge = !ContraptionProto.HasTurboCharge;
+						EventManager.Send(new InGameBuildMenu.ApplyTurboChargeEvent(num3, ContraptionProto.HasTurboCharge));
 					}
 					else
 					{
-						this.levelManager.ShowPurchaseDialog(ShopProduct.TurboChargeSingle);
+						levelManager.ShowPurchaseDialog(ShopProduct.TurboChargeSingle);
 					}
 				}
 				break;
 			case UIEvent.Type.LoadContraptionSlot1:
-				this.LoadContraptionFromSlot(0);
+				LoadContraptionFromSlot(0);
 				break;
 			case UIEvent.Type.LoadContraptionSlot2:
-				this.LoadContraptionFromSlot(1);
+				LoadContraptionFromSlot(1);
 				break;
 			case UIEvent.Type.LoadContraptionSlot3:
-				this.LoadContraptionFromSlot(2);
+				LoadContraptionFromSlot(2);
 				break;
 			case UIEvent.Type.ApplyNightVision:
-				if (this.levelManager.m_darkLevel && this.levelManager.LightManager != null)
+				if (levelManager.m_darkLevel && levelManager.LightManager != null)
 				{
 					int num4 = GameProgress.NightVisionCount();
-					if (num4 > 0 || this.ContraptionProto.HasNightVision)
+					if (num4 > 0 || ContraptionProto.HasNightVision)
 					{
-						num4 += ((!this.ContraptionProto.HasNightVision) ? -1 : 1);
+						num4 += ((!ContraptionProto.HasNightVision) ? -1 : 1);
 						GameProgress.SetNightVisionCount(num4);
 						GameProgress.Save();
-						this.ContraptionProto.HasNightVision = !this.ContraptionProto.HasNightVision;
-						EventManager.Send(new InGameBuildMenu.ApplyNightVisionEvent(num4, this.ContraptionProto.HasNightVision));
+						ContraptionProto.HasNightVision = !ContraptionProto.HasNightVision;
+						EventManager.Send(new InGameBuildMenu.ApplyNightVisionEvent(num4, ContraptionProto.HasNightVision));
 					}
-					else if (this.ContraptionProto.HasNightVision)
+					else if (ContraptionProto.HasNightVision)
 					{
-						this.levelManager.ConstructionUI.ApplyNightVision(false);
+						levelManager.ConstructionUI.ApplyNightVision(false);
 						num4++;
 						GameProgress.SetNightVisionCount(num4);
 						GameProgress.Save();
-						EventManager.Send(new InGameBuildMenu.ApplyNightVisionEvent(num4, this.ContraptionProto.HasNightVision));
+						EventManager.Send(new InGameBuildMenu.ApplyNightVisionEvent(num4, ContraptionProto.HasNightVision));
 					}
 					else
 					{
-						this.levelManager.ShowPurchaseDialog(ShopProduct.NightVisionSingle);
+						levelManager.ShowPurchaseDialog(ShopProduct.NightVisionSingle);
 					}
 				}
 				break;
@@ -320,23 +320,23 @@ public abstract class GameMode
 
 	public virtual void Update()
 	{
-		this.resourceUnloadTimer += Time.deltaTime;
+		resourceUnloadTimer += Time.deltaTime;
 	}
 
 	public virtual void NotifyGoalReachedByPart(BasePart.PartType partType)
 	{
-		if (!this.levelManager.PartsInGoal.Contains(partType))
+		if (!levelManager.PartsInGoal.Contains(partType))
 		{
-			this.levelManager.PartsInGoal.Add(partType);
+			levelManager.PartsInGoal.Add(partType);
 			if (partType == BasePart.PartType.Pig)
 			{
-				if (this.levelManager.EggRequired && !this.levelManager.PartsInGoal.Contains(BasePart.PartType.Egg))
+				if (levelManager.EggRequired && !levelManager.PartsInGoal.Contains(BasePart.PartType.Egg))
 				{
-					this.ContraptionRunning.SetCameraTarget(this.ContraptionRunning.FindPart(BasePart.PartType.Egg));
+					ContraptionRunning.SetCameraTarget(ContraptionRunning.FindPart(BasePart.PartType.Egg));
 				}
-				if (this.levelManager.PumpkinRequired && !this.levelManager.PartsInGoal.Contains(BasePart.PartType.Pumpkin))
+				if (levelManager.PumpkinRequired && !levelManager.PartsInGoal.Contains(BasePart.PartType.Pumpkin))
 				{
-					this.ContraptionRunning.SetCameraTarget(this.ContraptionRunning.FindPart(BasePart.PartType.Pumpkin));
+					ContraptionRunning.SetCameraTarget(ContraptionRunning.FindPart(BasePart.PartType.Pumpkin));
 				}
 			}
 		}
@@ -344,100 +344,100 @@ public abstract class GameMode
 
 	public virtual bool PlayerHasRequiredObjects()
 	{
-		if (this.levelManager.EggRequired)
+		if (levelManager.EggRequired)
 		{
-			return this.levelManager.PartsInGoal.Contains(BasePart.PartType.Pig) && this.levelManager.PartsInGoal.Contains(BasePart.PartType.Egg);
+			return levelManager.PartsInGoal.Contains(BasePart.PartType.Pig) && levelManager.PartsInGoal.Contains(BasePart.PartType.Egg);
 		}
-		if (this.levelManager.PumpkinRequired)
+		if (levelManager.PumpkinRequired)
 		{
-			return this.levelManager.PartsInGoal.Contains(BasePart.PartType.Pig) && this.levelManager.PartsInGoal.Contains(BasePart.PartType.Pumpkin);
+			return levelManager.PartsInGoal.Contains(BasePart.PartType.Pig) && levelManager.PartsInGoal.Contains(BasePart.PartType.Pumpkin);
 		}
-		return this.levelManager.PartsInGoal.Contains(BasePart.PartType.Pig);
+		return levelManager.PartsInGoal.Contains(BasePart.PartType.Pig);
 	}
 
 	public virtual void NotifyGoalReached()
 	{
-		this.levelManager.CompletionTime = this.levelManager.TimeElapsed;
-		this.levelManager.HasCompleted = true;
-		this.levelManager.SetGameState(LevelManager.GameState.Completed);
+		levelManager.CompletionTime = levelManager.TimeElapsed;
+		levelManager.HasCompleted = true;
+		levelManager.SetGameState(LevelManager.GameState.Completed);
 	}
 
 	protected virtual void OnPigOutOfBounds(Pig.PigOutOfBounds data)
 	{
-		this.levelManager.SetGameState(LevelManager.GameState.Building);
+		levelManager.SetGameState(LevelManager.GameState.Building);
 	}
 
 	protected void LoadContraptionFromSlot(int slotIndex)
 	{
-		if (this.ContraptionProto)
+		if (ContraptionProto)
 		{
-			if (this.ContraptionProto.HasTurboCharge)
+			if (ContraptionProto.HasTurboCharge)
 			{
 				GameProgress.AddTurboCharge(1);
 				EventManager.Send(new InGameBuildMenu.ApplyTurboChargeEvent(GameProgress.TurboChargeCount(), false));
 			}
-			if (this.ContraptionProto.HasNightVision)
+			if (ContraptionProto.HasNightVision)
 			{
 				GameProgress.AddNightVision(1);
 				EventManager.Send(new InGameBuildMenu.ApplyNightVisionEvent(GameProgress.NightVisionCount(), false));
 			}
-			if (this.ContraptionProto.HasSuperGlue)
+			if (ContraptionProto.HasSuperGlue)
 			{
 				GameProgress.AddSuperGlue(1);
 				EventManager.Send(new InGameBuildMenu.ApplySuperGlueEvent(GameProgress.SuperGlueCount(), false));
 			}
-			if (this.ContraptionProto.HasSuperMagnet)
+			if (ContraptionProto.HasSuperMagnet)
 			{
 				GameProgress.AddSuperMagnet(1);
 				EventManager.Send(new InGameBuildMenu.ApplySuperMagnetEvent(GameProgress.SuperMagnetCount(), false));
 			}
-			foreach (BasePart basePart in this.ContraptionProto.Parts)
+			foreach (BasePart basePart in ContraptionProto.Parts)
 			{
-				this.ContraptionProto.DataSet.AddPart(basePart.m_coordX, basePart.m_coordY, (int)basePart.m_partType, basePart.customPartIndex, basePart.m_gridRotation, basePart.m_flipped);
+				ContraptionProto.DataSet.AddPart(basePart.m_coordX, basePart.m_coordY, (int)basePart.m_partType, basePart.customPartIndex, basePart.m_gridRotation, basePart.m_flipped);
 			}
-			this.ContraptionProto.SaveContraption(this.GetCurrentContraptionName());
-			this.levelManager.ConstructionUI.ClearContraption();
-			this.Destroy(this.ContraptionProto.gameObject);
-			this.ContraptionProto = null;
+			ContraptionProto.SaveContraption(GetCurrentContraptionName());
+			levelManager.ConstructionUI.ClearContraption();
+			Destroy(ContraptionProto.gameObject);
+			ContraptionProto = null;
 		}
-		this.CurrentContraptionIndex = slotIndex;
-		Vector3 position = (!this.levelStart) ? Vector3.zero : this.levelStart.transform.position;
-		if (this.gameData.m_contraptionPrefab)
+		CurrentContraptionIndex = slotIndex;
+		Vector3 position = (!levelStart) ? Vector3.zero : levelStart.transform.position;
+		if (gameData.m_contraptionPrefab)
 		{
-			Transform transform = UnityEngine.Object.Instantiate(this.gameData.m_contraptionPrefab, position, Quaternion.identity);
-			this.ContraptionProto = transform.GetComponent<Contraption>();
+			Transform transform = UnityEngine.Object.Instantiate(gameData.m_contraptionPrefab, position, Quaternion.identity);
+			ContraptionProto = transform.GetComponent<Contraption>();
 		}
-		this.levelManager.ConstructionUI.SetCurrentContraption();
-		this.BuildContraption(WPFPrefs.LoadContraptionDataset(this.GetCurrentContraptionName()));
-		foreach (ConstructionUI.PartDesc partDesc in this.levelManager.ConstructionUI.PartDescriptors)
+		levelManager.ConstructionUI.SetCurrentContraption();
+		BuildContraption(WPFPrefs.LoadContraptionDataset(GetCurrentContraptionName()));
+		foreach (ConstructionUI.PartDesc partDesc in levelManager.ConstructionUI.PartDescriptors)
 		{
 			EventManager.Send(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
 		}
-		this.levelManager.ConstructionUI.SetMoveButtonStates();
-		this.levelManager.SetGameState(LevelManager.GameState.Building);
+		levelManager.ConstructionUI.SetMoveButtonStates();
+		levelManager.SetGameState(LevelManager.GameState.Building);
 	}
 
 	protected void StopRunningContraption()
 	{
-		if (this.ContraptionRunning)
+		if (ContraptionRunning)
 		{
-			this.ContraptionRunning.StopContraption();
-			this.Destroy(this.ContraptionRunning.gameObject);
-			this.ContraptionRunning = null;
+			ContraptionRunning.StopContraption();
+			Destroy(ContraptionRunning.gameObject);
+			ContraptionRunning = null;
 		}
 		List<GameObject> list = new List<GameObject>(GameObject.FindGameObjectsWithTag("ParticleEmitter"));
 		foreach (GameObject go in list)
 		{
-			this.Destroy(go);
+			Destroy(go);
 		}
 	}
 
 	public string GetContraptionNameAtSlot(int slotIndex)
 	{
 		string result;
-		if (this.levelManager.m_sandbox && this.CurrentContraptionIndex > 0)
+		if (levelManager.m_sandbox && CurrentContraptionIndex > 0)
 		{
-			result = string.Format("{0}_{1}", Singleton<GameManager>.Instance.CurrentSceneName, this.CurrentContraptionIndex);
+			result = string.Format("{0}_{1}", Singleton<GameManager>.Instance.CurrentSceneName, CurrentContraptionIndex);
 		}
 		else if (this is CakeRaceMode)
 		{
@@ -453,7 +453,7 @@ public abstract class GameMode
 
 	public string GetCurrentContraptionName()
 	{
-		return this.GetContraptionNameAtSlot(this.CurrentContraptionIndex);
+		return GetContraptionNameAtSlot(CurrentContraptionIndex);
 	}
 
 	public void BuildContraption(ContraptionDataset cds)
@@ -464,13 +464,13 @@ public abstract class GameMode
 		}
 		foreach (ContraptionDataset.ContraptionDatasetUnit contraptionDatasetUnit in cds.ContraptionDatasetList)
 		{
-			ConstructionUI.PartDesc partDesc = this.levelManager.ConstructionUI.FindPartDesc((BasePart.PartType)contraptionDatasetUnit.partType);
+			ConstructionUI.PartDesc partDesc = levelManager.ConstructionUI.FindPartDesc((BasePart.PartType)contraptionDatasetUnit.partType);
 			if (partDesc != null)
 			{
-				BasePart customPart = this.gameData.GetCustomPart(partDesc.part.m_partType, contraptionDatasetUnit.customPartIndex);
+				BasePart customPart = gameData.GetCustomPart(partDesc.part.m_partType, contraptionDatasetUnit.customPartIndex);
 				if (customPart != null)
 				{
-					this.levelManager.BuildPart(contraptionDatasetUnit, customPart);
+					levelManager.BuildPart(contraptionDatasetUnit, customPart);
 					partDesc.useCount++;
 				}
 			}
@@ -481,13 +481,13 @@ public abstract class GameMode
 	{
 		foreach (ContraptionDataset.ContraptionDatasetUnit contraptionDatasetUnit in cds.ContraptionDatasetList)
 		{
-			GameObject part = this.gameData.GetPart((BasePart.PartType)contraptionDatasetUnit.partType);
+			GameObject part = gameData.GetPart((BasePart.PartType)contraptionDatasetUnit.partType);
 			if (part)
 			{
 				BasePart component = part.GetComponent<BasePart>();
-				BasePart basePart = this.levelManager.BuildPart(contraptionDatasetUnit, component);
+				BasePart basePart = levelManager.BuildPart(contraptionDatasetUnit, component);
 				basePart.m_static = true;
-				this.ContraptionProto.IncreaseStaticPartCount();
+				ContraptionProto.IncreaseStaticPartCount();
 			}
 		}
 	}

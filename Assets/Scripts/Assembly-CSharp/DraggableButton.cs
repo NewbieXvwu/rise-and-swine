@@ -7,14 +7,14 @@ public class DraggableButton : Widget
 {
 	public override void SetListener(WidgetListener listener)
 	{
-		this.m_listener = listener;
+		m_listener = listener;
 	}
 
 	public bool isDragging
 	{
 		get
 		{
-			return this.dragging;
+			return dragging;
 		}
 	}
 
@@ -22,11 +22,11 @@ public class DraggableButton : Widget
 	{
 		get
 		{
-			return this.icon;
+			return icon;
 		}
 		set
 		{
-			this.icon = value;
+			icon = value;
 		}
 	}
 
@@ -34,11 +34,11 @@ public class DraggableButton : Widget
 	{
 		get
 		{
-			return this.dragObject;
+			return dragObject;
 		}
 		set
 		{
-			this.dragObject = value;
+			dragObject = value;
 		}
 	}
 
@@ -46,11 +46,11 @@ public class DraggableButton : Widget
 	{
 		get
 		{
-			return this.dragIconPrefab;
+			return dragIconPrefab;
 		}
 		set
 		{
-			this.dragIconPrefab = value;
+			dragIconPrefab = value;
 		}
 	}
 
@@ -58,11 +58,11 @@ public class DraggableButton : Widget
 	{
 		get
 		{
-			return this.dragIconScale;
+			return dragIconScale;
 		}
 		set
 		{
-			this.dragIconScale = value;
+			dragIconScale = value;
 		}
 	}
 
@@ -70,12 +70,12 @@ public class DraggableButton : Widget
 	{
 		get
 		{
-			return this.messageTargetObject;
+			return messageTargetObject;
 		}
 		set
 		{
-			this.messageTargetObject = value;
-			this.BindTarget();
+			messageTargetObject = value;
+			BindTarget();
 		}
 	}
 
@@ -83,12 +83,12 @@ public class DraggableButton : Widget
 	{
 		get
 		{
-			return this.targetComponent;
+			return targetComponent;
 		}
 		set
 		{
-			this.targetComponent = value;
-			this.BindTarget();
+			targetComponent = value;
+			BindTarget();
 		}
 	}
 
@@ -96,12 +96,12 @@ public class DraggableButton : Widget
 	{
 		get
 		{
-			return this.methodToInvoke;
+			return methodToInvoke;
 		}
 		set
 		{
-			this.methodToInvoke = value;
-			this.BindTarget();
+			methodToInvoke = value;
+			BindTarget();
 		}
 	}
 
@@ -109,62 +109,62 @@ public class DraggableButton : Widget
 	{
 		get
 		{
-			return this.messageParameter;
+			return messageParameter;
 		}
 		set
 		{
-			this.messageParameter = value;
-			this.BindTarget();
+			messageParameter = value;
+			BindTarget();
 		}
 	}
 
 	public void CancelDrag()
 	{
-		if (this.dragging)
+		if (dragging)
 		{
-			this.dragging = false;
-			if (this.dragIcon != null)
+			dragging = false;
+			if (dragIcon != null)
 			{
-				this.dragIcon.SetActive(false);
-				this.dragIcon.transform.localPosition = Vector3.zero;
+				dragIcon.SetActive(false);
+				dragIcon.transform.localPosition = Vector3.zero;
 			}
-			if (this.m_listener != null)
+			if (m_listener != null)
 			{
-				this.m_listener.CancelDrag(this, this.dragObject);
+				m_listener.CancelDrag(this, dragObject);
 			}
 		}
 	}
 
 	public override void Select()
 	{
-		this.selectedVisual.GetComponent<Renderer>().enabled = true;
+		selectedVisual.GetComponent<Renderer>().enabled = true;
 		base.GetComponent<Renderer>().enabled = false;
 	}
 
 	public override void Deselect()
 	{
-		this.CancelDrag();
-		this.selectedVisual.GetComponent<Renderer>().enabled = false;
+		CancelDrag();
+		selectedVisual.GetComponent<Renderer>().enabled = false;
 		base.GetComponent<Renderer>().enabled = true;
 	}
 
 	private void Awake()
 	{
-		this.BindTarget();
-		this.ButtonAwake();
-		this.selectedVisual = base.transform.Find("Selected").gameObject;
-		this.selectedVisual.GetComponent<Renderer>().enabled = false;
+		BindTarget();
+		ButtonAwake();
+		selectedVisual = base.transform.Find("Selected").gameObject;
+		selectedVisual.GetComponent<Renderer>().enabled = false;
 	}
 
 	private void Start()
 	{
-		if (this.dragIconPrefab)
+		if (dragIconPrefab)
 		{
-			this.dragIcon = UnityEngine.Object.Instantiate<GameObject>(this.dragIconPrefab);
-			this.dragIcon.transform.parent = base.transform;
-			this.dragIcon.transform.localScale = new Vector3(this.dragIconScale, this.dragIconScale, 1f);
-			this.dragIcon.transform.localPosition = Vector3.zero;
-			this.dragIcon.SetActive(false);
+			dragIcon = UnityEngine.Object.Instantiate<GameObject>(dragIconPrefab);
+			dragIcon.transform.parent = base.transform;
+			dragIcon.transform.localScale = new Vector3(dragIconScale, dragIconScale, 1f);
+			dragIcon.transform.localPosition = Vector3.zero;
+			dragIcon.SetActive(false);
 		}
 	}
 
@@ -174,22 +174,22 @@ public class DraggableButton : Widget
 
 	private void BindTarget()
 	{
-		this.methodInfo = null;
-		if (this.messageTargetObject && this.targetComponent != string.Empty && this.methodToInvoke != string.Empty)
+		methodInfo = null;
+		if (messageTargetObject && targetComponent != string.Empty && methodToInvoke != string.Empty)
 		{
-			this.component = this.messageTargetObject.GetComponent(this.targetComponent);
-			if (this.component)
+			component = messageTargetObject.GetComponent(targetComponent);
+			if (component)
 			{
-				this.methodInfo = this.component.GetType().GetMethod(this.methodToInvoke);
-				if (this.methodInfo != null)
+				methodInfo = component.GetType().GetMethod(methodToInvoke);
+				if (methodInfo != null)
 				{
-					ParameterInfo[] parameters = this.methodInfo.GetParameters();
+					ParameterInfo[] parameters = methodInfo.GetParameters();
 					if (parameters.Length > 0)
 					{
-						this.hasStringParameter = (parameters[0].ParameterType == typeof(string));
-						this.parameterArray = new object[]
+						hasStringParameter = (parameters[0].ParameterType == typeof(string));
+						parameterArray = new object[]
 						{
-							this.messageParameter
+							messageParameter
 						};
 					}
 				}
@@ -199,15 +199,15 @@ public class DraggableButton : Widget
 
 	protected override void OnActivate()
 	{
-		if (this.messageTargetObject && this.methodInfo != null)
+		if (messageTargetObject && methodInfo != null)
 		{
-			if (this.hasStringParameter)
+			if (hasStringParameter)
 			{
-				this.methodInfo.Invoke(this.component, this.parameterArray);
+				methodInfo.Invoke(component, parameterArray);
 			}
 			else
 			{
-				this.methodInfo.Invoke(this.component, null);
+				methodInfo.Invoke(component, null);
 			}
 		}
 	}
@@ -217,79 +217,79 @@ public class DraggableButton : Widget
 		AudioManager instance = Singleton<AudioManager>.Instance;
 		if (input.type == InputEvent.EventType.Press)
 		{
-			this.down = true;
-			this.dragging = true;
-			if (this.dragIcon)
+			down = true;
+			dragging = true;
+			if (dragIcon)
 			{
-				this.dragIcon.SetActive(true);
+				dragIcon.SetActive(true);
 			}
-			if (this.m_listener != null)
+			if (m_listener != null)
 			{
-				this.m_listener.StartDrag(this, this.dragObject);
+				m_listener.StartDrag(this, dragObject);
 			}
-			this.selectedVisual.GetComponent<Renderer>().enabled = true;
+			selectedVisual.GetComponent<Renderer>().enabled = true;
 			base.GetComponent<Renderer>().enabled = false;
-			if (this.m_listener != null)
+			if (m_listener != null)
 			{
-				this.m_listener.Select(this, this.dragObject);
+				m_listener.Select(this, dragObject);
 			}
 		}
 		else if (input.type == InputEvent.EventType.Release)
 		{
-			this.down = false;
+			down = false;
 			base.Activate();
 			instance.Play2dEffect(Singleton<GuiManager>.Instance.DefaultButtonAudio);
 		}
 		else if (input.type == InputEvent.EventType.MouseEnter)
 		{
-			this.down = true;
+			down = true;
 		}
 		else if (input.type == InputEvent.EventType.MouseLeave)
 		{
-			this.down = false;
+			down = false;
 		}
 	}
 
 	private void Update()
 	{
-		if (this.dragging)
+		if (dragging)
 		{
 			GuiManager.Pointer pointer = GuiManager.GetPointer();
 			Vector3 vector = Singleton<GuiManager>.Instance.FindCamera().ScreenToWorldPoint(pointer.position);
 			float z = base.transform.position.z - 1f;
 			Vector3 position = new Vector3(vector.x, vector.y, z);
-			if (this.dragIcon)
+			if (dragIcon)
 			{
-				this.dragIcon.transform.position = position;
+				dragIcon.transform.position = position;
 			}
 			if (pointer.up)
 			{
-				if (this.dragIcon)
+				if (dragIcon)
 				{
-					this.dragIcon.SetActive(false);
-					this.dragIcon.transform.localPosition = Vector3.zero;
+					dragIcon.SetActive(false);
+					dragIcon.transform.localPosition = Vector3.zero;
 				}
-				this.dragging = false;
-				if (this.m_listener != null)
+				dragging = false;
+				if (m_listener != null)
 				{
-					this.m_listener.Drop(this, position, this.dragObject);
+					m_listener.Drop(this, position, dragObject);
 				}
 			}
 		}
-		if (this.animate)
+		if (animate)
 		{
 			float num = base.transform.localScale.x;
-			if (this.down && num < 1.2f)
+			if (down && num < 1.2f)
 			{
 				num = Mathf.Min(num + Time.deltaTime * 7f, 1.2f);
 			}
-			else if (!this.down && num > 1f)
+			else if (!down && num > 1f)
 			{
 				num = Mathf.Max(num - Time.deltaTime * 7f, 1f);
 			}
 			base.transform.localScale = new Vector3(num, num, 1f);
 		}
-		this.ButtonUpdate();
+		ButtonUpdate();
 	}
 
 	protected virtual void ButtonUpdate()

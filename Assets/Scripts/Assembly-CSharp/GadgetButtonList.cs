@@ -7,35 +7,35 @@ public class GadgetButtonList : MonoBehaviour
 	{
 		get
 		{
-			return this.m_buttons;
+			return m_buttons;
 		}
 	}
 
 	private void Start()
 	{
-		if (this.m_buttons.Count > 0)
+		if (m_buttons.Count > 0)
 		{
-			this.m_spriteSize = this.m_buttons[0].GetComponent<Sprite>().Size;
+			m_spriteSize = m_buttons[0].GetComponent<Sprite>().Size;
 		}
 	}
 
 	public void Sort(IComparer<GadgetButton> comparer)
 	{
-		this.m_buttons.Sort(comparer);
-		this.PlaceButtons((float)Screen.width, (float)Screen.height);
+		m_buttons.Sort(comparer);
+		PlaceButtons((float)Screen.width, (float)Screen.height);
 	}
 
 	private void OnEnable()
 	{
-		KeyListener.keyPressed += this.HandleKeyPressed;
-		KeyListener.keyReleased += this.HandleKeyReleased;
+		KeyListener.keyPressed += HandleKeyPressed;
+		KeyListener.keyReleased += HandleKeyReleased;
 	}
 
 	private void OnDisable()
 	{
-		KeyListener.keyPressed -= this.HandleKeyPressed;
-		KeyListener.keyReleased -= this.HandleKeyReleased;
-		this.ReleaseAllHotkeys();
+		KeyListener.keyPressed -= HandleKeyPressed;
+		KeyListener.keyReleased -= HandleKeyReleased;
+		ReleaseAllHotkeys();
 	}
 
 	// Keys 1-5 drive the gadget buttons in the order they appear on screen (left
@@ -44,37 +44,37 @@ public class GadgetButtonList : MonoBehaviour
 	// release on key up, so toggle, press and hold buttons all keep their logic.
 	private void HandleKeyPressed(KeyCode key)
 	{
-		if (Singleton<InputManager>.Instance.UsesTouchInput || this.m_heldHotkeys.ContainsKey(key))
+		if (Singleton<InputManager>.Instance.UsesTouchInput || m_heldHotkeys.ContainsKey(key))
 		{
 			return;
 		}
-		GadgetButton gadgetButton = this.ButtonForHotkey(key);
+		GadgetButton gadgetButton = ButtonForHotkey(key);
 		if (gadgetButton == null)
 		{
 			return;
 		}
-		this.m_heldHotkeys[key] = gadgetButton;
-		gadgetButton.SendInput(new InputEvent(InputEvent.EventType.Press, this.ScreenPosition(gadgetButton)));
+		m_heldHotkeys[key] = gadgetButton;
+		gadgetButton.SendInput(new InputEvent(InputEvent.EventType.Press, ScreenPosition(gadgetButton)));
 	}
 
 	private void HandleKeyReleased(KeyCode key)
 	{
 		GadgetButton gadgetButton;
-		if (!this.m_heldHotkeys.TryGetValue(key, out gadgetButton))
+		if (!m_heldHotkeys.TryGetValue(key, out gadgetButton))
 		{
 			return;
 		}
-		this.m_heldHotkeys.Remove(key);
-		this.ReleaseHotkeyButton(gadgetButton);
+		m_heldHotkeys.Remove(key);
+		ReleaseHotkeyButton(gadgetButton);
 	}
 
 	private void ReleaseAllHotkeys()
 	{
-		foreach (GadgetButton gadgetButton in this.m_heldHotkeys.Values)
+		foreach (GadgetButton gadgetButton in m_heldHotkeys.Values)
 		{
-			this.ReleaseHotkeyButton(gadgetButton);
+			ReleaseHotkeyButton(gadgetButton);
 		}
-		this.m_heldHotkeys.Clear();
+		m_heldHotkeys.Clear();
 	}
 
 	private void ReleaseHotkeyButton(GadgetButton button)
@@ -83,44 +83,44 @@ public class GadgetButtonList : MonoBehaviour
 		{
 			return;
 		}
-		Vector3 position = this.ScreenPosition(button);
+		Vector3 position = ScreenPosition(button);
 		button.SendInput(new InputEvent(InputEvent.EventType.Release, position));
 		button.SendInput(new InputEvent(InputEvent.EventType.MouseLeave, position));
 	}
 
 	private GadgetButton ButtonForHotkey(KeyCode key)
 	{
-		this.m_visibleButtons.Clear();
-		for (int i = 0; i < this.m_buttons.Count; i++)
+		m_visibleButtons.Clear();
+		for (int i = 0; i < m_buttons.Count; i++)
 		{
-			GadgetButton gadgetButton = this.m_buttons[i];
+			GadgetButton gadgetButton = m_buttons[i];
 			if (gadgetButton != null && gadgetButton.Enabled && gadgetButton.gameObject.activeInHierarchy)
 			{
-				this.m_visibleButtons.Add(gadgetButton);
+				m_visibleButtons.Add(gadgetButton);
 			}
 		}
-		if (this.m_visibleButtons.Count == 0)
+		if (m_visibleButtons.Count == 0)
 		{
 			return null;
 		}
-		this.m_visibleButtons.Sort((GadgetButton a, GadgetButton b) => a.transform.position.x.CompareTo(b.transform.position.x));
+		m_visibleButtons.Sort((GadgetButton a, GadgetButton b) => a.transform.position.x.CompareTo(b.transform.position.x));
 		if (key == KeyCode.Space)
 		{
-			for (int j = 0; j < this.m_visibleButtons.Count; j++)
+			for (int j = 0; j < m_visibleButtons.Count; j++)
 			{
-				if (this.m_visibleButtons[j].m_partType == BasePart.PartType.Engine)
+				if (m_visibleButtons[j].m_partType == BasePart.PartType.Engine)
 				{
-					return this.m_visibleButtons[j];
+					return m_visibleButtons[j];
 				}
 			}
-			return this.m_visibleButtons[0];
+			return m_visibleButtons[0];
 		}
 		int num = key - KeyCode.Alpha1;
-		if (num < 0 || num > 4 || num >= this.m_visibleButtons.Count)
+		if (num < 0 || num > 4 || num >= m_visibleButtons.Count)
 		{
 			return null;
 		}
-		return this.m_visibleButtons[num];
+		return m_visibleButtons[num];
 	}
 
 	private Vector3 ScreenPosition(GadgetButton button)
@@ -135,32 +135,32 @@ public class GadgetButtonList : MonoBehaviour
 
 	private void Update()
 	{
-		if (this.m_screenWidth != (float)Screen.width || this.m_screenHeight != (float)Screen.height)
+		if (m_screenWidth != (float)Screen.width || m_screenHeight != (float)Screen.height)
 		{
-			this.PlaceButtons((float)Screen.width, (float)Screen.height);
-			this.m_screenWidth = (float)Screen.width;
-			this.m_screenHeight = (float)Screen.height;
+			PlaceButtons((float)Screen.width, (float)Screen.height);
+			m_screenWidth = (float)Screen.width;
+			m_screenHeight = (float)Screen.height;
 		}
 	}
 
 	private void PlaceButtons(float screenWidth, float screenHeight)
 	{
 		int num = 0;
-		for (int i = 0; i < this.m_buttons.Count; i++)
+		for (int i = 0; i < m_buttons.Count; i++)
 		{
-			if (this.m_buttons[i].Enabled)
+			if (m_buttons[i].Enabled)
 			{
 				num++;
 			}
 		}
-		float num2 = this.m_spriteSize.x + this.m_spacing;
+		float num2 = m_spriteSize.x + m_spacing;
 		Vector3 vector = base.transform.position - 0.5f * ((float)(num - 1) * num2) * Vector3.right;
 		float num3 = 1f;
 		float num4 = vector.x - base.transform.position.x;
 		float num5 = 10f * screenWidth / screenHeight - 0.5f * num2;
 		if (num4 < -num5)
 		{
-			num2 = this.m_spriteSize.x + 0.25f * this.m_spacing;
+			num2 = m_spriteSize.x + 0.25f * m_spacing;
 			num4 = (base.transform.position - 0.5f * ((float)(num - 1) * num2) * Vector3.right).x - base.transform.position.x;
 			num5 = 10f * screenWidth / screenHeight - 0.5f * num2;
 		}
@@ -175,11 +175,11 @@ public class GadgetButtonList : MonoBehaviour
 		}
 		vector = base.transform.position - num3 * (0.5f * ((float)(num - 1) * num2) * Vector3.right);
 		num2 *= num3;
-		for (int j = 0; j < this.m_buttons.Count; j++)
+		for (int j = 0; j < m_buttons.Count; j++)
 		{
-			if (this.m_buttons[j].Enabled)
+			if (m_buttons[j].Enabled)
 			{
-				this.m_buttons[j].transform.position = vector;
+				m_buttons[j].transform.position = vector;
 				vector += num2 * Vector3.right;
 			}
 		}

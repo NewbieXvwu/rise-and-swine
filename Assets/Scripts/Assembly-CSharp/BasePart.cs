@@ -9,7 +9,7 @@ public class BasePart : WPFMonoBehaviour
 	{
 		get
 		{
-			return CustomizationManager.IsPartUnlocked(this) || (this.craftable && this.lootCrateReward);
+			return CustomizationManager.IsPartUnlocked(this) || (craftable && lootCrateReward);
 		}
 	}
 
@@ -17,7 +17,7 @@ public class BasePart : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_jointPreprocessing;
+			return m_jointPreprocessing;
 		}
 	}
 
@@ -31,7 +31,7 @@ public class BasePart : WPFMonoBehaviour
 
 	public virtual BasePart.JointConnectionStrength GetJointConnectionStrength()
 	{
-		return this.m_jointConnectionStrength;
+		return m_jointConnectionStrength;
 	}
 
 	public static BasePart.PartType BaseType(BasePart.PartType type)
@@ -59,7 +59,7 @@ public class BasePart : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.audioMaterial;
+			return audioMaterial;
 		}
 	}
 
@@ -67,11 +67,11 @@ public class BasePart : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_contraption;
+			return m_contraption;
 		}
 		set
 		{
-			this.m_contraption = value;
+			m_contraption = value;
 		}
 	}
 
@@ -79,11 +79,11 @@ public class BasePart : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_connectedComponent;
+			return m_connectedComponent;
 		}
 		set
 		{
-			this.m_connectedComponent = value;
+			m_connectedComponent = value;
 		}
 	}
 
@@ -91,11 +91,11 @@ public class BasePart : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_searchConnectedComponent;
+			return m_searchConnectedComponent;
 		}
 		set
 		{
-			this.m_searchConnectedComponent = value;
+			m_searchConnectedComponent = value;
 		}
 	}
 
@@ -103,11 +103,11 @@ public class BasePart : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_enclosedPart;
+			return m_enclosedPart;
 		}
 		set
 		{
-			this.m_enclosedPart = value;
+			m_enclosedPart = value;
 			if (value)
 			{
 				value.enclosedInto = this;
@@ -119,11 +119,11 @@ public class BasePart : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_enclosedInto;
+			return m_enclosedInto;
 		}
 		set
 		{
-			this.m_enclosedInto = value;
+			m_enclosedInto = value;
 		}
 	}
 
@@ -131,11 +131,11 @@ public class BasePart : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_windVelocity;
+			return m_windVelocity;
 		}
 		set
 		{
-			this.m_windVelocity = value;
+			m_windVelocity = value;
 		}
 	}
 
@@ -143,18 +143,18 @@ public class BasePart : WPFMonoBehaviour
 	{
 		get
 		{
-			return this.m_valid;
+			return m_valid;
 		}
 		set
 		{
-			this.m_valid = value;
+			m_valid = value;
 		}
 	}
 
 	public virtual void Awake()
 	{
-		this.m_valid = true;
-		this.m_spriteManager = base.GetComponent<SpriteManager>();
+		m_valid = true;
+		m_spriteManager = base.GetComponent<SpriteManager>();
 		BasePart.m_groundLayer = LayerMask.NameToLayer("Ground");
 		BasePart.m_iceGroundLayer = LayerMask.NameToLayer("IceGround");
 	}
@@ -188,12 +188,12 @@ public class BasePart : WPFMonoBehaviour
 
 	public virtual bool IsPowered()
 	{
-		return this.m_powerConsumption > 0f;
+		return m_powerConsumption > 0f;
 	}
 
 	public bool IsEngine()
 	{
-		return this.m_enginePower > 0f;
+		return m_enginePower > 0f;
 	}
 
 	public virtual BasePart.Direction EffectDirection()
@@ -203,27 +203,27 @@ public class BasePart : WPFMonoBehaviour
 
 	public virtual BasePart.GridRotation AutoAlignRotation(BasePart.JointConnectionDirection target)
 	{
-		if (this.m_jointConnectionDirection == BasePart.JointConnectionDirection.None)
+		if (m_jointConnectionDirection == BasePart.JointConnectionDirection.None)
 		{
-			return BasePart.RotationTo(this.m_customJointConnectionDirection, target);
+			return BasePart.RotationTo(m_customJointConnectionDirection, target);
 		}
-		return BasePart.RotationTo(this.m_jointConnectionDirection, target);
+		return BasePart.RotationTo(m_jointConnectionDirection, target);
 	}
 
 	public bool HasTag(string tag)
 	{
-		return this.tags != null && this.tags.Contains(tag);
+		return tags != null && tags.Contains(tag);
 	}
 
 	public bool IsFlipped()
 	{
-		return this.m_flipped;
+		return m_flipped;
 	}
 
 	public void SetFlipped(bool flipped)
 	{
-		this.m_flipped = flipped;
-		if (this.m_flipped)
+		m_flipped = flipped;
+		if (m_flipped)
 		{
 			base.transform.localRotation = Quaternion.AngleAxis(180f, Vector3.up);
 		}
@@ -231,7 +231,7 @@ public class BasePart : WPFMonoBehaviour
 		{
 			base.transform.localRotation = Quaternion.identity;
 		}
-		this.OnFlipped();
+		OnFlipped();
 	}
 
 	public static BasePart.Direction ConvertDirection(BasePart.JointConnectionDirection direction)
@@ -246,12 +246,12 @@ public class BasePart : WPFMonoBehaviour
 
 	public BasePart.JointConnectionDirection GetJointConnectionDirection()
 	{
-		return this.GlobalJointConnectionDirection(this.m_jointConnectionDirection);
+		return GlobalJointConnectionDirection(m_jointConnectionDirection);
 	}
 
 	public BasePart.JointConnectionDirection GetCustomJointConnectionDirection()
 	{
-		return this.GlobalJointConnectionDirection(this.m_customJointConnectionDirection);
+		return GlobalJointConnectionDirection(m_customJointConnectionDirection);
 	}
 
 	public JointConnectionDirection GlobalJointConnectionDirection(JointConnectionDirection localDirection)
@@ -263,14 +263,14 @@ public class BasePart : WPFMonoBehaviour
 		JointConnectionDirection jointConnectionDirection = localDirection;
 		if (localDirection == BasePart.JointConnectionDirection.LeftAndRight)
 		{
-			if (this.m_gridRotation == BasePart.GridRotation.Deg_90 || this.m_gridRotation == BasePart.GridRotation.Deg_270)
+			if (m_gridRotation == BasePart.GridRotation.Deg_90 || m_gridRotation == BasePart.GridRotation.Deg_270)
 			{
 				jointConnectionDirection = BasePart.JointConnectionDirection.UpAndDown;
 			}
 		}
 		else if (localDirection == BasePart.JointConnectionDirection.UpAndDown)
 		{
-			if (this.m_gridRotation == BasePart.GridRotation.Deg_90 || this.m_gridRotation == BasePart.GridRotation.Deg_270)
+			if (m_gridRotation == BasePart.GridRotation.Deg_90 || m_gridRotation == BasePart.GridRotation.Deg_270)
 			{
 				jointConnectionDirection = BasePart.JointConnectionDirection.LeftAndRight;
 			}
@@ -279,7 +279,7 @@ public class BasePart : WPFMonoBehaviour
 		{
 			jointConnectionDirection = (JointConnectionDirection)(((int)(localDirection - 1) + (int)m_gridRotation) % 4 + 1);
 		}
-		if (this.m_flipped)
+		if (m_flipped)
 		{
 			if (jointConnectionDirection == BasePart.JointConnectionDirection.Left)
 			{
@@ -312,7 +312,7 @@ public class BasePart : WPFMonoBehaviour
 
 	public bool CanConnectTo(BasePart.Direction direction)
 	{
-		switch (this.GetJointConnectionDirection())
+		switch (GetJointConnectionDirection())
 		{
 			case BasePart.JointConnectionDirection.Any:
 				return true;
@@ -337,7 +337,7 @@ public class BasePart : WPFMonoBehaviour
 
 	public bool CanCustomConnectTo(BasePart.Direction direction)
 	{
-		switch (this.GetCustomJointConnectionDirection())
+		switch (GetCustomJointConnectionDirection())
 		{
 			case BasePart.JointConnectionDirection.Any:
 				return true;
@@ -426,65 +426,65 @@ public class BasePart : WPFMonoBehaviour
 
 	public virtual void SetRotation(BasePart.GridRotation rotation)
 	{
-		this.m_gridRotation = rotation;
-		base.transform.localRotation = Quaternion.AngleAxis(this.GetRotationAngle(rotation), Vector3.forward);
+		m_gridRotation = rotation;
+		base.transform.localRotation = Quaternion.AngleAxis(GetRotationAngle(rotation), Vector3.forward);
 	}
 
 	public void RotateClockwise()
 	{
-		switch (this.m_gridRotation)
+		switch (m_gridRotation)
 		{
 			case BasePart.GridRotation.Deg_0:
-				if (!this.m_eightWay)
+				if (!m_eightWay)
 				{
-					this.SetRotation(BasePart.GridRotation.Deg_270);
+					SetRotation(BasePart.GridRotation.Deg_270);
 				}
 				else
 				{
-					this.SetRotation(BasePart.GridRotation.Deg_315);
+					SetRotation(BasePart.GridRotation.Deg_315);
 				}
 				break;
 			case BasePart.GridRotation.Deg_90:
-				if (!this.m_eightWay)
+				if (!m_eightWay)
 				{
-					this.SetRotation(BasePart.GridRotation.Deg_0);
+					SetRotation(BasePart.GridRotation.Deg_0);
 				}
 				else
 				{
-					this.SetRotation(BasePart.GridRotation.Deg_45);
+					SetRotation(BasePart.GridRotation.Deg_45);
 				}
 				break;
 			case BasePart.GridRotation.Deg_180:
-				if (!this.m_eightWay)
+				if (!m_eightWay)
 				{
-					this.SetRotation(BasePart.GridRotation.Deg_90);
+					SetRotation(BasePart.GridRotation.Deg_90);
 				}
 				else
 				{
-					this.SetRotation(BasePart.GridRotation.Deg_135);
+					SetRotation(BasePart.GridRotation.Deg_135);
 				}
 				break;
 			case BasePart.GridRotation.Deg_270:
-				if (!this.m_eightWay)
+				if (!m_eightWay)
 				{
-					this.SetRotation(BasePart.GridRotation.Deg_180);
+					SetRotation(BasePart.GridRotation.Deg_180);
 				}
 				else
 				{
-					this.SetRotation(BasePart.GridRotation.Deg_225);
+					SetRotation(BasePart.GridRotation.Deg_225);
 				}
 				break;
 			case BasePart.GridRotation.Deg_45:
-				this.SetRotation(BasePart.GridRotation.Deg_0);
+				SetRotation(BasePart.GridRotation.Deg_0);
 				break;
 			case BasePart.GridRotation.Deg_135:
-				this.SetRotation(BasePart.GridRotation.Deg_90);
+				SetRotation(BasePart.GridRotation.Deg_90);
 				break;
 			case BasePart.GridRotation.Deg_225:
-				this.SetRotation(BasePart.GridRotation.Deg_180);
+				SetRotation(BasePart.GridRotation.Deg_180);
 				break;
 			case BasePart.GridRotation.Deg_315:
-				this.SetRotation(BasePart.GridRotation.Deg_270);
+				SetRotation(BasePart.GridRotation.Deg_270);
 				break;
 		}
 	}
@@ -493,15 +493,15 @@ public class BasePart : WPFMonoBehaviour
 	{
 		Vector3 position2 = base.transform.position - base.rigidbody.linearVelocity * Time.deltaTime;
 		position2.z = 0f;
-		return Vector3.Distance(position2, position) <= this.m_interactiveRadius;
+		return Vector3.Distance(position2, position) <= m_interactiveRadius;
 	}
 
 	public void ProcessTouch()
 	{
 		if (!WPFMonoBehaviour.levelManager || WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running)
 		{
-			this.OnTouch();
-			this.OnTouch(false, Vector3.zero);
+			OnTouch();
+			OnTouch(false, Vector3.zero);
 		}
 	}
 
@@ -509,8 +509,8 @@ public class BasePart : WPFMonoBehaviour
 	{
 		if (!WPFMonoBehaviour.levelManager || WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running)
 		{
-			this.OnTouch();
-			this.OnTouch(true, touchPosition);
+			OnTouch();
+			OnTouch(true, touchPosition);
 		}
 	}
 
@@ -525,21 +525,21 @@ public class BasePart : WPFMonoBehaviour
 	public virtual void OnCollisionEnter(Collision c)
 	{
 		BasePart component = c.collider.GetComponent<BasePart>();
-		if ((c.gameObject.layer == BasePart.m_groundLayer || c.gameObject.CompareTag("Ground")) && this.contraption.IsConnectedToPig(this, base.collider))
+		if ((c.gameObject.layer == BasePart.m_groundLayer || c.gameObject.CompareTag("Ground")) && contraption.IsConnectedToPig(this, base.collider))
 		{
-			this.m_lastTimeTouchedGround = Time.time;
-			this.contraption.SetTouchingGround(true);
+			m_lastTimeTouchedGround = Time.time;
+			contraption.SetTouchingGround(true);
 		}
 		if (c.gameObject.layer == BasePart.m_groundLayer || c.gameObject.CompareTag("Ground"))
 		{
-			this.m_isOnGround = true;
+			m_isOnGround = true;
 		}
-		if (component && component.ConnectedComponent == this.ConnectedComponent)
+		if (component && component.ConnectedComponent == ConnectedComponent)
 		{
 			return;
 		}
-		this.m_isOnIce = c.gameObject.CompareTag("IceSurface");
-		this.PlayCollisionAudio(this, c);
+		m_isOnIce = c.gameObject.CompareTag("IceSurface");
+		PlayCollisionAudio(this, c);
 		if (Time.time - BasePart.m_lastTimeUsedCollisionParticles > 0.25f)
 		{
 			int num = c.contactCount;
@@ -551,10 +551,10 @@ public class BasePart : WPFMonoBehaviour
 					BasePart.m_lastTimeUsedCollisionParticles = Time.time;
 					WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_dustParticles, base.transform.position - Vector3.forward, false);
 					float num2 = Vector3.Dot(base.rigidbody.GetPointVelocity(contactPoint.point), contactPoint.normal);
-					if (this.m_breakVelocity > 0f && num2 > this.m_breakVelocity && !this.m_broken)
+					if (m_breakVelocity > 0f && num2 > m_breakVelocity && !m_broken)
 					{
-						this.OnBreak();
-						this.m_broken = true;
+						OnBreak();
+						m_broken = true;
 					}
 					break;
 				}
@@ -566,8 +566,8 @@ public class BasePart : WPFMonoBehaviour
 	{
 		if (c.gameObject.layer == BasePart.m_groundLayer || c.gameObject.layer == BasePart.m_iceGroundLayer)
 		{
-			this.m_lastTimeTouchedGround = Time.time;
-			this.m_contraption.SetGroundTouchTime(this);
+			m_lastTimeTouchedGround = Time.time;
+			m_contraption.SetGroundTouchTime(this);
 		}
 	}
 
@@ -575,17 +575,17 @@ public class BasePart : WPFMonoBehaviour
 	{
 		if (c.gameObject.layer == BasePart.m_iceGroundLayer)
 		{
-			this.m_isOnIce = false;
+			m_isOnIce = false;
 		}
 		if (c.gameObject.layer == BasePart.m_groundLayer || c.gameObject.CompareTag("Ground"))
 		{
-			this.m_isOnGround = false;
+			m_isOnGround = false;
 		}
 	}
 
 	protected void LateUpdate()
 	{
-		this.UpdateSoundEffect();
+		UpdateSoundEffect();
 	}
 
 	public void PlayCollisionAudio(BasePart collisionPart, Collision collisionData)
@@ -678,14 +678,14 @@ public class BasePart : WPFMonoBehaviour
 
 	public virtual void PostInitialize()
 	{
-		this.AddShineEffect();
+		AddShineEffect();
 	}
 
 	public virtual void PrePlaced()
 	{
-		for (int i = 0; i < this.tags.Count; i++)
+		for (int i = 0; i < tags.Count; i++)
 		{
-			if (this.tags[i] == "Alien_part")
+			if (tags[i] == "Alien_part")
 			{
 				GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_alienPartParticles);
 				gameObject.transform.parent = base.transform;
@@ -695,7 +695,7 @@ public class BasePart : WPFMonoBehaviour
 				main.startDelayMultiplier = UnityEngine.Random.Range(0f, 2f);
 			}
 		}
-		if (WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partType == this.m_partType && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partTier == this.m_partTier)
+		if (WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partType == m_partType && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partTier == m_partTier)
 		{
 			GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_heartParticles);
 			gameObject2.transform.parent = base.transform;
@@ -706,7 +706,7 @@ public class BasePart : WPFMonoBehaviour
 
 	private void AddShineEffect()
 	{
-		if (WPFMonoBehaviour.levelManager != null && this.HasTag("Gold"))
+		if (WPFMonoBehaviour.levelManager != null && HasTag("Gold"))
 		{
 			SpriteShineEffect.AddOneTimeShine(base.gameObject);
 		}
@@ -751,7 +751,7 @@ public class BasePart : WPFMonoBehaviour
 
 	public virtual BasePart.JointConnectionType GetJointConnectionType()
 	{
-		return this.m_jointConnectionType;
+		return m_jointConnectionType;
 	}
 
 	public virtual bool ValidatePart()
@@ -766,7 +766,7 @@ public class BasePart : WPFMonoBehaviour
 			base.rigidbody = base.gameObject.AddComponent<Rigidbody>();
 		}
 		base.rigidbody.constraints = (RigidbodyConstraints)56;
-		base.rigidbody.mass = this.m_mass;
+		base.rigidbody.mass = m_mass;
 		base.rigidbody.linearDamping = 0.2f;
 		base.rigidbody.angularDamping = 0.05f;
 		base.rigidbody.useGravity = true;
@@ -788,11 +788,11 @@ public class BasePart : WPFMonoBehaviour
 
 	public virtual void OnChangeConnections()
 	{
-		if (this.m_jointConnectionDirection != BasePart.JointConnectionDirection.Any && this.m_jointConnectionDirection != BasePart.JointConnectionDirection.None && !this.contraption.CanConnectTo(this, this.GetJointConnectionDirection()))
+		if (m_jointConnectionDirection != BasePart.JointConnectionDirection.Any && m_jointConnectionDirection != BasePart.JointConnectionDirection.None && !contraption.CanConnectTo(this, GetJointConnectionDirection()))
 		{
-			this.contraption.AutoAlign(this);
+			contraption.AutoAlign(this);
 		}
-		this.ChangeVisualConnections();
+		ChangeVisualConnections();
 	}
 
 	public virtual void ChangeVisualConnections()
@@ -809,7 +809,7 @@ public class BasePart : WPFMonoBehaviour
 
 	protected virtual void OnJointBreak(float breakForce)
 	{
-		this.HandleJointBreak(breakForce, true);
+		HandleJointBreak(breakForce, true);
 	}
 
 	protected virtual void OnFlipped()
@@ -818,13 +818,13 @@ public class BasePart : WPFMonoBehaviour
 
 	public void HandleJointBreak(float breakForce, bool playEffects = true)
 	{
-		this.contraption.m_jointDetached |= 2;
+		contraption.m_jointDetached |= 2;
 		if (playEffects)
 		{
-			this.PlayBreakAudio(this);
+			PlayBreakAudio(this);
 			Vector3 position = base.transform.position;
 			Vector3 normalized = base.rigidbody.linearVelocity.normalized;
-			GameObject sprite = (this.m_partType != BasePart.PartType.WoodenFrame && this.m_partType != BasePart.PartType.Pig) ? WPFMonoBehaviour.gameData.m_snapSprite : WPFMonoBehaviour.gameData.m_krakSprite;
+			GameObject sprite = (m_partType != BasePart.PartType.WoodenFrame && m_partType != BasePart.PartType.Pig) ? WPFMonoBehaviour.gameData.m_snapSprite : WPFMonoBehaviour.gameData.m_krakSprite;
 			WPFMonoBehaviour.effectManager.ShowBreakEffect(sprite, position - 2f * normalized + new Vector3(0f, 0f, -10f), Quaternion.AngleAxis(UnityEngine.Random.Range(-30f, 30f), Vector3.forward));
 		}
 	}
@@ -842,40 +842,40 @@ public class BasePart : WPFMonoBehaviour
 		float num = Mathf.Abs(base.rigidbody.linearVelocity.magnitude);
 		float num2 = 1f;
 		float num3 = 10f;
-		if (this.m_isOnIce && num > num2)
+		if (m_isOnIce && num > num2)
 		{
-			if (!this.m_slidingSound)
+			if (!m_slidingSound)
 			{
-				this.SpawnSlidingSound();
+				SpawnSlidingSound();
 			}
-			if (this.m_slidingSound)
+			if (m_slidingSound)
 			{
-				this.m_slidingSound.volume = 0.25f * (Mathf.Clamp(num, num2, num3) / num3);
+				m_slidingSound.volume = 0.25f * (Mathf.Clamp(num, num2, num3) / num3);
 			}
 		}
-		else if (this.m_slidingSound)
+		else if (m_slidingSound)
 		{
-			if (Time.time - this.m_lastTimeTouchedGround < 0.4f)
+			if (Time.time - m_lastTimeTouchedGround < 0.4f)
 			{
-				this.m_slidingSound.volume = 0.25f * Mathf.Clamp01(1f - (Time.time - this.m_lastTimeTouchedGround) / 0.3f);
+				m_slidingSound.volume = 0.25f * Mathf.Clamp01(1f - (Time.time - m_lastTimeTouchedGround) / 0.3f);
 			}
 			else
 			{
-				this.m_slidingSound.volume = 0f;
+				m_slidingSound.volume = 0f;
 			}
 		}
 	}
 
 	private void SpawnSlidingSound()
 	{
-		if (this.m_slidingSound)
+		if (m_slidingSound)
 		{
-			this.m_slidingSound.Stop();
+			m_slidingSound.Stop();
 		}
-		this.m_slidingSound = Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.partSlideOnIceLoop, base.transform);
-		if (this.m_slidingSound)
+		m_slidingSound = Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.partSlideOnIceLoop, base.transform);
+		if (m_slidingSound)
 		{
-			this.m_slidingSound.volume = 0f;
+			m_slidingSound.volume = 0f;
 		}
 	}
 

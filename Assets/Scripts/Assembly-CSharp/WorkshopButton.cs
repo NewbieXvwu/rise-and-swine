@@ -10,31 +10,31 @@ public class WorkshopButton : Button
 		base.gameObject.SetActive(flag);
 		if (flag && !@bool)
 		{
-			this.Wiggle();
+			Wiggle();
 		}
 		else if (!flag && !@bool)
 		{
-			FreeLootCrate.OnFreeLootCrateCollected = (Action)Delegate.Combine(FreeLootCrate.OnFreeLootCrateCollected, new Action(this.ButtonAwake));
-			ShopManager.onPurchaseSucceeded += this.OnItemPurchase;
+			FreeLootCrate.OnFreeLootCrateCollected = (Action)Delegate.Combine(FreeLootCrate.OnFreeLootCrateCollected, new Action(ButtonAwake));
+			ShopManager.onPurchaseSucceeded += OnItemPurchase;
 		}
 	}
 
 	private void OnDestroy()
 	{
-		FreeLootCrate.OnFreeLootCrateCollected = (Action)Delegate.Remove(FreeLootCrate.OnFreeLootCrateCollected, new Action(this.ButtonAwake));
-		ShopManager.onPurchaseSucceeded -= this.OnItemPurchase;
+		FreeLootCrate.OnFreeLootCrateCollected = (Action)Delegate.Remove(FreeLootCrate.OnFreeLootCrateCollected, new Action(ButtonAwake));
+		ShopManager.onPurchaseSucceeded -= OnItemPurchase;
 	}
 
 	private void Wiggle()
 	{
-		if (this.tagAdded)
+		if (tagAdded)
 		{
 			return;
 		}
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.newTag);
+		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(newTag);
 		gameObject.transform.parent = base.transform;
 		gameObject.transform.localPosition = new Vector3(1.1f, 1.1f, -1f);
-		this.tagAdded = true;
+		tagAdded = true;
 	}
 
 	private void Start()
@@ -51,7 +51,7 @@ public class WorkshopButton : Button
 			case ShopProduct.WoodenLootCrateSale:
 			case ShopProduct.MetalLootCrateSale:
 			case ShopProduct.GoldenLootCrateSale:
-				this.ButtonAwake();
+				ButtonAwake();
 				break;
 		}
 	}

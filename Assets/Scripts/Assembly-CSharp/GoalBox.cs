@@ -6,7 +6,7 @@ public class GoalBox : Goal
 	{
 		set
 		{
-			this.m_goalAchievement = value;
+			m_goalAchievement = value;
 		}
 	}
 
@@ -14,7 +14,7 @@ public class GoalBox : Goal
 	{
 		get
 		{
-			return this.collected;
+			return collected;
 		}
 	}
 
@@ -22,41 +22,41 @@ public class GoalBox : Goal
 	{
 		get
 		{
-			return this.disabled;
+			return disabled;
 		}
 	}
 
 	protected override void Start()
 	{
 		base.Start();
-		this.m_flagVisualization = this.m_flagObject.GetComponent<Renderer>().material;
-		if (this.m_goalAchievement)
+		m_flagVisualization = m_flagObject.GetComponent<Renderer>().material;
+		if (m_goalAchievement)
 		{
-			this.origGoalPosition = this.m_goalAchievement.transform.position;
+			origGoalPosition = m_goalAchievement.transform.position;
 		}
-		this.m_pls = base.GetComponent<PointLightSource>();
+		m_pls = base.GetComponent<PointLightSource>();
 	}
 
 	protected void Update()
 	{
-		this.m_flagVisualization.mainTextureOffset -= Vector2.up * Time.deltaTime * 0.25f;
-		if (this.m_flagVisualization.mainTextureOffset.y < -1f)
+		m_flagVisualization.mainTextureOffset -= Vector2.up * Time.deltaTime * 0.25f;
+		if (m_flagVisualization.mainTextureOffset.y < -1f)
 		{
-			this.m_flagVisualization.mainTextureOffset = new Vector2(this.m_flagVisualization.mainTextureOffset.x, this.m_flagVisualization.mainTextureOffset.y + 1f);
+			m_flagVisualization.mainTextureOffset = new Vector2(m_flagVisualization.mainTextureOffset.x, m_flagVisualization.mainTextureOffset.y + 1f);
 		}
-		if (this.m_goalAchievement)
+		if (m_goalAchievement)
 		{
-			this.m_goalAchievement.transform.position = this.origGoalPosition + Vector3.up * Mathf.Sin(Time.time * 3f) * 0.25f;
+			m_goalAchievement.transform.position = origGoalPosition + Vector3.up * Mathf.Sin(Time.time * 3f) * 0.25f;
 		}
 	}
 
 	protected void DisableGoal()
 	{
-		this.disabled = true;
+		disabled = true;
 		base.GetComponent<Collider>().enabled = false;
-		if (this.m_pls != null)
+		if (m_pls != null)
 		{
-			this.m_pls.isEnabled = false;
+			m_pls.isEnabled = false;
 		}
 	}
 
@@ -70,32 +70,32 @@ public class GoalBox : Goal
 				child.GetComponent<Renderer>().enabled = false;
 			}
 			child.gameObject.SetActive(false);
-			this.HideChildren(child);
+			HideChildren(child);
 		}
 	}
 
 	protected override void OnGoalEnter(BasePart part)
 	{
-		if (this.collected)
+		if (collected)
 		{
 			return;
 		}
 		WPFMonoBehaviour.levelManager.NotifyGoalReachedByPart(part.m_partType);
 		if (WPFMonoBehaviour.levelManager.PlayerHasRequiredObjects())
 		{
-			this.m_flagObject.GetComponent<Animation>().Play();
-			if (this.m_goalAchievement)
+			m_flagObject.GetComponent<Animation>().Play();
+			if (m_goalAchievement)
 			{
-				this.m_goalAchievement.GetComponent<Animation>().Play();
+				m_goalAchievement.GetComponent<Animation>().Play();
 			}
-			if (this.m_goalParticles != null)
+			if (m_goalParticles != null)
 			{
-				this.m_goalParticles.Stop();
+				m_goalParticles.Stop();
 			}
 			WPFMonoBehaviour.levelManager.NotifyGoalReached();
-			this.collected = true;
+			collected = true;
 			EventManager.Send(default(ObjectiveAchieved));
-			this.DisableGoal();
+			DisableGoal();
 		}
 	}
 

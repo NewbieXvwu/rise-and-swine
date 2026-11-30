@@ -5,23 +5,23 @@ public class ButtonGrid : MonoBehaviour
 {
 	public void AddButton(Button button)
 	{
-		this.buttons.Add(button.gameObject);
+		buttons.Add(button.gameObject);
 	}
 
 	public void Clear()
 	{
-		foreach (GameObject obj in this.buttons)
+		foreach (GameObject obj in buttons)
 		{
 			UnityEngine.Object.Destroy(obj);
 		}
-		this.buttons.Clear();
+		buttons.Clear();
 	}
 
 	private void OnDrawGizmos()
 	{
-		if (this.buttonPrefab)
+		if (buttonPrefab)
 		{
-			this.PlaceButtons(ButtonGrid.Action.DrawGizmos);
+			PlaceButtons(ButtonGrid.Action.DrawGizmos);
 		}
 	}
 
@@ -29,31 +29,31 @@ public class ButtonGrid : MonoBehaviour
 	{
 		int num = 0;
 		Vector3 position = base.transform.position;
-		position.x -= 0.5f * ((float)(this.horizontalCount - 1) * this.offset.x);
-		position.y -= 0.5f * this.buttonPrefab.GetComponent<Sprite>().Size.y;
+		position.x -= 0.5f * ((float)(horizontalCount - 1) * offset.x);
+		position.y -= 0.5f * buttonPrefab.GetComponent<Sprite>().Size.y;
 		Vector3 vector = position;
-		int num2 = this.count;
+		int num2 = count;
 		if (action == ButtonGrid.Action.Place)
 		{
-			num2 = this.buttons.Count;
+			num2 = buttons.Count;
 		}
 		for (int i = 0; i < num2; i++)
 		{
 			if (action == ButtonGrid.Action.Place)
 			{
-				this.buttons[i].transform.position = vector;
+				buttons[i].transform.position = vector;
 			}
 			else
 			{
-				Gizmos.DrawWireCube(vector, this.buttonPrefab.GetComponent<Sprite>().Size);
+				Gizmos.DrawWireCube(vector, buttonPrefab.GetComponent<Sprite>().Size);
 			}
-			vector.x += this.offset.x;
+			vector.x += offset.x;
 			num++;
-			if (num >= this.horizontalCount)
+			if (num >= horizontalCount)
 			{
 				num = 0;
 				vector.x = position.x;
-				vector.y -= this.offset.y;
+				vector.y -= offset.y;
 			}
 		}
 	}

@@ -6,17 +6,17 @@ public class AnimateColor : MonoBehaviour
 {
 	private void Awake()
 	{
-		this.Reset();
+		Reset();
 	}
 
 	private void Reset()
 	{
-		this.m_renderer = base.GetComponent<MeshRenderer>();
-		if (this.m_renderer != null && this.originalMaterial != null)
+		m_renderer = base.GetComponent<MeshRenderer>();
+		if (m_renderer != null && originalMaterial != null)
 		{
-			this.materialInstance = new Material(this.originalMaterial);
-			AtlasMaterials.Instance.AddMaterialInstance(this.materialInstance);
-			this.m_renderer.material = this.materialInstance;
+			materialInstance = new Material(originalMaterial);
+			AtlasMaterials.Instance.AddMaterialInstance(materialInstance);
+			m_renderer.material = materialInstance;
 		}
 	}
 
@@ -24,17 +24,17 @@ public class AnimateColor : MonoBehaviour
 	{
 		if (AtlasMaterials.IsInstantiated)
 		{
-			AtlasMaterials.Instance.RemoveMaterialInstance(this.materialInstance);
+			AtlasMaterials.Instance.RemoveMaterialInstance(materialInstance);
 		}
 	}
 
 	private void Update()
 	{
-		if (this.materialInstance == null)
+		if (materialInstance == null)
 		{
 			return;
 		}
-		this.materialInstance.SetColor(this.colorName, this.color);
+		materialInstance.SetColor(colorName, color);
 	}
 
 	[SerializeField]

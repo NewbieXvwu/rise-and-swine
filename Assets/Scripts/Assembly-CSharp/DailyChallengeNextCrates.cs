@@ -9,24 +9,24 @@ public class DailyChallengeNextCrates : WPFMonoBehaviour
 		{
 			return;
 		}
-		this.lootCrates = new GameObject("LootCrates").transform;
-		this.lootCrates.transform.parent = base.transform;
-		this.lootCrates.transform.localPosition = Vector3.zero;
-		this.lootCrates.transform.localScale = Vector3.one;
+		lootCrates = new GameObject("LootCrates").transform;
+		lootCrates.transform.parent = base.transform;
+		lootCrates.transform.localPosition = Vector3.zero;
+		lootCrates.transform.localScale = Vector3.one;
 		if (Singleton<DailyChallenge>.Instance.Initialized)
 		{
-			this.UpdateLootCrates();
+			UpdateLootCrates();
 			DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-			instance.OnDailyChallengeChanged = (Action)Delegate.Combine(instance.OnDailyChallengeChanged, new Action(this.UpdateLootCrates));
+			instance.OnDailyChallengeChanged = (Action)Delegate.Combine(instance.OnDailyChallengeChanged, new Action(UpdateLootCrates));
 		}
 		else
 		{
 			DailyChallenge instance2 = Singleton<DailyChallenge>.Instance;
 			instance2.OnInitialize = (Action)Delegate.Combine(instance2.OnInitialize, new Action(delegate ()
 			{
-				this.UpdateLootCrates();
+				UpdateLootCrates();
 				DailyChallenge instance3 = Singleton<DailyChallenge>.Instance;
-				instance3.OnDailyChallengeChanged = (Action)Delegate.Combine(instance3.OnDailyChallengeChanged, new Action(this.UpdateLootCrates));
+				instance3.OnDailyChallengeChanged = (Action)Delegate.Combine(instance3.OnDailyChallengeChanged, new Action(UpdateLootCrates));
 			}));
 		}
 	}
@@ -36,63 +36,63 @@ public class DailyChallengeNextCrates : WPFMonoBehaviour
 		if (Singleton<DailyChallenge>.IsInstantiated())
 		{
 			DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-			instance.OnDailyChallengeChanged = (Action)Delegate.Remove(instance.OnDailyChallengeChanged, new Action(this.UpdateLootCrates));
+			instance.OnDailyChallengeChanged = (Action)Delegate.Remove(instance.OnDailyChallengeChanged, new Action(UpdateLootCrates));
 		}
 	}
 
 	private void UpdateLootCrates()
 	{
-		for (int i = 0; i < this.lootCrates.childCount; i++)
+		for (int i = 0; i < lootCrates.childCount; i++)
 		{
-			UnityEngine.Object.Destroy(this.lootCrates.GetChild(i).gameObject);
+			UnityEngine.Object.Destroy(lootCrates.GetChild(i).gameObject);
 		}
-		for (int j = 0; j < this.cratePositions.Length; j++)
+		for (int j = 0; j < cratePositions.Length; j++)
 		{
 			GameObject gameObject;
 			GameObject gameObject2;
 			switch (Singleton<DailyChallenge>.Instance.TomorrowsLootCrate(j))
 			{
 				case LootCrateType.Wood:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.woodCrateSilhouette);
-					gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.woodCratePrefab);
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(woodCrateSilhouette);
+					gameObject2 = UnityEngine.Object.Instantiate<GameObject>(woodCratePrefab);
 					break;
 				case LootCrateType.Metal:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.metalCrateSilhouette);
-					gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.metalCratePrefab);
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(metalCrateSilhouette);
+					gameObject2 = UnityEngine.Object.Instantiate<GameObject>(metalCratePrefab);
 					break;
 				case LootCrateType.Gold:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.goldCrateSilhouette);
-					gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.goldCratePrefab);
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(goldCrateSilhouette);
+					gameObject2 = UnityEngine.Object.Instantiate<GameObject>(goldCratePrefab);
 					break;
 				case LootCrateType.Cardboard:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.cardboardCrateSilhouette);
-					gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.cardboardCratePrefab);
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(cardboardCrateSilhouette);
+					gameObject2 = UnityEngine.Object.Instantiate<GameObject>(cardboardCratePrefab);
 					break;
 				case LootCrateType.Glass:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.glassCrateSilhouette);
-					gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.glassCratePrefab);
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(glassCrateSilhouette);
+					gameObject2 = UnityEngine.Object.Instantiate<GameObject>(glassCratePrefab);
 					break;
 				case LootCrateType.Bronze:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.bronzeCrateSilhouette);
-					gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.bronzeCratePrefab);
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(bronzeCrateSilhouette);
+					gameObject2 = UnityEngine.Object.Instantiate<GameObject>(bronzeCratePrefab);
 					break;
 				case LootCrateType.Marble:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.marbleCrateSilhouette);
-					gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.marbleCratePrefab);
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(marbleCrateSilhouette);
+					gameObject2 = UnityEngine.Object.Instantiate<GameObject>(marbleCratePrefab);
 					break;
 				default:
 					return;
 			}
-			gameObject.transform.parent = this.lootCrates;
-			gameObject.transform.position = this.cratePositions[j].transform.position;
-			gameObject.transform.localScale = this.cratePositions[j].transform.localScale;
-			gameObject.transform.localRotation = this.cratePositions[j].transform.localRotation;
+			gameObject.transform.parent = lootCrates;
+			gameObject.transform.position = cratePositions[j].transform.position;
+			gameObject.transform.localScale = cratePositions[j].transform.localScale;
+			gameObject.transform.localRotation = cratePositions[j].transform.localRotation;
 			gameObject.layer = base.gameObject.layer;
 			gameObject.GetComponent<Renderer>().sortingLayerName = "Popup";
-			gameObject2.transform.parent = this.lootCrates.transform;
+			gameObject2.transform.parent = lootCrates.transform;
 			gameObject2.transform.localPosition = gameObject.transform.localPosition + new Vector3(0f, 0f, -0.1f);
-			gameObject2.transform.localScale = this.cratePositions[j].transform.localScale;
-			gameObject2.transform.localRotation = this.cratePositions[j].transform.localRotation;
+			gameObject2.transform.localScale = cratePositions[j].transform.localScale;
+			gameObject2.transform.localRotation = cratePositions[j].transform.localRotation;
 			gameObject2.layer = base.gameObject.layer;
 			gameObject2.GetComponent<Renderer>().sortingLayerName = "Popup";
 		}

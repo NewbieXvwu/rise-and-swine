@@ -4,16 +4,16 @@ public class StarCountInfo : MonoBehaviour, IShowButtonReceiver
 {
 	public void OnShowButton(GameObject sender)
 	{
-		if (this.label == null)
+		if (label == null)
 		{
-			this.label = base.transform.GetComponentInChildren<TextMesh>();
+			label = base.transform.GetComponentInChildren<TextMesh>();
 		}
-		this.UpdateCount();
+		UpdateCount();
 	}
 
 	public void UpdateCount()
 	{
-		if (this.label == null)
+		if (label == null)
 		{
 			return;
 		}
@@ -22,7 +22,7 @@ public class StarCountInfo : MonoBehaviour, IShowButtonReceiver
 		{
 			num = GameProgress.GetAllStars();
 		}
-		this.label.text = string.Format("{0}", num);
+		label.text = string.Format("{0}", num);
 	}
 
 	private TextMesh label;
