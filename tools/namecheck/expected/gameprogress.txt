@@ -44,6 +44,7 @@ LastKnownVersion
 LastShopPage
 Last_Mechanic_Promotion_Time_Binary
 LootCrateSlotOpening
+LootCrateSlot_{}
 LootCrateTutorialShown
 Machine_scrap_amount
 Mechanic_Promotion_Count
@@ -62,8 +63,8 @@ REPLAY_LEVEL
 SECRET_DISCOVERED_{}
 SECRET_DISCOVERED_{}_statue
 Scrap
-Season_{}_losses
-Season_{}_wins
+Season_{}_{}_losses
+Season_{}_{}_wins
 SecretPumpkin
 SkullsCollected
 SnoutCoins
