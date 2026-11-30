@@ -9,9 +9,11 @@ using UnityEngine;
 // Animation clips name game code by string. An event names a method Unity
 // calls on the animated GameObject, and a curve names a component type, a
 // field and a child path. A rename compiles and the clip silently does
-// nothing, so every clip is checked on the objects in prefabs and scenes
-// that play it (an Animation or an Animator), as Unity resolves it there.
-public class AnimationNameTests
+// nothing, so every clip is checked on the prefabs that play it (an
+// Animation or an Animator), as Unity resolves it there. Scenes are not
+// opened (see NameGuardAssets); the name checker checks event receivers and
+// script curves in scenes from their YAML.
+public class AnimationNameTests : NameGuardTest
 {
 	// Every animation event in the project, as clip: function. A clip that
 	// loses or renames an event, or gains one, fails until this list is
@@ -46,7 +48,7 @@ public class AnimationNameTests
 		Assert.IsNotEmpty(clipPaths, "No clip has an animation event; the test would check nothing.");
 		List<string> problems = new List<string>();
 		HashSet<string> played = new HashSet<string>();
-		NameGuardAssets.ForEachRootUsing(clipPaths, (assetPath, root) =>
+		NameGuardAssets.ForEachPrefabUsing(clipPaths, (assetPath, root) =>
 		{
 			foreach (GameObject animated in AnimationNameTests.AnimatedObjects(root))
 			{
@@ -58,25 +60,29 @@ public class AnimationNameTests
 				}
 			}
 		});
-		// Every event is checked on every object that plays its clip; a clip
-		// with events that nothing plays could not be checked at all.
-		problems.AddRange(clipPaths.Where(path => !played.Contains(path))
+		// Every event is checked on every prefab object that plays its clip; a
+		// clip with events that no prefab plays must be played in a scene, where
+		// the name checker checks it.
+		problems.AddRange(clipPaths.Where(path => !played.Contains(path) && !NameGuardAssets.AnySceneUses(path))
 			.Select(path => path + " has animation events, but no prefab or scene plays it"));
 		Assert.IsEmpty(problems, string.Join("\n", problems));
 	}
 
-	// A curve must bind on at least one object that plays its clip. A clip can
-	// be shared by objects with different children (GearAnimation turns a
-	// child Gear in MainMenu, while InGameBuildMenu plays it on Gear itself),
-	// so a curve that binds on one of them is alive; one that binds on none is
-	// broken by a rename, or dead and should be deleted from the clip.
+	// A curve must bind on at least one prefab object that plays its clip. A
+	// clip can be shared by objects with different children, so a curve that
+	// binds on one of them is alive; one that binds on none is broken by a
+	// rename, or dead and should be deleted from the clip. A clip a scene also
+	// plays may bind only there (GearAnimation turns a child Gear in
+	// MainMenu.unity, while InGameBuildMenu plays it on Gear itself), and
+	// scenes cannot be opened here, so its unbound curves are not failures;
+	// the name checker still checks its script fields.
 	[Test]
 	public void AnimationCurvesResolve()
 	{
 		Dictionary<string, string> unresolved = new Dictionary<string, string>();
 		HashSet<string> resolved = new HashSet<string>();
 		int checkedBindings = 0;
-		NameGuardAssets.ForEachRootUsing(NameGuardAssets.Paths(".anim"), (assetPath, root) =>
+		NameGuardAssets.ForEachPrefabUsing(NameGuardAssets.Paths(".anim"), (assetPath, root) =>
 		{
 			foreach (GameObject animated in AnimationNameTests.AnimatedObjects(root))
 			{
@@ -99,7 +105,11 @@ public class AnimationNameTests
 				}
 			}
 		});
-		List<string> problems = unresolved.Where(entry => !resolved.Contains(entry.Key)).Select(entry => entry.Value).OrderBy(problem => problem, StringComparer.Ordinal).ToList();
+		List<string> problems = unresolved
+			.Where(entry => !resolved.Contains(entry.Key) && !NameGuardAssets.AnySceneUses(entry.Key.Substring(0, entry.Key.IndexOf(": ", StringComparison.Ordinal))))
+			.Select(entry => entry.Value)
+			.OrderBy(problem => problem, StringComparer.Ordinal)
+			.ToList();
 		Assert.That(checkedBindings, Is.GreaterThan(0), "No curve was checked.");
 		Assert.IsEmpty(problems, string.Join("\n", problems));
 	}
