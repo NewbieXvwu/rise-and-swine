@@ -1,0 +1,604 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using RiseAndSwine.Modding;
+using Spine;
+using Spine.Unity;
+using UnityEditor;
+using UnityEngine;
+using Animation = Spine.Animation;
+using SpineEvent = Spine.Event;
+
+/// <summary>
+/// Editor-side parity probe for the two pilot bakes. It lives in the Editor
+/// assembly because only that assembly can see the Spine runtime and the
+/// baked renderer helper at the same time. The EditMode test calls RunAll
+/// through reflection (an asmdef test cannot reference a predefined assembly)
+/// and fails with the returned message.
+/// </summary>
+public static class SpineBakeParity
+{
+	private const float TileScale = 2.5f;
+
+	private const float HudPixelsPerUnit = 1080f / (2f * 10f);
+
+	private const float PixelTolerance = 0.25f;
+
+	private const float VertexEpsilon = 1e-4f;
+
+	public static string RunAll()
+	{
+		string error = RunElPorkado();
+		if (error != null)
+		{
+			return error;
+		}
+		error = RunWheel();
+		if (error != null)
+		{
+			return error;
+		}
+		return RunEvents();
+	}
+
+	public static string RunElPorkado()
+	{
+		const string dataPath = "Assets/ScriptableObject/ElPorkado_SkeletonData.asset";
+		const string prefabPath = "Assets/SpineBaked/ElPorkado/ElPorkado_Baked.prefab";
+		const string clipPath = "Assets/SpineBaked/ElPorkado/Clips/ElPorkado_Idle.anim";
+		SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(dataPath);
+		GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+		AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(clipPath);
+		if (dataAsset == null || prefab == null || clip == null)
+		{
+			return "ElPorkado: missing asset " + dataPath + ", " + prefabPath + " or " + clipPath;
+		}
+		SkeletonData data = dataAsset.GetSkeletonData(false);
+		Animation animation = data.FindAnimation("ElPorkado_Idle");
+		if (animation == null)
+		{
+			return "ElPorkado: animation not found";
+		}
+		GameObject instance = UnityEngine.Object.Instantiate(prefab);
+		try
+		{
+			AnimationPlayback playback = instance.GetComponent<AnimationPlayback>();
+			playback.AddClip(clip, "ElPorkado_Idle", PlaybackWrapMode.Loop);
+			playback.Play("ElPorkado_Idle");
+			WarmUp(playback, "ElPorkado_Idle");
+			var renderers = instance.GetComponentsInChildren<SpineBakedRenderer>(true);
+			var byKey = new Dictionary<string, SpineBakedRenderer>(StringComparer.Ordinal);
+			foreach (SpineBakedRenderer renderer in renderers)
+			{
+				byKey[renderer.SlotName + "/" + (renderer.AttachmentName ?? string.Empty)] = renderer;
+			}
+			var skeleton = new Skeleton(data);
+			skeleton.SetSkin(data.FindSkin("default"));
+			var times = SampleTimes(animation, 60f, true);
+			float worst = 0f;
+			double sum = 0;
+			int count = 0;
+			string worstKey = string.Empty;
+			float worstTime = 0f;
+			foreach (float time in times)
+			{
+				skeleton.SetToSetupPose();
+				animation.Apply(skeleton, Mathf.Max(0f, time - 1f / 60f), time, true, null);
+				skeleton.UpdateWorldTransform();
+				playback["ElPorkado_Idle"].Time = time;
+				playback.Sample();
+				foreach (SpineBakedRenderer renderer in renderers)
+				{
+					renderer.Apply();
+				}
+				for (int s = 0; s < skeleton.Slots.Count; s++)
+				{
+					Slot slot = skeleton.Slots.Items[s];
+					string attachmentName = slot.Attachment != null ? slot.Attachment.Name : string.Empty;
+					if (!(slot.Attachment is RegionAttachment region))
+					{
+						if (slot.Attachment != null)
+						{
+							return "ElPorkado: unsupported attachment " + slot.Attachment.GetType().Name + " on " + slot.Data.Name;
+						}
+						continue;
+					}
+					string key = slot.Data.Name + "/" + attachmentName;
+					if (!byKey.TryGetValue(key, out SpineBakedRenderer baked))
+					{
+						return "ElPorkado: no baked renderer for " + key;
+					}
+					if (!baked.GetComponent<MeshRenderer>().enabled)
+					{
+						return "ElPorkado: renderer " + key + " is disabled at " + time.ToString("R", CultureInfo.InvariantCulture);
+					}
+					float[] world = new float[8];
+					region.ComputeWorldVertices(slot.Bone, world);
+					var expected = new[]
+					{
+						new Vector3(world[0], world[1], 0f),
+						new Vector3(world[6], world[7], 0f),
+						new Vector3(world[2], world[3], 0f),
+						new Vector3(world[4], world[5], 0f),
+					};
+					Vector3[] actual = baked.GetComponent<MeshFilter>().sharedMesh.vertices;
+					if (actual.Length != 4)
+					{
+						return "ElPorkado: " + key + " has " + actual.Length + " vertices";
+					}
+					for (int i = 0; i < 4; i++)
+					{
+						float distance = Vector3.Distance(expected[i], actual[i]);
+						if (distance > worst)
+						{
+							worst = distance;
+							worstKey = key;
+							worstTime = time;
+						}
+						sum += distance * distance;
+						count++;
+					}
+				}
+				string discreteError = CheckDiscreteState(skeleton, byKey, time, "ElPorkado");
+				if (discreteError != null)
+				{
+					return discreteError;
+				}
+			}
+			if (clip.events.Length != 0)
+			{
+				return "ElPorkado: baked clip has " + clip.events.Length + " events";
+			}
+			float rms = Mathf.Sqrt((float)(sum / Mathf.Max(1, count)));
+			float worstPixels = worst * TileScale * HudPixelsPerUnit;
+			float rmsPixels = rms * TileScale * HudPixelsPerUnit;
+			Debug.Log(string.Format(CultureInfo.InvariantCulture, "Spine bake parity ElPorkado: worst={0:R} units ({1:R} px), rms={2:R} units ({3:R} px), samples={4}, vertices={5}", worst, worstPixels, rms, rmsPixels, times.Count, count));
+			if (worstPixels > PixelTolerance)
+			{
+				return string.Format(CultureInfo.InvariantCulture, "ElPorkado: worst vertex error {0:R} px > {1:R} px (worst {2:R} units, rms {3:R} px) at {4} t={5:R}", worstPixels, PixelTolerance, worst, rmsPixels, worstKey, worstTime);
+			}
+			return null;
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(instance);
+		}
+	}
+
+	public static string RunWheel()
+	{
+		const string dataPath = "Assets/ScriptableObject/Wheel_Parent_SkeletonData.asset";
+		const string prefabPath = "Assets/SpineBaked/Wheel_Parent/LootWheel_Baked.prefab";
+		const string manifestPath = "Assets/SpineBaked/Wheel_Parent/Wheel_Parent_BakeManifest.json";
+		SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(dataPath);
+		GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+		TextAsset manifestAsset = AssetDatabase.LoadAssetAtPath<TextAsset>(manifestPath);
+		if (dataAsset == null || prefab == null || manifestAsset == null)
+		{
+			return "Wheel: missing asset " + dataPath + ", " + prefabPath + " or " + manifestPath;
+		}
+		WheelManifest manifest = JsonUtility.FromJson<WheelManifest>(manifestAsset.text);
+		SkeletonData data = dataAsset.GetSkeletonData(false);
+		GameObject instance = UnityEngine.Object.Instantiate(prefab);
+		try
+		{
+			AnimationPlayback playback = instance.GetComponent<AnimationPlayback>();
+			var renderers = instance.GetComponentsInChildren<SpineBakedRenderer>(true);
+			if (renderers.Length != 1)
+			{
+				return "Wheel: expected one baked renderer, found " + renderers.Length;
+			}
+			SpineBakedRenderer baked = renderers[0];
+			var skeleton = new Skeleton(data);
+			skeleton.SetSkin(data.FindSkin("default"));
+			float worst = 0f;
+			double sum = 0;
+			int count = 0;
+			foreach (string animationName in new[] { "PopUp", "Shake" })
+			{
+				Animation animation = data.FindAnimation(animationName);
+				AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/SpineBaked/Wheel_Parent/Clips/" + animationName + ".anim");
+				if (animation == null || clip == null)
+				{
+					return "Wheel: missing " + animationName;
+				}
+				playback.AddClip(clip, animationName, PlaybackWrapMode.Once);
+				playback.Play(animationName);
+				WarmUp(playback, animationName);
+				foreach (float time in SampleTimes(animation, 60f, false))
+				{
+					skeleton.SetToSetupPose();
+					animation.Apply(skeleton, Mathf.Max(0f, time - 1f / 60f), time, false, null);
+					skeleton.UpdateWorldTransform();
+					playback[animationName].Time = time;
+					playback.Sample();
+					baked.Apply();
+					Slot slot = skeleton.FindSlot("bg");
+					var region = slot.Attachment as RegionAttachment;
+					if (region == null)
+					{
+						return "Wheel: bg attachment is not a region";
+					}
+					float[] world = new float[8];
+					region.ComputeWorldVertices(slot.Bone, world);
+					var expected = new[]
+					{
+						new Vector3(world[0], world[1], 0f),
+						new Vector3(world[6], world[7], 0f),
+						new Vector3(world[2], world[3], 0f),
+						new Vector3(world[4], world[5], 0f),
+					};
+					Vector3[] actual = baked.GetComponent<MeshFilter>().sharedMesh.vertices;
+					for (int i = 0; i < 4; i++)
+					{
+						float distance = Vector3.Distance(expected[i], actual[i]);
+						worst = Mathf.Max(worst, distance);
+						sum += distance * distance;
+						count++;
+					}
+					// The follower transforms are read at render-update
+					// boundaries, where the baked clip has a key. Sub-frame
+					// interpolation is covered by the vertex tolerance above.
+					if (IsRenderBoundary(time))
+					{
+						string boneError = CheckFollower(instance, skeleton, "root", "SkeletonUtility-Root/root");
+						if (boneError != null)
+						{
+							return boneError;
+						}
+						boneError = CheckFollower(instance, skeleton, "BN_Shake", "SkeletonUtility-Root/root/BN_Shake");
+						if (boneError != null)
+						{
+							return boneError;
+						}
+					}
+				}
+			}
+			float rms = Mathf.Sqrt((float)(sum / Mathf.Max(1, count)));
+			float worstPixels = worst * HudPixelsPerUnit;
+			float rmsPixels = rms * HudPixelsPerUnit;
+			Debug.Log(string.Format(CultureInfo.InvariantCulture, "Spine bake parity Wheel: worst={0:R} units ({1:R} px), rms={2:R} units ({3:R} px), vertices={4}", worst, worstPixels, rms, rmsPixels, count));
+			if (worstPixels > PixelTolerance)
+			{
+				return string.Format(CultureInfo.InvariantCulture, "Wheel: worst vertex error {0:R} px > {1:R} px (worst {2:R} units, rms {3:R} px)", worstPixels, PixelTolerance, worst, rmsPixels);
+			}
+			string manifestError = CheckWheelManifest(instance, manifest);
+			if (manifestError != null)
+			{
+				return manifestError;
+			}
+			return null;
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(instance);
+		}
+	}
+
+	public static string RunEvents()
+	{
+		const string dataPath = "Assets/ScriptableObject/CakeRace_MenuButton_SkeletonData.asset";
+		SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(dataPath);
+		if (dataAsset == null)
+		{
+			return "Events: missing " + dataPath;
+		}
+		SkeletonData data = dataAsset.GetSkeletonData(false);
+		foreach (Animation animation in data.Animations)
+		{
+			var reference = new List<SpineEvent>();
+			foreach (Timeline timeline in animation.Timelines)
+			{
+				if (timeline is EventTimeline eventTimeline)
+				{
+					foreach (SpineEvent e in eventTimeline.Events)
+					{
+						if (e != null)
+						{
+							reference.Add(e);
+						}
+					}
+				}
+			}
+			if (reference.Count == 0)
+			{
+				continue;
+			}
+			reference.Sort((a, b) => a.Time.CompareTo(b.Time));
+			SpineBaker.SpineBakeStats stats;
+			AnimationClip clip = SpineBaker.BakeClip(data, animation, data.DefaultSkin.Name, false, 60f, null, out stats);
+			try
+			{
+				if (clip.events.Length != reference.Count)
+				{
+					return "Events: " + animation.Name + " has " + clip.events.Length + " clip events, expected " + reference.Count;
+				}
+				for (int i = 0; i < reference.Count; i++)
+				{
+					AnimationEvent clipEvent = clip.events[i];
+					SpineEvent source = reference[i];
+					if (clipEvent.functionName != source.Data.Name || Mathf.Abs(clipEvent.time - source.Time) > VertexEpsilon || clipEvent.intParameter != source.Int || Mathf.Abs(clipEvent.floatParameter - source.Float) > VertexEpsilon || clipEvent.stringParameter != (source.String ?? string.Empty))
+					{
+						return string.Format(CultureInfo.InvariantCulture, "Events: {0}[{1}] is {2}@{3:R} ({4},{5},'{6}'), expected {7}@{8:R} ({9},{10},'{11}')", animation.Name, i, clipEvent.functionName, clipEvent.time, clipEvent.intParameter, clipEvent.floatParameter, clipEvent.stringParameter, source.Data.Name, source.Time, source.Int, source.Float, source.String);
+					}
+				}
+			}
+			finally
+			{
+				UnityEngine.Object.DestroyImmediate(clip);
+			}
+			Debug.Log("Spine bake parity events: " + animation.Name + " " + reference.Count + " events in order");
+			return null;
+		}
+		return "Events: no animation with authored events was found";
+	}
+
+	private static bool IsRenderBoundary(float time)
+	{
+		float frames = time * 60f;
+		return Mathf.Abs(frames - Mathf.Round(frames)) < 1e-3f;
+	}
+
+	private static void WarmUp(AnimationPlayback playback, string name)
+	{
+		playback[name].Time = 0f;
+		playback.Sample();
+		// The first EditMode evaluation initialises the Animator's binding
+		// table. The real Player has done that in Awake, so warm up once.
+		playback.Sample();
+	}
+
+	private static List<float> SampleTimes(Animation animation, float rate, bool loop)
+	{
+		var times = new SortedSet<float>();
+		float duration = animation.Duration;
+		float step = 1f / rate;
+		times.Add(0f);
+		times.Add(duration);
+		for (float t = 0f; t < duration; t += step)
+		{
+			times.Add(t);
+		}
+		for (float t = step * 0.5f; t < duration; t += step)
+		{
+			times.Add(t);
+		}
+		var random = new System.Random(20261130);
+		for (int i = 0; i < 128; i++)
+		{
+			times.Add((float)random.NextDouble() * duration);
+		}
+		foreach (Timeline timeline in animation.Timelines)
+		{
+			float[] frames = GetFrames(timeline);
+			if (frames == null)
+			{
+				continue;
+			}
+			foreach (float frame in frames)
+			{
+				if (frame >= 0f && frame <= duration)
+				{
+					times.Add(frame);
+				}
+			}
+		}
+		return new List<float>(times);
+	}
+
+	private static float[] GetFrames(Timeline timeline)
+	{
+		switch (timeline)
+		{
+			case AttachmentTimeline attachment:
+				return attachment.Frames;
+			case ColorTimeline color:
+				return SampleEvery(color.Frames, 5);
+			case DrawOrderTimeline drawOrder:
+				return drawOrder.Frames;
+			case EventTimeline eventTimeline:
+				return eventTimeline.Frames;
+			case RotateTimeline rotate:
+				return rotate.Frames;
+			case TranslateTimeline translate:
+				return SampleEvery(translate.Frames, 3);
+			default:
+				return null;
+		}
+	}
+
+	private static float[] SampleEvery(float[] source, int stride)
+	{
+		var result = new float[source.Length / stride];
+		for (int i = 0; i < result.Length; i++)
+		{
+			result[i] = source[i * stride];
+		}
+		return result;
+	}
+
+	private static string CheckDiscreteState(Skeleton skeleton, Dictionary<string, SpineBakedRenderer> byKey, float time, string label)
+	{
+		for (int s = 0; s < skeleton.Slots.Count; s++)
+		{
+			Slot slot = skeleton.Slots.Items[s];
+			string expected = slot.Attachment != null ? slot.Attachment.Name : string.Empty;
+			int enabled = 0;
+			string enabledName = string.Empty;
+			foreach (KeyValuePair<string, SpineBakedRenderer> pair in byKey)
+			{
+				if (!pair.Key.StartsWith(slot.Data.Name + "/", StringComparison.Ordinal))
+				{
+					continue;
+				}
+				if (pair.Value.GetComponent<MeshRenderer>().enabled)
+				{
+					enabled++;
+					enabledName = pair.Value.AttachmentName ?? string.Empty;
+				}
+			}
+			if (expected.Length == 0)
+			{
+				if (enabled != 0)
+				{
+					return label + ": slot " + slot.Data.Name + " has " + enabled + " enabled renderers at " + time.ToString("R", CultureInfo.InvariantCulture) + ", expected none";
+				}
+			}
+			else if (enabled != 1 || enabledName != expected)
+			{
+				return label + ": slot " + slot.Data.Name + " has " + enabled + " renderers ('" + enabledName + "') at " + time.ToString("R", CultureInfo.InvariantCulture) + ", expected '" + expected + "'";
+			}
+		}
+		return null;
+	}
+
+	private static string CheckFollower(GameObject instance, Skeleton skeleton, string boneName, string path)
+	{
+		Bone bone = skeleton.FindBone(boneName);
+		Transform transform = instance.transform.Find(path);
+		if (bone == null || transform == null)
+		{
+			return "Wheel: missing follower " + path;
+		}
+		float positionError = Vector2.Distance(new Vector2(transform.localPosition.x, transform.localPosition.y), new Vector2(bone.X, bone.Y));
+		float rotationError = Mathf.Abs(Mathf.DeltaAngle(transform.localRotation.eulerAngles.z, bone.Rotation));
+		float scaleError = Mathf.Max(Mathf.Abs(transform.localScale.x - bone.ScaleX), Mathf.Abs(transform.localScale.y - bone.ScaleY));
+		if (positionError > 1e-3f || rotationError > 0.05f || scaleError > 1e-3f)
+		{
+			return string.Format(CultureInfo.InvariantCulture, "Wheel: follower {0} differs (pos {1:R}, rot {2:R}, scale {3:R})", path, positionError, rotationError, scaleError);
+		}
+		return null;
+	}
+
+	private static string CheckWheelManifest(GameObject instance, WheelManifest manifest)
+	{
+		if (manifest == null)
+		{
+			return "Wheel: manifest is empty";
+		}
+		Rigidbody rigidbody = instance.GetComponentInChildren<Rigidbody>(true);
+		if (manifest.rigidbody != null)
+		{
+			if (rigidbody == null)
+			{
+				return "Wheel: manifest has a Rigidbody but the baked prefab has none";
+			}
+			string path = AnimationUtility.CalculateTransformPath(rigidbody.transform, instance.transform);
+			if (path != manifest.rigidbody.path)
+			{
+				return "Wheel: Rigidbody path " + path + " != " + manifest.rigidbody.path;
+			}
+			if (rigidbody.isKinematic != manifest.rigidbody.m_IsKinematic || (int)rigidbody.interpolation != manifest.rigidbody.m_Interpolation || !Mathf.Approximately(rigidbody.mass, manifest.rigidbody.m_Mass) || !Mathf.Approximately(rigidbody.linearDamping, manifest.rigidbody.m_Drag) || !Mathf.Approximately(rigidbody.angularDamping, manifest.rigidbody.m_AngularDrag) || rigidbody.useGravity != manifest.rigidbody.m_UseGravity || (int)rigidbody.constraints != manifest.rigidbody.m_Constraints || (int)rigidbody.collisionDetectionMode != manifest.rigidbody.m_CollisionDetectionMode)
+			{
+				return "Wheel: Rigidbody settings changed";
+			}
+		}
+		foreach (ColliderRecord record in manifest.colliders)
+		{
+			Transform transform = instance.transform.Find(record.path);
+			if (transform == null)
+			{
+				return "Wheel: missing collider transform " + record.path;
+			}
+			Collider collider = transform.GetComponent<Collider>();
+			if (collider == null || collider.GetType().Name != record.type)
+			{
+				return "Wheel: collider " + record.path + " is missing or has the wrong type";
+			}
+			if (collider.isTrigger != record.isTrigger || collider.enabled != record.enabled)
+			{
+				return "Wheel: collider " + record.path + " flags changed";
+			}
+			if (collider is BoxCollider box && (Vector3.Distance(box.center, record.center) > 1e-5f || Vector3.Distance(box.size, record.size) > 1e-5f))
+			{
+				return "Wheel: BoxCollider " + record.path + " geometry changed";
+			}
+		}
+		// The pilot must preserve the physics coupling: the kinematic wheel
+		// body, the hit-region colliders and every transform on the way from
+		// the root to them. Text and decorative children are not part of that
+		// contract and some UI scripts reposition them at runtime.
+		var physicsPaths = new HashSet<string>(StringComparer.Ordinal);
+		Action<string> addWithAncestors = path =>
+		{
+			while (!string.IsNullOrEmpty(path))
+			{
+				physicsPaths.Add(path);
+				int slash = path.LastIndexOf('/');
+				path = slash > 0 ? path.Substring(0, slash) : string.Empty;
+			}
+		};
+		if (manifest.rigidbody != null)
+		{
+			addWithAncestors(manifest.rigidbody.path);
+		}
+		foreach (ColliderRecord collider in manifest.colliders)
+		{
+			addWithAncestors(collider.path);
+		}
+		addWithAncestors("SkeletonUtility-Root/root");
+		addWithAncestors("SkeletonUtility-Root/root/BN_Shake");
+		foreach (TransformRecord record in manifest.transforms)
+		{
+			if (string.IsNullOrEmpty(record.path) || !physicsPaths.Contains(record.path))
+			{
+				continue;
+			}
+			Transform transform = instance.transform.Find(record.path);
+			if (transform == null)
+			{
+				return "Wheel: missing transform " + record.path;
+			}
+			if (Vector3.Distance(transform.localPosition, record.localPosition) > 1e-5f || Quaternion.Angle(transform.localRotation, record.localRotation) > 1e-4f || Vector3.Distance(transform.localScale, record.localScale) > 1e-5f)
+			{
+				return "Wheel: transform " + record.path + " changed (pos " + record.localPosition + " vs " + transform.localPosition + ")";
+			}
+		}
+		Debug.Log("Spine bake parity Wheel: " + manifest.transforms.Length + " transforms, " + manifest.colliders.Length + " colliders and the Rigidbody are preserved");
+		return null;
+	}
+
+	[Serializable]
+	private sealed class WheelManifest
+	{
+		public string rootPath;
+		public RigidbodyRecord rigidbody;
+		public ColliderRecord[] colliders;
+		public TransformRecord[] transforms;
+	}
+
+	[Serializable]
+	private sealed class RigidbodyRecord
+	{
+		public string path;
+		public bool m_IsKinematic;
+		public int m_Interpolation;
+		public float m_Mass;
+		public float m_Drag;
+		public float m_AngularDrag;
+		public bool m_UseGravity;
+		public int m_Constraints;
+		public int m_CollisionDetectionMode;
+	}
+
+	[Serializable]
+	private sealed class ColliderRecord
+	{
+		public string path;
+		public string type;
+		public Vector3 center;
+		public Vector3 size;
+		public bool isTrigger;
+		public bool enabled;
+	}
+
+	[Serializable]
+	private sealed class TransformRecord
+	{
+		public string path;
+		public Vector3 localPosition;
+		public Quaternion localRotation;
+		public Vector3 localScale;
+	}
+}
