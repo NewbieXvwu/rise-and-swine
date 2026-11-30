@@ -1,52 +1,51 @@
 # Calls that find or list members by a name that is not a compile-time
-# constant, and where those names come from (RenameMembers, NameGuards).
-# Each line is one call: the documentation ID of the member that makes it,
-# a tab, the call as `RenameMembers sites` prints it (the receiver, the
-# called method and the text of its name arguments), a tab, the reason. A
-# member with two identical calls has two lines. A listed call does not
-# block renames;
-# a call that is not listed blocks renames of every member it can reach,
-# and of all members when the tool cannot tell which types it searches.
-# The names from data are checked by tools/namecheck, whose lookups
-# RenameMembers reads; the string constants passed by callers are refused by
-# the old-name constant rule. Adding a line is a reviewed decision.
-M:UrpMigration.Set(UnityEditor.SerializedObject,System.String,System.Int32)	serialized.FindProperty(name)	URP asset property paths, string constants at the callers in UrpMigration
-M:UrpMigration.Set(UnityEditor.SerializedObject,System.String,System.Boolean)	serialized.FindProperty(name)	URP asset property paths, string constants at the callers in UrpMigration
-M:DraggableButton.BindTarget	component.GetType().GetMethod(methodToInvoke)	DraggableButton targetComponent and methodToInvoke in prefabs (namecheck)
-M:MethodCaller.GetParameters	component.GetType().GetMethod(m_methodToInvoke)	MethodCaller method names in prefabs and scenes (namecheck) and from SetMethod, which takes nameof (namecheck)
-M:MethodCaller.PrepareCall	m_component.GetType().GetMethod(m_methodToInvoke)	MethodCaller method names in prefabs and scenes (namecheck) and from SetMethod, which takes nameof (namecheck)
-M:ObjectDeserializer.ReadComponent(System.Object,System.Int32,ObjectDeserializer.ObjectReader)	component.GetType().GetField(propertyData.name)	level data field names; namecheck reads every name in the shipped levels
-M:ObjectDeserializer.SetProperty(System.Object,System.String,System.Object)	obj.GetType().GetField(name)	level data field and property names; namecheck reads every name in the shipped levels
-M:ObjectDeserializer.SetProperty(System.Object,System.String,System.Object)	obj.GetType().GetProperty(name)	level data field and property names; namecheck reads every name in the shipped levels
-M:ObjectDeserializer.LegacyNames.#ctor(System.Type)	type.GetFields()	[LevelDataName] aliases of level data members; namecheck models the same attribute
-M:ObjectDeserializer.LegacyNames.#ctor(System.Type)	type.GetProperties()	[LevelDataName] aliases of level data members; namecheck models the same attribute
-M:ObjectDeserializer.ReadAnimationCurve(System.Object,System.String,System.Int32,ObjectDeserializer.ObjectReader)	component.GetType().GetField(fieldName)	level data field names; namecheck reads every name in the shipped levels
-M:ObjectDeserializer.ReadArray(System.Object,System.String,System.Int32,ObjectDeserializer.ObjectReader)	component.GetType().GetField(fieldName)	level data field names; namecheck reads every name in the shipped levels
-M:ObjectDeserializer.PrintObjectInfo(System.Object)	obj.GetType().GetProperties()	a debug dump of every member; prints names, looks none up
-M:ObjectDeserializer.PrintObjectInfo(System.Object)	obj.GetType().GetFields()	a debug dump of every member; prints names, looks none up
-M:ObjectDeserializer.PrintObjectInfo(System.Object)	obj.GetType().GetMembers()	a debug dump of every member; prints names, looks none up
-M:ObjectDeserializer.PrintObjectInfo(System.Object)	obj.GetType().GetMethods()	a debug dump of every member; prints names, looks none up
-M:PullButton.Activate	callObject.SendMessage(methodToCall)	PullButton.methodToCall in prefabs and scenes (namecheck)
-M:AppConfigTestSupport.AppendSlotThresholds(System.Text.StringBuilder,System.Object)	SlotType().GetField(fieldName)	test support: field names are string constants at the callers
-M:SaveCompatTestSupport.SetField(System.Object,System.String,System.Object)	target.GetType().GetField(fieldName)	test support: field names are string constants at the callers
-M:RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(UnityEngine.AnimationEvent,RiseAndSwine.Modding.PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
-M:RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(UnityEngine.AnimationEvent,RiseAndSwine.Modding.PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
-M:RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(UnityEngine.AnimationEvent,RiseAndSwine.Modding.PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
-M:AuthoredAnimationAssetTests.ConverterDoesNotExposeABatchSingleAssetEntry	converter.GetMethods()	test: checks that two method names (string constants) are absent
-M:AppConfigTests.Invoke(System.String,System.Object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
-M:AudioOutputTests.Method(System.String,System.Object[])	AudioOutputType.GetMethods()	test: AudioOutput method names are string constants at the callers
-M:BuildConfigurationTests.Read(System.String,System.Object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
-M:CakeRaceReplayTests.Call(System.String,System.Object[])	SupportType.GetMethod(method)	test: TestSupport method names are string constants at the callers
-M:LevelDataNameTests.AliasesAreNotShadowedOrAmbiguous	type.GetFields()	test: [LevelDataName] aliases against reflection; names from the attributes
-M:LevelDataNameTests.AliasesAreNotShadowedOrAmbiguous	type.GetProperties()	test: [LevelDataName] aliases against reflection; names from the attributes
-M:LevelDataNameTests.DeclaredAliasesReachDerivedTypes	declaring.GetFields()	test: [LevelDataName] aliases against reflection; names from the attributes
-M:LevelDataNameTests.DeclaredAliasesReachDerivedTypes	declaring.GetProperties()	test: [LevelDataName] aliases against reflection; names from the attributes
-M:LevelDataNameTests.FindAlias(System.Type,System.String,System.Reflection.PropertyInfo)	type.GetFields()	test: [LevelDataName] aliases against reflection; names from the attributes
-M:LevelDataNameTests.FindAlias(System.Type,System.String,System.Reflection.PropertyInfo)	type.GetProperties()	test: [LevelDataName] aliases against reflection; names from the attributes
-M:LevelDataNameTests.ResolvesDirectly(System.Type,System.String)	type.GetField(name)	test: level data names against reflection; names from the attributes and levels
-M:LevelDataNameTests.ResolvesDirectly(System.Type,System.String)	type.GetProperty(name)	test: level data names against reflection; names from the attributes and levels
-M:AnimationNameTests.InstanceMethods(System.Type)	current.GetMethods()	test: animation event receivers by the names in clips (namecheck checks the same names)
-M:PlayModeSmokeTests.Property(System.String)	SupportType.GetProperty(name)	test: TestSupport property names are string constants at the callers
-M:PlayModeSmokeTests.Invoke(System.String,System.Object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
-M:SaveCompatFixture.Invoke(System.String,System.Object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
-M:SpineBakeParityTests.AssertConst(System.Type,System.String,System.Object)	type.GetField(name)	test: constant names are string constants at the callers
+# constant, and where those names come from. One line per call: the member
+# that makes it, as declared (`Type.Method(string,int)`), a tab, the call
+# with its receiver and its name argument (`type.GetField(name)`,
+# `type.GetFields()`), a tab, the reason; a member with two identical calls
+# has two lines. tools/namecheck (tools/check.py) fails when a call is not
+# listed or a line no longer matches a call; RenameMembers refuses every
+# rename a call that is not listed could reach. The names from data are
+# checked by namecheck, whose lookups RenameMembers reads; string constants
+# passed by callers are refused by RenameMembers' old-name rule. Adding a
+# line is a reviewed decision: prefer a string literal or nameof.
+UrpMigration.Set(SerializedObject,string,int)	serialized.FindProperty(name)	URP asset property paths, string constants at the callers in UrpMigration
+UrpMigration.Set(SerializedObject,string,bool)	serialized.FindProperty(name)	URP asset property paths, string constants at the callers in UrpMigration
+DraggableButton.BindTarget()	component.GetType().GetMethod(methodToInvoke)	DraggableButton targetComponent and methodToInvoke in prefabs (namecheck)
+MethodCaller.GetParameters()	component.GetType().GetMethod(m_methodToInvoke)	MethodCaller method names in prefabs and scenes (namecheck) and from SetMethod, which takes nameof (namecheck)
+MethodCaller.PrepareCall()	m_component.GetType().GetMethod(m_methodToInvoke)	MethodCaller method names in prefabs and scenes (namecheck) and from SetMethod, which takes nameof (namecheck)
+ObjectDeserializer.ReadComponent(object,int,ObjectDeserializer.ObjectReader)	component.GetType().GetField(propertyData.name)	level data field names; namecheck reads every name in the shipped levels
+ObjectDeserializer.SetProperty(object,string,object)	obj.GetType().GetField(name)	level data field and property names; namecheck reads every name in the shipped levels
+ObjectDeserializer.SetProperty(object,string,object)	obj.GetType().GetProperty(name)	level data field and property names; namecheck reads every name in the shipped levels
+ObjectDeserializer.LegacyNames..ctor(Type)	type.GetFields()	[LevelDataName] aliases of level data members; namecheck models the same attribute
+ObjectDeserializer.LegacyNames..ctor(Type)	type.GetProperties()	[LevelDataName] aliases of level data members; namecheck models the same attribute
+ObjectDeserializer.ReadAnimationCurve(object,string,int,ObjectDeserializer.ObjectReader)	component.GetType().GetField(fieldName)	level data field names; namecheck reads every name in the shipped levels
+ObjectDeserializer.ReadArray(object,string,int,ObjectDeserializer.ObjectReader)	component.GetType().GetField(fieldName)	level data field names; namecheck reads every name in the shipped levels
+ObjectDeserializer.PrintObjectInfo(object)	obj.GetType().GetProperties()	a debug dump of every member; prints names, looks none up
+ObjectDeserializer.PrintObjectInfo(object)	obj.GetType().GetFields()	a debug dump of every member; prints names, looks none up
+ObjectDeserializer.PrintObjectInfo(object)	obj.GetType().GetMembers()	a debug dump of every member; prints names, looks none up
+ObjectDeserializer.PrintObjectInfo(object)	obj.GetType().GetMethods()	a debug dump of every member; prints names, looks none up
+PullButton.Activate()	callObject.SendMessage(methodToCall)	PullButton.methodToCall in prefabs and scenes (namecheck)
+AppConfigTestSupport.AppendSlotThresholds(StringBuilder,object)	SlotType().GetField(fieldName)	test support: field names are string constants at the callers
+SaveCompatTestSupport.SetField(object,string,object)	target.GetType().GetField(fieldName)	test support: field names are string constants at the callers
+RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
+RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
+RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
+AuthoredAnimationAssetTests.ConverterDoesNotExposeABatchSingleAssetEntry()	converter.GetMethods()	test: checks that two method names (string constants) are absent
+AppConfigTests.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
+AudioOutputTests.Method(string,object[])	AudioOutputType.GetMethods()	test: AudioOutput method names are string constants at the callers
+BuildConfigurationTests.Read(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
+CakeRaceReplayTests.Call(string,params object[])	SupportType.GetMethod(method)	test: TestSupport method names are string constants at the callers
+LevelDataNameTests.AliasesAreNotShadowedOrAmbiguous()	type.GetFields()	test: [LevelDataName] aliases against reflection; names from the attributes
+LevelDataNameTests.AliasesAreNotShadowedOrAmbiguous()	type.GetProperties()	test: [LevelDataName] aliases against reflection; names from the attributes
+LevelDataNameTests.DeclaredAliasesReachDerivedTypes()	declaring.GetFields()	test: [LevelDataName] aliases against reflection; names from the attributes
+LevelDataNameTests.DeclaredAliasesReachDerivedTypes()	declaring.GetProperties()	test: [LevelDataName] aliases against reflection; names from the attributes
+LevelDataNameTests.FindAlias(Type,string,PropertyInfo)	type.GetFields()	test: [LevelDataName] aliases against reflection; names from the attributes
+LevelDataNameTests.FindAlias(Type,string,PropertyInfo)	type.GetProperties()	test: [LevelDataName] aliases against reflection; names from the attributes
+LevelDataNameTests.ResolvesDirectly(Type,string)	type.GetField(name)	test: level data names against reflection; names from the attributes and levels
+LevelDataNameTests.ResolvesDirectly(Type,string)	type.GetProperty(name)	test: level data names against reflection; names from the attributes and levels
+AnimationNameTests.InstanceMethods(Type)	current.GetMethods()	test: animation event receivers by the names in clips (namecheck checks the same names)
+PlayModeSmokeTests.Property(string)	SupportType.GetProperty(name)	test: TestSupport property names are string constants at the callers
+PlayModeSmokeTests.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
+SaveCompatFixture.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
+SpineBakeParityTests.AssertConst(Type,string,object)	type.GetField(name)	test: constant names are string constants at the callers

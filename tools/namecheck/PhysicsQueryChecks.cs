@@ -131,7 +131,7 @@ internal static class PhysicsQueryChecks
 	private static int Line(SyntaxNode node) => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 
 	/// <summary>The symbol sets that together make every #if branch active at least once.</summary>
-	private static IEnumerable<string[]> SymbolSets(string text)
+	internal static IEnumerable<string[]> SymbolSets(string text)
 	{
 		var unit = CSharpSyntaxTree.ParseText(text, new CSharpParseOptions(LanguageVersion.Latest)).GetCompilationUnitRoot();
 		var symbols = unit.DescendantTrivia()

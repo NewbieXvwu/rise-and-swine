@@ -82,7 +82,7 @@ internal static class Program
 			?? throw new InvalidDataException("no compile-input snapshot for this checkout: create one (tools/format/snapshot_inputs.py) or pass --unity-project");
 		if (root == null || (mapping == null) == (args[0] == "apply"))
 			return Usage();
-		var sites = ReadSites(root);
+		var sites = NameCheck.ReflectionSites.Read(root);
 		if (args[0] == "sites")
 			return Sites(root, Projects(root, unityProject), sites);
 
@@ -127,26 +127,6 @@ internal static class Program
 			Console.WriteLine($"Wrote {result.Outputs.Count} files.");
 		}
 		return 0;
-	}
-
-	// reflection-sites.txt: per call, the documentation ID of the member that
-	// makes it, a tab, the call as `RenameMembers sites` prints it, a tab, and
-	// where the names it takes come from.
-	private static List<(string Member, string Call, string Reason)> ReadSites(string root)
-	{
-		var path = Path.Combine(root, "tools", "format", "RenameMembers", "reflection-sites.txt");
-		var sites = new List<(string, string, string)>();
-		foreach (var raw in File.Exists(path) ? File.ReadAllLines(path) : Array.Empty<string>())
-		{
-			var line = raw.Trim();
-			if (line.Length == 0 || line.StartsWith('#'))
-				continue;
-			var columns = line.Split('\t');
-			if (columns.Length != 3 || columns.Any(c => c.Trim().Length == 0))
-				throw new InvalidDataException($"{path}: a line is a member ID, a tab, the call, a tab and the reason: {line}");
-			sites.Add((columns[0].Trim(), columns[1].Trim(), columns[2].Trim()));
-		}
-		return sites;
 	}
 
 	private static int Sites(string root, List<Project> projects, List<(string Member, string Call, string Reason)> listed)

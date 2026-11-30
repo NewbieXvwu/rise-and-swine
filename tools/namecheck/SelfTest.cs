@@ -404,6 +404,37 @@ internal static class SelfTest
 				},
 				"TimeChallenge.m_targetTime resolves to nothing in ObjectDeserializer");
 
+			// reflection-sites.txt, written for the fixture's own calls.
+			var sitesList = Path.Combine(fixture, ReflectionSites.ListPath);
+			Directory.CreateDirectory(Path.GetDirectoryName(sitesList)!);
+			File.WriteAllLines(sitesList, ReflectionSites.Find(fixture).Select(site => $"{site.Member}\t{site.Call}\tself-test"));
+			CheckClean(fixture, failures, "list every reflection call by a name that is not a constant", () => { }, () => { });
+			var reflectionProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestReflectionProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"add a reflection call by a name that is not a constant",
+				() => File.WriteAllText(reflectionProbe, "public static class SelfTestReflectionProbe\n{\n"
+					+ "\tpublic static object Find(System.Type type, string name) => type.GetField(name);\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(reflectionProbe),
+				"type.GetField(name) in SelfTestReflectionProbe.Find(System.Type,string) finds or lists members by a name that is not a compile-time constant");
+			CheckClean(
+				fixture,
+				failures,
+				"add reflection calls by constant names and a delegate's Invoke",
+				() => File.WriteAllText(reflectionProbe, "public static class SelfTestReflectionProbe\n{\n\tconst string Prefix = \"m_\";\n"
+					+ "\tpublic static object Named(System.Type type) => type.GetField(Prefix + nameof(Named) + \"x\");\n"
+					+ "\tpublic static void Call(System.Action<string> done, string text) => done?.Invoke(text);\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(reflectionProbe));
+			Check(
+				fixture,
+				failures,
+				"list a reflection call the code does not have",
+				() => File.AppendAllText(sitesList, "Gone.Find()\ttype.GetFields()\tself-test\n"),
+				Restorer(sitesList),
+				"Gone.Find()\ttype.GetFields() is listed 1 time(s), but the code has 0");
+			File.Delete(sitesList);
+
 			// These run before the breakages below that are left in place.
 			var partButton = Path.Combine(fixture, "Assets/Prefab/PartButton.prefab");
 			Check(

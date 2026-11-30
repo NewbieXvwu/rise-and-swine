@@ -374,12 +374,16 @@ and refuses, with the reason:
   every MonoBehaviour. A call whose types the tool cannot tell refuses every
   rename, unless that call is listed in `RenameMembers/reflection-sites.txt`
   with where its names come from (data namecheck checks, or constants at the
-  callers). A line lists one call: the member that makes it, the call with
-  its receiver and the text of its name argument
+  callers). A line lists one call: the member that makes it, as declared
+  (`ObjectDeserializer.SetProperty(object,string,object)`), the call with
+  its receiver and its first argument
   (`component.GetType().GetField(propertyData.name)`), the reason; a new
-  call in a listed member is not covered. `$RM sites --root .`
-  prints every such call in that form and whether it is listed. Adding a line
-  is a reviewed decision: never add one to get a rename through;
+  call in a listed member is not covered. `tools/check.py` (namecheck) fails
+  when a call in `Assets` is not listed or a line no longer matches one, so
+  the PR that adds such a call has to list it or use a literal or `nameof`.
+  `$RM sites --root .` prints every call the compiler shows and whether it
+  is listed. Adding a line is a reviewed decision: never add one to get a
+  rename through;
 - a new name a member of the type, its base types or any derived type
   already has, or that a local, parameter or member would collide with where
   the member is used;

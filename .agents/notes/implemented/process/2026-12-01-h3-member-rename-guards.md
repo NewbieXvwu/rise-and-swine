@@ -29,6 +29,7 @@ H3 要把私有和内部成员改成可读的名字，主要交给 DeepSeek 按�
   - namecheck 记录曲线路径时，字段类型用它的编译（只引用 corlib）像编译器那样绑定：绑定到游戏类型就继续（即使叫 `Color`），绑定不上且名字是 Unity 值类型才停止，不再按简单名字误认。
   - `w?[0]` 这种空条件索引器访问传出 `[CallerMemberName]` 时同样拒绝。namecheck 的 `DraggableButton` 检查按 `OnActivate` 的实际调用要求方法无参数或只有一个 `string` 参数。
 - 第四轮审阅（#112 合并后）：未启用分支没有语义模型，只靠词法读：列出成员的反射调用，或名字参数不是单个字符串字面量（拼接、变量）的按名字查找调用，可能查到任何成员，拒绝一切改名；字面量配 `IgnoreCase` 时按忽略大小写比较。`Invoke`、`StartCoroutine` 也接受委托和迭代器，参数里有字符串才算按名字查找。当前仓库的未启用分支里没有这种调用。`reflection-sites.txt` 的调用文本加上接收者（`component.GetType().GetField(propertyData.name)`），同一成员里对另一个类型新加的同名调用不会占用已列出的那一行。#96 新加的 `AudioOutputTests.Method` 列出成员调用当时未登记（会让所有改名被拒绝），这次一并列入，共 40 个调用。
+- 清单的一致性交给 `tools/check.py`：namecheck 新增 `ReflectionSites`，按语法在 `Assets` 下所有 C# 文件的每种 `#if` 组合里找名字不是常量的反射调用和列出成员的调用，未登记的调用和不再对应调用的行都让检查失败，所以引入这种调用的 PR 当场失败，而不是事后让所有改名被拒（#96 的 `AudioOutputTests.Method` 就是这样漏过的）。清单的键改成两边都能从语法算出的形式：成员按声明写（`ObjectDeserializer.SetProperty(object,string,object)`），调用写接收者和第一个参数；`RenameMembers` 链接这个文件给它用语义模型找到的调用取同样的键，只检查这些调用是否已登记，过时行由 namecheck 报告。语法判定偏宽（常量要看得出来，`Invoke`、`StartCoroutine` 只在参数看得出是字符串时算，委托的 `?.Invoke` 和类自己声明的同名方法不算），编译器能找到的调用它都能找到；当前两边都是 40 个调用。未启用分支里的这种调用仍要登记，且仍会让 `RenameMembers` 拒绝所有改名，只能启用该分支手工处理。
 - 试点：Audio 子系统 13 个私有成员（`AudioManager` 9 个、`MusicManager` 3 个、`CommonAudio` 的一个重载），其中 `MusicManager.commonAudio` 是序列化字段，改为 `m_commonAudio` 并插入 `[FormerlySerializedAs("commonAudio")]`。映射、工具输出、blame 三个提交，同 H2。
 
 ## Alternatives considered
