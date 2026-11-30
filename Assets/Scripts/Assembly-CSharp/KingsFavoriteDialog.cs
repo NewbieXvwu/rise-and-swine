@@ -5,28 +5,28 @@ public class KingsFavoriteDialog : TextDialog
 	protected override void Awake()
 	{
 		base.Awake();
-		TextMesh[] componentsInChildren = descriptionText.GetComponentsInChildren<TextMesh>(true);
-		for (int i = 0; i < componentsInChildren.Length; i++)
+		TextMesh[] textMeshes = descriptionText.GetComponentsInChildren<TextMesh>(true);
+		for (int i = 0; i < textMeshes.Length; i++)
 		{
-			TextMeshLocale component = componentsInChildren[i].GetComponent<TextMeshLocale>();
-			if (!(component == null))
+			TextMeshLocale localizer = textMeshes[i].GetComponent<TextMeshLocale>();
+			if (!(localizer == null))
 			{
-				component.RefreshTranslation(componentsInChildren[i].text);
-				component.enabled = false;
-				float value = Singleton<GameConfigurationManager>.Instance.GetValue<float>("cake_race", "kings_favorite_bonus");
-				int num = 0;
-				if (!Mathf.Approximately(value, 0f))
+				localizer.RefreshTranslation(textMeshes[i].text);
+				localizer.enabled = false;
+				float bonusMultiplier = Singleton<GameConfigurationManager>.Instance.GetValue<float>("cake_race", "kings_favorite_bonus");
+				int bonusPercent = 0;
+				if (!Mathf.Approximately(bonusMultiplier, 0f))
 				{
-					num = Mathf.RoundToInt((value - 1f) * 100f);
+					bonusPercent = Mathf.RoundToInt((bonusMultiplier - 1f) * 100f);
 				}
-				componentsInChildren[i].text = string.Format(componentsInChildren[i].text, num.ToString());
+				textMeshes[i].text = string.Format(textMeshes[i].text, bonusPercent.ToString());
 				if (TextMeshHelper.UsesKanjiCharacters())
 				{
-					TextMeshHelper.Wrap(componentsInChildren[i], maxKanjiCharacterInLine, false);
+					TextMeshHelper.Wrap(textMeshes[i], maxKanjiCharacterInLine, false);
 				}
 				else
 				{
-					TextMeshHelper.Wrap(componentsInChildren[i], maxCharactersInLine, false);
+					TextMeshHelper.Wrap(textMeshes[i], maxCharactersInLine, false);
 				}
 			}
 		}
@@ -63,11 +63,11 @@ public class KingsFavoriteDialog : TextDialog
 		favoritePart.transform.parent = partRoot;
 		favoritePart.transform.localScale = Vector3.one * 0.7f;
 		favoritePart.transform.localPosition = Vector3.zero;
-		GameObject gameObject = Instantiate<GameObject>(currentFavorite.m_constructionIconSprite.gameObject);
-		gameObject.transform.localScale = Vector3.one;
-		gameObject.transform.parent = favoritePart.transform;
-		gameObject.transform.localPosition = Vector3.back * 0.1f;
-		gameObject.transform.localRotation = Quaternion.identity;
+		GameObject partIcon = Instantiate<GameObject>(currentFavorite.m_constructionIconSprite.gameObject);
+		partIcon.transform.localScale = Vector3.one;
+		partIcon.transform.parent = favoritePart.transform;
+		partIcon.transform.localPosition = Vector3.back * 0.1f;
+		partIcon.transform.localRotation = Quaternion.identity;
 		LayerHelper.SetLayer(favoritePart, base.gameObject.layer, true);
 		LayerHelper.SetSortingLayer(favoritePart, "Popup", true);
 	}

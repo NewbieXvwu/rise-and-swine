@@ -47,14 +47,14 @@ public class CakeRaceTutorial : MonoBehaviour
 		}
 		else
 		{
-			GameObject go = Instantiate<GameObject>(pointerPrefab);
-			LayerHelper.SetSortingLayer(go, "Popup", true);
-			LayerHelper.SetOrderInLayer(go, 0, true);
-			GameObject gameObject = Instantiate<GameObject>(clickPrefab);
-			LayerHelper.SetSortingLayer(gameObject, "Popup", true);
-			LayerHelper.SetOrderInLayer(gameObject, 0, true);
-			gameObject.SetActive(false);
-			pointer = new Tutorial.Pointer(go, gameObject);
+			GameObject pointerObject = Instantiate<GameObject>(pointerPrefab);
+			LayerHelper.SetSortingLayer(pointerObject, "Popup", true);
+			LayerHelper.SetOrderInLayer(pointerObject, 0, true);
+			GameObject clickObject = Instantiate<GameObject>(clickPrefab);
+			LayerHelper.SetSortingLayer(clickObject, "Popup", true);
+			LayerHelper.SetOrderInLayer(clickObject, 0, true);
+			clickObject.SetActive(false);
+			pointer = new Tutorial.Pointer(pointerObject, clickObject);
 			SetActive(false);
 		}
 	}
@@ -127,11 +127,11 @@ public class CakeRaceTutorial : MonoBehaviour
 	private Tutorial.PointerTimeLine CreateStartTutorial()
 	{
 		Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointer);
-		List<Vector3> list = new List<Vector3>();
-		list.Add(findOpponentButton.position + 15f * Vector3.down + Vector3.back);
-		list.Add(findOpponentButton.position + Vector3.back);
+		List<Vector3> waypoints = new List<Vector3>();
+		waypoints.Add(findOpponentButton.position + 15f * Vector3.down + Vector3.back);
+		waypoints.Add(findOpponentButton.position + Vector3.back);
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.1f));
-		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(list, 2.5f));
+		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(waypoints, 2.5f));
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Press());
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.5f));
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Release());
@@ -143,11 +143,11 @@ public class CakeRaceTutorial : MonoBehaviour
 	private Tutorial.PointerTimeLine CreateLootCrateTutorial(Transform slotTf)
 	{
 		Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointer);
-		List<Vector3> list = new List<Vector3>();
-		list.Add(slotTf.position + 10f * Vector3.down + Vector3.back);
-		list.Add(slotTf.position + Vector3.back);
+		List<Vector3> waypoints = new List<Vector3>();
+		waypoints.Add(slotTf.position + 10f * Vector3.down + Vector3.back);
+		waypoints.Add(slotTf.position + Vector3.back);
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.1f));
-		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(list, 2.5f));
+		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(waypoints, 2.5f));
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Press());
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.5f));
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Release());
@@ -159,11 +159,11 @@ public class CakeRaceTutorial : MonoBehaviour
 	private Tutorial.PointerTimeLine CreateOpeningTutorial(Transform buttonTf)
 	{
 		Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointer);
-		List<Vector3> list = new List<Vector3>();
-		list.Add(buttonTf.position + 15f * Vector3.down + Vector3.back);
-		list.Add(buttonTf.position + Vector3.back);
+		List<Vector3> waypoints = new List<Vector3>();
+		waypoints.Add(buttonTf.position + 15f * Vector3.down + Vector3.back);
+		waypoints.Add(buttonTf.position + Vector3.back);
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.1f));
-		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(list, 2.5f));
+		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(waypoints, 2.5f));
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Press());
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.5f));
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Release());

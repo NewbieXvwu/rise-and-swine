@@ -1,0 +1,443 @@
+[
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.Left.get",
+    "old": "num",
+    "new": "uncollectedCount",
+    "line": 60
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.OnLevelLoaded(GameLevelLoaded)",
+    "old": "gameObject",
+    "new": "cratePrefab",
+    "line": 111
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.OnLevelLoaded(GameLevelLoaded)",
+    "old": "gameObject2",
+    "new": "crateObject",
+    "line": 112
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.OnLevelLoaded(GameLevelLoaded)",
+    "old": "component",
+    "new": "crate",
+    "line": 113
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.OnLevelLoaded(GameLevelLoaded)",
+    "old": "lootCrate",
+    "new": "collectCrate",
+    "line": 114
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.OnLevelLoaded(GameLevelLoaded)",
+    "old": "lootCrate2",
+    "new": "experienceCrate",
+    "line": 119
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.Initialize()",
+    "old": "values",
+    "new": "configValues",
+    "line": 157
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.RewardExperience()",
+    "old": "num",
+    "new": "collectedCount",
+    "line": 228
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.CreateNewChallenge(LootCrateType,int,GameplayRandom)",
+    "old": "num",
+    "new": "roll",
+    "line": 270
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.CreateNewChallenge(LootCrateType,int,GameplayRandom)",
+    "old": "num2",
+    "new": "lockedLevel1Chance",
+    "line": 272
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.CreateNewChallenge(LootCrateType,int,GameplayRandom)",
+    "old": "num3",
+    "new": "lockedLevel2Chance",
+    "line": 273
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.CreateNewChallenge(LootCrateType,int,GameplayRandom)",
+    "old": "num4",
+    "new": "unlockedJokerChance",
+    "line": 274
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.CreateNewChallenge(LootCrateType,int,GameplayRandom)",
+    "old": "num5",
+    "new": "lockedJokerChance",
+    "line": 275
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.CreateNewChallenge(LootCrateType,int,GameplayRandom)",
+    "old": "list",
+    "new": "unlockedLevels",
+    "line": 276
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.CreateNewChallenge(LootCrateType,int,GameplayRandom)",
+    "old": "list2",
+    "new": "lockedLevels1",
+    "line": 277
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.CreateNewChallenge(LootCrateType,int,GameplayRandom)",
+    "old": "list3",
+    "new": "lockedLevels2",
+    "line": 278
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.CreateNewChallenge(LootCrateType,int,GameplayRandom)",
+    "old": "list4",
+    "new": "unlockedJokerLevels",
+    "line": 279
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.CreateNewChallenge(LootCrateType,int,GameplayRandom)",
+    "old": "list5",
+    "new": "lockedJokerLevels",
+    "line": 280
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.CreateNewTimer()",
+    "old": "currentTime",
+    "new": "now",
+    "line": 337
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.CreateNewTimer()",
+    "old": "time",
+    "new": "tomorrow",
+    "line": 338
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.GetPossibleLevels(LootCrateType,out List<ChallengeInfo>,out List<ChallengeInfo>,out List<ChallengeInfo>,out List<ChallengeInfo>,out List<ChallengeInfo>)",
+    "old": "num",
+    "new": "maxUnlockDistance1",
+    "line": 349
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.GetPossibleLevels(LootCrateType,out List<ChallengeInfo>,out List<ChallengeInfo>,out List<ChallengeInfo>,out List<ChallengeInfo>,out List<ChallengeInfo>)",
+    "old": "num2",
+    "new": "maxUnlockDistance2",
+    "line": 350
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.GetPossibleLevels(LootCrateType,out List<ChallengeInfo>,out List<ChallengeInfo>,out List<ChallengeInfo>,out List<ChallengeInfo>,out List<ChallengeInfo>)",
+    "old": "num3",
+    "new": "lockedDistance",
+    "line": 364
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.TodaysLootCrate(int)",
+    "old": "date",
+    "new": "today",
+    "line": 400
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.TomorrowsLootCrate(int)",
+    "old": "dateTime",
+    "new": "today",
+    "line": 410
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.LoadDailyChallenges()",
+    "old": "array",
+    "new": "challenges",
+    "line": 553
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallenge.cs",
+    "member": "DailyChallenge.ChallengeInfo.Equals(object)",
+    "old": "challengeInfo",
+    "new": "other",
+    "line": 711
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeButton.cs",
+    "member": "DailyChallengeButton.OnNetworkCheck(bool)",
+    "old": "instance",
+    "new": "dailyChallenge",
+    "line": 105
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeButton.cs",
+    "member": "DailyChallengeButton.OnDestroy()",
+    "old": "instance",
+    "new": "dailyChallenge",
+    "line": 133
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeButton.cs",
+    "member": "DailyChallengeButton.OnDestroy()",
+    "old": "instance2",
+    "new": "dailyChallengeEvents",
+    "line": 135
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeButton.cs",
+    "member": "DailyChallengeButton.OnDailyChallengeInitialized()",
+    "old": "instance",
+    "new": "dailyChallenge",
+    "line": 149
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeButton.cs",
+    "member": "DailyChallengeButton.UpdateLootCrates()",
+    "old": "num",
+    "new": "uncollectedCount",
+    "line": 164
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeButton.cs",
+    "member": "DailyChallengeButton.UpdateLootCrates()",
+    "old": "gameObject",
+    "new": "silhouette",
+    "line": 167
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeButton.cs",
+    "member": "DailyChallengeButton.UpdateLootCrates()",
+    "old": "gameObject2",
+    "new": "crate",
+    "line": 168
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeDialog.cs",
+    "member": "DailyChallengeDialog.Create()",
+    "old": "gameObject",
+    "new": "dialogObject",
+    "line": 82
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeDialog.cs",
+    "member": "DailyChallengeDialog.ChangeDay(int)",
+    "old": "num",
+    "new": "levelIndex",
+    "line": 217
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeDialog.cs",
+    "member": "DailyChallengeDialog.ChangeDay(int)",
+    "old": "num2",
+    "new": "episodeIndex",
+    "line": 218
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeDialog.cs",
+    "member": "DailyChallengeDialog.NeedsUpdate(TimeSpan)",
+    "old": "result",
+    "new": "needsUpdate",
+    "line": 253
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeLoader.cs",
+    "member": "DailyChallengeLoader.OnNetworkCheck(bool)",
+    "old": "instance",
+    "new": "dailyChallenge",
+    "line": 60
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeLoader.cs",
+    "member": "DailyChallengeLoader.Initialize()",
+    "old": "instance",
+    "new": "dailyChallenge",
+    "line": 73
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeLoader.cs",
+    "member": "DailyChallengeLoader.OnDestroy()",
+    "old": "instance",
+    "new": "dailyChallenge",
+    "line": 85
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeLoader.cs",
+    "member": "DailyChallengeLoader.OnDestroy()",
+    "old": "instance2",
+    "new": "dailyChallengeEvents",
+    "line": 87
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeLoader.cs",
+    "member": "DailyChallengeLoader.SetState(State)",
+    "old": "flag",
+    "new": "isCollected",
+    "line": 112
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeLoader.cs",
+    "member": "DailyChallengeLoader.UpdateLootCrateImage(bool)",
+    "old": "gameObject",
+    "new": "cratePrefab",
+    "line": 193
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeLoader.cs",
+    "member": "DailyChallengeLoader.UpdateLootCrateImage(bool)",
+    "old": "componentsInChildren",
+    "new": "renderers",
+    "line": 202
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeNextCrates.cs",
+    "member": "DailyChallengeNextCrates.Start()",
+    "old": "instance",
+    "new": "dailyChallenge",
+    "line": 19
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeNextCrates.cs",
+    "member": "DailyChallengeNextCrates.Start()",
+    "old": "instance2",
+    "new": "dailyChallengeForEvents",
+    "line": 24
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeNextCrates.cs",
+    "member": "DailyChallengeNextCrates.Start()",
+    "old": "instance3",
+    "new": "dailyChallengeInCallback",
+    "line": 28
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeNextCrates.cs",
+    "member": "DailyChallengeNextCrates.OnDestroy()",
+    "old": "instance",
+    "new": "dailyChallenge",
+    "line": 38
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeNextCrates.cs",
+    "member": "DailyChallengeNextCrates.UpdateLootCrates()",
+    "old": "gameObject",
+    "new": "silhouette",
+    "line": 51
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeNextCrates.cs",
+    "member": "DailyChallengeNextCrates.UpdateLootCrates()",
+    "old": "gameObject2",
+    "new": "crate",
+    "line": 52
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeProgram.cs",
+    "member": "DailyChallengeProgram.LoadSpecialDays(object)",
+    "old": "pair",
+    "new": "dayEntry",
+    "line": 44
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeProgram.cs",
+    "member": "DailyChallengeProgram.LoadSpecialDays(object)",
+    "old": "values",
+    "new": "crateValues",
+    "line": 47
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeProgram.cs",
+    "member": "DailyChallengeProgram.LoadSpecialDays(object)",
+    "old": "array",
+    "new": "crateTypes",
+    "line": 48
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeProgram.cs",
+    "member": "DailyChallengeProgram.LoadDefaultProgram(object)",
+    "old": "pair",
+    "new": "dayEntry",
+    "line": 70
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeProgram.cs",
+    "member": "DailyChallengeProgram.LoadDefaultProgram(object)",
+    "old": "values",
+    "new": "crateValues",
+    "line": 73
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeProgram.cs",
+    "member": "DailyChallengeProgram.LoadDefaultProgram(object)",
+    "old": "array",
+    "new": "crateTypes",
+    "line": 74
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeProgram.cs",
+    "member": "DailyChallengeProgram.DecodeJson(object,out Dictionary<string,object>)",
+    "old": "result",
+    "new": "decoded",
+    "line": 88
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeRevealAd.cs",
+    "member": "DailyChallengeRevealAd.OnDestroy()",
+    "old": "instance",
+    "new": "dailyChallenge",
+    "line": 18
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeRevealAd.cs",
+    "member": "DailyChallengeRevealAd.OnDestroy()",
+    "old": "instance2",
+    "new": "dailyChallengeEvents",
+    "line": 20
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeRevealAd.cs",
+    "member": "DailyChallengeRevealAd.Initialize()",
+    "old": "instance",
+    "new": "dailyChallenge",
+    "line": 32
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyChallengeRevealAd.cs",
+    "member": "DailyChallengeRevealAd.OnEnable()",
+    "old": "instance",
+    "new": "dailyChallenge",
+    "line": 71
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/DailyRewardBundle.cs",
+    "member": "DailyRewardBundle.GetRewards(int)",
+    "old": "index",
+    "new": "rewardIndex",
+    "line": 16
+  }
+]

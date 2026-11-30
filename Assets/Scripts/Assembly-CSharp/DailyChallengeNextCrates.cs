@@ -16,17 +16,17 @@ public class DailyChallengeNextCrates : WPFMonoBehaviour
 		if (Singleton<DailyChallenge>.Instance.Initialized)
 		{
 			UpdateLootCrates();
-			DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-			instance.OnDailyChallengeChanged += new Action(UpdateLootCrates);
+			DailyChallenge dailyChallenge = Singleton<DailyChallenge>.Instance;
+			dailyChallenge.OnDailyChallengeChanged += new Action(UpdateLootCrates);
 		}
 		else
 		{
-			DailyChallenge instance2 = Singleton<DailyChallenge>.Instance;
-			instance2.OnInitialize += new Action(delegate ()
+			DailyChallenge dailyChallengeForEvents = Singleton<DailyChallenge>.Instance;
+			dailyChallengeForEvents.OnInitialize += new Action(delegate ()
 			{
 				UpdateLootCrates();
-				DailyChallenge instance3 = Singleton<DailyChallenge>.Instance;
-				instance3.OnDailyChallengeChanged += new Action(UpdateLootCrates);
+				DailyChallenge dailyChallengeInCallback = Singleton<DailyChallenge>.Instance;
+				dailyChallengeInCallback.OnDailyChallengeChanged += new Action(UpdateLootCrates);
 			});
 		}
 	}
@@ -35,8 +35,8 @@ public class DailyChallengeNextCrates : WPFMonoBehaviour
 	{
 		if (Singleton<DailyChallenge>.IsInstantiated())
 		{
-			DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-			instance.OnDailyChallengeChanged -= new Action(UpdateLootCrates);
+			DailyChallenge dailyChallenge = Singleton<DailyChallenge>.Instance;
+			dailyChallenge.OnDailyChallengeChanged -= new Action(UpdateLootCrates);
 		}
 	}
 
@@ -48,53 +48,53 @@ public class DailyChallengeNextCrates : WPFMonoBehaviour
 		}
 		for (int j = 0; j < cratePositions.Length; j++)
 		{
-			GameObject gameObject;
-			GameObject gameObject2;
+			GameObject silhouette;
+			GameObject crate;
 			switch (Singleton<DailyChallenge>.Instance.TomorrowsLootCrate(j))
 			{
 				case LootCrateType.Wood:
-					gameObject = Instantiate<GameObject>(woodCrateSilhouette);
-					gameObject2 = Instantiate<GameObject>(woodCratePrefab);
+					silhouette = Instantiate<GameObject>(woodCrateSilhouette);
+					crate = Instantiate<GameObject>(woodCratePrefab);
 					break;
 				case LootCrateType.Metal:
-					gameObject = Instantiate<GameObject>(metalCrateSilhouette);
-					gameObject2 = Instantiate<GameObject>(metalCratePrefab);
+					silhouette = Instantiate<GameObject>(metalCrateSilhouette);
+					crate = Instantiate<GameObject>(metalCratePrefab);
 					break;
 				case LootCrateType.Gold:
-					gameObject = Instantiate<GameObject>(goldCrateSilhouette);
-					gameObject2 = Instantiate<GameObject>(goldCratePrefab);
+					silhouette = Instantiate<GameObject>(goldCrateSilhouette);
+					crate = Instantiate<GameObject>(goldCratePrefab);
 					break;
 				case LootCrateType.Cardboard:
-					gameObject = Instantiate<GameObject>(cardboardCrateSilhouette);
-					gameObject2 = Instantiate<GameObject>(cardboardCratePrefab);
+					silhouette = Instantiate<GameObject>(cardboardCrateSilhouette);
+					crate = Instantiate<GameObject>(cardboardCratePrefab);
 					break;
 				case LootCrateType.Glass:
-					gameObject = Instantiate<GameObject>(glassCrateSilhouette);
-					gameObject2 = Instantiate<GameObject>(glassCratePrefab);
+					silhouette = Instantiate<GameObject>(glassCrateSilhouette);
+					crate = Instantiate<GameObject>(glassCratePrefab);
 					break;
 				case LootCrateType.Bronze:
-					gameObject = Instantiate<GameObject>(bronzeCrateSilhouette);
-					gameObject2 = Instantiate<GameObject>(bronzeCratePrefab);
+					silhouette = Instantiate<GameObject>(bronzeCrateSilhouette);
+					crate = Instantiate<GameObject>(bronzeCratePrefab);
 					break;
 				case LootCrateType.Marble:
-					gameObject = Instantiate<GameObject>(marbleCrateSilhouette);
-					gameObject2 = Instantiate<GameObject>(marbleCratePrefab);
+					silhouette = Instantiate<GameObject>(marbleCrateSilhouette);
+					crate = Instantiate<GameObject>(marbleCratePrefab);
 					break;
 				default:
 					return;
 			}
-			gameObject.transform.parent = lootCrates;
-			gameObject.transform.position = cratePositions[j].transform.position;
-			gameObject.transform.localScale = cratePositions[j].transform.localScale;
-			gameObject.transform.localRotation = cratePositions[j].transform.localRotation;
-			gameObject.layer = base.gameObject.layer;
-			gameObject.GetComponent<Renderer>().sortingLayerName = "Popup";
-			gameObject2.transform.parent = lootCrates.transform;
-			gameObject2.transform.localPosition = gameObject.transform.localPosition + new Vector3(0f, 0f, -0.1f);
-			gameObject2.transform.localScale = cratePositions[j].transform.localScale;
-			gameObject2.transform.localRotation = cratePositions[j].transform.localRotation;
-			gameObject2.layer = base.gameObject.layer;
-			gameObject2.GetComponent<Renderer>().sortingLayerName = "Popup";
+			silhouette.transform.parent = lootCrates;
+			silhouette.transform.position = cratePositions[j].transform.position;
+			silhouette.transform.localScale = cratePositions[j].transform.localScale;
+			silhouette.transform.localRotation = cratePositions[j].transform.localRotation;
+			silhouette.layer = base.gameObject.layer;
+			silhouette.GetComponent<Renderer>().sortingLayerName = "Popup";
+			crate.transform.parent = lootCrates.transform;
+			crate.transform.localPosition = silhouette.transform.localPosition + new Vector3(0f, 0f, -0.1f);
+			crate.transform.localScale = cratePositions[j].transform.localScale;
+			crate.transform.localRotation = cratePositions[j].transform.localRotation;
+			crate.layer = base.gameObject.layer;
+			crate.GetComponent<Renderer>().sortingLayerName = "Popup";
 		}
 	}
 

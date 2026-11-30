@@ -13,10 +13,10 @@ public class DailyRewardBundle
 		}
 		// Use Unity's original seeded sequence so the selected reward stays the same.
 		var random = new GameplayRandom(RewardSystem.RandomSeed(level));
-		int index = random.Range(0, rewards.Count);
+		int rewardIndex = random.Range(0, rewards.Count);
 		return new List<DailyReward>
 		{
-			rewards[index]
+			rewards[rewardIndex]
 		};
 	}
 

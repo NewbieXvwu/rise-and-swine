@@ -57,8 +57,8 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 		else
 		{
 			SetDisabled();
-			DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-			instance.OnInitialize += new Action(Initialize);
+			DailyChallenge dailyChallenge = Singleton<DailyChallenge>.Instance;
+			dailyChallenge.OnInitialize += new Action(Initialize);
 		}
 	}
 
@@ -70,8 +70,8 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 			return;
 		}
 		initialized = true;
-		DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-		instance.OnDailyChallengeChanged += new Action(LoadImage);
+		DailyChallenge dailyChallenge = Singleton<DailyChallenge>.Instance;
+		dailyChallenge.OnDailyChallengeChanged += new Action(LoadImage);
 		HatchManager.onLoginSuccess -= new Action(Initialize);
 		LoadImage();
 	}
@@ -82,10 +82,10 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 		DailyChallengeLoader.dailyMaterials.Remove(challengeIndex);
 		if (Singleton<DailyChallenge>.IsInstantiated())
 		{
-			DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-			instance.OnInitialize -= new Action(Initialize);
-			DailyChallenge instance2 = Singleton<DailyChallenge>.Instance;
-			instance2.OnDailyChallengeChanged -= new Action(LoadImage);
+			DailyChallenge dailyChallenge = Singleton<DailyChallenge>.Instance;
+			dailyChallenge.OnInitialize -= new Action(Initialize);
+			DailyChallenge dailyChallengeEvents = Singleton<DailyChallenge>.Instance;
+			dailyChallengeEvents.OnDailyChallengeChanged -= new Action(LoadImage);
 		}
 		if (Singleton<NetworkManager>.IsInstantiated())
 		{
@@ -109,7 +109,7 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 
 	private void SetState(State state)
 	{
-		bool flag = Singleton<DailyChallenge>.Instance.HasChallenge && Singleton<DailyChallenge>.Instance.DailyChallengeCollected(challengeIndex);
+		bool isCollected = Singleton<DailyChallenge>.Instance.HasChallenge && Singleton<DailyChallenge>.Instance.DailyChallengeCollected(challengeIndex);
 		this.state = state;
 		switch (state)
 		{
@@ -148,9 +148,9 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 				loadingImage.SetActive(false);
 				disabled.SetActive(false);
 				dailyImage.SetActive(true);
-				collected.SetActive(flag);
-				DailyChallengeLoader.dailyMaterials[challengeIndex].SetFloat("_Grayness", (!flag) ? 0f : 1f);
-				UpdateLootCrateImage(flag);
+				collected.SetActive(isCollected);
+				DailyChallengeLoader.dailyMaterials[challengeIndex].SetFloat("_Grayness", (!isCollected) ? 0f : 1f);
+				UpdateLootCrateImage(isCollected);
 				hasImage = true;
 				if (OnImageReady != null)
 				{
@@ -190,8 +190,8 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 		{
 			return;
 		}
-		GameObject gameObject = WPFMonoBehaviour.gameData.m_lootCrates[(int)Singleton<DailyChallenge>.Instance.TodaysLootCrate(challengeIndex)];
-		crateIcon = Instantiate<GameObject>(gameObject.transform.Find("Icon").gameObject);
+		GameObject cratePrefab = WPFMonoBehaviour.gameData.m_lootCrates[(int)Singleton<DailyChallenge>.Instance.TodaysLootCrate(challengeIndex)];
+		crateIcon = Instantiate<GameObject>(cratePrefab.transform.Find("Icon").gameObject);
 		crateIcon.gameObject.layer = lootCratePos.gameObject.layer;
 		crateIcon.transform.parent = lootCratePos;
 		crateIcon.transform.localPosition = Vector3.zero;
@@ -199,10 +199,10 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 		{
 			crateIcon.transform.GetChild(i).gameObject.layer = lootCratePos.gameObject.layer;
 		}
-		Renderer[] componentsInChildren = crateIcon.GetComponentsInChildren<Renderer>();
-		for (int j = 0; j < componentsInChildren.Length; j++)
+		Renderer[] renderers = crateIcon.GetComponentsInChildren<Renderer>();
+		for (int j = 0; j < renderers.Length; j++)
 		{
-			componentsInChildren[j].sortingLayerName = "Popup";
+			renderers[j].sortingLayerName = "Popup";
 		}
 	}
 

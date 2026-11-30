@@ -41,16 +41,16 @@ public class DailyChallengeProgram
 		if (DecodeJson(rawData, out data))
 		{
 			specialDays = new Dictionary<DateTime, LootCrateType[]>();
-			foreach (KeyValuePair<string, object> pair in data)
+			foreach (KeyValuePair<string, object> dayEntry in data)
 			{
-				DateTime key = new DateTime(long.Parse(pair.Key));
-				List<object> values = pair.Value as List<object>;
-				LootCrateType[] array = new LootCrateType[values.Count];
-				for (int i = 0; i < values.Count; i++)
+				DateTime key = new DateTime(long.Parse(dayEntry.Key));
+				List<object> crateValues = dayEntry.Value as List<object>;
+				LootCrateType[] crateTypes = new LootCrateType[crateValues.Count];
+				for (int i = 0; i < crateValues.Count; i++)
 				{
-					array[i] = (LootCrateType)Convert.ChangeType(values[i], typeof(int));
+					crateTypes[i] = (LootCrateType)Convert.ChangeType(crateValues[i], typeof(int));
 				}
-				specialDays.Add(key, array);
+				specialDays.Add(key, crateTypes);
 			}
 			return true;
 		}
@@ -67,16 +67,16 @@ public class DailyChallengeProgram
 		if (DecodeJson(rawData, out data))
 		{
 			defaultProgram = new Dictionary<DayOfWeek, LootCrateType[]>();
-			foreach (KeyValuePair<string, object> pair in data)
+			foreach (KeyValuePair<string, object> dayEntry in data)
 			{
-				DayOfWeek key = (DayOfWeek)int.Parse(pair.Key);
-				List<object> values = pair.Value as List<object>;
-				LootCrateType[] array = new LootCrateType[values.Count];
-				for (int i = 0; i < values.Count; i++)
+				DayOfWeek key = (DayOfWeek)int.Parse(dayEntry.Key);
+				List<object> crateValues = dayEntry.Value as List<object>;
+				LootCrateType[] crateTypes = new LootCrateType[crateValues.Count];
+				for (int i = 0; i < crateValues.Count; i++)
 				{
-					array[i] = (LootCrateType)Convert.ChangeType(values[i], typeof(int));
+					crateTypes[i] = (LootCrateType)Convert.ChangeType(crateValues[i], typeof(int));
 				}
-				defaultProgram.Add(key, array);
+				defaultProgram.Add(key, crateTypes);
 			}
 			return true;
 		}
@@ -85,18 +85,18 @@ public class DailyChallengeProgram
 
 	private bool DecodeJson(object rawData, out Dictionary<string, object> data)
 	{
-		bool result;
+		bool decoded;
 		try
 		{
 			data = JsonValue.ToDictionary(rawData);
-			result = true;
+			decoded = true;
 		}
 		catch
 		{
 			data = null;
-			result = false;
+			decoded = false;
 		}
-		return result;
+		return decoded;
 	}
 
 	public LootCrateType GetLootCrateType(DateTime date, int index)

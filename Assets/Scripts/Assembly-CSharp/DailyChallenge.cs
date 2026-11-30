@@ -57,15 +57,15 @@ public class DailyChallenge : Singleton<DailyChallenge>
 			{
 				return 0;
 			}
-			int num = 0;
+			int uncollectedCount = 0;
 			for (int i = 0; i < dailyChallenges.Length; i++)
 			{
 				if (!dailyChallenges[i].collected)
 				{
-					num++;
+					uncollectedCount++;
 				}
 			}
-			return num;
+			return uncollectedCount;
 		}
 	}
 
@@ -108,19 +108,19 @@ public class DailyChallenge : Singleton<DailyChallenge>
 				Vector3 position;
 				if (daily != null && daily.GetPosition(dailyChallenges[index].positionIndex, out position))
 				{
-					GameObject gameObject = WPFMonoBehaviour.gameData.m_lootCrates[(int)TodaysLootCrate(index)];
-					GameObject gameObject2 = Instantiate<GameObject>(gameObject, position, Quaternion.identity);
-					LootCrate component = gameObject2.GetComponent<LootCrate>();
-					LootCrate lootCrate = component;
-					lootCrate.OnCollect += new Action(delegate ()
+					GameObject cratePrefab = WPFMonoBehaviour.gameData.m_lootCrates[(int)TodaysLootCrate(index)];
+					GameObject crateObject = Instantiate<GameObject>(cratePrefab, position, Quaternion.identity);
+					LootCrate crate = crateObject.GetComponent<LootCrate>();
+					LootCrate collectCrate = crate;
+					collectCrate.OnCollect += new Action(delegate ()
 					{
 						OnDailyRewardCollected(index);
 					});
-					LootCrate lootCrate2 = component;
-					lootCrate2.RewardExperience += new Func<int>(RewardExperience);
-					component.SetAnalyticData(index, dailyChallenges[index].adRevealed);
+					LootCrate experienceCrate = crate;
+					experienceCrate.RewardExperience += new Func<int>(RewardExperience);
+					crate.SetAnalyticData(index, dailyChallenges[index].adRevealed);
 					dailyChallenges[index].revealed = true;
-					UnityEngine.Debug.LogWarning("Instantiated " + gameObject.name + " at position " + position.ToString());
+					UnityEngine.Debug.LogWarning("Instantiated " + cratePrefab.name + " at position " + position.ToString());
 				}
 			}
 		}
@@ -154,10 +154,10 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			return;
 		}
-		Dictionary<string, string> values = Singleton<GameConfigurationManager>.Instance.GetValues("daily_challenge");
-		if (values != null)
+		Dictionary<string, string> configValues = Singleton<GameConfigurationManager>.Instance.GetValues("daily_challenge");
+		if (configValues != null)
 		{
-			challengeConfigs = new ChallengeConfigs(values);
+			challengeConfigs = new ChallengeConfigs(configValues);
 		}
 		if (Singleton<TimeManager>.Instance.HasTimer("daily_challenge_timer"))
 		{
@@ -225,20 +225,20 @@ public class DailyChallenge : Singleton<DailyChallenge>
 	private int RewardExperience()
 	{
 		ResourceBar.Instance.ShowItem(ResourceBar.Item.PlayerProgress, true, true);
-		int num = 0;
+		int collectedCount = 0;
 		for (int i = 0; i < dailyChallenges.Length; i++)
 		{
 			if (dailyChallenges[i].collected)
 			{
-				num++;
+				collectedCount++;
 			}
 		}
 		PlayerProgress.ExperienceType experienceType = PlayerProgress.ExperienceType.DailyLootCrateCollected1st;
-		if (num == 2)
+		if (collectedCount == 2)
 		{
 			experienceType = PlayerProgress.ExperienceType.DailyLootCrateCollected2nd;
 		}
-		else if (num == 3)
+		else if (collectedCount == 3)
 		{
 			experienceType = PlayerProgress.ExperienceType.DailyLootCrateCollected3rd;
 		}
@@ -267,50 +267,50 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			return default(ChallengeInfo);
 		}
-		float num = random.Range(0f, 100f);
+		float roll = random.Range(0f, 100f);
 		float unlockLevelChance = challengeConfigs.GetUnlockLevelChance(type);
-		float num2 = unlockLevelChance + challengeConfigs.GetLockedLevelChance1(type);
-		float num3 = num2 + challengeConfigs.GetLockedLevelChance2(type);
-		float num4 = num3 + challengeConfigs.GetUnlockedJokerLevelChance(type);
-		float num5 = num4 + challengeConfigs.GetLockedJokerLevelChanche(type);
-		List<ChallengeInfo> list;
-		List<ChallengeInfo> list2;
-		List<ChallengeInfo> list3;
-		List<ChallengeInfo> list4;
-		List<ChallengeInfo> list5;
-		GetPossibleLevels(type, out list, out list2, out list3, out list4, out list5);
+		float lockedLevel1Chance = unlockLevelChance + challengeConfigs.GetLockedLevelChance1(type);
+		float lockedLevel2Chance = lockedLevel1Chance + challengeConfigs.GetLockedLevelChance2(type);
+		float unlockedJokerChance = lockedLevel2Chance + challengeConfigs.GetUnlockedJokerLevelChance(type);
+		float lockedJokerChance = unlockedJokerChance + challengeConfigs.GetLockedJokerLevelChanche(type);
+		List<ChallengeInfo> unlockedLevels;
+		List<ChallengeInfo> lockedLevels1;
+		List<ChallengeInfo> lockedLevels2;
+		List<ChallengeInfo> unlockedJokerLevels;
+		List<ChallengeInfo> lockedJokerLevels;
+		GetPossibleLevels(type, out unlockedLevels, out lockedLevels1, out lockedLevels2, out unlockedJokerLevels, out lockedJokerLevels);
 		ChallengeInfo challengeInfo;
-		if (num < unlockLevelChance && list.Count > 0)
+		if (roll < unlockLevelChance && unlockedLevels.Count > 0)
 		{
-			challengeInfo = list[random.Range(0, list.Count)];
+			challengeInfo = unlockedLevels[random.Range(0, unlockedLevels.Count)];
 		}
-		else if (num < num2 && list2.Count > 0)
+		else if (roll < lockedLevel1Chance && lockedLevels1.Count > 0)
 		{
-			challengeInfo = list2[random.Range(0, list2.Count)];
+			challengeInfo = lockedLevels1[random.Range(0, lockedLevels1.Count)];
 		}
-		else if (num < num3 && list3.Count > 0)
+		else if (roll < lockedLevel2Chance && lockedLevels2.Count > 0)
 		{
-			challengeInfo = list3[random.Range(0, list3.Count)];
+			challengeInfo = lockedLevels2[random.Range(0, lockedLevels2.Count)];
 		}
-		else if (num < num3 && list3.Count <= 0 && list2.Count > 0)
+		else if (roll < lockedLevel2Chance && lockedLevels2.Count <= 0 && lockedLevels1.Count > 0)
 		{
-			challengeInfo = list2[random.Range(0, list2.Count)];
+			challengeInfo = lockedLevels1[random.Range(0, lockedLevels1.Count)];
 		}
-		else if (num < num3 && list3.Count <= 0 && list.Count > 0)
+		else if (roll < lockedLevel2Chance && lockedLevels2.Count <= 0 && unlockedLevels.Count > 0)
 		{
-			challengeInfo = list[random.Range(0, list.Count)];
+			challengeInfo = unlockedLevels[random.Range(0, unlockedLevels.Count)];
 		}
-		else if (num < num4 && list4.Count > 0)
+		else if (roll < unlockedJokerChance && unlockedJokerLevels.Count > 0)
 		{
-			challengeInfo = list4[random.Range(0, list4.Count)];
+			challengeInfo = unlockedJokerLevels[random.Range(0, unlockedJokerLevels.Count)];
 		}
-		else if (num <= num5 && list5.Count > 0)
+		else if (roll <= lockedJokerChance && lockedJokerLevels.Count > 0)
 		{
-			challengeInfo = list5[random.Range(0, list5.Count)];
+			challengeInfo = lockedJokerLevels[random.Range(0, lockedJokerLevels.Count)];
 		}
-		else if (num <= num5 && list5.Count <= 0 && list4.Count > 0)
+		else if (roll <= lockedJokerChance && lockedJokerLevels.Count <= 0 && unlockedJokerLevels.Count > 0)
 		{
-			challengeInfo = list4[random.Range(0, list4.Count)];
+			challengeInfo = unlockedJokerLevels[random.Range(0, unlockedJokerLevels.Count)];
 		}
 		else
 		{
@@ -334,20 +334,20 @@ public class DailyChallenge : Singleton<DailyChallenge>
 
 	private void CreateNewTimer()
 	{
-		DateTime currentTime = Singleton<TimeManager>.Instance.CurrentTime;
-		DateTime time = new DateTime(currentTime.Year, currentTime.Month, currentTime.Day);
-		time = time.AddDays(1.0);
+		DateTime now = Singleton<TimeManager>.Instance.CurrentTime;
+		DateTime tomorrow = new DateTime(now.Year, now.Month, now.Day);
+		tomorrow = tomorrow.AddDays(1.0);
 		if (Singleton<TimeManager>.Instance.HasTimer("daily_challenge_timer"))
 		{
 			Singleton<TimeManager>.Instance.RemoveTimer("daily_challenge_timer");
 		}
-		Singleton<TimeManager>.Instance.CreateTimer("daily_challenge_timer", time, new OnTimedOut(OnDailyRewardEnded));
+		Singleton<TimeManager>.Instance.CreateTimer("daily_challenge_timer", tomorrow, new OnTimedOut(OnDailyRewardEnded));
 	}
 
 	private void GetPossibleLevels(LootCrateType type, out List<ChallengeInfo> unlockedLevels, out List<ChallengeInfo> lockedLevels1, out List<ChallengeInfo> lockedLevels2, out List<ChallengeInfo> unlockedJokerLevels, out List<ChallengeInfo> lockedJokerLevels)
 	{
-		int num = challengeConfigs.MaxUnlockDistance1(type);
-		int num2 = challengeConfigs.MaxUnlockDistance2(type);
+		int maxUnlockDistance1 = challengeConfigs.MaxUnlockDistance1(type);
+		int maxUnlockDistance2 = challengeConfigs.MaxUnlockDistance2(type);
 		unlockedLevels = new List<ChallengeInfo>();
 		lockedLevels1 = new List<ChallengeInfo>();
 		lockedLevels2 = new List<ChallengeInfo>();
@@ -361,7 +361,7 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		for (int i = 0; i < 6; i++)
 		{
 			List<string> levelNames = LevelInfo.GetLevelNames(i);
-			int num3 = 0;
+			int lockedDistance = 0;
 			for (int j = 0; j < levelNames.Count; j++)
 			{
 				if (LevelInfo.IsStarLevel(i, j) && LevelInfo.IsLevelUnlocked(i, j))
@@ -370,24 +370,24 @@ public class DailyChallenge : Singleton<DailyChallenge>
 				}
 				else if (LevelInfo.IsStarLevel(i, j) && !LevelInfo.IsLevelUnlocked(i, j))
 				{
-					num3++;
+					lockedDistance++;
 					lockedJokerLevels.Add(new ChallengeInfo(levelNames[j], i, j));
 				}
 				else if (LevelInfo.IsLevelUnlocked(i, j))
 				{
 					unlockedLevels.Add(new ChallengeInfo(levelNames[j], i, j));
 				}
-				else if (num3 < num)
+				else if (lockedDistance < maxUnlockDistance1)
 				{
-					num3++;
+					lockedDistance++;
 					lockedLevels1.Add(new ChallengeInfo(levelNames[j], i, j));
 				}
 				else
 				{
-					num3++;
+					lockedDistance++;
 					lockedLevels2.Add(new ChallengeInfo(levelNames[j], i, j));
 				}
-				if (num3 >= num && num3 >= num2)
+				if (lockedDistance >= maxUnlockDistance1 && lockedDistance >= maxUnlockDistance2)
 				{
 					break;
 				}
@@ -397,22 +397,22 @@ public class DailyChallenge : Singleton<DailyChallenge>
 
 	public LootCrateType TodaysLootCrate(int index)
 	{
-		DateTime date = DateTime.Today;
+		DateTime today = DateTime.Today;
 		if (Singleton<TimeManager>.IsInstantiated())
 		{
-			date = Singleton<TimeManager>.Instance.CurrentTime;
+			today = Singleton<TimeManager>.Instance.CurrentTime;
 		}
-		return (!overrideLoot) ? dailyChallengeProgram.GetLootCrateType(date, index) : lootCrate;
+		return (!overrideLoot) ? dailyChallengeProgram.GetLootCrateType(today, index) : lootCrate;
 	}
 
 	public LootCrateType TomorrowsLootCrate(int index)
 	{
-		DateTime dateTime = DateTime.Today;
+		DateTime today = DateTime.Today;
 		if (Singleton<TimeManager>.IsInstantiated())
 		{
-			dateTime = Singleton<TimeManager>.Instance.CurrentTime;
+			today = Singleton<TimeManager>.Instance.CurrentTime;
 		}
-		return dailyChallengeProgram.GetLootCrateType(dateTime.AddDays(1.0), index);
+		return dailyChallengeProgram.GetLootCrateType(today.AddDays(1.0), index);
 	}
 
 	public bool DailyChallengeCollected(int index)
@@ -550,12 +550,12 @@ public class DailyChallenge : Singleton<DailyChallenge>
 
 	private ChallengeInfo[] LoadDailyChallenges()
 	{
-		ChallengeInfo[] array = new ChallengeInfo[3];
+		ChallengeInfo[] challenges = new ChallengeInfo[3];
 		for (int i = 0; i < 3; i++)
 		{
-			array[i] = LoadDailyChallenge(i);
+			challenges[i] = LoadDailyChallenge(i);
 		}
-		return array;
+		return challenges;
 	}
 
 	private ChallengeInfo LoadDailyChallenge(int index)
@@ -708,8 +708,8 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			if (obj is ChallengeInfo)
 			{
-				ChallengeInfo challengeInfo = (ChallengeInfo)obj;
-				return challengeInfo.episodeIndex == episodeIndex && challengeInfo.levelIndex == levelIndex && challengeInfo.positionIndex == positionIndex;
+				ChallengeInfo other = (ChallengeInfo)obj;
+				return other.episodeIndex == episodeIndex && other.levelIndex == levelIndex && other.positionIndex == positionIndex;
 			}
 			return false;
 		}

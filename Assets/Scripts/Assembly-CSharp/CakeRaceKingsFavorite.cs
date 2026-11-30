@@ -13,8 +13,8 @@ public class CakeRaceKingsFavorite : Singleton<CakeRaceKingsFavorite>
 		}
 		else
 		{
-			PlayFabManager instance = Singleton<PlayFabManager>.Instance;
-			instance.OnLogin += new Action<string, string>(OnPlayFabLogin);
+			PlayFabManager playFabManager = Singleton<PlayFabManager>.Instance;
+			playFabManager.OnLogin += new Action<string, string>(OnPlayFabLogin);
 		}
 		SetAsPersistant();
 	}

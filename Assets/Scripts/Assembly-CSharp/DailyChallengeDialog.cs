@@ -79,8 +79,8 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 		{
 			return DailyChallengeDialog.instance;
 		}
-		GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_dailyChallengeDialog);
-		gameObject.transform.position = DailyChallengeDialog.DefaultPosition;
+		GameObject dialogObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_dailyChallengeDialog);
+		dialogObject.transform.position = DailyChallengeDialog.DefaultPosition;
 		return DailyChallengeDialog.instance;
 	}
 
@@ -214,17 +214,17 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 		{
 			return;
 		}
-		int num = Singleton<DailyChallenge>.Instance.Challenges[index].levelIndex;
-		int num2 = Singleton<DailyChallenge>.Instance.Challenges[index].episodeIndex;
-		if (++num >= LevelInfo.GetLevelNames(num2).Count)
+		int levelIndex = Singleton<DailyChallenge>.Instance.Challenges[index].levelIndex;
+		int episodeIndex = Singleton<DailyChallenge>.Instance.Challenges[index].episodeIndex;
+		if (++levelIndex >= LevelInfo.GetLevelNames(episodeIndex).Count)
 		{
-			num = 0;
-			num2 = ((num2 < 5) ? (num2 + 1) : 0);
-			Singleton<DailyChallenge>.Instance.SetDailyChallenge(index, num2, num);
+			levelIndex = 0;
+			episodeIndex = ((episodeIndex < 5) ? (episodeIndex + 1) : 0);
+			Singleton<DailyChallenge>.Instance.SetDailyChallenge(index, episodeIndex, levelIndex);
 		}
 		else
 		{
-			Singleton<DailyChallenge>.Instance.SetDailyChallenge(index, num2, num);
+			Singleton<DailyChallenge>.Instance.SetDailyChallenge(index, episodeIndex, levelIndex);
 		}
 	}
 
@@ -250,10 +250,10 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 
 	private bool NeedsUpdate(TimeSpan time)
 	{
-		bool result = time.Hours != prevHour || time.Minutes != prevMinutes;
+		bool needsUpdate = time.Hours != prevHour || time.Minutes != prevMinutes;
 		prevHour = time.Hours;
 		prevMinutes = time.Minutes;
-		return result;
+		return needsUpdate;
 	}
 
 	public void OpenLootCrateShop()
