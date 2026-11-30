@@ -109,7 +109,7 @@ public class GuiManager : Singleton<GuiManager>
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 	private static void RegisterSceneCounter()
 	{
-		UnityEngine.SceneManagement.SceneManager.sceneLoaded += delegate(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+		UnityEngine.SceneManagement.SceneManager.sceneLoaded += delegate (UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
 		{
 			GuiManager.s_sceneLoadCount++;
 		};
@@ -203,7 +203,7 @@ public class GuiManager : Singleton<GuiManager>
 
 	private void MouseInput()
 	{
-        FocusData focusData = this.m_focusData[0];
+		FocusData focusData = this.m_focusData[0];
 		focusData.primary = true;
 		var mouse = Mouse.current;
 		var primary = mouse?.leftButton;
@@ -235,7 +235,7 @@ public class GuiManager : Singleton<GuiManager>
 				Touch touch = Touch.activeTouches[num];
 				this.m_touchIds[i] = touch.touchId;
 				bool flag = touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled;
-                FocusData focusData = this.GetFocusData(touch.touchId);
+				FocusData focusData = this.GetFocusData(touch.touchId);
 				if (i == 0)
 				{
 					focusData.primary = true;
@@ -414,7 +414,7 @@ public class GuiManager : Singleton<GuiManager>
 	{
 		if (this.m_touchCount == 1)
 		{
-            Pointer pointer = this.m_pointers[0];
+			Pointer pointer = this.m_pointers[0];
 			if (pointer.secondaryDragging)
 			{
 				this.m_doubleClickActive = false;

@@ -2,7 +2,7 @@
 
 namespace CakeRace
 {
-    public class Cake : OneTimeCollectable
+	public class Cake : OneTimeCollectable
 	{
 		public event OnCakeCollectedHandler OnCakeCollected;
 

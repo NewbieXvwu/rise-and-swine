@@ -6,9 +6,9 @@ public class ResourceBarVisibilityConditions : MonoBehaviour, IShowButtonReceive
 {
 	private void Start()
 	{
-        ResourceBarItemCondition resourceBarItemCondition = this.visibilityConditions;
+		ResourceBarItemCondition resourceBarItemCondition = this.visibilityConditions;
 		resourceBarItemCondition.OnStateChangedEvent = (Action<bool>)Delegate.Combine(resourceBarItemCondition.OnStateChangedEvent, new Action<bool>(this.OnVisibilityChanged));
-        ResourceBarItemCondition resourceBarItemCondition2 = this.enableConditions;
+		ResourceBarItemCondition resourceBarItemCondition2 = this.enableConditions;
 		resourceBarItemCondition2.OnStateChangedEvent = (Action<bool>)Delegate.Combine(resourceBarItemCondition2.OnStateChangedEvent, new Action<bool>(this.OnEnableChanged));
 		Singleton<ComplexVisibilityManager>.Instance.Subscribe(this.visibilityConditions, ResourceBar.Instance.IsItemActive(this.item));
 		Singleton<ComplexVisibilityManager>.Instance.Subscribe(this.enableConditions, ResourceBar.Instance.IsItemEnabled(this.item));

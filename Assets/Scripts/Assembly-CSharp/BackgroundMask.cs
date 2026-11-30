@@ -59,7 +59,7 @@ public class BackgroundMask : MonoBehaviour
 		BackgroundMask.applySmoothFade = smoothFade;
 		if (show)
 		{
-            BackgroundData backgroundData = new BackgroundData(sortingLayerName, target, offset, owner);
+			BackgroundData backgroundData = new BackgroundData(sortingLayerName, target, offset, owner);
 			if (!BackgroundMask.Add(backgroundData))
 			{
 				return;

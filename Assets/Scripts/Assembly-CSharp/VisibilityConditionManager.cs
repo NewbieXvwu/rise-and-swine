@@ -53,7 +53,7 @@ public class VisibilityConditionManager : Singleton<VisibilityConditionManager>
 			this.m_levelManager = UnityEngine.Object.FindAnyObjectByType<LevelManager>();
 		}
 		this.InitializeConditions();
-        ConditionChange[] array = this.events;
+		ConditionChange[] array = this.events;
 		array[(int)condition] = (ConditionChange)Delegate.Combine(array[(int)condition], onChange);
 		this.previousConditions[(int)condition] = this.check[(int)condition]();
 		onChange(condition, this.previousConditions[(int)condition]);
@@ -61,7 +61,7 @@ public class VisibilityConditionManager : Singleton<VisibilityConditionManager>
 
 	public void UnsubscribeToConditionChange(ConditionChange onChange, VisibilityCondition.Condition condition)
 	{
-        ConditionChange[] array = this.events;
+		ConditionChange[] array = this.events;
 		array[(int)condition] = (ConditionChange)Delegate.Remove(array[(int)condition], onChange);
 	}
 

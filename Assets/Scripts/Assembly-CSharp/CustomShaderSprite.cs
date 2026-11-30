@@ -16,7 +16,7 @@ public class CustomShaderSprite : MonoBehaviour
 		LayerHelper.SetLayer(this.currentSprite, base.gameObject.layer, true);
 		LayerHelper.SetOrderInLayer(this.currentSprite, 1, true);
 		LayerHelper.SetSortingLayer(this.currentSprite, "Default", true);
-        Sprite[] componentsInChildren = this.currentSprite.GetComponentsInChildren<Sprite>();
+		Sprite[] componentsInChildren = this.currentSprite.GetComponentsInChildren<Sprite>();
 		for (int i = 0; i < componentsInChildren.Length; i++)
 		{
 			Renderer component = componentsInChildren[i].gameObject.GetComponent<Renderer>();

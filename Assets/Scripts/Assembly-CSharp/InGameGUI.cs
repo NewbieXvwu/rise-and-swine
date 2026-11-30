@@ -111,43 +111,43 @@ public class InGameGUI : MonoBehaviour
 	{
 		switch (data.state)
 		{
-		case LevelManager.GameState.Building:
-			this.SetMenu(this.buildMenuGo);
-			break;
-		case LevelManager.GameState.PreviewWhileBuilding:
-			this.SetMenu(this.previewMenuGo);
-			break;
-		case LevelManager.GameState.PreviewWhileRunning:
-			this.SetMenu(this.previewMenuGo);
-			break;
-		case LevelManager.GameState.Running:
-		case LevelManager.GameState.Continue:
-			this.SetMenu(this.flightMenuGo);
-			break;
-		case LevelManager.GameState.Completed:
-			this.SetMenu(this.levelCompleteMenuGo);
-			break;
-		case LevelManager.GameState.PausedWhileRunning:
-			this.SetMenu(this.pauseMenuGo);
-			break;
-		case LevelManager.GameState.PausedWhileBuilding:
-			this.SetMenu(this.pauseMenuGo);
-			break;
-		case LevelManager.GameState.TutorialBook:
-			this.SetMenu(this.tutorialBookMenuGo);
-			break;
-		case LevelManager.GameState.ShowingUnlockedParts:
-			this.SetMenu(this.buildMenuGo);
-			break;
-		case LevelManager.GameState.MechanicGiftScreen:
-			this.SetMenu(this.mechanicGiftScreenGo);
-			break;
-		case LevelManager.GameState.LootCrateOpening:
-			this.SetMenu(null);
-			break;
-		case LevelManager.GameState.CakeRaceCompleted:
-			this.SetMenu(this.cakeRaceCompleteMenuGo);
-			break;
+			case LevelManager.GameState.Building:
+				this.SetMenu(this.buildMenuGo);
+				break;
+			case LevelManager.GameState.PreviewWhileBuilding:
+				this.SetMenu(this.previewMenuGo);
+				break;
+			case LevelManager.GameState.PreviewWhileRunning:
+				this.SetMenu(this.previewMenuGo);
+				break;
+			case LevelManager.GameState.Running:
+			case LevelManager.GameState.Continue:
+				this.SetMenu(this.flightMenuGo);
+				break;
+			case LevelManager.GameState.Completed:
+				this.SetMenu(this.levelCompleteMenuGo);
+				break;
+			case LevelManager.GameState.PausedWhileRunning:
+				this.SetMenu(this.pauseMenuGo);
+				break;
+			case LevelManager.GameState.PausedWhileBuilding:
+				this.SetMenu(this.pauseMenuGo);
+				break;
+			case LevelManager.GameState.TutorialBook:
+				this.SetMenu(this.tutorialBookMenuGo);
+				break;
+			case LevelManager.GameState.ShowingUnlockedParts:
+				this.SetMenu(this.buildMenuGo);
+				break;
+			case LevelManager.GameState.MechanicGiftScreen:
+				this.SetMenu(this.mechanicGiftScreenGo);
+				break;
+			case LevelManager.GameState.LootCrateOpening:
+				this.SetMenu(null);
+				break;
+			case LevelManager.GameState.CakeRaceCompleted:
+				this.SetMenu(this.cakeRaceCompleteMenuGo);
+				break;
 		}
 	}
 

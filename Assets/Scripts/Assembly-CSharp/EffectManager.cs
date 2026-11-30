@@ -31,7 +31,7 @@ public class EffectManager : MonoBehaviour
 
 	public void CreateParticles(ParticleSystem prefab, Vector3 position, bool force = false)
 	{
-        ParticleManager particleManager = this.GetParticleManager(prefab);
+		ParticleManager particleManager = this.GetParticleManager(prefab);
 		particleManager.CreateParticles(position, force);
 	}
 
@@ -65,7 +65,7 @@ public class EffectManager : MonoBehaviour
 
 	private ParticleManager GetParticleManager(ParticleSystem prefab)
 	{
-        ParticleManager particleManager;
+		ParticleManager particleManager;
 		if (this.m_particles.TryGetValue(prefab, out particleManager))
 		{
 			return particleManager;

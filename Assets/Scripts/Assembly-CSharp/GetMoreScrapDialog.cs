@@ -36,18 +36,18 @@
 					string arg = string.Empty;
 					switch (this.partTier)
 					{
-					case BasePart.PartTier.Common:
-						arg = "[common_star]";
-						break;
-					case BasePart.PartTier.Rare:
-						arg = "[rare_star][rare_star]";
-						break;
-					case BasePart.PartTier.Epic:
-						arg = "[epic_star][epic_star][epic_star]";
-						break;
-					case BasePart.PartTier.Legendary:
-						arg = "[legendary_icon]";
-						break;
+						case BasePart.PartTier.Common:
+							arg = "[common_star]";
+							break;
+						case BasePart.PartTier.Rare:
+							arg = "[rare_star][rare_star]";
+							break;
+						case BasePart.PartTier.Epic:
+							arg = "[epic_star][epic_star][epic_star]";
+							break;
+						case BasePart.PartTier.Legendary:
+							arg = "[legendary_icon]";
+							break;
 					}
 					this.texts[i].textMesh.text = string.Format(text, this.buyScrapAmount, arg);
 				}

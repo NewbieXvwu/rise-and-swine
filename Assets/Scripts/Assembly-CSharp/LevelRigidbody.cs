@@ -199,7 +199,7 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 				{
 					Collider collider = new GameObject("IceCollider_" + i)
 					{
-						transform = 
+						transform =
 						{
 							parent = this.m_normalColliders[i].transform,
 							localScale = Vector3.one,

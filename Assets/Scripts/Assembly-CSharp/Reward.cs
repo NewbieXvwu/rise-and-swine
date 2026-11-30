@@ -69,21 +69,21 @@ public class Reward : MonoBehaviour
 		GameObject gameObject = null;
 		switch (prizeType)
 		{
-		case PrizeType.SuperGlue:
-			gameObject = (Resources.Load("UI/Amazon/RewardSuperGlue") as GameObject);
-			break;
-		case PrizeType.SuperMagnet:
-			gameObject = (Resources.Load("UI/Amazon/RewardSuperMagnet") as GameObject);
-			break;
-		case PrizeType.TurboCharge:
-			gameObject = (Resources.Load("UI/Amazon/RewardTurboCharger") as GameObject);
-			break;
-		case PrizeType.SuperMechanic:
-			gameObject = (Resources.Load("UI/Amazon/RewardSuperMechanic") as GameObject);
-			break;
-		case PrizeType.NightVision:
-			gameObject = (Resources.Load("UI/Amazon/RewardNightVision") as GameObject);
-			break;
+			case PrizeType.SuperGlue:
+				gameObject = (Resources.Load("UI/Amazon/RewardSuperGlue") as GameObject);
+				break;
+			case PrizeType.SuperMagnet:
+				gameObject = (Resources.Load("UI/Amazon/RewardSuperMagnet") as GameObject);
+				break;
+			case PrizeType.TurboCharge:
+				gameObject = (Resources.Load("UI/Amazon/RewardTurboCharger") as GameObject);
+				break;
+			case PrizeType.SuperMechanic:
+				gameObject = (Resources.Load("UI/Amazon/RewardSuperMechanic") as GameObject);
+				break;
+			case PrizeType.NightVision:
+				gameObject = (Resources.Load("UI/Amazon/RewardNightVision") as GameObject);
+				break;
 		}
 		this.rewardPrefabs.Add(prizeType, gameObject);
 		return gameObject;

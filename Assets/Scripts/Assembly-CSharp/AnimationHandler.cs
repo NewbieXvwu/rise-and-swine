@@ -44,7 +44,7 @@ public class AnimationHandler : MonoBehaviour
 
 	private void OnPlay(string name)
 	{
-        AnimationState animationState = this.FindAnimation(name);
+		AnimationState animationState = this.FindAnimation(name);
 		if (this.m_spriteAnimation)
 		{
 			SpriteAnimation spriteAnimation = this.m_spriteAnimation;

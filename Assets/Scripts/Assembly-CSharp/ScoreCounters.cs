@@ -4,12 +4,12 @@ public class ScoreCounters : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-        EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(this.ReceiveGameStateChangeEvent));
-        this.timeCounter = GameObject.Find("ScoreCounters/TimeCounter");
-        this.timeText = GameObject.Find("ScoreCounters/TimeCounter/TimeCounter").GetComponent<TextMesh>();
-        this.timeTextShadow = GameObject.Find("ScoreCounters/TimeCounter/TimeCounter/TimeCounterShadow").GetComponent<TextMesh>();
-        this.rewardTimeCounter = this.rewardTimeCounterObject.GetComponent<RewardTimeCounter>();
-    }
+		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(this.ReceiveGameStateChangeEvent));
+		this.timeCounter = GameObject.Find("ScoreCounters/TimeCounter");
+		this.timeText = GameObject.Find("ScoreCounters/TimeCounter/TimeCounter").GetComponent<TextMesh>();
+		this.timeTextShadow = GameObject.Find("ScoreCounters/TimeCounter/TimeCounter/TimeCounterShadow").GetComponent<TextMesh>();
+		this.rewardTimeCounter = this.rewardTimeCounterObject.GetComponent<RewardTimeCounter>();
+	}
 
 	private void OnDestroy()
 	{

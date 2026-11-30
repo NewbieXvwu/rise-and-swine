@@ -112,77 +112,77 @@ public class Localizer : Singleton<Localizer>
 		SystemLanguage systemLanguage = Application.systemLanguage;
 		switch (systemLanguage)
 		{
-		case SystemLanguage.Polish:
-			localeId = "pl-PL";
-			break;
-		case SystemLanguage.Portuguese:
-			localeId = "pt-PT";
-			break;
-		default:
-			if (systemLanguage != SystemLanguage.French)
-			{
-				if (systemLanguage != SystemLanguage.German)
+			case SystemLanguage.Polish:
+				localeId = "pl-PL";
+				break;
+			case SystemLanguage.Portuguese:
+				localeId = "pt-PT";
+				break;
+			default:
+				if (systemLanguage != SystemLanguage.French)
 				{
-					if (systemLanguage != SystemLanguage.Italian)
+					if (systemLanguage != SystemLanguage.German)
 					{
-						if (systemLanguage != SystemLanguage.Japanese)
+						if (systemLanguage != SystemLanguage.Italian)
 						{
-							if (systemLanguage != SystemLanguage.ChineseSimplified && systemLanguage != SystemLanguage.ChineseTraditional)
+							if (systemLanguage != SystemLanguage.Japanese)
 							{
-								if (systemLanguage == SystemLanguage.Arabic)
+								if (systemLanguage != SystemLanguage.ChineseSimplified && systemLanguage != SystemLanguage.ChineseTraditional)
 								{
-									localeId = "ar-AR";
-									break;
-								}
-								if (systemLanguage != SystemLanguage.Chinese)
-								{
-									if (systemLanguage != SystemLanguage.English)
+									if (systemLanguage == SystemLanguage.Arabic)
 									{
+										localeId = "ar-AR";
+										break;
+									}
+									if (systemLanguage != SystemLanguage.Chinese)
+									{
+										if (systemLanguage != SystemLanguage.English)
+										{
+											localeId = "en-EN";
+											break;
+										}
 										localeId = "en-EN";
 										break;
 									}
-									localeId = "en-EN";
-									break;
 								}
+								localeId = "zh-CN";
 							}
-							localeId = "zh-CN";
+							else
+							{
+								localeId = "ja-JP";
+							}
 						}
 						else
 						{
-							localeId = "ja-JP";
+							localeId = "it-IT";
 						}
 					}
 					else
 					{
-						localeId = "it-IT";
+						localeId = "de-DE";
 					}
 				}
 				else
 				{
-					localeId = "de-DE";
+					localeId = "fr-FR";
 				}
-			}
-			else
-			{
-				localeId = "fr-FR";
-			}
-			break;
-		case SystemLanguage.Russian:
-			localeId = "ru-RU";
-			break;
-		case SystemLanguage.Spanish:
-			localeId = "es-ES";
-			break;
+				break;
+			case SystemLanguage.Russian:
+				localeId = "ru-RU";
+				break;
+			case SystemLanguage.Spanish:
+				localeId = "es-ES";
+				break;
 		}
 		if (this.allowedLocales != null && this.allowedLocales.Length > 0)
 		{
-            foreach (string x in this.allowedLocales)
-            {
-                if (x == localeId)
-                {
-                    return localeId;
-                }
-            }
+			foreach (string x in this.allowedLocales)
+			{
+				if (x == localeId)
+				{
+					return localeId;
+				}
+			}
 			return "en-EN";
 		}
 		return localeId;
@@ -198,7 +198,7 @@ public class Localizer : Singleton<Localizer>
 		Dictionary<string, LocaleParameters> dictionary = (!(localeName == "en-EN")) ? this.activeTranslations : this.englishTranslations;
 		if (!dictionary.ContainsKey(textId) || dictionary[textId].translation == string.Empty)
 		{
-            LocaleParameters localeParameters = new LocaleParameters();
+			LocaleParameters localeParameters = new LocaleParameters();
 			localeParameters.translation = textId;
 			return localeParameters;
 		}
@@ -223,35 +223,35 @@ public class Localizer : Singleton<Localizer>
 			this.englishTranslations = new Dictionary<string, LocaleParameters>();
 		}
 		XDocument xdocument = Localizer.LoadLocalizationFile();
-        XElement xelement = null;
-        foreach (XElement lang in xdocument.Element("texts").Elements("languages").Descendants())
-        {
-            if (lang.Name == localeId)
-            {
-                xelement = lang;
-                break;
-            }
-        }
+		XElement xelement = null;
+		foreach (XElement lang in xdocument.Element("texts").Elements("languages").Descendants())
+		{
+			if (lang.Name == localeId)
+			{
+				xelement = lang;
+				break;
+			}
+		}
 		if (xelement != null)
 		{
 			XElement xelement2 = xelement.Element("font");
 			if (xelement2 != null)
 			{
-                this.LoadFont(xelement2.Value);
-            }
+				this.LoadFont(xelement2.Value);
+			}
 		}
 		if (this.englishFont == null)
 		{
-            XElement xelement3 = null;
-            foreach (XElement lang in xdocument.Element("texts").Elements("languages").Descendants())
-            {
-                if (lang.Name == "en-EN")
-                {
-                    xelement3 = lang;
-                    break;
-                }
-            }
-            if (xelement3 != null)
+			XElement xelement3 = null;
+			foreach (XElement lang in xdocument.Element("texts").Elements("languages").Descendants())
+			{
+				if (lang.Name == "en-EN")
+				{
+					xelement3 = lang;
+					break;
+				}
+			}
+			if (xelement3 != null)
 			{
 				XElement xelement4 = xelement3.Element("font");
 				if (xelement4 != null)
@@ -283,7 +283,7 @@ public class Localizer : Singleton<Localizer>
 
 	private LocaleParameters FormulateTranslation(XElement xn)
 	{
-        LocaleParameters localeParameters = new LocaleParameters();
+		LocaleParameters localeParameters = new LocaleParameters();
 		localeParameters.translation = xn.Value;
 		XAttribute xattribute = xn.Attribute("character_size");
 		XAttribute xattribute2 = xn.Attribute("line_spacing");

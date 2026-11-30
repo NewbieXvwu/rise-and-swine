@@ -219,11 +219,11 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 									this.m_unlockPartTierDialog = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_unlockPartTierDialog).GetComponent<UnlockRoadHogsParts>();
 									this.m_unlockPartTierDialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + new Vector3(0f, 0f, 10f);
 									this.m_unlockPartTierDialog.Close();
-									this.m_unlockPartTierDialog.onOpen += delegate()
+									this.m_unlockPartTierDialog.onOpen += delegate ()
 									{
 										this.m_constructionUI.DisableFunctionality = true;
 									};
-									this.m_unlockPartTierDialog.onClose += delegate()
+									this.m_unlockPartTierDialog.onClose += delegate ()
 									{
 										this.m_constructionUI.DisableFunctionality = false;
 									};
@@ -320,7 +320,7 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 		{
 			return;
 		}
-		button.OnPress = (Action)Delegate.Combine(button.OnPress, new Action(delegate()
+		button.OnPress = (Action)Delegate.Combine(button.OnPress, new Action(delegate ()
 		{
 			dialog.Cost = string.Format("[snout] {0}", cost);
 			dialog.ShowConfirmEnabled = (() => true);

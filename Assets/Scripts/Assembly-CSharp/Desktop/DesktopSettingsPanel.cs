@@ -246,7 +246,7 @@ public class DesktopSettingsPanel : MonoBehaviour
 		this.AddDeveloper(scrollView, theme);
 		// Reset sits at the end of the list; closing is the red button (or a
 		// tap outside), as on the game's own popups.
-		VisualElement visualElement4 = UiControls.Pill(theme, this.T("reset"), DesktopSettingsPanel.ButtonYellow, DesktopSettingsPanel.ButtonYellowEdge, DesktopSettingsPanel.Brown, delegate()
+		VisualElement visualElement4 = UiControls.Pill(theme, this.T("reset"), DesktopSettingsPanel.ButtonYellow, DesktopSettingsPanel.ButtonYellowEdge, DesktopSettingsPanel.Brown, delegate ()
 		{
 			GraphicsOptions.ResetToDefaults();
 			if (Singleton<Localizer>.IsInstantiated())
@@ -335,16 +335,16 @@ public class DesktopSettingsPanel : MonoBehaviour
 	private void AddGraphics(VisualElement parent, UiTheme theme)
 	{
 		this.Section(parent, theme, "graphics");
-		parent.Add(this.Row(theme, "msaa", new UiControls.Segmented(theme, new string[] { this.T("off"), "2x", "4x", "8x" }, DesktopSettingsPanel.Index(GraphicsOptions.MsaaChoices, GraphicsOptions.Msaa), delegate(int i)
+		parent.Add(this.Row(theme, "msaa", new UiControls.Segmented(theme, new string[] { this.T("off"), "2x", "4x", "8x" }, DesktopSettingsPanel.Index(GraphicsOptions.MsaaChoices, GraphicsOptions.Msaa), delegate (int i)
 		{
 			GraphicsOptions.Msaa = GraphicsOptions.MsaaChoices[i];
 		})));
 		// The slider shows strength (right = sharper); RCAS itself takes stops.
-		VisualElement strength = this.Row(theme, "strength", new UiControls.Slider(theme, 1f - GraphicsOptions.RcasStops / GraphicsOptions.MaxRcasStops, null, delegate(float v)
+		VisualElement strength = this.Row(theme, "strength", new UiControls.Slider(theme, 1f - GraphicsOptions.RcasStops / GraphicsOptions.MaxRcasStops, null, delegate (float v)
 		{
 			GraphicsOptions.RcasStops = (1f - v) * GraphicsOptions.MaxRcasStops;
 		}));
-		parent.Add(this.Row(theme, "rcas", new UiControls.Switch(theme, GraphicsOptions.Rcas, delegate(bool on)
+		parent.Add(this.Row(theme, "rcas", new UiControls.Switch(theme, GraphicsOptions.Rcas, delegate (bool on)
 		{
 			GraphicsOptions.Rcas = on;
 			RuntimeUi.SetVisible(strength, on);
@@ -352,17 +352,17 @@ public class DesktopSettingsPanel : MonoBehaviour
 		strength.style.marginLeft = 24f;
 		RuntimeUi.SetVisible(strength, GraphicsOptions.Rcas);
 		parent.Add(strength);
-		parent.Add(this.Row(theme, "bicubic", new UiControls.Switch(theme, GraphicsOptions.Bicubic, delegate(bool on)
+		parent.Add(this.Row(theme, "bicubic", new UiControls.Switch(theme, GraphicsOptions.Bicubic, delegate (bool on)
 		{
 			GraphicsOptions.Bicubic = on;
 		})));
-		parent.Add(this.Row(theme, "sharptext", new UiControls.Switch(theme, GraphicsOptions.SharpText, delegate(bool on)
+		parent.Add(this.Row(theme, "sharptext", new UiControls.Switch(theme, GraphicsOptions.SharpText, delegate (bool on)
 		{
 			GraphicsOptions.SharpText = on;
 		})));
 		if (DeviceInfo.IsDesktop)
 		{
-			parent.Add(this.Row(theme, "showfps", new UiControls.Switch(theme, GraphicsOptions.ShowFps, delegate(bool on)
+			parent.Add(this.Row(theme, "showfps", new UiControls.Switch(theme, GraphicsOptions.ShowFps, delegate (bool on)
 			{
 				GraphicsOptions.ShowFps = on;
 			})));
@@ -372,18 +372,18 @@ public class DesktopSettingsPanel : MonoBehaviour
 	private void AddSmoothness(VisualElement parent, UiTheme theme)
 	{
 		this.Section(parent, theme, "smooth");
-		parent.Add(this.Row(theme, "interp", new UiControls.Switch(theme, GraphicsOptions.PhysicsInterpolation, delegate(bool on)
+		parent.Add(this.Row(theme, "interp", new UiControls.Switch(theme, GraphicsOptions.PhysicsInterpolation, delegate (bool on)
 		{
 			GraphicsOptions.PhysicsInterpolation = on;
 		})));
 		if (DeviceInfo.IsDesktop)
 		{
-			parent.Add(this.Row(theme, "vsync", new UiControls.Switch(theme, GraphicsOptions.VSync, delegate(bool on)
+			parent.Add(this.Row(theme, "vsync", new UiControls.Switch(theme, GraphicsOptions.VSync, delegate (bool on)
 			{
 				GraphicsOptions.VSync = on;
 			})));
 		}
-		parent.Add(this.Row(theme, "fps", new UiControls.Segmented(theme, new string[] { this.T("display"), "30", "60", "120" }, DesktopSettingsPanel.Index(GraphicsOptions.FrameRateCapChoices, GraphicsOptions.FrameRateCap), delegate(int i)
+		parent.Add(this.Row(theme, "fps", new UiControls.Segmented(theme, new string[] { this.T("display"), "30", "60", "120" }, DesktopSettingsPanel.Index(GraphicsOptions.FrameRateCapChoices, GraphicsOptions.FrameRateCap), delegate (int i)
 		{
 			GraphicsOptions.FrameRateCap = GraphicsOptions.FrameRateCapChoices[i];
 		})));
@@ -392,11 +392,11 @@ public class DesktopSettingsPanel : MonoBehaviour
 	private void AddAudio(VisualElement parent, UiTheme theme)
 	{
 		this.Section(parent, theme, "audio");
-		parent.Add(this.Row(theme, "music", new UiControls.Slider(theme, GraphicsOptions.MusicVolume, null, delegate(float v)
+		parent.Add(this.Row(theme, "music", new UiControls.Slider(theme, GraphicsOptions.MusicVolume, null, delegate (float v)
 		{
 			GraphicsOptions.MusicVolume = v;
 		})));
-		parent.Add(this.Row(theme, "sfx", new UiControls.Slider(theme, GraphicsOptions.SfxVolume, null, delegate(float v)
+		parent.Add(this.Row(theme, "sfx", new UiControls.Slider(theme, GraphicsOptions.SfxVolume, null, delegate (float v)
 		{
 			GraphicsOptions.SfxVolume = v;
 		})));
@@ -420,7 +420,7 @@ public class DesktopSettingsPanel : MonoBehaviour
 					selected = i + 1;
 				}
 			}
-			UiControls.Segmented segmented = new UiControls.Segmented(theme, array, selected, delegate(int i)
+			UiControls.Segmented segmented = new UiControls.Segmented(theme, array, selected, delegate (int i)
 			{
 				// Rebuilt in the new language on the next frame.
 				localizer.SetLocaleOverride((i != 0) ? locales[i - 1] : string.Empty);
@@ -447,7 +447,7 @@ public class DesktopSettingsPanel : MonoBehaviour
 		}
 		if (DeviceInfo.IsDesktop)
 		{
-			parent.Add(this.Row(theme, "cursor", new UiControls.Switch(theme, GraphicsOptions.CartoonCursor, delegate(bool on)
+			parent.Add(this.Row(theme, "cursor", new UiControls.Switch(theme, GraphicsOptions.CartoonCursor, delegate (bool on)
 			{
 				GraphicsOptions.CartoonCursor = on;
 			})));
@@ -505,7 +505,7 @@ public class DesktopSettingsPanel : MonoBehaviour
 			return;
 		}
 		this.Section(parent, theme, "developer");
-		parent.Add(this.Row(theme, "debug", UiControls.Pill(theme, this.T("open"), theme.track, new Color(0f, 0f, 0f, 0.25f), Color.white, delegate()
+		parent.Add(this.Row(theme, "debug", UiControls.Pill(theme, this.T("open"), theme.track, new Color(0f, 0f, 0f, 0.25f), Color.white, delegate ()
 		{
 			DesktopSettingsPanel.Close();
 			Singleton<GameManager>.Instance.LoadCheatsPanel();
@@ -541,20 +541,20 @@ public class DesktopSettingsPanel : MonoBehaviour
 	{
 		switch (locale)
 		{
-		case "zh-CN":
-			return 1;
-		case "zh-TW":
-			return 2;
-		case "ja-JP":
-			return 3;
-		case "fr-FR":
-			return 4;
-		case "de-DE":
-			return 5;
-		case "it-IT":
-			return 6;
-		case "es-ES":
-			return 7;
+			case "zh-CN":
+				return 1;
+			case "zh-TW":
+				return 2;
+			case "ja-JP":
+				return 3;
+			case "fr-FR":
+				return 4;
+			case "de-DE":
+				return 5;
+			case "it-IT":
+				return 6;
+			case "es-ES":
+				return 7;
 		}
 		return 0;
 	}
@@ -617,22 +617,22 @@ public class DesktopSettingsPanel : MonoBehaviour
 	{
 		switch (locale)
 		{
-		case "en-EN":
-			return "English";
-		case "fr-FR":
-			return "Français";
-		case "it-IT":
-			return "Italiano";
-		case "de-DE":
-			return "Deutsch";
-		case "es-ES":
-			return "Español";
-		case "zh-CN":
-			return "简体中文";
-		case "zh-TW":
-			return "繁體中文";
-		case "ja-JP":
-			return "日本語";
+			case "en-EN":
+				return "English";
+			case "fr-FR":
+				return "Français";
+			case "it-IT":
+				return "Italiano";
+			case "de-DE":
+				return "Deutsch";
+			case "es-ES":
+				return "Español";
+			case "zh-CN":
+				return "简体中文";
+			case "zh-TW":
+				return "繁體中文";
+			case "ja-JP":
+				return "日本語";
 		}
 		return locale;
 	}

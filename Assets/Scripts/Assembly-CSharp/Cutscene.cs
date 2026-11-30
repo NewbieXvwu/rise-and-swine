@@ -63,7 +63,7 @@ public class Cutscene : MonoBehaviour
 
 	public void Continue()
 	{
-        Type cutsceneType = this.m_cutsceneType;
+		Type cutsceneType = this.m_cutsceneType;
 		if (cutsceneType != Cutscene.Type.EpisodeStart)
 		{
 			if (cutsceneType == Cutscene.Type.EpisodeEnd)

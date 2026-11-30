@@ -438,7 +438,7 @@ public class CompactEpisodeSelector : MonoBehaviour
 	private void Layout()
 	{
 		float horizontalGap = this.HorizontalGap;
-        Sprite component = this.m_episodes[0].GetComponent<Sprite>();
+		Sprite component = this.m_episodes[0].GetComponent<Sprite>();
 		if (component == null)
 		{
 			UnmanagedSprite component2 = this.m_episodes[0].GetComponent<UnmanagedSprite>();

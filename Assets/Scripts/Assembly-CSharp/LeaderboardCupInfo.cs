@@ -74,7 +74,7 @@ public class LeaderboardCupInfo : MonoBehaviour
 			{
 				shine.gameObject.SetActive(true);
 				shine.transform.localScale = Vector3.one;
-				yield return base.StartCoroutine(CoroutineRunner.DeltaAction(0.5f, false, delegate(float t)
+				yield return base.StartCoroutine(CoroutineRunner.DeltaAction(0.5f, false, delegate (float t)
 				{
 					shine.transform.localScale = Vector3.Lerp(Vector3.zero, Vector3.one, t);
 				}));
@@ -84,7 +84,7 @@ public class LeaderboardCupInfo : MonoBehaviour
 			{
 				shine.gameObject.SetActive(true);
 				shine.transform.localScale = Vector3.zero;
-				yield return base.StartCoroutine(CoroutineRunner.DeltaAction(0.5f, false, delegate(float t)
+				yield return base.StartCoroutine(CoroutineRunner.DeltaAction(0.5f, false, delegate (float t)
 				{
 					shine.transform.localScale = Vector3.Lerp(Vector3.one, Vector3.zero, t);
 				}));

@@ -10,9 +10,9 @@ public class GadgetButton : Button
 		}
 		set
 		{
-            this.colliders = base.GetComponentsInChildren<Collider>();
-            this.renderers = base.GetComponentsInChildren<Renderer>();
-            for (int i = 0; i < this.colliders.Length; i++)
+			this.colliders = base.GetComponentsInChildren<Collider>();
+			this.renderers = base.GetComponentsInChildren<Renderer>();
+			for (int i = 0; i < this.colliders.Length; i++)
 			{
 				this.colliders[i].enabled = value;
 			}

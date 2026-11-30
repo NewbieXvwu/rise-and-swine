@@ -279,23 +279,23 @@ public class LootCrateButton : Widget
 		AudioSource audioSource = null;
 		switch (this.lootCrateType)
 		{
-		case LootCrateType.Wood:
-		case LootCrateType.Cardboard:
-			audioSource = this.gameData.commonAudioCollection.woodenCrateHits[index];
-			break;
-		case LootCrateType.Metal:
-		case LootCrateType.Bronze:
-			audioSource = this.gameData.commonAudioCollection.metalCrateHits[index];
-			break;
-		case LootCrateType.Gold:
-			audioSource = this.gameData.commonAudioCollection.goldenCrateHits[index];
-			break;
-		case LootCrateType.Glass:
-			audioSource = this.gameData.commonAudioCollection.glassCrateHits[index];
-			break;
-		case LootCrateType.Marble:
-			audioSource = this.gameData.commonAudioCollection.marbleCrateHits[index];
-			break;
+			case LootCrateType.Wood:
+			case LootCrateType.Cardboard:
+				audioSource = this.gameData.commonAudioCollection.woodenCrateHits[index];
+				break;
+			case LootCrateType.Metal:
+			case LootCrateType.Bronze:
+				audioSource = this.gameData.commonAudioCollection.metalCrateHits[index];
+				break;
+			case LootCrateType.Gold:
+				audioSource = this.gameData.commonAudioCollection.goldenCrateHits[index];
+				break;
+			case LootCrateType.Glass:
+				audioSource = this.gameData.commonAudioCollection.glassCrateHits[index];
+				break;
+			case LootCrateType.Marble:
+				audioSource = this.gameData.commonAudioCollection.marbleCrateHits[index];
+				break;
 		}
 		if (audioSource != null)
 		{

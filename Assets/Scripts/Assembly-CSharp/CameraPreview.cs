@@ -83,18 +83,18 @@ public class CameraPreview : WPFMonoBehaviour
 		float i;
 		switch (this.m_easing)
 		{
-		case CameraPreview.EasingAnimation.EasingIn:
-			i = MathsUtil.EasingInQuad(this.m_timer, 0f, 1f, this.m_animationTime / (float)(this.m_controlPoints.Count - 3));
-			break;
-		case CameraPreview.EasingAnimation.EasingOut:
-			i = MathsUtil.EasingOutQuad(this.m_timer, 0f, 1f, this.m_animationTime / (float)(this.m_controlPoints.Count - 3));
-			break;
-		case CameraPreview.EasingAnimation.EasingInOut:
-			i = MathsUtil.EaseInOutQuad(this.m_timer, 0f, 1f, this.m_animationTime / (float)(this.m_controlPoints.Count - 3));
-			break;
-		default:
-			i = this.m_timer / (this.m_animationTime / (float)(this.m_controlPoints.Count - 3));
-			break;
+			case CameraPreview.EasingAnimation.EasingIn:
+				i = MathsUtil.EasingInQuad(this.m_timer, 0f, 1f, this.m_animationTime / (float)(this.m_controlPoints.Count - 3));
+				break;
+			case CameraPreview.EasingAnimation.EasingOut:
+				i = MathsUtil.EasingOutQuad(this.m_timer, 0f, 1f, this.m_animationTime / (float)(this.m_controlPoints.Count - 3));
+				break;
+			case CameraPreview.EasingAnimation.EasingInOut:
+				i = MathsUtil.EaseInOutQuad(this.m_timer, 0f, 1f, this.m_animationTime / (float)(this.m_controlPoints.Count - 3));
+				break;
+			default:
+				i = this.m_timer / (this.m_animationTime / (float)(this.m_controlPoints.Count - 3));
+				break;
 		}
 		float x = MathsUtil.CatmullRomInterpolate(this.m_controlPoints[this.m_currentControlPointIndex - 1].position.x, this.m_controlPoints[this.m_currentControlPointIndex].position.x, this.m_controlPoints[this.m_currentControlPointIndex + 1].position.x, this.m_controlPoints[this.m_currentControlPointIndex + 2].position.x, i);
 		float y = MathsUtil.CatmullRomInterpolate(this.m_controlPoints[this.m_currentControlPointIndex - 1].position.y, this.m_controlPoints[this.m_currentControlPointIndex].position.y, this.m_controlPoints[this.m_currentControlPointIndex + 1].position.y, this.m_controlPoints[this.m_currentControlPointIndex + 2].position.y, i);

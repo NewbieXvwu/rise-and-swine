@@ -128,7 +128,7 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 		{
 			BackgroundMask.SetParent(base.transform);
 			Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(DailyChallengeDialog.LevelSelectionPages[episodeIndex], levelIndex);
-			this.OnGameLevelLoaded = (Action)Delegate.Combine(this.OnGameLevelLoaded, new Action(delegate()
+			this.OnGameLevelLoaded = (Action)Delegate.Combine(this.OnGameLevelLoaded, new Action(delegate ()
 			{
 				BackgroundMask.SetParent(null);
 				this.gameObject.SetActive(false);
@@ -137,7 +137,7 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 		else
 		{
 			Singleton<GameManager>.Instance.LoadLevelSelection(DailyChallengeDialog.LevelSelectionPages[episodeIndex], true);
-			this.OnSceneWasLoaded = (Action)Delegate.Combine(this.OnSceneWasLoaded, new Action(delegate()
+			this.OnSceneWasLoaded = (Action)Delegate.Combine(this.OnSceneWasLoaded, new Action(delegate ()
 			{
 				this.gameObject.SetActive(false);
 				if (!WPFMonoBehaviour.levelSelector)
@@ -258,24 +258,24 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 
 	public void OpenLootCrateShop()
 	{
-			if (WPFMonoBehaviour.levelManager == null && CompactEpisodeSelector.Instance != null)
+		if (WPFMonoBehaviour.levelManager == null && CompactEpisodeSelector.Instance != null)
+		{
+			CompactEpisodeSelector.Instance.gameObject.SetActive(false);
+			base.gameObject.SetActive(false);
+			Singleton<ShopManager>.Instance.GetShop().Open(delegate
 			{
-				CompactEpisodeSelector.Instance.gameObject.SetActive(false);
-				base.gameObject.SetActive(false);
-				Singleton<ShopManager>.Instance.GetShop().Open(delegate
-				{
-					CompactEpisodeSelector.Instance.gameObject.SetActive(true);
-					base.gameObject.SetActive(true);
-				}, "LootCrates");
-			}
-			else
+				CompactEpisodeSelector.Instance.gameObject.SetActive(true);
+				base.gameObject.SetActive(true);
+			}, "LootCrates");
+		}
+		else
+		{
+			base.gameObject.SetActive(false);
+			Singleton<ShopManager>.Instance.GetShop().Open(delegate
 			{
-				base.gameObject.SetActive(false);
-				Singleton<ShopManager>.Instance.GetShop().Open(delegate
-				{
-					base.gameObject.SetActive(true);
-				}, "LootCrates");
-			}
+				base.gameObject.SetActive(true);
+			}, "LootCrates");
+		}
 	}
 
 	[SerializeField]

@@ -197,7 +197,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 	}
 
 	public static T FindSceneObjectOfType<T>() where T : Object
-    {
+	{
 		T[] array = UnityEngine.Object.FindObjectsByType<T>();
 		if (array.Length > 0)
 		{
@@ -293,10 +293,10 @@ public class WPFMonoBehaviour : MonoBehaviour
 			{
 				goto IL_93;
 			}
-			IL_9E:
+		IL_9E:
 			i++;
 			continue;
-			IL_93:
+		IL_93:
 			list.RemoveAt(i--);
 			goto IL_9E;
 		}

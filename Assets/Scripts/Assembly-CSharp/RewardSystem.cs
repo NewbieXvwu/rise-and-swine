@@ -226,30 +226,30 @@ public class RewardSystem : Singleton<RewardSystem>
 			dateTime4 = new DateTime(dateTime2.Year, dateTime2.Month, dateTime2.Day, dateTime2.Hour, dateTime2.Minute, dateTime2.Second, DateTimeKind.Utc);
 			switch (RewardSystem.CurrentRewardStatus.TimerMode)
 			{
-			case 0:
-			{
-				DateTime dateTime5 = new DateTime(dateTime2.Year, dateTime2.Month, dateTime2.Day, 0, 0, 0, DateTimeKind.Utc);
-				dateTime3 = dateTime5.AddDays(1.0);
-				DateTime dateTime6 = new DateTime(dateTime2.Year, dateTime2.Month, dateTime2.Day, 0, 0, 0, DateTimeKind.Utc);
-				dateTime4 = dateTime6.AddDays(2.0);
-				break;
-			}
-			case 1:
-				dateTime3 = dateTime3.AddMinutes(15.0);
-				dateTime4 = dateTime4.AddMinutes(30.0);
-				break;
-			case 2:
-				dateTime3 = dateTime3.AddMinutes(5.0);
-				dateTime4 = dateTime4.AddMinutes(15.0);
-				break;
-			case 3:
-				dateTime3 = dateTime3.AddMinutes(1.0);
-				dateTime4 = dateTime4.AddMinutes(1.0).AddSeconds(15.0);
-				break;
-			case 4:
-				dateTime3 = dateTime3.AddSeconds(5.0);
-				dateTime4 = dateTime4.AddSeconds(10.0);
-				break;
+				case 0:
+					{
+						DateTime dateTime5 = new DateTime(dateTime2.Year, dateTime2.Month, dateTime2.Day, 0, 0, 0, DateTimeKind.Utc);
+						dateTime3 = dateTime5.AddDays(1.0);
+						DateTime dateTime6 = new DateTime(dateTime2.Year, dateTime2.Month, dateTime2.Day, 0, 0, 0, DateTimeKind.Utc);
+						dateTime4 = dateTime6.AddDays(2.0);
+						break;
+					}
+				case 1:
+					dateTime3 = dateTime3.AddMinutes(15.0);
+					dateTime4 = dateTime4.AddMinutes(30.0);
+					break;
+				case 2:
+					dateTime3 = dateTime3.AddMinutes(5.0);
+					dateTime4 = dateTime4.AddMinutes(15.0);
+					break;
+				case 3:
+					dateTime3 = dateTime3.AddMinutes(1.0);
+					dateTime4 = dateTime4.AddMinutes(1.0).AddSeconds(15.0);
+					break;
+				case 4:
+					dateTime3 = dateTime3.AddSeconds(5.0);
+					dateTime4 = dateTime4.AddSeconds(10.0);
+					break;
 			}
 		}
 		else
@@ -320,18 +320,18 @@ public class RewardSystem : Singleton<RewardSystem>
 		PrizeType result;
 		switch (level % 4)
 		{
-		case 1:
-			result = PrizeType.SuperMagnet;
-			break;
-		case 2:
-			result = PrizeType.SuperGlue;
-			break;
-		case 3:
-			result = PrizeType.SuperMechanic;
-			break;
-		default:
-			result = PrizeType.TurboCharge;
-			break;
+			case 1:
+				result = PrizeType.SuperMagnet;
+				break;
+			case 2:
+				result = PrizeType.SuperGlue;
+				break;
+			case 3:
+				result = PrizeType.SuperMechanic;
+				break;
+			default:
+				result = PrizeType.TurboCharge;
+				break;
 		}
 		return result;
 	}
@@ -353,21 +353,21 @@ public class RewardSystem : Singleton<RewardSystem>
 			string customTypeOfGain = "Odyssey daily reward";
 			switch (dailyReward.prize)
 			{
-			case PrizeType.SuperGlue:
-				GameProgress.AddSuperGlue(dailyReward.prizeCount);
-				break;
-			case PrizeType.SuperMagnet:
-				GameProgress.AddSuperMagnet(dailyReward.prizeCount);
-				break;
-			case PrizeType.TurboCharge:
-				GameProgress.AddTurboCharge(dailyReward.prizeCount);
-				break;
-			case PrizeType.SuperMechanic:
-				GameProgress.AddBluePrints(dailyReward.prizeCount);
-				break;
-			case PrizeType.NightVision:
-				GameProgress.AddNightVision(dailyReward.prizeCount);
-				break;
+				case PrizeType.SuperGlue:
+					GameProgress.AddSuperGlue(dailyReward.prizeCount);
+					break;
+				case PrizeType.SuperMagnet:
+					GameProgress.AddSuperMagnet(dailyReward.prizeCount);
+					break;
+				case PrizeType.TurboCharge:
+					GameProgress.AddTurboCharge(dailyReward.prizeCount);
+					break;
+				case PrizeType.SuperMechanic:
+					GameProgress.AddBluePrints(dailyReward.prizeCount);
+					break;
+				case PrizeType.NightVision:
+					GameProgress.AddNightVision(dailyReward.prizeCount);
+					break;
 			}
 		}
 	}

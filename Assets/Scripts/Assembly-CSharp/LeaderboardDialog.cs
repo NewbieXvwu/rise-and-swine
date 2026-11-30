@@ -165,22 +165,22 @@ public class LeaderboardDialog : TextDialog
 	{
 		switch (data.type)
 		{
-		case UIEvent.Type.OpenedLootWheel:
-		case UIEvent.Type.OpenedSnoutCoinShop:
-			base.Hide();
-			break;
-		case UIEvent.Type.ClosedLootWheel:
-			if (!Singleton<ShopManager>.Instance.IsShopPageOpened())
-			{
-				base.Show();
-			}
-			break;
-		case UIEvent.Type.ClosedSnoutCoinShop:
-			if (!LootWheelPopup.DialogOpen)
-			{
-				base.Show();
-			}
-			break;
+			case UIEvent.Type.OpenedLootWheel:
+			case UIEvent.Type.OpenedSnoutCoinShop:
+				base.Hide();
+				break;
+			case UIEvent.Type.ClosedLootWheel:
+				if (!Singleton<ShopManager>.Instance.IsShopPageOpened())
+				{
+					base.Show();
+				}
+				break;
+			case UIEvent.Type.ClosedSnoutCoinShop:
+				if (!LootWheelPopup.DialogOpen)
+				{
+					base.Show();
+				}
+				break;
 		}
 	}
 

@@ -39,7 +39,7 @@ public class PlayFabRest
 			{ "CustomId", customId },
 			{ "CreateAccount", true }
 		};
-		yield return this.Send("/Client/LoginWithCustomID", body, false, delegate(JObject data)
+		yield return this.Send("/Client/LoginWithCustomID", body, false, delegate (JObject data)
 		{
 			string ticket = GetRequiredString(data, "SessionTicket");
 			string playFabId = GetRequiredString(data, "PlayFabId");
@@ -56,7 +56,7 @@ public class PlayFabRest
 			{ "StartPosition", startPosition },
 			{ "MaxResultsCount", maxCount }
 		};
-		yield return this.Send("/Client/GetLeaderboard", body, true, delegate(JObject data)
+		yield return this.Send("/Client/GetLeaderboard", body, true, delegate (JObject data)
 		{
 			onSuccess?.Invoke(ParseLeaderboard(data));
 		}, onError);
@@ -69,7 +69,7 @@ public class PlayFabRest
 			{ "StatisticName", statisticName },
 			{ "MaxResultsCount", maxCount }
 		};
-		yield return this.Send("/Client/GetLeaderboardAroundPlayer", body, true, delegate(JObject data)
+		yield return this.Send("/Client/GetLeaderboardAroundPlayer", body, true, delegate (JObject data)
 		{
 			onSuccess?.Invoke(ParseLeaderboard(data));
 		}, onError);
@@ -78,7 +78,7 @@ public class PlayFabRest
 	public IEnumerator GetPlayerStatistics(List<string> statisticNames, Action<PlayerStatisticsResult> onSuccess, Action<string> onError)
 	{
 		JObject body = new JObject { { "StatisticNames", ToJArray(statisticNames) } };
-		yield return this.Send("/Client/GetPlayerStatistics", body, true, delegate(JObject data)
+		yield return this.Send("/Client/GetPlayerStatistics", body, true, delegate (JObject data)
 		{
 			JArray statistics = data["Statistics"] as JArray;
 			if (statistics == null)
@@ -111,7 +111,7 @@ public class PlayFabRest
 			{ "PlayFabId", playFabId },
 			{ "Keys", ToJArray(keys) }
 		};
-		yield return this.Send("/Client/GetUserData", body, true, delegate(JObject data)
+		yield return this.Send("/Client/GetUserData", body, true, delegate (JObject data)
 		{
 			JObject records = data["Data"] as JObject;
 			if (records == null)
@@ -136,7 +136,7 @@ public class PlayFabRest
 	public IEnumerator GetTitleData(List<string> keys, Action<TitleDataResult> onSuccess, Action<string> onError)
 	{
 		JObject body = new JObject { { "Keys", ToJArray(keys) } };
-		yield return this.Send("/Client/GetTitleData", body, true, delegate(JObject data)
+		yield return this.Send("/Client/GetTitleData", body, true, delegate (JObject data)
 		{
 			JObject values = data["Data"] as JObject;
 			if (values == null)
@@ -159,7 +159,7 @@ public class PlayFabRest
 		{
 			body["FunctionParameter"] = parameters;
 		}
-		yield return this.Send("/Client/ExecuteCloudScript", body, true, delegate(JObject data)
+		yield return this.Send("/Client/ExecuteCloudScript", body, true, delegate (JObject data)
 		{
 			// PlayFab reports script failures inside an HTTP 200 with an Error
 			// object and no FunctionResult. Treating that as success made the

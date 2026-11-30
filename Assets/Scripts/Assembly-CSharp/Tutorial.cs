@@ -496,7 +496,7 @@ public class Tutorial : WPFMonoBehaviour
 		{
 			if (this.m_eventIndex < this.m_events.Count)
 			{
-                PointerEvent pointerEvent = this.m_events[this.m_eventIndex];
+				PointerEvent pointerEvent = this.m_events[this.m_eventIndex];
 				pointerEvent.Update();
 				if (pointerEvent.Finished())
 				{
@@ -556,7 +556,7 @@ public class Tutorial : WPFMonoBehaviour
 		}
 
 		public class Move : PointerEvent
-        {
+		{
 			public Move(List<Vector3> positions, float time)
 			{
 				this.m_time = time;
@@ -594,7 +594,7 @@ public class Tutorial : WPFMonoBehaviour
 		}
 
 		public class Wait : PointerEvent
-        {
+		{
 			public Wait(float time)
 			{
 				this.m_time = time;
@@ -621,7 +621,7 @@ public class Tutorial : WPFMonoBehaviour
 		}
 
 		public class Press : PointerEvent
-        {
+		{
 			public override void Start()
 			{
 				this.m_pointer.Press();
@@ -630,7 +630,7 @@ public class Tutorial : WPFMonoBehaviour
 		}
 
 		public class Release : PointerEvent
-        {
+		{
 			public override void Start()
 			{
 				this.m_pointer.Release();
@@ -639,7 +639,7 @@ public class Tutorial : WPFMonoBehaviour
 		}
 
 		public class Hide : PointerEvent
-        {
+		{
 			public override void Start()
 			{
 				this.m_pointer.Show(false);

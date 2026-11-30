@@ -458,7 +458,7 @@ public class ScreenshotCapture : MonoBehaviour
 		Texture2D texture = null;
 		if (this.m_offscreen)
 		{
-			yield return this.CaptureOffscreen(delegate(Texture2D result)
+			yield return this.CaptureOffscreen(delegate (Texture2D result)
 			{
 				texture = result;
 			});
@@ -557,7 +557,7 @@ public class ScreenshotCapture : MonoBehaviour
 			}
 		}
 		List<Camera> sorted = new List<Camera>(list);
-		sorted.Sort(delegate(Camera a, Camera b)
+		sorted.Sort(delegate (Camera a, Camera b)
 		{
 			int order = a.depth.CompareTo(b.depth);
 			return (order != 0) ? order : list.IndexOf(a).CompareTo(list.IndexOf(b));

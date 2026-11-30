@@ -411,27 +411,27 @@ public class LevelSelector : WPFMonoBehaviour
 				GameObject gameObject;
 				switch (Singleton<DailyChallenge>.Instance.TodaysLootCrate(index))
 				{
-				default:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_woodCrate);
-					break;
-				case LootCrateType.Metal:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_metalCrate);
-					break;
-				case LootCrateType.Gold:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_goldCrate);
-					break;
-				case LootCrateType.Cardboard:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_cardboardCrate);
-					break;
-				case LootCrateType.Glass:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_glassCrate);
-					break;
-				case LootCrateType.Bronze:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_bronzeCrate);
-					break;
-				case LootCrateType.Marble:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_marbleCrate);
-					break;
+					default:
+						gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_woodCrate);
+						break;
+					case LootCrateType.Metal:
+						gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_metalCrate);
+						break;
+					case LootCrateType.Gold:
+						gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_goldCrate);
+						break;
+					case LootCrateType.Cardboard:
+						gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_cardboardCrate);
+						break;
+					case LootCrateType.Glass:
+						gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_glassCrate);
+						break;
+					case LootCrateType.Bronze:
+						gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_bronzeCrate);
+						break;
+					case LootCrateType.Marble:
+						gameObject = UnityEngine.Object.Instantiate<GameObject>(this.m_marbleCrate);
+						break;
 				}
 				gameObject.layer = button.gameObject.layer;
 				gameObject.transform.parent = button.transform;

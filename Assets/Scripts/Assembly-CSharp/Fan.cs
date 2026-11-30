@@ -155,21 +155,21 @@ public class Fan : WPFMonoBehaviour
 		}
 		switch (this.state)
 		{
-		case State.Inactive:
-			this.Inactive();
-			break;
-		case State.DelayedStart:
-			this.DelayedStart();
-			break;
-		case State.SpinUp:
-			this.SpinUp();
-			break;
-		case State.SpinDown:
-			this.SpinDown();
-			break;
-		case State.Spinning:
-			this.Spinning();
-			break;
+			case State.Inactive:
+				this.Inactive();
+				break;
+			case State.DelayedStart:
+				this.DelayedStart();
+				break;
+			case State.SpinUp:
+				this.SpinUp();
+				break;
+			case State.SpinDown:
+				this.SpinDown();
+				break;
+			case State.Spinning:
+				this.Spinning();
+				break;
 		}
 		if (this.running)
 		{

@@ -340,7 +340,7 @@ public class ExtendedScrollList : Widget, WidgetListener
 				this.scrollOffset = this.scrollOffsetAtDragStart + num3;
 				while (this.scrollHistory.Count > 0)
 				{
-                    ScrollInfo scrollInfo = this.scrollHistory.Peek();
+					ScrollInfo scrollInfo = this.scrollHistory.Peek();
 					if (scrollInfo.time >= Time.time - 0.1f)
 					{
 						float num4 = Time.time - scrollInfo.time;

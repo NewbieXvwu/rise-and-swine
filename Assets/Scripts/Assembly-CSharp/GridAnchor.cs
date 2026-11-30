@@ -24,7 +24,7 @@ public class GridAnchor : MonoBehaviour
 
 	private void OnUpdateLayout()
 	{
-        SnapSide snapSide = this.snapToSide;
+		SnapSide snapSide = this.snapToSide;
 		if (snapSide == GridAnchor.SnapSide.Bottom)
 		{
 			base.transform.position = this.grid.transform.position + Vector3.down * (this.grid.VerticalGap * (float)this.grid.transform.childCount);

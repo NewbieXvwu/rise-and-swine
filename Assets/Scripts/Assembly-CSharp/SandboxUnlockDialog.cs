@@ -63,26 +63,26 @@ public class SandboxUnlockDialog : TextDialog
 		string text = this.sandboxIdentifier;
 		switch (text)
 		{
-		case "S-1":
-		case "S-2":
-			this.ep1Sprite.SetActive(true);
-			break;
-		case "S-7":
-		case "S-8":
-			this.ep2Sprite.SetActive(true);
-			break;
-		case "S-3":
-		case "S-4":
-			this.ep3Sprite.SetActive(true);
-			break;
-		case "S-5":
-		case "S-6":
-			this.ep4Sprite.SetActive(true);
-			break;
-		case "S-9":
-		case "S-10":
-			this.ep6Sprite.SetActive(true);
-			break;
+			case "S-1":
+			case "S-2":
+				this.ep1Sprite.SetActive(true);
+				break;
+			case "S-7":
+			case "S-8":
+				this.ep2Sprite.SetActive(true);
+				break;
+			case "S-3":
+			case "S-4":
+				this.ep3Sprite.SetActive(true);
+				break;
+			case "S-5":
+			case "S-6":
+				this.ep4Sprite.SetActive(true);
+				break;
+			case "S-9":
+			case "S-10":
+				this.ep6Sprite.SetActive(true);
+				break;
 		}
 	}
 

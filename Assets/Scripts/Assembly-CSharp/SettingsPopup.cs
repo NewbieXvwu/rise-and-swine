@@ -8,13 +8,13 @@ public class SettingsPopup : TextDialog
 
 	protected override void Awake()
 	{
-        base.Awake();
-        if (this.m_notConnectedBubble != null)
-        {
-            this.m_notConnectedBubble.SetActive(!SettingsPopup.s_optionsBubbleShowed);
-        }
-        EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(this.OnPlayerChanged));
-    }
+		base.Awake();
+		if (this.m_notConnectedBubble != null)
+		{
+			this.m_notConnectedBubble.SetActive(!SettingsPopup.s_optionsBubbleShowed);
+		}
+		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(this.OnPlayerChanged));
+	}
 
 	protected override void OnEnable()
 	{

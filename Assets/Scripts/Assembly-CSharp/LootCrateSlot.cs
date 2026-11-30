@@ -255,7 +255,7 @@ public class LootCrateSlot : WPFMonoBehaviour
 		{
 			this.crateType = LootCrateType.None;
 		}
-        State newState = LootCrateSlot.State.Empty;
+		State newState = LootCrateSlot.State.Empty;
 		try
 		{
 			newState = (State)Enum.Parse(typeof(State), data[0], true);

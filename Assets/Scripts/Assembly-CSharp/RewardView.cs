@@ -83,7 +83,7 @@ public class RewardView : WPFMonoBehaviour
 			gameObject.transform.localScale = 3f * Vector3.one;
 		}
 		GameObject part = this.m_gameData.GetPart(type);
-        Sprite constructionIconSprite = part.GetComponent<BasePart>().m_constructionIconSprite;
+		Sprite constructionIconSprite = part.GetComponent<BasePart>().m_constructionIconSprite;
 		GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(constructionIconSprite.gameObject);
 		int index2 = (!gameObject2.GetComponent<Renderer>().sharedMaterial.name.StartsWith("IngameAtlas2")) ? 0 : 1;
 		Material material2 = AtlasMaterials.Instance.PartQueueZMaterials[index2];

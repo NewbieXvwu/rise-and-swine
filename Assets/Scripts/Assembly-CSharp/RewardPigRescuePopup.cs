@@ -52,7 +52,7 @@ public class RewardPigRescuePopup : MonoBehaviour
 		{
 			return;
 		}
-        RewardType rewardType = (RewardType)num;
+		RewardType rewardType = (RewardType)num;
 		int rewardCount;
 		if (!int.TryParse(array[1], out rewardCount))
 		{
@@ -89,7 +89,7 @@ public class RewardPigRescuePopup : MonoBehaviour
 
 	public void ClaimReward()
 	{
-        RewardType currentRewardType = RewardPigRescuePopup.CurrentRewardType;
+		RewardType currentRewardType = RewardPigRescuePopup.CurrentRewardType;
 		int currentRewardCount = RewardPigRescuePopup.CurrentRewardCount;
 		GameProgress.DeleteKey("PigRescueRewardType", GameProgress.Location.Local);
 		GameProgress.DeleteKey("PigRescueRewardCount", GameProgress.Location.Local);
@@ -99,21 +99,21 @@ public class RewardPigRescuePopup : MonoBehaviour
 		}
 		switch (currentRewardType)
 		{
-		case RewardPigRescuePopup.RewardType.Turbo:
-			GameProgress.AddTurboCharge(currentRewardCount);
-			break;
-		case RewardPigRescuePopup.RewardType.Glue:
-			GameProgress.AddSuperGlue(currentRewardCount);
-			break;
-		case RewardPigRescuePopup.RewardType.Magnet:
-			GameProgress.AddSuperMagnet(currentRewardCount);
-			break;
-		case RewardPigRescuePopup.RewardType.Nightvision:
-			GameProgress.AddNightVision(currentRewardCount);
-			break;
-		case RewardPigRescuePopup.RewardType.Supermechanic:
-			GameProgress.AddBluePrints(currentRewardCount);
-			break;
+			case RewardPigRescuePopup.RewardType.Turbo:
+				GameProgress.AddTurboCharge(currentRewardCount);
+				break;
+			case RewardPigRescuePopup.RewardType.Glue:
+				GameProgress.AddSuperGlue(currentRewardCount);
+				break;
+			case RewardPigRescuePopup.RewardType.Magnet:
+				GameProgress.AddSuperMagnet(currentRewardCount);
+				break;
+			case RewardPigRescuePopup.RewardType.Nightvision:
+				GameProgress.AddNightVision(currentRewardCount);
+				break;
+			case RewardPigRescuePopup.RewardType.Supermechanic:
+				GameProgress.AddBluePrints(currentRewardCount);
+				break;
 		}
 		base.StartCoroutine(this.ClaimSequence());
 	}

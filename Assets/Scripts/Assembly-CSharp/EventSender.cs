@@ -32,19 +32,19 @@ public class EventSender
 	{
 		switch (this.m_event.m_eventType)
 		{
-		case EventProperty.EventType.None:
-			break;
-		case EventProperty.EventType.UI:
-			EventManager.Send(new UIEvent(this.UIEventType));
-			break;
-		case EventProperty.EventType.TimeBombExplode:
-			// The stored parameters (two GameStates) are stale: the event has no
-			// constructor parameters, so they were never passed.
-			EventManager.Send(new TimeBombExplodeEvent());
-			break;
-		default:
-			Debug.LogError($"EventSender: unknown event type {(int)this.m_event.m_eventType}");
-			break;
+			case EventProperty.EventType.None:
+				break;
+			case EventProperty.EventType.UI:
+				EventManager.Send(new UIEvent(this.UIEventType));
+				break;
+			case EventProperty.EventType.TimeBombExplode:
+				// The stored parameters (two GameStates) are stale: the event has no
+				// constructor parameters, so they were never passed.
+				EventManager.Send(new TimeBombExplodeEvent());
+				break;
+			default:
+				Debug.LogError($"EventSender: unknown event type {(int)this.m_event.m_eventType}");
+				break;
 		}
 	}
 

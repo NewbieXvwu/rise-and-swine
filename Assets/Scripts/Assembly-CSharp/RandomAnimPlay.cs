@@ -10,7 +10,7 @@ public class RandomAnimPlay : MonoBehaviour
 
 	private IEnumerator PlayAnimation()
 	{
-		for (;;)
+		for (; ; )
 		{
 			yield return new WaitForSeconds(this.minTimeout + UnityEngine.Random.value * (this.maxTimeout - this.minTimeout));
 			if (this.animationName != null && !base.GetComponent<Animation>().IsPlaying(this.animationName))

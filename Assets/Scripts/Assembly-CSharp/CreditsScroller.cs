@@ -148,17 +148,17 @@ public class CreditsScroller : MonoBehaviour
 		this.m_scrollVelocity = vector;
 	}
 
-    public void LaunchEula()
-    {
-        URLManager.Instance.OpenURL(URLManager.LinkType.Eula);
-    }
+	public void LaunchEula()
+	{
+		URLManager.Instance.OpenURL(URLManager.LinkType.Eula);
+	}
 
-    public void LaunchPrivacyPolicy()
-    {
-        URLManager.Instance.OpenURL(URLManager.LinkType.Privacy);
-    }
+	public void LaunchPrivacyPolicy()
+	{
+		URLManager.Instance.OpenURL(URLManager.LinkType.Privacy);
+	}
 
-    public bool m_disableScrolling;
+	public bool m_disableScrolling;
 
 	private bool m_scrolling;
 

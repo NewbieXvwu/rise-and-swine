@@ -266,7 +266,7 @@ public class ConstructionUI : WPFMonoBehaviour
 		{
 			this.m_contraption = new GameObject("Contraption")
 			{
-				transform = 
+				transform =
 				{
 					parent = base.transform,
 					localPosition = Vector3.zero
@@ -534,18 +534,18 @@ public class ConstructionUI : WPFMonoBehaviour
 	{
 		switch (data.type)
 		{
-		case UIEvent.Type.MoveContraptionLeft:
-			this.MoveContraption(-1, 0);
-			break;
-		case UIEvent.Type.MoveContraptionRight:
-			this.MoveContraption(1, 0);
-			break;
-		case UIEvent.Type.MoveContraptionUp:
-			this.MoveContraption(0, 1);
-			break;
-		case UIEvent.Type.MoveContraptionDown:
-			this.MoveContraption(0, -1);
-			break;
+			case UIEvent.Type.MoveContraptionLeft:
+				this.MoveContraption(-1, 0);
+				break;
+			case UIEvent.Type.MoveContraptionRight:
+				this.MoveContraption(1, 0);
+				break;
+			case UIEvent.Type.MoveContraptionUp:
+				this.MoveContraption(0, 1);
+				break;
+			case UIEvent.Type.MoveContraptionDown:
+				this.MoveContraption(0, -1);
+				break;
 		}
 	}
 
@@ -1167,7 +1167,7 @@ public class ConstructionUI : WPFMonoBehaviour
 					}
 					this.ClearNonChassisPart(coordX + j, coordY + i);
 				}
-				IL_79:;
+			IL_79:;
 			}
 		}
 		if (!part.IsPartOfChassis())

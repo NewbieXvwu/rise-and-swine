@@ -21,14 +21,14 @@ public class AchievementPopup : MonoBehaviour
 			this.sprites = Resources.LoadAll<UnityEngine.Sprite>("Achievements/Achievements_Sheet");
 		}
 		string spriteId = Singleton<AchievementData>.Instance.AchievementsLimits[achievementId].iconFileName;
-        foreach (UnityEngine.Sprite sprite in this.sprites)
-        {
-            if (sprite.name == spriteId)
-            {
-                this.m_sprite.sprite = sprite;
-                break;
-            }
-        }
+		foreach (UnityEngine.Sprite sprite in this.sprites)
+		{
+			if (sprite.name == spriteId)
+			{
+				this.m_sprite.sprite = sprite;
+				break;
+			}
+		}
 		if (this.m_sprite.sprite == null)
 		{
 			string path = "Achievements/" + Singleton<AchievementData>.Instance.AchievementsLimits[achievementId].iconFileName;
@@ -53,7 +53,7 @@ public class AchievementPopup : MonoBehaviour
 		{
 			yield return new WaitForSeconds(0.5f);
 		}
-        Object res = this.m_icon.material.mainTexture;
+		Object res = this.m_icon.material.mainTexture;
 		this.m_icon.material.mainTexture = null;
 		Resources.UnloadAsset(res);
 		res = null;

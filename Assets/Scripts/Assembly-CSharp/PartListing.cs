@@ -394,7 +394,7 @@ public class PartListing : Widget
 			if (this.ValidPart(partType))
 			{
 				float num3 = (float)num * this.horizontalPadding + (float)num2 * this.partPadding;
-                PartData partData = this.parts[partType];
+				PartData partData = this.parts[partType];
 				this.totalWidth = num3 + (float)(partData.RowWidth() - 1) * this.horizontalPadding;
 				this.CreatePartIcons(partData, num3, gameObject.transform, this.newButtons);
 				num2++;
@@ -439,7 +439,7 @@ public class PartListing : Widget
 					GameObject bg = UnityEngine.Object.Instantiate<GameObject>(this.GetIconBackground(tier));
 					bg.transform.parent = parent;
 					bg.transform.localPosition = localPosition;
-                    Sprite icon2 = data.GetIcon(tier, index);
+					Sprite icon2 = data.GetIcon(tier, index);
 					GameObject icon = null;
 					if (icon2 != null)
 					{
@@ -466,7 +466,7 @@ public class PartListing : Widget
 					Button button = bg.GetComponentInChildren<Button>();
 					GameObjectEvents gameObjectEvents = bg.AddComponent<GameObjectEvents>();
 					GameObjectEvents gameObjectEvents2 = gameObjectEvents;
-					gameObjectEvents2.OnEnabled = (Action<bool>)Delegate.Combine(gameObjectEvents2.OnEnabled, new Action<bool>(delegate(bool enabled)
+					gameObjectEvents2.OnEnabled = (Action<bool>)Delegate.Combine(gameObjectEvents2.OnEnabled, new Action<bool>(delegate (bool enabled)
 					{
 						if (enabled)
 						{
@@ -512,7 +512,7 @@ public class PartListing : Widget
 						}
 					}));
 					GameObjectEvents gameObjectEvents3 = gameObjectEvents;
-					gameObjectEvents3.OnVisible = (Action<bool>)Delegate.Combine(gameObjectEvents3.OnVisible, new Action<bool>(delegate(bool visible)
+					gameObjectEvents3.OnVisible = (Action<bool>)Delegate.Combine(gameObjectEvents3.OnVisible, new Action<bool>(delegate (bool visible)
 					{
 						button.enabled = visible;
 					}));
@@ -565,13 +565,13 @@ public class PartListing : Widget
 					data.partInstances[tier][index].transform.localPosition = localPosition;
 					if (CustomizationManager.IsPartNew(data.parts[tier][index]))
 					{
-                        PartData data_ = data;
+						PartData data_ = data;
 						GameObject gameObject;
 						if (this.AddNewContentTag(data.partInstances[tier][index], out gameObject))
 						{
 							GameObjectEvents gameObjectEvents = gameObject.AddComponent<GameObjectEvents>();
 							GameObjectEvents gameObjectEvents2 = gameObjectEvents;
-							gameObjectEvents2.OnVisible = (Action<bool>)Delegate.Combine(gameObjectEvents2.OnVisible, new Action<bool>(delegate(bool visible)
+							gameObjectEvents2.OnVisible = (Action<bool>)Delegate.Combine(gameObjectEvents2.OnVisible, new Action<bool>(delegate (bool visible)
 							{
 								if (visible)
 								{
@@ -764,16 +764,16 @@ public class PartListing : Widget
 	{
 		switch (tier)
 		{
-		default:
-			return this.regularIcon;
-		case BasePart.PartTier.Common:
-			return this.commonIcon;
-		case BasePart.PartTier.Rare:
-			return this.rareIcon;
-		case BasePart.PartTier.Epic:
-			return this.epicIcon;
-		case BasePart.PartTier.Legendary:
-			return this.legendaryIcon;
+			default:
+				return this.regularIcon;
+			case BasePart.PartTier.Common:
+				return this.commonIcon;
+			case BasePart.PartTier.Rare:
+				return this.rareIcon;
+			case BasePart.PartTier.Epic:
+				return this.epicIcon;
+			case BasePart.PartTier.Legendary:
+				return this.legendaryIcon;
 		}
 	}
 
@@ -1310,19 +1310,19 @@ public class PartListing : Widget
 						GameObject gameObject;
 						switch (keyValuePair.Key)
 						{
-						case BasePart.PartTier.Common:
-							gameObject = WPFMonoBehaviour.gameData.m_xpParticlesSmall;
-							break;
-						case BasePart.PartTier.Rare:
-							gameObject = WPFMonoBehaviour.gameData.m_xpParticlesMedium;
-							break;
-						case BasePart.PartTier.Epic:
-						case BasePart.PartTier.Legendary:
-							gameObject = WPFMonoBehaviour.gameData.m_xpParticlesLarge;
-							break;
-						default:
-							gameObject = null;
-							break;
+							case BasePart.PartTier.Common:
+								gameObject = WPFMonoBehaviour.gameData.m_xpParticlesSmall;
+								break;
+							case BasePart.PartTier.Rare:
+								gameObject = WPFMonoBehaviour.gameData.m_xpParticlesMedium;
+								break;
+							case BasePart.PartTier.Epic:
+							case BasePart.PartTier.Legendary:
+								gameObject = WPFMonoBehaviour.gameData.m_xpParticlesLarge;
+								break;
+							default:
+								gameObject = null;
+								break;
 						}
 						if (gameObject == null)
 						{

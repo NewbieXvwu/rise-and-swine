@@ -4,7 +4,7 @@ public class LevelsUnlockDialog : MonoBehaviour, ITextObjectUpdatedReceiver
 {
 	public static GameObject Create()
 	{
-        Object original = Resources.Load("UI/PageLevelsLocked");
+		Object original = Resources.Load("UI/PageLevelsLocked");
 		GameObject gameObject = UnityEngine.Object.Instantiate(original) as GameObject;
 		gameObject.name = "RegistrationDialog";
 		GameObject gameObject2 = GameObject.FindGameObjectWithTag("HUDCamera");

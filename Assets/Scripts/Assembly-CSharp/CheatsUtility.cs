@@ -235,23 +235,23 @@ public class CheatsUtility : WPFMonoBehaviour
 	{
 		this.m_items.Clear();
 		// Progress & levels
-		CheatsUtility.Toggle(this.Add("progress", "Unlock all levels", "解锁全部关卡", "Every level of every episode can be played", "所有章节的所有关卡都可以直接进入"), () => CheatsUtility.LocalBool("UnlockAllLevels", false), delegate(bool on)
+		CheatsUtility.Toggle(this.Add("progress", "Unlock all levels", "解锁全部关卡", "Every level of every episode can be played", "所有章节的所有关卡都可以直接进入"), () => CheatsUtility.LocalBool("UnlockAllLevels", false), delegate (bool on)
 		{
 			CheatsUtility.SetLocalBool("UnlockAllLevels", on);
 		});
-		CheatsUtility.Toggle(this.Add("progress", "Unlock all free levels", "解锁全部免费关卡", null, null), () => CheatsUtility.LocalBool("UnlockAllFreeLevels", false), delegate(bool on)
+		CheatsUtility.Toggle(this.Add("progress", "Unlock all free levels", "解锁全部免费关卡", null, null), () => CheatsUtility.LocalBool("UnlockAllFreeLevels", false), delegate (bool on)
 		{
 			CheatsUtility.SetLocalBool("UnlockAllFreeLevels", on);
 		});
 		CheatsUtility.Item item = this.Add("progress", "Level stars", "关卡星数", "Marks episode levels as completed with that many stars", "把章节关卡标记为已完成，并给出对应星数");
-		CheatsUtility.Button(item, "1 star on all", "全部 1 星", delegate()
+		CheatsUtility.Button(item, "1 star on all", "全部 1 星", delegate ()
 		{
-			this.ForAllLevels(delegate(Episode episode, int i)
+			this.ForAllLevels(delegate (Episode episode, int i)
 			{
 				this.SetStarsCompletion(episode.LevelInfos[i], 1);
 			});
 		});
-		CheatsUtility.Button(item, "3 stars on all but one", "除一关外 3 星", delegate()
+		CheatsUtility.Button(item, "3 stars on all but one", "除一关外 3 星", delegate ()
 		{
 			foreach (Episode episode in WPFMonoBehaviour.gameData.m_episodeLevels)
 			{
@@ -265,56 +265,56 @@ public class CheatsUtility : WPFMonoBehaviour
 				}
 			}
 		});
-		CheatsUtility.Button(item, "3 stars on all", "全部 3 星", delegate()
+		CheatsUtility.Button(item, "3 stars on all", "全部 3 星", delegate ()
 		{
-			this.ForAllLevels(delegate(Episode episode, int i)
+			this.ForAllLevels(delegate (Episode episode, int i)
 			{
 				this.SetStarsCompletion(episode.LevelInfos[i], 3);
 			});
 		});
 		CheatsUtility.Item item2 = this.Add("progress", "Player level", "玩家等级", null, null);
 		item2.status = (() => GameProgress.GetInt("player_level", 1, GameProgress.Location.Local, null).ToString());
-		CheatsUtility.Button(item2, "Reset to 1", "重置为 1", delegate()
+		CheatsUtility.Button(item2, "Reset to 1", "重置为 1", delegate ()
 		{
 			CheatsUtility.SetPlayerLevel(1);
 		});
-		CheatsUtility.Button(item2, "Set to 5", "设为 5", delegate()
+		CheatsUtility.Button(item2, "Set to 5", "设为 5", delegate ()
 		{
 			CheatsUtility.SetPlayerLevel(5);
 		});
-		CheatsUtility.Toggle(this.Add("progress", "Basic mechanic", "基础机械师", "The mechanic stays available without buying it", "机械师（自动搭建）常驻可用，无需购买"), () => CheatsUtility.LocalBool("PermanentBlueprint", false), delegate(bool on)
+		CheatsUtility.Toggle(this.Add("progress", "Basic mechanic", "基础机械师", "The mechanic stays available without buying it", "机械师（自动搭建）常驻可用，无需购买"), () => CheatsUtility.LocalBool("PermanentBlueprint", false), delegate (bool on)
 		{
 			CheatsUtility.SetLocalBool("PermanentBlueprint", on);
 		});
 		// Items & currency
 		CheatsUtility.Item item3 = this.Add("items", "Snout coins", "猪鼻币", null, null);
 		item3.status = (() => GameProgress.SnoutCoinCount().ToString());
-		CheatsUtility.Button(item3, "+1000", "+1000", delegate()
+		CheatsUtility.Button(item3, "+1000", "+1000", delegate ()
 		{
 			GameProgress.AddSnoutCoins(1000);
 		});
 		CheatsUtility.Item item4 = this.Add("items", "Scrap", "废料", null, null);
 		item4.status = (() => GameProgress.ScrapCount().ToString());
-		CheatsUtility.Button(item4, "+100", "+100", delegate()
+		CheatsUtility.Button(item4, "+100", "+100", delegate ()
 		{
 			GameProgress.AddScrap(100);
 		});
 		CheatsUtility.Item item5 = this.Add("items", "Autobuilds", "自动搭建", null, null);
 		item5.status = (() => GameProgress.BluePrintCount().ToString());
-		CheatsUtility.Button(item5, "+10", "+10", delegate()
+		CheatsUtility.Button(item5, "+10", "+10", delegate ()
 		{
 			GameProgress.AddBluePrints(10);
 		});
 		CheatsUtility.Item item6 = this.Add("items", "Loot crates", "宝箱", "Adds one crate of that kind", "添加一个对应的宝箱");
-		CheatsUtility.Button(item6, "Wooden", "木箱", delegate()
+		CheatsUtility.Button(item6, "Wooden", "木箱", delegate ()
 		{
 			GameProgress.AddLootcrate(LootCrateType.Wood, 1);
 		});
-		CheatsUtility.Button(item6, "Metal", "铁箱", delegate()
+		CheatsUtility.Button(item6, "Metal", "铁箱", delegate ()
 		{
 			GameProgress.AddLootcrate(LootCrateType.Metal, 1);
 		});
-		CheatsUtility.Button(item6, "Golden", "金箱", delegate()
+		CheatsUtility.Button(item6, "Golden", "金箱", delegate ()
 		{
 			GameProgress.AddLootcrate(LootCrateType.Gold, 1);
 		});
@@ -326,14 +326,14 @@ public class CheatsUtility : WPFMonoBehaviour
 			GameProgress.TurboChargeCount(),
 			GameProgress.NightVisionCount()
 		}));
-		CheatsUtility.Button(item7, "+10 each", "各 +10", delegate()
+		CheatsUtility.Button(item7, "+10 each", "各 +10", delegate ()
 		{
 			GameProgress.AddSuperGlue(10);
 			GameProgress.AddSuperMagnet(10);
 			GameProgress.AddTurboCharge(10);
 			GameProgress.AddNightVision(10);
 		});
-		CheatsUtility.Button(this.Add("items", "Desserts", "甜点", "Adds a random handful of desserts", "随机添加若干甜点"), "Add some", "添加", delegate()
+		CheatsUtility.Button(this.Add("items", "Desserts", "甜点", "Adds a random handful of desserts", "随机添加若干甜点"), "Add some", "添加", delegate ()
 		{
 			int count = WPFMonoBehaviour.gameData.m_desserts.Count;
 			int num = UnityEngine.Random.Range(1, count);
@@ -344,30 +344,30 @@ public class CheatsUtility : WPFMonoBehaviour
 		});
 		CheatsUtility.Item item8 = this.Add("items", "Reward timer", "奖励计时", "Reward time / reset time of the daily reward", "每日奖励的领取间隔 / 重置间隔");
 		item8.visible = (() => Singleton<RewardSystem>.IsInstantiated());
-		item8.status = delegate()
+		item8.status = delegate ()
 		{
 			switch (Singleton<RewardSystem>.Instance.GetTimerMode())
 			{
-			case 0:
-				return "24h / 48h";
-			case 1:
-				return "15m / 30m";
-			case 2:
-				return "5m / 15m";
-			case 3:
-				return "1m / 1m 15s";
-			case 4:
-				return "5s / 10s";
-			default:
-				return "?";
+				case 0:
+					return "24h / 48h";
+				case 1:
+					return "15m / 30m";
+				case 2:
+					return "5m / 15m";
+				case 3:
+					return "1m / 1m 15s";
+				case 4:
+					return "5s / 10s";
+				default:
+					return "?";
 			}
 		};
-		CheatsUtility.Button(item8, "Next", "切换", delegate()
+		CheatsUtility.Button(item8, "Next", "切换", delegate ()
 		{
 			Singleton<RewardSystem>.Instance.ChangeTimerMode();
 		});
 		// Parts & customization
-		CheatsUtility.Button(this.Add("parts", "Unlock all custom parts", "解锁全部自定义零件", null, null), "Unlock", "解锁", delegate()
+		CheatsUtility.Button(this.Add("parts", "Unlock all custom parts", "解锁全部自定义零件", null, null), "Unlock", "解锁", delegate ()
 		{
 			this.UnlockParts(BasePart.PartTier.Common);
 			this.UnlockParts(BasePart.PartTier.Rare);
@@ -375,23 +375,23 @@ public class CheatsUtility : WPFMonoBehaviour
 			this.UnlockParts(BasePart.PartTier.Legendary);
 		});
 		CheatsUtility.Item item9 = this.Add("parts", "Unlock parts by tier", "按稀有度解锁零件", null, null);
-		CheatsUtility.Button(item9, "Common", "普通", delegate()
+		CheatsUtility.Button(item9, "Common", "普通", delegate ()
 		{
 			this.UnlockParts(BasePart.PartTier.Common);
 		});
-		CheatsUtility.Button(item9, "Rare", "稀有", delegate()
+		CheatsUtility.Button(item9, "Rare", "稀有", delegate ()
 		{
 			this.UnlockParts(BasePart.PartTier.Rare);
 		});
-		CheatsUtility.Button(item9, "Epic", "史诗", delegate()
+		CheatsUtility.Button(item9, "Epic", "史诗", delegate ()
 		{
 			this.UnlockParts(BasePart.PartTier.Epic);
 		});
-		CheatsUtility.Button(item9, "Legendary", "传说", delegate()
+		CheatsUtility.Button(item9, "Legendary", "传说", delegate ()
 		{
 			this.UnlockParts(BasePart.PartTier.Legendary);
 		});
-		CheatsUtility.Button(this.Add("parts", "Unlock all craftable items", "解锁全部可合成物品", null, null), "Unlock", "解锁", delegate()
+		CheatsUtility.Button(this.Add("parts", "Unlock all craftable items", "解锁全部可合成物品", null, null), "Unlock", "解锁", delegate ()
 		{
 			CustomizationManager.PartFlags flags = CustomizationManager.PartFlags.Locked | CustomizationManager.PartFlags.Craftable;
 			this.UnlockParts(BasePart.PartTier.Common, flags);
@@ -399,7 +399,7 @@ public class CheatsUtility : WPFMonoBehaviour
 			this.UnlockParts(BasePart.PartTier.Epic, flags);
 			this.UnlockParts(BasePart.PartTier.Legendary, flags);
 		});
-		CheatsUtility.Button(this.Add("parts", "All customizations but one", "除一件外的全部定制", "Leaves one per tier locked, to test unlocking the last one", "每个稀有度留一件不解锁，用来测试最后一件的解锁流程"), "Unlock", "解锁", delegate()
+		CheatsUtility.Button(this.Add("parts", "All customizations but one", "除一件外的全部定制", "Leaves one per tier locked, to test unlocking the last one", "每个稀有度留一件不解锁，用来测试最后一件的解锁流程"), "Unlock", "解锁", delegate ()
 		{
 			for (int j = 1; j < 4; j++)
 			{
@@ -411,7 +411,7 @@ public class CheatsUtility : WPFMonoBehaviour
 			}
 		});
 		// Sandbox
-		CheatsUtility.Button(this.Add("sandbox", "Unlock all sandboxes", "解锁全部沙盒", "Except Field of Dreams and Little Pig Adventure", "不含 Field of Dreams 和 Little Pig Adventure"), "Unlock", "解锁", delegate()
+		CheatsUtility.Button(this.Add("sandbox", "Unlock all sandboxes", "解锁全部沙盒", "Except Field of Dreams and Little Pig Adventure", "不含 Field of Dreams 和 Little Pig Adventure"), "Unlock", "解锁", delegate ()
 		{
 			GameProgress.UnlockButton("EpisodeButtonSandbox");
 			foreach (SandboxLevels.LevelData levelData in WPFMonoBehaviour.gameData.m_sandboxLevels.Levels)
@@ -423,15 +423,15 @@ public class CheatsUtility : WPFMonoBehaviour
 			}
 		});
 		CheatsUtility.Item item10 = this.Add("sandbox", "Special sandboxes", "特殊沙盒", null, null);
-		CheatsUtility.Button(item10, "Field of Dreams", "Field of Dreams", delegate()
+		CheatsUtility.Button(item10, "Field of Dreams", "Field of Dreams", delegate ()
 		{
 			GameProgress.SetSandboxUnlocked("S-F", true);
 		});
-		CheatsUtility.Button(item10, "Little Pig Adventure", "Little Pig Adventure", delegate()
+		CheatsUtility.Button(item10, "Little Pig Adventure", "Little Pig Adventure", delegate ()
 		{
 			GameProgress.SetSandboxUnlocked("S-M", true);
 		});
-		CheatsUtility.Button(this.Add("sandbox", "All star boxes", "全部星星箱", "Collects every star box in every sandbox", "收集所有沙盒里的全部星星箱"), "Collect", "收集", delegate()
+		CheatsUtility.Button(this.Add("sandbox", "All star boxes", "全部星星箱", "Collects every star box in every sandbox", "收集所有沙盒里的全部星星箱"), "Collect", "收集", delegate ()
 		{
 			foreach (SandboxLevels.LevelData levelData in WPFMonoBehaviour.gameData.m_sandboxLevels.Levels)
 			{
@@ -441,7 +441,7 @@ public class CheatsUtility : WPFMonoBehaviour
 				}
 			}
 		});
-		CheatsUtility.Button(this.Add("sandbox", "Unlimited sandbox parts", "无限沙盒零件", "Tops every part up to 99", "把每种零件补到 99 个"), "Fill", "补满", delegate()
+		CheatsUtility.Button(this.Add("sandbox", "Unlimited sandbox parts", "无限沙盒零件", "Tops every part up to 99", "把每种零件补到 99 个"), "Fill", "补满", delegate ()
 		{
 			foreach (object obj in Enum.GetValues(typeof(BasePart.PartType)))
 			{
@@ -457,7 +457,7 @@ public class CheatsUtility : WPFMonoBehaviour
 		{
 			CheatsUtility.T("Normal", "普通"),
 			CheatsUtility.T("Cake Race preview", "蛋糕赛预览")
-		}, () => Mathf.Clamp(UserSettings.GetInt("game_mode", 0), 0, 1), delegate(int i)
+		}, () => Mathf.Clamp(UserSettings.GetInt("game_mode", 0), 0, 1), delegate (int i)
 		{
 			if (i == 0)
 			{
@@ -468,7 +468,7 @@ public class CheatsUtility : WPFMonoBehaviour
 				UserSettings.SetInt("game_mode", i);
 			}
 		});
-		CheatsUtility.Button(this.Add("cakerace", "Race levels", "竞速关卡", "Unlocks and 3-stars every race level but the last", "解锁除最后一关外的全部竞速关卡并给 3 星"), "Unlock", "解锁", delegate()
+		CheatsUtility.Button(this.Add("cakerace", "Race levels", "竞速关卡", "Unlocks and 3-stars every race level but the last", "解锁除最后一关外的全部竞速关卡并给 3 星"), "Unlock", "解锁", delegate ()
 		{
 			List<RaceLevels.LevelData> levels = WPFMonoBehaviour.gameData.m_raceLevels.Levels;
 			for (int j = 0; j < levels.Count - 1; j++)
@@ -478,7 +478,7 @@ public class CheatsUtility : WPFMonoBehaviour
 				GameProgress.SetRaceLevelUnlocked(levels[j].m_identifier, true);
 			}
 		});
-		CheatsUtility.Button(this.Add("cakerace", "Skip the Cake Race tutorial", "跳过蛋糕赛教程", null, null), "Skip", "跳过", delegate()
+		CheatsUtility.Button(this.Add("cakerace", "Skip the Cake Race tutorial", "跳过蛋糕赛教程", null, null), "Skip", "跳过", delegate ()
 		{
 			if (GameProgress.GetInt("cake_race_total_wins", 0, GameProgress.Location.Local, null) < 7)
 			{
@@ -486,7 +486,7 @@ public class CheatsUtility : WPFMonoBehaviour
 			}
 		});
 		CheatsUtility.Item item11 = this.Add("cakerace", "Cup", "奖杯", "Advancing sets the cup used at the next Cake Race", "提升后，下一场蛋糕赛使用新的奖杯档位");
-		item11.status = delegate()
+		item11.status = delegate ()
 		{
 			string text = CakeRaceMenu.GetCurrentLeaderboardCup().ToString();
 			if (GameProgress.HasKey("cup_advance_cheat", GameProgress.Location.Local, null))
@@ -500,7 +500,7 @@ public class CheatsUtility : WPFMonoBehaviour
 			en = "Advance",
 			zh = "升到下一档",
 			visible = (() => !GameProgress.HasKey("cup_advance_cheat", GameProgress.Location.Local, null)),
-			action = delegate()
+			action = delegate ()
 			{
 				int value = (int)(1 + CakeRaceMenu.GetCurrentLeaderboardCup());
 				value = Mathf.Clamp(value, (int)PlayFabLeaderboard.LowestCup(), (int)PlayFabLeaderboard.HighestCup());
@@ -508,7 +508,7 @@ public class CheatsUtility : WPFMonoBehaviour
 				CheatsUtility.ResetKey("cup_rank_cheat");
 			}
 		});
-		CheatsUtility.Button(item11, "Reset", "重置", delegate()
+		CheatsUtility.Button(item11, "Reset", "重置", delegate ()
 		{
 			CheatsUtility.ResetKey("cup_advance_cheat");
 			CheatsUtility.ResetKey("cup_rank_cheat");
@@ -517,12 +517,12 @@ public class CheatsUtility : WPFMonoBehaviour
 		CheatsUtility.Item item12 = this.Add("cakerace", "Cup rank", "奖杯排名", "Pretends to finish the cup at this rank", "假定以这个排名结束本档奖杯");
 		item12.visible = (() => GameProgress.HasKey("cup_advance_cheat", GameProgress.Location.Local, null));
 		item12.status = (() => (!GameProgress.HasKey("cup_rank_cheat", GameProgress.Location.Local, null)) ? CheatsUtility.T("Off", "未启用") : GameProgress.GetInt("cup_rank_cheat", 0, GameProgress.Location.Local, null).ToString());
-		CheatsUtility.Button(item12, "Lower", "降低排名", delegate()
+		CheatsUtility.Button(item12, "Lower", "降低排名", delegate ()
 		{
 			GameProgress.SetInt("cup_rank_cheat", CheatsUtility.NextCupRank(GameProgress.GetInt("cup_rank_cheat", 0, GameProgress.Location.Local, null)), GameProgress.Location.Local);
 		});
 		CheatsUtility.Item item13 = this.Add("cakerace", "Test leaderboard", "测试排行榜", "Fills the leaderboard with fake entries", "用假数据填充排行榜");
-		item13.status = delegate()
+		item13.status = delegate ()
 		{
 			int @int = GameProgress.GetInt("cheat_leaderboard_test", -1, GameProgress.Location.Local, null);
 			return (@int >= 0) ? CheatsUtility.T(@int + " entries", @int + " 条") : CheatsUtility.T("Off", "未生成");
@@ -532,7 +532,7 @@ public class CheatsUtility : WPFMonoBehaviour
 			en = "Generate",
 			zh = "生成",
 			visible = (() => GameProgress.GetInt("cheat_leaderboard_test", -1, GameProgress.Location.Local, null) < 0),
-			action = delegate()
+			action = delegate ()
 			{
 				GameProgress.SetInt("cheat_leaderboard_test", 0, GameProgress.Location.Local);
 			}
@@ -542,7 +542,7 @@ public class CheatsUtility : WPFMonoBehaviour
 			en = "More",
 			zh = "增加",
 			visible = (() => GameProgress.GetInt("cheat_leaderboard_test", -1, GameProgress.Location.Local, null) >= 0),
-			action = delegate()
+			action = delegate ()
 			{
 				GameProgress.SetInt("cheat_leaderboard_test", CheatsUtility.NextLeaderboardAmount(GameProgress.GetInt("cheat_leaderboard_test", -1, GameProgress.Location.Local, null)), GameProgress.Location.Local);
 			}
@@ -552,7 +552,7 @@ public class CheatsUtility : WPFMonoBehaviour
 			en = "Clear",
 			zh = "清除",
 			visible = (() => GameProgress.GetInt("cheat_leaderboard_test", -1, GameProgress.Location.Local, null) >= 0),
-			action = delegate()
+			action = delegate ()
 			{
 				GameProgress.DeleteKey("cheat_leaderboard_test", GameProgress.Location.Local);
 				GameProgress.DeleteKey("cheat_leaderboard_test_local_rank", GameProgress.Location.Local);
@@ -561,28 +561,28 @@ public class CheatsUtility : WPFMonoBehaviour
 		CheatsUtility.Item item14 = this.Add("cakerace", "Your test leaderboard rank", "测试排行榜中的名次", null, null);
 		item14.visible = (() => GameProgress.GetInt("cheat_leaderboard_test", -1, GameProgress.Location.Local, null) >= 0);
 		item14.status = (() => (GameProgress.GetInt("cheat_leaderboard_test_local_rank", -1, GameProgress.Location.Local, null) + 1).ToString());
-		CheatsUtility.Button(item14, "Next", "切换", delegate()
+		CheatsUtility.Button(item14, "Next", "切换", delegate ()
 		{
 			GameProgress.SetInt("cheat_leaderboard_test_local_rank", CheatsUtility.NextLeaderboardRank(GameProgress.GetInt("cheat_leaderboard_test_local_rank", -1, GameProgress.Location.Local, null)), GameProgress.Location.Local);
 		});
 		// Tutorials & popups
-		CheatsUtility.Button(this.Add("intros", "Workshop tutorial", "工坊教程", null, null), "Show again", "重新显示", delegate()
+		CheatsUtility.Button(this.Add("intros", "Workshop tutorial", "工坊教程", null, null), "Show again", "重新显示", delegate ()
 		{
 			GameProgress.DeleteKey("Workshop_Tutorial", GameProgress.Location.Local);
 		});
-		CheatsUtility.Button(this.Add("intros", "Snout coin intro", "猪鼻币介绍", null, null), "Show again", "重新显示", delegate()
+		CheatsUtility.Button(this.Add("intros", "Snout coin intro", "猪鼻币介绍", null, null), "Show again", "重新显示", delegate ()
 		{
 			GameProgress.SetInt("show_count_snout_intro", 0, GameProgress.Location.Local);
 		});
-		CheatsUtility.Button(this.Add("intros", "Alien crafting machine intro", "外星合成机介绍", null, null), "Show again", "重新显示", delegate()
+		CheatsUtility.Button(this.Add("intros", "Alien crafting machine intro", "外星合成机介绍", null, null), "Show again", "重新显示", delegate ()
 		{
 			CheatsUtility.ResetKey("AlienCraftingMachineShown");
 		});
-		CheatsUtility.Button(this.Add("intros", "Crate Craze sale popup", "Crate Craze 促销弹窗", null, null), "Show again", "重新显示", delegate()
+		CheatsUtility.Button(this.Add("intros", "Crate Craze sale popup", "Crate Craze 促销弹窗", null, null), "Show again", "重新显示", delegate ()
 		{
 			CheatsUtility.SetLocalBool("CrateCrazeSale_shown", false);
 		});
-		CheatsUtility.Button(this.Add("intros", "Cake Race unlock", "蛋糕赛解锁动画", null, null), "Show again", "重新显示", delegate()
+		CheatsUtility.Button(this.Add("intros", "Cake Race unlock", "蛋糕赛解锁动画", null, null), "Show again", "重新显示", delegate ()
 		{
 			if (GameProgress.HasKey("CakeRaceUnlockShown", GameProgress.Location.Local, null))
 			{
@@ -594,22 +594,22 @@ public class CheatsUtility : WPFMonoBehaviour
 			}
 		});
 		// Performance & diagnostics
-		CheatsUtility.Choice(this.Add("diagnostics", "Target frame rate", "目标帧率", "Application.targetFrameRate", "Application.targetFrameRate"), new string[] { "25", "60" }, delegate()
+		CheatsUtility.Choice(this.Add("diagnostics", "Target frame rate", "目标帧率", "Application.targetFrameRate", "Application.targetFrameRate"), new string[] { "25", "60" }, delegate ()
 		{
 			int targetFrameRate = Application.targetFrameRate;
 			return (targetFrameRate == 25) ? 0 : ((targetFrameRate != 60) ? -1 : 1);
-		}, delegate(int i)
+		}, delegate (int i)
 		{
 			Application.targetFrameRate = ((i != 0) ? 60 : 25);
 		});
 		CheatsUtility.Item item15 = this.Add("diagnostics", "Garbage collection", "垃圾回收", "Forces a full collection", "强制执行一次完整回收");
 		item15.status = (() => string.Format("{0:0.0} MB", (double)GC.GetTotalMemory(false) / 1048576.0));
-		CheatsUtility.Button(item15, "Collect", "回收", delegate()
+		CheatsUtility.Button(item15, "Collect", "回收", delegate ()
 		{
 			GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced);
 		});
 		// Reset & destructive
-		CheatsUtility.Danger(this.Add("danger", "Reset progress", "重置进度", "Deletes all game progress and user settings", "删除全部游戏进度和用户设置"), "Reset", "重置", delegate()
+		CheatsUtility.Danger(this.Add("danger", "Reset progress", "重置进度", "Deletes all game progress and user settings", "删除全部游戏进度和用户设置"), "Reset", "重置", delegate ()
 		{
 			GameProgress.DeleteAll();
 			GameProgress.InitializeGameProgressData();
@@ -621,31 +621,31 @@ public class CheatsUtility : WPFMonoBehaviour
 				Singleton<DailyChallenge>.Instance.ForceNewChallenge();
 			}
 		});
-		CheatsUtility.Danger(this.Add("danger", "Clear PlayerPrefs", "清空 PlayerPrefs", "Deletes everything stored in PlayerPrefs, including settings", "删除 PlayerPrefs 里的全部内容，包括设置"), "Clear", "清空", delegate()
+		CheatsUtility.Danger(this.Add("danger", "Clear PlayerPrefs", "清空 PlayerPrefs", "Deletes everything stored in PlayerPrefs, including settings", "删除 PlayerPrefs 里的全部内容，包括设置"), "Clear", "清空", delegate ()
 		{
 			PlayerPrefs.DeleteAll();
 		});
-		CheatsUtility.Danger(this.Add("danger", "Throw an exception", "抛出异常", "Throws a NullReferenceException, to test error reporting", "抛出 NullReferenceException，用来测试错误上报"), "Throw", "抛出", delegate()
+		CheatsUtility.Danger(this.Add("danger", "Throw an exception", "抛出异常", "Throws a NullReferenceException, to test error reporting", "抛出 NullReferenceException，用来测试错误上报"), "Throw", "抛出", delegate ()
 		{
 			string text = null;
 			text.ToString();
 		});
 		// Legacy (mobile-era services)
-		CheatsUtility.Button(this.Add("legacy", "Pretend to be installed as 1.8.0", "模拟 1.8.0 安装版本", "Takes effect after restarting the game", "重启游戏后生效"), "Apply", "应用", delegate()
+		CheatsUtility.Button(this.Add("legacy", "Pretend to be installed as 1.8.0", "模拟 1.8.0 安装版本", "Takes effect after restarting the game", "重启游戏后生效"), "Apply", "应用", delegate ()
 		{
 			GameProgress.SetString("InstallVersion", "1.8.0", GameProgress.Location.Local);
 			GameProgress.DeleteKey("LastKnownVersion", GameProgress.Location.Local);
 		});
 		CheatsUtility.Item item16 = this.Add("legacy", "App update prompt", "应用更新提示", "Takes effect after restarting the game", "重启游戏后生效");
-		CheatsUtility.Button(item16, "Forced", "强制更新", delegate()
+		CheatsUtility.Button(item16, "Forced", "强制更新", delegate ()
 		{
 			GameProgress.SetInt(CheatsUtility.versionStatusCheat, 3, GameProgress.Location.Local);
 		});
-		CheatsUtility.Button(item16, "Optional", "可选更新", delegate()
+		CheatsUtility.Button(item16, "Optional", "可选更新", delegate ()
 		{
 			GameProgress.SetInt(CheatsUtility.versionStatusCheat, 1, GameProgress.Location.Local);
 		});
-		CheatsUtility.Toggle(this.Add("legacy", "Fast notification schedule", "通知加速", "Schedules local notifications much sooner than in real time", "本地通知按加速后的时间表发出"), () => CheatsUtility.LocalBool("fast_notifications", false), delegate(bool on)
+		CheatsUtility.Toggle(this.Add("legacy", "Fast notification schedule", "通知加速", "Schedules local notifications much sooner than in real time", "本地通知按加速后的时间表发出"), () => CheatsUtility.LocalBool("fast_notifications", false), delegate (bool on)
 		{
 			CheatsUtility.SetLocalBool("fast_notifications", on);
 		});
@@ -679,22 +679,22 @@ public class CheatsUtility : WPFMonoBehaviour
 	{
 		switch (rank)
 		{
-		case 3:
-			return 5;
-		case 5:
-			return 10;
-		case 10:
-			return 50;
-		case 50:
-			return 100;
-		case 100:
-			return 250;
-		case 250:
-			return 500;
-		case 1:
-		case 2:
-		case 500:
-			return rank + 1;
+			case 3:
+				return 5;
+			case 5:
+				return 10;
+			case 10:
+				return 50;
+			case 50:
+				return 100;
+			case 100:
+				return 250;
+			case 250:
+				return 500;
+			case 1:
+			case 2:
+			case 500:
+				return rank + 1;
 		}
 		return 1;
 	}
@@ -711,26 +711,26 @@ public class CheatsUtility : WPFMonoBehaviour
 		}
 		switch (amount)
 		{
-		case 5:
-			return 8;
-		case 8:
-			return 10;
-		case 10:
-			return 25;
-		case 25:
-			return 50;
-		case 50:
-			return 75;
-		case 75:
-			return 100;
-		case 100:
-			return 175;
-		case 175:
-			return 250;
-		case 250:
-			return 425;
-		case 425:
-			return 500;
+			case 5:
+				return 8;
+			case 8:
+				return 10;
+			case 10:
+				return 25;
+			case 25:
+				return 50;
+			case 50:
+				return 75;
+			case 75:
+				return 100;
+			case 100:
+				return 175;
+			case 175:
+				return 250;
+			case 250:
+				return 425;
+			case 425:
+				return 500;
 		}
 		return 0;
 	}
@@ -739,37 +739,37 @@ public class CheatsUtility : WPFMonoBehaviour
 	{
 		switch (rank + 1)
 		{
-		case 0:
-			return 0;
-		case 1:
-			return 1;
-		case 2:
-			return 2;
-		case 3:
-			return 3;
-		case 4:
-			return 4;
-		case 5:
-			return 9;
-		case 10:
-			return 24;
+			case 0:
+				return 0;
+			case 1:
+				return 1;
+			case 2:
+				return 2;
+			case 3:
+				return 3;
+			case 4:
+				return 4;
+			case 5:
+				return 9;
+			case 10:
+				return 24;
 		}
 		switch (rank)
 		{
-		case 24:
-			return 49;
-		case 49:
-			return 149;
-		case 149:
-			return 499;
-		case 499:
-			return 999;
-		case 999:
-			return 9999;
-		case 9999:
-			return 99999;
-		case 99999:
-			return -1;
+			case 24:
+				return 49;
+			case 49:
+				return 149;
+			case 149:
+				return 499;
+			case 499:
+				return 999;
+			case 999:
+				return 9999;
+			case 9999:
+				return 99999;
+			case 99999:
+				return -1;
 		}
 		return rank;
 	}
@@ -933,7 +933,7 @@ public class CheatsUtility : WPFMonoBehaviour
 		hint.style.unityTextAlign = TextAnchor.MiddleLeft;
 		visualElement3.Add(hint);
 		RuntimeUi.TrackTextInput(this.m_search);
-		this.m_search.RegisterValueChangedCallback(delegate(ChangeEvent<string> e)
+		this.m_search.RegisterValueChangedCallback(delegate (ChangeEvent<string> e)
 		{
 			RuntimeUi.SetVisible(hint, string.IsNullOrEmpty(e.newValue));
 			this.m_query = ((e.newValue == null) ? string.Empty : e.newValue.Trim());
@@ -1002,11 +1002,11 @@ public class CheatsUtility : WPFMonoBehaviour
 			Label hint = RuntimeUi.Text(string.Empty, 13f, CheatsUtility.Muted);
 			section.header.Add(hint);
 			section.header.pickingMode = PickingMode.Position;
-			Action sync = delegate()
+			Action sync = delegate ()
 			{
 				hint.text = ((!this.m_legacyOpen) ? CheatsUtility.T("Show", "展开") : CheatsUtility.T("Hide", "收起"));
 			};
-			section.header.AddManipulator(new Clickable(delegate()
+			section.header.AddManipulator(new Clickable(delegate ()
 			{
 				this.m_legacyOpen = !this.m_legacyOpen;
 				sync();
@@ -1014,14 +1014,14 @@ public class CheatsUtility : WPFMonoBehaviour
 			}));
 			sync();
 		}
-		section.navItem = RuntimeUi.Tappable(delegate()
+		section.navItem = RuntimeUi.Tappable(delegate ()
 		{
 			if (collapsible && !this.m_legacyOpen)
 			{
 				this.m_legacyOpen = true;
 				this.Refresh();
 			}
-			this.m_list.schedule.Execute((Action)delegate()
+			this.m_list.schedule.Execute((Action)delegate ()
 			{
 				RuntimeUi.ScrollTo(this.m_list, this.m_list.scrollOffset.y + section.header.worldBound.y - this.m_list.contentViewport.worldBound.y);
 			});
@@ -1095,7 +1095,7 @@ public class CheatsUtility : WPFMonoBehaviour
 		if (control.isOn != null)
 		{
 			UiControls.Switch toggle = null;
-			toggle = new UiControls.Switch(theme, control.isOn(), delegate(bool on)
+			toggle = new UiControls.Switch(theme, control.isOn(), delegate (bool on)
 			{
 				this.Run(label + ": " + CheatsUtility.OnOff(on), delegate
 				{
@@ -1103,7 +1103,7 @@ public class CheatsUtility : WPFMonoBehaviour
 				});
 			});
 			toggle.style.marginLeft = 6f;
-			item.refreshers.Add(delegate()
+			item.refreshers.Add(delegate ()
 			{
 				toggle.Set(control.isOn());
 			});
@@ -1112,7 +1112,7 @@ public class CheatsUtility : WPFMonoBehaviour
 		if (control.choices != null)
 		{
 			UiControls.Segmented segmented = null;
-			segmented = new UiControls.Segmented(theme, control.choices, control.selected(), delegate(int i)
+			segmented = new UiControls.Segmented(theme, control.choices, control.selected(), delegate (int i)
 			{
 				this.Run(label + ": " + control.choices[i], delegate
 				{
@@ -1120,7 +1120,7 @@ public class CheatsUtility : WPFMonoBehaviour
 				});
 			});
 			segmented.style.marginLeft = 6f;
-			item.refreshers.Add(delegate()
+			item.refreshers.Add(delegate ()
 			{
 				segmented.Set(control.selected());
 			});
@@ -1129,7 +1129,7 @@ public class CheatsUtility : WPFMonoBehaviour
 		string text = CheatsUtility.T(control.en, control.zh);
 		VisualElement button = null;
 		bool armed = false;
-		button = this.FlatButton(theme, text, (!control.danger) ? CheatsUtility.ButtonFace : CheatsUtility.DangerFace, delegate()
+		button = this.FlatButton(theme, text, (!control.danger) ? CheatsUtility.ButtonFace : CheatsUtility.DangerFace, delegate ()
 		{
 			if (control.danger && !armed)
 			{
@@ -1137,7 +1137,7 @@ public class CheatsUtility : WPFMonoBehaviour
 				armed = true;
 				UiControls.SetPillText(button, CheatsUtility.T("Tap again to confirm", "再点一次确认"));
 				button.style.backgroundColor = CheatsUtility.Red;
-				button.schedule.Execute((Action)delegate()
+				button.schedule.Execute((Action)delegate ()
 				{
 					armed = false;
 					UiControls.SetPillText(button, text);
@@ -1159,7 +1159,7 @@ public class CheatsUtility : WPFMonoBehaviour
 		}
 		if (control.visible != null)
 		{
-			item.refreshers.Add(delegate()
+			item.refreshers.Add(delegate ()
 			{
 				RuntimeUi.SetVisible(button, control.visible());
 			});
@@ -1191,7 +1191,7 @@ public class CheatsUtility : WPFMonoBehaviour
 		RuntimeUi.SetVisible(this.m_toast, true);
 		this.m_toastSerial++;
 		int serial = this.m_toastSerial;
-		this.m_toast.schedule.Execute((Action)delegate()
+		this.m_toast.schedule.Execute((Action)delegate ()
 		{
 			if (serial == this.m_toastSerial)
 			{

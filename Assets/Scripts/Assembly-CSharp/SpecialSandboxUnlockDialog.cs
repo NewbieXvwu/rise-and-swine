@@ -92,7 +92,7 @@ public class SpecialSandboxUnlockDialog : TextDialog
 		if (Singleton<RuntimeSpriteDatabase>.Instance != null)
 		{
 			RuntimeSpriteDatabase instance = Singleton<RuntimeSpriteDatabase>.Instance;
-            UnlockType unlockType = this.unlockType;
+			UnlockType unlockType = this.unlockType;
 			if (unlockType != SpecialSandboxUnlockDialog.UnlockType.Skull)
 			{
 				if (unlockType == SpecialSandboxUnlockDialog.UnlockType.Statue)
@@ -111,7 +111,7 @@ public class SpecialSandboxUnlockDialog : TextDialog
 	{
 		string arg = string.Empty;
 		string text = string.Format("[snout] {0}", this.cost);
-        UnlockType unlockType = this.unlockType;
+		UnlockType unlockType = this.unlockType;
 		if (unlockType != SpecialSandboxUnlockDialog.UnlockType.Skull)
 		{
 			if (unlockType == SpecialSandboxUnlockDialog.UnlockType.Statue)

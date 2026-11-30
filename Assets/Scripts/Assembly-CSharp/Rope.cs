@@ -111,7 +111,7 @@ public class Rope : BasePart
 		this.m_lineRenderer2 = new GameObject
 		{
 			name = "LineRenderer2",
-			transform = 
+			transform =
 			{
 				parent = base.transform
 			}

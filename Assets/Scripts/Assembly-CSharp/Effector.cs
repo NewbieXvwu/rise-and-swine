@@ -15,22 +15,22 @@ public class Effector : WPFMonoBehaviour
 			{
 				switch (this.m_type)
 				{
-				case Effector.Type.Wind:
-					if (this.m_hasLinearFadeout)
-					{
-						gameObject.GetComponent<Rigidbody>().AddForce((Vector3.right * Mathf.Cos(this.m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(this.m_angle * 0.0174532924f)) * this.m_strenght / Mathf.Clamp((gameObject.transform.position - base.transform.position).magnitude, 1f, 100f), ForceMode.Force);
-					}
-					else
-					{
-						gameObject.GetComponent<Rigidbody>().AddForce((Vector3.right * Mathf.Cos(this.m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(this.m_angle * 0.0174532924f)) * this.m_strenght, ForceMode.Force);
-					}
-					break;
-				case Effector.Type.Magnet:
-					gameObject.GetComponent<Rigidbody>().AddForce((base.transform.position + this.m_effectorCenterPoint - gameObject.transform.position).normalized * this.m_strenght, ForceMode.Acceleration);
-					break;
-				case Effector.Type.Formula:
-					this.ApplyFormulaEffector(this.m_formulaType, gameObject.GetComponent<Rigidbody>());
-					break;
+					case Effector.Type.Wind:
+						if (this.m_hasLinearFadeout)
+						{
+							gameObject.GetComponent<Rigidbody>().AddForce((Vector3.right * Mathf.Cos(this.m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(this.m_angle * 0.0174532924f)) * this.m_strenght / Mathf.Clamp((gameObject.transform.position - base.transform.position).magnitude, 1f, 100f), ForceMode.Force);
+						}
+						else
+						{
+							gameObject.GetComponent<Rigidbody>().AddForce((Vector3.right * Mathf.Cos(this.m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(this.m_angle * 0.0174532924f)) * this.m_strenght, ForceMode.Force);
+						}
+						break;
+					case Effector.Type.Magnet:
+						gameObject.GetComponent<Rigidbody>().AddForce((base.transform.position + this.m_effectorCenterPoint - gameObject.transform.position).normalized * this.m_strenght, ForceMode.Acceleration);
+						break;
+					case Effector.Type.Formula:
+						this.ApplyFormulaEffector(this.m_formulaType, gameObject.GetComponent<Rigidbody>());
+						break;
 				}
 			}
 		}
@@ -65,7 +65,7 @@ public class Effector : WPFMonoBehaviour
 	{
 		if (c.rigidbody)
 		{
-            Type type = this.m_type;
+			Type type = this.m_type;
 			if (type == Effector.Type.Bumper)
 			{
 				for (int i = 0; i < c.contactCount; i++)
@@ -84,18 +84,18 @@ public class Effector : WPFMonoBehaviour
 	{
 		switch (type)
 		{
-		case Effector.FormulaType.Sin:
-			rb.AddForce((Vector3.right * Mathf.Cos(this.m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(this.m_angle * 0.0174532924f)) * this.m_strenght * Mathf.Sin(Time.time), ForceMode.Force);
-			break;
-		case Effector.FormulaType.Cos:
-			rb.AddForce((Vector3.right * Mathf.Cos(this.m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(this.m_angle * 0.0174532924f)) * this.m_strenght * Mathf.Cos(Time.time), ForceMode.Force);
-			break;
-		case Effector.FormulaType.AbsSin:
-			rb.AddForce((Vector3.right * Mathf.Cos(this.m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(this.m_angle * 0.0174532924f)) * this.m_strenght * Mathf.Abs(Mathf.Cos(Time.time)), ForceMode.Force);
-			break;
-		case Effector.FormulaType.AbsCos:
-			rb.AddForce((Vector3.right * Mathf.Cos(this.m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(this.m_angle * 0.0174532924f)) * this.m_strenght * Mathf.Abs(Mathf.Cos(Time.time)), ForceMode.Force);
-			break;
+			case Effector.FormulaType.Sin:
+				rb.AddForce((Vector3.right * Mathf.Cos(this.m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(this.m_angle * 0.0174532924f)) * this.m_strenght * Mathf.Sin(Time.time), ForceMode.Force);
+				break;
+			case Effector.FormulaType.Cos:
+				rb.AddForce((Vector3.right * Mathf.Cos(this.m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(this.m_angle * 0.0174532924f)) * this.m_strenght * Mathf.Cos(Time.time), ForceMode.Force);
+				break;
+			case Effector.FormulaType.AbsSin:
+				rb.AddForce((Vector3.right * Mathf.Cos(this.m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(this.m_angle * 0.0174532924f)) * this.m_strenght * Mathf.Abs(Mathf.Cos(Time.time)), ForceMode.Force);
+				break;
+			case Effector.FormulaType.AbsCos:
+				rb.AddForce((Vector3.right * Mathf.Cos(this.m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(this.m_angle * 0.0174532924f)) * this.m_strenght * Mathf.Abs(Mathf.Cos(Time.time)), ForceMode.Force);
+				break;
 		}
 	}
 

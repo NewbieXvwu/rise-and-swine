@@ -72,7 +72,7 @@ public class ParallaxManager : MonoBehaviour
 			this.SetHorizontalPosition(this.m_backgroundLayerFixedFollowCamera, 1f);
 			for (int i = 0; i < this.m_miscellanousLayer.Count; i++)
 			{
-                ParallaxCustomLayer parallaxCustomLayer = this.m_miscellanousLayer[i];
+				ParallaxCustomLayer parallaxCustomLayer = this.m_miscellanousLayer[i];
 				Vector3 position = parallaxCustomLayer.layer.transform.position;
 				position.x = parallaxCustomLayer.layer.GetComponent<BaseTransform>().position.x + this.m_offset.x * parallaxCustomLayer.speedX;
 				parallaxCustomLayer.layer.transform.position = position;

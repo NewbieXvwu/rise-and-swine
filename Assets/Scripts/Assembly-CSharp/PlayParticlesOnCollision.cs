@@ -31,24 +31,24 @@ public class PlayParticlesOnCollision : WPFMonoBehaviour
 					{
 						switch (enumerator.Current)
 						{
-						case PlayParticlesOnCollision.Action.PlayByEffectManager:
-							WPFMonoBehaviour.effectManager.CreateParticles(this.m_ParticlesPrefab, point, false);
-							break;
-						case PlayParticlesOnCollision.Action.ShowEffectByEffectManager:
-							WPFMonoBehaviour.effectManager.ShowBreakEffect(this.m_ParticlesPrefab, point, Quaternion.identity);
-							break;
-						case PlayParticlesOnCollision.Action.PlayParticleSystem:
-							this.m_ParticlesPrefab.GetComponent<ParticleSystem>().Play();
-							break;
-						case PlayParticlesOnCollision.Action.Instantinate:
-							UnityEngine.Object.Instantiate<GameObject>(this.m_ParticlesPrefab, point, Quaternion.identity);
-							break;
-						case PlayParticlesOnCollision.Action.SpawnAudioOneShotEffect:
-							if (this.m_AudioOneShotEffect)
-							{
-								Singleton<AudioManager>.Instance.SpawnOneShotEffect(this.m_AudioOneShotEffect, point);
-							}
-							break;
+							case PlayParticlesOnCollision.Action.PlayByEffectManager:
+								WPFMonoBehaviour.effectManager.CreateParticles(this.m_ParticlesPrefab, point, false);
+								break;
+							case PlayParticlesOnCollision.Action.ShowEffectByEffectManager:
+								WPFMonoBehaviour.effectManager.ShowBreakEffect(this.m_ParticlesPrefab, point, Quaternion.identity);
+								break;
+							case PlayParticlesOnCollision.Action.PlayParticleSystem:
+								this.m_ParticlesPrefab.GetComponent<ParticleSystem>().Play();
+								break;
+							case PlayParticlesOnCollision.Action.Instantinate:
+								UnityEngine.Object.Instantiate<GameObject>(this.m_ParticlesPrefab, point, Quaternion.identity);
+								break;
+							case PlayParticlesOnCollision.Action.SpawnAudioOneShotEffect:
+								if (this.m_AudioOneShotEffect)
+								{
+									Singleton<AudioManager>.Instance.SpawnOneShotEffect(this.m_AudioOneShotEffect, point);
+								}
+								break;
 						}
 					}
 				}

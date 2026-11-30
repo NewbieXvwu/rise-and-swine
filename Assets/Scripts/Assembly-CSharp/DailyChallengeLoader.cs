@@ -113,59 +113,59 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 		this.state = state;
 		switch (state)
 		{
-		case DailyChallengeLoader.State.None:
-			break;
-		case DailyChallengeLoader.State.Loading:
-			this.hasImage = false;
-			this.disabled.SetActive(false);
-			this.errorImage.SetActive(false);
-			this.dailyImage.SetActive(false);
-			this.collected.SetActive(false);
-			this.loadingImage.SetActive(true);
-			if (this.crateIcon != null)
-			{
-				this.crateIcon.SetActive(false);
-			}
-			if (this.OnImageLoading != null)
-			{
-				this.OnImageLoading();
-			}
-			goto IL_242;
-		case DailyChallengeLoader.State.Error:
-			this.dailyImage.SetActive(false);
-			this.loadingImage.SetActive(false);
-			this.collected.SetActive(false);
-			this.disabled.SetActive(true);
-			this.hasImage = false;
-			if (this.crateIcon != null)
-			{
-				this.crateIcon.SetActive(false);
-			}
-			goto IL_242;
-		case DailyChallengeLoader.State.Ready:
-			this.adButton.SetActive(true);
-			this.errorImage.SetActive(false);
-			this.loadingImage.SetActive(false);
-			this.disabled.SetActive(false);
-			this.dailyImage.SetActive(true);
-			this.collected.SetActive(flag);
-			DailyChallengeLoader.dailyMaterials[this.challengeIndex].SetFloat("_Grayness", (!flag) ? 0f : 1f);
-			this.UpdateLootCrateImage(flag);
-			this.hasImage = true;
-			if (this.OnImageReady != null)
-			{
-				this.OnImageReady();
-			}
-			this.OnImageReady = null;
-			goto IL_242;
-		case DailyChallengeLoader.State.TimeOut:
-			if (base.gameObject.activeInHierarchy)
-			{
-				base.StartCoroutine(this.Retry());
-			}
-			break;
-		default:
-			goto IL_242;
+			case DailyChallengeLoader.State.None:
+				break;
+			case DailyChallengeLoader.State.Loading:
+				this.hasImage = false;
+				this.disabled.SetActive(false);
+				this.errorImage.SetActive(false);
+				this.dailyImage.SetActive(false);
+				this.collected.SetActive(false);
+				this.loadingImage.SetActive(true);
+				if (this.crateIcon != null)
+				{
+					this.crateIcon.SetActive(false);
+				}
+				if (this.OnImageLoading != null)
+				{
+					this.OnImageLoading();
+				}
+				goto IL_242;
+			case DailyChallengeLoader.State.Error:
+				this.dailyImage.SetActive(false);
+				this.loadingImage.SetActive(false);
+				this.collected.SetActive(false);
+				this.disabled.SetActive(true);
+				this.hasImage = false;
+				if (this.crateIcon != null)
+				{
+					this.crateIcon.SetActive(false);
+				}
+				goto IL_242;
+			case DailyChallengeLoader.State.Ready:
+				this.adButton.SetActive(true);
+				this.errorImage.SetActive(false);
+				this.loadingImage.SetActive(false);
+				this.disabled.SetActive(false);
+				this.dailyImage.SetActive(true);
+				this.collected.SetActive(flag);
+				DailyChallengeLoader.dailyMaterials[this.challengeIndex].SetFloat("_Grayness", (!flag) ? 0f : 1f);
+				this.UpdateLootCrateImage(flag);
+				this.hasImage = true;
+				if (this.OnImageReady != null)
+				{
+					this.OnImageReady();
+				}
+				this.OnImageReady = null;
+				goto IL_242;
+			case DailyChallengeLoader.State.TimeOut:
+				if (base.gameObject.activeInHierarchy)
+				{
+					base.StartCoroutine(this.Retry());
+				}
+				break;
+			default:
+				goto IL_242;
 		}
 		this.dailyImage.SetActive(false);
 		this.loadingImage.SetActive(false);
@@ -176,7 +176,7 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 		{
 			this.crateIcon.SetActive(false);
 		}
-		IL_242:
+	IL_242:
 		this.loading = (state == DailyChallengeLoader.State.Loading);
 	}
 
