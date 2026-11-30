@@ -46,8 +46,8 @@ using UnityEngine.UIElements;
 // - particle systems are restarted with a fixed seed when a target is ready;
 // - the run uses its own save data (the capture build has its own bundle
 //   identifier, see CaptureBuild) and -rs-capture-fresh wipes it first.
-// The game's own code is not changed for any of this. Sound is muted and
-// VSync is off while capturing; neither shows in the images.
+// The game's own code is not changed for any of this. Sound is muted, VSync
+// is off and the development console is kept closed while capturing.
 //
 // capture.json lists every shot the run was asked for ("expected") and every
 // shot that could not be taken with the stage it stopped at ("failed"), so
@@ -96,6 +96,9 @@ public class ScreenshotCapture : MonoBehaviour
 	private void Update()
 	{
 		AudioListener.volume = 0f;
+		// A development build opens its console over the frame whenever game
+		// code logs an error, at a different moment in every run.
+		Debug.developerConsoleVisible = false;
 		if (Time.frameCount % 500 == 0)
 		{
 			this.Log("frame " + Time.frameCount + " in " + SceneManager.GetActiveScene().name + ", " + UnityEngine.Screen.width + "x" + UnityEngine.Screen.height);
