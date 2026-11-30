@@ -167,6 +167,41 @@ internal static class SelfTest
 				"send-messages string \"X\" is new",
 				"send-messages \"X\" has no receiver method anywhere");
 
+			var prefsProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestPrefsProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"use a PlayerPrefs key the save migration does not list",
+				() => File.WriteAllText(prefsProbe, "using UnityEngine;\npublic class SelfTestPrefsProbe : MonoBehaviour\n{\n\tprivate const string Key = \"selftest_key\";\n\n\tprivate void Probe()\n\t{\n\t\tPlayerPrefs.SetString(Key, \"x\");\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(prefsProbe),
+				"playerprefs string \"selftest_key\" is new",
+				"PlayerPrefs key \"selftest_key\" is not in SaveLocationStartup.MigratedStringKeys");
+
+			Check(
+				fixture,
+				failures,
+				"use a PlayerPrefs key that is not a constant",
+				() => File.WriteAllText(prefsProbe, "using UnityEngine;\npublic class SelfTestPrefsProbe : MonoBehaviour\n{\n\tprivate void Probe(int level)\n\t{\n\t\tPlayerPrefs.GetString(\"level_\" + level, string.Empty);\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(prefsProbe),
+				"PlayerPrefs.GetString key `\"level_\" + level` is not a string literal or const string");
+
+			Check(
+				fixture,
+				failures,
+				"store a number in PlayerPrefs",
+				() => File.WriteAllText(prefsProbe, "using UnityEngine;\npublic class SelfTestPrefsProbe : MonoBehaviour\n{\n\tprivate void Probe()\n\t{\n\t\tUnityEngine.PlayerPrefs.SetInt(HatchManager.InstallIdKey, 1);\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(prefsProbe),
+				"PlayerPrefs.SetInt(\"hatch_install_id\") stores a number");
+
+			var startup = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/Desktop/SaveLocationStartup.cs");
+			Check(
+				fixture,
+				failures,
+				"drop a key from the save migration list",
+				() => Replace(startup, "\t\tHatchManager.InstallIdKey,\n", string.Empty),
+				Restorer(startup),
+				"PlayerPrefs key \"hatch_install_id\" is not in SaveLocationStartup.MigratedStringKeys");
+
 			var renderingProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestRenderingProbe.cs");
 			Check(
 				fixture,
