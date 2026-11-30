@@ -370,7 +370,6 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		{
 			Singleton<CakeRaceKingsFavorite>.Instance.ClearCurrentFavorite();
 			CakeRaceMode.ClearPersonalBestData();
-			GameProgress.SetInt("cake_race_pb_week", CakeRaceMenu.LocalCakeRaceWeek(), GameProgress.Location.Local);
 			int cupIndexFromPlayerLevel = CakeRaceMenu.GetCupIndexFromPlayerLevel();
 			if (currentCup != cupIndexFromPlayerLevel)
 			{
@@ -379,6 +378,9 @@ public class CakeRaceMenu : WPFMonoBehaviour
 				GameProgress.SetBool(CakeRaceMenu.GAMEPROGRESS_SHOW_CUP_ANIMATION, true, GameProgress.Location.Local);
 			}
 		}
+		// The records now belong to this local week even when the server week did
+		// not change, so the offline path does not clear them on the same week.
+		GameProgress.SetInt("cake_race_pb_week", CakeRaceMenu.LocalCakeRaceWeek(), GameProgress.Location.Local);
 		this.SettleCompletedSeason(rewardCup);
 		UnityEngine.Debug.LogWarning("[CakeRaceMenu] current cup is " + ((PlayFabLeaderboard.Leaderboard)currentCup).ToString());
 		this.ShowNotice(OnlineNotice.LocaleKey);
