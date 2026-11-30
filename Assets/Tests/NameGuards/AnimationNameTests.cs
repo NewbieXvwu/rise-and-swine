@@ -13,8 +13,29 @@ using UnityEngine;
 // that play it (an Animation or an Animator), as Unity resolves it there.
 public class AnimationNameTests
 {
+	// Every animation event in the project, as clip: function. A clip that
+	// loses or renames an event, or gains one, fails until this list is
+	// updated, so a receiver cannot be orphaned without review. The receivers
+	// carry a comment pointing here.
+	private static readonly string[] ExpectedEvents =
+	{
+		"CrossPromotionOverlayFadeOut: DismissDialog",
+		"StarLevelMapTransition: LoadLevel",
+	};
+
 	// The parameter types Unity can pass to an animation event receiver.
 	private static readonly Type[] EventParameterTypes = { typeof(float), typeof(int), typeof(string), typeof(AnimationEvent) };
+
+	[Test]
+	public void AnimationEventsMatchTheList()
+	{
+		List<string> events = NameGuardAssets.Paths(".anim")
+			.Select(AssetDatabase.LoadAssetAtPath<AnimationClip>)
+			.SelectMany(clip => AnimationUtility.GetAnimationEvents(clip).Select(animationEvent => clip.name + ": " + animationEvent.functionName))
+			.OrderBy(name => name, StringComparer.Ordinal)
+			.ToList();
+		CollectionAssert.AreEqual(AnimationNameTests.ExpectedEvents, events);
+	}
 
 	[Test]
 	public void AnimationEventsHaveReceivers()
@@ -24,20 +45,23 @@ public class AnimationNameTests
 			.ToList();
 		Assert.IsNotEmpty(clipPaths, "No clip has an animation event; the test would check nothing.");
 		List<string> problems = new List<string>();
-		int checkedEvents = 0;
+		HashSet<string> played = new HashSet<string>();
 		NameGuardAssets.ForEachRootUsing(clipPaths, (assetPath, root) =>
 		{
 			foreach (GameObject animated in AnimationNameTests.AnimatedObjects(root))
 			{
 				foreach (AnimationClip clip in AnimationNameTests.ClipsPlayedBy(animated))
 				{
-					checkedEvents += AnimationUtility.GetAnimationEvents(clip).Length;
+					played.Add(AssetDatabase.GetAssetPath(clip));
 					problems.AddRange(AnimationNameTests.EventProblems(animated, clip)
 						.Select(problem => assetPath + ": " + NameGuardAssets.HierarchyPath(animated.transform) + ": " + problem));
 				}
 			}
 		});
-		Assert.That(checkedEvents, Is.GreaterThan(0), "No object plays a clip with events.");
+		// Every event is checked on every object that plays its clip; a clip
+		// with events that nothing plays could not be checked at all.
+		problems.AddRange(clipPaths.Where(path => !played.Contains(path))
+			.Select(path => path + " has animation events, but no prefab or scene plays it"));
 		Assert.IsEmpty(problems, string.Join("\n", problems));
 	}
 
