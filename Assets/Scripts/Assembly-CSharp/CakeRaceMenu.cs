@@ -839,31 +839,49 @@ public class CakeRaceMenu : WPFMonoBehaviour
 	{
 		this.useLocalOpponent = false;
 		CakeRaceMenu.UseDefaultReplay = false;
-		string[] tracks = CakeRaceMenu.WeeklyTrackIdentifiers;
-		int trackIndex = this.GetWeeklyTrackIndex();
-		if (tracks == null || trackIndex < 0 || trackIndex >= tracks.Length)
+		bool handedOff = false;
+		try
 		{
-			this.SetInfoLabel("Error fetching tracks");
-			return;
+			string[] tracks = CakeRaceMenu.WeeklyTrackIdentifiers;
+			int trackIndex = this.GetWeeklyTrackIndex();
+			if (tracks == null || trackIndex < 0 || trackIndex >= tracks.Length)
+			{
+				this.SetInfoLabel("Error fetching tracks");
+				return;
+			}
+			CakeRaceInfo? info;
+			if (!WPFMonoBehaviour.gameData.m_cakeRaceData.GetInfo(tracks[trackIndex], out info))
+			{
+				this.SetInfoLabel("Error 404 for track " + tracks[trackIndex]);
+				return;
+			}
+			CakeRaceReplay replay = OfflineCakeRace.CreateReplay(info.Value, Singleton<PlayerProgress>.Instance.Level, this.GetSeasonHandicap());
+			if (replay == null)
+			{
+				this.SetInfoLabel("Error generating offline opponent");
+				// Restore input before handing off; a successful level load
+				// turns the GUI off again for the race.
+				Singleton<GuiManager>.Instance.enabled = true;
+				handedOff = true;
+				this.LoadDefaultReplay();
+				return;
+			}
+			Singleton<GuiManager>.Instance.enabled = true;
+			CakeRaceMode.OpponentReplay = replay;
+			this.ShowNotice(OnlineNotice.OfflineLocaleKey);
+			this.SetInfoLabel("Offline opponent found");
+			handedOff = true;
+			this.LoadCakeRaceLevel(info.Value);
 		}
-		CakeRaceInfo? info;
-		if (!WPFMonoBehaviour.gameData.m_cakeRaceData.GetInfo(tracks[trackIndex], out info))
+		finally
 		{
-			this.SetInfoLabel("Error 404 for track " + tracks[trackIndex]);
-			return;
+			if (!handedOff)
+			{
+				// FindOpponent disabled all input; every error return has to
+				// re-enable it or the menu freezes.
+				Singleton<GuiManager>.Instance.enabled = true;
+			}
 		}
-		CakeRaceReplay replay = OfflineCakeRace.CreateReplay(info.Value, Singleton<PlayerProgress>.Instance.Level, this.GetSeasonHandicap());
-		if (replay == null)
-		{
-			this.SetInfoLabel("Error generating offline opponent");
-			this.LoadDefaultReplay();
-			return;
-		}
-		Singleton<GuiManager>.Instance.enabled = true;
-		CakeRaceMode.OpponentReplay = replay;
-		this.ShowNotice(OnlineNotice.OfflineLocaleKey);
-		this.SetInfoLabel("Offline opponent found");
-		this.LoadCakeRaceLevel(info.Value);
 	}
 
 	private void LoadDefaultReplay()
