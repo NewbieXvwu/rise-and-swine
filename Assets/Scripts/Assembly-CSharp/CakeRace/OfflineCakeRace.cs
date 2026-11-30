@@ -18,10 +18,17 @@ namespace CakeRace
 
 		public static int CurrentWeek { get; private set; }
 
+		// ISO week-year of the derived week, or 0 when CurrentWeek came from
+		// cake_race_current_week. The season ID uses this only for the derived
+		// week; a saved online week keeps the calendar year exactly as before.
+		public static int CurrentWeekYear { get; private set; }
+
 		public static bool EnterOfflineMode()
 		{
+			int weekYear;
+			OfflineCakeRace.CurrentWeek = OfflineCakeRace.ResolveWeek(out weekYear);
+			OfflineCakeRace.CurrentWeekYear = weekYear;
 			OfflineCakeRace.Active = true;
-			OfflineCakeRace.CurrentWeek = OfflineCakeRace.ResolveWeek();
 			return OfflineCakeRace.CurrentWeek > 0;
 		}
 
@@ -29,13 +36,15 @@ namespace CakeRace
 		{
 			OfflineCakeRace.Active = false;
 			OfflineCakeRace.CurrentWeek = 0;
+			OfflineCakeRace.CurrentWeekYear = 0;
 		}
 
-		private static int ResolveWeek()
+		private static int ResolveWeek(out int weekYear)
 		{
 			int savedWeek = GameProgress.GetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_WEEK_KEY, 0, GameProgress.Location.Local, null);
 			if (savedWeek > 0)
 			{
+				weekYear = 0;
 				return savedWeek;
 			}
 			DateTime now = DateTime.Now;
@@ -43,12 +52,24 @@ namespace CakeRace
 			{
 				now = Singleton<TimeManager>.Instance.ServerTime;
 			}
-			// ISO week (Monday first, first four-day week) is stable for a
-			// given local date and needs no save key of its own. Writing it to
-			// cake_race_current_week would make the next online week look like
-			// a season change and trigger the season reward.
-			int week = CultureInfo.InvariantCulture.Calendar.GetWeekOfYear(now, CalendarWeekRule.FirstFourDayWeek, DayOfWeek.Monday);
+			// Real ISO 8601 week and week-year. Calendar.GetWeekOfYear with
+			// FirstFourDayWeek gets the week number wrong around New Year
+			// (2024-12-30 belongs to ISO week 1 of 2025, not week 53).
+			int week;
+			OfflineCakeRace.GetIsoWeek(now, out week, out weekYear);
 			return Math.Max(1, week);
+		}
+
+		private static void GetIsoWeek(DateTime date, out int week, out int year)
+		{
+			date = date.Date;
+			int isoDay = (date.DayOfWeek == DayOfWeek.Sunday) ? 7 : (int)date.DayOfWeek;
+			DateTime thursday = date.AddDays(4 - isoDay);
+			year = thursday.Year;
+			DateTime januaryFourth = new DateTime(year, 1, 4);
+			int januaryFourthIsoDay = (januaryFourth.DayOfWeek == DayOfWeek.Sunday) ? 7 : (int)januaryFourth.DayOfWeek;
+			DateTime firstThursday = januaryFourth.AddDays(4 - januaryFourthIsoDay);
+			week = 1 + (thursday - firstThursday).Days / 7;
 		}
 
 		public static CakeRaceReplay CreateReplay(CakeRaceInfo info, int playerLevel, int handicap)
@@ -79,7 +100,7 @@ namespace CakeRace
 			}
 
 			int cakeCount = (info.CakeLocations != null) ? info.CakeLocations.Length : 0;
-			System.Random random = new System.Random(OfflineCakeRace.NextSeed(info.UniqueIdentifier, playerLevel, handicap));
+			System.Random random = new System.Random(OfflineCakeRace.NextSeed(info.UniqueIdentifier));
 			float levelSkill = Mathf.Clamp01((float)(playerLevel - 1) / 29f);
 			float handicapSkill = Mathf.Clamp(handicap, -20, 20) / 40f;
 			float skill = Mathf.Clamp01(0.25f + 0.5f * levelSkill + handicapSkill);
@@ -88,7 +109,7 @@ namespace CakeRace
 			finishFraction = Mathf.Clamp(finishFraction, 0.02f, 0.9f);
 			int finishTime = Mathf.RoundToInt(finishFraction * (float)timeLimit * 100f);
 
-			Dictionary<int, int> collectTimes = new Dictionary<int, int>();
+			Dictionary<int, int> sparseTimes = new Dictionary<int, int>();
 			int collected = 0;
 			int skipped = 0;
 			foreach (KeyValuePair<int, float> cake in baseline.Cakes)
@@ -110,7 +131,7 @@ namespace CakeRace
 				int time = Mathf.RoundToInt(fraction * (float)timeLimit * 100f);
 				time = Math.Max(time, finishTime + 1);
 				time = Math.Min(time, timeLimit * 100 - 1);
-				collectTimes[cake.Key] = time;
+				sparseTimes[cake.Key] = time;
 				collected++;
 			}
 			if (collected == 0 && baseline.Cakes.Count > 0 && cakeCount > 0)
@@ -122,11 +143,18 @@ namespace CakeRace
 					if (cake.Key >= 0 && cake.Key < cakeCount)
 					{
 						int time = Mathf.RoundToInt(cake.Value * (float)timeLimit * 100f);
-						collectTimes[cake.Key] = Math.Max(time, finishTime + 1);
+						sparseTimes[cake.Key] = Math.Max(time, finishTime + 1);
 						break;
 					}
 				}
 			}
+			// The HUD walks indices 0..Count-1, so a sparse index (4, for
+			// example) would never be shown live even though EndRace scores it.
+			// The online path keeps its sparse indices; offline replays are
+			// reindexed densely in collection order (largest remaining time
+			// first). The HUD only uses the index as "the next cake", so the
+			// same times are shown and scored.
+			Dictionary<int, int> collectTimes = OfflineCakeRace.Densify(sparseTimes);
 			collectTimes[-1] = finishTime;
 
 			int opponentLevel = Mathf.Clamp(playerLevel + random.Next(-1, 2), 1, 30);
@@ -141,8 +169,36 @@ namespace CakeRace
 			return (float)(random.NextDouble() * 2.0 - 1.0) * amount;
 		}
 
-		private static int NextSeed(string uniqueIdentifier, int playerLevel, int handicap)
+		private static Dictionary<int, int> Densify(Dictionary<int, int> sparseTimes)
 		{
+			List<KeyValuePair<int, int>> ordered = new List<KeyValuePair<int, int>>(sparseTimes);
+			ordered.Sort(delegate(KeyValuePair<int, int> left, KeyValuePair<int, int> right)
+			{
+				int byTime = right.Value.CompareTo(left.Value);
+				return (byTime != 0) ? byTime : left.Key.CompareTo(right.Key);
+			});
+			Dictionary<int, int> dense = new Dictionary<int, int>();
+			for (int i = 0; i < ordered.Count; i++)
+			{
+				dense[i] = ordered[i].Value;
+			}
+			return dense;
+		}
+
+		private static int NextSeed(string uniqueIdentifier)
+		{
+			// Deterministic for (week, week-year, track, attempt). The per-track
+			// attempt counters are in memory only and reset on restart; leaving
+			// them out of GameProgress keeps the save format unchanged.
+			int week = (OfflineCakeRace.CurrentWeek > 0) ? OfflineCakeRace.CurrentWeek : CakeRaceMenu.CurrentCakeRaceWeek();
+			int weekYear = OfflineCakeRace.CurrentWeekYear;
+			string key = string.Format(CultureInfo.InvariantCulture, "{0}:{1}:{2}", week, weekYear, uniqueIdentifier);
+			int attempt;
+			if (!OfflineCakeRace.attempts.TryGetValue(key, out attempt))
+			{
+				attempt = 0;
+			}
+			OfflineCakeRace.attempts[key] = attempt + 1;
 			unchecked
 			{
 				int hash = (int)2166136261;
@@ -150,12 +206,9 @@ namespace CakeRace
 				{
 					hash = (hash ^ (int)uniqueIdentifier[i]) * 16777619;
 				}
-				DateTime today = DateTime.Now.Date;
-				hash = hash * 31 + today.Year;
-				hash = hash * 31 + today.DayOfYear;
-				hash = hash * 31 + playerLevel;
-				hash = hash * 31 + handicap;
-				hash = hash * 31 + ++OfflineCakeRace.attempt;
+				hash = hash * 31 + week;
+				hash = hash * 31 + weekYear;
+				hash = hash * 31 + attempt;
 				return hash;
 			}
 		}
@@ -271,6 +324,6 @@ namespace CakeRace
 
 		private static bool baselineLoadFailed;
 
-		private static int attempt;
+		private static readonly Dictionary<string, int> attempts = new Dictionary<string, int>();
 	}
 }
