@@ -31,8 +31,10 @@ Generate Unity IDE project files from External Tools in the maintainer's existin
 ```sh
 dotnet format whitespace "$solution" --include "${first_party_files[@]}"
 dotnet format style "$solution" --diagnostics IDE0003 --severity info --include "${first_party_files[@]}"
-dotnet format style "$solution" --diagnostics IDE0002 --severity info --include "${first_party_files[@]}"
+dotnet format style "$solution" --diagnostics IDE0002 --severity hidden --include "${first_party_files[@]}"
 ```
+
+`--severity` is the lowest severity that gets fixed, and a diagnostic below it is skipped without a message. IDE0003 runs at `info` because `.editorconfig` sets the `this.` qualification rules to `suggestion`. IDE0002 has no `.editorconfig` severity and defaults to `hidden`, so `--severity info` leaves every simplifiable name in place. `tools/format/run_format.py` wraps these commands and reports how many files each pass changed.
 
 | Pass | Boundary |
 |---|---|
