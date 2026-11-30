@@ -87,19 +87,31 @@ internal static class StringChecks
 			return;
 		}
 		var options = new CSharpParseOptions(LanguageVersion.Latest);
-		foreach (var file in Directory.EnumerateFiles(scripts, "*.cs", SearchOption.AllDirectories)
-					 .OrderBy(p => p, StringComparer.Ordinal))
+		var units = Directory.EnumerateFiles(scripts, "*.cs", SearchOption.AllDirectories)
+			.OrderBy(p => p, StringComparer.Ordinal)
+			.Select(file => (File: file, Unit: CSharpSyntaxTree.ParseText(File.ReadAllText(file), options, path: file).GetCompilationUnitRoot()))
+			.ToList();
+		var constants = ConstantStrings(units.Select(u => u.Unit));
+		foreach (var (file, unit) in units)
 		{
-			var tree = CSharpSyntaxTree.ParseText(File.ReadAllText(file), options, path: file);
 			var relative = CodeModel.Relative(root, file);
 			var fileName = Path.GetFileName(file);
-			var unit = tree.GetCompilationUnitRoot();
 
 			foreach (var invocation in unit.DescendantNodes().OfType<InvocationExpressionSyntax>())
 			{
 				var method = InvokedName(invocation);
 				if (method == null)
 				{
+					continue;
+				}
+				if (PlayerPrefsMethods.Contains(method) && IsMemberAccess(invocation, "PlayerPrefs"))
+				{
+					// Keys are often const fields (HatchManager.InstallIdKey), so
+					// constants are resolved here, unlike the other categories.
+					if (FirstConstant(invocation, constants) is { } key && key.Name.Length > 0)
+					{
+						Add(categories["playerprefs"], key.Name, relative, key.Line);
+					}
 					continue;
 				}
 				var first = FirstLiteral(invocation);
@@ -120,10 +132,6 @@ internal static class StringChecks
 				else if (InvokeMethods.Contains(method))
 				{
 					Add(categories["invokes"], name, relative, line);
-				}
-				else if (PlayerPrefsMethods.Contains(method) && IsMemberAccess(invocation, "PlayerPrefs"))
-				{
-					Add(categories["playerprefs"], name, relative, line);
 				}
 				else if (KeyValueMethods.Contains(method) && IsMemberAccess(invocation, "GameProgress"))
 				{
@@ -305,6 +313,67 @@ internal static class StringChecks
 		}
 		// nameof(...) is compiler-checked, so it does not belong in a snapshot.
 		return null;
+	}
+
+	// (declaring type's simple name, field name) -> value of every
+	// `const string` field initialised with a literal.
+	private static Dictionary<(string Type, string Field), string> ConstantStrings(IEnumerable<CompilationUnitSyntax> units)
+	{
+		var constants = new Dictionary<(string Type, string Field), string>();
+		foreach (var unit in units)
+		{
+			foreach (var field in unit.DescendantNodes().OfType<FieldDeclarationSyntax>())
+			{
+				if (!field.Modifiers.Any(SyntaxKind.ConstKeyword) || field.Parent is not BaseTypeDeclarationSyntax type)
+				{
+					continue;
+				}
+				foreach (var variable in field.Declaration.Variables)
+				{
+					if (variable.Initializer?.Value is LiteralExpressionSyntax literal &&
+						literal.IsKind(SyntaxKind.StringLiteralExpression))
+					{
+						constants[(type.Identifier.ValueText, variable.Identifier.ValueText)] = literal.Token.ValueText;
+					}
+				}
+			}
+		}
+		return constants;
+	}
+
+	// The first argument as a string literal, `Const` (a constant of this or
+	// an outer type) or `Type.Const`.
+	private static (string Name, int Line)? FirstConstant(
+		InvocationExpressionSyntax invocation,
+		Dictionary<(string Type, string Field), string> constants)
+	{
+		if (FirstLiteral(invocation) is { } literal)
+		{
+			return literal;
+		}
+		if (invocation.ArgumentList.Arguments.Count == 0)
+		{
+			return null;
+		}
+		var expression = Unwrap(invocation.ArgumentList.Arguments[0].Expression);
+		var line = expression.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+		switch (expression)
+		{
+			case IdentifierNameSyntax identifier:
+				foreach (var type in expression.Ancestors().OfType<BaseTypeDeclarationSyntax>())
+				{
+					if (constants.TryGetValue((type.Identifier.ValueText, identifier.Identifier.ValueText), out var value))
+					{
+						return (value, line);
+					}
+				}
+				return null;
+			case MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax owner } access
+				when constants.TryGetValue((owner.Identifier.ValueText, access.Name.Identifier.ValueText), out var member):
+				return (member, line);
+			default:
+				return null;
+		}
 	}
 
 	private static ExpressionSyntax Unwrap(ExpressionSyntax expression)
