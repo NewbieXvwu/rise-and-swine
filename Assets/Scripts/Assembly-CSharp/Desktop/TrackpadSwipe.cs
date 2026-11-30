@@ -37,24 +37,24 @@ public sealed class TrackpadSwipe
 		}
 		Vector2 scrollDelta = TrackpadInput.ScrollDelta;
 		float unscaledTime = Time.unscaledTime;
-		bool flag = scrollDelta != Vector2.zero && TrackpadInput.IsPreciseScroll && !TrackpadInput.IsMomentum && !TrackpadInput.ZoomModifierHeld;
-		if (flag)
+		bool swiping = scrollDelta != Vector2.zero && TrackpadInput.IsPreciseScroll && !TrackpadInput.IsMomentum && !TrackpadInput.ZoomModifierHeld;
+		if (swiping)
 		{
 			// Horizontal swipes are the natural gesture for these screens, but a
 			// vertical two-finger scroll pages too, like the wheel does.
 			float lines = (Mathf.Abs(scrollDelta.x) >= Mathf.Abs(scrollDelta.y)) ? scrollDelta.x : scrollDelta.y;
-			float num = TrackpadInput.LinesToPixels(lines);
+			float pixelDelta = TrackpadInput.LinesToPixels(lines);
 			if (!Active)
 			{
 				Active = true;
 				Distance = 0f;
 				m_velocity = 0f;
 			}
-			Distance += num;
-			float num2 = Mathf.Max(Time.unscaledDeltaTime, 0.001f);
-			m_velocity = Mathf.Lerp(m_velocity, num / num2, 0.5f);
+			Distance += pixelDelta;
+			float frameSeconds = Mathf.Max(Time.unscaledDeltaTime, 0.001f);
+			m_velocity = Mathf.Lerp(m_velocity, pixelDelta / frameSeconds, 0.5f);
 			m_lastTime = unscaledTime;
-			return num;
+			return pixelDelta;
 		}
 		if (Active && (TrackpadInput.IsMomentum || unscaledTime - m_lastTime > 0.12f))
 		{
@@ -70,13 +70,13 @@ public sealed class TrackpadSwipe
 	// flick in the same direction.
 	public int PageStep()
 	{
-		float num = (float)Screen.width / 16f;
-		float num2 = (float)Screen.width * 1.2f;
-		if (Distance < -num || (Distance < 0f && Velocity < -num2))
+		float distanceThreshold = (float)Screen.width / 16f;
+		float flickVelocity = (float)Screen.width * 1.2f;
+		if (Distance < -distanceThreshold || (Distance < 0f && Velocity < -flickVelocity))
 		{
 			return 1;
 		}
-		if (Distance > num || (Distance > 0f && Velocity > num2))
+		if (Distance > distanceThreshold || (Distance > 0f && Velocity > flickVelocity))
 		{
 			return -1;
 		}

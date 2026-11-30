@@ -62,6 +62,12 @@ internal static class SelfTest
 			new[] { R("C.M()", "n", "count") }, null, "inactive #if branch"),
 		new("new name used in an inactive branch", "class C { void M() { int n = 1;\n#if NOPE\n int count = 2;\n#endif\n } }",
 			new[] { R("C.M()", "n", "count") }, null, "inactive #if branch"),
+		new("a verbatim keyword local, named without the @",
+			"class C { int M() { int @int = 1; // @int\n return @int + \"@int\".Length; } }",
+			new[] { R("C.M()", "int", "count") },
+			"class C { int M() { int count = 1; // @int\n return count + \"@int\".Length; } }", null),
+		new("a verbatim local named with the @", "class C { int M() { int @int = 1; return @int; } }",
+			new[] { R("C.M()", "@int", "count") }, null, "without the verbatim"),
 		new("a wrong member key", "class C { void M() { int n = 1; } }", new[] { R("C.M(int)", "n", "count") }, null, "is the member key right"),
 	};
 

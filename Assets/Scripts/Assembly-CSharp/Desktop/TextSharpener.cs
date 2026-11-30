@@ -61,12 +61,12 @@ public class TextSharpener : MonoBehaviour
 			return;
 		}
 		float unscaledTime = Time.unscaledTime;
-		bool flag = Screen.height != m_screenHeight;
-		if (flag || unscaledTime >= m_nextScanTime)
+		bool screenHeightChanged = Screen.height != m_screenHeight;
+		if (screenHeightChanged || unscaledTime >= m_nextScanTime)
 		{
 			m_screenHeight = Screen.height;
 			m_nextScanTime = unscaledTime + 0.25f;
-			Scan(flag);
+			Scan(screenHeightChanged);
 		}
 		else
 		{
@@ -78,10 +78,10 @@ public class TextSharpener : MonoBehaviour
 	private void Scan(bool recomputeAll)
 	{
 		m_cameraByLayer.Clear();
-		TextMesh[] array = FindObjectsByType<TextMesh>(FindObjectsInactive.Exclude);
-		for (int i = 0; i < array.Length; i++)
+		TextMesh[] textMeshes = FindObjectsByType<TextMesh>(FindObjectsInactive.Exclude);
+		for (int i = 0; i < textMeshes.Length; i++)
 		{
-			TextMesh textMesh = array[i];
+			TextMesh textMesh = textMeshes[i];
 			TextSharpener.Entry entry;
 			if (!m_entries.TryGetValue(textMesh, out entry))
 			{
@@ -107,12 +107,12 @@ public class TextSharpener : MonoBehaviour
 	// characterSize of a tracked text (e.g. on a language change).
 	private void VerifyTracked()
 	{
-		bool flag = false;
+		bool hasDestroyed = false;
 		foreach (TextSharpener.Entry entry in m_entries.Values)
 		{
 			if (entry.textMesh == null)
 			{
-				flag = true;
+				hasDestroyed = true;
 			}
 			else if (entry.textMesh.fontSize != entry.appliedFontSize || !Mathf.Approximately(entry.textMesh.characterSize, entry.appliedCharacterSize))
 			{
@@ -120,7 +120,7 @@ public class TextSharpener : MonoBehaviour
 				Apply(entry, entry.factor);
 			}
 		}
-		if (flag)
+		if (hasDestroyed)
 		{
 			RemoveDestroyed();
 		}
@@ -154,43 +154,43 @@ public class TextSharpener : MonoBehaviour
 		{
 			return 1;
 		}
-		int num = TextSharpener.EffectiveFontSize(entry.baseFontSize, font);
+		int effectiveFontSize = TextSharpener.EffectiveFontSize(entry.baseFontSize, font);
 		Camera camera = CameraForLayer(textMesh.gameObject.layer);
 		if (camera == null || !camera.orthographic || camera.orthographicSize <= 0f)
 		{
 			return 1;
 		}
 		// TextMesh em height in world units is fontSize x characterSize / 10.
-		float num2 = (float)num * entry.baseCharacterSize * 0.1f * Mathf.Abs(textMesh.transform.lossyScale.y);
-		float num3 = num2 * (float)Screen.height / (2f * camera.orthographicSize);
-		int num4 = Mathf.CeilToInt(num3 / (float)num - 0.15f);
-		int num5 = Mathf.Max(1, MaxRasterSize / Mathf.Max(1, num));
-		return Mathf.Clamp(num4, 1, Mathf.Min(MaxFactor, num5));
+		float emHeightWorld = (float)effectiveFontSize * entry.baseCharacterSize * 0.1f * Mathf.Abs(textMesh.transform.lossyScale.y);
+		float emHeightPixels = emHeightWorld * (float)Screen.height / (2f * camera.orthographicSize);
+		int rasterFactor = Mathf.CeilToInt(emHeightPixels / (float)effectiveFontSize - 0.15f);
+		int maxRasterFactor = Mathf.Max(1, MaxRasterSize / Mathf.Max(1, effectiveFontSize));
+		return Mathf.Clamp(rasterFactor, 1, Mathf.Min(MaxFactor, maxRasterFactor));
 	}
 
 	private void Apply(TextSharpener.Entry entry, int factor)
 	{
 		TextMesh textMesh = entry.textMesh;
 		entry.factor = factor;
-		int num;
-		float num2;
+		int appliedFontSize;
+		float appliedCharacterSize;
 		if (factor <= 1)
 		{
-			num = entry.baseFontSize;
-			num2 = entry.baseCharacterSize;
+			appliedFontSize = entry.baseFontSize;
+			appliedCharacterSize = entry.baseCharacterSize;
 		}
 		else
 		{
-			num = TextSharpener.EffectiveFontSize(entry.baseFontSize, textMesh.font) * factor;
-			num2 = entry.baseCharacterSize / (float)factor;
+			appliedFontSize = TextSharpener.EffectiveFontSize(entry.baseFontSize, textMesh.font) * factor;
+			appliedCharacterSize = entry.baseCharacterSize / (float)factor;
 		}
-		if (textMesh.fontSize != num)
+		if (textMesh.fontSize != appliedFontSize)
 		{
-			textMesh.fontSize = num;
+			textMesh.fontSize = appliedFontSize;
 		}
-		if (!Mathf.Approximately(textMesh.characterSize, num2))
+		if (!Mathf.Approximately(textMesh.characterSize, appliedCharacterSize))
 		{
-			textMesh.characterSize = num2;
+			textMesh.characterSize = appliedCharacterSize;
 		}
 		entry.appliedFontSize = textMesh.fontSize;
 		entry.appliedCharacterSize = textMesh.characterSize;
@@ -216,10 +216,10 @@ public class TextSharpener : MonoBehaviour
 		Camera[] allCameras = Camera.allCameras;
 		for (int i = 0; i < allCameras.Length; i++)
 		{
-			Camera camera2 = allCameras[i];
-			if (camera2.targetTexture == null && (camera2.cullingMask & (1 << layer)) != 0 && (camera == null || camera2.depth > camera.depth))
+			Camera candidate = allCameras[i];
+			if (candidate.targetTexture == null && (candidate.cullingMask & (1 << layer)) != 0 && (camera == null || candidate.depth > camera.depth))
 			{
-				camera = camera2;
+				camera = candidate;
 			}
 		}
 		m_cameraByLayer[layer] = camera;

@@ -95,13 +95,13 @@ public class DesktopSettingsPanel : MonoBehaviour
 		{
 			return;
 		}
-		bool flag = DesktopSettingsPanel.IsOpen || DesktopSettingsPanel.s_entryVisible;
+		bool isShown = DesktopSettingsPanel.IsOpen || DesktopSettingsPanel.s_entryVisible;
 		string currentLocale = RuntimeUi.CurrentLocale;
 		if (currentLocale != m_locale)
 		{
 			m_dirty = true;
 		}
-		if (flag && (m_dirty || m_root == null))
+		if (isShown && (m_dirty || m_root == null))
 		{
 			Build(currentLocale);
 		}
@@ -109,17 +109,17 @@ public class DesktopSettingsPanel : MonoBehaviour
 		{
 			return;
 		}
-		float num = RuntimeUi.PointScale(360f, 300f);
-		if (m_document.panelSettings.scale != num)
+		float pointScale = RuntimeUi.PointScale(360f, 300f);
+		if (m_document.panelSettings.scale != pointScale)
 		{
-			m_document.panelSettings.scale = num;
+			m_document.panelSettings.scale = pointScale;
 		}
-		Vector4 vector = RuntimeUi.SafeInsets(num);
-		m_root.style.paddingLeft = vector.x;
-		m_root.style.paddingTop = vector.y;
-		m_root.style.paddingRight = vector.z;
-		m_root.style.paddingBottom = vector.w;
-		RuntimeUi.SetVisible(m_root, flag);
+		Vector4 safeInsets = RuntimeUi.SafeInsets(pointScale);
+		m_root.style.paddingLeft = safeInsets.x;
+		m_root.style.paddingTop = safeInsets.y;
+		m_root.style.paddingRight = safeInsets.z;
+		m_root.style.paddingBottom = safeInsets.w;
+		RuntimeUi.SetVisible(m_root, isShown);
 		RuntimeUi.SetVisible(m_backdrop, DesktopSettingsPanel.IsOpen);
 		RuntimeUi.SetVisible(m_frame, DesktopSettingsPanel.IsOpen);
 		RuntimeUi.SetVisible(m_entry, DesktopSettingsPanel.s_entryVisible);
@@ -175,15 +175,15 @@ public class DesktopSettingsPanel : MonoBehaviour
 		m_dirty = false;
 		m_locale = locale;
 		m_lang = DesktopSettingsPanel.LanguageIndex(locale);
-		UiTheme uitheme = Theme(locale);
-		m_theme = uitheme;
+		UiTheme theme = Theme(locale);
+		m_theme = theme;
 		VisualElement rootVisualElement = m_document.rootVisualElement;
 		rootVisualElement.Clear();
 		rootVisualElement.pickingMode = PickingMode.Ignore;
 		RuntimeUi.Fill(rootVisualElement);
 		m_root = RuntimeUi.Box();
 		RuntimeUi.Fill(m_root);
-		m_root.style.unityFontDefinition = uitheme.font;
+		m_root.style.unityFontDefinition = theme.font;
 		m_root.style.alignItems = Align.Center;
 		m_root.style.justifyContent = Justify.Center;
 		rootVisualElement.Add(m_root);
@@ -195,47 +195,47 @@ public class DesktopSettingsPanel : MonoBehaviour
 		m_backdrop.style.bottom = -200f;
 		m_backdrop.style.backgroundColor = new Color(0f, 0.04f, 0.1f, 0.6f);
 		m_root.Add(m_backdrop);
-		m_frame = BuildPanel(uitheme);
+		m_frame = BuildPanel(theme);
 		m_root.Add(m_frame);
-		m_entry = BuildEntry(uitheme);
+		m_entry = BuildEntry(theme);
 		m_root.Add(m_entry);
 	}
 
 	private VisualElement BuildPanel(UiTheme theme)
 	{
 		// Dark outer rim, light inner rim, blue face: the game's popup frame.
-		VisualElement visualElement = new VisualElement();
-		visualElement.style.width = Length.Percent(100f);
-		visualElement.style.maxWidth = 680f;
-		visualElement.style.flexGrow = 1f;
-		visualElement.style.maxHeight = 640f;
-		visualElement.style.marginLeft = 10f;
-		visualElement.style.marginRight = 10f;
-		visualElement.style.marginTop = 10f;
-		visualElement.style.marginBottom = 10f;
-		visualElement.style.backgroundColor = DesktopSettingsPanel.BlueDark;
-		RuntimeUi.Radius(visualElement, 30f);
-		RuntimeUi.Padding(visualElement, 3f, 3f);
-		VisualElement visualElement2 = new VisualElement();
-		visualElement2.style.flexGrow = 1f;
-		visualElement2.style.backgroundColor = DesktopSettingsPanel.Blue;
-		RuntimeUi.Radius(visualElement2, 27f);
-		RuntimeUi.Border(visualElement2, 5f, DesktopSettingsPanel.BlueLight);
-		RuntimeUi.Padding(visualElement2, 12f, 14f);
-		visualElement2.style.overflow = Overflow.Hidden;
-		visualElement.Add(visualElement2);
-		VisualElement visualElement3 = RuntimeUi.Box();
-		visualElement3.style.flexDirection = FlexDirection.Row;
-		visualElement3.style.alignItems = Align.Center;
-		visualElement3.style.marginBottom = 10f;
-		visualElement3.style.paddingLeft = 6f;
-		Label label = UiControls.Title(theme, T("title"), 26f, Color.white);
-		label.style.flexGrow = 1f;
-		label.style.flexShrink = 1f;
-		RuntimeUi.Outline(label, 0.22f, DesktopSettingsPanel.Ink);
-		visualElement3.Add(label);
-		visualElement3.Add(DesktopSettingsPanel.CloseButton());
-		visualElement2.Add(visualElement3);
+		VisualElement panel = new VisualElement();
+		panel.style.width = Length.Percent(100f);
+		panel.style.maxWidth = 680f;
+		panel.style.flexGrow = 1f;
+		panel.style.maxHeight = 640f;
+		panel.style.marginLeft = 10f;
+		panel.style.marginRight = 10f;
+		panel.style.marginTop = 10f;
+		panel.style.marginBottom = 10f;
+		panel.style.backgroundColor = DesktopSettingsPanel.BlueDark;
+		RuntimeUi.Radius(panel, 30f);
+		RuntimeUi.Padding(panel, 3f, 3f);
+		VisualElement face = new VisualElement();
+		face.style.flexGrow = 1f;
+		face.style.backgroundColor = DesktopSettingsPanel.Blue;
+		RuntimeUi.Radius(face, 27f);
+		RuntimeUi.Border(face, 5f, DesktopSettingsPanel.BlueLight);
+		RuntimeUi.Padding(face, 12f, 14f);
+		face.style.overflow = Overflow.Hidden;
+		panel.Add(face);
+		VisualElement header = RuntimeUi.Box();
+		header.style.flexDirection = FlexDirection.Row;
+		header.style.alignItems = Align.Center;
+		header.style.marginBottom = 10f;
+		header.style.paddingLeft = 6f;
+		Label titleLabel = UiControls.Title(theme, T("title"), 26f, Color.white);
+		titleLabel.style.flexGrow = 1f;
+		titleLabel.style.flexShrink = 1f;
+		RuntimeUi.Outline(titleLabel, 0.22f, DesktopSettingsPanel.Ink);
+		header.Add(titleLabel);
+		header.Add(DesktopSettingsPanel.CloseButton());
+		face.Add(header);
 		ScrollView scrollView = RuntimeUi.Scroller();
 		scrollView.contentContainer.style.paddingBottom = 4f;
 		AddGraphics(scrollView, theme);
@@ -246,7 +246,7 @@ public class DesktopSettingsPanel : MonoBehaviour
 		AddDeveloper(scrollView, theme);
 		// Reset sits at the end of the list; closing is the red button (or a
 		// tap outside), as on the game's own popups.
-		VisualElement visualElement4 = UiControls.Pill(theme, T("reset"), DesktopSettingsPanel.ButtonYellow, DesktopSettingsPanel.ButtonYellowEdge, DesktopSettingsPanel.Brown, delegate ()
+		VisualElement resetButton = UiControls.Pill(theme, T("reset"), DesktopSettingsPanel.ButtonYellow, DesktopSettingsPanel.ButtonYellowEdge, DesktopSettingsPanel.Brown, delegate ()
 		{
 			GraphicsOptions.ResetToDefaults();
 			if (Singleton<Localizer>.IsInstantiated())
@@ -255,53 +255,53 @@ public class DesktopSettingsPanel : MonoBehaviour
 			}
 			m_dirty = true;
 		});
-		visualElement4.Q<Label>("text").style.unityTextOutlineWidth = 0f;
-		visualElement4.style.alignSelf = Align.Center;
-		visualElement4.style.marginTop = 16f;
-		visualElement4.style.marginBottom = 8f;
-		scrollView.Add(visualElement4);
-		visualElement2.Add(scrollView);
-		return visualElement;
+		resetButton.Q<Label>("text").style.unityTextOutlineWidth = 0f;
+		resetButton.style.alignSelf = Align.Center;
+		resetButton.style.marginTop = 16f;
+		resetButton.style.marginBottom = 8f;
+		scrollView.Add(resetButton);
+		face.Add(scrollView);
+		return panel;
 	}
 
 	// Red round button with a white cross, as on the game's popups.
 	private static VisualElement CloseButton()
 	{
-		VisualElement visualElement = RuntimeUi.Tappable(new Action(DesktopSettingsPanel.Close));
-		visualElement.style.width = 44f;
-		visualElement.style.height = 44f;
-		visualElement.style.flexShrink = 0f;
-		RuntimeUi.Radius(visualElement, 22f);
-		visualElement.style.backgroundColor = (Color)new Color32(232, 52, 58, byte.MaxValue);
-		RuntimeUi.Border(visualElement, 3f, Color.white);
-		visualElement.style.alignItems = Align.Center;
-		visualElement.style.justifyContent = Justify.Center;
+		VisualElement button = RuntimeUi.Tappable(new Action(DesktopSettingsPanel.Close));
+		button.style.width = 44f;
+		button.style.height = 44f;
+		button.style.flexShrink = 0f;
+		RuntimeUi.Radius(button, 22f);
+		button.style.backgroundColor = (Color)new Color32(232, 52, 58, byte.MaxValue);
+		RuntimeUi.Border(button, 3f, Color.white);
+		button.style.alignItems = Align.Center;
+		button.style.justifyContent = Justify.Center;
 		for (int i = 0; i < 2; i++)
 		{
-			VisualElement visualElement2 = new VisualElement();
-			visualElement2.pickingMode = PickingMode.Ignore;
-			visualElement2.style.position = Position.Absolute;
-			visualElement2.style.width = 22f;
-			visualElement2.style.height = 5f;
-			RuntimeUi.Radius(visualElement2, 2.5f);
-			visualElement2.style.backgroundColor = Color.white;
-			visualElement2.style.rotate = new Rotate((i != 0) ? -45f : 45f);
-			visualElement.Add(visualElement2);
+			VisualElement crossBar = new VisualElement();
+			crossBar.pickingMode = PickingMode.Ignore;
+			crossBar.style.position = Position.Absolute;
+			crossBar.style.width = 22f;
+			crossBar.style.height = 5f;
+			RuntimeUi.Radius(crossBar, 2.5f);
+			crossBar.style.backgroundColor = Color.white;
+			crossBar.style.rotate = new Rotate((i != 0) ? -45f : 45f);
+			button.Add(crossBar);
 		}
-		UiControls.PressFeedback(visualElement);
-		return visualElement;
+		UiControls.PressFeedback(button);
+		return button;
 	}
 
 	private VisualElement BuildEntry(UiTheme theme)
 	{
-		VisualElement visualElement = UiControls.Pill(theme, T("title"), theme.accent, theme.accentEdge, Color.white, new Action(DesktopSettingsPanel.Open));
-		visualElement.style.position = Position.Absolute;
-		visualElement.style.bottom = 12f;
-		visualElement.style.alignSelf = Align.Center;
-		RuntimeUi.Border(visualElement, 3f, Color.white);
-		visualElement.style.borderBottomWidth = 3f + theme.lip;
-		visualElement.style.borderBottomColor = theme.accentEdge;
-		return visualElement;
+		VisualElement entryButton = UiControls.Pill(theme, T("title"), theme.accent, theme.accentEdge, Color.white, new Action(DesktopSettingsPanel.Open));
+		entryButton.style.position = Position.Absolute;
+		entryButton.style.bottom = 12f;
+		entryButton.style.alignSelf = Align.Center;
+		RuntimeUi.Border(entryButton, 3f, Color.white);
+		entryButton.style.borderBottomWidth = 3f + theme.lip;
+		entryButton.style.borderBottomColor = theme.accentEdge;
+		return entryButton;
 	}
 
 	private void Section(VisualElement parent, UiTheme theme, string key)
@@ -409,25 +409,25 @@ public class DesktopSettingsPanel : MonoBehaviour
 		{
 			Localizer localizer = Singleton<Localizer>.Instance;
 			string[] locales = localizer.SelectableLocales;
-			string[] array = new string[locales.Length + 1];
-			array[0] = T("system");
-			int selected = 0;
+			string[] localeLabels = new string[locales.Length + 1];
+			localeLabels[0] = T("system");
+			int selectedIndex = 0;
 			for (int i = 0; i < locales.Length; i++)
 			{
-				array[i + 1] = DesktopSettingsPanel.LocaleName(locales[i]);
+				localeLabels[i + 1] = DesktopSettingsPanel.LocaleName(locales[i]);
 				if (locales[i] == Localizer.LocaleOverride)
 				{
-					selected = i + 1;
+					selectedIndex = i + 1;
 				}
 			}
-			UiControls.Segmented segmented = new UiControls.Segmented(theme, array, selected, delegate (int i)
+			UiControls.Segmented segmented = new UiControls.Segmented(theme, localeLabels, selectedIndex, delegate (int i)
 			{
 				// Rebuilt in the new language on the next frame.
 				localizer.SetLocaleOverride((i != 0) ? locales[i - 1] : string.Empty);
 			});
-			foreach (VisualElement visualElement in segmented.Children())
+			foreach (VisualElement segmentOption in segmented.Children())
 			{
-				visualElement.style.flexBasis = Length.Percent(30f);
+				segmentOption.style.flexBasis = Length.Percent(30f);
 			}
 			// Each Chinese and Japanese entry is written in that language's own
 			// font, whatever the current language is.
@@ -438,12 +438,12 @@ public class DesktopSettingsPanel : MonoBehaviour
 					segmented[j + 1].Q<Label>("text").style.unityFontDefinition = RuntimeUi.PlainFont(locales[j]);
 				}
 			}
-			VisualElement visualElement2 = Row(theme, "language", segmented);
+			VisualElement languageRow = Row(theme, "language", segmented);
 			segmented.style.flexBasis = Length.Percent(100f);
 			segmented.style.flexShrink = 1f;
 			segmented.style.marginTop = 8f;
-			visualElement2.Add(segmented);
-			parent.Add(visualElement2);
+			languageRow.Add(segmented);
+			parent.Add(languageRow);
 		}
 		if (DeviceInfo.IsDesktop)
 		{
@@ -462,39 +462,39 @@ public class DesktopSettingsPanel : MonoBehaviour
 			return;
 		}
 		Section(parent, theme, "controls");
-		bool flag = Application.platform == RuntimePlatform.OSXPlayer || Application.platform == RuntimePlatform.OSXEditor;
-		string mod = (!flag) ? "Ctrl" : "Cmd";
-		string alt = (!flag) ? "Alt" : "Option";
-		VisualElement visualElement = RuntimeUi.Box();
-		visualElement.style.backgroundColor = theme.card;
-		RuntimeUi.Radius(visualElement, theme.cardRadius);
-		RuntimeUi.Padding(visualElement, 8f, 16f);
-		foreach (string[] array in DesktopSettingsPanel.Shortcuts)
+		bool isMacOS = Application.platform == RuntimePlatform.OSXPlayer || Application.platform == RuntimePlatform.OSXEditor;
+		string modifierName = (!isMacOS) ? "Ctrl" : "Cmd";
+		string altName = (!isMacOS) ? "Alt" : "Option";
+		VisualElement shortcutsBox = RuntimeUi.Box();
+		shortcutsBox.style.backgroundColor = theme.card;
+		RuntimeUi.Radius(shortcutsBox, theme.cardRadius);
+		RuntimeUi.Padding(shortcutsBox, 8f, 16f);
+		foreach (string[] shortcut in DesktopSettingsPanel.Shortcuts)
 		{
-			string text = Pick(array, 0).Replace("{mod}", mod).Replace("{alt}", alt);
-			if (array.Length > 8)
+			string actionText = Pick(shortcut, 0).Replace("{mod}", modifierName).Replace("{alt}", altName);
+			if (shortcut.Length > 8)
 			{
-				text = ((!flag) ? array[9] : array[8]);
+				actionText = ((!isMacOS) ? shortcut[9] : shortcut[8]);
 			}
-			VisualElement visualElement2 = RuntimeUi.Box();
-			visualElement2.style.flexDirection = FlexDirection.Row;
-			visualElement2.style.flexWrap = Wrap.Wrap;
-			visualElement2.style.paddingTop = 5f;
-			visualElement2.style.paddingBottom = 5f;
-			visualElement2.style.flexShrink = 0f;
-			Label label = UiControls.Title(theme, text, 15f, DesktopSettingsPanel.Yellow);
-			label.style.flexBasis = 210f;
-			label.style.flexGrow = 0f;
-			label.style.flexShrink = 0f;
-			label.style.marginRight = 12f;
-			visualElement2.Add(label);
-			Label label2 = RuntimeUi.Text(Pick(array, 4), 15f, Color.white);
-			label2.style.flexGrow = 1f;
-			label2.style.flexBasis = 160f;
-			visualElement2.Add(label2);
-			visualElement.Add(visualElement2);
+			VisualElement shortcutRow = RuntimeUi.Box();
+			shortcutRow.style.flexDirection = FlexDirection.Row;
+			shortcutRow.style.flexWrap = Wrap.Wrap;
+			shortcutRow.style.paddingTop = 5f;
+			shortcutRow.style.paddingBottom = 5f;
+			shortcutRow.style.flexShrink = 0f;
+			Label keysLabel = UiControls.Title(theme, actionText, 15f, DesktopSettingsPanel.Yellow);
+			keysLabel.style.flexBasis = 210f;
+			keysLabel.style.flexGrow = 0f;
+			keysLabel.style.flexShrink = 0f;
+			keysLabel.style.marginRight = 12f;
+			shortcutRow.Add(keysLabel);
+			Label actionLabel = RuntimeUi.Text(Pick(shortcut, 4), 15f, Color.white);
+			actionLabel.style.flexGrow = 1f;
+			actionLabel.style.flexBasis = 160f;
+			shortcutRow.Add(actionLabel);
+			shortcutsBox.Add(shortcutRow);
 		}
-		parent.Add(visualElement);
+		parent.Add(shortcutsBox);
 	}
 
 	// The way into the debug menu, in builds that have it.
@@ -530,8 +530,8 @@ public class DesktopSettingsPanel : MonoBehaviour
 
 	private string Pick(string[] row, int offset)
 	{
-		int num = (m_lang >= 1 && m_lang <= 3) ? m_lang : 0;
-		return row[offset + num];
+		int languageOffset = (m_lang >= 1 && m_lang <= 3) ? m_lang : 0;
+		return row[offset + languageOffset];
 	}
 
 	// --- text ----------------------------------------------------------------------
@@ -566,12 +566,12 @@ public class DesktopSettingsPanel : MonoBehaviour
 
 	private string T(string key, bool required)
 	{
-		string[] array;
-		if (!DesktopSettingsPanel.Strings.TryGetValue(key, out array))
+		string[] translations;
+		if (!DesktopSettingsPanel.Strings.TryGetValue(key, out translations))
 		{
 			return (!required) ? null : key;
 		}
-		return array[m_lang];
+		return translations[m_lang];
 	}
 
 	private static readonly Dictionary<string, string[]> Strings = new Dictionary<string, string[]>

@@ -1,0 +1,381 @@
+﻿using System.IO;
+using System.Text;
+using UnityEngine;
+
+/// <summary>
+/// A tiny little-endian binary encoding for SpineCompactClipData. Keeping the
+/// arrays in one byte[] avoids Unity serialising 30 field names and array
+/// headers for every bone track.
+/// </summary>
+public static class SpineCompactFormat
+{
+	private const int Magic = 0x53424331;
+
+	public static byte[] Pack(SpineCompactClipData[] clips)
+	{
+		using (var stream = new MemoryStream())
+		using (var writer = new BinaryWriter(stream, Encoding.UTF8))
+		{
+			writer.Write(Magic);
+			writer.Write(clips != null ? clips.Length : 0);
+			if (clips != null)
+			{
+				foreach (SpineCompactClipData clip in clips)
+				{
+					WriteClip(writer, clip);
+				}
+			}
+			writer.Flush();
+			return stream.ToArray();
+		}
+	}
+
+	public static SpineCompactClipData[] Unpack(byte[] data)
+	{
+		if (data == null || data.Length < 8)
+		{
+			return new SpineCompactClipData[0];
+		}
+		using (var stream = new MemoryStream(data))
+		using (var reader = new BinaryReader(stream, Encoding.UTF8))
+		{
+			if (reader.ReadInt32() != Magic)
+			{
+				return new SpineCompactClipData[0];
+			}
+			int count = reader.ReadInt32();
+			var clips = new SpineCompactClipData[count];
+			for (int i = 0; i < count; i++)
+			{
+				clips[i] = ReadClip(reader);
+			}
+			return clips;
+		}
+	}
+
+	private static void WriteClip(BinaryWriter writer, SpineCompactClipData clip)
+	{
+		writer.Write(clip.Name ?? string.Empty);
+		writer.Write(clip.Duration);
+		writer.Write(clip.Loop);
+		WriteArray(writer, clip.Setup, (w, item) =>
+		{
+			w.Write(item.Path ?? string.Empty);
+			WriteVector3(w, item.Position);
+			w.Write(item.Rotation);
+			WriteVector3(w, item.Scale);
+		});
+		WriteArray(writer, clip.Bones, (w, item) =>
+		{
+			w.Write(item.Path ?? string.Empty);
+			w.Write(item.Kind);
+			w.Write(item.DataX);
+			w.Write(item.DataY);
+			w.Write(item.DataRotation);
+			w.Write(item.DataScaleX);
+			w.Write(item.DataScaleY);
+			WriteFloats(w, item.Times);
+			WriteFloats(w, item.X);
+			WriteFloats(w, item.Y);
+			WriteBytes(w, item.CurveTypes);
+			WriteInts(w, item.CurveOffsets);
+			WriteFloats(w, item.Curves);
+		});
+		WriteArray(writer, clip.Ears, (w, item) =>
+		{
+			w.Write(item.Path ?? string.Empty);
+			w.Write(item.FacePath ?? string.Empty);
+			WriteArray(w, item.RotationChain, (ww, path) => ww.Write(path ?? string.Empty));
+			w.Write(item.Kind);
+			w.Write(item.DataX);
+			w.Write(item.DataY);
+			w.Write(item.DataRotation);
+			w.Write(item.DataScaleX);
+			w.Write(item.DataScaleY);
+			WriteFloats(w, item.Times);
+			WriteFloats(w, item.X);
+			WriteFloats(w, item.Y);
+			WriteBytes(w, item.CurveTypes);
+			WriteInts(w, item.CurveOffsets);
+		});
+		WriteArray(writer, clip.Followers, (w, item) =>
+		{
+			w.Write(item.Path ?? string.Empty);
+			w.Write(item.HasX);
+			w.Write(item.HasY);
+			w.Write(item.HasRotation);
+			w.Write(item.HasScaleX);
+			w.Write(item.HasScaleY);
+			w.Write(item.HasScaleZ);
+			w.Write(item.DataX);
+			w.Write(item.DataY);
+			w.Write(item.DataRotation);
+			w.Write(item.DataScaleX);
+			w.Write(item.DataScaleY);
+			w.Write(item.DataScaleZ);
+			WriteFloats(w, item.Times);
+			WriteFloats(w, item.X);
+			WriteFloats(w, item.Y);
+			WriteFloats(w, item.Rotation);
+			WriteFloats(w, item.ScaleX);
+			WriteFloats(w, item.ScaleY);
+			WriteFloats(w, item.ScaleZ);
+			WriteBytes(w, item.CurveTypes);
+			WriteInts(w, item.CurveOffsets);
+			WriteFloats(w, item.Curves);
+		});
+		WriteArray(writer, clip.Slots, (w, item) =>
+		{
+			w.Write(item.SlotIndex);
+			WriteFloats(w, item.Times);
+			WriteArray(w, item.AttachmentNames, (ww, name) => ww.Write(name ?? string.Empty));
+		});
+		WriteArray(writer, clip.Colors, (w, item) =>
+		{
+			w.Write(item.SlotIndex);
+			WriteFloats(w, item.Times);
+			WriteArray(w, item.Colors, (ww, color) =>
+			{
+				ww.Write(color.r);
+				ww.Write(color.g);
+				ww.Write(color.b);
+				ww.Write(color.a);
+			});
+			WriteBytes(w, item.CurveTypes);
+			WriteInts(w, item.CurveOffsets);
+			WriteFloats(w, item.Curves);
+		});
+		WriteArray(writer, clip.FollowerSetup, (w, item) =>
+		{
+			w.Write(item.Path ?? string.Empty);
+			WriteVector3(w, item.Position);
+			w.Write(item.Rotation.x);
+			w.Write(item.Rotation.y);
+			w.Write(item.Rotation.z);
+			w.Write(item.Rotation.w);
+			WriteVector3(w, item.Scale);
+		});
+		WriteFloats(writer, clip.CurveCatalog);
+		WriteArray(writer, clip.Geometry, (w, item) =>
+		{
+			WriteArray(w, item.Vertices, (ww, vertex) => WriteVector3(ww, vertex));
+			WriteArray(w, item.UVs, (ww, uv) =>
+			{
+				ww.Write(uv.x);
+				ww.Write(uv.y);
+			});
+		});
+		WriteArray(writer, clip.Events, (w, item) =>
+		{
+			w.Write(item.Time);
+			w.Write(item.Name ?? string.Empty);
+			w.Write(item.Int);
+			w.Write(item.Float);
+			w.Write(item.String ?? string.Empty);
+		});
+	}
+
+	private static SpineCompactClipData ReadClip(BinaryReader reader)
+	{
+		var clip = new SpineCompactClipData
+		{
+			Name = reader.ReadString(),
+			Duration = reader.ReadSingle(),
+			Loop = reader.ReadBoolean(),
+		};
+		clip.Setup = ReadArray(reader, r => new SpineCompactBoneSetup
+		{
+			Path = r.ReadString(),
+			Position = ReadVector3(r),
+			Rotation = r.ReadSingle(),
+			Scale = ReadVector3(r),
+		});
+		clip.Bones = ReadArray(reader, r => new SpineCompactBoneTrack
+		{
+			Path = r.ReadString(),
+			Kind = r.ReadInt32(),
+			DataX = r.ReadSingle(),
+			DataY = r.ReadSingle(),
+			DataRotation = r.ReadSingle(),
+			DataScaleX = r.ReadSingle(),
+			DataScaleY = r.ReadSingle(),
+			Times = ReadFloats(r),
+			X = ReadFloats(r),
+			Y = ReadFloats(r),
+			CurveTypes = ReadBytes(r),
+			CurveOffsets = ReadInts(r),
+			Curves = ReadFloats(r),
+		});
+		clip.Ears = ReadArray(reader, r => new SpineCompactEarTrack
+		{
+			Path = r.ReadString(),
+			FacePath = r.ReadString(),
+			RotationChain = ReadArray(r, rr => rr.ReadString()),
+			Kind = r.ReadInt32(),
+			DataX = r.ReadSingle(),
+			DataY = r.ReadSingle(),
+			DataRotation = r.ReadSingle(),
+			DataScaleX = r.ReadSingle(),
+			DataScaleY = r.ReadSingle(),
+			Times = ReadFloats(r),
+			X = ReadFloats(r),
+			Y = ReadFloats(r),
+			CurveTypes = ReadBytes(r),
+			CurveOffsets = ReadInts(r),
+		});
+		clip.Followers = ReadArray(reader, r => new SpineCompactFollowerTrack
+		{
+			Path = r.ReadString(),
+			HasX = r.ReadBoolean(),
+			HasY = r.ReadBoolean(),
+			HasRotation = r.ReadBoolean(),
+			HasScaleX = r.ReadBoolean(),
+			HasScaleY = r.ReadBoolean(),
+			HasScaleZ = r.ReadBoolean(),
+			DataX = r.ReadSingle(),
+			DataY = r.ReadSingle(),
+			DataRotation = r.ReadSingle(),
+			DataScaleX = r.ReadSingle(),
+			DataScaleY = r.ReadSingle(),
+			DataScaleZ = r.ReadSingle(),
+			Times = ReadFloats(r),
+			X = ReadFloats(r),
+			Y = ReadFloats(r),
+			Rotation = ReadFloats(r),
+			ScaleX = ReadFloats(r),
+			ScaleY = ReadFloats(r),
+			ScaleZ = ReadFloats(r),
+			CurveTypes = ReadBytes(r),
+			CurveOffsets = ReadInts(r),
+			Curves = ReadFloats(r),
+		});
+		clip.Slots = ReadArray(reader, r => new SpineCompactSlotTrack
+		{
+			SlotIndex = r.ReadInt32(),
+			Times = ReadFloats(r),
+			AttachmentNames = ReadArray(r, rr => rr.ReadString()),
+		});
+		clip.Colors = ReadArray(reader, r => new SpineCompactColorTrack
+		{
+			SlotIndex = r.ReadInt32(),
+			Times = ReadFloats(r),
+			Colors = ReadArray(r, rr => new Color32(rr.ReadByte(), rr.ReadByte(), rr.ReadByte(), rr.ReadByte())),
+			CurveTypes = ReadBytes(r),
+			CurveOffsets = ReadInts(r),
+			Curves = ReadFloats(r),
+		});
+		clip.FollowerSetup = ReadArray(reader, r => new SpineCompactTransformSetup
+		{
+			Path = r.ReadString(),
+			Position = ReadVector3(r),
+			Rotation = new Quaternion(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle()),
+			Scale = ReadVector3(r),
+		});
+		clip.CurveCatalog = ReadFloats(reader);
+		clip.Geometry = ReadArray(reader, r => new SpineCompactGeometry
+		{
+			Vertices = ReadArray(r, rr => ReadVector3(rr)),
+			UVs = ReadArray(r, rr => new Vector2(rr.ReadSingle(), rr.ReadSingle())),
+		});
+		clip.Events = ReadArray(reader, r => new SpineCompactEvent
+		{
+			Time = r.ReadSingle(),
+			Name = r.ReadString(),
+			Int = r.ReadInt32(),
+			Float = r.ReadSingle(),
+			String = r.ReadString(),
+		});
+		return clip;
+	}
+
+	private static void WriteVector3(BinaryWriter writer, Vector3 value)
+	{
+		writer.Write(value.x);
+		writer.Write(value.y);
+		writer.Write(value.z);
+	}
+
+	private static Vector3 ReadVector3(BinaryReader reader)
+	{
+		return new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+	}
+
+	private static void WriteFloats(BinaryWriter writer, float[] values)
+	{
+		int count = values != null ? values.Length : 0;
+		writer.Write(count);
+		for (int i = 0; i < count; i++)
+		{
+			writer.Write(values[i]);
+		}
+	}
+
+	private static float[] ReadFloats(BinaryReader reader)
+	{
+		int count = reader.ReadInt32();
+		var values = new float[count];
+		for (int i = 0; i < count; i++)
+		{
+			values[i] = reader.ReadSingle();
+		}
+		return values;
+	}
+
+	private static void WriteInts(BinaryWriter writer, int[] values)
+	{
+		int count = values != null ? values.Length : 0;
+		writer.Write(count);
+		for (int i = 0; i < count; i++)
+		{
+			writer.Write(values[i]);
+		}
+	}
+
+	private static int[] ReadInts(BinaryReader reader)
+	{
+		int count = reader.ReadInt32();
+		var values = new int[count];
+		for (int i = 0; i < count; i++)
+		{
+			values[i] = reader.ReadInt32();
+		}
+		return values;
+	}
+
+	private static void WriteBytes(BinaryWriter writer, byte[] values)
+	{
+		int count = values != null ? values.Length : 0;
+		writer.Write(count);
+		if (count > 0)
+		{
+			writer.Write(values);
+		}
+	}
+
+	private static byte[] ReadBytes(BinaryReader reader)
+	{
+		int count = reader.ReadInt32();
+		return count > 0 ? reader.ReadBytes(count) : new byte[0];
+	}
+
+	private static void WriteArray<T>(BinaryWriter writer, T[] values, System.Action<BinaryWriter, T> write)
+	{
+		int count = values != null ? values.Length : 0;
+		writer.Write(count);
+		for (int i = 0; i < count; i++)
+		{
+			write(writer, values[i]);
+		}
+	}
+
+	private static T[] ReadArray<T>(BinaryReader reader, System.Func<BinaryReader, T> read)
+	{
+		int count = reader.ReadInt32();
+		var values = new T[count];
+		for (int i = 0; i < count; i++)
+		{
+			values[i] = read(reader);
+		}
+		return values;
+	}
+}

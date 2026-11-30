@@ -192,6 +192,10 @@ fill in `"new"` and delete the rest:
   `Type.Property.get`, `Type.field` for an initializer; nested types and the
   namespace are part of it. Locals in lambdas and local functions belong to
   the member around them.
+- `old` is the local's name as `list` prints it. A decompiler local written
+  with a verbatim `@`, such as `@int` or `@string`, is named without it:
+  `"old": "int"`. A mapping that writes `"@int"` is refused; the new name is a
+  plain camelCase identifier, so it never needs an `@`.
 - `line` is the line of the declaration. Keep it from `list`: it is required
   when the member has two locals with the same old name (in separate blocks)
   and harmless otherwise.
