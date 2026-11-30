@@ -4,6 +4,7 @@ AudioMuted
 Episode2LevelSelection_active_page
 LastUsed_{BasePart.PartType}
 MusicVolume
+RaceLevelSelection_active_page
 game_mode
 rs_locale_override
 {}_active_page

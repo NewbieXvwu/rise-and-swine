@@ -22,11 +22,27 @@ internal sealed class SaveKeys
 	private readonly Dictionary<(string Type, string Field), string> _constants;
 	private readonly ExpressionTypes _types;
 	private readonly HashSet<ModelType> _enums = new();
+	private readonly Dictionary<(string Type, string Method), List<MethodDeclarationSyntax>> _methods = new();
 
-	public SaveKeys(Dictionary<(string Type, string Field), string> constants, ExpressionTypes types)
+	public SaveKeys(
+		Dictionary<(string Type, string Field), string> constants,
+		ExpressionTypes types,
+		IEnumerable<CompilationUnitSyntax> units)
 	{
 		_constants = constants;
 		_types = types;
+		foreach (var method in units.SelectMany(u => u.DescendantNodes().OfType<MethodDeclarationSyntax>()))
+		{
+			if (method.Parent is BaseTypeDeclarationSyntax owner)
+			{
+				var key = (owner.Identifier.ValueText, method.Identifier.ValueText);
+				if (!_methods.TryGetValue(key, out var list))
+				{
+					_methods[key] = list = new List<MethodDeclarationSyntax>();
+				}
+				list.Add(method);
+			}
+		}
 	}
 
 	public IReadOnlyCollection<ModelType> Enums => _enums;
@@ -90,6 +106,10 @@ internal sealed class SaveKeys
 		{
 			return values.SelectMany(v => Build(v, depth + 1)).ToList();
 		}
+		if (FieldName(expression) is { } field && FieldValues(expression, field) is { Count: > 0 } fieldValues)
+		{
+			return fieldValues.SelectMany(v => Build(v, depth + 1)).ToList();
+		}
 		return new List<string> { Placeholder(expression) };
 	}
 
@@ -109,7 +129,104 @@ internal sealed class SaveKeys
 				return Format(format, arguments.Skip(1).Select(a => a.Expression).ToList(), depth);
 			}
 		}
+		// A helper that builds the key (LootCrateSlot.GetSlotIdentifier):
+		// the values it returns, with its parameters as `{}` or `{Enum}`.
+		var returns = Callees(invocation).SelectMany(ReturnValues).ToList();
+		if (returns.Count > 0)
+		{
+			return returns.SelectMany(r => Build(r, depth + 1)).ToList();
+		}
 		return new List<string> { "{}" };
+	}
+
+	// The game methods an invocation can call, matched by owner type and name
+	// and argument count: `Type.Method(...)`, `this.Method(...)`, `Method(...)`.
+	private IEnumerable<MethodDeclarationSyntax> Callees(InvocationExpressionSyntax invocation)
+	{
+		var count = invocation.ArgumentList.Arguments.Count;
+		IEnumerable<string> owners;
+		string name;
+		switch (invocation.Expression)
+		{
+			case IdentifierNameSyntax identifier:
+				name = identifier.Identifier.ValueText;
+				owners = invocation.Ancestors().OfType<BaseTypeDeclarationSyntax>().Select(t => t.Identifier.ValueText);
+				break;
+			case MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } access:
+				name = access.Name.Identifier.ValueText;
+				owners = invocation.Ancestors().OfType<BaseTypeDeclarationSyntax>().Select(t => t.Identifier.ValueText).Take(1);
+				break;
+			case MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax owner } access:
+				name = access.Name.Identifier.ValueText;
+				owners = new[] { _types.TypeOf(owner)?.SimpleName ?? owner.Identifier.ValueText };
+				break;
+			default:
+				return Array.Empty<MethodDeclarationSyntax>();
+		}
+		foreach (var owner in owners)
+		{
+			if (_methods.TryGetValue((owner, name), out var methods))
+			{
+				return methods.Where(m => m.ParameterList.Parameters.Count == count);
+			}
+		}
+		return Array.Empty<MethodDeclarationSyntax>();
+	}
+
+	private static IEnumerable<ExpressionSyntax> ReturnValues(MethodDeclarationSyntax method)
+	{
+		if (method.ExpressionBody != null)
+		{
+			return new[] { method.ExpressionBody.Expression };
+		}
+		if (method.Body == null)
+		{
+			return Array.Empty<ExpressionSyntax>();
+		}
+		return method.Body.DescendantNodes(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
+			.OfType<ReturnStatementSyntax>()
+			.Where(r => r.Expression != null)
+			.Select(r => r.Expression!);
+	}
+
+	// `name` or `this.name` when it is not a local.
+	private static string? FieldName(ExpressionSyntax expression)
+	{
+		return expression switch
+		{
+			IdentifierNameSyntax identifier => identifier.Identifier.ValueText,
+			MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } access => access.Name.Identifier.ValueText,
+			_ => null,
+		};
+	}
+
+	// The initializer and every plain assignment of a field of the type the
+	// expression is in (LootCrateSlot.identifier is set from a helper).
+	private static List<ExpressionSyntax>? FieldValues(ExpressionSyntax expression, string name)
+	{
+		var type = expression.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+		// A serialized field's value comes from the prefab, not its initializer.
+		var field = type?.Members.OfType<FieldDeclarationSyntax>()
+			.Where(f => !f.Modifiers.Any(SyntaxKind.ConstKeyword) &&
+						(f.Modifiers.Any(SyntaxKind.StaticKeyword) ||
+						 (!f.Modifiers.Any(SyntaxKind.PublicKeyword) &&
+						  !f.AttributeLists.SelectMany(l => l.Attributes).Any(a => CodeModel.IsAttribute(a, "SerializeField")))))
+			.SelectMany(f => f.Declaration.Variables)
+			.FirstOrDefault(v => v.Identifier.ValueText == name);
+		if (type == null || field == null)
+		{
+			return null;
+		}
+		var values = new List<ExpressionSyntax>();
+		if (field.Initializer != null)
+		{
+			values.Add(field.Initializer.Value);
+		}
+		values.AddRange(type.DescendantNodes().OfType<AssignmentExpressionSyntax>()
+			.Where(a => a.IsKind(SyntaxKind.SimpleAssignmentExpression) && FieldName(a.Left) == name &&
+						(a.Left is not IdentifierNameSyntax left || LocalValues(left) == null))
+			.Select(a => a.Right));
+		return values;
 	}
 
 	// string.Format with {n} and {n:format} items and {{ }} escapes.
