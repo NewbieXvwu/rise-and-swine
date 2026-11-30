@@ -83,7 +83,7 @@ public class BirdCompassIndicator : WPFMonoBehaviour
 	private void DrawMeter(float ratio)
 	{
 		int num = (int)(ratio * 2f * 3.14159274f / 0.08726647f) + 1;
-		this.m_meter.SetVertexCount(num);
+		this.m_meter.positionCount = num;
 		for (int i = 0; i < num; i++)
 		{
 			float f = 1.57079637f - (float)i * 0.08726647f;
