@@ -14,8 +14,13 @@ on:
 permissions:
   contents: read
 
+# Shared with every Unity workflow (iOS Release, Linux Unity): one Unity
+# license activation at a time. queue: max keeps every waiting run instead of
+# letting a newer one replace it; see linux-unity.yml.
 concurrency:
-  group: macos-release
+  group: unity-license
+  queue: max
+  cancel-in-progress: false
 
 jobs:
   build:
