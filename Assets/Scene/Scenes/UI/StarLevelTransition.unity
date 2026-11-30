@@ -99,9 +99,9 @@ GameObject:
   - component: {fileID: 12}
   - component: {fileID: 17}
   - component: {fileID: 19}
-  - component: {fileID: 23}
   - component: {fileID: 29}
   - component: {fileID: 28}
+  - component: {fileID: 30}
   m_Layer: 10
   m_Name: Hat
   m_TagString: Untagged
@@ -481,23 +481,6 @@ RenderSettings:
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 0}
   m_UseRadianceAmbientProbe: 0
---- !u!111 &23
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 62a32f281723a4834c903295dd57d51c, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: 62a32f281723a4834c903295dd57d51c, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 1
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!157 &25
 LightmapSettings:
   m_ObjectHideFlags: 0
@@ -647,6 +630,29 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c408df92405d1b8f47db04aeb0ca0dc2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &30
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 62a32f281723a4834c903295dd57d51c, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: 62a32f281723a4834c903295dd57d51c, type: 2}
+  m_ClipNames:
+  - StarLevelMapTransition
+  m_ClipWrapModes: 00000000i
+  m_PlayAutomatically: 1
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
