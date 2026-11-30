@@ -1,0 +1,35 @@
+# Package scripts that prefabs, scenes and assets reference by GUID.
+#
+# Format: <guid><TAB><package path>
+# The name checker cannot read package source; a m_Script GUID that is not a
+# script under Assets must be listed here, otherwise the script is missing.
+# Add a line only for a real package script (look its .meta up in
+# Library/PackageCache), never to hide a deleted script.
+6bd486065ce11414fa40e631affc4900	com.unity.render-pipelines.core/Runtime/Lighting/ProbeVolume/ProbeVolumesOptions.cs
+d7fd9488000d3734a9e00ee676215985	com.unity.render-pipelines.core/Runtime/Volume/VolumeProfile.cs
+bf2edee5c58d82540a51f03df9d42094	com.unity.render-pipelines.universal/Runtime/Data/UniversalRenderPipelineAsset.cs
+0b2db86121404754db890f4c8dfe81b2	com.unity.render-pipelines.universal/Runtime/Overrides/Bloom.cs
+cdfbdbb87d3286943a057f7791b43141	com.unity.render-pipelines.universal/Runtime/Overrides/ChannelMixer.cs
+81180773991d8724ab7f2d216912b564	com.unity.render-pipelines.universal/Runtime/Overrides/ChromaticAberration.cs
+66f335fb1ffd8684294ad653bf1c7564	com.unity.render-pipelines.universal/Runtime/Overrides/ColorAdjustments.cs
+3eb4b772797da9440885e8bd939e9560	com.unity.render-pipelines.universal/Runtime/Overrides/ColorCurves.cs
+e021b4c809a781e468c2988c016ebbea	com.unity.render-pipelines.universal/Runtime/Overrides/ColorLookup.cs
+c01700fd266d6914ababb731e09af2eb	com.unity.render-pipelines.universal/Runtime/Overrides/DepthOfField.cs
+f276daaa6a4bdbd48a00b0d6aad77bce	com.unity.render-pipelines.universal/Runtime/Overrides/ExposureVolume.cs
+29fa0085f50d5e54f8144f766051a691	com.unity.render-pipelines.universal/Runtime/Overrides/FilmGrain.cs
+c5e1dc532bcb41949b58bc4f2abfbb7e	com.unity.render-pipelines.universal/Runtime/Overrides/LensDistortion.cs
+5485954d14dfb9a4c8ead8edb0ded5b1	com.unity.render-pipelines.universal/Runtime/Overrides/LiftGammaGain.cs
+ccf1aba9553839d41ae37dd52e9ebcce	com.unity.render-pipelines.universal/Runtime/Overrides/MotionBlur.cs
+fb60a22f311433c4c962b888d1393f88	com.unity.render-pipelines.universal/Runtime/Overrides/PaniniProjection.cs
+5182da28fcdc1ac41a47126f0d404cf8	com.unity.render-pipelines.universal/Runtime/Overrides/ScreenSpaceAmbientOcclusionVolumeOverride.cs
+06437c1ff663d574d9447842ba0a72e4	com.unity.render-pipelines.universal/Runtime/Overrides/ScreenSpaceLensFlare.cs
+558a8e2b6826cf840aae193990ba9f2e	com.unity.render-pipelines.universal/Runtime/Overrides/ShadowsMidtonesHighlights.cs
+70afe9e12c7a7ed47911bb608a23a8ff	com.unity.render-pipelines.universal/Runtime/Overrides/SplitToning.cs
+ac1e685d8f7565142b879339cd471764	com.unity.render-pipelines.universal/Runtime/Overrides/SurfaceCacheGIVolumeOverride.cs
+97c23e3b12dc18c42a140437e53d3951	com.unity.render-pipelines.universal/Runtime/Overrides/Tonemapping.cs
+899c54efeace73346a0a16faa3afe726	com.unity.render-pipelines.universal/Runtime/Overrides/Vignette.cs
+221518ef91623a7438a71fef23660601	com.unity.render-pipelines.universal/Runtime/Overrides/WhiteBalance.cs
+2274cd80d4e22254d98d0282578183e0	com.unity.render-pipelines.universal/Runtime/RendererFeatures/ScreenSpaceReflectionRendererFeature/ScreenSpaceReflectionVolumeSettings.cs
+a79441f348de89743a2939f4d699eac1	com.unity.render-pipelines.universal/Runtime/UniversalAdditionalCameraData.cs
+2ec995e51a6e251468d2a3fd8a686257	com.unity.render-pipelines.universal/Runtime/UniversalRenderPipelineGlobalSettings.cs
+de640fe3d0db1804a85f9fc8f5cadab6	com.unity.render-pipelines.universal/Runtime/UniversalRendererData.cs

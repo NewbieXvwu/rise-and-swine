@@ -950,14 +950,14 @@ internal sealed class CodeModel
 
 	private static bool HasAttribute(SyntaxList<AttributeListSyntax> lists, string shortName)
 	{
-		return lists.SelectMany(l => l.Attributes).Any(a => AttributeShortName(a) == shortName);
+		return lists.SelectMany(l => l.Attributes).Any(a => IsAttribute(a, shortName));
 	}
 
 	private static IEnumerable<string> GetFormerNames(SyntaxList<AttributeListSyntax> lists)
 	{
 		foreach (var attribute in lists.SelectMany(l => l.Attributes))
 		{
-			if (AttributeShortName(attribute) != "FormerlySerializedAs")
+			if (!IsAttribute(attribute, "FormerlySerializedAs"))
 			{
 				continue;
 			}
@@ -973,11 +973,15 @@ internal sealed class CodeModel
 		}
 	}
 
-	private static string AttributeShortName(AttributeSyntax attribute)
+	/// <summary>
+	/// Whether an attribute is written as `shortName` or `shortNameAttribute`,
+	/// as the compiler resolves it. Stripping a trailing "Attribute" from the
+	/// written name instead would read [XmlAttribute] as [Xml].
+	/// </summary>
+	public static bool IsAttribute(AttributeSyntax attribute, string shortName)
 	{
-		var name = attribute.Name.ToString();
-		var last = name.Split('.').Last();
-		return last.EndsWith("Attribute", StringComparison.Ordinal) ? last[..^9] : last;
+		var last = attribute.Name.ToString().Split('.').Last();
+		return last == shortName || last == shortName + "Attribute";
 	}
 
 	public static string Relative(string root, string path)

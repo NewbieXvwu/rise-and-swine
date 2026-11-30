@@ -629,7 +629,7 @@ public class LevelComplete : WPFMonoBehaviour
                 text2 = "BonusLevelUnlockHalloween";
             }
             Button component = base.transform.Find("Rewards").Find(text2).Find("Open").Find("JokerLevelButton").GetComponent<Button>();
-            component.MethodToCall.SetMethod(base.gameObject.GetComponent<LevelComplete>(), "LoadJokerLevel", currentRowJokerLevel.sceneName);
+            component.MethodToCall.SetMethod(base.gameObject.GetComponent<LevelComplete>(), nameof(LevelComplete.LoadJokerLevel), currentRowJokerLevel.sceneName);
             component.transform.Find("LevelNumber").GetComponent<TextMesh>().text = text;
             string currentLevelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
             this.SendUnlockedBonusLevelFlurryEvent(currentLevelIdentifier, Singleton<GameManager>.Instance.CurrentEpisodeLabel + "-" + text);
@@ -654,7 +654,7 @@ public class LevelComplete : WPFMonoBehaviour
                 return false;
             }
             Button component2 = base.transform.Find("Rewards/SandboxUnlock/Open/Sandbox").GetComponent<Button>();
-            component2.MethodToCall.SetMethod(base.gameObject.GetComponent<LevelComplete>(), "LoadSandboxLevelSelection");
+            component2.MethodToCall.SetMethod(base.gameObject.GetComponent<LevelComplete>(), nameof(LevelComplete.LoadSandboxLevelSelection));
             base.StartCoroutine(this.ShowUnlockedSandbox(delay + 1f));
         }
         return true;
@@ -727,7 +727,7 @@ public class LevelComplete : WPFMonoBehaviour
                     }
                     if (Singleton<GameManager>.Instance.IsLastLevelInEpisode())
                     {
-                        array[(int)nextButtonState].GetComponent<Button>().MethodToCall.SetMethod(this, "LoadEndingCutscene");
+                        array[(int)nextButtonState].GetComponent<Button>().MethodToCall.SetMethod(this, nameof(LoadEndingCutscene));
                         if (Singleton<BuildCustomizationLoader>.Instance.IsChina && GameProgress.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_stars", 0, GameProgress.Location.Local, null) != 3)
                         {
                             array[(int)nextButtonState].gameObject.SetActive(false);
@@ -737,7 +737,7 @@ public class LevelComplete : WPFMonoBehaviour
                     }
                     else if (Singleton<GameManager>.Instance.HasMidCutsceneEnabled())
                     {
-                        array[(int)nextButtonState].GetComponent<Button>().MethodToCall.SetMethod(this, "LoadMidCutscene");
+                        array[(int)nextButtonState].GetComponent<Button>().MethodToCall.SetMethod(this, nameof(LoadMidCutscene));
                         if (Singleton<BuildCustomizationLoader>.Instance.IsChina && GameProgress.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_stars", 0, GameProgress.Location.Local, null) != 3)
                         {
                             array[(int)nextButtonState].gameObject.SetActive(false);

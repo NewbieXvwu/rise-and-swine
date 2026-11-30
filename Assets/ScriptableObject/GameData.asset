@@ -532,9 +532,7 @@ MonoBehaviour:
   m_videoNotFoundDialog: {fileID: 1405850471950867, guid: 955fdf025bec788a42c07d427ff42821, type: 3}
   m_dailyChallengeDialog: {fileID: 1315388795307379, guid: de63c6809b1b13bb4ef0e1695897464e, type: 3}
   m_confirmationFailedDialog: {fileID: 1269162224458031, guid: 17be117b9fb259b840c74af9983e634f, type: 3}
-  m_customizePartUIPrefab: {fileID: 1935142043968694, guid: 16770286f766b7b34eb75a1769c755ec, type: 3}
   m_getMoreScrapDialog: {fileID: 1895585380210406, guid: 50aaf8e4aca98f934304b6f9232caa7b, type: 3}
-  m_notificationQueryDialog: {fileID: 1539973031625438, guid: e65e0749aa7415b74cd90d5314835a0f, type: 3}
   m_dailyChallengeData: {fileID: 11400000, guid: 6845cf13c5faea9d4b205f8a1966e8ae, type: 2}
   m_lootCrates:
   - {fileID: 1636785991235191, guid: 994728c06b63d1b14240a700a3761ad7, type: 3}
@@ -559,7 +557,6 @@ MonoBehaviour:
   m_resourceBar: {fileID: 1602882440942869, guid: dd71a67f7f73b4b4487a2696d43b2ffd, type: 3}
   m_cakeRaceLockedPopup: {fileID: 1046474060900054, guid: aad0771acbd59b8d48ddf7a59483176b, type: 3}
   m_cakeRaceUnlockedPopup: {fileID: 1374563627132629, guid: 05c68dab7cc8afba4c7f6df5b39d35e5, type: 3}
-  m_saveToCloudPopup: {fileID: 1325644582108926, guid: 4a81610e0f5041a14dfcdb9b817aa552, type: 3}
   m_disconnectCloudSavePopup: {fileID: 1018384784599978, guid: 16a6946fdf8b8aa44181ad1e579913cc, type: 3}
   m_noFreeCrateSlotsPopup: {fileID: 1961503066096161, guid: ce07a5defeb6c7804df287817c24c482, type: 3}
   m_superGlueIcon: {fileID: 1694773528975502, guid: fcf4f3fb46d242bc405a6fdcde0c1e19, type: 3}

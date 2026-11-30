@@ -30,18 +30,19 @@ A maintained fork of a decompiled Bad Piggies 2.3.6. It is on Unity 6 (Universal
 In this project, many member and type names are stored in data and looked up by string at run time. Renaming one still compiles, but the game silently breaks. Before you rename or remove a field, property, method, class or enum value, check every list below.
 
 1. **Level data `.bytes`** (`Assets/BundledAssets/**/*_data.bytes`). Rovio's private binary format stores about 80 **field names** directly, for example `m_constructionGridRows`, `m_partTypeCounts`, `m_targetTime`, `m_pressureID`, `targetForce`, `m_darkLevel`, `m_oneStarContraption`, `m_threeStarContraption`. `ObjectDeserializer` assigns them by name with `GetField`/`GetProperty` and **silently skips** names it cannot find. `[FormerlySerializedAs]` has no effect on this path. The hand-written aliases in `ObjectDeserializer` (`"time"` → `m_Time`, `m_IsKinematic` → `isKinematic`, `"orthographic size"`) exist for this reason.
-2. **`MethodCaller`** and **`PullButton.methodToCall`**: prefabs store method names and component names, looked up with `GetComponent(string)` and `GetMethod`.
+2. **`MethodCaller`** and **`PullButton.methodToCall`**: prefabs store method names and component names, looked up with `GetComponent(string)` and `GetMethod`. Code that calls `MethodCaller.SetMethod` names the method with `nameof`.
 3. **`EventProperty`**: buttons store the event they send as the **integer value** of `EventProperty.EventType`, so never reorder or renumber it. A UI event stores its `UIEvent.Type` as a number in a string, so never reorder or renumber `UIEvent.Type` either. Event classes are not looked up by name.
 4. **Messages**: the game's former `SendMessage` names (`Lit`, `TextUpdated`, `OnDataLoaded`, `VerticalScrollButtonActivate`, `On{Show,Hide,Enable,Disable}Button`) are now interfaces sent with `MessageDispatch` (`Assets/Scripts/Messages/`). A rename is a compile error, but keep the method names (MethodCaller and PullButton data may name them) and keep the receivers and their order exactly as `SendMessage` had them (`MessageDispatchTests`). `PullButton.methodToCall` is the only string message left; do not add new `SendMessage` / `BroadcastMessage` calls.
-5. **Save data keys**: `GameProgress` (`Progress.dat`, AES with a SHA1 check), `Settings.xml`, `Achievements.xml`, `PlayerPrefs` keys, and the contraption XML from `WPFPrefs` (`partType` is stored as the **integer value** of the enum, so never reorder or renumber `BasePart.PartType`).
+5. **Save data keys**: `GameProgress` (`Progress.dat`, AES with a SHA1 check), `Settings.xml`, `Achievements.xml`, `PlayerPrefs` keys, and the contraption XML from `WPFPrefs` (`partType` is stored as the **integer value** of the enum, so never reorder or renumber `BasePart.PartType`). Some keys are built from an enum member's name (`"part_" + part.ToString()`), so renaming a `PartType`, `LootCrateType` or other key enum member changes them.
 6. **Unity YAML serialized field names** in prefabs and scenes. A rename needs `[FormerlySerializedAs("oldName")]`.
+7. **Unity asset bindings**: animation events name a method on the animated object (`StarLevelTransition.LoadLevel`, `CrossPromotionOverlay.DismissDialog`), animation curves name a component type, a field and a child path, and prefabs, scenes and assets find a MonoBehaviour or ScriptableObject class through its script file's GUID, so move a script together with its `.meta` and keep the class in that file. The name checker (`tools/check.py`) checks event receivers, script curves and script GUIDs in prefabs and scenes from their YAML; the EditMode tests in `Assets/Tests/NameGuards/` check Unity's own binding on prefab assets. Scenes are not opened in tests, because their Edit mode scripts leave state behind.
 
 Rules that follow from this:
 
 - If something can be written in code, do not use a string: use an interface, an enum or `nameof`.
-- If something must stay data-driven, it must be covered by a check in `tools/check.py`.
+- If something must stay data-driven, it must be covered by a check: in `tools/check.py` (the Roslyn name checker in `tools/namecheck/`) when the code and data can be read without Unity, or in an EditMode test, which the local Unity check runs on every PR, when only Unity can resolve it (`Assets/Tests/NameGuards/`). Such a test must not run game code: read assets through the AssetDatabase, do not open scenes, and leave the Editor as it found it.
 - Any lookup that fails ("not found") must log an error, never skip silently.
-- Changes that touch any of the six lists above are made or approved by the main agent (Claude), and reviewed by a model from another provider.
+- Changes that touch any of the seven lists above are made or approved by the main agent (Claude), and reviewed by a model from another provider.
 
 ## Behaviour must not change
 
@@ -88,7 +89,7 @@ Run:
 python3 -I tools/check.py
 ```
 
-It must print `All checks passed.` Fix every problem it reports; do not commit around it. When a task adds a new name-is-data convention or a new invariant, add a check for it in `tools/check.py`.
+It must print `All checks passed.` Fix every problem it reports; do not commit around it. When a task adds a new name-is-data convention or a new invariant, add a check for it in `tools/check.py`, or in an EditMode test when only Unity can check it (see the next paragraph).
 
 Checks must understand the structure of what they check. Use the Roslyn tool in `tools/namecheck/` for C# rules, Unity's own APIs in an EditMode test for shaders and assets (the local PR check runs EditMode tests), and a comment- and string-aware tokenizer only where neither exists. Do not write line-by-line regular expressions over source code or shaders: they match comments and strings and miss constructs split across lines.
 

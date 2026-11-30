@@ -140,11 +140,11 @@ public class SnoutCoinShopPopup : MonoBehaviour
 			{
 				if (purchaseInfo.purchaseItem == IapManager.InAppPurchaseItemType.StarterPack)
 				{
-					component.MethodToCall.SetMethod(this.shop, "PurchaseItem");
+					component.MethodToCall.SetMethod(this.shop, nameof(Shop.PurchaseItem));
 				}
 				else
 				{
-					component.MethodToCall.SetMethod(purchaseInfo, "Purchase");
+					component.MethodToCall.SetMethod(purchaseInfo, nameof(PurchaseInfo.Purchase));
 				}
 			}
 			purchaseInfo.CheckOnSale();

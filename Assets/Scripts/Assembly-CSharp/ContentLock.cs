@@ -21,7 +21,7 @@ public class ContentLock : MonoBehaviour
 		Button component = base.transform.parent.GetComponent<Button>();
 		if (component != null)
 		{
-			component.MethodToCall.SetMethod(base.gameObject.GetComponent<ContentLock>(), "ShowContentLimitNotification");
+			component.MethodToCall.SetMethod(base.gameObject.GetComponent<ContentLock>(), nameof(ContentLock.ShowContentLimitNotification));
 		}
 	}
 

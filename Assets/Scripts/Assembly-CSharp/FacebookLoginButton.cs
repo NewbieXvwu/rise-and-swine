@@ -30,7 +30,5 @@ public class FacebookLoginButton : MonoBehaviour
 	[SerializeField]
 	private GameObject hideOnOpen;
 
-	private ConnectToFacebookDialog connectDialog;
-
 	private TextDialog disconnectDialog;
 }
