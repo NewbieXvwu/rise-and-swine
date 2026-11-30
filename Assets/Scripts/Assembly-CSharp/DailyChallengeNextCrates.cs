@@ -22,7 +22,7 @@ public class DailyChallengeNextCrates : WPFMonoBehaviour
 		else
 		{
 			DailyChallenge instance2 = Singleton<DailyChallenge>.Instance;
-			instance2.OnInitialize = (Action)Delegate.Combine(instance2.OnInitialize, new Action(delegate()
+			instance2.OnInitialize = (Action)Delegate.Combine(instance2.OnInitialize, new Action(delegate ()
 			{
 				this.UpdateLootCrates();
 				DailyChallenge instance3 = Singleton<DailyChallenge>.Instance;
@@ -52,36 +52,36 @@ public class DailyChallengeNextCrates : WPFMonoBehaviour
 			GameObject gameObject2;
 			switch (Singleton<DailyChallenge>.Instance.TomorrowsLootCrate(j))
 			{
-			case LootCrateType.Wood:
-				gameObject = UnityEngine.Object.Instantiate<GameObject>(this.woodCrateSilhouette);
-				gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.woodCratePrefab);
-				break;
-			case LootCrateType.Metal:
-				gameObject = UnityEngine.Object.Instantiate<GameObject>(this.metalCrateSilhouette);
-				gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.metalCratePrefab);
-				break;
-			case LootCrateType.Gold:
-				gameObject = UnityEngine.Object.Instantiate<GameObject>(this.goldCrateSilhouette);
-				gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.goldCratePrefab);
-				break;
-			case LootCrateType.Cardboard:
-				gameObject = UnityEngine.Object.Instantiate<GameObject>(this.cardboardCrateSilhouette);
-				gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.cardboardCratePrefab);
-				break;
-			case LootCrateType.Glass:
-				gameObject = UnityEngine.Object.Instantiate<GameObject>(this.glassCrateSilhouette);
-				gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.glassCratePrefab);
-				break;
-			case LootCrateType.Bronze:
-				gameObject = UnityEngine.Object.Instantiate<GameObject>(this.bronzeCrateSilhouette);
-				gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.bronzeCratePrefab);
-				break;
-			case LootCrateType.Marble:
-				gameObject = UnityEngine.Object.Instantiate<GameObject>(this.marbleCrateSilhouette);
-				gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.marbleCratePrefab);
-				break;
-			default:
-				return;
+				case LootCrateType.Wood:
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.woodCrateSilhouette);
+					gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.woodCratePrefab);
+					break;
+				case LootCrateType.Metal:
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.metalCrateSilhouette);
+					gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.metalCratePrefab);
+					break;
+				case LootCrateType.Gold:
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.goldCrateSilhouette);
+					gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.goldCratePrefab);
+					break;
+				case LootCrateType.Cardboard:
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.cardboardCrateSilhouette);
+					gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.cardboardCratePrefab);
+					break;
+				case LootCrateType.Glass:
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.glassCrateSilhouette);
+					gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.glassCratePrefab);
+					break;
+				case LootCrateType.Bronze:
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.bronzeCrateSilhouette);
+					gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.bronzeCratePrefab);
+					break;
+				case LootCrateType.Marble:
+					gameObject = UnityEngine.Object.Instantiate<GameObject>(this.marbleCrateSilhouette);
+					gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.marbleCratePrefab);
+					break;
+				default:
+					return;
 			}
 			gameObject.transform.parent = this.lootCrates;
 			gameObject.transform.position = this.cratePositions[j].transform.position;

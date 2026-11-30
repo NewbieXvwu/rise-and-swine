@@ -79,7 +79,7 @@ public static class CjkFontFallback
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 	private static void RegisterSceneHook()
 	{
-		SceneManager.sceneLoaded += delegate(Scene scene, LoadSceneMode mode)
+		SceneManager.sceneLoaded += delegate (Scene scene, LoadSceneMode mode)
 		{
 			if (CjkFontFallback.s_locale != null)
 			{

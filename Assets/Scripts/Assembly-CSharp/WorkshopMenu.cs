@@ -763,7 +763,7 @@ public class WorkshopMenu : MonoBehaviour
 		yield return new WaitForSeconds(2f);
 		if (PlayerProgressBar.Instance)
 		{
-			PlayerProgressBar.Instance.AddParticles(reward, exp, 0f, 0f, delegate(bool active)
+			PlayerProgressBar.Instance.AddParticles(reward, exp, 0f, 0f, delegate (bool active)
 			{
 				if (active)
 				{

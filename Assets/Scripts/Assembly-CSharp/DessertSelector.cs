@@ -206,15 +206,15 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 			FeedingPrize feedingPrize;
 			if (num <= 1)
 			{
-                feedingPrize = null;
-                foreach (FeedingPrize x in this.m_FeedingPrizes)
-                {
-                    if (x.type == FeedingPrize.PrizeType.SuperGlue)
-                    {
-                        feedingPrize = x;
-                        break;
-                    }
-                }
+				feedingPrize = null;
+				foreach (FeedingPrize x in this.m_FeedingPrizes)
+				{
+					if (x.type == FeedingPrize.PrizeType.SuperGlue)
+					{
+						feedingPrize = x;
+						break;
+					}
+				}
 			}
 			else
 			{
@@ -241,83 +241,83 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 					string text = "King Pig feeding prize";
 					switch (feedingPrize2.type)
 					{
-					case FeedingPrize.PrizeType.SuperGlue:
-						GameProgress.AddSuperGlue(1);
-						break;
-					case FeedingPrize.PrizeType.SuperMagnet:
-						GameProgress.AddSuperMagnet(1);
-						break;
-					case FeedingPrize.PrizeType.TurboCharge:
-						GameProgress.AddTurboCharge(1);
-						break;
-					case FeedingPrize.PrizeType.SuperMechanic:
-						GameProgress.AddBluePrints(1);
-						break;
-					case FeedingPrize.PrizeType.NightVision:
-						GameProgress.AddNightVision(1);
-						break;
-					case FeedingPrize.PrizeType.SnoutCoins:
-					{
-						int value = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_snout_reward", "min");
-						int value2 = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_snout_reward", "max");
-						int num2 = UnityEngine.Random.Range(value, value2 + 1);
-						if (num2 > 0)
-						{
-							if (Singleton<DoubleRewardManager>.Instance.HasDoubleReward)
+						case FeedingPrize.PrizeType.SuperGlue:
+							GameProgress.AddSuperGlue(1);
+							break;
+						case FeedingPrize.PrizeType.SuperMagnet:
+							GameProgress.AddSuperMagnet(1);
+							break;
+						case FeedingPrize.PrizeType.TurboCharge:
+							GameProgress.AddTurboCharge(1);
+							break;
+						case FeedingPrize.PrizeType.SuperMechanic:
+							GameProgress.AddBluePrints(1);
+							break;
+						case FeedingPrize.PrizeType.NightVision:
+							GameProgress.AddNightVision(1);
+							break;
+						case FeedingPrize.PrizeType.SnoutCoins:
 							{
-								num2 *= 2;
-							}
-							GameProgress.AddSnoutCoins(num2);
-							GameObject gameObject3 = GameObject.FindGameObjectWithTag("KingPigMouth");
-							if (gameObject3 != null)
-							{
-								Camera main = Camera.main;
-								Camera camera = Singleton<GuiManager>.Instance.FindCamera();
-								if (main == null || camera == null)
+								int value = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_snout_reward", "min");
+								int value2 = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_snout_reward", "max");
+								int num2 = UnityEngine.Random.Range(value, value2 + 1);
+								if (num2 > 0)
 								{
-									break;
+									if (Singleton<DoubleRewardManager>.Instance.HasDoubleReward)
+									{
+										num2 *= 2;
+									}
+									GameProgress.AddSnoutCoins(num2);
+									GameObject gameObject3 = GameObject.FindGameObjectWithTag("KingPigMouth");
+									if (gameObject3 != null)
+									{
+										Camera main = Camera.main;
+										Camera camera = Singleton<GuiManager>.Instance.FindCamera();
+										if (main == null || camera == null)
+										{
+											break;
+										}
+										Vector3 a = gameObject3.transform.position * (1f / main.orthographicSize);
+										gameObject2.transform.parent = null;
+										gameObject2.transform.position = a * camera.orthographicSize;
+									}
+									burst = gameObject2.GetComponent<CurrencyParticleBurst>();
+									if (burst != null)
+									{
+										burst.SetBurst(num2, 10f, true);
+									}
 								}
-								Vector3 a = gameObject3.transform.position * (1f / main.orthographicSize);
-								gameObject2.transform.parent = null;
-								gameObject2.transform.position = a * camera.orthographicSize;
+								break;
 							}
-							burst = gameObject2.GetComponent<CurrencyParticleBurst>();
-							if (burst != null)
+						case FeedingPrize.PrizeType.Scrap:
 							{
-								burst.SetBurst(num2, 10f, true);
-							}
-						}
-						break;
-					}
-					case FeedingPrize.PrizeType.Scrap:
-					{
-						int value3 = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_scrap_reward", "min");
-						int value4 = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_scrap_reward", "max");
-						int num3 = UnityEngine.Random.Range(value3, value4 + 1);
-						if (num3 > 0)
-						{
-							GameProgress.AddScrap(num3);
-							GameObject gameObject4 = GameObject.FindGameObjectWithTag("KingPigMouth");
-							if (gameObject4 != null)
-							{
-								Camera main2 = Camera.main;
-								Camera camera2 = Singleton<GuiManager>.Instance.FindCamera();
-								if (main2 == null || camera2 == null)
+								int value3 = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_scrap_reward", "min");
+								int value4 = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_scrap_reward", "max");
+								int num3 = UnityEngine.Random.Range(value3, value4 + 1);
+								if (num3 > 0)
 								{
-									break;
+									GameProgress.AddScrap(num3);
+									GameObject gameObject4 = GameObject.FindGameObjectWithTag("KingPigMouth");
+									if (gameObject4 != null)
+									{
+										Camera main2 = Camera.main;
+										Camera camera2 = Singleton<GuiManager>.Instance.FindCamera();
+										if (main2 == null || camera2 == null)
+										{
+											break;
+										}
+										Vector3 a2 = gameObject4.transform.position * (1f / main2.orthographicSize);
+										gameObject2.transform.parent = null;
+										gameObject2.transform.position = a2 * camera2.orthographicSize;
+									}
+									burst = gameObject2.GetComponent<CurrencyParticleBurst>();
+									if (burst != null)
+									{
+										burst.SetBurst(num3, 10f, true);
+									}
 								}
-								Vector3 a2 = gameObject4.transform.position * (1f / main2.orthographicSize);
-								gameObject2.transform.parent = null;
-								gameObject2.transform.position = a2 * camera2.orthographicSize;
+								break;
 							}
-							burst = gameObject2.GetComponent<CurrencyParticleBurst>();
-							if (burst != null)
-							{
-								burst.SetBurst(num3, 10f, true);
-							}
-						}
-						break;
-					}
 					}
 					if (feedingPrize2.type == FeedingPrize.PrizeType.SnoutCoins || feedingPrize2.type == FeedingPrize.PrizeType.Scrap)
 					{
@@ -434,14 +434,14 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 			}
 		}
 		PigExpressionSound pigExpressionSound = null;
-        foreach (PigExpressionSound x in this.expressionSounds)
-        {
-            if (x.expression == expr)
-            {
-                pigExpressionSound = x;
-                break;
-            }
-        }
+		foreach (PigExpressionSound x in this.expressionSounds)
+		{
+			if (x.expression == expr)
+			{
+				pigExpressionSound = x;
+				break;
+			}
+		}
 		if (pigExpressionSound != null && pigExpressionSound.soundFx != null && pigExpressionSound.soundFx.Length > 0)
 		{
 			AudioSource effectSource = pigExpressionSound.soundFx[UnityEngine.Random.Range(0, pigExpressionSound.soundFx.Length)];

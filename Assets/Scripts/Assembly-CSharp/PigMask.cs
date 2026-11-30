@@ -28,7 +28,7 @@ public class PigMask : MonoBehaviour
 		}
 		Vector3 lastPos = base.transform.position;
 		float lastTime = Time.time;
-		for (;;)
+		for (; ; )
 		{
 			yield return new WaitForSeconds(0.1f);
 			float now = Time.time;

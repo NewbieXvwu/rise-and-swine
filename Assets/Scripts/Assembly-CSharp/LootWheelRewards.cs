@@ -106,26 +106,26 @@ public class LootWheelRewards
 	{
 		switch (slot)
 		{
-		case LootWheelRewards.WheelReward.Dessert1:
-			return new LootWheelReward("dessert_0", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Dessert);
-		case LootWheelRewards.WheelReward.Dessert2:
-			return new LootWheelReward("dessert_1", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Dessert);
-		case LootWheelRewards.WheelReward.Dessert3:
-			return new LootWheelReward("dessert_2", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Dessert);
-		case LootWheelRewards.WheelReward.Scrap1:
-			return new LootWheelReward("scrap_0", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Scrap);
-		case LootWheelRewards.WheelReward.Scrap2:
-			return new LootWheelReward("scrap_1", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Scrap);
-		case LootWheelRewards.WheelReward.Powerup:
-			return new LootWheelReward("powerup", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Powerup, this.GetRandomPowerup());
-		case LootWheelRewards.WheelReward.CommonPart:
-			return new LootWheelReward("common", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Part, this.GetRandomPart(BasePart.PartTier.Common));
-		case LootWheelRewards.WheelReward.RarePart:
-			return new LootWheelReward("rare", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Part, this.GetRandomPart(BasePart.PartTier.Rare));
-		case LootWheelRewards.WheelReward.EpicPart:
-			return new LootWheelReward("epic", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Part, this.GetRandomPart(BasePart.PartTier.Epic));
-		default:
-			throw new ArgumentException("Not a valid argument!");
+			case LootWheelRewards.WheelReward.Dessert1:
+				return new LootWheelReward("dessert_0", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Dessert);
+			case LootWheelRewards.WheelReward.Dessert2:
+				return new LootWheelReward("dessert_1", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Dessert);
+			case LootWheelRewards.WheelReward.Dessert3:
+				return new LootWheelReward("dessert_2", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Dessert);
+			case LootWheelRewards.WheelReward.Scrap1:
+				return new LootWheelReward("scrap_0", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Scrap);
+			case LootWheelRewards.WheelReward.Scrap2:
+				return new LootWheelReward("scrap_1", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Scrap);
+			case LootWheelRewards.WheelReward.Powerup:
+				return new LootWheelReward("powerup", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Powerup, this.GetRandomPowerup());
+			case LootWheelRewards.WheelReward.CommonPart:
+				return new LootWheelReward("common", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Part, this.GetRandomPart(BasePart.PartTier.Common));
+			case LootWheelRewards.WheelReward.RarePart:
+				return new LootWheelReward("rare", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Part, this.GetRandomPart(BasePart.PartTier.Rare));
+			case LootWheelRewards.WheelReward.EpicPart:
+				return new LootWheelReward("epic", this.m_amounts, this.m_values, LootWheelRewards.RewardType.Part, this.GetRandomPart(BasePart.PartTier.Epic));
+			default:
+				throw new ArgumentException("Not a valid argument!");
 		}
 	}
 
@@ -143,16 +143,16 @@ public class LootWheelRewards
 	{
 		switch (UnityEngine.Random.Range(0, 4))
 		{
-		case 0:
-			return LootCrateRewards.Powerup.Magnet;
-		case 1:
-			return LootCrateRewards.Powerup.NightVision;
-		case 2:
-			return LootCrateRewards.Powerup.Superglue;
-		case 3:
-			return LootCrateRewards.Powerup.Turbo;
-		default:
-			return LootCrateRewards.Powerup.None;
+			case 0:
+				return LootCrateRewards.Powerup.Magnet;
+			case 1:
+				return LootCrateRewards.Powerup.NightVision;
+			case 2:
+				return LootCrateRewards.Powerup.Superglue;
+			case 3:
+				return LootCrateRewards.Powerup.Turbo;
+			default:
+				return LootCrateRewards.Powerup.None;
 		}
 	}
 

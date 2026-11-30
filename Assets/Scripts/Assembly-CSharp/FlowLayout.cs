@@ -22,27 +22,27 @@ public class FlowLayout : MonoBehaviour
 		Vector3 vector = Vector3.zero;
 		if (this.m_direction == FlowLayout.Direction.CenterHorizontal)
 		{
-            int num = 0;
-            foreach (GameObject x in this.m_order)
-            {
-                if (x.activeSelf)
-                {
-                    num++;
-                }
-            }
+			int num = 0;
+			foreach (GameObject x in this.m_order)
+			{
+				if (x.activeSelf)
+				{
+					num++;
+				}
+			}
 			vector.x = (float)(-(float)(num - 1)) * this.m_gap / 2f;
 		}
 		else if (this.m_direction == FlowLayout.Direction.CenterVertical)
 		{
 			int num2 = 0;
-            foreach (GameObject x in this.m_order)
-            {
-                if (x.activeSelf)
-                {
-                    num2++;
-                }
-            }
-            vector.y = (float)(num2 - 1) * this.m_gap / 2f;
+			foreach (GameObject x in this.m_order)
+			{
+				if (x.activeSelf)
+				{
+					num2++;
+				}
+			}
+			vector.y = (float)(num2 - 1) * this.m_gap / 2f;
 		}
 		foreach (GameObject gameObject in this.m_order)
 		{
@@ -58,14 +58,14 @@ public class FlowLayout : MonoBehaviour
 	{
 		switch (direction)
 		{
-		case FlowLayout.Direction.LeftToRight:
-		case FlowLayout.Direction.CenterHorizontal:
-			return Vector3.right;
-		case FlowLayout.Direction.RightToLeft:
-			return Vector3.left;
-		case FlowLayout.Direction.TopToBottom:
-		case FlowLayout.Direction.CenterVertical:
-			return Vector3.down;
+			case FlowLayout.Direction.LeftToRight:
+			case FlowLayout.Direction.CenterHorizontal:
+				return Vector3.right;
+			case FlowLayout.Direction.RightToLeft:
+				return Vector3.left;
+			case FlowLayout.Direction.TopToBottom:
+			case FlowLayout.Direction.CenterVertical:
+				return Vector3.down;
 		}
 		return Vector3.up;
 	}

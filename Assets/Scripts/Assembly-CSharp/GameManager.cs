@@ -850,12 +850,12 @@ public class GameManager : Singleton<GameManager>
 		}
 		else
 		{
-			Bundle.AssetBundlesLoaded = (Action)Delegate.Combine(Bundle.AssetBundlesLoaded, new Action(delegate()
+			Bundle.AssetBundlesLoaded = (Action)Delegate.Combine(Bundle.AssetBundlesLoaded, new Action(delegate ()
 			{
 				this.gameData.commonAudioCollection.Initialize();
 			}));
 		}
-        EventManager.Connect(new EventManager.OnEvent<UIEvent>(this.OnReceivedUIEvent));
+		EventManager.Connect(new EventManager.OnEvent<UIEvent>(this.OnReceivedUIEvent));
 		SceneManager.sceneLoaded += this.OnSceneLoaded;
 	}
 
@@ -876,7 +876,7 @@ public class GameManager : Singleton<GameManager>
 		{
 			yield return null;
 		}
-        yield break;
+		yield break;
 	}
 
 	public void Quit(string message)
@@ -942,7 +942,7 @@ public class GameManager : Singleton<GameManager>
 
 	public bool IsLastLevelInEpisode()
 	{
-        EpisodeType currentEpisodeType = this.m_currentEpisodeType;
+		EpisodeType currentEpisodeType = this.m_currentEpisodeType;
 		if (currentEpisodeType != GameManager.EpisodeType.Normal)
 		{
 			return currentEpisodeType != GameManager.EpisodeType.Sandbox && currentEpisodeType == GameManager.EpisodeType.Race && this.m_currentRaceLevelIdentifier == this.gameData.m_raceLevels.Levels[this.gameData.m_raceLevels.Levels.Count - 1].m_identifier;
@@ -957,7 +957,7 @@ public class GameManager : Singleton<GameManager>
 
 	public bool HasNextLevel()
 	{
-        EpisodeType currentEpisodeType = this.m_currentEpisodeType;
+		EpisodeType currentEpisodeType = this.m_currentEpisodeType;
 		if (currentEpisodeType != GameManager.EpisodeType.Normal)
 		{
 			return currentEpisodeType != GameManager.EpisodeType.Sandbox && currentEpisodeType == GameManager.EpisodeType.Race && !this.IsLastLevelInEpisode();
@@ -967,7 +967,7 @@ public class GameManager : Singleton<GameManager>
 
 	public bool HasCutScene()
 	{
-        EpisodeType currentEpisodeType = this.m_currentEpisodeType;
+		EpisodeType currentEpisodeType = this.m_currentEpisodeType;
 		if (currentEpisodeType != GameManager.EpisodeType.Normal)
 		{
 			return currentEpisodeType != GameManager.EpisodeType.Sandbox && currentEpisodeType != GameManager.EpisodeType.Race && false;

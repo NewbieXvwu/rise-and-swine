@@ -1,0 +1,303 @@
+#!/usr/bin/env python3
+"""Runs one `dotnet format` pass over the first-party C# files.
+
+Usage:
+  python3 -I tools/format/run_format.py --bee DAG_DIR --unity-project DIR --work DIR \
+      [--only PREFIX ...] -- whitespace
+  python3 -I tools/format/run_format.py ... -- style --diagnostics IDE0003 --severity info
+
+`dotnet format` needs a project. Unity's generated .csproj files are not in
+Git, so this builds a temporary SDK project per Unity assembly from the Bee
+compiler response files of a Unity checkout that has compiled the same
+revision (DAG_DIR is `Library/Bee/artifacts/<dag>` there: `200b0aE.dag` is
+the Editor). Each project lists the exact sources, references, defines,
+language version and unsafe switch of its response file, with implicit usings,
+SDK-generated assembly attributes and default items off. Sources are taken
+from this checkout, references from the Unity checkout, which is only read.
+The tools with a checked-in project under tools/ are formatted through it.
+
+Only files listed by first_party_files.py are passed to `--include`, so
+vendored code in the same assemblies is left alone. A first-party file that is
+in no project is an error: it would silently miss the pass.
+
+The generated projects and their restore output go to WORK, outside the
+repository; the checked-in tool projects restore into their own ignored obj/.
+"""
+import argparse
+import difflib
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+from xml.sax.saxutils import escape, quoteattr
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.dont_write_bytecode = True
+import first_party_files  # noqa: E402
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+DOTNET_ENV = {
+    "DOTNET_NOLOGO": "1",
+    "DOTNET_CLI_TELEMETRY_OPTOUT": "1",
+    "DOTNET_SKIP_FIRST_TIME_EXPERIENCE": "1",
+}
+
+
+def find_dotnet():
+    for candidate in (shutil.which("dotnet"), os.path.expanduser("~/.dotnet/dotnet")):
+        if candidate and os.access(candidate, os.X_OK):
+            listed = subprocess.run([candidate, "--list-sdks"], capture_output=True, text=True)
+            if listed.returncode == 0 and listed.stdout.strip():
+                return candidate
+    sys.exit("run_format.py: no dotnet host with an SDK was found")
+
+
+def read_rsp(path):
+    """The arguments of a Bee response file, one per line, quotes removed."""
+    args = []
+    with open(path, encoding="utf-8-sig") as f:
+        for line in f:
+            line = line.strip()
+            if line:
+                args.extend(shlex.split(line))
+    return args
+
+
+class Assembly:
+    def __init__(self, name):
+        self.name = name
+        self.sources = []
+        self.references = []
+        self.defines = []
+        self.nowarn = []
+        self.lang_version = None
+        self.unsafe = False
+
+
+def parse_rsp(path, unity_project):
+    def resolve(p):
+        return p if os.path.isabs(p) else os.path.join(unity_project, p)
+
+    assembly = None
+    rest = []
+    for arg in read_rsp(path):
+        key, _, value = arg.partition(":")
+        key = key.lstrip("-/").lower()
+        if key == "out":
+            assembly = Assembly(os.path.splitext(os.path.basename(value))[0])
+        elif key in ("r", "reference"):
+            rest.append(("r", resolve(value)))
+        elif key in ("define", "d"):
+            rest.append(("d", value))
+        elif key == "nowarn":
+            rest.append(("w", value))
+        elif key == "langversion":
+            rest.append(("l", value))
+        elif arg.lower() in ("/unsafe+", "-unsafe+", "/unsafe", "-unsafe"):
+            rest.append(("u", True))
+        elif not arg.startswith(("-", "/")) and arg.endswith(".cs"):
+            rest.append(("s", arg))
+    if assembly is None:
+        sys.exit(f"run_format.py: {path} has no -out argument")
+    for kind, value in rest:
+        if kind == "r":
+            assembly.references.append(value)
+        elif kind == "d":
+            assembly.defines.extend(v for v in value.split(";") if v)
+        elif kind == "w":
+            assembly.nowarn.extend(v for v in value.split(",") if v)
+        elif kind == "l":
+            assembly.lang_version = value
+        elif kind == "u":
+            assembly.unsafe = True
+        else:
+            assembly.sources.append(value)
+    return assembly
+
+
+def project_xml(assembly):
+    props = [
+        ("TargetFramework", "netstandard2.1"),
+        ("OutputType", "Library"),
+        ("AssemblyName", assembly.name),
+        ("EnableDefaultItems", "false"),
+        ("DisableImplicitFrameworkReferences", "true"),
+        ("NoStdLib", "true"),
+        ("NoCompilerStandardLib", "true"),
+        ("ImplicitUsings", "disable"),
+        ("Nullable", "disable"),
+        ("GenerateAssemblyInfo", "false"),
+        ("GenerateTargetFrameworkAttribute", "false"),
+        ("AllowUnsafeBlocks", "true" if assembly.unsafe else "false"),
+        ("DefineConstants", ";".join(assembly.defines)),
+        ("NoWarn", ";".join(assembly.nowarn)),
+    ]
+    if assembly.lang_version:
+        props.append(("LangVersion", assembly.lang_version))
+    lines = ['<Project Sdk="Microsoft.NET.Sdk">', "  <PropertyGroup>"]
+    lines += [f"    <{k}>{escape(v)}</{k}>" for k, v in props]
+    lines += ["  </PropertyGroup>", "  <ItemGroup>"]
+    lines += [f"    <Compile Include={quoteattr(os.path.join(ROOT, s))} />" for s in assembly.sources]
+    lines += ["  </ItemGroup>", "  <ItemGroup>"]
+    for r in assembly.references:
+        name = os.path.splitext(os.path.basename(r))[0]
+        lines += [f"    <Reference Include={quoteattr(name)}><HintPath>{escape(r)}</HintPath></Reference>"]
+    lines += ["  </ItemGroup>", "</Project>", ""]
+    return "\n".join(lines)
+
+
+BOM = b"\xef\xbb\xbf"
+
+
+def split_lines(data):
+    """(content, terminator) pairs; the terminator is b"" on an unterminated last line."""
+    lines = []
+    start = 0
+    i = 0
+    while i < len(data):
+        if data[i:i + 1] in (b"\r", b"\n"):
+            end = i + (2 if data[i:i + 2] == b"\r\n" else 1)
+            lines.append((data[start:i], data[i:end]))
+            start = i = end
+        else:
+            i += 1
+    if start < len(data):
+        lines.append((data[start:], b""))
+    return lines
+
+
+def retab(content, tab_width=4):
+    """The line with its indentation in tabs and no trailing whitespace."""
+    body = content.lstrip(b" \t")
+    column = 0
+    for c in content[:len(content) - len(body)]:
+        column = column + tab_width - column % tab_width if c == 9 else column + 1
+    if not body.strip():
+        return b""
+    return b"\t" * (column // tab_width) + b" " * (column % tab_width) + body.rstrip(b" \t")
+
+
+def keep_line_structure(before, after):
+    """The whitespace pass may change spacing and indentation, not lines.
+
+    The Roslyn formatter has no option to keep a brace or `catch` on its line:
+    it splits `try {` and `} catch (...) {` in the Allman-style tree, and it
+    writes its own line terminator where it rewrites a line break (LF in the
+    one CRLF file). Lines the formatter changed only in whitespace keep its
+    version; lines it joined or split keep the original break, re-indented
+    with tabs; every line keeps its original terminator; the BOM is kept.
+    """
+    bom = BOM if before.startswith(BOM) else b""
+    old = split_lines(before[len(bom):])
+    new = split_lines(after[len(BOM):] if after.startswith(BOM) else after)
+
+    def key(line):
+        return bytes(b for b in line[0] if b not in b" \t\f\v")
+
+    matcher = difflib.SequenceMatcher(None, [key(l) for l in old], [key(l) for l in new], autojunk=False)
+    out = [bom]
+    for op, i1, i2, j1, j2 in matcher.get_opcodes():
+        for k in range(i2 - i1):
+            content = new[j1 + k][0] if op == "equal" else retab(old[i1 + k][0])
+            out.append(content + old[i1 + k][1])
+    return b"".join(out)
+
+
+def tool_projects():
+    """The checked-in SDK projects under tools/ and the C# files they compile."""
+    listed = subprocess.run(["git", "ls-files", "-z", "--", "tools/*.csproj"],
+                            cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8")
+    projects = []
+    for project in sorted(p for p in listed.split("\0") if p):
+        directory = os.path.join(ROOT, os.path.dirname(project))
+        sources = []
+        for current, dirs, files in os.walk(directory):
+            dirs[:] = [d for d in dirs if d not in ("bin", "obj")]
+            sources += [os.path.relpath(os.path.join(current, f), ROOT) for f in files if f.endswith(".cs")]
+        projects.append((os.path.join(ROOT, project), sorted(sources)))
+    return projects
+
+
+def main():
+    argv = sys.argv[1:]
+    if "--" not in argv:
+        sys.exit("run_format.py: give the dotnet format subcommand and its options after --")
+    split = argv.index("--")
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--bee", required=True, help="Library/Bee/artifacts/<dag> of a Unity checkout")
+    parser.add_argument("--unity-project", required=True, help="that Unity checkout's root")
+    parser.add_argument("--work", required=True, help="scratch folder outside the repository")
+    parser.add_argument("--only", action="append", default=[], help="limit to paths with this prefix")
+    args = parser.parse_args(argv[:split])
+    format_args = argv[split + 1:]
+
+    work = os.path.abspath(args.work)
+    if work == ROOT or work.startswith(ROOT + os.sep):
+        sys.exit("run_format.py: --work must be outside the repository")
+    unity_project = os.path.abspath(args.unity_project)
+
+    first_party, _ = first_party_files.classify(ROOT)
+    wanted = [p for p in first_party if not args.only or p.startswith(tuple(args.only))]
+    wanted_set = set(wanted)
+
+    projects = []
+    rsps = sorted(f for f in os.listdir(args.bee) if f.endswith(".rsp") and not f.endswith(".mvfrm.rsp"))
+    for rsp in rsps:
+        assembly = parse_rsp(os.path.join(args.bee, rsp), unity_project)
+        include = [s for s in assembly.sources if s in wanted_set]
+        if not include:
+            continue
+        missing = [s for s in assembly.sources if not os.path.isfile(os.path.join(ROOT, s))]
+        if missing:
+            sys.exit(f"run_format.py: {rsp} lists files this checkout does not have, "
+                     f"so it is from another revision: {missing[:3]}")
+        folder = os.path.join(work, assembly.name)
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, assembly.name + ".csproj")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(project_xml(assembly))
+        projects.append((path, include))
+
+    for project, sources in tool_projects():
+        include = [s for s in sources if s in wanted_set]
+        if include:
+            projects.append((project, include))
+
+    covered = {s for _, include in projects for s in include}
+    orphans = sorted(wanted_set - covered)
+    if orphans:
+        sys.exit("run_format.py: first-party files in no project (is the Bee folder current?):\n  "
+                 + "\n  ".join(orphans))
+
+    originals = {}
+    for path in wanted:
+        with open(os.path.join(ROOT, path), "rb") as f:
+            originals[path] = f.read()
+
+    dotnet = find_dotnet()
+    env = dict(os.environ, **DOTNET_ENV)
+    failed = False
+    for project, include in projects:
+        print(f"{os.path.basename(project)}: {len(include)} files", flush=True)
+        subprocess.run([dotnet, "restore", project, "-v", "q", "--nologo"], cwd=ROOT, env=env, check=True)
+        command = [dotnet, "format", *format_args, project, "--no-restore", "--include", *include]
+        if subprocess.run(command, cwd=ROOT, env=env).returncode != 0:
+            failed = True
+
+    if format_args[:1] == ["whitespace"]:
+        for path, before in originals.items():
+            full = os.path.join(ROOT, path)
+            with open(full, "rb") as f:
+                after = f.read()
+            if after != before:
+                kept = keep_line_structure(before, after)
+                if kept != after:
+                    print(f"{path}: kept the original line breaks and line terminators")
+                    with open(full, "wb") as f:
+                        f.write(kept)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

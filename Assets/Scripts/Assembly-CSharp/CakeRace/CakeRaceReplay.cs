@@ -131,15 +131,15 @@ namespace CakeRace
 		{
 			get
 			{
-                int count = 0;
-                foreach (KeyValuePair<int, int> value in this.collectTimes)
-                {
-                    if (value.Key >= 0)
-                    {
-                        count++;
-                    }
-                }
-                return count;
+				int count = 0;
+				foreach (KeyValuePair<int, int> value in this.collectTimes)
+				{
+					if (value.Key >= 0)
+					{
+						count++;
+					}
+				}
+				return count;
 			}
 		}
 

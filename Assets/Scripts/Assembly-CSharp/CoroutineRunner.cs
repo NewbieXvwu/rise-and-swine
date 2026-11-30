@@ -95,7 +95,7 @@ public class CoroutineRunner : Singleton<CoroutineRunner>
 	public static IEnumerator DeltaAction(float duration, bool realTime, Action<float> action)
 	{
 		float durationLeft = duration;
-		for (;;)
+		for (; ; )
 		{
 			yield return null;
 			durationLeft -= ((!realTime) ? Time.deltaTime : Time.unscaledDeltaTime);
@@ -117,7 +117,7 @@ public class CoroutineRunner : Singleton<CoroutineRunner>
 			}
 		}
 		yield break;
-		Block_4:
+	Block_4:
 		yield break;
 	}
 }

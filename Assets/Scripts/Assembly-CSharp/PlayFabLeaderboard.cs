@@ -40,13 +40,13 @@ public class PlayFabLeaderboard : MonoBehaviour
 		{
 			switch (board)
 			{
-			case PlayFabLeaderboard.Leaderboard.CakeRaceCupF:
-			case PlayFabLeaderboard.Leaderboard.CakeRaceCupE:
-			case PlayFabLeaderboard.Leaderboard.CakeRaceCupD:
-			case PlayFabLeaderboard.Leaderboard.CakeRaceCupC:
-			case PlayFabLeaderboard.Leaderboard.CakeRaceCupB:
-			case PlayFabLeaderboard.Leaderboard.CakeRaceCupA:
-				return string.Format("{0}2", board.ToString());
+				case PlayFabLeaderboard.Leaderboard.CakeRaceCupF:
+				case PlayFabLeaderboard.Leaderboard.CakeRaceCupE:
+				case PlayFabLeaderboard.Leaderboard.CakeRaceCupD:
+				case PlayFabLeaderboard.Leaderboard.CakeRaceCupC:
+				case PlayFabLeaderboard.Leaderboard.CakeRaceCupB:
+				case PlayFabLeaderboard.Leaderboard.CakeRaceCupA:
+					return string.Format("{0}2", board.ToString());
 			}
 		}
 		return board.ToString();

@@ -195,7 +195,7 @@ public class TNT : BasePart
 				renderer.enabled = false;
 			}
 			PointLightSource pointLightSource = pls;
-			pointLightSource.onLightTurnOff = (Action)Delegate.Combine(pointLightSource.onLightTurnOff, new Action(delegate()
+			pointLightSource.onLightTurnOff = (Action)Delegate.Combine(pointLightSource.onLightTurnOff, new Action(delegate ()
 			{
 				UnityEngine.Object.Destroy(base.gameObject);
 			}));

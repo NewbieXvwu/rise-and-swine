@@ -184,7 +184,7 @@ namespace CakeRace
 		private static Dictionary<int, int> Densify(Dictionary<int, int> sparseTimes)
 		{
 			List<KeyValuePair<int, int>> ordered = new List<KeyValuePair<int, int>>(sparseTimes);
-			ordered.Sort(delegate(KeyValuePair<int, int> left, KeyValuePair<int, int> right)
+			ordered.Sort(delegate (KeyValuePair<int, int> left, KeyValuePair<int, int> right)
 			{
 				int byTime = right.Value.CompareTo(left.Value);
 				return (byTime != 0) ? byTime : left.Key.CompareTo(right.Key);

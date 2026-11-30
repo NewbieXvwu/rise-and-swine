@@ -50,15 +50,15 @@ public class CakeRacePersonalBestDialog : WPFMonoBehaviour
 		}
 		switch (data.type)
 		{
-		case UIEvent.Type.Building:
-		case UIEvent.Type.Play:
-		case UIEvent.Type.Pause:
-			base.gameObject.SetActive(false);
-			break;
-		case UIEvent.Type.Preview:
-			this.SetScore((WPFMonoBehaviour.levelManager.CurrentGameMode as CakeRaceMode).PersonalBest());
-			base.gameObject.SetActive(true);
-			break;
+			case UIEvent.Type.Building:
+			case UIEvent.Type.Play:
+			case UIEvent.Type.Pause:
+				base.gameObject.SetActive(false);
+				break;
+			case UIEvent.Type.Preview:
+				this.SetScore((WPFMonoBehaviour.levelManager.CurrentGameMode as CakeRaceMode).PersonalBest());
+				base.gameObject.SetActive(true);
+				break;
 		}
 	}
 

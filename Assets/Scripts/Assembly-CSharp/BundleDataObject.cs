@@ -31,7 +31,7 @@ public class BundleDataObject
 	}
 
 	public T LoadValue<T>() where T : UnityEngine.Object
-    {
+	{
 		string text = this.assetName;
 		if (typeof(T) == typeof(GameObject))
 		{

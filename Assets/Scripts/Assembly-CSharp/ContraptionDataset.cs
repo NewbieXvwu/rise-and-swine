@@ -14,7 +14,7 @@ public class ContraptionDataset
 
 	public void AddPart(int x, int y, int partType, int customPartIndex, BasePart.GridRotation rotation, bool flipped)
 	{
-        ContraptionDatasetUnit contraptionDatasetUnit = new ContraptionDatasetUnit();
+		ContraptionDatasetUnit contraptionDatasetUnit = new ContraptionDatasetUnit();
 		contraptionDatasetUnit.x = x;
 		contraptionDatasetUnit.y = y;
 		contraptionDatasetUnit.partType = partType;

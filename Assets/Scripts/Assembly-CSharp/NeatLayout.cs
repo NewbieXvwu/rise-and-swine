@@ -94,7 +94,7 @@ public class NeatLayout : MonoBehaviour
 			{
 				Vector2 v = new Vector2(this.horizontalGap, this.verticalGap);
 				int num2 = num / this.RowMax;
-                Align align = this.align;
+				Align align = this.align;
 				if (align != NeatLayout.Align.Middle)
 				{
 					if (align != NeatLayout.Align.Right)

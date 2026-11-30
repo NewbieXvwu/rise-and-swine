@@ -65,55 +65,55 @@ public class CakeRaceComplete : WPFMonoBehaviour
 		string name = e.Data.Name;
 		switch (name)
 		{
-		case "refereePig_fall":
-			audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.refereePigFall;
-			goto IL_282;
-		case "refereePig_flag":
-			audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.refereePigFlag;
-			goto IL_282;
-		case "refereePig_impact":
-			audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.refereePigImpact;
-			goto IL_282;
-		case "refereePig_whistle":
-			audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.refereePigWhistle;
-			goto IL_282;
-		case "safe_drop":
-			audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.safeDrop;
-			goto IL_282;
-		case "you_win_pillow_appear":
-			audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.youWinPillowAppear;
-			goto IL_282;
-		case "refereePig_fall_impact":
-			audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.refereePigFallImpact;
-			goto IL_282;
-		case "Anticipation":
-			audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.scoreAnticipation[0];
-			goto IL_282;
-		case "win_trumpet":
-		{
-			AudioSource[] winTrumpet = WPFMonoBehaviour.gameData.commonAudioCollection.winTrumpet;
-			audioSource = winTrumpet[UnityEngine.Random.Range(0, winTrumpet.Length)];
-			goto IL_282;
-		}
-		case "confetti1":
-		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.confettiParticlesPrefab);
-			LayerHelper.SetSortingLayer(gameObject, "Popup", true);
-			LayerHelper.SetLayer(gameObject, base.gameObject.layer, true);
-			gameObject.transform.position = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(new Vector3(0.333333343f, 0f));
-			goto IL_282;
-		}
-		case "confetti2":
-		{
-			GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.confettiParticlesPrefab);
-			LayerHelper.SetSortingLayer(gameObject2, "Popup", true);
-			LayerHelper.SetLayer(gameObject2, base.gameObject.layer, true);
-			gameObject2.transform.position = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(new Vector3(0.6666667f, 0f));
-			goto IL_282;
-		}
+			case "refereePig_fall":
+				audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.refereePigFall;
+				goto IL_282;
+			case "refereePig_flag":
+				audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.refereePigFlag;
+				goto IL_282;
+			case "refereePig_impact":
+				audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.refereePigImpact;
+				goto IL_282;
+			case "refereePig_whistle":
+				audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.refereePigWhistle;
+				goto IL_282;
+			case "safe_drop":
+				audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.safeDrop;
+				goto IL_282;
+			case "you_win_pillow_appear":
+				audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.youWinPillowAppear;
+				goto IL_282;
+			case "refereePig_fall_impact":
+				audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.refereePigFallImpact;
+				goto IL_282;
+			case "Anticipation":
+				audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.scoreAnticipation[0];
+				goto IL_282;
+			case "win_trumpet":
+				{
+					AudioSource[] winTrumpet = WPFMonoBehaviour.gameData.commonAudioCollection.winTrumpet;
+					audioSource = winTrumpet[UnityEngine.Random.Range(0, winTrumpet.Length)];
+					goto IL_282;
+				}
+			case "confetti1":
+				{
+					GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.confettiParticlesPrefab);
+					LayerHelper.SetSortingLayer(gameObject, "Popup", true);
+					LayerHelper.SetLayer(gameObject, base.gameObject.layer, true);
+					gameObject.transform.position = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(new Vector3(0.333333343f, 0f));
+					goto IL_282;
+				}
+			case "confetti2":
+				{
+					GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(this.confettiParticlesPrefab);
+					LayerHelper.SetSortingLayer(gameObject2, "Popup", true);
+					LayerHelper.SetLayer(gameObject2, base.gameObject.layer, true);
+					gameObject2.transform.position = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(new Vector3(0.6666667f, 0f));
+					goto IL_282;
+				}
 		}
 		audioSource = null;
-		IL_282:
+	IL_282:
 		if (audioSource != null)
 		{
 			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(audioSource);

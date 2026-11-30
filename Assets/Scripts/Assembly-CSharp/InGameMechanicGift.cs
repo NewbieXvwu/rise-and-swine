@@ -67,39 +67,39 @@ public class InGameMechanicGift : WPFMonoBehaviour
 		int num = this.m_random.Next(0, 3);
 		switch (num)
 		{
-		default:
-			if (!WPFMonoBehaviour.levelManager.m_SuperGlueAllowed)
-			{
-				this.GiveGift();
-			}
-			else
-			{
-				this.superGlueButton.SetActive(true);
-				GameProgress.AddSuperGlue(1);
-			}
-			break;
-		case 1:
-			if (!WPFMonoBehaviour.levelManager.m_TurboChargeAllowed)
-			{
-				this.GiveGift();
-			}
-			else
-			{
-				this.turboChargeButton.SetActive(true);
-				GameProgress.AddTurboCharge(1);
-			}
-			break;
-		case 2:
-			if (!WPFMonoBehaviour.levelManager.m_SuperMagnetAllowed)
-			{
-				this.GiveGift();
-			}
-			else
-			{
-				this.superMagnetButton.SetActive(true);
-				GameProgress.AddSuperMagnet(1);
-			}
-			break;
+			default:
+				if (!WPFMonoBehaviour.levelManager.m_SuperGlueAllowed)
+				{
+					this.GiveGift();
+				}
+				else
+				{
+					this.superGlueButton.SetActive(true);
+					GameProgress.AddSuperGlue(1);
+				}
+				break;
+			case 1:
+				if (!WPFMonoBehaviour.levelManager.m_TurboChargeAllowed)
+				{
+					this.GiveGift();
+				}
+				else
+				{
+					this.turboChargeButton.SetActive(true);
+					GameProgress.AddTurboCharge(1);
+				}
+				break;
+			case 2:
+				if (!WPFMonoBehaviour.levelManager.m_SuperMagnetAllowed)
+				{
+					this.GiveGift();
+				}
+				else
+				{
+					this.superMagnetButton.SetActive(true);
+					GameProgress.AddSuperMagnet(1);
+				}
+				break;
 		}
 	}
 

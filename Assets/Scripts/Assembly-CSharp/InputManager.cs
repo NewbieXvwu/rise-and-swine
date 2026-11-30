@@ -5,7 +5,7 @@ using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 
 public class InputManager : Singleton<InputManager>
 {
-        public bool UsesTouchInput { get; set; } // * This value may change at any time
+	public bool UsesTouchInput { get; set; } // * This value may change at any time
 
 	// Game code uses bottom-left screen pixels, including when the panel converts to UI coordinates.
 	public static Vector3 MousePosition => Mouse.current?.position.ReadValue() ?? Vector2.zero;
@@ -41,7 +41,7 @@ public class InputManager : Singleton<InputManager>
 		}
 		else if (usesTouch && InputManager.CheckMouse())
 		{
-			this.UsesTouchInput = false;		
+			this.UsesTouchInput = false;
 		}
 	}
 

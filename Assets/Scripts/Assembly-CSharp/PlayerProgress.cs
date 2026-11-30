@@ -234,7 +234,7 @@ public class PlayerProgress : Singleton<PlayerProgress>
 				if (PlayerProgress.pendingExperienceTypes.ContainsKey(keyValuePair.Key))
 				{
 					Dictionary<ExperienceType, int> dictionary = PlayerProgress.pendingExperienceTypes;
-                    ExperienceType key = keyValuePair.Key;
+					ExperienceType key = keyValuePair.Key;
 					dictionary[key] = dictionary[key] + keyValuePair.Value;
 				}
 				else

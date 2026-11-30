@@ -13,7 +13,7 @@ public class DecorationBalloon : WPFMonoBehaviour
 		{
 			this.m_anchor = new GameObject("Anchor")
 			{
-				transform = 
+				transform =
 				{
 					parent = base.transform,
 					localPosition = Vector3.down * 2.5f

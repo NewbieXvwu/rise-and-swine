@@ -57,7 +57,7 @@ public class SandboxSelector : MonoBehaviour
 		if (episodeSelector != null)
 		{
 			episodeSelector.gameObject.SetActive(false);
-			onClose = delegate()
+			onClose = delegate ()
 			{
 				episodeSelector.gameObject.SetActive(true);
 			};

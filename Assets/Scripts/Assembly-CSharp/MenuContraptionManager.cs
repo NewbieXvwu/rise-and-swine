@@ -8,7 +8,7 @@ public class MenuContraptionManager : MonoBehaviour
 		this.m_camera = GameObject.FindWithTag("MainCamera").GetComponent<Camera>();
 		this.m_defaultCameraPosition = this.m_camera.transform.position;
 		this.m_zoomOutPosition = this.m_defaultCameraPosition;
-        Object[] array = Resources.LoadAll("MenuContraptions");
+		Object[] array = Resources.LoadAll("MenuContraptions");
 		foreach (Object @object in array)
 		{
 			this.m_contraptionAssets.Add(@object as TextAsset);

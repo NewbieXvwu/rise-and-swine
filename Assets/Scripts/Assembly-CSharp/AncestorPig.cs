@@ -47,18 +47,18 @@ public class AncestorPig : WPFMonoBehaviour
 				{
 					switch (this.blinkTimes[this.currentBlinkTime])
 					{
-					case 1:
-						this.eyeAnimation.Play("FastBlink");
-						this.blinkTimer = 0.4f;
-						goto IL_103;
-					case 2:
-						this.eyeAnimation.Play("SlowBlink");
-						this.blinkTimer = 0.9f;
-						goto IL_103;
+						case 1:
+							this.eyeAnimation.Play("FastBlink");
+							this.blinkTimer = 0.4f;
+							goto IL_103;
+						case 2:
+							this.eyeAnimation.Play("SlowBlink");
+							this.blinkTimer = 0.9f;
+							goto IL_103;
 					}
 					this.eyeAnimation.Play("Normal");
 					this.blinkTimer = UnityEngine.Random.Range(3f, 6f);
-					IL_103:
+				IL_103:
 					this.currentBlinkTime++;
 					if (this.currentBlinkTime == this.blinkTimes.Length)
 					{

@@ -21,7 +21,7 @@ A maintained fork of a decompiled Bad Piggies 2.3.6. It is on Unity 6 (Universal
 | `Assets/BundledAssets/` | Content shipped in AssetBundles, including level data (`*_data.bytes`). |
 | `Assets/Editor/` | Build scripts used by CI (`MacReleaseBuild`, `IosReleaseBuild`, `ReleaseBuildSteps`, `CreateAssetBundles`). |
 | `.github/` | CI workflows and the scripts that install Unity on macOS runners. |
-| `tools/` | Scripts that run without Unity: `check.py`, analysis scripts, texture upscaling, the screenshot comparison (`tools/screenshots/`). |
+| `tools/` | Scripts that run without Unity: `check.py`, analysis scripts, texture upscaling, the screenshot comparison (`tools/screenshots/`), the formatter passes and their proofs (`tools/format/`). |
 | `.claude/skills/` | Agent skills: Unity's own (`unity-cli`, `unity-pipeline`) and `write-notes-like-deepseek` for decision notes. Agents other than Claude can read the `SKILL.md` files there directly. |
 | `.agents/notes/` | Decision notes: why things are the way they are, and rejected alternatives. |
 

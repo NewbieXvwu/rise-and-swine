@@ -30,9 +30,9 @@ public class ActivatedHingeDoor : MonoBehaviour, IDataLoadedReceiver
 		{
 			this.m_rotationState = ActivatedHingeDoor.RotationState.Opening;
 		}
-        this.m_rotationState = ActivatedHingeDoor.RotationState.Kinematic;
+		this.m_rotationState = ActivatedHingeDoor.RotationState.Kinematic;
 
-    }
+	}
 
 	private void OnDestroy()
 	{
@@ -77,36 +77,36 @@ public class ActivatedHingeDoor : MonoBehaviour, IDataLoadedReceiver
 		float num = Mathf.Abs(this.m_activatedAngle) - Mathf.Abs(this.m_joint.angle);
 		switch (this.m_rotationState)
 		{
-		case ActivatedHingeDoor.RotationState.Kinematic:
-			if (!this.m_doorRigidbody.isKinematic)
-			{
-				this.m_doorRigidbody.isKinematic = true;
-			}
-			break;
-		case ActivatedHingeDoor.RotationState.Opening:
-			this.m_doorRigidbody.isKinematic = false;
-			if (num >= 1f)
-			{
-				this.m_doorRigidbody.AddTorque(this.m_activatedAngle * Vector3.forward * this.m_torque);
-			}
-			else
-			{
-				this.m_rotationState = ActivatedHingeDoor.RotationState.Kinematic;
-				this.m_door.localRotation = this.m_activatedRotation;
-			}
-			break;
-		case ActivatedHingeDoor.RotationState.Closing:
-			this.m_doorRigidbody.isKinematic = false;
-			if (Mathf.Abs(this.m_activatedAngle) - num > 1f)
-			{
-				this.m_doorRigidbody.AddTorque(-this.m_activatedAngle * Vector3.forward * this.m_torque);
-			}
-			else
-			{
-				this.m_rotationState = ActivatedHingeDoor.RotationState.Kinematic;
-				this.m_door.localRotation = this.m_startingRotation;
-			}
-			break;
+			case ActivatedHingeDoor.RotationState.Kinematic:
+				if (!this.m_doorRigidbody.isKinematic)
+				{
+					this.m_doorRigidbody.isKinematic = true;
+				}
+				break;
+			case ActivatedHingeDoor.RotationState.Opening:
+				this.m_doorRigidbody.isKinematic = false;
+				if (num >= 1f)
+				{
+					this.m_doorRigidbody.AddTorque(this.m_activatedAngle * Vector3.forward * this.m_torque);
+				}
+				else
+				{
+					this.m_rotationState = ActivatedHingeDoor.RotationState.Kinematic;
+					this.m_door.localRotation = this.m_activatedRotation;
+				}
+				break;
+			case ActivatedHingeDoor.RotationState.Closing:
+				this.m_doorRigidbody.isKinematic = false;
+				if (Mathf.Abs(this.m_activatedAngle) - num > 1f)
+				{
+					this.m_doorRigidbody.AddTorque(-this.m_activatedAngle * Vector3.forward * this.m_torque);
+				}
+				else
+				{
+					this.m_rotationState = ActivatedHingeDoor.RotationState.Kinematic;
+					this.m_door.localRotation = this.m_startingRotation;
+				}
+				break;
 		}
 	}
 

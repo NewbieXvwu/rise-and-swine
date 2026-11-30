@@ -33,16 +33,16 @@ public class SpotLight : BasePart
 	{
 		switch (target)
 		{
-		case BasePart.JointConnectionDirection.Right:
-			return BasePart.GridRotation.Deg_90;
-		case BasePart.JointConnectionDirection.Up:
-			return BasePart.GridRotation.Deg_180;
-		case BasePart.JointConnectionDirection.Left:
-			return BasePart.GridRotation.Deg_270;
-		case BasePart.JointConnectionDirection.Down:
-			return BasePart.GridRotation.Deg_0;
-		default:
-			return BasePart.GridRotation.Deg_0;
+			case BasePart.JointConnectionDirection.Right:
+				return BasePart.GridRotation.Deg_90;
+			case BasePart.JointConnectionDirection.Up:
+				return BasePart.GridRotation.Deg_180;
+			case BasePart.JointConnectionDirection.Left:
+				return BasePart.GridRotation.Deg_270;
+			case BasePart.JointConnectionDirection.Down:
+				return BasePart.GridRotation.Deg_0;
+			default:
+				return BasePart.GridRotation.Deg_0;
 		}
 	}
 

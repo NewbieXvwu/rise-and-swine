@@ -12,7 +12,7 @@ public class PullButton : Widget
 	{
 		if (!this.isDragging && !this.isLocked)
 		{
-            PullType pullType = this.pullType;
+			PullType pullType = this.pullType;
 			if (pullType != PullButton.PullType.Position)
 			{
 				if (pullType == PullButton.PullType.Rotation)
@@ -39,7 +39,7 @@ public class PullButton : Widget
 
 	public void SetPositionOffset(Vector3 positionOffset)
 	{
-        PullType pullType = this.pullType;
+		PullType pullType = this.pullType;
 		if (pullType != PullButton.PullType.Position)
 		{
 			if (pullType == PullButton.PullType.Rotation)
@@ -79,7 +79,7 @@ public class PullButton : Widget
 			Vector3 vector = this.hudCamera.ScreenToWorldPoint(input.position);
 			float num = (vector.y - this.lastPosition.y) * this.dragScale;
 			this.lastPosition = vector;
-            PullType pullType = this.pullType;
+			PullType pullType = this.pullType;
 			if (pullType != PullButton.PullType.Position)
 			{
 				if (pullType == PullButton.PullType.Rotation)
@@ -148,7 +148,7 @@ public class PullButton : Widget
 		while (fade > 0f)
 		{
 			fade -= Time.deltaTime * 3f;
-            PullType pullType = this.pullType;
+			PullType pullType = this.pullType;
 			if (pullType != PullButton.PullType.Position)
 			{
 				if (pullType == PullButton.PullType.Rotation)

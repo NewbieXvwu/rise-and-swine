@@ -27,15 +27,15 @@ public class PigHat : MonoBehaviour
 
 	private void Update()
 	{
-        State? state = this.m_state;
+		State? state = this.m_state;
 		if (state == null)
 		{
 			return;
 		}
-        State? state2 = this.m_state;
+		State? state2 = this.m_state;
 		if (state2 != null)
 		{
-            State value = state2.Value;
+			State value = state2.Value;
 			if (value != PigHat.State.Inactive)
 			{
 				if (value != PigHat.State.Moving)

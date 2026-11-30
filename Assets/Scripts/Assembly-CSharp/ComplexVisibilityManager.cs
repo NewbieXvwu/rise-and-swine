@@ -33,85 +33,85 @@ public class ComplexVisibilityManager : Singleton<ComplexVisibilityManager>
 		UIEvent.Type type = data.type;
 		switch (type)
 		{
-		case UIEvent.Type.OpenedLootWheel:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.LootWheelOpen, true);
-			break;
-		case UIEvent.Type.ClosedLootWheel:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.LootWheelOpen, false);
-			break;
-		case UIEvent.Type.OpenedSnoutCoinShop:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.SnoutCoinShopOpen, true);
-			break;
-		case UIEvent.Type.ClosedSnoutCoinShop:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.SnoutCoinShopOpen, false);
-			break;
-		case UIEvent.Type.OpenedLootCrateDialog:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.LootCrateDialogOpen, true);
-			break;
-		case UIEvent.Type.ClosedLootCrateDialog:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.LootCrateDialogOpen, false);
-			break;
-		default:
-			if (type != UIEvent.Type.OpenIapMenu)
-			{
-				if (type == UIEvent.Type.CloseIapMenu)
+			case UIEvent.Type.OpenedLootWheel:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.LootWheelOpen, true);
+				break;
+			case UIEvent.Type.ClosedLootWheel:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.LootWheelOpen, false);
+				break;
+			case UIEvent.Type.OpenedSnoutCoinShop:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.SnoutCoinShopOpen, true);
+				break;
+			case UIEvent.Type.ClosedSnoutCoinShop:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.SnoutCoinShopOpen, false);
+				break;
+			case UIEvent.Type.OpenedLootCrateDialog:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.LootCrateDialogOpen, true);
+				break;
+			case UIEvent.Type.ClosedLootCrateDialog:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.LootCrateDialogOpen, false);
+				break;
+			default:
+				if (type != UIEvent.Type.OpenIapMenu)
 				{
-					this.SwitchCondition(ComplexVisibilityManager.Condition.ShopOpen, false);
+					if (type == UIEvent.Type.CloseIapMenu)
+					{
+						this.SwitchCondition(ComplexVisibilityManager.Condition.ShopOpen, false);
+					}
 				}
-			}
-			else
-			{
-				this.SwitchCondition(ComplexVisibilityManager.Condition.ShopOpen, true);
-			}
-			break;
-		case UIEvent.Type.OpenedMainMenuPromo:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.MainMenuPromo, true);
-			break;
-		case UIEvent.Type.ClosedMainMenuPromo:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.MainMenuPromo, false);
-			break;
-		case UIEvent.Type.OpenedPurchaseConfirmation:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.PurchaseProductConfirmation, true);
-			break;
-		case UIEvent.Type.ClosedPurchaseConfirmation:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.PurchaseProductConfirmation, false);
-			break;
-		case UIEvent.Type.OpenedNotificationPopup:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.NotificationPopupOpen, true);
-			break;
-		case UIEvent.Type.ClosedNotificationPopup:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.NotificationPopupOpen, false);
-			break;
-		case UIEvent.Type.ShopLockedScreen:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.ShopLockedScreen, true);
-			break;
-		case UIEvent.Type.ShopUnlockedScreen:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.ShopLockedScreen, false);
-			break;
-		case UIEvent.Type.OpenedCakeRaceUnlockedPopup:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.CakeRaceUnlockDialogOpen, true);
-			break;
-		case UIEvent.Type.ClosedCakeRaceUnlockedPopup:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.CakeRaceUnlockDialogOpen, false);
-			break;
-		case UIEvent.Type.OpenedDailyChallengeDialog:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.DailyChallengeDialogOpen, true);
-			break;
-		case UIEvent.Type.ClosedDailyChallengeDialog:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.DailyChallengeDialogOpen, false);
-			break;
-		case UIEvent.Type.OpenedWorkshopIntroduction:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.WorkshopIntroductionOpen, true);
-			break;
-		case UIEvent.Type.ClosedWorkshopIntroduction:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.WorkshopIntroductionOpen, false);
-			break;
-		case UIEvent.Type.OpenedPurchaseRoadHogsParts:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.PurchaseRoadHogsPartsOpen, true);
-			break;
-		case UIEvent.Type.ClosedPurchaseRoadHogsParts:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.PurchaseRoadHogsPartsOpen, false);
-			break;
+				else
+				{
+					this.SwitchCondition(ComplexVisibilityManager.Condition.ShopOpen, true);
+				}
+				break;
+			case UIEvent.Type.OpenedMainMenuPromo:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.MainMenuPromo, true);
+				break;
+			case UIEvent.Type.ClosedMainMenuPromo:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.MainMenuPromo, false);
+				break;
+			case UIEvent.Type.OpenedPurchaseConfirmation:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.PurchaseProductConfirmation, true);
+				break;
+			case UIEvent.Type.ClosedPurchaseConfirmation:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.PurchaseProductConfirmation, false);
+				break;
+			case UIEvent.Type.OpenedNotificationPopup:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.NotificationPopupOpen, true);
+				break;
+			case UIEvent.Type.ClosedNotificationPopup:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.NotificationPopupOpen, false);
+				break;
+			case UIEvent.Type.ShopLockedScreen:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.ShopLockedScreen, true);
+				break;
+			case UIEvent.Type.ShopUnlockedScreen:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.ShopLockedScreen, false);
+				break;
+			case UIEvent.Type.OpenedCakeRaceUnlockedPopup:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.CakeRaceUnlockDialogOpen, true);
+				break;
+			case UIEvent.Type.ClosedCakeRaceUnlockedPopup:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.CakeRaceUnlockDialogOpen, false);
+				break;
+			case UIEvent.Type.OpenedDailyChallengeDialog:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.DailyChallengeDialogOpen, true);
+				break;
+			case UIEvent.Type.ClosedDailyChallengeDialog:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.DailyChallengeDialogOpen, false);
+				break;
+			case UIEvent.Type.OpenedWorkshopIntroduction:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.WorkshopIntroductionOpen, true);
+				break;
+			case UIEvent.Type.ClosedWorkshopIntroduction:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.WorkshopIntroductionOpen, false);
+				break;
+			case UIEvent.Type.OpenedPurchaseRoadHogsParts:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.PurchaseRoadHogsPartsOpen, true);
+				break;
+			case UIEvent.Type.ClosedPurchaseRoadHogsParts:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.PurchaseRoadHogsPartsOpen, false);
+				break;
 		}
 	}
 
@@ -129,27 +129,27 @@ public class ComplexVisibilityManager : Singleton<ComplexVisibilityManager>
 	{
 		switch (state)
 		{
-		case GameManager.GameState.MainMenu:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.InMainMenu, newState);
-			break;
-		case GameManager.GameState.EpisodeSelection:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.InEpisodeSelection, newState);
-			break;
-		case GameManager.GameState.LevelSelection:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.InLevelSelection, newState);
-			break;
-		case GameManager.GameState.Level:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.InLevel, newState);
-			break;
-		case GameManager.GameState.KingPigFeeding:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.InKingPigFeed, newState);
-			break;
-		case GameManager.GameState.WorkShop:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.InWorkshop, newState);
-			break;
-		case GameManager.GameState.CakeRaceMenu:
-			this.SwitchCondition(ComplexVisibilityManager.Condition.InCakeRaceMenu, newState);
-			break;
+			case GameManager.GameState.MainMenu:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.InMainMenu, newState);
+				break;
+			case GameManager.GameState.EpisodeSelection:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.InEpisodeSelection, newState);
+				break;
+			case GameManager.GameState.LevelSelection:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.InLevelSelection, newState);
+				break;
+			case GameManager.GameState.Level:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.InLevel, newState);
+				break;
+			case GameManager.GameState.KingPigFeeding:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.InKingPigFeed, newState);
+				break;
+			case GameManager.GameState.WorkShop:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.InWorkshop, newState);
+				break;
+			case GameManager.GameState.CakeRaceMenu:
+				this.SwitchCondition(ComplexVisibilityManager.Condition.InCakeRaceMenu, newState);
+				break;
 		}
 	}
 
@@ -220,7 +220,7 @@ public class ComplexVisibilityManager : Singleton<ComplexVisibilityManager>
 			{
 				IComplexVisibilityObject target = keyValuePair.Key;
 				bool newState = flag3;
-				action = (Action)Delegate.Combine(action, new Action(delegate()
+				action = (Action)Delegate.Combine(action, new Action(delegate ()
 				{
 					this.listeners[target] = newState;
 					target.OnStateChanged(newState);

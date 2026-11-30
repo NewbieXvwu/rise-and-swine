@@ -183,7 +183,7 @@ public class SandboxLevelButton : MonoBehaviour
 	private void AddSandboxUnlockDialog(Button button, SandboxUnlockDialog dialog, string levelIdentifier, int price, Func<bool> requirements)
 	{
 		button.MethodToCall.SetMethod(this, nameof(OpenSandboxUnlockDialog));
-		this.onOpenUnlockDialog = delegate()
+		this.onOpenUnlockDialog = delegate ()
 		{
 			dialog.SandboxIdentifier = levelIdentifier;
 			dialog.Cost = price;
@@ -260,20 +260,20 @@ public class SandboxLevelButton : MonoBehaviour
 		}
 		switch (identifier)
 		{
-		case "S-1":
-		case "S-3":
-		case "S-5":
-		case "S-7":
-		case "S-9":
-			return Singleton<VirtualCatalogManager>.Instance.GetProductPrice("sandbox_normal_first_unlock");
-		case "S-2":
-		case "S-4":
-		case "S-6":
-		case "S-8":
-		case "S-10":
-			return Singleton<VirtualCatalogManager>.Instance.GetProductPrice("sandbox_normal_second_unlock");
-		case "S-M":
-			return Singleton<VirtualCatalogManager>.Instance.GetProductPrice("sandbox_lpa_unlock");
+			case "S-1":
+			case "S-3":
+			case "S-5":
+			case "S-7":
+			case "S-9":
+				return Singleton<VirtualCatalogManager>.Instance.GetProductPrice("sandbox_normal_first_unlock");
+			case "S-2":
+			case "S-4":
+			case "S-6":
+			case "S-8":
+			case "S-10":
+				return Singleton<VirtualCatalogManager>.Instance.GetProductPrice("sandbox_normal_second_unlock");
+			case "S-M":
+				return Singleton<VirtualCatalogManager>.Instance.GetProductPrice("sandbox_lpa_unlock");
 		}
 		return int.MaxValue;
 	}

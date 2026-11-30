@@ -212,22 +212,22 @@ public class LootCrateSlots : MonoBehaviour
 		}
 		switch (crateType)
 		{
-		case LootCrateType.Wood:
-			return LootCrateSlots.HoursToSeconds(8f);
-		case LootCrateType.Metal:
-			return LootCrateSlots.HoursToSeconds(24f);
-		case LootCrateType.Gold:
-			return LootCrateSlots.HoursToSeconds(48f);
-		case LootCrateType.Cardboard:
-			return LootCrateSlots.HoursToSeconds(2f);
-		case LootCrateType.Glass:
-			return LootCrateSlots.HoursToSeconds(4f);
-		case LootCrateType.Bronze:
-			return LootCrateSlots.HoursToSeconds(16f);
-		case LootCrateType.Marble:
-			return LootCrateSlots.HoursToSeconds(28f);
-		default:
-			return LootCrateSlots.HoursToSeconds(72f);
+			case LootCrateType.Wood:
+				return LootCrateSlots.HoursToSeconds(8f);
+			case LootCrateType.Metal:
+				return LootCrateSlots.HoursToSeconds(24f);
+			case LootCrateType.Gold:
+				return LootCrateSlots.HoursToSeconds(48f);
+			case LootCrateType.Cardboard:
+				return LootCrateSlots.HoursToSeconds(2f);
+			case LootCrateType.Glass:
+				return LootCrateSlots.HoursToSeconds(4f);
+			case LootCrateType.Bronze:
+				return LootCrateSlots.HoursToSeconds(16f);
+			case LootCrateType.Marble:
+				return LootCrateSlots.HoursToSeconds(28f);
+			default:
+				return LootCrateSlots.HoursToSeconds(72f);
 		}
 	}
 

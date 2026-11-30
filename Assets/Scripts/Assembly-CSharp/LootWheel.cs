@@ -196,7 +196,7 @@ public class LootWheel : WPFMonoBehaviour
 		{
 			return;
 		}
-        WheelSlot target = this.GetRewardSlot(0);
+		WheelSlot target = this.GetRewardSlot(0);
 		if (target != null && GameProgress.UseSnoutCoins(this.currentPrice))
 		{
 			if (this.currentPrice > 0)
@@ -262,19 +262,19 @@ public class LootWheel : WPFMonoBehaviour
 		}
 		switch (reward.Type)
 		{
-		case LootWheelRewards.RewardType.Dessert:
-			this.RewardDesserts(reward.Amount);
-			break;
-		case LootWheelRewards.RewardType.Scrap:
-			this.RewardScrap(reward.Amount);
-			ScrapButton.Instance.UpdateAmount(false);
-			break;
-		case LootWheelRewards.RewardType.Powerup:
-			this.RewardPowerup(reward.PowerupReward);
-			break;
-		case LootWheelRewards.RewardType.Part:
-			this.RewardPart(reward.PartReward);
-			break;
+			case LootWheelRewards.RewardType.Dessert:
+				this.RewardDesserts(reward.Amount);
+				break;
+			case LootWheelRewards.RewardType.Scrap:
+				this.RewardScrap(reward.Amount);
+				ScrapButton.Instance.UpdateAmount(false);
+				break;
+			case LootWheelRewards.RewardType.Powerup:
+				this.RewardPowerup(reward.PowerupReward);
+				break;
+			case LootWheelRewards.RewardType.Part:
+				this.RewardPart(reward.PartReward);
+				break;
 		}
 		if (slot.SlotType == LootWheel.WheelSlotType.Part)
 		{
@@ -322,21 +322,21 @@ public class LootWheel : WPFMonoBehaviour
 	{
 		switch (powerup)
 		{
-		case LootCrateRewards.Powerup.Magnet:
-			GameProgress.AddSuperMagnet(1);
-			break;
-		case LootCrateRewards.Powerup.Superglue:
-			GameProgress.AddSuperGlue(1);
-			break;
-		case LootCrateRewards.Powerup.Turbo:
-			GameProgress.AddTurboCharge(1);
-			break;
-		case LootCrateRewards.Powerup.Supermechanic:
-			GameProgress.AddBluePrints(1);
-			break;
-		case LootCrateRewards.Powerup.NightVision:
-			GameProgress.AddNightVision(1);
-			break;
+			case LootCrateRewards.Powerup.Magnet:
+				GameProgress.AddSuperMagnet(1);
+				break;
+			case LootCrateRewards.Powerup.Superglue:
+				GameProgress.AddSuperGlue(1);
+				break;
+			case LootCrateRewards.Powerup.Turbo:
+				GameProgress.AddTurboCharge(1);
+				break;
+			case LootCrateRewards.Powerup.Supermechanic:
+				GameProgress.AddBluePrints(1);
+				break;
+			case LootCrateRewards.Powerup.NightVision:
+				GameProgress.AddNightVision(1);
+				break;
 		}
 	}
 
@@ -719,50 +719,50 @@ public class LootWheel : WPFMonoBehaviour
 			this.m_rewardIndex = 0;
 			switch (this.m_slotType)
 			{
-			case LootWheel.WheelSlotType.Part:
-				this.m_rewards = new LootWheelRewards.LootWheelReward[]
-				{
+				case LootWheel.WheelSlotType.Part:
+					this.m_rewards = new LootWheelRewards.LootWheelReward[]
+					{
 					rewards.GetReward(LootWheelRewards.WheelReward.CommonPart),
 					rewards.GetReward(LootWheelRewards.WheelReward.RarePart),
 					rewards.GetReward(LootWheelRewards.WheelReward.EpicPart)
-				};
-				break;
-			case LootWheel.WheelSlotType.Scrap1:
-				this.m_rewards = new LootWheelRewards.LootWheelReward[]
-				{
+					};
+					break;
+				case LootWheel.WheelSlotType.Scrap1:
+					this.m_rewards = new LootWheelRewards.LootWheelReward[]
+					{
 					rewards.GetReward(LootWheelRewards.WheelReward.Scrap1)
-				};
-				break;
-			case LootWheel.WheelSlotType.Scrap2:
-				this.m_rewards = new LootWheelRewards.LootWheelReward[]
-				{
+					};
+					break;
+				case LootWheel.WheelSlotType.Scrap2:
+					this.m_rewards = new LootWheelRewards.LootWheelReward[]
+					{
 					rewards.GetReward(LootWheelRewards.WheelReward.Scrap2)
-				};
-				break;
-			case LootWheel.WheelSlotType.Dessert1:
-				this.m_rewards = new LootWheelRewards.LootWheelReward[]
-				{
+					};
+					break;
+				case LootWheel.WheelSlotType.Dessert1:
+					this.m_rewards = new LootWheelRewards.LootWheelReward[]
+					{
 					rewards.GetReward(LootWheelRewards.WheelReward.Dessert1)
-				};
-				break;
-			case LootWheel.WheelSlotType.Dessert2:
-				this.m_rewards = new LootWheelRewards.LootWheelReward[]
-				{
+					};
+					break;
+				case LootWheel.WheelSlotType.Dessert2:
+					this.m_rewards = new LootWheelRewards.LootWheelReward[]
+					{
 					rewards.GetReward(LootWheelRewards.WheelReward.Dessert2)
-				};
-				break;
-			case LootWheel.WheelSlotType.Dessert3:
-				this.m_rewards = new LootWheelRewards.LootWheelReward[]
-				{
+					};
+					break;
+				case LootWheel.WheelSlotType.Dessert3:
+					this.m_rewards = new LootWheelRewards.LootWheelReward[]
+					{
 					rewards.GetReward(LootWheelRewards.WheelReward.Dessert3)
-				};
-				break;
-			case LootWheel.WheelSlotType.Powerup:
-				this.m_rewards = new LootWheelRewards.LootWheelReward[]
-				{
+					};
+					break;
+				case LootWheel.WheelSlotType.Powerup:
+					this.m_rewards = new LootWheelRewards.LootWheelReward[]
+					{
 					rewards.GetReward(LootWheelRewards.WheelReward.Powerup)
-				};
-				break;
+					};
+					break;
 			}
 			this.m_probabilities = new float[this.m_rewards.Length];
 			for (int i = 0; i < this.m_probabilities.Length; i++)
@@ -836,7 +836,7 @@ public class LootWheel : WPFMonoBehaviour
 			{
 				return;
 			}
-            Sprite component = this.m_collectableIcon.GetComponent<Sprite>();
+			Sprite component = this.m_collectableIcon.GetComponent<Sprite>();
 			if (component == null)
 			{
 				return;
@@ -844,21 +844,21 @@ public class LootWheel : WPFMonoBehaviour
 			string text = string.Empty;
 			switch (this.m_rewards[0].PowerupReward)
 			{
-			case LootCrateRewards.Powerup.Magnet:
-				text = WPFMonoBehaviour.gameData.m_superMagnetIcon.GetComponent<Sprite>().Id;
-				break;
-			case LootCrateRewards.Powerup.Superglue:
-				text = WPFMonoBehaviour.gameData.m_superGlueIcon.GetComponent<Sprite>().Id;
-				break;
-			case LootCrateRewards.Powerup.Turbo:
-				text = WPFMonoBehaviour.gameData.m_turboChargeIcon.GetComponent<Sprite>().Id;
-				break;
-			case LootCrateRewards.Powerup.Supermechanic:
-				text = WPFMonoBehaviour.gameData.m_superMechanicIcon.GetComponent<Sprite>().Id;
-				break;
-			case LootCrateRewards.Powerup.NightVision:
-				text = WPFMonoBehaviour.gameData.m_nightVisionIcon.GetComponent<Sprite>().Id;
-				break;
+				case LootCrateRewards.Powerup.Magnet:
+					text = WPFMonoBehaviour.gameData.m_superMagnetIcon.GetComponent<Sprite>().Id;
+					break;
+				case LootCrateRewards.Powerup.Superglue:
+					text = WPFMonoBehaviour.gameData.m_superGlueIcon.GetComponent<Sprite>().Id;
+					break;
+				case LootCrateRewards.Powerup.Turbo:
+					text = WPFMonoBehaviour.gameData.m_turboChargeIcon.GetComponent<Sprite>().Id;
+					break;
+				case LootCrateRewards.Powerup.Supermechanic:
+					text = WPFMonoBehaviour.gameData.m_superMechanicIcon.GetComponent<Sprite>().Id;
+					break;
+				case LootCrateRewards.Powerup.NightVision:
+					text = WPFMonoBehaviour.gameData.m_nightVisionIcon.GetComponent<Sprite>().Id;
+					break;
 			}
 			if (!string.IsNullOrEmpty(text))
 			{

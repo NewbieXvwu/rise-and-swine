@@ -94,20 +94,20 @@ public static class UiControls
 	// Darkens a control while it is held down.
 	public static void PressFeedback(VisualElement element)
 	{
-		element.RegisterCallback<PointerDownEvent>(delegate(PointerDownEvent e)
+		element.RegisterCallback<PointerDownEvent>(delegate (PointerDownEvent e)
 		{
 			element.style.opacity = 0.75f;
 		}, TrickleDown.TrickleDown);
-		EventCallback<PointerUpEvent> up = delegate(PointerUpEvent e)
+		EventCallback<PointerUpEvent> up = delegate (PointerUpEvent e)
 		{
 			element.style.opacity = 1f;
 		};
 		element.RegisterCallback<PointerUpEvent>(up, TrickleDown.TrickleDown);
-		element.RegisterCallback<PointerLeaveEvent>(delegate(PointerLeaveEvent e)
+		element.RegisterCallback<PointerLeaveEvent>(delegate (PointerLeaveEvent e)
 		{
 			element.style.opacity = 1f;
 		});
-		element.RegisterCallback<PointerCancelEvent>(delegate(PointerCancelEvent e)
+		element.RegisterCallback<PointerCancelEvent>(delegate (PointerCancelEvent e)
 		{
 			element.style.opacity = 1f;
 		});
@@ -137,7 +137,7 @@ public static class UiControls
 			this.m_knob.style.top = 4f - theme.lip * 0.5f;
 			base.Add(this.m_knob);
 			this.m_travel = num * 1.75f - num2 - 8f;
-			this.AddManipulator(new Clickable(delegate()
+			this.AddManipulator(new Clickable(delegate ()
 			{
 				this.Set(!this.m_value);
 				if (this.m_onChange != null)
@@ -193,7 +193,7 @@ public static class UiControls
 			for (int i = 0; i < options.Length; i++)
 			{
 				int index = i;
-				VisualElement visualElement = RuntimeUi.Tappable(delegate()
+				VisualElement visualElement = RuntimeUi.Tappable(delegate ()
 				{
 					if (index == this.m_selected)
 					{
@@ -298,11 +298,11 @@ public static class UiControls
 			this.m_hit.RegisterCallback<PointerDownEvent>(new EventCallback<PointerDownEvent>(this.OnDown));
 			this.m_hit.RegisterCallback<PointerMoveEvent>(new EventCallback<PointerMoveEvent>(this.OnMove));
 			this.m_hit.RegisterCallback<PointerUpEvent>(new EventCallback<PointerUpEvent>(this.OnUp));
-			this.m_hit.RegisterCallback<PointerCaptureOutEvent>(delegate(PointerCaptureOutEvent e)
+			this.m_hit.RegisterCallback<PointerCaptureOutEvent>(delegate (PointerCaptureOutEvent e)
 			{
 				this.m_dragging = -1;
 			});
-			this.m_track.RegisterCallback<GeometryChangedEvent>(delegate(GeometryChangedEvent e)
+			this.m_track.RegisterCallback<GeometryChangedEvent>(delegate (GeometryChangedEvent e)
 			{
 				this.Refresh();
 			});

@@ -14,8 +14,8 @@ public class ResponseCurve
 		{
 			return 0f;
 		}
-        DataPoint dataPoint = this.data[0];
-        DataPoint dataPoint2 = this.data[this.data.Count - 1];
+		DataPoint dataPoint = this.data[0];
+		DataPoint dataPoint2 = this.data[this.data.Count - 1];
 		if (x < dataPoint.x)
 		{
 			return dataPoint.y;

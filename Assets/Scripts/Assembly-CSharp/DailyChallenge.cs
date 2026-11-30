@@ -112,7 +112,7 @@ public class DailyChallenge : Singleton<DailyChallenge>
 					GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(gameObject, position, Quaternion.identity);
 					LootCrate component = gameObject2.GetComponent<LootCrate>();
 					LootCrate lootCrate = component;
-					lootCrate.OnCollect = (Action)Delegate.Combine(lootCrate.OnCollect, new Action(delegate()
+					lootCrate.OnCollect = (Action)Delegate.Combine(lootCrate.OnCollect, new Action(delegate ()
 					{
 						this.OnDailyRewardCollected(index);
 					}));
@@ -279,7 +279,7 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		List<ChallengeInfo> list4;
 		List<ChallengeInfo> list5;
 		this.GetPossibleLevels(type, out list, out list2, out list3, out list4, out list5);
-        ChallengeInfo challengeInfo;
+		ChallengeInfo challengeInfo;
 		if (num < unlockLevelChance && list.Count > 0)
 		{
 			challengeInfo = list[random.Range(0, list.Count)];
@@ -550,7 +550,7 @@ public class DailyChallenge : Singleton<DailyChallenge>
 
 	private ChallengeInfo[] LoadDailyChallenges()
 	{
-        ChallengeInfo[] array = new ChallengeInfo[3];
+		ChallengeInfo[] array = new ChallengeInfo[3];
 		for (int i = 0; i < 3; i++)
 		{
 			array[i] = this.LoadDailyChallenge(i);
@@ -708,7 +708,7 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			if (obj is ChallengeInfo)
 			{
-                ChallengeInfo challengeInfo = (ChallengeInfo)obj;
+				ChallengeInfo challengeInfo = (ChallengeInfo)obj;
 				return challengeInfo.episodeIndex == this.episodeIndex && challengeInfo.levelIndex == this.levelIndex && challengeInfo.positionIndex == this.positionIndex;
 			}
 			return false;
@@ -795,15 +795,15 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			switch (type)
 			{
-			case LootCrateType.Wood:
-			case LootCrateType.Bronze:
-				return this.unlockedLevelChance[LootCrateType.Metal];
-			case LootCrateType.Metal:
-			case LootCrateType.Gold:
-			case LootCrateType.Marble:
-				return this.unlockedLevelChance[LootCrateType.Gold];
-			default:
-				return this.unlockedLevelChance[LootCrateType.Wood];
+				case LootCrateType.Wood:
+				case LootCrateType.Bronze:
+					return this.unlockedLevelChance[LootCrateType.Metal];
+				case LootCrateType.Metal:
+				case LootCrateType.Gold:
+				case LootCrateType.Marble:
+					return this.unlockedLevelChance[LootCrateType.Gold];
+				default:
+					return this.unlockedLevelChance[LootCrateType.Wood];
 			}
 		}
 
@@ -811,15 +811,15 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			switch (type)
 			{
-			case LootCrateType.Wood:
-			case LootCrateType.Bronze:
-				return this.lockedLevelChance1[LootCrateType.Metal];
-			case LootCrateType.Metal:
-			case LootCrateType.Gold:
-			case LootCrateType.Marble:
-				return this.lockedLevelChance1[LootCrateType.Gold];
-			default:
-				return this.lockedLevelChance1[LootCrateType.Wood];
+				case LootCrateType.Wood:
+				case LootCrateType.Bronze:
+					return this.lockedLevelChance1[LootCrateType.Metal];
+				case LootCrateType.Metal:
+				case LootCrateType.Gold:
+				case LootCrateType.Marble:
+					return this.lockedLevelChance1[LootCrateType.Gold];
+				default:
+					return this.lockedLevelChance1[LootCrateType.Wood];
 			}
 		}
 
@@ -827,15 +827,15 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			switch (type)
 			{
-			case LootCrateType.Wood:
-			case LootCrateType.Bronze:
-				return this.lockedLevelChance2[LootCrateType.Metal];
-			case LootCrateType.Metal:
-			case LootCrateType.Gold:
-			case LootCrateType.Marble:
-				return this.lockedLevelChance2[LootCrateType.Gold];
-			default:
-				return this.lockedLevelChance2[LootCrateType.Wood];
+				case LootCrateType.Wood:
+				case LootCrateType.Bronze:
+					return this.lockedLevelChance2[LootCrateType.Metal];
+				case LootCrateType.Metal:
+				case LootCrateType.Gold:
+				case LootCrateType.Marble:
+					return this.lockedLevelChance2[LootCrateType.Gold];
+				default:
+					return this.lockedLevelChance2[LootCrateType.Wood];
 			}
 		}
 
@@ -843,15 +843,15 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			switch (type)
 			{
-			case LootCrateType.Wood:
-			case LootCrateType.Bronze:
-				return this.unlockedJokerLevelChance[LootCrateType.Metal];
-			case LootCrateType.Metal:
-			case LootCrateType.Gold:
-			case LootCrateType.Marble:
-				return this.unlockedJokerLevelChance[LootCrateType.Gold];
-			default:
-				return this.unlockedJokerLevelChance[LootCrateType.Wood];
+				case LootCrateType.Wood:
+				case LootCrateType.Bronze:
+					return this.unlockedJokerLevelChance[LootCrateType.Metal];
+				case LootCrateType.Metal:
+				case LootCrateType.Gold:
+				case LootCrateType.Marble:
+					return this.unlockedJokerLevelChance[LootCrateType.Gold];
+				default:
+					return this.unlockedJokerLevelChance[LootCrateType.Wood];
 			}
 		}
 
@@ -859,15 +859,15 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			switch (type)
 			{
-			case LootCrateType.Wood:
-			case LootCrateType.Bronze:
-				return this.lockedJokerLevelChance[LootCrateType.Metal];
-			case LootCrateType.Metal:
-			case LootCrateType.Gold:
-			case LootCrateType.Marble:
-				return this.lockedJokerLevelChance[LootCrateType.Gold];
-			default:
-				return this.lockedJokerLevelChance[LootCrateType.Wood];
+				case LootCrateType.Wood:
+				case LootCrateType.Bronze:
+					return this.lockedJokerLevelChance[LootCrateType.Metal];
+				case LootCrateType.Metal:
+				case LootCrateType.Gold:
+				case LootCrateType.Marble:
+					return this.lockedJokerLevelChance[LootCrateType.Gold];
+				default:
+					return this.lockedJokerLevelChance[LootCrateType.Wood];
 			}
 		}
 
@@ -875,15 +875,15 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			switch (type)
 			{
-			case LootCrateType.Wood:
-			case LootCrateType.Bronze:
-				return this.maxUnlockDistance1[LootCrateType.Metal];
-			case LootCrateType.Metal:
-			case LootCrateType.Gold:
-			case LootCrateType.Marble:
-				return this.maxUnlockDistance1[LootCrateType.Gold];
-			default:
-				return this.maxUnlockDistance1[LootCrateType.Wood];
+				case LootCrateType.Wood:
+				case LootCrateType.Bronze:
+					return this.maxUnlockDistance1[LootCrateType.Metal];
+				case LootCrateType.Metal:
+				case LootCrateType.Gold:
+				case LootCrateType.Marble:
+					return this.maxUnlockDistance1[LootCrateType.Gold];
+				default:
+					return this.maxUnlockDistance1[LootCrateType.Wood];
 			}
 		}
 
@@ -891,15 +891,15 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		{
 			switch (type)
 			{
-			case LootCrateType.Wood:
-			case LootCrateType.Bronze:
-				return this.maxUnlockDistance2[LootCrateType.Metal];
-			case LootCrateType.Metal:
-			case LootCrateType.Gold:
-			case LootCrateType.Marble:
-				return this.maxUnlockDistance2[LootCrateType.Gold];
-			default:
-				return this.maxUnlockDistance2[LootCrateType.Wood];
+				case LootCrateType.Wood:
+				case LootCrateType.Bronze:
+					return this.maxUnlockDistance2[LootCrateType.Metal];
+				case LootCrateType.Metal:
+				case LootCrateType.Gold:
+				case LootCrateType.Marble:
+					return this.maxUnlockDistance2[LootCrateType.Gold];
+				default:
+					return this.maxUnlockDistance2[LootCrateType.Wood];
 			}
 		}
 

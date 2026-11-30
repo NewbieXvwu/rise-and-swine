@@ -45,14 +45,14 @@ public class WorkshopButton : Button
 	{
 		switch (type)
 		{
-		case ShopProduct.WoodenLootCrate:
-		case ShopProduct.MetalLootCrate:
-		case ShopProduct.GoldenLootCrate:
-		case ShopProduct.WoodenLootCrateSale:
-		case ShopProduct.MetalLootCrateSale:
-		case ShopProduct.GoldenLootCrateSale:
-			this.ButtonAwake();
-			break;
+			case ShopProduct.WoodenLootCrate:
+			case ShopProduct.MetalLootCrate:
+			case ShopProduct.GoldenLootCrate:
+			case ShopProduct.WoodenLootCrateSale:
+			case ShopProduct.MetalLootCrateSale:
+			case ShopProduct.GoldenLootCrateSale:
+				this.ButtonAwake();
+				break;
 		}
 	}
 

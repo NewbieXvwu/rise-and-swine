@@ -27,33 +27,33 @@ public class WorkshopTutorial : WPFMonoBehaviour
 	{
 		switch (data.action)
 		{
-		case WorkshopMenu.CraftingMachineAction.Idle:
-			this.machineReady = true;
-			break;
-		case WorkshopMenu.CraftingMachineAction.ResetScrap:
-			if (this.mode != WorkshopTutorial.Mode.StartMachine)
-			{
-				return;
-			}
-			GameProgress.SetInt("Workshop_Tutorial", 1, GameProgress.Location.Local);
-			this.SwitchMode(WorkshopTutorial.Mode.ScrapInsert);
-			break;
-		case WorkshopMenu.CraftingMachineAction.AddScrap:
-			if (this.mode != WorkshopTutorial.Mode.ScrapInsert)
-			{
-				return;
-			}
-			GameProgress.SetInt("Workshop_Tutorial", 2, GameProgress.Location.Local);
-			this.SwitchMode(WorkshopTutorial.Mode.StartMachine);
-			break;
-		case WorkshopMenu.CraftingMachineAction.CraftPart:
-			if (this.mode != WorkshopTutorial.Mode.StartMachine)
-			{
-				return;
-			}
-			GameProgress.SetInt("Workshop_Tutorial", 3, GameProgress.Location.Local);
-			this.SwitchMode(WorkshopTutorial.Mode.Finished);
-			break;
+			case WorkshopMenu.CraftingMachineAction.Idle:
+				this.machineReady = true;
+				break;
+			case WorkshopMenu.CraftingMachineAction.ResetScrap:
+				if (this.mode != WorkshopTutorial.Mode.StartMachine)
+				{
+					return;
+				}
+				GameProgress.SetInt("Workshop_Tutorial", 1, GameProgress.Location.Local);
+				this.SwitchMode(WorkshopTutorial.Mode.ScrapInsert);
+				break;
+			case WorkshopMenu.CraftingMachineAction.AddScrap:
+				if (this.mode != WorkshopTutorial.Mode.ScrapInsert)
+				{
+					return;
+				}
+				GameProgress.SetInt("Workshop_Tutorial", 2, GameProgress.Location.Local);
+				this.SwitchMode(WorkshopTutorial.Mode.StartMachine);
+				break;
+			case WorkshopMenu.CraftingMachineAction.CraftPart:
+				if (this.mode != WorkshopTutorial.Mode.StartMachine)
+				{
+					return;
+				}
+				GameProgress.SetInt("Workshop_Tutorial", 3, GameProgress.Location.Local);
+				this.SwitchMode(WorkshopTutorial.Mode.Finished);
+				break;
 		}
 	}
 
@@ -78,45 +78,45 @@ public class WorkshopTutorial : WPFMonoBehaviour
 		this.mode = (Mode)GameProgress.GetInt("Workshop_Tutorial", 0, GameProgress.Location.Local, null);
 		switch (this.mode)
 		{
-		case WorkshopTutorial.Mode.None:
-			this.scrapInsertTutorial = this.ScrapInsertTutorial();
-			this.startMachineTutorial = this.StartMachineTutorial();
-			this.pointer.Show(false);
-			if (!GameProgress.GetBool("Workshop_Visited", false, GameProgress.Location.Local, null))
-			{
-				GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_workshopIntroduction);
-				gameObject.transform.position = new Vector3(0f, 0f, -5f);
-			}
-			else
-			{
-				this.OnPopupWatched();
-			}
-			base.StartCoroutine(this.WaitFor(() => this.machineReady && this.popupWatched, delegate
-			{
-				this.SwitchMode(WorkshopTutorial.Mode.ScrapInsert);
-			}));
-			break;
-		case WorkshopTutorial.Mode.WatchPopup:
-			this.scrapInsertTutorial = this.ScrapInsertTutorial();
-			this.startMachineTutorial = this.StartMachineTutorial();
-			this.pointer.Show(false);
-			base.StartCoroutine(this.WaitFor(() => this.machineReady, delegate
-			{
-				this.SwitchMode(WorkshopTutorial.Mode.ScrapInsert);
-			}));
-			break;
-		case WorkshopTutorial.Mode.ScrapInsert:
-			this.scrapInsertTutorial = this.ScrapInsertTutorial();
-			this.startMachineTutorial = this.StartMachineTutorial();
-			this.pointer.Show(false);
-			base.StartCoroutine(this.WaitFor(() => this.machineReady, delegate
-			{
-				this.SwitchMode(WorkshopTutorial.Mode.StartMachine);
-			}));
-			break;
-		case WorkshopTutorial.Mode.StartMachine:
-			UnityEngine.Object.Destroy(base.gameObject);
-			break;
+			case WorkshopTutorial.Mode.None:
+				this.scrapInsertTutorial = this.ScrapInsertTutorial();
+				this.startMachineTutorial = this.StartMachineTutorial();
+				this.pointer.Show(false);
+				if (!GameProgress.GetBool("Workshop_Visited", false, GameProgress.Location.Local, null))
+				{
+					GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_workshopIntroduction);
+					gameObject.transform.position = new Vector3(0f, 0f, -5f);
+				}
+				else
+				{
+					this.OnPopupWatched();
+				}
+				base.StartCoroutine(this.WaitFor(() => this.machineReady && this.popupWatched, delegate
+				{
+					this.SwitchMode(WorkshopTutorial.Mode.ScrapInsert);
+				}));
+				break;
+			case WorkshopTutorial.Mode.WatchPopup:
+				this.scrapInsertTutorial = this.ScrapInsertTutorial();
+				this.startMachineTutorial = this.StartMachineTutorial();
+				this.pointer.Show(false);
+				base.StartCoroutine(this.WaitFor(() => this.machineReady, delegate
+				{
+					this.SwitchMode(WorkshopTutorial.Mode.ScrapInsert);
+				}));
+				break;
+			case WorkshopTutorial.Mode.ScrapInsert:
+				this.scrapInsertTutorial = this.ScrapInsertTutorial();
+				this.startMachineTutorial = this.StartMachineTutorial();
+				this.pointer.Show(false);
+				base.StartCoroutine(this.WaitFor(() => this.machineReady, delegate
+				{
+					this.SwitchMode(WorkshopTutorial.Mode.StartMachine);
+				}));
+				break;
+			case WorkshopTutorial.Mode.StartMachine:
+				UnityEngine.Object.Destroy(base.gameObject);
+				break;
 		}
 		this.initialized = true;
 	}

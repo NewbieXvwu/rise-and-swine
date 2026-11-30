@@ -40,7 +40,7 @@ public class GridLayout : MonoBehaviour
 			}
 		}
 		float num2 = 0f;
-        GridAlign gridAlign = this.gridAlign;
+		GridAlign gridAlign = this.gridAlign;
 		if (gridAlign != GridLayout.GridAlign.Center)
 		{
 			if (gridAlign == GridLayout.GridAlign.Right)
@@ -65,7 +65,7 @@ public class GridLayout : MonoBehaviour
 					num3++;
 					num4 = 0;
 				}
-                GridType gridType = this.gridType;
+				GridType gridType = this.gridType;
 				if (gridType != GridLayout.GridType.Horizontal)
 				{
 					if (gridType == GridLayout.GridType.Vertical)

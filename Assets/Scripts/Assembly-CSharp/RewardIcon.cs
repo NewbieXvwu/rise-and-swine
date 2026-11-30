@@ -24,7 +24,7 @@ public class RewardIcon : MonoBehaviour
 
 	private void RefreshButtonImage()
 	{
-        State buttonState = this.m_buttonState;
+		State buttonState = this.m_buttonState;
 		if (buttonState != RewardIcon.State.NotAvailable)
 		{
 			if (buttonState != RewardIcon.State.ClaimNow)

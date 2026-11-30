@@ -73,16 +73,16 @@ public class Rocket : BasePropulsion
 	{
 		switch (target)
 		{
-		case BasePart.JointConnectionDirection.Right:
-			return BasePart.GridRotation.Deg_90;
-		case BasePart.JointConnectionDirection.Up:
-			return BasePart.GridRotation.Deg_0;
-		case BasePart.JointConnectionDirection.Left:
-			return BasePart.GridRotation.Deg_90;
-		case BasePart.JointConnectionDirection.Down:
-			return BasePart.GridRotation.Deg_0;
-		default:
-			return BasePart.GridRotation.Deg_0;
+			case BasePart.JointConnectionDirection.Right:
+				return BasePart.GridRotation.Deg_90;
+			case BasePart.JointConnectionDirection.Up:
+				return BasePart.GridRotation.Deg_0;
+			case BasePart.JointConnectionDirection.Left:
+				return BasePart.GridRotation.Deg_90;
+			case BasePart.JointConnectionDirection.Down:
+				return BasePart.GridRotation.Deg_0;
+			default:
+				return BasePart.GridRotation.Deg_0;
 		}
 	}
 
@@ -236,7 +236,7 @@ public class Rocket : BasePropulsion
 				float originalVolume = loopAudioSource.volume;
 				if (this.m_loopAudioTimeLimit > 0f)
 				{
-					base.StartCoroutine(CoroutineRunner.DeltaAction(this.m_loopAudioTimeLimit, false, delegate(float t)
+					base.StartCoroutine(CoroutineRunner.DeltaAction(this.m_loopAudioTimeLimit, false, delegate (float t)
 					{
 						loopAudioSource.volume = originalVolume * t;
 					}));
@@ -340,7 +340,7 @@ public class Rocket : BasePropulsion
 				base.renderer.enabled = false;
 			}
 			PointLightSource pointLightSource = pls;
-			pointLightSource.onLightTurnOff = (Action)Delegate.Combine(pointLightSource.onLightTurnOff, new Action(delegate()
+			pointLightSource.onLightTurnOff = (Action)Delegate.Combine(pointLightSource.onLightTurnOff, new Action(delegate ()
 			{
 				UnityEngine.Object.Destroy(base.gameObject);
 			}));

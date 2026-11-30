@@ -1,0 +1,69 @@
+namespace SourceProof;
+
+// Proves that a mechanical pass changed nothing but what it was allowed to.
+//
+//   SourceProof tokens --base DIR --head DIR [--define SYMBOLS] FILE...
+//   SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR]
+//
+// `tokens` compares two checkouts file by file; FILE paths are relative to
+// both. `il` compares two builds of one assembly; --search names the folders
+// of its references, which Cecil reads to decode enum attribute arguments.
+// Both exit 0 when there is no difference, 1 when there is one, 2 on bad
+// arguments.
+internal static class Program
+{
+	private static int Main(string[] args)
+	{
+		try
+		{
+			return Run(args);
+		}
+		catch (Exception e)
+		{
+			Console.Error.WriteLine($"sourceproof: internal error: {e}");
+			return 2;
+		}
+	}
+
+	private static int Run(string[] args)
+	{
+		if (args.Length == 0)
+			return Usage();
+		string? baseArg = null, headArg = null, dump = null, defines = null;
+		var files = new List<string>();
+		var search = new List<string>();
+		for (var i = 1; i < args.Length; i++)
+		{
+			string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"{args[i]} needs a value");
+			switch (args[i])
+			{
+				case "--base": baseArg = Next(); break;
+				case "--head": headArg = Next(); break;
+				case "--dump": dump = Next(); break;
+				case "--define": defines = Next(); break;
+				case "--search": search.Add(Next()); break;
+				case "--files-from": files.AddRange(File.ReadAllLines(Next()).Where(l => l.Length > 0)); break;
+				default: files.Add(args[i]); break;
+			}
+		}
+		if (baseArg == null || headArg == null)
+			return Usage();
+		switch (args[0])
+		{
+			case "tokens":
+				var symbols = (defines ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries);
+				return TokenProof.Run(baseArg, headArg, files, symbols);
+			case "il":
+				return IlProof.Run(baseArg, headArg, dump, search);
+			default:
+				return Usage();
+		}
+	}
+
+	private static int Usage()
+	{
+		Console.Error.WriteLine("usage: SourceProof tokens --base DIR --head DIR [--define A;B] [--files-from LIST] FILE...");
+		Console.Error.WriteLine("       SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR]");
+		return 2;
+	}
+}

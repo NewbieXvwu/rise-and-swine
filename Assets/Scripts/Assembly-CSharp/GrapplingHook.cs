@@ -63,16 +63,16 @@ public class GrapplingHook : BasePart
 	{
 		switch (target)
 		{
-		case BasePart.JointConnectionDirection.Right:
-			return BasePart.GridRotation.Deg_180;
-		case BasePart.JointConnectionDirection.Up:
-			return BasePart.GridRotation.Deg_0;
-		case BasePart.JointConnectionDirection.Left:
-			return BasePart.GridRotation.Deg_0;
-		case BasePart.JointConnectionDirection.Down:
-			return BasePart.GridRotation.Deg_90;
-		default:
-			return BasePart.GridRotation.Deg_0;
+			case BasePart.JointConnectionDirection.Right:
+				return BasePart.GridRotation.Deg_180;
+			case BasePart.JointConnectionDirection.Up:
+				return BasePart.GridRotation.Deg_0;
+			case BasePart.JointConnectionDirection.Left:
+				return BasePart.GridRotation.Deg_0;
+			case BasePart.JointConnectionDirection.Down:
+				return BasePart.GridRotation.Deg_90;
+			default:
+				return BasePart.GridRotation.Deg_0;
 		}
 	}
 
@@ -235,121 +235,121 @@ public class GrapplingHook : BasePart
 		this.IgnoreCollisions();
 		switch (this.m_State)
 		{
-		case GrapplingHook.State.WindedUp:
-			if (!this.m_Visualization.activeSelf && Time.time - this.m_plungerTimer > this.m_plungerResetTimer)
-			{
-				this.PlaySound(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookReset);
-				this.m_Visualization.SetActive(true);
-			}
-			break;
-		case GrapplingHook.State.Shoot:
-			if (this.m_GrapplingHookScript.GetAttachType() != Hook.AttachType.None)
-			{
-				this.m_State = GrapplingHook.State.Winding;
-				this.m_hookDistance = this.HookDistance();
-				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookAttach, this.m_GrapplingHook.transform.position);
-				this.m_loopingReelSound = Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookReeling, base.transform);
-				SoftJointLimit linearLimit = this.m_joint.linearLimit;
-				linearLimit.limit = this.m_hookDistance;
-				this.m_joint.linearLimit = linearLimit;
-			}
-			else if ((this.m_GrapplingHookScript.GetAttachType() == Hook.AttachType.None && this.HookDistance() > this.m_maxHookDistance) || Time.time - this.m_shotStartTime > this.m_ShootTime)
-			{
-				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookMiss, base.transform.position);
-				this.m_ReWindingStartTime = Time.time;
-				this.m_State = GrapplingHook.State.Rewind;
-			}
-			break;
-		case GrapplingHook.State.Winding:
-		{
-			float num = this.HookDistance();
-			if (base.contraption.IsConnectedToPig(this, base.GetComponent<Collider>()))
-			{
-				base.contraption.SetHangingFromHook(true, base.GetEntityId());
-			}
-			else
-			{
-				base.contraption.SetHangingFromHook(false, base.GetEntityId());
-			}
-			if (num < this.m_minimumDistance)
-			{
-				if (this.m_loopingReelSound != null)
+			case GrapplingHook.State.WindedUp:
+				if (!this.m_Visualization.activeSelf && Time.time - this.m_plungerTimer > this.m_plungerResetTimer)
 				{
-					Singleton<AudioManager>.Instance.StopLoopingEffect(this.m_loopingReelSound.GetComponent<AudioSource>());
+					this.PlaySound(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookReset);
+					this.m_Visualization.SetActive(true);
 				}
-				if (this.m_joint != null)
+				break;
+			case GrapplingHook.State.Shoot:
+				if (this.m_GrapplingHookScript.GetAttachType() != Hook.AttachType.None)
 				{
-					SoftJointLimit linearLimit2 = this.m_joint.linearLimit;
-					linearLimit2.limit = this.m_minimumDistance;
-					this.m_joint.linearLimit = linearLimit2;
-					this.m_joint.zMotion = ConfigurableJointMotion.Locked;
-					this.m_joint.xMotion = ConfigurableJointMotion.Limited;
-					this.m_joint.yMotion = ConfigurableJointMotion.Limited;
+					this.m_State = GrapplingHook.State.Winding;
+					this.m_hookDistance = this.HookDistance();
+					Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookAttach, this.m_GrapplingHook.transform.position);
+					this.m_loopingReelSound = Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookReeling, base.transform);
+					SoftJointLimit linearLimit = this.m_joint.linearLimit;
+					linearLimit.limit = this.m_hookDistance;
+					this.m_joint.linearLimit = linearLimit;
 				}
-			}
-			else if (this.m_GrapplingHookScript != null && this.m_GrapplingHookScript.GetAttachType() != Hook.AttachType.None)
-			{
-				if ((double)num > 1.1 * (double)this.m_maxHookDistance)
+				else if ((this.m_GrapplingHookScript.GetAttachType() == Hook.AttachType.None && this.HookDistance() > this.m_maxHookDistance) || Time.time - this.m_shotStartTime > this.m_ShootTime)
 				{
-					this.PlaySound(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookDetach);
+					Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookMiss, base.transform.position);
+					this.m_ReWindingStartTime = Time.time;
 					this.m_State = GrapplingHook.State.Rewind;
-					base.contraption.SetHangingFromHook(false, base.GetEntityId());
 				}
-				else
+				break;
+			case GrapplingHook.State.Winding:
 				{
-					this.m_joint.zMotion = ConfigurableJointMotion.Locked;
-					this.m_joint.xMotion = ConfigurableJointMotion.Limited;
-					this.m_joint.yMotion = ConfigurableJointMotion.Limited;
-					if (this.m_minimumDistance < num)
+					float num = this.HookDistance();
+					if (base.contraption.IsConnectedToPig(this, base.GetComponent<Collider>()))
 					{
-						SoftJointLimit linearLimit3 = this.m_joint.linearLimit;
-						linearLimit3.limit -= this.m_maxWindingSpeed * Time.fixedDeltaTime;
-						if (linearLimit3.limit < this.m_minimumDistance)
+						base.contraption.SetHangingFromHook(true, base.GetEntityId());
+					}
+					else
+					{
+						base.contraption.SetHangingFromHook(false, base.GetEntityId());
+					}
+					if (num < this.m_minimumDistance)
+					{
+						if (this.m_loopingReelSound != null)
 						{
-							linearLimit3.limit = this.m_minimumDistance;
-							if (this.m_loopingReelSound != null)
+							Singleton<AudioManager>.Instance.StopLoopingEffect(this.m_loopingReelSound.GetComponent<AudioSource>());
+						}
+						if (this.m_joint != null)
+						{
+							SoftJointLimit linearLimit2 = this.m_joint.linearLimit;
+							linearLimit2.limit = this.m_minimumDistance;
+							this.m_joint.linearLimit = linearLimit2;
+							this.m_joint.zMotion = ConfigurableJointMotion.Locked;
+							this.m_joint.xMotion = ConfigurableJointMotion.Limited;
+							this.m_joint.yMotion = ConfigurableJointMotion.Limited;
+						}
+					}
+					else if (this.m_GrapplingHookScript != null && this.m_GrapplingHookScript.GetAttachType() != Hook.AttachType.None)
+					{
+						if ((double)num > 1.1 * (double)this.m_maxHookDistance)
+						{
+							this.PlaySound(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookDetach);
+							this.m_State = GrapplingHook.State.Rewind;
+							base.contraption.SetHangingFromHook(false, base.GetEntityId());
+						}
+						else
+						{
+							this.m_joint.zMotion = ConfigurableJointMotion.Locked;
+							this.m_joint.xMotion = ConfigurableJointMotion.Limited;
+							this.m_joint.yMotion = ConfigurableJointMotion.Limited;
+							if (this.m_minimumDistance < num)
 							{
-								Singleton<AudioManager>.Instance.StopLoopingEffect(this.m_loopingReelSound.GetComponent<AudioSource>());
+								SoftJointLimit linearLimit3 = this.m_joint.linearLimit;
+								linearLimit3.limit -= this.m_maxWindingSpeed * Time.fixedDeltaTime;
+								if (linearLimit3.limit < this.m_minimumDistance)
+								{
+									linearLimit3.limit = this.m_minimumDistance;
+									if (this.m_loopingReelSound != null)
+									{
+										Singleton<AudioManager>.Instance.StopLoopingEffect(this.m_loopingReelSound.GetComponent<AudioSource>());
+									}
+								}
+								this.m_joint.linearLimit = linearLimit3;
 							}
 						}
-						this.m_joint.linearLimit = linearLimit3;
+					}
+					break;
+				}
+			case GrapplingHook.State.Rewind:
+				if (this.m_joint != null)
+				{
+					if (this.m_loopingReelSound != null)
+					{
+						Singleton<AudioManager>.Instance.StopLoopingEffect(this.m_loopingReelSound.GetComponent<AudioSource>());
+					}
+					if (Time.time - this.m_ReWindingStartTime < this.m_rewindingTime && this.HookDistance() > 1f)
+					{
+						this.m_GrapplingHookScript.Reset();
+						this.m_GrapplingHookRigidbody.AddForceAtPosition((base.transform.position - this.m_GrapplingHook.transform.position).normalized * 40f, this.m_GrapplingHook.transform.position, ForceMode.Force);
+						float magnitude = this.m_GrapplingHookRigidbody.linearVelocity.magnitude;
+						this.m_GrapplingHookRigidbody.linearVelocity = (base.transform.position - this.m_GrapplingHook.transform.position).normalized * magnitude;
+					}
+					else
+					{
+						this.m_State = GrapplingHook.State.Detach;
 					}
 				}
-			}
-			break;
-		}
-		case GrapplingHook.State.Rewind:
-			if (this.m_joint != null)
-			{
+				break;
+			case GrapplingHook.State.Detach:
 				if (this.m_loopingReelSound != null)
 				{
 					Singleton<AudioManager>.Instance.StopLoopingEffect(this.m_loopingReelSound.GetComponent<AudioSource>());
 				}
-				if (Time.time - this.m_ReWindingStartTime < this.m_rewindingTime && this.HookDistance() > 1f)
-				{
-					this.m_GrapplingHookScript.Reset();
-					this.m_GrapplingHookRigidbody.AddForceAtPosition((base.transform.position - this.m_GrapplingHook.transform.position).normalized * 40f, this.m_GrapplingHook.transform.position, ForceMode.Force);
-					float magnitude = this.m_GrapplingHookRigidbody.linearVelocity.magnitude;
-					this.m_GrapplingHookRigidbody.linearVelocity = (base.transform.position - this.m_GrapplingHook.transform.position).normalized * magnitude;
-				}
-				else
-				{
-					this.m_State = GrapplingHook.State.Detach;
-				}
-			}
-			break;
-		case GrapplingHook.State.Detach:
-			if (this.m_loopingReelSound != null)
-			{
-				Singleton<AudioManager>.Instance.StopLoopingEffect(this.m_loopingReelSound.GetComponent<AudioSource>());
-			}
-			this.m_State = GrapplingHook.State.WindedUp;
-			this.m_enabled = false;
-			this.InitializeGrapplingHook();
-			this.m_GrapplingHookRigidbody.linearVelocity = Vector3.zero;
-			this.m_GrapplingHookScript.Reset();
-			this.m_plungerTimer = Time.time;
-			break;
+				this.m_State = GrapplingHook.State.WindedUp;
+				this.m_enabled = false;
+				this.InitializeGrapplingHook();
+				this.m_GrapplingHookRigidbody.linearVelocity = Vector3.zero;
+				this.m_GrapplingHookScript.Reset();
+				this.m_plungerTimer = Time.time;
+				break;
 		}
 		if (base.contraption != null && base.contraption.GetTouchingGround())
 		{

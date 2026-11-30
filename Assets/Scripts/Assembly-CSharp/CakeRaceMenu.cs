@@ -84,7 +84,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		if (!CakeRaceMenu.CakeRaceDisabled)
 		{
 			this.SetLockScreen(true, string.Empty, true);
-			Singleton<NetworkManager>.Instance.CheckAccess(delegate(bool online)
+			Singleton<NetworkManager>.Instance.CheckAccess(delegate (bool online)
 			{
 				if (this.closed)
 				{
@@ -538,13 +538,13 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		go.transform.position += Vector3.back * 20f;
 		this.seasonEndDialog = go.GetComponent<LeaderboardSeasonEndDialog>();
 		this.seasonEndDialog.SetSeason(this.rewardSeasonWeek % 100);
-		this.seasonEndDialog.onClose += delegate()
+		this.seasonEndDialog.onClose += delegate ()
 		{
 			UnityEngine.Object.Destroy(go);
 		};
 		if (crateType != LootCrateType.None)
 		{
-			this.seasonEndDialog.onClose += delegate()
+			this.seasonEndDialog.onClose += delegate ()
 			{
 				LootCrate.SpawnLootCrateOpeningDialog(crateType, 1, WPFMonoBehaviour.s_hudCamera, new Dialog.OnClose(this.OnDialogClosed), new LootCrate.AnalyticData(string.Format("{0}_reward", (PlayFabLeaderboard.Leaderboard)currentCupIndex), "0", LootCrate.AdWatched.NotApplicaple));
 			};

@@ -106,7 +106,7 @@ public class MethodCaller
 				this.m_methodToInvoke
 			}));
 		}
-        Parameter parameter = parameters[index];
+		Parameter parameter = parameters[index];
 		if (parameter.type != typeof(T))
 		{
 			throw new Exception(string.Concat(new object[]
@@ -196,7 +196,7 @@ public class MethodCaller
 		object[] array = new object[num];
 		for (int j = 0; j < num; j++)
 		{
-            Parameter parameter = parameters[j];
+			Parameter parameter = parameters[j];
 			if (parameter.type.IsSubclassOf(typeof(Enum)))
 			{
 				array[j] = Enum.Parse(parameter.type, parameter.stringValue);

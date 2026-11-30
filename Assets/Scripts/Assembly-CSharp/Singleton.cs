@@ -16,7 +16,7 @@ public class Singleton<T> : MonoBehaviour where T : MonoBehaviour
 
 	public static bool IsInstantiated()
 	{
-        return Singleton<T>.instance != null;
+		return Singleton<T>.instance != null;
 	}
 
 	protected void SetAsPersistant()

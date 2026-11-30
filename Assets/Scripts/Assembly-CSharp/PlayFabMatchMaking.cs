@@ -21,7 +21,7 @@ public class PlayFabMatchMaking : MonoBehaviour
 			{ "playerLevel", playerLevel },
 			{ "handicap", handiCap }
 		};
-		base.StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.ExecuteCloudScript("fetchOpponentReplay", parameters, delegate(JObject functionResult)
+		base.StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.ExecuteCloudScript("fetchOpponentReplay", parameters, delegate (JObject functionResult)
 		{
 			string replay = string.Empty;
 			JObject replayObject = functionResult["replay"] as JObject;
@@ -37,7 +37,7 @@ public class PlayFabMatchMaking : MonoBehaviour
 			{
 				callback(replay);
 			}
-		}, delegate(string error)
+		}, delegate (string error)
 		{
 			CakeRaceMenu.UseDefaultReplay = true;
 			if (callback != null)
@@ -57,7 +57,7 @@ public class PlayFabMatchMaking : MonoBehaviour
 			}
 			return;
 		}
-		base.StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.ExecuteCloudScript("fetchCakeRaceWeek", null, delegate(JObject functionResult)
+		base.StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.ExecuteCloudScript("fetchCakeRaceWeek", null, delegate (JObject functionResult)
 		{
 			string week = GetString(functionResult, "week");
 			string daysLeft = GetString(functionResult, "daysleft");
@@ -65,7 +65,7 @@ public class PlayFabMatchMaking : MonoBehaviour
 			{
 				callback(week, daysLeft);
 			}
-		}, delegate(string error)
+		}, delegate (string error)
 		{
 			if (callback != null)
 			{

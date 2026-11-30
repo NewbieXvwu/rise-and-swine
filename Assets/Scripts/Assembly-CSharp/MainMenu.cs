@@ -306,7 +306,7 @@ public class MainMenu : MonoBehaviour
 	private IEnumerator UpdateTimeline(Tutorial.PointerTimeLine timeline)
 	{
 		timeline.Start();
-		for (;;)
+		for (; ; )
 		{
 			if (timeline.IsFinished())
 			{
@@ -455,16 +455,16 @@ public class MainMenu : MonoBehaviour
 		{
 			return;
 		}
-        if (this.gearButtonAnimation != null && this.gearButtonAnimation.isPlaying)
-        {
-            return;
-        }
-        this.mainMenuNode.SetActive(false);
-        Singleton<ShopManager>.Instance.OpenShopPage(delegate
-        {
-            this.mainMenuNode.SetActive(true);
-        }, null);
-    }
+		if (this.gearButtonAnimation != null && this.gearButtonAnimation.isPlaying)
+		{
+			return;
+		}
+		this.mainMenuNode.SetActive(false);
+		Singleton<ShopManager>.Instance.OpenShopPage(delegate
+		{
+			this.mainMenuNode.SetActive(true);
+		}, null);
+	}
 
 	public void OpenRovioProductsOverlay()
 	{

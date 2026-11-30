@@ -19,7 +19,7 @@ public class FaceRotation : MonoBehaviour
 		{
 			if (targetInfo != null)
 			{
-                TargetInfo targetInfo2 = targetInfo;
+				TargetInfo targetInfo2 = targetInfo;
 				targetInfo2.m_targetPosition.z = targetInfo2.m_targetPosition.z * scale;
 			}
 		}

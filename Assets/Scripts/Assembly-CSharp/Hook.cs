@@ -56,18 +56,18 @@ public class Hook : MonoBehaviour
 	{
 		switch (strength)
 		{
-		case BasePart.JointConnectionStrength.Weak:
-			return WPFMonoBehaviour.gameData.m_jointConnectionStrengthWeak;
-		case BasePart.JointConnectionStrength.Normal:
-			return WPFMonoBehaviour.gameData.m_jointConnectionStrengthNormal;
-		case BasePart.JointConnectionStrength.High:
-			return WPFMonoBehaviour.gameData.m_jointConnectionStrengthHigh;
-		case BasePart.JointConnectionStrength.Extreme:
-			return WPFMonoBehaviour.gameData.m_jointConnectionStrengthExtreme;
-		case BasePart.JointConnectionStrength.HighlyExtreme:
-			return WPFMonoBehaviour.gameData.m_jointConnectionStrengthHighlyExtreme;
-		default:
-			return 0f;
+			case BasePart.JointConnectionStrength.Weak:
+				return WPFMonoBehaviour.gameData.m_jointConnectionStrengthWeak;
+			case BasePart.JointConnectionStrength.Normal:
+				return WPFMonoBehaviour.gameData.m_jointConnectionStrengthNormal;
+			case BasePart.JointConnectionStrength.High:
+				return WPFMonoBehaviour.gameData.m_jointConnectionStrengthHigh;
+			case BasePart.JointConnectionStrength.Extreme:
+				return WPFMonoBehaviour.gameData.m_jointConnectionStrengthExtreme;
+			case BasePart.JointConnectionStrength.HighlyExtreme:
+				return WPFMonoBehaviour.gameData.m_jointConnectionStrengthHighlyExtreme;
+			default:
+				return 0f;
 		}
 	}
 

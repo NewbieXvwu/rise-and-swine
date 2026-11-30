@@ -1,0 +1,18 @@
+# Formatter settings for first-party C#. tools/format/first_party_files.py
+# lists the files the formatter passes may touch; vendored code is not
+# formatted even where this section matches it.
+root = true
+
+[*.cs]
+indent_style = tab
+indent_size = tab
+tab_width = 4
+# charset and end_of_line are left unset: the tree mixes BOM and no BOM, and
+# one file uses CRLF. The formatter keeps each file's own.
+
+# Redundant `this.` (IDE0003), for a later pass. Suggestions only, so builds
+# and the whitespace pass are not affected.
+dotnet_style_qualification_for_field = false:suggestion
+dotnet_style_qualification_for_property = false:suggestion
+dotnet_style_qualification_for_method = false:suggestion
+dotnet_style_qualification_for_event = false:suggestion

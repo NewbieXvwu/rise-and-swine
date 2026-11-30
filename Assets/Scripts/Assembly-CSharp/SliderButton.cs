@@ -25,7 +25,7 @@ public class SliderButton : MonoBehaviour
 				}
 				else
 				{
-                    OriginalTransform value;
+					OriginalTransform value;
 					value.position = transform.localPosition;
 					value.rotation = transform.localRotation;
 					value.scale = transform.localScale;
