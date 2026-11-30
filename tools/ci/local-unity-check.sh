@@ -6,9 +6,7 @@
 #
 # The integration worktree must already have a resident Editor (see
 # AGENTS.md, "Unity"):
-#   "$UNITY" -batchmode -projectPath <worktree> -logFile <log> -job-worker-count 0 &
-# (-job-worker-count 0: some long-running Editor sessions gave other strict
-# physics replay hashes with job worker threads; see tools/physics-replay.)
+#   "$UNITY" -batchmode -projectPath <worktree> -logFile <log> &
 # The script checks out the PR head (detached), recompiles, runs the
 # EditMode and PlayMode tests, plays from the splash screen to the main
 # menu and into level 1-1, and posts success or failure with a short summary.

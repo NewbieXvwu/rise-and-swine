@@ -83,7 +83,6 @@ public static class PhysicsReplay
 		int oldRenderInterval = OnDemandRendering.renderFrameInterval;
 		int oldFrameRate = Application.targetFrameRate;
 		bool oldBackground = Application.runInBackground;
-		int oldWorkers = Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount;
 		float timestep = Time.fixedDeltaTime;
 		var report = new Report { platform = platform, selection = selection, unity = Application.unityVersion, steps = steps, timestep = timestep };
 		if (baseline != null)
@@ -102,12 +101,13 @@ public static class PhysicsReplay
 
 		try
 		{
-			// Job worker threads make the results differ from run to run (seen as
-			// strict hash mismatches with Unity's default worker count), so the
-			// replays run every job on the main thread.
-			Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount = 0;
 			Physics.simulationMode = SimulationMode.Script;
+			// The float timestep converts to one clock tick less than the fixed
+			// step, so a frame would skip its physics step every 2.8M frames.
 			Time.captureDeltaTime = timestep;
+			var clock = Time.captureDeltaTimeRational.Ticks;
+			Time.captureDeltaTimeRational = new RationalTime(
+				(long)Math.Round(timestep * (double)clock.Numerator / clock.Denominator), clock);
 			Time.maximumDeltaTime = timestep;
 			if (!statistical)
 			{
@@ -162,8 +162,11 @@ public static class PhysicsReplay
 						int seed = statistical ? StrictSeed + sample : StrictSeed;
 						Random.InitState(seed);
 						GameTime.Pause(false);
-						replayScene = SceneManager.CreateScene(loader.SceneName);
+						// Each attempt gets a new PhysX scene. Actors that an earlier
+						// attempt or the session added and removed would change it.
+						replayScene = SceneManager.CreateScene(loader.SceneName, new CreateSceneParameters(LocalPhysicsMode.Physics3D));
 						SceneManager.SetActiveScene(replayScene);
+						GamePhysics.ReplayScene = replayScene.GetPhysicsScene();
 						Object.Instantiate(loader);
 						yield return null;
 
@@ -221,7 +224,7 @@ public static class PhysicsReplay
 							for (int tick = 1; tick <= steps; tick++)
 							{
 								yield return null;
-								if (attempt.Steps != tick)
+								if (attempt.Steps != tick && !GameTime.IsPaused())
 								{
 									throw new InvalidOperationException($"Expected physics step {tick}, got {attempt.Steps} in {result.key}.");
 								}
@@ -258,6 +261,7 @@ public static class PhysicsReplay
 							result.missing = true;
 						}
 
+						GamePhysics.ReplayScene = null;
 						SceneManager.SetActiveScene(stagingScene);
 						if (!statistical)
 						{
@@ -277,6 +281,7 @@ public static class PhysicsReplay
 		finally
 		{
 			attempt = null;
+			GamePhysics.ReplayScene = null;
 			if (replayScene.IsValid())
 			{
 				SceneManager.SetActiveScene(stagingScene);
@@ -292,7 +297,6 @@ public static class PhysicsReplay
 			OnDemandRendering.renderFrameInterval = oldRenderInterval;
 			Application.targetFrameRate = oldFrameRate;
 			Application.runInBackground = oldBackground;
-			Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount = oldWorkers;
 		}
 
 		report.seconds = stopwatch.Elapsed.TotalSeconds;
@@ -439,6 +443,7 @@ public static class PhysicsReplay
 		private readonly List<GameObject> roots = new();
 		private readonly List<Rigidbody> bodies = new();
 		private readonly List<ulong> bodyDigests = new();
+		private readonly Collider[] outsideColliders = new Collider[1];
 
 		public int Steps { get; private set; }
 		public ulong Hash { get; private set; } = OffsetBasis;
@@ -452,7 +457,8 @@ public static class PhysicsReplay
 
 		public void Step()
 		{
-			Physics.Simulate(timestep);
+			RequireNoOutsideActors();
+			scene.GetPhysicsScene().Simulate(timestep);
 			Steps++;
 			if (statistical)
 			{
@@ -503,6 +509,30 @@ public static class PhysicsReplay
 				Add(ref trajectory, unchecked((int)(digest >> 32)));
 			}
 			Hash = trajectory;
+		}
+
+		// Anything with physics outside the attempt's scene would be in another
+		// PhysX scene and would no longer touch the level, unlike in the game.
+		// Everything outside it is in the default scene, which must stay empty.
+		private void RequireNoOutsideActors()
+		{
+			Component outside = null;
+			foreach (var body in Object.FindObjectsByType<Rigidbody>())
+			{
+				if (body.gameObject.scene != scene)
+				{
+					outside = body;
+				}
+			}
+			if (Physics.defaultPhysicsScene.OverlapBox(Vector3.zero, Vector3.one * 1e6f, outsideColliders,
+				Quaternion.identity, Physics.AllLayers, QueryTriggerInteraction.Collide) != 0)
+			{
+				outside = outsideColliders[0];
+			}
+			if (outside)
+			{
+				throw new InvalidOperationException($"{outside.GetType().Name} {outside.name} is outside the replay scene, in {outside.gameObject.scene.name}.");
+			}
 		}
 
 		private static void Add(ref ulong hash, Vector3 vector)
