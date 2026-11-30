@@ -659,6 +659,13 @@ public class Shop : WPFMonoBehaviour
 			UnityEngine.Debug.LogError("[Shop] No snout coin price for " + purchaseId);
 			return;
 		}
+		// Rows that buy straight from the shop have no confirm dialog, so an
+		// unaffordable charge has to say why nothing happened.
+		if (GameProgress.SnoutCoinCount() < Singleton<VirtualCatalogManager>.Instance.GetProductPrice(purchaseId))
+		{
+			NotEnoughCoinsPopup.Show();
+			return;
+		}
 		this.LockScreen();
 		Singleton<ShopManager>.Instance.PurchaseItem(purchaseId);
 	}
