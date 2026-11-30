@@ -25,7 +25,9 @@ finds those payloads, parses them with the same indentation and property rules
 as `ObjectDeserializer`, and verifies every name assigned with
 `GetField`/`GetProperty`:
 
-- the component class exists and is a `Component`;
+- the component class exists and is a `Component` (`ObjectDeserializer` also
+  logs an error at run time when it cannot resolve one; no level needs a
+  known exception for this);
 - scalar, string, enum, object-reference and bounds names resolve;
 - generic/struct blocks recurse into the declared field type;
 - arrays recurse into their element type, including `List<T>` and `T[]`;
@@ -99,23 +101,34 @@ snapshot:
 | `expected/send-messages.txt` | `SendMessage`, `SendMessageUpwards`, `BroadcastMessage` (empty: the game sends typed messages with `MessageDispatch`; only `PullButton`'s data-driven name is left, see 3) |
 | `expected/invokes.txt` | `Invoke`, `CancelInvoke`, `StartCoroutine(string)` |
 | `expected/playerprefs.txt` | `PlayerPrefs` keys |
-| `expected/gameprogress.txt` | `GameProgress` get/set/has/delete keys |
-| `expected/usersettings.txt` | `UserSettings` (`Settings.xml`) keys |
+| `expected/gameprogress.txt` | `GameProgress` get/set/has/delete keys, as key patterns (see below), and the members of every enum a key is built from |
+| `expected/usersettings.txt` | `UserSettings` (`Settings.xml`) keys, as key patterns |
 | `expected/xml-names.txt` | `Settings.xml` and `Achievements.xml` element/attribute names |
-| `expected/wpf-names.txt` | `WPFPrefs` path/format names and `XmlSerializer` names for contraptions and ghosts |
+| `expected/wpf-names.txt` | `WPFPrefs` path/format names and `XmlSerializer` names for contraptions and ghosts: names in `[XmlRoot]`/`[XmlElement]`/`[XmlAttribute]`/`[XmlArray]`/`[XmlArrayItem]`, and the default names of public members without one (the member name, and a list's element type name) |
 | `expected/event-enums.txt` | `EventProperty.EventType` (`event`) and `UIEvent.Type` (`ui-event`) members as `Name = number`, because prefabs store the numbers (see 4) |
+| `expected/part-types.txt` | `BasePart.PartType` members as `Name = number`, because contraption XML stores `partType` as the number |
 
 Adding or removing a name changes the set and fails the check, so the snapshot
 diff is reviewed. Message and coroutine names must also have a method with that
 name somewhere. `nameof(...)` is compiler-checked and is deliberately not
 snapshotted.
 
-Only string literals are collected. A name built with string concatenation or
-an interpolated string is not in the snapshot; the list documents the names
-that can be checked statically. `PlayerPrefs` keys are the exception: they are
-resolved through `const string` fields too (`Const` in the same or an outer
-type, or `Type.Const`), so `PlayerPrefs.GetString(HatchManager.InstallIdKey)`
+Most categories collect string literals only; a name built with string
+concatenation or an interpolated string is not in their snapshot. `PlayerPrefs`
+keys are also resolved through `const string` fields (`Const` in the same or an
+outer type, or `Type.Const`), so `PlayerPrefs.GetString(HatchManager.InstallIdKey)`
 is in the snapshot.
+
+Save keys (`gameprogress`, `usersettings`) are collected as patterns. The first
+argument is followed through constants, `+`, `string.Format`, interpolated
+strings, and the initializer and assignments of a local. Literal text is kept,
+a value the checker cannot know (a level name, an index, a parameter) becomes
+`{}`, and an enum value becomes `{Type}`, because its `ToString()` is the member
+name. So `levelName + "_part_" + part.ToString()` is
+`{}_part_{BasePart.PartType}`, and every member of `BasePart.PartType` is listed
+as `enum BasePart.PartType: Name`: renaming a member changes the keys of that
+family and fails the check. A pattern that is only `{}` is not collected, and
+parameters are not followed into the caller.
 
 ### 6. Unity YAML serialized fields
 
@@ -156,6 +169,29 @@ of `UnityEngine.Physics`. Each file is parsed once for every combination of
 the symbols its `#if` and `#elif` directives test, so Editor-only and
 platform branches are checked too. `Physics2D` is not checked: the game has
 no 2D physics and the replay isolates only 3D physics scenes.
+
+### 9. `MethodCaller.SetMethod` in code
+
+`SetMethod(component, name, ...)` stores a method name that `MethodCaller`
+resolves later with `Type.GetMethod(name)`. The name must be `nameof(...)` or a
+`const string`, so renaming the method renames the call. Each name (both
+branches of `c ? a : b`) must be a public method of the target type that
+`GetMethod` resolves to exactly one method. The target type is the declared
+type of the first argument when the syntax shows it (`this`, a local,
+parameter, field or property, a cast, `as`, `GetComponent<T>()`); otherwise
+the `nameof` must be qualified, `nameof(Type.Method)`, and that type is used.
+When both are known, the qualifier must be the target type or one of its base
+classes. The class that owns `SetMethod` is found by its
+`SetMethod(Component, string)` signature, not by name; its own overloads are
+not checked. At run time `MethodCaller.Call()` logs the component and method
+before the call fails.
+
+### Not checked here
+
+Names that only Unity resolves are checked by EditMode tests in
+`Assets/Tests/NameGuards/`: animation event receivers, animation curve
+bindings (path, component type and field), and that every script a prefab,
+scene or ScriptableObject references has a class.
 
 ## Files to update deliberately
 
@@ -209,7 +245,14 @@ the expected problem:
 14. queries through `using static UnityEngine.Physics`;
 15. queries through an alias of `UnityEngine.Physics`;
 16. queries `Physics.defaultPhysicsScene`;
-17. queries `Physics` inside `#if UNITY_EDITOR && !UNITY_IOS`.
+17. queries `Physics` inside `#if UNITY_EDITOR && !UNITY_IOS`;
+18. renames the `TimeChallenge` class, a component the level data names;
+19. writes a `SetMethod` name as a string, makes a `SetMethod` target private,
+    and qualifies a `nameof` with a class the target is not;
+20. renames a contraption `[XmlAttribute]`, and the public
+    `ContraptionDatasetList` property `XmlSerializer` writes;
+21. inserts a `BasePart.PartType` member, renames a `LootCrateType` member a
+    save key family uses, and changes the `part_unlocked_` key prefix.
 
 CI runs it on every pull request.
 
@@ -221,9 +264,13 @@ CI runs it on every pull request.
 - `ObjectDeserializer`'s binary container is parsed only far enough to find the
   UTF-8 payloads. Terrain and mesh binary data is not inspected.
 - Enum values stored as integers (`WPFPrefs` `partType`) cannot be checked by
-  name. Do not renumber `BasePart.PartType`; see `AGENTS.md`.
-- Runtime strings built from variables, constants, or interpolated strings are
-  outside the snapshots. The game code should prefer `nameof` where it can.
+  name; `expected/part-types.txt` makes renumbering `BasePart.PartType` a
+  reviewed change.
+- Outside save keys, runtime strings built from variables or interpolated
+  strings are outside the snapshots. The game code should prefer `nameof`
+  where it can.
+- Expression types are read from syntax only (see 9); a `SetMethod` target
+  the checker cannot type needs a qualified `nameof`.
 - `GetComponent(string)` for `MethodCaller` is checked against the class name.
   The target object is not required to have the component in the same YAML
   file, because scripts can add it at run time.

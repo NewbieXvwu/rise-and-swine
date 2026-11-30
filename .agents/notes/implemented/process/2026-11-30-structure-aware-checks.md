@@ -9,10 +9,10 @@ Status: implemented
 ## Decision
 
 - C# 规则写进 [`tools/namecheck/`](../../../../tools/namecheck/README.md) 的 Roslyn 工具（语法树），它由 `tools/check.py` 在每次提交前和 Linux CI 中运行，并带 `--self-test`（故意制造破坏、必须被抓到）。
-- 着色器和资产用 Unity 自己的 API 在 EditMode 测试里检查（如 `ShaderUtil.GetShaderData` 逐 pass 读 `LightMode`）；本机 PR 检查会跑 EditMode 测试。
+- 着色器和资产用 Unity 自己的 API 在 EditMode 测试里检查（如 `ShaderUtil.GetShaderData` 逐 pass 读 `LightMode`，`Assets/Tests/NameGuards/` 用 `AnimationUtility` 和 `MonoScript` 查动画事件、曲线和脚本绑定，见 [name-guards-before-phase-h](2026-11-30-name-guards-before-phase-h.md)）；本机 PR 检查会跑 EditMode 测试。EditMode 检查同样要带一个故意破坏的例子（内存对象或 `Fixtures/` 下的坏资产）证明它会失败。
 - 两者都没有时，才用会剥掉注释和字符串的 tokenizer。
 - 规则写在 [AGENTS.md](../../../../AGENTS.md)"Before every commit"一节，所有代理共用。
-- 凡是数值会被序列化的枚举，要给"名字↔数值"建快照（`tools/namecheck/expected/event-enums.txt` 是第一例），防止重新编号悄悄改变存档或 prefab 的含义。
+- 凡是数值会被序列化的枚举，要给"名字↔数值"建快照（`tools/namecheck/expected/event-enums.txt`、`part-types.txt`），防止重新编号悄悄改变存档或 prefab 的含义；名字进存档键的枚举（`part_{BasePart.PartType}` 这类键族）把成员名记进 `gameprogress.txt`。
 
 ## Alternatives considered
 
