@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -62,18 +61,18 @@ public class PredefinedRewards : Singleton<PredefinedRewards>
 	private void Initialize()
 	{
 		this.rewards = new List<BasePart.PartType>();
-		Hashtable values = Singleton<GameConfigurationManager>.Instance.GetValues("first_predefined_reward");
-		Hashtable values2 = Singleton<GameConfigurationManager>.Instance.GetValues("predefined_rewards");
+		Dictionary<string, string> values = Singleton<GameConfigurationManager>.Instance.GetValues("first_predefined_reward");
+		Dictionary<string, string> values2 = Singleton<GameConfigurationManager>.Instance.GetValues("predefined_rewards");
 		if (values.ContainsKey("reward"))
 		{
 			object obj;
-			if (!this.TryParse(typeof(BasePart.PartType), values["reward"] as string, out obj))
+			if (!this.TryParse(typeof(BasePart.PartType), values["reward"], out obj))
 			{
 				return;
 			}
 			this.firstReward = (BasePart.PartType)obj;
 		}
-		if (values2.ContainsKey("amount") && int.TryParse(values2["amount"] as string, out this.rewardsAmount))
+		if (values2.ContainsKey("amount") && int.TryParse(values2["amount"], out this.rewardsAmount))
 		{
 			for (int i = 0; i < this.rewardsAmount; i++)
 			{
@@ -82,7 +81,7 @@ public class PredefinedRewards : Singleton<PredefinedRewards>
 					return;
 				}
 				object obj2;
-				if (!this.TryParse(typeof(BasePart.PartType), values2["reward_" + i.ToString()] as string, out obj2))
+				if (!this.TryParse(typeof(BasePart.PartType), values2["reward_" + i.ToString()], out obj2))
 				{
 					return;
 				}

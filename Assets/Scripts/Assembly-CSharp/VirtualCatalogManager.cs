@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 
@@ -26,36 +25,23 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
     private void OnDataLoaded(string rawData)
     {
         this.virtualCatalogDictionary = new Dictionary<string, VirtualProductInfo>();
-        Hashtable hashtable = MiniJSON.jsonDecode(rawData) as Hashtable;
-        if (hashtable != null)
+        Dictionary<string, object> data = JsonValue.DecodeObject(rawData);
+        if (data != null)
         {
-            if (hashtable.ContainsKey("catalog"))
+            if (data.ContainsKey("catalog"))
             {
-                ArrayList arrayList = (ArrayList)hashtable["catalog"];
-                IEnumerator enumerator = arrayList.GetEnumerator();
-                try
+                List<object> catalog = data["catalog"] as List<object>;
+                foreach (object obj in catalog)
                 {
-                    while (enumerator.MoveNext())
+                    Dictionary<string, object> product = obj as Dictionary<string, object>;
+                    if (product.ContainsKey("productID"))
                     {
-                        object obj = enumerator.Current;
-                        Hashtable hashtable2 = (Hashtable)obj;
-                        if (hashtable2.ContainsKey("productID"))
+                        string key = (string)product["productID"];
+                        if (!this.virtualCatalogDictionary.ContainsKey(key))
                         {
-                            string key = (string)hashtable2["productID"];
-                            if (!this.virtualCatalogDictionary.ContainsKey(key))
-                            {
-                                VirtualProductInfo value = new VirtualProductInfo(hashtable2);
-                                this.virtualCatalogDictionary.Add(key, value);
-                            }
+                            VirtualProductInfo value = new VirtualProductInfo(product);
+                            this.virtualCatalogDictionary.Add(key, value);
                         }
-                    }
-                }
-                finally
-                {
-                    IDisposable disposable;
-                    if ((disposable = (enumerator as IDisposable)) != null)
-                    {
-                        disposable.Dispose();
                     }
                 }
                 this.hasCatalog = true;
@@ -106,7 +92,7 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
         return -1;
     }
 
-    public Hashtable GetProductRewards(IapManager.InAppPurchaseItemType itemType)
+    public Dictionary<string, string> GetProductRewards(IapManager.InAppPurchaseItemType itemType)
     {
         string productIdByItem = Singleton<IapManager>.Instance.GetProductIdByItem(itemType);
         if (string.IsNullOrEmpty(productIdByItem))
@@ -123,9 +109,9 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
 
     public int GetCustomRewardValue(string itemName, string customKey)
     {
-        Hashtable productRewards = this.GetProductRewards(itemName);
+        Dictionary<string, string> productRewards = this.GetProductRewards(itemName);
         int result;
-        if (productRewards != null && productRewards.ContainsKey(customKey) && int.TryParse((string)productRewards[customKey], out result))
+        if (productRewards != null && productRewards.TryGetValue(customKey, out string reward) && int.TryParse(reward, out result))
         {
             return result;
         }
@@ -134,7 +120,7 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
 
     public int GetProductRewardCount(IapManager.InAppPurchaseItemType itemType)
     {
-        Hashtable productRewards = this.GetProductRewards(itemType);
+        Dictionary<string, string> productRewards = this.GetProductRewards(itemType);
         if (productRewards == null)
         {
             return 0;
@@ -144,35 +130,21 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
 
     public IapManager.BundleItem[] GetProductRewardsAsBundleItems(IapManager.InAppPurchaseItemType itemType)
     {
-        Hashtable productRewards = this.GetProductRewards(itemType);
+        Dictionary<string, string> productRewards = this.GetProductRewards(itemType);
         List<IapManager.BundleItem> list = new List<IapManager.BundleItem>();
-        IDictionaryEnumerator enumerator = productRewards.GetEnumerator();
-        try
+        foreach (KeyValuePair<string, string> pair in productRewards)
         {
-            while (enumerator.MoveNext())
+            if (Enum.IsDefined(typeof(IapManager.BundleItem.BundleItemType), pair.Key))
             {
-                object obj = enumerator.Current;
-                DictionaryEntry dictionaryEntry = (DictionaryEntry)obj;
-                if (Enum.IsDefined(typeof(IapManager.BundleItem.BundleItemType), (string)dictionaryEntry.Key))
-                {
-                    IapManager.BundleItem.BundleItemType type = (IapManager.BundleItem.BundleItemType)Enum.Parse(typeof(IapManager.BundleItem.BundleItemType), (string)dictionaryEntry.Key);
-                    int count = int.Parse((string)dictionaryEntry.Value);
-                    list.Add(new IapManager.BundleItem(type, count));
-                }
-            }
-        }
-        finally
-        {
-            IDisposable disposable;
-            if ((disposable = (enumerator as IDisposable)) != null)
-            {
-                disposable.Dispose();
+                IapManager.BundleItem.BundleItemType type = (IapManager.BundleItem.BundleItemType)Enum.Parse(typeof(IapManager.BundleItem.BundleItemType), pair.Key);
+                int count = int.Parse(pair.Value);
+                list.Add(new IapManager.BundleItem(type, count));
             }
         }
         return list.ToArray();
     }
 
-    public Hashtable GetProductRewards(string id)
+    public Dictionary<string, string> GetProductRewards(string id)
     {
         if (this.virtualCatalogDictionary != null && this.virtualCatalogDictionary.ContainsKey(id))
         {
@@ -181,63 +153,36 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
         return null;
     }
 
-    private void PrintHashtable(Hashtable hash, int indentation, ref StringBuilder contents)
+    private void PrintDictionary(Dictionary<string, object> hash, int indentation, ref StringBuilder contents)
     {
-        IDictionaryEnumerator enumerator = hash.GetEnumerator();
-        try
+        foreach (KeyValuePair<string, object> pair in hash)
         {
-            while (enumerator.MoveNext())
+            if (indentation > 0)
             {
-                object obj = enumerator.Current;
-                DictionaryEntry dictionaryEntry = (DictionaryEntry)obj;
-                if (indentation > 0)
+                contents.Append(' ', indentation * 3);
+            }
+            contents.Append(pair.Key + " : ");
+            if (pair.Value is Dictionary<string, object>)
+            {
+                contents.Append('\n');
+                this.PrintDictionary((Dictionary<string, object>)pair.Value, indentation + 1, ref contents);
+            }
+            else if (pair.Value is List<object>)
+            {
+                contents.Append('\n');
+                foreach (object obj in (List<object>)pair.Value)
                 {
-                    contents.Append(' ', indentation * 3);
-                }
-                contents.Append(dictionaryEntry.Key.ToString() + " : ");
-                if (dictionaryEntry.Value is Hashtable)
-                {
-                    contents.Append('\n');
-                    this.PrintHashtable((Hashtable)dictionaryEntry.Value, indentation + 1, ref contents);
-                }
-                else if (dictionaryEntry.Value is ArrayList)
-                {
-                    contents.Append('\n');
-                    IEnumerator enumerator2 = ((ArrayList)dictionaryEntry.Value).GetEnumerator();
-                    try
+                    if (obj is Dictionary<string, object>)
                     {
-                        while (enumerator2.MoveNext())
-                        {
-                            object obj2 = enumerator2.Current;
-                            if (obj2 is Hashtable)
-                            {
-                                this.PrintHashtable((Hashtable)obj2, indentation + 1, ref contents);
-                            }
-                            contents.Append('\n');
-                        }
+                        this.PrintDictionary((Dictionary<string, object>)obj, indentation + 1, ref contents);
                     }
-                    finally
-                    {
-                        IDisposable disposable;
-                        if ((disposable = (enumerator2 as IDisposable)) != null)
-                        {
-                            disposable.Dispose();
-                        }
-                    }
-                }
-                else
-                {
-                    contents.Append(dictionaryEntry.Value.ToString());
                     contents.Append('\n');
                 }
             }
-        }
-        finally
-        {
-            IDisposable disposable2;
-            if ((disposable2 = (enumerator as IDisposable)) != null)
+            else
             {
-                disposable2.Dispose();
+                contents.Append(pair.Value.ToString());
+                contents.Append('\n');
             }
         }
     }

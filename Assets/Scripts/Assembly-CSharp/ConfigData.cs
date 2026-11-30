@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 
 public class ConfigData
@@ -11,29 +10,15 @@ public class ConfigData
 		this.values = new List<string>();
 	}
 
-	public ConfigData(string configId, Hashtable data)
+	public ConfigData(string configId, Dictionary<string, object> data)
 	{
 		this.configId = configId;
 		this.keys = new List<string>();
 		this.values = new List<string>();
-		IDictionaryEnumerator enumerator = data.GetEnumerator();
-		try
+		foreach (KeyValuePair<string, object> pair in data)
 		{
-			while (enumerator.MoveNext())
-			{
-				object obj = enumerator.Current;
-				DictionaryEntry dictionaryEntry = (DictionaryEntry)obj;
-				this.keys.Add((string)dictionaryEntry.Key);
-				this.values.Add((string)dictionaryEntry.Value);
-			}
-		}
-		finally
-		{
-			IDisposable disposable;
-			if ((disposable = (enumerator as IDisposable)) != null)
-			{
-				disposable.Dispose();
-			}
+			this.keys.Add(pair.Key);
+			this.values.Add((string)pair.Value);
 		}
 	}
 
@@ -128,14 +113,14 @@ public class ConfigData
 		}
 	}
 
-	public Hashtable ToHashtable()
+	public Dictionary<string, string> ToDictionary()
 	{
-		Hashtable hashtable = new Hashtable();
+		Dictionary<string, string> dictionary = new Dictionary<string, string>(this.keys.Count);
 		for (int i = 0; i < this.keys.Count; i++)
 		{
-			hashtable.Add(this.keys[i], this.values[i]);
+			dictionary.Add(this.keys[i], this.values[i]);
 		}
-		return hashtable;
+		return dictionary;
 	}
 
 	private string configId;
