@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-public class Collectable : Goal
+public class Collectable : Goal, IDataLoadedReceiver
 {
 	public void OnDataLoaded()
 	{

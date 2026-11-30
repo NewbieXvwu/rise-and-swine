@@ -1,7 +1,7 @@
 ﻿using System;
 using UnityEngine;
 
-public class SnoutButton : SoftCurrencyButton
+public class SnoutButton : SoftCurrencyButton, IShowButtonReceiver
 {
 	public static SnoutButton Instance
 	{
@@ -87,7 +87,7 @@ public class SnoutButton : SoftCurrencyButton
 		ResourceBar.Instance.ShowItem(ResourceBar.Item.SnoutCoin, !Singleton<BuildCustomizationLoader>.Instance.IsOdyssey && show, true);
 	}
 
-	private void OnShowButton()
+	public void OnShowButton(GameObject sender)
 	{
 		base.UpdateAmount(true);
 	}

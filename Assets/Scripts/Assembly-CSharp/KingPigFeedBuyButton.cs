@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-public class KingPigFeedBuyButton : MonoBehaviour
+public class KingPigFeedBuyButton : MonoBehaviour, ITextObjectUpdatedReceiver
 {
 	public void TextUpdated(GameObject textObject)
 	{

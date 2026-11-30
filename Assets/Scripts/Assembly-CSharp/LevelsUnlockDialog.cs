@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-public class LevelsUnlockDialog : MonoBehaviour
+public class LevelsUnlockDialog : MonoBehaviour, ITextObjectUpdatedReceiver
 {
 	public static GameObject Create()
 	{
