@@ -4,9 +4,9 @@ name: iOS Release
 # to the same GitHub release. Manual runs (any branch) only build and keep the
 # .ipa as a workflow artifact.
 #
-# No pull_request trigger: the runs share one concurrency group (one Unity
-# license activation at a time), and GitHub keeps only one pending run per
-# group, so automatic PR builds would cancel queued release builds.
+# No pull_request trigger: the build shares one concurrency group with every
+# Unity job (one Unity license activation at a time), so automatic PR builds
+# would hold up the release builds queued behind them.
 on:
   workflow_run:
     workflows: ["macOS Release"]
@@ -17,9 +17,18 @@ on:
 permissions:
   contents: read
 
-# Shared with the macOS builds: one Unity license activation at a time.
+# A newer run replaces this workflow's run that is still waiting: only the
+# latest main needs a release. A running build is never cancelled. A run
+# after a macOS Release that did not succeed builds nothing, so it gets a
+# group of its own and cannot replace a waiting run that will build. A build
+# cancelled by hand still returns its Unity license (if: always()). The
+# build job also joins the shared license group; see linux-unity.yml.
 concurrency:
-  group: macos-release
+  group: >-
+    ${{ (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    && format('{0}-{1}', github.workflow, github.ref)
+    || format('{0}-not-built-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -27,6 +36,10 @@ jobs:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: macos-26
     timeout-minutes: 120
+    concurrency:
+      group: unity-license
+      queue: max
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -81,7 +94,7 @@ jobs:
         run: bash .github/scripts/unity-macos.sh build ios
 
       - name: Return the Unity license
-        if: always() && steps.activate.outcome == 'success'
+        if: always()
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
