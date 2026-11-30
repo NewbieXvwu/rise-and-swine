@@ -7,17 +7,15 @@
 # stored values are ignored today).
 #
 # PrepareCall resolves the method with Type.GetMethod(name), which only sees
-# public methods. A truly missing method makes the button do nothing, with no
-# error. Remove a line when the prefab or the method is fixed.
-NotificationQueryDialog	AcceptNotifications	missing	no such method on NotificationQueryDialog; the button silently does nothing
-NotificationQueryDialog	DeclineNotifications	missing	no such method on NotificationQueryDialog; the button silently does nothing
-NotificationQueryDialog	Discard	missing	no such method on NotificationQueryDialog; the button silently does nothing
+# public methods. When the component is there but the method is not, it logs an
+# error (Button.Awake calls it), and pressing the button throws. Remove a line
+# when the prefab or the method is fixed, or delete the button if players cannot
+# reach it.
+NotificationQueryDialog	AcceptNotifications	missing	no such method on NotificationQueryDialog; pressing the button throws
+NotificationQueryDialog	DeclineNotifications	missing	no such method on NotificationQueryDialog; pressing the button throws
+NotificationQueryDialog	Discard	missing	no such method on NotificationQueryDialog; pressing the button throws
 ConnectToFacebookDialog	Login	missing	no Login method; Facebook login is unreachable from this button
 CustomizePartUI	Close	missing	no Close method on CustomizePartUI
-InGameFlightMenu	SetContraptionAsBluePrint	missing	no such method on InGameFlightMenu
-InGameFlightMenu	SetContraptionAsSuperBluePrint	missing	no such method on InGameFlightMenu
-InGameFlightMenu	SetSuperContraptionIndex	missing	no such method on InGameFlightMenu
-InGameMechanicGift	OnGiftButtonPressed	missing	no such method on InGameMechanicGift
 TooltipInfo	Show	parameters	the prefab stores one forceLimit parameter; Show() takes none and PrepareCall drops it
 DailyChallengeDialog	ChangeDays	parameters	the prefab stores one index parameter; ChangeDays() takes none and PrepareCall drops it
 DailyChallengeButton	OnPress	parameters	the prefabs store one levelSelectionPage parameter; OnPress() takes none and PrepareCall drops it
