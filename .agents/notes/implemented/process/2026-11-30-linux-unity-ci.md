@@ -9,21 +9,22 @@ GOAL.md §5.1 要求合并到 main（改动涉及代码或资产时）和手动�
 ## Decision
 
 - `.github/workflows/linux-unity.yml` 在 push 到 main 且改动 `Assets/`、`Packages/`、`ProjectSettings/`、`.github/` 时运行，也可手动触发；不设定时任务。用 GitHub 托管的 `ubuntu-24.04` runner，脚本是 `.github/scripts/unity-linux.sh`。
-- 激活和归还沿用 `unity-macos.sh` 的做法（同一组 secrets，账号 + 密码走 `Unity.Licensing.Client --activate-all --include-personal`，归还走 `--return-ulf`，找不到 ulf 时 `--deactivate-all`）。两个脚本都在激活**之前**写下激活方式，所有工作流的归还步骤都是 `if: always()`：激活中途失败、任务被取消或超时，归还都会执行；没尝试过激活时归还直接退出。
+- 激活和归还沿用 `unity-macos.sh` 的做法（同一组 secrets，账号 + 密码走 `Unity.Licensing.Client --activate-all --include-personal`，归还走 `--return-ulf`，找不到 ulf 时 `--deactivate-all`）。两个脚本都在激活**之前**写下激活方式，所有工作流的归还步骤都是 `if: always()`：激活中途失败、任务被取消或超时，归还都会执行；没尝试过激活时归还直接退出。归还没有得到 Unity 确认时，归还步骤失败（任务变红），提示到 id.unity.com 手动归还名额。不做跨运行的状态记录：Unity 服务器自己执行名额上限，名额被占住时下一次激活会失败，而不是超额。
 - **一个任务做完 6.7 的全部工作**：安装 Editor 和 `linux-il2cpp windows-mono android webgl` 模块 → 激活 → 导入并为 Linux 打包资源包 → EditMode → PlayMode（除物理回放外）→ 严格物理回放 → Linux、Windows、Android、Web 四个播放器 → 归还 → 打包上传产物。激活成功后每一步都跑（`!cancelled()`），一个测试或平台失败不会挡住其余平台。各步有自己的 `timeout-minutes`，任务总超时 330 分钟，低于 GitHub 的 6 小时上限，这样超时也能执行归还。
 - **金丝雀是第二个任务**，`needs` 第一个任务、`if: !cancelled()`、`continue-on-error: true`：在新 runner 上用 Unity CLI 找最新的 7.0 beta（没有就 alpha），只装 Editor，自己激活和归还；把 `git archive HEAD` 解到 runner 临时目录里的副本上打开、编译、跑除物理回放外的 Edit Mode 测试（严格基线按 Unity 版本分开，7.0 没有），上传日志。副本随 runner 销毁，7.0 写出的东西不可能回到仓库。
 - **两层并发组**：
   - **许可证组**：每个用到 Unity 的任务（macOS Release 和 iOS Release 的构建任务、Linux Unity 的两个任务）在任务级别加入 `unity-license`，`queue: max`、`cancel-in-progress: false`。所有 Unity 任务严格串行，CI 任何时刻最多占一台设备。
-  - **工作流组** `${{ github.workflow }}-${{ github.ref }}`：macOS Release 和 iOS Release 用 `cancel-in-progress: true`，main 上新的 push 取消同一工作流较早的运行（排队中或运行中），中间提交不单独发布；被取消的构建靠 `if: always()` 归还许可证。Linux Unity 用 `cancel-in-progress: false`：新 push 只替换还在等待的运行，正在跑的跑完。它一次约一小时，在合并频繁的日子里如果每次 push 都取消它，可能一直跑不完。
+  - **工作流组** `${{ github.workflow }}-${{ github.ref }}`，三个工作流都用 `cancel-in-progress: false` 和默认的单个等待位：main 上新的 push 只替换同一工作流还在等待的运行，中间提交不单独发布或测试；正在跑的运行从不被取消，合并再密也能出结果。手动取消的构建靠 `if: always()` 归还许可证。
+  - iOS Release 的工作流组按上游结果区分：上游 macOS Release 没有成功时（这次运行什么都不构建），组名带上运行编号，自成一组，不会替换一个等待中、会构建的 iOS 运行。
 
 ## 并发组的排队语义
 
 - GitHub 默认（`queue: single`）一个组里只保留一个等待中的运行或任务，新来的会把它取消，而且不分来自哪个工作流。三个工作流共用许可证组时，这会让例如 Linux 任务顶掉一个等待中的 macOS 发布。
-- `queue: max`（GitHub 2026 年 5 月起支持，任务级别也可用）让最多 100 个任务按**到达顺序**等待，超出的才被取消；它不能和 `cancel-in-progress: true` 一起用。所以"新提交取代旧发布"放在另一层（工作流组），不和许可证组混在一起。
+- `queue: max`（GitHub 2026 年 5 月起支持，任务级别也可用）让最多 100 个任务按**到达顺序**等待，超出的才被取消。许可证组必须排队、不能互相替换；"新提交替换旧的等待运行"恰好是默认单等待位的语义，所以放在另一层（工作流组）。
 - 工作流组和许可证组名字不同，不会出现子任务等父工作流持有的锁。
 - 一次 push 同时触发 macOS Release 和 Linux Unity，iOS Release 要等 macOS Release 结束后才到达，所以 iOS 会排在 Linux 后面（多等约一小时）。
-- macOS 发布运行被取消时，它触发的 iOS 运行的构建任务按条件跳过；这个空运行仍会取消正在跑的较早 iOS 运行，后者对应的是更早的提交，没有损失。
-- 并发组只在 CI 内部串行。所有者本机的 Editor 是第二台设备；如果本机同时开着两个 Editor 会话、或者 CI 归还失败，名额会被占满。本 PR 合并之前，main 上的发布工作流还不在许可证组里，分支上的测试运行可能和它们重叠（试运行时发生过：首次运行和 main 的 macOS/iOS 发布重叠时激活照样成功，Unity 当时没有拒绝）。
+- macOS 发布运行没有成功时，它触发的 iOS 运行的构建任务按条件跳过；它的工作流组是 `iOS Release-not-built-<run_id>`，不碰其他 iOS 运行。
+- 并发组只在 CI 内部串行。所有者本机的 Editor 是第二台设备；如果本机同时开着两个 Editor 会话、或者 CI 归还失败，名额会被占满。本 PR 合并之前，main 上的发布工作流还不在许可证组里，分支上的测试运行可能和它们重叠（试运行时发生过：首次运行和 main 的 macOS/iOS 发布重叠时激活照样成功，Unity 当时没有拒绝）。合并时 main 上不能有正在跑或排队的 macOS/iOS 发布：旧版本的运行不在新组里。
 - 仓库固定的 actionlint 1.7.12 还不认识 `queue`（rhysd/actionlint#657），`checks.yml` 只忽略这一条诊断。
 
 ## 平台与测试细节
@@ -40,15 +41,16 @@ GOAL.md §5.1 要求合并到 main（改动涉及代码或资产时）和手动�
 - **全部留在本机跑** — 不占 CI；但其他平台构建和 7.0 金丝雀需要在本机装更多模块和 7.0 alpha，还会占住所有者的 Editor。
 - **每个平台一个任务** — 每个任务磁盘和时间都独立；但每个任务都要重新装约 26 GB 的 Editor、重新导入、多一次激活/归还。实测托管 runner 根分区有 88 GB 可用，整个 6.7 任务约 52 分钟（安装 7、导入 3、测试 4、Linux 9、Windows 2、Android 12、Web 11），一个任务足够。
 - **保持默认队列，用 `workflow_run` 把 Linux 接在 iOS 后面** — 能避免同组互相替换；但两次连续 push 时，第二次 push 的 macOS 运行仍会被第一次的 iOS 运行顶掉，而且 Linux 拿不到自己的 paths 过滤。`queue: max` 直接解决。
-- **只用一个组（工作流级别的 `unity-license`）** — 最简单；但"新提交取代旧发布"要 `cancel-in-progress: true`，而它和 `queue: max` 不能同时用，许可证组又必须排队、不能取消。所以分成两层。
+- **只用一个组（工作流级别的 `unity-license`）** — 最简单；但许可证组要 `queue: max` 让所有任务排队，而"新提交替换旧的等待运行"要的是单等待位，两种语义不能放在同一个组里。所以分成两层。
+- **发布工作流用 `cancel-in-progress: true`** — 新 push 连正在跑的旧发布也取消，最省 runner；但合并频繁时发布可能一直被取消、一个都出不来，所以只替换等待中的运行。
 - **借第二个人的 Unity Personal 账号并行跑 CI** — 所有者提出过；没采用，Unity 账号和 Personal 许可证属于个人，只能用一个许可证、两台设备。
 
 ## Consequences
 
 - **收益**：合并后约一小时内拿到四个平台的产物（Actions 产物，不发布 Release）、完整测试结果和 7.0 金丝雀报告；三个 Unity 工作流排队而不互相取消。
 - **代价与已知上限**：
-  - 某次归还失败（runner 崩溃、网络中断、GitHub 强杀超过 6 小时的任务）时名额会被占住，要到 Unity 账号里手动移除这台机器的激活；脚本只能给警告。
-  - 发布工作流在合并很密时可能一直被下一次 push 取消，直到合并停下来才出一次发布。
+  - 某次归还失败（runner 崩溃、网络中断、GitHub 强杀超过 6 小时的任务）时名额会被占住，要到 id.unity.com 手动移除这台机器的激活；归还步骤能执行时会失败并提示，runner 直接消失时只能等下一次激活失败才发现。
+  - 合并频繁时，一次正在跑的发布或测试会跑完，期间到达的 push 只保留最新一个；发布对应的提交可能落后 main 一两次合并。
   - iOS 发布会排在同一次 push 的 Linux 任务后面。
   - Windows 是 Mono 而不是 IL2CPP，浮点行为可能和其他平台不同；要 Windows IL2CPP 需加一个 Windows runner 任务进同一并发组。
   - Linux 严格物理回放在审核并提交 `linuxeditor-x64` 基线之前只报告。按现在的全战役选择（`.*`，698 条结果）录制的候选里只有 91 条和 macOS 哈希相同，符合"跨平台浮点不保证一致"的预期。
