@@ -105,9 +105,9 @@ public static class AlienCustomizationManager
 		return 3000;
 	}
 
-	private const string ALIEN_CRAFT_CONFIG_NAME = "alien_part_craft_order";
+	private const string AlienCraftConfigName = "alien_part_craft_order";
 
-	private const string ALIEN_PRICE_CONFIG_NAME = "none";
+	private const string AlienPriceConfigName = "none";
 
 	private static bool s_initialized;
 

@@ -339,7 +339,7 @@ public class CustomizationManager
 
 	public static Action<BasePart> OnPartUnlocked;
 
-	private const string NEW_PARTS_KEY = "NewParts";
+	private const string NewPartsKey = "NewParts";
 
 	private static int cachedUnlockedPartCount = -1;
 
