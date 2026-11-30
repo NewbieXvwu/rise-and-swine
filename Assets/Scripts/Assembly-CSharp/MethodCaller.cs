@@ -229,6 +229,12 @@ public class MethodCaller
 				{
 					this.m_callParameters = this.CreateParameterObjects();
 				}
+				else
+				{
+					// Prefab data names the method; a rename compiles and the
+					// button would only fail when pressed.
+					Debug.LogError("MethodCaller: " + this.m_targetComponent + " on " + this.m_targetObject.name + " has no public method " + this.m_methodToInvoke);
+				}
 			}
 		}
 	}
@@ -242,14 +248,12 @@ public class MethodCaller
 				return;
 			}
 			this.PrepareCall();
-			if (this.m_methodInfo == null)
+			if (this.m_methodInfo == null && !this.m_component)
 			{
-				// The Invoke below still throws as it always has; this names
-				// what is missing. PrepareCall itself stays quiet because Button
-				// calls it from Awake, before scripts may add the component, and
-				// a few dev-only buttons that every level creates are already
-				// stale (tools/namecheck/known-methodcallers.txt).
-				Debug.LogError("MethodCaller: cannot call " + this.m_targetComponent + "." + this.m_methodToInvoke + " on " + this.m_targetObject.name + ((!this.m_component) ? ": no such component" : ": no such public method"));
+				// PrepareCall stays quiet when the component is missing, because
+				// Button calls it from Awake and a script may add the component
+				// later. The Invoke below still throws as it always has.
+				Debug.LogError("MethodCaller: cannot call " + this.m_targetComponent + "." + this.m_methodToInvoke + " on " + this.m_targetObject.name + ": no such component");
 			}
 		}
 		this.m_methodInfo.Invoke(this.m_component, this.m_callParameters);
