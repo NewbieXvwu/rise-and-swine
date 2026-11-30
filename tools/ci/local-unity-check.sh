@@ -55,10 +55,22 @@ summary="compiled"
 for mode in editor playmode; do
     if unity command test list --mode "$mode" "${target[@]}" --format json >"$results/$mode-list.json" 2>/dev/null &&
         grep -q '[A-Za-z]' "$results/$mode-list.json"; then
-        if ! unity command test run --mode "$mode" "${target[@]}" --timeout 7200 --format json >"$results/$mode.json" 2>&1; then
-            fail "$mode tests failed (see $results/$mode.json)"
+        # Play mode reloads the domain, which drops a synchronous request, so
+        # start the run and poll its status. [Explicit] tests are left out.
+        unity command test run --mode "$mode" --async-tests true "${target[@]}" >/dev/null
+        state=""
+        for _ in $(seq 1 720); do
+            sleep 10
+            state="$(unity command test status --detail failures "${target[@]}" --format json 2>/dev/null || true)"
+            [[ "$(jq -r '.status // empty' <<<"$state" 2>/dev/null)" == completed ]] && break
+        done
+        printf '%s\n' "$state" >"$results/$mode.json"
+        [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "$mode tests did not finish within 2 hours"
+        failed="$(jq '.summary.failed' <<<"$state")"
+        if [[ "$failed" != 0 ]]; then
+            fail "$failed $mode test(s) failed: $(jq -r '.results[0].fullName' <<<"$state")"
         fi
-        summary="$summary, $mode tests passed"
+        summary="$summary, $(jq '.summary.passed' <<<"$state") $mode tests passed"
     fi
 done
 
