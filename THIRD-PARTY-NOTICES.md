@@ -13,7 +13,6 @@ The source column covers copies in a public source distribution. A package manif
 | **MentalTools** Bézier mesh code. Publisher, version and license unknown. `Assets/Scripts/Assembly-CSharp/MentalTools/`. [Provenance search](docs/research/licences.md#identifying-older-components) | No public source grant verified. | No binary grant or required notice verified. |
 | **SharpJson** parser, Adriano Tinoco d'Oliveira Rezende, based on Patrick van Bergen's parser. Matching 2016 snapshot included in Spine 3.4.02. `Assets/Scripts/Assembly-CSharp/SharpJson/`. [Tagged parser and MIT text](https://github.com/EsotericSoftware/spine-runtimes/blob/ef5013143178918ddfc7cabfbddeae7aec7cf84e/spine-csharp/src/Json.cs#L49-L75) | Keep the copyright, MIT permission/disclaimer and parser provenance below. | Include the copyright and MIT permission/disclaimer with substantial copies. The containing Spine runtime has separate terms. |
 | **MiniJSON**, older Unity community `Hashtable` parser derived from Patrick van Bergen's example. Exact version, adapter author and grant unverified. `Assets/Scripts/Assembly-CSharp-firstpass/MiniJSON.cs`. [Matching lineage](https://github.com/oddgames/UIToolkit/blob/81362752de5601b29e9465715480bdcd03d4ccea/Assets/Plugins/MiniJSON.cs) | The upstream comment documents provenance. Confirm license and attribution for the matching implementation. | No binary grant verified for this implementation. |
-| **Pathfinding.JsonFx**, A* Pathfinding Project adaptation of Stephen M. McKamey's JsonFx reader. Exact A* release unverified. `Assets/Scripts/Pathfinding.JsonFx/`. [Older reader and header](https://github.com/piplay-fork/jsonfx-for-unity3d/blob/b4bf550cf81fab69448d97c12efed78a50d3c538/JsonFx/JsonFx.Json/JsonReader.cs) · [Upstream JsonFx license](https://github.com/jsonfx/jsonfx/blob/1c72c653a2c93b9733e1505417b8ff20ab483b68/LICENSE.txt) | Retain the MIT notice for the identified JsonFx lineage. Confirm the terms for the A* modifications. | Include the corresponding MIT notice for the JsonFx portion and confirm the binary grant for the adaptation. |
 | **FidelityFX Super Resolution 1.0**, AMD RCAS shader portions in [`RS_DesktopPost.shader`](Assets/Shader/RS_DesktopPost.shader), pinned to `a21ffb8f`. [Exact MIT license](https://github.com/GPUOpen-Effects/FidelityFX-FSR/blob/a21ffb8f6c13233ba336352bdff293894c706575/license.txt) | The shader already retains the AMD copyright and MIT terms. Preserve both. | Include the AMD copyright and MIT permission/disclaimer with builds containing the shader. |
 
 [`RSTrackpad.mm`](Assets/Plugins/macOS/RSTrackpad.mm) is the only source plug-in under `Assets/Plugins`. The fork added it as an AppKit and system API bridge. The macOS player compiles it into `GameAssembly`. There is no separately bundled third-party plug-in in that directory. [Introduction](https://github.com/NewbieXvwu/rise-and-swine/commit/796ebfd3303cccdf37616d2f2f9f5f870c06520c)
@@ -162,34 +161,6 @@ LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE A
 IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
 WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE
 OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-```
-
-### JsonFx reader lineage — MIT
-
-```text
-Distributed under the terms of an MIT-style license:
-
-The MIT License
-
-Copyright (c) 2006-2009 Stephen M. McKamey
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
 ```
 
 ### AMD FidelityFX FSR 1.0 — MIT

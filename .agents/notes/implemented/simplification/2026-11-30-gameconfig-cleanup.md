@@ -4,7 +4,7 @@ Status: implemented
 
 ## Problem
 
-`Assets/Resources/gameconfig.bytes` 是 Android 2.3.6 构建留下的 `BuildConfiguration`，由 `BuildCustomizationLoader` 用 JsonFx 按属性名反序列化。删掉 IAP 与广告的那个 PR（#41）已经带走了 `EnableIAP`、`EnableAds`、`EnableFlurry`、`IapProvider` 和这些键唯一的读者 `IapManager`；剩下的 `CustomerId`、`SkynestBackend` 只让一组平台分支永远为假或固定在同一个值。`EnableCheats` 则是这个 fork 特意为玩家打开的。逐个确认读者后，这两个键都没有再改变任何玩家可见的东西，只有 `EnableCheats` 还在生效。
+`Assets/Resources/gameconfig.bytes` 是 Android 2.3.6 构建留下的 `BuildConfiguration`，由 `BuildCustomizationLoader` 按属性名反序列化（当时是 JsonFx；F4 后换成了 Newtonsoft，见 [构建配置迁移](2026-12-01-build-config-newtonsoft.md)）。删掉 IAP 与广告的那个 PR（#41）已经带走了 `EnableIAP`、`EnableAds`、`EnableFlurry`、`IapProvider` 和这些键唯一的读者 `IapManager`；剩下的 `CustomerId`、`SkynestBackend` 只让一组平台分支永远为假或固定在同一个值。`EnableCheats` 则是这个 fork 特意为玩家打开的。逐个确认读者后，这两个键都没有再改变任何玩家可见的东西，只有 `EnableCheats` 还在生效。
 
 ## Decision
 
@@ -22,7 +22,7 @@ Status: implemented
 
 ## Consequences
 
-- 配置里只剩仍然生效的开关（`EnableCheats`、`EnableRovioNews`、`EnableTrialModeSimulation` 和 `BuildType*`）；旧配置即使带着被删的键也会被 JsonFx 静默忽略。
+- 配置里只剩仍然生效的开关（`EnableCheats`、`EnableRovioNews`、`EnableTrialModeSimulation` 和 `BuildType*`）；旧配置即使带着被删的键也会被 `BuildConfigurationReader` 静默忽略。
 - `PartCounter`、`LevelsUnlockDialog` 里少了一组永远不执行的平台分支。
 - `IsOdyssey` 现在是常量 false；未来若真的要恢复 Odyssey 数据，需要重新引入它的数据来源，而不是改回这个键。
 - `PlayFabManager.devTitleID` 暂时没有读者，但序列化字段保留在 prefab 中。

@@ -1,5 +1,4 @@
-﻿using Pathfinding.Serialization.JsonFx;
-using UnityEngine;
+﻿using UnityEngine;
 
 public class BuildCustomizationLoader : Singleton<BuildCustomizationLoader>
 {
@@ -80,7 +79,7 @@ public class BuildCustomizationLoader : Singleton<BuildCustomizationLoader>
 	{
 		SetAsPersistant();
 		TextAsset textAsset = Resources.Load<TextAsset>("gameConfig");
-		m_configuration = JsonReader.Deserialize<BuildConfiguration>(textAsset.text);
+		m_configuration = BuildConfigurationReader.Read(textAsset.text);
 		if (m_gameBuildParamLoader)
 		{
 			m_gameBuildParamLoader = Instantiate<GameObject>(m_gameBuildParamLoader);
