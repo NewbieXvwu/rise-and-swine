@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<data>
+  <Int32 key="GameProgress_initialized" value="1" />
+  <String key="InstallVersion" value="2.3.6" />
+  <Int32 key="totalStars" value="42" />
+  <Single key="musicVolume" value="0.75" />
+  <Boolean key="soundEnabled" value="True" />
+  <String key="playerName" value="Pig &amp; &lt;Friends&gt;" />
+  <String key="lastLevel" value="1-3" />
+  <Int32 key="negativeValue" value="-7" />
+  <Single key="ratio" value="0.1" />
+</data>

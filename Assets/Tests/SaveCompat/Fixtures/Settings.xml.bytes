@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<data>
+  <Single key="volume" value="0.5" />
+  <String key="language" value="en-US" />
+  <Boolean key="fullscreen" value="False" />
+  <Int32 key="windowWidth" value="1920" />
+</data>
