@@ -83,6 +83,7 @@ public static class PhysicsReplay
 		int oldRenderInterval = OnDemandRendering.renderFrameInterval;
 		int oldFrameRate = Application.targetFrameRate;
 		bool oldBackground = Application.runInBackground;
+		int oldWorkers = Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount;
 		float timestep = Time.fixedDeltaTime;
 		var report = new Report { platform = platform, selection = selection, unity = Application.unityVersion, steps = steps, timestep = timestep };
 		if (baseline != null)
@@ -101,6 +102,10 @@ public static class PhysicsReplay
 
 		try
 		{
+			// Job worker threads make the results differ from run to run (seen as
+			// strict hash mismatches with Unity's default worker count), so the
+			// replays run every job on the main thread.
+			Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount = 0;
 			Physics.simulationMode = SimulationMode.Script;
 			Time.captureDeltaTime = timestep;
 			Time.maximumDeltaTime = timestep;
@@ -287,6 +292,7 @@ public static class PhysicsReplay
 			OnDemandRendering.renderFrameInterval = oldRenderInterval;
 			Application.targetFrameRate = oldFrameRate;
 			Application.runInBackground = oldBackground;
+			Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount = oldWorkers;
 		}
 
 		report.seconds = stopwatch.Elapsed.TotalSeconds;
