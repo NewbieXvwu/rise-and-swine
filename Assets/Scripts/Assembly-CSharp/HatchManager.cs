@@ -3,6 +3,12 @@ using UnityEngine;
 
 public class HatchManager : Singleton<HatchManager>
 {
+#if UNITY_EDITOR
+	// The PlayMode smoke test must never touch the network. It sets this before
+	// the splash screen creates the manager, so Start takes the offline path.
+	internal static bool SkipOnlineLoginForTests;
+#endif
+
 	public static bool IsInitialized
 	{
 		get
@@ -42,6 +48,13 @@ public class HatchManager : Singleton<HatchManager>
 
 	private void Start()
 	{
+#if UNITY_EDITOR
+		if (SkipOnlineLoginForTests)
+		{
+			OnLoginError();
+			return;
+		}
+#endif
 		Singleton<NetworkManager>.Instance.CheckAccess(new NetworkManager.OnCheckResponseDelegate(OnNetworkAccessChecked));
 	}
 

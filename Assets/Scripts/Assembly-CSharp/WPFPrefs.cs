@@ -6,6 +6,13 @@ using UnityEngine;
 
 public class WPFPrefs : UnityEngine.Object
 {
+#if UNITY_EDITOR
+	// The PlayMode smoke test redirects only the save folder. Unlike
+	// PhysicsReplay.ProfilePath, this must not change how episode assets load:
+	// the real UI flow reads textures and comics from the staged bundles.
+	internal static string TestProfilePath { get; set; }
+#endif
+
 	// The folder every save file lives in. Game code uses this, never
 	// Application.persistentDataPath (tools/namecheck enforces it).
 	internal static string PersistentDataPath
@@ -13,7 +20,7 @@ public class WPFPrefs : UnityEngine.Object
 		get
 		{
 #if UNITY_EDITOR
-			return PhysicsReplay.ProfilePath ?? Application.persistentDataPath;
+			return TestProfilePath ?? PhysicsReplay.ProfilePath ?? Application.persistentDataPath;
 #elif UNITY_STANDALONE_OSX
 			return WPFPrefs.MacSaveDirectory();
 #else
