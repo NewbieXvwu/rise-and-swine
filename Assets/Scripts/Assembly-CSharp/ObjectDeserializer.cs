@@ -134,7 +134,7 @@ public class ObjectDeserializer
 			}
 			else if (propertyData.type == "Generic" || propertyData.type == "Color" || propertyData.type == "Vector2" || propertyData.type == "Vector3" || propertyData.type == "Rect" || propertyData.type == "16" || propertyData.type == "Quaternion")
 			{
-				FieldInfo field = component.GetType().GetField(propertyData.name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+				FieldInfo field = component.GetType().GetField(propertyData.name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) ?? ObjectDeserializer.LegacyField(component.GetType(), propertyData.name);
 				if (field != null)
 				{
 					object value = field.GetValue(component);
@@ -266,6 +266,16 @@ public class ObjectDeserializer
 			{
 				property.SetValue(obj, value, null);
 			}
+			// A renamed member, by its old name: fields before properties, as
+			// for current names, and before the engine cases below.
+			else if ((field = ObjectDeserializer.LegacyField(obj.GetType(), name)) != null)
+			{
+				field.SetValue(obj, value);
+			}
+			else if ((property = ObjectDeserializer.LegacyProperty(obj.GetType(), name)) != null)
+			{
+				property.SetValue(obj, value, null);
+			}
 			else if (obj is Behaviour && name == "m_Enabled")
 			{
 				((Behaviour)obj).enabled = (bool)value;
@@ -314,6 +324,85 @@ public class ObjectDeserializer
 		if (!ObjectDeserializer.KnownUnresolved.Contains(key))
 		{
 			UnityEngine.Debug.LogError("ObjectDeserializer: level data sets " + key + ", which does not exist; the value is ignored.");
+		}
+	}
+
+	// Members renamed in code keep their level-data name in [LevelDataName].
+	// A type's aliases are read once, the first time a name misses its
+	// current members, so a level that only uses current names reads no
+	// attributes, and later misses cost a dictionary lookup.
+	private static readonly Dictionary<Type, ObjectDeserializer.LegacyNames> s_legacyNames = new Dictionary<Type, ObjectDeserializer.LegacyNames>();
+
+	private static FieldInfo LegacyField(Type type, string name)
+	{
+		FieldInfo field;
+		ObjectDeserializer.GetLegacyNames(type).Fields.TryGetValue(name, out field);
+		return field;
+	}
+
+	private static PropertyInfo LegacyProperty(Type type, string name)
+	{
+		PropertyInfo property;
+		ObjectDeserializer.GetLegacyNames(type).Properties.TryGetValue(name, out property);
+		return property;
+	}
+
+	private static ObjectDeserializer.LegacyNames GetLegacyNames(Type type)
+	{
+		ObjectDeserializer.LegacyNames names;
+		if (!ObjectDeserializer.s_legacyNames.TryGetValue(type, out names))
+		{
+			names = new ObjectDeserializer.LegacyNames(type);
+			ObjectDeserializer.s_legacyNames.Add(type, names);
+		}
+		return names;
+	}
+
+	private sealed class LegacyNames
+	{
+		public readonly Dictionary<string, FieldInfo> Fields = new Dictionary<string, FieldInfo>(StringComparer.Ordinal);
+
+		public readonly Dictionary<string, PropertyInfo> Properties = new Dictionary<string, PropertyInfo>(StringComparer.Ordinal);
+
+		// The members GetField/GetProperty can return: the type's own and the
+		// non-private ones of its base classes. tools/namecheck rejects
+		// everything logged here before it ships.
+		public LegacyNames(Type type)
+		{
+			foreach (FieldInfo field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+			{
+				foreach (LevelDataNameAttribute attribute in field.GetCustomAttributes(typeof(LevelDataNameAttribute), false))
+				{
+					LegacyNames.Add(Fields, type, attribute.Name, field);
+				}
+			}
+			foreach (PropertyInfo property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+			{
+				foreach (LevelDataNameAttribute attribute in property.GetCustomAttributes(typeof(LevelDataNameAttribute), false))
+				{
+					if (!property.CanWrite || property.GetIndexParameters().Length != 0)
+					{
+						Debug.LogError("ObjectDeserializer: " + type.Name + "." + property.Name + " has [LevelDataName(\"" + attribute.Name + "\")] but no setter level data can use");
+					}
+					else
+					{
+						LegacyNames.Add(Properties, type, attribute.Name, property);
+					}
+				}
+			}
+		}
+
+		private static void Add<T>(Dictionary<string, T> names, Type type, string name, T member) where T : MemberInfo
+		{
+			T other;
+			if (names.TryGetValue(name, out other))
+			{
+				Debug.LogError("ObjectDeserializer: " + type.Name + "." + member.Name + " and " + other.Name + " both have [LevelDataName(\"" + name + "\")]; level data sets " + other.Name);
+			}
+			else
+			{
+				names.Add(name, member);
+			}
 		}
 	}
 
@@ -495,7 +584,7 @@ public class ObjectDeserializer
 
 	private static void ReadAnimationCurve(object component, string fieldName, int depth, ObjectDeserializer.ObjectReader reader)
 	{
-		FieldInfo field = component.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+		FieldInfo field = component.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) ?? ObjectDeserializer.LegacyField(component.GetType(), fieldName);
 		if (field == null)
 		{
 			ObjectDeserializer.ReportMissing(component, fieldName);
@@ -585,7 +674,7 @@ public class ObjectDeserializer
 
 	private static void ReadArray(object component, string fieldName, int depth, ObjectDeserializer.ObjectReader reader)
 	{
-		FieldInfo field = component.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+		FieldInfo field = component.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) ?? ObjectDeserializer.LegacyField(component.GetType(), fieldName);
 		if (field == null)
 		{
 			ObjectDeserializer.ReportMissing(component, fieldName);

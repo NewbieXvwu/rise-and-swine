@@ -26,7 +26,10 @@ internal sealed class ModelField
 	public bool HasSerializeReference { get; init; }
 	public bool HasNonSerialized { get; init; }
 	public List<string> FormerNames { get; } = new();
+	/// <summary>Old level-data names from [LevelDataName("...")], in order.</summary>
+	public List<string> LevelDataNames { get; } = new();
 	public string FilePath { get; init; } = "";
+	public int Line { get; init; }
 	public ModelType? DeclaringType { get; init; }
 
 	public bool IsSerializedField =>
@@ -41,6 +44,13 @@ internal sealed class ModelProperty
 	public required string Access { get; init; }
 	public bool IsStatic { get; init; }
 	public bool IsIndexer { get; init; }
+	/// <summary>Has a set or init accessor, which PropertyInfo.SetValue can call.</summary>
+	public bool HasSetter { get; init; }
+	/// <summary>Old level-data names from [LevelDataName("...")], in order.</summary>
+	public List<string> LevelDataNames { get; } = new();
+	public string FilePath { get; init; } = "";
+	public int Line { get; init; }
+	public ModelType? DeclaringType { get; init; }
 }
 
 internal sealed class ModelMethod
@@ -99,8 +109,11 @@ internal sealed class CodeModel
 	private readonly HashSet<string> _unityTypeNames = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, HashSet<string>> _unityMembers = new(StringComparer.Ordinal);
 	private readonly HashSet<string> _unityComponents = new(StringComparer.Ordinal);
+	private readonly List<string> _levelDataNameProblems = new();
 
 	public IReadOnlyList<ModelType> Types => _types;
+	/// <summary>[LevelDataName] attributes the model could not read.</summary>
+	public IReadOnlyList<string> LevelDataNameProblems => _levelDataNameProblems;
 	public IReadOnlyDictionary<string, string> GuidToScript => _guidToScript;
 
 	public CodeModel()
@@ -254,24 +267,36 @@ internal sealed class CodeModel
 					ParseField(type, field, Relative(root, file));
 					break;
 				case PropertyDeclarationSyntax property:
-					type.Properties.Add(new ModelProperty
+					var modelProperty = new ModelProperty
 					{
 						Name = property.Identifier.ValueText,
 						TypeName = property.Type.ToString(),
 						Access = AccessOf(property.Modifiers),
 						IsStatic = property.Modifiers.Any(SyntaxKind.StaticKeyword),
 						IsIndexer = false,
-					});
+						HasSetter = HasSetter(property.AccessorList),
+						FilePath = Relative(root, file),
+						Line = LineOf(property),
+						DeclaringType = type,
+					};
+					ReadLevelDataNames(property.AttributeLists, $"{modelProperty.FilePath}: {type.FullName}.{modelProperty.Name}", modelProperty.LevelDataNames, isProperty: true);
+					type.Properties.Add(modelProperty);
 					break;
 				case IndexerDeclarationSyntax indexer:
-					type.Properties.Add(new ModelProperty
+					var modelIndexer = new ModelProperty
 					{
 						Name = "this[]",
 						TypeName = indexer.Type.ToString(),
 						Access = AccessOf(indexer.Modifiers),
 						IsStatic = indexer.Modifiers.Any(SyntaxKind.StaticKeyword),
 						IsIndexer = true,
-					});
+						HasSetter = HasSetter(indexer.AccessorList),
+						FilePath = Relative(root, file),
+						Line = LineOf(indexer),
+						DeclaringType = type,
+					};
+					ReadLevelDataNames(indexer.AttributeLists, $"{modelIndexer.FilePath}: {type.FullName}.this[]", modelIndexer.LevelDataNames, isProperty: true);
+					type.Properties.Add(modelIndexer);
 					break;
 				case MethodDeclarationSyntax method:
 					var modelMethod = new ModelMethod
@@ -489,7 +514,7 @@ internal sealed class CodeModel
 		return _types[^1];
 	}
 
-	private static void ParseField(ModelType type, FieldDeclarationSyntax syntax, string file)
+	private void ParseField(ModelType type, FieldDeclarationSyntax syntax, string file)
 	{
 		var access = AccessOf(syntax.Modifiers);
 		var isStatic = syntax.Modifiers.Any(SyntaxKind.StaticKeyword);
@@ -515,9 +540,11 @@ internal sealed class CodeModel
 				HasSerializeReference = hasSerializeReference,
 				HasNonSerialized = hasNonSerialized,
 				FilePath = file,
+				Line = LineOf(variable),
 				DeclaringType = type,
 			};
 			field.FormerNames.AddRange(formerNames);
+			ReadLevelDataNames(syntax.AttributeLists, $"{file}: {type.FullName}.{field.Name}", field.LevelDataNames, isProperty: false);
 			type.Fields.Add(field);
 		}
 	}
@@ -746,6 +773,55 @@ internal sealed class CodeModel
 		return null;
 	}
 
+	/// <summary>
+	/// The field ObjectDeserializer finds by an old name in [LevelDataName],
+	/// among the same fields GetField sees, after no field or property has
+	/// that name.
+	/// </summary>
+	public ModelField? FindLegacyField(ModelType type, string name)
+	{
+		var visited = new HashSet<string>(StringComparer.Ordinal);
+		for (var current = type; current != null; current = ResolveBaseClass(current))
+		{
+			if (!visited.Add(current.FullName))
+			{
+				break;
+			}
+			foreach (var field in current.Fields)
+			{
+				if (!field.IsStatic && !field.IsConst && field.LevelDataNames.Contains(name, StringComparer.Ordinal) &&
+					(current == type || field.Access != "private"))
+				{
+					return field;
+				}
+			}
+		}
+		return null;
+	}
+
+	/// <summary>The writable property found by an old name, after the fields.</summary>
+	public ModelProperty? FindLegacyProperty(ModelType type, string name)
+	{
+		var visited = new HashSet<string>(StringComparer.Ordinal);
+		for (var current = type; current != null; current = ResolveBaseClass(current))
+		{
+			if (!visited.Add(current.FullName))
+			{
+				break;
+			}
+			foreach (var property in current.Properties)
+			{
+				if (!property.IsStatic && !property.IsIndexer && property.HasSetter &&
+					property.LevelDataNames.Contains(name, StringComparer.Ordinal) &&
+					(current == type || property.Access != "private"))
+				{
+					return property;
+				}
+			}
+		}
+		return null;
+	}
+
 	public ModelProperty? FindProperty(ModelType type, string name)
 	{
 		var visited = new HashSet<string>(StringComparer.Ordinal);
@@ -951,6 +1027,55 @@ internal sealed class CodeModel
 	private static bool HasAttribute(SyntaxList<AttributeListSyntax> lists, string shortName)
 	{
 		return lists.SelectMany(l => l.Attributes).Any(a => IsAttribute(a, shortName));
+	}
+
+	private static bool HasSetter(AccessorListSyntax? accessors)
+	{
+		return accessors != null && accessors.Accessors.Any(a =>
+			a.IsKind(SyntaxKind.SetAccessorDeclaration) || a.IsKind(SyntaxKind.InitAccessorDeclaration));
+	}
+
+	private static int LineOf(SyntaxNode node) => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+
+	/// <summary>
+	/// The names in [LevelDataName("...")]. The attribute is the only place an
+	/// alias is written, so it must be a string literal the checker can read.
+	/// On a property it must apply to the property: [field: ...] would put it
+	/// on the compiler's backing field, which ObjectDeserializer would find
+	/// under a name the code never shows.
+	/// </summary>
+	private void ReadLevelDataNames(
+		SyntaxList<AttributeListSyntax> lists,
+		string member,
+		List<string> names,
+		bool isProperty)
+	{
+		foreach (var list in lists)
+		{
+			foreach (var attribute in list.Attributes)
+			{
+				if (!IsAttribute(attribute, "LevelDataName"))
+				{
+					continue;
+				}
+				var line = LineOf(attribute);
+				var target = list.Target?.Identifier.ValueText;
+				if (isProperty && target != null && target != "property")
+				{
+					_levelDataNameProblems.Add($"{member} has [{target}: LevelDataName]; put the attribute on the property itself (line {line})");
+					continue;
+				}
+				var arguments = attribute.ArgumentList?.Arguments;
+				if (arguments is not { Count: 1 } ||
+					arguments.Value[0].Expression is not LiteralExpressionSyntax literal ||
+					!literal.IsKind(SyntaxKind.StringLiteralExpression))
+				{
+					_levelDataNameProblems.Add($"{member} has a [LevelDataName] whose name is not a string literal (line {line})");
+					continue;
+				}
+				names.Add(literal.Token.ValueText);
+			}
+		}
 	}
 
 	private static IEnumerable<string> GetFormerNames(SyntaxList<AttributeListSyntax> lists)

@@ -36,7 +36,28 @@ as `ObjectDeserializer`, and verifies every name assigned with
   `Keyframe`, `m_IsKinematic`, `orthographic size`, `m_BackGroundColor`,
   `m_Center`/`m_Size`, and Transform's `m_Local*`;
 - the deserializer's hard-coded ignore list is exempt (`m_Name`, `m_Script`,
-  `m_GameObject`, `m_Mass`, ...).
+  `m_GameObject`, `m_Mass`, ...);
+- a renamed member is found by its old name in `[LevelDataName("...")]`, in
+  `ObjectDeserializer`'s order: current field, current property, aliased
+  field, aliased property with a setter. `Generic`/struct, array and
+  `AnimationCurve` blocks, including the elements inside them, only go to
+  fields. The aliases are read from the same syntax model, but only this
+  check uses them; the Unity YAML check (6) reads `[FormerlySerializedAs]`.
+
+Every `[LevelDataName]` must be a string literal and is rejected when it is
+empty or repeated, names the member itself, is on a static or `const` member,
+an indexer or a property without a `set`/`init` accessor (or targets a
+property's backing field with `[field: ...]`), names something the
+deserializer handles itself (its ignore list, `m_Enabled`), or would set a
+name in `known-unresolved.txt`, which the game has always dropped. On every
+class and struct, the members `GetField`/`GetProperty` can see there (its own
+and the non-private ones of its base classes) are checked together: an alias
+another member's current name shadows is dead, because the current name is
+found first, and an alias two members share is ambiguous. Members Unity
+declares (`Component.name`, `Behaviour.enabled`) are not in the model; the
+EditMode test `Assets/Tests/LevelData/LevelDataNameTests.cs` checks aliases
+against them with Unity's reflection, and loads every shipped level's
+`TimeChallenge` limit through the alias.
 
 The reflection rules are mirrored too: a private field declared in a base
 class is not found by `GetField(Instance|Public|NonPublic)`, but public and
@@ -246,13 +267,22 @@ dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --s
 
 It copies the game scripts, one level, `Shop.prefab`, `InGameFlightMenu.prefab`,
 `EpisodeSandboxLevels.prefab` and `Workshop.unity` to a temporary directory and
-asserts that the copy passes. It then checks that three harmless changes still
+asserts that the copy passes. It then checks that harmless changes still
 pass: moving `UIEvent` into a namespace, declaring a `ulong` enum with the
-high bit set, and mentioning `Physics` queries only in comments, strings and
-`Physics2D` calls. Then it applies one deliberate breakage at a time and asserts
+high bit set, mentioning `Physics` queries only in comments, strings and
+`Physics2D` calls, and the `[LevelDataName]` cases marked as passing in 1. Then it applies one deliberate breakage at a time and asserts
 the expected problem:
 
-1. renames `LevelManager.m_constructionGridRows`, which a level uses;
+1. renames `LevelManager.m_constructionGridRows`, which a level uses (with
+   `[LevelDataName("m_constructionGridRows")]` the same rename passes, and as
+   a property it fails, because arrays only go to fields), and drops
+   `[LevelDataName("m_targetTime")]` from `TimeChallenge.TargetTime`; then
+   gives `[LevelDataName]` an empty name, one alias to a base and a derived
+   member, an alias a derived member's name shadows, an alias on a property
+   without a setter, on a static field, written as a constant, equal to
+   `m_Name`, and equal to the dropped `m_currentContraptionIndex`. Passing:
+   `TargetTime` as a property with a setter, and an alias of a private base
+   field's name, which `GetField` does not see;
 2. renames `Shop.ChangeShopPage`, which a `MethodCaller` uses;
 3. stores an undefined `UIEvent.Type` in a button's UI event;
 4. renumbers `EventProperty.EventType.UI`, which prefabs store as 1;

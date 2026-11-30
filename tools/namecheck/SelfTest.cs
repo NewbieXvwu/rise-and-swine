@@ -61,16 +61,141 @@ internal static class SelfTest
 				() => File.WriteAllText(physicsProbe, "using UnityEngine;\npublic class SelfTestPhysicsProbe : MonoBehaviour\n{\n\t// Physics.Raycast(origin, direction) in a comment is not code.\n\tprivate string m_text = \"Physics.OverlapSphere(position, radius)\";\n\n\tprivate bool Probe()\n\t{\n\t\treturn Physics2D.Raycast(Vector2.zero, Vector2.up) && GamePhysics.CheckSphere(Vector3.zero, 1f, -1);\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(physicsProbe));
 
+			var levelManager = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/LevelManager.cs");
 			Check(
 				fixture,
 				failures,
 				"rename a field used by a level",
-				() => Replace(
-					Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/LevelManager.cs"),
-					"m_constructionGridRows",
-					"m_constructionGridRowsRenamed"),
-				null,
+				() => Replace(levelManager, "m_constructionGridRows", "m_constructionGridRowsRenamed"),
+				Restorer(levelManager),
 				"LevelManager.m_constructionGridRows resolves to nothing in ObjectDeserializer");
+
+			CheckClean(
+				fixture,
+				failures,
+				"rename a field used by a level and keep its old name in [LevelDataName]",
+				() =>
+				{
+					Replace(levelManager, "m_constructionGridRows", "ConstructionGridRows");
+					Replace(
+						levelManager,
+						"\tpublic List<int> ConstructionGridRows",
+						"\t[LevelDataName(\"m_constructionGridRows\")]\n\tpublic List<int> ConstructionGridRows");
+				},
+				Restorer(levelManager));
+
+			// TimeChallenge.TargetTime is the level data's m_targetTime; the
+			// unmodified fixture passing shows the attribute is read.
+			var timeChallenge = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/TimeChallenge.cs");
+			Check(
+				fixture,
+				failures,
+				"drop [LevelDataName] from a renamed field a level uses",
+				() => Replace(timeChallenge, "\t[LevelDataName(\"m_targetTime\")]\n", ""),
+				Restorer(timeChallenge),
+				"TimeChallenge.m_targetTime resolves to nothing in ObjectDeserializer");
+
+			CheckClean(
+				fixture,
+				failures,
+				"keep a level's scalar name on a property with a setter",
+				() => Replace(timeChallenge, "\tpublic float TargetTime;\n", "\tpublic float TargetTime { get; set; }\n"),
+				Restorer(timeChallenge));
+
+			Check(
+				fixture,
+				failures,
+				"keep a level's array name on a property, which ObjectDeserializer only reads into fields",
+				() =>
+				{
+					Replace(levelManager, "m_constructionGridRows", "ConstructionGridRows");
+					Replace(
+						levelManager,
+						"\tpublic List<int> ConstructionGridRows = new List<int>();",
+						"\t[LevelDataName(\"m_constructionGridRows\")]\n\tpublic List<int> ConstructionGridRows { get; set; } = new List<int>();");
+				},
+				Restorer(levelManager),
+				"LevelManager.m_constructionGridRows resolves to nothing in ObjectDeserializer (array field not found)");
+
+			var aliasProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestAliasProbe.cs");
+			void WriteAliasProbe(string body) => File.WriteAllText(
+				aliasProbe,
+				"using UnityEngine;\n\npublic class SelfTestAliasBase : MonoBehaviour\n{\n" + body + "}\n",
+				new UTF8Encoding(false));
+
+			CheckClean(
+				fixture,
+				failures,
+				"alias the name of a private base class field, which GetField does not see",
+				() => WriteAliasProbe("\tprivate float m_value;\n}\n\npublic class SelfTestAliasDerived : SelfTestAliasBase\n{\n\t[LevelDataName(\"m_value\")]\n\tpublic float Value;\n"),
+				() => File.Delete(aliasProbe));
+
+			Check(
+				fixture,
+				failures,
+				"give [LevelDataName] an empty name",
+				() => WriteAliasProbe("\t[LevelDataName(\"\")]\n\tpublic float Value;\n"),
+				() => File.Delete(aliasProbe),
+				"SelfTestAliasBase.Value has an empty [LevelDataName]");
+
+			Check(
+				fixture,
+				failures,
+				"give a derived and a base class member the same [LevelDataName]",
+				() => WriteAliasProbe("\t[LevelDataName(\"m_old\")]\n\tpublic float Value;\n}\n\npublic class SelfTestAliasDerived : SelfTestAliasBase\n{\n\t[LevelDataName(\"m_old\")]\n\tpublic float Other;\n"),
+				() => File.Delete(aliasProbe),
+				"[LevelDataName(\"m_old\")] on SelfTestAliasBase.Value is also on SelfTestAliasDerived.Other; on SelfTestAliasDerived the name is ambiguous");
+
+			Check(
+				fixture,
+				failures,
+				"alias a name a derived class member has",
+				() => WriteAliasProbe("\t[LevelDataName(\"m_value\")]\n\tpublic float Value;\n}\n\npublic class SelfTestAliasDerived : SelfTestAliasBase\n{\n\tpublic float m_value;\n"),
+				() => File.Delete(aliasProbe),
+				"[LevelDataName(\"m_value\")] on SelfTestAliasBase.Value is shadowed on SelfTestAliasDerived by SelfTestAliasDerived.m_value");
+
+			Check(
+				fixture,
+				failures,
+				"alias a property ObjectDeserializer cannot write",
+				() => WriteAliasProbe("\t[LevelDataName(\"m_value\")]\n\tpublic float Value\n\t{\n\t\tget { return 0f; }\n\t}\n"),
+				() => File.Delete(aliasProbe),
+				"SelfTestAliasBase.Value has [LevelDataName] but no set accessor");
+
+			Check(
+				fixture,
+				failures,
+				"alias a static field",
+				() => WriteAliasProbe("\t[LevelDataName(\"m_value\")]\n\tpublic static float Value;\n"),
+				() => File.Delete(aliasProbe),
+				"SelfTestAliasBase.Value has [LevelDataName] but is static");
+
+			Check(
+				fixture,
+				failures,
+				"write a [LevelDataName] that is not a string literal",
+				() => WriteAliasProbe("\tprivate const string Old = \"m_value\";\n\n\t[LevelDataName(Old)]\n\tpublic float Value;\n"),
+				() => File.Delete(aliasProbe),
+				"SelfTestAliasBase.Value has a [LevelDataName] whose name is not a string literal");
+
+			Check(
+				fixture,
+				failures,
+				"alias a name ObjectDeserializer ignores",
+				() => WriteAliasProbe("\t[LevelDataName(\"m_Name\")]\n\tpublic string Title;\n"),
+				() => File.Delete(aliasProbe),
+				"SelfTestAliasBase.Title has [LevelDataName(\"m_Name\")], a name ObjectDeserializer handles itself");
+
+			Check(
+				fixture,
+				failures,
+				"alias a level-data name the game has always dropped",
+				() => Replace(
+					levelManager,
+					"\tpublic List<int> m_constructionGridRows",
+					"\t[LevelDataName(\"m_currentContraptionIndex\")]\n\tpublic int CurrentContraption;\n\n\tpublic List<int> m_constructionGridRows"),
+				Restorer(levelManager),
+				"would set LevelManager.m_currentContraptionIndex, a level-data name the game has always ignored");
 
 			Check(
 				fixture,
