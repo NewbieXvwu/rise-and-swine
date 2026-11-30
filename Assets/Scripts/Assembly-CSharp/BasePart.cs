@@ -691,7 +691,8 @@ public class BasePart : WPFMonoBehaviour
 				gameObject.transform.parent = base.transform;
 				gameObject.transform.localPosition = Vector3.back * 0.1f;
 				gameObject.transform.localRotation = Quaternion.identity;
-				gameObject.GetComponent<ParticleSystem>().startDelay = UnityEngine.Random.Range(0f, 2f);
+				ParticleSystem.MainModule main = gameObject.GetComponent<ParticleSystem>().main;
+				main.startDelayMultiplier = UnityEngine.Random.Range(0f, 2f);
 			}
 		}
 		if (WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partType == this.m_partType && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partTier == this.m_partTier)

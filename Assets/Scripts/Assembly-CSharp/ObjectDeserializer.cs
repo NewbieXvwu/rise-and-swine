@@ -201,13 +201,15 @@ public class ObjectDeserializer
 					if (reader.GetIndentation() == depth + 1)
 					{
 						propertyData = reader.ReadProperty();
-						particleSystem.startLifetime = propertyData.FloatValue;
+						ParticleSystem.MainModule main = particleSystem.main;
+						main.startLifetimeMultiplier = propertyData.FloatValue;
 					}
 				}
 				else if (propertyData.type == "Generic" && propertyData.name == "startSpeed" && reader.GetIndentation() == depth + 1)
 				{
 					propertyData = reader.ReadProperty();
-					particleSystem.startSpeed = propertyData.FloatValue;
+					ParticleSystem.MainModule main = particleSystem.main;
+					main.startSpeedMultiplier = propertyData.FloatValue;
 				}
 			}
 			else if (module == "EmissionModule")
