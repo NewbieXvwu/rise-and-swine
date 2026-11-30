@@ -10,7 +10,7 @@ using UnityEngine;
 // Deleting or moving a script without its .meta, or moving its class into
 // another file, leaves a missing script that compiles and does nothing, so
 // every reference must resolve to a class.
-public class ScriptBindingTests
+public class ScriptBindingTests : NameGuardTest
 {
 	private const string BrokenFixture = NameGuardAssets.FixtureFolder + "BrokenScripts.prefab";
 
@@ -30,7 +30,10 @@ public class ScriptBindingTests
 		{
 			problems.AddRange(ScriptBindingTests.ScriptsWithoutClass(path));
 		}
-		NameGuardAssets.ForEachRoot(prefabs, scenes, (path, root) => problems.AddRange(ScriptBindingTests.MissingScripts(path, root)));
+		// Scenes are not opened (see NameGuardAssets): their script classes are
+		// checked above through their dependencies, and the name checker fails
+		// on a scene script GUID that resolves to no script.
+		NameGuardAssets.ForEachPrefab(prefabs, (path, root) => problems.AddRange(ScriptBindingTests.MissingScripts(path, root)));
 		foreach (string path in assets)
 		{
 			problems.AddRange(ScriptBindingTests.MissingScripts(path));
@@ -52,6 +55,21 @@ public class ScriptBindingTests
 		CollectionAssert.AreEqual(
 			new[] { BrokenFixture + ": BrokenScripts has 1 missing script(s)" },
 			ScriptBindingTests.MissingScripts(BrokenFixture, root).ToArray());
+	}
+
+	[Test]
+	public void EditorStateCheckSeesHiddenObjects()
+	{
+		HashSet<EntityId> before = new HashSet<EntityId>(NameGuardTest.NonAssetObjects().Select(item => item.GetEntityId()));
+		GameObject leak = new GameObject("NameGuardLeakProbe") { hideFlags = HideFlags.HideAndDontSave };
+		try
+		{
+			CollectionAssert.Contains(NameGuardTest.NonAssetObjects().Where(item => !before.Contains(item.GetEntityId())).ToList(), leak);
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(leak);
+		}
 	}
 
 	// Every script the asset references must be a MonoScript with a class.
