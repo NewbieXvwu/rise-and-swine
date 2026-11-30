@@ -199,11 +199,12 @@ running their Edit mode scripts, so these are read from the YAML here:
 - a curve on a script (class ID 114) must name a serialized field of that
   script, by its current name (animation bindings ignore
   `[FormerlySerializedAs]`); `m_Enabled` is Behaviour's own property;
-- for every `Animation` and `Animator` (through its controller) in a prefab or
-  scene, each event of each clip it plays must have a receiver on one of the
-  object's scripts: a method of that name, any access, inherited or not, with
-  no parameter or one an animation event can pass; a clip with events that
-  nothing plays fails, because its receivers cannot be checked;
+- for every `Animation`, `Animator` (through its controller) and
+  `AnimationPlayback` in a prefab or scene, each event of each clip it plays
+  must have a receiver on one of the object's scripts: a method of that name,
+  any access, inherited or not, with no parameter or one an animation event
+  can pass; a clip with events that nothing plays fails, because its receivers
+  cannot be checked;
 - every `m_Script` GUID in a prefab, scene or asset must be a script under
   `Assets` or a package script listed in `package-scripts.txt`; anything else
   is a missing script.
@@ -280,9 +281,10 @@ the expected problem:
 21. inserts a `BasePart.PartType` member, renames a `LootCrateType` member a
     save key family uses, changes the `part_unlocked_` key prefix, and changes
     the key `LootCrateSlot.GetSlotIdentifier` builds;
-22. renames an animation event receiver a scene plays, renames a script field
-    an animation curve animates, and points a scene component at a script GUID
-    that does not exist.
+22. renames an animation event receiver a scene plays, renames a receiver on
+    an `AnimationPlayback` owner, renames a script field an animation curve
+    animates, and points a scene component at a script GUID that does not
+    exist.
 
 CI runs it on every pull request.
 

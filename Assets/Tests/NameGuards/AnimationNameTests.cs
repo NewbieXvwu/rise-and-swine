@@ -1,8 +1,9 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
+using RiseAndSwine.Modding;
 using UnityEditor;
 using UnityEngine;
 
@@ -48,10 +49,15 @@ public class AnimationNameTests : NameGuardTest
 		Assert.IsNotEmpty(clipPaths, "No clip has an animation event; the test would check nothing.");
 		List<string> problems = new List<string>();
 		HashSet<string> played = new HashSet<string>();
+		int playbacks = 0;
 		NameGuardAssets.ForEachPrefabUsing(clipPaths, (assetPath, root) =>
 		{
 			foreach (GameObject animated in AnimationNameTests.AnimatedObjects(root))
 			{
+				if (animated.GetComponent<AnimationPlayback>() != null)
+				{
+					playbacks++;
+				}
 				foreach (AnimationClip clip in AnimationNameTests.ClipsPlayedBy(animated))
 				{
 					played.Add(AssetDatabase.GetAssetPath(clip));
@@ -60,6 +66,7 @@ public class AnimationNameTests : NameGuardTest
 				}
 			}
 		});
+		Assert.That(playbacks, Is.GreaterThan(0), "No AnimationPlayback owner was checked; the converted owners are not being covered.");
 		// Every event is checked on every prefab object that plays its clip; a
 		// clip with events that no prefab plays must be played in a scene, where
 		// the name checker checks it.
@@ -82,10 +89,15 @@ public class AnimationNameTests : NameGuardTest
 		Dictionary<string, string> unresolved = new Dictionary<string, string>();
 		HashSet<string> resolved = new HashSet<string>();
 		int checkedBindings = 0;
+		int playbacks = 0;
 		NameGuardAssets.ForEachPrefabUsing(NameGuardAssets.Paths(".anim"), (assetPath, root) =>
 		{
 			foreach (GameObject animated in AnimationNameTests.AnimatedObjects(root))
 			{
+				if (animated.GetComponent<AnimationPlayback>() != null)
+				{
+					playbacks++;
+				}
 				foreach (AnimationClip clip in AnimationNameTests.ClipsPlayedBy(animated))
 				{
 					List<EditorCurveBinding> missing = AnimationNameTests.UnresolvedBindings(animated, clip).ToList();
@@ -111,6 +123,7 @@ public class AnimationNameTests : NameGuardTest
 			.OrderBy(problem => problem, StringComparer.Ordinal)
 			.ToList();
 		Assert.That(checkedBindings, Is.GreaterThan(0), "No curve was checked.");
+		Assert.That(playbacks, Is.GreaterThan(0), "No AnimationPlayback owner was checked; the converted owners are not being covered.");
 		Assert.IsEmpty(problems, string.Join("\n", problems));
 	}
 
@@ -138,6 +151,92 @@ public class AnimationNameTests : NameGuardTest
 		{
 			UnityEngine.Object.DestroyImmediate(animated);
 			UnityEngine.Object.DestroyImmediate(clip);
+		}
+	}
+
+	[Test]
+	public void AnimationPlaybackEventCheckFindsRenamedReceiver()
+	{
+		GameObject animated = new GameObject("AnimationPlaybackProbe");
+		AnimationClip clip = new AnimationClip();
+		try
+		{
+			animated.AddComponent<AnimationProbe>();
+			AnimationPlayback playback = animated.AddComponent<AnimationPlayback>();
+			playback.enabled = false;
+			AnimationUtility.SetAnimationEvents(clip, new[]
+			{
+				new AnimationEvent { functionName = "Receive" },
+				new AnimationEvent { functionName = "Renamed" },
+				new AnimationEvent { functionName = "TakesTwo" },
+			});
+			playback.AddClip(clip, "Probe");
+			CollectionAssert.Contains(AnimationNameTests.ClipsPlayedBy(animated).ToList(), clip, "the playback clip list must be checked");
+			List<string> problems = AnimationNameTests.EventProblems(animated, clip).ToList();
+			Assert.That(problems.Count, Is.EqualTo(2), string.Join("\n", problems));
+			StringAssert.Contains("\"Renamed\"", problems[0]);
+			StringAssert.Contains("\"TakesTwo\"", problems[1]);
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(animated);
+			UnityEngine.Object.DestroyImmediate(clip);
+		}
+	}
+
+	[Test]
+	public void AnimationPlaybackEventCheckRejectsParameterItCannotPass()
+	{
+		GameObject animated = new GameObject("AnimationPlaybackProbe");
+		AnimationClip clip = new AnimationClip();
+		try
+		{
+			animated.AddComponent<AnimationProbe>();
+			AnimationPlayback playback = animated.AddComponent<AnimationPlayback>();
+			playback.enabled = false;
+			AnimationUtility.SetAnimationEvents(clip, new[] { new AnimationEvent { functionName = "ReceiveFloat" } });
+			playback.AddClip(clip, "Probe");
+			List<string> problems = AnimationNameTests.EventProblems(animated, clip).ToList();
+			Assert.That(problems.Count, Is.EqualTo(1), string.Join("\n", problems));
+			StringAssert.Contains("ReceiveFloat", problems[0]);
+			StringAssert.Contains("no method of that name takes", problems[0]);
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(animated);
+			UnityEngine.Object.DestroyImmediate(clip);
+		}
+	}
+
+	[Test]
+	public void AnimationPlaybackCurveCheckFindsRenamedFields()
+	{
+		GameObject animated = new GameObject("AnimationPlaybackProbe");
+		AnimationClip clip = new AnimationClip();
+		Material material = new Material(Shader.Find("Sprites/Default"));
+		try
+		{
+			animated.AddComponent<AnimationProbe>();
+			AnimationPlayback playback = animated.AddComponent<AnimationPlayback>();
+			playback.enabled = false;
+			playback.AddClip(clip, "Probe");
+			animated.AddComponent<MeshRenderer>().sharedMaterial = material;
+			new GameObject("Child").transform.SetParent(animated.transform, false);
+			AnimationCurve curve = AnimationCurve.Linear(0f, 0f, 1f, 1f);
+			AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve("", typeof(AnimationProbe), "value"), curve);
+			AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve("", typeof(AnimationProbe), "renamedValue"), curve);
+			AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve("", typeof(Material), "_Color.a"), curve);
+			List<string> unresolved = AnimationNameTests.UnresolvedBindings(animated, clip)
+				.Select(binding => binding.path + "/" + binding.propertyName)
+				.OrderBy(name => name, StringComparer.Ordinal)
+				.ToList();
+			CollectionAssert.AreEqual(new[] { "/renamedValue" }, unresolved);
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(animated);
+			UnityEngine.Object.DestroyImmediate(clip);
+			UnityEngine.Object.DestroyImmediate(material);
 		}
 	}
 
@@ -179,6 +278,7 @@ public class AnimationNameTests : NameGuardTest
 	{
 		return root.GetComponentsInChildren<Animation>(true).Select(animation => animation.gameObject)
 			.Concat(root.GetComponentsInChildren<Animator>(true).Select(animator => animator.gameObject))
+			.Concat(root.GetComponentsInChildren<AnimationPlayback>(true).Select(playback => playback.gameObject))
 			.Distinct();
 	}
 
@@ -189,6 +289,27 @@ public class AnimationNameTests : NameGuardTest
 		if (animator != null && animator.runtimeAnimatorController != null)
 		{
 			clips.UnionWith(animator.runtimeAnimatorController.animationClips.Where(clip => clip != null));
+		}
+		foreach (AnimationPlayback playback in animated.GetComponents<AnimationPlayback>())
+		{
+			// The clip list is serialized data; read it through Unity's own
+			// serialization instead of instantiating or playing the prefab.
+			var serialized = new SerializedObject(playback);
+			if (serialized.FindProperty("m_Clip")?.objectReferenceValue is AnimationClip defaultClip)
+			{
+				clips.Add(defaultClip);
+			}
+			SerializedProperty array = serialized.FindProperty("m_Clips");
+			if (array != null)
+			{
+				for (int i = 0; i < array.arraySize; i++)
+				{
+					if (array.GetArrayElementAtIndex(i).objectReferenceValue is AnimationClip clip)
+					{
+						clips.Add(clip);
+					}
+				}
+			}
 		}
 		return clips.OrderBy(clip => clip.name, StringComparer.Ordinal);
 	}
@@ -209,7 +330,7 @@ public class AnimationNameTests : NameGuardTest
 			{
 				yield return clip.name + " sends event \"" + animationEvent.functionName + "\" at " + animationEvent.time + "s, which no script on the object has";
 			}
-			else if (!named.Any(AnimationNameTests.CanReceiveEvent))
+			else if (!named.Any(method => AnimationNameTests.CanReceiveEvent(method, animated.GetComponent<AnimationPlayback>() != null)))
 			{
 				yield return clip.name + " sends event \"" + animationEvent.functionName + "\", but no method of that name takes no parameter or one an animation event can pass";
 			}
@@ -227,7 +348,7 @@ public class AnimationNameTests : NameGuardTest
 		}
 	}
 
-	private static bool CanReceiveEvent(MethodInfo method)
+	private static bool CanReceiveEvent(MethodInfo method, bool playback)
 	{
 		ParameterInfo[] parameters = method.GetParameters();
 		if (parameters.Length == 0)
@@ -239,6 +360,10 @@ public class AnimationNameTests : NameGuardTest
 			return false;
 		}
 		Type type = parameters[0].ParameterType;
+		if (playback)
+		{
+			return type == typeof(AnimationEvent) || type == typeof(PlaybackEvent);
+		}
 		return AnimationNameTests.EventParameterTypes.Contains(type) || type.IsEnum || typeof(UnityEngine.Object).IsAssignableFrom(type);
 	}
 

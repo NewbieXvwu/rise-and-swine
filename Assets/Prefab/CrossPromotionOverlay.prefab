@@ -1014,7 +1014,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4908251145421372}
   - component: {fileID: 114908218565057888}
-  - component: {fileID: 111387566753968975}
+  - component: {fileID: 2393834931252896528}
   m_Layer: 10
   m_Name: CrossPromotionOverlay
   m_TagString: Untagged
@@ -1053,24 +1053,31 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d24177edacf30d9b4389823eeae5f993, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!111 &111387566753968975
-Animation:
+--- !u!114 &2393834931252896528
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1526111235040955}
   m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: da0a913cef49ea8b4fb0ca9be522fb46, type: 2}
-  m_Animations:
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: da0a913cef49ea8b4fb0ca9be522fb46, type: 2}
+  m_Clips:
   - {fileID: 7400000, guid: da0a913cef49ea8b4fb0ca9be522fb46, type: 2}
   - {fileID: 7400000, guid: 120ab36736e2b89a4fb54d314ac81092, type: 2}
-  m_WrapMode: 0
+  m_ClipNames:
+  - CrossPromotionOverlayFadeIn
+  - CrossPromotionOverlayFadeOut
+  m_ClipWrapModes: 0000000000000000i
   m_PlayAutomatically: 1
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
   m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!1 &1560078862346675
 GameObject:
   m_ObjectHideFlags: 0

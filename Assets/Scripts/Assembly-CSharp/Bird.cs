@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 public class Bird : WPFMonoBehaviour
@@ -285,18 +286,18 @@ public class Bird : WPFMonoBehaviour
 		this.m_timer += Time.deltaTime;
 		Vector3 vector = new Vector3(-29.46859f, -0.6941621f, 0f);
 		Vector3 vector2 = new Vector3(-30.86662f, 2.937689f, 0f);
-		AnimationState animationState = base.GetComponent<Animation>()["JumpToSlingshot"];
-		animationState.enabled = true;
-		animationState.time = this.m_timer;
-		animationState.weight = 1f;
-		base.GetComponent<Animation>().Sample();
-		animationState.enabled = false;
+		PlaybackState animationState = base.GetComponent<AnimationPlayback>()["JumpToSlingshot"];
+		animationState.Enabled = true;
+		animationState.Time = this.m_timer;
+		animationState.Weight = 1f;
+		base.GetComponent<AnimationPlayback>().Sample();
+		animationState.Enabled = false;
 		float num = (base.transform.position.x - vector.x) / (vector2.x - vector.x);
 		float num2 = (base.transform.position.y - vector.y) / (vector2.y - vector.y);
 		float x = this.m_startPosition.x + num * this.m_slingshotRestPosition.x - num * this.m_startPosition.x;
 		float y = this.m_startPosition.y + num2 * this.m_slingshotRestPosition.y - num2 * this.m_startPosition.y;
 		base.transform.position = new Vector3(x, y, -0.2f);
-		if (this.m_timer >= animationState.length)
+		if (this.m_timer >= animationState.Length)
 		{
 			this.SetState(Bird.State.Aim);
 		}

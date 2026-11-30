@@ -1,0 +1,9 @@
+{
+    "name": "RiseAndSwine.AnimationTests",
+    "references": [
+        "RiseAndSwine.Modding"
+    ],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ]
+}

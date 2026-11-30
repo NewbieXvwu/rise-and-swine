@@ -4,7 +4,8 @@
     "references": [
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
-        "RiseAndSwine.Tests.NameGuards.Probes"
+        "RiseAndSwine.Tests.NameGuards.Probes",
+        "RiseAndSwine.Modding"
     ],
     "includePlatforms": [
         "Editor"
