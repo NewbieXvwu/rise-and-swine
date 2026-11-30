@@ -43,7 +43,10 @@ public class LootCrate : Collectable
 		{
 			UnityEngine.Object.Instantiate<ParticleSystem>(this.collectedEffect, base.transform.position, this.collectedEffect.transform.rotation);
 		}
-		WorkshopMenu.FirstLootCrateCollected = true;
+		if (!WorkshopMenu.FirstLootCrateCollected)
+		{
+			WorkshopMenu.FirstLootCrateCollected = true;
+		}
 		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected, base.transform.position);
 		this.collected = true;
 		CoroutineRunner.Instance.StartCoroutine(this.BulletTime(true));
