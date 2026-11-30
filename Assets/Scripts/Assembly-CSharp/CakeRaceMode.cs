@@ -690,8 +690,16 @@ public class CakeRaceMode : GameMode
 
     public static string GetCurrentSeasonID()
     {
-        int @int = GameProgress.GetInt("cake_race_current_week", 0, GameProgress.Location.Local, null);
-        return string.Format("{0:0000}_{1:0000}", @int, Singleton<TimeManager>.Instance.ServerTime.Year);
+        int week = CakeRaceMenu.CurrentCakeRaceWeek();
+        int year = Singleton<TimeManager>.Instance.ServerTime.Year;
+        // A saved online week keeps the calendar year as before. Only the
+        // ISO week derived offline gets its matching ISO week-year, so a
+        // 2025 week can still start in December 2024.
+        if (OfflineCakeRace.CurrentWeekYear > 0 && week == OfflineCakeRace.CurrentWeek)
+        {
+            year = OfflineCakeRace.CurrentWeekYear;
+        }
+        return string.Format("{0:0000}_{1:0000}", week, year);
     }
 
     private IEnumerator EndingSequence(bool waitToExplode)

@@ -71,6 +71,13 @@ public class CakeRaceMeter : MonoBehaviour
 		{
 			name = "anonpig";
 		}
+		if (refreshTranslation)
+		{
+			// The local player's labels have TextMeshLocale in the prefab, the
+			// opponent's do not. Add it so the key resolves and the locale font
+			// is used for CJK names.
+			TextMeshHelper.EnsureTextMeshLocale(this.nameLabel);
+		}
 		TextMeshHelper.UpdateTextMeshes(this.nameLabel, name, refreshTranslation);
 		TextMeshHelper.UpdateTextMeshes(this.levelLabel, Mathf.Clamp(level, 0, 999).ToString(), refreshTranslation);
 	}

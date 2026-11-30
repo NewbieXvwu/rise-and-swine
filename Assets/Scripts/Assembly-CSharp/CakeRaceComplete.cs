@@ -141,7 +141,7 @@ public class CakeRaceComplete : WPFMonoBehaviour
 		this.judgeAnimation.state.AddAnimation(0, (!winner) ? this.judgeAnimationOpponentWinsIdle : this.judgeAnimationPlayerWinsIdle, true, 0f);
 		yield return new WaitForSeconds(2f);
 		this.SetScoreLabels(this.cakeRaceMode.CurrentScore, this.cakeRaceMode.OpponentScore);
-		this.SetNameLabels("CAKE_RACE_YOU", CakeRaceMode.OpponentReplay.GetPlayerName(), true);
+		this.SetNameLabels("CAKE_RACE_YOU", CakeRaceMode.OpponentReplay.GetPlayerName(), true, CakeRaceMode.OpponentReplay.IsLocallyGenerated);
 		WPFMonoBehaviour.levelManager.StopAmbient();
 		Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.starLoops[(!winner) ? 0 : 1], base.transform);
 		this.bannerAnimation.state.SetAnimation(0, (!winner) ? this.bannerAnimationOpponentWins : this.bannerAnimationPlayerWins, false);
@@ -229,15 +229,25 @@ public class CakeRaceComplete : WPFMonoBehaviour
 		}
 	}
 
-	private void SetNameLabels(string left, string right, bool refreshLocalization)
+	private void SetNameLabels(string left, string right, bool refreshLocalization, bool localizeRight = false)
 	{
+		if (refreshLocalization)
+		{
+			TextMeshHelper.EnsureTextMeshLocale(this.leftName);
+		}
+		if (localizeRight)
+		{
+			// The results screen's right label has no TextMeshLocale, so an
+			// offline opponent key would be shown verbatim without this.
+			TextMeshHelper.EnsureTextMeshLocale(this.rightName);
+		}
 		if (this.leftName != null)
 		{
 			TextMeshHelper.UpdateTextMeshes(this.leftName, left, refreshLocalization);
 		}
 		if (this.rightName != null)
 		{
-			TextMeshHelper.UpdateTextMeshes(this.rightName, right, false);
+			TextMeshHelper.UpdateTextMeshes(this.rightName, right, localizeRight);
 		}
 	}
 

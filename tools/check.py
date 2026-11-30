@@ -8,6 +8,7 @@ It exits non-zero and prints one line per problem. Further checks (name
 references in level data, prefabs and scenes) are added to CHECKS below.
 """
 import argparse
+import json
 import os
 import re
 import shutil
@@ -185,7 +186,59 @@ def check_namecheck():
     return problems or ["tools/namecheck: the name checker failed"]
 
 
-CHECKS = [check_meta_files, check_duplicate_guids]
+def check_offline_cake_race(files):
+    """Every weekly cake race track has a valid entry in the offline baseline.
+
+    OfflineCakeRace.LoadBaselines looks these keys up by the level's
+    uniqueIdentifier, so a missing or malformed entry silently weakens the
+    offline opponent. Keep the data checked like the other name-is-data lists.
+    """
+    baseline_path = "Assets/Resources/cakerace/offline_baseline.json"
+    config_path = "Assets/Resources/rawAppConfig.bytes"
+    if baseline_path not in files:
+        return []
+    problems = []
+    try:
+        with open(os.path.join(ROOT, baseline_path), encoding="utf-8") as handle:
+            baseline = json.load(handle)
+        with open(os.path.join(ROOT, config_path), encoding="utf-8") as handle:
+            config = json.load(handle)
+        levels = baseline["levels"]
+        seasons = config["gameconfiguration"]["weekly_cake_race_tracks"]
+        if not isinstance(levels, dict):
+            raise TypeError("levels is not a table")
+        if not isinstance(seasons, dict):
+            raise TypeError("weekly_cake_race_tracks is not a table")
+    except (KeyError, TypeError, ValueError) as error:
+        return [f"{baseline_path}: cannot read offline baseline: {error}"]
+
+    tracks = set()
+    for value in seasons.values():
+        tracks.update(value.split(","))
+    for unique in sorted(tracks):
+        entry = levels.get(unique)
+        if not isinstance(entry, dict):
+            problems.append(f"{baseline_path}: missing level {unique}")
+            continue
+        time_limit = entry.get("timeLimit")
+        if not isinstance(time_limit, int) or time_limit <= 0:
+            problems.append(f"{baseline_path}: {unique} has an invalid timeLimit")
+        cakes = entry.get("cakes")
+        if not isinstance(cakes, dict) or not cakes:
+            problems.append(f"{baseline_path}: {unique} has no cakes")
+        else:
+            for key, value in cakes.items():
+                if not str(key).isdigit() or not 0 <= int(key) < 5:
+                    problems.append(f"{baseline_path}: {unique} has invalid cake index {key}")
+                if not isinstance(value, (int, float)) or not 0 <= value <= 1:
+                    problems.append(f"{baseline_path}: {unique} has invalid cake fraction {key}")
+        finish = entry.get("finish")
+        if not isinstance(finish, (int, float)) or not 0 <= finish <= 1:
+            problems.append(f"{baseline_path}: {unique} has an invalid finish fraction")
+    return problems
+
+
+CHECKS = [check_meta_files, check_duplicate_guids, check_offline_cake_race]
 
 
 def default_base():
