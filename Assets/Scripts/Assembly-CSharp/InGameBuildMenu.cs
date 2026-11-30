@@ -145,28 +145,8 @@ public class InGameBuildMenu : WPFMonoBehaviour
 		powerupButton.SetText(text);
 	}
 
-	private Transform FindRecursively(Transform root, string name)
-	{
-		Transform transform = root.Find(name);
-		if (transform)
-		{
-			return transform;
-		}
-		int childCount = root.childCount;
-		for (int i = 0; i < childCount; i++)
-		{
-			transform = this.FindRecursively(root.GetChild(i), name);
-			if (transform)
-			{
-				return transform;
-			}
-		}
-		return null;
-	}
-
 	private void OnEnable()
 	{
-		this.cakeRaceMode = (WPFMonoBehaviour.levelManager.CurrentGameMode as CakeRaceMode);
 		if (WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.HasPart(BasePart.PartType.Egg, BasePart.PartTier.Legendary))
 		{
 			WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.ApplySuperGlue(Glue.Type.Alien);
@@ -222,10 +202,6 @@ public class InGameBuildMenu : WPFMonoBehaviour
 		if (component != null)
 		{
 			component.buildMenu = this;
-		}
-		if (this.editorButtons)
-		{
-			this.editorButtons.SetActive(false);
 		}
 	}
 
@@ -286,18 +262,6 @@ public class InGameBuildMenu : WPFMonoBehaviour
 		this.nightVisionButton.SetUsedState(eventData.usedState);
 	}
 
-	private void SetTrackIndex()
-	{
-	}
-
-	public void NextTrack()
-	{
-	}
-
-	public void PreviousTrack()
-	{
-	}
-
 	[SerializeField]
 	private PartSelector partSelector;
 
@@ -333,14 +297,6 @@ public class InGameBuildMenu : WPFMonoBehaviour
 
 	[SerializeField]
 	private GameObject playButton;
-
-	[SerializeField]
-	private GameObject editorButtons;
-
-	[SerializeField]
-	private TextMesh[] trackLabel;
-
-	private CakeRaceMode cakeRaceMode;
 
 	public struct AutoBuildEvent : EventManager.Event
 	{
