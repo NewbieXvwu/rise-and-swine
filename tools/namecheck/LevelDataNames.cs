@@ -150,6 +150,16 @@ internal static class LevelDataNames
 			}
 		}
 
+		// A base class property with a private set accessor is read-only when
+		// reflected from a derived type, so ObjectDeserializer skips it there.
+		foreach (var property in model.VisibleProperties(type))
+		{
+			if (property.LevelDataNames.Count > 0 && property.HasSetter && !CodeModel.HasSetterOn(property, type))
+			{
+				add($"{property.FilePath}: [LevelDataName] on {property.DeclaringType?.FullName}.{property.Name} cannot be set on {type.FullName}: its set accessor is private to {property.DeclaringType?.FullName} (line {property.Line})");
+			}
+		}
+
 		// A property that overrides or redeclares a base class property hides
 		// it from GetProperties, and with it the base declaration's aliases
 		// (Inherited = false; PropertyInfo attributes are per declaration).

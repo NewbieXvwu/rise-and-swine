@@ -45,8 +45,13 @@ internal sealed class ModelProperty
 	public bool IsStatic { get; init; }
 	public bool IsIndexer { get; init; }
 	public bool IsOverride { get; init; }
+	public bool HasGetter { get; init; }
 	/// <summary>Has a set or init accessor, which PropertyInfo.SetValue can call.</summary>
 	public bool HasSetter { get; init; }
+	/// <summary>The set/init accessor's access (its own modifier, else the property's), or null.</summary>
+	public string? SetterAccess { get; init; }
+	/// <summary>The declared type, for binding; null for types the model builds by hand.</summary>
+	public TypeSyntax? TypeSyntax { get; init; }
 	/// <summary>Old level-data names from [LevelDataName("...")], in order.</summary>
 	public List<string> LevelDataNames { get; } = new();
 	public string FilePath { get; init; } = "";
@@ -292,7 +297,10 @@ internal sealed class CodeModel
 						IsStatic = property.Modifiers.Any(SyntaxKind.StaticKeyword),
 						IsIndexer = false,
 						IsOverride = property.Modifiers.Any(SyntaxKind.OverrideKeyword),
+						HasGetter = HasGetter(property.AccessorList, property.ExpressionBody),
 						HasSetter = HasSetter(property.AccessorList),
+						SetterAccess = SetterAccess(property.AccessorList, property.Modifiers),
+						TypeSyntax = property.Type,
 						FilePath = Relative(root, file),
 						Line = LineOf(property),
 						DeclaringType = type,
@@ -309,7 +317,10 @@ internal sealed class CodeModel
 						IsStatic = indexer.Modifiers.Any(SyntaxKind.StaticKeyword),
 						IsIndexer = true,
 						IsOverride = indexer.Modifiers.Any(SyntaxKind.OverrideKeyword),
+						HasGetter = HasGetter(indexer.AccessorList, indexer.ExpressionBody),
 						HasSetter = HasSetter(indexer.AccessorList),
+						SetterAccess = SetterAccess(indexer.AccessorList, indexer.Modifiers),
+						TypeSyntax = indexer.Type,
 						FilePath = Relative(root, file),
 						Line = LineOf(indexer),
 						DeclaringType = type,
@@ -816,9 +827,13 @@ internal sealed class CodeModel
 	/// The instance properties GetProperties(Instance|Public|NonPublic)
 	/// returns, with the same visibility as fields. Reflection hides a base
 	/// class property that a derived class overrides, or redeclares with the
-	/// same name and type: only the most derived declaration is returned, with
+	/// same signature: only the most derived declaration is returned, with
 	/// only its own attributes and accessors. An override that declares only
-	/// get has no setter there, even when the base declares one.
+	/// get has no setter there, even when the base declares one. Unity's Mono
+	/// (mono/metadata/icall.c, property_equal) compares the accessors' method
+	/// signatures, so the types are compared as the compiler binds them
+	/// (float and System.Single are one type), and a redeclaration that shares
+	/// no accessor kind with the base property hides it by name alone.
 	/// </summary>
 	public IEnumerable<ModelProperty> VisibleProperties(ModelType type)
 	{
@@ -831,8 +846,7 @@ internal sealed class CodeModel
 				{
 					continue;
 				}
-				if (seen.Any(derived => derived.Name == property.Name &&
-										(derived.IsOverride || NormalizeTypeName(derived.TypeName) == NormalizeTypeName(property.TypeName))))
+				if (seen.Any(derived => derived.Name == property.Name && (derived.IsOverride || SameSignature(derived, property))))
 				{
 					continue;
 				}
@@ -853,7 +867,74 @@ internal sealed class CodeModel
 	/// <summary>The writable property found by an old name, after the fields.</summary>
 	public ModelProperty? FindLegacyProperty(ModelType type, string name) =>
 		VisibleProperties(type).FirstOrDefault(property =>
-			property.HasSetter && property.LevelDataNames.Contains(name, StringComparer.Ordinal));
+			HasSetterOn(property, type) && property.LevelDataNames.Contains(name, StringComparer.Ordinal));
+
+	/// <summary>
+	/// Whether PropertyInfo.CanWrite is true for the property reflected from
+	/// a type. A private set accessor of a base class property is not
+	/// returned there (GetSetMethod(true) is null), so SetValue fails and
+	/// ObjectDeserializer skips the property.
+	/// </summary>
+	public static bool HasSetterOn(ModelProperty property, ModelType reflected) =>
+		property.HasSetter && (ReferenceEquals(property.DeclaringType, reflected) || property.SetterAccess != "private");
+
+	private bool SameSignature(ModelProperty derived, ModelProperty baseProperty)
+	{
+		var sharesAccessor = (derived.HasGetter && baseProperty.HasGetter) || (derived.HasSetter && baseProperty.HasSetter);
+		return !sharesAccessor || SameType(derived, baseProperty);
+	}
+
+	private static readonly SymbolDisplayFormat NameOnlyFormat = new(
+		typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameOnly,
+		genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
+		miscellaneousOptions: SymbolDisplayMiscellaneousOptions.UseSpecialTypes);
+
+	/// <summary>
+	/// Two declared types compared by the symbols they bind to. Unity's types
+	/// do not bind without its assemblies; when either side is unresolved the
+	/// names are compared without their namespaces.
+	/// </summary>
+	private bool SameType(ModelProperty a, ModelProperty b)
+	{
+		var left = BindType(a.TypeSyntax);
+		var right = BindType(b.TypeSyntax);
+		if (left == null || right == null)
+		{
+			return NormalizeTypeName(a.TypeName) == NormalizeTypeName(b.TypeName);
+		}
+		if (ContainsError(left) || ContainsError(right))
+		{
+			return left.ToDisplayString(NameOnlyFormat) == right.ToDisplayString(NameOnlyFormat);
+		}
+		return SymbolEqualityComparer.Default.Equals(left, right);
+	}
+
+	private static bool ContainsError(ITypeSymbol type) => type switch
+	{
+		IErrorTypeSymbol => true,
+		IArrayTypeSymbol array => ContainsError(array.ElementType),
+		INamedTypeSymbol named => named.TypeArguments.Any(ContainsError),
+		_ => false,
+	};
+
+	private ITypeSymbol? BindType(TypeSyntax? syntax)
+	{
+		if (syntax == null || _compilation == null)
+		{
+			return null;
+		}
+		return SemanticModelFor(syntax.SyntaxTree).GetTypeInfo(syntax).Type;
+	}
+
+	private SemanticModel SemanticModelFor(SyntaxTree tree)
+	{
+		if (!_semanticModels.TryGetValue(tree, out var semantic))
+		{
+			semantic = _compilation!.GetSemanticModel(tree);
+			_semanticModels[tree] = semantic;
+		}
+		return semantic;
+	}
 
 	public ModelProperty? FindProperty(ModelType type, string name)
 	{
@@ -1072,6 +1153,22 @@ internal sealed class CodeModel
 			a.IsKind(SyntaxKind.SetAccessorDeclaration) || a.IsKind(SyntaxKind.InitAccessorDeclaration));
 	}
 
+	private static bool HasGetter(AccessorListSyntax? accessors, ArrowExpressionClauseSyntax? expressionBody)
+	{
+		return accessors == null ? expressionBody != null : accessors.Accessors.Any(a => a.IsKind(SyntaxKind.GetAccessorDeclaration));
+	}
+
+	private static string? SetterAccess(AccessorListSyntax? accessors, SyntaxTokenList propertyModifiers)
+	{
+		var setter = accessors?.Accessors.FirstOrDefault(a =>
+			a.IsKind(SyntaxKind.SetAccessorDeclaration) || a.IsKind(SyntaxKind.InitAccessorDeclaration));
+		if (setter == null)
+		{
+			return null;
+		}
+		return AccessOf(setter.Modifiers.Count > 0 ? setter.Modifiers : propertyModifiers);
+	}
+
 	private static int LineOf(SyntaxNode node) => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 
 	/// <summary>
@@ -1133,11 +1230,7 @@ internal sealed class CodeModel
 		{
 			return false;
 		}
-		if (!_semanticModels.TryGetValue(attribute.SyntaxTree, out var semantic))
-		{
-			semantic = _compilation.GetSemanticModel(attribute.SyntaxTree);
-			_semanticModels[attribute.SyntaxTree] = semantic;
-		}
+		var semantic = SemanticModelFor(attribute.SyntaxTree);
 		// A wrong argument leaves the constructor as a candidate; the caller
 		// reports the argument.
 		var info = semantic.GetSymbolInfo(attribute);

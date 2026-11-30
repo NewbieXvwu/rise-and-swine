@@ -58,10 +58,18 @@ class and struct, the members `GetFields`/`GetProperties` return there are
 checked together: its own and those of its base classes that are not
 `private` (`private protected` ones are returned), no `const`, and for
 properties only the most derived declaration: an override, or a redeclaration
-with the same type, hides the base property together with its attributes. An
-alias another member's current name shadows is dead, because the current name
-is found first; an alias two members share is ambiguous; an alias on a base
-property that an override hides without repeating it is lost on that type.
+with the same type, hides the base property together with its attributes.
+Types are compared by the symbol Roslyn binds them to (`System.Single` and a
+`using` alias of it are `float`); Unity's types do not bind without its
+assemblies and are compared by name without their namespace. As in Mono's
+`property_equal`, a redeclaration that shares no accessor kind with the base
+property hides it by name alone. A base property's `private set` is not
+returned on a derived type, so the property is read-only there. An alias
+another member's current name shadows is dead, because the current name is
+found first; an alias two members share is ambiguous; an alias on a base
+property that an override or redeclaration hides without repeating it is lost
+on that type; an alias on a base property whose set accessor is private cannot
+be set on a derived type.
 `known-unresolved.txt` is matched by the component's short name, as
 `ObjectDeserializer` matches it, so moving a class into a namespace keeps the
 rule. Members Unity

@@ -244,6 +244,56 @@ internal static class SelfTest
 					"\t[LevelDataName(\"m_targetTime\")]\n\tpublic override float TargetTime { get; set; }\n"),
 				Restorer(timeChallenge, challenge));
 
+			// Reflection compares the redeclared property's signature by type,
+			// not by spelling: System.Single and a using alias are float.
+			const string challengeTargetTime = "\t[LevelDataName(\"m_targetTime\")]\n\tpublic float TargetTime { get; set; }\n\n";
+			Check(
+				fixture,
+				failures,
+				"redeclare a property as System.Single without its alias",
+				() => MoveTargetTimeToChallenge(challengeTargetTime, "\tpublic new System.Single TargetTime { get; set; }\n"),
+				Restorer(timeChallenge, challenge),
+				"TimeChallenge.m_targetTime resolves to nothing in ObjectDeserializer",
+				"[LevelDataName(\"m_targetTime\")] on Challenge.TargetTime is lost on TimeChallenge");
+
+			Check(
+				fixture,
+				failures,
+				"redeclare a property through a using alias of its type without its alias",
+				() =>
+				{
+					MoveTargetTimeToChallenge(challengeTargetTime, "\tpublic new Seconds TargetTime { get; set; }\n");
+					File.WriteAllText(timeChallenge, "using Seconds = System.Single;\n" + File.ReadAllText(timeChallenge));
+				},
+				Restorer(timeChallenge, challenge),
+				"TimeChallenge.m_targetTime resolves to nothing in ObjectDeserializer",
+				"[LevelDataName(\"m_targetTime\")] on Challenge.TargetTime is lost on TimeChallenge");
+
+			CheckClean(
+				fixture,
+				failures,
+				"repeat a property's alias on a System.Single redeclaration",
+				() => MoveTargetTimeToChallenge(challengeTargetTime, "\t[LevelDataName(\"m_targetTime\")]\n\tpublic new System.Single TargetTime { get; set; }\n"),
+				Restorer(timeChallenge, challenge));
+
+			// A base class's private set accessor is not returned when the
+			// property is reflected from a derived class.
+			Check(
+				fixture,
+				failures,
+				"alias a base class property whose set accessor is private",
+				() => MoveTargetTimeToChallenge("\t[LevelDataName(\"m_targetTime\")]\n\tpublic float TargetTime { get; private set; }\n\n", ""),
+				Restorer(timeChallenge, challenge),
+				"TimeChallenge.m_targetTime resolves to nothing in ObjectDeserializer",
+				"[LevelDataName] on Challenge.TargetTime cannot be set on TimeChallenge: its set accessor is private to Challenge");
+
+			CheckClean(
+				fixture,
+				failures,
+				"alias a base class property whose set accessor is protected",
+				() => MoveTargetTimeToChallenge("\t[LevelDataName(\"m_targetTime\")]\n\tpublic float TargetTime { get; protected set; }\n\n", ""),
+				Restorer(timeChallenge, challenge));
+
 			CheckClean(
 				fixture,
 				failures,
