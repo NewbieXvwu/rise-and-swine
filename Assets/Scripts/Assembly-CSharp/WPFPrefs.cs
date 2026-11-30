@@ -56,8 +56,8 @@ public class WPFPrefs : UnityEngine.Object
 
 	public static string ContraptionFileName(string levelName)
 	{
-		byte[] value = CryptoUtility.ComputeHash(Encoding.UTF8.GetBytes(levelName));
-		return BitConverter.ToString(value).Substring(0, 30).Replace("-", string.Empty) + ".contraption";
+		byte[] hashBytes = CryptoUtility.ComputeHash(Encoding.UTF8.GetBytes(levelName));
+		return BitConverter.ToString(hashBytes).Substring(0, 30).Replace("-", string.Empty) + ".contraption";
 	}
 
 	public static void SaveContraptionDataset(string levelName, ContraptionDataset cds)
@@ -68,55 +68,55 @@ public class WPFPrefs : UnityEngine.Object
 		xmlSerializer.Serialize(textWriter, cds, WPFPrefs.SaveNamespaces());
 		byte[] clearTextBytes = memoryStream.ToArray();
 		memoryStream.Close();
-		byte[] array = WPFPrefs.m_crypto.Encrypt(clearTextBytes);
-		string str = WPFPrefs.ContraptionFileName(levelName);
-		string text = PersistentDataPath + "/contraptions";
-		Directory.CreateDirectory(text);
-		FileStream fileStream = new FileStream(text + "/" + str, FileMode.Create);
-		fileStream.Write(array, 0, array.Length);
+		byte[] encryptedBytes = WPFPrefs.m_crypto.Encrypt(clearTextBytes);
+		string contraptionFileName = WPFPrefs.ContraptionFileName(levelName);
+		string contraptionDirectory = PersistentDataPath + "/contraptions";
+		Directory.CreateDirectory(contraptionDirectory);
+		FileStream fileStream = new FileStream(contraptionDirectory + "/" + contraptionFileName, FileMode.Create);
+		fileStream.Write(encryptedBytes, 0, encryptedBytes.Length);
 		fileStream.Close();
 	}
 
 	public static ContraptionDataset LoadContraptionDataset(string levelName)
 	{
 		XmlSerializer xmlSerializer = new XmlSerializer(typeof(ContraptionDataset));
-		ContraptionDataset result = new ContraptionDataset();
-		string str = WPFPrefs.ContraptionFileName(levelName);
-		string str2 = PersistentDataPath + "/contraptions";
-		if (!File.Exists(str2 + "/" + str))
+		ContraptionDataset contraption = new ContraptionDataset();
+		string contraptionFileName = WPFPrefs.ContraptionFileName(levelName);
+		string contraptionDirectory = PersistentDataPath + "/contraptions";
+		if (!File.Exists(contraptionDirectory + "/" + contraptionFileName))
 		{
 			return new ContraptionDataset();
 		}
 		try
 		{
-			FileStream fileStream = new FileStream(str2 + "/" + str, FileMode.Open);
-			byte[] array = new byte[fileStream.Length];
-			fileStream.Read(array, 0, array.Length);
-			byte[] buffer = WPFPrefs.m_crypto.Decrypt(array, 0);
-			MemoryStream stream = new MemoryStream(buffer);
-			result = (xmlSerializer.Deserialize(stream) as ContraptionDataset);
+			FileStream fileStream = new FileStream(contraptionDirectory + "/" + contraptionFileName, FileMode.Open);
+			byte[] encryptedBytes = new byte[fileStream.Length];
+			fileStream.Read(encryptedBytes, 0, encryptedBytes.Length);
+			byte[] clearTextBytes = WPFPrefs.m_crypto.Decrypt(encryptedBytes, 0);
+			MemoryStream decryptedStream = new MemoryStream(clearTextBytes);
+			contraption = (xmlSerializer.Deserialize(decryptedStream) as ContraptionDataset);
 			fileStream.Close();
 		}
 		catch
 		{
 		}
-		return result;
+		return contraption;
 	}
 
 	public static ContraptionDataset LoadContraptionDataset(TextAsset textAsset)
 	{
 		XmlSerializer xmlSerializer = new XmlSerializer(typeof(ContraptionDataset));
-		ContraptionDataset result = new ContraptionDataset();
+		ContraptionDataset contraption = new ContraptionDataset();
 		try
 		{
 			MemoryStream memoryStream = new MemoryStream(textAsset.bytes);
-			result = (xmlSerializer.Deserialize(memoryStream) as ContraptionDataset);
+			contraption = (xmlSerializer.Deserialize(memoryStream) as ContraptionDataset);
 			memoryStream.Close();
 		}
 		catch
 		{
 		}
-		return result;
+		return contraption;
 	}
 
 	// Without explicit namespaces XmlSerializer declares xsd and xsi on the root

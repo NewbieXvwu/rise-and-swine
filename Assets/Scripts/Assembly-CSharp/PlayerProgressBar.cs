@@ -99,10 +99,10 @@ public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget, I
 			ResourceBar.Instance.ShowItem(ResourceBar.Item.PlayerProgress, false, false);
 			return;
 		}
-		UIEvent.Type type = data.type;
-		if (type != UIEvent.Type.OpenedLootWheel)
+		UIEvent.Type eventType = data.type;
+		if (eventType != UIEvent.Type.OpenedLootWheel)
 		{
-			if (type == UIEvent.Type.ClosedLootWheel)
+			if (eventType == UIEvent.Type.ClosedLootWheel)
 			{
 				if (Singleton<PlayerProgress>.Instance.LevelUpPending && ResourceBar.Instance.IsItemEnabled(ResourceBar.Item.PlayerProgress))
 				{
@@ -152,14 +152,14 @@ public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget, I
 		{
 			return;
 		}
-		float num = 0f;
+		float particleDelay = 0f;
 		for (int i = 0; i < amount; i++)
 		{
 			if (!Mathf.Approximately(burstRate, 0f) && burstRate > 0f)
 			{
-				num += 1f / burstRate;
+				particleDelay += 1f / burstRate;
 			}
-			effect.AddParticle(target.transform, UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(5f, 25f), delay + num);
+			effect.AddParticle(target.transform, UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(5f, 25f), delay + particleDelay);
 		}
 		if (onFinished != null)
 		{
@@ -175,14 +175,14 @@ public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget, I
 		{
 			return;
 		}
-		float num = 0f;
+		float particleDelay = 0f;
 		for (int i = 0; i < amount; i++)
 		{
 			if (!Mathf.Approximately(burstRate, 0f) && burstRate > 0f)
 			{
-				num += 1f / burstRate;
+				particleDelay += 1f / burstRate;
 			}
-			effect.AddParticle(position, UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(20f, 25f), delay + num);
+			effect.AddParticle(position, UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(20f, 25f), delay + particleDelay);
 		}
 		if (onFinished != null)
 		{
@@ -218,8 +218,8 @@ public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget, I
 			currentExperience = Mathf.Min(currentExperience, experienceToNextLevel);
 			TextMeshHelper.UpdateTextMeshes(levelLabel, level.ToString(), false);
 			TextMeshHelper.UpdateTextMeshes(experienceLabel, string.Format("{0}/{1}", currentExperience, experienceToNextLevel), false);
-			float d = Mathf.Clamp((float)currentExperience / (float)experienceToNextLevel, 0.001f, 1f);
-			experienceFillMeter.localScale = Vector3.forward + Vector3.up + Vector3.right * d * maxFill;
+			float fillRatio = Mathf.Clamp((float)currentExperience / (float)experienceToNextLevel, 0.001f, 1f);
+			experienceFillMeter.localScale = Vector3.forward + Vector3.up + Vector3.right * fillRatio * maxFill;
 		}
 	}
 
@@ -320,8 +320,8 @@ public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget, I
 			else
 			{
 				TextMeshHelper.UpdateTextMeshes(experienceLabel, string.Format("{0}/{1}", targetExperience, experienceToNextLevel), false);
-				float d = Mathf.Clamp((float)currentExperience / (float)experienceToNextLevel, 0.001f, 1f);
-				experienceFillMeter.localScale = Vector3.forward + Vector3.up + Vector3.right * d * maxFill;
+				float fillRatio = Mathf.Clamp((float)currentExperience / (float)experienceToNextLevel, 0.001f, 1f);
+				experienceFillMeter.localScale = Vector3.forward + Vector3.up + Vector3.right * fillRatio * maxFill;
 			}
 		}
 	}
