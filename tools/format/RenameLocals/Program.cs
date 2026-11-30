@@ -9,15 +9,18 @@ namespace RenameLocals;
 // Renames local variables from a mapping file, with the semantic model of the
 // exact Unity compilation (see Renamer for what it refuses).
 //
-//   RenameLocals list  --root REPO --unity-project DIR --rsp FILE ... FILE...
-//   RenameLocals apply --root REPO --unity-project DIR --rsp FILE ... --mapping JSON [--write]
+//   RenameLocals list  --root REPO [--inputs SNAPSHOT | --unity-project DIR --rsp FILE ...] FILE...
+//   RenameLocals apply --root REPO [--inputs SNAPSHOT | --unity-project DIR --rsp FILE ...] --mapping JSON [--write]
 //   RenameLocals --self-test
 //
 // `list` prints the locals of the given files as a JSON array in the mapping
 // format with "new" empty, for writing a mapping. `apply` checks every rename
 // in the mapping and, with --write and only if none is refused, edits the
-// files. Each --rsp is a Bee compiler response file of the Unity checkout DIR;
-// a file is compiled with the response file that lists it.
+// files. The compiler inputs come from a compile-input snapshot
+// (tools/format/snapshot_inputs.py): --inputs, or by default the one for the
+// checkout in the current directory. Or each --rsp is a Bee compiler response
+// file of a live Unity checkout DIR. A file is compiled with the response file
+// that lists it.
 internal static class Program
 {
 	private static int Main(string[] args)
@@ -39,7 +42,7 @@ internal static class Program
 			return SelfTest.Run();
 		if (args.Length == 0 || args[0] is not ("list" or "apply"))
 			return Usage();
-		string? root = null, unityProject = null, mapping = null;
+		string? root = null, unityProject = null, mapping = null, inputs = null;
 		var rsps = new List<string>();
 		var files = new List<string>();
 		var write = false;
@@ -52,20 +55,27 @@ internal static class Program
 				case "--unity-project": unityProject = Path.GetFullPath(Next()); break;
 				case "--rsp": rsps.Add(Next()); break;
 				case "--mapping": mapping = Next(); break;
+				case "--inputs": inputs = Next(); break;
 				case "--write": write = true; break;
 				case "--files-from": files.AddRange(File.ReadAllLines(Next()).Where(l => l.Length > 0)); break;
 				default: files.Add(args[i]); break;
 			}
 		}
-		if (root == null || unityProject == null || rsps.Count == 0)
+		if (rsps.Count == 0)
+		{
+			unityProject = CompileInputs.Resolve(inputs)
+				?? throw new InvalidDataException("no compile-input snapshot for this checkout: create one (tools/format/snapshot_inputs.py) or pass --unity-project and --rsp");
+			rsps.AddRange(CompileInputs.Rsps(unityProject));
+		}
+		if (root == null || unityProject == null)
 			return Usage();
 		return args[0] == "list" ? List(root, unityProject, rsps, files) : Apply(root, unityProject, rsps, mapping, write);
 	}
 
 	private static int Usage()
 	{
-		Console.Error.WriteLine("usage: RenameLocals list  --root REPO --unity-project DIR --rsp FILE ... [--files-from LIST] FILE...");
-		Console.Error.WriteLine("       RenameLocals apply --root REPO --unity-project DIR --rsp FILE ... --mapping JSON [--write]");
+		Console.Error.WriteLine("usage: RenameLocals list  --root REPO [--inputs SNAPSHOT | --unity-project DIR --rsp FILE ...] [--files-from LIST] FILE...");
+		Console.Error.WriteLine("       RenameLocals apply --root REPO [--inputs SNAPSHOT | --unity-project DIR --rsp FILE ...] --mapping JSON [--write]");
 		Console.Error.WriteLine("       RenameLocals --self-test");
 		return 2;
 	}

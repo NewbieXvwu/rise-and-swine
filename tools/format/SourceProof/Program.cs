@@ -2,7 +2,7 @@ namespace SourceProof;
 
 // Proves that a mechanical pass changed nothing but what it was allowed to.
 //
-//   SourceProof tokens --base DIR --head DIR [--rsp FILE ...] [--define SYMBOLS] [--allow-prefix P ...] [--allow-delegate-assignment] [--allow-local-renames JSON] FILE...
+//   SourceProof tokens --base DIR --head DIR [--inputs SNAPSHOT | --rsp FILE ...] [--define SYMBOLS] [--allow-prefix P ...] [--allow-delegate-assignment] [--allow-local-renames JSON] FILE...
 //   SourceProof keep-only --base DIR --head DIR [--rsp FILE ...] --allow-prefix P ... [--keep FILE:LINE ...] FILE...
 //   SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names]
 //   SourceProof generated --root DIR FILE...
@@ -11,7 +11,8 @@ namespace SourceProof;
 //
 // `tokens` compares two checkouts file by file; FILE paths are relative to
 // both. Each file is parsed with the defines of the response file that lists
-// it, else with --define; --allow-prefix also accepts that qualifier dropped
+// it (--rsp, or the Editor ones of a compile-input snapshot: --inputs, or by
+// default the one snapshot_inputs.py finds for this checkout), else with --define; --allow-prefix also accepts that qualifier dropped
 // (`this.`, `base.`, ...; --allow-this-qualifier is `--allow-prefix this.`);
 // --allow-delegate-assignment accepts `x = (T)Delegate.Combine(x, h);` written
 // as `x += h;`; --allow-local-renames accepts the renames of a RenameLocals
@@ -56,6 +57,7 @@ internal static class Program
 		var allowDelegates = false;
 		List<FormatShared.Rename>? renames = null;
 		var localNames = false;
+		string? inputs = null;
 		for (var i = 1; i < args.Length; i++)
 		{
 			string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"{args[i]} needs a value");
@@ -74,6 +76,7 @@ internal static class Program
 				case "--allow-delegate-assignment": allowDelegates = true; break;
 				case "--allow-local-renames": renames = FormatShared.RenameMapping.Load(Next()); break;
 				case "--local-names": localNames = true; break;
+				case "--inputs": inputs = Next(); break;
 				case "--files-from": files.AddRange(File.ReadAllLines(Next()).Where(l => l.Length > 0)); break;
 				default: files.Add(args[i]); break;
 			}
@@ -88,6 +91,10 @@ internal static class Program
 		{
 			case "tokens":
 				var symbols = (defines ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries);
+				if (rsps.Count == 0 && FormatShared.CompileInputs.Resolve(inputs) is { } snapshot)
+					rsps.AddRange(FormatShared.CompileInputs.Rsps(snapshot));
+				else if (rsps.Count == 0)
+					Console.Error.WriteLine("No compile-input snapshot for this checkout and no --rsp: parsing with --define only.");
 				return TokenProof.Run(baseArg, headArg, files, symbols, rsps, prefixes, allowDelegates, renames);
 			case "keep-only":
 				return prefixes.Count == 0 ? Usage() : KeepOnly.Run(baseArg, headArg, files, (defines ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries), rsps, prefixes, keep);
@@ -100,7 +107,7 @@ internal static class Program
 
 	private static int Usage()
 	{
-		Console.Error.WriteLine("usage: SourceProof tokens --base DIR --head DIR [--rsp FILE ...] [--define A;B] [--allow-prefix P ...] [--allow-delegate-assignment] [--allow-local-renames JSON] [--files-from LIST] FILE...");
+		Console.Error.WriteLine("usage: SourceProof tokens --base DIR --head DIR [--inputs SNAPSHOT | --rsp FILE ...] [--define A;B] [--allow-prefix P ...] [--allow-delegate-assignment] [--allow-local-renames JSON] [--files-from LIST] FILE...");
 		Console.Error.WriteLine("       SourceProof keep-only --base DIR --head DIR [--rsp FILE ...] --allow-prefix P ... [--keep FILE:LINE ...] FILE...");
 		Console.Error.WriteLine("       SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names]");
 		Console.Error.WriteLine("       SourceProof generated --root DIR [--files-from LIST] FILE...");

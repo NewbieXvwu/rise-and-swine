@@ -2,7 +2,7 @@
 """Runs one `dotnet format` pass over the first-party C# files.
 
 Usage:
-  python3 -I tools/format/run_format.py --bee DAG_DIR --unity-project DIR --work DIR \
+  python3 -I tools/format/run_format.py [--inputs SNAPSHOT | --bee DAG_DIR --unity-project DIR] --work DIR \
       [--only PREFIX ...] -- whitespace
   python3 -I tools/format/run_format.py ... -- style --diagnostics IDE0003 --severity info
   python3 -I tools/format/run_format.py ... -- style --diagnostics IDE0002 --severity info
@@ -14,12 +14,14 @@ for IDE0002 (hidden by default) on .NET 8 and 10 alike.
 
 `dotnet format` needs a project. Unity's generated .csproj files are not in
 Git, so this builds a temporary SDK project per Unity assembly from the Bee
-compiler response files of a Unity checkout that has compiled the same
-revision (DAG_DIR is `Library/Bee/artifacts/<dag>` there: `200b0aE.dag` is
-the Editor). Each project lists the exact sources, references, defines,
+compiler response files of the same revision: a compile-input snapshot
+(snapshot_inputs.py; by default the one for this checkout's first-parent
+history), or a live Unity checkout that has compiled it (DAG_DIR is
+`Library/Bee/artifacts/<dag>` there: `200b0aE.dag` is the Editor). Each project lists the exact sources, references, defines,
 language version and unsafe switch of its response file, with implicit usings,
 SDK-generated assembly attributes and default items off. Sources are taken
-from this checkout, references from the Unity checkout, which is only read.
+from this checkout, references from the snapshot or Unity checkout, which is
+only read.
 The tools with a checked-in project under tools/ are formatted through a copy
 of that project in WORK.
 
@@ -43,6 +45,7 @@ from xml.sax.saxutils import escape, quoteattr
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import first_party_files  # noqa: E402
+import snapshot_inputs  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 PROOF_PROJECT = os.path.join(ROOT, "tools", "format", "SourceProof", "SourceProof.csproj")
@@ -340,8 +343,9 @@ def main():
         sys.exit("run_format.py: give the dotnet format subcommand and its options after --")
     split = argv.index("--")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--bee", required=True, help="Library/Bee/artifacts/<dag> of a Unity checkout")
-    parser.add_argument("--unity-project", required=True, help="that Unity checkout's root")
+    parser.add_argument("--inputs", help="compile-input snapshot (snapshot_inputs.py); default: the one for this checkout")
+    parser.add_argument("--bee", help="Library/Bee/artifacts/<dag> of a live Unity checkout")
+    parser.add_argument("--unity-project", help="that Unity checkout's root")
     parser.add_argument("--work", required=True, help="scratch folder outside the repository")
     parser.add_argument("--only", action="append", default=[], help="limit to paths with this prefix")
     parser.add_argument("--allow-prefix", action="append", default=[],
@@ -353,7 +357,8 @@ def main():
     work = os.path.abspath(args.work)
     if work == ROOT or work.startswith(ROOT + os.sep):
         sys.exit("run_format.py: --work must be outside the repository")
-    unity_project = os.path.abspath(args.unity_project)
+    unity_project = snapshot_inputs.resolve(args.inputs, args.unity_project)
+    bee = os.path.abspath(args.bee) if args.bee else os.path.join(unity_project, "Library", "Bee", "artifacts", "200b0aE.dag")
 
     first_party, excluded = first_party_files.classify(ROOT)
     dotnet = find_dotnet()
@@ -367,9 +372,9 @@ def main():
     ruleset = write_ruleset(work, ids) if ids else None
 
     projects = []
-    rsps = sorted(f for f in os.listdir(args.bee) if f.endswith(".rsp") and not f.endswith(".mvfrm.rsp"))
+    rsps = sorted(f for f in os.listdir(bee) if f.endswith(".rsp") and not f.endswith(".mvfrm.rsp"))
     for rsp in rsps:
-        assembly = parse_rsp(os.path.join(args.bee, rsp), unity_project)
+        assembly = parse_rsp(os.path.join(bee, rsp), unity_project)
         include = [s for s in assembly.sources if s in wanted_set]
         if not include:
             continue
@@ -415,7 +420,7 @@ def main():
             failed = True
 
     if args.allow_prefix:
-        keep_only(dotnet, env, work, originals, args.bee, args.allow_prefix, args.keep)
+        keep_only(dotnet, env, work, originals, bee, args.allow_prefix, args.keep)
     elif args.keep:
         sys.exit("run_format.py: --keep needs --allow-prefix")
 
