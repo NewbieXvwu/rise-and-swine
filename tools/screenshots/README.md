@@ -1,0 +1,143 @@
+# Screenshot comparison (E6)
+
+Takes a screenshot of every main UI screen and of every level, and compares
+two sets. It is the acceptance test for rendering changes such as the move to
+URP: run it before and after, and every difference over the threshold must be
+fixed or explained.
+
+The images are not committed (the repository has no LFS). A baseline lives
+in a local folder; `baselines/*.json` records the hash of every image and how
+it was taken, so a baseline can be rebuilt and checked.
+
+## What is captured
+
+`ScreenshotCapture.cs` (development builds and the Editor only) walks these
+targets in order; `-rs-capture-list` writes their ids to `targets.txt`:
+
+| Id | What |
+|---|---|
+| `ui/splash` | the splash screen, as early as it is up (a failure if the game has already left it) |
+| `ui/main_menu`, `ui/settings_panel` | the main menu, then the settings panel (UI Toolkit) over it |
+| `ui/episode_selection`, `ui/level_selection/<scene>` | episode selection and every level selection page, sandbox and race included |
+| `ui/cake_race_menu`, `ui/cheats_panel` | the cake race menu and the cheats panel (UI Toolkit) |
+| `level/<episode scene>/<NN>` | every episode level's construction screen, once the preview has finished |
+| `level/sandbox/<id>`, `level/race/<id>` | the same for sandbox and race levels |
+| `<level id>/run` | 25 frames (0.5 s) after starting the level's own one-star blueprint, built by the auto-build (episode and race levels; sandbox levels have no blueprint) |
+| `cutscene/<scene>` | every episode cutscene, 2 s in (drawn by a single Base camera) |
+
+Two window sizes by default: 1920x1080 and 1440x1080 (4:3).
+
+`capture.json` lists the shots the run was asked for (`expected`), the shots
+it could not take with the stage it stopped at and why (`failed`), and for
+each image the scene and level state of the captured frame and whether a wait
+timed out. Sound is muted and VSync is off while capturing.
+
+## Determinism
+
+The harness, never the game, pins what varies between runs (details in
+`ScreenshotCapture.cs`): one 0.02 s physics step per frame
+(`Time.captureDeltaTime`), game time held still while a scene loads, the global
+`UnityEngine.Random` reseeded and particle systems restarted with a fixed seed
+before each target, the development FPS counter hidden, the daily challenge set
+up before the first target and its loot crates removed from levels, and its own
+save data, wiped before each run. Construction screens and menus come out
+bit-identical, or within a few pixel levels, from run to run.
+
+The `/run` frames are not that stable: when a contraption crashes or explodes,
+PhysX contact order amplifies tiny differences within the 0.5 s, and some HUD
+state (the gadget buttons, for example) follows real time or the network.
+Those frames still show rendering of moving parts and particles, but judge
+them against the noise floor (two runs of the same build, compare.py's
+`--noise`) and by eye, not against the plain threshold.
+
+Two game bugs make some `/run` results depend on the Editor session, in
+either pipeline. When a level is torn down, `LevelManager.OnDestroy` sends a
+game-state event to handlers whose objects may already be destroyed; the
+first exception stops the rest of that event's handlers, and the leftover
+state carries into later levels. It shows as gadget buttons that are on
+screen in one session and not in another, for the levels after the point
+where the sessions part. In most full runs, leftover state also makes
+`LightManager` see the game state change to running while the contraption
+has not been cloned yet, on the night levels 6-06 to 6-10, 6-21 to 6-25 and 6-36 to 6-40,
+and those `/run` shots fail at their "start" stage with a
+`NullReferenceException`. Run alone (`--filter '^level/Episode6'`), every
+night level starts. Compare such sessions by eye; a difference that follows
+the session, not the build, is not a rendering change.
+
+## Running it
+
+Two ways to take a frame:
+
+- **Editor** (`--editor`): Play mode in a running Editor, which may be in
+  batch mode, with the screen locked. The harness renders the screen cameras
+  again into one render texture in depth order and draws the UI Toolkit
+  panels over it ("offscreen"). It does not see IMGUI or the final copy to
+  the screen.
+- **Player** (`--app`): a development build made by `CaptureBuild.Build()`.
+  It reads the real back buffer at the end of the frame, exactly what the
+  window shows. The macOS player stops drawing while the screen is locked, so
+  this needs a logged-in, unlocked desktop.
+
+```sh
+# Editor: start one for this checkout first (see AGENTS.md, "Unity").
+python3 -I tools/screenshots/capture.py --editor --project-path . --out ~/rs-screenshots/urp-a
+
+# Player:
+unity command script eval 'return CaptureBuild.BuildTo(System.IO.Path.GetFullPath("Builds/capture"));' --project-path "$PWD" --timeout 3600
+python3 -I tools/screenshots/capture.py --app "Builds/capture/Rise and Swine Capture.app" --out ~/rs-screenshots/player
+
+# Options: --sizes 1920x1080 --filter '^level/Episode1' --extra "-rs-capture-msaa 0 -rs-capture-rcas 0"
+# --front: bring the player window to the front once; macOS stops drawing a covered window.
+```
+
+A full run (about 600 images per size) takes about 5 minutes per size in the
+Editor on an M-series Mac. The Editor capture and the capture player keep
+separate save data, so they can run at the same time. capture.py clears the
+output directory of an earlier run first and fails if the player exits with an
+error or without writing a new capture.json. Runs with different filters start from different
+save states, so compare runs that used the same filter.
+
+## Comparing
+
+```sh
+# Noise floor: two runs of the same build, for each build.
+python3 -I tools/screenshots/compare.py ~/rs-screenshots/birp-a/1920x1080 ~/rs-screenshots/birp-b/1920x1080 /tmp/noise-birp-1920
+python3 -I tools/screenshots/compare.py ~/rs-screenshots/urp-a/1920x1080 ~/rs-screenshots/urp-b/1920x1080 /tmp/noise-urp-1920
+# The comparison itself.
+python3 -I tools/screenshots/compare.py ~/rs-screenshots/birp-a/1920x1080 ~/rs-screenshots/urp-a/1920x1080 /tmp/report-1920 \
+    --noise /tmp/noise-birp-1920/metrics.json /tmp/noise-urp-1920/metrics.json
+open /tmp/report-1920/report.html
+```
+
+Both runs must have been taken the same way (capture mode, window size,
+graphics device and options); otherwise compare.py stops with exit code 2
+unless `--allow-settings-mismatch` is given (for example to compare RCAS on
+and off on purpose). A shot that either run was asked for but lacks fails,
+also when both lack it, with the stage each run stopped at. A pair is not
+comparable, and fails, when a wait timed out in either run or the scene or
+level state differs. A noise report must have been computed with the same
+`--pixel-threshold`.
+
+Per image: mean absolute difference (0-255, over all pixels and RGB channels),
+the share of pixels whose largest channel difference exceeds
+`--pixel-threshold` (24), and the largest difference. Defaults fail an image
+above a mean of 1.0 or above 0.5 % of pixels. `report.md` lists every image,
+worst first; `report.html` shows baseline, candidate and an amplified diff
+side by side.
+
+## Baselines
+
+```sh
+python3 -I tools/screenshots/manifest.py write ~/rs-screenshots/birp-a tools/screenshots/baselines/birp.json --note "..."
+python3 -I tools/screenshots/manifest.py check ~/rs-screenshots/birp-a tools/screenshots/baselines/birp.json
+```
+
+`baselines/birp.json` is the Built-in pipeline baseline, taken in the Editor
+from commit noted in the file, before the move to URP. To rebuild it, check
+out that commit, run the Editor capture with the same sizes and no filter,
+and check it against the manifest. The check compares exact pixels, so a
+second run passes only for the bit-identical construction screens; the
+menus that follow real time and the `/run` frames show up as "different
+pixels" and are judged with compare.py instead.
+
+Needs Python 3 with Pillow and numpy.

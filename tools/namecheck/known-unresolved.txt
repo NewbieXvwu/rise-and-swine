@@ -16,3 +16,4 @@ UnityEngine.HingeJoint	m_Axis	Unity's HingeJoint exposes axis, not the native m_
 UnityEngine.HingeJoint	m_AutoConfigureConnectedAnchor	Unity's Joint exposes autoConfigureConnectedAnchor, not the native m_ name
 UnityEngine.MeshRenderer	m_Enabled	Renderer derives from Component, not Behaviour; it exposes enabled, so this boolean is skipped
 RaceLevels+LevelData	m_starBoxCount	YAML serialized key with no backing field; Unity silently drops it, so the star-box counts in EpisodeSandboxLevels.prefab never reach the game
+RcasRendererFeature	m_Active	serialized by its base class ScriptableRendererFeature in the URP package, whose source the checker does not read; the field exists
