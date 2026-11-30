@@ -1,0 +1,108 @@
+shipped: 0	valid=True id="R-1_0" name="PiggyB|228062759078" level=20 kingsFavorite=False times=[-1:2663,0:3443] cakes=1 collected=2
+shipped: 1	valid=True id="S-3_0" name="guest-311940|31194095822" level=8 kingsFavorite=False times=[-1:3379,1:4713,2:3820] cakes=2 collected=3
+shipped: 2	valid=True id="S-4_0" name="guest-311940|31194095822" level=6 kingsFavorite=False times=[-1:1410,0:3103,2:1913] cakes=2 collected=3
+shipped: 3	valid=False id=<null> name="player" level=1 kingsFavorite=False times=[-1:22716,0:23588] cakes=1 collected=2
+shipped: 4	valid=True id="S-6_0" name="PiggyB|415862353026" level=10 kingsFavorite=False times=[-1:2303,0:6965,1:6075,3:4417,4:7398] cakes=4 collected=5
+shipped: 5	valid=True id="S-9_0" name="PiggyB|228062759078" level=20 kingsFavorite=False times=[-1:3919,2:5154,4:6268] cakes=2 collected=3
+shipped: 6	valid=True id="S-9_1" name="guest-311940|31194095822" level=8 kingsFavorite=False times=[-1:2592,0:4495] cakes=1 collected=2
+shipped: 7	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+shipped: 8	valid=True id="S-M_0" name="PiggyB|228062759078" level=20 kingsFavorite=False times=[-1:3492,0:6240,2:4551,3:3840] cakes=3 collected=4
+shipped: 9	valid=True id="S-M_1" name="PiggyB|228062759078" level=20 kingsFavorite=False times=[-1:2532,0:5590,1:3159,2:2886] cakes=3 collected=4
+shipped: 10	valid=True id="S-M_2" name="guest-311940|31194095822" level=7 kingsFavorite=False times=[-1:4380,0:6634,3:4952,4:4572] cakes=3 collected=4
+shipped: 11	valid=True id="S-D_0" name="guest-311940|31194095822" level=8 kingsFavorite=False times=[-1:4980,2:5241] cakes=1 collected=2
+shipped: 12	valid=True id="S-1_0" name="guest-311940|31194095822" level=5 kingsFavorite=False times=[-1:1032,0:4018,4:1246] cakes=2 collected=3
+shipped: 13	valid=True id="S-7_0" name="guest-311940|31194095822" level=6 kingsFavorite=False times=[-1:2641,0:4990,1:3529] cakes=2 collected=3
+shipped: 14	valid=False id=<null> name="player" level=1 kingsFavorite=False times=[-1:21898,0:22908,1:22244] cakes=2 collected=3
+shipped: 15	valid=True id="R-2_0" name="guest-311940|31194095822" level=7 kingsFavorite=False times=[-1:3753,1:4956] cakes=1 collected=2
+shipped: 16	valid=True id="R-4_0" name="PiggyB|228062759078" level=1 kingsFavorite=False times=[-1:2758,1:3521,4:2844] cakes=2 collected=3
+shipped: 17	valid=True id="R-5_0" name="PiggyB|228062759078" level=20 kingsFavorite=False times=[-1:1603,0:2436,4:1743] cakes=2 collected=3
+shipped: 18	valid=True id="R-7_0" name="PiggyB|228062759078" level=20 kingsFavorite=False times=[-1:55,1:3615,2:2774,4:153] cakes=3 collected=4
+shipped: 19	valid=True id="R-8_0" name="PiggyB|228062759078" level=1 kingsFavorite=False times=[-1:-4,0:1742,3:427,4:11] cakes=3 collected=4
+shipped: 20	valid=True id="S-10_0" name="PiggyB|228062759078" level=20 kingsFavorite=False times=[-1:107,0:1667,2:211,3:3823] cakes=3 collected=4
+shipped: 21	valid=True id="S-D_1" name="guest-311940|31194095822" level=7 kingsFavorite=False times=[-1:4390,0:5205] cakes=1 collected=2
+shipped: 22	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+shipped: 23	valid=True id="S-8_1" name="guest-311940|31194095822" level=6 kingsFavorite=False times=[-1:3119,0:4711] cakes=1 collected=2
+shipped: 24	valid=True id="S-7_1" name="PiggyB|228062759078" level=20 kingsFavorite=False times=[-1:3516,4:4566] cakes=1 collected=2
+shipped: 25	valid=True id="S-7_2" name="guest-311940|31194095822" level=8 kingsFavorite=False times=[-1:3255,0:5261,2:4066] cakes=2 collected=3
+shipped: 26	valid=True id="S-6_1" name="PiggyB|228062759078" level=8 kingsFavorite=False times=[-1:3650,0:7449,1:5774] cakes=2 collected=3
+shipped: 27	valid=True id="S-6_2" name="guest-311940|31194095822" level=8 kingsFavorite=False times=[-1:3915,4:4451] cakes=1 collected=2
+shipped: 28	valid=True id="S-5_1" name="PiggyB|228062759078" level=20 kingsFavorite=False times=[-1:3113,0:4071,4:6109] cakes=2 collected=3
+shipped: 29	valid=True id="S-4_1" name="PiggyB|228062759078" level=20 kingsFavorite=False times=[-1:3506,2:4057,3:4940] cakes=2 collected=3
+shipped: 30	valid=True id="S-1_1" name="PiggyB|228062759078" level=8 kingsFavorite=False times=[-1:4217,2:4514,3:6394] cakes=2 collected=3
+shipped: 31	valid=True id="S-1_2" name="PiggyB|228062759078" level=20 kingsFavorite=False times=[-1:1389,0:3367,3:2216] cakes=2 collected=3
+shipped: 32	valid=True id="S-2_0" name="PiggyB|228062759078" level=20 kingsFavorite=False times=[-1:1693,0:4248,1:3591] cakes=2 collected=3
+shipped: 33	valid=True id="R-1_1" name="PiggyB|228062759078" level=20 kingsFavorite=False times=[-1:1763,1:3327,2:2841] cakes=2 collected=3
+shipped: 34	valid=True id="R-4_1" name="PiggyB|228062759078" level=1 kingsFavorite=False times=[-1:1256,0:3237,1:2956,2:2200] cakes=3 collected=4
+shipped: 35	valid=True id="R-4_2" name="PiggyB|228062759078" level=1 kingsFavorite=False times=[-1:982,0:2148,1:1662,2:1284] cakes=3 collected=4
+shipped: 36	valid=True id="R-4_3" name="PiggyB|228062759078" level=20 kingsFavorite=False times=[-1:1326,0:3768,1:2385,2:1618] cakes=3 collected=4
+shipped: 37	valid=True id="R-4_4" name="PiggyB|228062759078" level=20 kingsFavorite=False times=[-1:2777,0:4544,2:3347] cakes=2 collected=3
+shipped: 38	valid=True id="R-7_1" name="PiggyB|228062759078" level=20 kingsFavorite=False times=[-1:409,0:3374,2:2417,4:492] cakes=3 collected=4
+shipped: 39	valid=True id="R-3_0" name="PiggyB|228062759078" level=20 kingsFavorite=False times=[-1:-2,1:165,2:1180,3:3221] cakes=3 collected=4
+shipped: 40	valid=True id="R-3_1" name="guest-311940|31194095822" level=8 kingsFavorite=False times=[-1:5327,1:5833] cakes=1 collected=2
+shipped: 41	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+shipped: 42	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+writer: one cake	valid=True id="R-1_0" name="guest-3f9a2c" level=20 kingsFavorite=False times=[0:3443] cakes=1 collected=1
+writer: cakes and explosions	valid=True id="R-3_0" name="Hogster|228062759078" level=20 kingsFavorite=False times=[-1:-2,1:165,2:1180,3:3221] cakes=3 collected=4
+writer: king's favourite part	valid=True id="S-7_2" name="guest-3f9a2c" level=8 kingsFavorite=True times=[-1:3255,0:5261,2:4066] cakes=2 collected=3
+writer: many cakes	valid=True id="R-12_1" name="player" level=30 kingsFavorite=False times=[-3:30,-1:10,0:100,2:200,4:400,5:500,6:600,7:700,9:900,10:1000,11:1100] cakes=9 collected=11
+writer: level 0 and a large time	valid=True id="R-2_0" name="p" level=0 kingsFavorite=False times=[0:2147483647] cakes=1 collected=1
+writer: level above the cap	valid=True id="R-2_1" name="p" level=99 kingsFavorite=True times=[1:1] cakes=1 collected=1
+writer: spaces, accents and a bar in the name	valid=True id="R-4_0" name="Pögg Ü |x| ✓" level=5 kingsFavorite=False times=[0:4000] cakes=1 collected=1
+writer: empty name	valid=True id="R-5_0" name="" level=3 kingsFavorite=False times=[0:1] cakes=1 collected=1
+writer: null name	valid=True id="R-5_1" name="" level=3 kingsFavorite=False times=[0:1] cakes=1 collected=1
+writer: no cakes	valid=True id="R-6_0" name="p" level=4 kingsFavorite=False times=[] cakes=0 collected=0
+writer: quote in the name	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+writer: escapable backslash in the name	valid=True id="R-7_1" name="a\nb" level=4 kingsFavorite=False times=[0:5] cakes=1 collected=1
+personal best	valid=True id="R-5_1" name="guest-0a1b2c" level=14 kingsFavorite=True times=[-2:7120,0:8214,1:6530,2:9061] cakes=3 collected=4
+edge: numeric level fails the string cast	valid=False id="a" name="P" level=0 kingsFavorite=False times=[null] cakes=- collected=0
+edge: unparseable quoted level keeps the default	valid=True id="a" name="P" level=0 kingsFavorite=False times=[0:1] cakes=1 collected=1
+edge: level with spaces	valid=True id="a" name="P" level=12 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: level with a plus sign	valid=True id="a" name="P" level=12 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: level out of range	valid=True id="a" name="P" level=0 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: null level	valid=True id="a" name="P" level=0 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: missing identifier	valid=False id=<null> name="P" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: missing name	valid=False id="a" name=<null> level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: missing level	valid=False id="a" name="P" level=0 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: missing collect times	valid=False id="a" name="P" level=3 kingsFavorite=False times=[] cakes=0 collected=0
+edge: null name survives	valid=True id="a" name=<null> level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: null identifier	valid=True id=<null> name="P" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: boolean name fails the cast	valid=False id="a" name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+edge: object name fails the cast	valid=False id="a" name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+edge: null collect times	valid=False id="a" name="P" level=3 kingsFavorite=False times=[] cakes=0 collected=0
+edge: collect times as an array	valid=False id="a" name="P" level=3 kingsFavorite=False times=[] cakes=0 collected=0
+edge: numeric collect time fails the cast	valid=False id="a" name="P" level=3 kingsFavorite=False times=[] cakes=0 collected=0
+edge: null collect time is skipped	valid=True id="a" name="P" level=3 kingsFavorite=False times=[1:5] cakes=1 collected=1
+edge: unparseable collect time is skipped	valid=True id="a" name="P" level=3 kingsFavorite=False times=[1:5] cakes=1 collected=1
+edge: non-numeric cake index is skipped	valid=True id="a" name="P" level=3 kingsFavorite=False times=[1:5] cakes=1 collected=1
+edge: negative cake indices are kept	valid=True id="a" name="P" level=3 kingsFavorite=False times=[-5:5,-1:7,3:9] cakes=1 collected=3
+edge: two keys for one cake	valid=False id="a" name="P" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: duplicate key: the last wins	valid=True id="a" name="Q" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: numeric king's favourite fails the cast	valid=False id="a" name="P" level=3 kingsFavorite=False times=[null] cakes=- collected=0
+edge: unparseable king's favourite	valid=True id="a" name="P" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: king's favourite 2	valid=True id="a" name="P" level=3 kingsFavorite=True times=[1:7] cakes=1 collected=1
+edge: null king's favourite	valid=True id="a" name="P" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: unknown members of every type	valid=True id="a" name="P" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: very large unknown number	valid=True id="a" name="P" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: empty text	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+edge: only whitespace	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+edge: null literal	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+edge: top-level array	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+edge: top-level string	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+edge: text after the replay is ignored	valid=True id="a" name="P" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: truncated	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+edge: escaped quote in the name	valid=True id="a" name="P"Q" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: escaped newline in the name	valid=True id="a" name="P\nQ" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: unicode escape in the name	valid=True id="a" name="PéQ" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: raw emoji and accents in the name	valid=True id="a" name="P😀Q|é" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: raw newline in the name	valid=True id="a" name="P\nQ" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: raw tab in the name	valid=True id="a" name="P\tQ" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: raw quote in the name (writer output)	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+edge: trailing backslash in the name (writer output)	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+edge: trailing comma	valid=True id="a" name="P" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: comment	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+edge: single quotes	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+edge: unquoted name	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+edge: NaN	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+edge: octal-looking number	valid=True id="a" name="P" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1
+edge: leading plus	valid=False id=<null> name=<null> level=0 kingsFavorite=False times=[null] cakes=- collected=0
+edge: ToString format	valid=True id="a" name="P" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1

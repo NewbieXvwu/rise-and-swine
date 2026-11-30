@@ -16,7 +16,6 @@ A maintained fork of a decompiled Bad Piggies 2.3.6. It is on Unity 6 (Universal
 | Path | What it is |
 |---|---|
 | `Assets/Scripts/Assembly-CSharp/` | Decompiled game code (about 640 files) plus our own code. `Desktop/` is new code written for this fork. Also holds decompiled third-party code: `Spine/`, `PlayFab/`, `Ionic/`, `SharpJson/`, `MentalTools/` and the `e2d*` terrain files. |
-| `Assets/Scripts/Assembly-CSharp-firstpass/` | Decompiled third-party code: PlayFab SDK, MiniJSON. |
 | `Assets/BundledAssets/` | Content shipped in AssetBundles, including level data (`*_data.bytes`). |
 | `Assets/Editor/` | Build scripts used by CI (`MacReleaseBuild`, `IosReleaseBuild`, `ReleaseBuildSteps`, `CreateAssetBundles`). |
 | `.github/` | CI workflows and the scripts that install Unity on macOS runners. |
@@ -68,7 +67,7 @@ Unless a task explicitly says it changes behaviour:
 - Comments explain *why*, especially when code preserves an odd original behaviour. Match the comment style of `Assets/Scripts/Assembly-CSharp/Desktop/`.
 - Code, comments, commit messages and PR descriptions are in English. Player-facing text goes through localization and must exist in all 8 languages.
 - Decompiled code: do not reformat or rename outside the task you were given. Repository-wide mechanical rewrites (formatting, reserialization) are done as separate tasks, one at a time, never in parallel with other work.
-- Third-party code (Spine, e2dTerrain, PlayFab, Ionic, SharpJson, MentalTools, MiniJSON) is not edited except to delete it or replace it with upstream source.
+- Third-party code (Spine, e2dTerrain, PlayFab, Ionic, SharpJson, MentalTools) is not edited except to delete it or replace it with upstream source.
 
 ## Unity
 

@@ -11,7 +11,7 @@ Status: implemented
 - 新增 `AppConfigJson.ReadSection`：用 `JsonTextReader`（`DateParseHandling.None`）把整份配置读进默认 `Hashtable`/`ArrayList`，数字转 `double`，重复键按出现顺序覆盖；然后递归地把选中 section 的 `Hashtable` **按它的枚举顺序**插入一个新的 `Hashtable`，数组同样重建。没有文本编码/再解析。
 - `SecureJsonManager.Initialize` 的回调从 `Action<string>` 改成 `Action<object>`，把第二次 `Hashtable` 直接交给消费者；消费者用 `JsonValue.ToDictionary` 复制成原来的泛型集合。
 - `GameConfigurationManager`、`VirtualCatalogManager`、`LootCrateRewards` 和 `DailyChallengeProgram` 的输入改成对象；`DailyChallengeProgram` 里没有调用方的 `LoadData` 文件读取器和 `SPECIAL_DAYS_JSON`、`DEFAULT_PROGRAM_JSON` 两个常量删除。
-- MiniJSON 仍保留给 `CakeRaceReplay`（F4 步骤 3），`JsonValue.DecodeObject` 仍走 MiniJSON。
+- 这一步之后 MiniJSON 只剩 `CakeRaceReplay`；F4 步骤 3 把它也改到同一个读取器（第一遍挪到 `JsonValue.Read`）并删除了 MiniJSON，见 [cake-race-replay-newtonsoft](2026-12-01-cake-race-replay-newtonsoft.md)。
 - 测试在 `Assets/Tests/AppConfig/`：先比较旧/新管线的五个 section（递归键序列、值、值类型），以及转盘反权重 float 位、箱子阈值序列、目录顺序和按 seed 的 `Slot.GetRewards` 最终 `Random.state`；通过后把旧管线产物保存为 `Fixtures/`，切换实现后继续与这些快照比较。
 
 ## Alternatives considered
