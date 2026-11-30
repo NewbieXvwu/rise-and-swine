@@ -24,14 +24,14 @@ public class GameProgress : MonoBehaviour
 		GameProgress.ChangePlayer(string.Empty);
 		DontDestroyOnLoad(this);
 		EventManager.Connect(new EventManager.OnEvent<LoadLevelEvent>(ReceiveLoadingLevelEvent));
-		HatchManager.onLogout = (Action)Delegate.Combine(HatchManager.onLogout, new Action(OnLogoutActions));
+		HatchManager.onLogout += new Action(OnLogoutActions);
 		GameProgress.EnableAutoSave = true;
 	}
 
 	private void OnDestroy()
 	{
 		EventManager.Disconnect(new EventManager.OnEvent<LoadLevelEvent>(ReceiveLoadingLevelEvent));
-		HatchManager.onLogout = (Action)Delegate.Remove(HatchManager.onLogout, new Action(OnLogoutActions));
+		HatchManager.onLogout -= new Action(OnLogoutActions);
 	}
 
 	private void Update()

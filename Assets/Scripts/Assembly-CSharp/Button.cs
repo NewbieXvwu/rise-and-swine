@@ -28,12 +28,12 @@ public class Button : Widget
 
 	public void SetInputDelegate(InputDelegate handler)
 	{
-		m_inputDelegate = (InputDelegate)Delegate.Combine(m_inputDelegate, handler);
+		m_inputDelegate += handler;
 	}
 
 	public void RemoveInputDelegate(InputDelegate handler)
 	{
-		m_inputDelegate = (InputDelegate)Delegate.Remove(m_inputDelegate, handler);
+		m_inputDelegate -= handler;
 	}
 
 	public void SetActivateOnRelease(bool activate)

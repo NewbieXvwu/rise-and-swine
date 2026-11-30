@@ -48,7 +48,7 @@ public class AnimationHandler : MonoBehaviour
 		if (m_spriteAnimation)
 		{
 			SpriteAnimation spriteAnimation = m_spriteAnimation;
-			spriteAnimation.onPlay = (SpriteAnimation.OnPlay)Delegate.Remove(spriteAnimation.onPlay, new SpriteAnimation.OnPlay(OnPlay));
+			spriteAnimation.onPlay -= new SpriteAnimation.OnPlay(OnPlay);
 		}
 		if (m_currentState != null)
 		{

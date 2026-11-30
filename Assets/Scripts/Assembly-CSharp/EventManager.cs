@@ -15,12 +15,12 @@ public static class EventManager
 
 	public static void Connect<T>(OnEvent<T> handler) where T : Event
 	{
-		EventManager.EventTypeManager<T>.handler = (OnEvent<T>)Delegate.Combine(EventManager.EventTypeManager<T>.handler, handler);
+		EventManager.EventTypeManager<T>.handler += handler;
 	}
 
 	public static void Disconnect<T>(OnEvent<T> handler) where T : Event
 	{
-		EventManager.EventTypeManager<T>.handler = (OnEvent<T>)Delegate.Remove(EventManager.EventTypeManager<T>.handler, handler);
+		EventManager.EventTypeManager<T>.handler -= handler;
 	}
 
 	public static void SendOnNextUpdate<T>(MonoBehaviour sender, T data) where T : Event

@@ -54,7 +54,7 @@ public class PredefinedRewards : Singleton<PredefinedRewards>
 		else
 		{
 			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData = (Action)Delegate.Combine(instance.OnHasData, new Action(Initialize));
+			instance.OnHasData += new Action(Initialize);
 		}
 	}
 

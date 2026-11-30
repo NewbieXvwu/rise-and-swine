@@ -14,7 +14,7 @@ public class CakeRaceKingsFavorite : Singleton<CakeRaceKingsFavorite>
 		else
 		{
 			PlayFabManager instance = Singleton<PlayFabManager>.Instance;
-			instance.OnLogin = (Action<string, string>)Delegate.Combine(instance.OnLogin, new Action<string, string>(OnPlayFabLogin));
+			instance.OnLogin += new Action<string, string>(OnPlayFabLogin);
 		}
 		SetAsPersistant();
 	}

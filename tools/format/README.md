@@ -10,6 +10,7 @@ what it was allowed to. Each pass lands as its own commit, recorded in
 | `first_party_files.py` | Lists the tracked C# the passes may touch. `--excluded` lists the rest with the reason: vendored code, as marked in `/.editorconfig`, and generated files. |
 | `run_format.py` | Builds a temporary SDK project per Unity assembly from the Bee compiler response files and runs `dotnet format` on it with `--include` set to the first-party files. |
 | `SourceProof/` | `tokens`: compares two checkouts token by token. `il`: compares two builds of an assembly. `generated`, `symbols`: helpers for the scripts. `self-test`: runs both proofs on cases they must accept or reject (CI runs it). |
+| `DelegateRewrite/` | The H1.4 rewrite: `x = (T)Delegate.Combine(x, h);` → `x += h;` (Remove: `-=`) where the semantic model shows the IL is the same; lists every site it leaves and why. `--self-test` (CI runs it). |
 | `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly. |
 
 The formatter settings live in `/.editorconfig`. Its sections with
@@ -39,7 +40,21 @@ $RUN -- style --diagnostics IDE0003 --severity info             # H1.2, `this.`
 $RUN --allow-prefix base. --allow-prefix UnityEngine.Object. \
     --keep Assets/Scripts/Assembly-CSharp/ConstructionUI.cs:1133 \
     -- style --diagnostics IDE0002 --severity info              # H1.3
+dotnet build tools/format/DelegateRewrite/DelegateRewrite.csproj -c Release
+python3 -I tools/format/first_party_files.py > /tmp/first-party.txt
+dotnet tools/format/DelegateRewrite/bin/Release/net8.0/DelegateRewrite.dll \
+    --root . --unity-project $INT --files-from /tmp/first-party.txt --write \
+    $(for f in $INT/Library/Bee/artifacts/200b0aE.dag/*.rsp; do
+        case $f in *.mvfrm.rsp) ;; *) echo --rsp "$f";; esac; done)   # H1.4
 ```
+
+`DelegateRewrite` builds one compilation per response file and rewrites a
+site only when both forms compile to the same IL: the statement assigns the
+result to the same local or field it combines, the cast is to that variable's
+type, the handler has that type, and a field is static, on `this` or on a
+local. It leaves field-like events (`+=` calls the add accessor), properties,
+fields on parameters (`+=` loads them with `dup`), array elements and saved
+delegates, and prints every site with its verdict.
 
 Arguments after `--` go to `dotnet format`. `--severity` is the lowest
 severity that gets fixed, and `dotnet format` skips a diagnostic below it
@@ -75,6 +90,7 @@ TOKENS="dotnet tools/format/SourceProof/bin/Release/net8.0/SourceProof.dll token
 $TOKENS                                                          # H1.1
 $TOKENS --allow-prefix this.                                     # H1.2
 $TOKENS --allow-prefix base. --allow-prefix UnityEngine.Object.  # H1.3
+$TOKENS --allow-delegate-assignment                              # H1.4
 python3 -I tools/format/compare_il.py --unity-project $INT \
     --player-dag 200000P --base <base> --head <pass> --work /tmp/format-il
 ```
@@ -84,8 +100,10 @@ rejects any dropped qualifier, and the qualifier checks reject any qualifier
 other than the ones listed. `--allow-prefix` drops only the tokens of the
 qualifier; comments between them must stay. The IL comparison is the same for
 every pass, and is what shows that a dropped qualifier did not change binding
-or dispatch (`base.M()` on a virtual method is a non-virtual call). The
-delegate pass (H1.4) adds its own `tokens` mode with its tooling.
+or dispatch (`base.M()` on a virtual method is a non-virtual call).
+`--allow-delegate-assignment` accepts exactly `x = (T)Delegate.Combine(x, h);`
+written as `x += h;` (Remove: `-=`): the same text on both sides of the old
+form, the same handler, and nothing but whitespace among the replaced tokens.
 
 `tokens` parses each file with the defines of the response file that compiles
 it, the defines the formatter used (`--define` for files in none). It checks

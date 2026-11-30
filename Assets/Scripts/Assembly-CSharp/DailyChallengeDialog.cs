@@ -91,7 +91,7 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 
 	public void Open(Dialog.OnClose OnClose)
 	{
-		this.OnClose = (Dialog.OnClose)Delegate.Combine(this.OnClose, OnClose);
+		this.OnClose += OnClose;
 		gameObject.SetActive(true);
 	}
 
@@ -128,16 +128,16 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 		{
 			BackgroundMask.SetParent(transform);
 			Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(DailyChallengeDialog.LevelSelectionPages[episodeIndex], levelIndex);
-			OnGameLevelLoaded = (Action)Delegate.Combine(OnGameLevelLoaded, new Action(delegate ()
+			OnGameLevelLoaded += new Action(delegate ()
 			{
 				BackgroundMask.SetParent(null);
 				gameObject.SetActive(false);
-			}));
+			});
 		}
 		else
 		{
 			Singleton<GameManager>.Instance.LoadLevelSelection(DailyChallengeDialog.LevelSelectionPages[episodeIndex], true);
-			OnSceneWasLoaded = (Action)Delegate.Combine(OnSceneWasLoaded, new Action(delegate ()
+			OnSceneWasLoaded += new Action(delegate ()
 			{
 				gameObject.SetActive(false);
 				if (!WPFMonoBehaviour.levelSelector)
@@ -158,7 +158,7 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 						WPFMonoBehaviour.levelSelector.NextPage();
 					}
 				}
-			}));
+			});
 		}
 	}
 

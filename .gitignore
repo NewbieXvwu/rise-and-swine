@@ -47,10 +47,11 @@ ExportedObj/
 *.opendb
 *.VC.db
 
-# The name checker's and the formatter proof's projects are checked in; the
+# The name checker's and the formatter tools' projects are checked in; the
 # generic *.csproj rule above is for Unity-generated project files.
 !tools/namecheck/NameCheck.csproj
 !tools/format/SourceProof/SourceProof.csproj
+!tools/format/DelegateRewrite/DelegateRewrite.csproj
 
 # Unity3D generated meta files
 *.pidb.meta

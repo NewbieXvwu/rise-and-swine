@@ -100,7 +100,7 @@ public class LootRewardElement : MonoBehaviour
 		if (parentButton != null)
 		{
 			LootCrateButton lootCrateButton = parentButton;
-			lootCrateButton.onOpeningStart = (Action)Delegate.Remove(lootCrateButton.onOpeningStart, new Action(OnOpenStart));
+			lootCrateButton.onOpeningStart -= new Action(OnOpenStart);
 		}
 		StartCoroutine(WaitForOpening());
 	}
@@ -109,7 +109,7 @@ public class LootRewardElement : MonoBehaviour
 	{
 		parentButton = button;
 		LootCrateButton lootCrateButton = parentButton;
-		lootCrateButton.onOpeningStart = (Action)Delegate.Combine(lootCrateButton.onOpeningStart, new Action(OnOpenStart));
+		lootCrateButton.onOpeningStart += new Action(OnOpenStart);
 	}
 
 	private void PlayJumpAnimation()

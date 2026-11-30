@@ -17,17 +17,17 @@ public class DailyChallengeNextCrates : WPFMonoBehaviour
 		{
 			UpdateLootCrates();
 			DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-			instance.OnDailyChallengeChanged = (Action)Delegate.Combine(instance.OnDailyChallengeChanged, new Action(UpdateLootCrates));
+			instance.OnDailyChallengeChanged += new Action(UpdateLootCrates);
 		}
 		else
 		{
 			DailyChallenge instance2 = Singleton<DailyChallenge>.Instance;
-			instance2.OnInitialize = (Action)Delegate.Combine(instance2.OnInitialize, new Action(delegate ()
+			instance2.OnInitialize += new Action(delegate ()
 			{
 				UpdateLootCrates();
 				DailyChallenge instance3 = Singleton<DailyChallenge>.Instance;
-				instance3.OnDailyChallengeChanged = (Action)Delegate.Combine(instance3.OnDailyChallengeChanged, new Action(UpdateLootCrates));
-			}));
+				instance3.OnDailyChallengeChanged += new Action(UpdateLootCrates);
+			});
 		}
 	}
 
@@ -36,7 +36,7 @@ public class DailyChallengeNextCrates : WPFMonoBehaviour
 		if (Singleton<DailyChallenge>.IsInstantiated())
 		{
 			DailyChallenge instance = Singleton<DailyChallenge>.Instance;
-			instance.OnDailyChallengeChanged = (Action)Delegate.Remove(instance.OnDailyChallengeChanged, new Action(UpdateLootCrates));
+			instance.OnDailyChallengeChanged -= new Action(UpdateLootCrates);
 		}
 	}
 

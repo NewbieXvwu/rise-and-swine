@@ -27,7 +27,7 @@ public class PlayFabManager : Singleton<PlayFabManager>
 		Leaderboard = gameObject.AddComponent<PlayFabLeaderboard>();
 		MatchMaking = gameObject.AddComponent<PlayFabMatchMaking>();
 		Users = gameObject.AddComponent<PlayFabUserHandling>();
-		HatchManager.onLogout = (Action)Delegate.Combine(HatchManager.onLogout, new Action(Logout));
+		HatchManager.onLogout += new Action(Logout);
 	}
 
 	public string GetPlayFabTitleID()

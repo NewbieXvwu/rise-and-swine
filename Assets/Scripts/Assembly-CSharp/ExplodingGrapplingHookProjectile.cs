@@ -118,10 +118,10 @@ public class ExplodingGrapplingHookProjectile : WPFMonoBehaviour
 				m_renderer.enabled = false;
 			}
 			PointLightSource pointLightSource = pls;
-			pointLightSource.onLightTurnOff = (Action)Delegate.Combine(pointLightSource.onLightTurnOff, new Action(delegate ()
+			pointLightSource.onLightTurnOff += new Action(delegate ()
 			{
 				gameObject.SetActive(false);
-			}));
+			});
 			pls.isEnabled = true;
 			yield return new WaitForSeconds(pls.turnOnCurve[pls.turnOnCurve.length - 1].time);
 			pls.isEnabled = false;

@@ -72,7 +72,7 @@ public class RewardSystem : Singleton<RewardSystem>
 	{
 		if (mLoginListener)
 		{
-			HatchManager.onLoginSuccess = (Action)Delegate.Remove(HatchManager.onLoginSuccess, new Action(HandleServerTime));
+			HatchManager.onLoginSuccess -= new Action(HandleServerTime);
 		}
 	}
 
@@ -85,7 +85,7 @@ public class RewardSystem : Singleton<RewardSystem>
 		else if (!mLoginListener)
 		{
 			mLoginListener = true;
-			HatchManager.onLoginSuccess = (Action)Delegate.Combine(HatchManager.onLoginSuccess, new Action(HandleServerTime));
+			HatchManager.onLoginSuccess += new Action(HandleServerTime);
 		}
 	}
 

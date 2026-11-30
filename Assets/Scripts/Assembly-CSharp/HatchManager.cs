@@ -130,14 +130,14 @@ public class HatchManager : Singleton<HatchManager>
 	private void LoginToPlayFab()
 	{
 		PlayFabManager instance = Singleton<PlayFabManager>.Instance;
-		instance.OnLogin = (Action<string, string>)Delegate.Combine(instance.OnLogin, new Action<string, string>(OnPlayFabLogin));
+		instance.OnLogin += new Action<string, string>(OnPlayFabLogin);
 		Singleton<PlayFabManager>.Instance.Login(HatchManager.CurrentPlayer);
 	}
 
 	private void OnPlayFabLogin(string playFabId, string facebookId)
 	{
 		PlayFabManager instance = Singleton<PlayFabManager>.Instance;
-		instance.OnLogin = (Action<string, string>)Delegate.Remove(instance.OnLogin, new Action<string, string>(OnPlayFabLogin));
+		instance.OnLogin -= new Action<string, string>(OnPlayFabLogin);
 		if (!string.IsNullOrEmpty(playFabId))
 		{
 			if (HatchManager.onPlayFabLoginSuccess != null)

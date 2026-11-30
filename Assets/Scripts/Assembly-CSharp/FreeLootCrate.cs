@@ -15,7 +15,7 @@ public class FreeLootCrate : MonoBehaviour
 	{
 		Singleton<NetworkManager>.Instance.CheckAccess(new NetworkManager.OnCheckResponseDelegate(OnCheckNetworkResponse));
 		NetworkManager instance = Singleton<NetworkManager>.Instance;
-		instance.OnNetworkChange = (NetworkManager.OnNetworkChangedDelegate)Delegate.Combine(instance.OnNetworkChange, new NetworkManager.OnNetworkChangedDelegate(OnNetworkChange));
+		instance.OnNetworkChange += new NetworkManager.OnNetworkChangedDelegate(OnNetworkChange);
 	}
 
 	private void OnEnable()
@@ -33,7 +33,7 @@ public class FreeLootCrate : MonoBehaviour
 		if (Singleton<NetworkManager>.IsInstantiated())
 		{
 			NetworkManager instance = Singleton<NetworkManager>.Instance;
-			instance.OnNetworkChange = (NetworkManager.OnNetworkChangedDelegate)Delegate.Remove(instance.OnNetworkChange, new NetworkManager.OnNetworkChangedDelegate(OnNetworkChange));
+			instance.OnNetworkChange -= new NetworkManager.OnNetworkChangedDelegate(OnNetworkChange);
 			Singleton<NetworkManager>.Instance.UnsubscribeFromResponse(new NetworkManager.OnCheckResponseDelegate(OnCheckNetworkResponse));
 		}
 	}

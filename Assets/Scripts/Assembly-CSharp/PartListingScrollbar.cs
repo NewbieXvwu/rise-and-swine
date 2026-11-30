@@ -7,29 +7,29 @@ public class PartListingScrollbar : MonoBehaviour
 	private void OnEnable()
 	{
 		PartListing partListing = this.partListing;
-		partListing.OnPartListingMoved = (Action<float>)Delegate.Combine(partListing.OnPartListingMoved, new Action<float>(OnPartListMoved));
+		partListing.OnPartListingMoved += new Action<float>(OnPartListMoved);
 		PartListing partListing2 = this.partListing;
-		partListing2.OnPartListDragBegin = (Action)Delegate.Combine(partListing2.OnPartListDragBegin, new Action(OnPartListDragBegin));
+		partListing2.OnPartListDragBegin += new Action(OnPartListDragBegin);
 		PartListingScrollbutton partListingScrollbutton = scrollButton;
-		partListingScrollbutton.OnDragBegin = (Action)Delegate.Combine(partListingScrollbutton.OnDragBegin, new Action(OnButtonDragBegin));
+		partListingScrollbutton.OnDragBegin += new Action(OnButtonDragBegin);
 		PartListingScrollbutton partListingScrollbutton2 = scrollButton;
-		partListingScrollbutton2.OnDrag = (Action<float>)Delegate.Combine(partListingScrollbutton2.OnDrag, new Action<float>(OnButtonDrag));
+		partListingScrollbutton2.OnDrag += new Action<float>(OnButtonDrag);
 		PartListingScrollbutton partListingScrollbutton3 = scrollButton;
-		partListingScrollbutton3.OnDragEnd = (Action)Delegate.Combine(partListingScrollbutton3.OnDragEnd, new Action(OnButtonDragEnd));
+		partListingScrollbutton3.OnDragEnd += new Action(OnButtonDragEnd);
 	}
 
 	private void OnDisable()
 	{
 		PartListing partListing = this.partListing;
-		partListing.OnPartListingMoved = (Action<float>)Delegate.Remove(partListing.OnPartListingMoved, new Action<float>(OnPartListMoved));
+		partListing.OnPartListingMoved -= new Action<float>(OnPartListMoved);
 		PartListing partListing2 = this.partListing;
-		partListing2.OnPartListDragBegin = (Action)Delegate.Remove(partListing2.OnPartListDragBegin, new Action(OnPartListDragBegin));
+		partListing2.OnPartListDragBegin -= new Action(OnPartListDragBegin);
 		PartListingScrollbutton partListingScrollbutton = scrollButton;
-		partListingScrollbutton.OnDragBegin = (Action)Delegate.Remove(partListingScrollbutton.OnDragBegin, new Action(OnButtonDragBegin));
+		partListingScrollbutton.OnDragBegin -= new Action(OnButtonDragBegin);
 		PartListingScrollbutton partListingScrollbutton2 = scrollButton;
-		partListingScrollbutton2.OnDrag = (Action<float>)Delegate.Remove(partListingScrollbutton2.OnDrag, new Action<float>(OnButtonDrag));
+		partListingScrollbutton2.OnDrag -= new Action<float>(OnButtonDrag);
 		PartListingScrollbutton partListingScrollbutton3 = scrollButton;
-		partListingScrollbutton3.OnDragEnd = (Action)Delegate.Remove(partListingScrollbutton3.OnDragEnd, new Action(OnButtonDragEnd));
+		partListingScrollbutton3.OnDragEnd -= new Action(OnButtonDragEnd);
 	}
 
 	private void OnPartListMoved(float relativePosition)

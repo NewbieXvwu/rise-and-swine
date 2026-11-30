@@ -112,12 +112,12 @@ public class DailyChallenge : Singleton<DailyChallenge>
 					GameObject gameObject2 = Instantiate<GameObject>(gameObject, position, Quaternion.identity);
 					LootCrate component = gameObject2.GetComponent<LootCrate>();
 					LootCrate lootCrate = component;
-					lootCrate.OnCollect = (Action)Delegate.Combine(lootCrate.OnCollect, new Action(delegate ()
+					lootCrate.OnCollect += new Action(delegate ()
 					{
 						OnDailyRewardCollected(index);
-					}));
+					});
 					LootCrate lootCrate2 = component;
-					lootCrate2.RewardExperience = (Func<int>)Delegate.Combine(lootCrate2.RewardExperience, new Func<int>(RewardExperience));
+					lootCrate2.RewardExperience += new Func<int>(RewardExperience);
 					component.SetAnalyticData(index, dailyChallenges[index].adRevealed);
 					dailyChallenges[index].revealed = true;
 					UnityEngine.Debug.LogWarning("Instantiated " + gameObject.name + " at position " + position.ToString());

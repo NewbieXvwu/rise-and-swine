@@ -17,7 +17,7 @@ public class VisibilityToggle : MonoBehaviour
 		else
 		{
 			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData = (Action)Delegate.Combine(instance.OnHasData, new Action(OnDataFetched));
+			instance.OnHasData += new Action(OnDataFetched);
 		}
 	}
 
@@ -26,7 +26,7 @@ public class VisibilityToggle : MonoBehaviour
 		if (Singleton<GameConfigurationManager>.Instance != null)
 		{
 			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData = (Action)Delegate.Remove(instance.OnHasData, new Action(OnDataFetched));
+			instance.OnHasData -= new Action(OnDataFetched);
 		}
 	}
 

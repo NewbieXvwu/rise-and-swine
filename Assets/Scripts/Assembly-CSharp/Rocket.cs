@@ -340,10 +340,10 @@ public class Rocket : BasePropulsion
 				renderer.enabled = false;
 			}
 			PointLightSource pointLightSource = pls;
-			pointLightSource.onLightTurnOff = (Action)Delegate.Combine(pointLightSource.onLightTurnOff, new Action(delegate ()
+			pointLightSource.onLightTurnOff += new Action(delegate ()
 			{
 				Destroy(gameObject);
-			}));
+			});
 			pls.isEnabled = true;
 			yield return new WaitForSeconds(pls.turnOnCurve[pls.turnOnCurve.length - 1].time);
 			pls.isEnabled = false;

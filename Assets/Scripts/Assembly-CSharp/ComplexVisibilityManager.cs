@@ -220,11 +220,11 @@ public class ComplexVisibilityManager : Singleton<ComplexVisibilityManager>
 			{
 				IComplexVisibilityObject target = keyValuePair.Key;
 				bool newState = flag3;
-				action = (Action)Delegate.Combine(action, new Action(delegate ()
+				action += new Action(delegate ()
 				{
 					listeners[target] = newState;
 					target.OnStateChanged(newState);
-				}));
+				});
 			}
 		}
 		if (action != null)

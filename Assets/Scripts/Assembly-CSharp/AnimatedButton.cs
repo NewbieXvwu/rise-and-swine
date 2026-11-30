@@ -31,7 +31,7 @@ public class AnimatedButton : Widget
 		if (requirements != null)
 		{
 			PlayerLevelRequirement playerLevelRequirement = requirements;
-			playerLevelRequirement.OnUnlock = (Action<bool>)Delegate.Combine(playerLevelRequirement.OnUnlock, new Action<bool>(OnUnlockActions));
+			playerLevelRequirement.OnUnlock += new Action<bool>(OnUnlockActions);
 		}
 	}
 
@@ -48,7 +48,7 @@ public class AnimatedButton : Widget
 		if (requirements != null)
 		{
 			PlayerLevelRequirement playerLevelRequirement = requirements;
-			playerLevelRequirement.OnUnlock = (Action<bool>)Delegate.Remove(playerLevelRequirement.OnUnlock, new Action<bool>(OnUnlockActions));
+			playerLevelRequirement.OnUnlock -= new Action<bool>(OnUnlockActions);
 		}
 	}
 

@@ -850,10 +850,10 @@ public class GameManager : Singleton<GameManager>
 		}
 		else
 		{
-			Bundle.AssetBundlesLoaded = (Action)Delegate.Combine(Bundle.AssetBundlesLoaded, new Action(delegate ()
+			Bundle.AssetBundlesLoaded += new Action(delegate ()
 			{
 				gameData.commonAudioCollection.Initialize();
-			}));
+			});
 		}
 		EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
 		SceneManager.sceneLoaded += OnSceneLoaded;

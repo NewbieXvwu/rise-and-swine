@@ -12,7 +12,7 @@ public class WorkshopIntro : MonoBehaviour
 		else
 		{
 			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData = (Action)Delegate.Combine(instance.OnHasData, new Action(Initialize));
+			instance.OnHasData += new Action(Initialize);
 		}
 	}
 
@@ -38,7 +38,7 @@ public class WorkshopIntro : MonoBehaviour
 		if (Singleton<GameConfigurationManager>.IsInstantiated())
 		{
 			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData = (Action)Delegate.Remove(instance.OnHasData, new Action(Initialize));
+			instance.OnHasData -= new Action(Initialize);
 		}
 	}
 

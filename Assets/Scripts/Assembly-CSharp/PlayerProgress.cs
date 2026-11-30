@@ -67,7 +67,7 @@ public class PlayerProgress : Singleton<PlayerProgress>
 		else
 		{
 			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData = (Action)Delegate.Combine(instance.OnHasData, new Action(UpdateExperienceTable));
+			instance.OnHasData += new Action(UpdateExperienceTable);
 		}
 	}
 
@@ -99,7 +99,7 @@ public class PlayerProgress : Singleton<PlayerProgress>
 	private void UpdateExperienceTable()
 	{
 		GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-		instance.OnHasData = (Action)Delegate.Remove(instance.OnHasData, new Action(UpdateExperienceTable));
+		instance.OnHasData -= new Action(UpdateExperienceTable);
 		ConfigData config = Singleton<GameConfigurationManager>.Instance.GetConfig("player_experience_table");
 		if (config == null || config.Count == 0)
 		{

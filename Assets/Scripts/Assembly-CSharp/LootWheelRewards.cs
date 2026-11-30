@@ -11,7 +11,7 @@ public class LootWheelRewards
 		else
 		{
 			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData = (Action)Delegate.Combine(instance.OnHasData, new Action(Initialize));
+			instance.OnHasData += new Action(Initialize);
 		}
 	}
 
@@ -66,7 +66,7 @@ public class LootWheelRewards
 	private void Initialize()
 	{
 		GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-		instance.OnHasData = (Action)Delegate.Remove(instance.OnHasData, new Action(Initialize));
+		instance.OnHasData -= new Action(Initialize);
 		m_amounts = Singleton<GameConfigurationManager>.Instance.GetConfig("loot_wheel_prize_amounts");
 		m_values = Singleton<GameConfigurationManager>.Instance.GetConfig("loot_wheel_prize_values");
 		m_totalValue = 0;

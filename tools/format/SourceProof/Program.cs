@@ -2,7 +2,7 @@ namespace SourceProof;
 
 // Proves that a mechanical pass changed nothing but what it was allowed to.
 //
-//   SourceProof tokens --base DIR --head DIR [--rsp FILE ...] [--define SYMBOLS] [--allow-prefix P ...] FILE...
+//   SourceProof tokens --base DIR --head DIR [--rsp FILE ...] [--define SYMBOLS] [--allow-prefix P ...] [--allow-delegate-assignment] FILE...
 //   SourceProof keep-only --base DIR --head DIR [--rsp FILE ...] --allow-prefix P ... [--keep FILE:LINE ...] FILE...
 //   SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR]
 //   SourceProof generated --root DIR FILE...
@@ -12,9 +12,11 @@ namespace SourceProof;
 // `tokens` compares two checkouts file by file; FILE paths are relative to
 // both. Each file is parsed with the defines of the response file that lists
 // it, else with --define; --allow-prefix also accepts that qualifier dropped
-// (`this.`, `base.`, ...; --allow-this-qualifier is `--allow-prefix this.`).
-// `keep-only` rewrites the head as the base with only the allowed qualifiers
-// dropped, for a code fix that drops more than a pass wants. `il` compares two builds of one assembly; --search
+// (`this.`, `base.`, ...; --allow-this-qualifier is `--allow-prefix this.`);
+// --allow-delegate-assignment accepts `x = (T)Delegate.Combine(x, h);` written
+// as `x += h;`. `keep-only` rewrites the head as the base with only the
+// allowed qualifiers dropped, for a code fix that drops more than a pass
+// wants. `il` compares two builds of one assembly; --search
 // names the folders of its references, which Cecil reads to decode enum
 // attribute arguments. Both exit 0 when there is no difference, 1 when there
 // is one, 2 on bad arguments. `generated` prints the files that Roslyn reads
@@ -49,6 +51,7 @@ internal static class Program
 		string? root = null;
 		var prefixes = new SortedSet<string>(StringComparer.Ordinal);
 		var keep = new HashSet<string>(StringComparer.Ordinal);
+		var allowDelegates = false;
 		for (var i = 1; i < args.Length; i++)
 		{
 			string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"{args[i]} needs a value");
@@ -64,6 +67,7 @@ internal static class Program
 				case "--allow-this-qualifier": prefixes.Add("this."); break;
 				case "--allow-prefix": prefixes.Add(Next()); break;
 				case "--keep": keep.Add(Next()); break;
+				case "--allow-delegate-assignment": allowDelegates = true; break;
 				case "--files-from": files.AddRange(File.ReadAllLines(Next()).Where(l => l.Length > 0)); break;
 				default: files.Add(args[i]); break;
 			}
@@ -78,7 +82,7 @@ internal static class Program
 		{
 			case "tokens":
 				var symbols = (defines ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries);
-				return TokenProof.Run(baseArg, headArg, files, symbols, rsps, prefixes);
+				return TokenProof.Run(baseArg, headArg, files, symbols, rsps, prefixes, allowDelegates);
 			case "keep-only":
 				return prefixes.Count == 0 ? Usage() : KeepOnly.Run(baseArg, headArg, files, (defines ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries), rsps, prefixes, keep);
 			case "il":
@@ -90,7 +94,7 @@ internal static class Program
 
 	private static int Usage()
 	{
-		Console.Error.WriteLine("usage: SourceProof tokens --base DIR --head DIR [--rsp FILE ...] [--define A;B] [--allow-prefix P ...] [--files-from LIST] FILE...");
+		Console.Error.WriteLine("usage: SourceProof tokens --base DIR --head DIR [--rsp FILE ...] [--define A;B] [--allow-prefix P ...] [--allow-delegate-assignment] [--files-from LIST] FILE...");
 		Console.Error.WriteLine("       SourceProof keep-only --base DIR --head DIR [--rsp FILE ...] --allow-prefix P ... [--keep FILE:LINE ...] FILE...");
 		Console.Error.WriteLine("       SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR]");
 		Console.Error.WriteLine("       SourceProof generated --root DIR [--files-from LIST] FILE...");

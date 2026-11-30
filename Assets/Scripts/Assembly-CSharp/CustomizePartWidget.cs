@@ -14,7 +14,7 @@ public class CustomizePartWidget : Widget
 		if (constructionUI != null)
 		{
 			ConstructionUI constructionUI = this.constructionUI;
-			constructionUI.OnPartsUnlocked = (Action)Delegate.Combine(constructionUI.OnPartsUnlocked, new Action(OnPartsUnlocked));
+			constructionUI.OnPartsUnlocked += new Action(OnPartsUnlocked);
 		}
 	}
 
@@ -23,7 +23,7 @@ public class CustomizePartWidget : Widget
 		if (constructionUI != null)
 		{
 			ConstructionUI constructionUI = this.constructionUI;
-			constructionUI.OnPartsUnlocked = (Action)Delegate.Remove(constructionUI.OnPartsUnlocked, new Action(OnPartsUnlocked));
+			constructionUI.OnPartsUnlocked -= new Action(OnPartsUnlocked);
 		}
 		EventManager.Disconnect(new EventManager.OnEvent<PartSelectedEvent>(OnPartSelected));
 		EventManager.Disconnect(new EventManager.OnEvent<LootCrateOpenDialog.LootCrateDelivered>(OnLootCrateDelivered));

@@ -14,14 +14,14 @@ public class WorkshopButton : Button
 		}
 		else if (!flag && !@bool)
 		{
-			FreeLootCrate.OnFreeLootCrateCollected = (Action)Delegate.Combine(FreeLootCrate.OnFreeLootCrateCollected, new Action(ButtonAwake));
+			FreeLootCrate.OnFreeLootCrateCollected += new Action(ButtonAwake);
 			ShopManager.onPurchaseSucceeded += OnItemPurchase;
 		}
 	}
 
 	private void OnDestroy()
 	{
-		FreeLootCrate.OnFreeLootCrateCollected = (Action)Delegate.Remove(FreeLootCrate.OnFreeLootCrateCollected, new Action(ButtonAwake));
+		FreeLootCrate.OnFreeLootCrateCollected -= new Action(ButtonAwake);
 		ShopManager.onPurchaseSucceeded -= OnItemPurchase;
 	}
 

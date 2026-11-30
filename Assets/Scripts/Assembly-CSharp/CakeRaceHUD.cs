@@ -27,9 +27,9 @@ public class CakeRaceHUD : WPFMonoBehaviour
 			this.cakeRaceMode = (WPFMonoBehaviour.levelManager.CurrentGameMode as CakeRaceMode);
 			OnScoreUpdate(0);
 			CakeRaceMode cakeRaceMode = this.cakeRaceMode;
-			cakeRaceMode.ScoreUpdated = (Action<int>)Delegate.Combine(cakeRaceMode.ScoreUpdated, new Action<int>(OnScoreUpdate));
+			cakeRaceMode.ScoreUpdated += new Action<int>(OnScoreUpdate);
 			CakeRaceMode cakeRaceMode2 = this.cakeRaceMode;
-			cakeRaceMode2.CakeCollected = (Action<int>)Delegate.Combine(cakeRaceMode2.CakeCollected, new Action<int>(OnCakeCollected));
+			cakeRaceMode2.CakeCollected += new Action<int>(OnCakeCollected);
 			if (raceMeters.Length > 0)
 			{
 				if (HatchManager.CurrentPlayer != null)
@@ -176,9 +176,9 @@ public class CakeRaceHUD : WPFMonoBehaviour
 		if (cakeRaceMode != null)
 		{
 			CakeRaceMode cakeRaceMode = this.cakeRaceMode;
-			cakeRaceMode.ScoreUpdated = (Action<int>)Delegate.Remove(cakeRaceMode.ScoreUpdated, new Action<int>(OnScoreUpdate));
+			cakeRaceMode.ScoreUpdated -= new Action<int>(OnScoreUpdate);
 			CakeRaceMode cakeRaceMode2 = this.cakeRaceMode;
-			cakeRaceMode2.CakeCollected = (Action<int>)Delegate.Remove(cakeRaceMode2.CakeCollected, new Action<int>(OnCakeCollected));
+			cakeRaceMode2.CakeCollected -= new Action<int>(OnCakeCollected);
 		}
 		StopAllCoroutines();
 	}
