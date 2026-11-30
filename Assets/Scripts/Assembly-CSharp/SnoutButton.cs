@@ -68,13 +68,13 @@ public class SnoutButton : SoftCurrencyButton, IShowButtonReceiver
 		Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinPurchase);
 	}
 
-	public override void AddParticles(GameObject target, int amount, float delay = 0f, float burstRate = 0f)
+	public override void AddParticles(GameObject target, int amount, float delay = 0f, float burstRate = 0f, System.Random random = null)
 	{
 		if (Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
 		{
 			return;
 		}
-		base.AddParticles(target, amount, delay, burstRate);
+		base.AddParticles(target, amount, delay, burstRate, random);
 	}
 
 	public override void ShowButton(bool show = true)
