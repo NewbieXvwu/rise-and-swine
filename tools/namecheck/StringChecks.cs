@@ -102,6 +102,11 @@ internal static class StringChecks
 				{
 					continue;
 				}
+				if (PlayerPrefsMethods.Contains(method) && IsMemberAccess(invocation, "PlayerPrefs"))
+				{
+					// Collected below with constants resolved.
+					continue;
+				}
 				var first = FirstLiteral(invocation);
 				if (first == null)
 				{
@@ -120,10 +125,6 @@ internal static class StringChecks
 				else if (InvokeMethods.Contains(method))
 				{
 					Add(categories["invokes"], name, relative, line);
-				}
-				else if (PlayerPrefsMethods.Contains(method) && IsMemberAccess(invocation, "PlayerPrefs"))
-				{
-					Add(categories["playerprefs"], name, relative, line);
 				}
 				else if (KeyValueMethods.Contains(method) && IsMemberAccess(invocation, "GameProgress"))
 				{
@@ -179,6 +180,17 @@ internal static class StringChecks
 						}
 					}
 				}
+			}
+		}
+
+		// PlayerPrefs keys are often const fields (HatchManager.InstallIdKey),
+		// so they come from PlayerPrefsChecks, which resolves constants.
+		// Unresolvable keys are reported there.
+		foreach (var use in PlayerPrefsChecks.Collect(root).Uses)
+		{
+			if (use.Key is { Length: > 0 })
+			{
+				Add(categories["playerprefs"], use.Key, use.Path, use.Line);
 			}
 		}
 

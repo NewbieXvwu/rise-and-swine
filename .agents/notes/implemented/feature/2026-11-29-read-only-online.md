@@ -8,7 +8,7 @@ Status: implemented
 
 ## Decision
 
-- 每次安装生成一个随机 ID（`PlayerPrefs["hatch_install_id"]`），以 `CreateAccount: true` 登录——这是唯一允许的"写入"，按设计接受。
+- 每次安装生成一个随机 ID（`PlayerPrefs["hatch_install_id"]`），以 `CreateAccount: true` 登录——这是唯一允许的"写入"，按设计接受。这个键在 Windows / Linux 改名时会被迁移，见 [改名与存档迁移](2026-11-30-product-name-and-save-migration.md)。
 - 只保留读取：`GetLeaderboard`、`GetLeaderboardAroundPlayer`、`GetPlayerStatistics`、`GetUserData`、云脚本 `fetchOpponentReplay` / `fetchCakeRaceWeek`，另加 `GetTitleData`（读猪王最爱零件的种子，不读会改变蛋糕赛计分）。所有上传、写统计、改显示名的调用已删除。
 - 服务器数据不再写入本地 `GameProgress`；`HatchManager.PlayerIsReady` 不再从磁盘重新加载存档。
 - 525 个文件的 PlayFab SDK、Ionic 和 PlayFab 自带 JSON 库被 `PlayFabRest.cs`（`UnityWebRequest` + Newtonsoft `JObject`，按不变区域设置解析数字）取代；任何解析或云脚本错误都恰好回调一次 `onError`。

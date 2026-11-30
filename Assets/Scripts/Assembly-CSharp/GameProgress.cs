@@ -55,8 +55,8 @@ public class GameProgress : MonoBehaviour
 		}
 		bool flag = GameProgress.m_currentPlayer == null || !GameProgress.m_currentPlayer.Equals(identifier);
 		GameProgress.m_currentPlayer = identifier;
-		string path = "Progress.dat";
-		string key = "56SA%FG42Dv5#4aG67f2";
+		string path = GameProgress.ProgressFileName;
+		string key = GameProgress.ProgressKey;
 		if (!string.IsNullOrEmpty(GameProgress.m_currentPlayer))
 		{
 			path = string.Format("Progress_{0}.dat", GameProgress.m_currentPlayer);
@@ -1130,6 +1130,12 @@ public class GameProgress : MonoBehaviour
 	private GameData m_gameData;
 
 	private static GameProgress instance;
+
+	// Shared with the save location migration, which checks that an old
+	// Progress.dat decrypts with this key before copying it.
+	internal const string ProgressFileName = SaveLocationMigration.ProgressFileName;
+
+	internal const string ProgressKey = "56SA%FG42Dv5#4aG67f2";
 
 	private static SettingsData m_data;
 
