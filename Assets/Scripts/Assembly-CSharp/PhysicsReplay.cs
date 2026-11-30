@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -41,6 +41,9 @@ public static class PhysicsReplay
 
 	// Read by the test after Begin, before it leaves Play mode.
 	public static bool Finished { get; private set; }
+
+	private static bool previousSilentMode;
+
 	public static string Failure { get; private set; }
 
 	// Starts a replay in the current Play session. The tests enter Play mode
@@ -49,6 +52,10 @@ public static class PhysicsReplay
 	public static void Begin(bool statistical)
 	{
 		Require(Application.isPlaying, "Begin a physics replay in Play mode.");
+		// Tests must not open the audio device. Set RS_REAL_AUDIO=1 to run the
+		// same replay with real AudioSource playback for the behaviour check.
+		previousSilentMode = AudioOutput.SilentMode;
+		AudioOutput.SilentMode = Environment.GetEnvironmentVariable("RS_REAL_AUDIO") != "1";
 		Finished = false;
 		Failure = null;
 		var host = new GameObject("Physics replay");
@@ -90,6 +97,7 @@ public static class PhysicsReplay
 						(stack.Pop() as IDisposable)?.Dispose();
 					}
 					Failure = $"{e.GetType().Name}: {e.Message}\n{e.StackTrace}";
+					AudioOutput.SilentMode = previousSilentMode;
 					Finished = true;
 					yield break;
 				}
@@ -100,6 +108,7 @@ public static class PhysicsReplay
 				}
 				yield return current;
 			}
+			AudioOutput.SilentMode = previousSilentMode;
 			Finished = true;
 		}
 	}

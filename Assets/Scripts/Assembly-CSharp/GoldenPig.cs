@@ -17,7 +17,7 @@ public class GoldenPig : BasePart
 			loopingRollingSound = Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.goldenPigRoll, transform).GetComponent<AudioSource>();
 		}
 		loopingRollingSound.volume = 0f;
-		loopingRollingSound.Play();
+		AudioOutput.Play(loopingRollingSound);
 	}
 
 	private void Update()

@@ -24,6 +24,7 @@ public static class PlayModeSmokeTestSupport
 
 	private static Runner s_runner;
 	private static bool s_previousMute;
+	private static bool s_previousSilentMode;
 	private static string s_previousTestProfile;
 	private static bool s_previousSkipLogin;
 
@@ -46,6 +47,8 @@ public static class PlayModeSmokeTestSupport
 		SavedStars = 0;
 		s_previousMute = EditorUtility.audioMasterMute;
 		EditorUtility.audioMasterMute = true;
+		s_previousSilentMode = AudioOutput.SilentMode;
+		AudioOutput.SilentMode = Environment.GetEnvironmentVariable("RS_REAL_AUDIO") != "1";
 		s_previousSkipLogin = HatchManager.SkipOnlineLoginForTests;
 		HatchManager.SkipOnlineLoginForTests = true;
 		s_previousTestProfile = WPFPrefs.TestProfilePath;
@@ -76,6 +79,7 @@ public static class PlayModeSmokeTestSupport
 		}
 		WPFPrefs.TestProfilePath = s_previousTestProfile;
 		HatchManager.SkipOnlineLoginForTests = s_previousSkipLogin;
+		AudioOutput.SilentMode = s_previousSilentMode;
 		EditorUtility.audioMasterMute = s_previousMute;
 	}
 

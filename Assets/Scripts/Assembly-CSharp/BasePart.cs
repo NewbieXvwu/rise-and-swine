@@ -870,7 +870,7 @@ public class BasePart : WPFMonoBehaviour
 	{
 		if (m_slidingSound)
 		{
-			m_slidingSound.Stop();
+			AudioOutput.Stop(m_slidingSound);
 		}
 		m_slidingSound = Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.partSlideOnIceLoop, transform);
 		if (m_slidingSound)

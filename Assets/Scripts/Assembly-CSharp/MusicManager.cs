@@ -80,17 +80,17 @@ public class MusicManager : MonoBehaviour
 			float resumeTime;
 			if (data.option == MusicManager.MusicStartOption.StartFromPreviousPosition && m_musicPositions.TryGetValue(m_musicPrefabInstanceID, out resumeTime))
 			{
-				m_music.GetComponent<AudioSource>().time = resumeTime;
+				AudioOutput.SetTime(m_music.GetComponent<AudioSource>(), resumeTime);
 			}
 			m_music.GetComponent<AudioSource>().volume = m_musicPrefab.GetComponent<AudioSource>().volume * MusicGain;
-			m_music.GetComponent<AudioSource>().Play();
+			AudioOutput.Play(m_music.GetComponent<AudioSource>());
 		}
 		else
 		{
 			m_music.GetComponent<AudioSource>().volume = m_musicPrefab.GetComponent<AudioSource>().volume * MusicGain;
-			if (!m_music.GetComponent<AudioSource>().isPlaying)
+			if (!AudioOutput.IsPlaying(m_music.GetComponent<AudioSource>()))
 			{
-				m_music.GetComponent<AudioSource>().Play();
+				AudioOutput.Play(m_music.GetComponent<AudioSource>());
 			}
 		}
 	}
@@ -108,7 +108,7 @@ public class MusicManager : MonoBehaviour
 	{
 		if (m_music != null)
 		{
-			m_musicPositions[m_musicPrefabInstanceID] = m_music.GetComponent<AudioSource>().time;
+			m_musicPositions[m_musicPrefabInstanceID] = AudioOutput.GetTime(m_music.GetComponent<AudioSource>());
 			m_musicPositions.Remove(m_musicPrefabInstanceID);
 			Singleton<AudioManager>.Instance.RemoveMusic(m_music);
 			m_music = null;
@@ -285,7 +285,7 @@ public class MusicManager : MonoBehaviour
 
 	private void OnApplicationFocus(bool focus)
 	{
-		AudioListener.pause = !focus;
+		AudioOutput.SetListenerPause(!focus);
 		if (focus)
 		{
 			CheckNativeMusicPlayer();

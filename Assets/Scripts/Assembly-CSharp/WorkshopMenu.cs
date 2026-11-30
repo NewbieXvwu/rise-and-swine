@@ -119,7 +119,7 @@ public class WorkshopMenu : MonoBehaviour
 			AudioSource component = machineIdleLoop.GetComponent<AudioSource>();
 			if (component != null)
 			{
-				component.Play();
+				AudioOutput.Play(component);
 			}
 		}
 	}
