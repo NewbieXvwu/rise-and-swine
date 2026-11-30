@@ -3,7 +3,8 @@
 
 Usage:
   python3 -I tools/format/compare_il.py [--inputs SNAPSHOT | --unity-project DIR] [--dag 200b0aE] \
-      [--player-dag 200000P] [--local-names] [--member-renames JSON] --base REV --head REV --work DIR
+      [--player-dag 200000P] [--local-names] [--member-renames JSON] [--paths TYPE::METHOD ...] \
+      --base REV --head REV --work DIR
 
 For each first-party assembly in a Bee DAG (`200b0aE` is the Editor), the
 script runs the exact `csc` command Bee ran (from `Library/Bee/<dag>.dag.json`
@@ -239,6 +240,9 @@ def main():
                         help="ignore the names of compiler-generated fields made for hoisted and captured locals (H2)")
     parser.add_argument("--member-renames",
                         help="member rename mapping (RenameMembers, H4): the base is compared under the new names")
+    parser.add_argument("--paths", action="append", default=[], metavar="TYPE::METHOD",
+                        help="a method rewritten for control flow (H4): its body is left out of the IL comparison and "
+                             "SourceProof paths compares its paths instead, in every configuration (repeatable)")
     parser.add_argument("--base", required=True)
     parser.add_argument("--head", required=True)
     parser.add_argument("--work", required=True, help="scratch folder outside the repository")
@@ -274,12 +278,21 @@ def main():
             [dotnet, PROOF_DLL, "il", *[a for f in search for a in ("--search", f)],
              *(["--local-names"] if args.local_names else []),
              *(["--member-renames", os.path.abspath(args.member_renames)] if args.member_renames else []),
+             *[a for method in args.paths for a in ("--skip-body", method)],
              "--base", os.path.join(work, "base", configuration, name + ".dll"),
              "--head", os.path.join(work, "head", configuration, name + ".dll"),
              "--dump", os.path.join(work, "dump", configuration)],
             capture_output=True, text=True)
         print(f"{configuration}: {result.stdout.strip()}{result.stderr.strip()}", flush=True)
         failed += result.returncode != 0
+        for method in args.paths if name == "Assembly-CSharp" else []:
+            result = subprocess.run(
+                [dotnet, PROOF_DLL, "paths", *[a for f in search for a in ("--search", f)], "--method", method,
+                 "--base", os.path.join(work, "base", configuration, name + ".dll"),
+                 "--head", os.path.join(work, "head", configuration, name + ".dll")],
+                capture_output=True, text=True)
+            print(f"{configuration}: {result.stdout.strip()}{result.stderr.strip()}", flush=True)
+            failed += result.returncode != 0
     print(f"{len(jobs)} assemblies compared, {failed} different.")
     return 1 if failed else 0
 

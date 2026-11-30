@@ -17,10 +17,10 @@ namespace SourceProof;
 internal static class IlProof
 {
 	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, bool localNames = false,
-		List<FormatShared.MemberRename>? memberRenames = null)
+		List<FormatShared.MemberRename>? memberRenames = null, IReadOnlyCollection<string>? skipBodies = null)
 	{
-		var a = Dump(basePath, search, localNames, memberRenames);
-		var b = Dump(headPath, search, localNames);
+		var a = Dump(basePath, search, localNames, memberRenames, skipBodies);
+		var b = Dump(headPath, search, localNames, skipBodies: skipBodies);
 		if (dumpDir != null)
 		{
 			Directory.CreateDirectory(dumpDir);
@@ -61,6 +61,9 @@ internal static class IlProof
 	[ThreadStatic]
 	private static Dictionary<(string Assembly, string Type, string Member), string>? s_memberRenames;
 
+	[ThreadStatic]
+	private static HashSet<string>? s_skipBodies;
+
 	// With localNames, the fields the compiler names after locals are compared
 	// without those names: locals hoisted into an iterator or async state
 	// machine (`<name>5__2`) and locals captured by a lambda (a display-class
@@ -74,8 +77,11 @@ internal static class IlProof
 	// The head is dumped as it is, so the rename is the only difference
 	// allowed; anything else, including a reference the rename missed, stays a
 	// difference.
+	// skipBodies (`Type::Method`, nested types with '/') leaves those
+	// methods' bodies out, for a control-flow rewrite whose paths PathProof
+	// compares instead; their declarations are still compared.
 	public static List<string> Dump(string path, List<string> search, bool localNames = false,
-		List<FormatShared.MemberRename>? memberRenames = null)
+		List<FormatShared.MemberRename>? memberRenames = null, IReadOnlyCollection<string>? skipBodies = null)
 	{
 		using var resolver = new DefaultAssemblyResolver();
 		foreach (var directory in search)
@@ -84,6 +90,7 @@ internal static class IlProof
 		using var assembly = AssemblyDefinition.ReadAssembly(path, parameters);
 		s_localFields = localNames ? LocalFields(assembly.MainModule) : null;
 		s_memberRenames = memberRenames == null ? null : MemberRenames(memberRenames);
+		s_skipBodies = skipBodies == null ? null : new HashSet<string>(skipBodies, StringComparer.Ordinal);
 		try
 		{
 			return DumpModule(assembly);
@@ -92,6 +99,7 @@ internal static class IlProof
 		{
 			s_localFields = null;
 			s_memberRenames = null;
+			s_skipBodies = null;
 		}
 	}
 
@@ -251,6 +259,11 @@ internal static class IlProof
 		}
 		if (!method.HasBody)
 			return;
+		if (s_skipBodies != null && s_skipBodies.Contains($"{method.DeclaringType.FullName}::{method.Name}"))
+		{
+			lines.Add("    body compared by paths");
+			return;
+		}
 		var body = method.Body;
 		lines.Add($"    body maxstack={body.MaxStackSize} initlocals={body.InitLocals} size={body.CodeSize}");
 		foreach (var local in body.Variables)

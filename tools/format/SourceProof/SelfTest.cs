@@ -190,6 +190,7 @@ internal static class SelfTest
 				failures += ok ? 0 : 1;
 			}
 			failures += MemberRenameCases(directory, runtime, search);
+			failures += PathCases(directory, runtime, search);
 			return failures;
 		}
 		finally
@@ -237,6 +238,71 @@ internal static class SelfTest
 		var unmappedOk = unmapped != null;
 		Console.WriteLine($"{(unmappedOk ? "ok  " : "FAIL")} il: a property renamed, compared without the mapping: {(unmapped?.Replace("\n", " ") ?? "identical")}");
 		return failures + (unmappedOk ? 0 : 1);
+	}
+
+	// Control-flow rewrites (H4): the same effects on every path are accepted
+	// whatever the jumps look like; a call moved, added or dropped on one path,
+	// or a changed comparison, is not.
+	private static int PathCases(string directory, List<MetadataReference> runtime, List<string> search)
+	{
+		const string stubs = "static class R { public static float Range(float a, float b) => a; } "
+			+ "class A { public void Play(string s) { } public void Spawn(object o) { } } ";
+		const string blinkGoto = stubs + "class C { A a; float t; int i; int[] times; void M() { if (t <= 0f) { switch (times[i]) { "
+			+ "case 1: a.Play(\"Fast\"); t = 0.4f; goto L; case 2: a.Play(\"Slow\"); t = 0.9f; goto L; } "
+			+ "a.Play(\"Normal\"); t = R.Range(3f, 6f); L: i++; if (i == times.Length) i = 0; } else { a.Play(\"Normal\"); } } }";
+		const string blinkBreak = stubs + "class C { A a; float t; int i; int[] times; void M() { if (t <= 0f) { switch (times[i]) { "
+			+ "case 1: a.Play(\"Fast\"); t = 0.4f; break; case 2: a.Play(\"Slow\"); t = 0.9f; break; "
+			+ "default: a.Play(\"Normal\"); t = R.Range(3f, 6f); break; } i++; if (i == times.Length) i = 0; } else { a.Play(\"Normal\"); } } }";
+		const string soundGoto = stubs + "class C { A a; object x, y; void M(string n) { object s = null; switch (n) { "
+			+ "case \"one\": s = x; goto L; case \"two\": s = y; goto L; case \"fx\": a.Play(\"fx\"); goto L; } s = null; L: if (s != null) a.Spawn(s); } }";
+		const string soundBreak = stubs + "class C { A a; object x, y; void M(string n) { object s = null; switch (n) { "
+			+ "case \"one\": s = x; break; case \"two\": s = y; break; case \"fx\": a.Play(\"fx\"); break; } if (s != null) a.Spawn(s); } }";
+		const string deltaGoto = "using System; using System.Collections; class C { static float dt; static IEnumerator M(float d, Action<float> f) { "
+			+ "float left = d; for (;;) { yield return null; left -= dt; if (f == null) break; if (left <= 0f) f(0f); else f(left / d); "
+			+ "if (left <= 0f) goto B; } yield break; B: yield break; } }";
+		const string deltaBreak = "using System; using System.Collections; class C { static float dt; static IEnumerator M(float d, Action<float> f) { "
+			+ "float left = d; for (;;) { yield return null; left -= dt; if (f == null) break; if (left <= 0f) { f(0f); break; } f(left / d); } } }";
+		var cases = new (string Name, string Before, string After, string Method, bool Allowed)[]
+		{
+			("goto to the shared tail written as break and default", blinkGoto, blinkBreak, "C::M", true),
+			("a dead store of the value a local already has dropped", soundGoto, soundBreak, "C::M", true),
+			("an iterator's two exits merged and a repeated condition evaluated once", deltaGoto, deltaBreak, "C/<M>d__1::MoveNext", true),
+			("a random draw moved before the call it followed", blinkGoto,
+				blinkBreak.Replace("default: a.Play(\"Normal\"); t = R.Range(3f, 6f);", "default: t = R.Range(3f, 6f); a.Play(\"Normal\");"), "C::M", false),
+			("a random draw added to one path", blinkGoto,
+				blinkBreak.Replace("case 2: a.Play(\"Slow\"); t = 0.9f;", "case 2: a.Play(\"Slow\"); t = R.Range(0.9f, 0.9f);"), "C::M", false),
+			("a case falling into the default", soundGoto, soundBreak.Replace("case \"fx\": a.Play(\"fx\"); break; }", "case \"fx\": a.Play(\"fx\"); s = x; break; }"), "C::M", false),
+			("a comparison changed from <= to <", deltaGoto, deltaBreak.Replace("if (left <= 0f) { f(0f); break; }", "if (left < 0f) { f(0f); break; }"), "C/<M>d__1::MoveNext", false),
+			("the callback no longer called on the last frame", deltaGoto, deltaBreak.Replace("{ f(0f); break; }", "{ break; }"), "C/<M>d__1::MoveNext", false),
+		};
+		var failures = 0;
+		var index = 0;
+		foreach (var (name, before, after, method, allowed) in cases)
+		{
+			var folder = Path.Combine(directory, "paths" + index++);
+			Directory.CreateDirectory(Path.Combine(folder, "base"));
+			Directory.CreateDirectory(Path.Combine(folder, "head"));
+			Compile(Path.Combine(folder, "base"), "Client", before, runtime);
+			Compile(Path.Combine(folder, "head"), "Client", after, runtime);
+			string verdict;
+			bool ok;
+			try
+			{
+				var difference = PathProof.Compare(
+					PathProof.Paths(Path.Combine(folder, "base", "Client.dll"), method, search),
+					PathProof.Paths(Path.Combine(folder, "head", "Client.dll"), method, search));
+				ok = allowed ? difference == null : difference != null;
+				verdict = difference?.Replace("\n", " ") ?? "same paths";
+			}
+			catch (Exception e) when (e is ArgumentException or NotSupportedException or InvalidOperationException)
+			{
+				ok = false;
+				verdict = e.Message;
+			}
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} paths: {name}: {(verdict.Length > 300 ? verdict[..300] + "..." : verdict)}");
+			failures += ok ? 0 : 1;
+		}
+		return failures;
 	}
 
 	private static MetadataReference Compile(string directory, string name, string source, List<MetadataReference> references)

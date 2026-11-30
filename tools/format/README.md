@@ -12,6 +12,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `SourceProof/` | `tokens`: compares two checkouts token by token. `il`: compares two builds of an assembly. `generated`, `symbols`: helpers for the scripts. `self-test`: runs both proofs on cases they must accept or reject (CI runs it). |
 | `DelegateRewrite/` | The H1.4 rewrite: `x = (T)Delegate.Combine(x, h);` → `x += h;` (Remove: `-=`) where the semantic model shows the IL is the same; lists every site it leaves and why. `--self-test` (CI runs it). |
 | `RenameLocals/` | H2: renames local variables from a mapping file with the semantic model, refusing anything unsafe; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming locals (H2)". |
+| `SourceProof paths` | H4: compares what one method does on every path in two builds, for control-flow rewrites whose IL differs. See "Control-flow rewrites (H4)". |
 | `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe. `--self-test` (CI runs it). See "Renaming members". |
 | `renames/` | The H2 local and H3/H4 member mapping files, one per slice, kept as the input of each rename commit. |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
@@ -332,3 +333,47 @@ a renamed member written under its new name (a property with its
 it is. The IL must then be identical in every assembly: the rename is the
 only difference allowed, and a use the rename missed, a different name or
 any other change still differs.
+
+## Control-flow rewrites (H4)
+
+Replacing a `goto` with structured statements changes the IL, so the IL
+comparison cannot prove it alone. `compare_il.py --paths TYPE::METHOD`
+leaves that method's body out of the IL comparison (its declaration is still
+compared, and every other method must stay identical) and compares its paths
+with `SourceProof paths` in every configuration instead:
+
+```sh
+python3 -I tools/format/compare_il.py --player-dag 200000P \
+    --paths "CakeRaceComplete::OnAnimationEvent" \
+    --base <parent> --head <rewrite> --work /tmp/format-il
+```
+
+An iterator or async method changes in its state machine, so name its
+`MoveNext` (`"CoroutineRunner/<DeltaAction>d__9::MoveNext"`; the dump of
+`SourceProof il --dump` shows the generated names). `SourceProof paths
+--print` lists the paths of both builds.
+
+`paths` executes the body symbolically from its first instruction. Locals,
+arguments and the stack hold symbolic values, so storing the value a local
+already has, or reaching the same code by another jump, changes nothing.
+Observable effects are events, in order: every call with its symbolic
+arguments (a `Random` draw is a call), field, static and array element
+stores, `return` and `throw`; a field or array read is named with the number
+of events before it, because a call may change it, except the fields of a
+compiler-generated state machine, which only `MoveNext` writes. Every
+conditional branch and `switch` adds an assumption: a comparison in a
+canonical form (integer `<=` is `!(b < a)`; floating-point comparisons keep
+their ordered and unordered forms apart, so NaN still differs) and whether
+it held. A condition the path already knows, or one decided by known
+constants, takes only the branch it allows, so a condition evaluated twice
+is one condition. A path is its sorted assumptions and its events; both
+builds must have the same paths. A loop is cut after an instruction is
+reached three times on one path. Exception handlers and unknown opcodes stop
+the proof with a message.
+
+`SourceProof self-test` shows it accepts a `goto` to a shared tail written
+as `break`/`default`, a dropped store of a value a local already has, and an
+iterator's two exits merged with a repeated condition evaluated once, and
+rejects a `Random` draw moved before the call it followed or added to one
+path, a case falling into another case's code, a changed comparison, and a
+call dropped from one path.
