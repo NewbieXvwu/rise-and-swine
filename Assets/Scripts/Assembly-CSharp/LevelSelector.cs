@@ -181,7 +181,7 @@ public class LevelSelector : WPFMonoBehaviour
 		Levels = WPFMonoBehaviour.gameData.m_episodeLevels[EpisodeIndex].m_levelInfos;
 		StarLevelLimits = WPFMonoBehaviour.gameData.m_episodeLevels[EpisodeIndex].StarLevelLimits;
 		m_pageCount = Mathf.RoundToInt((float)(m_levels.Count / m_levelsPerPage));
-		m_buttonGrid = base.transform.Find("ButtonGrid").GetComponent<ButtonGrid>();
+		m_buttonGrid = transform.Find("ButtonGrid").GetComponent<ButtonGrid>();
 		m_currentScreenWidth = Screen.width;
 		m_currentScreenHeight = Screen.height;
 		m_currentUsesTouchInput = Singleton<InputManager>.Instance.UsesTouchInput;
@@ -365,7 +365,7 @@ public class LevelSelector : WPFMonoBehaviour
 			bool flag8 = LevelInfo.IsLevelUnlocked(EpisodeIndex, num2 * 5);
 			bool showRowUnlockStarEffect = GameProgress.GetShowRowUnlockStarEffect(EpisodeIndex, num2);
 			bool flag9 = num2 != 0 || true;
-			Button button = (!flag2) ? UnityEngine.Object.Instantiate<GameObject>(m_levelButtonPrefab).GetComponent<Button>() : UnityEngine.Object.Instantiate<GameObject>(m_levelJokerButtonPrefab).GetComponent<Button>();
+			Button button = (!flag2) ? Instantiate<GameObject>(m_levelButtonPrefab).GetComponent<Button>() : Instantiate<GameObject>(m_levelJokerButtonPrefab).GetComponent<Button>();
 			button.name = "LevelButton";
 			button.transform.parent = m_buttonGrid.transform;
 			m_buttonGrid.AddButton(button);
@@ -412,25 +412,25 @@ public class LevelSelector : WPFMonoBehaviour
 				switch (Singleton<DailyChallenge>.Instance.TodaysLootCrate(index))
 				{
 					default:
-						gameObject = UnityEngine.Object.Instantiate<GameObject>(m_woodCrate);
+						gameObject = Instantiate<GameObject>(m_woodCrate);
 						break;
 					case LootCrateType.Metal:
-						gameObject = UnityEngine.Object.Instantiate<GameObject>(m_metalCrate);
+						gameObject = Instantiate<GameObject>(m_metalCrate);
 						break;
 					case LootCrateType.Gold:
-						gameObject = UnityEngine.Object.Instantiate<GameObject>(m_goldCrate);
+						gameObject = Instantiate<GameObject>(m_goldCrate);
 						break;
 					case LootCrateType.Cardboard:
-						gameObject = UnityEngine.Object.Instantiate<GameObject>(m_cardboardCrate);
+						gameObject = Instantiate<GameObject>(m_cardboardCrate);
 						break;
 					case LootCrateType.Glass:
-						gameObject = UnityEngine.Object.Instantiate<GameObject>(m_glassCrate);
+						gameObject = Instantiate<GameObject>(m_glassCrate);
 						break;
 					case LootCrateType.Bronze:
-						gameObject = UnityEngine.Object.Instantiate<GameObject>(m_bronzeCrate);
+						gameObject = Instantiate<GameObject>(m_bronzeCrate);
 						break;
 					case LootCrateType.Marble:
-						gameObject = UnityEngine.Object.Instantiate<GameObject>(m_marbleCrate);
+						gameObject = Instantiate<GameObject>(m_marbleCrate);
 						break;
 				}
 				gameObject.layer = button.gameObject.layer;
@@ -441,12 +441,12 @@ public class LevelSelector : WPFMonoBehaviour
 		}
 		if (m_pageTwoComingSoon && m_levels.Count > 15)
 		{
-			GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(m_comingSoonIcon);
+			GameObject gameObject2 = Instantiate<GameObject>(m_comingSoonIcon);
 			gameObject2.transform.parent = m_buttonGrid.transform.GetChild(22);
 			gameObject2.transform.localPosition = Vector3.zero - Vector3.forward * 4f;
 			if (!m_pageThreeComingSoon || m_levels.Count <= 30)
 			{
-				Transform transform = UnityEngine.Object.Instantiate<Transform>(gameObject2.transform.GetChild(0));
+				Transform transform = Instantiate<Transform>(gameObject2.transform.GetChild(0));
 				transform.parent = gameObject2.transform;
 				Vector3 localPosition = Vector3.zero + Vector3.right * WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width * 1.5f, 0f, 0f)).x;
 				localPosition.y = gameObject2.transform.GetChild(0).transform.localPosition.y;
@@ -456,10 +456,10 @@ public class LevelSelector : WPFMonoBehaviour
 		}
 		if (m_pageThreeComingSoon && m_levels.Count > 30)
 		{
-			GameObject gameObject3 = UnityEngine.Object.Instantiate<GameObject>(m_comingSoonIcon);
+			GameObject gameObject3 = Instantiate<GameObject>(m_comingSoonIcon);
 			gameObject3.transform.parent = m_buttonGrid.transform.GetChild(37);
 			gameObject3.transform.localPosition = Vector3.zero - Vector3.forward * 4f;
-			Transform transform2 = UnityEngine.Object.Instantiate<Transform>(gameObject3.transform.GetChild(0));
+			Transform transform2 = Instantiate<Transform>(gameObject3.transform.GetChild(0));
 			transform2.parent = gameObject3.transform;
 			Vector3 localPosition2 = Vector3.zero + Vector3.right * WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width * 1.5f, 0f, 0f)).x;
 			localPosition2.y = gameObject3.transform.GetChild(0).transform.localPosition.y;
@@ -482,13 +482,13 @@ public class LevelSelector : WPFMonoBehaviour
 	private void CreatePageDots()
 	{
 		Vector3 position = -Vector3.up * WPFMonoBehaviour.hudCamera.orthographicSize / 1.25f;
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(new GameObject(), position, Quaternion.identity);
+		GameObject gameObject = Instantiate<GameObject>(new GameObject(), position, Quaternion.identity);
 		gameObject.name = "PageDots";
-		gameObject.transform.parent = base.transform;
+		gameObject.transform.parent = transform;
 		float num = -(float)m_pageCount / 2f * 1.2f;
 		for (int i = 0; i < m_pageCount; i++)
 		{
-			GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(m_pageDot);
+			GameObject gameObject2 = Instantiate<GameObject>(m_pageDot);
 			gameObject2.transform.parent = gameObject.transform;
 			gameObject2.transform.localPosition = new Vector3(num + (float)i * 1.2f, 0f, -95f);
 			gameObject2.name = "Dot" + i + 1;
@@ -740,8 +740,8 @@ public class LevelSelector : WPFMonoBehaviour
 
 	private void ShowStarEffect()
 	{
-		base.StartCoroutine(PlaySoundEffect());
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(m_starEffect);
+		StartCoroutine(PlaySoundEffect());
+		GameObject gameObject = Instantiate<GameObject>(m_starEffect);
 		gameObject.transform.position = new Vector3(0f, 0f, -90f);
 		gameObject.GetComponent<ParticleSystem>().Play();
 	}
@@ -757,7 +757,7 @@ public class LevelSelector : WPFMonoBehaviour
 	{
 		button.transform.Find("LevelNumber").GetComponent<TextMesh>().text = LevelSelector.DifferentiatedLevelLabel(index);
 		button.transform.Find("Lock").gameObject.SetActive(false);
-		button.MethodToCall.SetMethod(base.gameObject.GetComponent<LevelSelector>(), (!isJoker) ? nameof(LevelSelector.LoadLevel) : nameof(LevelSelector.LoadStarLevel), index.ToString());
+		button.MethodToCall.SetMethod(gameObject.GetComponent<LevelSelector>(), (!isJoker) ? nameof(LevelSelector.LoadLevel) : nameof(LevelSelector.LoadStarLevel), index.ToString());
 		ButtonAnimation component = button.GetComponent<ButtonAnimation>();
 		if (component != null)
 		{
@@ -809,7 +809,7 @@ public class LevelSelector : WPFMonoBehaviour
 		if (WPFMonoBehaviour.gameData.m_lockedLevelRowPanel)
 		{
 			float num = Mathf.Abs((WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(Vector3.zero) - WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3(ButtonXGap, 0f, 0f))).x);
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_lockedLevelRowPanel);
+			GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_lockedLevelRowPanel);
 			gameObject.transform.parent = button.transform;
 			gameObject.transform.localPosition = new Vector3(2f * num, 0f, 1f);
 			float x = button.GetComponent<BoxCollider>().size.x;

@@ -13,7 +13,7 @@ public class CrateCompassIndicator : WPFMonoBehaviour
 	private void Awake()
 	{
 		UpdateViewExtents();
-		m_meter = base.transform.Find("CrateCompassArrow/DistanceMeter").GetComponent<LineRenderer>();
+		m_meter = transform.Find("CrateCompassArrow/DistanceMeter").GetComponent<LineRenderer>();
 	}
 
 	private void Update()
@@ -40,26 +40,26 @@ public class CrateCompassIndicator : WPFMonoBehaviour
 			TurnOff();
 			return;
 		}
-		if (!base.gameObject.activeInHierarchy)
+		if (!gameObject.activeInHierarchy)
 		{
 			SetCrateImage();
 			UpdateArrow();
-			base.gameObject.SetActive(true);
+			gameObject.SetActive(true);
 		}
 	}
 
 	public void Hide()
 	{
-		if (base.gameObject.activeInHierarchy)
+		if (gameObject.activeInHierarchy)
 		{
-			base.gameObject.SetActive(false);
+			gameObject.SetActive(false);
 		}
 	}
 
 	private void TurnOff()
 	{
 		m_done = true;
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 	}
 
 	private void SetCrateImage()
@@ -69,7 +69,7 @@ public class CrateCompassIndicator : WPFMonoBehaviour
 			return;
 		}
 		m_currentSprite = LootCrateGraphicSpawner.CreateCrateSmall(m_crate.CrateType, m_spriteParent, Vector3.zero, Vector3.one, Quaternion.identity);
-		LayerHelper.SetLayer(m_currentSprite, base.gameObject.layer, true);
+		LayerHelper.SetLayer(m_currentSprite, gameObject.layer, true);
 	}
 
 	private void DrawMeter(float ratio)
@@ -117,8 +117,8 @@ public class CrateCompassIndicator : WPFMonoBehaviour
 		float y = Mathf.Clamp(Mathf.Abs(m_crate.transform.position.y - position.y), orthographicSize, 50f) - orthographicSize;
 		Vector3 vector2 = new Vector3(x, y, 0f);
 		m_normalizedDistance = Mathf.Clamp01(vector2.magnitude / 50f);
-		base.transform.position = new Vector3(num + vector.x, num2 + vector.y, base.transform.position.z);
-		Transform child = base.transform.GetChild(0);
+		transform.position = new Vector3(num + vector.x, num2 + vector.y, transform.position.z);
+		Transform child = transform.GetChild(0);
 		if (child != null)
 		{
 			child.localRotation = Quaternion.LookRotation(child.forward, new Vector3(vector.x, vector.y, 0f));

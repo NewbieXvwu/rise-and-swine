@@ -17,16 +17,16 @@ public class Bundle : MonoBehaviour
 			Bundle.checkingBundles = true;
 			if (SceneManager.GetActiveScene().name.Equals("SplashScreen"))
 			{
-				base.StartCoroutine(CheckAssetBundles());
+				StartCoroutine(CheckAssetBundles());
 			}
 			else
 			{
-				base.StartCoroutine(DelayAssetChecking());
+				StartCoroutine(DelayAssetChecking());
 			}
-			UnityEngine.Object.DontDestroyOnLoad(base.gameObject);
+			DontDestroyOnLoad(gameObject);
 			return;
 		}
-		UnityEngine.Object.Destroy(this);
+		Destroy(this);
 	}
 
 	private IEnumerator DelayAssetChecking()
@@ -36,7 +36,7 @@ public class Bundle : MonoBehaviour
 			yield return null;
 		}
 		yield return null;
-		base.StartCoroutine(CheckAssetBundles());
+		StartCoroutine(CheckAssetBundles());
 		yield break;
 	}
 
@@ -103,7 +103,7 @@ public class Bundle : MonoBehaviour
 			if (keyValuePair2.Value.LoadAtStart)
 			{
 				string bundleId = keyValuePair2.Key;
-				base.StartCoroutine(LoadAssetBundle(bundleId, delegate
+				StartCoroutine(LoadAssetBundle(bundleId, delegate
 				{
 					BundleLoaded(bundleId);
 				}));

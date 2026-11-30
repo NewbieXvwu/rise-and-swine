@@ -25,7 +25,7 @@ public class PartBox : OneTimeCollectable, IDataLoadedReceiver
 				{
 					partSpriteParent = new GameObject(string.Format("PartVisualisation_{0}", partType));
 				}
-				GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(component.m_constructionIconSprite.gameObject);
+				GameObject gameObject2 = Instantiate<GameObject>(component.m_constructionIconSprite.gameObject);
 				gameObject2.layer = base.gameObject.layer;
 				partSprite = gameObject2.transform;
 				partSprite.name = "PartVisualisation";
@@ -41,9 +41,9 @@ public class PartBox : OneTimeCollectable, IDataLoadedReceiver
 				}
 			}
 		}
-		if (GameProgress.HasKey(string.Format("{0}_star_{1}", Singleton<GameManager>.Instance.CurrentSceneName, base.NameKey), GameProgress.Location.Local, null) && !GameProgress.HasKey(string.Format("{0}_part_{1}", Singleton<GameManager>.Instance.CurrentSceneName, base.NameKey), GameProgress.Location.Local, null))
+		if (GameProgress.HasKey(string.Format("{0}_star_{1}", Singleton<GameManager>.Instance.CurrentSceneName, NameKey), GameProgress.Location.Local, null) && !GameProgress.HasKey(string.Format("{0}_part_{1}", Singleton<GameManager>.Instance.CurrentSceneName, NameKey), GameProgress.Location.Local, null))
 		{
-			GameProgress.AddPartBox(Singleton<GameManager>.Instance.CurrentSceneName, base.NameKey);
+			GameProgress.AddPartBox(Singleton<GameManager>.Instance.CurrentSceneName, NameKey);
 			GameProgress.AddSandboxParts(Singleton<GameManager>.Instance.CurrentSceneName, partType, count, true);
 		}
 	}
@@ -56,13 +56,13 @@ public class PartBox : OneTimeCollectable, IDataLoadedReceiver
 	protected override string GetNameKey()
 	{
 		string result = string.Empty;
-		if (base.transform.parent != null && base.transform.parent.name.Contains("FloatingPartBox"))
+		if (transform.parent != null && transform.parent.name.Contains("FloatingPartBox"))
 		{
-			result = base.transform.parent.name;
+			result = transform.parent.name;
 		}
-		else if (base.transform.parent != null && base.transform.parent.name == "PartBoxes")
+		else if (transform.parent != null && transform.parent.name == "PartBoxes")
 		{
-			result = base.name;
+			result = name;
 		}
 		else
 		{
@@ -73,34 +73,34 @@ public class PartBox : OneTimeCollectable, IDataLoadedReceiver
 
 	public override void OnCollected()
 	{
-		int sandboxStarCollectCount = GameProgress.GetSandboxStarCollectCount(Singleton<GameManager>.Instance.CurrentSceneName, base.NameKey);
+		int sandboxStarCollectCount = GameProgress.GetSandboxStarCollectCount(Singleton<GameManager>.Instance.CurrentSceneName, NameKey);
 		if (sandboxStarCollectCount <= 1)
 		{
 			int num = Singleton<GameConfigurationManager>.Instance.GetValue<int>("star_box_snout_value", "amount");
 			if (num > 0 && !Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
 			{
-				GameProgress.AddSandboxStar(Singleton<GameManager>.Instance.CurrentSceneName, base.NameKey, true);
+				GameProgress.AddSandboxStar(Singleton<GameManager>.Instance.CurrentSceneName, NameKey, true);
 				num = ((!Singleton<DoubleRewardManager>.Instance.HasDoubleReward) ? num : (num * 2));
 				GameProgress.AddSnoutCoins(num);
 				Singleton<PlayerProgress>.Instance.AddExperience(PlayerProgress.ExperienceType.PartBoxCollectedSandbox);
-				base.ShowXPParticles();
+				ShowXPParticles();
 				for (int i = 0; i < num; i++)
 				{
-					SnoutCoinSingle.Spawn(base.transform.position - Vector3.forward, 1f * (float)i);
+					SnoutCoinSingle.Spawn(transform.position - Vector3.forward, 1f * (float)i);
 				}
 			}
 			else if (sandboxStarCollectCount < 1)
 			{
-				GameProgress.AddSandboxStar(Singleton<GameManager>.Instance.CurrentSceneName, base.NameKey, false);
+				GameProgress.AddSandboxStar(Singleton<GameManager>.Instance.CurrentSceneName, NameKey, false);
 			}
 		}
 		if (!isGhost)
 		{
-			GameProgress.AddPartBox(Singleton<GameManager>.Instance.CurrentSceneName, base.NameKey);
+			GameProgress.AddPartBox(Singleton<GameManager>.Instance.CurrentSceneName, NameKey);
 			GameProgress.AddSandboxParts(Singleton<GameManager>.Instance.CurrentSceneName, partType, count, true);
 			if (partSprite != null)
 			{
-				partSpriteParent.transform.position = base.transform.position - Vector3.forward * 2f;
+				partSpriteParent.transform.position = transform.position - Vector3.forward * 2f;
 				partSprite.GetComponent<Renderer>().enabled = true;
 				if (partSprite.GetComponent<Animation>() != null && collectAnimation != null)
 				{

@@ -4,11 +4,11 @@ public class Collectable : Goal, IDataLoadedReceiver
 {
 	public void OnDataLoaded()
 	{
-		originalPosition = base.transform.position;
-		m_renderer = base.GetComponent<Renderer>();
-		m_childRenderers = base.GetComponentsOnlyInChildren<Renderer>();
-		m_collider = base.GetComponent<Collider>();
-		m_childColliders = base.GetComponentsOnlyInChildren<Collider>();
+		originalPosition = transform.position;
+		m_renderer = GetComponent<Renderer>();
+		m_childRenderers = GetComponentsOnlyInChildren<Renderer>();
+		m_collider = GetComponent<Collider>();
+		m_childColliders = GetComponentsOnlyInChildren<Collider>();
 	}
 
 	public bool Collected
@@ -39,7 +39,7 @@ public class Collectable : Goal, IDataLoadedReceiver
 		}
 		disabled = disable;
 		HideChildren(disable);
-		Rigidbody component = base.GetComponent<Rigidbody>();
+		Rigidbody component = GetComponent<Rigidbody>();
 		if (component)
 		{
 			component.isKinematic = disable;
@@ -66,10 +66,10 @@ public class Collectable : Goal, IDataLoadedReceiver
 		}
 		if (collectedEffect)
 		{
-			UnityEngine.Object.Instantiate<ParticleSystem>(collectedEffect, base.transform.position, collectedEffect.transform.rotation);
+			Instantiate<ParticleSystem>(collectedEffect, transform.position, collectedEffect.transform.rotation);
 		}
 		AudioManager instance = Singleton<AudioManager>.Instance;
-		instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected, base.transform.position);
+		instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected, transform.position);
 		collected = true;
 		EventManager.Send(default(ObjectiveAchieved));
 		DisableGoal(true);
@@ -78,7 +78,7 @@ public class Collectable : Goal, IDataLoadedReceiver
 	protected override void OnReset()
 	{
 		collected = false;
-		base.transform.position = originalPosition;
+		transform.position = originalPosition;
 		DisableGoal(false);
 	}
 

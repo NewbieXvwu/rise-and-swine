@@ -7,14 +7,14 @@ public class RaceTimeCounter : WPFMonoBehaviour
 	private void Awake()
 	{
 		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
-		timeCounter = base.transform.Find("TimeCounter").gameObject;
+		timeCounter = transform.Find("TimeCounter").gameObject;
 		timeText = timeCounter.GetComponent<TextMesh>();
 		timeText.GetComponent<Renderer>().material.color = new Color(1f, 1f, 1f);
 		timeTextShadow = timeCounter.transform.Find("TimeCounterShadow").GetComponent<TextMesh>();
-		targetTime = base.transform.Find("TargetTime").gameObject;
+		targetTime = transform.Find("TargetTime").gameObject;
 		targetTimeText = targetTime.GetComponent<TextMesh>();
 		targetTimeTextShadow = targetTime.transform.Find("TargetTimeShadow").GetComponent<TextMesh>();
-		m_timeSeparator = base.transform.Find("TimeSeparator").gameObject;
+		m_timeSeparator = transform.Find("TimeSeparator").gameObject;
 	}
 
 	private void Start()
@@ -99,7 +99,7 @@ public class RaceTimeCounter : WPFMonoBehaviour
 	{
 		if (!WPFMonoBehaviour.levelManager.m_raceLevel || !(WPFMonoBehaviour.levelManager.CurrentGameMode is BaseGameMode))
 		{
-			base.gameObject.SetActive(false);
+			gameObject.SetActive(false);
 		}
 	}
 

@@ -7,7 +7,7 @@ public class KingPig : BasePart
 	{
 		base.Awake();
 		m_currentExpression = Pig.Expressions.Normal;
-		m_faceRotation = base.transform.Find("KingPig").Find("Face").GetComponent<FaceRotation>();
+		m_faceRotation = transform.Find("KingPig").Find("Face").GetComponent<FaceRotation>();
 		m_pupilMover = m_faceRotation.transform.Find("PupilMover");
 		m_faceAnimation = m_faceRotation.transform.Find("Face").GetComponent<SpriteAnimation>();
 	}
@@ -24,7 +24,7 @@ public class KingPig : BasePart
 
 	private void ReceiveObjectiveAchieved(ObjectiveAchieved data)
 	{
-		base.StartCoroutine(PlayAnimation(Pig.Expressions.Laugh, 2.5f));
+		StartCoroutine(PlayAnimation(Pig.Expressions.Laugh, 2.5f));
 	}
 
 	public override bool CanBeEnclosed()
@@ -34,8 +34,8 @@ public class KingPig : BasePart
 
 	public override void Initialize()
 	{
-		base.rigidbody.linearDamping = 0.5f;
-		base.rigidbody.angularDamping = 1f;
+		rigidbody.linearDamping = 0.5f;
+		rigidbody.angularDamping = 1f;
 	}
 
 	public override void OnCollisionEnter(Collision collision)
@@ -43,7 +43,7 @@ public class KingPig : BasePart
 		base.OnCollisionEnter(collision);
 		if (collision.relativeVelocity.magnitude >= 6f)
 		{
-			base.StartCoroutine(PlayAnimation(Pig.Expressions.Hit, 1f));
+			StartCoroutine(PlayAnimation(Pig.Expressions.Hit, 1f));
 			starsLoop.Play();
 			m_starsTimer = 4f;
 		}
@@ -94,7 +94,7 @@ public class KingPig : BasePart
 					return;
 				}
 				Vector3 a = camera.ScreenToWorldPoint(InputManager.MousePosition);
-				targetDirection = a - base.transform.position;
+				targetDirection = a - transform.position;
 				targetDirection.z = 0f;
 			}
 			else
@@ -119,7 +119,7 @@ public class KingPig : BasePart
 				m_blinkTimer = UnityEngine.Random.Range(2.5f, 5f);
 				flag = true;
 			}
-			if (!base.contraption || !base.contraption.IsRunning)
+			if (!contraption || !contraption.IsRunning)
 			{
 				return;
 			}
@@ -145,7 +145,7 @@ public class KingPig : BasePart
 				starsLoop.Stop();
 			}
 		}
-		if (!m_faceZFlattened && !base.GetComponent<Joint>())
+		if (!m_faceZFlattened && !GetComponent<Joint>())
 		{
 			m_faceRotation.ScaleFaceZ(0.01f);
 			m_faceZFlattened = true;
@@ -154,7 +154,7 @@ public class KingPig : BasePart
 
 	private Pig.Expressions SelectExpression()
 	{
-		Vector3 velocity = base.rigidbody.linearVelocity;
+		Vector3 velocity = rigidbody.linearVelocity;
 		Pig.Expressions result = Pig.Expressions.Normal;
 		if (Time.time > m_expressionSetTime + 1f)
 		{
@@ -229,7 +229,7 @@ public class KingPig : BasePart
 				{
 					m_currentSound.Stop();
 				}
-				m_currentSound = Singleton<AudioManager>.Instance.SpawnOneShotEffect(array, base.transform);
+				m_currentSound = Singleton<AudioManager>.Instance.SpawnOneShotEffect(array, transform);
 			}
 			m_expressionSetTime = Time.time;
 			m_currentExpression = exp;
@@ -248,7 +248,7 @@ public class KingPig : BasePart
 
 	public void PlayEatingAnimation(Pig.Expressions expr, float time, Pig.Expressions normalExpression)
 	{
-		base.StartCoroutine(PlayEatingAnimationCoroutine(expr, 1f, normalExpression));
+		StartCoroutine(PlayEatingAnimationCoroutine(expr, 1f, normalExpression));
 	}
 
 	public ParticleSystem collisionStars;

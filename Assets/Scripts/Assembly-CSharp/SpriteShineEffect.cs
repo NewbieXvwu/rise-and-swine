@@ -6,7 +6,7 @@ public class SpriteShineEffect : MonoBehaviour
 	{
 		if (!isInit)
 		{
-			sprites = base.GetComponentsInChildren<global::Sprite>();
+			sprites = GetComponentsInChildren<global::Sprite>();
 			if (sprites == null || sprites.Length == 0)
 			{
 				return;

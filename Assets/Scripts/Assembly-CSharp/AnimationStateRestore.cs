@@ -4,10 +4,10 @@ public class AnimationStateRestore : MonoBehaviour
 {
 	private void OnEnable()
 	{
-		m_animation = base.GetComponent<Animation>();
+		m_animation = GetComponent<Animation>();
 		if (m_time > 0f)
 		{
-			m_animation[base.GetComponent<Animation>().clip.name].time = m_time;
+			m_animation[GetComponent<Animation>().clip.name].time = m_time;
 			m_animation.Play();
 		}
 	}

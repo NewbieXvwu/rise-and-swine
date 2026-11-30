@@ -25,7 +25,7 @@ public class BasePart : WPFMonoBehaviour
 	{
 		get
 		{
-			return base.transform.position;
+			return transform.position;
 		}
 	}
 
@@ -154,7 +154,7 @@ public class BasePart : WPFMonoBehaviour
 	public virtual void Awake()
 	{
 		m_valid = true;
-		m_spriteManager = base.GetComponent<SpriteManager>();
+		m_spriteManager = GetComponent<SpriteManager>();
 		BasePart.m_groundLayer = LayerMask.NameToLayer("Ground");
 		BasePart.m_iceGroundLayer = LayerMask.NameToLayer("IceGround");
 	}
@@ -225,11 +225,11 @@ public class BasePart : WPFMonoBehaviour
 		m_flipped = flipped;
 		if (m_flipped)
 		{
-			base.transform.localRotation = Quaternion.AngleAxis(180f, Vector3.up);
+			transform.localRotation = Quaternion.AngleAxis(180f, Vector3.up);
 		}
 		else
 		{
-			base.transform.localRotation = Quaternion.identity;
+			transform.localRotation = Quaternion.identity;
 		}
 		OnFlipped();
 	}
@@ -427,7 +427,7 @@ public class BasePart : WPFMonoBehaviour
 	public virtual void SetRotation(BasePart.GridRotation rotation)
 	{
 		m_gridRotation = rotation;
-		base.transform.localRotation = Quaternion.AngleAxis(GetRotationAngle(rotation), Vector3.forward);
+		transform.localRotation = Quaternion.AngleAxis(GetRotationAngle(rotation), Vector3.forward);
 	}
 
 	public void RotateClockwise()
@@ -491,7 +491,7 @@ public class BasePart : WPFMonoBehaviour
 
 	public virtual bool IsInInteractiveRadius(Vector3 position)
 	{
-		Vector3 position2 = base.transform.position - base.rigidbody.linearVelocity * Time.deltaTime;
+		Vector3 position2 = transform.position - rigidbody.linearVelocity * Time.deltaTime;
 		position2.z = 0f;
 		return Vector3.Distance(position2, position) <= m_interactiveRadius;
 	}
@@ -525,7 +525,7 @@ public class BasePart : WPFMonoBehaviour
 	public virtual void OnCollisionEnter(Collision c)
 	{
 		BasePart component = c.collider.GetComponent<BasePart>();
-		if ((c.gameObject.layer == BasePart.m_groundLayer || c.gameObject.CompareTag("Ground")) && contraption.IsConnectedToPig(this, base.collider))
+		if ((c.gameObject.layer == BasePart.m_groundLayer || c.gameObject.CompareTag("Ground")) && contraption.IsConnectedToPig(this, collider))
 		{
 			m_lastTimeTouchedGround = Time.time;
 			contraption.SetTouchingGround(true);
@@ -546,11 +546,11 @@ public class BasePart : WPFMonoBehaviour
 			for (int i = 0; i < num; i++)
 			{
 				ContactPoint contactPoint = c.GetContact(i);
-				if (contactPoint.otherCollider.CompareTag("Untagged") && base.rigidbody)
+				if (contactPoint.otherCollider.CompareTag("Untagged") && rigidbody)
 				{
 					BasePart.m_lastTimeUsedCollisionParticles = Time.time;
-					WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_dustParticles, base.transform.position - Vector3.forward, false);
-					float num2 = Vector3.Dot(base.rigidbody.GetPointVelocity(contactPoint.point), contactPoint.normal);
+					WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_dustParticles, transform.position - Vector3.forward, false);
+					float num2 = Vector3.Dot(rigidbody.GetPointVelocity(contactPoint.point), contactPoint.normal);
 					if (m_breakVelocity > 0f && num2 > m_breakVelocity && !m_broken)
 					{
 						OnBreak();
@@ -687,8 +687,8 @@ public class BasePart : WPFMonoBehaviour
 		{
 			if (tags[i] == "Alien_part")
 			{
-				GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_alienPartParticles);
-				gameObject.transform.parent = base.transform;
+				GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_alienPartParticles);
+				gameObject.transform.parent = transform;
 				gameObject.transform.localPosition = Vector3.back * 0.1f;
 				gameObject.transform.localRotation = Quaternion.identity;
 				ParticleSystem.MainModule main = gameObject.GetComponent<ParticleSystem>().main;
@@ -697,8 +697,8 @@ public class BasePart : WPFMonoBehaviour
 		}
 		if (WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partType == m_partType && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partTier == m_partTier)
 		{
-			GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_heartParticles);
-			gameObject2.transform.parent = base.transform;
+			GameObject gameObject2 = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_heartParticles);
+			gameObject2.transform.parent = transform;
 			gameObject2.transform.localPosition = Vector3.back;
 			gameObject2.transform.localRotation = Quaternion.identity;
 		}
@@ -708,7 +708,7 @@ public class BasePart : WPFMonoBehaviour
 	{
 		if (WPFMonoBehaviour.levelManager != null && HasTag("Gold"))
 		{
-			SpriteShineEffect.AddOneTimeShine(base.gameObject);
+			SpriteShineEffect.AddOneTimeShine(gameObject);
 		}
 	}
 
@@ -761,22 +761,22 @@ public class BasePart : WPFMonoBehaviour
 
 	public virtual void EnsureRigidbody()
 	{
-		if (base.rigidbody == null)
+		if (rigidbody == null)
 		{
-			base.rigidbody = base.gameObject.AddComponent<Rigidbody>();
+			rigidbody = gameObject.AddComponent<Rigidbody>();
 		}
-		base.rigidbody.constraints = (RigidbodyConstraints)56;
-		base.rigidbody.mass = m_mass;
-		base.rigidbody.linearDamping = 0.2f;
-		base.rigidbody.angularDamping = 0.05f;
-		base.rigidbody.useGravity = true;
-		base.rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
-		if (base.gameObject.layer == LayerMask.NameToLayer("Default") || base.gameObject.layer == LayerMask.NameToLayer("Contraption"))
+		rigidbody.constraints = (RigidbodyConstraints)56;
+		rigidbody.mass = m_mass;
+		rigidbody.linearDamping = 0.2f;
+		rigidbody.angularDamping = 0.05f;
+		rigidbody.useGravity = true;
+		rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
+		if (gameObject.layer == LayerMask.NameToLayer("Default") || gameObject.layer == LayerMask.NameToLayer("Contraption"))
 		{
-			base.gameObject.layer = LayerMask.NameToLayer("Contraption");
-			for (int i = 0; i < base.transform.childCount; i++)
+			gameObject.layer = LayerMask.NameToLayer("Contraption");
+			for (int i = 0; i < transform.childCount; i++)
 			{
-				base.transform.GetChild(i).gameObject.layer = LayerMask.NameToLayer("Contraption");
+				transform.GetChild(i).gameObject.layer = LayerMask.NameToLayer("Contraption");
 			}
 		}
 	}
@@ -822,8 +822,8 @@ public class BasePart : WPFMonoBehaviour
 		if (playEffects)
 		{
 			PlayBreakAudio(this);
-			Vector3 position = base.transform.position;
-			Vector3 normalized = base.rigidbody.linearVelocity.normalized;
+			Vector3 position = transform.position;
+			Vector3 normalized = rigidbody.linearVelocity.normalized;
 			GameObject sprite = (m_partType != BasePart.PartType.WoodenFrame && m_partType != BasePart.PartType.Pig) ? WPFMonoBehaviour.gameData.m_snapSprite : WPFMonoBehaviour.gameData.m_krakSprite;
 			WPFMonoBehaviour.effectManager.ShowBreakEffect(sprite, position - 2f * normalized + new Vector3(0f, 0f, -10f), Quaternion.AngleAxis(UnityEngine.Random.Range(-30f, 30f), Vector3.forward));
 		}
@@ -835,11 +835,11 @@ public class BasePart : WPFMonoBehaviour
 
 	protected virtual void UpdateSoundEffect()
 	{
-		if (!base.rigidbody)
+		if (!rigidbody)
 		{
 			return;
 		}
-		float num = Mathf.Abs(base.rigidbody.linearVelocity.magnitude);
+		float num = Mathf.Abs(rigidbody.linearVelocity.magnitude);
 		float num2 = 1f;
 		float num3 = 10f;
 		if (m_isOnIce && num > num2)
@@ -872,7 +872,7 @@ public class BasePart : WPFMonoBehaviour
 		{
 			m_slidingSound.Stop();
 		}
-		m_slidingSound = Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.partSlideOnIceLoop, base.transform);
+		m_slidingSound = Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.partSlideOnIceLoop, transform);
 		if (m_slidingSound)
 		{
 			m_slidingSound.volume = 0f;
@@ -881,7 +881,7 @@ public class BasePart : WPFMonoBehaviour
 
 	public string GetAnalyticsName()
 	{
-		return base.name;
+		return name;
 	}
 
 	private static float m_lastTimeUsedCollisionParticles;

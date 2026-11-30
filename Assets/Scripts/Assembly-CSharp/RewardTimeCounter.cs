@@ -15,12 +15,12 @@ public class RewardTimeCounter : WPFMonoBehaviour
 
 	public bool IsActive()
 	{
-		return base.gameObject.activeInHierarchy && m_isRunning;
+		return gameObject.activeInHierarchy && m_isRunning;
 	}
 
 	public bool IsRunning()
 	{
-		return base.gameObject.activeInHierarchy && m_isRunning;
+		return gameObject.activeInHierarchy && m_isRunning;
 	}
 
 	public void GiveReward(bool activates)
@@ -34,15 +34,15 @@ public class RewardTimeCounter : WPFMonoBehaviour
 		}
 		if (activates)
 		{
-			base.gameObject.SetActive(true);
+			gameObject.SetActive(true);
 		}
 	}
 
 	private void OnEnable()
 	{
-		if (!base.gameObject.activeSelf || !m_isSetuped)
+		if (!gameObject.activeSelf || !m_isSetuped)
 		{
-			base.gameObject.SetActive(false);
+			gameObject.SetActive(false);
 		}
 	}
 

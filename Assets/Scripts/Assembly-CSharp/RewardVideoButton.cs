@@ -20,12 +20,12 @@ public class RewardVideoButton : WPFMonoBehaviour
 			{
 				if (num > 1.401298E-45f)
 				{
-					base.transform.localScale = new Vector3(num / 0.3f, num / 0.3f, 1f);
+					transform.localScale = new Vector3(num / 0.3f, num / 0.3f, 1f);
 				}
 				else
 				{
 					hideThisSession = true;
-					base.transform.localScale = Vector3.zero;
+					transform.localScale = Vector3.zero;
 					updateRunning = false;
 				}
 			}
@@ -51,12 +51,12 @@ public class RewardVideoButton : WPFMonoBehaviour
 	private void ShowButton()
 	{
 		SetTimeToButton();
-		base.gameObject.SetActive(true);
+		gameObject.SetActive(true);
 	}
 
 	private void SetTimeToButton()
 	{
-		Transform transform = base.gameObject.transform.Find("TimeRewardCount");
+		Transform transform = gameObject.transform.Find("TimeRewardCount");
 		if (!transform)
 		{
 			return;
@@ -93,7 +93,7 @@ public class RewardVideoButton : WPFMonoBehaviour
 				}
 				AddTime();
 			}
-			else if (!base.gameObject.activeInHierarchy && IsAllowedToShow())
+			else if (!gameObject.activeInHierarchy && IsAllowedToShow())
 			{
 				ShowButton();
 			}
@@ -123,7 +123,7 @@ public class RewardVideoButton : WPFMonoBehaviour
 	{
 		if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed)
 		{
-			if (!base.gameObject.activeInHierarchy)
+			if (!gameObject.activeInHierarchy)
 			{
 				return;
 			}
@@ -146,7 +146,7 @@ public class RewardVideoButton : WPFMonoBehaviour
 		}
 		else
 		{
-			base.gameObject.SetActive(false);
+			gameObject.SetActive(false);
 		}
 	}
 
@@ -154,12 +154,12 @@ public class RewardVideoButton : WPFMonoBehaviour
 	{
 		if (!hideThisSession)
 		{
-			base.transform.localScale = Vector3.one;
+			transform.localScale = Vector3.one;
 		}
 		updateRunning = true;
 		if (!IsAllowedToShow())
 		{
-			base.gameObject.SetActive(false);
+			gameObject.SetActive(false);
 		}
 		if (RewardVideoManager.HadRewardAlready)
 		{
@@ -176,7 +176,7 @@ public class RewardVideoButton : WPFMonoBehaviour
 		}
 		if (WPFMonoBehaviour.levelManager.TimeLimit <= 1.401298E-45f || WPFMonoBehaviour.levelManager.m_raceLevel || RewardVideoManager.HadRewardAlready || WPFMonoBehaviour.levelManager.IsTimeChallengesCompleted())
 		{
-			base.gameObject.SetActive(false);
+			gameObject.SetActive(false);
 		}
 		else
 		{

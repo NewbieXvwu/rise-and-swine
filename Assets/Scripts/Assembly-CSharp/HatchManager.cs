@@ -33,10 +33,10 @@ public class HatchManager : Singleton<HatchManager>
 	{
 		if (Singleton<HatchManager>.IsInstantiated() || HatchManager.m_initialized)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 			return;
 		}
-		base.SetAsPersistant();
+		SetAsPersistant();
 		HatchManager.m_initialized = true;
 	}
 

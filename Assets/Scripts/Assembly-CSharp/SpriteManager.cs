@@ -12,7 +12,7 @@ public class SpriteManager : MonoBehaviour
 
 	private void Awake()
 	{
-		MeshFilter mf = base.GetComponent(typeof(MeshFilter)) as MeshFilter;
+		MeshFilter mf = GetComponent(typeof(MeshFilter)) as MeshFilter;
 		CreatePlane(mf);
 		MapUVToTexture(m_UVx, m_UVy, m_width, m_height);
 	}
@@ -79,7 +79,7 @@ public class SpriteManager : MonoBehaviour
 	{
 		if (!Application.isPlaying)
 		{
-			MeshFilter component = base.transform.GetComponent<MeshFilter>();
+			MeshFilter component = transform.GetComponent<MeshFilter>();
 			if (!component)
 			{
 				return;

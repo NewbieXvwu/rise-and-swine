@@ -18,7 +18,7 @@ public class TimeBomb : BasePart
 	public override void Awake()
 	{
 		base.Awake();
-		m_Visualization = base.transform.Find("Visualization").gameObject;
+		m_Visualization = transform.Find("Visualization").gameObject;
 	}
 
 	private void OnDestroy()
@@ -28,7 +28,7 @@ public class TimeBomb : BasePart
 
 	public override void Initialize()
 	{
-		base.contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), 1);
+		contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), 1);
 		EventManager.Connect<GameStateChanged>(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 		CheckRotations();
 	}
@@ -56,8 +56,8 @@ public class TimeBomb : BasePart
 		if (!m_triggered)
 		{
 			m_triggered = true;
-			base.contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), -1);
-			Collider[] array = GamePhysics.OverlapSphere(base.transform.position, m_explosionRadius);
+			contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), -1);
+			Collider[] array = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
 			foreach (Collider collider in array)
 			{
 				GameObject gameObject = FindParentWithRigidBody(collider.gameObject);
@@ -72,10 +72,10 @@ public class TimeBomb : BasePart
 					component.Explode();
 				}
 			}
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, base.transform.position);
-			WPFMonoBehaviour.effectManager.CreateParticles(smokeCloudPrefab, base.transform.position - Vector3.forward * 12f, true);
-			base.contraption.RemovePart(this);
-			List<Joint> list = base.contraption.FindPartFixedJoints(this);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, transform.position);
+			WPFMonoBehaviour.effectManager.CreateParticles(smokeCloudPrefab, transform.position - Vector3.forward * 12f, true);
+			contraption.RemovePart(this);
+			List<Joint> list = contraption.FindPartFixedJoints(this);
 			if (list.Count > 0)
 			{
 				for (int j = 0; j < list.Count; j++)
@@ -84,12 +84,12 @@ public class TimeBomb : BasePart
 					bool flag2 = float.IsInfinity(list[j].breakForce);
 					if (!flag2 || flag)
 					{
-						UnityEngine.Object.Destroy(list[j]);
+						Destroy(list[j]);
 					}
 				}
-				base.HandleJointBreak(float.MaxValue, true);
+				HandleJointBreak(float.MaxValue, true);
 			}
-			base.StartCoroutine(ShineLight());
+			StartCoroutine(ShineLight());
 			EventManager.Disconnect<GameStateChanged>(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 			EventManager.Send<TimeBombExplodeEvent>(new TimeBombExplodeEvent());
 		}
@@ -123,7 +123,7 @@ public class TimeBomb : BasePart
 
 	private void AddExplosionForce(GameObject target, float forceFactor)
 	{
-		Vector3 vector = target.transform.position - base.transform.position;
+		Vector3 vector = target.transform.position - transform.position;
 		float f = Mathf.Max(vector.magnitude, 1f);
 		float num = forceFactor * m_explosionImpulse / Mathf.Pow(f, 1.5f);
 		Rigidbody component = target.GetComponent<Rigidbody>();
@@ -138,7 +138,7 @@ public class TimeBomb : BasePart
 		Pig component2 = target.GetComponent<Pig>();
 		if (component2)
 		{
-			component2.PrepareForTNT(base.transform.position, num);
+			component2.PrepareForTNT(transform.position, num);
 			num *= 1.15f;
 		}
 		component.AddForce(num * vector.normalized, ForceMode.Impulse);
@@ -146,7 +146,7 @@ public class TimeBomb : BasePart
 
 	private void Update()
 	{
-		Vector3 position = base.transform.position;
+		Vector3 position = transform.position;
 		LevelManager.CameraLimits currentCameraLimits = WPFMonoBehaviour.levelManager.CurrentCameraLimits;
 		if (position.x > currentCameraLimits.topLeft.x + currentCameraLimits.size.x * 1.1f || position.x < currentCameraLimits.topLeft.x - currentCameraLimits.size.x * 0.1f)
 		{
@@ -156,10 +156,10 @@ public class TimeBomb : BasePart
 
 	private IEnumerator ShineLight()
 	{
-		PointLightSource pls = base.GetComponentInChildren<PointLightSource>();
+		PointLightSource pls = GetComponentInChildren<PointLightSource>();
 		if (pls)
 		{
-			MeshRenderer renderer = base.transform.GetComponentInChildren<MeshRenderer>();
+			MeshRenderer renderer = transform.GetComponentInChildren<MeshRenderer>();
 			if (renderer)
 			{
 				renderer.enabled = false;
@@ -167,7 +167,7 @@ public class TimeBomb : BasePart
 			PointLightSource pointLightSource = pls;
 			pointLightSource.onLightTurnOff = (Action)Delegate.Combine(pointLightSource.onLightTurnOff, new Action(delegate ()
 			{
-				UnityEngine.Object.Destroy(base.gameObject);
+				Destroy(gameObject);
 			}));
 			pls.isEnabled = true;
 			yield return new WaitForSeconds(pls.turnOnCurve[pls.turnOnCurve.length - 1].time);
@@ -175,7 +175,7 @@ public class TimeBomb : BasePart
 		}
 		else
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 		}
 		yield break;
 	}
@@ -183,7 +183,7 @@ public class TimeBomb : BasePart
 	public override void SetRotation(BasePart.GridRotation rotation)
 	{
 		m_gridRotation = rotation;
-		m_Visualization.transform.localRotation = Quaternion.AngleAxis(base.GetRotationAngle(rotation), Vector3.forward);
+		m_Visualization.transform.localRotation = Quaternion.AngleAxis(GetRotationAngle(rotation), Vector3.forward);
 		CheckRotations();
 	}
 

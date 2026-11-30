@@ -20,7 +20,7 @@ public class NotEnoughCoinsPopup : MonoBehaviour
 				UnityEngine.Debug.LogError("NotEnoughCoinsPopup: missing Resources/" + PopupResource);
 				return;
 			}
-			GameObject popup = UnityEngine.Object.Instantiate(prefab);
+			GameObject popup = Instantiate(prefab);
 			popup.name = "NotEnoughCoinsPopup";
 			instance = popup.GetComponent<NotEnoughCoinsPopup>();
 			if (instance == null)

@@ -8,8 +8,8 @@ public class Tutorial : WPFMonoBehaviour
 	{
 		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChanged));
 		EventManager.Connect(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
-		m_pointerVisual = UnityEngine.Object.Instantiate<GameObject>(m_pointerPrefab);
-		m_clickIndicator = UnityEngine.Object.Instantiate<GameObject>(m_clickIndicatorPrefab);
+		m_pointerVisual = Instantiate<GameObject>(m_pointerPrefab);
+		m_clickIndicator = Instantiate<GameObject>(m_clickIndicatorPrefab);
 		m_clickIndicator.SetActive(false);
 		m_pointerVisual.GetComponentInChildren<Renderer>().sortingLayerName = "Popup";
 		m_clickIndicator.GetComponentInChildren<Renderer>().sortingLayerName = "Popup";
@@ -269,7 +269,7 @@ public class Tutorial : WPFMonoBehaviour
 		{
 			if (!m_finished)
 			{
-				base.StartCoroutine(StartTutorial());
+				StartCoroutine(StartTutorial());
 			}
 		}
 		else if (data.state == LevelManager.GameState.Running)

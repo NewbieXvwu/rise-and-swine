@@ -5,19 +5,19 @@ public class TimedHide : MonoBehaviour
 {
 	public void Show()
 	{
-		base.GetComponent<Renderer>().enabled = true;
-		base.StartCoroutine(HideCountdown());
+		GetComponent<Renderer>().enabled = true;
+		StartCoroutine(HideCountdown());
 	}
 
 	private void Start()
 	{
-		base.StartCoroutine(HideCountdown());
+		StartCoroutine(HideCountdown());
 	}
 
 	private IEnumerator HideCountdown()
 	{
 		yield return new WaitForSeconds(lifeTime);
-		base.GetComponent<Renderer>().enabled = false;
+		GetComponent<Renderer>().enabled = false;
 		yield break;
 	}
 

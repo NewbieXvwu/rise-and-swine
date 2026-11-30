@@ -6,7 +6,7 @@ public class MaterialAnimation : MonoBehaviour
 {
 	private void Awake()
 	{
-		renderer = base.GetComponent<Renderer>();
+		renderer = GetComponent<Renderer>();
 		if (renderer == null || renderer.sharedMaterial == null)
 		{
 			return;
@@ -78,7 +78,7 @@ public class MaterialAnimation : MonoBehaviour
 	public void PlayAnimation(bool loop = false, int loopCount = 0)
 	{
 		loopsLeft = loopCount;
-		base.StartCoroutine(Loop());
+		StartCoroutine(Loop());
 	}
 
 	[SerializeField]

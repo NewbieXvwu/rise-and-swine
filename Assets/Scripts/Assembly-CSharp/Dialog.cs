@@ -8,7 +8,7 @@ public class Dialog : MonoBehaviour
 
 	public void Open()
 	{
-		base.gameObject.SetActive(true);
+		gameObject.SetActive(true);
 		if (onOpen != null)
 		{
 			onOpen();
@@ -17,7 +17,7 @@ public class Dialog : MonoBehaviour
 
 	public void Close()
 	{
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 		if (onClose != null)
 		{
 			onClose();

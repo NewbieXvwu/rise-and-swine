@@ -4,7 +4,7 @@ public class HUDLayer : MonoBehaviour
 {
 	public float GetDepth()
 	{
-		return FindDepth(base.transform, base.transform.position.z);
+		return FindDepth(transform, transform.position.z);
 	}
 
 	private float FindDepth(Transform obj, float parentDepth)

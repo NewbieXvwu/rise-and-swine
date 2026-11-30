@@ -10,7 +10,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 		{
 			if (cachedAnimation == null)
 			{
-				cachedAnimation = base.GetComponent<Animation>();
+				cachedAnimation = GetComponent<Animation>();
 			}
 			return cachedAnimation;
 		}
@@ -26,7 +26,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 		{
 			if (cachedCollider == null)
 			{
-				cachedCollider = base.GetComponent<Collider>();
+				cachedCollider = GetComponent<Collider>();
 			}
 			return cachedCollider;
 		}
@@ -42,7 +42,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 		{
 			if (cachedRenderer == null)
 			{
-				cachedRenderer = base.GetComponent<MeshRenderer>();
+				cachedRenderer = GetComponent<MeshRenderer>();
 			}
 			return cachedRenderer;
 		}
@@ -58,7 +58,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 		{
 			if (cachedRigidbody == null)
 			{
-				cachedRigidbody = base.GetComponent<Rigidbody>();
+				cachedRigidbody = GetComponent<Rigidbody>();
 			}
 			return cachedRigidbody;
 		}
@@ -76,7 +76,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 			{
 				return WPFMonoBehaviour.s_ingameCamera;
 			}
-			IngameCamera[] array = UnityEngine.Object.FindObjectsByType<IngameCamera>();
+			IngameCamera[] array = FindObjectsByType<IngameCamera>();
 			if (array.Length > 0)
 			{
 				WPFMonoBehaviour.s_ingameCamera = array[0];
@@ -93,7 +93,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 			{
 				return WPFMonoBehaviour.s_levelSelector;
 			}
-			WPFMonoBehaviour.s_levelSelector = UnityEngine.Object.FindAnyObjectByType<LevelSelector>();
+			WPFMonoBehaviour.s_levelSelector = FindAnyObjectByType<LevelSelector>();
 			return WPFMonoBehaviour.s_levelSelector;
 		}
 	}
@@ -140,7 +140,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 			{
 				return null;
 			}
-			LevelManager[] array = UnityEngine.Object.FindObjectsByType<LevelManager>();
+			LevelManager[] array = FindObjectsByType<LevelManager>();
 			if (array.Length > 0)
 			{
 				WPFMonoBehaviour.s_levelManager = array[0];
@@ -157,7 +157,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 			{
 				return WPFMonoBehaviour.s_effectManager;
 			}
-			EffectManager[] array = UnityEngine.Object.FindObjectsByType<EffectManager>();
+			EffectManager[] array = FindObjectsByType<EffectManager>();
 			if (array.Length > 0)
 			{
 				WPFMonoBehaviour.s_effectManager = array[0];
@@ -198,7 +198,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 
 	public static T FindSceneObjectOfType<T>() where T : Object
 	{
-		T[] array = UnityEngine.Object.FindObjectsByType<T>();
+		T[] array = FindObjectsByType<T>();
 		if (array.Length > 0)
 		{
 			return array[0];
@@ -264,16 +264,16 @@ public class WPFMonoBehaviour : MonoBehaviour
 	public T[] GetComponentsOnlyInChildren<T>() where T : Component
 	{
 		List<T> list = new List<T>();
-		for (int i = 0; i < base.transform.childCount; i++)
+		for (int i = 0; i < transform.childCount; i++)
 		{
-			list.AddRange(base.transform.GetChild(i).GetComponentsInChildren<T>());
+			list.AddRange(transform.GetChild(i).GetComponentsInChildren<T>());
 		}
 		return list.ToArray();
 	}
 
 	public List<T> GetActiveComponents<T>() where T : Component
 	{
-		List<T> list = new List<T>(base.GetComponentsInChildren<T>(true));
+		List<T> list = new List<T>(GetComponentsInChildren<T>(true));
 		int i = 0;
 		while (i < list.Count)
 		{

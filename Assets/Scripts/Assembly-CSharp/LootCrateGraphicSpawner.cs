@@ -8,7 +8,7 @@ public class LootCrateGraphicSpawner : WPFMonoBehaviour
 		{
 			if (LootCrateGraphicSpawner.s_instance == null)
 			{
-				GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_lootCrateGraphicsSpawner);
+				GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_lootCrateGraphicsSpawner);
 				LootCrateGraphicSpawner.s_instance = gameObject.GetComponent<LootCrateGraphicSpawner>();
 			}
 			return LootCrateGraphicSpawner.s_instance;
@@ -125,7 +125,7 @@ public class LootCrateGraphicSpawner : WPFMonoBehaviour
 
 	private static GameObject CreateObject(GameObject prefab, Transform parent, Vector3 localPosition, Vector3 localScale, Quaternion localRotation)
 	{
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(prefab);
+		GameObject gameObject = Instantiate<GameObject>(prefab);
 		gameObject.transform.parent = parent;
 		gameObject.transform.localPosition = localPosition;
 		gameObject.transform.localRotation = localRotation;

@@ -4,8 +4,8 @@ public class PageDot : MonoBehaviour
 {
 	private void Awake()
 	{
-		m_spriteOn = base.transform.Find("SpriteOn").gameObject;
-		m_spriteOff = base.transform.Find("SpriteOff").gameObject;
+		m_spriteOn = transform.Find("SpriteOn").gameObject;
+		m_spriteOff = transform.Find("SpriteOff").gameObject;
 	}
 
 	public void Enable()

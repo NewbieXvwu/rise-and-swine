@@ -8,12 +8,12 @@ public class ReplaceWithPrefab : MonoBehaviour
 		{
 			return;
 		}
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(prefab);
-		gameObject.transform.parent = base.transform.parent;
-		gameObject.transform.localPosition = base.transform.localPosition;
-		gameObject.transform.localRotation = base.transform.localRotation;
-		gameObject.transform.localScale = base.transform.localScale;
-		UnityEngine.Object.Destroy(base.gameObject);
+		GameObject gameObject = Instantiate<GameObject>(prefab);
+		gameObject.transform.parent = transform.parent;
+		gameObject.transform.localPosition = transform.localPosition;
+		gameObject.transform.localRotation = transform.localRotation;
+		gameObject.transform.localScale = transform.localScale;
+		Destroy(base.gameObject);
 	}
 
 	public GameObject prefab;

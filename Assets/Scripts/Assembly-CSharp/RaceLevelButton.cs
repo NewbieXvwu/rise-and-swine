@@ -28,16 +28,16 @@ public class RaceLevelButton : MonoBehaviour
 		if (!Singleton<BuildCustomizationLoader>.Instance.IsOdyssey && flag2 && !flag3)
 		{
 			int cost = Singleton<VirtualCatalogManager>.Instance.GetProductPrice("road_hogs_level_unlock");
-			AddRoadHogsUnlockDialog(base.GetComponent<Button>(), m_raceLevelIdentifier, cost, () => GameProgress.SnoutCoinCount() >= cost);
+			AddRoadHogsUnlockDialog(GetComponent<Button>(), m_raceLevelIdentifier, cost, () => GameProgress.SnoutCoinCount() >= cost);
 		}
 		else if (!flag3)
 		{
-			Animation animation = base.gameObject.AddComponent<Animation>();
+			Animation animation = gameObject.AddComponent<Animation>();
 			animation.AddClip(shake, shake.name);
-			ButtonAnimation buttonAnimation = base.gameObject.AddComponent<ButtonAnimation>();
+			ButtonAnimation buttonAnimation = gameObject.AddComponent<ButtonAnimation>();
 			buttonAnimation.PlayWholeAnimation = true;
 			buttonAnimation.ActivateAnimationName = shake.name;
-			base.gameObject.AddComponent<InactiveButton>();
+			gameObject.AddComponent<InactiveButton>();
 		}
 		if (!flag4 && flag && !flag3)
 		{
@@ -50,11 +50,11 @@ public class RaceLevelButton : MonoBehaviour
 		GameProgress.ButtonUnlockState buttonUnlockState = GameProgress.GetButtonUnlockState("RaceLevelButton_" + m_raceLevelIdentifier);
 		if (flag3 && buttonUnlockState == GameProgress.ButtonUnlockState.Locked && !flag4)
 		{
-			base.StartCoroutine(UnlockNowSequence());
+			StartCoroutine(UnlockNowSequence());
 		}
-		if ((flag3 && !flag4) || !base.transform.Find("Lock"))
+		if ((flag3 && !flag4) || !transform.Find("Lock"))
 		{
-			Button component = base.GetComponent<Button>();
+			Button component = GetComponent<Button>();
 			component.MethodToCall.SetMethod(m_raceLevelSelector.gameObject.GetComponent<RaceLevelSelector>(), nameof(RaceLevelSelector.LoadRaceLevel), m_raceLevelIdentifier);
 			string sceneName = WPFMonoBehaviour.gameData.FindRaceLevel(m_raceLevelIdentifier).SceneName;
 			int int2 = GameProgress.GetInt(m_raceLevelSelector.FindLevelFile(m_raceLevelIdentifier) + "_stars", 0, GameProgress.Location.Local, null);
@@ -95,17 +95,17 @@ public class RaceLevelButton : MonoBehaviour
 			{
 				float num2 = Mathf.Clamp(GameProgress.GetBestTime(sceneName2), 0f, 3599.99f);
 				TimeSpan timeSpan = TimeSpan.FromSeconds((double)num2);
-				base.transform.Find("BestTime").GetComponent<TextMesh>().text = string.Format("{0:D2}:{1:D2}.{2:D2}", timeSpan.Minutes, timeSpan.Seconds, timeSpan.Milliseconds / 10);
-				base.transform.Find("BestTime").gameObject.SetActive(true);
-				base.transform.Find("TimeBG").gameObject.SetActive(true);
+				transform.Find("BestTime").GetComponent<TextMesh>().text = string.Format("{0:D2}:{1:D2}.{2:D2}", timeSpan.Minutes, timeSpan.Seconds, timeSpan.Milliseconds / 10);
+				transform.Find("BestTime").gameObject.SetActive(true);
+				transform.Find("TimeBG").gameObject.SetActive(true);
 			}
 		}
 		else
 		{
-			base.transform.Find("StarSet").gameObject.SetActive(false);
-			base.transform.Find("CoinSet").gameObject.SetActive(false);
-			base.transform.Find("BestTime").gameObject.SetActive(false);
-			base.transform.Find("TimeBG").gameObject.SetActive(false);
+			transform.Find("StarSet").gameObject.SetActive(false);
+			transform.Find("CoinSet").gameObject.SetActive(false);
+			transform.Find("BestTime").gameObject.SetActive(false);
+			transform.Find("TimeBG").gameObject.SetActive(false);
 		}
 	}
 
@@ -114,12 +114,12 @@ public class RaceLevelButton : MonoBehaviour
 		GameData gameData = Singleton<GameManager>.Instance.gameData;
 		if (gameData.m_roadHogsUnlockDialog != null && gameData.m_genericButtonPrefab != null)
 		{
-			GameObject gameObject = base.transform.Find("Finger").gameObject;
+			GameObject gameObject = transform.Find("Finger").gameObject;
 			gameObject.GetComponent<Renderer>().enabled = true;
-			GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(gameData.m_roadHogsUnlockDialog);
+			GameObject gameObject2 = Instantiate<GameObject>(gameData.m_roadHogsUnlockDialog);
 			gameObject2.transform.position = new Vector3(0f, 0f, -15f);
-			GameObject gameObject3 = UnityEngine.Object.Instantiate<GameObject>(gameData.m_genericButtonPrefab);
-			gameObject3.transform.parent = base.transform;
+			GameObject gameObject3 = Instantiate<GameObject>(gameData.m_genericButtonPrefab);
+			gameObject3.transform.parent = transform;
 			gameObject3.transform.localPosition = Vector3.zero + new Vector3(0f, 0f, -1f);
 			gameObject3.transform.localRotation = Quaternion.identity;
 			gameObject3.GetComponent<BoxCollider>().size = base.gameObject.GetComponent<BoxCollider>().size;
@@ -161,7 +161,7 @@ public class RaceLevelButton : MonoBehaviour
 	{
 		yield return null;
 		GameProgress.UnlockButton("RaceLevelButton_" + m_raceLevelIdentifier);
-		base.transform.Find("Lock").GetComponent<ButtonLock>().NotifyUnlocked();
+		transform.Find("Lock").GetComponent<ButtonLock>().NotifyUnlocked();
 		yield break;
 	}
 

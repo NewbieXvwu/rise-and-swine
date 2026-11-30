@@ -13,7 +13,7 @@ public class PowerupButton : MonoBehaviour
 		{
 			return;
 		}
-		textMeshes = base.GetComponentsInChildren<TextMesh>();
+		textMeshes = GetComponentsInChildren<TextMesh>();
 		initialized = true;
 	}
 

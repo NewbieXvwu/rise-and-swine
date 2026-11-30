@@ -6,7 +6,7 @@ public class RigidbodyFreezer : WPFMonoBehaviour
 	{
 		EventManager.Connect(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
 		frozen = false;
-		rigidbodies = base.GetComponentsInChildren<Rigidbody>(true);
+		rigidbodies = GetComponentsInChildren<Rigidbody>(true);
 		origConstraints = new RigidbodyConstraints[rigidbodies.Length];
 		for (int i = 0; i < rigidbodies.Length; i++)
 		{
@@ -78,7 +78,7 @@ public class RigidbodyFreezer : WPFMonoBehaviour
 		{
 			return;
 		}
-		if ((contraptionTf.position - base.transform.position).sqrMagnitude < sqrDistanceLimit)
+		if ((contraptionTf.position - transform.position).sqrMagnitude < sqrDistanceLimit)
 		{
 			if (!frozen)
 			{

@@ -6,14 +6,14 @@ public class CustomShaderSprite : MonoBehaviour
 	{
 		if (currentSprite != null)
 		{
-			UnityEngine.Object.Destroy(currentSprite);
+			Destroy(currentSprite);
 		}
-		currentSprite = UnityEngine.Object.Instantiate<GameObject>(sprite);
-		currentSprite.transform.parent = base.transform;
+		currentSprite = Instantiate<GameObject>(sprite);
+		currentSprite.transform.parent = transform;
 		currentSprite.transform.localPosition = Vector3.zero;
 		currentSprite.transform.localRotation = Quaternion.identity;
 		currentSprite.transform.localScale = Vector3.one;
-		LayerHelper.SetLayer(currentSprite, base.gameObject.layer, true);
+		LayerHelper.SetLayer(currentSprite, gameObject.layer, true);
 		LayerHelper.SetOrderInLayer(currentSprite, 1, true);
 		LayerHelper.SetSortingLayer(currentSprite, "Default", true);
 		Sprite[] componentsInChildren = currentSprite.GetComponentsInChildren<Sprite>();
@@ -31,7 +31,7 @@ public class CustomShaderSprite : MonoBehaviour
 	{
 		if (currentSprite)
 		{
-			UnityEngine.Object.Destroy(currentSprite);
+			Destroy(currentSprite);
 		}
 	}
 

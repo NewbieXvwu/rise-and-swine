@@ -6,11 +6,11 @@ public class EffectManager : MonoBehaviour
 	private void Awake()
 	{
 		gameData = Singleton<GameManager>.Instance.gameData;
-		m_snapSprite = UnityEngine.Object.Instantiate<GameObject>(gameData.m_snapSprite);
+		m_snapSprite = Instantiate<GameObject>(gameData.m_snapSprite);
 		m_snapSprite.GetComponent<Renderer>().enabled = false;
-		m_krakSprite = UnityEngine.Object.Instantiate<GameObject>(gameData.m_krakSprite);
+		m_krakSprite = Instantiate<GameObject>(gameData.m_krakSprite);
 		m_krakSprite.GetComponent<Renderer>().enabled = false;
-		m_bangSprite = UnityEngine.Object.Instantiate<GameObject>(gameData.m_bangSprite);
+		m_bangSprite = Instantiate<GameObject>(gameData.m_bangSprite);
 		m_bangSprite.GetComponent<Renderer>().enabled = false;
 		m_particleValues = m_particles.Values.GetEnumerator();
 	}
@@ -70,7 +70,7 @@ public class EffectManager : MonoBehaviour
 		{
 			return particleManager;
 		}
-		particleManager = new ParticleManager(prefab, base.gameObject);
+		particleManager = new ParticleManager(prefab, gameObject);
 		m_particles[prefab] = particleManager;
 		m_particleValues = m_particles.Values.GetEnumerator();
 		return particleManager;
@@ -121,7 +121,7 @@ public class EffectManager : MonoBehaviour
 			}
 			else if (m_playing.Count < maxSystems || force)
 			{
-				ParticleSystem component = UnityEngine.Object.Instantiate<GameObject>(m_prefab.gameObject, position, Quaternion.identity).GetComponent<ParticleSystem>();
+				ParticleSystem component = Instantiate<GameObject>(m_prefab.gameObject, position, Quaternion.identity).GetComponent<ParticleSystem>();
 				component.transform.parent = m_parent.transform;
 				m_playing.Enqueue(component);
 			}

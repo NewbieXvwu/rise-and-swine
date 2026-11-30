@@ -6,7 +6,7 @@ public class CustomizePartWidget : Widget
 {
 	private void Start()
 	{
-		constructionUI = UnityEngine.Object.FindAnyObjectByType<ConstructionUI>();
+		constructionUI = FindAnyObjectByType<ConstructionUI>();
 		EventManager.Connect(new EventManager.OnEvent<PartSelectedEvent>(OnPartSelected));
 		EventManager.Connect(new EventManager.OnEvent<LootCrateOpenDialog.LootCrateDelivered>(OnLootCrateDelivered));
 		CreatePartListing();
@@ -31,7 +31,7 @@ public class CustomizePartWidget : Widget
 
 	private void OnPartsUnlocked()
 	{
-		CreatePartScope(UnityEngine.Object.FindAnyObjectByType<LevelManager>());
+		CreatePartScope(FindAnyObjectByType<LevelManager>());
 		partListing.SetPartScope(scope);
 	}
 
@@ -74,7 +74,7 @@ public class CustomizePartWidget : Widget
 		{
 			CreatePartListing();
 		}
-		LevelManager levelManager = UnityEngine.Object.FindAnyObjectByType<LevelManager>();
+		LevelManager levelManager = FindAnyObjectByType<LevelManager>();
 		LevelManager.GameState previousState = LevelManager.GameState.Building;
 		if (levelManager != null)
 		{
@@ -93,7 +93,7 @@ public class CustomizePartWidget : Widget
 		});
 		if (customizeMenu == null)
 		{
-			customizeMenu = base.gameObject.AddComponent<CustomizePartUI>();
+			customizeMenu = gameObject.AddComponent<CustomizePartUI>();
 		}
 		customizeMenu.customPartWidget = this;
 		customizeMenu.InitButtons(partListing, onPartListClose);
@@ -107,11 +107,11 @@ public class CustomizePartWidget : Widget
 			return;
 		}
 		partListing = PartListing.Create();
-		partListing.transform.parent = base.transform.parent.parent;
+		partListing.transform.parent = transform.parent.parent;
 		partListing.Close();
 		if (scope == null)
 		{
-			CreatePartScope(UnityEngine.Object.FindAnyObjectByType<LevelManager>());
+			CreatePartScope(FindAnyObjectByType<LevelManager>());
 		}
 		partListing.SetPartScope(scope);
 	}

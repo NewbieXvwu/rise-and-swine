@@ -6,7 +6,7 @@ public class BalloonBalancer : MonoBehaviour
 	{
 		if (m_joint)
 		{
-			m_joint.connectedAnchor = base.transform.position;
+			m_joint.connectedAnchor = transform.position;
 		}
 	}
 
@@ -15,7 +15,7 @@ public class BalloonBalancer : MonoBehaviour
 		m_balloonCount++;
 		if (!m_joint)
 		{
-			ConfigurableJoint configurableJoint = base.gameObject.AddJoint<ConfigurableJoint>();
+			ConfigurableJoint configurableJoint = gameObject.AddJoint<ConfigurableJoint>();
 			configurableJoint.configuredInWorldSpace = false;
 			configurableJoint.autoConfigureConnectedAnchor = false;
 			configurableJoint.anchor = Vector3.zero;
@@ -39,7 +39,7 @@ public class BalloonBalancer : MonoBehaviour
 		m_balloonCount--;
 		if (m_joint && m_balloonCount == 0)
 		{
-			UnityEngine.Object.Destroy(m_joint);
+			Destroy(m_joint);
 			m_joint = null;
 		}
 	}

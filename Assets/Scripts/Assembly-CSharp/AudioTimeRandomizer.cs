@@ -5,9 +5,9 @@ public class AudioTimeRandomizer : MonoBehaviour
 {
 	private void Start()
 	{
-		baseAudioSource = base.GetComponent<AudioSource>();
+		baseAudioSource = GetComponent<AudioSource>();
 		audioManager = Singleton<AudioManager>.Instance;
-		base.StartCoroutine(SpawnAudios());
+		StartCoroutine(SpawnAudios());
 	}
 
 	private void OnDestroy()
@@ -22,7 +22,7 @@ public class AudioTimeRandomizer : MonoBehaviour
 			yield return new WaitForSeconds(UnityEngine.Random.Range(minDelay, maxDelay));
 			if (is3DSound)
 			{
-				audioManager.SpawnOneShotEffect(baseAudioSource, base.transform);
+				audioManager.SpawnOneShotEffect(baseAudioSource, transform);
 			}
 			else
 			{

@@ -5,7 +5,7 @@ public class MusicManager : MonoBehaviour
 {
 	private void Awake()
 	{
-		UnityEngine.Object.DontDestroyOnLoad(this);
+		DontDestroyOnLoad(this);
 		EventManager.Connect(new EventManager.OnEvent<LoadLevelEvent>(ReceiveLoadingLevelEvent));
 		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChanged));
 		m_globalMusicVolume = UserSettings.GetFloat("MusicVolume", 1f);

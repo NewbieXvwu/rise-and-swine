@@ -16,33 +16,33 @@ public class DoubleRewardIcon : MonoBehaviour
 	{
 		if (DoubleRewardIcon.instance == null || DoubleRewardIcon.instance == this)
 		{
-			renderers = base.GetComponentsInChildren<MeshRenderer>();
+			renderers = GetComponentsInChildren<MeshRenderer>();
 			DoubleRewardIcon.instance = this;
 		}
 		else
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 		}
 	}
 
 	private void OnEnable()
 	{
-		base.StartCoroutine(UpdateTimeField());
+		StartCoroutine(UpdateTimeField());
 	}
 
 	private void OnDisable()
 	{
-		base.StopAllCoroutines();
+		StopAllCoroutines();
 	}
 
 	private IEnumerator UpdateTimeField()
 	{
-		while (base.enabled)
+		while (enabled)
 		{
 			float remaining = Singleton<DoubleRewardManager>.Instance.DoubleRewardTimeRemaining;
 			if (remaining <= 0f)
 			{
-				base.gameObject.SetActive(false);
+				gameObject.SetActive(false);
 				yield break;
 			}
 			TimeSpan time = TimeSpan.FromSeconds((double)remaining);

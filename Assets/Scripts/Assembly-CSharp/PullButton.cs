@@ -70,7 +70,7 @@ public class PullButton : Widget
 		{
 			if (Time.realtimeSinceStartup - touchStartTime < tapTresholdTime)
 			{
-				base.StartCoroutine(ActivateSequence());
+				StartCoroutine(ActivateSequence());
 			}
 			isDragging = false;
 		}

@@ -8,7 +8,7 @@ public class Shop : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		pageScroller = base.GetComponent<PageScroller>();
+		pageScroller = GetComponent<PageScroller>();
 		pageScroller.PageCount = m_pages.Length;
 		pageScroller.OnPageChanged += OnPageChanged;
 		m_currentPage = 0;
@@ -34,7 +34,7 @@ public class Shop : WPFMonoBehaviour
 		}
 		if (m_LockOverlay != null)
 		{
-			UnityEngine.Object.Destroy(m_LockOverlay);
+			Destroy(m_LockOverlay);
 		}
 	}
 
@@ -66,7 +66,7 @@ public class Shop : WPFMonoBehaviour
 
 	private void LockScreen()
 	{
-		m_LockOverlay.transform.parent = base.transform.parent;
+		m_LockOverlay.transform.parent = transform.parent;
 		m_LockOverlay.SetActive(true);
 		EventManager.Send(new UIEvent(UIEvent.Type.ShopLockedScreen));
 	}
@@ -183,7 +183,7 @@ public class Shop : WPFMonoBehaviour
 		{
 			return;
 		}
-		PurchaseInfo[] componentsInChildren = base.gameObject.GetComponentsInChildren<PurchaseInfo>();
+		PurchaseInfo[] componentsInChildren = gameObject.GetComponentsInChildren<PurchaseInfo>();
 		for (int i = 0; i < componentsInChildren.Length; i++)
 		{
 			if (updateAll || componentsInChildren[i].currencyType == updateType)
@@ -239,7 +239,7 @@ public class Shop : WPFMonoBehaviour
 			Button button = infoData.GetComponent<Button>();
 			if (button != null)
 			{
-				UnityEngine.Object.Destroy(button);
+				Destroy(button);
 			}
 		}
 		else if (!string.IsNullOrEmpty(formattedPrice))
@@ -292,11 +292,11 @@ public class Shop : WPFMonoBehaviour
 			{
 				if (immediatly)
 				{
-					base.GetComponent<PageScroller>().SetPage(i);
+					GetComponent<PageScroller>().SetPage(i);
 				}
 				else
 				{
-					base.GetComponent<PageScroller>().ScrollToPage(i);
+					GetComponent<PageScroller>().ScrollToPage(i);
 				}
 				UpdateLowerButtons(i);
 				break;
@@ -352,7 +352,7 @@ public class Shop : WPFMonoBehaviour
 		GameObject gameObject;
 		if (transform2 == null)
 		{
-			gameObject = UnityEngine.Object.Instantiate<GameObject>(original);
+			gameObject = Instantiate<GameObject>(original);
 			gameObject.name = text;
 		}
 		else
@@ -424,14 +424,14 @@ public class Shop : WPFMonoBehaviour
 			Transform child = transform.GetChild(oldPage);
 			Vector3 localPosition = child.localPosition;
 			localPosition.y = 0f;
-			base.StartCoroutine(MoveTo(child, child.localPosition, localPosition));
+			StartCoroutine(MoveTo(child, child.localPosition, localPosition));
 		}
 		if (newPage >= 0)
 		{
 			Transform child2 = transform.GetChild(newPage);
 			Vector3 localPosition2 = child2.localPosition;
 			localPosition2.y = 0.4f;
-			base.StartCoroutine(MoveTo(child2, child2.localPosition, localPosition2));
+			StartCoroutine(MoveTo(child2, child2.localPosition, localPosition2));
 		}
 		UpdateLowerButtons(newPage);
 	}
@@ -439,9 +439,9 @@ public class Shop : WPFMonoBehaviour
 	private void OnPurchaseSucceeded(ShopProduct type)
 	{
 		UpdatePurchasedCounters();
-		if (base.gameObject.activeInHierarchy)
+		if (gameObject.activeInHierarchy)
 		{
-			base.StartCoroutine(WaitAndUpdate());
+			StartCoroutine(WaitAndUpdate());
 		}
 	}
 
@@ -464,10 +464,10 @@ public class Shop : WPFMonoBehaviour
 		{
 			m_onClose = (Action)Delegate.Combine(m_onClose, onClose);
 		}
-		if (!base.gameObject.activeSelf)
+		if (!gameObject.activeSelf)
 		{
 			EventManager.Send(new UIEvent(UIEvent.Type.OpenIapMenu));
-			base.gameObject.SetActive(true);
+			gameObject.SetActive(true);
 		}
 		LayoutItems();
 		if (!string.IsNullOrEmpty(pageName))
@@ -482,10 +482,10 @@ public class Shop : WPFMonoBehaviour
 
 	public void Close()
 	{
-		if (base.gameObject.activeSelf)
+		if (gameObject.activeSelf)
 		{
 			EventManager.Send(new UIEvent(UIEvent.Type.CloseIapMenu));
-			base.gameObject.SetActive(false);
+			gameObject.SetActive(false);
 		}
 		if (m_onClose != null)
 		{
@@ -592,7 +592,7 @@ public class Shop : WPFMonoBehaviour
 	{
 		if (dialogPrefab != null && confirmDialog == null)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(dialogPrefab);
+			GameObject gameObject = Instantiate<GameObject>(dialogPrefab);
 			gameObject.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 5f;
 			confirmDialog = gameObject.GetComponent<PurchaseProductConfirmDialog>();
 			confirmDialog.Close();
@@ -607,7 +607,7 @@ public class Shop : WPFMonoBehaviour
 			confirmDialog.ItemLocalizationKey = itemKey;
 			confirmDialog.ItemDescriptionKey = descriptionKey;
 			confirmDialog.Open();
-			bool shopWasOpen = base.gameObject.activeSelf;
+			bool shopWasOpen = gameObject.activeSelf;
 			confirmDialog.SetOnConfirm(delegate
 			{
 				if (requirements())
@@ -630,7 +630,7 @@ public class Shop : WPFMonoBehaviour
 				{
 					onClose();
 				}
-				UnityEngine.Object.Destroy(confirmDialog.gameObject);
+				Destroy(confirmDialog.gameObject);
 			};
 		}
 	}

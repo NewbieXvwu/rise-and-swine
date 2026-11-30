@@ -8,7 +8,7 @@ public class ConfirmationPopup : MonoBehaviour
 
 	public void DismissDialog()
 	{
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 		if (PopupClosed != null)
 		{
 			PopupClosed();

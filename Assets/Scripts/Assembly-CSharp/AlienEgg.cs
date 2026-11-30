@@ -4,10 +4,10 @@ public class AlienEgg : Egg
 {
 	public override void Initialize()
 	{
-		if (!base.contraption.HasRegularGlue)
+		if (!contraption.HasRegularGlue)
 		{
-			base.contraption.ApplySuperGlue(Glue.Type.Alien);
-			base.contraption.MakeUnbreakable();
+			contraption.ApplySuperGlue(Glue.Type.Alien);
+			contraption.MakeUnbreakable();
 		}
 	}
 }

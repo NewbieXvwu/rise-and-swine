@@ -6,7 +6,7 @@ public class PigHat : MonoBehaviour
 {
 	private void Start()
 	{
-		m_transform = base.transform;
+		m_transform = transform;
 		if (m_transform.childCount > 0)
 		{
 			m_hat = m_transform.GetChild(0).gameObject;
@@ -14,14 +14,14 @@ public class PigHat : MonoBehaviour
 		if (m_hat == null && m_hats.Length > 0 && Singleton<GameManager>.IsInstantiated() && Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.Level && Singleton<GameManager>.Instance.CurrentEpisodeLabel.Equals("6"))
 		{
 			int num = UnityEngine.Random.Range(0, m_hats.Length);
-			m_hat = UnityEngine.Object.Instantiate<GameObject>(m_hats[num], m_transform.position, m_transform.rotation);
+			m_hat = Instantiate<GameObject>(m_hats[num], m_transform.position, m_transform.rotation);
 			m_hat.transform.parent = m_transform;
 			m_hat.transform.localPosition = m_hats[num].transform.position;
 			m_state = new PigHat.State?(PigHat.State.Inactive);
 		}
 		if ((Singleton<GameManager>.IsInstantiated() && !Singleton<GameManager>.Instance.CurrentEpisodeLabel.Equals("6")) || m_hats.Length <= 0)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 		}
 	}
 
@@ -93,9 +93,9 @@ public class PigHat : MonoBehaviour
 		transform.rotation = rotation;
 		m_hat.GetComponent<Animation>().Play();
 		m_state = null;
-		base.StartCoroutine(DelayedAction(delegate
+		StartCoroutine(DelayedAction(delegate
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 		}, 1.2f));
 	}
 

@@ -87,7 +87,7 @@ public class AnimatedButton : Widget
 
 	public void UnlockSequence(bool forcePlayUnlock = false)
 	{
-		string key = string.Format("UnlockShown_{0}", base.gameObject.name);
+		string key = string.Format("UnlockShown_{0}", gameObject.name);
 		if (!string.IsNullOrEmpty(unlock) && (forcePlayUnlock || !GameProgress.GetBool(key, false, GameProgress.Location.Local, null)))
 		{
 			skeletonAnimation.state.ClearTracks();
@@ -133,11 +133,11 @@ public class AnimatedButton : Widget
 	{
 		if (input.type == InputEvent.EventType.Press)
 		{
-			base.Activate();
+			Activate();
 		}
 		else if (input.type == InputEvent.EventType.Release)
 		{
-			base.Release();
+			Release();
 		}
 	}
 

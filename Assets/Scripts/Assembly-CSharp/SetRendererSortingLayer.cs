@@ -5,8 +5,8 @@ public class SetRendererSortingLayer : MonoBehaviour
 {
 	private void OnEnable()
 	{
-		base.GetComponent<Renderer>().sortingLayerName = sortingLayerName;
-		base.GetComponent<Renderer>().sortingOrder = sortingOrder;
+		GetComponent<Renderer>().sortingLayerName = sortingLayerName;
+		GetComponent<Renderer>().sortingOrder = sortingOrder;
 	}
 
 	[SerializeField]

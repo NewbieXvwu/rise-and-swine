@@ -10,7 +10,7 @@ public class UnmanagedSprite : MonoBehaviour
 		{
 			if (cachedRenderer == null)
 			{
-				cachedRenderer = base.GetComponent<Renderer>();
+				cachedRenderer = GetComponent<Renderer>();
 			}
 			return cachedRenderer;
 		}
@@ -20,7 +20,7 @@ public class UnmanagedSprite : MonoBehaviour
 	{
 		get
 		{
-			return new Vector2(base.transform.localScale.x * (float)m_spriteWidth / 768f * 20f, base.transform.localScale.y * (float)m_spriteHeight / 768f * 20f);
+			return new Vector2(transform.localScale.x * (float)m_spriteWidth / 768f * 20f, transform.localScale.y * (float)m_spriteHeight / 768f * 20f);
 		}
 	}
 
@@ -34,7 +34,7 @@ public class UnmanagedSprite : MonoBehaviour
 
 	private void Awake()
 	{
-		MeshFilter meshFilter = base.GetComponent(typeof(MeshFilter)) as MeshFilter;
+		MeshFilter meshFilter = GetComponent(typeof(MeshFilter)) as MeshFilter;
 		if (!meshFilter.sharedMesh)
 		{
 			CreatePlane(meshFilter, m_spriteWidth, m_spriteHeight);
@@ -45,7 +45,7 @@ public class UnmanagedSprite : MonoBehaviour
 
 	public void RebuildMesh()
 	{
-		MeshFilter mf = base.GetComponent(typeof(MeshFilter)) as MeshFilter;
+		MeshFilter mf = GetComponent(typeof(MeshFilter)) as MeshFilter;
 		CreatePlane(mf, m_spriteWidth, m_spriteHeight);
 		MapUVToTexture(m_UVx, m_UVy, m_width, m_height);
 		if (m_updateCollider)
@@ -56,7 +56,7 @@ public class UnmanagedSprite : MonoBehaviour
 
 	public void ResetSize()
 	{
-		Texture texture = base.GetComponent<Renderer>().sharedMaterial.mainTexture;
+		Texture texture = GetComponent<Renderer>().sharedMaterial.mainTexture;
 		float artScale = ArtScale.For(texture);
 		m_textureWidth = m_width * Mathf.RoundToInt(texture.width / artScale) / m_atlasGridSubdivisions;
 		m_textureHeight = m_height * Mathf.RoundToInt(texture.height / artScale) / m_atlasGridSubdivisions;
@@ -144,7 +144,7 @@ public class UnmanagedSprite : MonoBehaviour
 
 	private void UpdateCollider()
 	{
-		BoxCollider component = base.GetComponent<BoxCollider>();
+		BoxCollider component = GetComponent<BoxCollider>();
 		if (component)
 		{
 			float z = component.size.z;
@@ -159,12 +159,12 @@ public class UnmanagedSprite : MonoBehaviour
 	{
 		if (!Application.isPlaying)
 		{
-			MeshFilter component = base.transform.GetComponent<MeshFilter>();
+			MeshFilter component = transform.GetComponent<MeshFilter>();
 			if (!component)
 			{
 				return;
 			}
-			Material material = base.GetComponent<Renderer>().sharedMaterial;
+			Material material = GetComponent<Renderer>().sharedMaterial;
 			if (material && material.mainTexture)
 			{
 				Texture texture = material.mainTexture;

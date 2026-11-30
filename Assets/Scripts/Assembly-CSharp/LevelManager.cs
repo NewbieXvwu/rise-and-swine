@@ -476,8 +476,8 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 	{
 		if (!SingletonSpawner.SpawnDone)
 		{
-			UnityEngine.Object.Instantiate<GameObject>(m_gameData.singletonSpawner);
-			base.StartCoroutine(DelayOnDataLoaded());
+			Instantiate<GameObject>(m_gameData.singletonSpawner);
+			StartCoroutine(DelayOnDataLoaded());
 			return;
 		}
 		if (!LevelLoader.IsLoadingLevel())
@@ -570,10 +570,10 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 		}
 		m_gameMode.Initialize(this);
 		m_gameMode.OnDataLoadedStart();
-		UnityEngine.Object.Instantiate<GameObject>(m_gameData.effectManager);
+		Instantiate<GameObject>(m_gameData.effectManager);
 		if (m_inGameGuiPrefab)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(m_inGameGuiPrefab);
+			GameObject gameObject = Instantiate<GameObject>(m_inGameGuiPrefab);
 			gameObject.name = m_inGameGuiPrefab.name;
 			m_inGameGui = gameObject.GetComponent<InGameGUI>();
 			Vector3 position = WPFMonoBehaviour.hudCamera.transform.position;
@@ -584,7 +584,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 		{
 			m_constructionUI.SetMoveButtonStates();
 		}
-		DynamicObject[] array = UnityEngine.Object.FindObjectsByType<DynamicObject>();
+		DynamicObject[] array = FindObjectsByType<DynamicObject>();
 		DynamicObject.SortInCloneOrder(array);
 		foreach (DynamicObject dynamicObject in array)
 		{
@@ -593,9 +593,9 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 			m_dynamicObjects.Add(gameObject2);
 		}
 		SetGameState(LevelManager.GameState.Preview);
-		if (base.GetComponent<AudioSource>() == null)
+		if (GetComponent<AudioSource>() == null)
 		{
-			base.gameObject.AddComponent<AudioSource>();
+			gameObject.AddComponent<AudioSource>();
 		}
 		GameObject gameObject3 = GameObject.FindGameObjectWithTag("World");
 		string value = string.Empty;
@@ -646,7 +646,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 		AudioSource audioSource = (!gameObject4) ? null : gameObject4.GetComponent<AudioSource>();
 		if (audioSource)
 		{
-			m_ambientSource = Singleton<AudioManager>.Instance.SpawnLoopingEffect(audioSource, base.transform);
+			m_ambientSource = Singleton<AudioManager>.Instance.SpawnLoopingEffect(audioSource, transform);
 		}
 		if (m_levelStartAdDidPause)
 		{
@@ -655,7 +655,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 		TimeReward = 0f;
 		if (m_darkLevel)
 		{
-			GameObject gameObject5 = UnityEngine.Object.Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/LightManager"));
+			GameObject gameObject5 = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/LightManager"));
 			lightManager = gameObject5.GetComponent<LightManager>();
 			lightManager.Init(this);
 		}
@@ -862,18 +862,18 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 		foreach (GameObject gameObject in m_dynamicObjectClones)
 		{
 			gameObject.SetActive(false);
-			UnityEngine.Object.Destroy(gameObject);
+			Destroy(gameObject);
 		}
 		m_dynamicObjectClones.Clear();
 		foreach (GameObject gameObject2 in m_temporaryDynamicObjects)
 		{
 			gameObject2.SetActive(false);
-			UnityEngine.Object.Destroy(gameObject2);
+			Destroy(gameObject2);
 		}
 		m_temporaryDynamicObjects.Clear();
 		foreach (GameObject original in m_dynamicObjects)
 		{
-			GameObject gameObject3 = UnityEngine.Object.Instantiate<GameObject>(original);
+			GameObject gameObject3 = Instantiate<GameObject>(original);
 			gameObject3.SetActive(true);
 			m_dynamicObjectClones.Add(gameObject3);
 		}
@@ -952,7 +952,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 		{
 			GameObject dessert2 = array2[j].dessert;
 			Transform place = array2[j].place;
-			GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(dessert2, place.position, place.rotation);
+			GameObject gameObject2 = Instantiate<GameObject>(dessert2, place.position, place.rotation);
 			gameObject2.name = dessert2.name;
 			gameObject2.GetComponent<Dessert>().place = place.GetComponent<DessertPlace>();
 		}
@@ -1013,7 +1013,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 		m_levelStart = position;
 		if (WPFMonoBehaviour.gameData.m_constructionUIPrefab)
 		{
-			Transform transform = UnityEngine.Object.Instantiate<Transform>(WPFMonoBehaviour.gameData.m_constructionUIPrefab);
+			Transform transform = Instantiate<Transform>(WPFMonoBehaviour.gameData.m_constructionUIPrefab);
 			transform.gameObject.name = WPFMonoBehaviour.gameData.m_constructionUIPrefab.name;
 			if (transform)
 			{
@@ -1198,7 +1198,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 			m_unlockedPartBackground.transform.position = new Vector3(WPFMonoBehaviour.hudCamera.transform.position.x, WPFMonoBehaviour.hudCamera.transform.position.y, WPFMonoBehaviour.hudCamera.transform.position.z + 2f);
 			float num = WPFMonoBehaviour.hudCamera.orthographicSize * 0.15f;
 			m_unlockedPartBackground.transform.localScale = new Vector3(num, num, num);
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_partAppearBackground);
+			GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_partAppearBackground);
 			gameObject.transform.parent = m_unlockedPartBackground.transform;
 			gameObject.transform.localPosition = Vector3.zero;
 			gameObject.transform.localScale = Vector3.one;
@@ -1223,7 +1223,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 				float num2 = Vector3.Distance(m_constructionUI.GridPositionToGuiPosition(0, 0), m_constructionUI.GridPositionToGuiPosition(1, 0));
 				m_dragIcon.transform.localScale = new Vector3(num2, num2, num2);
 				m_dragIcon.transform.position = new Vector3(WPFMonoBehaviour.hudCamera.transform.position.x, WPFMonoBehaviour.hudCamera.transform.position.y, WPFMonoBehaviour.hudCamera.transform.position.z + 1f);
-				GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(partDesc.part.m_constructionIconSprite.gameObject, new Vector3(1000f, 0f, 0f), Quaternion.identity);
+				GameObject gameObject2 = Instantiate<GameObject>(partDesc.part.m_constructionIconSprite.gameObject, new Vector3(1000f, 0f, 0f), Quaternion.identity);
 				gameObject2.transform.parent = m_dragIcon.transform;
 				gameObject2.transform.localScale = Vector3.one;
 				gameObject2.transform.localPosition = Vector3.zero;
@@ -1260,12 +1260,12 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 			}
 			m_partShowTimer = 0f;
 			m_unlockedPartIndex++;
-			UnityEngine.Object.Destroy(m_dragIcon);
+			Destroy(m_dragIcon);
 			m_dragIcon = null;
 			if (m_unlockedPartIndex >= m_unlockedParts.Count)
 			{
 				m_unlockedPartBackground.transform.GetChild(0).GetComponent<Animation>().Play("BringOutPartBox");
-				UnityEngine.Object.Destroy(m_unlockedPartBackground, 1f);
+				Destroy(m_unlockedPartBackground, 1f);
 				m_unlockedPartBackground = null;
 				SetGameState(LevelManager.GameState.Building);
 			}
@@ -1318,7 +1318,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 							EventManager.Send(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
 						}
 						m_autoBuildPart = partDesc;
-						m_dragIcon = UnityEngine.Object.Instantiate<GameObject>(partDesc.part.m_constructionIconSprite.gameObject, new Vector3(1000f, 0f, 0f), Quaternion.identity);
+						m_dragIcon = Instantiate<GameObject>(partDesc.part.m_constructionIconSprite.gameObject, new Vector3(1000f, 0f, 0f), Quaternion.identity);
 						float num = Vector3.Distance(m_constructionUI.GridPositionToGuiPosition(0, 0), m_constructionUI.GridPositionToGuiPosition(1, 0));
 						m_dragIcon.transform.localScale = new Vector3(num, num, num);
 					}
@@ -1345,7 +1345,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 			}
 			else if (m_autoBuildTimer > ((!fastBuilding) ? 0.2f : animationTimerOverride))
 			{
-				UnityEngine.Object.Destroy(m_dragIcon);
+				Destroy(m_dragIcon);
 				ContraptionDataset.ContraptionDatasetUnit contraptionDatasetUnit3 = m_autoBuildData.ContraptionDatasetList[m_autoBuildIndex];
 				BasePart basePart = BuildPart(contraptionDatasetUnit3, m_autoBuildPart.part);
 				basePart.GetComponent<BasePart>().ChangeVisualConnections();

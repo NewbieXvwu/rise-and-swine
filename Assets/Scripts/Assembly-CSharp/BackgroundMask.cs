@@ -17,7 +17,7 @@ public class BackgroundMask : MonoBehaviour
 				GameObject gameObject = Resources.Load<GameObject>("UI/BackgroundMask");
 				if (gameObject != null)
 				{
-					GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(gameObject);
+					GameObject gameObject2 = Instantiate<GameObject>(gameObject);
 					gameObject2.name = "BackgroundMask";
 					BackgroundMask.instance = gameObject2.GetComponent<BackgroundMask>();
 				}
@@ -167,7 +167,7 @@ public class BackgroundMask : MonoBehaviour
 	{
 		if (BackgroundMask.depthPositions.Count > 0)
 		{
-			base.transform.position = BackgroundMask.depthPositions.Peek().TargetPosition;
+			transform.position = BackgroundMask.depthPositions.Peek().TargetPosition;
 		}
 	}
 

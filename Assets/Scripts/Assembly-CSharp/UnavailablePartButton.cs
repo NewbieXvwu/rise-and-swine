@@ -7,9 +7,9 @@ public class UnavailablePartButton : Widget
 {
 	private void Start()
 	{
-		m_lockAnimation = base.transform.Find("Lock").GetComponent<Animation>();
-		m_starAnimation = base.transform.Find("Star").GetComponent<Animation>();
-		m_starlimitAnimation = base.transform.Find("Starlimit").GetComponent<Animation>();
+		m_lockAnimation = transform.Find("Lock").GetComponent<Animation>();
+		m_starAnimation = transform.Find("Star").GetComponent<Animation>();
+		m_starlimitAnimation = transform.Find("Starlimit").GetComponent<Animation>();
 	}
 
 	protected override void OnInput(InputEvent input)

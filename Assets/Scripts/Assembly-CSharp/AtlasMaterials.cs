@@ -13,8 +13,8 @@ public class AtlasMaterials : MonoBehaviour
 				GameObject gameObject = Resources.Load<GameObject>("Utility/AtlasMaterials");
 				if (gameObject != null)
 				{
-					GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(gameObject);
-					UnityEngine.Object.DontDestroyOnLoad(gameObject2);
+					GameObject gameObject2 = Instantiate<GameObject>(gameObject);
+					DontDestroyOnLoad(gameObject2);
 					AtlasMaterials._instance = gameObject2.GetComponent<AtlasMaterials>();
 				}
 			}

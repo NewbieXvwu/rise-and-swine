@@ -5,27 +5,27 @@ public class AncestorPig : WPFMonoBehaviour
 {
 	private void Start()
 	{
-		cachedTransform = base.transform;
-		disappearEffect = base.transform.Find("DisappearEffect").GetComponent<ParticleSystem>();
-		childPos = base.transform.Find("ChildPos").gameObject;
-		graphics = base.transform.Find("Graphics").gameObject;
+		cachedTransform = transform;
+		disappearEffect = transform.Find("DisappearEffect").GetComponent<ParticleSystem>();
+		childPos = transform.Find("ChildPos").gameObject;
+		graphics = transform.Find("Graphics").gameObject;
 		eyes = graphics.transform.Find("Eyes").gameObject;
 		pupilMover = graphics.transform.Find("PupilMover").gameObject;
 		eyeAnimation = eyes.GetComponent<SpriteAnimation>();
 		blinkTimer = UnityEngine.Random.Range(3f, 6f);
 		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
-		if (!base.GetComponent<Collider>())
+		if (!GetComponent<Collider>())
 		{
 			return;
 		}
-		float x = base.GetComponent<Collider>().bounds.extents.x;
-		float y = base.GetComponent<Collider>().bounds.extents.y;
+		float x = GetComponent<Collider>().bounds.extents.x;
+		float y = GetComponent<Collider>().bounds.extents.y;
 		collisionPoints = new List<Vector3>();
-		collisionPoints.Add(base.transform.position);
-		collisionPoints.Add(base.transform.TransformPoint(Vector3.right * x));
-		collisionPoints.Add(base.transform.TransformPoint(Vector3.right * -x));
-		collisionPoints.Add(base.transform.TransformPoint(Vector3.up * y));
-		collisionPoints.Add(base.transform.TransformPoint(Vector3.up * -y));
+		collisionPoints.Add(transform.position);
+		collisionPoints.Add(transform.TransformPoint(Vector3.right * x));
+		collisionPoints.Add(transform.TransformPoint(Vector3.right * -x));
+		collisionPoints.Add(transform.TransformPoint(Vector3.up * y));
+		collisionPoints.Add(transform.TransformPoint(Vector3.up * -y));
 	}
 
 	private void OnDestroy()
@@ -39,7 +39,7 @@ public class AncestorPig : WPFMonoBehaviour
 		{
 			cachedTransform.position += Vector3.zero;
 			graphics.SetActive(true);
-			base.GetComponent<Collider>().enabled = true;
+			GetComponent<Collider>().enabled = true;
 			if (eyeAnimation)
 			{
 				blinkTimer -= Time.deltaTime;
@@ -71,7 +71,7 @@ public class AncestorPig : WPFMonoBehaviour
 				}
 				if (pig != null)
 				{
-					Vector3 a = pig.transform.position - base.transform.position;
+					Vector3 a = pig.transform.position - transform.position;
 					if (a.sqrMagnitude > 1f)
 					{
 						a.Normalize();
@@ -99,7 +99,7 @@ public class AncestorPig : WPFMonoBehaviour
 	{
 		CreateChild();
 		graphics.SetActive(false);
-		base.GetComponent<Collider>().enabled = false;
+		GetComponent<Collider>().enabled = false;
 		if (disappearEffect != null)
 		{
 			disappearEffect.Stop();
@@ -134,7 +134,7 @@ public class AncestorPig : WPFMonoBehaviour
 			}
 			else if (lightSource.lightType == PointLightMask.LightType.BeamLight)
 			{
-				if (Vector3.Distance(base.transform.position, lightSource.beamArcCenter) < lightSource.colliderSize)
+				if (Vector3.Distance(transform.position, lightSource.beamArcCenter) < lightSource.colliderSize)
 				{
 					Disappear();
 				}
@@ -157,7 +157,7 @@ public class AncestorPig : WPFMonoBehaviour
 					}
 					else
 					{
-						Vector3 a2 = Vector3.up * base.transform.position.y + Vector3.right * base.transform.position.x;
+						Vector3 a2 = Vector3.up * transform.position.y + Vector3.right * transform.position.x;
 						Vector3 from2 = a2 - b;
 						float num = Vector3.Angle(from2, lightSource.transform.up);
 						float num2 = Vector3.Distance(a2, b);
@@ -180,10 +180,10 @@ public class AncestorPig : WPFMonoBehaviour
 		}
 		if (graphics.activeInHierarchy)
 		{
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.ancientPigDisappear, base.transform.position);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.ancientPigDisappear, transform.position);
 		}
 		graphics.SetActive(false);
-		base.GetComponent<Collider>().enabled = false;
+		GetComponent<Collider>().enabled = false;
 		disappearEffect.Play();
 		isSeen = true;
 	}
@@ -197,11 +197,11 @@ public class AncestorPig : WPFMonoBehaviour
 		if (childObject != null)
 		{
 			childObject.transform.parent = null;
-			UnityEngine.Object.Destroy(childObject);
+			Destroy(childObject);
 		}
 		if (childPos == null)
 		{
-			childPos = base.transform.Find("ChildPos").gameObject;
+			childPos = transform.Find("ChildPos").gameObject;
 		}
 		if (childPos.transform.childCount > 0)
 		{
@@ -209,7 +209,7 @@ public class AncestorPig : WPFMonoBehaviour
 			{
 				Transform child = childPos.transform.GetChild(i);
 				child.parent = null;
-				UnityEngine.Object.Destroy(child.gameObject);
+				Destroy(child.gameObject);
 			}
 		}
 	}
@@ -219,11 +219,11 @@ public class AncestorPig : WPFMonoBehaviour
 		DestroyChildren();
 		if (childPrefab == null)
 		{
-			SphereCollider sphereCollider = (SphereCollider)base.GetComponent<Collider>();
+			SphereCollider sphereCollider = (SphereCollider)GetComponent<Collider>();
 			float radius = sphereCollider.radius;
 			LayerMask layerMask = 1 << LayerMask.NameToLayer("Light");
 			RaycastHit raycastHit;
-			if (GamePhysics.SphereCast(base.transform.position - Vector3.forward * 2f, radius, Vector3.forward * 3f, out raycastHit, 3.40282347E+38f, ~layerMask.value))
+			if (GamePhysics.SphereCast(transform.position - Vector3.forward * 2f, radius, Vector3.forward * 3f, out raycastHit, 3.40282347E+38f, ~layerMask.value))
 			{
 				Challenge componentInParent = raycastHit.collider.GetComponentInParent<Challenge>();
 				if (componentInParent)
@@ -241,9 +241,9 @@ public class AncestorPig : WPFMonoBehaviour
 		{
 			if (childPos == null)
 			{
-				childPos = base.transform.Find("ChildPos").gameObject;
+				childPos = transform.Find("ChildPos").gameObject;
 			}
-			childObject = UnityEngine.Object.Instantiate<GameObject>(childPrefab);
+			childObject = Instantiate<GameObject>(childPrefab);
 			childObject.name = childPrefab.name;
 			childObject.transform.parent = childPos.transform;
 			childObject.transform.localScale = Vector3.one;
@@ -255,7 +255,7 @@ public class AncestorPig : WPFMonoBehaviour
 		}
 		if (childObject)
 		{
-			childObject.transform.position = base.transform.position + Vector3.up * -childObject.GetComponent<Collider>().bounds.extents.y;
+			childObject.transform.position = transform.position + Vector3.up * -childObject.GetComponent<Collider>().bounds.extents.y;
 		}
 	}
 

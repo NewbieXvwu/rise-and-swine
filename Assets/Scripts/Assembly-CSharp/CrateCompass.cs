@@ -4,18 +4,18 @@ public class CrateCompass : MonoBehaviour
 {
 	private void OnEnable()
 	{
-		for (int i = base.transform.childCount - 1; i >= 0; i--)
+		for (int i = transform.childCount - 1; i >= 0; i--)
 		{
-			UnityEngine.Object.Destroy(base.transform.GetChild(i).gameObject);
+			Destroy(transform.GetChild(i).gameObject);
 		}
-		m_crates = UnityEngine.Object.FindObjectsByType<LootCrate>();
+		m_crates = FindObjectsByType<LootCrate>();
 		m_indicators = new CrateCompassIndicator[m_crates.Length];
 		for (int j = 0; j < m_crates.Length; j++)
 		{
 			float z = -98f + 0.1f * (float)j;
-			CrateCompassIndicator crateCompassIndicator = UnityEngine.Object.Instantiate<CrateCompassIndicator>(m_indicatorPrefab, new Vector3(0f, 15f, z), new Quaternion(0f, 0f, 0f, 0f));
+			CrateCompassIndicator crateCompassIndicator = Instantiate<CrateCompassIndicator>(m_indicatorPrefab, new Vector3(0f, 15f, z), new Quaternion(0f, 0f, 0f, 0f));
 			crateCompassIndicator.AttachToCrate(m_crates[j]);
-			crateCompassIndicator.transform.parent = base.transform;
+			crateCompassIndicator.transform.parent = transform;
 			m_indicators[j] = crateCompassIndicator;
 		}
 	}

@@ -7,15 +7,15 @@ public class SplashScreenSequence : MonoBehaviour
 {
 	private IEnumerator Start()
 	{
-		base.StartCoroutine(PlaySplashSequence());
+		StartCoroutine(PlaySplashSequence());
 		yield return null;
-		base.StartCoroutine(RunStartUpChecks());
+		StartCoroutine(RunStartUpChecks());
 		yield break;
 	}
 
 	private GameObject LoadSplash(int id)
 	{
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(m_splashes[id].m_splash, Vector3.zero, Quaternion.identity);
+		GameObject gameObject = Instantiate<GameObject>(m_splashes[id].m_splash, Vector3.zero, Quaternion.identity);
 		gameObject.SetActive(true);
 		return gameObject;
 	}
@@ -23,7 +23,7 @@ public class SplashScreenSequence : MonoBehaviour
 	private void ReleaseSplash(GameObject splash)
 	{
 		splash.SetActive(false);
-		UnityEngine.Object.Destroy(splash);
+		Destroy(splash);
 	}
 
 	private IEnumerator PlaySplashSequence()
@@ -59,7 +59,7 @@ public class SplashScreenSequence : MonoBehaviour
 
 	private void LoadMainMenu()
 	{
-		UnityEngine.Object.Destroy(this);
+		Destroy(this);
 		Singleton<GameManager>.Instance.LoadMainMenu(true);
 	}
 

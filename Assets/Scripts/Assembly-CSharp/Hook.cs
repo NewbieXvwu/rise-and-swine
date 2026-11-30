@@ -13,7 +13,7 @@ public class Hook : MonoBehaviour
 
 	public void Awake()
 	{
-		m_rigidbody = base.GetComponent<Rigidbody>();
+		m_rigidbody = GetComponent<Rigidbody>();
 		attachType = Hook.AttachType.None;
 	}
 
@@ -22,16 +22,16 @@ public class Hook : MonoBehaviour
 		float num = m_rigidbody.linearVelocity.magnitude * Time.fixedDeltaTime;
 		if (num > 0.1f)
 		{
-			Ray ray = new Ray(base.transform.position, base.transform.right);
+			Ray ray = new Ray(transform.position, transform.right);
 			LayerMask layerMask = 1 << LayerMask.NameToLayer("Light");
 			RaycastHit raycastHit;
 			if (GamePhysics.Raycast(ray, out raycastHit, num, ~layerMask.value) && (raycastHit.collider.tag == "Dynamic" || raycastHit.collider.tag == "Contraption"))
 			{
-				base.transform.parent = null;
+				transform.parent = null;
 				attachType = Hook.AttachType.Dynamic;
 				m_rigidbody.linearVelocity = Vector3.zero;
 				m_rigidbody.angularVelocity = Vector3.zero;
-				base.transform.position = raycastHit.point;
+				transform.position = raycastHit.point;
 				if (raycastHit.rigidbody != null)
 				{
 					AttachToRigidbody(raycastHit.rigidbody);
@@ -44,7 +44,7 @@ public class Hook : MonoBehaviour
 	{
 		if (m_dynamicJoint != null)
 		{
-			UnityEngine.Object.Destroy(m_dynamicJoint);
+			Destroy(m_dynamicJoint);
 		}
 		m_dynamicJoint = rb.gameObject.AddJoint<FixedJoint>();
 		m_dynamicJoint.connectedBody = m_rigidbody;
@@ -79,7 +79,7 @@ public class Hook : MonoBehaviour
 		}
 		if (coll != null && attachType == Hook.AttachType.None && m_stickingAllowed)
 		{
-			base.transform.parent = null;
+			transform.parent = null;
 			if (coll.rigidbody != null)
 			{
 				AttachToRigidbody(coll.rigidbody);
@@ -94,12 +94,12 @@ public class Hook : MonoBehaviour
 			m_rigidbody.angularVelocity = Vector3.zero;
 			if (coll.contactCount > 0)
 			{
-				base.transform.position = coll.GetContact(0).point;
+				transform.position = coll.GetContact(0).point;
 			}
 		}
 		if (coll.transform.tag == "Goal")
 		{
-			Physics.IgnoreCollision(coll.collider, base.GetComponent<Collider>());
+			Physics.IgnoreCollision(coll.collider, GetComponent<Collider>());
 		}
 	}
 
@@ -107,9 +107,9 @@ public class Hook : MonoBehaviour
 	{
 		attachType = Hook.AttachType.None;
 		allowSticking(true);
-		if (base.transform.parent != null)
+		if (transform.parent != null)
 		{
-			base.transform.position = base.transform.parent.position;
+			transform.position = transform.parent.position;
 		}
 	}
 
@@ -120,7 +120,7 @@ public class Hook : MonoBehaviour
 
 	public void SetActive(bool active)
 	{
-		base.gameObject.SetActive(active);
+		gameObject.SetActive(active);
 	}
 
 	public void Reset()
@@ -128,7 +128,7 @@ public class Hook : MonoBehaviour
 		m_rigidbody.constraints = (RigidbodyConstraints)56;
 		if (m_dynamicJoint != null)
 		{
-			UnityEngine.Object.Destroy(m_dynamicJoint);
+			Destroy(m_dynamicJoint);
 		}
 		allowSticking(false);
 		attachType = Hook.AttachType.None;
@@ -137,7 +137,7 @@ public class Hook : MonoBehaviour
 	public void allowSticking(bool allow)
 	{
 		m_stickingAllowed = allow;
-		base.GetComponent<Collider>().isTrigger = !allow;
+		GetComponent<Collider>().isTrigger = !allow;
 	}
 
 	private Vector3 m_lockedPosition;

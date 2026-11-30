@@ -22,11 +22,11 @@ public class PlayFabManager : Singleton<PlayFabManager>
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 		Rest = new PlayFabRest(GetPlayFabTitleID());
-		Leaderboard = base.gameObject.AddComponent<PlayFabLeaderboard>();
-		MatchMaking = base.gameObject.AddComponent<PlayFabMatchMaking>();
-		Users = base.gameObject.AddComponent<PlayFabUserHandling>();
+		Leaderboard = gameObject.AddComponent<PlayFabLeaderboard>();
+		MatchMaking = gameObject.AddComponent<PlayFabMatchMaking>();
+		Users = gameObject.AddComponent<PlayFabUserHandling>();
 		HatchManager.onLogout = (Action)Delegate.Combine(HatchManager.onLogout, new Action(Logout));
 	}
 
@@ -41,7 +41,7 @@ public class PlayFabManager : Singleton<PlayFabManager>
 
 	public void Login(HatchManager.HatchPlayer player)
 	{
-		base.StartCoroutine(Rest.Login(player.HatchID, new Action<PlayFabRest.LoginResult>(OnLoginSuccess), new Action<string>(OnLoginError)));
+		StartCoroutine(Rest.Login(player.HatchID, new Action<PlayFabRest.LoginResult>(OnLoginSuccess), new Action<string>(OnLoginError)));
 	}
 
 	private void OnLoginSuccess(PlayFabRest.LoginResult result)
@@ -75,7 +75,7 @@ public class PlayFabManager : Singleton<PlayFabManager>
 
 	public void GetTitleData(List<string> keys, Action<PlayFabRest.TitleDataResult> cb, Action<string> errorCb)
 	{
-		base.StartCoroutine(Rest.GetTitleData(keys, cb, errorCb));
+		StartCoroutine(Rest.GetTitleData(keys, cb, errorCb));
 	}
 
 	[SerializeField]

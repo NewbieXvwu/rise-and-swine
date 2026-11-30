@@ -8,7 +8,7 @@ public class SchematicButton : SliderButton
 	{
 		get
 		{
-			return (!(SchematicButton.levelManager != null)) ? (SchematicButton.levelManager = UnityEngine.Object.FindAnyObjectByType<LevelManager>()) : SchematicButton.levelManager;
+			return (!(SchematicButton.levelManager != null)) ? (SchematicButton.levelManager = FindAnyObjectByType<LevelManager>()) : SchematicButton.levelManager;
 		}
 	}
 
@@ -69,7 +69,7 @@ public class SchematicButton : SliderButton
 	{
 		button.transform.Find("Gear").transform.rotation = Quaternion.identity;
 		isButtonOut = (lastIsPlaying = (coroutineRunning = false));
-		EnableRendererRecursively(base.gameObject, false);
+		EnableRendererRecursively(gameObject, false);
 		ActivateToggleList(true);
 		if (toggleList != null && origPositions != null)
 		{
@@ -83,9 +83,9 @@ public class SchematicButton : SliderButton
 
 	private void OnDisable()
 	{
-		for (int i = 0; i < base.transform.childCount; i++)
+		for (int i = 0; i < transform.childCount; i++)
 		{
-			Transform child = base.transform.GetChild(i);
+			Transform child = transform.GetChild(i);
 			Vector3 localPosition = child.localPosition;
 			localPosition.x = (localPosition.y = 0f);
 			child.localPosition = localPosition;
@@ -133,11 +133,11 @@ public class SchematicButton : SliderButton
 
 	public void OnPressed()
 	{
-		if (base.GetComponent<Animation>().isPlaying || coroutineRunning)
+		if (GetComponent<Animation>().isPlaying || coroutineRunning)
 		{
 			return;
 		}
-		EnableRendererRecursively(base.gameObject, true);
+		EnableRendererRecursively(gameObject, true);
 		int @int = GameProgress.GetInt(SchematicButton.LastLoadedSlotKey, 0, GameProgress.Location.Local, null);
 		for (int i = 0; i < selectedSlotSprites.Count; i++)
 		{
@@ -146,11 +146,11 @@ public class SchematicButton : SliderButton
 		bool flag = isButtonOut;
 		InitAnimationStates(flag, new AnimationState[]
 		{
-			base.GetComponent<Animation>()["SchematicsButtonSlide"],
+			GetComponent<Animation>()["SchematicsButtonSlide"],
 			button.GetComponent<Animation>()["ToolBoxButton"]
 		});
 		button.GetComponent<Animation>().Play();
-		base.GetComponent<Animation>().Play();
+		GetComponent<Animation>().Play();
 		isButtonOut = !isButtonOut;
 		if (isButtonOut)
 		{
@@ -159,18 +159,18 @@ public class SchematicButton : SliderButton
 		{
 			if (flag)
 			{
-				base.StartCoroutine(MoveObject(toggleList[j].transform, origPositions[j]));
+				StartCoroutine(MoveObject(toggleList[j].transform, origPositions[j]));
 			}
 			else
 			{
-				base.StartCoroutine(MoveObject(toggleList[j].transform, targetPositions[j]));
+				StartCoroutine(MoveObject(toggleList[j].transform, targetPositions[j]));
 			}
 		}
 	}
 
 	private void Update()
 	{
-		if (!base.GetComponent<Animation>().isPlaying && lastIsPlaying && !isButtonOut)
+		if (!GetComponent<Animation>().isPlaying && lastIsPlaying && !isButtonOut)
 		{
 			ActivateToggleList(true);
 		}
@@ -179,7 +179,7 @@ public class SchematicButton : SliderButton
 			OnPressed();
 			m_openList = false;
 		}
-		lastIsPlaying = base.GetComponent<Animation>().isPlaying;
+		lastIsPlaying = GetComponent<Animation>().isPlaying;
 	}
 
 	private void ActivateToggleList(bool state)

@@ -60,7 +60,7 @@ public class AlienCraftingMachineConverter : WPFMonoBehaviour
 	[ContextMenu("Upgrade to alien machine")]
 	private void ContextMenuShow()
 	{
-		base.StartCoroutine(Show());
+		StartCoroutine(Show());
 	}
 
 	private void OnCraftingMachineEvent(WorkshopMenu.CraftingMachineEvent data)
@@ -86,7 +86,7 @@ public class AlienCraftingMachineConverter : WPFMonoBehaviour
 	{
 		if (IsAlienMachine && !RoutineShown)
 		{
-			base.StartCoroutine(Show());
+			StartCoroutine(Show());
 		}
 	}
 

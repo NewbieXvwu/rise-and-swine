@@ -34,7 +34,7 @@ public class Pig : BasePart
 
 	public override bool IsIntegralPart()
 	{
-		return base.enclosedInto;
+		return enclosedInto;
 	}
 
 	public override bool CanBeEnclosed()
@@ -44,34 +44,34 @@ public class Pig : BasePart
 
 	public override void OnDetach()
 	{
-		base.rigidbody.collisionDetectionMode = CollisionDetectionMode.Continuous;
+		rigidbody.collisionDetectionMode = CollisionDetectionMode.Continuous;
 		m_detached = true;
 		base.OnDetach();
 	}
 
 	public override void PostInitialize()
 	{
-		base.rigidbody.collisionDetectionMode = ((!(base.enclosedInto == null)) ? CollisionDetectionMode.Discrete : CollisionDetectionMode.Continuous);
+		rigidbody.collisionDetectionMode = ((!(enclosedInto == null)) ? CollisionDetectionMode.Discrete : CollisionDetectionMode.Continuous);
 		base.PostInitialize();
 	}
 
 	public override void Awake()
 	{
 		base.Awake();
-		m_visualizationPart = base.transform.Find("PigVisualization").transform;
+		m_visualizationPart = transform.Find("PigVisualization").transform;
 		m_faceRotation = m_visualizationPart.Find("Face").GetComponent<FaceRotation>();
-		m_faceAnimation = base.GetComponentInChildren<SpriteAnimation>();
+		m_faceAnimation = GetComponentInChildren<SpriteAnimation>();
 		m_pupilMover = m_visualizationPart.transform.Find("Face").Find("PupilMover");
 		m_lookDirectionChangeTime = Time.time + UnityEngine.Random.Range(2f, 4f);
 		m_lookAtDraggedPartDistance = UnityEngine.Random.Range(0f, 10f);
 		m_stopTestTimer = 0f;
 		m_replayPulseDone = false;
-		m_chorusFilter = base.GetComponent<AudioChorusFilter>();
-		m_distortionFilter = base.GetComponent<AudioDistortionFilter>();
-		m_echoFilter = base.GetComponent<AudioEchoFilter>();
-		m_hpFilter = base.GetComponent<AudioHighPassFilter>();
-		m_lpFilter = base.GetComponent<AudioLowPassFilter>();
-		m_reverbFilter = base.GetComponent<AudioReverbFilter>();
+		m_chorusFilter = GetComponent<AudioChorusFilter>();
+		m_distortionFilter = GetComponent<AudioDistortionFilter>();
+		m_echoFilter = GetComponent<AudioEchoFilter>();
+		m_hpFilter = GetComponent<AudioHighPassFilter>();
+		m_lpFilter = GetComponent<AudioLowPassFilter>();
+		m_reverbFilter = GetComponent<AudioReverbFilter>();
 	}
 
 	private void OnEnable()
@@ -97,16 +97,16 @@ public class Pig : BasePart
 
 	public override void EnsureRigidbody()
 	{
-		if (base.rigidbody == null)
+		if (rigidbody == null)
 		{
-			base.rigidbody = base.gameObject.AddComponent<Rigidbody>();
+			rigidbody = gameObject.AddComponent<Rigidbody>();
 		}
-		base.rigidbody.constraints = (RigidbodyConstraints)56;
-		base.rigidbody.mass = m_mass;
-		base.rigidbody.linearDamping = 0.2f;
-		base.rigidbody.angularDamping = 0.05f;
-		base.rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
-		base.rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
+		rigidbody.constraints = (RigidbodyConstraints)56;
+		rigidbody.mass = m_mass;
+		rigidbody.linearDamping = 0.2f;
+		rigidbody.angularDamping = 0.05f;
+		rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
+		rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
 	}
 
 	private void OnDestroy()
@@ -115,36 +115,36 @@ public class Pig : BasePart
 
 	private void FixedUpdate()
 	{
-		if (!base.contraption || !base.contraption.IsRunning)
+		if (!contraption || !contraption.IsRunning)
 		{
 			return;
 		}
-		float magnitude = base.rigidbody.linearVelocity.magnitude;
+		float magnitude = rigidbody.linearVelocity.magnitude;
 		if (magnitude < 1f)
 		{
-			base.rigidbody.linearDamping = 0.2f + 2.5f * (1f - magnitude);
-			base.rigidbody.angularDamping = 0.2f + 2.5f * (1f - magnitude);
+			rigidbody.linearDamping = 0.2f + 2.5f * (1f - magnitude);
+			rigidbody.angularDamping = 0.2f + 2.5f * (1f - magnitude);
 		}
 		else
 		{
-			base.rigidbody.linearDamping = 0.2f;
-			base.rigidbody.angularDamping = 0.05f;
+			rigidbody.linearDamping = 0.2f;
+			rigidbody.angularDamping = 0.05f;
 		}
 	}
 
 	public void PrepareForTNT(Vector3 tntPosition, float force)
 	{
-		if (Vector3.Distance(tntPosition, base.transform.position) > 1.5f)
+		if (Vector3.Distance(tntPosition, transform.position) > 1.5f)
 		{
 			return;
 		}
-		Joint component = base.GetComponent<Joint>();
-		if (component && !base.contraption.HasSuperGlue)
+		Joint component = GetComponent<Joint>();
+		if (component && !contraption.HasSuperGlue)
 		{
-			UnityEngine.Object.Destroy(component);
-			base.HandleJointBreak(force, true);
+			Destroy(component);
+			HandleJointBreak(force, true);
 		}
-		base.rigidbody.collisionDetectionMode = CollisionDetectionMode.Continuous;
+		rigidbody.collisionDetectionMode = CollisionDetectionMode.Continuous;
 	}
 
 	private void Start()
@@ -176,19 +176,19 @@ public class Pig : BasePart
 			flag = true;
 		}
 		m_playerIsDraggingPart = false;
-		if (!base.contraption || !base.contraption.IsRunning)
+		if (!contraption || !contraption.IsRunning)
 		{
 			return;
 		}
-		if (base.enclosedInto == null)
+		if (enclosedInto == null)
 		{
-			m_rolledDistance += base.rigidbody.linearVelocity.magnitude * Time.deltaTime;
+			m_rolledDistance += rigidbody.linearVelocity.magnitude * Time.deltaTime;
 		}
 		else
 		{
-			m_traveledDistance += base.rigidbody.linearVelocity.magnitude * Time.deltaTime;
+			m_traveledDistance += rigidbody.linearVelocity.magnitude * Time.deltaTime;
 		}
-		m_currentMagnitude = base.rigidbody.linearVelocity.magnitude;
+		m_currentMagnitude = rigidbody.linearVelocity.magnitude;
 		if (Mathf.Abs(m_currentMagnitude - m_previousMagnitude) > 5f && !m_isPlayingAnimation)
 		{
 			PlayAnimation(Pig.Expressions.Hit, 1f);
@@ -206,7 +206,7 @@ public class Pig : BasePart
 				SetExpression(expression);
 			}
 		}
-		if (!base.contraption.HasComponentEngine(base.ConnectedComponent) && base.contraption.HasPoweredPartsRunning(base.ConnectedComponent))
+		if (!contraption.HasComponentEngine(ConnectedComponent) && contraption.HasPoweredPartsRunning(ConnectedComponent))
 		{
 			PlayWorkingAnimation();
 			if (!sweatLoop.isPlaying)
@@ -247,7 +247,7 @@ public class Pig : BasePart
 		{
 			CheckStopped();
 		}
-		if (!m_faceZFlattened && !base.GetComponent<Joint>())
+		if (!m_faceZFlattened && !GetComponent<Joint>())
 		{
 			m_faceRotation.ScaleFaceZ(0.01f);
 			m_faceZFlattened = true;
@@ -260,7 +260,7 @@ public class Pig : BasePart
 		{
 			return;
 		}
-		Vector3 position = base.transform.position;
+		Vector3 position = transform.position;
 		if (Vector3.Distance(position, m_stopTestPosition) > 0.1f)
 		{
 			m_stopTestPosition = position;
@@ -287,7 +287,7 @@ public class Pig : BasePart
 
 	private Pig.Expressions SelectExpression()
 	{
-		Vector3 velocity = base.rigidbody.linearVelocity;
+		Vector3 velocity = rigidbody.linearVelocity;
 		Pig.Expressions result = Pig.Expressions.Normal;
 		if (Time.time > m_expressionSetTime + 1f)
 		{
@@ -304,7 +304,7 @@ public class Pig : BasePart
 			{
 				result = Pig.Expressions.Fear;
 			}
-			if (Time.time - base.contraption.GetGroundTouchTime(base.ConnectedComponent) > 0.25f)
+			if (Time.time - contraption.GetGroundTouchTime(ConnectedComponent) > 0.25f)
 			{
 				float num2 = -velocity.y;
 				if (num2 > fallFearThreshold)
@@ -396,7 +396,7 @@ public class Pig : BasePart
 		}
 		if (m_playerIsDraggingPart)
 		{
-			if (!m_lookAtDraggedPart && m_lookAtDraggedPartTimer < 1f && Vector2.Distance(base.transform.position, m_draggingPartPosition) < m_lookAtDraggedPartDistance)
+			if (!m_lookAtDraggedPart && m_lookAtDraggedPartTimer < 1f && Vector2.Distance(transform.position, m_draggingPartPosition) < m_lookAtDraggedPartDistance)
 			{
 				m_lookAtDraggedPart = true;
 			}
@@ -414,7 +414,7 @@ public class Pig : BasePart
 				m_blinkTimer = 0.2f;
 				m_lookAtDraggedPart = false;
 			}
-			m_lookTargetDirection = m_draggingPartPosition - base.transform.position;
+			m_lookTargetDirection = m_draggingPartPosition - transform.position;
 			if (m_lookTargetDirection.sqrMagnitude > 1f)
 			{
 				m_lookTargetDirection.Normalize();
@@ -541,7 +541,7 @@ public class Pig : BasePart
 					{
 						m_currentSound.Stop();
 					}
-					m_currentSound = ((!m_isSilent) ? Singleton<AudioManager>.Instance.SpawnOneShotEffect(sound, base.transform) : null);
+					m_currentSound = ((!m_isSilent) ? Singleton<AudioManager>.Instance.SpawnOneShotEffect(sound, transform) : null);
 					if (m_chorusFilter)
 					{
 						AudioChorusFilter audioChorusFilter = m_currentSound.gameObject.AddComponent<AudioChorusFilter>();
@@ -610,7 +610,7 @@ public class Pig : BasePart
 
 	public void PlayAnimation(Pig.Expressions exp, float time)
 	{
-		base.StartCoroutine(AnimationCoroutine(exp, time));
+		StartCoroutine(AnimationCoroutine(exp, time));
 	}
 
 	private IEnumerator AnimationCoroutine(Pig.Expressions exp, float time)
@@ -635,7 +635,7 @@ public class Pig : BasePart
 
 	protected override void OnTouch()
 	{
-		base.contraption.ActivateAllPoweredParts(base.ConnectedComponent);
+		contraption.ActivateAllPoweredParts(ConnectedComponent);
 	}
 
 	public Pig.Expression[] m_expressions;

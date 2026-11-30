@@ -6,7 +6,7 @@ public class Mushroom : PointLight
 	{
 		activeSprite.SetActive(activated);
 		inactiveSprite.SetActive(!activated);
-		lightSource = base.GetComponent<PointLightSource>();
+		lightSource = GetComponent<PointLightSource>();
 		lightSource.isEnabled = activated;
 	}
 

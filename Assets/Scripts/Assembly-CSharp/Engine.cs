@@ -34,8 +34,8 @@ public class Engine : BasePart
 
 	public override void Initialize()
 	{
-		base.contraption.m_enginesAmount++;
-		m_visualizationPart = base.transform.GetChild(0);
+		contraption.m_enginesAmount++;
+		m_visualizationPart = transform.GetChild(0);
 		m_visualizationPartPosition = m_visualizationPart.localPosition;
 	}
 
@@ -46,7 +46,7 @@ public class Engine : BasePart
 		{
 			SetEnabled(false);
 		}
-		base.contraption.m_enginesAmount--;
+		contraption.m_enginesAmount--;
 		audioManager.RemoveCombinedLoopingEffect(m_engineSound, loopingSound);
 		base.OnDetach();
 	}
@@ -69,7 +69,7 @@ public class Engine : BasePart
 				m_engineSound = WPFMonoBehaviour.gameData.commonAudioCollection.engine;
 			}
 		}
-		else if (base.HasTag("Alien"))
+		else if (HasTag("Alien"))
 		{
 			m_engineSound = WPFMonoBehaviour.gameData.commonAudioCollection.alienEngineLoop;
 		}
@@ -83,8 +83,8 @@ public class Engine : BasePart
 	{
 		if (m_running && !loopingSound)
 		{
-			loopingSound = audioManager.SpawnCombinedLoopingEffect(m_engineSound, base.gameObject.transform);
-			loopingSound.GetComponent<AudioSource>().pitch = Mathf.Clamp(0.8f + 0.1f * (float)base.contraption.m_enginesAmount, 0f, 1f);
+			loopingSound = audioManager.SpawnCombinedLoopingEffect(m_engineSound, gameObject.transform);
+			loopingSound.GetComponent<AudioSource>().pitch = Mathf.Clamp(0.8f + 0.1f * (float)contraption.m_enginesAmount, 0f, 1f);
 		}
 		else if (!m_running && loopingSound)
 		{
@@ -107,7 +107,7 @@ public class Engine : BasePart
 
 	protected override void OnTouch()
 	{
-		if (base.contraption.ActivateAllPoweredParts(base.ConnectedComponent) == 0)
+		if (contraption.ActivateAllPoweredParts(ConnectedComponent) == 0)
 		{
 			SetEnabled(!m_running);
 		}

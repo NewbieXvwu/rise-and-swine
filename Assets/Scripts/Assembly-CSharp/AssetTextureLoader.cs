@@ -30,7 +30,7 @@ public class AssetTextureLoader : MonoBehaviour
 		{
 			materialTexturePair.material.mainTexture = materialTexturePair.bundleData.LoadValue<Texture2D>();
 		}
-		UnityEngine.Object.Destroy(base.gameObject);
+		Destroy(gameObject);
 	}
 
 	[SerializeField]

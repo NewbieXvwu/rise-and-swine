@@ -8,9 +8,9 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 {
 	private void Awake()
 	{
-		m_transform = base.transform;
-		m_hingeJoint = base.GetComponent<HingeJoint>();
-		m_fixedJoint = base.GetComponent<FixedJoint>();
+		m_transform = transform;
+		m_hingeJoint = GetComponent<HingeJoint>();
+		m_fixedJoint = GetComponent<FixedJoint>();
 		m_iceMaterial = Resources.Load<PhysicsMaterial>("Ground_PhysMat_Ice");
 		m_icePartLayer = LayerMask.NameToLayer("IcePart");
 		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
@@ -25,11 +25,11 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 		isDataLoaded = true;
 		if (lockPosition)
 		{
-			base.gameObject.layer = LayerMask.NameToLayer("FixedRigidbody");
+			gameObject.layer = LayerMask.NameToLayer("FixedRigidbody");
 		}
 		SaveState();
 		LoadState();
-		base.rigidbody.isKinematic = freezeOnEnd;
+		rigidbody.isKinematic = freezeOnEnd;
 	}
 
 	private void OnDestroy()
@@ -56,9 +56,9 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 
 	private void SaveState()
 	{
-		m_originalPosition = base.transform.localPosition;
-		m_originalRotation = base.transform.localRotation;
-		m_originalIsKinematic = base.rigidbody.isKinematic;
+		m_originalPosition = transform.localPosition;
+		m_originalRotation = transform.localRotation;
+		m_originalIsKinematic = rigidbody.isKinematic;
 		if (m_hingeJoint)
 		{
 			if (m_originalHingeJointValues == null)
@@ -85,9 +85,9 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 
 	private void LoadState()
 	{
-		if (base.gameObject != null && base.gameObject.activeInHierarchy)
+		if (gameObject != null && gameObject.activeInHierarchy)
 		{
-			base.StartCoroutine(LoadStateRoutine());
+			StartCoroutine(LoadStateRoutine());
 		}
 	}
 
@@ -104,7 +104,7 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 	private void EndLevel()
 	{
 		LoadState();
-		base.rigidbody.isKinematic = freezeOnEnd;
+		rigidbody.isKinematic = freezeOnEnd;
 	}
 
 	private void ResetRigidbody()
@@ -113,23 +113,23 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 		{
 			return;
 		}
-		base.rigidbody.Sleep();
-		base.rigidbody.isKinematic = m_originalIsKinematic;
+		rigidbody.Sleep();
+		rigidbody.isKinematic = m_originalIsKinematic;
 		if (!m_originalIsKinematic)
 		{
-			base.rigidbody.WakeUp();
+			rigidbody.WakeUp();
 		}
 		m_broken = false;
 	}
 
 	private void ResetTransform()
 	{
-		m_transform = (m_transform ?? base.transform);
-		bool isKinematic = base.rigidbody.isKinematic;
-		base.rigidbody.isKinematic = true;
+		m_transform = (m_transform ?? transform);
+		bool isKinematic = rigidbody.isKinematic;
+		rigidbody.isKinematic = true;
 		m_transform.localPosition = m_originalPosition;
 		m_transform.localRotation = m_originalRotation;
-		base.rigidbody.isKinematic = isKinematic;
+		rigidbody.isKinematic = isKinematic;
 	}
 
 	private void ResetJoints()
@@ -138,14 +138,14 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 		{
 			if (m_fixedJoint == null)
 			{
-				m_fixedJoint = base.gameObject.AddJoint<FixedJoint>();
+				m_fixedJoint = gameObject.AddJoint<FixedJoint>();
 			}
 			m_fixedJoint.breakForce = breakForce;
 			m_fixedJoint.enablePreprocessing = false;
 		}
 		if (m_hingeJoint == null && m_originalHingeJointValues != null)
 		{
-			m_hingeJoint = base.gameObject.AddJoint<HingeJoint>();
+			m_hingeJoint = gameObject.AddJoint<HingeJoint>();
 		}
 		if (m_originalHingeJointValues == null || m_hingeJoint == null)
 		{
@@ -174,7 +174,7 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 		{
 			return;
 		}
-		breakEffect.transform.parent = base.transform;
+		breakEffect.transform.parent = transform;
 		breakEffect.transform.localPosition = Vector3.zero;
 		breakEffect.Stop();
 	}
@@ -187,7 +187,7 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 		}
 		if (m_iceColliders == null)
 		{
-			m_normalColliders = new List<Collider>(base.gameObject.GetComponentsInChildren<Collider>(true));
+			m_normalColliders = new List<Collider>(gameObject.GetComponentsInChildren<Collider>(true));
 			m_iceColliders = new List<Transform>();
 			for (int i = 0; i < m_normalColliders.Count; i++)
 			{
@@ -220,7 +220,7 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 		{
 			if (transform.GetComponent<Collider>() != null)
 			{
-				UnityEngine.Object.Destroy(transform.GetComponent<Collider>());
+				Destroy(transform.GetComponent<Collider>());
 				flag = true;
 			}
 		}
@@ -318,11 +318,11 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 			PlayBreakSFX();
 			// It is about to be teleported away; without this an interpolated body
 			// would be drawn sweeping across the screen for a frame.
-			base.rigidbody.interpolation = RigidbodyInterpolation.None;
-			base.rigidbody.isKinematic = true;
+			rigidbody.interpolation = RigidbodyInterpolation.None;
+			rigidbody.isKinematic = true;
 			if (chainReactionBreaking)
 			{
-				Collider[] array = GamePhysics.OverlapSphere(base.transform.position, 2f);
+				Collider[] array = GamePhysics.OverlapSphere(transform.position, 2f);
 				foreach (Collider collider in array)
 				{
 					LevelRigidbody component = collider.GetComponent<LevelRigidbody>();
@@ -332,7 +332,7 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 					}
 				}
 			}
-			base.transform.position = -Vector3.up * 1000f;
+			transform.position = -Vector3.up * 1000f;
 		}
 	}
 
@@ -345,7 +345,7 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 		}
 		if (array != null)
 		{
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(array, base.transform.position);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(array, transform.position);
 		}
 	}
 

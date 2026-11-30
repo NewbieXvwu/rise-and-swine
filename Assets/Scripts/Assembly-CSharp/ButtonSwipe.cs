@@ -5,7 +5,7 @@ public class ButtonSwipe : MonoBehaviour
 {
 	private void OnEnable()
 	{
-		m_button = base.GetComponent<Button>();
+		m_button = GetComponent<Button>();
 		m_button.SetInputDelegate(new Button.InputDelegate(OnButtonInput));
 		if (m_disableButtonRelease)
 		{

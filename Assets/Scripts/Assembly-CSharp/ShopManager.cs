@@ -14,7 +14,7 @@ public class ShopManager : Singleton<ShopManager>
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 		EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoadedEvent));
 	}
@@ -34,10 +34,10 @@ public class ShopManager : Singleton<ShopManager>
 		if (m_ShopPageInstance != null)
 		{
 			m_Shop = null;
-			UnityEngine.Object.Destroy(m_ShopPageInstance);
+			Destroy(m_ShopPageInstance);
 		}
-		m_ShopPageInstance = UnityEngine.Object.Instantiate<GameObject>(m_ShopPage);
-		m_ShopPageInstance.transform.parent = base.transform;
+		m_ShopPageInstance = Instantiate<GameObject>(m_ShopPage);
+		m_ShopPageInstance.transform.parent = transform;
 		m_ShopPageInstance.transform.localPosition = Vector3.zero;
 		m_ShopPageInstance.SetActive(false);
 		m_Shop = GetShop();
@@ -71,7 +71,7 @@ public class ShopManager : Singleton<ShopManager>
 
 	public void UpdatePosition()
 	{
-		base.transform.position = Singleton<GuiManager>.Instance.FindCamera().transform.position + Vector3.forward * 10f;
+		transform.position = Singleton<GuiManager>.Instance.FindCamera().transform.position + Vector3.forward * 10f;
 	}
 
 	public bool SnoutCoinPurchasable(ShopProduct type)

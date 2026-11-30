@@ -107,10 +107,10 @@ public class RcasRendererFeature : ScriptableRendererFeature
 		public RcasPass(Material material)
 		{
 			m_material = material;
-			base.renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
+			renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
 			// The camera colour must be a texture RCAS can read, not the screen.
-			base.requiresIntermediateTexture = true;
-			base.profilingSampler = new ProfilingSampler("RS RCAS");
+			requiresIntermediateTexture = true;
+			profilingSampler = new ProfilingSampler("RS RCAS");
 		}
 
 		public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
@@ -128,7 +128,7 @@ public class RcasRendererFeature : ScriptableRendererFeature
 			desc.depthBufferBits = DepthBits.None;
 			desc.filterMode = FilterMode.Point;
 			TextureHandle destination = renderGraph.CreateTexture(desc);
-			using (IRasterRenderGraphBuilder builder = renderGraph.AddRasterRenderPass<PassData>("RS RCAS", out PassData passData, base.profilingSampler))
+			using (IRasterRenderGraphBuilder builder = renderGraph.AddRasterRenderPass<PassData>("RS RCAS", out PassData passData, profilingSampler))
 			{
 				passData.source = source;
 				passData.material = m_material;

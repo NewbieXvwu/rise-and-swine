@@ -47,7 +47,7 @@ public class Gearbox : BasePart
 
 	protected override void OnTouch()
 	{
-		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.gearboxSwitch, base.transform.position);
+		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.gearboxSwitch, transform.position);
 		activated = !activated;
 		activeSprite.SetActive(activated);
 		inactiveSprite.SetActive(!activated);

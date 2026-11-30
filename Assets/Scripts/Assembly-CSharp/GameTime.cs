@@ -64,7 +64,7 @@ public class GameTime : MonoBehaviour
 
 	private void Awake()
 	{
-		UnityEngine.Object.DontDestroyOnLoad(this);
+		DontDestroyOnLoad(this);
 		GameTime.m_instance = this;
 	}
 

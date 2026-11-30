@@ -27,7 +27,7 @@
 	{
 		if (flag && !m_not)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 		}
 	}
 

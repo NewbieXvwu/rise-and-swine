@@ -76,7 +76,7 @@ public class TimeManager : Singleton<TimeManager>
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 		sessionStart = TimeManager.realtimeSinceStartup;
 		timers = new Dictionary<string, Timer>();
 		lastServerTime = -1;

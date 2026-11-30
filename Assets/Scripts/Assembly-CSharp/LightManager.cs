@@ -23,7 +23,7 @@ public class LightManager : MonoBehaviour
 	private void Awake()
 	{
 		LightManager.instance = this;
-		nightVisionMask = UnityEngine.Object.Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/MaskQuadNightVision"));
+		nightVisionMask = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/MaskQuadNightVision"));
 		nightVisionMask.transform.parent = WPFMonoBehaviour.ingameCamera.transform;
 		nightVisionMask.transform.localPosition = Vector3.forward * 0.5f;
 		nightVisionMask.SetActive(false);
@@ -38,18 +38,18 @@ public class LightManager : MonoBehaviour
 	public void Init(LevelManager _levelManager)
 	{
 		levelManager = _levelManager;
-		mask = UnityEngine.Object.Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/MaskQuad"));
+		mask = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/MaskQuad"));
 		mask.transform.parent = WPFMonoBehaviour.ingameCamera.transform;
 		mask.transform.localPosition = Vector3.forward * 2.5f;
 		pointLightPrefab = Resources.Load<GameObject>("Prefabs/Lights/PointLight");
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/PointLightContainer"));
+		GameObject gameObject = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/PointLightContainer"));
 		if (gameObject != null)
 		{
 			gameObject.transform.position = WPFMonoBehaviour.ingameCamera.transform.position + Vector3.forward;
 			container = gameObject.GetComponent<PointLightContainer>();
 			if (container != null)
 			{
-				GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(pointLightPrefab);
+				GameObject gameObject2 = Instantiate<GameObject>(pointLightPrefab);
 				startPls = gameObject2.GetComponent<PointLightSource>();
 				if (startPls != null)
 				{
@@ -112,7 +112,7 @@ public class LightManager : MonoBehaviour
 			{
 				startPls.isEnabled = false;
 			}
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(pointLightPrefab);
+			GameObject gameObject = Instantiate<GameObject>(pointLightPrefab);
 			PointLightSource component = gameObject.GetComponent<PointLightSource>();
 			if (component != null)
 			{
@@ -134,7 +134,7 @@ public class LightManager : MonoBehaviour
 			if (basePart)
 			{
 				Transform transform = basePart.transform;
-				GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(pointLightPrefab);
+				GameObject gameObject2 = Instantiate<GameObject>(pointLightPrefab);
 				PointLightSource component2 = gameObject2.GetComponent<PointLightSource>();
 				if (component2 != null)
 				{
@@ -147,21 +147,21 @@ public class LightManager : MonoBehaviour
 				gameObject2.transform.localPosition = Vector3.zero;
 			}
 			List<WPFMonoBehaviour> list = new List<WPFMonoBehaviour>();
-			foreach (TNT item in UnityEngine.Object.FindObjectsByType<TNT>())
+			foreach (TNT item in FindObjectsByType<TNT>())
 			{
 				list.Add(item);
 			}
-			foreach (TNTBox item2 in UnityEngine.Object.FindObjectsByType<TNTBox>())
+			foreach (TNTBox item2 in FindObjectsByType<TNTBox>())
 			{
 				list.Add(item2);
 			}
-			foreach (DynamicTNTBox item3 in UnityEngine.Object.FindObjectsByType<DynamicTNTBox>())
+			foreach (DynamicTNTBox item3 in FindObjectsByType<DynamicTNTBox>())
 			{
 				list.Add(item3);
 			}
 			foreach (WPFMonoBehaviour wpfmonoBehaviour in list)
 			{
-				GameObject gameObject3 = UnityEngine.Object.Instantiate<GameObject>(pointLightPrefab);
+				GameObject gameObject3 = Instantiate<GameObject>(pointLightPrefab);
 				PointLightSource component3 = gameObject3.GetComponent<PointLightSource>();
 				component3.size = 4f;
 				component3.canCollide = true;
@@ -170,10 +170,10 @@ public class LightManager : MonoBehaviour
 				gameObject3.transform.parent = wpfmonoBehaviour.transform;
 				gameObject3.transform.localPosition = Vector3.zero;
 			}
-			Rocket[] array4 = UnityEngine.Object.FindObjectsByType<Rocket>();
+			Rocket[] array4 = FindObjectsByType<Rocket>();
 			foreach (Rocket rocket in array4)
 			{
-				GameObject gameObject4 = UnityEngine.Object.Instantiate<GameObject>(pointLightPrefab);
+				GameObject gameObject4 = Instantiate<GameObject>(pointLightPrefab);
 				PointLightSource component4 = gameObject4.GetComponent<PointLightSource>();
 				component4.size = 2f;
 				component4.canCollide = true;
@@ -194,7 +194,7 @@ public class LightManager : MonoBehaviour
 	{
 		if (waitOneFrame)
 		{
-			base.StartCoroutine(WaitAndUpdate());
+			StartCoroutine(WaitAndUpdate());
 			return;
 		}
 		container.UpdateMeshes();

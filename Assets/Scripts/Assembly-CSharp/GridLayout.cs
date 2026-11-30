@@ -32,9 +32,9 @@ public class GridLayout : MonoBehaviour
 			items = 1;
 		}
 		int num = 0;
-		for (int i = 0; i < base.transform.childCount; i++)
+		for (int i = 0; i < transform.childCount; i++)
 		{
-			if (base.transform.GetChild(i).gameObject.activeInHierarchy)
+			if (transform.GetChild(i).gameObject.activeInHierarchy)
 			{
 				num++;
 			}
@@ -55,9 +55,9 @@ public class GridLayout : MonoBehaviour
 		int num3 = 0;
 		int num4 = 0;
 		int num5 = 0;
-		for (int j = 0; j < base.transform.childCount; j++)
+		for (int j = 0; j < transform.childCount; j++)
 		{
-			Transform child = base.transform.GetChild(j);
+			Transform child = transform.GetChild(j);
 			if (child.gameObject.activeInHierarchy)
 			{
 				if (num5 > 0 && num5 % items == 0)

@@ -138,7 +138,7 @@ public class KeyListener : Singleton<KeyListener>
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 	}
 
 	public List<KeyCode> m_hotkeys;

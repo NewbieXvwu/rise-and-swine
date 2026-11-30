@@ -40,7 +40,7 @@ public class CakeRaceComplete : WPFMonoBehaviour
 		{
 			hornAnimations[i].gameObject.SetActive(false);
 		}
-		base.StartCoroutine(CakeRaceEndScreenSequence());
+		StartCoroutine(CakeRaceEndScreenSequence());
 	}
 
 	private void OnDisabled()
@@ -97,7 +97,7 @@ public class CakeRaceComplete : WPFMonoBehaviour
 				}
 			case "confetti1":
 				{
-					GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(confettiParticlesPrefab);
+					GameObject gameObject = Instantiate<GameObject>(confettiParticlesPrefab);
 					LayerHelper.SetSortingLayer(gameObject, "Popup", true);
 					LayerHelper.SetLayer(gameObject, base.gameObject.layer, true);
 					gameObject.transform.position = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(new Vector3(0.333333343f, 0f));
@@ -105,9 +105,9 @@ public class CakeRaceComplete : WPFMonoBehaviour
 				}
 			case "confetti2":
 				{
-					GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(confettiParticlesPrefab);
+					GameObject gameObject2 = Instantiate<GameObject>(confettiParticlesPrefab);
 					LayerHelper.SetSortingLayer(gameObject2, "Popup", true);
-					LayerHelper.SetLayer(gameObject2, base.gameObject.layer, true);
+					LayerHelper.SetLayer(gameObject2, gameObject.layer, true);
 					gameObject2.transform.position = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(new Vector3(0.6666667f, 0f));
 					goto IL_282;
 				}
@@ -143,7 +143,7 @@ public class CakeRaceComplete : WPFMonoBehaviour
 		SetScoreLabels(cakeRaceMode.CurrentScore, cakeRaceMode.OpponentScore);
 		SetNameLabels("CAKE_RACE_YOU", CakeRaceMode.OpponentReplay.GetPlayerName(), true, CakeRaceMode.OpponentReplay.IsLocallyGenerated);
 		WPFMonoBehaviour.levelManager.StopAmbient();
-		Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.starLoops[(!winner) ? 0 : 1], base.transform);
+		Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.starLoops[(!winner) ? 0 : 1], transform);
 		bannerAnimation.state.SetAnimation(0, (!winner) ? bannerAnimationOpponentWins : bannerAnimationPlayerWins, false);
 		yield return null;
 		Localizer.LocaleParameters winLabelParams = Singleton<Localizer>.Instance.Resolve((!winner) ? bannerLoseLocalizationKey : bannerWinLocalizationKey, null);
@@ -214,7 +214,7 @@ public class CakeRaceComplete : WPFMonoBehaviour
 			return;
 		}
 		GameObject go = LootCrateGraphicSpawner.CreateCrate(CakeRaceMode.CurrentRewardCrate, cakeHolder, new Vector3(0.6f, 0f, -0.2f), Vector3.one * 0.65f, Quaternion.Euler(new Vector3(0f, 0f, -90f)));
-		LayerHelper.SetLayer(go, base.gameObject.layer, true);
+		LayerHelper.SetLayer(go, gameObject.layer, true);
 	}
 
 	private void SetScoreLabels(int score, int opponentScore)

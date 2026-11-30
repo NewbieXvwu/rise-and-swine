@@ -23,10 +23,10 @@ public class EpisodeSelector : MonoBehaviour
 	{
 		Singleton<GameManager>.Instance.CreateMenuBackground();
 		m_hudCamera = GameObject.FindGameObjectWithTag("HUDCamera").GetComponent<Camera>();
-		m_scrollPivot = base.transform.Find("ScrollPivot").gameObject;
+		m_scrollPivot = transform.Find("ScrollPivot").gameObject;
 		for (int i = 0; i < m_episodes.Count; i++)
 		{
-			m_episodes[i] = UnityEngine.Object.Instantiate<GameObject>(m_episodes[i]);
+			m_episodes[i] = Instantiate<GameObject>(m_episodes[i]);
 			m_episodes[i].transform.parent = m_scrollPivot.transform;
 		}
 		m_screenWidth = Screen.width;
@@ -335,7 +335,7 @@ public class EpisodeSelector : MonoBehaviour
 		if (transform != null)
 		{
 			transform.name = "PageDots (stale)";
-			UnityEngine.Object.Destroy(transform.gameObject);
+			Destroy(transform.gameObject);
 		}
 		m_dotsList.Clear();
 		if (m_pageCount > 1)
@@ -347,13 +347,13 @@ public class EpisodeSelector : MonoBehaviour
 	private void CreatePageDots()
 	{
 		Vector3 position = -Vector3.up * m_hudCamera.orthographicSize / 1.25f;
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(new GameObject(), position, Quaternion.identity);
+		GameObject gameObject = Instantiate<GameObject>(new GameObject(), position, Quaternion.identity);
 		gameObject.name = "PageDots";
-		gameObject.transform.parent = base.transform;
+		gameObject.transform.parent = transform;
 		float num = -(float)m_pageCount / 2f * 1.2f;
 		for (int i = 0; i < m_pageCount; i++)
 		{
-			GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(m_pageDot);
+			GameObject gameObject2 = Instantiate<GameObject>(m_pageDot);
 			gameObject2.transform.parent = gameObject.transform;
 			gameObject2.transform.localPosition = new Vector3(num + (float)i * 1.2f, 0f, -95f);
 			gameObject2.name = "Dot" + i + 1;

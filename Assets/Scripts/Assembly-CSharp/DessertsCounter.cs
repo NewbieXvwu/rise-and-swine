@@ -4,14 +4,14 @@ public class DessertsCounter : WPFMonoBehaviour
 {
 	private void Start()
 	{
-		text = base.transform.Find("AnimationNode/DessertsCounter").GetComponent<TextMesh>();
-		textShadow = base.transform.Find("AnimationNode/DessertsCounter/DessertsCounterShadow").GetComponent<TextMesh>();
+		text = transform.Find("AnimationNode/DessertsCounter").GetComponent<TextMesh>();
+		textShadow = transform.Find("AnimationNode/DessertsCounter/DessertsCounterShadow").GetComponent<TextMesh>();
 		EventManager.Connect(new EventManager.OnEvent<Dessert.DessertCollectedEvent>(ReceiveDessertCollected));
 	}
 
 	private void OnEnable()
 	{
-		base.gameObject.SetActive(WPFMonoBehaviour.levelManager.m_sandbox && GameProgress.GetBool("ChiefPigExploded", false, GameProgress.Location.Local, null));
+		gameObject.SetActive(WPFMonoBehaviour.levelManager.m_sandbox && GameProgress.GetBool("ChiefPigExploded", false, GameProgress.Location.Local, null));
 	}
 
 	private void OnDestroy()
@@ -35,8 +35,8 @@ public class DessertsCounter : WPFMonoBehaviour
 		if (playEffects)
 		{
 			playEffects = false;
-			base.transform.Find("AnimationNode").GetComponent<Animation>().Play();
-			base.transform.Find("StarburstEffect").GetComponent<ParticleSystem>().Play();
+			transform.Find("AnimationNode").GetComponent<Animation>().Play();
+			transform.Find("StarburstEffect").GetComponent<ParticleSystem>().Play();
 		}
 	}
 

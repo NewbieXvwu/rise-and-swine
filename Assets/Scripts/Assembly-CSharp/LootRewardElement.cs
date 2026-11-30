@@ -43,7 +43,7 @@ public class LootRewardElement : MonoBehaviour
 
 	private void Awake()
 	{
-		skeletonAnimation = base.GetComponentInChildren<SkeletonAnimation>();
+		skeletonAnimation = GetComponentInChildren<SkeletonAnimation>();
 	}
 
 	private IEnumerator WaitForOpening()
@@ -54,7 +54,7 @@ public class LootRewardElement : MonoBehaviour
 			waitTimeLeft -= GameTime.RealTimeDelta;
 			yield return null;
 		}
-		while (base.transform.parent.localPosition.magnitude > 0.1f)
+		while (transform.parent.localPosition.magnitude > 0.1f)
 		{
 			yield return null;
 		}
@@ -70,8 +70,8 @@ public class LootRewardElement : MonoBehaviour
 				waitTimeLeft -= GameTime.RealTimeDelta;
 				yield return null;
 			}
-			GameObject go = UnityEngine.Object.Instantiate<GameObject>(openingEffect, base.transform.position, Quaternion.identity);
-			go.transform.parent = base.transform.parent;
+			GameObject go = Instantiate<GameObject>(openingEffect, transform.position, Quaternion.identity);
+			go.transform.parent = transform.parent;
 			go.transform.localScale = Vector3.one;
 			go.transform.localPosition = Vector3.right * 1.5f - Vector3.forward * 2f;
 			openingEffectAnimation = go.GetComponentInChildren<RealtimeSkeletonAnimation>();
@@ -91,7 +91,7 @@ public class LootRewardElement : MonoBehaviour
 		if (openingEffectAnimation != null && state.ToString().Equals("Outro"))
 		{
 			openingEffectAnimation.state.End -= OnEffectAnimationEnd;
-			UnityEngine.Object.Destroy(openingEffectAnimation.transform.parent.gameObject);
+			Destroy(openingEffectAnimation.transform.parent.gameObject);
 		}
 	}
 
@@ -102,7 +102,7 @@ public class LootRewardElement : MonoBehaviour
 			LootCrateButton lootCrateButton = parentButton;
 			lootCrateButton.onOpeningStart = (Action)Delegate.Remove(lootCrateButton.onOpeningStart, new Action(OnOpenStart));
 		}
-		base.StartCoroutine(WaitForOpening());
+		StartCoroutine(WaitForOpening());
 	}
 
 	public void InitElement(LootCrateButton button)
@@ -142,8 +142,8 @@ public class LootRewardElement : MonoBehaviour
 		{
 			skeletonAnimation.state.SetAnimation(0, "Scrap1", false);
 		}
-		ScrapButton.Instance.AddParticles(base.gameObject, 10, 1f, 0f);
-		base.StartCoroutine(DelaySalvageSound());
+		ScrapButton.Instance.AddParticles(gameObject, 10, 1f, 0f);
+		StartCoroutine(DelaySalvageSound());
 	}
 
 	private IEnumerator DelaySalvageSound()

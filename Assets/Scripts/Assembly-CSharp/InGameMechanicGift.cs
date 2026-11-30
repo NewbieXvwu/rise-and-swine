@@ -6,9 +6,9 @@ public class InGameMechanicGift : WPFMonoBehaviour
 	{
 		if (Singleton<Localizer>.Instance.CurrentLocale == "ja-JP")
 		{
-			base.transform.FindChildRecursively("FreeGiftFrom").GetComponent<TextMesh>().characterSize = 0.8f;
+			transform.FindChildRecursively("FreeGiftFrom").GetComponent<TextMesh>().characterSize = 0.8f;
 		}
-		UnmanagedSprite promo = base.GetComponentInChildren<UnmanagedSprite>();
+		UnmanagedSprite promo = GetComponentInChildren<UnmanagedSprite>();
 		if (promo != null)
 		{
 			// There is no branded promo artwork to show any more; the gift is

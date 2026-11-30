@@ -30,7 +30,7 @@ public class IngameCamera : WPFMonoBehaviour
 
 	private void Start()
 	{
-		m_camera = base.GetComponent<Camera>();
+		m_camera = GetComponent<Camera>();
 		m_camera.orthographic = true;
 		m_cameraLimits = WPFMonoBehaviour.levelManager.CurrentCameraLimits;
 		m_cameraMaxZoom = Mathf.Min(Mathf.Min(m_cameraLimits.size.x, m_cameraLimits.size.y) / 2f, 20f);
@@ -47,10 +47,10 @@ public class IngameCamera : WPFMonoBehaviour
 			}
 		}
 		m_camera.orthographicSize = m_cameraMinZoom;
-		m_cameraPreview = base.GetComponent<CameraPreview>();
+		m_cameraPreview = GetComponent<CameraPreview>();
 		if (m_cameraPreview == null && WPFMonoBehaviour.levelManager.GoalPosition != null)
 		{
-			m_cameraPreview = base.gameObject.AddComponent<CameraPreview>();
+			m_cameraPreview = gameObject.AddComponent<CameraPreview>();
 			CameraPreview.CameraControlPoint cameraControlPoint = new CameraPreview.CameraControlPoint();
 			cameraControlPoint.position = WPFMonoBehaviour.levelManager.GoalPosition.transform.position + WPFMonoBehaviour.levelManager.PreviewOffset;
 			cameraControlPoint.zoom = WPFMonoBehaviour.levelManager.PreviewOffset.z / 2f;
@@ -76,7 +76,7 @@ public class IngameCamera : WPFMonoBehaviour
 			WPFMonoBehaviour.levelManager.m_previewMoveTime = m_cameraPreview.m_animationTime;
 		}
 		m_cameraBuildZoom = m_cameraPreview.ControlPoints[m_cameraPreview.ControlPoints.Count - 1].zoom;
-		base.gameObject.SetActive(true);
+		gameObject.SetActive(true);
 	}
 
 	private void OnEnable()
@@ -126,7 +126,7 @@ public class IngameCamera : WPFMonoBehaviour
 	{
 		if (m_previewModeCoroutine != null)
 		{
-			base.StopCoroutine(m_previewModeCoroutine);
+			StopCoroutine(m_previewModeCoroutine);
 			m_previewModeCoroutine = null;
 		}
 		m_transitionToPreviewActive = false;
@@ -244,7 +244,7 @@ public class IngameCamera : WPFMonoBehaviour
 		{
 			gameState = WPFMonoBehaviour.levelManager.gameState;
 		}
-		currentPos = base.transform.position;
+		currentPos = transform.position;
 		currentFOV = m_camera.orthographicSize;
 		switch (gameState)
 		{
@@ -271,7 +271,7 @@ public class IngameCamera : WPFMonoBehaviour
 				if (m_state == IngameCamera.CameraState.Building)
 				{
 					m_state = IngameCamera.CameraState.Preview;
-					m_previewModeCoroutine = base.StartCoroutine(EnablePreviewMode());
+					m_previewModeCoroutine = StartCoroutine(EnablePreviewMode());
 				}
 				UpdateGameCamera(ref currentPos, ref currentFOV);
 				break;
@@ -313,7 +313,7 @@ public class IngameCamera : WPFMonoBehaviour
 		EnforceCameraLimits(ref currentPos, ref currentFOV);
 		if (!float.IsNaN(currentPos.x) && !float.IsNaN(currentPos.y) && !float.IsNaN(currentPos.z))
 		{
-			base.transform.position = currentPos;
+			transform.position = currentPos;
 		}
 		m_camera.orthographicSize = currentFOV;
 	}

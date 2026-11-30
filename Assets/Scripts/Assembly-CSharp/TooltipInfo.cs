@@ -8,10 +8,10 @@ public class TooltipInfo : MonoBehaviour
 		{
 			return;
 		}
-		Button component = base.transform.GetComponent<Button>();
-		if (component == null && base.transform.parent != null)
+		Button component = transform.GetComponent<Button>();
+		if (component == null && transform.parent != null)
 		{
-			component = base.transform.parent.GetComponent<Button>();
+			component = transform.parent.GetComponent<Button>();
 		}
 		if (component != null)
 		{
@@ -24,11 +24,11 @@ public class TooltipInfo : MonoBehaviour
 	{
 		if (tooltip == null)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_tooltipPrefab);
-			gameObject.transform.position = base.transform.position;
+			GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_tooltipPrefab);
+			gameObject.transform.position = transform.position;
 			tooltip = gameObject.GetComponent<Tooltip>();
 			tooltip.SetLocaleKey(tooltipLocaleKey);
-			tooltip.SetTarget((!(tooltipTarget != null)) ? base.transform : tooltipTarget);
+			tooltip.SetTarget((!(tooltipTarget != null)) ? transform : tooltipTarget);
 		}
 	}
 

@@ -8,9 +8,9 @@ public class CloudGenerator : WPFMonoBehaviour
 		if (useCustomParallax)
 		{
 			ParallaxManager.ParallaxCustomLayer pcl = default(ParallaxManager.ParallaxCustomLayer);
-			pcl.layer = base.gameObject;
+			pcl.layer = gameObject;
 			pcl.speedX = 1f;
-			ParallaxManager parallaxManager = UnityEngine.Object.FindAnyObjectByType(typeof(ParallaxManager)) as ParallaxManager;
+			ParallaxManager parallaxManager = FindAnyObjectByType(typeof(ParallaxManager)) as ParallaxManager;
 			parallaxManager.RegisterParallaxLayer(pcl);
 		}
 		for (int i = 0; i < m_maxClouds; i++)
@@ -24,7 +24,7 @@ public class CloudGenerator : WPFMonoBehaviour
 		Vector3 vector = new Vector3(UnityEngine.Random.Range(-m_cloudLimits, m_cloudLimits), UnityEngine.Random.Range(-m_height, m_height), UnityEngine.Random.Range(0f, m_farPlane));
 		vector += base.transform.position;
 		Transform original = m_cloudSet[UnityEngine.Random.Range(0, m_cloudSet.Count)];
-		Transform transform = UnityEngine.Object.Instantiate<Transform>(original, vector, Quaternion.identity);
+		Transform transform = Instantiate<Transform>(original, vector, Quaternion.identity);
 		CloudMover component = transform.GetComponent<CloudMover>();
 		component.m_velocity = m_cloudVelocity;
 		component.m_limits = m_cloudLimits;
@@ -37,7 +37,7 @@ public class CloudGenerator : WPFMonoBehaviour
 		Color blue = Color.blue;
 		blue.a = 0.2f;
 		Gizmos.color = blue;
-		Vector3 center = base.transform.position + Vector3.forward * m_farPlane * 0.5f;
+		Vector3 center = transform.position + Vector3.forward * m_farPlane * 0.5f;
 		Vector3 size = new Vector3(m_cloudLimits * 2f, m_height * 2f, m_farPlane);
 		Gizmos.DrawCube(center, size);
 		Gizmos.color = Color.white;

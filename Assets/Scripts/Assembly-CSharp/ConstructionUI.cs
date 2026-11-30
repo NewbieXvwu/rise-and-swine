@@ -131,7 +131,7 @@ public class ConstructionUI : WPFMonoBehaviour
 		{
 			return;
 		}
-		Vector3 vector = WPFMonoBehaviour.ScreenToZ0(InputManager.MousePosition) - base.transform.position;
+		Vector3 vector = WPFMonoBehaviour.ScreenToZ0(InputManager.MousePosition) - transform.position;
 		int x = Mathf.RoundToInt(vector.x);
 		int y = Mathf.RoundToInt(vector.y);
 		ChangeCoordinatesToSelectBigPart(ref x, ref y);
@@ -195,7 +195,7 @@ public class ConstructionUI : WPFMonoBehaviour
 			int partTypeCount = WPFMonoBehaviour.levelManager.GetPartTypeCount(component.m_partType);
 			if (partTypeCount != 0 || m_purchasableParts.Contains(transform))
 			{
-				Transform transform2 = UnityEngine.Object.Instantiate<Transform>(transform);
+				Transform transform2 = Instantiate<Transform>(transform);
 				component = transform2.GetComponent<BasePart>();
 				transform2.gameObject.SetActive(false);
 				transform2.parent = base.transform;
@@ -268,7 +268,7 @@ public class ConstructionUI : WPFMonoBehaviour
 			{
 				transform =
 				{
-					parent = base.transform,
+					parent = transform,
 					localPosition = Vector3.zero
 				}
 			}.AddComponent<Contraption>();
@@ -277,7 +277,7 @@ public class ConstructionUI : WPFMonoBehaviour
 		if (m_cellPrefab)
 		{
 			GameObject gameObject2 = new GameObject();
-			gameObject2.transform.parent = base.transform;
+			gameObject2.transform.parent = transform;
 			gameObject2.transform.localPosition = Vector3.zero;
 			for (int i = 0; i < WPFMonoBehaviour.levelManager.GridHeight; i++)
 			{
@@ -285,7 +285,7 @@ public class ConstructionUI : WPFMonoBehaviour
 				{
 					if (WPFMonoBehaviour.levelManager.CanPlacePartAtGridCell(j, i))
 					{
-						Transform transform3 = UnityEngine.Object.Instantiate<Transform>(m_cellPrefab);
+						Transform transform3 = Instantiate<Transform>(m_cellPrefab);
 						transform3.transform.parent = gameObject2.transform;
 						transform3.localPosition = new Vector3((float)j, (float)i, 1f);
 						int key = i * 1000 + j;
@@ -360,13 +360,13 @@ public class ConstructionUI : WPFMonoBehaviour
 		int num4 = 0;
 		foreach (Transform transform in m_parts)
 		{
-			Transform transform2 = UnityEngine.Object.Instantiate<Transform>(transform);
+			Transform transform2 = Instantiate<Transform>(transform);
 			BasePart component = transform2.GetComponent<BasePart>();
 			transform2.gameObject.SetActive(false);
 			int partTypeCount = WPFMonoBehaviour.levelManager.GetPartTypeCount(component.m_partType);
 			if (partTypeCount == 0 && !m_purchasableParts.Contains(transform))
 			{
-				UnityEngine.Object.Destroy(transform2.gameObject);
+				Destroy(transform2.gameObject);
 			}
 			else
 			{
@@ -510,7 +510,7 @@ public class ConstructionUI : WPFMonoBehaviour
 
 	public Vector3 RelativeLevelPositionToHudPosition(Vector3 levelOffset)
 	{
-		Vector3 position = base.transform.position + levelOffset;
+		Vector3 position = transform.position + levelOffset;
 		Vector3 position2 = Camera.main.WorldToScreenPoint(position);
 		return WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(position2);
 	}
@@ -519,7 +519,7 @@ public class ConstructionUI : WPFMonoBehaviour
 	{
 		Vector3 position = obj.transform.position;
 		float z = position.z;
-		Vector3 position2 = base.transform.position + levelOffset;
+		Vector3 position2 = transform.position + levelOffset;
 		Vector3 position3 = Camera.main.WorldToScreenPoint(position2);
 		Vector3 vector = WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(position3);
 		vector += hudOffset;
@@ -718,7 +718,7 @@ public class ConstructionUI : WPFMonoBehaviour
 		{
 			if (m_dragIcon)
 			{
-				UnityEngine.Object.Destroy(m_dragIcon);
+				Destroy(m_dragIcon);
 				m_dragIcon = null;
 			}
 		}
@@ -726,7 +726,7 @@ public class ConstructionUI : WPFMonoBehaviour
 		{
 			if (m_dragIcon)
 			{
-				UnityEngine.Object.Destroy(m_dragIcon);
+				Destroy(m_dragIcon);
 			}
 			GameObject gameObject = null;
 			BasePart basePart = null;
@@ -742,7 +742,7 @@ public class ConstructionUI : WPFMonoBehaviour
 			{
 				gameObject = m_partDescs[element].part.m_constructionIconSprite.gameObject;
 			}
-			m_dragIcon = UnityEngine.Object.Instantiate<GameObject>(gameObject);
+			m_dragIcon = Instantiate<GameObject>(gameObject);
 			float num = Vector3.Distance(GridPositionToGuiPosition(0, 0), GridPositionToGuiPosition(1, 0));
 			ConstructionUI.SetSortingOrder(m_dragIcon, 0, "Popup");
 			m_dragIcon.transform.localScale = new Vector3(num, num, num);
@@ -810,7 +810,7 @@ public class ConstructionUI : WPFMonoBehaviour
 		if (pointer.down && !pointer.onWidget && m_draggedElement == -1 && !m_dragStarted)
 		{
 			Vector3 a = WPFMonoBehaviour.ScreenToZ0(pointer.position);
-			Vector3 vector = a - base.transform.position;
+			Vector3 vector = a - transform.position;
 			int x = Mathf.RoundToInt(vector.x);
 			int y = Mathf.RoundToInt(vector.y);
 			ChangeCoordinatesToSelectBigPart(ref x, ref y);
@@ -833,7 +833,7 @@ public class ConstructionUI : WPFMonoBehaviour
 			if (m_dragStarted && m_draggedElement == -1)
 			{
 				Vector3 a2 = WPFMonoBehaviour.ScreenToZ0(m_dragStartPosition);
-				Vector3 vector2 = a2 - base.transform.position;
+				Vector3 vector2 = a2 - transform.position;
 				int x2 = Mathf.RoundToInt(vector2.x);
 				int y2 = Mathf.RoundToInt(vector2.y);
 				BasePart basePart2 = m_contraption.FindPartAt(x2, y2);
@@ -862,7 +862,7 @@ public class ConstructionUI : WPFMonoBehaviour
 		if (m_dragStarted && m_draggedElement == -1 && Vector3.Distance(pointer.position, m_dragStartPosition) >= num)
 		{
 			Vector3 a3 = WPFMonoBehaviour.ScreenToZ0(m_dragStartPosition);
-			Vector3 vector3 = a3 - base.transform.position;
+			Vector3 vector3 = a3 - transform.position;
 			int num2 = Mathf.RoundToInt(vector3.x);
 			int num3 = Mathf.RoundToInt(vector3.y);
 			BasePart basePart3 = m_contraption.FindPartAt(num2, num3);
@@ -888,7 +888,7 @@ public class ConstructionUI : WPFMonoBehaviour
 						break;
 					}
 				}
-				UnityEngine.Object.Destroy(basePart4.gameObject);
+				Destroy(basePart4.gameObject);
 				ContraptionPartChanged(num2, num3);
 				PlayDragSound();
 			}
@@ -900,7 +900,7 @@ public class ConstructionUI : WPFMonoBehaviour
 			Vector3 position2 = WPFMonoBehaviour.hudCamera.GetComponent<Camera>().WorldToScreenPoint(position);
 			Vector3 vector4 = Camera.main.ScreenToWorldPoint(position2);
 			EventManager.Send<DraggingPartEvent>(new DraggingPartEvent(partDesc.part.m_partType, vector4));
-			Vector3 vector5 = vector4 - base.transform.position;
+			Vector3 vector5 = vector4 - transform.position;
 			int num4 = Mathf.RoundToInt(vector5.x);
 			int num5 = Mathf.RoundToInt(vector5.y);
 			if (m_useDragOffset)
@@ -950,7 +950,7 @@ public class ConstructionUI : WPFMonoBehaviour
 		{
 			ConstructionUI.PartDesc partDesc2 = m_partDescs[m_selectedElement];
 			Vector3 a4 = WPFMonoBehaviour.ScreenToZ0(pointer.position);
-			Vector3 vector6 = a4 - base.transform.position;
+			Vector3 vector6 = a4 - transform.position;
 			int num6 = Mathf.RoundToInt(vector6.x);
 			int num7 = Mathf.RoundToInt(vector6.y);
 			BasePart basePart7 = m_contraption.FindPartAt(num6, num7);
@@ -978,7 +978,7 @@ public class ConstructionUI : WPFMonoBehaviour
 		if (m_draggedElement == -1 && (pointer.secondaryDown || (pointer.secondaryDragging && pointer.position != m_rightDragStartPosition && !pointer.dragging)))
 		{
 			Vector3 a5 = WPFMonoBehaviour.ScreenToZ0(pointer.position);
-			Vector3 vector7 = a5 - base.transform.position;
+			Vector3 vector7 = a5 - transform.position;
 			int x3 = Mathf.RoundToInt(vector7.x);
 			int y3 = Mathf.RoundToInt(vector7.y);
 			BasePart basePart8 = m_contraption.FindPartAt(x3, y3);
@@ -1003,7 +1003,7 @@ public class ConstructionUI : WPFMonoBehaviour
 							break;
 						}
 					}
-					UnityEngine.Object.Destroy(basePart9.gameObject);
+					Destroy(basePart9.gameObject);
 					ContraptionPartChanged(x3, y3);
 				}
 			}
@@ -1198,7 +1198,7 @@ public class ConstructionUI : WPFMonoBehaviour
 
 	public BasePart SetPartAt(int coordX, int coordY, BasePart part, bool autoalign = true)
 	{
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(part.gameObject);
+		GameObject gameObject = Instantiate<GameObject>(part.gameObject);
 		gameObject.SetActive(true);
 		BasePart component = gameObject.GetComponent<BasePart>();
 		ClearCollidingParts(coordX, coordY, component);
@@ -1234,7 +1234,7 @@ public class ConstructionUI : WPFMonoBehaviour
 		{
 			CollectPart(part.enclosedPart);
 		}
-		UnityEngine.Object.Destroy(part.gameObject);
+		Destroy(part.gameObject);
 	}
 
 	public void SetEnabled(bool enableUI, bool enableGrid)
@@ -1248,8 +1248,8 @@ public class ConstructionUI : WPFMonoBehaviour
 		{
 			m_contraption.RefreshConnections();
 		}
-		base.gameObject.SetActive(enableUI || enableGrid);
-		base.enabled = enableUI;
+		gameObject.SetActive(enableUI || enableGrid);
+		enabled = enableUI;
 	}
 
 	public void ClearContraption()

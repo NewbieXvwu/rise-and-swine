@@ -9,7 +9,7 @@ public class RuntimeSpriteDatabase : Singleton<RuntimeSpriteDatabase>
 {
 	private void Awake()
 	{
-		UnityEngine.Object.DontDestroyOnLoad(this);
+		DontDestroyOnLoad(this);
 		Singleton<RuntimeSpriteDatabase>.instance = this;
 	}
 

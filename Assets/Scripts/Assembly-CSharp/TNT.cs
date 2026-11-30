@@ -41,7 +41,7 @@ public class TNT : BasePart
 
 	public override void Initialize()
 	{
-		base.contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), 1);
+		contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), 1);
 	}
 
 	public override void OnCollisionEnter(Collision c)
@@ -56,10 +56,10 @@ public class TNT : BasePart
 
 	public override void ChangeVisualConnections()
 	{
-		bool active = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Up, m_gridRotation));
-		bool active2 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Down, m_gridRotation));
-		bool active3 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Left, m_gridRotation));
-		bool active4 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Right, m_gridRotation));
+		bool active = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Up, m_gridRotation));
+		bool active2 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Down, m_gridRotation));
+		bool active3 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Left, m_gridRotation));
+		bool active4 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Right, m_gridRotation));
 		if (m_leftAttachment)
 		{
 			m_leftAttachment.SetActive(active3);
@@ -81,7 +81,7 @@ public class TNT : BasePart
 	private void OnDrawGizmos()
 	{
 		Gizmos.color = Color.yellow;
-		Gizmos.DrawWireSphere(base.transform.position, m_explosionRadius);
+		Gizmos.DrawWireSphere(transform.position, m_explosionRadius);
 	}
 
 	protected override void OnTouch()
@@ -94,8 +94,8 @@ public class TNT : BasePart
 		if (!m_triggered)
 		{
 			m_triggered = true;
-			base.contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), -1);
-			Collider[] array = GamePhysics.OverlapSphere(base.transform.position, m_explosionRadius);
+			contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), -1);
+			Collider[] array = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
 			foreach (Collider collider in array)
 			{
 				GameObject gameObject = FindParentWithRigidBody(collider.gameObject);
@@ -110,14 +110,14 @@ public class TNT : BasePart
 					component.Explode();
 				}
 			}
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, base.transform.position);
-			WPFMonoBehaviour.effectManager.CreateParticles(smokeCloud, base.transform.position - Vector3.forward * 5f, true);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, transform.position);
+			WPFMonoBehaviour.effectManager.CreateParticles(smokeCloud, transform.position - Vector3.forward * 5f, true);
 			if (extraEffect)
 			{
-				WPFMonoBehaviour.effectManager.CreateParticles(extraEffect, base.transform.position - Vector3.forward * 4f, true);
+				WPFMonoBehaviour.effectManager.CreateParticles(extraEffect, transform.position - Vector3.forward * 4f, true);
 			}
-			base.contraption.RemovePart(this);
-			List<Joint> list = base.contraption.FindPartFixedJoints(this);
+			contraption.RemovePart(this);
+			List<Joint> list = contraption.FindPartFixedJoints(this);
 			if (list.Count > 0)
 			{
 				for (int j = 0; j < list.Count; j++)
@@ -126,12 +126,12 @@ public class TNT : BasePart
 					bool flag2 = float.IsInfinity(list[j].breakForce);
 					if (!flag2 || flag)
 					{
-						UnityEngine.Object.Destroy(list[j]);
+						Destroy(list[j]);
 					}
 				}
-				base.HandleJointBreak(float.MaxValue, true);
+				HandleJointBreak(float.MaxValue, true);
 			}
-			base.StartCoroutine(ShineLight());
+			StartCoroutine(ShineLight());
 		}
 	}
 
@@ -163,7 +163,7 @@ public class TNT : BasePart
 
 	protected void AddExplosionForce(GameObject target, float forceFactor)
 	{
-		Vector3 vector = target.transform.position - base.transform.position;
+		Vector3 vector = target.transform.position - transform.position;
 		float f = Mathf.Max(vector.magnitude, 1f);
 		float num = forceFactor * m_explosionImpulse / Mathf.Pow(f, 1.5f);
 		Rigidbody component = target.GetComponent<Rigidbody>();
@@ -178,7 +178,7 @@ public class TNT : BasePart
 		Pig component2 = target.GetComponent<Pig>();
 		if (component2)
 		{
-			component2.PrepareForTNT(base.transform.position, num);
+			component2.PrepareForTNT(transform.position, num);
 			num *= 1.15f;
 		}
 		component.AddForce(num * vector.normalized, ForceMode.Impulse);
@@ -186,10 +186,10 @@ public class TNT : BasePart
 
 	protected virtual IEnumerator ShineLight()
 	{
-		PointLightSource pls = base.GetComponentInChildren<PointLightSource>();
+		PointLightSource pls = GetComponentInChildren<PointLightSource>();
 		if (pls)
 		{
-			MeshRenderer renderer = base.transform.GetComponentInChildren<MeshRenderer>();
+			MeshRenderer renderer = transform.GetComponentInChildren<MeshRenderer>();
 			if (renderer)
 			{
 				renderer.enabled = false;
@@ -197,7 +197,7 @@ public class TNT : BasePart
 			PointLightSource pointLightSource = pls;
 			pointLightSource.onLightTurnOff = (Action)Delegate.Combine(pointLightSource.onLightTurnOff, new Action(delegate ()
 			{
-				UnityEngine.Object.Destroy(base.gameObject);
+				Destroy(gameObject);
 			}));
 			pls.isEnabled = true;
 			yield return new WaitForSeconds(pls.turnOnCurve[pls.turnOnCurve.length - 1].time);
@@ -205,7 +205,7 @@ public class TNT : BasePart
 		}
 		else
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 		}
 		yield break;
 	}

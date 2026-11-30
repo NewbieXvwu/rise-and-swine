@@ -55,7 +55,7 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 			return;
 		}
 		GameObject gameObject = new GameObject("RS Graphics Pipeline");
-		UnityEngine.Object.DontDestroyOnLoad(gameObject);
+		DontDestroyOnLoad(gameObject);
 		gameObject.AddComponent<DesktopGraphicsPipeline>();
 		gameObject.AddComponent<DesktopSettingsPanel>();
 		gameObject.AddComponent<TextSharpener>();
@@ -220,7 +220,7 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 	public static void ApplyRigidbodyInterpolation()
 	{
 		RigidbodyInterpolation contraptionInterpolation = GraphicsOptions.ContraptionInterpolation;
-		Rigidbody[] array = UnityEngine.Object.FindObjectsByType<Rigidbody>();
+		Rigidbody[] array = FindObjectsByType<Rigidbody>();
 		for (int i = 0; i < array.Length; i++)
 		{
 			Rigidbody rigidbody = array[i];

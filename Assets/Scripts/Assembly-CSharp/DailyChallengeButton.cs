@@ -33,11 +33,11 @@ public class DailyChallengeButton : WPFMonoBehaviour
 	{
 		if (!DailyChallengeShown && WPFMonoBehaviour.levelManager != null)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 			return;
 		}
 		lootCrates = new GameObject();
-		lootCrates.transform.parent = base.transform;
+		lootCrates.transform.parent = transform;
 		lootCrates.transform.localPosition = Vector3.zero;
 		lootCrates.transform.localScale = Vector3.one;
 		noConnAnim = noConnection.GetComponent<Animation>();
@@ -57,7 +57,7 @@ public class DailyChallengeButton : WPFMonoBehaviour
 			DailyChallengeShown = true;
 		}
 		anim.state.SetAnimation(0, "Search", true);
-		base.StartCoroutine(LoadingIndicator());
+		StartCoroutine(LoadingIndicator());
 		loading = true;
 		checkingNetwork = true;
 		Singleton<NetworkManager>.Instance.CheckAccess(new NetworkManager.OnCheckResponseDelegate(OnNetworkCheck));
@@ -154,7 +154,7 @@ public class DailyChallengeButton : WPFMonoBehaviour
 	{
 		for (int i = 0; i < lootCrates.transform.childCount; i++)
 		{
-			UnityEngine.Object.Destroy(lootCrates.transform.GetChild(i).gameObject);
+			Destroy(lootCrates.transform.GetChild(i).gameObject);
 		}
 		noConnection.SetActive(networkFailure);
 		if (networkFailure)
@@ -169,35 +169,35 @@ public class DailyChallengeButton : WPFMonoBehaviour
 			switch (Singleton<DailyChallenge>.Instance.TodaysLootCrate(j))
 			{
 				case LootCrateType.Wood:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(woodCrateSilhouette);
-					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? UnityEngine.Object.Instantiate<GameObject>(woodCrate) : null);
+					gameObject = Instantiate<GameObject>(woodCrateSilhouette);
+					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? Instantiate<GameObject>(woodCrate) : null);
 					break;
 				case LootCrateType.Metal:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(metalCrateSilhouette);
-					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? UnityEngine.Object.Instantiate<GameObject>(metalCrate) : null);
+					gameObject = Instantiate<GameObject>(metalCrateSilhouette);
+					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? Instantiate<GameObject>(metalCrate) : null);
 					break;
 				case LootCrateType.Gold:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(goldCrateSilhouette);
-					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? UnityEngine.Object.Instantiate<GameObject>(goldCrate) : null);
+					gameObject = Instantiate<GameObject>(goldCrateSilhouette);
+					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? Instantiate<GameObject>(goldCrate) : null);
 					break;
 				case LootCrateType.Cardboard:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(cardboardCrateSilhouette);
-					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? UnityEngine.Object.Instantiate<GameObject>(cardboardCrate) : null);
+					gameObject = Instantiate<GameObject>(cardboardCrateSilhouette);
+					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? Instantiate<GameObject>(cardboardCrate) : null);
 					break;
 				case LootCrateType.Glass:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(glassCrateSilhouette);
-					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? UnityEngine.Object.Instantiate<GameObject>(glassCrate) : null);
+					gameObject = Instantiate<GameObject>(glassCrateSilhouette);
+					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? Instantiate<GameObject>(glassCrate) : null);
 					break;
 				case LootCrateType.Bronze:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(bronzeCrateSilhouette);
-					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? UnityEngine.Object.Instantiate<GameObject>(bronzeCrate) : null);
+					gameObject = Instantiate<GameObject>(bronzeCrateSilhouette);
+					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? Instantiate<GameObject>(bronzeCrate) : null);
 					break;
 				case LootCrateType.Marble:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(marbleCrateSilhouette);
-					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? UnityEngine.Object.Instantiate<GameObject>(marbleCrate) : null);
+					gameObject = Instantiate<GameObject>(marbleCrateSilhouette);
+					gameObject2 = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !networkFailure) ? Instantiate<GameObject>(marbleCrate) : null);
 					break;
 				default:
-					gameObject = UnityEngine.Object.Instantiate<GameObject>(woodCrateSilhouette);
+					gameObject = Instantiate<GameObject>(woodCrateSilhouette);
 					gameObject2 = null;
 					break;
 			}

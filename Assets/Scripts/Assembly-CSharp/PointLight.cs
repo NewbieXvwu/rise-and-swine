@@ -8,7 +8,7 @@ public class PointLight : BasePart
 		base.Awake();
 		activeSprite.SetActive(activated);
 		inactiveSprite.SetActive(!activated);
-		lightSource = base.GetComponent<PointLightSource>();
+		lightSource = GetComponent<PointLightSource>();
 	}
 
 	public override bool CanBeEnabled()
@@ -50,9 +50,9 @@ public class PointLight : BasePart
 		{
 			lightSource.isEnabled = activated;
 		}
-		if (base.rigidbody)
+		if (rigidbody)
 		{
-			base.rigidbody.WakeUp();
+			rigidbody.WakeUp();
 		}
 	}
 

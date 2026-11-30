@@ -48,13 +48,13 @@ public class LeaderboardEntry : MonoBehaviour, IVerticalScrollButtonReceiver
 	public void Init(LeaderboardDialog parentDialog)
 	{
 		dialog = parentDialog;
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 		heightAdded = false;
 	}
 
 	public void Show(bool show = true)
 	{
-		base.gameObject.SetActive(show);
+		gameObject.SetActive(show);
 		if (show && !heightAdded)
 		{
 			dialog.IncreaseLeaderboardScrollerHeight(ParentGrid.VerticalGap);

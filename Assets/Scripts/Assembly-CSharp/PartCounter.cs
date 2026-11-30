@@ -5,7 +5,7 @@ public class PartCounter : MonoBehaviour
 {
 	private void Awake()
 	{
-		m_textMesh = base.GetComponent<TextMesh>();
+		m_textMesh = GetComponent<TextMesh>();
 		EventManager.Connect<PartCountChanged>(new EventManager.OnEvent<PartCountChanged>(ReceivePartCountChangedEvent));
 	}
 
@@ -19,7 +19,7 @@ public class PartCounter : MonoBehaviour
 		if (data.partType == m_partType)
 		{
 			m_textMesh.text = data.count.ToString();
-			GameObject icon = base.transform.parent.GetComponent<DraggableButton>().Icon;
+			GameObject icon = transform.parent.GetComponent<DraggableButton>().Icon;
 			if (icon)
 			{
 				Renderer[] componentsInChildren = icon.GetComponentsInChildren<Renderer>();
@@ -53,7 +53,7 @@ public class PartCounter : MonoBehaviour
 		{
 			if (num == 0)
 			{
-				result = base.transform.parent.GetComponent<Renderer>().sharedMaterials[1];
+				result = transform.parent.GetComponent<Renderer>().sharedMaterials[1];
 			}
 			else
 			{
@@ -62,7 +62,7 @@ public class PartCounter : MonoBehaviour
 		}
 		else if (num == 0)
 		{
-			result = base.transform.parent.GetComponent<Renderer>().sharedMaterials[0];
+			result = transform.parent.GetComponent<Renderer>().sharedMaterials[0];
 		}
 		else
 		{

@@ -13,7 +13,7 @@ public class FlowLayout : MonoBehaviour
 	public void removeButton(GameObject button)
 	{
 		m_order.Remove(button);
-		UnityEngine.Object.Destroy(button);
+		Destroy(button);
 	}
 
 	public void Layout()

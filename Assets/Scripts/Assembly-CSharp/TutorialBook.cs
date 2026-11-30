@@ -74,10 +74,10 @@ public class TutorialBook : WPFMonoBehaviour
 
 	protected void Initialize()
 	{
-		m_hinge = base.transform.Find("Hinge").gameObject;
+		m_hinge = transform.Find("Hinge").gameObject;
 		m_leftPages = m_hinge.transform.Find("LeftPages").gameObject;
 		m_cover = m_hinge.transform.Find("Cover").gameObject;
-		m_pagePivot = base.transform.Find("PagePivot").gameObject;
+		m_pagePivot = transform.Find("PagePivot").gameObject;
 		m_flippingPage = m_pagePivot.transform.Find("Page").gameObject;
 		m_flippingPagePosition = m_flippingPage.transform.localPosition;
 		m_rightPagePosition = m_flippingPage.transform.localPosition;
@@ -88,7 +88,7 @@ public class TutorialBook : WPFMonoBehaviour
 		m_leftPages.GetComponent<Renderer>().enabled = false;
 		m_opening = true;
 		m_pageState = 0;
-		m_buttonsPanel = base.transform.Find("Buttons").gameObject;
+		m_buttonsPanel = transform.Find("Buttons").gameObject;
 		m_nextPageButton = m_buttonsPanel.transform.Find("NextPageButton").gameObject;
 		m_previousPageButton = m_buttonsPanel.transform.Find("PreviousPageButton").gameObject;
 		m_buttonsPanel.SetActive(false);
@@ -106,7 +106,7 @@ public class TutorialBook : WPFMonoBehaviour
 			{
 				m_leftPages.GetComponent<Renderer>().enabled = true;
 				m_cover.GetComponent<Renderer>().enabled = false;
-				m_flippingPage = UnityEngine.Object.Instantiate<GameObject>(m_pages[m_currentPage]);
+				m_flippingPage = Instantiate<GameObject>(m_pages[m_currentPage]);
 				m_flippingPage.transform.parent = m_hinge.transform;
 				m_flippingPage.transform.localPosition = m_leftPages.transform.localPosition + new Vector3(0.43f, -0.045f, 0f);
 				m_flippingPage.transform.localRotation = Quaternion.AngleAxis(180f, Vector3.up);
@@ -121,7 +121,7 @@ public class TutorialBook : WPFMonoBehaviour
 			}
 			if (m_pageState == 1 && m_hinge.transform.rotation.eulerAngles.y == 0f)
 			{
-				UnityEngine.Object.Destroy(m_flippingPage);
+				Destroy(m_flippingPage);
 				SetLeftPage(m_pages[m_currentPage]);
 				m_opening = false;
 				m_buttonsPanel.SetActive(true);
@@ -139,8 +139,8 @@ public class TutorialBook : WPFMonoBehaviour
 		{
 			if (m_pageState == 0 && m_pagePivot.transform.rotation.eulerAngles.y > 90f)
 			{
-				UnityEngine.Object.Destroy(m_flippingPage);
-				m_flippingPage = UnityEngine.Object.Instantiate<GameObject>(m_pages[m_currentPage]);
+				Destroy(m_flippingPage);
+				m_flippingPage = Instantiate<GameObject>(m_pages[m_currentPage]);
 				SetPageRenderOrder(m_flippingPage, 100);
 				m_flippingPage.transform.parent = m_pagePivot.transform;
 				m_flippingPage.transform.localPosition = m_flippingPagePosition;
@@ -155,7 +155,7 @@ public class TutorialBook : WPFMonoBehaviour
 			if (m_pageState == 1 && m_pagePivot.transform.rotation.eulerAngles.y >= 180f)
 			{
 				SetLeftPage(m_pages[m_currentPage]);
-				UnityEngine.Object.Destroy(m_flippingPage);
+				Destroy(m_flippingPage);
 				m_turningPageRight = false;
 				m_previousPageButton.SetActive(true);
 				if (m_currentPage >= m_lastOpenedPage - 1)
@@ -168,8 +168,8 @@ public class TutorialBook : WPFMonoBehaviour
 		{
 			if (m_pageState == 0 && m_pagePivot.transform.rotation.eulerAngles.y < 90f)
 			{
-				UnityEngine.Object.Destroy(m_flippingPage);
-				m_flippingPage = UnityEngine.Object.Instantiate<GameObject>(m_pages[m_currentPage + 1]);
+				Destroy(m_flippingPage);
+				m_flippingPage = Instantiate<GameObject>(m_pages[m_currentPage + 1]);
 				SetPageRenderOrder(m_flippingPage, 100);
 				m_flippingPage.transform.parent = m_pagePivot.transform;
 				m_flippingPage.transform.localPosition = m_flippingPagePosition;
@@ -179,7 +179,7 @@ public class TutorialBook : WPFMonoBehaviour
 			if (m_pageState == 1 && m_pagePivot.transform.rotation.eulerAngles.y <= 0f)
 			{
 				SetRightPage(m_pages[m_currentPage + 1]);
-				UnityEngine.Object.Destroy(m_flippingPage);
+				Destroy(m_flippingPage);
 				m_turningPageLeft = false;
 				m_nextPageButton.SetActive(true);
 				if (m_currentPage < m_firstOpenedPage + 2)
@@ -200,9 +200,9 @@ public class TutorialBook : WPFMonoBehaviour
 		{
 			if (m_flippingPage)
 			{
-				UnityEngine.Object.Destroy(m_flippingPage);
+				Destroy(m_flippingPage);
 			}
-			m_flippingPage = UnityEngine.Object.Instantiate<GameObject>(m_pages[m_currentPage]);
+			m_flippingPage = Instantiate<GameObject>(m_pages[m_currentPage]);
 			SetPageRenderOrder(m_flippingPage, 100);
 			m_flippingPage.transform.parent = m_pagePivot.transform;
 			m_flippingPage.transform.localPosition = m_flippingPagePosition;
@@ -235,9 +235,9 @@ public class TutorialBook : WPFMonoBehaviour
 		{
 			if (m_flippingPage)
 			{
-				UnityEngine.Object.Destroy(m_flippingPage);
+				Destroy(m_flippingPage);
 			}
-			m_flippingPage = UnityEngine.Object.Instantiate<GameObject>(m_pages[m_currentPage + 1]);
+			m_flippingPage = Instantiate<GameObject>(m_pages[m_currentPage + 1]);
 			m_flippingPage.transform.parent = m_pagePivot.transform;
 			m_flippingPage.transform.localPosition = m_flippingPagePosition;
 			m_flippingPage.transform.localRotation = Quaternion.identity;
@@ -259,10 +259,10 @@ public class TutorialBook : WPFMonoBehaviour
 	{
 		if (m_leftPage)
 		{
-			UnityEngine.Object.Destroy(m_leftPage);
+			Destroy(m_leftPage);
 		}
-		m_leftPage = UnityEngine.Object.Instantiate<GameObject>(m_pages[m_currentPage]);
-		m_leftPage.transform.parent = base.transform;
+		m_leftPage = Instantiate<GameObject>(m_pages[m_currentPage]);
+		m_leftPage.transform.parent = transform;
 		m_leftPage.transform.localPosition = m_leftPagePosition;
 		m_leftPage.GetComponent<Renderer>().enabled = false;
 	}
@@ -271,10 +271,10 @@ public class TutorialBook : WPFMonoBehaviour
 	{
 		if (m_rightPage)
 		{
-			UnityEngine.Object.Destroy(m_rightPage);
+			Destroy(m_rightPage);
 		}
-		m_rightPage = UnityEngine.Object.Instantiate<GameObject>(m_pages[m_currentPage + 1]);
-		m_rightPage.transform.parent = base.transform;
+		m_rightPage = Instantiate<GameObject>(m_pages[m_currentPage + 1]);
+		m_rightPage.transform.parent = transform;
 		m_rightPage.transform.localPosition = m_rightPagePosition;
 		m_rightPage.GetComponent<Renderer>().enabled = false;
 	}

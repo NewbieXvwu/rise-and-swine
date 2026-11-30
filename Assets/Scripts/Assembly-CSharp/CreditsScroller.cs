@@ -6,7 +6,7 @@ public class CreditsScroller : MonoBehaviour
 	public void InstantiateCredits()
 	{
 		float y = 0f;
-		List<CreditsCluster> list = new List<CreditsCluster>(base.GetComponentsInChildren<CreditsCluster>());
+		List<CreditsCluster> list = new List<CreditsCluster>(GetComponentsInChildren<CreditsCluster>());
 		list.Sort((CreditsCluster c1, CreditsCluster c2) => c1.gameObject.name.CompareTo(c2.gameObject.name));
 		foreach (CreditsCluster creditsCluster in list.ToArray())
 		{
@@ -16,12 +16,12 @@ public class CreditsScroller : MonoBehaviour
 
 	public void CleanCredits()
 	{
-		foreach (CreditsCluster creditsCluster in base.GetComponentsInChildren<CreditsCluster>())
+		foreach (CreditsCluster creditsCluster in GetComponentsInChildren<CreditsCluster>())
 		{
 			TextMesh[] componentsInChildren2 = creditsCluster.GetComponentsInChildren<TextMesh>();
 			foreach (TextMesh textMesh in componentsInChildren2)
 			{
-				UnityEngine.Object.DestroyImmediate(textMesh.gameObject);
+				DestroyImmediate(textMesh.gameObject);
 			}
 		}
 	}
@@ -32,9 +32,9 @@ public class CreditsScroller : MonoBehaviour
 		{
 			return;
 		}
-		base.transform.position = new Vector3(base.transform.position.x, 25f, base.transform.position.z);
-		m_position = base.transform.position;
-		Transform[] componentsInChildren = base.GetComponentsInChildren<Transform>();
+		transform.position = new Vector3(transform.position.x, 25f, transform.position.z);
+		m_position = transform.position;
+		Transform[] componentsInChildren = GetComponentsInChildren<Transform>();
 		foreach (Transform transform in componentsInChildren)
 		{
 			if (-transform.localPosition.y > wrapLimitUp)
@@ -63,7 +63,7 @@ public class CreditsScroller : MonoBehaviour
 			return;
 		}
 		m_scrolling = true;
-		base.transform.position = (m_position = new Vector3(m_position.x, 25f, m_position.z));
+		transform.position = (m_position = new Vector3(m_position.x, 25f, m_position.z));
 	}
 
 	private void OnDisable()
@@ -72,8 +72,8 @@ public class CreditsScroller : MonoBehaviour
 		{
 			return;
 		}
-		base.transform.position = new Vector3(base.transform.position.x, wrapLimitUp, base.transform.position.z);
-		m_position = base.transform.position;
+		transform.position = new Vector3(transform.position.x, wrapLimitUp, transform.position.z);
+		m_position = transform.position;
 	}
 
 	private void Update()
@@ -123,7 +123,7 @@ public class CreditsScroller : MonoBehaviour
 		{
 			m_position = new Vector3(m_position.x, 25f, m_position.z);
 		}
-		base.transform.position = m_position;
+		transform.position = m_position;
 	}
 
 	private void CalculateScrollVelocity(Vector3 newDelta)

@@ -6,9 +6,9 @@ public class PigMechanic : MonoBehaviour
 	{
 		m_wrenchAnimationTimer = UnityEngine.Random.Range(m_minWrenchAnimationDelay, m_minWrenchAnimationDelay);
 		m_blinkAnimationTimer = UnityEngine.Random.Range(m_minBlinkAnimationDelay, m_maxBlinkAnimationDelay);
-		m_pig = base.transform.Find("Pig").gameObject;
+		m_pig = transform.Find("Pig").gameObject;
 		m_blinkAnimation = m_pig.GetComponent<SpriteAnimation>();
-		m_wrench = base.transform.Find("Wrench").gameObject;
+		m_wrench = transform.Find("Wrench").gameObject;
 	}
 
 	public void SetTime(float time)

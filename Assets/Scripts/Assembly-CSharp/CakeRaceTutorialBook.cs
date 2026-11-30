@@ -45,14 +45,14 @@ public class CakeRaceTutorialBook : TutorialBook
 			m_lastOpenedPage = m_pages.Count;
 		}
 		m_initialized = true;
-		base.Initialize();
+		Initialize();
 	}
 
 	private void OnEnable()
 	{
 		if (!m_initialized)
 		{
-			base.gameObject.SetActive(false);
+			gameObject.SetActive(false);
 		}
 	}
 

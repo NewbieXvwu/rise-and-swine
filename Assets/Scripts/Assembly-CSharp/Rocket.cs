@@ -49,16 +49,16 @@ public class Rocket : BasePropulsion
 		if (m_loopAudioObject)
 		{
 			Singleton<AudioManager>.Instance.StopLoopingEffect(m_loopAudioObject.GetComponent<AudioSource>());
-			UnityEngine.Object.Destroy(m_loopAudioObject);
+			Destroy(m_loopAudioObject);
 		}
 	}
 
 	public override void ChangeVisualConnections()
 	{
-		bool flag = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Up, m_gridRotation));
-		bool flag2 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Down, m_gridRotation));
-		bool flag3 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Left, m_gridRotation));
-		bool flag4 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Right, m_gridRotation));
+		bool flag = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Up, m_gridRotation));
+		bool flag2 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Down, m_gridRotation));
+		bool flag3 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Left, m_gridRotation));
+		bool flag4 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Right, m_gridRotation));
 		m_leftAttachment.SetActive(flag3);
 		m_rightAttachment.SetActive(flag4);
 		m_topAttachment.SetActive(flag);
@@ -88,7 +88,7 @@ public class Rocket : BasePropulsion
 
 	public override void Initialize()
 	{
-		base.contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), 1);
+		contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), 1);
 	}
 
 	public void Update()
@@ -175,8 +175,8 @@ public class Rocket : BasePropulsion
 			{
 				Explode();
 			}
-			UnityEngine.Object.Destroy(m_particlesIgnitionInstance.gameObject);
-			UnityEngine.Object.Destroy(m_particlesFiringInstance.gameObject);
+			Destroy(m_particlesIgnitionInstance.gameObject);
+			Destroy(m_particlesFiringInstance.gameObject);
 			m_enabled = false;
 		}
 		if (num > m_ignitionTime + m_boostDuration)
@@ -185,15 +185,15 @@ public class Rocket : BasePropulsion
 		}
 		float num3 = num2 * m_boostForce;
 		Vector3 zero = Vector3.zero;
-		Vector3 position = base.transform.position + zero * 0.5f;
-		Vector3 vector = base.transform.TransformDirection(m_direction);
+		Vector3 position = transform.position + zero * 0.5f;
+		Vector3 vector = transform.TransformDirection(m_direction);
 		num3 = LimitForceForSpeed(num3, vector);
-		base.rigidbody.AddForceAtPosition(num3 * vector, position, ForceMode.Force);
+		rigidbody.AddForceAtPosition(num3 * vector, position, ForceMode.Force);
 	}
 
 	private float LimitForceForSpeed(float forceMagnitude, Vector3 forceDir)
 	{
-		Vector3 velocity = base.rigidbody.linearVelocity;
+		Vector3 velocity = rigidbody.linearVelocity;
 		float num = Vector3.Dot(velocity.normalized, forceDir);
 		if (num > 0f)
 		{
@@ -216,27 +216,27 @@ public class Rocket : BasePropulsion
 		m_particlesIgnitionInstance.Play();
 		m_timeBoostStarted = Time.time;
 		m_boostUsed = true;
-		base.contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), -1);
+		contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), -1);
 		if (m_loopAudio != null)
 		{
 			float length;
 			if (m_shakeAudio != null)
 			{
 				length = m_shakeAudio.clip.length;
-				Singleton<AudioManager>.Instance.SpawnOneShotEffect(m_shakeAudio, base.transform);
+				Singleton<AudioManager>.Instance.SpawnOneShotEffect(m_shakeAudio, transform);
 			}
 			else
 			{
 				length = m_launchAudio.clip.length;
 			}
-			base.StartCoroutine(CoroutineRunner.DelayActionSequence(delegate
+			StartCoroutine(CoroutineRunner.DelayActionSequence(delegate
 			{
-				m_loopAudioObject = Singleton<AudioManager>.Instance.SpawnLoopingEffect(m_loopAudio, base.transform);
+				m_loopAudioObject = Singleton<AudioManager>.Instance.SpawnLoopingEffect(m_loopAudio, transform);
 				AudioSource loopAudioSource = m_loopAudioObject.GetComponent<AudioSource>();
 				float originalVolume = loopAudioSource.volume;
 				if (m_loopAudioTimeLimit > 0f)
 				{
-					base.StartCoroutine(CoroutineRunner.DeltaAction(m_loopAudioTimeLimit, false, delegate (float t)
+					StartCoroutine(CoroutineRunner.DeltaAction(m_loopAudioTimeLimit, false, delegate (float t)
 					{
 						loopAudioSource.volume = originalVolume * t;
 					}));
@@ -245,14 +245,14 @@ public class Rocket : BasePropulsion
 		}
 		else
 		{
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(m_launchAudio, base.transform);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(m_launchAudio, transform);
 		}
-		base.StartCoroutine(ShineRocketLight());
+		StartCoroutine(ShineRocketLight());
 	}
 
 	private IEnumerator ShineRocketLight()
 	{
-		pls = base.GetComponentInChildren<PointLightSource>();
+		pls = GetComponentInChildren<PointLightSource>();
 		if (pls)
 		{
 			yield return new WaitForSeconds(m_ignitionTime);
@@ -265,7 +265,7 @@ public class Rocket : BasePropulsion
 
 	public void Explode()
 	{
-		Collider[] array = GamePhysics.OverlapSphere(base.transform.position, m_explosionRadius);
+		Collider[] array = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
 		foreach (Collider collider in array)
 		{
 			GameObject gameObject = FindParentWithRigidBody(collider.gameObject);
@@ -280,10 +280,10 @@ public class Rocket : BasePropulsion
 				component.Explode();
 			}
 		}
-		WPFMonoBehaviour.effectManager.CreateParticles(m_smokeCloud, base.transform.position - Vector3.forward * 12f, true);
-		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, base.transform.position);
-		base.renderer.enabled = false;
-		base.StartCoroutine(ShineExplosionLight());
+		WPFMonoBehaviour.effectManager.CreateParticles(m_smokeCloud, transform.position - Vector3.forward * 12f, true);
+		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, transform.position);
+		renderer.enabled = false;
+		StartCoroutine(ShineExplosionLight());
 	}
 
 	private GameObject FindParentWithRigidBody(GameObject obj)
@@ -314,7 +314,7 @@ public class Rocket : BasePropulsion
 
 	private void AddExplosionForce(GameObject target, float forceFactor)
 	{
-		Vector3 vector = target.transform.position - base.transform.position;
+		Vector3 vector = target.transform.position - transform.position;
 		float f = Mathf.Max(vector.magnitude, 1f);
 		float num = forceFactor * m_explosionImpulse / Mathf.Pow(f, 1.5f);
 		Rigidbody component = target.GetComponent<Rigidbody>();
@@ -331,18 +331,18 @@ public class Rocket : BasePropulsion
 
 	private IEnumerator ShineExplosionLight()
 	{
-		PointLightSource pls = base.GetComponentInChildren<PointLightSource>();
+		PointLightSource pls = GetComponentInChildren<PointLightSource>();
 		if (pls)
 		{
 			pls.size = 4f;
-			if (base.renderer)
+			if (renderer)
 			{
-				base.renderer.enabled = false;
+				renderer.enabled = false;
 			}
 			PointLightSource pointLightSource = pls;
 			pointLightSource.onLightTurnOff = (Action)Delegate.Combine(pointLightSource.onLightTurnOff, new Action(delegate ()
 			{
-				UnityEngine.Object.Destroy(base.gameObject);
+				Destroy(gameObject);
 			}));
 			pls.isEnabled = true;
 			yield return new WaitForSeconds(pls.turnOnCurve[pls.turnOnCurve.length - 1].time);
@@ -350,7 +350,7 @@ public class Rocket : BasePropulsion
 		}
 		else
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 		}
 		yield break;
 	}

@@ -66,7 +66,7 @@ public class LevelLoader : MonoBehaviour
 	{
 		if (m_singletonSpawner)
 		{
-			UnityEngine.Object.Instantiate<GameObject>(m_singletonSpawner);
+			Instantiate<GameObject>(m_singletonSpawner);
 		}
 		RenderSettings.ambientLight = Color.white;
 		TextAsset textAsset = m_data.LoadValue<TextAsset>();
@@ -78,7 +78,7 @@ public class LevelLoader : MonoBehaviour
 			LevelLoader.m_isLoadingLevel = false;
 		}
 		Resources.UnloadAsset(textAsset);
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 	}
 
 	private void ReadLevel(BinaryReader reader)
@@ -113,7 +113,7 @@ public class LevelLoader : MonoBehaviour
 		Vector3 position = ReadVector3(reader);
 		Vector3 euler = ReadVector3(reader);
 		Vector3 localScale = ReadVector3(reader);
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(original);
+		GameObject gameObject = Instantiate<GameObject>(original);
 		gameObject.name = name;
 		if (parent != null)
 		{
@@ -295,7 +295,7 @@ public class LevelLoader : MonoBehaviour
 		}
 		else if (obj.transform.Find(e2dConstants.COLLIDER_MESH_NAME))
 		{
-			UnityEngine.Object.Destroy(obj.transform.Find(e2dConstants.COLLIDER_MESH_NAME).gameObject);
+			Destroy(obj.transform.Find(e2dConstants.COLLIDER_MESH_NAME).gameObject);
 		}
 	}
 

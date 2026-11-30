@@ -105,8 +105,8 @@ public class SpriteAnimation : MonoBehaviour
 	{
 		m_timer = 0f;
 		m_frame = 0;
-		m_sprite = base.GetComponent<global::Sprite>();
-		m_meshFilter = base.GetComponent<MeshFilter>();
+		m_sprite = GetComponent<global::Sprite>();
+		m_meshFilter = GetComponent<MeshFilter>();
 		string id = m_sprite.Id;
 		foreach (Animation animation in m_animations)
 		{
@@ -128,8 +128,8 @@ public class SpriteAnimation : MonoBehaviour
 	{
 		if (!m_initialized)
 		{
-			m_sprite = base.GetComponent<global::Sprite>();
-			m_meshFilter = base.GetComponent<MeshFilter>();
+			m_sprite = GetComponent<global::Sprite>();
+			m_meshFilter = GetComponent<MeshFilter>();
 			m_timer = 0f;
 			m_frame = 0;
 			InitializeAnimations(Singleton<RuntimeSpriteDatabase>.Instance);

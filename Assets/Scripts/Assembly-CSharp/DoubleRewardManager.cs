@@ -67,7 +67,7 @@ public class DoubleRewardManager : Singleton<DoubleRewardManager>
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 		if (Singleton<GameConfigurationManager>.Instance.HasData)
 		{
 			ReadConfiguration();

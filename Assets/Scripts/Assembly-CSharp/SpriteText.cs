@@ -24,7 +24,7 @@ public class SpriteText : MonoBehaviour
 	private void Awake()
 	{
 		m_font.Initialize(Singleton<RuntimeSpriteDatabase>.Instance);
-		base.GetComponent<Renderer>().sharedMaterial = m_font.GetComponent<Renderer>().sharedMaterial;
+		GetComponent<Renderer>().sharedMaterial = m_font.GetComponent<Renderer>().sharedMaterial;
 		BuildMesh();
 	}
 
@@ -97,7 +97,7 @@ public class SpriteText : MonoBehaviour
 			num4 += 6;
 			num += num8 + num7;
 		}
-		MeshFilter meshFilter = base.GetComponent(typeof(MeshFilter)) as MeshFilter;
+		MeshFilter meshFilter = GetComponent(typeof(MeshFilter)) as MeshFilter;
 		if (meshFilter.sharedMesh != null && meshFilter.sharedMesh.vertices.SequenceEqual(array) && meshFilter.sharedMesh.triangles.SequenceEqual(array3) && meshFilter.sharedMesh.uv.SequenceEqual(array2))
 		{
 			return;
@@ -126,7 +126,7 @@ public class SpriteText : MonoBehaviour
 				m_spriteDatabase = ((GameObject)Resources.Load("GUISystem/SpriteDatabase", typeof(GameObject))).GetComponent<RuntimeSpriteDatabase>();
 			}
 			m_font.Initialize(m_spriteDatabase);
-			base.GetComponent<Renderer>().sharedMaterial = m_font.GetComponent<Renderer>().sharedMaterial;
+			GetComponent<Renderer>().sharedMaterial = m_font.GetComponent<Renderer>().sharedMaterial;
 			BuildMesh();
 		}
 	}

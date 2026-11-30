@@ -4,7 +4,7 @@ public class ActivatedHingeDoor : MonoBehaviour, IDataLoadedReceiver
 {
 	public void OnDataLoaded()
 	{
-		m_door = base.transform.Find("Door");
+		m_door = transform.Find("Door");
 		m_doorRigidbody = m_door.GetComponent<Rigidbody>();
 		m_startingRotation = m_door.localRotation;
 		m_joint = m_door.GetComponent<HingeJoint>();

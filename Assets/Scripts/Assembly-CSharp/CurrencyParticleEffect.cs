@@ -37,7 +37,7 @@ public class CurrencyParticleEffect : MonoBehaviour
 	{
 		if (delay > 0.01f)
 		{
-			base.StartCoroutine(DelayAddParticle(position, velocity, delay, random));
+			StartCoroutine(DelayAddParticle(position, velocity, delay, random));
 			return;
 		}
 		if (particlePrefab == null)
@@ -49,9 +49,9 @@ public class CurrencyParticleEffect : MonoBehaviour
 			currencyParticles = new List<CurrencyParticle>();
 		}
 		position.z = moveTarget.position.z + 0.1f;
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(particlePrefab, position, Quaternion.identity);
+		GameObject gameObject = Instantiate<GameObject>(particlePrefab, position, Quaternion.identity);
 		currencyParticles.Add(new CurrencyParticle(gameObject.transform, velocity, random));
-		base.StartCoroutine(DelayFlySound(0.1f, random));
+		StartCoroutine(DelayFlySound(0.1f, random));
 	}
 
 	private IEnumerator DelayFlySound(float delay, System.Random random)
@@ -65,7 +65,7 @@ public class CurrencyParticleEffect : MonoBehaviour
 	{
 		if (delay > 0.01f)
 		{
-			base.StartCoroutine(DelayAddParticle(target, velocity, delay, random));
+			StartCoroutine(DelayAddParticle(target, velocity, delay, random));
 			return;
 		}
 		AddParticle(target.position, velocity, 0f, random);
@@ -210,7 +210,7 @@ public class CurrencyParticleEffect : MonoBehaviour
 		{
 			if (currencyParticles[i] != null && currencyParticles[i].tf != null)
 			{
-				UnityEngine.Object.Destroy(currencyParticles[i].tf.gameObject);
+				Destroy(currencyParticles[i].tf.gameObject);
 			}
 		}
 		currencyParticles = null;

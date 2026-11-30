@@ -81,7 +81,7 @@ public class ScreenshotCapture : MonoBehaviour
 		Time.captureDeltaTime = FrozenStep;
 		Application.runInBackground = true;
 		GameObject gameObject = new GameObject("RS Screenshot Capture");
-		UnityEngine.Object.DontDestroyOnLoad(gameObject);
+		DontDestroyOnLoad(gameObject);
 		ScreenshotCapture capture = gameObject.AddComponent<ScreenshotCapture>();
 		capture.m_directory = Path.GetFullPath(directory);
 		capture.m_filter = ScreenshotCapture.Argument("-rs-capture-filter");
@@ -342,9 +342,9 @@ public class ScreenshotCapture : MonoBehaviour
 	// simulates, the same level.
 	private static void RemoveDailyLootCrates()
 	{
-		foreach (LootCrate lootCrate in UnityEngine.Object.FindObjectsByType<LootCrate>())
+		foreach (LootCrate lootCrate in FindObjectsByType<LootCrate>())
 		{
-			UnityEngine.Object.Destroy(lootCrate.gameObject);
+			Destroy(lootCrate.gameObject);
 		}
 	}
 
@@ -475,7 +475,7 @@ public class ScreenshotCapture : MonoBehaviour
 		int width = texture.width;
 		int height = texture.height;
 		byte[] png = texture.EncodeToPNG();
-		UnityEngine.Object.Destroy(texture);
+		Destroy(texture);
 		string file = id + ".png";
 		string path = Path.Combine(m_directory, file);
 		Directory.CreateDirectory(Path.GetDirectoryName(path));
@@ -515,7 +515,7 @@ public class ScreenshotCapture : MonoBehaviour
 		Graphics.Blit(composite, final);
 		RenderTexture.ReleaseTemporary(composite);
 		List<PanelSettings> panels = new List<PanelSettings>();
-		foreach (UIDocument document in UnityEngine.Object.FindObjectsByType<UIDocument>())
+		foreach (UIDocument document in FindObjectsByType<UIDocument>())
 		{
 			if (document.panelSettings != null && document.panelSettings.targetTexture == null && !panels.Contains(document.panelSettings))
 			{
@@ -569,7 +569,7 @@ public class ScreenshotCapture : MonoBehaviour
 	// from run to run.
 	private static void HideFrameCounter()
 	{
-		foreach (FPSCounter fpsCounter in UnityEngine.Object.FindObjectsByType<FPSCounter>())
+		foreach (FPSCounter fpsCounter in FindObjectsByType<FPSCounter>())
 		{
 			fpsCounter.enabled = false;
 		}
@@ -629,7 +629,7 @@ public class ScreenshotCapture : MonoBehaviour
 	// the capture frame the same in every run.
 	private static void RestartParticles()
 	{
-		ParticleSystem[] array = UnityEngine.Object.FindObjectsByType<ParticleSystem>();
+		ParticleSystem[] array = FindObjectsByType<ParticleSystem>();
 		for (int i = 0; i < array.Length; i++)
 		{
 			ParticleSystem particleSystem = array[i];

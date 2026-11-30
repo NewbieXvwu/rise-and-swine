@@ -28,7 +28,7 @@ public class InputManager : Singleton<InputManager>
 	{
 		RuntimePlatform runtimePlatform = Application.platform;
 		UsesTouchInput = runtimePlatform == RuntimePlatform.IPhonePlayer || runtimePlatform == RuntimePlatform.Android; // * This is just a default value
-		base.SetAsPersistant();
+		SetAsPersistant();
 	}
 
 	private void Update()

@@ -22,7 +22,7 @@ public class Loader : Singleton<Loader>
 		}
 		else
 		{
-			base.gameObject.SetActive(true);
+			gameObject.SetActive(true);
 		}
 		GameProgress.Save();
 		CoroutineRunner.Instance.StartCoroutine(LoadLevelAsync(levelName, nextState, enableGUIAfterLoad));
@@ -60,8 +60,8 @@ public class Loader : Singleton<Loader>
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
-		originalPosition = base.transform.position;
+		SetAsPersistant();
+		originalPosition = transform.position;
 		SceneManager.sceneLoaded += OnSceneLoaded;
 	}
 
@@ -78,12 +78,12 @@ public class Loader : Singleton<Loader>
 	private void Show()
 	{
 		RepositionToNearplane();
-		base.gameObject.SetActive(true);
+		gameObject.SetActive(true);
 	}
 
 	private void Hide()
 	{
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 	}
 
 	private void RepositionToNearplane()
@@ -92,7 +92,7 @@ public class Loader : Singleton<Loader>
 		if (hudCamera)
 		{
 			float z = hudCamera.transform.position.z + hudCamera.nearClipPlane * 2f;
-			base.transform.position = new Vector3(originalPosition.x, originalPosition.y - hudCamera.transform.InverseTransformPoint(0f, 0f, 0f).y, z);
+			transform.position = new Vector3(originalPosition.x, originalPosition.y - hudCamera.transform.InverseTransformPoint(0f, 0f, 0f).y, z);
 		}
 	}
 

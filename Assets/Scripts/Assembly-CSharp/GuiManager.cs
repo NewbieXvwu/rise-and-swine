@@ -144,9 +144,9 @@ public class GuiManager : Singleton<GuiManager>
 
 	private void Awake()
 	{
-		UnityEngine.Object.DontDestroyOnLoad(this);
+		DontDestroyOnLoad(this);
 		Singleton<GuiManager>.instance = this;
-		guiLayerMask = 1 << base.gameObject.layer;
+		guiLayerMask = 1 << gameObject.layer;
 		m_touchIds = new List<int>();
 		m_focusData = new List<FocusData>();
 		m_pointers = new List<Pointer>();
@@ -536,7 +536,7 @@ public class GuiManager : Singleton<GuiManager>
 	private void OnEnable()
 	{
 		KeyListener.keyPressed += HandleKeyListenerkeyPressed;
-		HUDLayer[] array = UnityEngine.Object.FindObjectsByType<HUDLayer>();
+		HUDLayer[] array = FindObjectsByType<HUDLayer>();
 	}
 
 	private void OnDisable()

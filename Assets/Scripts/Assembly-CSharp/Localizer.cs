@@ -37,7 +37,7 @@ public class Localizer : Singleton<Localizer>
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 		currentLocale = DetectLocale();
 		PopulateTranslations(currentLocale);
 		localizationDataInitalized = true;

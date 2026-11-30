@@ -23,19 +23,19 @@ public class CakeCompassIndicator : MonoBehaviour
 			TurnOff();
 			return;
 		}
-		if (!base.gameObject.activeInHierarchy)
+		if (!gameObject.activeInHierarchy)
 		{
 			SetCakeImage();
 			UpdateArrow();
-			base.gameObject.SetActive(true);
+			gameObject.SetActive(true);
 		}
 	}
 
 	public void Hide()
 	{
-		if (base.gameObject.activeInHierarchy)
+		if (gameObject.activeInHierarchy)
 		{
-			base.gameObject.SetActive(false);
+			gameObject.SetActive(false);
 		}
 	}
 
@@ -46,9 +46,9 @@ public class CakeCompassIndicator : MonoBehaviour
 	private void Awake()
 	{
 		UpdateViewExtents();
-		m_animation = base.GetComponent<SpriteAnimation>();
-		m_compassAnimation = base.transform.Find("CakeCompassArrow").GetComponent<SpriteAnimation>();
-		m_meter = base.transform.Find("CakeCompassArrow/DistanceMeter").GetComponent<LineRenderer>();
+		m_animation = GetComponent<SpriteAnimation>();
+		m_compassAnimation = transform.Find("CakeCompassArrow").GetComponent<SpriteAnimation>();
+		m_meter = transform.Find("CakeCompassArrow/DistanceMeter").GetComponent<LineRenderer>();
 	}
 
 	private void Update()
@@ -66,7 +66,7 @@ public class CakeCompassIndicator : MonoBehaviour
 	private void TurnOff()
 	{
 		m_done = true;
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 	}
 
 	private void DrawMeter(float ratio)
@@ -115,8 +115,8 @@ public class CakeCompassIndicator : MonoBehaviour
 		float y = Mathf.Clamp(Mathf.Abs(m_cake.transform.position.y - position.y), orthographicSize, m_maxDistanceToCake) - orthographicSize;
 		Vector3 vector2 = new Vector3(x, y, 0f);
 		m_normalizedDistanceToCake = Mathf.Clamp01(vector2.magnitude / m_maxDistanceToCake);
-		base.transform.position = new Vector3(num + vector.x, num2 + vector.y, base.transform.position.z);
-		Transform child = base.transform.GetChild(0);
+		transform.position = new Vector3(num + vector.x, num2 + vector.y, transform.position.z);
+		Transform child = transform.GetChild(0);
 		if (child != null)
 		{
 			child.localRotation = Quaternion.LookRotation(child.forward, new Vector3(vector.x, vector.y, 0f));

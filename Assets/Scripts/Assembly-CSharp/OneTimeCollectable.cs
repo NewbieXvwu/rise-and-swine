@@ -34,15 +34,15 @@ public abstract class OneTimeCollectable : WPFMonoBehaviour
 
 	protected virtual void Start()
 	{
-		startPosition = base.transform.position;
+		startPosition = transform.position;
 		startPositionInited = true;
-		isDynamic = (base.GetComponent<LevelRigidbody>() != null);
+		isDynamic = (GetComponent<LevelRigidbody>() != null);
 		isBox = (this is PartBox || this is StarBox);
 		if (isBox)
 		{
 			CheckIfGhost();
 		}
-		components = base.GetComponents<Component>();
+		components = GetComponents<Component>();
 		EventManager.Connect<UIEvent>(new EventManager.OnEvent<UIEvent>(OnUIEvent));
 		EventManager.Connect<GameStateChanged>(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 	}
@@ -57,7 +57,7 @@ public abstract class OneTimeCollectable : WPFMonoBehaviour
 	{
 		if (startPositionInited && !collected)
 		{
-			base.transform.position = startPosition;
+			transform.position = startPosition;
 		}
 	}
 
@@ -113,7 +113,7 @@ public abstract class OneTimeCollectable : WPFMonoBehaviour
 
 	protected virtual void DisableGoal(bool disable = true)
 	{
-		HideChildren(base.transform, disable);
+		HideChildren(transform, disable);
 		disabled = disable;
 		collected = disable;
 		for (int i = 0; i < components.Length; i++)
@@ -132,7 +132,7 @@ public abstract class OneTimeCollectable : WPFMonoBehaviour
 			}
 			else if (components[i] is Rigidbody)
 			{
-				UnityEngine.Debug.LogWarning("DisableGoal for " + base.transform.name + ", isKinematic will be " + (!isDynamic || disable).ToString());
+				UnityEngine.Debug.LogWarning("DisableGoal for " + transform.name + ", isKinematic will be " + (!isDynamic || disable).ToString());
 				(components[i] as Rigidbody).isKinematic = (!isDynamic || disable);
 				(components[i] as Rigidbody).detectCollisions = !disable;
 			}
@@ -167,7 +167,7 @@ public abstract class OneTimeCollectable : WPFMonoBehaviour
 		}
 		if (collectedEffect)
 		{
-			UnityEngine.Object.Instantiate<ParticleSystem>(collectedEffect, base.transform.position, base.transform.rotation);
+			Instantiate<ParticleSystem>(collectedEffect, transform.position, transform.rotation);
 		}
 		AudioManager instance = Singleton<AudioManager>.Instance;
 		instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected);
@@ -190,14 +190,14 @@ public abstract class OneTimeCollectable : WPFMonoBehaviour
 		if (disabled && data.type == UIEvent.Type.Building)
 		{
 			CheckIfGhost();
-			if (base.rigidbody != null)
+			if (rigidbody != null)
 			{
-				base.rigidbody.isKinematic = true;
+				rigidbody.isKinematic = true;
 			}
 		}
 		if (!disabled && isDynamic && data.type == UIEvent.Type.Play)
 		{
-			base.rigidbody.isKinematic = false;
+			rigidbody.isKinematic = false;
 		}
 	}
 
@@ -231,7 +231,7 @@ public abstract class OneTimeCollectable : WPFMonoBehaviour
 
 	private void MakeGhostBox()
 	{
-		MeshRenderer component = base.GetComponent<MeshRenderer>();
+		MeshRenderer component = GetComponent<MeshRenderer>();
 		if (component == null)
 		{
 			return;
@@ -253,7 +253,7 @@ public abstract class OneTimeCollectable : WPFMonoBehaviour
 	{
 		if (xpParticles)
 		{
-			UnityEngine.Object.Instantiate<GameObject>(xpParticles, base.transform.position, base.transform.rotation);
+			Instantiate<GameObject>(xpParticles, transform.position, transform.rotation);
 		}
 	}
 

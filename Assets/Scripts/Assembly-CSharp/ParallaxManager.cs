@@ -44,7 +44,7 @@ public class ParallaxManager : MonoBehaviour
 		{
 			m_fgLimitY = m_backgroundLayerForeground[0].transform.position.y;
 		}
-		m_oldPosition = base.transform.position;
+		m_oldPosition = transform.position;
 	}
 
 	private void SetHorizontalPosition(GameObject[] objects, float scale)
@@ -59,8 +59,8 @@ public class ParallaxManager : MonoBehaviour
 
 	private void Update()
 	{
-		float num = base.transform.position.x - m_oldPosition.x;
-		float num2 = base.transform.position.y - m_oldPosition.y;
+		float num = transform.position.x - m_oldPosition.x;
+		float num2 = transform.position.y - m_oldPosition.y;
 		m_offset.x = m_offset.x + num;
 		if (num != 0f)
 		{
@@ -95,7 +95,7 @@ public class ParallaxManager : MonoBehaviour
 				gameObject.transform.position = vector;
 			}
 		}
-		m_oldPosition = base.transform.position;
+		m_oldPosition = transform.position;
 	}
 
 	public void RegisterParallaxLayer(ParallaxCustomLayer pcl)

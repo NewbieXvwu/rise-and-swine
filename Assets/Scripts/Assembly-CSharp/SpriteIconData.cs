@@ -13,7 +13,7 @@ public class SpriteIconData : MonoBehaviour
 				GameObject gameObject = Resources.Load<GameObject>("Utility/SpriteIconData");
 				if (gameObject != null)
 				{
-					GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(gameObject);
+					GameObject gameObject2 = Instantiate<GameObject>(gameObject);
 					SpriteIconData._instance = gameObject2.GetComponent<SpriteIconData>();
 				}
 			}

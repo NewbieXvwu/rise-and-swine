@@ -29,7 +29,7 @@ public class TextMeshLocale : MonoBehaviour
 			targetTextMesh.GetComponent<Renderer>().material.color = color;
 		}
 		targetTextMesh.text = localeParameters.translation + postfix;
-		TextUpdatedMessage.SendUpwards(base.gameObject);
+		TextUpdatedMessage.SendUpwards(gameObject);
 		targetTextMesh.characterSize = originalCharacterSize * localeParameters.characterSizeFactor;
 		targetTextMesh.lineSpacing = originalLineSpacing * localeParameters.lineSpacingFactor;
 	}
@@ -52,7 +52,7 @@ public class TextMeshLocale : MonoBehaviour
 		{
 			return;
 		}
-		targetTextMesh = base.GetComponent<TextMesh>();
+		targetTextMesh = GetComponent<TextMesh>();
 		originalCharacterSize = TextSharpener.BaseCharacterSize(targetTextMesh);
 		originalLineSpacing = targetTextMesh.lineSpacing;
 		originalTextContents = targetTextMesh.text;

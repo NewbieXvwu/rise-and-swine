@@ -29,7 +29,7 @@ public class InGameFlightMenu : WPFMonoBehaviour
 		leftButtons[0].SetActive(!flag);
 		leftButtons[1].SetActive(flag);
 		leftButtons[2].SetActive(!flag);
-		base.StartCoroutine(WaitEndOfAwake());
+		StartCoroutine(WaitEndOfAwake());
 		// The snapshot button is iOS-only, so it stays hidden.
 		snapshotButton.SetActive(false);
 	}

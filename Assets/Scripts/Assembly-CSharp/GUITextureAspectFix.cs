@@ -50,8 +50,8 @@ public class GUITextureAspectFix : MonoBehaviour
 			RuntimeUi.SetVisible(image, false);
 			return;
 		}
-		Vector3 position = base.transform.position;
-		Vector3 scale = base.transform.localScale;
+		Vector3 position = transform.position;
+		Vector3 scale = transform.localScale;
 		float width = texture.width + scale.x * screenWidth;
 		float height = (texture.width > 0) ? (width * texture.height / texture.width) : 0f;
 		if (width <= 0f || height <= 0f)
@@ -72,7 +72,7 @@ public class GUITextureAspectFix : MonoBehaviour
 		{
 			return;
 		}
-		document = RuntimeUi.CreateDocument(base.gameObject, SortingOrder);
+		document = RuntimeUi.CreateDocument(gameObject, SortingOrder);
 		// GUI coordinates were screen pixels; one UI unit per pixel keeps the
 		// blueprint the same size on Retina displays.
 		document.panelSettings.scale = 1f;

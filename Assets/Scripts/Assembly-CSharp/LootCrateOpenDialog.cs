@@ -20,7 +20,7 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 	{
 		if (LootCrateOpenDialog.instance == null && WPFMonoBehaviour.gameData.m_lootcrateOpenDialog != null)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_lootcrateOpenDialog, Vector3.zero, Quaternion.identity);
+			GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_lootcrateOpenDialog, Vector3.zero, Quaternion.identity);
 			LootCrateOpenDialog.instance = gameObject.GetComponent<LootCrateOpenDialog>();
 		}
 		return LootCrateOpenDialog.instance;
@@ -28,7 +28,7 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 
 	private void Awake()
 	{
-		lootCrateAnimationInstance = UnityEngine.Object.Instantiate<GameObject>(lootCrateAnimation, Vector3.up * 1000f, Quaternion.identity);
+		lootCrateAnimationInstance = Instantiate<GameObject>(lootCrateAnimation, Vector3.up * 1000f, Quaternion.identity);
 		lootCrateAnimationInstance.SetActive(false);
 	}
 
@@ -51,13 +51,13 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 		{
 			if (lootCrateAnimationInstance == null)
 			{
-				lootCrateAnimationInstance = UnityEngine.Object.Instantiate<GameObject>(lootCrateAnimation, Vector3.up * 1000f, Quaternion.identity);
+				lootCrateAnimationInstance = Instantiate<GameObject>(lootCrateAnimation, Vector3.up * 1000f, Quaternion.identity);
 			}
 			else
 			{
 				lootCrateAnimationInstance.SetActive(true);
 			}
-			lootCrateAnimationInstance.transform.parent = base.transform;
+			lootCrateAnimationInstance.transform.parent = transform;
 			LootCrateRewardQueueElement lootCrateRewardQueueElement = null;
 			if (!fromQueue)
 			{
@@ -91,9 +91,9 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 			LootCrateButton lootCrateButton = componentInChildren;
 			lootCrateButton.onOpeningDone = (Action)Delegate.Combine(lootCrateButton.onOpeningDone, new Action(delegate ()
 			{
-				base.StartCoroutine(CrateOpened());
+				StartCoroutine(CrateOpened());
 			}));
-			base.StartCoroutine(DelayIntro(componentInChildren, Vector3.forward * -1f));
+			StartCoroutine(DelayIntro(componentInChildren, Vector3.forward * -1f));
 			List<BasePart> list = new List<BasePart>();
 			int num2 = 0;
 			int num3 = 0;
@@ -293,7 +293,7 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 	{
 		if (lootCrateAnimationInstance != null)
 		{
-			UnityEngine.Object.Destroy(lootCrateAnimationInstance);
+			Destroy(lootCrateAnimationInstance);
 			lootCrateAnimationInstance = null;
 		}
 		while (lootcrateRewardQueue.Count > 0)
@@ -311,7 +311,7 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 			WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.Continue);
 		}
 		levelLootcrateOpened = false;
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 		if (onClose != null)
 		{
 			onClose();

@@ -19,7 +19,7 @@ public class DynamicTNTBox : WPFMonoBehaviour
 		if (!m_triggered)
 		{
 			m_triggered = true;
-			Collider[] array = GamePhysics.OverlapSphere(base.transform.position, m_explosionRadius);
+			Collider[] array = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
 			foreach (Collider collider in array)
 			{
 				GameObject gameObject = FindParentWithRigidBody(collider.gameObject);
@@ -34,10 +34,10 @@ public class DynamicTNTBox : WPFMonoBehaviour
 					component.Explode();
 				}
 			}
-			WPFMonoBehaviour.effectManager.CreateParticles(m_smokeCloud, base.transform.position - Vector3.forward * 12f, true);
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, base.transform.position);
-			base.renderer.enabled = false;
-			base.StartCoroutine(ShineLight());
+			WPFMonoBehaviour.effectManager.CreateParticles(m_smokeCloud, transform.position - Vector3.forward * 12f, true);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, transform.position);
+			renderer.enabled = false;
+			StartCoroutine(ShineLight());
 		}
 	}
 
@@ -69,7 +69,7 @@ public class DynamicTNTBox : WPFMonoBehaviour
 
 	private void AddExplosionForce(GameObject target, float forceFactor)
 	{
-		Vector3 vector = target.transform.position - base.transform.position;
+		Vector3 vector = target.transform.position - transform.position;
 		float f = Mathf.Max(vector.magnitude, 1f);
 		float num = forceFactor * m_explosionImpulse / Mathf.Pow(f, 1.5f);
 		Rigidbody component = target.GetComponent<Rigidbody>();
@@ -86,17 +86,17 @@ public class DynamicTNTBox : WPFMonoBehaviour
 
 	private IEnumerator ShineLight()
 	{
-		PointLightSource pls = base.GetComponentInChildren<PointLightSource>();
+		PointLightSource pls = GetComponentInChildren<PointLightSource>();
 		if (pls)
 		{
-			if (base.renderer)
+			if (renderer)
 			{
-				base.renderer.enabled = false;
+				renderer.enabled = false;
 			}
 			PointLightSource pointLightSource = pls;
 			pointLightSource.onLightTurnOff = (Action)Delegate.Combine(pointLightSource.onLightTurnOff, new Action(delegate ()
 			{
-				UnityEngine.Object.Destroy(base.gameObject);
+				Destroy(gameObject);
 			}));
 			pls.isEnabled = true;
 			yield return new WaitForSeconds(pls.turnOnCurve[pls.turnOnCurve.length - 1].time);
@@ -104,7 +104,7 @@ public class DynamicTNTBox : WPFMonoBehaviour
 		}
 		else
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 		}
 		yield break;
 	}

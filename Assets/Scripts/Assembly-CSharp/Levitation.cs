@@ -4,7 +4,7 @@ public class Levitation : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		tf = base.transform;
+		tf = transform;
 		original = tf.localPosition;
 		max = 6.28318548f;
 	}

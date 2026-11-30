@@ -22,7 +22,7 @@ public class GameProgress : MonoBehaviour
 		GameProgress.instance = this;
 		GameProgress.m_currentPlayer = null;
 		GameProgress.ChangePlayer(string.Empty);
-		UnityEngine.Object.DontDestroyOnLoad(this);
+		DontDestroyOnLoad(this);
 		EventManager.Connect(new EventManager.OnEvent<LoadLevelEvent>(ReceiveLoadingLevelEvent));
 		HatchManager.onLogout = (Action)Delegate.Combine(HatchManager.onLogout, new Action(OnLogoutActions));
 		GameProgress.EnableAutoSave = true;

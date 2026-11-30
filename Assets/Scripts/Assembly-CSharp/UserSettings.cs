@@ -6,7 +6,7 @@ public class UserSettings : MonoBehaviour
 	{
 		UserSettings.m_data = new SettingsData(WPFPrefs.PersistentDataPath + "/Settings.xml", false, string.Empty);
 		UserSettings.m_data.Load();
-		UnityEngine.Object.DontDestroyOnLoad(this);
+		DontDestroyOnLoad(this);
 	}
 
 	// False until the persistent settings file has been loaded (UserSettings is

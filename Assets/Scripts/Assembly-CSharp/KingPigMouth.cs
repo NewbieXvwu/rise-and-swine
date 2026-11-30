@@ -4,7 +4,7 @@ public class KingPigMouth : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		m_collider = base.GetComponent<Collider>();
+		m_collider = GetComponent<Collider>();
 		if (Singleton<GameManager>.Instance.IsInGame() && m_collider != null)
 		{
 			m_collider.enabled = false;

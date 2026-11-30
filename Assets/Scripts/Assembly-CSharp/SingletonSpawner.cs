@@ -35,7 +35,7 @@ public class SingletonSpawner : MonoBehaviour
 		{
 			if (!GameObject.Find(gameObject.name))
 			{
-				GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(gameObject);
+				GameObject gameObject2 = Instantiate<GameObject>(gameObject);
 				gameObject2.name = gameObject.name;
 				gameObject2.SetActive(true);
 			}

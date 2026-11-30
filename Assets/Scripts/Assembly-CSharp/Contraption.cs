@@ -46,7 +46,7 @@ public class Contraption : WPFMonoBehaviour
 						}
 						else if (!m_hasSuperMagnet && component != null)
 						{
-							UnityEngine.Object.Destroy(component);
+							Destroy(component);
 						}
 					}
 				}
@@ -564,7 +564,7 @@ public class Contraption : WPFMonoBehaviour
 		GameplayRandom = new GameplayRandom(seed);
 		m_broken = false;
 		m_stopTimer = 0f;
-		m_parts = new List<BasePart>(base.GetComponentsInChildren<BasePart>());
+		m_parts = new List<BasePart>(GetComponentsInChildren<BasePart>());
 		m_ropes.Clear();
 		m_powerConsumption = 0f;
 		m_enginesAmount = 0;
@@ -1153,7 +1153,7 @@ public class Contraption : WPFMonoBehaviour
 		Rope component = part1.GetComponent<Rope>();
 		if (component.IsCut())
 		{
-			if (component.IsLeftPart(base.collider))
+			if (component.IsLeftPart(collider))
 			{
 				if (component.LeftPart)
 				{
@@ -1385,7 +1385,7 @@ public class Contraption : WPFMonoBehaviour
 			BasePart basePart = m_parts[i];
 			if (basePart != null)
 			{
-				UnityEngine.Object.Destroy(basePart.gameObject);
+				Destroy(basePart.gameObject);
 			}
 		}
 		m_running = false;
@@ -1607,7 +1607,7 @@ public class Contraption : WPFMonoBehaviour
 	public BasePart SetPartAt(int x, int y, BasePart newPart, bool refreshNeighbours)
 	{
 		BasePart basePart = RemovePartsAt(x, y);
-		newPart.transform.parent = base.transform;
+		newPart.transform.parent = transform;
 		newPart.contraption = this;
 		SetPartPos(x, y, newPart);
 		m_parts.Add(newPart);
@@ -1740,7 +1740,7 @@ public class Contraption : WPFMonoBehaviour
 		{
 			if (!basePart.m_static)
 			{
-				UnityEngine.Object.Destroy(basePart.gameObject);
+				Destroy(basePart.gameObject);
 				list.Add(basePart);
 			}
 		}
@@ -1971,7 +1971,7 @@ public class Contraption : WPFMonoBehaviour
 
 	public void SetVisible(bool visible)
 	{
-		base.gameObject.SetActive(visible);
+		gameObject.SetActive(visible);
 	}
 
 	private void InternalSetVisible(Transform t, bool enable)
@@ -2039,7 +2039,7 @@ public class Contraption : WPFMonoBehaviour
 
 	public Contraption Clone()
 	{
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(base.gameObject);
+		GameObject gameObject = Instantiate<GameObject>(base.gameObject);
 		CopyActiveStates(base.gameObject, gameObject);
 		return gameObject.GetComponent<Contraption>();
 	}
@@ -2165,7 +2165,7 @@ public class Contraption : WPFMonoBehaviour
 		{
 			if (JointConnection.joint != null)
 			{
-				UnityEngine.Object.Destroy(JointConnection.joint);
+				Destroy(JointConnection.joint);
 			}
 		}
 		m_jointMap.Clear();
@@ -2228,7 +2228,7 @@ public class Contraption : WPFMonoBehaviour
 		Transform x = part.transform.Find(WPFMonoBehaviour.gameData.m_turboChargeEffect.name);
 		if (x == null)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_turboChargeEffect, part.transform.position, Quaternion.identity);
+			GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_turboChargeEffect, part.transform.position, Quaternion.identity);
 			gameObject.name = WPFMonoBehaviour.gameData.m_turboChargeEffect.name;
 			gameObject.transform.parent = part.transform;
 		}
@@ -2244,7 +2244,7 @@ public class Contraption : WPFMonoBehaviour
 				Transform transform = basePart.transform.Find(WPFMonoBehaviour.gameData.m_turboChargeEffect.name);
 				if (transform)
 				{
-					UnityEngine.Object.Destroy(transform.gameObject);
+					Destroy(transform.gameObject);
 				}
 			}
 		}
@@ -2278,7 +2278,7 @@ public class Contraption : WPFMonoBehaviour
 				}
 				if (m_hasNightVision && nightVisionGoggles == null)
 				{
-					nightVisionGoggles = UnityEngine.Object.Instantiate<GameObject>(nightVisionGogglesPrefab);
+					nightVisionGoggles = Instantiate<GameObject>(nightVisionGogglesPrefab);
 					nightVisionGoggles.transform.parent = basePart.transform.Find("PigVisualization/Face/MaskHolder");
 					nightVisionGoggles.transform.localPosition = Vector3.up * 0.02f;
 					nightVisionGoggles.transform.localScale = Vector3.one;
@@ -2290,7 +2290,7 @@ public class Contraption : WPFMonoBehaviour
 				}
 				else if (!m_hasNightVision && nightVisionGoggles != null)
 				{
-					UnityEngine.Object.Destroy(nightVisionGoggles);
+					Destroy(nightVisionGoggles);
 					PigHat componentInChildren2 = basePart.transform.GetComponentInChildren<PigHat>(true);
 					if (componentInChildren2)
 					{

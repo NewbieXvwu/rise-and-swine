@@ -33,11 +33,11 @@ public class PointLightSource : MonoBehaviour
 		{
 			return;
 		}
-		lt = base.GetComponentInChildren<LightTrigger>();
+		lt = GetComponentInChildren<LightTrigger>();
 		if (lt == null)
 		{
-			GameObject gameObject = new GameObject(base.transform.name + "_LightCollider");
-			gameObject.transform.parent = base.transform;
+			GameObject gameObject = new GameObject(transform.name + "_LightCollider");
+			gameObject.transform.parent = transform;
 			gameObject.transform.localPosition = Vector3.zero;
 			gameObject.transform.localRotation = Quaternion.identity;
 			gameObject.layer = LayerMask.NameToLayer("Light");
@@ -158,7 +158,7 @@ public class PointLightSource : MonoBehaviour
 	{
 		if (lightTransform != null)
 		{
-			base.StartCoroutine(LitSequence());
+			StartCoroutine(LitSequence());
 		}
 	}
 
@@ -182,7 +182,7 @@ public class PointLightSource : MonoBehaviour
 		float timer = 0f;
 		if (canCollide && sphereCollider == null)
 		{
-			UnityEngine.Debug.LogWarning(base.transform.name + " collider is NULL");
+			UnityEngine.Debug.LogWarning(transform.name + " collider is NULL");
 		}
 		while (usesCurves && timer < duration)
 		{
@@ -261,23 +261,23 @@ public class PointLightSource : MonoBehaviour
 		if (lightType == PointLightMask.LightType.PointLight)
 		{
 			Gizmos.color = Color.yellow;
-			Gizmos.DrawWireSphere(base.transform.position, size + borderWidth);
+			Gizmos.DrawWireSphere(transform.position, size + borderWidth);
 			Gizmos.color = Color.red;
-			Gizmos.DrawWireSphere(base.transform.position, minColliderSize);
+			Gizmos.DrawWireSphere(transform.position, minColliderSize);
 		}
 		else if (lightType == PointLightMask.LightType.BeamLight)
 		{
 			Gizmos.color = Color.white;
-			Vector3 a = Quaternion.AngleAxis(0f - beamAngle / 2f, base.transform.forward) * base.transform.up;
-			Vector3 a2 = Quaternion.AngleAxis(beamAngle - beamAngle / 2f, base.transform.forward) * base.transform.up;
-			Gizmos.DrawLine(base.transform.position, base.transform.position + a * size);
-			Gizmos.DrawLine(base.transform.position, base.transform.position + a2 * size);
+			Vector3 a = Quaternion.AngleAxis(0f - beamAngle / 2f, transform.forward) * transform.up;
+			Vector3 a2 = Quaternion.AngleAxis(beamAngle - beamAngle / 2f, transform.forward) * transform.up;
+			Gizmos.DrawLine(transform.position, transform.position + a * size);
+			Gizmos.DrawLine(transform.position, transform.position + a2 * size);
 			Gizmos.color = Color.green;
 			float num = beamAngle * 0.6f;
-			a = Quaternion.AngleAxis(0f - num, base.transform.forward) * base.transform.up;
-			a2 = Quaternion.AngleAxis(num * 2f - num, base.transform.forward) * base.transform.up;
-			Gizmos.DrawLine(base.transform.position, base.transform.position + a * size);
-			Gizmos.DrawLine(base.transform.position, base.transform.position + a2 * size);
+			a = Quaternion.AngleAxis(0f - num, transform.forward) * transform.up;
+			a2 = Quaternion.AngleAxis(num * 2f - num, transform.forward) * transform.up;
+			Gizmos.DrawLine(transform.position, transform.position + a * size);
+			Gizmos.DrawLine(transform.position, transform.position + a2 * size);
 		}
 	}
 

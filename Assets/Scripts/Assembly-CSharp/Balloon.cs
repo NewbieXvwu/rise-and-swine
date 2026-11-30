@@ -7,7 +7,7 @@ public class Balloon : BasePart
 	public override void Awake()
 	{
 		base.Awake();
-		base.enabled = false;
+		enabled = false;
 		if (m_actualVisualizationNode && m_gridVisualizationNode)
 		{
 			SetRenderersInChildred(m_actualVisualizationNode, false);
@@ -51,7 +51,7 @@ public class Balloon : BasePart
 		int num = 1;
 		while (num < 6 && !m_connectedPart)
 		{
-			m_connectedPart = base.contraption.FindPartAt(m_coordX, m_coordY - num);
+			m_connectedPart = contraption.FindPartAt(m_coordX, m_coordY - num);
 			if (m_connectedPart && !m_connectedPart.IsPartOfChassis() && m_connectedPart.m_partType != BasePart.PartType.Pig && m_connectedPart.m_partType != BasePart.PartType.Kicker)
 			{
 				m_connectedPart = null;
@@ -59,29 +59,29 @@ public class Balloon : BasePart
 			num++;
 		}
 		m_partType = BasePart.PartType.Balloon;
-		base.contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), 1);
+		contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), 1);
 		if (m_numberOfBalloons > 1)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(base.gameObject);
-			gameObject.transform.position = base.transform.position;
+			GameObject gameObject = Instantiate<GameObject>(base.gameObject);
+			gameObject.transform.position = transform.position;
 			Balloon component = gameObject.GetComponent<Balloon>();
 			component.m_numberOfBalloons = m_numberOfBalloons - 1;
-			base.contraption.AddRuntimePart(component);
-			gameObject.transform.parent = base.contraption.transform;
+			contraption.AddRuntimePart(component);
+			gameObject.transform.parent = contraption.transform;
 		}
-		if (!base.gameObject.GetComponent<SphereCollider>())
+		if (!gameObject.GetComponent<SphereCollider>())
 		{
-			SphereCollider sphereCollider = base.gameObject.AddComponent<SphereCollider>();
+			SphereCollider sphereCollider = gameObject.AddComponent<SphereCollider>();
 			sphereCollider.radius = 0.5f;
 		}
-		if (!base.rigidbody)
+		if (!rigidbody)
 		{
-			base.gameObject.AddComponent<Rigidbody>();
+			gameObject.AddComponent<Rigidbody>();
 		}
-		base.rigidbody.mass = 0.1f;
-		base.rigidbody.linearDamping = 2f;
-		base.rigidbody.angularDamping = 0.5f;
-		base.rigidbody.constraints = (RigidbodyConstraints)48;
+		rigidbody.mass = 0.1f;
+		rigidbody.linearDamping = 2f;
+		rigidbody.angularDamping = 0.5f;
+		rigidbody.constraints = (RigidbodyConstraints)48;
 		if (m_connectedPart)
 		{
 			m_connectedPart.EnsureRigidbody();
@@ -99,10 +99,10 @@ public class Balloon : BasePart
 				b = Vector3.up * 0.5f;
 			}
 			base.transform.position = m_connectedPart.transform.position + b;
-			m_springJoint = base.gameObject.AddJoint<SpringJoint>();
+			m_springJoint = gameObject.AddJoint<SpringJoint>();
 			m_springJoint.connectedBody = m_connectedPart.rigidbody;
-			base.contraption.AddJointToMap(this, m_connectedPart, m_springJoint);
-			float maxDistance = base.contraption.GameplayRandom.Range(0.8f, 1.2f) * num2 + num3;
+			contraption.AddJointToMap(this, m_connectedPart, m_springJoint);
+			float maxDistance = contraption.GameplayRandom.Range(0.8f, 1.2f) * num2 + num3;
 			m_springJoint.minDistance = 0f;
 			m_springJoint.maxDistance = maxDistance;
 			m_springJoint.anchor = Vector3.up * -0.5f;
@@ -128,7 +128,7 @@ public class Balloon : BasePart
 			m_rope.m_pos1Anchor = Vector3.up * -0.5f + 1.1f * Vector3.forward;
 			m_rope.m_pos2Transform = m_connectedPart.transform;
 			m_rope.m_pos2Anchor = m_connectedLocalPos + 1.1f * Vector3.forward;
-			base.transform.position = position + base.contraption.GameplayRandom.Range(-1f, 1f) * Vector3.forward + base.contraption.GameplayRandom.Range(-1f, 1f) * Vector3.right * 0.5f;
+			base.transform.position = position + contraption.GameplayRandom.Range(-1f, 1f) * Vector3.forward + contraption.GameplayRandom.Range(-1f, 1f) * Vector3.right * 0.5f;
 		}
 	}
 
@@ -142,7 +142,7 @@ public class Balloon : BasePart
 
 	private float LimitForceForSpeed(float forceMagnitude, Vector3 forceDir)
 	{
-		Vector3 velocity = base.rigidbody.linearVelocity;
+		Vector3 velocity = rigidbody.linearVelocity;
 		float num = Vector3.Dot(velocity.normalized, forceDir);
 		if (num > 0f)
 		{
@@ -158,13 +158,13 @@ public class Balloon : BasePart
 	public void FixedUpdate()
 	{
 		float d = LimitForceForSpeed(m_force, m_direction);
-		base.rigidbody.AddForce(d * m_direction, ForceMode.Force);
+		rigidbody.AddForce(d * m_direction, ForceMode.Force);
 		if (m_springJoint && !m_springJoint.connectedBody)
 		{
-			UnityEngine.Object.Destroy(m_rope.GetComponent<LineRenderer>());
-			UnityEngine.Object.Destroy(m_rope);
-			UnityEngine.Object.Destroy(m_springJoint);
-			base.contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), -1);
+			Destroy(m_rope.GetComponent<LineRenderer>());
+			Destroy(m_rope);
+			Destroy(m_springJoint);
+			contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), -1);
 		}
 	}
 
@@ -200,25 +200,25 @@ public class Balloon : BasePart
 			{
 				effectSource = WPFMonoBehaviour.gameData.commonAudioCollection.balloonPop;
 			}
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(effectSource, base.transform.position);
-			WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_ballonParticles, base.transform.position, false);
-			base.contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), -1);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(effectSource, transform.position);
+			WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_ballonParticles, transform.position, false);
+			contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), -1);
 			if (m_balancer)
 			{
 				m_balancer.RemoveBalloon();
 			}
-			base.contraption.RemovePart(this);
-			UnityEngine.Object.Destroy(base.gameObject);
+			contraption.RemovePart(this);
+			Destroy(gameObject);
 		}
 	}
 
 	public override void EnsureRigidbody()
 	{
-		if (base.rigidbody == null)
+		if (rigidbody == null)
 		{
-			base.rigidbody = base.gameObject.AddComponent<Rigidbody>();
+			rigidbody = gameObject.AddComponent<Rigidbody>();
 		}
-		base.rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
+		rigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
 	}
 
 	public float m_force = 10f;

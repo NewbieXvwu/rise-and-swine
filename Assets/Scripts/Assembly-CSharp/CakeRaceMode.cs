@@ -41,7 +41,7 @@ public class CakeRaceMode : GameMode
 	{
 		get
 		{
-			return string.Format("{0}_{1}", "Tutorial_Promotion_Count", base.gameManager.CurrentSceneName);
+			return string.Format("{0}_{1}", "Tutorial_Promotion_Count", gameManager.CurrentSceneName);
 		}
 	}
 
@@ -49,7 +49,7 @@ public class CakeRaceMode : GameMode
 	{
 		get
 		{
-			return string.Format("{0} {1}", "Mechanic_Promotion_Count", base.gameManager.CurrentSceneName);
+			return string.Format("{0} {1}", "Mechanic_Promotion_Count", gameManager.CurrentSceneName);
 		}
 	}
 
@@ -103,18 +103,18 @@ public class CakeRaceMode : GameMode
 		InitScoreVariables();
 		CreateCakes();
 		CreateProps();
-		base.Preview = CreatePreview();
-		base.CurrentConstructionGridRows = CakeRaceMode.cakeRaceInfo.Value.Start.GridData;
-		base.CameraLimits = CakeRaceMode.cakeRaceInfo.Value.CameraLimits;
-		base.GridCellPrefab = CakeRaceMode.cakeRaceInfo.Value.GridCellPrefab;
-		base.TutorialPage = CakeRaceMode.cakeRaceInfo.Value.TutorialBookPrefab;
+		Preview = CreatePreview();
+		CurrentConstructionGridRows = CakeRaceMode.cakeRaceInfo.Value.Start.GridData;
+		CameraLimits = CakeRaceMode.cakeRaceInfo.Value.CameraLimits;
+		GridCellPrefab = CakeRaceMode.cakeRaceInfo.Value.GridCellPrefab;
+		TutorialPage = CakeRaceMode.cakeRaceInfo.Value.TutorialBookPrefab;
 		int num = 1;
 		int newGridHeight = 1;
-		for (int i = 0; i < base.CurrentConstructionGridRows.Count; i++)
+		for (int i = 0; i < CurrentConstructionGridRows.Count; i++)
 		{
-			if (base.CurrentConstructionGridRows[i] != 0)
+			if (CurrentConstructionGridRows[i] != 0)
 			{
-				int numberOfHighestBit = WPFMonoBehaviour.GetNumberOfHighestBit(base.CurrentConstructionGridRows[i]);
+				int numberOfHighestBit = WPFMonoBehaviour.GetNumberOfHighestBit(CurrentConstructionGridRows[i]);
 				if (numberOfHighestBit + 1 > num)
 				{
 					num = numberOfHighestBit + 1;
@@ -125,19 +125,19 @@ public class CakeRaceMode : GameMode
 		int newGridXMin = -(num - 1) / 2;
 		int newGridXMax = num / 2;
 		levelManager.CreateGrid(num, newGridHeight, newGridXMin, newGridXMax, CakeRaceMode.cakeRaceInfo.Value.Start.Position);
-		base.ContraptionProto.transform.position = CakeRaceMode.cakeRaceInfo.Value.Start.Position;
+		ContraptionProto.transform.position = CakeRaceMode.cakeRaceInfo.Value.Start.Position;
 		InitParts();
-		base.CameraOffset = new Vector3(0f, 15f, 0f);
-		base.PreviewOffset = new Vector3(0f, 15f, 0f);
-		base.ConstructionOffset = new Vector3(0f, 0f, 0f);
+		CameraOffset = new Vector3(0f, 15f, 0f);
+		PreviewOffset = new Vector3(0f, 15f, 0f);
+		ConstructionOffset = new Vector3(0f, 0f, 0f);
 		timeRunning = false;
 		if (levelManager.ConstructionUI)
 		{
 			if (GameProgress.HasKey(SchematicButton.LastLoadedSlotKey, GameProgress.Location.Local, null))
 			{
-				base.CurrentContraptionIndex = GameProgress.GetInt(SchematicButton.LastLoadedSlotKey, 0, GameProgress.Location.Local, null);
+				CurrentContraptionIndex = GameProgress.GetInt(SchematicButton.LastLoadedSlotKey, 0, GameProgress.Location.Local, null);
 			}
-			base.BuildContraption(WPFPrefs.LoadContraptionDataset(base.GetCurrentContraptionName()));
+			BuildContraption(WPFPrefs.LoadContraptionDataset(GetCurrentContraptionName()));
 			foreach (ConstructionUI.PartDesc partDesc in levelManager.ConstructionUI.PartDescriptors)
 			{
 				EventManager.Send(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
@@ -245,7 +245,7 @@ public class CakeRaceMode : GameMode
 			}
 			else
 			{
-				timeRunning = ((base.ContraptionRunning.FindPig().transform.position - levelManager.PigStartPosition).magnitude >= 1f);
+				timeRunning = ((ContraptionRunning.FindPig().transform.position - levelManager.PigStartPosition).magnitude >= 1f);
 				if (timeRunning)
 				{
 					EventManager.Send(new UIEvent(UIEvent.Type.CakeRaceTimerStarted));
@@ -267,12 +267,12 @@ public class CakeRaceMode : GameMode
 				}
 				if (currentState == LevelManager.GameState.Running || currentState == LevelManager.GameState.PausedWhileRunning)
 				{
-					base.StopRunningContraption();
+					StopRunningContraption();
 					retries++;
 					if (retries == 3 && !levelManager.m_sandbox && !tutorialBookOpened)
 					{
 						int num = GameProgress.GetInt("Tutorial_Promotion_Count", 0, GameProgress.Location.Local, null);
-						if (num < 3 && !GameProgress.IsLevelCompleted(base.gameManager.CurrentSceneName) && GameProgress.GetInt(TutorialPromotionCount, 0, GameProgress.Location.Local, null) == 0)
+						if (num < 3 && !GameProgress.IsLevelCompleted(gameManager.CurrentSceneName) && GameProgress.GetInt(TutorialPromotionCount, 0, GameProgress.Location.Local, null) == 0)
 						{
 							openTutorial = true;
 							num++;
@@ -280,7 +280,7 @@ public class CakeRaceMode : GameMode
 							GameProgress.SetInt(TutorialPromotionCount, 1, GameProgress.Location.Local);
 						}
 					}
-					bool @bool = GameProgress.GetBool(base.gameManager.CurrentSceneName + "_autobuild_available", false, GameProgress.Location.Local, null);
+					bool @bool = GameProgress.GetBool(gameManager.CurrentSceneName + "_autobuild_available", false, GameProgress.Location.Local, null);
 					bool bool2 = GameProgress.GetBool("PermanentBlueprint", false, GameProgress.Location.Local, null);
 					// Cake races never showed the branded mechanic gift, so their
 					// retries must not spend one of the two daily gifts either. The
@@ -299,7 +299,7 @@ public class CakeRaceMode : GameMode
 						{
 							GameProgress.SetString("Last_Mechanic_Promotion_Time_Binary", value.ToBinary().ToString(), GameProgress.Location.Local);
 						}
-						if ((DateTime.Now.Subtract(value).TotalMinutes > 1440.0 || num3 < 3) && !GameProgress.IsLevelCompleted(base.gameManager.CurrentSceneName) && GameProgress.GetInt(MechanicPromotionCount, 0, GameProgress.Location.Local, null) == 0)
+						if ((DateTime.Now.Subtract(value).TotalMinutes > 1440.0 || num3 < 3) && !GameProgress.IsLevelCompleted(gameManager.CurrentSceneName) && GameProgress.GetInt(MechanicPromotionCount, 0, GameProgress.Location.Local, null) == 0)
 						{
 							if (num3 < 1)
 							{
@@ -318,7 +318,7 @@ public class CakeRaceMode : GameMode
 					levelManager.InGameGUI.BuildMenu.ToolboxButton.OnPressed();
 				}
 				levelManager.SetupDynamicObjects();
-				base.ContraptionProto.SetVisible(true);
+				ContraptionProto.SetVisible(true);
 				if (levelManager.ConstructionUI)
 				{
 					levelManager.ConstructionUI.SetEnabled(true, true);
@@ -344,7 +344,7 @@ public class CakeRaceMode : GameMode
 				}
 				levelManager.m_previewSpeed = 1f;
 				levelManager.m_previewTime = 0f;
-				base.ContraptionProto.SetVisible(false);
+				ContraptionProto.SetVisible(false);
 				if (levelManager.ConstructionUI)
 				{
 					levelManager.ConstructionUI.SetEnabled(false, true);
@@ -352,7 +352,7 @@ public class CakeRaceMode : GameMode
 				break;
 			case LevelManager.GameState.PreviewMoving:
 				levelManager.m_previewTime = 0f;
-				base.ContraptionProto.SetVisible(false);
+				ContraptionProto.SetVisible(false);
 				if (levelManager.ConstructionUI)
 				{
 					levelManager.ConstructionUI.SetEnabled(false, true);
@@ -362,26 +362,26 @@ public class CakeRaceMode : GameMode
 			case LevelManager.GameState.PreviewWhileBuilding:
 				if (levelManager.EggRequired)
 				{
-					levelManager.InGameGUI.PreviewMenu.SetGoal(base.gameData.m_eggTransportGoal);
+					levelManager.InGameGUI.PreviewMenu.SetGoal(gameData.m_eggTransportGoal);
 				}
 				else if (levelManager.PumpkinRequired)
 				{
-					levelManager.InGameGUI.PreviewMenu.SetGoal(base.gameData.m_pumpkinTransportGoal);
+					levelManager.InGameGUI.PreviewMenu.SetGoal(gameData.m_pumpkinTransportGoal);
 				}
 				else
 				{
-					levelManager.InGameGUI.PreviewMenu.SetGoal(base.gameData.m_basicGoal);
+					levelManager.InGameGUI.PreviewMenu.SetGoal(gameData.m_basicGoal);
 				}
 				levelManager.InGameGUI.PreviewMenu.SetChallenges(levelManager.Challenges);
 				if (levelManager.ConstructionUI)
 				{
 					levelManager.ConstructionUI.SetEnabled(false, true);
 				}
-				levelManager.PreviewCenter = base.ContraptionProto.transform.position;
+				levelManager.PreviewCenter = ContraptionProto.transform.position;
 				levelManager.m_previewDragging = false;
 				break;
 			case LevelManager.GameState.PreviewWhileRunning:
-				levelManager.PreviewCenter = base.ContraptionRunning.transform.position;
+				levelManager.PreviewCenter = ContraptionRunning.transform.position;
 				GameTime.Pause(true);
 				levelManager.m_previewDragging = false;
 				break;
@@ -393,46 +393,46 @@ public class CakeRaceMode : GameMode
 				levelManager.TimeElapsed = 0f;
 				levelManager.PartsInGoal.Clear();
 				levelManager.TimeStarted = false;
-				levelManager.PigStartPosition = base.ContraptionProto.FindPig().transform.position;
+				levelManager.PigStartPosition = ContraptionProto.FindPig().transform.position;
 				if (levelManager.ConstructionUI)
 				{
 					levelManager.ConstructionUI.SetEnabled(false, false);
 				}
-				base.ContraptionRunning = base.ContraptionProto.Clone();
-				base.ContraptionProto.SetVisible(false);
-				if (base.ContraptionProto.HasRegularGlue)
+				ContraptionRunning = ContraptionProto.Clone();
+				ContraptionProto.SetVisible(false);
+				if (ContraptionProto.HasRegularGlue)
 				{
-					if (!base.ContraptionProto.HasGluedParts)
+					if (!ContraptionProto.HasGluedParts)
 					{
 						GameProgress.AddSuperGlue(1);
 					}
-					base.ContraptionProto.RemoveSuperGlue();
+					ContraptionProto.RemoveSuperGlue();
 				}
-				if (base.ContraptionProto.HasSuperMagnet)
+				if (ContraptionProto.HasSuperMagnet)
 				{
-					base.ContraptionProto.HasSuperMagnet = false;
+					ContraptionProto.HasSuperMagnet = false;
 				}
-				if (base.ContraptionProto.HasNightVision)
+				if (ContraptionProto.HasNightVision)
 				{
 					levelManager.LightManager.ToggleNightVision();
-					base.ContraptionProto.HasNightVision = false;
+					ContraptionProto.HasNightVision = false;
 				}
-				base.ContraptionRunning.StartContraption();
-				if (base.ContraptionProto.HasTurboCharge)
+				ContraptionRunning.StartContraption();
+				if (ContraptionProto.HasTurboCharge)
 				{
-					if (base.ContraptionRunning.PowerConsumption == 0f)
+					if (ContraptionRunning.PowerConsumption == 0f)
 					{
-						base.ContraptionRunning.HasTurboCharge = false;
+						ContraptionRunning.HasTurboCharge = false;
 						GameProgress.AddTurboCharge(1);
 					}
-					base.ContraptionProto.HasTurboCharge = false;
+					ContraptionProto.HasTurboCharge = false;
 				}
 				if (gameState == LevelManager.GameState.Building)
 				{
 					StartRace();
 				}
 				try {
-					base.ContraptionRunning.SaveContraption(base.GetCurrentContraptionName());
+					ContraptionRunning.SaveContraption(GetCurrentContraptionName());
 				} catch (Exception ex) {
 					Debug.LogWarning("Unable to save the contraption: " + ex.Message);
 				}
@@ -486,7 +486,7 @@ public class CakeRaceMode : GameMode
 		UIEvent.Type type = data.type;
 		if (type == UIEvent.Type.ReplayLevel)
 		{
-			base.StopRunningContraption();
+			StopRunningContraption();
 			levelManager.SetGameState(LevelManager.GameState.Building);
 			return true;
 		}
@@ -566,7 +566,7 @@ public class CakeRaceMode : GameMode
 		{
 			return false;
 		}
-		foreach (BasePart basePart in base.ContraptionRunning.Parts)
+		foreach (BasePart basePart in ContraptionRunning.Parts)
 		{
 			if (basePart != null && basePart.m_partType == currentFavorite.m_partType && basePart.customPartIndex == currentFavorite.customPartIndex)
 			{
@@ -704,7 +704,7 @@ public class CakeRaceMode : GameMode
 		levelManager.InGameGUI.CakeRaceHUD.SetTimeBombMode(CakeRaceHUD.TimerMode.TimesUp, true, false);
 		if (waitToExplode)
 		{
-			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(base.gameData.commonAudioCollection.timeBombAlarm[0]);
+			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(gameData.commonAudioCollection.timeBombAlarm[0]);
 		}
 		levelManager.SetGameState(LevelManager.GameState.CakeRaceExploding);
 		if (waitToExplode)
@@ -721,11 +721,11 @@ public class CakeRaceMode : GameMode
 
 	private void ShowTimeBombParticles()
 	{
-		BasePart basePart = base.ContraptionRunning.FindPart(BasePart.PartType.TimeBomb);
+		BasePart basePart = ContraptionRunning.FindPart(BasePart.PartType.TimeBomb);
 		bool flag = WPFMonoBehaviour.mainCamera.transform.position.x < basePart.transform.position.x;
 		Vector3 b = (!flag) ? new Vector3(-19f, 0f, 5f) : new Vector3(19f, 0f, 5f);
 		Vector3 euler = (!flag) ? new Vector3(0f, 0f, -45f) : new Vector3(0f, 0f, 45f);
-		GameObject gameObject = UnityEngine.Object.Instantiate(base.gameData.m_cakeRaceBombParticles);
+		GameObject gameObject = UnityEngine.Object.Instantiate(gameData.m_cakeRaceBombParticles);
 		gameObject.transform.position = WPFMonoBehaviour.hudCamera.transform.position + b;
 		gameObject.transform.rotation = Quaternion.Euler(euler);
 	}
@@ -815,13 +815,13 @@ public class CakeRaceMode : GameMode
 
 	private bool FindCakeRaceInfo(int trackIndex)
 	{
-		switch (base.gameManager.CurrentEpisodeType)
+		switch (gameManager.CurrentEpisodeType)
 		{
 			case GameManager.EpisodeType.Normal:
 				{
-					int currentEpisodeIndex = base.gameManager.CurrentEpisodeIndex;
-					int currentLevel = base.gameManager.CurrentLevel;
-					int trackCount = base.gameData.m_cakeRaceData.GetTrackCount(currentEpisodeIndex, currentLevel);
+					int currentEpisodeIndex = gameManager.CurrentEpisodeIndex;
+					int currentLevel = gameManager.CurrentLevel;
+					int trackCount = gameData.m_cakeRaceData.GetTrackCount(currentEpisodeIndex, currentLevel);
 					if (trackIndex >= trackCount)
 					{
 						trackIndex = 0;
@@ -830,7 +830,7 @@ public class CakeRaceMode : GameMode
 					{
 						trackIndex = trackCount - 1;
 					}
-					if (!base.gameData.m_cakeRaceData.GetInfo(currentEpisodeIndex, currentLevel, trackIndex, out CakeRaceMode.cakeRaceInfo))
+					if (!gameData.m_cakeRaceData.GetInfo(currentEpisodeIndex, currentLevel, trackIndex, out CakeRaceMode.cakeRaceInfo))
 					{
 						return false;
 					}
@@ -839,8 +839,8 @@ public class CakeRaceMode : GameMode
 			case GameManager.EpisodeType.Sandbox:
 			case GameManager.EpisodeType.Race:
 				{
-					string currentLevelIdentifier = base.gameManager.CurrentLevelIdentifier;
-					int trackCount2 = base.gameData.m_cakeRaceData.GetTrackCount(currentLevelIdentifier);
+					string currentLevelIdentifier = gameManager.CurrentLevelIdentifier;
+					int trackCount2 = gameData.m_cakeRaceData.GetTrackCount(currentLevelIdentifier);
 					UnityEngine.Debug.LogWarning("[CakeRaceMode] track index " + trackIndex.ToString() + ", track count " + trackCount2.ToString());
 					if (trackIndex >= trackCount2)
 					{
@@ -850,7 +850,7 @@ public class CakeRaceMode : GameMode
 					{
 						trackIndex = trackCount2 - 1;
 					}
-					if (!base.gameData.m_cakeRaceData.GetInfo(currentLevelIdentifier, trackIndex, out CakeRaceMode.cakeRaceInfo))
+					if (!gameData.m_cakeRaceData.GetInfo(currentLevelIdentifier, trackIndex, out CakeRaceMode.cakeRaceInfo))
 					{
 						return false;
 					}

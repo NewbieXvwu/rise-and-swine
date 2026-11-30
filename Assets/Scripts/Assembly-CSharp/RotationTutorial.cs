@@ -12,9 +12,9 @@ public class RotationTutorial : WPFMonoBehaviour
 			return;
 		}
 		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChanged));
-		m_pointerVisual = UnityEngine.Object.Instantiate<GameObject>(m_pointerPrefab);
-		m_clickIndicator = UnityEngine.Object.Instantiate<GameObject>(m_clickIndicatorPrefab);
-		m_rotationIcon = UnityEngine.Object.Instantiate<GameObject>(m_rotationIconPrefab);
+		m_pointerVisual = Instantiate<GameObject>(m_pointerPrefab);
+		m_clickIndicator = Instantiate<GameObject>(m_clickIndicatorPrefab);
+		m_rotationIcon = Instantiate<GameObject>(m_rotationIconPrefab);
 		m_clickIndicator.SetActive(false);
 		SetRenderQueue(m_pointerVisual, 3002);
 		SetRenderQueue(m_clickIndicator, 3002);
@@ -150,7 +150,7 @@ public class RotationTutorial : WPFMonoBehaviour
 		}
 		if (data.state == LevelManager.GameState.Building)
 		{
-			base.StartCoroutine(StartTutorial());
+			StartCoroutine(StartTutorial());
 		}
 		else
 		{

@@ -32,11 +32,11 @@ public class NeatLayout : MonoBehaviour
 		get
 		{
 			int num = 0;
-			for (int i = 0; i < base.transform.childCount; i++)
+			for (int i = 0; i < transform.childCount; i++)
 			{
-				if (base.transform.GetChild(i).gameObject.activeSelf)
+				if (transform.GetChild(i).gameObject.activeSelf)
 				{
-					MeshRenderer[] componentsInChildren = base.transform.GetChild(i).GetComponentsInChildren<MeshRenderer>();
+					MeshRenderer[] componentsInChildren = transform.GetChild(i).GetComponentsInChildren<MeshRenderer>();
 					for (int j = 0; j < componentsInChildren.Length; j++)
 					{
 						if (componentsInChildren[j].enabled)
@@ -87,9 +87,9 @@ public class NeatLayout : MonoBehaviour
 	private void OrganizeChildren()
 	{
 		int num = 0;
-		for (int i = 0; i < base.transform.childCount; i++)
+		for (int i = 0; i < transform.childCount; i++)
 		{
-			Transform child = base.transform.GetChild(i);
+			Transform child = transform.GetChild(i);
 			if (IsActive(child) && child.gameObject.activeInHierarchy)
 			{
 				Vector2 v = new Vector2(horizontalGap, verticalGap);

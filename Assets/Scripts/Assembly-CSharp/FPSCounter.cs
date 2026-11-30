@@ -24,7 +24,7 @@ public class FPSCounter : MonoBehaviour
 
 	private void Awake()
 	{
-		DontDestroyOnLoad(base.gameObject);
+		DontDestroyOnLoad(gameObject);
 		stopwatch.Start();
 		GraphicsOptions.Changed += Sync;
 		Sync();
@@ -64,7 +64,7 @@ public class FPSCounter : MonoBehaviour
 		}
 		if (document == null)
 		{
-			document = RuntimeUi.CreateDocument(base.gameObject, SortingOrder);
+			document = RuntimeUi.CreateDocument(gameObject, SortingOrder);
 			VisualElement root = document.rootVisualElement;
 			root.style.unityFontDefinition = RuntimeUi.PlainFont("en-EN");
 			label = RuntimeUi.Text(fps, 13f, Color.white);

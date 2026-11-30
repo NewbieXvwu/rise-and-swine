@@ -70,7 +70,7 @@ public class LootCrateSlot : WPFMonoBehaviour
 		crateHolder.transform.localPosition = Vector3.up * ((!flag) ? 0.1f : 0f);
 		if (crateType != LootCrateType.None && crateHolder.childCount == 0 && state != LootCrateSlot.State.Empty)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(LootCrateSlots.GetCratePrefab(crateType));
+			GameObject gameObject = Instantiate<GameObject>(LootCrateSlots.GetCratePrefab(crateType));
 			gameObject.transform.parent = crateHolder;
 			gameObject.transform.localPosition = Vector3.zero;
 			gameObject.transform.localScale = Vector3.one;
@@ -83,7 +83,7 @@ public class LootCrateSlot : WPFMonoBehaviour
 				Transform child = crateHolder.GetChild(i);
 				if (child)
 				{
-					UnityEngine.Object.Destroy(child.gameObject);
+					Destroy(child.gameObject);
 				}
 			}
 		}
@@ -374,8 +374,8 @@ public class LootCrateSlot : WPFMonoBehaviour
 
 	private void AppearAnimation()
 	{
-		skeletonAnimation.transform.parent = base.transform.parent;
-		base.transform.parent = animationTf;
+		skeletonAnimation.transform.parent = transform.parent;
+		transform.parent = animationTf;
 		skeletonAnimation.state.AddAnimation(0, "Intro1", false, 0f);
 		skeletonAnimation.state.Update(Time.deltaTime);
 	}

@@ -12,8 +12,8 @@ public class LootCrateButton : Widget
 	{
 		gameData = WPFMonoBehaviour.gameData;
 		rewardElements = new List<LootRewardElement>();
-		skeletonAnimation = base.GetComponentInChildren<SkeletonAnimation>();
-		collider = base.GetComponent<Collider>();
+		skeletonAnimation = GetComponentInChildren<SkeletonAnimation>();
+		collider = GetComponent<Collider>();
 		string format = "Root/SkeletonUtility-Root/root/Item{0}_Adjustment/Item{0}/Item{0}_Socket{1}";
 		iconRoots = new Transform[maxRewardCount];
 		backfaceRoots = new Transform[maxRewardCount];
@@ -28,16 +28,16 @@ public class LootCrateButton : Widget
 		{
 			for (int j = 0; j < backfaceRoots.Length; j++)
 			{
-				GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(backfacePrefab);
+				GameObject gameObject = Instantiate<GameObject>(backfacePrefab);
 				gameObject.transform.parent = backfaceRoots[j];
 				gameObject.transform.localPosition = Vector3.zero;
 				gameObject.transform.localScale = backfacePrefab.transform.localScale;
 			}
 		}
-		GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(pointerPrefab);
-		GameObject gameObject3 = UnityEngine.Object.Instantiate<GameObject>(clickPrefab);
-		gameObject2.layer = base.gameObject.layer;
-		gameObject3.layer = base.gameObject.layer;
+		GameObject gameObject2 = Instantiate<GameObject>(pointerPrefab);
+		GameObject gameObject3 = Instantiate<GameObject>(clickPrefab);
+		gameObject2.layer = gameObject.layer;
+		gameObject3.layer = gameObject.layer;
 		gameObject2.GetComponentInChildren<Renderer>().sortingLayerName = "Popup";
 		gameObject3.GetComponentInChildren<Renderer>().sortingLayerName = "Popup";
 		Tutorial.SetOrderInLayer(gameObject2, 3002);
@@ -81,7 +81,7 @@ public class LootCrateButton : Widget
 		skeletonAnimation.state.SetAnimation(0, idleAnimationName, true);
 		canBeHit = true;
 		tutorial = CreateTutorial();
-		base.StartCoroutine(TutorialCoroutine());
+		StartCoroutine(TutorialCoroutine());
 	}
 
 	protected override void OnInput(InputEvent input)
@@ -92,9 +92,9 @@ public class LootCrateButton : Widget
 			{
 				if (tutorialRunning)
 				{
-					base.StopAllCoroutines();
+					StopAllCoroutines();
 				}
-				base.StartCoroutine(TutorialCoroutine());
+				StartCoroutine(TutorialCoroutine());
 				skeletonAnimation.state.SetAnimation(0, hitAnimationNames[hitCounter], false);
 				PlayHitSound(hitCounter);
 				hitCounter++;
@@ -130,7 +130,7 @@ public class LootCrateButton : Widget
 		{
 			onOpeningDone();
 		}
-		base.StartCoroutine(ScrapDuplicateParts());
+		StartCoroutine(ScrapDuplicateParts());
 	}
 
 	private IEnumerator ScrapDuplicateParts()
@@ -180,7 +180,7 @@ public class LootCrateButton : Widget
 		{
 			return null;
 		}
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(lootRewardPrefabs[lootRewardPrefabIndex]);
+		GameObject gameObject = Instantiate<GameObject>(lootRewardPrefabs[lootRewardPrefabIndex]);
 		gameObject.transform.parent = iconRoots[index];
 		gameObject.transform.localPosition = Vector3.zero;
 		gameObject.transform.localScale = lootRewardPrefabs[lootRewardPrefabIndex].transform.localScale;
@@ -207,7 +207,7 @@ public class LootCrateButton : Widget
 				}
 			}
 		}
-		GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(iconPrefab);
+		GameObject gameObject2 = Instantiate<GameObject>(iconPrefab);
 		if (component != null)
 		{
 			gameObject2.transform.parent = component.IconRoot;

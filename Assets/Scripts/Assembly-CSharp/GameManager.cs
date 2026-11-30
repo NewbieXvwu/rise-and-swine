@@ -780,12 +780,12 @@ public class GameManager : Singleton<GameManager>
 	public void InitializeTestLevelState()
 	{
 		m_currentLevelName = SceneManager.GetActiveScene().name;
-		LevelLoader[] array = UnityEngine.Object.FindObjectsByType<LevelLoader>();
+		LevelLoader[] array = FindObjectsByType<LevelLoader>();
 		if (array.Length > 0)
 		{
 			m_currentLevelName = array[0].SceneName;
 		}
-		LevelManager[] array2 = UnityEngine.Object.FindObjectsByType<LevelManager>();
+		LevelManager[] array2 = FindObjectsByType<LevelManager>();
 		if (array2.Length > 0)
 		{
 			m_gameState = GameManager.GameState.Level;
@@ -843,7 +843,7 @@ public class GameManager : Singleton<GameManager>
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 		if (Bundle.initialized)
 		{
 			gameData.commonAudioCollection.Initialize();
@@ -898,7 +898,7 @@ public class GameManager : Singleton<GameManager>
 		if (requiredLevel >= 0 && Singleton<PlayerProgress>.Instance.Level >= requiredLevel && !GameProgress.HasKey("CakeRaceUnlockShown", GameProgress.Location.Local, null))
 		{
 			GameProgress.SetBool("CakeRaceUnlockShown", false, GameProgress.Location.Local);
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(gameData.m_cakeRaceUnlockedPopup);
+			GameObject gameObject = Instantiate<GameObject>(gameData.m_cakeRaceUnlockedPopup);
 			gameObject.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 2f;
 		}
 	}
@@ -915,7 +915,7 @@ public class GameManager : Singleton<GameManager>
 		{
 			gameObject = (GameObject)Resources.Load("Environment/Background/Background_Jungle_01_SET", typeof(GameObject));
 		}
-		UnityEngine.Object.Instantiate<GameObject>(gameObject, Vector3.forward * 10f, Quaternion.identity);
+		Instantiate<GameObject>(gameObject, Vector3.forward * 10f, Quaternion.identity);
 	}
 
 	public string NextRaceLevel()

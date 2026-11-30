@@ -41,7 +41,7 @@ public class PlayParticlesOnCollision : WPFMonoBehaviour
 								m_ParticlesPrefab.GetComponent<ParticleSystem>().Play();
 								break;
 							case PlayParticlesOnCollision.Action.Instantinate:
-								UnityEngine.Object.Instantiate<GameObject>(m_ParticlesPrefab, point, Quaternion.identity);
+								Instantiate<GameObject>(m_ParticlesPrefab, point, Quaternion.identity);
 								break;
 							case PlayParticlesOnCollision.Action.SpawnAudioOneShotEffect:
 								if (m_AudioOneShotEffect)

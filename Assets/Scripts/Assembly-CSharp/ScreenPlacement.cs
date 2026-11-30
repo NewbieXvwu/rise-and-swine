@@ -68,18 +68,18 @@ public class ScreenPlacement : MonoBehaviour
 			float num2 = 10f * (float)lastScreenWidth / (float)lastScreenHeight;
 			float num3 = (float)lastScreenHeight / 768f;
 			float edge = -0.5f * (float)lastScreenWidth + ((relativePosition < 0f) ? 0f : leftInset);
-			Vector3 position = base.transform.position;
+			Vector3 position = transform.position;
 			position.x = (edge + num3 * relativePosition) / (0.5f * (float)lastScreenWidth) * num2 + num;
-			base.transform.position = position;
+			transform.position = position;
 		}
 		else if (m_anchor == ScreenPlacement.Anchor.Right)
 		{
 			float num4 = 10f * (float)lastScreenWidth / (float)lastScreenHeight;
 			float num5 = (float)lastScreenHeight / 768f;
 			float edge2 = 0.5f * (float)lastScreenWidth - ((relativePosition > 0f) ? 0f : rightInset);
-			Vector3 position2 = base.transform.position;
+			Vector3 position2 = transform.position;
 			position2.x = (edge2 + num5 * relativePosition) / (0.5f * (float)lastScreenWidth) * num4 + num;
-			base.transform.position = position2;
+			transform.position = position2;
 		}
 	}
 
@@ -95,11 +95,11 @@ public class ScreenPlacement : MonoBehaviour
 	{
 		if (m_anchor == ScreenPlacement.Anchor.Left)
 		{
-			relativePosition = base.transform.position.x / 13.333333f * 512f + 512f;
+			relativePosition = transform.position.x / 13.333333f * 512f + 512f;
 		}
 		else if (m_anchor == ScreenPlacement.Anchor.Right)
 		{
-			relativePosition = base.transform.position.x / 13.333333f * 512f - 512f;
+			relativePosition = transform.position.x / 13.333333f * 512f - 512f;
 		}
 	}
 

@@ -6,7 +6,7 @@ public class AudioVolumeFader : MonoBehaviour
 {
 	private void Start()
 	{
-		fadeAudioSource = base.gameObject.GetComponent<AudioSource>();
+		fadeAudioSource = gameObject.GetComponent<AudioSource>();
 		originalVolume = fadeAudioSource.volume;
 		fadeStep = originalVolume / fadeTime;
 		fadeAudioSource.volume = 0f;
@@ -15,14 +15,14 @@ public class AudioVolumeFader : MonoBehaviour
 	public float FadeIn()
 	{
 		activeFade = AudioVolumeFader.ActiveFade.FadeIn;
-		base.StartCoroutine(DoFadeIn());
+		StartCoroutine(DoFadeIn());
 		return fadeTime;
 	}
 
 	public float FadeOut()
 	{
 		activeFade = AudioVolumeFader.ActiveFade.FadeOut;
-		base.StartCoroutine(DoFadeOut());
+		StartCoroutine(DoFadeOut());
 		return fadeTime;
 	}
 

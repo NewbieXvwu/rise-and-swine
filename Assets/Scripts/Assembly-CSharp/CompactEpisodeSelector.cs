@@ -104,11 +104,11 @@ public class CompactEpisodeSelector : MonoBehaviour
 		CompactEpisodeSelector.instance = this;
 		Singleton<GameManager>.Instance.CreateMenuBackground();
 		m_hudCamera = GameObject.FindGameObjectWithTag("HUDCamera").GetComponent<Camera>();
-		m_scrollPivot = base.transform.Find("ScrollPivot").gameObject;
+		m_scrollPivot = transform.Find("ScrollPivot").gameObject;
 		SetCenterEpisode(null);
 		for (int i = 0; i < m_episodes.Count; i++)
 		{
-			m_episodes[i] = UnityEngine.Object.Instantiate<GameObject>(m_episodes[i]);
+			m_episodes[i] = Instantiate<GameObject>(m_episodes[i]);
 			m_episodes[i].transform.parent = m_scrollPivot.transform;
 			CompactEpisodeTarget component = m_episodes[i].GetComponent<CompactEpisodeTarget>();
 			if (component != null)
@@ -118,7 +118,7 @@ public class CompactEpisodeSelector : MonoBehaviour
 		}
 		for (int j = 0; j < m_episodesToggled.Count; j++)
 		{
-			m_episodesToggled[j] = UnityEngine.Object.Instantiate<GameObject>(m_episodesToggled[j]);
+			m_episodesToggled[j] = Instantiate<GameObject>(m_episodesToggled[j]);
 			m_episodesToggled[j].transform.parent = m_scrollPivot.transform;
 			m_episodesToggled[j].SetActive(false);
 			CompactEpisodeTarget component2 = m_episodesToggled[j].GetComponent<CompactEpisodeTarget>();
@@ -131,7 +131,7 @@ public class CompactEpisodeSelector : MonoBehaviour
 		{
 			for (int k = 0; k < m_preButtons.Count; k++)
 			{
-				m_preButtons[k] = UnityEngine.Object.Instantiate<GameObject>(m_preButtons[k]);
+				m_preButtons[k] = Instantiate<GameObject>(m_preButtons[k]);
 				m_preButtons[k].transform.parent = m_scrollPivot.transform;
 				CompactEpisodeTarget component3 = m_preButtons[k].GetComponent<CompactEpisodeTarget>();
 				if (component3 != null)
@@ -599,7 +599,7 @@ public class CompactEpisodeSelector : MonoBehaviour
 		{
 			return;
 		}
-		base.StartCoroutine(RotateSequence(toggleRotation));
+		StartCoroutine(RotateSequence(toggleRotation));
 	}
 
 	public void SetRotation(float rotation)
@@ -741,7 +741,7 @@ public class CompactEpisodeSelector : MonoBehaviour
 			Gizmos.color = Color.blue;
 			Gizmos.DrawSphere(m_centerEpisode.transform.position, 0.5f);
 			Gizmos.color = Color.yellow;
-			Gizmos.DrawSphere(base.transform.position, 0.5f);
+			Gizmos.DrawSphere(transform.position, 0.5f);
 		}
 		Gizmos.color = Color.green;
 		Gizmos.DrawSphere(new Vector3(m_leftLimit, 0f), 0.5f);

@@ -2,7 +2,7 @@
 {
 	private void Awake()
 	{
-		cachedButton = base.GetComponent<Button>();
+		cachedButton = GetComponent<Button>();
 		if (cachedButton != null)
 		{
 			InactiveButton.SetAnimate(cachedButton, false);

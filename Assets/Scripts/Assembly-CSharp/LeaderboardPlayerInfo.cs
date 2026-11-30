@@ -79,7 +79,7 @@ public class LeaderboardPlayerInfo : MonoBehaviour
 				}
 			}
 		}
-		scroller = base.GetComponent<VerticalScroller>();
+		scroller = GetComponent<VerticalScroller>();
 		isInit = true;
 	}
 

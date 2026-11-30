@@ -159,7 +159,7 @@ public class PurchaseProductConfirmDialog : TextDialog
 		RefreshTexts(costText, string.Format("[snout] {0}", cost), false, true);
 		RefreshTexts(productName, itemLocalizationKey, true, false);
 		RefreshTexts(description, itemDescriptionKey, true, false);
-		base.EnableConfirmButton(cost > 0);
+		EnableConfirmButton(cost > 0);
 	}
 
 	private void RefreshTexts(GameObject target, string text, bool updateLocale, bool updateSprites)

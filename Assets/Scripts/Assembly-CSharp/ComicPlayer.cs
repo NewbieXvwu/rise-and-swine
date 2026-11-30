@@ -27,7 +27,7 @@ public class ComicPlayer : MonoBehaviour
 		m_layoutHeight = Screen.height;
 		m_layoutNarrow = ScreenPlacement.IsAspectRatioNarrowerThan(4f, 3f);
 		m_layoutReady = true;
-		base.StartCoroutine(UpdateStrips());
+		StartCoroutine(UpdateStrips());
 		yield return null;
 		if (m_soundTrack && m_currentStrip == 0)
 		{
@@ -79,7 +79,7 @@ public class ComicPlayer : MonoBehaviour
 						FadeChildren(alpha, m_comicStrips[m_currentStrip], false);
 						yield return new WaitForEndOfFrame();
 					}
-					UnityEngine.Object.Destroy(m_comicStrips[m_currentStrip].m_strip);
+					Destroy(m_comicStrips[m_currentStrip].m_strip);
 				}
 				m_comicStrips[m_currentStrip] = null;
 				m_currentStrip++;

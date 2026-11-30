@@ -5,7 +5,7 @@ public class VisibilityConditionManager : Singleton<VisibilityConditionManager>
 {
 	private void Awake()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 		conditionCount = Enum.GetNames(typeof(VisibilityCondition.Condition)).Length;
 		previousConditions = new bool[conditionCount];
 		InitializeConditions();
@@ -37,7 +37,7 @@ public class VisibilityConditionManager : Singleton<VisibilityConditionManager>
 	{
 		if (m_levelManager == null)
 		{
-			m_levelManager = UnityEngine.Object.FindAnyObjectByType<LevelManager>();
+			m_levelManager = FindAnyObjectByType<LevelManager>();
 		}
 		InitializeConditions();
 	}
@@ -50,7 +50,7 @@ public class VisibilityConditionManager : Singleton<VisibilityConditionManager>
 		}
 		if (m_levelManager == null)
 		{
-			m_levelManager = UnityEngine.Object.FindAnyObjectByType<LevelManager>();
+			m_levelManager = FindAnyObjectByType<LevelManager>();
 		}
 		InitializeConditions();
 		ConditionChange[] array = events;

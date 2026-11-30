@@ -27,7 +27,7 @@ public class PurchaseInfo : MonoBehaviour
 			currentEffectID = sprite2.Id;
 		}
 		countTf = base.transform.Find("Count");
-		base.GetComponent<Collider>().enabled = false;
+		GetComponent<Collider>().enabled = false;
 		SetCount(0, countTf);
 		UpdateParameters();
 		if (Singleton<VirtualCatalogManager>.IsInstantiated() && Singleton<VirtualCatalogManager>.Instance.HasCatalog)
@@ -51,7 +51,7 @@ public class PurchaseInfo : MonoBehaviour
 
 	private void UpdateParameters()
 	{
-		Button component = base.GetComponent<Button>();
+		Button component = GetComponent<Button>();
 		if (component)
 		{
 			string text = purchaseItem.ToString();
@@ -134,7 +134,7 @@ public class PurchaseInfo : MonoBehaviour
 	{
 		if (count > 0 || currencyType != CurrencyType.SnoutCoin || purchaseItem != ShopProduct.Undefined)
 		{
-			base.GetComponent<Collider>().enabled = colliderEnabled;
+			GetComponent<Collider>().enabled = colliderEnabled;
 			if (countTrans)
 			{
 				countTrans.GetComponent<SpriteText>().Text = ((count != 0) ? ("x" + count.ToString()) : string.Empty);
@@ -142,7 +142,7 @@ public class PurchaseInfo : MonoBehaviour
 		}
 		else
 		{
-			base.GetComponent<Collider>().enabled = false;
+			GetComponent<Collider>().enabled = false;
 			if (countTrans)
 			{
 				countTrans.GetComponent<SpriteText>().Text = string.Empty;
@@ -157,10 +157,10 @@ public class PurchaseInfo : MonoBehaviour
 
 	public void Show(bool show)
 	{
-		base.gameObject.SetActive(show);
-		if (base.transform.parent != null)
+		gameObject.SetActive(show);
+		if (transform.parent != null)
 		{
-			base.transform.parent.position += Vector3.right * ((!show) ? xOffsetOnDisable : (-xOffsetOnDisable));
+			transform.parent.position += Vector3.right * ((!show) ? xOffsetOnDisable : (-xOffsetOnDisable));
 		}
 	}
 

@@ -6,8 +6,8 @@ public class StarsCounter : WPFMonoBehaviour
 	{
 		StarBox.onCollected += BoxCollected;
 		PartBox.onCollected += BoxCollected;
-		starsCounterText = base.transform.Find("AnimationNode/StarsCounter").GetComponent<TextMesh>();
-		starsCounterTextShadow = base.transform.Find("AnimationNode/StarsCounter/StarsCounterShadow").GetComponent<TextMesh>();
+		starsCounterText = transform.Find("AnimationNode/StarsCounter").GetComponent<TextMesh>();
+		starsCounterTextShadow = transform.Find("AnimationNode/StarsCounter/StarsCounterShadow").GetComponent<TextMesh>();
 		if (WPFMonoBehaviour.levelManager.m_sandbox)
 		{
 			SandboxLevels.LevelData levelData = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(Singleton<GameManager>.Instance.CurrentLevelIdentifier);
@@ -38,13 +38,13 @@ public class StarsCounter : WPFMonoBehaviour
 	private void BoxCollected()
 	{
 		UpdateBoxCount();
-		base.transform.Find("AnimationNode").GetComponent<Animation>().Play();
-		base.transform.Find("StarburstEffect").GetComponent<ParticleSystem>().Play();
+		transform.Find("AnimationNode").GetComponent<Animation>().Play();
+		transform.Find("StarburstEffect").GetComponent<ParticleSystem>().Play();
 	}
 
 	private void OnEnable()
 	{
-		base.gameObject.SetActive(WPFMonoBehaviour.levelManager.m_sandbox);
+		gameObject.SetActive(WPFMonoBehaviour.levelManager.m_sandbox);
 	}
 
 	private TextMesh starsCounterTextShadow;

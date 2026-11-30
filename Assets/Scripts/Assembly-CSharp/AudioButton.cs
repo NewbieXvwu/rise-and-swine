@@ -5,8 +5,8 @@ public class AudioButton : MonoBehaviour
 	private void OnEnable()
 	{
 		AudioManager.onAudioMuted += HandleAudioManageronAudioMuted;
-		audioOffButton = base.transform.Find("AudioOffButton").gameObject;
-		audioOnButton = base.transform.Find("AudioOnButton").gameObject;
+		audioOffButton = transform.Find("AudioOffButton").gameObject;
+		audioOnButton = transform.Find("AudioOnButton").gameObject;
 		audioOnButton.SetActive(false);
 		audioOffButton.SetActive(false);
 		RefreshAudioButtonState();

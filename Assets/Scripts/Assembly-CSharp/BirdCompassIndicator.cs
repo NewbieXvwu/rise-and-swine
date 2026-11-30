@@ -22,19 +22,19 @@ public class BirdCompassIndicator : WPFMonoBehaviour
 			TurnOff();
 			return;
 		}
-		if (!base.gameObject.activeInHierarchy)
+		if (!gameObject.activeInHierarchy)
 		{
 			SetBirdImage();
 			UpdateArrow();
-			base.gameObject.SetActive(true);
+			gameObject.SetActive(true);
 		}
 	}
 
 	public void Hide()
 	{
-		if (base.gameObject.activeInHierarchy)
+		if (gameObject.activeInHierarchy)
 		{
-			base.gameObject.SetActive(false);
+			gameObject.SetActive(false);
 		}
 	}
 
@@ -57,9 +57,9 @@ public class BirdCompassIndicator : WPFMonoBehaviour
 	private void Awake()
 	{
 		UpdateViewExtents();
-		m_animation = base.GetComponent<SpriteAnimation>();
-		m_compassAnimation = base.transform.Find("BirdCompassArrow").GetComponent<SpriteAnimation>();
-		m_meter = base.transform.Find("BirdCompassArrow/WakeUpMeter").GetComponent<LineRenderer>();
+		m_animation = GetComponent<SpriteAnimation>();
+		m_compassAnimation = transform.Find("BirdCompassArrow").GetComponent<SpriteAnimation>();
+		m_meter = transform.Find("BirdCompassArrow/WakeUpMeter").GetComponent<LineRenderer>();
 	}
 
 	private void Update()
@@ -77,7 +77,7 @@ public class BirdCompassIndicator : WPFMonoBehaviour
 	private void TurnOff()
 	{
 		m_done = true;
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 	}
 
 	private void DrawMeter(float ratio)
@@ -120,8 +120,8 @@ public class BirdCompassIndicator : WPFMonoBehaviour
 		vector.Normalize();
 		float num3 = Mathf.Min(Mathf.Abs(m_viewHalfWidth / vector.x), Mathf.Abs(m_viewHalfHeight / vector.y));
 		vector.Scale(new Vector3(num3 + m_offset, num3 + m_offset, 0f));
-		base.transform.position = new Vector3(num + vector.x, num2 + vector.y, base.transform.position.z);
-		Transform child = base.transform.GetChild(0);
+		transform.position = new Vector3(num + vector.x, num2 + vector.y, transform.position.z);
+		Transform child = transform.GetChild(0);
 		if (child != null)
 		{
 			child.localRotation = Quaternion.LookRotation(child.forward, new Vector3(vector.x, vector.y, 0f));

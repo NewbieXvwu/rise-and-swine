@@ -22,7 +22,7 @@ public class FreeLootCrate : MonoBehaviour
 	{
 		if (string.IsNullOrEmpty(crateID))
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 			return;
 		}
 		Initialize(isEnabled);
@@ -52,7 +52,7 @@ public class FreeLootCrate : MonoBehaviour
 	private void Initialize(bool enable)
 	{
 		isEnabled = (GameProgress.GetInt(crateID + crateType.ToString(), 0, GameProgress.Location.Local, null) == 0 && enable);
-		base.gameObject.SetActive(isEnabled);
+		gameObject.SetActive(isEnabled);
 	}
 
 	public void GiveReward()
@@ -69,7 +69,7 @@ public class FreeLootCrate : MonoBehaviour
 			Camera hudCamera = Singleton<GuiManager>.Instance.FindCamera();
 			LootCrate.SpawnLootCrateOpeningDialog(crateType, 1, hudCamera, null, new LootCrate.AnalyticData(crateID, "free", LootCrate.AdWatched.NotApplicaple));
 		}
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 	}
 
 	public static Action OnFreeLootCrateCollected;

@@ -68,7 +68,7 @@ public class LootWheelPopup : TextDialog
 		base.Awake();
 		if (LootWheelPopup.s_instance != null)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 			return;
 		}
 		rendererMaterialPair = new Dictionary<MeshRenderer, Material[]>();
@@ -78,7 +78,7 @@ public class LootWheelPopup : TextDialog
 			rendererMaterialPair.Add(componentsInChildren[i], componentsInChildren[i].sharedMaterials);
 		}
 		EventManager.Connect(new EventManager.OnEvent<LevelUpEvent>(OnLevelUpEvent));
-		UnityEngine.Object.DontDestroyOnLoad(this);
+		DontDestroyOnLoad(this);
 		LootWheelPopup.s_instance = this;
 	}
 
@@ -122,7 +122,7 @@ public class LootWheelPopup : TextDialog
 	public override void Open()
 	{
 		base.Open();
-		base.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 6f;
+		transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 6f;
 		lootWheel.ForceReInit();
 		Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.jokerLevelUnlocked);
 	}

@@ -18,7 +18,7 @@ public class MeshCombine : Singleton<MeshCombine>
 
 	private void Start()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 		CombineScene();
 	}
 
@@ -52,7 +52,7 @@ public class MeshCombine : Singleton<MeshCombine>
 				Combine(list5[m].ToArray());
 			}
 		}
-		base.StartCoroutine(DelayedAction(delegate
+		StartCoroutine(DelayedAction(delegate
 		{
 			Resources.UnloadUnusedAssets();
 			GC.Collect();
@@ -145,7 +145,7 @@ public class MeshCombine : Singleton<MeshCombine>
 		{
 			if (meshFilters[j].gameObject.GetComponent<PointLightSource>() == null)
 			{
-				UnityEngine.Object.Destroy(meshFilters[j].gameObject);
+				Destroy(meshFilters[j].gameObject);
 			}
 		}
 	}

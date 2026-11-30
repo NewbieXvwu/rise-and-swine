@@ -81,7 +81,7 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 
 	private void Awake()
 	{
-		m_scrollList = base.transform.Find("ScrollList").GetComponent<ExtendedScrollList>();
+		m_scrollList = transform.Find("ScrollList").GetComponent<ExtendedScrollList>();
 		m_scrollList.SetListener(this);
 		if (Singleton<BuildCustomizationLoader>.Instance.IsHDVersion)
 		{
@@ -90,7 +90,7 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 		else
 		{
 			m_scrollList.SetButtonScale(1.5f);
-			base.transform.Translate(new Vector3(0f, 0.5f, 0f));
+			transform.Translate(new Vector3(0f, 0.5f, 0f));
 		}
 		ReadPartOrder();
 		if (!WPFMonoBehaviour.levelManager)
@@ -120,12 +120,12 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 				partDesc.part.customPartIndex = data.customPartIndex;
 				if (partDesc.currentPartIcon != null && gameObject != null)
 				{
-					GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(gameObject);
+					GameObject gameObject2 = Instantiate<GameObject>(gameObject);
 					gameObject2.transform.parent = partDesc.currentPartIcon.parent;
 					gameObject2.transform.localScale = new Vector3(1.75f, 1.75f, 1f);
 					gameObject2.transform.localPosition = new Vector3(0f, 0f, -0.5f);
 					ConstructionUI.SetSortingOrder(gameObject2, 1, string.Empty);
-					UnityEngine.Object.Destroy(partDesc.currentPartIcon.gameObject);
+					Destroy(partDesc.currentPartIcon.gameObject);
 					partDesc.currentPartIcon = gameObject2.transform;
 					if (partDesc.currentPartIcon.parent != null && partDesc.currentPartIcon.parent.GetComponent<DraggableButton>() != null)
 					{
@@ -216,7 +216,7 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 								num2 = unlockableTier.m_starLimit;
 								if (m_unlockPartTierDialog == null)
 								{
-									m_unlockPartTierDialog = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_unlockPartTierDialog).GetComponent<UnlockRoadHogsParts>();
+									m_unlockPartTierDialog = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_unlockPartTierDialog).GetComponent<UnlockRoadHogsParts>();
 									m_unlockPartTierDialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + new Vector3(0f, 0f, 10f);
 									m_unlockPartTierDialog.Close();
 									m_unlockPartTierDialog.onOpen += delegate ()
@@ -240,7 +240,7 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 				}
 			}
 			GameObject original = (!flag) ? m_partUnavailableButtonPrefab : m_partButtonPrefab;
-			GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(original);
+			GameObject gameObject2 = Instantiate<GameObject>(original);
 			gameObject2.transform.parent = m_scrollList.transform;
 			ConstructionUI.SetSortingOrder(gameObject2, 1, string.Empty);
 			if (flag)
@@ -268,7 +268,7 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 					AddUnlockStarTierPopup(gameObject2.GetComponent<UnavailablePartButton>(), m_unlockPartTierDialog, num2, num3, totalCost, () => GameProgress.SnoutCoinCount() >= totalCost);
 				}
 			}
-			GameObject gameObject3 = UnityEngine.Object.Instantiate<GameObject>(gameObject);
+			GameObject gameObject3 = Instantiate<GameObject>(gameObject);
 			gameObject3.transform.parent = gameObject2.transform;
 			gameObject3.transform.localScale = new Vector3(1.75f, 1.75f, 1f);
 			gameObject3.transform.localPosition = new Vector3(0f, 0f, -0.5f);
@@ -279,7 +279,7 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 				gameObject2.GetComponent<DraggableButton>().Icon = gameObject3;
 				if (flag2)
 				{
-					GameObject gameObject4 = UnityEngine.Object.Instantiate<GameObject>(m_partUnlockAnimatedLock);
+					GameObject gameObject4 = Instantiate<GameObject>(m_partUnlockAnimatedLock);
 					gameObject4.transform.parent = gameObject2.transform;
 					gameObject4.transform.localPosition = new Vector3(0f, 0.6f, -1f);
 				}

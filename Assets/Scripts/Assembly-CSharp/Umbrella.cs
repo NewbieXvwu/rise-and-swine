@@ -31,7 +31,7 @@ public class Umbrella : BasePart
 	public override void Awake()
 	{
 		base.Awake();
-		m_visualization = base.transform.Find("UmbrellaVisualization").gameObject;
+		m_visualization = transform.Find("UmbrellaVisualization").gameObject;
 		m_openSprite = m_visualization.transform.Find("OpenSprite").gameObject;
 		m_closedPosition = -0.05f * Vector3.up;
 		m_closedPosition.z = m_visualization.transform.localPosition.z;
@@ -41,7 +41,7 @@ public class Umbrella : BasePart
 
 	public override void InitializeEngine()
 	{
-		m_isConnected = (base.contraption.ComponentPartCount(base.ConnectedComponent) > 1);
+		m_isConnected = (contraption.ComponentPartCount(ConnectedComponent) > 1);
 		float num = 0.25f;
 		m_maximumForce = m_force * num;
 	}
@@ -62,35 +62,35 @@ public class Umbrella : BasePart
 
 	private void FixedUpdate()
 	{
-		if (!base.contraption || !base.contraption.IsRunning)
+		if (!contraption || !contraption.IsRunning)
 		{
 			return;
 		}
 		if (m_open)
 		{
-			Vector3 position = base.transform.position + 0.2f * base.transform.up;
-			Vector3 vector = base.rigidbody.linearVelocity - base.WindVelocity;
-			base.WindVelocity = Vector3.zero;
-			float d = Vector3.Dot(base.transform.up, vector.normalized);
+			Vector3 position = transform.position + 0.2f * transform.up;
+			Vector3 vector = rigidbody.linearVelocity - WindVelocity;
+			WindVelocity = Vector3.zero;
+			float d = Vector3.Dot(transform.up, vector.normalized);
 			float magnitude = (d * vector).magnitude;
-			float num = Mathf.Sign(Vector3.Cross(vector, base.transform.right).z);
+			float num = Mathf.Sign(Vector3.Cross(vector, transform.right).z);
 			float num2 = num * 1f * magnitude * magnitude;
 			if (Mathf.Abs(num2) > 60f)
 			{
 				num2 = 60f * Mathf.Sign(num2);
 			}
-			Vector3 a = base.transform.up;
-			base.rigidbody.AddForceAtPosition(num2 * a, position, ForceMode.Force);
-			d = Vector3.Dot(base.transform.right, vector.normalized);
+			Vector3 a = transform.up;
+			rigidbody.AddForceAtPosition(num2 * a, position, ForceMode.Force);
+			d = Vector3.Dot(transform.right, vector.normalized);
 			magnitude = (d * vector).magnitude;
-			num = Mathf.Sign(Vector3.Cross(base.transform.up, vector).z);
+			num = Mathf.Sign(Vector3.Cross(transform.up, vector).z);
 			num2 = num * 0.5f * magnitude * magnitude;
 			if (Mathf.Abs(num2) > 60f)
 			{
 				num2 = 60f * Mathf.Sign(num2);
 			}
-			a = base.transform.right;
-			base.rigidbody.AddForceAtPosition(num2 * a, position, ForceMode.Force);
+			a = transform.right;
+			rigidbody.AddForceAtPosition(num2 * a, position, ForceMode.Force);
 		}
 		if (m_enabled)
 		{
@@ -108,7 +108,7 @@ public class Umbrella : BasePart
 				m_visualization.transform.localScale = localScale;
 				m_visualization.transform.localPosition = localPosition;
 				float maximumForce = m_maximumForce;
-				base.rigidbody.AddForce(maximumForce * base.transform.up, ForceMode.Force);
+				rigidbody.AddForce(maximumForce * transform.up, ForceMode.Force);
 			}
 			else
 			{
@@ -123,7 +123,7 @@ public class Umbrella : BasePart
 				m_visualization.transform.localScale = localScale2;
 				m_visualization.transform.localPosition = localPosition2;
 				float d2 = -0.2f * m_maximumForce;
-				base.rigidbody.AddForce(d2 * base.transform.up, ForceMode.Force);
+				rigidbody.AddForce(d2 * transform.up, ForceMode.Force);
 			}
 			if (m_timer > m_moveTime)
 			{
@@ -132,11 +132,11 @@ public class Umbrella : BasePart
 				m_enabled = false;
 				if (m_open)
 				{
-					Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.umbrellaOpen, base.transform.position);
+					Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.umbrellaOpen, transform.position);
 				}
 				else
 				{
-					Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.umbrellaClose, base.transform.position);
+					Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.umbrellaClose, transform.position);
 				}
 			}
 		}

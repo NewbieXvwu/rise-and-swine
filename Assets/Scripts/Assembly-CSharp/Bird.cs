@@ -50,7 +50,7 @@ public class Bird : WPFMonoBehaviour
 
 	public void IgnoreCollisions(Collider targetCollider)
 	{
-		Physics.IgnoreCollision(base.collider, targetCollider);
+		Physics.IgnoreCollision(collider, targetCollider);
 		m_ignoredCollisions.Add(targetCollider);
 	}
 
@@ -78,14 +78,14 @@ public class Bird : WPFMonoBehaviour
 		{
 			return;
 		}
-		m_animation = base.GetComponent<AnimationHandler>();
+		m_animation = GetComponent<AnimationHandler>();
 		m_animation.Play("Sleep");
 		GameObject[] array = GameObject.FindGameObjectsWithTag("Slingshot");
 		m_slingshot = null;
 		float num = float.MaxValue;
 		foreach (GameObject gameObject in array)
 		{
-			float num2 = Vector3.Distance(gameObject.transform.position, base.transform.position);
+			float num2 = Vector3.Distance(gameObject.transform.position, transform.position);
 			if (num2 < num)
 			{
 				num = num2;
@@ -98,26 +98,26 @@ public class Bird : WPFMonoBehaviour
 			m_slingshotRestPosition.y = m_slingshotRestPosition.y + 2.25f;
 			m_distanceToSlingShot = num;
 		}
-		springConstant = m_relativeSlingForce * springConstant * base.rigidbody.mass / 4f;
-		base.rigidbody.isKinematic = true;
-		Vector3 position = base.transform.position;
+		springConstant = m_relativeSlingForce * springConstant * rigidbody.mass / 4f;
+		rigidbody.isKinematic = true;
+		Vector3 position = transform.position;
 		position.z = -0.2f;
-		base.transform.position = position;
-		m_faceRotation = base.transform.Find("Visualization").Find("Face").GetComponent<FaceRotation>();
-		SphereCollider sphereCollider = base.collider as SphereCollider;
+		transform.position = position;
+		m_faceRotation = transform.Find("Visualization").Find("Face").GetComponent<FaceRotation>();
+		SphereCollider sphereCollider = collider as SphereCollider;
 		if (sphereCollider)
 		{
 			m_colliderRadius = sphereCollider.radius;
 		}
-		m_alarm = base.transform.Find("Visualization/Alarm").gameObject;
+		m_alarm = transform.Find("Visualization/Alarm").gameObject;
 		SetAlarmOn(false);
 	}
 
 	public void StartAfterSplit(Bird from)
 	{
 		SetState(Bird.State.Fly);
-		base.rigidbody.isKinematic = false;
-		m_animation = base.GetComponent<AnimationHandler>();
+		rigidbody.isKinematic = false;
+		m_animation = GetComponent<AnimationHandler>();
 		m_animation.Play("Normal");
 		m_splitDone = true;
 		m_colliderRadius = from.ColliderRadius;
@@ -127,7 +127,7 @@ public class Bird : WPFMonoBehaviour
 	{
 		if (m_alarm == null)
 		{
-			m_alarm = base.transform.Find("Visualization/Alarm").gameObject;
+			m_alarm = transform.Find("Visualization/Alarm").gameObject;
 		}
 		m_alarm.SetActive(on);
 		if (on)
@@ -151,7 +151,7 @@ public class Bird : WPFMonoBehaviour
 			{
 				if (state2 == Bird.State.Fly)
 				{
-					m_speed = base.rigidbody.linearVelocity.magnitude;
+					m_speed = rigidbody.linearVelocity.magnitude;
 				}
 			}
 			else
@@ -200,7 +200,7 @@ public class Bird : WPFMonoBehaviour
 
 	private void Sleeping()
 	{
-		float noiseAtPosition = GetNoiseAtPosition(base.transform.position);
+		float noiseAtPosition = GetNoiseAtPosition(transform.position);
 		float num = (!WPFMonoBehaviour.levelManager) ? 124.56f : WPFMonoBehaviour.levelManager.TimeElapsed;
 		if (num > 1f)
 		{
@@ -270,7 +270,7 @@ public class Bird : WPFMonoBehaviour
 				m_slingshot.StartShot();
 				m_faceRotation.SetTargetDirection(Vector3.zero);
 				SetState(Bird.State.JumpToSlingshot);
-				base.StartCoroutine(PlayAnimation("Angry", 0.6f));
+				StartCoroutine(PlayAnimation("Angry", 0.6f));
 				SetAlarmOn(false);
 			}
 		}
@@ -278,7 +278,7 @@ public class Bird : WPFMonoBehaviour
 
 	private void JumpToSlingshotStart()
 	{
-		m_startPosition = base.transform.position;
+		m_startPosition = transform.position;
 	}
 
 	private void JumpToSlingshot()
@@ -286,17 +286,17 @@ public class Bird : WPFMonoBehaviour
 		m_timer += Time.deltaTime;
 		Vector3 vector = new Vector3(-29.46859f, -0.6941621f, 0f);
 		Vector3 vector2 = new Vector3(-30.86662f, 2.937689f, 0f);
-		PlaybackState animationState = base.GetComponent<AnimationPlayback>()["JumpToSlingshot"];
+		PlaybackState animationState = GetComponent<AnimationPlayback>()["JumpToSlingshot"];
 		animationState.Enabled = true;
 		animationState.Time = m_timer;
 		animationState.Weight = 1f;
-		base.GetComponent<AnimationPlayback>().Sample();
+		GetComponent<AnimationPlayback>().Sample();
 		animationState.Enabled = false;
-		float num = (base.transform.position.x - vector.x) / (vector2.x - vector.x);
-		float num2 = (base.transform.position.y - vector.y) / (vector2.y - vector.y);
+		float num = (transform.position.x - vector.x) / (vector2.x - vector.x);
+		float num2 = (transform.position.y - vector.y) / (vector2.y - vector.y);
 		float x = m_startPosition.x + num * m_slingshotRestPosition.x - num * m_startPosition.x;
 		float y = m_startPosition.y + num2 * m_slingshotRestPosition.y - num2 * m_startPosition.y;
-		base.transform.position = new Vector3(x, y, -0.2f);
+		transform.position = new Vector3(x, y, -0.2f);
 		if (m_timer >= animationState.Length)
 		{
 			SetState(Bird.State.Aim);
@@ -309,7 +309,7 @@ public class Bird : WPFMonoBehaviour
 		Vector3 a = birdStartPosition;
 		Vector3 lhs = -birdStartPosition;
 		Vector3 a2 = Vector3.zero;
-		float mass = base.rigidbody.mass;
+		float mass = rigidbody.mass;
 		for (int i = 0; i < 1000; i++)
 		{
 			Vector3 a3 = -a;
@@ -331,7 +331,7 @@ public class Bird : WPFMonoBehaviour
 		for (; ; )
 		{
 			Vector3 a5 = new Vector3(0f, -9.81f * mass, 0f);
-			Vector3 b = -a2 * base.rigidbody.linearDamping;
+			Vector3 b = -a2 * rigidbody.linearDamping;
 			a5 += b;
 			a2 += a5 / mass * 0.02f;
 			a += a2 * 0.02f;
@@ -413,7 +413,7 @@ public class Bird : WPFMonoBehaviour
 	{
 		m_timer += Time.deltaTime;
 		float num = Mathf.Min(Mathf.Pow(m_timer * 17f, 0.5f), 3.5f);
-		float num2 = Vector3.Distance(m_target.transform.position, base.transform.position);
+		float num2 = Vector3.Distance(m_target.transform.position, transform.position);
 		Vector3 position = m_target.transform.position;
 		position.z = 0f;
 		Vector3 velocity = m_target.rigidbody.linearVelocity;
@@ -422,10 +422,10 @@ public class Bird : WPFMonoBehaviour
 		m_previousTargetVelocity = velocity;
 		float d = num2 / 35f;
 		Vector3 a2 = m_target.transform.position + d * velocity;
-		Vector3 vector = (a2 - base.transform.position).normalized;
-		if (a2.x > base.transform.position.x && !m_flyingRight)
+		Vector3 vector = (a2 - transform.position).normalized;
+		if (a2.x > transform.position.x && !m_flyingRight)
 		{
-			base.transform.localScale = new Vector3(base.transform.localScale.x * -1f, base.transform.localScale.y, base.transform.localScale.z);
+			transform.localScale = new Vector3(transform.localScale.x * -1f, transform.localScale.y, transform.localScale.z);
 			m_flyingRight = true;
 		}
 		vector = -FindShot(position - m_slingshotRestPosition, velocity, 0.5f * m_targetAcceleration);
@@ -434,35 +434,35 @@ public class Bird : WPFMonoBehaviour
 		vector.Normalize();
 		Vector3 position2 = m_slingshotRestPosition - num * vector;
 		position2.z = -0.2f;
-		base.transform.position = position2;
+		transform.position = position2;
 		if (num >= 3.499f)
 		{
 			m_shootDirection = vector;
-			base.rigidbody.isKinematic = false;
+			rigidbody.isKinematic = false;
 			SetState(Bird.State.Shoot);
 			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.birdShot);
 		}
-		m_slingshot.SetDrawPosition(base.transform.position - m_slingshotRestPosition - 0.45f * vector);
+		m_slingshot.SetDrawPosition(transform.position - m_slingshotRestPosition - 0.45f * vector);
 	}
 
 	private void Shoot()
 	{
-		Vector3 b = new Vector3(base.transform.position.x, base.transform.position.y, 0f);
+		Vector3 b = new Vector3(transform.position.x, transform.position.y, 0f);
 		Vector3 a = m_slingshotRestPosition - b;
 		Vector3 normalized = a.normalized;
 		float num = Vector3.Dot(m_shootDirection, normalized);
-		base.rigidbody.AddForce(springConstant * a, ForceMode.Force);
+		rigidbody.AddForce(springConstant * a, ForceMode.Force);
 		if (num <= 0f)
 		{
 			SetState(Bird.State.Fly);
 			m_slingshot.EndShot();
 		}
-		m_slingshot.SetDrawPosition(base.transform.position - m_slingshotRestPosition - 0.45f * normalized);
+		m_slingshot.SetDrawPosition(transform.position - m_slingshotRestPosition - 0.45f * normalized);
 	}
 
 	private void Fly()
 	{
-		float magnitude = base.rigidbody.linearVelocity.magnitude;
+		float magnitude = rigidbody.linearVelocity.magnitude;
 		if (m_previousSpeed - magnitude > 5f)
 		{
 			m_animation.Play("Hit");
@@ -472,26 +472,26 @@ public class Bird : WPFMonoBehaviour
 		if (m_speedBoost > 0f && !m_boosted)
 		{
 			Vector3 position = m_target.transform.position;
-			if (Vector3.SqrMagnitude(base.transform.position - position) < 0.5f * Vector3.SqrMagnitude(m_slingshotRestPosition - position))
+			if (Vector3.SqrMagnitude(transform.position - position) < 0.5f * Vector3.SqrMagnitude(m_slingshotRestPosition - position))
 			{
 				m_boosted = true;
-				base.rigidbody.linearVelocity = m_speedBoost * base.rigidbody.linearVelocity;
+				rigidbody.linearVelocity = m_speedBoost * rigidbody.linearVelocity;
 			}
 		}
 		if (m_split > 0 && !m_splitDone)
 		{
 			Vector3 position2 = m_target.transform.position;
-			if (Vector3.SqrMagnitude(base.transform.position - position2) < 0.5f * Vector3.SqrMagnitude(m_slingshotRestPosition - position2))
+			if (Vector3.SqrMagnitude(transform.position - position2) < 0.5f * Vector3.SqrMagnitude(m_slingshotRestPosition - position2))
 			{
 				Split();
 			}
 		}
-		SphereCollider sphereCollider = base.collider as SphereCollider;
-		float num = 0.02f * base.rigidbody.linearVelocity.magnitude;
-		m_speed = 0.8f * m_speed + 0.2f * base.rigidbody.linearVelocity.magnitude;
+		SphereCollider sphereCollider = collider as SphereCollider;
+		float num = 0.02f * rigidbody.linearVelocity.magnitude;
+		m_speed = 0.8f * m_speed + 0.2f * rigidbody.linearVelocity.magnitude;
 		if (m_speed < 0.75f && !m_collisionsRemoved)
 		{
-			base.gameObject.layer = LayerMask.NameToLayer("Bird");
+			gameObject.layer = LayerMask.NameToLayer("Bird");
 			m_collisionsRemoved = true;
 			SetState(Bird.State.KnockedOut);
 			num = 0f;
@@ -514,8 +514,8 @@ public class Bird : WPFMonoBehaviour
 	private void Split()
 	{
 		m_splitDone = true;
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(base.gameObject);
-		Vector3 vector = base.rigidbody.linearVelocity;
+		GameObject gameObject = Instantiate<GameObject>(base.gameObject);
+		Vector3 vector = rigidbody.linearVelocity;
 		Quaternion rotation = Quaternion.AngleAxis(7.5f, Vector3.forward);
 		vector = rotation * vector;
 		gameObject.GetComponent<Rigidbody>().linearVelocity = vector;
@@ -523,8 +523,8 @@ public class Bird : WPFMonoBehaviour
 		gameObject.GetComponent<Bird>().StartAfterSplit(this);
 		gameObject.GetComponent<Bird>().SetAlarmOn(false);
 		WPFMonoBehaviour.levelManager.AddTemporaryDynamicObject(gameObject);
-		GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(base.gameObject);
-		vector = base.rigidbody.linearVelocity;
+		GameObject gameObject2 = Instantiate<GameObject>(base.gameObject);
+		vector = rigidbody.linearVelocity;
 		rotation = Quaternion.AngleAxis(-7.5f, Vector3.forward);
 		vector = rotation * vector;
 		gameObject2.GetComponent<Rigidbody>().linearVelocity = vector;

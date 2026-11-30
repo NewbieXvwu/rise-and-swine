@@ -39,7 +39,7 @@ public class Lantern : PointLight
 		}
 		if (lightCollider == null)
 		{
-			lightCollider = base.GetComponentInChildren<SphereCollider>();
+			lightCollider = GetComponentInChildren<SphereCollider>();
 		}
 	}
 

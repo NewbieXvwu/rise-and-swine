@@ -58,10 +58,10 @@ public class Glue : MonoBehaviour
 						GameObject gameObject = basePart.transform.GetChild(i).gameObject;
 						if (gameObject.name.StartsWith(WPFMonoBehaviour.gameData.m_glueSprite.name) || gameObject.name.StartsWith(WPFMonoBehaviour.gameData.m_alienGlueSprite.name))
 						{
-							UnityEngine.Object.DestroyImmediate(gameObject);
+							DestroyImmediate(gameObject);
 						}
 					}
-					UnityEngine.Object.DestroyImmediate(component);
+					DestroyImmediate(component);
 				}
 			}
 		}
@@ -89,7 +89,7 @@ public class Glue : MonoBehaviour
 		GameObject gameObject = (type != Glue.Type.Alien ? WPFMonoBehaviour.gameData.m_glueSprite : WPFMonoBehaviour.gameData.m_alienGlueSprite);
 		Vector3 localPosition = new Vector3(((dir != Glue.Direction.Left) ? ((dir != Glue.Direction.Right) ? 0f : 0.5f) : (-0.5f)), ((dir != Glue.Direction.Down) ? ((dir != Glue.Direction.Up) ? 0f : 0.5f) : (-0.5f)), -0.01f);
 		Quaternion localRotation = Quaternion.AngleAxis((dir != Glue.Direction.Up && dir != Glue.Direction.Down) ? 0f : 90f, Vector3.back);
-		Transform transform = UnityEngine.Object.Instantiate<GameObject>(gameObject).transform;
+		Transform transform = Instantiate<GameObject>(gameObject).transform;
 		transform.parent = glue.transform;
 		transform.localPosition = localPosition;
 		transform.localRotation = localRotation;
@@ -150,25 +150,25 @@ public class Glue : MonoBehaviour
 						case Glue.Direction.Left:
 							if (gameObject.transform.localPosition.x < 0f)
 							{
-								UnityEngine.Object.DestroyImmediate(gameObject);
+								DestroyImmediate(gameObject);
 							}
 							break;
 						case Glue.Direction.Right:
 							if (gameObject.transform.localPosition.x > 0f)
 							{
-								UnityEngine.Object.DestroyImmediate(gameObject);
+								DestroyImmediate(gameObject);
 							}
 							break;
 						case Glue.Direction.Up:
 							if (gameObject.transform.localPosition.y > 0f)
 							{
-								UnityEngine.Object.DestroyImmediate(gameObject);
+								DestroyImmediate(gameObject);
 							}
 							break;
 						case Glue.Direction.Down:
 							if (gameObject.transform.localPosition.y < 0f)
 							{
-								UnityEngine.Object.DestroyImmediate(gameObject);
+								DestroyImmediate(gameObject);
 							}
 							break;
 					}
