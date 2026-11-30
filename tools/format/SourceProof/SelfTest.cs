@@ -492,8 +492,9 @@ internal static class SelfTest
 		const string world = "using System.Collections; static class U { public static void Bump(ref int v) { v++; } public static void Use(int v) { } "
 			+ "public static void Use2(string a, string b) { } } struct S { public int V; public void Inc() { V++; } } "
 			+ "class SA { public static int F; static SA() { } } class SB { public static int G; static SB() { } } "
-			+ "class O { public int V; } class B { public int V; } ";
-		static string W(string body) => world + "class C : B { new int V; int[] arr; O o1, o2; object o; void M(int a) { " + body + " } }";
+			+ "class O { public int V; } class B { public int V; } struct N { public S In; } "
+			+ "class G<T> { public static int F; static G() { } } static class X { public static T Id<T>(T v) => v; public static bool Same(object a, object b) => a == b; } ";
+		static string W(string body) => world + "class C : B { new int V; int[] arr; O o1, o2; object o; float f1, f2; void M(int a) { " + body + " } }";
 		static string I(string body) => world + "class C { static int dt; static IEnumerator M() { " + body + " } }";
 		var cases = new (string Name, string Before, string After, string Method, bool Allowed)[]
 		{
@@ -524,16 +525,37 @@ internal static class SelfTest
 			("a loop, even an unchanged one", W("for (int i = 0; i < a; i++) U.Use(i);"), W("for (int i = 0; i < a; i++) U.Use(i);"), "C::M", false),
 			("a hidden base class field read instead of the derived one", W("U.Use(((B)this).V);"), W("U.Use(this.V);"), "C::M", false),
 			("string arguments split differently", W("U.Use2(\"a\\\", \\\"b\", \"c\");"), W("U.Use2(\"a\", \"b\\\", \\\"c\");"), "C::M", false),
+			// The second review round of #104: more pairs that behave
+			// differently and must not be the same paths.
+			("a different value in a struct field passed by ref", W("S s = default; s.V = 1; U.Bump(ref s.V);"), W("S s = default; s.V = 2; U.Bump(ref s.V);"), "C::M", false),
+			("a different value in a nested struct field passed by ref", W("S s = default; s.V = 1; N n = default; n.In = s; U.Bump(ref n.In.V);"), W("S s = default; s.V = 2; N n = default; n.In = s; U.Bump(ref n.In.V);"), "C::M", false),
+			("a generic method's float result compared ordered and unordered", W("if (X.Id(f1) > X.Id(f2)) U.Use(1);"), W("if (!(X.Id(f1) <= X.Id(f2))) U.Use(1);"), "C::M", false),
+			("two constructions of a generic type with a static constructor", W("int p = G<int>.F; int q = G<string>.F; U.Use(p);"), W("int p = G<int>.F; int q = G<int>.F; U.Use(p);"), "C::M", false),
+			("one value boxed once and compared with itself, or boxed twice", W("object b = a; U.Use(X.Same(b, b) ? 1 : 0);"), W("U.Use(X.Same(a, a) ? 1 : 0);"), "C::M", false),
+			("an array element addressed with and without readonly.", "class C { static void M<T>(T[] arr) { arr[0].ToString(); } }", "class C { static void M<T>(T[] arr) { ref T r = ref arr[0]; r.ToString(); } }", "C::M", false),
+			("a signed and an unsigned byte loaded through a reference", "class C { static int M(ref sbyte v) => v; }", "class C { static int M(ref byte v) => v; }", "C::M", false),
+			("two different lone surrogates", W("U.Use2(\"\\uD800\", \"\");"), W("U.Use2(\"\\uD801\", \"\");"), "C::M", false),
 		};
 		var failures = 0;
 		var index = 0;
-		foreach (var (name, before, after, method, allowed) in cases)
+		// Two assemblies that both declare N.T, for a type operand that moves
+		// between them.
+		var library = "namespace N { public class T { } }";
+		var aliased = new[]
+		{
+			Compile(directory, "PathsA", library, runtime).WithAliases(new[] { "LA" }),
+			Compile(directory, "PathsB", library, runtime).WithAliases(new[] { "LB" }),
+		};
+		const string typeTest = "extern alias LA; extern alias LB; class C { static bool M(object o) { return o is {0}::N.T; } }";
+		var all = cases.Select(c => (c.Name, c.Before, c.After, c.Method, c.Allowed, References: Array.Empty<MetadataReference>()))
+			.Append(("a type operand from another assembly with the same name", typeTest.Replace("{0}", "LA"), typeTest.Replace("{0}", "LB"), "C::M", false, aliased));
+		foreach (var (name, before, after, method, allowed, references) in all)
 		{
 			var folder = Path.Combine(directory, "paths" + index++);
 			Directory.CreateDirectory(Path.Combine(folder, "base"));
 			Directory.CreateDirectory(Path.Combine(folder, "head"));
-			Compile(Path.Combine(folder, "base"), "Client", before, runtime);
-			Compile(Path.Combine(folder, "head"), "Client", after, runtime);
+			Compile(Path.Combine(folder, "base"), "Client", before, runtime.Concat(references).ToList());
+			Compile(Path.Combine(folder, "head"), "Client", after, runtime.Concat(references).ToList());
 			string verdict;
 			bool ok;
 			try

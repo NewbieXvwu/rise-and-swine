@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 
@@ -123,7 +122,9 @@ internal static class PathProof
 	private abstract record Location;
 	private sealed record LocalLocation(int Index) : Location;
 	private sealed record ArgumentLocation(int Index) : Location;
-	private sealed record FieldLocation(string Object, string Field, bool Tracked) : Location;
+	// A field of an object (Parent null; Object is the object's value) or of
+	// a struct at another location (Parent).
+	private sealed record FieldLocation(Location? Parent, string Object, string Field, bool Tracked) : Location;
 	private sealed record StaticLocation(string Field) : Location;
 	private sealed record ElementLocation(string Array, string Index) : Location;
 
@@ -145,9 +146,14 @@ internal static class PathProof
 		public HashSet<int> Visited = new();
 		public Dictionary<string, Value> MachineFields = new(StringComparer.Ordinal);
 		public HashSet<string> StaticTypes = new(StringComparer.Ordinal);
+		public int Boxes;
+		// A prefix (`readonly.`, `constrained.`) for the next instruction.
+		public string? Prefix;
 
 		public State Clone() => new()
 		{
+			Boxes = Boxes,
+			Prefix = Prefix,
 			Index = Index,
 			Stack = new List<Value>(Stack),
 			Locals = (Value[])Locals.Clone(),
@@ -173,7 +179,7 @@ internal static class PathProof
 		arguments.AddRange(method.Parameters.Select(p => new Value("arg:" + p.Name, IsFloat(p.ParameterType))));
 		var start = new State
 		{
-			Locals = body.Variables.Select(v => new Value($"default({v.VariableType.FullName})", IsFloat(v.VariableType))).ToArray(),
+			Locals = body.Variables.Select(v => new Value($"default({IlProof.Name(v.VariableType)})", IsFloat(v.VariableType))).ToArray(),
 			Arguments = arguments.ToArray(),
 		};
 		var results = new List<PathTrace>();
@@ -216,16 +222,26 @@ internal static class PathProof
 	{
 		LocalLocation l => $"loc{l.Index}",
 		ArgumentLocation a => $"arg{a.Index}",
-		FieldLocation f => $"({f.Object}).{f.Field}",
+		FieldLocation f => $"({(f.Parent == null ? f.Object : Describe(f.Parent))}).{f.Field}",
 		StaticLocation s => s.Field,
 		ElementLocation e => $"{e.Array}[{e.Index}]",
 		_ => location.ToString(),
 	};
 
+	// Whether the location holds a value the path tracks (a local, an
+	// argument, a tracked state machine field, or a field of a struct held in
+	// one), rather than heap memory read with the event count.
+	private static bool Tracked(Location location) => location switch
+	{
+		LocalLocation or ArgumentLocation => true,
+		FieldLocation { Tracked: true } => true,
+		FieldLocation { Parent: { } parent } => Tracked(parent),
+		_ => false,
+	};
+
 	// The value at a location now.
 	private static Value Read(State state, Location location, bool isFloat)
 	{
-		var epoch = "@" + state.Events.Count.ToString(CultureInfo.InvariantCulture);
 		switch (location)
 		{
 			case LocalLocation l:
@@ -236,12 +252,28 @@ internal static class PathProof
 				if (!state.MachineFields.TryGetValue(f.Field, out var tracked))
 					state.MachineFields[f.Field] = tracked = new Value($"(this).{f.Field}", isFloat);
 				return tracked;
+			case FieldLocation { Parent: { } parent } f when Tracked(parent):
+				return new Value($"({Read(state, parent, false).Text}).{f.Field}", isFloat);
 			default:
-				return new Value(Describe(location) + epoch, isFloat);
+				return new Value(Describe(location) + "@" + state.Events.Count.ToString(CultureInfo.InvariantCulture), isFloat);
 		}
 	}
 
+	// Stores a value. Heap memory is an event; a tracked location changes
+	// silently (a field of a tracked struct replaces the struct's value).
 	private static void Write(State state, Location location, Value value)
+	{
+		if (Tracked(location) && location is not FieldLocation { Tracked: true })
+		{
+			Set(state, location, value);
+			return;
+		}
+		state.Events.Add($"store {Describe(location)} = {value.Text}");
+		if (location is FieldLocation { Tracked: true } f)
+			state.MachineFields[f.Field] = value;
+	}
+
+	private static void Set(State state, Location location, Value value)
 	{
 		switch (location)
 		{
@@ -251,32 +283,20 @@ internal static class PathProof
 			case ArgumentLocation a:
 				state.Arguments[a.Index] = value;
 				break;
-			default:
-				state.Events.Add($"store {Describe(location)} = {value.Text}");
-				if (location is FieldLocation { Tracked: true } f)
-					state.MachineFields[f.Field] = value;
+			case FieldLocation { Tracked: true } f:
+				state.MachineFields[f.Field] = value;
+				break;
+			case FieldLocation { Parent: { } parent } f when Tracked(parent):
+				var old = Read(state, parent, false);
+				Set(state, parent, new Value($"({old.Text} with {f.Field} = {value.Text})", old.Float));
 				break;
 		}
 	}
 
 	// After a call that got the location's address: whatever it holds now is
-	// unknown. Untracked fields, statics and elements are read with the event
-	// count anyway, so they need nothing.
-	private static void Havoc(State state, Location location, string name)
-	{
-		switch (location)
-		{
-			case LocalLocation l:
-				state.Locals[l.Index] = new Value(name, state.Locals[l.Index].Float);
-				break;
-			case ArgumentLocation a:
-				state.Arguments[a.Index] = new Value(name, state.Arguments[a.Index].Float);
-				break;
-			case FieldLocation { Tracked: true } f:
-				state.MachineFields[f.Field] = new Value(name, state.MachineFields.TryGetValue(f.Field, out var old) && old.Float);
-				break;
-		}
-	}
+	// unknown. Heap memory is read with the event count anyway.
+	private static void Havoc(State state, Location location, string name) =>
+		Set(state, location, new Value(name, false));
 
 	// Executes one instruction. Returns the next instruction's index, or null
 	// when the path ends; a conditional branch returns the states to continue
@@ -301,22 +321,35 @@ internal static class PathProof
 			state.Events.Add(text);
 			return name;
 		}
+		// Each constructed type (G<int> and G<string> apart) is initialized once.
 		void Static(TypeReference type)
 		{
-			var name = type.GetElementType().FullName;
+			var name = IlProof.Name(type);
 			if (HasStaticConstructor(type) && state.StaticTypes.Add(name))
-				Event($"static init {IlProof.Name(type)}");
+				Event($"static init {name}");
 		}
-		// A field of `this` in a compiler-generated state machine is tracked.
-		FieldLocation FieldOf(Value target, FieldReference field) => new(
-			target.Text, IlProof.Name(field), target.Text == "this" && target.Address == null && IsStateMachine(method.DeclaringType));
+		// A field of an object, or of a struct behind an address. A field of
+		// `this` in a compiler-generated state machine is tracked.
+		FieldLocation FieldOf(Value target, FieldReference field) => target.Address != null
+			? new FieldLocation(target.Address, "", IlProof.Name(field), false)
+			: new FieldLocation(null, target.Text, IlProof.Name(field), target.Text == "this" && IsStateMachine(method.DeclaringType));
 
 		var code = instruction.OpCode.Code;
+		// A prefix applies to the next instruction only, and only to one that
+		// takes it.
+		var prefix = state.Prefix;
+		state.Prefix = null;
+		if (prefix != null && !(prefix.StartsWith("readonly", StringComparison.Ordinal) ? code == Code.Ldelema : code == Code.Callvirt))
+			throw new NotSupportedException($"{method.FullName}: {prefix} before {instruction} is not supported");
 		switch (code)
 		{
 			case Code.Nop:
-			case Code.Constrained:
+				return Next();
 			case Code.Readonly:
+				state.Prefix = "readonly.";
+				return Next();
+			case Code.Constrained:
+				state.Prefix = $"constrained.({IlProof.Name((TypeReference)instruction.Operand)})";
 				return Next();
 			case Code.Ldarg_0: case Code.Ldarg_1: case Code.Ldarg_2: case Code.Ldarg_3: case Code.Ldarg_S: case Code.Ldarg:
 				Push(state.Arguments[ArgumentIndex(method, instruction)]);
@@ -359,11 +392,16 @@ internal static class PathProof
 				Push(new Value("d" + BitConverter.DoubleToInt64Bits((double)instruction.Operand).ToString("x16"), true));
 				return Next();
 			case Code.Ldstr:
-				// JSON quoting, so no string can look like two arguments.
-				Push(new Value(JsonSerializer.Serialize((string)instruction.Operand), false));
+				Push(new Value(Quote((string)instruction.Operand), false));
 				return Next();
 			case Code.Ldtoken:
-				Push(new Value($"token({instruction.Operand})", false));
+				Push(new Value("token(" + instruction.Operand switch
+				{
+					TypeReference type => IlProof.Name(type),
+					MethodReference reference => IlProof.Name(reference),
+					FieldReference field => IlProof.Name(field),
+					_ => throw new NotSupportedException($"{method.FullName}: {instruction} is not supported"),
+				} + ")", false));
 				return Next();
 			case Code.Ldftn:
 				Push(new Value($"ldftn({IlProof.Name((MethodReference)instruction.Operand)})", false));
@@ -385,18 +423,9 @@ internal static class PathProof
 			{
 				var field = (FieldReference)instruction.Operand;
 				var target = Pop();
-				if (target.Address is LocalLocation or ArgumentLocation)
-				{
-					// A field of a struct held in a local or argument.
-					Push(new Value($"({Read(state, target.Address, false).Text}).{IlProof.Name(field)}", IsFloat(field.FieldType)));
-					return Next();
-				}
-				var location = target.Address is FieldLocation or StaticLocation or ElementLocation
-					? new FieldLocation(Describe(target.Address), IlProof.Name(field), false)
-					: FieldOf(target, field);
 				if (target.Text != "this" && target.Address == null)
 					Event($"deref {target.Text} for {IlProof.Name(field)}");
-				Push(Read(state, location, IsFloat(field.FieldType)));
+				Push(Read(state, FieldOf(target, field), IsFloat(Substitute(field.FieldType, field.DeclaringType, null))));
 				return Next();
 			}
 			case Code.Ldflda:
@@ -405,9 +434,7 @@ internal static class PathProof
 				var target = Pop();
 				if (target.Text != "this" && target.Address == null)
 					Event($"deref {target.Text} for {IlProof.Name(field)}");
-				var location = target.Address != null
-					? new FieldLocation(Describe(target.Address), IlProof.Name(field), false)
-					: FieldOf(target, field);
+				var location = FieldOf(target, field);
 				Push(new Value("&" + Describe(location), false, Address: location));
 				return Next();
 			}
@@ -416,22 +443,16 @@ internal static class PathProof
 				var field = (FieldReference)instruction.Operand;
 				var value = Pop();
 				var target = Pop();
-				if (target.Address is LocalLocation or ArgumentLocation)
-				{
-					var old = Read(state, target.Address, false);
-					Write(state, target.Address, new Value($"({old.Text} with {IlProof.Name(field)} = {value.Text})", old.Float));
-					return Next();
-				}
 				if (target.Text != "this" && target.Address == null)
 					Event($"deref {target.Text} for {IlProof.Name(field)}");
-				Write(state, target.Address != null ? new FieldLocation(Describe(target.Address), IlProof.Name(field), false) : FieldOf(target, field), value);
+				Write(state, FieldOf(target, field), value);
 				return Next();
 			}
 			case Code.Ldsfld:
 			{
 				var field = (FieldReference)instruction.Operand;
 				Static(field.DeclaringType);
-				Push(Read(state, new StaticLocation(IlProof.Name(field)), IsFloat(field.FieldType)));
+				Push(Read(state, new StaticLocation(IlProof.Name(field)), IsFloat(Substitute(field.FieldType, field.DeclaringType, null))));
 				return Next();
 			}
 			case Code.Ldsflda:
@@ -452,25 +473,30 @@ internal static class PathProof
 			case Code.Ldobj: case Code.Ldind_I1: case Code.Ldind_U1: case Code.Ldind_I2: case Code.Ldind_U2: case Code.Ldind_I4: case Code.Ldind_U4:
 			case Code.Ldind_I8: case Code.Ldind_I: case Code.Ldind_R4: case Code.Ldind_R8: case Code.Ldind_Ref:
 			{
+				// The opcode decides how the bytes are read (ldind.i1 sign
+				// extends, ldind.u1 does not), so it is part of the value.
+				var load = code == Code.Ldobj ? $"ldobj<{IlProof.Name((TypeReference)instruction.Operand)}>" : instruction.OpCode.Name;
+				var isFloat = code is Code.Ldind_R4 or Code.Ldind_R8 || (code == Code.Ldobj && IsFloat((TypeReference)instruction.Operand));
 				var address = Pop();
 				if (address.Address == null)
 				{
-					Push(new Value($"r{state.Events.Count}", code is Code.Ldind_R4 or Code.Ldind_R8));
-					Event($"load *{address.Text}");
+					Push(new Value(Event($"{load} *{address.Text}"), isFloat));
 					return Next();
 				}
-				Push(Read(state, address.Address, code is Code.Ldind_R4 or Code.Ldind_R8));
+				Push(new Value($"{load}({Read(state, address.Address, isFloat).Text})", isFloat));
 				return Next();
 			}
 			case Code.Stobj: case Code.Stind_I1: case Code.Stind_I2: case Code.Stind_I4: case Code.Stind_I8: case Code.Stind_I:
 			case Code.Stind_R4: case Code.Stind_R8: case Code.Stind_Ref:
 			{
+				var store = code == Code.Stobj ? $"stobj<{IlProof.Name((TypeReference)instruction.Operand)}>" : instruction.OpCode.Name;
 				var value = Pop();
 				var address = Pop();
+				var stored = new Value($"{store}({value.Text})", value.Float);
 				if (address.Address == null)
-					Event($"store *{address.Text} = {value.Text}");
+					Event($"store *{address.Text} = {stored.Text}");
 				else
-					Write(state, address.Address, value);
+					Write(state, address.Address, stored);
 				return Next();
 			}
 			case Code.Ldlen:
@@ -479,16 +505,20 @@ internal static class PathProof
 			case Code.Ldelem_I1: case Code.Ldelem_U1: case Code.Ldelem_I2: case Code.Ldelem_U2: case Code.Ldelem_I4: case Code.Ldelem_U4:
 			case Code.Ldelem_I8: case Code.Ldelem_I: case Code.Ldelem_R4: case Code.Ldelem_R8: case Code.Ldelem_Ref: case Code.Ldelem_Any:
 			{
+				var load = code == Code.Ldelem_Any ? $"ldelem<{IlProof.Name((TypeReference)instruction.Operand)}>" : instruction.OpCode.Name;
+				var isFloat = code is Code.Ldelem_R4 or Code.Ldelem_R8 || (code == Code.Ldelem_Any && IsFloat((TypeReference)instruction.Operand));
 				var position = Pop();
 				var array = Pop();
-				Push(new Value(Event($"load {array.Text}[{position.Text}]"), code is Code.Ldelem_R4 or Code.Ldelem_R8));
+				Push(new Value(Event($"{load} {array.Text}[{position.Text}]"), isFloat));
 				return Next();
 			}
 			case Code.Ldelema:
 			{
+				// `readonly.` skips the array covariance check, so it is part
+				// of the event.
 				var position = Pop();
 				var array = Pop();
-				Event($"address {array.Text}[{position.Text}]");
+				Event($"{prefix}ldelema<{IlProof.Name((TypeReference)instruction.Operand)}> {array.Text}[{position.Text}]");
 				var location = new ElementLocation(array.Text, position.Text);
 				Push(new Value("&" + Describe(location), false, Address: location));
 				return Next();
@@ -496,19 +526,20 @@ internal static class PathProof
 			case Code.Stelem_I1: case Code.Stelem_I2: case Code.Stelem_I4: case Code.Stelem_I8: case Code.Stelem_I:
 			case Code.Stelem_R4: case Code.Stelem_R8: case Code.Stelem_Ref: case Code.Stelem_Any:
 			{
+				var store = code == Code.Stelem_Any ? $"stelem<{IlProof.Name((TypeReference)instruction.Operand)}>" : instruction.OpCode.Name;
 				var value = Pop();
 				var position = Pop();
 				var array = Pop();
-				Write(state, new ElementLocation(array.Text, position.Text), value);
+				Write(state, new ElementLocation(array.Text, position.Text), new Value($"{store}({value.Text})", value.Float));
 				return Next();
 			}
 			case Code.Newarr:
-				Push(new Value(Event($"new {((TypeReference)instruction.Operand).FullName}[{Pop().Text}]"), false));
+				Push(new Value(Event($"new {IlProof.Name((TypeReference)instruction.Operand)}[{Pop().Text}]"), false));
 				return Next();
 			case Code.Initobj:
 			{
 				var target = Pop();
-				var empty = new Value($"default({((TypeReference)instruction.Operand).FullName})", false);
+				var empty = new Value($"default({IlProof.Name((TypeReference)instruction.Operand)})", false);
 				if (target.Address != null)
 					Write(state, target.Address, empty);
 				else
@@ -561,10 +592,18 @@ internal static class PathProof
 				Push(new Value(Event($"{code}({value.Text})"), code == Code.Ckfinite));
 				return Next();
 			}
-			case Code.Box: case Code.Isinst:
+			case Code.Box:
+			{
+				// Every box makes a new object, so two boxes of one value are
+				// two objects.
+				var value = Pop();
+				Push(new Value($"box#{state.Boxes++}<{IlProof.Name((TypeReference)instruction.Operand)}>({value.Text})", false));
+				return Next();
+			}
+			case Code.Isinst:
 			{
 				var value = Pop();
-				Push(new Value($"{code}<{((TypeReference)instruction.Operand).FullName}>({value.Text})", false));
+				Push(new Value($"isinst<{IlProof.Name((TypeReference)instruction.Operand)}>({value.Text})", false));
 				return Next();
 			}
 			case Code.Castclass: case Code.Unbox: case Code.Unbox_Any:
@@ -600,14 +639,14 @@ internal static class PathProof
 				// An argument passed by address shows the value it points to;
 				// the callee may change it.
 				var written = arguments.Select(x => x.Address == null ? x.Text : $"&{Describe(x.Address)}={Read(state, x.Address, false).Text}").ToList();
-				var result = Event($"{code.ToString().ToLowerInvariant()} {IlProof.Name(callee)}({string.Join(", ", written)})");
+				var result = Event($"{prefix}{code.ToString().ToLowerInvariant()} {IlProof.Name(callee)}({string.Join(", ", written)})");
 				for (var i = 0; i < arguments.Length; i++)
 				{
 					if (arguments[i].Address != null)
 						Havoc(state, arguments[i].Address!, $"{result}.{i}");
 				}
 				if (code == Code.Newobj || callee.ReturnType.MetadataType != MetadataType.Void)
-					Push(new Value(result, code != Code.Newobj && IsFloat(callee.ReturnType)));
+					Push(new Value(result, code != Code.Newobj && IsFloat(Substitute(callee.ReturnType, callee.DeclaringType, callee))));
 				return Next();
 			}
 			case Code.Ret:
@@ -715,6 +754,35 @@ internal static class PathProof
 		type.Name.StartsWith('<') && type.CustomAttributes.Any(a => a.AttributeType.FullName == "System.Runtime.CompilerServices.CompilerGeneratedAttribute");
 
 	private static bool IsFloat(TypeReference type) => type.MetadataType is MetadataType.Single or MetadataType.Double;
+
+	// A generic parameter replaced by the argument of the constructed method
+	// or type that uses it (`T Id<T>(T)` called as `Id<float>` returns float).
+	private static TypeReference Substitute(TypeReference type, TypeReference declaringType, MethodReference? method)
+	{
+		if (type is not GenericParameter parameter)
+			return type;
+		if (parameter.Type == GenericParameterType.Method && method is GenericInstanceMethod instance && parameter.Position < instance.GenericArguments.Count)
+			return instance.GenericArguments[parameter.Position];
+		if (parameter.Type == GenericParameterType.Type && declaringType is GenericInstanceType generic && parameter.Position < generic.GenericArguments.Count)
+			return generic.GenericArguments[parameter.Position];
+		return type;
+	}
+
+	// A string with every character outside printable ASCII, and the quote
+	// and backslash, written as a UTF-16 code unit, so lone surrogates and
+	// strings that look like two arguments stay apart.
+	private static string Quote(string text)
+	{
+		var builder = new System.Text.StringBuilder("\"");
+		foreach (var c in text)
+		{
+			if (c < 0x20 || c > 0x7e || c == '"' || c == '\\')
+				builder.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+			else
+				builder.Append(c);
+		}
+		return builder.Append('"').ToString();
+	}
 
 	// Comparisons in canonical form. Integers: `a < b` (signed, or unsigned
 	// with `u`) and `a == b`; `a <= b` is `!(b < a)`. Floating point: ordered
