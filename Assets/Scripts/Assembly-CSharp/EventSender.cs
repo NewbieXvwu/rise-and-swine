@@ -1,167 +1,65 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Reflection;
 using UnityEngine;
 
 [Serializable]
 public class EventSender
 {
-	public bool HasEvent()
-	{
-		return this.m_event.EventType != null;
-	}
-
-	public string EventName
+	public EventProperty.EventType EventType
 	{
 		get
 		{
-			return this.m_event.m_eventTypeName;
+			return this.m_event.m_eventType;
 		}
 	}
 
-	public void SetEvent(string eventName, List<Parameter> parameters)
+	// The value a UI event sends, from the first parameter. It is stored as the
+	// enum's number in a string ("8"), which Enum.Parse reads as before.
+	public UIEvent.Type UIEventType
 	{
-		this.m_event.m_eventTypeName = eventName;
-		this.m_parameters = parameters;
+		get
+		{
+			return (UIEvent.Type)Enum.Parse(typeof(UIEvent.Type), this.m_parameters[0].stringValue);
+		}
 	}
 
-	public List<Parameter> GetParameters()
+	public bool HasEvent()
 	{
-		List<Parameter> list = new List<Parameter>();
-		Type eventType = this.m_event.EventType;
-		if (eventType != null)
-		{
-			ConstructorInfo[] constructors = eventType.GetConstructors();
-			ConstructorInfo[] array = constructors;
-			int num = 0;
-			if (num < array.Length)
-			{
-				ConstructorInfo constructorInfo = array[num];
-				ParameterInfo[] parameters = constructorInfo.GetParameters();
-				foreach (ParameterInfo parameterInfo in parameters)
-				{
-					list.Add(new Parameter(parameterInfo.ParameterType, parameterInfo.ParameterType.FullName, parameterInfo.Name));
-				}
-			}
-			if (this.m_parameters == null)
-			{
-				this.m_parameters = list;
-			}
-			else
-			{
-				for (int j = 0; j < list.Count; j++)
-				{
-					if (j < this.m_parameters.Count)
-					{
-						this.m_parameters[j].typeName = list[j].typeName;
-						this.m_parameters[j].type = list[j].type;
-						this.m_parameters[j].name = list[j].name;
-					}
-					else
-					{
-						this.m_parameters.Add(list[j]);
-					}
-				}
-				for (int k = list.Count; k < this.m_parameters.Count; k++)
-				{
-					this.m_parameters[k].type = null;
-				}
-			}
-			return this.m_parameters;
-		}
-		return new List<Parameter>();
-	}
-
-	public object[] CreateParameterObjects()
-	{
-		List<Parameter> parameters = this.GetParameters();
-		int num = 0;
-		for (int i = 0; i < parameters.Count; i++)
-		{
-			if (parameters[i].type != null)
-			{
-				num++;
-			}
-		}
-		object[] array = new object[num];
-		for (int j = 0; j < num; j++)
-		{
-            Parameter parameter = parameters[j];
-			if (parameter.type.IsSubclassOf(typeof(Enum)))
-			{
-				array[j] = Enum.Parse(parameter.type, parameter.stringValue);
-			}
-			else if (parameter.type == typeof(int))
-			{
-				array[j] = parameter.intValue;
-			}
-			else if (parameter.type == typeof(bool))
-			{
-				array[j] = parameter.boolValue;
-			}
-			else if (parameter.type == typeof(string))
-			{
-				array[j] = parameter.stringValue;
-			}
-		}
-		return array;
-	}
-
-	public void PrepareSend()
-	{
-		Type eventType = this.m_event.EventType;
-		if (eventType != null)
-		{
-			MethodInfo method = typeof(EventManager).GetMethod("Send");
-			this.m_genericSendMethod = method.MakeGenericMethod(new Type[]
-			{
-				eventType
-			});
-			EventManager.Event @event = (EventManager.Event)Activator.CreateInstance(eventType, this.CreateParameterObjects());
-			this.m_sendParameters = new object[]
-			{
-				@event
-			};
-		}
+		return this.m_event.m_eventType != EventProperty.EventType.None;
 	}
 
 	public void Send()
 	{
-		if (this.m_genericSendMethod == null)
+		switch (this.m_event.m_eventType)
 		{
-			if (this.m_event.EventType == null)
-			{
-				return;
-			}
-			this.PrepareSend();
+		case EventProperty.EventType.None:
+			break;
+		case EventProperty.EventType.UI:
+			EventManager.Send(new UIEvent(this.UIEventType));
+			break;
+		case EventProperty.EventType.TimeBombExplode:
+			// The stored parameters (two GameStates) are stale: the event has no
+			// constructor parameters, so they were never passed.
+			EventManager.Send(new TimeBombExplodeEvent());
+			break;
+		default:
+			Debug.LogError($"EventSender: unknown event type {(int)this.m_event.m_eventType}");
+			break;
 		}
-		this.PrepareSend();
-		this.m_genericSendMethod.Invoke(null, this.m_sendParameters);
 	}
 
 	[SerializeField]
 	private EventProperty m_event = new EventProperty();
 
+	// The event's constructor arguments in order. typeName and name describe the
+	// parameter; the value is in the field that matches its type (an enum is
+	// stored in stringValue). Events with no parameters ignore the list.
 	[SerializeField]
 	private List<Parameter> m_parameters;
-
-	private MethodInfo m_genericSendMethod;
-
-	private object[] m_sendParameters;
 
 	[Serializable]
 	public class Parameter
 	{
-		public Parameter(Type type, string typeName, string name)
-		{
-			this.type = type;
-			this.typeName = typeName;
-			this.name = name;
-			this.stringValue = string.Empty;
-		}
-
-		public Type type;
-
 		public string typeName;
 
 		public string name;

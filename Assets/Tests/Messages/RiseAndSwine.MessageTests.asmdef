@@ -1,0 +1,5 @@
+{
+  "name": "RiseAndSwine.MessageTests",
+  "references": ["RiseAndSwine.Messages"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

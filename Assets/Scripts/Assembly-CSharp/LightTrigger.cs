@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-public class LightTrigger : MonoBehaviour
+public class LightTrigger : MonoBehaviour, ILightReceiver
 {
 	public PointLightSource LightSource
 	{
@@ -33,7 +33,7 @@ public class LightTrigger : MonoBehaviour
 		}
 		if (this.pls.lightType == PointLightMask.LightType.PointLight && this.pls.canLitObjects && this.pls.isEnabled)
 		{
-			c.SendMessageUpwards("Lit", SendMessageOptions.DontRequireReceiver);
+			MessageDispatch.SendUpwards<ILightReceiver>(c, r => r.Lit());
 		}
 	}
 
@@ -45,7 +45,7 @@ public class LightTrigger : MonoBehaviour
 		}
 		if (this.pls.lightType == PointLightMask.LightType.PointLight && this.pls.canLitObjects && this.pls.isEnabled)
 		{
-			c.SendMessage("Lit", SendMessageOptions.DontRequireReceiver);
+			MessageDispatch.Send<ILightReceiver>(c, r => r.Lit());
 		}
 		else if (this.pls.lightType == PointLightMask.LightType.BeamLight && this.pls.canLitObjects && this.pls.isEnabled)
 		{
@@ -57,7 +57,7 @@ public class LightTrigger : MonoBehaviour
 			float num2 = Vector3.Distance(a, b);
 			if (num2 <= this.pls.baseLightSize + this.pls.borderWidth || num < beamAngle * 0.5f)
 			{
-				c.SendMessageUpwards("Lit", SendMessageOptions.DontRequireReceiver);
+				MessageDispatch.SendUpwards<ILightReceiver>(c, r => r.Lit());
 			}
 		}
 	}

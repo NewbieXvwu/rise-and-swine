@@ -51,19 +51,19 @@ public class ResourceBarItem : WPFMonoBehaviour
 		}
 		if (show)
 		{
-			base.SendMessage("OnShowButton", base.gameObject, SendMessageOptions.DontRequireReceiver);
+			MessageDispatch.Send<IShowButtonReceiver>(base.gameObject, r => r.OnShowButton(gameObject));
 		}
 		else
 		{
-			base.SendMessage("OnHideButton", base.gameObject, SendMessageOptions.DontRequireReceiver);
+			MessageDispatch.Send<IHideButtonReceiver>(base.gameObject, r => r.OnHideButton(gameObject));
 		}
 		if (enable)
 		{
-			base.SendMessage("OnEnableButton", base.gameObject, SendMessageOptions.DontRequireReceiver);
+			MessageDispatch.Send<IEnableButtonReceiver>(base.gameObject, r => r.OnEnableButton(gameObject));
 		}
 		else
 		{
-			base.SendMessage("OnDisableButton", base.gameObject, SendMessageOptions.DontRequireReceiver);
+			MessageDispatch.Send<IDisableButtonReceiver>(base.gameObject, r => r.OnDisableButton(gameObject));
 		}
 		this.isInit = true;
 	}

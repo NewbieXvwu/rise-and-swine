@@ -1,8 +1,8 @@
 ﻿using UnityEngine;
 
-public class StarCountInfo : MonoBehaviour
+public class StarCountInfo : MonoBehaviour, IShowButtonReceiver
 {
-	private void OnShowButton()
+	public void OnShowButton(GameObject sender)
 	{
 		if (this.label == null)
 		{

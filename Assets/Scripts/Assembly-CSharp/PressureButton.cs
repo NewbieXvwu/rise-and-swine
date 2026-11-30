@@ -1,9 +1,9 @@
 ﻿using System.Collections;
 using UnityEngine;
 
-public class PressureButton : WPFMonoBehaviour
+public class PressureButton : WPFMonoBehaviour, IDataLoadedReceiver
 {
-	private void OnDataLoaded()
+	public void OnDataLoaded()
 	{
 		if (!this.m_button)
 		{

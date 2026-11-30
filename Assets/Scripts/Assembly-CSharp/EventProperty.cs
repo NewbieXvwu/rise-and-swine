@@ -1,21 +1,22 @@
 ﻿using System;
 
+// The event a Button or AnimatedButton sends (see EventSender).
+//
+// It used to store the event's class name and find it with Type.GetType, so a
+// rename or a namespace silently broke every button. The value is now an enum,
+// stored as its integer in prefabs and scenes: never renumber a value
+// (tools/namecheck/expected/event-enums.txt). To add an event, add a value here
+// and a case in EventSender.Send. The commit "Migrate EventProperty data to the
+// event type enum" describes how the old names were converted.
 [Serializable]
 public class EventProperty
 {
-	public Type EventType
+	public enum EventType
 	{
-		get
-		{
-			if (this.m_eventTypeName != "None")
-			{
-				return Type.GetType(this.m_eventTypeName);
-			}
-			return null;
-		}
+		None = 0,
+		UI = 1,
+		TimeBombExplode = 2
 	}
 
-	public const string None = "None";
-
-	public string m_eventTypeName = "None";
+	public EventType m_eventType;
 }

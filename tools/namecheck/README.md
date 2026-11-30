@@ -68,11 +68,26 @@ For each `PullButton`, `callObject` is resolved in the same YAML file, and at
 least one script on that object must have a method with the `methodToCall` name
 that `SendMessage` could call (including private methods).
 
-### 4. `EventProperty.m_eventTypeName`
+### 4. `EventSender` events
 
-`Type.GetType(name)` must find a top-level type with exactly that full name in
-`Assembly-CSharp`. Today the values are `None`, `UIEvent` and
-`TimeBombExplodeEvent`; adding a namespace to any of them breaks the lookup.
+Buttons store the event they send as `EventProperty.m_eventType`, the integer
+value of the `EventProperty.EventType` enum (`None = 0`, `UI = 1`,
+`TimeBombExplode = 2`). Every stored value must be a value of the enum. A `UI`
+event sends `UIEvent.Type` parsed from the first parameter's `stringValue`
+(`Enum.Parse`, so a number or a name), which must be a defined value.
+
+Because the numbers are data, the name/number pairs of both enums are
+snapshotted in `expected/event-enums.txt` (see below), so reordering,
+inserting or renumbering a member fails until the snapshot is updated
+deliberately. Values are evaluated like the compiler does (implicit values
+count up from the previous one) in the enum's underlying type; an initializer
+that is not a number, or a value out of range, is reported.
+
+Both enums are found from the declared types of `EventSender`'s members
+(`m_event.m_eventType` and `UIEventType`), resolved through the file's
+`using` directives, and the snapshot labels them by role (`event`,
+`ui-event`). Event classes are not looked up by name any more, so `UIEvent`
+and `TimeBombExplodeEvent` can be moved into a namespace or renamed.
 
 ### 5. String names and save keys
 
@@ -81,13 +96,14 @@ snapshot:
 
 | File | Collected names |
 |---|---|
-| `expected/send-messages.txt` | `SendMessage`, `SendMessageUpwards`, `BroadcastMessage` |
+| `expected/send-messages.txt` | `SendMessage`, `SendMessageUpwards`, `BroadcastMessage` (empty: the game sends typed messages with `MessageDispatch`; only `PullButton`'s data-driven name is left, see 3) |
 | `expected/invokes.txt` | `Invoke`, `CancelInvoke`, `StartCoroutine(string)` |
 | `expected/playerprefs.txt` | `PlayerPrefs` keys |
 | `expected/gameprogress.txt` | `GameProgress` get/set/has/delete keys |
 | `expected/usersettings.txt` | `UserSettings` (`Settings.xml`) keys |
 | `expected/xml-names.txt` | `Settings.xml` and `Achievements.xml` element/attribute names |
 | `expected/wpf-names.txt` | `WPFPrefs` path/format names and `XmlSerializer` names for contraptions and ghosts |
+| `expected/event-enums.txt` | `EventProperty.EventType` (`event`) and `UIEvent.Type` (`ui-event`) members as `Name = number`, because prefabs store the numbers (see 4) |
 
 Adding or removing a name changes the set and fails the check, so the snapshot
 diff is reviewed. Message and coroutine names must also have a method with that
@@ -138,18 +154,26 @@ are not modelled; recursion stops at them.
 dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --self-test
 ```
 
-It copies the game scripts, one level, `Shop.prefab`, `EpisodeSandboxLevels.prefab`
-and `Workshop.unity` to a temporary directory, asserts that the copy passes,
-then applies one deliberate breakage at a time and asserts the expected
-problem:
+It copies the game scripts, one level, `Shop.prefab`, `InGameFlightMenu.prefab`,
+`EpisodeSandboxLevels.prefab` and `Workshop.unity` to a temporary directory and
+asserts that the copy passes. It then checks that two harmless changes still
+pass: moving `UIEvent` into a namespace, and declaring a `ulong` enum with the
+high bit set. Then it applies one deliberate breakage at a time and asserts
+the expected problem:
 
 1. renames `LevelManager.m_constructionGridRows`, which a level uses;
 2. renames `Shop.ChangeShopPage`, which a `MethodCaller` uses;
-3. renames `UIEvent`, which `EventProperty` looks up;
-4. renames `Button.methodToCall`, a serialized field with no
+3. stores an undefined `UIEvent.Type` in a button's UI event;
+4. renumbers `EventProperty.EventType.UI`, which prefabs store as 1;
+5. swaps `UIEvent.Type.Play` and `Pause`, which keeps every stored number valid
+   but changes what it means;
+6. gives `EventProperty.EventType` a `byte` underlying type and a value of 300;
+7. gives it a `ulong` value with the high bit set, which must be evaluated
+   without overflowing;
+8. renames `Button.methodToCall`, a serialized field with no
    `[FormerlySerializedAs]`;
-5. renames `WorkshopMenu.ChainPulled`, a `PullButton` receiver;
-6. adds `SendMessage("X")`, which is not in the snapshot and has no receiver.
+9. renames `WorkshopMenu.ChainPulled`, a `PullButton` receiver;
+10. adds `SendMessage("X")`, which is not in the snapshot and has no receiver.
 
 CI runs it on every pull request.
 

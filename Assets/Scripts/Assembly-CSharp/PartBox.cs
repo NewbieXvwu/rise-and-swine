@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-public class PartBox : OneTimeCollectable
+public class PartBox : OneTimeCollectable, IDataLoadedReceiver
 {
 	public static event Collected onCollected;
 
@@ -14,7 +14,7 @@ public class PartBox : OneTimeCollectable
 		}
 	}
 
-	private void OnDataLoaded()
+	public void OnDataLoaded()
 	{
 		foreach (GameObject gameObject in WPFMonoBehaviour.gameData.m_parts)
 		{

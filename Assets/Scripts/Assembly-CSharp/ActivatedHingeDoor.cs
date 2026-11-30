@@ -1,8 +1,8 @@
 ﻿using UnityEngine;
 
-public class ActivatedHingeDoor : MonoBehaviour
+public class ActivatedHingeDoor : MonoBehaviour, IDataLoadedReceiver
 {
-	private void OnDataLoaded()
+	public void OnDataLoaded()
 	{
 		this.m_door = base.transform.Find("Door");
 		this.m_doorRigidbody = this.m_door.GetComponent<Rigidbody>();

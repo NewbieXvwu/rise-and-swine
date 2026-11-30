@@ -12106,7 +12106,7 @@ MonoBehaviour:
   messageParameter: Episode3_End
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.1
@@ -12439,7 +12439,7 @@ MonoBehaviour:
   messageParameter: Episode1_Start
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.2
@@ -13246,7 +13246,7 @@ MonoBehaviour:
   messageParameter: Episode3_Start
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.1
@@ -13729,7 +13729,7 @@ MonoBehaviour:
   messageParameter: Episode1_Start
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.2
@@ -13818,7 +13818,7 @@ MonoBehaviour:
   messageParameter: Episode3_Start
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.1
@@ -14524,7 +14524,7 @@ MonoBehaviour:
   messageParameter: Episode1_Start
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.2
@@ -14645,7 +14645,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.2
@@ -15545,7 +15545,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.2
@@ -15576,7 +15576,7 @@ MonoBehaviour:
   messageParameter: 
   eventToSend:
     m_event:
-      m_eventTypeName: None
+      m_eventType: 0
     m_parameters: []
   animate: 1
   mouseOverScale: 1.2

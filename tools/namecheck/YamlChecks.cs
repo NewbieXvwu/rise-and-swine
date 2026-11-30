@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Numerics;
+
 namespace NameCheck;
 
 internal static class YamlChecks
@@ -45,6 +48,7 @@ internal static class YamlChecks
 						p.EndsWith(".asset", StringComparison.OrdinalIgnoreCase))
 			.OrderBy(p => p, StringComparer.Ordinal);
 		var unknownScripts = new HashSet<string>(StringComparer.Ordinal);
+		var eventEnums = EventEnums.Find(model, problems);
 		foreach (var file in files)
 		{
 			List<YamlDocument> documents;
@@ -64,7 +68,7 @@ internal static class YamlChecks
 
 			var relative = CodeModel.Relative(root, file);
 			CheckSerializedFields(relative, documents, model, config, unknownScripts, problems);
-			CheckEventProperties(relative, documents, model, problems);
+			CheckEventProperties(relative, documents, eventEnums, problems);
 			CheckMethodCallers(relative, documents, model, config, problems);
 			CheckPullButtons(relative, documents, model, config, problems);
 		}
@@ -195,28 +199,48 @@ internal static class YamlChecks
 	private static void CheckEventProperties(
 		string relative,
 		List<YamlDocument> documents,
-		CodeModel model,
+		EventEnums? enums,
 		List<string> problems)
 	{
+		if (enums == null)
+		{
+			return;
+		}
 		foreach (var document in documents)
 		{
 			foreach (var node in document.Children.SelectMany(UnityYaml.Walk))
 			{
-				if (node.Key != "m_eventTypeName")
+				// An EventSender: m_event: { m_eventType: N } and m_parameters.
+				var valueNode = node.Child("m_event")?.Child("m_eventType");
+				if (valueNode == null)
 				{
 					continue;
 				}
-				var value = node.Value.Trim();
-				if (value.Length == 0 || value == "None")
+				var stored = valueNode.Value.Trim();
+				var member = BigInteger.TryParse(stored, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value)
+					? enums.EventValues.FirstOrDefault(m => m.Value == value).Member
+					: null;
+				if (member == null)
 				{
+					problems.Add($"{relative}: EventProperty.m_eventType {stored} is not a value of {enums.EventType.FullName} (line {valueNode.Line})");
 					continue;
 				}
-				// Type.GetType(name) finds a top-level type only when the name
-				// has no namespace and lives in the calling assembly.
-				var found = model.Types.Any(t => t.Outer == null && t.FullName == value);
-				if (!found)
+				if (member.Name != "UI")
 				{
-					problems.Add($"{relative}: EventProperty.m_eventTypeName \"{value}\" is not a top-level type (line {node.Line})");
+					// None and TimeBombExplode take no parameters; EventSender
+					// ignores whatever is stored.
+					continue;
+				}
+				// EventSender.UIEventType reads the first parameter with
+				// Enum.Parse, which accepts a number or a member name.
+				var parameter = node.Child("m_parameters")?.Items.FirstOrDefault();
+				var argument = parameter?.ChildValue("stringValue")?.Trim();
+				var valid = argument != null && (BigInteger.TryParse(argument, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)
+					? enums.UiValues.Any(m => m.Value == number)
+					: enums.UiValues.Any(m => m.Member.Name == argument));
+				if (!valid)
+				{
+					problems.Add($"{relative}: UI event sends \"{argument}\", which is not a {enums.UiType.FullName} value (line {valueNode.Line})");
 				}
 			}
 		}

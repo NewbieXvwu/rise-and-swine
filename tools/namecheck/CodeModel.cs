@@ -1,3 +1,4 @@
+using System.Numerics;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -52,6 +53,14 @@ internal sealed class ModelMethod
 	public string FilePath { get; init; } = "";
 }
 
+internal sealed class ModelEnumMember
+{
+	public required string Name { get; init; }
+	/// <summary>The initializer, or null when the value is implicit.</summary>
+	public ExpressionSyntax? Initializer { get; init; }
+	public int Line { get; init; }
+}
+
 internal sealed class ModelType
 {
 	public required string FullName { get; set; }
@@ -66,6 +75,9 @@ internal sealed class ModelType
 	public List<ModelProperty> Properties { get; } = new();
 	public List<ModelMethod> Methods { get; } = new();
 	public List<ModelType> NestedTypes { get; } = new();
+	public List<ModelEnumMember> EnumMembers { get; } = new();
+	/// <summary>An enum's underlying type as written, or "int".</summary>
+	public string EnumUnderlyingType { get; set; } = "int";
 
 	public bool IsEnum => Kind == ModelTypeKind.Enum;
 	public bool IsValueType => Kind is ModelTypeKind.Struct or ModelTypeKind.Enum;
@@ -150,8 +162,15 @@ internal sealed class CodeModel
 		return model;
 	}
 
+	private readonly Dictionary<string, List<string>> _usingsByFile = new(StringComparer.Ordinal);
+
 	private void ParseCompilationUnit(string root, string file, CompilationUnitSyntax unit)
 	{
+		_usingsByFile[Relative(root, file)] = unit.DescendantNodes()
+			.OfType<UsingDirectiveSyntax>()
+			.Where(u => u.Alias == null && u.StaticKeyword.IsKind(SyntaxKind.None) && u.Name != null)
+			.Select(u => u.Name!.ToString())
+			.ToList();
 		foreach (var member in unit.Members)
 		{
 			switch (member)
@@ -321,7 +340,142 @@ internal sealed class CodeModel
 		{
 			type.BaseTypeNames.Add(baseType.Type.ToString());
 		}
+		if (type.BaseTypeNames.Count > 0)
+		{
+			type.EnumUnderlyingType = type.BaseTypeNames[0];
+		}
+		// Values are evaluated only for the enums a check needs (EnumValues),
+		// so an enum the checker cannot evaluate does not stop the others.
+		foreach (var member in syntax.Members)
+		{
+			type.EnumMembers.Add(new ModelEnumMember
+			{
+				Name = member.Identifier.ValueText,
+				Initializer = member.EqualsValue?.Value,
+				Line = member.GetLocation().GetLineSpan().StartLinePosition.Line + 1,
+			});
+		}
 		_types.Add(type);
+	}
+
+	private static readonly Dictionary<string, (BigInteger Min, BigInteger Max)> EnumRanges = new(StringComparer.Ordinal)
+	{
+		["byte"] = (byte.MinValue, byte.MaxValue),
+		["sbyte"] = (sbyte.MinValue, sbyte.MaxValue),
+		["short"] = (short.MinValue, short.MaxValue),
+		["ushort"] = (ushort.MinValue, ushort.MaxValue),
+		["int"] = (int.MinValue, int.MaxValue),
+		["uint"] = (uint.MinValue, uint.MaxValue),
+		["long"] = (long.MinValue, long.MaxValue),
+		["ulong"] = (ulong.MinValue, ulong.MaxValue),
+	};
+
+	/// <summary>
+	/// The value of every member, as the compiler would assign it. Returns
+	/// null and adds a problem when a value is not a literal, an implicit
+	/// value, or out of range for the underlying type.
+	/// </summary>
+	public IReadOnlyList<(ModelEnumMember Member, BigInteger Value)>? EnumValues(ModelType type, List<string> problems)
+	{
+		var underlying = NormalizeTypeName(type.EnumUnderlyingType);
+		if (!EnumRanges.TryGetValue(underlying, out var range))
+		{
+			problems.Add($"{type.FilePath}: cannot evaluate enum {type.FullName}: unknown underlying type {type.EnumUnderlyingType}");
+			return null;
+		}
+		var values = new List<(ModelEnumMember, BigInteger)>();
+		BigInteger next = 0;
+		foreach (var member in type.EnumMembers)
+		{
+			BigInteger value;
+			if (member.Initializer == null)
+			{
+				value = next;
+			}
+			else if (LiteralValue(member.Initializer) is BigInteger literal)
+			{
+				value = literal;
+			}
+			else
+			{
+				problems.Add($"{type.FilePath}: cannot evaluate {type.FullName}.{member.Name} = {member.Initializer}; use a number (line {member.Line})");
+				return null;
+			}
+			if (value < range.Min || value > range.Max)
+			{
+				problems.Add($"{type.FilePath}: {type.FullName}.{member.Name} = {value} is out of range for {underlying} (line {member.Line})");
+				return null;
+			}
+			values.Add((member, value));
+			next = value + 1;
+		}
+		return values;
+	}
+
+	private static BigInteger? LiteralValue(ExpressionSyntax expression)
+	{
+		return expression switch
+		{
+			LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.NumericLiteralExpression) => literal.Token.Value switch
+			{
+				int i => i,
+				uint u => u,
+				long l => l,
+				ulong ul => ul,
+				_ => null,
+			},
+			PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryMinusExpression } negative => -LiteralValue(negative.Operand),
+			ParenthesizedExpressionSyntax parenthesized => LiteralValue(parenthesized.Expression),
+			_ => null,
+		};
+	}
+
+	/// <summary>
+	/// Resolves a type name as written in code, including nested names such
+	/// as "UIEvent.Type" or "Ns.UIEvent.Type", from the type it is used in.
+	/// </summary>
+	public ModelType? ResolveQualifiedTypeName(string typeName, ModelType? context)
+	{
+		var normalized = NormalizeTypeName(typeName);
+		var segments = normalized.Split('.', '+');
+		if (segments.Length == 1)
+		{
+			return ResolveTypeName(normalized, context);
+		}
+		// The longest prefix that names a top-level type (with or without its
+		// namespace, or through a using), then nested types for the rest.
+		for (var split = segments.Length - 1; split >= 1; split--)
+		{
+			var head = string.Join('.', segments.Take(split));
+			var candidates = new List<string> { head };
+			if (context != null && context.Namespace.Length > 0)
+			{
+				candidates.Add(context.Namespace + "." + head);
+			}
+			if (context != null && _usingsByFile.TryGetValue(context.FilePath, out var usings))
+			{
+				candidates.AddRange(usings.Select(ns => ns + "." + head));
+			}
+			foreach (var candidate in candidates)
+			{
+				if (_byFullName.TryGetValue(candidate, out var outer) && outer.Outer == null &&
+					Descend(outer, segments.Skip(split)) is { } found)
+				{
+					return found;
+				}
+			}
+		}
+		return null;
+	}
+
+	private static ModelType? Descend(ModelType type, IEnumerable<string> names)
+	{
+		ModelType? current = type;
+		foreach (var name in names)
+		{
+			current = current?.NestedTypes.FirstOrDefault(t => t.SimpleName == name);
+		}
+		return current;
 	}
 
 	private ModelType ParseNestedEnum(

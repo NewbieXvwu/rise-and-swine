@@ -29,7 +29,7 @@ public class TextMeshLocale : MonoBehaviour
 			this.targetTextMesh.GetComponent<Renderer>().material.color = color;
 		}
 		this.targetTextMesh.text = this.localeParameters.translation + this.postfix;
-		base.gameObject.SendMessageUpwards("TextUpdated", base.gameObject, SendMessageOptions.DontRequireReceiver);
+		TextUpdatedMessage.SendUpwards(base.gameObject);
 		this.targetTextMesh.characterSize = this.originalCharacterSize * this.localeParameters.characterSizeFactor;
 		this.targetTextMesh.lineSpacing = this.originalLineSpacing * this.localeParameters.lineSpacingFactor;
 	}
