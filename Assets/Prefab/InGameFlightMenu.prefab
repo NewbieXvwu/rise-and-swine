@@ -27186,9 +27186,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1293086397571632}
-    m_targetComponent: InGameFlightMenu
-    m_methodToInvoke: SetContraptionAsBluePrint
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
   messageTargetObject: {fileID: 1293086397571632}
   targetComponent: InGameFlightMenu
@@ -27350,9 +27350,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1293086397571632}
-    m_targetComponent: InGameFlightMenu
-    m_methodToInvoke: SetContraptionAsSuperBluePrint
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
   messageTargetObject: {fileID: 1293086397571632}
   targetComponent: InGameFlightMenu
@@ -30465,15 +30465,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1293086397571632}
-    m_targetComponent: InGameFlightMenu
-    m_methodToInvoke: SetSuperContraptionIndex
-    m_parameters:
-    - typeName: System.Int32
-      name: index
-      stringValue: 
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
   messageTargetObject: {fileID: 1293086397571632}
   targetComponent: InGameFlightMenu
   methodToInvoke: CompleteLevelWithThreeStars

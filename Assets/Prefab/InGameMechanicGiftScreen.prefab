@@ -2178,15 +2178,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1143357690851834}
-    m_targetComponent: InGameMechanicGift
-    m_methodToInvoke: OnGiftButtonPressed
-    m_parameters:
-    - typeName: System.String
-      name: placement
-      stringValue: 
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 

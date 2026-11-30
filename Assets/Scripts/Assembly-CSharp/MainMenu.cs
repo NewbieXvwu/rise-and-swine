@@ -224,7 +224,7 @@ public class MainMenu : MonoBehaviour
 	{
 		if (this.m_confirmationIAPRestoreSettingsButton != null)
 		{
-			this.m_confirmationIAPRestoreSettingsButton.MethodToCall.SetMethod(shop, "RestorePurchasedItems");
+			this.m_confirmationIAPRestoreSettingsButton.MethodToCall.SetMethod(shop, nameof(Shop.RestorePurchasedItems));
 		}
 	}
 

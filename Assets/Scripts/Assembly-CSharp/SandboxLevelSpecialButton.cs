@@ -41,13 +41,13 @@ public class SandboxLevelSpecialButton : MonoBehaviour
 	private void ShowLocked()
 	{
 		Button component = base.GetComponent<Button>();
-		component.MethodToCall.SetMethod(this.m_sandboxSelector, "OpenIAPPopup");
+		component.MethodToCall.SetMethod(this.m_sandboxSelector, nameof(SandboxSelector.OpenIAPPopup));
 	}
 
 	private void ShowUnlocked()
 	{
 		Button component = base.GetComponent<Button>();
-		component.MethodToCall.SetMethod(this.m_sandboxSelector.gameObject.GetComponent<SandboxSelector>(), "LoadSandboxLevel", this.m_sandboxIdentifier);
+		component.MethodToCall.SetMethod(this.m_sandboxSelector.gameObject.GetComponent<SandboxSelector>(), nameof(SandboxSelector.LoadSandboxLevel), this.m_sandboxIdentifier);
 		base.transform.Find("Finger").gameObject.SetActive(false);
 		string str = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(this.m_sandboxIdentifier).m_starBoxCount.ToString();
 		this.m_starsText.text = GameProgress.SandboxStarCount(this.m_sandboxSelector.FindLevelFile(this.m_sandboxIdentifier)).ToString() + "/" + str;

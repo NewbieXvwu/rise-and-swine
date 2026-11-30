@@ -263,11 +263,7 @@ public class GameData : ScriptableObject
 
 	public GameObject m_confirmationFailedDialog;
 
-	public GameObject m_customizePartUIPrefab;
-
 	public GameObject m_getMoreScrapDialog;
-
-	public GameObject m_notificationQueryDialog;
 
 	public DailyChallengeData m_dailyChallengeData;
 
@@ -288,8 +284,6 @@ public class GameData : ScriptableObject
 	public GameObject m_cakeRaceLockedPopup;
 
 	public GameObject m_cakeRaceUnlockedPopup;
-
-	public GameObject m_saveToCloudPopup;
 
 	public GameObject m_disconnectCloudSavePopup;
 

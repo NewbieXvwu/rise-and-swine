@@ -2,6 +2,8 @@
 
 public class StarLevelTransition : MonoBehaviour
 {
+	// Called by name from an animation event in StarLevelMapTransition.anim
+	// (Assets/Tests/NameGuards checks it); rename the event with the method.
 	private void LoadLevel()
 	{
 		if (!this.m_loading)

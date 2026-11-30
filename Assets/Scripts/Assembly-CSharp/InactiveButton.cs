@@ -1,6 +1,4 @@
-﻿using System.Reflection;
-
-public class InactiveButton : WPFMonoBehaviour
+﻿public class InactiveButton : WPFMonoBehaviour
 {
 	private void Awake()
 	{
@@ -31,8 +29,7 @@ public class InactiveButton : WPFMonoBehaviour
 
 	public static void SetAnimate(Button target, bool state)
 	{
-		FieldInfo field = typeof(Button).GetField("animate", BindingFlags.Instance | BindingFlags.NonPublic);
-		field.SetValue(target, state);
+		target.SetAnimate(state);
 	}
 
 	private Button cachedButton;

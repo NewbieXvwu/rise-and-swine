@@ -272,6 +272,146 @@ internal static class SelfTest
 				"Assembly-CSharp/SelfTestPhysicsProbe.cs:7: Physics.CheckSphere queries the default physics scene");
 
 
+			Check(
+				fixture,
+				failures,
+				"rename a component class a level uses",
+				() => Replace(
+					Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/TimeChallenge.cs"),
+					"public class TimeChallenge :",
+					"public class TimeChallengeRenamed :"),
+				Restorer(Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/TimeChallenge.cs")),
+				"TimeChallenge.(component) resolves to nothing in ObjectDeserializer");
+
+			var unlockPanel = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/UnlockLevelRowPanel.cs");
+			Check(
+				fixture,
+				failures,
+				"name a SetMethod target with a string",
+				() => Replace(unlockPanel, "nameof(PayButtonPressed)", "\"PayButtonPressed\""),
+				Restorer(unlockPanel),
+				"SetMethod names its method with \"PayButtonPressed\"; use nameof(...)");
+
+			Check(
+				fixture,
+				failures,
+				"make a SetMethod target private",
+				() => Replace(unlockPanel, "public void PayButtonPressed(", "private void PayButtonPressed("),
+				Restorer(unlockPanel),
+				"SetMethod calls UnlockLevelRowPanel.PayButtonPressed, which is not a public method");
+
+			var shopPopup = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SnoutCoinShopPopup.cs");
+			Check(
+				fixture,
+				failures,
+				"qualify a SetMethod nameof with the wrong class",
+				() => Replace(shopPopup, "nameof(PurchaseInfo.Purchase)", "nameof(Shop.Purchase)"),
+				Restorer(shopPopup),
+				"SetMethod calls Purchase on PurchaseInfo, but nameof names Shop");
+
+			var contraption = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/ContraptionDataset.cs");
+			Check(
+				fixture,
+				failures,
+				"rename a contraption XML attribute",
+				() => Replace(contraption, "[XmlAttribute(\"partType\")]", "[XmlAttribute(\"part\")]"),
+				Restorer(contraption),
+				"wpf-names string \"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@part\" is new",
+				"wpf-names.txt: \"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"drop [XmlAttribute] from a contraption field",
+				() => Replace(contraption, "\t\t[XmlAttribute(\"partType\")]\n", ""),
+				Restorer(contraption),
+				"wpf-names string \"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit/partType\" is new");
+
+			Check(
+				fixture,
+				failures,
+				"rename the public list XmlSerializer writes",
+				() => Replace(contraption, "public List<ContraptionDatasetUnit> ContraptionDatasetList", "public List<ContraptionDatasetUnit> Parts"),
+				Restorer(contraption),
+				"wpf-names string \"ContraptionDataset/Parts\" is new");
+
+			var customizePart = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/CustomizePartUI.cs");
+			Check(
+				fixture,
+				failures,
+				"pass more SetMethod parameters than the method takes",
+				() => Replace(customizePart, "public void CustomButtonPressed(int partTypeIndex, int partIndex)", "public void CustomButtonPressed(int partTypeIndex)"),
+				Restorer(customizePart),
+				"SetMethod passes 2 parameter(s) to CustomizePartUI.CustomButtonPressed, which takes 1");
+
+			var lootCrateSlot = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/LootCrateSlot.cs");
+			Check(
+				fixture,
+				failures,
+				"change a save key a helper method builds",
+				() => Replace(lootCrateSlot, "string.Format(\"LootCrateSlot_{0}\", index)", "string.Format(\"LootCrateSlot{0}\", index)"),
+				Restorer(lootCrateSlot),
+				"gameprogress string \"LootCrateSlot{}\" is new",
+				"gameprogress.txt: \"LootCrateSlot_{}\" is listed but no longer used");
+
+			var basePart = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/BasePart.cs");
+			Check(
+				fixture,
+				failures,
+				"insert a BasePart.PartType member",
+				() => Replace(basePart, "\t\tBalloon,\n\t\tBalloons2,\n", "\t\tBalloon,\n\t\tInserted,\n\t\tBalloons2,\n"),
+				Restorer(basePart),
+				"part-types string \"Inserted = 2\" is new",
+				"part-types string \"Balloons2 = 3\" is new",
+				"gameprogress string \"enum BasePart.PartType: Inserted\" is new");
+
+			var lootCrateType = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/LootCrateType.cs");
+			Check(
+				fixture,
+				failures,
+				"rename an enum member a save key family uses",
+				() => Replace(lootCrateType, "\tWood,\n", "\tWooden,\n"),
+				Restorer(lootCrateType),
+				"gameprogress string \"enum LootCrateType: Wooden\" is new",
+				"gameprogress.txt: \"enum LootCrateType: Wood\" is listed but no longer used");
+
+			var gameProgress = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/GameProgress.cs");
+			Check(
+				fixture,
+				failures,
+				"change the prefix of a save key family",
+				() => Replace(gameProgress, "\"part_unlocked_\" + part.ToString()", "\"part_unlock_\" + part.ToString()"),
+				Restorer(gameProgress),
+				"gameprogress string \"part_unlock_{BasePart.PartType}\" is new",
+				"gameprogress.txt: \"part_unlocked_{BasePart.PartType}\" is listed but no longer used");
+
+			var starLevelTransition = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/StarLevelTransition.cs");
+			Check(
+				fixture,
+				failures,
+				"rename an animation event receiver",
+				() => Replace(starLevelTransition, "private void LoadLevel()", "private void LoadLevelRenamed()"),
+				Restorer(starLevelTransition),
+				"Assets/Scene/Scenes/UI/StarLevelTransition.unity: an object plays Assets/AnimationClip/StarLevelMapTransition.anim, whose event \"LoadLevel\"");
+
+			var animateColor = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/AnimateColor.cs");
+			Check(
+				fixture,
+				failures,
+				"rename a field an animation curve animates",
+				() => Replace(animateColor, "public Color color = Color.white;", "public Color tint = Color.white;"),
+				Restorer(animateColor),
+				"Assets/AnimationClip/Sandbox_Toggle.anim: curve Episode_Icon/Episode_Icon_unactive/color.a animates AnimateColor.color, which is not a serialized field");
+
+			var transitionScene = Path.Combine(fixture, "Assets/Scene/Scenes/UI/StarLevelTransition.unity");
+			Check(
+				fixture,
+				failures,
+				"lose the script a scene component uses",
+				() => Replace(transitionScene, "guid: c408df92405d1b8f47db04aeb0ca0dc2", "guid: 0123456789abcdef0123456789abcdef"),
+				Restorer(transitionScene),
+				"m_Script 0123456789abcdef0123456789abcdef is no script under Assets and not a package script");
+
 			if (failures.Count > 0)
 			{
 				foreach (var failure in failures)
@@ -412,10 +552,22 @@ internal static class SelfTest
 		CopyFile(
 			Path.Combine(root, "Assets/Scene/Scenes/UI/Workshop.unity"),
 			Path.Combine(fixture, "Assets/Scene/Scenes/UI/Workshop.unity"));
+		// Animation clips with an event (played in a scene) and a script curve
+		// (played by a prefab), with the objects that play them.
+		foreach (var path in new[]
+				 {
+					 "Assets/AnimationClip/StarLevelMapTransition.anim", "Assets/AnimationClip/StarLevelMapTransition.anim.meta",
+					 "Assets/Scene/Scenes/UI/StarLevelTransition.unity",
+					 "Assets/AnimationClip/Sandbox_Toggle.anim", "Assets/AnimationClip/Sandbox_Toggle.anim.meta",
+					 "Assets/Prefab/SandBox_Toggle.prefab",
+				 })
+		{
+			CopyFile(Path.Combine(root, path), Path.Combine(fixture, path));
+		}
 
 		foreach (var name in new[]
 				 {
-					 "unity-members.txt", "known-unresolved.txt", "known-methodcallers.txt",
+					 "unity-members.txt", "known-unresolved.txt", "known-methodcallers.txt", "package-scripts.txt",
 				 })
 		{
 			CopyFile(
