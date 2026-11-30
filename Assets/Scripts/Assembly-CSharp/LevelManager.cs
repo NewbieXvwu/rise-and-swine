@@ -754,7 +754,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
         Vector3 vector = position;
         int layerMask = 1 << LayerMask.NameToLayer("Ground");
         RaycastHit raycastHit;
-        if (Physics.Raycast(new Ray(position, new Vector3(0f, -1f, 0f)), out raycastHit, 100f, layerMask))
+        if (GamePhysics.Raycast(new Ray(position, new Vector3(0f, -1f, 0f)), out raycastHit, 100f, layerMask))
         {
             vector.y = position.y - raycastHit.distance + 1.1f;
         }
@@ -768,7 +768,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
             {
                 for (int k = this.GridXMin - 1; k <= this.GridXMax + 1; k++)
                 {
-                    bool flag = !Physics.CheckSphere(vector + new Vector3((float)(k + i), (float)j, 0f), 0.55f, layerMask);
+                    bool flag = !GamePhysics.CheckSphere(vector + new Vector3((float)(k + i), (float)j, 0f), 0.55f, layerMask);
                     if (flag)
                     {
                         num3++;

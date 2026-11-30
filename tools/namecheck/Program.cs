@@ -87,6 +87,7 @@ internal static class Program
 		StringChecks.Run(root, model, config, problems, updateSnapshots);
 		SaveDirectoryChecks.Run(root, problems);
 		RenderingChecks.Run(root, problems);
+		PhysicsQueryChecks.Run(root, problems);
 		return problems;
 	}
 

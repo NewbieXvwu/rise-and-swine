@@ -33,4 +33,4 @@ Status: proposed
 
 ## Risks
 
-依赖先解决 [物理回放测试](../../implemented/testing/2026-11-29-physics-replay-tests.md) 里记录的不确定性；播放器内需要一个不经菜单直接驱动关卡的测试入口。
+依赖 [物理回放测试](../../implemented/testing/2026-11-29-physics-replay-tests.md) 的每次尝试独立物理场景（已实现，没有发现渲染或可见性耦合）；播放器内需要一个不经菜单直接驱动关卡的测试入口。

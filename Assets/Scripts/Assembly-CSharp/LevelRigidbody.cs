@@ -322,7 +322,7 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 			base.rigidbody.isKinematic = true;
 			if (this.chainReactionBreaking)
 			{
-				Collider[] array = Physics.OverlapSphere(base.transform.position, 2f);
+				Collider[] array = GamePhysics.OverlapSphere(base.transform.position, 2f);
 				foreach (Collider collider in array)
 				{
 					LevelRigidbody component = collider.GetComponent<LevelRigidbody>();

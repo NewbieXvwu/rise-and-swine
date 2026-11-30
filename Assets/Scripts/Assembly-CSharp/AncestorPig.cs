@@ -223,7 +223,7 @@ public class AncestorPig : WPFMonoBehaviour
 			float radius = sphereCollider.radius;
 			LayerMask layerMask = 1 << LayerMask.NameToLayer("Light");
 			RaycastHit raycastHit;
-			if (Physics.SphereCast(base.transform.position - Vector3.forward * 2f, radius, Vector3.forward * 3f, out raycastHit, 3.40282347E+38f, ~layerMask.value))
+			if (GamePhysics.SphereCast(base.transform.position - Vector3.forward * 2f, radius, Vector3.forward * 3f, out raycastHit, 3.40282347E+38f, ~layerMask.value))
 			{
 				Challenge componentInParent = raycastHit.collider.GetComponentInParent<Challenge>();
 				if (componentInParent)
