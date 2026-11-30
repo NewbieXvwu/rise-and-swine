@@ -1,0 +1,279 @@
+name: Linux Unity
+
+# Full Unity tests and the Windows, Linux, Android and Web players on a
+# GitHub-hosted Linux runner, then a report-only Unity 7.0 canary. Runs after
+# a merge to main that changes Unity inputs, and by hand. No schedule.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Assets/**'
+      - 'Packages/**'
+      - 'ProjectSettings/**'
+      - '.github/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One Unity license activation at a time across every Unity workflow (macOS
+# Release, iOS Release, Linux Unity): the Personal license allows two devices
+# at once, the owner's Mac and CI. queue: max keeps every waiting run, in
+# arrival order, instead of the default single pending run, which a newer run
+# from any of these workflows would replace (cancel).
+concurrency:
+  group: unity-license
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  unity:
+    name: Tests and players (Unity 6.7)
+    runs-on: ubuntu-24.04
+    # Below GitHub's 6-hour limit, so a timeout still runs the license return.
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prepare the runner
+        run: bash .github/scripts/unity-linux.sh prepare
+
+      - name: Select Unity import cache
+        id: import-key
+        shell: bash
+        run: |
+          set -euo pipefail
+          editor="$(awk '/^m_EditorVersion:/ {print $2}' ProjectSettings/ProjectVersion.txt)"
+          changeset="$(awk '/^m_EditorVersionWithRevision:/ { gsub(/[()]/, "", $3); print $3 }' ProjectSettings/ProjectVersion.txt)"
+          packages="$(git rev-parse HEAD:Packages)"
+          settings="$(git rev-parse HEAD:ProjectSettings)"
+          assets="$(git rev-parse HEAD:Assets)"
+          prefix="unity-import-v1-${RUNNER_OS}-${RUNNER_ARCH}-ubuntu24-StandaloneLinux64-${editor}-${packages}-${settings}-"
+          printf 'editor=%s\nchangeset=%s\nprefix=%s\nkey=%s%s\n' "$editor" "$changeset" "$prefix" "$prefix" "$assets" >> "$GITHUB_OUTPUT"
+
+      # The same scope as the macOS release cache, for the Linux target only.
+      # It is saved after the Linux player, before the other targets reimport.
+      - name: Restore Unity asset imports
+        id: unity-cache
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: |
+            Library/Artifacts
+            Library/ArtifactDB
+            Library/SourceAssetDB
+            Library/ShaderCache
+          key: ${{ steps.import-key.outputs.key }}
+          restore-keys: |
+            ${{ steps.import-key.outputs.prefix }}
+
+      - name: Install Unity with Linux IL2CPP, Windows, Android and Web support
+        timeout-minutes: 45
+        run: >-
+          bash .github/scripts/unity-linux.sh install "${{ steps.import-key.outputs.editor }}" "${{ steps.import-key.outputs.changeset }}"
+          linux-il2cpp windows-mono android webgl
+
+      - name: Activate Unity
+        id: activate
+        timeout-minutes: 10
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: bash .github/scripts/unity-linux.sh activate "${{ steps.import-key.outputs.editor }}"
+
+      # Each later Unity step runs once activation worked, even after an
+      # earlier test or build failed, so one run reports every target.
+      - name: Import the project and stage the Linux asset bundles
+        id: stage
+        if: ${{ !cancelled() && steps.activate.outcome == 'success' }}
+        timeout-minutes: 90
+        run: bash .github/scripts/unity-linux.sh stage-bundles
+
+      - name: EditMode tests
+        if: ${{ !cancelled() && steps.activate.outcome == 'success' }}
+        timeout-minutes: 30
+        run: bash .github/scripts/unity-linux.sh editmode
+
+      - name: PlayMode tests
+        if: ${{ !cancelled() && steps.stage.outcome == 'success' }}
+        timeout-minutes: 30
+        run: bash .github/scripts/unity-linux.sh playmode
+
+      - name: Strict physics replay
+        if: ${{ !cancelled() && steps.stage.outcome == 'success' }}
+        timeout-minutes: 45
+        run: bash .github/scripts/unity-linux.sh physics-replay
+
+      - name: Build the Linux x64 player (IL2CPP)
+        id: build-linux
+        if: ${{ !cancelled() && steps.activate.outcome == 'success' }}
+        timeout-minutes: 60
+        run: bash .github/scripts/unity-linux.sh build linux
+
+      - name: Save Unity asset imports
+        if: ${{ !cancelled() && steps.build-linux.outcome == 'success' && steps.unity-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: |
+            Library/Artifacts
+            Library/ArtifactDB
+            Library/SourceAssetDB
+            Library/ShaderCache
+          key: ${{ steps.import-key.outputs.key }}
+
+      - name: Build the Windows x64 player (Mono)
+        id: build-windows
+        if: ${{ !cancelled() && steps.activate.outcome == 'success' }}
+        timeout-minutes: 45
+        run: bash .github/scripts/unity-linux.sh build windows
+
+      - name: Build the Android arm64 APK (IL2CPP)
+        id: build-android
+        if: ${{ !cancelled() && steps.activate.outcome == 'success' }}
+        timeout-minutes: 75
+        run: bash .github/scripts/unity-linux.sh build android
+
+      - name: Build the Web player
+        id: build-web
+        if: ${{ !cancelled() && steps.activate.outcome == 'success' }}
+        timeout-minutes: 75
+        run: bash .github/scripts/unity-linux.sh build web
+
+      - name: Return the Unity license
+        if: always()
+        timeout-minutes: 10
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: bash .github/scripts/unity-linux.sh return-license "${{ steps.import-key.outputs.editor }}"
+
+      - name: Package the players
+        if: always()
+        shell: bash
+        env:
+          LINUX: ${{ steps.build-linux.outcome }}
+          WINDOWS: ${{ steps.build-windows.outcome }}
+          ANDROID: ${{ steps.build-android.outcome }}
+          WEB: ${{ steps.build-web.outcome }}
+        run: |
+          status=0
+          [[ "$LINUX" != success ]] || bash .github/scripts/unity-linux.sh package linux || status=1
+          [[ "$WINDOWS" != success ]] || bash .github/scripts/unity-linux.sh package windows || status=1
+          [[ "$ANDROID" != success ]] || bash .github/scripts/unity-linux.sh package android || status=1
+          [[ "$WEB" != success ]] || bash .github/scripts/unity-linux.sh package web || status=1
+          exit "$status"
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: linux-x64
+          path: dist/rise-and-swine-linux-x64.tar.gz
+          if-no-files-found: ignore
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: windows-x64
+          path: dist/rise-and-swine-windows-x64.zip
+          if-no-files-found: ignore
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: android-arm64
+          path: dist/rise-and-swine-android-arm64.apk
+          if-no-files-found: ignore
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: web
+          path: dist/rise-and-swine-web.zip
+          if-no-files-found: ignore
+          compression-level: 0
+
+      # A recorded linuxeditor-x64 strict report, for review before it is
+      # checked in as tools/physics-replay/baselines/linuxeditor-x64.strict.json.
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: physics-replay-candidate
+          path: ci-output/physics-replay/
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: unity-6.7-logs-and-results
+          path: |
+            ci-output/*.log
+            ci-output/*.xml
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 9
+
+  canary:
+    name: Unity 7.0 canary (report only)
+    needs: unity
+    # After the 6.7 job, whatever its result: the jobs run one after another
+    # so this workflow never holds two license activations.
+    if: ${{ !cancelled() }}
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prepare the runner
+        run: bash .github/scripts/unity-linux.sh prepare
+
+      - name: Find the newest Unity 7.0
+        id: version
+        run: bash .github/scripts/unity-linux.sh newest-7
+
+      - name: Install Unity ${{ steps.version.outputs.version }}
+        timeout-minutes: 30
+        run: bash .github/scripts/unity-linux.sh install "${{ steps.version.outputs.version }}"
+
+      - name: Activate Unity
+        id: activate
+        timeout-minutes: 10
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: bash .github/scripts/unity-linux.sh activate "${{ steps.version.outputs.version }}"
+
+      # On a throwaway copy of the commit: assets serialized by 7.0 cannot go
+      # back to 6.7, and nothing from this job is committed.
+      - name: Open a copy with Unity 7.0, compile and run EditMode tests
+        if: ${{ !cancelled() && steps.activate.outcome == 'success' }}
+        timeout-minutes: 90
+        run: bash .github/scripts/unity-linux.sh canary "${{ steps.version.outputs.version }}"
+
+      - name: Return the Unity license
+        if: always()
+        timeout-minutes: 10
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: bash .github/scripts/unity-linux.sh return-license "${{ steps.version.outputs.version }}"
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: unity-7.0-canary-logs
+          path: ci-output/
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 9
