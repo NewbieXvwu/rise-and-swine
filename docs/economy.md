@@ -152,7 +152,7 @@ longer decides the reward.
 
 | Reward | Cooldown | Where |
 |---|---|---|
-| Double reward (50 coins plus the level's collected star coins, and 30 min of doubled level coins) | 30 min | Level-complete, main menu and Cake Race menus |
+| Double reward (50 coins plus the level's collected star coins, and 30 min of doubled level coins) | 30 min | Level-complete screen and the King Pig feed level |
 | Level-complete +50 coins | 30 min | Level-complete menu |
 | Cardboard crate | 4 h | Main menu and Cake Race menu |
 | Daily-challenge location reveal | none | Opening the daily challenge reveals the location |
