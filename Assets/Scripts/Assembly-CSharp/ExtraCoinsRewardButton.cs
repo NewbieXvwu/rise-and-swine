@@ -36,7 +36,7 @@ public class ExtraCoinsRewardButton : MonoBehaviour
 		}
 		GameProgress.StartExtraCoinsCooldown(ExtraCoinsRewardButton.CooldownSeconds);
 		GameProgress.AddSnoutCoins(this.rewardAmount);
-		SnoutButton.Instance.AddParticles(base.gameObject, this.rewardAmount, 1f / (float)this.rewardAmount, 0f);
+		SnoutButton.Instance.AddParticles(base.gameObject, this.rewardAmount, 1f / (float)this.rewardAmount, 0f, this.m_particleRandom);
 		base.gameObject.SetActive(false);
 		GridLayout component = base.transform.parent.GetComponent<GridLayout>();
 		if (component != null)
@@ -92,6 +92,10 @@ public class ExtraCoinsRewardButton : MonoBehaviour
 	private GameObject buttonContent;
 
 	private int rewardAmount;
+
+	// Cosmetic only: keeps this burst off UnityEngine.Random, whose sequence the
+	// next contraption seed shares.
+	private readonly System.Random m_particleRandom = new System.Random();
 
 	private Status status;
 
