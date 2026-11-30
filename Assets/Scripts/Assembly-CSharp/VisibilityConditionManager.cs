@@ -70,7 +70,6 @@ public class VisibilityConditionManager : Singleton<VisibilityConditionManager>
 		this.check = new ConditionCheck[this.conditionCount];
 		string autoBuild = Singleton<GameManager>.Instance.CurrentSceneName + "_autobuild_available";
 		bool chiefPigExploded = GameProgress.GetBool("ChiefPigExploded", false, GameProgress.Location.Local, null);
-		bool iapEnabled = Singleton<BuildCustomizationLoader>.Instance.IAPEnabled;
 		bool isCheat = Singleton<BuildCustomizationLoader>.Instance.CheatsEnabled;
 		bool isDebug = Singleton<BuildCustomizationLoader>.Instance.IsDevelopmentBuild;
 		bool lessCheats = Singleton<BuildCustomizationLoader>.Instance.LessCheats;
@@ -89,13 +88,13 @@ public class VisibilityConditionManager : Singleton<VisibilityConditionManager>
 		this.check[11] = (() => true);
 		this.check[12] = (() => true);
 		this.check[13] = (() => false);
-		this.check[14] = (() => this.m_levelManager != null && this.m_levelManager.m_autoBuildUnlocked && iapEnabled && this.m_levelManager.gameState != LevelManager.GameState.AutoBuilding && this.m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && this.m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts && !GameProgress.GetBool(autoBuild, false, GameProgress.Location.Local, null) && GameProgress.GetBool("PermanentBlueprint", false, GameProgress.Location.Local, null));
+		this.check[14] = (() => this.m_levelManager != null && this.m_levelManager.m_autoBuildUnlocked && this.m_levelManager.gameState != LevelManager.GameState.AutoBuilding && this.m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && this.m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts && !GameProgress.GetBool(autoBuild, false, GameProgress.Location.Local, null) && GameProgress.GetBool("PermanentBlueprint", false, GameProgress.Location.Local, null));
 		this.check[15] = (() => this.m_levelManager != null && this.m_levelManager.TutorialBookPage != null && this.m_levelManager.gameState != LevelManager.GameState.AutoBuilding && this.m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && this.m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts);
 		this.check[16] = (() => (this.m_levelManager != null && this.m_levelManager.gameState == LevelManager.GameState.AutoBuilding) || this.m_levelManager.gameState == LevelManager.GameState.SuperAutoBuilding);
 		this.check[17] = (() => this.m_levelManager != null && this.m_levelManager.ContraptionProto != null && this.m_levelManager.ContraptionProto.DynamicPartCount() > 0 && this.m_levelManager.gameState != LevelManager.GameState.AutoBuilding && this.m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && this.m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts);
 		this.check[18] = (() => this.m_levelManager != null && this.m_levelManager.gameState != LevelManager.GameState.AutoBuilding && this.m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding);
 		this.check[19] = (() => this.m_levelManager != null && this.m_levelManager.gameState != LevelManager.GameState.AutoBuilding && this.m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && this.m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts);
-		this.check[20] = (() => iapEnabled);
+		this.check[20] = (() => true);
 		this.check[21] = (() => chiefPigExploded);
 		this.check[22] = (() => this.m_levelManager != null && GameProgress.GetBool(autoBuild, false, GameProgress.Location.Local, null) && this.m_levelManager.gameState != LevelManager.GameState.AutoBuilding && this.m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding);
 		this.check[23] = (() => this.m_levelManager != null && this.m_levelManager.m_sandbox);

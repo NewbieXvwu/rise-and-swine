@@ -484,7 +484,7 @@ public class BaseGameMode : GameMode
                     if (num == 0 && !flag)
                     {
                         Singleton<GuiManager>.Instance.IsEnabled = true;
-                        this.levelManager.ShowPurchaseDialog(IapManager.InAppPurchaseItemType.BlueprintSingle);
+                        this.levelManager.ShowPurchaseDialog(ShopProduct.BlueprintSingle);
                     }
                     else
                     {

@@ -15,14 +15,14 @@ public class WorkshopButton : Button
 		else if (!flag && !@bool)
 		{
 			FreeLootCrate.OnFreeLootCrateCollected = (Action)Delegate.Combine(FreeLootCrate.OnFreeLootCrateCollected, new Action(this.ButtonAwake));
-			IapManager.onPurchaseSucceeded += this.OnItemPurchase;
+			ShopManager.onPurchaseSucceeded += this.OnItemPurchase;
 		}
 	}
 
 	private void OnDestroy()
 	{
 		FreeLootCrate.OnFreeLootCrateCollected = (Action)Delegate.Remove(FreeLootCrate.OnFreeLootCrateCollected, new Action(this.ButtonAwake));
-		IapManager.onPurchaseSucceeded -= this.OnItemPurchase;
+		ShopManager.onPurchaseSucceeded -= this.OnItemPurchase;
 	}
 
 	private void Wiggle()
@@ -41,16 +41,16 @@ public class WorkshopButton : Button
 	{
 	}
 
-	private void OnItemPurchase(IapManager.InAppPurchaseItemType type)
+	private void OnItemPurchase(ShopProduct type)
 	{
 		switch (type)
 		{
-		case IapManager.InAppPurchaseItemType.WoodenLootCrate:
-		case IapManager.InAppPurchaseItemType.MetalLootCrate:
-		case IapManager.InAppPurchaseItemType.GoldenLootCrate:
-		case IapManager.InAppPurchaseItemType.WoodenLootCrateSale:
-		case IapManager.InAppPurchaseItemType.MetalLootCrateSale:
-		case IapManager.InAppPurchaseItemType.GoldenLootCrateSale:
+		case ShopProduct.WoodenLootCrate:
+		case ShopProduct.MetalLootCrate:
+		case ShopProduct.GoldenLootCrate:
+		case ShopProduct.WoodenLootCrateSale:
+		case ShopProduct.MetalLootCrateSale:
+		case ShopProduct.GoldenLootCrateSale:
 			this.ButtonAwake();
 			break;
 		}

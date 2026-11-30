@@ -170,7 +170,7 @@ public class LeaderboardDialog : TextDialog
 			base.Hide();
 			break;
 		case UIEvent.Type.ClosedLootWheel:
-			if (!Singleton<IapManager>.Instance.IsShopPageOpened())
+			if (!Singleton<ShopManager>.Instance.IsShopPageOpened())
 			{
 				base.Show();
 			}

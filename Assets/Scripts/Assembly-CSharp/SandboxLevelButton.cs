@@ -242,10 +242,10 @@ public class SandboxLevelButton : MonoBehaviour
 
 	public void OpenFieldOfDreamsShopPage()
 	{
-		if (Singleton<IapManager>.Instance != null)
+		if (Singleton<ShopManager>.Instance != null)
 		{
 			this.episodeSelector.SetActive(false);
-			Singleton<IapManager>.Instance.OpenShopPage(delegate
+			Singleton<ShopManager>.Instance.OpenShopPage(delegate
 			{
 				this.episodeSelector.SetActive(true);
 			}, "FieldOfDreams");
@@ -254,7 +254,7 @@ public class SandboxLevelButton : MonoBehaviour
 
 	private int GetUnlockPrice(string identifier)
 	{
-		if (Singleton<IapManager>.Instance == null)
+		if (Singleton<ShopManager>.Instance == null)
 		{
 			return int.MaxValue;
 		}

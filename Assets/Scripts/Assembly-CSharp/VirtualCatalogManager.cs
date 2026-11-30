@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -53,32 +53,30 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
         }
     }
 
-    public int GetProductPrice(IapManager.InAppPurchaseItemType itemType)
+    public int GetProductPrice(ShopProduct itemType)
     {
-        string productIdByItem = Singleton<IapManager>.Instance.GetProductIdByItem(itemType);
-        if (string.IsNullOrEmpty(productIdByItem))
+        string catalogId = ShopManager.GetCatalogId(itemType);
+        if (string.IsNullOrEmpty(catalogId))
         {
             return -1;
         }
-        string key = productIdByItem.Substring(productIdByItem.LastIndexOf(".") + 1);
-        if (this.virtualCatalogDictionary != null && this.virtualCatalogDictionary.ContainsKey(key))
+        if (this.virtualCatalogDictionary != null && this.virtualCatalogDictionary.ContainsKey(catalogId))
         {
-            return this.virtualCatalogDictionary[key].price;
+            return this.virtualCatalogDictionary[catalogId].price;
         }
         return -1;
     }
 
-    public string GetProductLocalizationKey(IapManager.InAppPurchaseItemType itemType)
+    public string GetProductLocalizationKey(ShopProduct itemType)
     {
-        string text = Singleton<IapManager>.Instance.GetProductIdByItem(itemType);
-        if (string.IsNullOrEmpty(text))
+        string catalogId = ShopManager.GetCatalogId(itemType);
+        if (string.IsNullOrEmpty(catalogId))
         {
             return string.Empty;
         }
-        text = text.Substring(text.LastIndexOf(".") + 1);
-        if (this.virtualCatalogDictionary != null && this.virtualCatalogDictionary.ContainsKey(text))
+        if (this.virtualCatalogDictionary != null && this.virtualCatalogDictionary.ContainsKey(catalogId))
         {
-            return this.virtualCatalogDictionary[text].localizationKey;
+            return this.virtualCatalogDictionary[catalogId].localizationKey;
         }
         return string.Empty;
     }
@@ -92,17 +90,16 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
         return -1;
     }
 
-    public Dictionary<string, string> GetProductRewards(IapManager.InAppPurchaseItemType itemType)
+    public Dictionary<string, string> GetProductRewards(ShopProduct itemType)
     {
-        string productIdByItem = Singleton<IapManager>.Instance.GetProductIdByItem(itemType);
-        if (string.IsNullOrEmpty(productIdByItem))
+        string catalogId = ShopManager.GetCatalogId(itemType);
+        if (string.IsNullOrEmpty(catalogId))
         {
             return null;
         }
-        string key = productIdByItem.Substring(productIdByItem.LastIndexOf(".") + 1);
-        if (this.virtualCatalogDictionary != null && this.virtualCatalogDictionary.ContainsKey(key))
+        if (this.virtualCatalogDictionary != null && this.virtualCatalogDictionary.ContainsKey(catalogId))
         {
-            return this.virtualCatalogDictionary[key].rewards;
+            return this.virtualCatalogDictionary[catalogId].rewards;
         }
         return null;
     }
@@ -118,7 +115,7 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
         return -1;
     }
 
-    public int GetProductRewardCount(IapManager.InAppPurchaseItemType itemType)
+    public int GetProductRewardCount(ShopProduct itemType)
     {
         Dictionary<string, string> productRewards = this.GetProductRewards(itemType);
         if (productRewards == null)
@@ -128,17 +125,21 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
         return productRewards.Count;
     }
 
-    public IapManager.BundleItem[] GetProductRewardsAsBundleItems(IapManager.InAppPurchaseItemType itemType)
+    public ShopBundleItem[] GetProductRewardsAsBundleItems(ShopProduct itemType)
     {
         Dictionary<string, string> productRewards = this.GetProductRewards(itemType);
-        List<IapManager.BundleItem> list = new List<IapManager.BundleItem>();
+        List<ShopBundleItem> list = new List<ShopBundleItem>();
+        if (productRewards == null)
+        {
+            return list.ToArray();
+        }
         foreach (KeyValuePair<string, string> pair in productRewards)
         {
-            if (Enum.IsDefined(typeof(IapManager.BundleItem.BundleItemType), pair.Key))
+            if (Enum.IsDefined(typeof(ShopBundleItem.BundleItemType), pair.Key))
             {
-                IapManager.BundleItem.BundleItemType type = (IapManager.BundleItem.BundleItemType)Enum.Parse(typeof(IapManager.BundleItem.BundleItemType), pair.Key);
+                ShopBundleItem.BundleItemType type = (ShopBundleItem.BundleItemType)Enum.Parse(typeof(ShopBundleItem.BundleItemType), pair.Key);
                 int count = int.Parse(pair.Value);
-                list.Add(new IapManager.BundleItem(type, count));
+                list.Add(new ShopBundleItem(type, count));
             }
         }
         return list.ToArray();

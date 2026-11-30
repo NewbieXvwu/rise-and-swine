@@ -300,7 +300,7 @@ public class CakeRaceMode : GameMode
                             this.openMechanicGift = true;
                         }
                     }
-                    else if (!this.levelManager.m_sandbox && this.retries == 5 && ((!bool2 && !this.levelManager.SuperBluePrintsAllowed) || (!@bool && this.levelManager.SuperBluePrintsAllowed)) && Singleton<BuildCustomizationLoader>.Instance.IAPEnabled)
+                    else if (!this.levelManager.m_sandbox && this.retries == 5 && ((!bool2 && !this.levelManager.SuperBluePrintsAllowed) || (!@bool && this.levelManager.SuperBluePrintsAllowed)))
                     {
                         int num3 = GameProgress.GetInt("Mechanic_Promotion_Count", 0, GameProgress.Location.Local, null);
                         long num4 = Convert.ToInt64(GameProgress.GetString("Last_Mechanic_Promotion_Time_Binary", "0", GameProgress.Location.Local, null));

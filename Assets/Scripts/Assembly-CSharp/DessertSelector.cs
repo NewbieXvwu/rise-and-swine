@@ -243,38 +243,18 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 					{
 					case FeedingPrize.PrizeType.SuperGlue:
 						GameProgress.AddSuperGlue(1);
-						if (Singleton<IapManager>.Instance != null)
-						{
-							Singleton<IapManager>.Instance.SendFlurryInventoryGainEvent(IapManager.InAppPurchaseItemType.SuperGlueSingle, 1, text);
-						}
 						break;
 					case FeedingPrize.PrizeType.SuperMagnet:
 						GameProgress.AddSuperMagnet(1);
-						if (Singleton<IapManager>.Instance != null)
-						{
-							Singleton<IapManager>.Instance.SendFlurryInventoryGainEvent(IapManager.InAppPurchaseItemType.SuperMagnetSingle, 1, text);
-						}
 						break;
 					case FeedingPrize.PrizeType.TurboCharge:
 						GameProgress.AddTurboCharge(1);
-						if (Singleton<IapManager>.Instance != null)
-						{
-							Singleton<IapManager>.Instance.SendFlurryInventoryGainEvent(IapManager.InAppPurchaseItemType.TurboChargeSingle, 1, text);
-						}
 						break;
 					case FeedingPrize.PrizeType.SuperMechanic:
 						GameProgress.AddBluePrints(1);
-						if (Singleton<IapManager>.Instance != null)
-						{
-							Singleton<IapManager>.Instance.SendFlurryInventoryGainEvent(IapManager.InAppPurchaseItemType.BlueprintSingle, 1, text);
-						}
 						break;
 					case FeedingPrize.PrizeType.NightVision:
 						GameProgress.AddNightVision(1);
-						if (Singleton<IapManager>.Instance != null)
-						{
-							Singleton<IapManager>.Instance.SendFlurryInventoryGainEvent(IapManager.InAppPurchaseItemType.NightVisionSingle, 1, text);
-						}
 						break;
 					case FeedingPrize.PrizeType.SnoutCoins:
 					{

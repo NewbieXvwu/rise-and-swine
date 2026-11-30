@@ -254,11 +254,7 @@ public class GameData : ScriptableObject
 
 	public GameObject m_starterPackDialog;
 
-	public GameObject m_videoNotFoundDialog;
-
 	public GameObject m_dailyChallengeDialog;
-
-	public GameObject m_confirmationFailedDialog;
 
 	public GameObject m_getMoreScrapDialog;
 

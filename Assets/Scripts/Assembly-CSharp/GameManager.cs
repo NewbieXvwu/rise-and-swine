@@ -890,7 +890,7 @@ public class GameManager : Singleton<GameManager>
 		{
 			return;
 		}
-		if (Singleton<IapManager>.IsInstantiated() && Singleton<IapManager>.Instance.IsShopPageOpened())
+		if (Singleton<ShopManager>.IsInstantiated() && Singleton<ShopManager>.Instance.IsShopPageOpened())
 		{
 			return;
 		}

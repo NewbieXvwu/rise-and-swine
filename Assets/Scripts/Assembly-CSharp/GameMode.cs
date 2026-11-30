@@ -240,7 +240,7 @@ public abstract class GameMode
                     }
                     else
                     {
-                        this.levelManager.ShowPurchaseDialog(IapManager.InAppPurchaseItemType.SuperGlueSingle);
+                        this.levelManager.ShowPurchaseDialog(ShopProduct.SuperGlueSingle);
                     }
                 }
                 break;
@@ -258,7 +258,7 @@ public abstract class GameMode
                     }
                     else
                     {
-                        this.levelManager.ShowPurchaseDialog(IapManager.InAppPurchaseItemType.SuperMagnetSingle);
+                        this.levelManager.ShowPurchaseDialog(ShopProduct.SuperMagnetSingle);
                     }
                 }
                 break;
@@ -276,7 +276,7 @@ public abstract class GameMode
                     }
                     else
                     {
-                        this.levelManager.ShowPurchaseDialog(IapManager.InAppPurchaseItemType.TurboChargeSingle);
+                        this.levelManager.ShowPurchaseDialog(ShopProduct.TurboChargeSingle);
                     }
                 }
                 break;
@@ -311,7 +311,7 @@ public abstract class GameMode
                     }
                     else
                     {
-                        this.levelManager.ShowPurchaseDialog(IapManager.InAppPurchaseItemType.NightVisionSingle);
+                        this.levelManager.ShowPurchaseDialog(ShopProduct.NightVisionSingle);
                     }
                 }
                 break;

@@ -3,14 +3,6 @@ using UnityEngine;
 
 public class BuildCustomizationLoader : Singleton<BuildCustomizationLoader>
 {
-	public bool IAPEnabled
-	{
-		get
-		{
-			return this.m_configuration.EnableIAP;
-		}
-	}
-
 	public string SkynestBackend
 	{
 		get
