@@ -141,6 +141,22 @@ A macOS player's `persistentDataPath` switches to
 which only the Editor creates, so the property pins the bundle identifier
 folder there.
 
+### 8. Physics scene queries
+
+Game code in `Assets/Scripts/Assembly-CSharp` calls `GamePhysics` for
+raycasts, shape casts, overlaps and `Check*` queries, never `Physics` directly
+(`GamePhysics.cs` and `PhysicsReplay.cs` are exempt). In the game
+`GamePhysics` is exactly the `Physics` call. The physics replay runs each
+attempt in its own physics scene, and a direct `Physics` query would search
+the default scene, where the level is not (see
+`tools/physics-replay/README.md`). In the syntax tree the check rejects
+`Physics.<query>(...)` and `UnityEngine.Physics.<query>(...)`, any use of
+`Physics.defaultPhysicsScene`, `using static UnityEngine.Physics` and aliases
+of `UnityEngine.Physics`. Each file is parsed once for every combination of
+the symbols its `#if` and `#elif` directives test, so Editor-only and
+platform branches are checked too. `Physics2D` is not checked: the game has
+no 2D physics and the replay isolates only 3D physics scenes.
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
@@ -168,9 +184,10 @@ dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --s
 
 It copies the game scripts, one level, `Shop.prefab`, `InGameFlightMenu.prefab`,
 `EpisodeSandboxLevels.prefab` and `Workshop.unity` to a temporary directory and
-asserts that the copy passes. It then checks that two harmless changes still
-pass: moving `UIEvent` into a namespace, and declaring a `ulong` enum with the
-high bit set. Then it applies one deliberate breakage at a time and asserts
+asserts that the copy passes. It then checks that three harmless changes still
+pass: moving `UIEvent` into a namespace, declaring a `ulong` enum with the
+high bit set, and mentioning `Physics` queries only in comments, strings and
+`Physics2D` calls. Then it applies one deliberate breakage at a time and asserts
 the expected problem:
 
 1. renames `LevelManager.m_constructionGridRows`, which a level uses;
@@ -187,7 +204,12 @@ the expected problem:
 9. renames `WorkshopMenu.ChainPulled`, a `PullButton` receiver;
 10. adds `SendMessage("X")`, which is not in the snapshot and has no receiver;
 11. adds a `PlayerPrefs` key through a `const`, which is not in the snapshot;
-12. reads `Application.persistentDataPath` directly (split across two lines).
+12. reads `Application.persistentDataPath` directly (split across two lines);
+13. changes a `GamePhysics.OverlapSphere` call in `TNT.cs` back to `Physics`;
+14. queries through `using static UnityEngine.Physics`;
+15. queries through an alias of `UnityEngine.Physics`;
+16. queries `Physics.defaultPhysicsScene`;
+17. queries `Physics` inside `#if UNITY_EDITOR && !UNITY_IOS`.
 
 CI runs it on every pull request.
 

@@ -8,26 +8,31 @@ Status: implemented
 
 ## Decision
 
-- **严格层**（`PhysicsReplayTests.Strict`，每个 PR 都跑）：固定种子 20261129，`Physics.simulationMode = Script`，用 `Time.captureDeltaTime` 按固定步长推进完整游戏循环（Update/FixedUpdate/协程都照常跑），加载每关自带的 `m_oneStarContraption` / `m_threeStarContraption` 蓝图跑 120 步，对每步全部刚体的位置、旋转、速度做逐位哈希（同名刚体排序后再合并）。基线 `tools/physics-replay/baselines/osxeditor-arm64.strict.json` 覆盖第 1–3 章 142 关、314 份蓝图，按平台和 Unity 版本分开存。
+- **严格层**（`PhysicsReplayTests.Strict`，每个 PR 都跑）：固定种子 20261129，`Physics.simulationMode = Script`，用 `Time.captureDeltaTime` 按固定步长推进完整游戏循环（Update/FixedUpdate/协程都照常跑），加载每关自带的 `m_oneStarContraption` / `m_threeStarContraption` 蓝图跑 120 步，对每步全部刚体的位置、旋转、速度做逐位哈希（同名刚体排序后再合并）。基线 `tools/physics-replay/baselines/osxeditor-arm64.strict.json` 覆盖全部 277 关、607 份蓝图（约 2.5 分钟），按平台和 Unity 版本分开存。
 - **统计层**（`PhysicsReplayTests.Statistical`，标 `[Explicit]`，只在有意改行为或切换后端时跑）：每份蓝图 50 个种子、1000 步，比较通关率（5 个百分点加 1.96 个合并标准误）。
 - **随机数隔离**（E3）：影响物理的随机数（气球绳长和偏移、弹簧拳套方向、场景布置）改用 `GameplayRandom` 独立序列，每次关卡尝试从全局序列取一个种子；装饰性随机（眨眼、表情）继续用全局 `UnityEngine.Random`。
-- 测试框架运行期间把 `JobsUtility.JobWorkerCount` 设为 0 并在结束后恢复；集成 Editor 另外以 `-job-worker-count 0` 启动。
+- **每次尝试一个全新的 PhysX 场景**：关卡场景用 `LocalPhysicsMode.Physics3D` 创建，只模拟这个场景，卸载时一起销毁。PhysX 的结果取决于场景以前容纳过的所有 actor，不只是当前的 actor；默认物理场景贯穿整个 Play 会话，所以以前创建又删除过的任何碰撞体都会改变后面的结果。
+- 游戏代码的射线、球形投射、重叠查询一律走 `GamePhysics`：游戏里它就是同一重载的 `Physics` 调用；回放尝试期间改查该尝试的场景，默认参数与 `Physics` 重载相同，`OverlapSphere` / `CheckSphere` 调用 `Physics` 内部同一个原生函数。`tools/namecheck` 拒绝游戏代码直接调用 `Physics` 查询。每步之前，若有刚体不在尝试场景里、或默认物理场景里有碰撞体，测试即失败——那样的物体碰不到关卡，与游戏不符。
+- 捕获帧间隔精确设为固定步长的 tick 数（`2822399`）。用浮点 `fixedDeltaTime` 换算会少一个 tick，每 2,822,399 帧就有一帧没有物理步。
+- 不再改作业线程数：线程数对哈希没有影响。
 - 回放关闭每日挑战（它按真实时间生成木箱，会改变刚体集合）。
 
 ## Alternatives considered
 
 - **只调 `Physics.Simulate`、跳过游戏循环** — 快得多；但发动机、磁铁、拳套、气球等逻辑写在 `Update` 里，跳过就不是这个游戏了。详见 [被否的提案](../../rejected/testing/2026-11-30-physics-only-replay.md)。
 - **只做统计层** — 能容忍浮点噪声；但无法证明纯重构"一个比特都没变"，严格层才是重构的门槛。
+- **把作业线程设为 0** — 曾经这样做，以为线程竞争造成分歧；实测线程数对哈希没有影响，已撤销。
+- **在运行时打开增强确定性（enhanced determinism）或重建默认场景** — 在 Play 模式里改 `DynamicsManager.asset` 的增强确定性、宽相位或摩擦类型再改回，默认场景都不会重建；而且打开增强确定性会让回放与游戏（关闭）的求解不同。
+- **每次尝试之间对默认场景多模拟一步"冲掉"残留** — 只能抵消"多一步"这一种扰动，创建再删除物体留下的影响仍在。
 
 ## Consequences
 
-- **收益**：每个 PR 约 1 分钟就能验证第 1–3 章的物理逐位不变；已经拦下多次意外改动。
-- **代价与已知上限**（2026-11-30 仍在调查）：
-  - 用默认作业线程启动的 Editor 会稳定地得出另一组哈希；在某些长时间运行的 Editor 会话里，即使测试框架设了 0 个工作线程也会复现同一组。
-  - PR #41（删内购界面 prefab 和场景条目，没碰物理代码）也让 20 多条哈希改变，说明结果可能受加载物体数量或创建顺序影响。
-  - 第 4–6 章仍有未定位的数值分歧，所以严格基线只覆盖 1–3 章。
-  - 统计层全量录制曾在 `episode_1/test25` 报 "Expected physics step 508, got 507" 中断。
-  - 根因和统计层修复由 Claude 调查中；若发现游戏逻辑读取渲染或可见性状态（离屏剔除、`isVisible`、相机视口），要单独报告，因为那意味着玩家的物理也受显示状态影响。
+- **收益**：每个 PR 约 2.5 分钟就能验证全战役的物理逐位不变，且结果与 Editor 启动参数和会话历史无关；已经拦下多次意外改动。
+- **根因（2026-11-30 查明）**：旧框架所有尝试都在默认物理场景里跑。第一次尝试之前只要创建并删除 1 个刚体，第 1–3 章 362 条哈希里就变 60 条；37 个刚体复现了长时间运行的集成 Editor 得出的 `episode_1/level_17/three-star-3 → d11f831a078716f5`；多一次空的 `Physics.Simulate` 复现了 PR #41 的 `episode_1/level_14/three-star-3 → f62fad2997f79072`（SingletonSpawner 的商店、弹窗 prefab 在启动时向默认场景加入又停用碰撞体）。作业线程不是原因：0 与 14 个线程、`-job-worker-count` 默认 / 0 / 2 的哈希都相同。Edit 模式和上一次 Play 会话里做的事不会带进新的 Play 会话。改用每次尝试一个新场景后，这些扰动都不再改变全战役 120 步的任何哈希；PR #41 的提交在新基线上通过。
+- **代价**：游戏代码多了一层 `GamePhysics`；新增场景查询必须走它（namecheck 会拦）。基线整体重录，与旧哈希不可比。
+- **没有渲染或可见性耦合**：每帧多睡 3–4 毫秒、每帧都渲染、尝试中多一次全局随机数调用，严格哈希都不变；没有脚本读 `Renderer.isVisible` 或改剔除模式，354 个 `Animation` 和 5 个 `Animator` 都是总是动画。`AudioManager.CheckRepeatLimit` 让一次全局随机抽取取决于真实时间，但装置物理用 `GameplayRandom`，不影响哈希。
+- **剩余的不确定性**：`FindObjectsByType` 不带排序时，返回顺序取决于进程此前创建过多少物体；`LevelManager` 按这个顺序克隆关卡的 `DynamicObject`，PhysX 插入顺序随之变化。1000 步时 607 次尝试里有 5 次受影响，120 步时没有（创建 1000、5000 个无关物体后也没有）。按层级顺序排序能消除它，但那是游戏行为改动，未在本次处理。
+- **对玩家的含义**：玩家整个会话都在一个默认物理场景里，关卡物理取决于此前创建过的一切（菜单、前面的关卡、界面 prefab），原版也一样。用旧模式在 1000 步下对比有无"先创建并删除 37 个刚体"：607 份蓝图里 43 份通关结果翻转（两个方向都有），96 份通关时间变化（中位 5.5 步），总通关数 144 对 153，无系统性偏移。所以手感要看统计层的分布，逐位一致只对固定回放序列有意义。详见 `tools/physics-replay/README.md` 的 "Determinism" 一节。
 
 ## Verification
 

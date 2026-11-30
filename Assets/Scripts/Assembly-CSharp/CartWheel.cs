@@ -119,7 +119,7 @@ public class CartWheel : BasePart
 		}
 		this.m_lastPosition = this.m_axle.position;
 		RaycastHit raycastHit;
-		if (Physics.Raycast(this.m_axle.position, this.m_lastContactDirection, out raycastHit, this.m_radius + 0.1f) && raycastHit.collider != this.m_supportCollider)
+		if (GamePhysics.Raycast(this.m_axle.position, this.m_lastContactDirection, out raycastHit, this.m_radius + 0.1f) && raycastHit.collider != this.m_supportCollider)
 		{
 			this.colliderRigidbody = ((raycastHit.collider.gameObject.layer != BasePart.m_groundLayer) ? raycastHit.rigidbody : null);
 			Vector3 lastForceDirection = Vector3.Cross(raycastHit.normal, Vector3.forward);

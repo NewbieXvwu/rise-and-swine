@@ -53,6 +53,14 @@ internal static class SelfTest
 				() => File.WriteAllText(mask, "public enum SelfTestMask : ulong\n{\n\tHighBit = 0x8000000000000000UL\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(mask));
 
+			var physicsProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestPhysicsProbe.cs");
+			CheckClean(
+				fixture,
+				failures,
+				"mention Physics queries only in comments, strings and Physics2D",
+				() => File.WriteAllText(physicsProbe, "using UnityEngine;\npublic class SelfTestPhysicsProbe : MonoBehaviour\n{\n\t// Physics.Raycast(origin, direction) in a comment is not code.\n\tprivate string m_text = \"Physics.OverlapSphere(position, radius)\";\n\n\tprivate bool Probe()\n\t{\n\t\treturn Physics2D.Raycast(Vector2.zero, Vector2.up) && GamePhysics.CheckSphere(Vector3.zero, 1f, -1);\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(physicsProbe));
+
 			Check(
 				fixture,
 				failures,
@@ -219,6 +227,50 @@ internal static class SelfTest
 					"m_Cameras: []\n  m_Removed: {fileID:"),
 				null,
 				"is in no Base camera's stack");
+
+			Check(
+				fixture,
+				failures,
+				"query the default physics scene directly",
+				() => Replace(
+					Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/TNT.cs"),
+					"GamePhysics.OverlapSphere(",
+					"Physics.OverlapSphere("),
+				null,
+				"Assets/Scripts/Assembly-CSharp/TNT.cs:98: Physics.OverlapSphere queries the default physics scene");
+
+			Check(
+				fixture,
+				failures,
+				"query through using static UnityEngine.Physics",
+				() => File.WriteAllText(physicsProbe, "using UnityEngine;\nusing static UnityEngine.Physics;\npublic class SelfTestPhysicsProbe : MonoBehaviour\n{\n\tprivate bool Probe()\n\t{\n\t\treturn Raycast(Vector3.zero, Vector3.up);\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(physicsProbe),
+				"Assembly-CSharp/SelfTestPhysicsProbe.cs:2: using static UnityEngine.Physics");
+
+			Check(
+				fixture,
+				failures,
+				"query through an alias of UnityEngine.Physics",
+				() => File.WriteAllText(physicsProbe, "using UnityEngine;\nusing P = UnityEngine.Physics;\npublic class SelfTestPhysicsProbe : MonoBehaviour\n{\n\tprivate bool Probe()\n\t{\n\t\treturn P.Raycast(Vector3.zero, Vector3.up);\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(physicsProbe),
+				"Assembly-CSharp/SelfTestPhysicsProbe.cs:2: the alias P names UnityEngine.Physics");
+
+			Check(
+				fixture,
+				failures,
+				"query Physics.defaultPhysicsScene",
+				() => File.WriteAllText(physicsProbe, "using UnityEngine;\npublic class SelfTestPhysicsProbe : MonoBehaviour\n{\n\tprivate bool Probe()\n\t{\n\t\treturn Physics.defaultPhysicsScene.Raycast(Vector3.zero, Vector3.up);\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(physicsProbe),
+				"Assembly-CSharp/SelfTestPhysicsProbe.cs:6: Physics.defaultPhysicsScene is the default physics scene");
+
+			Check(
+				fixture,
+				failures,
+				"query Physics in an Editor-only branch",
+				() => File.WriteAllText(physicsProbe, "using UnityEngine;\npublic class SelfTestPhysicsProbe : MonoBehaviour\n{\n\tprivate bool Probe()\n\t{\n#if UNITY_EDITOR && !UNITY_IOS\n\t\treturn UnityEngine.Physics.CheckSphere(Vector3.zero, 1f);\n#else\n\t\treturn false;\n#endif\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(physicsProbe),
+				"Assembly-CSharp/SelfTestPhysicsProbe.cs:7: Physics.CheckSphere queries the default physics scene");
+
 
 			if (failures.Count > 0)
 			{

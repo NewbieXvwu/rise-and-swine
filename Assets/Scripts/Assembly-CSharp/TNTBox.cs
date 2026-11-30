@@ -24,7 +24,7 @@ public class TNTBox : Goal
 		if (!this.m_triggered)
 		{
 			this.m_triggered = true;
-			Collider[] array = Physics.OverlapSphere(base.transform.position, this.m_explosionRadius);
+			Collider[] array = GamePhysics.OverlapSphere(base.transform.position, this.m_explosionRadius);
 			foreach (Collider collider in array)
 			{
 				GameObject gameObject = this.FindParentWithRigidBody(collider.gameObject);

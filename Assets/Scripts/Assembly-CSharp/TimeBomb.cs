@@ -57,7 +57,7 @@ public class TimeBomb : BasePart
 		{
 			this.m_triggered = true;
 			base.contraption.ChangeOneShotPartAmount(this.m_partType, this.EffectDirection(), -1);
-			Collider[] array = Physics.OverlapSphere(base.transform.position, this.m_explosionRadius);
+			Collider[] array = GamePhysics.OverlapSphere(base.transform.position, this.m_explosionRadius);
 			foreach (Collider collider in array)
 			{
 				GameObject gameObject = this.FindParentWithRigidBody(collider.gameObject);

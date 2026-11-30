@@ -95,7 +95,7 @@ public class MainMenu : MonoBehaviour
 		Vector3 position = gameObject.transform.position;
 		Vector3 position2 = Singleton<GuiManager>.Instance.FindCamera().transform.position;
 		RaycastHit raycastHit;
-		return Physics.Raycast(position2, (position - position2) * 1.1f, out raycastHit) && raycastHit.collider.gameObject == gameObject;
+		return GamePhysics.Raycast(position2, (position - position2) * 1.1f, out raycastHit) && raycastHit.collider.gameObject == gameObject;
 	}
 
 	private void HandleKeyListenerKeyReleased(KeyCode keyCode)
