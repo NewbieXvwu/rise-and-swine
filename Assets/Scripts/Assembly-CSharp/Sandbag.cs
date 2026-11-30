@@ -105,9 +105,11 @@ public class Sandbag : BasePart
 			base.transform.position = position + b;
 			LineRenderer lineRenderer = base.gameObject.AddComponent<LineRenderer>();
 			lineRenderer.material = this.m_stringMaterial;
-			lineRenderer.SetVertexCount(2);
-			lineRenderer.SetWidth(0.05f, 0.05f);
-			lineRenderer.SetColors(Color.black, Color.black);
+			lineRenderer.positionCount = 2;
+			lineRenderer.startWidth = 0.05f;
+			lineRenderer.endWidth = 0.05f;
+			lineRenderer.startColor = Color.black;
+			lineRenderer.endColor = Color.black;
 		}
 		else
 		{
