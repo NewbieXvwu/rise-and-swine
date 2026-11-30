@@ -8,8 +8,8 @@ public class WorkshopTutorial : WPFMonoBehaviour
 	private void Awake()
 	{
 		stop = false;
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(pointerPrefab);
-		GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(clickPrefab);
+		GameObject gameObject = Instantiate<GameObject>(pointerPrefab);
+		GameObject gameObject2 = Instantiate<GameObject>(clickPrefab);
 		gameObject2.SetActive(false);
 		EventManager.Connect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
 		WorkshopIntro.OnPressedOk = (Action)Delegate.Combine(WorkshopIntro.OnPressedOk, new Action(OnPopupWatched));
@@ -84,14 +84,14 @@ public class WorkshopTutorial : WPFMonoBehaviour
 				pointer.Show(false);
 				if (!GameProgress.GetBool("Workshop_Visited", false, GameProgress.Location.Local, null))
 				{
-					GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_workshopIntroduction);
+					GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_workshopIntroduction);
 					gameObject.transform.position = new Vector3(0f, 0f, -5f);
 				}
 				else
 				{
 					OnPopupWatched();
 				}
-				base.StartCoroutine(WaitFor(() => machineReady && popupWatched, delegate
+				StartCoroutine(WaitFor(() => machineReady && popupWatched, delegate
 				{
 					SwitchMode(WorkshopTutorial.Mode.ScrapInsert);
 				}));
@@ -100,7 +100,7 @@ public class WorkshopTutorial : WPFMonoBehaviour
 				scrapInsertTutorial = ScrapInsertTutorial();
 				startMachineTutorial = StartMachineTutorial();
 				pointer.Show(false);
-				base.StartCoroutine(WaitFor(() => machineReady, delegate
+				StartCoroutine(WaitFor(() => machineReady, delegate
 				{
 					SwitchMode(WorkshopTutorial.Mode.ScrapInsert);
 				}));
@@ -109,13 +109,13 @@ public class WorkshopTutorial : WPFMonoBehaviour
 				scrapInsertTutorial = ScrapInsertTutorial();
 				startMachineTutorial = StartMachineTutorial();
 				pointer.Show(false);
-				base.StartCoroutine(WaitFor(() => machineReady, delegate
+				StartCoroutine(WaitFor(() => machineReady, delegate
 				{
 					SwitchMode(WorkshopTutorial.Mode.StartMachine);
 				}));
 				break;
 			case WorkshopTutorial.Mode.StartMachine:
-				UnityEngine.Object.Destroy(base.gameObject);
+				Destroy(gameObject);
 				break;
 		}
 		initialized = true;

@@ -4,7 +4,7 @@ public class SimpleFloatingAnimation : MonoBehaviour
 {
 	private void Awake()
 	{
-		m_transform = base.transform;
+		m_transform = transform;
 		m_startingPosition = Vector3.zero;
 		m_timer = 0f;
 	}
@@ -15,7 +15,7 @@ public class SimpleFloatingAnimation : MonoBehaviour
 		{
 			m_startingPosition = m_transform.position;
 		}
-		if (base.enabled)
+		if (enabled)
 		{
 			m_transform.position = m_startingPosition + m_direction * Mathf.Sin((m_timer - 5f) * m_power);
 		}

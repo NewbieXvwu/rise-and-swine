@@ -4,14 +4,14 @@ public class TextMeshLocaleShader : MonoBehaviour, ITextObjectUpdatedReceiver
 {
 	public void TextUpdated(GameObject caller)
 	{
-		if (caller != base.gameObject)
+		if (caller != gameObject)
 		{
 			return;
 		}
 		if (renderer == null)
 		{
-			renderer = base.GetComponent<Renderer>();
-			TextMesh component = base.GetComponent<TextMesh>();
+			renderer = GetComponent<Renderer>();
+			TextMesh component = GetComponent<TextMesh>();
 			if (component != null)
 			{
 				originalColor = component.color;

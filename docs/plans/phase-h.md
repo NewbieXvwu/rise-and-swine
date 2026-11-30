@@ -31,10 +31,10 @@ Generate Unity IDE project files from External Tools in the maintainer's existin
 ```sh
 dotnet format whitespace "$solution" --include "${first_party_files[@]}"
 dotnet format style "$solution" --diagnostics IDE0003 --severity info --include "${first_party_files[@]}"
-dotnet format style "$solution" --diagnostics IDE0002 --severity hidden --include "${first_party_files[@]}"
+dotnet format style "$solution" --diagnostics IDE0002 --severity info --include "${first_party_files[@]}"
 ```
 
-`--severity` is the lowest severity that gets fixed, and a diagnostic below it is skipped without a message. IDE0003 runs at `info` because `.editorconfig` sets the `this.` qualification rules to `suggestion`. IDE0002 has no `.editorconfig` severity and defaults to `hidden`, so `--severity info` leaves every simplifiable name in place. `tools/format/run_format.py` wraps these commands and reports how many files each pass changed.
+`--severity` is the lowest severity that gets fixed, and a diagnostic below it is skipped without a message. IDE0003 is a `suggestion` through `.editorconfig`. IDE0002 defaults to `hidden`, and .NET 8's `dotnet format` rejects `--severity hidden`, so `tools/format/run_format.py` gives its generated projects a rule set that reports the pass's `--diagnostics` as info; both passes then run with `--severity info` on .NET 8 and 10. IDE0002 also drops type qualifiers of static members and inferable type arguments; `run_format.py --allow-prefix` keeps only the intended qualifier drops and reverts the rest. The script reports how many files each pass changed.
 
 | Pass | Boundary |
 |---|---|

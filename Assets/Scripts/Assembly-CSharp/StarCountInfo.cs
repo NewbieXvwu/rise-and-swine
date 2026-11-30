@@ -6,7 +6,7 @@ public class StarCountInfo : MonoBehaviour, IShowButtonReceiver
 	{
 		if (label == null)
 		{
-			label = base.transform.GetComponentInChildren<TextMesh>();
+			label = transform.GetComponentInChildren<TextMesh>();
 		}
 		UpdateCount();
 	}

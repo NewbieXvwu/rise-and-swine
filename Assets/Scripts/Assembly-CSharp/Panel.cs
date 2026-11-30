@@ -29,30 +29,30 @@ public class Panel : MonoBehaviour, SpriteMeshGenerator
 			return;
 		}
 		RuntimeSpriteDatabase component = Resources.Load<GameObject>("GUISystem/SpriteDatabase").GetComponent<RuntimeSpriteDatabase>();
-		m_spriteData = component.Find(base.GetComponent<SpriteReference>().Id);
+		m_spriteData = component.Find(GetComponent<SpriteReference>().Id);
 		Rebuild(m_spriteData);
 	}
 
 	private void OnDestroy()
 	{
-		MeshFilter component = base.GetComponent<MeshFilter>();
+		MeshFilter component = GetComponent<MeshFilter>();
 		if (!Application.isPlaying)
 		{
 			if (component.sharedMesh)
 			{
-				UnityEngine.Object.DestroyImmediate(component.sharedMesh);
+				DestroyImmediate(component.sharedMesh);
 			}
 		}
 		else
 		{
-			UnityEngine.Object.Destroy(component.sharedMesh);
+			Destroy(component.sharedMesh);
 		}
 	}
 
 	private void Rebuild(SpriteData spriteData)
 	{
-		float scaleX = base.GetComponent<SpriteReference>().m_scaleX;
-		float scaleY = base.GetComponent<SpriteReference>().m_scaleY;
+		float scaleX = GetComponent<SpriteReference>().m_scaleX;
+		float scaleY = GetComponent<SpriteReference>().m_scaleY;
 		int num = (int)(scaleX * (float)spriteData.width / 3f);
 		int num2 = (int)(scaleY * (float)spriteData.height / 3f);
 		int num3 = num * m_width;
@@ -62,7 +62,7 @@ public class Panel : MonoBehaviour, SpriteMeshGenerator
 			m_spriteWidth = num3;
 			m_spriteHeight = num4;
 			m_spriteUVRect = spriteData.uv;
-			CreateMesh(base.GetComponent<MeshFilter>(), num, num2, spriteData, 0, 0);
+			CreateMesh(GetComponent<MeshFilter>(), num, num2, spriteData, 0, 0);
 		}
 	}
 
@@ -153,13 +153,13 @@ public class Panel : MonoBehaviour, SpriteMeshGenerator
 
 	public void RefreshEditorView()
 	{
-		if (!Application.isPlaying && base.GetComponent<Renderer>().sharedMaterial && base.GetComponent<Renderer>().sharedMaterial.mainTexture)
+		if (!Application.isPlaying && GetComponent<Renderer>().sharedMaterial && GetComponent<Renderer>().sharedMaterial.mainTexture)
 		{
 			if (m_spriteDatabase == null)
 			{
 				m_spriteDatabase = ((GameObject)Resources.Load("GUISystem/SpriteDatabase", typeof(GameObject))).GetComponent<RuntimeSpriteDatabase>();
 			}
-			SpriteData spriteData = m_spriteDatabase.Find(base.GetComponent<SpriteReference>().Id);
+			SpriteData spriteData = m_spriteDatabase.Find(GetComponent<SpriteReference>().Id);
 			if (spriteData != null)
 			{
 				Rebuild(spriteData);

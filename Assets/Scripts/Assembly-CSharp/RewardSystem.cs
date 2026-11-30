@@ -60,10 +60,10 @@ public class RewardSystem : Singleton<RewardSystem>
 	{
 		if (!Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 			return;
 		}
-		base.SetAsPersistant();
+		SetAsPersistant();
 		RewardSystem.CurrentRewardStatus = LoadSavedData();
 		HandleServerTime();
 	}

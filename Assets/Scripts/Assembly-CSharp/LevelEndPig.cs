@@ -13,7 +13,7 @@ public class LevelEndPig : MonoBehaviour
 		if (m_blinkAnimationTimer <= 0f)
 		{
 			m_blinkAnimationTimer = UnityEngine.Random.Range(m_minBlinkAnimationDelay, m_maxBlinkAnimationDelay);
-			base.GetComponent<SpriteAnimation>().Play("Blink");
+			GetComponent<SpriteAnimation>().Play("Blink");
 		}
 	}
 

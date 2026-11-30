@@ -4,7 +4,7 @@ public class URLManager : Singleton<URLManager>
 {
 	private void Awake()
 	{
-		UnityEngine.Object.DontDestroyOnLoad(this);
+		DontDestroyOnLoad(this);
 		Singleton<URLManager>.instance = this;
 	}
 

@@ -28,13 +28,13 @@ public class StickyWheel : BasePart
 
 	private void Start()
 	{
-		m_wheelPivot = base.transform.Find("WheelPivot");
-		m_fakeWheelPivot = base.transform.Find("FakeWheelPivot");
-		m_radius = base.GetComponent<SphereCollider>().radius;
+		m_wheelPivot = transform.Find("WheelPivot");
+		m_fakeWheelPivot = transform.Find("FakeWheelPivot");
+		m_radius = GetComponent<SphereCollider>().radius;
 		m_circumference = 6.28318548f * m_radius;
-		if (base.transform.Find("SupportCollider"))
+		if (transform.Find("SupportCollider"))
 		{
-			m_supportCollider = base.transform.Find("SupportCollider").GetComponent<Collider>();
+			m_supportCollider = transform.Find("SupportCollider").GetComponent<Collider>();
 		}
 		m_nonCollideLayerMask = 1 << LayerMask.NameToLayer("NonCollidingPart");
 		m_nonCollideLayerMask |= 1 << LayerMask.NameToLayer("Light");
@@ -46,12 +46,12 @@ public class StickyWheel : BasePart
 
 	private void CheckIsConnected()
 	{
-		List<BasePart> parts = base.contraption.Parts;
+		List<BasePart> parts = contraption.Parts;
 		m_connected = false;
 		for (int i = 0; i < parts.Count; i++)
 		{
 			BasePart basePart = parts[i];
-			if (!Equals(basePart) && base.contraption.IsConnectedTo(this, basePart))
+			if (!Equals(basePart) && contraption.IsConnectedTo(this, basePart))
 			{
 				m_connected = true;
 				return;
@@ -61,20 +61,20 @@ public class StickyWheel : BasePart
 
 	private void SpawnSound()
 	{
-		loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.stickyWheelLoop, base.transform).GetComponent<AudioSource>();
+		loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.stickyWheelLoop, transform).GetComponent<AudioSource>();
 		loopingWheelSound.volume = 0f;
 	}
 
 	public override void InitializeEngine()
 	{
-		float enginePowerFactor = base.contraption.GetEnginePowerFactor(this);
+		float enginePowerFactor = contraption.GetEnginePowerFactor(this);
 		m_maximumForce = m_force * enginePowerFactor;
 		m_maximumSpeed = 15f * enginePowerFactor;
 	}
 
 	private void ReinitializeEngine()
 	{
-		float enginePowerFactor = base.contraption.GetEnginePowerFactor(this);
+		float enginePowerFactor = contraption.GetEnginePowerFactor(this);
 		m_maximumForce = m_force * enginePowerFactor;
 	}
 
@@ -94,7 +94,7 @@ public class StickyWheel : BasePart
 
 	private void Update()
 	{
-		if (!base.contraption || !base.contraption.IsRunning)
+		if (!contraption || !contraption.IsRunning)
 		{
 			return;
 		}
@@ -102,7 +102,7 @@ public class StickyWheel : BasePart
 		{
 			m_spinSpeed = SpeedInDirection(m_lastForceDirection);
 		}
-		float z = base.transform.rotation.eulerAngles.z;
+		float z = transform.rotation.eulerAngles.z;
 		m_angle += -360f * m_spinSpeed / m_circumference * Time.deltaTime;
 		if (m_wheelPivot)
 		{
@@ -157,7 +157,7 @@ public class StickyWheel : BasePart
 
 	private void FixedUpdate()
 	{
-		if (!base.contraption || !base.contraption.IsRunning)
+		if (!contraption || !contraption.IsRunning)
 		{
 			return;
 		}
@@ -167,7 +167,7 @@ public class StickyWheel : BasePart
 			m_thrustTimer += Time.deltaTime * 1f;
 			m_thrustTimer = Mathf.Min(m_thrustTimer, 1f);
 			m_thrust = Mathf.Pow(m_thrustTimer, 0.4f);
-			if (base.contraption.ConnectedToGearbox(this) && base.contraption.GetGearbox(this).IsEnabled())
+			if (contraption.ConnectedToGearbox(this) && contraption.GetGearbox(this).IsEnabled())
 			{
 				m_thrust = -m_thrust;
 			}
@@ -194,7 +194,7 @@ public class StickyWheel : BasePart
 				float num2 = 1f - Mathf.Abs(num) / m_maximumSpeed;
 				num2 = Mathf.Pow(num2, 0.5f);
 				float d = m_thrust * m_maximumForce * num2;
-				base.rigidbody.AddForceAtPosition(vector * d, raycastHit.point, ForceMode.Force);
+				rigidbody.AddForceAtPosition(vector * d, raycastHit.point, ForceMode.Force);
 				if (!colliderRigidbody && layer != BasePart.m_groundLayer && raycastHit.collider.transform.parent != null)
 				{
 					colliderRigidbody = raycastHit.collider.transform.parent.GetComponent<Rigidbody>();
@@ -205,7 +205,7 @@ public class StickyWheel : BasePart
 				}
 			}
 			vector = Vector3.Cross(raycastHit.normal, Vector3.forward * -1f);
-			base.rigidbody.AddForceAtPosition(vector * m_drag * num, (m_lastPosition + raycastHit.point) * 0.5f, ForceMode.Force);
+			rigidbody.AddForceAtPosition(vector * m_drag * num, (m_lastPosition + raycastHit.point) * 0.5f, ForceMode.Force);
 			m_grounded = true;
 		}
 		else
@@ -215,7 +215,7 @@ public class StickyWheel : BasePart
 			if (m_enabled)
 			{
 				m_spinSpeed = m_maximumSpeed;
-				if (base.contraption.ConnectedToGearbox(this) && base.contraption.GetGearbox(this).IsEnabled())
+				if (contraption.ConnectedToGearbox(this) && contraption.GetGearbox(this).IsEnabled())
 				{
 					m_spinSpeed = -m_maximumSpeed;
 				}
@@ -230,7 +230,7 @@ public class StickyWheel : BasePart
 			m_fallOffForce = m_lastContactDirection * m_stickiness;
 			if (colliderRigidbody == null)
 			{
-				base.rigidbody.AddForceAtPosition(m_fallOffForce, (m_lastPosition + raycastHit.point) * 0.5f, ForceMode.Force);
+				rigidbody.AddForceAtPosition(m_fallOffForce, (m_lastPosition + raycastHit.point) * 0.5f, ForceMode.Force);
 			}
 		}
 		else
@@ -241,7 +241,7 @@ public class StickyWheel : BasePart
 
 	private float SpeedInDirection(Vector3 direction)
 	{
-		Vector3 vector = base.rigidbody.linearVelocity;
+		Vector3 vector = rigidbody.linearVelocity;
 		if (colliderRigidbody)
 		{
 			vector -= colliderRigidbody.linearVelocity;
@@ -257,7 +257,7 @@ public class StickyWheel : BasePart
 	public override void SetEnabled(bool enabled)
 	{
 		m_enabled = enabled;
-		base.contraption.UpdateEngineStates(base.ConnectedComponent);
+		contraption.UpdateEngineStates(ConnectedComponent);
 	}
 
 	public float m_force;

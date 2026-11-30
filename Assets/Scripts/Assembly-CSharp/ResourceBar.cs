@@ -10,7 +10,7 @@ public class ResourceBar : WPFMonoBehaviour
 		{
 			if (ResourceBar.instance == null)
 			{
-				UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_resourceBar);
+				Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_resourceBar);
 			}
 			return ResourceBar.instance;
 		}
@@ -20,13 +20,13 @@ public class ResourceBar : WPFMonoBehaviour
 	{
 		if (ResourceBar.instance != null)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 			return;
 		}
 		ResourceBar.instance = this;
-		UnityEngine.Object.DontDestroyOnLoad(base.gameObject);
-		leftItems = base.transform.Find("Left");
-		rightItems = base.transform.Find("Right");
+		DontDestroyOnLoad(gameObject);
+		leftItems = transform.Find("Left");
+		rightItems = transform.Find("Right");
 		locked = new Dictionary<Item, bool>
 		{
 			{
@@ -81,7 +81,7 @@ public class ResourceBar : WPFMonoBehaviour
 	{
 		if (WPFMonoBehaviour.hudCamera)
 		{
-			base.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.up * WPFMonoBehaviour.hudCamera.orthographicSize + Vector3.forward * 1f;
+			transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.up * WPFMonoBehaviour.hudCamera.orthographicSize + Vector3.forward * 1f;
 		}
 		float num = 0f;
 		if (leftItems != null)

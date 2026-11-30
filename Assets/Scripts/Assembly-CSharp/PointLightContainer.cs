@@ -11,12 +11,12 @@ public class PointLightContainer : MonoBehaviour
 			PointLightContainer.instance = this;
 			return;
 		}
-		UnityEngine.Object.Destroy(base.gameObject);
+		Destroy(gameObject);
 	}
 
 	private void Start()
 	{
-		root = base.transform;
+		root = transform;
 		UpdateMeshes();
 	}
 
@@ -57,12 +57,12 @@ public class PointLightContainer : MonoBehaviour
 		{
 			for (int i = 0; i < lightContainer.transform.childCount; i++)
 			{
-				UnityEngine.Object.Destroy(lightContainer.transform.GetChild(i).gameObject);
+				Destroy(lightContainer.transform.GetChild(i).gameObject);
 			}
 		}
 		lights = new List<PointLightMask>();
 		lightSources = new List<PointLightSource>();
-		foreach (PointLightSource item in UnityEngine.Object.FindObjectsByType<PointLightSource>())
+		foreach (PointLightSource item in FindObjectsByType<PointLightSource>())
 		{
 			lightSources.Add(item);
 		}
@@ -89,12 +89,12 @@ public class PointLightContainer : MonoBehaviour
 		GameObject gameObject;
 		if (_lightSource.lightType == PointLightMask.LightType.PointLight)
 		{
-			gameObject = UnityEngine.Object.Instantiate<GameObject>(pointLightPrefab);
+			gameObject = Instantiate<GameObject>(pointLightPrefab);
 			gameObject.name = string.Format("PointLight{0:00}", id);
 		}
 		else
 		{
-			gameObject = UnityEngine.Object.Instantiate<GameObject>(beamLightPrefab);
+			gameObject = Instantiate<GameObject>(beamLightPrefab);
 			gameObject.name = string.Format("BeamLight{0:00}", id);
 		}
 		gameObject.transform.parent = transform;
@@ -102,7 +102,7 @@ public class PointLightContainer : MonoBehaviour
 		gameObject.transform.localScale = Vector3.one;
 		gameObject.transform.localRotation = Quaternion.identity;
 		PointLightMask component = gameObject.GetComponent<PointLightMask>();
-		component.border = UnityEngine.Object.Instantiate<GameObject>(borderPrefab);
+		component.border = Instantiate<GameObject>(borderPrefab);
 		component.border.transform.parent = transform;
 		component.border.transform.localPosition = new Vector3(0f, 0f, 0.1f);
 		component.border.transform.localScale = Vector3.one;
@@ -119,14 +119,14 @@ public class PointLightContainer : MonoBehaviour
 			BeamLightMask beamLightMask = component as BeamLightMask;
 			beamLightMask.angle = _lightSource.beamAngle;
 			beamLightMask.cutHeight = _lightSource.beamCut;
-			GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(pointLightPrefab);
+			GameObject gameObject2 = Instantiate<GameObject>(pointLightPrefab);
 			gameObject2.name = string.Format("BeamLightBase{0:00}", id);
 			gameObject2.transform.parent = transform;
 			gameObject2.transform.localPosition = Vector3.zero;
 			gameObject2.transform.localScale = Vector3.one;
 			gameObject2.transform.localRotation = Quaternion.identity;
 			PointLightMask component2 = gameObject2.GetComponent<PointLightMask>();
-			component2.border = UnityEngine.Object.Instantiate<GameObject>(borderPrefab);
+			component2.border = Instantiate<GameObject>(borderPrefab);
 			component2.border.transform.parent = transform;
 			component2.border.transform.localPosition = new Vector3(0f, 0f, 0.1f);
 			component2.border.transform.localScale = Vector3.one;

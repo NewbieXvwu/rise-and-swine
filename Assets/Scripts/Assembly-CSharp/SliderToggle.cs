@@ -13,9 +13,9 @@ public class SliderToggle : Widget
 	private void Awake()
 	{
 		hudCamera = Singleton<GuiManager>.Instance.FindCamera();
-		slider = base.transform.Find("Slider");
-		leftIcon = base.transform.Find("LeftIcon");
-		rightIcon = base.transform.Find("RightIcon");
+		slider = transform.Find("Slider");
+		leftIcon = transform.Find("LeftIcon");
+		rightIcon = transform.Find("RightIcon");
 		if (slider == null)
 		{
 			return;
@@ -110,7 +110,7 @@ public class SliderToggle : Widget
 		else if (isDragging)
 		{
 			isDragging = false;
-			Vector3 vector = hudCamera.WorldToScreenPoint(base.transform.position);
+			Vector3 vector = hudCamera.WorldToScreenPoint(transform.position);
 			bool flag = toggleStateAtPress == IsToggled && Time.realtimeSinceStartup - pressStartTime < clickThreshold && ((!toggleStateAtPress && lastDragPosition.x > vector.x) || (toggleStateAtPress && lastDragPosition.x < vector.x));
 			if (m_toggleSound && flag)
 			{

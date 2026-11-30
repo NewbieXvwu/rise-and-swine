@@ -4,6 +4,6 @@ public class FixedRotation : MonoBehaviour
 {
 	private void LateUpdate()
 	{
-		base.transform.rotation = Quaternion.identity;
+		transform.rotation = Quaternion.identity;
 	}
 }

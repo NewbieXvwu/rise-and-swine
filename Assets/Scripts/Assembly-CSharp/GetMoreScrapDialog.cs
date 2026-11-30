@@ -3,7 +3,7 @@
 	protected override void Awake()
 	{
 		base.Awake();
-		base.onOpen += RefreshLocalization;
+		onOpen += RefreshLocalization;
 	}
 
 	protected override void Start()
@@ -12,7 +12,7 @@
 
 	private void OnDestroy()
 	{
-		base.onOpen -= RefreshLocalization;
+		onOpen -= RefreshLocalization;
 	}
 
 	public void SetScrapAmount(int scrapAmount, BasePart.PartTier tier)

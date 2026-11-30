@@ -34,7 +34,7 @@ public class GoalBox : Goal
 		{
 			origGoalPosition = m_goalAchievement.transform.position;
 		}
-		m_pls = base.GetComponent<PointLightSource>();
+		m_pls = GetComponent<PointLightSource>();
 	}
 
 	protected void Update()
@@ -53,7 +53,7 @@ public class GoalBox : Goal
 	protected void DisableGoal()
 	{
 		disabled = true;
-		base.GetComponent<Collider>().enabled = false;
+		GetComponent<Collider>().enabled = false;
 		if (m_pls != null)
 		{
 			m_pls.isEnabled = false;

@@ -78,7 +78,7 @@ public class TextSharpener : MonoBehaviour
 	private void Scan(bool recomputeAll)
 	{
 		m_cameraByLayer.Clear();
-		TextMesh[] array = UnityEngine.Object.FindObjectsByType<TextMesh>(FindObjectsInactive.Exclude);
+		TextMesh[] array = FindObjectsByType<TextMesh>(FindObjectsInactive.Exclude);
 		for (int i = 0; i < array.Length; i++)
 		{
 			TextMesh textMesh = array[i];

@@ -15,20 +15,20 @@ public class ToolboxButton : SliderButton
 	{
 		InitAnimationStates(isButtonOut, new AnimationState[]
 		{
-			base.GetComponent<Animation>()["ToolBoxButtonSlide"],
+			GetComponent<Animation>()["ToolBoxButtonSlide"],
 			m_button.GetComponent<Animation>()["ToolBoxButton"]
 		});
 		m_button.transform.Find("Gear").transform.rotation = Quaternion.identity;
-		EnableRendererRecursively(base.gameObject, isButtonOut);
+		EnableRendererRecursively(gameObject, isButtonOut);
 		ActivateToggleList(!isButtonOut);
 		m_powerupTutorialShown = GameProgress.GetBool("PowerupTutorialShown", false, GameProgress.Location.Local, null);
 	}
 
 	private void Reset()
 	{
-		for (int i = 0; i < base.transform.childCount; i++)
+		for (int i = 0; i < transform.childCount; i++)
 		{
-			Transform child = base.transform.GetChild(i);
+			Transform child = transform.GetChild(i);
 			Vector3 localPosition = child.localPosition;
 			localPosition.x = (localPosition.y = 0f);
 			child.localPosition = localPosition;
@@ -40,18 +40,18 @@ public class ToolboxButton : SliderButton
 
 	public void OnPressed()
 	{
-		if (base.GetComponent<Animation>().isPlaying)
+		if (GetComponent<Animation>().isPlaying)
 		{
 			return;
 		}
-		EnableRendererRecursively(base.gameObject, true);
+		EnableRendererRecursively(gameObject, true);
 		bool reverse = isButtonOut;
 		InitAnimationStates(reverse, new AnimationState[]
 		{
-			base.GetComponent<Animation>()["ToolBoxButtonSlide"],
+			GetComponent<Animation>()["ToolBoxButtonSlide"],
 			m_button.GetComponent<Animation>()["ToolBoxButton"]
 		});
-		base.GetComponent<Animation>().Play();
+		GetComponent<Animation>().Play();
 		m_button.GetComponent<Animation>().Play();
 		isButtonOut = !isButtonOut;
 		if (isButtonOut)
@@ -68,7 +68,7 @@ public class ToolboxButton : SliderButton
 
 	private void Update()
 	{
-		if (!base.GetComponent<Animation>().isPlaying && lastIsPlaying && !isButtonOut)
+		if (!GetComponent<Animation>().isPlaying && lastIsPlaying && !isButtonOut)
 		{
 			ActivateToggleList(true);
 		}
@@ -78,7 +78,7 @@ public class ToolboxButton : SliderButton
 			OnPressed();
 			m_openList = false;
 		}
-		lastIsPlaying = base.GetComponent<Animation>().isPlaying;
+		lastIsPlaying = GetComponent<Animation>().isPlaying;
 	}
 
 	private void ActivateToggleList(bool state)

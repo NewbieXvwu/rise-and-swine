@@ -7,7 +7,7 @@ public class RotateAnimation : MonoBehaviour
 		float realtimeSinceStartup = Time.realtimeSinceStartup;
 		float num = Time.realtimeSinceStartup - lastRealtimeSinceStartup;
 		lastRealtimeSinceStartup = realtimeSinceStartup;
-		base.transform.Rotate(Vector3.back, num * speed);
+		transform.Rotate(Vector3.back, num * speed);
 	}
 
 	public float speed = 90f;

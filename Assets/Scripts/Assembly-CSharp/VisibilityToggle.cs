@@ -38,7 +38,7 @@ public class VisibilityToggle : MonoBehaviour
 	private void Enable(bool enable)
 	{
 		UnityEngine.Debug.LogWarning("VisibilityToggle: " + enable.ToString());
-		base.gameObject.SetActive(enable);
+		gameObject.SetActive(enable);
 	}
 
 	[SerializeField]

@@ -8,13 +8,13 @@ public class SandboxLevelButton : MonoBehaviour
 	{
 		if (m_sandboxSelector != null && m_sandboxIdentifier.Equals("S-F") && GameProgress.GetSandboxUnlocked(m_sandboxIdentifier))
 		{
-			UnlockSandboxSequence component = base.GetComponent<UnlockSandboxSequence>();
+			UnlockSandboxSequence component = GetComponent<UnlockSandboxSequence>();
 			GameProgress.ButtonUnlockState buttonUnlockState = GameProgress.GetButtonUnlockState("SandboxLevelButton_" + m_sandboxIdentifier);
 			if (component == null && buttonUnlockState == GameProgress.ButtonUnlockState.Locked)
 			{
-				base.gameObject.AddComponent<UnlockSandboxSequence>();
+				gameObject.AddComponent<UnlockSandboxSequence>();
 			}
-			Button component2 = base.GetComponent<Button>();
+			Button component2 = GetComponent<Button>();
 			component2.MethodToCall.SetMethod(m_sandboxSelector, nameof(SandboxSelector.LoadSandboxLevel), m_sandboxIdentifier);
 			string str = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
 			m_starsText.text = GameProgress.SandboxStarCount(m_sandboxSelector.FindLevelFile(m_sandboxIdentifier)).ToString() + "/" + str;
@@ -50,20 +50,20 @@ public class SandboxLevelButton : MonoBehaviour
 
 	private void Start()
 	{
-		if (isBigSandboxButton && base.transform.parent != null)
+		if (isBigSandboxButton && transform.parent != null)
 		{
-			m_sandboxSelector = base.transform.parent.GetComponent<SandboxSelector>();
+			m_sandboxSelector = transform.parent.GetComponent<SandboxSelector>();
 		}
-		if (m_sandboxSelector == null && base.transform.parent != null && base.transform.parent.parent != null)
+		if (m_sandboxSelector == null && transform.parent != null && transform.parent.parent != null)
 		{
-			m_sandboxSelector = base.transform.parent.parent.GetComponent<SandboxSelector>();
+			m_sandboxSelector = transform.parent.parent.GetComponent<SandboxSelector>();
 		}
-		starSet = base.transform.Find("StarSet");
+		starSet = transform.Find("StarSet");
 		if (starSet != null && !isBigSandboxButton)
 		{
-			starSet.parent = base.transform.parent;
+			starSet.parent = transform.parent;
 		}
-		UnlockSandboxSequence component = base.GetComponent<UnlockSandboxSequence>();
+		UnlockSandboxSequence component = GetComponent<UnlockSandboxSequence>();
 		bool flag = GameProgress.GetSandboxUnlocked(m_sandboxIdentifier);
 		bool isOdyssey = Singleton<BuildCustomizationLoader>.Instance.IsOdyssey;
 		if (isOdyssey && (m_sandboxIdentifier.Equals("S-M") || m_sandboxIdentifier.Equals("S-F")))
@@ -74,30 +74,30 @@ public class SandboxLevelButton : MonoBehaviour
 		{
 			UnityEngine.Debug.LogError("SandboxLevelButton S-M");
 			int cost = GetUnlockPrice(m_sandboxIdentifier);
-			AddSMSandboxUnlockDialog(base.GetComponent<Button>(), cost, m_sandboxIdentifier, () => GameProgress.SnoutCoinCount() >= cost);
+			AddSMSandboxUnlockDialog(GetComponent<Button>(), cost, m_sandboxIdentifier, () => GameProgress.SnoutCoinCount() >= cost);
 		}
 		else if (!flag && m_sandboxIdentifier.Equals("S-F"))
 		{
-			AddBuyFieldOfDreamsButton(base.GetComponent<Button>());
+			AddBuyFieldOfDreamsButton(GetComponent<Button>());
 		}
 		else if (!flag && !isOdyssey)
 		{
 			if (SandboxLevelButton.sandboxUnlockDialog == null)
 			{
-				GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(Singleton<GameManager>.Instance.gameData.m_sandboxUnlockDialog);
+				GameObject gameObject = Instantiate<GameObject>(Singleton<GameManager>.Instance.gameData.m_sandboxUnlockDialog);
 				gameObject.transform.position = new Vector3(0f, 0f, -10f);
 				SandboxLevelButton.sandboxUnlockDialog = gameObject.GetComponent<SandboxUnlockDialog>();
 				SandboxLevelButton.sandboxUnlockDialog.Close();
 			}
 			int cost = GetUnlockPrice(m_sandboxIdentifier);
-			AddSandboxUnlockDialog(base.GetComponent<Button>(), SandboxLevelButton.sandboxUnlockDialog, m_sandboxIdentifier, cost, () => GameProgress.SnoutCoinCount() >= cost);
+			AddSandboxUnlockDialog(GetComponent<Button>(), SandboxLevelButton.sandboxUnlockDialog, m_sandboxIdentifier, cost, () => GameProgress.SnoutCoinCount() >= cost);
 		}
 		else if (!flag && isOdyssey)
 		{
-			TooltipInfo component2 = base.GetComponent<TooltipInfo>();
+			TooltipInfo component2 = GetComponent<TooltipInfo>();
 			if (component2 != null)
 			{
-				setTooltipButton = base.GetComponent<Button>();
+				setTooltipButton = GetComponent<Button>();
 				setTooltipButton.MethodToCall.SetMethod(component2, nameof(TooltipInfo.Show));
 			}
 		}
@@ -106,9 +106,9 @@ public class SandboxLevelButton : MonoBehaviour
 		{
 			if (component == null && buttonUnlockState == GameProgress.ButtonUnlockState.Locked)
 			{
-				base.gameObject.AddComponent<UnlockSandboxSequence>();
+				gameObject.AddComponent<UnlockSandboxSequence>();
 			}
-			Button component3 = base.GetComponent<Button>();
+			Button component3 = GetComponent<Button>();
 			component3.MethodToCall.SetMethod(m_sandboxSelector, nameof(SandboxSelector.LoadSandboxLevel), m_sandboxIdentifier);
 			string str = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
 			m_starsText.text = GameProgress.SandboxStarCount(m_sandboxSelector.FindLevelFile(m_sandboxIdentifier)).ToString() + "/" + str;
@@ -141,7 +141,7 @@ public class SandboxLevelButton : MonoBehaviour
 		GameData gameData = Singleton<GameManager>.Instance.gameData;
 		if (gameData.m_lpaUnlockDialog != null)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(gameData.m_lpaUnlockDialog);
+			GameObject gameObject = Instantiate<GameObject>(gameData.m_lpaUnlockDialog);
 			TextDialog dialog = gameObject.GetComponent<TextDialog>();
 			gameObject.transform.position = new Vector3(0f, 0f, -10f);
 			button.MethodToCall.SetMethod(dialog, nameof(TextDialog.Open));
@@ -156,7 +156,7 @@ public class SandboxLevelButton : MonoBehaviour
 					GameProgress.SetButtonUnlockState("SandboxLevelButton_" + levelIdentifier, GameProgress.ButtonUnlockState.Locked);
 					Singleton<GameManager>.Instance.ReloadCurrentLevel(true);
 					ReportUnlockSandbox(cost, levelIdentifier);
-					UnityEngine.Object.DontDestroyOnLoad(Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse));
+					DontDestroyOnLoad(Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse));
 				}
 				else if (!requirements())
 				{

@@ -2,7 +2,7 @@
 {
 	private void Awake()
 	{
-		UnityEngine.Object.Destroy(base.gameObject);
+		Destroy(gameObject);
 	}
 
 	public string boxToCollect;

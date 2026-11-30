@@ -48,8 +48,8 @@ public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget, I
 		PlayerProgressBar.instance = this;
 		currentState = PlayerProgressBar.State.None;
 		SetState(PlayerProgressBar.State.Regular);
-		resourceBarItem = base.GetComponent<ResourceBarItem>();
-		effect = base.GetComponent<CurrencyParticleEffect>();
+		resourceBarItem = GetComponent<ResourceBarItem>();
+		effect = GetComponent<CurrencyParticleEffect>();
 		effect.SetTarget(this);
 		maxFill = experienceFillMeter.localScale.x;
 		EventManager.Connect(new EventManager.OnEvent<PlayerProgressEvent>(OnPlayerProgress));
@@ -237,7 +237,7 @@ public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget, I
 		else
 		{
 			pulseAnimation.Stop();
-			base.transform.localScale = Vector3.one;
+			transform.localScale = Vector3.one;
 		}
 	}
 

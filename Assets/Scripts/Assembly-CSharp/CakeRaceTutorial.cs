@@ -43,14 +43,14 @@ public class CakeRaceTutorial : MonoBehaviour
 	{
 		if (StartTutorialShown && LootCrateTutorialShown && BeginOpeningTutorialShown)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 		}
 		else
 		{
-			GameObject go = UnityEngine.Object.Instantiate<GameObject>(pointerPrefab);
+			GameObject go = Instantiate<GameObject>(pointerPrefab);
 			LayerHelper.SetSortingLayer(go, "Popup", true);
 			LayerHelper.SetOrderInLayer(go, 0, true);
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(clickPrefab);
+			GameObject gameObject = Instantiate<GameObject>(clickPrefab);
 			LayerHelper.SetSortingLayer(gameObject, "Popup", true);
 			LayerHelper.SetOrderInLayer(gameObject, 0, true);
 			gameObject.SetActive(false);

@@ -5,7 +5,7 @@ public class ObjectiveSlot : MonoBehaviour
 {
 	private void Awake()
 	{
-		m_succeededImage = base.transform.Find("Succeeded").gameObject;
+		m_succeededImage = transform.Find("Succeeded").gameObject;
 		m_succeededImage.GetComponent<Renderer>().enabled = false;
 		bShrinking = false;
 		bGrowing = false;
@@ -19,7 +19,7 @@ public class ObjectiveSlot : MonoBehaviour
 
 	public void SetSucceededImmediate()
 	{
-		base.GetComponent<Renderer>().enabled = false;
+		GetComponent<Renderer>().enabled = false;
 		m_succeededImage.GetComponent<Renderer>().enabled = true;
 	}
 
@@ -27,8 +27,8 @@ public class ObjectiveSlot : MonoBehaviour
 	{
 		foreach (Challenge.IconPlacement iconPlacement in challenge.Icons)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(iconPlacement.icon);
-			gameObject.transform.parent = base.transform;
+			GameObject gameObject = Instantiate<GameObject>(iconPlacement.icon);
+			gameObject.transform.parent = transform;
 			gameObject.transform.localPosition = iconPlacement.position;
 			Material sharedMaterial = gameObject.GetComponent<Renderer>().sharedMaterial;
 			gameObject.GetComponent<Renderer>().sharedMaterial = AtlasMaterials.Instance.GetCachedMaterialInstance(sharedMaterial, AtlasMaterials.MaterialType.PartZ);
@@ -38,7 +38,7 @@ public class ObjectiveSlot : MonoBehaviour
 			{
 				TimeSpan timeSpan = TimeSpan.FromSeconds((double)timeChallenge.TimeLimit());
 				string text = string.Format("{0:D2}:{1:D2}", timeSpan.Minutes, timeSpan.Seconds);
-				TextMesh[] componentsInChildren = base.GetComponentsInChildren<TextMesh>();
+				TextMesh[] componentsInChildren = GetComponentsInChildren<TextMesh>();
 				for (int i = 0; i < componentsInChildren.Length; i++)
 				{
 					componentsInChildren[i].text = text;
@@ -49,8 +49,8 @@ public class ObjectiveSlot : MonoBehaviour
 
 	public void SetChallenge(GoalChallenge challenge)
 	{
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(challenge.Icon.icon);
-		gameObject.transform.parent = base.transform;
+		GameObject gameObject = Instantiate<GameObject>(challenge.Icon.icon);
+		gameObject.transform.parent = transform;
 		gameObject.transform.localPosition = challenge.Icon.position;
 		gameObject.transform.localScale = new Vector3(challenge.Icon.scale, challenge.Icon.scale, 1f);
 		Material sharedMaterial = gameObject.GetComponent<Renderer>().sharedMaterial;
@@ -87,7 +87,7 @@ public class ObjectiveSlot : MonoBehaviour
 		{
 			if (animTimer > 0f)
 			{
-				base.transform.localScale += Vector3.one * Time.deltaTime;
+				transform.localScale += Vector3.one * Time.deltaTime;
 				animTimer -= Time.deltaTime;
 			}
 			else
@@ -95,7 +95,7 @@ public class ObjectiveSlot : MonoBehaviour
 				bGrowing = false;
 				bShrinking = true;
 				animTimer = 0.2f;
-				base.GetComponent<Renderer>().enabled = false;
+				GetComponent<Renderer>().enabled = false;
 				m_succeededImage.GetComponent<Renderer>().enabled = true;
 			}
 		}
@@ -103,9 +103,9 @@ public class ObjectiveSlot : MonoBehaviour
 		{
 			if (animTimer > 0f)
 			{
-				if (base.transform.localScale.x - Time.deltaTime >= 1f)
+				if (transform.localScale.x - Time.deltaTime >= 1f)
 				{
-					base.transform.localScale -= Vector3.one * Time.deltaTime;
+					transform.localScale -= Vector3.one * Time.deltaTime;
 				}
 				animTimer -= Time.deltaTime;
 			}

@@ -20,7 +20,7 @@ public class AudioFX : MonoBehaviour
 
 	protected virtual void ProcessAudio()
 	{
-		if (base.GetComponent<AudioSource>() == null)
+		if (GetComponent<AudioSource>() == null)
 		{
 			return;
 		}

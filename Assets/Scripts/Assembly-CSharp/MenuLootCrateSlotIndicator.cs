@@ -22,7 +22,7 @@ public class MenuLootCrateSlotIndicator : MonoBehaviour
 
 	private void OnDestroy()
 	{
-		base.StopAllCoroutines();
+		StopAllCoroutines();
 		// TimeManager is persistent; without this a destroyed indicator (e.g.
 		// after leaving the main menu before the clock synced) still got called.
 		if (Singleton<TimeManager>.IsInstantiated())
@@ -103,16 +103,16 @@ public class MenuLootCrateSlotIndicator : MonoBehaviour
 		if (Singleton<TimeManager>.Instance.HasTimer(slotIdentifier))
 		{
 			float seconds = Singleton<TimeManager>.Instance.TimeLeft(slotIdentifier);
-			base.StartCoroutine(CoroutineRunner.DelayActionSequence(new Action(Check), seconds, true));
+			StartCoroutine(CoroutineRunner.DelayActionSequence(new Action(Check), seconds, true));
 		}
 	}
 
 	private void SpawnCrateIcon(LootCrateType type)
 	{
-		GameObject go = LootCrateGraphicSpawner.CreateCrateSilhouette(type, base.transform, Vector3.zero, Vector3.one, Quaternion.identity);
-		LayerHelper.SetLayer(go, base.gameObject.layer, true);
-		GameObject go2 = LootCrateGraphicSpawner.CreateCrateSmall(type, base.transform, Vector3.back * 0.1f, Vector3.one, Quaternion.identity);
-		LayerHelper.SetLayer(go2, base.gameObject.layer, true);
+		GameObject go = LootCrateGraphicSpawner.CreateCrateSilhouette(type, transform, Vector3.zero, Vector3.one, Quaternion.identity);
+		LayerHelper.SetLayer(go, gameObject.layer, true);
+		GameObject go2 = LootCrateGraphicSpawner.CreateCrateSmall(type, transform, Vector3.back * 0.1f, Vector3.one, Quaternion.identity);
+		LayerHelper.SetLayer(go2, gameObject.layer, true);
 		shine.SetActive(true);
 	}
 

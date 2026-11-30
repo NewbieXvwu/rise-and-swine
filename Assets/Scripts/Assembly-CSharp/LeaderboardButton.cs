@@ -10,7 +10,7 @@ public class LeaderboardButton : MonoBehaviour
 		}
 		if (leaderboardDialog == null)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(leaderboardDialogPrefab, 15f * Vector3.back + Vector3.down, Quaternion.identity);
+			GameObject gameObject = Instantiate<GameObject>(leaderboardDialogPrefab, 15f * Vector3.back + Vector3.down, Quaternion.identity);
 			leaderboardDialog = gameObject.GetComponent<LeaderboardDialog>();
 		}
 		leaderboardDialog.Open();

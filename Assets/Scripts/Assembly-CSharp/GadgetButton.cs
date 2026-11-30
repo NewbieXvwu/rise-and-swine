@@ -10,8 +10,8 @@ public class GadgetButton : Button
 		}
 		set
 		{
-			colliders = base.GetComponentsInChildren<Collider>();
-			renderers = base.GetComponentsInChildren<Renderer>();
+			colliders = GetComponentsInChildren<Collider>();
+			renderers = GetComponentsInChildren<Renderer>();
 			for (int i = 0; i < colliders.Length; i++)
 			{
 				colliders[i].enabled = value;
@@ -52,16 +52,16 @@ public class GadgetButton : Button
 
 	protected override void ButtonAwake()
 	{
-		m_spriteAnimation = base.gameObject.AddComponent<SpriteAnimation>();
+		m_spriteAnimation = gameObject.AddComponent<SpriteAnimation>();
 		m_spriteAnimation.CopyFrom(m_buttonAnimationPrefab);
 		if (soundEffect == null)
 		{
 			soundEffect = Singleton<GameManager>.Instance.gameData.commonAudioCollection.gadgetButtonClick;
 		}
 		levelManager = WPFMonoBehaviour.levelManager;
-		colliders = base.GetComponentsInChildren<Collider>();
-		renderers = base.GetComponentsInChildren<Renderer>();
-		visibilityCondition = base.GetComponent<VisibilityCondition>();
+		colliders = GetComponentsInChildren<Collider>();
+		renderers = GetComponentsInChildren<Renderer>();
+		visibilityCondition = GetComponent<VisibilityCondition>();
 	}
 
 	protected override void OnActivate()
@@ -72,7 +72,7 @@ public class GadgetButton : Button
 
 	private void OnEnable()
 	{
-		m_gadgetSprite = base.transform.Find("Gadget").gameObject;
+		m_gadgetSprite = transform.Find("Gadget").gameObject;
 		UpdateState();
 	}
 

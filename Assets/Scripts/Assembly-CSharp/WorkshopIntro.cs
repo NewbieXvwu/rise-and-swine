@@ -23,7 +23,7 @@ public class WorkshopIntro : MonoBehaviour
 
 	private void OnEnable()
 	{
-		BackgroundMask.Show(true, this, "Popup", base.transform, Vector3.forward, false);
+		BackgroundMask.Show(true, this, "Popup", transform, Vector3.forward, false);
 		EventManager.Send(new UIEvent(UIEvent.Type.OpenedWorkshopIntroduction));
 	}
 
@@ -44,15 +44,15 @@ public class WorkshopIntro : MonoBehaviour
 
 	private void Initialize()
 	{
-		base.GetComponent<TextDialog>().onClose += OnPressOk;
+		GetComponent<TextDialog>().onClose += OnPressOk;
 		reward = Singleton<GameConfigurationManager>.Instance.GetValue<int>("part_crafting_prices", "Common");
 	}
 
 	private void OnPressOk()
 	{
-		base.GetComponent<TextDialog>().onClose -= OnPressOk;
+		GetComponent<TextDialog>().onClose -= OnPressOk;
 		int num = Mathf.Clamp(reward, 0, 200);
-		ScrapButton.Instance.AddParticles(base.gameObject, num, 0f, (float)num);
+		ScrapButton.Instance.AddParticles(gameObject, num, 0f, (float)num);
 		GameProgress.AddScrap(reward);
 		if (WorkshopIntro.OnPressedOk != null)
 		{

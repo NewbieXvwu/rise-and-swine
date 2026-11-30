@@ -102,17 +102,17 @@ public class LootWheel : WPFMonoBehaviour
 			{
 				if (commonPart != null)
 				{
-					UnityEngine.Object.Destroy(commonPart);
+					Destroy(commonPart);
 				}
 				commonPart = InstantiateRewardImage(commonPartRoot, array[0]);
 				if (rarePart != null)
 				{
-					UnityEngine.Object.Destroy(rarePart);
+					Destroy(rarePart);
 				}
 				rarePart = InstantiateRewardImage(rarePartRoot, array[1]);
 				if (epicPart != null)
 				{
-					UnityEngine.Object.Destroy(epicPart);
+					Destroy(epicPart);
 				}
 				epicPart = InstantiateRewardImage(epicPartRoot, array[2]);
 			}
@@ -160,8 +160,8 @@ public class LootWheel : WPFMonoBehaviour
 				return null;
 			}
 			gameObject.SetActive(true);
-			gameObject2 = UnityEngine.Object.Instantiate<GameObject>(scrapIconPrefab);
-			GameObject gameObject3 = UnityEngine.Object.Instantiate<GameObject>(genericTextPrefab);
+			gameObject2 = Instantiate<GameObject>(scrapIconPrefab);
+			GameObject gameObject3 = Instantiate<GameObject>(genericTextPrefab);
 			gameObject3.transform.parent = gameObject.transform;
 			gameObject3.transform.localPosition = Vector3.zero;
 			gameObject3.transform.position += new Vector3(0f, -0.05f, -0.1f);
@@ -179,7 +179,7 @@ public class LootWheel : WPFMonoBehaviour
 		}
 		else
 		{
-			gameObject2 = UnityEngine.Object.Instantiate<GameObject>(reward.PartReward.m_constructionIconSprite.gameObject);
+			gameObject2 = Instantiate<GameObject>(reward.PartReward.m_constructionIconSprite.gameObject);
 			gameObject.SetActive(false);
 		}
 		gameObject2.transform.parent = root;
@@ -374,7 +374,7 @@ public class LootWheel : WPFMonoBehaviour
 		}
 		CoroutineRunner.Instance.DelayAction(delegate
 		{
-			rewardRoutine.ShowRewarding(showHorns, rewardAmount, UnityEngine.Object.Instantiate<GameObject>(copy), bgType, OnEnd);
+			rewardRoutine.ShowRewarding(showHorns, rewardAmount, Instantiate<GameObject>(copy), bgType, OnEnd);
 			popup.DoneButtonEnabled = true;
 			if ((!Singleton<BuildCustomizationLoader>.Instance.IsOdyssey && currentSpin < TotalRewards) || (Singleton<BuildCustomizationLoader>.Instance.IsOdyssey && currentSpin < odysseySpinCount))
 			{

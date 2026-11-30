@@ -89,10 +89,10 @@ public class InGameGUI : MonoBehaviour
 
 	private GameObject InstantiateMenu(GameObject prefab)
 	{
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(prefab);
+		GameObject gameObject = Instantiate<GameObject>(prefab);
 		gameObject.name = prefab.name;
-		gameObject.transform.position = base.transform.position;
-		gameObject.transform.parent = base.transform;
+		gameObject.transform.position = transform.position;
+		gameObject.transform.parent = transform;
 		gameObject.SetActive(false);
 		return gameObject;
 	}
@@ -175,12 +175,12 @@ public class InGameGUI : MonoBehaviour
 
 	public void Hide()
 	{
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 	}
 
 	public void Show()
 	{
-		base.gameObject.SetActive(true);
+		gameObject.SetActive(true);
 	}
 
 	public GameObject buildMenuPrefab;

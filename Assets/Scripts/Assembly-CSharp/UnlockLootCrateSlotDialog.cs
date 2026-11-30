@@ -31,7 +31,7 @@ public class UnlockLootCrateSlotDialog : TextDialog
 	protected override void OnEnable()
 	{
 		base.OnEnable();
-		base.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 10f;
+		transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 10f;
 		if (!BeginOpeningTutorialShown && cakeRaceTutorial != null && unlockNowControls != null)
 		{
 			cakeRaceTutorial.OpenCrateTutorial(unlockNowControls.transform);
@@ -111,7 +111,7 @@ public class UnlockLootCrateSlotDialog : TextDialog
 			{
 				original = epicItemPrefab;
 			}
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(original, Vector3.zero, Quaternion.identity);
+			GameObject gameObject = Instantiate<GameObject>(original, Vector3.zero, Quaternion.identity);
 			LayerHelper.SetLayer(gameObject, base.gameObject.layer, true);
 			LayerHelper.SetSortingLayer(gameObject, "Popup", true);
 			LayerHelper.SetOrderInLayer(gameObject, 0, true);
@@ -147,12 +147,12 @@ public class UnlockLootCrateSlotDialog : TextDialog
 	{
 		if (GameProgress.SnoutCoinCount() >= SnoutCoinPrice)
 		{
-			base.Confirm();
+			Confirm();
 			Close();
 		}
 		else
 		{
-			base.OpenShop();
+			OpenShop();
 		}
 	}
 
@@ -164,7 +164,7 @@ public class UnlockLootCrateSlotDialog : TextDialog
 	public void StartUnlockingNow()
 	{
 		BeginOpeningTutorialShown = true;
-		base.Confirm();
+		Confirm();
 		Close();
 	}
 
@@ -174,11 +174,11 @@ public class UnlockLootCrateSlotDialog : TextDialog
 		{
 			for (int i = 0; i < crateHolder.childCount; i++)
 			{
-				UnityEngine.Object.Destroy(crateHolder.GetChild(i).gameObject);
+				Destroy(crateHolder.GetChild(i).gameObject);
 			}
 		}
 		base.Close();
-		UnityEngine.Object.Destroy(base.gameObject);
+		Destroy(gameObject);
 	}
 
 	[SerializeField]

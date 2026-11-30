@@ -161,8 +161,8 @@ public class MenuContraptionManager : MonoBehaviour
 
 	private void CreateContraption()
 	{
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(m_menuContraptionControllerPrefab.gameObject);
-		gameObject.transform.parent = base.transform;
+		GameObject gameObject = Instantiate<GameObject>(m_menuContraptionControllerPrefab.gameObject);
+		gameObject.transform.parent = transform;
 		gameObject.transform.localPosition = Vector3.zero;
 		m_contraptionController = gameObject.GetComponent<MenuContraptionController>();
 		Contraption contraption = gameObject.GetComponent<MenuContraptionController>().CreateContraption(m_contraptionAssets[m_contraptionIndex]);

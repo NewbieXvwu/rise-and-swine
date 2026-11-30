@@ -9,9 +9,9 @@ public class VisibilityMultiCondition : MonoBehaviour
 			return;
 		}
 		lastStates = new bool[conditions.Length];
-		m_renderer = base.gameObject.GetComponent<Renderer>();
-		m_collider = base.gameObject.GetComponent<Collider>();
-		m_transform = base.gameObject.transform;
+		m_renderer = gameObject.GetComponent<Renderer>();
+		m_collider = gameObject.GetComponent<Collider>();
+		m_transform = gameObject.transform;
 		for (int i = 0; i < conditions.Length; i++)
 		{
 			Singleton<VisibilityConditionManager>.Instance.SubscribeToConditionChange(new VisibilityConditionManager.ConditionChange(OnConditionChange), conditions[i].condition);
@@ -101,7 +101,7 @@ public class VisibilityMultiCondition : MonoBehaviour
 		}
 		if (disableGameObject)
 		{
-			base.gameObject.SetActive(enabled);
+			gameObject.SetActive(enabled);
 		}
 	}
 

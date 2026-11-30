@@ -16,7 +16,7 @@ public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 		hasCatalog = false;
 		secureJson = new SecureJsonManager("virtualcatalog");
 		secureJson.Initialize(new Action<string>(OnDataLoaded));

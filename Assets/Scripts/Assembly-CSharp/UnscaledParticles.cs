@@ -6,7 +6,7 @@ public class UnscaledParticles : MonoBehaviour
 	{
 		if (particles == null)
 		{
-			particles = base.GetComponent<ParticleSystem>();
+			particles = GetComponent<ParticleSystem>();
 		}
 	}
 

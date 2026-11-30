@@ -41,14 +41,14 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 
 	private void Awake()
 	{
-		currencyEffect = base.GetComponent<CurrencyParticleEffect>();
-		screenPlacement = base.GetComponent<ScreenPlacement>();
+		currencyEffect = GetComponent<CurrencyParticleEffect>();
+		screenPlacement = GetComponent<ScreenPlacement>();
 		if (currencyEffect)
 		{
 			currencyEffect.SetTarget(this);
 		}
-		shinyEffect = base.transform.Find("SoftCurrencyIcon/Shiny");
-		plusIcon = base.transform.Find("PlusIcon");
+		shinyEffect = transform.Find("SoftCurrencyIcon/Shiny");
+		plusIcon = transform.Find("PlusIcon");
 		ShowButton(false);
 		ButtonAwake();
 		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
@@ -160,7 +160,7 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 			AudioSource loopSound = GetLoopSound();
 			if (loopSound != null)
 			{
-				counterLoopSource = Singleton<AudioManager>.Instance.SpawnLoopingEffect(loopSound, base.transform).GetComponent<AudioSource>();
+				counterLoopSource = Singleton<AudioManager>.Instance.SpawnLoopingEffect(loopSound, transform).GetComponent<AudioSource>();
 			}
 		}
 		int num = targetAmount - currentAmount;
@@ -221,7 +221,7 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 	{
 		if (!isShining)
 		{
-			base.StartCoroutine(ShinyEffect());
+			StartCoroutine(ShinyEffect());
 		}
 		if (currentAmount != targetAmount && Time.realtimeSinceStartup >= nextUpdate && labels != null)
 		{
@@ -307,9 +307,9 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 		{
 			plusIcon.gameObject.SetActive(enable);
 		}
-		if (base.GetComponent<Collider>() != null)
+		if (GetComponent<Collider>() != null)
 		{
-			base.GetComponent<Collider>().enabled = enable;
+			GetComponent<Collider>().enabled = enable;
 		}
 		if (enable)
 		{

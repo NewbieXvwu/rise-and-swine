@@ -82,7 +82,7 @@ public class PartListing : Widget
 		emptyParts = new List<GameObject>();
 		darkMaterials = new Dictionary<string, Material>();
 		normalMaterials = new Dictionary<string, Material>();
-		base.transform.position = WPFMonoBehaviour.hudCamera.transform.position + new Vector3(0f, 0f, 6f);
+		transform.position = WPFMonoBehaviour.hudCamera.transform.position + new Vector3(0f, 0f, 6f);
 		columns = new List<float>();
 		PartListing.instance = this;
 		FillPartData();
@@ -96,7 +96,7 @@ public class PartListing : Widget
 		{
 			CreateGUI();
 		}
-		BackgroundMask.Show(true, this, sortingLayer, base.transform, new Vector3(0f, 0f, 0.1f), false);
+		BackgroundMask.Show(true, this, sortingLayer, transform, new Vector3(0f, 0f, 0.1f), false);
 		Singleton<KeyListener>.Instance.GrabFocus(this);
 		KeyListener.keyReleased += HandleKeyReleased;
 	}
@@ -135,7 +135,7 @@ public class PartListing : Widget
 		{
 			return PartListing.instance;
 		}
-		PartListing.instance = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_partListing).GetComponent<PartListing>();
+		PartListing.instance = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_partListing).GetComponent<PartListing>();
 		return PartListing.instance;
 	}
 
@@ -151,7 +151,7 @@ public class PartListing : Widget
 	{
 		foreach (KeyValuePair<BasePart.PartType, PartData> keyValuePair in parts)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(selectedIcon);
+			GameObject gameObject = Instantiate<GameObject>(selectedIcon);
 			gameObject.transform.parent = scrollPivot;
 			gameObject.name = keyValuePair.Key.ToString();
 			SetSortingLayer(gameObject, sortingLayer);
@@ -279,7 +279,7 @@ public class PartListing : Widget
 	{
 		this.onClose = onClose;
 		Init();
-		base.gameObject.SetActive(true);
+		gameObject.SetActive(true);
 		if (parts != null && parts.ContainsKey(centerPart))
 		{
 			MoveToPart(parts[centerPart].partInstances[BasePart.PartTier.Regular][0].transform);
@@ -291,7 +291,7 @@ public class PartListing : Widget
 
 	public void Close()
 	{
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 		if (onClose != null)
 		{
 			onClose();
@@ -367,7 +367,7 @@ public class PartListing : Widget
 	{
 		if (scrollPivot != null)
 		{
-			UnityEngine.Object.Destroy(scrollPivot.gameObject);
+			Destroy(scrollPivot.gameObject);
 		}
 		columns.Clear();
 		for (int i = 0; i < PartTypeCount; i++)
@@ -385,7 +385,7 @@ public class PartListing : Widget
 		int num = 0;
 		int num2 = 0;
 		GameObject gameObject = new GameObject("Pivot");
-		gameObject.transform.parent = base.transform;
+		gameObject.transform.parent = transform;
 		gameObject.transform.localPosition = Vector3.zero;
 		scrollPivot = gameObject.transform;
 		for (int i = 0; i < partOrder.Count; i++)
@@ -436,14 +436,14 @@ public class PartListing : Widget
 				}
 				if (flag)
 				{
-					GameObject bg = UnityEngine.Object.Instantiate<GameObject>(GetIconBackground(tier));
+					GameObject bg = Instantiate<GameObject>(GetIconBackground(tier));
 					bg.transform.parent = parent;
 					bg.transform.localPosition = localPosition;
 					Sprite icon2 = data.GetIcon(tier, index);
 					GameObject icon = null;
 					if (icon2 != null)
 					{
-						icon = UnityEngine.Object.Instantiate<GameObject>(icon2.gameObject);
+						icon = Instantiate<GameObject>(icon2.gameObject);
 						icon.transform.parent = bg.transform;
 						icon.transform.localPosition = new Vector3(0f, 0f, -0.1f);
 						icon.transform.localScale = Vector3.one * iconScale;
@@ -592,7 +592,7 @@ public class PartListing : Widget
 	{
 		while (newButtons.Count > 0)
 		{
-			UnityEngine.Object.Destroy(newButtons[0]);
+			Destroy(newButtons[0]);
 			newButtons.RemoveAt(0);
 		}
 		scrollbarNewTags.Clear();
@@ -610,7 +610,7 @@ public class PartListing : Widget
 				if (child.name == "NewTag")
 				{
 					child.parent = null;
-					UnityEngine.Object.Destroy(child.gameObject);
+					Destroy(child.gameObject);
 					i--;
 				}
 			}
@@ -628,7 +628,7 @@ public class PartListing : Widget
 				if (child.name == "KingsFavorite")
 				{
 					child.parent = null;
-					UnityEngine.Object.Destroy(child.gameObject);
+					Destroy(child.gameObject);
 					i--;
 				}
 			}
@@ -718,7 +718,7 @@ public class PartListing : Widget
 		Transform transform = parent.transform.Find("NewContentTag");
 		if (transform != null && transform.childCount <= 0)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(newContentTag);
+			GameObject gameObject = Instantiate<GameObject>(newContentTag);
 			gameObject.transform.parent = transform;
 			gameObject.transform.localPosition = Vector3.zero;
 			gameObject.name = "NewTag";
@@ -733,7 +733,7 @@ public class PartListing : Widget
 		Transform transform = parent.transform.Find("NewContentTag");
 		if (transform != null && transform.childCount <= 0)
 		{
-			tag = UnityEngine.Object.Instantiate<GameObject>(newContentTag);
+			tag = Instantiate<GameObject>(newContentTag);
 			tag.transform.parent = transform;
 			tag.transform.localPosition = Vector3.zero;
 			tag.name = "NewTag";
@@ -749,7 +749,7 @@ public class PartListing : Widget
 		Transform transform = parent.transform.Find("NewContentTag");
 		if (transform != null && transform.childCount <= 0)
 		{
-			tag = UnityEngine.Object.Instantiate<GameObject>(kingsFavoriteTag);
+			tag = Instantiate<GameObject>(kingsFavoriteTag);
 			tag.transform.parent = transform;
 			tag.transform.localPosition = Vector3.zero;
 			tag.name = "KingsFavorite";
@@ -804,7 +804,7 @@ public class PartListing : Widget
 				}
 			}
 		}
-		return UnityEngine.Object.Instantiate<GameObject>(emptyIcon);
+		return Instantiate<GameObject>(emptyIcon);
 	}
 
 	private bool IsKingsFavorite(BasePart part)
@@ -891,7 +891,7 @@ public class PartListing : Widget
 
 	private bool PointerIsTouching(Vector3 pointerPos)
 	{
-		Vector3 vector = base.transform.InverseTransformPoint(WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(pointerPos));
+		Vector3 vector = transform.InverseTransformPoint(WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(pointerPos));
 		return vector.y < 6.5f && vector.y > -6f;
 	}
 
@@ -1023,7 +1023,7 @@ public class PartListing : Widget
 
 	public void OpenShop()
 	{
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 		LevelManager levelManager = WPFMonoBehaviour.levelManager;
 		if (levelManager != null)
 		{
@@ -1280,7 +1280,7 @@ public class PartListing : Widget
 							PartListing.PartData.partList.ClearNewTags(gameObject);
 							if (PartListing.PartData.partList.scrollbarNewTags.ContainsKey(gameObject))
 							{
-								UnityEngine.Object.Destroy(PartListing.PartData.partList.scrollbarNewTags[gameObject]);
+								Destroy(PartListing.PartData.partList.scrollbarNewTags[gameObject]);
 								PartListing.PartData.partList.scrollbarNewTags.Remove(gameObject);
 							}
 						}
@@ -1328,13 +1328,13 @@ public class PartListing : Widget
 						{
 							return;
 						}
-						GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(gameObject, keyValuePair.Value[i].transform.position + Vector3.back, Quaternion.identity);
+						GameObject gameObject2 = Instantiate<GameObject>(gameObject, keyValuePair.Value[i].transform.position + Vector3.back, Quaternion.identity);
 						LayerHelper.SetLayer(gameObject2, keyValuePair.Value[i].layer, true);
 						LayerHelper.SetOrderInLayer(gameObject2, 1, true);
 						LayerHelper.SetSortingLayer(gameObject2, keyValuePair.Value[i].GetComponent<Renderer>().sortingLayerName, true);
 						gameObject2.GetComponent<Renderer>().sortingLayerID = keyValuePair.Value[i].GetComponent<Renderer>().sortingLayerID;
 						ParticleSystem component = gameObject2.GetComponent<ParticleSystem>();
-						UnityEngine.Object.Destroy(gameObject2, component.time + component.main.startLifetimeMultiplier);
+						Destroy(gameObject2, component.time + component.main.startLifetimeMultiplier);
 						return;
 					}
 					else

@@ -5,13 +5,13 @@ public class AchievementPopup : MonoBehaviour
 {
 	private void Start()
 	{
-		m_popup = base.transform.Find("Popup").gameObject;
-		m_text = base.transform.Find("Popup/Text").GetComponent<TextMesh>();
-		m_icon = base.transform.Find("Popup/Icon").GetComponent<Renderer>();
-		m_sprite = base.transform.Find("Popup/SpriteIcon").GetComponent<SpriteRenderer>();
-		m_localeText = base.transform.Find("Popup/Text").GetComponent<TextMeshLocale>();
+		m_popup = transform.Find("Popup").gameObject;
+		m_text = transform.Find("Popup/Text").GetComponent<TextMesh>();
+		m_icon = transform.Find("Popup/Icon").GetComponent<Renderer>();
+		m_sprite = transform.Find("Popup/SpriteIcon").GetComponent<SpriteRenderer>();
+		m_localeText = transform.Find("Popup/Text").GetComponent<TextMeshLocale>();
 		m_popup.transform.position = Vector3.up * 13f;
-		UnityEngine.Object.DontDestroyOnLoad(this);
+		DontDestroyOnLoad(this);
 	}
 
 	public void Show(string achievementId)
@@ -44,7 +44,7 @@ public class AchievementPopup : MonoBehaviour
 		m_text.text = achievementId;
 		m_localeText.RefreshTranslation(Singleton<Localizer>.Instance.CurrentLocale);
 		m_popup.GetComponent<Animation>().Play("AchievementPopupEnter");
-		base.StartCoroutine(UnloadIconAfterAnimation());
+		StartCoroutine(UnloadIconAfterAnimation());
 	}
 
 	private IEnumerator UnloadIconAfterAnimation()

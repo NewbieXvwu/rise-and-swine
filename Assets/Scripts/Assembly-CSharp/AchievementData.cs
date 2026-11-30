@@ -218,7 +218,7 @@ public class AchievementData : Singleton<AchievementData>
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 		m_fileName = WPFPrefs.PersistentDataPath + "/Achievements.xml";
 		m_useEncryption = true;
 		m_crypto = new CryptoUtility("fHHg5#%3RRfnJi78&%lP?65");

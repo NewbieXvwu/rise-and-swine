@@ -148,10 +148,10 @@ public class VerticalScroller : Widget
 	private void OnDrawGizmos()
 	{
 		Gizmos.color = Color.white;
-		Gizmos.DrawLine(base.transform.position + Vector3.up * lowerBound + Vector3.left * width * 0.5f, base.transform.position + Vector3.up * upperBound + Vector3.left * width * 0.5f);
-		Gizmos.DrawLine(base.transform.position + Vector3.up * lowerBound + Vector3.right * width * 0.5f, base.transform.position + Vector3.up * upperBound + Vector3.right * width * 0.5f);
-		Gizmos.DrawLine(base.transform.position + Vector3.up * lowerBound + Vector3.left * width * 0.5f, base.transform.position + Vector3.up * lowerBound + Vector3.right * width * 0.5f);
-		Gizmos.DrawLine(base.transform.position + Vector3.up * upperBound + Vector3.left * width * 0.5f, base.transform.position + Vector3.up * upperBound + Vector3.right * width * 0.5f);
+		Gizmos.DrawLine(transform.position + Vector3.up * lowerBound + Vector3.left * width * 0.5f, transform.position + Vector3.up * upperBound + Vector3.left * width * 0.5f);
+		Gizmos.DrawLine(transform.position + Vector3.up * lowerBound + Vector3.right * width * 0.5f, transform.position + Vector3.up * upperBound + Vector3.right * width * 0.5f);
+		Gizmos.DrawLine(transform.position + Vector3.up * lowerBound + Vector3.left * width * 0.5f, transform.position + Vector3.up * lowerBound + Vector3.right * width * 0.5f);
+		Gizmos.DrawLine(transform.position + Vector3.up * upperBound + Vector3.left * width * 0.5f, transform.position + Vector3.up * upperBound + Vector3.right * width * 0.5f);
 	}
 
 	[SerializeField]

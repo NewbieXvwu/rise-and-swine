@@ -28,9 +28,9 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 	private void Awake()
 	{
 		DailyChallengeDialog.instance = this;
-		localizer = new RefreshLocalizer(base.transform.Find("TimeLeft/Text").GetComponent<TextMesh>());
+		localizer = new RefreshLocalizer(transform.Find("TimeLeft/Text").GetComponent<TextMesh>());
 		localizer.Update = (() => string.Format("{0}h {1}m", Singleton<DailyChallenge>.Instance.DailyChallengeTimeLeft.Hours, Singleton<DailyChallenge>.Instance.DailyChallengeTimeLeft.Minutes));
-		UnityEngine.Object.DontDestroyOnLoad(this);
+		DontDestroyOnLoad(this);
 		SceneManager.sceneLoaded += OnSceneLoaded;
 	}
 
@@ -40,7 +40,7 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 		Singleton<KeyListener>.Instance.GrabFocus(this);
 		KeyListener.keyReleased += HandleKeyRelease;
 		EventManager.Send(new UIEvent(UIEvent.Type.OpenedDailyChallengeDialog));
-		base.StartCoroutine(UpdateTimeLeft());
+		StartCoroutine(UpdateTimeLeft());
 		DailyChallengeDialog.s_dialogOpen = true;
 	}
 
@@ -79,25 +79,25 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 		{
 			return DailyChallengeDialog.instance;
 		}
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_dailyChallengeDialog);
+		GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_dailyChallengeDialog);
 		gameObject.transform.position = DailyChallengeDialog.DefaultPosition;
 		return DailyChallengeDialog.instance;
 	}
 
 	public void Open()
 	{
-		base.gameObject.SetActive(true);
+		gameObject.SetActive(true);
 	}
 
 	public void Open(Dialog.OnClose OnClose)
 	{
 		this.OnClose = (Dialog.OnClose)Delegate.Combine(this.OnClose, OnClose);
-		base.gameObject.SetActive(true);
+		gameObject.SetActive(true);
 	}
 
 	public void Close()
 	{
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 		if (OnClose != null)
 		{
 			OnClose();
@@ -126,7 +126,7 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 		int page = (levelIndex <= 14) ? 1 : ((levelIndex <= 29) ? 2 : 3);
 		if (LevelInfo.IsLevelUnlocked(episodeIndex, levelIndex))
 		{
-			BackgroundMask.SetParent(base.transform);
+			BackgroundMask.SetParent(transform);
 			Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(DailyChallengeDialog.LevelSelectionPages[episodeIndex], levelIndex);
 			OnGameLevelLoaded = (Action)Delegate.Combine(OnGameLevelLoaded, new Action(delegate ()
 			{
@@ -164,7 +164,7 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 
 	private void OnSceneLoaded(Scene scene, LoadSceneMode loadSceneMode)
 	{
-		base.transform.position = DailyChallengeDialog.DefaultPosition;
+		transform.position = DailyChallengeDialog.DefaultPosition;
 		if (OnSceneWasLoaded != null)
 		{
 			OnSceneWasLoaded();
@@ -231,12 +231,12 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 	private IEnumerator UpdateTimeLeft()
 	{
 		localizer.Target.gameObject.SetActive(false);
-		while ((!Singleton<DailyChallenge>.IsInstantiated() || !Singleton<DailyChallenge>.Instance.Initialized) && base.gameObject.activeInHierarchy)
+		while ((!Singleton<DailyChallenge>.IsInstantiated() || !Singleton<DailyChallenge>.Instance.Initialized) && gameObject.activeInHierarchy)
 		{
 			yield return null;
 		}
 		localizer.Target.gameObject.SetActive(true);
-		while (Singleton<DailyChallenge>.Instance.HasChallenge && base.gameObject.activeInHierarchy)
+		while (Singleton<DailyChallenge>.Instance.HasChallenge && gameObject.activeInHierarchy)
 		{
 			TimeSpan ts = Singleton<DailyChallenge>.Instance.DailyChallengeTimeLeft;
 			if (NeedsUpdate(ts))
@@ -261,19 +261,19 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 		if (WPFMonoBehaviour.levelManager == null && CompactEpisodeSelector.Instance != null)
 		{
 			CompactEpisodeSelector.Instance.gameObject.SetActive(false);
-			base.gameObject.SetActive(false);
+			gameObject.SetActive(false);
 			Singleton<ShopManager>.Instance.GetShop().Open(delegate
 			{
 				CompactEpisodeSelector.Instance.gameObject.SetActive(true);
-				base.gameObject.SetActive(true);
+				gameObject.SetActive(true);
 			}, "LootCrates");
 		}
 		else
 		{
-			base.gameObject.SetActive(false);
+			gameObject.SetActive(false);
 			Singleton<ShopManager>.Instance.GetShop().Open(delegate
 			{
-				base.gameObject.SetActive(true);
+				gameObject.SetActive(true);
 			}, "LootCrates");
 		}
 	}

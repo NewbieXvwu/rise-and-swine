@@ -31,7 +31,7 @@ public class KingPigFeedButton : Button
 		bool bool2 = GameProgress.GetBool("Kingpig_Visited", false, GameProgress.Location.Local, null);
 		if (!Singleton<BuildCustomizationLoader>.Instance.IsChina)
 		{
-			base.gameObject.SetActive(@bool);
+			gameObject.SetActive(@bool);
 		}
 		if (!bool2 || (HasDesserts() && KingPigFeedButton.LastDessertCount != KingPigFeedButton.CurrentDessertCount()))
 		{
@@ -65,8 +65,8 @@ public class KingPigFeedButton : Button
 	{
 		if (newTag != null && !wiggling)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(newTag);
-			gameObject.transform.parent = base.transform;
+			GameObject gameObject = Instantiate<GameObject>(newTag);
+			gameObject.transform.parent = transform;
 			gameObject.transform.localPosition = new Vector3(1.1f, 1.1f, -1f);
 			wiggling = true;
 		}

@@ -82,14 +82,14 @@ public class AudioManager : Singleton<AudioManager>
 
 	public AudioSource Spawn2dOneShotEffect(AudioSource effectSource)
 	{
-		if (base.gameObject.activeInHierarchy && !AudioMuted && active2dOneShotSounds.Count < 20)
+		if (gameObject.activeInHierarchy && !AudioMuted && active2dOneShotSounds.Count < 20)
 		{
-			AudioSource audioSource = UnityEngine.Object.Instantiate<AudioSource>(effectSource);
+			AudioSource audioSource = Instantiate<AudioSource>(effectSource);
 			audioSource.gameObject.name = "AudioOneShot -" + effectSource.name;
-			audioSource.gameObject.transform.parent = base.transform;
+			audioSource.gameObject.transform.parent = transform;
 			audioSource.Play();
 			active2dOneShotSounds.Add(audioSource);
-			base.StartCoroutine(Destroy2dOneShotEffect(audioSource));
+			StartCoroutine(Destroy2dOneShotEffect(audioSource));
 			return audioSource;
 		}
 		return null;
@@ -97,16 +97,16 @@ public class AudioManager : Singleton<AudioManager>
 
 	public AudioSource SpawnOneShotEffect(AudioSource effectSource, Vector3 soundPosition)
 	{
-		if (base.gameObject.activeInHierarchy && active3dOneShotSounds.Count < 20)
+		if (gameObject.activeInHierarchy && active3dOneShotSounds.Count < 20)
 		{
-			AudioSource audioSource = UnityEngine.Object.Instantiate<AudioSource>(effectSource);
+			AudioSource audioSource = Instantiate<AudioSource>(effectSource);
 			audioSource.mute = AudioMuted;
 			audioSource.transform.position = soundPosition;
 			audioSource.gameObject.name = "AudioOneShot -" + effectSource.name;
-			audioSource.gameObject.transform.parent = base.transform;
+			audioSource.gameObject.transform.parent = transform;
 			audioSource.Play();
 			active3dOneShotSounds.Add(audioSource);
-			base.StartCoroutine(Destroy3dOneShotEffect(audioSource));
+			StartCoroutine(Destroy3dOneShotEffect(audioSource));
 			return audioSource;
 		}
 		return null;
@@ -114,16 +114,16 @@ public class AudioManager : Singleton<AudioManager>
 
 	public AudioSource SpawnOneShotEffect(AudioSource effectSource, Transform sourceParent)
 	{
-		if (base.gameObject.activeInHierarchy && active3dOneShotSounds.Count < 20 && effectSource != null)
+		if (gameObject.activeInHierarchy && active3dOneShotSounds.Count < 20 && effectSource != null)
 		{
-			AudioSource audioSource = UnityEngine.Object.Instantiate<AudioSource>(effectSource);
+			AudioSource audioSource = Instantiate<AudioSource>(effectSource);
 			audioSource.mute = AudioMuted;
 			audioSource.transform.parent = sourceParent;
 			audioSource.transform.localPosition = Vector3.zero;
 			audioSource.gameObject.name = "AudioOneShot -" + effectSource.name;
 			audioSource.Play();
 			active3dOneShotSounds.Add(audioSource);
-			base.StartCoroutine(Destroy3dOneShotEffect(audioSource));
+			StartCoroutine(Destroy3dOneShotEffect(audioSource));
 			return audioSource;
 		}
 		return null;
@@ -135,7 +135,7 @@ public class AudioManager : Singleton<AudioManager>
 		if (audioSource != null)
 		{
 			active2dOneShotSounds.Remove(audioSource);
-			UnityEngine.Object.Destroy(audioSource.gameObject);
+			Destroy(audioSource.gameObject);
 		}
 		yield break;
 	}
@@ -146,7 +146,7 @@ public class AudioManager : Singleton<AudioManager>
 		if (audioSource != null)
 		{
 			active3dOneShotSounds.Remove(audioSource);
-			UnityEngine.Object.Destroy(audioSource.gameObject);
+			Destroy(audioSource.gameObject);
 		}
 		yield break;
 	}
@@ -157,7 +157,7 @@ public class AudioManager : Singleton<AudioManager>
 		AudioSource audioSource;
 		if (transform == null)
 		{
-			audioSource = UnityEngine.Object.Instantiate<AudioSource>(effectSource);
+			audioSource = Instantiate<AudioSource>(effectSource);
 		}
 		else
 		{
@@ -174,10 +174,10 @@ public class AudioManager : Singleton<AudioManager>
 		{
 			activeLoopingSounds.Remove(loopingEffect);
 			AudioVolumeFader component = loopingEffect.gameObject.GetComponent<AudioVolumeFader>();
-			if (component && base.gameObject.activeInHierarchy)
+			if (component && gameObject.activeInHierarchy)
 			{
 				float delay = component.FadeOut();
-				base.StartCoroutine(DelayedStop(loopingEffect, delay));
+				StartCoroutine(DelayedStop(loopingEffect, delay));
 			}
 			else
 			{
@@ -273,12 +273,12 @@ public class AudioManager : Singleton<AudioManager>
 
 	public GameObject SpawnMusic(AudioSource musicPrefab)
 	{
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(musicPrefab.gameObject);
+		GameObject gameObject = Instantiate<GameObject>(musicPrefab.gameObject);
 		gameObject.GetComponent<AudioSource>().mute = audioMuted;
 		// AudioListener.volume carries the sound-effects slider; music has its
 		// own slider (MusicManager), so it must not be scaled by the listener.
 		gameObject.GetComponent<AudioSource>().ignoreListenerVolume = true;
-		UnityEngine.Object.DontDestroyOnLoad(gameObject);
+		DontDestroyOnLoad(gameObject);
 		m_activeMusic.Add(gameObject.GetComponent<AudioSource>());
 		return gameObject;
 	}
@@ -290,12 +290,12 @@ public class AudioManager : Singleton<AudioManager>
 			music.GetComponent<AudioSource>().Stop();
 		}
 		m_activeMusic.Remove(music.GetComponent<AudioSource>());
-		UnityEngine.Object.DestroyImmediate(music);
+		DestroyImmediate(music);
 	}
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 		m_combinedLoopValues = m_combinedLoops.Values.GetEnumerator();
 		LoadAudioParams();
 		GraphicsOptions.Changed += ApplyListenerVolume;
@@ -595,12 +595,12 @@ public class AudioManager : Singleton<AudioManager>
 			}
 			else if (!activeSound)
 			{
-				activeSound = UnityEngine.Object.Instantiate<AudioSource>(prefab).gameObject;
+				activeSound = Instantiate<AudioSource>(prefab).gameObject;
 				activeSound.gameObject.name = "LoopingSoundCombined-" + prefab.GetComponent<AudioSource>().clip.name;
 				NoiseLevel component = activeSound.GetComponent<NoiseLevel>();
 				if (component)
 				{
-					UnityEngine.Object.Destroy(component);
+					Destroy(component);
 				}
 				Singleton<AudioManager>.Instance.StartLoopingEffect(activeSound.GetComponent<AudioSource>(), gameObject.transform.parent);
 			}

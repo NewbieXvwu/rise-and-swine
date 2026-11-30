@@ -154,26 +154,26 @@ public class GadgetButtonList : MonoBehaviour
 			}
 		}
 		float num2 = m_spriteSize.x + m_spacing;
-		Vector3 vector = base.transform.position - 0.5f * ((float)(num - 1) * num2) * Vector3.right;
+		Vector3 vector = transform.position - 0.5f * ((float)(num - 1) * num2) * Vector3.right;
 		float num3 = 1f;
-		float num4 = vector.x - base.transform.position.x;
+		float num4 = vector.x - transform.position.x;
 		float num5 = 10f * screenWidth / screenHeight - 0.5f * num2;
 		if (num4 < -num5)
 		{
 			num2 = m_spriteSize.x + 0.25f * m_spacing;
-			num4 = (base.transform.position - 0.5f * ((float)(num - 1) * num2) * Vector3.right).x - base.transform.position.x;
+			num4 = (transform.position - 0.5f * ((float)(num - 1) * num2) * Vector3.right).x - transform.position.x;
 			num5 = 10f * screenWidth / screenHeight - 0.5f * num2;
 		}
 		if (num4 < -num5)
 		{
 			num3 = -num5 / num4;
-			base.transform.localScale = new Vector3(num3, 1f, 1f);
+			transform.localScale = new Vector3(num3, 1f, 1f);
 		}
 		else
 		{
-			base.transform.localScale = Vector3.one;
+			transform.localScale = Vector3.one;
 		}
-		vector = base.transform.position - num3 * (0.5f * ((float)(num - 1) * num2) * Vector3.right);
+		vector = transform.position - num3 * (0.5f * ((float)(num - 1) * num2) * Vector3.right);
 		num2 *= num3;
 		for (int j = 0; j < m_buttons.Count; j++)
 		{

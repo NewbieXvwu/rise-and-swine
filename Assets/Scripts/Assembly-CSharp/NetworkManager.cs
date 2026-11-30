@@ -16,7 +16,7 @@ public class NetworkManager : Singleton<NetworkManager>
 
 	private void Start()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 	}
 
 	private void OnApplicationFocus(bool focusStatus)
@@ -28,7 +28,7 @@ public class NetworkManager : Singleton<NetworkManager>
 			lastCheck = -1f;
 			if (!checking)
 			{
-				base.StartCoroutine(CheckAccess(NetworkManager.CheckTimeout));
+				StartCoroutine(CheckAccess(NetworkManager.CheckTimeout));
 			}
 		}
 	}
@@ -48,7 +48,7 @@ public class NetworkManager : Singleton<NetworkManager>
 		OnCheckResponse = (OnCheckResponseDelegate)Delegate.Combine(OnCheckResponse, OnResponse);
 		if (!checking)
 		{
-			base.StartCoroutine(CheckAccess(NetworkManager.CheckTimeout));
+			StartCoroutine(CheckAccess(NetworkManager.CheckTimeout));
 		}
 	}
 
@@ -67,7 +67,7 @@ public class NetworkManager : Singleton<NetworkManager>
 		{
 			return;
 		}
-		base.StartCoroutine(CheckAccess(NetworkManager.CheckTimeout));
+		StartCoroutine(CheckAccess(NetworkManager.CheckTimeout));
 	}
 
 	private IEnumerator CheckAccess(float timeout)

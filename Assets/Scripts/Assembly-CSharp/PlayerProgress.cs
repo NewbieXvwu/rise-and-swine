@@ -43,7 +43,7 @@ public class PlayerProgress : Singleton<PlayerProgress>
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 		LoadData();
 		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 	}

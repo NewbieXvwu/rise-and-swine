@@ -13,7 +13,7 @@ public class GameConfigurationManager : Singleton<GameConfigurationManager>
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 		hasData = false;
 		secureJson = new SecureJsonManager("gameconfiguration");
 		secureJson.Initialize(new Action<string>(OnDataLoaded));

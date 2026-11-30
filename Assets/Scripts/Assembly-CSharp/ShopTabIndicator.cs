@@ -17,7 +17,7 @@ public class ShopTabIndicator : MonoBehaviour
 	{
 		if (Singleton<ShopManager>.IsInstantiated())
 		{
-			base.GetComponent<Renderer>().enabled = Singleton<ShopManager>.Instance.IsItemPurchased(m_purchaseItem);
+			GetComponent<Renderer>().enabled = Singleton<ShopManager>.Instance.IsItemPurchased(m_purchaseItem);
 		}
 	}
 

@@ -26,14 +26,14 @@ public class ExplodingGrapplingHook : BasePart
 	public override void Awake()
 	{
 		base.Awake();
-		m_leftAttachment = base.transform.Find("LeftAttachment").gameObject;
-		m_rightAttachment = base.transform.Find("RightAttachment").gameObject;
-		m_topAttachment = base.transform.Find("TopAttachment").gameObject;
-		m_bottomAttachment = base.transform.Find("BottomAttachment").gameObject;
-		m_bottomLeftAttachment = base.transform.Find("BottomLeftAttachment").gameObject;
-		m_bottomRightAttachment = base.transform.Find("BottomRightAttachment").gameObject;
-		m_topLeftAttachment = base.transform.Find("TopLeftAttachment").gameObject;
-		m_topRightAttachment = base.transform.Find("TopRightAttachment").gameObject;
+		m_leftAttachment = transform.Find("LeftAttachment").gameObject;
+		m_rightAttachment = transform.Find("RightAttachment").gameObject;
+		m_topAttachment = transform.Find("TopAttachment").gameObject;
+		m_bottomAttachment = transform.Find("BottomAttachment").gameObject;
+		m_bottomLeftAttachment = transform.Find("BottomLeftAttachment").gameObject;
+		m_bottomRightAttachment = transform.Find("BottomRightAttachment").gameObject;
+		m_topLeftAttachment = transform.Find("TopLeftAttachment").gameObject;
+		m_topRightAttachment = transform.Find("TopRightAttachment").gameObject;
 		m_leftAttachment.SetActive(false);
 		m_rightAttachment.SetActive(false);
 		m_topAttachment.SetActive(false);
@@ -47,14 +47,14 @@ public class ExplodingGrapplingHook : BasePart
 
 	public override void ChangeVisualConnections()
 	{
-		bool flag = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Up, m_gridRotation));
-		bool flag2 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Down, m_gridRotation));
-		bool flag3 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Left, m_gridRotation));
-		bool flag4 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Right, m_gridRotation));
-		bool flag5 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.UpLeft, m_gridRotation));
-		bool flag6 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.DownLeft, m_gridRotation));
-		bool flag7 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.UpRight, m_gridRotation));
-		bool flag8 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.DownRight, m_gridRotation));
+		bool flag = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Up, m_gridRotation));
+		bool flag2 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Down, m_gridRotation));
+		bool flag3 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Left, m_gridRotation));
+		bool flag4 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Right, m_gridRotation));
+		bool flag5 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.UpLeft, m_gridRotation));
+		bool flag6 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.DownLeft, m_gridRotation));
+		bool flag7 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.UpRight, m_gridRotation));
+		bool flag8 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.DownRight, m_gridRotation));
 		bool flag9 = m_gridRotation == BasePart.GridRotation.Deg_135 || m_gridRotation == BasePart.GridRotation.Deg_45 || m_gridRotation == BasePart.GridRotation.Deg_225 || m_gridRotation == BasePart.GridRotation.Deg_315;
 		m_leftAttachment.SetActive(flag3 && !flag9);
 		m_rightAttachment.SetActive(flag4 && !flag9);
@@ -80,14 +80,14 @@ public class ExplodingGrapplingHook : BasePart
 
 	private void Shoot()
 	{
-		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.alienLaserFire, base.transform);
+		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.alienLaserFire, transform);
 		m_enabled = true;
-		currentProjectile = UnityEngine.Object.Instantiate<GameObject>(m_projectilePrefab).GetComponent<ExplodingGrapplingHookProjectile>();
+		currentProjectile = Instantiate<GameObject>(m_projectilePrefab).GetComponent<ExplodingGrapplingHookProjectile>();
 		m_particleEffect.Play();
-		currentProjectile.transform.parent = base.transform;
+		currentProjectile.transform.parent = transform;
 		currentProjectile.transform.localPosition = Vector3.forward * 0.1f;
-		currentProjectile.transform.rotation = base.transform.rotation;
-		Physics.IgnoreCollision(currentProjectile.GetComponentInChildren<Collider>(), base.gameObject.GetComponentInChildren<Collider>());
+		currentProjectile.transform.rotation = transform.rotation;
+		Physics.IgnoreCollision(currentProjectile.GetComponentInChildren<Collider>(), gameObject.GetComponentInChildren<Collider>());
 		ExplodingGrapplingHookProjectile explodingGrapplingHookProjectile = currentProjectile;
 		explodingGrapplingHookProjectile.OnExplosion = (Action)Delegate.Combine(explodingGrapplingHookProjectile.OnExplosion, new Action(delegate ()
 		{

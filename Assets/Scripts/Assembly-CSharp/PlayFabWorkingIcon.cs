@@ -6,9 +6,9 @@ public class PlayFabWorkingIcon : MonoBehaviour
 {
 	private void Awake()
 	{
-		renderers = base.GetComponentsInChildren<MeshRenderer>();
+		renderers = GetComponentsInChildren<MeshRenderer>();
 		Show(false);
-		UnityEngine.Object.DontDestroyOnLoad(base.gameObject);
+		DontDestroyOnLoad(gameObject);
 	}
 
 	private void Show(bool show = true)

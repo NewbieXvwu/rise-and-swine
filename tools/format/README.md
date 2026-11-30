@@ -32,17 +32,28 @@ there first. The Unity Editor is not opened.
 ## Running a pass
 
 ```sh
-python3 -I tools/format/run_format.py \
-    --bee ~/rise-and-swine-int/Library/Bee/artifacts/200b0aE.dag \
-    --unity-project ~/rise-and-swine-int --work /tmp/format-projects -- whitespace
+INT=~/rise-and-swine-int
+RUN="python3 -I tools/format/run_format.py --bee $INT/Library/Bee/artifacts/200b0aE.dag --unity-project $INT --work /tmp/format-projects"
+$RUN -- whitespace                                              # H1.1
+$RUN -- style --diagnostics IDE0003 --severity info             # H1.2, `this.`
+$RUN --allow-prefix base. --allow-prefix UnityEngine.Object. \
+    --keep Assets/Scripts/Assembly-CSharp/ConstructionUI.cs:1133 \
+    -- style --diagnostics IDE0002 --severity info              # H1.3
 ```
 
-Arguments after `--` go to `dotnet format`, for example
-`style --diagnostics IDE0003 --severity info` for the `this.` pass and
-`style --diagnostics IDE0002 --severity hidden` for name simplification.
-`--severity` is the lowest severity that gets fixed: IDE0003 is a suggestion
-through `.editorconfig`, IDE0002 defaults to hidden and does nothing at
-`info`. The script prints how many files a pass changed.
+Arguments after `--` go to `dotnet format`. `--severity` is the lowest
+severity that gets fixed, and `dotnet format` skips a diagnostic below it
+without a message. The generated projects get a rule set that reports the
+pass's `--diagnostics` as info, so `--severity info` works for IDE0002, which
+is hidden by default, on .NET 8 and 10 (.NET 8 rejects `--severity hidden`).
+The script prints how many files a pass changed.
+
+IDE0002 drops every qualifier it can: `base.`, `UnityEngine.Object.`, type
+names in front of static members, namespaces, and inferable type arguments.
+`--allow-prefix` keeps only the drops of those exact qualifiers and puts the
+rest back (`SourceProof keep-only`, which stops if the analyzer changed
+anything else); `--keep FILE:LINE` keeps every qualifier on a line of the
+original file.
 
 The whitespace pass keeps every line where it is. The Roslyn formatter has no
 option to leave a brace on the line of a `try` or `catch`, and it writes LF
@@ -52,23 +63,29 @@ would have moved with tabs.
 
 ## Proving a pass
 
-Commit the pass, then:
+Commit the pass, then compare it with its parent `<base>`:
 
 ```sh
 mkdir /tmp/format-base && git archive <base> | tar -x -C /tmp/format-base
 dotnet build tools/format/SourceProof/SourceProof.csproj -c Release
 git diff --name-only <base> <pass> -- '*.cs' > /tmp/changed.txt
-dotnet tools/format/SourceProof/bin/Release/net8.0/SourceProof.dll tokens \
-    --base /tmp/format-base --head . --files-from /tmp/changed.txt \
-    $(for f in ~/rise-and-swine-int/Library/Bee/artifacts/200b0aE.dag/*.rsp; do
-        case $f in *.mvfrm.rsp) ;; *) echo --rsp "$f";; esac; done)
-python3 -I tools/format/compare_il.py --unity-project ~/rise-and-swine-int \
+RSPS=$(for f in $INT/Library/Bee/artifacts/200b0aE.dag/*.rsp; do
+    case $f in *.mvfrm.rsp) ;; *) echo --rsp "$f";; esac; done)
+TOKENS="dotnet tools/format/SourceProof/bin/Release/net8.0/SourceProof.dll tokens --base /tmp/format-base --head . --files-from /tmp/changed.txt $RSPS"
+$TOKENS                                                          # H1.1
+$TOKENS --allow-prefix this.                                     # H1.2
+$TOKENS --allow-prefix base. --allow-prefix UnityEngine.Object.  # H1.3
+python3 -I tools/format/compare_il.py --unity-project $INT \
     --player-dag 200000P --base <base> --head <pass> --work /tmp/format-il
 ```
 
-For the `this.` pass, add `--allow-this-qualifier` to `tokens`: it then also
-accepts a head that drops `this.` in front of a member access, and nothing
-else.
+Each pass is accepted only with its own `tokens` line: the whitespace check
+rejects any dropped qualifier, and the qualifier checks reject any qualifier
+other than the ones listed. `--allow-prefix` drops only the tokens of the
+qualifier; comments between them must stay. The IL comparison is the same for
+every pass, and is what shows that a dropped qualifier did not change binding
+or dispatch (`base.M()` on a virtual method is a non-virtual call). The
+delegate pass (H1.4) adds its own `tokens` mode with its tooling.
 
 `tokens` parses each file with the defines of the response file that compiles
 it, the defines the formatter used (`--define` for files in none). It checks

@@ -5,10 +5,10 @@ public class Dessert : OneTimeCollectable
 {
 	private void Awake()
 	{
-		if (prefabGlow && base.transform.childCount == 0)
+		if (prefabGlow && transform.childCount == 0)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(prefabGlow, base.transform.position + prefabGlow.transform.localPosition, prefabGlow.transform.localRotation * base.transform.rotation);
-			gameObject.transform.parent = base.transform;
+			GameObject gameObject = Instantiate<GameObject>(prefabGlow, transform.position + prefabGlow.transform.localPosition, prefabGlow.transform.localRotation * transform.rotation);
+			gameObject.transform.parent = transform;
 		}
 	}
 
@@ -26,7 +26,7 @@ public class Dessert : OneTimeCollectable
 		}
 		if (collectedEffect)
 		{
-			UnityEngine.Object.Instantiate<ParticleSystem>(collectedEffect, base.transform.position, base.transform.rotation);
+			Instantiate<ParticleSystem>(collectedEffect, transform.position, transform.rotation);
 		}
 		AudioManager instance = Singleton<AudioManager>.Instance;
 		instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.dessertCollected);

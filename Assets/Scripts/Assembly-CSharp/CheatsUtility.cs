@@ -19,7 +19,7 @@ public class CheatsUtility : WPFMonoBehaviour
 		{
 			textMesh.gameObject.SetActive(false);
 		}
-		m_document = RuntimeUi.CreateDocument(base.gameObject, 800);
+		m_document = RuntimeUi.CreateDocument(gameObject, 800);
 		DefineItems();
 		Build();
 	}

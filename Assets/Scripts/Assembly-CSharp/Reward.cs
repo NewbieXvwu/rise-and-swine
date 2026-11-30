@@ -35,11 +35,11 @@ public class Reward : MonoBehaviour
 	{
 		if (rewardIcon != null)
 		{
-			UnityEngine.Object.Destroy(rewardIcon.gameObject);
+			Destroy(rewardIcon.gameObject);
 		}
 		if (rewards.Count > 1)
 		{
-			rewardIcon = ((GameObject)UnityEngine.Object.Instantiate(Resources.Load("UI/Amazon/RewardBundle"))).GetComponent<RewardIcon>();
+			rewardIcon = ((GameObject)Instantiate(Resources.Load("UI/Amazon/RewardBundle"))).GetComponent<RewardIcon>();
 			SetRewardCount(0, "x");
 		}
 		else
@@ -48,10 +48,10 @@ public class Reward : MonoBehaviour
 			{
 				return;
 			}
-			rewardIcon = UnityEngine.Object.Instantiate<GameObject>(GetRewardPrefab(rewards[0].prize)).GetComponent<RewardIcon>();
+			rewardIcon = Instantiate<GameObject>(GetRewardPrefab(rewards[0].prize)).GetComponent<RewardIcon>();
 			SetRewardCount(rewards[0].prizeCount, "x");
 		}
-		rewardIcon.transform.parent = base.transform;
+		rewardIcon.transform.parent = transform;
 		rewardIcon.transform.localPosition = rewardPosition.localPosition;
 		rewardIcon.SetButtonState(RewardIcon.State.NotAvailable);
 	}

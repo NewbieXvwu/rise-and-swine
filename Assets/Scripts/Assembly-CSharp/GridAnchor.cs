@@ -27,7 +27,7 @@ public class GridAnchor : MonoBehaviour
 		SnapSide snapSide = snapToSide;
 		if (snapSide == GridAnchor.SnapSide.Bottom)
 		{
-			base.transform.position = grid.transform.position + Vector3.down * (grid.VerticalGap * (float)grid.transform.childCount);
+			transform.position = grid.transform.position + Vector3.down * (grid.VerticalGap * (float)grid.transform.childCount);
 		}
 	}
 

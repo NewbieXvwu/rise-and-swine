@@ -52,18 +52,18 @@ public class KingsFavoriteDialog : TextDialog
 	{
 		if (favoritePart != null)
 		{
-			UnityEngine.Object.Destroy(favoritePart);
+			Destroy(favoritePart);
 		}
 		if (Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite == null)
 		{
 			Close();
 		}
 		BasePart currentFavorite = Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite;
-		favoritePart = UnityEngine.Object.Instantiate<GameObject>(partTierBackgrounds[(int)currentFavorite.m_partTier]);
+		favoritePart = Instantiate<GameObject>(partTierBackgrounds[(int)currentFavorite.m_partTier]);
 		favoritePart.transform.parent = partRoot;
 		favoritePart.transform.localScale = Vector3.one * 0.7f;
 		favoritePart.transform.localPosition = Vector3.zero;
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(currentFavorite.m_constructionIconSprite.gameObject);
+		GameObject gameObject = Instantiate<GameObject>(currentFavorite.m_constructionIconSprite.gameObject);
 		gameObject.transform.localScale = Vector3.one;
 		gameObject.transform.parent = favoritePart.transform;
 		gameObject.transform.localPosition = Vector3.back * 0.1f;

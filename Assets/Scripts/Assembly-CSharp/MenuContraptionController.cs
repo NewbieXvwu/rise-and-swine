@@ -15,7 +15,7 @@ public class MenuContraptionController : MonoBehaviour
 		Vector2 v = base.transform.position;
 		v.x = -5f + -15f * (float)Screen.width / (float)Screen.height;
 		base.transform.position = v;
-		Transform transform = UnityEngine.Object.Instantiate<Transform>(m_gameData.m_contraptionPrefab, base.transform.position, Quaternion.identity);
+		Transform transform = Instantiate<Transform>(m_gameData.m_contraptionPrefab, base.transform.position, Quaternion.identity);
 		transform.parent = base.transform;
 		m_contraption = transform.GetComponent<Contraption>();
 		ContraptionDataset cds = WPFPrefs.LoadContraptionDataset(m_contraptionData);
@@ -58,8 +58,8 @@ public class MenuContraptionController : MonoBehaviour
 			}
 			else
 			{
-				UnityEngine.Object.Destroy(base.gameObject);
-				UnityEngine.Object.Destroy(m_contraption.gameObject);
+				Destroy(gameObject);
+				Destroy(m_contraption.gameObject);
 			}
 		}
 	}
@@ -120,7 +120,7 @@ public class MenuContraptionController : MonoBehaviour
 
 	private BasePart InstantiatePart(int coordX, int coordY, BasePart partPrefab)
 	{
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(partPrefab.gameObject);
+		GameObject gameObject = Instantiate<GameObject>(partPrefab.gameObject);
 		BasePart component = gameObject.GetComponent<BasePart>();
 		component.PrePlaced();
 		m_contraption.SetPartAt(coordX, coordY, component);

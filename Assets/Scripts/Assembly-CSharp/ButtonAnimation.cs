@@ -31,14 +31,14 @@ public class ButtonAnimation : MonoBehaviour
 	private void OnEnable()
 	{
 		mouseOver = false;
-		base.transform.localScale = Vector3.one;
+		transform.localScale = Vector3.one;
 		ResetAnimation();
 	}
 
 	private void Awake()
 	{
-		cachedButton = base.GetComponent<Button>();
-		cachedAnimation = base.GetComponent<Animation>();
+		cachedButton = GetComponent<Button>();
+		cachedAnimation = GetComponent<Animation>();
 		if (cachedButton != null)
 		{
 			cachedButton.SetInputDelegate(new Button.InputDelegate(InputHandler));
@@ -117,7 +117,7 @@ public class ButtonAnimation : MonoBehaviour
 				mouseOver = true;
 				PlayAnimation(activateAnimationName);
 				float animationClipLength = GetAnimationClipLength(activateAnimationName);
-				base.StartCoroutine(DelayScaling(animationClipLength));
+				StartCoroutine(DelayScaling(animationClipLength));
 			}
 		}
 		else if (input.type == InputEvent.EventType.Release || input.type == InputEvent.EventType.MouseLeave)
@@ -140,7 +140,7 @@ public class ButtonAnimation : MonoBehaviour
 		{
 			StopAnimation();
 		}
-		base.transform.localScale = Vector3.one;
+		transform.localScale = Vector3.one;
 		yield break;
 	}
 

@@ -36,20 +36,20 @@ public class EpisodeButton : WPFMonoBehaviour
 		}
 		if (m_contentLock)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(m_contentLock);
+			GameObject gameObject = Instantiate<GameObject>(m_contentLock);
 			gameObject.transform.parent = base.gameObject.transform;
 			gameObject.transform.localPosition = new Vector3(0f, -0.5f, 0f);
 			gameObject.GetComponent<ContentLock>().Activate(false);
 		}
 		if (!Bundle.HasBundle(m_episodeBundleName) && m_contentNotAvailable)
 		{
-			Button component = base.GetComponent<Button>();
+			Button component = GetComponent<Button>();
 			if (component != null)
 			{
-				UnityEngine.Object.DestroyImmediate(component);
+				DestroyImmediate(component);
 			}
-			GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(m_contentNotAvailable);
-			gameObject2.transform.parent = base.gameObject.transform;
+			GameObject gameObject2 = Instantiate<GameObject>(m_contentNotAvailable);
+			gameObject2.transform.parent = gameObject.transform;
 			gameObject2.transform.localPosition = new Vector3(0f, -0.5f, 0f);
 			if (m_hideOnContentNotAvailable != null)
 			{
@@ -67,7 +67,7 @@ public class EpisodeButton : WPFMonoBehaviour
 			Transform transform = base.transform.Find("NewTag");
 			if (transform)
 			{
-				m_newContent = UnityEngine.Object.Instantiate<GameObject>(m_newContent);
+				m_newContent = Instantiate<GameObject>(m_newContent);
 				m_newContent.transform.parent = transform;
 				m_newContent.transform.localPosition = Vector3.zero;
 			}
@@ -76,7 +76,7 @@ public class EpisodeButton : WPFMonoBehaviour
 				m_newContent = null;
 			}
 		}
-		Transform transform2 = base.transform.Find("Background");
+		Transform transform2 = transform.Find("Background");
 		if (transform2 != null)
 		{
 			materialInstance = transform2.GetComponent<Renderer>().material;
@@ -107,7 +107,7 @@ public class EpisodeButton : WPFMonoBehaviour
 				num2 -= 45 * ((!pageTwoComingSoon || !pageThreeComingSoon || num2 < 135) ? 1 : 2);
 			}
 		}
-		Transform transform3 = base.transform.Find("StarText");
+		Transform transform3 = transform.Find("StarText");
 		if (transform3 != null)
 		{
 			transform3.GetComponent<TextMesh>().text = string.Concat(new object[]
@@ -118,7 +118,7 @@ public class EpisodeButton : WPFMonoBehaviour
 				num2
 			});
 		}
-		Transform transform4 = base.transform.Find("EpisodeAnimation");
+		Transform transform4 = transform.Find("EpisodeAnimation");
 		if (transform4 != null)
 		{
 			transform4.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder = 1;
@@ -139,7 +139,7 @@ public class EpisodeButton : WPFMonoBehaviour
 		{
 			GameProgress.SetBool(m_episodeBundleName + "_new_content", false, GameProgress.Location.Local);
 		}
-		UserSettings.SetString(CompactEpisodeSelector.CurrentEpisodeKey, base.gameObject.name);
+		UserSettings.SetString(CompactEpisodeSelector.CurrentEpisodeKey, gameObject.name);
 		Singleton<GameManager>.Instance.LoadLevelSelection(levelSelectionPage, false);
 	}
 

@@ -9,7 +9,7 @@ public class PartSecret : MonoBehaviour
 	{
 		if (GameProgress.GetBool(key, false, GameProgress.Location.Local, null))
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 		}
 	}
 
@@ -50,7 +50,7 @@ public class PartSecret : MonoBehaviour
 		Ray ray = gameCamera.ScreenPointToRay(position);
 		int layerMask = 1 << LayerMask.NameToLayer("Default");
 		RaycastHit raycastHit;
-		if (GamePhysics.Raycast(ray, out raycastHit, 3.40282347E+38f, layerMask) && raycastHit.transform == base.transform)
+		if (GamePhysics.Raycast(ray, out raycastHit, 3.40282347E+38f, layerMask) && raycastHit.transform == transform)
 		{
 			if (onTapAnimation)
 			{
@@ -81,7 +81,7 @@ public class PartSecret : MonoBehaviour
 		{
 			collectEffect.Emit(5);
 		}
-		MeshRenderer[] componentsInChildren = base.GetComponentsInChildren<MeshRenderer>();
+		MeshRenderer[] componentsInChildren = GetComponentsInChildren<MeshRenderer>();
 		if (componentsInChildren != null && componentsInChildren.Length > 0)
 		{
 			for (int i = 0; i < componentsInChildren.Length; i++)

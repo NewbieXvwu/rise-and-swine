@@ -34,13 +34,13 @@ public class StarBox : OneTimeCollectable
 	protected override string GetNameKey()
 	{
 		string result = string.Empty;
-		if (base.transform.parent != null && base.transform.parent.name.Contains("FloatingStarBox"))
+		if (transform.parent != null && transform.parent.name.Contains("FloatingStarBox"))
 		{
-			result = base.transform.parent.name;
+			result = transform.parent.name;
 		}
-		else if (base.transform.parent && base.transform.parent.name == "StarBoxes")
+		else if (transform.parent && transform.parent.name == "StarBoxes")
 		{
-			result = base.name;
+			result = name;
 		}
 		else
 		{
@@ -51,25 +51,25 @@ public class StarBox : OneTimeCollectable
 
 	public override void OnCollected()
 	{
-		int sandboxStarCollectCount = GameProgress.GetSandboxStarCollectCount(Singleton<GameManager>.Instance.CurrentSceneName, base.NameKey);
+		int sandboxStarCollectCount = GameProgress.GetSandboxStarCollectCount(Singleton<GameManager>.Instance.CurrentSceneName, NameKey);
 		if (sandboxStarCollectCount <= 1)
 		{
 			int num = Singleton<GameConfigurationManager>.Instance.GetValue<int>("star_box_snout_value", "amount");
 			if (num > 0 && !Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
 			{
-				GameProgress.AddSandboxStar(Singleton<GameManager>.Instance.CurrentSceneName, base.NameKey, true);
+				GameProgress.AddSandboxStar(Singleton<GameManager>.Instance.CurrentSceneName, NameKey, true);
 				num = ((!Singleton<DoubleRewardManager>.Instance.HasDoubleReward) ? num : (num * 2));
 				GameProgress.AddSnoutCoins(num);
 				Singleton<PlayerProgress>.Instance.AddExperience(PlayerProgress.ExperienceType.StarBoxCollectedSandbox);
-				base.ShowXPParticles();
+				ShowXPParticles();
 				for (int i = 0; i < num; i++)
 				{
-					SnoutCoinSingle.Spawn(base.transform.position - Vector3.forward, 1f * (float)i);
+					SnoutCoinSingle.Spawn(transform.position - Vector3.forward, 1f * (float)i);
 				}
 			}
 			else if (sandboxStarCollectCount < 1)
 			{
-				GameProgress.AddSandboxStar(Singleton<GameManager>.Instance.CurrentSceneName, base.NameKey, false);
+				GameProgress.AddSandboxStar(Singleton<GameManager>.Instance.CurrentSceneName, NameKey, false);
 			}
 		}
 		if (StarBox.onCollected != null)

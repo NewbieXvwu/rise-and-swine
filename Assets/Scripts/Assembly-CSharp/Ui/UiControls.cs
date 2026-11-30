@@ -121,11 +121,11 @@ public static class UiControls
 			m_theme = theme;
 			m_onChange = onChange;
 			float num = theme.controlHeight * 0.8f;
-			base.style.width = num * 1.75f;
-			base.style.height = num;
-			base.style.flexShrink = 0f;
+			style.width = num * 1.75f;
+			style.height = num;
+			style.flexShrink = 0f;
 			RuntimeUi.Radius(this, num * 0.5f);
-			base.style.justifyContent = Justify.Center;
+			style.justifyContent = Justify.Center;
 			m_knob = new VisualElement();
 			m_knob.pickingMode = PickingMode.Ignore;
 			float num2 = num - 8f;
@@ -135,7 +135,7 @@ public static class UiControls
 			m_knob.style.backgroundColor = theme.knob;
 			m_knob.style.position = Position.Absolute;
 			m_knob.style.top = 4f - theme.lip * 0.5f;
-			base.Add(m_knob);
+			Add(m_knob);
 			m_travel = num * 1.75f - num2 - 8f;
 			this.AddManipulator(new Clickable(delegate ()
 			{
@@ -159,9 +159,9 @@ public static class UiControls
 		public void Set(bool value)
 		{
 			m_value = value;
-			base.style.backgroundColor = ((!value) ? m_theme.track : m_theme.accent);
-			base.style.borderBottomWidth = m_theme.lip;
-			base.style.borderBottomColor = ((!value) ? new Color(0f, 0f, 0f, 0.25f) : m_theme.accentEdge);
+			style.backgroundColor = ((!value) ? m_theme.track : m_theme.accent);
+			style.borderBottomWidth = m_theme.lip;
+			style.borderBottomColor = ((!value) ? new Color(0f, 0f, 0f, 0.25f) : m_theme.accentEdge);
 			m_knob.style.left = 4f + ((!value) ? 0f : m_travel);
 		}
 
@@ -183,12 +183,12 @@ public static class UiControls
 		{
 			m_theme = theme;
 			m_onChange = onChange;
-			base.style.flexDirection = FlexDirection.Row;
-			base.style.flexWrap = Wrap.Wrap;
-			base.style.backgroundColor = theme.track;
+			style.flexDirection = FlexDirection.Row;
+			style.flexWrap = Wrap.Wrap;
+			style.backgroundColor = theme.track;
 			RuntimeUi.Radius(this, theme.controlHeight * 0.5f + 3f);
 			RuntimeUi.Padding(this, 3f, 3f);
-			base.style.flexShrink = 1f;
+			style.flexShrink = 1f;
 			m_items = new VisualElement[options.Length];
 			for (int i = 0; i < options.Length; i++)
 			{
@@ -216,7 +216,7 @@ public static class UiControls
 				label.name = "text";
 				label.style.whiteSpace = WhiteSpace.NoWrap;
 				visualElement.Add(label);
-				base.Add(visualElement);
+				Add(visualElement);
 				m_items[i] = visualElement;
 			}
 			Set(selected);
@@ -253,15 +253,15 @@ public static class UiControls
 			m_theme = theme;
 			m_format = format;
 			m_onChange = onChange;
-			base.style.flexDirection = FlexDirection.Row;
-			base.style.alignItems = Align.Center;
-			base.style.flexGrow = 1f;
-			base.style.minWidth = 180f;
+			style.flexDirection = FlexDirection.Row;
+			style.alignItems = Align.Center;
+			style.flexGrow = 1f;
+			style.minWidth = 180f;
 			m_hit = new VisualElement();
 			m_hit.style.flexGrow = 1f;
 			m_hit.style.height = theme.controlHeight;
 			m_hit.style.justifyContent = Justify.Center;
-			base.Add(m_hit);
+			Add(m_hit);
 			VisualElement visualElement = new VisualElement();
 			visualElement.pickingMode = PickingMode.Ignore;
 			visualElement.style.height = 12f;
@@ -294,7 +294,7 @@ public static class UiControls
 			m_label.style.width = 52f;
 			m_label.style.unityTextAlign = TextAnchor.MiddleRight;
 			m_label.style.whiteSpace = WhiteSpace.NoWrap;
-			base.Add(m_label);
+			Add(m_label);
 			m_hit.RegisterCallback<PointerDownEvent>(new EventCallback<PointerDownEvent>(OnDown));
 			m_hit.RegisterCallback<PointerMoveEvent>(new EventCallback<PointerMoveEvent>(OnMove));
 			m_hit.RegisterCallback<PointerUpEvent>(new EventCallback<PointerUpEvent>(OnUp));

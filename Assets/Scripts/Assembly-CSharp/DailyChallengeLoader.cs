@@ -159,9 +159,9 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 				OnImageReady = null;
 				goto IL_242;
 			case DailyChallengeLoader.State.TimeOut:
-				if (base.gameObject.activeInHierarchy)
+				if (gameObject.activeInHierarchy)
 				{
-					base.StartCoroutine(Retry());
+					StartCoroutine(Retry());
 				}
 				break;
 			default:
@@ -184,14 +184,14 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 	{
 		if (crateIcon != null)
 		{
-			UnityEngine.Object.Destroy(crateIcon);
+			Destroy(crateIcon);
 		}
 		if (collected)
 		{
 			return;
 		}
 		GameObject gameObject = WPFMonoBehaviour.gameData.m_lootCrates[(int)Singleton<DailyChallenge>.Instance.TodaysLootCrate(challengeIndex)];
-		crateIcon = UnityEngine.Object.Instantiate<GameObject>(gameObject.transform.Find("Icon").gameObject);
+		crateIcon = Instantiate<GameObject>(gameObject.transform.Find("Icon").gameObject);
 		crateIcon.gameObject.layer = lootCratePos.gameObject.layer;
 		crateIcon.transform.parent = lootCratePos;
 		crateIcon.transform.localPosition = Vector3.zero;

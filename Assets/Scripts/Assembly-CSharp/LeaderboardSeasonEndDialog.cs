@@ -78,7 +78,7 @@ public class LeaderboardSeasonEndDialog : TextDialog
 		{
 			CoroutineRunner.Instance.StartCoroutine(SnoutCoinBurst(reward));
 		}
-		UnityEngine.Object.Destroy(base.gameObject);
+		Destroy(gameObject);
 	}
 
 	private IEnumerator SnoutCoinBurst(int reward)
@@ -89,7 +89,7 @@ public class LeaderboardSeasonEndDialog : TextDialog
 		yield return new WaitForSeconds(10f);
 		if (go != null)
 		{
-			UnityEngine.Object.Destroy(go);
+			Destroy(go);
 		}
 		yield break;
 	}

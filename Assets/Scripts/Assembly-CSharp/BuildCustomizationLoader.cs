@@ -78,12 +78,12 @@ public class BuildCustomizationLoader : Singleton<BuildCustomizationLoader>
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 		TextAsset textAsset = Resources.Load<TextAsset>("gameConfig");
 		m_configuration = JsonReader.Deserialize<BuildConfiguration>(textAsset.text);
 		if (m_gameBuildParamLoader)
 		{
-			m_gameBuildParamLoader = UnityEngine.Object.Instantiate<GameObject>(m_gameBuildParamLoader);
+			m_gameBuildParamLoader = Instantiate<GameObject>(m_gameBuildParamLoader);
 			m_gameBuildParamLoader.SetActive(true);
 		}
 	}

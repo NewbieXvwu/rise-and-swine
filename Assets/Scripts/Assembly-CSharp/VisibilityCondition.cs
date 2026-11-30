@@ -5,9 +5,9 @@ public class VisibilityCondition : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		m_renderer = base.gameObject.GetComponent<Renderer>();
-		m_collider = base.gameObject.GetComponent<Collider>();
-		m_transform = base.gameObject.transform;
+		m_renderer = gameObject.GetComponent<Renderer>();
+		m_collider = gameObject.GetComponent<Collider>();
+		m_transform = gameObject.transform;
 		if (Singleton<VisibilityConditionManager>.IsInstantiated())
 		{
 			Singleton<VisibilityConditionManager>.Instance.SubscribeToConditionChange(new VisibilityConditionManager.ConditionChange(SetEnabled), condition);
@@ -66,7 +66,7 @@ public class VisibilityCondition : WPFMonoBehaviour
 		}
 		if (disableGameObject)
 		{
-			base.gameObject.SetActive(enabled);
+			gameObject.SetActive(enabled);
 		}
 	}
 

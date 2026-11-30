@@ -7,7 +7,7 @@ public class PressureButton : WPFMonoBehaviour, IDataLoadedReceiver
 	{
 		if (!m_button)
 		{
-			m_button = base.transform.Find("Button").gameObject;
+			m_button = transform.Find("Button").gameObject;
 		}
 		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 	}
@@ -15,7 +15,7 @@ public class PressureButton : WPFMonoBehaviour, IDataLoadedReceiver
 	private void OnDestroy()
 	{
 		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
-		base.StopAllCoroutines();
+		StopAllCoroutines();
 	}
 
 	public void OnTriggerEnter(Collider other)
@@ -26,7 +26,7 @@ public class PressureButton : WPFMonoBehaviour, IDataLoadedReceiver
 		}
 		if (other.gameObject.layer == LayerMask.NameToLayer("Contraption") || other.gameObject.tag == "Dynamic")
 		{
-			base.StopAllCoroutines();
+			StopAllCoroutines();
 			Pressed();
 		}
 	}
@@ -47,7 +47,7 @@ public class PressureButton : WPFMonoBehaviour, IDataLoadedReceiver
 	{
 		if ((!m_oneTimer && other.gameObject.layer == LayerMask.NameToLayer("Contraption")) || other.gameObject.tag == "Dynamic")
 		{
-			base.StartCoroutine(ReleaseDelayed(0.1f));
+			StartCoroutine(ReleaseDelayed(0.1f));
 		}
 	}
 
@@ -70,7 +70,7 @@ public class PressureButton : WPFMonoBehaviour, IDataLoadedReceiver
 	{
 		if (!m_isPressed)
 		{
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.pressureButtonRelease, base.transform);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.pressureButtonRelease, transform);
 		}
 		if (m_button)
 		{
@@ -84,7 +84,7 @@ public class PressureButton : WPFMonoBehaviour, IDataLoadedReceiver
 	{
 		if (!m_isPressed)
 		{
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.pressureButtonClick, base.transform);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.pressureButtonClick, transform);
 		}
 		m_isPressed = true;
 		if (m_button)

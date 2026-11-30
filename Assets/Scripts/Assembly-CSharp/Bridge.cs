@@ -40,14 +40,14 @@ public class Bridge : ExportAction, IDataLoadedReceiver
 		{
 			for (int j = 0; j < num; j++)
 			{
-				UnityEngine.Object.DestroyImmediate(steps[steps.Count - 1].gameObject);
+				DestroyImmediate(steps[steps.Count - 1].gameObject);
 				steps.RemoveAt(steps.Count - 1);
 			}
 		}
 		int num2 = 0;
 		while (steps.Count < Mathf.FloorToInt(f) && num2 <= 100)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(stepPrefab);
+			GameObject gameObject = Instantiate<GameObject>(stepPrefab);
 			gameObject.transform.parent = stepParent;
 			gameObject.name = string.Format("Step{0:000}", steps.Count);
 			steps.Add(gameObject.transform);
@@ -69,7 +69,7 @@ public class Bridge : ExportAction, IDataLoadedReceiver
 		Transform transform = base.transform.Find("StepRopeParent");
 		if (transform != null)
 		{
-			UnityEngine.Object.DestroyImmediate(transform.gameObject);
+			DestroyImmediate(transform.gameObject);
 		}
 		if (transform == null)
 		{
@@ -84,7 +84,7 @@ public class Bridge : ExportAction, IDataLoadedReceiver
 		stepRopes.Clear();
 		for (int l = 0; l < steps.Count + 1; l++)
 		{
-			GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(stepRopePrefab);
+			GameObject gameObject2 = Instantiate<GameObject>(stepRopePrefab);
 			gameObject2.name = string.Format("StepRope{0:000}", l);
 			gameObject2.transform.parent = transform;
 			if (l < steps.Count)
@@ -125,7 +125,7 @@ public class Bridge : ExportAction, IDataLoadedReceiver
 				LevelRigidbody component4 = transform3.GetComponent<LevelRigidbody>();
 				if (component4)
 				{
-					UnityEngine.Object.DestroyImmediate(component4);
+					DestroyImmediate(component4);
 				}
 				if (!bridgeStep)
 				{
@@ -136,7 +136,7 @@ public class Bridge : ExportAction, IDataLoadedReceiver
 			LevelRigidbody component5 = endPoint.GetComponent<LevelRigidbody>();
 			if (component5)
 			{
-				UnityEngine.Object.DestroyImmediate(component5);
+				DestroyImmediate(component5);
 			}
 			BridgeStep bridgeStep2 = endPoint.GetComponent<BridgeStep>();
 			if (!bridgeStep2)
@@ -161,12 +161,12 @@ public class Bridge : ExportAction, IDataLoadedReceiver
 		}
 		for (int j = stepParent.childCount - 1; j >= 0; j--)
 		{
-			UnityEngine.Object.DestroyImmediate(stepParent.GetChild(j).gameObject);
+			DestroyImmediate(stepParent.GetChild(j).gameObject);
 		}
 		Transform transform = base.transform.Find("StepRopeParent");
 		if (transform != null)
 		{
-			UnityEngine.Object.DestroyImmediate(transform.gameObject);
+			DestroyImmediate(transform.gameObject);
 		}
 	}
 
@@ -174,7 +174,7 @@ public class Bridge : ExportAction, IDataLoadedReceiver
 	{
 		if (stepParent == null)
 		{
-			stepParent = base.transform.Find("StepParent");
+			stepParent = transform.Find("StepParent");
 		}
 		stepParent.rotation = Quaternion.identity;
 		ClearAllSteps();
@@ -195,12 +195,12 @@ public class Bridge : ExportAction, IDataLoadedReceiver
 		{
 			if (!(stepRopes[i] == null))
 			{
-				Vector3 vector = base.transform.position;
+				Vector3 vector = transform.position;
 				Vector3 a = endPoint.position;
 				Vector3 b = steps[(i >= steps.Count) ? 0 : i].right * stepLength * 0.5f;
 				if (i == 0)
 				{
-					vector = base.transform.position;
+					vector = transform.position;
 					a = steps[i].position - b;
 				}
 				else
@@ -287,7 +287,7 @@ public class Bridge : ExportAction, IDataLoadedReceiver
 			Vector3 b = steps[i].right * stepLength * 0.5f;
 			if (i == 0)
 			{
-				Gizmos.DrawLine(base.transform.position, steps[i].position - b);
+				Gizmos.DrawLine(transform.position, steps[i].position - b);
 			}
 			else
 			{

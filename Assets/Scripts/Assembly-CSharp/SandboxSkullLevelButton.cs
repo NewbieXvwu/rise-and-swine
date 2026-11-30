@@ -6,12 +6,12 @@ public class SandboxSkullLevelButton : MonoBehaviour
 {
 	private void Start()
 	{
-		if (base.transform.parent != null)
+		if (transform.parent != null)
 		{
-			m_sandboxSelector = base.transform.parent.GetComponent<SandboxSelector>();
+			m_sandboxSelector = transform.parent.GetComponent<SandboxSelector>();
 		}
-		starSet = base.transform.Find("StarSet");
-		collectSet = base.transform.Find("Set");
+		starSet = transform.Find("StarSet");
+		collectSet = transform.Find("Set");
 		m_Limit = 10;
 		bool isOdyssey = Singleton<BuildCustomizationLoader>.Instance.IsOdyssey;
 		bool flag = false;
@@ -34,13 +34,13 @@ public class SandboxSkullLevelButton : MonoBehaviour
 			arg = "[skull]";
 		}
 		GameProgress.ButtonUnlockState buttonUnlockState = GameProgress.GetButtonUnlockState("SandboxLevelButton_" + m_sandboxIdentifier);
-		if (flag && buttonUnlockState == GameProgress.ButtonUnlockState.Locked && base.GetComponent<UnlockSandboxSequence>() == null)
+		if (flag && buttonUnlockState == GameProgress.ButtonUnlockState.Locked && GetComponent<UnlockSandboxSequence>() == null)
 		{
-			base.gameObject.AddComponent<UnlockSandboxSequence>();
+			gameObject.AddComponent<UnlockSandboxSequence>();
 		}
 		if (flag)
 		{
-			Button component = base.GetComponent<Button>();
+			Button component = GetComponent<Button>();
 			component.MethodToCall.SetMethod(m_sandboxSelector.gameObject.GetComponent<SandboxSelector>(), nameof(SandboxSelector.LoadSandboxLevel), m_sandboxIdentifier);
 			if (collectSet != null)
 			{
@@ -76,10 +76,10 @@ public class SandboxSkullLevelButton : MonoBehaviour
 			TextUpdatedMessage.Send(m_Text);
 			if (isOdyssey)
 			{
-				TooltipInfo component2 = base.GetComponent<TooltipInfo>();
+				TooltipInfo component2 = GetComponent<TooltipInfo>();
 				if (component2 != null)
 				{
-					Button component3 = base.GetComponent<Button>();
+					Button component3 = GetComponent<Button>();
 					component3.MethodToCall.SetMethod(component2, nameof(TooltipInfo.Show));
 					component3.Lock(false);
 				}
@@ -93,7 +93,7 @@ public class SandboxSkullLevelButton : MonoBehaviour
 					num2 = 50;
 				}
 				int cost = (m_Limit - num) * num2;
-				AddUnlockPopup(base.GetComponent<Button>(), m_sandboxIdentifier, collectable, num, m_Limit, cost, () => GameProgress.SnoutCoinCount() >= cost);
+				AddUnlockPopup(GetComponent<Button>(), m_sandboxIdentifier, collectable, num, m_Limit, cost, () => GameProgress.SnoutCoinCount() >= cost);
 			}
 		}
 	}
@@ -103,7 +103,7 @@ public class SandboxSkullLevelButton : MonoBehaviour
 		GameData gameData = Singleton<GameManager>.Instance.gameData;
 		if (gameData.m_specialSandboxUnlockDialog != null && gameData.m_genericButtonPrefab != null)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(gameData.m_specialSandboxUnlockDialog);
+			GameObject gameObject = Instantiate<GameObject>(gameData.m_specialSandboxUnlockDialog);
 			SpecialSandboxUnlockDialog dialog = gameObject.GetComponent<SpecialSandboxUnlockDialog>();
 			gameObject.transform.position = new Vector3(0f, 0f, -10f);
 			button.MethodToCall.SetMethod(dialog, nameof(SpecialSandboxUnlockDialog.Open));
@@ -114,7 +114,7 @@ public class SandboxSkullLevelButton : MonoBehaviour
 			dialog.ShowConfirmEnabled = (() => true);
 			dialog.RebuildTexts();
 			dialog.Close();
-			CompactEpisodeTarget target = base.GetComponent<CompactEpisodeTarget>();
+			CompactEpisodeTarget target = GetComponent<CompactEpisodeTarget>();
 			dialog.SetOnConfirm(delegate
 			{
 				if (!GameProgress.GetSandboxUnlocked(levelName) && requirements() && GameProgress.UseSnoutCoins(cost))

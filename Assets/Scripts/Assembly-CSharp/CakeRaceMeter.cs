@@ -18,7 +18,7 @@ public class CakeRaceMeter : MonoBehaviour
 		currentCake = 0;
 		if (cakes == null)
 		{
-			base.StartCoroutine(Init());
+			StartCoroutine(Init());
 		}
 		else
 		{
@@ -26,7 +26,7 @@ public class CakeRaceMeter : MonoBehaviour
 			{
 				if (cakes[i] != null)
 				{
-					base.StartCoroutine(DelayAnimation(cakes[i], 1f + 0.2f * (float)i));
+					StartCoroutine(DelayAnimation(cakes[i], 1f + 0.2f * (float)i));
 				}
 			}
 		}

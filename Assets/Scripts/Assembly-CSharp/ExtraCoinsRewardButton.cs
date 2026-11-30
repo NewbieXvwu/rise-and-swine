@@ -22,7 +22,7 @@ public class ExtraCoinsRewardButton : MonoBehaviour
 		// cooldown has passed instead of showing an ad error.
 		if (rewardAmount <= 0 || GameProgress.IsExtraCoinsCooldownActive())
 		{
-			base.gameObject.SetActive(false);
+			gameObject.SetActive(false);
 			return;
 		}
 		SetStatus(ExtraCoinsRewardButton.Status.Initialized);
@@ -36,9 +36,9 @@ public class ExtraCoinsRewardButton : MonoBehaviour
 		}
 		GameProgress.StartExtraCoinsCooldown(ExtraCoinsRewardButton.CooldownSeconds);
 		GameProgress.AddSnoutCoins(rewardAmount);
-		SnoutButton.Instance.AddParticles(base.gameObject, rewardAmount, 1f / (float)rewardAmount, 0f, m_particleRandom);
-		base.gameObject.SetActive(false);
-		GridLayout component = base.transform.parent.GetComponent<GridLayout>();
+		SnoutButton.Instance.AddParticles(gameObject, rewardAmount, 1f / (float)rewardAmount, 0f, m_particleRandom);
+		gameObject.SetActive(false);
+		GridLayout component = transform.parent.GetComponent<GridLayout>();
 		if (component != null)
 		{
 			component.UpdateLayout();

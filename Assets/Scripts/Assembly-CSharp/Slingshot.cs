@@ -4,13 +4,13 @@ public class Slingshot : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		m_pad = base.transform.Find("Pad").gameObject;
+		m_pad = transform.Find("Pad").gameObject;
 		m_restPosition = m_pad.transform.localPosition;
 		GameObject gameObject = new GameObject("Line1");
-		gameObject.transform.parent = base.transform;
+		gameObject.transform.parent = transform;
 		gameObject.transform.localPosition = Vector3.zero;
 		GameObject gameObject2 = new GameObject("Line2");
-		gameObject2.transform.parent = base.transform;
+		gameObject2.transform.parent = transform;
 		gameObject2.transform.localPosition = Vector3.zero;
 		m_line1 = gameObject.AddComponent<LineRenderer>();
 		m_line1.useWorldSpace = false;

@@ -173,7 +173,7 @@ public class ScrollList : Widget, WidgetListener
 	{
 		button.SetListener(null);
 		buttons.Remove(button.gameObject);
-		UnityEngine.Object.Destroy(button.gameObject);
+		Destroy(button.gameObject);
 		PlaceButtons(ScrollList.Action.Place);
 	}
 
@@ -202,9 +202,9 @@ public class ScrollList : Widget, WidgetListener
 			if (num > 10f * (float)Screen.width / (float)Screen.height - leftMargin)
 			{
 				marginShiftApplied = true;
-				Vector3 localPosition = base.transform.localPosition;
+				Vector3 localPosition = transform.localPosition;
 				localPosition.x += 0.5f * leftMargin;
-				base.transform.localPosition = localPosition;
+				transform.localPosition = localPosition;
 				localPosition = scrollButtonOffset.transform.localPosition;
 				localPosition.x += 0.5f * leftMargin;
 				scrollButtonOffset.transform.localPosition = localPosition;
@@ -233,9 +233,9 @@ public class ScrollList : Widget, WidgetListener
 			if (flag != marginShiftApplied)
 			{
 				float num2 = (!flag) ? (-(0.5f * leftMargin)) : (0.5f * leftMargin);
-				Vector3 localPosition = base.transform.localPosition;
+				Vector3 localPosition = transform.localPosition;
 				localPosition.x += num2;
-				base.transform.localPosition = localPosition;
+				transform.localPosition = localPosition;
 				localPosition = scrollButtonOffset.transform.localPosition;
 				localPosition.x += num2;
 				scrollButtonOffset.transform.localPosition = localPosition;
@@ -285,14 +285,14 @@ public class ScrollList : Widget, WidgetListener
 		Widget hoveredWidget = GuiManager.HoveredWidget;
 		if (hoveredWidget != null)
 		{
-			return hoveredWidget.transform.IsChildOf(base.transform);
+			return hoveredWidget.transform.IsChildOf(transform);
 		}
 		Vector3 vector = camera.ScreenToWorldPoint(InputManager.MousePosition);
 		float y = buttonPrefab.GetComponent<Sprite>().Size.y;
 		float num = Mathf.Max(offset.y, y);
-		float num2 = base.transform.position.y - 0.5f * y + 0.5f * (float)(usedRows - 1) * offset.y;
+		float num2 = transform.position.y - 0.5f * y + 0.5f * (float)(usedRows - 1) * offset.y;
 		float num3 = 0.5f * (float)usedRows * num;
-		return Mathf.Abs(vector.y - num2) <= num3 && Mathf.Abs(vector.x - base.transform.position.x) <= 0.5f * ScreenWidth();
+		return Mathf.Abs(vector.y - num2) <= num3 && Mathf.Abs(vector.x - transform.position.x) <= 0.5f * ScreenWidth();
 	}
 
 	private void Update()
@@ -391,7 +391,7 @@ public class ScrollList : Widget, WidgetListener
 	{
 		foreach (GameObject obj in buttons)
 		{
-			UnityEngine.Object.Destroy(obj);
+			Destroy(obj);
 		}
 		buttons.Clear();
 	}
@@ -411,7 +411,7 @@ public class ScrollList : Widget, WidgetListener
 			}
 			float num = -13.333333f + leftMargin;
 			float num2 = 13.333333f;
-			Vector3 position = base.transform.position;
+			Vector3 position = transform.position;
 			position.x = 0.5f * (num + num2);
 			Gizmos.DrawWireCube(position, new Vector3(num2 - num, y, 0f));
 		}
@@ -559,7 +559,7 @@ public class ScrollList : Widget, WidgetListener
 		}
 		int num2 = 0;
 		int num3 = 0;
-		Vector3 position = base.transform.position;
+		Vector3 position = transform.position;
 		position.x -= 0.5f * ((float)(horizontalCount - 1) * offset.x) + scrollOffset;
 		position.y -= 0.5f * buttonPrefab.GetComponent<Sprite>().Size.y;
 		position.y += (float)(usedRows - 1) * offset.y;

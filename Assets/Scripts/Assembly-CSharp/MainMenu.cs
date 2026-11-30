@@ -21,7 +21,7 @@ public class MainMenu : MonoBehaviour
 	{
 		MainMenu.isGameHallExitOpened = false;
 		shopButton = GameObject.Find("MainShopButton");
-		m_crossPromotionOverlay = UnityEngine.Object.Instantiate<GameObject>(m_crossPromotionOverlay);
+		m_crossPromotionOverlay = Instantiate<GameObject>(m_crossPromotionOverlay);
 		m_crossPromotionOverlay.SetActive(false);
 		if (m_settingsPopup != null)
 		{
@@ -60,7 +60,7 @@ public class MainMenu : MonoBehaviour
 
 	private void ShowRewardPopup()
 	{
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(m_pigRescueRewardPrefab);
+		GameObject gameObject = Instantiate<GameObject>(m_pigRescueRewardPrefab);
 		gameObject.transform.position = -Vector3.forward * 20f;
 	}
 
@@ -145,7 +145,7 @@ public class MainMenu : MonoBehaviour
 	private void Start()
 	{
 		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
-		creditsMenuInstance = UnityEngine.Object.Instantiate<GameObject>(creditsMenu);
+		creditsMenuInstance = Instantiate<GameObject>(creditsMenu);
 		creditsMenuInstance.SetActive(false);
 		InitButtons();
 		Transform filmButton = mainMenuNode.transform.FindChildRecursively("FilmButton");
@@ -185,9 +185,9 @@ public class MainMenu : MonoBehaviour
 	{
 		if (creditsMenuInstance != null)
 		{
-			UnityEngine.Object.Destroy(creditsMenuInstance);
+			Destroy(creditsMenuInstance);
 		}
-		creditsMenuInstance = UnityEngine.Object.Instantiate<GameObject>(creditsMenu);
+		creditsMenuInstance = Instantiate<GameObject>(creditsMenu);
 		creditsMenuInstance.SetActive(false);
 	}
 
@@ -215,7 +215,7 @@ public class MainMenu : MonoBehaviour
 		{
 			if (cakeRaceLockedDialog == null)
 			{
-				GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_cakeRaceLockedPopup);
+				GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_cakeRaceLockedPopup);
 				gameObject.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 2f;
 				cakeRaceLockedDialog = gameObject.GetComponent<CakeRaceLockedDialog>();
 			}
@@ -262,8 +262,8 @@ public class MainMenu : MonoBehaviour
 
 	private void CreateCakeRaceButtonTutorial()
 	{
-		GameObject pointer = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_tutorialPointer);
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_tutorialPointerClick);
+		GameObject pointer = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_tutorialPointer);
+		GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_tutorialPointerClick);
 		gameObject.SetActive(false);
 		Tutorial.Pointer pointer2 = new Tutorial.Pointer(pointer, gameObject);
 		Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointer2);
@@ -277,7 +277,7 @@ public class MainMenu : MonoBehaviour
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Release());
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.75f));
 		pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Hide());
-		base.StartCoroutine(UpdateTimeline(pointerTimeLine));
+		StartCoroutine(UpdateTimeline(pointerTimeLine));
 	}
 
 	private IEnumerator UpdateTimeline(Tutorial.PointerTimeLine timeline)
@@ -388,7 +388,7 @@ public class MainMenu : MonoBehaviour
 			return;
 		}
 		GameObject original = Resources.Load("UI/AboutPage", typeof(GameObject)) as GameObject;
-		UnityEngine.Object.Instantiate<GameObject>(original);
+		Instantiate<GameObject>(original);
 	}
 
 	public void OpenShop()

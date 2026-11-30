@@ -5,7 +5,7 @@ public class SplashPlayer : MonoBehaviour
 {
 	private IEnumerator Start()
 	{
-		UnityEngine.Object.Instantiate<GameObject>(singletonSpawnerPrefab);
+		Instantiate<GameObject>(singletonSpawnerPrefab);
 		while (!SingletonSpawner.SpawnDone)
 		{
 			yield return null;
@@ -28,7 +28,7 @@ public class SplashPlayer : MonoBehaviour
 			arg = "iPhone";
 		}
 		SplashScreenSequence original = Resources.Load<SplashScreenSequence>(string.Format("Splashes/Sequences/SplashSequence_{0}", arg));
-		UnityEngine.Object.Instantiate<SplashScreenSequence>(original);
+		Instantiate<SplashScreenSequence>(original);
 	}
 
 	[SerializeField]

@@ -88,14 +88,14 @@ public class Rope : BasePart
 
 	private void Start()
 	{
-		if (base.rigidbody)
+		if (rigidbody)
 		{
-			base.rigidbody.isKinematic = true;
+			rigidbody.isKinematic = true;
 		}
-		m_lineRenderer = base.GetComponent<LineRenderer>();
+		m_lineRenderer = GetComponent<LineRenderer>();
 		if (!m_lineRenderer)
 		{
-			m_lineRenderer = base.gameObject.AddComponent<LineRenderer>();
+			m_lineRenderer = gameObject.AddComponent<LineRenderer>();
 		}
 		m_lineRenderer.useWorldSpace = true;
 		m_lineRenderer.startWidth = 0.2f;
@@ -113,7 +113,7 @@ public class Rope : BasePart
 			name = "LineRenderer2",
 			transform =
 			{
-				parent = base.transform
+				parent = transform
 			}
 		}.AddComponent<LineRenderer>();
 		m_lineRenderer2.useWorldSpace = true;
@@ -133,7 +133,7 @@ public class Rope : BasePart
 			node.gameObject.transform.position = RightPart.GetComponent<Rope>().FirstSegment.transform.position;
 			CreateJoint(node.gameObject, RightPart.GetComponent<Rope>().FirstSegment.GetComponent<Rigidbody>());
 		}
-		base.contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), 1);
+		contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), 1);
 		if (m_gridVisualizationNode)
 		{
 			m_gridVisualizationNode.SetActive(false);
@@ -256,8 +256,8 @@ public class Rope : BasePart
 	{
 		m_leftPart = leftPart;
 		m_rightPart = rightPart;
-		Vector3 vector = base.transform.position - 0.5f * base.transform.right;
-		Quaternion quaternion = base.transform.rotation;
+		Vector3 vector = transform.position - 0.5f * transform.right;
+		Quaternion quaternion = transform.rotation;
 		float num = 74.4f;
 		quaternion = Quaternion.AngleAxis(-num, Vector3.forward);
 		if (m_gridRotation != BasePart.GridRotation.Deg_0)
@@ -274,9 +274,9 @@ public class Rope : BasePart
 		{
 			if (i == num2 - 1 && rightPart && !rightPart.GetComponent<Rope>())
 			{
-				vector = base.transform.position + 0.5f * base.transform.right;
+				vector = transform.position + 0.5f * transform.right;
 			}
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(m_segment, vector, quaternion);
+			GameObject gameObject = Instantiate<GameObject>(m_segment, vector, quaternion);
 			Rigidbody component = gameObject.GetComponent<Rigidbody>();
 			if (joint != null)
 			{
@@ -294,11 +294,11 @@ public class Rope : BasePart
 			{
 				quaternion *= Quaternion.AngleAxis(-90f, Vector3.forward);
 			}
-			gameObject.transform.parent = base.transform;
+			gameObject.transform.parent = transform;
 		}
-		if (base.renderer)
+		if (renderer)
 		{
-			base.renderer.enabled = false;
+			renderer.enabled = false;
 		}
 	}
 
@@ -306,7 +306,7 @@ public class Rope : BasePart
 	{
 		if (!m_ropeCut)
 		{
-			base.contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), -1);
+			contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), -1);
 			m_ropeCut = true;
 			m_cutIndex = nodeIndex;
 			CreateSecondLineRenderer();
@@ -314,7 +314,7 @@ public class Rope : BasePart
 			m_lineRenderer.material.mainTextureScale = new Vector2(20f * (float)(num - 1) / (float)(m_nodes.Count - 1), 1f);
 			num = m_nodes.Count - num;
 			m_lineRenderer2.material.mainTextureScale = new Vector2(20f * (float)(num - 1) / (float)(m_nodes.Count - 1), 1f);
-			base.contraption.FindComponentsConnectedByRope();
+			contraption.FindComponentsConnectedByRope();
 		}
 	}
 

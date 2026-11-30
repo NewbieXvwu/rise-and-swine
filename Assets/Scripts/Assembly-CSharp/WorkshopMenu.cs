@@ -289,7 +289,7 @@ public class WorkshopMenu : MonoBehaviour
 				gameObject.SetActive(active);
 			}
 		}
-		base.gameObject.SetActive(active);
+		gameObject.SetActive(active);
 	}
 
 	public void OpenPartList()
@@ -464,7 +464,7 @@ public class WorkshopMenu : MonoBehaviour
 					SetMachineIdleSound(num5);
 				}
 			}
-			base.StartCoroutine(MoveNuts(nutRootUpper, nutRootLower, num4, 0.2f));
+			StartCoroutine(MoveNuts(nutRootUpper, nutRootLower, num4, 0.2f));
 			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(gameData.commonAudioCollection.insertScrap);
 		}
 		else
@@ -488,7 +488,7 @@ public class WorkshopMenu : MonoBehaviour
 			int price = missingScrapAmount * value;
 			if (getMoreScrapDialog == null && gameData.m_getMoreScrapDialog != null)
 			{
-				GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(gameData.m_getMoreScrapDialog);
+				GameObject gameObject = Instantiate<GameObject>(gameData.m_getMoreScrapDialog);
 				gameObject.transform.position = new Vector3(0f, 0f, -15f);
 				getMoreScrapDialog = gameObject.GetComponent<GetMoreScrapDialog>();
 			}
@@ -530,7 +530,7 @@ public class WorkshopMenu : MonoBehaviour
 		Transform[] nuts = new Transform[10];
 		for (int i = 0; i < nuts.Length; i++)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(nutPrefabs[0]);
+			GameObject gameObject = Instantiate<GameObject>(nutPrefabs[0]);
 			nuts[i] = gameObject.transform;
 			nuts[i].position = spawnTf.position + Vector3.right * ((float)UnityEngine.Random.Range(0, i) / 10f) - Vector3.right;
 			nuts[i].localEulerAngles = Vector3.forward * UnityEngine.Random.Range(0f, 180f);
@@ -557,7 +557,7 @@ public class WorkshopMenu : MonoBehaviour
 					{
 						if (fade >= 0.8f)
 						{
-							UnityEngine.Object.Destroy(nuts[j].gameObject);
+							Destroy(nuts[j].gameObject);
 							nutCount--;
 						}
 						else
@@ -600,7 +600,7 @@ public class WorkshopMenu : MonoBehaviour
 			{
 				SetMachineAnimation(resetAnimationName, false, false, true);
 				SetMachineAnimation(idleAnimationNames[0], true, true, true);
-				base.StartCoroutine(MoveNuts(nutRootLower, nutRootUpper, @int, 0.5f));
+				StartCoroutine(MoveNuts(nutRootLower, nutRootUpper, @int, 0.5f));
 				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(gameData.commonAudioCollection.ejectScrap);
 			}
 		}
@@ -698,14 +698,14 @@ public class WorkshopMenu : MonoBehaviour
 	{
 		if (rewardGameObject != null)
 		{
-			UnityEngine.Object.Destroy(rewardGameObject);
+			Destroy(rewardGameObject);
 		}
-		rewardGameObject = UnityEngine.Object.Instantiate<GameObject>(lootRewardBackgrounds[(int)part.m_partTier]);
+		rewardGameObject = Instantiate<GameObject>(lootRewardBackgrounds[(int)part.m_partTier]);
 		rewardGameObject.transform.parent = rewardSpawnRoot.transform;
 		rewardGameObject.transform.localPosition = Vector3.zero;
 		rewardGameObject.transform.localScale = Vector3.one * 2f;
 		rewardGameObject.transform.localRotation = Quaternion.identity;
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(part.m_constructionIconSprite.gameObject);
+		GameObject gameObject = Instantiate<GameObject>(part.m_constructionIconSprite.gameObject);
 		LootRewardElement component = rewardGameObject.GetComponent<LootRewardElement>();
 		if (component)
 		{
@@ -714,7 +714,7 @@ public class WorkshopMenu : MonoBehaviour
 		gameObject.transform.localPosition = -Vector3.forward * 0.5f;
 		gameObject.transform.localScale = Vector3.one * 1.5f;
 		gameObject.transform.localEulerAngles = Vector3.forward * 270f;
-		base.StartCoroutine(WaitForReward(rewardGameObject, exp));
+		StartCoroutine(WaitForReward(rewardGameObject, exp));
 	}
 
 	private IEnumerator WaitForReward(GameObject reward, int exp)
@@ -793,7 +793,7 @@ public class WorkshopMenu : MonoBehaviour
 		}
 		if (rewardGameObject != null)
 		{
-			UnityEngine.Object.Destroy(rewardGameObject);
+			Destroy(rewardGameObject);
 		}
 		machineIsLocked = false;
 		BackgroundMask.Show(false, this, "Popup", null, Vector3.back, true);
@@ -868,13 +868,13 @@ public class WorkshopMenu : MonoBehaviour
 		int num = Mathf.Clamp(index, 0, gameData.commonAudioCollection.machineIdles.Length - 1);
 		if (machineIdleLoop == null)
 		{
-			machineIdleLoop = Singleton<AudioManager>.Instance.SpawnLoopingEffect(gameData.commonAudioCollection.machineIdles[num], base.transform);
+			machineIdleLoop = Singleton<AudioManager>.Instance.SpawnLoopingEffect(gameData.commonAudioCollection.machineIdles[num], transform);
 		}
 		else
 		{
 			AudioSource component = machineIdleLoop.GetComponent<AudioSource>();
 			Singleton<AudioManager>.Instance.StopLoopingEffect(component);
-			machineIdleLoop = Singleton<AudioManager>.Instance.SpawnLoopingEffect(gameData.commonAudioCollection.machineIdles[num], base.transform);
+			machineIdleLoop = Singleton<AudioManager>.Instance.SpawnLoopingEffect(gameData.commonAudioCollection.machineIdles[num], transform);
 		}
 	}
 
@@ -937,7 +937,7 @@ public class WorkshopMenu : MonoBehaviour
 		}
 		else
 		{
-			base.StartCoroutine(CoroutineRunner.MoveObject(liquidFillOverride, localPosition, 1f, true));
+			StartCoroutine(CoroutineRunner.MoveObject(liquidFillOverride, localPosition, 1f, true));
 		}
 	}
 

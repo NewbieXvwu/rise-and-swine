@@ -4,7 +4,7 @@ public class DessertFood : MonoBehaviour
 {
 	private void Start()
 	{
-		UnityEngine.Object.Destroy(base.gameObject, 10f);
+		Destroy(gameObject, 10f);
 	}
 
 	public void OnMouthTriggerEnter(Collider other)
@@ -12,8 +12,8 @@ public class DessertFood : MonoBehaviour
 		if (m_DessertSelector && !m_DessertSelector.IsEating())
 		{
 			m_DessertSelector.EatDessert(m_DessertButton);
-			base.gameObject.GetComponent<Collider>().enabled = false;
-			UnityEngine.Object.Destroy(base.gameObject, 0.02f);
+			gameObject.GetComponent<Collider>().enabled = false;
+			Destroy(gameObject, 0.02f);
 		}
 	}
 
@@ -25,7 +25,7 @@ public class DessertFood : MonoBehaviour
 			{
 				m_DessertSelector.MissDessert(m_DessertButton);
 			}
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 		}
 	}
 

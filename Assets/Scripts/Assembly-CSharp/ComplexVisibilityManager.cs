@@ -5,7 +5,7 @@ public class ComplexVisibilityManager : Singleton<ComplexVisibilityManager>
 {
 	private void Awake()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 		EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoaded));
 		EventManager.Connect(new EventManager.OnEvent<LoadLevelEvent>(OnLoadlevel));

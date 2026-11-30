@@ -68,15 +68,15 @@ public class KingPigFeedLevel : MonoBehaviour
 	public void ShowTutorialScreen()
 	{
 		GameObject original = Resources.Load("UI/TutorialPage", typeof(GameObject)) as GameObject;
-		UnityEngine.Object.Instantiate<GameObject>(original);
+		Instantiate<GameObject>(original);
 	}
 
 	public void OpenShop()
 	{
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 		Singleton<ShopManager>.Instance.OpenShopPage(delegate
 		{
-			base.gameObject.SetActive(true);
+			gameObject.SetActive(true);
 		}, null);
 	}
 

@@ -40,17 +40,17 @@ public class CustomizationsFullCheck : WPFMonoBehaviour
 		epicTierIndicator.SetActive(AllEpic);
 		if (!lamp1Disabled && AllCommon)
 		{
-			base.StartCoroutine(CreateOverride(lamp1));
+			StartCoroutine(CreateOverride(lamp1));
 			lamp1Disabled = true;
 		}
 		if (!lamp2Disabled && AllRare)
 		{
-			base.StartCoroutine(CreateOverride(lamp2));
+			StartCoroutine(CreateOverride(lamp2));
 			lamp2Disabled = true;
 		}
 		if (!lamp3Disabled && AllEpic)
 		{
-			base.StartCoroutine(CreateOverride(lamp3));
+			StartCoroutine(CreateOverride(lamp3));
 			lamp3Disabled = true;
 		}
 	}

@@ -41,7 +41,7 @@ public class Bellows : BasePropulsion
 
 	public override void InitializeEngine()
 	{
-		m_isConnected = (base.contraption.ComponentPartCount(base.ConnectedComponent) > 1);
+		m_isConnected = (contraption.ComponentPartCount(ConnectedComponent) > 1);
 	}
 
 	private void Start()
@@ -75,10 +75,10 @@ public class Bellows : BasePropulsion
 			float num2 = 1f - num / 0.5f;
 			num2 = 1f - num2 * num2;
 			float d = num2 * m_boostForce;
-			Vector3 vector = base.transform.TransformDirection(m_direction);
-			Vector3 position = base.transform.position + vector * 0.5f;
+			Vector3 vector = transform.TransformDirection(m_direction);
+			Vector3 position = transform.position + vector * 0.5f;
 			Vector3 a = vector;
-			base.rigidbody.AddForceAtPosition(d * a, position, ForceMode.Force);
+			rigidbody.AddForceAtPosition(d * a, position, ForceMode.Force);
 		}
 		Vector3 one = Vector3.one;
 		one.y *= Bellows.CompressionScale(num);
@@ -88,7 +88,7 @@ public class Bellows : BasePropulsion
 		}
 		else
 		{
-			base.transform.localScale = one;
+			transform.localScale = one;
 		}
 	}
 
@@ -104,17 +104,17 @@ public class Bellows : BasePropulsion
 			return;
 		}
 		m_timeBoostStarted = Time.time;
-		if (base.HasTag("Fart"))
+		if (HasTag("Fart"))
 		{
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bellowsFarts, base.transform.position);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bellowsFarts, transform.position);
 		}
-		if (base.HasTag("Alien_part"))
+		if (HasTag("Alien_part"))
 		{
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.alienBellows, base.transform.position);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.alienBellows, transform.position);
 		}
 		else
 		{
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bellowsPuff, base.transform.position);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bellowsPuff, transform.position);
 		}
 		smokeEmitter.Emit(UnityEngine.Random.Range(1, 2));
 	}

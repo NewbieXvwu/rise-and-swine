@@ -11,7 +11,7 @@ public class AnimateColor : MonoBehaviour
 
 	private void Reset()
 	{
-		m_renderer = base.GetComponent<MeshRenderer>();
+		m_renderer = GetComponent<MeshRenderer>();
 		if (m_renderer != null && originalMaterial != null)
 		{
 			materialInstance = new Material(originalMaterial);

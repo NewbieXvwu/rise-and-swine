@@ -15,7 +15,7 @@ public class PlayFabUserHandling : MonoBehaviour
 
 	public void GetUserReplays(string playfabID, Action<Dictionary<string, string>> cb, Action<string> errorCb)
 	{
-		base.StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.GetUserData(playfabID, replayKeyCache, cb, errorCb));
+		StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.GetUserData(playfabID, replayKeyCache, cb, errorCb));
 	}
 
 	private List<string> replayKeyCache;

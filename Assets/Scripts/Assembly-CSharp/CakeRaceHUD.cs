@@ -56,19 +56,19 @@ public class CakeRaceHUD : WPFMonoBehaviour
 				}
 				raceMeters[1].ResetCakes();
 			}
-			base.StartCoroutine(CakeBarIntroSequence());
+			StartCoroutine(CakeBarIntroSequence());
 			if (!CakeRaceMode.IsPreviewMode)
 			{
-				base.StartCoroutine(PlayOpponentReplay());
+				StartCoroutine(PlayOpponentReplay());
 			}
 		}
 		else
 		{
-			base.gameObject.SetActive(false);
+			gameObject.SetActive(false);
 		}
-		if (base.gameObject.activeInHierarchy)
+		if (gameObject.activeInHierarchy)
 		{
-			base.StartCoroutine(CoroutineRunner.DelayFrames(delegate
+			StartCoroutine(CoroutineRunner.DelayFrames(delegate
 			{
 				SetTimeBombMode(CakeRaceHUD.TimerMode.Intro, true, false);
 				SetTimeBombMode(CakeRaceHUD.TimerMode.Normal, false, true);
@@ -84,12 +84,12 @@ public class CakeRaceHUD : WPFMonoBehaviour
 	private void InitTimeBombAnimations()
 	{
 		float seconds = cakeRaceMode.RaceTimeLeft / 2f;
-		base.StartCoroutine(CoroutineRunner.DelayActionSequence(delegate
+		StartCoroutine(CoroutineRunner.DelayActionSequence(delegate
 		{
 			SetTimeBombMode(CakeRaceHUD.TimerMode.Intermediate, false, true);
 		}, seconds, false));
 		float seconds2 = cakeRaceMode.RaceTimeLeft - 10f;
-		base.StartCoroutine(CoroutineRunner.DelayActionSequence(delegate
+		StartCoroutine(CoroutineRunner.DelayActionSequence(delegate
 		{
 			SetTimeBombMode(CakeRaceHUD.TimerMode.Critical, false, true);
 		}, seconds2, false));
@@ -180,7 +180,7 @@ public class CakeRaceHUD : WPFMonoBehaviour
 			CakeRaceMode cakeRaceMode2 = this.cakeRaceMode;
 			cakeRaceMode2.CakeCollected = (Action<int>)Delegate.Remove(cakeRaceMode2.CakeCollected, new Action<int>(OnCakeCollected));
 		}
-		base.StopAllCoroutines();
+		StopAllCoroutines();
 	}
 
 	private IEnumerator CakeBarIntroSequence()

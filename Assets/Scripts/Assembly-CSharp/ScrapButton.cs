@@ -40,7 +40,7 @@ public class ScrapButton : SoftCurrencyButton
 	{
 		EventManager.Connect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
 		UpdateCount(GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null));
-		base.UpdateAmount(true);
+		UpdateAmount(true);
 	}
 
 	protected override void ButtonDisabled()
@@ -84,7 +84,7 @@ public class ScrapButton : SoftCurrencyButton
 	private void UpdateCount(int insideMachineAmount)
 	{
 		scrapCountInsideMachine = insideMachineAmount;
-		base.UpdateAmount(false);
+		UpdateAmount(false);
 	}
 
 	public void OpenWorkshop()

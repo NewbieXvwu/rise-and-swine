@@ -19,12 +19,12 @@ public class DoubleRewardButton : WPFMonoBehaviour
 
 	private void Awake()
 	{
-		enabledIcon = base.transform.Find("Button/EnabledIcon").gameObject;
-		disabledIcon = base.transform.Find("Button/DisabledIcon").gameObject;
-		texts = base.transform.Find("Button/Texts").gameObject;
-		button = base.transform.Find("Button/Button").gameObject;
-		snoutCoins = base.transform.Find("Button/SnoutCoins").gameObject;
-		colliders = base.GetComponentsInChildren<Collider>();
+		enabledIcon = transform.Find("Button/EnabledIcon").gameObject;
+		disabledIcon = transform.Find("Button/DisabledIcon").gameObject;
+		texts = transform.Find("Button/Texts").gameObject;
+		button = transform.Find("Button/Button").gameObject;
+		snoutCoins = transform.Find("Button/SnoutCoins").gameObject;
+		colliders = GetComponentsInChildren<Collider>();
 		SetRewardText(snoutCoins.transform);
 		Disable();
 	}
@@ -92,7 +92,7 @@ public class DoubleRewardButton : WPFMonoBehaviour
 			Disable();
 			return;
 		}
-		base.StartCoroutine(ShowAnimation());
+		StartCoroutine(ShowAnimation());
 	}
 
 	public void ClaimDoubleReward()
@@ -107,7 +107,7 @@ public class DoubleRewardButton : WPFMonoBehaviour
 		int value3 = Singleton<GameConfigurationManager>.Instance.GetValue<int>("level_complete_snout_reward", "Three");
 		int num = 0;
 		num += Singleton<DoubleRewardManager>.Instance.RewardCoins;
-		SnoutButton.Instance.AddParticles(base.gameObject, Singleton<DoubleRewardManager>.Instance.RewardCoins, 0f, 0f);
+		SnoutButton.Instance.AddParticles(gameObject, Singleton<DoubleRewardManager>.Instance.RewardCoins, 0f, 0f);
 		if (levelComplete && (levelComplete.CoinsCollectedNow & LevelComplete.CoinsCollected.Challenge1) == LevelComplete.CoinsCollected.Challenge1)
 		{
 			SnoutButton.Instance.AddParticles(starOne, value, 0f, 0f);

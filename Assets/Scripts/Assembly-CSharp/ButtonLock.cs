@@ -13,7 +13,7 @@ public class ButtonLock : MonoBehaviour
 
 	private void OnDisable()
 	{
-		isBeingUnlocked = base.GetComponent<Animation>().isPlaying;
+		isBeingUnlocked = GetComponent<Animation>().isPlaying;
 	}
 
 	private void Start()
@@ -35,7 +35,7 @@ public class ButtonLock : MonoBehaviour
 		GameProgress.ButtonUnlockState buttonUnlockState = GameProgress.GetButtonUnlockState(m_buttonId);
 		if (buttonUnlockState == GameProgress.ButtonUnlockState.Unlocked)
 		{
-			base.gameObject.SetActive(false);
+			gameObject.SetActive(false);
 		}
 		else if (buttonUnlockState == GameProgress.ButtonUnlockState.UnlockNow)
 		{
@@ -43,37 +43,37 @@ public class ButtonLock : MonoBehaviour
 		}
 		else
 		{
-			base.gameObject.SetActive(true);
-			if (base.transform.parent.GetComponent<TooltipInfo>() == null)
+			gameObject.SetActive(true);
+			if (transform.parent.GetComponent<TooltipInfo>() == null)
 			{
-				base.transform.parent.GetComponent<Button>().Lock(true);
+				transform.parent.GetComponent<Button>().Lock(true);
 			}
 		}
 	}
 
 	private void Unlock()
 	{
-		base.gameObject.SetActive(true);
+		gameObject.SetActive(true);
 		GameProgress.SetButtonUnlockState(m_buttonId, GameProgress.ButtonUnlockState.Unlocked);
-		base.transform.parent.GetComponent<Button>().Lock(false);
-		RaceLevelButton component = base.transform.parent.GetComponent<RaceLevelButton>();
+		transform.parent.GetComponent<Button>().Lock(false);
+		RaceLevelButton component = transform.parent.GetComponent<RaceLevelButton>();
 		if (m_raceLevelSelector != null)
 		{
 			string sceneName = m_raceLevelSelector.m_raceLevels.GetLevelData(component.m_raceLevelIdentifier).SceneName;
 			if (GameProgress.IsLevelCompleted(sceneName))
 			{
-				base.gameObject.SetActive(false);
+				gameObject.SetActive(false);
 				return;
 			}
 		}
-		base.GetComponent<Animation>().Play();
+		GetComponent<Animation>().Play();
 		if (m_unlockSound)
 		{
 			Singleton<AudioManager>.Instance.Play2dEffect(m_unlockSound);
 		}
 		if (m_unlockParticles)
 		{
-			base.StartCoroutine(StartParticles(base.GetComponent<Animation>().clip.length));
+			StartCoroutine(StartParticles(GetComponent<Animation>().clip.length));
 		}
 	}
 

@@ -18,7 +18,7 @@ public class Effector : WPFMonoBehaviour
 					case Effector.Type.Wind:
 						if (m_hasLinearFadeout)
 						{
-							gameObject.GetComponent<Rigidbody>().AddForce((Vector3.right * Mathf.Cos(m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(m_angle * 0.0174532924f)) * m_strenght / Mathf.Clamp((gameObject.transform.position - base.transform.position).magnitude, 1f, 100f), ForceMode.Force);
+							gameObject.GetComponent<Rigidbody>().AddForce((Vector3.right * Mathf.Cos(m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(m_angle * 0.0174532924f)) * m_strenght / Mathf.Clamp((gameObject.transform.position - transform.position).magnitude, 1f, 100f), ForceMode.Force);
 						}
 						else
 						{
@@ -26,7 +26,7 @@ public class Effector : WPFMonoBehaviour
 						}
 						break;
 					case Effector.Type.Magnet:
-						gameObject.GetComponent<Rigidbody>().AddForce((base.transform.position + m_effectorCenterPoint - gameObject.transform.position).normalized * m_strenght, ForceMode.Acceleration);
+						gameObject.GetComponent<Rigidbody>().AddForce((transform.position + m_effectorCenterPoint - gameObject.transform.position).normalized * m_strenght, ForceMode.Acceleration);
 						break;
 					case Effector.Type.Formula:
 						ApplyFormulaEffector(m_formulaType, gameObject.GetComponent<Rigidbody>());
@@ -71,7 +71,7 @@ public class Effector : WPFMonoBehaviour
 				for (int i = 0; i < c.contactCount; i++)
 				{
 					ContactPoint contactPoint = c.GetContact(i);
-					if (Vector3.Dot(contactPoint.normal, base.transform.up) <= 0.707f)
+					if (Vector3.Dot(contactPoint.normal, transform.up) <= 0.707f)
 					{
 						Bump(contactPoint.otherCollider.gameObject);
 					}
@@ -101,8 +101,8 @@ public class Effector : WPFMonoBehaviour
 
 	private void Bump(GameObject go)
 	{
-		Vector3 vector = base.transform.up;
-		vector = (go.transform.position - base.transform.position).normalized;
+		Vector3 vector = transform.up;
+		vector = (go.transform.position - transform.position).normalized;
 		Vector3 velocity = go.GetComponent<Rigidbody>().linearVelocity;
 		float num = Vector3.Dot(vector, velocity);
 		Vector3 b = vector * num;
@@ -110,9 +110,9 @@ public class Effector : WPFMonoBehaviour
 		num = Mathf.Max(m_strenght, Mathf.Abs(num));
 		Vector3 velocity2 = a + vector * num;
 		go.GetComponent<Rigidbody>().linearVelocity = velocity2;
-		if (base.animation)
+		if (animation)
 		{
-			base.animation.Play();
+			animation.Play();
 		}
 	}
 

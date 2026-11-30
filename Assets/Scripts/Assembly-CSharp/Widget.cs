@@ -8,27 +8,27 @@ public class Widget : MonoBehaviour
 
 	public void SendInput(InputEvent input)
 	{
-		if (base.transform.parent && base.transform.parent.GetComponent<Widget>())
+		if (transform.parent && transform.parent.GetComponent<Widget>())
 		{
-			base.transform.parent.GetComponent<Widget>().SendInput(input);
+			transform.parent.GetComponent<Widget>().SendInput(input);
 		}
 		OnInput(input);
 	}
 
 	public void Activate()
 	{
-		if (base.transform.parent && base.transform.parent.GetComponent<Widget>())
+		if (transform.parent && transform.parent.GetComponent<Widget>())
 		{
-			base.transform.parent.GetComponent<Widget>().Activate();
+			transform.parent.GetComponent<Widget>().Activate();
 		}
 		OnActivate();
 	}
 
 	public void Release()
 	{
-		if (base.transform.parent && base.transform.parent.GetComponent<Widget>())
+		if (transform.parent && transform.parent.GetComponent<Widget>())
 		{
-			base.transform.parent.GetComponent<Widget>().Release();
+			transform.parent.GetComponent<Widget>().Release();
 		}
 		OnRelease();
 	}

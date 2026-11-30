@@ -20,12 +20,12 @@ public class CreditsCluster : MonoBehaviour
 
 	private void CreateCreditsLine(string textContent, Vector3 offset, bool localize)
 	{
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(creditsTextPrefab);
-		gameObject.transform.parent = base.transform;
+		GameObject gameObject = Instantiate<GameObject>(creditsTextPrefab);
+		gameObject.transform.parent = transform;
 		gameObject.transform.Translate(offset);
 		gameObject.GetComponent<TextMesh>().text = textContent;
-		GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(creditsTextPrefab);
-		gameObject2.transform.parent = base.transform;
+		GameObject gameObject2 = Instantiate<GameObject>(creditsTextPrefab);
+		gameObject2.transform.parent = transform;
 		gameObject2.GetComponent<TextMesh>().text = textContent;
 		gameObject2.transform.Translate(offset + shadowOffset);
 		gameObject2.GetComponent<Renderer>().material = dropShadowMaterial;

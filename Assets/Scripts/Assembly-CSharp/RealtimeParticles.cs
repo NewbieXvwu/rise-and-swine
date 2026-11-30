@@ -4,7 +4,7 @@ public class RealtimeParticles : MonoBehaviour
 {
 	private void Awake()
 	{
-		ps = base.GetComponent<ParticleSystem>();
+		ps = GetComponent<ParticleSystem>();
 	}
 
 	private void Update()

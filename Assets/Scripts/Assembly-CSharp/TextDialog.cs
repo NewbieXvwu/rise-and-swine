@@ -83,7 +83,7 @@ public class TextDialog : WPFMonoBehaviour
 			disabledConfirmButton.SetActive(false);
 		}
 		hidden = false;
-		appearAnimation = base.GetComponent<SkeletonAnimation>();
+		appearAnimation = GetComponent<SkeletonAnimation>();
 		Transform transform = base.transform.Find("SkeletonUtility-Root/root/BN_Shake");
 		if (transform)
 		{
@@ -113,7 +113,7 @@ public class TextDialog : WPFMonoBehaviour
 			return;
 		}
 		isOpened = true;
-		base.gameObject.SetActive(true);
+		gameObject.SetActive(true);
 		UpdateTextMeshSpriteIcons();
 		PlayAppearAnimation();
 		if (onOpen != null)
@@ -125,7 +125,7 @@ public class TextDialog : WPFMonoBehaviour
 	public virtual void Close()
 	{
 		isOpened = false;
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 		if (onClose != null)
 		{
 			onClose();
@@ -204,7 +204,7 @@ public class TextDialog : WPFMonoBehaviour
 	{
 		if (appearAnimation != null && dialogRoot != null)
 		{
-			List<Renderer> renderers = base.GetActiveComponents<Renderer>();
+			List<Renderer> renderers = GetActiveComponents<Renderer>();
 			for (int i = 0; i < renderers.Count; i++)
 			{
 				renderers[i].enabled = false;
@@ -215,7 +215,7 @@ public class TextDialog : WPFMonoBehaviour
 			}
 			appearAnimation.state.ClearTracks();
 			appearAnimation.state.SetAnimation(0, "PopUp", false);
-			base.StartCoroutine(CoroutineRunner.DelayFrames(delegate
+			StartCoroutine(CoroutineRunner.DelayFrames(delegate
 			{
 				for (int j = 0; j < renderers.Count; j++)
 				{
@@ -234,8 +234,8 @@ public class TextDialog : WPFMonoBehaviour
 		{
 			return;
 		}
-		activeColliders = base.GetActiveComponents<Collider>();
-		activeRenderers = base.GetActiveComponents<Renderer>();
+		activeColliders = GetActiveComponents<Collider>();
+		activeRenderers = GetActiveComponents<Renderer>();
 		for (int i = 0; i < activeColliders.Count; i++)
 		{
 			activeColliders[i].enabled = false;
@@ -265,7 +265,7 @@ public class TextDialog : WPFMonoBehaviour
 
 	public void UpdateTextMeshSpriteIcons()
 	{
-		TextMesh[] componentsInChildren = base.gameObject.GetComponentsInChildren<TextMesh>(true);
+		TextMesh[] componentsInChildren = gameObject.GetComponentsInChildren<TextMesh>(true);
 		if (componentsInChildren == null || componentsInChildren.Length == 0)
 		{
 			return;

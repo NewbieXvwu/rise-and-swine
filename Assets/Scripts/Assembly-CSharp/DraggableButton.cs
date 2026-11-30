@@ -138,21 +138,21 @@ public class DraggableButton : Widget
 	public override void Select()
 	{
 		selectedVisual.GetComponent<Renderer>().enabled = true;
-		base.GetComponent<Renderer>().enabled = false;
+		GetComponent<Renderer>().enabled = false;
 	}
 
 	public override void Deselect()
 	{
 		CancelDrag();
 		selectedVisual.GetComponent<Renderer>().enabled = false;
-		base.GetComponent<Renderer>().enabled = true;
+		GetComponent<Renderer>().enabled = true;
 	}
 
 	private void Awake()
 	{
 		BindTarget();
 		ButtonAwake();
-		selectedVisual = base.transform.Find("Selected").gameObject;
+		selectedVisual = transform.Find("Selected").gameObject;
 		selectedVisual.GetComponent<Renderer>().enabled = false;
 	}
 
@@ -160,8 +160,8 @@ public class DraggableButton : Widget
 	{
 		if (dragIconPrefab)
 		{
-			dragIcon = UnityEngine.Object.Instantiate<GameObject>(dragIconPrefab);
-			dragIcon.transform.parent = base.transform;
+			dragIcon = Instantiate<GameObject>(dragIconPrefab);
+			dragIcon.transform.parent = transform;
 			dragIcon.transform.localScale = new Vector3(dragIconScale, dragIconScale, 1f);
 			dragIcon.transform.localPosition = Vector3.zero;
 			dragIcon.SetActive(false);
@@ -228,7 +228,7 @@ public class DraggableButton : Widget
 				m_listener.StartDrag(this, dragObject);
 			}
 			selectedVisual.GetComponent<Renderer>().enabled = true;
-			base.GetComponent<Renderer>().enabled = false;
+			GetComponent<Renderer>().enabled = false;
 			if (m_listener != null)
 			{
 				m_listener.Select(this, dragObject);
@@ -237,7 +237,7 @@ public class DraggableButton : Widget
 		else if (input.type == InputEvent.EventType.Release)
 		{
 			down = false;
-			base.Activate();
+			Activate();
 			instance.Play2dEffect(Singleton<GuiManager>.Instance.DefaultButtonAudio);
 		}
 		else if (input.type == InputEvent.EventType.MouseEnter)
@@ -256,7 +256,7 @@ public class DraggableButton : Widget
 		{
 			GuiManager.Pointer pointer = GuiManager.GetPointer();
 			Vector3 vector = Singleton<GuiManager>.Instance.FindCamera().ScreenToWorldPoint(pointer.position);
-			float z = base.transform.position.z - 1f;
+			float z = transform.position.z - 1f;
 			Vector3 position = new Vector3(vector.x, vector.y, z);
 			if (dragIcon)
 			{
@@ -278,7 +278,7 @@ public class DraggableButton : Widget
 		}
 		if (animate)
 		{
-			float num = base.transform.localScale.x;
+			float num = transform.localScale.x;
 			if (down && num < 1.2f)
 			{
 				num = Mathf.Min(num + Time.deltaTime * 7f, 1.2f);
@@ -287,7 +287,7 @@ public class DraggableButton : Widget
 			{
 				num = Mathf.Max(num - Time.deltaTime * 7f, 1f);
 			}
-			base.transform.localScale = new Vector3(num, num, 1f);
+			transform.localScale = new Vector3(num, num, 1f);
 		}
 		ButtonUpdate();
 	}

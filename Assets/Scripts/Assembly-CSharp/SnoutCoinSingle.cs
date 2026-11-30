@@ -18,7 +18,7 @@ public class SnoutCoinSingle : WPFMonoBehaviour
 			CoroutineRunner.Instance.StartCoroutine(SnoutCoinSingle.SpawnDelay(position, delay));
 			return;
 		}
-		UnityEngine.Object.Instantiate<GameObject>(SnoutCoinSingle.snoutCoinSinglePrefab, position, Quaternion.identity);
+		Instantiate<GameObject>(SnoutCoinSingle.snoutCoinSinglePrefab, position, Quaternion.identity);
 	}
 
 	private static IEnumerator SpawnDelay(Vector3 position, float delay)
@@ -36,11 +36,11 @@ public class SnoutCoinSingle : WPFMonoBehaviour
 	private void Update()
 	{
 		lifeTime -= Time.deltaTime;
-		base.transform.position += Vector3.up * speed * Time.deltaTime;
-		base.transform.localScale = Vector3.Lerp(Vector3.one * 0.01f, Vector3.one, Mathf.Clamp01(lifeTime * 2f));
+		transform.position += Vector3.up * speed * Time.deltaTime;
+		transform.localScale = Vector3.Lerp(Vector3.one * 0.01f, Vector3.one, Mathf.Clamp01(lifeTime * 2f));
 		if (lifeTime <= 0f)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 		}
 	}
 

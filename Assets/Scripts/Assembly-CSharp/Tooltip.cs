@@ -5,12 +5,12 @@ public class Tooltip : MonoBehaviour
 {
 	private void Awake()
 	{
-		arrow = base.transform.Find("Arrow");
+		arrow = transform.Find("Arrow");
 		if (arrow != null)
 		{
 			arrowOriginalPosition = arrow.localPosition;
 		}
-		background = base.transform.Find("Popup");
+		background = transform.Find("Popup");
 		if (background != null)
 		{
 			backgroundOriginalPosition = background.localPosition;
@@ -21,7 +21,7 @@ public class Tooltip : MonoBehaviour
 				textMesh = transform.GetComponent<TextMesh>();
 			}
 		}
-		base.transform.localScale = Vector3.one * 0.001f;
+		transform.localScale = Vector3.one * 0.001f;
 		hudCamera = Singleton<GuiManager>.Instance.FindCamera();
 	}
 
@@ -33,7 +33,7 @@ public class Tooltip : MonoBehaviour
 			yield break;
 		}
 		SetText(thisLocaleKey);
-		base.GetComponent<Animation>().Play("TooltipOpen");
+		GetComponent<Animation>().Play("TooltipOpen");
 		yield break;
 	}
 
@@ -45,10 +45,10 @@ public class Tooltip : MonoBehaviour
 		}
 		if (followTarget)
 		{
-			if (hudCamera && background && !base.GetComponent<Animation>().isPlaying)
+			if (hudCamera && background && !GetComponent<Animation>().isPlaying)
 			{
 				Vector3 vector = Vector3.right * ((float)Screen.width / (float)Screen.height) * hudCamera.orthographicSize;
-				Vector3 vector2 = Vector3.right * (base.transform.position.x + background.GetComponent<Renderer>().bounds.size.x) + Vector3.up * (base.transform.position.y + background.GetComponent<Renderer>().bounds.size.y);
+				Vector3 vector2 = Vector3.right * (transform.position.x + background.GetComponent<Renderer>().bounds.size.x) + Vector3.up * (transform.position.y + background.GetComponent<Renderer>().bounds.size.y);
 				if (vector.x < vector2.x)
 				{
 					Vector3 vector3 = Vector3.right * (vector.x - vector2.x);
@@ -59,24 +59,24 @@ public class Tooltip : MonoBehaviour
 					}
 				}
 			}
-			base.transform.position = followTarget.position;
+			transform.position = followTarget.position;
 		}
 	}
 
 	private void Close()
 	{
 		closing = true;
-		base.GetComponent<Animation>().Play("TooltipClose");
-		base.StartCoroutine(DelayClose());
+		GetComponent<Animation>().Play("TooltipClose");
+		StartCoroutine(DelayClose());
 	}
 
 	private IEnumerator DelayClose()
 	{
-		while (base.GetComponent<Animation>().isPlaying)
+		while (GetComponent<Animation>().isPlaying)
 		{
 			yield return null;
 		}
-		UnityEngine.Object.Destroy(base.gameObject);
+		Destroy(gameObject);
 		yield break;
 	}
 

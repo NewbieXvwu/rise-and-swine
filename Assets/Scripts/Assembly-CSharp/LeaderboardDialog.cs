@@ -48,7 +48,7 @@ public class LeaderboardDialog : TextDialog
 			for (int i = 0; i < TotalEntryCount(); i++)
 			{
 				string name = string.Format("{0:0000}", i);
-				GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>((i < 50) ? entryPrefab : singleEntryPrefab);
+				GameObject gameObject = Instantiate<GameObject>((i < 50) ? entryPrefab : singleEntryPrefab);
 				gameObject.transform.parent = ((i < 50) ? top50Grid.transform : singleRanksGrid.transform);
 				gameObject.transform.SetAsLastSibling();
 				gameObject.name = name;
@@ -77,7 +77,7 @@ public class LeaderboardDialog : TextDialog
 			for (int j = 0; j < 7; j++)
 			{
 				string name2 = string.Format("{0:0000}", j);
-				GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(cakeRaceReplayEntryPrefab);
+				GameObject gameObject2 = Instantiate<GameObject>(cakeRaceReplayEntryPrefab);
 				gameObject2.transform.parent = replayGrid.transform;
 				gameObject2.transform.SetAsLastSibling();
 				gameObject2.name = name2;
@@ -97,7 +97,7 @@ public class LeaderboardDialog : TextDialog
 			cupInfo = transform2.gameObject.AddComponent<LeaderboardCupInfo>();
 			cupInfo.Init(this);
 		}
-		base.StartCoroutine(FetchLeaderboard());
+		StartCoroutine(FetchLeaderboard());
 		SetTitle(GetCupAndSeasonTitle());
 		UpdateDaysLeft();
 		if (readOnlyNotice == null && daysLeftTextMesh != null && daysLeftTextMesh.Length > 0)
@@ -167,18 +167,18 @@ public class LeaderboardDialog : TextDialog
 		{
 			case UIEvent.Type.OpenedLootWheel:
 			case UIEvent.Type.OpenedSnoutCoinShop:
-				base.Hide();
+				Hide();
 				break;
 			case UIEvent.Type.ClosedLootWheel:
 				if (!Singleton<ShopManager>.Instance.IsShopPageOpened())
 				{
-					base.Show();
+					Show();
 				}
 				break;
 			case UIEvent.Type.ClosedSnoutCoinShop:
 				if (!LootWheelPopup.DialogOpen)
 				{
-					base.Show();
+					Show();
 				}
 				break;
 		}

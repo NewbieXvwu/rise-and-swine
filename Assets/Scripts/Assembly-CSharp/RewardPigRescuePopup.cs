@@ -115,13 +115,13 @@ public class RewardPigRescuePopup : MonoBehaviour
 				GameProgress.AddBluePrints(currentRewardCount);
 				break;
 		}
-		base.StartCoroutine(ClaimSequence());
+		StartCoroutine(ClaimSequence());
 	}
 
 	private IEnumerator ClaimSequence()
 	{
 		isClaimSequence = true;
-		Transform rewardIcons = base.transform.Find("RewardIcons");
+		Transform rewardIcons = transform.Find("RewardIcons");
 		if (rewardIcons != null)
 		{
 			Transform countTransform = rewardIcons.Find("RewardCountText");
@@ -150,7 +150,7 @@ public class RewardPigRescuePopup : MonoBehaviour
 
 	private void ClosePopup()
 	{
-		UnityEngine.Object.Destroy(base.gameObject);
+		Destroy(gameObject);
 	}
 
 	public MeshRenderer[] rewardIcons;

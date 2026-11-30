@@ -4,7 +4,7 @@ public class ListenerPosition : MonoBehaviour
 {
 	private void Start()
 	{
-		cachedTransform = base.transform;
+		cachedTransform = transform;
 	}
 
 	private void Update()

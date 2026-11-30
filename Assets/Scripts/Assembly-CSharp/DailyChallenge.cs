@@ -83,9 +83,9 @@ public class DailyChallenge : Singleton<DailyChallenge>
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 		dailyChallengeProgram = new DailyChallengeProgram();
-		base.StartCoroutine(WaitFor(new Func<bool>(CanInitialize), new Action(Initialize)));
+		StartCoroutine(WaitFor(new Func<bool>(CanInitialize), new Action(Initialize)));
 		EventManager.Connect(new EventManager.OnEvent<GameLevelLoaded>(OnLevelLoaded));
 		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 	}
@@ -109,7 +109,7 @@ public class DailyChallenge : Singleton<DailyChallenge>
 				if (daily != null && daily.GetPosition(dailyChallenges[index].positionIndex, out position))
 				{
 					GameObject gameObject = WPFMonoBehaviour.gameData.m_lootCrates[(int)TodaysLootCrate(index)];
-					GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(gameObject, position, Quaternion.identity);
+					GameObject gameObject2 = Instantiate<GameObject>(gameObject, position, Quaternion.identity);
 					LootCrate component = gameObject2.GetComponent<LootCrate>();
 					LootCrate lootCrate = component;
 					lootCrate.OnCollect = (Action)Delegate.Combine(lootCrate.OnCollect, new Action(delegate ()
@@ -133,7 +133,7 @@ public class DailyChallenge : Singleton<DailyChallenge>
 			return;
 		}
 		initialized = false;
-		base.StartCoroutine(WaitFor(new Func<bool>(CanInitialize), new Action(Initialize)));
+		StartCoroutine(WaitFor(new Func<bool>(CanInitialize), new Action(Initialize)));
 	}
 
 	private bool CanInitialize()
@@ -174,7 +174,7 @@ public class DailyChallenge : Singleton<DailyChallenge>
 			OnInitialize();
 			OnInitialize = null;
 		}
-		base.StartCoroutine(WaitForTimeManager());
+		StartCoroutine(WaitForTimeManager());
 	}
 
 	private IEnumerator WaitForTimeManager()

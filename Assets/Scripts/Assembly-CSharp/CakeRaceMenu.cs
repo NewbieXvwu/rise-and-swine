@@ -493,7 +493,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		}
 		if (lootCrateSlots.IsPopUpOpen())
 		{
-			base.StartCoroutine(WaitPopUpAndRewardLocalWins());
+			StartCoroutine(WaitPopUpAndRewardLocalWins());
 			return;
 		}
 		int wins = CakeRaceMenu.GetLocalSeasonWins(rewardSeasonWeek);
@@ -534,13 +534,13 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			GameProgress.SetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, rewardSeasonWeek, GameProgress.Location.Local);
 			GameProgress.DeleteKey("cake_race_reward_cup", GameProgress.Location.Local);
 		}
-		GameObject go = UnityEngine.Object.Instantiate<GameObject>(seasonEndDialogPopup, Vector3.zero, Quaternion.identity);
+		GameObject go = Instantiate<GameObject>(seasonEndDialogPopup, Vector3.zero, Quaternion.identity);
 		go.transform.position += Vector3.back * 20f;
 		seasonEndDialog = go.GetComponent<LeaderboardSeasonEndDialog>();
 		seasonEndDialog.SetSeason(rewardSeasonWeek % 100);
 		seasonEndDialog.onClose += delegate ()
 		{
-			UnityEngine.Object.Destroy(go);
+			Destroy(go);
 		};
 		if (crateType != LootCrateType.None)
 		{
@@ -1146,7 +1146,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		}
 		if (leaderboardDialog == null)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(leaderboardDialogPrefab, 15f * Vector3.back + Vector3.down, Quaternion.identity);
+			GameObject gameObject = Instantiate<GameObject>(leaderboardDialogPrefab, 15f * Vector3.back + Vector3.down, Quaternion.identity);
 			leaderboardDialog = gameObject.GetComponent<LeaderboardDialog>();
 		}
 		leaderboardDialog.Open();
@@ -1190,7 +1190,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		}
 		if (notice != null)
 		{
-			UnityEngine.Object.Destroy(notice.gameObject);
+			Destroy(notice.gameObject);
 			notice = null;
 		}
 		if (daysLeftLabel == null || daysLeftLabel.Length == 0)
@@ -1201,13 +1201,13 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		// banner at the left edge. The offline line is longer, so it uses a
 		// slightly smaller scale than the read-only line.
 		Vector3 position = new Vector3(0f, -2.1f, -10f);
-		Transform startRace = base.transform.Find("StartRace");
+		Transform startRace = transform.Find("StartRace");
 		if (startRace != null)
 		{
 			position = startRace.localPosition + new Vector3(0f, 1.55f, 0f);
 		}
 		float scale = (localeKey == OnlineNotice.LocaleKey) ? 0.36f : 0.32f;
-		notice = OnlineNotice.Add(daysLeftLabel[0], base.transform, position, new Vector3(scale, scale, 1f), localeKey);
+		notice = OnlineNotice.Add(daysLeftLabel[0], transform, position, new Vector3(scale, scale, 1f), localeKey);
 		noticeKey = localeKey;
 	}
 

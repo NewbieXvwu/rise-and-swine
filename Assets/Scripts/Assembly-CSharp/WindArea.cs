@@ -79,17 +79,17 @@ public class WindArea : MonoBehaviour
 
 	private Vector3 WindDirection()
 	{
-		return windDirectionHandle - base.transform.position;
+		return windDirectionHandle - transform.position;
 	}
 
 	private void OnDrawGizmos()
 	{
-		Bounds bounds = base.GetComponent<BoxCollider>().bounds;
+		Bounds bounds = GetComponent<BoxCollider>().bounds;
 		for (float num = bounds.min.y; num <= bounds.max.y; num += 8f)
 		{
 			for (float num2 = bounds.min.x; num2 <= bounds.max.x; num2 += 8f)
 			{
-				GizmoUtils.DrawArrow(new Vector3(num2, num, base.transform.position.z), WindDirection());
+				GizmoUtils.DrawArrow(new Vector3(num2, num, transform.position.z), WindDirection());
 			}
 		}
 	}

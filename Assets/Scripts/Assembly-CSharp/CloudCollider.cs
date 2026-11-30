@@ -60,7 +60,7 @@ public class CloudCollider : WPFMonoBehaviour
 		{
 			WPFMonoBehaviour.effectManager.CreateParticles(particleEffect, component.transform.position, true);
 			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.pigFall, other.transform.position);
-			base.StartCoroutine(DelayedToBuilding(5f));
+			StartCoroutine(DelayedToBuilding(5f));
 		}
 	}
 

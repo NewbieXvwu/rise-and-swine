@@ -37,13 +37,13 @@ public class KingsFavoriteBubble : MonoBehaviour
 		{
 			for (int i = 0; i < partContainer.childCount; i++)
 			{
-				UnityEngine.Object.Destroy(partContainer.GetChild(i).gameObject);
+				Destroy(partContainer.GetChild(i).gameObject);
 			}
 		}
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_constructionIconSprite.gameObject);
+		GameObject gameObject = Instantiate<GameObject>(Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_constructionIconSprite.gameObject);
 		gameObject.transform.parent = partContainer;
 		gameObject.transform.localPosition = Vector3.back * 0.5f;
-		GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(partTierBackgrounds[(int)Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partTier]);
+		GameObject gameObject2 = Instantiate<GameObject>(partTierBackgrounds[(int)Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partTier]);
 		gameObject2.transform.parent = partContainer;
 		gameObject2.transform.localScale = Vector3.one * 0.5f;
 		gameObject2.transform.localPosition = Vector3.zero;
@@ -58,7 +58,7 @@ public class KingsFavoriteBubble : MonoBehaviour
 	{
 		if (dialog == null)
 		{
-			dialog = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_kingsFavoriteDialog).GetComponent<KingsFavoriteDialog>();
+			dialog = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_kingsFavoriteDialog).GetComponent<KingsFavoriteDialog>();
 			dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 5f;
 		}
 		dialog.Open();

@@ -7,7 +7,7 @@ public class PartListingScrollbutton : Widget
 	{
 		if (!interacting)
 		{
-			base.transform.position = graphicsTf.position + Vector3.back;
+			transform.position = graphicsTf.position + Vector3.back;
 		}
 	}
 
@@ -24,9 +24,9 @@ public class PartListingScrollbutton : Widget
 		if (input.type == InputEvent.EventType.Drag)
 		{
 			Vector3 vector = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(input.position);
-			vector = base.transform.parent.InverseTransformPoint(vector);
+			vector = transform.parent.InverseTransformPoint(vector);
 			vector.z = -1f;
-			base.transform.localPosition = vector;
+			transform.localPosition = vector;
 			if (OnDrag != null)
 			{
 				OnDrag(vector.x);

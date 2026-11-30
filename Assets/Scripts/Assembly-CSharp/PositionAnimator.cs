@@ -24,7 +24,7 @@ public class PositionAnimator : MonoBehaviour
 	{
 		if (!animating)
 		{
-			base.StartCoroutine(Animate());
+			StartCoroutine(Animate());
 		}
 	}
 

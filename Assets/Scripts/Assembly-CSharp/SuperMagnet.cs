@@ -7,11 +7,11 @@ public class SuperMagnet : WPFMonoBehaviour
 	{
 		m_lastTimeCheckCollisions = 0f;
 		m_collisions = new List<GameObject>(16);
-		if (base.transform.Find(WPFMonoBehaviour.gameData.m_superMagnetEffect.name) == null)
+		if (transform.Find(WPFMonoBehaviour.gameData.m_superMagnetEffect.name) == null)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_superMagnetEffect, base.transform.position, base.transform.rotation);
+			GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_superMagnetEffect, transform.position, transform.rotation);
 			gameObject.name = WPFMonoBehaviour.gameData.m_superMagnetEffect.name;
-			gameObject.transform.parent = base.transform;
+			gameObject.transform.parent = transform;
 		}
 	}
 
@@ -20,7 +20,7 @@ public class SuperMagnet : WPFMonoBehaviour
 		Transform transform = base.transform.Find(WPFMonoBehaviour.gameData.m_superMagnetEffect.name);
 		if (transform)
 		{
-			UnityEngine.Object.Destroy(transform.gameObject);
+			Destroy(transform.gameObject);
 		}
 	}
 
@@ -28,7 +28,7 @@ public class SuperMagnet : WPFMonoBehaviour
 	{
 		if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running && Time.time - m_lastTimeCheckCollisions > 0.5f)
 		{
-			Collider[] array = GamePhysics.OverlapSphere(base.transform.position, m_radius);
+			Collider[] array = GamePhysics.OverlapSphere(transform.position, m_radius);
 			foreach (Collider collider in array)
 			{
 				if ((collider.GetComponent<OneTimeCollectable>() || collider.GetComponent<Collectable>()) && collider.GetComponent<SecretPlace>() == null && collider.GetComponent<SecretStatue>() == null && !m_collisions.Contains(collider.gameObject))
@@ -53,8 +53,8 @@ public class SuperMagnet : WPFMonoBehaviour
 				GameObject gameObject = m_collisions[i];
 				if (!(gameObject == null))
 				{
-					Vector3 vector = base.transform.position - gameObject.transform.position;
-					float num = Vector3.Distance(base.transform.position, gameObject.transform.position);
+					Vector3 vector = transform.position - gameObject.transform.position;
+					float num = Vector3.Distance(transform.position, gameObject.transform.position);
 					float num2 = Mathf.Lerp(m_speedMax, m_speedMin, num / m_radius);
 					gameObject.transform.position += Time.fixedDeltaTime * num2 * vector.normalized;
 				}
@@ -65,7 +65,7 @@ public class SuperMagnet : WPFMonoBehaviour
 	private void OnDrawGizmos()
 	{
 		Gizmos.color = Color.red;
-		Gizmos.DrawWireSphere(base.transform.position, m_radius);
+		Gizmos.DrawWireSphere(transform.position, m_radius);
 	}
 
 	public float m_radius = 5f;

@@ -5,11 +5,12 @@ Usage:
   python3 -I tools/format/run_format.py --bee DAG_DIR --unity-project DIR --work DIR \
       [--only PREFIX ...] -- whitespace
   python3 -I tools/format/run_format.py ... -- style --diagnostics IDE0003 --severity info
-  python3 -I tools/format/run_format.py ... -- style --diagnostics IDE0002 --severity hidden
+  python3 -I tools/format/run_format.py ... -- style --diagnostics IDE0002 --severity info
 
-`--severity` is the lowest severity that is fixed. IDE0003 is a suggestion
-(info) through .editorconfig; IDE0002 defaults to hidden, and at `info` it
-changes nothing without saying so.
+`--severity` is the lowest severity that is fixed, and dotnet format skips a
+diagnostic below it without a message. The projects therefore get a rule set
+that reports the pass's `--diagnostics` as info, so `--severity info` works
+for IDE0002 (hidden by default) on .NET 8 and 10 alike.
 
 `dotnet format` needs a project. Unity's generated .csproj files are not in
 Git, so this builds a temporary SDK project per Unity assembly from the Bee
@@ -19,14 +20,15 @@ the Editor). Each project lists the exact sources, references, defines,
 language version and unsafe switch of its response file, with implicit usings,
 SDK-generated assembly attributes and default items off. Sources are taken
 from this checkout, references from the Unity checkout, which is only read.
-The tools with a checked-in project under tools/ are formatted through it.
+The tools with a checked-in project under tools/ are formatted through a copy
+of that project in WORK.
 
 Only files listed by first_party_files.py are passed to `--include`, so
 vendored code in the same assemblies is left alone. A first-party file that is
 in no project is an error: it would silently miss the pass.
 
 The generated projects and their restore output go to WORK, outside the
-repository; the checked-in tool projects restore into their own ignored obj/.
+repository.
 """
 import argparse
 import difflib
@@ -35,6 +37,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+from xml.etree import ElementTree
 from xml.sax.saxutils import escape, quoteattr
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -123,7 +126,7 @@ def parse_rsp(path, unity_project):
     return assembly
 
 
-def project_xml(assembly):
+def project_xml(assembly, ruleset):
     props = [
         ("TargetFramework", "netstandard2.1"),
         ("OutputType", "Library"),
@@ -142,6 +145,8 @@ def project_xml(assembly):
     ]
     if assembly.lang_version:
         props.append(("LangVersion", assembly.lang_version))
+    if ruleset:
+        props.append(("CodeAnalysisRuleSet", ruleset))
     lines = ['<Project Sdk="Microsoft.NET.Sdk">', "  <PropertyGroup>"]
     lines += [f"    <{k}>{escape(v)}</{k}>" for k, v in props]
     lines += ["  </PropertyGroup>", "  <ItemGroup>"]
@@ -212,7 +217,11 @@ def keep_line_structure(before, after):
 
 
 def tool_projects():
-    """The checked-in SDK projects under tools/ and the C# files they compile."""
+    """The checked-in SDK projects under tools/ and the C# files they compile.
+
+    Each is formatted through a copy in WORK that lists its sources explicitly
+    and uses the pass's rule set, so nothing is written next to it.
+    """
     listed = subprocess.run(["git", "ls-files", "-z", "--", "tools/*.csproj"],
                             cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8")
     projects = []
@@ -224,6 +233,84 @@ def tool_projects():
             sources += [os.path.relpath(os.path.join(current, f), ROOT) for f in files if f.endswith(".cs")]
         projects.append((os.path.join(ROOT, project), sorted(sources)))
     return projects
+
+
+def tool_project_xml(project, sources, ruleset):
+    """A copy of a checked-in tool project that compiles the same files from WORK."""
+    tree = ElementTree.parse(project)
+    root = tree.getroot()
+    group = ElementTree.SubElement(root, "PropertyGroup")
+    ElementTree.SubElement(group, "EnableDefaultCompileItems").text = "false"
+    if ruleset:
+        ElementTree.SubElement(group, "CodeAnalysisRuleSet").text = ruleset
+    items = ElementTree.SubElement(root, "ItemGroup")
+    for source in sources:
+        ElementTree.SubElement(items, "Compile", Include=os.path.join(ROOT, source))
+    return ElementTree.tostring(root, encoding="unicode") + "\n"
+
+
+def diagnostics(format_args):
+    """The diagnostic IDs a `dotnet format style/analyzers` pass is limited to."""
+    if "--diagnostics" not in format_args:
+        return []
+    ids = []
+    for arg in format_args[format_args.index("--diagnostics") + 1:]:
+        if arg.startswith("-"):
+            break
+        ids.append(arg)
+    return ids
+
+
+def write_ruleset(work, ids):
+    """A rule set that reports each diagnostic as info.
+
+    `dotnet format --severity` is the lowest severity that gets fixed, and a
+    diagnostic below it is skipped without a message. IDE0002 defaults to
+    hidden; .NET 8's dotnet format does not accept `--severity hidden`, and a
+    global analyzer config in WORK is not read for sources in the repository.
+    A rule set in the generated projects works on .NET 8 and 10, so every pass
+    runs with `--severity info` and the repository's .editorconfig is unchanged.
+    """
+    path = os.path.join(work, "pass.ruleset")
+    rules = "\n".join(f'    <Rule Id="{escape(i)}" Action="Info" />' for i in ids)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write('<?xml version="1.0" encoding="utf-8"?>\n'
+                '<RuleSet Name="Formatter pass" ToolsVersion="17.0">\n'
+                '  <Rules AnalyzerId="Microsoft.CodeAnalysis.CSharp.Features" RuleNamespace="Microsoft.CodeAnalysis.CSharp.Features">\n'
+                f"{rules}\n  </Rules>\n</RuleSet>\n")
+    return path
+
+
+def keep_only(dotnet, env, work, originals, bee, prefixes, keep):
+    """Narrow a qualifier pass to the qualifiers it is meant to drop.
+
+    IDE0002 drops every qualifier and inferable type argument it can; a pass
+    takes only some (`base.` and `UnityEngine.Object.` for H1.3). The original
+    files go to WORK and `SourceProof keep-only` rewrites each changed file as
+    the original with only the allowed qualifiers removed. It stops if the
+    analyzer changed anything other than dropping qualifiers.
+    """
+    base = os.path.join(work, "original")
+    shutil.rmtree(base, ignore_errors=True)
+    changed = []
+    for path, before in originals.items():
+        with open(os.path.join(ROOT, path), "rb") as f:
+            if f.read() == before:
+                continue
+        target = os.path.join(base, path)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "wb") as f:
+            f.write(before)
+        changed.append(path)
+    if not changed:
+        return
+    rsps = [os.path.join(bee, f) for f in sorted(os.listdir(bee)) if f.endswith(".rsp") and not f.endswith(".mvfrm.rsp")]
+    command = [dotnet, PROOF_DLL, "keep-only", "--base", base, "--head", ROOT,
+               *[a for r in rsps for a in ("--rsp", r)],
+               *[a for p in prefixes for a in ("--allow-prefix", p)],
+               *[a for k in keep for a in ("--keep", k)], *changed]
+    if subprocess.run(command, cwd=ROOT, env=env).returncode != 0:
+        sys.exit("run_format.py: keep-only failed; the files are left as the analyzer wrote them")
 
 
 def check_vendored_list(dotnet, env, first_party, excluded):
@@ -249,6 +336,9 @@ def main():
     parser.add_argument("--unity-project", required=True, help="that Unity checkout's root")
     parser.add_argument("--work", required=True, help="scratch folder outside the repository")
     parser.add_argument("--only", action="append", default=[], help="limit to paths with this prefix")
+    parser.add_argument("--allow-prefix", action="append", default=[],
+                        help="keep only dropped qualifiers with this text (repeatable), revert the rest")
+    parser.add_argument("--keep", action="append", default=[], help="FILE:LINE whose qualifiers stay (repeatable)")
     args = parser.parse_args(argv[:split])
     format_args = argv[split + 1:]
 
@@ -263,6 +353,10 @@ def main():
     check_vendored_list(dotnet, env, first_party, excluded)
     wanted = [p for p in first_party if not args.only or p.startswith(tuple(args.only))]
     wanted_set = set(wanted)
+
+    os.makedirs(work, exist_ok=True)
+    ids = diagnostics(format_args)
+    ruleset = write_ruleset(work, ids) if ids else None
 
     projects = []
     rsps = sorted(f for f in os.listdir(args.bee) if f.endswith(".rsp") and not f.endswith(".mvfrm.rsp"))
@@ -279,13 +373,19 @@ def main():
         os.makedirs(folder, exist_ok=True)
         path = os.path.join(folder, assembly.name + ".csproj")
         with open(path, "w", encoding="utf-8") as f:
-            f.write(project_xml(assembly))
+            f.write(project_xml(assembly, ruleset))
         projects.append((path, include))
 
     for project, sources in tool_projects():
         include = [s for s in sources if s in wanted_set]
         if include:
-            projects.append((project, include))
+            name = os.path.splitext(os.path.basename(project))[0]
+            folder = os.path.join(work, "tools", name)
+            os.makedirs(folder, exist_ok=True)
+            path = os.path.join(folder, os.path.basename(project))
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(tool_project_xml(project, sources, ruleset))
+            projects.append((path, include))
 
     covered = {s for _, include in projects for s in include}
     orphans = sorted(wanted_set - covered)
@@ -305,6 +405,11 @@ def main():
         command = [dotnet, "format", *format_args, project, "--no-restore", "--include", *include]
         if subprocess.run(command, cwd=ROOT, env=env).returncode != 0:
             failed = True
+
+    if args.allow_prefix:
+        keep_only(dotnet, env, work, originals, args.bee, args.allow_prefix, args.keep)
+    elif args.keep:
+        sys.exit("run_format.py: --keep needs --allow-prefix")
 
     changed = 0
     for path, before in originals.items():

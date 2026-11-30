@@ -43,7 +43,7 @@ public class FanPropeller : BasePropulsion
 		m_origRot = m_fanVisualization.transform.localRotation;
 		m_enabled = false;
 		Vector3 directionVector = BasePart.GetDirectionVector(m_forceDirection);
-		m_originalDirection = base.transform.TransformDirection(directionVector);
+		m_originalDirection = transform.TransformDirection(directionVector);
 		m_rotorTargetDirection = m_originalDirection;
 		if (m_rotorTargetDirection.y < 0f)
 		{
@@ -53,7 +53,7 @@ public class FanPropeller : BasePropulsion
 
 	public override void InitializeEngine()
 	{
-		powerFactor = base.contraption.GetEnginePowerFactor(this);
+		powerFactor = contraption.GetEnginePowerFactor(this);
 		if (powerFactor > 1f)
 		{
 			powerFactor = Mathf.Pow(powerFactor, 0.75f);
@@ -77,7 +77,7 @@ public class FanPropeller : BasePropulsion
 
 	public void FixedUpdate()
 	{
-		if (!base.contraption || !base.contraption.IsRunning)
+		if (!contraption || !contraption.IsRunning)
 		{
 			return;
 		}
@@ -102,17 +102,17 @@ public class FanPropeller : BasePropulsion
 		{
 			if (m_isRotor)
 			{
-				base.rigidbody.angularDamping = 1f;
+				rigidbody.angularDamping = 1f;
 			}
 			return;
 		}
 		if (m_isRotor)
 		{
-			base.rigidbody.angularDamping = 1000f;
+			rigidbody.angularDamping = 1000f;
 		}
 		Vector3 directionVector = BasePart.GetDirectionVector(m_forceDirection);
-		Vector3 vector = base.transform.TransformDirection(directionVector);
-		Vector3 position = base.transform.position + vector * 0.5f;
+		Vector3 vector = transform.TransformDirection(directionVector);
+		Vector3 position = transform.position + vector * 0.5f;
 		Vector3 vector2 = vector;
 		if (m_isRotor)
 		{
@@ -126,9 +126,9 @@ public class FanPropeller : BasePropulsion
 		float num3 = 1f;
 		if (m_forceDirection == BasePart.Direction.Left)
 		{
-			float value = Vector3.Dot(base.rigidbody.linearVelocity, -vector2);
+			float value = Vector3.Dot(rigidbody.linearVelocity, -vector2);
 			float num4 = Mathf.Clamp(value, -2f, 2f);
-			Vector3 position2 = base.transform.position;
+			Vector3 position2 = transform.position;
 			position2.z = 0f;
 			RaycastHit raycastHit;
 			if (GamePhysics.Raycast(position2, -vector2, out raycastHit, 1f) && m_enabled)
@@ -138,19 +138,19 @@ public class FanPropeller : BasePropulsion
 		}
 		if (m_partType == BasePart.PartType.Rotor && m_enabled)
 		{
-			Vector3 velocity = base.rigidbody.linearVelocity;
+			Vector3 velocity = rigidbody.linearVelocity;
 			if (velocity.magnitude > m_maximumSpeed && Vector3.Dot(vector2, velocity) > 0f)
 			{
 				float num5 = velocity.magnitude - m_maximumSpeed;
-				base.rigidbody.AddForceAtPosition(-4f * num5 * num5 * velocity.normalized, position, ForceMode.Force);
+				rigidbody.AddForceAtPosition(-4f * num5 * num5 * velocity.normalized, position, ForceMode.Force);
 			}
 		}
-		base.rigidbody.AddForceAtPosition(num2 * num3 * vector2, position, ForceMode.Force);
+		rigidbody.AddForceAtPosition(num2 * num3 * vector2, position, ForceMode.Force);
 	}
 
 	private float LimitForceForSpeed(float forceMagnitude, Vector3 forceDir)
 	{
-		Vector3 velocity = base.rigidbody.linearVelocity;
+		Vector3 velocity = rigidbody.linearVelocity;
 		float num = Vector3.Dot(velocity.normalized, forceDir);
 		if (num > 0f)
 		{
@@ -188,7 +188,7 @@ public class FanPropeller : BasePropulsion
 		{
 			smokeCloud.Play();
 		}
-		base.contraption.UpdateEngineStates(base.ConnectedComponent);
+		contraption.UpdateEngineStates(ConnectedComponent);
 		if (m_enabled)
 		{
 			PlayPropellerSound();
@@ -197,7 +197,7 @@ public class FanPropeller : BasePropulsion
 		{
 			Singleton<AudioManager>.Instance.RemoveCombinedLoopingEffect(loopingSoundPrefab, loopingSound);
 		}
-		Billboard component = base.GetComponent<Billboard>();
+		Billboard component = GetComponent<Billboard>();
 		if (component)
 		{
 			component.enabled = !m_enabled;
@@ -223,7 +223,7 @@ public class FanPropeller : BasePropulsion
 		{
 			loopingSoundPrefab = ((m_partTier != BasePart.PartTier.Legendary) ? WPFMonoBehaviour.gameData.commonAudioCollection.fan : WPFMonoBehaviour.gameData.commonAudioCollection.alienFan);
 		}
-		loopingSound = instance.SpawnCombinedLoopingEffect(loopingSoundPrefab, base.gameObject.transform);
+		loopingSound = instance.SpawnCombinedLoopingEffect(loopingSoundPrefab, gameObject.transform);
 	}
 
 	protected new void LateUpdate()

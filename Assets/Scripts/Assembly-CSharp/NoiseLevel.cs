@@ -6,13 +6,13 @@ public class NoiseLevel : MonoBehaviour
 	{
 		get
 		{
-			return noiseLevel * base.GetComponent<AudioSource>().volume / baseVolume;
+			return noiseLevel * GetComponent<AudioSource>().volume / baseVolume;
 		}
 	}
 
 	private void Awake()
 	{
-		baseVolume = base.GetComponent<AudioSource>().volume;
+		baseVolume = GetComponent<AudioSource>().volume;
 	}
 
 	[SerializeField]

@@ -46,7 +46,7 @@ public class PredefinedRewards : Singleton<PredefinedRewards>
 
 	private void Awake()
 	{
-		base.SetAsPersistant();
+		SetAsPersistant();
 		if (Singleton<GameConfigurationManager>.Instance.HasData)
 		{
 			Initialize();

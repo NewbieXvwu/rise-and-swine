@@ -6,14 +6,14 @@ public class SpotLight : BasePart
 	public override void Awake()
 	{
 		base.Awake();
-		m_leftAttachment = base.transform.Find("LeftAttachment").gameObject;
-		m_rightAttachment = base.transform.Find("RightAttachment").gameObject;
-		m_topAttachment = base.transform.Find("TopAttachment").gameObject;
-		m_bottomAttachment = base.transform.Find("BottomAttachment").gameObject;
-		m_bottomLeftAttachment = base.transform.Find("BottomLeftAttachment").gameObject;
-		m_bottomRightAttachment = base.transform.Find("BottomRightAttachment").gameObject;
-		m_topLeftAttachment = base.transform.Find("TopLeftAttachment").gameObject;
-		m_topRightAttachment = base.transform.Find("TopRightAttachment").gameObject;
+		m_leftAttachment = transform.Find("LeftAttachment").gameObject;
+		m_rightAttachment = transform.Find("RightAttachment").gameObject;
+		m_topAttachment = transform.Find("TopAttachment").gameObject;
+		m_bottomAttachment = transform.Find("BottomAttachment").gameObject;
+		m_bottomLeftAttachment = transform.Find("BottomLeftAttachment").gameObject;
+		m_bottomRightAttachment = transform.Find("BottomRightAttachment").gameObject;
+		m_topLeftAttachment = transform.Find("TopLeftAttachment").gameObject;
+		m_topRightAttachment = transform.Find("TopRightAttachment").gameObject;
 		m_leftAttachment.SetActive(false);
 		m_rightAttachment.SetActive(false);
 		m_topAttachment.SetActive(false);
@@ -22,7 +22,7 @@ public class SpotLight : BasePart
 		m_bottomRightAttachment.SetActive(false);
 		m_topLeftAttachment.SetActive(false);
 		m_topRightAttachment.SetActive(false);
-		lightSource = base.GetComponentInChildren<PointLightSource>();
+		lightSource = GetComponentInChildren<PointLightSource>();
 		if (m_lightConeContainer != null)
 		{
 			m_lightConeContainer.transform.localScale = Vector3.one * m_lightConeTargetScale;
@@ -48,14 +48,14 @@ public class SpotLight : BasePart
 
 	public override void ChangeVisualConnections()
 	{
-		bool flag = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Up, m_gridRotation));
-		bool flag2 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Down, m_gridRotation));
-		bool flag3 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Left, m_gridRotation));
-		bool flag4 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Right, m_gridRotation));
-		bool flag5 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.UpLeft, m_gridRotation));
-		bool flag6 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.DownLeft, m_gridRotation));
-		bool flag7 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.UpRight, m_gridRotation));
-		bool flag8 = base.contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.DownRight, m_gridRotation));
+		bool flag = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Up, m_gridRotation));
+		bool flag2 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Down, m_gridRotation));
+		bool flag3 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Left, m_gridRotation));
+		bool flag4 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Right, m_gridRotation));
+		bool flag5 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.UpLeft, m_gridRotation));
+		bool flag6 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.DownLeft, m_gridRotation));
+		bool flag7 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.UpRight, m_gridRotation));
+		bool flag8 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.DownRight, m_gridRotation));
 		bool flag9 = m_gridRotation == BasePart.GridRotation.Deg_135 || m_gridRotation == BasePart.GridRotation.Deg_45 || m_gridRotation == BasePart.GridRotation.Deg_225 || m_gridRotation == BasePart.GridRotation.Deg_315;
 		m_leftAttachment.SetActive(flag3 && !flag9);
 		m_rightAttachment.SetActive(flag4 && !flag9);
@@ -73,7 +73,7 @@ public class SpotLight : BasePart
 
 	private void FixedUpdate()
 	{
-		if (!base.contraption)
+		if (!contraption)
 		{
 			return;
 		}
@@ -120,7 +120,7 @@ public class SpotLight : BasePart
 
 	protected override void OnTouch()
 	{
-		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.toggleLamp, base.transform.position);
+		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.toggleLamp, transform.position);
 		SetEnabled(!activated);
 	}
 
@@ -128,7 +128,7 @@ public class SpotLight : BasePart
 	{
 		activated = enabled;
 		lightSource.isEnabled = activated;
-		base.contraption.UpdateEngineStates(base.ConnectedComponent);
+		contraption.UpdateEngineStates(ConnectedComponent);
 		m_lightConeTargetScale = ((!activated) ? 0.001f : 3f);
 	}
 

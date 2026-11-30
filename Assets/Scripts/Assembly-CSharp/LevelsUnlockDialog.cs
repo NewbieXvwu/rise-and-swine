@@ -5,7 +5,7 @@ public class LevelsUnlockDialog : MonoBehaviour, ITextObjectUpdatedReceiver
 	public static GameObject Create()
 	{
 		Object original = Resources.Load("UI/PageLevelsLocked");
-		GameObject gameObject = UnityEngine.Object.Instantiate(original) as GameObject;
+		GameObject gameObject = Instantiate(original) as GameObject;
 		gameObject.name = "RegistrationDialog";
 		GameObject gameObject2 = GameObject.FindGameObjectWithTag("HUDCamera");
 		gameObject.transform.position = gameObject2.transform.position + Vector3.forward * 5f;
@@ -53,7 +53,7 @@ public class LevelsUnlockDialog : MonoBehaviour, ITextObjectUpdatedReceiver
 		{
 			return;
 		}
-		UnityEngine.Object.Destroy(base.gameObject);
+		Destroy(gameObject);
 	}
 
 	private void HandleKeyPressed(KeyCode key)
@@ -71,7 +71,7 @@ public class LevelsUnlockDialog : MonoBehaviour, ITextObjectUpdatedReceiver
 		{
 			if (isButton)
 			{
-				component.text = component.text.Replace("%3", base.gameObject.transform.FindChildRecursively("PriceText").GetComponent<TextMesh>().text);
+				component.text = component.text.Replace("%3", gameObject.transform.FindChildRecursively("PriceText").GetComponent<TextMesh>().text);
 			}
 			string text = GameProgress.GetMinimumLockedLevel(Singleton<GameManager>.Instance.CurrentEpisodeIndex).ToString();
 			component.text = component.text.Replace("%1", text);

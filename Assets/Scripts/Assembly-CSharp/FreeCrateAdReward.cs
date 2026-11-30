@@ -5,8 +5,8 @@ public class FreeCrateAdReward : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		renderers = base.GetComponentsInChildren<Renderer>(true);
-		colliders = base.GetComponentsInChildren<Collider>(true);
+		renderers = GetComponentsInChildren<Renderer>(true);
+		colliders = GetComponentsInChildren<Collider>(true);
 		Activate(false);
 		if (Singleton<GameConfigurationManager>.Instance.HasData)
 		{
@@ -45,10 +45,10 @@ public class FreeCrateAdReward : WPFMonoBehaviour
 	{
 		if (currentCrateIcon != null)
 		{
-			UnityEngine.Object.Destroy(currentCrateIcon);
+			Destroy(currentCrateIcon);
 		}
 		currentCrateIcon = LootCrateGraphicSpawner.CreateCrate(reward, cratePosition, Vector3.zero, Vector3.one, Quaternion.identity);
-		LayerHelper.SetLayer(currentCrateIcon, base.gameObject.layer, true);
+		LayerHelper.SetLayer(currentCrateIcon, gameObject.layer, true);
 	}
 
 	private void Activate(bool activate)

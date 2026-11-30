@@ -30,7 +30,7 @@ public class Sandbag : BasePart
 			m_gridVisualizationNode.SetActive(false);
 			m_actualVisualizationNode.SetActive(true);
 		}
-		m_connectedPart = base.contraption.FindPartAt(m_coordX, m_coordY + 1);
+		m_connectedPart = contraption.FindPartAt(m_coordX, m_coordY + 1);
 		if (m_connectedPart && !m_connectedPart.IsPartOfChassis() && m_connectedPart.m_partType != BasePart.PartType.Pig)
 		{
 			m_connectedPart = null;
@@ -38,44 +38,44 @@ public class Sandbag : BasePart
 		if (m_connectedPart)
 		{
 			m_dropped = false;
-			base.contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), 1);
+			contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), 1);
 		}
 		else
 		{
 			m_dropped = true;
-			base.gameObject.layer = LayerMask.NameToLayer("DroppedSandbag");
+			gameObject.layer = LayerMask.NameToLayer("DroppedSandbag");
 		}
 		m_partType = BasePart.PartType.Sandbag;
 		if (m_numberOfBalloons > 1)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(base.gameObject);
-			gameObject.transform.position = base.transform.position;
+			GameObject gameObject = Instantiate<GameObject>(base.gameObject);
+			gameObject.transform.position = transform.position;
 			Sandbag component = gameObject.GetComponent<Sandbag>();
 			component.m_numberOfBalloons = m_numberOfBalloons - 1;
-			base.contraption.AddRuntimePart(component);
-			gameObject.transform.parent = base.contraption.transform;
+			contraption.AddRuntimePart(component);
+			gameObject.transform.parent = contraption.transform;
 		}
-		if (!base.gameObject.GetComponent<SphereCollider>())
+		if (!gameObject.GetComponent<SphereCollider>())
 		{
-			SphereCollider sphereCollider = base.gameObject.AddComponent<SphereCollider>();
+			SphereCollider sphereCollider = gameObject.AddComponent<SphereCollider>();
 			sphereCollider.radius = 0.13f;
 			sphereCollider.center = new Vector3(0f, -0.1f, 0f);
 		}
-		if (!base.rigidbody)
+		if (!rigidbody)
 		{
-			base.rigidbody = base.gameObject.AddComponent<Rigidbody>();
+			rigidbody = gameObject.AddComponent<Rigidbody>();
 		}
-		base.rigidbody.mass = m_mass;
-		base.rigidbody.linearDamping = 1f;
-		base.rigidbody.angularDamping = 10f;
-		base.rigidbody.constraints = (RigidbodyConstraints)56;
+		rigidbody.mass = m_mass;
+		rigidbody.linearDamping = 1f;
+		rigidbody.angularDamping = 10f;
+		rigidbody.constraints = (RigidbodyConstraints)56;
 		if (m_connectedPart)
 		{
-			Vector3 position = base.transform.position;
-			base.transform.position = m_connectedPart.transform.position - Vector3.up * 0.5f;
-			SpringJoint springJoint = base.gameObject.AddJoint<SpringJoint>();
+			Vector3 position = transform.position;
+			transform.position = m_connectedPart.transform.position - Vector3.up * 0.5f;
+			SpringJoint springJoint = gameObject.AddJoint<SpringJoint>();
 			springJoint.connectedBody = m_connectedPart.rigidbody;
-			m_connectedLocalPos = m_connectedPart.transform.InverseTransformPoint(base.transform.position);
+			m_connectedLocalPos = m_connectedPart.transform.InverseTransformPoint(transform.position);
 			int numberOfBalloons = m_numberOfBalloons;
 			Vector3 b;
 			float maxDistance;
@@ -102,8 +102,8 @@ public class Sandbag : BasePart
 			springJoint.anchor = Vector3.up * 0.5f;
 			springJoint.spring = 100f;
 			springJoint.damper = 10f;
-			base.transform.position = position + b;
-			LineRenderer lineRenderer = base.gameObject.AddComponent<LineRenderer>();
+			transform.position = position + b;
+			LineRenderer lineRenderer = gameObject.AddComponent<LineRenderer>();
 			lineRenderer.material = m_stringMaterial;
 			lineRenderer.positionCount = 2;
 			lineRenderer.startWidth = 0.05f;
@@ -130,7 +130,7 @@ public class Sandbag : BasePart
 			{
 				b2 = new Vector3(-0.15f, -0.15f, -0.01f);
 			}
-			base.transform.position += b2;
+			transform.position += b2;
 		}
 	}
 
@@ -144,22 +144,22 @@ public class Sandbag : BasePart
 		if (!m_dropped)
 		{
 			m_dropped = true;
-			SpringJoint component = base.GetComponent<SpringJoint>();
-			base.contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), -1);
-			base.gameObject.layer = LayerMask.NameToLayer("DroppedSandbag");
+			SpringJoint component = GetComponent<SpringJoint>();
+			contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), -1);
+			gameObject.layer = LayerMask.NameToLayer("DroppedSandbag");
 			if (component && component.connectedBody)
 			{
 				component.connectedBody.AddForce(5f * Vector3.up, ForceMode.Impulse);
-				base.rigidbody.AddForce(-4f * Vector3.up, ForceMode.Impulse);
+				rigidbody.AddForce(-4f * Vector3.up, ForceMode.Impulse);
 			}
 			if (component)
 			{
-				UnityEngine.Object.Destroy(component);
+				Destroy(component);
 			}
-			LineRenderer component2 = base.GetComponent<LineRenderer>();
+			LineRenderer component2 = GetComponent<LineRenderer>();
 			if (component2)
 			{
-				UnityEngine.Object.Destroy(component2);
+				Destroy(component2);
 			}
 		}
 	}
@@ -167,13 +167,13 @@ public class Sandbag : BasePart
 	public new void LateUpdate()
 	{
 		base.LateUpdate();
-		SpringJoint component = base.GetComponent<SpringJoint>();
+		SpringJoint component = GetComponent<SpringJoint>();
 		if (!component)
 		{
 			return;
 		}
-		LineRenderer component2 = base.GetComponent<LineRenderer>();
-		Vector3 position = base.transform.position + base.transform.up * 0.4f;
+		LineRenderer component2 = GetComponent<LineRenderer>();
+		Vector3 position = transform.position + transform.up * 0.4f;
 		if (component.connectedBody)
 		{
 			Vector3 position2 = component.connectedBody.transform.TransformPoint(m_connectedLocalPos);

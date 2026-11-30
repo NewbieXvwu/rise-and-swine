@@ -46,7 +46,7 @@ public class DesktopSettingsPanel : MonoBehaviour
 	private void Awake()
 	{
 		DesktopSettingsPanel.s_instance = this;
-		m_document = RuntimeUi.CreateDocument(base.gameObject, 900);
+		m_document = RuntimeUi.CreateDocument(gameObject, 900);
 	}
 
 	private void OnDestroy()

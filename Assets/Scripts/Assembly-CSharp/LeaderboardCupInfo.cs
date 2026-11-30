@@ -47,7 +47,7 @@ public class LeaderboardCupInfo : MonoBehaviour
 			for (int i = 1; i <= 6; i++)
 			{
 				string name = string.Format("CupGrid/Cup{0}", i);
-				cups[i - 1] = base.transform.Find(name);
+				cups[i - 1] = transform.Find(name);
 			}
 		}
 		initialized = true;
@@ -74,7 +74,7 @@ public class LeaderboardCupInfo : MonoBehaviour
 			{
 				shine.gameObject.SetActive(true);
 				shine.transform.localScale = Vector3.one;
-				yield return base.StartCoroutine(CoroutineRunner.DeltaAction(0.5f, false, delegate (float t)
+				yield return StartCoroutine(CoroutineRunner.DeltaAction(0.5f, false, delegate (float t)
 				{
 					shine.transform.localScale = Vector3.Lerp(Vector3.zero, Vector3.one, t);
 				}));
@@ -84,7 +84,7 @@ public class LeaderboardCupInfo : MonoBehaviour
 			{
 				shine.gameObject.SetActive(true);
 				shine.transform.localScale = Vector3.zero;
-				yield return base.StartCoroutine(CoroutineRunner.DeltaAction(0.5f, false, delegate (float t)
+				yield return StartCoroutine(CoroutineRunner.DeltaAction(0.5f, false, delegate (float t)
 				{
 					shine.transform.localScale = Vector3.Lerp(Vector3.one, Vector3.zero, t);
 				}));
@@ -125,7 +125,7 @@ public class LeaderboardCupInfo : MonoBehaviour
 
 	public void ShowCupAnimation(int cupIndex, Action callback)
 	{
-		base.StartCoroutine(PlayCupAdvanceAnimation((PlayFabLeaderboard.Leaderboard)cupIndex, callback));
+		StartCoroutine(PlayCupAdvanceAnimation((PlayFabLeaderboard.Leaderboard)cupIndex, callback));
 	}
 
 	private IEnumerator PlayCupAdvanceAnimation(PlayFabLeaderboard.Leaderboard newCup, Action callback)
@@ -137,8 +137,8 @@ public class LeaderboardCupInfo : MonoBehaviour
 		}
 		EnableCup((PlayFabLeaderboard.Leaderboard)oldCupIndex, true);
 		yield return new WaitForSeconds(0.75f);
-		yield return base.StartCoroutine(AnimEnableCup((PlayFabLeaderboard.Leaderboard)oldCupIndex, false));
-		yield return base.StartCoroutine(AnimEnableCup(newCup, true));
+		yield return StartCoroutine(AnimEnableCup((PlayFabLeaderboard.Leaderboard)oldCupIndex, false));
+		yield return StartCoroutine(AnimEnableCup(newCup, true));
 		if (callback != null)
 		{
 			callback();

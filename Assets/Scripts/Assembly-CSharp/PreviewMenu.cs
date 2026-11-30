@@ -32,7 +32,7 @@ public class PreviewMenu : WPFMonoBehaviour
 	{
 		if (WPFMonoBehaviour.levelManager.m_sandbox || WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode)
 		{
-			GameObject gameObject = base.transform.Find("ObjectivePanel").gameObject;
+			GameObject gameObject = transform.Find("ObjectivePanel").gameObject;
 			gameObject.SetActive(false);
 			UpdateChallenges();
 		}
@@ -40,7 +40,7 @@ public class PreviewMenu : WPFMonoBehaviour
 
 	private void Start()
 	{
-		GameObject gameObject = base.transform.Find("ObjectivePanel").gameObject;
+		GameObject gameObject = transform.Find("ObjectivePanel").gameObject;
 		if (WPFMonoBehaviour.levelManager.m_sandbox)
 		{
 			gameObject.SetActive(false);
@@ -103,7 +103,7 @@ public class PreviewMenu : WPFMonoBehaviour
 		{
 			return;
 		}
-		GameObject gameObject = base.transform.Find("ObjectivePanel").gameObject;
+		GameObject gameObject = transform.Find("ObjectivePanel").gameObject;
 		m_challenges = WPFMonoBehaviour.levelManager.Challenges;
 		m_objectiveTwo = gameObject.transform.Find("ObjectiveSlot2").GetComponent<ObjectiveSlot>();
 		m_objectiveThree = gameObject.transform.Find("ObjectiveSlot3").GetComponent<ObjectiveSlot>();

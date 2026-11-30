@@ -47,7 +47,7 @@ namespace CakeRace
 			}
 			if (collectedEffect)
 			{
-				UnityEngine.Object.Instantiate<ParticleSystem>(collectedEffect, base.transform.position, base.transform.rotation);
+				Instantiate<ParticleSystem>(collectedEffect, transform.position, transform.rotation);
 			}
 			AudioManager instance = Singleton<AudioManager>.Instance;
 			instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected);

@@ -50,7 +50,7 @@ public class RewardDialog : MonoBehaviour
 	{
 		PopulateDailyRewards();
 		UpdateScales();
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 	}
 
 	private void OnEnable()
@@ -60,16 +60,16 @@ public class RewardDialog : MonoBehaviour
 		KeyListener.keyReleased += HandleKeyReleased;
 		if (!Singleton<RewardSystem>.IsInstantiated())
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Destroy(gameObject);
 			return;
 		}
-		base.StartCoroutine(OnEnableRoutine());
+		StartCoroutine(OnEnableRoutine());
 	}
 
 	private void OnDisable()
 	{
 		RewardSystem.FreezeResetTime = false;
-		base.StopAllCoroutines();
+		StopAllCoroutines();
 		if (Singleton<GuiManager>.Instance != null)
 		{
 			Singleton<GuiManager>.Instance.ReleasePointer(this);
@@ -191,7 +191,7 @@ public class RewardDialog : MonoBehaviour
 			{
 				if (dailyRewards[i] != null)
 				{
-					UnityEngine.Object.Destroy(dailyRewards[i].gameObject);
+					Destroy(dailyRewards[i].gameObject);
 				}
 			}
 		}
@@ -199,7 +199,7 @@ public class RewardDialog : MonoBehaviour
 		UnityEngine.Object original = Resources.Load("UI/Amazon/DailyReward");
 		for (int j = 0; j < rewards.Count; j++)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate(original) as GameObject;
+			GameObject gameObject = Instantiate(original) as GameObject;
 			gameObject.transform.parent = rewardContainer.transform;
 			gameObject.transform.localPosition = new Vector3((float)j * 6.8f, 0f);
 			gameObject.layer = rewardContainer.gameObject.layer;
@@ -233,7 +233,7 @@ public class RewardDialog : MonoBehaviour
 
 	public void Open()
 	{
-		base.gameObject.SetActive(true);
+		gameObject.SetActive(true);
 		mainMenu.gameObject.SetActive(false);
 	}
 
@@ -244,7 +244,7 @@ public class RewardDialog : MonoBehaviour
 			return;
 		}
 		RewardSystem.FreezeResetTime = false;
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 		mainMenu.gameObject.SetActive(true);
 	}
 
@@ -407,7 +407,7 @@ public class RewardDialog : MonoBehaviour
 			Transform rewardTf = null;
 			if (isBundle)
 			{
-				GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(reward.GetRewardPrefab(rew.prize), reward.RewardIcon.transform.position, Quaternion.identity);
+				GameObject gameObject = Instantiate<GameObject>(reward.GetRewardPrefab(rew.prize), reward.RewardIcon.transform.position, Quaternion.identity);
 				rewardTf = gameObject.transform;
 			}
 			else
@@ -433,7 +433,7 @@ public class RewardDialog : MonoBehaviour
 			reward.RewardCount.transform.localPosition = originalCountPosition;
 			if (isBundle)
 			{
-				UnityEngine.Object.Destroy(rewardTf.gameObject);
+				Destroy(rewardTf.gameObject);
 			}
 		}
 		reward.SetState(RewardSystem.GetRewardStateForDay(day));
@@ -449,7 +449,7 @@ public class RewardDialog : MonoBehaviour
 		}
 		for (int i = 0; i < dailyRewards.Length; i++)
 		{
-			float num = Mathf.Clamp(Mathf.Abs(dailyRewards[i].position.x - base.transform.position.x), 0f, 11f) / 11f;
+			float num = Mathf.Clamp(Mathf.Abs(dailyRewards[i].position.x - transform.position.x), 0f, 11f) / 11f;
 			num = scalingCurve.Evaluate(num);
 			dailyRewards[i].localScale = new Vector3(num, num, 1f);
 		}

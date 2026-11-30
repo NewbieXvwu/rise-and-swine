@@ -9,8 +9,8 @@ public class BridgeStep : LevelRigidbody
 		if (breakForce < 0.0001f)
 		{
 		}
-		m_transform = base.transform;
-		m_hingeJoint = base.GetComponent<HingeJoint>();
+		m_transform = transform;
+		m_hingeJoint = GetComponent<HingeJoint>();
 	}
 
 	// Empty on purpose and does not call base: SendMessage only ran the most derived
@@ -29,8 +29,8 @@ public class BridgeStep : LevelRigidbody
 
 	private void SaveState()
 	{
-		m_originalPosition = base.transform.localPosition;
-		m_originalRotation = base.transform.localRotation;
+		m_originalPosition = transform.localPosition;
+		m_originalRotation = transform.localRotation;
 		if (m_hingeJoint)
 		{
 			if (m_originalHingeJointValues == null)
@@ -55,12 +55,12 @@ public class BridgeStep : LevelRigidbody
 
 	public void LoadState()
 	{
-		base.StartCoroutine(LoadStateRoutine());
+		StartCoroutine(LoadStateRoutine());
 	}
 
 	private IEnumerator LoadStateRoutine()
 	{
-		base.rigidbody.isKinematic = true;
+		rigidbody.isKinematic = true;
 		yield return new WaitForFixedUpdate();
 		ResetTransform();
 		ResetJoints();
@@ -71,7 +71,7 @@ public class BridgeStep : LevelRigidbody
 
 	private void ResetTransform()
 	{
-		m_transform = (m_transform ?? base.transform);
+		m_transform = (m_transform ?? transform);
 		m_transform.localPosition = m_originalPosition;
 		m_transform.localRotation = m_originalRotation;
 	}
@@ -80,7 +80,7 @@ public class BridgeStep : LevelRigidbody
 	{
 		if (m_hingeJoint == null && m_originalHingeJointValues != null)
 		{
-			m_hingeJoint = base.gameObject.AddJoint<HingeJoint>();
+			m_hingeJoint = gameObject.AddJoint<HingeJoint>();
 		}
 		if (m_originalHingeJointValues == null || m_hingeJoint == null)
 		{
@@ -105,11 +105,11 @@ public class BridgeStep : LevelRigidbody
 
 	private void ResetRigidbody()
 	{
-		base.rigidbody.Sleep();
-		base.rigidbody.isKinematic = m_isKinematic;
+		rigidbody.Sleep();
+		rigidbody.isKinematic = m_isKinematic;
 		if (!m_isKinematic)
 		{
-			base.rigidbody.WakeUp();
+			rigidbody.WakeUp();
 		}
 	}
 

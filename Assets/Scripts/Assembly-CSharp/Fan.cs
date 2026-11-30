@@ -7,7 +7,7 @@ public class Fan : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		boxCollider = (base.GetComponent<Collider>() as BoxCollider);
+		boxCollider = (GetComponent<Collider>() as BoxCollider);
 		affectedParts = new List<Rigidbody>();
 		partsInZone = new List<BasePart>();
 		fanRotation = new Vector3(0f, 10f);
@@ -52,27 +52,27 @@ public class Fan : WPFMonoBehaviour
 			}
 			if (boxCollider == null)
 			{
-				boxCollider = (base.GetComponent<Collider>() as BoxCollider);
+				boxCollider = (GetComponent<Collider>() as BoxCollider);
 			}
-			fanTop = base.transform.position + boxCollider.center.magnitude * FanUp + FanUp * (boxCollider.size.y / 2f);
+			fanTop = transform.position + boxCollider.center.magnitude * FanUp + FanUp * (boxCollider.size.y / 2f);
 			return fanTop;
 		}
 		set
 		{
 			if (boxCollider == null)
 			{
-				boxCollider = (base.GetComponent<Collider>() as BoxCollider);
+				boxCollider = (GetComponent<Collider>() as BoxCollider);
 			}
-			float num = Vector3.Angle(value - base.transform.position, Vector3.up);
-			if (value.x > base.transform.position.x)
+			float num = Vector3.Angle(value - transform.position, Vector3.up);
+			if (value.x > transform.position.x)
 			{
 				num = -num;
 			}
-			base.transform.rotation = Quaternion.Euler(new Vector3(0f, 0f, num));
-			float magnitude = (value - base.transform.position).magnitude;
+			transform.rotation = Quaternion.Euler(new Vector3(0f, 0f, num));
+			float magnitude = (value - transform.position).magnitude;
 			boxCollider.size = new Vector3(boxCollider.size.x, magnitude);
-			boxCollider.center = base.transform.InverseTransformPoint((value - base.transform.position).normalized * magnitude / 2f + base.transform.position);
-			fanTop = base.transform.position + boxCollider.center.magnitude * FanUp + FanUp * (boxCollider.size.y / 2f);
+			boxCollider.center = transform.InverseTransformPoint((value - transform.position).normalized * magnitude / 2f + transform.position);
+			fanTop = transform.position + boxCollider.center.magnitude * FanUp + FanUp * (boxCollider.size.y / 2f);
 		}
 	}
 
@@ -84,7 +84,7 @@ public class Fan : WPFMonoBehaviour
 			{
 				return fanUp;
 			}
-			fanUp = base.transform.up;
+			fanUp = transform.up;
 			return fanUp;
 		}
 	}
@@ -239,7 +239,7 @@ public class Fan : WPFMonoBehaviour
 		{
 			FindContraption();
 		}
-		return !(contraptionTf == null) && (contraptionTf.position - base.transform.position).sqrMagnitude < hearingDistance;
+		return !(contraptionTf == null) && (contraptionTf.position - transform.position).sqrMagnitude < hearingDistance;
 	}
 
 	private void FindContraption()
@@ -255,7 +255,7 @@ public class Fan : WPFMonoBehaviour
 
 	public void TurnOn()
 	{
-		base.StartCoroutine(AudioFadeIn());
+		StartCoroutine(AudioFadeIn());
 		state = State.SpinUp;
 		running = true;
 		particles.Play();
@@ -279,7 +279,7 @@ public class Fan : WPFMonoBehaviour
 		spinDown.AddKey(new Keyframe(2f, 0f));
 		angleLeft = 360f - fanSprite.transform.localRotation.eulerAngles.y;
 		angleLeft += ((angleLeft >= 180f) ? 0f : 180f);
-		base.StartCoroutine(AudioFadeOut());
+		StartCoroutine(AudioFadeOut());
 	}
 
 	private void ReceiveUIEvent(UIEvent data)
@@ -417,12 +417,12 @@ public class Fan : WPFMonoBehaviour
 	{
 		if (ContraptionInProximity())
 		{
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.environmentFanStart, base.transform.position);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.environmentFanStart, transform.position);
 		}
 		yield return new WaitForSeconds(0.5f);
 		if (ContraptionInProximity())
 		{
-			loopingSound = audioManager.SpawnCombinedLoopingEffect(fanSound, base.gameObject.transform);
+			loopingSound = audioManager.SpawnCombinedLoopingEffect(fanSound, gameObject.transform);
 		}
 		float time = 2f;
 		float counter = 0f;

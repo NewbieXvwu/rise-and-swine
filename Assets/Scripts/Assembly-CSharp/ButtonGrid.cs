@@ -12,7 +12,7 @@ public class ButtonGrid : MonoBehaviour
 	{
 		foreach (GameObject obj in buttons)
 		{
-			UnityEngine.Object.Destroy(obj);
+			Destroy(obj);
 		}
 		buttons.Clear();
 	}
@@ -28,7 +28,7 @@ public class ButtonGrid : MonoBehaviour
 	private void PlaceButtons(Action action)
 	{
 		int num = 0;
-		Vector3 position = base.transform.position;
+		Vector3 position = transform.position;
 		position.x -= 0.5f * ((float)(horizontalCount - 1) * offset.x);
 		position.y -= 0.5f * buttonPrefab.GetComponent<Sprite>().Size.y;
 		Vector3 vector = position;

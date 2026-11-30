@@ -5,7 +5,7 @@ public class PointLightMask : MonoBehaviour
 {
 	protected void Awake()
 	{
-		meshFilter = base.GetComponent<MeshFilter>();
+		meshFilter = GetComponent<MeshFilter>();
 		mesh = meshFilter.mesh;
 	}
 

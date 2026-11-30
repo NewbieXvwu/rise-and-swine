@@ -22,7 +22,7 @@ public class SecretPlace : OneTimeCollectable
 		}
 		if (collectedEffect)
 		{
-			UnityEngine.Object.Instantiate<ParticleSystem>(collectedEffect, base.transform.position, base.transform.rotation);
+			Instantiate<ParticleSystem>(collectedEffect, transform.position, transform.rotation);
 		}
 		AudioManager instance = Singleton<AudioManager>.Instance;
 		instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected);
@@ -44,11 +44,11 @@ public class SecretPlace : OneTimeCollectable
 			m_animationTimer += Time.deltaTime;
 			if (m_animationTimer < 0.2f)
 			{
-				base.transform.localScale += Vector3.one * Time.deltaTime;
+				transform.localScale += Vector3.one * Time.deltaTime;
 			}
 			else if (m_animationTimer < 1f)
 			{
-				base.transform.localScale -= Vector3.one * Time.deltaTime;
+				transform.localScale -= Vector3.one * Time.deltaTime;
 			}
 			else
 			{
@@ -60,7 +60,7 @@ public class SecretPlace : OneTimeCollectable
 
 	public override void OnCollected()
 	{
-		base.StartCoroutine(ShowPopup());
+		StartCoroutine(ShowPopup());
 		GameProgress.SetBool("SECRET_DISCOVERED_" + Singleton<GameManager>.Instance.CurrentSceneName, true, GameProgress.Location.Local);
 		GameProgress.AddSecretSkull();
 	}
@@ -68,7 +68,7 @@ public class SecretPlace : OneTimeCollectable
 	private IEnumerator ShowPopup()
 	{
 		yield return new WaitForSeconds(0.5f);
-		UnityEngine.Object.Instantiate<GameObject>(m_skullPopup.gameObject, WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 50f, Quaternion.identity);
+		Instantiate<GameObject>(m_skullPopup.gameObject, WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 50f, Quaternion.identity);
 		yield break;
 	}
 

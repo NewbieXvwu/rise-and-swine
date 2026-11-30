@@ -7,7 +7,7 @@ public class WorkshopButton : Button
 	{
 		bool flag = WorkshopMenu.FirstLootCrateCollected || WorkshopMenu.AnyLootCrateCollected;
 		bool @bool = GameProgress.GetBool("Workshop_Visited", false, GameProgress.Location.Local, null);
-		base.gameObject.SetActive(flag);
+		gameObject.SetActive(flag);
 		if (flag && !@bool)
 		{
 			Wiggle();
@@ -31,8 +31,8 @@ public class WorkshopButton : Button
 		{
 			return;
 		}
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(newTag);
-		gameObject.transform.parent = base.transform;
+		GameObject gameObject = Instantiate<GameObject>(newTag);
+		gameObject.transform.parent = transform;
 		gameObject.transform.localPosition = new Vector3(1.1f, 1.1f, -1f);
 		tagAdded = true;
 	}

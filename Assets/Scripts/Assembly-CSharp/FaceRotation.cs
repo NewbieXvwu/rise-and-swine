@@ -51,7 +51,7 @@ public class FaceRotation : MonoBehaviour
 				return;
 			}
 			Vector3 a = camera.ScreenToWorldPoint(InputManager.MousePosition);
-			Vector3 a2 = a - base.transform.position;
+			Vector3 a2 = a - transform.position;
 			a2.z = 0f;
 			m_normalizedDirection = 0.3f * a2;
 		}
@@ -59,7 +59,7 @@ public class FaceRotation : MonoBehaviour
 		{
 			m_normalizedDirection = m_targetDirection;
 		}
-		m_normalizedDirection = Quaternion.Inverse(base.transform.rotation) * m_normalizedDirection;
+		m_normalizedDirection = Quaternion.Inverse(transform.rotation) * m_normalizedDirection;
 		if (m_normalizedDirection.sqrMagnitude > 1f)
 		{
 			m_normalizedDirection.Normalize();

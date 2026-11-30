@@ -4,12 +4,12 @@ public class RewardView : WPFMonoBehaviour
 {
 	private void Awake()
 	{
-		if (base.transform.Find("Locked"))
+		if (transform.Find("Locked"))
 		{
-			m_locked = base.transform.Find("Locked").gameObject;
+			m_locked = transform.Find("Locked").gameObject;
 			EnableRendererRecursively(m_locked, false);
 		}
-		m_open = base.transform.Find("Open").gameObject;
+		m_open = transform.Find("Open").gameObject;
 		EnableRendererRecursively(m_open, false);
 	}
 
@@ -69,12 +69,12 @@ public class RewardView : WPFMonoBehaviour
 
 	public void SetPart(BasePart.PartType type)
 	{
-		m_animationNode = base.transform.Find("Open").transform.Find("PartOffset").Find("AnimationNode").gameObject;
-		m_plusNode = base.transform.Find("Open").transform.Find("PartOffset").transform.Find("Plus").gameObject;
-		m_particleNode = base.transform.Find("Open").transform.Find("PartOffset").transform.Find("StarBurstEffect").gameObject;
+		m_animationNode = transform.Find("Open").transform.Find("PartOffset").Find("AnimationNode").gameObject;
+		m_plusNode = transform.Find("Open").transform.Find("PartOffset").transform.Find("Plus").gameObject;
+		m_particleNode = transform.Find("Open").transform.Find("PartOffset").transform.Find("StarBurstEffect").gameObject;
 		for (int i = 0; i < 3; i++)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(m_partIconBackground);
+			GameObject gameObject = Instantiate<GameObject>(m_partIconBackground);
 			gameObject.transform.parent = m_animationNode.transform;
 			int index = (!gameObject.GetComponent<Renderer>().sharedMaterial.name.StartsWith("IngameAtlas2")) ? 0 : 1;
 			Material material = AtlasMaterials.Instance.PartQueueZMaterials[index];
@@ -84,7 +84,7 @@ public class RewardView : WPFMonoBehaviour
 		}
 		GameObject part = m_gameData.GetPart(type);
 		Sprite constructionIconSprite = part.GetComponent<BasePart>().m_constructionIconSprite;
-		GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(constructionIconSprite.gameObject);
+		GameObject gameObject2 = Instantiate<GameObject>(constructionIconSprite.gameObject);
 		int index2 = (!gameObject2.GetComponent<Renderer>().sharedMaterial.name.StartsWith("IngameAtlas2")) ? 0 : 1;
 		Material material2 = AtlasMaterials.Instance.PartQueueZMaterials[index2];
 		gameObject2.GetComponent<Renderer>().material = material2;

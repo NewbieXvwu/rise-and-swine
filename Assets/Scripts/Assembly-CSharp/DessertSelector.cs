@@ -15,7 +15,7 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 		m_scrollList.SetListener(this);
 		m_hudCam = Singleton<GuiManager>.Instance.FindCamera();
 		m_mainCam = GameObject.FindGameObjectWithTag("MainCamera").GetComponent<Camera>();
-		m_kingPig = (UnityEngine.Object.FindAnyObjectByType(typeof(KingPig)) as KingPig).gameObject;
+		m_kingPig = (FindAnyObjectByType(typeof(KingPig)) as KingPig).gameObject;
 		CapsuleCollider component = GameObject.FindGameObjectWithTag("KingPigMouth").GetComponent<CapsuleCollider>();
 		component.enabled = true;
 		m_CurGrowScale = GameProgress.GetFloat("KingPigFeedScale", m_InitialScale, GameProgress.Location.Local, null);
@@ -73,8 +73,8 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 			availableDessertsCount += num;
 			if (num > 0)
 			{
-				GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(m_dessertButtonPrefab);
-				GameObject gameObject3 = UnityEngine.Object.Instantiate<GameObject>(gameObject.GetComponent<Dessert>().prefabIcon);
+				GameObject gameObject2 = Instantiate<GameObject>(m_dessertButtonPrefab);
+				GameObject gameObject3 = Instantiate<GameObject>(gameObject.GetComponent<Dessert>().prefabIcon);
 				gameObject3.transform.parent = gameObject2.transform;
 				gameObject3.transform.localScale = new Vector3(1.75f, 1.75f, 1f);
 				gameObject3.transform.localPosition = new Vector3(0f, 0f, -0.1f);
@@ -125,7 +125,7 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 
 	private void DelayAction(Action action, float time = 1f)
 	{
-		base.StartCoroutine(DelayActionCorutine(action, time));
+		StartCoroutine(DelayActionCorutine(action, time));
 	}
 
 	private IEnumerator DelayActionCorutine(Action action, float time)
@@ -147,10 +147,10 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 		Rect rect = new Rect(0f, 0f, (float)m_hudCam.pixelWidth, (float)m_hudCam.pixelHeight);
 		if (m_FoodPrefab && rect.Contains(vector))
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(m_FoodPrefab, position2, Quaternion.identity);
+			GameObject gameObject = Instantiate<GameObject>(m_FoodPrefab, position2, Quaternion.identity);
 			gameObject.GetComponent<DessertFood>().m_DessertButton = widget;
 			gameObject.GetComponent<DessertFood>().m_DessertSelector = this;
-			GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(widget.GetComponent<DraggableButton>().Icon, position2, Quaternion.identity);
+			GameObject gameObject2 = Instantiate<GameObject>(widget.GetComponent<DraggableButton>().Icon, position2, Quaternion.identity);
 			gameObject2.transform.parent = gameObject.transform;
 			gameObject2.layer = 0;
 			gameObject2.transform.localScale = new Vector3(2.5f, 2.5f, 1f);
@@ -232,9 +232,9 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 					GameObject gameObject = m_Reward.transform.Find("Offset/AnimationNode").gameObject;
 					if (gameObject.transform.childCount > 0)
 					{
-						UnityEngine.Object.Destroy(gameObject.transform.GetChild(0).gameObject);
+						Destroy(gameObject.transform.GetChild(0).gameObject);
 					}
-					GameObject gameObject2 = UnityEngine.Object.Instantiate<GameObject>(feedingPrize2.icon, gameObject.transform.position, gameObject.transform.rotation);
+					GameObject gameObject2 = Instantiate<GameObject>(feedingPrize2.icon, gameObject.transform.position, gameObject.transform.rotation);
 					gameObject2.transform.parent = gameObject.transform;
 					gameObject2.transform.localScale = Vector3.one * feedingPrize2.iconScale;
 					CurrencyParticleBurst burst = null;
@@ -373,7 +373,7 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 	{
 		KingPig kp = m_kingPig.GetComponent<KingPig>();
 		PlayKingPigExpressionAudioEffect(Pig.Expressions.Chew);
-		yield return base.StartCoroutine(kp.PlayAnimation(Pig.Expressions.Chew, time));
+		yield return StartCoroutine(kp.PlayAnimation(Pig.Expressions.Chew, time));
 		kp.SetExpression(m_defaultExpression);
 		yield break;
 	}
@@ -382,7 +382,7 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 	{
 		KingPig kp = m_kingPig.GetComponent<KingPig>();
 		PlayKingPigExpressionAudioEffect(Pig.Expressions.Chew);
-		yield return base.StartCoroutine(kp.PlayAnimation(Pig.Expressions.Chew, chewTime));
+		yield return StartCoroutine(kp.PlayAnimation(Pig.Expressions.Chew, chewTime));
 		DelayAction(delegate
 		{
 			scaleAnimTime = 0f;
@@ -392,11 +392,11 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 				int num = UnityEngine.Random.Range(0, m_JunkPrizes.Length);
 				Vector3 position = gameObject.transform.position;
 				position.z = -2f;
-				UnityEngine.Object.Instantiate<GameObject>(m_JunkPrizes[num], position, Quaternion.identity);
+				Instantiate<GameObject>(m_JunkPrizes[num], position, Quaternion.identity);
 			}
 		}, 0.2f);
 		PlayKingPigExpressionAudioEffect(Pig.Expressions.Burp);
-		yield return base.StartCoroutine(kp.PlayAnimation(Pig.Expressions.Burp, burpTime));
+		yield return StartCoroutine(kp.PlayAnimation(Pig.Expressions.Burp, burpTime));
 		kp.SetExpression(m_defaultExpression);
 		yield break;
 	}
@@ -405,7 +405,7 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 	{
 		KingPig kp = m_kingPig.GetComponent<KingPig>();
 		PlayKingPigExpressionAudioEffect(Pig.Expressions.Fear);
-		yield return base.StartCoroutine(kp.PlayAnimation(Pig.Expressions.Fear, time));
+		yield return StartCoroutine(kp.PlayAnimation(Pig.Expressions.Fear, time));
 		kp.SetExpression(m_defaultExpression);
 		yield break;
 	}
@@ -415,7 +415,7 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 		KingPig kp = m_kingPig.GetComponent<KingPig>();
 		Pig.Expressions idleExp = m_IdleExpressions[UnityEngine.Random.Range(0, m_IdleExpressions.Length)];
 		PlayKingPigExpressionAudioEffect(idleExp);
-		yield return base.StartCoroutine(kp.PlayAnimation(idleExp));
+		yield return StartCoroutine(kp.PlayAnimation(idleExp));
 		kp.SetExpression(m_defaultExpression);
 		yield break;
 	}
@@ -457,7 +457,7 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 			return;
 		}
 		m_defaultExpression = Pig.Expressions.Normal;
-		base.StartCoroutine(PlayMissAnim(0.5f));
+		StartCoroutine(PlayMissAnim(0.5f));
 	}
 
 	public void EatDessert(Widget widget)
@@ -472,7 +472,7 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 		int num = GameProgress.DessertCount(gameObject.GetComponent<Dessert>().saveId);
 		SetButtonCount(widget, num);
 		availableDessertsCount--;
-		base.StartCoroutine(PlayChewingAnim(1f));
+		StartCoroutine(PlayChewingAnim(1f));
 		if (num <= 0)
 		{
 			if (widget.GetComponent<DraggableButton>().isDragging)
@@ -486,7 +486,7 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 		if (m_CurGrowScale > m_GrowLimit || prizeType != FeedingPrize.PrizeType.None)
 		{
 			m_CurGrowScale = m_InitialScale;
-			base.StartCoroutine(PlayChewThenShrinkAndBurpAnim(1f, m_GrowDuration, prizeType));
+			StartCoroutine(PlayChewThenShrinkAndBurpAnim(1f, m_GrowDuration, prizeType));
 		}
 		else
 		{
@@ -537,7 +537,7 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 				{
 					m_IdleAnimTime = 0f;
 					m_CurIdleAnimTimeOut = UnityEngine.Random.Range(m_IdleAnimTimeoutMin, m_IdleAnimTimeoutMax);
-					base.StartCoroutine(PlayIdleAnim());
+					StartCoroutine(PlayIdleAnim());
 				}
 			}
 		}

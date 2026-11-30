@@ -52,7 +52,7 @@ public class SnoutButton : SoftCurrencyButton, IShowButtonReceiver
 
 	private void OnPurchase(ShopProduct type)
 	{
-		base.UpdateAmount(false);
+		UpdateAmount(false);
 		if (!Singleton<ShopManager>.Instance.SnoutCoinPurchasable(type))
 		{
 			PlayPurchaseSound();
@@ -84,7 +84,7 @@ public class SnoutButton : SoftCurrencyButton, IShowButtonReceiver
 
 	public void OnShowButton(GameObject sender)
 	{
-		base.UpdateAmount(true);
+		UpdateAmount(true);
 	}
 
 	protected static SnoutButton instance;

@@ -6,9 +6,9 @@ public class SkullPopup : MonoBehaviour
 	private void Start()
 	{
 		maxCount = GameProgress.MaxSkullCount();
-		m_skull = base.transform.Find("Skull");
+		m_skull = transform.Find("Skull");
 		m_skull.localPosition = -Vector3.up * 17f;
-		m_bgColor = base.transform.Find("BackgroundBox").GetComponent<Renderer>().material;
+		m_bgColor = transform.Find("BackgroundBox").GetComponent<Renderer>().material;
 		int num = 0;
 		CollectableType collectableType = type;
 		if (collectableType != CollectableType.Skull)
@@ -22,14 +22,14 @@ public class SkullPopup : MonoBehaviour
 		{
 			num = GameProgress.SecretSkullCount();
 		}
-		base.transform.Find("Skull/SkullText").GetComponent<TextMesh>().text = ((num >= 10) ? (num + "/" + maxCount) : string.Concat(new object[]
+		transform.Find("Skull/SkullText").GetComponent<TextMesh>().text = ((num >= 10) ? (num + "/" + maxCount) : string.Concat(new object[]
 		{
 			"0",
 			num,
 			"/",
 			maxCount
 		}));
-		base.StartCoroutine(PlayAnimation());
+		StartCoroutine(PlayAnimation());
 	}
 
 	private IEnumerator PlayAnimation()
@@ -47,7 +47,7 @@ public class SkullPopup : MonoBehaviour
 			yield return new WaitForEndOfFrame();
 		}
 		m_skull.localPosition = Vector3.up * 0.05f;
-		GameObject particles = UnityEngine.Object.Instantiate<GameObject>(particlesXP, m_skull.position + Vector3.back, Quaternion.identity);
+		GameObject particles = Instantiate<GameObject>(particlesXP, m_skull.position + Vector3.back, Quaternion.identity);
 		particles.layer = m_skull.gameObject.layer;
 		while (m_skull.localPosition.y < 17f)
 		{
@@ -60,7 +60,7 @@ public class SkullPopup : MonoBehaviour
 			m_bgColor.SetColor("_Color", new Color(1f, 1f, 1f, alpha));
 			yield return new WaitForEndOfFrame();
 		}
-		base.gameObject.SetActive(false);
+		gameObject.SetActive(false);
 		yield break;
 	}
 

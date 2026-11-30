@@ -39,14 +39,14 @@ public class BaseGameMode : GameMode
 
 	public override void InitGameMode()
 	{
-		base.CurrentConstructionGridRows = levelManager.m_constructionGridRows;
+		CurrentConstructionGridRows = levelManager.m_constructionGridRows;
 		int num = 1;
 		int newGridHeight = 1;
-		for (int i = 0; i < base.CurrentConstructionGridRows.Count; i++)
+		for (int i = 0; i < CurrentConstructionGridRows.Count; i++)
 		{
-			if (base.CurrentConstructionGridRows[i] != 0)
+			if (CurrentConstructionGridRows[i] != 0)
 			{
-				int numberOfHighestBit = WPFMonoBehaviour.GetNumberOfHighestBit(base.CurrentConstructionGridRows[i]);
+				int numberOfHighestBit = WPFMonoBehaviour.GetNumberOfHighestBit(CurrentConstructionGridRows[i]);
 				if (numberOfHighestBit + 1 > num)
 				{
 					num = numberOfHighestBit + 1;
@@ -62,9 +62,9 @@ public class BaseGameMode : GameMode
 		{
 			if (GameProgress.HasKey(SchematicButton.LastLoadedSlotKey, GameProgress.Location.Local, null))
 			{
-				base.CurrentContraptionIndex = GameProgress.GetInt(SchematicButton.LastLoadedSlotKey, 0, GameProgress.Location.Local, null);
+				CurrentContraptionIndex = GameProgress.GetInt(SchematicButton.LastLoadedSlotKey, 0, GameProgress.Location.Local, null);
 			}
-			base.BuildContraption(WPFPrefs.LoadContraptionDataset(base.GetCurrentContraptionName()));
+			BuildContraption(WPFPrefs.LoadContraptionDataset(GetCurrentContraptionName()));
 		}
 		foreach (ConstructionUI.PartDesc partDesc in levelManager.ConstructionUI.PartDescriptors)
 		{
@@ -119,7 +119,7 @@ public class BaseGameMode : GameMode
 		if (forceFillAllPlaces || !levelManager.LoadDessertsPlacement(gameObject))
 		{
 			levelManager.UsedDessertPlaces.Clear();
-			int max = base.gameData.m_desserts.Count - 1;
+			int max = gameData.m_desserts.Count - 1;
 			DessertPlace[] array = UnityEngine.Object.FindObjectsByType<DessertPlace>();
 			if (array.Length > 0)
 			{
@@ -142,14 +142,14 @@ public class BaseGameMode : GameMode
 				for (int i = 0; i < num3; i++)
 				{
 					Transform transform = array[i].transform;
-					GameObject gameObject2 = base.gameData.m_desserts[random.Range(0, max)];
+					GameObject gameObject2 = gameData.m_desserts[random.Range(0, max)];
 					if (num4 == i)
 					{
-						gameObject2 = base.gameData.m_desserts[base.gameData.m_desserts.Count - 1];
+						gameObject2 = gameData.m_desserts[gameData.m_desserts.Count - 1];
 					}
 					else
 					{
-						gameObject2 = base.gameData.m_desserts[random.Range(0, max)];
+						gameObject2 = gameData.m_desserts[random.Range(0, max)];
 					}
 					GameObject gameObject3 = UnityEngine.Object.Instantiate(gameObject2, transform.position, transform.rotation);
 					gameObject3.name = gameObject2.name;
@@ -213,7 +213,7 @@ public class BaseGameMode : GameMode
 				}
 				if (currentState == LevelManager.GameState.Running || currentState == LevelManager.GameState.PausedWhileRunning)
 				{
-					base.StopRunningContraption();
+					StopRunningContraption();
 					retries++;
 					if (retries == 3 && !levelManager.m_sandbox && !tutorialBookOpened)
 					{
@@ -252,7 +252,7 @@ public class BaseGameMode : GameMode
 					levelManager.InGameGUI.BuildMenu.ToolboxButton.OnPressed();
 				}
 				levelManager.SetupDynamicObjects();
-				base.ContraptionProto.SetVisible(true);
+				ContraptionProto.SetVisible(true);
 				if (levelManager.ConstructionUI)
 				{
 					levelManager.ConstructionUI.SetEnabled(true, true);
@@ -273,7 +273,7 @@ public class BaseGameMode : GameMode
 			case LevelManager.GameState.Preview:
 				levelManager.m_previewSpeed = 1f;
 				levelManager.m_previewTime = 0f;
-				base.ContraptionProto.SetVisible(false);
+				ContraptionProto.SetVisible(false);
 				if (levelManager.ConstructionUI)
 				{
 					levelManager.ConstructionUI.SetEnabled(false, true);
@@ -281,7 +281,7 @@ public class BaseGameMode : GameMode
 				break;
 			case LevelManager.GameState.PreviewMoving:
 				levelManager.m_previewTime = 0f;
-				base.ContraptionProto.SetVisible(false);
+				ContraptionProto.SetVisible(false);
 				if (levelManager.ConstructionUI)
 				{
 					levelManager.ConstructionUI.SetEnabled(false, true);
@@ -291,26 +291,26 @@ public class BaseGameMode : GameMode
 			case LevelManager.GameState.PreviewWhileBuilding:
 				if (levelManager.EggRequired)
 				{
-					levelManager.InGameGUI.PreviewMenu.SetGoal(base.gameData.m_eggTransportGoal);
+					levelManager.InGameGUI.PreviewMenu.SetGoal(gameData.m_eggTransportGoal);
 				}
 				else if (levelManager.PumpkinRequired)
 				{
-					levelManager.InGameGUI.PreviewMenu.SetGoal(base.gameData.m_pumpkinTransportGoal);
+					levelManager.InGameGUI.PreviewMenu.SetGoal(gameData.m_pumpkinTransportGoal);
 				}
 				else
 				{
-					levelManager.InGameGUI.PreviewMenu.SetGoal(base.gameData.m_basicGoal);
+					levelManager.InGameGUI.PreviewMenu.SetGoal(gameData.m_basicGoal);
 				}
 				levelManager.InGameGUI.PreviewMenu.SetChallenges(levelManager.Challenges);
 				if (levelManager.ConstructionUI)
 				{
 					levelManager.ConstructionUI.SetEnabled(false, true);
 				}
-				levelManager.PreviewCenter = base.ContraptionProto.transform.position;
+				levelManager.PreviewCenter = ContraptionProto.transform.position;
 				levelManager.m_previewDragging = false;
 				break;
 			case LevelManager.GameState.PreviewWhileRunning:
-				levelManager.PreviewCenter = base.ContraptionRunning.transform.position;
+				levelManager.PreviewCenter = ContraptionRunning.transform.position;
 				GameTime.Pause(true);
 				levelManager.m_previewDragging = false;
 				break;
@@ -322,37 +322,37 @@ public class BaseGameMode : GameMode
 				levelManager.TimeElapsed = 0f;
 				levelManager.PartsInGoal.Clear();
 				levelManager.TimeStarted = false;
-				levelManager.PigStartPosition = base.ContraptionProto.FindPig().transform.position;
+				levelManager.PigStartPosition = ContraptionProto.FindPig().transform.position;
 				if (levelManager.ConstructionUI)
 				{
 					levelManager.ConstructionUI.SetEnabled(false, false);
 				}
-				base.ContraptionRunning = base.ContraptionProto.Clone();
-				base.ContraptionProto.SetVisible(false);
-				if (base.ContraptionProto.HasRegularGlue)
+				ContraptionRunning = ContraptionProto.Clone();
+				ContraptionProto.SetVisible(false);
+				if (ContraptionProto.HasRegularGlue)
 				{
-					if (!base.ContraptionProto.HasGluedParts)
+					if (!ContraptionProto.HasGluedParts)
 					{
 						GameProgress.AddSuperGlue(1);
 					}
-					base.ContraptionProto.RemoveSuperGlue();
+					ContraptionProto.RemoveSuperGlue();
 				}
-				if (base.ContraptionProto.HasSuperMagnet)
+				if (ContraptionProto.HasSuperMagnet)
 				{
-					base.ContraptionProto.HasSuperMagnet = false;
+					ContraptionProto.HasSuperMagnet = false;
 				}
-				if (base.ContraptionProto.HasNightVision)
+				if (ContraptionProto.HasNightVision)
 				{
 					levelManager.LightManager.ToggleNightVision();
-					base.ContraptionProto.HasNightVision = false;
+					ContraptionProto.HasNightVision = false;
 				}
-				base.ContraptionRunning.StartContraption();
-				if (base.ContraptionProto.HasTurboCharge)
+				ContraptionRunning.StartContraption();
+				if (ContraptionProto.HasTurboCharge)
 				{
-					base.ContraptionProto.HasTurboCharge = false;
+					ContraptionProto.HasTurboCharge = false;
 				}
 				try {
-					base.ContraptionRunning.SaveContraption(base.GetCurrentContraptionName());
+					ContraptionRunning.SaveContraption(GetCurrentContraptionName());
 				} catch (Exception ex) {
 					Debug.LogWarning("Unable to save the contraption: " + ex.Message);
 				}
@@ -381,19 +381,19 @@ public class BaseGameMode : GameMode
 				break;
 			case LevelManager.GameState.Completed:
 				levelManager.InGameGUI.ShowCurrentMenu(false);
-				base.ContraptionRunning.TurnOffAllPoweredParts();
+				ContraptionRunning.TurnOffAllPoweredParts();
 				levelManager.PlayVictorySound();
 				if (levelManager.EggRequired)
 				{
-					levelManager.InGameGUI.LevelCompleteMenu.SetGoal(base.gameData.m_eggTransportGoal);
+					levelManager.InGameGUI.LevelCompleteMenu.SetGoal(gameData.m_eggTransportGoal);
 				}
 				else if (levelManager.PumpkinRequired)
 				{
-					levelManager.InGameGUI.LevelCompleteMenu.SetGoal(base.gameData.m_pumpkinTransportGoal);
+					levelManager.InGameGUI.LevelCompleteMenu.SetGoal(gameData.m_pumpkinTransportGoal);
 				}
 				else
 				{
-					levelManager.InGameGUI.LevelCompleteMenu.SetGoal(base.gameData.m_basicGoal);
+					levelManager.InGameGUI.LevelCompleteMenu.SetGoal(gameData.m_basicGoal);
 				}
 				levelManager.InGameGUI.LevelCompleteMenu.SetChallenges(levelManager.Challenges);
 				break;

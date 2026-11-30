@@ -6,7 +6,7 @@ public class SpriteLocalizer : MonoBehaviour, IEnumerable<LocalizationEntry>, IE
 {
 	private void Awake()
 	{
-		m_defaultSprite = base.gameObject.GetComponent<Sprite>().Id;
+		m_defaultSprite = gameObject.GetComponent<Sprite>().Id;
 	}
 
 	private void OnEnable()
@@ -26,7 +26,7 @@ public class SpriteLocalizer : MonoBehaviour, IEnumerable<LocalizationEntry>, IE
 		string localizedSprite = GetLocalizedSprite(currentLanguage);
 		RuntimeSpriteDatabase instance = Singleton<RuntimeSpriteDatabase>.Instance;
 		SpriteData data = instance.Find(localizedSprite);
-		base.gameObject.GetComponent<Sprite>().SelectSprite(data, false);
+		gameObject.GetComponent<Sprite>().SelectSprite(data, false);
 	}
 
 	public IEnumerator<LocalizationEntry> GetEnumerator()
@@ -55,7 +55,7 @@ public class SpriteLocalizer : MonoBehaviour, IEnumerable<LocalizationEntry>, IE
 	{
 		if (m_defaultSprite == null)
 		{
-			return base.gameObject.GetComponent<Sprite>().Id;
+			return gameObject.GetComponent<Sprite>().Id;
 		}
 		return m_defaultSprite;
 	}

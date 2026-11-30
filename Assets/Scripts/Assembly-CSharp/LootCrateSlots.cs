@@ -12,11 +12,11 @@ public class LootCrateSlots : MonoBehaviour
 		List<LootCrateSlot> list = new List<LootCrateSlot>();
 		for (int i = 0; i < slotCount; i++)
 		{
-			GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(lootCrateSlotPrefab);
+			GameObject gameObject = Instantiate<GameObject>(lootCrateSlotPrefab);
 			if (gameObject != null)
 			{
 				gameObject.name = string.Format("Slot{0}", i + 1);
-				gameObject.transform.parent = base.transform;
+				gameObject.transform.parent = transform;
 				LootCrateSlot component = gameObject.GetComponent<LootCrateSlot>();
 				component.Initialize(false, i, LootCrateType.None);
 				list.Add(component);
@@ -24,7 +24,7 @@ public class LootCrateSlots : MonoBehaviour
 		}
 		slots = list.ToArray();
 		LootCrateSlots.SlotsAvailable = slots.Length;
-		GridLayout component2 = base.GetComponent<GridLayout>();
+		GridLayout component2 = GetComponent<GridLayout>();
 		component2.UpdateLayout();
 		if (slotsFullBubble != null)
 		{
@@ -87,7 +87,7 @@ public class LootCrateSlots : MonoBehaviour
 		}
 		if (unlockCrateSlotDialog == null)
 		{
-			unlockCrateSlotDialog = UnityEngine.Object.Instantiate<GameObject>(unlockCrateSlotDialogPrefab).GetComponent<UnlockLootCrateSlotDialog>();
+			unlockCrateSlotDialog = Instantiate<GameObject>(unlockCrateSlotDialogPrefab).GetComponent<UnlockLootCrateSlotDialog>();
 		}
 		unlockCrateSlotDialog.Open();
 		unlockCrateSlotDialog.SetInfoLabel(unlockType);
@@ -101,7 +101,7 @@ public class LootCrateSlots : MonoBehaviour
 		{
 			return null;
 		}
-		UnlockLootCrateSlotDialog component = UnityEngine.Object.Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_noFreeCrateSlotsPopup).GetComponent<UnlockLootCrateSlotDialog>();
+		UnlockLootCrateSlotDialog component = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_noFreeCrateSlotsPopup).GetComponent<UnlockLootCrateSlotDialog>();
 		component.Open();
 		component.SetOnConfirm(onConfirm);
 		int openTimeForCrate = LootCrateSlots.GetOpenTimeForCrate(crateType);

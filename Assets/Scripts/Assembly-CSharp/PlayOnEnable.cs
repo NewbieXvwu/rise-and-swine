@@ -4,13 +4,13 @@ public class PlayOnEnable : MonoBehaviour
 {
 	private void OnEnable()
 	{
-		if (base.GetComponent<Animation>() && !string.IsNullOrEmpty(animName))
+		if (GetComponent<Animation>() && !string.IsNullOrEmpty(animName))
 		{
-			base.GetComponent<Animation>().Play(animName);
+			GetComponent<Animation>().Play(animName);
 		}
-		if (base.GetComponent<ParticleSystem>())
+		if (GetComponent<ParticleSystem>())
 		{
-			base.GetComponent<ParticleSystem>().Play();
+			GetComponent<ParticleSystem>().Play();
 		}
 		if (soundEffect2d)
 		{

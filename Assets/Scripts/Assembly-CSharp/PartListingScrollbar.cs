@@ -75,8 +75,8 @@ public class PartListingScrollbar : MonoBehaviour
 		{
 			newButtons = new Dictionary<int, Tuple<GameObject, float>>();
 		}
-		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(newBtnPrefab);
-		gameObject.transform.parent = base.transform;
+		GameObject gameObject = Instantiate<GameObject>(newBtnPrefab);
+		gameObject.transform.parent = transform;
 		gameObject.transform.localPosition = new Vector3((relativePosition - 0.5f) * moveArea, 0f, -0.5f);
 		Button component = gameObject.GetComponent<Button>();
 		int buttonId = newButtons.Count;
@@ -93,7 +93,7 @@ public class PartListingScrollbar : MonoBehaviour
 		}
 		foreach (KeyValuePair<int, Tuple<GameObject, float>> keyValuePair in newButtons)
 		{
-			UnityEngine.Object.Destroy(newButtons[keyValuePair.Key].Item1);
+			Destroy(newButtons[keyValuePair.Key].Item1);
 		}
 		newButtons.Clear();
 	}

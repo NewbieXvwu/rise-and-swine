@@ -50,7 +50,7 @@ public class Button : Widget
 
 	private void Awake()
 	{
-		originalScale = base.transform.localScale;
+		originalScale = transform.localScale;
 		BindTarget();
 		methodToCall.PrepareCall();
 		ButtonAwake();
@@ -103,7 +103,7 @@ public class Button : Widget
 				}
 				if (!m_locked)
 				{
-					base.Activate();
+					Activate();
 				}
 			}
 		}
@@ -118,12 +118,12 @@ public class Button : Widget
 				}
 				if (!m_locked)
 				{
-					base.Activate();
+					Activate();
 				}
 			}
 			if (activateOnPress)
 			{
-				base.Release();
+				Release();
 			}
 		}
 		else if (input.type == InputEvent.EventType.MouseEnter)
@@ -135,14 +135,14 @@ public class Button : Widget
 			down = true;
 			if (activateOnPress)
 			{
-				base.Activate();
+				Activate();
 			}
 		}
 		else if (input.type == InputEvent.EventType.MouseLeave)
 		{
 			if (activateOnPress && down)
 			{
-				base.Release();
+				Release();
 			}
 			mouseOver = false;
 			down = false;
@@ -157,7 +157,7 @@ public class Button : Widget
 	{
 		if (activateOnHold && down && !m_locked)
 		{
-			base.Activate();
+			Activate();
 		}
 		if (animate)
 		{
@@ -166,16 +166,16 @@ public class Button : Widget
 			{
 				flag = (down || mouseOver);
 			}
-			float num = base.transform.localScale.x / originalScale.x;
+			float num = transform.localScale.x / originalScale.x;
 			if (flag && num < mouseOverScale)
 			{
 				num = Mathf.Min(num + GameTime.RealTimeDelta * 7f, mouseOverScale);
-				base.transform.localScale = num * originalScale;
+				transform.localScale = num * originalScale;
 			}
 			else if (!flag && num > 1f)
 			{
 				num = Mathf.Max(num - GameTime.RealTimeDelta * 7f, 1f);
-				base.transform.localScale = num * originalScale;
+				transform.localScale = num * originalScale;
 			}
 		}
 		ButtonUpdate();

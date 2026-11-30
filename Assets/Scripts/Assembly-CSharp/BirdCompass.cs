@@ -4,18 +4,18 @@ public class BirdCompass : WPFMonoBehaviour
 {
 	private void OnEnable()
 	{
-		for (int i = base.transform.childCount - 1; i >= 0; i--)
+		for (int i = transform.childCount - 1; i >= 0; i--)
 		{
-			UnityEngine.Object.Destroy(base.transform.GetChild(i).gameObject);
+			Destroy(transform.GetChild(i).gameObject);
 		}
-		m_birds = UnityEngine.Object.FindObjectsByType<Bird>();
+		m_birds = FindObjectsByType<Bird>();
 		m_indicators = new BirdCompassIndicator[m_birds.Length];
 		for (int j = 0; j < m_birds.Length; j++)
 		{
 			float z = -98f + 0.1f * (float)j;
-			BirdCompassIndicator birdCompassIndicator = UnityEngine.Object.Instantiate<BirdCompassIndicator>(m_indicatorPrefab, new Vector3(0f, 15f, z), new Quaternion(0f, 0f, 0f, 0f));
+			BirdCompassIndicator birdCompassIndicator = Instantiate<BirdCompassIndicator>(m_indicatorPrefab, new Vector3(0f, 15f, z), new Quaternion(0f, 0f, 0f, 0f));
 			birdCompassIndicator.AttachToBird(m_birds[j]);
-			birdCompassIndicator.transform.parent = base.transform;
+			birdCompassIndicator.transform.parent = transform;
 			m_indicators[j] = birdCompassIndicator;
 		}
 	}

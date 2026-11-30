@@ -6,7 +6,7 @@ public class SecretStatue : OneTimeCollectable
 	protected override void Start()
 	{
 		base.Start();
-		pls = base.GetComponent<PointLightSource>();
+		pls = GetComponent<PointLightSource>();
 		bool @bool = GameProgress.GetBool("SECRET_DISCOVERED_" + Singleton<GameManager>.Instance.CurrentSceneName + "_statue", false, GameProgress.Location.Local, null);
 		if (@bool)
 		{
@@ -40,14 +40,14 @@ public class SecretStatue : OneTimeCollectable
 			}
 			else if (lightSource.lightType == PointLightMask.LightType.BeamLight)
 			{
-				if (Vector3.Distance(base.transform.position, lightSource.beamArcCenter) < lightSource.colliderSize)
+				if (Vector3.Distance(transform.position, lightSource.beamArcCenter) < lightSource.colliderSize)
 				{
 					Collect();
 				}
 				else
 				{
 					float beamAngle = lightSource.beamAngle;
-					Vector3 a = Vector3.up * base.transform.position.y + Vector3.right * base.transform.position.x;
+					Vector3 a = Vector3.up * transform.position.y + Vector3.right * transform.position.x;
 					Vector3 b = Vector3.up * c.transform.position.y + Vector3.right * c.transform.position.x;
 					Vector3 from = a - b;
 					float num = Vector3.Angle(from, lightSource.transform.up);
@@ -82,7 +82,7 @@ public class SecretStatue : OneTimeCollectable
 		}
 		if (collectedEffect)
 		{
-			UnityEngine.Object.Instantiate<ParticleSystem>(collectedEffect, base.transform.position, base.transform.rotation);
+			Instantiate<ParticleSystem>(collectedEffect, transform.position, transform.rotation);
 		}
 		AudioManager instance = Singleton<AudioManager>.Instance;
 		instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.secretStatueFound);
@@ -98,7 +98,7 @@ public class SecretStatue : OneTimeCollectable
 
 	public override void OnCollected()
 	{
-		base.StartCoroutine(ShowPopup());
+		StartCoroutine(ShowPopup());
 		GameProgress.SetBool("SECRET_DISCOVERED_" + Singleton<GameManager>.Instance.CurrentSceneName + "_statue", true, GameProgress.Location.Local);
 		GameProgress.AddSecretStatue();
 	}
@@ -106,7 +106,7 @@ public class SecretStatue : OneTimeCollectable
 	private IEnumerator ShowPopup()
 	{
 		yield return new WaitForSeconds(0.5f);
-		UnityEngine.Object.Instantiate<GameObject>(statuePopup.gameObject, WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 50f, Quaternion.identity);
+		Instantiate<GameObject>(statuePopup.gameObject, WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 50f, Quaternion.identity);
 		yield break;
 	}
 

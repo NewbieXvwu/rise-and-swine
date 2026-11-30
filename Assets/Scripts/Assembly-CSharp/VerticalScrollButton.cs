@@ -28,7 +28,7 @@ public class VerticalScrollButton : Widget
 				vScroller.OnRelease();
 				if (Mathf.Abs(dragStartedAt - input.position.y) <= dragStartLimit)
 				{
-					MessageDispatch.Send<IVerticalScrollButtonReceiver>(base.gameObject, r => r.VerticalScrollButtonActivate());
+					MessageDispatch.Send<IVerticalScrollButtonReceiver>(gameObject, r => r.VerticalScrollButtonActivate());
 				}
 			}
 		}

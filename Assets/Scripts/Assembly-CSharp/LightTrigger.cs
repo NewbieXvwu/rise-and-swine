@@ -17,7 +17,7 @@ public class LightTrigger : MonoBehaviour, ILightReceiver
 
 	private void Start()
 	{
-		cachedTransform = base.transform;
+		cachedTransform = transform;
 	}
 
 	private void Update()
@@ -51,7 +51,7 @@ public class LightTrigger : MonoBehaviour, ILightReceiver
 		{
 			float beamAngle = pls.beamAngle;
 			Vector3 a = Vector3.up * c.transform.position.y + Vector3.right * c.transform.position.x;
-			Vector3 b = Vector3.up * base.transform.position.y + Vector3.right * base.transform.position.x;
+			Vector3 b = Vector3.up * transform.position.y + Vector3.right * transform.position.x;
 			Vector3 from = a - b;
 			float num = Vector3.Angle(from, pls.transform.up);
 			float num2 = Vector3.Distance(a, b);

@@ -8,14 +8,14 @@ public class LevelBalloon : WPFMonoBehaviour
 	{
 		if (!useTargetAltitude)
 		{
-			targetAltitude = base.transform.position.y;
+			targetAltitude = transform.position.y;
 		}
-		ropeVisual = base.GetComponent<RopeVisualization>();
+		ropeVisual = GetComponent<RopeVisualization>();
 		collected = false;
-		rope = base.GetComponent<SpringJoint>();
+		rope = GetComponent<SpringJoint>();
 		if (box.IsDisabled())
 		{
-			UnityEngine.Object.Destroy(base.transform.parent.gameObject);
+			Destroy(transform.parent.gameObject);
 			return;
 		}
 		partBox = (box as PartBox);
@@ -47,14 +47,14 @@ public class LevelBalloon : WPFMonoBehaviour
 
 	private void FixedUpdate()
 	{
-		if (collected || base.transform.position.y < targetAltitude)
+		if (collected || transform.position.y < targetAltitude)
 		{
-			base.rigidbody.AddForce(Vector3.up * upForce);
+			rigidbody.AddForce(Vector3.up * upForce);
 		}
 		else
 		{
-			float d = Mathf.Abs(base.transform.position.y - targetAltitude - 1f) / 1f;
-			base.rigidbody.AddForce(Vector3.up * upForce * d);
+			float d = Mathf.Abs(transform.position.y - targetAltitude - 1f) / 1f;
+			rigidbody.AddForce(Vector3.up * upForce * d);
 		}
 	}
 
@@ -97,29 +97,29 @@ public class LevelBalloon : WPFMonoBehaviour
 	[ContextMenu("Pop")]
 	private void Pop()
 	{
-		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.balloonPop, base.transform.position);
-		WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_ballonParticles, base.transform.position, false);
-		base.gameObject.SetActive(false);
+		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.balloonPop, transform.position);
+		WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_ballonParticles, transform.position, false);
+		gameObject.SetActive(false);
 	}
 
 	private void Detach()
 	{
-		UnityEngine.Object.Destroy(rope);
+		Destroy(rope);
 		ropeVisual.enabled = false;
 	}
 
 	private void SaveState()
 	{
-		origPosition = base.transform.position;
-		origRotation = base.transform.rotation;
+		origPosition = transform.position;
+		origRotation = transform.rotation;
 		SaveSpringJointValues();
 	}
 
 	private void LoadState()
 	{
-		base.transform.position = origPosition;
-		base.transform.rotation = origRotation;
-		base.gameObject.SetActive(true);
+		transform.position = origPosition;
+		transform.rotation = origRotation;
+		gameObject.SetActive(true);
 		ropeVisual.enabled = true;
 		collected = false;
 		LoadSpringJointValues();
@@ -144,7 +144,7 @@ public class LevelBalloon : WPFMonoBehaviour
 	{
 		if (rope == null)
 		{
-			rope = base.gameObject.AddJoint<SpringJoint>();
+			rope = gameObject.AddJoint<SpringJoint>();
 		}
 		rope.autoConfigureConnectedAnchor = springJointValues.autoConfigureConnectedAnchor;
 		rope.anchor = springJointValues.anchor;

@@ -34,10 +34,10 @@ public class Kicker : BasePart
 	public override void Awake()
 	{
 		base.Awake();
-		m_colorMarks[0] = base.transform.Find("Deg0").gameObject;
-		m_colorMarks[1] = base.transform.Find("Deg90").gameObject;
-		m_colorMarks[2] = base.transform.Find("Deg180").gameObject;
-		m_colorMarks[3] = base.transform.Find("Deg270").gameObject;
+		m_colorMarks[0] = transform.Find("Deg0").gameObject;
+		m_colorMarks[1] = transform.Find("Deg90").gameObject;
+		m_colorMarks[2] = transform.Find("Deg180").gameObject;
+		m_colorMarks[3] = transform.Find("Deg270").gameObject;
 		SetColorMark();
 	}
 
@@ -48,7 +48,7 @@ public class Kicker : BasePart
 			return;
 		}
 		m_JointsToBreak = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPartFixedJoints(this);
-		base.contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), 1);
+		contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), 1);
 	}
 
 	protected override void OnTouch()
@@ -56,13 +56,13 @@ public class Kicker : BasePart
 		if (!m_isTriggered)
 		{
 			m_isTriggered = true;
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.kickerDetach, base.transform.position);
-			base.contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), -1);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.kickerDetach, transform.position);
+			contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), -1);
 			for (int i = 0; i < m_JointsToBreak.Count; i++)
 			{
 				if (m_JointsToBreak[i])
 				{
-					UnityEngine.Object.Destroy(m_JointsToBreak[i]);
+					Destroy(m_JointsToBreak[i]);
 					BasePart component = m_JointsToBreak[i].gameObject.GetComponent<BasePart>();
 					if (component)
 					{

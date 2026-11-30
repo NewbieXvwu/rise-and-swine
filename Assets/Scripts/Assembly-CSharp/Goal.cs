@@ -16,7 +16,7 @@ public abstract class Goal : WPFMonoBehaviour
 	private void OnTriggerEnter(Collider col)
 	{
 		BasePart basePart = FindPart(col);
-		if (basePart && (!(base.tag == "Goal") || !(col.transform.tag == "Sharp")))
+		if (basePart && (!(tag == "Goal") || !(col.transform.tag == "Sharp")))
 		{
 			WPFMonoBehaviour.levelManager.ContraptionRunning.FinishConnectedComponentSearch();
 			CheckIfPartReachedGoal(basePart, col, BasePart.PartType.Pig);

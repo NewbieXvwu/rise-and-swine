@@ -8,9 +8,9 @@ public class UnlockSandboxSequence : MonoBehaviour
 		episodeSelector = CompactEpisodeSelector.Instance;
 		if (buttonLock == null)
 		{
-			buttonLock = base.GetComponentInChildren<ButtonLock>();
+			buttonLock = GetComponentInChildren<ButtonLock>();
 		}
-		SandboxLevelButton component = base.GetComponent<SandboxLevelButton>();
+		SandboxLevelButton component = GetComponent<SandboxLevelButton>();
 		if (component != null)
 		{
 			if (!GameProgress.GetSandboxUnlocked(component.m_sandboxIdentifier))
@@ -37,7 +37,7 @@ public class UnlockSandboxSequence : MonoBehaviour
 			}
 			return;
 		}
-		SandboxSkullLevelButton component2 = base.GetComponent<SandboxSkullLevelButton>();
+		SandboxSkullLevelButton component2 = GetComponent<SandboxSkullLevelButton>();
 		if (component2 != null)
 		{
 			if (!GameProgress.GetSandboxUnlocked(component2.m_sandboxIdentifier))
@@ -55,7 +55,7 @@ public class UnlockSandboxSequence : MonoBehaviour
 				else
 				{
 					GameProgress.SetButtonUnlockState(buttonUnlockKey, GameProgress.ButtonUnlockState.Locked);
-					Transform transform2 = base.transform.Find("StarSet");
+					Transform transform2 = transform.Find("StarSet");
 					if (transform2 != null)
 					{
 						transform2.gameObject.SetActive(false);
@@ -71,13 +71,13 @@ public class UnlockSandboxSequence : MonoBehaviour
 		{
 			yield return null;
 		}
-		if (base.GetComponent<EpisodeButton>())
+		if (GetComponent<EpisodeButton>())
 		{
-			episodeSelector.MoveToTarget(base.transform);
+			episodeSelector.MoveToTarget(transform);
 		}
 		else
 		{
-			episodeSelector.MoveToTarget(base.transform.parent);
+			episodeSelector.MoveToTarget(transform.parent);
 		}
 		yield return new WaitForSeconds(0.5f);
 		while (!episodeSelector.IsRotated)

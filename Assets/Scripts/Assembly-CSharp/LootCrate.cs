@@ -23,14 +23,14 @@ public class LootCrate : Collectable
 	protected override void Start()
 	{
 		base.Start();
-		base.OnDataLoaded();
-		originalCratePosition = base.transform.position;
+		OnDataLoaded();
+		originalCratePosition = transform.position;
 		if (dialog == null)
 		{
 			dialog = LootCrate.SpawnLootCrateOpeningDialog();
 		}
-		base.rigidbody.useGravity = false;
-		base.rigidbody.isKinematic = true;
+		rigidbody.useGravity = false;
+		rigidbody.isKinematic = true;
 	}
 
 	protected override void OnGoalEnter(BasePart part)
@@ -41,25 +41,25 @@ public class LootCrate : Collectable
 		}
 		if (collectedEffect)
 		{
-			UnityEngine.Object.Instantiate<ParticleSystem>(collectedEffect, base.transform.position, collectedEffect.transform.rotation);
+			Instantiate<ParticleSystem>(collectedEffect, transform.position, collectedEffect.transform.rotation);
 		}
 		if (!WorkshopMenu.FirstLootCrateCollected)
 		{
 			WorkshopMenu.FirstLootCrateCollected = true;
 		}
-		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected, base.transform.position);
+		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected, transform.position);
 		collected = true;
 		CoroutineRunner.Instance.StartCoroutine(BulletTime(true));
 		PlayerProgressBar.Instance.DelayUpdate();
 		if (RewardExperience != null)
 		{
-			base.StartCoroutine(SpawnDialog(RewardExperience()));
+			StartCoroutine(SpawnDialog(RewardExperience()));
 		}
 		else
 		{
-			base.StartCoroutine(SpawnDialog(0));
+			StartCoroutine(SpawnDialog(0));
 		}
-		base.DisableGoal(true);
+		DisableGoal(true);
 		if (OnCollect != null)
 		{
 			OnCollect();
@@ -69,10 +69,10 @@ public class LootCrate : Collectable
 	protected override void OnReset()
 	{
 		collected = false;
-		base.transform.position = originalCratePosition;
-		base.DisableGoal(false);
-		base.rigidbody.useGravity = false;
-		base.rigidbody.isKinematic = true;
+		transform.position = originalCratePosition;
+		DisableGoal(false);
+		rigidbody.useGravity = false;
+		rigidbody.isKinematic = true;
 	}
 
 	private IEnumerator SpawnDialog(int experience)
@@ -95,7 +95,7 @@ public class LootCrate : Collectable
 			dialog.AddLootCrate(crateType, 1, new AnalyticData(string.Format("daily_{0}", dailyIndex), "found", (!isAdRevealed) ? LootCrate.AdWatched.No : LootCrate.AdWatched.Yes), false, experience);
 		}
 		ResourceBar.Instance.ShowItem(ResourceBar.Item.PlayerProgress, true, false);
-		UnityEngine.Object.Destroy(base.gameObject);
+		Destroy(gameObject);
 		yield break;
 	}
 

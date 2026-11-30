@@ -14,7 +14,7 @@ public class TextMeshSpriteIcons : MonoBehaviour, ITextUpdatedReceiver
 		{
 			return;
 		}
-		textMesh = base.GetComponent<TextMesh>();
+		textMesh = GetComponent<TextMesh>();
 		originalText = ((!(textMesh == null)) ? textMesh.text : null);
 		initialized = true;
 	}
