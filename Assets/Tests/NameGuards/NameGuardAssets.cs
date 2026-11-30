@@ -25,10 +25,11 @@ internal static class NameGuardAssets
 	}
 
 	// Calls visit with the root of every prefab and every root object of
-	// every scene. A scene that is not open already is opened additively and
-	// closed again without saving, so the Editor's own scenes are untouched.
-	// Prefabs are visited as assets, not loaded into a scene, so no
-	// [ExecuteInEditMode] script runs (AnimateColor calls DontDestroyOnLoad).
+	// every scene. Prefabs are visited as assets, not loaded into a scene, so
+	// no [ExecuteInEditMode] script runs (AnimateColor calls DontDestroyOnLoad).
+	// A scene that is not loaded is opened additively (its Edit mode scripts
+	// do run) and unloaded or closed again without saving, and the Editor's
+	// scene setup is restored if anything still differs.
 	public static void ForEachRoot(IEnumerable<string> prefabs, IEnumerable<string> scenes, Action<string, GameObject> visit)
 	{
 		foreach (string path in prefabs)
@@ -39,29 +40,49 @@ internal static class NameGuardAssets
 				visit(path, prefab);
 			}
 		}
-		foreach (string path in scenes)
+		SceneSetup[] before = EditorSceneManager.GetSceneManagerSetup();
+		try
 		{
-			Scene scene = SceneManager.GetSceneByPath(path);
-			bool opened = !scene.isLoaded;
-			if (opened)
+			foreach (string path in scenes)
 			{
-				scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
-			}
-			try
-			{
-				foreach (GameObject root in scene.GetRootGameObjects())
+				// A scene in the hierarchy may be loaded, unloaded, or absent;
+				// each is put back the way it was.
+				Scene scene = SceneManager.GetSceneByPath(path);
+				bool inHierarchy = scene.IsValid();
+				bool loaded = inHierarchy && scene.isLoaded;
+				if (!loaded)
 				{
-					visit(path, root);
+					scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
 				}
-			}
-			finally
-			{
-				if (opened)
+				try
 				{
-					EditorSceneManager.CloseScene(scene, true);
+					foreach (GameObject root in scene.GetRootGameObjects())
+					{
+						visit(path, root);
+					}
+				}
+				finally
+				{
+					if (!loaded)
+					{
+						EditorSceneManager.CloseScene(scene, !inHierarchy);
+					}
 				}
 			}
 		}
+		finally
+		{
+			// The test must leave the Editor as it found it.
+			if (!NameGuardAssets.SameSetup(before, EditorSceneManager.GetSceneManagerSetup()))
+			{
+				EditorSceneManager.RestoreSceneManagerSetup(before);
+			}
+		}
+	}
+
+	private static bool SameSetup(SceneSetup[] first, SceneSetup[] second)
+	{
+		return first.Length == second.Length && first.Zip(second, (a, b) => a.path == b.path && a.isLoaded == b.isLoaded && a.isActive == b.isActive).All(same => same);
 	}
 
 	// The prefabs and scenes that use any of the given assets, directly or
