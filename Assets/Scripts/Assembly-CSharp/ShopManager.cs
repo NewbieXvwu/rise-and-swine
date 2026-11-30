@@ -100,6 +100,13 @@ public class ShopManager : Singleton<ShopManager>
 			ShopManager.NotifyPurchaseFailed(type);
 			return;
 		}
+		// A one-off unlock must never charge twice: the shop row stays clickable
+		// until its price refresh lands, and the delivery below would fail.
+		if (this.IsItemPurchased(type))
+		{
+			ShopManager.NotifyPurchaseFailed(type);
+			return;
+		}
 		if (!GameProgress.UseSnoutCoins(price))
 		{
 			ShopManager.NotifyPurchaseFailed(type);

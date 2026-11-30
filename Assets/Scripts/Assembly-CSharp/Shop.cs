@@ -448,7 +448,7 @@ public class Shop : WPFMonoBehaviour
 	private IEnumerator WaitAndUpdate()
 	{
 		yield return null;
-		this.UpdatePrices(CurrencyType.RealMoney, false);
+		this.UpdatePrices(CurrencyType.SnoutCoin, false);
 		yield break;
 	}
 
