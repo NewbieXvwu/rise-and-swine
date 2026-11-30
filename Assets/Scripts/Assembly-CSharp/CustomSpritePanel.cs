@@ -51,8 +51,8 @@ public class CustomSpritePanel : MonoBehaviour
 		{
 			return;
 		}
-		float num = (width >= 10f) ? ((width - 10f) * 0.15f) : 0f;
-		float num2 = (height >= 10f) ? ((height - 10f) * 0.15f) : 0f;
+		float extraWidth = (width >= 10f) ? ((width - 10f) * 0.15f) : 0f;
+		float extraHeight = (height >= 10f) ? ((height - 10f) * 0.15f) : 0f;
 		if (pieces.Length > 0 && pieces[0] != null && pieceOffsets.Length > 0)
 		{
 			pieces[0].localPosition = -Vector3.right * HalfWidth + Vector3.up * HalfHeight + pieceOffsets[0];
@@ -63,7 +63,7 @@ public class CustomSpritePanel : MonoBehaviour
 		}
 		if (pieces.Length > 1 && pieces[1] != null)
 		{
-			pieces[1].localScale = Vector3.up + Vector3.right * (HalfWidth + num);
+			pieces[1].localScale = Vector3.up + Vector3.right * (HalfWidth + extraWidth);
 		}
 		if (pieces.Length > 2 && pieces[2] != null && pieceOffsets.Length > 2)
 		{
@@ -75,7 +75,7 @@ public class CustomSpritePanel : MonoBehaviour
 		}
 		if (pieces.Length > 3 && pieces[3] != null)
 		{
-			pieces[3].localScale = Vector3.up + Vector3.right * (HalfHeight + num2);
+			pieces[3].localScale = Vector3.up + Vector3.right * (HalfHeight + extraHeight);
 		}
 		if (pieces.Length > 4 && pieces[4] != null && pieceOffsets.Length > 4)
 		{
@@ -87,7 +87,7 @@ public class CustomSpritePanel : MonoBehaviour
 		}
 		if (pieces.Length > 5 && pieces[5] != null)
 		{
-			pieces[5].localScale = Vector3.up + Vector3.right * (HalfWidth + num);
+			pieces[5].localScale = Vector3.up + Vector3.right * (HalfWidth + extraWidth);
 		}
 		if (pieces.Length > 6 && pieces[6] != null && pieceOffsets.Length > 6)
 		{
@@ -99,7 +99,7 @@ public class CustomSpritePanel : MonoBehaviour
 		}
 		if (pieces.Length > 7 && pieces[7] != null)
 		{
-			pieces[7].localScale = Vector3.up + Vector3.right * (HalfHeight + num2);
+			pieces[7].localScale = Vector3.up + Vector3.right * (HalfHeight + extraHeight);
 		}
 		if (pieces.Length > 8 && pieces[8] != null && pieceOffsets.Length > 8)
 		{
@@ -107,7 +107,7 @@ public class CustomSpritePanel : MonoBehaviour
 		}
 		if (pieces.Length > 8 && pieces[8] != null)
 		{
-			pieces[8].localScale = Vector3.right * (HalfWidth + num + 0.2f) + Vector3.up * (HalfHeight + num2 + 0.2f);
+			pieces[8].localScale = Vector3.right * (HalfWidth + extraWidth + 0.2f) + Vector3.up * (HalfHeight + extraHeight + 0.2f);
 		}
 		if (masks == null)
 		{

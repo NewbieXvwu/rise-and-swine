@@ -58,9 +58,9 @@ public class CustomizationsFullCheck : WPFMonoBehaviour
 	private IEnumerator CreateOverride(SkeletonUtilityBone target)
 	{
 		yield return null;
-		GameObject go = target.skeletonUtility.SpawnBone(target.bone, target.transform.parent, SkeletonUtilityBone.Mode.Override, target.position, target.rotation, target.scale);
-		go.name += " [Override]";
-		go.transform.position = new Vector3(10000f, 0f, 0f);
+		GameObject overrideBone = target.skeletonUtility.SpawnBone(target.bone, target.transform.parent, SkeletonUtilityBone.Mode.Override, target.position, target.rotation, target.scale);
+		overrideBone.name += " [Override]";
+		overrideBone.transform.position = new Vector3(10000f, 0f, 0f);
 		yield break;
 	}
 
