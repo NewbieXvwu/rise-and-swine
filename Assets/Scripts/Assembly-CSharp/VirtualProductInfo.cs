@@ -1,9 +1,10 @@
 ﻿using System;
 using System.Collections;
+using System.Collections.Generic;
 
 public class VirtualProductInfo
 {
-	public VirtualProductInfo(string newProductID, string newLocalizationKey, IapManager.CurrencyType newCurrencyType, int newPrice, Hashtable newRewards)
+	public VirtualProductInfo(string newProductID, string newLocalizationKey, IapManager.CurrencyType newCurrencyType, int newPrice, Dictionary<string, string> newRewards)
 	{
 		this.productID = newProductID;
 		this.localizationKey = newLocalizationKey;
@@ -12,21 +13,22 @@ public class VirtualProductInfo
 		this.rewards = newRewards;
 	}
 
-	public VirtualProductInfo(Hashtable hash)
+	public VirtualProductInfo(Dictionary<string, object> hash)
 	{
-		this.productID = (string)hash["productID"];
-		this.localizationKey = (string)hash["localizationKey"];
-		this.price = int.Parse((string)hash["price"]);
-		this.rewards = (Hashtable)hash["rewards"];
-		if (Enum.IsDefined(typeof(IapManager.CurrencyType), (string)hash["currencyType"]))
+		this.productID = (string)GetValue(hash, "productID");
+		this.localizationKey = (string)GetValue(hash, "localizationKey");
+		this.price = int.Parse((string)GetValue(hash, "price"));
+		this.rewards = ToRewards(GetValue(hash, "rewards"));
+		string currencyName = (string)GetValue(hash, "currencyType");
+		if (Enum.IsDefined(typeof(IapManager.CurrencyType), currencyName))
 		{
-			this.currencyType = (IapManager.CurrencyType)Enum.Parse(typeof(IapManager.CurrencyType), (string)hash["currencyType"]);
+			this.currencyType = (IapManager.CurrencyType)Enum.Parse(typeof(IapManager.CurrencyType), currencyName);
 		}
 	}
 
-	public Hashtable ToHashtable()
+	public Dictionary<string, object> ToDictionary()
 	{
-		return new Hashtable
+		return new Dictionary<string, object>
 		{
 			{
 				"productID",
@@ -49,6 +51,27 @@ public class VirtualProductInfo
 				this.rewards
 			}
 		};
+	}
+
+	private static object GetValue(Dictionary<string, object> data, string key)
+	{
+		object value;
+		return data.TryGetValue(key, out value) ? value : null;
+	}
+
+	private static Dictionary<string, string> ToRewards(object value)
+	{
+		IDictionary source = value as IDictionary;
+		if (source == null)
+		{
+			return null;
+		}
+		Dictionary<string, string> rewards = new Dictionary<string, string>(source.Count);
+		foreach (DictionaryEntry entry in source)
+		{
+			rewards.Add((string)entry.Key, (string)entry.Value);
+		}
+		return rewards;
 	}
 
 	public override string ToString()
@@ -74,7 +97,7 @@ public class VirtualProductInfo
 
 	public int price;
 
-	public Hashtable rewards;
+	public Dictionary<string, string> rewards;
 
 	public enum RewardType
 	{

@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -145,35 +144,21 @@ public class PurchaseInfo : MonoBehaviour
 		}
 		else
 		{
-			Hashtable productRewards = Singleton<VirtualCatalogManager>.Instance.GetProductRewards(this.purchaseItem);
+			Dictionary<string, string> productRewards = Singleton<VirtualCatalogManager>.Instance.GetProductRewards(this.purchaseItem);
 			if (productRewards != null)
 			{
-				IDictionaryEnumerator enumerator2 = productRewards.GetEnumerator();
-				try
+				foreach (KeyValuePair<string, string> pair in productRewards)
 				{
-					while (enumerator2.MoveNext())
+					if (Enum.IsDefined(typeof(IapManager.BundleItem.BundleItemType), pair.Key))
 					{
-						object obj = enumerator2.Current;
-						DictionaryEntry dictionaryEntry = (DictionaryEntry)obj;
-						if (Enum.IsDefined(typeof(IapManager.BundleItem.BundleItemType), (string)dictionaryEntry.Key))
-						{
-							this.currentCount = int.Parse((string)dictionaryEntry.Value);
-							this.SetCount(this.currentCount, this.countTf);
-							break;
-						}
-						if (dictionaryEntry.Key.Equals("WoodenCrate"))
-						{
-							this.SetCount(1, this.countTf);
-							break;
-						}
+						this.currentCount = int.Parse(pair.Value);
+						this.SetCount(this.currentCount, this.countTf);
+						break;
 					}
-				}
-				finally
-				{
-					IDisposable disposable;
-					if ((disposable = (enumerator2 as IDisposable)) != null)
+					if (pair.Key.Equals("WoodenCrate"))
 					{
-						disposable.Dispose();
+						this.SetCount(1, this.countTf);
+						break;
 					}
 				}
 			}

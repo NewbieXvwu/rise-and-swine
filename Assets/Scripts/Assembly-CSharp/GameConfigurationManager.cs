@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 
 public class GameConfigurationManager : Singleton<GameConfigurationManager>
@@ -29,29 +28,15 @@ public class GameConfigurationManager : Singleton<GameConfigurationManager>
     private void OnDataLoaded(string rawData)
     {
         this.config = new Dictionary<string, ConfigData>();
-        Hashtable hashtable = MiniJSON.jsonDecode(rawData) as Hashtable;
-        IDictionaryEnumerator enumerator = hashtable.GetEnumerator();
-        try
+        Dictionary<string, object> data = JsonValue.DecodeObject(rawData);
+        foreach (KeyValuePair<string, object> pair in data)
         {
-            while (enumerator.MoveNext())
+            try
             {
-                object obj = enumerator.Current;
-                DictionaryEntry dictionaryEntry = (DictionaryEntry)obj;
-                try
-                {
-                    this.config.Add((string)dictionaryEntry.Key, new ConfigData((string)dictionaryEntry.Key, (Hashtable)dictionaryEntry.Value));
-                }
-                catch
-                {
-                }
+                this.config.Add(pair.Key, new ConfigData(pair.Key, pair.Value as Dictionary<string, object>));
             }
-        }
-        finally
-        {
-            IDisposable disposable = enumerator as IDisposable;
-            if (disposable != null)
+            catch
             {
-                disposable.Dispose();
             }
         }
         this.hasData = true;
@@ -61,11 +46,11 @@ public class GameConfigurationManager : Singleton<GameConfigurationManager>
         }
     }
 
-    public Hashtable GetValues(string itemKey)
+    public Dictionary<string, string> GetValues(string itemKey)
     {
         if (this.config != null && this.config.ContainsKey(itemKey))
         {
-            return this.config[itemKey].ToHashtable();
+            return this.config[itemKey].ToDictionary();
         }
         return null;
     }

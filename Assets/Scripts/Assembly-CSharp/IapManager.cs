@@ -1074,28 +1074,14 @@ public class IapManager : Singleton<IapManager>
 	{
 		if (this.SnoutCoinPurchasable(type))
 		{
-			Hashtable productRewards = Singleton<VirtualCatalogManager>.Instance.GetProductRewards(type);
+			Dictionary<string, string> productRewards = Singleton<VirtualCatalogManager>.Instance.GetProductRewards(type);
 			if (productRewards != null)
 			{
-				IDictionaryEnumerator enumerator = productRewards.GetEnumerator();
-				try
+				foreach (KeyValuePair<string, string> pair in productRewards)
 				{
-					while (enumerator.MoveNext())
+					if (Enum.IsDefined(typeof(BundleItem.BundleItemType), pair.Key))
 					{
-						object obj = enumerator.Current;
-						DictionaryEntry dictionaryEntry = (DictionaryEntry)obj;
-						if (Enum.IsDefined(typeof(BundleItem.BundleItemType), (string)dictionaryEntry.Key))
-						{
-							return int.Parse((string)dictionaryEntry.Value);
-						}
-					}
-				}
-				finally
-				{
-					IDisposable disposable;
-					if ((disposable = (enumerator as IDisposable)) != null)
-					{
-						disposable.Dispose();
+						return int.Parse(pair.Value);
 					}
 				}
 				return 0;

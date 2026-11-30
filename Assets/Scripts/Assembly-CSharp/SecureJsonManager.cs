@@ -12,13 +12,13 @@ public class SecureJsonManager
 	public void Initialize(Action<string> onDataLoaded)
 	{
         string rawAppConfig = Resources.Load<TextAsset>("rawAppConfig").text;
-        Hashtable hashtable = MiniJSON.jsonDecode(rawAppConfig) as Hashtable;
+        IDictionary config = MiniJSON.jsonDecode(rawAppConfig) as IDictionary;
         string key = this.fileName;
-        if (hashtable.ContainsKey(key))
+        if (config.Contains(key))
         {
             if (onDataLoaded != null)
             {
-                onDataLoaded(MiniJSON.jsonEncode(hashtable[key]));
+                onDataLoaded(MiniJSON.jsonEncode(config[key]));
             }
         }
     }

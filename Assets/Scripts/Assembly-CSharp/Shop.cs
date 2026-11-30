@@ -372,55 +372,41 @@ public class Shop : WPFMonoBehaviour
 	private void UpdateBestPrices()
 	{
 		List<ShopRibbon> list = new List<ShopRibbon>();
-		Hashtable values = Singleton<GameConfigurationManager>.Instance.GetValues("shop_ribbons");
+		Dictionary<string, string> values = Singleton<GameConfigurationManager>.Instance.GetValues("shop_ribbons");
 		if (values == null)
 		{
 			return;
 		}
-		IDictionaryEnumerator enumerator = values.GetEnumerator();
-		try
+		foreach (KeyValuePair<string, string> pair in values)
 		{
-			while (enumerator.MoveNext())
+			string[] array = pair.Key.Split(new char[]
 			{
-				object obj = enumerator.Current;
-				DictionaryEntry dictionaryEntry = (DictionaryEntry)obj;
-				string[] array = dictionaryEntry.Key.ToString().Split(new char[]
+				'/'
+			});
+			if (array.Length >= 2)
+			{
+				ShopRibbon shopRibbon = new ShopRibbon();
+				if (array[0].Equals("Android"))
 				{
-					'/'
-				});
-				if (array.Length >= 2)
-				{
-					ShopRibbon shopRibbon = new ShopRibbon();
-					if (array[0].Equals("Android"))
+					shopRibbon.platform = RuntimePlatform.Android;
+					shopRibbon.itemId = string.Empty;
+					for (int i = 1; i < array.Length; i++)
 					{
-						shopRibbon.platform = RuntimePlatform.Android;
-						shopRibbon.itemId = string.Empty;
-						for (int i = 1; i < array.Length; i++)
+						if (i > 1)
 						{
-							if (i > 1)
-							{
-								ShopRibbon shopRibbon2 = shopRibbon;
-								shopRibbon2.itemId += "/";
-							}
-							ShopRibbon shopRibbon3 = shopRibbon;
-							shopRibbon3.itemId += array[i];
+							ShopRibbon shopRibbon2 = shopRibbon;
+							shopRibbon2.itemId += "/";
 						}
-						int num;
-						if (int.TryParse(dictionaryEntry.Value.ToString(), out num) && Enum.IsDefined(typeof(ShopRibbon.Ribbon), num))
-						{
-							shopRibbon.ribbonType = (ShopRibbon.Ribbon)num;
-							list.Add(shopRibbon);
-						}
+						ShopRibbon shopRibbon3 = shopRibbon;
+						shopRibbon3.itemId += array[i];
+					}
+					int num;
+					if (int.TryParse(pair.Value, out num) && Enum.IsDefined(typeof(ShopRibbon.Ribbon), num))
+					{
+						shopRibbon.ribbonType = (ShopRibbon.Ribbon)num;
+						list.Add(shopRibbon);
 					}
 				}
-			}
-		}
-		finally
-		{
-			IDisposable disposable;
-			if ((disposable = (enumerator as IDisposable)) != null)
-			{
-				disposable.Dispose();
 			}
 		}
 		this.m_ribbons = list.ToArray();

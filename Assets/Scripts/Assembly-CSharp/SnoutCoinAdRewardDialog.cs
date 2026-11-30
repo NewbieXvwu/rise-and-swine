@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class SnoutCoinAdRewardDialog : TextDialog
@@ -201,7 +202,7 @@ public class SnoutCoinAdRewardDialog : TextDialog
 
 	private int GetSnoutCoinRewardCount()
 	{
-		Hashtable productRewards = Singleton<VirtualCatalogManager>.Instance.GetProductRewards("video_ad_reward");
+		Dictionary<string, string> productRewards = Singleton<VirtualCatalogManager>.Instance.GetProductRewards("video_ad_reward");
 		if (productRewards == null)
 		{
 			return -1;
@@ -211,7 +212,7 @@ public class SnoutCoinAdRewardDialog : TextDialog
 			return -1;
 		}
 		int result;
-		if (int.TryParse(productRewards["SnoutCoin"] as string, out result))
+		if (int.TryParse(productRewards["SnoutCoin"], out result))
 		{
 			return result;
 		}
