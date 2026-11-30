@@ -191,28 +191,6 @@ public class MainMenu : MonoBehaviour
 		this.creditsMenuInstance.SetActive(false);
 	}
 
-	private void OnUpdateButtonPressed()
-	{
-		Singleton<URLManager>.Instance.OpenURL(URLManager.LinkType.BadPiggiesAppStore);
-		Application.Quit();
-	}
-
-	public void OnToonsNewContentAvailable(int numOfNewItems)
-	{
-		string text = numOfNewItems.ToString();
-		Transform transform = this.mainMenuNode.transform.FindChildRecursively("ToonsButton");
-		Transform transform2 = transform.Find("Badge");
-		if (transform != null)
-		{
-			TextMesh component = transform2.Find("Count").GetComponent<TextMesh>();
-			component.text = text;
-			TextMesh component2 = transform2.Find("CountShadow").GetComponent<TextMesh>();
-			component2.text = text;
-			transform2.GetComponent<Panel>().width = 2 + ((text.Length <= 2) ? 0 : (text.Length / 2));
-			transform2.gameObject.SetActive(numOfNewItems > 0);
-		}
-	}
-
 	public void OpenSandboxIAP()
 	{
 		Singleton<GameManager>.Instance.LoadSandboxLevelSelectionAndOpenIapMenu();
@@ -224,7 +202,6 @@ public class MainMenu : MonoBehaviour
 		{
 			return;
 		}
-		this.SendStartFlurryEvent();
 		Singleton<GameManager>.Instance.LoadEpisodeSelection(false);
 	}
 
@@ -345,23 +322,6 @@ public class MainMenu : MonoBehaviour
 		// still names this method, so keep it as a no-op.
 	}
 
-	public void SocialButtonReset()
-	{
-		if (this.m_socialButton != null)
-		{
-			Transform transform = this.m_socialButton.transform.Find("BackgroundSocialBtn");
-			if (this.m_socialButton && transform)
-			{
-				transform.Find("Arrow").localRotation = Quaternion.identity;
-				this.bSocialButtonsOut = false;
-				this.m_socialButton.GetComponent<Animation>().Stop();
-				this.m_socialButton.GetComponent<Animation>().Rewind();
-				transform.GetComponent<Animation>().Stop();
-				transform.GetComponent<Animation>().Rewind();
-			}
-		}
-	}
-
 	public void SocialButtonpressed()
 	{
 		if (MainMenu.isGameHallExitOpened)
@@ -412,15 +372,6 @@ public class MainMenu : MonoBehaviour
 		Singleton<URLManager>.Instance.OpenURL(URLManager.LinkType.Youtube);
 	}
 
-	public void LaunchYoutubeFilmChina()
-	{
-		if (MainMenu.isGameHallExitOpened)
-		{
-			return;
-		}
-		Singleton<URLManager>.Instance.OpenURL(URLManager.LinkType.YoutubeChina);
-	}
-
 	public void LaunchTwitter()
 	{
 		if (MainMenu.isGameHallExitOpened)
@@ -428,15 +379,6 @@ public class MainMenu : MonoBehaviour
 			return;
 		}
 		Singleton<URLManager>.Instance.OpenURL(URLManager.LinkType.Twitter);
-	}
-
-	public void LaunchMoreGames()
-	{
-		if (MainMenu.isGameHallExitOpened)
-		{
-			return;
-		}
-		// The old China Telecom "more games" portal (wapgame.189.cn) is gone.
 	}
 
 	public void ShowAboutScreen()
@@ -486,10 +428,6 @@ public class MainMenu : MonoBehaviour
 		Singleton<URLManager>.Instance.OpenURL(URLManager.LinkType.Youtube);
 	}
 
-	public void OpenGamesVideoChannel()
-	{
-	}
-
 	public void OpenConfirmationPopup()
 	{
 		this.m_confirmationPopup.SetActive(true);
@@ -498,10 +436,6 @@ public class MainMenu : MonoBehaviour
 	public void SetFullscreen()
 	{
 		Singleton<GuiManager>.Instance.SetFullscreen();
-	}
-
-	public void SendStartFlurryEvent()
-	{
 	}
 
 	private void OnApplicationFocus(bool focus)
