@@ -24,7 +24,8 @@ Status: proposed
 - 表示方式：骨骼层级加每个附件的原生 `MeshRenderer`。Spine 骨骼的 2×2 仿射矩阵可能带继承或 `inheritScale=false` 产生的剪切，Unity Transform 的 TRS 无法表示，因此把解算出的矩阵直接写进附件上的 `SpineBakedRenderer`，由非 legacy 的 `AnimationClip` 播放。附件切换用 stepped `m_Enabled`，槽颜色用 `m_Color` 曲线，事件写成剪辑事件。线性关键帧和 Douglas-Peucker 约减都以 60 Hz 采样为基线，只在 0.25 px 目标内删键。
 - 校验：`ElPorkado_Idle` 在 1,125 个采样点、117,400 个顶点上最坏 0.141 px、RMS 0.0189 px；`Wheel_Parent` 的两个剪辑在 1,360 个顶点上最坏 0.0581 px、RMS 0.00734 px。Spine 标为 stepped 的段改用 Constant tangent；评审指出的 Shock 槽颜色 4.8666 s 步进在前后各 0.00005 s 与参考顶点颜色比对通过。离散附件、事件顺序（`Unlock` 1 个事件）和 wheel 的 122 个 transform、4 个 Collider、运动学 Rigidbody 都逐项比对通过。
 - E6：`tools/screenshots/compare.py` 比较 8 张前后截图，0 失败；中位平均差 0.000，最坏 0.034（`wheel_PopUp` 起始帧 0.135% 像素超阈值，最大差 28），tile 三帧完全一致。
-- 严格回放：`PhysicsReplayTests.Strict` 在完整 EditMode 套件里通过，86.9 s；单独运行为 89.1 s。
+- 严格回放：`PhysicsReplayTests.Strict` 在完整 EditMode 套件里通过，84.8 s；单独运行为 89.1 s。
+- 实测 StandaloneOSX 的 LZ4 包：ElPorkado 纯数据（剪辑 + 网格）114,320 B，对照原 `ElPorkado.bytes` 7,312 B（15.6×）；整组 898,896 B（123×）。wheel 纯数据 11,088 B，对照原 `Wheel_Parent.bytes` 1,840 B（6.0×）；整组 10,189,040 B（5,538×，含未转换的 prize 子骨架和贴图依赖）。2× 目标还没有达到，必须先做下面的体积计划。
 - 已知边界：6.7 秒的 tile 剪辑约 6.3 MB（60 Hz、21 根骨、36 个附件；保留步进边界两侧的键后变大），批量转换前还要继续约减和复用；重新烘焙会重新分配 prefab 内部的序列化 fileID，稳定资产 ID 和就地覆盖还没做。试点副本没有接回真实 prefab/scene 的消费者，`TextDialog`、`AnimatedButton`、`LootWheel` 的切换留到下一 PR。加权网格、FFD、draw order 和过渡混合仍未验证。
 
 ## 切换前必须完成（评审遗留）
