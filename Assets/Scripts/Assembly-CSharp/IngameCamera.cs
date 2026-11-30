@@ -122,7 +122,11 @@ public class IngameCamera : WPFMonoBehaviour
 
 	private void StopTransitionToPreview()
 	{
-		base.StopCoroutine("EnablePreviewMode");
+		if (this.m_previewModeCoroutine != null)
+		{
+			base.StopCoroutine(this.m_previewModeCoroutine);
+			this.m_previewModeCoroutine = null;
+		}
 		this.m_transitionToPreviewActive = false;
 	}
 
@@ -265,7 +269,7 @@ public class IngameCamera : WPFMonoBehaviour
 				if (this.m_state == IngameCamera.CameraState.Building)
 				{
 					this.m_state = IngameCamera.CameraState.Preview;
-					base.StartCoroutine("EnablePreviewMode");
+					this.m_previewModeCoroutine = base.StartCoroutine(this.EnablePreviewMode());
 				}
 				this.UpdateGameCamera(ref this.currentPos, ref this.currentFOV);
 				break;
@@ -992,6 +996,8 @@ public class IngameCamera : WPFMonoBehaviour
 	private bool m_isStartingPan;
 
 	private bool m_transitionToPreviewActive;
+
+	private Coroutine m_previewModeCoroutine;
 
 	private float m_returnToCenterTimer;
 

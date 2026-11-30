@@ -542,10 +542,10 @@ public class BasePart : WPFMonoBehaviour
 		this.PlayCollisionAudio(this, c);
 		if (Time.time - BasePart.m_lastTimeUsedCollisionParticles > 0.25f)
 		{
-			int num = c.contacts.Length;
+			int num = c.contactCount;
 			for (int i = 0; i < num; i++)
 			{
-				ContactPoint contactPoint = c.contacts[i];
+				ContactPoint contactPoint = c.GetContact(i);
 				if (contactPoint.otherCollider.CompareTag("Untagged") && base.rigidbody)
 				{
 					BasePart.m_lastTimeUsedCollisionParticles = Time.time;
@@ -691,7 +691,8 @@ public class BasePart : WPFMonoBehaviour
 				gameObject.transform.parent = base.transform;
 				gameObject.transform.localPosition = Vector3.back * 0.1f;
 				gameObject.transform.localRotation = Quaternion.identity;
-				gameObject.GetComponent<ParticleSystem>().startDelay = UnityEngine.Random.Range(0f, 2f);
+				ParticleSystem.MainModule main = gameObject.GetComponent<ParticleSystem>().main;
+				main.startDelayMultiplier = UnityEngine.Random.Range(0f, 2f);
 			}
 		}
 		if (WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partType == this.m_partType && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partTier == this.m_partTier)

@@ -19,12 +19,15 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 		this.horns.gameObject.SetActive(false);
 		this.rewardParticleSystem = this.CreateParticles(this.rewardParticles, Vector3.zero, base.transform);
 		this.rewardParticleSystem.Stop();
-		this.rewardParticleSystem.playOnAwake = false;
+		ParticleSystem.MainModule rewardMain = this.rewardParticleSystem.main;
+		rewardMain.playOnAwake = false;
 		this.confetti1ParticleSystem = this.CreateParticles(this.confettiParticles, new Vector3(0.333333343f, 0f), base.transform);
-		this.confetti1ParticleSystem.playOnAwake = false;
+		ParticleSystem.MainModule confetti1Main = this.confetti1ParticleSystem.main;
+		confetti1Main.playOnAwake = false;
 		this.confetti1ParticleSystem.Stop();
 		this.confetti2ParticleSystem = this.CreateParticles(this.confettiParticles, new Vector3(0.6666667f, 0f), base.transform);
-		this.confetti2ParticleSystem.playOnAwake = false;
+		ParticleSystem.MainModule confetti2Main = this.confetti2ParticleSystem.main;
+		confetti2Main.playOnAwake = false;
 		this.confetti2ParticleSystem.Stop();
 		if (this.rewardAnimation.state == null)
 		{
@@ -182,10 +185,11 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 			this.rewardParticleSystem.transform.position = this.icon.transform.position;
 			this.rewardParticleSystem.Play();
 			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected);
+			ParticleSystem.MainModule main = this.rewardParticleSystem.main;
 			base.StartCoroutine(CoroutineRunner.DelayActionSequence(delegate
 			{
 				this.OnPressed();
-			}, this.rewardParticleSystem.startLifetime + this.rewardParticleSystem.duration, false));
+			}, main.startLifetimeMultiplier + main.duration, false));
 		}
 	}
 

@@ -276,8 +276,9 @@ public class LevelRigidbody : WPFMonoBehaviour
 	protected void OnCollisionEnter(Collision c)
 	{
 		float num = 0f;
-		foreach (ContactPoint contactPoint in c.contacts)
+		for (int i = 0; i < c.contactCount; i++)
 		{
+			ContactPoint contactPoint = c.GetContact(i);
 			float num2 = Vector3.Dot(c.relativeVelocity, contactPoint.normal);
 			if (num2 > num)
 			{
