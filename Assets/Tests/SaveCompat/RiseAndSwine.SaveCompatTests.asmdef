@@ -1,0 +1,5 @@
+{
+  "name": "RiseAndSwine.SaveCompatTests",
+  "optionalUnityReferences": ["TestAssemblies"],
+  "includePlatforms": ["Editor"]
+}
