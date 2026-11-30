@@ -183,8 +183,9 @@ the `nameof` must be qualified, `nameof(Type.Method)`, and that type is used.
 When both are known, the qualifier must be the target type or one of its base
 classes. The class that owns `SetMethod` is found by its
 `SetMethod(Component, string)` signature, not by name; its own overloads are
-not checked. At run time `MethodCaller.Call()` logs the component and method
-before the call fails.
+not checked. At run time `MethodCaller.PrepareCall` logs an error when the
+component has no such public method, and `Call()` logs one when the component
+is missing, before the call fails.
 
 ### Not checked here
 
