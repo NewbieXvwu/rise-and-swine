@@ -13,6 +13,7 @@ Status: proposed
 1. 写一个编辑器工具，用现有运行时按固定帧率采样每段动画，生成骨骼层级、`SkinnedMeshRenderer` 和 `AnimationClip`，由计划中的动画转接头（见 `docs/plans/animation-and-text.md`）播放；Spine 事件转成 `AnimationEvent` 或转接头回调。
 2. URP 迁移合并后先试点最难的四个：主菜单奖励转盘、蛋糕赛计时器、工坊、一个普通章节图块，每个做逐帧对比通过后再推广。
 3. 最后删除运行时、`SharpJson` 和 `SpineSkeleton.shader`。
+4. 这也是许可证上的决定（2026-11-30 项目所有者）：Spine 3.4.02 的许可默认只允许个人或内部使用，所以目标是让发布的游戏里不再包含 Spine 运行时；文档里如实写明这些动画是在编辑器里用 Spine 3.4.02 运行时采样原版动画得到的。见 `docs/research/licences.md`。
 
 调研报告：`docs/research/spine-baking.md`。
 
