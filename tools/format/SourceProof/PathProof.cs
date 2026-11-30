@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 
@@ -6,30 +7,42 @@ namespace SourceProof;
 
 // Compares what one method does on every path in two builds, for control-flow
 // rewrites whose IL is not identical (H4: `goto` replaced with structured
-// statements).
+// statements). Only loop-free code can be proved: a path that reaches an
+// instruction twice makes the proof fail as unproven.
 //
-// Each method body is executed symbolically from its first instruction. Locals,
-// arguments and the evaluation stack hold symbolic values (text such as
-// `(this).blinkTimer`, `r3`), so storing a value a local already has, or
-// reaching the same instruction by another jump, changes nothing. Observable
-// effects are events, in order: every call (with its symbolic arguments; a
-// call's result is named after its event), field, static and array element
-// stores, `return` and `throw`. Field and array reads are named with the number
-// of events before them, because a call in between may change them. Every
-// conditional branch and `switch` adds an assumption (a canonical comparison
-// and whether it held); an assumption that is already known, or implied by a
-// known constant, takes only the branch it allows, so a condition evaluated
-// twice is one condition. A path is its sorted set of assumptions and its
-// event sequence; the two builds must have the same paths.
+// Each method body is executed symbolically from its first instruction.
+// Locals, arguments and the evaluation stack hold symbolic values (text such
+// as `r3`), so storing a value a location already has, or reaching the same
+// instruction by another jump, changes nothing.
 //
-// Loops are cut after an instruction is reached `LoopBound` times on one path
-// (the path ends with a `loop bound` event, the same in both builds). An
-// iterator or async method is compared through its state machine's MoveNext:
-// each call is one path from the entry to a return, with the state and
-// current-value stores as events.
+// Observable effects are events, in order:
+// - every call, with its symbolic arguments; an argument passed by address
+//   (ref/out/in, or the receiver of a struct method) is written with the
+//   value of the location before the call, and the location holds a fresh
+//   value after it, since the callee may have changed it;
+// - every store to a field, static field, array element or through an
+//   address, `return` and `throw`;
+// - everything that may throw: array element access, array length, integer
+//   division and remainder, overflow-checked arithmetic and conversions,
+//   field access through an object other than `this`, casts and unboxing;
+// - the first access on a path to a static member of a type with a static
+//   constructor (or whose type cannot be resolved), which may run it.
+// A call's result and every value read where it may change (fields, array
+// elements, statics) are named after the event or the number of events
+// before them. Fields are named with their declaring type, type and assembly,
+// so a hidden base field is another field. The fields of a compiler-generated
+// state machine, read through `this`, are tracked like locals (only its
+// MoveNext writes them), until their address is passed to a call.
+//
+// Every conditional branch and `switch` adds an assumption: a comparison in a
+// canonical form and whether it held. An assumption that is already known, or
+// implied by known integer constants, takes only the branch it allows, so a
+// condition evaluated twice is one condition. A path is its sorted set of
+// assumptions and its event sequence; the two builds must have the same
+// paths. An iterator or async method is compared through its state machine's
+// MoveNext: each call is one path from the entry to a return.
 internal static class PathProof
 {
-	private const int LoopBound = 3;
 	private const int PathLimit = 100_000;
 
 	public static int Run(string basePath, string headPath, string baseMethod, string? headMethod, List<string> search, bool print)
@@ -56,19 +69,25 @@ internal static class PathProof
 		var index = 0;
 		foreach (var path in paths)
 		{
-			Console.WriteLine($"{side} path {index++}: assume {string.Join(", ", path.Assumptions)}");
+			Console.WriteLine($"{side} path {index++}: assume {string.Join(", ", path.Assumptions)}{(path.Loop == null ? "" : " (loops: " + path.Loop + ")")}");
 			foreach (var e in path.Events)
 				Console.WriteLine("    " + e);
 		}
 	}
 
-	public sealed record PathTrace(List<string> Assumptions, List<string> Events)
+	public sealed record PathTrace(List<string> Assumptions, List<string> Events, string? Loop = null)
 	{
 		public string Key => string.Join(" & ", Assumptions) + " => " + string.Join(" ; ", Events);
 	}
 
 	public static string? Compare(List<PathTrace> a, List<PathTrace> b)
 	{
+		foreach (var (side, paths) in new[] { ("base", a), ("head", b) })
+		{
+			var loop = paths.FirstOrDefault(p => p.Loop != null);
+			if (loop != null)
+				return $"unproven: a {side} path loops ({loop.Loop}); the path proof covers loop-free code only";
+		}
 		var left = a.Select(p => p.Key).GroupBy(k => k).ToDictionary(g => g.Key, g => g.Count());
 		var right = b.Select(p => p.Key).GroupBy(k => k).ToDictionary(g => g.Key, g => g.Count());
 		foreach (var (key, count) in left)
@@ -89,6 +108,7 @@ internal static class PathProof
 		using var resolver = new DefaultAssemblyResolver();
 		foreach (var directory in search)
 			resolver.AddSearchDirectory(directory);
+		resolver.AddSearchDirectory(Path.GetDirectoryName(Path.GetFullPath(assemblyPath))!);
 		using var assembly = AssemblyDefinition.ReadAssembly(assemblyPath, new ReaderParameters { AssemblyResolver = resolver, ReadingMode = ReadingMode.Immediate });
 		var matches = assembly.MainModule.GetTypes().SelectMany(t => t.Methods)
 			.Where(m => m.HasBody && (m.FullName == method || $"{m.DeclaringType.FullName}::{m.Name}" == method)).ToList();
@@ -97,7 +117,15 @@ internal static class PathProof
 		return Explore(matches[0]);
 	}
 
-	private sealed record Value(string Text, bool Float, Condition? Condition = null);
+	private sealed record Value(string Text, bool Float, Condition? Condition = null, Location? Address = null);
+
+	// What an address points to.
+	private abstract record Location;
+	private sealed record LocalLocation(int Index) : Location;
+	private sealed record ArgumentLocation(int Index) : Location;
+	private sealed record FieldLocation(string Object, string Field, bool Tracked) : Location;
+	private sealed record StaticLocation(string Field) : Location;
+	private sealed record ElementLocation(string Array, string Index) : Location;
 
 	// A canonical comparison (`a < b`, `a <= b`, `a == b`, with the kind of
 	// numbers compared) and whether it holds.
@@ -111,24 +139,24 @@ internal static class PathProof
 		public int Index;
 		public List<Value> Stack = new();
 		public Value[] Locals = Array.Empty<Value>();
+		public Value[] Arguments = Array.Empty<Value>();
 		public List<string> Events = new();
 		public SortedDictionary<string, bool> Assumptions = new(StringComparer.Ordinal);
-		public Dictionary<int, int> Visits = new();
-		// The fields of a compiler-generated state machine, read through
-		// `this`: hoisted locals, parameter copies, state and current value.
-		// Only the state machine writes them, so a call cannot change them and
-		// they are tracked like locals.
+		public HashSet<int> Visited = new();
 		public Dictionary<string, Value> MachineFields = new(StringComparer.Ordinal);
+		public HashSet<string> StaticTypes = new(StringComparer.Ordinal);
 
 		public State Clone() => new()
 		{
-			MachineFields = new Dictionary<string, Value>(MachineFields, StringComparer.Ordinal),
 			Index = Index,
 			Stack = new List<Value>(Stack),
 			Locals = (Value[])Locals.Clone(),
+			Arguments = (Value[])Arguments.Clone(),
 			Events = new List<string>(Events),
 			Assumptions = new SortedDictionary<string, bool>(Assumptions, StringComparer.Ordinal),
-			Visits = new Dictionary<int, int>(Visits),
+			Visited = new HashSet<int>(Visited),
+			MachineFields = new Dictionary<string, Value>(MachineFields, StringComparer.Ordinal),
+			StaticTypes = new HashSet<string>(StaticTypes, StringComparer.Ordinal),
 		};
 	}
 
@@ -139,9 +167,14 @@ internal static class PathProof
 			throw new NotSupportedException($"{method.FullName}: exception handlers are not supported");
 		var instructions = body.Instructions;
 		var index = instructions.Select((instruction, i) => (instruction, i)).ToDictionary(p => p.instruction, p => p.i);
+		var arguments = new List<Value>();
+		if (method.HasThis)
+			arguments.Add(new Value("this", false));
+		arguments.AddRange(method.Parameters.Select(p => new Value("arg:" + p.Name, IsFloat(p.ParameterType))));
 		var start = new State
 		{
-			Locals = body.Variables.Select(v => new Value($"default({Short(v.VariableType)})", IsFloat(v.VariableType))).ToArray(),
+			Locals = body.Variables.Select(v => new Value($"default({v.VariableType.FullName})", IsFloat(v.VariableType))).ToArray(),
+			Arguments = arguments.ToArray(),
 		};
 		var results = new List<PathTrace>();
 		var work = new Stack<State>();
@@ -153,16 +186,12 @@ internal static class PathProof
 			var state = work.Pop();
 			while (true)
 			{
-				var visits = state.Visits.GetValueOrDefault(state.Index) + 1;
-				state.Visits[state.Index] = visits;
-				if (visits > LoopBound)
+				if (!state.Visited.Add(state.Index))
 				{
-					state.Events.Add($"loop bound at instruction {state.Index}");
-					results.Add(Finish(state));
+					results.Add(Finish(state, $"instruction {state.Index} reached twice"));
 					break;
 				}
-				var instruction = instructions[state.Index];
-				var next = Step(method, instruction, state, index, out var branches);
+				var next = Step(method, instructions[state.Index], state, index, out var branches);
 				if (branches != null)
 				{
 					foreach (var branch in branches)
@@ -171,7 +200,7 @@ internal static class PathProof
 				}
 				if (next == null)
 				{
-					results.Add(Finish(state));
+					results.Add(Finish(state, null));
 					break;
 				}
 				state.Index = next.Value;
@@ -180,8 +209,74 @@ internal static class PathProof
 		return results;
 	}
 
-	private static PathTrace Finish(State state) =>
-		new(state.Assumptions.Select(a => (a.Value ? "" : "!") + a.Key).ToList(), state.Events);
+	private static PathTrace Finish(State state, string? loop) =>
+		new(state.Assumptions.Select(a => (a.Value ? "" : "!") + a.Key).ToList(), state.Events, loop);
+
+	private static string Describe(Location location) => location switch
+	{
+		LocalLocation l => $"loc{l.Index}",
+		ArgumentLocation a => $"arg{a.Index}",
+		FieldLocation f => $"({f.Object}).{f.Field}",
+		StaticLocation s => s.Field,
+		ElementLocation e => $"{e.Array}[{e.Index}]",
+		_ => location.ToString(),
+	};
+
+	// The value at a location now.
+	private static Value Read(State state, Location location, bool isFloat)
+	{
+		var epoch = "@" + state.Events.Count.ToString(CultureInfo.InvariantCulture);
+		switch (location)
+		{
+			case LocalLocation l:
+				return state.Locals[l.Index];
+			case ArgumentLocation a:
+				return state.Arguments[a.Index];
+			case FieldLocation { Tracked: true } f:
+				if (!state.MachineFields.TryGetValue(f.Field, out var tracked))
+					state.MachineFields[f.Field] = tracked = new Value($"(this).{f.Field}", isFloat);
+				return tracked;
+			default:
+				return new Value(Describe(location) + epoch, isFloat);
+		}
+	}
+
+	private static void Write(State state, Location location, Value value)
+	{
+		switch (location)
+		{
+			case LocalLocation l:
+				state.Locals[l.Index] = value;
+				break;
+			case ArgumentLocation a:
+				state.Arguments[a.Index] = value;
+				break;
+			default:
+				state.Events.Add($"store {Describe(location)} = {value.Text}");
+				if (location is FieldLocation { Tracked: true } f)
+					state.MachineFields[f.Field] = value;
+				break;
+		}
+	}
+
+	// After a call that got the location's address: whatever it holds now is
+	// unknown. Untracked fields, statics and elements are read with the event
+	// count anyway, so they need nothing.
+	private static void Havoc(State state, Location location, string name)
+	{
+		switch (location)
+		{
+			case LocalLocation l:
+				state.Locals[l.Index] = new Value(name, state.Locals[l.Index].Float);
+				break;
+			case ArgumentLocation a:
+				state.Arguments[a.Index] = new Value(name, state.Arguments[a.Index].Float);
+				break;
+			case FieldLocation { Tracked: true } f:
+				state.MachineFields[f.Field] = new Value(name, state.MachineFields.TryGetValue(f.Field, out var old) && old.Float);
+				break;
+		}
+	}
 
 	// Executes one instruction. Returns the next instruction's index, or null
 	// when the path ends; a conditional branch returns the states to continue
@@ -200,24 +295,40 @@ internal static class PathProof
 		}
 		void Push(Value value) => stack.Add(value);
 		int Next() => state.Index + 1;
-		string Epoch() => "@" + state.Events.Count.ToString(CultureInfo.InvariantCulture);
+		string Event(string text)
+		{
+			var name = "r" + state.Events.Count.ToString(CultureInfo.InvariantCulture);
+			state.Events.Add(text);
+			return name;
+		}
+		void Static(TypeReference type)
+		{
+			var name = type.GetElementType().FullName;
+			if (HasStaticConstructor(type) && state.StaticTypes.Add(name))
+				Event($"static init {IlProof.Name(type)}");
+		}
+		// A field of `this` in a compiler-generated state machine is tracked.
+		FieldLocation FieldOf(Value target, FieldReference field) => new(
+			target.Text, IlProof.Name(field), target.Text == "this" && target.Address == null && IsStateMachine(method.DeclaringType));
 
 		var code = instruction.OpCode.Code;
 		switch (code)
 		{
 			case Code.Nop:
+			case Code.Constrained:
+			case Code.Readonly:
 				return Next();
 			case Code.Ldarg_0: case Code.Ldarg_1: case Code.Ldarg_2: case Code.Ldarg_3: case Code.Ldarg_S: case Code.Ldarg:
+				Push(state.Arguments[ArgumentIndex(method, instruction)]);
+				return Next();
+			case Code.Ldarga: case Code.Ldarga_S:
 			{
-				var position = code switch { Code.Ldarg_0 => 0, Code.Ldarg_1 => 1, Code.Ldarg_2 => 2, Code.Ldarg_3 => 3, _ => ((ParameterDefinition)instruction.Operand).Sequence };
-				Push(Argument(method, position));
+				var location = new ArgumentLocation(ArgumentIndex(method, instruction));
+				Push(new Value("&" + Describe(location), false, Address: location));
 				return Next();
 			}
-			case Code.Ldarga: case Code.Ldarga_S:
-				Push(new Value("&arg" + ((ParameterDefinition)instruction.Operand).Sequence, false));
-				return Next();
 			case Code.Starg: case Code.Starg_S:
-				state.Events.Add($"store arg{((ParameterDefinition)instruction.Operand).Sequence} = {Pop().Text}");
+				state.Arguments[ArgumentIndex(method, instruction)] = Pop();
 				return Next();
 			case Code.Ldloc_0: case Code.Ldloc_1: case Code.Ldloc_2: case Code.Ldloc_3: case Code.Ldloc_S: case Code.Ldloc:
 				Push(state.Locals[LocalIndex(instruction)]);
@@ -226,8 +337,11 @@ internal static class PathProof
 				state.Locals[LocalIndex(instruction)] = Pop();
 				return Next();
 			case Code.Ldloca: case Code.Ldloca_S:
-				Push(new Value("&loc" + ((VariableDefinition)instruction.Operand).Index, false));
+			{
+				var location = new LocalLocation(((VariableDefinition)instruction.Operand).Index);
+				Push(new Value("&" + Describe(location), false, Address: location));
 				return Next();
+			}
 			case Code.Ldnull:
 				Push(new Value("null", false));
 				return Next();
@@ -245,13 +359,17 @@ internal static class PathProof
 				Push(new Value("d" + BitConverter.DoubleToInt64Bits((double)instruction.Operand).ToString("x16"), true));
 				return Next();
 			case Code.Ldstr:
-				Push(new Value("\"" + instruction.Operand + "\"", false));
+				// JSON quoting, so no string can look like two arguments.
+				Push(new Value(JsonSerializer.Serialize((string)instruction.Operand), false));
 				return Next();
-			case Code.Ldtoken: case Code.Ldftn:
-				Push(new Value($"{code}({instruction.Operand})", false));
+			case Code.Ldtoken:
+				Push(new Value($"token({instruction.Operand})", false));
+				return Next();
+			case Code.Ldftn:
+				Push(new Value($"ldftn({IlProof.Name((MethodReference)instruction.Operand)})", false));
 				return Next();
 			case Code.Ldvirtftn:
-				Push(new Value($"ldvirtftn({Pop().Text}, {instruction.Operand})", false));
+				Push(new Value($"ldvirtftn({Pop().Text}, {IlProof.Name((MethodReference)instruction.Operand)})", false));
 				return Next();
 			case Code.Dup:
 			{
@@ -263,24 +381,34 @@ internal static class PathProof
 			case Code.Pop:
 				Pop();
 				return Next();
-			case Code.Ldfld: case Code.Ldflda:
+			case Code.Ldfld:
 			{
 				var field = (FieldReference)instruction.Operand;
 				var target = Pop();
-				if (code == Code.Ldfld && target.Text == "this" && IsStateMachine(method.DeclaringType))
+				if (target.Address is LocalLocation or ArgumentLocation)
 				{
-					if (!state.MachineFields.TryGetValue(field.Name, out var tracked))
-						state.MachineFields[field.Name] = tracked = new Value($"(this).{field.Name}", IsFloat(field.FieldType));
-					Push(tracked);
+					// A field of a struct held in a local or argument.
+					Push(new Value($"({Read(state, target.Address, false).Text}).{IlProof.Name(field)}", IsFloat(field.FieldType)));
 					return Next();
 				}
-				Push(new Value($"({target.Text}).{field.Name}{Epoch()}", IsFloat(field.FieldType)));
+				var location = target.Address is FieldLocation or StaticLocation or ElementLocation
+					? new FieldLocation(Describe(target.Address), IlProof.Name(field), false)
+					: FieldOf(target, field);
+				if (target.Text != "this" && target.Address == null)
+					Event($"deref {target.Text} for {IlProof.Name(field)}");
+				Push(Read(state, location, IsFloat(field.FieldType)));
 				return Next();
 			}
-			case Code.Ldsfld: case Code.Ldsflda:
+			case Code.Ldflda:
 			{
 				var field = (FieldReference)instruction.Operand;
-				Push(new Value($"{Short(field.DeclaringType)}::{field.Name}{Epoch()}", IsFloat(field.FieldType)));
+				var target = Pop();
+				if (target.Text != "this" && target.Address == null)
+					Event($"deref {target.Text} for {IlProof.Name(field)}");
+				var location = target.Address != null
+					? new FieldLocation(Describe(target.Address), IlProof.Name(field), false)
+					: FieldOf(target, field);
+				Push(new Value("&" + Describe(location), false, Address: location));
 				return Next();
 			}
 			case Code.Stfld:
@@ -288,26 +416,81 @@ internal static class PathProof
 				var field = (FieldReference)instruction.Operand;
 				var value = Pop();
 				var target = Pop();
-				state.Events.Add($"store ({target.Text}).{field.Name} = {value.Text}");
-				if (target.Text == "this" && IsStateMachine(method.DeclaringType))
-					state.MachineFields[field.Name] = value;
+				if (target.Address is LocalLocation or ArgumentLocation)
+				{
+					var old = Read(state, target.Address, false);
+					Write(state, target.Address, new Value($"({old.Text} with {IlProof.Name(field)} = {value.Text})", old.Float));
+					return Next();
+				}
+				if (target.Text != "this" && target.Address == null)
+					Event($"deref {target.Text} for {IlProof.Name(field)}");
+				Write(state, target.Address != null ? new FieldLocation(Describe(target.Address), IlProof.Name(field), false) : FieldOf(target, field), value);
+				return Next();
+			}
+			case Code.Ldsfld:
+			{
+				var field = (FieldReference)instruction.Operand;
+				Static(field.DeclaringType);
+				Push(Read(state, new StaticLocation(IlProof.Name(field)), IsFloat(field.FieldType)));
+				return Next();
+			}
+			case Code.Ldsflda:
+			{
+				var field = (FieldReference)instruction.Operand;
+				Static(field.DeclaringType);
+				var location = new StaticLocation(IlProof.Name(field));
+				Push(new Value("&" + Describe(location), false, Address: location));
 				return Next();
 			}
 			case Code.Stsfld:
 			{
 				var field = (FieldReference)instruction.Operand;
-				state.Events.Add($"store {Short(field.DeclaringType)}::{field.Name} = {Pop().Text}");
+				Static(field.DeclaringType);
+				Write(state, new StaticLocation(IlProof.Name(field)), Pop());
+				return Next();
+			}
+			case Code.Ldobj: case Code.Ldind_I1: case Code.Ldind_U1: case Code.Ldind_I2: case Code.Ldind_U2: case Code.Ldind_I4: case Code.Ldind_U4:
+			case Code.Ldind_I8: case Code.Ldind_I: case Code.Ldind_R4: case Code.Ldind_R8: case Code.Ldind_Ref:
+			{
+				var address = Pop();
+				if (address.Address == null)
+				{
+					Push(new Value($"r{state.Events.Count}", code is Code.Ldind_R4 or Code.Ldind_R8));
+					Event($"load *{address.Text}");
+					return Next();
+				}
+				Push(Read(state, address.Address, code is Code.Ldind_R4 or Code.Ldind_R8));
+				return Next();
+			}
+			case Code.Stobj: case Code.Stind_I1: case Code.Stind_I2: case Code.Stind_I4: case Code.Stind_I8: case Code.Stind_I:
+			case Code.Stind_R4: case Code.Stind_R8: case Code.Stind_Ref:
+			{
+				var value = Pop();
+				var address = Pop();
+				if (address.Address == null)
+					Event($"store *{address.Text} = {value.Text}");
+				else
+					Write(state, address.Address, value);
 				return Next();
 			}
 			case Code.Ldlen:
-				Push(new Value($"len({Pop().Text}){Epoch()}", false));
+				Push(new Value(Event($"length {Pop().Text}"), false));
 				return Next();
 			case Code.Ldelem_I1: case Code.Ldelem_U1: case Code.Ldelem_I2: case Code.Ldelem_U2: case Code.Ldelem_I4: case Code.Ldelem_U4:
-			case Code.Ldelem_I8: case Code.Ldelem_I: case Code.Ldelem_R4: case Code.Ldelem_R8: case Code.Ldelem_Ref: case Code.Ldelem_Any: case Code.Ldelema:
+			case Code.Ldelem_I8: case Code.Ldelem_I: case Code.Ldelem_R4: case Code.Ldelem_R8: case Code.Ldelem_Ref: case Code.Ldelem_Any:
 			{
 				var position = Pop();
 				var array = Pop();
-				Push(new Value($"{array.Text}[{position.Text}]{Epoch()}", code is Code.Ldelem_R4 or Code.Ldelem_R8));
+				Push(new Value(Event($"load {array.Text}[{position.Text}]"), code is Code.Ldelem_R4 or Code.Ldelem_R8));
+				return Next();
+			}
+			case Code.Ldelema:
+			{
+				var position = Pop();
+				var array = Pop();
+				Event($"address {array.Text}[{position.Text}]");
+				var location = new ElementLocation(array.Text, position.Text);
+				Push(new Value("&" + Describe(location), false, Address: location));
 				return Next();
 			}
 			case Code.Stelem_I1: case Code.Stelem_I2: case Code.Stelem_I4: case Code.Stelem_I8: case Code.Stelem_I:
@@ -316,25 +499,44 @@ internal static class PathProof
 				var value = Pop();
 				var position = Pop();
 				var array = Pop();
-				state.Events.Add($"store {array.Text}[{position.Text}] = {value.Text}");
+				Write(state, new ElementLocation(array.Text, position.Text), value);
 				return Next();
 			}
+			case Code.Newarr:
+				Push(new Value(Event($"new {((TypeReference)instruction.Operand).FullName}[{Pop().Text}]"), false));
+				return Next();
 			case Code.Initobj:
 			{
 				var target = Pop();
-				if (target.Text.StartsWith("&loc", StringComparison.Ordinal))
-					state.Locals[int.Parse(target.Text[4..], CultureInfo.InvariantCulture)] = new Value($"default({Short((TypeReference)instruction.Operand)})", false);
+				var empty = new Value($"default({((TypeReference)instruction.Operand).FullName})", false);
+				if (target.Address != null)
+					Write(state, target.Address, empty);
 				else
-					state.Events.Add($"initobj {target.Text}");
+					Event($"initobj *{target.Text}");
 				return Next();
 			}
-			case Code.Add: case Code.Sub: case Code.Mul: case Code.Div: case Code.Rem: case Code.And: case Code.Or: case Code.Xor:
-			case Code.Shl: case Code.Shr: case Code.Shr_Un: case Code.Div_Un: case Code.Rem_Un:
-			case Code.Add_Ovf: case Code.Add_Ovf_Un: case Code.Sub_Ovf: case Code.Sub_Ovf_Un: case Code.Mul_Ovf: case Code.Mul_Ovf_Un:
+			case Code.Add: case Code.Sub: case Code.Mul: case Code.And: case Code.Or: case Code.Xor:
+			case Code.Shl: case Code.Shr: case Code.Shr_Un:
 			{
 				var right = Pop();
 				var left = Pop();
 				Push(new Value($"({left.Text} {code} {right.Text})", left.Float || right.Float));
+				return Next();
+			}
+			case Code.Div: case Code.Rem: case Code.Div_Un: case Code.Rem_Un:
+			case Code.Add_Ovf: case Code.Add_Ovf_Un: case Code.Sub_Ovf: case Code.Sub_Ovf_Un: case Code.Mul_Ovf: case Code.Mul_Ovf_Un:
+			{
+				var right = Pop();
+				var left = Pop();
+				var text = $"({left.Text} {code} {right.Text})";
+				// Integer division and checked arithmetic may throw; floating
+				// point division does not.
+				if (left.Float || right.Float)
+				{
+					Push(new Value(text, true));
+					return Next();
+				}
+				Push(new Value(Event(text), false));
 				return Next();
 			}
 			case Code.Neg: case Code.Not:
@@ -350,10 +552,26 @@ internal static class PathProof
 			case Code.Conv_U8: case Code.Conv_I: case Code.Conv_U:
 				Push(new Value($"{code}({Pop().Text})", false));
 				return Next();
-			case Code.Box: case Code.Unbox_Any: case Code.Castclass: case Code.Isinst: case Code.Unbox:
+			case Code.Conv_Ovf_I1: case Code.Conv_Ovf_I2: case Code.Conv_Ovf_I4: case Code.Conv_Ovf_I8: case Code.Conv_Ovf_U1: case Code.Conv_Ovf_U2:
+			case Code.Conv_Ovf_U4: case Code.Conv_Ovf_U8: case Code.Conv_Ovf_I: case Code.Conv_Ovf_U: case Code.Conv_Ovf_I1_Un: case Code.Conv_Ovf_I2_Un:
+			case Code.Conv_Ovf_I4_Un: case Code.Conv_Ovf_I8_Un: case Code.Conv_Ovf_U1_Un: case Code.Conv_Ovf_U2_Un: case Code.Conv_Ovf_U4_Un:
+			case Code.Conv_Ovf_U8_Un: case Code.Conv_Ovf_I_Un: case Code.Conv_Ovf_U_Un: case Code.Ckfinite:
 			{
 				var value = Pop();
-				Push(new Value($"{code}<{Short((TypeReference)instruction.Operand)}>({value.Text})", code == Code.Unbox_Any && IsFloat((TypeReference)instruction.Operand)));
+				Push(new Value(Event($"{code}({value.Text})"), code == Code.Ckfinite));
+				return Next();
+			}
+			case Code.Box: case Code.Isinst:
+			{
+				var value = Pop();
+				Push(new Value($"{code}<{((TypeReference)instruction.Operand).FullName}>({value.Text})", false));
+				return Next();
+			}
+			case Code.Castclass: case Code.Unbox: case Code.Unbox_Any:
+			{
+				var type = (TypeReference)instruction.Operand;
+				var value = Pop();
+				Push(new Value(Event($"{code}<{IlProof.Name(type)}>({value.Text})"), code == Code.Unbox_Any && IsFloat(type)));
 				return Next();
 			}
 			case Code.Ceq: case Code.Cgt: case Code.Cgt_Un: case Code.Clt: case Code.Clt_Un:
@@ -373,30 +591,32 @@ internal static class PathProof
 			case Code.Call: case Code.Callvirt: case Code.Newobj:
 			{
 				var callee = (MethodReference)instruction.Operand;
+				if (!callee.HasThis || code == Code.Newobj)
+					Static(callee.DeclaringType);
 				var count = callee.Parameters.Count + (callee.HasThis && code != Code.Newobj ? 1 : 0);
 				var arguments = new Value[count];
 				for (var i = count - 1; i >= 0; i--)
 					arguments[i] = Pop();
-				var name = $"{code.ToString().ToLowerInvariant()} {IlProof.Name(callee)}";
-				var eventIndex = state.Events.Count;
-				state.Events.Add($"{name}({string.Join(", ", arguments.Select(x => x.Text))})");
-				// A by-reference argument may be changed by the call.
-				foreach (var argument in arguments.Where(x => x.Text.StartsWith("&loc", StringComparison.Ordinal)))
+				// An argument passed by address shows the value it points to;
+				// the callee may change it.
+				var written = arguments.Select(x => x.Address == null ? x.Text : $"&{Describe(x.Address)}={Read(state, x.Address, false).Text}").ToList();
+				var result = Event($"{code.ToString().ToLowerInvariant()} {IlProof.Name(callee)}({string.Join(", ", written)})");
+				for (var i = 0; i < arguments.Length; i++)
 				{
-					var local = int.Parse(argument.Text[4..], CultureInfo.InvariantCulture);
-					state.Locals[local] = new Value($"loc{local}@{eventIndex}", state.Locals[local].Float);
+					if (arguments[i].Address != null)
+						Havoc(state, arguments[i].Address!, $"{result}.{i}");
 				}
 				if (code == Code.Newobj || callee.ReturnType.MetadataType != MetadataType.Void)
-					Push(new Value($"r{eventIndex}", code != Code.Newobj && IsFloat(callee.ReturnType)));
+					Push(new Value(result, code != Code.Newobj && IsFloat(callee.ReturnType)));
 				return Next();
 			}
 			case Code.Ret:
-				state.Events.Add(method.ReturnType.MetadataType == MetadataType.Void ? "return" : $"return {Pop().Text}");
+				Event(method.ReturnType.MetadataType == MetadataType.Void ? "return" : $"return {Pop().Text}");
 				return null;
 			case Code.Throw:
-				state.Events.Add($"throw {Pop().Text}");
+				Event($"throw {Pop().Text}");
 				return null;
-			case Code.Br: case Code.Br_S: case Code.Leave: case Code.Leave_S:
+			case Code.Br: case Code.Br_S:
 				return index[(Instruction)instruction.Operand];
 			case Code.Brtrue: case Code.Brtrue_S: case Code.Brfalse: case Code.Brfalse_S:
 			{
@@ -445,17 +665,15 @@ internal static class PathProof
 		}
 	}
 
-	private static Value Argument(MethodDefinition method, int position)
+	private static int ArgumentIndex(MethodDefinition method, Instruction instruction) => instruction.OpCode.Code switch
 	{
-		if (method.HasThis)
-		{
-			if (position == 0)
-				return new Value("this", false);
-			position--;
-		}
-		var parameter = method.Parameters[position];
-		return new Value("arg:" + parameter.Name, IsFloat(parameter.ParameterType));
-	}
+		Code.Ldarg_0 => 0,
+		Code.Ldarg_1 => 1,
+		Code.Ldarg_2 => 2,
+		Code.Ldarg_3 => 3,
+		// Cecil's Sequence counts `this`, as the IL argument index does.
+		_ => ((ParameterDefinition)instruction.Operand).Sequence,
+	};
 
 	private static int LocalIndex(Instruction instruction) => instruction.OpCode.Code switch
 	{
@@ -475,6 +693,21 @@ internal static class PathProof
 		_ => (int)instruction.Operand,
 	};
 
+	// Whether accessing a static member of the type may run a static
+	// constructor: it has one, or it cannot be resolved.
+	private static bool HasStaticConstructor(TypeReference type)
+	{
+		try
+		{
+			var definition = type.GetElementType().Resolve();
+			return definition == null || definition.Methods.Any(m => m.IsConstructor && m.IsStatic);
+		}
+		catch (AssemblyResolutionException)
+		{
+			return true;
+		}
+	}
+
 	private static long? Constant(string text) =>
 		text == "null" ? 0 : long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : null;
 
@@ -482,8 +715,6 @@ internal static class PathProof
 		type.Name.StartsWith('<') && type.CustomAttributes.Any(a => a.AttributeType.FullName == "System.Runtime.CompilerServices.CompilerGeneratedAttribute");
 
 	private static bool IsFloat(TypeReference type) => type.MetadataType is MetadataType.Single or MetadataType.Double;
-
-	private static string Short(TypeReference type) => type.FullName;
 
 	// Comparisons in canonical form. Integers: `a < b` (signed, or unsigned
 	// with `u`) and `a == b`; `a <= b` is `!(b < a)`. Floating point: ordered
@@ -576,28 +807,22 @@ internal static class PathProof
 		}
 		if (!atom.EndsWith(" (i)", StringComparison.Ordinal) || !atom.Contains(" == ", StringComparison.Ordinal))
 			return null;
-		if (atom[..^4].Split(" == ") is { Length: 2 } equal && Constant(equal[0]) is { } p && Constant(equal[1]) is { } q)
-			return p == q;
-		var parts = atom[..^4].Split(" == ");
-		if (parts.Length != 2)
+		if (atom[..^4].Split(" == ") is not { Length: 2 } parts)
 			return null;
-		var leftConstant = long.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var l);
-		var rightConstant = long.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var r);
-		if (leftConstant && rightConstant)
-			return l == r;
-		if (leftConstant == rightConstant)
+		var leftConstant = Constant(parts[0]);
+		var rightConstant = Constant(parts[1]);
+		if (leftConstant != null && rightConstant != null)
+			return leftConstant == rightConstant;
+		if ((leftConstant == null) == (rightConstant == null))
 			return null;
-		var (symbol, constant) = leftConstant ? (parts[1], l) : (parts[0], r);
+		var (symbol, constant) = leftConstant != null ? (parts[1], leftConstant.Value) : (parts[0], rightConstant!.Value);
 		foreach (var (other, holds) in state.Assumptions)
 		{
-			if (!holds || !other.EndsWith(" (i)", StringComparison.Ordinal))
-				continue;
-			var otherParts = other[..^4].Split(" == ");
-			if (otherParts.Length != 2)
+			if (!holds || !other.EndsWith(" (i)", StringComparison.Ordinal) || other[..^4].Split(" == ") is not { Length: 2 } otherParts)
 				continue;
 			foreach (var (s, c) in new[] { (otherParts[0], otherParts[1]), (otherParts[1], otherParts[0]) })
 			{
-				if (s == symbol && long.TryParse(c, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value))
+				if (s == symbol && Constant(c) is { } value)
 					return value == constant;
 			}
 		}

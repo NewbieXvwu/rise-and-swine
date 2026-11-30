@@ -267,6 +267,13 @@ internal static class SelfTest
 		const string tailIf = stubs + "enum S { None, Load, Wait } class C { A a; bool b; void M(S s) { switch (s) { case S.None: break; "
 			+ "case S.Load: a.Play(\"load\"); break; case S.Wait: if (b) a.Play(\"retry\"); break; } "
 			+ "if (s == S.None || s == S.Wait) a.Play(\"hide\"); b = s == S.Load; } }";
+		// A method body over a small world of stubs; I wraps it in an iterator.
+		const string world = "using System.Collections; static class U { public static void Bump(ref int v) { v++; } public static void Use(int v) { } "
+			+ "public static void Use2(string a, string b) { } } struct S { public int V; public void Inc() { V++; } } "
+			+ "class SA { public static int F; static SA() { } } class SB { public static int G; static SB() { } } "
+			+ "class O { public int V; } class B { public int V; } ";
+		static string W(string body) => world + "class C : B { new int V; int[] arr; O o1, o2; object o; void M(int a) { " + body + " } }";
+		static string I(string body) => world + "class C { static int dt; static IEnumerator M() { " + body + " } }";
 		var cases = new (string Name, string Before, string After, string Method, bool Allowed)[]
 		{
 			("a tail shared by two cases written as a check after the switch", tailGoto, tailIf, "C::M", true),
@@ -281,6 +288,21 @@ internal static class SelfTest
 			("a case falling into the default", soundGoto, soundBreak.Replace("case \"fx\": a.Play(\"fx\"); break; }", "case \"fx\": a.Play(\"fx\"); s = x; break; }"), "C::M", false),
 			("a comparison changed from <= to <", deltaGoto, deltaBreak.Replace("if (left <= 0f) { f(0f); break; }", "if (left < 0f) { f(0f); break; }"), "C/<M>d__1::MoveNext", false),
 			("the callback no longer called on the last frame", deltaGoto, deltaBreak.Replace("{ f(0f); break; }", "{ break; }"), "C/<M>d__1::MoveNext", false),
+			// The counterexamples of the GPT review of #104: each pair behaves
+			// differently and must not be the same paths.
+			("a different value passed by ref", W("int x = 1; U.Bump(ref x); U.Use(x);"), W("int x = 2; U.Bump(ref x); U.Use(x);"), "C::M", false),
+			("a value read before a ref call used after it", W("int x = 1; U.Bump(ref x); U.Use(x);"), W("int x = 1; U.Bump(ref x); U.Use(1);"), "C::M", false),
+			("an argument read after it was assigned", W("a = a + 1; U.Use(a);"), W("int b = a; a = a + 1; U.Use(b);"), "C::M", false),
+			("a struct changed by its own method", W("S s = default; s.Inc(); U.Use(s.V);"), W("S s = default; s.Inc(); U.Use(0);"), "C::M", false),
+			("a struct method called on a different value", W("S s = default; S t = default; t.Inc(); s = t; s.Inc();"), W("S s = default; S t = default; t.Inc(); s.Inc();"), "C::M", false),
+			("an iterator local changed through ref", I("int x = 0; U.Bump(ref x); yield return x;"), I("int x = 0; U.Bump(ref x); yield return 0;"), "C/<M>d__1::MoveNext", false),
+			("an array access and a division swapped", W("int p = arr[0]; int q = 10 / a; U.Use(p + q);"), W("int q = 10 / a; int p = arr[0]; U.Use(p + q);"), "C::M", false),
+			("field reads through two objects swapped", W("int p = o1.V; int q = o2.V; U.Use(p + q);"), W("int q = o2.V; int p = o1.V; U.Use(p + q);"), "C::M", false),
+			("static fields of two types with static constructors read in another order", W("int p = SA.F; int q = SB.G; U.Use(p + q);"), W("int q = SB.G; int p = SA.F; U.Use(p + q);"), "C::M", false),
+			("a cast and a call swapped", W("var t = (string)o; U.Use(1); U.Use2(t, t);"), W("U.Use(1); var t = (string)o; U.Use2(t, t);"), "C::M", false),
+			("a loop, even an unchanged one", W("for (int i = 0; i < a; i++) U.Use(i);"), W("for (int i = 0; i < a; i++) U.Use(i);"), "C::M", false),
+			("a hidden base class field read instead of the derived one", W("U.Use(((B)this).V);"), W("U.Use(this.V);"), "C::M", false),
+			("string arguments split differently", W("U.Use2(\"a\\\", \\\"b\", \"c\");"), W("U.Use2(\"a\", \"b\\\", \\\"c\");"), "C::M", false),
 		};
 		var failures = 0;
 		var index = 0;

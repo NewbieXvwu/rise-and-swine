@@ -356,20 +356,36 @@ An iterator or async method changes in its state machine, so name its
 `paths` executes the body symbolically from its first instruction. Locals,
 arguments and the stack hold symbolic values, so storing the value a local
 already has, or reaching the same code by another jump, changes nothing.
-Observable effects are events, in order: every call with its symbolic
-arguments (a `Random` draw is a call), field, static and array element
-stores, `return` and `throw`; a field or array read is named with the number
-of events before it, because a call may change it, except the fields of a
-compiler-generated state machine, which only `MoveNext` writes. Every
-conditional branch and `switch` adds an assumption: a comparison in a
-canonical form (integer `<=` is `!(b < a)`; floating-point comparisons keep
-their ordered and unordered forms apart, so NaN still differs) and whether
-it held. A condition the path already knows, or one decided by known
-constants, takes only the branch it allows, so a condition evaluated twice
-is one condition. A path is its sorted assumptions and its events; both
-builds must have the same paths. A loop is cut after an instruction is
-reached three times on one path. Exception handlers and unknown opcodes stop
-the proof with a message.
+Observable effects are events, in order:
+
+- every call with its symbolic arguments (a `Random` draw is a call); an
+  argument passed by address (`ref`/`out`/`in`, or a struct method's
+  receiver) is written with the value of the location before the call, and
+  the location holds a fresh value after it;
+- every store to a field, static field, array element or through an
+  address, `return` and `throw`;
+- everything that may throw: array element access, array length, integer
+  division and remainder, checked arithmetic and conversions, field access
+  through an object other than `this`, casts and unboxing;
+- the first access on a path to a static member of a type that has a static
+  constructor (or cannot be resolved), which may run it.
+
+A field is named with its declaring type, its type and their assemblies, so
+a hidden base class field is a different field; a value read from a field,
+an array or a static is named with the number of events before it, because a
+call may change it, except the fields of a compiler-generated state machine
+read through `this`, which only `MoveNext` writes until their address is
+passed to a call. Strings are written JSON-quoted. Every conditional branch
+and `switch` adds an assumption: a comparison in a canonical form (integer
+`<=` is `!(b < a)`; floating-point comparisons keep their ordered and
+unordered forms apart, so NaN still differs) and whether it held. A
+condition the path already knows, or one decided by known constants, takes
+only the branch it allows, so a condition evaluated twice is one condition.
+A path is its sorted assumptions and its events; both builds must have the
+same paths. Only loop-free code is proved: a path that reaches an
+instruction twice makes the result "unproven", a failure. Exception handlers
+and unknown opcodes stop the proof with a message. `--paths` leaves the body
+out of Assembly-CSharp's IL comparison only, where the paths are proved.
 
 `SourceProof self-test` shows it accepts a `goto` to a shared tail written
 as `break`/`default`, a tail shared by two cases written as a check after the
@@ -377,4 +393,13 @@ switch, a dropped store of a value a local already has, and an
 iterator's two exits merged with a repeated condition evaluated once, and
 rejects such a check admitting another case, a `Random` draw moved before the call it followed or added to one
 path, a case falling into another case's code, a changed comparison, and a
-call dropped from one path.
+call dropped from one path. It also rejects the counterexamples of the
+review of #104, each a pair that behaves differently: a different value
+passed by `ref`, a value read before a `ref` call used after it, an argument
+read after it was assigned, a struct method called on a different value, an
+iterator local changed through `ref`, an array access and a division
+swapped, field reads through two objects swapped, static fields of two types
+with static constructors read in another order, a cast and a call swapped, a
+hidden base class field read instead of the derived one, and string
+arguments split differently; and it fails any method with a loop, even an
+unchanged one.

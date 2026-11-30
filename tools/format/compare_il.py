@@ -241,8 +241,9 @@ def main():
     parser.add_argument("--member-renames",
                         help="member rename mapping (RenameMembers, H4): the base is compared under the new names")
     parser.add_argument("--paths", action="append", default=[], metavar="TYPE::METHOD",
-                        help="a method rewritten for control flow (H4): its body is left out of the IL comparison and "
-                             "SourceProof paths compares its paths instead, in every configuration (repeatable)")
+                        help="a method of Assembly-CSharp rewritten for control flow (H4): its body is left out of "
+                             "Assembly-CSharp's IL comparison and SourceProof paths compares its paths instead, "
+                             "in every configuration (repeatable)")
     parser.add_argument("--base", required=True)
     parser.add_argument("--head", required=True)
     parser.add_argument("--work", required=True, help="scratch folder outside the repository")
@@ -278,7 +279,9 @@ def main():
             [dotnet, PROOF_DLL, "il", *[a for f in search for a in ("--search", f)],
              *(["--local-names"] if args.local_names else []),
              *(["--member-renames", os.path.abspath(args.member_renames)] if args.member_renames else []),
-             *[a for method in args.paths for a in ("--skip-body", method)],
+             # Only Assembly-CSharp, where the paths are proved below; every
+             # other assembly must stay identical.
+             *[a for method in (args.paths if name == "Assembly-CSharp" else []) for a in ("--skip-body", method)],
              "--base", os.path.join(work, "base", configuration, name + ".dll"),
              "--head", os.path.join(work, "head", configuration, name + ".dll"),
              "--dump", os.path.join(work, "dump", configuration)],

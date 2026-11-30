@@ -336,7 +336,7 @@ internal static class IlProof
 		return builder.ToString();
 	}
 
-	private static string Name(FieldReference field) =>
+	internal static string Name(FieldReference field) =>
 		$"{Name(field.FieldType)} {Name(field.DeclaringType)}::{FieldName(field.DeclaringType, field.Name)}";
 
 	private static string Marshal(IMarshalInfoProvider provider)
