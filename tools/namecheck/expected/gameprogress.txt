@@ -79,6 +79,7 @@ TutorialBookFirstOpenedPage
 TutorialBookLastOpenedPage
 TutorialBookOpenCount
 Tutorial_Promotion_Count
+UndefinedRaceLevelFile_stars
 UnlockAllFreeLevels
 UnlockAllLevels
 UnlockShown_CakeRaceButton

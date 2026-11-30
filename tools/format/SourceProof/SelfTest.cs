@@ -34,16 +34,32 @@ internal static class SelfTest
 		("line ending changed", "class C\r\n{\r\n}\r\n", "class C\r\n{\n}\r\n", false),
 	};
 
+	// Cases for --allow-this-qualifier (the IDE0003 pass).
+	private static readonly (string Name, string Before, string After, bool Allowed)[] ThisCases =
+	{
+		("this. dropped", "class C { int x; void M() { this.x = 1; this.M(); } }\n", "class C { int x; void M() { x = 1; M(); } }\n", true),
+		("this. dropped and re-indented", "class C\n{\n    int x;\n    void M() { this.x = 1; }\n}\n", "class C\n{\n\tint x;\n\tvoid M() { x = 1; }\n}\n", true),
+		("this. dropped in an expression body", "class C { int x; int Y => this.x; }\n", "class C { int x; int Y => x; }\n", true),
+		("this. dropped and another token changed", "class C { int x; void M() { this.x = 1; } }\n", "class C { int x; void M() { x = 2; } }\n", false),
+		("this passed as an argument dropped", "class C { void M(C c) { M(this); } }\n", "class C { void M(C c) { M(); } }\n", false),
+		("this. added", "class C { int x; void M() { x = 1; } }\n", "class C { int x; void M() { this.x = 1; } }\n", false),
+		("base. dropped", "class C { public override string ToString() => base.ToString(); }\n", "class C { public override string ToString() => ToString(); }\n", false),
+		("this. dropped and a line joined", "class C\n{\n\tint x;\n\tvoid M()\n\t{ this.x = 1; }\n}\n", "class C\n{\n\tint x;\n\tvoid M() { x = 1; }\n\n}\n", false),
+	};
+
 	public static int Run()
 	{
 		var failures = 0;
 		var options = TokenProof.Options(Array.Empty<string>());
-		foreach (var (name, before, after, allowed) in TokenCases)
+		foreach (var (cases, allowThis) in new[] { (TokenCases, false), (ThisCases, true) })
 		{
-			var problem = TokenProof.Compare(Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after), options, new TokenProof.Stats());
-			var ok = allowed ? problem == null : problem != null;
-			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} tokens: {name}: {(problem ?? "allowed")}");
-			failures += ok ? 0 : 1;
+			foreach (var (name, before, after, allowed) in cases)
+			{
+				var problem = TokenProof.Compare(Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after), options, new TokenProof.Stats(), allowThis);
+				var ok = allowed ? problem == null : problem != null;
+				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} tokens{(allowThis ? " (this.)" : "")}: {name}: {(problem ?? "allowed")}");
+				failures += ok ? 0 : 1;
+			}
 		}
 		failures += IlCases();
 		Console.WriteLine(failures == 0 ? "Self-test passed." : $"Self-test: {failures} cases failed.");

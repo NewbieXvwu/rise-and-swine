@@ -354,6 +354,18 @@ internal static class SelfTest
 				"gameprogress string \"LootCrateSlot{}\" is new",
 				"gameprogress.txt: \"LootCrateSlot_{}\" is listed but no longer used");
 
+			// RaceLevelButton builds the key from `this.m_raceLevelSelector.FindLevelFile(...)`
+			// before the `this.` pass and from `m_raceLevelSelector.FindLevelFile(...)` after it.
+			var raceLevelSelector = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/RaceLevelSelector.cs");
+			Check(
+				fixture,
+				failures,
+				"change a save key a helper method on a field builds",
+				() => Replace(raceLevelSelector, "return \"UndefinedRaceLevelFile\";", "return \"UndefinedLevelFile\";"),
+				Restorer(raceLevelSelector),
+				"gameprogress string \"UndefinedLevelFile_stars\" is new",
+				"gameprogress.txt: \"UndefinedRaceLevelFile_stars\" is listed but no longer used");
+
 			var basePart = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/BasePart.cs");
 			Check(
 				fixture,

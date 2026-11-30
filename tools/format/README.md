@@ -66,6 +66,10 @@ python3 -I tools/format/compare_il.py --unity-project ~/rise-and-swine-int \
     --player-dag 200000P --base <base> --head <pass> --work /tmp/format-il
 ```
 
+For the `this.` pass, add `--allow-this-qualifier` to `tokens`: it then also
+accepts a head that drops `this.` in front of a member access, and nothing
+else.
+
 `tokens` parses each file with the defines of the response file that compiles
 it, the defines the formatter used (`--define` for files in none). It checks
 that the BOM, the line terminators and the non-whitespace text of every line
