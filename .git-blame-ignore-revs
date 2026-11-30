@@ -10,3 +10,5 @@
 503d53bcb579b95845627fdc2b4aeab61ade3b7a
 # Migrate EventProperty data to the event type enum
 45759c64e2072166a0627948400dc49a11630385
+# Format first-party C# whitespace with dotnet format
+8c238f7d8a68df9681ac9ded9012e014c3668a20
