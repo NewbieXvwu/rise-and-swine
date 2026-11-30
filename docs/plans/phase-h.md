@@ -1,6 +1,6 @@
 # Phase H — make the game code readable
 
-Base implementation PRs on current `main`. The source citations below use [`88a20ded`](https://github.com/NewbieXvwu/rise-and-swine/tree/88a20ded), Unity `6000.7.0b11` (`ProjectSettings/ProjectVersion.txt:1`). The [original inventory](https://github.com/NewbieXvwu/rise-and-swine/blob/78a5502c0e91083e1c2b9c25f89c3a6fb4026b7a/docs/plans/phase-h.md#appendix-a--subsystem-file-roster) is a starting point for file ownership. Refresh each slice against current callers, especially Desktop, UI and shop. C# paths without a prefix start at `Assets/Scripts/Assembly-CSharp/`.
+Base implementation PRs on current `main`. The source citations below use [`ad5eeebf`](https://github.com/NewbieXvwu/rise-and-swine/tree/ad5eeebf), Unity `6000.7.0b11` (`ProjectSettings/ProjectVersion.txt:1`). The [original inventory](https://github.com/NewbieXvwu/rise-and-swine/blob/729a1ae77a42e8433af56f2aa4b3e8d8c0f393fd/docs/plans/phase-h.md#appendix-a--subsystem-file-roster) is a starting point for file ownership. Refresh each slice against current callers, especially Desktop, UI and shop. C# paths without a prefix start at `Assets/Scripts/Assembly-CSharp/`.
 
 ## Starting point
 
@@ -87,8 +87,8 @@ The matching official release is [tag `3.4.02` at `ef5013143178918ddfc7cabfbddea
 
 | Observed difference from the tag | Impact of an upstream import |
 |---|---|
-| `Spine/AnimationState.cs:72–89` has a fork WebGL overflow path added in [`372c794a`](https://github.com/NewbieXvwu/rise-and-swine/commit/372c794a). Upstream `spine-csharp/src/AnimationState.cs:80` uses a direct cast. | A drop-in import changes completion loop counts on WebGL and removes the overflow handling. |
-| `Spine/Unity/SkeletonRenderer.cs:218,387` compares materials with `GetEntityId()`, from [`a9d8ed7e`](https://github.com/NewbieXvwu/rise-and-swine/commit/a9d8ed7e). The tag uses `GetInstanceID()` and contains Unity/TK2D branches pruned from the local build. | Review Unity 6.7/7 compilation, mesh/submesh material grouping and URP output. Preserve pruning and live mesh extensions. |
+| `Spine/AnimationState.cs:72–89` has a fork WebGL overflow path added in [`4863be07`](https://github.com/NewbieXvwu/rise-and-swine/commit/4863be07). Upstream `spine-csharp/src/AnimationState.cs:80` uses a direct cast. | A drop-in import changes completion loop counts on WebGL and removes the overflow handling. |
+| `Spine/Unity/SkeletonRenderer.cs:218,387` compares materials with `GetEntityId()`, from [`3938e6f4`](https://github.com/NewbieXvwu/rise-and-swine/commit/3938e6f4). The tag uses `GetInstanceID()` and contains Unity/TK2D branches pruned from the local build. | Review Unity 6.7/7 compilation, mesh/submesh material grouping and URP output. Preserve pruning and live mesh extensions. |
 | `Spine/Unity/SkeletonDataAsset.cs:23–93` omits non-quiet diagnostics from tag lines 64–149. Local SharpJson is split out of `Spine/Json.cs`; both use float parsing. | Invalid-input diagnostics would change. The successful parser comparison leaves real playback, mixes, events and rendering unverified. |
 
 The tag's [Spine Runtimes Software License v2.5](https://github.com/EsotericSoftware/spine-runtimes/blob/3.4.02/LICENSE#L1-L16) grants personal/internal use by default, restricts adaptation and new applications without permission under the applicable agreement, and requires the license and terms in source or binary redistribution. Resolve the grant for public source and downstream modification before any replacement. Confirm rights to distribute baked outputs separately. [License analysis](../research/third-party-and-ci.md#licensing)

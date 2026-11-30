@@ -15,7 +15,7 @@ using UnityEngine.Rendering.Universal;
 // orientation on every graphics API (and with MSAA), presents the sharpened
 // frame. RCAS itself only ever goes texture to texture. Drawing it straight
 // onto the screen is what once turned the frame upside down on macOS with
-// MSAA on (commit b9d80cf2).
+// MSAA on (commit 1510c0ec).
 // The UI Toolkit panels (settings, cheats) are drawn by URP after that final
 // copy and stay unsharpened.
 public class RcasRendererFeature : ScriptableRendererFeature

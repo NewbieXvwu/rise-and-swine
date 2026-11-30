@@ -16,7 +16,7 @@ For the same set of runtime-created templates in the same relative creation orde
 
 ## Order-sensitive call sites
 
-Line references use `main` at `7d8f45ab`. The inventory covers runtime queries that feed physics or gameplay selection and the replay's separate hierarchy searches. Unity documents a root-first, depth-first search for `GetComponentsInChildren`. Its hierarchy order is independent of the global object query. [Unity component lookup](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Component.GetComponentsInChildren.html)
+Line references use `main` at `d063f1dd`. The inventory covers runtime queries that feed physics or gameplay selection and the replay's separate hierarchy searches. Unity documents a root-first, depth-first search for `GetComponentsInChildren`. Its hierarchy order is independent of the global object query. [Unity component lookup](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Component.GetComponentsInChildren.html)
 
 | Query | Where its order goes |
 | --- | --- |

@@ -1,6 +1,6 @@
 # Modding architecture
 
-Status: **decided** (GOAL.md phase I1, 2026-11-29). This is the target architecture contributors work towards. It merges two independent proposals, kept in [`proposals/`](proposals/); the [decision record](#decision-record) at the end says which choice came from where and why. Paths are relative to `Assets/Scripts/Assembly-CSharp/` unless they start with `Assets/`. Line numbers refer to commit `0aa6e15a` and will drift after phase H.
+Status: **decided** (GOAL.md phase I1, 2026-11-29). This is the target architecture contributors work towards. It merges two independent proposals, kept in [`proposals/`](proposals/); the [decision record](#decision-record) at the end says which choice came from where and why. Paths are relative to `Assets/Scripts/Assembly-CSharp/` unless they start with `Assets/`. Line numbers refer to commit `9819157d` and will drift after phase H.
 
 ## Principles
 
