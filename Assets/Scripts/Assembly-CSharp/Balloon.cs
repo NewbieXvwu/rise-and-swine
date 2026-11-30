@@ -175,8 +175,9 @@ public class Balloon : BasePart
 
 	public override void OnCollisionEnter(Collision coll)
 	{
-		foreach (ContactPoint contactPoint in coll.contacts)
+		for (int i = 0; i < coll.contactCount; i++)
 		{
+			ContactPoint contactPoint = coll.GetContact(i);
 			if (contactPoint.otherCollider.gameObject.layer == BasePart.m_groundLayer || contactPoint.otherCollider.gameObject.layer == BasePart.m_iceGroundLayer || contactPoint.otherCollider.CompareTag("Sharp"))
 			{
 				this.Pop();

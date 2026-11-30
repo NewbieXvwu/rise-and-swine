@@ -542,10 +542,10 @@ public class BasePart : WPFMonoBehaviour
 		this.PlayCollisionAudio(this, c);
 		if (Time.time - BasePart.m_lastTimeUsedCollisionParticles > 0.25f)
 		{
-			int num = c.contacts.Length;
+			int num = c.contactCount;
 			for (int i = 0; i < num; i++)
 			{
-				ContactPoint contactPoint = c.contacts[i];
+				ContactPoint contactPoint = c.GetContact(i);
 				if (contactPoint.otherCollider.CompareTag("Untagged") && base.rigidbody)
 				{
 					BasePart.m_lastTimeUsedCollisionParticles = Time.time;

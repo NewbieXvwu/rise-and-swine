@@ -68,8 +68,9 @@ public class Effector : WPFMonoBehaviour
             Type type = this.m_type;
 			if (type == Effector.Type.Bumper)
 			{
-				foreach (ContactPoint contactPoint in c.contacts)
+				for (int i = 0; i < c.contactCount; i++)
 				{
+					ContactPoint contactPoint = c.GetContact(i);
 					if (Vector3.Dot(contactPoint.normal, base.transform.up) <= 0.707f)
 					{
 						this.Bump(contactPoint.otherCollider.gameObject);
