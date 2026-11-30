@@ -19,8 +19,27 @@ internal static class IlProof
 	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, bool localNames = false,
 		List<FormatShared.MemberRename>? memberRenames = null, IReadOnlyCollection<string>? skipBodies = null)
 	{
-		var a = Dump(basePath, search, localNames, memberRenames, skipBodies);
-		var b = Dump(headPath, search, localNames, skipBodies: skipBodies);
+		List<string> a, b;
+		var renamed = "";
+		if (memberRenames != null && skipBodies is { Count: > 0 })
+			throw new ArgumentException("--member-renames and --skip-body are separate proofs; run them one at a time");
+		if (memberRenames == null)
+		{
+			a = Dump(basePath, search, localNames, skipBodies: skipBodies);
+			b = Dump(headPath, search, localNames, skipBodies: skipBodies);
+		}
+		else
+		{
+			var result = IlRenames.Dump(basePath, headPath, search, localNames, memberRenames);
+			if (result.Problems.Count > 0)
+			{
+				foreach (var problem in result.Problems)
+					Console.WriteLine($"{Path.GetFileName(basePath)}: {problem}");
+				return 1;
+			}
+			(a, b) = (result.Base, result.Head);
+			renamed = $", {result.Renamed} names renamed by the mapping, {result.Attributes} requested attributes";
+		}
 		if (dumpDir != null)
 		{
 			Directory.CreateDirectory(dumpDir);
@@ -36,7 +55,7 @@ internal static class IlProof
 		}
 		var methods = a.Count(l => l.StartsWith("  method ", StringComparison.Ordinal));
 		var instructions = a.Count(l => l.StartsWith("      IL_", StringComparison.Ordinal));
-		Console.WriteLine($"{Path.GetFileName(basePath)}: identical ({methods} methods, {instructions} instructions, {a.Count} dump lines)");
+		Console.WriteLine($"{Path.GetFileName(basePath)}: identical ({methods} methods, {instructions} instructions, {a.Count} dump lines{renamed})");
 		return 0;
 	}
 
@@ -56,11 +75,15 @@ internal static class IlProof
 	[ThreadStatic]
 	private static Dictionary<(string Type, string Field), string>? s_localFields;
 
-	// Set while the base is dumped with member renames: each renamed member,
-	// its accessors, and the name the head should have instead.
+	// Set while a module is dumped with skipAttribute: the custom attributes
+	// left out of the dump (the attributes a member rename inserted).
 	[ThreadStatic]
-	private static Dictionary<(string Assembly, string Type, string Member), string>? s_memberRenames;
+	private static Func<ICustomAttributeProvider, CustomAttribute, bool>? s_skipAttribute;
 
+	// Set while a module is dumped with skipBodies: the methods whose bodies
+	// are left out (`Type::Method`, nested types with '/'), for a control-flow
+	// rewrite whose paths PathProof compares instead; their declarations are
+	// still compared.
 	[ThreadStatic]
 	private static HashSet<string>? s_skipBodies;
 
@@ -70,26 +93,19 @@ internal static class IlProof
 	// field named like the local). Renaming a local changes those names and
 	// nothing else; every other name, and the fields' order, types and uses,
 	// still has to match.
-	// With memberRenames (the base side of a member rename, H4), every
-	// definition of and reference to a renamed member is written under its
-	// new name: a property with its get_/set_ methods, an event with its
-	// add_/remove_ methods, a field, or every method of that name on the type.
-	// The head is dumped as it is, so the rename is the only difference
-	// allowed; anything else, including a reference the rename missed, stays a
-	// difference.
-	// skipBodies (`Type::Method`, nested types with '/') leaves those
-	// methods' bodies out, for a control-flow rewrite whose paths PathProof
-	// compares instead; their declarations are still compared.
-	public static List<string> Dump(string path, List<string> search, bool localNames = false,
-		List<FormatShared.MemberRename>? memberRenames = null, IReadOnlyCollection<string>? skipBodies = null)
+	//
+	// transform changes the module in memory before it is dumped (IlRenames).
+	public static List<string> Dump(string path, List<string> search, bool localNames = false, Action<ModuleDefinition>? transform = null,
+		Func<ICustomAttributeProvider, CustomAttribute, bool>? skipAttribute = null, IReadOnlyCollection<string>? skipBodies = null)
 	{
 		using var resolver = new DefaultAssemblyResolver();
 		foreach (var directory in search)
 			resolver.AddSearchDirectory(directory);
 		var parameters = new ReaderParameters { ReadSymbols = false, ReadingMode = ReadingMode.Immediate, AssemblyResolver = resolver };
 		using var assembly = AssemblyDefinition.ReadAssembly(path, parameters);
+		transform?.Invoke(assembly.MainModule);
 		s_localFields = localNames ? LocalFields(assembly.MainModule) : null;
-		s_memberRenames = memberRenames == null ? null : MemberRenames(memberRenames);
+		s_skipAttribute = skipAttribute;
 		s_skipBodies = skipBodies == null ? null : new HashSet<string>(skipBodies, StringComparer.Ordinal);
 		try
 		{
@@ -98,47 +114,9 @@ internal static class IlProof
 		finally
 		{
 			s_localFields = null;
-			s_memberRenames = null;
+			s_skipAttribute = null;
 			s_skipBodies = null;
 		}
-	}
-
-	private static Dictionary<(string, string, string), string> MemberRenames(List<FormatShared.MemberRename> renames)
-	{
-		var map = new Dictionary<(string, string, string), string>();
-		foreach (var rename in renames)
-		{
-			map[(rename.Assembly, rename.Type, rename.Old)] = rename.New;
-			var accessors = rename.Kind switch
-			{
-				'P' => new[] { "get_", "set_" },
-				'E' => new[] { "add_", "remove_", "raise_" },
-				_ => Array.Empty<string>(),
-			};
-			foreach (var prefix in accessors)
-				map[(rename.Assembly, rename.Type, prefix + rename.Old)] = prefix + rename.New;
-		}
-		return map;
-	}
-
-	// A member's name, renamed when the base side of a member rename is
-	// dumped. Types are matched by the assembly they come from and their name
-	// as documentation IDs write it (nested types joined with '.').
-	private static string MemberName(TypeReference declaringType, string name)
-	{
-		if (s_memberRenames == null)
-			return name;
-		var type = declaringType.GetElementType();
-		var scope = type;
-		while (scope.DeclaringType != null)
-			scope = scope.DeclaringType;
-		var assembly = scope.Scope switch
-		{
-			AssemblyNameReference reference => reference.Name,
-			ModuleDefinition module => module.Assembly.Name.Name,
-			_ => "",
-		};
-		return s_memberRenames.TryGetValue((assembly, type.FullName.Replace('/', '.'), name), out var renamed) ? renamed : name;
 	}
 
 	private static Dictionary<(string Type, string Field), string> LocalFields(ModuleDefinition module)
@@ -165,7 +143,7 @@ internal static class IlProof
 	}
 
 	private static string FieldName(TypeReference declaringType, string name) =>
-		s_localFields != null && s_localFields.TryGetValue((declaringType.GetElementType().FullName, name), out var normalized) ? normalized : MemberName(declaringType, name);
+		s_localFields != null && s_localFields.TryGetValue((declaringType.GetElementType().FullName, name), out var normalized) ? normalized : name;
 
 	private static List<string> DumpModule(AssemblyDefinition assembly)
 	{
@@ -221,14 +199,14 @@ internal static class IlProof
 		foreach (var property in type.Properties)
 		{
 			var parameters = string.Join(", ", property.Parameters.Select(p => Name(p.ParameterType)));
-			lines.Add($"  property {property.Attributes} {(property.HasThis ? "instance " : "")}{Name(property.PropertyType)} {MemberName(type, property.Name)}[{parameters}] "
+			lines.Add($"  property {property.Attributes} {(property.HasThis ? "instance " : "")}{Name(property.PropertyType)} {property.Name}[{parameters}] "
 				+ $"get={Short(property.GetMethod)} set={Short(property.SetMethod)} other=[{string.Join(", ", property.OtherMethods.Select(Short))}]"
 				+ (property.HasConstant ? " = " + Value(property.Constant) : ""));
 			AddAttributes(lines, "    ", property);
 		}
 		foreach (var e in type.Events)
 		{
-			lines.Add($"  event {e.Attributes} {Name(e.EventType)} {MemberName(type, e.Name)} add={Short(e.AddMethod)} remove={Short(e.RemoveMethod)} "
+			lines.Add($"  event {e.Attributes} {Name(e.EventType)} {e.Name} add={Short(e.AddMethod)} remove={Short(e.RemoveMethod)} "
 				+ $"raise={Short(e.InvokeMethod)} other=[{string.Join(", ", e.OtherMethods.Select(Short))}]");
 			AddAttributes(lines, "    ", e);
 		}
@@ -327,7 +305,7 @@ internal static class IlProof
 		builder.Append(method.CallingConvention).Append(' ');
 		if (method.HasThis)
 			builder.Append(method.ExplicitThis ? "instance explicit " : "instance ");
-		builder.Append(Name(method.ReturnType)).Append(' ').Append(Name(method.DeclaringType)).Append("::").Append(MemberName(method.DeclaringType, method.Name));
+		builder.Append(Name(method.ReturnType)).Append(' ').Append(Name(method.DeclaringType)).Append("::").Append(method.Name);
 		if (method is GenericInstanceMethod generic)
 			builder.Append('<').Append(string.Join(", ", generic.GenericArguments.Select(Name))).Append('>');
 		else if (method.HasGenericParameters)
@@ -390,6 +368,8 @@ internal static class IlProof
 			return;
 		foreach (var attribute in provider.CustomAttributes)
 		{
+			if (s_skipAttribute != null && s_skipAttribute(provider, attribute))
+				continue;
 			var arguments = attribute.ConstructorArguments.Select(Argument)
 				.Concat(attribute.Fields.Select(f => $"field {f.Name}={Argument(f.Argument)}"))
 				.Concat(attribute.Properties.Select(p => $"property {p.Name}={Argument(p.Argument)}"));

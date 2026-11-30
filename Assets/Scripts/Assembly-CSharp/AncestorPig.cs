@@ -50,15 +50,17 @@ public class AncestorPig : WPFMonoBehaviour
 						case 1:
 							eyeAnimation.Play("FastBlink");
 							blinkTimer = 0.4f;
-							goto IL_103;
+							break;
 						case 2:
 							eyeAnimation.Play("SlowBlink");
 							blinkTimer = 0.9f;
-							goto IL_103;
+							break;
+						default:
+							// The only random draw: the shared sequence feeds physics too.
+							eyeAnimation.Play("Normal");
+							blinkTimer = UnityEngine.Random.Range(3f, 6f);
+							break;
 					}
-					eyeAnimation.Play("Normal");
-					blinkTimer = UnityEngine.Random.Range(3f, 6f);
-				IL_103:
 					currentBlinkTime++;
 					if (currentBlinkTime == blinkTimes.Length)
 					{

@@ -21,7 +21,10 @@ public sealed record Project(
 //
 // Every identifier, cref and declaration bound to a renamed member changes;
 // comments, strings and inactive `#if` code do not. A `new` modifier that no
-// longer hides anything after the rename (CS0109) is removed with it.
+// longer hides anything after the rename (CS0109) is removed with it. When
+// the mapping asks, `[FormerlySerializedAs("Old")]` or `[LevelDataName("Old")]`
+// goes on a line of its own above the declaration, with
+// `using UnityEngine.Serialization;` among the file's usings if it is missing.
 //
 // A rename is refused when:
 // - the member is not declared in source of the named assembly, or is
@@ -30,9 +33,13 @@ public sealed record Project(
 // - a member of the new name exists on the declaring type, a base type or a
 //   derived type, or a local, parameter or member of that name is visible
 //   where the member is used by a simple name;
-// - a use is ambiguous (binds to candidates only) or observable: `nameof`;
-// - the old name appears in an inactive `#if` branch (rename it by hand with
-//   the branch active, in a separate commit);
+// - a use is ambiguous (binds to candidates only) or observable: `nameof`,
+//   an inferred anonymous-type member or tuple element name, an argument a
+//   [CallerArgumentExpression] captures, an expression tree; or the member
+//   passes its own name to a [CallerMemberName] parameter;
+// - the old or the new name appears in an inactive `#if` branch (rename it by
+//   hand with the branch active, in a separate commit);
+// - NameGuards refuses it (H3: names stored in data, and the batch's scope);
 // - after all renames, any project does not compile, has a warning it did not
 //   have, or any identifier binds to a different symbol than before, other
 //   than the renamed members' new names.
@@ -63,7 +70,7 @@ public static class MemberRenamer
 		return built;
 	}
 
-	public static Result Apply(IReadOnlyList<Project> projects, IReadOnlyList<MemberRename> renames)
+	public static Result Apply(IReadOnlyList<Project> projects, IReadOnlyList<MemberRename> renames, NameGuards? guards = null, string repository = "")
 	{
 		var problems = new List<string>();
 		var applied = new List<string>();
@@ -81,7 +88,8 @@ public static class MemberRenamer
 		var targets = new Dictionary<(string Assembly, string Id), MemberRename>();
 		foreach (var rename in renames)
 		{
-			var problem = MemberRenameMapping.Check(rename) ?? CheckTarget(before, rename);
+			var problem = MemberRenameMapping.Check(rename) ?? CheckTarget(before, rename, out var symbol)
+				?? guards?.Check(rename, symbol!, before, repository);
 			if (problem != null)
 				problems.Add($"{rename.Member}: {problem}");
 			else
@@ -104,6 +112,7 @@ public static class MemberRenamer
 		var declarations = new List<(SyntaxTree Tree, int Position, MemberRename Rename)>();
 		var uses = renames.ToDictionary(r => r, _ => 0);
 		var oldNames = renames.Select(r => r.Old).ToHashSet(StringComparer.Ordinal);
+		var anyNames = renames.SelectMany(r => new[] { r.Old, r.New }).ToHashSet(StringComparer.Ordinal);
 		foreach (var project in projects)
 		{
 			var compilation = before[project.Name];
@@ -113,7 +122,7 @@ public static class MemberRenamer
 				var root = tree.GetRoot();
 				foreach (var trivia in root.DescendantTrivia(descendIntoTrivia: true).Where(t => t.IsKind(SyntaxKind.DisabledTextTrivia)))
 				{
-					foreach (var token in SyntaxFactory.ParseTokens(trivia.ToString()).Where(t => t.IsKind(SyntaxKind.IdentifierToken) && oldNames.Contains(t.ValueText)))
+					foreach (var token in SyntaxFactory.ParseTokens(trivia.ToString()).Where(t => t.IsKind(SyntaxKind.IdentifierToken) && anyNames.Contains(t.ValueText)))
 					{
 						var line = trivia.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 						problems.Add($"{tree.FilePath}: `{token.ValueText}` appears in an inactive #if branch (from line {line}); check it by hand with that branch active");
@@ -135,10 +144,9 @@ public static class MemberRenamer
 								problems.Add($"{Where(identifier)}: `{identifier.ValueText}` binds to candidates only ({info.CandidateReason})");
 								continue;
 							}
-							if (Target(symbol) != null && simple.Ancestors().OfType<InvocationExpressionSyntax>().Any(i =>
-								i.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" } && model.GetSymbolInfo(i).Symbol == null))
+							if (Target(symbol) != null && Observable(simple, model) is { } observable)
 							{
-								problems.Add($"{Where(identifier)}: `{identifier.ValueText}` is used in nameof, so its spelling is observable");
+								problems.Add($"{Where(identifier)}: `{identifier.ValueText}` {observable}, so its spelling is observable");
 								continue;
 							}
 							break;
@@ -191,9 +199,88 @@ public static class MemberRenamer
 		if (problems.Count > 0)
 			return new Result(outputs, problems, applied);
 
+		// The requested attributes go on lines of their own above the renamed
+		// declarations, with the using FormerlySerializedAs needs.
+		var insertions = new Dictionary<SyntaxTree, SortedDictionary<int, string>>();
+		void Insert(SyntaxTree tree, int line, string text)
+		{
+			if (!insertions.TryGetValue(tree, out var lines))
+				insertions[tree] = lines = new SortedDictionary<int, string>();
+			lines[line] = lines.GetValueOrDefault(line, "") + text;
+		}
+		var usingAdded = new HashSet<SyntaxTree>();
+		foreach (var (tree, position, rename) in declarations.Where(d => d.Rename.FormerlySerializedAs || d.Rename.LevelDataName))
+		{
+			var text = tree.GetText();
+			var declaration = tree.GetRoot().FindToken(position).Parent!.AncestorsAndSelf().OfType<MemberDeclarationSyntax>().First();
+			var first = declaration.GetFirstToken();
+			var line = text.Lines.GetLineFromPosition(first.SpanStart);
+			var indent = text.ToString(TextSpan.FromBounds(line.Start, first.SpanStart));
+			if (indent.Trim(' ', '\t').Length > 0)
+			{
+				problems.Add($"{Where(first)}: the declaration of {rename.Member} does not start its line, so its attribute would not have a line of its own");
+				continue;
+			}
+			var end = text.ToString(TextSpan.FromBounds(line.End, line.EndIncludingLineBreak));
+			if (rename.FormerlySerializedAs)
+				Insert(tree, line.LineNumber, $"{indent}[FormerlySerializedAs(\"{rename.Old}\")]{end}");
+			if (rename.LevelDataName)
+				Insert(tree, line.LineNumber, $"{indent}[LevelDataName(\"{rename.Old}\")]{end}");
+			if (rename.FormerlySerializedAs && usingAdded.Add(tree)
+				&& !declaration.Ancestors().SelectMany(a => a switch
+				{
+					CompilationUnitSyntax unit => unit.Usings,
+					BaseNamespaceDeclarationSyntax ns => ns.Usings,
+					_ => default,
+				}).Any(MemberRenameMapping.IsSerializationUsing))
+			{
+				var usings = ((CompilationUnitSyntax)tree.GetRoot()).Usings;
+				var following = usings.FirstOrDefault(u => u.Alias == null && u.StaticKeyword.RawKind == 0
+					&& string.CompareOrdinal(u.Name?.ToString(), "UnityEngine.Serialization") > 0);
+				var at = following != null ? text.Lines.GetLineFromPosition(following.SpanStart).LineNumber
+					: usings.Count > 0 ? text.Lines.GetLineFromPosition(usings[^1].Span.End).LineNumber + 1 : 0;
+				var anchor = text.Lines[Math.Min(at, text.Lines.Count - 1)];
+				var usingEnd = text.ToString(TextSpan.FromBounds(anchor.End, anchor.EndIncludingLineBreak));
+				Insert(tree, at, "using UnityEngine.Serialization;" + (usingEnd.Length > 0 ? usingEnd : end));
+			}
+		}
+		if (problems.Count > 0)
+			return new Result(outputs, problems, applied);
+
+		// The changes to each tree: renamed identifiers and inserted lines.
+		var changes = new Dictionary<SyntaxTree, List<TextChange>>();
+		foreach (var tree in edits.Keys.Concat(insertions.Keys).Distinct())
+		{
+			var list = edits.TryGetValue(tree, out var treeEdits) ? treeEdits.Values.Select(v => new TextChange(v.Span, v.Name)).ToList() : new List<TextChange>();
+			if (insertions.TryGetValue(tree, out var lines))
+			{
+				var text = tree.GetText();
+				list.AddRange(lines.Select(l => new TextChange(new TextSpan(l.Key < text.Lines.Count ? text.Lines[l.Key].Start : text.Length, 0), l.Value)));
+			}
+			changes[tree] = list.OrderBy(c => c.Span.Start).ThenBy(c => c.Span.Length).ToList();
+		}
+		// The lines inserted into each renamed tree, by their line number there.
+		var inserted = new Dictionary<SyntaxTree, SortedSet<int>>();
+		foreach (var (tree, lines) in insertions)
+		{
+			var numbers = new SortedSet<int>();
+			var shift = 0;
+			foreach (var (line, text) in lines)
+			{
+				var count = SourceText.From(text).Lines.Count - 1;
+				for (var k = 0; k < count; k++)
+					numbers.Add(line + shift + k);
+				shift += count;
+			}
+			inserted[tree] = numbers;
+		}
+		// Where a position of the old tree is in the renamed one.
+		int Map(SyntaxTree tree, int position) =>
+			position + (changes.TryGetValue(tree, out var list) ? list.Where(c => c.Span.Start < position || (c.Span.Length == 0 && c.Span.Start == position)).Sum(c => c.NewText!.Length - c.Span.Length) : 0);
+
 		// Rename, then drop the `new` of a renamed declaration that hides
 		// nothing now.
-		var renamed = edits.ToDictionary(e => e.Key, e => e.Key.WithChangedText(e.Key.GetText().WithChanges(e.Value.Values.Select(v => new TextChange(v.Span, v.Name)))));
+		var renamed = changes.ToDictionary(e => e.Key, e => e.Key.WithChangedText(e.Key.GetText().WithChanges(e.Value)));
 		SyntaxTree Renamed(SyntaxTree tree) => renamed.TryGetValue(tree, out var changed) ? changed : tree;
 		var after = Compile(projects, Renamed);
 		var drops = new Dictionary<SyntaxTree, List<TextChange>>();
@@ -201,7 +288,7 @@ public static class MemberRenamer
 		{
 			var newTree = Renamed(tree);
 			var compilation = after.Values.First(c => c.SyntaxTrees.Contains(newTree));
-			var declaration = newTree.GetRoot().FindToken(position).Parent!.AncestorsAndSelf().OfType<MemberDeclarationSyntax>().First();
+			var declaration = newTree.GetRoot().FindToken(Map(tree, position)).Parent!.AncestorsAndSelf().OfType<MemberDeclarationSyntax>().First();
 			var newModifier = declaration.Modifiers.FirstOrDefault(m => m.IsKind(SyntaxKind.NewKeyword));
 			if (newModifier == default)
 				continue;
@@ -209,14 +296,27 @@ public static class MemberRenamer
 				.Any(d => d.Id == "CS0109");
 			if (!hidesNothing)
 				continue;
-			if (!drops.TryGetValue(tree, out var changes))
-				drops[tree] = changes = new List<TextChange>();
-			changes.Add(new TextChange(TextSpan.FromBounds(newModifier.SpanStart, newModifier.TrailingTrivia.Span.End), ""));
+			if (!drops.TryGetValue(tree, out var treeDrops))
+				drops[tree] = treeDrops = new List<TextChange>();
+			treeDrops.Add(new TextChange(TextSpan.FromBounds(newModifier.SpanStart, newModifier.TrailingTrivia.Span.End), ""));
 			applied.Add($"{Where(newModifier)}: `new` removed from {rename.Member}, which hides nothing as {rename.New}");
 		}
-		foreach (var (tree, changes) in drops)
-			renamed[tree] = Renamed(tree).WithChangedText(Renamed(tree).GetText().WithChanges(changes));
+		foreach (var (tree, treeDrops) in drops)
+			renamed[tree] = Renamed(tree).WithChangedText(Renamed(tree).GetText().WithChanges(treeDrops));
 		after = Compile(projects, Renamed);
+		foreach (var (tree, lines) in inserted)
+		{
+			applied.Add($"{tree.FilePath}: inserted {string.Join(", ", lines.Select(l => "line " + (l + 1)))}");
+			var newTree = Renamed(tree);
+			var model = after.Values.First(c => c.SyntaxTrees.Contains(newTree)).GetSemanticModel(newTree);
+			foreach (var attribute in newTree.GetRoot().DescendantNodes().OfType<AttributeSyntax>()
+				.Where(a => lines.Contains(a.GetLocation().GetLineSpan().StartLinePosition.Line)))
+			{
+				var bound = model.GetSymbolInfo(attribute).Symbol?.ContainingType.ToDisplayString();
+				if (bound is not ("UnityEngine.Serialization.FormerlySerializedAsAttribute" or "LevelDataNameAttribute"))
+					problems.Add($"{tree.FilePath}:{attribute.GetLocation().GetLineSpan().StartLinePosition.Line + 1}: the inserted attribute binds to {bound ?? "nothing"}");
+			}
+		}
 
 		foreach (var project in projects)
 		{
@@ -224,11 +324,13 @@ public static class MemberRenamer
 			var newCompilation = after[project.Name];
 			foreach (var error in newCompilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Take(10))
 				problems.Add($"{project.Name}: after the renames: {error}");
-			var oldWarnings = Warnings(oldCompilation);
-			foreach (var warning in Warnings(newCompilation).Where(w => !oldWarnings.Contains(w)))
+			var oldWarnings = Warnings(oldCompilation, _ => null);
+			var newWarnings = Warnings(newCompilation, path => project.Trees.FirstOrDefault(t => t.FilePath == path) is { } tree && inserted.TryGetValue(tree, out var lines) ? lines : null);
+			foreach (var warning in newWarnings.Where(w => !oldWarnings.Contains(w)))
 				problems.Add($"{project.Name}: new warning after the renames: {warning}");
 			foreach (var tree in project.Trees)
-				problems.AddRange(CompareBindings(tree, oldCompilation.GetSemanticModel(tree), Renamed(tree), newCompilation.GetSemanticModel(Renamed(tree)), targets));
+				problems.AddRange(CompareBindings(tree, oldCompilation.GetSemanticModel(tree), Renamed(tree), newCompilation.GetSemanticModel(Renamed(tree)), targets,
+					inserted.GetValueOrDefault(tree)));
 		}
 		if (problems.Count == 0)
 		{
@@ -244,33 +346,113 @@ public static class MemberRenamer
 		return $"{span.Path}:{span.StartLinePosition.Line + 1}";
 	}
 
-	private static string? CheckTarget(Dictionary<string, CSharpCompilation> compilations, MemberRename rename)
+	private static string? CheckTarget(Dictionary<string, CSharpCompilation> compilations, MemberRename rename, out ISymbol? symbol) =>
+		CheckMember(compilations, rename, out symbol) ?? CheckNewName(compilations, rename, symbol!);
+
+	// Whether the member can be renamed at all: it is declared in source of
+	// the assembly, is not virtual, abstract or an override, implements no
+	// interface member (also for a derived type), and does not pass its own
+	// name to a [CallerMemberName] parameter.
+	internal static string? CheckMember(IReadOnlyDictionary<string, CSharpCompilation> compilations, MemberRename rename, out ISymbol? symbol)
 	{
+		symbol = null;
 		if (!compilations.TryGetValue(rename.Assembly, out var compilation))
 			return $"no project is called {rename.Assembly}";
-		var symbol = DocumentationCommentId.GetFirstSymbolForDeclarationId(rename.Member, compilation);
+		symbol = DocumentationCommentId.GetFirstSymbolForDeclarationId(rename.Member, compilation);
 		if (symbol == null || !SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, compilation.Assembly))
 			return $"{rename.Assembly} declares no such member";
 		if (symbol.IsVirtual || symbol.IsAbstract || symbol.IsOverride)
 			return "virtual, abstract and override members are not supported";
-		var type = symbol.ContainingType;
-		if (type.AllInterfaces.SelectMany(i => i.GetMembers()).Any(m => SymbolEqualityComparer.Default.Equals(type.FindImplementationForInterfaceMember(m), symbol)))
+		var target = symbol;
+		// On a type derived from a generic base the implementation is the
+		// constructed member (B<int>.Run), so definitions are compared.
+		bool Implements(INamedTypeSymbol type) =>
+			type.AllInterfaces.SelectMany(i => i.GetMembers()).Any(m =>
+				SymbolEqualityComparer.Default.Equals(type.FindImplementationForInterfaceMember(m)?.OriginalDefinition, target.OriginalDefinition));
+		var declaring = symbol.ContainingType;
+		if (Implements(declaring) || Derived(compilations, declaring).Any(Implements))
 			return "it implements an interface member";
-		// The new name must be free on the type, its bases and every type
-		// derived from it in any project.
+		if (CallerMemberName(symbol, compilation) is { } line)
+			return $"line {line} passes its name to a [CallerMemberName] parameter";
+		return null;
+	}
+
+	// The new name must be free on the type, its bases and every type derived
+	// from it in any project, and not be the type's name or a type parameter's.
+	private static string? CheckNewName(IReadOnlyDictionary<string, CSharpCompilation> compilations, MemberRename rename, ISymbol symbol)
+	{
+		var type = symbol.ContainingType;
+		if (type.Name == rename.New || type.TypeParameters.Any(p => p.Name == rename.New))
+			return $"`{rename.New}` is the name of {type.ToDisplayString()} or one of its type parameters";
 		foreach (var current in BaseChain(type))
 		{
 			var clash = current.GetMembers(rename.New).FirstOrDefault();
 			if (clash != null)
 				return $"`{rename.New}` is already {clash.ToDisplayString()}";
 		}
-		foreach (var other in compilations.Values)
+		foreach (var derived in Derived(compilations, type))
 		{
-			foreach (var derived in AllTypes(other.Assembly.GlobalNamespace).Where(t => BaseChain(t).Skip(1).Any(b => SymbolEqualityComparer.Default.Equals(b.OriginalDefinition, type.OriginalDefinition))))
+			var clash = derived.GetMembers(rename.New).FirstOrDefault();
+			if (clash != null)
+				return $"`{rename.New}` is already {clash.ToDisplayString()}, in a derived type";
+		}
+		return null;
+	}
+
+	private static IEnumerable<INamedTypeSymbol> Derived(IReadOnlyDictionary<string, CSharpCompilation> compilations, INamedTypeSymbol type) =>
+		compilations.Values.SelectMany(c => NameGuards.AllTypes(c.Assembly.GlobalNamespace))
+			.Where(t => BaseChain(t).Skip(1).Any(b => SymbolEqualityComparer.Default.Equals(b.OriginalDefinition, type.OriginalDefinition)));
+
+	// Why a use of a renamed member makes its spelling observable, or null.
+	private static string? Observable(SimpleNameSyntax use, SemanticModel model)
+	{
+		// `new { x.Old }` and `(x.Old, y)` name the member and the element after it.
+		SyntaxNode expression = use.Parent is MemberAccessExpressionSyntax access && access.Name == use ? access : use;
+		if (expression.Parent is AnonymousObjectMemberDeclaratorSyntax { NameEquals: null })
+			return "names an anonymous-type member";
+		if (expression.Parent is ArgumentSyntax { NameColon: null, Parent: TupleExpressionSyntax })
+			return "names a tuple element";
+		foreach (var ancestor in use.Ancestors())
+		{
+			if (ancestor is InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "nameof" } } nameofCall
+				&& model.GetSymbolInfo(nameofCall).Symbol == null)
+				return "is used in nameof";
+			if (ancestor is ArgumentSyntax argument && model.GetOperation(argument) is Microsoft.CodeAnalysis.Operations.IArgumentOperation { Parameter: { } parameter }
+				&& parameter.ContainingSymbol is IMethodSymbol method
+				&& method.Parameters.Any(p => p.GetAttributes().Any(a => a.AttributeClass?.Name == "CallerArgumentExpressionAttribute"
+					&& a.ConstructorArguments.FirstOrDefault().Value as string == parameter.Name)))
+				return $"is in an argument [CallerArgumentExpression] of {method.ToDisplayString()} captures";
+			if (ancestor is LambdaExpressionSyntax lambda
+				&& model.GetTypeInfo(lambda).ConvertedType is INamedTypeSymbol { Name: "Expression" } converted
+				&& converted.ContainingNamespace.ToDisplayString() == "System.Linq.Expressions")
+				return "is in an expression tree";
+			if (ancestor is MemberDeclarationSyntax)
+				break;
+		}
+		return null;
+	}
+
+	// The line where the member's own code calls a method, constructor or
+	// indexer with a [CallerMemberName] parameter it leaves to the compiler,
+	// or null.
+	private static int? CallerMemberName(ISymbol symbol, CSharpCompilation compilation)
+	{
+		foreach (var reference in symbol.DeclaringSyntaxReferences)
+		{
+			var model = compilation.GetSemanticModel(reference.SyntaxTree);
+			foreach (var node in reference.GetSyntax().DescendantNodes()
+				.Where(n => n is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax or ElementAccessExpressionSyntax or ImplicitElementAccessSyntax))
 			{
-				var clash = derived.GetMembers(rename.New).FirstOrDefault();
-				if (clash != null)
-					return $"`{rename.New}` is already {clash.ToDisplayString()}, in a derived type";
+				var arguments = model.GetOperation(node) switch
+				{
+					Microsoft.CodeAnalysis.Operations.IInvocationOperation invocation => invocation.Arguments,
+					Microsoft.CodeAnalysis.Operations.IObjectCreationOperation creation => creation.Arguments,
+					Microsoft.CodeAnalysis.Operations.IPropertyReferenceOperation indexer => indexer.Arguments,
+					_ => default,
+				};
+				if (!arguments.IsDefault && arguments.Any(a => a.ArgumentKind == Microsoft.CodeAnalysis.Operations.ArgumentKind.DefaultValue
+					&& a.Parameter?.GetAttributes().Any(x => x.AttributeClass?.Name == "CallerMemberNameAttribute") == true))
+					return node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 			}
 		}
 		return null;
@@ -299,46 +481,30 @@ public static class MemberRenamer
 			yield return current;
 	}
 
-	private static IEnumerable<INamedTypeSymbol> AllTypes(INamespaceSymbol ns)
-	{
-		foreach (var type in ns.GetTypeMembers())
-		{
-			yield return type;
-			foreach (var nested in Nested(type))
-				yield return nested;
-		}
-		foreach (var child in ns.GetNamespaceMembers())
-		{
-			foreach (var type in AllTypes(child))
-				yield return type;
-		}
-	}
-
-	private static IEnumerable<INamedTypeSymbol> Nested(INamedTypeSymbol type)
-	{
-		foreach (var nested in type.GetTypeMembers())
-		{
-			yield return nested;
-			foreach (var deeper in Nested(nested))
-				yield return deeper;
-		}
-	}
-
-	private static HashSet<string> Warnings(CSharpCompilation compilation) =>
+	// Each warning as "id path:line", with the line it has without the
+	// inserted lines of its file (a warning on an inserted line is new).
+	private static HashSet<string> Warnings(CSharpCompilation compilation, Func<string, SortedSet<int>?> inserted) =>
 		compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Warning)
-			.Select(d => $"{d.Id} {d.Location.GetLineSpan().Path}:{d.Location.GetLineSpan().StartLinePosition.Line + 1}")
+			.Select(d =>
+			{
+				var span = d.Location.GetLineSpan();
+				var line = span.StartLinePosition.Line;
+				var lines = span.Path == null ? null : inserted(span.Path);
+				var old = lines == null ? line : lines.Contains(line) ? -1 : line - lines.Count(l => l < line);
+				return $"{d.Id} {span.Path}:{(old < 0 ? "inserted" : (old + 1).ToString())}";
+			})
 			.ToHashSet(StringComparer.Ordinal);
 
 	// Every identifier (also in crefs) binds to the same symbol before and
 	// after, a renamed member to itself under its new name. Locals, parameters,
 	// range variables and labels are compared by the position of their
 	// declaring identifier among the tree's identifiers, which no rename
-	// moves.
+	// moves. The identifiers on lines the rename inserted are left out.
 	private static IEnumerable<string> CompareBindings(SyntaxTree oldTree, SemanticModel oldModel, SyntaxTree newTree, SemanticModel newModel,
-		Dictionary<(string Assembly, string Id), MemberRename> targets)
+		Dictionary<(string Assembly, string Id), MemberRename> targets, SortedSet<int>? inserted)
 	{
 		var oldTokens = Identifiers(oldTree);
-		var newTokens = Identifiers(newTree);
+		var newTokens = Identifiers(newTree).Where(t => inserted == null || !inserted.Contains(t.GetLocation().GetLineSpan().StartLinePosition.Line)).ToList();
 		if (oldTokens.Count != newTokens.Count)
 		{
 			yield return $"{oldTree.FilePath}: the number of identifiers changed";

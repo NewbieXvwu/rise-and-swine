@@ -72,6 +72,7 @@ internal static class YamlChecks
 			CheckEventProperties(relative, documents, eventEnums, problems);
 			CheckMethodCallers(relative, documents, model, config, problems);
 			CheckPullButtons(relative, documents, model, config, problems);
+			CheckDraggableButtons(relative, documents, model, problems);
 		}
 
 		if (unknownScripts.Count > 0)
@@ -260,6 +261,42 @@ internal static class YamlChecks
 				{
 					problems.Add($"{relative}: UI event sends \"{argument}\", which is not a {enums.UiType.FullName} value (line {valueNode.Line})");
 				}
+			}
+		}
+	}
+
+	/// <summary>
+	/// A DraggableButton calls the public method `methodToInvoke` of the
+	/// component `targetComponent` (on `messageTargetObject`), found with
+	/// GetComponent(string) and GetMethod(name) like MethodCaller. A stored
+	/// pair must name a component and one public method; empty means no call.
+	/// </summary>
+	private static void CheckDraggableButtons(string relative, List<YamlDocument> documents, CodeModel model, List<string> problems)
+	{
+		foreach (var document in documents)
+		{
+			if (document.TypeName != "MonoBehaviour" || document.Child("m_Script") is not { } script
+				|| UnityYaml.ScriptGuid(script.Value) is not { } guid || !model.GuidToScript.TryGetValue(guid, out var scriptPath)
+				|| model.TypeForScript(scriptPath) is not { } type
+				|| !model.BaseChain(type).Prepend(type).Any(t => t.SimpleName == "DraggableButton"))
+			{
+				continue;
+			}
+			var componentName = document.Child("targetComponent")?.Value.Trim() ?? "";
+			var methodNode = document.Child("methodToInvoke");
+			var methodName = methodNode?.Value.Trim() ?? "";
+			if (componentName.Length == 0 && methodName.Length == 0)
+			{
+				continue;
+			}
+			var component = model.BySimpleName(componentName);
+			if (component == null || !model.IsComponentType(component))
+			{
+				problems.Add($"{relative}: DraggableButton target component \"{componentName}\" does not exist (line {document.Line})");
+			}
+			else if (model.FindPublicMethods(component, methodName).Count != 1)
+			{
+				problems.Add($"{relative}: DraggableButton calls {componentName}.{methodName}, which does not exist, is not public or is overloaded (line {methodNode?.Line ?? document.Line})");
 			}
 		}
 	}

@@ -61,7 +61,7 @@ internal static class PhysicsQueryChecks
 			{
 				continue;
 			}
-			var text = File.ReadAllText(file);
+			var text = Sources.Read(file);
 			var found = new SortedSet<(int Line, string Message)>();
 			foreach (var symbols in SymbolSets(text))
 			{

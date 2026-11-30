@@ -71,22 +71,34 @@ internal static class Program
 		return 0;
 	}
 
-	internal static List<string> CheckAll(string root, bool updateSnapshots = false)
+	/// <summary>
+	/// Runs every check. With lookups, also collects the member names the
+	/// checks look up (CodeModel.Lookups).
+	/// </summary>
+	internal static List<string> CheckAll(string root, bool updateSnapshots = false,
+		List<(string Check, string Type, string Name)>? lookups = null)
 	{
 		var problems = new List<string>();
 		var config = Config.Load(root, problems);
 		var model = CodeModel.Load(root, problems);
+		model.Lookups = lookups;
 		if (model.Types.Count == 0)
 		{
 			problems.Add("Assets/Scripts: no C# types found");
 		}
 
 		var objectData = new ObjectDataCheck(root, model, config, problems);
+		model.Check = "level data";
 		objectData.Run();
+		model.Check = "prefab, scene and asset YAML";
 		YamlChecks.Run(root, model, config, problems);
+		model.Check = "string names and save keys";
 		StringChecks.Run(root, model, config, problems, updateSnapshots);
+		model.Check = "SetMethod calls";
 		MethodCallerCodeChecks.Run(root, model, problems);
+		model.Check = "animation clips";
 		AnimationChecks.Run(root, model, problems);
+		model.Check = "";
 		SaveDirectoryChecks.Run(root, problems);
 		RenderingChecks.Run(root, problems);
 		PhysicsQueryChecks.Run(root, problems);

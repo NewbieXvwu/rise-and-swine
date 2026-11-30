@@ -130,8 +130,8 @@ public class CommonAudio : ScriptableObject
 		clearBuildGrid = GetAudioSource(bundleClearBuildGrid);
 		buildContraption = GetAudioSource(bundleBuildContraption);
 		victory = GetAudioSource(bundleVictory);
-		starEffects = GetAudioSource(bundleStarEffects);
-		starLoops = GetAudioSource(bundleStarLoops);
+		starEffects = GetAudioSources(bundleStarEffects);
+		starLoops = GetAudioSources(bundleStarLoops);
 		balloonPop = GetAudioSource(bundleBalloonPop);
 		fan = GetAudioSource(bundleFan);
 		propeller = GetAudioSource(bundlePropeller);
@@ -162,12 +162,12 @@ public class CommonAudio : ScriptableObject
 		SuperGlueApplied = GetAudioSource(bundleSuperGlueApplied);
 		SuperMagnetApplied = GetAudioSource(bundleSuperMagnetApplied);
 		TurboChargeApplied = GetAudioSource(bundleTurboChargeApplied);
-		collisionMetalHit = GetAudioSource(bundleCollisionMetalHit);
-		collisionMetalDamage = GetAudioSource(bundleCollisionMetalDamage);
-		collisionMetalBreak = GetAudioSource(bundleCollisionMetalBreak);
-		collisionWoodHit = GetAudioSource(bundleCollisionWoodHit);
-		collisionWoodDamage = GetAudioSource(bundleCollisionWoodDamage);
-		collisionWoodDestroy = GetAudioSource(bundleCollisionWoodDestroy);
+		collisionMetalHit = GetAudioSources(bundleCollisionMetalHit);
+		collisionMetalDamage = GetAudioSources(bundleCollisionMetalDamage);
+		collisionMetalBreak = GetAudioSources(bundleCollisionMetalBreak);
+		collisionWoodHit = GetAudioSources(bundleCollisionWoodHit);
+		collisionWoodDamage = GetAudioSources(bundleCollisionWoodDamage);
+		collisionWoodDestroy = GetAudioSources(bundleCollisionWoodDestroy);
 		tutorialIn = GetAudioSource(bundleTutorialIn);
 		tutorialOut = GetAudioSource(bundleTutorialOut);
 		tutorialFlip = GetAudioSource(bundleTutorialFlip);
@@ -178,7 +178,7 @@ public class CommonAudio : ScriptableObject
 		birdWakeUp = GetAudioSource(bundleBirdWakeUp);
 		birdShot = GetAudioSource(bundleBirdShot);
 		slingshotStretched = GetAudioSource(bundleSlingshotStretched);
-		partSlideOnIceLoop = GetAudioSource(bundlePartSlideOnIceLoop);
+		partSlideOnIceLoop = GetAudioSources(bundlePartSlideOnIceLoop);
 		motorWheelOnIceStart = GetAudioSource(bundleMotorWheelOnIceStart);
 		motorWheelOnIceLoop = GetAudioSource(bundleMotorWheelOnIceLoop);
 		gearboxSwitch = GetAudioSource(bundleGearboxSwitch);
@@ -187,16 +187,16 @@ public class CommonAudio : ScriptableObject
 		toggleNightVision = GetAudioSource(bundleToggleNightVision);
 		toggleLamp = GetAudioSource(bundleToggleLamp);
 		ancientPigDisappear = GetAudioSource(bundleAncientPigDisappear);
-		goldenPigHit = GetAudioSource(bundleGoldenPigHit);
+		goldenPigHit = GetAudioSources(bundleGoldenPigHit);
 		goldenPigRoll = GetAudioSource(bundleGoldenPigRoll);
 		secretStatueFound = GetAudioSource(bundleSecretStatueFound);
 		pigFall = GetAudioSource(bundlePigFall);
 		bridgeBreak = GetAudioSource(bundleBridgeBreak);
 		pressureButtonClick = GetAudioSource(bundlePressureButtonClick);
 		pressureButtonRelease = GetAudioSource(bundlePressureButtonRelease);
-		collisionRockBreak = GetAudioSource(bundleCollisionRockBreak);
-		snoutCoinHit = GetAudioSource(bundleSnoutCoinHit);
-		snoutCoinFly = GetAudioSource(bundleSnoutCoinFly);
+		collisionRockBreak = GetAudioSources(bundleCollisionRockBreak);
+		snoutCoinHit = GetAudioSources(bundleSnoutCoinHit);
+		snoutCoinFly = GetAudioSources(bundleSnoutCoinFly);
 		snoutCoinPurchase = GetAudioSource(bundleSnoutCoinPurchase);
 		snoutCoinIntro = GetAudioSource(bundleSnoutCoinIntro);
 		snoutCoinUse = GetAudioSource(bundleSnoutCoinUse);
@@ -207,7 +207,7 @@ public class CommonAudio : ScriptableObject
 		craftAmbience = GetAudioSource(bundleCraftAmbience);
 		craftEmpty = GetAudioSource(bundleCraftEmpty);
 		craftLeverCrank = GetAudioSource(bundleCraftLeverCrank);
-		machineIdles = GetAudioSource(bundleMachineIdles);
+		machineIdles = GetAudioSources(bundleMachineIdles);
 		machineIntro = GetAudioSource(bundleMachineIntro);
 		craftPart = GetAudioSource(bundleCraftPart);
 		ejectScrap = GetAudioSource(bundleEjectScrap);
@@ -216,21 +216,21 @@ public class CommonAudio : ScriptableObject
 		lightBulb = GetAudioSource(bundleLightBulb);
 		pullChain = GetAudioSource(bundlePullChain);
 		releaseChain = GetAudioSource(bundleReleaseChain);
-		goldenCrateHits = GetAudioSource(bundleGoldenCrateHits);
-		metalCrateHits = GetAudioSource(bundleMetalCrateHits);
-		woodenCrateHits = GetAudioSource(bundleWoodenCrateHits);
+		goldenCrateHits = GetAudioSources(bundleGoldenCrateHits);
+		metalCrateHits = GetAudioSources(bundleMetalCrateHits);
+		woodenCrateHits = GetAudioSources(bundleWoodenCrateHits);
 		salvagePart = GetAudioSource(bundleSalvagePart);
-		bellowsFarts = GetAudioSource(bundleBellowsFarts);
+		bellowsFarts = GetAudioSources(bundleBellowsFarts);
 		alienEngineLoop = GetAudioSource(bundleAlienEngineLoop);
 		giftTNTExplosion = GetAudioSource(bundleGiftTNTExplosion);
-		cratePillowHit = GetAudioSource(bundleCratePillowHit);
-		pillowDrops = GetAudioSource(bundlePillowDrops);
-		nutFly = GetAudioSource(bundleNutFly);
-		nutHit = GetAudioSource(bundleNutHit);
+		cratePillowHit = GetAudioSources(bundleCratePillowHit);
+		pillowDrops = GetAudioSources(bundlePillowDrops);
+		nutFly = GetAudioSources(bundleNutFly);
+		nutHit = GetAudioSources(bundleNutHit);
 		lootcrateEpicWow = GetAudioSource(bundleLootcrateEpicWow);
 		partCraftedJingle = GetAudioSource(bundlePartCraftedJingle);
-		rewardBounce = GetAudioSource(bundleRewardBounce);
-		lootWheelTickSounds = GetAudioSource(bundleLootWheelTickSounds);
+		rewardBounce = GetAudioSources(bundleRewardBounce);
+		lootWheelTickSounds = GetAudioSources(bundleLootWheelTickSounds);
 		lootWheelJackPot = GetAudioSource(bundleLootWheelJackPot);
 		lootWheelPrizeFly = GetAudioSource(bundleLootWheelPrizeFly);
 		lootWheelStarExplosion = GetAudioSource(bundleLootWheelStarExplosion);
@@ -241,29 +241,29 @@ public class CommonAudio : ScriptableObject
 		refereePigImpact = GetAudioSource(bundleRefereePigImpact);
 		refereePigWhistle = GetAudioSource(bundleRefereePigWhistle);
 		safeDrop = GetAudioSource(bundleSafeDrop);
-		scoreCountDown = GetAudioSource(bundleScoreCountDown);
-		scoreCountUp = GetAudioSource(bundleScoreCountUp);
-		winTrumpet = GetAudioSource(bundleWinTrumpet);
+		scoreCountDown = GetAudioSources(bundleScoreCountDown);
+		scoreCountUp = GetAudioSources(bundleScoreCountUp);
+		winTrumpet = GetAudioSources(bundleWinTrumpet);
 		youWinPillowAppear = GetAudioSource(bundleYouWinPillowAppear);
-		xpGain = GetAudioSource(bundleXPGain);
-		ghostBalloonPop = GetAudioSource(bundleGhostBalloonPop);
-		ghostBalloonWail = GetAudioSource(bundleGhostBalloonWail);
-		marbleCrateHits = GetAudioSource(bundleMarbleCrateHits);
-		glassCrateHits = GetAudioSource(bundleGlassCrateHits);
-		timeBombAlarm = GetAudioSource(bundleTimeBombAlarm);
-		alienLaserFire = GetAudioSource(bundleAlienLaserFire);
+		xpGain = GetAudioSources(bundleXPGain);
+		ghostBalloonPop = GetAudioSources(bundleGhostBalloonPop);
+		ghostBalloonWail = GetAudioSources(bundleGhostBalloonWail);
+		marbleCrateHits = GetAudioSources(bundleMarbleCrateHits);
+		glassCrateHits = GetAudioSources(bundleGlassCrateHits);
+		timeBombAlarm = GetAudioSources(bundleTimeBombAlarm);
+		alienLaserFire = GetAudioSources(bundleAlienLaserFire);
 		alienFan = GetAudioSource(bundleAlienFan);
 		alienRotor = GetAudioSource(bundleAlienRotor);
 		jingleBell = GetAudioSource(bundleJingleBell);
 		alienSodaBottleStart = GetAudioSource(bundleAlienSodaBottleStart);
 		alienSodaBottleLoop = GetAudioSource(bundleAlienSodaBottleLoop);
 		alienBeepBoop = GetAudioSource(bundleAlienBeepBoop);
-		alienLanguage = GetAudioSource(bundleAlienLanguage);
+		alienLanguage = GetAudioSources(bundleAlienLanguage);
 		alienMachineReveal = GetAudioSource(bundleAlienMachineReveal);
 		craftingSlime = GetAudioSource(bundleCraftingSlime);
-		alienBellows = GetAudioSource(bundleAlienBellows);
+		alienBellows = GetAudioSources(bundleAlienBellows);
 		alienPunch = GetAudioSource(bundleAlienPunch);
-		scoreAnticipation = GetAudioSource(bundleScoreAnticipation);
+		scoreAnticipation = GetAudioSources(bundleScoreAnticipation);
 		scoreImpact = GetAudioSource(bundleScoreImpact);
 		Bundle.UnloadAssetBundle(bundleEnvironmentFanLoop.AssetBundle, false);
 	}
@@ -280,7 +280,7 @@ public class CommonAudio : ScriptableObject
 		return null;
 	}
 
-	private AudioSource[] GetAudioSource(BundleDataObject[] bundleDataObject)
+	private AudioSource[] GetAudioSources(BundleDataObject[] bundleDataObject)
 	{
 		List<AudioSource> sources = new List<AudioSource>();
 		for (int i = 0; i < bundleDataObject.Length; i++)

@@ -12,8 +12,8 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `SourceProof/` | `tokens`: compares two checkouts token by token. `il`: compares two builds of an assembly. `generated`, `symbols`: helpers for the scripts. `self-test`: runs both proofs on cases they must accept or reject (CI runs it). |
 | `DelegateRewrite/` | The H1.4 rewrite: `x = (T)Delegate.Combine(x, h);` → `x += h;` (Remove: `-=`) where the semantic model shows the IL is the same; lists every site it leaves and why. `--self-test` (CI runs it). |
 | `RenameLocals/` | H2: renames local variables from a mapping file with the semantic model, refusing anything unsafe; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming locals (H2)". |
-| `SourceProof paths` | H4: compares what one method does on every path in two builds, for control-flow rewrites whose IL differs. See "Control-flow rewrites (H4)". |
-| `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe. `--self-test` (CI runs it). See "Renaming members". |
+| `SourceProof paths` | H4: compares what one method does on every path in two builds, for control-flow rewrites whose IL differs. Evidence for the reviewer, not a proof. See "Control-flow rewrites (H4)". |
+| `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]`/`[LevelDataName]` when asked; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming members". |
 | `renames/` | The H2 local and H3/H4 member mapping files, one per slice, kept as the input of each rename commit. |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
 | `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly. |
@@ -262,34 +262,63 @@ still match.
   refusals, the token proof and the IL comparison.
 - Nothing outside locals changed: no parameters, fields or members.
 
-## Renaming members
+## Renaming members (H3, H4)
 
-A member rename (`docs/plans/phase-h.md`, H3 names and the H4 WPF cache
-migration) changes a declaration and every use of it, in every assembly
-that can see it: Assembly-CSharp's members are used by Assembly-CSharp-Editor
-too. Check the "Names are data" lists in `AGENTS.md` first; a member that data
-names by string needs its guard (`[LevelDataName]`, `[FormerlySerializedAs]`)
-in the same PR, and the tool does not know about data.
+A member rename changes a field, property, method or event and every use of
+it, in every assembly that can see it: Assembly-CSharp's members are used by
+Assembly-CSharp-Editor and the test assemblies too. H3 renames the private and
+internal members of one subsystem slice at a time (`docs/plans/phase-h.md`, H3
+row; one PR of at most about 1,500 changed lines); public and protected
+members are renamed with their callers in reviewed PRs (`--allow-public`, as
+in the H4 WPF cache migration). Many member names are data (the seven lists
+under "Names are data" in `AGENTS.md`); the tool refuses those, so a slice
+needs no knowledge of the data, but read the list before choosing names.
 
 ### 1. Write the mapping
-
-`tools/format/renames/<slice>.json` names each member by its documentation
-comment ID, as Roslyn writes it, and the assembly that declares it:
-
-```json
-[
-  { "assembly": "Assembly-CSharp", "member": "P:WPFMonoBehaviour.rigidbody", "new": "CachedRigidbody" }
-]
-```
-
-`P:` is a property, `F:` a field, `E:` an event, `M:` a method
-(`M:Type.Method(System.Int32)`; nested types and namespaces joined with `.`).
-
-### 2. Apply it
 
 ```sh
 dotnet build tools/format/RenameMembers/RenameMembers.csproj -c Release
 RM="dotnet tools/format/RenameMembers/bin/Release/net8.0/RenameMembers.dll"
+$RM list --root . Assets/Scripts/Assembly-CSharp/AudioManager.cs ... > /tmp/members.json
+```
+
+`list` prints the private and internal members declared in the files in the
+mapping format, with `"new"` empty. Copy the ones worth renaming into
+`tools/format/renames/<slice>.json`, fill in `"new"` and drop the rest:
+
+```json
+[
+  { "assembly": "Assembly-CSharp", "member": "M:AudioManager.HandleKeyListenerkeyPressed(UnityEngine.KeyCode)", "new": "HandleKeyPressed" },
+  { "assembly": "Assembly-CSharp", "member": "F:MusicManager.commonAudio", "new": "m_commonAudio", "formerlySerializedAs": true }
+]
+```
+
+- `member` is the member's documentation comment ID, as `list` prints it:
+  `F:` a field, `P:` a property, `E:` an event, `M:` a method with its
+  parameter types (`M:Type.Method(System.Int32,UnityEngine.AudioClip@)`, `@`
+  for `ref`/`out`, nested types and namespaces joined with `.`). The ID names
+  one overload; the others keep their name. `assembly` declares the member.
+- `"formerlySerializedAs": true` is required for a field Unity serializes (a
+  public or `[SerializeField]` field of a MonoBehaviour, ScriptableObject or
+  `[Serializable]` type), and refused for any other: the tool puts
+  `[FormerlySerializedAs("old")]` on its own line above the declaration and
+  adds `using UnityEngine.Serialization;` if the file lacks it.
+  `"levelDataName": true` is required when level data names the member (see
+  the `[LevelDataName]` note), and refused when none does: the tool adds
+  `[LevelDataName("old")]` the same way. `list` sets both where they are
+  needed; leave them as `list` prints them.
+- An entry with a `"note"` is one the tool will refuse whatever the new name
+  (a Unity message such as `Update`, a member data looks up, a member another
+  string names ...); drop it. The note is ignored when the mapping is read.
+- Names follow `AGENTS.md`: methods, properties and events PascalCase; fields
+  `m_camelCase` in a class that already uses `m_`, otherwise camelCase. Say
+  what the member does or holds. Don't reuse a name of the type, its base
+  types or its derived types, or one that a local or parameter where the
+  member is used already has (refused as a collision).
+
+### 2. Apply it
+
+```sh
 $RM apply --root . --mapping tools/format/renames/<slice>.json          # check
 $RM apply --root . --mapping tools/format/renames/<slice>.json --write  # edit
 ```
@@ -298,22 +327,67 @@ Every Editor response file of the snapshot is a project, and a reference to
 another response file's assembly becomes a reference to that project, so
 the semantic model is Unity's for every file. `apply` renames the
 declaration and every identifier and cref bound to the member, never
-comments, strings or other symbols with the same name, and drops a `new`
-modifier that hides nothing after the rename (CS0109). It writes nothing
-unless every rename passes, and refuses, with the reason:
+comments, strings or other symbols with the same name, inserts the requested
+attribute lines, and drops a `new` modifier that hides nothing after the
+rename (CS0109). Before anything else it runs `tools/namecheck`, which must
+pass, to learn every member name the data looks up; after renaming it runs
+namecheck again on the renamed sources and refuses anything namecheck
+reports that it did not before. It writes nothing unless every rename passes,
+and refuses, with the reason:
 
+- a public or protected member without `--allow-public`; an enum member (its
+  name is `ToString()`, `Enum.Parse` and save-key text); a compiler-declared,
+  `extern` or partial member, or anything but an ordinary method;
 - a member that is virtual, abstract, an override or an interface
-  implementation, or not declared in source of that assembly;
-- a new name that a member of the type, its base types or any derived type
+  implementation (also through a derived type, generic or not, in any
+  assembly), or not declared in source of
+  that assembly; a method Unity calls by name on a MonoBehaviour,
+  ScriptableObject or Editor (`Awake`, `Update`, `OnTriggerEnter`, ...), or a
+  rename to such a name;
+- a field Unity serializes without `formerlySerializedAs` (and the attribute
+  for a field it does not serialize, or on a declaration of several fields); a
+  property whose backing field is serialized (`[field: SerializeField]`); a
+  member of a type a serializer call in any assembly writes by name
+  (`JsonUtility`, `XmlSerializer`, `JsonConvert`, ...: the types it is given,
+  the types derived from an object's static type, their base classes and
+  their members' types) or with a serializer's attribute;
+- a name namecheck finds the data looking up on the member's type, a base type
+  or a derived type: level data (unless `levelDataName`), prefab, scene and
+  asset YAML (unless `formerlySerializedAs` on a field: `MethodCaller` and
+  `PullButton` targets and animation event receivers are methods and have no
+  such attribute), animation curves and events (they bind by the current
+  name; no attribute helps), string names and save keys; and a new name the
+  data looks up there, because data would then find the member;
+- the old name as any compile-time constant string in any assembly (a
+  literal, `"O" + "ld"`, a constant interpolated string, `nameof`: reflection,
+  `Invoke`, `SendMessage` and tests reach members that way, also through
+  helpers), or the new name given to a call that finds members by name or to
+  an attribute;
+- a member a reflection call can reach by a name that is not a constant
+  (`GetField(name)`, `GetMethods()`, `SendMessage(name)`, `Invoke(name)`,
+  `FindProperty(path)` ...): `typeof(X)` reaches X and its base types,
+  `x.GetType()` also the types derived from x's static type, a Unity message
+  every MonoBehaviour. A call whose types the tool cannot tell refuses every
+  rename, unless its member is listed in `RenameMembers/reflection-sites.txt`
+  with where its names come from (data namecheck checks, or constants at the
+  callers); `$RM sites --root .` prints every such call and whether it is
+  listed. Adding a line there is a reviewed decision: never add one to get a
+  rename through;
+- a new name a member of the type, its base types or any derived type
   already has, or that a local, parameter or member would collide with where
   the member is used;
-- a use that binds to candidates only, or in `nameof` (its spelling is a
-  string then);
-- the old name in an inactive `#if` branch of any file (check it by hand
-  with that branch active);
+- a use that binds to candidates only, or whose spelling is observable:
+  `nameof`, an inferred anonymous-type member or tuple element name
+  (`new { x.count }`, `(x.count, 1)`), an argument `[CallerArgumentExpression]`
+  captures, an expression tree; or a member that passes its own name to a
+  `[CallerMemberName]` parameter of a method, constructor or indexer;
+- the old or new name in an inactive `#if` branch of any file (rename it by
+  hand with that branch active, in a separate commit);
 - any result that does not compile, has a warning it did not have, or in
   which any identifier, in any file of any assembly, binds to a different
   symbol than before other than the renamed member under its new name.
+
+Fix the mapping (another name, or drop the entry) and run it again.
 
 ### 3. Commit, prove, record
 
@@ -322,25 +396,56 @@ The same three commits as for locals: the mapping, the tool output
 `.git-blame-ignore-revs`. Prove the output commit against its parent:
 
 ```sh
+$TOKENS --allow-member-renames tools/format/renames/<slice>.json
 python3 -I tools/format/compare_il.py --player-dag 200000P \
     --member-renames tools/format/renames/<slice>.json \
     --base <parent> --head <output> --work /tmp/format-il
 ```
 
-`--member-renames` dumps the base with every definition of and reference to
-a renamed member written under its new name (a property with its
-`get_`/`set_` methods, an event with its accessors); the head is dumped as
-it is. The IL must then be identical in every assembly: the rename is the
-only difference allowed, and a use the rename missed, a different name or
-any other change still differs.
+The token proof accepts an identifier changing from a mapped member's old
+name to its new name, in code and in a documentation comment's `cref`, and
+lines that hold nothing but a requested attribute among the renamed member's
+attributes (or the `using UnityEngine.Serialization;` the base lacked);
+comments, strings and everything else must be identical.
+
+`--member-renames` renames the base assembly in memory before it is dumped:
+each mapped member by its ID, every reference to it in that assembly and in
+the others, a property's or event's accessors and backing field, and the
+compiler-generated names that start with the method's name (lambdas, local
+functions, iterator and async state machines: `<Old>b__3_0`, `<Old>d__3`),
+which it renames only where the head has the new name and not the old one.
+The head is dumped as it is, except that each requested
+`[FormerlySerializedAs("old")]` or `[LevelDataName("old")]` on the renamed
+member is left out, and must be there. The IL must then be identical in every
+assembly: a use the rename missed, another name, a missing or extra
+attribute or any other change is a difference. Each side's assemblies are
+compiled against that side's own builds of the assemblies they reference, so
+a call in one assembly that binds to something else after a rename in
+another shows up too.
+
+### What the reviewer checks
+
+- The mapping is the only hand-written input; every new name reads well
+  where it is used and follows the naming rules above.
+- Every `formerlySerializedAs` and `levelDataName` is one the tool asked for.
+  The old names stay in the assets and levels until Unity reserializes them;
+  the attributes are what reads them, so they are never dropped in this PR.
+- The output commit is exactly what `apply --write` produces from the mapping
+  (rerun it on the parent and compare), and the PR body shows `apply` with no
+  refusals, the token proof and the IL comparison.
 
 ## Control-flow rewrites (H4)
 
 Replacing a `goto` with structured statements changes the IL, so the IL
-comparison cannot prove it alone. `compare_il.py --paths TYPE::METHOD`
-leaves that method's body out of the IL comparison (its declaration is still
-compared, and every other method must stay identical) and compares its paths
-with `SourceProof paths` in every configuration instead:
+comparison cannot cover it alone. A control-flow PR needs three things: a
+path-by-path mapping in its description (every original label and `goto`
+path and where it goes now), a review by a model from another provider that
+checks that mapping against the code, and the comparison below.
+
+`compare_il.py --paths TYPE::METHOD` leaves that method's body out of
+Assembly-CSharp's IL comparison (its declaration is still compared, and every
+other method and every other assembly must stay identical) and compares its
+paths with `SourceProof paths` in every configuration instead:
 
 ```sh
 python3 -I tools/format/compare_il.py --player-dag 200000P \
@@ -349,57 +454,68 @@ python3 -I tools/format/compare_il.py --player-dag 200000P \
 ```
 
 An iterator or async method changes in its state machine, so name its
-`MoveNext` (`"CoroutineRunner/<DeltaAction>d__9::MoveNext"`; the dump of
+`MoveNext` (`"CoroutineRunner/<DeltaAction>d__7::MoveNext"`; the dump of
 `SourceProof il --dump` shows the generated names). `SourceProof paths
 --print` lists the paths of both builds.
 
-`paths` executes the body symbolically from its first instruction. Locals,
-arguments and the stack hold symbolic values, so storing the value a local
-already has, or reaching the same code by another jump, changes nothing.
-Observable effects are events, in order:
+`paths` is strong evidence, not a proof: it is a model of IL semantics, and
+two review rounds found pairs of methods that behave differently but that an
+earlier version reported as the same (see the self-test). Treat "same paths"
+as "no difference found in what the model sees"; the reviewer still checks
+the mapping. "Different paths" or "unproven" is a reason to look, not
+necessarily a regression, because the comparison is deliberately strict.
 
-- every call with its symbolic arguments (a `Random` draw is a call); an
-  argument passed by address (`ref`/`out`/`in`, or a struct method's
-  receiver) is written with the value of the location before the call, and
-  the location holds a fresh value after it;
-- every store to a field, static field, array element or through an
-  address, `return` and `throw`;
-- everything that may throw: array element access, array length, integer
-  division and remainder, checked arithmetic and conversions, field access
-  through an object other than `this`, casts and unboxing;
-- the first access on a path to a static member of a type that has a static
-  constructor (or cannot be resolved), which may run it.
+What it compares: the body is executed symbolically from its first
+instruction. Locals, arguments and the stack hold symbolic values, so storing
+the value a local already has, or reaching the same code by another jump,
+changes nothing. Observable effects are events, in order:
 
-A field is named with its declaring type, its type and their assemblies, so
-a hidden base class field is a different field; a value read from a field,
-an array or a static is named with the number of events before it, because a
-call may change it, except the fields of a compiler-generated state machine
-read through `this`, which only `MoveNext` writes until their address is
-passed to a call. Strings are written JSON-quoted. Every conditional branch
-and `switch` adds an assumption: a comparison in a canonical form (integer
-`<=` is `!(b < a)`; floating-point comparisons keep their ordered and
-unordered forms apart, so NaN still differs) and whether it held. A
+- every call with its symbolic arguments (a `Random` draw is a call), with
+  generic return and parameter types substituted; an argument passed by
+  address (`ref`/`out`/`in`, a struct method's receiver, also a field of a
+  struct reached through an address) is written with the value of the
+  location before the call, and the location holds a fresh value after it;
+- every store to a field, static field, array element or through an address,
+  with the opcode's size and sign, `return` and `throw`;
+- everything that may throw: array element access (with its `readonly.`
+  prefix, which changes the covariance check), array length, integer division
+  and remainder, checked arithmetic and conversions, field access through an
+  object other than `this`, casts and unboxing;
+- the first access on a path to a static member of a constructed type that
+  has a static constructor (or cannot be resolved), which may run it;
+- every `box`, which makes a new object.
+
+Types and fields are named with their declaring type and assembly (a hidden
+base class field is a different field, `G<int>` and `G<string>` are different
+types); loads through an address or an array element name their opcode,
+because `ldind.i1` and `ldind.u1` read the same bytes differently; strings
+are written with every non-ASCII UTF-16 code unit escaped, so lone surrogates
+stay apart. A value read from a field, an array or a static is named with
+the number of events before it, because a call may change it, except the
+fields of a compiler-generated state machine read through `this`, which only
+`MoveNext` writes until their address is passed to a call. Every conditional
+branch and `switch` adds an assumption: a comparison in a canonical form
+(integer `<=` is `!(b < a)`; floating-point comparisons keep their ordered
+and unordered forms apart, so NaN still differs) and whether it held. A
 condition the path already knows, or one decided by known constants, takes
-only the branch it allows, so a condition evaluated twice is one condition.
-A path is its sorted assumptions and its events; both builds must have the
-same paths. Only loop-free code is proved: a path that reaches an
-instruction twice makes the result "unproven", a failure. Exception handlers
-and unknown opcodes stop the proof with a message. `--paths` leaves the body
-out of Assembly-CSharp's IL comparison only, where the paths are proved.
+only the branch it allows, so a condition evaluated twice is one condition. A
+path is its sorted assumptions and its events; both builds must have the same
+paths. Only loop-free code is compared: a path that reaches an instruction
+twice makes the result "unproven", a failure. Exception handlers and unknown
+opcodes or prefixes stop the comparison with a message.
 
-`SourceProof self-test` shows it accepts a `goto` to a shared tail written
-as `break`/`default`, a tail shared by two cases written as a check after the
-switch, a dropped store of a value a local already has, and an
-iterator's two exits merged with a repeated condition evaluated once, and
-rejects such a check admitting another case, a `Random` draw moved before the call it followed or added to one
-path, a case falling into another case's code, a changed comparison, and a
-call dropped from one path. It also rejects the counterexamples of the
-review of #104, each a pair that behaves differently: a different value
-passed by `ref`, a value read before a `ref` call used after it, an argument
-read after it was assigned, a struct method called on a different value, an
-iterator local changed through `ref`, an array access and a division
-swapped, field reads through two objects swapped, static fields of two types
-with static constructors read in another order, a cast and a call swapped, a
-hidden base class field read instead of the derived one, and string
-arguments split differently; and it fails any method with a loop, even an
-unchanged one.
+`SourceProof self-test` shows it accepts a `goto` to a shared tail written as
+`break`/`default`, a tail shared by two cases written as a check after the
+switch, a dropped store of a value a local already has, and an iterator's
+two exits merged with a repeated condition evaluated once. It rejects such a
+check admitting another case, a `Random` draw moved before the call it
+followed or added to one path, a case falling into another case's code, a
+changed comparison, a call dropped from one path, and every class of false
+"same paths" the reviews found: values passed by `ref` (also struct fields
+and nested struct fields), a value used after a `ref` call, an argument read
+after it was assigned, a struct method on a different value, an iterator
+local changed through `ref`, reordered implicit exceptions and static
+constructors (also two constructions of one generic type), a hidden field,
+generic return types compared as the wrong kind of number, boxing once versus
+twice, a dropped `readonly.` prefix, a type from another assembly, signed and
+unsigned loads, ambiguous or merged strings, and any loop.

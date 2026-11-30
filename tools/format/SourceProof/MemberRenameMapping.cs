@@ -1,46 +1,62 @@
 using System.Text.Json;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace FormatShared;
 
 // One member rename. Member is the member's documentation comment ID, as
 // Roslyn's ISymbol.GetDocumentationCommentId() writes it
 // ("P:WPFMonoBehaviour.animation", "M:Ns.Type.Method(System.Int32)",
-// "F:Type.field"); Assembly is the assembly that declares it; New is the new
-// name.
-public sealed record MemberRename(string Assembly, string Member, string New)
+// "F:Type.field", "M:Outer.Inner.Get``1(``0)"); Assembly is the assembly that
+// declares it; New is the new name. FormerlySerializedAs asks for
+// [FormerlySerializedAs("Old")] on a field Unity serializes, LevelDataName for
+// [LevelDataName("Old")] on a field or property level data names (H3);
+// RenameMembers inserts them and both proofs accept exactly them.
+public sealed record MemberRename(string Assembly, string Member, string New, bool FormerlySerializedAs = false, bool LevelDataName = false)
 {
-	// The member's name: the last segment of its ID, before any parameters.
+	// The member's name: the last segment of its ID, before any parameters or
+	// generic arity.
 	public string Old
 	{
 		get
 		{
-			var id = Member[2..];
-			var parameters = id.IndexOf('(');
-			if (parameters >= 0)
-				id = id[..parameters];
-			return id[(id.LastIndexOf('.') + 1)..];
+			var head = Head;
+			var name = head[(head.LastIndexOf('.') + 1)..];
+			var arity = name.IndexOf("``", StringComparison.Ordinal);
+			return arity >= 0 ? name[..arity] : name;
 		}
 	}
 
 	// The type that declares it, as a documentation ID writes it ("Ns.Type.Nested").
-	public string Type
+	public string Type => Head[..Math.Max(0, Head.LastIndexOf('.'))];
+
+	public char Kind => Member[0];
+
+	// The ID of the renamed member: what the head calls it.
+	public string NewMember
+	{
+		get
+		{
+			var start = Head.LastIndexOf('.') + 3;
+			return Member[..start] + New + Member[(start + Old.Length)..];
+		}
+	}
+
+	// The ID without "X:" and without parameters.
+	private string Head
 	{
 		get
 		{
 			var id = Member[2..];
 			var parameters = id.IndexOf('(');
-			if (parameters >= 0)
-				id = id[..parameters];
-			return id[..Math.Max(0, id.LastIndexOf('.'))];
+			return parameters >= 0 ? id[..parameters] : id;
 		}
 	}
-
-	public char Kind => Member[0];
 }
 
 // A member rename mapping file: a JSON array of member renames. The rename
-// tool and the IL proof read it.
+// tool and both proofs read it.
 public static class MemberRenameMapping
 {
 	private static readonly JsonSerializerOptions Options = new()
@@ -73,11 +89,55 @@ public static class MemberRenameMapping
 			return $"member must be a documentation ID of a property, field, method or event (P:, F:, M:, E:): {rename}";
 		if (rename.Type.Length == 0)
 			return $"member must name its type: {rename}";
+		if (rename.Kind == 'P' && rename.Member.Contains('('))
+			return $"an indexer has no name to rename: {rename}";
 		if (!SyntaxFacts.IsValidIdentifier(rename.New) || rename.New.StartsWith('@')
 			|| SyntaxFacts.GetKeywordKind(rename.New) != SyntaxKind.None || SyntaxFacts.GetContextualKeywordKind(rename.New) != SyntaxKind.None)
 			return $"the new name is not an identifier that needs no '@': {rename}";
 		if (rename.New == rename.Old)
 			return $"the new name is the old one: {rename}";
+		if (rename.FormerlySerializedAs && rename.Kind != 'F')
+			return $"only a field can carry [FormerlySerializedAs]: {rename}";
+		if (rename.LevelDataName && rename.Kind is not ('F' or 'P'))
+			return $"only a field or property can carry [LevelDataName]: {rename}";
 		return null;
 	}
+
+	// The documentation comment ID of the type a declaration is in, without "T:".
+	public static string TypeId(SyntaxNode node)
+	{
+		var parts = new List<string>();
+		foreach (var ancestor in node.Ancestors())
+		{
+			if (ancestor is BaseTypeDeclarationSyntax type)
+				parts.Add(type.Identifier.ValueText + (type is TypeDeclarationSyntax { TypeParameterList: { } list } ? "`" + list.Parameters.Count : ""));
+			else if (ancestor is BaseNamespaceDeclarationSyntax ns)
+				parts.Add(ns.Name.ToString());
+		}
+		parts.Reverse();
+		return string.Join(".", parts);
+	}
+
+	// `[Name("old")]` as a rename inserts it: one attribute, no target, the
+	// one string literal argument. The name may be qualified or end in Attribute.
+	public static bool IsInsertedAttribute(AttributeListSyntax list, string name, string old)
+	{
+		if (list.Target != null || list.Attributes.Count != 1)
+			return false;
+		var attribute = list.Attributes[0];
+		var simple = attribute.Name switch
+		{
+			QualifiedNameSyntax qualified => qualified.Right.Identifier.ValueText,
+			AliasQualifiedNameSyntax alias => alias.Name.Identifier.ValueText,
+			SimpleNameSyntax plain => plain.Identifier.ValueText,
+			_ => "",
+		};
+		return (simple == name || simple == name + "Attribute")
+			&& attribute.ArgumentList is { Arguments: [{ NameEquals: null, NameColon: null, Expression: LiteralExpressionSyntax literal }] }
+			&& literal.IsKind(SyntaxKind.StringLiteralExpression) && literal.Token.ValueText == old;
+	}
+
+	public static bool IsSerializationUsing(UsingDirectiveSyntax directive) =>
+		directive.Alias == null && directive.StaticKeyword.RawKind == 0 && directive.GlobalKeyword.RawKind == 0
+		&& directive.Name?.ToString() == "UnityEngine.Serialization";
 }

@@ -374,6 +374,40 @@ internal static class SelfTest
 				},
 				"TimeChallenge.m_targetTime resolves to nothing in ObjectDeserializer");
 
+			// These run before the breakages below that are left in place.
+			var partButton = Path.Combine(fixture, "Assets/Prefab/PartButton.prefab");
+			Check(
+				fixture,
+				failures,
+				"point a DraggableButton at a method that does not exist",
+				() => Replace(partButton, "  targetComponent: \n  methodToInvoke: \n", "  targetComponent: Shop\n  methodToInvoke: ChangeShopPageRenamed\n"),
+				Restorer(partButton),
+				"DraggableButton calls Shop.ChangeShopPageRenamed, which does not exist");
+			CheckClean(
+				fixture,
+				failures,
+				"point a DraggableButton at a public method",
+				() => Replace(partButton, "  targetComponent: \n  methodToInvoke: \n", "  targetComponent: Shop\n  methodToInvoke: ChangeShopPage\n"),
+				Restorer(partButton));
+
+			var contraptionFile = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/ContraptionDataset.cs");
+			Check(
+				fixture,
+				failures,
+				"add an XML attribute in a base class of a contraption type",
+				() => Replace(contraptionFile, "\tpublic class ContraptionDatasetUnit\n\t{\n",
+					"\tpublic class UnitBase\n\t{\n\t\t[XmlAttribute(\"kind\")]\n\t\tpublic int kind;\n\t}\n\n\tpublic class ContraptionDatasetUnit : UnitBase\n\t{\n"),
+				Restorer(contraptionFile),
+				"wpf-names string \"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@kind\" is new");
+
+			CheckClean(
+				fixture,
+				failures,
+				"move a contraption XML attribute into a base class",
+				() => Replace(contraptionFile, "\tpublic class ContraptionDatasetUnit\n\t{\n\t\t[XmlAttribute(\"x\")]\n\t\tpublic int x;\n",
+					"\tpublic class UnitBase\n\t{\n\t\t[XmlAttribute(\"x\")]\n\t\tpublic int x;\n\t}\n\n\tpublic class ContraptionDatasetUnit : UnitBase\n\t{\n"),
+				Restorer(contraptionFile));
+
 			Check(
 				fixture,
 				failures,
@@ -877,6 +911,9 @@ internal static class SelfTest
 		CopyFile(
 			Path.Combine(root, "Assets/Prefab/InGameFlightMenu.prefab"),
 			Path.Combine(fixture, "Assets/Prefab/InGameFlightMenu.prefab"));
+		CopyFile(
+			Path.Combine(root, "Assets/Prefab/PartButton.prefab"),
+			Path.Combine(fixture, "Assets/Prefab/PartButton.prefab"));
 		CopyFile(
 			Path.Combine(root, "Assets/Prefab/EpisodeSandboxLevels.prefab"),
 			Path.Combine(fixture, "Assets/Prefab/EpisodeSandboxLevels.prefab"));
