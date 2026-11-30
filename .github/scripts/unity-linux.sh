@@ -38,7 +38,8 @@ run_editor() {
     return "$status"
 }
 
-# Runs one test selection and checks its NUnit result file.
+# Runs one test selection and checks its NUnit result file. Fails when
+# Unity exits with an error or the result file shows a failure.
 run_tests() {
     local editor="$1" project="$2" name="$3" platform="$4" filter="$5"
     shift 5
@@ -48,7 +49,11 @@ run_tests() {
     rm -f "$results"
     run_editor "$editor" "$project" "$name" "${args[@]}" "$@" || status=$?
     echo "Unity exited with $status."
-    python3 -I .github/scripts/nunit-summary.py "$results" "$name"
+    python3 -I .github/scripts/nunit-summary.py "$results" "$name" || status=1
+    if [[ "$status" != 0 ]]; then
+        echo "::error::$name failed (Unity exit code and results above)."
+    fi
+    return "$status"
 }
 
 # Test assemblies by where they run: "editor" (includePlatforms is Editor
@@ -68,6 +73,9 @@ case "${1:-}" in
         # The Editor with the Android and Web modules is about 26 GB installed
         # and the project's Library more than 10 GB. Install the Editors on the
         # larger of the runner's disks, and free the root disk when it is short.
+        # Strict physics replay hashes are compared per platform; the CPU is
+        # logged in case they ever differ between runner machines.
+        lscpu | grep -E '^(Model name|Architecture|Flags)' | cut -c1-200
         df -h / /mnt 2>/dev/null || df -h /
         install_parent="$RUNNER_TEMP"
         if [[ -d /mnt ]] && [[ "$(df --output=avail -k /mnt | tail -1)" -gt "$(df --output=avail -k "$RUNNER_TEMP" | tail -1)" ]]; then
@@ -184,7 +192,11 @@ case "${1:-}" in
         if grep -qiE 'Successfully returned|License has been returned' "$license_log"; then
             echo "Unity license return completed."
         else
-            echo "::warning::Unity did not confirm that the runner released its license. Check the activations in the Unity account."
+            # The licensing server enforces the seat limit, so a seat this
+            # runner kept makes later activations fail; say so loudly here.
+            tail -n 20 "$license_log" || true
+            echo "::error::Unity did not confirm that this runner returned its license. Return the seat manually at id.unity.com."
+            exit 1
         fi
         ;;
     stage-bundles)

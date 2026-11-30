@@ -14,13 +14,14 @@ on:
 permissions:
   contents: read
 
-# A newer push supersedes this workflow's older run, waiting or running: only
-# the latest main needs a release. A cancelled build still returns its Unity
-# license (if: always()). The build job also joins the shared license group;
-# see linux-unity.yml.
+# A newer push replaces this workflow's run that is still waiting: only the
+# latest main needs a release. A running build is never cancelled, so busy
+# days still produce releases. A build cancelled by hand still returns its
+# Unity license (if: always()). The build job also joins the shared license
+# group; see linux-unity.yml.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:

@@ -140,7 +140,11 @@ case "${1:-}" in
         if grep -qiE 'Successfully returned|License has been returned' "$license_log"; then
             echo "Unity license return completed."
         else
-            echo "::warning::Unity did not confirm that the runner released its license."
+            # The licensing server enforces the seat limit, so a seat this
+            # runner kept makes later activations fail; say so loudly here.
+            tail -n 20 "$license_log" || true
+            echo "::error::Unity did not confirm that this runner returned its license. Return the seat manually at id.unity.com."
+            exit 1
         fi
         ;;
     *)
