@@ -196,6 +196,10 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		if (CakeRaceMenu.FindNewPlayer && !this.lootCrateSlots.IsPopUpOpen())
 		{
 			this.SetInfoLabel("Seaching for new opponent...");
+			// "Next race" starts matchmaking without a week fetch, so settle the
+			// week that just ended here; otherwise the next win is dropped while
+			// last week is still unpaid.
+			this.SettleCompletedSeason(CakeRaceMenu.GetCurrentLeaderboardCup());
 			this.StartRace();
 			return;
 		}
