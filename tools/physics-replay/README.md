@@ -6,18 +6,22 @@ Run each layer in a fresh batch-mode PlayMode session. Unity must have the proje
 unity command script eval 'return ReleaseBuildSteps.StageAssetBundles(UnityEditor.BuildTarget.StandaloneOSX, System.IO.Path.GetFullPath("Library/MacReleaseBundles"));' --project-path "$PWD" --timeout 1800
 ```
 
-With the resident Editor closed, compare the checked-in strict baseline. It covers 142 levels and 314 available blueprints from episodes 1–3, including their cave and sandbox loaders:
+With the resident Editor closed, compare the checked-in strict baseline. It covers the whole campaign: 277 levels and 607 available blueprints, including the cave, sandbox and race loaders. It takes about 2.5 minutes. Editor launch flags such as `-job-worker-count` do not change the result:
 
 ```sh
-unity test "$PWD" --mode PlayMode --filter PhysicsReplayTests.Strict --timeout 1800 -- -job-worker-count 0
+unity test "$PWD" --mode PlayMode --filter PhysicsReplayTests.Strict --timeout 1800
 ```
 
-The checked-in statistical baseline covers four blueprints in three levels. To compare that set:
+In a resident Editor, run `unity command test run --mode playmode --filter PhysicsReplayTests.Strict --async-tests true --project-path "$PWD"` and poll `unity command test status`. Every test run enters Play mode afresh, so earlier Play sessions, recompiles and package resolves in the same Editor do not matter.
+
+The statistical layer is `[Explicit]`. A comparison may select any subset of the baseline's levels. For example:
 
 ```sh
 PHYSICS_REPLAY_FILTER='episode_2/scenario_60_loader|episode_3/level_0[24]_loader' \
   unity test "$PWD" --mode PlayMode --filter PhysicsReplayTests.Statistical --timeout 1200
 ```
+
+In a resident Editor, pass `--include-explicit true --timeout 43200` to `unity command test run`.
 
 `PHYSICS_REPLAY_FILTER` is a case-insensitive regular expression over paths such as `episode_3/level_02_loader.prefab`. A comparison defaults to the baseline's level selection. Recording without a filter covers all 277 loaders. `PHYSICS_REPLAY_SEEDS` defaults to 50 and applies to the statistical layer. `PHYSICS_REPLAY_STEPS` defaults to 120 for strict replay and 1,000 for statistical replay, about 2.4 s and 20 s of game time respectively. It must match the baseline when comparing results.
 
@@ -26,7 +30,7 @@ Set `PHYSICS_REPLAY_RECORD=1` to record results in `Library/PhysicsReplay`. Pass
 For a full campaign diagnostic recording:
 
 ```sh
-PHYSICS_REPLAY_RECORD=1 unity test "$PWD" --mode PlayMode --filter PhysicsReplayTests.Strict --timeout 1800 -- -job-worker-count 0
+PHYSICS_REPLAY_RECORD=1 unity test "$PWD" --mode PlayMode --filter PhysicsReplayTests.Strict --timeout 1800
 ```
 
 For a filtered strict run, set `PHYSICS_REPLAY_BASELINE` to the path of a baseline recorded with that level selection. Strict runs reproduce the original scene sequence and launch times for their selected levels.
@@ -37,11 +41,52 @@ The test assembly calls the Editor-only harness in `Assembly-CSharp` through one
 
 Each attempt instantiates fresh level objects, loads the blueprint via the game’s reader, and drives the normal build and running states. The inventory covers the one-star asset and every nonempty three-star entry apart from the appended copy of the one-star asset. Missing blueprint slots are recorded explicitly. On the first frame after launch, the fixture activates engines and rockets and taps the boxing gloves. The shipped blueprints contain part layouts. Solutions that need steering, staged activations or manual construction changes can time out with this input schedule.
 
-Unity runs the regular `Update`, `FixedUpdate`, `LateUpdate` and coroutine phases. A captured frame advances the scaled clock by the project’s fixed timestep, including for `Time.time` and `WaitForSeconds`. A loop hook calls `Physics.Simulate` at the usual 3D simulation phase in Script mode. The test requires one simulation step per frame. Strict runs align the native clock before loading and hold it during asynchronous scene unload. Each strict report includes the native start times. Unscaled clocks remain live for presentation logic.
+Unity runs the regular `Update`, `FixedUpdate`, `LateUpdate` and coroutine phases. A captured frame advances the scaled clock by exactly the project’s fixed timestep, `2822399` ticks at 141,120,000 ticks per second, including for `Time.time` and `WaitForSeconds`. The harness sets the rational capture interval itself. Converting the float `Time.fixedDeltaTime` would give one tick less, and then every 2,822,399th frame would have no fixed update. A loop hook simulates the attempt's physics scene at the usual 3D simulation phase in Script mode. The test requires one simulation step per frame while the game is not paused.
+
+Each attempt's scene has its own PhysX scene (`LocalPhysicsMode.Physics3D`). It is created empty with the project's physics settings and destroyed when the scene unloads. Game code makes its raycasts, sphere casts and overlaps through `GamePhysics`. In the game that is exactly the `Physics` call. During an attempt it queries the attempt's scene with the same defaults. `OverlapSphere` and `CheckSphere` call the same internal functions the `Physics` versions use. `tools/namecheck` rejects direct `Physics` queries in game code. Before every step the harness fails if a rigidbody is outside the attempt's scene, or if the default physics scene contains a collider. Such an object would no longer touch the level, unlike in the game. Strict runs align the native clock before loading and hold it during asynchronous scene unload. Each strict report includes the native start times. Unscaled clocks remain live for presentation logic.
 
 Strict replay uses seed 20261129. Each step hashes every active rigidbody's name and the exact 32-bit float representations of position, rotation, linear velocity and angular velocity with 64-bit FNV-1a. It sorts the body digests for that step before adding them to the trajectory hash, so equivalent snapshots produce the same result regardless of Unity's enumeration order. The camera's kinematic audio-zone trigger is excluded. The test compares the hash, simulated step count and completion result. Strict reference hashes are generated with the isolated gameplay stream in place.
 
 Statistical replay uses consecutive seeds starting at 20261129. A pass means the game’s goal code set `LevelManager.HasCompleted` within the step budget. The goal code checks for the pig and, where required, the egg or pumpkin. The test compares per-blueprint pass rates using a five-percentage-point allowance plus 1.96 pooled standard errors. The initial sample predates gameplay RNG isolation. The tolerance is a regression threshold for this fixture and seed set. The Editor tests run on the Editor’s scripting backend.
+
+## Determinism: what the replay depends on
+
+These findings come from the Unity 6000.7.0b11 arm64 Editor on macOS, in November 2026.
+
+**PhysX scene history.** In the original harness, every attempt ran in Unity's default physics scene, which lives for the whole Play session. PhysX results depend on every actor that scene has held before, not only on the actors present. Before the first attempt, the following changes each changed between 60 and 83 of the 362 episode 1–3 hashes:
+
+- creating and destroying one rigidbody with a box collider, or 5, 37 or 100 of them;
+- 200 boxes simulated for 30 steps and then destroyed;
+- a single extra empty `Physics.Simulate`.
+
+Thirty-seven bodies reproduced `episode_1/level_17/three-star-3 → d11f831a078716f5`. That is the hash a long-running integration Editor produced. The extra empty step reproduced `episode_1/level_14/three-star-3 → f62fad2997f79072`. That is the hash produced by PR #41, which only removes UI prefabs: SingletonSpawner's shop and pop-up prefabs add box colliders to the default scene during bootstrap and deactivate them again. Nothing done in Edit mode, or in an earlier Play session, carried over into a new Play session.
+
+With a new PhysX scene per attempt, the same changes gave identical hashes for the whole 120-step campaign. Changing the broadphase type, friction type or enhanced determinism in `DynamicsManager.asset` during Play mode, and changing it back, did not reset the default scene. Enhanced determinism is not needed for the replay, and turning it on would make the replay solve differently from the game, which ships with it off.
+
+**Job worker threads are not a factor.** In fresh default Editors, the strict hashes were the same with `JobsUtility.JobWorkerCount` set to 0 and left at 14. They were also the same in `unity test` processes started with no flag, `-job-worker-count 0` and `-job-worker-count 2`. `-job-worker-count 0` only makes the physics module report `Threading Mode: Single-Threaded` at start-up. The harness no longer changes the worker count.
+
+**No coupling to time or rendering in the strict window.** The strict hashes did not change in these cases:
+
+- sleeping 3–4 ms every frame, which makes the run four times slower in wall-clock time;
+- rendering every frame instead of every 1,000th;
+- an extra global `UnityEngine.Random` draw during an attempt;
+- `reuseCollisionCallbacks` off;
+- `Physics.simulationMode` left at Script before the test.
+
+`AudioManager.CheckRepeatLimit` does make a global random draw depend on wall-clock time: a repeated sound within 0.15 real seconds is skipped along with its random clip choice. Contraption physics draws come from `Contraption.GameplayRandom`, so this did not reach any hash. No game script reads `Renderer.isVisible` or sets a culling mode. `GameObjectEvents` forwards `OnBecameVisible` to its listeners but none of them touch physics. All 354 serialized `Animation` components use culling type 0 and all 5 `Animator`s use culling mode 0, so they always animate whether or not a camera sees them.
+
+**Instance-ID order.** `Object.FindObjectsByType` without a sort mode returns objects in an order that depends on how many objects the process has created before. Eight new objects came back in three different orders after 0, 37 and 74 throwaway GameObjects. `LevelManager` clones the level's `DynamicObject`s in that order (`LevelManager.cs:581` and `:872`), so their PhysX insertion order varies. Over 1,000 steps this changed 5 of 607 attempts with a new PhysX scene per attempt (`episode_4/scenario_36`, `scenario_41`, `scenario_56` and `episode_6_level_35`, one of them pass to fail). Sorting the objects by hierarchy order removed it. No strict hash (120 steps) changed after 1,000 or 5,000 throwaway objects. The game code is unchanged, so long statistical runs keep this small source of variation.
+
+**What it means for the shipped game.** A player runs the whole session in one default physics scene, so a level's physics depends on everything the session created before it: menus, earlier levels and UI prefabs. The same is true of the original game. To measure this, the old harness mode ran the 607 campaign blueprints for 1,000 steps with seed 20261129, with and without 37 bodies created and destroyed first:
+
+- 576 trajectories differed;
+- the goal result flipped for 43 blueprints, in both directions;
+- completion time changed for 96 of the blueprints that passed both times (median 5.5 steps, maximum 302);
+- total passes were 144 and 153 of 607.
+
+The new per-attempt scenes gave 152. These are the game's normal chaotic sensitivity, not a regression. Feel should therefore be judged with distributions: the statistical layer's pass rates and completion times over many seeds. Bit-identical trajectories only make sense for the fixed replay sequence.
+
+**Headless players.** Nothing found here depends on rendering. A `-batchmode -nographics` player should reproduce the Editor's hashes if it runs the same sequence. Any difference there needs investigating.
 
 ## What caused the first strict mismatch
 
@@ -51,4 +96,4 @@ In the original 1,000-step campaign runs, `episode_2/scenario_70` diverged at st
 
 After disabling the crates, a second mismatch first appeared in `episode_4/scenario_41`. Two fresh Editor runs logged all 360 sampled steps of that level. In 240 steps, their raw body lists differed in the order of two same-named `Bird_Red(Clone)` bodies. The body states matched in every step after sorting the lists. The digest now canonicalizes each step's body order while retaining exact float values and duplicate body entries.
 
-Later levels still show numeric divergence. For example, in `episode_6/episode_6_level_7` two attempts had different staircase velocities after the first simulation step. In a separate experiment an extra empty-world simulation step changed that level's three-star hash even though the recorded pre-step body states and game clock matched. At `episode_4/scenario_42` divergence started at step nine with the same rigidbody count, clock and timestep in both traces. Independent chapter sessions, a single Unity worker thread, running Unity jobs on the main thread, and flushing the default physics scene between attempts all left failures somewhere in the campaign. The exact cause of the remaining differences is unresolved. The strict baseline gates the verified episode subset. Full recording still exercises 277 levels and 607 available blueprints and reports 91 missing blueprint slots.
+Later levels still showed numeric divergence. For example, in `episode_6/episode_6_level_7` two attempts had different staircase velocities after the first simulation step, and an extra empty-world simulation step changed that level's three-star hash even though the recorded pre-step body states and game clock matched. Neither worker threads nor flushing the default physics scene between attempts removed it. The cause was the default PhysX scene's history (see above). Since each attempt runs in a new PhysX scene, the strict baseline gates the full campaign: 277 levels and 607 available blueprints, with 91 missing blueprint slots.
