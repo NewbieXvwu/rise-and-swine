@@ -464,6 +464,9 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 
     public float TimeElapsed { get; set; }
 
+    // The templates SetupDynamicObjects clones, in clone order.
+    public IReadOnlyList<GameObject> DynamicObjectTemplates => this.m_dynamicObjects;
+
     public void AddTemporaryDynamicObject(GameObject obj)
     {
         this.m_temporaryDynamicObjects.Add(obj);
@@ -582,6 +585,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
             this.m_constructionUI.SetMoveButtonStates();
         }
         DynamicObject[] array = UnityEngine.Object.FindObjectsByType<DynamicObject>();
+        DynamicObject.SortInCloneOrder(array);
         foreach (DynamicObject dynamicObject in array)
         {
             GameObject gameObject2 = dynamicObject.gameObject;

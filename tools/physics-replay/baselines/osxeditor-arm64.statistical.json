@@ -3736,7 +3736,7 @@
             "key": "episode_4/scenario_39/one-star",
             "missing": false,
             "runs": 50,
-            "passes": 0,
+            "passes": 1,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -4096,7 +4096,7 @@
             "key": "episode_4/track_07/one-star",
             "missing": false,
             "runs": 50,
-            "passes": 0,
+            "passes": 3,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -5671,7 +5671,7 @@
             "key": "episode_6/episode_6_level_33/three-star",
             "missing": false,
             "runs": 50,
-            "passes": 24,
+            "passes": 25,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -5689,7 +5689,7 @@
             "key": "episode_6/episode_6_level_34/three-star",
             "missing": false,
             "runs": 50,
-            "passes": 11,
+            "passes": 19,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -5725,7 +5725,7 @@
             "key": "episode_6/episode_6_level_35/three-star-2",
             "missing": false,
             "runs": 50,
-            "passes": 16,
+            "passes": 12,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0

@@ -84,6 +84,7 @@ public class LevelLoader : MonoBehaviour
 	private void ReadLevel(BinaryReader reader)
 	{
 		int objectCount = reader.ReadInt32();
+		this.m_recordCount = 0;
 		for (int i = 0; i < objectCount; i++)
 		{
 			this.ReadObject(null, reader);
@@ -92,10 +93,11 @@ public class LevelLoader : MonoBehaviour
 
 	private void ReadObject(GameObject parent, BinaryReader reader)
 	{
+		int record = this.m_recordCount++;
 		short childCount = reader.ReadInt16();
 		if (childCount == 0)
 		{
-			this.ReadPrefabInstance(parent, reader);
+			this.ReadPrefabInstance(record, parent, reader);
 		}
 		else
 		{
@@ -103,7 +105,7 @@ public class LevelLoader : MonoBehaviour
 		}
 	}
 
-	private void ReadPrefabInstance(GameObject parent, BinaryReader reader)
+	private void ReadPrefabInstance(int record, GameObject parent, BinaryReader reader)
 	{
 		string name = reader.ReadString();
 		short index = reader.ReadInt16();
@@ -112,6 +114,13 @@ public class LevelLoader : MonoBehaviour
 		Vector3 euler = this.ReadVector3(reader);
 		Vector3 localScale = this.ReadVector3(reader);
 		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(original);
+		// LevelManager clones its templates in reverse creation order, as the
+		// original game did.
+		DynamicObject template = gameObject.GetComponent<DynamicObject>();
+		if (template != null)
+		{
+			template.LoaderRecord = record;
+		}
 		gameObject.name = name;
 		if (parent != null)
 		{
@@ -406,6 +415,10 @@ public class LevelLoader : MonoBehaviour
 	private BundleDataObject m_data;
 
 	private static bool m_isLoadingLevel;
+
+	// Records read so far, parents and children alike: the sequence in which this
+	// loader creates the level's objects.
+	private int m_recordCount;
 
 	public enum DataType
 	{
