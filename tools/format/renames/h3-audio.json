@@ -1,0 +1,15 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "M:AudioManager.HandleKeyListenerkeyPressed(UnityEngine.KeyCode)", "new": "HandleKeyPressed" },
+  { "assembly": "Assembly-CSharp", "member": "M:AudioManager.Destroy2dOneShotEffect(UnityEngine.AudioSource)", "new": "DestroyAfterPlaying2d" },
+  { "assembly": "Assembly-CSharp", "member": "M:AudioManager.Destroy3dOneShotEffect(UnityEngine.AudioSource)", "new": "DestroyAfterPlaying3d" },
+  { "assembly": "Assembly-CSharp", "member": "F:AudioManager.audioMuted", "new": "m_audioMuted" },
+  { "assembly": "Assembly-CSharp", "member": "F:AudioManager.previousPlayTimes", "new": "m_previousPlayTimes" },
+  { "assembly": "Assembly-CSharp", "member": "F:AudioManager.activeLoopingSounds", "new": "m_activeLoopingSounds" },
+  { "assembly": "Assembly-CSharp", "member": "F:AudioManager.active3dOneShotSounds", "new": "m_active3dOneShotSounds" },
+  { "assembly": "Assembly-CSharp", "member": "F:AudioManager.active2dOneShotSounds", "new": "m_active2dOneShotSounds" },
+  { "assembly": "Assembly-CSharp", "member": "F:AudioManager.m_counter", "new": "m_frameCounter" },
+  { "assembly": "Assembly-CSharp", "member": "M:MusicManager._IsMusicPlaying", "new": "QueryNativeMusicPlayer" },
+  { "assembly": "Assembly-CSharp", "member": "F:MusicManager.isNativeMusicPlaying", "new": "m_isNativeMusicPlaying" },
+  { "assembly": "Assembly-CSharp", "member": "F:MusicManager.commonAudio", "new": "m_commonAudio", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "M:CommonAudio.GetAudioSource(BundleDataObject[])", "new": "GetAudioSources" }
+]

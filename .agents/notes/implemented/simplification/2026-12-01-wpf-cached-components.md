@@ -4,13 +4,13 @@ Status: implemented
 
 ## Problem
 
-`WPFMonoBehaviour` 用 `public new Animation animation`、`collider`、`renderer`、`rigidbody` 四个属性隐藏了 Unity `Component` 上同名的过时属性（Unity 里已是编译错误）。读代码的人看到 `rigidbody.mass` 会以为是 Unity 的成员，实际是游戏自己的懒加载缓存：第一次读取时 `GetComponent`，结果为空（包括 Unity 已销毁对象的"假 null"）时下次再查；`renderer` 查的是 `MeshRenderer` 而不是任意 `Renderer`；四个属性都可写，`Pig`、`Wings` 等的 `EnsureRigidbody` 先 `AddComponent<Rigidbody>()` 写回缓存再设置刚体参数。H4 计划把它们改成显式名字并去掉隐藏（`docs/plans/phase-h.md` H4 表 "WPF cache migration"）。
+`WPFMonoBehaviour` 用 `public new Animation animation`、`collider`、`renderer`、`rigidbody` 四个属性沿用了 Unity `Component` 早年同名属性的名字（Unity 6000.7 已把 `Component.animation`、`collider`、`renderer`、`rigidbody` 彻底删除，`new` 实际上不再隐藏任何成员）。读代码的人看到 `rigidbody.mass` 会以为是 Unity 的成员，实际是游戏自己的懒加载缓存：第一次读取时 `GetComponent`，结果为空（包括 Unity 已销毁对象的"假 null"）时下次再查；`renderer` 查的是 `MeshRenderer` 而不是任意 `Renderer`；四个属性都可写，`Pig`、`Wings` 等的 `EnsureRigidbody` 先 `AddComponent<Rigidbody>()` 写回缓存再设置刚体参数。H4 计划把它们改成显式名字并去掉隐藏（`docs/plans/phase-h.md` H4 表 "WPF cache migration"）。
 
 ## Decision
 
-- 四个属性改名为 `CachedAnimation`、`CachedCollider`、`CachedRenderer`、`CachedRigidbody`，属性体一个字符都不改，`new` 修饰符随之去掉（改名后不再隐藏任何成员）。名字沿用计划的 `Cached*`：说明它们是缓存而不是 Unity 的组件访问器，PascalCase 符合 .NET 命名。私有字段 `cachedAnimation` 等保持原名：只差大小写，但改它们会让这次改名超出"四个成员"的范围，也不影响反射（它们不是序列化字段，数据里没有）。
+- 四个属性改名为 `CachedAnimation`、`CachedCollider`、`CachedRenderer`、`CachedRigidbody`，属性体一个字符都不改，`new` 修饰符随之去掉（Unity 已没有这些成员，改名后更不会隐藏任何东西）。名字沿用计划的 `Cached*`：说明它们是缓存而不是 Unity 的组件访问器，PascalCase 符合 .NET 命名。私有字段 `cachedAnimation` 等保持原名：只差大小写，但改它们会让这次改名超出"四个成员"的范围，也不影响反射（它们不是序列化字段，数据里没有）。
 - 改名由 `tools/format/RenameMembers` 按映射 `tools/format/renames/h4-wpf-cached-components.json` 执行（工具与证明见 [仓库级格式化改写的范围与证明](../process/2026-12-01-formatter-passes.md)）：38 个文件、213 个标识符（`animation` 3、`collider` 22、`renderer` 13、`rigidbody` 175，含声明），工具输出单独一个提交，哈希记入 `.git-blame-ignore-revs`。
-- 保持不变的行为由"IL 只差名字"证明：懒加载与重试（`== null` 走 Unity 的重载，已销毁对象也会重查）、默认 `MeshRenderer` 查找、可写的缓存槽、`EnsureRigidbody` 里 `AddComponent` → 写缓存 → 依次设置 constraints、mass、阻尼、碰撞检测、插值的顺序，都在同一份 IL 里，只是访问器名字变了。去掉隐藏后，任何漏改的 `x.rigidbody` 会绑定到 Unity 的过时属性而编译失败，不会悄悄换成别的成员。
+- 保持不变的行为由"IL 只差名字"证明：懒加载与重试（`== null` 走 Unity 的重载，已销毁对象也会重查）、默认 `MeshRenderer` 查找、可写的缓存槽、`EnsureRigidbody` 里 `AddComponent` → 写缓存 → 依次设置 constraints、mass、阻尼、碰撞检测、插值的顺序，都在同一份 IL 里，只是访问器名字变了。Unity 6000.7 的 `Component` 上已没有这四个属性，任何漏改的 `x.rigidbody` 都找不到成员而编译失败，不存在悄悄退回到 Unity 成员的可能。
 - 名字即数据：四个名字和 `cached*` 字段都不在关卡数据载荷、`MethodCaller`/`PullButton` 数据、动画曲线或事件、预制体/场景的序列化键里，代码中也没有按字符串反射它们（检查方式见 Verification）。`GetActiveComponents<T>` 的循环整理不在本次范围。
 
 ## Alternatives considered
@@ -21,7 +21,7 @@ Status: implemented
 
 ## Consequences
 
-- **收益**：读代码时一眼能看出这是游戏自己的缓存；Unity 7 若彻底删掉那几个过时属性，这里也不再依赖 `new` 隐藏。
+- **收益**：读代码时一眼能看出这是游戏自己的缓存；代码不再借用 Unity 已删除的成员名。
 - **代价与已知上限**：基于旧名的 Harmony 补丁或外部代码需要改用新名。属性名与私有字段只差大小写。若将来要改缓存语义（例如改用 `TryGetComponent`），必须另开 PR 并跑严格物理回放。
 
 ## Verification

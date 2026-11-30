@@ -12,7 +12,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `SourceProof/` | `tokens`: compares two checkouts token by token. `il`: compares two builds of an assembly. `generated`, `symbols`: helpers for the scripts. `self-test`: runs both proofs on cases they must accept or reject (CI runs it). |
 | `DelegateRewrite/` | The H1.4 rewrite: `x = (T)Delegate.Combine(x, h);` → `x += h;` (Remove: `-=`) where the semantic model shows the IL is the same; lists every site it leaves and why. `--self-test` (CI runs it). |
 | `RenameLocals/` | H2: renames local variables from a mapping file with the semantic model, refusing anything unsafe; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming locals (H2)". |
-| `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe. `--self-test` (CI runs it). See "Renaming members". |
+| `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]`/`[LevelDataName]` when asked; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming members". |
 | `renames/` | The H2 local and H3/H4 member mapping files, one per slice, kept as the input of each rename commit. |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
 | `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly. |
@@ -261,34 +261,63 @@ still match.
   refusals, the token proof and the IL comparison.
 - Nothing outside locals changed: no parameters, fields or members.
 
-## Renaming members
+## Renaming members (H3, H4)
 
-A member rename (`docs/plans/phase-h.md`, H3 names and the H4 WPF cache
-migration) changes a declaration and every use of it, in every assembly
-that can see it: Assembly-CSharp's members are used by Assembly-CSharp-Editor
-too. Check the "Names are data" lists in `AGENTS.md` first; a member that data
-names by string needs its guard (`[LevelDataName]`, `[FormerlySerializedAs]`)
-in the same PR, and the tool does not know about data.
+A member rename changes a field, property, method or event and every use of
+it, in every assembly that can see it: Assembly-CSharp's members are used by
+Assembly-CSharp-Editor and the test assemblies too. H3 renames the private and
+internal members of one subsystem slice at a time (`docs/plans/phase-h.md`, H3
+row; one PR of at most about 1,500 changed lines); public and protected
+members are renamed with their callers in reviewed PRs (`--allow-public`, as
+in the H4 WPF cache migration). Many member names are data (the seven lists
+under "Names are data" in `AGENTS.md`); the tool refuses those, so a slice
+needs no knowledge of the data, but read the list before choosing names.
 
 ### 1. Write the mapping
-
-`tools/format/renames/<slice>.json` names each member by its documentation
-comment ID, as Roslyn writes it, and the assembly that declares it:
-
-```json
-[
-  { "assembly": "Assembly-CSharp", "member": "P:WPFMonoBehaviour.rigidbody", "new": "CachedRigidbody" }
-]
-```
-
-`P:` is a property, `F:` a field, `E:` an event, `M:` a method
-(`M:Type.Method(System.Int32)`; nested types and namespaces joined with `.`).
-
-### 2. Apply it
 
 ```sh
 dotnet build tools/format/RenameMembers/RenameMembers.csproj -c Release
 RM="dotnet tools/format/RenameMembers/bin/Release/net8.0/RenameMembers.dll"
+$RM list --root . Assets/Scripts/Assembly-CSharp/AudioManager.cs ... > /tmp/members.json
+```
+
+`list` prints the private and internal members declared in the files in the
+mapping format, with `"new"` empty. Copy the ones worth renaming into
+`tools/format/renames/<slice>.json`, fill in `"new"` and drop the rest:
+
+```json
+[
+  { "assembly": "Assembly-CSharp", "member": "M:AudioManager.HandleKeyListenerkeyPressed(UnityEngine.KeyCode)", "new": "HandleKeyPressed" },
+  { "assembly": "Assembly-CSharp", "member": "F:MusicManager.commonAudio", "new": "m_commonAudio", "formerlySerializedAs": true }
+]
+```
+
+- `member` is the member's documentation comment ID, as `list` prints it:
+  `F:` a field, `P:` a property, `E:` an event, `M:` a method with its
+  parameter types (`M:Type.Method(System.Int32,UnityEngine.AudioClip@)`, `@`
+  for `ref`/`out`, nested types and namespaces joined with `.`). The ID names
+  one overload; the others keep their name. `assembly` declares the member.
+- `"formerlySerializedAs": true` is required for a field Unity serializes (a
+  public or `[SerializeField]` field of a MonoBehaviour, ScriptableObject or
+  `[Serializable]` type), and refused for any other: the tool puts
+  `[FormerlySerializedAs("old")]` on its own line above the declaration and
+  adds `using UnityEngine.Serialization;` if the file lacks it.
+  `"levelDataName": true` is required when level data names the member (see
+  the `[LevelDataName]` note), and refused when none does: the tool adds
+  `[LevelDataName("old")]` the same way. `list` sets both where they are
+  needed; leave them as `list` prints them.
+- An entry with a `"note"` is one the tool will refuse whatever the new name
+  (a Unity message such as `Update`, a member data looks up, a member another
+  string names ...); drop it. The note is ignored when the mapping is read.
+- Names follow `AGENTS.md`: methods, properties and events PascalCase; fields
+  `m_camelCase` in a class that already uses `m_`, otherwise camelCase. Say
+  what the member does or holds. Don't reuse a name of the type, its base
+  types or its derived types, or one that a local or parameter where the
+  member is used already has (refused as a collision).
+
+### 2. Apply it
+
+```sh
 $RM apply --root . --mapping tools/format/renames/<slice>.json          # check
 $RM apply --root . --mapping tools/format/renames/<slice>.json --write  # edit
 ```
@@ -297,22 +326,52 @@ Every Editor response file of the snapshot is a project, and a reference to
 another response file's assembly becomes a reference to that project, so
 the semantic model is Unity's for every file. `apply` renames the
 declaration and every identifier and cref bound to the member, never
-comments, strings or other symbols with the same name, and drops a `new`
-modifier that hides nothing after the rename (CS0109). It writes nothing
-unless every rename passes, and refuses, with the reason:
+comments, strings or other symbols with the same name, inserts the requested
+attribute lines, and drops a `new` modifier that hides nothing after the
+rename (CS0109). Before anything else it runs `tools/namecheck`, which must
+pass, to learn every member name the data looks up; after renaming it runs
+namecheck again on the renamed sources and refuses anything namecheck
+reports that it did not before. It writes nothing unless every rename passes,
+and refuses, with the reason:
 
+- a public or protected member without `--allow-public`; an enum member (its
+  name is `ToString()`, `Enum.Parse` and save-key text); a compiler-declared,
+  `extern` or partial member, or anything but an ordinary method;
 - a member that is virtual, abstract, an override or an interface
-  implementation, or not declared in source of that assembly;
-- a new name that a member of the type, its base types or any derived type
+  implementation (also through a derived type), or not declared in source of
+  that assembly; a method Unity calls by name on a MonoBehaviour,
+  ScriptableObject or Editor (`Awake`, `Update`, `OnTriggerEnter`, ...), or a
+  rename to such a name;
+- a field Unity serializes without `formerlySerializedAs` (and the attribute
+  for a field it does not serialize, or on a declaration of several fields); a
+  property whose backing field is serialized (`[field: SerializeField]`); a
+  member of a type a serializer writes by name (`JsonUtility`,
+  `XmlSerializer`, `JsonConvert`, ...) or with a serializer's attribute;
+- a name namecheck finds the data looking up on the member's type, a base type
+  or a derived type: level data (unless `levelDataName`), prefab, scene and
+  asset YAML (unless `formerlySerializedAs` on a field: `MethodCaller` and
+  `PullButton` targets and animation event receivers are methods and have no
+  such attribute), animation curves and events (they bind by the current
+  name; no attribute helps), string names and save keys; and a new name the
+  data looks up there, because data would then find the member;
+- the old name as any string literal in any assembly (reflection,
+  `Invoke`, `SendMessage`, tests), or the new name given to a call that finds
+  members by name or to an attribute;
+- a new name a member of the type, its base types or any derived type
   already has, or that a local, parameter or member would collide with where
   the member is used;
-- a use that binds to candidates only, or in `nameof` (its spelling is a
-  string then);
-- the old name in an inactive `#if` branch of any file (check it by hand
-  with that branch active);
+- a use that binds to candidates only, or whose spelling is observable:
+  `nameof`, an inferred anonymous-type member or tuple element name
+  (`new { x.count }`, `(x.count, 1)`), an argument `[CallerArgumentExpression]`
+  captures, an expression tree; or a member that passes its own name to a
+  `[CallerMemberName]` parameter;
+- the old or new name in an inactive `#if` branch of any file (rename it by
+  hand with that branch active, in a separate commit);
 - any result that does not compile, has a warning it did not have, or in
   which any identifier, in any file of any assembly, binds to a different
   symbol than before other than the renamed member under its new name.
+
+Fix the mapping (another name, or drop the entry) and run it again.
 
 ### 3. Commit, prove, record
 
@@ -321,14 +380,40 @@ The same three commits as for locals: the mapping, the tool output
 `.git-blame-ignore-revs`. Prove the output commit against its parent:
 
 ```sh
+$TOKENS --allow-member-renames tools/format/renames/<slice>.json
 python3 -I tools/format/compare_il.py --player-dag 200000P \
     --member-renames tools/format/renames/<slice>.json \
     --base <parent> --head <output> --work /tmp/format-il
 ```
 
-`--member-renames` dumps the base with every definition of and reference to
-a renamed member written under its new name (a property with its
-`get_`/`set_` methods, an event with its accessors); the head is dumped as
-it is. The IL must then be identical in every assembly: the rename is the
-only difference allowed, and a use the rename missed, a different name or
-any other change still differs.
+The token proof accepts an identifier changing from a mapped member's old
+name to its new name, in code and in a documentation comment's `cref`, and
+lines that hold nothing but a requested attribute among the renamed member's
+attributes (or the `using UnityEngine.Serialization;` the base lacked);
+comments, strings and everything else must be identical.
+
+`--member-renames` renames the base assembly in memory before it is dumped:
+each mapped member by its ID, every reference to it in that assembly and in
+the others, a property's or event's accessors and backing field, and the
+compiler-generated names that start with the method's name (lambdas, local
+functions, iterator and async state machines: `<Old>b__3_0`, `<Old>d__3`),
+which it renames only where the head has the new name and not the old one.
+The head is dumped as it is, except that each requested
+`[FormerlySerializedAs("old")]` or `[LevelDataName("old")]` on the renamed
+member is left out, and must be there. The IL must then be identical in every
+assembly: a use the rename missed, another name, a missing or extra
+attribute or any other change is a difference. Each side's assemblies are
+compiled against that side's own builds of the assemblies they reference, so
+a call in one assembly that binds to something else after a rename in
+another shows up too.
+
+### What the reviewer checks
+
+- The mapping is the only hand-written input; every new name reads well
+  where it is used and follows the naming rules above.
+- Every `formerlySerializedAs` and `levelDataName` is one the tool asked for.
+  The old names stay in the assets and levels until Unity reserializes them;
+  the attributes are what reads them, so they are never dropped in this PR.
+- The output commit is exactly what `apply --write` produces from the mapping
+  (rerun it on the parent and compare), and the PR body shows `apply` with no
+  refusals, the token proof and the IL comparison.
