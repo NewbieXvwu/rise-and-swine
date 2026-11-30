@@ -973,12 +973,6 @@ public class CakeRaceMode : GameMode
 
 	private const string TUTORIAL_PROMOTION_COUNT = "Tutorial_Promotion_Count";
 
-	private const string BRANDED_REWARD_GIFT_COUNT = "branded_reward_gifts_today";
-
-	private const string BRANDED_REWARD_GIFT_TIME = "branded_reward_gift_time";
-
-	private const string BRANDED_REWARD_COOLDOWN = "branded_reward_cooldown";
-
 	private int m_raceStartWeek;
 
 	private static int currentRaceTrackIndex;

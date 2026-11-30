@@ -551,7 +551,6 @@ MonoBehaviour:
   m_resourceBar: {fileID: 1602882440942869, guid: dd71a67f7f73b4b4487a2696d43b2ffd, type: 3}
   m_cakeRaceLockedPopup: {fileID: 1046474060900054, guid: aad0771acbd59b8d48ddf7a59483176b, type: 3}
   m_cakeRaceUnlockedPopup: {fileID: 1374563627132629, guid: 05c68dab7cc8afba4c7f6df5b39d35e5, type: 3}
-  m_disconnectCloudSavePopup: {fileID: 1018384784599978, guid: 16a6946fdf8b8aa44181ad1e579913cc, type: 3}
   m_noFreeCrateSlotsPopup: {fileID: 1961503066096161, guid: ce07a5defeb6c7804df287817c24c482, type: 3}
   m_superGlueIcon: {fileID: 1694773528975502, guid: fcf4f3fb46d242bc405a6fdcde0c1e19, type: 3}
   m_superMagnetIcon: {fileID: 1798774362566156, guid: 8d3570a6c7514599401b5ef2c9d70c7d, type: 3}

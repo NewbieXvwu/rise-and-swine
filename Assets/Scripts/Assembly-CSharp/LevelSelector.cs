@@ -804,12 +804,6 @@ public class LevelSelector : WPFMonoBehaviour
 		}
 	}
 
-	private void DelayedPurchaseSound(LevelLoadedEvent data)
-	{
-		EventManager.Disconnect(new EventManager.OnEvent<LevelLoadedEvent>(this.DelayedPurchaseSound));
-		Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse);
-	}
-
 	private void AddLockedPanel(Button button)
 	{
 		if (WPFMonoBehaviour.gameData.m_lockedLevelRowPanel)
