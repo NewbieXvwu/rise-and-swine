@@ -5,7 +5,7 @@ name: Linux Unity
 # a merge to main that changes Unity inputs, and by hand. No schedule.
 on:
   push:
-    branches: [main, ci/linux-unity]
+    branches: [main]
     paths:
       - 'Assets/**'
       - 'Packages/**'
