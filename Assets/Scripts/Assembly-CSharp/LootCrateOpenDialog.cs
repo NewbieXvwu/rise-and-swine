@@ -177,38 +177,18 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 						{
 						case LootCrateRewards.Powerup.Magnet:
 							GameProgress.AddSuperMagnet(1);
-							if (Singleton<IapManager>.Instance != null)
-							{
-								Singleton<IapManager>.Instance.SendFlurryInventoryGainEvent(IapManager.InAppPurchaseItemType.SuperMagnetSingle, 1, customTypeOfGain);
-							}
 							break;
 						case LootCrateRewards.Powerup.Superglue:
 							GameProgress.AddSuperGlue(1);
-							if (Singleton<IapManager>.Instance != null)
-							{
-								Singleton<IapManager>.Instance.SendFlurryInventoryGainEvent(IapManager.InAppPurchaseItemType.SuperGlueSingle, 1, customTypeOfGain);
-							}
 							break;
 						case LootCrateRewards.Powerup.Turbo:
 							GameProgress.AddTurboCharge(1);
-							if (Singleton<IapManager>.Instance != null)
-							{
-								Singleton<IapManager>.Instance.SendFlurryInventoryGainEvent(IapManager.InAppPurchaseItemType.TurboChargeSingle, 1, customTypeOfGain);
-							}
 							break;
 						case LootCrateRewards.Powerup.Supermechanic:
 							GameProgress.AddBluePrints(1);
-							if (Singleton<IapManager>.Instance != null)
-							{
-								Singleton<IapManager>.Instance.SendFlurryInventoryGainEvent(IapManager.InAppPurchaseItemType.BlueprintSingle, 1, customTypeOfGain);
-							}
 							break;
 						case LootCrateRewards.Powerup.NightVision:
 							GameProgress.AddNightVision(1);
-							if (Singleton<IapManager>.Instance != null)
-							{
-								Singleton<IapManager>.Instance.SendFlurryInventoryGainEvent(IapManager.InAppPurchaseItemType.NightVisionSingle, 1, customTypeOfGain);
-							}
 							break;
 						}
 						componentInChildren.SetIcon(num, iconPrefab, string.Empty, 0, false, true);

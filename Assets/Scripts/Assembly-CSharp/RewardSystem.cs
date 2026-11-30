@@ -355,38 +355,18 @@ public class RewardSystem : Singleton<RewardSystem>
 			{
 			case PrizeType.SuperGlue:
 				GameProgress.AddSuperGlue(dailyReward.prizeCount);
-				if (Singleton<IapManager>.Instance != null)
-				{
-					Singleton<IapManager>.Instance.SendFlurryInventoryGainEvent(IapManager.InAppPurchaseItemType.SuperGlueSingle, dailyReward.prizeCount, customTypeOfGain);
-				}
 				break;
 			case PrizeType.SuperMagnet:
 				GameProgress.AddSuperMagnet(dailyReward.prizeCount);
-				if (Singleton<IapManager>.Instance != null)
-				{
-					Singleton<IapManager>.Instance.SendFlurryInventoryGainEvent(IapManager.InAppPurchaseItemType.SuperMagnetSingle, dailyReward.prizeCount, customTypeOfGain);
-				}
 				break;
 			case PrizeType.TurboCharge:
 				GameProgress.AddTurboCharge(dailyReward.prizeCount);
-				if (Singleton<IapManager>.Instance != null)
-				{
-					Singleton<IapManager>.Instance.SendFlurryInventoryGainEvent(IapManager.InAppPurchaseItemType.TurboChargeSingle, dailyReward.prizeCount, customTypeOfGain);
-				}
 				break;
 			case PrizeType.SuperMechanic:
 				GameProgress.AddBluePrints(dailyReward.prizeCount);
-				if (Singleton<IapManager>.Instance != null)
-				{
-					Singleton<IapManager>.Instance.SendFlurryInventoryGainEvent(IapManager.InAppPurchaseItemType.BlueprintSingle, dailyReward.prizeCount, customTypeOfGain);
-				}
 				break;
 			case PrizeType.NightVision:
 				GameProgress.AddNightVision(dailyReward.prizeCount);
-				if (Singleton<IapManager>.Instance != null)
-				{
-					Singleton<IapManager>.Instance.SendFlurryInventoryGainEvent(IapManager.InAppPurchaseItemType.NightVisionSingle, dailyReward.prizeCount, customTypeOfGain);
-				}
 				break;
 			}
 		}

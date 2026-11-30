@@ -25,17 +25,17 @@ public class SandboxLevelSpecialButton : MonoBehaviour
 
 	private void OnEnable()
 	{
-		IapManager.onPurchaseSucceeded += this.HandleIapManageronPurchaseSucceeded;
+		ShopManager.onPurchaseSucceeded += this.HandleShopManageronPurchaseSucceeded;
 	}
 
 	private void OnDisable()
 	{
-		IapManager.onPurchaseSucceeded -= this.HandleIapManageronPurchaseSucceeded;
+		ShopManager.onPurchaseSucceeded -= this.HandleShopManageronPurchaseSucceeded;
 	}
 
 	private bool IsUnlocked()
 	{
-		return !Singleton<BuildCustomizationLoader>.Instance.IAPEnabled || Singleton<BuildCustomizationLoader>.Instance.IsOdyssey || GameProgress.GetSandboxUnlocked("S-F");
+		return Singleton<BuildCustomizationLoader>.Instance.IsOdyssey || GameProgress.GetSandboxUnlocked("S-F");
 	}
 
 	private void ShowLocked()
@@ -53,7 +53,7 @@ public class SandboxLevelSpecialButton : MonoBehaviour
 		this.m_starsText.text = GameProgress.SandboxStarCount(this.m_sandboxSelector.FindLevelFile(this.m_sandboxIdentifier)).ToString() + "/" + str;
 	}
 
-	private void HandleIapManageronPurchaseSucceeded(IapManager.InAppPurchaseItemType type)
+	private void HandleShopManageronPurchaseSucceeded(ShopProduct type)
 	{
 		this.ShowUnlocked();
 	}

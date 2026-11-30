@@ -1028,7 +1028,7 @@ public class PartListing : Widget
 		if (levelManager != null)
 		{
 			levelManager.InGameGUI.Hide();
-			Singleton<IapManager>.Instance.OpenShopPage(delegate
+			Singleton<ShopManager>.Instance.OpenShopPage(delegate
 			{
 				this.gameObject.SetActive(true);
 				levelManager.InGameGUI.Show();
@@ -1036,7 +1036,7 @@ public class PartListing : Widget
 		}
 		else
 		{
-			Singleton<IapManager>.Instance.OpenShopPage(delegate
+			Singleton<ShopManager>.Instance.OpenShopPage(delegate
 			{
 				this.gameObject.SetActive(true);
 			}, "FieldOfDreams");

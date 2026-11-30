@@ -227,7 +227,6 @@
       "powerup": "1",
       "scrap_0": "50"
     },
-    "interstitial_cooldown": { "time": "300" },
     "part_salvage_rewards": {
       "Rare": "55",
       "Epic": "110",

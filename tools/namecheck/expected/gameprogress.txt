@@ -33,7 +33,6 @@ FirstChallengeCollected
 FreeShopCrateWood
 FullVersionUnlocked
 GameProgress_initialized
-IAPRestored
 InstallVersion
 KingPigFeedScale
 Kingpig_Visited

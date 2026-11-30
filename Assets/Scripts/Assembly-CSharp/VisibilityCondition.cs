@@ -113,7 +113,7 @@ public class VisibilityCondition : WPFMonoBehaviour
 		CanClearContraption,
 		IsNotAutoBuilding,
 		ShowBuildModeButtons,
-		IAPEnabled,
+		ShopAvailable,
 		ChiefPigExploded,
 		ShowSuperMechanicSwitch,
 		IsSandbox,

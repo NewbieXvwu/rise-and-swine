@@ -74,7 +74,7 @@ public class KingPigFeedLevel : MonoBehaviour
 	public void OpenShop()
 	{
 		base.gameObject.SetActive(false);
-		Singleton<IapManager>.Instance.OpenShopPage(delegate
+		Singleton<ShopManager>.Instance.OpenShopPage(delegate
 		{
 			base.gameObject.SetActive(true);
 		}, null);

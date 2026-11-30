@@ -631,22 +631,6 @@ public class CheatsUtility : WPFMonoBehaviour
 			text.ToString();
 		});
 		// Legacy (mobile-era services)
-		CheatsUtility.Button(this.Add("legacy", "Restore in-app purchases", "恢复内购", null, null), "Restore", "恢复", delegate()
-		{
-			Singleton<IapManager>.Instance.RestorePurchasedItems();
-		});
-		CheatsUtility.Button(this.Add("legacy", "Reset in-app purchases", "重置内购", "Takes effect on the next launch", "下次启动时生效"), "Reset", "重置", delegate()
-		{
-			CheatsUtility.SetLocalBool("ResetIAPs", true);
-		});
-		CheatsUtility.Toggle(this.Add("legacy", "Process purchases", "处理购买", null, null), () => CheatsUtility.LocalBool("Process_purchases", true), delegate(bool on)
-		{
-			CheatsUtility.SetLocalBool("Process_purchases", on);
-		});
-		CheatsUtility.Button(this.Add("legacy", "Unlock the iOS full version", "解锁 iOS 完整版", null, null), "Unlock", "解锁", delegate()
-		{
-			GameProgress.SetFullVersionUnlocked(true);
-		});
 		CheatsUtility.Button(this.Add("legacy", "Pretend to be installed as 1.8.0", "模拟 1.8.0 安装版本", "Takes effect after restarting the game", "重启游戏后生效"), "Apply", "应用", delegate()
 		{
 			GameProgress.SetString("InstallVersion", "1.8.0", GameProgress.Location.Local);

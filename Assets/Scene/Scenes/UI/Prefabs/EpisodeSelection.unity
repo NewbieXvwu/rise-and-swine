@@ -2641,7 +2641,6 @@ MonoBehaviour:
   gameData: {fileID: 11400000, guid: e69009bcc1fcb4a74ead51a220b18867, type: 2}
   m_preButtons:
   - {fileID: 1813164476138917, guid: d86a53032913b3bd49b7526b3483151b, type: 3}
-  - {fileID: 1262122681755869, guid: 24f407144d1c1383424f7ed537858c13, type: 3}
   m_episodes:
   - {fileID: 1741161517565993, guid: e098d7e9085d49a44731c5e3bdcf61a6, type: 3}
   - {fileID: 1644198498151324, guid: 009a3e6cab8842804bccfaaa8f65e743, type: 3}
@@ -2650,7 +2649,6 @@ MonoBehaviour:
   - {fileID: 1705633387298042, guid: c945eebe0d819897462f73dfcc14792e, type: 3}
   - {fileID: 1602949316219397, guid: 2daf9517b5e19abf458224627f69b396, type: 3}
   - {fileID: 1966145375391022, guid: 67151c9db55860b44e7a989fbd2b84f5, type: 3}
-  - {fileID: 1924791322494349, guid: dc83c5872915108145e17f59225933f1, type: 3}
   m_episodesToggled:
   - {fileID: 1387383964009768, guid: 38a2bca97870a88348537418b23fe2da, type: 3}
   - {fileID: 1148405256240429, guid: 5cb6b939f1f76b9c42734aae20d6d9ba, type: 3}

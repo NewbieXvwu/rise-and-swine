@@ -7,15 +7,15 @@ public class OnPurchaseSucceeded : WPFMonoBehaviour
 		GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(this.particlesPrefab);
 		this.particles = gameObject.GetComponent<ParticleSystem>();
 		this.particles.Stop();
-		IapManager.onPurchaseSucceeded += this.OnPurchase;
+		ShopManager.onPurchaseSucceeded += this.OnPurchase;
 	}
 
 	private void OnDestroy()
 	{
-		IapManager.onPurchaseSucceeded -= this.OnPurchase;
+		ShopManager.onPurchaseSucceeded -= this.OnPurchase;
 	}
 
-	private void OnPurchase(IapManager.InAppPurchaseItemType item)
+	private void OnPurchase(ShopProduct item)
 	{
 		for (int i = 0; i < this.items.Length; i++)
 		{
@@ -36,7 +36,7 @@ public class OnPurchaseSucceeded : WPFMonoBehaviour
 	public InGameBuildMenu buildMenu;
 
 	[SerializeField]
-	private IapManager.InAppPurchaseItemType[] items;
+	private ShopProduct[] items;
 
 	[SerializeField]
 	private GameObject particlesPrefab;

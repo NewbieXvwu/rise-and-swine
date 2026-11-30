@@ -1,10 +1,10 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 
 public class VirtualProductInfo
 {
-	public VirtualProductInfo(string newProductID, string newLocalizationKey, IapManager.CurrencyType newCurrencyType, int newPrice, Dictionary<string, string> newRewards)
+	public VirtualProductInfo(string newProductID, string newLocalizationKey, CurrencyType newCurrencyType, int newPrice, Dictionary<string, string> newRewards)
 	{
 		this.productID = newProductID;
 		this.localizationKey = newLocalizationKey;
@@ -20,9 +20,9 @@ public class VirtualProductInfo
 		this.price = int.Parse((string)GetValue(hash, "price"));
 		this.rewards = ToRewards(GetValue(hash, "rewards"));
 		string currencyName = (string)GetValue(hash, "currencyType");
-		if (Enum.IsDefined(typeof(IapManager.CurrencyType), currencyName))
+		if (Enum.IsDefined(typeof(CurrencyType), currencyName))
 		{
-			this.currencyType = (IapManager.CurrencyType)Enum.Parse(typeof(IapManager.CurrencyType), currencyName);
+			this.currencyType = (CurrencyType)Enum.Parse(typeof(CurrencyType), currencyName);
 		}
 	}
 
@@ -95,7 +95,7 @@ public class VirtualProductInfo
 
 	public string localizationKey;
 
-	public IapManager.CurrencyType currencyType;
+	public CurrencyType currencyType;
 
 	public int price;
 

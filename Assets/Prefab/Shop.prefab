@@ -2995,12 +2995,8 @@ MonoBehaviour:
   m_ShopItems: {fileID: 1116733558662670}
   m_ShopToolBar: {fileID: 1907135450604554}
   m_scrollPivot: {fileID: 1116733558662670}
-  m_loadingIndicator: {fileID: 1804185922926049}
-  m_notConnectedIndicator: {fileID: 1863154580666050}
   m_purchasedIndicator: {fileID: 1441355539447377}
-  m_confirmRestorePopup: {fileID: 1770020460144233}
   m_LockOverlay: {fileID: 1611394160170676}
-  m_restoreButton: {fileID: 1638372063047986}
   m_pages:
   - {fileID: 1734848340552993}
   - {fileID: 1008894676821013}
@@ -8156,7 +8152,6 @@ GameObject:
   - component: {fileID: 23341990182318244}
   - component: {fileID: 33949613485624278}
   - component: {fileID: 65752562059462412}
-  - component: {fileID: 114718155072896862}
   m_Layer: 10
   m_Name: OkButton
   m_TagString: Untagged
@@ -8258,37 +8253,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 5, y: 2.2, z: 0}
   m_Center: {x: 0, y: 0.05, z: 0}
---- !u!114 &114718155072896862
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1116441625878103}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: eb71946a771317a44d57b8c3ae63a382, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  methodToCall:
-    m_targetObject: {fileID: 1034258955652804}
-    m_targetComponent: Shop
-    m_methodToInvoke: RestorePurchasedItems
-    m_parameters: []
-  messageTargetObject: {fileID: 1034258955652804}
-  targetComponent: Shop
-  methodToInvoke: RestorePurchasedItems
-  messageParameter: 
-  eventToSend:
-    m_event:
-      m_eventType: 0
-    m_parameters: []
-  animate: 1
-  mouseOverScale: 1.2
-  activateOnHold: 0
-  activateOnPress: 0
-  soundEffect: {fileID: 0}
-  disableSound: 0
 --- !u!1 &1116733558662670
 GameObject:
   m_ObjectHideFlags: 0
@@ -59549,7 +59513,6 @@ GameObject:
   - component: {fileID: 33801112950590422}
   - component: {fileID: 23701912410636848}
   - component: {fileID: 114536499324012147}
-  - component: {fileID: 114855219269915779}
   - component: {fileID: 114451003983754305}
   m_Layer: 10
   m_Name: RestoreButton
@@ -59557,7 +59520,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &4060949949599052
 Transform:
   m_ObjectHideFlags: 0
@@ -59669,37 +59632,6 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
---- !u!114 &114855219269915779
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1638372063047986}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: eb71946a771317a44d57b8c3ae63a382, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  methodToCall:
-    m_targetObject: {fileID: 1034258955652804}
-    m_targetComponent: Shop
-    m_methodToInvoke: ConfirmRestorePurchasedItems
-    m_parameters: []
-  messageTargetObject: {fileID: 1034258955652804}
-  targetComponent: Shop
-  methodToInvoke: ConfirmRestorePurchasedItems
-  messageParameter: 
-  eventToSend:
-    m_event:
-      m_eventType: 0
-    m_parameters: []
-  animate: 1
-  mouseOverScale: 1.2
-  activateOnHold: 0
-  activateOnPress: 0
-  soundEffect: {fileID: 0}
-  disableSound: 0
 --- !u!114 &114451003983754305
 MonoBehaviour:
   m_ObjectHideFlags: 0
