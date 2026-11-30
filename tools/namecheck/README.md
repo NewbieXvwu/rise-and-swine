@@ -191,12 +191,29 @@ not checked. At run time `MethodCaller.PrepareCall` logs an error when the
 component has no such public method, and `Call()` logs one when the component
 is missing, before the call fails.
 
-### Not checked here
+### 10. Animation clips and script references
 
-Names that only Unity resolves are checked by EditMode tests in
-`Assets/Tests/NameGuards/`: animation event receivers, animation curve
-bindings (path, component type and field), and that every script a prefab,
-scene or ScriptableObject references has a class.
+Clips name game code, and scenes cannot be opened in an EditMode test without
+running their Edit mode scripts, so these are read from the YAML here:
+
+- a curve on a script (class ID 114) must name a serialized field of that
+  script, by its current name (animation bindings ignore
+  `[FormerlySerializedAs]`); `m_Enabled` is Behaviour's own property;
+- for every `Animation` and `Animator` (through its controller) in a prefab or
+  scene, each event of each clip it plays must have a receiver on one of the
+  object's scripts: a method of that name, any access, inherited or not, with
+  no parameter or one an animation event can pass; a clip with events that
+  nothing plays fails, because its receivers cannot be checked;
+- every `m_Script` GUID in a prefab, scene or asset must be a script under
+  `Assets` or a package script listed in `package-scripts.txt`; anything else
+  is a missing script.
+
+Unity's own resolution is checked by the EditMode tests in
+`Assets/Tests/NameGuards/` on prefab assets, which run no game code: event
+receivers, that every curve (path, component type, property) binds on some
+object that plays it, and that every referenced script has a class.
+`Assets/Tests/**/Fixtures/` holds deliberately broken assets for those tests
+and is not checked here.
 
 ## Files to update deliberately
 
@@ -208,6 +225,9 @@ scene or ScriptableObject references has a class.
 - `known-unresolved.txt`: data names that resolve to nothing today, with a
   reason. These are existing behaviour and often real bugs. Remove a line when
   the data or code is fixed. A new unresolved name fails.
+- `package-scripts.txt`: package scripts that prefabs, scenes and assets use,
+  by GUID. Add a line only after finding the GUID in a package's `.meta`
+  (`Library/PackageCache`), never to hide a deleted script.
 - `known-methodcallers.txt`: existing broken or stale `MethodCaller` entries,
   with a reason. Same rule: remove when fixed; a new entry fails.
 - `expected/*.txt`: sorted snapshots. After an intended code change, run:
@@ -259,15 +279,18 @@ the expected problem:
     `ContraptionDatasetList` property `XmlSerializer` writes;
 21. inserts a `BasePart.PartType` member, renames a `LootCrateType` member a
     save key family uses, changes the `part_unlocked_` key prefix, and changes
-    the key `LootCrateSlot.GetSlotIdentifier` builds.
+    the key `LootCrateSlot.GetSlotIdentifier` builds;
+22. renames an animation event receiver a scene plays, renames a script field
+    an animation curve animates, and points a scene component at a script GUID
+    that does not exist.
 
 CI runs it on every pull request.
 
 ## Limits
 
-- Only `Assets/Scripts/**/*.cs` is modelled. Package and precompiled scripts
-  have no source and are skipped for YAML field checks; all current
-  `m_Script` GUIDs resolve, so nothing is skipped on `main` today.
+- Only `Assets/Scripts/**/*.cs` is modelled. Package scripts have no source
+  here, so their serialized fields are not checked; their GUIDs are listed in
+  `package-scripts.txt` (all URP and SRP core scripts today).
 - `ObjectDeserializer`'s binary container is parsed only far enough to find the
   UTF-8 payloads. Terrain and mesh binary data is not inspected.
 - Enum values stored as integers (`WPFPrefs` `partType`) cannot be checked by
