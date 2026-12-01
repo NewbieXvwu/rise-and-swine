@@ -14,6 +14,7 @@ public sealed class AnimationPlaybackConverterParityTests
 	private const string GuardFixture = "Assets/Tests/AnimationEditor/ConverterGuardFixture.prefab";
 	private const string MaterialFixture = "Assets/Tests/AnimationEditor/ConverterMaterialFixture.prefab";
 	private const string MaterialClip = "Assets/Tests/AnimationEditor/ConverterMaterialClip.anim";
+	private const string ParityClip = "Assets/Tests/AnimationEditor/ConverterParityClip.anim";
 	private const string ReferenceSource = "Assets/Tests/AnimationEditor/ConverterReferenceSource.prefab";
 	private const string ReferenceProbe = "Assets/Tests/AnimationEditor/ConverterReferenceProbe.prefab";
 	private const string RerunClip = "Assets/Tests/AnimationEditor/ConverterRerunClip.anim";
@@ -23,7 +24,23 @@ public sealed class AnimationPlaybackConverterParityTests
 	public void ConverterCopiesDisabledPlaybackAndRendererCurves()
 	{
 		AssetDatabase.DeleteAsset(Fixture);
-		Assert.IsTrue(AssetDatabase.CopyAsset("Assets/Resources/ui/toonsbutton_cn.prefab", Fixture), "copy fixture");
+		AssetDatabase.DeleteAsset(ParityClip);
+		var clip = new AnimationClip { name = "ConverterParity", legacy = true };
+		AnimationUtility.SetEditorCurve(clip, new EditorCurveBinding { path = "PupilLeft", type = typeof(MeshRenderer), propertyName = "m_Enabled" },
+			AnimationCurve.Linear(0f, 1f, 1f, 0f));
+		AssetDatabase.CreateAsset(clip, ParityClip);
+		var source = new GameObject("parity");
+		Animation sourceAnimation = source.AddComponent<Animation>();
+		sourceAnimation.AddClip(clip, clip.name);
+		sourceAnimation.clip = clip;
+		sourceAnimation.playAutomatically = true;
+		sourceAnimation.enabled = false;
+		PrefabUtility.SaveAsPrefabAsset(source, Fixture);
+		UnityEngine.Object.DestroyImmediate(source);
+		AssetDatabase.ImportAsset(Fixture);
+		GameObject before = AssetDatabase.LoadAssetAtPath<GameObject>(Fixture);
+		Assert.IsNotNull(before, "fixture loaded");
+		Assert.AreEqual(1, before.GetComponentsInChildren<Animation>(true).Length, "fixture animation");
 		object report = null;
 		try
 		{
@@ -60,6 +77,7 @@ public sealed class AnimationPlaybackConverterParityTests
 				}
 			}
 			AssetDatabase.DeleteAsset(Fixture);
+			AssetDatabase.DeleteAsset(ParityClip);
 		}
 	}
 
