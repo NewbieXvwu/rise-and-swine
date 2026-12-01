@@ -321,12 +321,19 @@ public class ScreenshotCapture : MonoBehaviour
 		string firstRace = gameData.m_raceLevels.Levels[0].m_identifier;
 		Action episodeLevel = () => gameManager.LoadLevelSelectionAndLevel(firstEpisode, 0);
 		Action raceLevel = () => gameManager.LoadRaceLevel(firstRace);
-		list.Add(new Target("text/ingame/Preview", () => LevelState("text/ingame/Preview", episodeLevel, LevelManager.GameState.Preview, null)));
+		// The preview menu (the level's objectives), which the game shows while
+		// building; the plain Preview state is only the intro camera.
+		list.Add(new Target("text/ingame/Preview", () => LevelState("text/ingame/Preview", episodeLevel, LevelManager.GameState.Building, LevelManager.GameState.PreviewWhileBuilding)));
 		list.Add(new Target("text/ingame/Pause", () => LevelState("text/ingame/Pause", episodeLevel, LevelManager.GameState.Building, LevelManager.GameState.PausedWhileBuilding)));
 		list.Add(new Target("text/ingame/MechanicGift", () => LevelState("text/ingame/MechanicGift", episodeLevel, LevelManager.GameState.Building, LevelManager.GameState.MechanicGiftScreen)));
 		list.Add(new Target("text/ingame/Completed", () => LevelCompleted("text/ingame/Completed", episodeLevel)));
 		list.Add(new Target("text/ingame/RaceBuild", () => LevelState("text/ingame/RaceBuild", raceLevel, LevelManager.GameState.Building, null)));
 		list.Add(new Target("text/ingame/Workshop", () => MenuScreen("text/ingame/Workshop", "Workshop", () => gameManager.LoadWorkshop(false))));
+		list.Add(new Target("text/ingame/WorkshopMachine", () => WorkshopMachine("text/ingame/WorkshopMachine")));
+		list.Add(new Target("text/ingame/CakeRace", () => CakeRaceHud("text/ingame/CakeRace", "Łukasz")));
+		list.Add(new Target("text/ingame/SkullPopup", () => SecretPopup("text/ingame/SkullPopup", "scenario_72", false)));
+		list.Add(new Target("text/ingame/StatuePopup", () => SecretPopup("text/ingame/StatuePopup", "scenario_31", true)));
+		list.Add(new Target("text/ingame/RoadHogsParts", () => RoadHogsParts("text/ingame/RoadHogsParts")));
 		// Last: once opened, the loot wheel comes back with every main menu.
 		list.Add(new Target("text/menus/LootWheel", () => MainMenuDialog("text/menus/LootWheel", "LootWheel")));
 		return list;
@@ -598,6 +605,159 @@ public class ScreenshotCapture : MonoBehaviour
 		// The results count up and stamp their stars for about five seconds.
 		yield return Settle(ScreenFrames * 3);
 		yield return Capture(id);
+	}
+
+	// The workshop's machine buttons. A fresh profile meets the workshop
+	// introduction over the machine first (the workshop target captures it),
+	// so the introduction is taken down here and the machine's own buttons
+	// show.
+	private IEnumerator WorkshopMachine(string id)
+	{
+		Stage(id, "load");
+		yield return Load(() => Singleton<GameManager>.Instance.LoadWorkshop(false), () => SceneIs("Workshop") && !Loader.isLoadingLevel);
+		Stage(id, "intro");
+		yield return Settle(10);
+		WorkshopIntro intro = FindAnyObjectByType<WorkshopIntro>(FindObjectsInactive.Include);
+		if (intro != null)
+		{
+			intro.gameObject.SetActive(false);
+		}
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+		yield return Capture(id);
+	}
+
+	// The cake race HUD: a race level started as a cake race, with an opponent
+	// name above the static atlas (U+0141), so the capture shows the font's
+	// dynamic fallback, the countdown and both scores. The opponent replay
+	// collects no cakes, so its meter stays at zero.
+	private IEnumerator CakeRaceHud(string id, string opponentName)
+	{
+		Stage(id, "load");
+		yield return Load(() =>
+		{
+			CakeRaceMode.OpponentReplay = new CakeRace.CakeRaceReplay("capture", opponentName, 42, false, new Dictionary<int, int>());
+			LevelManager.GameModeIndex = 1;
+			Singleton<GameManager>.Instance.LoadRaceLevel("R-1");
+		}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+		ScreenshotCapture.RemoveDailyLootCrates();
+		yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+		LevelManager levelManager = WPFMonoBehaviour.levelManager;
+		if (levelManager == null || levelManager.gameState != LevelManager.GameState.Building || !(levelManager.CurrentGameMode is CakeRaceMode))
+		{
+			LevelManager.GameModeIndex = 0;
+			CakeRaceMode.OpponentReplay = null;
+			Fail(id, "build", "R-1 did not load as a cake race");
+			yield break;
+		}
+		Stage(id, "auto-build");
+		UnityEngine.Random.InitState(Seed);
+		if (levelManager.m_oneStarContraption != null)
+		{
+			levelManager.SetGameState(LevelManager.GameState.AutoBuilding);
+			yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Building, AutoBuildTimeoutFrames);
+		}
+		Stage(id, "run");
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		EventManager.Send(new UIEvent(UIEvent.Type.Play));
+		yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Running, PreviewTimeoutFrames);
+		if (levelManager == null || levelManager.gameState != LevelManager.GameState.Running)
+		{
+			LevelManager.GameModeIndex = 0;
+			CakeRaceMode.OpponentReplay = null;
+			Fail(id, "run", "the cake race did not start");
+			yield break;
+		}
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+		yield return Capture(id);
+		Stage(id, "close");
+		LevelManager.GameModeIndex = 0;
+		CakeRaceMode.OpponentReplay = null;
+		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+	}
+
+	// The skull or statue popup, which a hidden collectable opens over the
+	// level that hides it. The level is found by its scene name and the
+	// collectable is collected directly, as touching it would, so the popup
+	// shows its own count and animation.
+	private IEnumerator SecretPopup(string id, string sceneName, bool statue)
+	{
+		Stage(id, "load");
+		Action load = null;
+		for (int i = 0; i < gameData.m_episodeLevels.Count && load == null; i++)
+		{
+			Episode episode = gameData.m_episodeLevels[i];
+			for (int j = 0; j < episode.LevelInfos.Count; j++)
+			{
+				if (episode.LevelInfos[j].sceneName != sceneName)
+				{
+					continue;
+				}
+				string episodeName = episode.Name;
+				int index = j;
+				load = () => Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(episodeName, index);
+				break;
+			}
+		}
+		if (load == null)
+		{
+			Fail(id, "load", "no episode level has the scene " + sceneName);
+			yield break;
+		}
+		yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+		yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+		Stage(id, "collect");
+		bool found;
+		if (statue)
+		{
+			SecretStatue secret = FindAnyObjectByType<SecretStatue>(FindObjectsInactive.Include);
+			found = secret != null;
+			if (found)
+			{
+				secret.OnCollected();
+			}
+		}
+		else
+		{
+			SecretPlace secret = FindAnyObjectByType<SecretPlace>(FindObjectsInactive.Include);
+			found = secret != null;
+			if (found)
+			{
+				secret.OnCollected();
+			}
+		}
+		if (!found)
+		{
+			Fail(id, "collect", "the level has no " + (statue ? "SecretStatue" : "SecretPlace"));
+			yield break;
+		}
+		// The popup appears half a second later and fades in over about a
+		// second; halfway is its readable point.
+		yield return Settle(ScreenFrames / 2);
+		yield return Capture(id);
+	}
+
+	// The Road Hogs parts unlock dialog, which a locked part tier in the part
+	// selector opens; the cost label is set the way the selector sets it.
+	private IEnumerator RoadHogsParts(string id)
+	{
+		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+		Stage(id, "open");
+		UnlockRoadHogsParts dialog = Instantiate(WPFMonoBehaviour.gameData.m_unlockPartTierDialog).GetComponent<UnlockRoadHogsParts>();
+		dialog.transform.position = Singleton<GuiManager>.Instance.FindCamera().transform.position + Vector3.forward * 10f;
+		dialog.Cost = "[snout] 250";
+		dialog.Open();
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+		yield return Capture(id);
+		Stage(id, "close");
+		dialog.Close();
+		Destroy(dialog.gameObject);
+		yield return Settle(2);
 	}
 
 	// A locked button's dialog, opened by activating the button as a tap
