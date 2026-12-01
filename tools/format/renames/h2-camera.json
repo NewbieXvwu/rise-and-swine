@@ -1,0 +1,800 @@
+[
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CameraExportAction.cs",
+    "member": "CameraExportAction.StartActions()",
+    "old": "component",
+    "new": "preview",
+    "line": 7
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CameraExportAction.cs",
+    "member": "CameraExportAction.StartActions()",
+    "old": "position",
+    "new": "startPosition",
+    "line": 12
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CameraPreview.cs",
+    "member": "CameraPreview.Start()",
+    "old": "num",
+    "new": "partSelectorRows",
+    "line": 44
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CameraPreview.cs",
+    "member": "CameraPreview.UpdateCameraPreview(ref Vector3,ref float)",
+    "old": "a",
+    "new": "currentPosition",
+    "line": 63
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CameraPreview.cs",
+    "member": "CameraPreview.UpdateCameraPreview(ref Vector3,ref float)",
+    "old": "num",
+    "new": "distanceToNextPoint",
+    "line": 65
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CameraPreview.cs",
+    "member": "CameraPreview.UpdateCameraPreview(ref Vector3,ref float)",
+    "old": "num2",
+    "new": "zoomDifference",
+    "line": 66
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CameraPreview.cs",
+    "member": "CameraPreview.UpdateCameraPreview(ref Vector3,ref float)",
+    "old": "i",
+    "new": "easingProgress",
+    "line": 83
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CameraPreview.cs",
+    "member": "CameraPreview.UpdateCameraPreview(ref Vector3,ref float)",
+    "old": "x",
+    "new": "interpolatedX",
+    "line": 99
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CameraPreview.cs",
+    "member": "CameraPreview.UpdateCameraPreview(ref Vector3,ref float)",
+    "old": "y",
+    "new": "interpolatedY",
+    "line": 100
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CameraPreview.cs",
+    "member": "CameraPreview.UpdateCameraPreview(ref Vector3,ref float)",
+    "old": "num3",
+    "new": "interpolatedZoom",
+    "line": 101
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CameraSystem.cs",
+    "member": "CameraSystem.Awake()",
+    "old": "position",
+    "new": "cameraPosition",
+    "line": 8
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CameraSystem.cs",
+    "member": "CameraSystem.Awake()",
+    "old": "gameObject",
+    "new": "cameraPrefab",
+    "line": 10
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CameraSystem.cs",
+    "member": "CameraSystem.Awake()",
+    "old": "gameObject2",
+    "new": "cameraObject",
+    "line": 12
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.IsShowingBuildGrid(float)",
+    "old": "v",
+    "new": "previewPosition",
+    "line": 21
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.IsShowingBuildGrid(float)",
+    "old": "vector",
+    "new": "positionOffset",
+    "line": 24
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.IsShowingBuildGrid(float)",
+    "old": "f",
+    "new": "zoomOffset",
+    "line": 25
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.Start()",
+    "old": "cameraControlPoint",
+    "new": "goalPoint",
+    "line": 54
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.Start()",
+    "old": "cameraControlPoint2",
+    "new": "overviewPoint",
+    "line": 59
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.Start()",
+    "old": "cameraControlPoint3",
+    "new": "constructionPoint",
+    "line": 63
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.EnablePreviewMode()",
+    "old": "ortoPreviewDelta",
+    "new": "zoomRemaining",
+    "line": 116
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.ProcessInput()",
+    "old": "num",
+    "new": "zoomIntent",
+    "line": 169
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.ProcessInput()",
+    "old": "touch",
+    "new": "firstTouch",
+    "line": 179
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.ProcessInput()",
+    "old": "touch2",
+    "new": "secondTouch",
+    "line": 180
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.ProcessInput()",
+    "old": "vector",
+    "new": "currentSpread",
+    "line": 181
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.ProcessInput()",
+    "old": "vector2",
+    "new": "previousSpread",
+    "line": 182
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.ProcessInput()",
+    "old": "num2",
+    "new": "spreadDelta",
+    "line": 183
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.ProcessInput()",
+    "old": "num3",
+    "new": "zoomIntent",
+    "line": 203
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.ProcessInput()",
+    "old": "touch3",
+    "new": "firstTouch",
+    "line": 219
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.ProcessInput()",
+    "old": "touch4",
+    "new": "secondTouch",
+    "line": 220
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.ProcessInput()",
+    "old": "vector3",
+    "new": "currentSpread",
+    "line": 221
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.ProcessInput()",
+    "old": "vector4",
+    "new": "previousSpread",
+    "line": 222
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.ProcessInput()",
+    "old": "num4",
+    "new": "spreadDelta",
+    "line": 223
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraBuilding(ref Vector3,ref float)",
+    "old": "a",
+    "new": "positionDelta",
+    "line": 339
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraBuilding(ref Vector3,ref float)",
+    "old": "num",
+    "new": "zoomDelta",
+    "line": 341
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.ClampToCameraLimits(ref Rect)",
+    "old": "rect",
+    "new": "limits",
+    "line": 347
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.AddBirdsToBoundingBox(ref Rect)",
+    "old": "i",
+    "new": "birdIndex",
+    "line": 374
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.AddBirdsToBoundingBox(ref Rect)",
+    "old": "gameObject",
+    "new": "bird",
+    "line": 376
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.AddBirdsToBoundingBox(ref Rect)",
+    "old": "position",
+    "new": "birdPosition",
+    "line": 379
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.AddBirdsToBoundingBox(ref Rect)",
+    "old": "min",
+    "new": "birdMin",
+    "line": 380
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.AddBirdsToBoundingBox(ref Rect)",
+    "old": "max",
+    "new": "birdMax",
+    "line": 381
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.AutoZoom(ref Vector3,ref float)",
+    "old": "rect",
+    "new": "contraptionBounds",
+    "line": 394
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.AutoZoom(ref Vector3,ref float)",
+    "old": "rect2",
+    "new": "boundsWithBirds",
+    "line": 395
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.AutoZoom(ref Vector3,ref float)",
+    "old": "flag",
+    "new": "boundsGrew",
+    "line": 396
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.AutoZoom(ref Vector3,ref float)",
+    "old": "vector",
+    "new": "viewportMin",
+    "line": 403
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.AutoZoom(ref Vector3,ref float)",
+    "old": "vector2",
+    "new": "viewportMax",
+    "line": 404
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.AutoZoom(ref Vector3,ref float)",
+    "old": "rect3",
+    "new": "viewportBounds",
+    "line": 405
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.AutoZoom(ref Vector3,ref float)",
+    "old": "num",
+    "new": "viewportMargin",
+    "line": 406
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.AutoZoom(ref Vector3,ref float)",
+    "old": "num2",
+    "new": "overflow",
+    "line": 411
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.AutoZoom(ref Vector3,ref float)",
+    "old": "num3",
+    "new": "zoomOutStep",
+    "line": 419
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.AutoZoom(ref Vector3,ref float)",
+    "old": "num4",
+    "new": "zoomOutDelta",
+    "line": 420
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.AutoZoom(ref Vector3,ref float)",
+    "old": "b",
+    "new": "minimumZoomInDelta",
+    "line": 430
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.AutoZoom(ref Vector3,ref float)",
+    "old": "num5",
+    "new": "zoomInRate",
+    "line": 431
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.AutoZoom(ref Vector3,ref float)",
+    "old": "num6",
+    "new": "zoomInDelta",
+    "line": 432
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "flag0",
+    "new": "trackpadPanned",
+    "line": 452
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "num",
+    "new": "zoomInDeficit",
+    "line": 459
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "position",
+    "new": "targetPosition",
+    "line": 462
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "f",
+    "new": "horizontalOffset",
+    "line": 463
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "f2",
+    "new": "verticalOffset",
+    "line": 464
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "a",
+    "new": "followDelta",
+    "line": 478
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "vector",
+    "new": "panDelta",
+    "line": 490
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "a2",
+    "new": "clampedPosition",
+    "line": 503
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "b",
+    "new": "limitCorrection",
+    "line": 505
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "num2",
+    "new": "previousFov",
+    "line": 518
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "a3",
+    "new": "zoomedPosition",
+    "line": 521
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "b2",
+    "new": "zoomLimitCorrection",
+    "line": 523
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "num3",
+    "new": "appliedZoomDelta",
+    "line": 525
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "a4",
+    "new": "zoomPivot",
+    "line": 528
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "vector2",
+    "new": "zoomPan",
+    "line": 530
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "a5",
+    "new": "zoomedAndClampedPosition",
+    "line": 531
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "b3",
+    "new": "zoomPanCorrection",
+    "line": 533
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "b4",
+    "new": "unpannedPosition",
+    "line": 558
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "a6",
+    "new": "panDirection",
+    "line": 564
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "vector3",
+    "new": "returnStep",
+    "line": 569
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "a7",
+    "new": "returnedPosition",
+    "line": 570
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "b5",
+    "new": "returnCorrection",
+    "line": 572
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "num4",
+    "new": "returnZoomDelta",
+    "line": 582
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "a8",
+    "new": "panDirection",
+    "line": 601
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "vector4",
+    "new": "returnStep",
+    "line": 606
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "a9",
+    "new": "returnedPosition",
+    "line": 607
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraFollow(ref Vector3,ref float)",
+    "old": "b6",
+    "new": "returnCorrection",
+    "line": 609
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraPreview(ref Vector3,ref float)",
+    "old": "b",
+    "new": "panDelta",
+    "line": 624
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraPreview(ref Vector3,ref float)",
+    "old": "vector0",
+    "new": "trackpadPanDelta",
+    "line": 625
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraPreview(ref Vector3,ref float)",
+    "old": "num",
+    "new": "previousFov",
+    "line": 642
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraPreview(ref Vector3,ref float)",
+    "old": "min",
+    "new": "minZoom",
+    "line": 644
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraPreview(ref Vector3,ref float)",
+    "old": "num2",
+    "new": "appliedZoomDelta",
+    "line": 646
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraPreview(ref Vector3,ref float)",
+    "old": "a",
+    "new": "zoomPivot",
+    "line": 649
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraPreview(ref Vector3,ref float)",
+    "old": "vector",
+    "new": "zoomPan",
+    "line": 651
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraPreview(ref Vector3,ref float)",
+    "old": "a2",
+    "new": "zoomedPosition",
+    "line": 652
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.UpdateCameraPreview(ref Vector3,ref float)",
+    "old": "b2",
+    "new": "zoomCorrection",
+    "line": 654
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.GetPanDelta()",
+    "old": "vector",
+    "new": "mousePanDelta",
+    "line": 675
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.GetPanDelta()",
+    "old": "touch",
+    "new": "activeTouch",
+    "line": 684
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.GetPanDelta()",
+    "old": "vector2",
+    "new": "touchPanDelta",
+    "line": 689
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.CalculatePanningSpeed(Vector3)",
+    "old": "vector",
+    "new": "panDeltaSum",
+    "line": 702
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.CalculatePanningSpeed(Vector3)",
+    "old": "time",
+    "new": "oldestTime",
+    "line": 703
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.CalculatePanningSpeed(Vector3)",
+    "old": "num",
+    "new": "historyElapsed",
+    "line": 704
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.CalculatePanningSpeed(Vector3)",
+    "old": "panningData",
+    "new": "panSample",
+    "line": 705
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.GetZoomDelta()",
+    "old": "touch",
+    "new": "firstTouch",
+    "line": 749
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.GetZoomDelta()",
+    "old": "touch2",
+    "new": "secondTouch",
+    "line": 750
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.GetZoomDelta()",
+    "old": "vector",
+    "new": "currentSpread",
+    "line": 751
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.GetZoomDelta()",
+    "old": "vector2",
+    "new": "previousSpread",
+    "line": 752
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.GetZoomDelta()",
+    "old": "num",
+    "new": "spreadDelta",
+    "line": 753
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.GetZoomDelta()",
+    "old": "num2",
+    "new": "appliedZoomDelta",
+    "line": 764
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.GetTrackpadPanDelta(float)",
+    "old": "num",
+    "new": "worldUnitsPerPixel",
+    "line": 802
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.BuildingZoomIntent()",
+    "old": "num",
+    "new": "zoomIntent",
+    "line": 815
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.PreviewZoomIntent()",
+    "old": "num",
+    "new": "zoomIntent",
+    "line": 828
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.EnforceCameraLimits(ref Vector3,ref float)",
+    "old": "num",
+    "new": "aspectRatio",
+    "line": 869
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.EnforceCameraLimits(ref Vector3,ref float)",
+    "old": "a",
+    "new": "horizontalLimit",
+    "line": 870
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.EnforceCameraLimits(ref Vector3,ref float)",
+    "old": "b",
+    "new": "verticalLimit",
+    "line": 871
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.EnforceCameraLimits(ref Vector3,ref float)",
+    "old": "num2",
+    "new": "maxOrthoSize",
+    "line": 872
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.EnforceCameraLimits(ref Vector3,ref float)",
+    "old": "min",
+    "new": "minX",
+    "line": 877
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.EnforceCameraLimits(ref Vector3,ref float)",
+    "old": "max",
+    "new": "maxX",
+    "line": 878
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.EnforceCameraLimits(ref Vector3,ref float)",
+    "old": "max2",
+    "new": "maxY",
+    "line": 879
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.EnforceCameraLimits(ref Vector3,ref float)",
+    "old": "min2",
+    "new": "minY",
+    "line": 880
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/IngameCamera.cs",
+    "member": "IngameCamera.DoPanning()",
+    "old": "pointer",
+    "new": "mousePointer",
+    "line": 915
+  }
+]

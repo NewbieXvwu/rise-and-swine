@@ -15,15 +15,15 @@ public class Spring : BasePart
 	{
 		if (CachedRigidbody && m_connectedBody)
 		{
-			Vector3 vector = transform.TransformPoint(m_localConnectionPoint);
-			Vector3 vector2 = m_connectedBody.transform.TransformPoint(m_remoteConnectionPoint);
-			Vector3 localScale = m_visualization.transform.localScale;
-			localScale.y = Vector3.Distance(vector, vector2);
-			m_visualization.transform.localScale = localScale;
-			m_visualization.transform.position = 0.5f * (vector + vector2);
-			Vector3 vector3 = vector2 - vector;
-			float z = Mathf.Atan2(vector3.y, vector3.x) * 57.29578f + 90f;
-			m_visualization.transform.rotation = Quaternion.Euler(0f, 0f, z);
+			Vector3 localConnection = transform.TransformPoint(m_localConnectionPoint);
+			Vector3 remoteConnection = m_connectedBody.transform.TransformPoint(m_remoteConnectionPoint);
+			Vector3 visualizationScale = m_visualization.transform.localScale;
+			visualizationScale.y = Vector3.Distance(localConnection, remoteConnection);
+			m_visualization.transform.localScale = visualizationScale;
+			m_visualization.transform.position = 0.5f * (localConnection + remoteConnection);
+			Vector3 connectionDelta = remoteConnection - localConnection;
+			float visualizationAngle = Mathf.Atan2(connectionDelta.y, connectionDelta.x) * 57.29578f + 90f;
+			m_visualization.transform.rotation = Quaternion.Euler(0f, 0f, visualizationAngle);
 		}
 	}
 
@@ -50,14 +50,14 @@ public class Spring : BasePart
 		{
 			return;
 		}
-		Vector3 a = transform.TransformPoint(m_localConnectionPoint);
-		Vector3 b = m_connectedBody.transform.TransformPoint(m_remoteConnectionPoint);
-		if (Vector3.Distance(a, b) > 3f && !contraption.HasSuperGlue)
+		Vector3 localConnection = transform.TransformPoint(m_localConnectionPoint);
+		Vector3 remoteConnection = m_connectedBody.transform.TransformPoint(m_remoteConnectionPoint);
+		if (Vector3.Distance(localConnection, remoteConnection) > 3f && !contraption.HasSuperGlue)
 		{
-			List<Joint> list = contraption.FindPartFixedJoints(this);
-			for (int i = 0; i < list.Count; i++)
+			List<Joint> fixedJoints = contraption.FindPartFixedJoints(this);
+			for (int jointIndex = 0; jointIndex < fixedJoints.Count; jointIndex++)
 			{
-				Destroy(list[i]);
+				Destroy(fixedJoints[jointIndex]);
 			}
 			HandleJointBreak(float.MaxValue, true);
 			m_jointBroken = true;
@@ -94,9 +94,9 @@ public class Spring : BasePart
 
 	public void CreateSpringBody(BasePart.Direction direction)
 	{
-		GameObject gameObject = Instantiate<GameObject>(m_endPointPrefab, transform.position, transform.rotation);
+		GameObject endpoint = Instantiate<GameObject>(m_endPointPrefab, transform.position, transform.rotation);
 		ConfigurableJoint configurableJoint = base.gameObject.AddJoint<ConfigurableJoint>();
-		configurableJoint.connectedBody = gameObject.GetComponent<Rigidbody>();
+		configurableJoint.connectedBody = endpoint.GetComponent<Rigidbody>();
 		configurableJoint.angularXMotion = ConfigurableJointMotion.Locked;
 		configurableJoint.angularYMotion = ConfigurableJointMotion.Locked;
 		configurableJoint.angularZMotion = ConfigurableJointMotion.Locked;
@@ -113,20 +113,20 @@ public class Spring : BasePart
 		linearLimit.limit = 0.1f;
 		linearLimit.bounciness = 1f;
 		configurableJoint.linearLimit = linearLimit;
-		gameObject.transform.parent = transform;
+		endpoint.transform.parent = transform;
 		if (m_connectedBody == null)
 		{
-			m_connectedBody = gameObject.GetComponent<Rigidbody>();
+			m_connectedBody = endpoint.GetComponent<Rigidbody>();
 			m_localConnectionPoint = new Vector3(0f, 0.5f, 0f);
-			m_remoteConnectionPoint = gameObject.transform.InverseTransformPoint(transform.position - 0.5f * transform.up);
+			m_remoteConnectionPoint = endpoint.transform.InverseTransformPoint(transform.position - 0.5f * transform.up);
 		}
 		else
 		{
-			Vector3 position = m_connectedBody.position + (transform.position - m_connectedBody.position).normalized * 0.5f;
-			m_connectedBody = gameObject.GetComponent<Rigidbody>();
-			m_connectedBody.position = position;
+			Vector3 newPosition = m_connectedBody.position + (transform.position - m_connectedBody.position).normalized * 0.5f;
+			m_connectedBody = endpoint.GetComponent<Rigidbody>();
+			m_connectedBody.position = newPosition;
 			m_localConnectionPoint = new Vector3(0f, 0.5f, 0f);
-			m_remoteConnectionPoint = gameObject.transform.InverseTransformPoint(transform.position - 0.5f * transform.up);
+			m_remoteConnectionPoint = endpoint.transform.InverseTransformPoint(transform.position - 0.5f * transform.up);
 		}
 	}
 

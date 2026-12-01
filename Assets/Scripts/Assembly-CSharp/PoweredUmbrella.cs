@@ -40,30 +40,30 @@ public class PoweredUmbrella : BasePart
 
 	public override void InitializeEngine()
 	{
-		float num = contraption.GetEnginePowerFactor(this);
-		m_hasPower = (num > 0f);
-		if (num > 1f)
+		float powerFactor = contraption.GetEnginePowerFactor(this);
+		m_hasPower = (powerFactor > 0f);
+		if (powerFactor > 1f)
 		{
-			num = Mathf.Pow(num, 0.75f);
+			powerFactor = Mathf.Pow(powerFactor, 0.75f);
 		}
 		if (contraption.HasComponentEngine(ConnectedComponent))
 		{
 			m_openPosition = 0.25f * Vector3.up;
 			m_openPosition.z = m_visualization.transform.localPosition.z;
-			float num2 = 7f * num;
-			m_moveTime = 1f / num2;
+			float moveSpeed = 7f * powerFactor;
+			m_moveTime = 1f / moveSpeed;
 			MaxScale = 1.1f;
 		}
 		else
 		{
 			m_openPosition = 0.25f * Vector3.up;
 			m_openPosition.z = m_visualization.transform.localPosition.z;
-			float num3 = 7f * num;
-			m_moveTime = 1f / num3;
+			float moveSpeed = 7f * powerFactor;
+			m_moveTime = 1f / moveSpeed;
 			MaxScale = 1.1f;
-			num *= 0.5f;
+			powerFactor *= 0.5f;
 		}
-		m_maximumForce = m_force * num;
+		m_maximumForce = m_force * powerFactor;
 	}
 
 	public override void Initialize()
@@ -72,22 +72,22 @@ public class PoweredUmbrella : BasePart
 		if (m_open)
 		{
 			m_visualization.transform.localPosition = m_openPosition;
-			Vector3 localScale = m_visualization.transform.localScale;
-			localScale.x = MaxScale;
-			localScale.y = 1f;
-			m_visualization.transform.localScale = localScale;
+			Vector3 scale = m_visualization.transform.localScale;
+			scale.x = MaxScale;
+			scale.y = 1f;
+			m_visualization.transform.localScale = scale;
 			m_timer = 0f;
-			float num = m_timer / m_moveTime;
-			num = Mathf.Min(num, 1f);
-			num = Mathf.Min(num, 1f);
-			Vector3 localPosition = Vector3.Lerp(m_openPosition, m_closedPosition, num);
-			localScale = m_visualization.transform.localScale;
-			num = Mathf.Pow(num, 3f);
-			localScale.x = num * 0.4f + (1f - num) * MaxScale;
-			localScale.y = num * 2f + (1f - num) * 1f;
-			localPosition.y -= 0.45f * (localScale.y - 1f);
-			m_visualization.transform.localScale = localScale;
-			m_visualization.transform.localPosition = localPosition;
+			float openProgress = m_timer / m_moveTime;
+			openProgress = Mathf.Min(openProgress, 1f);
+			openProgress = Mathf.Min(openProgress, 1f);
+			Vector3 visualizationPosition = Vector3.Lerp(m_openPosition, m_closedPosition, openProgress);
+			scale = m_visualization.transform.localScale;
+			openProgress = Mathf.Pow(openProgress, 3f);
+			scale.x = openProgress * 0.4f + (1f - openProgress) * MaxScale;
+			scale.y = openProgress * 2f + (1f - openProgress) * 1f;
+			visualizationPosition.y -= 0.45f * (scale.y - 1f);
+			m_visualization.transform.localScale = scale;
+			m_visualization.transform.localPosition = visualizationPosition;
 		}
 		else
 		{
@@ -103,62 +103,62 @@ public class PoweredUmbrella : BasePart
 		}
 		if (m_open)
 		{
-			Vector3 position = transform.position + 0.2f * transform.up;
-			Vector3 vector = CachedRigidbody.linearVelocity - WindVelocity;
+			Vector3 forcePosition = transform.position + 0.2f * transform.up;
+			Vector3 airVelocity = CachedRigidbody.linearVelocity - WindVelocity;
 			WindVelocity = Vector3.zero;
-			float d = Vector3.Dot(transform.up, vector.normalized);
-			float magnitude = (d * vector).magnitude;
-			float num = Mathf.Sign(Vector3.Cross(vector, transform.right).z);
-			float num2 = num * 1f * magnitude * magnitude;
-			if (Mathf.Abs(num2) > 60f)
+			float airflowDot = Vector3.Dot(transform.up, airVelocity.normalized);
+			float axialSpeed = (airflowDot * airVelocity).magnitude;
+			float crossSign = Mathf.Sign(Vector3.Cross(airVelocity, transform.right).z);
+			float liftForce = crossSign * 1f * axialSpeed * axialSpeed;
+			if (Mathf.Abs(liftForce) > 60f)
 			{
-				num2 = 60f * Mathf.Sign(num2);
+				liftForce = 60f * Mathf.Sign(liftForce);
 			}
-			Vector3 a = transform.up;
-			CachedRigidbody.AddForceAtPosition(num2 * a, position, ForceMode.Force);
-			d = Vector3.Dot(transform.right, vector.normalized);
-			magnitude = (d * vector).magnitude;
-			num = Mathf.Sign(Vector3.Cross(transform.up, vector).z);
-			num2 = num * 0.5f * magnitude * magnitude;
-			if (Mathf.Abs(num2) > 60f)
+			Vector3 forceDirection = transform.up;
+			CachedRigidbody.AddForceAtPosition(liftForce * forceDirection, forcePosition, ForceMode.Force);
+			airflowDot = Vector3.Dot(transform.right, airVelocity.normalized);
+			axialSpeed = (airflowDot * airVelocity).magnitude;
+			crossSign = Mathf.Sign(Vector3.Cross(transform.up, airVelocity).z);
+			liftForce = crossSign * 0.5f * axialSpeed * axialSpeed;
+			if (Mathf.Abs(liftForce) > 60f)
 			{
-				num2 = 60f * Mathf.Sign(num2);
+				liftForce = 60f * Mathf.Sign(liftForce);
 			}
-			a = transform.right;
-			CachedRigidbody.AddForceAtPosition(num2 * a, position, ForceMode.Force);
+			forceDirection = transform.right;
+			CachedRigidbody.AddForceAtPosition(liftForce * forceDirection, forcePosition, ForceMode.Force);
 		}
 		if (m_enabled)
 		{
 			m_timer += Time.deltaTime;
 			if (m_open)
 			{
-				float num3 = m_timer / m_moveTime;
-				num3 = Mathf.Min(num3, 1f);
-				Vector3 localPosition = Vector3.Lerp(m_openPosition, m_closedPosition, num3);
-				Vector3 localScale = m_visualization.transform.localScale;
-				num3 = Mathf.Pow(num3, 3f);
-				localScale.x = num3 * 0.4f + (1f - num3) * MaxScale;
-				localScale.y = num3 * 2f + (1f - num3) * 1f;
-				localPosition.y -= 0.45f * (localScale.y - 1f);
-				m_visualization.transform.localScale = localScale;
-				m_visualization.transform.localPosition = localPosition;
-				float maximumForce = m_maximumForce;
-				CachedRigidbody.AddForce(maximumForce * transform.up, ForceMode.Force);
+				float openProgress = m_timer / m_moveTime;
+				openProgress = Mathf.Min(openProgress, 1f);
+				Vector3 visualizationPosition = Vector3.Lerp(m_openPosition, m_closedPosition, openProgress);
+				Vector3 visualizationScale = m_visualization.transform.localScale;
+				openProgress = Mathf.Pow(openProgress, 3f);
+				visualizationScale.x = openProgress * 0.4f + (1f - openProgress) * MaxScale;
+				visualizationScale.y = openProgress * 2f + (1f - openProgress) * 1f;
+				visualizationPosition.y -= 0.45f * (visualizationScale.y - 1f);
+				m_visualization.transform.localScale = visualizationScale;
+				m_visualization.transform.localPosition = visualizationPosition;
+				float umbrellaForce = m_maximumForce;
+				CachedRigidbody.AddForce(umbrellaForce * transform.up, ForceMode.Force);
 			}
 			else
 			{
-				float num4 = m_timer / m_moveTime;
-				num4 = Mathf.Min(num4, 1f);
-				Vector3 localPosition2 = Vector3.Lerp(m_closedPosition, m_openPosition, num4);
-				Vector3 localScale2 = m_visualization.transform.localScale;
-				num4 = Mathf.Pow(num4, 6f);
-				localScale2.x = num4 * MaxScale + (1f - num4) * 0.4f;
-				localScale2.y = num4 * 1f + (1f - num4) * 2f;
-				localPosition2.y -= 0.45f * (localScale2.y - 1f);
-				m_visualization.transform.localScale = localScale2;
-				m_visualization.transform.localPosition = localPosition2;
-				float d2 = -0.2f * m_maximumForce;
-				CachedRigidbody.AddForce(d2 * transform.up, ForceMode.Force);
+				float closeProgress = m_timer / m_moveTime;
+				closeProgress = Mathf.Min(closeProgress, 1f);
+				Vector3 closedVisualizationPosition = Vector3.Lerp(m_closedPosition, m_openPosition, closeProgress);
+				Vector3 closedVisualizationScale = m_visualization.transform.localScale;
+				closeProgress = Mathf.Pow(closeProgress, 6f);
+				closedVisualizationScale.x = closeProgress * MaxScale + (1f - closeProgress) * 0.4f;
+				closedVisualizationScale.y = closeProgress * 1f + (1f - closeProgress) * 2f;
+				closedVisualizationPosition.y -= 0.45f * (closedVisualizationScale.y - 1f);
+				m_visualization.transform.localScale = closedVisualizationScale;
+				m_visualization.transform.localPosition = closedVisualizationPosition;
+				float closeForce = -0.2f * m_maximumForce;
+				CachedRigidbody.AddForce(closeForce * transform.up, ForceMode.Force);
 			}
 			if (m_timer > m_moveTime)
 			{
