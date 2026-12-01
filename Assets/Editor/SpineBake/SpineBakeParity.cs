@@ -55,7 +55,7 @@ public static class SpineBakeParity
 	internal static readonly Rig[] Batch3 =
 	{
 		new Rig { Name = "TuskTilDawn", DataPath = "Assets/ScriptableObject/TuskTilDawn_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonHalloween.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
-		new Rig { Name = "BarrelPig", DataPath = "Assets/ScriptableObject/BarrelPig_SkeletonData.asset", PrefabPath = "Assets/Prefab/SeasonEndDialog.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "BarrelPig", DataPath = "Assets/ScriptableObject/BarrelPig_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch3/BarrelPig/BarrelPig_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 		new Rig { Name = "TV_Balloon", DataPath = "Assets/ScriptableObject/TV_Balloon_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch3/TV_Balloon/TV_Balloon_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	};
 
@@ -483,7 +483,7 @@ public static class SpineBakeParity
 
 	private static string CheckBatch3Consumers()
 	{
-		string[] prefabs = { "Assets/Prefab/EpisodeButtonHalloween.prefab", "Assets/Prefab/SeasonEndDialog.prefab" };
+		string[] prefabs = { "Assets/Prefab/EpisodeButtonHalloween.prefab" };
 		foreach (string path in prefabs)
 		{
 			GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);

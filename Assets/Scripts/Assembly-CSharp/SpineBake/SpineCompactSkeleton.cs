@@ -221,6 +221,8 @@ public sealed class SpineCompactSkeleton
 			bone.Position = setup.Position;
 			bone.Rotation = setup.Rotation;
 			bone.Scale = setup.Scale;
+			bone.ShearX = setup.ShearX;
+			bone.ShearY = setup.ShearY;
 			if (writeTransforms)
 			{
 				bone.Transform.localPosition = setup.Position;
@@ -487,6 +489,20 @@ public sealed class SpineCompactSkeleton
 				bone.D = num4;
 			}
 		}
+	}
+
+	public string DebugBone(string path)
+	{
+		if (!m_Bones.TryGetValue(path, out BoneState b))
+		{
+			foreach (KeyValuePair<string, BoneState> pair in m_Bones)
+			{
+				if (pair.Key.EndsWith("/" + path, StringComparison.Ordinal) || pair.Key == path) { path = pair.Key; b = pair.Value; goto found; }
+			}
+			return path + "=missing";
+		}
+		found:
+		return path + " x=" + b.Position.x + " y=" + b.Position.y + " rot=" + b.Rotation + " sx=" + b.Scale.x + " sy=" + b.Scale.y + " shx=" + b.ShearX + " shy=" + b.ShearY + " ir=" + b.InheritRotation + " is=" + b.InheritScale;
 	}
 
 	private Matrix4x4 BoneMatrix(BoneState bone)
