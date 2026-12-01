@@ -2240,7 +2240,7 @@ GameObject:
   - component: {fileID: 339}
   - component: {fileID: 557}
   - component: {fileID: 478}
-  - component: {fileID: 1469490337}
+  - component: {fileID: 350653995}
   m_Layer: 10
   m_Name: Graphics
   m_TagString: Untagged
@@ -3927,7 +3927,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1473695395}
+  - {fileID: 524883152}
   m_Father: {fileID: 320}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0.72}
 --- !u!4 &224
@@ -5172,7 +5172,7 @@ Transform:
   m_Children:
   - {fileID: 242}
   - {fileID: 368}
-  - {fileID: 1065666574}
+  - {fileID: 1851877664}
   m_Father: {fileID: 320}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 90.8}
 --- !u!4 &302
@@ -6230,7 +6230,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1652730420}
+  - {fileID: 1669356625}
   m_Father: {fileID: 301}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -90.79412}
 --- !u!4 &369
@@ -67202,6 +67202,77 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!114 &350653995
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 128}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bf68fc75f9bdc4bcfbfc23530f77852a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactPlayback
+  m_Clip: {fileID: 4900000, guid: 415e1d2ea44844eeab65181917cfaeaf, type: 3}
+  m_AnimationName: Idle_01
+  m_Loop: 1
+  m_TimeScale: 1
+  m_TimeSource: 0
+  m_DefaultMix: 0.2
+--- !u!1 &524883151
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 524883152}
+  - component: {fileID: 524883153}
+  m_Layer: 10
+  m_Name: Baked_TV_Balloon_TV_Balloon
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &524883152
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 524883151}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.049600005, y: 1.1416999, z: 0}
+  m_LocalScale: {x: 2.54, y: 3.05, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 223}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &524883153
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 524883151}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 2
+  SlotName: TV_Balloon
+  AttachmentName: TV_Balloon
+  BonePath: root/BN_Float_Vertical/BN_Float_Horizontal/BN_Balloon
+  MeshIndex: 2
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: ec238aebd58a11b0453e3150470d141e, type: 2}
 --- !u!114 &917714432
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -67220,59 +67291,6 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 1
   m_DefaultMix: 0.2
---- !u!1 &1065666573
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1065666574}
-  - component: {fileID: 1065666575}
-  m_Layer: 10
-  m_Name: Baked_String_String
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1065666574
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1065666573}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.7545, y: -0.0088, z: 0}
-  m_LocalScale: {x: 1.5703876, y: 0.29210716, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 301}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1065666575
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1065666573}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 1
-  SlotName: String
-  AttachmentName: String
-  BonePath: root/BN_Float_Vertical/BN_Float_Horizontal/BN_String
-  MeshIndex: 1
-  SetupEnabled: 1
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: ec238aebd58a11b0453e3150470d141e, type: 2}
 --- !u!114 &1323894466
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -67297,25 +67315,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
---- !u!114 &1469490337
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 128}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bf68fc75f9bdc4bcfbfc23530f77852a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactPlayback
-  m_Clip: {fileID: 4900000, guid: 415e1d2ea44844eeab65181917cfaeaf, type: 3}
-  m_AnimationName: Idle_01
-  m_Loop: 1
-  m_TimeScale: 1
-  m_TimeSource: 0
-  m_DefaultMix: 0.2
---- !u!1 &1473695394
+--- !u!1 &1669356624
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -67323,61 +67323,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1473695395}
-  - component: {fileID: 1473695396}
-  m_Layer: 10
-  m_Name: Baked_TV_Balloon_TV_Balloon
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1473695395
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1473695394}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.049600005, y: 1.1416999, z: 0}
-  m_LocalScale: {x: 2.54, y: 3.05, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 223}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1473695396
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1473695394}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 2
-  SlotName: TV_Balloon
-  AttachmentName: TV_Balloon
-  BonePath: root/BN_Float_Vertical/BN_Float_Horizontal/BN_Balloon
-  MeshIndex: 2
-  SetupEnabled: 1
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: ec238aebd58a11b0453e3150470d141e, type: 2}
---- !u!1 &1652730419
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1652730420}
-  - component: {fileID: 1652730421}
+  - component: {fileID: 1669356625}
+  - component: {fileID: 1669356626}
   m_Layer: 10
   m_Name: Baked_BG_Shine_BG_Shine
   m_TagString: Untagged
@@ -67385,13 +67332,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &1652730420
+--- !u!4 &1669356625
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1652730419}
+  m_GameObject: {fileID: 1669356624}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -67400,13 +67347,13 @@ Transform:
   m_Children: []
   m_Father: {fileID: 368}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1652730421
+--- !u!114 &1669356626
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1652730419}
+  m_GameObject: {fileID: 1669356624}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
@@ -67417,6 +67364,59 @@ MonoBehaviour:
   AttachmentName: BG_Shine
   BonePath: root/BN_Float_Vertical/BN_Float_Horizontal/BN_String/BN_Shine
   MeshIndex: 0
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: ec238aebd58a11b0453e3150470d141e, type: 2}
+--- !u!1 &1851877663
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1851877664}
+  - component: {fileID: 1851877665}
+  m_Layer: 10
+  m_Name: Baked_String_String
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1851877664
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1851877663}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.7545, y: -0.0088, z: 0}
+  m_LocalScale: {x: 1.5703876, y: 0.29210716, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 301}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1851877665
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1851877663}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 1
+  SlotName: String
+  AttachmentName: String
+  BonePath: root/BN_Float_Vertical/BN_Float_Horizontal/BN_String
+  MeshIndex: 1
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}

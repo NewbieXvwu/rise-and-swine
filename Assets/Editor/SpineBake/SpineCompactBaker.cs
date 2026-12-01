@@ -293,14 +293,17 @@ public static class SpineCompactBaker
 				BoneData boneData = data.Bones.Items[scale.BoneIndex];
 				AddBoneTrack(boneTracks, scale, BonePath(root, bones, boneData.Name), 2, 0f, boneData.ScaleX, boneData.ScaleY, catalog);
 			}
+			else if (timeline is ShearTimeline shear)
+			{
+				BoneData boneData = data.Bones.Items[shear.BoneIndex];
+				string path = BonePath(root, bones, boneData.Name);
+				AddBoneTrack(boneTracks, shear, path, 3, boneData.ShearX, 0f, 0f, catalog);
+				AddBoneTrack(boneTracks, shear, path, 4, boneData.ShearY, 0f, 0f, catalog);
+			}
 			else if (timeline is TranslateTimeline translate)
 			{
 				BoneData boneData = data.Bones.Items[translate.BoneIndex];
 				AddBoneTrack(boneTracks, translate, BonePath(root, bones, boneData.Name), 0, 0f, boneData.X, boneData.Y, catalog);
-			}
-			else if (timeline is ShearTimeline)
-			{
-				throw new InvalidOperationException("Shear timelines are not supported by the compact pilot.");
 			}
 			else if (timeline is AttachmentTimeline attachment)
 			{

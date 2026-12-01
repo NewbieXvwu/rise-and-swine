@@ -697,6 +697,16 @@ public sealed class SpineCompactSkeleton
 			bone.Scale.y += (targetY - bone.Scale.y) * alpha;
 			bone.ScaleDirty = true;
 		}
+		else if (track.Kind == 3)
+		{
+			float target = track.DataX + Evaluate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time);
+			bone.ShearX += (target - bone.ShearX) * alpha;
+		}
+		else if (track.Kind == 4)
+		{
+			float target = track.DataX + Evaluate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time);
+			bone.ShearY += (target - bone.ShearY) * alpha;
+		}
 		else
 		{
 			float targetX = EvaluateTranslate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time, track.DataX);
