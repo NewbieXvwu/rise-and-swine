@@ -690,8 +690,8 @@ GameObject:
   - component: {fileID: 114191606435027812}
   - component: {fileID: 65482797305175636}
   - component: {fileID: 114336772253499325}
-  - component: {fileID: 111514592111093854}
   - component: {fileID: 114440085671213558}
+  - component: {fileID: 1465864156917954183}
   m_Layer: 10
   m_Name: OKButton
   m_TagString: Untagged
@@ -842,23 +842,6 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
---- !u!111 &111514592111093854
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1152845505617681}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 882ccca6fcd92ba84e345bf767645368, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: 882ccca6fcd92ba84e345bf767645368, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 0
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!114 &114440085671213558
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -873,6 +856,30 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   playWholeAnimation: 1
   activateAnimationName: Button_MouseOver
+--- !u!114 &1465864156917954183
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1152845505617681}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 882ccca6fcd92ba84e345bf767645368, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: 882ccca6fcd92ba84e345bf767645368, type: 2}
+  m_ClipNames:
+  - Button_MouseOver
+  m_ClipWrapModes: 01000000i
+  m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
 --- !u!1 &1179624389817060
 GameObject:
   m_ObjectHideFlags: 0

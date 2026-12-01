@@ -2129,8 +2129,8 @@ GameObject:
   - component: {fileID: 1100}
   - component: {fileID: 1599}
   - component: {fileID: 1819}
-  - component: {fileID: 1707}
   - component: {fileID: 1818}
+  - component: {fileID: 1714872862}
   m_Layer: 10
   m_Name: GearButton
   m_TagString: Untagged
@@ -2927,8 +2927,8 @@ GameObject:
   - component: {fileID: 1604}
   - component: {fileID: 1861}
   - component: {fileID: 1860}
-  - component: {fileID: 1700}
   - component: {fileID: 1859}
+  - component: {fileID: 1452902546}
   m_Layer: 10
   m_Name: StartButton
   m_TagString: Untagged
@@ -3077,7 +3077,7 @@ GameObject:
   - component: {fileID: 1423}
   - component: {fileID: 1134}
   - component: {fileID: 1869}
-  - component: {fileID: 1701}
+  - component: {fileID: 1153329740}
   m_Layer: 0
   m_Name: Secret
   m_TagString: Untagged
@@ -33674,57 +33674,6 @@ RenderSettings:
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 0}
   m_UseRadianceAmbientProbe: 0
---- !u!111 &1700
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 302}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 882ccca6fcd92ba84e345bf767645368, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: 882ccca6fcd92ba84e345bf767645368, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 0
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
---- !u!111 &1701
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 310}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 5a83e2addaca38b44464218b76ac4e30, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: 5a83e2addaca38b44464218b76ac4e30, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 0
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
---- !u!111 &1707
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 259}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: ec1844668e6e4aa44f5d37e1c63ec409, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: ec1844668e6e4aa44f5d37e1c63ec409, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 0
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!157 &1710
 LightmapSettings:
   m_ObjectHideFlags: 0
@@ -41398,7 +41347,7 @@ MonoBehaviour:
   m_settingsPopup: {fileID: 206}
   m_pigRescueRewardPrefab: {fileID: 1484441529026779, guid: 489214439242d485421c162a7084917e, type: 3}
   m_crossPromotionOverlay: {fileID: 1526111235040955, guid: 990c6246ba5bf089453b0c81c9a4f926, type: 3}
-  gearButtonAnimation: {fileID: 1707}
+  gearButtonAnimation: {fileID: 0}
   cakeRaceRequirement: {fileID: 1991}
   lockScreen: {fileID: 161}
   cakeRaceLockScreen: {fileID: 297}
@@ -41438,7 +41387,7 @@ MonoBehaviour:
   key: SecretPumpkin
   secretTapCount: 3
   partToUnlock: {fileID: 114405456179429887, guid: 76b68628778244a14f2f580e38588a41, type: 3}
-  onTapAnimation: {fileID: 1701}
+  onTapAnimation: {fileID: 1153329740}
   collectEffect: {fileID: 1711}
 --- !u!114 &1936
 MonoBehaviour:
@@ -46935,6 +46884,7 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: star2
   AttachmentName: star
+  BonePath: 
   MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -47479,6 +47429,7 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: uncollected_star
   AttachmentName: uncollected_star
+  BonePath: 
   MeshIndex: 1
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -47786,6 +47737,7 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: uncollected_star
   AttachmentName: collected_star
+  BonePath: 
   MeshIndex: 0
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -49506,6 +49458,7 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: uncollected_star
   AttachmentName: collected_star
+  BonePath: 
   MeshIndex: 0
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -49941,6 +49894,7 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: bg
   AttachmentName: bg
+  BonePath: 
   MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -50617,6 +50571,30 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 1235}
   m_maskType: 0
+--- !u!114 &1153329740
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 310}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 5a83e2addaca38b44464218b76ac4e30, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: 5a83e2addaca38b44464218b76ac4e30, type: 2}
+  m_ClipNames:
+  - MuljuJump
+  m_ClipWrapModes: 00000000i
+  m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
 --- !u!114 &1155964541
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -51093,6 +51071,7 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: uncollected_star
   AttachmentName: collected_star
+  BonePath: 
   MeshIndex: 0
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -51767,6 +51746,30 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 1315}
   m_maskType: 0
+--- !u!114 &1452902546
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 302}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 882ccca6fcd92ba84e345bf767645368, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: 882ccca6fcd92ba84e345bf767645368, type: 2}
+  m_ClipNames:
+  - Button_MouseOver
+  m_ClipWrapModes: 01000000i
+  m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
 --- !u!114 &1453604061
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -52036,6 +52039,7 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: uncollected_star
   AttachmentName: uncollected_star
+  BonePath: 
   MeshIndex: 1
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -52449,11 +52453,36 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: star2
   AttachmentName: star
+  BonePath: 
   MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: 7df26683b97d9c9b47567e60112f0c21, type: 2}
+--- !u!114 &1714872862
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 259}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: ec1844668e6e4aa44f5d37e1c63ec409, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: ec1844668e6e4aa44f5d37e1c63ec409, type: 2}
+  m_ClipNames:
+  - GearAnimation
+  m_ClipWrapModes: 00000000i
+  m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
 --- !u!114 &1715973692
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -52984,6 +53013,7 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: star2
   AttachmentName: star
+  BonePath: 
   MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -53419,6 +53449,7 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: uncollected_star
   AttachmentName: uncollected_star
+  BonePath: 
   MeshIndex: 1
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}

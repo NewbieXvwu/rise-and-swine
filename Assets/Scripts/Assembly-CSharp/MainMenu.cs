@@ -1,6 +1,7 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 public class MainMenu : MonoBehaviour
@@ -397,7 +398,7 @@ public class MainMenu : MonoBehaviour
 		{
 			return;
 		}
-		if (gearButtonAnimation != null && gearButtonAnimation.isPlaying)
+		if (gearButtonAnimation != null && gearButtonAnimation.IsPlaying)
 		{
 			return;
 		}
@@ -473,7 +474,7 @@ public class MainMenu : MonoBehaviour
 	private GameObject m_crossPromotionOverlay;
 
 	[SerializeField]
-	private Animation gearButtonAnimation;
+	private AnimationPlayback gearButtonAnimation;
 
 	[SerializeField]
 	private PlayerLevelRequirement cakeRaceRequirement;
