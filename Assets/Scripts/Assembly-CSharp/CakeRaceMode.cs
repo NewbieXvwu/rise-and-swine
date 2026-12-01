@@ -547,7 +547,7 @@ public class CakeRaceMode : GameMode
 		IsRaceOn = true;
 		// A race that starts on Sunday and ends after midnight is still that
 		// week's race, so remember the week it began in.
-		m_raceStartWeek = CakeRaceMenu.LocalCakeRaceWeek();
+		raceStartWeek = CakeRaceMenu.LocalCakeRaceWeek();
 		CakeRaceMode.CurrentReplay = new CakeRaceReplay(CakeRaceMode.cakeRaceInfo.Value.UniqueIdentifier, HatchManager.CurrentPlayer.PlayFabDisplayName, Singleton<PlayerProgress>.Instance.Level, HasKingsFavoritePart(), null);
 		CurrentScore = 0;
 		if (ScoreUpdated != null)
@@ -624,7 +624,7 @@ public class CakeRaceMode : GameMode
 			{
 				GameProgress.SetInt("cake_race_total_wins", ++totalWins, GameProgress.Location.Local);
 				GameProgress.SetInt(seasonWinsKey, ++seasonWins, GameProgress.Location.Local);
-				CakeRaceMenu.RecordLocalWin((m_raceStartWeek > 0) ? m_raceStartWeek : CakeRaceMenu.LocalCakeRaceWeek());
+				CakeRaceMenu.RecordLocalWin((raceStartWeek > 0) ? raceStartWeek : CakeRaceMenu.LocalCakeRaceWeek());
 			}
 			else
 			{
@@ -967,13 +967,13 @@ public class CakeRaceMode : GameMode
 
 	public Action<int> TrackChanged;
 
-	private const string MECHANIC_PROMOTION_COUNT = "Mechanic_Promotion_Count";
+	private const string MechanicPromotionCountKey = "Mechanic_Promotion_Count";
 
-	private const string MECHANIC_PROMOTION_TIME = "Last_Mechanic_Promotion_Time_Binary";
+	private const string LastMechanicPromotionTimeBinaryKey = "Last_Mechanic_Promotion_Time_Binary";
 
-	private const string TUTORIAL_PROMOTION_COUNT = "Tutorial_Promotion_Count";
+	private const string TutorialPromotionCountKey = "Tutorial_Promotion_Count";
 
-	private int m_raceStartWeek;
+	private int raceStartWeek;
 
 	private static int currentRaceTrackIndex;
 

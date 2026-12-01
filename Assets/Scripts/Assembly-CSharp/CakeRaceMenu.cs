@@ -75,7 +75,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		TextMeshHelper.UpdateTextMeshes(daysLeftLabel, string.Empty, false);
 		TextMeshHelper.UpdateTextMeshes(winsLabel, string.Empty, false);
 		WPFMonoBehaviour.mainCamera.backgroundColor = skyColor;
-		KeyListener.keyReleased += HandleKeyListenerkeyReleased;
+		KeyListener.keyReleased += HandleKeyReleased;
 		// The season list must exist before CheckAccess: its callback can run
 		// synchronously from the cached network result and the offline path
 		// needs the track table immediately.
@@ -375,7 +375,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			{
 				currentCup = cupIndexFromPlayerLevel;
 				GameProgress.SetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, currentCup, GameProgress.Location.Local);
-				GameProgress.SetBool(CakeRaceMenu.GAMEPROGRESS_SHOW_CUP_ANIMATION, true, GameProgress.Location.Local);
+				GameProgress.SetBool(CakeRaceMenu.ShowCupAnimationKey, true, GameProgress.Location.Local);
 			}
 		}
 		// The records now belong to this local week even when the server week did
@@ -450,7 +450,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			// already paid out instead of guessing which year it meant.
 			return;
 		}
-		if (GameProgress.GetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, -1, GameProgress.Location.Local, null) == recordedWeek)
+		if (GameProgress.GetInt(CakeRaceMenu.RewardedWeekKey, -1, GameProgress.Location.Local, null) == recordedWeek)
 		{
 			return;
 		}
@@ -473,7 +473,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 			// reward tiers and the cup animation have one, then pay the week out
 			// like any other.
 			GameProgress.SetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local);
-			GameProgress.SetBool(CakeRaceMenu.GAMEPROGRESS_SHOW_CUP_ANIMATION, true, GameProgress.Location.Local);
+			GameProgress.SetBool(CakeRaceMenu.ShowCupAnimationKey, true, GameProgress.Location.Local);
 		}
 		RewardCupPlayer(rewardCup);
 	}
@@ -502,7 +502,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		{
 			if (rewardSeasonWeek > 0)
 			{
-				GameProgress.SetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, rewardSeasonWeek, GameProgress.Location.Local);
+				GameProgress.SetInt(CakeRaceMenu.RewardedWeekKey, rewardSeasonWeek, GameProgress.Location.Local);
 				GameProgress.DeleteKey("cake_race_reward_cup", GameProgress.Location.Local);
 			}
 			isRewardingPlayer = false;
@@ -531,7 +531,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		{
 			// Mark the season only once everything is granted, so a late duplicate
 			// week response cannot reward it twice and a quit cannot lose it.
-			GameProgress.SetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, rewardSeasonWeek, GameProgress.Location.Local);
+			GameProgress.SetInt(CakeRaceMenu.RewardedWeekKey, rewardSeasonWeek, GameProgress.Location.Local);
 			GameProgress.DeleteKey("cake_race_reward_cup", GameProgress.Location.Local);
 		}
 		GameObject go = Instantiate<GameObject>(seasonEndDialogPopup, Vector3.zero, Quaternion.identity);
@@ -604,7 +604,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		}
 		if (recordedWeek != week)
 		{
-			int rewardedWeek = GameProgress.GetInt(CakeRaceMenu.CAKE_RACE_REWARDED_WEEK_KEY, -1, GameProgress.Location.Local, null);
+			int rewardedWeek = GameProgress.GetInt(CakeRaceMenu.RewardedWeekKey, -1, GameProgress.Location.Local, null);
 			if (!CakeRaceMenu.IsTutorial && CakeRaceMenu.IsPackedWeek(recordedWeek) && recordedWeek < week && recordedWeek != rewardedWeek)
 			{
 				// The finished week still has to be paid out. The menu settles it
@@ -733,7 +733,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		closed = true;
 		HatchManager.onLoginSuccess -= OnLoginFinished;
 		HatchManager.onLoginFailed -= OnLoginFinished;
-		KeyListener.keyReleased -= HandleKeyListenerkeyReleased;
+		KeyListener.keyReleased -= HandleKeyReleased;
 	}
 
 	private void OnLoginFinished()
@@ -760,7 +760,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		return !closed && CakeRaceMenu.IsCakeRaceMenuOpen;
 	}
 
-	private void HandleKeyListenerkeyReleased(KeyCode obj)
+	private void HandleKeyReleased(KeyCode obj)
 	{
 		if (Singleton<GuiManager>.Instance.enabled && obj == KeyCode.Escape)
 		{
@@ -1327,7 +1327,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	public const string GAMEPROGRESS_CAKE_RACE_WEEK_KEY = "cake_race_current_week";
 
-	private const string GAMEPROGRESS_SHOW_CUP_ANIMATION = "cake_race_show_cup_animation";
+	private const string ShowCupAnimationKey = "cake_race_show_cup_animation";
 
 	public const string GAMEPROGRESS_GOLD_TROPHIES_WON = "cake_race_gold_trophies_won";
 
@@ -1337,21 +1337,21 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	public const string GAMEPROGRESS_CAKE_RACE_COINS_WON = "cake_race_coins_won";
 
-	private const string CAKE_RACE_REWARDED_WEEK_KEY = "cake_race_rewarded_week";
+	private const string RewardedWeekKey = "cake_race_rewarded_week";
 
 	public const string GAMEPROGRESS_CAKE_RACE_HIGHEST_RANK = "cake_race_highest_rank";
 
-	private const string WEEKLY_CAKE_RACE_TRACKS_KEY = "weekly_cake_race_tracks";
+	private const string WeeklyCakeRaceTracksKey = "weekly_cake_race_tracks";
 
-	private const string WEEKLY_CAKE_RACE_OFFSET_KEY = "week_offset";
+	private const string WeekOffsetKey = "week_offset";
 
-	private const string CAKE_RACE_KEY = "cake_race";
+	private const string CakeRaceKey = "cake_race";
 
-	private const string CAKE_RACE_CUP_REQUIREMENTS = "cake_race_cup_requirements";
+	private const string CupRequirementsKey = "cake_race_cup_requirements";
 
-	private const string CAKE_RACE_CUP_SNOUT_REWARDS = "cake_race_cup_snout_rewards";
+	private const string CupSnoutRewardsKey = "cake_race_cup_snout_rewards";
 
-	private const string CAKE_RACE_CUP_REWARD_MULTIPLIERS = "cake_race_cup_reward_multipliers";
+	private const string CupRewardMultipliersKey = "cake_race_cup_reward_multipliers";
 
-	private const string CAKE_RACE_CUP_CRATE_REWARDS = "cake_race_cup_crate_rewards";
+	private const string CupCrateRewardsKey = "cake_race_cup_crate_rewards";
 }
