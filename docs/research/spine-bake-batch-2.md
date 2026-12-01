@@ -16,14 +16,16 @@ evaluates position, rotation and scale).
 
 ## Parity
 
-`SpineBakeParity.Batch2` covers every clip with its real loop flag and every
-slot. Current blocker: the queue-chain sample for `FindTheSkulls` reports
-**8.45 px worst** on `Ear_L` at frame 28, and `LittlePigAdventure` reports
-**1.96 px** on `Ear_R` at `Idle` once `t=1.1083`. Both are ear mixing/transform
-differences; ordinary single-clip selectors and E6 are otherwise exact. Not
-accepted as final.
+`SpineBakeParity.Batch2` covers every clip with its real loop flag, every
+slot, exact endpoints and just-past endpoints. All four rigs pass at
+**0.5 px / 0.1 px RMS**, including the `FindTheSkulls` queue/mix chain and the
+`Ear_R` inheritScale=false case. The earlier 7.8 px failure was a bad baked
+setup (`Ear_R` scale 1.003009 instead of BoneData's 0.846); the baker now
+copies x, y, rotation, scale and inherit flags from `BoneData`, and the parity
+suite compares every bone's setup pose with `BoneData`.
 
 ## E6
 
 Natural captures use the existing `ui/episode_selection` and
 `ui/level_selection/SandboxLevelSelection` targets; no explicit `Play()`.
+Main vs branch at 2560×1600: **2/2 exact**, mean 0.000.
