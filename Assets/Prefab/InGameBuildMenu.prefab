@@ -10489,7 +10489,7 @@ GameObject:
   - component: {fileID: 33736691728710702}
   - component: {fileID: 114144939308342232}
   - component: {fileID: 114207822985640060}
-  - component: {fileID: 111480175911635945}
+  - component: {fileID: 4699601968365045496}
   m_Layer: 10
   m_Name: Gear
   m_TagString: Untagged
@@ -10602,23 +10602,30 @@ MonoBehaviour:
   condition: 19
   not: 0
   disableGameObject: 0
---- !u!111 &111480175911635945
-Animation:
+--- !u!114 &4699601968365045496
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1942729453105354}
   m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: ec1844668e6e4aa44f5d37e1c63ec409, type: 2}
-  m_Animations:
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: ec1844668e6e4aa44f5d37e1c63ec409, type: 2}
+  m_Clips:
   - {fileID: 7400000, guid: ec1844668e6e4aa44f5d37e1c63ec409, type: 2}
-  m_WrapMode: 0
+  m_ClipNames:
+  - GearAnimation
+  m_ClipWrapModes: 00000000i
   m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
   m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
+  m_MaterialCurves: []
 --- !u!1 &1957490184658993
 GameObject:
   m_ObjectHideFlags: 0

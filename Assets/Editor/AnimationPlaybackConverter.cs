@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using RiseAndSwine.Modding;
@@ -58,6 +59,33 @@ public static class AnimationPlaybackConverter
 
 	// The six Halloween/Indy masks and hats that fly away from a pig. Their
 	// clip is only used by these prefabs, so the whole group moves together.
+	private static readonly string[] MainMenuAssets =
+	{
+		"Assets/Resources/ui/notificationpopup.prefab",
+		"Assets/Prefab/CakeRaceLocked.prefab",
+		"Assets/Prefab/CakeRaceUnlocked.prefab",
+		"Assets/Prefab/InGameBuildMenu.prefab",
+		"Assets/Prefab/KingsFavoritePopup.prefab",
+		"Assets/Prefab/NoFreeSlotsPopup.prefab",
+		"Assets/Prefab/PurchaseLootcrateConfirmation.prefab",
+		"Assets/Prefab/PurchaseProductConfirmation.prefab",
+		"Assets/Prefab/SeasonEndDialog.prefab",
+		"Assets/Prefab/SecretPartPineapple.prefab",
+		"Assets/Prefab/SecretPartWilfred.prefab",
+		"Assets/Prefab/UnlockLootCrateSlot.prefab",
+		"Assets/Scene/Scenes/UI/MainMenu.unity",
+	};
+
+	private static readonly string[] MainMenuClips = { "Button_MouseOver", "GearAnimation", "MuljuJump" };
+
+	private static readonly string[] MainMenuIgnoredConsumers = { "MainMenu", "ToolboxButton" };
+	private static readonly string[] SecretPartPrefabs =
+	{
+		"Assets/Prefab/SecretPartPineapple.prefab",
+		"Assets/Prefab/SecretPartWilfred.prefab",
+	};
+
+
 	// The four owners left by B6. Their ancestor scripts still animate other
 	// objects, but none of them looks up these ButtonPulse components.
 	private static readonly string[] ButtonPulseTailAssets =
@@ -182,7 +210,6 @@ public static class AnimationPlaybackConverter
 	{
 		"AchievementPopup",
 		"AnimationStateRestore",
-		"ButtonAnimation",
 		"ButtonLock",
 		"CompactEpisodeSelector",
 		"CreditsScroller",
@@ -303,6 +330,127 @@ public static class AnimationPlaybackConverter
 		finally
 		{
 			PrefabUtility.UnloadPrefabContents(root);
+		}
+	}
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert MainMenu Animations")]
+	public static void ConvertMainMenuAnimationsMenu()
+	{
+		ConvertMainMenuAnimations();
+	}
+
+	public static ConversionReport[] ConvertMainMenuAnimations()
+	{
+		PrepareMainMenuConsumers();
+		ConversionReport[] reports = ConvertBatch("MainMenu animations", MainMenuAssets, MainMenuClips, MainMenuIgnoredConsumers);
+		RebindMainMenuConsumers();
+		return reports;
+	}
+
+	private static void PrepareMainMenuConsumers()
+	{
+		const string path = "Assets/Scene/Scenes/UI/MainMenu.unity";
+		Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+		foreach (GameObject root in scene.GetRootGameObjects())
+		{
+			foreach (MainMenu menu in root.GetComponentsInChildren<MainMenu>(true))
+			{
+				using (var serialized = new SerializedObject(menu))
+				{
+					serialized.FindProperty("gearButtonAnimation").objectReferenceValue = null;
+					serialized.ApplyModifiedPropertiesWithoutUndo();
+				}
+			}
+			foreach (PartSecret secret in root.GetComponentsInChildren<PartSecret>(true))
+			{
+				using (var serialized = new SerializedObject(secret))
+				{
+					serialized.FindProperty("onTapAnimation").objectReferenceValue = null;
+					serialized.ApplyModifiedPropertiesWithoutUndo();
+				}
+			}
+		}
+		EditorSceneManager.MarkSceneDirty(scene);
+		EditorSceneManager.SaveScene(scene);
+		foreach (string secretPath in SecretPartPrefabs)
+		{
+			GameObject secretRoot = PrefabUtility.LoadPrefabContents(secretPath);
+			try
+			{
+				foreach (PartSecret secret in secretRoot.GetComponentsInChildren<PartSecret>(true))
+				{
+					using (var serialized = new SerializedObject(secret))
+					{
+						serialized.FindProperty("onTapAnimation").objectReferenceValue = null;
+						serialized.ApplyModifiedPropertiesWithoutUndo();
+					}
+				}
+				PrefabUtility.SaveAsPrefabAsset(secretRoot, secretPath);
+			}
+			finally
+			{
+				PrefabUtility.UnloadPrefabContents(secretRoot);
+			}
+		}
+	}
+
+	private static void RebindMainMenuConsumers()
+	{
+		const string path = "Assets/Scene/Scenes/UI/MainMenu.unity";
+		Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+		foreach (GameObject root in scene.GetRootGameObjects())
+		{
+			AnimationPlayback gear = root.GetComponentsInChildren<AnimationPlayback>(true)
+				.FirstOrDefault(playback => playback.GetClip("GearAnimation"));
+			MainMenu menu = root.GetComponentInChildren<MainMenu>(true);
+			if (menu && gear)
+			{
+				using (var serialized = new SerializedObject(menu))
+				{
+					serialized.FindProperty("gearButtonAnimation").objectReferenceValue = gear;
+					serialized.ApplyModifiedPropertiesWithoutUndo();
+				}
+			}
+			foreach (PartSecret secret in root.GetComponentsInChildren<PartSecret>(true))
+			{
+				AnimationPlayback playback = secret.GetComponentInChildren<AnimationPlayback>(true);
+				if (!playback)
+				{
+					continue;
+				}
+				using (var serialized = new SerializedObject(secret))
+				{
+					serialized.FindProperty("onTapAnimation").objectReferenceValue = playback;
+					serialized.ApplyModifiedPropertiesWithoutUndo();
+				}
+			}
+		}
+		EditorSceneManager.MarkSceneDirty(scene);
+		EditorSceneManager.SaveScene(scene);
+		foreach (string secretPath in SecretPartPrefabs)
+		{
+			GameObject secretRoot = PrefabUtility.LoadPrefabContents(secretPath);
+			try
+			{
+				foreach (PartSecret secret in secretRoot.GetComponentsInChildren<PartSecret>(true))
+				{
+					AnimationPlayback playback = secret.GetComponentInChildren<AnimationPlayback>(true);
+					if (!playback)
+					{
+						continue;
+					}
+					using (var serialized = new SerializedObject(secret))
+					{
+						serialized.FindProperty("onTapAnimation").objectReferenceValue = playback;
+						serialized.ApplyModifiedPropertiesWithoutUndo();
+					}
+				}
+				PrefabUtility.SaveAsPrefabAsset(secretRoot, secretPath);
+			}
+			finally
+			{
+				PrefabUtility.UnloadPrefabContents(secretRoot);
+			}
 		}
 	}
 
@@ -1023,6 +1171,9 @@ public static class AnimationPlaybackConverter
 		if (!context.RecordedWrap.ContainsKey(clip))
 		{
 			context.RecordedWrap.Add(clip, (PlaybackWrapMode)clip.wrapMode);
+		}
+		if (!context.RecordedLength.ContainsKey(clip))
+		{
 			context.RecordedLength.Add(clip, clip.length);
 		}
 		bool shared = context.SkippedClips.Contains(clip) || CountExternalReferences(clip, assetPath, context.Batch) > 0;
