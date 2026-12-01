@@ -57,41 +57,31 @@ bytes (colour keys now floats from the Spine timeline), `Wheel_Parent_Compact.by
   attachment the renderer was built for; null is an empty slot. `Loot_Box`
   (batch 8) has skin entries whose attachment is named differently from the
   key; the parity probe keys each of them.
-- **Visibility has two owners.** A renderer's `enabled` belongs to consumers,
-  who toggle it as they toggled the skeleton's single `MeshRenderer`
-  (`CakeRaceHUD`, `TextDialog`, `Hide`/`Show`); `SetVisible` sets it for the
-  whole skeleton. The slot's current attachment is `forceRenderingOff`. A
-  hidden skeleton therefore keeps animating its attachments, and `Show` cannot
-  bring back a stale one.
+- **One mesh.** `SpineCompactSkeleton.UpdateMesh` is the
+  `SkeletonRenderer.LateUpdate` path: one quad per drawn slot in draw order,
+  a new submesh where the material changes, all on the source `MeshRenderer`
+  and `MeshFilter` kept on the player. Slot objects are data-only
+  `SpineBakedRenderer` components; they have no renderer of their own.
+- **Visibility.** `MeshRenderer.enabled` belongs to consumers, who toggle it
+  as they toggled the skeleton's single renderer (`CakeRaceHUD`, `TextDialog`,
+  `Hide`/`Show`). A hidden skeleton keeps animating its internal slot state,
+  and showing it draws the current state, not a stale one.
 - **Colours.** Colour timelines store the slot's own RGBA keys as floats and
-  are evaluated and mixed as floats (`ColorTimeline`). `LateUpdate` multiplies
+  are evaluated and mixed as floats (`ColorTimeline`). `UpdateMesh` multiplies
   the slot colour with the attachment colour and premultiplies exactly as
-  `ArraysMeshGenerator.FillVerts` does with `pmaVertexColors` (every source
-  renderer used it); additive slots are refused by the baker (none exists).
-  A renderer owns a colour mesh only when its colour can differ from white.
+  `ArraysMeshGenerator.FillVerts` does with `pmaVertexColors`; additive slots
+  are refused by the baker (none exists).
 - **Draw order.** Draw-order timelines are baked (`Orders` per key, null for
-  the setup order) and applied like `DrawOrderTimeline`. Batches 3–8 need
-  them; no batch 1 rig has one, so a synthetic timeline on `CakeBar` is
-  checked against Spine.
-- **Sorting.** Every slot renderer keeps the source `MeshRenderer`'s sorting
-  layer, order and enabled state, so other objects still compare against one
-  sorting order per skeleton. Inside it, the draw order is depth: draw
-  position `i` of `n` sits `(n − 1 − i) × 0.0001` local units behind the root,
-  Spine's own `zSpacing` mechanism. The frontmost slot is at the root's depth,
-  where the single source mesh was, so anything in front of the source stays
-  in front. A `SortingGroup` was rejected because each of these skeletons has
-  non-skeleton children (texts, icons, sparks) that would be pulled into the
-  group; per-slot sorting orders were rejected because they reorder the
-  skeleton against its neighbours. The cutover refuses a scene or prefab where
-  another renderer with the same layer and order sits inside the band; it
-  found one in `MainMenu` (`CollectedIndicator_Scrap 1`, 3e-7 in front of a
-  prize star's root), which is why the band lies behind the root.
+  the setup order), applied like `DrawOrderTimeline`, and reorder the quads
+  inside the one mesh. Batches 3–8 need them; no batch 1 rig has one, so a
+  synthetic timeline on `CakeBar` is checked against Spine.
+- **Sorting.** The source `MeshRenderer` is kept with its sorting layer,
+  order and enabled state, so other objects compare against the skeleton as
+  one object, exactly as before. No per-slot sorting order, depth band or
+  `SortingGroup` is used.
 - **Events** keep the timeline's order (same-time events fire in source
   order) and a null string when neither key nor event data sets one, as
   `SkeletonJson` reads them.
-
-Format 2 (`SBC2`) carries the slot count, float colours, nullable strings and
-the draw-order timeline; a format 1 file logs an error and is not played.
 
 ## Cutover
 
@@ -99,9 +89,11 @@ the draw-order timeline; a format 1 file logs an error and is not played.
 sampled: `_animationName` and `loop` (an empty animation stays empty), the
 component `timeScale`, the real-time clock of a `RealtimeSkeletonAnimation`,
 the data asset's default mix, and the source renderer's sorting layer, order
-and enabled state. The bones keep the setup pose and each `SkeletonUtility`
-follower becomes its bone, so socket children follow. A rerun after a rebake
-finds the players it made by their clip and refreshes them by path. Result:
+and enabled state. It keeps the source `MeshRenderer`/`MeshFilter` on the
+player and makes each slot a data-only `SpineBakedRenderer`; the bones keep
+the setup pose and each `SkeletonUtility` follower becomes its bone, so socket
+children follow. A rerun after a rebake finds the players it made by their clip
+and refreshes them by path. Result:
 `Wow` autoplays `Idle` (looping, real time) as before; `LootRewardRare`,
 `JackPot` stars and `CakeBar` no longer get an autoplay they did not have.
 Consumer code uses `State` exactly as it used `SkeletonAnimation.state`
@@ -119,9 +111,9 @@ mix; `TextDialog` and `LootWheel` call `State` like their Spine branches.
 - **Sampling.** Every clip of the four rigs and `ElPorkado` is sampled
   non-looping to 0.25 s past its end and looping over two cycles, each against
   `Animation.Apply` with the same loop flag. Every slot is checked, including
-  the ones Spine leaves empty: attachment, which renderer draws (`enabled` and
-  `forceRenderingOff`), vertices (0.5 px worst / 0.1 px RMS), vertex colour
-  (exact bytes), draw order and renderer depth.
+  the ones Spine leaves empty: attachment, whether its quad is drawn, its
+  order in the skeleton mesh, vertices (0.5 px worst / 0.1 px RMS) and vertex
+  colour (exact bytes).
 - **CakeBar endpoint.** The `seppele_1` discrepancy at `Intro`/`Intro2`
   1.4333 s came from the old tool sampling Spine with `loop = true`, which
   wraps the exact end to frame zero. Sampled with the flag the clip is played
@@ -161,6 +153,13 @@ end before its scrap.
 The PlayMode tests share one Play session and `GameProgress` is a
 `DontDestroyOnLoad` singleton that loaded the first test's profile; each test
 support now rebinds it to its own profile (`TestProfile.Use`).
+
+## Deferred until after the maintainer's battery window
+
+The reward-prefab pixel check is not done: compare `LootRewardRare`'s `Frame`
+and scrap slots against main at mid-`Scrap1`, to verify that the one-mesh
+renderer preserves slot depth and material order. It needs the Editor; do it
+when the Mac is back on power.
 
 ## Strict replay
 
@@ -204,6 +203,6 @@ other image is at most 0.137.
 ## Deferred
 
 `CakeBar`'s live stacked timer semantics are re-qualified with `Bomb` in batch
-7, as planned. In the Scene view a baked slot shows its setup attachment
-(`SpineBakedRenderer` sets `forceRenderingOff` in Edit mode), not the
-animated one.
+7, as planned. In the Scene view `SpineCompactPlayback` builds a DontSave
+setup-pose preview mesh without writing the bone Transforms; it does not show
+an animated pose.

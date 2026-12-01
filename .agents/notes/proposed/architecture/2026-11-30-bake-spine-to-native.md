@@ -43,17 +43,17 @@ Status: proposed
 
 ## 实际切换（2026-12-01）
 
-- **tile**：保留 `EpisodeButtonMM/EpisodeAnimation` 的 GameObject/Transform/fileID，删除旧 `SkeletonAnimation`/MeshFilter/MeshRenderer，把烘焙的 `ElPorkado` 子层级和 36 个 `SpineBakedRenderer` 放到它下面，再加 `SpineCompactPlayback`。新 renderer 都在 layer 10，沿用源 renderer 的 `Default/0`；`EpisodeButton` 仍在同一路径加运行时 `SortingGroup`。
-- **wheel**：保留 MainMenu 的 `LootWheel` 根、`LootWheelPopup`、Rigidbody、Collider 和 `SkeletonUtility-Root/root/BN_Shake` 路径。删除 `SkeletonAnimation`、`SkeletonUtility`、根 MeshFilter/Renderer，在 `BN_Shake` 下加烘焙 `bg` renderer，在根加 playback；跟随骨仍在原 `Update` 相位写。`root`/`BN_Shake` 上的 `SkeletonUtilityBone` 删除，由 compact follower 替代。
-- **重烘稳定**：`SpinePilotCutover` 按路径更新现有对象；跑第二遍后 prefab/scene 字节一致。`EpisodeButtonMM` 根 `1602949316219397`、`EpisodeAnimation` `1589420968841751`、场景 `LootWheel` `285` 均保持。
+- **tile**：保留 `EpisodeButtonMM/EpisodeAnimation` 的 GameObject/Transform/fileID，用 `SpineCompactPlayback` 替换旧 `SkeletonAnimation`；它保留源 `MeshFilter`/`MeshRenderer`，把 36 个槽画成一张网格。烘焙的 `ElPorkado` 子层级和只存数据的 `SpineBakedRenderer` 放在它下面。renderer 在 layer 10，沿用源 `Default/0`；`EpisodeButton` 仍在同一路径加运行时 `SortingGroup`。
+- **wheel**：保留 MainMenu 的 `LootWheel` 根、`LootWheelPopup`、Rigidbody、Collider、源 `MeshFilter`/`MeshRenderer` 和 `SkeletonUtility-Root/root/BN_Shake` 路径。删除 `SkeletonAnimation`、`SkeletonUtility`，在根加 `SpineCompactPlayback`，由它把烘焙的 `bg` 槽画成一张网格；跟随骨仍在原 `Update` 相位写。`root`/`BN_Shake` 上的 `SkeletonUtilityBone` 删除，由 compact follower 替代。
+- **重烘稳定**：`SpineBatchCutover` 按路径更新现有对象；跑第二遍后 prefab/scene 字节一致。`EpisodeButtonMM` 根 `1602949316219397`、`EpisodeAnimation` `1589420968841751`、场景 `LootWheel` `285` 均保持。
 - **E6**：匹配基线和候选的 1920×1080 `ui/main_menu`、`ui/episode_selection`、七个 level-selection 页面 10/10 通过；中位平均差 0.000，最坏 0.026（Episode6LevelSelection，最大通道 47）。第一次 main-menu 基线落在不同的菜单 idle 动画帧，已用同一帧的 `/tmp/e6-spine-before/1920x1080` 与 `/tmp/e6-spine-after-final` 对比，报告 `/tmp/e6-spine-report5/report.md`。
 - **测试**：完整 EditMode 59/59；`PhysicsReplayTests.Strict` 91.0 s 通过；PlayMode 29/29 通过（14.6 s）。
 - **混合**：follower 现在保留与 Spine 相同的持久骨骼值，并直接使用完整的 `bone += (data + previous + (next - previous) * curve - bone) * alpha` 表达式，不再先取整 target。真实 `AnimationState` 探针覆盖第 10、15、20、25、35、45 帧开始的 0.2 s PopUp->Shake，逐 fixed frame 比较 follower 位置/旋转/缩放，全部逐位相等；结束后的开始也覆盖了 completed-track 重启。
 - **Open/可见性**：`TextDialog` 与 Spine 分支相同：`State.ClearTracks()` 后 `SetAnimation(0, "PopUp", false)`，第一帧 `Update` 才应用。
-- **初始 attachment**：`MeshRenderer.enabled` 只表示整体可见（消费者的开关），槽当前附件由 `forceRenderingOff` 表示，`Awake` 时按 setup 写入。
+- **初始 attachment**：`MeshRenderer.enabled` 只表示整体可见（消费者的开关）；槽当前附件是 `SpineCompactSkeleton` 内部状态，`Awake` 时按 setup 写入，绘制成同一张网格。
 - **真实流程 trace**：`WheelTraceTests` 走 SplashScreen -> MainMenu，暂停时间，raycast 真实 Spin 按钮，发送 Press/Release，seed 在点击 FixedUpdate 内立即设置，记录到 payout 结束，并断言奖励。每个 FixedUpdate 记录 root、rootBone、BN_Shake、Wheel Rigidbody、全部 root collider 和 `GuiManager.RayCast`。headless PlayMode 的 Update/Fixed 调度仍让两次运行相差一个 fixed step。四次自然调度、全新 Editor 会话（baseline 两次、candidate 两次）原始 trace 均不一致：baseline F 734/673、candidate 661/722，首次分叉 fixed 0/1/2，奖励均为 `Dessert:40`。因此该偏移是 harness 的 Update/Fixed 相位噪声，不是 cutover 时序变化；对齐比较才是验收标准。奖励断言已改为校验实际 inventory 变化，并加 seed 1 的 Part 奖励覆盖 Shake 路径。
 - **AnimateColor**：`SpineBakedRenderer` 暴露 `AnimateColor`，cutover 复制它；Shock renderer 为 1，`pilot/tile_flash` 在 4.87 s 截帧，基线与候选平均差 0.0002。
-- **工具**：旧 `Bake Pilot Assets`、`Capture Pilot E6` 和 `Assets/SpineBaked/Pilot` 已删除；`SpinePilotCutover` 按路径更新 tile 层级和已有 renderer。
+- **工具**：旧 `Bake Pilot Assets`、`Capture Pilot E6` 和 `Assets/SpineBaked/Pilot` 已删除；`SpineBatchCutover` 按路径更新 tile/wheel 层级和已有 slot 数据。
 - **设置按钮**：cutover 还原了 NeatLayout 改动的三个位置（FacebookButton -4.5、FilmButton 1.5、TwitterButton -1.5）。
 - **高密度 E6**：匹配的 2560×1600 `ui/main_menu`、`ui/episode_selection`、七个 level-selection 页面 **10/10 通过**，中位平均差 0.000，最坏 0.028（Episode6LevelSelection，最大通道 45）。菜单的 cross-promotion cart 是异步的；匹配基线使用没有 cart 的一次 capture（`/tmp/e6-review-before/2560x1600`），候选 `/tmp/e6-review-after/2560x1600`，报告 `/tmp/e6-review-report/report.md`。
 - **事件**：`Unlock`/`Unlock2` 在 `CakeRace_MenuButton`，不在 `Wheel_Parent` 的 PopUp/Shake 里；MainMenu 现有订阅仍属于第三个 rig。compact wheel 没有 LockBreak 可重接；`EventFired` 已存在但没有 cutover 消费者。
@@ -64,8 +64,8 @@ Status: proposed
 
 - `SpineCompactAnimationState`/`SpineCompactTrackEntry`/`SpineCompactAnimationStateData` 逐行移植仓库里的 `AnimationState`/`TrackEntry`/`AnimationStateData`，只把 `Animation.Apply/Mix` 换成 `SpineCompactSkeleton.Apply`（烘焙 timeline 求值）。`SpineCompactPlayback` 对应 `SkeletonAnimation`：`Awake` 初始化并在有初始动画时 `Update(0)`，`Update` 推进并应用，`LateUpdate` 对应 `SkeletonRenderer.LateUpdate`。消费者把 `state` 换成 `State`，逻辑照旧。
 - 颜色：槽颜色 timeline 存浮点 RGBA，按 `ColorTimeline` 求值和混合，渲染时乘附件色并按 `FillVerts` 预乘。附件 key 在烘焙时经皮肤解析（`Skeleton.GetAttachment`）。draw order timeline 现在也烘焙（批次 3–8 需要）。格式升为 2（`SBC2`）。
-- 可见性：`enabled` 归消费者（整体开关），附件归 `forceRenderingOff`。
-- 排序：每个槽沿用源 renderer 的 sorting layer/order，骨架对外仍是一个排序值；骨架内部的 draw order 用深度表示，最前的槽在根的深度，其余每级向后 0.0001。没有用 `SortingGroup`，因为这些骨架下都挂着非骨架子物体（文字、图标、火花），会被一起拉进组里；也没有用每槽不同的 sorting order，因为那会改变与邻居的前后关系。cutover 检查深度带内没有同层同序的其他 renderer。
+- 可见性：`MeshRenderer.enabled` 归消费者（整体开关）；槽当前附件是 `SpineCompactSkeleton` 内部状态。
+- 渲染/排序：整个骨架在源 `MeshRenderer` 上画成一张网格（每个已绘制槽一个 quad，材质变化时增加 submesh），对外仍是一个 renderer/排序值；draw order 是网格内 quad/submesh 的顺序。没有逐槽 renderer、深度带或 `SortingGroup`。
 - 验证：`SpineBakeCallbackParity` 让真实 `SkeletonAnimation` 和烘焙播放器执行同样的命令与帧步长，逐帧比对状态级和条目级回调、轨道条目（逐位）和姿势：97 个场景、647 个回调全部一致。端到端宝箱测试覆盖弹窗（关闭按钮、Esc）和关卡内停时打开。记录见 `docs/research/spine-bake-batch-1.md`。
 
 ## 批量转换计划
@@ -74,7 +74,7 @@ Status: proposed
 
 ## 切换前必须完成（评审遗留）
 
-- **层和外部排序**：已解决：附件继承源 renderer 的 layer、sorting layer 和 order，骨架内的 draw order 用深度表示（见“状态机移植”）。
+- **层和外部排序**：已解决：骨架保留源 `MeshRenderer` 的 layer、sorting layer 和 order，整体画成一张网格；draw order 在网格内部（见“状态机移植”）。
 - **跟随骨的更新相位**：compact 版本已由 `SpineCompactPlayback.Update` 在 `Update` 相位写跟随骨，并和真实 `SkeletonAnimation` + `SkeletonUtilityBone` 逐位相等；切换时在真实菜单里验证点击区域和固定步长的转盘轨迹。
 - **刷新开销**：普通附件已不再逐帧重算矩阵，网格只建一次；只有带颜色动画的槽在 `LateUpdate` 写颜色网格。切换前确认这条路径只作用于可见槽。
 - **事件**：事件经移植的 `State.Event` 派发，与 Spine 同序同帧（回调 parity 覆盖）；MainMenu 的 `Unlock`/`Unlock2` 属于批次 5 的 rig，转换时验证各只播放一次声音。

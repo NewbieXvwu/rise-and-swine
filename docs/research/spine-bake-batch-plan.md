@@ -81,11 +81,11 @@ The implementation is a separate PR from this plan, as are batches 2–9.
   clock and the data asset's default mix, and the source renderer's sorting
   layer, order and enabled state. It never samples. An empty initial
   animation stays empty.
-- One sorting order per skeleton; draw order is depth behind the root
-  (`SpineCompactSkeleton.DrawDepth`). The cutover's depth-band check must
-  pass. Never add a `SortingGroup` around a consumer skeleton.
-- `enabled` is the consumers' (whole-skeleton visibility); `forceRenderingOff`
-  is the slot's attachment.
+- The skeleton draws as one mesh on the source `MeshRenderer`, as
+  `SkeletonRenderer` did. Draw order is quad/submesh order inside that mesh;
+  never add per-slot renderers or a `SortingGroup` around a consumer skeleton.
+- `MeshRenderer.enabled` is the consumers' whole-skeleton visibility; the
+  current attachment is internal skeleton state.
 - Colour keys are the slot's float RGBA; attachment colour and premultiply
   happen at render time. Attachment keys resolve through the skin at bake
   time. Draw-order timelines are supported.
