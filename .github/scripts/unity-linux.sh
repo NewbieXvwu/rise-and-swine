@@ -33,7 +33,14 @@ run_editor() {
     shift 3
     echo "::group::Unity log ($name)"
     local status=0
-    "$editor" -batchmode -nographics -projectPath "$project" -logFile - "$@" 2>&1 | tee "$out/$name.log" || status=$?
+    if [[ "${RS_GRAPHICS:-0}" == 1 ]]; then
+        # Tests that render (Camera.Render, screenshots) need a graphics
+        # device: a virtual X display with Mesa's software OpenGL.
+        LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1920x1080x24" \
+            "$editor" -batchmode -force-glcore -projectPath "$project" -logFile - "$@" 2>&1 | tee "$out/$name.log" || status=$?
+    else
+        "$editor" -batchmode -nographics -projectPath "$project" -logFile - "$@" 2>&1 | tee "$out/$name.log" || status=$?
+    fi
     echo "::endgroup::"
     return "$status"
 }
@@ -47,7 +54,7 @@ run_tests() {
     local args=(-runTests -testPlatform "$platform" -testResults "$results")
     [[ -z "$filter" ]] || args+=(-testFilter "$filter")
     rm -f "$results"
-    run_editor "$editor" "$project" "$name" "${args[@]}" "$@" || status=$?
+    RS_GRAPHICS=1 run_editor "$editor" "$project" "$name" "${args[@]}" "$@" || status=$?
     echo "Unity exited with $status."
     python3 -I .github/scripts/nunit-summary.py "$results" "$name" || status=1
     if [[ "$status" != 0 ]]; then
@@ -94,7 +101,7 @@ case "${1:-}" in
         sudo apt-get update -qq
         sudo apt-get install -y -qq --no-install-recommends \
             libglu1-mesa libasound2t64 libgtk-3-0t64 libnss3 libxss1 libxtst6 libgbm1 \
-            libvulkan1 libnotify4 libcap2 cpio xvfb >/dev/null
+            libvulkan1 libnotify4 libcap2 cpio xvfb libgl1-mesa-dri >/dev/null
         df -h / /mnt 2>/dev/null || df -h /
         ;;
     install)
