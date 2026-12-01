@@ -361,7 +361,7 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("text/shop/ProductConfirm", () => ShopPage("text/shop/ProductConfirm", "SuperGlue", shop => shop.ConfirmPurchase(nameof(ShopProduct.SuperGlueSingle), string.Empty, string.Empty, 1))));
 		list.Add(new Target("text/shop/LootCrateOpen", () => LootCrateOpening("text/shop/LootCrateOpen")));
 		list.Add(new Target("text/shop/DailyChallenge", () => DailyChallenge("text/shop/DailyChallenge")));
-		list.Add(new Target("text/shop/Slots", () => MenuScreen("text/shop/Slots", "CakeRaceMenu", () => gameManager.LoadCakeRaceMenu(false))));
+		list.Add(new Target("text/shop/Slots", () => CakeRaceScreen("text/shop/Slots")));
 		list.Add(new Target("text/shop/SlotUnlock", () => CakeRaceDialog("text/shop/SlotUnlock", slots => slots.ShowUnlockDialog(LootCrateType.Wood, 160, 3600, null, UnlockLootCrateSlotDialog.UnlockType.PurchaseLockedCrate))));
 		list.Add(new Target("text/shop/NoFreeSlots", () => CakeRaceDialog("text/shop/NoFreeSlots", slots => slots.ShowNoFreeSlotsDialog(LootCrateType.Wood, null))));
 		// Last: once opened, the loot wheel comes back with every main menu.
@@ -1161,12 +1161,15 @@ public class ScreenshotCapture : MonoBehaviour
 	{
 		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
 		Stage(id, "open");
+		// The crate's rewards are drawn from the global random state, so seed
+		// before it is spawned (opening it awards progress, which is why this
+		// target runs in its own capture run).
+		UnityEngine.Random.InitState(Seed);
 		LootCrateOpenDialog dialog = LootCrate.SpawnLootCrateOpeningDialog(LootCrateType.Wood, 1, Singleton<GuiManager>.Instance.FindCamera(), null, new LootCrate.AnalyticData("capture", "0", LootCrate.AdWatched.NotApplicaple));
 		if (dialog != null)
 		{
 			dialog.transform.position = new Vector3(0f, 0f, -15f);
 		}
-		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
 		yield return Settle(ScreenFrames);
 		yield return Capture(id);
@@ -1201,11 +1204,43 @@ public class ScreenshotCapture : MonoBehaviour
 		yield return Settle(2);
 	}
 
+	// The cake race menu itself, after its loading lock (CakeRaceLock) has
+	// gone: the lock is animated in while the menu's data loads, at a
+	// different moment in every run, and covers the crate slots.
+	private IEnumerator CakeRaceScreen(string id)
+	{
+		Stage(id, "load");
+		yield return Load(() => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), () => SceneIs("CakeRaceMenu") && !Loader.isLoadingLevel);
+		Stage(id, "settle");
+		yield return CakeRaceMenuSettled();
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+		yield return Capture(id);
+	}
+
+	// Waits, bounded, until the menu's loading lock is gone.
+	private IEnumerator CakeRaceMenuSettled()
+	{
+		for (int i = 0; i < ScreenFrames * 6; i++)
+		{
+			GameObject lockObject = GameObject.Find("CakeRaceLock");
+			if (lockObject == null || !lockObject.activeInHierarchy)
+			{
+				yield break;
+			}
+			yield return null;
+		}
+		Log("warning: the cake race menu stayed locked; its dialog is captured over the lock overlay");
+	}
+
 	// A dialog that the cake race menu's crate slots open: the unlock dialog,
 	// or the one it shows when every slot is full.
 	private IEnumerator CakeRaceDialog(string id, Action<LootCrateSlots> open)
 	{
 		yield return Load(() => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), () => SceneIs("CakeRaceMenu") && !Loader.isLoadingLevel);
+		Stage(id, "settle");
+		yield return CakeRaceMenuSettled();
 		Stage(id, "open");
 		open(FindAnyObjectByType<LootCrateSlots>());
 		UnityEngine.Random.InitState(Seed);
