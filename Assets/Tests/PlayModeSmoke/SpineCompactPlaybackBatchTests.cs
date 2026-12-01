@@ -114,14 +114,25 @@ public sealed class SpineCompactPlaybackBatchTests
 		{
 			Component realtime = Player(realtimeOwner, Pack(Clip("Idle", 2f)), "Idle", true, true);
 			Component scaled = Player(scaledOwner, Pack(Clip("Idle", 2f)), "Idle", true, false);
-			Time.timeScale = 0f;
-			for (int i = 0; i < 3; i++)
+			// Game objects left by earlier tests in this Play session may set the
+			// time scale during a frame, so judge only frames that ran stopped.
+			int stopped = 0;
+			for (int i = 0; i < 30 && stopped < 3; i++)
 			{
+				float realtimeBefore = EntryTime(Current(realtime));
+				float scaledBefore = EntryTime(Current(scaled));
+				Time.timeScale = 0f;
 				SetRealTimeDelta(0.05f);
 				yield return null;
+				if (Time.deltaTime != 0f)
+				{
+					continue;
+				}
+				stopped++;
+				Assert.That(EntryTime(Current(realtime)), Is.GreaterThan(realtimeBefore), "the real-time player did not advance");
+				Assert.That(EntryTime(Current(scaled)), Is.EqualTo(scaledBefore), "the scaled player advanced");
 			}
-			Assert.That(EntryTime(Current(realtime)), Is.GreaterThan(0f));
-			Assert.That(EntryTime(Current(scaled)), Is.EqualTo(0f));
+			Assert.That(stopped, Is.GreaterThan(0), "no frame ran with time stopped");
 		}
 		finally
 		{
