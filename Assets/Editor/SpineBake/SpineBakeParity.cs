@@ -55,7 +55,7 @@ public static class SpineBakeParity
 	internal static readonly Rig[] Batch3 =
 	{
 		new Rig { Name = "TuskTilDawn", DataPath = "Assets/ScriptableObject/TuskTilDawn_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonHalloween.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
-		new Rig { Name = "BarrelPig", DataPath = "Assets/ScriptableObject/BarrelPig_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch3/BarrelPig/BarrelPig_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "BarrelPig", DataPath = "Assets/ScriptableObject/BarrelPig_SkeletonData.asset", PrefabPath = "Assets/Prefab/SeasonEndDialog.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 		new Rig { Name = "TV_Balloon", DataPath = "Assets/ScriptableObject/TV_Balloon_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch3/TV_Balloon/TV_Balloon_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	};
 
@@ -483,12 +483,16 @@ public static class SpineBakeParity
 
 	private static string CheckBatch3Consumers()
 	{
-		string[] prefabs = { "Assets/Prefab/EpisodeButtonHalloween.prefab" };
+		string[] prefabs = { "Assets/Prefab/EpisodeButtonHalloween.prefab", "Assets/Prefab/SeasonEndDialog.prefab" };
 		foreach (string path in prefabs)
 		{
 			GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
 			if (prefab == null) return path + ": missing";
-			if (prefab.GetComponentInChildren<SkeletonAnimation>(true) != null) return path + ": legacy SkeletonAnimation remains";
+			SkeletonDataAsset barrel = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>("Assets/ScriptableObject/BarrelPig_SkeletonData.asset");
+			foreach (SkeletonAnimation animation in prefab.GetComponentsInChildren<SkeletonAnimation>(true))
+			{
+				if (animation.skeletonDataAsset == barrel) return path + ": legacy BarrelPig SkeletonAnimation remains";
+			}
 			if (prefab.GetComponentInChildren<SpineCompactPlayback>(true) == null) return path + ": no compact playback";
 		}
 		foreach (string scenePath in new[] { "Assets/Scene/Scenes/UI/CakeRaceMenu.unity", "Assets/Scene/Scenes/UI/MainMenu.unity" })

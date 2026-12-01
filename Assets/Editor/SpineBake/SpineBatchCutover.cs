@@ -75,7 +75,7 @@ public static class SpineBatchCutover
 	private static readonly Rig[] Batch3 =
 	{
 		new Rig { Name = "TuskTilDawn", Data = "Assets/ScriptableObject/TuskTilDawn_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/EpisodeButtonHalloween.prefab" }, Scenes = Array.Empty<string>() },
-		new Rig { Name = "BarrelPig", Data = "Assets/ScriptableObject/BarrelPig_SkeletonData.asset", Prefabs = Array.Empty<string>(), Scenes = Array.Empty<string>() },
+		new Rig { Name = "BarrelPig", Data = "Assets/ScriptableObject/BarrelPig_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/SeasonEndDialog.prefab" }, Scenes = Array.Empty<string>() },
 		new Rig { Name = "TV_Balloon", Data = "Assets/ScriptableObject/TV_Balloon_SkeletonData.asset", Prefabs = Array.Empty<string>(), Scenes = new[] { "Assets/Scene/Scenes/UI/CakeRaceMenu.unity", "Assets/Scene/Scenes/UI/MainMenu.unity" } },
 	};
 
