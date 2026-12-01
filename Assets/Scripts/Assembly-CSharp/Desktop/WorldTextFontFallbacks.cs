@@ -1,0 +1,122 @@
+﻿using System;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.TextCore.LowLevel;
+
+// Player names and mod text can carry characters no vanilla translation uses
+// (a Polish "Ł", a Cyrillic name), which the static world text font atlases do
+// not include. TextMeshPro would draw them from an OS font (another design and
+// advance) or a missing-glyph box. Each static asset gets a bounded dynamic
+// twin built from the same source font, in memory only: it is attached to the
+// asset's fallback list when the game starts, so no asset file is written
+// during play or tests and the static atlases stay the screenshot baseline.
+//
+// The twins used to be committed "<font> Names SDF" assets; TextMeshPro baked
+// every glyph the game showed into them, so playing the game or running the
+// checks left the working tree dirty. Building them at runtime keeps the same
+// layout: a dynamic twin's metrics come from the same font file and the
+// sampling settings the builder uses for the static assets.
+public static class WorldTextFontFallbacks
+{
+	public const string PlayerNameSuffix = " Names SDF";
+
+	// Same sampling as WorldTextFontBuilder: a glyph added at runtime should
+	// look like the ones in the static atlas.
+	public const int SamplingPointSize = 48;
+
+	public const int Padding = 6;
+
+	public const int AtlasSize = 1024;
+
+	private const string FontFolder = "localization/fonts";
+
+	private static bool s_installed;
+
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+	private static void Install()
+	{
+		if (s_installed)
+		{
+			return;
+		}
+		s_installed = true;
+		var twins = new Dictionary<TMP_FontAsset, TMP_FontAsset>();
+		foreach (TMP_FontAsset asset in Resources.LoadAll<TMP_FontAsset>(FontFolder))
+		{
+			if (asset == null || asset.atlasPopulationMode != AtlasPopulationMode.Static || asset.name.EndsWith(PlayerNameSuffix, StringComparison.Ordinal))
+			{
+				continue;
+			}
+			TMP_FontAsset twin = CreateFallback(asset);
+			if (twin != null)
+			{
+				twins.Add(asset, twin);
+			}
+		}
+		foreach (KeyValuePair<TMP_FontAsset, TMP_FontAsset> pair in twins)
+		{
+			pair.Key.fallbackFontAssetTable = WithFallbacks(pair.Key, twins);
+		}
+	}
+
+	// A dynamic asset of the static asset's own source font, or null when the
+	// font is missing from Resources (logged: a silent null would send names
+	// back to the OS font).
+	public static TMP_FontAsset CreateFallback(TMP_FontAsset staticAsset)
+	{
+		if (staticAsset == null || !staticAsset.name.EndsWith(" SDF", StringComparison.Ordinal))
+		{
+			return null;
+		}
+		string fontName = staticAsset.name.Substring(0, staticAsset.name.Length - " SDF".Length);
+		Font font = Resources.Load<Font>(FontFolder + "/" + fontName);
+		if (font == null)
+		{
+			Debug.LogError("World text font asset " + staticAsset.name + " has no source font at Resources/" + FontFolder + "/" + fontName);
+			return null;
+		}
+		TMP_FontAsset twin = TMP_FontAsset.CreateFontAsset(font, SamplingPointSize, Padding, GlyphRenderMode.SDFAA, AtlasSize, AtlasSize, AtlasPopulationMode.Dynamic, false);
+		if (twin == null)
+		{
+			Debug.LogError("TextMeshPro cannot build a dynamic fallback for " + staticAsset.name + " from " + font.name);
+			return null;
+		}
+		twin.name = fontName + PlayerNameSuffix;
+		twin.atlasPopulationMode = AtlasPopulationMode.Dynamic;
+		twin.isMultiAtlasTexturesEnabled = false;
+		if (twin.material != null)
+		{
+			twin.material.name = twin.name + " Material";
+		}
+		return twin;
+	}
+
+	// The runtime fallback list: the asset's own twin first, then each static
+	// fallback followed by its twin, so a Latin name keeps the locale font's
+	// design and a CJK name keeps the bundled CJK font's.
+	public static List<TMP_FontAsset> WithFallbacks(TMP_FontAsset asset, IReadOnlyDictionary<TMP_FontAsset, TMP_FontAsset> twins)
+	{
+		var chain = new List<TMP_FontAsset>();
+		if (twins.TryGetValue(asset, out TMP_FontAsset twin))
+		{
+			chain.Add(twin);
+		}
+		if (asset.fallbackFontAssetTable != null)
+		{
+			foreach (TMP_FontAsset fallback in asset.fallbackFontAssetTable)
+			{
+				if (fallback == null)
+				{
+					continue;
+				}
+				chain.Add(fallback);
+				if (twins.TryGetValue(fallback, out TMP_FontAsset fallbackTwin))
+				{
+					chain.Add(fallbackTwin);
+				}
+			}
+		}
+		return chain;
+	}
+}
