@@ -21,14 +21,14 @@ public class Balloon : BasePart
 		{
 			return;
 		}
-		Renderer[] componentsInChildren = target.GetComponentsInChildren<Renderer>();
-		if (componentsInChildren == null || componentsInChildren.Length == 0)
+		Renderer[] renderers = target.GetComponentsInChildren<Renderer>();
+		if (renderers == null || renderers.Length == 0)
 		{
 			return;
 		}
-		for (int i = 0; i < componentsInChildren.Length; i++)
+		for (int rendererIndex = 0; rendererIndex < renderers.Length; rendererIndex++)
 		{
-			componentsInChildren[i].enabled = enable;
+			renderers[rendererIndex].enabled = enable;
 		}
 	}
 
@@ -48,26 +48,26 @@ public class Balloon : BasePart
 			SetRenderersInChildred(m_gridVisualizationNode, false);
 			SetRenderersInChildred(m_actualVisualizationNode, true);
 		}
-		int num = 1;
-		while (num < 6 && !m_connectedPart)
+		int rowOffset = 1;
+		while (rowOffset < 6 && !m_connectedPart)
 		{
-			m_connectedPart = contraption.FindPartAt(m_coordX, m_coordY - num);
+			m_connectedPart = contraption.FindPartAt(m_coordX, m_coordY - rowOffset);
 			if (m_connectedPart && !m_connectedPart.IsPartOfChassis() && m_connectedPart.m_partType != BasePart.PartType.Pig && m_connectedPart.m_partType != BasePart.PartType.Kicker)
 			{
 				m_connectedPart = null;
 			}
-			num++;
+			rowOffset++;
 		}
 		m_partType = BasePart.PartType.Balloon;
 		contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), 1);
 		if (m_numberOfBalloons > 1)
 		{
-			GameObject gameObject = Instantiate<GameObject>(base.gameObject);
-			gameObject.transform.position = transform.position;
-			Balloon component = gameObject.GetComponent<Balloon>();
-			component.m_numberOfBalloons = m_numberOfBalloons - 1;
-			contraption.AddRuntimePart(component);
-			gameObject.transform.parent = contraption.transform;
+			GameObject duplicate = Instantiate<GameObject>(base.gameObject);
+			duplicate.transform.position = transform.position;
+			Balloon duplicateBalloon = duplicate.GetComponent<Balloon>();
+			duplicateBalloon.m_numberOfBalloons = m_numberOfBalloons - 1;
+			contraption.AddRuntimePart(duplicateBalloon);
+			duplicate.transform.parent = contraption.transform;
 		}
 		if (!gameObject.GetComponent<SphereCollider>())
 		{
@@ -85,24 +85,24 @@ public class Balloon : BasePart
 		if (m_connectedPart)
 		{
 			m_connectedPart.EnsureRigidbody();
-			Vector3 position = base.transform.position;
-			float num2 = Vector3.Distance(m_connectedPart.transform.position, position) - 0.5f;
-			float num3 = 0f;
-			Vector3 b;
+			Vector3 originalPosition = base.transform.position;
+			float connectionDistance = Vector3.Distance(m_connectedPart.transform.position, originalPosition) - 0.5f;
+			float extraDistance = 0f;
+			Vector3 offset;
 			if (m_connectedPart.m_partType == BasePart.PartType.Pig)
 			{
-				b = Vector3.zero;
-				num3 = 0.3f;
+				offset = Vector3.zero;
+				extraDistance = 0.3f;
 			}
 			else
 			{
-				b = Vector3.up * 0.5f;
+				offset = Vector3.up * 0.5f;
 			}
-			base.transform.position = m_connectedPart.transform.position + b;
+			base.transform.position = m_connectedPart.transform.position + offset;
 			m_springJoint = gameObject.AddJoint<SpringJoint>();
 			m_springJoint.connectedBody = m_connectedPart.CachedRigidbody;
 			contraption.AddJointToMap(this, m_connectedPart, m_springJoint);
-			float maxDistance = contraption.GameplayRandom.Range(0.8f, 1.2f) * num2 + num3;
+			float maxDistance = contraption.GameplayRandom.Range(0.8f, 1.2f) * connectionDistance + extraDistance;
 			m_springJoint.minDistance = 0f;
 			m_springJoint.maxDistance = maxDistance;
 			m_springJoint.anchor = Vector3.up * -0.5f;
@@ -115,12 +115,12 @@ public class Balloon : BasePart
 				m_balancer = m_connectedPart.gameObject.AddComponent<BalloonBalancer>();
 			}
 			m_balancer.AddBalloon();
-			Transform transform = base.transform;
+			Transform ropeAnchor = base.transform;
 			if (m_actualVisualizationNode)
 			{
-				transform = m_actualVisualizationNode.transform;
+				ropeAnchor = m_actualVisualizationNode.transform;
 			}
-			m_rope = transform.gameObject.AddComponent<RopeVisualization>();
+			m_rope = ropeAnchor.gameObject.AddComponent<RopeVisualization>();
 			m_connectedLocalPos = m_connectedPart.transform.InverseTransformPoint(base.transform.position);
 			m_springJoint.autoConfigureConnectedAnchor = false;
 			m_springJoint.connectedAnchor = m_connectedLocalPos;
@@ -128,7 +128,7 @@ public class Balloon : BasePart
 			m_rope.m_pos1Anchor = Vector3.up * -0.5f + 1.1f * Vector3.forward;
 			m_rope.m_pos2Transform = m_connectedPart.transform;
 			m_rope.m_pos2Anchor = m_connectedLocalPos + 1.1f * Vector3.forward;
-			base.transform.position = position + contraption.GameplayRandom.Range(-1f, 1f) * Vector3.forward + contraption.GameplayRandom.Range(-1f, 1f) * Vector3.right * 0.5f;
+			base.transform.position = originalPosition + contraption.GameplayRandom.Range(-1f, 1f) * Vector3.forward + contraption.GameplayRandom.Range(-1f, 1f) * Vector3.right * 0.5f;
 		}
 	}
 
@@ -143,13 +143,13 @@ public class Balloon : BasePart
 	private float LimitForceForSpeed(float forceMagnitude, Vector3 forceDir)
 	{
 		Vector3 velocity = CachedRigidbody.linearVelocity;
-		float num = Vector3.Dot(velocity.normalized, forceDir);
-		if (num > 0f)
+		float forwardSpeed = Vector3.Dot(velocity.normalized, forceDir);
+		if (forwardSpeed > 0f)
 		{
-			Vector3 vector = velocity * num;
-			if (vector.magnitude > m_maximumSpeed)
+			Vector3 forwardVelocity = velocity * forwardSpeed;
+			if (forwardVelocity.magnitude > m_maximumSpeed)
 			{
-				return forceMagnitude / (1f + vector.magnitude - m_maximumSpeed);
+				return forceMagnitude / (1f + forwardVelocity.magnitude - m_maximumSpeed);
 			}
 		}
 		return forceMagnitude;
@@ -157,8 +157,8 @@ public class Balloon : BasePart
 
 	public void FixedUpdate()
 	{
-		float d = LimitForceForSpeed(m_force, m_direction);
-		CachedRigidbody.AddForce(d * m_direction, ForceMode.Force);
+		float force = LimitForceForSpeed(m_force, m_direction);
+		CachedRigidbody.AddForce(force * m_direction, ForceMode.Force);
 		if (m_springJoint && !m_springJoint.connectedBody)
 		{
 			Destroy(m_rope.GetComponent<LineRenderer>());
@@ -175,9 +175,9 @@ public class Balloon : BasePart
 
 	public override void OnCollisionEnter(Collision coll)
 	{
-		for (int i = 0; i < coll.contactCount; i++)
+		for (int contactIndex = 0; contactIndex < coll.contactCount; contactIndex++)
 		{
-			ContactPoint contactPoint = coll.GetContact(i);
+			ContactPoint contactPoint = coll.GetContact(contactIndex);
 			if (contactPoint.otherCollider.gameObject.layer == BasePart.m_groundLayer || contactPoint.otherCollider.gameObject.layer == BasePart.m_iceGroundLayer || contactPoint.otherCollider.CompareTag("Sharp"))
 			{
 				Pop();
