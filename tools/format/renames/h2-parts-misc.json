@@ -1,0 +1,905 @@
+[
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpringBoxingGlove.cs",
+    "member": "SpringBoxingGlove.FlipRotation(Transform,bool,bool)",
+    "old": "localScale",
+    "new": "scale",
+    "line": 66
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpringBoxingGlove.cs",
+    "member": "SpringBoxingGlove.FlipPosition(Transform,bool,bool)",
+    "old": "localPosition",
+    "new": "position",
+    "line": 88
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpringBoxingGlove.cs",
+    "member": "SpringBoxingGlove.Initialize()",
+    "old": "num",
+    "new": "xOffset",
+    "line": 119
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpringBoxingGlove.cs",
+    "member": "SpringBoxingGlove.Initialize()",
+    "old": "num2",
+    "new": "yOffset",
+    "line": 120
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpringBoxingGlove.cs",
+    "member": "SpringBoxingGlove.InitilizeBoxingGlove()",
+    "old": "component",
+    "new": "gloveCollider",
+    "line": 200
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpringBoxingGlove.cs",
+    "member": "SpringBoxingGlove.InitilizeBoxingGlove()",
+    "old": "component2",
+    "new": "gloveBody",
+    "line": 205
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpringBoxingGlove.cs",
+    "member": "SpringBoxingGlove.Shoot(float)",
+    "old": "i",
+    "new": "jointIndex",
+    "line": 234
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpringBoxingGlove.cs",
+    "member": "SpringBoxingGlove.Shoot(float)",
+    "old": "component",
+    "new": "jointPart",
+    "line": 239
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpringBoxingGlove.cs",
+    "member": "SpringBoxingGlove.Update()",
+    "old": "state",
+    "new": "previousState",
+    "line": 290
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpringBoxingGlove.cs",
+    "member": "SpringBoxingGlove.Update()",
+    "old": "component",
+    "new": "joint",
+    "line": 308
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpringBoxingGlove.cs",
+    "member": "SpringBoxingGlove.Update()",
+    "old": "num",
+    "new": "damperScale",
+    "line": 311
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpringBoxingGlove.cs",
+    "member": "SpringBoxingGlove.Update()",
+    "old": "component2",
+    "new": "gloveCollider",
+    "line": 315
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpringBoxingGlove.cs",
+    "member": "SpringBoxingGlove.Update()",
+    "old": "component3",
+    "new": "gloveBody",
+    "line": 320
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpringBoxingGlove.cs",
+    "member": "SpringBoxingGlove.Update()",
+    "old": "position",
+    "new": "partPosition",
+    "line": 328
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpringBoxingGlove.cs",
+    "member": "SpringBoxingGlove.Update()",
+    "old": "position2",
+    "new": "glovePosition",
+    "line": 329
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpringBoxingGlove.cs",
+    "member": "SpringBoxingGlove.Update()",
+    "old": "localScale",
+    "new": "springScale",
+    "line": 331
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpringBoxingGlove.cs",
+    "member": "SpringBoxingGlove.Update()",
+    "old": "localPosition",
+    "new": "springPosition",
+    "line": 335
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.Awake()",
+    "old": "transform",
+    "new": "leftAttachment",
+    "line": 16
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.Awake()",
+    "old": "transform2",
+    "new": "rightAttachment",
+    "line": 17
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.Awake()",
+    "old": "transform3",
+    "new": "topAttachment",
+    "line": 18
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.Awake()",
+    "old": "transform4",
+    "new": "bottomAttachment",
+    "line": 19
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.OnCollisionEnter(Collision)",
+    "old": "magnitude",
+    "new": "impactSpeed",
+    "line": 50
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.ChangeVisualConnections()",
+    "old": "active",
+    "new": "canConnectUp",
+    "line": 59
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.ChangeVisualConnections()",
+    "old": "active2",
+    "new": "canConnectDown",
+    "line": 60
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.ChangeVisualConnections()",
+    "old": "active3",
+    "new": "canConnectLeft",
+    "line": 61
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.ChangeVisualConnections()",
+    "old": "active4",
+    "new": "canConnectRight",
+    "line": 62
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.Explode()",
+    "old": "array",
+    "new": "overlaps",
+    "line": 98
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.Explode()",
+    "old": "collider",
+    "new": "hitCollider",
+    "line": 99
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.Explode()",
+    "old": "gameObject",
+    "new": "hitObject",
+    "line": 101
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.Explode()",
+    "old": "num",
+    "new": "childColliderCount",
+    "line": 104
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.Explode()",
+    "old": "component",
+    "new": "tnt",
+    "line": 107
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.Explode()",
+    "old": "list",
+    "new": "fixedJoints",
+    "line": 120
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.Explode()",
+    "old": "j",
+    "new": "jointIndex",
+    "line": 123
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.Explode()",
+    "old": "flag",
+    "new": "attachedToThis",
+    "line": 125
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.Explode()",
+    "old": "flag2",
+    "new": "unbreakable",
+    "line": 126
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.CountChildColliders(GameObject,int)",
+    "old": "i",
+    "new": "childIndex",
+    "line": 144
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.AddExplosionForce(GameObject,float)",
+    "old": "vector",
+    "new": "offset",
+    "line": 166
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.AddExplosionForce(GameObject,float)",
+    "old": "f",
+    "new": "distance",
+    "line": 167
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.AddExplosionForce(GameObject,float)",
+    "old": "num",
+    "new": "impulse",
+    "line": 168
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.AddExplosionForce(GameObject,float)",
+    "old": "component",
+    "new": "targetBody",
+    "line": 169
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.AddExplosionForce(GameObject,float)",
+    "old": "component2",
+    "new": "pig",
+    "line": 178
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.ShineLight()",
+    "old": "pls",
+    "new": "light",
+    "line": 189
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.ShineLight()",
+    "old": "renderer",
+    "new": "meshRenderer",
+    "line": 192
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TNT.cs",
+    "member": "TNT.ShineLight()",
+    "old": "pointLightSource",
+    "new": "lightSource",
+    "line": 197
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TimeBomb.cs",
+    "member": "TimeBomb.Explode()",
+    "old": "array",
+    "new": "overlaps",
+    "line": 60
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TimeBomb.cs",
+    "member": "TimeBomb.Explode()",
+    "old": "collider",
+    "new": "hitCollider",
+    "line": 61
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TimeBomb.cs",
+    "member": "TimeBomb.Explode()",
+    "old": "gameObject",
+    "new": "hitObject",
+    "line": 63
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TimeBomb.cs",
+    "member": "TimeBomb.Explode()",
+    "old": "num",
+    "new": "childColliderCount",
+    "line": 66
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TimeBomb.cs",
+    "member": "TimeBomb.Explode()",
+    "old": "component",
+    "new": "tnt",
+    "line": 69
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TimeBomb.cs",
+    "member": "TimeBomb.Explode()",
+    "old": "list",
+    "new": "fixedJoints",
+    "line": 78
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TimeBomb.cs",
+    "member": "TimeBomb.Explode()",
+    "old": "j",
+    "new": "jointIndex",
+    "line": 81
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TimeBomb.cs",
+    "member": "TimeBomb.Explode()",
+    "old": "flag",
+    "new": "attachedToThis",
+    "line": 83
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TimeBomb.cs",
+    "member": "TimeBomb.Explode()",
+    "old": "flag2",
+    "new": "unbreakable",
+    "line": 84
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TimeBomb.cs",
+    "member": "TimeBomb.CountChildColliders(GameObject,int)",
+    "old": "i",
+    "new": "childIndex",
+    "line": 104
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TimeBomb.cs",
+    "member": "TimeBomb.AddExplosionForce(GameObject,float)",
+    "old": "vector",
+    "new": "offset",
+    "line": 126
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TimeBomb.cs",
+    "member": "TimeBomb.AddExplosionForce(GameObject,float)",
+    "old": "f",
+    "new": "distance",
+    "line": 127
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TimeBomb.cs",
+    "member": "TimeBomb.AddExplosionForce(GameObject,float)",
+    "old": "num",
+    "new": "impulse",
+    "line": 128
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TimeBomb.cs",
+    "member": "TimeBomb.AddExplosionForce(GameObject,float)",
+    "old": "component",
+    "new": "targetBody",
+    "line": 129
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TimeBomb.cs",
+    "member": "TimeBomb.AddExplosionForce(GameObject,float)",
+    "old": "component2",
+    "new": "pig",
+    "line": 138
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TimeBomb.cs",
+    "member": "TimeBomb.Update()",
+    "old": "position",
+    "new": "bombPosition",
+    "line": 149
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TimeBomb.cs",
+    "member": "TimeBomb.ShineLight()",
+    "old": "pls",
+    "new": "light",
+    "line": 159
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TimeBomb.cs",
+    "member": "TimeBomb.ShineLight()",
+    "old": "renderer",
+    "new": "meshRenderer",
+    "line": 162
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TimeBomb.cs",
+    "member": "TimeBomb.ShineLight()",
+    "old": "pointLightSource",
+    "new": "lightSource",
+    "line": 167
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/TimeBomb.cs",
+    "member": "TimeBomb.FlipRotation(Transform,bool,bool)",
+    "old": "localScale",
+    "new": "scale",
+    "line": 192
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpotLight.cs",
+    "member": "SpotLight.ChangeVisualConnections()",
+    "old": "flag",
+    "new": "canConnectUp",
+    "line": 51
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpotLight.cs",
+    "member": "SpotLight.ChangeVisualConnections()",
+    "old": "flag2",
+    "new": "canConnectDown",
+    "line": 52
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpotLight.cs",
+    "member": "SpotLight.ChangeVisualConnections()",
+    "old": "flag3",
+    "new": "canConnectLeft",
+    "line": 53
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpotLight.cs",
+    "member": "SpotLight.ChangeVisualConnections()",
+    "old": "flag4",
+    "new": "canConnectRight",
+    "line": 54
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpotLight.cs",
+    "member": "SpotLight.ChangeVisualConnections()",
+    "old": "flag5",
+    "new": "canConnectUpLeft",
+    "line": 55
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpotLight.cs",
+    "member": "SpotLight.ChangeVisualConnections()",
+    "old": "flag6",
+    "new": "canConnectDownLeft",
+    "line": 56
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpotLight.cs",
+    "member": "SpotLight.ChangeVisualConnections()",
+    "old": "flag7",
+    "new": "canConnectUpRight",
+    "line": 57
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpotLight.cs",
+    "member": "SpotLight.ChangeVisualConnections()",
+    "old": "flag8",
+    "new": "canConnectDownRight",
+    "line": 58
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/SpotLight.cs",
+    "member": "SpotLight.ChangeVisualConnections()",
+    "old": "flag9",
+    "new": "diagonalRotation",
+    "line": 59
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingPig.cs",
+    "member": "KingPig.PlayAnimation(Pig.Expressions)",
+    "old": "anim",
+    "new": "animation",
+    "line": 74
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/KingPig.cs",
+    "member": "KingPig.PlayAnimation(Pig.Expressions)",
+    "old": "time",
+    "new": "animationTime",
+    "line": 75
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Bellows.cs",
+    "member": "Bellows.FixedUpdate()",
+    "old": "num",
+    "new": "elapsed",
+    "line": 66
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Bellows.cs",
+    "member": "Bellows.FixedUpdate()",
+    "old": "num2",
+    "new": "forceFactor",
+    "line": 75
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Bellows.cs",
+    "member": "Bellows.FixedUpdate()",
+    "old": "d",
+    "new": "force",
+    "line": 77
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Bellows.cs",
+    "member": "Bellows.FixedUpdate()",
+    "old": "vector",
+    "new": "thrustDirection",
+    "line": 78
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Bellows.cs",
+    "member": "Bellows.FixedUpdate()",
+    "old": "position",
+    "new": "forcePosition",
+    "line": 79
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Bellows.cs",
+    "member": "Bellows.FixedUpdate()",
+    "old": "a",
+    "new": "forceDirection",
+    "line": 80
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Bellows.cs",
+    "member": "Bellows.FixedUpdate()",
+    "old": "one",
+    "new": "scale",
+    "line": 83
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Bellows.cs",
+    "member": "Bellows.OnTouch()",
+    "old": "num",
+    "new": "elapsed",
+    "line": 101
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Bellows.cs",
+    "member": "Bellows.CompressionScale(float)",
+    "old": "t",
+    "new": "compression",
+    "line": 124
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FanPropeller.cs",
+    "member": "FanPropeller.Initialize()",
+    "old": "directionVector",
+    "new": "forceDirectionVector",
+    "line": 45
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FanPropeller.cs",
+    "member": "FanPropeller.FixedUpdate()",
+    "old": "directionVector",
+    "new": "forceDirectionVector",
+    "line": 113
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FanPropeller.cs",
+    "member": "FanPropeller.FixedUpdate()",
+    "old": "vector",
+    "new": "thrustDirection",
+    "line": 114
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FanPropeller.cs",
+    "member": "FanPropeller.FixedUpdate()",
+    "old": "position",
+    "new": "forcePosition",
+    "line": 115
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FanPropeller.cs",
+    "member": "FanPropeller.FixedUpdate()",
+    "old": "vector2",
+    "new": "forceVector",
+    "line": 116
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FanPropeller.cs",
+    "member": "FanPropeller.FixedUpdate()",
+    "old": "num",
+    "new": "alignment",
+    "line": 119
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FanPropeller.cs",
+    "member": "FanPropeller.FixedUpdate()",
+    "old": "num2",
+    "new": "limitedForce",
+    "line": 125
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FanPropeller.cs",
+    "member": "FanPropeller.FixedUpdate()",
+    "old": "num3",
+    "new": "proximityBoost",
+    "line": 126
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FanPropeller.cs",
+    "member": "FanPropeller.FixedUpdate()",
+    "old": "value",
+    "new": "forwardSpeed",
+    "line": 129
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FanPropeller.cs",
+    "member": "FanPropeller.FixedUpdate()",
+    "old": "num4",
+    "new": "speedOffset",
+    "line": 130
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FanPropeller.cs",
+    "member": "FanPropeller.FixedUpdate()",
+    "old": "position2",
+    "new": "groundCheckPosition",
+    "line": 131
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FanPropeller.cs",
+    "member": "FanPropeller.FixedUpdate()",
+    "old": "num5",
+    "new": "excessSpeed",
+    "line": 144
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FanPropeller.cs",
+    "member": "FanPropeller.LimitForceForSpeed(float,Vector3)",
+    "old": "num",
+    "new": "forwardSpeed",
+    "line": 154
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FanPropeller.cs",
+    "member": "FanPropeller.LimitForceForSpeed(float,Vector3)",
+    "old": "vector",
+    "new": "forwardVelocity",
+    "line": 157
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FanPropeller.cs",
+    "member": "FanPropeller.SetEnabled(bool)",
+    "old": "component",
+    "new": "billboard",
+    "line": 200
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FanPropeller.cs",
+    "member": "FanPropeller.PlayPropellerSound()",
+    "old": "instance",
+    "new": "audioManager",
+    "line": 209
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FanPropeller.cs",
+    "member": "FanPropeller.PlayPropellerSound()",
+    "old": "partType",
+    "new": "fanType",
+    "line": 210
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/FanPropeller.cs",
+    "member": "FanPropeller.LateUpdate()",
+    "old": "axis",
+    "new": "rotationAxis",
+    "line": 232
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/AlienTNT.cs",
+    "member": "AlienTNT.Explode()",
+    "old": "array",
+    "new": "overlaps",
+    "line": 14
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/AlienTNT.cs",
+    "member": "AlienTNT.Explode()",
+    "old": "collider",
+    "new": "hitCollider",
+    "line": 15
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/AlienTNT.cs",
+    "member": "AlienTNT.Explode()",
+    "old": "gameObject",
+    "new": "hitObject",
+    "line": 17
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/AlienTNT.cs",
+    "member": "AlienTNT.Explode()",
+    "old": "num",
+    "new": "childColliderCount",
+    "line": 20
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/AlienTNT.cs",
+    "member": "AlienTNT.Explode()",
+    "old": "component",
+    "new": "tnt",
+    "line": 23
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/AlienTNT.cs",
+    "member": "AlienTNT.ShineLight()",
+    "old": "pls",
+    "new": "light",
+    "line": 49
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/AlienTNT.cs",
+    "member": "AlienTNT.ShineLight()",
+    "old": "renderer",
+    "new": "meshRenderer",
+    "line": 52
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/AlienTNT.cs",
+    "member": "AlienTNT.ShineLight()",
+    "old": "pointLightSource",
+    "new": "lightSource",
+    "line": 57
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Pig.cs",
+    "member": "Pig.FixedUpdate()",
+    "old": "magnitude",
+    "new": "speed",
+    "line": 122
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Pig.cs",
+    "member": "Pig.PrepareForTNT(Vector3,float)",
+    "old": "component",
+    "new": "joint",
+    "line": 141
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Pig.cs",
+    "member": "Pig.Update()",
+    "old": "x",
+    "new": "noiseX",
+    "line": 159
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Pig.cs",
+    "member": "Pig.Update()",
+    "old": "y",
+    "new": "noiseY",
+    "line": 160
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Pig.cs",
+    "member": "Pig.Update()",
+    "old": "flag",
+    "new": "blinked",
+    "line": 163
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Pig.cs",
+    "member": "Pig.Update()",
+    "old": "expression",
+    "new": "selectedExpression",
+    "line": 203
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Pig.cs",
+    "member": "Pig.Update()",
+    "old": "num",
+    "new": "starsRemaining",
+    "line": 234
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Pig.cs",
+    "member": "Pig.CheckStopped()",
+    "old": "position",
+    "new": "pigPosition",
+    "line": 263
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Pig.cs",
+    "member": "Pig.SelectExpression()",
+    "old": "result",
+    "new": "expression",
+    "line": 291
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Pig.cs",
+    "member": "Pig.SelectExpression()",
+    "old": "num",
+    "new": "funSpeed",
+    "line": 294
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Pig.cs",
+    "member": "Pig.SelectExpression()",
+    "old": "num2",
+    "new": "fallSpeed",
+    "line": 309
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Pig.cs",
+    "member": "Pig.UpdateBuildModeAnimations()",
+    "old": "partReaction2",
+    "new": "placedPartReaction",
+    "line": 351
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Pig.cs",
+    "member": "Pig.FollowPartDragging()",
+    "old": "a",
+    "new": "lookDelta",
+    "line": 422
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Pig.cs",
+    "member": "Pig.FollowPartDragging()",
+    "old": "insideUnitCircle",
+    "new": "randomDirection",
+    "line": 434
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Pig.cs",
+    "member": "Pig.FollowPartDragging()",
+    "old": "a2",
+    "new": "lookDelta",
+    "line": 441
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Pig.cs",
+    "member": "Pig.FollowPartDragging()",
+    "old": "vector",
+    "new": "pupilTarget",
+    "line": 446
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Pig.cs",
+    "member": "Pig.FollowPartDragging()",
+    "old": "a3",
+    "new": "pupilDelta",
+    "line": 449
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Pig.cs",
+    "member": "Pig.SetExpression(Pig.Expressions)",
+    "old": "sound",
+    "new": "expressionSounds",
+    "line": 533
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Pig.cs",
+    "member": "Pig.SetExpression(Pig.Expressions)",
+    "old": "i",
+    "new": "clipIndex",
+    "line": 536
+  }
+]

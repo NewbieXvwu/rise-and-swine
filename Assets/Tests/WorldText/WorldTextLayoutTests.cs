@@ -185,6 +185,10 @@ public class WorldTextLayoutTests
 	[Test]
 	public void DepthTestIsTextMeshs()
 	{
+		// Renders through a camera, which an Editor started with -nographics
+		// (the Linux CI runner) cannot do.
+		if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+			Assert.Ignore("Needs a graphics device; the local Unity check runs it.");
 		string report = Call<string>("CompareDepth");
 		Assert.That(report, Does.Not.Contain("differs"), report);
 	}

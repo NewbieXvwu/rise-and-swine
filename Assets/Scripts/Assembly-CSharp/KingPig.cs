@@ -71,11 +71,11 @@ public class KingPig : BasePart
 		string animName = ExpressionToAnimationName(exp);
 		if (!string.IsNullOrEmpty(animName))
 		{
-			SpriteAnimation.Animation anim = m_faceAnimation.GetAnimation(animName);
-			float time = anim.frames[anim.frames.Count - 1].endTime;
+			SpriteAnimation.Animation animation = m_faceAnimation.GetAnimation(animName);
+			float animationTime = animation.frames[animation.frames.Count - 1].endTime;
 			m_isPlayingAnimation = true;
 			SetExpression(exp);
-			yield return new WaitForSeconds(time);
+			yield return new WaitForSeconds(animationTime);
 			m_isPlayingAnimation = false;
 		}
 		yield break;

@@ -168,7 +168,7 @@ public class CakeRaceHUD : WPFMonoBehaviour
 		yield return null;
 		if (cakeBarAnimation != null)
 		{
-			cakeBarAnimation.state.SetAnimation(0, cakeBarIntroAnimation, false);
+			cakeBarAnimation.State.SetAnimation(0, cakeBarIntroAnimation, false);
 		}
 		yield return null;
 		cakeBarRenderer.enabled = true;
@@ -220,7 +220,7 @@ public class CakeRaceHUD : WPFMonoBehaviour
 	private List<TimerModePair> bombAnimations;
 
 	[SerializeField]
-	private SkeletonAnimation cakeBarAnimation;
+	private SpineCompactPlayback cakeBarAnimation;
 
 	[SerializeField]
 	private string cakeBarIntroAnimation;

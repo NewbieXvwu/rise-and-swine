@@ -23,9 +23,9 @@ public class Rope : BasePart
 		{
 			return true;
 		}
-		for (int i = 0; i < m_cutIndex; i++)
+		for (int nodeIndex = 0; nodeIndex < m_cutIndex; nodeIndex++)
 		{
-			if (m_nodes[i].gameObject.GetComponent<Collider>() == collider)
+			if (m_nodes[nodeIndex].gameObject.GetComponent<Collider>() == collider)
 			{
 				return true;
 			}
@@ -67,14 +67,14 @@ public class Rope : BasePart
 
 	public static Vector3 PositionOnSpline(List<Vector3> controlPoints, float t)
 	{
-		int count = controlPoints.Count;
-		int num = Mathf.FloorToInt(t * (float)(count - 1));
-		Vector3 a = controlPoints[Mathf.Clamp(num - 1, 0, count - 1)];
-		Vector3 b = controlPoints[Mathf.Clamp(num, 0, count - 1)];
-		Vector3 c = controlPoints[Mathf.Clamp(num + 1, 0, count - 1)];
-		Vector3 d = controlPoints[Mathf.Clamp(num + 2, 0, count - 1)];
-		float i = t * (float)(count - 1) - (float)num;
-		return MathsUtil.CatmullRomInterpolate(a, b, c, d, i);
+		int pointCount = controlPoints.Count;
+		int segmentIndex = Mathf.FloorToInt(t * (float)(pointCount - 1));
+		Vector3 beforePoint = controlPoints[Mathf.Clamp(segmentIndex - 1, 0, pointCount - 1)];
+		Vector3 segmentStart = controlPoints[Mathf.Clamp(segmentIndex, 0, pointCount - 1)];
+		Vector3 segmentEnd = controlPoints[Mathf.Clamp(segmentIndex + 1, 0, pointCount - 1)];
+		Vector3 afterPoint = controlPoints[Mathf.Clamp(segmentIndex + 2, 0, pointCount - 1)];
+		float segmentProgress = t * (float)(pointCount - 1) - (float)segmentIndex;
+		return MathsUtil.CatmullRomInterpolate(beforePoint, segmentStart, segmentEnd, afterPoint, segmentProgress);
 	}
 
 	public override void Awake()
@@ -100,9 +100,9 @@ public class Rope : BasePart
 		m_lineRenderer.useWorldSpace = true;
 		m_lineRenderer.startWidth = 0.2f;
 		m_lineRenderer.endWidth = 0.2f;
-		Color color = new Color(255f, 60f, 90f);
-		m_lineRenderer.startColor = color;
-		m_lineRenderer.endColor = color;
+		Color ropeColor = new Color(255f, 60f, 90f);
+		m_lineRenderer.startColor = ropeColor;
+		m_lineRenderer.endColor = ropeColor;
 		m_lineRenderer.sharedMaterial = m_material;
 	}
 
@@ -119,9 +119,9 @@ public class Rope : BasePart
 		m_lineRenderer2.useWorldSpace = true;
 		m_lineRenderer2.startWidth = 0.2f;
 		m_lineRenderer2.endWidth = 0.2f;
-		Color color = new Color(255f, 60f, 90f);
-		m_lineRenderer2.startColor = color;
-		m_lineRenderer2.endColor = color;
+		Color ropeColor = new Color(255f, 60f, 90f);
+		m_lineRenderer2.startColor = ropeColor;
+		m_lineRenderer2.endColor = ropeColor;
 		m_lineRenderer2.sharedMaterial = m_material;
 	}
 
@@ -129,9 +129,9 @@ public class Rope : BasePart
 	{
 		if (RightPart && RightPart.GetComponent<Rope>())
 		{
-			Rope.Node node = m_nodes[m_nodes.Count - 1];
-			node.gameObject.transform.position = RightPart.GetComponent<Rope>().FirstSegment.transform.position;
-			CreateJoint(node.gameObject, RightPart.GetComponent<Rope>().FirstSegment.GetComponent<Rigidbody>());
+			Rope.Node lastNode = m_nodes[m_nodes.Count - 1];
+			lastNode.gameObject.transform.position = RightPart.GetComponent<Rope>().FirstSegment.transform.position;
+			CreateJoint(lastNode.gameObject, RightPart.GetComponent<Rope>().FirstSegment.GetComponent<Rigidbody>());
 		}
 		contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), 1);
 		if (m_gridVisualizationNode)
@@ -142,21 +142,21 @@ public class Rope : BasePart
 
 	public int FindInteractiveSegment(Vector3 position)
 	{
-		int num = -1;
-		float num2 = 1000f;
-		for (int i = 0; i < m_nodes.Count; i++)
+		int bestIndex = -1;
+		float nearestDistance = 1000f;
+		for (int nodeIndex = 0; nodeIndex < m_nodes.Count; nodeIndex++)
 		{
-			Vector3 position2 = m_nodes[i].gameObject.transform.position;
-			position2.z = 0f;
-			float num3 = Vector3.Distance(position2, position);
-			if (num3 <= m_interactiveRadius && num3 < num2)
+			Vector3 nodePosition = m_nodes[nodeIndex].gameObject.transform.position;
+			nodePosition.z = 0f;
+			float distance = Vector3.Distance(nodePosition, position);
+			if (distance <= m_interactiveRadius && distance < nearestDistance)
 			{
-				num2 = num3;
-				num = i;
-				num = Mathf.Clamp(num, 2, m_nodes.Count - 2);
+				nearestDistance = distance;
+				bestIndex = nodeIndex;
+				bestIndex = Mathf.Clamp(bestIndex, 2, m_nodes.Count - 2);
 			}
 		}
-		return num;
+		return bestIndex;
 	}
 
 	public override bool IsInInteractiveRadius(Vector3 position)
@@ -168,14 +168,14 @@ public class Rope : BasePart
 	{
 		if (!m_ropeCut)
 		{
-			int num = -1;
+			int segmentIndex = -1;
 			if (hasPosition)
 			{
-				num = FindInteractiveSegment(touchPosition);
+				segmentIndex = FindInteractiveSegment(touchPosition);
 			}
-			if (num != -1)
+			if (segmentIndex != -1)
 			{
-				Cut(num);
+				Cut(segmentIndex);
 			}
 			else
 			{
@@ -200,29 +200,29 @@ public class Rope : BasePart
 	private void RenderRope(LineRenderer lineRenderer, int startIndex, int endIndex)
 	{
 		m_splinePoints.Clear();
-		Rope rope = null;
+		Rope leftRope = null;
 		if (m_leftPart)
 		{
-			rope = m_leftPart.GetComponent<Rope>();
+			leftRope = m_leftPart.GetComponent<Rope>();
 		}
-		for (int i = startIndex; i < endIndex; i++)
+		for (int nodeIndex = startIndex; nodeIndex < endIndex; nodeIndex++)
 		{
-			Rigidbody rigidbody = m_nodes[i].rigidbody;
-			Vector3 position = rigidbody.gameObject.transform.position;
-			if (i == 0 && rope)
+			Rigidbody nodeBody = m_nodes[nodeIndex].rigidbody;
+			Vector3 nodePosition = nodeBody.gameObject.transform.position;
+			if (nodeIndex == 0 && leftRope)
 			{
-				position = rope.LastSegment.transform.position;
+				nodePosition = leftRope.LastSegment.transform.position;
 			}
-			position.z = -1f;
-			m_splinePoints.Add(position);
+			nodePosition.z = -1f;
+			m_splinePoints.Add(nodePosition);
 		}
 		if (m_splinePoints.Count > 1)
 		{
 			lineRenderer.positionCount = 20;
-			for (int j = 0; j < 20; j++)
+			for (int sampleIndex = 0; sampleIndex < 20; sampleIndex++)
 			{
-				float t = (float)j / 19f;
-				lineRenderer.SetPosition(j, Rope.PositionOnSpline(m_splinePoints, t));
+				float sampleProgress = (float)sampleIndex / 19f;
+				lineRenderer.SetPosition(sampleIndex, Rope.PositionOnSpline(m_splinePoints, sampleProgress));
 			}
 		}
 		else
@@ -256,45 +256,45 @@ public class Rope : BasePart
 	{
 		m_leftPart = leftPart;
 		m_rightPart = rightPart;
-		Vector3 vector = transform.position - 0.5f * transform.right;
-		Quaternion quaternion = transform.rotation;
-		float num = 74.4f;
-		quaternion = Quaternion.AngleAxis(-num, Vector3.forward);
+		Vector3 segmentPosition = transform.position - 0.5f * transform.right;
+		Quaternion segmentRotation = transform.rotation;
+		float bendAngle = 74.4f;
+		segmentRotation = Quaternion.AngleAxis(-bendAngle, Vector3.forward);
 		if (m_gridRotation != BasePart.GridRotation.Deg_0)
 		{
-			quaternion *= Quaternion.AngleAxis(-90f, Vector3.forward);
+			segmentRotation *= Quaternion.AngleAxis(-90f, Vector3.forward);
 		}
-		int num2 = 8;
-		Joint joint = null;
+		int segmentCount = 8;
+		Joint pendingJoint = null;
 		if (leftPart && !leftPart.GetComponent<Rope>())
 		{
-			joint = CreateJoint(leftPart.gameObject, null);
+			pendingJoint = CreateJoint(leftPart.gameObject, null);
 		}
-		for (int i = 0; i < num2; i++)
+		for (int segmentIndex = 0; segmentIndex < segmentCount; segmentIndex++)
 		{
-			if (i == num2 - 1 && rightPart && !rightPart.GetComponent<Rope>())
+			if (segmentIndex == segmentCount - 1 && rightPart && !rightPart.GetComponent<Rope>())
 			{
-				vector = transform.position + 0.5f * transform.right;
+				segmentPosition = transform.position + 0.5f * transform.right;
 			}
-			GameObject gameObject = Instantiate<GameObject>(m_segment, vector, quaternion);
-			Rigidbody component = gameObject.GetComponent<Rigidbody>();
-			if (joint != null)
+			GameObject segmentObject = Instantiate<GameObject>(m_segment, segmentPosition, segmentRotation);
+			Rigidbody segmentBody = segmentObject.GetComponent<Rigidbody>();
+			if (pendingJoint != null)
 			{
-				AddConnectedBodyToJoint(joint, component);
-				joint = null;
+				AddConnectedBodyToJoint(pendingJoint, segmentBody);
+				pendingJoint = null;
 			}
-			m_nodes.Add(new Rope.Node(gameObject, component, joint));
-			if (i == num2 - 1 && rightPart && !rightPart.GetComponent<Rope>())
+			m_nodes.Add(new Rope.Node(segmentObject, segmentBody, pendingJoint));
+			if (segmentIndex == segmentCount - 1 && rightPart && !rightPart.GetComponent<Rope>())
 			{
-				joint = CreateJoint(rightPart.gameObject, component);
+				pendingJoint = CreateJoint(rightPart.gameObject, segmentBody);
 			}
-			vector += 0.5f * (quaternion * Vector3.right);
-			quaternion = ((i % 2 != 0) ? Quaternion.AngleAxis(-num, Vector3.forward) : Quaternion.AngleAxis(num, Vector3.forward));
+			segmentPosition += 0.5f * (segmentRotation * Vector3.right);
+			segmentRotation = ((segmentIndex % 2 != 0) ? Quaternion.AngleAxis(-bendAngle, Vector3.forward) : Quaternion.AngleAxis(bendAngle, Vector3.forward));
 			if (m_gridRotation != BasePart.GridRotation.Deg_0)
 			{
-				quaternion *= Quaternion.AngleAxis(-90f, Vector3.forward);
+				segmentRotation *= Quaternion.AngleAxis(-90f, Vector3.forward);
 			}
-			gameObject.transform.parent = transform;
+			segmentObject.transform.parent = transform;
 		}
 		if (CachedRenderer)
 		{
@@ -310,10 +310,10 @@ public class Rope : BasePart
 			m_ropeCut = true;
 			m_cutIndex = nodeIndex;
 			CreateSecondLineRenderer();
-			int num = m_cutIndex;
-			m_lineRenderer.material.mainTextureScale = new Vector2(20f * (float)(num - 1) / (float)(m_nodes.Count - 1), 1f);
-			num = m_nodes.Count - num;
-			m_lineRenderer2.material.mainTextureScale = new Vector2(20f * (float)(num - 1) / (float)(m_nodes.Count - 1), 1f);
+			int segmentCount = m_cutIndex;
+			m_lineRenderer.material.mainTextureScale = new Vector2(20f * (float)(segmentCount - 1) / (float)(m_nodes.Count - 1), 1f);
+			segmentCount = m_nodes.Count - segmentCount;
+			m_lineRenderer2.material.mainTextureScale = new Vector2(20f * (float)(segmentCount - 1) / (float)(m_nodes.Count - 1), 1f);
 			contraption.FindComponentsConnectedByRope();
 		}
 	}
@@ -334,71 +334,71 @@ public class Rope : BasePart
 		{
 			return;
 		}
-		float num = Mathf.Max(m_nodes[0].rigidbody.linearVelocity.magnitude, m_nodes[m_nodes.Count - 1].rigidbody.linearVelocity.magnitude);
-		Rope rope = (!(m_rightPart != null)) ? null : m_rightPart.GetComponent<Rope>();
-		if (rope)
+		float maxEndpointSpeed = Mathf.Max(m_nodes[0].rigidbody.linearVelocity.magnitude, m_nodes[m_nodes.Count - 1].rigidbody.linearVelocity.magnitude);
+		Rope rightRope = (!(m_rightPart != null)) ? null : m_rightPart.GetComponent<Rope>();
+		if (rightRope)
 		{
-			Vector3 position = m_nodes[m_nodes.Count - 1].rigidbody.position;
-			Vector3 position2 = rope.FirstSegment.GetComponent<Rigidbody>().position;
-			if (Vector3.Distance(position, position2) > 0.1f)
+			Vector3 lastPosition = m_nodes[m_nodes.Count - 1].rigidbody.position;
+			Vector3 firstPosition = rightRope.FirstSegment.GetComponent<Rigidbody>().position;
+			if (Vector3.Distance(lastPosition, firstPosition) > 0.1f)
 			{
-				rope.FirstSegment.GetComponent<Rigidbody>().position = position;
+				rightRope.FirstSegment.GetComponent<Rigidbody>().position = lastPosition;
 			}
 		}
-		for (int i = 0; i < m_nodes.Count; i++)
+		for (int nodeIndex = 0; nodeIndex < m_nodes.Count; nodeIndex++)
 		{
-			Rigidbody rigidbody = m_nodes[i].rigidbody;
-			Rigidbody rigidbody2;
-			if (i == 0)
+			Rigidbody nodeBody = m_nodes[nodeIndex].rigidbody;
+			Rigidbody previousBody;
+			if (nodeIndex == 0)
 			{
-				rigidbody2 = rigidbody;
+				previousBody = nodeBody;
 			}
 			else
 			{
-				rigidbody2 = m_nodes[i - 1].rigidbody;
+				previousBody = m_nodes[nodeIndex - 1].rigidbody;
 			}
-			Rigidbody rigidbody3;
-			if (i == m_nodes.Count - 1)
+			Rigidbody nextBody;
+			if (nodeIndex == m_nodes.Count - 1)
 			{
-				rigidbody3 = rigidbody;
+				nextBody = nodeBody;
 			}
 			else
 			{
-				rigidbody3 = m_nodes[i + 1].rigidbody;
+				nextBody = m_nodes[nodeIndex + 1].rigidbody;
 			}
-			float magnitude = (rigidbody.linearVelocity - 0.4f * rigidbody2.linearVelocity - 0.4f * rigidbody3.linearVelocity).magnitude;
-			rigidbody.AddForce(-0.02f * magnitude * magnitude * rigidbody.linearVelocity.normalized, ForceMode.Force);
-			rigidbody.linearDamping = 0.5f + 6f / (1f + 4f * num * num);
+			float relativeSpeed = (nodeBody.linearVelocity - 0.4f * previousBody.linearVelocity - 0.4f * nextBody.linearVelocity).magnitude;
+			nodeBody.AddForce(-0.02f * relativeSpeed * relativeSpeed * nodeBody.linearVelocity.normalized, ForceMode.Force);
+			nodeBody.linearDamping = 0.5f + 6f / (1f + 4f * maxEndpointSpeed * maxEndpointSpeed);
 		}
-		for (int j = 1; j < m_nodes.Count; j++)
+		for (int linkIndex = 1; linkIndex < m_nodes.Count; linkIndex++)
 		{
-			if (!m_ropeCut || j != m_cutIndex)
+			if (!m_ropeCut || linkIndex != m_cutIndex)
 			{
-				Rigidbody rigidbody4 = m_nodes[j - 1].rigidbody;
-				Rigidbody rigidbody5 = m_nodes[j].rigidbody;
-				Vector3 a = rigidbody5.gameObject.transform.position - rigidbody4.gameObject.transform.position;
-				float num2 = a.magnitude;
-				if (num2 > 0.5f)
+				Rigidbody previousBody = m_nodes[linkIndex - 1].rigidbody;
+				Rigidbody nextBody = m_nodes[linkIndex].rigidbody;
+				Vector3 linkVector = nextBody.gameObject.transform.position - previousBody.gameObject.transform.position;
+				float linkDistance = linkVector.magnitude;
+				if (linkDistance > 0.5f)
 				{
-					num2 -= 0.5f;
-					if (num2 < 1f)
+					linkDistance -= 0.5f;
+					if (linkDistance < 1f)
 					{
-						num2 = Mathf.Pow(num2, 0.75f);
+						linkDistance = Mathf.Pow(linkDistance, 0.75f);
 					}
 					else
 					{
-						num2 = Mathf.Pow(num2, 2f);
+						linkDistance = Mathf.Pow(linkDistance, 2f);
 					}
-					num2 = Mathf.Clamp(num2, 0f, 2f);
-					a = num2 * a.normalized;
-					Vector3 a2 = -a;
-					rigidbody4.AddForce(70f * a, ForceMode.Force);
-					rigidbody5.AddForce(70f * a2, ForceMode.Force);
+					linkDistance = Mathf.Clamp(linkDistance, 0f, 2f);
+					linkVector = linkDistance * linkVector.normalized;
+					Vector3 oppositeForce = -linkVector;
+					previousBody.AddForce(70f * linkVector, ForceMode.Force);
+					nextBody.AddForce(70f * oppositeForce, ForceMode.Force);
 				}
-				else if (num2 < 0.4f)
+				else if (linkDistance < 0.4f)
 				{
-					rigidbody4.AddForce(50f * (num2 - 0.4f) * a.normalized, ForceMode.Force);
-					rigidbody5.AddForce(-50f * (num2 - 0.4f) * a.normalized, ForceMode.Force);
+					previousBody.AddForce(50f * (linkDistance - 0.4f) * linkVector.normalized, ForceMode.Force);
+					nextBody.AddForce(-50f * (linkDistance - 0.4f) * linkVector.normalized, ForceMode.Force);
 				}
 			}
 		}
@@ -410,63 +410,63 @@ public class Rope : BasePart
 
 	private void PullEndpoints()
 	{
-		float num = 0f;
-		for (int i = 1; i < m_nodes.Count; i++)
+		float totalLength = 0f;
+		for (int nodeIndex = 1; nodeIndex < m_nodes.Count; nodeIndex++)
 		{
-			Rigidbody rigidbody = m_nodes[i - 1].rigidbody;
-			Rigidbody rigidbody2 = m_nodes[i].rigidbody;
-			if (rigidbody && rigidbody2)
+			Rigidbody previousBody = m_nodes[nodeIndex - 1].rigidbody;
+			Rigidbody nextBody = m_nodes[nodeIndex].rigidbody;
+			if (previousBody && nextBody)
 			{
-				float num2 = Vector3.Distance(rigidbody.position, rigidbody2.position);
-				if (i > 1 && i < m_nodes.Count - 2)
+				float linkDistance = Vector3.Distance(previousBody.position, nextBody.position);
+				if (nodeIndex > 1 && nodeIndex < m_nodes.Count - 2)
 				{
-					if (num2 > 1.25f)
+					if (linkDistance > 1.25f)
 					{
-						Cut(i);
+						Cut(nodeIndex);
 						return;
 					}
 				}
-				else if (num2 > 1.75f)
+				else if (linkDistance > 1.75f)
 				{
-					Cut(i);
+					Cut(nodeIndex);
 					return;
 				}
-				num += num2;
+				totalLength += linkDistance;
 			}
 		}
-		float num3 = 0.5f * (float)m_nodes.Count;
-		float num4 = num / (1.18f * num3) - 1f;
-		float num5 = 0.4f;
-		num4 = num5 * ResponseCurve(num4 / num5);
-		num4 = Mathf.Clamp(num4, 0f, num5);
-		float num6 = num4 - m_previousStretchFactor;
-		m_previousStretchFactor = num4;
-		if (num > 1.18f * num3)
+		float restLength = 0.5f * (float)m_nodes.Count;
+		float stretchFactor = totalLength / (1.18f * restLength) - 1f;
+		float maxStretch = 0.4f;
+		stretchFactor = maxStretch * ResponseCurve(stretchFactor / maxStretch);
+		stretchFactor = Mathf.Clamp(stretchFactor, 0f, maxStretch);
+		float stretchDelta = stretchFactor - m_previousStretchFactor;
+		m_previousStretchFactor = stretchFactor;
+		if (totalLength > 1.18f * restLength)
 		{
-			Rigidbody rigidbody3 = m_nodes[0].rigidbody;
-			Rigidbody rigidbody4 = m_nodes[1].rigidbody;
-			Vector3 position = rigidbody3.position;
-			Vector3 position2 = rigidbody4.position;
-			if (num6 < 0f)
+			Rigidbody endpointBody = m_nodes[0].rigidbody;
+			Rigidbody neighbourBody = m_nodes[1].rigidbody;
+			Vector3 endpointPosition = endpointBody.position;
+			Vector3 neighbourPosition = neighbourBody.position;
+			if (stretchDelta < 0f)
 			{
-				num4 *= 0.7f;
+				stretchFactor *= 0.7f;
 			}
-			float num7 = 750f;
-			float num8 = num7 * num4;
-			num8 = Mathf.Clamp(num8, 0f, 300f);
-			Vector3 force = num8 * (position2 - position).normalized;
+			float maxPullForce = 750f;
+			float forceMagnitude = maxPullForce * stretchFactor;
+			forceMagnitude = Mathf.Clamp(forceMagnitude, 0f, 300f);
+			Vector3 pullVector = forceMagnitude * (neighbourPosition - endpointPosition).normalized;
 			if (LeftPart)
 			{
-				rigidbody3.AddForceAtPosition(force, position, ForceMode.Force);
+				endpointBody.AddForceAtPosition(pullVector, endpointPosition, ForceMode.Force);
 			}
-			rigidbody3 = m_nodes[m_nodes.Count - 1].rigidbody;
-			rigidbody4 = m_nodes[m_nodes.Count - 2].rigidbody;
-			position = rigidbody3.position;
-			position2 = rigidbody4.position;
-			force = num8 * (position2 - position).normalized;
+			endpointBody = m_nodes[m_nodes.Count - 1].rigidbody;
+			neighbourBody = m_nodes[m_nodes.Count - 2].rigidbody;
+			endpointPosition = endpointBody.position;
+			neighbourPosition = neighbourBody.position;
+			pullVector = forceMagnitude * (neighbourPosition - endpointPosition).normalized;
 			if (RightPart)
 			{
-				rigidbody3.AddForceAtPosition(force, position, ForceMode.Force);
+				endpointBody.AddForceAtPosition(pullVector, endpointPosition, ForceMode.Force);
 			}
 		}
 	}

@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Modding;
+using UnityEngine;
 
 public class GoalBox : Goal
 {
@@ -35,6 +36,21 @@ public class GoalBox : Goal
 			origGoalPosition = m_goalAchievement.transform.position;
 		}
 		m_pls = GetComponent<PointLightSource>();
+	}
+
+	private static void PlayAnimation(GameObject target)
+	{
+		AnimationPlayback playback = target.GetComponent<AnimationPlayback>();
+		if (playback)
+		{
+			playback.Play();
+			return;
+		}
+		Animation animation = target.GetComponent<Animation>();
+		if (animation)
+		{
+			animation.Play();
+		}
 	}
 
 	protected void Update()
@@ -83,10 +99,10 @@ public class GoalBox : Goal
 		WPFMonoBehaviour.levelManager.NotifyGoalReachedByPart(part.m_partType);
 		if (WPFMonoBehaviour.levelManager.PlayerHasRequiredObjects())
 		{
-			m_flagObject.GetComponent<Animation>().Play();
+			PlayAnimation(m_flagObject);
 			if (m_goalAchievement)
 			{
-				m_goalAchievement.GetComponent<Animation>().Play();
+				PlayAnimation(m_goalAchievement);
 			}
 			if (m_goalParticles != null)
 			{

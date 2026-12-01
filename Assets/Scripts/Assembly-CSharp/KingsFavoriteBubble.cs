@@ -50,7 +50,7 @@ public class KingsFavoriteBubble : MonoBehaviour
 		if (anim != null)
 		{
 			anim.gameObject.SetActive(true);
-			anim.state.SetAnimation(0, "Intro1", false);
+			anim.State.SetAnimation(0, "Intro1", false);
 		}
 	}
 
@@ -71,7 +71,7 @@ public class KingsFavoriteBubble : MonoBehaviour
 	private GameObject[] partTierBackgrounds;
 
 	[SerializeField]
-	private RealtimeSkeletonAnimation anim;
+	private SpineCompactPlayback anim;
 
 	private KingsFavoriteDialog dialog;
 }
