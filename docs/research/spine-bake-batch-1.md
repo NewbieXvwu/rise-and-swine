@@ -154,12 +154,14 @@ The PlayMode tests share one Play session and `GameProgress` is a
 `DontDestroyOnLoad` singleton that loaded the first test's profile; each test
 support now rebinds it to its own profile (`TestProfile.Use`).
 
-## Deferred until after the maintainer's battery window
+## Reward prefab pixel check
 
-The reward-prefab pixel check is not done: compare `LootRewardRare`'s `Frame`
-and scrap slots against main at mid-`Scrap1`, to verify that the one-mesh
-renderer preserves slot depth and material order. It needs the Editor; do it
-when the Mac is back on power.
+`LootRewardRare` was instantiated from main and from this branch in the live
+MainMenu flow, posed at half of `Scrap1`, and rendered through the HUD camera
+at 512×512. The main/branch images differ by mean **0.1854**, **0.4112%** of
+pixels by more than 24, worst channel **94** (1,078 pixels; frame edge/order
+only). This is inside the 0.5% E6 pixel threshold and matches the one-mesh
+slot order. Images: `/tmp/reward-main-play.png`, `/tmp/reward-branch-play.png`.
 
 ## Strict replay
 
