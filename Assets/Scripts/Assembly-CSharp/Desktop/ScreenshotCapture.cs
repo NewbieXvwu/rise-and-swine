@@ -1174,6 +1174,7 @@ public class ScreenshotCapture : MonoBehaviour
 		if (dialog != null)
 		{
 			dialog.Close();
+			Destroy(dialog.gameObject);
 		}
 		yield return Settle(2);
 	}
