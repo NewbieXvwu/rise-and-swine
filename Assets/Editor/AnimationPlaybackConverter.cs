@@ -69,6 +69,42 @@ public static class AnimationPlaybackConverter
 
 	private static readonly string[] MaskClips = { "HalloweenMaskFlyAway" };
 
+	// Components that still call the legacy Animation API on themselves or a
+	// child. A batch must port them to AnimationPlayback before it may convert
+	// that owner; otherwise the old code throws after the component is gone.
+	private static readonly HashSet<string> LegacyAnimationConsumers = new HashSet<string>(StringComparer.Ordinal)
+	{
+		"AchievementPopup",
+		"AnimationStateRestore",
+		"ButtonAnimation",
+		"ButtonLock",
+		"ButtonPulse",
+		"CompactEpisodeSelector",
+		"CreditsScroller",
+		"DailyChallengeButton",
+		"DessertsCounter",
+		"DisableAfterAnimation",
+		"Effector",
+		"LeaderboardCupInfo",
+		"LevelComplete",
+		"LevelManager",
+		"LevelSelector",
+		"MainMenu",
+		"PartBox",
+		"PartButtonLock",
+		"PigMechanic",
+		"PlayOnEnable",
+		"RandomAnimPlay",
+		"RewardPigRescuePopup",
+		"RewardView",
+		"SchematicButton",
+		"StarsCounter",
+		"ToolboxButton",
+		"Tooltip",
+		"TutorialBook",
+		"UnavailablePartButton",
+	};
+
 	private static readonly string[] PilotAssets =
 	{
 		"Assets/Prefab/Bird_Blue.prefab",
@@ -137,7 +173,18 @@ public static class AnimationPlaybackConverter
 		}
 		catch (Exception exception)
 		{
-			Debug.LogError($"{label} conversion stopped; no clip legacy flag was changed: {exception.Message}");
+			var saved = new List<string>();
+			foreach (ConversionReport report in reports)
+			{
+				if (report.Converted > 0)
+				{
+					saved.Add(report.Path);
+				}
+			}
+			string paths = saved.Count == 0
+				? string.Empty
+				: " Already saved (no clip legacy flag changed): " + string.Join(", ", saved) + ". Run `git checkout -- " + string.Join(" ", saved) + "` before retrying.";
+			Debug.LogError($"{label} conversion stopped; no clip legacy flag was changed: {exception.Message}{paths}");
 			throw;
 		}
 		// The clips are flipped only after every owner has been saved. A failed
@@ -212,7 +259,7 @@ public static class AnimationPlaybackConverter
 				continue;
 			}
 			sawClip = true;
-			if (!context.OwnedClips.Contains(clip.name))
+			if (!context.OwnedClips.Contains(clip.name) && !context.AlreadyConvertedClips.Contains(clip.name))
 			{
 				return false;
 			}
@@ -221,7 +268,7 @@ public static class AnimationPlaybackConverter
 		if (defaultClip)
 		{
 			sawClip = true;
-			if (!context.OwnedClips.Contains(defaultClip.name))
+			if (!context.OwnedClips.Contains(defaultClip.name) && !context.AlreadyConvertedClips.Contains(defaultClip.name))
 			{
 				return false;
 			}
@@ -264,9 +311,24 @@ public static class AnimationPlaybackConverter
 
 	private static void CollectSkippedClips(GameObject root, ConversionContext context)
 	{
+		foreach (AnimationPlayback playback in root.GetComponentsInChildren<AnimationPlayback>(true))
+		{
+			using (var serialized = new SerializedObject(playback))
+			{
+				SerializedProperty clips = serialized.FindProperty("m_Clips");
+				for (int i = 0; i < clips.arraySize; i++)
+				{
+					AnimationClip clip = clips.GetArrayElementAtIndex(i).objectReferenceValue as AnimationClip;
+					if (clip)
+					{
+						context.AlreadyConvertedClips.Add(clip.name);
+					}
+				}
+			}
+		}
 		foreach (Animation animation in root.GetComponentsInChildren<Animation>(true))
 		{
-			if (!IsSkipped(animation) && IsOwned(animation, context))
+			if (!IsSkipped(animation) && IsOwned(animation, context) && LegacyConsumer(animation.transform) == null)
 			{
 				continue;
 			}
@@ -278,6 +340,21 @@ public static class AnimationPlaybackConverter
 				}
 			}
 		}
+	}
+
+	private static string LegacyConsumer(Transform transform)
+	{
+		for (Transform current = transform; current; current = current.parent)
+		{
+			foreach (MonoBehaviour behaviour in current.GetComponents<MonoBehaviour>())
+			{
+				if (behaviour && LegacyAnimationConsumers.Contains(behaviour.GetType().Name))
+				{
+					return behaviour.GetType().Name;
+				}
+			}
+		}
+		return null;
 	}
 
 	private static bool IsSkipped(Animation animation)
@@ -362,6 +439,20 @@ public static class AnimationPlaybackConverter
 				report.Skipped.Add($"{PathOf(animation.transform)} is outside this batch");
 				continue;
 			}
+			string consumer = LegacyConsumer(animation.transform);
+			if (consumer != null)
+			{
+				report.Skipped.Add($"{PathOf(animation.transform)} still calls Animation from {consumer}");
+				Debug.LogWarning($"Not converting {PathOf(animation.transform)} in {assetPath}: {consumer} still calls UnityEngine.Animation. Port that code path first.", animation);
+				foreach (AnimationClip clip in ReadClips(animation))
+				{
+					if (clip)
+					{
+						context.SkippedClips.Add(clip);
+					}
+				}
+				continue;
+			}
 			converted.Add(animation);
 		}
 		if (converted.Count == 0)
@@ -412,6 +503,7 @@ public static class AnimationPlaybackConverter
 						? (int)wrap
 						: 0;
 				}
+				serialized.FindProperty("m_AnimationEnabled").boolValue = animation.enabled;
 				serialized.FindProperty("m_PlayAutomatically").boolValue = animation.playAutomatically;
 				serialized.FindProperty("m_WrapMode").intValue = (int)animation.wrapMode;
 				serialized.FindProperty("m_Clock").intValue = (int)animation.updateMode;
@@ -445,13 +537,24 @@ public static class AnimationPlaybackConverter
 			foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(original))
 			{
 				string property;
-				if (binding.type == typeof(Material))
+				if (typeof(Renderer).IsAssignableFrom(binding.type))
+				{
+					if (binding.propertyName == "m_Enabled")
+					{
+						property = "m_Enabled";
+					}
+					else if (binding.propertyName.StartsWith("material.", StringComparison.Ordinal))
+					{
+						property = binding.propertyName.Substring("material.".Length);
+					}
+					else
+					{
+						continue;
+					}
+				}
+				else if (binding.type == typeof(Material))
 				{
 					property = binding.propertyName;
-				}
-				else if (binding.type == typeof(Renderer) && binding.propertyName.StartsWith("material.", StringComparison.Ordinal))
-				{
-					property = binding.propertyName.Substring("material.".Length);
 				}
 				else
 				{
@@ -741,6 +844,8 @@ public static class AnimationPlaybackConverter
 		public ISet<string> Batch;
 
 		public ISet<string> OwnedClips;
+
+		public readonly HashSet<string> AlreadyConvertedClips = new HashSet<string>();
 
 		public readonly HashSet<AnimationClip> SkippedClips = new HashSet<AnimationClip>();
 

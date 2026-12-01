@@ -175,17 +175,28 @@ namespace RiseAndSwine.Modding
 
 		private static void Tick()
 		{
-			if (s_Active.Count == 0)
+			int count = s_Active.Count;
+			if (count == 0)
 			{
 				return;
 			}
-			AnimationPlayback[] snapshot = s_Active.ToArray();
-			float delta = Time.deltaTime;
-			foreach (AnimationPlayback playback in snapshot)
+			if (s_Snapshot.Length < count)
 			{
-				if (playback && playback.isActiveAndEnabled && playback.Clock == PlaybackClock.Normal)
+				s_Snapshot = new AnimationPlayback[Mathf.NextPowerOfTwo(count)];
+			}
+			s_Active.CopyTo(s_Snapshot, 0);
+			float delta = Time.deltaTime;
+			for (int i = 0; i < count; i++)
+			{
+				AnimationPlayback playback = s_Snapshot[i];
+				if (!playback || !playback.isActiveAndEnabled || playback.Clock != PlaybackClock.Normal)
 				{
-					playback.TickFromPlayerLoop(delta);
+					continue;
+				}
+				playback.TickFromPlayerLoop(delta);
+				if (!playback.HasWork)
+				{
+					s_Active.Remove(playback);
 				}
 			}
 		}
@@ -220,6 +231,8 @@ namespace RiseAndSwine.Modding
 #endif
 
 		private static readonly List<AnimationPlayback> s_Active = new List<AnimationPlayback>();
+
+		private static AnimationPlayback[] s_Snapshot = Array.Empty<AnimationPlayback>();
 
 		private static bool s_Installed;
 

@@ -10,7 +10,7 @@ namespace RiseAndSwine.Modding
 	{
 		private void Tick(float delta)
 		{
-			if (m_GraphBlocked || !ShouldAnimate())
+			if (!m_IsEnabled || m_GraphBlocked || !ShouldAnimate())
 			{
 				return;
 			}
@@ -18,28 +18,22 @@ namespace RiseAndSwine.Modding
 			// Event handlers may add, stop or remove states. Iterate a snapshot
 			// and dispatch after every state has advanced so AddClip from a
 			// subscriber cannot mutate the list being walked.
-			PlaybackState[] states = SnapshotStates();
-			AdvanceFades(delta, states);
-			var pending = new List<PendingEvent>();
-			foreach (PlaybackState state in states)
+			m_TickStates.Clear();
+			m_TickStates.AddRange(m_States);
+			m_TickStates.AddRange(m_TransientStates);
+			m_PendingEvents.Clear();
+			AdvanceFades(delta, m_TickStates);
+			for (int i = 0; i < m_TickStates.Count; i++)
 			{
-				AdvanceState(state, delta, pending);
+				AdvanceState(m_TickStates[i], delta, m_PendingEvents);
 			}
-			DispatchPending(pending);
+			DispatchPending(m_PendingEvents);
 			EvaluateNow();
-			CompletePendingStates(states);
+			CompletePendingStates(m_TickStates);
 			PruneTransientStates();
 		}
 
-		private PlaybackState[] SnapshotStates()
-		{
-			var states = new List<PlaybackState>(m_States.Count + m_TransientStates.Count);
-			states.AddRange(m_States);
-			states.AddRange(m_TransientStates);
-			return states.ToArray();
-		}
-
-		private void AdvanceFades(float delta, PlaybackState[] states)
+		private void AdvanceFades(float delta, List<PlaybackState> states)
 		{
 			foreach (PlaybackState state in states)
 			{
@@ -76,12 +70,15 @@ namespace RiseAndSwine.Modding
 			PlaybackWrapMode wrap = EffectiveWrap(state);
 			if (wrap == PlaybackWrapMode.Once)
 			{
-				if (state.Speed > 0f && to >= length - TerminalEpsilon)
+				// Only compensate a real step that lands a float epsilon before
+				// the end. A paused state (delta 0) must not complete below the end.
+				float epsilon = delta != 0f ? PrecisionEpsilon : 0f;
+				if (state.Speed > 0f && to >= length - epsilon)
 				{
 					to = length;
 					state.PendingComplete = true;
 				}
-				else if (state.Speed < 0f && to <= TerminalEpsilon)
+				else if (state.Speed < 0f && to <= epsilon)
 				{
 					to = 0f;
 					state.PendingComplete = true;
@@ -94,7 +91,7 @@ namespace RiseAndSwine.Modding
 			CollectEvents(state, from, to, pending);
 		}
 
-		private void CompletePendingStates(PlaybackState[] states)
+		private void CompletePendingStates(List<PlaybackState> states)
 		{
 			foreach (PlaybackState state in states)
 			{
@@ -131,7 +128,8 @@ namespace RiseAndSwine.Modding
 			}
 			float length = state.Length;
 			PlaybackWrapMode wrap = EffectiveWrap(state);
-			var hits = new List<EventHit>();
+			List<EventHit> hits = m_Hits;
+			hits.Clear();
 			if (wrap == PlaybackWrapMode.Loop)
 			{
 				CollectLoopHits(events, length, cursor, to, hits);
@@ -144,7 +142,7 @@ namespace RiseAndSwine.Modding
 			{
 				CollectLinearHits(events, cursor, to, hits);
 			}
-			hits.Sort(CompareHits);
+			hits.Sort(to >= from ? ForwardHitComparison : ReverseHitComparison);
 			float nextCursor = to;
 			foreach (EventHit hit in hits)
 			{
@@ -276,9 +274,13 @@ namespace RiseAndSwine.Modding
 			return phase < EventEpsilon || length - phase < EventEpsilon;
 		}
 
-		private static int CompareHits(EventHit a, EventHit b)
+		private static readonly Comparison<EventHit> ForwardHitComparison = (a, b) => CompareHits(a, b, true);
+
+		private static readonly Comparison<EventHit> ReverseHitComparison = (a, b) => CompareHits(a, b, false);
+
+		private static int CompareHits(EventHit a, EventHit b, bool forward)
 		{
-			int byPosition = a.Position.CompareTo(b.Position);
+			int byPosition = forward ? a.Position.CompareTo(b.Position) : b.Position.CompareTo(a.Position);
 			if (byPosition != 0)
 			{
 				return byPosition;
@@ -317,8 +319,17 @@ namespace RiseAndSwine.Modding
 
 		private bool HasWeight()
 		{
-			foreach (PlaybackState state in AllStates())
+			for (int i = 0; i < m_States.Count; i++)
 			{
+				PlaybackState state = m_States[i];
+				if (state.IsActive && state.Weight > 0f)
+				{
+					return true;
+				}
+			}
+			for (int i = 0; i < m_TransientStates.Count; i++)
+			{
+				PlaybackState state = m_TransientStates[i];
 				if (state.IsActive && state.Weight > 0f)
 				{
 					return true;
@@ -334,22 +345,29 @@ namespace RiseAndSwine.Modding
 				return;
 			}
 			PlaybackState materialState = null;
-			foreach (PlaybackState state in AllStates())
+			int materialStates = 0;
+			for (int pass = 0; pass < 2; pass++)
 			{
-				if (!state.IsActive || !HasMaterialCurves(state))
+				List<PlaybackState> states = pass == 0 ? m_States : m_TransientStates;
+				for (int i = 0; i < states.Count; i++)
 				{
-					continue;
-				}
-				if (materialState != null)
-				{
-					if (!m_MaterialBlendErrorLogged)
+					PlaybackState state = states[i];
+					if (!state.IsActive || !HasMaterialCurves(state))
 					{
-						Debug.LogError("AnimationPlayback cannot blend material curves from more than one active clip; the material colors are left unchanged.", this);
-						m_MaterialBlendErrorLogged = true;
+						continue;
 					}
-					return;
+					materialStates++;
+					materialState = state;
 				}
-				materialState = state;
+			}
+			if (materialStates > 1)
+			{
+				if (!m_MaterialBlendErrorLogged)
+				{
+					Debug.LogError("AnimationPlayback cannot blend material curves from more than one active clip; the material colors are left unchanged.", this);
+					m_MaterialBlendErrorLogged = true;
+				}
+				return;
 			}
 			m_MaterialBlendErrorLogged = false;
 			if (materialState == null)
@@ -370,20 +388,36 @@ namespace RiseAndSwine.Modding
 				{
 					continue;
 				}
-				int dot = binding.property.LastIndexOf('.');
-				if (dot <= 0 || dot == binding.property.Length - 1)
+				if (!binding.Resolved)
 				{
-					continue;
+					Transform target = string.IsNullOrEmpty(binding.path) ? transform : transform.Find(binding.path);
+					binding.Target = target ? target.GetComponent<Renderer>() : null;
+					if (binding.property != "m_Enabled")
+					{
+						int dot = binding.property.LastIndexOf('.');
+						if (dot > 0 && dot < binding.property.Length - 1)
+						{
+							binding.BaseProperty = binding.property.Substring(0, dot);
+							binding.Channel = binding.property.Substring(dot + 1);
+						}
+					}
+					binding.Resolved = true;
 				}
-				Transform target = string.IsNullOrEmpty(binding.path) ? transform : transform.Find(binding.path);
-				Renderer renderer = target ? target.GetComponent<Renderer>() : null;
+				Renderer renderer = binding.Target;
 				if (!renderer)
 				{
 					continue;
 				}
-				string property = binding.property.Substring(0, dot);
-				string channel = binding.property.Substring(dot + 1);
-				MaterialApplicationFor(renderer, property).Add(channel, binding.curve.Evaluate(time));
+				if (binding.property == "m_Enabled")
+				{
+					renderer.enabled = binding.curve.Evaluate(time) > 0.5f;
+					continue;
+				}
+				if (string.IsNullOrEmpty(binding.BaseProperty))
+				{
+					continue;
+				}
+				MaterialApplicationFor(renderer, binding.BaseProperty).Add(binding.Channel, binding.curve.Evaluate(time));
 			}
 			for (int i = 0; i < m_MaterialApplications.Count; i++)
 			{
@@ -418,11 +452,13 @@ namespace RiseAndSwine.Modding
 					return existing;
 				}
 			}
+			Material shared = renderer.sharedMaterial;
 			Material material = renderer.material;
 			var application = new MaterialApplication
 			{
 				Renderer = renderer,
 				Material = material,
+				OwnsMaterial = !ReferenceEquals(shared, material),
 				Property = property,
 				BaseColor = material.HasProperty(property) ? material.GetColor(property) : Color.white,
 			};
@@ -638,7 +674,7 @@ namespace RiseAndSwine.Modding
 			m_Layers.Clear();
 			foreach (MaterialApplication application in m_MaterialApplications)
 			{
-				if (application.Material)
+				if (application.OwnsMaterial && application.Material)
 				{
 					if (Application.isPlaying)
 					{
@@ -681,6 +717,8 @@ namespace RiseAndSwine.Modding
 			public Renderer Renderer;
 
 			public Material Material;
+
+			public bool OwnsMaterial;
 
 			public string Property;
 
@@ -726,7 +764,7 @@ namespace RiseAndSwine.Modding
 
 		private const float EventEpsilon = 1e-6f;
 
-		private const float TerminalEpsilon = 1e-4f;
+		private const float PrecisionEpsilon = 1e-6f;
 
 		private PlayableGraph m_Graph;
 
@@ -735,6 +773,12 @@ namespace RiseAndSwine.Modding
 		private AnimationLayerMixerPlayable m_LayerMixer;
 
 		private readonly List<LayerPlayables> m_Layers = new List<LayerPlayables>();
+
+		private readonly List<PlaybackState> m_TickStates = new List<PlaybackState>();
+
+		private readonly List<PendingEvent> m_PendingEvents = new List<PendingEvent>();
+
+		private readonly List<EventHit> m_Hits = new List<EventHit>();
 
 		private readonly List<MaterialApplication> m_MaterialApplications = new List<MaterialApplication>();
 
