@@ -3592,11 +3592,11 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 776}
-  - component: {fileID: 1703}
   - component: {fileID: 1439}
   - component: {fileID: 1152}
   - component: {fileID: 1893}
   - component: {fileID: 1892}
+  - component: {fileID: 370103929}
   m_Layer: 10
   m_Name: NewContentTag
   m_TagString: Untagged
@@ -33712,23 +33712,6 @@ Animation:
   m_AnimatePhysics: 0
   m_UpdateMode: 0
   m_CullingType: 0
---- !u!111 &1703
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 338}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 1
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!111 &1707
 Animation:
   m_ObjectHideFlags: 0
@@ -47075,7 +47058,6 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: star2
   AttachmentName: star
-  BonePath: root/BN_Star2
   MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -47303,6 +47285,30 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 1209}
   m_maskType: 0
+--- !u!114 &370103929
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 338}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
+  m_ClipNames:
+  - ButtonPulse
+  m_ClipWrapModes: 02000000i
+  m_PlayAutomatically: 1
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
 --- !u!114 &382251787
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -47596,7 +47602,6 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: uncollected_star
   AttachmentName: uncollected_star
-  BonePath: root/BN_JackpotStar_1
   MeshIndex: 1
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -47904,7 +47909,6 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: uncollected_star
   AttachmentName: collected_star
-  BonePath: root/BN_JackpotStar_1
   MeshIndex: 0
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -49625,7 +49629,6 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: uncollected_star
   AttachmentName: collected_star
-  BonePath: root/BN_JackpotStar_1
   MeshIndex: 0
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -49767,7 +49770,7 @@ Transform:
   m_GameObject: {fileID: 893815616}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.12, z: 0}
+  m_LocalPosition: {x: -6.7952715e-17, y: 0.12, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -50061,7 +50064,6 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: bg
   AttachmentName: bg
-  BonePath: 
   MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -51196,7 +51198,6 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: uncollected_star
   AttachmentName: collected_star
-  BonePath: root/BN_JackpotStar_1
   MeshIndex: 0
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -52140,7 +52141,6 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: uncollected_star
   AttachmentName: uncollected_star
-  BonePath: root/BN_JackpotStar_1
   MeshIndex: 1
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -52393,7 +52393,7 @@ Transform:
   m_GameObject: {fileID: 1631668763}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.12, z: 0}
+  m_LocalPosition: {x: -6.7952715e-17, y: 0.12, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -52448,7 +52448,6 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: star2
   AttachmentName: star
-  BonePath: root/BN_Star2
   MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -52911,7 +52910,7 @@ Transform:
   m_GameObject: {fileID: 1820239725}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.12, z: 0}
+  m_LocalPosition: {x: -6.7952715e-17, y: 0.12, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -52984,7 +52983,6 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: star2
   AttachmentName: star
-  BonePath: root/BN_Star2
   MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -53420,7 +53418,6 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: uncollected_star
   AttachmentName: uncollected_star
-  BonePath: root/BN_JackpotStar_1
   MeshIndex: 1
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}

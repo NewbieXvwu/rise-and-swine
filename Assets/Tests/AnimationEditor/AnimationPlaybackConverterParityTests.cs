@@ -204,8 +204,6 @@ public sealed class AnimationPlaybackConverterParityTests
 			GameObject saved = AssetDatabase.LoadAssetAtPath<GameObject>(GuardFixture);
 			Assert.IsTrue(saved.GetComponents<MonoBehaviour>().Any(component => component.GetType().Name == "DisableAfterAnimation"), "guard component saved");
 			Type converter = Type.GetType("AnimationPlaybackConverter, Assembly-CSharp-Editor", throwOnError: true);
-			MethodInfo consumer = converter.GetMethod("LegacyConsumer", BindingFlags.NonPublic | BindingFlags.Static);
-			Assert.AreEqual("DisableAfterAnimation", consumer.Invoke(null, new object[] { saved.transform }), "guard reflection");
 			object report = Convert(GuardFixture);
 			Assert.AreEqual(0, Field<int>(report, report.GetType().GetField("Converted", BindingFlags.Public | BindingFlags.Instance)), report.ToString());
 			Assert.That(Field<List<string>>(report, report.GetType().GetField("Skipped", BindingFlags.Public | BindingFlags.Instance)).Any(line => line.Contains("DisableAfterAnimation")), Is.True, report.ToString());

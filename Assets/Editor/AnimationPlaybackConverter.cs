@@ -58,6 +58,17 @@ public static class AnimationPlaybackConverter
 
 	// The six Halloween/Indy masks and hats that fly away from a pig. Their
 	// clip is only used by these prefabs, so the whole group moves together.
+	// The four owners left by B6. Their ancestor scripts still animate other
+	// objects, but none of them looks up these ButtonPulse components.
+	private static readonly string[] ButtonPulseTailAssets =
+	{
+		"Assets/Prefab/InGameLevelCompleteMenu.prefab",
+		"Assets/Scene/Scenes/UI/Prefabs/EpisodeSelection.unity",
+		"Assets/Scene/Scenes/UI/MainMenu.unity",
+	};
+
+	private static readonly string[] ButtonPulseTailIgnoredConsumers = { "MainMenu", "LevelComplete", "CompactEpisodeSelector" };
+
 	// Autoplay visual loops: rotating glow, loading spinners and Toon eyes.
 	private static readonly string[] VisualLoopAssets =
 	{
@@ -295,6 +306,17 @@ public static class AnimationPlaybackConverter
 		}
 	}
 
+	[MenuItem("Tools/Rise and Swine/Animation/Convert Button Pulse Tail")]
+	public static void ConvertButtonPulseTailMenu()
+	{
+		ConvertButtonPulseTail();
+	}
+
+	public static ConversionReport[] ConvertButtonPulseTail()
+	{
+		return ConvertBatch("Button pulse tail", ButtonPulseTailAssets, ButtonPulseClips, ButtonPulseTailIgnoredConsumers);
+	}
+
 	[MenuItem("Tools/Rise and Swine/Animation/Convert Visual Loops")]
 	public static void ConvertVisualLoopsMenu()
 	{
@@ -328,11 +350,11 @@ public static class AnimationPlaybackConverter
 		return ConvertBatch("Mask animations", MaskAssets, MaskClips);
 	}
 
-	public static ConversionReport[] ConvertBatch(string label, string[] assets, string[] clipNames)
+	public static ConversionReport[] ConvertBatch(string label, string[] assets, string[] clipNames, string[] ignoredConsumers = null)
 	{
 		s_AssetText.Clear();
 		var batch = new HashSet<string>(assets);
-		ConversionContext context = BuildContext(batch, clipNames);
+		ConversionContext context = BuildContext(batch, clipNames, ignoredConsumers);
 		var reports = new List<ConversionReport>(assets.Length);
 		try
 		{
@@ -407,12 +429,16 @@ public static class AnimationPlaybackConverter
 		return ConvertBatch("Single scene", new[] { path }, null)[0];
 	}
 
-	private static ConversionContext BuildContext(ISet<string> batch, IEnumerable<string> clipNames = null)
+	private static ConversionContext BuildContext(ISet<string> batch, IEnumerable<string> clipNames = null, IEnumerable<string> ignoredConsumers = null)
 	{
 		var context = new ConversionContext
 		{
 			Batch = batch,
 		};
+		if (ignoredConsumers != null)
+		{
+			context.IgnoredConsumers = new HashSet<string>(ignoredConsumers, StringComparer.Ordinal);
+		}
 		if (clipNames != null)
 		{
 			context.OwnedClips = new HashSet<string>(clipNames, StringComparer.Ordinal);
@@ -537,7 +563,7 @@ public static class AnimationPlaybackConverter
 		}
 		foreach (Animation animation in root.GetComponentsInChildren<Animation>(true))
 		{
-			if (!IsSkipped(animation) && IsOwned(animation, context) && LegacyConsumer(animation.transform) == null)
+			if (!IsSkipped(animation) && IsOwned(animation, context) && LegacyConsumer(animation.transform, context) == null)
 			{
 				continue;
 			}
@@ -695,15 +721,17 @@ public static class AnimationPlaybackConverter
 		return !context.SkippedClips.Contains(clip) && CountExternalReferences(clip, null, context.Batch) == 0;
 	}
 
-	private static string LegacyConsumer(Transform transform)
+	private static string LegacyConsumer(Transform transform, ConversionContext context)
 	{
 		for (Transform current = transform; current; current = current.parent)
 		{
 			foreach (MonoBehaviour behaviour in current.GetComponents<MonoBehaviour>())
 			{
-				if (behaviour && LegacyAnimationConsumers.Contains(behaviour.GetType().Name))
+				string type = behaviour ? behaviour.GetType().Name : null;
+				if (type != null && LegacyAnimationConsumers.Contains(type)
+					&& (context.IgnoredConsumers == null || !context.IgnoredConsumers.Contains(type)))
 				{
-					return behaviour.GetType().Name;
+					return type;
 				}
 			}
 		}
@@ -805,7 +833,7 @@ public static class AnimationPlaybackConverter
 				}
 				continue;
 			}
-			string consumer = LegacyConsumer(animation.transform);
+			string consumer = LegacyConsumer(animation.transform, context);
 			if (consumer != null)
 			{
 				report.Skipped.Add($"{PathOf(animation.transform)} still calls Animation from {consumer}");
@@ -1191,6 +1219,8 @@ public static class AnimationPlaybackConverter
 		public ISet<string> Batch;
 
 		public ISet<string> OwnedClips;
+
+		public ISet<string> IgnoredConsumers;
 
 		public readonly HashSet<AnimationClip> AlreadyConvertedClips = new HashSet<AnimationClip>();
 
