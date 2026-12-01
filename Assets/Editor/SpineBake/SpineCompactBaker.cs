@@ -24,7 +24,7 @@ public static class SpineCompactBaker
 {
 	private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
-	public static SpineBakeResult BakeRig(SkeletonDataAsset dataAsset, SpineBakeOptions options, params string[] earBones)
+	public static SpineBakeResult BakeRig(SkeletonDataAsset dataAsset, SpineBakeOptions options, bool specialEars = true, params string[] earBones)
 	{
 		SkeletonData data = Load(dataAsset);
 		PrepareFolders(options.OutputFolder);
@@ -36,13 +36,13 @@ public static class SpineCompactBaker
 			skeleton.SetSkin(FindSkin(data, options.SkinName));
 			skeleton.SetToSetupPose();
 			skeleton.UpdateWorldTransform();
-			var bones = CreateHierarchy(root, skeleton, data, result);
+			var bones = CreateHierarchy(root, skeleton, data, result, specialEars);
 			var geometry = new List<SpineCompactGeometry>();
 			int renderers = CreateRenderers(root, skeleton, data, options, result, bones, geometry);
 			var clips = new List<SpineCompactClipData>();
 			foreach (Animation animation in data.Animations)
 			{
-				SpineCompactClipData clip = BuildClip(data, skeleton, animation, root, bones, earBones);
+				SpineCompactClipData clip = BuildClip(data, skeleton, animation, root, bones, specialEars, earBones);
 				clip.Geometry = geometry.ToArray();
 				clips.Add(clip);
 			}
@@ -95,7 +95,7 @@ public static class SpineCompactBaker
 		return skin;
 	}
 
-	private static Dictionary<string, Transform> CreateHierarchy(GameObject root, Skeleton skeleton, SkeletonData data, SpineBakeResult result)
+	private static Dictionary<string, Transform> CreateHierarchy(GameObject root, Skeleton skeleton, SkeletonData data, SpineBakeResult result, bool specialEars)
 	{
 		var bones = new Dictionary<string, Transform>(StringComparer.Ordinal);
 		var transforms = new Transform[data.Bones.Count];
@@ -112,7 +112,7 @@ public static class SpineCompactBaker
 			BoneData boneData = data.Bones.Items[i];
 			Bone bone = skeleton.Bones.Items[i];
 			Transform transform = transforms[i];
-			bool ear = boneData.Name == "Ear_L" || boneData.Name == "Ear_R";
+			bool ear = specialEars && (boneData.Name == "Ear_L" || boneData.Name == "Ear_R");
 			if (ear)
 			{
 				transform.SetParent(root.transform, false);
@@ -257,7 +257,7 @@ public static class SpineCompactBaker
 		return unique;
 	}
 
-	private static SpineCompactClipData BuildClip(SkeletonData data, Skeleton skeleton, Animation animation, GameObject root, Dictionary<string, Transform> bones, params string[] earBones)
+	private static SpineCompactClipData BuildClip(SkeletonData data, Skeleton skeleton, Animation animation, GameObject root, Dictionary<string, Transform> bones, bool specialEars, params string[] earBones)
 	{
 		var clip = new SpineCompactClipData
 		{
@@ -333,7 +333,7 @@ public static class SpineCompactBaker
 			}
 		}
 		clip.Bones = boneTracks.ToArray();
-		if (earBones != null)
+		if (specialEars && earBones != null)
 		{
 			foreach (string name in earBones)
 			{

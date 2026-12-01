@@ -17,10 +17,11 @@ evaluates position, rotation and scale).
 ## Parity
 
 `SpineBakeParity.Batch2` covers every clip with its real loop flag and every
-slot. `LittlePigAdventure` currently reports **1.96 px worst** on `Ear_R` at
-`LittlePigAdventure_Idle` once `t=1.1083`; the other three are being sampled
-behind it. The residual is a small ear matrix difference (about 0.0098 world
-units), not a slot/draw-order mismatch, and is **not accepted** as final.
+slot. Current blocker: the queue-chain sample for `FindTheSkulls` reports
+**8.45 px worst** on `Ear_L` at frame 28, and `LittlePigAdventure` reports
+**1.96 px** on `Ear_R` at `Idle` once `t=1.1083`. Both are ear mixing/transform
+differences; ordinary single-clip selectors and E6 are otherwise exact. Not
+accepted as final.
 
 ## E6
 

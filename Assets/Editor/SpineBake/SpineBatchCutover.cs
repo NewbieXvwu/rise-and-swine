@@ -86,7 +86,7 @@ public static class SpineBatchCutover
 				DefaultAnimation = string.Empty,
 				PrefabName = rig.Name + "_Baked",
 			};
-			SpineBakeResult result = SpineCompactBaker.BakeRig(data, options, "Ear_L", "Ear_R");
+			SpineBakeResult result = SpineCompactBaker.BakeRig(data, options, false);
 			foreach (string prefab in rig.Prefabs) CutPrefab(rig, data, result.PrefabPath, prefab);
 			Debug.Log("Batch 2: " + rig.Name + " baked " + result.RendererCount + " renderers");
 		}
