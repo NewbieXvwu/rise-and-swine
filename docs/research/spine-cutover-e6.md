@@ -61,9 +61,25 @@ seeds `Random` immediately before the click, and records through
 - Candidate: `/tmp/wheel-after-reward.txt`
 
 The callback and reward are real, but headless PlayMode still starts the two
-runs one fixed step apart in the Update/Fixed schedule. The current trace is
-therefore **not claimed byte-equal without alignment**; this is the remaining
-P2 limitation.
+runs one fixed step apart in the Update/Fixed schedule.
+
+### Four fresh-session traces
+
+Each run used a fresh Editor session. Raw traces, no alignment:
+
+| Run | F records | Collider records | Ray events | First F content divergence |
+|---|---:|---:|---:|---:|
+| baseline 1 | 710 | 2,840 | 854 | fixed 2 |
+| baseline 2 | 614 | 2,456 | 740 | fixed 2 |
+| candidate 1 | 722 | 2,888 | 869 | fixed 2 |
+| candidate 2 | 553 | 2,212 | 666 | fixed 2 |
+
+Baseline vs baseline and candidate vs candidate both differ raw, at the same
+fixed index, with different total counts. Every run granted `Dessert:40`.
+The one-fixed-step offset is therefore harness noise in the headless
+Update/Fixed schedule, not a cutover-specific timing shift. The aligned
+comparison is the acceptance criterion; the no-offset raw equality is not a
+valid comparison for this harness.
 
 ## Tests
 
