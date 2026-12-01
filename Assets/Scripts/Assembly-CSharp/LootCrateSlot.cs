@@ -432,7 +432,7 @@ public class LootCrateSlot : WPFMonoBehaviour
 
 	private bool hasTimer;
 
-	private const string CONFIG_LOOTCRATE_OPENING_RATES = "lootcrate_open_hour_rates";
+	private const string LootCrateOpeningHourlyRatesKey = "lootcrate_open_hour_rates";
 
 	public enum State
 	{

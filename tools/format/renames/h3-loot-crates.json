@@ -1,0 +1,22 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "F:CrateCompassIndicator.DEFAULT_CAMERA_SIZE", "new": "DefaultCameraSize" },
+  { "assembly": "Assembly-CSharp", "member": "F:CrateCompassIndicator.MAX_DISTANCE", "new": "MaxDistance" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootCrateRewards.Slot.PART_CHANCES", "new": "PartChancesKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootCrateRewards.Slot.POWERUP_CHANCES", "new": "PowerupChancesKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootCrateRewards.Slot.DESSERT_CHANCES", "new": "DessertChancesKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootCrateRewards.Slot.SCRAP_VARIATION", "new": "ScrapVariationKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootCrateRewards.Slot.SCRAP_CHANCES", "new": "ScrapChancesKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootCrateRewards.Slot.COIN_CHANCES", "new": "CoinChancesKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootCrateRewards.Slot.PART_CHANCE", "new": "PartChanceKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootCrateRewards.Slot.POWERUP_CHANCE", "new": "PowerupChanceKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootCrateRewards.Slot.DESSERT_CHANCE", "new": "DessertChanceKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootCrateRewards.Slot.SCRAP_CHANCE", "new": "ScrapChanceKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootCrateRewards.Slot.COIN_CHANCE", "new": "CoinChanceKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootCrateRewards.Slot.LOOT_BOX_MASK", "new": "LootBoxMaskKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootCrateRewards.Slot.GOLDEN_CUPCAKE_CHANCE", "new": "GoldenCupcakeChanceKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootCrateSlot.CONFIG_LOOTCRATE_OPENING_RATES", "new": "LootCrateOpeningHourlyRatesKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootCrateSlots.CONFIG_LOOTCRATE_OPENING_TIME_KEY", "new": "LootCrateOpeningTimesKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootCrateSlots.CURRENT_OPENING_SLOT_IDENTIFIER", "new": "CurrentOpeningSlotKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootCrateOpenDialog.lootcrateRewardQueue", "new": "lootCrateRewardQueue" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootCrateOpenDialog.levelLootcrateOpened", "new": "levelLootCrateOpened" }
+]
