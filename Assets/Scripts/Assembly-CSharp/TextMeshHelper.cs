@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Text;
+using TMPro;
 using UnityEngine;
 
 public class TextMeshHelper : MonoBehaviour, ITextObjectUpdatedReceiver
@@ -8,7 +9,14 @@ public class TextMeshHelper : MonoBehaviour, ITextObjectUpdatedReceiver
 	{
 		if (go != null && go == gameObject)
 		{
-			TextMeshHelper.Wrap(go.GetComponent<TextMesh>(), (!TextMeshHelper.UsesKanjiCharacters()) ? maxCharacters : maxKanjiCharacters, splitHyphen);
+			int maxCharactersOnRow = (!TextMeshHelper.UsesKanjiCharacters()) ? maxCharacters : maxKanjiCharacters;
+			TextMesh textMesh = go.GetComponent<TextMesh>();
+			if (textMesh == null && go.GetComponent<TMP_Text>() != null)
+			{
+				TextMeshHelper.Wrap(go.GetComponent<TMP_Text>(), maxCharactersOnRow, splitHyphen);
+				return;
+			}
+			TextMeshHelper.Wrap(textMesh, maxCharactersOnRow, splitHyphen);
 		}
 	}
 
@@ -35,13 +43,41 @@ public class TextMeshHelper : MonoBehaviour, ITextObjectUpdatedReceiver
 		}
 	}
 
+	public static void Wrap(TMP_Text[] texts, int maxCharactersOnRow)
+	{
+		if (texts == null || texts.Length == 0)
+		{
+			return;
+		}
+		for (int i = 0; i < texts.Length; i++)
+		{
+			if (texts[i] != null)
+			{
+				TextMeshHelper.Wrap(texts[i], maxCharactersOnRow, false);
+			}
+		}
+	}
+
 	public static void Wrap(TextMesh textMesh, int maxCharactersOnRow, bool splitHyphen = false)
 	{
 		if (textMesh == null || maxCharactersOnRow <= 0)
 		{
 			return;
 		}
-		string text = textMesh.text;
+		textMesh.text = TextMeshHelper.Wrap(textMesh.text, maxCharactersOnRow, splitHyphen);
+	}
+
+	public static void Wrap(TMP_Text text, int maxCharactersOnRow, bool splitHyphen = false)
+	{
+		if (text == null || maxCharactersOnRow <= 0)
+		{
+			return;
+		}
+		text.text = TextMeshHelper.Wrap(text.text, maxCharactersOnRow, splitHyphen);
+	}
+
+	private static string Wrap(string text, int maxCharactersOnRow, bool splitHyphen)
+	{
 		// Chinese and Japanese do not separate words with spaces, so a manual
 		// line break there must not turn into a stray space.
 		string newValue = (!TextMeshHelper.UsesKanjiCharacters()) ? " " : string.Empty;
@@ -121,7 +157,7 @@ public class TextMeshHelper : MonoBehaviour, ITextObjectUpdatedReceiver
 				}
 			}
 		}
-		textMesh.text = stringBuilder.ToString();
+		return stringBuilder.ToString();
 	}
 
 	// Chinese / Japanese line breaking. Instead of cutting after every N
@@ -234,6 +270,44 @@ public class TextMeshHelper : MonoBehaviour, ITextObjectUpdatedReceiver
 		}
 	}
 
+	public static void EnsureTextMeshLocale(TMP_Text[] texts)
+	{
+		if (texts == null)
+		{
+			return;
+		}
+		for (int i = 0; i < texts.Length; i++)
+		{
+			if (texts[i] != null && texts[i].GetComponent<TextMeshLocale>() == null)
+			{
+				texts[i].gameObject.AddComponent<TextMeshLocale>();
+			}
+		}
+	}
+
+	public static void UpdateTextMeshes(TMP_Text[] texts, string text, bool refreshTranslations = false)
+	{
+		if (texts == null || texts.Length == 0)
+		{
+			return;
+		}
+		for (int i = 0; i < texts.Length; i++)
+		{
+			if (texts[i] != null)
+			{
+				texts[i].text = ((!string.IsNullOrEmpty(text)) ? text : string.Empty);
+			}
+			if (refreshTranslations)
+			{
+				TextMeshLocale component = texts[i].GetComponent<TextMeshLocale>();
+				if (component != null)
+				{
+					component.RefreshTranslation(null);
+				}
+			}
+		}
+	}
+
 	public static void UpdateTextMeshes(TextMesh[] textMeshes, string text, bool refreshTranslations = false)
 	{
 		if (textMeshes == null || textMeshes.Length == 0)
@@ -257,7 +331,16 @@ public class TextMeshHelper : MonoBehaviour, ITextObjectUpdatedReceiver
 		}
 	}
 
-	public static void ForceWrapText(TextMesh[] textMeshes, string text, int linebreak)
+	public static void ForceWrapText(TMP_Text[] texts, string text, int linebreak)
+	{
+		string wrapped = TextMeshHelper.ForceWrap(text, linebreak);
+		for (int j = 0; j < texts.Length; j++)
+		{
+			texts[j].text = wrapped;
+		}
+	}
+
+	private static string ForceWrap(string text, int linebreak)
 	{
 		List<char> list = new List<char>();
 		for (int i = 0; i < text.Length; i++)
@@ -268,10 +351,15 @@ public class TextMeshHelper : MonoBehaviour, ITextObjectUpdatedReceiver
 			}
 			list.Add(text[i]);
 		}
-		string text2 = new string(list.ToArray());
+		return new string(list.ToArray());
+	}
+
+	public static void ForceWrapText(TextMesh[] textMeshes, string text, int linebreak)
+	{
+		string wrapped = TextMeshHelper.ForceWrap(text, linebreak);
 		for (int j = 0; j < textMeshes.Length; j++)
 		{
-			textMeshes[j].text = text2;
+			textMeshes[j].text = wrapped;
 		}
 	}
 
