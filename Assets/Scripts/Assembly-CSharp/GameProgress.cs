@@ -1145,12 +1145,6 @@ public class GameProgress : MonoBehaviour
 
 	public static Action OnProgressSaved;
 
-	private const Location DefaultSaveLocation = GameProgress.Location.Local;
-
-	private const Location DefaultLoadLocation = GameProgress.Location.Local;
-
-	private const string NullValue = "NULL";
-
 	[SerializeField]
 	private GameData m_gameData;
 

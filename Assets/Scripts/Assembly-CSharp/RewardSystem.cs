@@ -410,20 +410,6 @@ public class RewardSystem : Singleton<RewardSystem>
 
 	private static bool mFreezeResetTime;
 
-	private const string RANDOM_REWARD_SEED_KEY = "AmazonRandomRewardSeed";
-
-	private const string PENDING_REWARD_LEVEL_KEY = "AmazonPendingRewardLevel";
-
-	private const string LEVEL_KEY = "AmazonRewardLevel";
-
-	private const string REWARD_KEY = "AmazonRewardTime";
-
-	private const string RESET_KEY = "AmazonResetTime";
-
-	private const string TIMER_KEY = "AmazonTimerMode";
-
-	private const string TAG = "LOG - RewardSystem, ";
-
 	private bool mLoginListener;
 
 	private static RewardDataHolder CurrentRewardStatus;
