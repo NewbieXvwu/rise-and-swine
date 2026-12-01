@@ -40,6 +40,21 @@ public static class AnimationPlaybackConverter
 
 	private static readonly string[] OceanClips = { "OceanAnimation", "OceanFoamAnimation" };
 
+	// UI loading spinners. These are the current owners of the clip; the
+	// inventory in docs/plans still lists prefabs that no longer exist.
+	private static readonly string[] LoadingIndicatorAssets =
+	{
+		"Assets/Prefab/DailyChallengeDialog.prefab",
+		"Assets/Prefab/InGameLevelCompleteMenu.prefab",
+		"Assets/Prefab/LeaderboardDialog.prefab",
+		"Assets/Prefab/Loader.prefab",
+		"Assets/Prefab/SeasonEndDialog.prefab",
+		"Assets/Prefab/Shop.prefab",
+		"Assets/Scene/Scenes/UI/CakeRaceMenu.unity",
+	};
+
+	private static readonly string[] LoadingIndicatorClips = { "LoadingIndicatorRoll" };
+
 	private static readonly string[] PilotAssets =
 	{
 		"Assets/Prefab/Bird_Blue.prefab",
@@ -58,6 +73,17 @@ public static class AnimationPlaybackConverter
 	public static ConversionReport[] ConvertOceanBackgrounds()
 	{
 		return ConvertBatch("Ocean backgrounds", OceanAssets, OceanClips);
+	}
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert Loading Indicators")]
+	public static void ConvertLoadingIndicatorsMenu()
+	{
+		ConvertLoadingIndicators();
+	}
+
+	public static ConversionReport[] ConvertLoadingIndicators()
+	{
+		return ConvertBatch("Loading indicators", LoadingIndicatorAssets, LoadingIndicatorClips);
 	}
 
 	public static ConversionReport[] ConvertBatch(string label, string[] assets, string[] clipNames)
