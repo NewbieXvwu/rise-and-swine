@@ -11,8 +11,8 @@ GameObject:
   - component: {fileID: 4269626025987752}
   - component: {fileID: 23741731522780785}
   - component: {fileID: 33034013401112386}
-  - component: {fileID: 111700261498604282}
   - component: {fileID: 114584341150810419}
+  - component: {fileID: 5258903632752944467}
   m_Layer: 0
   m_Name: Icon
   m_TagString: Untagged
@@ -93,23 +93,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1150237619790055}
   m_Mesh: {fileID: 0}
---- !u!111 &111700261498604282
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1150237619790055}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: bc2dc195b0214aa74cc4c1f47763bbcb, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: bc2dc195b0214aa74cc4c1f47763bbcb, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 0
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!114 &114584341150810419
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -128,6 +111,30 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &5258903632752944467
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1150237619790055}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: bc2dc195b0214aa74cc4c1f47763bbcb, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: bc2dc195b0214aa74cc4c1f47763bbcb, type: 2}
+  m_ClipNames:
+  - MapVanishing
+  m_ClipWrapModes: 00000000i
+  m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
 --- !u!1 &1263338874389565
 GameObject:
   m_ObjectHideFlags: 0
@@ -278,7 +285,7 @@ GameObject:
   - component: {fileID: 4535821065671636}
   - component: {fileID: 23467521459404948}
   - component: {fileID: 33592392611871787}
-  - component: {fileID: 111138074143625956}
+  - component: {fileID: 6679783169227664494}
   m_Layer: 0
   m_Name: GoalSprite
   m_TagString: Untagged
@@ -358,23 +365,66 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1282470847597658}
   m_Mesh: {fileID: 4300000, guid: 8140faeaa3f58bb04a34611bedc0e382, type: 2}
---- !u!111 &111138074143625956
-Animation:
+--- !u!114 &6679783169227664494
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1282470847597658}
   m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: fa29fbf36943818c4cb37f72444755cc, type: 2}
-  m_Animations:
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: fa29fbf36943818c4cb37f72444755cc, type: 2}
+  m_Clips:
   - {fileID: 7400000, guid: fa29fbf36943818c4cb37f72444755cc, type: 2}
-  m_WrapMode: 0
+  m_ClipNames:
+  - GoalVanishing
+  m_ClipWrapModes: 00000000i
   m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
   m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
+  m_MaterialCurves:
+  - clip: GoalVanishing
+    path: 
+    property: _Color.a
+    curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: -0.4367118
+        outSlope: -0.4367118
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0.33333334
+        outWeight: 0.33333334
+      - serializedVersion: 3
+        time: 0.6166667
+        value: 0.7306944
+        inSlope: -0.6272243
+        outSlope: -0.6272243
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0.33333334
+        outWeight: 0.33333334
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: -1.906159
+        outSlope: -1.906159
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0.33333334
+        outWeight: 0.33333334
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
 --- !u!1 &1330100132942396
 GameObject:
   m_ObjectHideFlags: 0
@@ -2917,8 +2967,8 @@ GameObject:
   - component: {fileID: 4112916459139541}
   - component: {fileID: 23632564660138424}
   - component: {fileID: 33569394985796270}
-  - component: {fileID: 111494025365724540}
   - component: {fileID: 114332948426518302}
+  - component: {fileID: 5599509262234962749}
   m_Layer: 0
   m_Name: Icon
   m_TagString: Untagged
@@ -2999,23 +3049,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1735737642919694}
   m_Mesh: {fileID: 0}
---- !u!111 &111494025365724540
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1735737642919694}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: bc2dc195b0214aa74cc4c1f47763bbcb, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: bc2dc195b0214aa74cc4c1f47763bbcb, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 0
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!114 &114332948426518302
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3034,6 +3067,30 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &5599509262234962749
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1735737642919694}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: bc2dc195b0214aa74cc4c1f47763bbcb, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: bc2dc195b0214aa74cc4c1f47763bbcb, type: 2}
+  m_ClipNames:
+  - MapVanishing
+  m_ClipWrapModes: 00000000i
+  m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
 --- !u!1 &1834146604394567
 GameObject:
   m_ObjectHideFlags: 0
