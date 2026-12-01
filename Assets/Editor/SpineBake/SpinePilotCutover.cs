@@ -315,6 +315,7 @@ public static class SpinePilotCutover
 			baked.SetupColor = sourceBaked.SetupColor;
 			baked.Color = sourceBaked.Color;
 			baked.AnimateColor = sourceBaked.AnimateColor;
+			renderer.enabled = sourceBaked.SetupEnabled;
 		}
 	}
 }

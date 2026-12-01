@@ -48,7 +48,9 @@ Shock flash window:
 - Pixel mean difference: **0.0002**
 
 The candidate has `AnimateColor=1` on the Shock renderer; the prefab copy now
-includes that flag.
+includes that flag. `pilot/tile_open` and `pilot/tile_1s` capture EpisodeSelection
+without an explicit `Play()`; the baseline/candidate differences are **0.00017**
+and **0.00035** mean, proving the setup attachment set is correct.
 
 ## Real-flow wheel trace
 

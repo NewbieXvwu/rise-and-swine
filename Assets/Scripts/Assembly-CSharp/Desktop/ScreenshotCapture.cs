@@ -196,6 +196,11 @@ public class ScreenshotCapture : MonoBehaviour
 		{
 			list.Add(new Target("pilot/tile_flash", () => TileFlash()));
 		}
+		if (ScreenshotCapture.HasFlag("-rs-capture-pilot-tile"))
+		{
+			list.Add(new Target("pilot/tile_open", () => TileNatural("pilot/tile_open", 1)));
+			list.Add(new Target("pilot/tile_1s", () => TileNatural("pilot/tile_1s", 50)));
+		}
 		for (int i = 0; i < gameData.m_episodeLevels.Count; i++)
 		{
 			string name = gameData.m_episodeLevels[i].Name;
@@ -275,6 +280,16 @@ public class ScreenshotCapture : MonoBehaviour
 			animation.Update(4.87f);
 		}
 		yield return Settle(2);
+		yield return Capture(id);
+	}
+
+	private IEnumerator TileNatural(string id, int frames)
+	{
+		Stage(id, "load");
+		yield return Load(() => Singleton<GameManager>.Instance.LoadEpisodeSelection(false), () => SceneIs("EpisodeSelection") && !Loader.isLoadingLevel);
+		Stage(id, "settle");
+		UnityEngine.Random.InitState(Seed);
+		yield return Settle(frames);
 		yield return Capture(id);
 	}
 

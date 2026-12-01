@@ -24,6 +24,7 @@ public static class WheelTraceTestSupport
 	private static bool s_previousSkipLogin;
 	private static float s_previousCaptureDeltaTime;
 	private static float s_previousTimeScale;
+	private static int s_previousCaptureFramerate;
 
 	public static bool Finished { get; private set; }
 
@@ -32,6 +33,10 @@ public static class WheelTraceTestSupport
 	public static string TracePath { get; private set; }
 
 	public static string GrantedReward { get; private set; }
+
+	public static string BeforeInventory => s_runner != null ? s_runner.BeforeInventory : null;
+
+	public static string AfterInventory => s_runner != null ? s_runner.AfterInventory : null;
 
 	public static void Begin(string profileDirectory, string tracePath, int seed)
 	{
@@ -45,7 +50,8 @@ public static class WheelTraceTestSupport
 		s_previousSkipLogin = HatchManager.SkipOnlineLoginForTests;
 		HatchManager.SkipOnlineLoginForTests = true;
 		s_previousCaptureDeltaTime = Time.captureDeltaTime;
-		Time.captureDeltaTime = 1f / 60f;
+		s_previousCaptureFramerate = Time.captureFramerate;
+		Time.captureFramerate = 60;
 		s_previousTimeScale = Time.timeScale;
 		Time.timeScale = 0f;
 		s_previousProfile = WPFPrefs.TestProfilePath;
@@ -72,6 +78,7 @@ public static class WheelTraceTestSupport
 		WPFPrefs.TestProfilePath = s_previousProfile;
 		HatchManager.SkipOnlineLoginForTests = s_previousSkipLogin;
 		Time.captureDeltaTime = s_previousCaptureDeltaTime;
+		Time.captureFramerate = s_previousCaptureFramerate;
 		Time.timeScale = s_previousTimeScale;
 		EditorUtility.audioMasterMute = s_previousMute;
 	}
@@ -81,9 +88,12 @@ public static class WheelTraceTestSupport
 		public int Seed;
 		private Recorder m_recorder;
 
+		public string BeforeInventory => m_recorder != null ? m_recorder.BeforeInventory : null;
+
+		public string AfterInventory => m_recorder != null ? m_recorder.AfterInventory : null;
+
 		private Button m_pendingButton;
 		private bool m_clickDone;
-		private bool m_pendingNormalize;
 
 		private void Start()
 		{
@@ -94,11 +104,6 @@ public static class WheelTraceTestSupport
 		{
 			if (m_pendingButton != null && !m_clickDone)
 			{
-				if (m_pendingNormalize)
-				{
-					NormalizePopupPhase(m_pendingButton.transform.root.gameObject);
-					m_pendingNormalize = false;
-				}
 				UnityEngine.Random.InitState(Seed);
 				m_clickDone = TryClick(m_pendingButton);
 			}
@@ -134,7 +139,6 @@ public static class WheelTraceTestSupport
 			runner.m_recorder.Mark("spin");
 			runner.m_pendingButton = spinButton;
 			runner.m_clickDone = false;
-			runner.m_pendingNormalize = true;
 			yield return WaitFor(() => runner.m_clickDone, "the real Spin button click", 20f);
 			yield return WaitFor(() => runner.m_recorder.SpinCompleted, "the spin to finish", 30f);
 			yield return WaitFor(() => runner.m_recorder.PayoutFinished, "the reward payout to finish", 30f);
@@ -145,23 +149,6 @@ public static class WheelTraceTestSupport
 			runner.m_recorder.Mark("done");
 			GrantedReward = runner.m_recorder.GrantedReward;
 			runner.m_recorder.Finish();
-		}
-
-		private static void NormalizePopupPhase(GameObject root)
-		{
-			SpineCompactPlayback compact = root.GetComponent<SpineCompactPlayback>();
-			if (compact != null)
-			{
-				compact.Play("PopUp");
-				return;
-			}
-			SkeletonAnimation animation = root.GetComponent<SkeletonAnimation>();
-			if (animation != null)
-			{
-				animation.state.ClearTracks();
-				animation.state.SetAnimation(0, "PopUp", false);
-				animation.Update(0f);
-			}
 		}
 
 		private static Button FindSpinButton(GameObject root)
@@ -252,6 +239,10 @@ public static class WheelTraceTestSupport
 
 		public string GrantedReward { get; private set; }
 
+		public string BeforeInventory { get; private set; }
+
+		public string AfterInventory { get; private set; }
+
 		public bool IsSpinning
 		{
 			get
@@ -333,6 +324,7 @@ public static class WheelTraceTestSupport
 		private void OnSpinCompleted(LootWheel.WheelSlot slot)
 		{
 			SpinCompleted = true;
+			BeforeInventory = InventorySnapshot();
 			if (slot.PeekReward(out LootWheelRewards.LootWheelReward reward))
 			{
 				GrantedReward = reward.Type + ":" + reward.Amount;
@@ -346,7 +338,29 @@ public static class WheelTraceTestSupport
 
 		private void OnPayoutFinished()
 		{
+			AfterInventory = InventorySnapshot();
 			PayoutFinished = true;
+		}
+
+		private static string InventorySnapshot()
+		{
+			int desserts = 0;
+			foreach (GameObject dessert in WPFMonoBehaviour.gameData.m_desserts)
+			{
+				desserts += GameProgress.DessertCount(dessert.name);
+			}
+			int parts = 0;
+			foreach (BasePart.PartTier tier in Enum.GetValues(typeof(BasePart.PartTier)))
+			{
+				foreach (BasePart part in CustomizationManager.GetAllTierParts(tier, CustomizationManager.PartFlags.None))
+				{
+					if (CustomizationManager.IsPartUnlocked(part))
+					{
+						parts++;
+					}
+				}
+			}
+			return GameProgress.ScrapCount() + "|" + desserts + "|" + parts;
 		}
 
 		public void Finish()

@@ -17,20 +17,36 @@ public sealed class WheelTraceTests
 	private static readonly PropertyInfo FinishedProperty = Support.GetProperty("Finished", BindingFlags.Public | BindingFlags.Static);
 	private static readonly PropertyInfo FailureProperty = Support.GetProperty("Failure", BindingFlags.Public | BindingFlags.Static);
 	private static readonly PropertyInfo RewardProperty = Support.GetProperty("GrantedReward", BindingFlags.Public | BindingFlags.Static);
+	private static readonly PropertyInfo BeforeInventoryProperty = Support.GetProperty("BeforeInventory", BindingFlags.Public | BindingFlags.Static);
+	private static readonly PropertyInfo AfterInventoryProperty = Support.GetProperty("AfterInventory", BindingFlags.Public | BindingFlags.Static);
 
 	[UnityTest]
 	[Timeout(120_000)]
 	public IEnumerator RealMainMenuWheelTrace()
 	{
-		string profile = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Library", "WheelTrace", "Profile"));
-		string trace = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Library", "WheelTrace", "current.txt"));
+		yield return Run(1234567, "Dessert:");
+	}
+
+	[UnityTest]
+	[Timeout(120_000)]
+	public IEnumerator RealMainMenuPartRewardTrace()
+	{
+		yield return Run(1, "Part:");
+	}
+
+	private static IEnumerator Run(int seed, string expectedRewardPrefix)
+	{
+		string profile = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Library", "WheelTrace", "Profile-" + seed));
+		string trace = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Library", "WheelTrace", "current-" + seed + ".txt"));
 		Directory.CreateDirectory(profile);
 		Assert.That(BeginMethod, Is.Not.Null);
 		Assert.That(EndMethod, Is.Not.Null);
 		Assert.That(FinishedProperty, Is.Not.Null);
 		Assert.That(FailureProperty, Is.Not.Null);
 		Assert.That(RewardProperty, Is.Not.Null);
-		BeginMethod.Invoke(null, new object[] { profile, trace, 1234567 });
+		Assert.That(BeforeInventoryProperty, Is.Not.Null);
+		Assert.That(AfterInventoryProperty, Is.Not.Null);
+		BeginMethod.Invoke(null, new object[] { profile, trace, seed });
 		try
 		{
 			while (!(bool)FinishedProperty.GetValue(null))
@@ -39,8 +55,11 @@ public sealed class WheelTraceTests
 			}
 			Assert.That(FailureProperty.GetValue(null), Is.Null.Or.Empty, "Wheel trace failed: " + FailureProperty.GetValue(null));
 			Assert.That(File.Exists(trace), Is.True, "No wheel trace was written.");
-			Assert.That(RewardProperty.GetValue(null), Is.Not.Null, "The real spin did not grant a reward.");
-			Assert.That(RewardProperty.GetValue(null), Is.Not.Empty, "The real spin granted an empty reward.");
+			object reward = RewardProperty.GetValue(null);
+			Assert.That(reward, Is.Not.Null, "The real spin did not grant a reward.");
+			Assert.That(reward, Does.StartWith(expectedRewardPrefix), "Unexpected reward " + reward);
+			Assert.That(AfterInventoryProperty.GetValue(null), Is.Not.Null, "The payout did not record final inventory.");
+			Assert.That(AfterInventoryProperty.GetValue(null), Is.Not.EqualTo(BeforeInventoryProperty.GetValue(null)), "The payout did not change the player inventory.");
 		}
 		finally
 		{

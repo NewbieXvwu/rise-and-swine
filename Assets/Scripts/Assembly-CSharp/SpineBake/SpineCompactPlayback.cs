@@ -128,6 +128,7 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		{
 			ResetPose();
 		}
+		ApplySetupVisibility();
 		Sample(0f);
 	}
 
@@ -141,6 +142,10 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		if (SetCurrent(clipName))
 		{
 			m_DeferSlotVisibility = true;
+			if (m_PlayAutomatically)
+			{
+				ApplySetupVisibility();
+			}
 		}
 	}
 
@@ -556,6 +561,20 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 			transform.localPosition = new Vector3(state.X, state.Y, 0f);
 			transform.localRotation = Quaternion.Euler(0f, 0f, state.Rotation);
 			transform.localScale = new Vector3(state.ScaleX, state.ScaleY, state.ScaleZ);
+		}
+	}
+
+	private void ApplySetupVisibility()
+	{
+		for (int i = 0; i < m_Renderers.Length; i++)
+		{
+			SpineBakedRenderer renderer = m_Renderers[i];
+			MeshRenderer mesh = renderer.GetComponent<MeshRenderer>();
+			if (mesh != null)
+			{
+				mesh.enabled = renderer.SetupEnabled;
+			}
+			renderer.Color = renderer.SetupColor;
 		}
 	}
 
