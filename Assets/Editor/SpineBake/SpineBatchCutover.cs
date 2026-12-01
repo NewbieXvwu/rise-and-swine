@@ -100,6 +100,12 @@ public static class SpineBatchCutover
 		AssetDatabase.SaveAssets();
 	}
 
+	private static readonly Rig[] Batch4 =
+	{
+		new Rig { Name = "EndScreen_Banner", Data = "Assets/ScriptableObject/EndScreen_Banner_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab" }, Scenes = Array.Empty<string>() },
+		new Rig { Name = "Level_Up_Wheel_Prize", Data = "Assets/ScriptableObject/Level_Up_Wheel_Prize_SkeletonData.asset", Prefabs = Array.Empty<string>(), Scenes = new[] { "Assets/Scene/Scenes/UI/MainMenu.unity" } },
+	};
+
 	[MenuItem("Tools/Rise and Swine/Spine Bake/Batch 3")]
 	public static void BakeAndCutOverBatch3()
 	{
@@ -118,6 +124,28 @@ public static class SpineBatchCutover
 			foreach (string prefab in rig.Prefabs) CutPrefab(rig, data, result.PrefabPath, prefab);
 			foreach (string scene in rig.Scenes) CutScene(rig, data, result.PrefabPath, scene);
 			Debug.Log("Batch 3: " + rig.Name + " baked " + result.RendererCount + " renderers");
+		}
+		AssetDatabase.SaveAssets();
+	}
+
+	[MenuItem("Tools/Rise and Swine/Spine Bake/Batch 4")]
+	public static void BakeAndCutOverBatch4()
+	{
+		foreach (Rig rig in Batch4)
+		{
+			SkeletonDataAsset data = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.Data);
+			if (data == null) throw new InvalidOperationException("Missing " + rig.Data);
+			var options = new SpineBakeOptions
+			{
+				OutputFolder = "Assets/SpineBaked/Batch4/" + rig.Name,
+				SkinName = "default",
+				DefaultAnimation = string.Empty,
+				PrefabName = rig.Name + "_Baked",
+			};
+			SpineBakeResult result = SpineCompactBaker.BakeRig(data, options);
+			foreach (string prefab in rig.Prefabs) CutPrefab(rig, data, result.PrefabPath, prefab);
+			foreach (string scene in rig.Scenes) CutScene(rig, data, result.PrefabPath, scene);
+			Debug.Log("Batch 4: " + rig.Name + " baked " + result.RendererCount + " renderers");
 		}
 		AssetDatabase.SaveAssets();
 	}
@@ -304,7 +332,9 @@ public static class SpineBatchCutover
 	{
 		foreach (MonoBehaviour behaviour in root.GetComponentsInChildren<MonoBehaviour>(true))
 		{
-			if (behaviour is LootCrateOpenDialog) Assign(behaviour, "closeBtnAnimation", playback);
+			if (behaviour is CakeRaceComplete) Assign(behaviour, "bannerAnimation", playback);
+			else if (behaviour is LootWheelRewardingRoutine) Assign(behaviour, "rewardAnimation", playback);
+			else if (behaviour is LootCrateOpenDialog) Assign(behaviour, "closeBtnAnimation", playback);
 			else if (behaviour is LootCrateSlot) Assign(behaviour, "skeletonAnimation", playback);
 			else if (behaviour is DoubleRewardButton) Assign(behaviour, "sklAnimation", playback);
 			else if (behaviour is LevelComplete) Assign(behaviour, "doubleRewardAnimation", playback);
@@ -325,6 +355,8 @@ public static class SpineBatchCutover
 		SerializedProperty property;
 		switch (fieldName)
 		{
+			case "bannerAnimation": property = serialized.FindProperty("bannerAnimation"); break;
+			case "rewardAnimation": property = serialized.FindProperty("rewardAnimation"); break;
 			case "closeBtnAnimation": property = serialized.FindProperty("closeBtnAnimation"); break;
 			case "skeletonAnimation": property = serialized.FindProperty("skeletonAnimation"); break;
 			case "sklAnimation": property = serialized.FindProperty("sklAnimation"); break;

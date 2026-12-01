@@ -9,8 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4656912069054055}
-  - component: {fileID: 114571186513300084}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: BN_R_Leaf_Small
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25,35 +24,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1001184178140423}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: -0.3608922, w: 0.9326075}
-  m_LocalPosition: {x: -1.2268, y: -1.4692, z: 0}
+  m_LocalRotation: {x: 0, y: 0, z: -0.3608922, w: 0.93260753}
+  m_LocalPosition: {x: -1.2268, y: -1.4691999, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 8110955677384817304}
   m_Father: {fileID: 4590434056399012}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 42.31}
---- !u!114 &114571186513300084
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1001184178140423}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: BN_R_Leaf_Small
-  parentReference: {fileID: 0}
 --- !u!1 &1008258098664704
 GameObject:
   m_ObjectHideFlags: 0
@@ -63,8 +41,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4023018404132186}
-  - component: {fileID: 114917744999825892}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: BN_L_Banner_Back
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -79,35 +56,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1008258098664704}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 1, w: 0.00008721749}
-  m_LocalPosition: {x: -2.1941, y: 0.3122, z: 0}
+  m_LocalRotation: {x: 0, y: 0, z: 1, w: 0.000087217486}
+  m_LocalPosition: {x: -2.1941, y: 0.31219998, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 2181728382035548395}
   m_Father: {fileID: 4529480315948340}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -179.99}
---- !u!114 &114917744999825892
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1008258098664704}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: BN_L_Banner_Back
-  parentReference: {fileID: 0}
 --- !u!1 &1008916724025091
 GameObject:
   m_ObjectHideFlags: 0
@@ -276,8 +232,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4820820427023481}
-  - component: {fileID: 114330997731500178}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: root
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -300,30 +255,8 @@ Transform:
   - {fileID: 4087013110196885}
   - {fileID: 4751595322484872}
   - {fileID: 4601474709404399}
-  m_Father: {fileID: 4075064126224138}
+  m_Father: {fileID: 4634236689394692}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &114330997731500178
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1029472905103434}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: root
-  parentReference: {fileID: 0}
 --- !u!1 &1052850437311111
 GameObject:
   m_ObjectHideFlags: 0
@@ -1129,8 +1062,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4590434056399012}
-  - component: {fileID: 114816102998675068}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: BN_Leaf_Root
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1156,28 +1088,6 @@ Transform:
   - {fileID: 4656912069054055}
   m_Father: {fileID: 4087013110196885}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &114816102998675068
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1114305816270625}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: BN_Leaf_Root
-  parentReference: {fileID: 0}
 --- !u!1 &1128086670230445
 GameObject:
   m_ObjectHideFlags: 0
@@ -1206,8 +1116,7 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 4820820427023481}
+  m_Children: []
   m_Father: {fileID: 4634236689394692}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1134134610498417
@@ -1716,8 +1625,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4529480315948340}
-  - component: {fileID: 114872952781970500}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: BN_Banner_Front
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1740,30 +1648,9 @@ Transform:
   - {fileID: 4503656300107188}
   - {fileID: 4023018404132186}
   - {fileID: 4529815857326713}
+  - {fileID: 8924129147924525871}
   m_Father: {fileID: 4087013110196885}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 89.99}
---- !u!114 &114872952781970500
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1234650907632364}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: BN_Banner_Front
-  parentReference: {fileID: 0}
 --- !u!1 &1263768136839131
 GameObject:
   m_ObjectHideFlags: 0
@@ -1890,8 +1777,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4434010458901291}
-  - component: {fileID: 114997567370069614}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: BN_L_Leaf_Large
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1906,35 +1792,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1266404991432311}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0.147982, w: 0.9889901}
-  m_LocalPosition: {x: -1.2379, y: 0.209, z: 0}
+  m_LocalRotation: {x: 0, y: 0, z: 0.14798202, w: 0.98899007}
+  m_LocalPosition: {x: -1.2379, y: 0.20899999, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 6972346995589336373}
   m_Father: {fileID: 4590434056399012}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -17.02}
---- !u!114 &114997567370069614
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1266404991432311}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: BN_L_Leaf_Large
-  parentReference: {fileID: 0}
 --- !u!1 &1267762715457442
 GameObject:
   m_ObjectHideFlags: 0
@@ -3053,7 +2918,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: adf1a72e92c826a347ecd067cc413a5c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  bannerAnimation: {fileID: 114428193866701325}
+  bannerAnimation: {fileID: 6887232519360640546}
   bannerAnimationPlayerWins: Intro03_PlayerWins
   bannerAnimationOpponentWins: Intro03_OpponentWins2
   bannerLabel:
@@ -3823,8 +3688,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4529815857326713}
-  - component: {fileID: 114515482160670726}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: BN_R_Banner_Back
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3840,34 +3704,13 @@ Transform:
   m_GameObject: {fileID: 1550939478776451}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.1719, y: 0.3122, z: 0}
+  m_LocalPosition: {x: 2.1719, y: 0.31219998, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 7173960376476658527}
   m_Father: {fileID: 4529480315948340}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &114515482160670726
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1550939478776451}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: BN_R_Banner_Back
-  parentReference: {fileID: 0}
 --- !u!1 &1567070564446578
 GameObject:
   m_ObjectHideFlags: 0
@@ -4587,8 +4430,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4790095148649240}
-  - component: {fileID: 114342137127568365}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: BN_R_Leaf_Large
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4603,35 +4445,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1700814049775434}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: -0.1456514, w: 0.989336}
-  m_LocalPosition: {x: -1.2379, y: -0.209, z: 0}
+  m_LocalRotation: {x: 0, y: 0, z: -0.14565137, w: 0.989336}
+  m_LocalPosition: {x: -1.2379, y: -0.20899999, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 4259327577821417287}
   m_Father: {fileID: 4590434056399012}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 16.75}
---- !u!114 &114342137127568365
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1700814049775434}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: BN_R_Leaf_Large
-  parentReference: {fileID: 0}
 --- !u!1 &1705084845174677
 GameObject:
   m_ObjectHideFlags: 0
@@ -4643,8 +4464,7 @@ GameObject:
   - component: {fileID: 4634236689394692}
   - component: {fileID: 33850685080316960}
   - component: {fileID: 23671078303903213}
-  - component: {fileID: 114428193866701325}
-  - component: {fileID: 114352290184597710}
+  - component: {fileID: 6887232519360640546}
   m_Layer: 10
   m_Name: CompletedBanner
   m_TagString: Untagged
@@ -4666,6 +4486,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4075064126224138}
+  - {fileID: 4820820427023481}
   m_Father: {fileID: 4042366707183378}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &33850685080316960
@@ -4728,7 +4549,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &114428193866701325
+--- !u!114 &6887232519360640546
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4737,37 +4558,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 1705084845174677}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 97931f5b87cca4934763e3742277e1d2, type: 3}
+  m_Script: {fileID: 11500000, guid: bf68fc75f9bdc4bcfbfc23530f77852a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: 
-  skeletonDataAsset: {fileID: 11400000, guid: 734f94acf631faa340d47240144e6825, type: 2}
-  initialSkinName: default
-  separatorSlotNames: []
-  zSpacing: 0
-  renderMeshes: 1
-  immutableTriangles: 0
-  pmaVertexColors: 1
-  calculateNormals: 0
-  calculateTangents: 0
-  logErrors: 0
-  disableRenderingOnOverride: 1
-  _animationName: 
-  loop: 0
-  timeScale: 1
---- !u!114 &114352290184597710
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1705084845174677}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d9915420b39c7ba24a4e669d06e343e5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  boneRoot: {fileID: 4075064126224138}
-  skeletonRenderer: {fileID: 114428193866701325}
+  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactPlayback
+  m_Clip: {fileID: 4900000, guid: 749645505b6f24ff0ba3f30be5896348, type: 3}
+  m_AnimationName: 
+  m_Loop: 0
+  m_TimeScale: 1
+  m_TimeSource: 1
+  m_DefaultMix: 0.2
 --- !u!1 &1719723372718619
 GameObject:
   m_ObjectHideFlags: 0
@@ -4777,8 +4576,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4087013110196885}
-  - component: {fileID: 114318210199828143}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: BN_Banner_Root
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4794,7 +4592,7 @@ Transform:
   m_GameObject: {fileID: 1719723372718619}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0.7070451, w: 0.7071685}
-  m_LocalPosition: {x: 0, y: 0.9574, z: 0}
+  m_LocalPosition: {x: 0, y: 0.95739996, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -4802,28 +4600,6 @@ Transform:
   - {fileID: 4590434056399012}
   m_Father: {fileID: 4820820427023481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -89.99}
---- !u!114 &114318210199828143
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1719723372718619}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: BN_Banner_Root
-  parentReference: {fileID: 0}
 --- !u!1 &1743105045327551
 GameObject:
   m_ObjectHideFlags: 0
@@ -5054,8 +4830,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4503656300107188}
-  - component: {fileID: 114505386047637841}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: BN_Banner_Text
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5078,28 +4853,6 @@ Transform:
   - {fileID: 4934793400705723}
   m_Father: {fileID: 4529480315948340}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -89.99}
---- !u!114 &114505386047637841
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1745265060148629}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: BN_Banner_Text
-  parentReference: {fileID: 0}
 --- !u!1 &1775142446844452
 GameObject:
   m_ObjectHideFlags: 0
@@ -5451,8 +5204,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4750025876410477}
-  - component: {fileID: 114119493616408198}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: BN_L_Leaf_Small
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5467,35 +5219,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1839254806378959}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0.3636577, w: 0.9315327}
+  m_LocalRotation: {x: 0, y: 0, z: 0.36365774, w: 0.9315327}
   m_LocalPosition: {x: -1.2268, y: 1.4689, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 882564213240881657}
   m_Father: {fileID: 4590434056399012}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -42.65}
---- !u!114 &114119493616408198
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1839254806378959}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: BN_L_Leaf_Small
-  parentReference: {fileID: 0}
 --- !u!1 &1860942494928276
 GameObject:
   m_ObjectHideFlags: 0
@@ -6030,8 +5761,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4601474709404399}
-  - component: {fileID: 114908141152989488}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: BN_Pillow
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6054,28 +5784,6 @@ Transform:
   - {fileID: 4830710918733314}
   m_Father: {fileID: 4820820427023481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &114908141152989488
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1917663642899398}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: BN_Pillow
-  parentReference: {fileID: 0}
 --- !u!1 &1917838709203134
 GameObject:
   m_ObjectHideFlags: 0
@@ -6139,8 +5847,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4751595322484872}
-  - component: {fileID: 114570986762273543}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: BN_Cake
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6162,28 +5869,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 4820820427023481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -90}
---- !u!114 &114570986762273543
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1935801169290197}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: BN_Cake
-  parentReference: {fileID: 0}
 --- !u!1 &1961036138080559
 GameObject:
   m_ObjectHideFlags: 0
@@ -6397,3 +6082,374 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!1 &208442747931645983
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 882564213240881657}
+  - component: {fileID: 8304429686657369237}
+  m_Layer: 10
+  m_Name: Baked_Leaf_Small_cake_race_end_screen_seppele_small
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &882564213240881657
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 208442747931645983}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1.0171, y: 0.18729997, z: 0}
+  m_LocalScale: {x: 2.9578578, y: 2.948532, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4750025876410477}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8304429686657369237
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 208442747931645983}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 3
+  SlotName: Leaf_Small
+  AttachmentName: cake_race_end_screen/seppele_small
+  BonePath: root/BN_Banner_Root/BN_Leaf_Root/BN_L_Leaf_Small
+  MeshIndex: 3
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: e459df6ea94371aa4f344fc4db92c4f1, type: 2}
+--- !u!1 &2057431439946429091
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8924129147924525871}
+  - component: {fileID: 8650744937037206567}
+  m_Layer: 10
+  m_Name: Baked_Banner_Front_cake_race_end_screen_banner_front
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8924129147924525871
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2057431439946429091}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.06689978, y: 0.020299911, z: 0}
+  m_LocalScale: {x: 7.0600004, y: 1.6999998, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4529480315948340}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8650744937037206567
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2057431439946429091}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 2
+  SlotName: Banner_Front
+  AttachmentName: cake_race_end_screen/banner_front
+  BonePath: root/BN_Banner_Root/BN_Banner_Front
+  MeshIndex: 2
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: 0398f92a50aaee87440a3a432097a7cc, type: 2}
+--- !u!1 &2863825015814326065
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7173960376476658527}
+  - component: {fileID: 6140704067517577289}
+  m_Layer: 10
+  m_Name: Baked_Banner_R_Back_cake_race_end_screen_banner_back
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7173960376476658527
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2863825015814326065}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.86349994, y: -0.64839995, z: 0}
+  m_LocalScale: {x: 2.26, y: 1.6299999, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4529815857326713}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6140704067517577289
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2863825015814326065}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 1
+  SlotName: Banner_R_Back
+  AttachmentName: cake_race_end_screen/banner_back
+  BonePath: root/BN_Banner_Root/BN_Banner_Front/BN_R_Banner_Back
+  MeshIndex: 1
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: e459df6ea94371aa4f344fc4db92c4f1, type: 2}
+--- !u!1 &5376791461998481630
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2181728382035548395}
+  - component: {fileID: 5485984348801620937}
+  m_Layer: 10
+  m_Name: Baked_Banner_L_Back_cake_race_end_screen_banner_back
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2181728382035548395
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5376791461998481630}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.9524, y: 0.6488, z: 0}
+  m_LocalScale: {x: 2.2609375, y: 1.6313, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4023018404132186}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5485984348801620937
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5376791461998481630}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 0
+  SlotName: Banner_L_Back
+  AttachmentName: cake_race_end_screen/banner_back
+  BonePath: root/BN_Banner_Root/BN_Banner_Front/BN_L_Banner_Back
+  MeshIndex: 0
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: e459df6ea94371aa4f344fc4db92c4f1, type: 2}
+--- !u!1 &6829263950186819529
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8110955677384817304}
+  - component: {fileID: 7927818538032170138}
+  m_Layer: 10
+  m_Name: Baked_Leaf_Small2_cake_race_end_screen_seppele_small
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8110955677384817304
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6829263950186819529}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1.0158, y: -0.19319999, z: 0}
+  m_LocalScale: {x: 2.9572072, y: 2.9467094, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4656912069054055}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7927818538032170138
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6829263950186819529}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 4
+  SlotName: Leaf_Small2
+  AttachmentName: cake_race_end_screen/seppele_small
+  BonePath: root/BN_Banner_Root/BN_Leaf_Root/BN_R_Leaf_Small
+  MeshIndex: 4
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: e459df6ea94371aa4f344fc4db92c4f1, type: 2}
+--- !u!1 &7554987069533859453
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4259327577821417287}
+  - component: {fileID: 6323750653740903156}
+  m_Layer: 10
+  m_Name: Baked_Leaf_Large2_cake_race_end_screen_seppele_big
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4259327577821417287
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7554987069533859453}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1.6939002, y: -0.5201, z: 0}
+  m_LocalScale: {x: 4.420295, y: 3.5771348, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4790095148649240}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6323750653740903156
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7554987069533859453}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 6
+  SlotName: Leaf_Large2
+  AttachmentName: cake_race_end_screen/seppele_big
+  BonePath: root/BN_Banner_Root/BN_Leaf_Root/BN_R_Leaf_Large
+  MeshIndex: 6
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: 0398f92a50aaee87440a3a432097a7cc, type: 2}
+--- !u!1 &8861357085886955626
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6972346995589336373}
+  - component: {fileID: 8537157393729298527}
+  m_Layer: 10
+  m_Name: Baked_Leaf_Large_cake_race_end_screen_seppele_big
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6972346995589336373
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8861357085886955626}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1.6963001, y: 0.5116, z: 0}
+  m_LocalScale: {x: 4.4264317, y: 3.5897617, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4434010458901291}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8537157393729298527
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8861357085886955626}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 5
+  SlotName: Leaf_Large
+  AttachmentName: cake_race_end_screen/seppele_big
+  BonePath: root/BN_Banner_Root/BN_Leaf_Root/BN_L_Leaf_Large
+  MeshIndex: 5
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: 0398f92a50aaee87440a3a432097a7cc, type: 2}
