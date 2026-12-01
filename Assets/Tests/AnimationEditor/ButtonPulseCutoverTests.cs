@@ -90,11 +90,9 @@ public sealed class ButtonPulseCutoverTests
 	public void EveryOwnerIsConvertedAndTheOriginalIsNotLegacy()
 	{
 		AnimationClip original = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/ButtonPulse.anim");
-		AnimationClip copy = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/Playback/ButtonPulse_Playback.anim");
 		Assert.IsNotNull(original);
-		Assert.IsNotNull(copy);
 		Assert.IsFalse(original.legacy, "the tail converted the last owners");
-		Assert.IsFalse(copy.legacy, "the batch 6 owners use the non-legacy copy");
+		Assert.IsNull(AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/Playback/ButtonPulse_Playback.anim"), "the copy is deleted");
 		string guid = AssetDatabase.AssetPathToGUID("Assets/AnimationClip/ButtonPulse.anim");
 		foreach (string path in Assets)
 		{

@@ -154,9 +154,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  m_Clip: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
   m_ClipNames:
   - ButtonPulse
   m_ClipWrapModes: 02000000i
@@ -559,9 +559,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  m_Clip: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
   m_ClipNames:
   - ButtonPulse
   m_ClipWrapModes: 02000000i
@@ -693,9 +693,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  m_Clip: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
   m_ClipNames:
   - ButtonPulse
   m_ClipWrapModes: 02000000i
@@ -827,9 +827,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  m_Clip: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
   m_ClipNames:
   - ButtonPulse
   m_ClipWrapModes: 02000000i
@@ -993,9 +993,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  m_Clip: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
   m_ClipNames:
   - ButtonPulse
   m_ClipWrapModes: 02000000i
@@ -1159,9 +1159,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  m_Clip: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
   m_ClipNames:
   - ButtonPulse
   m_ClipWrapModes: 02000000i
@@ -1293,9 +1293,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  m_Clip: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
   m_ClipNames:
   - ButtonPulse
   m_ClipWrapModes: 02000000i
@@ -1460,9 +1460,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  m_Clip: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
   m_ClipNames:
   - ButtonPulse
   m_ClipWrapModes: 02000000i
@@ -1684,9 +1684,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  m_Clip: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
   m_ClipNames:
   - ButtonPulse
   m_ClipWrapModes: 02000000i
@@ -1881,9 +1881,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  m_Clip: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
   m_ClipNames:
   - ButtonPulse
   m_ClipWrapModes: 02000000i

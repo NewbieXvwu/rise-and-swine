@@ -1,7 +1,7 @@
 ﻿using System.Collections;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
-[RequireComponent(typeof(Animation))]
 public class ButtonAnimation : MonoBehaviour
 {
 	public bool PlayWholeAnimation
@@ -38,7 +38,8 @@ public class ButtonAnimation : MonoBehaviour
 	private void Awake()
 	{
 		cachedButton = GetComponent<Button>();
-		cachedAnimation = GetComponent<Animation>();
+		m_playback = GetComponent<AnimationPlayback>();
+		m_legacyAnimation = m_playback ? null : GetComponent<Animation>();
 		if (cachedButton != null)
 		{
 			cachedButton.SetInputDelegate(new Button.InputDelegate(InputHandler));
@@ -62,50 +63,60 @@ public class ButtonAnimation : MonoBehaviour
 
 	public void ResetAnimation()
 	{
-		if (cachedAnimation == null)
+		if (m_playback)
+		{
+			PlaybackState state = m_playback[activateAnimationName];
+			if (state != null)
+			{
+				state.Enabled = true;
+				state.Time = 0f;
+				m_playback.Sample();
+				StopAnimation();
+			}
+			return;
+		}
+		if (m_legacyAnimation == null)
 		{
 			return;
 		}
-		AnimationState animationState = cachedAnimation[activateAnimationName];
+		AnimationState animationState = m_legacyAnimation[activateAnimationName];
 		if (animationState != null)
 		{
 			animationState.enabled = true;
 			animationState.time = 0f;
-			cachedAnimation.Sample();
+			m_legacyAnimation.Sample();
 			StopAnimation();
 		}
 	}
 
 	public void PlayAnimation(string animationName)
 	{
-		if (cachedAnimation == null)
+		if (m_playback)
 		{
-			return;
+			m_playback.Play(animationName);
 		}
-		cachedAnimation.Play(animationName);
+		else if (m_legacyAnimation)
+		{
+			m_legacyAnimation.Play(animationName);
+		}
 	}
 
 	public void StopAnimation()
 	{
-		if (cachedAnimation == null)
+		if (m_playback)
 		{
-			return;
+			m_playback.Stop();
 		}
-		cachedAnimation.Stop();
+		else if (m_legacyAnimation)
+		{
+			m_legacyAnimation.Stop();
+		}
 	}
 
 	private float GetAnimationClipLength(string clipName)
 	{
-		if (cachedAnimation == null)
-		{
-			return 0f;
-		}
-		AnimationClip clip = cachedAnimation.GetClip(clipName);
-		if (clip == null)
-		{
-			return 0f;
-		}
-		return clip.length;
+		AnimationClip clip = m_playback ? m_playback.GetClip(clipName) : m_legacyAnimation ? m_legacyAnimation.GetClip(clipName) : null;
+		return clip ? clip.length : 0f;
 	}
 
 	private void InputHandler(InputEvent input)
@@ -152,7 +163,9 @@ public class ButtonAnimation : MonoBehaviour
 
 	private Button cachedButton;
 
-	private Animation cachedAnimation;
+	private AnimationPlayback m_playback;
+
+	private Animation m_legacyAnimation;
 
 	private bool mouseOver;
 

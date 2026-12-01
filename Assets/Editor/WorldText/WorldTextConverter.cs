@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -520,7 +520,7 @@ public static class WorldTextConverter
 		foreach (string guid in AssetDatabase.FindAssets("t:TMP_FontAsset", new[] { WorldTextFontBuilder.FontFolder }))
 		{
 			var asset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(AssetDatabase.GUIDToAssetPath(guid));
-			if (asset.name.EndsWith(WorldTextFontBuilder.PlayerNameSuffix, StringComparison.Ordinal))
+			if (asset.name.EndsWith(WorldTextFontFallbacks.PlayerNameSuffix, StringComparison.Ordinal))
 			{
 				continue;
 			}

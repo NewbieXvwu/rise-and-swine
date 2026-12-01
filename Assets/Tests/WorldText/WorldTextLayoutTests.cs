@@ -22,6 +22,10 @@ public class WorldTextLayoutTests
 
 	private static readonly Type Converter = Type.GetType("WorldTextConverter, Assembly-CSharp-Editor", true);
 
+	// The runtime fallback lives in Assembly-CSharp, which this assembly cannot
+	// reference either.
+	private static readonly Type Fallbacks = Type.GetType("WorldTextFontFallbacks, Assembly-CSharp", true);
+
 	private const string Localization = "Assets/Resources/localization/localization_data.bytes";
 
 	// TextMesh draws exactly what the layout model says, pixel for pixel
@@ -289,53 +293,83 @@ public class WorldTextLayoutTests
 		Assert.IsEmpty(problems, "No sprite for " + string.Join(", ", problems));
 	}
 
-	// Every static font asset's first fallback is its dynamic player-name twin,
-	// built from the same source font by WorldTextFontBuilder.Build: a name with
-	// a character the static atlas lacks (U+0141 "Ł", a Cyrillic or CJK name in
-	// a Latin locale) then keeps the legacy font's glyphs instead of falling to
-	// an OS font. The twin is dynamic with no baked characters, so a vanilla
-	// string, which the static atlas covers, never reaches it and the screenshot
-	// baseline cannot change.
+	// Player names need a dynamic fallback (a character outside the static
+	// atlas), but it must not be an on-disk asset: TextMeshPro bakes every
+	// glyph it draws into a dynamic asset, which left the working tree dirty
+	// after play mode and the checks. WorldTextFontFallbacks builds the twin in
+	// memory at startup, and this checks it can find each asset's source font.
 	[Test]
-	public void FontAssetsHaveTheirDynamicPlayerNameFallback()
+	public void FontAssetsHaveARuntimeDynamicPlayerNameFallback()
 	{
 		var problems = new List<string>();
 		int checkedAssets = 0;
 		foreach (string path in Directory.GetFiles("Assets/Resources/localization/fonts", "*.asset", SearchOption.TopDirectoryOnly))
 		{
 			string assetPath = path.Replace('\\', '/');
-			if (!assetPath.EndsWith(" SDF.asset", StringComparison.Ordinal) || assetPath.EndsWith(" Names SDF.asset", StringComparison.Ordinal))
+			if (assetPath.EndsWith(" Names SDF.asset", StringComparison.Ordinal))
+			{
+				problems.Add(assetPath + ": a dynamic fallback must not be a committed asset");
+				continue;
+			}
+			if (!assetPath.EndsWith(" SDF.asset", StringComparison.Ordinal))
 			{
 				continue;
 			}
 			TMP_FontAsset asset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(assetPath);
-			if (asset == null)
+			if (asset == null || asset.atlasPopulationMode != AtlasPopulationMode.Static)
 			{
 				continue;
 			}
 			checkedAssets++;
-			string expected = asset.name.Substring(0, asset.name.Length - " SDF".Length) + " Names SDF";
-			if (asset.fallbackFontAssetTable == null || asset.fallbackFontAssetTable.Count == 0 || asset.fallbackFontAssetTable[0] == null)
+			TMP_FontAsset twin = (TMP_FontAsset)Fallbacks.GetMethod("CreateFallback", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { asset });
+			if (twin == null)
 			{
-				problems.Add(asset.name + ": no dynamic player-name fallback");
+				problems.Add(asset.name + ": no runtime dynamic fallback (is its source font in Resources?)");
 				continue;
 			}
-			TMP_FontAsset twin = asset.fallbackFontAssetTable[0];
-			if (twin.name != expected)
+			string suffix = (string)Fallbacks.GetField("PlayerNameSuffix", BindingFlags.Public | BindingFlags.Static).GetValue(null);
+			if (!twin.name.EndsWith(suffix, StringComparison.Ordinal))
 			{
-				problems.Add(asset.name + ": its first fallback is " + twin.name + ", not " + expected);
+				problems.Add(twin.name + ": is not named as a player-name fallback");
 			}
 			if (twin.atlasPopulationMode != AtlasPopulationMode.Dynamic)
 			{
 				problems.Add(twin.name + ": is not a dynamic asset");
 			}
 			// The static assets keep no source font reference (their atlas is
-			// static); the twin needs one to rasterize a new glyph. Its font
-			// name is the static asset's name without " SDF".
+			// static); the twin needs one to rasterize a new glyph.
 			if (twin.sourceFontFile == null || !string.Equals(twin.sourceFontFile.name, asset.name.Substring(0, asset.name.Length - " SDF".Length), StringComparison.OrdinalIgnoreCase))
 			{
 				problems.Add(twin.name + ": is not built from the same source font as " + asset.name);
 			}
+			var chain = (List<TMP_FontAsset>)Fallbacks.GetMethod("WithFallbacks", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { asset, new Dictionary<TMP_FontAsset, TMP_FontAsset> { { asset, twin } } });
+			if (chain.Count == 0 || chain[0] != twin)
+			{
+				problems.Add(asset.name + ": its runtime chain does not start with the dynamic fallback");
+			}
+			foreach (TMP_FontAsset fallback in asset.fallbackFontAssetTable)
+			{
+				// A deleted asset's reference reads as a destroyed object; the
+				// committed table has none, and the runtime chain only carries
+				// live assets.
+				if (fallback == null)
+				{
+					continue;
+				}
+				if (!chain.Contains(fallback))
+				{
+					problems.Add(asset.name + ": the runtime chain lost the static fallback " + fallback.name);
+				}
+			}
+			if (twin.material != null)
+			{
+				UnityEngine.Object.DestroyImmediate(twin.material);
+			}
+			if (twin.atlasTextures != null && twin.atlasTextures.Length > 0 && twin.atlasTextures[0] != null)
+			{
+				UnityEngine.Object.DestroyImmediate(twin.atlasTextures[0]);
+			}
+			UnityEngine.Object.DestroyImmediate(twin);
 		}
 		Assert.That(checkedAssets, Is.GreaterThan(0), "no static world text font asset found");
 		Assert.IsEmpty(problems, string.Join("\n", problems));

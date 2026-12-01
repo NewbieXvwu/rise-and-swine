@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Modding;
+using UnityEngine;
 using UnityEngine.InputSystem;
 using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
@@ -99,7 +100,7 @@ public class PartSecret : MonoBehaviour
 
 	public BasePart partToUnlock;
 
-	public Animation onTapAnimation;
+	public AnimationPlayback onTapAnimation;
 
 	public ParticleSystem collectEffect;
 }
