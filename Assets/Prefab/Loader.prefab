@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 4870587368988969}
   - component: {fileID: 33902476051174769}
   - component: {fileID: 23866705465925548}
-  - component: {fileID: 111683159604330829}
+  - component: {fileID: 8950620212894090354}
   m_Layer: 10
   m_Name: LoadingIndicator
   m_TagString: Untagged
@@ -91,23 +91,29 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!111 &111683159604330829
-Animation:
+--- !u!114 &8950620212894090354
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1353328218242632}
   m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: a20cf8939e400cad476c2c3a94b10c3f, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: a20cf8939e400cad476c2c3a94b10c3f, type: 2}
-  m_WrapMode: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: c470d0df7454d47588bec56a02a67634, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: c470d0df7454d47588bec56a02a67634, type: 2}
+  m_ClipNames:
+  - LoadingIndicatorRoll_Playback
+  m_ClipWrapModes: 02000000i
   m_PlayAutomatically: 1
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
   m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!1 &1845685163491465
 GameObject:
   m_ObjectHideFlags: 0

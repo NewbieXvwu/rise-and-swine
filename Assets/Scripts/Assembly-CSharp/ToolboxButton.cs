@@ -129,10 +129,6 @@ public class ToolboxButton : SliderButton
 
 	private bool lastIsPlaying;
 
-	private const string AnimName = "ToolBoxButtonSlide";
-
-	private const string ToolBoxAnimName = "ToolBoxButton";
-
 	private bool m_powerupTutorialShown;
 
 	private bool m_openList;

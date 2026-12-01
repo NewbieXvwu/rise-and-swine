@@ -2025,7 +2025,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1105498293921391}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: -0.7206721, w: 0.693276}
+  m_LocalRotation: {x: 0, y: 0, z: -0.72067213, w: 0.69327605}
   m_LocalPosition: {x: 1.0071, y: -0.0646, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -3150,7 +3150,7 @@ Transform:
   m_GameObject: {fileID: 1164077419411654}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -5.55, y: -4.77, z: 0}
+  m_LocalPosition: {x: -5.55, y: -4.77, z: -0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -14120,7 +14120,7 @@ Transform:
   m_GameObject: {fileID: 1393167204749633}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -5.55, y: 0, z: 0}
+  m_LocalPosition: {x: -5.55, y: -0, z: -0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -24987,7 +24987,7 @@ GameObject:
   - component: {fileID: 33049373931134396}
   - component: {fileID: 23140493797758565}
   - component: {fileID: 114804023885586635}
-  - component: {fileID: 111458227894330090}
+  - component: {fileID: 5324114519687076649}
   m_Layer: 10
   m_Name: Loader
   m_TagString: Untagged
@@ -25085,23 +25085,29 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
---- !u!111 &111458227894330090
-Animation:
+--- !u!114 &5324114519687076649
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1601194422514957}
   m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: a20cf8939e400cad476c2c3a94b10c3f, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: a20cf8939e400cad476c2c3a94b10c3f, type: 2}
-  m_WrapMode: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: c470d0df7454d47588bec56a02a67634, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: c470d0df7454d47588bec56a02a67634, type: 2}
+  m_ClipNames:
+  - LoadingIndicatorRoll_Playback
+  m_ClipWrapModes: 02000000i
   m_PlayAutomatically: 1
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
   m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!1 &1606063022566011
 GameObject:
   m_ObjectHideFlags: 0
@@ -28712,7 +28718,7 @@ Transform:
   m_GameObject: {fileID: 1673809405161686}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1.85, y: 0, z: 0}
+  m_LocalPosition: {x: -1.8500001, y: -0, z: -0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -34190,7 +34196,7 @@ Transform:
   m_GameObject: {fileID: 1784301562931251}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1.85, y: -4.77, z: 0}
+  m_LocalPosition: {x: -1.8500001, y: -4.77, z: -0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -41552,7 +41558,7 @@ Transform:
   m_GameObject: {fileID: 1898933197493433}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.85, y: 0, z: 0}
+  m_LocalPosition: {x: 1.8499999, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

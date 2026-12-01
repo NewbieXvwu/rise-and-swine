@@ -177,10 +177,16 @@ public static class AudioOutput
 		{
 			if (source.clip == null || source.clip.length <= 0f)
 			{
-				Clear(source);
-				return false;
+				// Only the main clip is gone; one-shots already playing on the
+				// source keep playing, as they do on a real AudioSource.
+				playback.Playing = false;
+				playback.Paused = false;
+				playback.Offset = 0f;
 			}
-			Position(source, playback);
+			else
+			{
+				Position(source, playback);
+			}
 		}
 		bool oneShot = HasActiveOneShot(playback);
 		return playback.Playing || oneShot;

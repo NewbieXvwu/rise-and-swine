@@ -7,8 +7,8 @@ public class Rocket : BasePropulsion
 {
 	public override bool IsEnabled()
 	{
-		float num = Time.time - m_timeBoostStarted;
-		return num < m_ignitionTime + m_boostDuration + m_boostEndDuration;
+		float elapsed = Time.time - m_timeBoostStarted;
+		return elapsed < m_ignitionTime + m_boostDuration + m_boostEndDuration;
 	}
 
 	public override BasePart.Direction EffectDirection()
@@ -27,10 +27,10 @@ public class Rocket : BasePropulsion
 		m_rightAttachment.SetActive(false);
 		m_topAttachment.SetActive(false);
 		m_bottomAttachment.SetActive(false);
-		Transform transform = base.transform.Find("BottleVisualization");
-		if (transform)
+		Transform bottle = base.transform.Find("BottleVisualization");
+		if (bottle)
 		{
-			m_visualization = transform.gameObject;
+			m_visualization = bottle.gameObject;
 		}
 		m_origScale = base.transform.localScale;
 		m_timeBoostStarted = -1000f;
@@ -55,14 +55,14 @@ public class Rocket : BasePropulsion
 
 	public override void ChangeVisualConnections()
 	{
-		bool flag = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Up, m_gridRotation));
-		bool flag2 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Down, m_gridRotation));
-		bool flag3 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Left, m_gridRotation));
-		bool flag4 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Right, m_gridRotation));
-		m_leftAttachment.SetActive(flag3);
-		m_rightAttachment.SetActive(flag4);
-		m_topAttachment.SetActive(flag);
-		m_bottomAttachment.SetActive(flag2 || (!flag && !flag3 && !flag4));
+		bool canConnectUp = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Up, m_gridRotation));
+		bool canConnectDown = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Down, m_gridRotation));
+		bool canConnectLeft = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Left, m_gridRotation));
+		bool canConnectRight = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Right, m_gridRotation));
+		m_leftAttachment.SetActive(canConnectLeft);
+		m_rightAttachment.SetActive(canConnectRight);
+		m_topAttachment.SetActive(canConnectUp);
+		m_bottomAttachment.SetActive(canConnectDown || (!canConnectUp && !canConnectLeft && !canConnectRight));
 		m_leftAttachment.GetComponent<BoxCollider>().isTrigger = !m_leftAttachment.activeInHierarchy;
 		m_rightAttachment.GetComponent<BoxCollider>().isTrigger = !m_rightAttachment.activeInHierarchy;
 		m_topAttachment.GetComponent<BoxCollider>().isTrigger = !m_topAttachment.activeInHierarchy;
@@ -93,7 +93,7 @@ public class Rocket : BasePropulsion
 
 	public void Update()
 	{
-		float num = Time.time - m_timeBoostStarted;
+		float elapsed = Time.time - m_timeBoostStarted;
 		if (m_boostUsed && m_content && m_currentAlpha > 0f)
 		{
 			m_currentAlpha -= Time.deltaTime;
@@ -107,7 +107,7 @@ public class Rocket : BasePropulsion
 				m_content2.material.color = new Color(1f - m_currentAlpha, 1f - m_currentAlpha, 1f - m_currentAlpha, 1f - m_currentAlpha);
 			}
 		}
-		if (num < m_ignitionTime)
+		if (elapsed < m_ignitionTime)
 		{
 			return;
 		}
@@ -118,8 +118,8 @@ public class Rocket : BasePropulsion
 			{
 				m_currentAlpha2 = 0f;
 			}
-			Color color = new Color(m_currentAlpha2, m_currentAlpha2, m_currentAlpha2, m_currentAlpha2);
-			m_content2.material.color = color;
+			Color fadeColor = new Color(m_currentAlpha2, m_currentAlpha2, m_currentAlpha2, m_currentAlpha2);
+			m_content2.material.color = fadeColor;
 		}
 	}
 
@@ -129,8 +129,8 @@ public class Rocket : BasePropulsion
 		{
 			return;
 		}
-		float num = Time.time - m_timeBoostStarted;
-		if (num < m_ignitionTime)
+		float elapsed = Time.time - m_timeBoostStarted;
+		if (elapsed < m_ignitionTime)
 		{
 			if (m_visualization)
 			{
@@ -138,8 +138,8 @@ public class Rocket : BasePropulsion
 			}
 			return;
 		}
-		float num2 = 1f;
-		if (num > m_ignitionTime)
+		float forceScale = 1f;
+		if (elapsed > m_ignitionTime)
 		{
 			if (m_boostUsed)
 			{
@@ -149,15 +149,15 @@ public class Rocket : BasePropulsion
 				}
 				if (m_visualization)
 				{
-					Transform transform = m_visualization.transform.Find("Cork");
-					if (transform)
+					Transform cork = m_visualization.transform.Find("Cork");
+					if (cork)
 					{
-						transform.parent = base.transform.parent;
-						transform.GetComponent<Cork>().Fly(-20f * base.transform.right, 200f, 0.75f);
+						cork.parent = base.transform.parent;
+						cork.GetComponent<Cork>().Fly(-20f * base.transform.right, 200f, 0.75f);
 					}
 				}
 			}
-			if (num < m_ignitionTime + m_boostDuration + m_boostEndDuration)
+			if (elapsed < m_ignitionTime + m_boostDuration + m_boostEndDuration)
 			{
 				if (!m_particlesFiringInstance.isPlaying)
 				{
@@ -169,7 +169,7 @@ public class Rocket : BasePropulsion
 				m_particlesFiringInstance.Stop();
 			}
 		}
-		if (num > m_ignitionTime + m_boostDuration + m_boostEndDuration)
+		if (elapsed > m_ignitionTime + m_boostDuration + m_boostEndDuration)
 		{
 			if (m_explodes)
 			{
@@ -179,28 +179,28 @@ public class Rocket : BasePropulsion
 			Destroy(m_particlesFiringInstance.gameObject);
 			m_enabled = false;
 		}
-		if (num > m_ignitionTime + m_boostDuration)
+		if (elapsed > m_ignitionTime + m_boostDuration)
 		{
-			num2 = 1f - (num - m_boostDuration - m_ignitionTime) / m_boostEndDuration;
+			forceScale = 1f - (elapsed - m_boostDuration - m_ignitionTime) / m_boostEndDuration;
 		}
-		float num3 = num2 * m_boostForce;
-		Vector3 zero = Vector3.zero;
-		Vector3 position = transform.position + zero * 0.5f;
-		Vector3 vector = transform.TransformDirection(m_direction);
-		num3 = LimitForceForSpeed(num3, vector);
-		CachedRigidbody.AddForceAtPosition(num3 * vector, position, ForceMode.Force);
+		float force = forceScale * m_boostForce;
+		Vector3 zeroOffset = Vector3.zero;
+		Vector3 forcePosition = transform.position + zeroOffset * 0.5f;
+		Vector3 forceDirection = transform.TransformDirection(m_direction);
+		force = LimitForceForSpeed(force, forceDirection);
+		CachedRigidbody.AddForceAtPosition(force * forceDirection, forcePosition, ForceMode.Force);
 	}
 
 	private float LimitForceForSpeed(float forceMagnitude, Vector3 forceDir)
 	{
 		Vector3 velocity = CachedRigidbody.linearVelocity;
-		float num = Vector3.Dot(velocity.normalized, forceDir);
-		if (num > 0f)
+		float forwardSpeed = Vector3.Dot(velocity.normalized, forceDir);
+		if (forwardSpeed > 0f)
 		{
-			Vector3 vector = velocity * num;
-			if (vector.magnitude > m_maximumSpeed)
+			Vector3 forwardVelocity = velocity * forwardSpeed;
+			if (forwardVelocity.magnitude > m_maximumSpeed)
 			{
-				return forceMagnitude / (1f + vector.magnitude - m_maximumSpeed);
+				return forceMagnitude / (1f + forwardVelocity.magnitude - m_maximumSpeed);
 			}
 		}
 		return forceMagnitude;
@@ -219,29 +219,29 @@ public class Rocket : BasePropulsion
 		contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), -1);
 		if (m_loopAudio != null)
 		{
-			float length;
+			float audioLength;
 			if (m_shakeAudio != null)
 			{
-				length = m_shakeAudio.clip.length;
+				audioLength = m_shakeAudio.clip.length;
 				Singleton<AudioManager>.Instance.SpawnOneShotEffect(m_shakeAudio, transform);
 			}
 			else
 			{
-				length = m_launchAudio.clip.length;
+				audioLength = m_launchAudio.clip.length;
 			}
 			StartCoroutine(CoroutineRunner.DelayActionSequence(delegate
 			{
 				m_loopAudioObject = Singleton<AudioManager>.Instance.SpawnLoopingEffect(m_loopAudio, transform);
-				AudioSource loopAudioSource = m_loopAudioObject.GetComponent<AudioSource>();
-				float originalVolume = loopAudioSource.volume;
+				AudioSource loopSource = m_loopAudioObject.GetComponent<AudioSource>();
+				float initialVolume = loopSource.volume;
 				if (m_loopAudioTimeLimit > 0f)
 				{
 					StartCoroutine(CoroutineRunner.DeltaAction(m_loopAudioTimeLimit, false, delegate (float t)
 					{
-						loopAudioSource.volume = originalVolume * t;
+						loopSource.volume = initialVolume * t;
 					}));
 				}
-			}, length, false));
+			}, audioLength, false));
 		}
 		else
 		{
@@ -265,19 +265,19 @@ public class Rocket : BasePropulsion
 
 	public void Explode()
 	{
-		Collider[] array = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
-		foreach (Collider collider in array)
+		Collider[] overlaps = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
+		foreach (Collider hitCollider in overlaps)
 		{
-			GameObject gameObject = FindParentWithRigidBody(collider.gameObject);
-			if (gameObject != null)
+			GameObject hitObject = FindParentWithRigidBody(hitCollider.gameObject);
+			if (hitObject != null)
 			{
-				int num = CountChildColliders(gameObject, 0);
-				AddExplosionForce(gameObject, 1f / (float)num);
+				int childColliderCount = CountChildColliders(hitObject, 0);
+				AddExplosionForce(hitObject, 1f / (float)childColliderCount);
 			}
-			TNT component = collider.GetComponent<TNT>();
-			if (component)
+			TNT tnt = hitCollider.GetComponent<TNT>();
+			if (tnt)
 			{
-				component.Explode();
+				tnt.Explode();
 			}
 		}
 		WPFMonoBehaviour.effectManager.CreateParticles(m_smokeCloud, transform.position - Vector3.forward * 12f, true);
@@ -305,48 +305,48 @@ public class Rocket : BasePropulsion
 		{
 			count++;
 		}
-		for (int i = 0; i < obj.transform.childCount; i++)
+		for (int childIndex = 0; childIndex < obj.transform.childCount; childIndex++)
 		{
-			count = CountChildColliders(obj.transform.GetChild(i).gameObject, count);
+			count = CountChildColliders(obj.transform.GetChild(childIndex).gameObject, count);
 		}
 		return count;
 	}
 
 	private void AddExplosionForce(GameObject target, float forceFactor)
 	{
-		Vector3 vector = target.transform.position - transform.position;
-		float f = Mathf.Max(vector.magnitude, 1f);
-		float num = forceFactor * m_explosionImpulse / Mathf.Pow(f, 1.5f);
-		Rigidbody component = target.GetComponent<Rigidbody>();
-		if (component.mass < 0.1f)
+		Vector3 offset = target.transform.position - transform.position;
+		float distance = Mathf.Max(offset.magnitude, 1f);
+		float impulse = forceFactor * m_explosionImpulse / Mathf.Pow(distance, 1.5f);
+		Rigidbody targetBody = target.GetComponent<Rigidbody>();
+		if (targetBody.mass < 0.1f)
 		{
-			num *= component.mass;
+			impulse *= targetBody.mass;
 		}
-		else if (component.mass < 0.4f)
+		else if (targetBody.mass < 0.4f)
 		{
-			num *= component.mass / 0.4f;
+			impulse *= targetBody.mass / 0.4f;
 		}
-		component.AddForce(num * vector.normalized, ForceMode.Impulse);
+		targetBody.AddForce(impulse * offset.normalized, ForceMode.Impulse);
 	}
 
 	private IEnumerator ShineExplosionLight()
 	{
-		PointLightSource pls = GetComponentInChildren<PointLightSource>();
-		if (pls)
+		PointLightSource light = GetComponentInChildren<PointLightSource>();
+		if (light)
 		{
-			pls.size = 4f;
+			light.size = 4f;
 			if (CachedRenderer)
 			{
 				CachedRenderer.enabled = false;
 			}
-			PointLightSource pointLightSource = pls;
-			pointLightSource.onLightTurnOff += new Action(delegate ()
+			PointLightSource lightSource = light;
+			lightSource.onLightTurnOff += new Action(delegate ()
 			{
 				Destroy(gameObject);
 			});
-			pls.isEnabled = true;
-			yield return new WaitForSeconds(pls.turnOnCurve[pls.turnOnCurve.length - 1].time);
-			pls.isEnabled = false;
+			light.isEnabled = true;
+			yield return new WaitForSeconds(light.turnOnCurve[light.turnOnCurve.length - 1].time);
+			light.isEnabled = false;
 		}
 		else
 		{

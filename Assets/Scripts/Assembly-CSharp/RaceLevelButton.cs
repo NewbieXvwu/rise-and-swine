@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 public class RaceLevelButton : MonoBehaviour
@@ -95,7 +96,7 @@ public class RaceLevelButton : MonoBehaviour
 			{
 				float num2 = Mathf.Clamp(GameProgress.GetBestTime(sceneName2), 0f, 3599.99f);
 				TimeSpan timeSpan = TimeSpan.FromSeconds((double)num2);
-				transform.Find("BestTime").GetComponent<TextMesh>().text = string.Format("{0:D2}:{1:D2}.{2:D2}", timeSpan.Minutes, timeSpan.Seconds, timeSpan.Milliseconds / 10);
+				transform.Find("BestTime").GetComponent<TextMeshPro>().text = string.Format("{0:D2}:{1:D2}.{2:D2}", timeSpan.Minutes, timeSpan.Seconds, timeSpan.Milliseconds / 10);
 				transform.Find("BestTime").gameObject.SetActive(true);
 				transform.Find("TimeBG").gameObject.SetActive(true);
 			}
@@ -173,7 +174,7 @@ public class RaceLevelButton : MonoBehaviour
 	private RaceLevelSelector m_raceLevelSelector;
 
 	[SerializeField]
-	private TextMesh m_starsText;
+	private TextMeshPro m_starsText;
 
 	[SerializeField]
 	private AnimationClip shake;

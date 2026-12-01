@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 
 public class SpecialSandboxUnlockDialog : TextDialog
 {
@@ -153,13 +154,13 @@ public class SpecialSandboxUnlockDialog : TextDialog
 	private Sprite sandboxLogo;
 
 	[SerializeField]
-	private TextMesh costTextEnabled;
+	private TextMeshPro costTextEnabled;
 
 	[SerializeField]
-	private TextMesh costTextDisabled;
+	private TextMeshPro costTextDisabled;
 
 	[SerializeField]
-	private TextMesh[] collectedTexts;
+	private TextMeshPro[] collectedTexts;
 
 	public enum UnlockType
 	{

@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 public class LootWheelPopup : TextDialog
@@ -20,7 +21,7 @@ public class LootWheelPopup : TextDialog
 	{
 		set
 		{
-			TextMesh[] textMeshes = enabledSpinButton.transform.parent.GetComponentsInChildren<TextMesh>(true);
+			TextMeshPro[] textMeshes = enabledSpinButton.transform.parent.GetComponentsInChildren<TextMeshPro>(true);
 			for (int i = 0; i < textMeshes.Length; i++)
 			{
 				textMeshes[i].text = value;
@@ -166,8 +167,6 @@ public class LootWheelPopup : TextDialog
 
 	[SerializeField]
 	private GameObject disabledSpinButton;
-
-	private bool coinsWasVisible;
 
 	private bool scrapWasVisible;
 }

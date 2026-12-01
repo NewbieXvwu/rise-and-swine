@@ -339,8 +339,6 @@ public class CustomizationManager
 
 	public static Action<BasePart> OnPartUnlocked;
 
-	private const string NewPartsKey = "NewParts";
-
 	private static int cachedUnlockedPartCount = -1;
 
 	private static int[] cachedPartTierCount = new int[]

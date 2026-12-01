@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 
 public class LevelsUnlockDialog : MonoBehaviour, ITextObjectUpdatedReceiver
 {
@@ -66,12 +67,12 @@ public class LevelsUnlockDialog : MonoBehaviour, ITextObjectUpdatedReceiver
 
 	public void TextUpdated(GameObject textObject)
 	{
-		TextMesh component = textObject.GetComponent<TextMesh>();
+		TextMeshPro component = textObject.GetComponent<TextMeshPro>();
 		if (component.text.Contains("%"))
 		{
 			if (isButton)
 			{
-				component.text = component.text.Replace("%3", gameObject.transform.FindChildRecursively("PriceText").GetComponent<TextMesh>().text);
+				component.text = component.text.Replace("%3", gameObject.transform.FindChildRecursively("PriceText").GetComponent<TextMeshPro>().text);
 			}
 			string text = GameProgress.GetMinimumLockedLevel(Singleton<GameManager>.Instance.CurrentEpisodeIndex).ToString();
 			component.text = component.text.Replace("%1", text);

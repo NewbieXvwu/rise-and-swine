@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using TMPro;
 using UnityEngine;
 
 public class AchievementPopup : MonoBehaviour
@@ -6,7 +7,7 @@ public class AchievementPopup : MonoBehaviour
 	private void Start()
 	{
 		m_popup = transform.Find("Popup").gameObject;
-		m_text = transform.Find("Popup/Text").GetComponent<TextMesh>();
+		m_text = transform.Find("Popup/Text").GetComponent<TextMeshPro>();
 		m_icon = transform.Find("Popup/Icon").GetComponent<Renderer>();
 		m_sprite = transform.Find("Popup/SpriteIcon").GetComponent<SpriteRenderer>();
 		m_localeText = transform.Find("Popup/Text").GetComponent<TextMeshLocale>();
@@ -76,7 +77,7 @@ public class AchievementPopup : MonoBehaviour
 
 	private Renderer m_icon;
 
-	private TextMesh m_text;
+	private TextMeshPro m_text;
 
 	private TextMeshLocale m_localeText;
 

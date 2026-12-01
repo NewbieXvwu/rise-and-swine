@@ -52,6 +52,134 @@ public class WorldTextLayoutTests
 		Assert.That(report, Does.Not.Contain("differs"), report);
 	}
 
+	// TextMesh's offsetZ moves the glyphs and the bounds along local z, at
+	// any character size; WorldTextLayout's does the same.
+	[Test]
+	public void OffsetZIsTextMeshs()
+	{
+		var font = Resources.Load<Font>("Localization/Fonts/CCBattleCryRegular");
+		var fontAsset = Resources.Load<TMP_FontAsset>("Localization/Fonts/CCBattleCryRegular SDF");
+		var objects = new List<GameObject>();
+		try
+		{
+			foreach (float offsetZ in new[] { 0.1f, -0.2f })
+			{
+				var legacyObject = new GameObject("Legacy") { hideFlags = HideFlags.HideAndDontSave };
+				objects.Add(legacyObject);
+				var legacy = legacyObject.AddComponent<TextMesh>();
+				legacy.font = font;
+				legacy.text = "Ab 12";
+				legacy.characterSize = 0.5f;
+				legacy.offsetZ = offsetZ;
+				legacyObject.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+
+				var textObject = new GameObject("Text") { hideFlags = HideFlags.HideAndDontSave };
+				objects.Add(textObject);
+				var text = textObject.AddComponent<TextMeshPro>();
+				text.font = fontAsset;
+				text.fontSize = font.fontSize * 0.5f;
+				text.textWrappingMode = TextWrappingModes.NoWrap;
+				text.fontFeatures = new List<UnityEngine.TextCore.OTL_FeatureTag>();
+				text.text = legacy.text;
+				var layout = new SerializedObject(textObject.AddComponent(Type.GetType("WorldTextLayout, Assembly-CSharp", true)));
+				layout.FindProperty("offsetZ").floatValue = offsetZ;
+				layout.ApplyModifiedPropertiesWithoutUndo();
+				text.ForceMeshUpdate();
+
+				Bounds expected = legacyObject.GetComponent<MeshRenderer>().localBounds;
+				Bounds actual = textObject.GetComponent<MeshRenderer>().localBounds;
+				Assert.That(actual.center.z, Is.EqualTo(expected.center.z).Within(1e-6f), "bounds at offsetZ " + offsetZ);
+				int visible = text.textInfo.characterInfo.Take(text.textInfo.characterCount).Count(character => character.isVisible);
+				Assert.That(text.mesh.vertices.Take(visible * 4).Select(v => v.z), Is.All.EqualTo(offsetZ).Within(1e-6f), "glyphs at offsetZ " + offsetZ);
+			}
+		}
+		finally
+		{
+			foreach (GameObject created in objects)
+			{
+				UnityEngine.Object.DestroyImmediate(created);
+			}
+		}
+	}
+
+	// TextMesh draws nothing for C0, DEL and C1 control characters (two
+	// French translations start with U+0090) and gives them no width;
+	// WorldTextLayout leaves them out of TextMeshPro's layout.
+	[Test]
+	public void ControlCharactersAreTextMeshs()
+	{
+		var font = Resources.Load<Font>("Localization/Fonts/AngryBirds-Regular");
+		var fontAsset = Resources.Load<TMP_FontAsset>("Localization/Fonts/AngryBirds-Regular SDF");
+		var objects = new List<GameObject>();
+		try
+		{
+			Vector3[] Glyphs(string value)
+			{
+				var textObject = new GameObject("Text") { hideFlags = HideFlags.HideAndDontSave };
+				objects.Add(textObject);
+				var text = textObject.AddComponent<TextMeshPro>();
+				text.font = fontAsset;
+				text.fontSize = font.fontSize;
+				text.textWrappingMode = TextWrappingModes.NoWrap;
+				text.fontFeatures = new List<UnityEngine.TextCore.OTL_FeatureTag>();
+				text.text = value;
+				textObject.AddComponent(Type.GetType("WorldTextLayout, Assembly-CSharp", true));
+				text.ForceMeshUpdate();
+				int visible = text.textInfo.characterInfo.Take(text.textInfo.characterCount).Count(character => character.isVisible);
+				return text.mesh.vertices.Take(visible * 4).ToArray();
+			}
+
+			float Width(string value)
+			{
+				var legacyObject = new GameObject("Legacy") { hideFlags = HideFlags.HideAndDontSave };
+				objects.Add(legacyObject);
+				var legacy = legacyObject.AddComponent<TextMesh>();
+				legacy.font = font;
+				legacy.text = value;
+				legacyObject.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+				return legacyObject.GetComponent<MeshRenderer>().localBounds.size.x;
+			}
+
+			Vector3[] expected = Glyphs("Etape 2");
+			// (Not DEL: AngryBirds has a glyph for it, which TextMesh draws once
+			// something has put it in the font's texture, and not before.)
+			foreach (string value in new[] { "\u0090Etape 2", "Eta\u0001pe 2\u009f", "\rEtape 2" })
+			{
+				Assert.That(Width(value), Is.EqualTo(Width("Etape 2")), "TextMesh width of " + value);
+				Assert.That(Glyphs(value), Is.EqualTo(expected), "TextMeshPro glyphs of " + value);
+			}
+		}
+		finally
+		{
+			foreach (GameObject created in objects)
+			{
+				UnityEngine.Object.DestroyImmediate(created);
+			}
+		}
+	}
+
+	// A converted text's icon tags become sprite tags once: converting the
+	// result again (a dialog reopens, the cake race leaderboard's coins label)
+	// leaves it as it is, and a tag added next to a converted one converts.
+	[Test]
+	public void IconTagsConvertOnce()
+	{
+		MethodInfo replace = Type.GetType("TextMeshSpriteIcons, Assembly-CSharp", true).GetMethod("ReplaceOutsideSprites", BindingFlags.Public | BindingFlags.Static);
+		string Convert(string text)
+		{
+			foreach (string tag in new[] { "[snout]", "[scrap]" })
+			{
+				text = (string)replace.Invoke(null, new object[] { text, tag, "<sprite name=\"" + tag + "\">" });
+			}
+			return text;
+		}
+
+		string once = Convert("[snout] 2500 [scrap]");
+		Assert.That(once, Is.EqualTo("<sprite name=\"[snout]\"> 2500 <sprite name=\"[scrap]\">"));
+		Assert.That(Convert(once), Is.EqualTo(once));
+		Assert.That(Convert(once + " [snout]"), Is.EqualTo(once + " <sprite name=\"[snout]\">"));
+	}
+
 	// GUI/Text Shader draws over nearer geometry in URP and the Z test text
 	// shader does not; the presets the converter makes do the same.
 	[Test]
@@ -126,33 +254,31 @@ public class WorldTextLayoutTests
 		Assert.IsEmpty(problems, "No sprite for " + string.Join(", ", problems));
 	}
 
-	// The pilot texts are TextMeshPro, with their layout, and keep the
-	// renderer, the scripts and their order. (The main menu's are checked by
+	// The converted areas' prefabs have no TextMesh left, and every text is
+	// TextMeshPro followed by its layout on its MeshRenderer, so it keeps the
+	// renderer, the scripts and their order. (Scenes are checked by
 	// WorldTextConverter.Verify; tests do not open scenes.)
 	[Test]
-	public void PilotPrefabsAreConverted()
+	public void ConvertedPrefabsHaveNoTextMesh()
 	{
 		var problems = new List<string>();
-		foreach (var (asset, paths) in (IEnumerable<(string, string[])>)Converter.GetField("PilotTexts").GetValue(null))
+		foreach (var (area, assets) in (IEnumerable<(string, string[])>)Converter.GetField("Areas").GetValue(null))
 		{
-			if (!asset.EndsWith(".prefab", StringComparison.Ordinal))
+			foreach (string asset in assets.Where(asset => asset.EndsWith(".prefab", StringComparison.Ordinal)))
 			{
-				continue;
-			}
-			GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(asset);
-			foreach (string path in paths)
-			{
-				Transform owner = path.IndexOf('/') < 0 ? prefab.transform : prefab.transform.Find(path.Substring(path.IndexOf('/') + 1));
-				if (owner == null)
+				GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(asset);
+				foreach (TextMesh legacy in prefab.GetComponentsInChildren<TextMesh>(true))
 				{
-					problems.Add(asset + ": no " + path);
-					continue;
+					problems.Add(area + ": " + asset + ": " + legacy.name + " is a TextMesh");
 				}
-				Component[] components = owner.GetComponents<Component>();
-				int text = Array.FindIndex(components, c => c is TextMeshPro);
-				if (owner.GetComponent<TextMesh>() != null || text < 0 || text + 1 >= components.Length || components[text + 1] == null || components[text + 1].GetType().Name != "WorldTextLayout" || owner.GetComponent<MeshRenderer>() == null)
+				foreach (TextMeshPro text in prefab.GetComponentsInChildren<TextMeshPro>(true))
 				{
-					problems.Add(asset + ": " + path + " is not TextMeshPro + WorldTextLayout on its MeshRenderer");
+					Component[] components = text.GetComponents<Component>();
+					int index = Array.IndexOf(components, text);
+					if (index + 1 >= components.Length || components[index + 1] == null || components[index + 1].GetType().Name != "WorldTextLayout" || text.GetComponent<MeshRenderer>() == null)
+					{
+						problems.Add(area + ": " + asset + ": " + text.name + " is not TextMeshPro + WorldTextLayout on its MeshRenderer");
+					}
 				}
 			}
 		}
@@ -161,8 +287,8 @@ public class WorldTextLayoutTests
 
 	// A holder with two same-named instances of a converted prefab keeps
 	// pointing at the second instance's text, not at the prefab's own text
-	// that every instance shares; Verify sees a reference moved to the first
-	// instance. Converts a throwaway prefab in a temporary folder, which it
+	// that every instance shares, and a prefab with two same-named texts at
+	// the second; Verify sees a reference moved to the first instance. Converts a throwaway prefab in a temporary folder, which it
 	// deletes again.
 	[Test]
 	public void ConverterKeepsPrefabInstanceReferences()
@@ -171,18 +297,25 @@ public class WorldTextLayoutTests
 		const string counterPath = folder + "/Counter.prefab";
 		const string holderPath = folder + "/Holder.prefab";
 		const string capturePath = "Temp/WorldTextConverterTest/references.json";
-		var texts = new[] { (counterPath, new[] { "Counter/Label" }) };
+		var assets = new[] { counterPath };
 		AssetDatabase.CreateFolder("Assets", "WorldTextConverterTest");
 		try
 		{
 			var font = Resources.Load<Font>("Localization/Fonts/CCBattleCryRegular");
+			// Two texts with the same name; the prefab points at the second.
 			var counter = new GameObject("Counter");
-			var label = new GameObject("Label");
-			label.transform.SetParent(counter.transform, false);
-			var textMesh = label.AddComponent<TextMesh>();
-			textMesh.font = font;
-			textMesh.text = "12";
-			label.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+			foreach (string text in new[] { "12", "34" })
+			{
+				var label = new GameObject("Label");
+				label.transform.SetParent(counter.transform, false);
+				var textMesh = label.AddComponent<TextMesh>();
+				textMesh.font = font;
+				textMesh.text = text;
+				label.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+			}
+			var own = counter.AddComponent<WorldTextConverterTestHolder>();
+			own.text = counter.transform.GetChild(1).GetComponent<TextMesh>();
+			own.label = counter.transform.GetChild(1);
 			PrefabUtility.SaveAsPrefabAsset(counter, counterPath);
 			UnityEngine.Object.DestroyImmediate(counter);
 
@@ -191,17 +324,22 @@ public class WorldTextLayoutTests
 			PrefabUtility.InstantiatePrefab(prefab, holder.transform);
 			var second = (GameObject)PrefabUtility.InstantiatePrefab(prefab, holder.transform);
 			var references = holder.AddComponent<WorldTextConverterTestHolder>();
-			references.text = second.transform.Find("Label").GetComponent<TextMesh>();
-			references.label = second.transform.Find("Label");
+			references.text = second.transform.GetChild(1).GetComponent<TextMesh>();
+			references.label = second.transform.GetChild(1);
 			PrefabUtility.SaveAsPrefabAsset(holder, holderPath);
 			UnityEngine.Object.DestroyImmediate(holder);
 
-			Converter.GetMethod("CaptureReferences", new[] { texts.GetType(), typeof(string) }).Invoke(null, new object[] { texts, capturePath });
-			string report = (string)Converter.GetMethod("Convert", new[] { texts.GetType(), typeof(string), typeof(string) }).Invoke(null, new object[] { texts, capturePath, folder });
+			Converter.GetMethod("CaptureReferences", new[] { typeof(string[]), typeof(string) }).Invoke(null, new object[] { assets, capturePath });
+			string report = (string)Converter.GetMethod("Convert", new[] { typeof(string[]), typeof(string), typeof(string) }).Invoke(null, new object[] { assets, capturePath, folder });
 			StringAssert.Contains("Verified", report);
 
+			var savedCounter = AssetDatabase.LoadAssetAtPath<GameObject>(counterPath).GetComponent<WorldTextConverterTestHolder>();
+			Assert.That(savedCounter.text, Is.SameAs(savedCounter.transform.GetChild(1).GetComponent<TextMeshPro>()));
+			Assert.That(savedCounter.label, Is.SameAs(savedCounter.transform.GetChild(1)));
+			Assert.That(savedCounter.transform.GetChild(1).GetComponent<TextMeshPro>().text, Is.EqualTo("34"));
+
 			var saved = AssetDatabase.LoadAssetAtPath<GameObject>(holderPath).GetComponent<WorldTextConverterTestHolder>();
-			Transform secondLabel = saved.transform.GetChild(1).Find("Label");
+			Transform secondLabel = saved.transform.GetChild(1).GetChild(1);
 			Assert.That(saved.text, Is.InstanceOf<TextMeshPro>());
 			Assert.That(saved.text, Is.SameAs(secondLabel.GetComponent<TextMeshPro>()));
 			Assert.That(saved.label, Is.SameAs(secondLabel));
@@ -209,14 +347,14 @@ public class WorldTextLayoutTests
 			GameObject contents = PrefabUtility.LoadPrefabContents(holderPath);
 			try
 			{
-				contents.GetComponent<WorldTextConverterTestHolder>().text = contents.transform.GetChild(0).Find("Label").GetComponent<TextMeshPro>();
+				contents.GetComponent<WorldTextConverterTestHolder>().text = contents.transform.GetChild(0).GetChild(1).GetComponent<TextMeshPro>();
 				PrefabUtility.SaveAsPrefabAsset(contents, holderPath);
 			}
 			finally
 			{
 				PrefabUtility.UnloadPrefabContents(contents);
 			}
-			StringAssert.Contains("not at the instance's text", (string)Converter.GetMethod("Verify", new[] { texts.GetType(), typeof(string) }).Invoke(null, new object[] { texts, capturePath }));
+			StringAssert.Contains("not at the instance's text", (string)Converter.GetMethod("Verify", new[] { typeof(string[]), typeof(string) }).Invoke(null, new object[] { assets, capturePath }));
 		}
 		finally
 		{

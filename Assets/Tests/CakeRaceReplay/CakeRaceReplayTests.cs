@@ -37,6 +37,16 @@ public sealed class CakeRaceReplayTests
 		}
 	}
 
+	// The leading-NUL key is not a cake index, but it still occupies a Mono
+	// Hashtable bucket. This literal guards the expected order without asking
+	// MonoOrderedTable what it should be.
+	[Test]
+	public void LeadingNulCollectTimeKeyKeepsTheCapturedOrder()
+	{
+		string json = Cases().Where(c => c[0] == "edge: leading NUL collect-time key is skipped").Select(c => c[1]).Single();
+		Assert.That(Call("Order", json), Is.EqualTo("2:30,0:10"));
+	}
+
 	[Test]
 	public void TheWriterOutputIsUnchanged()
 	{

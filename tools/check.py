@@ -266,6 +266,7 @@ def check_decision_notes():
 
 TOOL_TEST_DIRS = [
     os.path.join("tools", "screenshots"),
+    os.path.join("tools", "physics-replay"),
     os.path.join("tools", "physics-replay", "sim"),
 ]
 

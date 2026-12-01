@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections;
+using TMPro;
 using UnityEngine;
 
 public class DoubleRewardIcon : MonoBehaviour
@@ -89,7 +90,7 @@ public class DoubleRewardIcon : MonoBehaviour
 	}
 
 	[SerializeField]
-	private TextMesh[] timeFields;
+	private TextMeshPro[] timeFields;
 
 	[SerializeField]
 	private MeshRenderer[] renderers;

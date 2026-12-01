@@ -48,12 +48,13 @@ public static class CakeRaceReplayTestSupport
 		return CakeRaceReplayCases.Order(new CakeRaceReplay(json));
 	}
 
-	// The order the old reader gave collect times in: keys inserted into one
-	// Hashtable in source order, enumerated, kept when both parse as ints.
-	// Null when the text is not an object with an object of collect times.
+	// The order the reader gives collect times in: keys inserted into one
+	// Mono-ordered Hashtable in source order, enumerated, kept when both parse
+	// as ints. Null when the text is not an object with an object of collect
+	// times.
 	public static string SinglePassOrder(string json)
 	{
-		var table = new Hashtable();
+		var table = new MonoOrderedTable();
 		using (var reader = new JsonTextReader(new StringReader(json)))
 		{
 			reader.DateParseHandling = DateParseHandling.None;
@@ -78,10 +79,10 @@ public static class CakeRaceReplayTestSupport
 				{
 					string key = (string)reader.Value;
 					reader.Read();
-					table[key] = reader.Value as string;
+					table.Set(key, reader.Value as string);
 				}
 				var order = new List<string>();
-				foreach (DictionaryEntry entry in table)
+				foreach (DictionaryEntry entry in table.ToOrderedDictionary())
 				{
 					if (int.TryParse((string)entry.Key, out int index) && int.TryParse((string)entry.Value, out int time))
 					{

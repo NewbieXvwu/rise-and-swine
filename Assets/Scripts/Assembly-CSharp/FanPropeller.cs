@@ -42,8 +42,8 @@ public class FanPropeller : BasePropulsion
 	{
 		m_origRot = m_fanVisualization.transform.localRotation;
 		m_enabled = false;
-		Vector3 directionVector = BasePart.GetDirectionVector(m_forceDirection);
-		m_originalDirection = transform.TransformDirection(directionVector);
+		Vector3 forceDirectionVector = BasePart.GetDirectionVector(m_forceDirection);
+		m_originalDirection = transform.TransformDirection(forceDirectionVector);
 		m_rotorTargetDirection = m_originalDirection;
 		if (m_rotorTargetDirection.y < 0f)
 		{
@@ -110,54 +110,54 @@ public class FanPropeller : BasePropulsion
 		{
 			CachedRigidbody.angularDamping = 1000f;
 		}
-		Vector3 directionVector = BasePart.GetDirectionVector(m_forceDirection);
-		Vector3 vector = transform.TransformDirection(directionVector);
-		Vector3 position = transform.position + vector * 0.5f;
-		Vector3 vector2 = vector;
+		Vector3 forceDirectionVector = BasePart.GetDirectionVector(m_forceDirection);
+		Vector3 thrustDirection = transform.TransformDirection(forceDirectionVector);
+		Vector3 forcePosition = transform.position + thrustDirection * 0.5f;
+		Vector3 forceVector = thrustDirection;
 		if (m_isRotor)
 		{
-			float num = Vector3.Dot(vector2, m_rotorTargetDirection);
-			if (num > 0f)
+			float alignment = Vector3.Dot(forceVector, m_rotorTargetDirection);
+			if (alignment > 0f)
 			{
-				vector2 = 0.5f * (vector2 + m_rotorTargetDirection);
+				forceVector = 0.5f * (forceVector + m_rotorTargetDirection);
 			}
 		}
-		float num2 = LimitForceForSpeed(m_maximumForce, vector2);
-		float num3 = 1f;
+		float limitedForce = LimitForceForSpeed(m_maximumForce, forceVector);
+		float proximityBoost = 1f;
 		if (m_forceDirection == BasePart.Direction.Left)
 		{
-			float value = Vector3.Dot(CachedRigidbody.linearVelocity, -vector2);
-			float num4 = Mathf.Clamp(value, -2f, 2f);
-			Vector3 position2 = transform.position;
-			position2.z = 0f;
+			float forwardSpeed = Vector3.Dot(CachedRigidbody.linearVelocity, -forceVector);
+			float speedOffset = Mathf.Clamp(forwardSpeed, -2f, 2f);
+			Vector3 groundCheckPosition = transform.position;
+			groundCheckPosition.z = 0f;
 			RaycastHit raycastHit;
-			if (GamePhysics.Raycast(position2, -vector2, out raycastHit, 1f) && m_enabled)
+			if (GamePhysics.Raycast(groundCheckPosition, -forceVector, out raycastHit, 1f) && m_enabled)
 			{
-				num3 = 1f + (2f + num4) * Mathf.Pow(1f - raycastHit.distance, 1.5f);
+				proximityBoost = 1f + (2f + speedOffset) * Mathf.Pow(1f - raycastHit.distance, 1.5f);
 			}
 		}
 		if (m_partType == BasePart.PartType.Rotor && m_enabled)
 		{
 			Vector3 velocity = CachedRigidbody.linearVelocity;
-			if (velocity.magnitude > m_maximumSpeed && Vector3.Dot(vector2, velocity) > 0f)
+			if (velocity.magnitude > m_maximumSpeed && Vector3.Dot(forceVector, velocity) > 0f)
 			{
-				float num5 = velocity.magnitude - m_maximumSpeed;
-				CachedRigidbody.AddForceAtPosition(-4f * num5 * num5 * velocity.normalized, position, ForceMode.Force);
+				float excessSpeed = velocity.magnitude - m_maximumSpeed;
+				CachedRigidbody.AddForceAtPosition(-4f * excessSpeed * excessSpeed * velocity.normalized, forcePosition, ForceMode.Force);
 			}
 		}
-		CachedRigidbody.AddForceAtPosition(num2 * num3 * vector2, position, ForceMode.Force);
+		CachedRigidbody.AddForceAtPosition(limitedForce * proximityBoost * forceVector, forcePosition, ForceMode.Force);
 	}
 
 	private float LimitForceForSpeed(float forceMagnitude, Vector3 forceDir)
 	{
 		Vector3 velocity = CachedRigidbody.linearVelocity;
-		float num = Vector3.Dot(velocity.normalized, forceDir);
-		if (num > 0f)
+		float forwardSpeed = Vector3.Dot(velocity.normalized, forceDir);
+		if (forwardSpeed > 0f)
 		{
-			Vector3 vector = velocity * num;
-			if (vector.magnitude > m_maximumSpeed)
+			Vector3 forwardVelocity = velocity * forwardSpeed;
+			if (forwardVelocity.magnitude > m_maximumSpeed)
 			{
-				return forceMagnitude / (1f + vector.magnitude - m_maximumSpeed);
+				return forceMagnitude / (1f + forwardVelocity.magnitude - m_maximumSpeed);
 			}
 		}
 		return forceMagnitude;
@@ -197,20 +197,20 @@ public class FanPropeller : BasePropulsion
 		{
 			Singleton<AudioManager>.Instance.RemoveCombinedLoopingEffect(loopingSoundPrefab, loopingSound);
 		}
-		Billboard component = GetComponent<Billboard>();
-		if (component)
+		Billboard billboard = GetComponent<Billboard>();
+		if (billboard)
 		{
-			component.enabled = !m_enabled;
+			billboard.enabled = !m_enabled;
 		}
 	}
 
 	public void PlayPropellerSound()
 	{
-		AudioManager instance = Singleton<AudioManager>.Instance;
-		BasePart.PartType partType = m_partType;
-		if (partType != BasePart.PartType.Fan)
+		AudioManager audioManager = Singleton<AudioManager>.Instance;
+		BasePart.PartType fanType = m_partType;
+		if (fanType != BasePart.PartType.Fan)
 		{
-			if (partType != BasePart.PartType.Rotor)
+			if (fanType != BasePart.PartType.Rotor)
 			{
 				loopingSoundPrefab = ((m_partTier != BasePart.PartTier.Legendary) ? WPFMonoBehaviour.gameData.commonAudioCollection.propeller : WPFMonoBehaviour.gameData.commonAudioCollection.alienFan);
 			}
@@ -223,14 +223,14 @@ public class FanPropeller : BasePropulsion
 		{
 			loopingSoundPrefab = ((m_partTier != BasePart.PartTier.Legendary) ? WPFMonoBehaviour.gameData.commonAudioCollection.fan : WPFMonoBehaviour.gameData.commonAudioCollection.alienFan);
 		}
-		loopingSound = instance.SpawnCombinedLoopingEffect(loopingSoundPrefab, gameObject.transform);
+		loopingSound = audioManager.SpawnCombinedLoopingEffect(loopingSoundPrefab, gameObject.transform);
 	}
 
 	protected new void LateUpdate()
 	{
 		base.LateUpdate();
-		Vector3 axis = (!m_isRotor) ? Vector3.right : Vector3.up;
-		m_fanVisualization.transform.localRotation = m_origRot * Quaternion.AngleAxis(m_angle, axis);
+		Vector3 rotationAxis = (!m_isRotor) ? Vector3.right : Vector3.up;
+		m_fanVisualization.transform.localRotation = m_origRot * Quaternion.AngleAxis(m_angle, rotationAxis);
 	}
 
 	public float m_force;
@@ -266,8 +266,6 @@ public class FanPropeller : BasePropulsion
 	private AudioSource loopingSoundPrefab;
 
 	private float powerFactor;
-
-	private const float LowPowerSoundLimit = 1f;
 
 	public ParticleSystem smokeCloud;
 }
