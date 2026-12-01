@@ -77,9 +77,9 @@ public class LootRewardElement : MonoBehaviour
 			openingEffectAnimation = go.GetComponentInChildren<SpineCompactPlayback>();
 			if (openingEffectAnimation != null)
 			{
-				openingEffectAnimation.Completed += OnEffectAnimationEnd;
+				openingEffectAnimation.Ended += OnEffectAnimationEnd;
 				openingEffectAnimation.PlayClip("Intro1", false);
-				openingEffectAnimation.AddAnimation("Outro", false, 0f, 0f);
+				openingEffectAnimation.AddAnimation("Outro", false, 0f, openingEffectAnimation.DefaultMix);
 			}
 		}
 		PlayJumpAnimation();
@@ -90,7 +90,7 @@ public class LootRewardElement : MonoBehaviour
 	{
 		if (openingEffectAnimation != null && clip == "Outro")
 		{
-			openingEffectAnimation.Completed -= OnEffectAnimationEnd;
+			openingEffectAnimation.Ended -= OnEffectAnimationEnd;
 			Destroy(openingEffectAnimation.transform.parent.gameObject);
 		}
 	}
@@ -127,13 +127,13 @@ public class LootRewardElement : MonoBehaviour
 			skeletonAnimation.AddAnimation("Epic_Item", false, 0f, 0f);
 		}
 		waitingAnimation = isDuplicatePart;
-		skeletonAnimation.Completed += OnJumpAnimationEnd;
+		skeletonAnimation.Ended += OnJumpAnimationEnd;
 	}
 
 	private void OnJumpAnimationEnd(string clip)
 	{
 		waitingAnimation = false;
-		skeletonAnimation.Completed -= OnJumpAnimationEnd;
+		skeletonAnimation.Ended -= OnJumpAnimationEnd;
 	}
 
 	public void PlayScrapAnimation()

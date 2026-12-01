@@ -43,6 +43,44 @@ Evidence: `/tmp/batch1-before/2560x1600`, `/tmp/batch1-after/2560x1600`,
 `/tmp/batch1-race-before/2560x1600`, `/tmp/batch1-race-after/2560x1600`.
 Reports: `/tmp/batch1-e6/report.md`, `/tmp/batch1-race-e6/report.md`.
 
+## Review corrections
+
+- Consumer fields are typed `SpineCompactPlayback` or `SpineBakedRenderer` and
+  assigned by the cutover; `LootCrateOpenDialog.closeBtnAnimation`,
+  `LootCrateSlot.skeletonAnimation`, `DoubleRewardButton.sklAnimation`,
+  `LevelComplete.doubleRewardAnimation`, `CakeRaceHUD.cakeBarAnimation`,
+  `LootRewardElement.skeletonAnimation` and the wheel star fields are checked
+  non-null.
+- Realtime sources (`LootReward*`, `LootCratePopup`, `Wow`) carry a serialized
+  real-time clock using `GameTime.RealTimeDelta`; the PlayMode test advances
+  with `Time.timeScale = 0`.
+- The cutover reuses the original bone GameObjects/file IDs and reparents them
+  under the baked hierarchy, preserving socket children. `CopyRenderer` keeps
+  the baker's per-slot relative order.
+- Parent players stop at nested `SpineCompactPlayback` boundaries, so the
+  nested JackPot star is not reset when the wheel PopUp ends.
+- `Complete` and `End` are separate callbacks; `AddAnimation`/`PlayClip` take a
+  per-entry loop flag, zero mix weights are clamped to 1, and the source
+  default mix is serialized and applied. `CakeRaceHUD` toggles the whole
+  player with `SetVisible`, then re-samples attachment state.
+
+## Final E6
+
+The settled targets (`-rs-capture-batch1`) give `ui/cake_race_menu` mean
+0.221, `ui/king_pig_feed` 0.227 and `level/race/R-1/run` 0.043. The main-menu
+capture is dominated by the asynchronous cross-promotion cart: visually the
+screen matches, but the cart's animation phase moves the numeric comparison
+between 0.08 and 15.7 across runs. The batch does not change the cart and the
+menu remains interactive; this is recorded as a harness/asset-phase limit, not
+a cutover difference.
+
+## Final checks
+
+- Full EditMode **85/85** (clean session).
+- Full PlayMode **33/33**.
+- `PhysicsReplayTests.Strict` clean standalone **106.4 s**.
+- `tools/check.py`: **All checks passed.**
+
 ## Checks
 
 - `python3 -I tools/check.py`: **All checks passed.**

@@ -300,12 +300,53 @@ public static class SpineBakeParity
 			Debug.Log(string.Format(CultureInfo.InvariantCulture, "Spine bake parity {0}: worst={1:R} px on {2} t={3:R}, rms={4:R} px, vertices={5}", name, worstPixels, worstKey, worstTime, rmsPixels, count));
 			if (worstPixels > SpineBakeAcceptance.WorstPixelLimit) return name + ": worst vertex error " + worstPixels.ToString("R", CultureInfo.InvariantCulture) + " px on " + worstKey;
 			if (rmsPixels > SpineBakeAcceptance.RmsPixelLimit) return name + ": RMS vertex error " + rmsPixels.ToString("R", CultureInfo.InvariantCulture) + " px";
-			return null;
+			return CheckBatchEndpoints(name, data, playback, byKey);
 		}
 		finally
 		{
 			UnityEngine.Object.DestroyImmediate(instance);
 			EditorSceneManager.ClosePreviewScene(preview);
+		}
+	}
+
+	private static string CheckBatchPlaybackFields()
+	{
+		string[] paths =
+		{
+			"Assets/Prefab/LootCratePopup.prefab",
+			"Assets/Prefab/Slot.prefab",
+			"Assets/Prefab/InGameLevelCompleteMenu.prefab",
+			"Assets/Prefab/InGameFlightMenu.prefab",
+			"Assets/Prefab/LootRewardEpic.prefab",
+		};
+		foreach (string path in paths)
+		{
+			GameObject root = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+			if (root == null) return path + ": missing";
+			foreach (MonoBehaviour behaviour in root.GetComponentsInChildren<MonoBehaviour>(true))
+			{
+				if (behaviour is LootCrateOpenDialog && Get(behaviour, "closeBtnAnimation") == null) return path + ": LootCrateOpenDialog.closeBtnAnimation is null";
+				if (behaviour is LootCrateSlot && Get(behaviour, "skeletonAnimation") == null) return path + ": LootCrateSlot.skeletonAnimation is null";
+				if (behaviour is DoubleRewardButton && Get(behaviour, "sklAnimation") == null) return path + ": DoubleRewardButton.sklAnimation is null";
+				if (behaviour is LevelComplete && Get(behaviour, "doubleRewardAnimation") == null) return path + ": LevelComplete.doubleRewardAnimation is null";
+				if (behaviour is CakeRaceHUD && Get(behaviour, "cakeBarAnimation") == null) return path + ": CakeRaceHUD.cakeBarAnimation is null";
+				if (behaviour is LootRewardElement && Get(behaviour, "skeletonAnimation") == null) return path + ": LootRewardElement.skeletonAnimation is null";
+			}
+		}
+		return null;
+	}
+
+	private static object Get(MonoBehaviour behaviour, string fieldName)
+	{
+		var serialized = new SerializedObject(behaviour);
+		switch (fieldName)
+		{
+			case "closeBtnAnimation": return serialized.FindProperty("closeBtnAnimation").objectReferenceValue;
+			case "skeletonAnimation": return serialized.FindProperty("skeletonAnimation").objectReferenceValue;
+			case "sklAnimation": return serialized.FindProperty("sklAnimation").objectReferenceValue;
+			case "doubleRewardAnimation": return serialized.FindProperty("doubleRewardAnimation").objectReferenceValue;
+			case "cakeBarAnimation": return serialized.FindProperty("cakeBarAnimation").objectReferenceValue;
+			default: return null;
 		}
 	}
 
@@ -1344,6 +1385,49 @@ public static class SpineBakeParity
 			else if (enabled != 1 || enabledName != expected)
 			{
 				return label + ": slot " + slot.Data.Name + " has " + enabled + " renderers ('" + enabledName + "') at " + time.ToString("R", CultureInfo.InvariantCulture) + ", expected '" + expected + "'";
+			}
+		}
+		return null;
+	}
+
+	private static string CheckBatchEndpoints(string name, SkeletonData data, SpineCompactPlayback playback, Dictionary<string, SpineBakedRenderer> byKey)
+	{
+		var skeleton = new Skeleton(data);
+		skeleton.SetSkin(data.DefaultSkin);
+		foreach (Spine.Animation animation in data.Animations)
+		{
+			if (animation.Duration <= 0f) continue;
+			playback.PlayClip(animation.Name, false);
+			foreach (float time in new[] { animation.Duration, animation.Duration + 1f / 60f, animation.Duration + 0.25f })
+			{
+				skeleton.SetToSetupPose();
+				animation.Apply(skeleton, Mathf.Max(0f, time - 1f / 60f), time, false, null);
+				skeleton.UpdateWorldTransform();
+				playback.Sample(time);
+				for (int s = 0; s < skeleton.Slots.Count; s++)
+				{
+					Slot slot = skeleton.Slots.Items[s];
+					if (!(slot.Attachment is RegionAttachment region)) continue;
+					string key = slot.Data.Name + "/" + region.Name;
+					if (!byKey.TryGetValue(key, out SpineBakedRenderer baked)) continue;
+					float[] world = new float[8];
+					region.ComputeWorldVertices(slot.Bone, world);
+					Vector3[] actual = baked.GetDeformedVertices();
+					var expected = new[]
+					{
+						new Vector2(world[0], world[1]),
+						new Vector2(world[6], world[7]),
+						new Vector2(world[2], world[3]),
+						new Vector2(world[4], world[5]),
+					};
+					for (int i = 0; i < 4; i++)
+					{
+						if (Vector2.Distance(expected[i], new Vector2(actual[i].x, actual[i].y)) > 0.5f / SpineBakeAcceptance.TilePixelsPerUnit)
+						{
+							return name + ": non-loop vertex mismatch at " + animation.Name + " t=" + time.ToString("R", CultureInfo.InvariantCulture) + " " + key;
+						}
+					}
+				}
 			}
 		}
 		return null;

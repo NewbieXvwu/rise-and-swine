@@ -665,6 +665,10 @@ namespace RiseAndSwine.Modding
 				{
 					continue;
 				}
+				if (clip.legacy)
+				{
+					clip.legacy = false;
+				}
 				string name = NameAt(i);
 				if (StateForName(name) != null)
 				{

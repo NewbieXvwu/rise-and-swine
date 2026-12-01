@@ -230,6 +230,12 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("ui/level_selection/RaceLevelSelection", () => MenuScreen("ui/level_selection/RaceLevelSelection", "RaceLevelSelection", () => gameManager.LoadRaceLevelSelection())));
 		list.Add(new Target("ui/cake_race_menu", () => MenuScreen("ui/cake_race_menu", "CakeRaceMenu", () => gameManager.LoadCakeRaceMenu(false))));
 		list.Add(new Target("ui/king_pig_feed", () => MenuScreen("ui/king_pig_feed", "KingPigFeed", () => Singleton<GameManager>.Instance.LoadKingPigFeed(false))));
+		if (ScreenshotCapture.HasFlag("-rs-capture-batch1"))
+		{
+			list.Add(new Target("batch1/main_menu_settled", () => SettledMenu("batch1/main_menu_settled", "MainMenu", () => gameManager.LoadMainMenu(false))));
+			list.Add(new Target("batch1/cake_race_menu_settled", () => SettledMenu("batch1/cake_race_menu_settled", "CakeRaceMenu", () => gameManager.LoadCakeRaceMenu(false))));
+			list.Add(new Target("batch1/king_pig_feed_settled", () => SettledMenu("batch1/king_pig_feed_settled", "KingPigFeed", () => Singleton<GameManager>.Instance.LoadKingPigFeed(false))));
+		}
 		list.Add(new Target("ui/cheats_panel", () => MenuScreen("ui/cheats_panel", "CheatsPanel", () => gameManager.LoadCheatsPanel())));
 		for (int i = 0; i < gameData.m_episodeLevels.Count; i++)
 		{
@@ -552,6 +558,17 @@ public class ScreenshotCapture : MonoBehaviour
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
 		yield return Settle(ScreenFrames);
+		yield return Capture(id);
+	}
+
+	private IEnumerator SettledMenu(string id, string scene, Action load)
+	{
+		Stage(id, "load");
+		yield return Load(load, () => SceneIs(scene) && !Loader.isLoadingLevel);
+		Stage(id, "settle");
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames + 120);
 		yield return Capture(id);
 	}
 

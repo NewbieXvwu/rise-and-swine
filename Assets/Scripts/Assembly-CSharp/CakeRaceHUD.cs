@@ -17,10 +17,6 @@ public class CakeRaceHUD : WPFMonoBehaviour
 		{
 			timerLabel = timer.GetComponentsInChildren<TextMesh>();
 		}
-		if (cakeBarAnimation != null)
-		{
-			cakeBarRenderer = cakeBarAnimation.GetComponentInChildren<MeshRenderer>(true);
-		}
 		EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnUIEvent));
 	}
 
@@ -189,14 +185,20 @@ public class CakeRaceHUD : WPFMonoBehaviour
 
 	private IEnumerator CakeBarIntroSequence()
 	{
-		cakeBarRenderer.enabled = false;
+		if (cakeBarAnimation != null)
+		{
+			cakeBarAnimation.SetVisible(false);
+		}
 		yield return null;
 		if (cakeBarAnimation != null)
 		{
 			cakeBarAnimation.PlayClip(cakeBarIntroAnimation, false);
 		}
 		yield return null;
-		cakeBarRenderer.enabled = true;
+		if (cakeBarAnimation != null)
+		{
+			cakeBarAnimation.SetVisible(true);
+		}
 		yield break;
 	}
 
@@ -259,7 +261,6 @@ public class CakeRaceHUD : WPFMonoBehaviour
 	[SerializeField]
 	private GameObject timer;
 
-	private MeshRenderer cakeBarRenderer;
 
 	private CakeRaceMode cakeRaceMode;
 

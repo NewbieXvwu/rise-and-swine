@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using Spine.Unity;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -103,13 +104,19 @@ public static class SpineBatchCutover
 			int sortingOrder = oldRenderer != null ? oldRenderer.sortingOrder : 0;
 			string clip = source.AnimationName;
 			bool loop = source.loop;
+			bool realtime = source is RealtimeSkeletonAnimation;
 			RemoveSkeleton(animation.gameObject);
-			CopyChildren(donor.transform, animation, layer, sortingLayer, sortingOrder);
+			CopyBones(donor.transform, animation, layer, sortingLayer, sortingOrder);
 			SpineCompactPlayback playback = animation.GetComponent<SpineCompactPlayback>();
 			if (playback == null) playback = animation.gameObject.AddComponent<SpineCompactPlayback>();
 			SpineCompactPlayback donorPlayback = donor.GetComponent<SpineCompactPlayback>();
-			playback.Configure(donorPlayback.Clip, string.IsNullOrEmpty(clip) ? donorPlayback.ClipName : clip, false);
+			string defaultClip = string.IsNullOrEmpty(clip) ? donorPlayback.ClipName : clip;
+			playback.Configure(donorPlayback.Clip, defaultClip, string.IsNullOrEmpty(clip));
+			playback.SetTimeSource(realtime ? SpineCompactPlayback.TimeSource.RealTime : SpineCompactPlayback.TimeSource.Scaled);
+			playback.SetDefaultMix(data.defaultMix);
 			if (!string.IsNullOrEmpty(clip)) playback.PlayClip(clip, loop);
+			else playback.Play(defaultClip);
+			AssignPlaybackFields(animation.root, playback);
 		}
 		return sources.Count;
 	}
@@ -128,13 +135,31 @@ public static class SpineBatchCutover
 		if (mesh != null) UnityEngine.Object.DestroyImmediate(mesh);
 	}
 
-	private static void CopyChildren(Transform source, Transform parent, int layer, int sortingLayer, int sortingOrder)
+	private static void CopyBones(Transform donor, Transform animation, int layer, int sortingLayer, int sortingOrder)
+	{
+		var existing = new Dictionary<string, Transform>(StringComparer.Ordinal);
+		foreach (Transform candidate in animation.GetComponentsInChildren<Transform>(true))
+		{
+			if (candidate == animation) continue;
+			if (!existing.ContainsKey(candidate.name)) existing[candidate.name] = candidate;
+		}
+		var used = new HashSet<Transform>();
+		CopyBoneChildren(donor, animation, existing, used, layer, sortingLayer, sortingOrder);
+	}
+
+	private static void CopyBoneChildren(Transform source, Transform parent, Dictionary<string, Transform> existing, HashSet<Transform> used, int layer, int sortingLayer, int sortingOrder)
 	{
 		for (int i = 0; i < source.childCount; i++)
 		{
 			Transform child = source.GetChild(i);
-			Transform target = parent.Find(child.name);
-			if (target == null)
+			Transform target = null;
+			if (existing.TryGetValue(child.name, out Transform found) && !used.Contains(found))
+			{
+				target = found;
+				used.Add(target);
+				target.SetParent(parent, false);
+			}
+			else
 			{
 				var go = new GameObject(child.name);
 				target = go.transform;
@@ -145,7 +170,49 @@ public static class SpineBatchCutover
 			target.localScale = child.localScale;
 			target.gameObject.layer = layer;
 			CopyRenderer(child.gameObject, target.gameObject, sortingLayer, sortingOrder);
-			CopyChildren(child, target, layer, sortingLayer, sortingOrder);
+			CopyBoneChildren(child, target, existing, used, layer, sortingLayer, sortingOrder);
+		}
+	}
+
+	private static void AssignPlaybackFields(Transform root, SpineCompactPlayback playback)
+	{
+		foreach (MonoBehaviour behaviour in root.GetComponentsInChildren<MonoBehaviour>(true))
+		{
+			if (behaviour is LootCrateOpenDialog) Assign(behaviour, "closeBtnAnimation", playback);
+			else if (behaviour is LootCrateSlot) Assign(behaviour, "skeletonAnimation", playback);
+			else if (behaviour is DoubleRewardButton) Assign(behaviour, "sklAnimation", playback);
+			else if (behaviour is LevelComplete) Assign(behaviour, "doubleRewardAnimation", playback);
+			else if (behaviour is CakeRaceHUD) Assign(behaviour, "cakeBarAnimation", playback);
+			else if (behaviour is LootRewardElement) Assign(behaviour, "skeletonAnimation", playback);
+			else if (behaviour is LootWheel)
+			{
+				Assign(behaviour, "epicStarAnim", playback);
+				Assign(behaviour, "rareStarAnim", playback);
+				Assign(behaviour, "commonStarAnim", playback);
+			}
+		}
+	}
+
+	private static void Assign(MonoBehaviour behaviour, string fieldName, SpineCompactPlayback playback)
+	{
+		var serialized = new SerializedObject(behaviour);
+		SerializedProperty property;
+		switch (fieldName)
+		{
+			case "closeBtnAnimation": property = serialized.FindProperty("closeBtnAnimation"); break;
+			case "skeletonAnimation": property = serialized.FindProperty("skeletonAnimation"); break;
+			case "sklAnimation": property = serialized.FindProperty("sklAnimation"); break;
+			case "doubleRewardAnimation": property = serialized.FindProperty("doubleRewardAnimation"); break;
+			case "cakeBarAnimation": property = serialized.FindProperty("cakeBarAnimation"); break;
+			case "epicStarAnim": property = serialized.FindProperty("epicStarAnim"); break;
+			case "rareStarAnim": property = serialized.FindProperty("rareStarAnim"); break;
+			case "commonStarAnim": property = serialized.FindProperty("commonStarAnim"); break;
+			default: return;
+		}
+		if (property != null && property.objectReferenceValue == null)
+		{
+			property.objectReferenceValue = playback;
+			serialized.ApplyModifiedPropertiesWithoutUndo();
 		}
 	}
 
@@ -164,7 +231,8 @@ public static class SpineBatchCutover
 		if (renderer == null) renderer = target.AddComponent<MeshRenderer>();
 		renderer.sharedMaterials = sourceRenderer.sharedMaterials;
 		renderer.sortingLayerID = sortingLayer;
-		renderer.sortingOrder = sortingOrder;
+		SpineBakedRenderer sourceBakedForOrder = source.GetComponent<SpineBakedRenderer>();
+		renderer.sortingOrder = sortingOrder + (sourceBakedForOrder != null ? sourceBakedForOrder.SlotIndex : 0);
 		renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 		renderer.receiveShadows = false;
 		SpineBakedRenderer sourceBaked = source.GetComponent<SpineBakedRenderer>();

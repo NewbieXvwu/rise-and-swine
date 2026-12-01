@@ -11,6 +11,15 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class SpineCompactPlayback : MonoBehaviour
 {
+	public enum TimeSource
+	{
+		Scaled,
+		RealTime
+	}
+
+	[SerializeField]
+	private TimeSource m_TimeSource;
+
 	[SerializeField]
 	private TextAsset m_Clip;
 
@@ -19,6 +28,9 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 
 	[SerializeField]
 	private bool m_PlayAutomatically;
+
+	[SerializeField]
+	private float m_DefaultMix;
 
 	private byte[] m_Data;
 
@@ -44,6 +56,10 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 
 	private SpineCompactClipData m_Current;
 
+	private bool m_CurrentLoop;
+
+	private bool m_PreviousLoop;
+
 	private SpineCompactClipData[] m_Clips;
 
 	private float m_Time;
@@ -60,6 +76,8 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 
 	private SpineCompactClipData m_Pending;
 
+	private bool m_PendingLoop;
+
 	private float m_PendingDelay;
 
 	private float m_PendingMixDuration;
@@ -70,11 +88,19 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 
 	private bool m_Completed;
 
+	private bool m_Ended;
+
 	private bool m_DeferSlotVisibility;
 
 	public event Action<SpineCompactEvent> EventFired;
 
+	public event Action<string> Started;
+
+	public event Action<string> Ended;
+
 	public event Action<string> Completed;
+
+	public event Action<bool> VisibilityChanged;
 
 	public TextAsset Clip => m_Clip;
 
@@ -84,7 +110,7 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 	{
 		get
 		{
-			if (m_Current != null && m_Current.Loop && m_Current.Duration > 0f)
+			if (m_Current != null && m_CurrentLoop && m_Current.Duration > 0f)
 			{
 				return m_Time % m_Current.Duration;
 			}
@@ -93,6 +119,37 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 	}
 
 	public float Duration => m_Current != null ? m_Current.Duration : 0f;
+
+	public TimeSource CurrentTimeSource => m_TimeSource;
+
+	public float DefaultMix => m_DefaultMix;
+
+	public void SetDefaultMix(float duration)
+	{
+		m_DefaultMix = Mathf.Max(0f, duration);
+	}
+
+	public void SetTimeSource(TimeSource source)
+	{
+		m_TimeSource = source;
+	}
+
+	public void SetVisible(bool visible)
+	{
+		Cache();
+		for (int i = 0; i < m_Renderers.Length; i++)
+		{
+			MeshRenderer mesh = m_Renderers[i].GetComponent<MeshRenderer>();
+			if (mesh != null)
+			{
+				mesh.enabled = visible && m_Renderers[i].SetupEnabled;
+			}
+		}
+		if (visible)
+		{
+			Sample(m_Time);
+		}
+	}
 
 	public float DebugMixTime => m_MixTime;
 
@@ -119,22 +176,42 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		m_Clips = null;
 	}
 
-	public void PlayClip(string clipName, bool loop, bool resetPose = true)
+	public void PlayClip(string clipName, bool loop, bool resetPose = true, float mixDuration = -1f)
 	{
-		Play(clipName, resetPose);
-		if (m_Current != null)
+		float mix = mixDuration < 0f ? m_DefaultMix : mixDuration;
+		if (m_Current != null && m_Current.Name != clipName && mix > 0f)
 		{
-			m_Current.Loop = loop;
+			SpineCompactClipData previous = m_Current;
+			bool previousLoop = m_CurrentLoop;
+			float previousTime = m_Time;
+			if (!SetCurrent(clipName)) return;
+			m_Previous = previous;
+			m_PreviousTime = previousTime;
+			m_PreviousLoop = previousLoop;
+			m_MixTime = 0f;
+			m_MixDuration = mix;
+			m_CurrentLoop = loop;
+			ResetPose();
+			ApplySetupVisibility();
+			Sample(0f);
+			return;
 		}
+		Play(clipName, resetPose, loop);
 	}
 
 	public void Play(string clipName, bool resetPose = true)
+	{
+		Play(clipName, resetPose, (bool?)null);
+	}
+
+	private void Play(string clipName, bool resetPose, bool? loop)
 	{
 		bool initial = m_Current == null;
 		if (!SetCurrent(clipName))
 		{
 			return;
 		}
+		m_CurrentLoop = loop ?? m_Current.Loop;
 		if (initial || resetPose)
 		{
 			ResetPose();
@@ -160,6 +237,15 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		}
 	}
 
+	private void EndCurrent()
+	{
+		if (m_Current != null && !m_Ended)
+		{
+			m_Ended = true;
+			Ended?.Invoke(m_Current.Name);
+		}
+	}
+
 	private bool SetCurrent(string clipName)
 	{
 		byte[] data = m_Clip != null ? m_Clip.bytes : m_Data;
@@ -179,8 +265,13 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		{
 			if (clip != null && clip.Name == clipName)
 			{
+				if (m_Current != null && m_Current.Name != clipName)
+				{
+					EndCurrent();
+				}
 				m_ClipName = clipName;
 				m_Current = clip;
+				m_CurrentLoop = clip.Loop;
 				m_Previous = null;
 				m_Pending = null;
 				m_MixTime = 0f;
@@ -190,8 +281,10 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 				m_LastEventTime = -1f;
 				m_HasLastEventTime = true;
 				m_Completed = false;
+				m_Ended = false;
 				m_DeferSlotVisibility = false;
 				Cache();
+				Started?.Invoke(clipName);
 				return true;
 			}
 		}
@@ -217,6 +310,11 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		}
 		if (m_Completed)
 		{
+			if (!m_Ended)
+			{
+				m_Ended = true;
+				Ended?.Invoke(m_Current.Name);
+			}
 			return;
 		}
 		float lastApplied = m_LastAppliedTime;
@@ -225,25 +323,32 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		{
 			m_PreviousTime += deltaTime;
 			m_MixTime += deltaTime;
-			if (!m_Previous.Loop && m_Previous.Duration > 0f && m_PreviousTime > m_Previous.Duration)
+			if (!m_PreviousLoop && m_Previous.Duration > 0f && m_PreviousTime > m_Previous.Duration)
 			{
 				m_PreviousTime = m_Previous.Duration;
 			}
 		}
 		if (m_Pending != null && lastApplied >= m_PendingDelay)
 		{
+			EndCurrent();
 			m_Previous = m_Current;
 			m_PreviousTime = m_Time;
+			m_PreviousLoop = m_CurrentLoop;
 			m_MixDuration = m_PendingMixDuration;
 			m_MixTime = 0f;
 			m_Current = m_Pending;
+			m_CurrentLoop = m_PendingLoop;
+			m_Ended = false;
+			m_Completed = false;
 			m_Pending = null;
 			m_Time = lastApplied - m_PendingDelay;
 			m_LastEventTime = 0f;
 			m_HasLastEventTime = true;
 		}
+		bool completedNow = m_Pending == null && !m_CurrentLoop && m_Current.Duration > 0f
+			&& lastApplied < m_Current.Duration && m_Time >= m_Current.Duration;
 		Sample(m_Time);
-		if (m_Pending == null && !m_Current.Loop && m_Current.Duration > 0f && m_LastAppliedTime >= m_Current.Duration)
+		if (completedNow)
 		{
 			m_Completed = true;
 			Completed?.Invoke(m_Current.Name);
@@ -288,12 +393,16 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 			PlayClip(clipName, loop);
 			return;
 		}
-		next.Loop = loop;
+		if (mixDuration <= 0f)
+		{
+			mixDuration = m_DefaultMix;
+		}
 		if (delay <= 0f)
 		{
 			delay += m_Current.Duration - mixDuration;
 		}
 		m_Pending = next;
+		m_PendingLoop = loop;
 		m_PendingDelay = delay;
 		m_PendingMixDuration = mixDuration;
 	}
@@ -316,18 +425,18 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		}
 		Cache();
 		BuildMeshes();
-		if (m_Current.Loop && m_Current.Duration > 0f)
+		if (m_CurrentLoop && m_Current.Duration > 0f)
 		{
 			time %= m_Current.Duration;
 		}
-		else if (!m_Current.Loop && time > m_Current.Duration)
+		else if (!m_CurrentLoop && time > m_Current.Duration)
 		{
 			time = m_Current.Duration;
 		}
 		float alpha = 1f;
 		if (m_Previous != null)
 		{
-			alpha = m_MixTime / m_MixDuration;
+			alpha = m_MixDuration <= 0f ? 1f : m_MixTime / m_MixDuration;
 			if (alpha >= 1f)
 			{
 				alpha = 1f;
@@ -336,11 +445,11 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		if (m_Previous != null)
 		{
 			float previousTime = m_PreviousTime;
-			if (m_Previous.Loop && m_Previous.Duration > 0f)
+			if (m_PreviousLoop && m_Previous.Duration > 0f)
 			{
 				previousTime %= m_Previous.Duration;
 			}
-			else if (!m_Previous.Loop && previousTime > m_Previous.Duration)
+			else if (!m_PreviousLoop && previousTime > m_Previous.Duration)
 			{
 				previousTime = m_Previous.Duration;
 			}
@@ -925,7 +1034,7 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 			string path = AnimationPath(child);
 			m_Transforms[path] = child;
 		}
-		m_Renderers = GetComponentsInChildren<SpineBakedRenderer>(true);
+		m_Renderers = CollectOwnRenderers();
 	}
 
 	private Transform Find(string path)
@@ -954,6 +1063,35 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 			path = parent.name + "/" + path;
 		}
 		return path;
+	}
+
+	private SpineBakedRenderer[] CollectOwnRenderers()
+	{
+		var renderers = new List<SpineBakedRenderer>();
+		var stack = new Stack<Transform>();
+		for (int i = 0; i < transform.childCount; i++)
+		{
+			stack.Push(transform.GetChild(i));
+		}
+		while (stack.Count > 0)
+		{
+			Transform current = stack.Pop();
+			SpineCompactPlayback nested = current.GetComponent<SpineCompactPlayback>();
+			if (nested != null && nested != this)
+			{
+				continue;
+			}
+			SpineBakedRenderer renderer = current.GetComponent<SpineBakedRenderer>();
+			if (renderer != null)
+			{
+				renderers.Add(renderer);
+			}
+			for (int i = 0; i < current.childCount; i++)
+			{
+				stack.Push(current.GetChild(i));
+			}
+		}
+		return renderers.ToArray();
 	}
 
 	private void BuildMeshes()
@@ -1009,6 +1147,6 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 
 	private void Update()
 	{
-		Tick(UnityEngine.Time.deltaTime);
+		Tick(m_TimeSource == TimeSource.RealTime ? GameTime.RealTimeDelta : UnityEngine.Time.deltaTime);
 	}
 }

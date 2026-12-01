@@ -282,7 +282,7 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 	private IEnumerator CrateOpened()
 	{
 		closeButton.SetActive(true);
-		closeBtnAnimation.state.AddAnimation(0, "Intro1", false, 0f);
+		closeBtnAnimation.AddAnimation("Intro1", false, 0f, 0f);
 		crateOpened = true;
 		yield return null;
 		closeButtonGfx.SetActive(true);
@@ -382,7 +382,7 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 	private GameObject lootCrateAnimation;
 
 	[SerializeField]
-	private SkeletonAnimation closeBtnAnimation;
+	private SpineCompactPlayback closeBtnAnimation;
 
 	[SerializeField]
 	private GameObject closeButton;

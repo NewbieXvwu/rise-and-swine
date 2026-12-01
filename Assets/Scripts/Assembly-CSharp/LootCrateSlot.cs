@@ -376,8 +376,8 @@ public class LootCrateSlot : WPFMonoBehaviour
 	{
 		skeletonAnimation.transform.parent = transform.parent;
 		transform.parent = animationTf;
-		skeletonAnimation.state.AddAnimation(0, "Intro1", false, 0f);
-		skeletonAnimation.state.Update(Time.deltaTime);
+		skeletonAnimation.AddAnimation("Intro1", false, 0f, 0f);
+		skeletonAnimation.Tick(Time.deltaTime);
 	}
 
 	[SerializeField]
@@ -396,7 +396,7 @@ public class LootCrateSlot : WPFMonoBehaviour
 	private Transform animationTf;
 
 	[SerializeField]
-	private SkeletonAnimation skeletonAnimation;
+	private SpineCompactPlayback skeletonAnimation;
 
 	private Transform priceTf;
 
