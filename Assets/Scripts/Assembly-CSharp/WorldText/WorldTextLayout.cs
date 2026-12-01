@@ -31,6 +31,9 @@ using UnityEngine.TextCore.LowLevel;
 // renderers that tie on sorting layer, order and depth (a text and its
 // shadow) are drawn in the same order.
 //
+// TextMesh's offsetZ moves the glyphs (and the bounds) along the local z
+// axis, at any character size; here too.
+//
 // The font asset's face describes the legacy font: its ascent line is the
 // legacy ascent and its line height the legacy line height (the font size).
 [ExecuteAlways]
@@ -59,6 +62,19 @@ public class WorldTextLayout : MonoBehaviour
 			if (alignment != value)
 			{
 				alignment = value;
+				Refresh();
+			}
+		}
+	}
+
+	public float OffsetZ
+	{
+		get { return offsetZ; }
+		set
+		{
+			if (offsetZ != value)
+			{
+				offsetZ = value;
 				Refresh();
 			}
 		}
@@ -101,7 +117,7 @@ public class WorldTextLayout : MonoBehaviour
 		int characterCount = info.characterCount;
 		if (characterCount == 0)
 		{
-			SetBounds(new Bounds(Vector3.zero, Vector3.zero));
+			SetBounds(new Bounds(new Vector3(0f, 0f, offsetZ), Vector3.zero));
 			return;
 		}
 		TMP_FontAsset font = text.font;
@@ -169,15 +185,15 @@ public class WorldTextLayout : MonoBehaviour
 		float blockHeight = lineHeight + (widths.Count - 1) * lineAdvance;
 		float left = -0.5f * ((int)anchor % 3) * blockWidth;
 		float top = 0.5f * ((int)anchor / 3) * blockHeight;
-		SetBounds(new Bounds(new Vector3(left + 0.5f * blockWidth, top - 0.5f * blockHeight, 0f), new Vector3(blockWidth, blockHeight, 0f)));
+		SetBounds(new Bounds(new Vector3(left + 0.5f * blockWidth, top - 0.5f * blockHeight, offsetZ), new Vector3(blockWidth, blockHeight, 0f)));
 		float alignmentFactor = 0.5f * (int)alignment;
 		for (int i = 0; i < characterCount; i++)
 		{
 			int characterLine = lines[i];
 			float x = left + alignmentFactor * (blockWidth - alignedWidths[characterLine]) + pens[i];
 			float baseline = top - ascent - characterLine * lineAdvance;
-			var offset = new Vector3(x - characters[i].origin, baseline - characters[i].baseLine, 0f);
-			if (offset.x != 0f || offset.y != 0f)
+			var offset = new Vector3(x - characters[i].origin, baseline - characters[i].baseLine, offsetZ);
+			if (offset.x != 0f || offset.y != 0f || offset.z != 0f)
 			{
 				WorldTextLayout.Move(info, ref characters[i], offset);
 			}
@@ -263,6 +279,9 @@ public class WorldTextLayout : MonoBehaviour
 
 	[SerializeField]
 	private TextAlignment alignment;
+
+	[SerializeField]
+	private float offsetZ;
 
 	private TextMeshPro text;
 
