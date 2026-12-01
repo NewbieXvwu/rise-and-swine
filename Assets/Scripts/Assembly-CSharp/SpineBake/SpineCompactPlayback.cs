@@ -70,6 +70,8 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 
 	private bool m_Completed;
 
+	private bool m_DeferSlotVisibility;
+
 	public event Action<SpineCompactEvent> EventFired;
 
 	public TextAsset Clip => m_Clip;
@@ -118,10 +120,36 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 	public void Play(string clipName, bool resetPose = true)
 	{
 		bool initial = m_Current == null;
+		if (!SetCurrent(clipName))
+		{
+			return;
+		}
+		if (initial || resetPose)
+		{
+			ResetPose();
+		}
+		Sample(0f);
+	}
+
+	/// <summary>
+	/// Registers a clip without touching the pose or slot visibility. The first
+	/// Update advances it by that frame's deltaTime, matching SkeletonAnimation
+	/// after SetAnimation.
+	/// </summary>
+	public void PlayDeferred(string clipName)
+	{
+		if (SetCurrent(clipName))
+		{
+			m_DeferSlotVisibility = true;
+		}
+	}
+
+	private bool SetCurrent(string clipName)
+	{
 		byte[] data = m_Clip != null ? m_Clip.bytes : m_Data;
 		if (data == null)
 		{
-			return;
+			return false;
 		}
 		if (m_Clips == null)
 		{
@@ -129,7 +157,7 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		}
 		if (m_Clips == null)
 		{
-			return;
+			return false;
 		}
 		foreach (SpineCompactClipData clip in m_Clips)
 		{
@@ -146,15 +174,12 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 				m_LastEventTime = -1f;
 				m_HasLastEventTime = true;
 				m_Completed = false;
+				m_DeferSlotVisibility = false;
 				Cache();
-				if (initial || resetPose)
-				{
-					ResetPose();
-				}
-				Sample(0f);
-				return;
+				return true;
 			}
 		}
+		return false;
 	}
 
 	/// <summary>
@@ -167,7 +192,7 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		{
 			if (m_PlayAutomatically)
 			{
-				Play(m_ClipName);
+				PlayDeferred(m_ClipName);
 			}
 			if (m_Current == null)
 			{
@@ -305,6 +330,7 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		}
 		SampleClip(m_Current, time, alpha, true);
 		CommitFollowers();
+		m_DeferSlotVisibility = false;
 		m_LastAppliedTime = m_Time;
 		if (alpha >= 1f)
 		{
@@ -535,6 +561,10 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 
 	private void ApplySlot(SpineCompactSlotTrack track, float time)
 	{
+		if (m_DeferSlotVisibility)
+		{
+			return;
+		}
 		if (track.Times == null || track.Times.Length == 0 || time < track.Times[0])
 		{
 			return;

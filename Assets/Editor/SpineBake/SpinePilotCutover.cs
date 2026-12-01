@@ -47,11 +47,7 @@ public static class SpinePilotCutover
 			int sortingLayer = oldRenderer != null ? oldRenderer.sortingLayerID : 0;
 			int sortingOrder = oldRenderer != null ? oldRenderer.sortingOrder : 0;
 			RemoveSkeletonComponents(animation.gameObject);
-			Transform existing = animation.Find("Root");
-			if (existing == null)
-			{
-				CopyChildren(donorRoot, animation, layer, sortingLayer, sortingOrder, null);
-			}
+			CopyChildren(donorRoot, animation, layer, sortingLayer, sortingOrder, null);
 			SpineCompactPlayback playback = animation.GetComponent<SpineCompactPlayback>();
 			if (playback == null)
 			{
@@ -100,6 +96,7 @@ public static class SpinePilotCutover
 				playback = root.AddComponent<SpineCompactPlayback>();
 			}
 			playback.Configure(AssetDatabase.LoadAssetAtPath<TextAsset>(WheelClip), "PopUp", false);
+			RestoreSettingsButtonPositions(scene);
 			EditorSceneManager.MarkSceneDirty(scene);
 			EditorSceneManager.SaveScene(scene);
 			Debug.Log("Spine pilot cutover: MainMenu wheel updated.");
@@ -107,6 +104,28 @@ public static class SpinePilotCutover
 		finally
 		{
 			PrefabUtility.UnloadPrefabContents(donor);
+		}
+	}
+
+	private static void RestoreSettingsButtonPositions(Scene scene)
+	{
+		foreach (GameObject root in scene.GetRootGameObjects())
+		{
+			foreach (Transform transform in root.GetComponentsInChildren<Transform>(true))
+			{
+				switch (transform.name)
+				{
+					case "FacebookButton":
+						transform.localPosition = new Vector3(-4.5f, -1.5f, 0f);
+						break;
+					case "FilmButton":
+						transform.localPosition = new Vector3(1.5f, -1.5f, 0f);
+						break;
+					case "TwitterButton":
+						transform.localPosition = new Vector3(-1.5f, -1.5f, 0f);
+						break;
+				}
+			}
 		}
 	}
 
@@ -175,10 +194,10 @@ public static class SpinePilotCutover
 				var go = new GameObject(child.name);
 				target = go.transform;
 				target.SetParent(parent, false);
-				CopyTransform(child, target);
-				CopyRendererComponents(child.gameObject, target.gameObject, sortingLayer, sortingOrder);
 			}
+			CopyTransform(child, target);
 			target.gameObject.layer = layer;
+			CopyRendererComponents(child.gameObject, target.gameObject, sortingLayer, sortingOrder);
 			CopyChildren(child, target, layer, sortingLayer, sortingOrder, target);
 		}
 	}
@@ -229,6 +248,10 @@ public static class SpinePilotCutover
 					renderer.receiveShadows = false;
 				}
 			}
+			else if (source.GetComponent<SpineBakedRenderer>() != null || target.GetComponent<SpineBakedRenderer>() != null)
+			{
+				CopyRendererComponents(source.gameObject, target.gameObject, sortingLayer, sortingOrder);
+			}
 		}
 	}
 
@@ -254,7 +277,11 @@ public static class SpinePilotCutover
 		MeshFilter sourceFilter = source.GetComponent<MeshFilter>();
 		if (sourceFilter != null)
 		{
-			MeshFilter filter = target.AddComponent<MeshFilter>();
+			MeshFilter filter = target.GetComponent<MeshFilter>();
+			if (filter == null)
+			{
+				filter = target.AddComponent<MeshFilter>();
+			}
 			filter.sharedMesh = sourceFilter.sharedMesh;
 		}
 		MeshRenderer sourceRenderer = source.GetComponent<MeshRenderer>();
@@ -262,7 +289,11 @@ public static class SpinePilotCutover
 		{
 			return;
 		}
-		MeshRenderer renderer = target.AddComponent<MeshRenderer>();
+		MeshRenderer renderer = target.GetComponent<MeshRenderer>();
+		if (renderer == null)
+		{
+			renderer = target.AddComponent<MeshRenderer>();
+		}
 		renderer.sharedMaterials = sourceRenderer.sharedMaterials;
 		renderer.sortingLayerID = sortingLayer;
 		renderer.sortingOrder = sortingOrder;
@@ -271,7 +302,11 @@ public static class SpinePilotCutover
 		SpineBakedRenderer sourceBaked = source.GetComponent<SpineBakedRenderer>();
 		if (sourceBaked != null)
 		{
-			SpineBakedRenderer baked = target.AddComponent<SpineBakedRenderer>();
+			SpineBakedRenderer baked = target.GetComponent<SpineBakedRenderer>();
+			if (baked == null)
+			{
+				baked = target.AddComponent<SpineBakedRenderer>();
+			}
 			baked.SlotIndex = sourceBaked.SlotIndex;
 			baked.SlotName = sourceBaked.SlotName;
 			baked.AttachmentName = sourceBaked.AttachmentName;
@@ -279,6 +314,7 @@ public static class SpinePilotCutover
 			baked.SetupEnabled = sourceBaked.SetupEnabled;
 			baked.SetupColor = sourceBaked.SetupColor;
 			baked.Color = sourceBaked.Color;
+			baked.AnimateColor = sourceBaked.AnimateColor;
 		}
 	}
 }

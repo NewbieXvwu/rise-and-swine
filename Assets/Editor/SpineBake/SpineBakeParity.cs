@@ -1241,6 +1241,63 @@ public static class SpineBakeParity
 		return null;
 	}
 
+	private static string CheckTileColor()
+	{
+		GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/EpisodeButtonMM.prefab");
+		if (prefab == null)
+		{
+			return "Tile colour: missing EpisodeButtonMM prefab";
+		}
+		GameObject instance = UnityEngine.Object.Instantiate(prefab);
+		try
+		{
+			Transform animation = instance.transform.Find("EpisodeAnimation");
+			SpineCompactPlayback playback = animation != null ? animation.GetComponent<SpineCompactPlayback>() : null;
+			SpineBakedRenderer shock = null;
+			foreach (SpineBakedRenderer renderer in instance.GetComponentsInChildren<SpineBakedRenderer>(true))
+			{
+				if (renderer.SlotName == "Shock")
+				{
+					shock = renderer;
+					break;
+				}
+			}
+			if (playback == null || shock == null)
+			{
+				return "Tile colour: missing compact playback or Shock renderer";
+			}
+			if (!shock.AnimateColor)
+			{
+				return "Tile colour: Shock renderer lost AnimateColor";
+			}
+			Transform root = animation.Find("Root");
+			if (root == null)
+			{
+				return "Tile colour: missing Root";
+			}
+			Vector3 before = root.localPosition;
+			playback.PlayDeferred("ElPorkado_Idle");
+			if (root.localPosition != before)
+			{
+				return "Tile deferred Play touched the pose before Update";
+			}
+			playback.Play("ElPorkado_Idle");
+			playback.Sample(4.87f);
+			Color flash = shock.Color;
+			playback.Sample(5.23f);
+			Color faded = shock.Color;
+			if (flash == Color.white || faded.a >= flash.a)
+			{
+				return string.Format(CultureInfo.InvariantCulture, "Tile colour: flash={0} faded={1}", flash, faded);
+			}
+			return null;
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(instance);
+		}
+	}
+
 	private static string CheckLiveFollowers(GameObject bakedRoot, SkeletonDataAsset dataAsset, SpineCompactPlayback playback)
 	{
 		GameObject liveRoot = new GameObject("SpineBakeLiveFollower");

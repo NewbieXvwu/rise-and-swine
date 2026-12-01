@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Text;
+using Spine.Unity;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -22,6 +23,7 @@ public static class WheelTraceTestSupport
 	private static string s_previousProfile;
 	private static bool s_previousSkipLogin;
 	private static float s_previousCaptureDeltaTime;
+	private static float s_previousTimeScale;
 
 	public static bool Finished { get; private set; }
 
@@ -29,11 +31,14 @@ public static class WheelTraceTestSupport
 
 	public static string TracePath { get; private set; }
 
+	public static string GrantedReward { get; private set; }
+
 	public static void Begin(string profileDirectory, string tracePath, int seed)
 	{
 		Finished = false;
 		Failure = null;
 		TracePath = Path.GetFullPath(tracePath);
+		GrantedReward = null;
 		Directory.CreateDirectory(Path.GetDirectoryName(TracePath));
 		s_previousMute = EditorUtility.audioMasterMute;
 		EditorUtility.audioMasterMute = true;
@@ -41,6 +46,8 @@ public static class WheelTraceTestSupport
 		HatchManager.SkipOnlineLoginForTests = true;
 		s_previousCaptureDeltaTime = Time.captureDeltaTime;
 		Time.captureDeltaTime = 1f / 60f;
+		s_previousTimeScale = Time.timeScale;
+		Time.timeScale = 0f;
 		s_previousProfile = WPFPrefs.TestProfilePath;
 		WPFPrefs.TestProfilePath = Path.GetFullPath(profileDirectory);
 		UnityEngine.Random.InitState(seed);
@@ -65,6 +72,7 @@ public static class WheelTraceTestSupport
 		WPFPrefs.TestProfilePath = s_previousProfile;
 		HatchManager.SkipOnlineLoginForTests = s_previousSkipLogin;
 		Time.captureDeltaTime = s_previousCaptureDeltaTime;
+		Time.timeScale = s_previousTimeScale;
 		EditorUtility.audioMasterMute = s_previousMute;
 	}
 
@@ -73,9 +81,27 @@ public static class WheelTraceTestSupport
 		public int Seed;
 		private Recorder m_recorder;
 
+		private Button m_pendingButton;
+		private bool m_clickDone;
+		private bool m_pendingNormalize;
+
 		private void Start()
 		{
 			StartCoroutine(Run(this));
+		}
+
+		private void FixedUpdate()
+		{
+			if (m_pendingButton != null && !m_clickDone)
+			{
+				if (m_pendingNormalize)
+				{
+					NormalizePopupPhase(m_pendingButton.transform.root.gameObject);
+					m_pendingNormalize = false;
+				}
+				UnityEngine.Random.InitState(Seed);
+				m_clickDone = TryClick(m_pendingButton);
+			}
 		}
 
 		private static IEnumerator Drive(Runner runner)
@@ -97,20 +123,76 @@ public static class WheelTraceTestSupport
 			runner.m_recorder.Mark("open");
 			popup.Open();
 			yield return WaitFor(() => wheel.Initialized, "the wheel to initialize", 20f);
-			yield return new WaitForSeconds(0.6f);
-			runner.m_recorder.Mark("settled");
-			UnityEngine.Random.InitState(runner.Seed);
+			for (int i = 0; i < 3; i++)
+			{
+				yield return null;
+			}
+			Button spinButton = FindSpinButton(root);
+			Require(spinButton != null, "Could not find the popup's Spin button.");
+			runner.m_recorder.Mark("ready");
+			Time.timeScale = 1f;
 			runner.m_recorder.Mark("spin");
-			wheel.Spin();
-			// The spin coroutine waits on fixed updates; give it enough real
-			// frames to finish and then sample the settled wheel.
-			yield return WaitFor(() => !runner.m_recorder.IsSpinning, "the wheel spin to finish", 30f);
+			runner.m_pendingButton = spinButton;
+			runner.m_clickDone = false;
+			runner.m_pendingNormalize = true;
+			yield return WaitFor(() => runner.m_clickDone, "the real Spin button click", 20f);
+			yield return WaitFor(() => runner.m_recorder.SpinCompleted, "the spin to finish", 30f);
+			yield return WaitFor(() => runner.m_recorder.PayoutFinished, "the reward payout to finish", 30f);
 			for (int i = 0; i < 10; i++)
 			{
 				yield return new WaitForFixedUpdate();
 			}
 			runner.m_recorder.Mark("done");
+			GrantedReward = runner.m_recorder.GrantedReward;
 			runner.m_recorder.Finish();
+		}
+
+		private static void NormalizePopupPhase(GameObject root)
+		{
+			SpineCompactPlayback compact = root.GetComponent<SpineCompactPlayback>();
+			if (compact != null)
+			{
+				compact.Play("PopUp");
+				return;
+			}
+			SkeletonAnimation animation = root.GetComponent<SkeletonAnimation>();
+			if (animation != null)
+			{
+				animation.state.ClearTracks();
+				animation.state.SetAnimation(0, "PopUp", false);
+				animation.Update(0f);
+			}
+		}
+
+		private static Button FindSpinButton(GameObject root)
+		{
+			foreach (Button button in root.GetComponentsInChildren<Button>(true))
+			{
+				if (button.MethodToCall != null && button.MethodToCall.MethodToInvoke == nameof(LootWheel.Spin))
+				{
+					return button;
+				}
+			}
+			return null;
+		}
+
+		private static bool TryClick(Button button)
+		{
+			Camera camera = Singleton<GuiManager>.Instance.FindCamera();
+			Collider collider = button.GetComponent<Collider>();
+			if (camera == null || collider == null)
+			{
+				return false;
+			}
+			Vector3 screen = camera.WorldToScreenPoint(collider.bounds.center);
+			Widget hit = Singleton<GuiManager>.Instance.RayCastForTests(new Vector2(screen.x, screen.y));
+			if (hit != button)
+			{
+				return false;
+			}
+			button.SendInput(new InputEvent(InputEvent.EventType.Press, screen));
+			button.SendInput(new InputEvent(InputEvent.EventType.Release, screen));
+			return true;
 		}
 
 		private static IEnumerator Run(Runner runner)
@@ -164,6 +246,12 @@ public static class WheelTraceTestSupport
 		private int m_seed;
 		private int m_fixedIndex;
 
+		public bool SpinCompleted { get; private set; }
+
+		public bool PayoutFinished { get; private set; }
+
+		public string GrantedReward { get; private set; }
+
 		public bool IsSpinning
 		{
 			get
@@ -187,6 +275,8 @@ public static class WheelTraceTestSupport
 			m_text.Append("# seed ").Append(seed).Append('\n');
 			m_text.Append("# root ").Append(Path(root.transform)).Append('\n');
 			GuiManager.RaycastTraced = OnRaycast;
+			wheel.SpinCompleted += OnSpinCompleted;
+			wheel.PayoutFinished += OnPayoutFinished;
 		}
 
 		public void Mark(string name)
@@ -240,8 +330,29 @@ public static class WheelTraceTestSupport
 			m_rayLines.Add("R|" + m_fixedIndex + "|" + Time.frameCount + "|" + Bits(Time.fixedTime) + "|" + Bits(ray.origin) + "|" + Bits(ray.direction) + "|" + (hit ? '1' : '0') + "|" + Bits(result.point) + "|" + Bits(result.normal) + "|" + colliderPath);
 		}
 
+		private void OnSpinCompleted(LootWheel.WheelSlot slot)
+		{
+			SpinCompleted = true;
+			if (slot.PeekReward(out LootWheelRewards.LootWheelReward reward))
+			{
+				GrantedReward = reward.Type + ":" + reward.Amount;
+			}
+			else
+			{
+				GrantedReward = "none";
+			}
+			m_text.Append("S|reward|").Append(m_fixedIndex).Append('|').Append(GrantedReward).Append('\n');
+		}
+
+		private void OnPayoutFinished()
+		{
+			PayoutFinished = true;
+		}
+
 		public void Finish()
 		{
+			m_wheel.SpinCompleted -= OnSpinCompleted;
+			m_wheel.PayoutFinished -= OnPayoutFinished;
 			GuiManager.RaycastTraced = null;
 			File.WriteAllText(WheelTraceTestSupport.TracePath, m_text.ToString());
 		}

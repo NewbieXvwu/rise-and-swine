@@ -186,6 +186,11 @@ public class GuiManager : Singleton<GuiManager>
 
 #if UNITY_EDITOR
 	public static Action<Ray, bool, RaycastHit> RaycastTraced;
+
+	public Widget RayCastForTests(Vector2 screenPosition)
+	{
+		return RayCast(screenPosition);
+	}
 #endif
 
 	private Widget RayCast(Vector2 screenPosition)

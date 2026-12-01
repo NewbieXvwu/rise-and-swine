@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.IO;
 using System.Reflection;
@@ -9,6 +9,14 @@ using UnityEngine.TestTools;
 public sealed class WheelTraceTests
 {
 	private static readonly Type Support = Type.GetType("WheelTraceTestSupport, Assembly-CSharp", throwOnError: true);
+	private static readonly MethodInfo BeginMethod = Support.GetMethod(
+		"Begin", BindingFlags.Public | BindingFlags.Static, null,
+		new[] { typeof(string), typeof(string), typeof(int) }, null);
+	private static readonly MethodInfo EndMethod = Support.GetMethod(
+		"End", BindingFlags.Public | BindingFlags.Static, null, Type.EmptyTypes, null);
+	private static readonly PropertyInfo FinishedProperty = Support.GetProperty("Finished", BindingFlags.Public | BindingFlags.Static);
+	private static readonly PropertyInfo FailureProperty = Support.GetProperty("Failure", BindingFlags.Public | BindingFlags.Static);
+	private static readonly PropertyInfo RewardProperty = Support.GetProperty("GrantedReward", BindingFlags.Public | BindingFlags.Static);
 
 	[UnityTest]
 	[Timeout(120_000)]
@@ -17,37 +25,26 @@ public sealed class WheelTraceTests
 		string profile = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Library", "WheelTrace", "Profile"));
 		string trace = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Library", "WheelTrace", "current.txt"));
 		Directory.CreateDirectory(profile);
-		Invoke("Begin", profile, trace, 1234567);
+		Assert.That(BeginMethod, Is.Not.Null);
+		Assert.That(EndMethod, Is.Not.Null);
+		Assert.That(FinishedProperty, Is.Not.Null);
+		Assert.That(FailureProperty, Is.Not.Null);
+		Assert.That(RewardProperty, Is.Not.Null);
+		BeginMethod.Invoke(null, new object[] { profile, trace, 1234567 });
 		try
 		{
-			while (!(bool)Property("Finished"))
+			while (!(bool)FinishedProperty.GetValue(null))
 			{
 				yield return null;
 			}
-			Assert.That(Property("Failure"), Is.Null.Or.Empty, "Wheel trace failed: " + Property("Failure"));
+			Assert.That(FailureProperty.GetValue(null), Is.Null.Or.Empty, "Wheel trace failed: " + FailureProperty.GetValue(null));
 			Assert.That(File.Exists(trace), Is.True, "No wheel trace was written.");
+			Assert.That(RewardProperty.GetValue(null), Is.Not.Null, "The real spin did not grant a reward.");
+			Assert.That(RewardProperty.GetValue(null), Is.Not.Empty, "The real spin granted an empty reward.");
 		}
 		finally
 		{
-			Invoke("End");
+			EndMethod.Invoke(null, null);
 		}
-	}
-
-	private static object Property(string name)
-	{
-		return Support.GetProperty(name, BindingFlags.Public | BindingFlags.Static).GetValue(null);
-	}
-
-	private static void Invoke(string name, params object[] arguments)
-	{
-		foreach (MethodInfo method in Support.GetMethods(BindingFlags.Public | BindingFlags.Static))
-		{
-			if (method.Name == name && method.GetParameters().Length == arguments.Length)
-			{
-				method.Invoke(null, arguments);
-				return;
-			}
-		}
-		Assert.Fail("Missing WheelTraceTestSupport." + name);
 	}
 }

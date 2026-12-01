@@ -31,6 +31,10 @@ public class LootWheel : WPFMonoBehaviour
 		}
 	}
 
+	public event Action<WheelSlot> SpinCompleted;
+
+	public event Action PayoutFinished;
+
 	public bool Initialized
 	{
 		get
@@ -223,6 +227,7 @@ public class LootWheel : WPFMonoBehaviour
 	private void OnSpinEnd(WheelSlot reward)
 	{
 		currentSpin++;
+		SpinCompleted?.Invoke(reward);
 		GiveReward(reward);
 	}
 
@@ -294,6 +299,7 @@ public class LootWheel : WPFMonoBehaviour
 					ShowRewardRoutine(slot, reward.Amount, reward.Type, delegate
 					{
 						SetCheckMark((BasePart.PartTier)slot.RewardIndex, true);
+						PayoutFinished?.Invoke();
 					});
 				}, 0.3f, false);
 			});
@@ -303,6 +309,7 @@ public class LootWheel : WPFMonoBehaviour
 			ShowRewardRoutine(slot, reward.Amount, reward.Type, delegate
 			{
 				slot.SetCollectIndicator(true);
+				PayoutFinished?.Invoke();
 			});
 		}
 	}

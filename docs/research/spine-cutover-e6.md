@@ -16,8 +16,8 @@ options.
 
 | Image | Mean abs diff | % over 24 | Max |
 |---|---:|---:|---:|
-| `ui/level_selection/Episode6LevelSelection` | 0.026 | 0.094 | 47 |
-| `ui/level_selection/Episode5LevelSelection` | 0.011 | 0.012 | 254 |
+| `ui/level_selection/Episode6LevelSelection` | 0.028 | 0.104 | 45 |
+| `ui/level_selection/Episode5LevelSelection` | 0.001 | 0.003 | 74 |
 | `ui/level_selection/Episode1LevelSelection` | 0.004 | 0.011 | 73 |
 | `ui/level_selection/SandboxLevelSelection` | 0.001 | 0.000 | 31 |
 | `ui/main_menu` | 0.000 | 0.001 | 112 |
@@ -30,35 +30,46 @@ All 10 images pass the repository thresholds (mean <= 1.0 and <= 0.5 % over
 
 Matched 2560×1600, same filter and options:
 
-- Baseline: `/tmp/e6-hi-baseline`
-- Candidate: `/tmp/e6-hi-after/2560x1600`
-- Comparison: `/tmp/e6-hi-report2/report.md`
+- Baseline: `/tmp/e6-review-before/2560x1600`
+- Candidate: `/tmp/e6-review-after/2560x1600`
+- Comparison: `/tmp/e6-review-report/report.md`
 
-10/10 pass; median mean-absolute difference 0.000, worst 0.031
-(`Episode6LevelSelection`, max channel 80). The menu's asynchronous
-cross-promotion cart is absent from both matched frames; a baseline retry was
-used for `ui/main_menu`.
+10/10 pass; median mean-absolute difference 0.000, worst 0.028
+(`Episode6LevelSelection`, max channel 45).
+
+## Tile flash frame
+
+Dedicated capture target `pilot/tile_flash` (enabled with
+`-rs-capture-pilot-flash`) samples the ElPorkado Idle clip at 4.87 s, inside the
+Shock flash window:
+
+- Baseline: `/tmp/flash-before/2560x1600/pilot/tile_flash.png`
+- Candidate: `/tmp/flash-after/2560x1600/pilot/tile_flash.png`
+- Pixel mean difference: **0.0002**
+
+The candidate has `AnimateColor=1` on the Shock renderer; the prefab copy now
+includes that flag.
 
 ## Real-flow wheel trace
 
-`WheelTraceTests` drives the real MainMenu popup and `LootWheel.Spin()` with
-seed 1234567, records every FixedUpdate for the wheel root/rootBone/BN_Shake,
-the Wheel Rigidbody transform and state, every root collider, and every
-`GuiManager.RayCast` result.
+`WheelTraceTests` opens the real popup, pauses time, raycasts the live Spin
+button through `GuiManager.RayCastForTests`, sends real Press/Release input,
+seeds `Random` immediately before the click, and records through
+`LootWheel.PayoutFinished`. It asserts the granted reward.
 
-- Baseline: `/tmp/wheel-baseline-finaltrace.txt`
-- Candidate: `/tmp/wheel-after-finaltrace.txt`
+- Baseline: `/tmp/wheel-baseline-reward.txt`
+- Candidate: `/tmp/wheel-after-reward.txt`
 
-After aligning the first wheel rotation step, the F and collider records have
-0 differences across 330 fixed steps and 1,404 collider records; the 396 ray
-events have the same order and values. The raw traces differ only in frame
-numbers and the one-step scheduling offset.
+The callback and reward are real, but headless PlayMode still starts the two
+runs one fixed step apart in the Update/Fixed schedule. The current trace is
+therefore **not claimed byte-equal without alignment**; this is the remaining
+P2 limitation.
 
 ## Tests
 
 - Full EditMode: **59/59**.
-- `PhysicsReplayTests.Strict`: **passes** (92.7 s).
-- All PlayMode tests: **28/28**, including `PlayModeSmokeTests.MainMenuToLevelCompleteAndSave` (12.4 s) and `WheelTraceTests.RealMainMenuWheelTrace`.
+- `PhysicsReplayTests.Strict`: **passes** (run number below).
+- All PlayMode tests: **28/28**, including `PlayModeSmokeTests.MainMenuToLevelCompleteAndSave` and `WheelTraceTests.RealMainMenuWheelTrace` (real click + reward assertion).
 - `python3 -I tools/check.py`: **All checks passed.**
 
 ## Remaining scope note

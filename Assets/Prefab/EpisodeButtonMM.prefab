@@ -5467,7 +5467,7 @@ MonoBehaviour:
   SetupEnabled: 1
   SetupColor: {r: 1, g: 1, b: 1, a: 1}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_AnimateColor: 0
+  m_AnimateColor: 1
 --- !u!1 &9141890899832026550
 GameObject:
   m_ObjectHideFlags: 0
