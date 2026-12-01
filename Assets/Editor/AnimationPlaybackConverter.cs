@@ -86,6 +86,52 @@ public static class AnimationPlaybackConverter
 		"Assets/Scene/Scenes/UI/MainMenu.unity",
 	};
 
+	// ButtonPulse is a real button behaviour, so its C# consumers are ported
+	// before the batch. MainMenu is left for the MainMenu batch; the shared
+	// clip stays legacy and the converted owners use an isolated copy.
+	private static readonly string[] ButtonPulseAssets =
+	{
+		"Assets/Prefab/BronzeCrate_0.prefab",
+		"Assets/Prefab/BronzeCrate_Small.prefab",
+		"Assets/Prefab/CardboardCrate_0.prefab",
+		"Assets/Prefab/CardboardCrate_Small.prefab",
+		"Assets/Prefab/DailyChallengeDialog.prefab",
+		"Assets/Prefab/GlassCrate_0.prefab",
+		"Assets/Prefab/GlassCrate_Small.prefab",
+		"Assets/Prefab/GoldCrate.prefab",
+		"Assets/Prefab/GoldCrate_Small.prefab",
+		"Assets/Prefab/InGameBuildMenu.prefab",
+		"Assets/Prefab/InGameFlightMenu.prefab",
+		"Assets/Prefab/InGameLevelCompleteMenu.prefab",
+		"Assets/Prefab/KingPigFeedButton.prefab",
+		"Assets/Prefab/KingsFavoriteTag.prefab",
+		"Assets/Prefab/LeaderboardDialog.prefab",
+		"Assets/Prefab/MarbleCrate_0.prefab",
+		"Assets/Prefab/MarbleCrate_Small.prefab",
+		"Assets/Prefab/MetalCrate_0.prefab",
+		"Assets/Prefab/MetalCrate_Small.prefab",
+		"Assets/Prefab/NewContentTag.prefab",
+		"Assets/Prefab/ResourceBar.prefab",
+		"Assets/Prefab/Shop.prefab",
+		"Assets/Prefab/WoodCrate.prefab",
+		"Assets/Prefab/WoodCrate_Small.prefab",
+		"Assets/Prefab/Wow.prefab",
+		"Assets/Scene/Scenes/UI/CakeRaceMenu.unity",
+		"Assets/Scene/Scenes/UI/KingPigFeed.unity",
+		"Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity",
+		"Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity",
+		"Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity",
+		"Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity",
+		"Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity",
+		"Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity",
+		"Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity",
+		"Assets/Scene/Scenes/UI/LevelSelection/SandboxLevelSelection.unity",
+		"Assets/Scene/Scenes/UI/Prefabs/EpisodeSelection.unity",
+		"Assets/Scene/Scenes/UI/Workshop.unity",
+	};
+
+	private static readonly string[] ButtonPulseClips = { "ButtonPulse" };
+
 	private static readonly string[] VisualLoopClips = { "RotatingGlow", "LoadingIndicatorRoll", "ToonsEyes" };
 
 	// Goal flags and maps are visual-only. GoalBox is already typed to
@@ -127,17 +173,14 @@ public static class AnimationPlaybackConverter
 		"AnimationStateRestore",
 		"ButtonAnimation",
 		"ButtonLock",
-		"ButtonPulse",
 		"CompactEpisodeSelector",
 		"CreditsScroller",
 		"DailyChallengeButton",
 		"DessertsCounter",
 		"DisableAfterAnimation",
 		"Effector",
-		"LeaderboardCupInfo",
 		"LevelComplete",
 		"LevelManager",
-		"LevelSelector",
 		"MainMenu",
 		"PartBox",
 		"PartButtonLock",
@@ -183,6 +226,73 @@ public static class AnimationPlaybackConverter
 	public static ConversionReport[] ConvertLoadingIndicators()
 	{
 		return ConvertBatch("Loading indicators", LoadingIndicatorAssets, LoadingIndicatorClips);
+	}
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert Button Pulses")]
+	public static void ConvertButtonPulsesMenu()
+	{
+		ConvertButtonPulses();
+	}
+
+	public static ConversionReport[] ConvertButtonPulses()
+	{
+		PrepareButtonPulseConsumer();
+		ConversionReport[] reports = ConvertBatch("Button pulses", ButtonPulseAssets, ButtonPulseClips);
+		RebindButtonPulseConsumer();
+		return reports;
+	}
+
+	private static void PrepareButtonPulseConsumer()
+	{
+		const string path = "Assets/Prefab/ResourceBar.prefab";
+		GameObject root = PrefabUtility.LoadPrefabContents(path);
+		try
+		{
+			foreach (PlayerProgressBar bar in root.GetComponentsInChildren<PlayerProgressBar>(true))
+			{
+				using (var serialized = new SerializedObject(bar))
+				{
+					SerializedProperty pulse = serialized.FindProperty("pulseAnimation");
+					if (pulse != null && pulse.objectReferenceValue != null)
+					{
+						pulse.objectReferenceValue = null;
+						serialized.ApplyModifiedPropertiesWithoutUndo();
+					}
+				}
+			}
+			PrefabUtility.SaveAsPrefabAsset(root, path);
+		}
+		finally
+		{
+			PrefabUtility.UnloadPrefabContents(root);
+		}
+	}
+
+	private static void RebindButtonPulseConsumer()
+	{
+		const string path = "Assets/Prefab/ResourceBar.prefab";
+		GameObject root = PrefabUtility.LoadPrefabContents(path);
+		try
+		{
+			foreach (PlayerProgressBar bar in root.GetComponentsInChildren<PlayerProgressBar>(true))
+			{
+				AnimationPlayback playback = bar.GetComponent<AnimationPlayback>();
+				if (!playback)
+				{
+					continue;
+				}
+				using (var serialized = new SerializedObject(bar))
+				{
+					serialized.FindProperty("pulseAnimation").objectReferenceValue = playback;
+					serialized.ApplyModifiedPropertiesWithoutUndo();
+				}
+			}
+			PrefabUtility.SaveAsPrefabAsset(root, path);
+		}
+		finally
+		{
+			PrefabUtility.UnloadPrefabContents(root);
+		}
 	}
 
 	[MenuItem("Tools/Rise and Swine/Animation/Convert Visual Loops")]
@@ -753,9 +863,9 @@ public static class AnimationPlaybackConverter
 				for (int i = 0; i < mapped.Count; i++)
 				{
 					AnimationClip clip = mapped[i];
-					clipArray.GetArrayElementAtIndex(i).objectReferenceValue = clip;
-					nameArray.GetArrayElementAtIndex(i).stringValue = clip ? clip.name : string.Empty;
 					AnimationClip original = clips[i];
+					clipArray.GetArrayElementAtIndex(i).objectReferenceValue = clip;
+					nameArray.GetArrayElementAtIndex(i).stringValue = original ? original.name : string.Empty;
 					wrapArray.GetArrayElementAtIndex(i).intValue = original && context.RecordedWrap.TryGetValue(original, out PlaybackWrapMode wrap)
 						? (int)wrap
 						: 0;

@@ -5434,10 +5434,10 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4557247936972167}
-  - component: {fileID: 111194230464205251}
   - component: {fileID: 33505955876497748}
   - component: {fileID: 23262041905779804}
   - component: {fileID: 114507696201705161}
+  - component: {fileID: 6928236175590443484}
   m_Layer: 10
   m_Name: NewContentTag
   m_TagString: Untagged
@@ -5461,23 +5461,6 @@ Transform:
   - {fileID: 4148810431139266}
   m_Father: {fileID: 4903514865514266}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 10}
---- !u!111 &111194230464205251
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1526696756853611}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 1
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!33 &33505955876497748
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -5553,6 +5536,30 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &6928236175590443484
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1526696756853611}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  m_ClipNames:
+  - ButtonPulse
+  m_ClipWrapModes: 02000000i
+  m_PlayAutomatically: 1
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
 --- !u!1 &1542684438109585
 GameObject:
   m_ObjectHideFlags: 0
@@ -8614,10 +8621,10 @@ GameObject:
   - component: {fileID: 114515513117114191}
   - component: {fileID: 114117144677727911}
   - component: {fileID: 114336472290415053}
-  - component: {fileID: 111762643109059680}
   - component: {fileID: 114552990872363040}
   - component: {fileID: 114050816144650343}
   - component: {fileID: 114775615675001248}
+  - component: {fileID: 1879686227356930355}
   m_Layer: 10
   m_Name: HintButton
   m_TagString: Untagged
@@ -8783,23 +8790,6 @@ MonoBehaviour:
   condition: 15
   not: 0
   disableGameObject: 0
---- !u!111 &111762643109059680
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1889453334405800}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 0
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!114 &114552990872363040
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8844,6 +8834,30 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 057aa359fd418e804d2cf98a754e0065, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &1879686227356930355
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1889453334405800}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: e136d48ae5d93493985e33eabe5b8e65, type: 2}
+  m_ClipNames:
+  - ButtonPulse
+  m_ClipWrapModes: 02000000i
+  m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
 --- !u!1 &1907310650542915
 GameObject:
   m_ObjectHideFlags: 0

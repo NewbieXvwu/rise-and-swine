@@ -1,8 +1,8 @@
 ﻿using System;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 [RequireComponent(typeof(Button))]
-[RequireComponent(typeof(Animation))]
 public class ButtonPulse : MonoBehaviour
 {
 	private void Awake()
@@ -18,7 +18,7 @@ public class ButtonPulse : MonoBehaviour
 		}
 		m_button = GetComponent<Button>();
 		m_button.SetInputDelegate(new Button.InputDelegate(OnButtonInput));
-		m_animation = GetComponent<Animation>();
+		m_playback = GetComponent<AnimationPlayback>();
 		if (m_button.EventToSend.EventType == EventProperty.EventType.UI)
 		{
 			m_buttonEvent = m_button.EventToSend.UIEventType;
@@ -42,13 +42,19 @@ public class ButtonPulse : MonoBehaviour
 
 	private void OnButtonInput(InputEvent input)
 	{
-		m_animation.Stop();
+		if (m_playback)
+		{
+			m_playback.Stop();
+		}
 	}
 
 	public void Pulse()
 	{
 		Initialize();
-		m_animation.Play(m_animationName);
+		if (m_playback)
+		{
+			m_playback.Play(m_animationName);
+		}
 	}
 
 	public void StopPulse()
@@ -58,15 +64,15 @@ public class ButtonPulse : MonoBehaviour
 
 	private void ReceivePulseButtonEvent(PulseButtonEvent data)
 	{
-		if (data.buttonEvent == m_buttonEvent)
+		if (data.buttonEvent == m_buttonEvent && m_playback)
 		{
 			if (data.pulse)
 			{
-				m_animation.Play(m_animationName);
+				m_playback.Play(m_animationName);
 			}
 			else
 			{
-				m_animation.Stop();
+				m_playback.Stop();
 			}
 		}
 	}
@@ -79,7 +85,7 @@ public class ButtonPulse : MonoBehaviour
 
 	private UIEvent.Type m_buttonEvent;
 
-	private Animation m_animation;
+	private AnimationPlayback m_playback;
 
 	private bool m_initialized;
 }
