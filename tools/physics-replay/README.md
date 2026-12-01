@@ -55,6 +55,19 @@ Strict replay uses seed 20261129. Each step hashes every active rigidbody's name
 
 Statistical replay uses consecutive seeds starting at 20261129. A pass means the game’s goal code set `LevelManager.HasCompleted` within the step budget. The goal code checks for the pig and, where required, the egg or pumpkin. The test compares per-blueprint pass rates using a five-percentage-point allowance plus 1.96 pooled standard errors. The tolerance is a regression threshold for this fixture and seed set. The checked-in baseline covers all 277 levels and 607 blueprints with 50 seeds each: 30,350 attempts, recorded in 3.7 hours with the per-attempt physics scenes. The 19 levels with two or more dynamic templates (birds and slingshots) were recorded again after the template order was fixed (see "Template order" below). 7,771 attempts reached the goal. 429 blueprints never passed, 137 always passed, and only 41 had mixed results. The seeds change only the draws of `Contraption.GameplayRandom` (balloons, boxing gloves and the like). A blueprint without such parts runs the same trajectory 50 times, so its rate is 0 or 100 %. Compared with the earlier four-blueprint sample, which was recorded in the shared default physics scene before gameplay RNG isolation, `episode_3/level_04/one-star` went from 0/50 to 50/50. A single trajectory flipped there, the kind of change measured under "What it means for the shipped game" below. The Editor tests run on the Editor’s scripting backend.
 
+## Fixture coverage: real launch, clock and per-attempt state
+
+The strict and statistical fixture now follows the audit's coverage fixes:
+
+- **Launch goes through the real Play path.** The fixture sends `UIEvent.Play` after building the contraption, the same event the Play button sends. Scene `Fan`s start, dynamic `OneTimeCollectable` boxes drop `isKinematic`, and `RigidbodyFreezer` finds the pig, exactly as in a player. The old code set `Running` directly and skipped those subscribers.
+- **A stand-in real-time clock.** During an attempt `ReplayFixture.RealTime` starts at 1000 and advances one fixed step per frame. `AudioManager.CheckRepeatLimit`, `GameTime`'s real deltas and the silent audio clock read it instead of the wall clock, so a slow frame or a host pause cannot change which repeated sounds play.
+- **Per-attempt audio state.** Before each attempt the fixture stops and destroys the leftover 2D, 3D and looping sources and clears the sound-repeat table, the combined-loop cache and the cleanup counter.
+- **Per-attempt save state.** Each attempt gets its own `<fixture>/attempt` save folder; the fixture deletes it, recreates it and reloads `GameProgress` before the level loads. In-level collection and statue writes no longer carry into the next attempt.
+
+These changes intentionally change hashes. The macOS strict baseline changed in 4 of 698 rows (`episode_6/episode_6_level_24` one-star and three-star, `episode_6/episode_6_level_ix` one-star and three-star); the number of completed attempts stayed 2. The statistical baseline and every Linux per-CPU strict baseline must be re-recorded on the new fixture before they are used again.
+
+**Known gap: end-of-frame light rebuild (audit item 2).** `LightManager.UpdateLights(true)` waits for `WaitForEndOfFrame` and then rebuilds the light meshes, which creates sphere triggers and sometimes kinematic rigidbodies. A batch-mode Editor does not run `WaitForEndOfFrame`, so the fixture never exercises that rebuild. Calling `UpdateLights(false)` earlier would create the same colliders at a different point of the frame and could change the next physics step, so no substitute is installed; the gap stays documented.
+
 ## Determinism: what the replay depends on
 
 These findings come from the Unity 6000.7.0b11 arm64 Editor on macOS, in November 2026.

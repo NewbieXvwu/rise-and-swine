@@ -227,6 +227,8 @@ public static class PhysicsReplay
 				ReadsEpisodeAssets = true;
 				StartSession();
 			}
+			string profileRoot = ReplayFixture.ProfilePath;
+			Require(profileRoot != null, "The replay needs its fixture save folder.");
 
 			QualitySettings.vSyncCount = 0;
 			Application.targetFrameRate = int.MaxValue;
@@ -258,6 +260,7 @@ public static class PhysicsReplay
 					{
 						long startTicks = Time.timeAsRational.Count;
 						int seed = statistical ? StrictSeed + sample : StrictSeed;
+						PrepareAttempt(profileRoot);
 						Random.InitState(seed);
 						GameTime.Pause(false);
 						// Each attempt gets a new PhysX scene. Actors that an earlier
@@ -266,6 +269,7 @@ public static class PhysicsReplay
 						SceneManager.SetActiveScene(replayScene);
 						ReplayFixture.Scene = replayScene.GetPhysicsScene();
 						Object.Instantiate(loader);
+						ReplayFixture.RealTime += timestep;
 						yield return null;
 
 						var manager = Object.FindAnyObjectByType<LevelManager>();
@@ -312,12 +316,13 @@ public static class PhysicsReplay
 							{
 								ReplayAttempt.RepairMissingExpressionAudio(pig);
 							}
+							ReplayFixture.RealTime += timestep;
 							yield return null;
 
 							ReplayFixture.AttemptSeed = seed;
 							try
 							{
-								manager.SetGameState(LevelManager.GameState.Running);
+								EventManager.Send(new UIEvent(UIEvent.Type.Play));
 							}
 							finally
 							{
@@ -328,6 +333,7 @@ public static class PhysicsReplay
 							ReplayAttempt.Current = attempt;
 							for (int tick = 1; tick <= steps; tick++)
 							{
+								ReplayFixture.RealTime += timestep;
 								yield return null;
 								if (attempt.Steps != tick && !GameTime.IsPaused())
 								{
@@ -366,6 +372,7 @@ public static class PhysicsReplay
 							result.missing = true;
 						}
 
+						ReplayFixture.RealTime = null;
 						ReplayFixture.Scene = null;
 						SceneManager.SetActiveScene(stagingScene);
 						if (!statistical)
@@ -387,6 +394,7 @@ public static class PhysicsReplay
 		{
 			ReplayAttempt.Current = null;
 			ReplayFixture.Scene = null;
+			ReplayFixture.RealTime = null;
 			// The session's fixture save folder and Asset Database reads must not
 			// outlive the replay: a later normal Play session would use them.
 			ReplayFixture.ProfilePath = null;
@@ -434,6 +442,26 @@ public static class PhysicsReplay
 		Singleton<GuiManager>.Instance.IsEnabled = false;
 		// The fixture has local progress and no account to log in to.
 		Singleton<HatchManager>.Instance.enabled = false;
+	}
+
+	// Every attempt starts from the same fresh save and audio state, and with
+	// the stand-in real-time clock at a fixed origin.
+	private static void PrepareAttempt(string profileRoot)
+	{
+		string attemptProfile = Path.Combine(profileRoot, "attempt");
+		if (Directory.Exists(attemptProfile))
+		{
+			Directory.Delete(attemptProfile, true);
+		}
+		Directory.CreateDirectory(attemptProfile);
+		ReplayFixture.ProfilePath = attemptProfile;
+		GameProgress.ReloadForReplay();
+		AudioManager audio = Singleton<AudioManager>.Instance;
+		if (audio)
+		{
+			audio.ResetForAttempt();
+		}
+		ReplayFixture.RealTime = 1000.0;
 	}
 
 	private static int ReadPositiveInt(string name, int defaultValue)

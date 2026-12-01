@@ -4,7 +4,7 @@
     "selection": ".*",
     "steps": 120,
     "timestep": 0.019999992102384567,
-    "seconds": 138.6779633,
+    "seconds": 129.7594634,
     "results": [
         {
             "key": "episode_1/level_05/one-star",
@@ -5420,7 +5420,7 @@
             "missing": false,
             "runs": 1,
             "passes": 0,
-            "hash": "a152016679079cd5",
+            "hash": "122d0c962e88c295",
             "simulatedSteps": 120,
             "startTicks": 181457676508
         },
@@ -5429,7 +5429,7 @@
             "missing": false,
             "runs": 1,
             "passes": 0,
-            "hash": "108afc8f3cf55248",
+            "hash": "216ef4b812e36234",
             "simulatedSteps": 120,
             "startTicks": 181802009186
         },
@@ -5969,7 +5969,7 @@
             "missing": false,
             "runs": 1,
             "passes": 0,
-            "hash": "628b5e154ff2ef46",
+            "hash": "9fd168106956c086",
             "simulatedSteps": 120,
             "startTicks": 202461969866
         },
@@ -5978,7 +5978,7 @@
             "missing": false,
             "runs": 1,
             "passes": 0,
-            "hash": "9e89fda788137129",
+            "hash": "399a4ef9524660af",
             "simulatedSteps": 120,
             "startTicks": 202806302544
         },
