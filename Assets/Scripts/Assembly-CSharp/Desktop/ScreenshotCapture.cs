@@ -325,8 +325,12 @@ public class ScreenshotCapture : MonoBehaviour
 		// building; the plain Preview state is only the intro camera.
 		list.Add(new Target("text/ingame/Preview", () => LevelState("text/ingame/Preview", episodeLevel, LevelManager.GameState.Building, LevelManager.GameState.PreviewWhileBuilding)));
 		list.Add(new Target("text/ingame/Pause", () => LevelState("text/ingame/Pause", episodeLevel, LevelManager.GameState.Building, LevelManager.GameState.PausedWhileBuilding)));
-		list.Add(new Target("text/ingame/MechanicGift", () => LevelState("text/ingame/MechanicGift", episodeLevel, LevelManager.GameState.Building, LevelManager.GameState.MechanicGiftScreen)));
-		list.Add(new Target("text/ingame/Completed", () => LevelCompleted("text/ingame/Completed", episodeLevel)));
+		list.Add(new Target("text/ingame/BuildToolbox", () => BuildToolbox("text/ingame/BuildToolbox", episodeLevel)));
+		list.Add(new Target("text/ingame/Run", () => RunHud("text/ingame/Run", episodeLevel)));
+		list.Add(new Target("text/ingame/MechanicGift", () => MechanicGift("text/ingame/MechanicGift", episodeLevel)));
+		list.Add(new Target("text/ingame/Completed", () => LevelCompleted("text/ingame/Completed", episodeLevel, 3)));
+		list.Add(new Target("text/ingame/BonusCompleted", () => BonusCompleted("text/ingame/BonusCompleted")));
+		list.Add(new Target("text/ingame/RaceCompleted", () => RaceCompleted("text/ingame/RaceCompleted")));
 		list.Add(new Target("text/ingame/RaceBuild", () => LevelState("text/ingame/RaceBuild", raceLevel, LevelManager.GameState.Building, null)));
 		list.Add(new Target("text/ingame/Workshop", () => MenuScreen("text/ingame/Workshop", "Workshop", () => gameManager.LoadWorkshop(false))));
 		list.Add(new Target("text/ingame/WorkshopMachine", () => WorkshopMachine("text/ingame/WorkshopMachine")));
@@ -334,6 +338,8 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("text/ingame/SkullPopup", () => SecretPopup("text/ingame/SkullPopup", "scenario_72", false)));
 		list.Add(new Target("text/ingame/StatuePopup", () => SecretPopup("text/ingame/StatuePopup", "scenario_31", true)));
 		list.Add(new Target("text/ingame/RoadHogsParts", () => RoadHogsParts("text/ingame/RoadHogsParts")));
+		list.Add(new Target("text/ingame/PartListing", () => FoDBanner("text/ingame/PartListing")));
+
 		// Last: once opened, the loot wheel comes back with every main menu.
 		list.Add(new Target("text/menus/LootWheel", () => MainMenuDialog("text/menus/LootWheel", "LootWheel")));
 		return list;
@@ -576,7 +582,7 @@ public class ScreenshotCapture : MonoBehaviour
 
 	// A level's results: its one-star blueprint built and run until the goal
 	// is reached, as the Level targets start it.
-	private IEnumerator LevelCompleted(string id, Action load)
+	private IEnumerator LevelCompleted(string id, Action load, int desserts = 0, int settleFrames = ScreenFrames * 3)
 	{
 		Stage(id, "load");
 		yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
@@ -593,6 +599,12 @@ public class ScreenshotCapture : MonoBehaviour
 		levelManager.SetGameState(LevelManager.GameState.AutoBuilding);
 		yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Building, AutoBuildTimeoutFrames);
 		Stage(id, "run");
+		// The results read the dessert count at completion; the count is
+		// otherwise only raised by collecting desserts in the run.
+		if (desserts > 0)
+		{
+			levelManager.m_CollectedDessertsCount = desserts;
+		}
 		UnityEngine.Random.InitState(Seed);
 		EventManager.Send(new UIEvent(UIEvent.Type.Play));
 		yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Completed, LoadTimeoutFrames);
@@ -603,8 +615,201 @@ public class ScreenshotCapture : MonoBehaviour
 		}
 		ScreenshotCapture.RestartParticles();
 		// The results count up and stamp their stars for about five seconds.
+		yield return Settle(settleFrames);
+		yield return Capture(id);
+	}
+
+	// The build screen with the toolbox open: the power-up amount labels and
+	// the schematics numbers only show there. The power-up tutorial would
+	// cover the toolbox on a fresh save, so the capture skips it.
+	private IEnumerator BuildToolbox(string id, Action load)
+	{
+		Stage(id, "load");
+		yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+		ScreenshotCapture.RemoveDailyLootCrates();
+		yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+		if (WPFMonoBehaviour.levelManager == null || WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Building)
+		{
+			Fail(id, "build", "the level did not reach the build screen");
+			yield break;
+		}
+		Stage(id, "toolbox");
+		WPFMonoBehaviour.levelManager.m_showPowerupTutorial = true;
+		ToolboxButton toolbox = FindAnyObjectByType<ToolboxButton>(FindObjectsInactive.Include);
+		if (toolbox == null)
+		{
+			Fail(id, "toolbox", "no toolbox button on the build screen");
+			yield break;
+		}
+		if (!toolbox.ToolboxOpen)
+		{
+			toolbox.OnPressed();
+		}
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+		yield return Capture(id);
+	}
+
+	// A level's HUD while its contraption runs: the stars, desserts and score
+	// counters and the reward timers, which the build and race captures do not
+	// show.
+	private IEnumerator RunHud(string id, Action load)
+	{
+		Stage(id, "load");
+		yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+		ScreenshotCapture.RemoveDailyLootCrates();
+		yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+		LevelManager levelManager = WPFMonoBehaviour.levelManager;
+		if (levelManager == null)
+		{
+			Fail(id, "build", "no level");
+			yield break;
+		}
+		Stage(id, "auto-build");
+		UnityEngine.Random.InitState(Seed);
+		if (levelManager.m_oneStarContraption != null)
+		{
+			levelManager.SetGameState(LevelManager.GameState.AutoBuilding);
+			yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Building, AutoBuildTimeoutFrames);
+		}
+		Stage(id, "run");
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		EventManager.Send(new UIEvent(UIEvent.Type.Play));
+		yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Running, PreviewTimeoutFrames);
+		if (levelManager == null || levelManager.gameState != LevelManager.GameState.Running)
+		{
+			Fail(id, "run", "the contraption did not start");
+			yield break;
+		}
+		yield return Settle(ScreenFrames);
+		yield return Capture(id);
+	}
+
+	// The mechanic gift screen. Its gift comes from System.Random, so the
+	// capture allows one gift only and every run shows that button's label;
+	// the other gifts' labels are inactive unless they are the chosen one.
+	private IEnumerator MechanicGift(string id, Action load)
+	{
+		Stage(id, "load");
+		yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+		ScreenshotCapture.RemoveDailyLootCrates();
+		yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+		if (WPFMonoBehaviour.levelManager == null)
+		{
+			Fail(id, "build", "no level");
+			yield break;
+		}
+		Stage(id, "gift");
+		WPFMonoBehaviour.levelManager.m_SuperGlueAllowed = true;
+		WPFMonoBehaviour.levelManager.m_SuperMagnetAllowed = false;
+		WPFMonoBehaviour.levelManager.m_TurboChargeAllowed = false;
+		WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.MechanicGiftScreen);
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+		yield return Capture(id);
+	}
+
+	// The results of the first row's last level with the row's other levels
+	// seeded to three stars: three-starring a row unlocks its joker level, so
+	// the bonus-level panel and its level number are drawn. Desserts are
+	// seeded for the dessert reward, and the stars are put back afterwards.
+	private IEnumerator BonusCompleted(string id)
+	{
+		Episode episode = gameData.m_episodeLevels[0];
+		if (episode.LevelInfos.Count < 4)
+		{
+			Fail(id, "load", "episode 1 has no row of four levels");
+			yield break;
+		}
+		var scenes = new string[4];
+		var stars = new int[4];
+		for (int i = 0; i < 4; i++)
+		{
+			scenes[i] = episode.LevelInfos[i].sceneName;
+			stars[i] = GameProgress.GetInt(scenes[i] + "_stars", 0, GameProgress.Location.Local, null);
+			if (i < 3)
+			{
+				// The completion writes the current level's own star count, so
+				// only the row's earlier levels can be seeded.
+				GameProgress.SetInt(scenes[i] + "_stars", 3, GameProgress.Location.Local);
+			}
+		}
+		string episodeName = episode.Name;
+		yield return LevelCompleted(id, () => Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(episodeName, 3), 3, ScreenFrames * 4);
+		for (int i = 0; i < 4; i++)
+		{
+			GameProgress.SetInt(scenes[i] + "_stars", stars[i], GameProgress.Location.Local);
+		}
+	}
+
+	// A race level's results screen, the only place ResultTime is drawn: a
+	// cake race on R-1 is started and then completed, and the results are
+	// captured once their rewards have settled.
+	private IEnumerator RaceCompleted(string id)
+	{
+		Stage(id, "load");
+		yield return Load(() =>
+		{
+			CakeRaceMode.OpponentReplay = new CakeRace.CakeRaceReplay("capture", "Hogster", 42, false, new Dictionary<int, int>());
+			LevelManager.GameModeIndex = 1;
+			Singleton<GameManager>.Instance.LoadRaceLevel("R-1");
+		}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+		ScreenshotCapture.RemoveDailyLootCrates();
+		yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+		LevelManager levelManager = WPFMonoBehaviour.levelManager;
+		if (levelManager == null || !(levelManager.CurrentGameMode is CakeRaceMode))
+		{
+			LevelManager.GameModeIndex = 0;
+			CakeRaceMode.OpponentReplay = null;
+			Fail(id, "build", "R-1 did not load as a cake race");
+			yield break;
+		}
+		Stage(id, "auto-build");
+		UnityEngine.Random.InitState(Seed);
+		if (levelManager.m_oneStarContraption != null)
+		{
+			levelManager.SetGameState(LevelManager.GameState.AutoBuilding);
+			yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Building, AutoBuildTimeoutFrames);
+		}
+		Stage(id, "run");
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		EventManager.Send(new UIEvent(UIEvent.Type.Play));
+		yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Running, PreviewTimeoutFrames);
+		if (levelManager == null || levelManager.gameState != LevelManager.GameState.Running)
+		{
+			LevelManager.GameModeIndex = 0;
+			CakeRaceMode.OpponentReplay = null;
+			Fail(id, "run", "the cake race did not start");
+			yield break;
+		}
+		Stage(id, "complete");
+		levelManager.SetGameState(LevelManager.GameState.Completed);
+		ScreenshotCapture.RestartParticles();
 		yield return Settle(ScreenFrames * 3);
 		yield return Capture(id);
+		LevelManager.GameModeIndex = 0;
+		CakeRaceMode.OpponentReplay = null;
+	}
+
+	// The Free of Dosh banner on the part listing, whose 15 labels are static;
+	// the customization screen opens the listing the same way.
+	private IEnumerator FoDBanner(string id)
+	{
+		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+		Stage(id, "open");
+		PartListing listing = PartListing.Create();
+		listing.Open(null);
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+		yield return Capture(id);
+		Stage(id, "close");
+		listing.Close();
+		yield return Settle(2);
 	}
 
 	// The workshop's machine buttons. A fresh profile meets the workshop
