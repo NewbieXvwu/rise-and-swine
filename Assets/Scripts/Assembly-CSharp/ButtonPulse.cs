@@ -19,7 +19,6 @@ public class ButtonPulse : MonoBehaviour
 		m_button = GetComponent<Button>();
 		m_button.SetInputDelegate(new Button.InputDelegate(OnButtonInput));
 		m_playback = GetComponent<AnimationPlayback>();
-		m_legacyAnimation = m_playback ? null : GetComponent<Animation>();
 		if (m_button.EventToSend.EventType == EventProperty.EventType.UI)
 		{
 			m_buttonEvent = m_button.EventToSend.UIEventType;
@@ -79,10 +78,6 @@ public class ButtonPulse : MonoBehaviour
 		{
 			m_playback.Play(m_animationName);
 		}
-		else if (m_legacyAnimation)
-		{
-			m_legacyAnimation.Play(m_animationName);
-		}
 	}
 
 	private void StopAnimation()
@@ -90,10 +85,6 @@ public class ButtonPulse : MonoBehaviour
 		if (m_playback)
 		{
 			m_playback.Stop();
-		}
-		else if (m_legacyAnimation)
-		{
-			m_legacyAnimation.Stop();
 		}
 	}
 
@@ -106,8 +97,6 @@ public class ButtonPulse : MonoBehaviour
 	private UIEvent.Type m_buttonEvent;
 
 	private AnimationPlayback m_playback;
-
-	private Animation m_legacyAnimation;
 
 	private bool m_initialized;
 }

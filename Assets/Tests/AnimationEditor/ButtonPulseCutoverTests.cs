@@ -49,6 +49,7 @@ public sealed class ButtonPulseCutoverTests
 		"Assets/Scene/Scenes/UI/LevelSelection/SandboxLevelSelection.unity",
 		"Assets/Scene/Scenes/UI/Prefabs/EpisodeSelection.unity",
 		"Assets/Scene/Scenes/UI/Workshop.unity",
+		"Assets/Scene/Scenes/UI/MainMenu.unity",
 	};
 
 	[Test]
@@ -81,21 +82,25 @@ public sealed class ButtonPulseCutoverTests
 				}
 			}
 		}
-		Assert.AreEqual(40, prefabOwners, "converted prefab owners");
-		Assert.AreEqual(18, sceneOwners, "converted scene owners");
+		Assert.AreEqual(41, prefabOwners, "converted prefab owners");
+		Assert.AreEqual(21, sceneOwners, "converted scene owners");
 	}
 
 	[Test]
-	public void RemainingLegacyOwnersAreTheKnownThree()
+	public void EveryOwnerIsConvertedAndTheOriginalIsNotLegacy()
 	{
 		AnimationClip original = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/ButtonPulse.anim");
 		AnimationClip copy = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/Playback/ButtonPulse_Playback.anim");
 		Assert.IsNotNull(original);
 		Assert.IsNotNull(copy);
-		Assert.IsTrue(original.legacy, "MainMenu, InGameLevelCompleteMenu and EpisodeSelection still need the original");
-		Assert.IsFalse(copy.legacy, "the converted owners use the non-legacy copy");
-		Assert.AreEqual("ButtonPulse_Playback", copy.name);
-		Assert.AreEqual(original.length, copy.length, 1e-4f, "copy length");
+		Assert.IsFalse(original.legacy, "the tail converted the last owners");
+		Assert.IsFalse(copy.legacy, "the batch 6 owners use the non-legacy copy");
+		string guid = AssetDatabase.AssetPathToGUID("Assets/AnimationClip/ButtonPulse.anim");
+		foreach (string path in Assets)
+		{
+			Assert.IsFalse(File.ReadAllText(path).Contains("m_Animation: {fileID: 7400000, guid: " + guid),
+				path + " still references a legacy ButtonPulse Animation");
+		}
 	}
 
 	[Test]
@@ -120,6 +125,7 @@ public sealed class ButtonPulseCutoverTests
 	{
 		Type pulseType = Type.GetType("ButtonPulse, Assembly-CSharp", throwOnError: true);
 		Assert.IsNull(pulseType.GetField("m_animation", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic), "ButtonPulse still has an Animation field");
+		Assert.IsNull(pulseType.GetField("m_legacyAnimation", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic), "ButtonPulse still has the fallback field");
 		Assert.IsNotNull(pulseType.GetField("m_playback", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic), "ButtonPulse has no playback field");
 	}
 }
