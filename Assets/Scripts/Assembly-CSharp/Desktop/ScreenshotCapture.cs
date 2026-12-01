@@ -351,7 +351,19 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("text/ingame/PartListing", () => FoDBanner("text/ingame/PartListing")));
 		list.Add(new Target("text/ingame/CakeRacePreview", () => CakeRacePreview("text/ingame/CakeRacePreview")));
 		list.Add(new Target("text/ingame/RaceResult", () => RaceResult("text/ingame/RaceResult")));
-
+		// The shop's pages and the confirmations it opens, the dialog a loot
+		// crate opens into (its reward rows are LootReward), the daily
+		// challenge dialog, and the cake race menu's crate slots (the only
+		// screen that makes them).
+		list.Add(new Target("text/shop/LootCrates", () => ShopPage("text/shop/LootCrates", null, null)));
+		list.Add(new Target("text/shop/PowerUps", () => ShopPage("text/shop/PowerUps", "SuperGlue", null)));
+		list.Add(new Target("text/shop/LootCrateConfirm", () => ShopPage("text/shop/LootCrateConfirm", null, shop => shop.ConfirmLootCratePurchase(nameof(ShopProduct.WoodenLootCrate)))));
+		list.Add(new Target("text/shop/ProductConfirm", () => ShopPage("text/shop/ProductConfirm", "SuperGlue", shop => shop.ConfirmPurchase(nameof(ShopProduct.SuperGlueSingle), string.Empty, string.Empty, 1))));
+		list.Add(new Target("text/shop/LootCrateOpen", () => LootCrateOpening("text/shop/LootCrateOpen")));
+		list.Add(new Target("text/shop/DailyChallenge", () => DailyChallenge("text/shop/DailyChallenge")));
+		list.Add(new Target("text/shop/Slots", () => MenuScreen("text/shop/Slots", "CakeRaceMenu", () => gameManager.LoadCakeRaceMenu(false))));
+		list.Add(new Target("text/shop/SlotUnlock", () => CakeRaceDialog("text/shop/SlotUnlock", slots => slots.ShowUnlockDialog(LootCrateType.Wood, 160, 3600, null, UnlockLootCrateSlotDialog.UnlockType.PurchaseLockedCrate))));
+		list.Add(new Target("text/shop/NoFreeSlots", () => CakeRaceDialog("text/shop/NoFreeSlots", slots => slots.ShowNoFreeSlotsDialog(LootCrateType.Wood, null))));
 		// Last: once opened, the loot wheel comes back with every main menu.
 		list.Add(new Target("text/menus/LootWheel", () => MainMenuDialog("text/menus/LootWheel", "LootWheel")));
 		return list;
@@ -1109,6 +1121,102 @@ public class ScreenshotCapture : MonoBehaviour
 		dialog.ShowConfirmEnabled = () => true;
 		dialog.Close();
 		dialog.Open();
+	}
+
+	// A page of the shop, opened the way the main menu's shop button opens it,
+	// then optionally a dialog the shop itself opens. The page is closed again
+	// so the next target starts from the main menu alone (the shop lives on a
+	// persistent object).
+	private IEnumerator ShopPage(string id, string page, Action<Shop> open)
+	{
+		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+		Stage(id, "open");
+		FindAnyObjectByType<MainMenu>().OpenShop();
+		Shop shop = Singleton<ShopManager>.Instance.GetShop();
+		if (page != null)
+		{
+			shop.Open(null, page);
+		}
+		if (open != null)
+		{
+			open(shop);
+		}
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+		yield return Capture(id);
+		Stage(id, "close");
+		if (shop != null && shop.gameObject.activeSelf)
+		{
+			shop.Close();
+		}
+		yield return Settle(2);
+	}
+
+	// The dialog a loot crate opens into, with one wooden crate, as the shop
+	// and the crate slots open it. Its reward rows are LootReward; they appear
+	// when the player taps the crate, which a capture cannot do, so the first
+	// screen is the crate itself.
+	private IEnumerator LootCrateOpening(string id)
+	{
+		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+		Stage(id, "open");
+		LootCrateOpenDialog dialog = LootCrate.SpawnLootCrateOpeningDialog(LootCrateType.Wood, 1, Singleton<GuiManager>.Instance.FindCamera(), null, new LootCrate.AnalyticData("capture", "0", LootCrate.AdWatched.NotApplicaple));
+		if (dialog != null)
+		{
+			dialog.transform.position = new Vector3(0f, 0f, -15f);
+		}
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+		yield return Capture(id);
+		Stage(id, "close");
+		if (dialog != null)
+		{
+			dialog.Close();
+		}
+		yield return Settle(2);
+	}
+
+	// The daily challenge dialog, which the main menu's button opens.
+	private IEnumerator DailyChallenge(string id)
+	{
+		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+		Stage(id, "open");
+		DailyChallengeDialog dialog = DailyChallengeDialog.Create();
+		dialog.Open();
+		// The countdown is a live timer; give it a fixed 1h 30m so two runs show
+		// the same text (the dialog notices the changed minute and refreshes).
+		yield return Settle(30);
+		Singleton<TimeManager>.Instance.RemoveTimer("daily_challenge_timer");
+		Singleton<TimeManager>.Instance.CreateTimer("daily_challenge_timer", Singleton<TimeManager>.Instance.CurrentTime.AddSeconds(5430), null);
+		yield return Settle(10);
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+		yield return Capture(id);
+		Stage(id, "close");
+		dialog.Close();
+		yield return Settle(2);
+	}
+
+	// A dialog that the cake race menu's crate slots open: the unlock dialog,
+	// or the one it shows when every slot is full.
+	private IEnumerator CakeRaceDialog(string id, Action<LootCrateSlots> open)
+	{
+		yield return Load(() => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), () => SceneIs("CakeRaceMenu") && !Loader.isLoadingLevel);
+		Stage(id, "open");
+		open(FindAnyObjectByType<LootCrateSlots>());
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+		yield return Capture(id);
+		Stage(id, "close");
+		foreach (UnlockLootCrateSlotDialog dialog in FindObjectsByType<UnlockLootCrateSlotDialog>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+		{
+			dialog.Close();
+		}
+		yield return Settle(2);
 	}
 
 	// The main menu, then a call that opens something on it.
