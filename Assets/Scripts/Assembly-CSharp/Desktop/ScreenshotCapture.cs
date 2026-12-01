@@ -222,8 +222,8 @@ public class ScreenshotCapture : MonoBehaviour
 		}
 		if (ScreenshotCapture.HasFlag("-rs-capture-batch4"))
 		{
-			list.Add(new Target("batch4/cake_race_banner_mid", () => RaceCompleted("batch4/cake_race_banner_mid", ScreenFrames)));
-			list.Add(new Target("batch4/cake_race_banner_settled", () => RaceCompleted("batch4/cake_race_banner_settled", ScreenFrames * 3)));
+			list.Add(new Target("batch4/cake_race_banner_mid", () => RaceCompleted("batch4/cake_race_banner_mid", ScreenFrames, true)));
+			list.Add(new Target("batch4/cake_race_banner_settled", () => RaceCompleted("batch4/cake_race_banner_settled", ScreenFrames * 3, true)));
 			list.Add(new Target("batch4/loot_wheel_prize", () => LootWheelPrize("batch4/loot_wheel_prize")));
 		}
 		if (ScreenshotCapture.HasFlag("-rs-capture-pilot-flash"))
@@ -760,7 +760,7 @@ public class ScreenshotCapture : MonoBehaviour
 	// A race level's results screen, the only place ResultTime is drawn: a
 	// cake race on R-1 is started and then completed, and the results are
 	// captured once their rewards have settled.
-	private IEnumerator RaceCompleted(string id, int settleFrames = -1)
+	private IEnumerator RaceCompleted(string id, int settleFrames = -1, bool timeOut = false)
 	{
 		Stage(id, "load");
 		yield return Load(() =>
@@ -799,7 +799,16 @@ public class ScreenshotCapture : MonoBehaviour
 			yield break;
 		}
 		Stage(id, "complete");
-		levelManager.SetGameState(LevelManager.GameState.Completed);
+		if (timeOut)
+		{
+			var mode = (CakeRaceMode)levelManager.CurrentGameMode;
+			typeof(CakeRaceMode).GetProperty("RaceTimeLeft").SetValue(mode, 0.01f);
+			yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.CakeRaceCompleted, PreviewTimeoutFrames * 4);
+		}
+		else
+		{
+			levelManager.SetGameState(LevelManager.GameState.Completed);
+		}
 		ScreenshotCapture.RestartParticles();
 		yield return Settle(settleFrames < 0 ? ScreenFrames * 3 : settleFrames);
 		yield return Capture(id);
