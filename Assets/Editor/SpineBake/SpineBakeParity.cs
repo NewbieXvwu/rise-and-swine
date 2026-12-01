@@ -59,6 +59,12 @@ public static class SpineBakeParity
 		new Rig { Name = "TV_Balloon", DataPath = "Assets/ScriptableObject/TV_Balloon_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch3/TV_Balloon/TV_Balloon_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	};
 
+	internal static readonly Rig[] Batch4 =
+	{
+		new Rig { Name = "EndScreen_Banner", DataPath = "Assets/ScriptableObject/EndScreen_Banner_SkeletonData.asset", PrefabPath = "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "Level_Up_Wheel_Prize", DataPath = "Assets/ScriptableObject/Level_Up_Wheel_Prize_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch4/Level_Up_Wheel_Prize/Level_Up_Wheel_Prize_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+	};
+
 	internal static readonly Rig ElPorkado = new Rig
 	{
 		Name = "ElPorkado",
@@ -84,6 +90,8 @@ public static class SpineBakeParity
 			CheckBatch2Consumers,
 			RunBatch3,
 			CheckBatch3Consumers,
+			RunBatch4,
+			CheckBatch4Consumers,
 			CheckBatchSetup,
 			CheckFollowerTransforms,
 			SpineBakeCallbackParity.Run,
@@ -509,6 +517,38 @@ public static class SpineBakeParity
 		return null;
 	}
 
+	public static string RunBatch4()
+	{
+		foreach (Rig rig in Batch4)
+		{
+			string error = RunRigSampling(rig);
+			if (error != null) return error;
+		}
+		return null;
+	}
+
+	private static string CheckBatch4Consumers()
+	{
+		GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/InGameCakeRaceCompleteMenu.prefab");
+		if (prefab == null) return "InGameCakeRaceCompleteMenu.prefab: missing";
+		SkeletonDataAsset banner = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>("Assets/ScriptableObject/EndScreen_Banner_SkeletonData.asset");
+		foreach (SkeletonAnimation animation in prefab.GetComponentsInChildren<SkeletonAnimation>(true))
+		{
+			if (animation.skeletonDataAsset == banner) return "InGameCakeRaceCompleteMenu.prefab: legacy banner remains";
+		}
+		if (prefab.GetComponentInChildren<SpineCompactPlayback>(true) == null) return "InGameCakeRaceCompleteMenu.prefab: no playback";
+		UnityEngine.SceneManagement.Scene scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scene/Scenes/UI/MainMenu.unity", UnityEditor.SceneManagement.OpenSceneMode.Single);
+		SkeletonDataAsset prize = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>("Assets/ScriptableObject/Level_Up_Wheel_Prize_SkeletonData.asset");
+		foreach (GameObject root in scene.GetRootGameObjects())
+		{
+			foreach (SkeletonAnimation animation in root.GetComponentsInChildren<SkeletonAnimation>(true))
+			{
+				if (animation.skeletonDataAsset == prize) return "MainMenu.unity: legacy prize remains";
+			}
+		}
+		return null;
+	}
+
 	private static string CheckBatchSetup()
 	{
 		foreach (Rig rig in Batch1)
@@ -522,6 +562,11 @@ public static class SpineBakeParity
 			if (error != null) return error;
 		}
 		foreach (Rig rig in Batch3)
+		{
+			string error = CheckRigSetup(rig);
+			if (error != null) return error;
+		}
+		foreach (Rig rig in Batch4)
 		{
 			string error = CheckRigSetup(rig);
 			if (error != null) return error;
