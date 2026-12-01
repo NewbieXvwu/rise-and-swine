@@ -1,0 +1,19 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "F:Shop.SUPER_GLUE_KEY", "new": "SuperGlueKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:Shop.SUPER_MAGNET_KEY", "new": "SuperMagnetKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:Shop.TURBO_CHARGE_KEY", "new": "TurboChargeKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:Shop.NIGHTVISION_KEY", "new": "NightVisionKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:Shop.LOOTCRATE_KEY", "new": "WoodenLootCrateKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:Shop.BLUEPRINT_KEY", "new": "BlueprintKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:Shop.BUNDLE_KEY", "new": "BundleKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:Shop.starterPackDialog", "new": "m_starterPackDialog" },
+  { "assembly": "Assembly-CSharp", "member": "F:Shop.pageScroller", "new": "m_pageScroller" },
+  { "assembly": "Assembly-CSharp", "member": "F:Shop.isProductListHandlerAttached", "new": "m_isProductListHandlerAttached" },
+  { "assembly": "Assembly-CSharp", "member": "F:Shop.isStarted", "new": "m_isStarted" },
+  { "assembly": "Assembly-CSharp", "member": "F:Shop.subscribedToPurchaseEvents", "new": "m_subscribedToPurchaseEvents" },
+  { "assembly": "Assembly-CSharp", "member": "F:Shop.confirmDialog", "new": "m_confirmDialog" },
+  { "assembly": "Assembly-CSharp", "member": "F:CustomizationManager.NEW_PARTS_KEY", "new": "NewPartsKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:CustomizePartUI.MOVEMENT_LIMIT", "new": "MovementLimit" },
+  { "assembly": "Assembly-CSharp", "member": "F:AlienCustomizationManager.ALIEN_CRAFT_CONFIG_NAME", "new": "AlienCraftConfigName" },
+  { "assembly": "Assembly-CSharp", "member": "F:AlienCustomizationManager.ALIEN_PRICE_CONFIG_NAME", "new": "AlienPriceConfigName" }
+]

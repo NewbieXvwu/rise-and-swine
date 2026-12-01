@@ -71,11 +71,11 @@ public class LootWheelPopup : TextDialog
 			Destroy(gameObject);
 			return;
 		}
-		rendererMaterialPair = new Dictionary<MeshRenderer, Material[]>();
+		rendererMaterials = new Dictionary<MeshRenderer, Material[]>();
 		MeshRenderer[] renderers = enabledSpinButton.transform.parent.GetComponentsInChildren<MeshRenderer>(true);
 		for (int i = 0; i < renderers.Length; i++)
 		{
-			rendererMaterialPair.Add(renderers[i], renderers[i].sharedMaterials);
+			rendererMaterials.Add(renderers[i], renderers[i].sharedMaterials);
 		}
 		EventManager.Connect(new EventManager.OnEvent<LevelUpEvent>(OnLevelUpEvent));
 		DontDestroyOnLoad(this);
@@ -91,8 +91,8 @@ public class LootWheelPopup : TextDialog
 	protected override void OnEnable()
 	{
 		base.OnEnable();
-		scrapWasVsibile = ResourceBar.Instance.IsItemActive(ResourceBar.Item.Scrap);
-		if (scrapWasVsibile)
+		scrapWasVisible = ResourceBar.Instance.IsItemActive(ResourceBar.Item.Scrap);
+		if (scrapWasVisible)
 		{
 			ResourceBar.Instance.ShowItem(ResourceBar.Item.Scrap, false, true);
 		}
@@ -102,7 +102,7 @@ public class LootWheelPopup : TextDialog
 	protected override void OnDisable()
 	{
 		base.OnDisable();
-		if (scrapWasVsibile)
+		if (scrapWasVisible)
 		{
 			ResourceBar.Instance.ShowItem(ResourceBar.Item.Scrap, true, true);
 		}
@@ -138,11 +138,11 @@ public class LootWheelPopup : TextDialog
 
 	public void ResetSpinButtonTextMaterials()
 	{
-		if (rendererMaterialPair == null)
+		if (rendererMaterials == null)
 		{
 			return;
 		}
-		foreach (KeyValuePair<MeshRenderer, Material[]> keyValuePair in rendererMaterialPair)
+		foreach (KeyValuePair<MeshRenderer, Material[]> keyValuePair in rendererMaterials)
 		{
 			keyValuePair.Key.sharedMaterials = keyValuePair.Value;
 		}
@@ -150,7 +150,7 @@ public class LootWheelPopup : TextDialog
 
 	private static LootWheelPopup s_instance;
 
-	private Dictionary<MeshRenderer, Material[]> rendererMaterialPair;
+	private Dictionary<MeshRenderer, Material[]> rendererMaterials;
 
 	[SerializeField]
 	private LootWheel lootWheel;
@@ -169,5 +169,5 @@ public class LootWheelPopup : TextDialog
 
 	private bool coinsWasVisible;
 
-	private bool scrapWasVsibile;
+	private bool scrapWasVisible;
 }
