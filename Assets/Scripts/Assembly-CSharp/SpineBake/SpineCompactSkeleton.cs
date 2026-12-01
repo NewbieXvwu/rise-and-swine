@@ -184,6 +184,9 @@ public sealed class SpineCompactSkeleton
 
 	public int SlotCount => m_Attachments.Length;
 
+	/// <summary>The baked setup pose, in Spine bone order.</summary>
+	public IReadOnlyList<SpineCompactBoneSetup> Setup => m_SetupClip.Setup;
+
 	public IReadOnlyList<SpineBakedRenderer> Renderers => m_Renderers;
 
 	/// <summary>The renderers drawn by the last UpdateMesh, in draw order; quad i is vertices 4i to 4i+3.</summary>

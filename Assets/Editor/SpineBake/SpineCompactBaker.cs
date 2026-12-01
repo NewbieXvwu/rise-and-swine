@@ -118,11 +118,13 @@ public static class SpineCompactBaker
 				parent = parentBone;
 			}
 			transform.SetParent(parent, false);
-			SpineBaker.Matrix2x3 local = SpineBaker.GetLocalMatrix(skeleton, bone, boneData.Parent);
-			transform.localPosition = new Vector3(local.Tx, local.Ty, 0f);
-			transform.localRotation = Quaternion.Euler(0f, 0f, local.Rotation);
-			transform.localScale = new Vector3(local.ScaleX, local.ScaleY, 1f);
-			result.WorstDecompositionError = Mathf.Max(result.WorstDecompositionError, local.Shear);
+			// Setup comes from BoneData, never from a decomposed Unity Transform:
+			// the old SkeletonUtilityBone counter-scaling (Ear_R 1.003009 instead
+			// of 0.846) must not leak into the baked setup.
+			transform.localPosition = new Vector3(boneData.X, boneData.Y, 0f);
+			transform.localRotation = Quaternion.Euler(0f, 0f, boneData.Rotation);
+			transform.localScale = new Vector3(boneData.ScaleX, boneData.ScaleY, 1f);
+			result.WorstDecompositionError = Mathf.Max(result.WorstDecompositionError, Mathf.Abs(boneData.ShearX) + Mathf.Abs(boneData.ShearY));
 			if (!boneData.InheritRotation || !boneData.InheritScale)
 			{
 				SpineCompactSpecialBone marker = transform.gameObject.AddComponent<SpineCompactSpecialBone>();
@@ -134,9 +136,9 @@ public static class SpineCompactBaker
 			clipSetup.Add(new SpineCompactBoneSetup
 			{
 				Path = AnimationUtility.CalculateTransformPath(transform, root.transform),
-				Position = transform.localPosition,
-				Rotation = transform.localRotation.eulerAngles.z,
-				Scale = transform.localScale,
+				Position = new Vector3(boneData.X, boneData.Y, 0f),
+				Rotation = boneData.Rotation,
+				Scale = new Vector3(boneData.ScaleX, boneData.ScaleY, 1f),
 			});
 		}
 		// Keep the setup list on the root component for the clip builder.
