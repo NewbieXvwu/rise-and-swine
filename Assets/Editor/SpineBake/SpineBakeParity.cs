@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Globalization;
 using System.Reflection;
 using Spine;
@@ -47,10 +48,10 @@ public static class SpineBakeParity
 	{
 		new Rig { Name = "FieldOfDreams", DataPath = "Assets/ScriptableObject/FieldOfDreams_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch2/FieldOfDreams/FieldOfDreams_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 		new Rig { Name = "FindTheSkulls", DataPath = "Assets/ScriptableObject/FindTheSkulls_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch2/FindTheSkulls/FindTheSkulls_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "LittlePigAdventure", DataPath = "Assets/ScriptableObject/LittlePigAdventure_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch2/LittlePigAdventure/LittlePigAdventure_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 		new Rig { Name = "RiseAndSwine", DataPath = "Assets/ScriptableObject/RiseAndSwine_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch2/RiseAndSwine/RiseAndSwine_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	};
 
-		new Rig { Name = "LittlePigAdventure", DataPath = "Assets/ScriptableObject/LittlePigAdventure_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch2/LittlePigAdventure/LittlePigAdventure_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	internal static readonly Rig ElPorkado = new Rig
 	{
 		Name = "ElPorkado",
@@ -74,6 +75,7 @@ public static class SpineBakeParity
 			CheckBatch1Consumers,
 			RunBatch2,
 			CheckBatch2Consumers,
+			CheckBatchSetup,
 			SpineBakeCallbackParity.Run,
 		};
 		foreach (Func<string> check in checks)
@@ -290,6 +292,7 @@ public static class SpineBakeParity
 			times.Add(1e-4f);
 			times.Add(duration - 1e-4f);
 			times.Add(duration + 1e-4f);
+		times.Add(duration + 1e-3f);
 		}
 		for (float t = 0f; t < span; t += step * 0.5f)
 		{
@@ -389,6 +392,54 @@ public static class SpineBakeParity
 			}
 			return error.Check(rig.Name, rig.PixelsPerUnit);
 		}
+	}
+
+	private static string CheckBatchSetup()
+	{
+		foreach (Rig rig in Batch1)
+		{
+			string error = CheckRigSetup(rig);
+			if (error != null) return error;
+		}
+		foreach (Rig rig in Batch2)
+		{
+			string error = CheckRigSetup(rig);
+			if (error != null) return error;
+		}
+		return null;
+	}
+
+	private static string CheckRigSetup(Rig rig)
+	{
+		SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.DataPath);
+		if (dataAsset == null) return rig.Name + ": missing " + rig.DataPath;
+		SkeletonData data = dataAsset.GetSkeletonData(false);
+		using (var baked = new BakedInstance(rig.PrefabPath, dataAsset))
+		{
+			foreach (BoneData bone in data.Bones)
+			{
+				SpineCompactBoneSetup setup = null;
+				foreach (SpineCompactBoneSetup candidate in baked.Playback.Skeleton.Setup)
+				{
+					if (candidate.Path == bone.Name || candidate.Path.EndsWith("/" + bone.Name, StringComparison.Ordinal))
+					{
+						setup = candidate;
+						break;
+					}
+				}
+				if (setup == null) return rig.Name + ": no baked setup for bone " + bone.Name;
+				if (setup.Position.x != bone.X || setup.Position.y != bone.Y || setup.Rotation != bone.Rotation || setup.Scale.x != bone.ScaleX || setup.Scale.y != bone.ScaleY)
+				{
+					return rig.Name + " " + bone.Name + ": baked setup " + setup.Position + " " + setup.Rotation + " " + setup.Scale + ", Spine " + bone.X + "," + bone.Y + " " + bone.Rotation + " " + bone.ScaleX + "," + bone.ScaleY;
+				}
+				SpineCompactSpecialBone marker = baked.Root.GetComponentsInChildren<SpineCompactSpecialBone>(true).FirstOrDefault(m => m.name == bone.Name);
+				if (marker != null && (marker.InheritRotation != bone.InheritRotation || marker.InheritScale != bone.InheritScale))
+				{
+					return rig.Name + " " + bone.Name + ": inherit flags differ";
+				}
+			}
+		}
+		return null;
 	}
 
 	public static string RunBatch2()

@@ -26,9 +26,22 @@ public sealed class SpineCompactSkeleton
 	private sealed class BoneState
 	{
 		public Transform Transform;
+		public BoneState Parent;
+		public string ParentPath;
 		public Vector3 Position;
 		public float Rotation;
 		public Vector3 Scale;
+		public float ShearX;
+		public float ShearY;
+		public bool InheritRotation = true;
+		public bool InheritScale = true;
+		public float AppliedRotation;
+		public float A;
+		public float B;
+		public float C;
+		public float D;
+		public float WorldX;
+		public float WorldY;
 		public bool PositionDirty;
 		public bool RotationDirty;
 		public bool ScaleDirty;
@@ -51,6 +64,8 @@ public sealed class SpineCompactSkeleton
 	private readonly Dictionary<string, Transform> m_Transforms = new Dictionary<string, Transform>(StringComparer.Ordinal);
 
 	private readonly Dictionary<string, BoneState> m_Bones = new Dictionary<string, BoneState>(StringComparer.Ordinal);
+
+	private readonly List<BoneState> m_BoneOrder = new List<BoneState>();
 
 	private readonly Dictionary<string, FollowerState> m_FollowerStates = new Dictionary<string, FollowerState>(StringComparer.Ordinal);
 
@@ -140,10 +155,22 @@ public sealed class SpineCompactSkeleton
 		foreach (SpineCompactBoneSetup setup in m_SetupClip.Setup)
 		{
 			Transform transform = Find(setup.Path);
-			if (transform != null)
+			if (transform == null) continue;
+			var bone = new BoneState { Transform = transform, ParentPath = AnimationPath(root, transform.parent) };
+			SpineCompactSpecialBone marker = transform.GetComponent<SpineCompactSpecialBone>();
+			if (marker != null)
 			{
-				m_Bones[setup.Path] = new BoneState { Transform = transform };
+				bone.InheritRotation = marker.InheritRotation;
+				bone.InheritScale = marker.InheritScale;
+				bone.ShearX = marker.ShearX;
+				bone.ShearY = marker.ShearY;
 			}
+			m_Bones[setup.Path] = bone;
+			m_BoneOrder.Add(bone);
+		}
+		foreach (BoneState bone in m_BoneOrder)
+		{
+			bone.Parent = m_Bones.TryGetValue(bone.ParentPath, out BoneState parent) ? parent : null;
 		}
 		if (writeSetupPose)
 		{
@@ -156,6 +183,9 @@ public sealed class SpineCompactSkeleton
 	}
 
 	public int SlotCount => m_Attachments.Length;
+
+	/// <summary>The baked setup pose, in Spine bone order.</summary>
+	public IReadOnlyList<SpineCompactBoneSetup> Setup => m_SetupClip.Setup;
 
 	public IReadOnlyList<SpineBakedRenderer> Renderers => m_Renderers;
 
@@ -194,6 +224,7 @@ public sealed class SpineCompactSkeleton
 			bone.Transform.localScale = setup.Scale;
 			bone.PositionDirty = bone.RotationDirty = bone.ScaleDirty = false;
 		}
+		UpdateBoneMatrices();
 		m_FollowerStates.Clear();
 		foreach (SpineCompactTransformSetup setup in m_SetupClip.FollowerSetup)
 		{
@@ -311,6 +342,136 @@ public sealed class SpineCompactSkeleton
 			}
 			bone.PositionDirty = bone.RotationDirty = bone.ScaleDirty = false;
 		}
+		UpdateBoneMatrices();
+	}
+
+	private void UpdateBoneMatrices()
+	{
+		for (int i = 0; i < m_BoneOrder.Count; i++)
+		{
+			BoneState bone = m_BoneOrder[i];
+			float x = bone.Position.x;
+			float y = bone.Position.y;
+			float rotation = bone.Rotation;
+			float scaleX = bone.Scale.x;
+			float scaleY = bone.Scale.y;
+			float shearX = bone.ShearX;
+			float shearY = bone.ShearY;
+			bone.AppliedRotation = rotation;
+			float degrees = rotation + 90f + shearY;
+			float num = Mathf.Cos((rotation + shearX) * Mathf.Deg2Rad) * scaleX;
+			float num2 = Mathf.Cos(degrees * Mathf.Deg2Rad) * scaleY;
+			float num3 = Mathf.Sin((rotation + shearX) * Mathf.Deg2Rad) * scaleX;
+			float num4 = Mathf.Sin(degrees * Mathf.Deg2Rad) * scaleY;
+			BoneState parent = bone.Parent;
+			if (parent == null)
+			{
+				bone.A = num;
+				bone.B = num2;
+				bone.C = num3;
+				bone.D = num4;
+				bone.WorldX = x;
+				bone.WorldY = y;
+				continue;
+			}
+			float num5 = parent.A;
+			float num6 = parent.B;
+			float num7 = parent.C;
+			float num8 = parent.D;
+			bone.WorldX = num5 * x + num6 * y + parent.WorldX;
+			bone.WorldY = num7 * x + num8 * y + parent.WorldY;
+			if (bone.InheritRotation && bone.InheritScale)
+			{
+				bone.A = num5 * num + num6 * num3;
+				bone.B = num5 * num2 + num6 * num4;
+				bone.C = num7 * num + num8 * num3;
+				bone.D = num7 * num2 + num8 * num4;
+			}
+			else if (bone.InheritRotation)
+			{
+				num5 = 1f;
+				num6 = 0f;
+				num7 = 0f;
+				num8 = 1f;
+				BoneState ancestor = parent;
+				do
+				{
+					float cos = Mathf.Cos(ancestor.AppliedRotation * Mathf.Deg2Rad);
+					float sin = Mathf.Sin(ancestor.AppliedRotation * Mathf.Deg2Rad);
+					float num11 = num5 * cos + num6 * sin;
+					num6 = num6 * cos - num5 * sin;
+					num5 = num11;
+					num11 = num7 * cos + num8 * sin;
+					num8 = num8 * cos - num7 * sin;
+					num7 = num11;
+					if (!ancestor.InheritRotation) break;
+					ancestor = ancestor.Parent;
+				}
+				while (ancestor != null);
+				bone.A = num5 * num + num6 * num3;
+				bone.B = num5 * num2 + num6 * num4;
+				bone.C = num7 * num + num8 * num3;
+				bone.D = num7 * num2 + num8 * num4;
+			}
+			else if (bone.InheritScale)
+			{
+				num5 = 1f;
+				num6 = 0f;
+				num7 = 0f;
+				num8 = 1f;
+				BoneState ancestor = parent;
+				do
+				{
+					float cos = Mathf.Cos(ancestor.AppliedRotation * Mathf.Deg2Rad);
+					float sin = Mathf.Sin(ancestor.AppliedRotation * Mathf.Deg2Rad);
+					float ancestorScaleX = ancestor.Scale.x;
+					float ancestorScaleY = ancestor.Scale.y;
+					float num16 = cos * ancestorScaleX;
+					float num17 = sin * ancestorScaleY;
+					float num18 = sin * ancestorScaleX;
+					float num19 = cos * ancestorScaleY;
+					float num20 = num5 * num16 + num6 * num18;
+					num6 = num6 * num19 - num5 * num17;
+					num5 = num20;
+					num20 = num7 * num16 + num8 * num18;
+					num8 = num8 * num19 - num7 * num17;
+					num7 = num20;
+					if (ancestorScaleX >= 0f) sin = -sin;
+					num20 = num5 * cos + num6 * sin;
+					num6 = num6 * cos - num5 * sin;
+					num5 = num20;
+					num20 = num7 * cos + num8 * sin;
+					num8 = num8 * cos - num7 * sin;
+					num7 = num20;
+					if (!ancestor.InheritScale) break;
+					ancestor = ancestor.Parent;
+				}
+				while (ancestor != null);
+				bone.A = num5 * num + num6 * num3;
+				bone.B = num5 * num2 + num6 * num4;
+				bone.C = num7 * num + num8 * num3;
+				bone.D = num7 * num2 + num8 * num4;
+			}
+			else
+			{
+				bone.A = num;
+				bone.B = num2;
+				bone.C = num3;
+				bone.D = num4;
+			}
+		}
+	}
+
+	private Matrix4x4 BoneMatrix(BoneState bone)
+	{
+		var matrix = Matrix4x4.identity;
+		matrix.m00 = bone.A;
+		matrix.m01 = bone.B;
+		matrix.m03 = bone.WorldX;
+		matrix.m10 = bone.C;
+		matrix.m11 = bone.D;
+		matrix.m13 = bone.WorldY;
+		return matrix;
 	}
 
 	/// <summary>
@@ -355,7 +516,15 @@ public sealed class SpineCompactSkeleton
 				m_Triangles[submesh].Clear();
 			}
 			int first = m_Vertices.Count;
-			Matrix4x4 toMesh = toRoot * renderer.transform.localToWorldMatrix;
+			Matrix4x4 toMesh;
+			if (!string.IsNullOrEmpty(renderer.BonePath) && m_Bones.TryGetValue(renderer.BonePath, out BoneState slotBone))
+			{
+				toMesh = BoneMatrix(slotBone) * Matrix4x4.TRS(renderer.transform.localPosition, renderer.transform.localRotation, renderer.transform.localScale);
+			}
+			else
+			{
+				toMesh = toRoot * renderer.transform.localToWorldMatrix;
+			}
 			SpineCompactGeometry quad = geometry[renderer.MeshIndex];
 			Color32 color = VertexColor(m_Colors[slot], renderer.AttachmentColor);
 			for (int k = 0; k < 4; k++)
