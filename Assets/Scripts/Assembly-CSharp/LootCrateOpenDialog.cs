@@ -36,16 +36,16 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 	{
 		if (WPFMonoBehaviour.levelManager)
 		{
-			levelLootcrateOpened = true;
+			levelLootCrateOpened = true;
 			WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.LootCrateOpening);
 		}
 	}
 
 	public void AddLootCrate(LootCrateType lootCrateType, int amount, LootCrate.AnalyticData data, bool fromQueue = false, int xp = 0)
 	{
-		if (lootcrateRewardQueue == null)
+		if (lootCrateRewardQueue == null)
 		{
-			lootcrateRewardQueue = new Queue<LootCrateRewardQueueElement>();
+			lootCrateRewardQueue = new Queue<LootCrateRewardQueueElement>();
 		}
 		if (lootCrateAnimation != null)
 		{
@@ -61,11 +61,11 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 			LootCrateRewardQueueElement queueElement = null;
 			if (!fromQueue)
 			{
-				bool queueWasEmpty = lootcrateRewardQueue.Count == 0;
+				bool queueWasEmpty = lootCrateRewardQueue.Count == 0;
 				for (int i = 0; i < amount; i++)
 				{
 					queueElement = new LootCrateRewardQueueElement(lootCrateType, data, xp);
-					lootcrateRewardQueue.Enqueue(queueElement);
+					lootCrateRewardQueue.Enqueue(queueElement);
 				}
 				if (!queueWasEmpty)
 				{
@@ -74,7 +74,7 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 			}
 			else
 			{
-				queueElement = lootcrateRewardQueue.Peek();
+				queueElement = lootCrateRewardQueue.Peek();
 			}
 			closeButton.SetActive(false);
 			closeButtonGfx.SetActive(false);
@@ -296,21 +296,21 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 			Destroy(lootCrateAnimationInstance);
 			lootCrateAnimationInstance = null;
 		}
-		while (lootcrateRewardQueue.Count > 0)
+		while (lootCrateRewardQueue.Count > 0)
 		{
-			LootCrateRewardQueueElement queueElement = lootcrateRewardQueue.Peek();
+			LootCrateRewardQueueElement queueElement = lootCrateRewardQueue.Peek();
 			if (!queueElement.isRewarded)
 			{
 				AddLootCrate(queueElement.lootCrateType, 1, queueElement.data, true, 0);
 				return;
 			}
-			lootcrateRewardQueue.Dequeue();
+			lootCrateRewardQueue.Dequeue();
 		}
-		if (levelLootcrateOpened && WPFMonoBehaviour.levelManager != null)
+		if (levelLootCrateOpened && WPFMonoBehaviour.levelManager != null)
 		{
 			WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.Continue);
 		}
-		levelLootcrateOpened = false;
+		levelLootCrateOpened = false;
 		gameObject.SetActive(false);
 		if (onClose != null)
 		{
@@ -376,7 +376,7 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 
 	private static LootCrateOpenDialog instance;
 
-	private Queue<LootCrateRewardQueueElement> lootcrateRewardQueue;
+	private Queue<LootCrateRewardQueueElement> lootCrateRewardQueue;
 
 	[SerializeField]
 	private GameObject lootCrateAnimation;
@@ -406,7 +406,7 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 
 	private bool crateOpened;
 
-	private bool levelLootcrateOpened;
+	private bool levelLootCrateOpened;
 
 	private class LootCrateRewardQueueElement
 	{

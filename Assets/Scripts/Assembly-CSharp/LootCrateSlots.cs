@@ -262,7 +262,7 @@ public class LootCrateSlots : MonoBehaviour
 
 	private static LootCrateSlots instance;
 
-	private const string CONFIG_LOOTCRATE_OPENING_TIME_KEY = "lootcrate_open_times";
+	private const string LootCrateOpeningTimesKey = "lootcrate_open_times";
 
-	private const string CURRENT_OPENING_SLOT_IDENTIFIER = "LootCrateSlotOpening";
+	private const string CurrentOpeningSlotKey = "LootCrateSlotOpening";
 }
