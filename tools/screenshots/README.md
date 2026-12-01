@@ -23,8 +23,9 @@ targets in order; `-rs-capture-list` writes their ids to `targets.txt`:
 | `level/<episode scene>/<NN>` | every episode level's construction screen, once the preview has finished |
 | `level/sandbox/<id>`, `level/race/<id>` | the same for sandbox and race levels |
 | `<level id>/run` | 25 frames (0.5 s) after starting the level's own one-star blueprint, built by the auto-build (episode and race levels; sandbox levels have no blueprint) |
-| `cutscene/<scene>` | every episode cutscene, 2 s in (drawn by a single Base camera) |
+| `cutscene/<scene>` | every episode cutscene, 2 s in (drawn by a single Base camera), with the episode bundles loaded first as the game has them when the player comes from the episode |
 | `text/tooltip`, `text/main_menu_relocalized`, `text/part_buttons`, `text/king_pig_desserts`, `text/leaderboard`, `text/leaderboard_player` | the world texts converted to TextMeshPro: a locked sandbox episode's tooltip, the main menu after a language change, the part counters with a star-limited part, King Pig's dessert counters, the cake race leaderboard (every row refilled with fixed names, scores and ranks) and the player page with the coins won (`[snout]` icon) |
+| `cutscene/CakeRaceIntro`, `cutscene/DailyChallenge`, `ui/loot_wheel` | the cake race and daily challenge intros, the same way, and the loot wheel popup over the main menu |
 
 Two window sizes by default: 1920x1080 and 1440x1080 (4:3).
 
@@ -63,6 +64,10 @@ sessions), and in most runs (three of the four baseline sizes) the night
 levels 6-06 to 6-10, 6-21 to 6-25 and 6-36 to 6-40 failed their `/run` shots
 at the "start" stage with a `NullReferenceException`. Compare `/run` frames from such a run with a newer
 one by eye.
+
+Captures taken before the cutscene targets loaded the episode bundles drew
+the comic pages kept in those bundles blank (the chapter 6 cutscenes, for
+example), so compare such cutscene shots only with captures of the same age.
 
 ## Running it
 
