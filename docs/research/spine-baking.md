@@ -147,6 +147,10 @@ The cutover now replaces the skeleton components in place on the real objects in
 - **High density:** matched 2560×1600 captures of `ui/main_menu`, `ui/episode_selection` and the seven level-selection pages: **10/10 pass**, median mean-absolute difference 0.000, worst 0.028 (`Episode6LevelSelection`, max channel 45). The menu's cross-promotion cart is asynchronous; the matched baseline uses a capture run without it (`/tmp/e6-review-before/2560x1600`), candidate `/tmp/e6-review-after/2560x1600`, report `/tmp/e6-review-report/report.md`.
 - **Events:** `Unlock`/`Unlock2` live on `CakeRace_MenuButton`, not on the `Wheel_Parent` clips; the MainMenu subscription remains on that third rig. The compact wheel has no LockBreak events to rewire. The typed `EventFired` path is available but no cutover wheel consumer uses it.
 
+## Bulk conversion plan
+
+The ordered batch plan for the remaining 32 rigs is in [spine-bake-batch-plan.md](spine-bake-batch-plan.md). Batch 1 is `CakeBar`, `EpicWow`, `JackPotStar` and `Loot_Box_Scrap`; batches 2–9 add one feature family at a time and the final batch deletes the runtime.
+
 ## Cutover requirements from the pilot review
 
 - **Layer and external sorting.** Baked attachments do not inherit the source renderer's layer. UI sources are on layer 10; the baker writes layer 0, so in the real camera stack they would render with the background camera. At cutover, copy the source renderer's layer and keep its external sorting position in the original hierarchy; a `SortingGroup` on the bake root is not enough.
