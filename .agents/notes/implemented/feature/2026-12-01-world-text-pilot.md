@@ -50,6 +50,7 @@ Status: implemented
 - `TextMesh` 不画 C0（换行和制表符除外）、DEL、C1 控制字符，也不给宽度；`WorldTextLayout` 作为 TMP 的 `ITextPreprocessor` 在排版前去掉它们，文字本身不变。两条以 U+0090 开头的法语注册文案因此不再画缺字方块（这两条没有被任何界面使用）。
 - 跨区域共用的脚本在过渡期两条路径并存，最后一个 PR 删旧路径：`TextMeshLocale`、`TextMeshHelper`、`TextMeshSpriteIcons`、`Localizer`，以及 `TextDialog` 的运行时部分（确认按钮文字、内嵌图标）。`TextDialog.texts` 这个序列化字段只有 5 个预制件用到（沙盒解锁三个、`NoFreeSlotsPopup`、`GetMoreScrapPopup`），分属三个区域，所以过渡期字段类型是 `Component`（`TextMesh` 或 `TextMeshPro`，名字不变，原有引用照样读出），`TextKeyPair` 的 `Text`、`Wrap`、`EnsureSpriteIcon` 按实际类型分派；最后一个 PR 改回单一类型。
 - 内嵌图标：转换后的文字把 `[snout]` 写成 `<sprite name="[snout]">`，标签名里还带着 `[snout]`；对话框重开时会对同一段文字再转换一次（`TextDialog.UpdateTextMeshSpriteIcons`），所以 `TextMeshSpriteIcons.ReplaceOutsideSprites` 跳过已有 sprite 标签里的内容。旧版写的 `<quad>` 里没有标签，不需要这一步。
+- 对话框先 `EnsureSpriteIcon` 再 `Wrap`。TMP 的图标标签里有一个空格（`<sprite name="[scrap]">`），旧的按词换行会在标签中间断行，TMP 就把断掉的标签当字面文字画出来（E6 的“补零件”弹窗整段显示成 `NAME="[SCRAP]"` 之类）。`TextMeshHelper.Wrap` 的拉丁文分支换行前把每个 sprite 标签换成形状相同的 `<quad ... />`（旧图标本来就是一个 1 字符的词，相邻两个也算两个），换完再换回标签；CJK 分支本来就把整个标签当一个零宽词，不需要改。这个标签形式只有 `TextMeshSpriteIcons` 会写。
 - E6 的 `-rs-capture-offline` 运行在清档之后把 `hatch_install_id` 设成固定值：设置弹窗的客服 ID 就是安装 ID，每次新档都不同。只在离线运行时这样做，避免所有运行登录同一个游客账号。
 - `TextMeshLocale` 换语言时，TMP 路径也把渲染器材质设成语言材质：旧路径每次都设渲染器材质；`LootWheelPopup` 先把转动按钮的渲染器材质放回 Awake 时存下的那份再刷新翻译，TMP 的材质 setter 看到值没变就不动，渲染器就留着英文字体的图集，法、意、德、西四种语言的“免费”字形错乱（E6 发现）。
 - 区域外的代码若在运行时按类型取已转换区域的文字（`GetComponent<TextMesh>`），会取到空；每批改动前按引用和 `GetComponent` 调用逐个核对，E6 和冒烟测试兜底。
@@ -85,6 +86,6 @@ Status: implemented
 
 - `Assets/Tests/WorldText/WorldTextLayoutTests.cs`（EditMode）：TextMesh 与模型逐像素一致；TMP 与模型逐字一致；字距对与 TextMesh 一致；深度测试行为一致；各语言译文的每个字都有字形；每个图标标签都有 sprite；样本预制件已转换且组件顺序正确。
 - `unity command script eval 'return WorldTextConverter.Verify();'` 核对样本（包括不能在测试里打开的 `MainMenu.unity`）和 5 条重绑的引用。
-- `OffsetZIsTextMeshs`、`ControlCharactersAreTextMeshs` 对照 `TextMesh` 的 bounds 和字形；`ConverterKeepsPrefabInstanceReferences` 覆盖同名文字和同名实例；`ConvertedPrefabsHaveNoTextMesh` 检查已转换区域的预制件。
+- `OffsetZIsTextMeshs`、`ControlCharactersAreTextMeshs` 对照 `TextMesh` 的 bounds 和字形；`SpriteTagsWrapLikeQuads` 用同一句话的 `<quad>` 版和 sprite 标签版对比换行结果（含落在行尾、相邻的两个图标）；`ConverterKeepsPrefabInstanceReferences` 覆盖同名文字和同名实例；`ConvertedPrefabsHaveNoTextMesh` 检查已转换区域的预制件。
 - T2 每个区域的 E6：该区域的 `ui/`、`text/<区域>/` 目标，8 种语言 × 1920×1080 与 3840×2160，转换前、转换后和第二次转换前（噪声）三组，`text_pairs.py` 逐个文字对比，另按约一字宽的小块做相位相关，找沿一行累积的位移。
 - E6：`ScreenshotCapture` 的 `text/` 目标和 `ui/main_menu`，以 `-rs-capture-locale <语言> -rs-capture-sharp-text 0` 拍 8 种语言 × 1920×1080 与 3840×2160，用 `tools/screenshots/text_pairs.py` 对比裁切图，并以两次旧版运行的差作噪声底。
