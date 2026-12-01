@@ -8,22 +8,22 @@ public class SpriteIconData : MonoBehaviour
 	{
 		get
 		{
-			if (SpriteIconData._instance == null)
+			if (SpriteIconData.s_instance == null)
 			{
 				GameObject gameObject = Resources.Load<GameObject>("Utility/SpriteIconData");
 				if (gameObject != null)
 				{
 					GameObject gameObject2 = Instantiate<GameObject>(gameObject);
-					SpriteIconData._instance = gameObject2.GetComponent<SpriteIconData>();
+					SpriteIconData.s_instance = gameObject2.GetComponent<SpriteIconData>();
 				}
 			}
-			return SpriteIconData._instance;
+			return SpriteIconData.s_instance;
 		}
 	}
 
 	private void Awake()
 	{
-		SpriteIconData._instance = this;
+		SpriteIconData.s_instance = this;
 	}
 
 	public SpriteIcon GetSpriteIcon(string tag)
@@ -55,7 +55,7 @@ public class SpriteIconData : MonoBehaviour
 		return iconTags;
 	}
 
-	private static SpriteIconData _instance;
+	private static SpriteIconData s_instance;
 
 	[SerializeField]
 	private List<SpriteIcon> icons;

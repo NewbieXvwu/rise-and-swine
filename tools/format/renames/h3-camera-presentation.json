@@ -1,0 +1,4 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "F:AtlasMaterials._instance", "new": "s_instance" },
+  { "assembly": "Assembly-CSharp", "member": "F:SpriteIconData._instance", "new": "s_instance" }
+]
