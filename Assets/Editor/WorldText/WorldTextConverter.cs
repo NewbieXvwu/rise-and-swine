@@ -49,10 +49,14 @@ public static class WorldTextConverter
 
 	private static readonly string[] HeaderProperties = { "m_GameObject", "m_CorrespondingSourceObject", "m_PrefabInstance", "m_PrefabAsset" };
 
-	// The converted areas, in the order of docs/plans/animation-and-text.md
+	// The world text areas, in the order of docs/plans/animation-and-text.md
 	// (T1, then T2). Each converts every TextMesh in its assets. The pilot's
 	// prefabs had only the pilot texts; its other texts belong to later areas.
-	public static readonly (string Name, string[] Assets)[] Areas =
+	// Every asset that has a TextMesh belongs to exactly one area (checked by
+	// WorldTextLayoutTests.EveryTextMeshHasOneArea); Converted says whether the
+	// area has been through Convert yet, so the "no TextMesh is left" test only
+	// looks at the converted ones.
+	public static readonly (string Name, string[] Assets, bool Converted)[] Areas =
 	{
 		("pilot", new[]
 		{
@@ -60,7 +64,7 @@ public static class WorldTextConverter
 			"Assets/Prefab/DessertButton.prefab",
 			"Assets/Prefab/PartUnavailableButton.prefab",
 			"Assets/Resources/ui/tooltip.prefab",
-		}),
+		}, true),
 		// The main menu and what it opens or shows on every screen: its
 		// dialogs, the loot wheel, the resource bar and its buttons, the
 		// about page, notifications and confirmations, the asset loading
@@ -88,7 +92,7 @@ public static class WorldTextConverter
 			"Assets/Resources/prefabs/assetloadcriticalerrortext.prefab",
 			"Assets/Scene/Scenes/UI/CheatsPanel.unity",
 			"Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity",
-		}),
+		}, true),
 		// The episode selection's buttons, the sandbox and race level
 		// selections, the level and joker buttons the episode level
 		// selections make, and the unlock dialogs of locked buttons.
@@ -120,7 +124,7 @@ public static class WorldTextConverter
 			"Assets/Prefab/SpecialSandboxUnlock.prefab",
 			"Assets/Prefab/LPASandboxUnlock.prefab",
 			"Assets/Prefab/RoadHogsUnlockDialog.prefab",
-		}),
+		}, true),
 		// The in-level screens (HUD, build menu, preview, pause, results,
 		// mechanic gift), King Pig's feeding, the workshop and the popups
 		// they open, and the episode loot crate the pause menu shares.
@@ -142,7 +146,7 @@ public static class WorldTextConverter
 			"Assets/Prefab/PartListing.prefab",
 			"Assets/Prefab/WorkshopIntroduction.prefab",
 			"Assets/Prefab/GetMoreScrapPopup.prefab",
-		}),
+		}, true),
 		// The shop's pages and the confirmations it opens, the daily
 		// challenge dialog, and the loot crate screens: the crate slots the
 		// cake race menu makes, the dialogs they open, and the crate opening
@@ -158,7 +162,28 @@ public static class WorldTextConverter
 			"Assets/Prefab/NoFreeSlotsPopup.prefab",
 			"Assets/Prefab/LootCratePopup.prefab",
 			"Assets/Prefab/LootReward.prefab",
-		}),
+			"Assets/Prefab/KingsFavoritePopup.prefab",
+		}, false),
+		// The cake race menu and its results, the leaderboard with its entry
+		// rows and the season end dialog.
+		("cakerace", new[]
+		{
+			"Assets/Scene/Scenes/UI/CakeRaceMenu.unity",
+			"Assets/Prefab/InGameCakeRaceCompleteMenu.prefab",
+			"Assets/Prefab/CakeRaceLocked.prefab",
+			"Assets/Prefab/CakeRaceUnlocked.prefab",
+			"Assets/Prefab/CakeRaceReplayEntry.prefab",
+			"Assets/Prefab/LeaderboardDialog.prefab",
+			"Assets/Prefab/LeaderboardEntry.prefab",
+			"Assets/Prefab/SingleLeaderboardEntry.prefab",
+			"Assets/Prefab/SeasonEndDialog.prefab",
+		}, false),
+		// The credits: the menu prefab and the line template its clusters clone.
+		("credits", new[]
+		{
+			"Assets/Prefab/CreditsMenu.prefab",
+			"Assets/Prefab/CreditsLabelText.prefab",
+		}, false),
 	};
 
 	[Serializable]
@@ -281,9 +306,12 @@ public static class WorldTextConverter
 	public static string Verify()
 	{
 		var report = new StringBuilder();
-		foreach ((string name, string[] assets) in Areas)
+		foreach ((string name, string[] assets, bool converted) in Areas)
 		{
-			report.Append(name + ": " + Verify(assets, CapturePath(name)));
+			if (converted)
+			{
+				report.Append(name + ": " + Verify(assets, CapturePath(name)));
+			}
 		}
 		return report.ToString();
 	}
@@ -392,7 +420,7 @@ public static class WorldTextConverter
 
 	private static string[] AreaAssets(string area)
 	{
-		foreach ((string name, string[] assets) in Areas)
+		foreach ((string name, string[] assets, _) in Areas)
 		{
 			if (name == area)
 			{

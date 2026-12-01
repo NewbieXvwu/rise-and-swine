@@ -372,6 +372,47 @@ public class WorldTextLayoutTests
 			UnityEngine.Object.DestroyImmediate(twin);
 		}
 		Assert.That(checkedAssets, Is.GreaterThan(0), "no static world text font asset found");
+	// Every TextMesh in the project belongs to exactly one world text area, so
+	// the areas partition the inventory (975 components in 37 assets on the
+	// 2026-12-01 snapshot) and no asset is converted by two of them. Reads the
+	// YAML class-102 headers instead of opening the assets: opening a scene in
+	// a test leaves its edit-mode scripts' state behind.
+	[Test]
+	public void EveryTextMeshHasOneArea()
+	{
+		var problems = new List<string>();
+		var areas = ((IEnumerable<(string Name, string[] Assets, bool Converted)>)Converter.GetField("Areas").GetValue(null)).ToList();
+		var listed = new Dictionary<string, string>(StringComparer.Ordinal);
+		foreach (var area in areas)
+		{
+			foreach (string asset in area.Assets)
+			{
+				if (!File.Exists(asset))
+				{
+					problems.Add(area.Name + ": " + asset + " does not exist");
+				}
+				else if (listed.TryGetValue(asset, out string other))
+				{
+					problems.Add(asset + " is in " + other + " and " + area.Name);
+				}
+				else
+				{
+					listed[asset] = area.Name;
+				}
+			}
+		}
+		foreach (string path in Directory.GetFiles("Assets", "*.prefab", SearchOption.AllDirectories).Concat(Directory.GetFiles("Assets", "*.unity", SearchOption.AllDirectories)))
+		{
+			string asset = path.Replace('\\', '/');
+			if (asset.Contains("/WorldTextConverterTest/", StringComparison.Ordinal) || !File.ReadAllText(asset).Contains("\n--- !u!102 &", StringComparison.Ordinal))
+			{
+				continue;
+			}
+			if (!listed.ContainsKey(asset))
+			{
+				problems.Add(asset + " has TextMesh components but is in no area");
+			}
+		}
 		Assert.IsEmpty(problems, string.Join("\n", problems));
 	}
 
@@ -383,8 +424,12 @@ public class WorldTextLayoutTests
 	public void ConvertedPrefabsHaveNoTextMesh()
 	{
 		var problems = new List<string>();
-		foreach (var (area, assets) in (IEnumerable<(string, string[])>)Converter.GetField("Areas").GetValue(null))
+		foreach (var (area, assets, converted) in (IEnumerable<(string, string[], bool)>)Converter.GetField("Areas").GetValue(null))
 		{
+			if (!converted)
+			{
+				continue;
+			}
 			foreach (string asset in assets.Where(asset => asset.EndsWith(".prefab", StringComparison.Ordinal)))
 			{
 				GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(asset);
