@@ -162,11 +162,12 @@ public static class SpineBakeParity
 		public readonly GameObject Root;
 		public readonly SpineCompactPlayback Playback;
 
-		public SpineCompactPlayback PlaybackFor(string animationName)
+		public SpineCompactPlayback PlaybackFor(string animationName, string rigName)
 		{
 			foreach (SpineCompactPlayback candidate in Root.GetComponentsInChildren<SpineCompactPlayback>(true))
 			{
-				if (candidate.State != null && candidate.State.Data.FindAnimation(animationName) != null) return candidate;
+				if (candidate.State == null || candidate.State.Data.FindAnimation(animationName) == null) continue;
+				if (candidate.name.IndexOf(rigName, System.StringComparison.OrdinalIgnoreCase) >= 0 || candidate.transform.parent != null && candidate.transform.parent.name.IndexOf(rigName, System.StringComparison.OrdinalIgnoreCase) >= 0) return candidate;
 			}
 			return Playback;
 		}
@@ -433,7 +434,7 @@ public static class SpineBakeParity
 			var error = new VertexError();
 			foreach (Animation animation in data.Animations)
 			{
-				SpineCompactPlayback playback = baked.PlaybackFor(animation.Name);
+				SpineCompactPlayback playback = baked.PlaybackFor(animation.Name, rig.Name);
 				foreach (bool loop in new[] { false, true })
 				{
 					float span = loop ? Mathf.Max(animation.Duration * 2f, 0.1f) : animation.Duration + 0.25f;
