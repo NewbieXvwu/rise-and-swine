@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Text;
 using System.Xml.Linq;
 using NUnit.Framework;
 using TMPro;
@@ -452,6 +453,123 @@ public class WorldTextLayoutTests
 			}
 		}
 		Assert.IsEmpty(problems, string.Join("\n", problems));
+	}
+
+	// Converted world text is TextMeshPro; code that still looks it up with a
+	// TextMesh-only GetComponent finds nothing. The loot crate reward labels
+	// kept their prefab placeholder "160" and the King's Favourite dialog kept
+	// its literal "{0}" after the shop conversion for exactly this reason.
+	// This is the static half of the sweep: a file may only use such a lookup
+	// if it also has the TextMeshPro lookup (a dual path), or if it belongs to
+	// one of the areas not converted yet. That list shrinks as the areas
+	// convert; a file here that no longer has a lookup fails so it cannot rot.
+	[Test]
+	public void NoTextMeshOnlyLookupsOutsideTheUnconvertedAreas()
+	{
+		var unconverted = new HashSet<string>(StringComparer.Ordinal)
+		{
+			// cakerace (CakeRaceMenu, its results, the leaderboard and the
+			// season end dialog).
+			"Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs",
+			"Assets/Scripts/Assembly-CSharp/CakeRaceReplayEntry.cs",
+			"Assets/Scripts/Assembly-CSharp/LeaderboardDialog.cs",
+			"Assets/Scripts/Assembly-CSharp/LeaderboardEntry.cs",
+			"Assets/Scripts/Assembly-CSharp/LeaderboardPlayerInfo.cs",
+			"Assets/Scripts/Assembly-CSharp/LeaderboardSeasonEndDialog.cs",
+			"Assets/Scripts/Assembly-CSharp/OnlineNotice.cs",
+			"Assets/Scripts/Assembly-CSharp/TextMeshLocaleShader.cs",
+			// credits.
+			"Assets/Scripts/Assembly-CSharp/CreditsCluster.cs",
+			"Assets/Scripts/Assembly-CSharp/CreditsScroller.cs",
+			// Legacy-only helpers.
+			"Assets/Scripts/Assembly-CSharp/TextMeshLocale.cs",
+			"Assets/Scripts/Assembly-CSharp/Desktop/ScreenshotCapture.cs",
+		};
+		// A TextMesh lookup is fine when the same script also has the
+		// TextMeshPro lookup for the same call, which is what a dual path
+		// looks like; only the TextMesh half is a bug.
+		var lookups = new (string Legacy, string Converted)[]
+		{
+			("GetComponent<TextMesh>", "GetComponent<TMP_Text>"),
+			("GetComponentInChildren<TextMesh>", "GetComponentInChildren<TMP_Text>"),
+			("GetComponentsInChildren<TextMesh>", "GetComponentsInChildren<TMP_Text>"),
+			("GetComponents<TextMesh>", "GetComponents<TMP_Text>"),
+		};
+		var problems = new List<string>();
+		var seen = new HashSet<string>(StringComparer.Ordinal);
+		foreach (string path in Directory.GetFiles("Assets/Scripts/Assembly-CSharp", "*.cs", SearchOption.AllDirectories))
+		{
+			string script = path.Replace('\\', '/');
+			string source = StripCommentsAndStrings(File.ReadAllText(script));
+			foreach (var (legacy, convertedLookup) in lookups)
+			{
+				if (!source.Contains(legacy) || source.Contains(convertedLookup))
+				{
+					continue;
+				}
+				seen.Add(script);
+				if (!unconverted.Contains(script))
+				{
+					problems.Add(script + ": " + legacy + " only");
+				}
+			}
+		}
+		foreach (string stillListed in unconverted.Where(script => !seen.Contains(script)))
+		{
+			problems.Add(stillListed + " is in the unconverted list but has no TextMesh-only lookup any more");
+		}
+		Assert.IsEmpty(problems, string.Join("\n", problems));
+	}
+
+	// Removes comments and string/char literals so a lookup name in a comment
+	// or a message cannot trip the check above.
+	private static string StripCommentsAndStrings(string source)
+	{
+		var text = new StringBuilder(source.Length);
+		for (int i = 0; i < source.Length; i++)
+		{
+			char c = source[i];
+			if (c == '/' && i + 1 < source.Length && source[i + 1] == '/')
+			{
+				while (i < source.Length && source[i] != '\n')
+				{
+					i++;
+				}
+				text.Append('\n');
+			}
+			else if (c == '/' && i + 1 < source.Length && source[i + 1] == '*')
+			{
+				i += 2;
+				while (i + 1 < source.Length && !(source[i] == '*' && source[i + 1] == '/'))
+				{
+					i++;
+				}
+				i++;
+			}
+			else if (c == '"' || c == '\'')
+			{
+				char quote = c;
+				i++;
+				while (i < source.Length)
+				{
+					if (source[i] == '\\')
+					{
+						i += 2;
+						continue;
+					}
+					if (source[i] == quote)
+					{
+						break;
+					}
+					i++;
+				}
+			}
+			else
+			{
+				text.Append(c);
+			}
+		}
+		return text.ToString();
 	}
 
 	// A holder with two same-named instances of a converted prefab keeps
