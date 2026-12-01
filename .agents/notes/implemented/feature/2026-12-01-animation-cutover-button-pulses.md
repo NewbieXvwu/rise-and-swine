@@ -24,7 +24,7 @@ Status: implemented
 ## Consequences
 
 - 旧组件 226 → 168（58 个转换；`MainMenu`、`InGameLevelCompleteMenu`、`EpisodeSelection` 的 4 个仍为旧版）。
-- 原 `ButtonPulse` clip 仍 legacy；`ButtonPulse_Playback` 非 legacy，58 个 owner 使用它。
+- 原 `ButtonPulse` clip 仍 legacy；`ButtonPulse_Playback` 非 legacy，58 个 owner 使用它。后续 cleanup 已把 owner 改回原剪辑并删除副本。
 - 后续 `MainMenu` / `LevelComplete` / `CompactEpisodeSelector` 批次需要把剩余 owner 转换，并最终删除副本。
 - `PlayerProgressBar` 的 `pulseAnimation` 现在指向 `AnimationPlayback`，序列化数据已重绑。
 
