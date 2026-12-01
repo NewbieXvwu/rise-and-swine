@@ -372,6 +372,9 @@ public class WorldTextLayoutTests
 			UnityEngine.Object.DestroyImmediate(twin);
 		}
 		Assert.That(checkedAssets, Is.GreaterThan(0), "no static world text font asset found");
+		Assert.IsEmpty(problems, string.Join("\n", problems));
+	}
+
 	// Every TextMesh in the project belongs to exactly one world text area, so
 	// the areas partition the inventory (975 components in 37 assets on the
 	// 2026-12-01 snapshot) and no asset is converted by two of them. Reads the
