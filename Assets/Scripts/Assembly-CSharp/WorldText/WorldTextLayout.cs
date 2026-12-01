@@ -34,12 +34,19 @@ using UnityEngine.TextCore.LowLevel;
 // TextMesh's offsetZ moves the glyphs (and the bounds) along the local z
 // axis, at any character size; here too.
 //
+// TextMesh draws nothing for control characters other than the line feed
+// (C0, DEL and C1: two French translations start with U+0090) and gives them
+// no width (DEL only until something has put the AngryBirds font's DEL glyph
+// in its texture; no game text has one); TextMeshPro would draw its
+// missing-glyph box. They are left out of what TextMeshPro lays out, and the
+// text itself keeps them.
+//
 // The font asset's face describes the legacy font: its ascent line is the
 // legacy ascent and its line height the legacy line height (the font size).
 [ExecuteAlways]
 [DisallowMultipleComponent]
 [RequireComponent(typeof(TextMeshPro))]
-public class WorldTextLayout : MonoBehaviour
+public class WorldTextLayout : MonoBehaviour, ITextPreprocessor
 {
 	public TextAnchor Anchor
 	{
@@ -84,12 +91,20 @@ public class WorldTextLayout : MonoBehaviour
 	{
 		text = GetComponent<TextMeshPro>();
 		text.OnPreRenderText += PlaceCharacters;
+		if (text.textPreprocessor == null)
+		{
+			text.textPreprocessor = this;
+		}
 		Refresh();
 	}
 
 	private void OnDisable()
 	{
 		text.OnPreRenderText -= PlaceCharacters;
+		if (ReferenceEquals(text.textPreprocessor, this))
+		{
+			text.textPreprocessor = null;
+		}
 		text.renderer.ResetLocalBounds();
 		Refresh();
 	}
@@ -110,6 +125,38 @@ public class WorldTextLayout : MonoBehaviour
 		{
 			text.havePropertiesChanged = true;
 		}
+	}
+
+	public string PreprocessText(string source)
+	{
+		if (string.IsNullOrEmpty(source))
+		{
+			return source;
+		}
+		int first = 0;
+		while (first < source.Length && !WorldTextLayout.IsDropped(source[first]))
+		{
+			first++;
+		}
+		if (first == source.Length)
+		{
+			return source;
+		}
+		var kept = new System.Text.StringBuilder(source.Length);
+		kept.Append(source, 0, first);
+		for (int i = first; i < source.Length; i++)
+		{
+			if (!WorldTextLayout.IsDropped(source[i]))
+			{
+				kept.Append(source[i]);
+			}
+		}
+		return kept.ToString();
+	}
+
+	private static bool IsDropped(char character)
+	{
+		return (character < ' ' && character != '\n' && character != '\t') || (character >= '\u007f' && character <= '\u009f');
 	}
 
 	private void PlaceCharacters(TMP_TextInfo info)

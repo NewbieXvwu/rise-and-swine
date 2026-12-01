@@ -102,6 +102,62 @@ public class WorldTextLayoutTests
 		}
 	}
 
+	// TextMesh draws nothing for C0, DEL and C1 control characters (two
+	// French translations start with U+0090) and gives them no width;
+	// WorldTextLayout leaves them out of TextMeshPro's layout.
+	[Test]
+	public void ControlCharactersAreTextMeshs()
+	{
+		var font = Resources.Load<Font>("Localization/Fonts/AngryBirds-Regular");
+		var fontAsset = Resources.Load<TMP_FontAsset>("Localization/Fonts/AngryBirds-Regular SDF");
+		var objects = new List<GameObject>();
+		try
+		{
+			Vector3[] Glyphs(string value)
+			{
+				var textObject = new GameObject("Text") { hideFlags = HideFlags.HideAndDontSave };
+				objects.Add(textObject);
+				var text = textObject.AddComponent<TextMeshPro>();
+				text.font = fontAsset;
+				text.fontSize = font.fontSize;
+				text.textWrappingMode = TextWrappingModes.NoWrap;
+				text.fontFeatures = new List<UnityEngine.TextCore.OTL_FeatureTag>();
+				text.text = value;
+				textObject.AddComponent(Type.GetType("WorldTextLayout, Assembly-CSharp", true));
+				text.ForceMeshUpdate();
+				int visible = text.textInfo.characterInfo.Take(text.textInfo.characterCount).Count(character => character.isVisible);
+				return text.mesh.vertices.Take(visible * 4).ToArray();
+			}
+
+			float Width(string value)
+			{
+				var legacyObject = new GameObject("Legacy") { hideFlags = HideFlags.HideAndDontSave };
+				objects.Add(legacyObject);
+				var legacy = legacyObject.AddComponent<TextMesh>();
+				legacy.font = font;
+				legacy.text = value;
+				legacyObject.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+				return legacyObject.GetComponent<MeshRenderer>().localBounds.size.x;
+			}
+
+			Vector3[] expected = Glyphs("Etape 2");
+			// (Not DEL: AngryBirds has a glyph for it, which TextMesh draws once
+			// something has put it in the font's texture, and not before.)
+			foreach (string value in new[] { "\u0090Etape 2", "Eta\u0001pe 2\u009f", "\rEtape 2" })
+			{
+				Assert.That(Width(value), Is.EqualTo(Width("Etape 2")), "TextMesh width of " + value);
+				Assert.That(Glyphs(value), Is.EqualTo(expected), "TextMeshPro glyphs of " + value);
+			}
+		}
+		finally
+		{
+			foreach (GameObject created in objects)
+			{
+				UnityEngine.Object.DestroyImmediate(created);
+			}
+		}
+	}
+
 	// GUI/Text Shader draws over nearer geometry in URP and the Z test text
 	// shader does not; the presets the converter makes do the same.
 	[Test]
