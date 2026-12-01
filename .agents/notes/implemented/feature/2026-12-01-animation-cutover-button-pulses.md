@@ -8,7 +8,8 @@ Status: implemented
 
 ## Decision
 
-- `ButtonPulse` 改为 `AnimationPlayback`，不再 `RequireComponent(AnimationPlayback)`；转换器负责加组件，属性会让 Unity 在加载 prefab 时提前加一个空 playback，反而让转换器把 owner 当成已转换。
+- `ButtonPulse` 改为优先 `AnimationPlayback`，不再 `RequireComponent(AnimationPlayback)`；转换器负责加组件，属性会让 Unity 在加载 prefab 时提前加一个空 playback，反而让转换器把 owner 当成已转换。
+- 保留同 `GoalBox` 的过渡 fallback：没有 playback 时用旧的 `Animation` 播放/停止。`EpisodeSelection` 的 KingPigFeedButton 仍是旧 owner，B7 转换最后一批后删除 fallback。
 - `LevelSelector`、`LeaderboardCupInfo`、`PlayerProgressBar` 都改为 typed playback；`PlayerProgressBar` 的序列化字段先清空、转换后重新指向新 playback。字段仍叫 `pulseAnimation`，运行时对 null 做保护。
 - 批次排除 `MainMenu`，并留下 3 个已知 owner：`InGameLevelCompleteMenu`（祖先 `LevelComplete` 仍用旧 API）和 `EpisodeSelection` 两个（祖先 `CompactEpisodeSelector` 仍用旧 API）。原剪辑因此保持 legacy，已转换的 58 个 owner 使用 `Assets/AnimationClip/Playback/ButtonPulse_Playback.anim`。
 - 修复转换器：`m_ClipNames` 必须写原剪辑名，不能写隔离副本名。否则 `ButtonPulse.Pulse()` 按 `"ButtonPulse"` 播放时会找不到状态。
@@ -29,8 +30,9 @@ Status: implemented
 
 ## Testing
 
-- EditMode `ButtonPulseCutoverTests`：4/4（58 个 owner、状态名、原剪辑 legacy、副本非 legacy、ResourceBar 字段、无 `Animation` 字段）。
-- 完整 PlayMode：51/51 通过（88.21 秒）。
-- 完整 EditMode：115/115 通过（394.60 秒）。
-- 严格物理回放 `PhysicsReplayTests.Strict`：新进程 1/1 通过（161.46 秒）。
+- EditMode `ButtonPulseCutoverTests`：4/4（58 个 owner、状态名、原剪辑 legacy、副本非 legacy、ResourceBar 字段、无缓存 `Animation` 字段）。
+- PlayMode `ButtonPulseLegacyFallbackTests`：1/1（旧 owner 的 `Pulse()` 仍启动 `Animation`）。
+- 完整 PlayMode：52/52 通过（89.77 秒）。
+- 完整 EditMode：115/115 通过（350.82 秒）。
+- 严格物理回放 `PhysicsReplayTests.Strict`：新进程 1/1 通过（172.30 秒）。
 - `python3 -I tools/check.py`：`All checks passed.`
