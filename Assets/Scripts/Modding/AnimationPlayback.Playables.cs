@@ -158,7 +158,7 @@ namespace RiseAndSwine.Modding
 		{
 			foreach (PendingEvent entry in pending)
 			{
-				if (!this)
+				if (!this || !isActiveAndEnabled || !m_IsEnabled)
 				{
 					return;
 				}
@@ -452,13 +452,11 @@ namespace RiseAndSwine.Modding
 					return existing;
 				}
 			}
-			Material shared = renderer.sharedMaterial;
 			Material material = renderer.material;
 			var application = new MaterialApplication
 			{
 				Renderer = renderer,
 				Material = material,
-				OwnsMaterial = !ReferenceEquals(shared, material),
 				Property = property,
 				BaseColor = material.HasProperty(property) ? material.GetColor(property) : Color.white,
 			};
@@ -672,20 +670,6 @@ namespace RiseAndSwine.Modding
 			}
 			m_GraphValid = false;
 			m_Layers.Clear();
-			foreach (MaterialApplication application in m_MaterialApplications)
-			{
-				if (application.OwnsMaterial && application.Material)
-				{
-					if (Application.isPlaying)
-					{
-						Destroy(application.Material);
-					}
-					else
-					{
-						DestroyImmediate(application.Material);
-					}
-				}
-			}
 			m_MaterialApplications.Clear();
 			if (m_AnimatorCreated && m_Animator)
 			{
@@ -717,8 +701,6 @@ namespace RiseAndSwine.Modding
 			public Renderer Renderer;
 
 			public Material Material;
-
-			public bool OwnsMaterial;
 
 			public string Property;
 

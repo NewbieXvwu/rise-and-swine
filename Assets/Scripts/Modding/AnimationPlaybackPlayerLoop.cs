@@ -199,6 +199,7 @@ namespace RiseAndSwine.Modding
 					s_Active.Remove(playback);
 				}
 			}
+			Array.Clear(s_Snapshot, 0, count);
 		}
 
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

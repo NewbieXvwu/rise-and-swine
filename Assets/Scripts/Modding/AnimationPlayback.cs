@@ -282,8 +282,8 @@ namespace RiseAndSwine.Modding
 
 		private void OnEnable()
 		{
-			m_IsEnabled = m_AnimationEnabled;
-			if (m_AnimationEnabled && m_PlayAutomatically && m_Clip)
+			m_IsEnabled = true;
+			if (m_PlayAutomatically && m_Clip)
 			{
 				Play();
 			}
@@ -355,22 +355,44 @@ namespace RiseAndSwine.Modding
 
 		internal void OnStateTimeChanged(PlaybackState state)
 		{
+			RefreshRegistration();
 		}
 
 		internal void OnStateSpeedChanged(PlaybackState state)
 		{
+			RefreshRegistration();
 		}
 
 		internal void OnStateEnabled(PlaybackState state)
 		{
+			RefreshRegistration();
 		}
 
 		internal void OnStateDisabled(PlaybackState state)
 		{
+			RefreshRegistration();
 		}
 
 		internal void OnStateWeightChanged(PlaybackState state)
 		{
+			RefreshRegistration();
+		}
+
+		private void RefreshRegistration()
+		{
+			if (!m_IsEnabled || m_Clock != PlaybackClock.Normal)
+			{
+				AnimationPlaybackPlayerLoop.Unregister(this);
+				return;
+			}
+			if (HasWork)
+			{
+				AnimationPlaybackPlayerLoop.Register(this);
+			}
+			else
+			{
+				AnimationPlaybackPlayerLoop.Unregister(this);
+			}
 		}
 
 		internal void OnStateLayerChanged(PlaybackState state)
@@ -924,9 +946,6 @@ namespace RiseAndSwine.Modding
 
 		[SerializeField]
 		private PlaybackWrapMode[] m_ClipWrapModes = Array.Empty<PlaybackWrapMode>();
-
-		[SerializeField]
-		private bool m_AnimationEnabled = true;
 
 		[SerializeField]
 		private bool m_PlayAutomatically = true;

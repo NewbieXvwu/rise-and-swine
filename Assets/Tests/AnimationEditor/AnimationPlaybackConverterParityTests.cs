@@ -14,6 +14,10 @@ public sealed class AnimationPlaybackConverterParityTests
 	private const string GuardFixture = "Assets/Tests/AnimationEditor/ConverterGuardFixture.prefab";
 	private const string MaterialFixture = "Assets/Tests/AnimationEditor/ConverterMaterialFixture.prefab";
 	private const string MaterialClip = "Assets/Tests/AnimationEditor/ConverterMaterialClip.anim";
+	private const string ReferenceSource = "Assets/Tests/AnimationEditor/ConverterReferenceSource.prefab";
+	private const string ReferenceProbe = "Assets/Tests/AnimationEditor/ConverterReferenceProbe.prefab";
+	private const string RerunClip = "Assets/Tests/AnimationEditor/ConverterRerunClip.anim";
+	private const string RerunPrefab = "Assets/Tests/AnimationEditor/ConverterRerunPrefab.prefab";
 
 	[Test]
 	public void ConverterCopiesDisabledPlaybackAndRendererCurves()
@@ -28,9 +32,9 @@ public sealed class AnimationPlaybackConverterParityTests
 			GameObject root = AssetDatabase.LoadAssetAtPath<GameObject>(Fixture);
 			AnimationPlayback playback = root.GetComponentInChildren<AnimationPlayback>(true);
 			Assert.IsNotNull(playback, "converted playback");
+			Assert.IsFalse(playback.enabled, "legacy m_Enabled 0 must survive");
 			using (var serialized = new SerializedObject(playback))
 			{
-				Assert.IsFalse(serialized.FindProperty("m_AnimationEnabled").boolValue, "legacy m_Enabled 0 must survive");
 				Assert.IsTrue(serialized.FindProperty("m_PlayAutomatically").boolValue, "legacy autoplay");
 				SerializedProperty curves = serialized.FindProperty("m_MaterialCurves");
 				Assert.Greater(curves.arraySize, 0, "renderer curves");
@@ -100,6 +104,72 @@ public sealed class AnimationPlaybackConverterParityTests
 			UnityEngine.Object.DestroyImmediate(go);
 			AssetDatabase.DeleteAsset(MaterialFixture);
 			AssetDatabase.DeleteAsset(MaterialClip);
+		}
+	}
+
+	[Test]
+	public void RerunFlipsClipsOnAlreadyConvertedOwners()
+	{
+		AssetDatabase.DeleteAsset(RerunClip);
+		AssetDatabase.DeleteAsset(RerunPrefab);
+		var clip = new AnimationClip { name = "Rerun", legacy = true };
+		clip.SetCurve("", typeof(Transform), "localPosition.x", AnimationCurve.Linear(0f, 0f, 1f, 1f));
+		AssetDatabase.CreateAsset(clip, RerunClip);
+		var go = new GameObject("rerun");
+		try
+		{
+			Animation animation = go.AddComponent<Animation>();
+			animation.AddClip(clip, clip.name);
+			animation.clip = clip;
+			Assert.IsNotNull(PrefabUtility.SaveAsPrefabAsset(go, RerunPrefab), "rerun fixture");
+			object first = Convert(RerunPrefab);
+			Assert.Greater(Field<int>(first, first.GetType().GetField("Converted", BindingFlags.Public | BindingFlags.Instance)), 0, first.ToString());
+			clip.legacy = true;
+			EditorUtility.SetDirty(clip);
+			AssetDatabase.SaveAssets();
+			object second = Convert(RerunPrefab);
+			Assert.AreEqual(0, Field<int>(second, second.GetType().GetField("Converted", BindingFlags.Public | BindingFlags.Instance)), second.ToString());
+			Assert.IsFalse(clip.legacy, "a rerun must flip clips owned by already-saved playbacks");
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(go);
+			AssetDatabase.DeleteAsset(RerunPrefab);
+			AssetDatabase.DeleteAsset(RerunClip);
+		}
+	}
+
+	[Test]
+	public void ConverterRefusesRemainingSerializedAnimationReference()
+	{
+		AssetDatabase.DeleteAsset(ReferenceSource);
+		AssetDatabase.DeleteAsset(ReferenceProbe);
+		var source = new GameObject("source");
+		source.AddComponent<Animation>();
+		var probe = new GameObject("probe");
+		probe.AddComponent(Type.GetType("PlayerProgressBar, Assembly-CSharp", throwOnError: true));
+		try
+		{
+			GameObject sourcePrefab = PrefabUtility.SaveAsPrefabAsset(source, ReferenceSource);
+			GameObject probePrefab = PrefabUtility.SaveAsPrefabAsset(probe, ReferenceProbe);
+			Assert.IsNotNull(sourcePrefab, "source fixture");
+			Assert.IsNotNull(probePrefab, "probe fixture");
+			using (var serialized = new SerializedObject(probePrefab.GetComponent(Type.GetType("PlayerProgressBar, Assembly-CSharp", throwOnError: true))))
+			{
+				serialized.FindProperty("pulseAnimation").objectReferenceValue = sourcePrefab.GetComponent<Animation>();
+				serialized.ApplyModifiedPropertiesWithoutUndo();
+			}
+			PrefabUtility.SavePrefabAsset(probePrefab);
+			object report = Convert(ReferenceSource);
+			Assert.AreEqual(0, Field<int>(report, report.GetType().GetField("Converted", BindingFlags.Public | BindingFlags.Instance)), report.ToString());
+			Assert.That(Field<List<string>>(report, report.GetType().GetField("Skipped", BindingFlags.Public | BindingFlags.Instance)).Any(line => line.Contains("PlayerProgressBar.pulseAnimation")), Is.True, report.ToString());
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(source);
+			UnityEngine.Object.DestroyImmediate(probe);
+			AssetDatabase.DeleteAsset(ReferenceSource);
+			AssetDatabase.DeleteAsset(ReferenceProbe);
 		}
 	}
 
