@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Spine.Unity;
 using UnityEngine;
+using TMPro;
 
 public class LootCrateButton : Widget
 {
@@ -200,10 +201,20 @@ public class LootCrateButton : Widget
 			}
 			else
 			{
-				TextMesh labelText = labelTransform.GetComponent<TextMesh>();
-				if (labelText)
+				// LootReward's label is TextMeshPro since the shop conversion;
+				// the legacy prefab path stays for unconverted callers.
+				TMP_Text labelText = labelTransform.GetComponent<TMP_Text>();
+				if (labelText != null)
 				{
 					labelText.text = label;
+				}
+				else
+				{
+					TextMesh legacyLabel = labelTransform.GetComponent<TextMesh>();
+					if (legacyLabel)
+					{
+						legacyLabel.text = label;
+					}
 				}
 			}
 		}
