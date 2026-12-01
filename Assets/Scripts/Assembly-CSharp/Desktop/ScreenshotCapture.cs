@@ -289,6 +289,14 @@ public class ScreenshotCapture : MonoBehaviour
 		}
 		list.Add(new Target("text/menus/AboutPage", () => MainMenuCall("text/menus/AboutPage", menu => menu.ShowAboutScreen())));
 		list.Add(new Target("text/menus/GetMoreScrap", () => MainMenuCall("text/menus/GetMoreScrap", menu => GetMoreScrap())));
+		// The unlock dialogs the level selections make for their locked
+		// buttons, opened the way the buttons open them.
+		Action sandbox = () => Singleton<GameManager>.Instance.LoadSandboxLevelSelection();
+		list.Add(new Target("text/levels/SandboxUnlock", () => SceneDialog("text/levels/SandboxUnlock", "SandboxLevelSelection", sandbox, "SandboxUnlock(Clone)", null)));
+		list.Add(new Target("text/levels/SkullUnlock", () => SceneDialog("text/levels/SkullUnlock", "SandboxLevelSelection", sandbox, "SpecialSandboxUnlock(Clone)", dialog => ((SpecialSandboxUnlockDialog)dialog).Type == SpecialSandboxUnlockDialog.UnlockType.Skull)));
+		list.Add(new Target("text/levels/StatueUnlock", () => SceneDialog("text/levels/StatueUnlock", "SandboxLevelSelection", sandbox, "SpecialSandboxUnlock(Clone)", dialog => ((SpecialSandboxUnlockDialog)dialog).Type == SpecialSandboxUnlockDialog.UnlockType.Statue)));
+		list.Add(new Target("text/levels/LPAUnlock", () => SceneDialog("text/levels/LPAUnlock", "SandboxLevelSelection", sandbox, "LPASandboxUnlock(Clone)", null)));
+		list.Add(new Target("text/levels/RoadHogsUnlock", () => SceneDialog("text/levels/RoadHogsUnlock", "RaceLevelSelection", () => gameManager.LoadRaceLevelSelection(), "RoadHogsUnlockDialog(Clone)", null)));
 		// Last: once opened, the loot wheel comes back with every main menu.
 		list.Add(new Target("text/menus/LootWheel", () => MainMenuDialog("text/menus/LootWheel", "LootWheel")));
 		return list;
@@ -498,6 +506,35 @@ public class ScreenshotCapture : MonoBehaviour
 			}
 			throw new InvalidOperationException("The main menu has no " + name);
 		});
+	}
+
+	// A dialog a scene made for one of its buttons, a root object by name
+	// (the first, by hierarchy path, that the filter takes).
+	private IEnumerator SceneDialog(string id, string scene, Action load, string name, Func<TextDialog, bool> filter)
+	{
+		Stage(id, "load");
+		yield return Load(load, () => SceneIs(scene) && !Loader.isLoadingLevel);
+		Stage(id, "open");
+		yield return Settle(2);
+		TextDialog found = null;
+		foreach (TextDialog dialog in FindObjectsByType<TextDialog>(FindObjectsInactive.Include))
+		{
+			if (dialog.transform.parent == null && dialog.name == name && (filter == null || filter(dialog))
+				&& (found == null || dialog.transform.GetSiblingIndex() < found.transform.GetSiblingIndex()))
+			{
+				found = dialog;
+			}
+		}
+		if (found == null)
+		{
+			Fail(id, "open", "no " + name + " in " + scene);
+			yield break;
+		}
+		found.Open();
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+		yield return Capture(id);
 	}
 
 	// The workshop's offer to buy missing scrap, set up as WorkshopMenu sets
