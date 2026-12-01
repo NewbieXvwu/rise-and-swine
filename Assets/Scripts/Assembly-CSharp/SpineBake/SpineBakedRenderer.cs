@@ -1,11 +1,14 @@
 ﻿using UnityEngine;
 
 /// <summary>
-/// Runtime side of the Editor-only Spine baker. The native bone hierarchy
-/// carries the animation; this component only exposes the slot/attachment
-/// identity, the animated slot colour and the shared or colour-owned mesh.
-/// There is no per-attachment affine animation any more.
+/// One region attachment of a baked Spine slot. The native bone hierarchy
+/// carries the animation; this component holds the slot/attachment identity,
+/// the setup state and the attachment colour that SpineCompactSkeleton combines
+/// with the animated slot colour. Whether the attachment is the slot's current
+/// one is the MeshRenderer's forceRenderingOff; `enabled` is left to consumers,
+/// who toggle it as they toggled the skeleton's single MeshRenderer.
 /// </summary>
+[ExecuteAlways]
 [DisallowMultipleComponent]
 public sealed class SpineBakedRenderer : MonoBehaviour
 {
@@ -15,19 +18,24 @@ public sealed class SpineBakedRenderer : MonoBehaviour
 	/// <summary>Slot name in the source SkeletonData.</summary>
 	public string SlotName;
 
-	/// <summary>Attachment name in the source SkeletonData, or null for the empty slot.</summary>
+	/// <summary>The attachment's own name (not its skin key).</summary>
 	public string AttachmentName;
 
 	public int MeshIndex;
 
-	/// <summary>State restored by Play before a clip's first key.</summary>
+	/// <summary>Whether this is the slot's setup attachment.</summary>
 	public bool SetupEnabled = true;
 
-	public Color SetupColor = Color.white;
+	/// <summary>The slot's setup colour (SlotData r, g, b, a).</summary>
+	public Color SlotColor = Color.white;
 
-	[SerializeField]
-	private Color m_Color = Color.white;
+	/// <summary>The region attachment's colour.</summary>
+	public Color AttachmentColor = Color.white;
 
+	/// <summary>
+	/// Whether the vertex colour can differ from opaque white, so the renderer
+	/// needs its own mesh copy; otherwise it draws the shared quad.
+	/// </summary>
 	[SerializeField]
 	private bool m_AnimateColor;
 
@@ -37,7 +45,9 @@ public sealed class SpineBakedRenderer : MonoBehaviour
 
 	private Color32[] m_ColorBuffer;
 
-	private bool m_ColorDirty;
+	private Color32 m_VertexColor = new Color32(255, 255, 255, 255);
+
+	private bool m_ColorDirty = true;
 
 	public bool AnimateColor
 	{
@@ -45,19 +55,8 @@ public sealed class SpineBakedRenderer : MonoBehaviour
 		set => m_AnimateColor = value;
 	}
 
-	public Color Color
-	{
-		get => m_Color;
-		set
-		{
-			if (m_Color.r == value.r && m_Color.g == value.g && m_Color.b == value.b && m_Color.a == value.a)
-			{
-				return;
-			}
-			m_Color = value;
-			m_ColorDirty = true;
-		}
-	}
+	/// <summary>The last vertex colour SpineCompactSkeleton computed.</summary>
+	public Color32 VertexColor => m_VertexColor;
 
 	/// <summary>World-space vertices of the current shared mesh.</summary>
 	public Vector3[] GetDeformedVertices()
@@ -76,28 +75,15 @@ public sealed class SpineBakedRenderer : MonoBehaviour
 		return vertices;
 	}
 
-	/// <summary>Colour after the current colour curve, one entry per vertex.</summary>
-	public Color32[] GetDeformedColors()
+	/// <summary>Stores the vertex colour and, when upload is set, writes it into a private mesh copy.</summary>
+	public void SetVertexColor(Color32 color, bool upload)
 	{
-		MeshFilter filter = GetFilter();
-		if (!m_AnimateColor || filter == null || filter.sharedMesh == null)
+		if (color.r != m_VertexColor.r || color.g != m_VertexColor.g || color.b != m_VertexColor.b || color.a != m_VertexColor.a)
 		{
-			return null;
+			m_VertexColor = color;
+			m_ColorDirty = true;
 		}
-		int count = filter.sharedMesh.vertexCount;
-		var colors = new Color32[count];
-		Color32 color = m_Color;
-		for (int i = 0; i < count; i++)
-		{
-			colors[i] = color;
-		}
-		return colors;
-	}
-
-	/// <summary>Write the animated slot colour into a private mesh instance.</summary>
-	public void ApplyColor()
-	{
-		if (!m_AnimateColor || (!m_ColorDirty && m_ColorMesh != null))
+		if (!upload || !m_ColorDirty)
 		{
 			return;
 		}
@@ -106,8 +92,9 @@ public sealed class SpineBakedRenderer : MonoBehaviour
 		{
 			return;
 		}
-		if (m_ColorMesh == null)
+		if (m_ColorMesh == null || filter.sharedMesh != m_ColorMesh)
 		{
+			ReleaseColorMesh();
 			m_ColorMesh = Instantiate(filter.sharedMesh);
 			m_ColorMesh.name = filter.sharedMesh.name + " (Baked Colour)";
 			filter.sharedMesh = m_ColorMesh;
@@ -117,19 +104,30 @@ public sealed class SpineBakedRenderer : MonoBehaviour
 		{
 			m_ColorBuffer = new Color32[count];
 		}
-		Color32 color = m_Color;
 		for (int i = 0; i < count; i++)
 		{
-			m_ColorBuffer[i] = color;
+			m_ColorBuffer[i] = m_VertexColor;
 		}
 		m_ColorMesh.colors32 = m_ColorBuffer;
 		m_ColorDirty = false;
 	}
 
-	/// <summary>Marks the colour dirty; the next LateUpdate uploads once.</summary>
-	public void SetColor(Color color)
+	public void ReleaseColorMesh()
 	{
-		Color = color;
+		if (m_ColorMesh == null)
+		{
+			return;
+		}
+		if (Application.isPlaying)
+		{
+			Destroy(m_ColorMesh);
+		}
+		else
+		{
+			DestroyImmediate(m_ColorMesh);
+		}
+		m_ColorMesh = null;
+		m_ColorDirty = true;
 	}
 
 	private MeshFilter GetFilter()
@@ -141,19 +139,22 @@ public sealed class SpineBakedRenderer : MonoBehaviour
 		return m_Filter;
 	}
 
-	private void LateUpdate()
+	private void OnEnable()
 	{
-		if (Application.isPlaying)
+		// forceRenderingOff is not serialized. In Edit mode show the setup
+		// attachment; in Play mode the player owns it from its Awake on.
+		if (!Application.isPlaying)
 		{
-			ApplyColor();
+			MeshRenderer mesh = GetComponent<MeshRenderer>();
+			if (mesh != null)
+			{
+				mesh.forceRenderingOff = !SetupEnabled;
+			}
 		}
 	}
 
 	private void OnDestroy()
 	{
-		if (m_ColorMesh != null)
-		{
-			Destroy(m_ColorMesh);
-		}
+		ReleaseColorMesh();
 	}
 }

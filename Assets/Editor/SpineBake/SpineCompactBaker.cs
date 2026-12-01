@@ -12,11 +12,14 @@ using Animation = Spine.Animation;
 using Object = UnityEngine.Object;
 
 /// <summary>
-/// Parsed-timeline compact baker for the two pilot rigs. Ordinary bones keep
-/// Unity's Transform hierarchy; a compact clip stores the authored local
-/// channels, the exact CurveTimeline easing tables and the discrete slot
-/// records. Region renderers share unit quads by UV set and are parented to
-/// their slot bone, so the hierarchy does the matrix work.
+/// Parsed-timeline compact baker. Ordinary bones keep Unity's Transform
+/// hierarchy; a compact clip stores the authored local channels, the exact
+/// CurveTimeline easing tables, the slot attachment, colour and draw-order
+/// keys and the events. Region renderers share unit quads by UV set and are
+/// parented to their slot bone, so the hierarchy does the matrix work. Every
+/// renderer keeps one sorting order; the draw order is a local depth step
+/// (SpineCompactSkeleton.DrawOrderDepth). The baked prefab has no initial
+/// animation; the cutover copies the source's.
 /// </summary>
 public static class SpineCompactBaker
 {
@@ -40,7 +43,7 @@ public static class SpineCompactBaker
 			var clips = new List<SpineCompactClipData>();
 			foreach (Animation animation in data.Animations)
 			{
-				SpineCompactClipData clip = BuildClip(data, animation, options, root, bones, Array.Empty<string>());
+				SpineCompactClipData clip = BuildClip(data, skeleton, animation, root, bones, Array.Empty<string>());
 				clip.Geometry = geometry.ToArray();
 				clips.Add(clip);
 			}
@@ -48,13 +51,8 @@ public static class SpineCompactBaker
 			Object.DestroyImmediate(root.GetComponent<SpineCompactSetupHolder>());
 			TextAsset asset = SaveClips(options, clips);
 			var playback = root.AddComponent<SpineCompactPlayback>();
-			playback.Configure(asset, clips[0].Name, options.AutoPlay);
-			if (options.AddSortingGroup)
-			{
-				SortingGroup group = root.AddComponent<SortingGroup>();
-				group.sortingLayerID = options.SortingLayerId;
-				group.sortingOrder = options.SortingOrder;
-			}
+			playback.Configure(asset, string.Empty, false);
+			playback.SetDefaultMix(dataAsset.defaultMix);
 			string prefabPath = Path.Combine(options.OutputFolder, root.name + ".prefab").Replace('\\', '/');
 			PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
 			AssetDatabase.SaveAssets();
@@ -93,18 +91,13 @@ public static class SpineCompactBaker
 			{
 				throw new InvalidOperationException("ElPorkado has no animation.");
 			}
-			SpineCompactClipData clip = BuildClip(data, animation, options, root, bones, "Ear_L", "Ear_R");
+			SpineCompactClipData clip = BuildClip(data, skeleton, animation, root, bones, "Ear_L", "Ear_R");
 			clip.Geometry = geometry.ToArray();
 			Object.DestroyImmediate(root.GetComponent<SpineCompactSetupHolder>());
 			TextAsset asset = SaveClip(options, clip);
 			var playback = root.AddComponent<SpineCompactPlayback>();
-			playback.Configure(asset, clip.Name, options.AutoPlay);
-			if (options.AddSortingGroup)
-			{
-				SortingGroup group = root.AddComponent<SortingGroup>();
-				group.sortingLayerID = options.SortingLayerId;
-				group.sortingOrder = options.SortingOrder;
-			}
+			playback.Configure(asset, string.Empty, false);
+			playback.SetDefaultMix(dataAsset.defaultMix);
 			string prefabPath = Path.Combine(options.OutputFolder, root.name + ".prefab").Replace('\\', '/');
 			PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
 			AssetDatabase.SaveAssets();
@@ -171,8 +164,7 @@ public static class SpineCompactBaker
 		baked.SlotName = "bg";
 		baked.AttachmentName = "bg";
 		baked.SetupEnabled = true;
-		baked.SetupColor = SpineBaker.GetColor(skeleton, skeleton.Slots.Items[0], bg);
-		baked.Color = baked.SetupColor;
+		SetRendererColors(baked, skeleton.Slots.Items[0], region, false);
 		renderers.Add(baked);
 
 		// Remove the old root region renderer and the old playback.
@@ -192,7 +184,8 @@ public static class SpineCompactBaker
 			Object.DestroyImmediate(oldPlayback);
 		}
 		var playback = root.AddComponent<SpineCompactPlayback>();
-		playback.Configure(asset, "PopUp", false);
+		playback.Configure(asset, string.Empty, false);
+		playback.SetDefaultMix(dataAsset.defaultMix);
 		result.ClipPaths.Add(clipPath);
 		result.RendererCount = renderers.Count;
 		string prefabPath = Path.Combine(options.OutputFolder, root.name + ".prefab").Replace('\\', '/');
@@ -309,6 +302,12 @@ public static class SpineCompactBaker
 			{
 				throw new InvalidOperationException("Missing bone for slot " + slotData.Name);
 			}
+			if (slotData.BlendMode != Spine.BlendMode.normal)
+			{
+				// FillVerts zeroes the alpha of additive slots; no baked rig
+				// needs it yet, so refuse rather than draw it wrong.
+				throw new InvalidOperationException("Slot " + slotData.Name + " uses blend mode " + slotData.BlendMode + "; only normal slots are baked.");
+			}
 			foreach (Attachment attachment in CollectVariants(skeleton, data, s))
 			{
 				if (!(attachment is RegionAttachment region))
@@ -325,7 +324,7 @@ public static class SpineCompactBaker
 				GameObject rendererObject = new GameObject("Baked_" + Sanitize(slotData.Name) + "_" + Sanitize(attachment.Name));
 				rendererObject.transform.SetParent(bone, false);
 				Rect rect = RegionRect(region);
-				rendererObject.transform.localPosition = new Vector3(rect.x + rect.width * 0.5f, rect.y + rect.height * 0.5f, 0f);
+				rendererObject.transform.localPosition = new Vector3(rect.x + rect.width * 0.5f, rect.y + rect.height * 0.5f, SpineCompactSkeleton.DrawDepth(s, data.Slots.Count));
 				rendererObject.transform.localScale = new Vector3(rect.width, rect.height, 1f);
 				MeshFilter filter = rendererObject.AddComponent<MeshFilter>();
 				filter.sharedMesh = null;
@@ -334,17 +333,14 @@ public static class SpineCompactBaker
 				renderer.shadowCastingMode = ShadowCastingMode.Off;
 				renderer.receiveShadows = false;
 				renderer.sortingLayerID = options.SortingLayerId;
-				renderer.sortingOrder = s;
-				renderer.enabled = slot.Attachment == attachment;
+				renderer.sortingOrder = options.SortingOrder;
 				SpineBakedRenderer baked = rendererObject.AddComponent<SpineBakedRenderer>();
 				baked.MeshIndex = meshIndex;
 				baked.SlotIndex = s;
 				baked.SlotName = slotData.Name;
-				baked.AttachmentName = attachment.Name ?? string.Empty;
+				baked.AttachmentName = attachment.Name;
 				baked.SetupEnabled = slot.Attachment == attachment;
-				baked.SetupColor = SpineBaker.GetColor(skeleton, slot, attachment);
-				baked.Color = baked.SetupColor;
-				SetAnimateColor(baked, HasColor(data, s));
+				SetRendererColors(baked, slot, region, HasColor(data, s));
 				count++;
 				result.VertexCount += 4;
 			}
@@ -418,13 +414,27 @@ public static class SpineCompactBaker
 		return false;
 	}
 
-	private static SpineCompactClipData BuildClip(SkeletonData data, Animation animation, SpineBakeOptions options, GameObject root, Dictionary<string, Transform> bones, params string[] earBones)
+	/// <summary>
+	/// The slot's setup colour and the attachment's colour, which the runtime
+	/// multiplies per frame. A renderer gets its own colour mesh only when the
+	/// product can differ from opaque white.
+	/// </summary>
+	private static void SetRendererColors(SpineBakedRenderer baked, Slot slot, RegionAttachment region, bool animated)
+	{
+		baked.SlotColor = new Color(slot.Data.R, slot.Data.G, slot.Data.B, slot.Data.A);
+		baked.AttachmentColor = new Color(region.R, region.G, region.B, region.A);
+		Color32 setup = SpineCompactSkeleton.VertexColor(baked.SlotColor, baked.AttachmentColor);
+		bool white = setup.r == 255 && setup.g == 255 && setup.b == 255 && setup.a == 255;
+		SetAnimateColor(baked, animated || !white);
+	}
+
+	private static SpineCompactClipData BuildClip(SkeletonData data, Skeleton skeleton, Animation animation, GameObject root, Dictionary<string, Transform> bones, params string[] earBones)
 	{
 		var clip = new SpineCompactClipData
 		{
 			Name = animation.Name,
 			Duration = animation.Duration,
-			Loop = options.Loop,
+			SlotCount = data.Slots.Count,
 			Setup = root.GetComponent<SpineCompactSetupHolder>().Setup,
 			Bones = Array.Empty<SpineCompactBoneTrack>(),
 			Ears = Array.Empty<SpineCompactEarTrack>(),
@@ -463,23 +473,23 @@ public static class SpineCompactBaker
 			}
 			else if (timeline is AttachmentTimeline attachment)
 			{
-				slotTracks.Add(new SpineCompactSlotTrack
-				{
-					SlotIndex = attachment.SlotIndex,
-					Times = (float[])attachment.Frames.Clone(),
-					AttachmentNames = (string[])attachment.AttachmentNames.Clone(),
-				});
+				slotTracks.Add(BuildAttachmentTrack(skeleton, attachment));
 			}
 			else if (timeline is ColorTimeline color)
 			{
-				colorTracks.Add(BuildColorTrack(data, animation, color, options.Loop, catalog));
+				colorTracks.Add(BuildColorTrack(color, catalog));
 			}
-			else if (timeline is DrawOrderTimeline)
+			else if (timeline is DrawOrderTimeline drawOrder)
 			{
-				throw new InvalidOperationException("Draw-order timelines are rejected by the compact pilot: " + animation.Name);
+				clip.DrawOrder = new SpineCompactDrawOrderTrack
+				{
+					Times = (float[])drawOrder.Frames.Clone(),
+					Orders = (int[][])drawOrder.DrawOrders.Clone(),
+				};
 			}
 			else if (timeline is EventTimeline eventTimeline)
 			{
+				// Keep the timeline's own order: same-time events fire in it.
 				foreach (Spine.Event record in eventTimeline.Events)
 				{
 					eventRecords.Add(new SpineCompactEvent
@@ -505,9 +515,29 @@ public static class SpineCompactBaker
 		clip.Slots = slotTracks.ToArray();
 		clip.Colors = colorTracks.ToArray();
 		clip.CurveCatalog = catalog.Data.ToArray();
-		eventRecords.Sort((left, right) => left.Time.CompareTo(right.Time));
 		clip.Events = eventRecords.ToArray();
 		return clip;
+	}
+
+	/// <summary>
+	/// Resolves each key through the baked skin and the default skin, as
+	/// AttachmentTimeline.Apply does with Skeleton.GetAttachment, so the clip
+	/// names the attachment the renderer was built for.
+	/// </summary>
+	private static SpineCompactSlotTrack BuildAttachmentTrack(Skeleton skeleton, AttachmentTimeline timeline)
+	{
+		var names = new string[timeline.AttachmentNames.Length];
+		for (int i = 0; i < names.Length; i++)
+		{
+			string key = timeline.AttachmentNames[i];
+			names[i] = key != null ? skeleton.GetAttachment(timeline.SlotIndex, key)?.Name : null;
+		}
+		return new SpineCompactSlotTrack
+		{
+			SlotIndex = timeline.SlotIndex,
+			Times = (float[])timeline.Frames.Clone(),
+			AttachmentNames = names,
+		};
 	}
 
 	private static string BonePath(GameObject root, Dictionary<string, Transform> bones, string boneName)
@@ -561,24 +591,19 @@ public static class SpineCompactBaker
 		});
 	}
 
-	private static SpineCompactColorTrack BuildColorTrack(SkeletonData data, Animation animation, ColorTimeline timeline, bool loop, CurveCatalog catalog)
+	/// <summary>The slot's own RGBA keys; the attachment colour is applied at render time.</summary>
+	private static SpineCompactColorTrack BuildColorTrack(ColorTimeline timeline, CurveCatalog catalog)
 	{
 		float[] frames = timeline.Frames;
 		int count = timeline.FrameCount;
 		var times = new float[count];
-		var colors = new Color32[count];
+		var colors = new Color[count];
 		var types = new byte[count - 1];
 		var offsets = new int[count - 1];
-		var skeleton = new Skeleton(data);
-		skeleton.SetSkin(data.DefaultSkin);
 		for (int i = 0; i < count; i++)
 		{
 			times[i] = frames[i * 5];
-			skeleton.SetToSetupPose();
-			animation.Apply(skeleton, Mathf.Max(0f, times[i] - 1f / 60f), times[i], loop, null);
-			skeleton.UpdateWorldTransform();
-			Slot slot = skeleton.Slots.Items[timeline.SlotIndex];
-			colors[i] = SpineBaker.GetColor(skeleton, slot, slot.Attachment);
+			colors[i] = new Color(frames[i * 5 + 1], frames[i * 5 + 2], frames[i * 5 + 3], frames[i * 5 + 4]);
 			if (i < count - 1)
 			{
 				types[i] = (byte)timeline.GetCurveType(i);
@@ -725,7 +750,7 @@ public static class SpineCompactBaker
 		{
 			Name = name,
 			Duration = animation.Duration,
-			Loop = false,
+			SlotCount = data.Slots.Count,
 			Setup = Array.Empty<SpineCompactBoneSetup>(),
 			Bones = Array.Empty<SpineCompactBoneTrack>(),
 			Ears = Array.Empty<SpineCompactEarTrack>(),

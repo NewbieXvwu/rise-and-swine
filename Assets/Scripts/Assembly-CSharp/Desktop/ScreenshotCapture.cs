@@ -319,8 +319,13 @@ public class ScreenshotCapture : MonoBehaviour
 		yield return Settle(2);
 		foreach (SpineCompactPlayback playback in FindObjectsByType<SpineCompactPlayback>(FindObjectsSortMode.None))
 		{
-			playback.Play("ElPorkado_Idle");
-			playback.Sample(4.87f);
+			if (playback.State == null || playback.State.Data.FindAnimation("ElPorkado_Idle") == null)
+			{
+				continue;
+			}
+			playback.State.ClearTracks();
+			playback.State.SetAnimation(0, "ElPorkado_Idle", true);
+			playback.Update(4.87f);
 		}
 		foreach (Spine.Unity.SkeletonAnimation animation in FindObjectsByType<Spine.Unity.SkeletonAnimation>(FindObjectsSortMode.None))
 		{

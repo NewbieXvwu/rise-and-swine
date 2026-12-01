@@ -53,17 +53,17 @@ public class LootWheel : WPFMonoBehaviour
 
 	private void OnDestroy()
 	{
-		if (epicStarAnim != null)
+		if (epicStarAnim != null && epicStarAnim.State != null)
 		{
-			epicStarAnim.Completed -= OnStarAnimationComplete;
+			epicStarAnim.State.Complete -= OnStarAnimationComplete;
 		}
-		if (rareStarAnim != null)
+		if (rareStarAnim != null && rareStarAnim.State != null)
 		{
-			rareStarAnim.Completed -= OnStarAnimationComplete;
+			rareStarAnim.State.Complete -= OnStarAnimationComplete;
 		}
-		if (commonStarAnim != null)
+		if (commonStarAnim != null && commonStarAnim.State != null)
 		{
-			commonStarAnim.Completed -= OnStarAnimationComplete;
+			commonStarAnim.State.Complete -= OnStarAnimationComplete;
 		}
 		if (rewards != null)
 		{
@@ -112,17 +112,17 @@ public class LootWheel : WPFMonoBehaviour
 		}
 		if (!subscribed)
 		{
-			if (epicStarAnim != null)
+			if (epicStarAnim != null && epicStarAnim.State != null)
 			{
-				epicStarAnim.Completed += OnStarAnimationComplete;
+				epicStarAnim.State.Complete += OnStarAnimationComplete;
 			}
-			if (rareStarAnim != null)
+			if (rareStarAnim != null && rareStarAnim.State != null)
 			{
-				rareStarAnim.Completed += OnStarAnimationComplete;
+				rareStarAnim.State.Complete += OnStarAnimationComplete;
 			}
-			if (commonStarAnim != null)
+			if (commonStarAnim != null && commonStarAnim.State != null)
 			{
-				commonStarAnim.Completed += OnStarAnimationComplete;
+				commonStarAnim.State.Complete += OnStarAnimationComplete;
 			}
 			subscribed = true;
 		}
@@ -277,7 +277,7 @@ public class LootWheel : WPFMonoBehaviour
 			{
 				if (shakePlayback != null)
 				{
-					shakePlayback.AddAnimation(shakeAnimationName, false, 0f, 0.2f);
+					shakePlayback.State.AddAnimation(0, shakeAnimationName, false, 0f);
 				}
 				else
 				{
@@ -479,11 +479,11 @@ public class LootWheel : WPFMonoBehaviour
 			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.lootWheelStarExplosion);
 			onStarAnimationEnd += OnAnimationEnd;
 			SpineCompactPlayback starAnimation = starRoot.gameObject.GetComponentInChildren<SpineCompactPlayback>();
-			starAnimation.AddAnimation(starAnimationName, false, 0f, 0f);
+			starAnimation.State.AddAnimation(0, starAnimationName, false, 0f);
 		}
 	}
 
-	private void OnStarAnimationComplete(string clip)
+	private void OnStarAnimationComplete(SpineCompactAnimationState state, int trackIndex, int loopCount)
 	{
 		if (onStarAnimationEnd != null)
 		{

@@ -5,10 +5,6 @@ public class KingsFavoriteBubble : MonoBehaviour
 {
 	private void Awake()
 	{
-		if (anim == null)
-		{
-			anim = GetComponentInChildren<SpineCompactPlayback>(true);
-		}
 		if (anim != null)
 		{
 			anim.gameObject.SetActive(false);
@@ -54,7 +50,7 @@ public class KingsFavoriteBubble : MonoBehaviour
 		if (anim != null)
 		{
 			anim.gameObject.SetActive(true);
-			anim.PlayClip("Intro1", false);
+			anim.State.SetAnimation(0, "Intro1", false);
 		}
 	}
 

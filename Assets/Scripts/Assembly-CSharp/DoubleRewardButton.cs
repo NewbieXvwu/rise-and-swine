@@ -1,5 +1,4 @@
 ﻿using System.Collections;
-using Spine.Unity;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -19,10 +18,6 @@ public class DoubleRewardButton : WPFMonoBehaviour
 
 	private void Awake()
 	{
-		if (sklAnimation == null)
-		{
-			sklAnimation = GetComponentInChildren<SpineCompactPlayback>(true);
-		}
 		enabledIcon = transform.Find("Button/EnabledIcon").gameObject;
 		disabledIcon = transform.Find("Button/DisabledIcon").gameObject;
 		texts = transform.Find("Button/Texts").gameObject;
@@ -161,7 +156,7 @@ public class DoubleRewardButton : WPFMonoBehaviour
 	{
 		if (sklAnimation != null)
 		{
-			sklAnimation.PlayClip("Intro1", false);
+			sklAnimation.State.SetAnimation(0, "Intro1", false);
 		}
 		yield return null;
 		SetRenderers(texts, true);

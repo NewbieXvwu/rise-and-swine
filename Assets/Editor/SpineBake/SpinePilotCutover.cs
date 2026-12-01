@@ -53,7 +53,9 @@ public static class SpinePilotCutover
 			{
 				playback = animation.gameObject.AddComponent<SpineCompactPlayback>();
 			}
+			// The source SkeletonAnimation looped ElPorkado_Idle from Awake.
 			playback.Configure(AssetDatabase.LoadAssetAtPath<TextAsset>(TileClip), "ElPorkado_Idle", true);
+			playback.SetDefaultMix(0.2f);
 			PrefabUtility.SaveAsPrefabAsset(root, TilePrefab);
 			Debug.Log("Spine pilot cutover: tile prefab updated.");
 		}
@@ -95,7 +97,10 @@ public static class SpinePilotCutover
 			{
 				playback = root.AddComponent<SpineCompactPlayback>();
 			}
-			playback.Configure(AssetDatabase.LoadAssetAtPath<TextAsset>(WheelClip), "PopUp", false);
+			// The source had no initial animation; TextDialog sets PopUp and
+			// LootWheel queues Shake with the data asset's 0.2 s default mix.
+			playback.Configure(AssetDatabase.LoadAssetAtPath<TextAsset>(WheelClip), string.Empty, false);
+			playback.SetDefaultMix(0.2f);
 			RestoreSettingsButtonPositions(scene);
 			EditorSceneManager.MarkSceneDirty(scene);
 			EditorSceneManager.SaveScene(scene);
@@ -307,15 +312,7 @@ public static class SpinePilotCutover
 			{
 				baked = target.AddComponent<SpineBakedRenderer>();
 			}
-			baked.SlotIndex = sourceBaked.SlotIndex;
-			baked.SlotName = sourceBaked.SlotName;
-			baked.AttachmentName = sourceBaked.AttachmentName;
-			baked.MeshIndex = sourceBaked.MeshIndex;
-			baked.SetupEnabled = sourceBaked.SetupEnabled;
-			baked.SetupColor = sourceBaked.SetupColor;
-			baked.Color = sourceBaked.Color;
-			baked.AnimateColor = sourceBaked.AnimateColor;
-			renderer.enabled = sourceBaked.SetupEnabled;
+			EditorUtility.CopySerialized(sourceBaked, baked);
 		}
 	}
 }

@@ -235,7 +235,12 @@ public class TextDialog : WPFMonoBehaviour
 			}
 			if (compactAppearAnimation != null)
 			{
-				compactAppearAnimation.PlayDeferred("PopUp");
+				if (compactAppearAnimation.State == null)
+				{
+					compactAppearAnimation.Initialize(true);
+				}
+				compactAppearAnimation.State.ClearTracks();
+				compactAppearAnimation.State.SetAnimation(0, "PopUp", false);
 			}
 			else
 			{

@@ -1,5 +1,4 @@
 ﻿using System;
-using Spine.Unity;
 using UnityEngine;
 
 public class LootCrateSlot : WPFMonoBehaviour
@@ -376,8 +375,8 @@ public class LootCrateSlot : WPFMonoBehaviour
 	{
 		skeletonAnimation.transform.parent = transform.parent;
 		transform.parent = animationTf;
-		skeletonAnimation.AddAnimation("Intro1", false, 0f, 0f);
-		skeletonAnimation.Tick(Time.deltaTime);
+		skeletonAnimation.State.AddAnimation(0, "Intro1", false, 0f);
+		skeletonAnimation.State.Update(Time.deltaTime);
 	}
 
 	[SerializeField]

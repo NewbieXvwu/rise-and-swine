@@ -5,11 +5,13 @@ using UnityEngine;
 /// <summary>
 /// A tiny little-endian binary encoding for SpineCompactClipData. Keeping the
 /// arrays in one byte[] avoids Unity serialising 30 field names and array
-/// headers for every bone track.
+/// headers for every bone track. Version 2 ("SBC2") stores slot colours as
+/// floats, nullable attachment and event strings, the slot count and the
+/// draw-order timeline.
 /// </summary>
 public static class SpineCompactFormat
 {
-	private const int Magic = 0x53424331;
+	private const int Magic = 0x53424332;
 
 	public static byte[] Pack(SpineCompactClipData[] clips)
 	{
@@ -41,6 +43,7 @@ public static class SpineCompactFormat
 		{
 			if (reader.ReadInt32() != Magic)
 			{
+				Debug.LogError("SpineCompactFormat: not a version 2 compact clip file; rebake it.");
 				return new SpineCompactClipData[0];
 			}
 			int count = reader.ReadInt32();
@@ -57,7 +60,7 @@ public static class SpineCompactFormat
 	{
 		writer.Write(clip.Name ?? string.Empty);
 		writer.Write(clip.Duration);
-		writer.Write(clip.Loop);
+		writer.Write(clip.SlotCount);
 		WriteArray(writer, clip.Setup, (w, item) =>
 		{
 			w.Write(item.Path ?? string.Empty);
@@ -128,7 +131,7 @@ public static class SpineCompactFormat
 		{
 			w.Write(item.SlotIndex);
 			WriteFloats(w, item.Times);
-			WriteArray(w, item.AttachmentNames, (ww, name) => ww.Write(name ?? string.Empty));
+			WriteArray(w, item.AttachmentNames, WriteNullableString);
 		});
 		WriteArray(writer, clip.Colors, (w, item) =>
 		{
@@ -145,6 +148,19 @@ public static class SpineCompactFormat
 			WriteInts(w, item.CurveOffsets);
 			WriteFloats(w, item.Curves);
 		});
+		writer.Write(clip.DrawOrder != null);
+		if (clip.DrawOrder != null)
+		{
+			WriteFloats(writer, clip.DrawOrder.Times);
+			WriteArray(writer, clip.DrawOrder.Orders, (w, order) =>
+			{
+				w.Write(order != null);
+				if (order != null)
+				{
+					WriteInts(w, order);
+				}
+			});
+		}
 		WriteArray(writer, clip.FollowerSetup, (w, item) =>
 		{
 			w.Write(item.Path ?? string.Empty);
@@ -171,7 +187,7 @@ public static class SpineCompactFormat
 			w.Write(item.Name ?? string.Empty);
 			w.Write(item.Int);
 			w.Write(item.Float);
-			w.Write(item.String ?? string.Empty);
+			WriteNullableString(w, item.String);
 		});
 	}
 
@@ -181,7 +197,7 @@ public static class SpineCompactFormat
 		{
 			Name = reader.ReadString(),
 			Duration = reader.ReadSingle(),
-			Loop = reader.ReadBoolean(),
+			SlotCount = reader.ReadInt32(),
 		};
 		clip.Setup = ReadArray(reader, r => new SpineCompactBoneSetup
 		{
@@ -253,17 +269,25 @@ public static class SpineCompactFormat
 		{
 			SlotIndex = r.ReadInt32(),
 			Times = ReadFloats(r),
-			AttachmentNames = ReadArray(r, rr => rr.ReadString()),
+			AttachmentNames = ReadArray(r, ReadNullableString),
 		});
 		clip.Colors = ReadArray(reader, r => new SpineCompactColorTrack
 		{
 			SlotIndex = r.ReadInt32(),
 			Times = ReadFloats(r),
-			Colors = ReadArray(r, rr => new Color32(rr.ReadByte(), rr.ReadByte(), rr.ReadByte(), rr.ReadByte())),
+			Colors = ReadArray(r, rr => new Color(rr.ReadSingle(), rr.ReadSingle(), rr.ReadSingle(), rr.ReadSingle())),
 			CurveTypes = ReadBytes(r),
 			CurveOffsets = ReadInts(r),
 			Curves = ReadFloats(r),
 		});
+		if (reader.ReadBoolean())
+		{
+			clip.DrawOrder = new SpineCompactDrawOrderTrack
+			{
+				Times = ReadFloats(reader),
+				Orders = ReadArray(reader, r => r.ReadBoolean() ? ReadInts(r) : null),
+			};
+		}
 		clip.FollowerSetup = ReadArray(reader, r => new SpineCompactTransformSetup
 		{
 			Path = r.ReadString(),
@@ -283,9 +307,23 @@ public static class SpineCompactFormat
 			Name = r.ReadString(),
 			Int = r.ReadInt32(),
 			Float = r.ReadSingle(),
-			String = r.ReadString(),
+			String = ReadNullableString(r),
 		});
 		return clip;
+	}
+
+	private static void WriteNullableString(BinaryWriter writer, string value)
+	{
+		writer.Write(value != null);
+		if (value != null)
+		{
+			writer.Write(value);
+		}
+	}
+
+	private static string ReadNullableString(BinaryReader reader)
+	{
+		return reader.ReadBoolean() ? reader.ReadString() : null;
 	}
 
 	private static void WriteVector3(BinaryWriter writer, Vector3 value)

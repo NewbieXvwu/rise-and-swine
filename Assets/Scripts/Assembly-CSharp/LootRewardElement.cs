@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections;
-using Spine.Unity;
 using UnityEngine;
 
 public class LootRewardElement : MonoBehaviour
@@ -77,20 +76,20 @@ public class LootRewardElement : MonoBehaviour
 			openingEffectAnimation = go.GetComponentInChildren<SpineCompactPlayback>();
 			if (openingEffectAnimation != null)
 			{
-				openingEffectAnimation.Ended += OnEffectAnimationEnd;
-				openingEffectAnimation.PlayClip("Intro1", false);
-				openingEffectAnimation.AddAnimation("Outro", false, 0f, openingEffectAnimation.DefaultMix);
+				openingEffectAnimation.State.End += OnEffectAnimationEnd;
+				openingEffectAnimation.State.SetAnimation(0, "Intro1", false);
+				openingEffectAnimation.State.AddAnimation(0, "Outro", false, 0f);
 			}
 		}
 		PlayJumpAnimation();
 		yield break;
 	}
 
-	private void OnEffectAnimationEnd(string clip)
+	private void OnEffectAnimationEnd(SpineCompactAnimationState state, int trackIndex)
 	{
-		if (openingEffectAnimation != null && clip == "Outro")
+		if (openingEffectAnimation != null && state.ToString().Equals("Outro"))
 		{
-			openingEffectAnimation.Ended -= OnEffectAnimationEnd;
+			openingEffectAnimation.State.End -= OnEffectAnimationEnd;
 			Destroy(openingEffectAnimation.transform.parent.gameObject);
 		}
 	}
@@ -120,27 +119,27 @@ public class LootRewardElement : MonoBehaviour
 		}
 		if (tier == BasePart.PartTier.Rare)
 		{
-			skeletonAnimation.AddAnimation("Rare_Item", false, 0f, 0f);
+			skeletonAnimation.State.AddAnimation(0, "Rare_Item", false, 0f);
 		}
 		if (tier == BasePart.PartTier.Epic)
 		{
-			skeletonAnimation.AddAnimation("Epic_Item", false, 0f, 0f);
+			skeletonAnimation.State.AddAnimation(0, "Epic_Item", false, 0f);
 		}
 		waitingAnimation = isDuplicatePart;
-		skeletonAnimation.Ended += OnJumpAnimationEnd;
+		skeletonAnimation.State.End += OnJumpAnimationEnd;
 	}
 
-	private void OnJumpAnimationEnd(string clip)
+	private void OnJumpAnimationEnd(SpineCompactAnimationState state, int trackIndex)
 	{
 		waitingAnimation = false;
-		skeletonAnimation.Ended -= OnJumpAnimationEnd;
+		skeletonAnimation.State.End -= OnJumpAnimationEnd;
 	}
 
 	public void PlayScrapAnimation()
 	{
 		if (skeletonAnimation != null)
 		{
-			skeletonAnimation.PlayClip("Scrap1", false);
+			skeletonAnimation.State.SetAnimation(0, "Scrap1", false);
 		}
 		ScrapButton.Instance.AddParticles(gameObject, 10, 1f, 0f);
 		StartCoroutine(DelaySalvageSound());

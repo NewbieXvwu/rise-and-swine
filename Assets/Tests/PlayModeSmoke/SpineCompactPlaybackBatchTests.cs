@@ -1,176 +1,158 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+// Play mode behaviour of SpineCompactPlayback that the Editor parity probe
+// (SpineBakeParity, which compares it with the Spine runtime callback for
+// callback) cannot see: Awake and Update driven by Unity, the scaled and
+// real-time clocks, and whole-skeleton visibility with a nested player.
 public sealed class SpineCompactPlaybackBatchTests
 {
 	private static readonly Type ClipType = Type.GetType("SpineCompactClipData, Assembly-CSharp", true);
 	private static readonly Type FormatType = Type.GetType("SpineCompactFormat, Assembly-CSharp", true);
 	private static readonly Type PlaybackType = Type.GetType("SpineCompactPlayback, Assembly-CSharp", true);
 	private static readonly Type BakedType = Type.GetType("SpineBakedRenderer, Assembly-CSharp", true);
+	private static readonly Type GameTimeType = Type.GetType("GameTime, Assembly-CSharp", true);
 
-	private static object Clip(string name, float duration, bool loop)
+	private static object Clip(string name, float duration)
 	{
 		object clip = Activator.CreateInstance(ClipType);
 		ClipType.GetField("Name").SetValue(clip, name);
 		ClipType.GetField("Duration").SetValue(clip, duration);
-		ClipType.GetField("Loop").SetValue(clip, loop);
-		SetEmptyArray(clip, "Setup");
-		SetEmptyArray(clip, "Bones");
-		SetEmptyArray(clip, "Ears");
-		SetEmptyArray(clip, "Followers");
-		SetEmptyArray(clip, "Slots");
-		SetEmptyArray(clip, "Colors");
-		SetEmptyArray(clip, "FollowerSetup");
-		SetEmptyArray(clip, "CurveCatalog");
-		SetEmptyArray(clip, "Geometry");
-		SetEmptyArray(clip, "Events");
+		foreach (FieldInfo info in new[] { ClipType.GetField("Setup"), ClipType.GetField("Bones"), ClipType.GetField("Ears"), ClipType.GetField("Followers"), ClipType.GetField("Slots"), ClipType.GetField("Colors"), ClipType.GetField("FollowerSetup"), ClipType.GetField("CurveCatalog"), ClipType.GetField("Geometry"), ClipType.GetField("Events") })
+		{
+			info.SetValue(clip, Array.CreateInstance(info.FieldType.GetElementType(), 0));
+		}
 		return clip;
 	}
 
-	private static void SetEmptyArray(object clip, string fieldName)
-	{
-		FieldInfo field;
-		switch (fieldName)
-		{
-			case "Setup": field = ClipType.GetField("Setup"); break;
-			case "Bones": field = ClipType.GetField("Bones"); break;
-			case "Ears": field = ClipType.GetField("Ears"); break;
-			case "Followers": field = ClipType.GetField("Followers"); break;
-			case "Slots": field = ClipType.GetField("Slots"); break;
-			case "Colors": field = ClipType.GetField("Colors"); break;
-			case "FollowerSetup": field = ClipType.GetField("FollowerSetup"); break;
-			case "CurveCatalog": field = ClipType.GetField("CurveCatalog"); break;
-			case "Geometry": field = ClipType.GetField("Geometry"); break;
-			case "Events": field = ClipType.GetField("Events"); break;
-			default: throw new InvalidOperationException(fieldName);
-		}
-		field.SetValue(clip, Array.CreateInstance(field.FieldType.GetElementType(), 0));
-	}
-
-	private static Component Player(GameObject owner, params object[] clips)
+	private static byte[] Pack(params object[] clips)
 	{
 		Array array = Array.CreateInstance(ClipType, clips.Length);
-		for (int i = 0; i < clips.Length; i++) array.SetValue(clips[i], i);
-		byte[] data = (byte[])FormatType.GetMethod("Pack", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { array });
+		for (int i = 0; i < clips.Length; i++)
+		{
+			array.SetValue(clips[i], i);
+		}
+		return (byte[])FormatType.GetMethod("Pack", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { array });
+	}
+
+	/// <summary>Adds a player to an inactive object, so Awake runs once it is configured.</summary>
+	private static Component Player(GameObject owner, byte[] data, string initial, bool loop, bool realtime)
+	{
+		bool active = owner.activeSelf;
+		owner.SetActive(false);
 		Component playback = owner.AddComponent(PlaybackType);
-		PlaybackType.GetMethod("Configure", new[] { typeof(byte[]), typeof(string), typeof(bool) }).Invoke(playback, new object[] { data, (string)ClipType.GetField("Name").GetValue(clips[0]), false });
+		PlaybackType.GetMethod("Configure", new[] { typeof(byte[]), typeof(string), typeof(bool) }).Invoke(playback, new object[] { data, initial, loop });
+		Type source = PlaybackType.GetNestedType("TimeSource");
+		PlaybackType.GetMethod("SetTimeSource").Invoke(playback, new[] { Enum.Parse(source, realtime ? "RealTime" : "Scaled") });
+		owner.SetActive(active);
 		return playback;
 	}
 
-	private static void Call(Component playback, string method, params object[] args)
+	private static object State(Component playback) => PlaybackType.GetProperty("State").GetValue(playback);
+
+	private static object Current(Component playback)
 	{
-		MethodInfo target;
-		switch (method)
-		{
-			case "SetTimeSource": target = PlaybackType.GetMethod("SetTimeSource"); break;
-			case "PlayClip": target = PlaybackType.GetMethod("PlayClip"); break;
-			case "Tick": target = PlaybackType.GetMethod("Tick"); break;
-			case "SetVisible": target = PlaybackType.GetMethod("SetVisible"); break;
-			default: throw new InvalidOperationException(method);
-		}
-		target.Invoke(playback, args);
+		object state = State(playback);
+		return state.GetType().GetMethod("GetCurrent").Invoke(state, new object[] { 0 });
 	}
 
-	private static float TimeOf(Component playback) => (float)PlaybackType.GetProperty("ClipTime").GetValue(playback);
+	private static float EntryTime(object entry) => (float)entry.GetType().GetProperty("Time").GetValue(entry);
 
-	[UnityTest]
-	public IEnumerator RealtimeSourceAdvancesWithTimeScaleZero()
+	private static float EntryLastTime(object entry) => (float)entry.GetType().GetProperty("LastTime").GetValue(entry);
+
+	private static void SetRealTimeDelta(float delta)
 	{
-		float previous = Time.timeScale;
-		var owner = new GameObject("RealtimePlayer");
+		GameTimeType.GetField("m_realTimeDelta", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, delta);
+	}
+
+	[Test]
+	public void AwakeStartsTheInitialAnimationAtTimeZero()
+	{
+		var owner = new GameObject("InitialPlayer");
 		try
 		{
-			Component playback = Player(owner, Clip("Idle", 2f, true));
-			Type sourceType = PlaybackType.GetNestedType("TimeSource");
-			object realtime = Enum.Parse(sourceType, "RealTime");
-			Call(playback, "SetTimeSource", realtime);
-			Call(playback, "PlayClip", "Idle", true, true, -1f);
-			Type gameTimeType = Type.GetType("GameTime, Assembly-CSharp", true);
-			gameTimeType.GetField("m_realTimeDelta", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, 0.05f);
+			Component playback = Player(owner, Pack(Clip("Idle", 2f)), "Idle", true, false);
+			object entry = Current(playback);
+			Assert.That(entry, Is.Not.Null, "Awake did not set the initial animation");
+			Assert.That(entry.ToString(), Is.EqualTo("Idle"));
+			// SkeletonAnimation.Initialize runs Update(0) after SetAnimation.
+			Assert.That(EntryLastTime(entry), Is.EqualTo(0f));
+		}
+		finally
+		{
+			UnityEngine.Object.Destroy(owner);
+		}
+	}
+
+	[Test]
+	public void AnEmptyInitialAnimationLeavesTheTrackEmpty()
+	{
+		var owner = new GameObject("EmptyPlayer");
+		try
+		{
+			Component playback = Player(owner, Pack(Clip("Idle", 2f)), string.Empty, false, false);
+			Assert.That(State(playback), Is.Not.Null);
+			Assert.That(Current(playback), Is.Null);
+		}
+		finally
+		{
+			UnityEngine.Object.Destroy(owner);
+		}
+	}
+
+	[UnityTest]
+	public IEnumerator RealTimeClockAdvancesWithTimeScaleZero()
+	{
+		float previous = Time.timeScale;
+		var realtimeOwner = new GameObject("RealtimePlayer");
+		var scaledOwner = new GameObject("ScaledPlayer");
+		try
+		{
+			Component realtime = Player(realtimeOwner, Pack(Clip("Idle", 2f)), "Idle", true, true);
+			Component scaled = Player(scaledOwner, Pack(Clip("Idle", 2f)), "Idle", true, false);
 			Time.timeScale = 0f;
-			yield return null;
-			Assert.That(TimeOf(playback), Is.GreaterThan(0f));
+			for (int i = 0; i < 3; i++)
+			{
+				SetRealTimeDelta(0.05f);
+				yield return null;
+			}
+			Assert.That(EntryTime(Current(realtime)), Is.GreaterThan(0f));
+			Assert.That(EntryTime(Current(scaled)), Is.EqualTo(0f));
 		}
 		finally
 		{
 			Time.timeScale = previous;
-			UnityEngine.Object.Destroy(owner);
+			UnityEngine.Object.Destroy(realtimeOwner);
+			UnityEngine.Object.Destroy(scaledOwner);
 		}
 	}
 
 	[Test]
-	public void CompleteThenEndMatchesSpineOrder()
-	{
-		var owner = new GameObject("OrderPlayer");
-		try
-		{
-			Component playback = Player(owner, Clip("Once", 0.1f, false), Clip("Next", 0.1f, false));
-			var order = new List<string>();
-			EventInfo completed = PlaybackType.GetEvent("Completed");
-			EventInfo ended = PlaybackType.GetEvent("Ended");
-			Action<string> onComplete = _ => order.Add("complete");
-			Action<string> onEnd = _ => order.Add("end");
-			completed.AddEventHandler(playback, onComplete);
-			ended.AddEventHandler(playback, onEnd);
-			Call(playback, "PlayClip", "Once", false, true, -1f);
-			Call(playback, "Tick", 0.2f);
-			Assert.That(order, Is.EqualTo(new[] { "complete" }));
-			Call(playback, "Tick", 0f);
-			Assert.That(order, Is.EqualTo(new[] { "complete", "end" }));
-			completed.RemoveEventHandler(playback, onComplete);
-			ended.RemoveEventHandler(playback, onEnd);
-		}
-		finally
-		{
-			UnityEngine.Object.Destroy(owner);
-		}
-	}
-
-	[Test]
-	public void ReplacingAnEntryFiresEndImmediately()
-	{
-		var owner = new GameObject("ReplacePlayer");
-		try
-		{
-			Component playback = Player(owner, Clip("One", 1f, false), Clip("Two", 1f, false));
-			var ended = new List<string>();
-			Action<string> onEnd = ended.Add;
-			PlaybackType.GetEvent("Ended").AddEventHandler(playback, onEnd);
-			Call(playback, "PlayClip", "One", false, true, -1f);
-			Call(playback, "PlayClip", "Two", false, true, -1f);
-			Assert.That(ended, Is.EqualTo(new[] { "One" }));
-			PlaybackType.GetEvent("Ended").RemoveEventHandler(playback, onEnd);
-		}
-		finally
-		{
-			UnityEngine.Object.Destroy(owner);
-		}
-	}
-
-	[Test]
-	public void NestedPlayerIsOutsideParentVisibility()
+	public void VisibilityStopsAtANestedPlayer()
 	{
 		var parent = new GameObject("ParentPlayer");
-		var child = new GameObject("NestedPlayer");
 		try
 		{
+			var parentRendererObject = new GameObject("ParentRenderer");
+			parentRendererObject.transform.SetParent(parent.transform, false);
+			parentRendererObject.AddComponent<MeshFilter>();
+			MeshRenderer parentRenderer = parentRendererObject.AddComponent<MeshRenderer>();
+			parentRendererObject.AddComponent(BakedType);
+			var child = new GameObject("NestedPlayer");
 			child.transform.SetParent(parent.transform, false);
 			var childRendererObject = new GameObject("NestedRenderer");
 			childRendererObject.transform.SetParent(child.transform, false);
 			childRendererObject.AddComponent<MeshFilter>();
 			MeshRenderer childRenderer = childRendererObject.AddComponent<MeshRenderer>();
-			Component baked = childRendererObject.AddComponent(BakedType);
-			BakedType.GetField("SetupEnabled").SetValue(baked, true);
-			Component childPlayback = Player(child, Clip("Child", 1f, true));
-			Call(childPlayback, "PlayClip", "Child", true, true, -1f);
-			Component parentPlayback = Player(parent, Clip("Parent", 1f, true));
-			Call(parentPlayback, "PlayClip", "Parent", true, true, -1f);
-			Call(parentPlayback, "SetVisible", false);
+			childRendererObject.AddComponent(BakedType);
+			Player(child, Pack(Clip("Child", 1f)), "Child", true, false);
+			Component parentPlayback = Player(parent, Pack(Clip("Parent", 1f)), "Parent", true, false);
+			PlaybackType.GetMethod("SetVisible").Invoke(parentPlayback, new object[] { false });
+			Assert.That(parentRenderer.enabled, Is.False);
 			Assert.That(childRenderer.enabled, Is.True);
 		}
 		finally

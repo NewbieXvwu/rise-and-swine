@@ -1,5 +1,4 @@
-﻿using Spine.Unity;
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -67,10 +66,6 @@ public class LevelComplete : WPFMonoBehaviour
 
 	private void Awake()
 	{
-		if (doubleRewardAnimation == null)
-		{
-			doubleRewardAnimation = GetComponentInChildren<SpineCompactPlayback>(true);
-		}
 		doubleRewardButton.LevelComplete = this;
 	}
 

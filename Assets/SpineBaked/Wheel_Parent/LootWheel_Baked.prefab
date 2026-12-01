@@ -5220,8 +5220,8 @@ MonoBehaviour:
   AttachmentName: bg
   MeshIndex: 0
   SetupEnabled: 1
-  SetupColor: {r: 1, g: 1, b: 1, a: 1}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   m_AnimateColor: 0
 --- !u!1 &3754196184099613511
 GameObject:
@@ -8475,8 +8475,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpineCompactPlayback
   m_Clip: {fileID: 4900000, guid: fb65e6b3002fa4ae3bcb56799b59e600, type: 3}
-  m_ClipName: PopUp
-  m_PlayAutomatically: 0
+  m_AnimationName: 
+  m_Loop: 0
+  m_TimeScale: 1
+  m_TimeSource: 0
+  m_DefaultMix: 0.2
 --- !u!1 &5501461252620166132
 GameObject:
   m_ObjectHideFlags: 0

@@ -6,34 +6,50 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+// End-to-end loot crate runs with the batch 1 baked rigs (reward elements and
+// close button), driven by Batch1CrateTestSupport in the real scenes: the menu
+// popup closed with its button and with Esc, and an in-level crate opened with
+// time stopped. The test assembly cannot reference Assembly-CSharp, so the
+// driver is started and polled through reflection.
 public sealed class Batch1CrateTests
 {
-	private const string SupportName = "Batch1CrateTestSupport, Assembly-CSharp";
-	private static readonly Type Support = Type.GetType(SupportName, true);
+	private static readonly Type Support = Type.GetType("Batch1CrateTestSupport, Assembly-CSharp", true);
 
 	[UnityTest]
 	[Timeout(180_000)]
-	public IEnumerator PopupCrateOpensAndCloses() => Run(false);
+	public IEnumerator PopupCrateClosesWithItsButton() => Run("close");
 
 	[UnityTest]
 	[Timeout(180_000)]
-	public IEnumerator PausedInLevelCrateOpensAndCloses() => Run(true);
+	public IEnumerator PopupCrateClosesWithEscape() => Run("escape");
 
-	private static IEnumerator Run(bool inLevel)
+	[UnityTest]
+	[Timeout(180_000)]
+	public IEnumerator InLevelCrateOpensWithTimeStopped() => Run("level");
+
+	private static IEnumerator Run(string mode)
 	{
 		string profile = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Library", "Batch1Crate", Guid.NewGuid().ToString("N")));
 		Directory.CreateDirectory(profile);
-		Support.GetMethod("Begin", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { profile, inLevel });
+		Support.GetMethod("Begin", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { profile, mode });
 		try
 		{
-			while (!(bool)Support.GetProperty("Finished").GetValue(null)) yield return null;
+			while (!(bool)Support.GetProperty("Finished").GetValue(null))
+			{
+				yield return null;
+			}
 			string failure = (string)Support.GetProperty("Failure").GetValue(null);
-			Assert.That(failure, Is.Null.Or.Empty, failure);
+			string report = (string)Support.GetProperty("Report").GetValue(null);
+			Debug.Log("Batch 1 crate (" + mode + "):\n" + report);
+			Assert.That(failure, Is.Null.Or.Empty, failure + "\n" + report);
 		}
 		finally
 		{
 			Support.GetMethod("End", BindingFlags.Public | BindingFlags.Static).Invoke(null, null);
-			if (Directory.Exists(profile)) Directory.Delete(profile, true);
+			if (Directory.Exists(profile))
+			{
+				Directory.Delete(profile, true);
+			}
 		}
 	}
 }
