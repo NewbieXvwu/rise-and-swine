@@ -163,7 +163,7 @@ public static class WorldTextConverter
 			"Assets/Prefab/LootCratePopup.prefab",
 			"Assets/Prefab/LootReward.prefab",
 			"Assets/Prefab/KingsFavoritePopup.prefab",
-		}, false),
+		}, true),
 		// The cake race menu and its results, the leaderboard with its entry
 		// rows and the season end dialog.
 		("cakerace", new[]
