@@ -261,9 +261,9 @@ public class CakeRaceHUD : WPFMonoBehaviour
 
 	private TextMesh[] timerLabel;
 
-	private const string TIMER_FORMAT = "{0:00}:{1:00}:{2:00}";
+	private const string TimerFormat = "{0:00}:{1:00}:{2:00}";
 
-	private const string SCORE_FORMAT = "{0:n0}";
+	private const string ScoreFormat = "{0:n0}";
 
 	public enum TimerMode
 	{

@@ -39,6 +39,12 @@ public sealed class SpineBakedRenderer : MonoBehaviour
 
 	private bool m_ColorDirty;
 
+	public bool AnimateColor
+	{
+		get => m_AnimateColor;
+		set => m_AnimateColor = value;
+	}
+
 	public Color Color
 	{
 		get => m_Color;

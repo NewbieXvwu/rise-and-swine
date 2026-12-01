@@ -76,6 +76,18 @@ public static class SpineBakeParity
 		Scene preview = EditorSceneManager.NewPreviewScene();
 		GameObject instance = UnityEngine.Object.Instantiate(prefab);
 		SceneManager.MoveGameObjectToScene(instance, preview);
+		foreach (SkeletonUtilityBone staleFollower in instance.GetComponentsInChildren<SkeletonUtilityBone>(true))
+		{
+			UnityEngine.Object.DestroyImmediate(staleFollower);
+		}
+		foreach (SkeletonUtility staleUtility in instance.GetComponentsInChildren<SkeletonUtility>(true))
+		{
+			UnityEngine.Object.DestroyImmediate(staleUtility);
+		}
+		foreach (SkeletonAnimation staleAnimation in instance.GetComponentsInChildren<SkeletonAnimation>(true))
+		{
+			UnityEngine.Object.DestroyImmediate(staleAnimation);
+		}
 		try
 		{
 			var playback = instance.GetComponent<SpineCompactPlayback>();
@@ -208,6 +220,18 @@ public static class SpineBakeParity
 		Scene preview = EditorSceneManager.NewPreviewScene();
 		GameObject instance = UnityEngine.Object.Instantiate(prefab);
 		SceneManager.MoveGameObjectToScene(instance, preview);
+		foreach (SkeletonUtilityBone staleFollower in instance.GetComponentsInChildren<SkeletonUtilityBone>(true))
+		{
+			UnityEngine.Object.DestroyImmediate(staleFollower);
+		}
+		foreach (SkeletonUtility staleUtility in instance.GetComponentsInChildren<SkeletonUtility>(true))
+		{
+			UnityEngine.Object.DestroyImmediate(staleUtility);
+		}
+		foreach (SkeletonAnimation staleAnimation in instance.GetComponentsInChildren<SkeletonAnimation>(true))
+		{
+			UnityEngine.Object.DestroyImmediate(staleAnimation);
+		}
 		try
 		{
 			var playback = instance.GetComponent<SpineCompactPlayback>();
@@ -561,6 +585,18 @@ public static class SpineBakeParity
 		Scene preview = EditorSceneManager.NewPreviewScene();
 		GameObject instance = UnityEngine.Object.Instantiate(prefab);
 		SceneManager.MoveGameObjectToScene(instance, preview);
+		foreach (SkeletonUtilityBone staleFollower in instance.GetComponentsInChildren<SkeletonUtilityBone>(true))
+		{
+			UnityEngine.Object.DestroyImmediate(staleFollower);
+		}
+		foreach (SkeletonUtility staleUtility in instance.GetComponentsInChildren<SkeletonUtility>(true))
+		{
+			UnityEngine.Object.DestroyImmediate(staleUtility);
+		}
+		foreach (SkeletonAnimation staleAnimation in instance.GetComponentsInChildren<SkeletonAnimation>(true))
+		{
+			UnityEngine.Object.DestroyImmediate(staleAnimation);
+		}
 		try
 		{
 			var playback = instance.GetComponent<SpineCompactPlayback>();
@@ -1205,6 +1241,63 @@ public static class SpineBakeParity
 		return null;
 	}
 
+	private static string CheckTileColor()
+	{
+		GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/EpisodeButtonMM.prefab");
+		if (prefab == null)
+		{
+			return "Tile colour: missing EpisodeButtonMM prefab";
+		}
+		GameObject instance = UnityEngine.Object.Instantiate(prefab);
+		try
+		{
+			Transform animation = instance.transform.Find("EpisodeAnimation");
+			SpineCompactPlayback playback = animation != null ? animation.GetComponent<SpineCompactPlayback>() : null;
+			SpineBakedRenderer shock = null;
+			foreach (SpineBakedRenderer renderer in instance.GetComponentsInChildren<SpineBakedRenderer>(true))
+			{
+				if (renderer.SlotName == "Shock")
+				{
+					shock = renderer;
+					break;
+				}
+			}
+			if (playback == null || shock == null)
+			{
+				return "Tile colour: missing compact playback or Shock renderer";
+			}
+			if (!shock.AnimateColor)
+			{
+				return "Tile colour: Shock renderer lost AnimateColor";
+			}
+			Transform root = animation.Find("Root");
+			if (root == null)
+			{
+				return "Tile colour: missing Root";
+			}
+			Vector3 before = root.localPosition;
+			playback.PlayDeferred("ElPorkado_Idle");
+			if (root.localPosition != before)
+			{
+				return "Tile deferred Play touched the pose before Update";
+			}
+			playback.Play("ElPorkado_Idle");
+			playback.Sample(4.87f);
+			Color flash = shock.Color;
+			playback.Sample(5.23f);
+			Color faded = shock.Color;
+			if (flash == Color.white || faded.a >= flash.a)
+			{
+				return string.Format(CultureInfo.InvariantCulture, "Tile colour: flash={0} faded={1}", flash, faded);
+			}
+			return null;
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(instance);
+		}
+	}
+
 	private static string CheckLiveFollowers(GameObject bakedRoot, SkeletonDataAsset dataAsset, SpineCompactPlayback playback)
 	{
 		GameObject liveRoot = new GameObject("SpineBakeLiveFollower");
@@ -1306,6 +1399,43 @@ public static class SpineBakeParity
 					return transition;
 				}
 			}
+			// The real cross-fade: PopUp is running, Shake is queued with Spine's
+			// AddAnimation and the compact playback uses the real 0.2 s mix.
+			foreach (int startFrame in new[] { 10, 15, 20, 25, 35, 45 })
+			{
+				animation.skeleton.SetToSetupPose();
+				animation.state.ClearTracks();
+				animation.state.SetAnimation(0, "PopUp", false);
+				animation.Update(0f);
+				rootBone.DoUpdate();
+				shakeBone.DoUpdate();
+				playback.Play("PopUp");
+				for (int i = 0; i < startFrame; i++)
+				{
+					animation.Update(1f / 60f);
+					rootBone.DoUpdate();
+					shakeBone.DoUpdate();
+					playback.Tick(1f / 60f);
+				}
+				animation.state.AddAnimation(0, "Shake", false, 0f);
+				playback.AddAnimation("Shake", false, 0f, 0.2f);
+				for (int i = 0; i < 60; i++)
+				{
+					animation.Update(1f / 60f);
+					rootBone.DoUpdate();
+					shakeBone.DoUpdate();
+					playback.Tick(1f / 60f);
+					TrackEntry entry = animation.state.GetCurrent(0);
+					if (entry != null && entry.Time > 0f)
+					{
+						string mix = CompareLiveFollower("mix@frame " + startFrame, entry.Time, rootFollower.transform, shakeFollower.transform, bakedRootFollower, bakedShakeFollower);
+						if (mix != null)
+						{
+							return mix;
+						}
+					}
+				}
+			}
 			return null;
 		}
 		finally
@@ -1337,7 +1467,16 @@ public static class SpineBakeParity
 			|| !BitEqual(shake.localRotation, bakedShake.localRotation)
 			|| !BitEqual(shake.localScale, bakedShake.localScale))
 		{
-			return string.Format(CultureInfo.InvariantCulture, "Wheel: live follower differs at {0} t={1:R} (root {2}/{3}/{4} vs {5}/{6}/{7}; shake {8}/{9}/{10} vs {11}/{12}/{13})", animationName, time, root.localPosition, root.localRotation, root.localScale, bakedRoot.localPosition, bakedRoot.localRotation, bakedRoot.localScale, shake.localPosition, shake.localRotation, shake.localScale, bakedShake.localPosition, bakedShake.localRotation, bakedShake.localScale);
+			string diagnostic = string.Format(CultureInfo.InvariantCulture,
+				"root.pos live={0:R},{1:R} bits={2:X8},{3:X8} baked={4:R},{5:R} bits={6:X8},{7:X8}; shake.pos live={8:R},{9:R} bits={10:X8},{11:X8} baked={12:R},{13:R} bits={14:X8},{15:X8}; root.rot live={16:R} baked={17:R}; shake.rot live={18:R} baked={19:R}; root.scale live={20:R},{21:R} baked={22:R},{23:R}; shake.scale live={24:R},{25:R} baked={26:R},{27:R}",
+				root.localPosition.x, root.localPosition.y, BitConverter.SingleToInt32Bits(root.localPosition.x), BitConverter.SingleToInt32Bits(root.localPosition.y),
+				bakedRoot.localPosition.x, bakedRoot.localPosition.y, BitConverter.SingleToInt32Bits(bakedRoot.localPosition.x), BitConverter.SingleToInt32Bits(bakedRoot.localPosition.y),
+				shake.localPosition.x, shake.localPosition.y, BitConverter.SingleToInt32Bits(shake.localPosition.x), BitConverter.SingleToInt32Bits(shake.localPosition.y),
+				bakedShake.localPosition.x, bakedShake.localPosition.y, BitConverter.SingleToInt32Bits(bakedShake.localPosition.x), BitConverter.SingleToInt32Bits(bakedShake.localPosition.y),
+				root.localRotation.eulerAngles.z, bakedRoot.localRotation.eulerAngles.z, shake.localRotation.eulerAngles.z, bakedShake.localRotation.eulerAngles.z,
+				root.localScale.x, root.localScale.y, bakedRoot.localScale.x, bakedRoot.localScale.y,
+				shake.localScale.x, shake.localScale.y, bakedShake.localScale.x, bakedShake.localScale.y);
+			return string.Format(CultureInfo.InvariantCulture, "Wheel: live follower differs at {0} t={1:R}; {2}", animationName, time, diagnostic);
 		}
 		return null;
 	}
