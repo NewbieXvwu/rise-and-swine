@@ -274,6 +274,18 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("text/king_pig_desserts", () => DessertTexts("text/king_pig_desserts")));
 		list.Add(new Target("text/leaderboard", () => LeaderboardTexts("text/leaderboard", false)));
 		list.Add(new Target("text/leaderboard_player", () => LeaderboardTexts("text/leaderboard_player", true)));
+		// The dialogs of the main menu, opened the way their buttons open them.
+		// (The daily reward dialog destroys itself without the Amazon reward
+		// system, which the game never starts here.)
+		foreach (string dialog in new[] { "SettingsPopup", "ConfirmationPopup", "ConfirmationPopupRestore" })
+		{
+			string id = "text/menus/" + dialog;
+			list.Add(new Target(id, () => MainMenuDialog(id, dialog)));
+		}
+		list.Add(new Target("text/menus/AboutPage", () => MainMenuCall("text/menus/AboutPage", menu => menu.ShowAboutScreen())));
+		list.Add(new Target("text/menus/GetMoreScrap", () => MainMenuCall("text/menus/GetMoreScrap", menu => GetMoreScrap())));
+		// Last: once opened, the loot wheel comes back with every main menu.
+		list.Add(new Target("text/menus/LootWheel", () => MainMenuDialog("text/menus/LootWheel", "LootWheel")));
 		return list;
 	}
 
@@ -456,6 +468,59 @@ public class ScreenshotCapture : MonoBehaviour
 		yield return Capture(id);
 	}
 
+	// A dialog of the main menu, a root object: a TextDialog opens itself
+	// (the loot wheel's is below its root), a confirmation is shown.
+	private IEnumerator MainMenuDialog(string id, string name)
+	{
+		yield return MainMenuCall(id, menu =>
+		{
+			foreach (Transform root in FindObjectsByType<Transform>(FindObjectsInactive.Include))
+			{
+				if (root.parent != null || root.name != name)
+				{
+					continue;
+				}
+				TextDialog dialog = root.GetComponentInChildren<TextDialog>(true);
+				if (dialog != null)
+				{
+					dialog.Open();
+				}
+				else
+				{
+					root.gameObject.SetActive(true);
+				}
+				return;
+			}
+			throw new InvalidOperationException("The main menu has no " + name);
+		});
+	}
+
+	// The workshop's offer to buy missing scrap, set up as WorkshopMenu sets
+	// it up.
+	private static void GetMoreScrap()
+	{
+		GameObject dialogObject = Instantiate(Singleton<GameManager>.Instance.gameData.m_getMoreScrapDialog);
+		dialogObject.transform.position = new Vector3(0f, 0f, -15f);
+		GetMoreScrapDialog dialog = dialogObject.GetComponent<GetMoreScrapDialog>();
+		dialog.SetScrapAmount(120, BasePart.PartTier.Rare);
+		dialog.ConfirmButtonText = "[snout] 360";
+		dialog.ShowConfirmEnabled = () => true;
+		dialog.Close();
+		dialog.Open();
+	}
+
+	// The main menu, then a call that opens something on it.
+	private IEnumerator MainMenuCall(string id, Action<MainMenu> open)
+	{
+		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+		Stage(id, "open");
+		open(FindAnyObjectByType<MainMenu>());
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+		yield return Capture(id);
+	}
+
 	// Sets a text whichever component draws it.
 	private static void SetText(GameObject owner, string text)
 	{
@@ -487,17 +552,8 @@ public class ScreenshotCapture : MonoBehaviour
 		return path;
 	}
 
-	// The texts the world text conversion touches (and their shadows), by
-	// part of their hierarchy path.
-	private static bool IsTextSample(string path)
-	{
-		return path.EndsWith("/NotConnectedBubble/Label", StringComparison.Ordinal) || path.Contains("/LevelIcon/Label") || path.EndsWith("/PartCount", StringComparison.Ordinal)
-			|| path.EndsWith("/Starlimit", StringComparison.Ordinal) || path.EndsWith("/Popup/InfoText", StringComparison.Ordinal) || (path.Contains("Grid/") && path.Contains("/RankLabel"))
-			|| path.Contains("/CoinsWonPanel/CoinsLabel");
-	}
-
-	// Where each sample text is on the screen, in image pixels from the top
-	// left: the box of its renderers (TextMesh: the layout box; TextMeshPro:
+	// Where each text is on the screen (tools/screenshots/text_pairs.py cuts
+	// them out), in image pixels from the top left: the box of its renderers (TextMesh: the layout box; TextMeshPro:
 	// the glyph quads, padding included) seen through the camera that draws
 	// its layer.
 	private void RecordTextSamples(string id)
@@ -505,7 +561,7 @@ public class ScreenshotCapture : MonoBehaviour
 		foreach (Renderer renderer in FindObjectsByType<Renderer>())
 		{
 			string path = ScreenshotCapture.PathOf(renderer.transform);
-			if (!ScreenshotCapture.IsTextSample(path) || !renderer.enabled || (renderer.GetComponent<TextMesh>() == null && renderer.GetComponent<TMPro.TMP_Text>() == null))
+			if (!renderer.enabled || (renderer.GetComponent<TextMesh>() == null && renderer.GetComponent<TMPro.TMP_Text>() == null))
 			{
 				continue;
 			}
