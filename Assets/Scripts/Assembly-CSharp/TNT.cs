@@ -13,28 +13,28 @@ public class TNT : BasePart
 	public override void Awake()
 	{
 		base.Awake();
-		Transform transform = base.transform.Find("LeftAttachment");
-		Transform transform2 = base.transform.Find("RightAttachment");
-		Transform transform3 = base.transform.Find("TopAttachment");
-		Transform transform4 = base.transform.Find("BottomAttachment");
-		if (transform)
+		Transform leftAttachment = base.transform.Find("LeftAttachment");
+		Transform rightAttachment = base.transform.Find("RightAttachment");
+		Transform topAttachment = base.transform.Find("TopAttachment");
+		Transform bottomAttachment = base.transform.Find("BottomAttachment");
+		if (leftAttachment)
 		{
-			m_leftAttachment = transform.gameObject;
+			m_leftAttachment = leftAttachment.gameObject;
 			m_leftAttachment.SetActive(false);
 		}
-		if (transform2)
+		if (rightAttachment)
 		{
-			m_rightAttachment = transform2.gameObject;
+			m_rightAttachment = rightAttachment.gameObject;
 			m_rightAttachment.SetActive(false);
 		}
-		if (transform3)
+		if (topAttachment)
 		{
-			m_topAttachment = transform3.gameObject;
+			m_topAttachment = topAttachment.gameObject;
 			m_topAttachment.SetActive(false);
 		}
-		if (transform4)
+		if (bottomAttachment)
 		{
-			m_bottomAttachment = transform4.gameObject;
+			m_bottomAttachment = bottomAttachment.gameObject;
 			m_bottomAttachment.SetActive(false);
 		}
 	}
@@ -47,8 +47,8 @@ public class TNT : BasePart
 	public override void OnCollisionEnter(Collision c)
 	{
 		base.OnCollisionEnter(c);
-		float magnitude = c.relativeVelocity.magnitude;
-		if (magnitude > m_triggerSpeed)
+		float impactSpeed = c.relativeVelocity.magnitude;
+		if (impactSpeed > m_triggerSpeed)
 		{
 			Explode();
 		}
@@ -56,25 +56,25 @@ public class TNT : BasePart
 
 	public override void ChangeVisualConnections()
 	{
-		bool active = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Up, m_gridRotation));
-		bool active2 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Down, m_gridRotation));
-		bool active3 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Left, m_gridRotation));
-		bool active4 = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Right, m_gridRotation));
+		bool canConnectUp = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Up, m_gridRotation));
+		bool canConnectDown = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Down, m_gridRotation));
+		bool canConnectLeft = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Left, m_gridRotation));
+		bool canConnectRight = contraption.CanConnectTo(this, BasePart.Rotate(BasePart.Direction.Right, m_gridRotation));
 		if (m_leftAttachment)
 		{
-			m_leftAttachment.SetActive(active3);
+			m_leftAttachment.SetActive(canConnectLeft);
 		}
 		if (m_rightAttachment)
 		{
-			m_rightAttachment.SetActive(active4);
+			m_rightAttachment.SetActive(canConnectRight);
 		}
 		if (m_topAttachment)
 		{
-			m_topAttachment.SetActive(active);
+			m_topAttachment.SetActive(canConnectUp);
 		}
 		if (m_bottomAttachment)
 		{
-			m_bottomAttachment.SetActive(active2);
+			m_bottomAttachment.SetActive(canConnectDown);
 		}
 	}
 
@@ -95,19 +95,19 @@ public class TNT : BasePart
 		{
 			m_triggered = true;
 			contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), -1);
-			Collider[] array = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
-			foreach (Collider collider in array)
+			Collider[] overlaps = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
+			foreach (Collider hitCollider in overlaps)
 			{
-				GameObject gameObject = FindParentWithRigidBody(collider.gameObject);
-				if (gameObject != null)
+				GameObject hitObject = FindParentWithRigidBody(hitCollider.gameObject);
+				if (hitObject != null)
 				{
-					int num = CountChildColliders(gameObject, 0);
-					AddExplosionForce(gameObject, 1f / (float)num);
+					int childColliderCount = CountChildColliders(hitObject, 0);
+					AddExplosionForce(hitObject, 1f / (float)childColliderCount);
 				}
-				TNT component = collider.GetComponent<TNT>();
-				if (component && !(component is AlienTNT))
+				TNT tnt = hitCollider.GetComponent<TNT>();
+				if (tnt && !(tnt is AlienTNT))
 				{
-					component.Explode();
+					tnt.Explode();
 				}
 			}
 			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, transform.position);
@@ -117,16 +117,16 @@ public class TNT : BasePart
 				WPFMonoBehaviour.effectManager.CreateParticles(extraEffect, transform.position - Vector3.forward * 4f, true);
 			}
 			contraption.RemovePart(this);
-			List<Joint> list = contraption.FindPartFixedJoints(this);
-			if (list.Count > 0)
+			List<Joint> fixedJoints = contraption.FindPartFixedJoints(this);
+			if (fixedJoints.Count > 0)
 			{
-				for (int j = 0; j < list.Count; j++)
+				for (int jointIndex = 0; jointIndex < fixedJoints.Count; jointIndex++)
 				{
-					bool flag = list[j].gameObject == this || list[j].connectedBody == this;
-					bool flag2 = float.IsInfinity(list[j].breakForce);
-					if (!flag2 || flag)
+					bool attachedToThis = fixedJoints[jointIndex].gameObject == this || fixedJoints[jointIndex].connectedBody == this;
+					bool unbreakable = float.IsInfinity(fixedJoints[jointIndex].breakForce);
+					if (!unbreakable || attachedToThis)
 					{
-						Destroy(list[j]);
+						Destroy(fixedJoints[jointIndex]);
 					}
 				}
 				HandleJointBreak(float.MaxValue, true);
@@ -141,9 +141,9 @@ public class TNT : BasePart
 		{
 			count++;
 		}
-		for (int i = 0; i < obj.transform.childCount; i++)
+		for (int childIndex = 0; childIndex < obj.transform.childCount; childIndex++)
 		{
-			count = CountChildColliders(obj.transform.GetChild(i).gameObject, count);
+			count = CountChildColliders(obj.transform.GetChild(childIndex).gameObject, count);
 		}
 		return count;
 	}
@@ -163,45 +163,45 @@ public class TNT : BasePart
 
 	protected void AddExplosionForce(GameObject target, float forceFactor)
 	{
-		Vector3 vector = target.transform.position - transform.position;
-		float f = Mathf.Max(vector.magnitude, 1f);
-		float num = forceFactor * m_explosionImpulse / Mathf.Pow(f, 1.5f);
-		Rigidbody component = target.GetComponent<Rigidbody>();
-		if (component.mass < 0.1f)
+		Vector3 offset = target.transform.position - transform.position;
+		float distance = Mathf.Max(offset.magnitude, 1f);
+		float impulse = forceFactor * m_explosionImpulse / Mathf.Pow(distance, 1.5f);
+		Rigidbody targetBody = target.GetComponent<Rigidbody>();
+		if (targetBody.mass < 0.1f)
 		{
-			num *= component.mass;
+			impulse *= targetBody.mass;
 		}
-		else if (component.mass < 0.4f)
+		else if (targetBody.mass < 0.4f)
 		{
-			num *= component.mass / 0.4f;
+			impulse *= targetBody.mass / 0.4f;
 		}
-		Pig component2 = target.GetComponent<Pig>();
-		if (component2)
+		Pig pig = target.GetComponent<Pig>();
+		if (pig)
 		{
-			component2.PrepareForTNT(transform.position, num);
-			num *= 1.15f;
+			pig.PrepareForTNT(transform.position, impulse);
+			impulse *= 1.15f;
 		}
-		component.AddForce(num * vector.normalized, ForceMode.Impulse);
+		targetBody.AddForce(impulse * offset.normalized, ForceMode.Impulse);
 	}
 
 	protected virtual IEnumerator ShineLight()
 	{
-		PointLightSource pls = GetComponentInChildren<PointLightSource>();
-		if (pls)
+		PointLightSource light = GetComponentInChildren<PointLightSource>();
+		if (light)
 		{
-			MeshRenderer renderer = transform.GetComponentInChildren<MeshRenderer>();
-			if (renderer)
+			MeshRenderer meshRenderer = transform.GetComponentInChildren<MeshRenderer>();
+			if (meshRenderer)
 			{
-				renderer.enabled = false;
+				meshRenderer.enabled = false;
 			}
-			PointLightSource pointLightSource = pls;
-			pointLightSource.onLightTurnOff += new Action(delegate ()
+			PointLightSource lightSource = light;
+			lightSource.onLightTurnOff += new Action(delegate ()
 			{
 				Destroy(gameObject);
 			});
-			pls.isEnabled = true;
-			yield return new WaitForSeconds(pls.turnOnCurve[pls.turnOnCurve.length - 1].time);
-			pls.isEnabled = false;
+			light.isEnabled = true;
+			yield return new WaitForSeconds(light.turnOnCurve[light.turnOnCurve.length - 1].time);
+			light.isEnabled = false;
 		}
 		else
 		{

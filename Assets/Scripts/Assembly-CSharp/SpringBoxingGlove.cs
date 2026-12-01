@@ -63,38 +63,38 @@ public class SpringBoxingGlove : BasePart
 
 	private void FlipRotation(Transform target, bool flipX, bool flipY)
 	{
-		Vector3 localScale = target.localScale;
+		Vector3 scale = target.localScale;
 		if (flipX)
 		{
-			localScale.x = -Mathf.Abs(localScale.x);
+			scale.x = -Mathf.Abs(scale.x);
 		}
 		else
 		{
-			localScale.x = Mathf.Abs(localScale.x);
+			scale.x = Mathf.Abs(scale.x);
 		}
 		if (flipY)
 		{
-			localScale.y = -Mathf.Abs(localScale.y);
+			scale.y = -Mathf.Abs(scale.y);
 		}
 		else
 		{
-			localScale.y = Mathf.Abs(localScale.y);
+			scale.y = Mathf.Abs(scale.y);
 		}
-		target.localScale = localScale;
+		target.localScale = scale;
 	}
 
 	private void FlipPosition(Transform target, bool flipX, bool flipY)
 	{
-		Vector3 localPosition = target.localPosition;
+		Vector3 position = target.localPosition;
 		if (flipX)
 		{
-			localPosition.x = -Mathf.Abs(localPosition.x);
+			position.x = -Mathf.Abs(position.x);
 		}
 		if (flipY)
 		{
-			localPosition.y = -Mathf.Abs(localPosition.y);
+			position.y = -Mathf.Abs(position.y);
 		}
-		target.localPosition = localPosition;
+		target.localPosition = position;
 	}
 
 	public override void ChangeVisualConnections()
@@ -116,9 +116,9 @@ public class SpringBoxingGlove : BasePart
 			return;
 		}
 		BasePart.Direction direction = EffectDirection();
-		int num = (direction != BasePart.Direction.Left) ? ((direction != BasePart.Direction.Right) ? 0 : 1) : -1;
-		int num2 = (direction != BasePart.Direction.Down) ? ((direction != BasePart.Direction.Up) ? 0 : 1) : -1;
-		m_EffectDirPart = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPartAt(m_coordX + num, m_coordY + num2);
+		int xOffset = (direction != BasePart.Direction.Left) ? ((direction != BasePart.Direction.Right) ? 0 : 1) : -1;
+		int yOffset = (direction != BasePart.Direction.Down) ? ((direction != BasePart.Direction.Up) ? 0 : 1) : -1;
+		m_EffectDirPart = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPartAt(m_coordX + xOffset, m_coordY + yOffset);
 		if (m_EffectDirPart)
 		{
 			m_FixedJointToBreak = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPartFixedJoints(m_EffectDirPart);
@@ -197,15 +197,15 @@ public class SpringBoxingGlove : BasePart
 			m_BoxingGloveSolverIterCount = (int)((float)m_BoxingGloveRigidbody.solverIterations * 1.6f);
 		}
 		m_BoxingGloveRigidbody.solverIterations = m_BoxingGloveSolverIterCount;
-		Collider component = m_BoxingGlove.GetComponent<Collider>();
-		if (component)
+		Collider gloveCollider = m_BoxingGlove.GetComponent<Collider>();
+		if (gloveCollider)
 		{
-			component.enabled = true;
+			gloveCollider.enabled = true;
 		}
-		Rigidbody component2 = m_BoxingGlove.GetComponent<Rigidbody>();
-		if (component2)
+		Rigidbody gloveBody = m_BoxingGlove.GetComponent<Rigidbody>();
+		if (gloveBody)
 		{
-			component2.mass = 0.5f;
+			gloveBody.mass = 0.5f;
 		}
 		m_State = SpringBoxingGlove.State.WindedUp;
 		m_BoxingGlove.SetActive(false);
@@ -231,18 +231,18 @@ public class SpringBoxingGlove : BasePart
 		}
 		if (m_EffectDirPart && ConnectedComponent >= 0 && m_EffectDirPart.ConnectedComponent == ConnectedComponent)
 		{
-			for (int i = 0; i < m_FixedJointToBreak.Count; i++)
+			for (int jointIndex = 0; jointIndex < m_FixedJointToBreak.Count; jointIndex++)
 			{
-				Destroy(m_FixedJointToBreak[i]);
-				if (m_FixedJointToBreak[i])
+				Destroy(m_FixedJointToBreak[jointIndex]);
+				if (m_FixedJointToBreak[jointIndex])
 				{
-					BasePart component = m_FixedJointToBreak[i].gameObject.GetComponent<BasePart>();
-					if (component)
+					BasePart jointPart = m_FixedJointToBreak[jointIndex].gameObject.GetComponent<BasePart>();
+					if (jointPart)
 					{
-						component.HandleJointBreak(1000f, true);
+						jointPart.HandleJointBreak(1000f, true);
 					}
 				}
-				m_FixedJointToBreak[i] = null;
+				m_FixedJointToBreak[jointIndex] = null;
 			}
 			m_FixedJointToBreak.Clear();
 		}
@@ -287,10 +287,10 @@ public class SpringBoxingGlove : BasePart
 	private void Update()
 	{
 		IgnoreCollisions();
-		SpringBoxingGlove.State state = m_State;
-		if (state != SpringBoxingGlove.State.Shoot)
+		SpringBoxingGlove.State previousState = m_State;
+		if (previousState != SpringBoxingGlove.State.Shoot)
 		{
-			if (state == SpringBoxingGlove.State.Winding)
+			if (previousState == SpringBoxingGlove.State.Winding)
 			{
 				if (Time.time - m_WindingStartTime > m_WindingTime || m_BoxingGlove.transform.localPosition.magnitude < 0.1f || m_BoxingGlove.transform.localPosition.y > 0f)
 				{
@@ -305,36 +305,36 @@ public class SpringBoxingGlove : BasePart
 			m_State = SpringBoxingGlove.State.Winding;
 			m_WindingStartTime = Time.time;
 			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.springBoxingGloveWinding, transform.position);
-			ConfigurableJoint component = m_BoxingGlove.GetComponent<ConfigurableJoint>();
-			component.targetPosition = Vector3.zero;
-			JointDrive yDrive = component.yDrive;
-			float num = 10f;
-			yDrive.positionDamper = num * 0.25f;
-			yDrive.positionSpring = num * m_targetDistanceY;
-			component.yDrive = yDrive;
-			Collider component2 = m_BoxingGlove.GetComponent<Collider>();
-			if (component2)
+			ConfigurableJoint joint = m_BoxingGlove.GetComponent<ConfigurableJoint>();
+			joint.targetPosition = Vector3.zero;
+			JointDrive yDrive = joint.yDrive;
+			float damperScale = 10f;
+			yDrive.positionDamper = damperScale * 0.25f;
+			yDrive.positionSpring = damperScale * m_targetDistanceY;
+			joint.yDrive = yDrive;
+			Collider gloveCollider = m_BoxingGlove.GetComponent<Collider>();
+			if (gloveCollider)
 			{
-				component2.enabled = false;
+				gloveCollider.enabled = false;
 			}
-			Rigidbody component3 = m_BoxingGlove.GetComponent<Rigidbody>();
-			if (component3)
+			Rigidbody gloveBody = m_BoxingGlove.GetComponent<Rigidbody>();
+			if (gloveBody)
 			{
-				component3.mass = 0.01f;
+				gloveBody.mass = 0.01f;
 			}
 		}
 		if (m_State != SpringBoxingGlove.State.WindedUp && CachedRigidbody && m_BoxingGloveRigidbody)
 		{
-			Vector3 position = transform.position;
-			Vector3 position2 = m_BoxingGlove.transform.position;
-			m_SpringVisualization.transform.rotation = Quaternion.LookRotation(Vector3.back, position2 - position);
-			Vector3 localScale = m_SpringVisualization.transform.localScale;
-			localScale.y = Vector3.Distance(position, position2);
-			m_SpringVisualization.transform.localScale = localScale;
-			m_SpringVisualization.transform.position = 0.5f * (position + position2);
-			Vector3 localPosition = m_SpringVisualization.transform.localPosition;
-			localPosition.z = m_SpringVisualizationInitZ;
-			m_SpringVisualization.transform.localPosition = localPosition;
+			Vector3 partPosition = transform.position;
+			Vector3 glovePosition = m_BoxingGlove.transform.position;
+			m_SpringVisualization.transform.rotation = Quaternion.LookRotation(Vector3.back, glovePosition - partPosition);
+			Vector3 springScale = m_SpringVisualization.transform.localScale;
+			springScale.y = Vector3.Distance(partPosition, glovePosition);
+			m_SpringVisualization.transform.localScale = springScale;
+			m_SpringVisualization.transform.position = 0.5f * (partPosition + glovePosition);
+			Vector3 springPosition = m_SpringVisualization.transform.localPosition;
+			springPosition.z = m_SpringVisualizationInitZ;
+			m_SpringVisualization.transform.localPosition = springPosition;
 		}
 	}
 
