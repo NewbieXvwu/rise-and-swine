@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 public class RaceTimeCounter : WPFMonoBehaviour
@@ -8,12 +9,12 @@ public class RaceTimeCounter : WPFMonoBehaviour
 	{
 		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
 		timeCounter = transform.Find("TimeCounter").gameObject;
-		timeText = timeCounter.GetComponent<TextMesh>();
-		timeText.GetComponent<Renderer>().material.color = new Color(1f, 1f, 1f);
-		timeTextShadow = timeCounter.transform.Find("TimeCounterShadow").GetComponent<TextMesh>();
+		timeText = timeCounter.GetComponent<TextMeshPro>();
+		WorldText.SetMaterialColor(timeText, new Color(1f, 1f, 1f));
+		timeTextShadow = timeCounter.transform.Find("TimeCounterShadow").GetComponent<TextMeshPro>();
 		targetTime = transform.Find("TargetTime").gameObject;
-		targetTimeText = targetTime.GetComponent<TextMesh>();
-		targetTimeTextShadow = targetTime.transform.Find("TargetTimeShadow").GetComponent<TextMesh>();
+		targetTimeText = targetTime.GetComponent<TextMeshPro>();
+		targetTimeTextShadow = targetTime.transform.Find("TargetTimeShadow").GetComponent<TextMeshPro>();
 		m_timeSeparator = transform.Find("TimeSeparator").gameObject;
 	}
 
@@ -58,7 +59,7 @@ public class RaceTimeCounter : WPFMonoBehaviour
 		{
 			m_currentTargetTime = num;
 			num = Mathf.Min(num, 3599.99f);
-			targetTimeText.GetComponent<Renderer>().material.color = m_colors[num2];
+			WorldText.SetMaterialColor(targetTimeText, m_colors[num2]);
 			TimeSpan timeSpan = TimeSpan.FromSeconds((double)num);
 			string text;
 			if (num >= 0f)
@@ -124,15 +125,15 @@ public class RaceTimeCounter : WPFMonoBehaviour
 
 	private GameObject timeCounter;
 
-	private TextMesh timeText;
+	private TextMeshPro timeText;
 
-	private TextMesh timeTextShadow;
+	private TextMeshPro timeTextShadow;
 
 	private GameObject targetTime;
 
-	private TextMesh targetTimeText;
+	private TextMeshPro targetTimeText;
 
-	private TextMesh targetTimeTextShadow;
+	private TextMeshPro targetTimeTextShadow;
 
 	private bool running;
 

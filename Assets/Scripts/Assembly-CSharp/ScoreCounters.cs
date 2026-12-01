@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 
 public class ScoreCounters : WPFMonoBehaviour
 {
@@ -6,8 +7,8 @@ public class ScoreCounters : WPFMonoBehaviour
 	{
 		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
 		timeCounter = GameObject.Find("ScoreCounters/TimeCounter");
-		timeText = GameObject.Find("ScoreCounters/TimeCounter/TimeCounter").GetComponent<TextMesh>();
-		timeTextShadow = GameObject.Find("ScoreCounters/TimeCounter/TimeCounter/TimeCounterShadow").GetComponent<TextMesh>();
+		timeText = GameObject.Find("ScoreCounters/TimeCounter/TimeCounter").GetComponent<TextMeshPro>();
+		timeTextShadow = GameObject.Find("ScoreCounters/TimeCounter/TimeCounter/TimeCounterShadow").GetComponent<TextMeshPro>();
 		rewardTimeCounter = rewardTimeCounterObject.GetComponent<RewardTimeCounter>();
 	}
 
@@ -58,13 +59,13 @@ public class ScoreCounters : WPFMonoBehaviour
 			str = "+";
 			if (!isTimerRed)
 			{
-				timeText.GetComponent<Renderer>().material.color = new Color(1f, 0.4f, 0.4f);
+				WorldText.SetMaterialColor(timeText, new Color(1f, 0.4f, 0.4f));
 				isTimerRed = true;
 			}
 		}
 		else if (isTimerRed)
 		{
-			timeText.GetComponent<Renderer>().material.color = new Color(1f, 1f, 1f);
+			WorldText.SetMaterialColor(timeText, new Color(1f, 1f, 1f));
 			isTimerRed = false;
 		}
 		int num = (int)timeLeft;
@@ -98,9 +99,9 @@ public class ScoreCounters : WPFMonoBehaviour
 
 	private GameObject timeCounter;
 
-	private TextMesh timeTextShadow;
+	private TextMeshPro timeTextShadow;
 
-	private TextMesh timeText;
+	private TextMeshPro timeText;
 
 	private bool running;
 

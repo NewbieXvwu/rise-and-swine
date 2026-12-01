@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using CakeRace;
 using Spine.Unity;
+using TMPro;
 using UnityEngine;
 
 public class CakeRaceHUD : WPFMonoBehaviour
@@ -11,7 +12,7 @@ public class CakeRaceHUD : WPFMonoBehaviour
 	{
 		if (timer != null)
 		{
-			timerLabel = timer.GetComponentsInChildren<TextMesh>();
+			timerLabel = timer.GetComponentsInChildren<TextMeshPro>();
 		}
 		if (cakeBarAnimation != null)
 		{
@@ -238,7 +239,7 @@ public class CakeRaceHUD : WPFMonoBehaviour
 
 	private CakeRaceMode cakeRaceMode;
 
-	private TextMesh[] timerLabel;
+	private TextMeshPro[] timerLabel;
 
 	public enum TimerMode
 	{

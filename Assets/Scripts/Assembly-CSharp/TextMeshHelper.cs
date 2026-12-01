@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
@@ -80,82 +81,149 @@ public class TextMeshHelper : MonoBehaviour, ITextObjectUpdatedReceiver
 	{
 		// Chinese and Japanese do not separate words with spaces, so a manual
 		// line break there must not turn into a stray space.
-		string newValue = (!TextMeshHelper.UsesKanjiCharacters()) ? " " : string.Empty;
+		bool kanji = TextMeshHelper.UsesKanjiCharacters();
+		string newValue = (!kanji) ? " " : string.Empty;
 		text = text.Replace("\r\n", "\n");
 		text = text.Replace("\n", newValue);
 		text = text.Replace("\r", newValue);
+		if (kanji)
+		{
+			StringBuilder cjk = new StringBuilder();
+			TextMeshHelper.WrapCjk(text, maxCharactersOnRow, cjk);
+			return cjk.ToString();
+		}
+		return TextMeshHelper.WrapLatin(text, maxCharactersOnRow, splitHyphen);
+	}
+
+	private static string WrapLatin(string text, int maxCharactersOnRow, bool splitHyphen)
+	{
+		// A TextMeshPro icon is written as <sprite name="[tag]">, which the
+		// word split below would break a line inside of, so TextMeshPro would
+		// draw the tag itself. Wrap a quad of the same shape instead, and put
+		// the tags back afterwards (ProtectSpriteTags).
+		List<string> spriteTags = new List<string>();
+		text = TextMeshHelper.ProtectSpriteTags(text, spriteTags);
 		StringBuilder stringBuilder = new StringBuilder();
 		int num = 0;
 		bool flag = false;
-		if (TextMeshHelper.UsesKanjiCharacters())
+		char[] array2;
+		if (splitHyphen)
 		{
-			TextMeshHelper.WrapCjk(text, maxCharactersOnRow, stringBuilder);
+			char[] array = new char[2];
+			array[0] = ' ';
+			array2 = array;
+			array[1] = '-';
 		}
 		else
 		{
-			char[] array2;
-			if (splitHyphen)
+			(array2 = new char[1])[0] = ' ';
+		}
+		char[] separator = array2;
+		string[] array3 = text.Split(separator);
+		int num2 = 0;
+		foreach (string text2 in array3)
+		{
+			bool flag2 = false;
+			if (!flag && text2.Contains("<quad"))
 			{
-				char[] array = new char[2];
-				array[0] = ' ';
-				array2 = array;
-				array[1] = '-';
+				flag = true;
+			}
+			if (!flag)
+			{
+				num2++;
+				num += text2.Length;
+				if (num2 > 1 && num >= maxCharactersOnRow)
+				{
+					num = text2.Length;
+					stringBuilder.Append('\n');
+				}
+			}
+			else if (text2.Contains("/>"))
+			{
+				num++;
+				if (num2 > 1 && num >= maxCharactersOnRow)
+				{
+					num = 1;
+					flag2 = true;
+				}
+				if (!text2.Contains("/><quad"))
+				{
+					flag = false;
+				}
+			}
+			if (text2.Contains("/><quad") && flag2)
+			{
+				stringBuilder.Append(text2.Replace("><", ">\n<"));
+				flag2 = false;
 			}
 			else
 			{
-				(array2 = new char[1])[0] = ' ';
+				stringBuilder.Append(text2);
 			}
-			char[] separator = array2;
-			string[] array3 = text.Split(separator);
-			int num2 = 0;
-			foreach (string text2 in array3)
+			if (flag2)
 			{
-				bool flag2 = false;
-				if (!flag && text2.Contains("<quad"))
+				stringBuilder.Append('\n');
+			}
+			if (num2 < array3.Length)
+			{
+				stringBuilder.Append(' ');
+			}
+		}
+		return TextMeshHelper.RestoreSpriteTags(stringBuilder.ToString(), spriteTags);
+	}
+
+	// The <quad> an icon used to be was one word of one character. TextMeshPro
+	// writes the same icon as <sprite name="[tag]">, whose space the wrap
+	// would break a line at and whose length it would count; every such tag is
+	// swapped for a quad of the same shape while the text is wrapped, and
+	// swapped back in RestoreSpriteTags. TextMeshSpriteIcons is the only code
+	// that writes markup into a text.
+	private const string SpritePlaceholder = "<quad material=0 size=0 x=0 y=0 width=0 height=0 />";
+
+	private static string ProtectSpriteTags(string text, List<string> spriteTags)
+	{
+		if (text.IndexOf("<sprite", StringComparison.Ordinal) < 0)
+		{
+			return text;
+		}
+		StringBuilder stringBuilder = new StringBuilder(text.Length);
+		for (int i = 0; i < text.Length; i++)
+		{
+			if (string.CompareOrdinal(text, i, "<sprite", 0, 7) == 0)
+			{
+				int end = text.IndexOf('>', i);
+				if (end > i)
 				{
-					flag = true;
-				}
-				if (!flag)
-				{
-					num2++;
-					num += text2.Length;
-					if (num2 > 1 && num >= maxCharactersOnRow)
-					{
-						num = text2.Length;
-						stringBuilder.Append('\n');
-					}
-				}
-				else if (text2.Contains("/>"))
-				{
-					num++;
-					if (num2 > 1 && num >= maxCharactersOnRow)
-					{
-						num = 1;
-						flag2 = true;
-					}
-					if (!text2.Contains("/><quad"))
-					{
-						flag = false;
-					}
-				}
-				if (text2.Contains("/><quad") && flag2)
-				{
-					stringBuilder.Append(text2.Replace("><", ">\n<"));
-					flag2 = false;
-				}
-				else
-				{
-					stringBuilder.Append(text2);
-				}
-				if (flag2)
-				{
-					stringBuilder.Append('\n');
-				}
-				if (num2 < array3.Length)
-				{
-					stringBuilder.Append(' ');
+					spriteTags.Add(text.Substring(i, end - i + 1));
+					stringBuilder.Append(TextMeshHelper.SpritePlaceholder);
+					i = end;
+					continue;
 				}
 			}
+			stringBuilder.Append(text[i]);
+		}
+		return stringBuilder.ToString();
+	}
+
+	private static string RestoreSpriteTags(string text, List<string> spriteTags)
+	{
+		if (spriteTags.Count == 0)
+		{
+			return text;
+		}
+		StringBuilder stringBuilder = new StringBuilder(text.Length);
+		int tag = 0;
+		for (int i = 0; i < text.Length; )
+		{
+			if (tag < spriteTags.Count && string.CompareOrdinal(text, i, TextMeshHelper.SpritePlaceholder, 0, TextMeshHelper.SpritePlaceholder.Length) == 0)
+			{
+				stringBuilder.Append(spriteTags[tag]);
+				tag++;
+				i += TextMeshHelper.SpritePlaceholder.Length;
+				continue;
+			}
+			stringBuilder.Append(text[i]);
+			i++;
 		}
 		return stringBuilder.ToString();
 	}

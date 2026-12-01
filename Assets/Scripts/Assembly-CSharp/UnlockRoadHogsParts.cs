@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 
 public class UnlockRoadHogsParts : TextDialog
 {
@@ -53,8 +54,8 @@ public class UnlockRoadHogsParts : TextDialog
 	}
 
 	[SerializeField]
-	private TextMesh enabledOkButtonText;
+	private TextMeshPro enabledOkButtonText;
 
 	[SerializeField]
-	private TextMesh disabledOkButtonText;
+	private TextMeshPro disabledOkButtonText;
 }
