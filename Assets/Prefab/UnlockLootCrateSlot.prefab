@@ -10,8 +10,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4597554667968422}
   - component: {fileID: 23976614177911731}
-  - component: {fileID: 1843802984196340794}
-  - component: {fileID: 4107102033149339380}
+  - component: {fileID: 6213402070336373534}
+  - component: {fileID: 4310498599275791184}
   m_Layer: 10
   m_Name: TimeLabel
   m_TagString: Untagged
@@ -88,7 +88,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &1843802984196340794
+--- !u!114 &6213402070336373534
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -184,7 +184,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23976614177911731}
   m_maskType: 0
---- !u!114 &4107102033149339380
+--- !u!114 &4310498599275791184
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -279,8 +279,8 @@ MonoBehaviour:
   positionSoftCurrencyButton: 0
   softCurrencyPosition: 0
   skinNames: []
-  priceLabel: {fileID: 57225043028961958}
-  timerLabel: {fileID: 7664280536941131470}
+  priceLabel: {fileID: 6842701564389889965}
+  timerLabel: {fileID: 2530427254518210962}
   crateHolder: {fileID: 4380194145491733}
   timerInfos:
   - {fileID: 1401218294260944}
@@ -649,8 +649,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4043926072557922}
   - component: {fileID: 23913110119927615}
-  - component: {fileID: 4834047823855807126}
-  - component: {fileID: 778510347572598178}
+  - component: {fileID: 6024366797713357745}
+  - component: {fileID: 3027609953769029797}
   - component: {fileID: 114075022280965750}
   - component: {fileID: 114031579534081240}
   m_Layer: 10
@@ -730,7 +730,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &4834047823855807126
+--- !u!114 &6024366797713357745
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -826,7 +826,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23913110119927615}
   m_maskType: 0
---- !u!114 &778510347572598178
+--- !u!114 &3027609953769029797
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1824,8 +1824,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4021574441543160}
   - component: {fileID: 23770384498727742}
-  - component: {fileID: 5114278754798533113}
-  - component: {fileID: 4896556142835444887}
+  - component: {fileID: 2631819746053219822}
+  - component: {fileID: 379446933880785449}
   - component: {fileID: 114335427828325481}
   m_Layer: 10
   m_Name: TimeLabel
@@ -1904,7 +1904,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &5114278754798533113
+--- !u!114 &2631819746053219822
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2000,7 +2000,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23770384498727742}
   m_maskType: 0
---- !u!114 &4896556142835444887
+--- !u!114 &379446933880785449
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4761,8 +4761,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4032204090625380}
   - component: {fileID: 23797820893523871}
-  - component: {fileID: 1692675981673421546}
-  - component: {fileID: 232960153487648320}
+  - component: {fileID: 6925063272444714311}
+  - component: {fileID: 3113926311546454425}
   - component: {fileID: 114809333888426566}
   m_Layer: 10
   m_Name: LabelShadow
@@ -4840,7 +4840,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &1692675981673421546
+--- !u!114 &6925063272444714311
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4936,7 +4936,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23797820893523871}
   m_maskType: 0
---- !u!114 &232960153487648320
+--- !u!114 &3113926311546454425
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5523,8 +5523,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4353456164918601}
   - component: {fileID: 23786280479058447}
-  - component: {fileID: 57225043028961958}
-  - component: {fileID: 5132685255158601994}
+  - component: {fileID: 6842701564389889965}
+  - component: {fileID: 957318120368095035}
   m_Layer: 10
   m_Name: Price
   m_TagString: Untagged
@@ -5601,7 +5601,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &57225043028961958
+--- !u!114 &6842701564389889965
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5697,7 +5697,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23786280479058447}
   m_maskType: 0
---- !u!114 &5132685255158601994
+--- !u!114 &957318120368095035
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6287,8 +6287,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4875577717507690}
   - component: {fileID: 23371186685164900}
-  - component: {fileID: 4217680375590815381}
-  - component: {fileID: 1366623443888428414}
+  - component: {fileID: 9146522464203322610}
+  - component: {fileID: 7754682499788050456}
   m_Layer: 10
   m_Name: Description
   m_TagString: Untagged
@@ -6365,7 +6365,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &4217680375590815381
+--- !u!114 &9146522464203322610
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6461,7 +6461,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23371186685164900}
   m_maskType: 0
---- !u!114 &1366623443888428414
+--- !u!114 &7754682499788050456
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6486,8 +6486,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4463704631655285}
   - component: {fileID: 23082660619689437}
-  - component: {fileID: 7664280536941131470}
-  - component: {fileID: 27498737691299377}
+  - component: {fileID: 2530427254518210962}
+  - component: {fileID: 1908790182996777385}
   m_Layer: 10
   m_Name: Time
   m_TagString: Untagged
@@ -6564,7 +6564,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &7664280536941131470
+--- !u!114 &2530427254518210962
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6660,7 +6660,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23082660619689437}
   m_maskType: 0
---- !u!114 &27498737691299377
+--- !u!114 &1908790182996777385
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6903,8 +6903,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4649348555712685}
   - component: {fileID: 23425835748605194}
-  - component: {fileID: 4601172128272554067}
-  - component: {fileID: 4151952141346449939}
+  - component: {fileID: 2389955258457130314}
+  - component: {fileID: 7420678201885231870}
   - component: {fileID: 114087942303726211}
   m_Layer: 10
   m_Name: OpenNowLabel
@@ -6983,7 +6983,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &4601172128272554067
+--- !u!114 &2389955258457130314
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7079,7 +7079,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23425835748605194}
   m_maskType: 0
---- !u!114 &4151952141346449939
+--- !u!114 &7420678201885231870
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7148,8 +7148,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4421512641581800}
   - component: {fileID: 23176327061401824}
-  - component: {fileID: 3156985841125760693}
-  - component: {fileID: 7649598286753648023}
+  - component: {fileID: 5269962576146775885}
+  - component: {fileID: 1936018738622820593}
   - component: {fileID: 114840643349322078}
   m_Layer: 10
   m_Name: LabelShadow
@@ -7227,7 +7227,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &3156985841125760693
+--- !u!114 &5269962576146775885
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7323,7 +7323,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23176327061401824}
   m_maskType: 0
---- !u!114 &7649598286753648023
+--- !u!114 &1936018738622820593
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7360,8 +7360,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4853776512500256}
   - component: {fileID: 23307430191619740}
-  - component: {fileID: 8890700859280388803}
-  - component: {fileID: 698274903600453670}
+  - component: {fileID: 5353280189191034979}
+  - component: {fileID: 6831063267174571868}
   - component: {fileID: 114883513738156562}
   m_Layer: 10
   m_Name: StartUnlockLabel
@@ -7440,7 +7440,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &8890700859280388803
+--- !u!114 &5353280189191034979
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7536,7 +7536,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23307430191619740}
   m_maskType: 0
---- !u!114 &698274903600453670
+--- !u!114 &6831063267174571868
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7682,8 +7682,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4587054229588030}
   - component: {fileID: 23626400593668583}
-  - component: {fileID: 4402762920225600739}
-  - component: {fileID: 8574616436943243648}
+  - component: {fileID: 4721459273911977091}
+  - component: {fileID: 3542368497365936585}
   - component: {fileID: 114652078003648002}
   - component: {fileID: 114924896968101898}
   m_Layer: 10
@@ -7762,7 +7762,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &4402762920225600739
+--- !u!114 &4721459273911977091
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7858,7 +7858,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23626400593668583}
   m_maskType: 0
---- !u!114 &8574616436943243648
+--- !u!114 &3542368497365936585
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7910,8 +7910,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4307800305166760}
   - component: {fileID: 23294073921856469}
-  - component: {fileID: 7389899658784917391}
-  - component: {fileID: 8416858654950926400}
+  - component: {fileID: 5571504575157209781}
+  - component: {fileID: 9174847024910226691}
   - component: {fileID: 114712081413954786}
   m_Layer: 10
   m_Name: TimeShadow
@@ -7989,7 +7989,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &7389899658784917391
+--- !u!114 &5571504575157209781
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8085,7 +8085,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23294073921856469}
   m_maskType: 0
---- !u!114 &8416858654950926400
+--- !u!114 &9174847024910226691
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

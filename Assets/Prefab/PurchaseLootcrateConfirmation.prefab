@@ -10,8 +10,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4076101276456507}
   - component: {fileID: 23541284732979284}
-  - component: {fileID: 7140533475554961530}
-  - component: {fileID: 6592900621150951130}
+  - component: {fileID: 8352904050425198802}
+  - component: {fileID: 4229332506058796049}
   - component: {fileID: 114758280901351177}
   m_Layer: 10
   m_Name: Description
@@ -89,7 +89,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &7140533475554961530
+--- !u!114 &8352904050425198802
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -185,7 +185,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23541284732979284}
   m_maskType: 0
---- !u!114 &6592900621150951130
+--- !u!114 &4229332506058796049
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -655,8 +655,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4586629769224351}
   - component: {fileID: 23736796529909857}
-  - component: {fileID: 2562695688071003080}
-  - component: {fileID: 9154055216948906988}
+  - component: {fileID: 3231457060023694402}
+  - component: {fileID: 426050991213009002}
   m_Layer: 10
   m_Name: CountShadow
   m_TagString: Untagged
@@ -733,7 +733,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &2562695688071003080
+--- !u!114 &3231457060023694402
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -829,7 +829,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23736796529909857}
   m_maskType: 0
---- !u!114 &9154055216948906988
+--- !u!114 &426050991213009002
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2157,8 +2157,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4019734099819959}
   - component: {fileID: 23140541336384734}
-  - component: {fileID: 7814329648622416454}
-  - component: {fileID: 5185676525114881182}
+  - component: {fileID: 665165084725247009}
+  - component: {fileID: 6868734173224411716}
   m_Layer: 10
   m_Name: Text (1)
   m_TagString: Untagged
@@ -2235,7 +2235,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &7814329648622416454
+--- !u!114 &665165084725247009
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2331,7 +2331,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23140541336384734}
   m_maskType: 0
---- !u!114 &5185676525114881182
+--- !u!114 &6868734173224411716
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2526,8 +2526,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4974064143692099}
   - component: {fileID: 23268510001240175}
-  - component: {fileID: 771254966509018010}
-  - component: {fileID: 7518659238866021931}
+  - component: {fileID: 3758591260248709609}
+  - component: {fileID: 7915336497122512917}
   m_Layer: 10
   m_Name: ProductName
   m_TagString: Untagged
@@ -2605,7 +2605,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &771254966509018010
+--- !u!114 &3758591260248709609
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2701,7 +2701,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23268510001240175}
   m_maskType: 0
---- !u!114 &7518659238866021931
+--- !u!114 &7915336497122512917
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2726,8 +2726,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4581820219409281}
   - component: {fileID: 23490460486383358}
-  - component: {fileID: 9007607951615161405}
-  - component: {fileID: 4983695843863844676}
+  - component: {fileID: 3059696142899079481}
+  - component: {fileID: 824304840466088554}
   m_Layer: 10
   m_Name: Text
   m_TagString: Untagged
@@ -2805,7 +2805,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &9007607951615161405
+--- !u!114 &3059696142899079481
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2901,7 +2901,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23490460486383358}
   m_maskType: 0
---- !u!114 &4983695843863844676
+--- !u!114 &824304840466088554
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3223,8 +3223,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4752229919669964}
   - component: {fileID: 23711136325203017}
-  - component: {fileID: 4413478370217770473}
-  - component: {fileID: 5846964944195909458}
+  - component: {fileID: 2625447740470714036}
+  - component: {fileID: 4197591037043980473}
   m_Layer: 10
   m_Name: Count
   m_TagString: Untagged
@@ -3302,7 +3302,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &4413478370217770473
+--- !u!114 &2625447740470714036
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3398,7 +3398,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23711136325203017}
   m_maskType: 0
---- !u!114 &5846964944195909458
+--- !u!114 &4197591037043980473
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3532,8 +3532,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4687815653424485}
   - component: {fileID: 23160443955638649}
-  - component: {fileID: 6137803637990445207}
-  - component: {fileID: 8260299453470536415}
+  - component: {fileID: 2408905544323678017}
+  - component: {fileID: 5221707930602546705}
   m_Layer: 10
   m_Name: ProductName (1)
   m_TagString: Untagged
@@ -3610,7 +3610,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &6137803637990445207
+--- !u!114 &2408905544323678017
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3706,7 +3706,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23160443955638649}
   m_maskType: 0
---- !u!114 &8260299453470536415
+--- !u!114 &5221707930602546705
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
