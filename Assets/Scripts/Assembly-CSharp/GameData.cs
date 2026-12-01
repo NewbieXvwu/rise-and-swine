@@ -306,8 +306,6 @@ public class GameData : ScriptableObject
 
 	public GameObject m_kingsFavoriteDialog;
 
-	private bool initialized;
-
 	private Dictionary<BasePart.PartType, PartReaction> m_partReactions;
 
 	public class PartReaction

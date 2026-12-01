@@ -248,10 +248,6 @@ public class SchematicButton : SliderButton
 
 	private bool coroutineRunning;
 
-	private const string AnimName = "SchematicsButtonSlide";
-
-	private const string ToolBoxAnimName = "ToolBoxButton";
-
 	private List<Vector3> origPositions;
 
 	private List<Vector3> targetPositions;

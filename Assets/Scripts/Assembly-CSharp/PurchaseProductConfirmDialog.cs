@@ -218,9 +218,5 @@ public class PurchaseProductConfirmDialog : TextDialog
 
 	private int cost;
 
-	private Sprite buttonBackground;
-
-	private Sprite disabledButtonBackground;
-
 	private Vector2 defaultScale;
 }

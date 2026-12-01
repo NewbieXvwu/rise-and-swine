@@ -611,12 +611,6 @@ public class DailyChallenge : Singleton<DailyChallenge>
 
 	public Action OnDailyChallengeChanged;
 
-	private const int ChallengeCount = 3;
-
-	private const string TimerId = "daily_challenge_timer";
-
-	private const string ConfigId = "daily_challenge";
-
 	private bool initialized;
 
 	private ChallengeInfo[] dailyChallenges;
@@ -902,50 +896,6 @@ public class DailyChallenge : Singleton<DailyChallenge>
 					return maxUnlockDistance2[LootCrateType.Wood];
 			}
 		}
-
-		private const string LootCrateInterval = "loot_crate_interval";
-
-		private const string UnlockedChanceWood = "unlocked_chance_wood";
-
-		private const string NearLockedChanceWood = "1_locked_chance_wood";
-
-		private const string FarLockedChanceWood = "2_locked_chance_wood";
-
-		private const string UnlockedJokerChanceWood = "unlocked_joker_level_wood";
-
-		private const string LockedJokerChanceWood = "locked_joker_level_wood";
-
-		private const string OneMaxUnlockDistanceWood = "1_max_unlock_distance_wood";
-
-		private const string TwoMaxUnlockDistanceWood = "2_max_unlock_distance_wood";
-
-		private const string UnlockedChanceMetal = "unlocked_chance_metal";
-
-		private const string NearLockedChanceMetal = "1_locked_chance_metal";
-
-		private const string FarLockedChanceMetal = "2_locked_chance_metal";
-
-		private const string OneMaxUnlockDistanceMetal = "1_max_unlock_distance_metal";
-
-		private const string TwoMaxUnlockDistanceMetal = "2_max_unlock_distance_metal";
-
-		private const string UnlockedJokerChanceMetal = "unlocked_joker_level_metal";
-
-		private const string LockedJokerChanceMetal = "locked_joker_level_metal";
-
-		private const string UnlockedChanceGold = "unlocked_chance_gold";
-
-		private const string NearLockedChanceGold = "1_locked_chance_gold";
-
-		private const string FarLockedChanceGold = "2_locked_chance_gold";
-
-		private const string OneMaxUnlockDistanceGold = "1_max_unlock_distance_gold";
-
-		private const string TwoMaxUnlockDistanceGold = "2_max_unlock_distance_gold";
-
-		private const string UnlockedJokerChanceGold = "unlocked_joker_level_gold";
-
-		private const string LockedJokerChanceGold = "locked_joker_level_gold";
 
 		private Dictionary<LootCrateType, float> unlockedLevelChance;
 
