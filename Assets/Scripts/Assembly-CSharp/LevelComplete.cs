@@ -1,5 +1,4 @@
-﻿using Spine.Unity;
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -1233,7 +1232,7 @@ public class LevelComplete : WPFMonoBehaviour
 	private DoubleRewardButton doubleRewardButton;
 
 	[SerializeField]
-	private SkeletonAnimation doubleRewardAnimation;
+	private SpineCompactPlayback doubleRewardAnimation;
 
 	[SerializeField]
 	private ExtraCoinsRewardButton extraCoinsRewardButton;

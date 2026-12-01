@@ -55,7 +55,7 @@ public static class WheelTraceTestSupport
 		s_previousTimeScale = Time.timeScale;
 		Time.timeScale = 0f;
 		s_previousProfile = WPFPrefs.TestProfilePath;
-		WPFPrefs.TestProfilePath = Path.GetFullPath(profileDirectory);
+		TestProfile.Use(profileDirectory);
 		UnityEngine.Random.InitState(seed);
 		if (s_runner != null)
 		{

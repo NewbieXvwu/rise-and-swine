@@ -1,0 +1,674 @@
+[
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.IsLeftPart(Collider)",
+    "old": "i",
+    "new": "nodeIndex",
+    "line": 26
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PositionOnSpline(List<Vector3>,float)",
+    "old": "count",
+    "new": "pointCount",
+    "line": 70
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PositionOnSpline(List<Vector3>,float)",
+    "old": "num",
+    "new": "segmentIndex",
+    "line": 71
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PositionOnSpline(List<Vector3>,float)",
+    "old": "a",
+    "new": "beforePoint",
+    "line": 72
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PositionOnSpline(List<Vector3>,float)",
+    "old": "b",
+    "new": "segmentStart",
+    "line": 73
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PositionOnSpline(List<Vector3>,float)",
+    "old": "c",
+    "new": "segmentEnd",
+    "line": 74
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PositionOnSpline(List<Vector3>,float)",
+    "old": "d",
+    "new": "afterPoint",
+    "line": 75
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PositionOnSpline(List<Vector3>,float)",
+    "old": "i",
+    "new": "segmentProgress",
+    "line": 76
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.Start()",
+    "old": "color",
+    "new": "ropeColor",
+    "line": 103
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.CreateSecondLineRenderer()",
+    "old": "color",
+    "new": "ropeColor",
+    "line": 122
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.Initialize()",
+    "old": "node",
+    "new": "lastNode",
+    "line": 132
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.FindInteractiveSegment(Vector3)",
+    "old": "num",
+    "new": "bestIndex",
+    "line": 145
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.FindInteractiveSegment(Vector3)",
+    "old": "num2",
+    "new": "nearestDistance",
+    "line": 146
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.FindInteractiveSegment(Vector3)",
+    "old": "i",
+    "new": "nodeIndex",
+    "line": 147
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.FindInteractiveSegment(Vector3)",
+    "old": "position2",
+    "new": "nodePosition",
+    "line": 149
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.FindInteractiveSegment(Vector3)",
+    "old": "num3",
+    "new": "distance",
+    "line": 151
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.OnTouch(bool,Vector3)",
+    "old": "num",
+    "new": "segmentIndex",
+    "line": 171
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.RenderRope(LineRenderer,int,int)",
+    "old": "rope",
+    "new": "leftRope",
+    "line": 203
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.RenderRope(LineRenderer,int,int)",
+    "old": "i",
+    "new": "nodeIndex",
+    "line": 208
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.RenderRope(LineRenderer,int,int)",
+    "old": "rigidbody",
+    "new": "nodeBody",
+    "line": 210
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.RenderRope(LineRenderer,int,int)",
+    "old": "position",
+    "new": "nodePosition",
+    "line": 211
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.RenderRope(LineRenderer,int,int)",
+    "old": "j",
+    "new": "sampleIndex",
+    "line": 222
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.RenderRope(LineRenderer,int,int)",
+    "old": "t",
+    "new": "sampleProgress",
+    "line": 224
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.Create(BasePart,BasePart)",
+    "old": "vector",
+    "new": "segmentPosition",
+    "line": 259
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.Create(BasePart,BasePart)",
+    "old": "quaternion",
+    "new": "segmentRotation",
+    "line": 260
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.Create(BasePart,BasePart)",
+    "old": "num",
+    "new": "bendAngle",
+    "line": 261
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.Create(BasePart,BasePart)",
+    "old": "num2",
+    "new": "segmentCount",
+    "line": 267
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.Create(BasePart,BasePart)",
+    "old": "joint",
+    "new": "pendingJoint",
+    "line": 268
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.Create(BasePart,BasePart)",
+    "old": "i",
+    "new": "segmentIndex",
+    "line": 273
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.Create(BasePart,BasePart)",
+    "old": "gameObject",
+    "new": "segmentObject",
+    "line": 279
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.Create(BasePart,BasePart)",
+    "old": "component",
+    "new": "segmentBody",
+    "line": 280
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.Cut(int)",
+    "old": "num",
+    "new": "segmentCount",
+    "line": 313
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.FixedUpdate()",
+    "old": "num",
+    "new": "maxEndpointSpeed",
+    "line": 337
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.FixedUpdate()",
+    "old": "rope",
+    "new": "rightRope",
+    "line": 338
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.FixedUpdate()",
+    "old": "position",
+    "new": "lastPosition",
+    "line": 341
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.FixedUpdate()",
+    "old": "position2",
+    "new": "firstPosition",
+    "line": 342
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.FixedUpdate()",
+    "old": "i",
+    "new": "nodeIndex",
+    "line": 348
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.FixedUpdate()",
+    "old": "rigidbody",
+    "new": "nodeBody",
+    "line": 350
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.FixedUpdate()",
+    "old": "rigidbody2",
+    "new": "previousBody",
+    "line": 351
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.FixedUpdate()",
+    "old": "rigidbody3",
+    "new": "nextBody",
+    "line": 360
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.FixedUpdate()",
+    "old": "magnitude",
+    "new": "relativeSpeed",
+    "line": 369
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.FixedUpdate()",
+    "old": "j",
+    "new": "linkIndex",
+    "line": 373
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.FixedUpdate()",
+    "old": "rigidbody4",
+    "new": "previousBody",
+    "line": 377
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.FixedUpdate()",
+    "old": "rigidbody5",
+    "new": "nextBody",
+    "line": 378
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.FixedUpdate()",
+    "old": "a",
+    "new": "linkVector",
+    "line": 379
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.FixedUpdate()",
+    "old": "num2",
+    "new": "linkDistance",
+    "line": 380
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.FixedUpdate()",
+    "old": "a2",
+    "new": "oppositeForce",
+    "line": 394
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PullEndpoints()",
+    "old": "num",
+    "new": "totalLength",
+    "line": 413
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PullEndpoints()",
+    "old": "i",
+    "new": "nodeIndex",
+    "line": 414
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PullEndpoints()",
+    "old": "rigidbody",
+    "new": "previousBody",
+    "line": 416
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PullEndpoints()",
+    "old": "rigidbody2",
+    "new": "nextBody",
+    "line": 417
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PullEndpoints()",
+    "old": "num2",
+    "new": "linkDistance",
+    "line": 420
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PullEndpoints()",
+    "old": "num3",
+    "new": "restLength",
+    "line": 437
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PullEndpoints()",
+    "old": "num4",
+    "new": "stretchFactor",
+    "line": 438
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PullEndpoints()",
+    "old": "num5",
+    "new": "maxStretch",
+    "line": 439
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PullEndpoints()",
+    "old": "num6",
+    "new": "stretchDelta",
+    "line": 442
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PullEndpoints()",
+    "old": "rigidbody3",
+    "new": "endpointBody",
+    "line": 446
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PullEndpoints()",
+    "old": "rigidbody4",
+    "new": "neighbourBody",
+    "line": 447
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PullEndpoints()",
+    "old": "position",
+    "new": "endpointPosition",
+    "line": 448
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PullEndpoints()",
+    "old": "position2",
+    "new": "neighbourPosition",
+    "line": 449
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PullEndpoints()",
+    "old": "num7",
+    "new": "maxPullForce",
+    "line": 454
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PullEndpoints()",
+    "old": "num8",
+    "new": "forceMagnitude",
+    "line": 455
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rope.cs",
+    "member": "Rope.PullEndpoints()",
+    "old": "force",
+    "new": "pullVector",
+    "line": 457
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.Awake()",
+    "old": "gameObject",
+    "new": "visualization",
+    "line": 54
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.ChangeVisualConnections()",
+    "old": "flag",
+    "new": "canConnectUp",
+    "line": 95
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.ChangeVisualConnections()",
+    "old": "flag2",
+    "new": "canConnectDown",
+    "line": 96
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.ChangeVisualConnections()",
+    "old": "flag3",
+    "new": "canConnectLeft",
+    "line": 97
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.ChangeVisualConnections()",
+    "old": "flag4",
+    "new": "canConnectRight",
+    "line": 98
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.ChangeVisualConnections()",
+    "old": "flag5",
+    "new": "canConnectUpLeft",
+    "line": 99
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.ChangeVisualConnections()",
+    "old": "flag6",
+    "new": "canConnectDownLeft",
+    "line": 100
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.ChangeVisualConnections()",
+    "old": "flag7",
+    "new": "canConnectUpRight",
+    "line": 101
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.ChangeVisualConnections()",
+    "old": "flag8",
+    "new": "canConnectDownRight",
+    "line": 102
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.ChangeVisualConnections()",
+    "old": "flag9",
+    "new": "diagonalRotation",
+    "line": 103
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.Initialize()",
+    "old": "num",
+    "new": "xOffset",
+    "line": 132
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.Initialize()",
+    "old": "num2",
+    "new": "yOffset",
+    "line": 133
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.Initialize()",
+    "old": "basePart",
+    "new": "neighbour",
+    "line": 134
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.Shoot()",
+    "old": "vector",
+    "new": "launchDirection",
+    "line": 192
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.Update()",
+    "old": "position",
+    "new": "partPosition",
+    "line": 220
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.Update()",
+    "old": "position2",
+    "new": "hookPosition",
+    "line": 221
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.Update()",
+    "old": "localScale",
+    "new": "springScale",
+    "line": 223
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.Update()",
+    "old": "localPosition",
+    "new": "springPosition",
+    "line": 227
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.FixedUpdate()",
+    "old": "linearLimit",
+    "new": "jointLimit",
+    "line": 252
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.FixedUpdate()",
+    "old": "num",
+    "new": "hookDistance",
+    "line": 265
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.FixedUpdate()",
+    "old": "linearLimit2",
+    "new": "jointLimit",
+    "line": 282
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.FixedUpdate()",
+    "old": "linearLimit3",
+    "new": "jointLimit",
+    "line": 305
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GrapplingHook.cs",
+    "member": "GrapplingHook.FixedUpdate()",
+    "old": "magnitude",
+    "new": "hookSpeed",
+    "line": 332
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExplodingGrapplingHook.cs",
+    "member": "ExplodingGrapplingHook.ChangeVisualConnections()",
+    "old": "flag",
+    "new": "canConnectUp",
+    "line": 50
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExplodingGrapplingHook.cs",
+    "member": "ExplodingGrapplingHook.ChangeVisualConnections()",
+    "old": "flag2",
+    "new": "canConnectDown",
+    "line": 51
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExplodingGrapplingHook.cs",
+    "member": "ExplodingGrapplingHook.ChangeVisualConnections()",
+    "old": "flag3",
+    "new": "canConnectLeft",
+    "line": 52
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExplodingGrapplingHook.cs",
+    "member": "ExplodingGrapplingHook.ChangeVisualConnections()",
+    "old": "flag4",
+    "new": "canConnectRight",
+    "line": 53
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExplodingGrapplingHook.cs",
+    "member": "ExplodingGrapplingHook.ChangeVisualConnections()",
+    "old": "flag5",
+    "new": "canConnectUpLeft",
+    "line": 54
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExplodingGrapplingHook.cs",
+    "member": "ExplodingGrapplingHook.ChangeVisualConnections()",
+    "old": "flag6",
+    "new": "canConnectDownLeft",
+    "line": 55
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExplodingGrapplingHook.cs",
+    "member": "ExplodingGrapplingHook.ChangeVisualConnections()",
+    "old": "flag7",
+    "new": "canConnectUpRight",
+    "line": 56
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExplodingGrapplingHook.cs",
+    "member": "ExplodingGrapplingHook.ChangeVisualConnections()",
+    "old": "flag8",
+    "new": "canConnectDownRight",
+    "line": 57
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExplodingGrapplingHook.cs",
+    "member": "ExplodingGrapplingHook.ChangeVisualConnections()",
+    "old": "flag9",
+    "new": "diagonalRotation",
+    "line": 58
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExplodingGrapplingHook.cs",
+    "member": "ExplodingGrapplingHook.Shoot()",
+    "old": "explodingGrapplingHookProjectile",
+    "new": "projectile",
+    "line": 91
+  }
+]

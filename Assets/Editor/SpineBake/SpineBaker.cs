@@ -15,15 +15,9 @@ public sealed class SpineBakeOptions
 
 	public string SkinName = "default";
 
-	public bool Loop;
-
 	public string DefaultAnimation;
 
 	public string PrefabName;
-
-	public bool AutoPlay = true;
-
-	public bool AddSortingGroup = true;
 
 	public int SortingLayerId;
 

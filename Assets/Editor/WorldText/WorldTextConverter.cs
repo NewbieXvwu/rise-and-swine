@@ -110,7 +110,6 @@ public static class WorldTextConverter
 			"Assets/Prefab/EpisodeButtonRace.prefab",
 			"Assets/Prefab/EpisodeButtonSkullSandbox.prefab",
 			"Assets/Prefab/EpisodeButtonStatueSandbox.prefab",
-			"Assets/SpineBaked/ElPorkado/EpisodeButtonMM_Baked.prefab",
 			"Assets/Scene/Scenes/UI/LevelSelection/SandboxLevelSelection.unity",
 			"Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity",
 			"Assets/Prefab/LevelButton.prefab",

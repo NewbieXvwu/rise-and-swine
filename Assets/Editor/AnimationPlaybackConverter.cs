@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Text.RegularExpressions;
 using RiseAndSwine.Modding;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -68,6 +69,42 @@ public static class AnimationPlaybackConverter
 	};
 
 	private static readonly string[] MaskClips = { "HalloweenMaskFlyAway" };
+
+	// Components that still call the legacy Animation API on themselves or a
+	// child. A batch must port them to AnimationPlayback before it may convert
+	// that owner; otherwise the old code throws after the component is gone.
+	private static readonly HashSet<string> LegacyAnimationConsumers = new HashSet<string>(StringComparer.Ordinal)
+	{
+		"AchievementPopup",
+		"AnimationStateRestore",
+		"ButtonAnimation",
+		"ButtonLock",
+		"ButtonPulse",
+		"CompactEpisodeSelector",
+		"CreditsScroller",
+		"DailyChallengeButton",
+		"DessertsCounter",
+		"DisableAfterAnimation",
+		"Effector",
+		"LeaderboardCupInfo",
+		"LevelComplete",
+		"LevelManager",
+		"LevelSelector",
+		"MainMenu",
+		"PartBox",
+		"PartButtonLock",
+		"PigMechanic",
+		"PlayOnEnable",
+		"RandomAnimPlay",
+		"RewardPigRescuePopup",
+		"RewardView",
+		"SchematicButton",
+		"StarsCounter",
+		"ToolboxButton",
+		"Tooltip",
+		"TutorialBook",
+		"UnavailablePartButton",
+	};
 
 	private static readonly string[] PilotAssets =
 	{
@@ -137,7 +174,18 @@ public static class AnimationPlaybackConverter
 		}
 		catch (Exception exception)
 		{
-			Debug.LogError($"{label} conversion stopped; no clip legacy flag was changed: {exception.Message}");
+			var saved = new List<string>();
+			foreach (ConversionReport report in reports)
+			{
+				if (report.Converted > 0)
+				{
+					saved.Add(report.Path);
+				}
+			}
+			string paths = saved.Count == 0
+				? string.Empty
+				: " Already saved (no clip legacy flag changed): " + string.Join(", ", saved) + ". Run `git checkout -- " + string.Join(" ", saved) + "` before retrying.";
+			Debug.LogError($"{label} conversion stopped; no clip legacy flag was changed: {exception.Message}{paths}");
 			throw;
 		}
 		// The clips are flipped only after every owner has been saved. A failed
@@ -194,6 +242,29 @@ public static class AnimationPlaybackConverter
 		foreach (string path in batch)
 		{
 			CollectSkippedClips(path, context);
+			CollectAnimationIds(path, context);
+		}
+		// A previous run may have saved owners before failing. Their playback
+		// clips are already referenced by on-disk assets, so flip them in this
+		// run even though no legacy component still names them.
+		CollectLegacyReferenceCounts(context);
+		// Existing playback clips from a partial run are candidates only. They
+		// still have to pass the whole-project owner check; never pre-map them.
+		foreach (AnimationClip clip in context.AlreadyConvertedClips)
+		{
+			if (!clip)
+			{
+				continue;
+			}
+			if (IsFullyConvertedClip(clip, context))
+			{
+				context.RecordedLength[clip] = clip.length;
+				context.FlipClips.Add(clip);
+			}
+			else
+			{
+				Debug.LogWarning($"Leaving clip '{clip.name}' legacy: not every owner is in this batch.");
+			}
 		}
 		return context;
 	}
@@ -264,9 +335,29 @@ public static class AnimationPlaybackConverter
 
 	private static void CollectSkippedClips(GameObject root, ConversionContext context)
 	{
+		foreach (AnimationPlayback playback in root.GetComponentsInChildren<AnimationPlayback>(true))
+		{
+			using (var serialized = new SerializedObject(playback))
+			{
+				AnimationClip defaultClip = serialized.FindProperty("m_Clip").objectReferenceValue as AnimationClip;
+				if (defaultClip)
+				{
+					context.AlreadyConvertedClips.Add(defaultClip);
+				}
+				SerializedProperty clips = serialized.FindProperty("m_Clips");
+				for (int i = 0; i < clips.arraySize; i++)
+				{
+					AnimationClip clip = clips.GetArrayElementAtIndex(i).objectReferenceValue as AnimationClip;
+					if (clip)
+					{
+						context.AlreadyConvertedClips.Add(clip);
+					}
+				}
+			}
+		}
 		foreach (Animation animation in root.GetComponentsInChildren<Animation>(true))
 		{
-			if (!IsSkipped(animation) && IsOwned(animation, context))
+			if (!IsSkipped(animation) && IsOwned(animation, context) && LegacyConsumer(animation.transform) == null)
 			{
 				continue;
 			}
@@ -278,6 +369,139 @@ public static class AnimationPlaybackConverter
 				}
 			}
 		}
+	}
+
+	private static readonly Regex ReferencePattern = new Regex(@"\{fileID:\s*(-?\d+)(?:\s*,\s*guid:\s*([0-9a-fA-F]+))?", RegexOptions.Compiled);
+
+	private static readonly Regex AnimationBlockPattern = new Regex(@"^--- !u!111 &(\d+)", RegexOptions.Multiline | RegexOptions.Compiled);
+
+	private static void CollectAnimationIds(string path, ConversionContext context)
+	{
+		var ids = new List<long>();
+		foreach (Match match in AnimationBlockPattern.Matches(AssetText(path)))
+		{
+			if (long.TryParse(match.Groups[1].Value, out long id))
+			{
+				ids.Add(id);
+			}
+		}
+		if (ids.Count == 0)
+		{
+			return;
+		}
+		GameObject[] roots;
+		Scene scene = default;
+		bool opened = false;
+		if (path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
+		{
+			GameObject root = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+			roots = root ? new[] { root } : Array.Empty<GameObject>();
+		}
+		else
+		{
+			scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+			opened = true;
+			roots = scene.GetRootGameObjects();
+		}
+		try
+		{
+			int index = 0;
+			foreach (GameObject root in roots)
+			{
+				foreach (Animation animation in root.GetComponentsInChildren<Animation>(true))
+				{
+					if (index < ids.Count)
+					{
+						context.AnimationIds[path + "|" + PathOf(root.transform) + "|" + index] = ids[index];
+					}
+					index++;
+				}
+			}
+		}
+		finally
+		{
+			if (opened)
+			{
+				EditorSceneManager.CloseScene(scene, true);
+			}
+		}
+	}
+
+	private static void CollectLegacyReferenceCounts(ConversionContext context)
+	{
+		foreach (string path in AssetDatabase.GetAllAssetPaths())
+		{
+			if (!path.StartsWith("Assets/", StringComparison.Ordinal))
+			{
+				continue;
+			}
+			if (!path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase)
+				&& !path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase)
+				&& !path.EndsWith(".asset", StringComparison.OrdinalIgnoreCase))
+			{
+				continue;
+			}
+			string text = AssetText(path);
+			foreach (Match match in ReferencePattern.Matches(text))
+			{
+				if (!long.TryParse(match.Groups[1].Value, out long fileId) || fileId == 0)
+					{
+						continue;
+					}
+				int lineStart = text.LastIndexOf('\n', match.Index) + 1;
+				string before = text.Substring(lineStart, match.Index - lineStart);
+				if (before.TrimStart().StartsWith("- component:", StringComparison.Ordinal))
+					{
+						continue;
+					}
+				string guid = match.Groups[2].Success ? match.Groups[2].Value : null;
+				string key = guid == null
+					? "l:" + path + ":" + fileId
+					: "g:" + guid + ":" + fileId;
+				context.ReferenceCounts.TryGetValue(key, out int count);
+				context.ReferenceCounts[key] = count + 1;
+			}
+		}
+	}
+
+	private static bool HasSerializedReference(Animation animation, string assetPath, ConversionContext context)
+	{
+		if (!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(animation, out _, out long localId) || localId == 0)
+		{
+			Transform root = animation.transform.root;
+			Animation[] animations = root.GetComponentsInChildren<Animation>(true);
+			int index = Array.IndexOf(animations, animation);
+			if (index < 0 || !context.AnimationIds.TryGetValue(assetPath + "|" + PathOf(root) + "|" + index, out localId))
+			{
+				return true;
+			}
+		}
+		if (context.ReferenceCounts.ContainsKey("l:" + assetPath + ":" + localId))
+		{
+			return true;
+		}
+		string guid = AssetDatabase.AssetPathToGUID(assetPath);
+		return !string.IsNullOrEmpty(guid) && context.ReferenceCounts.ContainsKey("g:" + guid + ":" + localId);
+	}
+
+	private static bool IsFullyConvertedClip(AnimationClip clip, ConversionContext context)
+	{
+		return !context.SkippedClips.Contains(clip) && CountExternalReferences(clip, null, context.Batch) == 0;
+	}
+
+	private static string LegacyConsumer(Transform transform)
+	{
+		for (Transform current = transform; current; current = current.parent)
+		{
+			foreach (MonoBehaviour behaviour in current.GetComponents<MonoBehaviour>())
+			{
+				if (behaviour && LegacyAnimationConsumers.Contains(behaviour.GetType().Name))
+				{
+					return behaviour.GetType().Name;
+				}
+			}
+		}
+		return null;
 	}
 
 	private static bool IsSkipped(Animation animation)
@@ -362,6 +586,33 @@ public static class AnimationPlaybackConverter
 				report.Skipped.Add($"{PathOf(animation.transform)} is outside this batch");
 				continue;
 			}
+			if (HasSerializedReference(animation, assetPath, context))
+			{
+				report.Skipped.Add($"{PathOf(animation.transform)} has a serialized reference");
+				Debug.LogWarning($"Not converting {PathOf(animation.transform)} in {assetPath}: a serialized field still references this Animation. Rebind it to AnimationPlayback in the batch first.", animation);
+				foreach (AnimationClip clip in ReadClips(animation))
+				{
+					if (clip)
+					{
+						context.SkippedClips.Add(clip);
+					}
+				}
+				continue;
+			}
+			string consumer = LegacyConsumer(animation.transform);
+			if (consumer != null)
+			{
+				report.Skipped.Add($"{PathOf(animation.transform)} still calls Animation from {consumer}");
+				Debug.LogWarning($"Not converting {PathOf(animation.transform)} in {assetPath}: {consumer} still calls UnityEngine.Animation. Port that code path first.", animation);
+				foreach (AnimationClip clip in ReadClips(animation))
+				{
+					if (clip)
+					{
+						context.SkippedClips.Add(clip);
+					}
+				}
+				continue;
+			}
 			converted.Add(animation);
 		}
 		if (converted.Count == 0)
@@ -393,6 +644,7 @@ public static class AnimationPlaybackConverter
 				: defaultClip;
 
 			AnimationPlayback playback = animation.gameObject.AddComponent<AnimationPlayback>();
+			playback.enabled = animation.enabled;
 			using (var serialized = new SerializedObject(playback))
 			{
 				serialized.FindProperty("m_Clip").objectReferenceValue = mappedDefault;
@@ -421,7 +673,6 @@ public static class AnimationPlaybackConverter
 				serialized.ApplyModifiedPropertiesWithoutUndo();
 			}
 
-			RewireAnimationHandlers(root, animation, playback, report);
 			report.RemainingReferences += CountRemainingReferences(root, animation);
 			UnityEngine.Object.DestroyImmediate(animation, true);
 			report.Converted++;
@@ -445,13 +696,24 @@ public static class AnimationPlaybackConverter
 			foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(original))
 			{
 				string property;
-				if (binding.type == typeof(Material))
+				if (typeof(Renderer).IsAssignableFrom(binding.type))
+				{
+					if (binding.propertyName == "m_Enabled")
+					{
+						property = "m_Enabled";
+					}
+					else if (binding.propertyName.StartsWith("material.", StringComparison.Ordinal))
+					{
+						property = binding.propertyName.Substring("material.".Length);
+					}
+					else
+					{
+						continue;
+					}
+				}
+				else if (binding.type == typeof(Material))
 				{
 					property = binding.propertyName;
-				}
-				else if (binding.type == typeof(Renderer) && binding.propertyName.StartsWith("material.", StringComparison.Ordinal))
-				{
-					property = binding.propertyName.Substring("material.".Length);
 				}
 				else
 				{
@@ -531,6 +793,19 @@ public static class AnimationPlaybackConverter
 		}
 		bool shared = context.SkippedClips.Contains(clip) || CountExternalReferences(clip, assetPath, context.Batch) > 0;
 		AnimationClip resolved = shared ? IsolatedCopy(clip, report) : clip;
+		if (shared)
+		{
+			Debug.LogWarning($"Leaving clip '{clip.name}' legacy: not every owner is in this batch. Converted owners use '{resolved.name}'.");
+			if (IsFullyConvertedClip(resolved, context))
+			{
+				context.RecordedLength[resolved] = clip.length;
+				context.FlipClips.Add(resolved);
+			}
+		}
+		else
+		{
+			context.FlipClips.Add(resolved);
+		}
 		context.ClipMap.Add(clip, resolved);
 		return resolved;
 	}
@@ -540,15 +815,12 @@ public static class AnimationPlaybackConverter
 	// on disk would break the old components if a later save failed.
 	private static void ApplyClipChanges(ConversionContext context)
 	{
-		var flipped = new HashSet<AnimationClip>();
-		foreach (KeyValuePair<AnimationClip, AnimationClip> entry in context.ClipMap)
+		foreach (AnimationClip clip in context.FlipClips)
 		{
-			AnimationClip clip = entry.Value;
-			if (!clip || !flipped.Add(clip) || !clip.legacy)
+			if (!clip || !clip.legacy || !context.RecordedLength.TryGetValue(clip, out float legacyLength))
 			{
 				continue;
 			}
-			float legacyLength = context.RecordedLength[entry.Key];
 			clip.legacy = false;
 			AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(clip);
 			settings.startTime = 0f;
@@ -626,7 +898,9 @@ public static class AnimationPlaybackConverter
 			{
 				continue;
 			}
-			if (!path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase) && !path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase))
+			if (!path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase)
+				&& !path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase)
+				&& !path.EndsWith(".asset", StringComparison.OrdinalIgnoreCase))
 			{
 				continue;
 			}
@@ -648,42 +922,12 @@ public static class AnimationPlaybackConverter
 		return text;
 	}
 
-	private static void RewireAnimationHandlers(GameObject root, Animation animation, AnimationPlayback playback, ConversionReport report)
-	{
-		foreach (AnimationHandler handler in root.GetComponentsInChildren<AnimationHandler>(true))
-		{
-			using (var serialized = new SerializedObject(handler))
-			{
-				SerializedProperty states = serialized.FindProperty("m_states");
-				bool changed = false;
-				for (int i = 0; i < states.arraySize; i++)
-				{
-					SerializedProperty animations = states.GetArrayElementAtIndex(i).FindPropertyRelative("animations");
-					for (int j = 0; j < animations.arraySize; j++)
-					{
-						SerializedProperty info = animations.GetArrayElementAtIndex(j);
-						if (info.FindPropertyRelative("animation").objectReferenceValue == animation)
-						{
-							info.FindPropertyRelative("playback").objectReferenceValue = playback;
-							changed = true;
-						}
-					}
-				}
-				if (changed)
-				{
-					serialized.ApplyModifiedPropertiesWithoutUndo();
-					report.ReferencesRewired++;
-				}
-			}
-		}
-	}
-
 	private static int CountRemainingReferences(GameObject root, Animation animation)
 	{
 		int remaining = 0;
 		foreach (MonoBehaviour behaviour in root.GetComponentsInChildren<MonoBehaviour>(true))
 		{
-			if (!behaviour || behaviour is AnimationHandler)
+			if (!behaviour)
 			{
 				continue;
 			}
@@ -741,6 +985,14 @@ public static class AnimationPlaybackConverter
 		public ISet<string> Batch;
 
 		public ISet<string> OwnedClips;
+
+		public readonly HashSet<AnimationClip> AlreadyConvertedClips = new HashSet<AnimationClip>();
+
+		public readonly Dictionary<string, int> ReferenceCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+
+		public readonly Dictionary<string, long> AnimationIds = new Dictionary<string, long>(StringComparer.Ordinal);
+
+		public readonly HashSet<AnimationClip> FlipClips = new HashSet<AnimationClip>();
 
 		public readonly HashSet<AnimationClip> SkippedClips = new HashSet<AnimationClip>();
 
