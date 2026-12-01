@@ -276,7 +276,7 @@ public class ScreenshotCapture : MonoBehaviour
 			if (path.Contains("/Cutscenes/") && name.StartsWith("Episode", StringComparison.Ordinal))
 			{
 				string id = "cutscene/" + name;
-				list.Add(new Target(id, () => MenuScreen(id, name, () => Singleton<Loader>.Instance.LoadLevel(name, GameManager.GameState.Cutscene, false, true))));
+				list.Add(new Target(id, () => Cutscene(id, name)));
 			}
 		}
 		// World text, last for the same reason.
@@ -286,6 +286,15 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("text/king_pig_desserts", () => DessertTexts("text/king_pig_desserts")));
 		list.Add(new Target("text/leaderboard", () => LeaderboardTexts("text/leaderboard", false)));
 		list.Add(new Target("text/leaderboard_player", () => LeaderboardTexts("text/leaderboard_player", true)));
+		// After the world texts, for the same reason: the two other
+		// comic cutscenes and the loot wheel, which show textures that only
+		// these screens draw.
+		foreach (string name in new[] { "CakeRaceIntro", "DailyChallenge" })
+		{
+			string id = "cutscene/" + name;
+			list.Add(new Target(id, () => Cutscene(id, name)));
+		}
+		list.Add(new Target("ui/loot_wheel", () => LootWheelPanel("ui/loot_wheel")));
 		// The dialogs of the main menu, opened the way their buttons open them.
 		// (The daily reward dialog destroys itself without the Amazon reward
 		// system, which the game never starts here.)
@@ -672,6 +681,19 @@ public class ScreenshotCapture : MonoBehaviour
 		yield return Capture(id);
 	}
 
+	// Loads the main menu and lets it settle for a target that needs it as a
+	// background. Unlike MenuScreen it writes no capture: calling MenuScreen
+	// with "ui/main_menu" from a later target overwrote the ui/main_menu PNG
+	// whenever both targets ran in one capture.
+	private IEnumerator ShowMainMenu(string id)
+	{
+		Stage(id, "menu");
+		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+	}
+
 	private IEnumerator SettledMenu(string id, string scene, Action load)
 	{
 		Stage(id, "load");
@@ -687,13 +709,66 @@ public class ScreenshotCapture : MonoBehaviour
 	{
 		if (!SceneIs("MainMenu"))
 		{
-			yield return MenuScreen("ui/main_menu", "MainMenu", () => Singleton<GameManager>.Instance.LoadMainMenu(false));
+			yield return ShowMainMenu(id);
 		}
 		Stage(id, "open");
 		DesktopSettingsPanel.Open();
 		yield return Settle(PanelFrames);
 		yield return Capture(id);
 		DesktopSettingsPanel.Close();
+		yield return Settle(2);
+	}
+
+	// In the game the player reaches a cutscene from its episode, whose bundle
+	// is loaded by then; the comic pages that live in the bundles would be
+	// drawn blank in a cutscene loaded on its own.
+	private IEnumerator Cutscene(string id, string scene)
+	{
+		Stage(id, "bundles");
+		List<string> bundleIds = new List<string>();
+		for (int episodeIndex = 0; episodeIndex <= 5; episodeIndex++)
+		{
+			string bundleId = Bundle.GetAssetBundleID(episodeIndex);
+			if (Bundle.HasBundle(bundleId))
+			{
+				bundleIds.Add(bundleId);
+				Bundle.LoadBundleAsync(bundleId, null);
+			}
+		}
+		yield return WaitFor(() => bundleIds.TrueForAll(Bundle.IsBundleLoaded), LoadTimeoutFrames);
+		yield return MenuScreen(id, scene, () => Singleton<Loader>.Instance.LoadLevel(scene, GameManager.GameState.Cutscene, false, true));
+	}
+
+	private IEnumerator LootWheelPanel(string id)
+	{
+		if (!SceneIs("MainMenu"))
+		{
+			yield return ShowMainMenu(id);
+		}
+		Stage(id, "open");
+		LootWheelPopup popup = UnityEngine.Object.FindAnyObjectByType<LootWheelPopup>(FindObjectsInactive.Include);
+		LootWheel wheel = popup != null ? popup.GetComponentInChildren<LootWheel>(true) : null;
+		if (wheel == null)
+		{
+			Fail(id, "open", "the main menu has no loot wheel");
+			yield break;
+		}
+		UnityEngine.Random.InitState(Seed);
+		try
+		{
+			popup.Open();
+		}
+		catch (UnassignedReferenceException exception)
+		{
+			// Open() ends with a sound, CommonAudio.jokerLevelUnlocked, that
+			// the game data leaves unassigned; the popup is open by then.
+			Log("warning: " + exception.Message);
+		}
+		yield return WaitFor(() => wheel.Initialized, LoadTimeoutFrames);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(PanelFrames);
+		yield return Capture(id);
+		popup.Close();
 		yield return Settle(2);
 	}
 
