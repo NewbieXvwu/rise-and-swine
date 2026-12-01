@@ -1,0 +1,32 @@
+{
+  "comment": [
+    "Texture classes (docs/research/build-size.md) and the quality each must keep.",
+    "Rules are tried in order on the repository path of the source texture; the first match wins.",
+    "Thresholds were set before any texture was measured. See README.md, 'Thresholds'.",
+    "source: built mip 0 against the current source PNG at the source's size (min over RGB on white, RGB on black, alpha).",
+    "tile: the lowest SSIM of any 256x256 tile that is not fully transparent in both.",
+    "original: built against the pre-upscale original at the original's size, as a loss from the uncompressed source at that size."
+  ],
+  "classes": {
+    "ui":             {"ssim": 0.98, "psnr": 38.0, "tile": 0.95},
+    "comic":          {"ssim": 0.98, "psnr": 36.0, "tile": 0.95},
+    "spine":          {"ssim": 0.98, "psnr": 38.0, "tile": 0.95},
+    "world":          {"ssim": 0.97, "psnr": 36.0, "tile": 0.93},
+    "background":     {"ssim": 0.96, "psnr": 35.0, "tile": 0.90},
+    "terrain-fill":   {"ssim": 0.96, "psnr": 35.0, "tile": 0.90},
+    "terrain-border": {"ssim": 0.98, "psnr": 38.0, "tile": 0.95},
+    "engine":         {"ssim": 0.99, "psnr": 40.0, "tile": 0.97}
+  },
+  "original": {"ssim_loss": 0.01, "psnr_loss": 2.0},
+  "rules": [
+    {"match": "/Comic_", "class": "comic"},
+    {"match": "/(Episodes2?|CakeRace2?|Loot_Box2?|Craft_Machine|Coinstore_HiddenLoot2?|Hidden_Loot|Wheel|Wheel_Parent)\\.png$", "class": "spine"},
+    {"match": "/(MenuAtlas2?|ThroneroomAtlas|TransitionAtlas|coin_background|PurpleCoin_background|Daily_menu_frame|frame|RewardVideoButton(Retry)?|TV_Balloon|hd_icon|app_icon|loading|mask|JackPotStar|EpicWow|Level_Up_Wheel_Prize|Crafting_Curtain|snout_intro_bg_(middle|side)|Bad_Piggies_Custom_Splash_2048x1152)\\.png$", "class": "ui"},
+    {"match": "/Resources/achievements/", "class": "ui"},
+    {"match": "/(Background_[A-Za-z]+_Sheet_\\d+|[A-Za-z]+_Sky_Texture|Maya_Backgrounds_sky|Audience_background|Workshop_background)\\.png$", "class": "background"},
+    {"match": "/(Ground_[A-Za-z_0-9]*(Texture|texture|cave|cave_dark|Texture_BG|texture_bg)(_\\d+)?)\\.png$", "size_at_least": 256, "class": "terrain-fill"},
+    {"match": "/(Ground_[A-Za-z_0-9]+|Border(_Maya_Cave)?|defaultcurvetexture|defaultfilltexture)\\.png$", "class": "terrain-border"},
+    {"match": "/(IngameAtlas[23]?|Ingame_Characters_Sheet_01|Ingame_Sheet_04|Particles_Sheet_01|Props_[A-Za-z_0-9]+|RopeSegment(_[a-z]+)?|BirdWakeUpMeter)\\.png$", "class": "world"},
+    {"match": "/(cursor|labelbackground|Light_Gradient)\\.png$", "class": "engine"}
+  ]
+}
