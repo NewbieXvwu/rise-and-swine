@@ -92,6 +92,16 @@ public static class GamePhysics
 		return Physics.CheckSphere(position, radius, layerMask);
 	}
 
+	// The replay harness's invariant: nothing with a collider sits in the
+	// default physics scene. The default scene is where a query would look if
+	// it escaped the attempt's scene, so a stray collider there would no longer
+	// touch the level. In the game this is never called.
+	internal static bool DefaultSceneHasCollider(Vector3 center, Vector3 halfExtents, Collider[] results)
+	{
+		return Physics.defaultPhysicsScene.OverlapBox(center, halfExtents, results,
+			Quaternion.identity, Physics.AllLayers, QueryTriggerInteraction.Collide) != 0;
+	}
+
 	private static T Bind<T>(string name) where T : Delegate
 	{
 		var method = typeof(Physics).GetMethod(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);

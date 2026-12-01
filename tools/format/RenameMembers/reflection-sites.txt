@@ -51,3 +51,7 @@ SpineBakeParityTests.AssertConst(Type,string,object)	type.GetField(name)	test: c
 WorldTextConverter.HolderProperty(GameObject[],Reference,out SerializedObject)	serialized.FindProperty(reference.property)	serialized property paths that CaptureReferences recorded from SerializedProperty.propertyPath of references to the converted texts
 WorldTextLayoutTests.Call(string)	Parity.GetMethod(name)	test support: WorldTextParity method names, string constants at the callers
 WorldTextLayoutTests.Field(string)	Parity.GetField(name)	test support: WorldTextParity field names, string constants at the callers
+SimAttempt.EventData(object)	data.GetType().GetFields()	every public field of every EventManager event, serialised by the field's own name
+SimIds.InstanceFields(Type)	current.GetFields()	every instance field of a game type, for describe and the generic get query
+SimWorld.EngineProperties(Component,Type)	type.GetProperties()	every public property of an engine physics component, for describe
+SimWorld.Member(object,string)	engine.GetProperty(name)	get(id, path) reads a public property of an engine type by the path segment; game-code properties are refused

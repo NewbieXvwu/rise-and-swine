@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -155,8 +155,7 @@ internal sealed class ReplayAttempt
 				outside = body;
 			}
 		}
-		if (Physics.defaultPhysicsScene.OverlapBox(Vector3.zero, Vector3.one * 1e6f, outsideColliders,
-			Quaternion.identity, Physics.AllLayers, QueryTriggerInteraction.Collide) != 0)
+		if (GamePhysics.DefaultSceneHasCollider(Vector3.zero, Vector3.one * 1e6f, outsideColliders))
 		{
 			outside = outsideColliders[0];
 		}

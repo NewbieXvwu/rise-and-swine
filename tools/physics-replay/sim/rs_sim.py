@@ -39,6 +39,11 @@ import time
 import traceback
 import zlib
 
+# Never write __pycache__ next to the guides: the Unity Editor watches the
+# project folder, and a handful of new .pyc files makes it force a script
+# recompile in the middle of a Play session (which fails the host test).
+sys.dont_write_bytecode = True
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, HERE)
@@ -49,6 +54,12 @@ DEFAULT_HOST = "127.0.0.1:47610"
 HELD_OUT_SEEDS = [20261201 + i for i in range(10)]
 # Pumps the bellows at many frames, so the rewind replays several actions.
 SELFTEST_GUIDE = "episode_1/level_05/bellows-dash.py"
+# A bird level: sleeping birds add up the noise of sounds that are playing,
+# and the sound repeat limiter reads the real-time clock, so a wall-clock
+# pause would show up here first (tools/physics-replay/README.md).
+BIRD_LEVEL = "episode_4/scenario_56"
+BIRD_BLUEPRINT = "one-star"
+BIRD_FRAMES = 1000
 
 
 class SimError(Exception):
@@ -766,6 +777,26 @@ def command_guides(args):
 # Self-test: pauses, breakpoints, screenshots and rewinds leave the trajectory alone.
 
 
+def run_plain(level, blueprint, seed, frames, connection, gadget=None):
+    """One attempt with at most one run-bar press, for the invariance comparisons."""
+    sim = Sim(level, blueprint, seed, max_frames=frames, connection=connection)
+    try:
+        sim.load()
+        if gadget:
+            sim.gadget(gadget)
+        sim.finish(frames)
+        result = sim.result
+        result["hashes"] = sim.hashes()
+        return result
+    finally:
+        if sim.loaded:
+            try:
+                sim.request("end")
+            except SimError:
+                pass
+            sim.loaded = False
+
+
 def command_selftest(args):
     path = os.path.join(guide_header.guides_root(ROOT), *SELFTEST_GUIDE.split("/"))
     header, problems = guide_header.read_header(path, ROOT)
@@ -824,6 +855,53 @@ def command_selftest(args):
             failures.append(f"rewind before the last action was not exact (first mismatch {early['firstMismatch']})")
         sim.request("end")
         sim.loaded = False
+
+        # A bird level, where sleeping birds add up the noise of the sounds that
+        # are playing: the sound repeat limiter reads the real-time clock, so a
+        # wall-clock pause between frames would change when the bird wakes.
+        bird_plain = run_plain(BIRD_LEVEL, BIRD_BLUEPRINT, seed, BIRD_FRAMES, connection, gadget="Engine")
+        print(f"bird plain run: {bird_plain['frame']} frames, ended {bird_plain['ended']}, hash {bird_plain['hash']}")
+        bird = Sim(BIRD_LEVEL, BIRD_BLUEPRINT, seed, max_frames=BIRD_FRAMES, interactive=True, connection=connection)
+        bird_pauses = []
+
+        def bird_pause(label):
+            bird_pauses.append(label)
+            time.sleep(args.pause)
+            bird.state
+            bird.query(kinds=["part"], fields=["position"])
+            bird.describe(["collider", "part"])
+            with tempfile.TemporaryDirectory() as directory:
+                bird.screenshot(os.path.join(directory, "frame.png"), 320, 180, overlay=True)
+                bird.screenshot(os.path.join(directory, "level.png"), 320, 180, camera="level")
+
+        bird.on_break = bird_pause
+        end = max(2, bird_plain["frame"])
+        for frame in sorted({1, end // 4, end // 2, max(1, end - 1)}):
+            bird.break_at(frame)
+        bird.break_on("BirdWakeUpEvent")
+        bird.load()
+        bird_pause("launch")
+        # The engine's noise wakes the sleeping birds around frame 117.
+        bird.gadget("Engine")
+        for _ in bird.run(BIRD_FRAMES):
+            pass
+        bird_paused = bird.result
+        bird_hashes = bird.hashes()
+        print(f"bird paused run: {len(bird_pauses)} pauses of {args.pause} s, ended {bird_paused['ended']}, hash {bird_paused['hash']}")
+        if bird_hashes != bird_plain["hashes"]:
+            failures.append("pausing at bird-level frames changed the trajectory")
+        if len(bird_pauses) < 2:
+            failures.append("the bird-level breakpoints never stopped the run")
+        middle = bird_paused["frame"] // 2
+        rewound = bird.rewind(middle)
+        print(f"bird rewind to {middle}: exact {rewound['exact']}, replayed {rewound['replayedActions']} actions")
+        if not rewound["exact"]:
+            failures.append(f"bird rewind to {middle} was not exact (first mismatch {rewound['firstMismatch']})")
+        bird.finish(BIRD_FRAMES)
+        if bird.hashes() != bird_plain["hashes"]:
+            failures.append("running on after the bird rewind did not repeat the trajectory")
+        bird.request("end")
+        bird.loaded = False
     finally:
         if args.shutdown:
             try:
@@ -1037,7 +1115,7 @@ def command_session(args):
                    "script": os.path.abspath(args.script) if args.script else None, "maxFrames": args.max_frames}
         log = path[:-5] + ".log"
         with open(log, "w") as output:
-            subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), "_serve", args.name, json.dumps(options)],
+            subprocess.Popen([sys.executable, "-I", "-B", os.path.abspath(__file__), "_serve", args.name, json.dumps(options)],
                              stdout=output, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
         deadline = time.monotonic() + args.timeout
         while not os.path.exists(path):

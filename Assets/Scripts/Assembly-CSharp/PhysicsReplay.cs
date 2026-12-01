@@ -391,6 +391,10 @@ public static class PhysicsReplay
 		{
 			ReplayAttempt.Current = null;
 			ReplayFixture.Scene = null;
+			// The session's fixture save folder and Asset Database reads must not
+			// outlive the replay: a later normal Play session would use them.
+			ReplayFixture.ProfilePath = null;
+			ReadsEpisodeAssets = false;
 			if (replayScene.IsValid())
 			{
 				SceneManager.SetActiveScene(stagingScene);

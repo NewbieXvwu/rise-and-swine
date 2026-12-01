@@ -70,6 +70,7 @@ public static class SimHost
 		float timestep = Time.fixedDeltaTime;
 		TcpListener listener = null;
 		var connection = new Connection(timestep);
+		bool startedSession = !SingletonSpawner.SpawnDone;
 		StopRequested = false;
 		RestartRequested = false;
 		try
@@ -87,7 +88,7 @@ public static class SimHost
 			PlayerLoop.SetPlayerLoop(hostLoop);
 			// Frames are drawn only for screenshots.
 			OnDemandRendering.renderFrameInterval = 1000;
-			if (!SingletonSpawner.SpawnDone)
+			if (startedSession)
 			{
 				Require(startSession != null, "Start the SimHost in a running game session.");
 				startSession();
@@ -137,6 +138,12 @@ public static class SimHost
 			Application.targetFrameRate = oldFrameRate;
 			Application.runInBackground = oldBackground;
 			Time.timeScale = oldScale;
+			// A session this host created must not leave the Editor's normal play
+			// writing to the fixture's save folder.
+			if (startedSession)
+			{
+				ReplayFixture.ProfilePath = null;
+			}
 		}
 	}
 
@@ -236,6 +243,7 @@ public static class SimHost
 					break;
 				}
 			}
+			CloseStreams();
 			// A controller that goes away takes its attempt with it.
 			if (attempt != null)
 			{
@@ -244,8 +252,17 @@ public static class SimHost
 			}
 		}
 
+		private void CloseStreams()
+		{
+			reader?.Dispose();
+			writer?.Dispose();
+			reader = null;
+			writer = null;
+		}
+
 		public void Abandon()
 		{
+			CloseStreams();
 			if (attempt != null)
 			{
 				// The host is ending with an error: leave no hook behind.
