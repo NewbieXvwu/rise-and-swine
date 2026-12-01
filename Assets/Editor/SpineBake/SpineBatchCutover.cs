@@ -72,6 +72,13 @@ public static class SpineBatchCutover
 		AssetDatabase.SaveAssets();
 	}
 
+	private static readonly Rig[] Batch3 =
+	{
+		new Rig { Name = "TuskTilDawn", Data = "Assets/ScriptableObject/TuskTilDawn_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/EpisodeButtonHalloween.prefab" }, Scenes = Array.Empty<string>() },
+		new Rig { Name = "BarrelPig", Data = "Assets/ScriptableObject/BarrelPig_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/SeasonEndDialog.prefab" }, Scenes = Array.Empty<string>() },
+		new Rig { Name = "TV_Balloon", Data = "Assets/ScriptableObject/TV_Balloon_SkeletonData.asset", Prefabs = Array.Empty<string>(), Scenes = new[] { "Assets/Scene/Scenes/UI/CakeRaceMenu.unity", "Assets/Scene/Scenes/UI/MainMenu.unity" } },
+	};
+
 	[MenuItem("Tools/Rise and Swine/Spine Bake/Batch 2")]
 	public static void BakeAndCutOverBatch2()
 	{
@@ -89,6 +96,28 @@ public static class SpineBatchCutover
 			SpineBakeResult result = SpineCompactBaker.BakeRig(data, options);
 			foreach (string prefab in rig.Prefabs) CutPrefab(rig, data, result.PrefabPath, prefab);
 			Debug.Log("Batch 2: " + rig.Name + " baked " + result.RendererCount + " renderers");
+		}
+		AssetDatabase.SaveAssets();
+	}
+
+	[MenuItem("Tools/Rise and Swine/Spine Bake/Batch 3")]
+	public static void BakeAndCutOverBatch3()
+	{
+		foreach (Rig rig in Batch3)
+		{
+			SkeletonDataAsset data = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.Data);
+			if (data == null) throw new InvalidOperationException("Missing " + rig.Data);
+			var options = new SpineBakeOptions
+			{
+				OutputFolder = "Assets/SpineBaked/Batch3/" + rig.Name,
+				SkinName = "default",
+				DefaultAnimation = string.Empty,
+				PrefabName = rig.Name + "_Baked",
+			};
+			SpineBakeResult result = SpineCompactBaker.BakeRig(data, options);
+			foreach (string prefab in rig.Prefabs) CutPrefab(rig, data, result.PrefabPath, prefab);
+			foreach (string scene in rig.Scenes) CutScene(rig, data, result.PrefabPath, scene);
+			Debug.Log("Batch 3: " + rig.Name + " baked " + result.RendererCount + " renderers");
 		}
 		AssetDatabase.SaveAssets();
 	}

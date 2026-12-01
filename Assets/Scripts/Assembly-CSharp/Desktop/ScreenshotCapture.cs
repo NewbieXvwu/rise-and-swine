@@ -216,6 +216,10 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("ui/main_menu", () => MenuScreen("ui/main_menu", "MainMenu", () => gameManager.LoadMainMenu(false))));
 		list.Add(new Target("ui/settings_panel", () => SettingsPanel("ui/settings_panel")));
 		list.Add(new Target("ui/episode_selection", () => MenuScreen("ui/episode_selection", "EpisodeSelection", () => gameManager.LoadEpisodeSelection(false))));
+		if (ScreenshotCapture.HasFlag("-rs-capture-batch3"))
+		{
+			list.Add(new Target("batch3/season_end_dialog", () => SeasonEndDialog()));
+		}
 		if (ScreenshotCapture.HasFlag("-rs-capture-pilot-flash"))
 		{
 			list.Add(new Target("pilot/tile_flash", () => TileFlash()));
@@ -1249,6 +1253,23 @@ public class ScreenshotCapture : MonoBehaviour
 		}
 		yield return WaitFor(() => bundleIds.TrueForAll(Bundle.IsBundleLoaded), LoadTimeoutFrames);
 		yield return MenuScreen(id, scene, () => Singleton<Loader>.Instance.LoadLevel(scene, GameManager.GameState.Cutscene, false, true));
+	}
+
+	// The season-end dialog with a fixed season, rank and reward.
+	private IEnumerator SeasonEndDialog()
+	{
+		yield return Load(() => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), () => SceneIs("CakeRaceMenu") && !Loader.isLoadingLevel);
+		var menu = FindAnyObjectByType<CakeRaceMenu>();
+		var field = typeof(CakeRaceMenu).GetField("seasonEndDialogPopup", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+		GameObject prefab = (GameObject)field.GetValue(menu);
+		GameObject dialog = Instantiate(prefab, Vector3.zero, Quaternion.identity);
+		dialog.transform.position += Vector3.back * 20f;
+		LeaderboardSeasonEndDialog end = dialog.GetComponent<LeaderboardSeasonEndDialog>();
+		end.SetSeason(12);
+		end.SetCrateRankAndReward(LootCrateType.Wood, 3, 100);
+		UnityEngine.Random.InitState(Seed);
+		yield return Settle(ScreenFrames);
+		yield return Capture("batch3/season_end_dialog");
 	}
 
 	private IEnumerator LootWheelPanel(string id)
