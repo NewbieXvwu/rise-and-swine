@@ -58,3 +58,5 @@ e7282cf97a93e0db1b9dfaef95e157e378a78ed0
 6e9fb03962eaa7211faf54aa221658ab184a2add
 # Rename camera script locals from the H2 mapping (H2)
 d1a980dc03a610e4be4de62cd5a2a8bf0169defd
+# Rename propulsion and wheel part locals from the H2 mapping (H2)
+eafe29201122b6fe5a82944b8ce4349f4a05865f

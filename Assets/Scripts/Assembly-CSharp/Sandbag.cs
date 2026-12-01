@@ -48,12 +48,12 @@ public class Sandbag : BasePart
 		m_partType = BasePart.PartType.Sandbag;
 		if (m_numberOfBalloons > 1)
 		{
-			GameObject gameObject = Instantiate<GameObject>(base.gameObject);
-			gameObject.transform.position = transform.position;
-			Sandbag component = gameObject.GetComponent<Sandbag>();
-			component.m_numberOfBalloons = m_numberOfBalloons - 1;
-			contraption.AddRuntimePart(component);
-			gameObject.transform.parent = contraption.transform;
+			GameObject duplicate = Instantiate<GameObject>(base.gameObject);
+			duplicate.transform.position = transform.position;
+			Sandbag duplicateSandbag = duplicate.GetComponent<Sandbag>();
+			duplicateSandbag.m_numberOfBalloons = m_numberOfBalloons - 1;
+			contraption.AddRuntimePart(duplicateSandbag);
+			duplicate.transform.parent = contraption.transform;
 		}
 		if (!gameObject.GetComponent<SphereCollider>())
 		{
@@ -71,30 +71,30 @@ public class Sandbag : BasePart
 		CachedRigidbody.constraints = (RigidbodyConstraints)56;
 		if (m_connectedPart)
 		{
-			Vector3 position = transform.position;
+			Vector3 originalPosition = transform.position;
 			transform.position = m_connectedPart.transform.position - Vector3.up * 0.5f;
 			SpringJoint springJoint = gameObject.AddJoint<SpringJoint>();
 			springJoint.connectedBody = m_connectedPart.CachedRigidbody;
 			m_connectedLocalPos = m_connectedPart.transform.InverseTransformPoint(transform.position);
-			int numberOfBalloons = m_numberOfBalloons;
-			Vector3 b;
+			int balloonCount = m_numberOfBalloons;
+			Vector3 balloonOffset;
 			float maxDistance;
-			if (numberOfBalloons != 1)
+			if (balloonCount != 1)
 			{
-				if (numberOfBalloons != 2)
+				if (balloonCount != 2)
 				{
-					b = new Vector3(0f, -0.35f, -0.03f);
+					balloonOffset = new Vector3(0f, -0.35f, -0.03f);
 					maxDistance = 0.65f;
 				}
 				else
 				{
-					b = new Vector3(0.35f, -0.3f, -0.02f);
+					balloonOffset = new Vector3(0.35f, -0.3f, -0.02f);
 					maxDistance = 0.55f;
 				}
 			}
 			else
 			{
-				b = new Vector3(-0.15f, -0.15f, -0.01f);
+				balloonOffset = new Vector3(-0.15f, -0.15f, -0.01f);
 				maxDistance = 0.5f;
 			}
 			springJoint.minDistance = 0f;
@@ -102,7 +102,7 @@ public class Sandbag : BasePart
 			springJoint.anchor = Vector3.up * 0.5f;
 			springJoint.spring = 100f;
 			springJoint.damper = 10f;
-			transform.position = position + b;
+			transform.position = originalPosition + balloonOffset;
 			LineRenderer lineRenderer = gameObject.AddComponent<LineRenderer>();
 			lineRenderer.material = m_stringMaterial;
 			lineRenderer.positionCount = 2;
@@ -113,24 +113,24 @@ public class Sandbag : BasePart
 		}
 		else
 		{
-			int numberOfBalloons2 = m_numberOfBalloons;
-			Vector3 b2;
-			if (numberOfBalloons2 != 1)
+			int balloonCount = m_numberOfBalloons;
+			Vector3 balloonOffset;
+			if (balloonCount != 1)
 			{
-				if (numberOfBalloons2 != 2)
+				if (balloonCount != 2)
 				{
-					b2 = new Vector3(0f, -0.35f, -0.03f);
+					balloonOffset = new Vector3(0f, -0.35f, -0.03f);
 				}
 				else
 				{
-					b2 = new Vector3(0.35f, -0.3f, -0.02f);
+					balloonOffset = new Vector3(0.35f, -0.3f, -0.02f);
 				}
 			}
 			else
 			{
-				b2 = new Vector3(-0.15f, -0.15f, -0.01f);
+				balloonOffset = new Vector3(-0.15f, -0.15f, -0.01f);
 			}
-			transform.position += b2;
+			transform.position += balloonOffset;
 		}
 	}
 
@@ -144,22 +144,22 @@ public class Sandbag : BasePart
 		if (!m_dropped)
 		{
 			m_dropped = true;
-			SpringJoint component = GetComponent<SpringJoint>();
+			SpringJoint joint = GetComponent<SpringJoint>();
 			contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), -1);
 			gameObject.layer = LayerMask.NameToLayer("DroppedSandbag");
-			if (component && component.connectedBody)
+			if (joint && joint.connectedBody)
 			{
-				component.connectedBody.AddForce(5f * Vector3.up, ForceMode.Impulse);
+				joint.connectedBody.AddForce(5f * Vector3.up, ForceMode.Impulse);
 				CachedRigidbody.AddForce(-4f * Vector3.up, ForceMode.Impulse);
 			}
-			if (component)
+			if (joint)
 			{
-				Destroy(component);
+				Destroy(joint);
 			}
-			LineRenderer component2 = GetComponent<LineRenderer>();
-			if (component2)
+			LineRenderer line = GetComponent<LineRenderer>();
+			if (line)
 			{
-				Destroy(component2);
+				Destroy(line);
 			}
 		}
 	}
@@ -167,18 +167,18 @@ public class Sandbag : BasePart
 	public new void LateUpdate()
 	{
 		base.LateUpdate();
-		SpringJoint component = GetComponent<SpringJoint>();
-		if (!component)
+		SpringJoint joint = GetComponent<SpringJoint>();
+		if (!joint)
 		{
 			return;
 		}
-		LineRenderer component2 = GetComponent<LineRenderer>();
-		Vector3 position = transform.position + transform.up * 0.4f;
-		if (component.connectedBody)
+		LineRenderer line = GetComponent<LineRenderer>();
+		Vector3 topPosition = transform.position + transform.up * 0.4f;
+		if (joint.connectedBody)
 		{
-			Vector3 position2 = component.connectedBody.transform.TransformPoint(m_connectedLocalPos);
-			component2.SetPosition(0, position);
-			component2.SetPosition(1, position2);
+			Vector3 anchorPosition = joint.connectedBody.transform.TransformPoint(m_connectedLocalPos);
+			line.SetPosition(0, topPosition);
+			line.SetPosition(1, anchorPosition);
 		}
 	}
 
