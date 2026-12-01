@@ -19,14 +19,12 @@ public sealed class AnimationPlaybackParityFixTests
 	{
 		public readonly List<string> Events = new List<string>();
 
-		public Animation LegacyToDisable;
-		public AnimationPlayback PlaybackToDisable;
+		public GameObject DisableTarget;
 
 		public void DisablePlayback()
 		{
 			Events.Add("disable");
-			if (LegacyToDisable) LegacyToDisable.enabled = false;
-			if (PlaybackToDisable) PlaybackToDisable.enabled = false;
+			if (DisableTarget) DisableTarget.SetActive(false);
 		}
 
 		public void Second()
@@ -282,8 +280,8 @@ public sealed class AnimationPlaybackParityFixTests
 		}
 		Rig legacy = MakeRig(true, legacyClip);
 		Rig modern = MakeRig(false, modernClip);
-		legacy.Receiver.LegacyToDisable = legacy.Legacy;
-		modern.Receiver.PlaybackToDisable = modern.Playback;
+		legacy.Receiver.DisableTarget = legacy.Root;
+		modern.Receiver.DisableTarget = modern.Root;
 		Play(legacy);
 		Play(modern);
 		for (int i = 0; i < 30; i++) yield return null;

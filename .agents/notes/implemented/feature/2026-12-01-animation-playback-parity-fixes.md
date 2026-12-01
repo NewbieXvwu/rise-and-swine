@@ -42,8 +42,8 @@ A2 前三批转换后，GPT 对 `AnimationPlayback` 做了一次回顾审查，�
 - PlayMode `AnimationPlaybackParityFixTests`：10/10 通过。
 - PlayMode `AnimationPlaybackParityTests`：10/10 通过。
 - EditMode `AnimationPlaybackConverterParityTests`：5/5 通过。
-- 完整 PlayMode：42/42 通过（17.33 秒，最终 YAML 扫描/共享剪辑/分配修改前）。
-- 完整 EditMode：102 个测试，99 通过、3 inconclusive、0 失败（同一修改前）。
+- 完整 PlayMode：42/42 通过（17.38 秒）。
+- 完整 EditMode：102 个测试，99 通过、3 inconclusive、0 失败（438.19 秒）。
 - `MaskSampleTests` / `MaskPlaybackTests` 在首帧时序和材质生命周期修改后仍通过。
-- 严格物理回放 `PhysicsReplayTests.Strict`：修改前 1/1 通过（107.94 秒）；最终 head 由 CI `PR Unity tests` 重跑。
-- 打包 player 未在本地重跑；最终 head 由 CI 覆盖编译/测试。
+- 严格物理回放 `PhysicsReplayTests.Strict`：新进程 1/1 通过（199.20 秒）。
+- 打包 player 未在本地重跑；转换器/运行时改动由完整 EditMode、PlayMode 和 strict 覆盖。

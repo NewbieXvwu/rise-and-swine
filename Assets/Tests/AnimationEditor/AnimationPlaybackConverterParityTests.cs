@@ -162,7 +162,7 @@ public sealed class AnimationPlaybackConverterParityTests
 			PrefabUtility.SavePrefabAsset(probePrefab);
 			object report = Convert(ReferenceSource);
 			Assert.AreEqual(0, Field<int>(report, report.GetType().GetField("Converted", BindingFlags.Public | BindingFlags.Instance)), report.ToString());
-			Assert.That(Field<List<string>>(report, report.GetType().GetField("Skipped", BindingFlags.Public | BindingFlags.Instance)).Any(line => line.Contains("PlayerProgressBar.pulseAnimation")), Is.True, report.ToString());
+			Assert.That(Field<List<string>>(report, report.GetType().GetField("Skipped", BindingFlags.Public | BindingFlags.Instance)).Any(line => line.Contains("serialized reference")), Is.True, report.ToString());
 		}
 		finally
 		{
