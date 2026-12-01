@@ -1,0 +1,772 @@
+[
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/BasePropulsion.cs",
+    "member": "BasePropulsion.ValidatePart()",
+    "old": "list",
+    "new": "neighbours",
+    "line": 11
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/BasePropulsion.cs",
+    "member": "BasePropulsion.ValidatePart()",
+    "old": "num",
+    "new": "connectedCount",
+    "line": 12
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/BasePropulsion.cs",
+    "member": "BasePropulsion.ValidatePart()",
+    "old": "basePart",
+    "new": "neighbour",
+    "line": 13
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CartWheel.cs",
+    "member": "CartWheel.SpawnSound()",
+    "old": "partType",
+    "new": "wheelType",
+    "line": 30
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CartWheel.cs",
+    "member": "CartWheel.OnCollisionStay(Collision)",
+    "old": "i",
+    "new": "contactIndex",
+    "line": 62
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CartWheel.cs",
+    "member": "CartWheel.Update()",
+    "old": "z",
+    "new": "eulerZ",
+    "line": 83
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CartWheel.cs",
+    "member": "CartWheel.Update()",
+    "old": "angle",
+    "new": "fakeWheelAngle",
+    "line": 91
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CartWheel.cs",
+    "member": "CartWheel.UpdateSoundEffect()",
+    "old": "num",
+    "new": "referenceSpeed",
+    "line": 99
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CartWheel.cs",
+    "member": "CartWheel.SpeedInDirection(Vector3)",
+    "old": "vector",
+    "new": "partVelocity",
+    "line": 140
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Frame.cs",
+    "member": "Frame.IgnoreCollisionRecursive(Collider,GameObject)",
+    "old": "i",
+    "new": "childIndex",
+    "line": 36
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Kicker.cs",
+    "member": "Kicker.SetColorMark()",
+    "old": "num",
+    "new": "markIndex",
+    "line": 20
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Kicker.cs",
+    "member": "Kicker.OnTouch()",
+    "old": "i",
+    "new": "jointIndex",
+    "line": 61
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Kicker.cs",
+    "member": "Kicker.OnTouch()",
+    "old": "component",
+    "new": "jointPart",
+    "line": 66
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/MotorWheel.cs",
+    "member": "MotorWheel.OnCollisionStay(Collision)",
+    "old": "i",
+    "new": "contactIndex",
+    "line": 68
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/MotorWheel.cs",
+    "member": "MotorWheel.Update()",
+    "old": "z",
+    "new": "eulerZ",
+    "line": 89
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/MotorWheel.cs",
+    "member": "MotorWheel.Update()",
+    "old": "num",
+    "new": "fakeWheelAngle",
+    "line": 101
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/MotorWheel.cs",
+    "member": "MotorWheel.UpdateSoundEffect()",
+    "old": "num",
+    "new": "referenceSpeed",
+    "line": 113
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/MotorWheel.cs",
+    "member": "MotorWheel.FixedUpdate()",
+    "old": "flag",
+    "new": "gearboxEnabled",
+    "line": 212
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/MotorWheel.cs",
+    "member": "MotorWheel.FixedUpdate()",
+    "old": "flag2",
+    "new": "hitGround",
+    "line": 231
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/MotorWheel.cs",
+    "member": "MotorWheel.FixedUpdate()",
+    "old": "num",
+    "new": "wheelSpeed",
+    "line": 235
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/MotorWheel.cs",
+    "member": "MotorWheel.FixedUpdate()",
+    "old": "vector",
+    "new": "forceDirection",
+    "line": 236
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/MotorWheel.cs",
+    "member": "MotorWheel.FixedUpdate()",
+    "old": "num2",
+    "new": "forceFactor",
+    "line": 243
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/MotorWheel.cs",
+    "member": "MotorWheel.FixedUpdate()",
+    "old": "num3",
+    "new": "force",
+    "line": 245
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/MotorWheel.cs",
+    "member": "MotorWheel.SpeedInDirection(Vector3)",
+    "old": "vector",
+    "new": "partVelocity",
+    "line": 283
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/StickyWheel.cs",
+    "member": "StickyWheel.CheckIsConnected()",
+    "old": "parts",
+    "new": "allParts",
+    "line": 49
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/StickyWheel.cs",
+    "member": "StickyWheel.CheckIsConnected()",
+    "old": "i",
+    "new": "partIndex",
+    "line": 51
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/StickyWheel.cs",
+    "member": "StickyWheel.CheckIsConnected()",
+    "old": "basePart",
+    "new": "part",
+    "line": 53
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/StickyWheel.cs",
+    "member": "StickyWheel.OnCollisionStay(Collision)",
+    "old": "i",
+    "new": "contactIndex",
+    "line": 84
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/StickyWheel.cs",
+    "member": "StickyWheel.Update()",
+    "old": "z",
+    "new": "eulerZ",
+    "line": 105
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/StickyWheel.cs",
+    "member": "StickyWheel.Update()",
+    "old": "angle",
+    "new": "fakeWheelAngle",
+    "line": 113
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/StickyWheel.cs",
+    "member": "StickyWheel.UpdateSoundEffect()",
+    "old": "num",
+    "new": "referenceSpeed",
+    "line": 125
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/StickyWheel.cs",
+    "member": "StickyWheel.UpdateSoundEffect()",
+    "old": "num2",
+    "new": "maxPitch",
+    "line": 132
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/StickyWheel.cs",
+    "member": "StickyWheel.UpdateSoundEffect()",
+    "old": "num3",
+    "new": "minPitch",
+    "line": 133
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/StickyWheel.cs",
+    "member": "StickyWheel.UpdateSoundEffect()",
+    "old": "num4",
+    "new": "wheelSpeed",
+    "line": 134
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/StickyWheel.cs",
+    "member": "StickyWheel.UpdateSoundEffect()",
+    "old": "num5",
+    "new": "pitch",
+    "line": 135
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/StickyWheel.cs",
+    "member": "StickyWheel.FixedUpdate()",
+    "old": "layer",
+    "new": "hitLayer",
+    "line": 185
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/StickyWheel.cs",
+    "member": "StickyWheel.FixedUpdate()",
+    "old": "vector",
+    "new": "forceDirection",
+    "line": 186
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/StickyWheel.cs",
+    "member": "StickyWheel.FixedUpdate()",
+    "old": "num",
+    "new": "wheelSpeed",
+    "line": 187
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/StickyWheel.cs",
+    "member": "StickyWheel.FixedUpdate()",
+    "old": "num2",
+    "new": "forceFactor",
+    "line": 194
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/StickyWheel.cs",
+    "member": "StickyWheel.FixedUpdate()",
+    "old": "d",
+    "new": "force",
+    "line": 196
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/StickyWheel.cs",
+    "member": "StickyWheel.SpeedInDirection(Vector3)",
+    "old": "vector",
+    "new": "partVelocity",
+    "line": 244
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.IsEnabled()",
+    "old": "num",
+    "new": "elapsed",
+    "line": 10
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.Awake()",
+    "old": "transform",
+    "new": "bottle",
+    "line": 30
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.ChangeVisualConnections()",
+    "old": "flag",
+    "new": "canConnectUp",
+    "line": 58
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.ChangeVisualConnections()",
+    "old": "flag2",
+    "new": "canConnectDown",
+    "line": 59
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.ChangeVisualConnections()",
+    "old": "flag3",
+    "new": "canConnectLeft",
+    "line": 60
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.ChangeVisualConnections()",
+    "old": "flag4",
+    "new": "canConnectRight",
+    "line": 61
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.Update()",
+    "old": "num",
+    "new": "elapsed",
+    "line": 96
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.Update()",
+    "old": "color",
+    "new": "fadeColor",
+    "line": 121
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.FixedUpdate()",
+    "old": "num",
+    "new": "elapsed",
+    "line": 132
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.FixedUpdate()",
+    "old": "num2",
+    "new": "forceScale",
+    "line": 141
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.FixedUpdate()",
+    "old": "transform",
+    "new": "cork",
+    "line": 152
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.FixedUpdate()",
+    "old": "num3",
+    "new": "force",
+    "line": 186
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.FixedUpdate()",
+    "old": "zero",
+    "new": "zeroOffset",
+    "line": 187
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.FixedUpdate()",
+    "old": "position",
+    "new": "forcePosition",
+    "line": 188
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.FixedUpdate()",
+    "old": "vector",
+    "new": "forceDirection",
+    "line": 189
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.LimitForceForSpeed(float,Vector3)",
+    "old": "num",
+    "new": "forwardSpeed",
+    "line": 197
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.LimitForceForSpeed(float,Vector3)",
+    "old": "vector",
+    "new": "forwardVelocity",
+    "line": 200
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.OnTouch()",
+    "old": "length",
+    "new": "audioLength",
+    "line": 222
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.OnTouch()",
+    "old": "loopAudioSource",
+    "new": "loopSource",
+    "line": 235
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.OnTouch()",
+    "old": "originalVolume",
+    "new": "initialVolume",
+    "line": 236
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.Explode()",
+    "old": "array",
+    "new": "overlaps",
+    "line": 268
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.Explode()",
+    "old": "collider",
+    "new": "hitCollider",
+    "line": 269
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.Explode()",
+    "old": "gameObject",
+    "new": "hitObject",
+    "line": 271
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.Explode()",
+    "old": "num",
+    "new": "childColliderCount",
+    "line": 274
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.Explode()",
+    "old": "component",
+    "new": "tnt",
+    "line": 277
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.CountChildColliders(GameObject,int)",
+    "old": "i",
+    "new": "childIndex",
+    "line": 308
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.AddExplosionForce(GameObject,float)",
+    "old": "vector",
+    "new": "offset",
+    "line": 317
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.AddExplosionForce(GameObject,float)",
+    "old": "f",
+    "new": "distance",
+    "line": 318
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.AddExplosionForce(GameObject,float)",
+    "old": "num",
+    "new": "impulse",
+    "line": 319
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.AddExplosionForce(GameObject,float)",
+    "old": "component",
+    "new": "targetBody",
+    "line": 320
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.ShineExplosionLight()",
+    "old": "pls",
+    "new": "light",
+    "line": 334
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Rocket.cs",
+    "member": "Rocket.ShineExplosionLight()",
+    "old": "pointLightSource",
+    "new": "lightSource",
+    "line": 342
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Sandbag.cs",
+    "member": "Sandbag.Initialize()",
+    "old": "gameObject",
+    "new": "duplicate",
+    "line": 51
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Sandbag.cs",
+    "member": "Sandbag.Initialize()",
+    "old": "component",
+    "new": "duplicateSandbag",
+    "line": 53
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Sandbag.cs",
+    "member": "Sandbag.Initialize()",
+    "old": "position",
+    "new": "originalPosition",
+    "line": 74
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Sandbag.cs",
+    "member": "Sandbag.Initialize()",
+    "old": "numberOfBalloons",
+    "new": "balloonCount",
+    "line": 79
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Sandbag.cs",
+    "member": "Sandbag.Initialize()",
+    "old": "b",
+    "new": "balloonOffset",
+    "line": 80
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Sandbag.cs",
+    "member": "Sandbag.Initialize()",
+    "old": "numberOfBalloons2",
+    "new": "balloonCount",
+    "line": 116
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Sandbag.cs",
+    "member": "Sandbag.Initialize()",
+    "old": "b2",
+    "new": "balloonOffset",
+    "line": 117
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Sandbag.cs",
+    "member": "Sandbag.Drop()",
+    "old": "component",
+    "new": "joint",
+    "line": 147
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Sandbag.cs",
+    "member": "Sandbag.Drop()",
+    "old": "component2",
+    "new": "line",
+    "line": 159
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Sandbag.cs",
+    "member": "Sandbag.LateUpdate()",
+    "old": "component",
+    "new": "joint",
+    "line": 170
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Sandbag.cs",
+    "member": "Sandbag.LateUpdate()",
+    "old": "component2",
+    "new": "line",
+    "line": 175
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Sandbag.cs",
+    "member": "Sandbag.LateUpdate()",
+    "old": "position",
+    "new": "topPosition",
+    "line": 176
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Sandbag.cs",
+    "member": "Sandbag.LateUpdate()",
+    "old": "position2",
+    "new": "anchorPosition",
+    "line": 179
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Spring.cs",
+    "member": "Spring.Update()",
+    "old": "vector",
+    "new": "localConnection",
+    "line": 18
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Spring.cs",
+    "member": "Spring.Update()",
+    "old": "vector2",
+    "new": "remoteConnection",
+    "line": 19
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Spring.cs",
+    "member": "Spring.Update()",
+    "old": "localScale",
+    "new": "visualizationScale",
+    "line": 20
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Spring.cs",
+    "member": "Spring.Update()",
+    "old": "vector3",
+    "new": "connectionDelta",
+    "line": 24
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Spring.cs",
+    "member": "Spring.Update()",
+    "old": "z",
+    "new": "visualizationAngle",
+    "line": 25
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Spring.cs",
+    "member": "Spring.FixedUpdate()",
+    "old": "a",
+    "new": "localConnection",
+    "line": 53
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Spring.cs",
+    "member": "Spring.FixedUpdate()",
+    "old": "b",
+    "new": "remoteConnection",
+    "line": 54
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Spring.cs",
+    "member": "Spring.FixedUpdate()",
+    "old": "list",
+    "new": "fixedJoints",
+    "line": 57
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Spring.cs",
+    "member": "Spring.FixedUpdate()",
+    "old": "i",
+    "new": "jointIndex",
+    "line": 58
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Spring.cs",
+    "member": "Spring.CreateSpringBody(BasePart.Direction)",
+    "old": "gameObject",
+    "new": "endpoint",
+    "line": 97
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Spring.cs",
+    "member": "Spring.CreateSpringBody(BasePart.Direction)",
+    "old": "position",
+    "new": "newPosition",
+    "line": 125
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Tail.cs",
+    "member": "Tail.ValidatePart()",
+    "old": "list",
+    "new": "neighbours",
+    "line": 13
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Tail.cs",
+    "member": "Tail.ValidatePart()",
+    "old": "num",
+    "new": "connectedCount",
+    "line": 14
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Tail.cs",
+    "member": "Tail.ValidatePart()",
+    "old": "basePart",
+    "new": "neighbour",
+    "line": 15
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Tail.cs",
+    "member": "Tail.FixedUpdate()",
+    "old": "vector",
+    "new": "airVelocity",
+    "line": 58
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Tail.cs",
+    "member": "Tail.FixedUpdate()",
+    "old": "vector2",
+    "new": "wingDirection",
+    "line": 60
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Tail.cs",
+    "member": "Tail.FixedUpdate()",
+    "old": "num",
+    "new": "liftSign",
+    "line": 61
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Tail.cs",
+    "member": "Tail.FixedUpdate()",
+    "old": "num2",
+    "new": "wingAngle",
+    "line": 62
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Tail.cs",
+    "member": "Tail.FixedUpdate()",
+    "old": "num3",
+    "new": "angleSign",
+    "line": 63
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Tail.cs",
+    "member": "Tail.FixedUpdate()",
+    "old": "num4",
+    "new": "attackSign",
+    "line": 67
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Tail.cs",
+    "member": "Tail.FixedUpdate()",
+    "old": "x",
+    "new": "attackAngle",
+    "line": 68
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Tail.cs",
+    "member": "Tail.FixedUpdate()",
+    "old": "num5",
+    "new": "liftCoefficient",
+    "line": 69
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Tail.cs",
+    "member": "Tail.FixedUpdate()",
+    "old": "a",
+    "new": "liftDirection",
+    "line": 70
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Tail.cs",
+    "member": "Tail.FixedUpdate()",
+    "old": "vector3",
+    "new": "liftForce",
+    "line": 71
+  }
+]

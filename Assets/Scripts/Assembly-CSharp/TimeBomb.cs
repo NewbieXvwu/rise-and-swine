@@ -57,34 +57,34 @@ public class TimeBomb : BasePart
 		{
 			m_triggered = true;
 			contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), -1);
-			Collider[] array = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
-			foreach (Collider collider in array)
+			Collider[] overlaps = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
+			foreach (Collider hitCollider in overlaps)
 			{
-				GameObject gameObject = FindParentWithRigidBody(collider.gameObject);
-				if (gameObject != null)
+				GameObject hitObject = FindParentWithRigidBody(hitCollider.gameObject);
+				if (hitObject != null)
 				{
-					int num = CountChildColliders(gameObject, 0);
-					AddExplosionForce(gameObject, 1f / (float)num);
+					int childColliderCount = CountChildColliders(hitObject, 0);
+					AddExplosionForce(hitObject, 1f / (float)childColliderCount);
 				}
-				TNT component = collider.GetComponent<TNT>();
-				if (component)
+				TNT tnt = hitCollider.GetComponent<TNT>();
+				if (tnt)
 				{
-					component.Explode();
+					tnt.Explode();
 				}
 			}
 			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, transform.position);
 			WPFMonoBehaviour.effectManager.CreateParticles(smokeCloudPrefab, transform.position - Vector3.forward * 12f, true);
 			contraption.RemovePart(this);
-			List<Joint> list = contraption.FindPartFixedJoints(this);
-			if (list.Count > 0)
+			List<Joint> fixedJoints = contraption.FindPartFixedJoints(this);
+			if (fixedJoints.Count > 0)
 			{
-				for (int j = 0; j < list.Count; j++)
+				for (int jointIndex = 0; jointIndex < fixedJoints.Count; jointIndex++)
 				{
-					bool flag = list[j].gameObject == this || list[j].connectedBody == this;
-					bool flag2 = float.IsInfinity(list[j].breakForce);
-					if (!flag2 || flag)
+					bool attachedToThis = fixedJoints[jointIndex].gameObject == this || fixedJoints[jointIndex].connectedBody == this;
+					bool unbreakable = float.IsInfinity(fixedJoints[jointIndex].breakForce);
+					if (!unbreakable || attachedToThis)
 					{
-						Destroy(list[j]);
+						Destroy(fixedJoints[jointIndex]);
 					}
 				}
 				HandleJointBreak(float.MaxValue, true);
@@ -101,9 +101,9 @@ public class TimeBomb : BasePart
 		{
 			count++;
 		}
-		for (int i = 0; i < obj.transform.childCount; i++)
+		for (int childIndex = 0; childIndex < obj.transform.childCount; childIndex++)
 		{
-			count = CountChildColliders(obj.transform.GetChild(i).gameObject, count);
+			count = CountChildColliders(obj.transform.GetChild(childIndex).gameObject, count);
 		}
 		return count;
 	}
@@ -123,32 +123,32 @@ public class TimeBomb : BasePart
 
 	private void AddExplosionForce(GameObject target, float forceFactor)
 	{
-		Vector3 vector = target.transform.position - transform.position;
-		float f = Mathf.Max(vector.magnitude, 1f);
-		float num = forceFactor * m_explosionImpulse / Mathf.Pow(f, 1.5f);
-		Rigidbody component = target.GetComponent<Rigidbody>();
-		if (component.mass < 0.1f)
+		Vector3 offset = target.transform.position - transform.position;
+		float distance = Mathf.Max(offset.magnitude, 1f);
+		float impulse = forceFactor * m_explosionImpulse / Mathf.Pow(distance, 1.5f);
+		Rigidbody targetBody = target.GetComponent<Rigidbody>();
+		if (targetBody.mass < 0.1f)
 		{
-			num *= component.mass;
+			impulse *= targetBody.mass;
 		}
-		else if (component.mass < 0.4f)
+		else if (targetBody.mass < 0.4f)
 		{
-			num *= component.mass / 0.4f;
+			impulse *= targetBody.mass / 0.4f;
 		}
-		Pig component2 = target.GetComponent<Pig>();
-		if (component2)
+		Pig pig = target.GetComponent<Pig>();
+		if (pig)
 		{
-			component2.PrepareForTNT(transform.position, num);
-			num *= 1.15f;
+			pig.PrepareForTNT(transform.position, impulse);
+			impulse *= 1.15f;
 		}
-		component.AddForce(num * vector.normalized, ForceMode.Impulse);
+		targetBody.AddForce(impulse * offset.normalized, ForceMode.Impulse);
 	}
 
 	private void Update()
 	{
-		Vector3 position = transform.position;
+		Vector3 bombPosition = transform.position;
 		LevelManager.CameraLimits currentCameraLimits = WPFMonoBehaviour.levelManager.CurrentCameraLimits;
-		if (position.x > currentCameraLimits.topLeft.x + currentCameraLimits.size.x * 1.1f || position.x < currentCameraLimits.topLeft.x - currentCameraLimits.size.x * 0.1f)
+		if (bombPosition.x > currentCameraLimits.topLeft.x + currentCameraLimits.size.x * 1.1f || bombPosition.x < currentCameraLimits.topLeft.x - currentCameraLimits.size.x * 0.1f)
 		{
 			EventManager.Send<TimeBomb.BombOutOfBounds>(new TimeBomb.BombOutOfBounds());
 		}
@@ -156,22 +156,22 @@ public class TimeBomb : BasePart
 
 	private IEnumerator ShineLight()
 	{
-		PointLightSource pls = GetComponentInChildren<PointLightSource>();
-		if (pls)
+		PointLightSource light = GetComponentInChildren<PointLightSource>();
+		if (light)
 		{
-			MeshRenderer renderer = transform.GetComponentInChildren<MeshRenderer>();
-			if (renderer)
+			MeshRenderer meshRenderer = transform.GetComponentInChildren<MeshRenderer>();
+			if (meshRenderer)
 			{
-				renderer.enabled = false;
+				meshRenderer.enabled = false;
 			}
-			PointLightSource pointLightSource = pls;
-			pointLightSource.onLightTurnOff += new Action(delegate ()
+			PointLightSource lightSource = light;
+			lightSource.onLightTurnOff += new Action(delegate ()
 			{
 				Destroy(gameObject);
 			});
-			pls.isEnabled = true;
-			yield return new WaitForSeconds(pls.turnOnCurve[pls.turnOnCurve.length - 1].time);
-			pls.isEnabled = false;
+			light.isEnabled = true;
+			yield return new WaitForSeconds(light.turnOnCurve[light.turnOnCurve.length - 1].time);
+			light.isEnabled = false;
 		}
 		else
 		{
@@ -189,24 +189,24 @@ public class TimeBomb : BasePart
 
 	private void FlipRotation(Transform target, bool flipX, bool flipY)
 	{
-		Vector3 localScale = target.localScale;
+		Vector3 scale = target.localScale;
 		if (flipX)
 		{
-			localScale.x = -Mathf.Abs(localScale.x);
+			scale.x = -Mathf.Abs(scale.x);
 		}
 		else
 		{
-			localScale.x = Mathf.Abs(localScale.x);
+			scale.x = Mathf.Abs(scale.x);
 		}
 		if (flipY)
 		{
-			localScale.y = -Mathf.Abs(localScale.y);
+			scale.y = -Mathf.Abs(scale.y);
 		}
 		else
 		{
-			localScale.y = Mathf.Abs(localScale.y);
+			scale.y = Mathf.Abs(scale.y);
 		}
-		target.localScale = localScale;
+		target.localScale = scale;
 	}
 
 	private void CheckRotations()

@@ -8,15 +8,15 @@ public abstract class BasePropulsion : BasePart
 		{
 			return true;
 		}
-		List<BasePart> list = contraption.FindNeighbours(m_coordX, m_coordY);
-		int num = 0;
-		foreach (BasePart basePart in list)
+		List<BasePart> neighbours = contraption.FindNeighbours(m_coordX, m_coordY);
+		int connectedCount = 0;
+		foreach (BasePart neighbour in neighbours)
 		{
-			if (basePart.IsPartOfChassis())
+			if (neighbour.IsPartOfChassis())
 			{
-				num++;
+				connectedCount++;
 			}
 		}
-		return num >= 1;
+		return connectedCount >= 1;
 	}
 }
