@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class PullButton : Widget
 {
@@ -68,7 +69,7 @@ public class PullButton : Widget
 		}
 		else if (input.type == InputEvent.EventType.Release)
 		{
-			if (Time.realtimeSinceStartup - touchStartTime < tapTresholdTime)
+			if (Time.realtimeSinceStartup - touchStartTime < tapThresholdTime)
 			{
 				StartCoroutine(ActivateSequence());
 			}
@@ -199,8 +200,9 @@ public class PullButton : Widget
 	[SerializeField]
 	private Vector3 activatePosition;
 
+	[FormerlySerializedAs("tapTresholdTime")]
 	[SerializeField]
-	private float tapTresholdTime = 0.1f;
+	private float tapThresholdTime = 0.1f;
 
 	[SerializeField]
 	private float dragScale = 1f;
