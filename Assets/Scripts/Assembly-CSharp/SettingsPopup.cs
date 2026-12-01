@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 public class SettingsPopup : TextDialog
@@ -58,7 +59,7 @@ public class SettingsPopup : TextDialog
 	}
 
 	[SerializeField]
-	private TextMesh m_supportId;
+	private TextMeshPro m_supportId;
 
 	[SerializeField]
 	private GameObject m_notConnectedBubble;

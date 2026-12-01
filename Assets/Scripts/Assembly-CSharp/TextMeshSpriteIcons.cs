@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 using TMPro;
 using UnityEngine;
 
@@ -135,7 +136,7 @@ public class TextMeshSpriteIcons : MonoBehaviour, ITextUpdatedReceiver
 				SpriteData spriteData = instance.Find(spriteIcon.spriteId);
 				if (spriteData != null && spriteIcon.atlasReference != null)
 				{
-					replaced = replaced.Replace(spriteIcon.tag, TextMeshSpriteIcons.SpriteTag(spriteIcon.tag));
+					replaced = TextMeshSpriteIcons.ReplaceOutsideSprites(replaced, spriteIcon.tag, TextMeshSpriteIcons.SpriteTag(spriteIcon.tag));
 					quadUvs[spriteIcon.tag] = TextMeshSpriteIcons.QuadUv(spriteData.uv);
 				}
 			}
@@ -148,6 +149,37 @@ public class TextMeshSpriteIcons : MonoBehaviour, ITextUpdatedReceiver
 	public static string SpriteTag(string iconTag)
 	{
 		return "<sprite name=\"" + iconTag + "\">";
+	}
+
+	// text.Replace(iconTag, replacement), except inside a sprite tag: a text
+	// is converted again whenever it is updated (a dialog reopens), and the
+	// "[snout]" of <sprite name="[snout]"> is the sprite's name, not an icon
+	// tag. (A <quad> had no tag in it, so the legacy path did not need this.)
+	public static string ReplaceOutsideSprites(string text, string iconTag, string replacement)
+	{
+		var result = new StringBuilder(text.Length);
+		int i = 0;
+		while (i < text.Length)
+		{
+			if (string.CompareOrdinal(text, i, "<sprite", 0, 7) == 0)
+			{
+				int end = text.IndexOf('>', i);
+				end = (end < 0) ? text.Length : end + 1;
+				result.Append(text, i, end - i);
+				i = end;
+			}
+			else if (string.CompareOrdinal(text, i, iconTag, 0, iconTag.Length) == 0)
+			{
+				result.Append(replacement);
+				i += iconTag.Length;
+			}
+			else
+			{
+				result.Append(text[i]);
+				i++;
+			}
+		}
+		return result.ToString();
 	}
 
 	// The atlas region a <quad> drew: its tag wrote the region with three

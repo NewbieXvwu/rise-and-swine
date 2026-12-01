@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using Spine.Unity;
+using TMPro;
 using UnityEngine;
 
 public class TextDialog : WPFMonoBehaviour
@@ -31,6 +32,10 @@ public class TextDialog : WPFMonoBehaviour
 			{
 				return enabledConfirmButtonTxt[0].text;
 			}
+			if (enabledConfirmButtonTmp != null && enabledConfirmButtonTmp.Length > 0)
+			{
+				return enabledConfirmButtonTmp[0].text;
+			}
 			return string.Empty;
 		}
 		set
@@ -49,6 +54,22 @@ public class TextDialog : WPFMonoBehaviour
 				{
 					disabledConfirmButtonTxt[j].text = value;
 					TextUpdatedMessage.Send(disabledConfirmButtonTxt[j]);
+				}
+			}
+			if (enabledConfirmButtonTmp != null)
+			{
+				for (int i = 0; i < enabledConfirmButtonTmp.Length; i++)
+				{
+					enabledConfirmButtonTmp[i].text = value;
+					TextUpdatedMessage.Send(enabledConfirmButtonTmp[i]);
+				}
+			}
+			if (disabledConfirmButtonTmp != null)
+			{
+				for (int j = 0; j < disabledConfirmButtonTmp.Length; j++)
+				{
+					disabledConfirmButtonTmp[j].text = value;
+					TextUpdatedMessage.Send(disabledConfirmButtonTmp[j]);
 				}
 			}
 		}
@@ -75,11 +96,13 @@ public class TextDialog : WPFMonoBehaviour
 		if (enabledConfirmButton)
 		{
 			enabledConfirmButtonTxt = enabledConfirmButton.GetComponentsInChildren<TextMesh>();
+			enabledConfirmButtonTmp = enabledConfirmButton.GetComponentsInChildren<TMP_Text>();
 			enabledConfirmButton.SetActive(true);
 		}
 		if (disabledConfirmButton)
 		{
 			disabledConfirmButtonTxt = disabledConfirmButton.GetComponentsInChildren<TextMesh>();
+			disabledConfirmButtonTmp = disabledConfirmButton.GetComponentsInChildren<TMP_Text>();
 			disabledConfirmButton.SetActive(false);
 		}
 		hidden = false;
@@ -274,13 +297,14 @@ public class TextDialog : WPFMonoBehaviour
 	public void UpdateTextMeshSpriteIcons()
 	{
 		TextMesh[] componentsInChildren = gameObject.GetComponentsInChildren<TextMesh>(true);
-		if (componentsInChildren == null || componentsInChildren.Length == 0)
-		{
-			return;
-		}
 		for (int i = 0; i < componentsInChildren.Length; i++)
 		{
 			TextMeshSpriteIcons.EnsureSpriteIcon(componentsInChildren[i]);
+		}
+		TMP_Text[] converted = gameObject.GetComponentsInChildren<TMP_Text>(true);
+		for (int i = 0; i < converted.Length; i++)
+		{
+			TextMeshSpriteIcons.EnsureSpriteIcon(converted[i]);
 		}
 	}
 
@@ -312,6 +336,12 @@ public class TextDialog : WPFMonoBehaviour
 	private TextMesh[] enabledConfirmButtonTxt;
 
 	private TextMesh[] disabledConfirmButtonTxt;
+
+	// A dialog's texts are TextMesh or, once its area is converted (T2),
+	// TextMeshPro.
+	private TMP_Text[] enabledConfirmButtonTmp;
+
+	private TMP_Text[] disabledConfirmButtonTmp;
 
 	private Func<bool> showConfirmEnabled;
 

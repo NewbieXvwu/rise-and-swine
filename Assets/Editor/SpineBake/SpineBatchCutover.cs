@@ -50,6 +50,14 @@ public static class SpineBatchCutover
 		AssetDatabase.SaveAssets();
 	}
 
+	public static void CutJackPot()
+	{
+		Rig rig = Rigs[2];
+		SkeletonDataAsset data = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.Data);
+		var options = new SpineBakeOptions { OutputFolder = "Assets/SpineBaked/Batch1/JackPotStar", SkinName = "default", Loop = true, DefaultAnimation = string.Empty, PrefabName = "JackPotStar_Baked", AutoPlay = false, AddSortingGroup = false };
+		SpineBakeResult result = SpineCompactBaker.BakeRig(data, options);
+		CutScene(rig, data, result.PrefabPath, rig.Scenes[0]);
+	}
 	private static void CutPrefab(Rig rig, SkeletonDataAsset data, string donorPath, string prefabPath)
 	{
 		GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);

@@ -31,12 +31,22 @@ using UnityEngine.TextCore.LowLevel;
 // renderers that tie on sorting layer, order and depth (a text and its
 // shadow) are drawn in the same order.
 //
+// TextMesh's offsetZ moves the glyphs (and the bounds) along the local z
+// axis, at any character size; here too.
+//
+// TextMesh draws nothing for control characters other than the line feed
+// (C0, DEL and C1: two French translations start with U+0090) and gives them
+// no width (DEL only until something has put the AngryBirds font's DEL glyph
+// in its texture; no game text has one); TextMeshPro would draw its
+// missing-glyph box. They are left out of what TextMeshPro lays out, and the
+// text itself keeps them.
+//
 // The font asset's face describes the legacy font: its ascent line is the
 // legacy ascent and its line height the legacy line height (the font size).
 [ExecuteAlways]
 [DisallowMultipleComponent]
 [RequireComponent(typeof(TextMeshPro))]
-public class WorldTextLayout : MonoBehaviour
+public class WorldTextLayout : MonoBehaviour, ITextPreprocessor
 {
 	public TextAnchor Anchor
 	{
@@ -64,16 +74,37 @@ public class WorldTextLayout : MonoBehaviour
 		}
 	}
 
+	public float OffsetZ
+	{
+		get { return offsetZ; }
+		set
+		{
+			if (offsetZ != value)
+			{
+				offsetZ = value;
+				Refresh();
+			}
+		}
+	}
+
 	private void OnEnable()
 	{
 		text = GetComponent<TextMeshPro>();
 		text.OnPreRenderText += PlaceCharacters;
+		if (text.textPreprocessor == null)
+		{
+			text.textPreprocessor = this;
+		}
 		Refresh();
 	}
 
 	private void OnDisable()
 	{
 		text.OnPreRenderText -= PlaceCharacters;
+		if (ReferenceEquals(text.textPreprocessor, this))
+		{
+			text.textPreprocessor = null;
+		}
 		text.renderer.ResetLocalBounds();
 		Refresh();
 	}
@@ -96,12 +127,44 @@ public class WorldTextLayout : MonoBehaviour
 		}
 	}
 
+	public string PreprocessText(string source)
+	{
+		if (string.IsNullOrEmpty(source))
+		{
+			return source;
+		}
+		int first = 0;
+		while (first < source.Length && !WorldTextLayout.IsDropped(source[first]))
+		{
+			first++;
+		}
+		if (first == source.Length)
+		{
+			return source;
+		}
+		var kept = new System.Text.StringBuilder(source.Length);
+		kept.Append(source, 0, first);
+		for (int i = first; i < source.Length; i++)
+		{
+			if (!WorldTextLayout.IsDropped(source[i]))
+			{
+				kept.Append(source[i]);
+			}
+		}
+		return kept.ToString();
+	}
+
+	private static bool IsDropped(char character)
+	{
+		return (character < ' ' && character != '\n' && character != '\t') || (character >= '\u007f' && character <= '\u009f');
+	}
+
 	private void PlaceCharacters(TMP_TextInfo info)
 	{
 		int characterCount = info.characterCount;
 		if (characterCount == 0)
 		{
-			SetBounds(new Bounds(Vector3.zero, Vector3.zero));
+			SetBounds(new Bounds(new Vector3(0f, 0f, offsetZ), Vector3.zero));
 			return;
 		}
 		TMP_FontAsset font = text.font;
@@ -169,15 +232,15 @@ public class WorldTextLayout : MonoBehaviour
 		float blockHeight = lineHeight + (widths.Count - 1) * lineAdvance;
 		float left = -0.5f * ((int)anchor % 3) * blockWidth;
 		float top = 0.5f * ((int)anchor / 3) * blockHeight;
-		SetBounds(new Bounds(new Vector3(left + 0.5f * blockWidth, top - 0.5f * blockHeight, 0f), new Vector3(blockWidth, blockHeight, 0f)));
+		SetBounds(new Bounds(new Vector3(left + 0.5f * blockWidth, top - 0.5f * blockHeight, offsetZ), new Vector3(blockWidth, blockHeight, 0f)));
 		float alignmentFactor = 0.5f * (int)alignment;
 		for (int i = 0; i < characterCount; i++)
 		{
 			int characterLine = lines[i];
 			float x = left + alignmentFactor * (blockWidth - alignedWidths[characterLine]) + pens[i];
 			float baseline = top - ascent - characterLine * lineAdvance;
-			var offset = new Vector3(x - characters[i].origin, baseline - characters[i].baseLine, 0f);
-			if (offset.x != 0f || offset.y != 0f)
+			var offset = new Vector3(x - characters[i].origin, baseline - characters[i].baseLine, offsetZ);
+			if (offset.x != 0f || offset.y != 0f || offset.z != 0f)
 			{
 				WorldTextLayout.Move(info, ref characters[i], offset);
 			}
@@ -263,6 +326,9 @@ public class WorldTextLayout : MonoBehaviour
 
 	[SerializeField]
 	private TextAlignment alignment;
+
+	[SerializeField]
+	private float offsetZ;
 
 	private TextMeshPro text;
 

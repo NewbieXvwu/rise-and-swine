@@ -54,6 +54,12 @@ public class TextMeshLocale : MonoBehaviour
 			Color color = targetText.fontSharedMaterial.GetColor(ShaderUtilities.ID_FaceColor);
 			targetText.font = font;
 			targetText.fontSharedMaterial = WorldText.LocaleMaterial(font, color);
+			// The legacy path sets the renderer's material every time. Code that
+			// puts back a renderer's materials it saved earlier (LootWheelPopup's
+			// spin button) leaves TextMeshPro's own material unchanged, so the
+			// setter above does nothing and the renderer would keep the old
+			// font's atlas.
+			targetText.renderer.sharedMaterial = targetText.fontSharedMaterial;
 		}
 		targetText.text = localeParameters.translation + postfix;
 		TextUpdatedMessage.SendUpwards(gameObject);
