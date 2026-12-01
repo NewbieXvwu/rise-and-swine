@@ -1288,7 +1288,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4033034464949587}
-  - component: {fileID: 114842738361865140}
   m_Layer: 10
   m_Name: SmallStar
   m_TagString: Untagged
@@ -1305,34 +1304,12 @@ Transform:
   m_GameObject: {fileID: 1088187447330948}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.7454, y: 0.4796, z: 0}
+  m_LocalPosition: {x: 0.7454, y: 0.47959998, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4225161407482995}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &114842738361865140
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1088187447330948}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: SmallStar
-  parentReference: {fileID: 0}
 --- !u!1 &1090968616059224
 GameObject:
   m_ObjectHideFlags: 0
@@ -2009,7 +1986,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4105090663780745}
-  - component: {fileID: 114082756658379336}
   m_Layer: 10
   m_Name: Spark5
   m_TagString: Untagged
@@ -2025,35 +2001,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1105498293921391}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: -0.72067213, w: 0.69327605}
+  m_LocalRotation: {x: 0, y: 0, z: -0.720601, w: 0.69335}
   m_LocalPosition: {x: 1.0071, y: -0.0646, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1, y: 0.99998516, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4225161407482995}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 92.22}
---- !u!114 &114082756658379336
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1105498293921391}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: Spark5
-  parentReference: {fileID: 0}
 --- !u!1 &1105697964686352
 GameObject:
   m_ObjectHideFlags: 0
@@ -2555,7 +2509,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4688956914836839}
-  - component: {fileID: 114849834110010178}
   m_Layer: 10
   m_Name: Spark1
   m_TagString: Untagged
@@ -2571,35 +2524,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1139531361865587}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0.5010577, w: 0.8654139}
-  m_LocalPosition: {x: -0.8961, y: 0.2307, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalRotation: {x: 0, y: 0, z: 0.50113434, w: 0.8653695}
+  m_LocalPosition: {x: -0.8961, y: 0.23069999, z: 0}
+  m_LocalScale: {x: 0.99999994, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4225161407482995}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -60.14}
---- !u!114 &114849834110010178
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1139531361865587}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: Spark1
-  parentReference: {fileID: 0}
 --- !u!1 &1142600341769654
 GameObject:
   m_ObjectHideFlags: 0
@@ -9888,7 +9819,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4225161407482995}
-  - component: {fileID: 114610850699957274}
   m_Layer: 10
   m_Name: root
   m_TagString: Untagged
@@ -9919,30 +9849,8 @@ Transform:
   - {fileID: 4125504656567639}
   - {fileID: 4105090663780745}
   - {fileID: 4797332387238577}
-  m_Father: {fileID: 4360190052443475}
+  m_Father: {fileID: 4543186679674763}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &114610850699957274
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1293070112786093}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: root
-  parentReference: {fileID: 0}
 --- !u!1 &1297510166887635
 GameObject:
   m_ObjectHideFlags: 0
@@ -10957,7 +10865,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4831951061152554}
-  - component: {fileID: 114851599559778100}
   m_Layer: 10
   m_Name: Spark3
   m_TagString: Untagged
@@ -10973,35 +10880,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1336255629740819}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0.9060864, w: 0.4230927}
-  m_LocalPosition: {x: -0.6893, y: -0.3685, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalRotation: {x: 0, y: 0, z: 0.90606904, w: 0.42312986}
+  m_LocalPosition: {x: -0.6893, y: -0.36849996, z: 0}
+  m_LocalScale: {x: 1, y: 1.0000001, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4225161407482995}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -129.94}
---- !u!114 &114851599559778100
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1336255629740819}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: Spark3
-  parentReference: {fileID: 0}
 --- !u!1 &1336631966083282
 GameObject:
   m_ObjectHideFlags: 0
@@ -14536,8 +14421,7 @@ GameObject:
   - component: {fileID: 4543186679674763}
   - component: {fileID: 33757044074537175}
   - component: {fileID: 23315145699335767}
-  - component: {fileID: 114391670167377126}
-  - component: {fileID: 114117141686410490}
+  - component: {fileID: 4816627462865196697}
   m_Layer: 10
   m_Name: Root
   m_TagString: Untagged
@@ -14559,6 +14443,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4360190052443475}
+  - {fileID: 4225161407482995}
   m_Father: {fileID: 4394766298298103}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &33757044074537175
@@ -14618,7 +14503,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &114391670167377126
+--- !u!114 &4816627462865196697
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -14627,37 +14512,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 1414558414658032}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ac517423aea41a64a3fd17274539d98, type: 3}
+  m_Script: {fileID: 11500000, guid: bf68fc75f9bdc4bcfbfc23530f77852a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: 
-  skeletonDataAsset: {fileID: 11400000, guid: 955b4978767018924e16eee7c55e5c7f, type: 2}
-  initialSkinName: default
-  separatorSlotNames: []
-  zSpacing: 0
-  renderMeshes: 1
-  immutableTriangles: 0
-  pmaVertexColors: 1
-  calculateNormals: 0
-  calculateTangents: 0
-  logErrors: 0
-  disableRenderingOnOverride: 1
-  _animationName: 
-  loop: 0
-  timeScale: 1
---- !u!114 &114117141686410490
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1414558414658032}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d9915420b39c7ba24a4e669d06e343e5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  boneRoot: {fileID: 4360190052443475}
-  skeletonRenderer: {fileID: 114391670167377126}
+  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactPlayback
+  m_Clip: {fileID: 4900000, guid: 1f5aef5087279405f9a9c386e9995c87, type: 3}
+  m_AnimationName: 
+  m_Loop: 0
+  m_TimeScale: 1
+  m_TimeSource: 0
+  m_DefaultMix: 0.2
 --- !u!1 &1415512986900945
 GameObject:
   m_ObjectHideFlags: 0
@@ -18952,7 +18815,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4916202184618453}
-  - component: {fileID: 114587801225508395}
   m_Layer: 10
   m_Name: LargeStar2
   m_TagString: Untagged
@@ -18968,35 +18830,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1518359054047348}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: -0.1376174, w: 0.9904855}
+  m_LocalRotation: {x: 0, y: 0, z: -0.13734922, w: 0.9905227}
   m_LocalPosition: {x: 1.0872, y: 0.1463, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.9998995, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4225161407482995}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 15.82}
---- !u!114 &114587801225508395
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1518359054047348}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: LargeStar2
-  parentReference: {fileID: 0}
 --- !u!1 &1531245057913975
 GameObject:
   m_ObjectHideFlags: 0
@@ -22170,7 +22010,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4797332387238577}
-  - component: {fileID: 114707725064827320}
   m_Layer: 10
   m_Name: Spark6
   m_TagString: Untagged
@@ -22186,35 +22025,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1561956346097291}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: -0.8120835, w: 0.5835412}
-  m_LocalPosition: {x: 0.9775, y: -0.1575, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalRotation: {x: 0, y: 0, z: -0.81197083, w: 0.58369803}
+  m_LocalPosition: {x: 0.97749996, y: -0.1575, z: 0}
+  m_LocalScale: {x: 1, y: 0.99988407, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4225161407482995}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 108.6}
---- !u!114 &114707725064827320
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1561956346097291}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: Spark6
-  parentReference: {fileID: 0}
 --- !u!1 &1574222311649660
 GameObject:
   m_ObjectHideFlags: 0
@@ -25108,6 +24925,7 @@ MonoBehaviour:
   m_Clock: 0
   m_Culling: 0
   m_AnimatePhysics: 0
+  m_MaterialCurves: []
 --- !u!1 &1606063022566011
 GameObject:
   m_ObjectHideFlags: 0
@@ -33566,7 +33384,7 @@ MonoBehaviour:
   starOne: {fileID: 1812785260812768}
   starTwo: {fileID: 1334424470536393}
   starThree: {fileID: 1606063022566011}
-  sklAnimation: {fileID: 114391670167377126}
+  sklAnimation: {fileID: 4816627462865196697}
   maxCharacterInLine: 14
   maxKanjiCharactersInLine: 8
   unlockGo: {fileID: 1847105046500098}
@@ -34362,7 +34180,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4308395125848069}
-  - component: {fileID: 114545952445176137}
   m_Layer: 10
   m_Name: LargeStar1
   m_TagString: Untagged
@@ -34378,35 +34195,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1790934425862137}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0.2069726, w: 0.9783468}
-  m_LocalPosition: {x: -0.9888999, y: -0.1786, z: 0}
+  m_LocalRotation: {x: 0, y: 0, z: 0.20701757, w: 0.9783372}
+  m_LocalPosition: {x: -0.98889995, y: -0.1786, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4225161407482995}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -23.89}
---- !u!114 &114545952445176137
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1790934425862137}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: LargeStar1
-  parentReference: {fileID: 0}
 --- !u!1 &1791170197329459
 GameObject:
   m_ObjectHideFlags: 0
@@ -34766,8 +34561,7 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 4225161407482995}
+  m_Children: []
   m_Father: {fileID: 4543186679674763}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1808266743009923
@@ -35336,7 +35130,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4125504656567639}
-  - component: {fileID: 114829294064110833}
   m_Layer: 10
   m_Name: Spark4
   m_TagString: Untagged
@@ -35352,35 +35145,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1830827578999608}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: -0.4865641, w: 0.8736449}
+  m_LocalRotation: {x: 0, y: 0, z: -0.48658264, w: 0.8736346}
   m_LocalPosition: {x: 0.8678, y: 0.3193, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.9998283, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4225161407482995}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 58.23}
---- !u!114 &114829294064110833
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1830827578999608}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: Spark4
-  parentReference: {fileID: 0}
 --- !u!1 &1836077126491245
 GameObject:
   m_ObjectHideFlags: 0
@@ -41877,7 +41648,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4402069052173534}
-  - component: {fileID: 114692355622215880}
   m_Layer: 10
   m_Name: EpicWow
   m_TagString: Untagged
@@ -41899,30 +41669,9 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4299508898300196}
+  - {fileID: 5087013016528693622}
   m_Father: {fileID: 4225161407482995}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &114692355622215880
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1909502893345101}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: EpicWow
-  parentReference: {fileID: 0}
 --- !u!1 &1921973291852200
 GameObject:
   m_ObjectHideFlags: 0
@@ -41932,7 +41681,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4453587718251215}
-  - component: {fileID: 114794310607178814}
   m_Layer: 10
   m_Name: Spark2
   m_TagString: Untagged
@@ -41948,35 +41696,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1921973291852200}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0.6935905, w: 0.7203696}
+  m_LocalRotation: {x: 0, y: 0, z: 0.6936263, w: 0.72033507}
   m_LocalPosition: {x: -0.9594, y: 0.0619, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4225161407482995}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -87.83001}
---- !u!114 &114794310607178814
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1921973291852200}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: Spark2
-  parentReference: {fileID: 0}
 --- !u!1 &1930946017347777
 GameObject:
   m_ObjectHideFlags: 0
@@ -43116,9 +42842,61 @@ MonoBehaviour:
   - {fileID: 1802961535894980, guid: 9ea445aacf1e6bae42d47ce10f3578a3, type: 3}
   roadHogsTitle: {fileID: 1084809934444344, guid: 6f9758cc38c428a342584e2bcb95eaef, type: 3}
   doubleRewardButton: {fileID: 114696242776246117}
-  doubleRewardAnimation: {fileID: 114391670167377126}
+  doubleRewardAnimation: {fileID: 4816627462865196697}
   extraCoinsRewardButton: {fileID: 114878712826478170}
   homeButton: {fileID: 1393167204749633}
   controlsPanel: {fileID: 1115127151598896}
   rewardVideoButton: {fileID: 1673809405161686}
   pigFeedButton: {fileID: 1618962239102981}
+--- !u!1 &3840137458868810626
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5087013016528693622}
+  - component: {fileID: 799023264907806318}
+  m_Layer: 10
+  m_Name: Baked_EpicWow_Epic
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5087013016528693622
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3840137458868810626}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0014000088, y: -0.039699994, z: 0}
+  m_LocalScale: {x: 0.15, y: 0.08, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4402069052173534}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &799023264907806318
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3840137458868810626}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 0
+  SlotName: EpicWow
+  AttachmentName: Epic
+  MeshIndex: 0
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: d78f8b6cce0dc4984be12a3c4e00e731, type: 2}

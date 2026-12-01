@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using Spine.Unity;
 using UnityEngine;
 
 public class LootCrateOpenDialog : WPFMonoBehaviour
@@ -272,7 +271,7 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 	private IEnumerator CrateOpened()
 	{
 		closeButton.SetActive(true);
-		closeBtnAnimation.state.AddAnimation(0, "Intro1", false, 0f);
+		closeBtnAnimation.State.AddAnimation(0, "Intro1", false, 0f);
 		crateOpened = true;
 		yield return null;
 		closeButtonGfx.SetActive(true);
@@ -372,7 +371,7 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 	private GameObject lootCrateAnimation;
 
 	[SerializeField]
-	private SkeletonAnimation closeBtnAnimation;
+	private SpineCompactPlayback closeBtnAnimation;
 
 	[SerializeField]
 	private GameObject closeButton;

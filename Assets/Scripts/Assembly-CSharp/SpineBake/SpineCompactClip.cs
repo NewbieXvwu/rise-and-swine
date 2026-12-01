@@ -1,22 +1,29 @@
 ﻿using System;
 using UnityEngine;
 
-
+// One baked Spine 3.4 animation. Each array holds the source timelines of one
+// kind with Spine's own key times, values and curve types, so playback can
+// evaluate them with the runtime's interval search and float order. Whether a
+// clip loops is not part of the clip: as in Spine, the track entry decides.
 [Serializable]
 public sealed class SpineCompactClipData
 {
 	public string Name;
 	public float Duration;
-	public bool Loop;
+	/// <summary>Number of slots in the source skeleton; draw orders index them.</summary>
+	public int SlotCount;
 	public SpineCompactBoneSetup[] Setup;
 	public SpineCompactBoneTrack[] Bones;
 	public SpineCompactEarTrack[] Ears;
 	public SpineCompactFollowerTrack[] Followers;
 	public SpineCompactSlotTrack[] Slots;
 	public SpineCompactColorTrack[] Colors;
+	/// <summary>The animation's draw-order timeline, or null when it has none.</summary>
+	public SpineCompactDrawOrderTrack DrawOrder;
 	public SpineCompactTransformSetup[] FollowerSetup;
 	public float[] CurveCatalog;
 	public SpineCompactGeometry[] Geometry;
+	/// <summary>The event timeline's keys in the source order.</summary>
 	public SpineCompactEvent[] Events;
 }
 
@@ -95,6 +102,11 @@ public sealed class SpineCompactFollowerTrack
 	public float[] Curves;
 }
 
+/// <summary>
+/// An attachment timeline. The baker resolves each key through the skin, as
+/// Skeleton.GetAttachment does, so a name is the attachment's own name (the
+/// renderer's AttachmentName) and null means the slot is empty.
+/// </summary>
 [Serializable]
 public sealed class SpineCompactSlotTrack
 {
@@ -103,15 +115,26 @@ public sealed class SpineCompactSlotTrack
 	public string[] AttachmentNames;
 }
 
+/// <summary>A slot colour timeline: the slot's own RGBA keys as floats.</summary>
 [Serializable]
 public sealed class SpineCompactColorTrack
 {
 	public int SlotIndex;
 	public float[] Times;
-	public Color32[] Colors;
+	public Color[] Colors;
 	public byte[] CurveTypes;
 	public int[] CurveOffsets;
 	public float[] Curves;
+}
+
+/// <summary>A draw-order timeline: per key the slot index at each draw position, or null for the setup order.</summary>
+[Serializable]
+public sealed class SpineCompactDrawOrderTrack
+{
+	public float[] Times;
+	// SpineCompactFormat packs it; Unity cannot serialize a jagged array.
+	[NonSerialized]
+	public int[][] Orders;
 }
 
 [Serializable]
@@ -121,6 +144,7 @@ public sealed class SpineCompactEvent
 	public string Name;
 	public int Int;
 	public float Float;
+	/// <summary>Null when neither the key nor the event data sets a string, as in SkeletonJson.</summary>
 	public string String;
 }
 

@@ -67,3 +67,35 @@ that a multi-clip packed file plays the same clips as the source
 `SkeletonAnimation`.
 
 The implementation is a separate PR from this plan, as are batches 2–9.
+
+## Rules from batch 1 (every later batch inherits them)
+
+- The player is `SpineCompactPlayback`, whose `State` is a line-by-line port
+  of the repository's Spine 3.4 `AnimationState`/`TrackEntry`/
+  `AnimationStateData`. Port consumers by replacing `skeletonAnimation.state`
+  with `playback.State` and keep their logic as it is (`ToString()`, `End`
+  for natural ends, `Complete`, `Update` alone). Do not add playback helpers
+  outside the state; extend `SpineCompactSkeleton.Apply` only for a new
+  timeline kind, with a parity check against Spine.
+- The cutover copies `_animationName`, `loop`, `timeScale`, the real-time
+  clock and the data asset's default mix, and the source renderer's sorting
+  layer, order and enabled state. It never samples. An empty initial
+  animation stays empty.
+- The skeleton draws as one mesh on the source `MeshRenderer`, as
+  `SkeletonRenderer` did. Draw order is quad/submesh order inside that mesh;
+  never add per-slot renderers or a `SortingGroup` around a consumer skeleton.
+- `MeshRenderer.enabled` is the consumers' whole-skeleton visibility; the
+  current attachment is internal skeleton state.
+- Colour keys are the slot's float RGBA; attachment colour and premultiply
+  happen at render time. Attachment keys resolve through the skin at bake
+  time. Draw-order timelines are supported.
+- Never null a serialized consumer field; type it `SpineCompactPlayback` and
+  let the cutover assign it. Preserve the source bone GameObjects (each
+  `SkeletonUtilityBone` follower becomes its bone) so socket children follow.
+- Every batch extends `SpineBakeParity`: sampling with each clip's real loop
+  flag, every slot (including empty ones) and renderer state, and the
+  callback harness (`SpineBakeCallbackParity`) for every converted clip plus
+  any consumer pattern the batch adds (stacked tracks, `SetMix`, events).
+- PlayMode tests that boot the game call `TestProfile.Use` for their profile.
+- E6 for screens with online state runs with `-rs-capture-offline` and three
+  runs a side.
