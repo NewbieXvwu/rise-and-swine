@@ -250,29 +250,29 @@ public class CakeRaceComplete : WPFMonoBehaviour
 		}
 	}
 
-	private const string REFEREE_PIG_FALL = "refereePig_fall";
+	private const string RefereePigFall = "refereePig_fall";
 
-	private const string REFEREE_PIG_IMPACT = "refereePig_impact";
+	private const string RefereePigImpact = "refereePig_impact";
 
-	private const string REFEREE_PIG_FALL_IMPACT = "refereePig_fall_impact";
+	private const string RefereePigFallImpact = "refereePig_fall_impact";
 
-	private const string REFEREE_PIG_WHISTLE = "refereePig_whistle";
+	private const string RefereePigWhistle = "refereePig_whistle";
 
-	private const string REFEREE_PIG_FLAG = "refereePig_flag";
+	private const string RefereePigFlag = "refereePig_flag";
 
-	private const string SAFE_DROP = "safe_drop";
+	private const string SafeDrop = "safe_drop";
 
-	private const string WIN_TRUMPET = "win_trumpet";
+	private const string WinTrumpet = "win_trumpet";
 
-	private const string PILLOW_APPEAR = "you_win_pillow_appear";
+	private const string PillowAppear = "you_win_pillow_appear";
 
-	private const string CONFETTI1 = "confetti1";
+	private const string Confetti1 = "confetti1";
 
-	private const string CONFETTI2 = "confetti2";
+	private const string Confetti2 = "confetti2";
 
-	private const string SCORE_ANTICIPATION = "Anticipation";
+	private const string ScoreAnticipationEventName = "Anticipation";
 
-	private const string SCORE = "Score";
+	private const string ScoreEventName = "Score";
 
 	[SerializeField]
 	private SkeletonAnimation bannerAnimation;

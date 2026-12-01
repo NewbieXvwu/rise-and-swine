@@ -8,17 +8,17 @@ public class AtlasMaterials : MonoBehaviour
 	{
 		get
 		{
-			if (AtlasMaterials._instance == null)
+			if (AtlasMaterials.s_instance == null)
 			{
 				GameObject gameObject = Resources.Load<GameObject>("Utility/AtlasMaterials");
 				if (gameObject != null)
 				{
 					GameObject gameObject2 = Instantiate<GameObject>(gameObject);
 					DontDestroyOnLoad(gameObject2);
-					AtlasMaterials._instance = gameObject2.GetComponent<AtlasMaterials>();
+					AtlasMaterials.s_instance = gameObject2.GetComponent<AtlasMaterials>();
 				}
 			}
-			return AtlasMaterials._instance;
+			return AtlasMaterials.s_instance;
 		}
 	}
 
@@ -26,7 +26,7 @@ public class AtlasMaterials : MonoBehaviour
 	{
 		get
 		{
-			return AtlasMaterials._instance != null;
+			return AtlasMaterials.s_instance != null;
 		}
 	}
 
@@ -334,7 +334,7 @@ public class AtlasMaterials : MonoBehaviour
 		}
 	}
 
-	private static AtlasMaterials _instance;
+	private static AtlasMaterials s_instance;
 
 	[SerializeField]
 	private Texture2D emptyTexture;
