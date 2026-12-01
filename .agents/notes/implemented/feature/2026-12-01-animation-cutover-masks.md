@@ -11,7 +11,8 @@ A2 第三批选 `HalloweenMaskFlyAway`。它只被六个纯视觉预制体使用
 ## Decision
 
 - 六个预制体全部转换，原剪辑翻成非 legacy；没有共享 owner，也没有隔离副本。
-- `AnimationPlayback` 增加序列化的 `m_MaterialCurves`：每个条目记录剪辑名、路径、属性（如 `_Color.a`）和 `AnimationCurve`。转换器在转换组件时用 `AnimationUtility` 把旧版 `Material` 绑定（以及 `Renderer.material.*`）复制进去。运行时在 Playables 求值之后按同一时钟、同一层内归一化权重求值这些曲线，写到目标 `Renderer.material` 的 `_Color`。这样材质淡出和根部位移继续同步。
+- `AnimationPlayback` 增加序列化的 `m_MaterialCurves`：每个条目记录剪辑名、路径、属性（如 `_Color.a`）和 `AnimationCurve`。转换器在转换组件时用 `AnimationUtility` 把旧版 `Material` 绑定（以及 `Renderer.material.*`）复制进去。运行时在 Playables 求值之后按同一时钟求值这些曲线，写到目标 `Renderer.material` 的 `_Color`。这样材质淡出和根部位移继续同步。
+- 材质通道不做跨状态混合：只有恰好一个活动剪辑带材质曲线时才应用；两个活动剪辑都带材质曲线时记录一次错误并保持当前颜色。`renderer.material` 创建的实例在 `AnimationPlayback` 销毁时一并销毁，图、Animator 和材质不会泄漏。
 - 读取曲线会让 Unity 把 `m_EditorCurves` 这个编辑器镜像写进 `.anim`。转换器在翻转剪辑后清空 `m_EditorCurves` / `m_EulerEditorCurves`，所以 `HalloweenMaskFlyAway.anim` 的 diff 只有 legacy、`stopTime` 和根变换标记。
 - `PigMask.cs` 和 `PigHat.cs` 从 `GetComponent<Animation>()` 改成 `GetComponent<AnimationPlayback>()`，保留原来的调用位置、延迟和销毁顺序。
 - 新 PlayMode `MaskSampleTests` 在五个旧版采样时刻比较六张预制体的根部位置、旋转和 `_Color`；期望值来自转换前的旧版 `Animation` 采样。另一个测试固定“只剩 `AnimationPlayback`、剪辑非 legacy”。
@@ -34,8 +35,9 @@ A2 第三批选 `HalloweenMaskFlyAway`。它只被六个纯视觉预制体使用
 
 - `python3 -I tools/check.py`：`All checks passed.`
 - PlayMode `MaskSampleTests`：2/2 通过（六张面具 × 五个时刻的位置、旋转、颜色）。
-- 完整 PlayMode 套件：31/31 通过（16.46 秒），含两个面具测试。
+- PlayMode `MaskPlaybackTests`：1/1 通过；`PigHat.Detaching` 走正常的 PlayerLoop 自动播放，越过剪辑末尾后检查最终颜色/位置、根对象在 1.2 秒后被销毁、`renderer.material` 创建的实例也随组件销毁。
+- 完整 PlayMode 套件：32/32 通过（15.41 秒）。
 - `AnimationNameTests`：8/8 通过（曲线和事件接收者仍能解析）。
-- 严格物理回放 `PhysicsReplayTests.Strict`：新进程 1/1 通过（120 步，147.55 秒），bundle 从零重建。
+- 严格物理回放 `PhysicsReplayTests.Strict`：rebase 后新进程 1/1 通过（120 步，113.63 秒）。
 - 打包 macOS capture player：`ui/main_menu` 和 `ui/level_selection/Episode1LevelSelection`，`failed` 为空、无超时。
-- 全局旧组件 305 → 299；旧剪辑 53 → 52。
+- rebase 到含 #142 的 main 后，全树旧组件 298 → 292；旧剪辑 53 → 52。
