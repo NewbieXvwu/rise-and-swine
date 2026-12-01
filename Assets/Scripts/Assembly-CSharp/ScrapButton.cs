@@ -103,10 +103,6 @@ public class ScrapButton : SoftCurrencyButton
 		doubleRewardManager.OnRewardClaimed -= new Action(OnGainedDoubleReward);
 	}
 
-	private void UpdatePlacement(float relativePosition)
-	{
-	}
-
 	[SerializeField]
 	private float doubleRewardedPosition;
 

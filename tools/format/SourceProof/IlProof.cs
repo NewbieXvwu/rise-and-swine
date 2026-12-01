@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 
@@ -17,16 +18,19 @@ namespace SourceProof;
 internal static class IlProof
 {
 	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, bool localNames = false,
-		List<FormatShared.MemberRename>? memberRenames = null, IReadOnlyCollection<string>? skipBodies = null)
+		List<FormatShared.MemberRename>? memberRenames = null, IReadOnlyCollection<string>? skipBodies = null,
+		bool generatedNames = false)
 	{
 		List<string> a, b;
 		var renamed = "";
 		if (memberRenames != null && skipBodies is { Count: > 0 })
 			throw new ArgumentException("--member-renames and --skip-body are separate proofs; run them one at a time");
+		if (generatedNames && memberRenames != null)
+			throw new ArgumentException("--generated-names and --member-renames are separate proofs; run them one at a time");
 		if (memberRenames == null)
 		{
-			a = Dump(basePath, search, localNames, skipBodies: skipBodies);
-			b = Dump(headPath, search, localNames, skipBodies: skipBodies);
+			a = Dump(basePath, search, localNames, skipBodies: skipBodies, generatedNames: generatedNames);
+			b = Dump(headPath, search, localNames, skipBodies: skipBodies, generatedNames: generatedNames);
 		}
 		else
 		{
@@ -96,7 +100,8 @@ internal static class IlProof
 	//
 	// transform changes the module in memory before it is dumped (IlRenames).
 	public static List<string> Dump(string path, List<string> search, bool localNames = false, Action<ModuleDefinition>? transform = null,
-		Func<ICustomAttributeProvider, CustomAttribute, bool>? skipAttribute = null, IReadOnlyCollection<string>? skipBodies = null)
+		Func<ICustomAttributeProvider, CustomAttribute, bool>? skipAttribute = null, IReadOnlyCollection<string>? skipBodies = null,
+		bool generatedNames = false)
 	{
 		using var resolver = new DefaultAssemblyResolver();
 		foreach (var directory in search)
@@ -109,7 +114,8 @@ internal static class IlProof
 		s_skipBodies = skipBodies == null ? null : new HashSet<string>(skipBodies, StringComparer.Ordinal);
 		try
 		{
-			return DumpModule(assembly);
+			var lines = DumpModule(assembly);
+			return generatedNames ? lines.Select(NormalizeGeneratedName).ToList() : lines;
 		}
 		finally
 		{
@@ -118,6 +124,19 @@ internal static class IlProof
 			s_skipBodies = null;
 		}
 	}
+
+	// With generatedNames, the compiler's ordinal in a generated type name is
+	// compared as `#`: `<M>d__5` and `<M>d__4` are the same iterator, and
+	// `<M>b__5_0` and `<M>b__4_0` the same lambda. The method-name prefix, the
+	// kind and the lambda/local-function ordinal stay, so two different
+	// generated members still differ unless only their method ordinal moved.
+	// Deleting a private method that has no generated code renumbers every
+	// iterator and lambda after it; this normalizes that bookkeeping, and the
+	// removed method and generated types are still differences.
+	private static readonly Regex GeneratedOrdinal = new(
+		@"((?:<>|<[^<>/]+>)(?:d__|b__|c__DisplayClass|g__[^|<>/]*\|))\d+", RegexOptions.Compiled);
+
+	private static string NormalizeGeneratedName(string line) => GeneratedOrdinal.Replace(line, "$1#");
 
 	private static Dictionary<(string Type, string Field), string> LocalFields(ModuleDefinition module)
 	{

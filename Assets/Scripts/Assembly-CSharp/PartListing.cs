@@ -363,22 +363,6 @@ public class PartListing : Widget
 		return type != BasePart.PartType.Unknown && type != BasePart.PartType.MAX && type != BasePart.PartType.ObsoleteWheel && type != BasePart.PartType.JetEngine && type != BasePart.PartType.TimeBomb;
 	}
 
-	private void ClearGUI()
-	{
-		if (scrollPivot != null)
-		{
-			Destroy(scrollPivot.gameObject);
-		}
-		columns.Clear();
-		for (int i = 0; i < PartTypeCount; i++)
-		{
-			if (parts.ContainsKey((BasePart.PartType)i))
-			{
-				parts[(BasePart.PartType)i].ClearPartRoots();
-			}
-		}
-	}
-
 	private void CreateGUI()
 	{
 		ClearNewbuttons();
@@ -790,21 +774,6 @@ public class PartListing : Widget
 				emptyParts[i].SetActive(false);
 			}
 		}
-	}
-
-	private GameObject GetUnusedEmptyIcon()
-	{
-		for (int i = 0; i < emptyParts.Count; i++)
-		{
-			if (!(emptyParts[i] == null))
-			{
-				if (!emptyParts[i].activeSelf)
-				{
-					return emptyParts[i];
-				}
-			}
-		}
-		return Instantiate<GameObject>(emptyIcon);
 	}
 
 	private bool IsKingsFavorite(BasePart part)
