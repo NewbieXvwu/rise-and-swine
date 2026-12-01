@@ -141,6 +141,9 @@ public class ScreenshotCapture : MonoBehaviour
 		ApplyLocale();
 		yield return Splash();
 		yield return WaitFor(() => SceneIs("MainMenu") && !Loader.isLoadingLevel, LoadTimeoutFrames);
+		// The offline startup waits for the login to give up; that delay is not
+		// an unsettled target frame, so do not flag the first capture with it.
+		m_timedOut = false;
 		yield return WaitForDailyChallenge();
 		yield return Thaw(start);
 		List<Target> targets = BuildTargets();
