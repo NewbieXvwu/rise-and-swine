@@ -1,0 +1,9 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "F:GameProgress.DEFAULT_SAVE_LOCATION", "new": "DefaultSaveLocation" },
+  { "assembly": "Assembly-CSharp", "member": "F:GameProgress.DEFAULT_LOAD_LOCATION", "new": "DefaultLoadLocation" },
+  { "assembly": "Assembly-CSharp", "member": "F:GameProgress.NULL_VALUE", "new": "NullValue" },
+  { "assembly": "Assembly-CSharp", "member": "F:PlayerProgress.EXPERIENCE_TABLE_KEY", "new": "ExperienceTableKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:PlayerProgress.EXPERIENCE_TYPES_KEY", "new": "ExperienceTypesKey" },
+  { "assembly": "Assembly-CSharp", "member": "F:PlayerProgressBar.LEVEL_UP_LOCALIZATION_KEY", "new": "LevelUpLocalizationKey" },
+  { "assembly": "Assembly-CSharp", "member": "M:GameProgress.OnLogoutActions", "new": "OnLogout" }
+]
