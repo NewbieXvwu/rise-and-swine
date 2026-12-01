@@ -62,7 +62,18 @@ using UnityEngine.UIElements;
 //   -rs-capture-msaa <n>, -rs-capture-rcas <0|1>, -rs-capture-bicubic <0|1>
 //                              override the GraphicsOptions defaults
 //   -rs-capture-offscreen      composite offscreen instead of reading the screen
+//   -rs-capture-locale <id>    play in this locale (en-EN, zh-CN...) instead of
+//                              the system's, through the settings override
+//   -rs-capture-offline        (Editor) never log in, as the PlayMode smoke
+//                              test does, so no online data reaches the shots
+//   -rs-capture-sharp-text <0|1>
+//                              override the GraphicsOptions default
 //   -rs-capture-list           write the target ids to targets.txt and quit
+//
+// The text/ targets show the world text that the TextMesh -> TextMeshPro
+// conversion touches (docs/plans/animation-and-text.md, T1), and
+// text-samples.json gives the screen rectangle of each such text in every
+// capture, for tools/screenshots/text_pairs.py to cut out and compare.
 public class ScreenshotCapture : MonoBehaviour
 {
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -77,6 +88,13 @@ public class ScreenshotCapture : MonoBehaviour
 		{
 			ScreenshotCapture.DeleteSaveData();
 		}
+#if UNITY_EDITOR
+		// Online data (leaderboards, offers) changes between runs.
+		if (ScreenshotCapture.HasFlag("-rs-capture-offline"))
+		{
+			HatchManager.SkipOnlineLoginForTests = true;
+		}
+#endif
 		// Held still until the main menu is up, like every later load.
 		Time.captureDeltaTime = FrozenStep;
 		Application.runInBackground = true;
@@ -115,6 +133,7 @@ public class ScreenshotCapture : MonoBehaviour
 		// has loaded, which happens within the first frames of the splash.
 		yield return WaitFor(() => UserSettings.IsReady, LoadTimeoutFrames);
 		ApplyGraphicsOverrides();
+		ApplyLocale();
 		yield return Splash();
 		yield return WaitFor(() => SceneIs("MainMenu") && !Loader.isLoadingLevel, LoadTimeoutFrames);
 		yield return WaitForDailyChallenge();
@@ -248,6 +267,13 @@ public class ScreenshotCapture : MonoBehaviour
 				list.Add(new Target(id, () => MenuScreen(id, name, () => Singleton<Loader>.Instance.LoadLevel(name, GameManager.GameState.Cutscene, false, true))));
 			}
 		}
+		// World text, last for the same reason.
+		list.Add(new Target("text/tooltip", () => TooltipText("text/tooltip")));
+		list.Add(new Target("text/main_menu_relocalized", () => RelocalizedMenu("text/main_menu_relocalized")));
+		list.Add(new Target("text/part_buttons", () => PartButtonTexts("text/part_buttons", gameData.m_episodeLevels[0].Name)));
+		list.Add(new Target("text/king_pig_desserts", () => DessertTexts("text/king_pig_desserts")));
+		list.Add(new Target("text/leaderboard", () => LeaderboardTexts("text/leaderboard", false)));
+		list.Add(new Target("text/leaderboard_player", () => LeaderboardTexts("text/leaderboard_player", true)));
 		return list;
 	}
 
@@ -291,6 +317,230 @@ public class ScreenshotCapture : MonoBehaviour
 		UnityEngine.Random.InitState(Seed);
 		yield return Settle(frames);
 		yield return Capture(id);
+	}
+
+	// A locked sandbox episode's tooltip, opened at its button the way
+	// TooltipInfo.Show opens it, with that tooltip's two-line text.
+	private IEnumerator TooltipText(string id)
+	{
+		Stage(id, "load");
+		yield return Load(() => Singleton<GameManager>.Instance.LoadSandboxLevelSelection(), () => SceneIs("SandboxLevelSelection") && !Loader.isLoadingLevel);
+		Stage(id, "open");
+		TooltipInfo info = null;
+		foreach (TooltipInfo candidate in FindObjectsByType<TooltipInfo>())
+		{
+			if (info == null || string.CompareOrdinal(ScreenshotCapture.PathOf(candidate.transform), ScreenshotCapture.PathOf(info.transform)) < 0)
+			{
+				info = candidate;
+			}
+		}
+		if (info == null)
+		{
+			Fail(id, "open", "no TooltipInfo in the sandbox level selection");
+			yield break;
+		}
+		var tooltip = Instantiate(Singleton<GameManager>.Instance.gameData.m_tooltipPrefab).GetComponent<Tooltip>();
+		tooltip.transform.position = info.transform.position;
+		tooltip.SetLocaleKey("INFO_PLAY_EPISODE_LEVELS");
+		tooltip.SetTarget(info.transform);
+		UnityEngine.Random.InitState(Seed);
+		yield return Settle(ScreenFrames);
+		yield return Capture(id);
+	}
+
+	// The main menu after the language changes under it (as the settings
+	// panel changes it): its texts take the new locale's font and size. The
+	// run's locale comes back afterwards.
+	private IEnumerator RelocalizedMenu(string id)
+	{
+		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+		string locale = Singleton<Localizer>.Instance.CurrentLocale;
+		Stage(id, "switch");
+		Singleton<Localizer>.Instance.SetLocaleOverride(locale == "zh-TW" ? "fr-FR" : "zh-TW");
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+		yield return Capture(id);
+		Singleton<Localizer>.Instance.SetLocaleOverride(locale);
+		yield return Settle(2);
+	}
+
+	// The part counters of a level's construction screen, and a star-limited
+	// part button next to the first part, filled the way PartSelector fills it.
+	private IEnumerator PartButtonTexts(string id, string episode)
+	{
+		Stage(id, "load");
+		yield return Load(() => Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(episode, 0), () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+		ScreenshotCapture.RemoveDailyLootCrates();
+		Stage(id, "preview");
+		yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+		PartSelector selector = FindAnyObjectByType<PartSelector>();
+		PartCounter first = null;
+		foreach (PartCounter counter in FindObjectsByType<PartCounter>())
+		{
+			// The top button of the first column, whatever order the
+			// objects come in.
+			Vector3 position = counter.transform.parent.position;
+			if (first == null || position.x < first.transform.parent.position.x || (position.x == first.transform.parent.position.x && position.y > first.transform.parent.position.y))
+			{
+				first = counter;
+			}
+		}
+		if (selector == null || first == null)
+		{
+			Fail(id, "preview", "no part buttons");
+			yield break;
+		}
+		Transform button = first.transform.parent;
+		GameObject unavailable = Instantiate(selector.m_partUnavailableButtonPrefab, button.parent);
+		unavailable.transform.localPosition = button.localPosition + Vector3.up * 2.4f;
+		ScreenshotCapture.SetText(unavailable.transform.Find("Starlimit").gameObject, "15");
+		ScreenshotCapture.SetSortingOrder(unavailable, 1);
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(BuildFrames);
+		yield return Capture(id);
+	}
+
+	// King Pig's dessert buttons, with two desserts in stock.
+	private IEnumerator DessertTexts(string id)
+	{
+		GameData gameData = Singleton<GameManager>.Instance.gameData;
+		GameProgress.SetDessertCount(gameData.m_desserts[0].GetComponent<Dessert>().saveId, 3);
+		GameProgress.SetDessertCount(gameData.m_desserts[1].GetComponent<Dessert>().saveId, 12);
+		yield return MenuScreen(id, "KingPigFeed", () => Singleton<GameManager>.Instance.LoadKingPigFeed(false));
+	}
+
+	// The cake race leaderboard once it has loaded, every row refilled with
+	// the same names, scores and ranks (one past 100, whose label shrinks), so
+	// that the shot does not follow the online leaderboard; the list stays
+	// where the game scrolled it, under the top edge of its frame. Or the local
+	// player's page, with the coins won.
+	private IEnumerator LeaderboardTexts(string id, bool playerPage)
+	{
+		GameProgress.SetInt("cake_race_coins_won", 2500, GameProgress.Location.Local);
+		Stage(id, "load");
+		yield return Load(() => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), () => SceneIs("CakeRaceMenu") && !Loader.isLoadingLevel);
+		Stage(id, "open");
+		FindAnyObjectByType<CakeRaceMenu>().OpenLeaderboardDialog();
+		yield return WaitFor(() => FindObjectsByType<LeaderboardEntry>().Length > 5, LoadTimeoutFrames);
+		yield return Settle(ScreenFrames);
+		LeaderboardDialog dialog = FindAnyObjectByType<LeaderboardDialog>();
+		var entries = new List<LeaderboardEntry>(FindObjectsByType<LeaderboardEntry>(FindObjectsInactive.Include));
+		entries.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+		for (int i = 0; i < entries.Count; i++)
+		{
+			int rank = i < entries.Count - 1 ? i : 122;
+			entries[i].SetInfo("rs-capture-" + i, "Player " + (i + 1), 2000000 - i * 7531, rank);
+		}
+		if (playerPage)
+		{
+			dialog.ShowPlayerInfo("Player", 12345, 4, HatchManager.CurrentPlayer.PlayFabID);
+			yield return Settle(PanelFrames);
+			// Drag the page up to the trophies and the coins won, as a finger would.
+			foreach (VerticalScroller scroller in FindObjectsByType<VerticalScroller>())
+			{
+				if (scroller.name == "PlayerInfoContainer")
+				{
+					var from = new Vector3(UnityEngine.Screen.width * 0.5f, UnityEngine.Screen.height * 0.1f);
+					var to = from + Vector3.up * (UnityEngine.Screen.height * 0.8f);
+					scroller.OnPress(from);
+					scroller.OnDrag(to);
+					scroller.OnDrag(to);
+					scroller.OnRelease();
+				}
+			}
+		}
+		UnityEngine.Random.InitState(Seed);
+		yield return Settle(ScreenFrames);
+		yield return Capture(id);
+	}
+
+	// Sets a text whichever component draws it.
+	private static void SetText(GameObject owner, string text)
+	{
+		TextMesh textMesh = owner.GetComponent<TextMesh>();
+		if (textMesh != null)
+		{
+			textMesh.text = text;
+			return;
+		}
+		owner.GetComponent<TMPro.TMP_Text>().text = text;
+	}
+
+	private static void SetSortingOrder(GameObject root, int order)
+	{
+		foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
+		{
+			renderer.sortingOrder = order;
+		}
+	}
+
+	private static string PathOf(Transform transform)
+	{
+		string path = transform.name;
+		while (transform.parent != null)
+		{
+			transform = transform.parent;
+			path = transform.name + "/" + path;
+		}
+		return path;
+	}
+
+	// The texts the world text conversion touches (and their shadows), by
+	// part of their hierarchy path.
+	private static bool IsTextSample(string path)
+	{
+		return path.EndsWith("/NotConnectedBubble/Label", StringComparison.Ordinal) || path.Contains("/LevelIcon/Label") || path.EndsWith("/PartCount", StringComparison.Ordinal)
+			|| path.EndsWith("/Starlimit", StringComparison.Ordinal) || path.EndsWith("/Popup/InfoText", StringComparison.Ordinal) || (path.Contains("Grid/") && path.Contains("/RankLabel"))
+			|| path.Contains("/CoinsWonPanel/CoinsLabel");
+	}
+
+	// Where each sample text is on the screen, in image pixels from the top
+	// left: the box of its renderers (TextMesh: the layout box; TextMeshPro:
+	// the glyph quads, padding included) seen through the camera that draws
+	// its layer.
+	private void RecordTextSamples(string id)
+	{
+		foreach (Renderer renderer in FindObjectsByType<Renderer>())
+		{
+			string path = ScreenshotCapture.PathOf(renderer.transform);
+			if (!ScreenshotCapture.IsTextSample(path) || !renderer.enabled || (renderer.GetComponent<TextMesh>() == null && renderer.GetComponent<TMPro.TMP_Text>() == null))
+			{
+				continue;
+			}
+			Bounds bounds = renderer.bounds;
+			foreach (TMPro.TMP_SubMesh subMesh in renderer.GetComponentsInChildren<TMPro.TMP_SubMesh>())
+			{
+				// Its own sprites and fallback glyphs, not a shadow's below it.
+				if (subMesh.textComponent != null && subMesh.textComponent.gameObject == renderer.gameObject)
+				{
+					bounds.Encapsulate(subMesh.renderer.bounds);
+				}
+			}
+			Camera camera = ScreenshotCapture.CameraForLayer(renderer.gameObject.layer);
+			if (camera == null)
+			{
+				continue;
+			}
+			Vector3 min = camera.WorldToScreenPoint(bounds.min);
+			Vector3 max = camera.WorldToScreenPoint(bounds.max);
+			m_textSamples.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, "{{\"capture\":\"{0}\",\"path\":\"{1}\",\"x\":{2:0.#},\"y\":{3:0.#},\"width\":{4:0.#},\"height\":{5:0.#}}}",
+				ScreenshotCapture.Json(id), ScreenshotCapture.Json(path), Mathf.Min(min.x, max.x), UnityEngine.Screen.height - Mathf.Max(min.y, max.y), Mathf.Abs(max.x - min.x), Mathf.Abs(max.y - min.y)));
+		}
+	}
+
+	private static Camera CameraForLayer(int layer)
+	{
+		Camera found = null;
+		foreach (Camera camera in Camera.allCameras)
+		{
+			if (camera.targetTexture == null && (camera.cullingMask & (1 << layer)) != 0 && (found == null || camera.depth > found.depth))
+			{
+				found = camera;
+			}
+		}
+		return found;
 	}
 
 	private IEnumerator MenuScreen(string id, string scene, Action load)
@@ -523,6 +773,7 @@ public class ScreenshotCapture : MonoBehaviour
 			NoteRenderedState();
 			texture = ScreenCapture.CaptureScreenshotAsTexture();
 		}
+		RecordTextSamples(id);
 		int width = texture.width;
 		int height = texture.height;
 		byte[] png = texture.EncodeToPNG();
@@ -634,7 +885,7 @@ public class ScreenshotCapture : MonoBehaviour
 		stringBuilder.Append("\"graphicsDevice\":\"").Append(ScreenshotCapture.Json(SystemInfo.graphicsDeviceType.ToString())).Append("\",\n");
 		stringBuilder.Append("\"mode\":\"").Append(m_offscreen ? "offscreen" : "screen").Append("\",\n");
 		stringBuilder.Append("\"size\":\"").Append(m_width).Append('x').Append(m_height).Append("\",\n");
-		stringBuilder.Append("\"options\":{\"msaa\":").Append(GraphicsOptions.Msaa).Append(",\"rcas\":").Append(GraphicsOptions.Rcas ? "true" : "false").Append(",\"bicubic\":").Append(GraphicsOptions.Bicubic ? "true" : "false").Append("},\n");
+		stringBuilder.Append("\"options\":{\"msaa\":").Append(GraphicsOptions.Msaa).Append(",\"rcas\":").Append(GraphicsOptions.Rcas ? "true" : "false").Append(",\"bicubic\":").Append(GraphicsOptions.Bicubic ? "true" : "false").Append(",\"sharpText\":").Append(GraphicsOptions.SharpText ? "true" : "false").Append(",\"locale\":\"").Append(ScreenshotCapture.Json(Singleton<Localizer>.Instance.CurrentLocale)).Append("\"},\n");
 		stringBuilder.Append("\"expected\":[");
 		for (int i = 0; i < m_expected.Count; i++)
 		{
@@ -644,6 +895,7 @@ public class ScreenshotCapture : MonoBehaviour
 		stringBuilder.Append("\"failed\":[").Append(string.Join(",", m_failures.ToArray())).Append("],\n");
 		stringBuilder.Append("\"captures\":[\n").Append(string.Join(",\n", m_entries.ToArray())).Append("\n]\n}\n");
 		File.WriteAllText(Path.Combine(m_directory, "capture.json"), stringBuilder.ToString());
+		File.WriteAllText(Path.Combine(m_directory, "text-samples.json"), "[\n" + string.Join(",\n", m_textSamples.ToArray()) + "\n]\n");
 		Log("done, " + m_entries.Count + " captures");
 #if UNITY_EDITOR
 		Environment.SetEnvironmentVariable("RS_CAPTURE_ARGS", null);
@@ -672,6 +924,23 @@ public class ScreenshotCapture : MonoBehaviour
 		if (bicubic != null)
 		{
 			GraphicsOptions.Bicubic = bicubic != "0";
+		}
+		string sharpText = ScreenshotCapture.Argument("-rs-capture-sharp-text");
+		if (sharpText != null)
+		{
+			GraphicsOptions.SharpText = sharpText != "0";
+		}
+	}
+
+	// The locale override is a saved setting, like a player's choice in the
+	// settings panel; the capture's own save data keeps it from leaking.
+	private void ApplyLocale()
+	{
+		string locale = ScreenshotCapture.Argument("-rs-capture-locale");
+		if (locale != null)
+		{
+			Singleton<Localizer>.Instance.SetLocaleOverride(locale);
+			Log("locale " + Singleton<Localizer>.Instance.CurrentLocale);
 		}
 	}
 
@@ -839,6 +1108,8 @@ public class ScreenshotCapture : MonoBehaviour
 	private readonly List<string> m_failures = new List<string>();
 
 	private readonly List<string> m_expected = new List<string>();
+
+	private readonly List<string> m_textSamples = new List<string>();
 
 	private string m_stageShot;
 
