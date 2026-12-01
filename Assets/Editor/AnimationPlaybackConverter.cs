@@ -58,6 +58,36 @@ public static class AnimationPlaybackConverter
 
 	// The six Halloween/Indy masks and hats that fly away from a pig. Their
 	// clip is only used by these prefabs, so the whole group moves together.
+	// Autoplay visual loops: rotating glow, loading spinners and Toon eyes.
+	private static readonly string[] VisualLoopAssets =
+	{
+		"Assets/Prefab/BoxChallenge.prefab",
+		"Assets/Prefab/Cake.prefab",
+		"Assets/Prefab/CakeFloating.prefab",
+		"Assets/Prefab/DailyChallengeDialog.prefab",
+		"Assets/Prefab/DynamicBoxChallenge.prefab",
+		"Assets/Prefab/DynamicStarBox.prefab",
+		"Assets/Prefab/FloatingStarBox.prefab",
+		"Assets/Prefab/GoalArea_01.prefab",
+		"Assets/Prefab/GoalArea_02.prefab",
+		"Assets/Prefab/GoalArea_Halloween.prefab",
+		"Assets/Prefab/GoalArea_MM.prefab",
+		"Assets/Prefab/GoalArea_MM_Gold.prefab",
+		"Assets/Prefab/GoalArea_MM_Grey_Light.prefab",
+		"Assets/Prefab/GoalArea_MM_Light.prefab",
+		"Assets/Prefab/GoalArea_Morning.prefab",
+		"Assets/Prefab/GoalArea_StarLevel.prefab",
+		"Assets/Prefab/SkullPopup.prefab",
+		"Assets/Prefab/StarBox.prefab",
+		"Assets/Prefab/StatuePopup.prefab",
+		"Assets/Resources/ui/toons.prefab",
+		"Assets/Resources/ui/toonsbutton.prefab",
+		"Assets/Resources/ui/toonsbutton_cn.prefab",
+		"Assets/Scene/Scenes/UI/MainMenu.unity",
+	};
+
+	private static readonly string[] VisualLoopClips = { "RotatingGlow", "LoadingIndicatorRoll", "ToonsEyes" };
+
 	// Goal flags and maps are visual-only. GoalBox is already typed to
 	// AnimationPlayback; every owner of both clips is in this list.
 	private static readonly string[] GoalAssets =
@@ -153,6 +183,17 @@ public static class AnimationPlaybackConverter
 	public static ConversionReport[] ConvertLoadingIndicators()
 	{
 		return ConvertBatch("Loading indicators", LoadingIndicatorAssets, LoadingIndicatorClips);
+	}
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert Visual Loops")]
+	public static void ConvertVisualLoopsMenu()
+	{
+		ConvertVisualLoops();
+	}
+
+	public static ConversionReport[] ConvertVisualLoops()
+	{
+		return ConvertBatch("Visual loops", VisualLoopAssets, VisualLoopClips);
 	}
 
 	[MenuItem("Tools/Rise and Swine/Animation/Convert Goal Areas")]
@@ -402,57 +443,75 @@ public static class AnimationPlaybackConverter
 
 	private static readonly Regex ReferencePattern = new Regex(@"\{fileID:\s*(-?\d+)(?:\s*,\s*guid:\s*([0-9a-fA-F]+))?", RegexOptions.Compiled);
 
-	private static readonly Regex AnimationBlockPattern = new Regex(@"^--- !u!111 &(\d+)", RegexOptions.Multiline | RegexOptions.Compiled);
+	private static readonly Regex YamlBlockPattern = new Regex(@"^--- !u!(\d+) &(\d+).*?$(.*?)(?=^--- !u!|\z)", RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.Compiled);
 
 	private static void CollectAnimationIds(string path, ConversionContext context)
 	{
-		var ids = new List<long>();
-		foreach (Match match in AnimationBlockPattern.Matches(AssetText(path)))
+		var gameObjects = new Dictionary<long, string>();
+		var transforms = new Dictionary<long, (long GameObject, long Father)>();
+		var gameObjectTransform = new Dictionary<long, long>();
+		var animationObjects = new List<(long Animation, long GameObject)>();
+		foreach (Match block in YamlBlockPattern.Matches(AssetText(path)))
 		{
-			if (long.TryParse(match.Groups[1].Value, out long id))
+			if (!long.TryParse(block.Groups[2].Value, out long fileId))
 			{
-				ids.Add(id);
+				continue;
 			}
-		}
-		if (ids.Count == 0)
-		{
-			return;
-		}
-		GameObject[] roots;
-		Scene scene = default;
-		bool opened = false;
-		if (path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
-		{
-			GameObject root = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-			roots = root ? new[] { root } : Array.Empty<GameObject>();
-		}
-		else
-		{
-			scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
-			opened = true;
-			roots = scene.GetRootGameObjects();
-		}
-		try
-		{
-			int index = 0;
-			foreach (GameObject root in roots)
+			string body = block.Groups[3].Value;
+			string classId = block.Groups[1].Value;
+			if (classId == "1")
 			{
-				foreach (Animation animation in root.GetComponentsInChildren<Animation>(true))
+				Match name = Regex.Match(body, @"^  m_Name: (.*)$", RegexOptions.Multiline);
+				gameObjects[fileId] = name.Success ? name.Groups[1].Value.Trim() : string.Empty;
+			}
+			else if (classId == "4" || classId == "224")
+			{
+				Match gameObject = Regex.Match(body, @"m_GameObject: \{fileID: (-?\d+)\}");
+				Match father = Regex.Match(body, @"m_Father: \{fileID: (-?\d+)\}");
+				if (gameObject.Success && long.TryParse(gameObject.Groups[1].Value, out long goId))
 				{
-					if (index < ids.Count)
-					{
-						context.AnimationIds[path + "|" + PathOf(root.transform) + "|" + index] = ids[index];
-					}
-					index++;
+					long fatherId = father.Success && long.TryParse(father.Groups[1].Value, out long parsedFather) ? parsedFather : 0;
+					transforms[fileId] = (goId, fatherId);
+					gameObjectTransform[goId] = fileId;
+				}
+			}
+			else if (classId == "111")
+			{
+				Match gameObject = Regex.Match(body, @"m_GameObject: \{fileID: (-?\d+)\}");
+				if (gameObject.Success && long.TryParse(gameObject.Groups[1].Value, out long goId))
+				{
+					animationObjects.Add((fileId, goId));
 				}
 			}
 		}
-		finally
+		var perObjectIndex = new Dictionary<long, int>();
+		foreach ((long animationId, long gameObjectId) in animationObjects)
 		{
-			if (opened)
+			perObjectIndex.TryGetValue(gameObjectId, out int index);
+			perObjectIndex[gameObjectId] = index + 1;
+			var names = new List<string>();
+			long current = gameObjectId;
+			for (int guard = 0; guard < 128 && current != 0; guard++)
 			{
-				EditorSceneManager.CloseScene(scene, true);
+				if (!gameObjects.TryGetValue(current, out string name))
+				{
+					break;
+				}
+				names.Add(name);
+				if (!gameObjectTransform.TryGetValue(current, out long transformId)
+					|| !transforms.TryGetValue(transformId, out (long GameObject, long Father) transform)
+					|| !transforms.TryGetValue(transform.Father, out (long GameObject, long Father) parent))
+				{
+					break;
+				}
+				current = parent.GameObject;
+				if (current == gameObjectId)
+				{
+					break;
+				}
 			}
+			names.Reverse();
+			context.AnimationIds[path + "|" + string.Join("/", names) + "|" + index] = animationId;
 		}
 	}
 
@@ -495,22 +554,30 @@ public static class AnimationPlaybackConverter
 
 	private static bool HasSerializedReference(Animation animation, string assetPath, ConversionContext context)
 	{
-		if (!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(animation, out _, out long localId) || localId == 0)
+		int index = 0;
+		foreach (Animation sibling in animation.gameObject.GetComponents<Animation>())
 		{
-			Transform root = animation.transform.root;
-			Animation[] animations = root.GetComponentsInChildren<Animation>(true);
-			int index = Array.IndexOf(animations, animation);
-			if (index < 0 || !context.AnimationIds.TryGetValue(assetPath + "|" + PathOf(root) + "|" + index, out localId))
+			if (sibling == animation)
+			{
+				break;
+			}
+			index++;
+		}
+		if (!context.AnimationIds.TryGetValue(assetPath + "|" + PathOf(animation.transform) + "|" + index, out long localId))
+		{
+			if (!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(animation, out _, out localId) || localId == 0)
 			{
 				return true;
 			}
 		}
-		if (context.ReferenceCounts.ContainsKey("l:" + assetPath + ":" + localId))
+		context.ReferenceCounts.TryGetValue("l:" + assetPath + ":" + localId, out int localCount);
+		string guid = AssetDatabase.AssetPathToGUID(assetPath);
+		context.ReferenceCounts.TryGetValue("g:" + guid + ":" + localId, out int globalCount);
+		if (localCount > 0 || globalCount > 0)
 		{
 			return true;
 		}
-		string guid = AssetDatabase.AssetPathToGUID(assetPath);
-		return !string.IsNullOrEmpty(guid) && context.ReferenceCounts.ContainsKey("g:" + guid + ":" + localId);
+		return false;
 	}
 
 	private static bool IsFullyConvertedClip(AnimationClip clip, ConversionContext context)

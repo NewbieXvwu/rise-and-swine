@@ -5,11 +5,10 @@ using RiseAndSwine.Modding;
 using UnityEditor;
 using UnityEngine;
 
-// The loading spinner is shared with DailyChallengeDialog, whose legacy
-// Animation also plays RotatingGlow, and with MainMenu, which the text cutover
-// is editing in parallel. This batch converts the seven owners that play only
-// the spinner and keeps an isolated playback copy for them, because the
-// original clip must stay legacy for the deferred owners.
+// Batch 2 converted the seven owners that played only the spinner and kept an
+// isolated copy because DailyChallengeDialog and MainMenu still needed the
+// original clip. Batch 5 converts those remaining owners, so the original is
+// no longer legacy; the batch 2 copy keeps the same data.
 public sealed class LoadingIndicatorCutoverTests
 {
 	private const string DeferredPath = "Assets/Prefab/DailyChallengeDialog.prefab";
@@ -54,30 +53,33 @@ public sealed class LoadingIndicatorCutoverTests
 	}
 
 	[Test]
-	public void DailyChallengeKeepsItsLegacyOwner()
+	public void DailyChallengeUsesTheOriginalPlayback()
 	{
 		GameObject root = AssetDatabase.LoadAssetAtPath<GameObject>(DeferredPath);
 		Assert.IsNotNull(root, DeferredPath);
-		Animation[] owners = LoadingOwners(root).ToArray();
-		Assert.AreEqual(3, owners.Length, DeferredPath + " deferred owner count");
-		Assert.IsEmpty(root.GetComponentsInChildren<AnimationPlayback>(true)
-			.Where(playback => playback.Clip && playback.Clip.name.StartsWith("LoadingIndicatorRoll", System.StringComparison.Ordinal)),
-			DeferredPath + " must stay on the legacy path in this batch");
+		Assert.IsEmpty(LoadingOwners(root), DeferredPath + " still has a legacy loading spinner");
+		AnimationPlayback[] playbacks = root.GetComponentsInChildren<AnimationPlayback>(true)
+			.Where(playback => playback.GetClip("LoadingIndicatorRoll"))
+			.ToArray();
+		Assert.AreEqual(3, playbacks.Length, DeferredPath + " original playback owner count");
 	}
 
 	[Test]
-	public void OriginalClipStaysLegacyAndTheCopyKeepsTheData()
+	public void OriginalClipAndTheCopyKeepTheData()
 	{
 		AnimationClip original = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/LoadingIndicatorRoll.anim");
 		Assert.IsNotNull(original);
-		Assert.IsTrue(original.legacy, "the original clip is still needed by DailyChallengeDialog");
+		Assert.IsFalse(original.legacy, "batch 5 converted every original owner");
 		AnimationClip copy = AssetDatabase.LoadAssetAtPath<AnimationClip>(PlaybackClipPath);
 		Assert.IsNotNull(copy, PlaybackClipPath);
 		Assert.IsFalse(copy.legacy, PlaybackClipPath + " is still legacy");
-		Assert.AreEqual(1.45f, copy.length, 1e-4f, PlaybackClipPath + " length");
-		Assert.AreEqual(7, AnimationUtility.GetCurveBindings(copy).Length, PlaybackClipPath + " curve count");
-		Assert.AreEqual(0, AnimationUtility.GetObjectReferenceCurveBindings(copy).Length, PlaybackClipPath + " object curves");
-		Assert.AreEqual(0, copy.events.Length, PlaybackClipPath + " events");
+		foreach (AnimationClip clip in new[] { original, copy })
+		{
+			Assert.AreEqual(1.45f, clip.length, 1e-4f, clip.name + " length");
+			Assert.AreEqual(7, AnimationUtility.GetCurveBindings(clip).Length, clip.name + " curve count");
+			Assert.AreEqual(0, AnimationUtility.GetObjectReferenceCurveBindings(clip).Length, clip.name + " object curves");
+			Assert.AreEqual(0, clip.events.Length, clip.name + " events");
+		}
 	}
 
 	private static IEnumerable<Animation> LoadingOwners(GameObject root)
