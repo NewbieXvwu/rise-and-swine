@@ -9,14 +9,77 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Minimal pilot converter for the animation migration. It replaces legacy
+/// Converter for the animation migration. It replaces legacy
 /// <see cref="Animation" /> components with <see cref="AnimationPlayback" />,
 /// keeps the clip order and per-clip legacy wrap mode and length, and rewires
 /// the AnimationHandler fields that point at the converted components.
+///
+/// A batch names the clips it owns. Only components whose every clip is in
+/// that set are converted, so a scene that shares assets with a later batch
+/// keeps its other legacy owners and their clips untouched.
 /// </summary>
 public static class AnimationPlaybackConverter
 {
 	private static readonly Dictionary<string, string> s_AssetText = new Dictionary<string, string>();
+
+	// Purely visual background waves. Every owner of both clips is listed:
+	// the three resources prefabs and the six menu/selector scenes that carry
+	// a baked copy. No code reads these components.
+	private static readonly string[] OceanAssets =
+	{
+		"Assets/Resources/environment/background/background_jungle_01_set.prefab",
+		"Assets/Resources/environment/background/background_forest_01_set 1.prefab",
+		"Assets/Resources/environment/background/background_mm_01_set.prefab",
+		"Assets/Scene/Scenes/UI/MainMenu.unity",
+		"Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity",
+		"Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity",
+		"Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity",
+		"Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity",
+		"Assets/Scene/Scenes/UI/LevelSelection/SandboxLevelSelection.unity",
+	};
+
+	private static readonly string[] OceanClips = { "OceanAnimation", "OceanFoamAnimation" };
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert Ocean Backgrounds")]
+	public static void ConvertOceanBackgroundsMenu()
+	{
+		ConvertOceanBackgrounds();
+	}
+
+	public static ConversionReport[] ConvertOceanBackgrounds()
+	{
+		return ConvertBatch("Ocean backgrounds", OceanAssets, OceanClips);
+	}
+
+	public static ConversionReport[] ConvertBatch(string label, string[] assets, string[] clipNames)
+	{
+		s_AssetText.Clear();
+		var batch = new HashSet<string>(assets);
+		ConversionContext context = BuildContext(batch, clipNames);
+		var reports = new List<ConversionReport>(assets.Length);
+		foreach (string path in assets)
+		{
+			if (path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
+			{
+				reports.Add(ConvertPrefabWithContext(path, context));
+			}
+			else if (path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase))
+			{
+				reports.Add(ConvertSceneWithContext(path, context));
+			}
+			else
+			{
+				throw new ArgumentException($"Not a prefab or scene: {path}", nameof(assets));
+			}
+		}
+		var summary = new StringBuilder(label + " conversion\n");
+		foreach (ConversionReport report in reports)
+		{
+			summary.AppendLine(report.ToString());
+		}
+		Debug.Log(summary.ToString());
+		return reports.ToArray();
+	}
 
 	[MenuItem("Tools/Rise and Swine/Animation/Convert Pilot Assets")]
 	public static void ConvertPilot()
@@ -66,29 +129,64 @@ public static class AnimationPlaybackConverter
 		return ConvertSceneWithContext(path, BuildContext(new HashSet<string> { path }));
 	}
 
-	private static ConversionContext BuildContext(ISet<string> batch)
+	private static ConversionContext BuildContext(ISet<string> batch, IEnumerable<string> clipNames = null)
 	{
 		var context = new ConversionContext
 		{
 			Batch = batch,
 		};
+		if (clipNames != null)
+		{
+			context.OwnedClips = new HashSet<string>(clipNames, StringComparer.Ordinal);
+		}
 		// Decide every owner before any legacy flag is changed. A clip used by
 		// an owner we are not converting must stay legacy for that owner.
 		foreach (string path in batch)
 		{
-			CollectSkippedClips(path, context.SkippedClips);
+			CollectSkippedClips(path, context);
 		}
 		return context;
 	}
 
-	private static void CollectSkippedClips(string path, ISet<AnimationClip> skippedClips)
+	private static bool IsOwned(Animation animation, ConversionContext context)
+	{
+		if (context.OwnedClips == null)
+		{
+			return true;
+		}
+		bool sawClip = false;
+		foreach (AnimationClip clip in ReadClips(animation))
+		{
+			if (!clip)
+			{
+				continue;
+			}
+			sawClip = true;
+			if (!context.OwnedClips.Contains(clip.name))
+			{
+				return false;
+			}
+		}
+		AnimationClip defaultClip = animation.clip;
+		if (defaultClip)
+		{
+			sawClip = true;
+			if (!context.OwnedClips.Contains(defaultClip.name))
+			{
+				return false;
+			}
+		}
+		return sawClip;
+	}
+
+	private static void CollectSkippedClips(string path, ConversionContext context)
 	{
 		if (path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
 		{
 			GameObject root = PrefabUtility.LoadPrefabContents(path);
 			try
 			{
-				CollectSkippedClips(root, skippedClips);
+				CollectSkippedClips(root, context);
 			}
 			finally
 			{
@@ -105,7 +203,7 @@ public static class AnimationPlaybackConverter
 		{
 			foreach (GameObject root in scene.GetRootGameObjects())
 			{
-				CollectSkippedClips(root, skippedClips);
+				CollectSkippedClips(root, context);
 			}
 		}
 		finally
@@ -114,11 +212,11 @@ public static class AnimationPlaybackConverter
 		}
 	}
 
-	private static void CollectSkippedClips(GameObject root, ISet<AnimationClip> skippedClips)
+	private static void CollectSkippedClips(GameObject root, ConversionContext context)
 	{
 		foreach (Animation animation in root.GetComponentsInChildren<Animation>(true))
 		{
-			if (!IsSkipped(animation))
+			if (!IsSkipped(animation) && IsOwned(animation, context))
 			{
 				continue;
 			}
@@ -126,7 +224,7 @@ public static class AnimationPlaybackConverter
 			{
 				if (clip)
 				{
-					skippedClips.Add(clip);
+					context.SkippedClips.Add(clip);
 				}
 			}
 		}
@@ -200,6 +298,11 @@ public static class AnimationPlaybackConverter
 						context.SkippedClips.Add(clip);
 					}
 				}
+				continue;
+			}
+			if (!IsOwned(animation, context))
+			{
+				report.Skipped.Add($"{PathOf(animation.transform)} is outside this batch");
 				continue;
 			}
 			converted.Add(animation);
@@ -477,6 +580,8 @@ public static class AnimationPlaybackConverter
 	private sealed class ConversionContext
 	{
 		public ISet<string> Batch;
+
+		public ISet<string> OwnedClips;
 
 		public readonly HashSet<AnimationClip> SkippedClips = new HashSet<AnimationClip>();
 
