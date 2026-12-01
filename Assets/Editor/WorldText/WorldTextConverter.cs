@@ -12,19 +12,20 @@ using UnityEngine.SceneManagement;
 using UnityEngine.TextCore;
 
 // Replaces legacy TextMesh components with TextMeshPro ones that look and lay
-// out the same, in two steps around the code change that retypes the fields
-// pointing at them:
+// out the same, one area of the game at a time (Areas), in two steps around
+// the code change that retypes the fields pointing at them:
 //
 //   1. With the old field types compiled:
-//      unity command script eval 'return WorldTextConverter.CaptureReferences();' --project-path <project>
-//      records every serialized reference to the texts and their transforms,
-//      in the asset itself and in every asset that depends on it, to
-//      Library/WorldText/references.json. Once a field is retyped Unity can
-//      no longer read a reference to a TextMesh from it.
+//      unity command script eval 'return WorldTextConverter.CaptureReferences("<area>");' --project-path <project>
+//      records every serialized reference to the area's texts and their
+//      transforms, in the asset itself and in every asset that depends on it,
+//      to Library/WorldText/<area>.json. Once a field is retyped Unity can no
+//      longer read a reference to a TextMesh from it.
 //   2. With the new field types:
-//      unity command script eval 'return WorldTextConverter.Convert();' --project-path <project>
-//      replaces each text and points the recorded references at the new
-//      components, then checks every one of them (Verify).
+//      unity command script eval 'return WorldTextConverter.Convert("<area>");' --project-path <project>
+//      replaces every TextMesh of the area's assets and points the recorded
+//      references at the new components, then checks every one of them
+//      (Verify).
 //
 // For each text: the TextMesh goes and a TextMeshPro takes its place in the
 // component list, on the same GameObject and MeshRenderer, so the renderer's
@@ -32,42 +33,61 @@ using UnityEngine.TextCore;
 // and the GameObject stay as they were. Unity turns the Transform into a
 // RectTransform; its local position, rotation and scale are restored, and its
 // rect is a point at the pivot, which is where the legacy text was anchored.
-// WorldTextLayout carries the TextMesh anchor and alignment. Size and line
-// spacing are converted exactly (fontSize = font size x characterSize). The
-// material becomes a preset of the world text font asset with the legacy
+// WorldTextLayout carries the TextMesh anchor, alignment and offsetZ. Size and
+// line spacing are converted exactly (fontSize = font size x characterSize).
+// The material becomes a preset of the world text font asset with the legacy
 // material's colour, depth test and render queue (see PresetMaterial).
 //
-// The texts are listed by asset and hierarchy path: this is the pilot set of
-// docs/plans/animation-and-text.md (T1).
+// Texts and the objects holding references are found by their sibling
+// indices from the root, not by name: many siblings share a name (the credits
+// lines, the list rows). The name path is kept for reports and checked too.
 public static class WorldTextConverter
 {
 	public const string PresetFolder = "Assets/Material/WorldText";
 
-	private const string CapturePath = "Library/WorldText/references.json";
+	private const string CaptureFolder = "Library/WorldText";
 
 	private static readonly string[] HeaderProperties = { "m_GameObject", "m_CorrespondingSourceObject", "m_PrefabInstance", "m_PrefabAsset" };
 
-	public static readonly (string Asset, string[] Paths)[] PilotTexts =
+	// The converted areas, in the order of docs/plans/animation-and-text.md
+	// (T1, then T2). Each converts every TextMesh in its assets. The pilot's
+	// prefabs had only the pilot texts; its other texts belong to later areas.
+	public static readonly (string Name, string[] Assets)[] Areas =
 	{
-		("Assets/Scene/Scenes/UI/MainMenu.unity", new[]
+		("pilot", new[]
 		{
-			"MainMenuPage/LeftButtons/OptionsGearButton/NotConnectedBubble/Label",
-			"MainMenuPage/StartLayout/CakeRaceButton/Locked/LevelIcon/Label",
-			"MainMenuPage/StartLayout/CakeRaceButton/Locked/LevelIcon/Label/LabelShadow1",
-			"MainMenuPage/StartLayout/CakeRaceButton/Locked/LevelIcon/Label/LabelShadow2",
-			"MainMenuPage/StartLayout/CakeRaceButton/Locked/LevelIcon/Label/LabelShadow3",
-			"MainMenuPage/StartLayout/CakeRaceButton/Locked/LevelIcon/Label/LabelShadow4",
+			"Assets/Prefab/PartButton.prefab",
+			"Assets/Prefab/DessertButton.prefab",
+			"Assets/Prefab/PartUnavailableButton.prefab",
+			"Assets/Resources/ui/tooltip.prefab",
 		}),
-		("Assets/Prefab/PartButton.prefab", new[] { "PartButton/PartCount" }),
-		("Assets/Prefab/DessertButton.prefab", new[] { "DessertButton/PartCount" }),
-		("Assets/Prefab/PartUnavailableButton.prefab", new[] { "PartUnavailableButton/Starlimit" }),
-		("Assets/Resources/ui/tooltip.prefab", new[] { "tooltip/Popup/InfoText" }),
-		("Assets/Prefab/LeaderboardEntry.prefab", new[] { "LeaderboardEntry/RankLabel", "LeaderboardEntry/RankLabel/Shadow" }),
-		("Assets/Prefab/SingleLeaderboardEntry.prefab", new[] { "SingleLeaderboardEntry/RankLabel", "SingleLeaderboardEntry/RankLabel/Shadow" }),
-		("Assets/Prefab/LeaderboardDialog.prefab", new[]
+		// The main menu and what it opens or shows on every screen: its
+		// dialogs, the loot wheel, the resource bar and its buttons, the
+		// about page, notifications and confirmations, the asset loading
+		// messages, the cheats panel and the one cutscene with text.
+		("menus", new[]
 		{
-			"LeaderboardDialog/SkeletonUtility-Root/root/BN_Shake/PlayerInfoContainer/Trophies/CoinsWonPanel/CoinsLabel",
-			"LeaderboardDialog/SkeletonUtility-Root/root/BN_Shake/PlayerInfoContainer/Trophies/CoinsWonPanel/CoinsLabel/Shadow",
+			"Assets/Scene/Scenes/UI/MainMenu.unity",
+			"Assets/SpineBaked/Wheel_Parent/LootWheel_Baked.prefab",
+			"Assets/Prefab/RegularRewardBG.prefab",
+			"Assets/Prefab/RewardPopup.prefab",
+			"Assets/Prefab/GenericText.prefab",
+			"Assets/Prefab/ResourceBar.prefab",
+			"Assets/Prefab/SnoutButton.prefab",
+			"Assets/Prefab/ScrapButton.prefab",
+			"Assets/Prefab/StarCountInfo.prefab",
+			"Assets/Prefab/AchievementPopup.prefab",
+			"Assets/Resources/ui/notificationpopup.prefab",
+			"Assets/Resources/ui/confirmationpopup.prefab",
+			"Assets/Resources/ui/aboutpage.prefab",
+			"Assets/Resources/ui/tutorialpage.prefab",
+			"Assets/Resources/ui/amazon/dailyreward.prefab",
+			"Assets/Resources/ui/amazon/dailyrewardday.prefab",
+			"Assets/Resources/splashes/sequences/assetdownloadcontainer.prefab",
+			"Assets/Resources/prefabs/assetloaderrortext.prefab",
+			"Assets/Resources/prefabs/assetloadcriticalerrortext.prefab",
+			"Assets/Scene/Scenes/UI/CheatsPanel.unity",
+			"Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity",
 		}),
 	};
 
@@ -84,11 +104,13 @@ public static class WorldTextConverter
 	{
 		public string holderAsset;
 		public string holderPath;
+		public int[] holderIndices;
 		public string holderType;
 		public int holderIndex;
 		public string property;
 		public string targetAsset;
 		public string targetPath;
+		public int[] targetIndices;
 		public string targetKind;
 		// A reference to the text of a prefab instance in the holder (a scene,
 		// or a prefab that nests the target prefab): where that text is in the
@@ -105,34 +127,20 @@ public static class WorldTextConverter
 		}
 	}
 
-	[MenuItem("Tools/Rise and Swine/World Text/1. Capture References")]
-	private static void CaptureFromMenu()
+	public static string CaptureReferences(string area)
 	{
-		Debug.Log(CaptureReferences());
+		return CaptureReferences(AreaAssets(area), CapturePath(area));
 	}
 
-	[MenuItem("Tools/Rise and Swine/World Text/2. Convert Pilot Texts")]
-	private static void ConvertFromMenu()
-	{
-		Debug.Log(Convert());
-	}
-
-	public static string CaptureReferences()
-	{
-		return CaptureReferences(PilotTexts, CapturePath);
-	}
-
-	// The texts to convert, by asset and path, and where the capture goes.
-	public static string CaptureReferences((string Asset, string[] Paths)[] texts, string capturePath)
+	public static string CaptureReferences(string[] assets, string capturePath)
 	{
 		var capture = new Capture();
-		foreach ((string asset, string[] paths) in texts)
+		Dictionary<string, List<string>> dependents = Dependents(assets);
+		foreach (string asset in assets)
 		{
-			var holders = new List<string> { asset };
-			holders.AddRange(Dependents(asset));
-			foreach (string holder in holders)
+			foreach (string holder in new[] { asset }.Concat(dependents[asset]))
 			{
-				capture.references.AddRange(FindReferences(holder, asset, paths));
+				capture.references.AddRange(FindReferences(holder, asset));
 			}
 		}
 		Directory.CreateDirectory(Path.GetDirectoryName(capturePath));
@@ -145,12 +153,12 @@ public static class WorldTextConverter
 		return report.ToString();
 	}
 
-	public static string Convert()
+	public static string Convert(string area)
 	{
-		return Convert(PilotTexts, CapturePath, PresetFolder);
+		return Convert(AreaAssets(area), CapturePath(area), PresetFolder);
 	}
 
-	public static string Convert((string Asset, string[] Paths)[] texts, string capturePath, string presetFolder)
+	public static string Convert(string[] assets, string capturePath, string presetFolder)
 	{
 		if (!File.Exists(capturePath))
 		{
@@ -158,21 +166,16 @@ public static class WorldTextConverter
 		}
 		var capture = JsonUtility.FromJson<Capture>(File.ReadAllText(capturePath));
 		var report = new StringBuilder("World text conversion\n");
-		foreach ((string asset, string[] paths) in texts)
+		foreach (string asset in assets)
 		{
 			Edit(asset, roots =>
 			{
 				var touched = new List<UnityEngine.Object>();
 				// Parents first, so that a shadow's position is restored under
 				// its parent's final transform.
-				foreach (string path in paths.OrderBy(p => p.Count(c => c == '/')))
+				foreach (GameObject owner in TextsIn(roots).Select(text => text.gameObject).OrderBy(owner => IndicesOf(owner.transform).Length).ToList())
 				{
-					GameObject owner = Find(roots, path);
-					if (owner == null)
-					{
-						throw new InvalidOperationException(asset + " has no " + path);
-					}
-					report.AppendLine("  " + asset + ": " + ConvertText(owner, path, presetFolder));
+					report.AppendLine("  " + asset + ": " + ConvertText(owner, presetFolder));
 					touched.Add(owner);
 					touched.AddRange(owner.GetComponents<Component>());
 				}
@@ -200,48 +203,57 @@ public static class WorldTextConverter
 			});
 		}
 		AssetDatabase.SaveAssets();
-		report.Append(Verify(texts, capturePath));
+		report.Append(Verify(assets, capturePath));
 		return report.ToString();
 	}
 
+	// Every converted area.
 	public static string Verify()
 	{
-		return Verify(PilotTexts, CapturePath);
+		var report = new StringBuilder();
+		foreach ((string name, string[] assets) in Areas)
+		{
+			report.Append(name + ": " + Verify(assets, CapturePath(name)));
+		}
+		return report.ToString();
 	}
 
-	// Every captured reference points at the converted component, and no
-	// converted object has a TextMesh left. A reference is checked from the
+	public static string Verify(string area)
+	{
+		return Verify(AreaAssets(area), CapturePath(area));
+	}
+
+	// No TextMesh is left in the assets, every text has its layout, every
+	// animation curve on a text still resolves, and every captured reference
+	// points at the converted component. A reference is checked from the
 	// object it points at (Mismatch), not by resolving the capture again the
-	// way Rebind does.
-	public static string Verify((string Asset, string[] Paths)[] texts, string capturePath)
+	// way Rebind does. Without a capture (another checkout) the references are
+	// not checked, and the report says so.
+	public static string Verify(string[] assets, string capturePath)
 	{
 		var problems = new List<string>();
-		var capture = File.Exists(capturePath) ? JsonUtility.FromJson<Capture>(File.ReadAllText(capturePath)) : new Capture();
-		foreach ((string asset, string[] paths) in texts)
+		bool captured = File.Exists(capturePath);
+		var capture = captured ? JsonUtility.FromJson<Capture>(File.ReadAllText(capturePath)) : new Capture();
+		int texts = 0;
+		foreach (string asset in assets)
 		{
 			Edit(asset, roots =>
 			{
-				foreach (string path in paths)
+				foreach (TextMesh legacy in TextsIn(roots))
 				{
-					GameObject owner = Find(roots, path);
-					if (owner == null || owner.GetComponent<TextMesh>() != null || owner.GetComponent<TextMeshPro>() == null || owner.GetComponent(LayoutType) == null)
+					problems.Add(asset + ": " + PathOf(legacy.transform) + " is still a TextMesh");
+				}
+				var owners = new HashSet<GameObject>();
+				foreach (TextMeshPro text in roots.SelectMany(root => root.GetComponentsInChildren<TextMeshPro>(true)))
+				{
+					texts++;
+					owners.Add(text.gameObject);
+					if (text.GetComponent(LayoutType) == null)
 					{
-						problems.Add(asset + ": " + path + " is not converted");
-					}
-					foreach (Animation animation in owner.GetComponents<Animation>())
-					{
-						foreach (AnimationState state in animation)
-						{
-							foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(state.clip))
-							{
-								if (AnimationUtility.GetAnimatedObject(owner, binding) == null)
-								{
-									problems.Add(asset + ": " + path + ": " + state.clip.name + " animates " + binding.type.Name + "." + binding.propertyName + " at \"" + binding.path + "\", which no longer resolves");
-								}
-							}
-						}
+						problems.Add(asset + ": " + PathOf(text.transform) + " has no WorldTextLayout");
 					}
 				}
+				problems.AddRange(BrokenCurves(asset, roots, owners));
 				return null;
 			});
 		}
@@ -261,9 +273,77 @@ public static class WorldTextConverter
 				return null;
 			});
 		}
-		return problems.Count == 0
-			? "Verified: every pilot text is TextMeshPro and all " + capture.references.Count + " references point at it.\n"
-			: "Problems:\n  " + string.Join("\n  ", problems) + "\n";
+		if (problems.Count != 0)
+		{
+			return "Problems:\n  " + string.Join("\n  ", problems) + "\n";
+		}
+		return "Verified: " + texts + " texts are TextMeshPro, " + (captured ? "and all " + capture.references.Count + " references point at them.\n" : "references not checked (no capture in this Library).\n");
+	}
+
+	// Curves of the asset's animations that animate a text's object and no
+	// longer resolve, or that animate its renderer's material colour, which
+	// TextMeshPro does not draw with (its colour is the face colour).
+	private static IEnumerable<string> BrokenCurves(string asset, GameObject[] roots, HashSet<GameObject> texts)
+	{
+		foreach (GameObject root in roots.SelectMany(r => r.GetComponentsInChildren<Transform>(true)).Select(t => t.gameObject))
+		{
+			var clips = new List<AnimationClip>();
+			if (root.GetComponent<Animation>() != null)
+			{
+				clips.AddRange(AnimationUtility.GetAnimationClips(root).Where(clip => clip != null));
+			}
+			Animator animator = root.GetComponent<Animator>();
+			if (animator != null && animator.runtimeAnimatorController != null)
+			{
+				clips.AddRange(animator.runtimeAnimatorController.animationClips.Where(clip => clip != null));
+			}
+			foreach (AnimationClip clip in clips.Distinct())
+			{
+				foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(clip).Concat(AnimationUtility.GetObjectReferenceCurveBindings(clip)))
+				{
+					Transform target = root.transform.Find(binding.path);
+					if (target == null || !texts.Contains(target.gameObject))
+					{
+						continue;
+					}
+					string where = asset + ": " + PathOf(root.transform) + ": " + clip.name + " animates " + binding.type.Name + "." + binding.propertyName + " at \"" + binding.path + "\"";
+					if (AnimationUtility.GetAnimatedObject(root, binding) == null)
+					{
+						yield return where + ", which no longer resolves";
+					}
+					else if (typeof(Renderer).IsAssignableFrom(binding.type) && binding.propertyName.StartsWith("material.", StringComparison.Ordinal))
+					{
+						yield return where + ", a material property TextMeshPro does not draw with";
+					}
+				}
+			}
+		}
+	}
+
+	private static string[] AreaAssets(string area)
+	{
+		foreach ((string name, string[] assets) in Areas)
+		{
+			if (name == area)
+			{
+				return assets;
+			}
+		}
+		throw new ArgumentException("No world text area " + area);
+	}
+
+	private static string CapturePath(string area)
+	{
+		return CaptureFolder + "/" + area + ".json";
+	}
+
+	// The TextMesh components a prefab or scene owns (not those of a nested
+	// prefab instance, which its own prefab converts).
+	private static List<TextMesh> TextsIn(GameObject[] roots)
+	{
+		return roots.SelectMany(root => root.GetComponentsInChildren<TextMesh>(true))
+			.Where(text => !PrefabUtility.IsPartOfPrefabInstance(text) || PrefabUtility.IsAddedComponentOverride(text))
+			.ToList();
 	}
 
 	private static Type LayoutType
@@ -271,20 +351,13 @@ public static class WorldTextConverter
 		get { return Type.GetType("WorldTextLayout, Assembly-CSharp", true); }
 	}
 
-	private static string ConvertText(GameObject owner, string path, string presetFolder)
+	private static string ConvertText(GameObject owner, string presetFolder)
 	{
+		string path = PathOf(owner.transform);
 		var legacy = owner.GetComponent<TextMesh>();
-		if (legacy == null)
+		if (legacy.fontStyle != FontStyle.Normal || legacy.fontSize != 0)
 		{
-			throw new InvalidOperationException(path + " has no TextMesh");
-		}
-		if (PrefabUtility.IsPartOfPrefabInstance(owner))
-		{
-			throw new InvalidOperationException(path + " is part of a prefab instance; convert the prefab");
-		}
-		if (legacy.offsetZ != 0f || legacy.fontStyle != FontStyle.Normal || legacy.fontSize != 0)
-		{
-			throw new InvalidOperationException(path + " uses offsetZ, fontStyle or fontSize, which the pilot does not convert");
+			throw new InvalidOperationException(path + " uses fontStyle or fontSize, which world text does not convert");
 		}
 		Transform transform = owner.transform;
 		Vector3 position = transform.localPosition;
@@ -299,6 +372,7 @@ public static class WorldTextConverter
 		TextAlignment alignment = legacy.alignment;
 		float characterSize = legacy.characterSize;
 		float lineSpacing = legacy.lineSpacing;
+		float offsetZ = legacy.offsetZ;
 		bool richText = legacy.richText;
 		Color color = legacy.color;
 		Font font = legacy.font;
@@ -340,6 +414,7 @@ public static class WorldTextConverter
 		var serializedLayout = new SerializedObject(layout);
 		serializedLayout.FindProperty("anchor").intValue = (int)anchor;
 		serializedLayout.FindProperty("alignment").intValue = (int)alignment;
+		serializedLayout.FindProperty("offsetZ").floatValue = offsetZ;
 		serializedLayout.ApplyModifiedPropertiesWithoutUndo();
 
 		// Where the TextMesh was (after the component that preceded it),
@@ -347,7 +422,7 @@ public static class WorldTextConverter
 		// relative to the text component.
 		MoveAfter(tmp, previous is Transform ? owner.transform : previous);
 		MoveAfter(layout, tmp);
-		return path + ": " + fontAsset.name + ", " + tmp.fontSharedMaterial.name + ", " + anchor + "/" + alignment + ", font size " + tmp.fontSize;
+		return path + ": " + fontAsset.name + ", " + tmp.fontSharedMaterial.name + ", " + anchor + "/" + alignment + ", font size " + tmp.fontSize + (offsetZ != 0f ? ", offsetZ " + offsetZ : string.Empty);
 	}
 
 	private static void MoveAfter(Component component, Component previous)
@@ -406,6 +481,10 @@ public static class WorldTextConverter
 			case "GUI/Text Shader":
 				return false;
 			case "_Custom/Text Shader With Z Test":
+			// Also depth-tested and blind to vertex colour; it writes depth too,
+			// which the TextMeshPro shader does not. Only the Amazon daily
+			// reward's two texts use it, and the game never shows them.
+			case "_Custom/Unlit_Alpha8Bit_Color":
 				return true;
 			default:
 				throw new InvalidOperationException(legacy.name + " uses " + legacy.shader.name + ", which world text has no preset for");
@@ -554,11 +633,6 @@ public static class WorldTextConverter
 		return null;
 	}
 
-	private static GameObject Find(GameObject root, string path)
-	{
-		return Find(new[] { root }, path);
-	}
-
 	private static string PathOf(Transform transform)
 	{
 		string path = transform.name;
@@ -592,52 +666,70 @@ public static class WorldTextConverter
 		return found != null ? found.gameObject : null;
 	}
 
-	// Assets that may hold a reference into the asset: those that depend on it.
-	private static IEnumerable<string> Dependents(string asset)
+	// The object at the indices, when its name path is the recorded one; by
+	// the path alone for a capture without indices (the pilot's).
+	private static GameObject Find(GameObject[] roots, int[] indices, string path)
 	{
-		foreach (string path in AssetDatabase.GetAllAssetPaths())
+		if (indices == null || indices.Length == 0)
 		{
-			if (path.StartsWith("Assets/", StringComparison.Ordinal) && path != asset && (path.EndsWith(".prefab") || path.EndsWith(".unity") || path.EndsWith(".asset")) && AssetDatabase.GetDependencies(path, false).Contains(asset))
-			{
-				yield return path;
-			}
+			return Find(roots, path);
 		}
+		GameObject found = Find(roots, indices);
+		return found != null && PathOf(found.transform) == path ? found : null;
 	}
 
-	private static IEnumerable<Reference> FindReferences(string holderAsset, string targetAsset, string[] targetPaths)
+	// For each asset, the assets that may hold a reference into it: those
+	// that depend on it.
+	private static Dictionary<string, List<string>> Dependents(string[] assets)
+	{
+		var dependents = assets.ToDictionary(asset => asset, asset => new List<string>());
+		foreach (string path in AssetDatabase.GetAllAssetPaths())
+		{
+			if (!path.StartsWith("Assets/", StringComparison.Ordinal) || !(path.EndsWith(".prefab") || path.EndsWith(".unity") || path.EndsWith(".asset")))
+			{
+				continue;
+			}
+			foreach (string dependency in AssetDatabase.GetDependencies(path, false))
+			{
+				if (dependency != path && dependents.TryGetValue(dependency, out List<string> list))
+				{
+					list.Add(path);
+				}
+			}
+		}
+		return dependents;
+	}
+
+	private static IEnumerable<Reference> FindReferences(string holderAsset, string targetAsset)
 	{
 		var found = new List<Reference>();
 		if (holderAsset.EndsWith(".asset", StringComparison.Ordinal))
 		{
 			foreach (UnityEngine.Object holder in AssetDatabase.LoadAllAssetsAtPath(holderAsset))
 			{
-				found.AddRange(FindReferences(holder, holderAsset, string.Empty, 0, targetAsset, targetPaths, null));
+				found.AddRange(FindReferences(holder, holderAsset, string.Empty, null, 0, targetAsset, null));
 			}
 			return found;
 		}
 		Edit(holderAsset, roots =>
 		{
-			found.AddRange(FindReferences(roots, holderAsset, targetAsset, targetPaths));
+			found.AddRange(FindReferences(roots, holderAsset, targetAsset));
 			return null;
 		});
 		return found;
 	}
 
-	private static List<Reference> FindReferences(GameObject[] roots, string holderAsset, string targetAsset, string[] targetPaths)
+	private static List<Reference> FindReferences(GameObject[] roots, string holderAsset, string targetAsset)
 	{
 		var found = new List<Reference>();
 		// The texts themselves when they are in this hierarchy.
-		var local = new Dictionary<UnityEngine.Object, (string, string)>();
+		var local = new Dictionary<UnityEngine.Object, string>();
 		if (holderAsset == targetAsset)
 		{
-			foreach (string path in targetPaths)
+			foreach (TextMesh text in TextsIn(roots))
 			{
-				GameObject owner = Find(roots, path);
-				if (owner != null)
-				{
-					local[owner.GetComponent<TextMesh>()] = (path, "TextMesh");
-					local[owner.transform] = (path, "Transform");
-				}
+				local[text] = "TextMesh";
+				local[text.transform] = "Transform";
 			}
 		}
 		foreach (Component component in roots.SelectMany(root => root.GetComponentsInChildren<Component>(true)))
@@ -647,12 +739,12 @@ public static class WorldTextConverter
 				continue;
 			}
 			int index = Array.IndexOf(component.GetComponents(component.GetType()), component);
-			found.AddRange(FindReferences(component, holderAsset, PathOf(component.transform), index, targetAsset, targetPaths, local));
+			found.AddRange(FindReferences(component, holderAsset, PathOf(component.transform), IndicesOf(component.transform), index, targetAsset, local));
 		}
 		return found;
 	}
 
-	private static IEnumerable<Reference> FindReferences(UnityEngine.Object holder, string holderAsset, string holderPath, int holderIndex, string targetAsset, string[] targetPaths, Dictionary<UnityEngine.Object, (string, string)> local)
+	private static IEnumerable<Reference> FindReferences(UnityEngine.Object holder, string holderAsset, string holderPath, int[] holderIndices, int holderIndex, string targetAsset, Dictionary<UnityEngine.Object, string> local)
 	{
 		var serialized = new SerializedObject(holder);
 		SerializedProperty property = serialized.GetIterator();
@@ -665,28 +757,29 @@ public static class WorldTextConverter
 				continue;
 			}
 			UnityEngine.Object value = property.objectReferenceValue;
-			(string path, string kind) target = default;
+			string kind;
+			Transform target;
 			string instancePath = null;
 			int[] instanceIndices = null;
-			if (local != null && local.TryGetValue(value, out target))
+			if (local != null && local.TryGetValue(value, out kind))
 			{
+				target = value is Transform t ? t : ((Component)value).transform;
 			}
 			else if (value is TextMesh || value is Transform)
 			{
 				// A reference into the target asset, directly or through a
-				// prefab instance of it.
+				// prefab instance of it, to one of its texts.
 				UnityEngine.Object source = PrefabUtility.IsPartOfPrefabInstance(value) ? PrefabUtility.GetCorrespondingObjectFromOriginalSource(value) : value;
 				if (AssetDatabase.GetAssetPath(source) != targetAsset)
 				{
 					continue;
 				}
-				Transform transform = source is Transform t ? t : ((Component)source).transform;
-				string path = PathOf(transform);
-				if (!targetPaths.Contains(path))
+				target = source is Transform t ? t : ((Component)source).transform;
+				if (target.GetComponent<TextMesh>() == null)
 				{
 					continue;
 				}
-				target = (path, value is TextMesh ? "TextMesh" : "Transform");
+				kind = value is TextMesh ? "TextMesh" : "Transform";
 				if (source != value)
 				{
 					Transform instance = value is Transform i ? i : ((Component)value).transform;
@@ -702,12 +795,14 @@ public static class WorldTextConverter
 			{
 				holderAsset = holderAsset,
 				holderPath = holderPath,
+				holderIndices = holderIndices,
 				holderType = holder.GetType().FullName,
 				holderIndex = holderIndex,
 				property = property.propertyPath,
 				targetAsset = targetAsset,
-				targetPath = target.path,
-				targetKind = target.kind,
+				targetPath = PathOf(target),
+				targetIndices = IndicesOf(target),
+				targetKind = kind,
 				instancePath = instancePath,
 				instanceIndices = instanceIndices,
 			};
@@ -724,7 +819,7 @@ public static class WorldTextConverter
 		}
 		else
 		{
-			GameObject owner = Find(roots, reference.holderPath);
+			GameObject owner = Find(roots, reference.holderIndices, reference.holderPath);
 			if (owner == null)
 			{
 				return null;
@@ -749,20 +844,16 @@ public static class WorldTextConverter
 		GameObject owner;
 		if (reference.holderAsset == reference.targetAsset)
 		{
-			owner = Find(roots, reference.targetPath);
+			owner = Find(roots, reference.targetIndices, reference.targetPath);
 		}
 		else if (IsInstanceReference(reference))
 		{
-			owner = Find(roots, reference.instanceIndices);
-			if (owner != null && PathOf(owner.transform) != reference.instancePath)
-			{
-				owner = null;
-			}
+			owner = Find(roots, reference.instanceIndices, reference.instancePath);
 		}
 		else
 		{
 			var asset = AssetDatabase.LoadAssetAtPath<GameObject>(reference.targetAsset);
-			owner = asset != null ? Find(asset, reference.targetPath) : null;
+			owner = asset != null ? Find(new[] { asset }, reference.targetIndices, reference.targetPath) : null;
 		}
 		if (owner == null)
 		{
@@ -774,6 +865,11 @@ public static class WorldTextConverter
 	private static bool IsInstanceReference(Reference reference)
 	{
 		return reference.instanceIndices != null && reference.instanceIndices.Length > 0;
+	}
+
+	private static bool SameIndices(int[] recorded, Transform transform)
+	{
+		return recorded == null || recorded.Length == 0 || IndicesOf(transform).SequenceEqual(recorded);
 	}
 
 	// Why the object a reference points at is not the converted one it was
@@ -792,26 +888,26 @@ public static class WorldTextConverter
 		}
 		Transform transform = actual is Transform t ? t : ((Component)actual).transform;
 		bool inHolder = !EditorUtility.IsPersistent(actual) && roots.Contains(transform.root.gameObject);
+		string at = PathOf(transform) + " [" + string.Join(",", IndicesOf(transform)) + "]";
 		if (reference.holderAsset == reference.targetAsset)
 		{
-			return inHolder && PathOf(transform) == reference.targetPath ? null : "points at " + PathOf(transform) + " outside the holder";
+			return inHolder && PathOf(transform) == reference.targetPath && SameIndices(reference.targetIndices, transform) ? null : "points at " + at + ", not at the captured text";
 		}
 		if (IsInstanceReference(reference))
 		{
-			int[] indices = IndicesOf(transform);
-			if (!inHolder || PathOf(transform) != reference.instancePath || !indices.SequenceEqual(reference.instanceIndices))
+			if (!inHolder || PathOf(transform) != reference.instancePath || !SameIndices(reference.instanceIndices, transform))
 			{
-				return "points at " + PathOf(transform) + " [" + string.Join(",", indices) + "], not at the instance's text [" + string.Join(",", reference.instanceIndices) + "]";
+				return "points at " + at + ", not at the instance's text [" + string.Join(",", reference.instanceIndices) + "]";
 			}
 			UnityEngine.Object source = PrefabUtility.GetCorrespondingObjectFromOriginalSource(actual);
 			Transform sourceTransform = source is Transform s ? s : (source as Component)?.transform;
-			return source != null && AssetDatabase.GetAssetPath(source) == reference.targetAsset && PathOf(sourceTransform) == reference.targetPath
+			return source != null && AssetDatabase.GetAssetPath(source) == reference.targetAsset && PathOf(sourceTransform) == reference.targetPath && SameIndices(reference.targetIndices, sourceTransform)
 				? null
 				: "the instance's text does not come from " + reference.targetAsset + ": " + reference.targetPath;
 		}
-		return EditorUtility.IsPersistent(actual) && AssetDatabase.GetAssetPath(actual) == reference.targetAsset && PathOf(transform) == reference.targetPath
+		return EditorUtility.IsPersistent(actual) && AssetDatabase.GetAssetPath(actual) == reference.targetAsset && PathOf(transform) == reference.targetPath && SameIndices(reference.targetIndices, transform)
 			? null
-			: "points at " + PathOf(transform) + ", not into " + reference.targetAsset;
+			: "points at " + at + ", not into " + reference.targetAsset;
 	}
 
 	private static UnityEngine.Object Rebind(GameObject[] roots, Reference reference)

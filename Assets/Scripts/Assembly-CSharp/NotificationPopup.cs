@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 
 public class NotificationPopup : TextDialog
 {
@@ -16,7 +17,7 @@ public class NotificationPopup : TextDialog
 
 	public void SetText(string message)
 	{
-		TextMesh[] componentsInChildren = m_text.GetComponentsInChildren<TextMesh>();
+		TextMeshPro[] componentsInChildren = m_text.GetComponentsInChildren<TextMeshPro>();
 		for (int i = 0; i < componentsInChildren.Length; i++)
 		{
 			componentsInChildren[i].text = message;

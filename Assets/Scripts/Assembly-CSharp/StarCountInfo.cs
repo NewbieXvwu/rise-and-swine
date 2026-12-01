@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 
 public class StarCountInfo : MonoBehaviour, IShowButtonReceiver
 {
@@ -6,7 +7,7 @@ public class StarCountInfo : MonoBehaviour, IShowButtonReceiver
 	{
 		if (label == null)
 		{
-			label = transform.GetComponentInChildren<TextMesh>();
+			label = transform.GetComponentInChildren<TextMeshPro>();
 		}
 		UpdateCount();
 	}
@@ -25,5 +26,5 @@ public class StarCountInfo : MonoBehaviour, IShowButtonReceiver
 		label.text = string.Format("{0}", num);
 	}
 
-	private TextMesh label;
+	private TextMeshPro label;
 }

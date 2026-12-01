@@ -2,19 +2,20 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
+using TMPro;
 using UnityEngine;
 
 public class RewardDialog : MonoBehaviour
 {
 	private void Awake()
 	{
-		infoTxt = infoText.GetComponent<TextMesh>();
+		infoTxt = infoText.GetComponent<TextMeshPro>();
 		infoTxt.text = string.Empty;
-		claimBtnTxt = claimButtonText.GetComponent<TextMesh>();
+		claimBtnTxt = claimButtonText.GetComponent<TextMeshPro>();
 		sb = new StringBuilder();
 	}
 
-	private void UpdateTextMeshLocale(TextMesh textMesh, string localeKey, int maxRowCharacters = -1, string postfix = "")
+	private void UpdateTextMeshLocale(TextMeshPro textMesh, string localeKey, int maxRowCharacters = -1, string postfix = "")
 	{
 		if (textMesh == null)
 		{
@@ -379,7 +380,7 @@ public class RewardDialog : MonoBehaviour
 		return (!firstDay) ? 0.8f : 0.65f;
 	}
 
-	private void SetDayText(TextMesh tm, string localeKey, int day)
+	private void SetDayText(TextMeshPro tm, string localeKey, int day)
 	{
 		UpdateTextMeshLocale(tm, localeKey, -1, (day <= 0) ? string.Empty : string.Format(" {0}", day));
 	}
@@ -595,10 +596,10 @@ public class RewardDialog : MonoBehaviour
 	private string claimButtonInactiveSprite;
 
 	[SerializeField]
-	private TextMesh[] dayTexts;
+	private TextMeshPro[] dayTexts;
 
 	[SerializeField]
-	private TextMesh errorText;
+	private TextMeshPro errorText;
 
 	[SerializeField]
 	private Transform centerDayBG;
@@ -615,9 +616,9 @@ public class RewardDialog : MonoBehaviour
 	[SerializeField]
 	private GameObject moveSound;
 
-	private TextMesh infoTxt;
+	private TextMeshPro infoTxt;
 
-	private TextMesh claimBtnTxt;
+	private TextMeshPro claimBtnTxt;
 
 	private Transform[] dailyRewards;
 
