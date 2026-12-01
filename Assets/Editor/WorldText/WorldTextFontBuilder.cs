@@ -54,14 +54,10 @@ public static class WorldTextFontBuilder
 
 	public const string FontFolder = "Assets/Resources/localization/fonts";
 
-	// Player names and mod text can carry characters no vanilla translation
-	// uses, which the static atlases do not include. Each font gets a bounded
-	// dynamic asset built from the same source font, kept out of the static
-	// atlas (a vanilla string never reaches it, so the screenshot baseline
-	// cannot change).
-	public const string PlayerNameSuffix = " Names SDF";
-
-	private const int PlayerNameAtlasSize = 1024;
+	// Player names and mod text can carry characters the static atlases do not
+	// include. WorldTextFontFallbacks builds a bounded dynamic twin of each
+	// static asset from the same source font at startup, in memory, so no
+	// asset file is written while the game runs.
 
 	private const string LocalizationPath = "Assets/Resources/localization/localization_data.bytes";
 
@@ -153,31 +149,17 @@ public static class WorldTextFontBuilder
 			FontPlan primary = plan.Primary == null ? plan : fonts.First(f => f.Legacy == plan.Primary);
 			built[plan] = BuildAsset(plan, primary.Legacy, report);
 		}
-		var playerNames = new Dictionary<FontPlan, TMP_FontAsset>();
-		foreach (FontPlan plan in built.Keys)
-		{
-			playerNames[plan] = BuildPlayerNameAsset(plan, report);
-		}
-		// A bundled CJK fallback is a static asset too: if a player name uses a
-		// character its atlas lacks (and its font has), the dynamic twin fills
-		// it in.
 		foreach (FontPlan plan in fallbackPlans.Values)
 		{
-			built[plan].fallbackFontAssetTable = new List<TMP_FontAsset> { playerNames[plan] };
+			built[plan].fallbackFontAssetTable = new List<TMP_FontAsset>();
 			EditorUtility.SetDirty(built[plan]);
 		}
 		foreach (FontPlan plan in fonts)
 		{
 			TMP_FontAsset asset = built[plan];
-			// The dynamic twin comes first, so a Latin name keeps the locale
-			// font's design; the legacy bundled fallbacks follow, as they did.
-			var chain = new List<TMP_FontAsset> { playerNames[plan] };
-			foreach (FontPlan fallback in plan.Fallbacks)
-			{
-				chain.Add(built[fallback]);
-				chain.Add(playerNames[fallback]);
-			}
-			asset.fallbackFontAssetTable = chain;
+			// The committed chain holds only the bundled static fallbacks; the
+			// runtime adds each font's dynamic twin ahead of them.
+			asset.fallbackFontAssetTable = plan.Fallbacks.Select(f => built[f]).ToList();
 			EditorUtility.SetDirty(asset);
 			if (plan.Missing.Count > 0)
 			{
@@ -187,51 +169,6 @@ public static class WorldTextFontBuilder
 		WorldTextSettings.Apply(defaultFontAsset: built[fonts.First(f => f.Name == fontNames["en-EN"])]);
 		AssetDatabase.SaveAssets();
 		return "World text font assets\n" + report;
-	}
-
-	// A dynamic twin of a static asset: same source font, same sampling, one
-	// bounded atlas, no baked characters. TextMeshPro adds a glyph the static
-	// atlas lacks (a Polish "Ł", a Cyrillic name, mod text) from this font, so
-	// the character keeps the original design instead of an OS font's. The
-	// plan's "Font assets" section calls this the bounded dynamic fallback.
-	private static TMP_FontAsset BuildPlayerNameAsset(FontPlan plan, StringBuilder report)
-	{
-		string path = FontFolder + "/" + plan.Name + PlayerNameSuffix + ".asset";
-		TMP_FontAsset asset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path);
-		bool created = asset == null;
-		if (created)
-		{
-			asset = TMP_FontAsset.CreateFontAsset(plan.Legacy, SamplingPointSize, Padding, GlyphRenderMode.SDFAA, PlayerNameAtlasSize, PlayerNameAtlasSize, AtlasPopulationMode.Dynamic, false);
-			if (asset == null)
-			{
-				throw new InvalidOperationException("TextMeshPro cannot build a dynamic font asset for " + plan.Name);
-			}
-			asset.name = plan.Name + PlayerNameSuffix;
-			AssetDatabase.CreateAsset(asset, path);
-			if (asset.material != null)
-			{
-				asset.material.name = asset.name + " Material";
-				AssetDatabase.AddObjectToAsset(asset.material, asset);
-			}
-			if (asset.atlasTextures != null)
-			{
-				for (int i = 0; i < asset.atlasTextures.Length; i++)
-				{
-					if (asset.atlasTextures[i] == null)
-					{
-						continue;
-					}
-					asset.atlasTextures[i].name = asset.name + " Atlas " + i;
-					AssetDatabase.AddObjectToAsset(asset.atlasTextures[i], asset);
-				}
-			}
-		}
-		asset.atlasPopulationMode = AtlasPopulationMode.Dynamic;
-		asset.isMultiAtlasTexturesEnabled = false;
-		asset.fallbackFontAssetTable = new List<TMP_FontAsset>();
-		EditorUtility.SetDirty(asset);
-		report.AppendLine("  " + plan.Name + ": " + (created ? "built " : "kept ") + "the dynamic player-name fallback " + path);
-		return asset;
 	}
 
 	// Locale -> the font name localization_data gives it.
@@ -412,6 +349,15 @@ public static class WorldTextFontBuilder
 		serialized.FindProperty("m_SourceFontFile").objectReferenceValue = null;
 		serialized.ApplyModifiedPropertiesWithoutUndo();
 		asset.ReadFontAssetDefinition();
+		// TextMeshPro writes the material's scale ratios from the shader's
+		// gradient settings the first time a text draws (ShaderUtilities
+		// .UpdateShaderRatios). Write the same values now, so a play mode or
+		// test run finds them unchanged and never dirties the asset.
+		if (asset.material != null)
+		{
+			ShaderUtilities.UpdateShaderRatios(asset.material);
+			EditorUtility.SetDirty(asset.material);
+		}
 		EditorUtility.SetDirty(asset);
 		report.AppendLine(string.Format("  {0}: {1} characters, {2} glyphs, {3} kerning pairs, {4}x{5} atlas", plan.Name, plan.Characters.Count, asset.glyphTable.Count, pairs, size.x, size.y));
 		return asset;
