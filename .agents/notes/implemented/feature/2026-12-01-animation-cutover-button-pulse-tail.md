@@ -11,7 +11,7 @@ B6 留下了四个旧 `ButtonPulse` owner：`MainMenu` 1 个、`InGameLevelCompl
 - B7 只转换这四个 owner，剪辑仍为 `ButtonPulse`。转换器新增 `ButtonPulseTailAssets` 和 `ConvertButtonPulseTail()`。
 - 给 `ConvertBatch` 增加显式的 `ignoredConsumers` 参数；B7 只对 `MainMenu`、`LevelComplete`、`CompactEpisodeSelector` 放行祖先消费者检查。YAML 序列化引用检查仍然生效，四个 owner 都是 0 reference。
 - 转换后删除 `ButtonPulse` 的 `m_legacyAnimation` fallback；`ButtonPulse` 现在只接受 `AnimationPlayback`。
-- 原 `ButtonPulse.anim` 翻成非 legacy；`ButtonPulse_Playback` 仍服务 B6 的 58 个 owner，留到后续统一清理。
+- 原 `ButtonPulse.anim` 翻成非 legacy；`ButtonPulse_Playback` 仍服务 B6 的 58 个 owner，后续 cleanup 已把 owner 改回原剪辑并删除副本。
 
 ## Alternatives considered
 

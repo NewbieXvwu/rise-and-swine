@@ -31,7 +31,7 @@ Status: implemented
 
 - 旧组件 256 → 226，旧剪辑 49 → 46。
 - 旋转光效、加载指示和 Toon 眼睛继续按原来的 autoplay/wrap 播放；无 gameplay 数值变化。
-- `LoadingIndicatorRoll` 之前 batch 2 的已转换 owner 使用 `LoadingIndicatorRoll_Playback` 副本，本批没有改动那些副本。
+- `LoadingIndicatorRoll` 之前 batch 2 的已转换 owner 使用 `LoadingIndicatorRoll_Playback` 副本；后续 cleanup 已把 owner 改回原剪辑并删除副本，状态名保留。
 - YAML 路径映射让结构扫描多遍历一次块，但只在转换时运行，不在运行时。
 
 ## Testing
