@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 
 public class EpisodeButton : WPFMonoBehaviour
 {
@@ -110,7 +111,7 @@ public class EpisodeButton : WPFMonoBehaviour
 		Transform transform3 = transform.Find("StarText");
 		if (transform3 != null)
 		{
-			transform3.GetComponent<TextMesh>().text = string.Concat(new object[]
+			transform3.GetComponent<TextMeshPro>().text = string.Concat(new object[]
 			{
 				string.Empty,
 				num,

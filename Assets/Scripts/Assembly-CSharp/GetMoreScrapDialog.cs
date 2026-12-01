@@ -25,12 +25,12 @@
 	{
 		for (int i = 0; i < texts.Length; i++)
 		{
-			texts[i].textMesh.text = texts[i].localizationKey;
+			texts[i].Text = texts[i].localizationKey;
 			TextMeshLocale component = texts[i].textMesh.gameObject.GetComponent<TextMeshLocale>();
 			if (component != null)
 			{
 				component.RefreshTranslation(null);
-				string text = texts[i].textMesh.text;
+				string text = texts[i].Text;
 				if (texts[i].textMesh.name.Equals("ScrapLabel") && text.Contains("{0}") && text.Contains("{1}"))
 				{
 					string arg = string.Empty;
@@ -49,11 +49,11 @@
 							arg = "[legendary_icon]";
 							break;
 					}
-					texts[i].textMesh.text = string.Format(text, buyScrapAmount, arg);
+					texts[i].Text = string.Format(text, buyScrapAmount, arg);
 				}
 				component.enabled = false;
-				TextMeshSpriteIcons.EnsureSpriteIcon(texts[i].textMesh);
-				TextMeshHelper.Wrap(texts[i].textMesh, (!TextMeshHelper.UsesKanjiCharacters()) ? maxCharactersInLine : maxKanjiCharacterInLine, false);
+				texts[i].EnsureSpriteIcon();
+				texts[i].Wrap((!TextMeshHelper.UsesKanjiCharacters()) ? maxCharactersInLine : maxKanjiCharacterInLine);
 			}
 		}
 	}
