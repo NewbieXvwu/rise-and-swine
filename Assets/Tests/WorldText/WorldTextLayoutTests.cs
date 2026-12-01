@@ -34,6 +34,10 @@ public class WorldTextLayoutTests
 	[Test]
 	public void TextMeshMatchesTheLayoutModel()
 	{
+		// Renders TextMesh into a render texture, which an Editor started with
+		// -nographics (the Linux CI runner) cannot create.
+		if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+			Assert.Ignore("Needs a graphics device; the local Unity check runs it.");
 		string report = Call<string>("ValidateLegacyModel");
 		Assert.That(Field<int>("LastLargestPixelDifference"), Is.LessThanOrEqualTo(1), report);
 	}
