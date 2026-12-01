@@ -559,32 +559,61 @@ public sealed class SpineCompactSkeleton
 				m_Triangles[submesh].Clear();
 			}
 			int first = m_Vertices.Count;
-			Matrix4x4 toMesh;
-			if (!string.IsNullOrEmpty(renderer.BonePath) && m_Bones.TryGetValue(renderer.BonePath, out BoneState slotBone))
+			SpineCompactGeometry quad = geometry[renderer.MeshIndex];
+			Color32 color = VertexColor(m_Colors[slot], renderer.AttachmentColor);
+			List<int> triangles = m_Triangles[submesh];
+			if (quad.Triangles != null)
 			{
-				toMesh = BoneMatrix(slotBone) * Matrix4x4.TRS(renderer.transform.localPosition, renderer.transform.localRotation, renderer.transform.localScale);
+				for (int k = 0; k < quad.Vertices.Length; k++)
+				{
+					Vector3 vertex;
+					if (quad.BonePaths == null)
+					{
+						vertex = BoneMatrix(FindBone(renderer.BonePath)).MultiplyPoint3x4(quad.Vertices[k]);
+					}
+					else
+					{
+						vertex = Vector3.zero;
+						for (int j = 0; j < quad.BonePaths[k].Length; j++)
+						{
+							BoneState bone = FindBone(quad.BonePaths[k][j]);
+							Vector3 local = new Vector3(quad.BoneOffsets[k][j].x, quad.BoneOffsets[k][j].y, 0f);
+							vertex += BoneMatrix(bone).MultiplyPoint3x4(local) * quad.BoneWeights[k][j];
+						}
+					}
+					vertex.z = 0f;
+					m_Vertices.Add(vertex);
+					m_Uvs.Add(quad.UVs[k]);
+					m_VertexColors.Add(color);
+				}
+				for (int k = 0; k < quad.Triangles.Length; k++) triangles.Add(first + quad.Triangles[k]);
 			}
 			else
 			{
-				toMesh = toRoot * renderer.transform.localToWorldMatrix;
+				Matrix4x4 toMesh;
+				if (!string.IsNullOrEmpty(renderer.BonePath) && m_Bones.TryGetValue(renderer.BonePath, out BoneState slotBone))
+				{
+					toMesh = BoneMatrix(slotBone) * Matrix4x4.TRS(renderer.transform.localPosition, renderer.transform.localRotation, renderer.transform.localScale);
+				}
+				else
+				{
+					toMesh = toRoot * renderer.transform.localToWorldMatrix;
+				}
+				for (int k = 0; k < 4; k++)
+				{
+					Vector3 vertex = toMesh.MultiplyPoint3x4(quad.Vertices[k]);
+					vertex.z = 0f;
+					m_Vertices.Add(vertex);
+					m_Uvs.Add(quad.UVs[k]);
+					m_VertexColors.Add(color);
+				}
+				triangles.Add(first);
+				triangles.Add(first + 2);
+				triangles.Add(first + 1);
+				triangles.Add(first + 2);
+				triangles.Add(first + 3);
+				triangles.Add(first + 1);
 			}
-			SpineCompactGeometry quad = geometry[renderer.MeshIndex];
-			Color32 color = VertexColor(m_Colors[slot], renderer.AttachmentColor);
-			for (int k = 0; k < 4; k++)
-			{
-				Vector3 vertex = toMesh.MultiplyPoint3x4(quad.Vertices[k]);
-				vertex.z = 0f;
-				m_Vertices.Add(vertex);
-				m_Uvs.Add(quad.UVs[k]);
-				m_VertexColors.Add(color);
-			}
-			List<int> triangles = m_Triangles[submesh];
-			triangles.Add(first);
-			triangles.Add(first + 2);
-			triangles.Add(first + 1);
-			triangles.Add(first + 2);
-			triangles.Add(first + 3);
-			triangles.Add(first + 1);
 			m_Drawn.Add(renderer);
 		}
 		m_Mesh.Clear();
@@ -1118,6 +1147,11 @@ public sealed class SpineCompactSkeleton
 			}
 		}
 		return low - 1;
+	}
+
+	private BoneState FindBone(string path)
+	{
+		return m_Bones.TryGetValue(path, out BoneState bone) ? bone : null;
 	}
 
 	private Transform Find(string path)
