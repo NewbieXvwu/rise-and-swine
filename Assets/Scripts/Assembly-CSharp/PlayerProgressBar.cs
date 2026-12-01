@@ -1,4 +1,5 @@
 ﻿using System;
+using TMPro;
 using UnityEngine;
 
 public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget, IEnableButtonReceiver, IDisableButtonReceiver
@@ -360,10 +361,10 @@ public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget, I
 	private Transform experienceFillMeter;
 
 	[SerializeField]
-	private TextMesh[] experienceLabel;
+	private TextMeshPro[] experienceLabel;
 
 	[SerializeField]
-	private TextMesh[] levelLabel;
+	private TextMeshPro[] levelLabel;
 
 	[SerializeField]
 	private Animation pulseAnimation;
