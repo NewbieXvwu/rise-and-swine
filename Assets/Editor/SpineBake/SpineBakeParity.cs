@@ -421,8 +421,10 @@ public static class SpineBakeParity
 					probe.localPosition = new Vector3(0f, 0f, -5f);
 					probes[follower] = probe;
 				}
-				animation.state.SetAnimation(0, "Intro1", false);
-				baked.Playback.State.SetAnimation(0, "Intro1", false);
+				foreach (string clip in new[] { "Intro1", "Intro2" })
+				{
+				animation.state.SetAnimation(0, clip, false);
+				baked.Playback.State.SetAnimation(0, clip, false);
 				for (int frame = 0; frame < 120; frame++)
 				{
 					animation.Update(1f / 60f);
@@ -440,6 +442,7 @@ public static class SpineBakeParity
 						Vector3 expectedProbe = target.TransformPoint(new Vector3(0f, 0f, -5f));
 						if ((probe - expectedProbe).sqrMagnitude > 1e-8f) return "EpicWow follower " + follower.boneName + " frame " + frame + ": z -5 probe " + probe + " vs " + expectedProbe;
 					}
+				}
 				}
 			}
 			finally

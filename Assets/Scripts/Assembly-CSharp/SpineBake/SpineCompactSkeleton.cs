@@ -349,7 +349,7 @@ public sealed class SpineCompactSkeleton
 			if (!bone.PositionDirty && !bone.RotationDirty && !bone.ScaleDirty)
 			{
 				Vector3 unchanged = bone.Transform.localScale;
-				bone.Transform.localScale = new Vector3(unchanged.x, unchanged.y, Mathf.Sign(bone.Scale.x));
+				bone.Transform.localScale = new Vector3(unchanged.x, unchanged.y, bone.WorldSignX);
 				continue;
 			}
 			// SkeletonUtilityBone Follow mode: position is the bone's local
@@ -365,7 +365,7 @@ public sealed class SpineCompactSkeleton
 			{
 				bone.Transform.rotation = Quaternion.Euler(0f, 0f, m_Root.rotation.eulerAngles.z + Spine.MathUtils.Atan2(bone.C, bone.A) * 57.2957764f);
 			}
-			bone.Transform.localScale = new Vector3(bone.Scale.x, bone.Scale.y, Mathf.Sign(bone.Scale.x));
+			bone.Transform.localScale = new Vector3(bone.Scale.x, bone.Scale.y, bone.WorldSignX);
 			bone.PositionDirty = bone.RotationDirty = bone.ScaleDirty = false;
 		}
 	}
@@ -397,7 +397,7 @@ public sealed class SpineCompactSkeleton
 				bone.D = num4;
 				bone.WorldX = x;
 				bone.WorldY = y;
-				bone.WorldSignX = Mathf.Sign(scaleX);
+				bone.WorldSignX = (float)Math.Sign(scaleX);
 				continue;
 			}
 			float num5 = parent.A;
@@ -406,7 +406,7 @@ public sealed class SpineCompactSkeleton
 			float num8 = parent.D;
 			bone.WorldX = num5 * x + num6 * y + parent.WorldX;
 			bone.WorldY = num7 * x + num8 * y + parent.WorldY;
-			bone.WorldSignX = parent.WorldSignX * Mathf.Sign(scaleX);
+			bone.WorldSignX = parent.WorldSignX * (float)Math.Sign(scaleX);
 			if (bone.InheritRotation && bone.InheritScale)
 			{
 				bone.A = num5 * num + num6 * num3;
