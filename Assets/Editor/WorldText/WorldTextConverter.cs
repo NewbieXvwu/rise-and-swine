@@ -143,6 +143,22 @@ public static class WorldTextConverter
 			"Assets/Prefab/WorkshopIntroduction.prefab",
 			"Assets/Prefab/GetMoreScrapPopup.prefab",
 		}),
+		// The shop's pages and the confirmations it opens, the daily
+		// challenge dialog, and the loot crate screens: the crate slots the
+		// cake race menu makes, the dialogs they open, and the crate opening
+		// dialog with its reward rows.
+		("shop", new[]
+		{
+			"Assets/Prefab/Shop.prefab",
+			"Assets/Prefab/PurchaseLootcrateConfirmation.prefab",
+			"Assets/Prefab/PurchaseProductConfirmation.prefab",
+			"Assets/Prefab/DailyChallengeDialog.prefab",
+			"Assets/Prefab/Slot.prefab",
+			"Assets/Prefab/UnlockLootCrateSlot.prefab",
+			"Assets/Prefab/NoFreeSlotsPopup.prefab",
+			"Assets/Prefab/LootCratePopup.prefab",
+			"Assets/Prefab/LootReward.prefab",
+		}),
 	};
 
 	[Serializable]
