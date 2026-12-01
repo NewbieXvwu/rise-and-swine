@@ -81,6 +81,13 @@ public sealed class MonoOrderedTableTests
 		yield return new[] { "same\0a", "same\0b", "same\0c", "same\0a" };
 		yield return new[] { "a\0b", "a\0c", "a\0b", "a", "a\0" };
 
+		// A leading NUL is never hashed either: these keys hash like the empty
+		// string, so an implementation that hashes the first code unit
+		// unconditionally would place them in different buckets.
+		yield return new[] { "0", "\0x", "2" };
+		yield return new[] { "\0", "0", "\0x", "2", "-1" };
+		yield return new[] { "\0abc", "\0", "", "1", "10" };
+
 		// A duplicate assignment at every load threshold: the assignment
 		// itself triggers the expansion, because Mono checks the load size
 		// before it looks for the key.

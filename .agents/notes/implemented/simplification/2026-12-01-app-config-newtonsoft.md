@@ -13,7 +13,7 @@ Status: implemented
 - `SecureJsonManager.Initialize` 的回调从 `Action<string>` 改成 `Action<object>`，把第二次表直接交给消费者；消费者用 `JsonValue.ToDictionary` 复制成原来的泛型集合。
 - `GameConfigurationManager`、`VirtualCatalogManager`、`LootCrateRewards` 和 `DailyChallengeProgram` 的输入改成对象；`DailyChallengeProgram` 里没有调用方的 `LoadData` 文件读取器和 `SPECIAL_DAYS_JSON`、`DEFAULT_PROGRAM_JSON` 两个常量删除。
 - 这一步之后 MiniJSON 只剩 `CakeRaceReplay`；F4 步骤 3 把它也改到同一个读取器（第一遍挪到 `JsonValue.Read`）并删除了 MiniJSON，见 [cake-race-replay-newtonsoft](2026-12-01-cake-race-replay-newtonsoft.md)。
-- 测试在 `Assets/Tests/AppConfig/`：先比较旧/新管线的五个 section（递归键序列、值、值类型），以及转盘反权重 float 位、箱子阈值序列、目录顺序和按 seed 的 `Slot.GetRewards` 最终 `Random.state`；通过后把旧管线产物保存为 `Fixtures/`，切换实现后继续与这些快照比较。新增 `MonoOrderedTableTests` 在 6.7 Mono 上用固定种子生成键集，与 `new Hashtable()` 逐对比较一遍和两遍后的顺序，覆盖碰撞、空键、非 ASCII、内嵌 `\0` 以及扩容阈值上的重复赋值；7.0 CoreCLR 上跳过并说明原因，快照测试在 6.7 和 7.0 都通过。
+- 测试在 `Assets/Tests/AppConfig/`：先比较旧/新管线的五个 section（递归键序列、值、值类型），以及转盘反权重 float 位、箱子阈值序列、目录顺序和按 seed 的 `Slot.GetRewards` 最终 `Random.state`；通过后把旧管线产物保存为 `Fixtures/`，切换实现后继续与这些快照比较。新增 `MonoOrderedTableTests` 在 6.7 Mono 上用固定种子生成键集，与 `new Hashtable()` 逐对比较一遍和两遍后的顺序，覆盖碰撞、空键、非 ASCII、内嵌 `\0`、前导 `\0` 以及扩容阈值上的重复赋值；7.0 CoreCLR 上跳过并说明原因，快照测试在 6.7 和 7.0 都通过。
 
 ## Alternatives considered
 
@@ -39,4 +39,4 @@ unity command test run --mode editor --filter MonoOrderedTableTests --async-test
 
 本机结果：切换前旧/新比较 5/5 通过（0.08 秒）；切换后快照比较 5/5 通过（0.05 秒）；full EditMode 48/48（109.94 秒，其中 `PhysicsReplayTests.Strict` 86.62 秒）；full PlayMode 27/27（13.22 秒，包含 `PlayModeSmokeTests`）。
 
-本轮改动另外用 Unity 6.7 自带的 Mono 6.13 `unityjit-macos` 配置（未打开 Unity）验证：`MonoOrderedTable` 对 `new Hashtable()` 跑了 131 组固定种子键集的一遍/两遍比较，0 失败；同一实现重建五份 `Fixtures/`，5/5 逐字节一致。Unity EditMode、PlayMode 和 7.0 canary 由维护者运行。
+本轮改动另外用 Unity 6.7 自带的 Mono 6.13 `unityjit-macos` 配置（未打开 Unity）验证：`MonoOrderedTable` 对 `new Hashtable()` 跑了 134 组固定种子键集的一遍/两遍比较（含前导 `\0` 的键），0 失败；同一实现重建五份 `Fixtures/`，5/5 逐字节一致。Unity EditMode、PlayMode 和 7.0 canary 由维护者运行。

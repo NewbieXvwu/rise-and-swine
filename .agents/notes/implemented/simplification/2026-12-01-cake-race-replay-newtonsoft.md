@@ -31,6 +31,6 @@ F4 步骤 2 之后，MiniJSON 只剩 `CakeRaceReplay(string)` 在用。它读三
 
 ## Verification
 
-- `Assets/Tests/CakeRaceReplay/`（EditMode）：43 个 `CakeRaceData` 里随游戏发布的默认回放（39 个非空）、12 个由游戏代码构造并用 `TrimmedString()` 写出的回放、一份匿名化的个人最好成绩、52 个边界用例，与从 MiniJSON 读取器捕获的快照逐字段比较；写法输出与快照逐字节比较；新读取器的 `collectTimes` 顺序与单遍 `MonoOrderedTable` 模型比较；个人最好成绩经加密 `SettingsData` 存取后文本不变；6 个已知差异各有记录。删除 MiniJSON 前的提交里还有一个测试用两个读取器读每个用例并比较全部字段和顺序。`Assets/Tests/AppConfig/MonoOrderedTableTests` 在 6.7 Mono 上证明该模型与 `new Hashtable()` 的枚举顺序一致（7.0 CoreCLR 上跳过）。
+- `Assets/Tests/CakeRaceReplay/`（EditMode）：43 个 `CakeRaceData` 里随游戏发布的默认回放（39 个非空）、12 个由游戏代码构造并用 `TrimmedString()` 写出的回放、一份匿名化的个人最好成绩、53 个边界用例，与从 MiniJSON 读取器捕获的快照逐字段比较；写法输出与快照逐字节比较；新读取器的 `collectTimes` 顺序与单遍 `MonoOrderedTable` 模型比较；个人最好成绩经加密 `SettingsData` 存取后文本不变；6 个已知差异各有记录。删除 MiniJSON 前的提交里还有一个测试用两个读取器读每个用例并比较全部字段和顺序。`Assets/Tests/AppConfig/MonoOrderedTableTests` 在 6.7 Mono 上证明该模型与 `new Hashtable()` 的枚举顺序一致（含前导 `\0` 的键；7.0 CoreCLR 上跳过）。前导 NUL 的回放用例另有字面量期望顺序 `2:30,0:10`，不依赖模型自证。
 - 本机 .NET 8 对照程序（同一进程，两个读取器）：108 个用例两者完全一致（含顺序）；对真实回放做 20 万次随机单/双字符变异，约 7% 结果不同，都属于上述畸形文本类别。`rawAppConfig.bytes` 的第一遍结果与 MiniJSON 一致。
 - Unity 自带 csc 按 compile-input 快照编译 `Assembly-CSharp` 和测试程序集，零错误。Unity 里的 EditMode 运行由维护者在本机检查中完成。
