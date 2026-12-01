@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 using RiseAndSwine.Modding;
@@ -136,39 +137,70 @@ public static class GoalAreaTestSupport
 
 			GoalBox goal = UnityEngine.Object.FindAnyObjectByType<GoalBox>();
 			Require(goal != null, "Level 1-1 has no GoalBox.");
+			Require(goal.name.Contains("GoalArea_01"), "Level 1-1 goal is not GoalArea_01: " + goal.name);
 			BasePart pig = manager.ContraptionRunning.FindPart(BasePart.PartType.Pig);
 			Require(pig != null, "The running contraption has no pig.");
 
 			GameObject flag = (GameObject)typeof(GoalBox).GetField("m_flagObject", PrivateInstance).GetValue(goal);
 			GameObject map = (GameObject)typeof(GoalBox).GetField("m_goalAchievement", PrivateInstance).GetValue(goal);
 			Require(flag != null, "GoalBox has no flag.");
+			Require(map != null, "GoalArea_01 has no map.");
 			AnimationPlayback flagPlayback = flag.GetComponent<AnimationPlayback>();
-			AnimationPlayback mapPlayback = map ? map.GetComponent<AnimationPlayback>() : null;
+			AnimationPlayback mapPlayback = map.GetComponent<AnimationPlayback>();
 			Require(flagPlayback != null, "The goal flag has no AnimationPlayback.");
+			Require(mapPlayback != null, "The goal map has no AnimationPlayback.");
 			Renderer flagRenderer = flag.GetComponent<Renderer>();
 			Require(flagRenderer != null, "The goal flag has no renderer.");
-			float alphaBefore = flagRenderer.material.color.a;
+			Material flagMaterial = flagRenderer.material;
+			float alphaBefore = flagMaterial.color.a;
+			float textureBefore = flagMaterial.mainTextureOffset.y;
+			Vector3 mapScaleBefore = map.transform.localScale;
 
-			MethodInfo enter = typeof(GoalBox).GetMethod("OnGoalEnter", PrivateInstance);
-			Require(enter != null, "GoalBox.OnGoalEnter");
-			enter.Invoke(goal, new object[] { pig });
-			Require(goal.Collected, "GoalBox did not set collected.");
-			Require(goal.Disabled, "GoalBox did not disable the goal.");
-			Require(manager.HasCompleted, "LevelManager did not mark the level completed.");
-			Require(flagPlayback.IsPlayingClip("GoalVanishing"), "The flag did not start GoalVanishing.");
-			if (mapPlayback)
+			Collider goalCollider = goal.GetComponentsInChildren<Collider>(true).FirstOrDefault(collider => collider.isTrigger);
+			Require(goalCollider != null, "GoalArea_01 has no trigger collider.");
+			Rigidbody pigBody = pig.CachedRigidbody;
+			Require(pigBody != null, "The pig has no rigidbody.");
+			pigBody.isKinematic = true;
+			bool collected = false;
+			for (int i = 0; i < 120 && !collected; i++)
 			{
-				Require(mapPlayback.IsPlayingClip("MapVanishing"), "The map did not start MapVanishing.");
+				pigBody.position = goalCollider.bounds.center;
+				Physics.SyncTransforms();
+				yield return new WaitForFixedUpdate();
+				collected = goal.Collected;
 			}
+			Require(collected, "The pig never triggered GoalArea_01.");
+			float alphaAtTrigger = flagMaterial.color.a;
+			float textureAtTrigger = flagMaterial.mainTextureOffset.y;
+			float flagTimeAtTrigger = flagPlayback["GoalVanishing"].Time;
+			Require(Mathf.Approximately(alphaAtTrigger, alphaBefore), "The flag alpha changed inside the trigger frame.");
+			Require(flagTimeAtTrigger < 1e-4f, "The flag sampled synchronously on Play: " + flagTimeAtTrigger);
+			Require(Mathf.Approximately(textureAtTrigger, textureBefore), "The texture scrolled before Update ran.");
 
-			yield return WaitFor(() => flagPlayback["GoalVanishing"].Time > 0.25f, "the flag animation to advance", 10f);
-			if (mapPlayback)
+			yield return null;
+			float alphaFirstUpdate = flagMaterial.color.a;
+			float textureFirstUpdate = flagMaterial.mainTextureOffset.y;
+			Require(Mathf.Approximately(alphaFirstUpdate, alphaAtTrigger), "The flag sampled inside the trigger frame's animation phase instead of the next one.");
+			Require(!Mathf.Approximately(textureFirstUpdate, textureAtTrigger), "The texture did not scroll on the first Update.");
+			yield return null;
+			float alphaFrame = flagMaterial.color.a;
+			float textureFrame = flagMaterial.mainTextureOffset.y;
+			Require(alphaFrame < alphaAtTrigger, "The first flag sample did not become visible on the next update.");
+			Require(!Mathf.Approximately(textureFrame, textureFirstUpdate), "The texture did not scroll on the second Update.");
+			for (int i = 0; i < 3; i++)
 			{
-				yield return WaitFor(() => mapPlayback["MapVanishing"].Time > 0.25f, "the map animation to advance", 10f);
+				float previousAlpha = alphaFrame;
+				float previousTexture = textureFrame;
+				yield return null;
+				alphaFrame = flagMaterial.color.a;
+				textureFrame = flagMaterial.mainTextureOffset.y;
+				Require(alphaFrame < previousAlpha, "The flag alpha did not advance on frame " + i);
+				Require(!Mathf.Approximately(textureFrame, previousTexture), "The flag texture did not scroll on frame " + i);
 			}
-			float alphaAfter = flagRenderer.material.color.a;
-			Require(alphaAfter < alphaBefore - 0.05f, "The flag material did not fade; before=" + alphaBefore + " after=" + alphaAfter);
-			m_report.Append("goal collected, flag alpha ").Append(alphaBefore).Append(" -> ").Append(alphaAfter).Append('\n');
+			yield return WaitFor(() => mapPlayback["MapVanishing"].Time > 0.7f, "the map animation to shrink", 10f);
+			Vector3 mapScaleAfter = map.transform.localScale;
+			Require(mapScaleAfter.x < mapScaleBefore.x - 0.1f, "The map did not visibly shrink: " + mapScaleBefore + " -> " + mapScaleAfter);
+			m_report.Append("goal triggered, flag alpha ").Append(alphaBefore).Append(" -> ").Append(alphaFrame).Append(", map scale ").Append(mapScaleBefore).Append(" -> ").Append(mapScaleAfter).Append('\n');
 			Report = m_report.ToString();
 		}
 

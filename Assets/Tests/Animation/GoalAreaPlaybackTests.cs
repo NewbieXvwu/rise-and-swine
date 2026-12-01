@@ -26,7 +26,7 @@ public sealed class GoalAreaPlaybackTests
 			string failure = (string)Support.GetProperty("Failure").GetValue(null);
 			Assert.That(failure, Is.Null.Or.Empty, failure);
 			string report = (string)Support.GetProperty("Report").GetValue(null);
-			StringAssert.Contains("goal collected", report);
+			StringAssert.Contains("goal triggered", report);
 		}
 		finally
 		{
