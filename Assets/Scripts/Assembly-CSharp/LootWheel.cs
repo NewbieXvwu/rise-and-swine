@@ -473,7 +473,7 @@ public class LootWheel : WPFMonoBehaviour
 		if (enabled)
 		{
 			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.lootWheelStarExplosion);
-			OnStarAnimationEnd += OnAnimationEnd;
+			onStarAnimationEnd += OnAnimationEnd;
 			SkeletonAnimation starAnimation = starRoot.gameObject.GetComponentInChildren<SkeletonAnimation>();
 			starAnimation.state.AddAnimation(0, starAnimationName, false, 0f);
 		}
@@ -481,10 +481,10 @@ public class LootWheel : WPFMonoBehaviour
 
 	private void OnStarAnimationComplete(Spine.AnimationState state, int trackIndex, int loopCount)
 	{
-		if (OnStarAnimationEnd != null)
+		if (onStarAnimationEnd != null)
 		{
-			OnStarAnimationEnd();
-			OnStarAnimationEnd = null;
+			onStarAnimationEnd();
+			onStarAnimationEnd = null;
 		}
 	}
 
@@ -611,7 +611,7 @@ public class LootWheel : WPFMonoBehaviour
 
 	private int currentPrice;
 
-	private Action OnStarAnimationEnd;
+	private Action onStarAnimationEnd;
 
 	private SkeletonAnimation epicStarAnim;
 

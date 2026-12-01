@@ -34,7 +34,7 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 			rewardAnimation.Initialize(true);
 		}
 		rewardAnimation.state.Event += OnAnimationEvent;
-		bgDictionary = new Dictionary<BackgroundType, GameObject>
+		backgroundDictionary = new Dictionary<BackgroundType, GameObject>
 		{
 			{
 				LootWheelRewardingRoutine.BackgroundType.Epic,
@@ -95,10 +95,10 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 		{
 			Destroy(icon);
 		}
-		if (OnClosed != null)
+		if (onClosed != null)
 		{
-			OnClosed();
-			OnClosed = null;
+			onClosed();
+			onClosed = null;
 		}
 		for (int i = 0; i < hornAnimations.Length; i++)
 		{
@@ -121,9 +121,9 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 		}
 		gameObject.SetActive(false);
 		BackgroundMask.Show(false, this, string.Empty, null, default(Vector3), false);
-		if (OnClosed != null)
+		if (onClosed != null)
 		{
-			OnClosed();
+			onClosed();
 		}
 	}
 
@@ -137,14 +137,14 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 		icon.transform.localPosition = Vector3.zero;
 		icon.transform.localRotation = Quaternion.identity;
 		icon.transform.localScale = Vector3.one;
-		OnClosed = OnEnd;
+		onClosed = OnEnd;
 		ShowAnimation();
 	}
 
 	private GameObject ConstructIcon(GameObject target, BackgroundType bgType, int rewardAmount)
 	{
 		GameObject background = new GameObject();
-		background = Instantiate<GameObject>(bgDictionary[bgType]);
+		background = Instantiate<GameObject>(backgroundDictionary[bgType]);
 		target.transform.parent = background.transform;
 		target.transform.localPosition = Vector3.back * 0.1f;
 		target.transform.localRotation = Quaternion.identity;
@@ -314,9 +314,9 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 
 	private ParticleSystem confetti2ParticleSystem;
 
-	private Dictionary<BackgroundType, GameObject> bgDictionary;
+	private Dictionary<BackgroundType, GameObject> backgroundDictionary;
 
-	private Action OnClosed;
+	private Action onClosed;
 
 	public enum BackgroundType
 	{
