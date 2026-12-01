@@ -1165,11 +1165,9 @@ public class ScreenshotCapture : MonoBehaviour
 		// before it is spawned (opening it awards progress, which is why this
 		// target runs in its own capture run).
 		UnityEngine.Random.InitState(Seed);
+		// The spawner already places the dialog 2.5 units in front of the HUD
+		// camera, which is where the game shows it.
 		LootCrateOpenDialog dialog = LootCrate.SpawnLootCrateOpeningDialog(LootCrateType.Wood, 1, Singleton<GuiManager>.Instance.FindCamera(), null, new LootCrate.AnalyticData("capture", "0", LootCrate.AdWatched.NotApplicaple));
-		if (dialog != null)
-		{
-			dialog.transform.position = new Vector3(0f, 0f, -15f);
-		}
 		ScreenshotCapture.RestartParticles();
 		yield return Settle(ScreenFrames);
 		yield return Capture(id);
