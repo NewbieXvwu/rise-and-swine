@@ -7,9 +7,9 @@ using UnityEngine;
 public class WPFPrefs : UnityEngine.Object
 {
 #if UNITY_EDITOR
-	// The PlayMode smoke test redirects only the save folder. Unlike
-	// PhysicsReplay.ProfilePath, this must not change how episode assets load:
-	// the real UI flow reads textures and comics from the staged bundles.
+	// The PlayMode smoke test redirects only the save folder. Unlike the
+	// physics replay, this must not change how episode assets load: the real
+	// UI flow reads textures and comics from the staged bundles.
 	internal static string TestProfilePath { get; set; }
 #endif
 
@@ -20,11 +20,11 @@ public class WPFPrefs : UnityEngine.Object
 		get
 		{
 #if UNITY_EDITOR
-			return TestProfilePath ?? PhysicsReplay.ProfilePath ?? Application.persistentDataPath;
+			return TestProfilePath ?? ReplayFixture.ProfilePath ?? Application.persistentDataPath;
 #elif UNITY_STANDALONE_OSX
-			return WPFPrefs.MacSaveDirectory();
+			return ReplayFixture.ProfilePath ?? WPFPrefs.MacSaveDirectory();
 #else
-			return Application.persistentDataPath;
+			return ReplayFixture.ProfilePath ?? Application.persistentDataPath;
 #endif
 		}
 	}

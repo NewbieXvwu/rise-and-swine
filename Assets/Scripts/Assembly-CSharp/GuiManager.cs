@@ -319,6 +319,11 @@ public class GuiManager : Singleton<GuiManager>
 
 	private void Update()
 	{
+		// The SimHost's run-bar presses, where pointer input reaches the widgets.
+		if (ReplayFixture.HudInput != null)
+		{
+			ReplayFixture.HudInput();
+		}
 		if (!m_enabled)
 		{
 			return;

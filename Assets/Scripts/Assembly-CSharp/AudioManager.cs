@@ -405,10 +405,10 @@ public class AudioManager : Singleton<AudioManager>
 		EntityId clipId = audioClip.GetEntityId();
 		if (!m_previousPlayTimes.ContainsKey(clipId))
 		{
-			m_previousPlayTimes[clipId] = Time.realtimeSinceStartup;
+			m_previousPlayTimes[clipId] = ReplayFixture.RealTimeSinceStartup;
 			return true;
 		}
-		float now = Time.realtimeSinceStartup;
+		float now = ReplayFixture.RealTimeSinceStartup;
 		if (m_previousPlayTimes[clipId] < now - 0.15f)
 		{
 			m_previousPlayTimes[clipId] = now;
@@ -422,10 +422,10 @@ public class AudioManager : Singleton<AudioManager>
 		EntityId clipId = audioSource.clip.GetEntityId();
 		if (!m_previousPlayTimes.ContainsKey(clipId))
 		{
-			m_previousPlayTimes[clipId] = Time.realtimeSinceStartup;
+			m_previousPlayTimes[clipId] = ReplayFixture.RealTimeSinceStartup;
 			return true;
 		}
-		float now = Time.realtimeSinceStartup;
+		float now = ReplayFixture.RealTimeSinceStartup;
 		if (m_previousPlayTimes[clipId] < now - 0.15f)
 		{
 			m_previousPlayTimes[clipId] = now;

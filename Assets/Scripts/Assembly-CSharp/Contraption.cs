@@ -556,11 +556,7 @@ public class Contraption : WPFMonoBehaviour
 
 	public void StartContraption()
 	{
-		int seed =
-#if UNITY_EDITOR
-			PhysicsReplay.AttemptSeed ??
-#endif
-			UnityEngine.Random.Range(0, int.MaxValue);
+		int seed = ReplayFixture.AttemptSeed ?? UnityEngine.Random.Range(0, int.MaxValue);
 		GameplayRandom = new GameplayRandom(seed);
 		m_broken = false;
 		m_stopTimer = 0f;
@@ -1956,17 +1952,33 @@ public class Contraption : WPFMonoBehaviour
 				Vector3 position = pointer.position;
 				position.z = m_gameCamera.farClipPlane;
 				Vector3 vector = WPFMonoBehaviour.ScreenToZ0(position);
-				foreach (BasePart basePart in m_parts)
+				BasePart basePart = PartUnderTouch(vector);
+				if (basePart)
 				{
-					if (basePart && basePart.IsInInteractiveRadius(vector) && !basePart.enclosedPart && basePart.gameObject.layer != m_droppedSandbagLayer)
-					{
-						basePart.ProcessTouch(vector);
-						EventManager.Send(default(UserInputEvent));
-						break;
-					}
+					basePart.ProcessTouch(vector);
+					EventManager.Send(default(UserInputEvent));
 				}
 			}
 		}
+		// The SimHost's touches go through the same step, after the pointers.
+		if (ReplayFixture.ContraptionInput != null)
+		{
+			ReplayFixture.ContraptionInput(this);
+		}
+	}
+
+	// The part a tap at this point of the game plane reaches: the first one in
+	// m_parts whose interactive radius holds the point.
+	public BasePart PartUnderTouch(Vector3 point)
+	{
+		foreach (BasePart basePart in m_parts)
+		{
+			if (basePart && basePart.IsInInteractiveRadius(point) && !basePart.enclosedPart && basePart.gameObject.layer != m_droppedSandbagLayer)
+			{
+				return basePart;
+			}
+		}
+		return null;
 	}
 
 	public void SetVisible(bool visible)

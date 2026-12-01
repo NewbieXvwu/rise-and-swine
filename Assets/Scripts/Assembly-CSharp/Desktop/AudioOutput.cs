@@ -502,7 +502,7 @@ public static class AudioOutput
 	{
 		get
 		{
-			return Time.realtimeSinceStartupAsDouble;
+			return ReplayFixture.RealTime ?? Time.realtimeSinceStartupAsDouble;
 		}
 	}
 

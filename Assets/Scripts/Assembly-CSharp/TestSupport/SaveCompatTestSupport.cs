@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -316,18 +316,14 @@ public static class SaveCompatTestSupport
 
 	private static string EnterProfilePath(string path)
 	{
-		PropertyInfo property = typeof(PhysicsReplay).GetProperty("ProfilePath", BindingFlags.Static | BindingFlags.NonPublic);
-		Require(property != null, "PhysicsReplay.ProfilePath was not found");
-		string previous = (string)property.GetValue(null);
-		property.SetValue(null, path);
+		string previous = ReplayFixture.ProfilePath;
+		ReplayFixture.ProfilePath = path;
 		return previous;
 	}
 
 	private static void ExitProfilePath(string previous)
 	{
-		PropertyInfo property = typeof(PhysicsReplay).GetProperty("ProfilePath", BindingFlags.Static | BindingFlags.NonPublic);
-		Require(property != null, "PhysicsReplay.ProfilePath was not found");
-		property.SetValue(null, previous);
+		ReplayFixture.ProfilePath = previous;
 	}
 
 	private static void SetField(object target, string fieldName, object value)

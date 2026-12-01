@@ -12,7 +12,6 @@ using Unity.IntegerTime;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.LowLevel;
-using UnityEngine.PlayerLoop;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using Debug = UnityEngine.Debug;
@@ -25,11 +24,11 @@ public static class PhysicsReplay
 	private const string LevelDirectory = "Assets/Resources/levels/";
 	private const string LoaderSuffix = "_loader.prefab";
 	private const int StrictSeed = 20261129;
-	private static Attempt attempt;
 	private static Scene stagingScene;
 
-	internal static string ProfilePath { get; private set; }
-	internal static int? AttemptSeed { get; private set; }
+	// BundleDataObject reads episode assets from the Asset Database while a
+	// replay session is running, instead of from the staged bundles.
+	internal static bool ReadsEpisodeAssets { get; private set; }
 
 	internal static T LoadEpisodeAsset<T>(string bundle, string name) where T : Object
 	{
@@ -52,7 +51,22 @@ public static class PhysicsReplay
 	// Starts a replay in the current Play session. The tests enter Play mode
 	// themselves, because strict replay aligns the native clock from its start
 	// and an earlier test in the same session would have moved it on.
-	public static void Begin(bool statistical)
+	public static void Begin(bool statistical) => Drive(Run(statistical));
+
+	// Starts the SimHost (Replay/SimHost.cs) in the current Play session, in
+	// the replays' game session, serving controllers on this local port until
+	// one of them sends "shutdown". Episode assets come from the staged
+	// bundles, as in a player.
+	public static void BeginSimHost(int port) => Drive(SimHost.Run(port, StartSession));
+
+	// Ends the SimHost once no controller is connected.
+	public static void StopSimHost() => SimHost.StopRequested = true;
+
+	// The SimHost ended because a controller needs a fresh game clock: the
+	// caller starts a new Play session and the host again.
+	public static bool SimHostRestart => SimHost.RestartRequested;
+
+	private static void Drive(IEnumerator routine)
 	{
 		Require(Application.isPlaying, "Begin a physics replay in Play mode.");
 		// Tests must not open the audio device. Set RS_REAL_AUDIO=1 to run the
@@ -64,15 +78,15 @@ public static class PhysicsReplay
 		MissingBaseline = null;
 		var host = new GameObject("Physics replay");
 		Object.DontDestroyOnLoad(host);
-		host.AddComponent<Host>().Statistical = statistical;
+		host.AddComponent<Host>().Routine = routine;
 	}
 
 	private sealed class Host : MonoBehaviour
 	{
-		public bool Statistical;
+		public IEnumerator Routine;
 
 		// Start runs inside the player loop, as a PlayMode test's coroutine did.
-		private void Start() => StartCoroutine(Drive(Run(Statistical)));
+		private void Start() => StartCoroutine(Drive(Routine));
 
 		// Steps nested iterators itself, as Unity would, so that an exception
 		// anywhere ends the replay with its message instead of a stalled coroutine.
@@ -169,7 +183,7 @@ public static class PhysicsReplay
 
 		var priorLoop = PlayerLoop.GetCurrentPlayerLoop();
 		var replayLoop = PlayerLoop.GetCurrentPlayerLoop();
-		Require(InsertPhysicsStep(ref replayLoop), "Unity's fixed-update loop has no 3D physics phase.");
+		Require(ReplayAttempt.InsertPhysicsStep(ref replayLoop), "Unity's fixed-update loop has no 3D physics phase.");
 		var oldSimulation = Physics.simulationMode;
 		var oldRandom = Random.state;
 		var oldCapture = Time.captureDeltaTimeRational;
@@ -214,16 +228,8 @@ public static class PhysicsReplay
 
 			if (!stagingScene.IsValid())
 			{
-				Require(!SingletonSpawner.SpawnDone, "A game session is already running in the test domain.");
-				ProfilePath = Path.GetFullPath(Path.Combine(ReportDirectory, Guid.NewGuid().ToString("N")));
-				Directory.CreateDirectory(ProfilePath);
-				stagingScene = SceneManager.CreateScene("SplashScreen");
-				SceneManager.SetActiveScene(stagingScene);
-				var spawner = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/SingletonSpawner.prefab");
-				Object.Instantiate(spawner);
-				Singleton<GuiManager>.Instance.IsEnabled = false;
-				// The fixture has local progress and no account to log in to.
-				Singleton<HatchManager>.Instance.enabled = false;
+				ReadsEpisodeAssets = true;
+				StartSession();
 			}
 
 			QualitySettings.vSyncCount = 0;
@@ -262,7 +268,7 @@ public static class PhysicsReplay
 						// attempt or the session added and removed would change it.
 						replayScene = SceneManager.CreateScene(loader.SceneName, new CreateSceneParameters(LocalPhysicsMode.Physics3D));
 						SceneManager.SetActiveScene(replayScene);
-						GamePhysics.ReplayScene = replayScene.GetPhysicsScene();
+						ReplayFixture.Scene = replayScene.GetPhysicsScene();
 						Object.Instantiate(loader);
 						yield return null;
 
@@ -308,21 +314,22 @@ public static class PhysicsReplay
 							Require(manager.ContraptionProto.FindPig(), $"The blueprint for {result.key} did not build a pig.");
 							foreach (var pig in manager.ContraptionProto.GetComponentsInChildren<Pig>())
 							{
-								RepairMissingExpressionAudio(pig);
+								ReplayAttempt.RepairMissingExpressionAudio(pig);
 							}
 							yield return null;
 
-							AttemptSeed = seed;
+							ReplayFixture.AttemptSeed = seed;
 							try
 							{
 								manager.SetGameState(LevelManager.GameState.Running);
 							}
 							finally
 							{
-								AttemptSeed = null;
+								ReplayFixture.AttemptSeed = null;
 							}
 							Require(manager.ContraptionRunning, $"Game did not start {result.key}.");
-							attempt = new Attempt(replayScene, statistical, timestep);
+							var attempt = new ReplayAttempt(replayScene, statistical, timestep);
+							ReplayAttempt.Current = attempt;
 							for (int tick = 1; tick <= steps; tick++)
 							{
 								yield return null;
@@ -356,14 +363,14 @@ public static class PhysicsReplay
 								result.hash = attempt.Hash.ToString("x16", CultureInfo.InvariantCulture);
 								result.simulatedSteps = attempt.Steps;
 							}
-							attempt = null;
+							ReplayAttempt.Current = null;
 						}
 						else
 						{
 							result.missing = true;
 						}
 
-						GamePhysics.ReplayScene = null;
+						ReplayFixture.Scene = null;
 						SceneManager.SetActiveScene(stagingScene);
 						if (!statistical)
 						{
@@ -382,8 +389,8 @@ public static class PhysicsReplay
 		}
 		finally
 		{
-			attempt = null;
-			GamePhysics.ReplayScene = null;
+			ReplayAttempt.Current = null;
+			ReplayFixture.Scene = null;
 			if (replayScene.IsValid())
 			{
 				SceneManager.SetActiveScene(stagingScene);
@@ -411,6 +418,22 @@ public static class PhysicsReplay
 		{
 			Compare(report, baseline, statistical, filter);
 		}
+	}
+
+	// The game session the replays share: a staging scene named like the
+	// game's first scene, the singletons and the fixture's own save folder.
+	private static void StartSession()
+	{
+		Require(!SingletonSpawner.SpawnDone, "A game session is already running in the test domain.");
+		ReplayFixture.ProfilePath = Path.GetFullPath(Path.Combine(ReportDirectory, Guid.NewGuid().ToString("N")));
+		Directory.CreateDirectory(ReplayFixture.ProfilePath);
+		stagingScene = SceneManager.CreateScene("SplashScreen");
+		SceneManager.SetActiveScene(stagingScene);
+		var spawner = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/SingletonSpawner.prefab");
+		Object.Instantiate(spawner);
+		Singleton<GuiManager>.Instance.IsEnabled = false;
+		// The fixture has local progress and no account to log in to.
+		Singleton<HatchManager>.Instance.enabled = false;
 	}
 
 	private static int ReadPositiveInt(string name, int defaultValue)
@@ -441,55 +464,6 @@ public static class PhysicsReplay
 		Time.captureDeltaTimeRational = interval;
 		Time.maximumDeltaTime = Time.fixedDeltaTime;
 		Time.timeScale = 0;
-	}
-
-	private static bool InsertPhysicsStep(ref PlayerLoopSystem loop)
-	{
-		var systems = loop.subSystemList;
-		if (systems == null)
-		{
-			return false;
-		}
-		int physics = Array.FindIndex(systems, system => system.type == typeof(FixedUpdate.PhysicsFixedUpdate));
-		if (physics >= 0)
-		{
-			var updated = systems.ToList();
-			updated.Insert(physics, new PlayerLoopSystem { type = typeof(PhysicsReplay), updateDelegate = Step });
-			loop.subSystemList = updated.ToArray();
-			return true;
-		}
-		for (int i = 0; i < systems.Length; i++)
-		{
-			if (InsertPhysicsStep(ref systems[i]))
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
-	private static void Step()
-	{
-		if (attempt != null && Physics.simulationMode == SimulationMode.Script)
-		{
-			attempt.Step();
-		}
-	}
-
-	private static void RepairMissingExpressionAudio(Pig pig)
-	{
-		// One extracted fear sound points to a missing prefab. Preserve the
-		// selection size and the expression update on this replay instance.
-		foreach (var expression in pig.m_expressions)
-		{
-			var sounds = expression.sound;
-			if (sounds == null || sounds.All(sound => sound))
-			{
-				continue;
-			}
-			var replacement = sounds.FirstOrDefault(sound => sound);
-			expression.sound = replacement ? sounds.Select(sound => sound ? sound : replacement).ToArray() : Array.Empty<AudioSource>();
-		}
 	}
 
 	private static void Compare(Report report, Report baseline, bool statistical, Regex filter)
@@ -541,130 +515,6 @@ public static class PhysicsReplay
 		if (!condition)
 		{
 			throw new InvalidOperationException(message);
-		}
-	}
-
-	private sealed class Attempt
-	{
-		private const ulong OffsetBasis = 14695981039346656037UL;
-		private readonly Scene scene;
-		private readonly bool statistical;
-		private readonly float timestep;
-		private readonly List<GameObject> roots = new();
-		private readonly List<Rigidbody> bodies = new();
-		private readonly List<ulong> bodyDigests = new();
-		private readonly Collider[] outsideColliders = new Collider[1];
-
-		public int Steps { get; private set; }
-		public ulong Hash { get; private set; } = OffsetBasis;
-
-		public Attempt(Scene scene, bool statistical, float timestep)
-		{
-			this.scene = scene;
-			this.statistical = statistical;
-			this.timestep = timestep;
-		}
-
-		public void Step()
-		{
-			RequireNoOutsideActors();
-			scene.GetPhysicsScene().Simulate(timestep);
-			Steps++;
-			if (statistical)
-			{
-				return;
-			}
-			bodyDigests.Clear();
-			scene.GetRootGameObjects(roots);
-			foreach (var root in roots)
-			{
-				if (!root.activeInHierarchy)
-				{
-					continue;
-				}
-				root.GetComponentsInChildren(false, bodies);
-				foreach (var body in bodies)
-				{
-					// The camera's kinematic listener only detects audio zones.
-					if (body.isKinematic && body.TryGetComponent<ListenerPosition>(out _))
-					{
-						continue;
-					}
-					ulong digest = OffsetBasis;
-					foreach (char character in body.name)
-					{
-						Add(ref digest, character);
-					}
-					Add(ref digest, -1);
-					Add(ref digest, body.position);
-					var rotation = body.rotation;
-					Add(ref digest, rotation.x);
-					Add(ref digest, rotation.y);
-					Add(ref digest, rotation.z);
-					Add(ref digest, rotation.w);
-					Add(ref digest, body.linearVelocity);
-					Add(ref digest, body.angularVelocity);
-					bodyDigests.Add(digest);
-				}
-			}
-
-			// Unity can return scene roots in different orders across fresh reloads.
-			bodyDigests.Sort();
-			ulong trajectory = Hash;
-			Add(ref trajectory, Steps);
-			Add(ref trajectory, bodyDigests.Count);
-			foreach (ulong digest in bodyDigests)
-			{
-				Add(ref trajectory, unchecked((int)digest));
-				Add(ref trajectory, unchecked((int)(digest >> 32)));
-			}
-			Hash = trajectory;
-		}
-
-		// Anything with physics outside the attempt's scene would be in another
-		// PhysX scene and would no longer touch the level, unlike in the game.
-		// Everything outside it is in the default scene, which must stay empty.
-		private void RequireNoOutsideActors()
-		{
-			Component outside = null;
-			foreach (var body in Object.FindObjectsByType<Rigidbody>())
-			{
-				if (body.gameObject.scene != scene)
-				{
-					outside = body;
-				}
-			}
-			if (Physics.defaultPhysicsScene.OverlapBox(Vector3.zero, Vector3.one * 1e6f, outsideColliders,
-				Quaternion.identity, Physics.AllLayers, QueryTriggerInteraction.Collide) != 0)
-			{
-				outside = outsideColliders[0];
-			}
-			if (outside)
-			{
-				throw new InvalidOperationException($"{outside.GetType().Name} {outside.name} is outside the replay scene, in {outside.gameObject.scene.name}.");
-			}
-		}
-
-		private static void Add(ref ulong hash, Vector3 vector)
-		{
-			Add(ref hash, vector.x);
-			Add(ref hash, vector.y);
-			Add(ref hash, vector.z);
-		}
-
-		private static void Add(ref ulong hash, float value) => Add(ref hash, BitConverter.SingleToInt32Bits(value));
-
-		private static void Add(ref ulong hash, int value)
-		{
-			unchecked
-			{
-				var word = (uint)value;
-				for (int i = 0; i < sizeof(int); i++)
-				{
-					hash = (hash ^ (byte)word) * 1099511628211UL;
-					word >>= 8;
-				}
-			}
 		}
 	}
 
