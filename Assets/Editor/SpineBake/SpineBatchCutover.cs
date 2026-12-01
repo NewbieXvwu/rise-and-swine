@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Spine.Unity;
 using UnityEditor;
@@ -100,6 +100,14 @@ public static class SpineBatchCutover
 		AssetDatabase.SaveAssets();
 	}
 
+	private static readonly Rig[] Batch5 =
+	{
+		new Rig { Name = "CakeRace_MenuButton", Data = "Assets/ScriptableObject/CakeRace_MenuButton_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/CakeRaceLocked.prefab" }, Scenes = new[] { "Assets/Scene/Scenes/UI/MainMenu.unity" } },
+		new Rig { Name = "Judge_Pig", Data = "Assets/ScriptableObject/Judge_Pig_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab" }, Scenes = Array.Empty<string>() },
+		new Rig { Name = "FindTheStatues", Data = "Assets/ScriptableObject/FindTheStatues_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/EpisodeButtonStatueSandbox.prefab" }, Scenes = Array.Empty<string>() },
+		new Rig { Name = "EndScreen_Score", Data = "Assets/ScriptableObject/EndScreen_Score_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab" }, Scenes = Array.Empty<string>() },
+	};
+
 	private static readonly Rig[] Batch4 =
 	{
 		new Rig { Name = "EndScreen_Banner", Data = "Assets/ScriptableObject/EndScreen_Banner_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab" }, Scenes = Array.Empty<string>() },
@@ -146,6 +154,28 @@ public static class SpineBatchCutover
 			foreach (string prefab in rig.Prefabs) CutPrefab(rig, data, result.PrefabPath, prefab);
 			foreach (string scene in rig.Scenes) CutScene(rig, data, result.PrefabPath, scene);
 			Debug.Log("Batch 4: " + rig.Name + " baked " + result.RendererCount + " renderers");
+		}
+		AssetDatabase.SaveAssets();
+	}
+
+	[MenuItem("Tools/Rise and Swine/Spine Bake/Batch 5")]
+	public static void BakeAndCutOverBatch5()
+	{
+		foreach (Rig rig in Batch5)
+		{
+			SkeletonDataAsset data = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.Data);
+			if (data == null) throw new InvalidOperationException("Missing " + rig.Data);
+			var options = new SpineBakeOptions
+			{
+				OutputFolder = "Assets/SpineBaked/Batch5/" + rig.Name,
+				SkinName = "default",
+				DefaultAnimation = string.Empty,
+				PrefabName = rig.Name + "_Baked",
+			};
+			SpineBakeResult result = SpineCompactBaker.BakeRig(data, options);
+			foreach (string prefab in rig.Prefabs) CutPrefab(rig, data, result.PrefabPath, prefab);
+			foreach (string scene in rig.Scenes) CutScene(rig, data, result.PrefabPath, scene);
+			Debug.Log("Batch 5: " + rig.Name + " baked " + result.RendererCount + " renderers");
 		}
 		AssetDatabase.SaveAssets();
 	}
@@ -210,6 +240,7 @@ public static class SpineBatchCutover
 		{
 			RemoveSkeleton(cut.Target.gameObject);
 			CopyBoneChildren(donor.transform, cut.Target, cut.Bones, cut.Target.gameObject.layer);
+			CopyOverrides(donor.transform, cut.Target);
 			SpineCompactPlayback playback = cut.Target.GetComponent<SpineCompactPlayback>();
 			if (playback == null) playback = cut.Target.gameObject.AddComponent<SpineCompactPlayback>();
 			playback.Configure(donorPlayback.Clip, cut.Config.AnimationName, cut.Config.Loop);
@@ -253,7 +284,7 @@ public static class SpineBatchCutover
 		var bones = new Dictionary<string, Transform>(StringComparer.Ordinal);
 		foreach (SkeletonUtilityBone bone in animation.GetComponentsInChildren<SkeletonUtilityBone>(true))
 		{
-			if (bone.mode != SkeletonUtilityBone.Mode.Follow || !bone.position || !bone.rotation || !bone.scale)
+			if (bone.mode == SkeletonUtilityBone.Mode.Follow && (!bone.position || !bone.rotation || !bone.scale))
 			{
 				throw new InvalidOperationException(bone.name + " is not a full follower; baked bones cannot stand in for it.");
 			}
@@ -282,6 +313,30 @@ public static class SpineBatchCutover
 			}
 		}
 		return bones;
+	}
+
+	private static void CopyOverrides(Transform donor, Transform target)
+	{
+		foreach (SkeletonUtilityBone source in donor.GetComponentsInChildren<SkeletonUtilityBone>(true))
+		{
+			if (source.mode != SkeletonUtilityBone.Mode.Override) continue;
+			Transform bone = FindRelative(target, donor, source.transform);
+			if (bone == null) continue;
+			SpineCompactBoneOverride over = bone.GetComponent<SpineCompactBoneOverride>();
+			if (over == null) over = bone.gameObject.AddComponent<SpineCompactBoneOverride>();
+			over.Position = source.position;
+			over.Rotation = source.rotation;
+			over.Scale = source.scale;
+			over.Alpha = source.overrideAlpha;
+			over.FlipX = source.flipX;
+			over.ParentReference = source.parentReference != null ? FindRelative(target, donor, source.parentReference) : null;
+		}
+	}
+
+	private static Transform FindRelative(Transform targetRoot, Transform sourceRoot, Transform source)
+	{
+		string path = AnimationUtility.CalculateTransformPath(source, sourceRoot);
+		return string.IsNullOrEmpty(path) ? targetRoot : targetRoot.Find(path);
 	}
 
 	private static void RemoveSkeleton(GameObject owner)

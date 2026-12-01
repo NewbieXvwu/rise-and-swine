@@ -59,6 +59,14 @@ public static class SpineBakeParity
 		new Rig { Name = "TV_Balloon", DataPath = "Assets/ScriptableObject/TV_Balloon_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch3/TV_Balloon/TV_Balloon_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	};
 
+	internal static readonly Rig[] Batch5 =
+	{
+		new Rig { Name = "CakeRace_MenuButton", DataPath = "Assets/ScriptableObject/CakeRace_MenuButton_SkeletonData.asset", PrefabPath = "Assets/Prefab/CakeRaceLocked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "Judge_Pig", DataPath = "Assets/ScriptableObject/Judge_Pig_SkeletonData.asset", PrefabPath = "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "FindTheStatues", DataPath = "Assets/ScriptableObject/FindTheStatues_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonStatueSandbox.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "EndScreen_Score", DataPath = "Assets/ScriptableObject/EndScreen_Score_SkeletonData.asset", PrefabPath = "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+	};
+
 	internal static readonly Rig[] Batch4 =
 	{
 		new Rig { Name = "EndScreen_Banner", DataPath = "Assets/ScriptableObject/EndScreen_Banner_SkeletonData.asset", PrefabPath = "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
@@ -92,6 +100,7 @@ public static class SpineBakeParity
 			CheckBatch3Consumers,
 			RunBatch4,
 			CheckBatch4Consumers,
+			RunBatch5,
 			CheckBatchSetup,
 			CheckFollowerTransforms,
 			SpineBakeCallbackParity.Run,
@@ -239,60 +248,80 @@ public static class SpineBakeParity
 		IReadOnlyList<SpineBakedRenderer> drawn = compact.Drawn;
 		// Both meshes are in the skeleton's own space: Spine's skeleton sits at
 		// the SkeletonRenderer's origin, the baked mesh at the player's.
-		int quad = 0;
+		int vertexCursor = 0;
+		int drawnIndex = 0;
 		for (int i = 0; i < reference.DrawOrder.Count; i++)
 		{
 			Slot slot = reference.DrawOrder.Items[i];
-			if (slot.Attachment == null)
-			{
-				continue;
-			}
-			if (!(slot.Attachment is RegionAttachment region))
+			if (slot.Attachment == null) continue;
+			if (!(slot.Attachment is RegionAttachment) && !(slot.Attachment is MeshAttachment))
 			{
 				return label + ": unsupported attachment " + slot.Attachment.GetType().Name + " on " + slot.Data.Name;
 			}
-			if (quad >= drawn.Count || drawn[quad].SlotIndex != slot.Data.Index || drawn[quad].AttachmentName != region.Name)
+			if (drawnIndex >= drawn.Count || drawn[drawnIndex].SlotIndex != slot.Data.Index || drawn[drawnIndex].AttachmentName != slot.Attachment.Name)
 			{
-				return label + ": mesh quad " + quad + " is " + (quad < drawn.Count ? drawn[quad].SlotName + "/" + drawn[quad].AttachmentName : "missing") + ", Spine draws " + slot.Data.Name + "/" + region.Name;
+				return label + ": mesh quad " + drawnIndex + " is " + (drawnIndex < drawn.Count ? drawn[drawnIndex].SlotName + "/" + drawn[drawnIndex].AttachmentName : "missing") + ", Spine draws " + slot.Data.Name + "/" + slot.Attachment.Name;
 			}
-			float[] world = new float[8];
-			region.ComputeWorldVertices(slot.Bone, world);
-			var corners = new[]
+			Color32 expectedColor = FillVertsColor(reference, slot, slot.Attachment);
+			if (slot.Attachment is RegionAttachment region)
 			{
-				new Vector2(world[0], world[1]),
-				new Vector2(world[6], world[7]),
-				new Vector2(world[2], world[3]),
-				new Vector2(world[4], world[5]),
-			};
-			Color32 expectedColor = FillVertsColor(reference, slot, region);
-			for (int k = 0; k < 4; k++)
-			{
-				Vector3 vertex = vertices[quad * 4 + k];
-				error.Add(Vector2.Distance(corners[k], new Vector2(vertex.x, vertex.y)), label + " " + slot.Data.Name + "/" + region.Name);
-				Color32 color = colors[quad * 4 + k];
-				if (expectedColor.r != color.r || expectedColor.g != color.g || expectedColor.b != color.b || expectedColor.a != color.a)
+				float[] world = new float[8];
+				region.ComputeWorldVertices(slot.Bone, world);
+				var corners = new[]
 				{
-					return string.Format(CultureInfo.InvariantCulture, "{0}: {1}/{2} vertex colour ({3},{4},{5},{6}), Spine ({7},{8},{9},{10})", label, slot.Data.Name, region.Name, color.r, color.g, color.b, color.a, expectedColor.r, expectedColor.g, expectedColor.b, expectedColor.a);
+					new Vector2(world[0], world[1]), new Vector2(world[6], world[7]),
+					new Vector2(world[2], world[3]), new Vector2(world[4], world[5]),
+				};
+				for (int k = 0; k < 4; k++)
+				{
+					Vector3 vertex = vertices[vertexCursor + k];
+					error.Add(Vector2.Distance(corners[k], new Vector2(vertex.x, vertex.y)), label + " " + slot.Data.Name + "/" + region.Name);
+					Color32 color = colors[vertexCursor + k];
+					if (expectedColor.r != color.r || expectedColor.g != color.g || expectedColor.b != color.b || expectedColor.a != color.a)
+					{
+						return string.Format(CultureInfo.InvariantCulture, "{0}: {1}/{2} vertex colour ({3},{4},{5},{6}), Spine ({7},{8},{9},{10})", label, slot.Data.Name, region.Name, color.r, color.g, color.b, color.a, expectedColor.r, expectedColor.g, expectedColor.b, expectedColor.a);
+					}
 				}
+				vertexCursor += 4;
 			}
-			quad++;
+			else
+			{
+				MeshAttachment attachment = (MeshAttachment)slot.Attachment;
+				float[] world = new float[attachment.WorldVerticesLength];
+				attachment.ComputeWorldVertices(slot, world);
+				for (int k = 0; k < world.Length / 2; k++)
+				{
+					Vector3 vertex = vertices[vertexCursor + k];
+					error.Add(Vector2.Distance(new Vector2(world[k * 2], world[k * 2 + 1]), new Vector2(vertex.x, vertex.y)), label + " " + slot.Data.Name + "/" + attachment.Name);
+					Color32 color = colors[vertexCursor + k];
+					if (expectedColor.r != color.r || expectedColor.g != color.g || expectedColor.b != color.b || expectedColor.a != color.a)
+					{
+						return string.Format(CultureInfo.InvariantCulture, "{0}: {1}/{2} vertex colour ({3},{4},{5},{6}), Spine ({7},{8},{9},{10})", label, slot.Data.Name, attachment.Name, color.r, color.g, color.b, color.a, expectedColor.r, expectedColor.g, expectedColor.b, expectedColor.a);
+					}
+				}
+				vertexCursor += world.Length / 2;
+			}
+			drawnIndex++;
 		}
-		if (quad != drawn.Count || vertices.Count != quad * 4)
+		if (drawnIndex != drawn.Count || vertices.Count != vertexCursor)
 		{
-			return label + ": the mesh draws " + drawn.Count + " quads (" + vertices.Count + " vertices), Spine " + quad;
+			return label + ": the mesh draws " + drawn.Count + " attachments (" + vertices.Count + " vertices), Spine " + drawnIndex;
 		}
 		return null;
 	}
 
 	/// <summary>ArraysMeshGenerator.FillVerts for a region with pmaVertexColors.</summary>
-	internal static Color32 FillVertsColor(Skeleton skeleton, Slot slot, RegionAttachment region)
+	internal static Color32 FillVertsColor(Skeleton skeleton, Slot slot, Attachment attachment)
 	{
 		float num = skeleton.A * 255f;
 		var color = new Color32(0, 0, 0, 0);
-		color.a = (byte)(num * slot.A * region.A);
-		color.r = (byte)(skeleton.R * slot.R * region.R * (float)color.a);
-		color.g = (byte)(skeleton.G * slot.G * region.G * (float)color.a);
-		color.b = (byte)(skeleton.B * slot.B * region.B * (float)color.a);
+		float a, r, g, b;
+		if (attachment is RegionAttachment region) { a = region.A; r = region.R; g = region.G; b = region.B; }
+		else { MeshAttachment mesh = (MeshAttachment)attachment; a = mesh.A; r = mesh.R; g = mesh.G; b = mesh.B; }
+		color.a = (byte)(num * slot.A * a);
+		color.r = (byte)(skeleton.R * slot.R * r * (float)color.a);
+		color.g = (byte)(skeleton.G * slot.G * g * (float)color.a);
+		color.b = (byte)(skeleton.B * slot.B * b * (float)color.a);
 		return color;
 	}
 
@@ -549,6 +578,16 @@ public static class SpineBakeParity
 		return null;
 	}
 
+	public static string RunBatch5()
+	{
+		foreach (Rig rig in Batch5)
+		{
+			string error = RunRigSampling(rig);
+			if (error != null) return error;
+		}
+		return null;
+	}
+
 	private static string CheckBatchSetup()
 	{
 		foreach (Rig rig in Batch1)
@@ -567,6 +606,11 @@ public static class SpineBakeParity
 			if (error != null) return error;
 		}
 		foreach (Rig rig in Batch4)
+		{
+			string error = CheckRigSetup(rig);
+			if (error != null) return error;
+		}
+		foreach (Rig rig in Batch5)
 		{
 			string error = CheckRigSetup(rig);
 			if (error != null) return error;

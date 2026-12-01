@@ -63,6 +63,7 @@ public sealed class SpineCompactSkeleton
 	private readonly SpineCompactClipData m_SetupClip;
 
 	private readonly Dictionary<string, Transform> m_Transforms = new Dictionary<string, Transform>(StringComparer.Ordinal);
+	private readonly Dictionary<string, SpineCompactBoneOverride> m_Overrides = new Dictionary<string, SpineCompactBoneOverride>(StringComparer.Ordinal);
 
 	private readonly Dictionary<string, BoneState> m_Bones = new Dictionary<string, BoneState>(StringComparer.Ordinal);
 
@@ -117,7 +118,10 @@ public sealed class SpineCompactSkeleton
 		m_SetupClip = clips[0];
 		foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
 		{
-			m_Transforms[AnimationPath(root, child)] = child;
+			string path = AnimationPath(root, child);
+			m_Transforms[path] = child;
+			SpineCompactBoneOverride over = child.GetComponent<SpineCompactBoneOverride>();
+			if (over != null) m_Overrides[path] = over;
 		}
 		m_Filter = root.GetComponent<MeshFilter>();
 		m_MeshRenderer = root.GetComponent<MeshRenderer>();
@@ -331,8 +335,41 @@ public sealed class SpineCompactSkeleton
 		}
 	}
 
+	private void ApplyOverrides()
+	{
+		foreach (var pair in m_Overrides)
+		{
+			if (!m_Bones.TryGetValue(pair.Key, out BoneState bone) || bone.Transform == null) continue;
+			SpineCompactBoneOverride over = pair.Value;
+			Transform source = bone.Transform;
+			if (over.Position)
+			{
+				Vector3 target = over.ParentReference != null ? over.ParentReference.InverseTransformPoint(source.position) : source.localPosition;
+				bone.Position.x = Mathf.Lerp(bone.Position.x, target.x, over.Alpha);
+				bone.Position.y = Mathf.Lerp(bone.Position.y, target.y, over.Alpha);
+				bone.PositionDirty = true;
+			}
+			if (over.Rotation)
+			{
+				float target = over.ParentReference != null
+					? Quaternion.LookRotation(over.FlipX ? Vector3.back : Vector3.forward, over.ParentReference.InverseTransformDirection(source.up)).eulerAngles.z
+					: source.localRotation.eulerAngles.z;
+				bone.Rotation = Mathf.LerpAngle(bone.Rotation, target, over.Alpha);
+				bone.AppliedRotation = bone.Rotation;
+				bone.RotationDirty = true;
+			}
+			if (over.Scale)
+			{
+				bone.Scale.x = Mathf.Lerp(bone.Scale.x, source.localScale.x, over.Alpha);
+				bone.Scale.y = Mathf.Lerp(bone.Scale.y, source.localScale.y, over.Alpha);
+				bone.ScaleDirty = true;
+			}
+		}
+	}
+
 	private void UpdateBoneTransforms()
 	{
+		ApplyOverrides();
 		UpdateBoneMatrices();
 		if (m_SetupClip.Ears.Length > 0)
 		{
