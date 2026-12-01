@@ -6,6 +6,7 @@
     "source: built mip 0 against the current source PNG at the source's size (min over RGB on white, RGB on black, alpha).",
     "tile: the lowest SSIM of any 256x256 tile that is not fully transparent in both.",
     "original: built against the pre-upscale original at the original's size, as a loss from the uncompressed source at that size.",
+    "content: textures padded at the top to a power of two (their materials' tiling shows only the art); both images are cropped to the bottom width x height before scoring.",
     "psnr_visible_below was added after the baseline (README, 'Changes after the baseline'): the PSNR loss counts only while the build is below it against the original."
   ],
   "classes": {
@@ -19,6 +20,12 @@
     "engine":         {"ssim": 0.99, "psnr": 40.0, "tile": 0.97}
   },
   "original": {"ssim_loss": 0.01, "psnr_loss": 2.0, "psnr_visible_below": 40.0},
+  "content": {
+    "Comic_CakeRace": [2048, 1478],
+    "Comic_DailyChallenge": [2048, 1304],
+    "Comic_Maya_Intro_01": [2048, 1450],
+    "Comic_Maya_mid_01": [2048, 1088]
+  },
   "rules": [
     {"match": "/Comic_", "class": "comic"},
     {"match": "/(Episodes2?|CakeRace2?|Loot_Box2?|Craft_Machine|Coinstore_HiddenLoot2?|Hidden_Loot|Wheel|Wheel_Parent)\\.png$", "class": "spine"},

@@ -394,7 +394,19 @@ def measure(build, label, out, repo, originals, subject, classes_path):
             record["source_size"] = [source.shape[1], source.shape[0]]
             record["class"] = class_of(config, path, max(source.shape[:2]))
             built = to_float(tex["image"])
-            record["vs_source"] = compare(resize(built, (source.shape[1], source.shape[0])), source)
+            if tex["format"] == "Alpha8":
+                # Unity keeps a one-channel texture's value in alpha; its
+                # source PNG is grayscale, the value in RGB.
+                built = np.concatenate([np.repeat(built[..., 3:4], 3, axis=-1), np.ones_like(built[..., 3:4])], axis=-1)
+            built = resize(built, (source.shape[1], source.shape[0]))
+            region = config.get("content", {}).get(tex["name"])
+            if region:
+                # Padded at the top to a power of two: only the bottom rows
+                # are the art, and padding would score as a perfect match.
+                width, height = region
+                built, source = built[-height:, :width], source[-height:, :width]
+                record["content"] = region
+            record["vs_source"] = compare(built, source)
             orig = original_image(repo, parent, originals, path)
             if orig is not None:
                 original = to_float(orig)
