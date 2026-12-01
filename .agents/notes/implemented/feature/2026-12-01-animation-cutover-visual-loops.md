@@ -36,10 +36,10 @@ Status: implemented
 
 ## Testing
 
-- EditMode `VisualLoopCutoverTests`：3/3（owner 数、非 legacy、`m_Enabled` 曲线、禁用按钮）。
+- EditMode `VisualLoopCutoverTests`：4/4（owner 数、非 legacy、`m_Enabled` 曲线、禁用按钮、MainMenu 的 YAML 计数）。
 - PlayMode `ToonsEyesPlaybackTests`：1/1（真实 prefab 的 1.99/2.0/2.26 秒 renderer 状态）。
 - PlayMode `GoalAreaPlaybackTests`：1/1（物理 trigger、地图缩放、帧序）。
 - 完整 PlayMode：51/51 通过（84.02 秒）。
-- 完整 EditMode：110/110 通过（299.68 秒）。
+- 完整 EditMode：111/111 通过（272.87 秒）。
 - 严格物理回放 `PhysicsReplayTests.Strict`：新进程 1/1 通过（120.66 秒）。
 - `python3 -I tools/check.py`：`All checks passed.`

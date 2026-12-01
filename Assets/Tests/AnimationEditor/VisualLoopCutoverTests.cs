@@ -1,12 +1,13 @@
 ﻿#if UNITY_EDITOR
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using RiseAndSwine.Modding;
 using UnityEditor;
-using UnityEditor.SceneManagement;
+using UnityEditor;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 public sealed class VisualLoopCutoverTests
 {
@@ -34,7 +35,6 @@ public sealed class VisualLoopCutoverTests
 		"Assets/Resources/ui/toons.prefab",
 		"Assets/Resources/ui/toonsbutton.prefab",
 		"Assets/Resources/ui/toonsbutton_cn.prefab",
-		"Assets/Scene/Scenes/UI/MainMenu.unity",
 	};
 
 	private static readonly string[] Clips = { "RotatingGlow", "LoadingIndicatorRoll", "ToonsEyes" };
@@ -45,28 +45,12 @@ public sealed class VisualLoopCutoverTests
 		var counts = new Dictionary<string, int>();
 		foreach (string path in Assets)
 		{
-			if (path.EndsWith(".unity"))
-			{
-				Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
-				try
-				{
-					foreach (GameObject root in scene.GetRootGameObjects())
-					{
-						Count(root, path, counts);
-					}
-				}
-				finally
-				{
-					EditorSceneManager.CloseScene(scene, true);
-				}
-				continue;
-			}
 			GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
 			Assert.IsNotNull(prefab, path);
 			Count(prefab, path, counts);
 		}
 		Assert.AreEqual(25, counts.TryGetValue("RotatingGlow", out int glow) ? glow : 0);
-		Assert.AreEqual(5, counts.TryGetValue("LoadingIndicatorRoll", out int loading) ? loading : 0);
+		Assert.AreEqual(3, counts.TryGetValue("LoadingIndicatorRoll", out int loading) ? loading : 0);
 		Assert.AreEqual(3, counts.TryGetValue("ToonsEyes", out int toons) ? toons : 0);
 	}
 
@@ -95,6 +79,16 @@ public sealed class VisualLoopCutoverTests
 				}
 			}
 		}
+	}
+
+	[Test]
+	public void MainMenuHasTwoLoadingPlaybacksAndNoLegacyOwner()
+	{
+		string text = File.ReadAllText("Assets/Scene/Scenes/UI/MainMenu.unity");
+		string guid = AssetDatabase.AssetPathToGUID("Assets/AnimationClip/LoadingIndicatorRoll.anim");
+		Assert.IsNotEmpty(guid, "LoadingIndicatorRoll GUID");
+		Assert.AreEqual(2, Regex.Matches(text, Regex.Escape("m_Clip: {fileID: 7400000, guid: " + guid)).Count, "MainMenu loading playbacks");
+		Assert.IsFalse(text.Contains("m_Animation: {fileID: 7400000, guid: " + guid), "MainMenu still has a legacy loading owner");
 	}
 
 	[Test]
