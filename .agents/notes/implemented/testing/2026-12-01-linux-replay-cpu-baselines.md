@@ -54,4 +54,5 @@ Linux CI 的严格物理回放原来只按 `<平台>-<架构>` 选基线，即 `
 
 - `python3 -I tools/check.py`（含 `match_baseline.py` 的 7 个单元测试）。
 - 真实报告：9V45（运行 46533909650）和 9V74（运行 46518461667）的报告都输出 `Matches linuxeditor-x64.amd-epyc-7763-64-core-processor.strict.json`；把 9V45 报告的一条哈希改掉后退出码为 1，并列出和两份基线的差异（1 条和 202 条）。
+- CI：本分支的运行 46557252179 分到 Intel Xeon Platinum 8573C（没有自己的基线），报告和 `linuxeditor-x64.intel-xeon-6975p-c.strict.json` 完全一致，严格回放一步通过并给出 notice，整个 6.7 任务成功。
 - 相关笔记：`.agents/notes/implemented/process/2026-11-30-linux-unity-ci.md`（Linux CI 本身）、`.agents/notes/implemented/testing/2026-11-29-physics-replay-tests.md`（回放测试）。
