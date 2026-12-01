@@ -346,7 +346,12 @@ public sealed class SpineCompactSkeleton
 		}
 		foreach (BoneState bone in m_BoneOrder)
 		{
-			if (!bone.PositionDirty && !bone.RotationDirty && !bone.ScaleDirty) continue;
+			if (!bone.PositionDirty && !bone.RotationDirty && !bone.ScaleDirty)
+			{
+				Vector3 unchanged = bone.Transform.localScale;
+				bone.Transform.localScale = new Vector3(unchanged.x, unchanged.y, Mathf.Sign(bone.Scale.x));
+				continue;
+			}
 			// SkeletonUtilityBone Follow mode: position is the bone's local
 			// x/y; a non-inheriting rotation is written in world space and the
 			// z scale carries WorldSignX (the collider under a negative-scale
@@ -360,7 +365,7 @@ public sealed class SpineCompactSkeleton
 			{
 				bone.Transform.rotation = Quaternion.Euler(0f, 0f, m_Root.rotation.eulerAngles.z + Spine.MathUtils.Atan2(bone.C, bone.A) * 57.2957764f);
 			}
-			bone.Transform.localScale = new Vector3(bone.Scale.x, bone.Scale.y, bone.WorldSignX);
+			bone.Transform.localScale = new Vector3(bone.Scale.x, bone.Scale.y, Mathf.Sign(bone.Scale.x));
 			bone.PositionDirty = bone.RotationDirty = bone.ScaleDirty = false;
 		}
 	}

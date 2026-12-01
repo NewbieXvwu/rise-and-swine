@@ -76,6 +76,7 @@ public static class SpineBakeParity
 			RunBatch2,
 			CheckBatch2Consumers,
 			CheckBatchSetup,
+			CheckFollowerTransforms,
 			SpineBakeCallbackParity.Run,
 		};
 		foreach (Func<string> check in checks)
@@ -392,6 +393,70 @@ public static class SpineBakeParity
 			}
 			return error.Check(rig.Name, rig.PixelsPerUnit);
 		}
+	}
+
+	private static string CheckFollowerTransforms()
+	{
+		SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>("Assets/ScriptableObject/EpicWow_SkeletonData.asset");
+		using (var baked = new BakedInstance("Assets/SpineBaked/Batch1/EpicWow/EpicWow_Baked.prefab", dataAsset))
+		{
+			var legacy = new GameObject("Legacy EpicWow");
+			try
+			{
+				var animation = legacy.AddComponent<SkeletonAnimation>();
+				animation.skeletonDataAsset = dataAsset;
+				animation.Initialize(true);
+				var utility = legacy.AddComponent<SkeletonUtility>();
+				utility.skeletonRenderer = animation;
+				var root = new GameObject("Bones");
+				root.transform.SetParent(legacy.transform, false);
+				utility.boneRoot = root.transform;
+				utility.SpawnHierarchy(SkeletonUtilityBone.Mode.Follow, true, true, true);
+				var followers = legacy.GetComponentsInChildren<SkeletonUtilityBone>(true);
+				var probes = new Dictionary<SkeletonUtilityBone, Transform>();
+				foreach (SkeletonUtilityBone follower in followers)
+				{
+					var probe = new GameObject("Probe").transform;
+					probe.SetParent(follower.transform, false);
+					probe.localPosition = new Vector3(0f, 0f, -5f);
+					probes[follower] = probe;
+				}
+				animation.state.SetAnimation(0, "Intro1", false);
+				baked.Playback.State.SetAnimation(0, "Intro1", false);
+				for (int frame = 0; frame < 120; frame++)
+				{
+					animation.Update(1f / 60f);
+					foreach (SkeletonUtilityBone follower in followers) follower.DoUpdate();
+					baked.Playback.Update(1f / 60f);
+					foreach (SkeletonUtilityBone follower in followers)
+					{
+						Transform target = FindByName(baked.Root.transform, follower.boneName);
+						if (target == null) return "EpicWow follower " + follower.boneName + ": missing baked bone";
+						if ((follower.transform.position - target.position).sqrMagnitude > 1e-8f || Quaternion.Angle(follower.transform.rotation, target.rotation) > 0.01f || (follower.transform.lossyScale - target.lossyScale).sqrMagnitude > 1e-8f)
+						{
+							return string.Format(CultureInfo.InvariantCulture, "EpicWow follower {0} frame {1}: pos {2}/{3} rot {4}/{5} scale {6}/{7}", follower.boneName, frame, follower.transform.position, target.position, follower.transform.rotation.eulerAngles, target.rotation.eulerAngles, follower.transform.lossyScale, target.lossyScale);
+						}
+						Vector3 probe = probes[follower].position;
+						Vector3 expectedProbe = target.TransformPoint(new Vector3(0f, 0f, -5f));
+						if ((probe - expectedProbe).sqrMagnitude > 1e-8f) return "EpicWow follower " + follower.boneName + " frame " + frame + ": z -5 probe " + probe + " vs " + expectedProbe;
+					}
+				}
+			}
+			finally
+			{
+				UnityEngine.Object.DestroyImmediate(legacy);
+			}
+		}
+		return null;
+	}
+
+	private static Transform FindByName(Transform root, string name)
+	{
+		foreach (Transform transform in root.GetComponentsInChildren<Transform>(true))
+		{
+			if (transform.name == name) return transform;
+		}
+		return null;
 	}
 
 	private static string CheckBatchSetup()
