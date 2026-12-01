@@ -340,7 +340,6 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("text/ingame/MechanicGift", () => MechanicGift("text/ingame/MechanicGift", episodeLevel)));
 		list.Add(new Target("text/ingame/Completed", () => LevelCompleted("text/ingame/Completed", episodeLevel, 3)));
 		list.Add(new Target("text/ingame/BonusCompleted", () => BonusCompleted("text/ingame/BonusCompleted")));
-		list.Add(new Target("text/ingame/RaceCompleted", () => RaceCompleted("text/ingame/RaceCompleted")));
 		list.Add(new Target("text/ingame/RaceBuild", () => LevelState("text/ingame/RaceBuild", raceLevel, LevelManager.GameState.Building, null)));
 		list.Add(new Target("text/ingame/Workshop", () => MenuScreen("text/ingame/Workshop", "Workshop", () => gameManager.LoadWorkshop(false))));
 		list.Add(new Target("text/ingame/WorkshopMachine", () => WorkshopMachine("text/ingame/WorkshopMachine")));
