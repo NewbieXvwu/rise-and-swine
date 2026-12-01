@@ -19,7 +19,7 @@ Status: implemented
 - `ToonsEyes` 三条 `m_Enabled` 曲线复制到 `m_MaterialCurves`，运行时在 1.99/2.0/2.26 秒关闭/重新打开 PupilLeft、PupilRight、White。
 - 转换器新增 `VisualLoopAssets`/`VisualLoopClips` 和 `Convert Visual Loops` 菜单。
 - 结构引用扫描的 fileID 映射从“按 `GetComponentsInChildren` 顺序猜”改成解析源 YAML 的 GameObject/Transform 父亲链，得到组件的真实 fileID。`PrefabUtility` 克隆上的 `TryGetGUIDAndLocalFileIdentifier` 在嵌套 prefab 上返回 0，旧顺序映射会把 `DailyPicture_1` 和 `MainMenu/LockScreen/Loader` 误判成有引用。
-- `GoalAreaTestSupport` 的实机 goal 测试改为物理触发：把猪的 kinematic rigidbody 放进 GoalArea_01 的 trigger collider，要求 `m_goalAchievement` 存在、地图 playback 的 localScale 实际缩小，并检查触发帧不采样、下一次 animation phase 才出现 alpha 变化，纹理滚动和 alpha 每帧推进。
+- `GoalAreaTestSupport` 的实机 goal 测试改为物理触发：把猪的 kinematic rigidbody 放进 GoalArea_01 的 trigger collider，要求 `m_goalAchievement` 存在、地图 playback 的 localScale 实际缩小，并检查触发帧不采样、下一次 animation phase 才出现 alpha 变化，纹理滚动和 alpha 每帧推进。帧序采样改用 `DefaultExecutionOrder(10000)` 的 `LateUpdate` probe，不再依赖 coroutine 和 `GoalBox.Update` 的相对顺序。
 
 ## Alternatives considered
 

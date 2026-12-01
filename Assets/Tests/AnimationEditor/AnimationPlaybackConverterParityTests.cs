@@ -165,16 +165,16 @@ public sealed class AnimationPlaybackConverterParityTests
 		var source = new GameObject("source");
 		source.AddComponent<Animation>();
 		var probe = new GameObject("probe");
-		probe.AddComponent(Type.GetType("PlayerProgressBar, Assembly-CSharp", throwOnError: true));
+		probe.AddComponent(Type.GetType("UnscaledAnimation, Assembly-CSharp", throwOnError: true));
 		try
 		{
 			GameObject sourcePrefab = PrefabUtility.SaveAsPrefabAsset(source, ReferenceSource);
 			GameObject probePrefab = PrefabUtility.SaveAsPrefabAsset(probe, ReferenceProbe);
 			Assert.IsNotNull(sourcePrefab, "source fixture");
 			Assert.IsNotNull(probePrefab, "probe fixture");
-			using (var serialized = new SerializedObject(probePrefab.GetComponent(Type.GetType("PlayerProgressBar, Assembly-CSharp", throwOnError: true))))
+			using (var serialized = new SerializedObject(probePrefab.GetComponent(Type.GetType("UnscaledAnimation, Assembly-CSharp", throwOnError: true))))
 			{
-				serialized.FindProperty("pulseAnimation").objectReferenceValue = sourcePrefab.GetComponent<Animation>();
+				serialized.FindProperty("animation").objectReferenceValue = sourcePrefab.GetComponent<Animation>();
 				serialized.ApplyModifiedPropertiesWithoutUndo();
 			}
 			PrefabUtility.SavePrefabAsset(probePrefab);

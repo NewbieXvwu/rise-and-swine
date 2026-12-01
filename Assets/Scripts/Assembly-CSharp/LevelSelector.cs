@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 public class LevelSelector : WPFMonoBehaviour
@@ -437,7 +438,11 @@ public class LevelSelector : WPFMonoBehaviour
 				gameObject.layer = button.gameObject.layer;
 				gameObject.transform.parent = button.transform;
 				gameObject.transform.localPosition = new Vector3(1.25f, 1.25f, -1f);
-				gameObject.GetComponent<Animation>().Play();
+				AnimationPlayback playback = gameObject.GetComponent<AnimationPlayback>();
+				if (playback)
+				{
+					playback.Play();
+				}
 			}
 		}
 		if (m_pageTwoComingSoon && m_levels.Count > 15)
