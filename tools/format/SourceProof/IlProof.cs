@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.RegularExpressions;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 
@@ -29,8 +28,21 @@ internal static class IlProof
 			throw new ArgumentException("--generated-names and --member-renames are separate proofs; run them one at a time");
 		if (memberRenames == null)
 		{
-			a = Dump(basePath, search, localNames, skipBodies: skipBodies, generatedNames: generatedNames);
-			b = Dump(headPath, search, localNames, skipBodies: skipBodies, generatedNames: generatedNames);
+			GeneratedNames.Map? baseNames = null, headNames = null;
+			if (generatedNames)
+			{
+				var pairing = GeneratedNames.Pair(GeneratedNames.Build(basePath, search), GeneratedNames.Build(headPath, search));
+				if (pairing.Problems.Count > 0)
+				{
+					foreach (var problem in pairing.Problems)
+						Console.WriteLine($"{Path.GetFileName(basePath)}: {problem}");
+					return 1;
+				}
+				baseNames = pairing.Base;
+				headNames = pairing.Head;
+			}
+			a = Dump(basePath, search, localNames, skipBodies: skipBodies, generatedMap: baseNames);
+			b = Dump(headPath, search, localNames, skipBodies: skipBodies, generatedMap: headNames);
 		}
 		else
 		{
@@ -91,6 +103,11 @@ internal static class IlProof
 	[ThreadStatic]
 	private static HashSet<string>? s_skipBodies;
 
+	// Set while a module is dumped with generatedMap: the canonical names of
+	// the generated types and methods the two builds pair, by full name.
+	[ThreadStatic]
+	private static GeneratedNames.Map? s_generatedMap;
+
 	// With localNames, the fields the compiler names after locals are compared
 	// without those names: locals hoisted into an iterator or async state
 	// machine (`<name>5__2`) and locals captured by a lambda (a display-class
@@ -101,7 +118,7 @@ internal static class IlProof
 	// transform changes the module in memory before it is dumped (IlRenames).
 	public static List<string> Dump(string path, List<string> search, bool localNames = false, Action<ModuleDefinition>? transform = null,
 		Func<ICustomAttributeProvider, CustomAttribute, bool>? skipAttribute = null, IReadOnlyCollection<string>? skipBodies = null,
-		bool generatedNames = false)
+		GeneratedNames.Map? generatedMap = null)
 	{
 		using var resolver = new DefaultAssemblyResolver();
 		foreach (var directory in search)
@@ -112,31 +129,19 @@ internal static class IlProof
 		s_localFields = localNames ? LocalFields(assembly.MainModule) : null;
 		s_skipAttribute = skipAttribute;
 		s_skipBodies = skipBodies == null ? null : new HashSet<string>(skipBodies, StringComparer.Ordinal);
+		s_generatedMap = generatedMap;
 		try
 		{
-			var lines = DumpModule(assembly);
-			return generatedNames ? lines.Select(NormalizeGeneratedName).ToList() : lines;
+			return DumpModule(assembly);
 		}
 		finally
 		{
 			s_localFields = null;
 			s_skipAttribute = null;
 			s_skipBodies = null;
+			s_generatedMap = null;
 		}
 	}
-
-	// With generatedNames, the compiler's ordinal in a generated type name is
-	// compared as `#`: `<M>d__5` and `<M>d__4` are the same iterator, and
-	// `<M>b__5_0` and `<M>b__4_0` the same lambda. The method-name prefix, the
-	// kind and the lambda/local-function ordinal stay, so two different
-	// generated members still differ unless only their method ordinal moved.
-	// Deleting a private method that has no generated code renumbers every
-	// iterator and lambda after it; this normalizes that bookkeeping, and the
-	// removed method and generated types are still differences.
-	private static readonly Regex GeneratedOrdinal = new(
-		@"((?:<>|<[^<>/]+>)(?:d__|b__|c__DisplayClass|g__[^|<>/]*\|))\d+", RegexOptions.Compiled);
-
-	private static string NormalizeGeneratedName(string line) => GeneratedOrdinal.Replace(line, "$1#");
 
 	private static Dictionary<(string Type, string Field), string> LocalFields(ModuleDefinition module)
 	{
@@ -314,6 +319,8 @@ internal static class IlProof
 		OptionalModifierType optional => $"{Name(optional.ElementType)} modopt({Name(optional.ModifierType)})",
 		FunctionPointerType function => $"method {function.CallingConvention} {Name(function.ReturnType)}*({string.Join(", ", function.Parameters.Select(p => Name(p.ParameterType)))})",
 		GenericParameter parameter => (parameter.Type == GenericParameterType.Method ? "!!" : "!") + parameter.Position.ToString(CultureInfo.InvariantCulture),
+		_ when s_generatedMap != null && s_generatedMap.Types.TryGetValue(type.FullName, out var canonical) =>
+			type.DeclaringType != null ? Name(type.DeclaringType) + "/" + canonical : $"[{Scope(type.Scope)}]{canonical}",
 		_ when type.DeclaringType != null => Name(type.DeclaringType) + "/" + type.Name,
 		_ => $"[{Scope(type.Scope)}]{type.FullName}",
 	};
@@ -324,7 +331,9 @@ internal static class IlProof
 		builder.Append(method.CallingConvention).Append(' ');
 		if (method.HasThis)
 			builder.Append(method.ExplicitThis ? "instance explicit " : "instance ");
-		builder.Append(Name(method.ReturnType)).Append(' ').Append(Name(method.DeclaringType)).Append("::").Append(method.Name);
+		var name = s_generatedMap != null && s_generatedMap.Methods.TryGetValue(method.FullName, out var canonical)
+			? canonical : method.Name;
+		builder.Append(Name(method.ReturnType)).Append(' ').Append(Name(method.DeclaringType)).Append("::").Append(name);
 		if (method is GenericInstanceMethod generic)
 			builder.Append('<').Append(string.Join(", ", generic.GenericArguments.Select(Name))).Append('>');
 		else if (method.HasGenericParameters)
