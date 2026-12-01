@@ -198,6 +198,17 @@ public sealed class AudioOutputTests
 	}
 
 	[Test]
+	public void OneShotOutlivesTheMainClipBeingRemoved()
+	{
+		AudioSource source = CreateSource(1f, loop: false);
+		Invoke("Play", source);
+		Invoke("PlayOneShot", source, CreateClip(0.5f), 1f);
+		source.clip = null;
+		Assert.That(InvokeBool("IsPlaying", source), Is.True);
+		Invoke("Stop", source);
+	}
+
+	[Test]
 	public void ScheduledPlaybackUpdatesTheClock()
 	{
 		AudioSource source = CreateSource(1f, loop: false);
