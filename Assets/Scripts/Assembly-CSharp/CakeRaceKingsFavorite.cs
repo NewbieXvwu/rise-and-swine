@@ -75,8 +75,6 @@ public class CakeRaceKingsFavorite : Singleton<CakeRaceKingsFavorite>
 		FetchRandomSeed();
 	}
 
-	private const string RandomSeedKey = "kings_favorite_random_seed";
-
 	public Action OnPartAcquired;
 
 	private bool isFetchingSeed;

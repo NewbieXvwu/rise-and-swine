@@ -156,33 +156,11 @@ public class LootWheelRewards
 		}
 	}
 
-	private const string PrizeAmountsConfig = "loot_wheel_prize_amounts";
-
-	private const string PrizeValuesConfig = "loot_wheel_prize_values";
-
-	private const string SpinPriceParams = "loot_wheel_spin_price_params";
-
-	private const string Dessert0Key = "dessert_0";
-
-	private const string Dessert1Key = "dessert_1";
-
-	private const string Dessert2Key = "dessert_2";
-
-	private const string Scrap0Key = "scrap_0";
-
-	private const string Scrap1Key = "scrap_1";
-
-	private const string Powerup = "powerup";
-
 	private const string Common = "common";
 
 	private const string Rare = "rare";
 
 	private const string Epic = "epic";
-
-	private const string VariationPercentage = "variation_percentage";
-
-	private const string PriceMultiplier = "price_multiplier";
 
 	private bool m_initialized;
 

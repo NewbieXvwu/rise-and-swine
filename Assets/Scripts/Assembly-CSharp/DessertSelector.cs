@@ -675,8 +675,6 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 
 	private int availableDessertsCount;
 
-	private GameObject m_Cursor;
-
 	private AudioSource m_LastExpressionSound;
 
 	private Pig.Expressions m_LastAudioExpression;

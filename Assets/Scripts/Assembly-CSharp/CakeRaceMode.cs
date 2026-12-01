@@ -967,12 +967,6 @@ public class CakeRaceMode : GameMode
 
 	public Action<int> TrackChanged;
 
-	private const string MechanicPromotionCountKey = "Mechanic_Promotion_Count";
-
-	private const string LastMechanicPromotionTimeBinaryKey = "Last_Mechanic_Promotion_Time_Binary";
-
-	private const string TutorialPromotionCountKey = "Tutorial_Promotion_Count";
-
 	private int raceStartWeek;
 
 	private static int currentRaceTrackIndex;

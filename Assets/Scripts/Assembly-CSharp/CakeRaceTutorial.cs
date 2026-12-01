@@ -186,12 +186,6 @@ public class CakeRaceTutorial : MonoBehaviour
 
 	private Tutorial.Pointer pointer;
 
-	private Tutorial.PointerTimeLine startTutorial;
-
-	private Tutorial.PointerTimeLine lootCrateTutorial;
-
-	private Tutorial.PointerTimeLine beginOpeningTutorial;
-
 	private bool active;
 
 	private Tutorial.PointerTimeLine currentTutorial;
