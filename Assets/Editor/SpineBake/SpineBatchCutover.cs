@@ -41,6 +41,14 @@ public static class SpineBatchCutover
 		new Rig { Name = "Loot_Box_Scrap", Data = "Assets/ScriptableObject/Loot_Box_Scrap_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/LootRewardCommon.prefab", "Assets/Prefab/LootRewardEpic.prefab", "Assets/Prefab/LootRewardLegendary.prefab", "Assets/Prefab/LootRewardRare.prefab", "Assets/Prefab/LootRewardBackface.prefab" }, Scenes = Array.Empty<string>() },
 	};
 
+
+	private static readonly Rig[] Batch2 =
+	{
+		new Rig { Name = "FieldOfDreams", Data = "Assets/ScriptableObject/FieldOfDreams_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/EpisodeButtonFODSandbox.prefab" }, Scenes = Array.Empty<string>() },
+		new Rig { Name = "FindTheSkulls", Data = "Assets/ScriptableObject/FindTheSkulls_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/EpisodeButtonSkullSandbox.prefab" }, Scenes = Array.Empty<string>() },
+		new Rig { Name = "LittlePigAdventure", Data = "Assets/ScriptableObject/LittlePigAdventure_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/EpisodeButtonLPASandbox.prefab" }, Scenes = Array.Empty<string>() },
+		new Rig { Name = "RiseAndSwine", Data = "Assets/ScriptableObject/RiseAndSwine_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/EpisodeButtonForest.prefab" }, Scenes = Array.Empty<string>() },
+	};
 	[MenuItem("Tools/Rise and Swine/Spine Bake/Batch 1")]
 	public static void BakeAndCutOver()
 	{
@@ -60,6 +68,27 @@ public static class SpineBatchCutover
 			foreach (string prefab in rig.Prefabs) CutPrefab(rig, data, result.PrefabPath, prefab);
 			foreach (string scene in rig.Scenes) CutScene(rig, data, result.PrefabPath, scene);
 			Debug.Log("Batch 1: " + rig.Name + " baked " + result.RendererCount + " renderers");
+		}
+		AssetDatabase.SaveAssets();
+	}
+
+	[MenuItem("Tools/Rise and Swine/Spine Bake/Batch 2")]
+	public static void BakeAndCutOverBatch2()
+	{
+		foreach (Rig rig in Batch2)
+		{
+			SkeletonDataAsset data = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.Data);
+			if (data == null) throw new InvalidOperationException("Missing " + rig.Data);
+			var options = new SpineBakeOptions
+			{
+				OutputFolder = "Assets/SpineBaked/Batch2/" + rig.Name,
+				SkinName = "default",
+				DefaultAnimation = string.Empty,
+				PrefabName = rig.Name + "_Baked",
+			};
+			SpineBakeResult result = SpineCompactBaker.BakeRig(data, options, "Ear_L", "Ear_R");
+			foreach (string prefab in rig.Prefabs) CutPrefab(rig, data, result.PrefabPath, prefab);
+			Debug.Log("Batch 2: " + rig.Name + " baked " + result.RendererCount + " renderers");
 		}
 		AssetDatabase.SaveAssets();
 	}

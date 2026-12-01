@@ -43,6 +43,14 @@ public static class SpineBakeParity
 		new Rig { Name = "Loot_Box_Scrap", DataPath = "Assets/ScriptableObject/Loot_Box_Scrap_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch1/Loot_Box_Scrap/Loot_Box_Scrap_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	};
 
+	internal static readonly Rig[] Batch2 =
+	{
+		new Rig { Name = "FieldOfDreams", DataPath = "Assets/ScriptableObject/FieldOfDreams_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch2/FieldOfDreams/FieldOfDreams_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "FindTheSkulls", DataPath = "Assets/ScriptableObject/FindTheSkulls_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch2/FindTheSkulls/FindTheSkulls_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "LittlePigAdventure", DataPath = "Assets/ScriptableObject/LittlePigAdventure_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch2/LittlePigAdventure/LittlePigAdventure_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "RiseAndSwine", DataPath = "Assets/ScriptableObject/RiseAndSwine_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch2/RiseAndSwine/RiseAndSwine_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+	};
+
 	internal static readonly Rig ElPorkado = new Rig
 	{
 		Name = "ElPorkado",
@@ -64,6 +72,8 @@ public static class SpineBakeParity
 			CheckSkinResolution,
 			RunBatch1,
 			CheckBatch1Consumers,
+			RunBatch2,
+			CheckBatch2Consumers,
 			SpineBakeCallbackParity.Run,
 		};
 		foreach (Func<string> check in checks)
@@ -379,6 +389,37 @@ public static class SpineBakeParity
 			}
 			return error.Check(rig.Name, rig.PixelsPerUnit);
 		}
+	}
+
+	public static string RunBatch2()
+	{
+		foreach (Rig rig in Batch2)
+		{
+			string error = RunRigSampling(rig);
+			if (error != null) return error;
+		}
+		return null;
+	}
+
+	private static string CheckBatch2Consumers()
+	{
+		string[] prefabs =
+		{
+			"Assets/Prefab/EpisodeButtonFODSandbox.prefab",
+			"Assets/Prefab/EpisodeButtonSkullSandbox.prefab",
+			"Assets/Prefab/EpisodeButtonLPASandbox.prefab",
+			"Assets/Prefab/EpisodeButtonForest.prefab",
+		};
+		foreach (string path in prefabs)
+		{
+			GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+			if (prefab == null) return path + ": missing";
+			if (prefab.GetComponentInChildren<SkeletonAnimation>(true) != null) return path + ": legacy SkeletonAnimation remains";
+			SpineCompactPlayback playback = prefab.GetComponentInChildren<SpineCompactPlayback>(true);
+			if (playback == null) return path + ": no compact playback";
+			if (playback.transform.name != "EpisodeAnimation") return path + ": playback is on " + playback.transform.name;
+		}
+		return null;
 	}
 
 	public static string RunElPorkado()

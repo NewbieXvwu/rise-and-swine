@@ -24,7 +24,7 @@ public static class SpineCompactBaker
 {
 	private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
-	public static SpineBakeResult BakeRig(SkeletonDataAsset dataAsset, SpineBakeOptions options)
+	public static SpineBakeResult BakeRig(SkeletonDataAsset dataAsset, SpineBakeOptions options, params string[] earBones)
 	{
 		SkeletonData data = Load(dataAsset);
 		PrepareFolders(options.OutputFolder);
@@ -42,7 +42,7 @@ public static class SpineCompactBaker
 			var clips = new List<SpineCompactClipData>();
 			foreach (Animation animation in data.Animations)
 			{
-				SpineCompactClipData clip = BuildClip(data, skeleton, animation, root, bones, Array.Empty<string>());
+				SpineCompactClipData clip = BuildClip(data, skeleton, animation, root, bones, earBones);
 				clip.Geometry = geometry.ToArray();
 				clips.Add(clip);
 			}

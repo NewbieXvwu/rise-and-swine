@@ -539,15 +539,14 @@ public sealed class SpineCompactSkeleton
 			float chain = 0f;
 			for (int i = 0; i < track.RotationChain.Length; i++)
 			{
-				Transform ancestor = Find(track.RotationChain[i]);
-				if (ancestor != null)
+				if (m_Bones.TryGetValue(track.RotationChain[i], out BoneState ancestor))
 				{
-					chain += ancestor.localEulerAngles.z;
+					chain += ancestor.Rotation;
 				}
 			}
 			float local = track.DataRotation + EvaluateAngle(track.Times, track.X, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time);
 			float target = chain + local;
-			float current = ear.localRotation.eulerAngles.z;
+			float current = m_Bones.TryGetValue(track.Path, out BoneState earBone) ? earBone.Rotation : ear.localRotation.eulerAngles.z;
 			float delta = target - current;
 			while (delta > 180f) delta -= 360f;
 			while (delta < -180f) delta += 360f;

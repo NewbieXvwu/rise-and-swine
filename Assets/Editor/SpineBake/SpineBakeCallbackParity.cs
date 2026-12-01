@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Globalization;
 using System.Reflection;
 using System.Text;
@@ -242,7 +243,7 @@ internal static class SpineBakeCallbackParity
 		int scenarios = 0;
 		int callbacks = 0;
 		int events = 0;
-		foreach (SpineBakeParity.Rig rig in SpineBakeParity.Batch1)
+		foreach (SpineBakeParity.Rig rig in SpineBakeParity.Batch1.Concat(SpineBakeParity.Batch2))
 		{
 			SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.DataPath);
 			SkeletonData data = dataAsset.GetSkeletonData(false);
