@@ -221,7 +221,7 @@ jobs:
           retention-days: 30
 
       # The same report under a name that stands out when the runner's CPU has
-      # no baseline yet and the strict replay compared nothing.
+      # no baseline of its own and the report matched none of the others.
       - uses: actions/upload-artifact@v7.0.2
         if: ${{ always() && steps.replay.outputs.candidate != '' }}
         with:

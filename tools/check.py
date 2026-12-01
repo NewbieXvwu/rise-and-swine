@@ -263,7 +263,24 @@ def check_decision_notes():
     return problems
 
 
-CHECKS = [check_meta_files, check_duplicate_guids, check_offline_cake_race]
+def check_physics_replay_tools(files):
+    """The unit tests of tools/physics-replay/match_baseline.py pass.
+
+    Linux CI uses it to accept a runner whose CPU has no strict replay
+    baseline of its own, so a broken matcher would pass or fail runs wrongly.
+    """
+    directory = os.path.join(ROOT, "tools", "physics-replay")
+    result = subprocess.run(
+        [sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", directory, "-p", "test_*.py"],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    if result.returncode == 0:
+        return []
+    output = result.stderr.strip().splitlines()
+    return [f"tools/physics-replay: {line}" for line in output] or ["tools/physics-replay: the unit tests failed"]
+
+
+CHECKS = [check_meta_files, check_duplicate_guids, check_offline_cake_race, check_physics_replay_tools]
 
 
 def default_base():
