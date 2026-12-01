@@ -21,15 +21,15 @@ Status: proposed
 
 - **第一次尝试（否掉）**：按 60 Hz 采样解算后的骨骼矩阵，把每条附件的 2×2 仿射写进 `SpineBakedRenderer`，用普通 `AnimationClip` 播放。顶点和 E6 都过了，但 data-only LZ4 是原数据的 15.6×（ElPorkado）和 6.0×（wheel），按体积否决。
 - **现在的表示**：只在 `Assets/SpineBaked/` 下生成副本，原 prefab、场景和消费者不动；Spine 运行时仍在本 PR 中。compact 烘焙器从解析出的 timeline 直接生成通道，普通骨保留 Unity 原生 Transform 层级，由 `SpineCompactPlayback` 读取一个打包的 `*.bytes`。每个 track 存作者帧值和 setup data 值，共享 19-float `CurveTimeline.GetCurvePercent` 表，按 Spine 的区间判断和浮点顺序求值。附件不再有逐附件仿射字段。
-- **连续播放语义**：只有 `Play` 重置 setup；`Sample` 在 track 第一个 key 之前保留当前值。旋转保留当前角并走最短路径（170° -> -170° 走 20°，不是 340°）；平移先加 setup 值、缩放先乘 setup 值再插值，保持运行时的浮点顺序。`Tick` 是真实 `Update` 时钟，loop 只由 clip 的 `Loop` 决定；event 从 -1 开始，第一帧发 t=0，环绕时先发尾部再发头部。
+- **连续播放语义**：任何播放都不重置 setup（与 Spine 的 `SetAnimation` 一致），track 第一个 key 之前保留当前值。旋转保留当前角并走最短路径（170° -> -170° 走 20°，不是 340°）；平移先加 setup 值、缩放先乘 setup 值再插值，保持运行时的浮点顺序。时间、loop、事件和回调全部由移植的 `AnimationState` 决定，见下文“状态机移植”。
 - **耳骨**：`Ear_L`、`Ear_R` 保留局部曲线并重新挂到根下；播放时用 Face 的完整变换算起点、用祖先旋转链算朝向，不再使用 60 Hz world track。
-- **附件与颜色**：36 个 region 共享 35 份打包单位几何（UV、角点顺序、尺寸、偏移），运行时每个几何只建一次 `Mesh`；附件切换、槽颜色和事件作为离散记录存进同一 clip；draw order 仍然直接拒绝，不压平。颜色先取 byte alpha，再预乘 RGB。
+- **附件与颜色**：36 个 region 共享 35 份打包单位几何（UV、角点顺序、尺寸、偏移），运行时每个几何只建一次 `Mesh`；附件切换、槽颜色、draw order 和事件存进同一 clip；颜色按槽的浮点 RGBA 求值，渲染时再乘附件色并预乘（见下文）。
 - **wheel**：唯一的 `bg` region 挂在 `BN_Shake` 下，没有仿射 helper。root 和 `BN_Shake` 只在 clip 有动画时烘焙 position/scale track；没有 track 的分量保留前一帧（与运行时一致）。播放用 `current += target - current` 和 Spine 的带符号角约减，放在原 `Update` 相位。parity 用真实 `SkeletonAnimation` + `SkeletonUtilityBone` 的 `AnimationState` 逐位比对所有局部 position/rotation/scale 分量，并覆盖保留前一姿态的 PopUp -> Shake 切换；全部相等。122 个 transform、4 个 Collider 和运动学 Rigidbody 都保留。
 - **校验**：`ElPorkado_Idle` 在 1,127 个采样点、117,608 个顶点上最坏 **0.0567 px**、RMS **0.0201 px**；`Wheel_Parent` 两个剪辑 1,376 个顶点最坏 **4.77e-06 px**、RMS **1.22e-06 px**。颜色按 1/255 逐通道比对，Shock 的 4.8666 s 步进前后 0.00005 s 通过。packed playback 的 `Unlock`/`Unlock2` 各 1 个事件、合成 seam 的尾/头顺序、t=0 event、loop、最短角/首 key/平移缩放顺序都通过；wheel 全通道逐位比对通过。
 - **E6**：`tools/screenshots/compare.py` 比较 8 张前后截图，0 失败；中位平均差 0.024，最坏 0.034（`wheel_PopUp` 起始帧 0.135% 像素超阈值，最大差 28）。
 - **完整测试**：EditMode 41/41 通过；`PhysicsReplayTests.Strict` 在套件里 96.49 s。
 - **实测 StandaloneOSX LZ4**：ElPorkado compact 纯数据 7,232 B，原 `ElPorkado.bytes` 7,312 B（0.99×）；wheel compact 纯数据 1,904 B，原 `Wheel_Parent.bytes` 1,840 B（1.03×）。维护者目标 ≤2×（14,624 B / 3,680 B）已明显低于上限。ear 改为局部曲线后 ElPorkado 从 14,272 B 降到 7,232 B。整组 prefab 依赖和未转换的 prize 子骨架不在纯数据目标内。
-- **已知边界**：compact 路径只覆盖 region 附件；加权网格、FFD/deform、draw order、过渡混合未验证；事件已存并暴露 `EventFired`，消费者还没接。`BakeAll` 保留目录和 `.meta`，clip/prefab GUID 稳定；ElPorkado root prefab 内部 fileID 稳定，但 tile/wheel prefab 内部 fileID 每次仍会变。颜色只保留一份 4 顶点缓冲，变化时才上传。试点副本没接回真实 prefab/scene，`TextDialog`、`AnimatedButton`、`LootWheel` 的消费者迁移留到下一 PR。
+- **已知边界**：compact 路径只覆盖 region 附件；加权网格、FFD/deform 未验证。`BakeAll` 保留目录和 `.meta`，clip/prefab GUID 稳定；ElPorkado root prefab 内部 fileID 稳定，但 tile/wheel prefab 内部 fileID 每次仍会变。颜色只保留一份 4 顶点缓冲，变化时才上传。试点副本没接回真实 prefab/scene，`TextDialog`、`AnimatedButton`、`LootWheel` 的消费者迁移留到下一 PR。
 
 ## 验收上限（维护者）
 
@@ -49,8 +49,8 @@ Status: proposed
 - **E6**：匹配基线和候选的 1920×1080 `ui/main_menu`、`ui/episode_selection`、七个 level-selection 页面 10/10 通过；中位平均差 0.000，最坏 0.026（Episode6LevelSelection，最大通道 47）。第一次 main-menu 基线落在不同的菜单 idle 动画帧，已用同一帧的 `/tmp/e6-spine-before/1920x1080` 与 `/tmp/e6-spine-after-final` 对比，报告 `/tmp/e6-spine-report5/report.md`。
 - **测试**：完整 EditMode 59/59；`PhysicsReplayTests.Strict` 91.0 s 通过；PlayMode 29/29 通过（14.6 s）。
 - **混合**：follower 现在保留与 Spine 相同的持久骨骼值，并直接使用完整的 `bone += (data + previous + (next - previous) * curve - bone) * alpha` 表达式，不再先取整 target。真实 `AnimationState` 探针覆盖第 10、15、20、25、35、45 帧开始的 0.2 s PopUp->Shake，逐 fixed frame 比较 follower 位置/旋转/缩放，全部逐位相等；结束后的开始也覆盖了 completed-track 重启。
-- **Open/可见性**：`TextDialog` 调 `PlayDeferred`，只注册 clip，不做 `ResetPose`/`Sample(0)`；第一帧 `Update` 从上一姿态按 delta 采样，第一次 slot 可见性写入延迟，让 popup 原有的一帧回调恢复背景。
-- **初始 attachment**：cutover 将每个 baked slot 的 `MeshRenderer.enabled` 设为 `SetupEnabled`；自动播放的 tile 在首个 Update 前应用该 setup。自然 EpisodeSelection 首帧与 1 s 截图相对 Spine 的平均差为 0.00017/0.00035。
+- **Open/可见性**：`TextDialog` 与 Spine 分支相同：`State.ClearTracks()` 后 `SetAnimation(0, "PopUp", false)`，第一帧 `Update` 才应用。
+- **初始 attachment**：`MeshRenderer.enabled` 只表示整体可见（消费者的开关），槽当前附件由 `forceRenderingOff` 表示，`Awake` 时按 setup 写入。
 - **真实流程 trace**：`WheelTraceTests` 走 SplashScreen -> MainMenu，暂停时间，raycast 真实 Spin 按钮，发送 Press/Release，seed 在点击 FixedUpdate 内立即设置，记录到 payout 结束，并断言奖励。每个 FixedUpdate 记录 root、rootBone、BN_Shake、Wheel Rigidbody、全部 root collider 和 `GuiManager.RayCast`。headless PlayMode 的 Update/Fixed 调度仍让两次运行相差一个 fixed step。四次自然调度、全新 Editor 会话（baseline 两次、candidate 两次）原始 trace 均不一致：baseline F 734/673、candidate 661/722，首次分叉 fixed 0/1/2，奖励均为 `Dessert:40`。因此该偏移是 harness 的 Update/Fixed 相位噪声，不是 cutover 时序变化；对齐比较才是验收标准。奖励断言已改为校验实际 inventory 变化，并加 seed 1 的 Part 奖励覆盖 Shake 路径。
 - **AnimateColor**：`SpineBakedRenderer` 暴露 `AnimateColor`，cutover 复制它；Shock renderer 为 1，`pilot/tile_flash` 在 4.87 s 截帧，基线与候选平均差 0.0002。
 - **工具**：旧 `Bake Pilot Assets`、`Capture Pilot E6` 和 `Assets/SpineBaked/Pilot` 已删除；`SpinePilotCutover` 按路径更新 tile 层级和已有 renderer。
@@ -58,20 +58,32 @@ Status: proposed
 - **高密度 E6**：匹配的 2560×1600 `ui/main_menu`、`ui/episode_selection`、七个 level-selection 页面 **10/10 通过**，中位平均差 0.000，最坏 0.028（Episode6LevelSelection，最大通道 45）。菜单的 cross-promotion cart 是异步的；匹配基线使用没有 cart 的一次 capture（`/tmp/e6-review-before/2560x1600`），候选 `/tmp/e6-review-after/2560x1600`，报告 `/tmp/e6-review-report/report.md`。
 - **事件**：`Unlock`/`Unlock2` 在 `CakeRace_MenuButton`，不在 `Wheel_Parent` 的 PopUp/Shake 里；MainMenu 现有订阅仍属于第三个 rig。compact wheel 没有 LockBreak 可重接；`EventFired` 已存在但没有 cutover 消费者。
 
+## 状态机移植（2026-12-01，PR #140）
+
+第一版 compact 播放器自己实现了播放、排队和回调，评审逐条找出它与 Spine 3.4 不同的地方（`Complete` 的帧位置、切轨漏发 `Start`、只能排一个后继、自然结束后仍持有条目、没有 `ClearTrack` 和多轨、没有时间倍率链、事件回调重入）。维护者决定不再逐个补症状，改为忠实移植：
+
+- `SpineCompactAnimationState`/`SpineCompactTrackEntry`/`SpineCompactAnimationStateData` 逐行移植仓库里的 `AnimationState`/`TrackEntry`/`AnimationStateData`，只把 `Animation.Apply/Mix` 换成 `SpineCompactSkeleton.Apply`（烘焙 timeline 求值）。`SpineCompactPlayback` 对应 `SkeletonAnimation`：`Awake` 初始化并在有初始动画时 `Update(0)`，`Update` 推进并应用，`LateUpdate` 对应 `SkeletonRenderer.LateUpdate`。消费者把 `state` 换成 `State`，逻辑照旧。
+- 颜色：槽颜色 timeline 存浮点 RGBA，按 `ColorTimeline` 求值和混合，渲染时乘附件色并按 `FillVerts` 预乘。附件 key 在烘焙时经皮肤解析（`Skeleton.GetAttachment`）。draw order timeline 现在也烘焙（批次 3–8 需要）。格式升为 2（`SBC2`）。
+- 可见性：`enabled` 归消费者（整体开关），附件归 `forceRenderingOff`。
+- 排序：每个槽沿用源 renderer 的 sorting layer/order，骨架对外仍是一个排序值；骨架内部的 draw order 用深度表示，最前的槽在根的深度，其余每级向后 0.0001。没有用 `SortingGroup`，因为这些骨架下都挂着非骨架子物体（文字、图标、火花），会被一起拉进组里；也没有用每槽不同的 sorting order，因为那会改变与邻居的前后关系。cutover 检查深度带内没有同层同序的其他 renderer。
+- 验证：`SpineBakeCallbackParity` 让真实 `SkeletonAnimation` 和烘焙播放器执行同样的命令与帧步长，逐帧比对状态级和条目级回调、轨道条目（逐位）和姿势：97 个场景、647 个回调全部一致。端到端宝箱测试覆盖弹窗（关闭按钮、Esc）和关卡内停时打开。记录见 `docs/research/spine-bake-batch-1.md`。
+
 ## 批量转换计划
 
 剩余 32 个 rig 按 [spine-bake-batch-plan.md](../../../docs/research/spine-bake-batch-plan.md) 分批：先做无 inheritance/weighted/FFD/constraint 的 region-only（Batch 1：CakeBar、EpicWow、JackPotStar、Loot_Box_Scrap），再做耳朵 inheritScale、事件/剪切、weighted/skin、FFD/draw-order，最后做 Craft_Machine/RoadHogs/GroundHogDay 的 IK/transform/path constraint 和 Cake Race 堆叠 track；每个 PR 4–6 个 rig，带 Spine 参考 parity、自然首帧 E6、2x 数据上限、strict replay 和 PlayMode。最后一个 PR 才删除 Spine runtime、SharpJson 和 JSON，并更新 THIRD-PARTY-NOTICES。`CakeBar` 先按静态背景转换，真实堆叠 timer 语义与 `Bomb` 在 constraint/timer 批次重新验收。
 
 ## 切换前必须完成（评审遗留）
 
-- **层和外部排序**：烘焙附件现在没有继承源 `Renderer` 的 layer；UI 源在 layer 10，烘焙器写的是 0，接入真实摄像机栈后会落到背景摄像机。切换时附件必须继承源渲染器的 layer，并保留它在原层级里的外部排序位置，不能只在烘焙根上加一个 `SortingGroup`。
+- **层和外部排序**：已解决：附件继承源 renderer 的 layer、sorting layer 和 order，骨架内的 draw order 用深度表示（见“状态机移植”）。
 - **跟随骨的更新相位**：compact 版本已由 `SpineCompactPlayback.Update` 在 `Update` 相位写跟随骨，并和真实 `SkeletonAnimation` + `SkeletonUtilityBone` 逐位相等；切换时在真实菜单里验证点击区域和固定步长的转盘轨迹。
 - **刷新开销**：普通附件已不再逐帧重算矩阵，网格只建一次；只有带颜色动画的槽在 `LateUpdate` 写颜色网格。切换前确认这条路径只作用于可见槽。
-- **事件**：compact clip 已存 authored event 并暴露 `SpineCompactPlayback.EventFired`；切换前接到强类型回调，并验证 MainMenu 的 `Unlock` 和 `Unlock2` 各只播放一次声音。
+- **事件**：事件经移植的 `State.Event` 派发，与 Spine 同序同帧（回调 parity 覆盖）；MainMenu 的 `Unlock`/`Unlock2` 属于批次 5 的 rig，转换时验证各只播放一次声音。
 - **就地重烘**：正式引用出现前，重烘必须就地更新资产，保持 GUID 和内部 file ID 稳定；当前重烘会重新分配 prefab 内部 ID。
 - **体积**：compact 试点已去重 easing 表、把几何打包进 clip，并通过纯数据 2× 目标；剩余是 prefab 的 material/texture 依赖和未转换的 prize 子骨架，再把同一 packed schema 用到批量资产，减键时保留步进边界和投影误差预算。
 
 ## Alternatives considered
+
+- **在第一版播放器上逐个修补评审问题** — 改动小；但每修一处都要重新推导 Spine 的时序，评审列出的七类 P1 说明这条路会一直漏，维护者否决，改为逐行移植状态机。
 
 - **维持现状并注明许可条款** — 工作量最小；但许可问题和 Unity 7 兼容问题都还在。
 - **换成同版本官方 spine-unity 源码** — 代码更干净；许可问题与现状相同。
