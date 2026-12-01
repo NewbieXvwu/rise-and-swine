@@ -50,3 +50,5 @@ da0ad4bacc335482f9f1f69f08a77ce857fb9b8b
 94da5a7652d3584ce07ef6290e3cfc29c3dc623a
 # Rename private loot crate members from the H3 mapping (H3)
 daeba6779209ce1e328c348790ea1cd903513b79
+# Rename PullButton tap-threshold field from the H3 mapping (H3)
+6e9fb03962eaa7211faf54aa221658ab184a2add
