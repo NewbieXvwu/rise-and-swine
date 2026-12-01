@@ -60,7 +60,6 @@ GameObject:
   - component: {fileID: 23546459689820914}
   - component: {fileID: 33951546683699009}
   - component: {fileID: 114152128223351995}
-  - component: {fileID: 111308808935290311}
   m_Layer: 10
   m_Name: Claim
   m_TagString: Untagged
@@ -158,23 +157,6 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
---- !u!111 &111308808935290311
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1183412895516147}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 0}
-  m_Animations:
-  - {fileID: 0}
-  m_WrapMode: 0
-  m_PlayAutomatically: 1
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!1 &1950835890733763
 GameObject:
   m_ObjectHideFlags: 0
@@ -187,7 +169,6 @@ GameObject:
   - component: {fileID: 23424189892790407}
   - component: {fileID: 33719991965907746}
   - component: {fileID: 114638055781308217}
-  - component: {fileID: 111278938044484843}
   m_Layer: 10
   m_Name: Disabled
   m_TagString: Untagged
@@ -285,20 +266,3 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
---- !u!111 &111278938044484843
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1950835890733763}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 0}
-  m_Animations:
-  - {fileID: 0}
-  m_WrapMode: 0
-  m_PlayAutomatically: 1
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
