@@ -40,7 +40,12 @@ The paths in the first column are under `Assets/`. They cover nine tracked `.ttf
 | `Resources/localization/fonts/mochiypoppone-regular.ttf` | **Mochiy Pop P One**, 2.000, MochiyPop Project Authors. | [Bundled OFL and copyright](Assets/Resources/localization/fonts/mochiypoppone-OFL.txt) · [Upstream](https://github.com/fontdasu/Mochiypop) |
 | `Resources/localization/fonts/zcoolkuaile-regular.ttf` | **ZCOOL KuaiLe**, 2.001, ZCOOL KuaiLe Project Authors. | [Bundled OFL and copyright](Assets/Resources/localization/fonts/zcoolkuaile-OFL.txt) · [Upstream](https://github.com/googlefonts/zcool-kuaile) |
 
-The TextMeshPro font assets next to these fonts (`Resources/localization/fonts/* SDF.asset` with their `* SDF Atlas.png`) are generated from the same files by `Assets/Editor/WorldText/WorldTextFontBuilder.cs`: glyph distance fields and metrics, no new font. Each carries the terms of the font it was made from.
+The TextMeshPro font assets next to these fonts (`Resources/localization/fonts/* SDF.asset` with their `* SDF Atlas.png`) are generated from the same files by `Assets/Editor/WorldText/WorldTextFontBuilder.cs`: glyph distance fields and metrics, no new font. They fall into two groups:
+
+- `CCBattleCryRegular*` and `AngryBirds-Regular*` SDF assets are derived from the CC Battle Cry (AngryBirdsPiggies) and AngryBirds fonts that ship in the original game. They are original game content in another form and are handled like the rest of the original game's assets, as the first two rows above are; they are not a new dependency.
+- `lxgwmarkergothic-regular`, `mochiypoppone-regular` and `zcoolkuaile-regular` SDF assets are derived from the three OFL fonts. They are covered by the same OFL 1.1 and copyright as the font each was made from (none of the three reserves a font name), and go with that font's license file.
+
+The TextMeshPro files that are not made from a font (`Assets/TextMesh Pro/`) come from Unity's uGUI package; see the Unity UI row below.
 
 ## Unity and package notices
 
