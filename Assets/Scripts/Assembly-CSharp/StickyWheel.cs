@@ -46,12 +46,12 @@ public class StickyWheel : BasePart
 
 	private void CheckIsConnected()
 	{
-		List<BasePart> parts = contraption.Parts;
+		List<BasePart> allParts = contraption.Parts;
 		m_connected = false;
-		for (int i = 0; i < parts.Count; i++)
+		for (int partIndex = 0; partIndex < allParts.Count; partIndex++)
 		{
-			BasePart basePart = parts[i];
-			if (!Equals(basePart) && contraption.IsConnectedTo(this, basePart))
+			BasePart part = allParts[partIndex];
+			if (!Equals(part) && contraption.IsConnectedTo(this, part))
 			{
 				m_connected = true;
 				return;
@@ -81,9 +81,9 @@ public class StickyWheel : BasePart
 	public override void OnCollisionStay(Collision collisionInfo)
 	{
 		base.OnCollisionStay(collisionInfo);
-		for (int i = 0; i < collisionInfo.contactCount; i++)
+		for (int contactIndex = 0; contactIndex < collisionInfo.contactCount; contactIndex++)
 		{
-			ContactPoint contactPoint = collisionInfo.GetContact(i);
+			ContactPoint contactPoint = collisionInfo.GetContact(contactIndex);
 			if (contactPoint.otherCollider != m_supportCollider)
 			{
 				m_lastContactDirection = (contactPoint.point - m_lastPosition).normalized;
@@ -102,16 +102,16 @@ public class StickyWheel : BasePart
 		{
 			m_spinSpeed = SpeedInDirection(m_lastForceDirection);
 		}
-		float z = transform.rotation.eulerAngles.z;
+		float eulerZ = transform.rotation.eulerAngles.z;
 		m_angle += -360f * m_spinSpeed / m_circumference * Time.deltaTime;
 		if (m_wheelPivot)
 		{
-			m_wheelPivot.transform.localRotation = Quaternion.AngleAxis(-z + m_angle, Vector3.forward);
+			m_wheelPivot.transform.localRotation = Quaternion.AngleAxis(-eulerZ + m_angle, Vector3.forward);
 		}
 		if (m_fakeWheelPivot)
 		{
-			float angle = -z + Mathf.Sin(2f * m_angle * 0.0174532924f) * 8f;
-			m_fakeWheelPivot.transform.localRotation = Quaternion.AngleAxis(angle, Vector3.forward);
+			float fakeWheelAngle = -eulerZ + Mathf.Sin(2f * m_angle * 0.0174532924f) * 8f;
+			m_fakeWheelPivot.transform.localRotation = Quaternion.AngleAxis(fakeWheelAngle, Vector3.forward);
 		}
 		if (m_connected)
 		{
@@ -122,22 +122,22 @@ public class StickyWheel : BasePart
 
 	protected override void UpdateSoundEffect()
 	{
-		float num = 1f;
-		if (Mathf.Abs(m_spinSpeed) > num && m_grounded)
+		float referenceSpeed = 1f;
+		if (Mathf.Abs(m_spinSpeed) > referenceSpeed && m_grounded)
 		{
 			if (!loopingWheelSound)
 			{
 				SpawnSound();
 			}
-			float num2 = 1f;
-			float num3 = 0.1f;
-			float num4 = SpeedInDirection(m_lastForceDirection);
-			float num5 = (num2 - num3) / m_maximumSpeed * num4;
-			num5 = Mathf.Clamp(num5, num3, num2);
-			loopingWheelSound.pitch = num5;
+			float maxPitch = 1f;
+			float minPitch = 0.1f;
+			float wheelSpeed = SpeedInDirection(m_lastForceDirection);
+			float pitch = (maxPitch - minPitch) / m_maximumSpeed * wheelSpeed;
+			pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
+			loopingWheelSound.pitch = pitch;
 			if (m_hasContact)
 			{
-				loopingWheelSound.volume = 0.15f * (Mathf.Abs(m_spinSpeed) / num - 1f);
+				loopingWheelSound.volume = 0.15f * (Mathf.Abs(m_spinSpeed) / referenceSpeed - 1f);
 			}
 			else
 			{
@@ -182,30 +182,30 @@ public class StickyWheel : BasePart
 		hasHit = GamePhysics.Raycast(m_lastPosition, m_lastContactDirection, out raycastHit, m_radius + 0.1f, ~m_nonCollideLayerMask);
 		if (hasHit && raycastHit.collider != m_supportCollider && CanCollide(raycastHit.collider.gameObject.layer))
 		{
-			int layer = raycastHit.collider.gameObject.layer;
-			Vector3 vector = Vector3.Cross(raycastHit.normal, Vector3.forward);
-			float num = SpeedInDirection(vector);
-			m_lastForceDirection = vector;
+			int hitLayer = raycastHit.collider.gameObject.layer;
+			Vector3 forceDirection = Vector3.Cross(raycastHit.normal, Vector3.forward);
+			float wheelSpeed = SpeedInDirection(forceDirection);
+			m_lastForceDirection = forceDirection;
 			m_spinSpeed = 0f;
 			m_hasContact = true;
-			colliderRigidbody = ((layer != BasePart.m_groundLayer) ? raycastHit.collider.gameObject.GetComponent<Rigidbody>() : null);
-			if (m_enabled && m_maximumSpeed > 0f && num < m_maximumSpeed && num > -m_maximumSpeed)
+			colliderRigidbody = ((hitLayer != BasePart.m_groundLayer) ? raycastHit.collider.gameObject.GetComponent<Rigidbody>() : null);
+			if (m_enabled && m_maximumSpeed > 0f && wheelSpeed < m_maximumSpeed && wheelSpeed > -m_maximumSpeed)
 			{
-				float num2 = 1f - Mathf.Abs(num) / m_maximumSpeed;
-				num2 = Mathf.Pow(num2, 0.5f);
-				float d = m_thrust * m_maximumForce * num2;
-				CachedRigidbody.AddForceAtPosition(vector * d, raycastHit.point, ForceMode.Force);
-				if (!colliderRigidbody && layer != BasePart.m_groundLayer && raycastHit.collider.transform.parent != null)
+				float forceFactor = 1f - Mathf.Abs(wheelSpeed) / m_maximumSpeed;
+				forceFactor = Mathf.Pow(forceFactor, 0.5f);
+				float force = m_thrust * m_maximumForce * forceFactor;
+				CachedRigidbody.AddForceAtPosition(forceDirection * force, raycastHit.point, ForceMode.Force);
+				if (!colliderRigidbody && hitLayer != BasePart.m_groundLayer && raycastHit.collider.transform.parent != null)
 				{
 					colliderRigidbody = raycastHit.collider.transform.parent.GetComponent<Rigidbody>();
 				}
 				if (colliderRigidbody != null && !colliderRigidbody.isKinematic)
 				{
-					colliderRigidbody.AddForceAtPosition(-vector * d, raycastHit.point, ForceMode.Force);
+					colliderRigidbody.AddForceAtPosition(-forceDirection * force, raycastHit.point, ForceMode.Force);
 				}
 			}
-			vector = Vector3.Cross(raycastHit.normal, Vector3.forward * -1f);
-			CachedRigidbody.AddForceAtPosition(vector * m_drag * num, (m_lastPosition + raycastHit.point) * 0.5f, ForceMode.Force);
+			forceDirection = Vector3.Cross(raycastHit.normal, Vector3.forward * -1f);
+			CachedRigidbody.AddForceAtPosition(forceDirection * m_drag * wheelSpeed, (m_lastPosition + raycastHit.point) * 0.5f, ForceMode.Force);
 			m_grounded = true;
 		}
 		else
@@ -241,12 +241,12 @@ public class StickyWheel : BasePart
 
 	private float SpeedInDirection(Vector3 direction)
 	{
-		Vector3 vector = CachedRigidbody.linearVelocity;
+		Vector3 partVelocity = CachedRigidbody.linearVelocity;
 		if (colliderRigidbody)
 		{
-			vector -= colliderRigidbody.linearVelocity;
+			partVelocity -= colliderRigidbody.linearVelocity;
 		}
-		return Vector3.Dot(vector, direction);
+		return Vector3.Dot(partVelocity, direction);
 	}
 
 	protected override void OnTouch()

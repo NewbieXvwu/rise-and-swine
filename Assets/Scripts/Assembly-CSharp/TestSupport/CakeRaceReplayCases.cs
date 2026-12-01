@@ -61,6 +61,7 @@ public static class CakeRaceReplayCases
 			Case("numeric collect time fails the cast", "{" + head + "\"playerLevel\":\"3\",\"collectTimes\":{\"0\":1}}"),
 			Case("null collect time is skipped", "{" + head + "\"playerLevel\":\"3\",\"collectTimes\":{\"0\":null,\"1\":\"5\"}}"),
 			Case("unparseable collect time is skipped", "{" + head + "\"playerLevel\":\"3\",\"collectTimes\":{\"0\":\"x\",\"1\":\"5\"}}"),
+			Case("leading NUL collect-time key is skipped", "{" + head + "\"playerLevel\":\"3\",\"kingsFavorite\":\"0\",\"collectTimes\":{\"0\":\"10\",\"\\u0000x\":\"20\",\"2\":\"30\"}}"),
 			Case("non-numeric cake index is skipped", "{" + head + "\"playerLevel\":\"3\",\"collectTimes\":{\"x\":\"7\",\"1\":\"5\"}}"),
 			Case("negative cake indices are kept", "{" + head + "\"playerLevel\":\"3\",\"collectTimes\":{\"-1\":\"7\",\"-5\":\"5\",\"3\":\"9\"}}"),
 			// Both keys parse as cake 1, so adding the second throws. They carry

@@ -308,6 +308,7 @@ namespace RiseAndSwine.Modding
 			ApplyWeights();
 			ApplyTimes();
 			m_Graph.Evaluate(0f);
+			ApplyMaterialCurves();
 			if (m_AnimatePhysics)
 			{
 				Physics.SyncTransforms();
@@ -324,6 +325,110 @@ namespace RiseAndSwine.Modding
 				}
 			}
 			return false;
+		}
+
+		private void ApplyMaterialCurves()
+		{
+			if (m_MaterialCurves == null || m_MaterialCurves.Length == 0)
+			{
+				return;
+			}
+			PlaybackState materialState = null;
+			foreach (PlaybackState state in AllStates())
+			{
+				if (!state.IsActive || !HasMaterialCurves(state))
+				{
+					continue;
+				}
+				if (materialState != null)
+				{
+					if (!m_MaterialBlendErrorLogged)
+					{
+						Debug.LogError("AnimationPlayback cannot blend material curves from more than one active clip; the material colors are left unchanged.", this);
+						m_MaterialBlendErrorLogged = true;
+					}
+					return;
+				}
+				materialState = state;
+			}
+			m_MaterialBlendErrorLogged = false;
+			if (materialState == null)
+			{
+				return;
+			}
+			for (int i = 0; i < m_MaterialApplications.Count; i++)
+			{
+				MaterialApplication application = m_MaterialApplications[i];
+				application.Used = false;
+				application.Color = application.BaseColor;
+			}
+			float time = EvaluateTime(materialState);
+			for (int i = 0; i < m_MaterialCurves.Length; i++)
+			{
+				MaterialCurveBinding binding = m_MaterialCurves[i];
+				if (binding == null || binding.clip != materialState.Name || binding.curve == null || string.IsNullOrEmpty(binding.property))
+				{
+					continue;
+				}
+				int dot = binding.property.LastIndexOf('.');
+				if (dot <= 0 || dot == binding.property.Length - 1)
+				{
+					continue;
+				}
+				Transform target = string.IsNullOrEmpty(binding.path) ? transform : transform.Find(binding.path);
+				Renderer renderer = target ? target.GetComponent<Renderer>() : null;
+				if (!renderer)
+				{
+					continue;
+				}
+				string property = binding.property.Substring(0, dot);
+				string channel = binding.property.Substring(dot + 1);
+				MaterialApplicationFor(renderer, property).Add(channel, binding.curve.Evaluate(time));
+			}
+			for (int i = 0; i < m_MaterialApplications.Count; i++)
+			{
+				MaterialApplication application = m_MaterialApplications[i];
+				if (application.Used && application.Renderer)
+				{
+					application.Material.SetColor(application.Property, application.Color);
+				}
+			}
+		}
+
+		private bool HasMaterialCurves(PlaybackState state)
+		{
+			for (int i = 0; i < m_MaterialCurves.Length; i++)
+			{
+				MaterialCurveBinding binding = m_MaterialCurves[i];
+				if (binding != null && binding.clip == state.Name)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+		private MaterialApplication MaterialApplicationFor(Renderer renderer, string property)
+		{
+			for (int i = 0; i < m_MaterialApplications.Count; i++)
+			{
+				MaterialApplication existing = m_MaterialApplications[i];
+				if (existing.Renderer == renderer && existing.Property == property)
+				{
+					return existing;
+				}
+			}
+			Material material = renderer.material;
+			var application = new MaterialApplication
+			{
+				Renderer = renderer,
+				Material = material,
+				Property = property,
+				BaseColor = material.HasProperty(property) ? material.GetColor(property) : Color.white,
+			};
+			application.Color = application.BaseColor;
+			m_MaterialApplications.Add(application);
+			return application;
 		}
 
 		private bool ShouldAnimate()
@@ -531,6 +636,21 @@ namespace RiseAndSwine.Modding
 			}
 			m_GraphValid = false;
 			m_Layers.Clear();
+			foreach (MaterialApplication application in m_MaterialApplications)
+			{
+				if (application.Material)
+				{
+					if (Application.isPlaying)
+					{
+						Destroy(application.Material);
+					}
+					else
+					{
+						DestroyImmediate(application.Material);
+					}
+				}
+			}
+			m_MaterialApplications.Clear();
 			if (m_AnimatorCreated && m_Animator)
 			{
 				Destroy(m_Animator);
@@ -556,6 +676,45 @@ namespace RiseAndSwine.Modding
 			public AnimationEvent Event;
 		}
 
+		private sealed class MaterialApplication
+		{
+			public Renderer Renderer;
+
+			public Material Material;
+
+			public string Property;
+
+			public Color BaseColor;
+
+			public Color Color;
+
+			public bool Used;
+
+			public void Add(string channel, float value)
+			{
+				Color color = Color;
+				switch (channel)
+				{
+					case "r":
+						color.r = value;
+						break;
+					case "g":
+						color.g = value;
+						break;
+					case "b":
+						color.b = value;
+						break;
+					case "a":
+						color.a = value;
+						break;
+					default:
+						return;
+				}
+				Used = true;
+				Color = color;
+			}
+		}
+
 		private sealed class LayerPlayables
 		{
 			public int Index;
@@ -576,6 +735,10 @@ namespace RiseAndSwine.Modding
 		private AnimationLayerMixerPlayable m_LayerMixer;
 
 		private readonly List<LayerPlayables> m_Layers = new List<LayerPlayables>();
+
+		private readonly List<MaterialApplication> m_MaterialApplications = new List<MaterialApplication>();
+
+		private bool m_MaterialBlendErrorLogged;
 
 		private Animator m_Animator;
 

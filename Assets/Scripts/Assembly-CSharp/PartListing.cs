@@ -363,22 +363,6 @@ public class PartListing : Widget
 		return type != BasePart.PartType.Unknown && type != BasePart.PartType.MAX && type != BasePart.PartType.ObsoleteWheel && type != BasePart.PartType.JetEngine && type != BasePart.PartType.TimeBomb;
 	}
 
-	private void ClearGUI()
-	{
-		if (scrollPivot != null)
-		{
-			Destroy(scrollPivot.gameObject);
-		}
-		columns.Clear();
-		for (int i = 0; i < PartTypeCount; i++)
-		{
-			if (parts.ContainsKey((BasePart.PartType)i))
-			{
-				parts[(BasePart.PartType)i].ClearPartRoots();
-			}
-		}
-	}
-
 	private void CreateGUI()
 	{
 		ClearNewbuttons();
@@ -792,21 +776,6 @@ public class PartListing : Widget
 		}
 	}
 
-	private GameObject GetUnusedEmptyIcon()
-	{
-		for (int i = 0; i < emptyParts.Count; i++)
-		{
-			if (!(emptyParts[i] == null))
-			{
-				if (!emptyParts[i].activeSelf)
-				{
-					return emptyParts[i];
-				}
-			}
-		}
-		return Instantiate<GameObject>(emptyIcon);
-	}
-
 	private bool IsKingsFavorite(BasePart part)
 	{
 		return (WPFMonoBehaviour.levelManager == null || WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode) && GameProgress.GetBool("CakeRaceUnlockShown", false, GameProgress.Location.Local, null) && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite != null && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.name == part.name;
@@ -1135,8 +1104,6 @@ public class PartListing : Widget
 	private float lastMovement;
 
 	private bool interacting;
-
-	private bool targeting;
 
 	private Transform scrollPivot;
 

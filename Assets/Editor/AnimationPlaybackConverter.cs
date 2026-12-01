@@ -9,41 +9,154 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Minimal pilot converter for the animation migration. It replaces legacy
+/// Converter for the animation migration. It replaces legacy
 /// <see cref="Animation" /> components with <see cref="AnimationPlayback" />,
 /// keeps the clip order and per-clip legacy wrap mode and length, and rewires
 /// the AnimationHandler fields that point at the converted components.
+///
+/// A batch names the clips it owns. Only components whose every clip is in
+/// that set are converted, so a scene that shares assets with a later batch
+/// keeps its other legacy owners and their clips untouched.
 /// </summary>
 public static class AnimationPlaybackConverter
 {
 	private static readonly Dictionary<string, string> s_AssetText = new Dictionary<string, string>();
 
-	[MenuItem("Tools/Rise and Swine/Animation/Convert Pilot Assets")]
-	public static void ConvertPilot()
+	// Purely visual background waves. Every owner of both clips is listed:
+	// the three resources prefabs and the six menu/selector scenes that carry
+	// a baked copy. No code reads these components.
+	private static readonly string[] OceanAssets =
 	{
-		var batch = new HashSet<string>
+		"Assets/Resources/environment/background/background_jungle_01_set.prefab",
+		"Assets/Resources/environment/background/background_forest_01_set 1.prefab",
+		"Assets/Resources/environment/background/background_mm_01_set.prefab",
+		"Assets/Scene/Scenes/UI/MainMenu.unity",
+		"Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity",
+		"Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity",
+		"Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity",
+		"Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity",
+		"Assets/Scene/Scenes/UI/LevelSelection/SandboxLevelSelection.unity",
+	};
+
+	private static readonly string[] OceanClips = { "OceanAnimation", "OceanFoamAnimation" };
+
+	// UI loading spinners. These are the current owners of the clip; the
+	// inventory in docs/plans still lists prefabs that no longer exist.
+	private static readonly string[] LoadingIndicatorAssets =
+	{
+		"Assets/Prefab/DailyChallengeDialog.prefab",
+		"Assets/Prefab/InGameLevelCompleteMenu.prefab",
+		"Assets/Prefab/LeaderboardDialog.prefab",
+		"Assets/Prefab/Loader.prefab",
+		"Assets/Prefab/SeasonEndDialog.prefab",
+		"Assets/Prefab/Shop.prefab",
+		"Assets/Scene/Scenes/UI/CakeRaceMenu.unity",
+	};
+
+	private static readonly string[] LoadingIndicatorClips = { "LoadingIndicatorRoll" };
+
+	// The six Halloween/Indy masks and hats that fly away from a pig. Their
+	// clip is only used by these prefabs, so the whole group moves together.
+	private static readonly string[] MaskAssets =
+	{
+		"Assets/Prefab/DemonMask.prefab",
+		"Assets/Prefab/DraculaMask.prefab",
+		"Assets/Prefab/IndyHat.prefab",
+		"Assets/Prefab/JasonMask.prefab",
+		"Assets/Prefab/LecterMask.prefab",
+		"Assets/Prefab/MummyMask.prefab",
+	};
+
+	private static readonly string[] MaskClips = { "HalloweenMaskFlyAway" };
+
+	private static readonly string[] PilotAssets =
+	{
+		"Assets/Prefab/Bird_Blue.prefab",
+		"Assets/Prefab/Bird_Red.prefab",
+		"Assets/Prefab/Bird_Yellow.prefab",
+		"Assets/Prefab/CrossPromotionOverlay.prefab",
+		"Assets/Scene/Scenes/UI/StarLevelTransition.unity",
+	};
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert Ocean Backgrounds")]
+	public static void ConvertOceanBackgroundsMenu()
+	{
+		ConvertOceanBackgrounds();
+	}
+
+	public static ConversionReport[] ConvertOceanBackgrounds()
+	{
+		return ConvertBatch("Ocean backgrounds", OceanAssets, OceanClips);
+	}
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert Loading Indicators")]
+	public static void ConvertLoadingIndicatorsMenu()
+	{
+		ConvertLoadingIndicators();
+	}
+
+	public static ConversionReport[] ConvertLoadingIndicators()
+	{
+		return ConvertBatch("Loading indicators", LoadingIndicatorAssets, LoadingIndicatorClips);
+	}
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert Mask Animations")]
+	public static void ConvertMaskAnimationsMenu()
+	{
+		ConvertMaskAnimations();
+	}
+
+	public static ConversionReport[] ConvertMaskAnimations()
+	{
+		return ConvertBatch("Mask animations", MaskAssets, MaskClips);
+	}
+
+	public static ConversionReport[] ConvertBatch(string label, string[] assets, string[] clipNames)
+	{
+		s_AssetText.Clear();
+		var batch = new HashSet<string>(assets);
+		ConversionContext context = BuildContext(batch, clipNames);
+		var reports = new List<ConversionReport>(assets.Length);
+		try
 		{
-			"Assets/Prefab/Bird_Blue.prefab",
-			"Assets/Prefab/Bird_Red.prefab",
-			"Assets/Prefab/Bird_Yellow.prefab",
-			"Assets/Prefab/CrossPromotionOverlay.prefab",
-			"Assets/Scene/Scenes/UI/StarLevelTransition.unity",
-		};
-		ConversionContext context = BuildContext(batch);
-		var reports = new List<ConversionReport>
+			foreach (string path in assets)
+			{
+				if (path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
+				{
+					reports.Add(ConvertPrefabWithContext(path, context));
+				}
+				else if (path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase))
+				{
+					reports.Add(ConvertSceneWithContext(path, context));
+				}
+				else
+				{
+					throw new ArgumentException($"Not a prefab or scene: {path}", nameof(assets));
+				}
+			}
+		}
+		catch (Exception exception)
 		{
-			ConvertPrefabWithContext("Assets/Prefab/Bird_Blue.prefab", context),
-			ConvertPrefabWithContext("Assets/Prefab/Bird_Red.prefab", context),
-			ConvertPrefabWithContext("Assets/Prefab/Bird_Yellow.prefab", context),
-			ConvertPrefabWithContext("Assets/Prefab/CrossPromotionOverlay.prefab", context),
-			ConvertSceneWithContext("Assets/Scene/Scenes/UI/StarLevelTransition.unity", context),
-		};
-		var summary = new StringBuilder("AnimationPlayback pilot conversion\n");
+			Debug.LogError($"{label} conversion stopped; no clip legacy flag was changed: {exception.Message}");
+			throw;
+		}
+		// The clips are flipped only after every owner has been saved. A failed
+		// save above therefore leaves the original clips legacy for the old
+		// components that are still in the assets.
+		ApplyClipChanges(context);
+		var summary = new StringBuilder(label + " conversion\n");
 		foreach (ConversionReport report in reports)
 		{
 			summary.AppendLine(report.ToString());
 		}
 		Debug.Log(summary.ToString());
+		return reports.ToArray();
+	}
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert Pilot Assets")]
+	public static void ConvertPilot()
+	{
+		ConvertBatch("AnimationPlayback pilot", PilotAssets, null);
 	}
 
 	[MenuItem("Tools/Rise and Swine/Animation/Validate Pilot Assets")]
@@ -58,37 +171,72 @@ public static class AnimationPlaybackConverter
 
 	public static ConversionReport ConvertPrefab(string path)
 	{
-		return ConvertPrefabWithContext(path, BuildContext(new HashSet<string> { path }));
+		return ConvertBatch("Single prefab", new[] { path }, null)[0];
 	}
 
 	public static ConversionReport ConvertScene(string path)
 	{
-		return ConvertSceneWithContext(path, BuildContext(new HashSet<string> { path }));
+		return ConvertBatch("Single scene", new[] { path }, null)[0];
 	}
 
-	private static ConversionContext BuildContext(ISet<string> batch)
+	private static ConversionContext BuildContext(ISet<string> batch, IEnumerable<string> clipNames = null)
 	{
 		var context = new ConversionContext
 		{
 			Batch = batch,
 		};
+		if (clipNames != null)
+		{
+			context.OwnedClips = new HashSet<string>(clipNames, StringComparer.Ordinal);
+		}
 		// Decide every owner before any legacy flag is changed. A clip used by
 		// an owner we are not converting must stay legacy for that owner.
 		foreach (string path in batch)
 		{
-			CollectSkippedClips(path, context.SkippedClips);
+			CollectSkippedClips(path, context);
 		}
 		return context;
 	}
 
-	private static void CollectSkippedClips(string path, ISet<AnimationClip> skippedClips)
+	private static bool IsOwned(Animation animation, ConversionContext context)
+	{
+		if (context.OwnedClips == null)
+		{
+			return true;
+		}
+		bool sawClip = false;
+		foreach (AnimationClip clip in ReadClips(animation))
+		{
+			if (!clip)
+			{
+				continue;
+			}
+			sawClip = true;
+			if (!context.OwnedClips.Contains(clip.name))
+			{
+				return false;
+			}
+		}
+		AnimationClip defaultClip = animation.clip;
+		if (defaultClip)
+		{
+			sawClip = true;
+			if (!context.OwnedClips.Contains(defaultClip.name))
+			{
+				return false;
+			}
+		}
+		return sawClip;
+	}
+
+	private static void CollectSkippedClips(string path, ConversionContext context)
 	{
 		if (path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
 		{
 			GameObject root = PrefabUtility.LoadPrefabContents(path);
 			try
 			{
-				CollectSkippedClips(root, skippedClips);
+				CollectSkippedClips(root, context);
 			}
 			finally
 			{
@@ -105,7 +253,7 @@ public static class AnimationPlaybackConverter
 		{
 			foreach (GameObject root in scene.GetRootGameObjects())
 			{
-				CollectSkippedClips(root, skippedClips);
+				CollectSkippedClips(root, context);
 			}
 		}
 		finally
@@ -114,11 +262,11 @@ public static class AnimationPlaybackConverter
 		}
 	}
 
-	private static void CollectSkippedClips(GameObject root, ISet<AnimationClip> skippedClips)
+	private static void CollectSkippedClips(GameObject root, ConversionContext context)
 	{
 		foreach (Animation animation in root.GetComponentsInChildren<Animation>(true))
 		{
-			if (!IsSkipped(animation))
+			if (!IsSkipped(animation) && IsOwned(animation, context))
 			{
 				continue;
 			}
@@ -126,7 +274,7 @@ public static class AnimationPlaybackConverter
 			{
 				if (clip)
 				{
-					skippedClips.Add(clip);
+					context.SkippedClips.Add(clip);
 				}
 			}
 		}
@@ -151,7 +299,11 @@ public static class AnimationPlaybackConverter
 			ConvertRoot(root, path, context, report);
 			if (report.Converted > 0)
 			{
-				PrefabUtility.SaveAsPrefabAsset(root, path);
+				GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, path);
+				if (!saved)
+				{
+					throw new InvalidOperationException($"Could not save prefab {path}.");
+				}
 				AssetDatabase.SaveAssets();
 			}
 		}
@@ -173,7 +325,10 @@ public static class AnimationPlaybackConverter
 		if (report.Converted > 0)
 		{
 			EditorSceneManager.MarkSceneDirty(scene);
-			EditorSceneManager.SaveScene(scene);
+			if (!EditorSceneManager.SaveScene(scene))
+			{
+				throw new InvalidOperationException($"Could not save scene {path}.");
+			}
 			AssetDatabase.SaveAssets();
 		}
 		return report;
@@ -200,6 +355,11 @@ public static class AnimationPlaybackConverter
 						context.SkippedClips.Add(clip);
 					}
 				}
+				continue;
+			}
+			if (!IsOwned(animation, context))
+			{
+				report.Skipped.Add($"{PathOf(animation.transform)} is outside this batch");
 				continue;
 			}
 			converted.Add(animation);
@@ -257,6 +417,7 @@ public static class AnimationPlaybackConverter
 				serialized.FindProperty("m_Clock").intValue = (int)animation.updateMode;
 				serialized.FindProperty("m_Culling").intValue = animation.cullingType == AnimationCullingType.AlwaysAnimate ? 0 : 1;
 				serialized.FindProperty("m_AnimatePhysics").boolValue = animation.animatePhysics;
+				WriteMaterialCurves(serialized, clips, mapped);
 				serialized.ApplyModifiedPropertiesWithoutUndo();
 			}
 
@@ -266,6 +427,70 @@ public static class AnimationPlaybackConverter
 			report.Converted++;
 			report.Components.Add($"{PathOf(playback.transform)}: {mapped.Count} clip(s)");
 		}
+	}
+
+	// A Playables graph does not sample the legacy Material bindings that a mask
+	// fade uses. Copy those curves onto the component so the runtime adapter can
+	// evaluate them on the same clock and with the same weights.
+	private static void WriteMaterialCurves(SerializedObject serialized, List<AnimationClip> originals, List<AnimationClip> mapped)
+	{
+		var entries = new List<MaterialCurveData>();
+		for (int i = 0; i < originals.Count; i++)
+		{
+			AnimationClip original = originals[i];
+			if (!original)
+			{
+				continue;
+			}
+			foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(original))
+			{
+				string property;
+				if (binding.type == typeof(Material))
+				{
+					property = binding.propertyName;
+				}
+				else if (binding.type == typeof(Renderer) && binding.propertyName.StartsWith("material.", StringComparison.Ordinal))
+				{
+					property = binding.propertyName.Substring("material.".Length);
+				}
+				else
+				{
+					continue;
+				}
+				AnimationCurve curve = AnimationUtility.GetEditorCurve(original, binding);
+				if (curve != null)
+				{
+					entries.Add(new MaterialCurveData
+					{
+						Clip = mapped[i] ? mapped[i].name : original.name,
+						Path = binding.path,
+						Property = property,
+						Curve = curve,
+					});
+				}
+			}
+		}
+		SerializedProperty curves = serialized.FindProperty("m_MaterialCurves");
+		curves.arraySize = entries.Count;
+		for (int i = 0; i < entries.Count; i++)
+		{
+			SerializedProperty entry = curves.GetArrayElementAtIndex(i);
+			entry.FindPropertyRelative("clip").stringValue = entries[i].Clip;
+			entry.FindPropertyRelative("path").stringValue = entries[i].Path;
+			entry.FindPropertyRelative("property").stringValue = entries[i].Property;
+			entry.FindPropertyRelative("curve").animationCurveValue = entries[i].Curve;
+		}
+	}
+
+	private sealed class MaterialCurveData
+	{
+		public string Clip;
+
+		public string Path;
+
+		public string Property;
+
+		public AnimationCurve Curve;
 	}
 
 	private static List<AnimationClip> ReadClips(Animation animation)
@@ -306,18 +531,55 @@ public static class AnimationPlaybackConverter
 		}
 		bool shared = context.SkippedClips.Contains(clip) || CountExternalReferences(clip, assetPath, context.Batch) > 0;
 		AnimationClip resolved = shared ? IsolatedCopy(clip, report) : clip;
-		if (resolved.legacy)
-		{
-			float legacyLength = context.RecordedLength[clip];
-			resolved.legacy = false;
-			AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(resolved);
-			settings.startTime = 0f;
-			settings.stopTime = legacyLength;
-			AnimationUtility.SetAnimationClipSettings(resolved, settings);
-			EditorUtility.SetDirty(resolved);
-		}
 		context.ClipMap.Add(clip, resolved);
 		return resolved;
+	}
+
+	// Runs only after every prefab/scene in the batch saved successfully. The
+	// legacy flag is global on the clip, so flipping it before the owners are
+	// on disk would break the old components if a later save failed.
+	private static void ApplyClipChanges(ConversionContext context)
+	{
+		var flipped = new HashSet<AnimationClip>();
+		foreach (KeyValuePair<AnimationClip, AnimationClip> entry in context.ClipMap)
+		{
+			AnimationClip clip = entry.Value;
+			if (!clip || !flipped.Add(clip) || !clip.legacy)
+			{
+				continue;
+			}
+			float legacyLength = context.RecordedLength[entry.Key];
+			clip.legacy = false;
+			AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(clip);
+			settings.startTime = 0f;
+			settings.stopTime = legacyLength;
+			AnimationUtility.SetAnimationClipSettings(clip, settings);
+			ClearEditorCurveCache(clip);
+			EditorUtility.SetDirty(clip);
+		}
+		AssetDatabase.SaveAssets();
+	}
+
+	// AnimationUtility.GetCurveBindings populates an editor-only mirror of the
+	// curves (m_EditorCurves) that Unity then writes into the .anim file. It is
+	// not runtime data; clear it so the cutover diff stays the legacy flag, the
+	// settings and the bindings instead of hundreds of duplicated keyframes.
+	private static void ClearEditorCurveCache(AnimationClip clip)
+	{
+		using (var serialized = new SerializedObject(clip))
+		{
+			SerializedProperty curves = serialized.FindProperty("m_EditorCurves");
+			if (curves != null)
+			{
+				curves.arraySize = 0;
+			}
+			SerializedProperty euler = serialized.FindProperty("m_EulerEditorCurves");
+			if (euler != null)
+			{
+				euler.arraySize = 0;
+			}
+			serialized.ApplyModifiedPropertiesWithoutUndo();
+		}
 	}
 
 	private static AnimationClip IsolatedCopy(AnimationClip clip, ConversionReport report)
@@ -477,6 +739,8 @@ public static class AnimationPlaybackConverter
 	private sealed class ConversionContext
 	{
 		public ISet<string> Batch;
+
+		public ISet<string> OwnedClips;
 
 		public readonly HashSet<AnimationClip> SkippedClips = new HashSet<AnimationClip>();
 

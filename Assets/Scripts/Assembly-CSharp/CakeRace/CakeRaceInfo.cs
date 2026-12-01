@@ -222,8 +222,6 @@ namespace CakeRace
 			return hash * m_identifier.GetHashCode();
 		}
 
-		private const int DefaultTimeLimit = 10;
-
 		[SerializeField]
 		private int m_episodeIndex;
 

@@ -73,8 +73,6 @@ public class RaceLevelSelector : WPFMonoBehaviour
 		}
 	}
 
-	private const string RACELEVEL_BUNDLE = "Episode_Race_Levels";
-
 	public RaceLevels m_raceLevels;
 
 }

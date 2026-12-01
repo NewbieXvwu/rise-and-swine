@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 public class PigHat : MonoBehaviour
@@ -91,7 +92,11 @@ public class PigHat : MonoBehaviour
 		m_transform.parent = null;
 		m_transform.localRotation = Quaternion.identity;
 		transform.rotation = rotation;
-		m_hat.GetComponent<Animation>().Play();
+		AnimationPlayback playback = m_hat.GetComponent<AnimationPlayback>();
+		if (playback)
+		{
+			playback.Play();
+		}
 		m_state = null;
 		StartCoroutine(DelayedAction(delegate
 		{

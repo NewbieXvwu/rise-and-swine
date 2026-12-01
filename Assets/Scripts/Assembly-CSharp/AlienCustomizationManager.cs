@@ -105,10 +105,6 @@ public static class AlienCustomizationManager
 		return 3000;
 	}
 
-	private const string AlienCraftConfigName = "alien_part_craft_order";
-
-	private const string AlienPriceConfigName = "none";
-
 	private static bool s_initialized;
 
 	private static List<BasePart> s_unlockOrder;

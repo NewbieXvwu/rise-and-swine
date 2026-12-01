@@ -112,14 +112,6 @@ public class PurchaseProductConfirmDialog : TextDialog
 		EventManager.Send(new UIEvent(UIEvent.Type.ClosedPurchaseConfirmation));
 	}
 
-	private new void HandleKeyReleased(KeyCode obj)
-	{
-		if (obj == KeyCode.Escape)
-		{
-			Close();
-		}
-	}
-
 	public new void Confirm()
 	{
 		base.Confirm();
@@ -217,10 +209,6 @@ public class PurchaseProductConfirmDialog : TextDialog
 	private int itemCount;
 
 	private int cost;
-
-	private Sprite buttonBackground;
-
-	private Sprite disabledButtonBackground;
 
 	private Vector2 defaultScale;
 }

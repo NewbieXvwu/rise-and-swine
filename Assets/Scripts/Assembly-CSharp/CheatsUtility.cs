@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -1318,7 +1319,7 @@ public class CheatsUtility : WPFMonoBehaviour
 	}
 
 	[SerializeField]
-	private TextMesh textMesh;
+	private TextMeshPro textMesh;
 
 	public static string versionStatusCheat = "cheatMimicOlderVersion";
 

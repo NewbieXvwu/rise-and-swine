@@ -85,8 +85,6 @@ public class CustomizePartUI : WPFMonoBehaviour
 		}
 	}
 
-	private const float MovementLimit = 1.5f;
-
 	public CustomizePartWidget customPartWidget;
 
 	private bool initButtonsDone;

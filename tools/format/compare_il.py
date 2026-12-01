@@ -3,7 +3,7 @@
 
 Usage:
   python3 -I tools/format/compare_il.py [--inputs SNAPSHOT | --unity-project DIR] [--dag 200b0aE] \
-      [--player-dag 200000P] [--local-names] [--member-renames JSON] [--paths TYPE::METHOD ...] \
+      [--player-dag 200000P] [--local-names] [--generated-names] [--member-renames JSON] [--paths TYPE::METHOD ...] \
       --base REV --head REV --work DIR
 
 For each first-party assembly in a Bee DAG (`200b0aE` is the Editor), the
@@ -278,6 +278,8 @@ def main():
     parser.add_argument("--player-dag", help="macOS player DAG whose defines the IL2CPP player configurations edit")
     parser.add_argument("--local-names", action="store_true",
                         help="ignore the names of compiler-generated fields made for hoisted and captured locals (H2)")
+    parser.add_argument("--generated-names", action="store_true",
+                        help="ignore the compiler's ordinal in compiler-generated type names, for a deleted method that renumbers them")
     parser.add_argument("--member-renames",
                         help="member rename mapping (RenameMembers, H3/H4): the base is compared under the new names, the head may add the attributes it asks for")
     parser.add_argument("--paths", action="append", default=[], metavar="TYPE::METHOD",
@@ -318,6 +320,7 @@ def main():
         result = subprocess.run(
             [dotnet, PROOF_DLL, "il", *[a for f in search for a in ("--search", f)],
              *(["--local-names"] if args.local_names else []),
+             *(["--generated-names"] if args.generated_names else []),
              *(["--member-renames", os.path.abspath(args.member_renames)] if args.member_renames else []),
              # Only Assembly-CSharp, where the paths are compared below; every
              # other assembly must stay identical.

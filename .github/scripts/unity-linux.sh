@@ -232,9 +232,11 @@ case "${1:-}" in
         # report is named linuxeditor-x64.<cpu>.strict.json after the Editor's
         # platform, process architecture and CPU (PhysicsReplay.cs). It fails
         # on a difference or a baseline from another Unity version. With no
-        # baseline for this runner's CPU, the test records the report and is
-        # inconclusive; this step then warns and names the report as a
-        # candidate, which the workflow uploads. The run's own report is kept
+        # baseline for this runner's CPU, the test only records the report, and
+        # this step requires it to match one of the Linux baselines exactly
+        # (tools/physics-replay/match_baseline.py): so far CPUs of the same
+        # vendor have given identical hashes. A report that matches none fails
+        # the step and is uploaded as a candidate. The run's own report is kept
         # for re-recording the baseline either way.
         status=0
         run_tests "$(editor_for "$(project_version)")" "$PWD" PhysicsReplayStrict EditMode '^PhysicsReplayTests\.Strict$' \
@@ -247,12 +249,24 @@ case "${1:-}" in
             [[ "$status" == 0 && ! -f "tools/physics-replay/baselines/$name" ]] || continue
             cpu="${name#linuxeditor-x64.}"
             cpu="${cpu%.strict.json}"
-            echo "::warning title=Strict physics replay skipped::No baseline for this runner's CPU ($cpu). Uploaded the report as physics-replay-candidate-$cpu; check it in as tools/physics-replay/baselines/$name after two runs on this CPU give identical results."
-            {
-                echo "**Strict physics replay: skipped.** No baseline for this runner's CPU (\`$cpu\`), so nothing was compared."
-                echo "The report is the \`physics-replay-candidate-$cpu\` artifact. Check it in as \`tools/physics-replay/baselines/$name\` after two runs on this CPU give identical results (tools/physics-replay/README.md)."
-            } >>"$GITHUB_STEP_SUMMARY"
-            echo "candidate=$cpu" >>"$GITHUB_OUTPUT"
+            match_status=0
+            result="$(python3 -I -B tools/physics-replay/match_baseline.py "$report")" || match_status=$?
+            echo "$result"
+            if [[ "$match_status" == 0 ]]; then
+                matched="$(sed -n 's/^Matches //p' <<<"$result" | paste -sd ' ' -)"
+                echo "::notice title=Strict physics replay::No baseline for this runner's CPU ($cpu); its report matches $matched exactly."
+                echo "**Strict physics replay**: no baseline for this runner's CPU (\`$cpu\`); its report matches \`$matched\` exactly." >>"$GITHUB_STEP_SUMMARY"
+            else
+                status=1
+                echo "::error title=Strict physics replay::No baseline for this runner's CPU ($cpu), and its report matches no Linux baseline (differences above). Uploaded it as physics-replay-candidate-$cpu."
+                {
+                    echo "**Strict physics replay: failed.** No baseline for this runner's CPU (\`$cpu\`), and its report matches no Linux baseline. It is the \`physics-replay-candidate-$cpu\` artifact (tools/physics-replay/README.md)."
+                    echo '```'
+                    head -20 <<<"$result"
+                    echo '```'
+                } >>"$GITHUB_STEP_SUMMARY"
+                echo "candidate=$cpu" >>"$GITHUB_OUTPUT"
+            fi
         done
         exit "$status"
         ;;

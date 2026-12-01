@@ -1,6 +1,5 @@
 ﻿using UnityEngine;
 
-[ExecuteInEditMode]
 public class NeatLayout : MonoBehaviour
 {
 	private int TotalRows

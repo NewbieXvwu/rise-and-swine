@@ -33,9 +33,9 @@ public class Frame : BasePart
 		{
 			Physics.IgnoreCollision(collider, part.GetComponent<Collider>());
 		}
-		for (int i = 0; i < part.transform.childCount; i++)
+		for (int childIndex = 0; childIndex < part.transform.childCount; childIndex++)
 		{
-			IgnoreCollisionRecursive(collider, part.transform.GetChild(i).gameObject);
+			IgnoreCollisionRecursive(collider, part.transform.GetChild(childIndex).gameObject);
 		}
 	}
 

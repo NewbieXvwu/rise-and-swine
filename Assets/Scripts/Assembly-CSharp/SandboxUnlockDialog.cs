@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 
 public class SandboxUnlockDialog : TextDialog
 {
@@ -89,7 +90,7 @@ public class SandboxUnlockDialog : TextDialog
 	public void RebuildTexts()
 	{
 		string text = string.Format("[snout] {0}", cost);
-		TextMesh[] componentsInChildren = costTextEnabled.gameObject.GetComponentsInChildren<TextMesh>(true);
+		TextMeshPro[] componentsInChildren = costTextEnabled.gameObject.GetComponentsInChildren<TextMeshPro>(true);
 		for (int i = 0; i < componentsInChildren.Length; i++)
 		{
 			componentsInChildren[i].text = text;

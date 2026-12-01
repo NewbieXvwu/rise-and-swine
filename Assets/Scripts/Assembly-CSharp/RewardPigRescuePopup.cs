@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using TMPro;
 using UnityEngine;
 
 public class RewardPigRescuePopup : MonoBehaviour
@@ -127,7 +128,7 @@ public class RewardPigRescuePopup : MonoBehaviour
 			Transform countTransform = rewardIcons.Find("RewardCountText");
 			if (countTransform != null)
 			{
-				TextMesh component = countTransform.GetComponent<TextMesh>();
+				TextMeshPro component = countTransform.GetComponent<TextMeshPro>();
 				if (component != null)
 				{
 					component.text = component.text.Replace("x", "+");
@@ -155,11 +156,7 @@ public class RewardPigRescuePopup : MonoBehaviour
 
 	public MeshRenderer[] rewardIcons;
 
-	public TextMesh rewardCountText;
-
-	private const string PIG_RESCUE_REWARD_TYPE_KEY = "PigRescueRewardType";
-
-	private const string PIG_RESCUE_REWARD_COUNT_KEY = "PigRescueRewardCount";
+	public TextMeshPro rewardCountText;
 
 	private bool isClaimSequence;
 
