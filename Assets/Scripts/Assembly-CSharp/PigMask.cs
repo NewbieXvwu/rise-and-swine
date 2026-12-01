@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 public class PigMask : MonoBehaviour
@@ -46,7 +47,11 @@ public class PigMask : MonoBehaviour
 		transform.parent = null;
 		transform.localRotation = Quaternion.identity;
 		vis.rotation = visRot;
-		m_mask.GetComponent<Animation>().Play();
+		AnimationPlayback playback = m_mask.GetComponent<AnimationPlayback>();
+		if (playback)
+		{
+			playback.Play();
+		}
 		yield return new WaitForSeconds(1.2f);
 		Destroy(gameObject);
 		yield break;
