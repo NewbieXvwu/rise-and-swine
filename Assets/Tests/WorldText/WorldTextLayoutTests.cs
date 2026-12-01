@@ -158,6 +158,28 @@ public class WorldTextLayoutTests
 		}
 	}
 
+	// A converted text's icon tags become sprite tags once: converting the
+	// result again (a dialog reopens, the cake race leaderboard's coins label)
+	// leaves it as it is, and a tag added next to a converted one converts.
+	[Test]
+	public void IconTagsConvertOnce()
+	{
+		MethodInfo replace = Type.GetType("TextMeshSpriteIcons, Assembly-CSharp", true).GetMethod("ReplaceOutsideSprites", BindingFlags.Public | BindingFlags.Static);
+		string Convert(string text)
+		{
+			foreach (string tag in new[] { "[snout]", "[scrap]" })
+			{
+				text = (string)replace.Invoke(null, new object[] { text, tag, "<sprite name=\"" + tag + "\">" });
+			}
+			return text;
+		}
+
+		string once = Convert("[snout] 2500 [scrap]");
+		Assert.That(once, Is.EqualTo("<sprite name=\"[snout]\"> 2500 <sprite name=\"[scrap]\">"));
+		Assert.That(Convert(once), Is.EqualTo(once));
+		Assert.That(Convert(once + " [snout]"), Is.EqualTo(once + " <sprite name=\"[snout]\">"));
+	}
+
 	// GUI/Text Shader draws over nearer geometry in URP and the Z test text
 	// shader does not; the presets the converter makes do the same.
 	[Test]
