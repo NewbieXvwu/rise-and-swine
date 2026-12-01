@@ -91,17 +91,17 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 
 	public void Open(Dialog.OnClose OnClose)
 	{
-		this.OnClose += OnClose;
+		this.onClose += OnClose;
 		gameObject.SetActive(true);
 	}
 
 	public void Close()
 	{
 		gameObject.SetActive(false);
-		if (OnClose != null)
+		if (onClose != null)
 		{
-			OnClose();
-			OnClose = null;
+			onClose();
+			onClose = null;
 		}
 	}
 
@@ -128,7 +128,7 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 		{
 			BackgroundMask.SetParent(transform);
 			Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(DailyChallengeDialog.LevelSelectionPages[episodeIndex], levelIndex);
-			OnGameLevelLoaded += new Action(delegate ()
+			onGameLevelLoaded += new Action(delegate ()
 			{
 				BackgroundMask.SetParent(null);
 				gameObject.SetActive(false);
@@ -137,7 +137,7 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 		else
 		{
 			Singleton<GameManager>.Instance.LoadLevelSelection(DailyChallengeDialog.LevelSelectionPages[episodeIndex], true);
-			OnSceneWasLoaded += new Action(delegate ()
+			onSceneWasLoaded += new Action(delegate ()
 			{
 				gameObject.SetActive(false);
 				if (!WPFMonoBehaviour.levelSelector)
@@ -165,15 +165,15 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 	private void OnSceneLoaded(Scene scene, LoadSceneMode loadSceneMode)
 	{
 		transform.position = DailyChallengeDialog.DefaultPosition;
-		if (OnSceneWasLoaded != null)
+		if (onSceneWasLoaded != null)
 		{
-			OnSceneWasLoaded();
-			OnSceneWasLoaded = null;
+			onSceneWasLoaded();
+			onSceneWasLoaded = null;
 		}
-		if (Singleton<GameManager>.Instance.IsInGame() && OnGameLevelLoaded != null)
+		if (Singleton<GameManager>.Instance.IsInGame() && onGameLevelLoaded != null)
 		{
-			OnGameLevelLoaded();
-			OnGameLevelLoaded = null;
+			onGameLevelLoaded();
+			onGameLevelLoaded = null;
 		}
 	}
 
@@ -291,19 +291,19 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 
 	private int prevMinutes = -1;
 
-	private string timeLeftlocalizationKey;
+	private string timeLeftLocalizationKey;
 
 	private static bool s_dialogOpen;
 
 	private RefreshLocalizer localizer;
 
-	private Dialog.OnClose OnClose;
+	private Dialog.OnClose onClose;
 
 	private static DailyChallengeDialog instance;
 
-	private Action OnSceneWasLoaded;
+	private Action onSceneWasLoaded;
 
-	private Action OnGameLevelLoaded;
+	private Action onGameLevelLoaded;
 
 	private static readonly string[] LevelSelectionPages = new string[]
 	{

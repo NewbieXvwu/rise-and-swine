@@ -231,9 +231,9 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 
 	public Action OnImageLoading;
 
-	private const float TIMEOUT_LIMIT = 15f;
+	private const float TimeoutLimit = 15f;
 
-	private const float RETRY_TIME = 5f;
+	private const float RetryTime = 5f;
 
 	[SerializeField]
 	private GameObject errorImage;

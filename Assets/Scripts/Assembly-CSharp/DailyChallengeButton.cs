@@ -304,9 +304,9 @@ public class DailyChallengeButton : WPFMonoBehaviour
 		yield break;
 	}
 
-	private const string SEARCH_ANIM = "Search";
+	private const string SearchAnim = "Search";
 
-	private const string LOOT_FOUND_ANIM = "LootFound";
+	private const string LootFoundAnim = "LootFound";
 
 	[SerializeField]
 	private GameObject woodCrate;
