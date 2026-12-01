@@ -11,19 +11,19 @@ public class AlienTNT : TNT
 			return;
 		}
 		m_triggered = true;
-		Collider[] array = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
-		foreach (Collider collider in array)
+		Collider[] overlaps = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
+		foreach (Collider hitCollider in overlaps)
 		{
-			GameObject gameObject = FindParentWithRigidBody(collider.gameObject);
-			if (gameObject != null)
+			GameObject hitObject = FindParentWithRigidBody(hitCollider.gameObject);
+			if (hitObject != null)
 			{
-				int num = CountChildColliders(gameObject, 0);
-				AddExplosionForce(gameObject, 1f / (float)num);
+				int childColliderCount = CountChildColliders(hitObject, 0);
+				AddExplosionForce(hitObject, 1f / (float)childColliderCount);
 			}
-			TNT component = collider.GetComponent<TNT>();
-			if (component && !(component is AlienTNT))
+			TNT tnt = hitCollider.GetComponent<TNT>();
+			if (tnt && !(tnt is AlienTNT))
 			{
-				component.Explode();
+				tnt.Explode();
 			}
 		}
 		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, transform.position);
@@ -46,22 +46,22 @@ public class AlienTNT : TNT
 
 	protected override IEnumerator ShineLight()
 	{
-		PointLightSource pls = GetComponentInChildren<PointLightSource>();
-		if (pls)
+		PointLightSource light = GetComponentInChildren<PointLightSource>();
+		if (light)
 		{
-			MeshRenderer renderer = transform.GetComponentInChildren<MeshRenderer>();
-			if (renderer)
+			MeshRenderer meshRenderer = transform.GetComponentInChildren<MeshRenderer>();
+			if (meshRenderer)
 			{
-				renderer.enabled = false;
+				meshRenderer.enabled = false;
 			}
-			PointLightSource pointLightSource = pls;
-			pointLightSource.onLightTurnOff += new Action(delegate ()
+			PointLightSource lightSource = light;
+			lightSource.onLightTurnOff += new Action(delegate ()
 			{
 				Destroy(gameObject);
 			});
-			pls.isEnabled = true;
-			yield return new WaitForSeconds(pls.turnOnCurve[pls.turnOnCurve.length - 1].time);
-			pls.isEnabled = false;
+			light.isEnabled = true;
+			yield return new WaitForSeconds(light.turnOnCurve[light.turnOnCurve.length - 1].time);
+			light.isEnabled = false;
 		}
 		yield break;
 	}

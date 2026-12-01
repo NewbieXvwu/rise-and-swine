@@ -63,32 +63,32 @@ public class Bellows : BasePropulsion
 
 	public void FixedUpdate()
 	{
-		float num = Time.time - m_timeBoostStarted;
-		if (num > 0.8f + InflateDuration)
+		float elapsed = Time.time - m_timeBoostStarted;
+		if (elapsed > 0.8f + InflateDuration)
 		{
 			m_enabled = false;
 			return;
 		}
-		if (num < 0.5f)
+		if (elapsed < 0.5f)
 		{
 			m_enabled = true;
-			float num2 = 1f - num / 0.5f;
-			num2 = 1f - num2 * num2;
-			float d = num2 * m_boostForce;
-			Vector3 vector = transform.TransformDirection(m_direction);
-			Vector3 position = transform.position + vector * 0.5f;
-			Vector3 a = vector;
-			CachedRigidbody.AddForceAtPosition(d * a, position, ForceMode.Force);
+			float forceFactor = 1f - elapsed / 0.5f;
+			forceFactor = 1f - forceFactor * forceFactor;
+			float force = forceFactor * m_boostForce;
+			Vector3 thrustDirection = transform.TransformDirection(m_direction);
+			Vector3 forcePosition = transform.position + thrustDirection * 0.5f;
+			Vector3 forceDirection = thrustDirection;
+			CachedRigidbody.AddForceAtPosition(force * forceDirection, forcePosition, ForceMode.Force);
 		}
-		Vector3 one = Vector3.one;
-		one.y *= Bellows.CompressionScale(num);
+		Vector3 scale = Vector3.one;
+		scale.y *= Bellows.CompressionScale(elapsed);
 		if (scaleTarget != null)
 		{
-			scaleTarget.localScale = one;
+			scaleTarget.localScale = scale;
 		}
 		else
 		{
-			transform.localScale = one;
+			transform.localScale = scale;
 		}
 	}
 
@@ -98,8 +98,8 @@ public class Bellows : BasePropulsion
 		{
 			return;
 		}
-		float num = Time.time - m_timeBoostStarted;
-		if (num < 0.8f + InflateDuration)
+		float elapsed = Time.time - m_timeBoostStarted;
+		if (elapsed < 0.8f + InflateDuration)
 		{
 			return;
 		}
@@ -121,20 +121,20 @@ public class Bellows : BasePropulsion
 
 	public static float CompressionScale(float time)
 	{
-		float t = 0f;
+		float compression = 0f;
 		if (time < 0.5f)
 		{
-			t = time / 0.5f;
+			compression = time / 0.5f;
 		}
 		else if (time < 0.8f)
 		{
-			t = 1f;
+			compression = 1f;
 		}
 		else if (time < 0.8f + ((!Bellows.HasAlienBellows) ? 0.3f : 0.15f))
 		{
-			t = 1f - (time - 0.5f - 0.3f) / ((!Bellows.HasAlienBellows) ? 0.3f : 0.15f);
+			compression = 1f - (time - 0.5f - 0.3f) / ((!Bellows.HasAlienBellows) ? 0.3f : 0.15f);
 		}
-		return Mathf.Lerp(1f, 0.3f, t);
+		return Mathf.Lerp(1f, 0.3f, compression);
 	}
 
 	public Vector3 m_direction = Vector3.up;
