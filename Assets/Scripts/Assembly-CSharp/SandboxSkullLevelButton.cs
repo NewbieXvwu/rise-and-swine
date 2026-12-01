@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 public class SandboxSkullLevelButton : MonoBehaviour
@@ -140,7 +141,7 @@ public class SandboxSkullLevelButton : MonoBehaviour
 		if (collectSet != null)
 		{
 			string text = string.Format("[snout] {0}", cost);
-			TextMesh[] componentsInChildren = collectSet.GetComponentsInChildren<TextMesh>();
+			TextMeshPro[] componentsInChildren = collectSet.GetComponentsInChildren<TextMeshPro>();
 			for (int i = 0; i < componentsInChildren.Length; i++)
 			{
 				componentsInChildren[i].text = text;
@@ -164,10 +165,10 @@ public class SandboxSkullLevelButton : MonoBehaviour
 	private SandboxSelector m_sandboxSelector;
 
 	[SerializeField]
-	private TextMesh m_starsText;
+	private TextMeshPro m_starsText;
 
 	[SerializeField]
-	private TextMesh m_Text;
+	private TextMeshPro m_Text;
 
 	[SerializeField]
 	private int m_Limit;

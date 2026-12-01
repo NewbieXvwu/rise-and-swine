@@ -119,13 +119,13 @@ public class TextDialog : WPFMonoBehaviour
 	{
 		for (int i = 0; i < texts.Length; i++)
 		{
-			texts[i].textMesh.text = texts[i].localizationKey;
+			texts[i].Text = texts[i].localizationKey;
 			TextMeshLocale component = texts[i].textMesh.gameObject.GetComponent<TextMeshLocale>();
 			if (component != null)
 			{
 				component.RefreshTranslation(null);
 				component.enabled = false;
-				TextMeshHelper.Wrap(texts[i].textMesh, (!TextMeshHelper.UsesKanjiCharacters()) ? maxCharactersInLine : maxKanjiCharacterInLine, false);
+				texts[i].Wrap((!TextMeshHelper.UsesKanjiCharacters()) ? maxCharactersInLine : maxKanjiCharacterInLine);
 			}
 		}
 	}
@@ -369,8 +369,53 @@ public class TextDialog : WPFMonoBehaviour
 		[SerializeField]
 		public string localizationKey;
 
+		// A TextMesh, or a TextMeshPro once the dialog's area is converted
+		// (T2); one type again when every dialog is.
 		[SerializeField]
-		public TextMesh textMesh;
+		public Component textMesh;
+
+		public string Text
+		{
+			get
+			{
+				return (textMesh is TextMesh legacy) ? legacy.text : ((TMP_Text)textMesh).text;
+			}
+			set
+			{
+				if (textMesh is TextMesh legacy)
+				{
+					legacy.text = value;
+				}
+				else
+				{
+					((TMP_Text)textMesh).text = value;
+				}
+			}
+		}
+
+		public void Wrap(int maxCharacters)
+		{
+			if (textMesh is TextMesh legacy)
+			{
+				TextMeshHelper.Wrap(legacy, maxCharacters, false);
+			}
+			else
+			{
+				TextMeshHelper.Wrap((TMP_Text)textMesh, maxCharacters, false);
+			}
+		}
+
+		public void EnsureSpriteIcon()
+		{
+			if (textMesh is TextMesh legacy)
+			{
+				TextMeshSpriteIcons.EnsureSpriteIcon(legacy);
+			}
+			else
+			{
+				TextMeshSpriteIcons.EnsureSpriteIcon((TMP_Text)textMesh);
+			}
+		}
 	}
 
 	[Serializable]

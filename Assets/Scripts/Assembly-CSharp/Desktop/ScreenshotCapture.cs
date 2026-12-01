@@ -289,6 +289,14 @@ public class ScreenshotCapture : MonoBehaviour
 		}
 		list.Add(new Target("text/menus/AboutPage", () => MainMenuCall("text/menus/AboutPage", menu => menu.ShowAboutScreen())));
 		list.Add(new Target("text/menus/GetMoreScrap", () => MainMenuCall("text/menus/GetMoreScrap", menu => GetMoreScrap())));
+		// The unlock dialogs of locked sandbox (in the episode selection's
+		// sandbox page) and race level buttons, opened by tapping the button.
+		Action sandbox = () => Singleton<GameManager>.Instance.LoadSandboxLevelSelection();
+		list.Add(new Target("text/levels/SandboxUnlock", () => LockedButton("text/levels/SandboxUnlock", "EpisodeSelection", sandbox, button => button.MethodToCall.MethodToInvoke == nameof(SandboxLevelButton.OpenSandboxUnlockDialog))));
+		list.Add(new Target("text/levels/SkullUnlock", () => LockedButton("text/levels/SkullUnlock", "EpisodeSelection", sandbox, button => ScreenshotCapture.Opens<SpecialSandboxUnlockDialog>(button, dialog => dialog.Type == SpecialSandboxUnlockDialog.UnlockType.Skull))));
+		list.Add(new Target("text/levels/StatueUnlock", () => LockedButton("text/levels/StatueUnlock", "EpisodeSelection", sandbox, button => ScreenshotCapture.Opens<SpecialSandboxUnlockDialog>(button, dialog => dialog.Type == SpecialSandboxUnlockDialog.UnlockType.Statue))));
+		list.Add(new Target("text/levels/LPAUnlock", () => LockedButton("text/levels/LPAUnlock", "EpisodeSelection", sandbox, button => ScreenshotCapture.Opens<TextDialog>(button, dialog => dialog.name == "LPASandboxUnlock(Clone)"))));
+		list.Add(new Target("text/levels/RoadHogsUnlock", () => LockedButton("text/levels/RoadHogsUnlock", "RaceLevelSelection", () => gameManager.LoadRaceLevelSelection(), button => ScreenshotCapture.Opens<TextDialog>(button, dialog => dialog.name == "RoadHogsUnlockDialog(Clone)"))));
 		// Last: once opened, the loot wheel comes back with every main menu.
 		list.Add(new Target("text/menus/LootWheel", () => MainMenuDialog("text/menus/LootWheel", "LootWheel")));
 		return list;
@@ -498,6 +506,43 @@ public class ScreenshotCapture : MonoBehaviour
 			}
 			throw new InvalidOperationException("The main menu has no " + name);
 		});
+	}
+
+	// A locked button's dialog, opened by activating the button as a tap
+	// does: its callback sets what the dialog shows (price, level, icons)
+	// before opening it. The first such button by hierarchy path.
+	private IEnumerator LockedButton(string id, string scene, Action load, Func<Button, bool> pick)
+	{
+		Stage(id, "load");
+		yield return Load(load, () => SceneIs(scene) && !Loader.isLoadingLevel);
+		Stage(id, "open");
+		yield return Settle(2);
+		Button found = null;
+		foreach (Button button in FindObjectsByType<Button>())
+		{
+			if (button.MethodToCall != null && pick(button) && (found == null || string.CompareOrdinal(ScreenshotCapture.PathOf(button.transform), ScreenshotCapture.PathOf(found.transform)) < 0))
+			{
+				found = button;
+			}
+		}
+		if (found == null)
+		{
+			Fail(id, "open", "no such locked button in " + scene);
+			yield break;
+		}
+		found.Activate();
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+		yield return Capture(id);
+	}
+
+	// Whether a button opens a dialog of the type that the filter takes.
+	private static bool Opens<T>(Button button, Func<T, bool> filter) where T : TextDialog
+	{
+		GameObject target = button.MethodToCall.TargetObject;
+		T dialog = (target != null) ? target.GetComponent<T>() : null;
+		return dialog != null && button.MethodToCall.MethodToInvoke == nameof(TextDialog.Open) && filter(dialog);
 	}
 
 	// The workshop's offer to buy missing scrap, set up as WorkshopMenu sets
