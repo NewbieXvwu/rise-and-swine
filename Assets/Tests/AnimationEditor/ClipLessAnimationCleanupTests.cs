@@ -1,0 +1,37 @@
+﻿#if UNITY_EDITOR
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+public sealed class ClipLessAnimationCleanupTests
+{
+	private static readonly string[] CleanedPrefabs =
+	{
+		"Assets/Resources/ui/amazon/dailyreward.prefab",
+		"Assets/Resources/ui/amazon/rewardbundle.prefab",
+		"Assets/Resources/ui/amazon/rewardnightvision.prefab",
+		"Assets/Resources/ui/amazon/rewardsuperglue.prefab",
+		"Assets/Resources/ui/amazon/rewardsupermagnet.prefab",
+		"Assets/Resources/ui/amazon/rewardsupermechanic.prefab",
+		"Assets/Resources/ui/amazon/rewardturbocharger.prefab",
+	};
+
+	[Test]
+	public void AmazonRewardPrefabsHaveNoClipLessAnimations()
+	{
+		foreach (string path in CleanedPrefabs)
+		{
+			GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+			Assert.IsNotNull(prefab, path);
+			Assert.IsEmpty(prefab.GetComponentsInChildren<Animation>(true), path + " still has an Animation");
+		}
+	}
+
+	[Test]
+	public void UnusedVideoAdButtonShowClipIsDeleted()
+	{
+		Assert.IsNull(AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/VideoAdButtonShow.anim"));
+		Assert.IsEmpty(AssetDatabase.FindAssets("VideoAdButtonShow"), "the clip or a dangling reference remains");
+	}
+}
+#endif
