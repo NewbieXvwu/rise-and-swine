@@ -333,6 +333,7 @@ public static class SpineBatchCutover
 		foreach (MonoBehaviour behaviour in root.GetComponentsInChildren<MonoBehaviour>(true))
 		{
 			if (behaviour is CakeRaceComplete) Assign(behaviour, "bannerAnimation", playback);
+			else if (behaviour is LootWheelRewardingRoutine) Assign(behaviour, "rewardAnimation", playback);
 			else if (behaviour is LootCrateOpenDialog) Assign(behaviour, "closeBtnAnimation", playback);
 			else if (behaviour is LootCrateSlot) Assign(behaviour, "skeletonAnimation", playback);
 			else if (behaviour is DoubleRewardButton) Assign(behaviour, "sklAnimation", playback);
@@ -355,6 +356,7 @@ public static class SpineBatchCutover
 		switch (fieldName)
 		{
 			case "bannerAnimation": property = serialized.FindProperty("bannerAnimation"); break;
+			case "rewardAnimation": property = serialized.FindProperty("rewardAnimation"); break;
 			case "closeBtnAnimation": property = serialized.FindProperty("closeBtnAnimation"); break;
 			case "skeletonAnimation": property = serialized.FindProperty("skeletonAnimation"); break;
 			case "sklAnimation": property = serialized.FindProperty("sklAnimation"); break;
