@@ -669,11 +669,24 @@ public class ScreenshotCapture : MonoBehaviour
 		yield return Capture(id);
 	}
 
+	// Loads the main menu and lets it settle for a target that needs it as a
+	// background. Unlike MenuScreen it writes no capture: calling MenuScreen
+	// with "ui/main_menu" from a later target overwrote the ui/main_menu PNG
+	// whenever both targets ran in one capture.
+	private IEnumerator ShowMainMenu(string id)
+	{
+		Stage(id, "menu");
+		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+	}
+
 	private IEnumerator SettingsPanel(string id)
 	{
 		if (!SceneIs("MainMenu"))
 		{
-			yield return MenuScreen("ui/main_menu", "MainMenu", () => Singleton<GameManager>.Instance.LoadMainMenu(false));
+			yield return ShowMainMenu(id);
 		}
 		Stage(id, "open");
 		DesktopSettingsPanel.Open();
@@ -707,7 +720,7 @@ public class ScreenshotCapture : MonoBehaviour
 	{
 		if (!SceneIs("MainMenu"))
 		{
-			yield return MenuScreen("ui/main_menu", "MainMenu", () => Singleton<GameManager>.Instance.LoadMainMenu(false));
+			yield return ShowMainMenu(id);
 		}
 		Stage(id, "open");
 		LootWheelPopup popup = UnityEngine.Object.FindAnyObjectByType<LootWheelPopup>(FindObjectsInactive.Include);
