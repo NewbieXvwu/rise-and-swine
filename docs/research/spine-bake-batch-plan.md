@@ -1,7 +1,7 @@
 # Spine bake bulk-conversion plan
 
 The runtime stays until the last rig is converted. `ElPorkado` and
-`Wheel_Parent` are live on `main`; 32 rigs remain. Each batch is one PR of
+`Wheel_Parent` are live on `main`; after deleting the four orphaned coin-shop rigs, 28 remain. Each batch is one PR of
 four to six rigs and lands only after its own parity, natural E6, size, strict
 replay and PlayMode evidence.
 
@@ -25,18 +25,20 @@ The two already converted rigs (`ElPorkado`, `Wheel_Parent`) are excluded.
 |---|---|---|---|
 | 1 | `CakeBar`, `EpicWow`, `JackPotStar`, `Loot_Box_Scrap` | Zero inheritance/weighted/FFD; typed events on `Loot_Box_Scrap` | Cake Race HUD, reward bursts, MainMenu wheel prize, crate reward backface |
 | 2 | `FieldOfDreams`, `FindTheSkulls`, `LittlePigAdventure`, `RiseAndSwine` | Generalise the existing `Ear_L`/`Ear_R` inheritScale follower beyond ElPorkado | Four episode/sandbox selectors |
-| 3 | `TuskTilDawn`, `BarrelPig`, `PiggieBankPig`, `TV_Balloon` | Shear, draw order, inheritRotation and ear variants | Halloween/Plateau selectors, season-end barrel, coin shop, ad balloon |
-| 4 | `EndScreen_Banner`, `ShowerPig`, `CoinPillarPig`, `Level_Up_Wheel_Prize` | Events, shear, colour and rotation on region-only rigs | Cake Race banner and wheel horns, coin shop ultimate pack, wheel reward stars |
+| 3 | `TuskTilDawn`, `BarrelPig`, `TV_Balloon` | Shear, draw order, inheritRotation and ear variants | Halloween/Plateau selectors, season-end barrel, coin shop, ad balloon |
+| 4 | `EndScreen_Banner`, `Level_Up_Wheel_Prize` | Events, shear, colour and rotation on region-only rigs | Cake Race banner and wheel horns, coin shop ultimate pack, wheel reward stars |
 | 5 | `CakeRace_MenuButton`, `Judge_Pig`, `FindTheStatues`, `EndScreen_Score` | Weighted meshes and typed `Unlock`/`Unlock2` callbacks | MainMenu unlock icon, Cake Race judge/score, statue selector |
-| 6 | `Cake`, `FlightInTheNight`, `Hidden_Loot`, `SafePig` | Shear/draw order, daily-card events, single unweighted deform | Cake Race meters, night selector, daily card, coin shop huge pack |
+| 6 | `Cake`, `FlightInTheNight`, `Hidden_Loot` | Shear/draw order, daily-card events, single unweighted deform | Cake Race meters, night selector, daily card, coin shop huge pack |
 | 7 | `Bomb`, `CakeBar` timer replay, `RoadHogs`, `GroundHogDay` | Stacked Cake Race track semantics, five-influence skin, transform/path constraints | Cake Race timer, Road Hogs selector, GroundHog Day selector |
 | 8 | `Craft_Machine`, `Crafting_Curtain`, `Loot_Box`, `EndScreen_Horn`, `WhenPigsFly` | Two IK constraints, weighted curtain, seven crate skins, weighted FFD and horn deform | Workshop, crate opening, season rewards, ending screen, Plateau selector |
-| 9 | Final deletion PR | None | Delete Spine runtime, SharpJson, skeleton JSON, atlas-asset import path; update `THIRD-PARTY-NOTICES` and the bake note |
+| 9 | `Wheel_Parent` remaining popup/settings assets (19 consumers, including MainMenu `SettingsPopup` and the pilot-copy prefab) | Typed fields, original bone transforms, realtime source, End/Complete semantics; strip the copy's legacy root/JackPot/EndHorn/LevelUp components |
+| 10 | Final deletion PR | None | Delete Spine runtime, SharpJson, skeleton JSON, atlas-asset import path; update `THIRD-PARTY-NOTICES` and the bake note |
 
 `CakeBar` appears in batch 1 only for the static/background clips; its live
 stacked timer semantics are re-qualified with `Bomb` in batch 7 before the
-runtime can go. The union of batches 1–8 is the remaining 32 rigs, with
-`CakeBar` counted twice for those two distinct jobs.
+runtime can go. The union of batches 1–9 is the remaining 28 rigs, with `CakeBar` counted
+twice for its static and timer jobs. The four deleted coin-shop rigs are no
+longer in any batch.
 
 ## Batch acceptance
 
@@ -66,7 +68,7 @@ array plus typed event callbacks for `Loot_Box_Scrap`; the batch must prove
 that a multi-clip packed file plays the same clips as the source
 `SkeletonAnimation`.
 
-The implementation is a separate PR from this plan, as are batches 2–9.
+The implementation is a separate PR from this plan, as are batches 2–10.
 
 ## Rules from batch 1 (every later batch inherits them)
 
