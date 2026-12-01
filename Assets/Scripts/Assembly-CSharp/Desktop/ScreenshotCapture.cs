@@ -220,6 +220,12 @@ public class ScreenshotCapture : MonoBehaviour
 		{
 			list.Add(new Target("batch3/season_end_dialog", () => SeasonEndDialog()));
 		}
+		if (ScreenshotCapture.HasFlag("-rs-capture-batch4"))
+		{
+			list.Add(new Target("batch4/cake_race_banner_mid", () => RaceCompleted("batch4/cake_race_banner_mid", ScreenFrames)));
+			list.Add(new Target("batch4/cake_race_banner_settled", () => RaceCompleted("batch4/cake_race_banner_settled", ScreenFrames * 3)));
+			list.Add(new Target("batch4/loot_wheel_prize", () => LootWheelPrize("batch4/loot_wheel_prize")));
+		}
 		if (ScreenshotCapture.HasFlag("-rs-capture-pilot-flash"))
 		{
 			list.Add(new Target("pilot/tile_flash", () => TileFlash()));
@@ -754,7 +760,7 @@ public class ScreenshotCapture : MonoBehaviour
 	// A race level's results screen, the only place ResultTime is drawn: a
 	// cake race on R-1 is started and then completed, and the results are
 	// captured once their rewards have settled.
-	private IEnumerator RaceCompleted(string id)
+	private IEnumerator RaceCompleted(string id, int settleFrames = -1)
 	{
 		Stage(id, "load");
 		yield return Load(() =>
@@ -795,7 +801,7 @@ public class ScreenshotCapture : MonoBehaviour
 		Stage(id, "complete");
 		levelManager.SetGameState(LevelManager.GameState.Completed);
 		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames * 3);
+		yield return Settle(settleFrames < 0 ? ScreenFrames * 3 : settleFrames);
 		yield return Capture(id);
 		LevelManager.GameModeIndex = 0;
 		CakeRaceMode.OpponentReplay = null;
@@ -1270,6 +1276,33 @@ public class ScreenshotCapture : MonoBehaviour
 		UnityEngine.Random.InitState(Seed);
 		yield return Settle(ScreenFrames);
 		yield return Capture("batch3/season_end_dialog");
+	}
+
+	private IEnumerator LootWheelPrize(string id)
+	{
+		if (!SceneIs("MainMenu"))
+		{
+			yield return ShowMainMenu(id);
+		}
+		LootWheelPopup popup = UnityEngine.Object.FindAnyObjectByType<LootWheelPopup>(FindObjectsInactive.Include);
+		LootWheel wheel = popup != null ? popup.GetComponentInChildren<LootWheel>(true) : null;
+		if (wheel == null)
+		{
+			Fail(id, "open", "the main menu has no loot wheel");
+			yield break;
+		}
+		UnityEngine.Random.InitState(Seed);
+		try { popup.Open(); } catch (UnassignedReferenceException exception) { Log("warning: " + exception.Message); }
+		yield return WaitFor(() => wheel.Initialized, LoadTimeoutFrames);
+		var slotsField = typeof(LootWheel).GetField("wheelSlots", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+		var slots = (System.Array)slotsField.GetValue(wheel);
+		object slot = slots.GetValue(0);
+		var show = typeof(LootWheel).GetMethod("ShowRewardRoutine", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+		show.Invoke(wheel, new object[] { slot, 100, LootWheelRewards.RewardType.Scrap, null });
+		yield return Settle(2);
+		yield return Capture(id);
+		popup.Close();
+		yield return Settle(2);
 	}
 
 	private IEnumerator LootWheelPanel(string id)
