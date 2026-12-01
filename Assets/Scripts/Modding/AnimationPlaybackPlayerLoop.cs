@@ -40,11 +40,10 @@ namespace RiseAndSwine.Modding
 		/// </summary>
 		internal static void EnsureInstalled(AnimationPlayback playback)
 		{
-			if (!playback || Time.frameCount == s_LastGuardFrame)
+			if (!playback || s_Installed)
 			{
 				return;
 			}
-			s_LastGuardFrame = Time.frameCount;
 			if (!HasSystem(PlayerLoop.GetCurrentPlayerLoop()))
 			{
 				Register(playback);
@@ -53,6 +52,10 @@ namespace RiseAndSwine.Modding
 
 		private static void Install()
 		{
+			if (s_Installed)
+			{
+				return;
+			}
 			PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
 			if (HasSystem(loop))
 			{
@@ -170,7 +173,6 @@ namespace RiseAndSwine.Modding
 			RemoveFrom(ref loop);
 			PlayerLoop.SetPlayerLoop(loop);
 			s_Installed = false;
-			s_LastGuardFrame = -1;
 		}
 
 		private static void Tick()
@@ -186,27 +188,32 @@ namespace RiseAndSwine.Modding
 			}
 			s_Active.CopyTo(s_Snapshot, 0);
 			float delta = Time.deltaTime;
-			for (int i = 0; i < count; i++)
+			try
 			{
-				AnimationPlayback playback = s_Snapshot[i];
-				if (!playback || !playback.isActiveAndEnabled || playback.Clock != PlaybackClock.Normal)
+				for (int i = 0; i < count; i++)
 				{
-					continue;
-				}
-				playback.TickFromPlayerLoop(delta);
-				if (!playback.HasWork)
-				{
-					s_Active.Remove(playback);
+					AnimationPlayback playback = s_Snapshot[i];
+					if (!playback || !playback.isActiveAndEnabled || playback.Clock != PlaybackClock.Normal)
+					{
+						continue;
+					}
+					playback.TickFromPlayerLoop(delta);
+					if (!playback.HasWork)
+					{
+						s_Active.Remove(playback);
+					}
 				}
 			}
-			Array.Clear(s_Snapshot, 0, count);
+			finally
+			{
+				Array.Clear(s_Snapshot, 0, count);
+			}
 		}
 
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
 			s_Installed = false;
-			s_LastGuardFrame = -1;
 			s_Active.Clear();
 			Application.quitting -= Uninstall;
 			Application.quitting += Uninstall;
@@ -236,7 +243,5 @@ namespace RiseAndSwine.Modding
 		private static AnimationPlayback[] s_Snapshot = Array.Empty<AnimationPlayback>();
 
 		private static bool s_Installed;
-
-		private static int s_LastGuardFrame = -1;
 	}
 }

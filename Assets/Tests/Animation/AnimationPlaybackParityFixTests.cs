@@ -154,8 +154,8 @@ public sealed class AnimationPlaybackParityFixTests
 		Play(pausedModern);
 		yield return null;
 		yield return null;
-		pausedLegacy.Legacy["clip"].time = 0.99f;
-		pausedModern.Playback["clip"].Time = 0.99f;
+		pausedLegacy.Legacy["clip"].time = 0.9999f;
+		pausedModern.Playback["clip"].Time = 0.9999f;
 		pausedLegacy.Legacy.Sample();
 		pausedModern.Playback.Sample();
 		for (int i = 0; i < 5; i++)
@@ -277,8 +277,8 @@ public sealed class AnimationPlaybackParityFixTests
 		AnimationClip modernClip = Clip("clip", false, WrapMode.Once, 1f, 0f, 10f);
 		foreach (AnimationClip clip in new[] { legacyClip, modernClip })
 		{
-			clip.AddEvent(new AnimationEvent { time = 0.2f, functionName = "DisablePlayback" });
-			clip.AddEvent(new AnimationEvent { time = 0.21f, functionName = "Second" });
+			clip.AddEvent(new AnimationEvent { time = 0.205f, functionName = "DisablePlayback" });
+			clip.AddEvent(new AnimationEvent { time = 0.206f, functionName = "Second" });
 		}
 		Rig legacy = MakeRig(true, legacyClip);
 		Rig modern = MakeRig(false, modernClip);
