@@ -103,9 +103,9 @@ public static class SpineBatchCutover
 	private static readonly Rig[] Batch5 =
 	{
 		new Rig { Name = "CakeRace_MenuButton", Data = "Assets/ScriptableObject/CakeRace_MenuButton_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/CakeRaceLocked.prefab" }, Scenes = new[] { "Assets/Scene/Scenes/UI/MainMenu.unity" } },
-		new Rig { Name = "Judge_Pig", Data = "Assets/ScriptableObject/Judge_Pig_SkeletonData.asset", Prefabs = Array.Empty<string>(), Scenes = Array.Empty<string>() },
+		new Rig { Name = "Judge_Pig", Data = "Assets/ScriptableObject/Judge_Pig_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab" }, Scenes = Array.Empty<string>() },
 		new Rig { Name = "FindTheStatues", Data = "Assets/ScriptableObject/FindTheStatues_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/EpisodeButtonStatueSandbox.prefab" }, Scenes = Array.Empty<string>() },
-		new Rig { Name = "EndScreen_Score", Data = "Assets/ScriptableObject/EndScreen_Score_SkeletonData.asset", Prefabs = Array.Empty<string>(), Scenes = Array.Empty<string>() },
+		new Rig { Name = "EndScreen_Score", Data = "Assets/ScriptableObject/EndScreen_Score_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab" }, Scenes = Array.Empty<string>() },
 	};
 
 	private static readonly Rig[] Batch4 =
@@ -218,29 +218,84 @@ public static class SpineBatchCutover
 		}
 	}
 
+	private sealed class CutTarget
+	{
+		public Transform Target;
+		public SourceConfig Config;
+		public Dictionary<string, Transform> Bones;
+		public List<OverrideInfo> Overrides;
+		public List<FieldReference> Fields;
+	}
+
+	private sealed class OverrideInfo
+	{
+		public string BoneName;
+		public Transform Driver;
+		public bool Position;
+		public bool Rotation;
+		public bool Scale;
+		public float Alpha;
+		public Transform ParentReference;
+		public bool FlipX;
+	}
+
+	private sealed class FieldReference
+	{
+		public MonoBehaviour Behaviour;
+		public string Path;
+		public GameObject Owner;
+	}
+
+	/// <summary>
+	/// Cuts every source skeleton of <paramref name="data"/> in place. A prefab
+	/// may hold several rigs (the cake-race end screen has the banner, the judge
+	/// and the score): each target is the GameObject that owns its SkeletonAnimation,
+	/// and a rerun finds the player that carries this rig's clip. A player of
+	/// another rig is never a target, so converting one rig leaves the others alone.
+	/// </summary>
 	private static int CutHierarchy(Transform root, SkeletonDataAsset data, GameObject donor)
 	{
 		SpineCompactPlayback donorPlayback = donor.GetComponent<SpineCompactPlayback>();
-		var cuts = new List<(Transform Target, SourceConfig Config, Dictionary<string, Transform> Bones)>();
+		if (donorPlayback == null || donorPlayback.Clip == null)
+		{
+			throw new InvalidOperationException(donor.name + " is not a baked player with a clip.");
+		}
+		var existing = new Dictionary<SpineCompactPlayback, TextAsset>();
+		foreach (SpineCompactPlayback playback in root.GetComponentsInChildren<SpineCompactPlayback>(true))
+		{
+			existing[playback] = playback.Clip;
+		}
+		var cuts = new List<CutTarget>();
 		foreach (SkeletonAnimation animation in root.GetComponentsInChildren<SkeletonAnimation>(true))
 		{
-			if (animation.skeletonDataAsset == data)
+			if (animation.skeletonDataAsset != data) continue;
+			cuts.Add(new CutTarget
 			{
-				cuts.Add((animation.transform, ReadSource(animation), SourceBones(animation)));
-			}
+				Target = animation.transform,
+				Config = ReadSource(animation),
+				Bones = SourceBones(animation),
+				Overrides = SourceOverrides(animation),
+				Fields = SourceFields(root, animation.transform),
+			});
 		}
 		foreach (SpineCompactPlayback playback in root.GetComponentsInChildren<SpineCompactPlayback>(true))
 		{
-			if (playback.Clip == donorPlayback.Clip)
+			if (playback.Clip != donorPlayback.Clip) continue;
+			if (cuts.Exists(cut => cut.Target == playback.transform)) continue;
+			cuts.Add(new CutTarget
 			{
-				cuts.Add((playback.transform, ReadBaked(playback), BakedBones(playback.transform, donor.transform)));
-			}
+				Target = playback.transform,
+				Config = ReadBaked(playback),
+				Bones = BakedBones(playback.transform, donor.transform),
+				Overrides = new List<OverrideInfo>(),
+				Fields = SourceFields(root, playback.transform),
+			});
 		}
-		foreach (var cut in cuts)
+		foreach (CutTarget cut in cuts)
 		{
 			RemoveSkeleton(cut.Target.gameObject);
 			CopyBoneChildren(donor.transform, cut.Target, cut.Bones, cut.Target.gameObject.layer);
-			CopyOverrides(donor.transform, cut.Target);
+			CopyOverrides(cut);
 			SpineCompactPlayback playback = cut.Target.GetComponent<SpineCompactPlayback>();
 			if (playback == null) playback = cut.Target.gameObject.AddComponent<SpineCompactPlayback>();
 			playback.Configure(donorPlayback.Clip, cut.Config.AnimationName, cut.Config.Loop);
@@ -249,7 +304,16 @@ public static class SpineBatchCutover
 			playback.SetDefaultMix(data.defaultMix);
 			// The Edit-mode preview mesh is never saved; the asset keeps none.
 			cut.Target.GetComponent<MeshFilter>().sharedMesh = null;
-			AssignPlaybackFields(cut.Target.root, playback);
+			AssignPlaybackFields(cut.Target.root, playback, cut.Fields);
+		}
+		foreach (var pair in existing)
+		{
+			if (pair.Key == null) continue;
+			if (cuts.Exists(cut => cut.Target == pair.Key.transform)) continue;
+			if (pair.Key.Clip != pair.Value)
+			{
+				throw new InvalidOperationException(pair.Key.name + " changed its clip while converting " + data.name + ".");
+			}
 		}
 		return cuts.Count;
 	}
@@ -284,7 +348,8 @@ public static class SpineBatchCutover
 		var bones = new Dictionary<string, Transform>(StringComparer.Ordinal);
 		foreach (SkeletonUtilityBone bone in animation.GetComponentsInChildren<SkeletonUtilityBone>(true))
 		{
-			if (bone.mode == SkeletonUtilityBone.Mode.Follow && (!bone.position || !bone.rotation || !bone.scale))
+			if (bone.mode != SkeletonUtilityBone.Mode.Follow) continue;
+			if (!bone.position || !bone.rotation || !bone.scale)
 			{
 				throw new InvalidOperationException(bone.name + " is not a full follower; baked bones cannot stand in for it.");
 			}
@@ -294,6 +359,32 @@ public static class SpineBatchCutover
 			}
 		}
 		return bones;
+	}
+
+	/// <summary>The Override followers read a driver Transform; the baked bone carries that data.</summary>
+	private static List<OverrideInfo> SourceOverrides(SkeletonAnimation animation)
+	{
+		var overrides = new List<OverrideInfo>();
+		foreach (SkeletonUtilityBone bone in animation.GetComponentsInChildren<SkeletonUtilityBone>(true))
+		{
+			if (bone.mode != SkeletonUtilityBone.Mode.Override) continue;
+			if (string.IsNullOrEmpty(bone.boneName))
+			{
+				throw new InvalidOperationException(bone.name + " is an Override follower without a bone name.");
+			}
+			overrides.Add(new OverrideInfo
+			{
+				BoneName = bone.boneName,
+				Driver = bone.transform,
+				Position = bone.position,
+				Rotation = bone.rotation,
+				Scale = bone.scale,
+				Alpha = bone.overrideAlpha,
+				ParentReference = bone.parentReference,
+				FlipX = bone.flipX,
+			});
+		}
+		return overrides;
 	}
 
 	/// <summary>On a rerun, the bones a previous cut made, by their name under the player.</summary>
@@ -315,28 +406,28 @@ public static class SpineBatchCutover
 		return bones;
 	}
 
-	private static void CopyOverrides(Transform donor, Transform target)
+	private static void CopyOverrides(CutTarget cut)
 	{
-		foreach (SkeletonUtilityBone source in donor.GetComponentsInChildren<SkeletonUtilityBone>(true))
+		foreach (OverrideInfo source in cut.Overrides)
 		{
-			if (source.mode != SkeletonUtilityBone.Mode.Override) continue;
-			Transform bone = FindRelative(target, donor, source.transform);
-			if (bone == null) continue;
+			if (!cut.Bones.TryGetValue(source.BoneName, out Transform bone))
+			{
+				throw new InvalidOperationException("Override " + source.BoneName + ": no source follower became a baked bone.");
+			}
+			if (source.Driver == null)
+			{
+				throw new InvalidOperationException("Override " + source.BoneName + ": the driver Transform is missing.");
+			}
 			SpineCompactBoneOverride over = bone.GetComponent<SpineCompactBoneOverride>();
 			if (over == null) over = bone.gameObject.AddComponent<SpineCompactBoneOverride>();
-			over.Position = source.position;
-			over.Rotation = source.rotation;
-			over.Scale = source.scale;
-			over.Alpha = source.overrideAlpha;
-			over.FlipX = source.flipX;
-			over.ParentReference = source.parentReference != null ? FindRelative(target, donor, source.parentReference) : null;
+			over.Source = source.Driver;
+			over.Position = source.Position;
+			over.Rotation = source.Rotation;
+			over.Scale = source.Scale;
+			over.Alpha = source.Alpha;
+			over.FlipX = source.FlipX;
+			over.ParentReference = source.ParentReference;
 		}
-	}
-
-	private static Transform FindRelative(Transform targetRoot, Transform sourceRoot, Transform source)
-	{
-		string path = AnimationUtility.CalculateTransformPath(source, sourceRoot);
-		return string.IsNullOrEmpty(path) ? targetRoot : targetRoot.Find(path);
 	}
 
 	private static void RemoveSkeleton(GameObject owner)
@@ -383,53 +474,129 @@ public static class SpineBatchCutover
 		}
 	}
 
-	private static void AssignPlaybackFields(Transform root, SpineCompactPlayback playback)
+	/// <summary>
+	/// Every serialized object reference on the prefab that points at a skeleton
+	/// component on this target's GameObject. The data is captured before the
+	/// source components are removed; the field types may already be the compact
+	/// ones, so a reference that no longer binds is recovered by its raw ID.
+	/// </summary>
+	private static List<FieldReference> SourceFields(Transform root, Transform target)
 	{
+		var fields = new List<FieldReference>();
 		foreach (MonoBehaviour behaviour in root.GetComponentsInChildren<MonoBehaviour>(true))
 		{
-			if (behaviour is CakeRaceComplete) Assign(behaviour, "bannerAnimation", playback);
-			else if (behaviour is AnimatedButton) Assign(behaviour, "skeletonAnimation", playback);
-			else if (behaviour is LootWheelRewardingRoutine) Assign(behaviour, "rewardAnimation", playback);
-			else if (behaviour is LootCrateOpenDialog) Assign(behaviour, "closeBtnAnimation", playback);
-			else if (behaviour is LootCrateSlot) Assign(behaviour, "skeletonAnimation", playback);
-			else if (behaviour is DoubleRewardButton) Assign(behaviour, "sklAnimation", playback);
-			else if (behaviour is LevelComplete) Assign(behaviour, "doubleRewardAnimation", playback);
-			else if (behaviour is CakeRaceHUD) Assign(behaviour, "cakeBarAnimation", playback);
-			else if (behaviour is KingsFavoriteBubble) Assign(behaviour, "anim", playback);
+			if (behaviour == null) continue;
+			var serialized = new SerializedObject(behaviour);
+			SerializedProperty property = serialized.GetIterator();
+			bool enterChildren = true;
+			while (property.NextVisible(enterChildren))
+			{
+				enterChildren = false;
+				if (property.propertyType != SerializedPropertyType.ObjectReference || property.propertyPath == "m_Script") continue;
+				UnityEngine.Object value = property.objectReferenceValue;
+				EntityId entityId = property.objectReferenceEntityIdValue;
+				if (value == null && entityId.IsValid())
+				{
+					value = EditorUtility.EntityIdToObject(entityId);
+				}
+				if (!(value is Component component) || component.gameObject != target.gameObject) continue;
+				if (!(component is SkeletonRenderer) && !(component is SkeletonUtility)) continue;
+				fields.Add(new FieldReference { Behaviour = behaviour, Path = property.propertyPath, Owner = component.gameObject });
+			}
 		}
+		return fields;
 	}
 
 	/// <summary>
-	/// Points a consumer field at the player. The field held the source
-	/// SkeletonAnimation, which its new type no longer accepts, so it reads as
-	/// empty (or as the source component); a field that already points at
-	/// another player is kept. Each consumer root has one skeleton of a rig.
+	/// Points the consumer fields that held this target's source skeleton at its
+	/// player and leaves every other field (another rig's player, a MeshRenderer,
+	/// the score slider Transform) exactly as it was. CakeRaceComplete holds one
+	/// field per rig, so its field is also matched by the player's clip when the
+	/// serialized reference no longer binds.
 	/// </summary>
-	private static void Assign(MonoBehaviour behaviour, string fieldName, SpineCompactPlayback playback)
+	private static void AssignPlaybackFields(Transform root, SpineCompactPlayback playback, List<FieldReference> fields)
 	{
-		var serialized = new SerializedObject(behaviour);
-		SerializedProperty property;
-		switch (fieldName)
+		foreach (MonoBehaviour behaviour in root.GetComponentsInChildren<MonoBehaviour>(true))
 		{
-			case "bannerAnimation": property = serialized.FindProperty("bannerAnimation"); break;
-			case "rewardAnimation": property = serialized.FindProperty("rewardAnimation"); break;
-			case "closeBtnAnimation": property = serialized.FindProperty("closeBtnAnimation"); break;
-			case "skeletonAnimation": property = serialized.FindProperty("skeletonAnimation"); break;
-			case "sklAnimation": property = serialized.FindProperty("sklAnimation"); break;
-			case "doubleRewardAnimation": property = serialized.FindProperty("doubleRewardAnimation"); break;
-			case "cakeBarAnimation": property = serialized.FindProperty("cakeBarAnimation"); break;
-			case "anim": property = serialized.FindProperty("anim"); break;
-			default: return;
+			if (behaviour == null) continue;
+			var wanted = new HashSet<string>(StringComparer.Ordinal);
+			foreach (FieldReference field in fields)
+			{
+				if (field.Behaviour == behaviour && field.Owner == playback.gameObject) wanted.Add(field.Path);
+			}
+			if (wanted.Count == 0) continue;
+			var serialized = new SerializedObject(behaviour);
+			SerializedProperty property = serialized.GetIterator();
+			bool enterChildren = true;
+			bool changed = false;
+			while (property.NextVisible(enterChildren))
+			{
+				enterChildren = false;
+				if (!wanted.Contains(property.propertyPath)) continue;
+				property.objectReferenceValue = playback;
+				changed = true;
+			}
+			if (changed) serialized.ApplyModifiedPropertiesWithoutUndo();
 		}
+		AssignCakeRaceCompleteFields(root, playback, fields);
+		AssignSingleSkeletonFields(root, playback);
+	}
+
+	/// <summary>
+	/// The older single-skeleton consumers keep their field name per type. When
+	/// no source skeleton is left in the prefab this field can only mean this
+	/// player; with another rig still in the prefab the reference is ambiguous
+	/// and stays as it is.
+	/// </summary>
+	private static void AssignSingleSkeletonFields(Transform root, SpineCompactPlayback playback)
+	{
+		if (root.GetComponentsInChildren<SkeletonAnimation>(true).Length > 0) return;
+		foreach (MonoBehaviour behaviour in root.GetComponentsInChildren<MonoBehaviour>(true))
+		{
+			if (behaviour is AnimatedButton) AssignIfEmpty(behaviour, new SerializedObject(behaviour).FindProperty("skeletonAnimation"), playback);
+			else if (behaviour is LootWheelRewardingRoutine) AssignIfEmpty(behaviour, new SerializedObject(behaviour).FindProperty("rewardAnimation"), playback);
+			else if (behaviour is LootCrateOpenDialog) AssignIfEmpty(behaviour, new SerializedObject(behaviour).FindProperty("closeBtnAnimation"), playback);
+			else if (behaviour is LootCrateSlot) AssignIfEmpty(behaviour, new SerializedObject(behaviour).FindProperty("skeletonAnimation"), playback);
+			else if (behaviour is DoubleRewardButton) AssignIfEmpty(behaviour, new SerializedObject(behaviour).FindProperty("sklAnimation"), playback);
+			else if (behaviour is LevelComplete) AssignIfEmpty(behaviour, new SerializedObject(behaviour).FindProperty("doubleRewardAnimation"), playback);
+			else if (behaviour is CakeRaceHUD) AssignIfEmpty(behaviour, new SerializedObject(behaviour).FindProperty("cakeBarAnimation"), playback);
+			else if (behaviour is KingsFavoriteBubble) AssignIfEmpty(behaviour, new SerializedObject(behaviour).FindProperty("anim"), playback);
+		}
+	}
+
+	private static void AssignIfEmpty(MonoBehaviour behaviour, SerializedProperty property, SpineCompactPlayback playback)
+	{
 		if (property == null)
 		{
-			throw new InvalidOperationException(behaviour.GetType().Name + "." + fieldName + " is not serialized.");
+			throw new InvalidOperationException(behaviour.GetType().Name + " has no expected animation field.");
 		}
-		UnityEngine.Object current = property.objectReferenceValue;
-		if (current == null || current is Component component && component.gameObject == playback.gameObject && !(current is SpineCompactPlayback))
+		if (property.objectReferenceValue != null) return;
+		property.objectReferenceValue = playback;
+		property.serializedObject.ApplyModifiedPropertiesWithoutUndo();
+	}
+
+	/// <summary>CakeRaceComplete names one animation per rig; match the field to the player's clip.</summary>
+	private static void AssignCakeRaceCompleteFields(Transform root, SpineCompactPlayback playback, List<FieldReference> fields)
+	{
+		string clip = playback.Clip != null ? playback.Clip.name : string.Empty;
+		foreach (CakeRaceComplete complete in root.GetComponentsInChildren<CakeRaceComplete>(true))
 		{
-			property.objectReferenceValue = playback;
-			serialized.ApplyModifiedPropertiesWithoutUndo();
+			var serialized = new SerializedObject(complete);
+			SerializedProperty property;
+			if (clip.StartsWith("Judge_Pig_", StringComparison.Ordinal)) property = serialized.FindProperty("judgeAnimation");
+			else if (clip.StartsWith("EndScreen_Score_", StringComparison.Ordinal)) property = serialized.FindProperty("scoreAnimation");
+			else if (clip.StartsWith("EndScreen_Banner_", StringComparison.Ordinal)) property = serialized.FindProperty("bannerAnimation");
+			else return;
+			if (property == null)
+			{
+				throw new InvalidOperationException("CakeRaceComplete." + clip + " animation field is not serialized.");
+			}
+			bool claimed = fields.Exists(field => field.Behaviour == complete && field.Path == property.propertyPath && field.Owner == playback.gameObject);
+			if (!claimed && property.objectReferenceValue == null)
+			{
+				property.objectReferenceValue = playback;
+				serialized.ApplyModifiedPropertiesWithoutUndo();
+			}
 		}
 	}
 

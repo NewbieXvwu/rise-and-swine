@@ -33,6 +33,8 @@ public static class SpineBakeParity
 		public string Name;
 		public string DataPath;
 		public string PrefabPath;
+		/// <summary>The rig's own GameObject under the prefab root; empty for a root player.</summary>
+		public string PlayerPath;
 		public float PixelsPerUnit;
 	}
 
@@ -46,30 +48,30 @@ public static class SpineBakeParity
 
 	internal static readonly Rig[] Batch2 =
 	{
-		new Rig { Name = "FieldOfDreams", DataPath = "Assets/ScriptableObject/FieldOfDreams_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonFODSandbox.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
-		new Rig { Name = "FindTheSkulls", DataPath = "Assets/ScriptableObject/FindTheSkulls_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonSkullSandbox.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
-		new Rig { Name = "LittlePigAdventure", DataPath = "Assets/ScriptableObject/LittlePigAdventure_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonLPASandbox.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
-		new Rig { Name = "RiseAndSwine", DataPath = "Assets/ScriptableObject/RiseAndSwine_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonForest.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "FieldOfDreams", DataPath = "Assets/ScriptableObject/FieldOfDreams_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonFODSandbox.prefab", PlayerPath = "EpisodeAnimation", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "FindTheSkulls", DataPath = "Assets/ScriptableObject/FindTheSkulls_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonSkullSandbox.prefab", PlayerPath = "EpisodeAnimation", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "LittlePigAdventure", DataPath = "Assets/ScriptableObject/LittlePigAdventure_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonLPASandbox.prefab", PlayerPath = "EpisodeAnimation", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "RiseAndSwine", DataPath = "Assets/ScriptableObject/RiseAndSwine_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonForest.prefab", PlayerPath = "EpisodeAnimation", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	};
 
 	internal static readonly Rig[] Batch3 =
 	{
-		new Rig { Name = "TuskTilDawn", DataPath = "Assets/ScriptableObject/TuskTilDawn_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonHalloween.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
-		new Rig { Name = "BarrelPig", DataPath = "Assets/ScriptableObject/BarrelPig_SkeletonData.asset", PrefabPath = "Assets/Prefab/SeasonEndDialog.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "TuskTilDawn", DataPath = "Assets/ScriptableObject/TuskTilDawn_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonHalloween.prefab", PlayerPath = "EpisodeAnimation", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "BarrelPig", DataPath = "Assets/ScriptableObject/BarrelPig_SkeletonData.asset", PrefabPath = "Assets/Prefab/SeasonEndDialog.prefab", PlayerPath = "SkeletonUtility-Root/root/BN_Shake/RewardContainer/Barrel/Barrel", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 		new Rig { Name = "TV_Balloon", DataPath = "Assets/ScriptableObject/TV_Balloon_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch3/TV_Balloon/TV_Balloon_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	};
 
 	internal static readonly Rig[] Batch5 =
 	{
-		new Rig { Name = "CakeRace_MenuButton", DataPath = "Assets/ScriptableObject/CakeRace_MenuButton_SkeletonData.asset", PrefabPath = "Assets/Prefab/CakeRaceLocked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
-		new Rig { Name = "Judge_Pig", DataPath = "Assets/ScriptableObject/Judge_Pig_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch5/Judge_Pig/Judge_Pig_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
-		new Rig { Name = "FindTheStatues", DataPath = "Assets/ScriptableObject/FindTheStatues_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonStatueSandbox.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
-		new Rig { Name = "EndScreen_Score", DataPath = "Assets/ScriptableObject/EndScreen_Score_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch5/EndScreen_Score/EndScreen_Score_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "CakeRace_MenuButton", DataPath = "Assets/ScriptableObject/CakeRace_MenuButton_SkeletonData.asset", PrefabPath = "Assets/Prefab/CakeRaceLocked.prefab", PlayerPath = "SkeletonUtility-Root/root/BN_Shake/ItemBox/CakeRace", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "Judge_Pig", DataPath = "Assets/ScriptableObject/Judge_Pig_SkeletonData.asset", PrefabPath = "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab", PlayerPath = "JudgePig", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "FindTheStatues", DataPath = "Assets/ScriptableObject/FindTheStatues_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonStatueSandbox.prefab", PlayerPath = "EpisodeAnimation", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "EndScreen_Score", DataPath = "Assets/ScriptableObject/EndScreen_Score_SkeletonData.asset", PrefabPath = "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab", PlayerPath = "ScoreBar", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	};
 
 	internal static readonly Rig[] Batch4 =
 	{
-		new Rig { Name = "EndScreen_Banner", DataPath = "Assets/ScriptableObject/EndScreen_Banner_SkeletonData.asset", PrefabPath = "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "EndScreen_Banner", DataPath = "Assets/ScriptableObject/EndScreen_Banner_SkeletonData.asset", PrefabPath = "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab", PlayerPath = "CompletedBanner", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 		new Rig { Name = "Level_Up_Wheel_Prize", DataPath = "Assets/ScriptableObject/Level_Up_Wheel_Prize_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch4/Level_Up_Wheel_Prize/Level_Up_Wheel_Prize_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	};
 
@@ -79,6 +81,7 @@ public static class SpineBakeParity
 		DataPath = "Assets/ScriptableObject/ElPorkado_SkeletonData.asset",
 		// The game's own tile: the baked pilot copies were never used.
 		PrefabPath = "Assets/Prefab/EpisodeButtonMM.prefab",
+		PlayerPath = "EpisodeAnimation",
 		PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit,
 	};
 
@@ -156,24 +159,19 @@ public static class SpineBakeParity
 		}
 	}
 
-	/// <summary>An instance of a baked prefab in a preview scene, initialised like Awake.</summary>
+	/// <summary>
+	/// An instance of a baked prefab in a preview scene, initialised like Awake.
+	/// The player is the rig's own GameObject (its PlayerPath), never whichever
+	/// SpineCompactPlayback a children search happens to return: the cake-race
+	/// end screen holds the banner, the judge and the score side by side.
+	/// </summary>
 	internal sealed class BakedInstance : IDisposable
 	{
 		public readonly GameObject Root;
 		public readonly SpineCompactPlayback Playback;
-
-		public SpineCompactPlayback PlaybackFor(string animationName, string rigName)
-		{
-			foreach (SpineCompactPlayback candidate in Root.GetComponentsInChildren<SpineCompactPlayback>(true))
-			{
-				if (candidate.State == null || candidate.State.Data.FindAnimation(animationName) == null) continue;
-				if (candidate.name.IndexOf(rigName, System.StringComparison.OrdinalIgnoreCase) >= 0 || candidate.transform.parent != null && candidate.transform.parent.name.IndexOf(rigName, System.StringComparison.OrdinalIgnoreCase) >= 0) return candidate;
-			}
-			return Playback;
-		}
 		private readonly Scene m_Scene;
 
-		public BakedInstance(string prefabPath, SkeletonDataAsset data, string animationName = "", bool loop = false)
+		public BakedInstance(string prefabPath, SkeletonDataAsset data, string animationName = "", bool loop = false, string playerPath = null)
 		{
 			GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
 			if (prefab == null)
@@ -183,14 +181,25 @@ public static class SpineBakeParity
 			m_Scene = EditorSceneManager.NewPreviewScene();
 			Root = UnityEngine.Object.Instantiate(prefab);
 			SceneManager.MoveGameObjectToScene(Root, m_Scene);
-			Playback = Root.GetComponentInChildren<SpineCompactPlayback>(true);
-			if (Playback == null)
-			{
-				throw new InvalidOperationException(prefabPath + " has no SpineCompactPlayback");
-			}
+			Playback = FindPlayer(Root.transform, prefabPath, playerPath);
 			Playback.Configure(Playback.Clip, animationName, loop);
 			Playback.SetDefaultMix(data.defaultMix);
 			Playback.Initialize(true);
+		}
+
+		private static SpineCompactPlayback FindPlayer(Transform root, string prefabPath, string playerPath)
+		{
+			Transform owner = string.IsNullOrEmpty(playerPath) ? root : root.Find(playerPath);
+			if (owner == null)
+			{
+				throw new InvalidOperationException(prefabPath + " has no player at '" + playerPath + "'");
+			}
+			SpineCompactPlayback playback = owner.GetComponent<SpineCompactPlayback>();
+			if (playback == null)
+			{
+				throw new InvalidOperationException(prefabPath + " player '" + (string.IsNullOrEmpty(playerPath) ? root.name : playerPath) + "' has no SpineCompactPlayback");
+			}
+			return playback;
 		}
 
 		public void Dispose()
@@ -204,16 +213,121 @@ public static class SpineBakeParity
 		}
 	}
 
+	/// <summary>
+	/// A live Spine 3.4 rig for a baked player: the same SkeletonUtility follower
+	/// hierarchy, and one Override follower per baked Override, reading the same
+	/// driver Transform. Clip sampling uses it when the player carries overrides;
+	/// comparing a raw Skeleton would miss what the consumer does to the bone.
+	/// </summary>
+	internal sealed class LiveInstance : IDisposable
+	{
+		public readonly GameObject Root;
+		public readonly SkeletonAnimation Animation;
+		public readonly SkeletonUtility Utility;
+		private readonly Dictionary<string, Transform> m_OverrideDrivers;
+
+		public Skeleton Skeleton => Animation.skeleton;
+
+		public LiveInstance(SkeletonDataAsset dataAsset, SpineCompactPlayback baked)
+		{
+			Root = new GameObject("SpineBakeLive " + dataAsset.name);
+			try
+			{
+				Animation = Root.AddComponent<SkeletonAnimation>();
+				Animation.skeletonDataAsset = dataAsset;
+				Animation.Initialize(true);
+				Utility = AttachFollowers(Root, Animation, baked, out m_OverrideDrivers);
+			}
+			catch
+			{
+				if (Root != null) UnityEngine.Object.DestroyImmediate(Root);
+				throw;
+			}
+		}
+
+		/// <summary>The Transform the live Override follower reads for a bone, as the game moves it.</summary>
+		public Transform OverrideDriver(string boneName)
+		{
+			return m_OverrideDrivers.TryGetValue(boneName, out Transform driver) ? driver : null;
+		}
+
+		/// <summary>SkeletonAnimation's Apply, UpdateLocal, world transform and UpdateWorld order.</summary>
+		public void Sample(Animation animation, float time, bool loop)
+		{
+			Skeleton skeleton = Skeleton;
+			skeleton.SetToSetupPose();
+			animation.Apply(skeleton, -1f, time, loop, null);
+			foreach (SkeletonUtilityBone bone in Utility.utilityBones) bone.transformLerpComplete = false;
+			foreach (SkeletonUtilityBone bone in Utility.utilityBones) bone.DoUpdate();
+			skeleton.UpdateWorldTransform();
+			foreach (SkeletonUtilityBone bone in Utility.utilityBones) bone.DoUpdate();
+			skeleton.UpdateWorldTransform();
+		}
+
+		public void Dispose()
+		{
+			UnityEngine.Object.DestroyImmediate(Root);
+		}
+	}
+
+	/// <summary>
+	/// Spawns a SkeletonUtility follower hierarchy for a live SkeletonAnimation
+	/// and one Override follower per baked Override, copying the driver's authored
+	/// Transform so both rigs start from the same pose. Returns the utility; a rig
+	/// without overrides still gets the full follower hierarchy.
+	/// </summary>
+	internal static SkeletonUtility AttachFollowers(GameObject root, SkeletonAnimation animation, SpineCompactPlayback baked, out Dictionary<string, Transform> drivers)
+	{
+		drivers = new Dictionary<string, Transform>(StringComparer.Ordinal);
+		var utility = root.AddComponent<SkeletonUtility>();
+		utility.skeletonRenderer = animation;
+		utility.boneRoot = utility.GetBoneRoot();
+		utility.SpawnHierarchy(SkeletonUtilityBone.Mode.Follow, true, true, true);
+		if (baked == null) return utility;
+		foreach (SpineCompactBoneOverride over in baked.GetComponentsInChildren<SpineCompactBoneOverride>(true))
+		{
+			string boneName = over.transform.name;
+			SkeletonUtilityBone follow = null;
+			foreach (SkeletonUtilityBone candidate in utility.utilityBones)
+			{
+				if (candidate.mode == SkeletonUtilityBone.Mode.Follow && candidate.boneName == boneName)
+				{
+					follow = candidate;
+					break;
+				}
+			}
+			if (follow == null) throw new InvalidOperationException("Override " + boneName + ": the live rig has no follower for that bone.");
+			if (over.Source == null) throw new InvalidOperationException("Override " + boneName + ": the baked player has no driver.");
+			if (over.ParentReference != null) throw new InvalidOperationException("Override " + boneName + ": a parentReference is not supported by this probe.");
+			GameObject driver = utility.SpawnBone(follow.bone, follow.transform.parent, SkeletonUtilityBone.Mode.Override, over.Position, over.Rotation, over.Scale);
+			driver.name = over.Source.name;
+			driver.transform.localPosition = over.Source.localPosition;
+			driver.transform.localRotation = over.Source.localRotation;
+			driver.transform.localScale = over.Source.localScale;
+			SkeletonUtilityBone follower = driver.GetComponent<SkeletonUtilityBone>();
+			follower.overrideAlpha = over.Alpha;
+			follower.flipX = over.FlipX;
+			drivers[boneName] = driver.transform;
+		}
+		return utility;
+	}
+
 	/// <summary>Both skeletons in setup pose, then one clip applied at time with the given loop flag.</summary>
 	internal static void SamplePose(Skeleton reference, Animation animation, SpineCompactPlayback playback, float time, bool loop)
 	{
 		reference.SetToSetupPose();
 		animation.Apply(reference, -1f, time, loop, null);
 		reference.UpdateWorldTransform();
+		SampleCompact(animation, playback, time, loop);
+	}
+
+	/// <summary>The baked side of SamplePose, also used by the live-rig sampling.</summary>
+	internal static void SampleCompact(Animation animation, SpineCompactPlayback playback, float time, bool loop)
+	{
 		SpineCompactSkeleton compact = playback.Skeleton;
 		compact.SetToSetupPose();
 		SpineCompactClipData compactClip = playback.State.Data.FindAnimation(animation.Name);
-		if (compactClip == null) throw new System.InvalidOperationException("Parity: " + animation.Name + " is missing from the compact bake");
+		if (compactClip == null) throw new System.InvalidOperationException("Parity: " + animation.Name + " is missing from the compact bake on " + playback.name);
 		compact.Apply(compactClip, -1f, time, loop, null, 1f);
 		compact.UpdateTransforms();
 		playback.LateUpdate();
@@ -427,30 +541,50 @@ public static class SpineBakeParity
 			return rig.Name + ": missing " + rig.DataPath;
 		}
 		SkeletonData data = dataAsset.GetSkeletonData(false);
-		using (var baked = new BakedInstance(rig.PrefabPath, dataAsset))
+		using (var baked = new BakedInstance(rig.PrefabPath, dataAsset, playerPath: rig.PlayerPath))
 		{
 			var reference = new Skeleton(data);
 			reference.SetSkin(data.DefaultSkin);
-			var error = new VertexError();
-			foreach (Animation animation in data.Animations)
+			LiveInstance live = null;
+			try
 			{
-				SpineCompactPlayback playback = baked.PlaybackFor(animation.Name, rig.Name);
-				foreach (bool loop in new[] { false, true })
+				// A consumer Override follower changes the bone after Apply; only a
+				// live SkeletonUtility reproduces that (the end-screen score meter).
+				if (baked.Playback.GetComponentsInChildren<SpineCompactBoneOverride>(true).Length > 0)
 				{
-					float span = loop ? Mathf.Max(animation.Duration * 2f, 0.1f) : animation.Duration + 0.25f;
-					foreach (float time in SampleTimes(animation, span))
+					live = new LiveInstance(dataAsset, baked.Playback);
+				}
+				var error = new VertexError();
+				foreach (Animation animation in data.Animations)
+				{
+					SpineCompactPlayback playback = baked.Playback;
+					foreach (bool loop in new[] { false, true })
 					{
-						SamplePose(reference, animation, playback, time, loop);
-						string label = string.Format(CultureInfo.InvariantCulture, "{0} {1} {2} t={3:R}", rig.Name, animation.Name, loop ? "loop" : "once", time);
-						string poseError = ComparePose(label, reference, playback, error);
-						if (poseError != null)
+						float span = loop ? Mathf.Max(animation.Duration * 2f, 0.1f) : animation.Duration + 0.25f;
+						foreach (float time in SampleTimes(animation, span))
 						{
-							return poseError;
+							if (live == null) SamplePose(reference, animation, playback, time, loop);
+							else
+							{
+								live.Sample(animation, time, loop);
+								SampleCompact(animation, playback, time, loop);
+							}
+							Skeleton expected = live != null ? live.Skeleton : reference;
+							string label = string.Format(CultureInfo.InvariantCulture, "{0} {1} {2} t={3:R}", rig.Name, animation.Name, loop ? "loop" : "once", time);
+							string poseError = ComparePose(label, expected, playback, error);
+							if (poseError != null)
+							{
+								return poseError;
+							}
 						}
 					}
 				}
+				return error.Check(rig.Name, rig.PixelsPerUnit);
 			}
-			return error.Check(rig.Name, rig.PixelsPerUnit);
+			finally
+			{
+				live?.Dispose();
+			}
 		}
 	}
 
@@ -598,7 +732,128 @@ public static class SpineBakeParity
 			string error = RunRigSampling(rig);
 			if (error != null) return error;
 		}
+		string consumer = CheckBatch5Consumers();
+		if (consumer != null) return consumer;
+		return CheckBatch5OverrideFollower();
+	}
+
+	/// <summary>
+	/// The real cake-race end screen: one player on each original skeleton
+	/// GameObject, each wired to its own CakeRaceComplete field, with the banner
+	/// player of batch 4 left exactly as it was.
+	/// </summary>
+	private static string CheckBatch5Consumers()
+	{
+		const string path = "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab";
+		GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+		if (prefab == null) return path + ": missing";
+		CakeRaceComplete complete = prefab.GetComponentInChildren<CakeRaceComplete>(true);
+		if (complete == null) return path + ": no CakeRaceComplete";
+		var serialized = new SerializedObject(complete);
+		string[] players = { "JudgePig", "ScoreBar", "CompletedBanner" };
+		var playbacks = new SpineCompactPlayback[players.Length];
+		for (int i = 0; i < players.Length; i++)
+		{
+			Transform owner = prefab.transform.Find(players[i]);
+			if (owner == null) return path + ": missing player GameObject " + players[i];
+			playbacks[i] = owner.GetComponent<SpineCompactPlayback>();
+			if (playbacks[i] == null) return path + ": " + players[i] + " has no SpineCompactPlayback";
+			if (playbacks[i].Clip == null) return path + ": " + players[i] + " has no clip";
+		}
+		if (playbacks[0] == playbacks[1] || playbacks[0] == playbacks[2] || playbacks[1] == playbacks[2])
+		{
+			return path + ": the three rigs must keep three distinct players";
+		}
+		if (!playbacks[0].Clip.name.StartsWith("Judge_Pig_", StringComparison.Ordinal)) return path + ": JudgePig plays " + playbacks[0].Clip.name;
+		if (!playbacks[1].Clip.name.StartsWith("EndScreen_Score_", StringComparison.Ordinal)) return path + ": ScoreBar plays " + playbacks[1].Clip.name;
+		if (!playbacks[2].Clip.name.StartsWith("EndScreen_Banner_", StringComparison.Ordinal)) return path + ": CompletedBanner plays " + playbacks[2].Clip.name;
+		for (int i = 0; i < players.Length; i++)
+		{
+			SerializedProperty property = i == 0 ? serialized.FindProperty("judgeAnimation")
+				: i == 1 ? serialized.FindProperty("scoreAnimation")
+				: serialized.FindProperty("bannerAnimation");
+			if (property == null) return path + ": CakeRaceComplete animation field " + i + " is not serialized";
+			if (property.objectReferenceValue != playbacks[i]) return path + ": CakeRaceComplete field " + i + " is not " + players[i];
+		}
+		SkeletonDataAsset judge = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>("Assets/ScriptableObject/Judge_Pig_SkeletonData.asset");
+		SkeletonDataAsset score = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>("Assets/ScriptableObject/EndScreen_Score_SkeletonData.asset");
+		SkeletonDataAsset banner = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>("Assets/ScriptableObject/EndScreen_Banner_SkeletonData.asset");
+		foreach (SkeletonAnimation animation in prefab.GetComponentsInChildren<SkeletonAnimation>(true))
+		{
+			if (animation.skeletonDataAsset == judge) return path + ": legacy Judge_Pig SkeletonAnimation remains";
+			if (animation.skeletonDataAsset == score) return path + ": legacy EndScreen_Score SkeletonAnimation remains";
+			if (animation.skeletonDataAsset == banner) return path + ": legacy EndScreen_Banner SkeletonAnimation remains";
+		}
 		return null;
+	}
+
+	/// <summary>
+	/// Drives EndScreen_Score's BN_MeterFill_Center the way the score meter does:
+	/// the game moves the Override follower's Transform, not the bone. Every
+	/// frame, the live SkeletonUtilityBone and the baked player must land on the
+	/// same bone values and the same mesh vertices.
+	/// </summary>
+	private static string CheckBatch5OverrideFollower()
+	{
+		Rig rig = Batch5[3];
+		SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.DataPath);
+		if (dataAsset == null) return rig.Name + ": missing " + rig.DataPath;
+		SkeletonData data = dataAsset.GetSkeletonData(false);
+		Animation animation = data.FindAnimation("Intro_ScoreTally_RightBounce");
+		if (animation == null) return rig.Name + ": missing Intro_ScoreTally_RightBounce";
+		using (var baked = new BakedInstance(rig.PrefabPath, dataAsset, playerPath: rig.PlayerPath))
+		using (var live = new LiveInstance(dataAsset, baked.Playback))
+		{
+			const string boneName = "BN_MeterFill_Center";
+			Transform driver = live.OverrideDriver(boneName);
+			if (driver == null) return rig.Name + ": the live rig has no Override driver for " + boneName;
+			Transform bakedBone = FindByName(baked.Root.transform, boneName);
+			if (bakedBone == null) return rig.Name + ": the baked player has no " + boneName;
+			SkeletonUtilityBone follower = null;
+			foreach (SkeletonUtilityBone candidate in live.Utility.utilityBones)
+			{
+				if (candidate.mode == SkeletonUtilityBone.Mode.Follow && candidate.boneName == boneName)
+				{
+					follower = candidate;
+					break;
+				}
+			}
+			if (follower == null) return rig.Name + ": the live rig has no follower for " + boneName;
+			SpineCompactBoneOverride over = bakedBone.GetComponent<SpineCompactBoneOverride>();
+			if (over == null || over.Source == null) return rig.Name + ": " + boneName + " has no baked Override data";
+			baked.Playback.State.SetAnimation(0, animation.Name, false);
+			live.Animation.state.SetAnimation(0, animation.Name, false);
+			var error = new VertexError();
+			Vector3 authored = over.Source.localPosition;
+			for (int frame = 0; frame <= 240; frame++)
+			{
+				float t = frame / 240f;
+				float x = Mathf.Lerp(-1.2f, 1.2f, t);
+				if (frame > 120) x = Mathf.Lerp(1.2f, -0.4f, (frame - 120) / 120f);
+				over.Source.localPosition = new Vector3(x, authored.y, authored.z);
+				driver.localPosition = over.Source.localPosition;
+				baked.Playback.Update(1f / 60f);
+				baked.Playback.LateUpdate();
+				live.Animation.Update(1f / 60f);
+				if ((follower.transform.localPosition - bakedBone.localPosition).sqrMagnitude > 1e-8f)
+				{
+					return string.Format(CultureInfo.InvariantCulture, "{0} frame {1}: bone position {2}/{3}", boneName, frame, bakedBone.localPosition, follower.transform.localPosition);
+				}
+				if (Quaternion.Angle(follower.transform.localRotation, bakedBone.localRotation) > 0.01f)
+				{
+					return string.Format(CultureInfo.InvariantCulture, "{0} frame {1}: bone rotation {2}/{3}", boneName, frame, bakedBone.localRotation.eulerAngles, follower.transform.localRotation.eulerAngles);
+				}
+				Vector3 expectedScale = follower.transform.localScale;
+				Vector3 bakedScale = bakedBone.localScale;
+				if (Mathf.Abs(expectedScale.x - bakedScale.x) > 1e-5f || Mathf.Abs(expectedScale.y - bakedScale.y) > 1e-5f || Mathf.Abs(expectedScale.z - bakedScale.z) > 1e-5f)
+				{
+					return string.Format(CultureInfo.InvariantCulture, "{0} frame {1}: bone scale {2}/{3}", boneName, frame, bakedScale, expectedScale);
+				}
+				string poseError = ComparePose("Override " + boneName + " frame " + frame, live.Skeleton, baked.Playback, error);
+				if (poseError != null) return poseError;
+			}
+			return error.Check(rig.Name + " override", rig.PixelsPerUnit);
+		}
 	}
 
 	private static string CheckBatchSetup()
@@ -636,7 +891,7 @@ public static class SpineBakeParity
 		SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.DataPath);
 		if (dataAsset == null) return rig.Name + ": missing " + rig.DataPath;
 		SkeletonData data = dataAsset.GetSkeletonData(false);
-		using (var baked = new BakedInstance(rig.PrefabPath, dataAsset))
+		using (var baked = new BakedInstance(rig.PrefabPath, dataAsset, playerPath: rig.PlayerPath))
 		{
 			foreach (BoneData bone in data.Bones)
 			{
@@ -724,7 +979,7 @@ public static class SpineBakeParity
 		SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(ElPorkado.DataPath);
 		SkeletonData data = dataAsset.GetSkeletonData(false);
 		Animation animation = data.FindAnimation("ElPorkado_Idle");
-		using (var baked = new BakedInstance(ElPorkado.PrefabPath, dataAsset))
+		using (var baked = new BakedInstance(ElPorkado.PrefabPath, dataAsset, playerPath: ElPorkado.PlayerPath))
 		{
 			var reference = new Skeleton(data);
 			reference.SetSkin(data.DefaultSkin);

@@ -344,7 +344,9 @@ public sealed class SpineCompactSkeleton
 		{
 			if (!m_Bones.TryGetValue(pair.Key, out BoneState bone) || bone.Transform == null) continue;
 			SpineCompactBoneOverride over = pair.Value;
-			Transform source = bone.Transform;
+			// The original Override follower reads its own Transform (the game
+			// moves that driver); the bone Transform is only the fallback.
+			Transform source = over.Source != null ? over.Source : over.transform;
 			if (over.Position)
 			{
 				Vector3 target = over.ParentReference != null ? over.ParentReference.InverseTransformPoint(source.position) : source.localPosition;
