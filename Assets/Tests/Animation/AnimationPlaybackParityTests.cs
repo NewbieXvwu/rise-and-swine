@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Reflection;
 using System.Text;
 using NUnit.Framework;
 using RiseAndSwine.Modding;
@@ -604,6 +605,8 @@ public sealed class AnimationPlaybackParityTests
 			RemovePlaybackSystem(ref without);
 			Assert.IsFalse(HasPlaybackSystem(without), "the snapshot must not contain the playback system");
 			PlayerLoop.SetPlayerLoop(without);
+			Type loopType = typeof(AnimationPlayback).Assembly.GetType("RiseAndSwine.Modding.AnimationPlaybackPlayerLoop");
+			loopType.GetField("s_Installed", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, false);
 			for (int i = 0; i < 5; i++)
 			{
 				yield return null;
