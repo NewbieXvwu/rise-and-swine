@@ -26,6 +26,7 @@ A2 要把剩余的旧版 `UnityEngine.Animation` 组件逐批切到 `AnimationPl
 
 - **收益**：两个共享剪辑第一次在没有隔离副本的情况下取消 legacy，证明 A2 的“整组 owner + 剪辑翻转”路径可行；18 个组件全部落在纯视觉菜单/选关背景上，物理回放和鸟采样不受影响。
 - **代价与边界**：`AnimationPlayback` 首次求值会在每个 owner 上创建私有 `Animator` 和 `PlayableGraph`；它们不写回资产，但会出现在运行时的组件列表里。`MainMenu.unity` 等场景被 Unity 重写，diff 比组件数大。E6 的主菜单在转换前后都会因 cross-promotion 异步加载而超时，不能作为逐像素证据；海浪所在的底部条带在 E6 中逐像素相同。
+- **E6 噪声**：`ui/episode_selection` 左侧宝箱/奖励图标是逐帧动画，两次独立的 legacy 基线之间也会出现同样的差异：`before` vs `before-b` 平均差 2.5746、超阈值 2.2644%，bbox `(362,278)-(671,940)`；`before` vs `after` 是 2.5743、2.2644%，bbox 完全相同。`before` vs `before-c` 则是 1.6081、1.1867%。因此该图不是本批造成的回归，噪声底就是这个量级；`RaceLevelSelection` 和 `SandboxLevelSelection` 在两次基线之间也有 1.867 / 1.547% 的差异。
 - **后续批次**：继续用 `ConvertBatch` 指定剪辑集合；在转换某个剪辑的最后一个 owner 之前不要翻转它的 legacy。`ButtonPulse`、`LoadingIndicatorRoll` 这类多 owner 剪辑会需要单独的批次和代码路径改动。
 
 ## Testing
@@ -33,9 +34,9 @@ A2 要把剩余的旧版 `UnityEngine.Animation` 组件逐批切到 `AnimationPl
 - `python3 -I tools/check.py`：`All checks passed.`
 - EditMode `OceanAnimationCutoverTests`：2/2 通过。
 - 资产清单：全局旧组件 323 → 305，旧剪辑 55 → 53；本批资产内 57 → 39 个旧组件、18 个新 `AnimationPlayback`，非本批组件未动。
-- E6 1920×1080：九张菜单/选关图里八个差异为 0.000–0.005；`ui/episode_selection` 平均差 2.574、超阈值 2.264%，差异全部在左侧宝箱/奖励图标，海浪底部 80 px 条带平均差 0.000、0 个超阈值像素。Editor 的 `ui/main_menu` 前后都因 cross-promotion 超时；打包后的 capture player 里主菜单和 `Episode1LevelSelection` 都正常截到，海浪条带同样 0.000。
+- E6 1920×1080：九张菜单/选关图里八个差异为 0.000–0.005；`ui/episode_selection` 平均差 2.574、超阈值 2.264%，差异全部在左侧宝箱/奖励图标，海浪底部 80 px 条带平均差 0.000、0 个超阈值像素。两次独立的 legacy 基线 `before`/`before-b` 在该图的差值是 2.5746 / 2.2644%（同一 bbox），`before`/`before-c` 是 1.6081 / 1.1867%，所以这是截图噪声而不是本批回归。Editor 的 `ui/main_menu` 前后都因 cross-promotion 超时；打包后的 capture player 里主菜单和 `Episode1LevelSelection` 都正常截到，海浪条带同样 0.000。
 - 严格物理回放 `PhysicsReplayTests.Strict`：1/1 通过（120 步，耗时 98.95 秒）。第一次运行时 bundle 目录还是旧的，出现了随机哈希差异；删除 `Library/AssetBundles/StandaloneOSX` 和 `Assets/StreamingAssets/AssetBundles` 后从零重建，回放即通过。
-- E7 `PlayModeSmokeTests.MainMenuToLevelCompleteAndSave`：1/1 通过（12.68 秒，从主菜单走到通关并存档）。
+- E7 `PlayModeSmokeTests.MainMenuToLevelCompleteAndSave`：1/1 通过（12.68 秒，从主菜单走到通关并存档）。完整 PlayMode 套件一次运行 29/29 通过（21.49 秒）。
 - 鸟采样 `BirdSampleTests`：3/3 通过（本批不碰鸟，作为无回归证据）。
 - `tools/screenshots` 的 capture player（Mono 开发版，重建 bundle）：`ui/main_menu` 和 `ui/level_selection/Episode1LevelSelection` 各 1 张，`failed` 为空、`timedOut` 全为 false。
 - iOS 目标未在本批编译；A2 计划里它属于切换后的完整验收，放在后续批次或维护者集成检查。
