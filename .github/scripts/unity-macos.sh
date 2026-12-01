@@ -92,8 +92,9 @@ case "${1:-}" in
             -projectPath "$PWD" -buildTarget "$target" -executeMethod "$method"
         ;;
     xcode-ios)
-        # Compile the exported Xcode project without code signing and pack the
-        # app into Payload/ the way an .ipa is laid out.
+        # Compile the exported Xcode project without code signing, strip the
+        # local symbols of UnityFramework into a dSYM, and pack the app into
+        # Payload/ the way an .ipa is laid out.
         out="$PWD/Builds/iOS"
         project="$(find "$out" -maxdepth 1 -name '*.xcodeproj' | head -n 1)"
         [[ -n "$project" ]] || { echo "::error::Unity did not export an Xcode project."; exit 1; }
@@ -111,9 +112,51 @@ case "${1:-}" in
             CODE_SIGN_ENTITLEMENTS="" DEVELOPMENT_TEAM="" -quiet build
         app="$(find "$products/Release-iphoneos" -maxdepth 1 -name '*.app' | head -n 1)"
         [[ -n "$app" ]] || { echo "::error::xcodebuild did not produce an app."; exit 1; }
+        # UnityFramework keeps about half a million local symbols, a third of
+        # the binary (docs/research/build-size.md, step 1). Keep them in a
+        # dSYM made from the unstripped binary, so crash reports of this
+        # build can still be symbolicated, then strip them (strip -x keeps
+        # every global symbol, so linking and dlsym are unchanged).
+        framework="$app/Frameworks/UnityFramework.framework/UnityFramework"
+        [[ -f "$framework" ]] || { echo "::error::The app has no UnityFramework."; exit 1; }
+        dsyms="$RUNNER_TEMP/dSYMs"
+        rm -rf "$dsyms"
+        mkdir -p "$dsyms" dist
+        xcrun dsymutil "$framework" -o "$dsyms/UnityFramework.framework.dSYM"
+        uuid() { xcrun dwarfdump --uuid "$1" | awk '{print $2}'; }
+        locals() { nm "$1" | awk 'NF == 3 && $2 ~ /^[a-z]$/' | wc -l | tr -d ' '; }
+        nm -gU "$framework" | sort >"$RUNNER_TEMP/exports-before.txt"
+        size_before="$(stat -f %z "$framework")"
+        locals_before="$(locals "$framework")"
+        uuid_before="$(uuid "$framework")"
+        # ld gives an arm64 binary an ad-hoc signature even without signing;
+        # strip invalidates it, so sign it ad hoc again the same way (a
+        # sideloading tool replaces it on install).
+        signed=false
+        codesign -v "$framework" 2>/dev/null && signed=true
+        xcrun strip -x "$framework"
+        if [[ "$signed" == true ]]; then
+            codesign --force --sign - "$framework"
+            codesign -v "$framework"
+        fi
+        nm -gU "$framework" | sort >"$RUNNER_TEMP/exports-after.txt"
+        cmp -s "$RUNNER_TEMP/exports-before.txt" "$RUNNER_TEMP/exports-after.txt" ||
+            { echo "::error::Stripping changed the exported symbols of UnityFramework."; exit 1; }
+        [[ "$(uuid "$framework")" == "$uuid_before" ]] || { echo "::error::Stripping changed the UUID of UnityFramework."; exit 1; }
+        [[ "$(uuid "$dsyms/UnityFramework.framework.dSYM")" == "$uuid_before" ]] ||
+            { echo "::error::The dSYM does not match UnityFramework."; exit 1; }
+        size_after="$(stat -f %z "$framework")"
+        locals_after="$(locals "$framework")"
+        (cd "$dsyms" && zip -qry -X "$OLDPWD/dist/rise-and-swine-ios-dSYMs.zip" .)
+        mib() { awk -v b="$1" 'BEGIN { printf "%.2f", b / 1048576 }'; }
+        {
+            echo "### UnityFramework symbols"
+            echo "- $(mib "$size_before") → $(mib "$size_after") MiB, local symbols $locals_before → $locals_after, UUID $uuid_before (unchanged, matches the dSYM)"
+            echo "- $(wc -l <"$RUNNER_TEMP/exports-after.txt" | tr -d ' ') defined global symbols, unchanged"
+        } | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
         payload="$RUNNER_TEMP/ipa/Payload"
         rm -rf "${payload%/*}"
-        mkdir -p "$payload" dist
+        mkdir -p "$payload"
         ditto "$app" "$payload/${app##*/}"
         (cd "${payload%/*}" && zip -qry -X "$OLDPWD/dist/rise-and-swine-ios.ipa" Payload)
         ;;

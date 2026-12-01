@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 public class PartSelector : WPFMonoBehaviour, WidgetListener
@@ -252,14 +253,14 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 				}
 				gameObject2.GetComponent<DraggableButton>().DragIconScale = 1.75f;
 				Transform transform = gameObject2.transform.Find("PartCount");
-				transform.GetComponent<TextMesh>().text = (partDesc.maxCount - partDesc.useCount).ToString();
+				transform.GetComponent<TextMeshPro>().text = (partDesc.maxCount - partDesc.useCount).ToString();
 				transform.GetComponent<PartCounter>().m_partType = partDesc.part.m_partType;
 				transform.GetComponent<Renderer>().sortingOrder = 1;
 			}
 			else
 			{
 				Transform transform2 = gameObject2.transform.Find("Starlimit");
-				transform2.GetComponent<TextMesh>().text = num.ToString();
+				transform2.GetComponent<TextMeshPro>().text = num.ToString();
 				transform2.GetComponent<Renderer>().sortingOrder = 1;
 				int productPrice = Singleton<VirtualCatalogManager>.Instance.GetProductPrice("road_hogs_star_unlock");
 				if (productPrice > 0 && !Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)

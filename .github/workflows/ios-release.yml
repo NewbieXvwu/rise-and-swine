@@ -135,6 +135,15 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+      # The symbols stripped from UnityFramework, for symbolicating crash
+      # reports of this build.
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ios-dsym
+          path: dist/rise-and-swine-ios-dSYMs.zip
+          if-no-files-found: error
+          compression-level: 0
+
   publish:
     name: Add the .ipa to the GitHub Release
     needs: build
@@ -148,6 +157,11 @@ jobs:
           name: ios-release
           path: dist
 
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: ios-dsym
+          path: dist
+
       - name: Upload to the release of the macOS build
         shell: bash
         env:
@@ -157,7 +171,7 @@ jobs:
           BUILD: ${{ github.event.workflow_run.run_number }}
         run: |
           set -euo pipefail
-          gh release upload "$TAG" --clobber dist/rise-and-swine-ios.ipa
+          gh release upload "$TAG" --clobber dist/rise-and-swine-ios.ipa dist/rise-and-swine-ios-dSYMs.zip
           notes="$(gh release view "$TAG" --json body --jq .body)"
           ios_note='rise-and-swine-ios.ipa is an unsigned iPhone and iPad build (iOS / iPadOS 15 or later). Sign and install it with a sideloading tool such as AltStore, SideStore or Sideloadly, or install it with TrollStore.'
           if [[ "$notes" != *"$ios_note"* ]]; then

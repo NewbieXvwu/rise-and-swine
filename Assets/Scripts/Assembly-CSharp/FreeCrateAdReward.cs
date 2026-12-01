@@ -84,10 +84,6 @@ public class FreeCrateAdReward : WPFMonoBehaviour
 		Activate(false);
 	}
 
-	private const string CRATE_CONFIG_NAME = "free_crate_ad_reward";
-
-	private const string CRATE_TYPE = "LootCrateType";
-
 	private const int CooldownSeconds = 14400;
 
 	[SerializeField]

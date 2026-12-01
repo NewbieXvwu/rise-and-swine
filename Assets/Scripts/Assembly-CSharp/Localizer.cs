@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Globalization;
 using System.Xml.Linq;
+using TMPro;
 using UnityEngine;
 
 public class Localizer : Singleton<Localizer>
@@ -193,6 +194,41 @@ public class Localizer : Singleton<Localizer>
 		return (!(localeName == "en-EN")) ? Singleton<Localizer>.Instance.LanguageFont : Singleton<Localizer>.Instance.EnglishFont;
 	}
 
+	// The TextMeshPro version of GetFont's font, for world text that has been
+	// converted from TextMesh. It sits next to the legacy font as
+	// "<font name> SDF" (see WorldTextFontBuilder) and is loaded on first use.
+	public TMP_FontAsset GetTextFont(string localeName)
+	{
+		if (localeName == "en-EN")
+		{
+			if (englishTextFont == null && englishFont != null)
+			{
+				englishTextFont = Localizer.LoadTextFont(englishFontName);
+			}
+			return englishTextFont;
+		}
+		if (languageTextFont == null && languageSpecificFont != null)
+		{
+			languageTextFont = Localizer.LoadTextFont(languageFontName);
+		}
+		return languageTextFont;
+	}
+
+	public static string TextFontResourcePath(string fontName)
+	{
+		return "Localization/Fonts/" + fontName + " SDF";
+	}
+
+	private static TMP_FontAsset LoadTextFont(string fontName)
+	{
+		TMP_FontAsset fontAsset = Resources.Load<TMP_FontAsset>(Localizer.TextFontResourcePath(fontName));
+		if (fontAsset == null)
+		{
+			Debug.LogError("No TextMeshPro font asset for the locale font " + fontName + " at Resources/" + Localizer.TextFontResourcePath(fontName));
+		}
+		return fontAsset;
+	}
+
 	public LocaleParameters Resolve(string textId, string localeName = null)
 	{
 		Dictionary<string, LocaleParameters> dictionary = (!(localeName == "en-EN")) ? activeTranslations : englishTranslations;
@@ -210,6 +246,8 @@ public class Localizer : Singleton<Localizer>
 		if (fontName != "default")
 		{
 			languageSpecificFont = (Font)Resources.Load("Localization/Fonts/" + fontName, typeof(Font));
+			languageFontName = fontName;
+			languageTextFont = null;
 			return languageSpecificFont;
 		}
 		return true;
@@ -257,6 +295,7 @@ public class Localizer : Singleton<Localizer>
 				if (xelement4 != null)
 				{
 					englishFont = (Font)Resources.Load("Localization/Fonts/" + xelement4.Value, typeof(Font));
+					englishFontName = xelement4.Value;
 				}
 			}
 		}
@@ -314,6 +353,7 @@ public class Localizer : Singleton<Localizer>
 	{
 		activeTranslations.Clear();
 		languageSpecificFont = null;
+		languageTextFont = null;
 		currentLocale = DetectLocale();
 		PopulateTranslations(currentLocale);
 		EventManager.Send(new LocalizationReloaded(currentLocale));
@@ -330,6 +370,14 @@ public class Localizer : Singleton<Localizer>
 	private Font languageSpecificFont;
 
 	private Font englishFont;
+
+	private string languageFontName;
+
+	private string englishFontName;
+
+	private TMP_FontAsset languageTextFont;
+
+	private TMP_FontAsset englishTextFont;
 
 	private new static Localizer instance;
 

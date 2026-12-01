@@ -1,0 +1,18 @@
+# Pinned for tools/texture-quality/measure.py. Install with --no-deps
+# (README.md): UnityPy also declares fmod-toolkit, which bundles the
+# proprietary FMOD library and is only used to export audio.
+# UnityPy reads players and bundles; texture2ddecoder decodes BC, ASTC, ETC
+# and Crunch; numpy and Pillow compute the scores; the rest are UnityPy's
+# own dependencies. None of this is shipped with the game.
+unitypy==1.25.4
+texture2ddecoder==1.0.6
+numpy==2.5.5
+pillow==13.0.0
+brotli==1.2.1
+lz4==4.4.5
+attrs==26.1.0
+fsspec==2026.9.0
+tpk-ar==0.2.4
+astc-encoder-py==0.1.12
+etcpak==0.9.15
+archspec==0.2.8

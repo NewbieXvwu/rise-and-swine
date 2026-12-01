@@ -157,10 +157,6 @@ public class RewardPigRescuePopup : MonoBehaviour
 
 	public TextMesh rewardCountText;
 
-	private const string PIG_RESCUE_REWARD_TYPE_KEY = "PigRescueRewardType";
-
-	private const string PIG_RESCUE_REWARD_COUNT_KEY = "PigRescueRewardCount";
-
 	private bool isClaimSequence;
 
 	public enum RewardType

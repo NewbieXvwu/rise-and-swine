@@ -1,0 +1,73 @@
+# Agent Note: 世界空间文字试点（T1）：TextMesh 换成 TextMeshPro，排版逐字一致
+
+Status: implemented
+
+## Problem
+
+游戏里 1332 个世界空间文字都是旧版 `TextMesh`（动态字体、64 px 位图），Unity 7 之后的路线是 TextMeshPro。[计划](../../../../docs/plans/animation-and-text.md) 的 T1 要求先迁一组样本：主菜单文字、关卡里的零件计数、CJK 提示框、走深度测试的排行榜文字、带货币图标的文字；换完以后锚点、基线、颜色、裁剪、排序、深度、点击区域都和原来一样，只允许 SDF 字形边缘的差别。第一次尝试（草稿 PR #101）在 `TextMesh` 旁边叠一个 TMP 子物体，用动态字体资产，E6 平均差 0.9–31.3，原因是 TMP 自己的排版规则和 TextMesh 不同，单靠调字号和偏移对不齐。
+
+## Decision
+
+### 排版：先把 TextMesh 量准，再让 TMP 照着放
+
+- TextMesh 的排版用一个模型描述（`Assets/Editor/WorldText/WorldTextParity.cs` 的 `LegacyLayout`），并用像素对比证明它和 TextMesh 一致：同样的字体纹理、同样的材质，模型网格和 TextMesh 的渲染结果最大差 1 级（光栅化噪声），覆盖 5 个语言字体、9 种锚点、3 种对齐、行距、多行、首尾空格、空行、内嵌图标。
+- 模型的规则（都是量出来的，不是猜的）：
+  - 笔位每个字前进 `CharacterInfo.advance`（64 px 时的整数）；行高是 `Font.lineHeight`，第二行起每行再加 `lineHeight × lineSpacing`，末尾空行也算一行；
+  - 首个基线在块顶下方 `ascent` 处，`ascent` 是字面在 64 px 时的升部（CC Battle Cry 为 51.2，不是 `Font.ascent` 的 51）；
+  - 块宽是最宽一行的笔位宽（首尾空格都算），锚点取块上的点，对齐在块内放每一行；
+  - 字距只来自字体的 `kern` 表（只有 AngryBirds 有，73 对，整数像素）。字距作用在“上一个不是空格、制表符、换行的字”和当前字之间，所以会跨空格、跨换行生效；内嵌图标会打断字距；
+  - 但对齐时，一行按“笔位宽减去该行最后一个字前的字距”来算宽度；
+  - `<quad>` 图标高 `floor(scale × 64)`，宽为高 × 标签里三位小数的 UV 宽高比，站在基线上，前进其宽度。
+- `WorldTextLayout`（`Assets/Scripts/Assembly-CSharp/WorldText/`）挂在每个转换后的文字上，保存原来的 `anchor` 和 `alignment`。它订阅 `TMP_Text.OnPreRenderText`，在 TMP 排完版、上传网格之前，按上面的模型重新算每个字的笔位和基线，把顶点和 `textInfo` 移过去；字距也由它按 TextMesh 的规则施加，转换后的文字关掉 TMP 自己的字体特性（TMP 只给相邻字加字距）。
+- 同一个组件把渲染器（含 TMP 子网格）的 `localBounds` 设成 TextMesh 的块矩形：读文字渲染器 bounds 的代码拿到和以前一样的值，透明物体按距离排序时也和以前一样。
+
+### 字体资产：从游戏已带的字体烘焙静态 SDF
+
+- `WorldTextFontBuilder` 为 localization 里每个语言字体（以及它们回退的捆绑 CJK 字体）生成 `Resources/localization/fonts/<字体名> SDF.asset`，名字就是 `Localizer.GetTextFont` 加载的名字。字符集是可见 ASCII、Latin-1 和用该字体的各语言全部译文；旧字体没有的字放到它回退的捆绑字体资产里，和以前的回退顺序一致。
+- 资产描述的是旧字体，不是字体文件：前进量用旧字体的整数前进量；升部线和行高用旧字体的值；字距对只取 `kern` 表里的对，每对都从 TextMesh 量出来。
+- 字形盒用字体引擎画 SDF 时用的整像素盒（`glyphRect` 和向外取整的 bearing），不用它报告的小数轮廓盒。后者会让 TMP 把 SDF 图横向压窄约 4%、左移最多 1 px。
+- 采样 48 pt、padding 6；拉丁字体 1024×512，ZCOOL 和 LXGW 2048×2048，Mochiy 2048×1024。图集写成 PNG，导入为 Alpha8 单通道、不压缩、无 mipmap；仓库里全部字体资产约 5 MB。
+- 内嵌图标：`WorldTextIconBuilder` 按 `SpriteIconData` 为每个图集材质建一个 TMP sprite asset（`TMP Settings` 的默认 sprite asset 和它的回退），直接用原图集材质画；`TextMeshSpriteIcons` 对转换后的文字写 `<sprite name="[snout]">`，并在上传前把 sprite 的 UV 换成旧标签里三位小数的值。
+
+### 材质：按旧着色器做预设
+
+- `GUI/Text Shader` 在 URP 里不做深度测试（量过：会画在更近的不透明物体上面），`_Custom/Text Shader With Z Test` 做（`LEqual`），且忽略顶点色。预设材质 `Assets/Material/WorldText/<旧材质> (<字体资产>).mat` 记下旧材质的颜色（Z 测试着色器先 clamp）、`_ZTestMode` 和渲染队列（`PartCounterText` 是 3001）。
+- TMP Essential Resources 只保留 `TMP Settings`、默认样式表、换行规则文本和 `TMP_SDF-Mobile.shader`。这个着色器删掉了 URP 不用、Unity 7.0 也不再支持的 `Lighting`/`Fog` 固定管线命令，`ZTest` 改为材质属性 `_ZTestMode`。
+- `TextMeshLocale` 换语言时，旧路径把材质换成语言字体自带的 `GUI/Text` 材质并保留颜色；TMP 路径对应地用 `WorldText.LocaleMaterial(字体资产, 颜色)`。
+
+### 转换器与引用重绑
+
+- `WorldTextConverter` 分两步：旧字段类型还在时 `CaptureReferences` 把指向文字和其 Transform 的序列化引用（本资产和所有依赖它的资产）记到 `Library/WorldText/references.json`；改完字段类型后 `Convert` 删除 `TextMesh`、在原位置加 `TextMeshPro` 和 `WorldTextLayout`（保持与其他脚本的相对顺序），复原 Transform（Unity 保留原 fileID，改成 `RectTransform`，矩形是锚点处的一个点），按捕获结果重绑引用，最后 `Verify` 逐条核对。
+- 引用指向持有者（场景，或嵌套了目标预制件的预制件）里某个预制件实例的文字时，捕获同时记下这个文字在持有者里的路径和从根开始的兄弟序号，重绑指向该实例自己的文字。预制件资产里的那份文字被所有实例共用，指过去就丢了“是哪个实例”；同名实例只能靠序号区分。`Verify` 不再用重绑时的解析方法求“应指向谁”，而是从实际被指向的对象反查：组件类型、在持有者里的路径和序号、实例的原始来源是否为目标预制件的那个文字。`WorldTextLayoutTests.ConverterKeepsPrefabInstanceReferences` 用两个同名实例覆盖这一点（解析退回旧写法时测试失败，`Verify` 也报错）。对象头里的 `m_CorrespondingSourceObject`、`m_PrefabInstance`、`m_PrefabAsset` 不算引用。
+- 场景打开时编辑模式脚本（`GridLayout`、`NeatLayout`）会移动物体，保存场景时这些无关变化会被写进去；转换器保存后把未触碰物体的 YAML 文档恢复成原文，场景 diff 只包含转换的物体。
+- 这次转换的范围：`MainMenu.unity` 的 Facebook 提示气泡和蛋糕赛等级数字（含 4 个描边影子，`PlayerLevelRequirement.levelLabel` 的 5 个引用重绑到 `TextMeshPro[]`），`PartButton`/`DessertButton`/`PartUnavailableButton` 的计数，`tooltip`，`LeaderboardEntry`/`SingleLeaderboardEntry` 的名次及影子，`LeaderboardDialog` 的金币数及影子（`[snout]` 图标）。驱动它们的脚本改为 TMP：`Tooltip`、`PartCounter`、`PartSelector`、`DessertSelector`、`LeaderboardEntry.rankLabel`、`LeaderboardPlayerInfo.totalCoinsWonLabel`、`PlayerLevelRequirement`；共用的 `TextMeshLocale`、`TextMeshHelper`、`TextMeshSpriteIcons` 两条路径并存，到 T2 再删旧路径。`TextUpdated` 等消息的接收者和顺序不变。
+
+### 顺带修的缺陷
+
+四个 `LeaderboardFont*` 材质的 `_MainTex` 指向 Unity 内置字体纹理（反编译遗留），排行榜的名次、名字、分数、金币数一直是空白。现在指向 CC Battle Cry 的字体纹理，和其他文字材质一样。这是行为变化（排行榜文字重新可见），也是 E6“之前”截图能拍到这些文字的前提。
+
+## Alternatives considered
+
+- **在 TextMesh 旁叠 TMP 子物体（PR #101）** — 不碰脚本和引用，风险看似最小；但旧组件和新组件同时存在，每个文字多一个渲染器，排版只能按样本手调，E6 对不上，也是 `TextSharpener` 注释里已否掉的路线。
+- **只靠 TMP 自己的对齐和字体度量** — 不需要每次排版后再移动顶点；但 TMP 按可见字符和每个字体的升部对齐，尾随空格、块锚点和行对齐不同、回退字形、图标、跨空格字距都会让位置不同，而这些在游戏里都出现。
+- **TMP 的字距特性** — 不需要自己查表；但 TMP 只给相邻两个字加字距，还会把不同字体资产的字形索引混在一起查表，和 TextMesh 不同。
+- **动态字体资产** — 不用预生成字符集；但打包后仍依赖源字体、首次出现的字形会改图集，排版和截图都不稳定，计划也要求静态图集。玩家名等任意文字的动态回退留给 T2。
+- **把图集作为资产内嵌纹理** — Unity 的默认做法；但 YAML 里的纹理数据约为 PNG 的 3–8 倍，仓库会多出约 30 MB。
+- **按截图调 `_FaceDilate` 让 SDF 笔画变粗** — 能让差值更小；但这是按眼调参。真正的原因是字形盒错位，修掉以后墨迹边缘与 TextMesh 相差 0.125 字体像素以内，不需要调粗细。
+
+## Consequences
+
+- **收益**：排版与 TextMesh 一致到浮点精度（8 个语言、2052 种排版，笔位和基线最大差 0.004 字体像素）；E6 中除排序打平的排行榜名次外，所有样本的位移 ≤ 0.2 px、渲染器 bounds 差 0，剩下的差别都在字形边缘（`% flat` 接近 0）。字体资产不依赖系统字体，静态、可复现，修改 localization 后重跑 builder 即可。
+- **代价与已知上限**：
+  - `WorldTextLayout` 每次 TMP 重新生成网格都会遍历一遍字符，文字频繁变化时有额外 CPU 开销。
+  - 内存：英文常驻约 0.5 MiB；中文再加 4 MiB（ZCOOL 或 LXGW），日文再加 2 MiB（Mochiy）。
+  - 没有实现 `<size>`、`<b>`、制表符（游戏文本里都没有用到），也不转换非零 `offsetZ`、`fontSize`、`fontStyle` 的 TextMesh（库存里没有，转换器遇到会报错），T2 处理。
+  - 两条法语注册文案以 U+0090 控制字符开头，TMP 会把它画成缺字方块，旧版什么也不画；不在样本里，T2 处理。
+  - 排行榜名次和它的影子排序层、顺序、深度都相同（`SetRank` 把名次的 z 缩放设成 0），谁先画由 Unity 的平局规则决定。两次旧版运行之间就会互换，所以 E6 里这对的差值等于噪声，不是转换造成的。
+  - `TextSharpener` 只处理 TextMesh；转换后的文字本来就清晰，它在 T2 退役。它并不像注释说的那样“排版不变”：放大 N 倍栅格化后，TextMesh 用 N×64 px 下取整的前进量和行度量，位置和 bounds 都会偏离原版的 64 px 排版。4K、锐化开（默认）时实测（8 种语言，`~/rs-screenshots/t1/sharp/`）：真正被放大的只有甜点计数、蛋糕赛等级数字和排行榜名次（零件计数、提示框、气泡、带图标的金币数系数为 1，与原版逐像素相同）；锐化后的旧版相对原版局部位移最大 0.5 px，renderer bounds 差最大 1.3 px；TMP 相对原版最大 0.2 px、bounds 差 0。所以 TMP 与“锐化后的旧版”在排行榜名次上相差最多 0.7 px，这是锐化器自己的偏差，TMP 不跟随（跟随就要按分辨率改变排版，偏离原版）。
+
+## Verification
+
+- `Assets/Tests/WorldText/WorldTextLayoutTests.cs`（EditMode）：TextMesh 与模型逐像素一致；TMP 与模型逐字一致；字距对与 TextMesh 一致；深度测试行为一致；各语言译文的每个字都有字形；每个图标标签都有 sprite；样本预制件已转换且组件顺序正确。
+- `unity command script eval 'return WorldTextConverter.Verify();'` 核对样本（包括不能在测试里打开的 `MainMenu.unity`）和 5 条重绑的引用。
+- E6：`ScreenshotCapture` 的 `text/` 目标和 `ui/main_menu`，以 `-rs-capture-locale <语言> -rs-capture-sharp-text 0` 拍 8 种语言 × 1920×1080 与 3840×2160，用 `tools/screenshots/text_pairs.py` 对比裁切图，并以两次旧版运行的差作噪声底。

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 public class DessertSelector : MonoBehaviour, WidgetListener
@@ -84,7 +85,7 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 				gameObject2.GetComponent<DraggableButton>().DragIconScale = 1.75f;
 				gameObject2.GetComponent<DraggableButton>().DragObject = gameObject;
 				Transform transform = gameObject2.transform.Find("PartCount");
-				transform.GetComponent<TextMesh>().text = num.ToString();
+				transform.GetComponent<TextMeshPro>().text = num.ToString();
 				transform.GetComponent<MeshRenderer>().sortingOrder = 3;
 				gameObject2.transform.parent = m_scrollList.transform;
 				m_scrollList.AddButton(gameObject2.GetComponent<Widget>());
@@ -161,7 +162,7 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 	private void SetButtonCount(Widget button, int count)
 	{
 		Transform transform = button.transform.Find("PartCount");
-		transform.GetComponent<TextMesh>().text = count.ToString();
+		transform.GetComponent<TextMeshPro>().text = count.ToString();
 	}
 
 	private string GetKingPigTotalText()
@@ -673,8 +674,6 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 	private Camera m_mainCam;
 
 	private int availableDessertsCount;
-
-	private GameObject m_Cursor;
 
 	private AudioSource m_LastExpressionSound;
 

@@ -1,4 +1,5 @@
 ﻿using System;
+using TMPro;
 using UnityEngine;
 
 public class TextMeshLocale : MonoBehaviour
@@ -8,6 +9,11 @@ public class TextMeshLocale : MonoBehaviour
 		set
 		{
 			postfix = value;
+			if (targetText != null)
+			{
+				targetText.text = localeParameters.translation + postfix;
+				return;
+			}
 			targetTextMesh.text = localeParameters.translation + postfix;
 		}
 	}
@@ -20,6 +26,11 @@ public class TextMeshLocale : MonoBehaviour
 	private void ApplyLocale(string localeName = null)
 	{
 		localeParameters = Singleton<Localizer>.Instance.Resolve(originalTextContents, localeName);
+		if (targetText != null)
+		{
+			ApplyLocaleToText(localeName);
+			return;
+		}
 		Font font = Singleton<Localizer>.Instance.GetFont(localeName);
 		if (font)
 		{
@@ -34,10 +45,26 @@ public class TextMeshLocale : MonoBehaviour
 		targetTextMesh.lineSpacing = originalLineSpacing * localeParameters.lineSpacingFactor;
 	}
 
+	// The same steps, in the same order, for a text converted to TextMeshPro.
+	private void ApplyLocaleToText(string localeName)
+	{
+		TMP_FontAsset font = Singleton<Localizer>.Instance.GetTextFont(localeName);
+		if (font)
+		{
+			Color color = targetText.fontSharedMaterial.GetColor(ShaderUtilities.ID_FaceColor);
+			targetText.font = font;
+			targetText.fontSharedMaterial = WorldText.LocaleMaterial(font, color);
+		}
+		targetText.text = localeParameters.translation + postfix;
+		TextUpdatedMessage.SendUpwards(gameObject);
+		targetText.fontSize = originalFontSize * localeParameters.characterSizeFactor;
+		targetText.lineSpacing = WorldText.ToTextMeshProLineSpacing(originalLineSpacing * localeParameters.lineSpacingFactor);
+	}
+
 	public void RefreshTranslation(string localeName = null)
 	{
 		Init();
-		originalTextContents = targetTextMesh.text;
+		originalTextContents = (targetText != null) ? targetText.text : targetTextMesh.text;
 		ApplyLocale(localeName);
 	}
 
@@ -53,9 +80,19 @@ public class TextMeshLocale : MonoBehaviour
 			return;
 		}
 		targetTextMesh = GetComponent<TextMesh>();
-		originalCharacterSize = TextSharpener.BaseCharacterSize(targetTextMesh);
-		originalLineSpacing = targetTextMesh.lineSpacing;
-		originalTextContents = targetTextMesh.text;
+		if (targetTextMesh == null)
+		{
+			targetText = GetComponent<TextMeshPro>();
+			originalFontSize = targetText.fontSize;
+			originalLineSpacing = WorldText.ToTextMeshLineSpacing(targetText.lineSpacing);
+			originalTextContents = targetText.text;
+		}
+		else
+		{
+			originalCharacterSize = TextSharpener.BaseCharacterSize(targetTextMesh);
+			originalLineSpacing = targetTextMesh.lineSpacing;
+			originalTextContents = targetTextMesh.text;
+		}
 		EventManager.Connect(new EventManager.OnEvent<LocalizationReloaded>(ReceiveLocalizationReloaded));
 		isInitialized = true;
 	}
@@ -71,6 +108,10 @@ public class TextMeshLocale : MonoBehaviour
 	}
 
 	private TextMesh targetTextMesh;
+
+	private TextMeshPro targetText;
+
+	private float originalFontSize;
 
 	private string originalTextContents = string.Empty;
 
