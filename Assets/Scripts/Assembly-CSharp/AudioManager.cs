@@ -547,10 +547,6 @@ public class AudioManager : Singleton<AudioManager>
 
 	private bool m_paused;
 
-	private const string AudioMuteKey = "AudioMuted";
-
-	private const float AudioClipRepeatLimit = 0.15f;
-
 	private bool m_applicationPaused;
 
 	public delegate void OnAudioMuted(bool muted);

@@ -263,7 +263,7 @@ def check_decision_notes():
     return problems
 
 
-TOOL_TEST_DIRS = [os.path.join("tools", "screenshots")]
+TOOL_TEST_DIRS = [os.path.join("tools", "screenshots"), os.path.join("tools", "physics-replay")]
 
 
 def check_tool_tests(files):

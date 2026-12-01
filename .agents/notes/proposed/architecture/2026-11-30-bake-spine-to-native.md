@@ -58,6 +58,10 @@ Status: proposed
 - **高密度 E6**：匹配的 2560×1600 `ui/main_menu`、`ui/episode_selection`、七个 level-selection 页面 **10/10 通过**，中位平均差 0.000，最坏 0.028（Episode6LevelSelection，最大通道 45）。菜单的 cross-promotion cart 是异步的；匹配基线使用没有 cart 的一次 capture（`/tmp/e6-review-before/2560x1600`），候选 `/tmp/e6-review-after/2560x1600`，报告 `/tmp/e6-review-report/report.md`。
 - **事件**：`Unlock`/`Unlock2` 在 `CakeRace_MenuButton`，不在 `Wheel_Parent` 的 PopUp/Shake 里；MainMenu 现有订阅仍属于第三个 rig。compact wheel 没有 LockBreak 可重接；`EventFired` 已存在但没有 cutover 消费者。
 
+## 批量转换计划
+
+剩余 32 个 rig 按 [spine-bake-batch-plan.md](../../../docs/research/spine-bake-batch-plan.md) 分批：先做无 inheritance/weighted/FFD/constraint 的 region-only（Batch 1：CakeBar、EpicWow、JackPotStar、Loot_Box_Scrap），再做耳朵 inheritScale、事件/剪切、weighted/skin、FFD/draw-order，最后做 Craft_Machine/RoadHogs/GroundHogDay 的 IK/transform/path constraint 和 Cake Race 堆叠 track；每个 PR 4–6 个 rig，带 Spine 参考 parity、自然首帧 E6、2x 数据上限、strict replay 和 PlayMode。最后一个 PR 才删除 Spine runtime、SharpJson 和 JSON，并更新 THIRD-PARTY-NOTICES。`CakeBar` 先按静态背景转换，真实堆叠 timer 语义与 `Bomb` 在 constraint/timer 批次重新验收。
+
 ## 切换前必须完成（评审遗留）
 
 - **层和外部排序**：烘焙附件现在没有继承源 `Renderer` 的 layer；UI 源在 layer 10，烘焙器写的是 0，接入真实摄像机栈后会落到背景摄像机。切换时附件必须继承源渲染器的 layer，并保留它在原层级里的外部排序位置，不能只在烘焙根上加一个 `SortingGroup`。

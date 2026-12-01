@@ -308,8 +308,6 @@ public class TextDialog : WPFMonoBehaviour
 		}
 	}
 
-	private const string APPEAR_ANIMATION_NAME = "PopUp";
-
 	[SerializeField]
 	protected int maxCharactersInLine;
 

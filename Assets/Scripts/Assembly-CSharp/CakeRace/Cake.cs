@@ -73,7 +73,5 @@ namespace CakeRace
 		private static int s_cakeCount;
 
 		private int m_cakeIndex;
-
-		private float m_maxDistance;
 	}
 }

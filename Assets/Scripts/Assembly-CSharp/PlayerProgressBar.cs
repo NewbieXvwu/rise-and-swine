@@ -355,8 +355,6 @@ public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget, I
 
 	private static PlayerProgressBar instance;
 
-	private const string LevelUpLocalizationKey = "LOOT_WHEEL_TITLE";
-
 	[SerializeField]
 	private Transform experienceFillMeter;
 

@@ -19,19 +19,6 @@ public class LootWheel : WPFMonoBehaviour
 		}
 	}
 
-	private int RewardsLeft
-	{
-		get
-		{
-			int rewardsLeft = 0;
-			for (int i = 0; i < wheelSlots.Length; i++)
-			{
-				rewardsLeft += wheelSlots[i].RewardsLeft;
-			}
-			return rewardsLeft;
-		}
-	}
-
 	public event Action<WheelSlot> SpinCompleted;
 
 	public event Action PayoutFinished;

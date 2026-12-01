@@ -939,17 +939,11 @@ public class IngameCamera : WPFMonoBehaviour
 
 	private LevelManager.CameraLimits m_cameraLimits;
 
-	private const float ShowNextTargetCameraDelay = 2f;
-
-	private const bool ZoomToNextBoxWhenCompleted = false;
-
 	private CameraPreview m_cameraPreview;
 
 	private Camera m_camera;
 
 	private Vector3 currentPos;
-
-	private Vector3 followPosition;
 
 	private Vector3 panPosition;
 
@@ -976,10 +970,6 @@ public class IngameCamera : WPFMonoBehaviour
 	private float m_autoZoomAmount;
 
 	private bool m_autoZoomEnabled = true;
-
-	private const float CAMERA_MAX_ZOOM = 20f;
-
-	private const float CAMERA_PREVIEW_ZOOM = 9f;
 
 	private float m_cameraBuildZoom;
 

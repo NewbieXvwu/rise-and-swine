@@ -321,8 +321,6 @@ public class TutorialBook : WPFMonoBehaviour
 
 	private Vector3 m_flippingPagePosition;
 
-	private const float m_leftPageOffset = -4.4f;
-
 	private bool m_opening;
 
 	private bool m_turningPageRight;
@@ -336,12 +334,6 @@ public class TutorialBook : WPFMonoBehaviour
 	private GameObject m_hinge;
 
 	private int m_pageState;
-
-	private const int m_normalRenderQueue = 3000;
-
-	private const int m_renderQueue = 3001;
-
-	private const int m_sortingOrder = 100;
 
 	private GameObject m_buttonsPanel;
 

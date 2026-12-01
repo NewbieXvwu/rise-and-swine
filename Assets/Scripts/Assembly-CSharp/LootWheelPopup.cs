@@ -168,7 +168,5 @@ public class LootWheelPopup : TextDialog
 	[SerializeField]
 	private GameObject disabledSpinButton;
 
-	private bool coinsWasVisible;
-
 	private bool scrapWasVisible;
 }

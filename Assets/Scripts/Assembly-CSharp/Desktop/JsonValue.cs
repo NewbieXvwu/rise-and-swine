@@ -7,25 +7,28 @@ using System.Numerics;
 using Newtonsoft.Json;
 
 // The game's JSON boundary. Read builds the object graph the MiniJSON library
-// (removed in F4 step 3) used to build, and the To* methods turn it into typed collections once, in the
-// order the source table enumerates it: config tables use that order to pick
-// the first matching sale or reward, and a replay's collect times are copied
-// in that order.
+// (removed in F4 step 3) used to build, and the To* methods turn it into typed
+// collections once, in the order the source table enumerates it. That order is
+// Unity 6.7 Mono's Hashtable order on every runtime: config tables use it to
+// pick the first matching sale or reward, and a replay's collect times are
+// copied in it.
 public static class JsonValue
 {
 	// One object read with Read, for CakeRaceReplay: a single pass, so the
-	// collect times come in the order one Hashtable filled in source order
-	// enumerates them, as with MiniJSON. Throws on malformed text; returns
-	// null for a value that is not an object.
+	// collect times come in the order Unity 6.7 Mono's Hashtable would
+	// enumerate them after filling it in source order, as with MiniJSON.
+	// Throws on malformed text; returns null for a value that is not an object.
 	public static Dictionary<string, object> DecodeObject(string json)
 	{
 		return ToDictionary(Read(json));
 	}
 
 	// Reads one JSON value into what MiniJSON's decoder made of it: objects as
-	// Hashtables filled in source order (a duplicate key overwrites the earlier
-	// value), arrays as ArrayLists, every number as a double, an explicit null
-	// as a null entry. Text after the first value is ignored, as MiniJSON did.
+	// string-keyed dictionaries filled in source order (a duplicate key
+	// overwrites the earlier value) but enumerated in Unity 6.7 Mono's
+	// Hashtable order on every runtime, arrays as ArrayLists, every number as a
+	// double, an explicit null as a null entry. Text after the first value is
+	// ignored, as MiniJSON did.
 	// Json.NET accepts some things MiniJSON rejected (comments, single quotes,
 	// unquoted names, NaN and Infinity, `undefined`, constructors); those throw
 	// here so they stay errors. Malformed input throws; MiniJSON returned null,
@@ -62,12 +65,12 @@ public static class JsonValue
 		{
 			case JsonToken.StartObject:
 				{
-					var table = new Hashtable();
+					var table = new MonoOrderedTable();
 					while (Next(reader))
 					{
 						if (reader.TokenType == JsonToken.EndObject)
 						{
-							return table;
+							return table.ToOrderedDictionary();
 						}
 						RequireDoubleQuotes(reader);
 						string key = (string)reader.Value;
@@ -75,7 +78,7 @@ public static class JsonValue
 						{
 							break;
 						}
-						table[key] = ReadValue(reader);
+						table.Set(key, ReadValue(reader));
 					}
 					throw new JsonReaderException("Unexpected end of the JSON text.");
 				}

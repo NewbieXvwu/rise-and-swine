@@ -527,22 +527,6 @@ public class RewardDialog : MonoBehaviour
 		}
 	}
 
-	private const string REWARD_PREFAB = "UI/Amazon/DailyReward";
-
-	private const float OFFSET = 6.8f;
-
-	private const float SCALING_WIDTH = 11f;
-
-	private const string LOC_REWARD_FIRST_DAY = "REWARD_FIRST_DAY";
-
-	private const string LOC_REWARD_DAY = "REWARD_DAY";
-
-	private const string LOC_REWARD_CLAIM = "REWARD_CLAIM";
-
-	private const string LOC_REWARD_LATER = "REWARD_LATER";
-
-	private const string LOC_REWARD_ERROR = "REWARD_ERROR";
-
 	public readonly string BundleRewardInfo = "IAP_BUNDLES_PAGE_TEXT";
 
 	public readonly Dictionary<PrizeType, string> RewardInfos = new Dictionary<PrizeType, string>
