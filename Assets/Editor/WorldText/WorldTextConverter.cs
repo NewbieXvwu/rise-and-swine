@@ -61,6 +61,34 @@ public static class WorldTextConverter
 			"Assets/Prefab/PartUnavailableButton.prefab",
 			"Assets/Resources/ui/tooltip.prefab",
 		}),
+		// The main menu and what it opens or shows on every screen: its
+		// dialogs, the loot wheel, the resource bar and its buttons, the
+		// about page, notifications and confirmations, the asset loading
+		// messages, the cheats panel and the one cutscene with text.
+		("menus", new[]
+		{
+			"Assets/Scene/Scenes/UI/MainMenu.unity",
+			"Assets/SpineBaked/Wheel_Parent/LootWheel_Baked.prefab",
+			"Assets/Prefab/RegularRewardBG.prefab",
+			"Assets/Prefab/RewardPopup.prefab",
+			"Assets/Prefab/GenericText.prefab",
+			"Assets/Prefab/ResourceBar.prefab",
+			"Assets/Prefab/SnoutButton.prefab",
+			"Assets/Prefab/ScrapButton.prefab",
+			"Assets/Prefab/StarCountInfo.prefab",
+			"Assets/Prefab/AchievementPopup.prefab",
+			"Assets/Resources/ui/notificationpopup.prefab",
+			"Assets/Resources/ui/confirmationpopup.prefab",
+			"Assets/Resources/ui/aboutpage.prefab",
+			"Assets/Resources/ui/tutorialpage.prefab",
+			"Assets/Resources/ui/amazon/dailyreward.prefab",
+			"Assets/Resources/ui/amazon/dailyrewardday.prefab",
+			"Assets/Resources/splashes/sequences/assetdownloadcontainer.prefab",
+			"Assets/Resources/prefabs/assetloaderrortext.prefab",
+			"Assets/Resources/prefabs/assetloadcriticalerrortext.prefab",
+			"Assets/Scene/Scenes/UI/CheatsPanel.unity",
+			"Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity",
+		}),
 	};
 
 	[Serializable]
