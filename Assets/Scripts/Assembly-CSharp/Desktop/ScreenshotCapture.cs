@@ -339,6 +339,8 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("text/ingame/StatuePopup", () => SecretPopup("text/ingame/StatuePopup", "episode_6_level_17", true)));
 		list.Add(new Target("text/ingame/RoadHogsParts", () => RoadHogsParts("text/ingame/RoadHogsParts")));
 		list.Add(new Target("text/ingame/PartListing", () => FoDBanner("text/ingame/PartListing")));
+		list.Add(new Target("text/ingame/CakeRacePreview", () => CakeRacePreview("text/ingame/CakeRacePreview")));
+		list.Add(new Target("text/ingame/RaceResult", () => RaceResult("text/ingame/RaceResult")));
 
 		// Last: once opened, the loot wheel comes back with every main menu.
 		list.Add(new Target("text/menus/LootWheel", () => MainMenuDialog("text/menus/LootWheel", "LootWheel")));
@@ -795,6 +797,78 @@ public class ScreenshotCapture : MonoBehaviour
 		CakeRaceMode.OpponentReplay = null;
 	}
 
+	// A cake race's preview menu: its personal-best dialog only exists in that
+	// mode (CakeRacePersonalBestDialog hides itself otherwise), so the normal
+	// level preview never shows those three labels.
+	private IEnumerator CakeRacePreview(string id)
+	{
+		Stage(id, "load");
+		yield return Load(() =>
+		{
+			CakeRaceMode.OpponentReplay = new CakeRace.CakeRaceReplay("capture", "Hogster", 42, false, new Dictionary<int, int>());
+			LevelManager.GameModeIndex = 1;
+			Singleton<GameManager>.Instance.LoadRaceLevel("R-1");
+		}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+		ScreenshotCapture.RemoveDailyLootCrates();
+		yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+		if (WPFMonoBehaviour.levelManager == null || !(WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode))
+		{
+			LevelManager.GameModeIndex = 0;
+			CakeRaceMode.OpponentReplay = null;
+			Fail(id, "build", "R-1 did not load as a cake race");
+			yield break;
+		}
+		Stage(id, "preview");
+		WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.PreviewWhileBuilding);
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+		yield return Capture(id);
+		Stage(id, "close");
+		LevelManager.GameModeIndex = 0;
+		CakeRaceMode.OpponentReplay = null;
+		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+	}
+
+	// A race level's results screen, where ResultTime is drawn: the game only
+	// fills it in when the level manager is a race level, and a cake race sets
+	// m_raceLevel false, so this starts R-1 as a race and completes it.
+	private IEnumerator RaceResult(string id)
+	{
+		Stage(id, "load");
+		yield return Load(() => Singleton<GameManager>.Instance.LoadRaceLevel("R-1"), () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+		ScreenshotCapture.RemoveDailyLootCrates();
+		yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+		LevelManager levelManager = WPFMonoBehaviour.levelManager;
+		if (levelManager == null || !levelManager.m_raceLevel)
+		{
+			Fail(id, "build", "R-1 did not load as a race level");
+			yield break;
+		}
+		Stage(id, "auto-build");
+		UnityEngine.Random.InitState(Seed);
+		if (levelManager.m_oneStarContraption != null)
+		{
+			levelManager.SetGameState(LevelManager.GameState.AutoBuilding);
+			yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Building, AutoBuildTimeoutFrames);
+		}
+		Stage(id, "run");
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		EventManager.Send(new UIEvent(UIEvent.Type.Play));
+		yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Running, PreviewTimeoutFrames);
+		if (levelManager == null || levelManager.gameState != LevelManager.GameState.Running)
+		{
+			Fail(id, "run", "the race did not start");
+			yield break;
+		}
+		Stage(id, "complete");
+		levelManager.SetGameState(LevelManager.GameState.Completed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames * 3);
+		yield return Capture(id);
+	}
+
 	// The Free of Dosh banner on the part listing, whose 15 labels are static;
 	// the customization screen opens the listing the same way.
 	private IEnumerator FoDBanner(string id)
@@ -827,9 +901,11 @@ public class ScreenshotCapture : MonoBehaviour
 		{
 			intro.gameObject.SetActive(false);
 		}
+		// The machine's own intro animation runs after the dialog is gone and
+		// keeps its buttons locked until it ends.
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames);
+		yield return Settle(ScreenFrames * 5);
 		yield return Capture(id);
 	}
 
