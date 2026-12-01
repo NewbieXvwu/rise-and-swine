@@ -362,6 +362,7 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("text/shop/LootCrateOpen", () => LootCrateOpening("text/shop/LootCrateOpen")));
 		list.Add(new Target("text/shop/DailyChallenge", () => DailyChallenge("text/shop/DailyChallenge")));
 		list.Add(new Target("text/shop/Slots", () => CakeRaceScreen("text/shop/Slots")));
+		list.Add(new Target("text/shop/KingsFavorite", () => KingsFavorite("text/shop/KingsFavorite")));
 		list.Add(new Target("text/shop/SlotUnlock", () => CakeRaceDialog("text/shop/SlotUnlock", slots => slots.ShowUnlockDialog(LootCrateType.Wood, 160, 3600, null, UnlockLootCrateSlotDialog.UnlockType.PurchaseLockedCrate))));
 		list.Add(new Target("text/shop/NoFreeSlots", () => CakeRaceDialog("text/shop/NoFreeSlots", slots => slots.ShowNoFreeSlotsDialog(LootCrateType.Wood, null))));
 		// Last: once opened, the loot wheel comes back with every main menu.
@@ -1159,7 +1160,18 @@ public class ScreenshotCapture : MonoBehaviour
 	// screen is the crate itself.
 	private IEnumerator LootCrateOpening(string id)
 	{
-		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+		// The dialog is drawn by the level's HUD camera in the game; on the
+		// main menu camera it sits too high and the reward labels fall off the
+		// bottom of the screen. Load the first episode level and leave it in
+		// the building state, where the game opens a crate.
+		yield return Load(() => Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(WPFMonoBehaviour.gameData.m_episodeLevels[0].Name, 0), () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+		ScreenshotCapture.RemoveDailyLootCrates();
+		yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+		if (WPFMonoBehaviour.levelManager == null || WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Building)
+		{
+			Fail(id, "load", "the level did not reach the building state");
+			yield break;
+		}
 		Stage(id, "open");
 		// The crate's rewards are drawn from the global random state, so seed
 		// before it is spawned (opening it awards progress, which is why this
@@ -1167,7 +1179,14 @@ public class ScreenshotCapture : MonoBehaviour
 		UnityEngine.Random.InitState(Seed);
 		// The spawner already places the dialog 2.5 units in front of the HUD
 		// camera, which is where the game shows it.
-		LootCrateOpenDialog dialog = LootCrate.SpawnLootCrateOpeningDialog(LootCrateType.Wood, 1, Singleton<GuiManager>.Instance.FindCamera(), null, new LootCrate.AnalyticData("capture", "0", LootCrate.AdWatched.NotApplicaple));
+		LootCrateOpenDialog dialog = LootCrate.SpawnLootCrateOpeningDialog(LootCrateType.Wood, 1, WPFMonoBehaviour.hudCamera, null, new LootCrate.AnalyticData("capture", "0", LootCrate.AdWatched.NotApplicaple));
+		// The reward column sits below the crate; lift the dialog so both
+		// reward labels are inside the viewport and the pixel comparison sees
+		// the whole text.
+		if (dialog != null && WPFMonoBehaviour.hudCamera != null)
+		{
+			dialog.transform.position += Vector3.up * (WPFMonoBehaviour.hudCamera.orthographicSize * 0.12f);
+		}
 		ScreenshotCapture.RestartParticles();
 		yield return Settle(ScreenFrames);
 		yield return Capture(id);
@@ -1215,6 +1234,54 @@ public class ScreenshotCapture : MonoBehaviour
 		ScreenshotCapture.RestartParticles();
 		yield return Settle(ScreenFrames);
 		yield return Capture(id);
+	}
+
+	// The King's Favourite popup the cake race menu's bubble opens: its
+	// description carries the {0} bonus placeholder and a localized
+	// multiplier, which the shop conversion moved to TextMeshPro.
+	private IEnumerator KingsFavorite(string id)
+	{
+		Stage(id, "load");
+		yield return Load(() => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), () => SceneIs("CakeRaceMenu") && !Loader.isLoadingLevel);
+		Stage(id, "settle");
+		yield return CakeRaceMenuSettled();
+		if (!Singleton<CakeRaceKingsFavorite>.IsInstantiated())
+		{
+			Fail(id, "favorite", "the cake race favorite singleton is not available");
+			yield break;
+		}
+		CakeRaceKingsFavorite favorite = Singleton<CakeRaceKingsFavorite>.Instance;
+		if (favorite.CurrentFavorite == null)
+		{
+			// Offline the seed fetch never fills it; a fixed regular part keeps
+			// the capture deterministic.
+			List<BasePart> parts = CustomizationManager.GetAllTierParts(BasePart.PartTier.Regular, CustomizationManager.PartFlags.None);
+			if (parts.Count == 0)
+			{
+				Fail(id, "favorite", "no regular part for the king's favorite");
+				yield break;
+			}
+			typeof(CakeRaceKingsFavorite).GetProperty("CurrentFavorite").SetValue(favorite, parts[0]);
+		}
+		KingsFavoriteBubble bubble = FindAnyObjectByType<KingsFavoriteBubble>(FindObjectsInactive.Include);
+		if (bubble == null)
+		{
+			Fail(id, "favorite", "the cake race menu has no king's favorite bubble");
+			yield break;
+		}
+		Stage(id, "open");
+		bubble.OpenDialog();
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames * 2);
+		yield return Capture(id);
+		Stage(id, "close");
+		foreach (KingsFavoriteDialog dialog in FindObjectsByType<KingsFavoriteDialog>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+		{
+			dialog.Close();
+			Destroy(dialog.gameObject);
+		}
+		yield return Settle(2);
 	}
 
 	// Waits, bounded, until the menu's loading lock is gone.
