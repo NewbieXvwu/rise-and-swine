@@ -374,6 +374,22 @@ def class_of(config, path, size):
 
 # ---- main ------------------------------------------------------------------
 
+def crop_content(built, source, region):
+    """Crops a padded texture and its source to the art rows.
+
+    The textures in `content` are padded at the top to a power of two in this
+    repository; a build from before the padding has the art height instead.
+    Crop each side by the layout it has, so re-measuring an old build scores
+    its art rather than a stretched copy of it.
+    """
+    width, height = region
+    if source.shape[0] > height:
+        source = source[-height:, :width]
+        if built.shape[0] > height:
+            built = built[-height:, :width]
+    return built, source
+
+
 def measure(build, label, out, repo, originals, subject, classes_path):
     config = load_classes(classes_path)
     index = source_index(repo)
@@ -398,14 +414,11 @@ def measure(build, label, out, repo, originals, subject, classes_path):
                 # Unity keeps a one-channel texture's value in alpha; its
                 # source PNG is grayscale, the value in RGB.
                 built = np.concatenate([np.repeat(built[..., 3:4], 3, axis=-1), np.ones_like(built[..., 3:4])], axis=-1)
-            built = resize(built, (source.shape[1], source.shape[0]))
             region = config.get("content", {}).get(tex["name"])
             if region:
-                # Padded at the top to a power of two: only the bottom rows
-                # are the art, and padding would score as a perfect match.
-                width, height = region
-                built, source = built[-height:, :width], source[-height:, :width]
+                built, source = crop_content(built, source, region)
                 record["content"] = region
+            built = resize(built, (source.shape[1], source.shape[0]))
             record["vs_source"] = compare(built, source)
             orig = original_image(repo, parent, originals, path)
             if orig is not None:
@@ -562,6 +575,22 @@ def self_test():
     gradient[..., 3] = 1
     round_trip = resize(resize(gradient, (128, 128)), (64, 64))
     check("resizing up and back keeps a gradient", compare(round_trip, gradient)["ssim"] > 0.99)
+    art = rng.random((24, 32, 4)).astype(np.float32)
+    art[..., 3] = 1
+    padded = np.concatenate([np.repeat(art[:1], 8, axis=0), art], axis=0)
+    region = [32, 24]
+    got_built, got_source = crop_content(padded, padded, region)
+    check("a padded build and its padded source crop to the art",
+          got_built.shape[:2] == (24, 32) and got_source.shape[:2] == (24, 32)
+          and compare(got_built, got_source)["ssim"] == 1.0)
+    got_built, got_source = crop_content(art, padded, region)
+    check("an old unpadded build is scored against the padded source's art, not stretched",
+          got_built.shape[:2] == (24, 32) and got_source.shape[:2] == (24, 32)
+          and compare(got_built, got_source)["ssim"] == 1.0)
+    got_built, got_source = crop_content(art, art, region)
+    check("an old unpadded source is scored without the crop",
+          got_built.shape[:2] == (24, 32) and got_source.shape[:2] == (24, 32)
+          and compare(got_built, got_source)["ssim"] == 1.0)
     config = load_classes(os.path.join(HERE, "classes.json"))
     record = {"class": "terrain-border", "vs_source": {"ssim": 1.0, "psnr": 99.0, "tile": 1.0},
               "vs_original": {"built": {"ssim": 1.0, "psnr": 48.13, "tile": 1.0}, "ssim_loss": 0.0, "psnr_loss": 11.87}}
