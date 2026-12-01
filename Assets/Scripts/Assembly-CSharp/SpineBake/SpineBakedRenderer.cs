@@ -18,6 +18,9 @@ public sealed class SpineBakedRenderer : MonoBehaviour
 	/// <summary>The attachment's own name (not its skin key).</summary>
 	public string AttachmentName;
 
+	/// <summary>Bone path for mesh vertices; empty on the pre-matrix pilot assets.</summary>
+	public string BonePath;
+
 	/// <summary>Index of the attachment's unit quad in the clip file's geometry.</summary>
 	public int MeshIndex;
 

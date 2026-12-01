@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Globalization;
 using System.Reflection;
 using Spine;
@@ -43,6 +44,14 @@ public static class SpineBakeParity
 		new Rig { Name = "Loot_Box_Scrap", DataPath = "Assets/ScriptableObject/Loot_Box_Scrap_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch1/Loot_Box_Scrap/Loot_Box_Scrap_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	};
 
+	internal static readonly Rig[] Batch2 =
+	{
+		new Rig { Name = "FieldOfDreams", DataPath = "Assets/ScriptableObject/FieldOfDreams_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonFODSandbox.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "FindTheSkulls", DataPath = "Assets/ScriptableObject/FindTheSkulls_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonSkullSandbox.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "LittlePigAdventure", DataPath = "Assets/ScriptableObject/LittlePigAdventure_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonLPASandbox.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "RiseAndSwine", DataPath = "Assets/ScriptableObject/RiseAndSwine_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonForest.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+	};
+
 	internal static readonly Rig ElPorkado = new Rig
 	{
 		Name = "ElPorkado",
@@ -64,6 +73,10 @@ public static class SpineBakeParity
 			CheckSkinResolution,
 			RunBatch1,
 			CheckBatch1Consumers,
+			RunBatch2,
+			CheckBatch2Consumers,
+			CheckBatchSetup,
+			CheckFollowerTransforms,
 			SpineBakeCallbackParity.Run,
 		};
 		foreach (Func<string> check in checks)
@@ -280,6 +293,7 @@ public static class SpineBakeParity
 			times.Add(1e-4f);
 			times.Add(duration - 1e-4f);
 			times.Add(duration + 1e-4f);
+		times.Add(duration + 1e-3f);
 		}
 		for (float t = 0f; t < span; t += step * 0.5f)
 		{
@@ -379,6 +393,152 @@ public static class SpineBakeParity
 			}
 			return error.Check(rig.Name, rig.PixelsPerUnit);
 		}
+	}
+
+	private static string CheckFollowerTransforms()
+	{
+		SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>("Assets/ScriptableObject/EpicWow_SkeletonData.asset");
+		using (var baked = new BakedInstance("Assets/SpineBaked/Batch1/EpicWow/EpicWow_Baked.prefab", dataAsset))
+		{
+			var legacy = new GameObject("Legacy EpicWow");
+			try
+			{
+				var animation = legacy.AddComponent<SkeletonAnimation>();
+				animation.skeletonDataAsset = dataAsset;
+				animation.Initialize(true);
+				var utility = legacy.AddComponent<SkeletonUtility>();
+				utility.skeletonRenderer = animation;
+				var root = new GameObject("Bones");
+				root.transform.SetParent(legacy.transform, false);
+				utility.boneRoot = root.transform;
+				utility.SpawnHierarchy(SkeletonUtilityBone.Mode.Follow, true, true, true);
+				var followers = legacy.GetComponentsInChildren<SkeletonUtilityBone>(true);
+				var probes = new Dictionary<SkeletonUtilityBone, Transform>();
+				foreach (SkeletonUtilityBone follower in followers)
+				{
+					var probe = new GameObject("Probe").transform;
+					probe.SetParent(follower.transform, false);
+					probe.localPosition = new Vector3(0f, 0f, -5f);
+					probes[follower] = probe;
+				}
+				foreach (string clip in new[] { "Intro1", "Intro2" })
+				{
+				animation.state.SetAnimation(0, clip, false);
+				baked.Playback.State.SetAnimation(0, clip, false);
+				for (int frame = 0; frame < 120; frame++)
+				{
+					animation.Update(1f / 60f);
+					foreach (SkeletonUtilityBone follower in followers) follower.DoUpdate();
+					baked.Playback.Update(1f / 60f);
+					foreach (SkeletonUtilityBone follower in followers)
+					{
+						Transform target = FindByName(baked.Root.transform, follower.boneName);
+						if (target == null) return "EpicWow follower " + follower.boneName + ": missing baked bone";
+						if ((follower.transform.position - target.position).sqrMagnitude > 1e-8f || Quaternion.Angle(follower.transform.rotation, target.rotation) > 0.01f || (follower.transform.lossyScale - target.lossyScale).sqrMagnitude > 1e-8f)
+						{
+							return string.Format(CultureInfo.InvariantCulture, "EpicWow follower {0} frame {1}: pos {2}/{3} rot {4}/{5} scale {6}/{7}", follower.boneName, frame, follower.transform.position, target.position, follower.transform.rotation.eulerAngles, target.rotation.eulerAngles, follower.transform.lossyScale, target.lossyScale);
+						}
+						Vector3 probe = probes[follower].position;
+						Vector3 expectedProbe = target.TransformPoint(new Vector3(0f, 0f, -5f));
+						if ((probe - expectedProbe).sqrMagnitude > 1e-8f) return "EpicWow follower " + follower.boneName + " frame " + frame + ": z -5 probe " + probe + " vs " + expectedProbe;
+					}
+				}
+				}
+			}
+			finally
+			{
+				UnityEngine.Object.DestroyImmediate(legacy);
+			}
+		}
+		return null;
+	}
+
+	private static Transform FindByName(Transform root, string name)
+	{
+		foreach (Transform transform in root.GetComponentsInChildren<Transform>(true))
+		{
+			if (transform.name == name) return transform;
+		}
+		return null;
+	}
+
+	private static string CheckBatchSetup()
+	{
+		foreach (Rig rig in Batch1)
+		{
+			string error = CheckRigSetup(rig);
+			if (error != null) return error;
+		}
+		foreach (Rig rig in Batch2)
+		{
+			string error = CheckRigSetup(rig);
+			if (error != null) return error;
+		}
+		return null;
+	}
+
+	private static string CheckRigSetup(Rig rig)
+	{
+		SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.DataPath);
+		if (dataAsset == null) return rig.Name + ": missing " + rig.DataPath;
+		SkeletonData data = dataAsset.GetSkeletonData(false);
+		using (var baked = new BakedInstance(rig.PrefabPath, dataAsset))
+		{
+			foreach (BoneData bone in data.Bones)
+			{
+				SpineCompactBoneSetup setup = null;
+				foreach (SpineCompactBoneSetup candidate in baked.Playback.Skeleton.Setup)
+				{
+					if (candidate.Path == bone.Name || candidate.Path.EndsWith("/" + bone.Name, StringComparison.Ordinal))
+					{
+						setup = candidate;
+						break;
+					}
+				}
+				if (setup == null) return rig.Name + ": no baked setup for bone " + bone.Name;
+				if (setup.Position.x != bone.X || setup.Position.y != bone.Y || setup.Rotation != bone.Rotation || setup.Scale.x != bone.ScaleX || setup.Scale.y != bone.ScaleY || setup.InheritRotation != bone.InheritRotation || setup.InheritScale != bone.InheritScale || setup.ShearX != bone.ShearX || setup.ShearY != bone.ShearY)
+				{
+					return rig.Name + " " + bone.Name + ": baked setup " + setup.Position + " " + setup.Rotation + " " + setup.Scale + ", Spine " + bone.X + "," + bone.Y + " " + bone.Rotation + " " + bone.ScaleX + "," + bone.ScaleY;
+				}
+				SpineCompactSpecialBone marker = baked.Root.GetComponentsInChildren<SpineCompactSpecialBone>(true).FirstOrDefault(m => m.name == bone.Name);
+				if (marker != null && (marker.InheritRotation != bone.InheritRotation || marker.InheritScale != bone.InheritScale))
+				{
+					return rig.Name + " " + bone.Name + ": inherit flags differ";
+				}
+			}
+		}
+		return null;
+	}
+
+	public static string RunBatch2()
+	{
+		foreach (Rig rig in Batch2)
+		{
+			string error = RunRigSampling(rig);
+			if (error != null) return error;
+		}
+		return null;
+	}
+
+	private static string CheckBatch2Consumers()
+	{
+		string[] prefabs =
+		{
+			"Assets/Prefab/EpisodeButtonFODSandbox.prefab",
+			"Assets/Prefab/EpisodeButtonSkullSandbox.prefab",
+			"Assets/Prefab/EpisodeButtonLPASandbox.prefab",
+			"Assets/Prefab/EpisodeButtonForest.prefab",
+		};
+		foreach (string path in prefabs)
+		{
+			GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+			if (prefab == null) return path + ": missing";
+			if (prefab.GetComponentInChildren<SkeletonAnimation>(true) != null) return path + ": legacy SkeletonAnimation remains";
+			SpineCompactPlayback playback = prefab.GetComponentInChildren<SpineCompactPlayback>(true);
+			if (playback == null) return path + ": no compact playback";
+			if (playback.transform.name != "EpisodeAnimation") return path + ": playback is on " + playback.transform.name;
+		}
+		return null;
 	}
 
 	public static string RunElPorkado()

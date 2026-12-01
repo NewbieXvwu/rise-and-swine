@@ -84,8 +84,14 @@ The implementation is a separate PR from this plan, as are batches 2–10.
   layer, order and enabled state. It never samples. An empty initial
   animation stays empty.
 - The skeleton draws as one mesh on the source `MeshRenderer`, as
-  `SkeletonRenderer` did. Draw order is quad/submesh order inside that mesh;
+  `SkeletonRenderer` did. Vertices come from Spine's bone world matrices
+  (`a,b,c,d,worldX,worldY`), ported from `Bone.UpdateWorldTransform`, so
+  non-uniform parents, shear and `inheritRotation`/`inheritScale = false` are
+  represented exactly. Draw order is quad/submesh order inside that mesh;
   never add per-slot renderers or a `SortingGroup` around a consumer skeleton.
+- Unity bone Transforms are only for followers/icons/socket children and
+  match `SkeletonUtilityBone` Follow decomposition, including its inability to
+  represent shear; never use them for mesh vertices.
 - `MeshRenderer.enabled` is the consumers' whole-skeleton visibility; the
   current attachment is internal skeleton state.
 - Colour keys are the slot's float RGBA; attachment colour and premultiply

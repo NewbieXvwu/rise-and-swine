@@ -11,7 +11,8 @@ using UnityEngine;
 /// </summary>
 public static class SpineCompactFormat
 {
-	private const int Magic = 0x53424332;
+	private const int Magic = 0x53424333;
+	private const int Magic2 = 0x53424332;
 
 	public static byte[] Pack(SpineCompactClipData[] clips)
 	{
@@ -41,16 +42,18 @@ public static class SpineCompactFormat
 		using (var stream = new MemoryStream(data))
 		using (var reader = new BinaryReader(stream, Encoding.UTF8))
 		{
-			if (reader.ReadInt32() != Magic)
+			int magic = reader.ReadInt32();
+			if (magic != Magic && magic != Magic2)
 			{
-				Debug.LogError("SpineCompactFormat: not a version 2 compact clip file; rebake it.");
+				Debug.LogError("SpineCompactFormat: not a compact clip file; rebake it.");
 				return new SpineCompactClipData[0];
 			}
+			bool hasBoneFlags = magic == Magic;
 			int count = reader.ReadInt32();
 			var clips = new SpineCompactClipData[count];
 			for (int i = 0; i < count; i++)
 			{
-				clips[i] = ReadClip(reader);
+				clips[i] = ReadClip(reader, hasBoneFlags);
 			}
 			return clips;
 		}
@@ -67,6 +70,10 @@ public static class SpineCompactFormat
 			WriteVector3(w, item.Position);
 			w.Write(item.Rotation);
 			WriteVector3(w, item.Scale);
+			w.Write(item.InheritRotation);
+			w.Write(item.InheritScale);
+			w.Write(item.ShearX);
+			w.Write(item.ShearY);
 		});
 		WriteArray(writer, clip.Bones, (w, item) =>
 		{
@@ -191,7 +198,7 @@ public static class SpineCompactFormat
 		});
 	}
 
-	private static SpineCompactClipData ReadClip(BinaryReader reader)
+	private static SpineCompactClipData ReadClip(BinaryReader reader, bool hasBoneFlags)
 	{
 		var clip = new SpineCompactClipData
 		{
@@ -199,12 +206,23 @@ public static class SpineCompactFormat
 			Duration = reader.ReadSingle(),
 			SlotCount = reader.ReadInt32(),
 		};
-		clip.Setup = ReadArray(reader, r => new SpineCompactBoneSetup
+		clip.Setup = ReadArray(reader, r =>
 		{
-			Path = r.ReadString(),
-			Position = ReadVector3(r),
-			Rotation = r.ReadSingle(),
-			Scale = ReadVector3(r),
+			var setup = new SpineCompactBoneSetup
+			{
+				Path = r.ReadString(),
+				Position = ReadVector3(r),
+				Rotation = r.ReadSingle(),
+				Scale = ReadVector3(r),
+			};
+			if (hasBoneFlags)
+			{
+				setup.InheritRotation = r.ReadBoolean();
+				setup.InheritScale = r.ReadBoolean();
+				setup.ShearX = r.ReadSingle();
+				setup.ShearY = r.ReadSingle();
+			}
+			return setup;
 		});
 		clip.Bones = ReadArray(reader, r => new SpineCompactBoneTrack
 		{

@@ -42,7 +42,7 @@ public static class SpineCompactBaker
 			var clips = new List<SpineCompactClipData>();
 			foreach (Animation animation in data.Animations)
 			{
-				SpineCompactClipData clip = BuildClip(data, skeleton, animation, root, bones, Array.Empty<string>());
+				SpineCompactClipData clip = BuildClip(data, skeleton, animation, root, bones);
 				clip.Geometry = geometry.ToArray();
 				clips.Add(clip);
 			}
@@ -112,36 +112,37 @@ public static class SpineCompactBaker
 			BoneData boneData = data.Bones.Items[i];
 			Bone bone = skeleton.Bones.Items[i];
 			Transform transform = transforms[i];
-			bool ear = boneData.Name == "Ear_L" || boneData.Name == "Ear_R";
-			if (ear)
+			Transform parent = root.transform;
+			if (boneData.Parent != null && bones.TryGetValue(boneData.Parent.Name, out Transform parentBone))
 			{
-				transform.SetParent(root.transform, false);
-				SpineBaker.Matrix2x3 world = SpineBaker.GetRootMatrix(skeleton, bone);
-				transform.localPosition = new Vector3(world.Tx, world.Ty, 0f);
-				transform.localRotation = Quaternion.Euler(0f, 0f, world.Rotation);
-				transform.localScale = new Vector3(world.ScaleX, world.ScaleY, 1f);
-				result.WorstDecompositionError = Mathf.Max(result.WorstDecompositionError, world.Shear);
+				parent = parentBone;
 			}
-			else
+			transform.SetParent(parent, false);
+			// Setup comes from BoneData, never from a decomposed Unity Transform:
+			// the old SkeletonUtilityBone counter-scaling (Ear_R 1.003009 instead
+			// of 0.846) must not leak into the baked setup.
+			transform.localPosition = new Vector3(boneData.X, boneData.Y, 0f);
+			transform.localRotation = Quaternion.Euler(0f, 0f, boneData.Rotation);
+			transform.localScale = new Vector3(boneData.ScaleX, boneData.ScaleY, 1f);
+			result.WorstDecompositionError = Mathf.Max(result.WorstDecompositionError, Mathf.Abs(boneData.ShearX) + Mathf.Abs(boneData.ShearY));
+			if (!boneData.InheritRotation || !boneData.InheritScale)
 			{
-				Transform parent = root.transform;
-				if (boneData.Parent != null && bones.TryGetValue(boneData.Parent.Name, out Transform parentBone))
-				{
-					parent = parentBone;
-				}
-				transform.SetParent(parent, false);
-				SpineBaker.Matrix2x3 local = SpineBaker.GetLocalMatrix(skeleton, bone, boneData.Parent);
-				transform.localPosition = new Vector3(local.Tx, local.Ty, 0f);
-				transform.localRotation = Quaternion.Euler(0f, 0f, local.Rotation);
-				transform.localScale = new Vector3(local.ScaleX, local.ScaleY, 1f);
-				result.WorstDecompositionError = Mathf.Max(result.WorstDecompositionError, local.Shear);
+				SpineCompactSpecialBone marker = transform.gameObject.AddComponent<SpineCompactSpecialBone>();
+				marker.InheritRotation = boneData.InheritRotation;
+				marker.InheritScale = boneData.InheritScale;
+				marker.ShearX = boneData.ShearX;
+				marker.ShearY = boneData.ShearY;
 			}
 			clipSetup.Add(new SpineCompactBoneSetup
 			{
 				Path = AnimationUtility.CalculateTransformPath(transform, root.transform),
-				Position = transform.localPosition,
-				Rotation = transform.localRotation.eulerAngles.z,
-				Scale = transform.localScale,
+				Position = new Vector3(boneData.X, boneData.Y, 0f),
+				Rotation = boneData.Rotation,
+				Scale = new Vector3(boneData.ScaleX, boneData.ScaleY, 1f),
+				InheritRotation = boneData.InheritRotation,
+				InheritScale = boneData.InheritScale,
+				ShearX = boneData.ShearX,
+				ShearY = boneData.ShearY,
 			});
 		}
 		// Keep the setup list on the root component for the clip builder.
@@ -195,6 +196,7 @@ public static class SpineCompactBaker
 				baked.MeshIndex = meshIndex;
 				baked.SlotIndex = s;
 				baked.SlotName = slotData.Name;
+				baked.BonePath = AnimationUtility.CalculateTransformPath(bone, root.transform);
 				baked.AttachmentName = attachment.Name;
 				baked.SetupEnabled = slot.Attachment == attachment;
 				baked.SlotColor = new Color(slotData.R, slotData.G, slotData.B, slotData.A);
@@ -257,7 +259,7 @@ public static class SpineCompactBaker
 		return unique;
 	}
 
-	private static SpineCompactClipData BuildClip(SkeletonData data, Skeleton skeleton, Animation animation, GameObject root, Dictionary<string, Transform> bones, params string[] earBones)
+	private static SpineCompactClipData BuildClip(SkeletonData data, Skeleton skeleton, Animation animation, GameObject root, Dictionary<string, Transform> bones)
 	{
 		var clip = new SpineCompactClipData
 		{
@@ -333,14 +335,7 @@ public static class SpineCompactBaker
 			}
 		}
 		clip.Bones = boneTracks.ToArray();
-		if (earBones != null)
-		{
-			foreach (string name in earBones)
-			{
-				AddEarTracks(earTracks, data, animation, root, bones, name, catalog);
-			}
-		}
-		clip.Ears = earTracks.ToArray();
+		clip.Ears = Array.Empty<SpineCompactEarTrack>();
 		clip.Slots = slotTracks.ToArray();
 		clip.Colors = colorTracks.ToArray();
 		clip.CurveCatalog = catalog.Data.ToArray();

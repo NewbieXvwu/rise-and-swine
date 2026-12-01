@@ -56,9 +56,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1275273517137538}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: -5.1212583e-11, w: 1}
-  m_LocalPosition: {x: -0.00030000007, y: 0.0000000010749253, z: 0}
-  m_LocalScale: {x: 1.0000001, y: 1.0000001, z: 1}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.00029999999, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4900610431053111}
@@ -87,9 +87,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1335354316837244}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: -5.1212583e-11, w: 1}
-  m_LocalPosition: {x: -0.00030000007, y: 0.0000000010749253, z: 0}
-  m_LocalScale: {x: 1.0000001, y: 1.0000001, z: 1}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.00029999999, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4225559480756712}
@@ -338,9 +338,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1452646895636882}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0.7123076, w: 0.70186746}
+  m_LocalRotation: {x: 0, y: 0, z: 0.71227103, w: 0.70190454}
   m_LocalPosition: {x: 0.086, y: -0.0023, z: 0}
-  m_LocalScale: {x: 0.99999994, y: 1, z: 1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4529447174072684}
@@ -581,7 +581,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1596839882882390}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0.7078521, w: 0.70636064}
+  m_LocalRotation: {x: 0, y: 0, z: 0.70784694, w: 0.70636594}
   m_LocalPosition: {x: 8.507999, y: 0.8326, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -748,6 +748,7 @@ MonoBehaviour:
   SlotIndex: 2
   SlotName: Scrap3
   AttachmentName: Scrap
+  BonePath: root/Scrap_03
   MeshIndex: 0
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -800,6 +801,7 @@ MonoBehaviour:
   SlotIndex: 3
   SlotName: Spanner
   AttachmentName: spanner
+  BonePath: root/Spanner
   MeshIndex: 1
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -852,6 +854,7 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: Scrap2
   AttachmentName: Scrap
+  BonePath: root/Scrap_02
   MeshIndex: 0
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -904,6 +907,7 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: Scrap
   AttachmentName: Scrap
+  BonePath: root/Scrap_01
   MeshIndex: 0
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
