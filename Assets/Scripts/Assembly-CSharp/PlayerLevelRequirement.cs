@@ -1,4 +1,5 @@
 ﻿using System;
+using TMPro;
 using UnityEngine;
 
 public class PlayerLevelRequirement : MonoBehaviour
@@ -88,7 +89,7 @@ public class PlayerLevelRequirement : MonoBehaviour
 	private Collider lockCollider;
 
 	[SerializeField]
-	private TextMesh[] levelLabel;
+	private TextMeshPro[] levelLabel;
 
 	[SerializeField]
 	private int levelRequirement;

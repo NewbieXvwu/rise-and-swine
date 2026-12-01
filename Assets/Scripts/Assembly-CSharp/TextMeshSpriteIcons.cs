@@ -1,4 +1,6 @@
 ﻿using System.Collections.Generic;
+using System.Globalization;
+using TMPro;
 using UnityEngine;
 
 public class TextMeshSpriteIcons : MonoBehaviour, ITextUpdatedReceiver
@@ -15,7 +17,15 @@ public class TextMeshSpriteIcons : MonoBehaviour, ITextUpdatedReceiver
 			return;
 		}
 		textMesh = GetComponent<TextMesh>();
-		originalText = ((!(textMesh == null)) ? textMesh.text : null);
+		if (textMesh == null)
+		{
+			worldText = GetComponent<TMP_Text>();
+			if (worldText != null)
+			{
+				worldText.OnPreRenderText += ApplyQuadUvs;
+			}
+		}
+		originalText = (textMesh != null) ? textMesh.text : ((worldText != null) ? worldText.text : null);
 		initialized = true;
 	}
 
@@ -27,6 +37,11 @@ public class TextMeshSpriteIcons : MonoBehaviour, ITextUpdatedReceiver
 	public void UpdateIcons()
 	{
 		Initialize();
+		if (worldText != null)
+		{
+			UpdateSprites();
+			return;
+		}
 		if (textMesh == null || string.IsNullOrEmpty(originalText))
 		{
 			return;
@@ -100,6 +115,88 @@ public class TextMeshSpriteIcons : MonoBehaviour, ITextUpdatedReceiver
 		textMesh.text = text;
 	}
 
+	// The same replacement for a text converted to TextMeshPro: each icon tag
+	// becomes a TextMeshPro sprite of the same name from the world text icon
+	// sprite assets (TMP Settings' default sprite asset and its fallbacks, see
+	// WorldTextIconBuilder), sized and placed like the <quad> it replaces.
+	private void UpdateSprites()
+	{
+		if (string.IsNullOrEmpty(originalText) || string.IsNullOrEmpty(originalText = worldText.text) || !ContainsTag())
+		{
+			return;
+		}
+		string replaced = originalText;
+		RuntimeSpriteDatabase instance = Singleton<RuntimeSpriteDatabase>.Instance;
+		foreach (string tag in SpriteIconData.Instance.GetTags())
+		{
+			if (originalText.Contains(tag))
+			{
+				SpriteIconData.SpriteIcon spriteIcon = SpriteIconData.Instance.GetSpriteIcon(tag);
+				SpriteData spriteData = instance.Find(spriteIcon.spriteId);
+				if (spriteData != null && spriteIcon.atlasReference != null)
+				{
+					replaced = replaced.Replace(spriteIcon.tag, TextMeshSpriteIcons.SpriteTag(spriteIcon.tag));
+					quadUvs[spriteIcon.tag] = TextMeshSpriteIcons.QuadUv(spriteData.uv);
+				}
+			}
+		}
+		replaced = " " + replaced + " ";
+		replaced = replaced.Replace("  ", " ");
+		worldText.text = replaced;
+	}
+
+	public static string SpriteTag(string iconTag)
+	{
+		return "<sprite name=\"" + iconTag + "\">";
+	}
+
+	// The atlas region a <quad> drew: its tag wrote the region with three
+	// decimals ("x={1:0.000}"), so the quad sampled the rounded rectangle and
+	// was size x rounded width / rounded height wide. The sprite assets carry
+	// that width (WorldTextIconBuilder); a sprite's own UVs come from whole
+	// atlas pixels, so they are replaced with the rounded ones before the mesh
+	// is uploaded.
+	public static Rect QuadUv(Rect uv)
+	{
+		return new Rect(TextMeshSpriteIcons.ThreeDecimals(uv.x), TextMeshSpriteIcons.ThreeDecimals(uv.y), TextMeshSpriteIcons.ThreeDecimals(uv.width), TextMeshSpriteIcons.ThreeDecimals(uv.height));
+	}
+
+	private static float ThreeDecimals(float value)
+	{
+		return float.Parse(value.ToString("0.000", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
+	}
+
+	private void ApplyQuadUvs(TMP_TextInfo info)
+	{
+		for (int i = 0; i < info.characterCount; i++)
+		{
+			TMP_CharacterInfo character = info.characterInfo[i];
+			if (character.elementType != TMP_TextElementType.Sprite || !character.isVisible)
+			{
+				continue;
+			}
+			var sprite = character.textElement as TMP_SpriteCharacter;
+			if (sprite == null || !quadUvs.TryGetValue(sprite.name, out Rect uv))
+			{
+				continue;
+			}
+			Vector4[] uvs = info.meshInfo[character.materialReferenceIndex].uvs0;
+			int index = character.vertexIndex;
+			uvs[index] = new Vector4(uv.xMin, uv.yMin, uvs[index].z, uvs[index].w);
+			uvs[index + 1] = new Vector4(uv.xMin, uv.yMax, uvs[index + 1].z, uvs[index + 1].w);
+			uvs[index + 2] = new Vector4(uv.xMax, uv.yMax, uvs[index + 2].z, uvs[index + 2].w);
+			uvs[index + 3] = new Vector4(uv.xMax, uv.yMin, uvs[index + 3].z, uvs[index + 3].w);
+		}
+	}
+
+	private void OnDestroy()
+	{
+		if (worldText != null)
+		{
+			worldText.OnPreRenderText -= ApplyQuadUvs;
+		}
+	}
+
 	private bool ContainsTag()
 	{
 		if (string.IsNullOrEmpty(originalText))
@@ -128,6 +225,32 @@ public class TextMeshSpriteIcons : MonoBehaviour, ITextUpdatedReceiver
 		}
 	}
 
+	public static void EnsureSpriteIcon(TMP_Text[] target)
+	{
+		if (target == null || target.Length <= 0)
+		{
+			return;
+		}
+		for (int i = 0; i < target.Length; i++)
+		{
+			TextMeshSpriteIcons.EnsureSpriteIcon(target[i]);
+		}
+	}
+
+	public static void EnsureSpriteIcon(TMP_Text target)
+	{
+		if (target == null)
+		{
+			return;
+		}
+		TextMeshSpriteIcons textMeshSpriteIcons = target.GetComponent<TextMeshSpriteIcons>();
+		if (textMeshSpriteIcons == null)
+		{
+			textMeshSpriteIcons = target.gameObject.AddComponent<TextMeshSpriteIcons>();
+		}
+		textMeshSpriteIcons.UpdateIcons();
+	}
+
 	public static void EnsureSpriteIcon(TextMesh target)
 	{
 		if (target == null)
@@ -143,6 +266,10 @@ public class TextMeshSpriteIcons : MonoBehaviour, ITextUpdatedReceiver
 	}
 
 	private TextMesh textMesh;
+
+	private TMP_Text worldText;
+
+	private readonly Dictionary<string, Rect> quadUvs = new Dictionary<string, Rect>();
 
 	private string originalText;
 

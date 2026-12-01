@@ -48,3 +48,6 @@ PlayModeSmokeTests.Property(string)	SupportType.GetProperty(name)	test: TestSupp
 PlayModeSmokeTests.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
 SaveCompatFixture.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
 SpineBakeParityTests.AssertConst(Type,string,object)	type.GetField(name)	test: constant names are string constants at the callers
+WorldTextConverter.HolderProperty(GameObject[],Reference,out SerializedObject)	serialized.FindProperty(reference.property)	serialized property paths that CaptureReferences recorded from SerializedProperty.propertyPath of references to the converted texts
+WorldTextLayoutTests.Call(string)	Parity.GetMethod(name)	test support: WorldTextParity method names, string constants at the callers
+WorldTextLayoutTests.Field(string)	Parity.GetField(name)	test support: WorldTextParity field names, string constants at the callers

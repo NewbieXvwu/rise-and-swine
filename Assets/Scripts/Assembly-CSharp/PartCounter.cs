@@ -1,11 +1,12 @@
 ﻿using System;
+using TMPro;
 using UnityEngine;
 
 public class PartCounter : MonoBehaviour
 {
 	private void Awake()
 	{
-		m_textMesh = GetComponent<TextMesh>();
+		m_text = GetComponent<TextMeshPro>();
 		EventManager.Connect<PartCountChanged>(new EventManager.OnEvent<PartCountChanged>(ReceivePartCountChangedEvent));
 	}
 
@@ -18,7 +19,7 @@ public class PartCounter : MonoBehaviour
 	{
 		if (data.partType == m_partType)
 		{
-			m_textMesh.text = data.count.ToString();
+			m_text.text = data.count.ToString();
 			GameObject icon = transform.parent.GetComponent<DraggableButton>().Icon;
 			if (icon)
 			{
@@ -73,5 +74,5 @@ public class PartCounter : MonoBehaviour
 
 	public BasePart.PartType m_partType;
 
-	private TextMesh m_textMesh;
+	private TextMeshPro m_text;
 }

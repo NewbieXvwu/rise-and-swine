@@ -24,8 +24,12 @@ targets in order; `-rs-capture-list` writes their ids to `targets.txt`:
 | `level/sandbox/<id>`, `level/race/<id>` | the same for sandbox and race levels |
 | `<level id>/run` | 25 frames (0.5 s) after starting the level's own one-star blueprint, built by the auto-build (episode and race levels; sandbox levels have no blueprint) |
 | `cutscene/<scene>` | every episode cutscene, 2 s in (drawn by a single Base camera) |
+| `text/tooltip`, `text/main_menu_relocalized`, `text/part_buttons`, `text/king_pig_desserts`, `text/leaderboard`, `text/leaderboard_player` | the world texts converted to TextMeshPro: a locked sandbox episode's tooltip, the main menu after a language change, the part counters with a star-limited part, King Pig's dessert counters, the cake race leaderboard (every row refilled with fixed names, scores and ranks) and the player page with the coins won (`[snout]` icon) |
 
 Two window sizes by default: 1920x1080 and 1440x1080 (4:3).
+
+Every run also writes `text-samples.json`: the screen rectangle (renderer
+bounds) of every converted world text in every capture.
 
 `capture.json` lists the shots the run was asked for (`expected`), the shots
 it could not take with the stage it stopped at and why (`failed`), and for
@@ -83,6 +87,8 @@ unity command script eval 'return CaptureBuild.BuildTo(System.IO.Path.GetFullPat
 python3 -I tools/screenshots/capture.py --app "Builds/capture/Rise and Swine Capture.app" --out ~/rs-screenshots/player
 
 # Options: --sizes 1920x1080 --filter '^level/Episode1' --extra "-rs-capture-msaa 0 -rs-capture-rcas 0"
+# World text in one language, TextSharpener off (the vanilla TextMesh layout):
+# --filter '^(ui/main_menu|text/)' --extra "-rs-capture-locale zh-CN -rs-capture-sharp-text 0"
 # --front: bring the player window to the front once; macOS stops drawing a covered window.
 ```
 
@@ -120,6 +126,23 @@ the share of pixels whose largest channel difference exceeds
 above a mean of 1.0 or above 0.5 % of pixels. `report.md` lists every image,
 worst first; `report.html` shows baseline, candidate and an amplified diff
 side by side.
+
+### World text pairs
+
+```sh
+python3 -I tools/screenshots/text_pairs.py <before>/1920x1080 <after>/1920x1080 /tmp/text-pairs-1920
+```
+
+Cuts every converted text out of both runs (the union of its two
+rectangles plus a margin) and reports the mean and largest difference, the
+share of pixels over the threshold, the share that differ on flat pixels
+(not near an edge: a tint, clipping or missing-glyph difference), the shift
+that best aligns the two crops (a layout difference) and how far the
+renderer bounds moved; `report.md` lists them with before, after and the
+difference amplified 4x side by side. Compare two runs of the same build
+the same way for the noise floor. The locale and the TextSharpener setting
+are run options, so `compare.py` refuses to compare runs that differ in
+them.
 
 ## Baselines
 

@@ -48,6 +48,10 @@ import sys
 import numpy
 from PIL import Image
 
+# -I leaves the script's directory off the path.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from run_settings import settings_mismatch  # noqa: E402
+
 
 def frame_times(info):
     """{id: mean real milliseconds per frame} recorded by the capture."""
@@ -88,16 +92,6 @@ def failures(info):
     return result
 
 
-# Run settings that must match for two runs to be comparable.
-RUN_SETTINGS = ("mode", "size", "graphicsDevice", "options")
-
-
-def settings_mismatch(baseline_info, candidate_info):
-    return [
-        "%s: %r vs %r" % (key, baseline_info.get(key), candidate_info.get(key))
-        for key in RUN_SETTINGS
-        if baseline_info.get(key) != candidate_info.get(key)
-    ]
 
 
 def read_rgb(path):

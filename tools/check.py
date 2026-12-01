@@ -263,7 +263,25 @@ def check_decision_notes():
     return problems
 
 
-CHECKS = [check_meta_files, check_duplicate_guids, check_offline_cake_race]
+TOOL_TEST_DIRS = [os.path.join("tools", "screenshots")]
+
+
+def check_tool_tests(files):
+    """The standard-library unit tests of the Python tools (test_*.py)."""
+    problems = []
+    for directory in TOOL_TEST_DIRS:
+        result = subprocess.run(
+            [sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", directory, "-p", "test_*.py"],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+        if result.returncode != 0:
+            lines = result.stderr.strip().splitlines()
+            failed = [line for line in lines if line.startswith(("FAIL:", "ERROR:"))]
+            problems += [f"{directory}: {line}" for line in failed + lines[-1:]]
+    return problems
+
+
+CHECKS = [check_meta_files, check_duplicate_guids, check_offline_cake_race, check_tool_tests]
 
 
 def default_base():
