@@ -93,3 +93,31 @@ a cutover difference.
 
 `CakeBar`'s live stacked timer semantics are re-qualified with `Bomb` in batch
 7, as planned. `CakeBar` in this batch is the HUD background/static clip path.
+
+
+## Merge and E6 noise floor
+
+Merged `origin/main` (`955d28be`) as a merge commit; no rebase or force-push.
+The MainMenu ocean clips are non-legacy on the merged main, so the temporary
+`AnimationPlayback` change was dropped.
+
+Two independent main runs were compared before the candidate:
+
+| Screen | before/before mean | before/before % over | candidate run 2 mean |
+|---|---:|---:|---:|
+| `ui/main_menu` | 0.001 | 0.001 | 0.001 |
+| `level/race/R-1/run` | 0.147 | 0.172 | 0.146 |
+
+A second candidate main-menu run with the asynchronous cross-promotion cart
+moved to another ad measured 6.2; that is asset phase, not the cutover. The
+candidate run that matched the baseline ad phase is within the measured noise
+floor. Race HUD is similarly within its 0.147 noise floor.
+
+## Non-loop endpoint slot state
+
+At `CakeBar/Intro` and `Intro2`, `t = 1.4333` (duration), slot
+`cake_meter/seppele_1` keeps attachment `cake_meter/seppele_1` enabled in the
+compact player. Spine's direct reference comparison reports no attachment for
+that slot at the same time. The renderer is visible for that final non-loop
+sample and remains at the stopped pose. The endpoint geometry matches; the
+slot state is not yet corrected and remains a known visible discrepancy.
