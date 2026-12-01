@@ -22,6 +22,53 @@ public static class SpineCompactBaker
 {
 	private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
+	public static SpineBakeResult BakeRig(SkeletonDataAsset dataAsset, SpineBakeOptions options)
+	{
+		SkeletonData data = Load(dataAsset);
+		PrepareFolders(options.OutputFolder);
+		var result = new SpineBakeResult();
+		var root = new GameObject(string.IsNullOrEmpty(options.PrefabName) ? dataAsset.name + "_Baked" : options.PrefabName);
+		try
+		{
+			var skeleton = new Skeleton(data);
+			skeleton.SetSkin(FindSkin(data, options.SkinName));
+			skeleton.SetToSetupPose();
+			skeleton.UpdateWorldTransform();
+			var bones = CreateHierarchy(root, skeleton, data, result);
+			var geometry = new List<SpineCompactGeometry>();
+			int renderers = CreateRenderers(root, skeleton, data, options, result, bones, geometry);
+			var clips = new List<SpineCompactClipData>();
+			foreach (Animation animation in data.Animations)
+			{
+				SpineCompactClipData clip = BuildClip(data, animation, options, root, bones, Array.Empty<string>());
+				clip.Geometry = geometry.ToArray();
+				clips.Add(clip);
+			}
+			if (clips.Count == 0) throw new InvalidOperationException(dataAsset.name + " has no animations.");
+			Object.DestroyImmediate(root.GetComponent<SpineCompactSetupHolder>());
+			TextAsset asset = SaveClips(options, clips);
+			var playback = root.AddComponent<SpineCompactPlayback>();
+			playback.Configure(asset, clips[0].Name, options.AutoPlay);
+			if (options.AddSortingGroup)
+			{
+				SortingGroup group = root.AddComponent<SortingGroup>();
+				group.sortingLayerID = options.SortingLayerId;
+				group.sortingOrder = options.SortingOrder;
+			}
+			string prefabPath = Path.Combine(options.OutputFolder, root.name + ".prefab").Replace('\\', '/');
+			PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+			AssetDatabase.SaveAssets();
+			result.PrefabPath = prefabPath;
+			result.ClipPaths.Add(AssetDatabase.GetAssetPath(asset));
+			result.RendererCount = renderers;
+			return result;
+		}
+		finally
+		{
+			Object.DestroyImmediate(root);
+		}
+	}
+
 	public static SpineBakeResult BakeElPorkado(SkeletonDataAsset dataAsset, SpineBakeOptions options)
 	{
 		SkeletonData data = Load(dataAsset);
@@ -901,6 +948,16 @@ public static class SpineCompactBaker
 			geometry.UVs[i] = new Vector2(region.UVs[order[i]], region.UVs[order[i] + 1]);
 		}
 		return geometry;
+	}
+
+	private static TextAsset SaveClips(SpineBakeOptions options, IList<SpineCompactClipData> clips)
+	{
+		string clipFolder = Path.Combine(options.OutputFolder, "Clips").Replace('\\', '/');
+		EnsureFolder(clipFolder);
+		string path = Path.Combine(clipFolder, Sanitize(options.PrefabName ?? clips[0].Name) + "_Compact.bytes").Replace('\\', '/');
+		File.WriteAllBytes(path, SpineCompactFormat.Pack(new List<SpineCompactClipData>(clips).ToArray()));
+		AssetDatabase.ImportAsset(path);
+		return AssetDatabase.LoadAssetAtPath<TextAsset>(path);
 	}
 
 	private static TextAsset SaveClip(SpineBakeOptions options, SpineCompactClipData data)

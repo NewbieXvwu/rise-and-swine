@@ -46,7 +46,12 @@ public static class SpineBakeParity
 		{
 			return error;
 		}
-		return CheckBoneSemantics();
+		error = CheckBoneSemantics();
+		if (error != null)
+		{
+			return error;
+		}
+		return RunBatch1();
 	}
 
 	public static string RunElPorkado()
@@ -192,6 +197,109 @@ public static class SpineBakeParity
 			{
 				return string.Format(CultureInfo.InvariantCulture, "ElPorkado: RMS vertex error {0:R} px > {1:R} px (worst {2:R} px, rms {3:R} units)", rmsPixels, SpineBakeAcceptance.RmsPixelLimit, worstPixels, rms);
 			}
+			return null;
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(instance);
+			EditorSceneManager.ClosePreviewScene(preview);
+		}
+	}
+
+	public static string RunBatch1()
+	{
+		string error = RunBatchRig("CakeBar", "Assets/ScriptableObject/CakeBar_SkeletonData.asset", "Assets/SpineBaked/Batch1/CakeBar/CakeBar_Baked.prefab");
+		if (error != null) return error;
+		error = RunBatchRig("EpicWow", "Assets/ScriptableObject/EpicWow_SkeletonData.asset", "Assets/SpineBaked/Batch1/EpicWow/EpicWow_Baked.prefab");
+		if (error != null) return error;
+		error = RunBatchRig("JackPotStar", "Assets/ScriptableObject/JackPotStar_SkeletonData.asset", "Assets/SpineBaked/Batch1/JackPotStar/JackPotStar_Baked.prefab");
+		if (error != null) return error;
+		return RunBatchRig("Loot_Box_Scrap", "Assets/ScriptableObject/Loot_Box_Scrap_SkeletonData.asset", "Assets/SpineBaked/Batch1/Loot_Box_Scrap/Loot_Box_Scrap_Baked.prefab");
+	}
+
+	private static string RunBatchRig(string name, string dataPath, string prefabPath)
+	{
+		SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(dataPath);
+		GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+		if (dataAsset == null || prefab == null) return name + ": missing data or baked prefab";
+		SkeletonData data = dataAsset.GetSkeletonData(false);
+		Scene preview = EditorSceneManager.NewPreviewScene();
+		GameObject instance = UnityEngine.Object.Instantiate(prefab);
+		SceneManager.MoveGameObjectToScene(instance, preview);
+		try
+		{
+			SpineCompactPlayback playback = instance.GetComponent<SpineCompactPlayback>();
+			if (playback == null) return name + ": missing compact playback";
+			SpineBakedRenderer[] renderers = instance.GetComponentsInChildren<SpineBakedRenderer>(true);
+			var byKey = new Dictionary<string, SpineBakedRenderer>(StringComparer.Ordinal);
+			foreach (SpineBakedRenderer renderer in renderers)
+			{
+				byKey[renderer.SlotName + "/" + (renderer.AttachmentName ?? string.Empty)] = renderer;
+			}
+			var skeleton = new Skeleton(data);
+			skeleton.SetSkin(data.DefaultSkin);
+			float worst = 0f;
+			double sum = 0;
+			int count = 0;
+			string worstKey = string.Empty;
+			float worstTime = 0f;
+			foreach (Spine.Animation animation in data.Animations)
+			{
+				string drawOrderError = CheckNoDrawOrder(animation, name);
+				if (drawOrderError != null) return drawOrderError;
+				Dictionary<int, HashSet<float>> colorSteps = ColorStepTimes(animation);
+				playback.Play(animation.Name);
+				foreach (float time in SampleTimes(animation, 60f, true))
+				{
+					if (animation.Duration > 0f && time >= animation.Duration) continue;
+					skeleton.SetToSetupPose();
+					animation.Apply(skeleton, Mathf.Max(0f, time - 1f / 60f), time, true, null);
+					skeleton.UpdateWorldTransform();
+					playback.Sample(time);
+					string colorError = CheckColorsAtTime(skeleton, renderers, time, colorSteps);
+					if (colorError != null) return colorError;
+					for (int s = 0; s < skeleton.Slots.Count; s++)
+					{
+						Slot slot = skeleton.Slots.Items[s];
+						if (slot.Attachment == null) continue;
+						if (!(slot.Attachment is RegionAttachment region)) return name + ": unsupported attachment " + slot.Attachment.GetType().Name;
+						string key = slot.Data.Name + "/" + region.Name;
+						if (!byKey.TryGetValue(key, out SpineBakedRenderer baked)) return name + ": no baked renderer for " + key;
+						if (!baked.GetComponent<MeshRenderer>().enabled) return name + ": renderer " + key + " disabled at " + time.ToString("R", CultureInfo.InvariantCulture);
+						float[] world = new float[8];
+						region.ComputeWorldVertices(slot.Bone, world);
+						var expected = new[]
+						{
+							new Vector3(world[0], world[1], 0f),
+							new Vector3(world[6], world[7], 0f),
+							new Vector3(world[2], world[3], 0f),
+							new Vector3(world[4], world[5], 0f),
+						};
+						Vector3[] actual = baked.GetDeformedVertices();
+						if (actual.Length != 4) return name + ": " + key + " has " + actual.Length + " vertices";
+						for (int i = 0; i < 4; i++)
+						{
+							float distance = Vector2.Distance(new Vector2(expected[i].x, expected[i].y), new Vector2(actual[i].x, actual[i].y));
+							if (distance > worst)
+							{
+								worst = distance;
+								worstKey = key;
+								worstTime = time;
+							}
+							sum += distance * distance;
+							count++;
+						}
+					}
+					string discreteError = CheckDiscreteState(skeleton, byKey, time, name);
+					if (discreteError != null) return discreteError;
+				}
+			}
+			float rms = Mathf.Sqrt((float)(sum / Mathf.Max(1, count)));
+			float worstPixels = worst * SpineBakeAcceptance.TilePixelsPerUnit;
+			float rmsPixels = rms * SpineBakeAcceptance.TilePixelsPerUnit;
+			Debug.Log(string.Format(CultureInfo.InvariantCulture, "Spine bake parity {0}: worst={1:R} px on {2} t={3:R}, rms={4:R} px, vertices={5}", name, worstPixels, worstKey, worstTime, rmsPixels, count));
+			if (worstPixels > SpineBakeAcceptance.WorstPixelLimit) return name + ": worst vertex error " + worstPixels.ToString("R", CultureInfo.InvariantCulture) + " px on " + worstKey;
+			if (rmsPixels > SpineBakeAcceptance.RmsPixelLimit) return name + ": RMS vertex error " + rmsPixels.ToString("R", CultureInfo.InvariantCulture) + " px";
 			return null;
 		}
 		finally

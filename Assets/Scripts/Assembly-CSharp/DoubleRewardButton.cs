@@ -19,6 +19,10 @@ public class DoubleRewardButton : WPFMonoBehaviour
 
 	private void Awake()
 	{
+		if (sklAnimation == null)
+		{
+			sklAnimation = GetComponentInChildren<SpineCompactPlayback>(true);
+		}
 		enabledIcon = transform.Find("Button/EnabledIcon").gameObject;
 		disabledIcon = transform.Find("Button/DisabledIcon").gameObject;
 		texts = transform.Find("Button/Texts").gameObject;
@@ -157,7 +161,7 @@ public class DoubleRewardButton : WPFMonoBehaviour
 	{
 		if (sklAnimation != null)
 		{
-			sklAnimation.state.SetAnimation(0, "Intro1", false);
+			sklAnimation.PlayClip("Intro1", false);
 		}
 		yield return null;
 		SetRenderers(texts, true);
@@ -183,7 +187,7 @@ public class DoubleRewardButton : WPFMonoBehaviour
 
 	[SerializeField]
 	[FormerlySerializedAs("animation")]
-	private SkeletonAnimation sklAnimation;
+	private SpineCompactPlayback sklAnimation;
 
 	[SerializeField]
 	private int maxCharacterInLine;

@@ -9,13 +9,17 @@ public class CakeRaceHUD : WPFMonoBehaviour
 {
 	private void Awake()
 	{
+		if (cakeBarAnimation == null)
+		{
+			cakeBarAnimation = GetComponentInChildren<SpineCompactPlayback>(true);
+		}
 		if (timer != null)
 		{
 			timerLabel = timer.GetComponentsInChildren<TextMesh>();
 		}
 		if (cakeBarAnimation != null)
 		{
-			cakeBarRenderer = cakeBarAnimation.GetComponent<MeshRenderer>();
+			cakeBarRenderer = cakeBarAnimation.GetComponentInChildren<MeshRenderer>(true);
 		}
 		EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnUIEvent));
 	}
@@ -189,7 +193,7 @@ public class CakeRaceHUD : WPFMonoBehaviour
 		yield return null;
 		if (cakeBarAnimation != null)
 		{
-			cakeBarAnimation.state.SetAnimation(0, cakeBarIntroAnimation, false);
+			cakeBarAnimation.PlayClip(cakeBarIntroAnimation, false);
 		}
 		yield return null;
 		cakeBarRenderer.enabled = true;
@@ -241,7 +245,7 @@ public class CakeRaceHUD : WPFMonoBehaviour
 	private List<TimerModePair> bombAnimations;
 
 	[SerializeField]
-	private SkeletonAnimation cakeBarAnimation;
+	private SpineCompactPlayback cakeBarAnimation;
 
 	[SerializeField]
 	private string cakeBarIntroAnimation;

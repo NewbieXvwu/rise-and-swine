@@ -67,6 +67,10 @@ public class LevelComplete : WPFMonoBehaviour
 
 	private void Awake()
 	{
+		if (doubleRewardAnimation == null)
+		{
+			doubleRewardAnimation = GetComponentInChildren<SpineCompactPlayback>(true);
+		}
 		doubleRewardButton.LevelComplete = this;
 	}
 
@@ -1233,7 +1237,7 @@ public class LevelComplete : WPFMonoBehaviour
 	private DoubleRewardButton doubleRewardButton;
 
 	[SerializeField]
-	private SkeletonAnimation doubleRewardAnimation;
+	private SpineCompactPlayback doubleRewardAnimation;
 
 	[SerializeField]
 	private ExtraCoinsRewardButton extraCoinsRewardButton;

@@ -74,6 +74,8 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 
 	public event Action<SpineCompactEvent> EventFired;
 
+	public event Action<string> Completed;
+
 	public TextAsset Clip => m_Clip;
 
 	public string ClipName => m_ClipName;
@@ -115,6 +117,15 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		m_PlayAutomatically = playAutomatically;
 		m_Current = null;
 		m_Clips = null;
+	}
+
+	public void PlayClip(string clipName, bool loop, bool resetPose = true)
+	{
+		Play(clipName, resetPose);
+		if (m_Current != null)
+		{
+			m_Current.Loop = loop;
+		}
 	}
 
 	public void Play(string clipName, bool resetPose = true)
@@ -235,6 +246,7 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		if (m_Pending == null && !m_Current.Loop && m_Current.Duration > 0f && m_LastAppliedTime >= m_Current.Duration)
 		{
 			m_Completed = true;
+			Completed?.Invoke(m_Current.Name);
 		}
 	}
 
