@@ -349,6 +349,13 @@ public class WorldTextLayoutTests
 			}
 			foreach (TMP_FontAsset fallback in asset.fallbackFontAssetTable)
 			{
+				// A deleted asset's reference reads as a destroyed object; the
+				// committed table has none, and the runtime chain only carries
+				// live assets.
+				if (fallback == null)
+				{
+					continue;
+				}
 				if (!chain.Contains(fallback))
 				{
 					problems.Add(asset.name + ": the runtime chain lost the static fallback " + fallback.name);
