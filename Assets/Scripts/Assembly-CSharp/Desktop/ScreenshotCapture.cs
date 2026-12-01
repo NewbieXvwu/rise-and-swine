@@ -718,7 +718,7 @@ public class ScreenshotCapture : MonoBehaviour
 	// seeded for the dessert reward, and the stars are put back afterwards.
 	private IEnumerator BonusCompleted(string id)
 	{
-		Episode episode = gameData.m_episodeLevels[0];
+		Episode episode = WPFMonoBehaviour.gameData.m_episodeLevels[0];
 		if (episode.LevelInfos.Count < 4)
 		{
 			Fail(id, "load", "episode 1 has no row of four levels");
@@ -892,9 +892,9 @@ public class ScreenshotCapture : MonoBehaviour
 	{
 		Stage(id, "load");
 		Action load = null;
-		for (int i = 0; i < gameData.m_episodeLevels.Count && load == null; i++)
+		for (int i = 0; i < WPFMonoBehaviour.gameData.m_episodeLevels.Count && load == null; i++)
 		{
-			Episode episode = gameData.m_episodeLevels[i];
+			Episode episode = WPFMonoBehaviour.gameData.m_episodeLevels[i];
 			for (int j = 0; j < episode.LevelInfos.Count; j++)
 			{
 				if (episode.LevelInfos[j].sceneName != sceneName)
