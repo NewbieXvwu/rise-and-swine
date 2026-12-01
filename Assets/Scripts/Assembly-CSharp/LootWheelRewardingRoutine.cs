@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using Spine.Unity;
+using TMPro;
 using UnityEngine;
 
 public class LootWheelRewardingRoutine : WPFMonoBehaviour
@@ -155,7 +156,7 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 			Transform textContainer = background.transform.Find("Text");
 			if (rewardAmount > 1)
 			{
-				TextMesh[] textMeshes = textContainer.gameObject.GetComponentsInChildren<TextMesh>();
+				TextMeshPro[] textMeshes = textContainer.gameObject.GetComponentsInChildren<TextMeshPro>();
 				for (int i = 0; i < textMeshes.Length; i++)
 				{
 					textMeshes[i].text = rewardAmount.ToString();

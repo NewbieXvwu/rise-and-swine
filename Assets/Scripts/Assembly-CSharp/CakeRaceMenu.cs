@@ -1341,17 +1341,4 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	public const string GAMEPROGRESS_CAKE_RACE_HIGHEST_RANK = "cake_race_highest_rank";
 
-	private const string WeeklyCakeRaceTracksKey = "weekly_cake_race_tracks";
-
-	private const string WeekOffsetKey = "week_offset";
-
-	private const string CakeRaceKey = "cake_race";
-
-	private const string CupRequirementsKey = "cake_race_cup_requirements";
-
-	private const string CupSnoutRewardsKey = "cake_race_cup_snout_rewards";
-
-	private const string CupRewardMultipliersKey = "cake_race_cup_reward_multipliers";
-
-	private const string CupCrateRewardsKey = "cake_race_cup_crate_rewards";
 }

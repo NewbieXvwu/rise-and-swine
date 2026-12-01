@@ -207,16 +207,6 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 		}
 	}
 
-	private IEnumerator TimeoutCheck()
-	{
-		yield return new WaitForRealSeconds(15f);
-		if (state == DailyChallengeLoader.State.Loading)
-		{
-			SetState(DailyChallengeLoader.State.TimeOut);
-		}
-		yield break;
-	}
-
 	private IEnumerator Retry()
 	{
 		yield return new WaitForRealSeconds(5f);
@@ -230,10 +220,6 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 	public Action OnImageReady;
 
 	public Action OnImageLoading;
-
-	private const float TimeoutLimit = 15f;
-
-	private const float RetryTime = 5f;
 
 	[SerializeField]
 	private GameObject errorImage;
@@ -264,8 +250,6 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 	private bool hasImage;
 
 	private bool initialized;
-
-	private string currentKey;
 
 	private GameObject crateIcon;
 

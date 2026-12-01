@@ -10,38 +10,38 @@ public class Wings : BasePart
 		{
 			return true;
 		}
-		List<BasePart> list = contraption.FindNeighbours(m_coordX, m_coordY);
-		int num = 0;
-		foreach (BasePart basePart in list)
+		List<BasePart> neighbours = contraption.FindNeighbours(m_coordX, m_coordY);
+		int connectedCount = 0;
+		foreach (BasePart neighbour in neighbours)
 		{
-			if (basePart.IsPartOfChassis())
+			if (neighbour.IsPartOfChassis())
 			{
-				num++;
+				connectedCount++;
 			}
 		}
-		return num >= 1;
+		return connectedCount >= 1;
 	}
 
 	protected override void OnFlipped()
 	{
-		Transform transform = base.transform.Find("WingSprite");
-		if (transform)
+		Transform wingSprite = base.transform.Find("WingSprite");
+		if (wingSprite)
 		{
-			transform.localPosition = new Vector3(transform.localPosition.x, transform.localPosition.y, -transform.localPosition.z);
+			wingSprite.localPosition = new Vector3(wingSprite.localPosition.x, wingSprite.localPosition.y, -wingSprite.localPosition.z);
 		}
 	}
 
 	public override void ChangeVisualConnections()
 	{
-		bool flag = contraption.CanConnectTo(this, BasePart.Direction.Up) || contraption.CanConnectTo(this, BasePart.Direction.Left) || contraption.CanConnectTo(this, BasePart.Direction.Right);
-		bool flag2 = contraption.CanConnectTo(this, BasePart.Direction.Down) || contraption.CanConnectTo(this, BasePart.Direction.Left) || contraption.CanConnectTo(this, BasePart.Direction.Right);
-		bool active = flag;
-		bool flag3 = flag2 || !flag;
-		transform.Find("TopFrameSprite").gameObject.SetActive(active);
-		transform.Find("BottomFrameSprite").gameObject.SetActive(flag3);
+		bool canConnectUp = contraption.CanConnectTo(this, BasePart.Direction.Up) || contraption.CanConnectTo(this, BasePart.Direction.Left) || contraption.CanConnectTo(this, BasePart.Direction.Right);
+		bool canConnectDown = contraption.CanConnectTo(this, BasePart.Direction.Down) || contraption.CanConnectTo(this, BasePart.Direction.Left) || contraption.CanConnectTo(this, BasePart.Direction.Right);
+		bool showTopFrame = canConnectUp;
+		bool showBottomFrame = canConnectDown || !canConnectUp;
+		transform.Find("TopFrameSprite").gameObject.SetActive(showTopFrame);
+		transform.Find("BottomFrameSprite").gameObject.SetActive(showBottomFrame);
 		Vector3 center = GetComponent<BoxCollider>().center;
 		Vector3 size = GetComponent<BoxCollider>().size;
-		if (!flag3)
+		if (!showBottomFrame)
 		{
 			GetComponent<BoxCollider>().center = new Vector3(center.x, 0.05f, center.z);
 			GetComponent<BoxCollider>().size = new Vector3(size.x, 0.3f, size.z);
@@ -89,17 +89,17 @@ public class Wings : BasePart
 		{
 			return;
 		}
-		Vector3 vector = CachedRigidbody.linearVelocity - WindVelocity;
+		Vector3 airVelocity = CachedRigidbody.linearVelocity - WindVelocity;
 		WindVelocity = Vector3.zero;
-		Vector3 right = transform.right;
-		float num = (!IsFlipped()) ? 1f : -1f;
-		float num2 = num * Mathf.Sign(Vector3.Cross(vector, right).z);
-		float x = num2 * Vector3.Angle(vector, right);
-		float num3 = liftCoefficients.Get(x);
-		Vector3 a = Vector3.Cross(transform.forward, vector.normalized);
-		Vector3 vector2 = liftConstant * vector.sqrMagnitude * num3 * a;
-		vector2 = Vector3.ClampMagnitude(vector2, 100f);
-		CachedRigidbody.AddForce(vector2, ForceMode.Force);
+		Vector3 wingDirection = transform.right;
+		float liftSign = (!IsFlipped()) ? 1f : -1f;
+		float attackSign = liftSign * Mathf.Sign(Vector3.Cross(airVelocity, wingDirection).z);
+		float attackAngle = attackSign * Vector3.Angle(airVelocity, wingDirection);
+		float liftCoefficient = liftCoefficients.Get(attackAngle);
+		Vector3 liftDirection = Vector3.Cross(transform.forward, airVelocity.normalized);
+		Vector3 liftForce = liftConstant * airVelocity.sqrMagnitude * liftCoefficient * liftDirection;
+		liftForce = Vector3.ClampMagnitude(liftForce, 100f);
+		CachedRigidbody.AddForce(liftForce, ForceMode.Force);
 	}
 
 	public float liftConstant = 0.8f;

@@ -211,59 +211,6 @@ public class RewardSystem : Singleton<RewardSystem>
 		return GameProgress.GetInt("AmazonPendingRewardLevel", 0, GameProgress.Location.Local, null);
 	}
 
-	private RewardDataHolder CalculateNewTimers(int time)
-	{
-		RewardDataHolder result = default(RewardDataHolder);
-		result.ServerTime = time;
-		result.ServerTimeUpdated = Mathf.RoundToInt(Time.realtimeSinceStartup);
-		DateTime dateTime = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-		DateTime dateTime2 = dateTime.AddSeconds((double)time);
-		DateTime dateTime3;
-		DateTime dateTime4;
-		if (Singleton<BuildCustomizationLoader>.Instance.CheatsEnabled)
-		{
-			dateTime3 = new DateTime(dateTime2.Year, dateTime2.Month, dateTime2.Day, dateTime2.Hour, dateTime2.Minute, dateTime2.Second, DateTimeKind.Utc);
-			dateTime4 = new DateTime(dateTime2.Year, dateTime2.Month, dateTime2.Day, dateTime2.Hour, dateTime2.Minute, dateTime2.Second, DateTimeKind.Utc);
-			switch (RewardSystem.CurrentRewardStatus.TimerMode)
-			{
-				case 0:
-					{
-						DateTime dateTime5 = new DateTime(dateTime2.Year, dateTime2.Month, dateTime2.Day, 0, 0, 0, DateTimeKind.Utc);
-						dateTime3 = dateTime5.AddDays(1.0);
-						DateTime dateTime6 = new DateTime(dateTime2.Year, dateTime2.Month, dateTime2.Day, 0, 0, 0, DateTimeKind.Utc);
-						dateTime4 = dateTime6.AddDays(2.0);
-						break;
-					}
-				case 1:
-					dateTime3 = dateTime3.AddMinutes(15.0);
-					dateTime4 = dateTime4.AddMinutes(30.0);
-					break;
-				case 2:
-					dateTime3 = dateTime3.AddMinutes(5.0);
-					dateTime4 = dateTime4.AddMinutes(15.0);
-					break;
-				case 3:
-					dateTime3 = dateTime3.AddMinutes(1.0);
-					dateTime4 = dateTime4.AddMinutes(1.0).AddSeconds(15.0);
-					break;
-				case 4:
-					dateTime3 = dateTime3.AddSeconds(5.0);
-					dateTime4 = dateTime4.AddSeconds(10.0);
-					break;
-			}
-		}
-		else
-		{
-			DateTime dateTime7 = new DateTime(dateTime2.Year, dateTime2.Month, dateTime2.Day, 0, 0, 0, DateTimeKind.Utc);
-			dateTime3 = dateTime7.AddDays(1.0);
-			DateTime dateTime8 = new DateTime(dateTime2.Year, dateTime2.Month, dateTime2.Day, 0, 0, 0, DateTimeKind.Utc);
-			dateTime4 = dateTime8.AddDays(2.0);
-		}
-		result.RewardTime = Convert.ToInt32(dateTime3.Subtract(new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds);
-		result.ResetTime = Convert.ToInt32(dateTime4.Subtract(new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds);
-		return result;
-	}
-
 	public bool IsRewardReady()
 	{
 		return SecondsToNextReward() <= 0 || RewardSystem.PendingRewardLevel >= 0;
@@ -291,20 +238,6 @@ public class RewardSystem : Singleton<RewardSystem>
 		return triggerTime - currentTime;
 	}
 
-	private string TimeToNextTriggerText(int currentTime, int triggerTime)
-	{
-		int num = triggerTime - currentTime;
-		if (num <= 60)
-		{
-			return (triggerTime - currentTime).ToString() + " seconds";
-		}
-		if (num <= 3600)
-		{
-			return ((int)Math.Round((double)(triggerTime - currentTime) / 60.0)).ToString() + " minutes";
-		}
-		return ((int)Math.Round((double)(triggerTime - currentTime) / 3600.0)).ToString() + " hours";
-	}
-
 	private void SaveData(RewardDataHolder data)
 	{
 		GameProgress.SetInt("AmazonPendingRewardLevel", data.PendingRewardLevel, GameProgress.Location.Local);
@@ -313,27 +246,6 @@ public class RewardSystem : Singleton<RewardSystem>
 		GameProgress.SetInt("AmazonResetTime", data.ResetTime, GameProgress.Location.Local);
 		GameProgress.SetInt("AmazonRewardLevel", data.Level, GameProgress.Location.Local);
 		GameProgress.SetInt("AmazonTimerMode", data.TimerMode, GameProgress.Location.Local);
-	}
-
-	private PrizeType GetRewardObjectType(int level)
-	{
-		PrizeType result;
-		switch (level % 4)
-		{
-			case 1:
-				result = PrizeType.SuperMagnet;
-				break;
-			case 2:
-				result = PrizeType.SuperGlue;
-				break;
-			case 3:
-				result = PrizeType.SuperMechanic;
-				break;
-			default:
-				result = PrizeType.TurboCharge;
-				break;
-		}
-		return result;
 	}
 
 	private void GiveReward(DailyRewardBundle rewardBundle)
@@ -409,20 +321,6 @@ public class RewardSystem : Singleton<RewardSystem>
 	public RewardDialog rewardDialog;
 
 	private static bool mFreezeResetTime;
-
-	private const string RANDOM_REWARD_SEED_KEY = "AmazonRandomRewardSeed";
-
-	private const string PENDING_REWARD_LEVEL_KEY = "AmazonPendingRewardLevel";
-
-	private const string LEVEL_KEY = "AmazonRewardLevel";
-
-	private const string REWARD_KEY = "AmazonRewardTime";
-
-	private const string RESET_KEY = "AmazonResetTime";
-
-	private const string TIMER_KEY = "AmazonTimerMode";
-
-	private const string TAG = "LOG - RewardSystem, ";
 
 	private bool mLoginListener;
 

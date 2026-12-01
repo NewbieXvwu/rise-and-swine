@@ -379,10 +379,6 @@ public class Localizer : Singleton<Localizer>
 
 	private TMP_FontAsset englishTextFont;
 
-	private new static Localizer instance;
-
-	private const string defaultFontName = "default";
-
 	private bool localizationDataInitalized;
 
 	private string currentLocale = string.Empty;

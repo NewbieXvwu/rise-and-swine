@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using Spine.Unity;
+using TMPro;
 using UnityEngine;
 
 public class LootWheel : WPFMonoBehaviour
@@ -15,19 +16,6 @@ public class LootWheel : WPFMonoBehaviour
 				totalRewards += wheelSlots[i].TotalRewards;
 			}
 			return totalRewards;
-		}
-	}
-
-	private int RewardsLeft
-	{
-		get
-		{
-			int rewardsLeft = 0;
-			for (int i = 0; i < wheelSlots.Length; i++)
-			{
-				rewardsLeft += wheelSlots[i].RewardsLeft;
-			}
-			return rewardsLeft;
 		}
 	}
 
@@ -171,11 +159,12 @@ public class LootWheel : WPFMonoBehaviour
 			amountLabel.transform.localPosition = Vector3.zero;
 			amountLabel.transform.position += new Vector3(0f, -0.05f, -0.1f);
 			amountLabel.transform.localScale = new Vector3(0.08f, 0.08f, 1f);
-			TextMesh[] textMeshes = amountLabel.GetComponentsInChildren<TextMesh>();
+			TextMeshPro[] textMeshes = amountLabel.GetComponentsInChildren<TextMeshPro>();
 			for (int i = 0; i < textMeshes.Length; i++)
 			{
-				textMeshes[i].alignment = TextAlignment.Center;
-				textMeshes[i].anchor = TextAnchor.MiddleCenter;
+				WorldTextLayout layout = textMeshes[i].GetComponent<WorldTextLayout>();
+				layout.Alignment = TextAlignment.Center;
+				layout.Anchor = TextAnchor.MiddleCenter;
 				textMeshes[i].text = reward.Amount.ToString();
 			}
 			SetLayer(amountLabel, base.gameObject.layer);
@@ -789,7 +778,7 @@ public class LootWheel : WPFMonoBehaviour
 			}
 			if (m_countIndicator != null && m_rewards.Length > 0)
 			{
-				TextMesh[] countTexts = m_countIndicator.gameObject.GetComponentsInChildren<TextMesh>();
+				TextMeshPro[] countTexts = m_countIndicator.gameObject.GetComponentsInChildren<TextMeshPro>();
 				for (int j = 0; j < countTexts.Length; j++)
 				{
 					countTexts[j].text = m_rewards[0].Amount.ToString();
@@ -895,7 +884,7 @@ public class LootWheel : WPFMonoBehaviour
 		private WheelSlotType m_slotType;
 
 		[SerializeField]
-		private TextMesh m_countIndicator;
+		private TextMeshPro m_countIndicator;
 
 		[SerializeField]
 		private GameObject m_collectedIndicator;

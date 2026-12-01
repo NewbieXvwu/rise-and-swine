@@ -1,0 +1,478 @@
+[
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Balloon.cs",
+    "member": "Balloon.SetRenderersInChildred(GameObject,bool)",
+    "old": "componentsInChildren",
+    "new": "renderers",
+    "line": 24
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Balloon.cs",
+    "member": "Balloon.SetRenderersInChildred(GameObject,bool)",
+    "old": "i",
+    "new": "rendererIndex",
+    "line": 29
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Balloon.cs",
+    "member": "Balloon.Initialize()",
+    "old": "num",
+    "new": "rowOffset",
+    "line": 51
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Balloon.cs",
+    "member": "Balloon.Initialize()",
+    "old": "gameObject",
+    "new": "duplicate",
+    "line": 65
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Balloon.cs",
+    "member": "Balloon.Initialize()",
+    "old": "component",
+    "new": "duplicateBalloon",
+    "line": 67
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Balloon.cs",
+    "member": "Balloon.Initialize()",
+    "old": "position",
+    "new": "originalPosition",
+    "line": 88
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Balloon.cs",
+    "member": "Balloon.Initialize()",
+    "old": "num2",
+    "new": "connectionDistance",
+    "line": 89
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Balloon.cs",
+    "member": "Balloon.Initialize()",
+    "old": "num3",
+    "new": "extraDistance",
+    "line": 90
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Balloon.cs",
+    "member": "Balloon.Initialize()",
+    "old": "b",
+    "new": "offset",
+    "line": 91
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Balloon.cs",
+    "member": "Balloon.Initialize()",
+    "old": "transform",
+    "new": "ropeAnchor",
+    "line": 118
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Balloon.cs",
+    "member": "Balloon.LimitForceForSpeed(float,Vector3)",
+    "old": "num",
+    "new": "forwardSpeed",
+    "line": 146
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Balloon.cs",
+    "member": "Balloon.LimitForceForSpeed(float,Vector3)",
+    "old": "vector",
+    "new": "forwardVelocity",
+    "line": 149
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Balloon.cs",
+    "member": "Balloon.FixedUpdate()",
+    "old": "d",
+    "new": "force",
+    "line": 160
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Balloon.cs",
+    "member": "Balloon.OnCollisionEnter(Collision)",
+    "old": "i",
+    "new": "contactIndex",
+    "line": 178
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Umbrella.cs",
+    "member": "Umbrella.InitializeEngine()",
+    "old": "num",
+    "new": "forceFactor",
+    "line": 45
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Umbrella.cs",
+    "member": "Umbrella.Initialize()",
+    "old": "localScale",
+    "new": "scale",
+    "line": 57
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Umbrella.cs",
+    "member": "Umbrella.FixedUpdate()",
+    "old": "position",
+    "new": "forcePosition",
+    "line": 71
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Umbrella.cs",
+    "member": "Umbrella.FixedUpdate()",
+    "old": "vector",
+    "new": "airVelocity",
+    "line": 72
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Umbrella.cs",
+    "member": "Umbrella.FixedUpdate()",
+    "old": "d",
+    "new": "airflowDot",
+    "line": 74
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Umbrella.cs",
+    "member": "Umbrella.FixedUpdate()",
+    "old": "magnitude",
+    "new": "axialSpeed",
+    "line": 75
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Umbrella.cs",
+    "member": "Umbrella.FixedUpdate()",
+    "old": "num",
+    "new": "crossSign",
+    "line": 76
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Umbrella.cs",
+    "member": "Umbrella.FixedUpdate()",
+    "old": "num2",
+    "new": "liftForce",
+    "line": 77
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Umbrella.cs",
+    "member": "Umbrella.FixedUpdate()",
+    "old": "a",
+    "new": "forceDirection",
+    "line": 82
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Umbrella.cs",
+    "member": "Umbrella.FixedUpdate()",
+    "old": "num3",
+    "new": "openProgress",
+    "line": 100
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Umbrella.cs",
+    "member": "Umbrella.FixedUpdate()",
+    "old": "localPosition",
+    "new": "visualizationPosition",
+    "line": 102
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Umbrella.cs",
+    "member": "Umbrella.FixedUpdate()",
+    "old": "localScale",
+    "new": "visualizationScale",
+    "line": 103
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Umbrella.cs",
+    "member": "Umbrella.FixedUpdate()",
+    "old": "maximumForce",
+    "new": "umbrellaForce",
+    "line": 110
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Umbrella.cs",
+    "member": "Umbrella.FixedUpdate()",
+    "old": "num4",
+    "new": "closeProgress",
+    "line": 115
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Umbrella.cs",
+    "member": "Umbrella.FixedUpdate()",
+    "old": "localPosition2",
+    "new": "closedVisualizationPosition",
+    "line": 117
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Umbrella.cs",
+    "member": "Umbrella.FixedUpdate()",
+    "old": "localScale2",
+    "new": "closedVisualizationScale",
+    "line": 118
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Umbrella.cs",
+    "member": "Umbrella.FixedUpdate()",
+    "old": "d2",
+    "new": "closeForce",
+    "line": 125
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PoweredUmbrella.cs",
+    "member": "PoweredUmbrella.InitializeEngine()",
+    "old": "num",
+    "new": "powerFactor",
+    "line": 43
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PoweredUmbrella.cs",
+    "member": "PoweredUmbrella.InitializeEngine()",
+    "old": "num2",
+    "new": "moveSpeed",
+    "line": 53
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PoweredUmbrella.cs",
+    "member": "PoweredUmbrella.InitializeEngine()",
+    "old": "num3",
+    "new": "moveSpeed",
+    "line": 61
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PoweredUmbrella.cs",
+    "member": "PoweredUmbrella.Initialize()",
+    "old": "localScale",
+    "new": "scale",
+    "line": 75
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PoweredUmbrella.cs",
+    "member": "PoweredUmbrella.Initialize()",
+    "old": "num",
+    "new": "openProgress",
+    "line": 80
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PoweredUmbrella.cs",
+    "member": "PoweredUmbrella.Initialize()",
+    "old": "localPosition",
+    "new": "visualizationPosition",
+    "line": 83
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PoweredUmbrella.cs",
+    "member": "PoweredUmbrella.FixedUpdate()",
+    "old": "position",
+    "new": "forcePosition",
+    "line": 106
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PoweredUmbrella.cs",
+    "member": "PoweredUmbrella.FixedUpdate()",
+    "old": "vector",
+    "new": "airVelocity",
+    "line": 107
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PoweredUmbrella.cs",
+    "member": "PoweredUmbrella.FixedUpdate()",
+    "old": "d",
+    "new": "airflowDot",
+    "line": 109
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PoweredUmbrella.cs",
+    "member": "PoweredUmbrella.FixedUpdate()",
+    "old": "magnitude",
+    "new": "axialSpeed",
+    "line": 110
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PoweredUmbrella.cs",
+    "member": "PoweredUmbrella.FixedUpdate()",
+    "old": "num",
+    "new": "crossSign",
+    "line": 111
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PoweredUmbrella.cs",
+    "member": "PoweredUmbrella.FixedUpdate()",
+    "old": "num2",
+    "new": "liftForce",
+    "line": 112
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PoweredUmbrella.cs",
+    "member": "PoweredUmbrella.FixedUpdate()",
+    "old": "a",
+    "new": "forceDirection",
+    "line": 117
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PoweredUmbrella.cs",
+    "member": "PoweredUmbrella.FixedUpdate()",
+    "old": "num3",
+    "new": "openProgress",
+    "line": 135
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PoweredUmbrella.cs",
+    "member": "PoweredUmbrella.FixedUpdate()",
+    "old": "localPosition",
+    "new": "visualizationPosition",
+    "line": 137
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PoweredUmbrella.cs",
+    "member": "PoweredUmbrella.FixedUpdate()",
+    "old": "localScale",
+    "new": "visualizationScale",
+    "line": 138
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PoweredUmbrella.cs",
+    "member": "PoweredUmbrella.FixedUpdate()",
+    "old": "maximumForce",
+    "new": "umbrellaForce",
+    "line": 145
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PoweredUmbrella.cs",
+    "member": "PoweredUmbrella.FixedUpdate()",
+    "old": "num4",
+    "new": "closeProgress",
+    "line": 150
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PoweredUmbrella.cs",
+    "member": "PoweredUmbrella.FixedUpdate()",
+    "old": "localPosition2",
+    "new": "closedVisualizationPosition",
+    "line": 152
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PoweredUmbrella.cs",
+    "member": "PoweredUmbrella.FixedUpdate()",
+    "old": "localScale2",
+    "new": "closedVisualizationScale",
+    "line": 153
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PoweredUmbrella.cs",
+    "member": "PoweredUmbrella.FixedUpdate()",
+    "old": "d2",
+    "new": "closeForce",
+    "line": 160
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Wings.cs",
+    "member": "Wings.ValidatePart()",
+    "old": "list",
+    "new": "neighbours",
+    "line": 13
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Wings.cs",
+    "member": "Wings.ValidatePart()",
+    "old": "num",
+    "new": "connectedCount",
+    "line": 14
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Wings.cs",
+    "member": "Wings.ValidatePart()",
+    "old": "basePart",
+    "new": "neighbour",
+    "line": 15
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Wings.cs",
+    "member": "Wings.OnFlipped()",
+    "old": "transform",
+    "new": "wingSprite",
+    "line": 27
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Wings.cs",
+    "member": "Wings.ChangeVisualConnections()",
+    "old": "flag",
+    "new": "canConnectUp",
+    "line": 36
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Wings.cs",
+    "member": "Wings.ChangeVisualConnections()",
+    "old": "flag2",
+    "new": "canConnectDown",
+    "line": 37
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Wings.cs",
+    "member": "Wings.ChangeVisualConnections()",
+    "old": "active",
+    "new": "showTopFrame",
+    "line": 38
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Wings.cs",
+    "member": "Wings.ChangeVisualConnections()",
+    "old": "flag3",
+    "new": "showBottomFrame",
+    "line": 39
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Wings.cs",
+    "member": "Wings.FixedUpdate()",
+    "old": "vector",
+    "new": "airVelocity",
+    "line": 92
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Wings.cs",
+    "member": "Wings.FixedUpdate()",
+    "old": "right",
+    "new": "wingDirection",
+    "line": 94
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Wings.cs",
+    "member": "Wings.FixedUpdate()",
+    "old": "num",
+    "new": "liftSign",
+    "line": 95
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Wings.cs",
+    "member": "Wings.FixedUpdate()",
+    "old": "num2",
+    "new": "attackSign",
+    "line": 96
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Wings.cs",
+    "member": "Wings.FixedUpdate()",
+    "old": "x",
+    "new": "attackAngle",
+    "line": 97
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Wings.cs",
+    "member": "Wings.FixedUpdate()",
+    "old": "num3",
+    "new": "liftCoefficient",
+    "line": 98
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Wings.cs",
+    "member": "Wings.FixedUpdate()",
+    "old": "a",
+    "new": "liftDirection",
+    "line": 99
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Wings.cs",
+    "member": "Wings.FixedUpdate()",
+    "old": "vector2",
+    "new": "liftForce",
+    "line": 100
+  }
+]

@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 public class Reward : MonoBehaviour
@@ -11,7 +12,7 @@ public class Reward : MonoBehaviour
 		}
 	}
 
-	public TextMesh RewardCount
+	public TextMeshPro RewardCount
 	{
 		get
 		{
@@ -21,7 +22,7 @@ public class Reward : MonoBehaviour
 
 	private void Awake()
 	{
-		countTxt = rewardCount.GetComponent<TextMesh>();
+		countTxt = rewardCount.GetComponent<TextMeshPro>();
 		UpdateBackground(false);
 	}
 
@@ -123,18 +124,6 @@ public class Reward : MonoBehaviour
 		}
 	}
 
-	private const string GLUE_REWARD_PREFAB = "UI/Amazon/RewardSuperGlue";
-
-	private const string MAGNET_REWARD_PREFAB = "UI/Amazon/RewardSuperMagnet";
-
-	private const string MECHANIC_REWARD_PREFAB = "UI/Amazon/RewardSuperMechanic";
-
-	private const string TURBO_REWARD_PREFAB = "UI/Amazon/RewardTurboCharger";
-
-	private const string NIGHT_VISION_REWARD_PREFAB = "UI/Amazon/RewardNightVision";
-
-	private const string BUNDLE_REWARD_PREFAB = "UI/Amazon/RewardBundle";
-
 	[SerializeField]
 	private Transform rewardPosition;
 
@@ -150,7 +139,7 @@ public class Reward : MonoBehaviour
 	[SerializeField]
 	private GameObject rewardBGLit;
 
-	private TextMesh countTxt;
+	private TextMeshPro countTxt;
 
 	private RewardIcon rewardIcon;
 

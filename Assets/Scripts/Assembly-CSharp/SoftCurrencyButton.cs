@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using TMPro;
 using UnityEngine;
 
 public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
@@ -339,7 +340,7 @@ public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 	protected float screenPlacementFromBottom = 2f;
 
 	[SerializeField]
-	protected TextMesh[] labels;
+	protected TextMeshPro[] labels;
 
 	private int targetAmount;
 

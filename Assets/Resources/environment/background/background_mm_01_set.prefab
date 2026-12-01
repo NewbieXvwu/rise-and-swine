@@ -2379,7 +2379,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4393944655021820}
-  - component: {fileID: 111469153413956074}
+  - component: {fileID: 5661602795802790900}
   m_Layer: 0
   m_Name: FoamAnimRoot
   m_TagString: Untagged
@@ -2438,23 +2438,29 @@ Transform:
   - {fileID: 4503834753476693}
   m_Father: {fileID: 4478881721723037}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!111 &111469153413956074
-Animation:
+--- !u!114 &5661602795802790900
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1128740797551754}
   m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 800c3d5324d127944a8dfe92b38bc470, type: 2}
-  m_Animations:
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 800c3d5324d127944a8dfe92b38bc470, type: 2}
+  m_Clips:
   - {fileID: 7400000, guid: 800c3d5324d127944a8dfe92b38bc470, type: 2}
-  m_WrapMode: 0
+  m_ClipNames:
+  - OceanFoamAnimation
+  m_ClipWrapModes: 02000000i
   m_PlayAutomatically: 1
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
   m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!1 &1148030660269521
 GameObject:
   m_ObjectHideFlags: 0
@@ -7183,7 +7189,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4515956821506969}
-  - component: {fileID: 111863624689002049}
+  - component: {fileID: 8685504330131337248}
   m_Layer: 0
   m_Name: OceanAnimRoot
   m_TagString: Untagged
@@ -7241,23 +7247,29 @@ Transform:
   - {fileID: 4154739425254024}
   m_Father: {fileID: 4478881721723037}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!111 &111863624689002049
-Animation:
+--- !u!114 &8685504330131337248
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1437252372020199}
   m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: ad52213b5f50fe834a7ceba07a6c7041, type: 2}
-  m_Animations:
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: ad52213b5f50fe834a7ceba07a6c7041, type: 2}
+  m_Clips:
   - {fileID: 7400000, guid: ad52213b5f50fe834a7ceba07a6c7041, type: 2}
-  m_WrapMode: 0
+  m_ClipNames:
+  - OceanAnimation
+  m_ClipWrapModes: 02000000i
   m_PlayAutomatically: 1
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
   m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!1 &1449119703257546
 GameObject:
   m_ObjectHideFlags: 0

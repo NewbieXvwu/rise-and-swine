@@ -1,4 +1,4 @@
-# Agent Note: 世界空间文字试点（T1）：TextMesh 换成 TextMeshPro，排版逐字一致
+# Agent Note: 世界空间文字（T1 试点、T2 全量）：TextMesh 换成 TextMeshPro，排版逐字一致
 
 Status: implemented
 
@@ -42,6 +42,18 @@ Status: implemented
 - 场景打开时编辑模式脚本（`GridLayout`、`NeatLayout`）会移动物体，保存场景时这些无关变化会被写进去；转换器保存后把未触碰物体的 YAML 文档恢复成原文，场景 diff 只包含转换的物体。
 - 这次转换的范围：`MainMenu.unity` 的 Facebook 提示气泡和蛋糕赛等级数字（含 4 个描边影子，`PlayerLevelRequirement.levelLabel` 的 5 个引用重绑到 `TextMeshPro[]`），`PartButton`/`DessertButton`/`PartUnavailableButton` 的计数，`tooltip`，`LeaderboardEntry`/`SingleLeaderboardEntry` 的名次及影子，`LeaderboardDialog` 的金币数及影子（`[snout]` 图标）。驱动它们的脚本改为 TMP：`Tooltip`、`PartCounter`、`PartSelector`、`DessertSelector`、`LeaderboardEntry.rankLabel`、`LeaderboardPlayerInfo.totalCoinsWonLabel`、`PlayerLevelRequirement`；共用的 `TextMeshLocale`、`TextMeshHelper`、`TextMeshSpriteIcons` 两条路径并存，到 T2 再删旧路径。`TextUpdated` 等消息的接收者和顺序不变。
 
+### 全量切换（T2）：按区域转换
+
+- 切换按区域分批，每批一个 PR（菜单、选关、关卡内界面、结算与对话框、商店、蛋糕赛与排行榜、制作人员名单，最后退役 `TextSharpener` 和旧代码路径）。`WorldTextConverter.Areas` 列出每个区域的资产；`CaptureReferences("<区域>")` 在旧字段类型下记引用，改完字段类型后 `Convert("<区域>")` 转换资产里的每一个 `TextMesh`，`Verify("<区域>")` 核对。
+- 文字和持有引用的对象都按从根开始的兄弟序号定位，名字路径只用于报告和复核：制作人员名单、列表行里大量同级对象同名，按名字会指错对象。项目里只有一个预制件实例（烘焙的 `EpisodeButtonMM_Baked`），没有实例覆盖要迁移。
+- `TextMesh.offsetZ`（223 个 0.1、8 个 -0.2）由 `WorldTextLayout.offsetZ` 承接：量过，`offsetZ` 是局部 z，不随字号缩放，字形和 bounds 都移过去。
+- `TextMesh` 不画 C0（换行和制表符除外）、DEL、C1 控制字符，也不给宽度；`WorldTextLayout` 作为 TMP 的 `ITextPreprocessor` 在排版前去掉它们，文字本身不变。两条以 U+0090 开头的法语注册文案因此不再画缺字方块（这两条没有被任何界面使用）。
+- 跨区域共用的脚本在过渡期两条路径并存，最后一个 PR 删旧路径：`TextMeshLocale`、`TextMeshHelper`、`TextMeshSpriteIcons`、`Localizer`，以及 `TextDialog` 的运行时部分（确认按钮文字、内嵌图标）。`TextDialog.texts` 这个序列化字段只有 5 个预制件用到（沙盒解锁三个、`NoFreeSlotsPopup`、`GetMoreScrapPopup`），分属三个区域，所以过渡期字段类型是 `Component`（`TextMesh` 或 `TextMeshPro`，名字不变，原有引用照样读出），`TextKeyPair` 的 `Text`、`Wrap`、`EnsureSpriteIcon` 按实际类型分派；最后一个 PR 改回单一类型。
+- 内嵌图标：转换后的文字把 `[snout]` 写成 `<sprite name="[snout]">`，标签名里还带着 `[snout]`；对话框重开时会对同一段文字再转换一次（`TextDialog.UpdateTextMeshSpriteIcons`），所以 `TextMeshSpriteIcons.ReplaceOutsideSprites` 跳过已有 sprite 标签里的内容。旧版写的 `<quad>` 里没有标签，不需要这一步。
+- E6 的 `-rs-capture-offline` 运行在清档之后把 `hatch_install_id` 设成固定值：设置弹窗的客服 ID 就是安装 ID，每次新档都不同。只在离线运行时这样做，避免所有运行登录同一个游客账号。
+- `TextMeshLocale` 换语言时，TMP 路径也把渲染器材质设成语言材质：旧路径每次都设渲染器材质；`LootWheelPopup` 先把转动按钮的渲染器材质放回 Awake 时存下的那份再刷新翻译，TMP 的材质 setter 看到值没变就不动，渲染器就留着英文字体的图集，法、意、德、西四种语言的“免费”字形错乱（E6 发现）。
+- 区域外的代码若在运行时按类型取已转换区域的文字（`GetComponent<TextMesh>`），会取到空；每批改动前按引用和 `GetComponent` 调用逐个核对，E6 和冒烟测试兜底。
+
 ### 顺带修的缺陷
 
 四个 `LeaderboardFont*` 材质的 `_MainTex` 指向 Unity 内置字体纹理（反编译遗留），排行榜的名次、名字、分数、金币数一直是空白。现在指向 CC Battle Cry 的字体纹理，和其他文字材质一样。这是行为变化（排行榜文字重新可见），也是 E6“之前”截图能拍到这些文字的前提。
@@ -64,10 +76,15 @@ Status: implemented
   - 没有实现 `<size>`、`<b>`、制表符（游戏文本里都没有用到），也不转换非零 `offsetZ`、`fontSize`、`fontStyle` 的 TextMesh（库存里没有，转换器遇到会报错），T2 处理。
   - 两条法语注册文案以 U+0090 控制字符开头，TMP 会把它画成缺字方块，旧版什么也不画；不在样本里，T2 处理。
   - 排行榜名次和它的影子排序层、顺序、深度都相同（`SetRank` 把名次的 z 缩放设成 0），谁先画由 Unity 的平局规则决定。两次旧版运行之间就会互换，所以 E6 里这对的差值等于噪声，不是转换造成的。
+  - 走不到的文字也照样转换，但 E6 拍不到：Amazon 每日奖励（`RewardDialog` 在没有奖励系统时自毁，`dailyreward*` 预制件）、救猪奖励弹窗（奖励数据只来自移动端回调）、资源下载与加载错误提示、`AchievementPopup`（没有任何引用）。每日奖励两条文字用 `_Custom/Unlit_Alpha8Bit_Color`，按深度测试、忽略顶点色的预设转换；它还写深度，TMP 着色器不写。
+  - 缩到一两个像素高的文字（主菜单蛋糕赛按钮上 Spine 缩小的“新模式”牌子）旧版会留下几颗像素，SDF 什么也不画。
+  - 文字渲染器的 `castShadows`、`receiveShadows` 被 TMP 关掉；两个着色器都没有投影 pass，画面不变。
   - `TextSharpener` 只处理 TextMesh；转换后的文字本来就清晰，它在 T2 退役。它并不像注释说的那样“排版不变”：放大 N 倍栅格化后，TextMesh 用 N×64 px 下取整的前进量和行度量，位置和 bounds 都会偏离原版的 64 px 排版。4K、锐化开（默认）时实测（8 种语言，`~/rs-screenshots/t1/sharp/`）：真正被放大的只有甜点计数、蛋糕赛等级数字和排行榜名次（零件计数、提示框、气泡、带图标的金币数系数为 1，与原版逐像素相同）；锐化后的旧版相对原版局部位移最大 0.5 px，renderer bounds 差最大 1.3 px；TMP 相对原版最大 0.2 px、bounds 差 0。所以 TMP 与“锐化后的旧版”在排行榜名次上相差最多 0.7 px，这是锐化器自己的偏差，TMP 不跟随（跟随就要按分辨率改变排版，偏离原版）。
 
 ## Verification
 
 - `Assets/Tests/WorldText/WorldTextLayoutTests.cs`（EditMode）：TextMesh 与模型逐像素一致；TMP 与模型逐字一致；字距对与 TextMesh 一致；深度测试行为一致；各语言译文的每个字都有字形；每个图标标签都有 sprite；样本预制件已转换且组件顺序正确。
 - `unity command script eval 'return WorldTextConverter.Verify();'` 核对样本（包括不能在测试里打开的 `MainMenu.unity`）和 5 条重绑的引用。
+- `OffsetZIsTextMeshs`、`ControlCharactersAreTextMeshs` 对照 `TextMesh` 的 bounds 和字形；`ConverterKeepsPrefabInstanceReferences` 覆盖同名文字和同名实例；`ConvertedPrefabsHaveNoTextMesh` 检查已转换区域的预制件。
+- T2 每个区域的 E6：该区域的 `ui/`、`text/<区域>/` 目标，8 种语言 × 1920×1080 与 3840×2160，转换前、转换后和第二次转换前（噪声）三组，`text_pairs.py` 逐个文字对比，另按约一字宽的小块做相位相关，找沿一行累积的位移。
 - E6：`ScreenshotCapture` 的 `text/` 目标和 `ui/main_menu`，以 `-rs-capture-locale <语言> -rs-capture-sharp-text 0` 拍 8 种语言 × 1920×1080 与 3840×2160，用 `tools/screenshots/text_pairs.py` 对比裁切图，并以两次旧版运行的差作噪声底。

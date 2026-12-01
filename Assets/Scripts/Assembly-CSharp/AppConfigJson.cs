@@ -1,10 +1,12 @@
 ﻿using System.Collections;
 
 // Decodes Resources/rawAppConfig.bytes the way the old MiniJSON pipeline did,
-// without its text round trip. The first pass (JsonValue.Read) inserts
-// source-order members into a Hashtable. The second pass walks that table's enumeration order and inserts
-// the values into a fresh Hashtable, which is the order the consumers saw after
-// MiniJSON encoded and re-parsed the selected section.
+// without its text round trip. Both passes use MonoOrderedTable, so they
+// enumerate in Unity 6.7 Mono's Hashtable order on every runtime. The first
+// pass (JsonValue.Read) inserts source-order members into that table. The
+// second pass walks the first pass's enumeration order and inserts the values
+// into a fresh table, which is the order the consumers saw after MiniJSON
+// encoded and re-parsed the selected section.
 internal static class AppConfigJson
 {
 	// A section that is present but null still counts as found: the old pipeline
@@ -27,12 +29,12 @@ internal static class AppConfigJson
 		IDictionary table = value as IDictionary;
 		if (table != null)
 		{
-			var copy = new Hashtable();
+			var copy = new MonoOrderedTable();
 			foreach (DictionaryEntry entry in table)
 			{
-				copy[entry.Key] = RebuildInEnumerationOrder(entry.Value);
+				copy.Set((string)entry.Key, RebuildInEnumerationOrder(entry.Value));
 			}
-			return copy;
+			return copy.ToOrderedDictionary();
 		}
 		IList list = value as IList;
 		if (list != null)

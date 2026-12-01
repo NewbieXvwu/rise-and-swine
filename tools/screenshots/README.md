@@ -26,11 +26,12 @@ targets in order; `-rs-capture-list` writes their ids to `targets.txt`:
 | `cutscene/<scene>` | every episode cutscene, 2 s in (drawn by a single Base camera), with the episode bundles loaded first as the game has them when the player comes from the episode |
 | `text/tooltip`, `text/main_menu_relocalized`, `text/part_buttons`, `text/king_pig_desserts`, `text/leaderboard`, `text/leaderboard_player` | the world texts converted to TextMeshPro: a locked sandbox episode's tooltip, the main menu after a language change, the part counters with a star-limited part, King Pig's dessert counters, the cake race leaderboard (every row refilled with fixed names, scores and ranks) and the player page with the coins won (`[snout]` icon) |
 | `cutscene/CakeRaceIntro`, `cutscene/DailyChallenge`, `ui/loot_wheel` | the cake race and daily challenge intros, the same way, and the loot wheel popup over the main menu |
+| `text/menus/<dialog>` | the main menu's dialogs, opened the way their buttons open them (settings, both confirmations, the about page, the get-more-scrap offer, last the loot wheel, which then comes back with every main menu) |
 
 Two window sizes by default: 1920x1080 and 1440x1080 (4:3).
 
 Every run also writes `text-samples.json`: the screen rectangle (renderer
-bounds) of every converted world text in every capture.
+bounds) of every world text, TextMesh or TextMeshPro, in every capture.
 
 `capture.json` lists the shots the run was asked for (`expected`), the shots
 it could not take with the stage it stopped at and why (`failed`), and for

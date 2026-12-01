@@ -267,7 +267,5 @@ public class FanPropeller : BasePropulsion
 
 	private float powerFactor;
 
-	private const float LowPowerSoundLimit = 1f;
-
 	public ParticleSystem smokeCloud;
 }

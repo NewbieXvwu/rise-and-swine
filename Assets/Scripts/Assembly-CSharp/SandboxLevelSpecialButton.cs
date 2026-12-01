@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 
 public class SandboxLevelSpecialButton : MonoBehaviour
 {
@@ -71,7 +72,7 @@ public class SandboxLevelSpecialButton : MonoBehaviour
 	private SandboxSelector m_sandboxSelector;
 
 	[SerializeField]
-	private TextMesh m_starsText;
+	private TextMeshPro m_starsText;
 
 	private Transform starSet;
 }

@@ -1,4 +1,5 @@
 ﻿using System;
+using TMPro;
 using UnityEngine;
 
 public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget, IEnableButtonReceiver, IDisableButtonReceiver
@@ -354,16 +355,14 @@ public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget, I
 
 	private static PlayerProgressBar instance;
 
-	private const string LevelUpLocalizationKey = "LOOT_WHEEL_TITLE";
-
 	[SerializeField]
 	private Transform experienceFillMeter;
 
 	[SerializeField]
-	private TextMesh[] experienceLabel;
+	private TextMeshPro[] experienceLabel;
 
 	[SerializeField]
-	private TextMesh[] levelLabel;
+	private TextMeshPro[] levelLabel;
 
 	[SerializeField]
 	private Animation pulseAnimation;

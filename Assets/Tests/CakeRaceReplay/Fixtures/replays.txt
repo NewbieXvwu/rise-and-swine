@@ -73,6 +73,7 @@ edge: collect times as an array	valid=False id="a" name="P" level=3 kingsFavorit
 edge: numeric collect time fails the cast	valid=False id="a" name="P" level=3 kingsFavorite=False times=[] cakes=0 collected=0
 edge: null collect time is skipped	valid=True id="a" name="P" level=3 kingsFavorite=False times=[1:5] cakes=1 collected=1
 edge: unparseable collect time is skipped	valid=True id="a" name="P" level=3 kingsFavorite=False times=[1:5] cakes=1 collected=1
+edge: leading NUL collect-time key is skipped	valid=True id="a" name="P" level=3 kingsFavorite=False times=[0:10,2:30] cakes=2 collected=2
 edge: non-numeric cake index is skipped	valid=True id="a" name="P" level=3 kingsFavorite=False times=[1:5] cakes=1 collected=1
 edge: negative cake indices are kept	valid=True id="a" name="P" level=3 kingsFavorite=False times=[-5:5,-1:7,3:9] cakes=1 collected=3
 edge: two keys for one cake	valid=False id="a" name="P" level=3 kingsFavorite=False times=[1:7] cakes=1 collected=1

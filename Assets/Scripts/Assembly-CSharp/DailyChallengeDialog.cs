@@ -291,8 +291,6 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 
 	private int prevMinutes = -1;
 
-	private string timeLeftLocalizationKey;
-
 	private static bool s_dialogOpen;
 
 	private RefreshLocalizer localizer;
