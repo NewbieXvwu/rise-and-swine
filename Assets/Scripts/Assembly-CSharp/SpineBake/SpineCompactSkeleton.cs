@@ -275,6 +275,8 @@ public sealed class SpineCompactSkeleton
 	/// </summary>
 	public void Apply(SpineCompactClipData clip, float lastTime, float time, bool loop, SpineCompactExposedList<SpineCompactEvent> events, float alpha)
 	{
+		if (clip == null) throw new System.InvalidOperationException("SpineCompactSkeleton.Apply: null clip");
+		if (clip.Bones == null) throw new System.InvalidOperationException("SpineCompactSkeleton.Apply: clip " + clip.Name + " has null Bones");
 		if (loop && clip.Duration != 0f)
 		{
 			time %= clip.Duration;
@@ -285,6 +287,7 @@ public sealed class SpineCompactSkeleton
 		}
 		for (int i = 0; i < clip.Bones.Length; i++)
 		{
+			if (clip.Bones[i] == null) throw new System.InvalidOperationException("SpineCompactSkeleton.Apply: clip " + clip.Name + " bone track " + i + " is null");
 			ApplyBone(clip, clip.Bones[i], time, alpha);
 		}
 		if (clip.Ears.Length > 0)

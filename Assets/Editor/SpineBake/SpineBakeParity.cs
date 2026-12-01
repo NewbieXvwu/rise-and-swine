@@ -62,9 +62,9 @@ public static class SpineBakeParity
 	internal static readonly Rig[] Batch5 =
 	{
 		new Rig { Name = "CakeRace_MenuButton", DataPath = "Assets/ScriptableObject/CakeRace_MenuButton_SkeletonData.asset", PrefabPath = "Assets/Prefab/CakeRaceLocked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
-		new Rig { Name = "Judge_Pig", DataPath = "Assets/ScriptableObject/Judge_Pig_SkeletonData.asset", PrefabPath = "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "Judge_Pig", DataPath = "Assets/ScriptableObject/Judge_Pig_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch5/Judge_Pig/Judge_Pig_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 		new Rig { Name = "FindTheStatues", DataPath = "Assets/ScriptableObject/FindTheStatues_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonStatueSandbox.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
-		new Rig { Name = "EndScreen_Score", DataPath = "Assets/ScriptableObject/EndScreen_Score_SkeletonData.asset", PrefabPath = "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "EndScreen_Score", DataPath = "Assets/ScriptableObject/EndScreen_Score_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch5/EndScreen_Score/EndScreen_Score_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	};
 
 	internal static readonly Rig[] Batch4 =
@@ -161,6 +161,15 @@ public static class SpineBakeParity
 	{
 		public readonly GameObject Root;
 		public readonly SpineCompactPlayback Playback;
+
+		public SpineCompactPlayback PlaybackFor(string animationName)
+		{
+			foreach (SpineCompactPlayback candidate in Root.GetComponentsInChildren<SpineCompactPlayback>(true))
+			{
+				if (candidate.State != null && candidate.State.Data.FindAnimation(animationName) != null) return candidate;
+			}
+			return Playback;
+		}
 		private readonly Scene m_Scene;
 
 		public BakedInstance(string prefabPath, SkeletonDataAsset data, string animationName = "", bool loop = false)
@@ -202,7 +211,9 @@ public static class SpineBakeParity
 		reference.UpdateWorldTransform();
 		SpineCompactSkeleton compact = playback.Skeleton;
 		compact.SetToSetupPose();
-		compact.Apply(playback.State.Data.FindAnimation(animation.Name), -1f, time, loop, null, 1f);
+		SpineCompactClipData compactClip = playback.State.Data.FindAnimation(animation.Name);
+		if (compactClip == null) throw new System.InvalidOperationException("Parity: " + animation.Name + " is missing from the compact bake");
+		compact.Apply(compactClip, -1f, time, loop, null, 1f);
 		compact.UpdateTransforms();
 		playback.LateUpdate();
 	}
@@ -422,14 +433,15 @@ public static class SpineBakeParity
 			var error = new VertexError();
 			foreach (Animation animation in data.Animations)
 			{
+				SpineCompactPlayback playback = baked.PlaybackFor(animation.Name);
 				foreach (bool loop in new[] { false, true })
 				{
 					float span = loop ? Mathf.Max(animation.Duration * 2f, 0.1f) : animation.Duration + 0.25f;
 					foreach (float time in SampleTimes(animation, span))
 					{
-						SamplePose(reference, animation, baked.Playback, time, loop);
+						SamplePose(reference, animation, playback, time, loop);
 						string label = string.Format(CultureInfo.InvariantCulture, "{0} {1} {2} t={3:R}", rig.Name, animation.Name, loop ? "loop" : "once", time);
-						string poseError = ComparePose(label, reference, baked.Playback, error);
+						string poseError = ComparePose(label, reference, playback, error);
 						if (poseError != null)
 						{
 							return poseError;
