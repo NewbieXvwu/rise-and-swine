@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 public class LevelSelector : WPFMonoBehaviour
@@ -755,7 +756,7 @@ public class LevelSelector : WPFMonoBehaviour
 
 	private void UnlockLevel(Button button, int index, bool isJoker)
 	{
-		button.transform.Find("LevelNumber").GetComponent<TextMesh>().text = LevelSelector.DifferentiatedLevelLabel(index);
+		button.transform.Find("LevelNumber").GetComponent<TextMeshPro>().text = LevelSelector.DifferentiatedLevelLabel(index);
 		button.transform.Find("Lock").gameObject.SetActive(false);
 		button.MethodToCall.SetMethod(gameObject.GetComponent<LevelSelector>(), (!isJoker) ? nameof(LevelSelector.LoadLevel) : nameof(LevelSelector.LoadStarLevel), index.ToString());
 		ButtonAnimation component = button.GetComponent<ButtonAnimation>();
@@ -843,7 +844,7 @@ public class LevelSelector : WPFMonoBehaviour
 			int num;
 			int num2;
 			LevelInfo.GetStarLevelStars(EpisodeIndex, levelIndex, out num, out num2);
-			TextMesh component = jokerButton.transform.Find("StarSetsLocked/StarsCollected").GetComponent<TextMesh>();
+			TextMeshPro component = jokerButton.transform.Find("StarSetsLocked/StarsCollected").GetComponent<TextMeshPro>();
 			component.text = string.Concat(new object[]
 			{
 				string.Empty,

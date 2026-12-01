@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 public class SandboxLevelButton : MonoBehaviour
@@ -36,7 +37,7 @@ public class SandboxLevelButton : MonoBehaviour
 			Transform transform = base.transform.Find("Price");
 			if (transform != null)
 			{
-				priceLabels = transform.GetComponentsInChildren<TextMesh>();
+				priceLabels = transform.GetComponentsInChildren<TextMeshPro>();
 				if (priceLabels != null && priceLabels.Length > 0)
 				{
 					for (int i = 0; i < priceLabels.Length; i++)
@@ -284,7 +285,7 @@ public class SandboxLevelButton : MonoBehaviour
 	private SandboxSelector m_sandboxSelector;
 
 	[SerializeField]
-	private TextMesh m_starsText;
+	private TextMeshPro m_starsText;
 
 	[SerializeField]
 	public bool isBigSandboxButton;
@@ -305,5 +306,5 @@ public class SandboxLevelButton : MonoBehaviour
 
 	private Button setTooltipButton;
 
-	private TextMesh[] priceLabels;
+	private TextMeshPro[] priceLabels;
 }
