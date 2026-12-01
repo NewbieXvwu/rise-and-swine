@@ -1,4 +1,5 @@
 ﻿using System;
+using TMPro;
 using UnityEngine;
 
 public class WorkshopIntro : MonoBehaviour
@@ -66,7 +67,7 @@ public class WorkshopIntro : MonoBehaviour
 		{
 			return;
 		}
-		TextMesh component = okButton.GetComponent<TextMesh>();
+		TextMeshPro component = okButton.GetComponent<TextMeshPro>();
 		TextMeshLocale component2 = okButton.GetComponent<TextMeshLocale>();
 		if (component == null || component2 == null)
 		{

@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using Spine.Unity;
+using TMPro;
 using UnityEngine;
 
 public class CakeRaceMeter : MonoBehaviour
@@ -92,13 +93,13 @@ public class CakeRaceMeter : MonoBehaviour
 	private string eatAnimationName;
 
 	[SerializeField]
-	private TextMesh[] scoreLabel;
+	private TextMeshPro[] scoreLabel;
 
 	[SerializeField]
-	private TextMesh[] nameLabel;
+	private TextMeshPro[] nameLabel;
 
 	[SerializeField]
-	private TextMesh[] levelLabel;
+	private TextMeshPro[] levelLabel;
 
 	private SkeletonAnimation[] cakes;
 

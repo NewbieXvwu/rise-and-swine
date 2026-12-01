@@ -1,12 +1,13 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 
 public class RewardTimeCounter : WPFMonoBehaviour
 {
 	private void Awake()
 	{
 		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
-		m_timeText = m_timeRewardText.GetComponent<TextMesh>();
-		m_timeTextShadow = m_timeRewardTextShadow.GetComponent<TextMesh>();
+		m_timeText = m_timeRewardText.GetComponent<TextMeshPro>();
+		m_timeTextShadow = m_timeRewardTextShadow.GetComponent<TextMeshPro>();
 	}
 
 	private void Start()
@@ -81,7 +82,7 @@ public class RewardTimeCounter : WPFMonoBehaviour
 		m_isRunning = false;
 		m_timeLeft = 0f;
 		m_needRestart = true;
-		m_timeRewardText.GetComponent<Renderer>().material.color = new Color(1f, 1f, 1f);
+		WorldText.SetMaterialColor(m_timeText, new Color(1f, 1f, 1f));
 	}
 
 	public void UpdateTime()
@@ -95,14 +96,14 @@ public class RewardTimeCounter : WPFMonoBehaviour
 		{
 			m_timeLeft = m_timeReward;
 			m_wasStopped = false;
-			m_timeRewardText.GetComponent<Renderer>().material.color = new Color(1f, 1f, 1f);
+			WorldText.SetMaterialColor(m_timeText, new Color(1f, 1f, 1f));
 		}
 		if (m_timeLeft <= 1.401298E-45f)
 		{
 			m_wasStopped = true;
 			m_isRunning = false;
 			m_timeLeft = 0f;
-			m_timeRewardText.GetComponent<Renderer>().material.color = new Color(1f, 0.4f, 0.4f);
+			WorldText.SetMaterialColor(m_timeText, new Color(1f, 0.4f, 0.4f));
 		}
 		UpdateText(m_timeLeft);
 	}
@@ -161,9 +162,9 @@ public class RewardTimeCounter : WPFMonoBehaviour
 
 	public GameObject m_timerBackground;
 
-	private TextMesh m_timeText;
+	private TextMeshPro m_timeText;
 
-	private TextMesh m_timeTextShadow;
+	private TextMeshPro m_timeTextShadow;
 
 	private float m_timeReward;
 
