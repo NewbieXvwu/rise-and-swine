@@ -285,9 +285,10 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		}
 		if (m_Current == null || m_Completed)
 		{
-			Play(clipName, false);
+			PlayClip(clipName, loop);
 			return;
 		}
+		next.Loop = loop;
 		if (delay <= 0f)
 		{
 			delay += m_Current.Duration - mixDuration;
