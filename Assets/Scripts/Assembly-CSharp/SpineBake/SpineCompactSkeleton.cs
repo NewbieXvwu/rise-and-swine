@@ -599,7 +599,7 @@ public sealed class SpineCompactSkeleton
 			SpineCompactGeometry quad = geometry[renderer.MeshIndex];
 			Color32 color = VertexColor(m_Colors[slot], renderer.AttachmentColor);
 			List<int> triangles = m_Triangles[submesh];
-			if (quad.Triangles != null)
+			if (quad.BonePaths != null || (quad.Triangles != null && quad.Triangles.Length > 0))
 			{
 				for (int k = 0; k < quad.Vertices.Length; k++)
 				{
