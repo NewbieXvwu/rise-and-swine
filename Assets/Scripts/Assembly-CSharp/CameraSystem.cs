@@ -5,14 +5,14 @@ public class CameraSystem : MonoBehaviour
 {
 	private void Awake()
 	{
-		Vector3 position = transform.position;
-		position.z += -100f;
-		foreach (GameObject gameObject in m_cameraPrefabs)
+		Vector3 cameraPosition = transform.position;
+		cameraPosition.z += -100f;
+		foreach (GameObject cameraPrefab in m_cameraPrefabs)
 		{
-			GameObject gameObject2 = Instantiate<GameObject>(gameObject);
-			gameObject2.name = gameObject.name;
-			gameObject2.transform.parent = transform;
-			gameObject2.transform.position = position;
+			GameObject cameraObject = Instantiate<GameObject>(cameraPrefab);
+			cameraObject.name = cameraPrefab.name;
+			cameraObject.transform.parent = transform;
+			cameraObject.transform.position = cameraPosition;
 		}
 	}
 

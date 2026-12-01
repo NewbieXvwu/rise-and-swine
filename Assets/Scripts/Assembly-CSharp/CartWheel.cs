@@ -27,14 +27,14 @@ public class CartWheel : BasePart
 
 	private void SpawnSound()
 	{
-		BasePart.PartType partType = m_partType;
-		if (partType != BasePart.PartType.CartWheel)
+		BasePart.PartType wheelType = m_partType;
+		if (wheelType != BasePart.PartType.CartWheel)
 		{
-			if (partType != BasePart.PartType.SmallWheel)
+			if (wheelType != BasePart.PartType.SmallWheel)
 			{
-				if (partType != BasePart.PartType.NormalWheel)
+				if (wheelType != BasePart.PartType.NormalWheel)
 				{
-					if (partType == BasePart.PartType.ObsoleteWheel)
+					if (wheelType == BasePart.PartType.ObsoleteWheel)
 					{
 						loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.woodenWheelLoop, transform).GetComponent<AudioSource>();
 					}
@@ -59,9 +59,9 @@ public class CartWheel : BasePart
 	public override void OnCollisionStay(Collision collisionInfo)
 	{
 		base.OnCollisionStay(collisionInfo);
-		for (int i = 0; i < collisionInfo.contactCount; i++)
+		for (int contactIndex = 0; contactIndex < collisionInfo.contactCount; contactIndex++)
 		{
-			ContactPoint contactPoint = collisionInfo.GetContact(i);
+			ContactPoint contactPoint = collisionInfo.GetContact(contactIndex);
 			if (contactPoint.otherCollider != m_supportCollider)
 			{
 				m_lastContactDirection = (contactPoint.point - m_lastPosition).normalized;
@@ -80,30 +80,30 @@ public class CartWheel : BasePart
 		{
 			m_spinSpeed = SpeedInDirection(m_lastForceDirection);
 		}
-		float z = transform.rotation.eulerAngles.z;
+		float eulerZ = transform.rotation.eulerAngles.z;
 		m_angle += -360f * m_spinSpeed / m_circumference * Time.deltaTime;
 		if (m_wheelPivot)
 		{
-			m_wheelPivot.localRotation = Quaternion.AngleAxis(-z + m_angle, Vector3.forward);
+			m_wheelPivot.localRotation = Quaternion.AngleAxis(-eulerZ + m_angle, Vector3.forward);
 		}
 		if (m_fakeWheelPivot)
 		{
-			float angle = -z + Mathf.Sin(2f * m_angle * 0.0174532924f) * 8f;
-			m_fakeWheelPivot.localRotation = Quaternion.AngleAxis(angle, Vector3.forward);
+			float fakeWheelAngle = -eulerZ + Mathf.Sin(2f * m_angle * 0.0174532924f) * 8f;
+			m_fakeWheelPivot.localRotation = Quaternion.AngleAxis(fakeWheelAngle, Vector3.forward);
 		}
 		UpdateSoundEffect();
 	}
 
 	protected override void UpdateSoundEffect()
 	{
-		float num = 1f;
-		if (Mathf.Abs(m_spinSpeed) > num && m_grounded)
+		float referenceSpeed = 1f;
+		if (Mathf.Abs(m_spinSpeed) > referenceSpeed && m_grounded)
 		{
 			if (!loopingWheelSound)
 			{
 				SpawnSound();
 			}
-			loopingWheelSound.volume = 0.2f * (Mathf.Abs(m_spinSpeed) / num - 1f);
+			loopingWheelSound.volume = 0.2f * (Mathf.Abs(m_spinSpeed) / referenceSpeed - 1f);
 		}
 		else if (loopingWheelSound)
 		{
@@ -137,12 +137,12 @@ public class CartWheel : BasePart
 
 	private float SpeedInDirection(Vector3 direction)
 	{
-		Vector3 vector = CachedRigidbody.linearVelocity;
+		Vector3 partVelocity = CachedRigidbody.linearVelocity;
 		if (colliderRigidbody)
 		{
-			vector -= colliderRigidbody.linearVelocity;
+			partVelocity -= colliderRigidbody.linearVelocity;
 		}
-		return Vector3.Dot(vector, direction);
+		return Vector3.Dot(partVelocity, direction);
 	}
 
 	private Vector3 m_lastPosition = Vector3.zero;

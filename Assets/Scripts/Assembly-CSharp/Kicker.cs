@@ -17,12 +17,12 @@ public class Kicker : BasePart
 
 	private void SetColorMark()
 	{
-		int num = m_colorMarks.Length;
-		while (--num >= 0)
+		int markIndex = m_colorMarks.Length;
+		while (--markIndex >= 0)
 		{
-			if (m_colorMarks[num])
+			if (m_colorMarks[markIndex])
 			{
-				m_colorMarks[num].GetComponent<Renderer>().enabled = false;
+				m_colorMarks[markIndex].GetComponent<Renderer>().enabled = false;
 			}
 		}
 		if (m_colorMarks[(int)m_gridRotation])
@@ -58,18 +58,18 @@ public class Kicker : BasePart
 			m_isTriggered = true;
 			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.kickerDetach, transform.position);
 			contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), -1);
-			for (int i = 0; i < m_JointsToBreak.Count; i++)
+			for (int jointIndex = 0; jointIndex < m_JointsToBreak.Count; jointIndex++)
 			{
-				if (m_JointsToBreak[i])
+				if (m_JointsToBreak[jointIndex])
 				{
-					Destroy(m_JointsToBreak[i]);
-					BasePart component = m_JointsToBreak[i].gameObject.GetComponent<BasePart>();
-					if (component)
+					Destroy(m_JointsToBreak[jointIndex]);
+					BasePart jointPart = m_JointsToBreak[jointIndex].gameObject.GetComponent<BasePart>();
+					if (jointPart)
 					{
-						component.HandleJointBreak(1000f, false);
+						jointPart.HandleJointBreak(1000f, false);
 					}
 				}
-				m_JointsToBreak[i] = null;
+				m_JointsToBreak[jointIndex] = null;
 			}
 			m_JointsToBreak.Clear();
 		}
