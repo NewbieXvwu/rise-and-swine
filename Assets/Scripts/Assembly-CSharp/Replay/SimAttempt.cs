@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using Newtonsoft.Json.Linq;
@@ -41,6 +42,7 @@ internal sealed class SimAttempt
 
 	private readonly float timestep;
 	private readonly Scene staging;
+	private readonly string profileRoot;
 	private readonly List<JObject> pending = new();
 	private readonly List<Action> unsubscribe = new();
 	private readonly Dictionary<string, int> eventCounts = new(StringComparer.Ordinal);
@@ -50,7 +52,7 @@ internal sealed class SimAttempt
 	private float completionTime;
 	private SimObservers observers;
 
-	private SimAttempt(string level, string blueprint, int seed, int maxFrames, float timestep, Scene staging)
+	private SimAttempt(string level, string blueprint, int seed, int maxFrames, float timestep, Scene staging, string profileRoot)
 	{
 		Level = level;
 		Blueprint = blueprint;
@@ -58,6 +60,7 @@ internal sealed class SimAttempt
 		MaxFrames = maxFrames;
 		this.timestep = timestep;
 		this.staging = staging;
+		this.profileRoot = profileRoot;
 		Ids = new SimIds(default, () => Manager ? Manager.ContraptionRunning : null, () => Manager ? Manager.ContraptionProto : null);
 		World = new SimWorld(this);
 	}
@@ -68,9 +71,9 @@ internal sealed class SimAttempt
 	// the episode bundle for its assets), builds the blueprint and launches
 	// it. The attempt is then at frame 0. The caller gets the attempt before
 	// it loads, so that it can unload whatever a failed load left.
-	public static IEnumerator Load(string level, string blueprint, int seed, int maxFrames, float timestep, Scene staging, Action<SimAttempt> created)
+	public static IEnumerator Load(string level, string blueprint, int seed, int maxFrames, float timestep, Scene staging, string profileRoot, Action<SimAttempt> created)
 	{
-		var attempt = new SimAttempt(level, blueprint, seed, maxFrames, timestep, staging);
+		var attempt = new SimAttempt(level, blueprint, seed, maxFrames, timestep, staging, profileRoot);
 		created(attempt);
 		yield return attempt.Launch();
 	}
@@ -137,8 +140,29 @@ internal sealed class SimAttempt
 		done(list);
 	}
 
+	// Every attempt starts from the same saved progress and audio state as a
+	// fresh session: collection writes, surviving sources and the sound
+	// repeat table must not carry over.
+	private void PrepareAttempt()
+	{
+		SimHost.Require(!string.IsNullOrEmpty(profileRoot), "The SimHost needs a fixture save folder.");
+		string attemptProfile = Path.Combine(profileRoot, "attempt");
+		if (Directory.Exists(attemptProfile))
+		{
+			Directory.Delete(attemptProfile, true);
+		}
+		Directory.CreateDirectory(attemptProfile);
+		ReplayFixture.ProfilePath = attemptProfile;
+		GameProgress.ReloadForReplay();
+		if (Singleton<AudioManager>.Instance)
+		{
+			Singleton<AudioManager>.Instance.ResetForAttempt();
+		}
+	}
+
 	private IEnumerator Launch()
 	{
+		PrepareAttempt();
 		var loader = FindLoader(Level);
 		yield return LoadBundle(loader);
 		// From here on the game's real-time reads follow the frames
@@ -179,10 +203,14 @@ internal sealed class SimAttempt
 		yield return NextFrame();
 
 		Subscribe();
+		// Real play launches with UIEvent.Play, not by setting Running: scene
+		// fans, dynamic boxes and RigidbodyFreezer subscribe to that event.
+		// It goes out after the build frame, where the fixture used to set
+		// Running, so the one-step-per-frame order does not change.
 		ReplayFixture.AttemptSeed = Seed;
 		try
 		{
-			Manager.SetGameState(LevelManager.GameState.Running);
+			EventManager.Send(new UIEvent(UIEvent.Type.Play));
 		}
 		finally
 		{

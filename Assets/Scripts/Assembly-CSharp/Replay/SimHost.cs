@@ -94,6 +94,7 @@ public static class SimHost
 				startSession();
 			}
 			Require(ReplayFixture.ProfilePath != null, "The SimHost needs the fixture's own save folder (ReplayFixture.ProfilePath).");
+			connection.ProfileRoot = ReplayFixture.ProfilePath;
 			Singleton<GuiManager>.Instance.IsEnabled = false;
 			QualitySettings.vSyncCount = 0;
 			Application.targetFrameRate = int.MaxValue;
@@ -172,6 +173,7 @@ public static class SimHost
 		private StreamWriter writer;
 
 		public Scene Staging;
+		public string ProfileRoot;
 		public RationalTime Interval;
 		public bool Shutdown { get; private set; }
 		public bool Restart { get; private set; }
@@ -361,7 +363,7 @@ public static class SimHost
 					int seed = Int(request, "seed");
 					int maxFrames = request["maxFrames"] == null ? SimAttempt.DefaultMaxFrames : Int(request, "maxFrames");
 					Require(maxFrames > 0, "maxFrames must be positive.");
-					yield return SimAttempt.Load(level, blueprint, seed, maxFrames, timestep, Staging, loaded => attempt = loaded);
+					yield return SimAttempt.Load(level, blueprint, seed, maxFrames, timestep, Staging, ProfileRoot, loaded => attempt = loaded);
 					reply["frame"] = attempt.Frame;
 					reply["fresh"] = fresh;
 					reply["launchTicks"] = Time.timeAsRational.Count;

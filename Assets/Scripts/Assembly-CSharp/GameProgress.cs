@@ -47,6 +47,18 @@ public class GameProgress : MonoBehaviour
 		GameProgress.EnableAutoSave = false;
 	}
 
+	// The replay fixture and the SimHost start every attempt from a fresh save
+	// folder. Reload drops the in-memory progress too, not only the files.
+	internal static void ReloadForReplay()
+	{
+		if (GameProgress.instance == null)
+		{
+			return;
+		}
+		GameProgress.m_currentPlayer = null;
+		GameProgress.ChangePlayer(string.Empty);
+	}
+
 	public static void ChangePlayer(string identifier = "")
 	{
 		if (GameProgress.m_currentPlayer != null && GameProgress.m_currentPlayer == identifier)

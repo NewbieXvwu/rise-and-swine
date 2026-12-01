@@ -271,6 +271,36 @@ public class AudioManager : Singleton<AudioManager>
 		}
 	}
 
+	// The replay fixture and the SimHost start every attempt from the same
+	// audio state: sources left by an earlier attempt, the sound repeat table
+	// and the cleanup counter must not reach the next attempt.
+	internal void ResetForAttempt()
+	{
+		StopAndDestroy(m_activeLoopingSounds);
+		StopAndDestroy(m_active3dOneShotSounds);
+		StopAndDestroy(m_active2dOneShotSounds);
+		m_activeLoopingSounds.Clear();
+		m_active3dOneShotSounds.Clear();
+		m_active2dOneShotSounds.Clear();
+		m_previousPlayTimes.Clear();
+		m_combinedLoops.Clear();
+		m_combinedLoopValues = m_combinedLoops.Values.GetEnumerator();
+		m_frameCounter = 0;
+	}
+
+	private static void StopAndDestroy(List<AudioSource> sounds)
+	{
+		foreach (AudioSource audioSource in sounds)
+		{
+			if (audioSource)
+			{
+				audioSource.mute = true;
+				AudioOutput.Stop(audioSource);
+				UnityEngine.Object.Destroy(audioSource.gameObject);
+			}
+		}
+	}
+
 	// Silent mode must not let Unity start a play-on-awake prefab natively
 	// before the stand-in clock exists. Suppress it only for the instantiate
 	// call; real mode keeps the prefab and its playOnAwake untouched.
