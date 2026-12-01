@@ -36,7 +36,7 @@ A2 要把剩余的旧版 `UnityEngine.Animation` 组件逐批切到 `AnimationPl
 - 资产清单：全局旧组件 323 → 305，旧剪辑 55 → 53；本批资产内 57 → 39 个旧组件、18 个新 `AnimationPlayback`，非本批组件未动。
 - E6 1920×1080：九张菜单/选关图里八个差异为 0.000–0.005；`ui/episode_selection` 平均差 2.574、超阈值 2.264%，差异全部在左侧宝箱/奖励图标，海浪底部 80 px 条带平均差 0.000、0 个超阈值像素。两次独立的 legacy 基线 `before`/`before-b` 在该图的差值是 2.5746 / 2.2644%（同一 bbox），`before`/`before-c` 是 1.6081 / 1.1867%，所以这是截图噪声而不是本批回归。Editor 的 `ui/main_menu` 前后都因 cross-promotion 超时；打包后的 capture player 里主菜单和 `Episode1LevelSelection` 都正常截到，海浪条带同样 0.000。
 - 严格物理回放 `PhysicsReplayTests.Strict`：1/1 通过（120 步，耗时 98.95 秒）。第一次运行时 bundle 目录还是旧的，出现了随机哈希差异；删除 `Library/AssetBundles/StandaloneOSX` 和 `Assets/StreamingAssets/AssetBundles` 后从零重建，回放即通过。
-- E7 `PlayModeSmokeTests.MainMenuToLevelCompleteAndSave`：1/1 通过（12.68 秒，从主菜单走到通关并存档）。完整 PlayMode 套件一次运行 29/29 通过（21.49 秒）。
+- E7 `PlayModeSmokeTests.MainMenuToLevelCompleteAndSave`：1/1 通过（12.68 秒，从主菜单走到通关并存档）。完整 PlayMode 套件在 rebase 后的 head 上重跑，29/29 通过（15.67 秒）。
 - 鸟采样 `BirdSampleTests`：3/3 通过（本批不碰鸟，作为无回归证据）。
 - `tools/screenshots` 的 capture player（Mono 开发版，重建 bundle）：`ui/main_menu` 和 `ui/level_selection/Episode1LevelSelection` 各 1 张，`failed` 为空、`timedOut` 全为 false。
 - iOS 目标未在本批编译；A2 计划里它属于切换后的完整验收，放在后续批次或维护者集成检查。
