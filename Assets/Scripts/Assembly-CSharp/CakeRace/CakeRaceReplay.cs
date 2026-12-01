@@ -316,8 +316,6 @@ namespace CakeRace
 
 		private bool kingsFavoriteUsed;
 
-		private bool isValid;
-
 		private Dictionary<int, int> collectTimes;
 	}
 }

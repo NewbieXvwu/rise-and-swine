@@ -363,16 +363,6 @@ public class LootCrateButton : Widget
 		}
 	}
 
-	private IEnumerator DelayedPlay(SkeletonAnimation target, string animation, float delay)
-	{
-		for (float elapsed = 0f; elapsed < delay; elapsed += Time.unscaledDeltaTime)
-		{
-			yield return null;
-		}
-		target.state.SetAnimation(0, animation, false);
-		yield break;
-	}
-
 	[SerializeField]
 	private string[] skinNames;
 

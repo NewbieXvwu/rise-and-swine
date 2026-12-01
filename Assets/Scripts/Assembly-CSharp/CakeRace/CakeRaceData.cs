@@ -103,8 +103,6 @@ namespace CakeRace
 			return trackCount;
 		}
 
-		private static CakeRaceData instance;
-
 		[SerializeField]
 		private List<CakeRaceInfo> data;
 	}

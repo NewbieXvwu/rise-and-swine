@@ -189,7 +189,4 @@ public class LevelInfo
 		return Singleton<GameManager>.Instance.gameData.m_episodeLevels[episodeIndex];
 	}
 
-	private const int LevelsPerRow = 5;
-
-	private const string popupName = "ContentLimitNotification";
 }

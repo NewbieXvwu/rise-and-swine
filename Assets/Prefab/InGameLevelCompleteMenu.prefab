@@ -14419,7 +14419,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4543186679674763}
-  - component: {fileID: 9038018059486358860}
+  - component: {fileID: 7022882591851683478}
   m_Layer: 10
   m_Name: Root
   m_TagString: Untagged
@@ -14444,7 +14444,7 @@ Transform:
   - {fileID: 4225161407482995}
   m_Father: {fileID: 4394766298298103}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &9038018059486358860
+--- !u!114 &7022882591851683478
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -24744,7 +24744,7 @@ GameObject:
   - component: {fileID: 33049373931134396}
   - component: {fileID: 23140493797758565}
   - component: {fileID: 114804023885586635}
-  - component: {fileID: 111458227894330090}
+  - component: {fileID: 5324114519687076649}
   m_Layer: 10
   m_Name: Loader
   m_TagString: Untagged
@@ -24842,23 +24842,29 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
---- !u!111 &111458227894330090
-Animation:
+--- !u!114 &5324114519687076649
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1601194422514957}
   m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: a20cf8939e400cad476c2c3a94b10c3f, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: a20cf8939e400cad476c2c3a94b10c3f, type: 2}
-  m_WrapMode: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: c470d0df7454d47588bec56a02a67634, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: c470d0df7454d47588bec56a02a67634, type: 2}
+  m_ClipNames:
+  - LoadingIndicatorRoll_Playback
+  m_ClipWrapModes: 02000000i
   m_PlayAutomatically: 1
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
   m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!1 &1606063022566011
 GameObject:
   m_ObjectHideFlags: 0
@@ -33317,7 +33323,7 @@ MonoBehaviour:
   starOne: {fileID: 1812785260812768}
   starTwo: {fileID: 1334424470536393}
   starThree: {fileID: 1606063022566011}
-  sklAnimation: {fileID: 9038018059486358860}
+  sklAnimation: {fileID: 7022882591851683478}
   maxCharacterInLine: 14
   maxKanjiCharactersInLine: 8
   unlockGo: {fileID: 1847105046500098}
@@ -41602,7 +41608,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4299508898300196}
-  - {fileID: 8044207664486220149}
+  - {fileID: 8874600684611053328}
   m_Father: {fileID: 4225161407482995}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1921973291852200
@@ -42775,13 +42781,13 @@ MonoBehaviour:
   - {fileID: 1802961535894980, guid: 9ea445aacf1e6bae42d47ce10f3578a3, type: 3}
   roadHogsTitle: {fileID: 1084809934444344, guid: 6f9758cc38c428a342584e2bcb95eaef, type: 3}
   doubleRewardButton: {fileID: 114696242776246117}
-  doubleRewardAnimation: {fileID: 9038018059486358860}
+  doubleRewardAnimation: {fileID: 7022882591851683478}
   extraCoinsRewardButton: {fileID: 114878712826478170}
   homeButton: {fileID: 1393167204749633}
   controlsPanel: {fileID: 1115127151598896}
   rewardVideoButton: {fileID: 1673809405161686}
   pigFeedButton: {fileID: 1618962239102981}
---- !u!1 &507898849213642689
+--- !u!1 &6014725025798133662
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -42789,10 +42795,10 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 8044207664486220149}
-  - component: {fileID: 5845464010476403729}
-  - component: {fileID: 8845061892784547942}
-  - component: {fileID: 892932291753690777}
+  - component: {fileID: 8874600684611053328}
+  - component: {fileID: 469862476725668679}
+  - component: {fileID: 6828072590858519991}
+  - component: {fileID: 1321513156552219336}
   m_Layer: 10
   m_Name: Baked_EpicWow_Epic
   m_TagString: Untagged
@@ -42800,13 +42806,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &8044207664486220149
+--- !u!4 &8874600684611053328
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 507898849213642689}
+  m_GameObject: {fileID: 6014725025798133662}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0.0014000088, y: -0.039699994, z: 0}
@@ -42815,21 +42821,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 4402069052173534}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &5845464010476403729
+--- !u!33 &469862476725668679
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 507898849213642689}
+  m_GameObject: {fileID: 6014725025798133662}
   m_Mesh: {fileID: 0}
---- !u!23 &8845061892784547942
+--- !u!23 &6828072590858519991
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 507898849213642689}
+  m_GameObject: {fileID: 6014725025798133662}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -42872,13 +42878,13 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &892932291753690777
+--- !u!114 &1321513156552219336
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 507898849213642689}
+  m_GameObject: {fileID: 6014725025798133662}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}

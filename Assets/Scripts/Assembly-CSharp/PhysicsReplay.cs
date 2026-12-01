@@ -45,9 +45,6 @@ public static class PhysicsReplay
 	private static bool previousSilentMode;
 
 	public static string Failure { get; private set; }
-	// Set when a strict replay found no baseline for this machine's CPU and
-	// recorded a candidate instead of comparing.
-	public static string MissingBaseline { get; private set; }
 
 	// Starts a replay in the current Play session. The tests enter Play mode
 	// themselves, because strict replay aligns the native clock from its start
@@ -61,7 +58,6 @@ public static class PhysicsReplay
 		AudioOutput.SilentMode = Environment.GetEnvironmentVariable("RS_REAL_AUDIO") != "1";
 		Finished = false;
 		Failure = null;
-		MissingBaseline = null;
 		var host = new GameObject("Physics replay");
 		Object.DontDestroyOnLoad(host);
 		host.AddComponent<Host>().Statistical = statistical;
@@ -130,9 +126,9 @@ public static class PhysicsReplay
 		string layer = statistical ? "statistical" : "strict";
 		string platform = $"{Application.platform}-{RuntimeInformation.ProcessArchitecture}".ToLowerInvariant();
 		// GitHub's Linux runners come with different CPUs, and the strict hashes
-		// depend on the CPU (an AMD EPYC 7763 gives 202 hashes that differ from
-		// an Intel Xeon 6975P-C's, and the same ones at commits far apart), so
-		// Linux strict baselines are also keyed by CPU. macOS runs on the
+		// depend on the CPU vendor (AMD EPYC runners give 202 hashes that differ
+		// from an Intel Xeon 6975P-C's, and the same ones at commits far apart),
+		// so Linux strict baselines are also keyed by CPU. macOS runs on the
 		// maintainer's Mac only.
 		string machine = !statistical && Application.platform == RuntimePlatform.LinuxEditor ?
 			$"{platform}.{CpuSlug(SystemInfo.processorType)}" : platform;
@@ -143,13 +139,13 @@ public static class PhysicsReplay
 		Report baseline = null;
 		if (!record && chosenBaseline == null && machine != platform && !File.Exists(baselinePath))
 		{
-			// A CPU without a baseline records a candidate, and the test reports
-			// it as inconclusive: neither a failure on a new runner nor a pass
-			// that compared nothing.
-			MissingBaseline = $"No strict physics replay baseline for this CPU ({SystemInfo.processorType}) at " +
-				$"{baselinePath}. This run recorded {outputPath} instead. Check it in after two runs on this CPU " +
-				"give identical results (tools/physics-replay/README.md).";
-			Debug.LogWarning(MissingBaseline);
+			// A CPU without its own baseline records its report. The Linux CI step
+			// then requires it to match one of the other Linux baselines exactly
+			// (tools/physics-replay/match_baseline.py): CPUs of the same vendor
+			// have given identical hashes so far.
+			Debug.LogWarning($"No strict physics replay baseline for this CPU ({SystemInfo.processorType}) at " +
+				$"{baselinePath}. This run records {outputPath} and compares nothing itself; compare it with " +
+				"tools/physics-replay/match_baseline.py (tools/physics-replay/README.md).");
 			record = true;
 		}
 		if (!record)
@@ -492,6 +488,8 @@ public static class PhysicsReplay
 		}
 	}
 
+	// tools/physics-replay/match_baseline.py applies the strict rules here to
+	// Linux reports from a CPU without its own baseline; keep the two in step.
 	private static void Compare(Report report, Report baseline, bool statistical, Regex filter)
 	{
 		var actual = report.results.ToDictionary(row => row.key, StringComparer.Ordinal);

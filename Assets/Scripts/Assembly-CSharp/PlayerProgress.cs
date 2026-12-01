@@ -261,10 +261,6 @@ public class PlayerProgress : Singleton<PlayerProgress>
 
 	public const string LEVEL_KEY = "player_level";
 
-	private const string ExperienceTableKey = "player_experience_table";
-
-	private const string ExperienceTypesKey = "player_experience_types";
-
 	private static Dictionary<ExperienceType, int> pendingExperienceTypes;
 
 	[Flags]

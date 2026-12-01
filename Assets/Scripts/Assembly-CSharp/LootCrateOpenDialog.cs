@@ -260,16 +260,6 @@ public class LootCrateOpenDialog : WPFMonoBehaviour
 		}
 	}
 
-	private void ReportCustomPartsGainedEvent(string itemName, string typeOfGain, int amount)
-	{
-		GameManager.GameState currentGameState = Singleton<GameManager>.Instance.GetGameState();
-		string levelIdentifier = "None";
-		if (currentGameState == GameManager.GameState.Level)
-		{
-			levelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
-		}
-	}
-
 	private IEnumerator DelayIntro(LootCrateButton button, Vector3 position)
 	{
 		yield return null;

@@ -153,6 +153,17 @@ Editor's inputs for the assemblies a player includes. The script first prints
 every symbol the sources test with `#if` and whether each configuration
 defines it; check that table when the code starts testing a new symbol.
 
+`--generated-names` handles the compiler's numbering of generated type names:
+deleting a private method that has no generated code moves the ordinal of
+every later iterator and lambda (`<M>d__5` becomes `<M>d__4`). The flag pairs
+the base's and head's generated types and methods by owner, kind, stable
+lambda/local-function ordinal and, when several share that key, signature and
+body fingerprint, then writes the paired member's canonical name at every
+type and member reference. It never rewrites text, so a string literal is
+still compared; `<M>b__0` and `<M>b__1` keep separate names; an ambiguous or
+unpaired pair fails instead of being merged. The removed method and its own
+generated types are still differences.
+
 `SourceProof self-test` builds small before/after cases with Roslyn and
 shows that each proof accepts what a whitespace pass may do and catches, among
 others, whitespace inside strings, directives, documentation comments and

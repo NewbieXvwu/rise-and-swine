@@ -13,15 +13,18 @@ Linux CI 的严格物理回放原来只按 `<平台>-<架构>` 选基线，即 `
 - Intel 上的运行在四个不同提交上都通过；macOS 的严格回放在每个 PR 上本地通过。最后一次 Intel 通过（0715e8c9）到第一次 AMD 失败（fbdbce43）之间只删了 `GhostPlayer.cs`、改了 `WPFPrefs` 写 XML 的命名空间顺序，都不碰物理。
 - 任务日志里的错误注解只显示前三行，看上去像只有三条不同；完整的 202 条在 `PhysicsReplayStrict.xml` 里。
 
-所以这是 CPU 相关的浮点差异（PhysX 和 libm 按 CPU 走不同代码路径）。托管 runner 的 CPU 不能指定：同一天的 runner 池里还见过 AMD EPYC 9V45（金丝雀任务）。不改的话，main 上的 Linux 任务会随 runner 型号随机变红。
+所以这是 CPU 相关的浮点差异（PhysX 和 libm 按 CPU 走不同代码路径）。托管 runner 的 CPU 不能指定：同一天的 runner 池里还见过 AMD EPYC 9V45 和 9V74。不改的话，main 上的 Linux 任务会随 runner 型号随机变红。
+
+后来的证据表明结果按 CPU 厂商分组，而不是按具体型号：EPYC 9V45（LZ4 分支的运行 46533909650）和 EPYC 9V74（#110 之前 main 的运行 46518461667）的报告，698 条都和 EPYC 7763 的基线完全相同。
 
 ## Decision
 
 - Linux 的严格报告和基线文件名带上 CPU：`<平台>-<架构>.<cpu>.strict.json`。`<cpu>` 由 `SystemInfo.processorType` 转小写、去掉 `(r)` 和 `(tm)`、把其余连续的非字母数字字符换成一个 `-` 得到（`PhysicsReplay.CpuSlug`）。只有 `Application.platform == LinuxEditor` 且是严格层时这样做；macOS 和统计层的文件名不变。
 - 现有两份基线：`linuxeditor-x64.intel-xeon-6975p-c.strict.json`（原文件改名，内容不变）和 `linuxeditor-x64.amd-epyc-7763-64-core-processor.strict.json`（运行 46472192679 上传的报告，原样提交）。
-- 没有当前 CPU 的基线时（且没用 `PHYSICS_REPLAY_BASELINE` 指定基线），`PhysicsReplay` 按录制模式跑完全战役，写出报告，设置 `MissingBaseline`；测试最后 `Assert.Inconclusive`。不失败，也不算通过。macOS 和指定了基线的运行，基线缺失仍然失败。
-- `unity-linux.sh physics-replay` 发现报告文件名在 `baselines/` 里没有对应文件时，打一条 `::warning::`，在任务摘要里写明严格回放被跳过，并输出 `candidate=<cpu>`；工作流再把报告上传为 `physics-replay-candidate-<cpu>` 产物。原来每次都上传的 `physics-replay-linuxeditor-x64` 产物照旧。
-- 新 CPU 的基线要人来加：拿这个 CPU 上两次运行（最好是不同提交）的候选报告，确认除 `seconds` 外完全相同，再按原文件名提交（`tools/physics-replay/README.md`）。已有基线的 CPU 上哈希变了，仍然按回归处理，不能这样重录。
+- 没有当前 CPU 的基线时（且没用 `PHYSICS_REPLAY_BASELINE` 指定基线），`PhysicsReplay` 按录制模式跑完全战役，写出报告并打一条警告，测试本身不做比较。macOS 和指定了基线的运行，基线缺失仍然失败。
+- 这时由 `unity-linux.sh physics-replay` 把关：报告文件名在 `baselines/` 里没有对应文件时，运行 `tools/physics-replay/match_baseline.py`，把报告和同平台的每一份严格基线比较。规则和 `PhysicsReplay.Compare` 对严格层的一样：Unity 版本、步数、步长、关卡选择相同，蓝图条目相同，每条的 missing、哈希、模拟步数、通关结果都相同（`seconds`、`startTicks` 不比）。和某一份完全一致就通过，在注解和任务摘要里写明匹配的是哪份；一份都不匹配就让这一步失败，摘要里列出和每份基线的差异条数和前几条，输出 `candidate=<cpu>`，工作流把报告上传为 `physics-replay-candidate-<cpu>` 产物。原来每次都上传的 `physics-replay-linuxeditor-x64` 产物照旧。
+- `match_baseline.py` 的单元测试在 `tools/physics-replay/test_match_baseline.py`，由 `tools/check.py` 运行，不需要 Unity。
+- 新厂商或新型号的报告和所有基线都不一致时，要人来加基线：拿这个 CPU 上两次运行（最好是不同提交）的候选报告，确认除 `seconds` 外完全相同，再按原文件名提交（`tools/physics-replay/README.md`）。已有基线的 CPU 上哈希变了，仍然按回归处理，不能这样重录。
 
 ## Alternatives considered
 
@@ -29,20 +32,27 @@ Linux CI 的严格物理回放原来只按 `<平台>-<架构>` 选基线，即 `
 - **固定 runner 的 CPU 型号** — 一份基线就够；但 GitHub 托管 runner 不能选 CPU 型号，同一天就出现了三种。自托管 runner 在 `2026-11-30-linux-unity-ci.md` 里已经因为没有机器被否。
 - **让严格回放跨 CPU 一致（打开 enhanced determinism 等）** — 一份基线覆盖所有机器；但游戏发布时没开它，打开后回放和游戏解算不同（`tools/physics-replay/README.md`），而且 PhysX 也不保证跨 CPU 逐位一致。
 - **Linux 严格回放改成只报告（`continue-on-error`）** — 最简单；但这样 main 上就没有任何 CI 在比较严格哈希，Linux 这条浮点路径也没人管了。按 CPU 分基线后，已知 CPU 上的比较仍然强制。
-- **没有基线时失败** — 最保守；但 GitHub 每换一种硬件 main 就变红，而且这个红和代码无关，会被习惯性忽略。
+- **没有基线时失败** — 最保守；但 GitHub 每换一种硬件 main 就变红，而且这个红和代码无关，会被习惯性忽略。同厂商的型号哈希相同，和已有基线比较就能把关。
 - **没有基线时静默录制并通过** — 不打扰人；但通过的运行实际什么都没比较，就是"静默通过"。
+- **没有基线时测试 inconclusive、这一步算跳过**（#110 的做法） — 不失败也不算通过；但 Unity 批处理测试运行器对 inconclusive 也以退出码 2（"One or more tests failed"）退出，运行 46533909650 的 9V45 因此失败，而且跳过意味着这种 runner 上什么都没比较。
+- **把"和任一基线一致"的比较写进 `PhysicsReplay`（C#）** — 只有一份比较实现，Linux 上本地跑也把关；但只能在 Unity 里测试。放在 Python 里可以用单元测试和真实报告在没有 Unity 的地方验证，代价是严格比较规则在 C# 和 Python 各有一份，改 `Compare` 时要同步改 `match_baseline.py`。
+- **只按厂商（`amd`/`intel`）命名基线** — 文件更少；但目前只有两个厂商各一份的证据，同厂商不同代的 CPU 将来可能不一样。保留按型号命名、按内容匹配，新证据出现时不用改名。
 - **在 shell 里用 `lscpu` 算 CPU 名，通过 `PHYSICS_REPLAY_BASELINE` 传给测试** — C# 不用改，型号字符串在日志里看得到；但报告文件名不带 CPU，候选报告要人改名，而且 Linux 上本地跑时选不到基线。选基线本来就是 `PhysicsReplay` 的职责，放在一处。
 
 ## Consequences
 
-- **收益**：Intel 和 AMD EPYC 7763 的 runner 都做严格比较；出现新 CPU 时任务不变红，也不会悄悄通过，摘要和注解里写明跳过了，候选报告直接可用。
+- **收益**：每个 runner 都做严格比较。没有自己基线的 CPU 只要和某份基线逐条相同就通过，并写明匹配了哪份；和所有基线都不同就失败，候选报告直接可用。
 - **代价与已知上限**：
-  - `SystemInfo.processorType` 在 Linux Editor 上的原始字符串没有在 CI 上直接核对过，文件名是按"它读的是 `/proc/cpuinfo` 的 `model name`，和 `lscpu` 的 `Model name` 相同"这一假设定的。如果实际字符串不同，两种已知 CPU 都会走"没有基线"的分支：任务不失败，但会警告并在候选产物名里给出真实的 CPU 名，把两份基线改成那个名字即可。
+  - `SystemInfo.processorType` 在 Linux Editor 上就是 `lscpu` 的 `Model name`（运行 46533909650 的日志里是 `AMD EPYC 9V45 96-Core Processor`），文件名规则成立。
+  - 和其他基线比较时，代码回归只要恰好让报告等于另一份基线才会漏掉；不同厂商的基线有 202 条不同，这种巧合实际不会发生。
+  - 严格比较规则在 `PhysicsReplay.Compare` 和 `match_baseline.py` 各有一份，改其中一处要同步另一处。
+  - Linux 上本地跑、又没有当前 CPU 的基线时，测试只录制并警告、不会失败；把关只在 CI 这一步。
   - 每种 CPU 一份基线，升级 Unity 或有意改变物理后，每种 CPU 都要各录两次再更新；没重录的 CPU 会失败，直到更新为止。
   - 一个 CPU 型号内也可能有微码或虚拟化层的差异。如果同一型号上出现不同的哈希，要先查清原因，不能直接重录。
 
 ## Verification
 
-- `python3 -I tools/check.py`。
-- 新 CPU 的处理路径在下一次分到 EPYC 9V45 之类 runner 的运行上验证：严格回放一步应显示 1 skipped、摘要写明跳过，并有 `physics-replay-candidate-<cpu>` 产物。
+- `python3 -I tools/check.py`（含 `match_baseline.py` 的 7 个单元测试）。
+- 真实报告：9V45（运行 46533909650）和 9V74（运行 46518461667）的报告都输出 `Matches linuxeditor-x64.amd-epyc-7763-64-core-processor.strict.json`；把 9V45 报告的一条哈希改掉后退出码为 1，并列出和两份基线的差异（1 条和 202 条）。
+- CI：本分支的运行 46557252179 分到 Intel Xeon Platinum 8573C（没有自己的基线），报告和 `linuxeditor-x64.intel-xeon-6975p-c.strict.json` 完全一致，严格回放一步通过并给出 notice，整个 6.7 任务成功。
 - 相关笔记：`.agents/notes/implemented/process/2026-11-30-linux-unity-ci.md`（Linux CI 本身）、`.agents/notes/implemented/testing/2026-11-29-physics-replay-tests.md`（回放测试）。

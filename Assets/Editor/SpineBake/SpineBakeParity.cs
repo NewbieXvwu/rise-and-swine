@@ -1427,6 +1427,7 @@ public static class SpineBakeParity
 							return name + ": non-loop vertex mismatch at " + animation.Name + " t=" + time.ToString("R", CultureInfo.InvariantCulture) + " " + key;
 						}
 					}
+
 				}
 			}
 		}

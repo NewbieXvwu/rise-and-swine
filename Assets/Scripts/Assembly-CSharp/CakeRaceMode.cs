@@ -798,10 +798,6 @@ public class CakeRaceMode : GameMode
 		}
 	}
 
-	private void InstantiateObjects(ObjectLocation[] locationData)
-	{
-	}
-
 	private void ResetCakes()
 	{
 		for (int i = 0; i < cakes.Count; i++)
@@ -863,16 +859,6 @@ public class CakeRaceMode : GameMode
 		return true;
 	}
 
-	private void SetNextTrack()
-	{
-		FindCakeRaceInfo(CakeRaceMode.currentRaceTrackIndex + 1);
-	}
-
-	private void SetPreviousTrack()
-	{
-		FindCakeRaceInfo(CakeRaceMode.currentRaceTrackIndex - 1);
-	}
-
 	private List<CameraPreview.CameraControlPoint> CreatePreview()
 	{
 		List<CameraPreview.CameraControlPoint> previewPoints = new List<CameraPreview.CameraControlPoint>();
@@ -925,10 +911,6 @@ public class CakeRaceMode : GameMode
 		return Mathf.FloorToInt(RaceTimeLeft * 100f);
 	}
 
-	private void OnTimeOut()
-	{
-	}
-
 	public override int GetPartCount(BasePart.PartType type)
 	{
 		if (parts == null)
@@ -966,12 +948,6 @@ public class CakeRaceMode : GameMode
 	public Action<int> CakeCollected;
 
 	public Action<int> TrackChanged;
-
-	private const string MechanicPromotionCountKey = "Mechanic_Promotion_Count";
-
-	private const string LastMechanicPromotionTimeBinaryKey = "Last_Mechanic_Promotion_Time_Binary";
-
-	private const string TutorialPromotionCountKey = "Tutorial_Promotion_Count";
 
 	private int raceStartWeek;
 

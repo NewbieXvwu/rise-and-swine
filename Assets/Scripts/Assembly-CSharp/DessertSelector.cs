@@ -165,11 +165,6 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 		transform.GetComponent<TextMeshPro>().text = count.ToString();
 	}
 
-	private string GetKingPigTotalText()
-	{
-		return GameProgress.EatenDessertsCount().ToString();
-	}
-
 	private FeedingPrize SelectFeedingPrize()
 	{
 		float num = UnityEngine.Random.value * m_totalRangeWidth;
@@ -674,8 +669,6 @@ public class DessertSelector : MonoBehaviour, WidgetListener
 	private Camera m_mainCam;
 
 	private int availableDessertsCount;
-
-	private GameObject m_Cursor;
 
 	private AudioSource m_LastExpressionSound;
 
