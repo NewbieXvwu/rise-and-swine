@@ -121,6 +121,28 @@ public static class WorldTextConverter
 			"Assets/Prefab/LPASandboxUnlock.prefab",
 			"Assets/Prefab/RoadHogsUnlockDialog.prefab",
 		}),
+		// The in-level screens (HUD, build menu, preview, pause, results,
+		// mechanic gift), King Pig's feeding, the workshop and the popups
+		// they open, and the episode loot crate the pause menu shares.
+		("ingame", new[]
+		{
+			"Assets/Prefab/InGameGUI.prefab",
+			"Assets/Prefab/InGameBuildMenu.prefab",
+			"Assets/Prefab/InGameFlightMenu.prefab",
+			"Assets/Prefab/InGamePreviewMenu.prefab",
+			"Assets/Prefab/InGamePauseMenu.prefab",
+			"Assets/Prefab/InGameLevelCompleteMenu.prefab",
+			"Assets/Prefab/InGameMechanicGiftScreen.prefab",
+			"Assets/Prefab/EpisodeLootCrate.prefab",
+			"Assets/Prefab/UnlockRoadHogsPartsDialog.prefab",
+			"Assets/Prefab/SkullPopup.prefab",
+			"Assets/Prefab/StatuePopup.prefab",
+			"Assets/Scene/Scenes/UI/KingPigFeed.unity",
+			"Assets/Scene/Scenes/UI/Workshop.unity",
+			"Assets/Prefab/PartListing.prefab",
+			"Assets/Prefab/WorkshopIntroduction.prefab",
+			"Assets/Prefab/GetMoreScrapPopup.prefab",
+		}),
 	};
 
 	[Serializable]
