@@ -38,6 +38,7 @@ Status: implemented
 ### 转换器与引用重绑
 
 - `WorldTextConverter` 分两步：旧字段类型还在时 `CaptureReferences` 把指向文字和其 Transform 的序列化引用（本资产和所有依赖它的资产）记到 `Library/WorldText/references.json`；改完字段类型后 `Convert` 删除 `TextMesh`、在原位置加 `TextMeshPro` 和 `WorldTextLayout`（保持与其他脚本的相对顺序），复原 Transform（Unity 保留原 fileID，改成 `RectTransform`，矩形是锚点处的一个点），按捕获结果重绑引用，最后 `Verify` 逐条核对。
+- 引用指向持有者（场景，或嵌套了目标预制件的预制件）里某个预制件实例的文字时，捕获同时记下这个文字在持有者里的路径和从根开始的兄弟序号，重绑指向该实例自己的文字。预制件资产里的那份文字被所有实例共用，指过去就丢了“是哪个实例”；同名实例只能靠序号区分。`Verify` 不再用重绑时的解析方法求“应指向谁”，而是从实际被指向的对象反查：组件类型、在持有者里的路径和序号、实例的原始来源是否为目标预制件的那个文字。`WorldTextLayoutTests.ConverterKeepsPrefabInstanceReferences` 用两个同名实例覆盖这一点（解析退回旧写法时测试失败，`Verify` 也报错）。对象头里的 `m_CorrespondingSourceObject`、`m_PrefabInstance`、`m_PrefabAsset` 不算引用。
 - 场景打开时编辑模式脚本（`GridLayout`、`NeatLayout`）会移动物体，保存场景时这些无关变化会被写进去；转换器保存后把未触碰物体的 YAML 文档恢复成原文，场景 diff 只包含转换的物体。
 - 这次转换的范围：`MainMenu.unity` 的 Facebook 提示气泡和蛋糕赛等级数字（含 4 个描边影子，`PlayerLevelRequirement.levelLabel` 的 5 个引用重绑到 `TextMeshPro[]`），`PartButton`/`DessertButton`/`PartUnavailableButton` 的计数，`tooltip`，`LeaderboardEntry`/`SingleLeaderboardEntry` 的名次及影子，`LeaderboardDialog` 的金币数及影子（`[snout]` 图标）。驱动它们的脚本改为 TMP：`Tooltip`、`PartCounter`、`PartSelector`、`DessertSelector`、`LeaderboardEntry.rankLabel`、`LeaderboardPlayerInfo.totalCoinsWonLabel`、`PlayerLevelRequirement`；共用的 `TextMeshLocale`、`TextMeshHelper`、`TextMeshSpriteIcons` 两条路径并存，到 T2 再删旧路径。`TextUpdated` 等消息的接收者和顺序不变。
 
@@ -63,7 +64,7 @@ Status: implemented
   - 没有实现 `<size>`、`<b>`、制表符（游戏文本里都没有用到），也不转换非零 `offsetZ`、`fontSize`、`fontStyle` 的 TextMesh（库存里没有，转换器遇到会报错），T2 处理。
   - 两条法语注册文案以 U+0090 控制字符开头，TMP 会把它画成缺字方块，旧版什么也不画；不在样本里，T2 处理。
   - 排行榜名次和它的影子排序层、顺序、深度都相同（`SetRank` 把名次的 z 缩放设成 0），谁先画由 Unity 的平局规则决定。两次旧版运行之间就会互换，所以 E6 里这对的差值等于噪声，不是转换造成的。
-  - `TextSharpener` 只处理 TextMesh；转换后的文字本来就清晰，它在 T2 退役。
+  - `TextSharpener` 只处理 TextMesh；转换后的文字本来就清晰，它在 T2 退役。它并不像注释说的那样“排版不变”：放大 N 倍栅格化后，TextMesh 用 N×64 px 下取整的前进量和行度量，位置和 bounds 都会偏离原版的 64 px 排版。4K、锐化开（默认）时实测（8 种语言，`~/rs-screenshots/t1/sharp/`）：真正被放大的只有甜点计数、蛋糕赛等级数字和排行榜名次（零件计数、提示框、气泡、带图标的金币数系数为 1，与原版逐像素相同）；锐化后的旧版相对原版局部位移最大 0.5 px，renderer bounds 差最大 1.3 px；TMP 相对原版最大 0.2 px、bounds 差 0。所以 TMP 与“锐化后的旧版”在排行榜名次上相差最多 0.7 px，这是锐化器自己的偏差，TMP 不跟随（跟随就要按分辨率改变排版，偏离原版）。
 
 ## Verification
 
