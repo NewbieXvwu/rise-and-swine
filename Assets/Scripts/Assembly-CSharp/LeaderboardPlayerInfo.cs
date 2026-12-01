@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using CakeRace;
+using TMPro;
 using UnityEngine;
 
 public class LeaderboardPlayerInfo : MonoBehaviour
@@ -56,7 +57,7 @@ public class LeaderboardPlayerInfo : MonoBehaviour
 			transform = trophies.Find("CoinsWonPanel/CoinsLabel");
 			if (transform != null)
 			{
-				totalCoinsWonLabel = transform.GetComponentsInChildren<TextMesh>();
+				totalCoinsWonLabel = transform.GetComponentsInChildren<TextMeshPro>();
 			}
 			transform = trophies.Find("RankPanel/RankLabel");
 			if (transform != null)
@@ -179,7 +180,7 @@ public class LeaderboardPlayerInfo : MonoBehaviour
 
 	private TextMesh[] coinRewardLabel;
 
-	private TextMesh[] totalCoinsWonLabel;
+	private TextMeshPro[] totalCoinsWonLabel;
 
 	private TextMesh[] highestRankLabel;
 

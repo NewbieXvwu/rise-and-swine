@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using TMPro;
 using UnityEngine;
 
 public class Tooltip : MonoBehaviour
@@ -18,7 +19,7 @@ public class Tooltip : MonoBehaviour
 			if (transform != null)
 			{
 				locale = transform.GetComponent<TextMeshLocale>();
-				textMesh = transform.GetComponent<TextMesh>();
+				infoText = transform.GetComponent<TextMeshPro>();
 			}
 		}
 		transform.localScale = Vector3.one * 0.001f;
@@ -83,15 +84,15 @@ public class Tooltip : MonoBehaviour
 	private void SetText(string localeKey)
 	{
 		thisLocaleKey = localeKey;
-		textMesh.text = thisLocaleKey;
+		infoText.text = thisLocaleKey;
 		locale.RefreshTranslation(null);
 		if (TextMeshHelper.UsesKanjiCharacters())
 		{
-			TextMeshHelper.Wrap(textMesh, 13, false);
+			TextMeshHelper.Wrap(infoText, 13, false);
 		}
 		else
 		{
-			TextMeshHelper.Wrap(textMesh, 24, false);
+			TextMeshHelper.Wrap(infoText, 24, false);
 		}
 	}
 
@@ -107,7 +108,7 @@ public class Tooltip : MonoBehaviour
 
 	private TextMeshLocale locale;
 
-	private TextMesh textMesh;
+	private TextMeshPro infoText;
 
 	private bool closing;
 

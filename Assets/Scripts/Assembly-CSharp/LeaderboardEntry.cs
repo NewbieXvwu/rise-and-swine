@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 
 public class LeaderboardEntry : MonoBehaviour, IVerticalScrollButtonReceiver
 {
@@ -19,7 +20,7 @@ public class LeaderboardEntry : MonoBehaviour, IVerticalScrollButtonReceiver
 		transform = base.transform.Find("RankLabel");
 		if (transform != null)
 		{
-			rankLabel = transform.GetComponentsInChildren<TextMesh>();
+			rankLabel = transform.GetComponentsInChildren<TextMeshPro>();
 		}
 		transform = base.transform.Find("Background");
 		if (transform != null)
@@ -196,7 +197,7 @@ public class LeaderboardEntry : MonoBehaviour, IVerticalScrollButtonReceiver
 
 	private TextMesh[] scoreLabel;
 
-	private TextMesh[] rankLabel;
+	private TextMeshPro[] rankLabel;
 
 	private TextMesh[] coinPrizeLabel;
 
