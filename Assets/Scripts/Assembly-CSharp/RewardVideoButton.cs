@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 
 public class RewardVideoButton : WPFMonoBehaviour
@@ -64,8 +65,8 @@ public class RewardVideoButton : WPFMonoBehaviour
 		Transform transform2 = transform.Find("TimeRewardCountShadow");
 		if (transform != null && transform2 != null)
 		{
-			TextMesh component = transform.GetComponent<TextMesh>();
-			TextMesh component2 = transform2.GetComponent<TextMesh>();
+			TextMeshPro component = transform.GetComponent<TextMeshPro>();
+			TextMeshPro component2 = transform2.GetComponent<TextMeshPro>();
 			if (component != null && component2 != null)
 			{
 				string text = string.Format(m_timeFormat, RewardVideoManager.TimeToReward);

@@ -1,13 +1,14 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 
 public class PausePage : MonoBehaviour
 {
 	private void OnEnable()
 	{
-		m_levelNumber = transform.Find("LevelNumber").GetComponent<TextMesh>();
+		m_levelNumber = transform.Find("LevelNumber").GetComponent<TextMeshPro>();
 		string currentLevelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
 		m_levelNumber.text = currentLevelIdentifier;
 	}
 
-	private TextMesh m_levelNumber;
+	private TextMeshPro m_levelNumber;
 }

@@ -1,5 +1,6 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Xml.Linq;
@@ -180,6 +181,36 @@ public class WorldTextLayoutTests
 		Assert.That(Convert(once + " [snout]"), Is.EqualTo(once + " <sprite name=\"[snout]\">"));
 	}
 
+	// A dialog wraps its text after its icon tags became TextMeshPro sprite
+	// tags. "<sprite name="[scrap]">" has a space inside it, which the legacy
+	// word wrap broke the line at, and TextMeshPro then drew the tag itself
+	// instead of the icon. The <quad> an icon used to be is one word of one
+	// character, so wrapping the converted text must be wrapping that quad
+	// text with the tags put back.
+	[Test]
+	public void SpriteTagsWrapLikeQuads()
+	{
+		const string quad = "<quad material=0 size=40 x=0.100 y=0.100 width=0.200 height=0.200 />";
+		const string scrap = "<sprite name=\"[scrap]\">";
+		MethodInfo wrap = Type.GetType("TextMeshHelper, Assembly-CSharp", true)
+			.GetMethod("WrapLatin", BindingFlags.NonPublic | BindingFlags.Static);
+		string[] sentences =
+		{
+			// The English "you need scrap" dialog, and icons on the line limit,
+			// one alone and two next to each other.
+			"You need 120 # to make a # # part. Buy the remaining # with snout coins?",
+			"aaaa bbbb cccc dddd eeee ffff gggg # xxxx",
+			"aaaa bbbb cccc dddd eeee ffff gggg # # xxxx",
+			"aaaa bbbb cccc dddd eeee ffff gggg # # xxxx yyyy zzzz # wwww",
+		};
+		foreach (string sentence in sentences)
+		{
+			string wrappedQuad = (string)wrap.Invoke(null, new object[] { sentence.Replace("#", quad), 30, false });
+			string wrappedTags = (string)wrap.Invoke(null, new object[] { sentence.Replace("#", scrap), 30, false });
+			Assert.That(wrappedTags, Is.EqualTo(wrappedQuad.Replace(quad, scrap)), sentence);
+		}
+	}
+
 	// GUI/Text Shader draws over nearer geometry in URP and the Z test text
 	// shader does not; the presets the converter makes do the same.
 	[Test]
@@ -256,6 +287,58 @@ public class WorldTextLayoutTests
 			}
 		}
 		Assert.IsEmpty(problems, "No sprite for " + string.Join(", ", problems));
+	}
+
+	// Every static font asset's first fallback is its dynamic player-name twin,
+	// built from the same source font by WorldTextFontBuilder.Build: a name with
+	// a character the static atlas lacks (U+0141 "Ł", a Cyrillic or CJK name in
+	// a Latin locale) then keeps the legacy font's glyphs instead of falling to
+	// an OS font. The twin is dynamic with no baked characters, so a vanilla
+	// string, which the static atlas covers, never reaches it and the screenshot
+	// baseline cannot change.
+	[Test]
+	public void FontAssetsHaveTheirDynamicPlayerNameFallback()
+	{
+		var problems = new List<string>();
+		int checkedAssets = 0;
+		foreach (string path in Directory.GetFiles("Assets/Resources/localization/fonts", "*.asset", SearchOption.TopDirectoryOnly))
+		{
+			string assetPath = path.Replace('\\', '/');
+			if (!assetPath.EndsWith(" SDF.asset", StringComparison.Ordinal) || assetPath.EndsWith(" Names SDF.asset", StringComparison.Ordinal))
+			{
+				continue;
+			}
+			TMP_FontAsset asset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(assetPath);
+			if (asset == null)
+			{
+				continue;
+			}
+			checkedAssets++;
+			string expected = asset.name.Substring(0, asset.name.Length - " SDF".Length) + " Names SDF";
+			if (asset.fallbackFontAssetTable == null || asset.fallbackFontAssetTable.Count == 0 || asset.fallbackFontAssetTable[0] == null)
+			{
+				problems.Add(asset.name + ": no dynamic player-name fallback");
+				continue;
+			}
+			TMP_FontAsset twin = asset.fallbackFontAssetTable[0];
+			if (twin.name != expected)
+			{
+				problems.Add(asset.name + ": its first fallback is " + twin.name + ", not " + expected);
+			}
+			if (twin.atlasPopulationMode != AtlasPopulationMode.Dynamic)
+			{
+				problems.Add(twin.name + ": is not a dynamic asset");
+			}
+			// The static assets keep no source font reference (their atlas is
+			// static); the twin needs one to rasterize a new glyph. Its font
+			// name is the static asset's name without " SDF".
+			if (twin.sourceFontFile == null || !string.Equals(twin.sourceFontFile.name, asset.name.Substring(0, asset.name.Length - " SDF".Length), StringComparison.OrdinalIgnoreCase))
+			{
+				problems.Add(twin.name + ": is not built from the same source font as " + asset.name);
+			}
+		}
+		Assert.That(checkedAssets, Is.GreaterThan(0), "no static world text font asset found");
+		Assert.IsEmpty(problems, string.Join("\n", problems));
 	}
 
 	// The converted areas' prefabs have no TextMesh left, and every text is

@@ -1,4 +1,5 @@
 ﻿using CakeRace;
+using TMPro;
 using UnityEngine;
 
 public class CakeRacePersonalBestDialog : WPFMonoBehaviour
@@ -66,7 +67,7 @@ public class CakeRacePersonalBestDialog : WPFMonoBehaviour
 	private GameObject[] cakes;
 
 	[SerializeField]
-	private TextMesh score;
+	private TextMeshPro score;
 
 	[SerializeField]
 	private GameObject kingsFavorite;

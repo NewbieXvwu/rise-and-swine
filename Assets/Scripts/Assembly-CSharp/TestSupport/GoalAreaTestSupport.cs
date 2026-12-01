@@ -66,6 +66,47 @@ public static class GoalAreaTestSupport
 		EditorUtility.audioMasterMute = s_previousMute;
 	}
 
+	// LateUpdate is after GoalBox.Update, so the test reads the same frame's
+	// final texture offset and flag alpha without depending on coroutine phase.
+	[DefaultExecutionOrder(10000)]
+	private sealed class GoalProbe : MonoBehaviour
+	{
+		public Material Material;
+		public AnimationPlayback Playback;
+		public int Samples;
+		public float Alpha;
+		public float Texture;
+		public float FlagTime;
+
+		public Sample Last => new Sample(Alpha, Texture, FlagTime);
+
+		private void LateUpdate()
+		{
+			if (!Material)
+			{
+				return;
+			}
+			Samples++;
+			Alpha = Material.color.a;
+			Texture = Material.mainTextureOffset.y;
+			FlagTime = Playback ? Playback["GoalVanishing"].Time : 0f;
+		}
+
+		public readonly struct Sample
+		{
+			public readonly float Alpha;
+			public readonly float Texture;
+			public readonly float FlagTime;
+
+			public Sample(float alpha, float texture, float flagTime)
+			{
+				Alpha = alpha;
+				Texture = texture;
+				FlagTime = flagTime;
+			}
+		}
+	}
+
 	private sealed class Runner : MonoBehaviour
 	{
 		private readonly StringBuilder m_report = new StringBuilder();
@@ -152,8 +193,11 @@ public static class GoalAreaTestSupport
 			Renderer flagRenderer = flag.GetComponent<Renderer>();
 			Require(flagRenderer != null, "The goal flag has no renderer.");
 			Material flagMaterial = flagRenderer.material;
-			float alphaBefore = flagMaterial.color.a;
-			float textureBefore = flagMaterial.mainTextureOffset.y;
+			var probe = flag.AddComponent<GoalProbe>();
+			probe.Material = flagMaterial;
+			probe.Playback = flagPlayback;
+			yield return WaitFor(() => probe.Samples > 0, "the goal probe's first LateUpdate", 5f);
+			float alphaBefore = probe.Last.Alpha;
 			Vector3 mapScaleBefore = map.transform.localScale;
 
 			Collider goalCollider = goal.GetComponentsInChildren<Collider>(true).FirstOrDefault(collider => collider.isTrigger);
@@ -170,33 +214,28 @@ public static class GoalAreaTestSupport
 				collected = goal.Collected;
 			}
 			Require(collected, "The pig never triggered GoalArea_01.");
-			float alphaAtTrigger = flagMaterial.color.a;
-			float textureAtTrigger = flagMaterial.mainTextureOffset.y;
-			float flagTimeAtTrigger = flagPlayback["GoalVanishing"].Time;
-			Require(Mathf.Approximately(alphaAtTrigger, alphaBefore), "The flag alpha changed inside the trigger frame.");
-			Require(flagTimeAtTrigger < 1e-4f, "The flag sampled synchronously on Play: " + flagTimeAtTrigger);
-			Require(Mathf.Approximately(textureAtTrigger, textureBefore), "The texture scrolled before Update ran.");
+			int firstFrame = probe.Samples;
+			yield return WaitFor(() => probe.Samples > firstFrame, "the first LateUpdate after the trigger", 5f);
+			GoalProbe.Sample first = probe.Last;
+			Require(Mathf.Approximately(first.Alpha, alphaBefore), "The flag alpha changed inside the trigger frame.");
+			Require(first.FlagTime < 1e-4f, "The flag sampled synchronously on Play: " + first.FlagTime);
 
-			yield return null;
-			float alphaFirstUpdate = flagMaterial.color.a;
-			float textureFirstUpdate = flagMaterial.mainTextureOffset.y;
-			Require(Mathf.Approximately(alphaFirstUpdate, alphaAtTrigger), "The flag sampled inside the trigger frame's animation phase instead of the next one.");
-			Require(!Mathf.Approximately(textureFirstUpdate, textureAtTrigger), "The texture did not scroll on the first Update.");
-			yield return null;
-			float alphaFrame = flagMaterial.color.a;
-			float textureFrame = flagMaterial.mainTextureOffset.y;
-			Require(alphaFrame < alphaAtTrigger, "The first flag sample did not become visible on the next update.");
-			Require(!Mathf.Approximately(textureFrame, textureFirstUpdate), "The texture did not scroll on the second Update.");
+			int secondFrame = probe.Samples;
+			yield return WaitFor(() => probe.Samples > secondFrame, "the next flag sample", 5f);
+			GoalProbe.Sample second = probe.Last;
+			Require(second.Alpha < first.Alpha, "The first flag sample did not become visible on the next animation phase.");
+			Require(!Mathf.Approximately(second.Texture, first.Texture), "The texture did not scroll between both observed frames.");
+			GoalProbe.Sample previous = second;
 			for (int i = 0; i < 3; i++)
 			{
-				float previousAlpha = alphaFrame;
-				float previousTexture = textureFrame;
-				yield return null;
-				alphaFrame = flagMaterial.color.a;
-				textureFrame = flagMaterial.mainTextureOffset.y;
-				Require(alphaFrame < previousAlpha, "The flag alpha did not advance on frame " + i);
-				Require(!Mathf.Approximately(textureFrame, previousTexture), "The flag texture did not scroll on frame " + i);
+				int frame = probe.Samples;
+				yield return WaitFor(() => probe.Samples > frame, "flag sample " + i, 5f);
+				GoalProbe.Sample current = probe.Last;
+				Require(current.Alpha < previous.Alpha, "The flag alpha did not advance on frame " + i);
+				Require(!Mathf.Approximately(current.Texture, previous.Texture), "The flag texture did not scroll on frame " + i);
+				previous = current;
 			}
+			float alphaFrame = previous.Alpha;
 			yield return WaitFor(() => mapPlayback["MapVanishing"].Time > 0.7f, "the map animation to shrink", 10f);
 			Vector3 mapScaleAfter = map.transform.localScale;
 			Require(mapScaleAfter.x < mapScaleBefore.x - 0.1f, "The map did not visibly shrink: " + mapScaleBefore + " -> " + mapScaleAfter);

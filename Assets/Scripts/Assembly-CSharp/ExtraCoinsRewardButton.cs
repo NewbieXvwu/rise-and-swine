@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 
 public class ExtraCoinsRewardButton : MonoBehaviour
 {
@@ -77,7 +78,7 @@ public class ExtraCoinsRewardButton : MonoBehaviour
 	private const int CooldownSeconds = 1800;
 
 	[SerializeField]
-	private TextMesh[] labels;
+	private TextMeshPro[] labels;
 
 	[SerializeField]
 	private string stringFormat = "{0}";

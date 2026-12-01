@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 
 public class PowerupButton : MonoBehaviour
 {
@@ -13,7 +14,7 @@ public class PowerupButton : MonoBehaviour
 		{
 			return;
 		}
-		textMeshes = GetComponentsInChildren<TextMesh>();
+		textMeshes = GetComponentsInChildren<TextMeshPro>();
 		initialized = true;
 	}
 
@@ -42,7 +43,7 @@ public class PowerupButton : MonoBehaviour
 	[SerializeField]
 	private SpriteAnimation spriteAnimation;
 
-	private TextMesh[] textMeshes;
+	private TextMeshPro[] textMeshes;
 
 	private bool initialized;
 }

@@ -121,6 +121,28 @@ public static class WorldTextConverter
 			"Assets/Prefab/LPASandboxUnlock.prefab",
 			"Assets/Prefab/RoadHogsUnlockDialog.prefab",
 		}),
+		// The in-level screens (HUD, build menu, preview, pause, results,
+		// mechanic gift), King Pig's feeding, the workshop and the popups
+		// they open, and the episode loot crate the pause menu shares.
+		("ingame", new[]
+		{
+			"Assets/Prefab/InGameGUI.prefab",
+			"Assets/Prefab/InGameBuildMenu.prefab",
+			"Assets/Prefab/InGameFlightMenu.prefab",
+			"Assets/Prefab/InGamePreviewMenu.prefab",
+			"Assets/Prefab/InGamePauseMenu.prefab",
+			"Assets/Prefab/InGameLevelCompleteMenu.prefab",
+			"Assets/Prefab/InGameMechanicGiftScreen.prefab",
+			"Assets/Prefab/EpisodeLootCrate.prefab",
+			"Assets/Prefab/UnlockRoadHogsPartsDialog.prefab",
+			"Assets/Prefab/SkullPopup.prefab",
+			"Assets/Prefab/StatuePopup.prefab",
+			"Assets/Scene/Scenes/UI/KingPigFeed.unity",
+			"Assets/Scene/Scenes/UI/Workshop.unity",
+			"Assets/Prefab/PartListing.prefab",
+			"Assets/Prefab/WorkshopIntroduction.prefab",
+			"Assets/Prefab/GetMoreScrapPopup.prefab",
+		}),
 	};
 
 	[Serializable]
@@ -489,16 +511,22 @@ public static class WorldTextConverter
 		return (TextAlignmentOptions)((int)horizontal | (int)vertical);
 	}
 
-	// The world text font asset made from the same font file.
+	// The world text font asset made from the same font file. The dynamic
+	// player-name twins sit in the same folder and have fallbacks of their own,
+	// so the static asset is the one that is not a twin.
 	public static TMP_FontAsset FontAsset(Font font)
 	{
 		byte[] bytes = File.ReadAllBytes(AssetDatabase.GetAssetPath(font));
 		foreach (string guid in AssetDatabase.FindAssets("t:TMP_FontAsset", new[] { WorldTextFontBuilder.FontFolder }))
 		{
 			var asset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(AssetDatabase.GUIDToAssetPath(guid));
+			if (asset.name.EndsWith(WorldTextFontBuilder.PlayerNameSuffix, StringComparison.Ordinal))
+			{
+				continue;
+			}
 			string name = asset.name.Substring(0, asset.name.Length - " SDF".Length);
 			Font source = Resources.Load<Font>("Localization/Fonts/" + name);
-			if (source != null && File.ReadAllBytes(AssetDatabase.GetAssetPath(source)).SequenceEqual(bytes) && asset.fallbackFontAssetTable.Count == 0)
+			if (source != null && File.ReadAllBytes(AssetDatabase.GetAssetPath(source)).SequenceEqual(bytes) && asset.atlasPopulationMode == AtlasPopulationMode.Static)
 			{
 				return asset;
 			}
