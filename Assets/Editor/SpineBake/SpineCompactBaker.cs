@@ -15,11 +15,10 @@ using Object = UnityEngine.Object;
 /// Parsed-timeline compact baker. Ordinary bones keep Unity's Transform
 /// hierarchy; a compact clip stores the authored local channels, the exact
 /// CurveTimeline easing tables, the slot attachment, colour and draw-order
-/// keys and the events. Region renderers share unit quads by UV set and are
-/// parented to their slot bone, so the hierarchy does the matrix work. Every
-/// renderer keeps one sorting order; the draw order is a local depth step
-/// (SpineCompactSkeleton.DrawOrderDepth). The baked prefab has no initial
-/// animation; the cutover copies the source's.
+/// keys and the events. Each region attachment gets a data-only
+/// SpineBakedRenderer parented to its slot bone (the hierarchy does the matrix
+/// work) and the root draws them all as one mesh, as SkeletonRenderer did. The
+/// baked prefab has no initial animation; the cutover copies the source's.
 /// </summary>
 public static class SpineCompactBaker
 {
@@ -53,6 +52,11 @@ public static class SpineCompactBaker
 			var playback = root.AddComponent<SpineCompactPlayback>();
 			playback.Configure(asset, string.Empty, false);
 			playback.SetDefaultMix(dataAsset.defaultMix);
+			MeshRenderer meshRenderer = root.GetComponent<MeshRenderer>();
+			meshRenderer.sortingLayerID = options.SortingLayerId;
+			meshRenderer.sortingOrder = options.SortingOrder;
+			meshRenderer.shadowCastingMode = ShadowCastingMode.Off;
+			meshRenderer.receiveShadows = false;
 			string prefabPath = Path.Combine(options.OutputFolder, root.name + ".prefab").Replace('\\', '/');
 			PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
 			AssetDatabase.SaveAssets();
@@ -65,146 +69,6 @@ public static class SpineCompactBaker
 		{
 			Object.DestroyImmediate(root);
 		}
-	}
-
-	public static SpineBakeResult BakeElPorkado(SkeletonDataAsset dataAsset, SpineBakeOptions options)
-	{
-		SkeletonData data = Load(dataAsset);
-		PrepareFolders(options.OutputFolder);
-		var result = new SpineBakeResult();
-		var root = new GameObject(string.IsNullOrEmpty(options.PrefabName) ? "ElPorkado_Baked" : options.PrefabName);
-		try
-		{
-			var skeleton = new Skeleton(data);
-			skeleton.SetSkin(FindSkin(data, options.SkinName));
-			skeleton.SetToSetupPose();
-			skeleton.UpdateWorldTransform();
-			var bones = CreateHierarchy(root, skeleton, data, result);
-			var geometry = new List<SpineCompactGeometry>();
-			var renderers = CreateRenderers(root, skeleton, data, options, result, bones, geometry);
-			Animation animation = data.FindAnimation(options.DefaultAnimation);
-			if (animation == null)
-			{
-				animation = data.Animations.Count > 0 ? data.Animations.Items[0] : null;
-			}
-			if (animation == null)
-			{
-				throw new InvalidOperationException("ElPorkado has no animation.");
-			}
-			SpineCompactClipData clip = BuildClip(data, skeleton, animation, root, bones, "Ear_L", "Ear_R");
-			clip.Geometry = geometry.ToArray();
-			Object.DestroyImmediate(root.GetComponent<SpineCompactSetupHolder>());
-			TextAsset asset = SaveClip(options, clip);
-			var playback = root.AddComponent<SpineCompactPlayback>();
-			playback.Configure(asset, string.Empty, false);
-			playback.SetDefaultMix(dataAsset.defaultMix);
-			string prefabPath = Path.Combine(options.OutputFolder, root.name + ".prefab").Replace('\\', '/');
-			PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
-			AssetDatabase.SaveAssets();
-			result.PrefabPath = prefabPath;
-			result.ClipPaths.Add(AssetDatabase.GetAssetPath(asset));
-			result.RendererCount = renderers;
-			return result;
-		}
-		finally
-		{
-			Object.DestroyImmediate(root);
-		}
-	}
-
-	public static SpineBakeResult BakeWheelOnto(GameObject root, SkeletonDataAsset dataAsset, SpineBakeOptions options, IDictionary<string, Transform> boneMap)
-	{
-		SkeletonData data = Load(dataAsset);
-		PrepareFolders(options.OutputFolder);
-		var result = new SpineBakeResult();
-		var skeleton = new Skeleton(data);
-		skeleton.SetSkin(FindSkin(data, options.SkinName));
-		skeleton.SetToSetupPose();
-		skeleton.UpdateWorldTransform();
-
-		Transform rootFollower = boneMap["root"];
-		Transform shakeFollower = boneMap["BN_Shake"];
-		var followerSetup = new[]
-		{
-			Setup(rootFollower), Setup(shakeFollower),
-		};
-		SpineCompactClipData popUp = BuildWheelClip(data, "PopUp", rootFollower, shakeFollower);
-		SpineCompactClipData shake = BuildWheelClip(data, "Shake", rootFollower, shakeFollower);
-		string clipFolder = Path.Combine(options.OutputFolder, "Clips").Replace('\\', '/');
-		EnsureFolder(clipFolder);
-		string clipPath = Path.Combine(clipFolder, "Wheel_Parent_Compact.bytes").Replace('\\', '/');
-
-		var renderers = new List<SpineBakedRenderer>();
-		Attachment bg = skeleton.FindSlot("bg")?.Attachment;
-		if (!(bg is RegionAttachment region))
-		{
-			throw new InvalidOperationException("Wheel bg attachment is not a region.");
-		}
-		SpineCompactGeometry geometry = BuildUnitGeometry(region);
-		popUp.Geometry = new[] { geometry };
-		shake.Geometry = new[] { geometry };
-		File.WriteAllBytes(clipPath, SpineCompactFormat.Pack(new[] { popUp, shake }));
-		AssetDatabase.ImportAsset(clipPath);
-		TextAsset asset = AssetDatabase.LoadAssetAtPath<TextAsset>(clipPath);
-		GameObject bgObject = new GameObject("Baked_bg_bg");
-		bgObject.transform.SetParent(shakeFollower, false);
-		Rect rect = RegionRect(region);
-		bgObject.transform.localPosition = new Vector3(rect.x + rect.width * 0.5f, rect.y + rect.height * 0.5f, 0f);
-		bgObject.transform.localScale = new Vector3(rect.width, rect.height, 1f);
-		MeshFilter filter = bgObject.AddComponent<MeshFilter>();
-		filter.sharedMesh = null;
-		MeshRenderer renderer = bgObject.AddComponent<MeshRenderer>();
-		renderer.sharedMaterial = SpineBaker.GetMaterial(bg);
-		renderer.shadowCastingMode = ShadowCastingMode.Off;
-		renderer.receiveShadows = false;
-		renderer.sortingOrder = options.SortingOrder;
-		SpineBakedRenderer baked = bgObject.AddComponent<SpineBakedRenderer>();
-		baked.MeshIndex = 0;
-		baked.SlotIndex = 0;
-		baked.SlotName = "bg";
-		baked.AttachmentName = "bg";
-		baked.SetupEnabled = true;
-		SetRendererColors(baked, skeleton.Slots.Items[0], region, false);
-		renderers.Add(baked);
-
-		// Remove the old root region renderer and the old playback.
-		MeshFilter rootFilter = root.GetComponent<MeshFilter>();
-		if (rootFilter != null)
-		{
-			Object.DestroyImmediate(rootFilter);
-		}
-		MeshRenderer rootRenderer = root.GetComponent<MeshRenderer>();
-		if (rootRenderer != null)
-		{
-			Object.DestroyImmediate(rootRenderer);
-		}
-		RiseAndSwine.Modding.AnimationPlayback oldPlayback = root.GetComponent<RiseAndSwine.Modding.AnimationPlayback>();
-		if (oldPlayback != null)
-		{
-			Object.DestroyImmediate(oldPlayback);
-		}
-		var playback = root.AddComponent<SpineCompactPlayback>();
-		playback.Configure(asset, string.Empty, false);
-		playback.SetDefaultMix(dataAsset.defaultMix);
-		result.ClipPaths.Add(clipPath);
-		result.RendererCount = renderers.Count;
-		string prefabPath = Path.Combine(options.OutputFolder, root.name + ".prefab").Replace('\\', '/');
-		PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
-		AssetDatabase.SaveAssets();
-		result.PrefabPath = prefabPath;
-		return result;
-	}
-
-	/// <summary>Set the follower setup before the compact tracks run.</summary>
-	private static SpineCompactTransformSetup Setup(Transform transform)
-	{
-		return new SpineCompactTransformSetup
-		{
-			Path = AnimationUtility.CalculateTransformPath(transform, transform.root),
-			Position = transform.localPosition,
-			Rotation = transform.localRotation,
-			Scale = transform.localScale,
-		};
 	}
 
 	private static SkeletonData Load(SkeletonDataAsset dataAsset)
@@ -324,23 +188,17 @@ public static class SpineCompactBaker
 				GameObject rendererObject = new GameObject("Baked_" + Sanitize(slotData.Name) + "_" + Sanitize(attachment.Name));
 				rendererObject.transform.SetParent(bone, false);
 				Rect rect = RegionRect(region);
-				rendererObject.transform.localPosition = new Vector3(rect.x + rect.width * 0.5f, rect.y + rect.height * 0.5f, SpineCompactSkeleton.DrawDepth(s, data.Slots.Count));
+				rendererObject.transform.localPosition = new Vector3(rect.x + rect.width * 0.5f, rect.y + rect.height * 0.5f, 0f);
 				rendererObject.transform.localScale = new Vector3(rect.width, rect.height, 1f);
-				MeshFilter filter = rendererObject.AddComponent<MeshFilter>();
-				filter.sharedMesh = null;
-				MeshRenderer renderer = rendererObject.AddComponent<MeshRenderer>();
-				renderer.sharedMaterial = SpineBaker.GetMaterial(attachment);
-				renderer.shadowCastingMode = ShadowCastingMode.Off;
-				renderer.receiveShadows = false;
-				renderer.sortingLayerID = options.SortingLayerId;
-				renderer.sortingOrder = options.SortingOrder;
 				SpineBakedRenderer baked = rendererObject.AddComponent<SpineBakedRenderer>();
+				baked.Material = SpineBaker.GetMaterial(attachment);
 				baked.MeshIndex = meshIndex;
 				baked.SlotIndex = s;
 				baked.SlotName = slotData.Name;
 				baked.AttachmentName = attachment.Name;
 				baked.SetupEnabled = slot.Attachment == attachment;
-				SetRendererColors(baked, slot, region, HasColor(data, s));
+				baked.SlotColor = new Color(slotData.R, slotData.G, slotData.B, slotData.A);
+				baked.AttachmentColor = new Color(region.R, region.G, region.B, region.A);
 				count++;
 				result.VertexCount += 4;
 			}
@@ -397,35 +255,6 @@ public static class SpineCompactBaker
 			unique.Add(attachment);
 		}
 		return unique;
-	}
-
-	private static bool HasColor(SkeletonData data, int slotIndex)
-	{
-		foreach (Animation animation in data.Animations)
-		{
-			foreach (Timeline timeline in animation.Timelines)
-			{
-				if (timeline is ColorTimeline color && color.SlotIndex == slotIndex)
-				{
-					return true;
-				}
-			}
-		}
-		return false;
-	}
-
-	/// <summary>
-	/// The slot's setup colour and the attachment's colour, which the runtime
-	/// multiplies per frame. A renderer gets its own colour mesh only when the
-	/// product can differ from opaque white.
-	/// </summary>
-	private static void SetRendererColors(SpineBakedRenderer baked, Slot slot, RegionAttachment region, bool animated)
-	{
-		baked.SlotColor = new Color(slot.Data.R, slot.Data.G, slot.Data.B, slot.Data.A);
-		baked.AttachmentColor = new Color(region.R, region.G, region.B, region.A);
-		Color32 setup = SpineCompactSkeleton.VertexColor(baked.SlotColor, baked.AttachmentColor);
-		bool white = setup.r == 255 && setup.g == 255 && setup.b == 255 && setup.a == 255;
-		SetAnimateColor(baked, animated || !white);
 	}
 
 	private static SpineCompactClipData BuildClip(SkeletonData data, Skeleton skeleton, Animation animation, GameObject root, Dictionary<string, Transform> bones, params string[] earBones)
@@ -728,159 +557,6 @@ public static class SpineCompactBaker
 		});
 	}
 
-	private static SpineCompactClipData BuildWheelClip(SkeletonData data, string name, Transform rootFollower, Transform shakeFollower)
-	{
-		Animation animation = data.FindAnimation(name);
-		if (animation == null)
-		{
-			throw new InvalidOperationException("Wheel animation " + name + " not found.");
-		}
-		var catalog = new CurveCatalog();
-		var tracks = new List<SpineCompactFollowerTrack>();
-		foreach (Timeline timeline in animation.Timelines)
-		{
-			if (timeline is EventTimeline || timeline is DrawOrderTimeline)
-			{
-				throw new InvalidOperationException("Wheel compact clip does not store events or draw order: " + name);
-			}
-		}
-		AddFollowerTracks(tracks, data, animation, "root", rootFollower, catalog);
-		AddFollowerTracks(tracks, data, animation, "BN_Shake", shakeFollower, catalog);
-		return new SpineCompactClipData
-		{
-			Name = name,
-			Duration = animation.Duration,
-			SlotCount = data.Slots.Count,
-			Setup = Array.Empty<SpineCompactBoneSetup>(),
-			Bones = Array.Empty<SpineCompactBoneTrack>(),
-			Ears = Array.Empty<SpineCompactEarTrack>(),
-			Followers = tracks.ToArray(),
-			Slots = Array.Empty<SpineCompactSlotTrack>(),
-			Colors = Array.Empty<SpineCompactColorTrack>(),
-			FollowerSetup = new[]
-			{
-				Setup(rootFollower),
-				Setup(shakeFollower),
-			},
-			CurveCatalog = catalog.Data.ToArray(),
-			Events = Array.Empty<SpineCompactEvent>(),
-		};
-	}
-
-	private static void AddFollowerTracks(List<SpineCompactFollowerTrack> tracks, SkeletonData data, Animation animation, string boneName, Transform target, CurveCatalog catalog)
-	{
-		BoneData boneData = data.FindBone(boneName);
-		if (boneData == null)
-		{
-			throw new InvalidOperationException("Wheel follower bone " + boneName + " not found.");
-		}
-		TranslateTimeline translate = null;
-		ScaleTimeline scale = null;
-		foreach (Timeline timeline in animation.Timelines)
-		{
-			if (timeline is ScaleTimeline scaleTimeline && scaleTimeline.BoneIndex == boneData.Index)
-			{
-				scale = scaleTimeline;
-			}
-			else if (timeline is TranslateTimeline translateTimeline && !(timeline is ScaleTimeline) && translateTimeline.BoneIndex == boneData.Index)
-			{
-				translate = translateTimeline;
-			}
-		}
-		string path = AnimationUtility.CalculateTransformPath(target, target.root);
-		if (translate != null)
-		{
-			AddFollowerTrack(tracks, data, animation, boneName, path, 0, translate, catalog);
-		}
-		if (scale != null)
-		{
-			AddFollowerTrack(tracks, data, animation, boneName, path, 2, scale, catalog);
-		}
-	}
-
-	private static void AddFollowerTrack(List<SpineCompactFollowerTrack> tracks, SkeletonData data, Animation animation, string boneName, string path, int kind, CurveTimeline timeline, CurveCatalog catalog)
-	{
-		float duration = animation.Duration > 0f ? animation.Duration : 0.0001f;
-		int count = 2;
-		float[] times;
-		if (timeline != null)
-		{
-			float[] frames = GetFrames(timeline);
-			int stride = kind == 1 ? 2 : 3;
-			count = frames.Length / stride;
-			times = new float[count];
-			for (int i = 0; i < count; i++)
-			{
-				times[i] = frames[i * stride];
-			}
-		}
-		else
-		{
-			times = new[] { 0f, duration };
-		}
-		var x = new float[count];
-		var y = new float[count];
-		for (int i = 0; i < count; i++)
-		{
-			if (timeline != null)
-			{
-				float[] frames = GetFrames(timeline);
-				int stride = kind == 1 ? 2 : 3;
-				x[i] = frames[i * stride + 1];
-				if (kind != 1)
-				{
-					y[i] = frames[i * stride + 2];
-				}
-			}
-			else
-			{
-				x[i] = kind == 2 ? 1f : 0f;
-				y[i] = kind == 2 ? 1f : 0f;
-			}
-		}
-		var types = new byte[Math.Max(0, count - 1)];
-		var offsets = new int[Math.Max(0, count - 1)];
-		for (int i = 0; i < count - 1; i++)
-		{
-			offsets[i] = -1;
-			if (timeline != null)
-			{
-				types[i] = (byte)timeline.GetCurveType(i);
-				if (types[i] == 2)
-				{
-					offsets[i] = catalog.Add(timeline, i);
-				}
-			}
-		}
-		BoneData boneData = data.FindBone(boneName);
-		tracks.Add(new SpineCompactFollowerTrack
-		{
-			Path = path,
-			HasX = kind == 0,
-			HasY = kind == 0,
-			HasRotation = kind == 1,
-			HasScaleX = kind == 2,
-			HasScaleY = kind == 2,
-			HasScaleZ = kind == 2,
-			DataX = boneData != null ? boneData.X : 0f,
-			DataY = boneData != null ? boneData.Y : 0f,
-			DataRotation = boneData != null ? boneData.Rotation : 0f,
-			DataScaleX = boneData != null ? boneData.ScaleX : 1f,
-			DataScaleY = boneData != null ? boneData.ScaleY : 1f,
-			DataScaleZ = 1f,
-			Times = times,
-			X = x,
-			Y = y,
-			Rotation = Array.Empty<float>(),
-			ScaleX = Array.Empty<float>(),
-			ScaleY = Array.Empty<float>(),
-			ScaleZ = Array.Empty<float>(),
-			CurveTypes = types,
-			CurveOffsets = offsets,
-			Curves = Array.Empty<float>(),
-		});
-	}
-
 	private static float[] GetFrames(Timeline timeline)
 	{
 		switch (timeline)
@@ -993,13 +669,6 @@ public static class SpineCompactBaker
 		File.WriteAllBytes(path, SpineCompactFormat.Pack(new[] { data }));
 		AssetDatabase.ImportAsset(path);
 		return AssetDatabase.LoadAssetAtPath<TextAsset>(path);
-	}
-
-	private static void SetAnimateColor(SpineBakedRenderer renderer, bool animate)
-	{
-		var serialized = new SerializedObject(renderer);
-		serialized.FindProperty("m_AnimateColor").boolValue = animate;
-		serialized.ApplyModifiedPropertiesWithoutUndo();
 	}
 
 	private static void PrepareFolders(string outputFolder)

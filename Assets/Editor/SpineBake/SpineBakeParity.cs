@@ -21,8 +21,9 @@ using SpineEvent = Spine.Event;
 /// Poses are sampled the way each clip plays: Animation.Apply on a setup-pose
 /// Spine skeleton against SpineCompactSkeleton.Apply on a setup-pose baked
 /// skeleton, with the same loop flag, and compared slot by slot: attachment
-/// (also for empty slots), what each renderer shows, vertices, vertex colour
-/// and draw order. SpineBakeCallbackParity drives both AnimationStates.
+/// (also for empty slots) and draw order, then the skeleton's one mesh quad
+/// by quad in Spine's draw order with vertices and vertex colours.
+/// SpineBakeCallbackParity drives both AnimationStates.
 /// </summary>
 public static class SpineBakeParity
 {
@@ -46,7 +47,8 @@ public static class SpineBakeParity
 	{
 		Name = "ElPorkado",
 		DataPath = "Assets/ScriptableObject/ElPorkado_SkeletonData.asset",
-		PrefabPath = "Assets/SpineBaked/ElPorkado/ElPorkado_Baked.prefab",
+		// The game's own tile: the baked pilot copies were never used.
+		PrefabPath = "Assets/Prefab/EpisodeButtonMM.prefab",
 		PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit,
 	};
 
@@ -132,10 +134,10 @@ public static class SpineBakeParity
 			m_Scene = EditorSceneManager.NewPreviewScene();
 			Root = UnityEngine.Object.Instantiate(prefab);
 			SceneManager.MoveGameObjectToScene(Root, m_Scene);
-			Playback = Root.GetComponent<SpineCompactPlayback>();
+			Playback = Root.GetComponentInChildren<SpineCompactPlayback>(true);
 			if (Playback == null)
 			{
-				throw new InvalidOperationException(prefabPath + " has no SpineCompactPlayback on its root");
+				throw new InvalidOperationException(prefabPath + " has no SpineCompactPlayback");
 			}
 			Playback.Configure(Playback.Clip, animationName, loop);
 			Playback.SetDefaultMix(data.defaultMix);
@@ -146,7 +148,7 @@ public static class SpineBakeParity
 		{
 			if (Playback != null && Playback.Valid)
 			{
-				Playback.Skeleton.DestroyMeshes();
+				Playback.Skeleton.DestroyMesh();
 			}
 			UnityEngine.Object.DestroyImmediate(Root);
 			EditorSceneManager.ClosePreviewScene(m_Scene);
@@ -162,15 +164,15 @@ public static class SpineBakeParity
 		SpineCompactSkeleton compact = playback.Skeleton;
 		compact.SetToSetupPose();
 		compact.Apply(playback.State.Data.FindAnimation(animation.Name), -1f, time, loop, null, 1f);
-		compact.UpdateFollowers();
+		compact.UpdateTransforms();
 		playback.LateUpdate();
 	}
 
 	/// <summary>
-	/// Compares one pose slot by slot. Every slot is checked, also the ones the
-	/// reference leaves empty: the baked attachment must match, exactly the
-	/// matching renderer must draw, and a drawn attachment must match in
-	/// vertices (accumulated), vertex colour (exact bytes) and draw order.
+	/// Compares one pose: every slot's attachment (also the ones the reference
+	/// leaves empty), the draw order, and the mesh, which must draw exactly
+	/// Spine's attachments in Spine's draw order with its vertices
+	/// (accumulated) and FillVerts colours (exact bytes).
 	/// </summary>
 	internal static string ComparePose(string label, Skeleton reference, SpineCompactPlayback playback, VertexError error)
 	{
@@ -179,7 +181,6 @@ public static class SpineBakeParity
 		{
 			return label + ": baked skeleton has " + compact.SlotCount + " slots, Spine has " + reference.Slots.Count;
 		}
-		IReadOnlyList<SpineBakedRenderer> renderers = compact.Renderers;
 		for (int s = 0; s < reference.Slots.Count; s++)
 		{
 			Slot slot = reference.Slots.Items[s];
@@ -188,61 +189,6 @@ public static class SpineBakeParity
 			if (expected != actual)
 			{
 				return label + ": slot " + slot.Data.Name + " has attachment '" + (actual ?? "<none>") + "', Spine has '" + (expected ?? "<none>") + "'";
-			}
-			SpineBakedRenderer drawn = null;
-			foreach (SpineBakedRenderer renderer in renderers)
-			{
-				if (renderer.SlotIndex != s)
-				{
-					continue;
-				}
-				MeshRenderer mesh = renderer.GetComponent<MeshRenderer>();
-				bool visible = mesh.enabled && !mesh.forceRenderingOff;
-				bool wanted = expected != null && renderer.AttachmentName == expected;
-				if (visible != wanted)
-				{
-					return label + ": renderer " + slot.Data.Name + "/" + renderer.AttachmentName + " visible=" + visible + " (enabled " + mesh.enabled + ", forceRenderingOff " + mesh.forceRenderingOff + "), Spine shows '" + (expected ?? "<none>") + "'";
-				}
-				if (wanted)
-				{
-					drawn = renderer;
-				}
-			}
-			if (expected == null)
-			{
-				continue;
-			}
-			if (!(slot.Attachment is RegionAttachment region))
-			{
-				return label + ": unsupported attachment " + slot.Attachment.GetType().Name + " on " + slot.Data.Name;
-			}
-			if (drawn == null)
-			{
-				return label + ": no baked renderer for " + slot.Data.Name + "/" + expected;
-			}
-			float[] world = new float[8];
-			region.ComputeWorldVertices(slot.Bone, world);
-			var corners = new[]
-			{
-				new Vector2(world[0], world[1]),
-				new Vector2(world[6], world[7]),
-				new Vector2(world[2], world[3]),
-				new Vector2(world[4], world[5]),
-			};
-			Vector3[] vertices = drawn.GetDeformedVertices();
-			if (vertices.Length != 4)
-			{
-				return label + ": " + slot.Data.Name + "/" + expected + " has " + vertices.Length + " vertices";
-			}
-			for (int i = 0; i < 4; i++)
-			{
-				error.Add(Vector2.Distance(corners[i], new Vector2(vertices[i].x, vertices[i].y)), label + " " + slot.Data.Name + "/" + expected);
-			}
-			Color32 expectedColor = FillVertsColor(reference, slot, region);
-			Color32 actualColor = drawn.AnimateColor ? drawn.VertexColor : new Color32(255, 255, 255, 255);
-			if (expectedColor.r != actualColor.r || expectedColor.g != actualColor.g || expectedColor.b != actualColor.b || expectedColor.a != actualColor.a)
-			{
-				return string.Format(CultureInfo.InvariantCulture, "{0}: {1}/{2} vertex colour ({3},{4},{5},{6}), Spine ({7},{8},{9},{10})", label, slot.Data.Name, expected, actualColor.r, actualColor.g, actualColor.b, actualColor.a, expectedColor.r, expectedColor.g, expectedColor.b, expectedColor.a);
 			}
 		}
 		IReadOnlyList<int> order = compact.DrawOrder;
@@ -253,17 +199,57 @@ public static class SpineBakeParity
 				return label + ": draw position " + i + " is slot " + order[i] + ", Spine has " + reference.DrawOrder.Items[i].Data.Name;
 			}
 		}
-		foreach (SpineBakedRenderer renderer in renderers)
+		// The mesh must hold one quad per drawn Spine slot, in Spine's draw
+		// order, with Spine's vertices and FillVerts colours.
+		Mesh mesh = compact.Mesh;
+		var vertices = new List<Vector3>();
+		var colors = new List<Color32>();
+		mesh.GetVertices(vertices);
+		mesh.GetColors(colors);
+		IReadOnlyList<SpineBakedRenderer> drawn = compact.Drawn;
+		// Both meshes are in the skeleton's own space: Spine's skeleton sits at
+		// the SkeletonRenderer's origin, the baked mesh at the player's.
+		int quad = 0;
+		for (int i = 0; i < reference.DrawOrder.Count; i++)
 		{
-			int position = 0;
-			while (order[position] != renderer.SlotIndex)
+			Slot slot = reference.DrawOrder.Items[i];
+			if (slot.Attachment == null)
 			{
-				position++;
+				continue;
 			}
-			if (renderer.transform.localPosition.z != SpineCompactSkeleton.DrawDepth(position, order.Count))
+			if (!(slot.Attachment is RegionAttachment region))
 			{
-				return label + ": renderer " + renderer.name + " is at depth " + renderer.transform.localPosition.z.ToString("R", CultureInfo.InvariantCulture) + " for draw position " + position;
+				return label + ": unsupported attachment " + slot.Attachment.GetType().Name + " on " + slot.Data.Name;
 			}
+			if (quad >= drawn.Count || drawn[quad].SlotIndex != slot.Data.Index || drawn[quad].AttachmentName != region.Name)
+			{
+				return label + ": mesh quad " + quad + " is " + (quad < drawn.Count ? drawn[quad].SlotName + "/" + drawn[quad].AttachmentName : "missing") + ", Spine draws " + slot.Data.Name + "/" + region.Name;
+			}
+			float[] world = new float[8];
+			region.ComputeWorldVertices(slot.Bone, world);
+			var corners = new[]
+			{
+				new Vector2(world[0], world[1]),
+				new Vector2(world[6], world[7]),
+				new Vector2(world[2], world[3]),
+				new Vector2(world[4], world[5]),
+			};
+			Color32 expectedColor = FillVertsColor(reference, slot, region);
+			for (int k = 0; k < 4; k++)
+			{
+				Vector3 vertex = vertices[quad * 4 + k];
+				error.Add(Vector2.Distance(corners[k], new Vector2(vertex.x, vertex.y)), label + " " + slot.Data.Name + "/" + region.Name);
+				Color32 color = colors[quad * 4 + k];
+				if (expectedColor.r != color.r || expectedColor.g != color.g || expectedColor.b != color.b || expectedColor.a != color.a)
+				{
+					return string.Format(CultureInfo.InvariantCulture, "{0}: {1}/{2} vertex colour ({3},{4},{5},{6}), Spine ({7},{8},{9},{10})", label, slot.Data.Name, region.Name, color.r, color.g, color.b, color.a, expectedColor.r, expectedColor.g, expectedColor.b, expectedColor.a);
+				}
+			}
+			quad++;
+		}
+		if (quad != drawn.Count || vertices.Count != quad * 4)
+		{
+			return label + ": the mesh draws " + drawn.Count + " quads (" + vertices.Count + " vertices), Spine " + quad;
 		}
 		return null;
 	}
@@ -958,10 +944,12 @@ public static class SpineBakeParity
 			{
 				bone.localPosition = new Vector3(7f, 0f, 0f);
 				playback.Skeleton.Apply(clip, -1f, 0.5f, false, null, 1f);
+				playback.Skeleton.UpdateTransforms();
 				return bone.localPosition.x != 7f ? label + ": position before first key was overwritten" : null;
 			}
 			playback.Skeleton.Apply(clip, -1f, 0f, false, null, 1f);
 			playback.Skeleton.Apply(clip, 0f, 0.5f, false, null, 1f);
+			playback.Skeleton.UpdateTransforms();
 			Bone reference = ReferenceBone(track, 0.5f);
 			if (channel == "rotation")
 			{
@@ -1127,8 +1115,9 @@ public static class SpineBakeParity
 	/// <summary>
 	/// The cut prefabs keep the source configuration: only Wow autoplays (Idle,
 	/// looping); realtime sources keep the real-time clock; every consumer
-	/// field points at a player of the right rig; and every slot renderer of a
-	/// player shares one sorting layer and order with depth by slot.
+	/// field points at a player of the right rig; the player keeps the source
+	/// MeshFilter and MeshRenderer (saving no mesh), and slot objects have no
+	/// renderer of their own.
 	/// </summary>
 	private static string CheckBatch1Consumers()
 	{
@@ -1173,18 +1162,16 @@ public static class SpineBakeParity
 			{
 				return entry.Path + ": " + entry.Owner + " has no slot renderers";
 			}
-			MeshRenderer first = renderers[0].GetComponent<MeshRenderer>();
-			int slotCount = SpineCompactFormat.Unpack(found.Clip.bytes)[0].SlotCount;
+			MeshFilter filter = found.GetComponent<MeshFilter>();
+			if (filter == null || found.GetComponent<MeshRenderer>() == null || filter.sharedMesh != null)
+			{
+				return entry.Path + ": " + entry.Owner + " must keep the source MeshFilter and MeshRenderer and save no mesh";
+			}
 			foreach (SpineBakedRenderer renderer in renderers)
 			{
-				MeshRenderer mesh = renderer.GetComponent<MeshRenderer>();
-				if (mesh.sortingLayerID != first.sortingLayerID || mesh.sortingOrder != first.sortingOrder)
+				if (renderer.GetComponent<Renderer>() != null || renderer.GetComponent<MeshFilter>() != null || renderer.Material == null)
 				{
-					return entry.Path + ": " + renderer.name + " sorts apart from the rest of its skeleton";
-				}
-				if (renderer.transform.localPosition.z != SpineCompactSkeleton.DrawDepth(renderer.SlotIndex, slotCount))
-				{
-					return entry.Path + ": " + renderer.name + " is not at its setup draw depth";
+					return entry.Path + ": slot object " + renderer.name + " has its own renderer or no material";
 				}
 			}
 			foreach (MonoBehaviour behaviour in root.GetComponentsInChildren<MonoBehaviour>(true))

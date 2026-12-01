@@ -9,11 +9,12 @@ using UnityEngine;
 // to SpineCompactPlayback in place. The source configuration is copied as it
 // was: the initial animation and its loop flag (an empty one stays empty), the
 // component time scale, the real-time clock of a RealtimeSkeletonAnimation and
-// the data asset's default mix; the slot renderers take the source
-// MeshRenderer's sorting layer, sorting order and enabled state. Nothing is
-// sampled here: the bones keep the setup pose and Awake applies the initial
-// animation, as SkeletonAnimation.Initialize did. A rerun after a rebake finds
-// the players it made by their clip and refreshes them by path.
+// the data asset's default mix. The source MeshFilter and MeshRenderer stay on
+// the skeleton with their sorting, enabled state and file IDs: the player
+// draws the whole skeleton into that renderer, as SkeletonRenderer did.
+// Nothing is sampled here: the bones keep the setup pose and Awake applies the
+// initial animation, as SkeletonAnimation.Initialize did. A rerun after a
+// rebake finds the players it made by their clip and refreshes them by path.
 public static class SpineBatchCutover
 {
 	private sealed class Rig
@@ -30,9 +31,6 @@ public static class SpineBatchCutover
 		public bool Loop;
 		public float TimeScale;
 		public bool Realtime;
-		public int SortingLayer;
-		public int SortingOrder;
-		public bool Enabled;
 	}
 
 	private static readonly Rig[] Rigs =
@@ -74,7 +72,6 @@ public static class SpineBatchCutover
 		{
 			int count = CutHierarchy(root.transform, data, donor);
 			if (count == 0) throw new InvalidOperationException(rig.Name + ": no SkeletonAnimation or baked player in " + prefabPath);
-			CheckDepthBand(prefabPath, new[] { root });
 			PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
 		}
 		finally
@@ -96,7 +93,6 @@ public static class SpineBatchCutover
 				count += CutHierarchy(root.transform, data, donor);
 			}
 			if (count == 0) throw new InvalidOperationException(rig.Name + ": no SkeletonAnimation or baked player in " + scenePath);
-			CheckDepthBand(scenePath, scene.GetRootGameObjects());
 			EditorSceneManager.MarkSceneDirty(scene);
 			EditorSceneManager.SaveScene(scene);
 		}
@@ -127,13 +123,15 @@ public static class SpineBatchCutover
 		foreach (var cut in cuts)
 		{
 			RemoveSkeleton(cut.Target.gameObject);
-			CopyBoneChildren(donor.transform, cut.Target, cut.Bones, cut.Target.gameObject.layer, cut.Config);
+			CopyBoneChildren(donor.transform, cut.Target, cut.Bones, cut.Target.gameObject.layer);
 			SpineCompactPlayback playback = cut.Target.GetComponent<SpineCompactPlayback>();
 			if (playback == null) playback = cut.Target.gameObject.AddComponent<SpineCompactPlayback>();
 			playback.Configure(donorPlayback.Clip, cut.Config.AnimationName, cut.Config.Loop);
 			playback.TimeScale = cut.Config.TimeScale;
 			playback.SetTimeSource(cut.Config.Realtime ? SpineCompactPlayback.TimeSource.RealTime : SpineCompactPlayback.TimeSource.Scaled);
 			playback.SetDefaultMix(data.defaultMix);
+			// The Edit-mode preview mesh is never saved; the asset keeps none.
+			cut.Target.GetComponent<MeshFilter>().sharedMesh = null;
 			AssignPlaybackFields(cut.Target.root, playback);
 		}
 		return cuts.Count;
@@ -143,32 +141,23 @@ public static class SpineBatchCutover
 	private static SourceConfig ReadSource(SkeletonAnimation animation)
 	{
 		var serialized = new SerializedObject(animation);
-		Renderer renderer = animation.GetComponent<Renderer>();
 		return new SourceConfig
 		{
 			AnimationName = serialized.FindProperty("_animationName").stringValue ?? string.Empty,
 			Loop = serialized.FindProperty("loop").boolValue,
 			TimeScale = serialized.FindProperty("timeScale").floatValue,
 			Realtime = animation is RealtimeSkeletonAnimation,
-			SortingLayer = renderer != null ? renderer.sortingLayerID : 0,
-			SortingOrder = renderer != null ? renderer.sortingOrder : 0,
-			Enabled = renderer == null || renderer.enabled,
 		};
 	}
 
 	private static SourceConfig ReadBaked(SpineCompactPlayback playback)
 	{
-		SpineBakedRenderer[] renderers = SpineCompactSkeleton.CollectOwnRenderers(playback.transform);
-		MeshRenderer renderer = renderers.Length > 0 ? renderers[0].GetComponent<MeshRenderer>() : null;
 		return new SourceConfig
 		{
 			AnimationName = playback.AnimationName ?? string.Empty,
 			Loop = playback.Loop,
 			TimeScale = playback.TimeScale,
 			Realtime = playback.CurrentTimeSource == SpineCompactPlayback.TimeSource.RealTime,
-			SortingLayer = renderer != null ? renderer.sortingLayerID : 0,
-			SortingOrder = renderer != null ? renderer.sortingOrder : 0,
-			Enabled = renderer == null || renderer.enabled,
 		};
 	}
 
@@ -217,13 +206,9 @@ public static class SpineBatchCutover
 		if (animation != null) UnityEngine.Object.DestroyImmediate(animation);
 		SkeletonRenderer renderer = owner.GetComponent<SkeletonRenderer>();
 		if (renderer != null) UnityEngine.Object.DestroyImmediate(renderer);
-		MeshRenderer mesh = owner.GetComponent<MeshRenderer>();
-		if (mesh != null) UnityEngine.Object.DestroyImmediate(mesh);
-		MeshFilter filter = owner.GetComponent<MeshFilter>();
-		if (filter != null) UnityEngine.Object.DestroyImmediate(filter);
 	}
 
-	private static void CopyBoneChildren(Transform source, Transform parent, Dictionary<string, Transform> bones, int layer, SourceConfig config)
+	private static void CopyBoneChildren(Transform source, Transform parent, Dictionary<string, Transform> bones, int layer)
 	{
 		for (int i = 0; i < source.childCount; i++)
 		{
@@ -252,8 +237,8 @@ public static class SpineBatchCutover
 			target.localRotation = child.localRotation;
 			target.localScale = child.localScale;
 			target.gameObject.layer = layer;
-			CopyRenderer(child.gameObject, target.gameObject, config);
-			CopyBoneChildren(child, target, bones, layer, config);
+			CopyRenderer(child.gameObject, target.gameObject);
+			CopyBoneChildren(child, target, bones, layer);
 		}
 	}
 
@@ -302,65 +287,12 @@ public static class SpineBatchCutover
 		}
 	}
 
-	private static void CopyRenderer(GameObject source, GameObject target, SourceConfig config)
+	private static void CopyRenderer(GameObject source, GameObject target)
 	{
 		SpineBakedRenderer sourceBaked = source.GetComponent<SpineBakedRenderer>();
 		if (sourceBaked == null) return;
-		MeshFilter filter = target.GetComponent<MeshFilter>();
-		if (filter == null) filter = target.AddComponent<MeshFilter>();
-		filter.sharedMesh = null;
-		MeshRenderer sourceRenderer = source.GetComponent<MeshRenderer>();
-		MeshRenderer renderer = target.GetComponent<MeshRenderer>();
-		if (renderer == null) renderer = target.AddComponent<MeshRenderer>();
-		renderer.sharedMaterials = sourceRenderer.sharedMaterials;
-		renderer.sortingLayerID = config.SortingLayer;
-		renderer.sortingOrder = config.SortingOrder;
-		renderer.enabled = config.Enabled;
-		renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-		renderer.receiveShadows = false;
 		SpineBakedRenderer baked = target.GetComponent<SpineBakedRenderer>();
 		if (baked == null) baked = target.AddComponent<SpineBakedRenderer>();
 		EditorUtility.CopySerialized(sourceBaked, baked);
-	}
-
-	/// <summary>
-	/// The draw-order depth band behind the root must not reach another
-	/// renderer that sorts with the skeleton (same layer and order) at rest,
-	/// or the band would change which of them is in front. The frontmost slot
-	/// is at the root's depth, where the source mesh was.
-	/// </summary>
-	private static void CheckDepthBand(string path, GameObject[] roots)
-	{
-		var players = new List<SpineCompactPlayback>();
-		var others = new List<Renderer>();
-		foreach (GameObject root in roots)
-		{
-			players.AddRange(root.GetComponentsInChildren<SpineCompactPlayback>(true));
-			foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
-			{
-				if (renderer.GetComponent<SpineBakedRenderer>() == null) others.Add(renderer);
-			}
-		}
-		foreach (SpineCompactPlayback player in players)
-		{
-			SpineBakedRenderer[] slots = SpineCompactSkeleton.CollectOwnRenderers(player.transform);
-			if (slots.Length == 0) continue;
-			MeshRenderer first = slots[0].GetComponent<MeshRenderer>();
-			int slotCount = 0;
-			foreach (SpineBakedRenderer slot in slots) slotCount = Mathf.Max(slotCount, slot.SlotIndex + 1);
-			float near = player.transform.position.z;
-			float far = player.transform.TransformPoint(new Vector3(0f, 0f, SpineCompactSkeleton.DrawDepth(0, slotCount))).z;
-			float low = Mathf.Min(near, far);
-			float high = Mathf.Max(near, far);
-			foreach (Renderer other in others)
-			{
-				if (other.sortingLayerID != first.sortingLayerID || other.sortingOrder != first.sortingOrder) continue;
-				float z = other.transform.position.z;
-				if (z > low && z < high)
-				{
-					throw new InvalidOperationException(path + ": " + other.name + " sorts at z " + z.ToString("R") + " inside the draw-order band of " + player.name + " [" + low.ToString("R") + ", " + high.ToString("R") + "]");
-				}
-			}
-		}
 	}
 }

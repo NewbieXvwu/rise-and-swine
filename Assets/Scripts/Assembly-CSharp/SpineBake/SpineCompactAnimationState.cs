@@ -27,9 +27,9 @@ public sealed class SpineCompactAnimationState
 
 	private readonly SpineCompactAnimationStateData data;
 
-	private readonly List<SpineCompactTrackEntry> tracks = new List<SpineCompactTrackEntry>();
+	private readonly SpineCompactExposedList<SpineCompactTrackEntry> tracks = new SpineCompactExposedList<SpineCompactTrackEntry>();
 
-	private readonly List<SpineCompactEvent> events = new List<SpineCompactEvent>();
+	private readonly SpineCompactExposedList<SpineCompactEvent> events = new SpineCompactExposedList<SpineCompactEvent>();
 
 	private float timeScale = 1f;
 
@@ -48,7 +48,8 @@ public sealed class SpineCompactAnimationState
 
 	public SpineCompactAnimationStateData Data => data;
 
-	public IReadOnlyList<SpineCompactTrackEntry> Tracks => tracks;
+	/// <summary>The current entry of each track; null for an empty track.</summary>
+	public IReadOnlyList<SpineCompactTrackEntry> Tracks => new ArraySegment<SpineCompactTrackEntry>(tracks.Items, 0, tracks.Count);
 
 	public float TimeScale
 	{
@@ -61,7 +62,7 @@ public sealed class SpineCompactAnimationState
 		delta *= timeScale;
 		for (int i = 0; i < tracks.Count; i++)
 		{
-			SpineCompactTrackEntry entry = tracks[i];
+			SpineCompactTrackEntry entry = tracks.Items[i];
 			if (entry == null)
 			{
 				continue;
@@ -112,15 +113,15 @@ public sealed class SpineCompactAnimationState
 
 	public void Apply(SpineCompactSkeleton skeleton)
 	{
-		List<SpineCompactEvent> fired = events;
+		SpineCompactExposedList<SpineCompactEvent> fired = events;
 		for (int i = 0; i < tracks.Count; i++)
 		{
-			SpineCompactTrackEntry entry = tracks[i];
+			SpineCompactTrackEntry entry = tracks.Items[i];
 			if (entry == null)
 			{
 				continue;
 			}
-			fired.Clear();
+			fired.Clear(true);
 			float time = entry.time;
 			bool loop = entry.loop;
 			if (!loop && time > entry.endTime)
@@ -152,7 +153,7 @@ public sealed class SpineCompactAnimationState
 			int count = fired.Count;
 			for (int j = 0; j < count; j++)
 			{
-				SpineCompactEvent e = fired[j];
+				SpineCompactEvent e = fired.Items[j];
 				entry.OnEvent(this, i, e);
 				Event?.Invoke(this, i, e);
 			}
@@ -167,7 +168,7 @@ public sealed class SpineCompactAnimationState
 		{
 			ClearTrack(i);
 		}
-		tracks.Clear();
+		tracks.Clear(true);
 	}
 
 	public void ClearTrack(int trackIndex)
@@ -176,21 +177,21 @@ public sealed class SpineCompactAnimationState
 		{
 			return;
 		}
-		SpineCompactTrackEntry entry = tracks[trackIndex];
+		SpineCompactTrackEntry entry = tracks.Items[trackIndex];
 		if (entry == null)
 		{
 			return;
 		}
 		entry.OnEnd(this, trackIndex);
 		End?.Invoke(this, trackIndex);
-		tracks[trackIndex] = null;
+		tracks.Items[trackIndex] = null;
 	}
 
 	private SpineCompactTrackEntry ExpandToIndex(int index)
 	{
 		if (index < tracks.Count)
 		{
-			return tracks[index];
+			return tracks.Items[index];
 		}
 		while (index >= tracks.Count)
 		{
@@ -222,7 +223,7 @@ public sealed class SpineCompactAnimationState
 				}
 			}
 		}
-		tracks[index] = entry;
+		tracks.Items[index] = entry;
 		entry.OnStart(this, index);
 		Start?.Invoke(this, index);
 	}
@@ -290,7 +291,7 @@ public sealed class SpineCompactAnimationState
 		{
 			// An empty track takes the entry at once, without SetCurrent: no
 			// Start callback, and it is first applied by the next Apply.
-			tracks[trackIndex] = entry;
+			tracks.Items[trackIndex] = entry;
 		}
 		if (delay <= 0f)
 		{
@@ -313,7 +314,7 @@ public sealed class SpineCompactAnimationState
 		{
 			return null;
 		}
-		return tracks[trackIndex];
+		return tracks.Items[trackIndex];
 	}
 
 	public override string ToString()
@@ -321,7 +322,7 @@ public sealed class SpineCompactAnimationState
 		var builder = new StringBuilder();
 		for (int i = 0; i < tracks.Count; i++)
 		{
-			SpineCompactTrackEntry entry = tracks[i];
+			SpineCompactTrackEntry entry = tracks.Items[i];
 			if (entry == null)
 			{
 				continue;

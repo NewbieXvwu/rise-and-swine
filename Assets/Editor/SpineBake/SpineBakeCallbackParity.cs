@@ -136,10 +136,21 @@ internal static class SpineBakeCallbackParity
 	{
 		public readonly SpineCompactPlayback Playback;
 
+		/// <summary>Set when an event listener saw this frame's Transforms (Spine syncs them after Apply).</summary>
+		public string PhaseError;
+
+		private readonly Transform[] m_Transforms;
+
+		private readonly Matrix4x4[] m_Snapshot;
+
 		public BakedSide(SpineCompactPlayback playback)
 		{
 			Playback = playback;
+			m_Transforms = playback.GetComponentsInChildren<Transform>(true);
+			m_Snapshot = new Matrix4x4[m_Transforms.Length];
+			Snapshot();
 			SpineCompactAnimationState state = playback.State;
+			state.Event += (s, track, e) => CheckPhase(e.Name);
 			state.Start += (s, track) => { Log.Add(Frame + " start " + track + " " + s); OnStart?.Invoke(this, track); };
 			state.End += (s, track) => { Log.Add(Frame + " end " + track + " " + s); OnEnd?.Invoke(this, track); };
 			state.Complete += (s, track, count) => { Log.Add(Frame + " complete " + track + " " + s + " x" + count); OnComplete?.Invoke(this, track, count); };
@@ -168,6 +179,26 @@ internal static class SpineBakeCallbackParity
 		{
 			Playback.Update(delta);
 			Playback.LateUpdate();
+			Snapshot();
+		}
+
+		private void Snapshot()
+		{
+			for (int i = 0; i < m_Transforms.Length; i++)
+			{
+				m_Snapshot[i] = Matrix4x4.TRS(m_Transforms[i].localPosition, m_Transforms[i].localRotation, m_Transforms[i].localScale);
+			}
+		}
+
+		private void CheckPhase(string eventName)
+		{
+			for (int i = 0; PhaseError == null && i < m_Transforms.Length; i++)
+			{
+				if (m_Snapshot[i] != Matrix4x4.TRS(m_Transforms[i].localPosition, m_Transforms[i].localRotation, m_Transforms[i].localScale))
+				{
+					PhaseError = "frame " + Frame + ": " + m_Transforms[i].name + " already moved when event " + eventName + " was dispatched";
+				}
+			}
 		}
 
 		public override string StateName() => Playback.State.ToString();
@@ -201,7 +232,7 @@ internal static class SpineBakeCallbackParity
 		public string Initial = string.Empty;
 		public bool InitialLoop;
 		public int Frames;
-		/// <summary>Commands before frame f's update (frame 0 runs right after initialisation).</summary>
+		/// <summary>Commands before frame f's update (frame 0 runs right after initialisation, with every listener attached).</summary>
 		public Action<Side, int> Before;
 		public Func<int, float> Delta = frame => 1f / 60f;
 	}
@@ -254,6 +285,48 @@ internal static class SpineBakeCallbackParity
 			yield return new Scenario { Name = name + " looping", Frames = Frames(clip, 2.5f), Before = (s, f) => { if (f == 0) s.SetAnimation(0, name, true); } };
 			yield return new Scenario { Name = name + " from Awake", Initial = name, InitialLoop = false, Frames = Frames(clip, 1f) };
 			yield return new Scenario { Name = name + " looping from Awake", Initial = name, InitialLoop = true, Frames = Frames(clip, 2f) };
+			yield return new Scenario { Name = name + " set and Update(0), listeners first", Frames = Frames(clip, 1f), Before = (s, f) => { if (f == 0) { s.SetAnimation(0, name, false); s.Update(0f); } } };
+			if (HasEvents(clip))
+			{
+				string other = clips[(clips.IndexOf(clip) + 1) % clips.Count].Name;
+				yield return new Scenario
+				{
+					Name = name + " event listener switches to " + other,
+					Frames = Frames(clip, 1f) + 20,
+					Before = (s, f) =>
+					{
+						if (f != 0)
+						{
+							return;
+						}
+						int seen = 0;
+						s.OnEvent = (side, track, e) =>
+						{
+							if (seen++ == 0) side.SetAnimation(0, other, false);
+						};
+						s.SetAnimation(0, name, false);
+					},
+				};
+				yield return new Scenario
+				{
+					Name = name + " event listener clears the tracks",
+					Frames = Frames(clip, 1f) + 20,
+					Before = (s, f) =>
+					{
+						if (f != 0)
+						{
+							return;
+						}
+						int seen = 0;
+						s.OnEvent = (side, track, e) =>
+						{
+							if (seen++ == 0) side.ClearTracks();
+						};
+						s.SetAnimation(0, name, false);
+						s.AddAnimation(0, other, false, 0f);
+					},
+				};
+			}
 			yield return new Scenario { Name = name + " big steps", Frames = 12, Before = (s, f) => { if (f == 0) s.SetAnimation(0, name, true); }, Delta = f => f % 3 == 1 ? clip.Duration * 1.37f + 0.01f : 1f / 30f };
 		}
 		yield return new Scenario
@@ -291,6 +364,44 @@ internal static class SpineBakeCallbackParity
 				if (f == 10) s.SetAnimation(0, b, false);
 				if (f == 13) s.SetAnimation(0, c, false);
 				if (f == 14) s.SetAnimation(0, a, true);
+			},
+		};
+		yield return new Scenario
+		{
+			Name = "end listener clears the tracks",
+			Frames = 30,
+			Before = (s, f) =>
+			{
+				if (f == 0)
+				{
+					int ends = 0;
+					s.OnEnd = (side, track) =>
+					{
+						if (track == 0 && ends++ == 0) side.ClearTracks();
+					};
+					s.SetAnimation(0, a, true);
+				}
+				if (f == 5) s.SetAnimation(0, b, false);
+				if (f == 10) s.SetAnimation(0, c, false);
+				if (f == 12) s.AddAnimation(1, a, false, 0f);
+			},
+		};
+		yield return new Scenario
+		{
+			Name = "end listener sets an animation",
+			Frames = Frames(clips[0], 1f) + 30,
+			Before = (s, f) =>
+			{
+				if (f == 0)
+				{
+					int ends = 0;
+					s.OnEnd = (side, track) =>
+					{
+						if (track == 0 && ends++ == 0) side.SetAnimation(0, c, false);
+					};
+					s.SetAnimation(0, a, false);
+					s.AddAnimation(0, b, false, 0f);
+				}
 			},
 		};
 		yield return new Scenario
@@ -378,6 +489,18 @@ internal static class SpineBakeCallbackParity
 		};
 	}
 
+	private static bool HasEvents(Spine.Animation animation)
+	{
+		foreach (Timeline timeline in animation.Timelines)
+		{
+			if (timeline is EventTimeline)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private static string RunScenario(SpineBakeParity.Rig rig, SkeletonDataAsset dataAsset, Scenario scenario, out int logged, out int fired)
 	{
 		logged = 0;
@@ -419,13 +542,18 @@ internal static class SpineBakeCallbackParity
 					{
 						return at + ": state is '" + compact.StateName() + "', Spine '" + live.StateName() + "'";
 					}
-					if (frame > 0)
+					if (frame == 0)
 					{
-						string poseError = SpineBakeParity.ComparePose(at, live.Animation.skeleton, baked.Playback, error);
-						if (poseError != null)
-						{
-							return poseError;
-						}
+						baked.Playback.LateUpdate();
+					}
+					string poseError = SpineBakeParity.ComparePose(at, live.Animation.skeleton, baked.Playback, error);
+					if (poseError != null)
+					{
+						return poseError;
+					}
+					if (compact.PhaseError != null)
+					{
+						return label + ": " + compact.PhaseError;
 					}
 				}
 				logged = live.Log.Count;

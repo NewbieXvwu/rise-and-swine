@@ -8,31 +8,30 @@ using UnityEngine;
 // evaluates the baked timelines with the runtime's interval search, curve
 // table and float order, and writes only what a timeline keys, so anything a
 // clip does not touch keeps its last value (SetAnimation never resets it).
-// UpdateRenderers is the SkeletonRenderer.LateUpdate part: it turns the slot
-// state into renderer state.
 //
-// Visibility has two owners, as with Spine's single MeshRenderer: the
-// renderer's `enabled` belongs to consumers (CakeRaceHUD, TextDialog and
-// Hide/Show toggle it as they toggled the skeleton's MeshRenderer), and the
-// slot's current attachment is `forceRenderingOff`.
+// Bone values live here, as on Spine's Bone, and reach the Transforms only in
+// UpdateTransforms, which the player calls after AnimationState.Apply has
+// dispatched the events, as SkeletonUtility updated its followers after Apply.
+// An event listener therefore sees last frame's Transforms, as before. Ear
+// tracks (ElPorkado) need the face's world matrix, so a clip with ear tracks
+// writes the bones before its ear step.
 //
-// Draw order: every slot renderer keeps the source MeshRenderer's sorting
-// layer and order, so other objects compare against the skeleton exactly as
-// before. Inside the skeleton the draw order becomes a local depth step of
-// DrawOrderDepth per draw position (Spine's own zSpacing mechanism). The
-// frontmost slot stays at the skeleton's own depth, where the single source
-// mesh was, and earlier slots step away from the camera, so a skeleton of n
-// slots spans (n - 1) * DrawOrderDepth behind its root. Anything in front of
-// the source mesh stays in front of every slot.
+// UpdateMesh is SkeletonRenderer.LateUpdate: one mesh on the source
+// MeshRenderer, one quad per drawn slot in draw order, a new submesh where the
+// material changes, vertex colours from FillVerts. Sorting against other
+// objects, tie-breaks and consumers toggling that MeshRenderer therefore work
+// exactly as with the source skeleton.
 public sealed class SpineCompactSkeleton
 {
-	/// <summary>Local z distance between consecutive draw positions.</summary>
-	public const float DrawOrderDepth = 0.0001f;
-
-	/// <summary>The local depth of a slot at a draw position: 0 for the frontmost of slotCount.</summary>
-	public static float DrawDepth(int position, int slotCount)
+	private sealed class BoneState
 	{
-		return DrawOrderDepth * (slotCount - 1 - position);
+		public Transform Transform;
+		public Vector3 Position;
+		public float Rotation;
+		public Vector3 Scale;
+		public bool PositionDirty;
+		public bool RotationDirty;
+		public bool ScaleDirty;
 	}
 
 	private sealed class FollowerState
@@ -51,13 +50,13 @@ public sealed class SpineCompactSkeleton
 
 	private readonly Dictionary<string, Transform> m_Transforms = new Dictionary<string, Transform>(StringComparer.Ordinal);
 
-	private readonly Dictionary<string, float> m_BoneAngles = new Dictionary<string, float>(StringComparer.Ordinal);
+	private readonly Dictionary<string, BoneState> m_Bones = new Dictionary<string, BoneState>(StringComparer.Ordinal);
 
 	private readonly Dictionary<string, FollowerState> m_FollowerStates = new Dictionary<string, FollowerState>(StringComparer.Ordinal);
 
 	private readonly SpineBakedRenderer[] m_Renderers;
 
-	private readonly MeshRenderer[] m_MeshRenderers;
+	private readonly Dictionary<string, SpineBakedRenderer>[] m_BySlot;
 
 	private readonly string[] m_SetupAttachments;
 
@@ -69,15 +68,30 @@ public sealed class SpineCompactSkeleton
 
 	private readonly int[] m_DrawOrder;
 
-	private readonly int[] m_DrawPosition;
-
 	private readonly Dictionary<SpineCompactClipData, float[]> m_EventTimes = new Dictionary<SpineCompactClipData, float[]>();
 
-	private bool m_DrawOrderDirty = true;
+	private readonly MeshFilter m_Filter;
 
-	private Mesh[] m_Meshes;
+	private readonly MeshRenderer m_MeshRenderer;
 
-	public SpineCompactSkeleton(Transform root, SpineCompactClipData[] clips)
+	private readonly List<SpineBakedRenderer> m_Drawn = new List<SpineBakedRenderer>();
+
+	private readonly List<Vector3> m_Vertices = new List<Vector3>();
+
+	private readonly List<Vector2> m_Uvs = new List<Vector2>();
+
+	private readonly List<Color32> m_VertexColors = new List<Color32>();
+
+	private readonly List<List<int>> m_Triangles = new List<List<int>>();
+
+	private readonly List<Material> m_Materials = new List<Material>();
+
+	private Material[] m_SharedMaterials = Array.Empty<Material>();
+
+	private Mesh m_Mesh;
+
+	/// <param name="writeSetupPose">False for the Edit-mode preview, which must not move the Transforms.</param>
+	public SpineCompactSkeleton(Transform root, SpineCompactClipData[] clips, bool writeSetupPose = true)
 	{
 		if (clips == null || clips.Length == 0)
 		{
@@ -89,26 +103,29 @@ public sealed class SpineCompactSkeleton
 		{
 			m_Transforms[AnimationPath(root, child)] = child;
 		}
+		m_Filter = root.GetComponent<MeshFilter>();
+		m_MeshRenderer = root.GetComponent<MeshRenderer>();
 		m_Renderers = CollectOwnRenderers(root);
-		m_MeshRenderers = new MeshRenderer[m_Renderers.Length];
 		int slotCount = 0;
 		foreach (SpineCompactClipData clip in clips)
 		{
 			slotCount = Mathf.Max(slotCount, clip.SlotCount);
 		}
-		for (int i = 0; i < m_Renderers.Length; i++)
+		foreach (SpineBakedRenderer renderer in m_Renderers)
 		{
-			m_MeshRenderers[i] = m_Renderers[i].GetComponent<MeshRenderer>();
-			slotCount = Mathf.Max(slotCount, m_Renderers[i].SlotIndex + 1);
+			slotCount = Mathf.Max(slotCount, renderer.SlotIndex + 1);
 		}
+		m_BySlot = new Dictionary<string, SpineBakedRenderer>[slotCount];
 		m_SetupAttachments = new string[slotCount];
 		m_SetupColors = new Color[slotCount];
 		for (int i = 0; i < slotCount; i++)
 		{
+			m_BySlot[i] = new Dictionary<string, SpineBakedRenderer>(StringComparer.Ordinal);
 			m_SetupColors[i] = Color.white;
 		}
 		foreach (SpineBakedRenderer renderer in m_Renderers)
 		{
+			m_BySlot[renderer.SlotIndex][renderer.AttachmentName ?? string.Empty] = renderer;
 			m_SetupColors[renderer.SlotIndex] = renderer.SlotColor;
 			if (renderer.SetupEnabled)
 			{
@@ -118,14 +135,34 @@ public sealed class SpineCompactSkeleton
 		m_Attachments = new string[slotCount];
 		m_Colors = new Color[slotCount];
 		m_DrawOrder = new int[slotCount];
-		m_DrawPosition = new int[slotCount];
-		BuildMeshes(m_SetupClip.Geometry);
-		SetToSetupPose();
+		m_Mesh = new Mesh { name = root.name + " (Baked Spine)", hideFlags = HideFlags.DontSave };
+		m_Mesh.MarkDynamic();
+		foreach (SpineCompactBoneSetup setup in m_SetupClip.Setup)
+		{
+			Transform transform = Find(setup.Path);
+			if (transform != null)
+			{
+				m_Bones[setup.Path] = new BoneState { Transform = transform };
+			}
+		}
+		if (writeSetupPose)
+		{
+			SetToSetupPose();
+		}
+		else
+		{
+			SetSlotsToSetupPose();
+		}
 	}
 
 	public int SlotCount => m_Attachments.Length;
 
 	public IReadOnlyList<SpineBakedRenderer> Renderers => m_Renderers;
+
+	/// <summary>The renderers drawn by the last UpdateMesh, in draw order; quad i is vertices 4i to 4i+3.</summary>
+	public IReadOnlyList<SpineBakedRenderer> Drawn => m_Drawn;
+
+	public Mesh Mesh => m_Mesh;
 
 	/// <summary>The slot's current attachment name, or null when the slot is empty.</summary>
 	public string GetAttachment(int slotIndex) => m_Attachments[slotIndex];
@@ -143,18 +180,19 @@ public sealed class SpineCompactSkeleton
 
 	public void SetBonesToSetupPose()
 	{
-		m_BoneAngles.Clear();
 		foreach (SpineCompactBoneSetup setup in m_SetupClip.Setup)
 		{
-			Transform transform = Find(setup.Path);
-			if (transform == null)
+			if (!m_Bones.TryGetValue(setup.Path, out BoneState bone))
 			{
 				continue;
 			}
-			transform.localPosition = setup.Position;
-			transform.localRotation = Quaternion.Euler(0f, 0f, setup.Rotation);
-			transform.localScale = setup.Scale;
-			m_BoneAngles[setup.Path] = setup.Rotation;
+			bone.Position = setup.Position;
+			bone.Rotation = setup.Rotation;
+			bone.Scale = setup.Scale;
+			bone.Transform.localPosition = setup.Position;
+			bone.Transform.localRotation = Quaternion.Euler(0f, 0f, setup.Rotation);
+			bone.Transform.localScale = setup.Scale;
+			bone.PositionDirty = bone.RotationDirty = bone.ScaleDirty = false;
 		}
 		m_FollowerStates.Clear();
 		foreach (SpineCompactTransformSetup setup in m_SetupClip.FollowerSetup)
@@ -187,14 +225,13 @@ public sealed class SpineCompactSkeleton
 			m_Colors[i] = m_SetupColors[i];
 			m_DrawOrder[i] = i;
 		}
-		m_DrawOrderDirty = true;
 	}
 
 	/// <summary>
 	/// Animation.Apply (alpha 1) and Animation.Mix. Events between lastTime
 	/// (exclusive) and time (inclusive) are added to events when it is not null.
 	/// </summary>
-	public void Apply(SpineCompactClipData clip, float lastTime, float time, bool loop, List<SpineCompactEvent> events, float alpha)
+	public void Apply(SpineCompactClipData clip, float lastTime, float time, bool loop, SpineCompactExposedList<SpineCompactEvent> events, float alpha)
 	{
 		if (loop && clip.Duration != 0f)
 		{
@@ -207,6 +244,10 @@ public sealed class SpineCompactSkeleton
 		for (int i = 0; i < clip.Bones.Length; i++)
 		{
 			ApplyBone(clip, clip.Bones[i], time, alpha);
+		}
+		if (clip.Ears.Length > 0)
+		{
+			UpdateBoneTransforms();
 		}
 		for (int i = 0; i < clip.Ears.Length; i++)
 		{
@@ -234,9 +275,10 @@ public sealed class SpineCompactSkeleton
 		}
 	}
 
-	/// <summary>Writes the follower bones' pose, which SkeletonUtilityBone copied after Apply.</summary>
-	public void UpdateFollowers()
+	/// <summary>Writes this frame's bone and follower values to their Transforms.</summary>
+	public void UpdateTransforms()
 	{
+		UpdateBoneTransforms();
 		foreach (KeyValuePair<string, FollowerState> pair in m_FollowerStates)
 		{
 			Transform transform = Find(pair.Key);
@@ -251,43 +293,124 @@ public sealed class SpineCompactSkeleton
 		}
 	}
 
-	/// <summary>
-	/// SkeletonRenderer.LateUpdate: shows the slot's current attachment,
-	/// places the renderers in draw order and writes the vertex colour.
-	/// Colour meshes are only uploaded in Play mode.
-	/// </summary>
-	public void UpdateRenderers()
+	private void UpdateBoneTransforms()
 	{
-		if (m_DrawOrderDirty)
+		foreach (BoneState bone in m_Bones.Values)
 		{
-			for (int i = 0; i < m_DrawOrder.Length; i++)
+			if (bone.PositionDirty)
 			{
-				m_DrawPosition[m_DrawOrder[i]] = i;
+				bone.Transform.localPosition = bone.Position;
 			}
-			foreach (SpineBakedRenderer renderer in m_Renderers)
+			if (bone.RotationDirty)
 			{
-				Transform transform = renderer.transform;
-				Vector3 position = transform.localPosition;
-				position.z = DrawDepth(m_DrawPosition[renderer.SlotIndex], m_DrawOrder.Length);
-				transform.localPosition = position;
+				bone.Transform.localRotation = Quaternion.Euler(0f, 0f, bone.Rotation);
 			}
-			m_DrawOrderDirty = false;
+			if (bone.ScaleDirty)
+			{
+				bone.Transform.localScale = bone.Scale;
+			}
+			bone.PositionDirty = bone.RotationDirty = bone.ScaleDirty = false;
 		}
-		bool upload = Application.isPlaying;
-		for (int i = 0; i < m_Renderers.Length; i++)
+	}
+
+	/// <summary>
+	/// SkeletonRenderer.LateUpdate. It does nothing while the MeshRenderer is
+	/// disabled and rebuilds once it is enabled again, as the source did.
+	/// </summary>
+	public void UpdateMesh()
+	{
+		if (m_MeshRenderer == null || m_Filter == null || !m_MeshRenderer.enabled)
 		{
-			SpineBakedRenderer renderer = m_Renderers[i];
-			bool shown = string.Equals(m_Attachments[renderer.SlotIndex], renderer.AttachmentName, StringComparison.Ordinal);
-			MeshRenderer mesh = m_MeshRenderers[i];
-			if (mesh != null && mesh.forceRenderingOff == shown)
-			{
-				mesh.forceRenderingOff = !shown;
-			}
-			if (shown && renderer.AnimateColor)
-			{
-				renderer.SetVertexColor(VertexColor(m_Colors[renderer.SlotIndex], renderer.AttachmentColor), upload);
-			}
+			return;
 		}
+		Matrix4x4 toRoot = m_Root.worldToLocalMatrix;
+		m_Drawn.Clear();
+		m_Vertices.Clear();
+		m_Uvs.Clear();
+		m_VertexColors.Clear();
+		m_Materials.Clear();
+		int submesh = -1;
+		SpineCompactGeometry[] geometry = m_SetupClip.Geometry;
+		for (int i = 0; i < m_DrawOrder.Length; i++)
+		{
+			int slot = m_DrawOrder[i];
+			string attachment = m_Attachments[slot];
+			if (attachment == null)
+			{
+				continue;
+			}
+			if (!m_BySlot[slot].TryGetValue(attachment, out SpineBakedRenderer renderer))
+			{
+				Debug.LogError("Baked Spine skeleton " + m_Root.name + " has no renderer for attachment " + attachment + " of slot " + slot + ".", m_Root);
+				continue;
+			}
+			if (submesh < 0 || m_Materials[submesh] != renderer.Material)
+			{
+				submesh++;
+				m_Materials.Add(renderer.Material);
+				if (m_Triangles.Count <= submesh)
+				{
+					m_Triangles.Add(new List<int>());
+				}
+				m_Triangles[submesh].Clear();
+			}
+			int first = m_Vertices.Count;
+			Matrix4x4 toMesh = toRoot * renderer.transform.localToWorldMatrix;
+			SpineCompactGeometry quad = geometry[renderer.MeshIndex];
+			Color32 color = VertexColor(m_Colors[slot], renderer.AttachmentColor);
+			for (int k = 0; k < 4; k++)
+			{
+				Vector3 vertex = toMesh.MultiplyPoint3x4(quad.Vertices[k]);
+				vertex.z = 0f;
+				m_Vertices.Add(vertex);
+				m_Uvs.Add(quad.UVs[k]);
+				m_VertexColors.Add(color);
+			}
+			List<int> triangles = m_Triangles[submesh];
+			triangles.Add(first);
+			triangles.Add(first + 2);
+			triangles.Add(first + 1);
+			triangles.Add(first + 2);
+			triangles.Add(first + 3);
+			triangles.Add(first + 1);
+			m_Drawn.Add(renderer);
+		}
+		m_Mesh.Clear();
+		m_Mesh.SetVertices(m_Vertices);
+		m_Mesh.SetUVs(0, m_Uvs);
+		m_Mesh.SetColors(m_VertexColors);
+		m_Mesh.subMeshCount = submesh + 1;
+		for (int i = 0; i <= submesh; i++)
+		{
+			m_Mesh.SetTriangles(m_Triangles[i], i, false);
+		}
+		m_Mesh.RecalculateBounds();
+		if (m_Filter.sharedMesh != m_Mesh)
+		{
+			m_Filter.sharedMesh = m_Mesh;
+		}
+		bool materialsChanged = m_SharedMaterials.Length != m_Materials.Count;
+		for (int i = 0; !materialsChanged && i < m_Materials.Count; i++)
+		{
+			materialsChanged = m_SharedMaterials[i] != m_Materials[i];
+		}
+		if (materialsChanged)
+		{
+			m_SharedMaterials = m_Materials.ToArray();
+			m_MeshRenderer.sharedMaterials = m_SharedMaterials;
+		}
+	}
+
+	/// <summary>World-space corners of a slot's quad, in the mesh's vertex order.</summary>
+	public Vector3[] GetWorldVertices(SpineBakedRenderer renderer)
+	{
+		SpineCompactGeometry quad = m_SetupClip.Geometry[renderer.MeshIndex];
+		var vertices = new Vector3[4];
+		for (int k = 0; k < 4; k++)
+		{
+			vertices[k] = renderer.transform.TransformPoint(quad.Vertices[k]);
+		}
+		return vertices;
 	}
 
 	/// <summary>
@@ -304,49 +427,60 @@ public sealed class SpineCompactSkeleton
 		return color;
 	}
 
-	public void DestroyMeshes()
+	public void DestroyMesh()
 	{
-		if (m_Meshes == null)
+		if (m_Mesh == null)
 		{
 			return;
 		}
-		foreach (Mesh mesh in m_Meshes)
+		if (m_Filter != null && m_Filter.sharedMesh == m_Mesh)
 		{
-			if (mesh == null)
-			{
-				continue;
-			}
-			if (Application.isPlaying)
-			{
-				UnityEngine.Object.Destroy(mesh);
-			}
-			else
-			{
-				UnityEngine.Object.DestroyImmediate(mesh);
-			}
+			m_Filter.sharedMesh = null;
 		}
-		m_Meshes = null;
-		foreach (SpineBakedRenderer renderer in m_Renderers)
+		if (Application.isPlaying)
 		{
-			if (renderer != null)
-			{
-				renderer.ReleaseColorMesh();
-			}
+			UnityEngine.Object.Destroy(m_Mesh);
 		}
+		else
+		{
+			UnityEngine.Object.DestroyImmediate(m_Mesh);
+		}
+		m_Mesh = null;
+	}
+
+	private BoneState Bone(string path)
+	{
+		if (m_Bones.TryGetValue(path, out BoneState bone))
+		{
+			return bone;
+		}
+		Transform transform = Find(path);
+		if (transform == null)
+		{
+			return null;
+		}
+		bone = new BoneState
+		{
+			Transform = transform,
+			Position = transform.localPosition,
+			Rotation = transform.localRotation.eulerAngles.z,
+			Scale = transform.localScale,
+		};
+		m_Bones[path] = bone;
+		return bone;
 	}
 
 	private void ApplyBone(SpineCompactClipData clip, SpineCompactBoneTrack track, float time, float alpha)
 	{
-		Transform transform = Find(track.Path);
-		if (transform == null || track.Times == null || track.Times.Length == 0 || time < track.Times[0])
+		BoneState bone = Bone(track.Path);
+		if (bone == null || track.Times == null || track.Times.Length == 0 || time < track.Times[0])
 		{
 			return;
 		}
 		if (track.Kind == 1)
 		{
 			float target = track.DataRotation + EvaluateAngle(track.Times, track.X, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time);
-			float current = m_BoneAngles.TryGetValue(track.Path, out float angle) ? angle : transform.localRotation.eulerAngles.z;
-			float delta = target - current;
+			float delta = target - bone.Rotation;
 			while (delta > 180f)
 			{
 				delta -= 360f;
@@ -355,28 +489,25 @@ public sealed class SpineCompactSkeleton
 			{
 				delta += 360f;
 			}
-			float next = current + delta * alpha;
-			m_BoneAngles[track.Path] = next;
-			transform.localRotation = Quaternion.Euler(0f, 0f, next);
+			bone.Rotation += delta * alpha;
+			bone.RotationDirty = true;
 		}
 		else if (track.Kind == 2)
 		{
 			float value = Evaluate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time);
 			float targetX = track.DataScaleX * value;
 			float targetY = track.DataScaleY * Evaluate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time);
-			Vector3 scale = transform.localScale;
-			scale.x += (targetX - scale.x) * alpha;
-			scale.y += (targetY - scale.y) * alpha;
-			transform.localScale = scale;
+			bone.Scale.x += (targetX - bone.Scale.x) * alpha;
+			bone.Scale.y += (targetY - bone.Scale.y) * alpha;
+			bone.ScaleDirty = true;
 		}
 		else
 		{
 			float targetX = EvaluateTranslate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time, track.DataX);
 			float targetY = EvaluateTranslate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time, track.DataY);
-			Vector3 position = transform.localPosition;
-			position.x += (targetX - position.x) * alpha;
-			position.y += (targetY - position.y) * alpha;
-			transform.localPosition = position;
+			bone.Position.x += (targetX - bone.Position.x) * alpha;
+			bone.Position.y += (targetY - bone.Position.y) * alpha;
+			bone.PositionDirty = true;
 		}
 	}
 
@@ -511,6 +642,7 @@ public sealed class SpineCompactSkeleton
 	}
 
 	/// <summary>AttachmentTimeline.Apply: alpha does not apply to attachments.</summary>
+
 	private void ApplyAttachment(SpineCompactSlotTrack track, float time)
 	{
 		float[] times = track.Times;
@@ -586,11 +718,10 @@ public sealed class SpineCompactSkeleton
 				m_DrawOrder[i] = order[i];
 			}
 		}
-		m_DrawOrderDirty = true;
 	}
 
 	/// <summary>EventTimeline.Apply: (lastTime, time], wrapping once when lastTime > time.</summary>
-	private static void ApplyEvents(SpineCompactClipData clip, float[] frames, float lastTime, float time, List<SpineCompactEvent> fired)
+	private static void ApplyEvents(SpineCompactClipData clip, float[] frames, float lastTime, float time, SpineCompactExposedList<SpineCompactEvent> fired)
 	{
 		int count = frames.Length;
 		if (lastTime > time)
@@ -797,6 +928,7 @@ public sealed class SpineCompactSkeleton
 	}
 
 	/// <summary>The player's own slot renderers; a nested player owns its subtree.</summary>
+
 	public static SpineBakedRenderer[] CollectOwnRenderers(Transform root)
 	{
 		var renderers = new List<SpineBakedRenderer>();
@@ -825,29 +957,4 @@ public sealed class SpineCompactSkeleton
 		return renderers.ToArray();
 	}
 
-	private void BuildMeshes(SpineCompactGeometry[] geometry)
-	{
-		if (geometry == null || geometry.Length == 0)
-		{
-			return;
-		}
-		m_Meshes = new Mesh[geometry.Length];
-		for (int i = 0; i < m_Meshes.Length; i++)
-		{
-			var mesh = new Mesh { name = "SpineCompact_" + i };
-			mesh.vertices = geometry[i].Vertices;
-			mesh.uv = geometry[i].UVs;
-			mesh.triangles = new[] { 0, 2, 1, 2, 3, 1 };
-			mesh.RecalculateBounds();
-			m_Meshes[i] = mesh;
-		}
-		foreach (SpineBakedRenderer renderer in m_Renderers)
-		{
-			MeshFilter filter = renderer.GetComponent<MeshFilter>();
-			if (filter != null && renderer.MeshIndex >= 0 && renderer.MeshIndex < m_Meshes.Length)
-			{
-				filter.sharedMesh = m_Meshes[renderer.MeshIndex];
-			}
-		}
-	}
 }

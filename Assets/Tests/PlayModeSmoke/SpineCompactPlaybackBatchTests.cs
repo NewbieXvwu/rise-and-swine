@@ -8,7 +8,7 @@ using UnityEngine.TestTools;
 // Play mode behaviour of SpineCompactPlayback that the Editor parity probe
 // (SpineBakeParity, which compares it with the Spine runtime callback for
 // callback) cannot see: Awake and Update driven by Unity, the scaled and
-// real-time clocks, and whole-skeleton visibility with a nested player.
+// real-time clocks, and which slots a player and a nested player draw.
 public sealed class SpineCompactPlaybackBatchTests
 {
 	private static readonly Type ClipType = Type.GetType("SpineCompactClipData, Assembly-CSharp", true);
@@ -142,33 +142,51 @@ public sealed class SpineCompactPlaybackBatchTests
 		}
 	}
 
-	[Test]
-	public void VisibilityStopsAtANestedPlayer()
+	[UnityTest]
+	public IEnumerator EachPlayerDrawsOnlyItsOwnSlots()
 	{
 		var parent = new GameObject("ParentPlayer");
 		try
 		{
-			var parentRendererObject = new GameObject("ParentRenderer");
-			parentRendererObject.transform.SetParent(parent.transform, false);
-			parentRendererObject.AddComponent<MeshFilter>();
-			MeshRenderer parentRenderer = parentRendererObject.AddComponent<MeshRenderer>();
-			parentRendererObject.AddComponent(BakedType);
+			Slot(parent.transform, "ParentSlot");
+			Slot(parent.transform, "ParentSlot2");
 			var child = new GameObject("NestedPlayer");
 			child.transform.SetParent(parent.transform, false);
-			var childRendererObject = new GameObject("NestedRenderer");
-			childRendererObject.transform.SetParent(child.transform, false);
-			childRendererObject.AddComponent<MeshFilter>();
-			MeshRenderer childRenderer = childRendererObject.AddComponent<MeshRenderer>();
-			childRendererObject.AddComponent(BakedType);
-			Player(child, Pack(Clip("Child", 1f)), "Child", true, false);
-			Component parentPlayback = Player(parent, Pack(Clip("Parent", 1f)), "Parent", true, false);
-			PlaybackType.GetMethod("SetVisible").Invoke(parentPlayback, new object[] { false });
-			Assert.That(parentRenderer.enabled, Is.False);
-			Assert.That(childRenderer.enabled, Is.True);
+			Slot(child.transform, "NestedSlot");
+			Player(child, Pack(QuadClip("Child")), "Child", true, false);
+			Player(parent, Pack(QuadClip("Parent")), "Parent", true, false);
+			yield return null;
+			Assert.That(parent.GetComponent<MeshFilter>().sharedMesh.vertexCount, Is.EqualTo(8), "the parent draws its two slots");
+			Assert.That(child.GetComponent<MeshFilter>().sharedMesh.vertexCount, Is.EqualTo(4), "the nested player draws its own slot");
+			parent.GetComponent<MeshRenderer>().enabled = false;
+			Assert.That(child.GetComponent<MeshRenderer>().enabled, Is.True, "hiding the parent's renderer leaves the nested one");
 		}
 		finally
 		{
 			UnityEngine.Object.Destroy(parent);
 		}
+	}
+
+	private static void Slot(Transform parent, string name)
+	{
+		var slot = new GameObject(name);
+		slot.transform.SetParent(parent, false);
+		Component baked = slot.AddComponent(BakedType);
+		BakedType.GetField("AttachmentName").SetValue(baked, "a");
+		BakedType.GetField("SlotIndex").SetValue(baked, parent.childCount - 1);
+	}
+
+	/// <summary>A clip whose geometry has one unit quad, so slots can be drawn.</summary>
+	private static object QuadClip(string name)
+	{
+		object clip = Clip(name, 1f);
+		Type geometryType = Type.GetType("SpineCompactGeometry, Assembly-CSharp", true);
+		object geometry = Activator.CreateInstance(geometryType);
+		geometryType.GetField("Vertices").SetValue(geometry, new[] { new Vector3(-0.5f, -0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f), new Vector3(0.5f, -0.5f, 0f), new Vector3(0.5f, 0.5f, 0f) });
+		geometryType.GetField("UVs").SetValue(geometry, new[] { Vector2.zero, Vector2.up, Vector2.right, Vector2.one });
+		Array array = Array.CreateInstance(geometryType, 1);
+		array.SetValue(geometry, 0);
+		ClipType.GetField("Geometry").SetValue(clip, array);
+		return clip;
 	}
 }

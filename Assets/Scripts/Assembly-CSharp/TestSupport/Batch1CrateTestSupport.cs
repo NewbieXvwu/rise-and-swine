@@ -244,7 +244,7 @@ public static class Batch1CrateTestSupport
 			// in the original as here a scrap can win that race and an element
 			// then jumps after its scrap, or not at all. Every duplicate must
 			// scrap, at least one must jump first, and a jump that came first
-			// must have ended before its scrap.
+			// must have completed and ended before its scrap.
 			int jumpedFirst = 0;
 			foreach (var item in watched)
 			{
@@ -253,7 +253,10 @@ public static class Batch1CrateTestSupport
 				yield return WaitFor(() => watch.Ended.ContainsKey("Scrap1"), item.Element.Tier + " duplicate's scrap animation", 30f);
 				if (watch.Current.TryGetValue(jump, out int jumped) && jumped < watch.Started["Scrap1"])
 				{
-					Require(watch.Ended.TryGetValue(jump, out int ended) && ended <= watch.Started["Scrap1"], item.Element.Tier + " duplicate scrapped before its " + jump + " jump ended.");
+					// WaitJumpAnimation waits for the jump's End; the jump must have
+					// played to its end (Complete) and then been cleared, not cut off.
+					Require(watch.Completed.TryGetValue(jump, out int completed) && watch.Ended.TryGetValue(jump, out int ended) && completed <= ended && ended <= watch.Started["Scrap1"],
+						item.Element.Tier + " duplicate scrapped before its " + jump + " jump completed and ended.");
 					jumpedFirst++;
 				}
 				else
@@ -378,6 +381,7 @@ public static class Batch1CrateTestSupport
 		public readonly Dictionary<string, int> Current = new Dictionary<string, int>();
 		public readonly Dictionary<string, int> Started = new Dictionary<string, int>();
 		public readonly Dictionary<string, int> Ended = new Dictionary<string, int>();
+		public readonly Dictionary<string, int> Completed = new Dictionary<string, int>();
 
 		private readonly SpineCompactPlayback m_playback;
 		private readonly string m_label;
@@ -394,7 +398,7 @@ public static class Batch1CrateTestSupport
 			m_report = report;
 			playback.State.Start += (state, track) => Record(Started, "start", state.ToString());
 			playback.State.End += (state, track) => Record(Ended, "end", state.ToString());
-			playback.State.Complete += (state, track, loops) => m_report.Append(m_label).Append(": complete ").Append(state).Append(" at ").Append(Time.frameCount).Append('\n');
+			playback.State.Complete += (state, track, loops) => Record(Completed, "complete", state.ToString());
 		}
 
 		public void Poll()

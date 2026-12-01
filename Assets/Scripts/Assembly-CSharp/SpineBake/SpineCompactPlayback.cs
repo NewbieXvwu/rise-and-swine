@@ -7,9 +7,13 @@
 /// Awake, Update and LateUpdate phases, and the same initial-animation rule.
 /// Only Animation.Apply is replaced by the baked timelines in
 /// SpineCompactSkeleton. Consumers use State exactly as they used
-/// SkeletonAnimation.state.
+/// SkeletonAnimation.state, and the skeleton draws through the source
+/// MeshRenderer on this GameObject, as SkeletonRenderer did. In Edit mode it
+/// only shows the setup pose (a mesh that is never saved).
 /// </summary>
+[ExecuteAlways]
 [DisallowMultipleComponent]
+[RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public sealed class SpineCompactPlayback : MonoBehaviour
 {
 	public enum TimeSource
@@ -48,6 +52,8 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 	private SpineCompactSkeleton m_Skeleton;
 
 	private SpineCompactAnimationState m_State;
+
+	private SpineCompactSkeleton m_Preview;
 
 	/// <summary>The animation state; null until Awake or Initialize, as SkeletonAnimation.state.</summary>
 	public SpineCompactAnimationState State => m_State;
@@ -107,22 +113,6 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		m_DefaultMix = duration;
 	}
 
-	/// <summary>
-	/// Shows or hides the whole skeleton, as toggling the source's single
-	/// MeshRenderer did. Which attachment each slot shows is unaffected.
-	/// </summary>
-	public void SetVisible(bool visible)
-	{
-		foreach (SpineBakedRenderer renderer in SpineCompactSkeleton.CollectOwnRenderers(transform))
-		{
-			MeshRenderer mesh = renderer.GetComponent<MeshRenderer>();
-			if (mesh != null)
-			{
-				mesh.enabled = visible;
-			}
-		}
-	}
-
 	/// <summary>SkeletonRenderer/SkeletonAnimation.Initialize.</summary>
 	public void Initialize(bool overwrite)
 	{
@@ -130,7 +120,8 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		{
 			return;
 		}
-		m_Skeleton?.DestroyMeshes();
+		ReleasePreview();
+		m_Skeleton?.DestroyMesh();
 		m_Skeleton = null;
 		m_State = null;
 		m_Valid = false;
@@ -158,12 +149,26 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 
 	private void Awake()
 	{
-		Initialize(false);
+		if (Application.isPlaying)
+		{
+			Initialize(false);
+		}
+	}
+
+	private void OnEnable()
+	{
+		if (!Application.isPlaying && !m_Valid)
+		{
+			BuildPreview();
+		}
 	}
 
 	private void Update()
 	{
-		Update(m_TimeSource == TimeSource.RealTime ? GameTime.RealTimeDelta : UnityEngine.Time.deltaTime);
+		if (Application.isPlaying)
+		{
+			Update(m_TimeSource == TimeSource.RealTime ? GameTime.RealTimeDelta : UnityEngine.Time.deltaTime);
+		}
 	}
 
 	/// <summary>SkeletonAnimation.Update(float): advance the state, then apply it.</summary>
@@ -176,21 +181,57 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 		deltaTime *= m_TimeScale;
 		m_State.Update(deltaTime);
 		m_State.Apply(m_Skeleton);
-		m_Skeleton.UpdateFollowers();
+		m_Skeleton.UpdateTransforms();
 	}
 
 	/// <summary>SkeletonRenderer.LateUpdate: bring the renderers up to the pose.</summary>
 	public void LateUpdate()
 	{
-		if (!m_Valid)
+		if (m_Valid)
+		{
+			m_Skeleton.UpdateMesh();
+		}
+		else if (m_Preview != null)
+		{
+			m_Preview.UpdateMesh();
+		}
+	}
+
+	/// <summary>The setup pose from the current Transforms, for the Scene view and prefab previews.</summary>
+	private void BuildPreview()
+	{
+		ReleasePreview();
+		byte[] data = m_Clip != null ? m_Clip.bytes : m_Data;
+		if (data == null)
 		{
 			return;
 		}
-		m_Skeleton.UpdateRenderers();
+		SpineCompactClipData[] clips = SpineCompactFormat.Unpack(data);
+		if (clips.Length == 0)
+		{
+			return;
+		}
+		m_Preview = new SpineCompactSkeleton(transform, clips, false);
+		m_Preview.UpdateMesh();
+	}
+
+	private void ReleasePreview()
+	{
+		m_Preview?.DestroyMesh();
+		m_Preview = null;
+	}
+
+	private void OnDisable()
+	{
+		if (!Application.isPlaying)
+		{
+			ReleasePreview();
+		}
 	}
 
 	private void OnDestroy()
 	{
-		m_Skeleton?.DestroyMeshes();
+		ReleasePreview();
+		m_Skeleton?.DestroyMesh();
 	}
 }
