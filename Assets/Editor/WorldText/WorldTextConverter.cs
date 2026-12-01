@@ -89,6 +89,39 @@ public static class WorldTextConverter
 			"Assets/Scene/Scenes/UI/CheatsPanel.unity",
 			"Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity",
 		}),
+		// The episode selection's buttons, the sandbox and race level
+		// selections, the level and joker buttons the episode level
+		// selections make, and the unlock dialogs of locked buttons.
+		("levels", new[]
+		{
+			"Assets/Prefab/EpisodeButtonFODSandbox.prefab",
+			"Assets/Prefab/EpisodeButtonForest.prefab",
+			"Assets/Prefab/EpisodeButtonForestSandbox.prefab",
+			"Assets/Prefab/EpisodeButtonHalloween.prefab",
+			"Assets/Prefab/EpisodeButtonJungle.prefab",
+			"Assets/Prefab/EpisodeButtonJungleSandbox.prefab",
+			"Assets/Prefab/EpisodeButtonLPASandbox.prefab",
+			"Assets/Prefab/EpisodeButtonMM.prefab",
+			"Assets/Prefab/EpisodeButtonMMSandbox.prefab",
+			"Assets/Prefab/EpisodeButtonNight.prefab",
+			"Assets/Prefab/EpisodeButtonNightSandbox.prefab",
+			"Assets/Prefab/EpisodeButtonPlateau.prefab",
+			"Assets/Prefab/EpisodeButtonPlateauSandbox.prefab",
+			"Assets/Prefab/EpisodeButtonRace.prefab",
+			"Assets/Prefab/EpisodeButtonSkullSandbox.prefab",
+			"Assets/Prefab/EpisodeButtonStatueSandbox.prefab",
+			"Assets/SpineBaked/ElPorkado/EpisodeButtonMM_Baked.prefab",
+			"Assets/Scene/Scenes/UI/LevelSelection/SandboxLevelSelection.unity",
+			"Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity",
+			"Assets/Prefab/LevelButton.prefab",
+			"Assets/Prefab/LevelJokerButton.prefab",
+			"Assets/Prefab/LevelJokerButtonHalloween.prefab",
+			"Assets/Prefab/LevelJokerButtonMM.prefab",
+			"Assets/Prefab/SandboxUnlock.prefab",
+			"Assets/Prefab/SpecialSandboxUnlock.prefab",
+			"Assets/Prefab/LPASandboxUnlock.prefab",
+			"Assets/Prefab/RoadHogsUnlockDialog.prefab",
+		}),
 	};
 
 	[Serializable]

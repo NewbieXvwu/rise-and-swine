@@ -18,12 +18,12 @@ public class IngameCamera : WPFMonoBehaviour
 	{
 		if (m_state == IngameCamera.CameraState.Building)
 		{
-			Vector3 v = m_cameraPreview.ControlPoints[m_cameraPreview.ControlPoints.Count - 1].position;
+			Vector3 previewPosition = m_cameraPreview.ControlPoints[m_cameraPreview.ControlPoints.Count - 1].position;
 			float cameraBuildZoom = m_cameraBuildZoom;
-			EnforceCameraLimits(ref v, ref cameraBuildZoom);
-			Vector2 vector = v - currentPos;
-			float f = cameraBuildZoom - currentFOV;
-			return vector.magnitude < allowedDistance && Mathf.Abs(f) < allowedDistance;
+			EnforceCameraLimits(ref previewPosition, ref cameraBuildZoom);
+			Vector2 positionOffset = previewPosition - currentPos;
+			float zoomOffset = cameraBuildZoom - currentFOV;
+			return positionOffset.magnitude < allowedDistance && Mathf.Abs(zoomOffset) < allowedDistance;
 		}
 		return false;
 	}
@@ -51,20 +51,20 @@ public class IngameCamera : WPFMonoBehaviour
 		if (m_cameraPreview == null && WPFMonoBehaviour.levelManager.GoalPosition != null)
 		{
 			m_cameraPreview = gameObject.AddComponent<CameraPreview>();
-			CameraPreview.CameraControlPoint cameraControlPoint = new CameraPreview.CameraControlPoint();
-			cameraControlPoint.position = WPFMonoBehaviour.levelManager.GoalPosition.transform.position + WPFMonoBehaviour.levelManager.PreviewOffset;
-			cameraControlPoint.zoom = WPFMonoBehaviour.levelManager.PreviewOffset.z / 2f;
-			m_cameraPreview.ControlPoints.Add(cameraControlPoint);
-			m_cameraPreview.ControlPoints.Add(cameraControlPoint);
-			CameraPreview.CameraControlPoint cameraControlPoint2 = new CameraPreview.CameraControlPoint();
-			cameraControlPoint2.position = new Vector2(m_cameraLimits.topLeft.x + m_cameraLimits.size.x / 2f, m_cameraLimits.topLeft.y - m_cameraLimits.size.y / 2f);
-			cameraControlPoint2.zoom = m_cameraMaxZoom;
-			m_cameraPreview.ControlPoints.Add(cameraControlPoint2);
-			CameraPreview.CameraControlPoint cameraControlPoint3 = new CameraPreview.CameraControlPoint();
-			cameraControlPoint3.position = WPFMonoBehaviour.levelManager.StartingPosition + WPFMonoBehaviour.levelManager.ConstructionOffset;
-			cameraControlPoint3.zoom = WPFMonoBehaviour.levelManager.ConstructionOffset.z;
-			m_cameraPreview.ControlPoints.Add(cameraControlPoint3);
-			m_cameraPreview.ControlPoints.Add(cameraControlPoint3);
+			CameraPreview.CameraControlPoint goalPoint = new CameraPreview.CameraControlPoint();
+			goalPoint.position = WPFMonoBehaviour.levelManager.GoalPosition.transform.position + WPFMonoBehaviour.levelManager.PreviewOffset;
+			goalPoint.zoom = WPFMonoBehaviour.levelManager.PreviewOffset.z / 2f;
+			m_cameraPreview.ControlPoints.Add(goalPoint);
+			m_cameraPreview.ControlPoints.Add(goalPoint);
+			CameraPreview.CameraControlPoint overviewPoint = new CameraPreview.CameraControlPoint();
+			overviewPoint.position = new Vector2(m_cameraLimits.topLeft.x + m_cameraLimits.size.x / 2f, m_cameraLimits.topLeft.y - m_cameraLimits.size.y / 2f);
+			overviewPoint.zoom = m_cameraMaxZoom;
+			m_cameraPreview.ControlPoints.Add(overviewPoint);
+			CameraPreview.CameraControlPoint constructionPoint = new CameraPreview.CameraControlPoint();
+			constructionPoint.position = WPFMonoBehaviour.levelManager.StartingPosition + WPFMonoBehaviour.levelManager.ConstructionOffset;
+			constructionPoint.zoom = WPFMonoBehaviour.levelManager.ConstructionOffset.z;
+			m_cameraPreview.ControlPoints.Add(constructionPoint);
+			m_cameraPreview.ControlPoints.Add(constructionPoint);
 			m_cameraPreview.m_animationTime = WPFMonoBehaviour.levelManager.m_previewMoveTime;
 			if (m_cameraPreview.m_animationTime < 1f)
 			{
@@ -113,8 +113,8 @@ public class IngameCamera : WPFMonoBehaviour
 		m_transitionToPreviewActive = true;
 		while ((double)(9f - currentFOV) > 0.1)
 		{
-			float ortoPreviewDelta = 9f - currentFOV;
-			currentFOV += ortoPreviewDelta * GameTime.DeltaTime * 4f;
+			float zoomRemaining = 9f - currentFOV;
+			currentFOV += zoomRemaining * GameTime.DeltaTime * 4f;
 			m_camera.orthographicSize = currentFOV;
 			yield return new WaitForEndOfFrame();
 		}
@@ -166,8 +166,8 @@ public class IngameCamera : WPFMonoBehaviour
 				// Any scroll (or pinch-in) zooms out to the preview, but only once enough
 				// of it has accumulated: a resting finger on a trackpad still produces
 				// tiny deltas that used to throw the player out of the build view.
-				float num = AccumulateZoomIntent(BuildingZoomIntent());
-				if (num <= -1f && !WPFMonoBehaviour.levelManager.ConstructionUI.IsDragging())
+				float zoomIntent = AccumulateZoomIntent(BuildingZoomIntent());
+				if (zoomIntent <= -1f && !WPFMonoBehaviour.levelManager.ConstructionUI.IsDragging())
 				{
 					ResetZoomIntent();
 					WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.PreviewWhileBuilding);
@@ -176,13 +176,13 @@ public class IngameCamera : WPFMonoBehaviour
 			}
 			else if (Touch.activeTouches.Count == 2)
 			{
-				Touch touch = Touch.activeTouches[0];
-				Touch touch2 = Touch.activeTouches[1];
-				Vector2 vector = touch.screenPosition - touch2.screenPosition;
-				Vector2 vector2 = touch.screenPosition - touch.delta - (touch2.screenPosition - touch2.delta);
-				float num2 = vector.magnitude - vector2.magnitude;
-				num2 /= (float)Screen.height;
-				m_zoomGestureDistance += num2;
+				Touch firstTouch = Touch.activeTouches[0];
+				Touch secondTouch = Touch.activeTouches[1];
+				Vector2 currentSpread = firstTouch.screenPosition - secondTouch.screenPosition;
+				Vector2 previousSpread = firstTouch.screenPosition - firstTouch.delta - (secondTouch.screenPosition - secondTouch.delta);
+				float spreadDelta = currentSpread.magnitude - previousSpread.magnitude;
+				spreadDelta /= (float)Screen.height;
+				m_zoomGestureDistance += spreadDelta;
 				if (m_zoomGestureDistance < -0.25f && !WPFMonoBehaviour.levelManager.ConstructionUI.IsDragging())
 				{
 					WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.PreviewWhileBuilding);
@@ -200,8 +200,8 @@ public class IngameCamera : WPFMonoBehaviour
 			{
 				if (currentFOV <= 9f)
 				{
-					float num3 = AccumulateZoomIntent(PreviewZoomIntent());
-					if (num3 >= 1f)
+					float zoomIntent = AccumulateZoomIntent(PreviewZoomIntent());
+					if (zoomIntent >= 1f)
 					{
 						ResetZoomIntent();
 						StopTransitionToPreview();
@@ -216,13 +216,13 @@ public class IngameCamera : WPFMonoBehaviour
 			}
 			else if (Touch.activeTouches.Count == 2 && currentFOV < 10f)
 			{
-				Touch touch3 = Touch.activeTouches[0];
-				Touch touch4 = Touch.activeTouches[1];
-				Vector2 vector3 = touch3.screenPosition - touch4.screenPosition;
-				Vector2 vector4 = touch3.screenPosition - touch3.delta - (touch4.screenPosition - touch4.delta);
-				float num4 = vector3.magnitude - vector4.magnitude;
-				num4 /= (float)Screen.height;
-				m_zoomGestureDistance += num4;
+				Touch firstTouch = Touch.activeTouches[0];
+				Touch secondTouch = Touch.activeTouches[1];
+				Vector2 currentSpread = firstTouch.screenPosition - secondTouch.screenPosition;
+				Vector2 previousSpread = firstTouch.screenPosition - firstTouch.delta - (secondTouch.screenPosition - secondTouch.delta);
+				float spreadDelta = currentSpread.magnitude - previousSpread.magnitude;
+				spreadDelta /= (float)Screen.height;
+				m_zoomGestureDistance += spreadDelta;
 				if (m_zoomGestureDistance > 0.25f)
 				{
 					StopTransitionToPreview();
@@ -336,30 +336,30 @@ public class IngameCamera : WPFMonoBehaviour
 
 	private void UpdateCameraBuilding(ref Vector3 currentPos, ref float currentFOV)
 	{
-		Vector3 a = (Vector3)m_cameraPreview.ControlPoints[m_cameraPreview.ControlPoints.Count - 1].position - currentPos;
-		currentPos += a * GameTime.DeltaTime * 4f;
-		float num = m_cameraBuildZoom - currentFOV;
-		currentFOV += num * GameTime.DeltaTime * 4f;
+		Vector3 positionDelta = (Vector3)m_cameraPreview.ControlPoints[m_cameraPreview.ControlPoints.Count - 1].position - currentPos;
+		currentPos += positionDelta * GameTime.DeltaTime * 4f;
+		float zoomDelta = m_cameraBuildZoom - currentFOV;
+		currentFOV += zoomDelta * GameTime.DeltaTime * 4f;
 	}
 
 	private void ClampToCameraLimits(ref Rect box)
 	{
-		Rect rect = new Rect(m_cameraLimits.topLeft.x, m_cameraLimits.topLeft.y - m_cameraLimits.size.y, m_cameraLimits.size.x, m_cameraLimits.size.y);
-		if (box.xMin < rect.xMin)
+		Rect limits = new Rect(m_cameraLimits.topLeft.x, m_cameraLimits.topLeft.y - m_cameraLimits.size.y, m_cameraLimits.size.x, m_cameraLimits.size.y);
+		if (box.xMin < limits.xMin)
 		{
-			box = Rect.MinMaxRect(rect.xMin, box.yMin, Mathf.Max(rect.xMin, box.xMax), box.yMax);
+			box = Rect.MinMaxRect(limits.xMin, box.yMin, Mathf.Max(limits.xMin, box.xMax), box.yMax);
 		}
-		if (box.yMin < rect.yMin)
+		if (box.yMin < limits.yMin)
 		{
-			box = Rect.MinMaxRect(box.xMin, rect.yMin, box.xMax, Mathf.Max(rect.yMin, box.yMax));
+			box = Rect.MinMaxRect(box.xMin, limits.yMin, box.xMax, Mathf.Max(limits.yMin, box.yMax));
 		}
-		if (box.xMax > rect.xMax)
+		if (box.xMax > limits.xMax)
 		{
-			box = Rect.MinMaxRect(Mathf.Min(box.xMin, rect.xMax), box.yMin, rect.xMax, box.yMax);
+			box = Rect.MinMaxRect(Mathf.Min(box.xMin, limits.xMax), box.yMin, limits.xMax, box.yMax);
 		}
-		if (box.yMax > rect.yMax)
+		if (box.yMax > limits.yMax)
 		{
-			box = Rect.MinMaxRect(box.xMin, Mathf.Min(box.yMin, rect.yMax), box.xMax, rect.yMax);
+			box = Rect.MinMaxRect(box.xMin, Mathf.Min(box.yMin, limits.yMax), box.xMax, limits.yMax);
 		}
 	}
 
@@ -371,15 +371,15 @@ public class IngameCamera : WPFMonoBehaviour
 		}
 		if (m_birdsCache != null)
 		{
-			for (int i = 0; i < m_birdsCache.Length; i++)
+			for (int birdIndex = 0; birdIndex < m_birdsCache.Length; birdIndex++)
 			{
-				GameObject gameObject = m_birdsCache[i];
-				if (gameObject.GetComponent<Bird>().IsDisturbed() && ((Mathf.Abs(gameObject.transform.position.y - currentPos.y) < 20f && Mathf.Abs(gameObject.transform.position.x - currentPos.x) < 20f * (float)Screen.width / (float)Screen.height) || gameObject.GetComponent<Bird>().IsAttacking()))
+				GameObject bird = m_birdsCache[birdIndex];
+				if (bird.GetComponent<Bird>().IsDisturbed() && ((Mathf.Abs(bird.transform.position.y - currentPos.y) < 20f && Mathf.Abs(bird.transform.position.x - currentPos.x) < 20f * (float)Screen.width / (float)Screen.height) || bird.GetComponent<Bird>().IsAttacking()))
 				{
-					Vector3 position = gameObject.transform.position;
-					Vector2 min = new Vector2(position.x - 8f, position.y - 2f);
-					Vector2 max = new Vector2(position.x + 4f, position.y + 2f);
-					Contraption.AddToBoundingBox(ref box, min, max);
+					Vector3 birdPosition = bird.transform.position;
+					Vector2 birdMin = new Vector2(birdPosition.x - 8f, birdPosition.y - 2f);
+					Vector2 birdMax = new Vector2(birdPosition.x + 4f, birdPosition.y + 2f);
+					Contraption.AddToBoundingBox(ref box, birdMin, birdMax);
 				}
 			}
 		}
@@ -391,52 +391,52 @@ public class IngameCamera : WPFMonoBehaviour
 		{
 			return;
 		}
-		Rect rect = WPFMonoBehaviour.levelManager.ContraptionRunning.BoundingBox();
-		Rect rect2 = rect;
-		bool flag = false;
-		AddBirdsToBoundingBox(ref rect2);
-		if (rect2.width > rect.width || rect2.height > rect2.height)
+		Rect contraptionBounds = WPFMonoBehaviour.levelManager.ContraptionRunning.BoundingBox();
+		Rect boundsWithBirds = contraptionBounds;
+		bool boundsGrew = false;
+		AddBirdsToBoundingBox(ref boundsWithBirds);
+		if (boundsWithBirds.width > contraptionBounds.width || boundsWithBirds.height > boundsWithBirds.height)
 		{
-			flag = true;
+			boundsGrew = true;
 		}
-		ClampToCameraLimits(ref rect2);
-		Vector3 vector = currentPos - new Vector3((float)Screen.width * currentFOV / (float)Screen.height, currentFOV, 0f);
-		Vector3 vector2 = currentPos + new Vector3((float)Screen.width * currentFOV / (float)Screen.height, currentFOV, 0f);
-		Rect rect3 = default(Rect);
-		float num = 0.3f;
-		rect3.xMin = vector.x + num;
-		rect3.xMax = vector2.x - num;
-		rect3.yMin = vector.y + num;
-		rect3.yMax = vector2.y - num;
-		float num2 = -10f;
-		num2 = Mathf.Max(num2, vector.x - rect2.xMin);
-		num2 = Mathf.Max(num2, vector.y - rect2.yMin);
-		num2 = Mathf.Max(num2, rect2.xMax - vector2.x);
-		num2 = Mathf.Max(num2, rect2.yMax - vector2.y);
-		num2 = Mathf.Clamp(num2, -4f, 2f);
-		if (num2 > 0f)
+		ClampToCameraLimits(ref boundsWithBirds);
+		Vector3 viewportMin = currentPos - new Vector3((float)Screen.width * currentFOV / (float)Screen.height, currentFOV, 0f);
+		Vector3 viewportMax = currentPos + new Vector3((float)Screen.width * currentFOV / (float)Screen.height, currentFOV, 0f);
+		Rect viewportBounds = default(Rect);
+		float viewportMargin = 0.3f;
+		viewportBounds.xMin = viewportMin.x + viewportMargin;
+		viewportBounds.xMax = viewportMax.x - viewportMargin;
+		viewportBounds.yMin = viewportMin.y + viewportMargin;
+		viewportBounds.yMax = viewportMax.y - viewportMargin;
+		float overflow = -10f;
+		overflow = Mathf.Max(overflow, viewportMin.x - boundsWithBirds.xMin);
+		overflow = Mathf.Max(overflow, viewportMin.y - boundsWithBirds.yMin);
+		overflow = Mathf.Max(overflow, boundsWithBirds.xMax - viewportMax.x);
+		overflow = Mathf.Max(overflow, boundsWithBirds.yMax - viewportMax.y);
+		overflow = Mathf.Clamp(overflow, -4f, 2f);
+		if (overflow > 0f)
 		{
-			float num3 = (!flag) ? 10f : 4f;
-			float num4 = num3 * Time.deltaTime * num2;
-			if (currentFOV + num4 > 20f)
+			float zoomOutStep = (!boundsGrew) ? 10f : 4f;
+			float zoomOutDelta = zoomOutStep * Time.deltaTime * overflow;
+			if (currentFOV + zoomOutDelta > 20f)
 			{
-				num4 = 20f - currentFOV;
+				zoomOutDelta = 20f - currentFOV;
 			}
-			currentFOV += num4;
-			m_autoZoomAmount += num4;
+			currentFOV += zoomOutDelta;
+			m_autoZoomAmount += zoomOutDelta;
 		}
-		else if (m_autoZoomAmount > 0f && num2 < -0.5f)
+		else if (m_autoZoomAmount > 0f && overflow < -0.5f)
 		{
-			float b = (num2 + 0.5f) * Time.deltaTime;
-			float num5 = (!flag) ? 1f : 2f;
-			float num6 = -num5 * Time.deltaTime * m_autoZoomAmount;
-			num6 = Mathf.Max(num6, b);
-			if (currentFOV + num6 < m_cameraMinZoom)
+			float minimumZoomInDelta = (overflow + 0.5f) * Time.deltaTime;
+			float zoomInRate = (!boundsGrew) ? 1f : 2f;
+			float zoomInDelta = -zoomInRate * Time.deltaTime * m_autoZoomAmount;
+			zoomInDelta = Mathf.Max(zoomInDelta, minimumZoomInDelta);
+			if (currentFOV + zoomInDelta < m_cameraMinZoom)
 			{
-				num6 = m_cameraMinZoom - currentFOV;
+				zoomInDelta = m_cameraMinZoom - currentFOV;
 			}
-			currentFOV += num6;
-			m_autoZoomAmount += num6;
+			currentFOV += zoomInDelta;
+			m_autoZoomAmount += zoomInDelta;
 		}
 	}
 
@@ -449,22 +449,22 @@ public class IngameCamera : WPFMonoBehaviour
 		AutoZoom(ref currentPos, ref currentFOV);
 		float zoomDelta = GetZoomDelta();
 		Vector3 trackpadPanDelta = GetTrackpadPanDelta(currentFOV);
-		bool flag0 = trackpadPanDelta != Vector3.zero;
-		if (flag0)
+		bool trackpadPanned = trackpadPanDelta != Vector3.zero;
+		if (trackpadPanned)
 		{
 			m_returningToDefaultPosition = false;
 		}
 		if (currentFOV < m_cameraMinZoom)
 		{
-			float num = m_cameraMinZoom - currentFOV;
-			currentFOV += 3.5f * num * GameTime.DeltaTime;
+			float zoomInDeficit = m_cameraMinZoom - currentFOV;
+			currentFOV += 3.5f * zoomInDeficit * GameTime.DeltaTime;
 		}
-		Vector3 position = WPFMonoBehaviour.levelManager.ContraptionRunning.m_cameraTarget.transform.position;
-		float f = (currentPos.x - position.x) / (currentFOV * ((float)Screen.width / (float)Screen.height));
-		float f2 = (currentPos.y - position.y) / currentFOV;
-		if ((Mathf.Abs(f) > 1f || Mathf.Abs(f2) > 1f) && !m_returningToDefaultPosition)
+		Vector3 targetPosition = WPFMonoBehaviour.levelManager.ContraptionRunning.m_cameraTarget.transform.position;
+		float horizontalOffset = (currentPos.x - targetPosition.x) / (currentFOV * ((float)Screen.width / (float)Screen.height));
+		float verticalOffset = (currentPos.y - targetPosition.y) / currentFOV;
+		if ((Mathf.Abs(horizontalOffset) > 1f || Mathf.Abs(verticalOffset) > 1f) && !m_returningToDefaultPosition)
 		{
-			if (isPanning || zoomDelta != 0f || flag0)
+			if (isPanning || zoomDelta != 0f || trackpadPanned)
 			{
 				m_freeCameraMode = true;
 			}
@@ -475,37 +475,37 @@ public class IngameCamera : WPFMonoBehaviour
 			m_returningToDefaultPosition = true;
 			m_returnToCenterSpeed = 50f;
 		}
-		Vector3 a;
+		Vector3 followDelta;
 		if (m_freeCameraMode)
 		{
-			a = Vector3.zero;
+			followDelta = Vector3.zero;
 		}
 		else
 		{
-			a = position + Vector3.ClampMagnitude(CameraTargetBody(WPFMonoBehaviour.levelManager.ContraptionRunning.m_cameraTarget).linearVelocity * 1.5f, 20f) - (currentPos - panPosition);
+			followDelta = targetPosition + Vector3.ClampMagnitude(CameraTargetBody(WPFMonoBehaviour.levelManager.ContraptionRunning.m_cameraTarget).linearVelocity * 1.5f, 20f) - (currentPos - panPosition);
 		}
-		currentPos += a * GameTime.DeltaTime;
-		if (isPanning || m_panningSpeed > 10f || flag0)
+		currentPos += followDelta * GameTime.DeltaTime;
+		if (isPanning || m_panningSpeed > 10f || trackpadPanned)
 		{
-			Vector3 vector = GetPanDelta();
-			if (flag0)
+			Vector3 panDelta = GetPanDelta();
+			if (trackpadPanned)
 			{
-				vector += trackpadPanDelta;
+				panDelta += trackpadPanDelta;
 				m_panningSpeed = 0f;
 			}
 			else if (!isPanning)
 			{
-				vector = Time.deltaTime * (m_panningSpeed - 10f) * m_panningVelocity.normalized;
+				panDelta = Time.deltaTime * (m_panningSpeed - 10f) * m_panningVelocity.normalized;
 				m_panningSpeed *= Mathf.Pow(0.925f, Time.deltaTime / 0.0166666675f);
 			}
 			m_autoZoomEnabled = false;
 			m_autoZoomAmount = 0f;
-			Vector3 a2 = currentPos + vector;
-			EnforceCameraLimits(ref a2, ref currentFOV);
-			Vector3 b = a2 - (currentPos + vector);
-			vector += b;
-			panPosition += vector;
-			currentPos += vector;
+			Vector3 clampedPosition = currentPos + panDelta;
+			EnforceCameraLimits(ref clampedPosition, ref currentFOV);
+			Vector3 limitCorrection = clampedPosition - (currentPos + panDelta);
+			panDelta += limitCorrection;
+			panPosition += panDelta;
+			currentPos += panDelta;
 		}
 		if (zoomDelta != 0f)
 		{
@@ -515,25 +515,25 @@ public class IngameCamera : WPFMonoBehaviour
 				m_autoZoomEnabled = false;
 				m_autoZoomAmount = 0f;
 			}
-			float num2 = currentFOV;
+			float previousFov = currentFOV;
 			currentFOV += zoomDelta;
 			currentFOV = Mathf.Clamp(currentFOV, m_cameraMinZoom, m_cameraMaxZoom);
-			Vector3 a3 = currentPos;
-			EnforceCameraLimits(ref a3, ref currentFOV);
-			Vector3 b2 = a3 - currentPos;
-			panPosition += b2;
-			float num3 = currentFOV - num2;
-			if (num3 < 0f)
+			Vector3 zoomedPosition = currentPos;
+			EnforceCameraLimits(ref zoomedPosition, ref currentFOV);
+			Vector3 zoomLimitCorrection = zoomedPosition - currentPos;
+			panPosition += zoomLimitCorrection;
+			float appliedZoomDelta = currentFOV - previousFov;
+			if (appliedZoomDelta < 0f)
 			{
-				Vector3 a4 = WPFMonoBehaviour.ScreenToZ0(InputManager.MousePosition) - currentPos;
-				a4.z = 0f;
-				Vector3 vector2 = -0.15f * num3 * a4;
-				Vector3 a5 = currentPos + vector2;
-				EnforceCameraLimits(ref a5, ref currentFOV);
-				Vector3 b3 = a5 - (currentPos + vector2);
-				vector2 += b3;
-				panPosition += vector2;
-				currentPos += vector2;
+				Vector3 zoomPivot = WPFMonoBehaviour.ScreenToZ0(InputManager.MousePosition) - currentPos;
+				zoomPivot.z = 0f;
+				Vector3 zoomPan = -0.15f * appliedZoomDelta * zoomPivot;
+				Vector3 zoomedAndClampedPosition = currentPos + zoomPan;
+				EnforceCameraLimits(ref zoomedAndClampedPosition, ref currentFOV);
+				Vector3 zoomPanCorrection = zoomedAndClampedPosition - (currentPos + zoomPan);
+				zoomPan += zoomPanCorrection;
+				panPosition += zoomPan;
+				currentPos += zoomPan;
 			}
 		}
 		if (GuiManager.GetPointer().doubleClick && !GuiManager.GetPointer().onWidget)
@@ -555,36 +555,36 @@ public class IngameCamera : WPFMonoBehaviour
 				m_freeCameraMode = false;
 			}
 			m_autoZoomEnabled = true;
-			Vector3 b4 = currentPos - panPosition;
-			EnforceCameraLimits(ref b4, ref currentFOV);
+			Vector3 unpannedPosition = currentPos - panPosition;
+			EnforceCameraLimits(ref unpannedPosition, ref currentFOV);
 			if (m_returnToCenterSpeed < 200f)
 			{
 				m_returnToCenterSpeed += 100f * Time.deltaTime;
 			}
-			Vector3 a6 = -panPosition;
-			if (a6.sqrMagnitude > 1f)
+			Vector3 panDirection = -panPosition;
+			if (panDirection.sqrMagnitude > 1f)
 			{
-				a6 = a6.normalized;
+				panDirection = panDirection.normalized;
 			}
-			Vector3 vector3 = m_returnToCenterSpeed * Time.deltaTime * a6;
-			Vector3 a7 = currentPos + vector3;
-			EnforceCameraLimits(ref a7, ref currentFOV);
-			Vector3 b5 = a7 - (currentPos + vector3);
-			vector3 += b5;
-			panPosition += vector3;
-			currentPos += vector3;
-			if (Vector3.Distance(currentPos, b4) < 0.01f && Mathf.Abs(m_cameraMinZoom - currentFOV) < 0.01f)
+			Vector3 returnStep = m_returnToCenterSpeed * Time.deltaTime * panDirection;
+			Vector3 returnedPosition = currentPos + returnStep;
+			EnforceCameraLimits(ref returnedPosition, ref currentFOV);
+			Vector3 returnCorrection = returnedPosition - (currentPos + returnStep);
+			returnStep += returnCorrection;
+			panPosition += returnStep;
+			currentPos += returnStep;
+			if (Vector3.Distance(currentPos, unpannedPosition) < 0.01f && Mathf.Abs(m_cameraMinZoom - currentFOV) < 0.01f)
 			{
 				m_returningToDefaultPosition = false;
 			}
 			if (currentFOV > m_cameraMinZoom)
 			{
-				float num4 = m_cameraMinZoom - currentFOV;
-				num4 = Mathf.Clamp(num4, -1f, 1f);
-				currentFOV += 0.2f * m_returnToCenterSpeed * num4 * Time.deltaTime;
+				float returnZoomDelta = m_cameraMinZoom - currentFOV;
+				returnZoomDelta = Mathf.Clamp(returnZoomDelta, -1f, 1f);
+				currentFOV += 0.2f * m_returnToCenterSpeed * returnZoomDelta * Time.deltaTime;
 			}
 		}
-		else if (!isPanning && zoomDelta == 0f && !flag0)
+		else if (!isPanning && zoomDelta == 0f && !trackpadPanned)
 		{
 			m_returnToCenterTimer += Time.deltaTime;
 			if (m_returnToCenterTimer > 4f)
@@ -598,18 +598,18 @@ public class IngameCamera : WPFMonoBehaviour
 				{
 					m_returnToCenterSpeed += 40f * Time.deltaTime;
 				}
-				Vector3 a8 = -panPosition;
-				if (a8.sqrMagnitude > 1f)
+				Vector3 panDirection = -panPosition;
+				if (panDirection.sqrMagnitude > 1f)
 				{
-					a8 = a8.normalized;
+					panDirection = panDirection.normalized;
 				}
-				Vector3 vector4 = m_returnToCenterSpeed * Time.deltaTime * a8;
-				Vector3 a9 = currentPos + vector4;
-				EnforceCameraLimits(ref a9, ref currentFOV);
-				Vector3 b6 = a9 - (currentPos + vector4);
-				vector4 += b6;
-				panPosition += vector4;
-				currentPos += vector4;
+				Vector3 returnStep = m_returnToCenterSpeed * Time.deltaTime * panDirection;
+				Vector3 returnedPosition = currentPos + returnStep;
+				EnforceCameraLimits(ref returnedPosition, ref currentFOV);
+				Vector3 returnCorrection = returnedPosition - (currentPos + returnStep);
+				returnStep += returnCorrection;
+				panPosition += returnStep;
+				currentPos += returnStep;
 			}
 		}
 		else
@@ -621,40 +621,40 @@ public class IngameCamera : WPFMonoBehaviour
 
 	private void UpdateCameraPreview(ref Vector3 currentPos, ref float currentFOV)
 	{
-		Vector3 b = GetPanDelta();
-		Vector3 vector0 = GetTrackpadPanDelta(currentFOV);
-		if (vector0 != Vector3.zero)
+		Vector3 panDelta = GetPanDelta();
+		Vector3 trackpadPanDelta = GetTrackpadPanDelta(currentFOV);
+		if (trackpadPanDelta != Vector3.zero)
 		{
 			// Two-finger swipe on a trackpad pans the map directly (with the OS
 			// inertia), replacing any leftover mouse-drag momentum.
-			b += vector0;
+			panDelta += trackpadPanDelta;
 			m_panningSpeed = 0f;
 		}
 		else if (!isPanning && m_panningSpeed > 10f)
 		{
-			b = Time.deltaTime * (m_panningSpeed - 10f) * m_panningVelocity.normalized;
+			panDelta = Time.deltaTime * (m_panningSpeed - 10f) * m_panningVelocity.normalized;
 			m_panningSpeed *= Mathf.Pow(0.925f, Time.deltaTime / 0.0166666675f);
 		}
-		currentPos += b;
+		currentPos += panDelta;
 		float zoomDelta = GetZoomDelta();
 		if (!m_transitionToPreviewActive || zoomDelta > 0f)
 		{
-			float num = currentFOV;
+			float previousFov = currentFOV;
 			currentFOV += zoomDelta;
-			float min = (!m_transitionToPreviewActive) ? 9f : m_cameraBuildZoom;
-			currentFOV = Mathf.Clamp(currentFOV, min, m_cameraMaxZoom);
-			float num2 = currentFOV - num;
-			if (num2 < 0f)
+			float minZoom = (!m_transitionToPreviewActive) ? 9f : m_cameraBuildZoom;
+			currentFOV = Mathf.Clamp(currentFOV, minZoom, m_cameraMaxZoom);
+			float appliedZoomDelta = currentFOV - previousFov;
+			if (appliedZoomDelta < 0f)
 			{
-				Vector3 a = WPFMonoBehaviour.ScreenToZ0(InputManager.MousePosition) - currentPos;
-				a.z = 0f;
-				Vector3 vector = -0.15f * num2 * a;
-				Vector3 a2 = currentPos + vector;
-				EnforceCameraLimits(ref a2, ref currentFOV);
-				Vector3 b2 = a2 - (currentPos + vector);
-				vector += b2;
-				panPosition += vector;
-				currentPos += vector;
+				Vector3 zoomPivot = WPFMonoBehaviour.ScreenToZ0(InputManager.MousePosition) - currentPos;
+				zoomPivot.z = 0f;
+				Vector3 zoomPan = -0.15f * appliedZoomDelta * zoomPivot;
+				Vector3 zoomedPosition = currentPos + zoomPan;
+				EnforceCameraLimits(ref zoomedPosition, ref currentFOV);
+				Vector3 zoomCorrection = zoomedPosition - (currentPos + zoomPan);
+				zoomPan += zoomCorrection;
+				panPosition += zoomPan;
+				currentPos += zoomPan;
 			}
 		}
 		if (GuiManager.GetPointer().doubleClick && !GuiManager.GetPointer().onWidget)
@@ -672,24 +672,24 @@ public class IngameCamera : WPFMonoBehaviour
 		}
 		if (!Singleton<InputManager>.Instance.UsesTouchInput)
 		{
-			Vector3 vector = WPFMonoBehaviour.ScreenToZ0(m_panStartPosition) - WPFMonoBehaviour.ScreenToZ0(InputManager.MousePosition);
+			Vector3 mousePanDelta = WPFMonoBehaviour.ScreenToZ0(m_panStartPosition) - WPFMonoBehaviour.ScreenToZ0(InputManager.MousePosition);
 			m_panStartPosition = InputManager.MousePosition;
-			CalculatePanningSpeed(vector);
-			return vector;
+			CalculatePanningSpeed(mousePanDelta);
+			return mousePanDelta;
 		}
 		if (Touch.activeTouches.Count != 1)
 		{
 			return Vector3.zero;
 		}
-		Touch touch = Touch.activeTouches[0];
-		if (touch.touchId != m_panTouchFingerId)
+		Touch activeTouch = Touch.activeTouches[0];
+		if (activeTouch.touchId != m_panTouchFingerId)
 		{
 			return Vector3.zero;
 		}
-		Vector3 vector2 = WPFMonoBehaviour.ScreenToZ0(m_panStartPosition) - WPFMonoBehaviour.ScreenToZ0(touch.screenPosition);
-		m_panStartPosition = touch.screenPosition;
-		CalculatePanningSpeed(vector2);
-		return vector2;
+		Vector3 touchPanDelta = WPFMonoBehaviour.ScreenToZ0(m_panStartPosition) - WPFMonoBehaviour.ScreenToZ0(activeTouch.screenPosition);
+		m_panStartPosition = activeTouch.screenPosition;
+		CalculatePanningSpeed(touchPanDelta);
+		return touchPanDelta;
 	}
 
 	private void CalculatePanningSpeed(Vector3 newDelta)
@@ -699,20 +699,20 @@ public class IngameCamera : WPFMonoBehaviour
 			m_panningHistory.Dequeue();
 		}
 		m_panningHistory.Enqueue(new IngameCamera.PanningData(Time.time, newDelta));
-		Vector3 vector = Vector3.zero;
-		float time = m_panningHistory.Peek().time;
-		float num = 0f;
-		foreach (IngameCamera.PanningData panningData in m_panningHistory)
+		Vector3 panDeltaSum = Vector3.zero;
+		float oldestTime = m_panningHistory.Peek().time;
+		float historyElapsed = 0f;
+		foreach (IngameCamera.PanningData panSample in m_panningHistory)
 		{
-			vector += panningData.delta;
-			num = panningData.time - time;
+			panDeltaSum += panSample.delta;
+			historyElapsed = panSample.time - oldestTime;
 		}
-		if (num > 0f)
+		if (historyElapsed > 0f)
 		{
-			vector /= num;
+			panDeltaSum /= historyElapsed;
 		}
-		m_panningVelocity = vector;
-		m_panningSpeed = vector.magnitude;
+		m_panningVelocity = panDeltaSum;
+		m_panningSpeed = panDeltaSum.magnitude;
 	}
 
 	public void HandleKeyInput(KeyCode key)
@@ -746,12 +746,12 @@ public class IngameCamera : WPFMonoBehaviour
 				{
 					return 0f;
 				}
-				Touch touch = Touch.activeTouches[0];
-				Touch touch2 = Touch.activeTouches[1];
-				Vector2 vector = touch.screenPosition - touch2.screenPosition;
-				Vector2 vector2 = touch.screenPosition - touch.delta - (touch2.screenPosition - touch2.delta);
-				float num = vector.magnitude - vector2.magnitude;
-				return -num * GameTime.DeltaTime;
+				Touch firstTouch = Touch.activeTouches[0];
+				Touch secondTouch = Touch.activeTouches[1];
+				Vector2 currentSpread = firstTouch.screenPosition - secondTouch.screenPosition;
+				Vector2 previousSpread = firstTouch.screenPosition - firstTouch.delta - (secondTouch.screenPosition - secondTouch.delta);
+				float spreadDelta = currentSpread.magnitude - previousSpread.magnitude;
+				return -spreadDelta * GameTime.DeltaTime;
 			}
 			catch
 			{
@@ -761,17 +761,17 @@ public class IngameCamera : WPFMonoBehaviour
 		// Wheel, modifier + trackpad scroll and pinch all zoom; a plain two-finger
 		// trackpad scroll pans instead (see GetTrackpadPanDelta).
 		m_mouseZoomDelta += -16f * (TrackpadInput.ZoomAxis + m_keyZoomDelta);
-		float num2 = 4f * Time.deltaTime * m_mouseZoomDelta;
+		float appliedZoomDelta = 4f * Time.deltaTime * m_mouseZoomDelta;
 		if (m_mouseZoomDelta < 0f)
 		{
-			num2 = Mathf.Max(num2, m_mouseZoomDelta);
+			appliedZoomDelta = Mathf.Max(appliedZoomDelta, m_mouseZoomDelta);
 		}
 		else if (m_mouseZoomDelta > 0f)
 		{
-			num2 = Mathf.Min(num2, m_mouseZoomDelta);
+			appliedZoomDelta = Mathf.Min(appliedZoomDelta, m_mouseZoomDelta);
 		}
-		m_mouseZoomDelta -= num2;
-		return num2;
+		m_mouseZoomDelta -= appliedZoomDelta;
+		return appliedZoomDelta;
 	}
 
 	// The follow target rarely changes; avoid a GetComponent every frame.
@@ -799,8 +799,8 @@ public class IngameCamera : WPFMonoBehaviour
 		{
 			return Vector3.zero;
 		}
-		float num = 2f * orthoSize / (float)Screen.height;
-		return new Vector3(-TrackpadInput.LinesToPixels(panLines.x) * num, TrackpadInput.LinesToPixels(panLines.y) * num, 0f);
+		float worldUnitsPerPixel = 2f * orthoSize / (float)Screen.height;
+		return new Vector3(-TrackpadInput.LinesToPixels(panLines.x) * worldUnitsPerPixel, TrackpadInput.LinesToPixels(panLines.y) * worldUnitsPerPixel, 0f);
 	}
 
 	// Zoom-out intent in build mode, normalised so that -1 leaves the build view:
@@ -812,12 +812,12 @@ public class IngameCamera : WPFMonoBehaviour
 			return 0f;
 		}
 		Vector2 scrollDelta = TrackpadInput.ScrollDelta;
-		float num = m_keyZoomDelta / 0.05f + TrackpadInput.PinchDelta / 0.2f;
+		float zoomIntent = m_keyZoomDelta / 0.05f + TrackpadInput.PinchDelta / 0.2f;
 		if (scrollDelta.y != 0f)
 		{
-			num += scrollDelta.y * TrackpadInput.LineToWheelAxis / ((!TrackpadInput.IsPreciseScroll) ? 0.05f : 0.5f);
+			zoomIntent += scrollDelta.y * TrackpadInput.LineToWheelAxis / ((!TrackpadInput.IsPreciseScroll) ? 0.05f : 0.5f);
 		}
-		return num;
+		return zoomIntent;
 	}
 
 	// Zoom-in intent in the preview, normalised so that +1 returns to building.
@@ -825,19 +825,19 @@ public class IngameCamera : WPFMonoBehaviour
 	private float PreviewZoomIntent()
 	{
 		Vector2 scrollDelta = TrackpadInput.ScrollDelta;
-		float num = m_keyZoomDelta / 0.05f + TrackpadInput.PinchDelta / 0.2f;
+		float zoomIntent = m_keyZoomDelta / 0.05f + TrackpadInput.PinchDelta / 0.2f;
 		if (scrollDelta.y != 0f)
 		{
 			if (!TrackpadInput.IsPreciseScroll)
 			{
-				num += scrollDelta.y * TrackpadInput.LineToWheelAxis / 0.05f;
+				zoomIntent += scrollDelta.y * TrackpadInput.LineToWheelAxis / 0.05f;
 			}
 			else if (TrackpadInput.ZoomModifierHeld)
 			{
-				num += scrollDelta.y * TrackpadInput.LineToWheelAxis / 0.5f;
+				zoomIntent += scrollDelta.y * TrackpadInput.LineToWheelAxis / 0.5f;
 			}
 		}
-		return num;
+		return zoomIntent;
 	}
 
 	private float AccumulateZoomIntent(float intent)
@@ -866,20 +866,20 @@ public class IngameCamera : WPFMonoBehaviour
 
 	private void EnforceCameraLimits(ref Vector3 newPos, ref float ortoSize)
 	{
-		float num = (float)Screen.width / (float)Screen.height;
-		float a = m_cameraLimits.size.x / 2f / num;
-		float b = m_cameraLimits.size.y / 2f;
-		float num2 = Mathf.Min(a, b);
-		if (ortoSize > num2)
+		float aspectRatio = (float)Screen.width / (float)Screen.height;
+		float horizontalLimit = m_cameraLimits.size.x / 2f / aspectRatio;
+		float verticalLimit = m_cameraLimits.size.y / 2f;
+		float maxOrthoSize = Mathf.Min(horizontalLimit, verticalLimit);
+		if (ortoSize > maxOrthoSize)
 		{
-			ortoSize = num2;
+			ortoSize = maxOrthoSize;
 		}
-		float min = m_cameraLimits.topLeft.x + ortoSize * num;
-		float max = m_cameraLimits.topLeft.x + m_cameraLimits.size.x - ortoSize * num;
-		float max2 = m_cameraLimits.topLeft.y - m_camera.orthographicSize;
-		float min2 = m_cameraLimits.topLeft.y - m_cameraLimits.size.y + ortoSize;
-		newPos.x = Mathf.Clamp(newPos.x, min, max);
-		newPos.y = Mathf.Clamp(newPos.y, min2, max2);
+		float minX = m_cameraLimits.topLeft.x + ortoSize * aspectRatio;
+		float maxX = m_cameraLimits.topLeft.x + m_cameraLimits.size.x - ortoSize * aspectRatio;
+		float maxY = m_cameraLimits.topLeft.y - m_camera.orthographicSize;
+		float minY = m_cameraLimits.topLeft.y - m_cameraLimits.size.y + ortoSize;
+		newPos.x = Mathf.Clamp(newPos.x, minX, maxX);
+		newPos.y = Mathf.Clamp(newPos.y, minY, maxY);
 		newPos.z = -15f;
 	}
 
@@ -912,13 +912,13 @@ public class IngameCamera : WPFMonoBehaviour
 		}
 		else
 		{
-			GuiManager.Pointer pointer = GuiManager.GetPointer();
-			if (pointer.down && !pointer.onWidget)
+			GuiManager.Pointer mousePointer = GuiManager.GetPointer();
+			if (mousePointer.down && !mousePointer.onWidget)
 			{
 				m_panStartPosition = InputManager.MousePosition;
 				m_isStartingPan = true;
 			}
-			if (pointer.dragging)
+			if (mousePointer.dragging)
 			{
 				if (m_isStartingPan && Vector3.Distance(InputManager.MousePosition, m_panStartPosition) > DisplayMetrics.Scale(30f))
 				{
