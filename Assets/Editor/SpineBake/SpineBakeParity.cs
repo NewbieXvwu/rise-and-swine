@@ -46,10 +46,10 @@ public static class SpineBakeParity
 
 	internal static readonly Rig[] Batch2 =
 	{
-		new Rig { Name = "FieldOfDreams", DataPath = "Assets/ScriptableObject/FieldOfDreams_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch2/FieldOfDreams/FieldOfDreams_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
-		new Rig { Name = "FindTheSkulls", DataPath = "Assets/ScriptableObject/FindTheSkulls_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch2/FindTheSkulls/FindTheSkulls_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
-		new Rig { Name = "LittlePigAdventure", DataPath = "Assets/ScriptableObject/LittlePigAdventure_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch2/LittlePigAdventure/LittlePigAdventure_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
-		new Rig { Name = "RiseAndSwine", DataPath = "Assets/ScriptableObject/RiseAndSwine_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch2/RiseAndSwine/RiseAndSwine_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "FieldOfDreams", DataPath = "Assets/ScriptableObject/FieldOfDreams_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonFODSandbox.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "FindTheSkulls", DataPath = "Assets/ScriptableObject/FindTheSkulls_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonSkullSandbox.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "LittlePigAdventure", DataPath = "Assets/ScriptableObject/LittlePigAdventure_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonLPASandbox.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "RiseAndSwine", DataPath = "Assets/ScriptableObject/RiseAndSwine_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonForest.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	};
 
 	internal static readonly Rig ElPorkado = new Rig
@@ -428,7 +428,7 @@ public static class SpineBakeParity
 					}
 				}
 				if (setup == null) return rig.Name + ": no baked setup for bone " + bone.Name;
-				if (setup.Position.x != bone.X || setup.Position.y != bone.Y || setup.Rotation != bone.Rotation || setup.Scale.x != bone.ScaleX || setup.Scale.y != bone.ScaleY)
+				if (setup.Position.x != bone.X || setup.Position.y != bone.Y || setup.Rotation != bone.Rotation || setup.Scale.x != bone.ScaleX || setup.Scale.y != bone.ScaleY || setup.InheritRotation != bone.InheritRotation || setup.InheritScale != bone.InheritScale || setup.ShearX != bone.ShearX || setup.ShearY != bone.ShearY)
 				{
 					return rig.Name + " " + bone.Name + ": baked setup " + setup.Position + " " + setup.Rotation + " " + setup.Scale + ", Spine " + bone.X + "," + bone.Y + " " + bone.Rotation + " " + bone.ScaleX + "," + bone.ScaleY;
 				}

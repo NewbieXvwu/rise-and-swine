@@ -139,6 +139,10 @@ public static class SpineCompactBaker
 				Position = new Vector3(boneData.X, boneData.Y, 0f),
 				Rotation = boneData.Rotation,
 				Scale = new Vector3(boneData.ScaleX, boneData.ScaleY, 1f),
+				InheritRotation = boneData.InheritRotation,
+				InheritScale = boneData.InheritScale,
+				ShearX = boneData.ShearX,
+				ShearY = boneData.ShearY,
 			});
 		}
 		// Keep the setup list on the root component for the clip builder.

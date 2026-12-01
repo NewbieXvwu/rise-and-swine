@@ -42,6 +42,7 @@ public sealed class SpineCompactSkeleton
 		public float D;
 		public float WorldX;
 		public float WorldY;
+		public float WorldSignX;
 		public bool PositionDirty;
 		public bool RotationDirty;
 		public bool ScaleDirty;
@@ -156,15 +157,15 @@ public sealed class SpineCompactSkeleton
 		{
 			Transform transform = Find(setup.Path);
 			if (transform == null) continue;
-			var bone = new BoneState { Transform = transform, ParentPath = AnimationPath(root, transform.parent) };
-			SpineCompactSpecialBone marker = transform.GetComponent<SpineCompactSpecialBone>();
-			if (marker != null)
+			var bone = new BoneState
 			{
-				bone.InheritRotation = marker.InheritRotation;
-				bone.InheritScale = marker.InheritScale;
-				bone.ShearX = marker.ShearX;
-				bone.ShearY = marker.ShearY;
-			}
+				Transform = transform,
+				ParentPath = AnimationPath(root, transform.parent),
+				InheritRotation = setup.InheritRotation,
+				InheritScale = setup.InheritScale,
+				ShearX = setup.ShearX,
+				ShearY = setup.ShearY,
+			};
 			m_Bones[setup.Path] = bone;
 			m_BoneOrder.Add(bone);
 		}
@@ -178,6 +179,7 @@ public sealed class SpineCompactSkeleton
 		}
 		else
 		{
+			SetBonesToSetupPose(false);
 			SetSlotsToSetupPose();
 		}
 	}
@@ -208,7 +210,7 @@ public sealed class SpineCompactSkeleton
 		SetSlotsToSetupPose();
 	}
 
-	public void SetBonesToSetupPose()
+	public void SetBonesToSetupPose(bool writeTransforms = true)
 	{
 		foreach (SpineCompactBoneSetup setup in m_SetupClip.Setup)
 		{
@@ -219,9 +221,12 @@ public sealed class SpineCompactSkeleton
 			bone.Position = setup.Position;
 			bone.Rotation = setup.Rotation;
 			bone.Scale = setup.Scale;
-			bone.Transform.localPosition = setup.Position;
-			bone.Transform.localRotation = Quaternion.Euler(0f, 0f, setup.Rotation);
-			bone.Transform.localScale = setup.Scale;
+			if (writeTransforms)
+			{
+				bone.Transform.localPosition = setup.Position;
+				bone.Transform.localRotation = Quaternion.Euler(0f, 0f, setup.Rotation);
+				bone.Transform.localScale = setup.Scale;
+			}
 			bone.PositionDirty = bone.RotationDirty = bone.ScaleDirty = false;
 		}
 		UpdateBoneMatrices();
@@ -326,23 +331,38 @@ public sealed class SpineCompactSkeleton
 
 	private void UpdateBoneTransforms()
 	{
-		foreach (BoneState bone in m_Bones.Values)
+		UpdateBoneMatrices();
+		if (m_SetupClip.Ears.Length > 0)
 		{
-			if (bone.PositionDirty)
+			// Legacy pilot clip: keep its old Transform path bit-identical.
+			foreach (BoneState bone in m_BoneOrder)
 			{
-				bone.Transform.localPosition = bone.Position;
+				if (bone.PositionDirty) bone.Transform.localPosition = bone.Position;
+				if (bone.RotationDirty) bone.Transform.localRotation = Quaternion.Euler(0f, 0f, bone.Rotation);
+				if (bone.ScaleDirty) bone.Transform.localScale = bone.Scale;
+				bone.PositionDirty = bone.RotationDirty = bone.ScaleDirty = false;
 			}
-			if (bone.RotationDirty)
+			return;
+		}
+		foreach (BoneState bone in m_BoneOrder)
+		{
+			if (!bone.PositionDirty && !bone.RotationDirty && !bone.ScaleDirty) continue;
+			// SkeletonUtilityBone Follow mode: position is the bone's local
+			// x/y; a non-inheriting rotation is written in world space and the
+			// z scale carries WorldSignX (the collider under a negative-scale
+			// follower depends on it).
+			bone.Transform.localPosition = bone.Position;
+			if (bone.InheritRotation)
 			{
 				bone.Transform.localRotation = Quaternion.Euler(0f, 0f, bone.Rotation);
 			}
-			if (bone.ScaleDirty)
+			else
 			{
-				bone.Transform.localScale = bone.Scale;
+				bone.Transform.rotation = Quaternion.Euler(0f, 0f, m_Root.rotation.eulerAngles.z + Spine.MathUtils.Atan2(bone.C, bone.A) * 57.2957764f);
 			}
+			bone.Transform.localScale = new Vector3(bone.Scale.x, bone.Scale.y, bone.WorldSignX);
 			bone.PositionDirty = bone.RotationDirty = bone.ScaleDirty = false;
 		}
-		UpdateBoneMatrices();
 	}
 
 	private void UpdateBoneMatrices()
@@ -359,10 +379,10 @@ public sealed class SpineCompactSkeleton
 			float shearY = bone.ShearY;
 			bone.AppliedRotation = rotation;
 			float degrees = rotation + 90f + shearY;
-			float num = Mathf.Cos((rotation + shearX) * Mathf.Deg2Rad) * scaleX;
-			float num2 = Mathf.Cos(degrees * Mathf.Deg2Rad) * scaleY;
-			float num3 = Mathf.Sin((rotation + shearX) * Mathf.Deg2Rad) * scaleX;
-			float num4 = Mathf.Sin(degrees * Mathf.Deg2Rad) * scaleY;
+			float num = Spine.MathUtils.CosDeg(rotation + shearX) * scaleX;
+			float num2 = Spine.MathUtils.CosDeg(degrees) * scaleY;
+			float num3 = Spine.MathUtils.SinDeg(rotation + shearX) * scaleX;
+			float num4 = Spine.MathUtils.SinDeg(degrees) * scaleY;
 			BoneState parent = bone.Parent;
 			if (parent == null)
 			{
@@ -372,6 +392,7 @@ public sealed class SpineCompactSkeleton
 				bone.D = num4;
 				bone.WorldX = x;
 				bone.WorldY = y;
+				bone.WorldSignX = Mathf.Sign(scaleX);
 				continue;
 			}
 			float num5 = parent.A;
@@ -380,6 +401,7 @@ public sealed class SpineCompactSkeleton
 			float num8 = parent.D;
 			bone.WorldX = num5 * x + num6 * y + parent.WorldX;
 			bone.WorldY = num7 * x + num8 * y + parent.WorldY;
+			bone.WorldSignX = parent.WorldSignX * Mathf.Sign(scaleX);
 			if (bone.InheritRotation && bone.InheritScale)
 			{
 				bone.A = num5 * num + num6 * num3;
@@ -396,8 +418,8 @@ public sealed class SpineCompactSkeleton
 				BoneState ancestor = parent;
 				do
 				{
-					float cos = Mathf.Cos(ancestor.AppliedRotation * Mathf.Deg2Rad);
-					float sin = Mathf.Sin(ancestor.AppliedRotation * Mathf.Deg2Rad);
+					float cos = Spine.MathUtils.CosDeg(ancestor.AppliedRotation);
+					float sin = Spine.MathUtils.SinDeg(ancestor.AppliedRotation);
 					float num11 = num5 * cos + num6 * sin;
 					num6 = num6 * cos - num5 * sin;
 					num5 = num11;
@@ -422,8 +444,8 @@ public sealed class SpineCompactSkeleton
 				BoneState ancestor = parent;
 				do
 				{
-					float cos = Mathf.Cos(ancestor.AppliedRotation * Mathf.Deg2Rad);
-					float sin = Mathf.Sin(ancestor.AppliedRotation * Mathf.Deg2Rad);
+					float cos = Spine.MathUtils.CosDeg(ancestor.AppliedRotation);
+					float sin = Spine.MathUtils.SinDeg(ancestor.AppliedRotation);
 					float ancestorScaleX = ancestor.Scale.x;
 					float ancestorScaleY = ancestor.Scale.y;
 					float num16 = cos * ancestorScaleX;

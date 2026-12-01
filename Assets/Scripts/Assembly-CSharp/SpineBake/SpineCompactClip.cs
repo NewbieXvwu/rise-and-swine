@@ -34,6 +34,10 @@ public sealed class SpineCompactBoneSetup
 	public Vector3 Position;
 	public float Rotation;
 	public Vector3 Scale;
+	public bool InheritRotation = true;
+	public bool InheritScale = true;
+	public float ShearX;
+	public float ShearY;
 }
 
 [Serializable]
