@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -210,23 +209,58 @@ internal static class SelfTest
 			var runtime = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
 				.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
 			var search = new List<string> { directory, Path.GetDirectoryName(typeof(object).Assembly.Location)! };
-			const string source = "using System; using System.Collections.Generic; class L { void D() { } IEnumerable<int> M() { yield return 1; } IEnumerable<int> N() { yield return 2; } Func<int> F(int x) { return () => x; } }";
-			Compile(directory, "Client", source, runtime);
-			var dll = Path.Combine(directory, "Client.dll");
-			var normal = IlProof.Dump(dll, search);
-			var generated = IlProof.Dump(dll, search, generatedNames: true);
-			var ordinal = new Regex(@"<[MN]>d__\d+");
-			var displayOrdinal = new Regex(@"<>c__DisplayClass\d+");
 			var failures = 0;
 			void Check(string name, bool ok)
 			{
 				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il: {name}");
 				failures += ok ? 0 : 1;
 			}
-			Check("generated type names keep the compiler ordinal by default", normal.Any(l => ordinal.IsMatch(l)));
-			Check("--generated-names drops the method ordinal", generated.Any(l => l.Contains("<M>d__#")) && generated.Any(l => l.Contains("<N>d__#")));
-			Check("--generated-names keeps the method name", !generated.Any(l => ordinal.IsMatch(l)));
-			Check("--generated-names drops a display class ordinal", normal.Any(l => displayOrdinal.IsMatch(l)) && generated.Any(l => l.Contains("<>c__DisplayClass#")) && !generated.Any(l => displayOrdinal.IsMatch(l)));
+			string? Difference(string name, string before, string after)
+			{
+				var folder = Path.Combine(directory, name);
+				Directory.CreateDirectory(Path.Combine(folder, "base"));
+				Directory.CreateDirectory(Path.Combine(folder, "head"));
+				Compile(Path.Combine(folder, "base"), "Client", before, runtime);
+				Compile(Path.Combine(folder, "head"), "Client", after, runtime);
+				var baseDll = Path.Combine(folder, "base", "Client.dll");
+				var headDll = Path.Combine(folder, "head", "Client.dll");
+				var pairing = GeneratedNames.Pair(GeneratedNames.Build(baseDll, search), GeneratedNames.Build(headDll, search));
+				if (pairing.Problems.Count > 0)
+					return "problems: " + string.Join("; ", pairing.Problems);
+				return IlProof.FirstDifference(
+					IlProof.Dump(baseDll, search, generatedMap: pairing.Base),
+					IlProof.Dump(headDll, search, generatedMap: pairing.Head));
+			}
+
+			// Deleting a method that has no generated code renumbers the iterator
+			// after it. The pairing must map the iterator to the same name and the
+			// only difference must be the removed method.
+			var renumbered = Difference("renumbered",
+				"using System.Collections.Generic; class L { void Dead() { } IEnumerable<int> M() { yield return 1; } }",
+				"using System.Collections.Generic; class L { IEnumerable<int> M() { yield return 1; } }");
+			Check("--generated-names pairs a renumbered iterator and reports only the deleted method",
+				renumbered != null && renumbered.Contains("Dead") && !renumbered.Contains("d__"));
+
+			// A generated type's name is not text inside a string literal. The old
+			// line-wide regex turned both of these into `ldstr "<M>d__#"`; the
+			// literal must still be a difference.
+			var literal = Difference("literal",
+				"using System; class S { Func<int> F() { return () => 1; } string M() { return \"<M>d__5\"; } }",
+				"using System; class S { Func<int> F() { return () => 1; } string M() { return \"<M>d__4\"; } }");
+			Check("--generated-names does not hide a changed string literal", literal != null && literal.Contains("d__5"));
+
+			// Two lambdas in one method must keep separate names; retargeting the
+			// ldftn from one to the other is a change.
+			var retarget = Difference("retarget",
+				"using System; class R { Func<int> M(bool b) { Func<int> a = () => 1; Func<int> c = () => 2; return b ? a : c; } }",
+				"using System; class R { Func<int> M(bool b) { Func<int> a = () => 1; Func<int> c = () => 2; return b ? c : a; } }");
+			Check("--generated-names does not merge two lambdas in one method", retarget != null);
+
+			// The same source through the pairing is still identical.
+			var same = Difference("same",
+				"using System; class S { Func<int> F() { return () => 1; } string M() { return \"text\"; } }",
+				"using System; class S { Func<int> F() { return () => 1; } string M() { return \"text\"; } }");
+			Check("--generated-names accepts the same source", same == null);
 			return failures;
 		}
 		finally

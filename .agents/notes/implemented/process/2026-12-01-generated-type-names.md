@@ -8,10 +8,10 @@ Status: implemented
 
 ## Decision
 
-- `SourceProof il` 新增 `--generated-names`（`compare_il.py --generated-names`）：在把程序集转成比较文本后，编译器生成类型名里的方法序号写成 `#`，保留方法名前缀、生成种类和 lambda/局部函数序号，例如 `<M>d__5`、`<M>d__4` 都写成 `<M>d__#`，`<M>b__5_0` 写成 `<M>b__#_0`，`<>c__DisplayClass12_0` 写成 `<>c__DisplayClass#_0`。
-- 只忽略编译器的方法序号；生成类型的方法名前缀、种类、字段、特性、顺序和每个方法体仍然逐条比较。删除方法自己的迭代器状态机（`<DelayedPlay>d__3`、`<TimeoutCheck>d__4`）在基线里有、改动侧没有，仍会作为被删类型报出来。
-- 这不是放宽到"所有生成名都不比较"：`<M>` 与 `<N>` 仍是不同名字，`b__#_0` 与 `b__#_1` 仍是不同重载序号。重载同名方法共用前缀时，忽略方法序号会少一层区分；这类方法不进删除 PR，或由审查者按方法体逐条核对。
-- 自测在 `SourceProof self-test` 里加三例：默认保留序号、`--generated-names` 去掉迭代器序号、去掉闭包类序号，并保留方法名前缀。
+- `SourceProof il` 新增 `--generated-names`（`compare_il.py --generated-names`）：先把基线和改动两侧的编译器生成类型/方法按 `(所属方法, 种类, 稳定的 lambda/局部函数序号, 签名, 方法体指纹)` 配对，再在转出类型名和方法引用时用配对后的规范名。`d__` 的方法序号、`b__`/`c__DisplayClass`/`g__` 的**方法**序号不参与键；`b__`/`g__` 的 lambda/局部函数序号参与键，所以 `<M>b__0` 与 `<M>b__1` 仍是两个成员。
+- 只在 `IlProof.Name(TypeReference)` 和 `Name(MethodReference)` 里替换名字，绝不逐行替换文本：`ldstr` 的字符串按原样比较，`return "<M>d__5"` 和 `"<M>d__4"` 仍然是差异。
+- 同一组键下有多项时按签名和方法体指纹精确配对；指纹相同、无法唯一配对就报错，不合并。只有一侧存在的生成成员（被删方法自己的状态机等）保留原名，它们的消失仍是差异。
+- 自测加四例：删除普通方法后迭代器改号仍只报被删方法；字符串字面量改变必须报错；同一方法里的两个 lambda 不能被合并（重定向 `ldftn` 必须报错）；同一份源码通过配对后仍然相同。
 
 ## Alternatives considered
 
@@ -23,8 +23,8 @@ Status: implemented
 ## Consequences
 
 - **收益**：删除私有方法的 PR 可以继续用逐行 IL 比较，结论是"只有被删的方法、属性访问器和它们自己的生成类型不同"；编号变化不再产生噪声。
-- **代价与已知上限**：`#` 只抹掉方法序号，不抹掉方法名；同名重载共享前缀时，生成类型的归属要靠方法体区分。`--generated-names` 与 `--member-renames` 是两种证明，不能同时使用。
+- **代价与已知上限**：配对依赖方法名前缀、稳定序号、签名和方法体指纹；同名重载的生成成员若签名和指纹都相同就无法唯一配对，工具报错而不是合并。字符串字面量、`ldstr` 和其他文本从不改写。只有一侧存在的生成成员保留原名，因此被删方法自己的状态机仍以原编号出现。`--generated-names` 与 `--member-renames` 是两种证明，不能同时使用。
 
 ## Verification
 
-`SourceProof self-test` 新增的三例通过；在删掉 18 个私有方法/属性的 PR 上，`compare_il.py --generated-names --player-dag 200000P` 比较 27 个程序集，只有 `Assembly-CSharp` 在三个配置下不同；其 dump 差异是 18 个被删成员、两个迭代器状态机和它们的 12 个生成方法，新增行数为 0。不带 `--generated-names` 时，同一改动会先报出 `CakeRaceHUD` 的 `d__5`/`d__4`。
+`SourceProof self-test` 新增的四例通过：删除普通方法后迭代器改号只报被删方法；字符串字面量改变必须报错；同一方法里的两个 lambda 不能被合并（重定向 `ldftn` 必须报错）；同一份源码通过配对后仍然相同。在删掉 18 个私有方法/属性的 PR 上，`compare_il.py --generated-names --player-dag 200000P` 比较 27 个程序集，只有 `Assembly-CSharp` 在三个配置下不同；其 dump 差异是 18 个被删成员、两个迭代器状态机和它们的 12 个生成方法，新增行数为 0。不带 `--generated-names` 时，同一改动会先报出 `CakeRaceHUD` 的 `d__5`/`d__4`。
