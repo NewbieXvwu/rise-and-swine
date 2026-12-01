@@ -41,6 +41,23 @@ Status: proposed
 - **当前差距**：compact 跟随骨已由 `SpineCompactPlayback.Update` 在 `Update` 相位写，并和真实 `SkeletonAnimation` + `SkeletonUtilityBone` 逐位相等；真实菜单里的点击区域和固定步长转盘轨迹仍要在切换时验证。
 - **体积预算**：后续减键和曲线共享花的就是这份视觉预算；约减容差从 0.5 px / 0.1 px / 1/255 推导，不能单独拍；步进边界永远保留。
 
+## 实际切换（2026-12-01）
+
+- **tile**：保留 `EpisodeButtonMM/EpisodeAnimation` 的 GameObject/Transform/fileID，删除旧 `SkeletonAnimation`/MeshFilter/MeshRenderer，把烘焙的 `ElPorkado` 子层级和 36 个 `SpineBakedRenderer` 放到它下面，再加 `SpineCompactPlayback`。新 renderer 都在 layer 10，沿用源 renderer 的 `Default/0`；`EpisodeButton` 仍在同一路径加运行时 `SortingGroup`。
+- **wheel**：保留 MainMenu 的 `LootWheel` 根、`LootWheelPopup`、Rigidbody、Collider 和 `SkeletonUtility-Root/root/BN_Shake` 路径。删除 `SkeletonAnimation`、`SkeletonUtility`、根 MeshFilter/Renderer，在 `BN_Shake` 下加烘焙 `bg` renderer，在根加 playback；跟随骨仍在原 `Update` 相位写。`root`/`BN_Shake` 上的 `SkeletonUtilityBone` 删除，由 compact follower 替代。
+- **重烘稳定**：`SpinePilotCutover` 按路径更新现有对象；跑第二遍后 prefab/scene 字节一致。`EpisodeButtonMM` 根 `1602949316219397`、`EpisodeAnimation` `1589420968841751`、场景 `LootWheel` `285` 均保持。
+- **E6**：匹配基线和候选的 1920×1080 `ui/main_menu`、`ui/episode_selection`、七个 level-selection 页面 10/10 通过；中位平均差 0.000，最坏 0.026（Episode6LevelSelection，最大通道 47）。第一次 main-menu 基线落在不同的菜单 idle 动画帧，已用同一帧的 `/tmp/e6-spine-before/1920x1080` 与 `/tmp/e6-spine-after-final` 对比，报告 `/tmp/e6-spine-report5/report.md`。
+- **测试**：完整 EditMode 59/59；`PhysicsReplayTests.Strict` 91.0 s 通过；PlayMode 29/29 通过（14.6 s）。
+- **混合**：follower 现在保留与 Spine 相同的持久骨骼值，并直接使用完整的 `bone += (data + previous + (next - previous) * curve - bone) * alpha` 表达式，不再先取整 target。真实 `AnimationState` 探针覆盖第 10、15、20、25、35、45 帧开始的 0.2 s PopUp->Shake，逐 fixed frame 比较 follower 位置/旋转/缩放，全部逐位相等；结束后的开始也覆盖了 completed-track 重启。
+- **Open/可见性**：`TextDialog` 调 `PlayDeferred`，只注册 clip，不做 `ResetPose`/`Sample(0)`；第一帧 `Update` 从上一姿态按 delta 采样，第一次 slot 可见性写入延迟，让 popup 原有的一帧回调恢复背景。
+- **初始 attachment**：cutover 将每个 baked slot 的 `MeshRenderer.enabled` 设为 `SetupEnabled`；自动播放的 tile 在首个 Update 前应用该 setup。自然 EpisodeSelection 首帧与 1 s 截图相对 Spine 的平均差为 0.00017/0.00035。
+- **真实流程 trace**：`WheelTraceTests` 走 SplashScreen -> MainMenu，暂停时间，raycast 真实 Spin 按钮，发送 Press/Release，seed 在点击 FixedUpdate 内立即设置，记录到 payout 结束，并断言奖励。每个 FixedUpdate 记录 root、rootBone、BN_Shake、Wheel Rigidbody、全部 root collider 和 `GuiManager.RayCast`。headless PlayMode 的 Update/Fixed 调度仍让两次运行相差一个 fixed step。四次自然调度、全新 Editor 会话（baseline 两次、candidate 两次）原始 trace 均不一致：baseline F 734/673、candidate 661/722，首次分叉 fixed 0/1/2，奖励均为 `Dessert:40`。因此该偏移是 harness 的 Update/Fixed 相位噪声，不是 cutover 时序变化；对齐比较才是验收标准。奖励断言已改为校验实际 inventory 变化，并加 seed 1 的 Part 奖励覆盖 Shake 路径。
+- **AnimateColor**：`SpineBakedRenderer` 暴露 `AnimateColor`，cutover 复制它；Shock renderer 为 1，`pilot/tile_flash` 在 4.87 s 截帧，基线与候选平均差 0.0002。
+- **工具**：旧 `Bake Pilot Assets`、`Capture Pilot E6` 和 `Assets/SpineBaked/Pilot` 已删除；`SpinePilotCutover` 按路径更新 tile 层级和已有 renderer。
+- **设置按钮**：cutover 还原了 NeatLayout 改动的三个位置（FacebookButton -4.5、FilmButton 1.5、TwitterButton -1.5）。
+- **高密度 E6**：匹配的 2560×1600 `ui/main_menu`、`ui/episode_selection`、七个 level-selection 页面 **10/10 通过**，中位平均差 0.000，最坏 0.028（Episode6LevelSelection，最大通道 45）。菜单的 cross-promotion cart 是异步的；匹配基线使用没有 cart 的一次 capture（`/tmp/e6-review-before/2560x1600`），候选 `/tmp/e6-review-after/2560x1600`，报告 `/tmp/e6-review-report/report.md`。
+- **事件**：`Unlock`/`Unlock2` 在 `CakeRace_MenuButton`，不在 `Wheel_Parent` 的 PopUp/Shake 里；MainMenu 现有订阅仍属于第三个 rig。compact wheel 没有 LockBreak 可重接；`EventFired` 已存在但没有 cutover 消费者。
+
 ## 切换前必须完成（评审遗留）
 
 - **层和外部排序**：烘焙附件现在没有继承源 `Renderer` 的 layer；UI 源在 layer 10，烘焙器写的是 0，接入真实摄像机栈后会落到背景摄像机。切换时附件必须继承源渲染器的 layer，并保留它在原层级里的外部排序位置，不能只在烘焙根上加一个 `SortingGroup`。

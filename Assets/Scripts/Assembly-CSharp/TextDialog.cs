@@ -84,6 +84,7 @@ public class TextDialog : WPFMonoBehaviour
 		}
 		hidden = false;
 		appearAnimation = GetComponent<SkeletonAnimation>();
+		compactAppearAnimation = GetComponent<SpineCompactPlayback>();
 		Transform transform = base.transform.Find("SkeletonUtility-Root/root/BN_Shake");
 		if (transform)
 		{
@@ -202,19 +203,26 @@ public class TextDialog : WPFMonoBehaviour
 
 	protected void PlayAppearAnimation()
 	{
-		if (appearAnimation != null && dialogRoot != null)
+		if ((appearAnimation != null || compactAppearAnimation != null) && dialogRoot != null)
 		{
 			List<Renderer> renderers = GetActiveComponents<Renderer>();
 			for (int i = 0; i < renderers.Count; i++)
 			{
 				renderers[i].enabled = false;
 			}
-			if (appearAnimation.state == null)
+			if (compactAppearAnimation != null)
 			{
-				appearAnimation.Initialize(true);
+				compactAppearAnimation.PlayDeferred("PopUp");
 			}
-			appearAnimation.state.ClearTracks();
-			appearAnimation.state.SetAnimation(0, "PopUp", false);
+			else
+			{
+				if (appearAnimation.state == null)
+				{
+					appearAnimation.Initialize(true);
+				}
+				appearAnimation.state.ClearTracks();
+				appearAnimation.state.SetAnimation(0, "PopUp", false);
+			}
 			StartCoroutine(CoroutineRunner.DelayFrames(delegate
 			{
 				for (int j = 0; j < renderers.Count; j++)
@@ -300,6 +308,8 @@ public class TextDialog : WPFMonoBehaviour
 	private SoftCurrencyButton.Position softCurrencyPosition;
 
 	private SkeletonAnimation appearAnimation;
+
+	private SpineCompactPlayback compactAppearAnimation;
 
 	private TextMesh[] enabledConfirmButtonTxt;
 
