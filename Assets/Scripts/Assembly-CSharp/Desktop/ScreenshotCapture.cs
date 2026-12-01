@@ -336,7 +336,7 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("text/ingame/WorkshopMachine", () => WorkshopMachine("text/ingame/WorkshopMachine")));
 		list.Add(new Target("text/ingame/CakeRace", () => CakeRaceHud("text/ingame/CakeRace", "Łukasz")));
 		list.Add(new Target("text/ingame/SkullPopup", () => SecretPopup("text/ingame/SkullPopup", "scenario_72", false)));
-		list.Add(new Target("text/ingame/StatuePopup", () => SecretPopup("text/ingame/StatuePopup", "scenario_31", true)));
+		list.Add(new Target("text/ingame/StatuePopup", () => SecretPopup("text/ingame/StatuePopup", "episode_6_level_17", true)));
 		list.Add(new Target("text/ingame/RoadHogsParts", () => RoadHogsParts("text/ingame/RoadHogsParts")));
 		list.Add(new Target("text/ingame/PartListing", () => FoDBanner("text/ingame/PartListing")));
 
