@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -190,9 +191,48 @@ internal static class SelfTest
 			}
 		}
 		failures += IlCases();
+		failures += GeneratedNameCase();
 		failures += IlRenameCases();
 		Console.WriteLine(failures == 0 ? "Self-test passed." : $"Self-test: {failures} cases failed.");
 		return failures == 0 ? 0 : 1;
+	}
+
+	// --generated-names: a generated type keeps its method-name prefix and kind
+	// but loses the compiler's method ordinal. Deleting a method that has no
+	// generated code moves every later ordinal; this check proves the dump no
+	// longer carries it, while a different method's generated type stays apart.
+	private static int GeneratedNameCase()
+	{
+		var directory = Path.Combine(Path.GetTempPath(), "sourceproof-selftest-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(directory);
+		try
+		{
+			var runtime = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+				.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
+			var search = new List<string> { directory, Path.GetDirectoryName(typeof(object).Assembly.Location)! };
+			const string source = "using System; using System.Collections.Generic; class L { void D() { } IEnumerable<int> M() { yield return 1; } IEnumerable<int> N() { yield return 2; } Func<int> F(int x) { return () => x; } }";
+			Compile(directory, "Client", source, runtime);
+			var dll = Path.Combine(directory, "Client.dll");
+			var normal = IlProof.Dump(dll, search);
+			var generated = IlProof.Dump(dll, search, generatedNames: true);
+			var ordinal = new Regex(@"<[MN]>d__\d+");
+			var displayOrdinal = new Regex(@"<>c__DisplayClass\d+");
+			var failures = 0;
+			void Check(string name, bool ok)
+			{
+				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il: {name}");
+				failures += ok ? 0 : 1;
+			}
+			Check("generated type names keep the compiler ordinal by default", normal.Any(l => ordinal.IsMatch(l)));
+			Check("--generated-names drops the method ordinal", generated.Any(l => l.Contains("<M>d__#")) && generated.Any(l => l.Contains("<N>d__#")));
+			Check("--generated-names keeps the method name", !generated.Any(l => ordinal.IsMatch(l)));
+			Check("--generated-names drops a display class ordinal", normal.Any(l => displayOrdinal.IsMatch(l)) && generated.Any(l => l.Contains("<>c__DisplayClass#")) && !generated.Any(l => displayOrdinal.IsMatch(l)));
+			return failures;
+		}
+		finally
+		{
+			Directory.Delete(directory, recursive: true);
+		}
 	}
 
 	private static int IlCases()

@@ -95,27 +95,6 @@ public class CakeRaceHUD : WPFMonoBehaviour
 		}, criticalDelay, false));
 	}
 
-	private string GetPlayerName(string playerName)
-	{
-		string displayName = "guest";
-		if (!string.IsNullOrEmpty(playerName))
-		{
-			if (playerName.Contains("|"))
-			{
-				string[] nameParts = HatchManager.CurrentPlayer.PlayFabDisplayName.Split(new char[]
-				{
-					'|'
-				});
-				displayName = nameParts[0];
-			}
-			else
-			{
-				displayName = playerName;
-			}
-		}
-		return displayName;
-	}
-
 	private IEnumerator PlayOpponentReplay()
 	{
 		if (raceMeters.Length <= 1 || CakeRaceMode.OpponentReplay == null)

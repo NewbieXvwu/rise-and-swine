@@ -207,16 +207,6 @@ public class DailyChallengeLoader : WPFMonoBehaviour
 		}
 	}
 
-	private IEnumerator TimeoutCheck()
-	{
-		yield return new WaitForRealSeconds(15f);
-		if (state == DailyChallengeLoader.State.Loading)
-		{
-			SetState(DailyChallengeLoader.State.TimeOut);
-		}
-		yield break;
-	}
-
 	private IEnumerator Retry()
 	{
 		yield return new WaitForRealSeconds(5f);

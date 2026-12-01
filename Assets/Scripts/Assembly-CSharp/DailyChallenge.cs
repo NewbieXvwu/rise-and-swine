@@ -563,14 +563,6 @@ public class DailyChallenge : Singleton<DailyChallenge>
 		return new ChallengeInfo(GameProgress.GetString(string.Format("DailyChallenge_{0}_LevelName", index), string.Empty, GameProgress.Location.Local, null), GameProgress.GetInt(string.Format("DailyChallenge_{0}_EpisodeIndex", index), -1, GameProgress.Location.Local, null), GameProgress.GetInt(string.Format("DailyChallenge_{0}_LevelIndex", index), -1, GameProgress.Location.Local, null), GameProgress.GetInt(string.Format("DailyChallenge_{0}_PositionIndex", index), -1, GameProgress.Location.Local, null), GameProgress.GetBool(string.Format("DailyChallenge_{0}_Collected", index), false, GameProgress.Location.Local, null), GameProgress.GetBool(string.Format("DailyChallenge_{0}_Revealed", index), Singleton<BuildCustomizationLoader>.Instance.IsOdyssey, GameProgress.Location.Local, null), GameProgress.GetBool(string.Format("DailyChallenge_{0}_AdRevealed", index), false, GameProgress.Location.Local, null));
 	}
 
-	private void DeleteDailyChallenges()
-	{
-		for (int i = 0; i < 3; i++)
-		{
-			DeleteDailyChallenge(i);
-		}
-	}
-
 	private void DeleteDailyChallenge(int index)
 	{
 		GameProgress.DeleteKey(string.Format("DailyChallenge_{0}_LevelName", index), GameProgress.Location.Local);
