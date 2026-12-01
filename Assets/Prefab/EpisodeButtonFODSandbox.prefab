@@ -8164,7 +8164,7 @@ GameObject:
   - component: {fileID: 4486173140380843}
   - component: {fileID: 33356349926793150}
   - component: {fileID: 23886856930013872}
-  - component: {fileID: 3451673744924368145}
+  - component: {fileID: 5922064511803851252}
   m_Layer: 10
   m_Name: EpisodeAnimation
   m_TagString: Untagged
@@ -8185,9 +8185,7 @@ Transform:
   m_LocalScale: {x: 2.3, y: 2.3, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1225145308335205070}
-  - {fileID: 6525851406903118011}
-  - {fileID: 2660768052478613019}
+  - {fileID: 8946279298340697166}
   m_Father: {fileID: 4139938980404902}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &33356349926793150
@@ -8253,7 +8251,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &3451673744924368145
+--- !u!114 &5922064511803851252
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -10990,7 +10988,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb0a56f85af4988740e3958ba6094e8b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!1 &103527959454932621
+--- !u!1 &284638101148078175
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -10998,239 +10996,31 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 3178923864403613503}
-  - component: {fileID: 480689859583746831}
+  - component: {fileID: 8790922774518392798}
   m_Layer: 10
-  m_Name: Baked_Ear_R_Ear_R
+  m_Name: Snout
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &3178923864403613503
+--- !u!4 &8790922774518392798
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 103527959454932621}
+  m_GameObject: {fileID: 284638101148078175}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.011900008, y: 0.09429999, z: 0}
-  m_LocalScale: {x: 0.2808141, y: 0.26399377, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2660768052478613019}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &480689859583746831
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 103527959454932621}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 5
-  SlotName: Ear_R
-  AttachmentName: Ear_R
-  MeshIndex: 5
-  SetupEnabled: 1
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
---- !u!1 &609660685682502123
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5924925202773729653}
-  - component: {fileID: 4025414209782869188}
-  m_Layer: 10
-  m_Name: Baked_Mouth_Mouth_FearB1
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5924925202773729653
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 609660685682502123}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.005400002, y: -0.029399991, z: 0}
-  m_LocalScale: {x: 0.38, y: 0.35000002, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 308108040188983941}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &4025414209782869188
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 609660685682502123}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 13
-  SlotName: Mouth
-  AttachmentName: Mouth_FearB1
-  MeshIndex: 17
-  SetupEnabled: 0
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
---- !u!1 &684268917732123756
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8311389661414323446}
-  - component: {fileID: 8605726252166026283}
-  m_Layer: 10
-  m_Name: Baked_Mouth_Mouth_FearA1
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8311389661414323446
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 684268917732123756}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.010099992, y: -0.01439999, z: 0}
-  m_LocalScale: {x: 0.47, y: 0.26000002, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 308108040188983941}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &8605726252166026283
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 684268917732123756}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 13
-  SlotName: Mouth
-  AttachmentName: Mouth_FearA1
-  MeshIndex: 15
-  SetupEnabled: 0
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
---- !u!1 &694089652807160913
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8214372078321981194}
-  - component: {fileID: 3734962351941673103}
-  m_Layer: 10
-  m_Name: Baked_Eye_Closed_R_Eye_GetHit_R
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8214372078321981194
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 694089652807160913}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.00010000169, y: -0.005799979, z: 0}
-  m_LocalScale: {x: 0.26, y: 0.28000003, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 3740454601939768249}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &3734962351941673103
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 694089652807160913}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 12
-  SlotName: Eye_Closed_R
-  AttachmentName: Eye_GetHit_R
-  MeshIndex: 13
-  SetupEnabled: 0
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
---- !u!1 &756775293390783359
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 612643082958795202}
-  m_Layer: 10
-  m_Name: Brow_L
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &612643082958795202
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 756775293390783359}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.32459998, y: 0.22299993, z: 0}
+  m_LocalPosition: {x: 0.0064, y: 0.0025999346, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 3637698609725833712}
-  m_Father: {fileID: 2472604917977189788}
+  - {fileID: 9045966204562576301}
+  m_Father: {fileID: 3026005451034944653}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &847944976141101695
+--- !u!1 &1572251965106932252
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -11238,454 +11028,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 8780767698374831744}
-  m_Layer: 10
-  m_Name: Brow_R
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8780767698374831744
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 847944976141101695}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.3201, y: 0.21679999, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 6386833314344869301}
-  m_Father: {fileID: 2472604917977189788}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1265350471524862217
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 6525851406903118011}
-  m_Layer: 10
-  m_Name: Ear_L
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &6525851406903118011
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1265350471524862217}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: -0.056442015, w: 0.9984059}
-  m_LocalPosition: {x: 0.02211845, y: 0.87403, z: 0}
-  m_LocalScale: {x: 0.8459636, y: 0.8459999, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1973209585626863662}
-  m_Father: {fileID: 4486173140380843}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1493969256244183705
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8448560535726085416}
-  - component: {fileID: 3642448930207532546}
-  m_Layer: 10
-  m_Name: Baked_Mouth_Mouth_Laugh2
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8448560535726085416
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1493969256244183705}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.010399997, y: -0.027999997, z: 0}
-  m_LocalScale: {x: 0.37, y: 0.29, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 308108040188983941}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &3642448930207532546
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1493969256244183705}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 13
-  SlotName: Mouth
-  AttachmentName: Mouth_Laugh2
-  MeshIndex: 20
-  SetupEnabled: 0
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
---- !u!1 &1551153390675422538
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 6004801865166513895}
-  - component: {fileID: 7246603286234958126}
-  m_Layer: 10
-  m_Name: Baked_Eye_Closed_R_Eye_Closed_R
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &6004801865166513895
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1551153390675422538}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.005099997, y: -0.014300004, z: 0}
-  m_LocalScale: {x: 0.25, y: 0.29, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 3740454601939768249}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7246603286234958126
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1551153390675422538}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 12
-  SlotName: Eye_Closed_R
-  AttachmentName: Eye_Closed_R
-  MeshIndex: 12
-  SetupEnabled: 0
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
---- !u!1 &2267677400516079347
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1973209585626863662}
-  - component: {fileID: 4526029836191438779}
-  m_Layer: 10
-  m_Name: Baked_Ear_L_Ear_L
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1973209585626863662
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2267677400516079347}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0038999915, y: 0.0774, z: 0}
-  m_LocalScale: {x: 0.28973413, y: 0.2755545, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 6525851406903118011}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &4526029836191438779
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2267677400516079347}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 6
-  SlotName: Ear_L
-  AttachmentName: Ear_L
-  MeshIndex: 6
-  SetupEnabled: 1
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
---- !u!1 &2337332028947781401
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 3286039458355927994}
-  m_Layer: 10
-  m_Name: Stuff_Front
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &3286039458355927994
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2337332028947781401}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.0036000002, y: -0.0314, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 3009861183987500869}
-  m_Father: {fileID: 1225145308335205070}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2415851619820783374
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 308108040188983941}
-  m_Layer: 10
-  m_Name: Mouth
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &308108040188983941
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2415851619820783374}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0028000001, y: -0.15250003, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 3984455897723717177}
-  - {fileID: 8311389661414323446}
-  - {fileID: 1518669667049670081}
-  - {fileID: 5924925202773729653}
-  - {fileID: 925294213097263037}
-  - {fileID: 8189041378028480454}
-  - {fileID: 8448560535726085416}
-  m_Father: {fileID: 2472604917977189788}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2439281615546021851
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8301057975805131539}
-  - component: {fileID: 8281923380976615622}
-  m_Layer: 10
-  m_Name: Baked_Eye_R_Eye_Open_R
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8301057975805131539
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2439281615546021851}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.003899999, y: -0.013099983, z: 0}
-  m_LocalScale: {x: 0.23999998, y: 0.28000003, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 3740454601939768249}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &8281923380976615622
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2439281615546021851}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 10
-  SlotName: Eye_R
-  AttachmentName: Eye_Open_R
-  MeshIndex: 11
-  SetupEnabled: 1
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
---- !u!1 &2887583525527777605
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1551593580805162809}
-  - component: {fileID: 2704561346784069018}
-  m_Layer: 10
-  m_Name: Baked_Head_Head
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1551593580805162809
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2887583525527777605}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.008899957, y: -0.0126000345, z: 0}
-  m_LocalScale: {x: 0.9499999, y: 0.80999994, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 14853065536180541}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2704561346784069018
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2887583525527777605}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 2
-  SlotName: Head
-  AttachmentName: Head
-  MeshIndex: 2
-  SetupEnabled: 1
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
---- !u!1 &3053921274718299974
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1518669667049670081}
-  - component: {fileID: 3767185194182280864}
-  m_Layer: 10
-  m_Name: Baked_Mouth_Mouth_FearA2
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1518669667049670081
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3053921274718299974}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.004999995, y: -0.029599994, z: 0}
-  m_LocalScale: {x: 0.42999998, y: 0.25, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 308108040188983941}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &3767185194182280864
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3053921274718299974}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 13
-  SlotName: Mouth
-  AttachmentName: Mouth_FearA2
-  MeshIndex: 16
-  SetupEnabled: 0
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
---- !u!1 &3343773397305161117
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 4399468140135267516}
-  - component: {fileID: 6366537196124538834}
+  - component: {fileID: 3275574127221337056}
+  - component: {fileID: 8872172973917778946}
   m_Layer: 10
   m_Name: Baked_Pupil_L_Eye_L
   m_TagString: Untagged
@@ -11693,28 +11037,28 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &4399468140135267516
+--- !u!4 &3275574127221337056
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3343773397305161117}
+  m_GameObject: {fileID: 1572251965106932252}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0.0006000027, y: 0.0000000037252903, z: 0}
   m_LocalScale: {x: 0.106067374, y: 0.10606466, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 2992894592553449547}
+  m_Father: {fileID: 5389772319016902409}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &6366537196124538834
+--- !u!114 &8872172973917778946
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3343773397305161117}
+  m_GameObject: {fileID: 1572251965106932252}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
@@ -11723,12 +11067,13 @@ MonoBehaviour:
   SlotIndex: 8
   SlotName: Pupil_L
   AttachmentName: Eye_L
+  BonePath: Root/Hip/Head/Face/Eye_L/Pupil_L
   MeshIndex: 8
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
---- !u!1 &3657347566788185806
+--- !u!1 &1674605343547077920
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -11736,51 +11081,31 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 692428456272615227}
-  - component: {fileID: 1652504910576154264}
+  - component: {fileID: 6211774688970403684}
   m_Layer: 10
-  m_Name: Baked_Shadow_FieldOfDreams_Shadow
+  m_Name: Brow_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &692428456272615227
+--- !u!4 &6211774688970403684
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3657347566788185806}
+  m_GameObject: {fileID: 1674605343547077920}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1.36, y: 0.29999998, z: 1}
+  m_LocalPosition: {x: -0.3201, y: 0.21679999, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1225145308335205070}
+  m_Children:
+  - {fileID: 6900650332045930681}
+  m_Father: {fileID: 3026005451034944653}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1652504910576154264
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3657347566788185806}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 0
-  SlotName: Shadow
-  AttachmentName: FieldOfDreams/Shadow
-  MeshIndex: 0
-  SetupEnabled: 1
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
---- !u!1 &3683622513208060689
+--- !u!1 &1702267182436800875
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -11788,7 +11113,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 5757265098370837956}
+  - component: {fileID: 7488595149555531616}
   m_Layer: 10
   m_Name: Pupil_R
   m_TagString: Untagged
@@ -11796,23 +11121,23 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &5757265098370837956
+--- !u!4 &7488595149555531616
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3683622513208060689}
+  m_GameObject: {fileID: 1702267182436800875}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 1, w: -0.00000004371139}
   m_LocalPosition: {x: -0.0014000104, y: 0.0043999855, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 4240811763978003078}
-  m_Father: {fileID: 3740454601939768249}
+  - {fileID: 862603402625149017}
+  m_Father: {fileID: 1645517986829375087}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &3738245355340706974
+--- !u!1 &1890412723410736364
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -11820,34 +11145,31 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 3740454601939768249}
+  - component: {fileID: 8420244623923729605}
   m_Layer: 10
-  m_Name: Eye_R
+  m_Name: Brow_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &3740454601939768249
+--- !u!4 &8420244623923729605
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3738245355340706974}
+  m_GameObject: {fileID: 1890412723410736364}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.3118, y: 0.02749997, z: 0}
+  m_LocalPosition: {x: 0.32459998, y: 0.22299993, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 5757265098370837956}
-  - {fileID: 8301057975805131539}
-  - {fileID: 6004801865166513895}
-  - {fileID: 8214372078321981194}
-  m_Father: {fileID: 2472604917977189788}
+  - {fileID: 4963045001404074119}
+  m_Father: {fileID: 3026005451034944653}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &4077112460525979847
+--- !u!1 &1948342310455099986
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -11855,332 +11177,37 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6627977594685541850}
-  - component: {fileID: 6949467211042108706}
+  - component: {fileID: 6879724734704871696}
+  - component: {fileID: 8135941241835745257}
   m_Layer: 10
-  m_Name: Baked_Freckles_L_Freckles
+  m_Name: Baked_Mouth_Mouth_Laugh2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6627977594685541850
+--- !u!4 &6879724734704871696
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4077112460525979847}
+  m_GameObject: {fileID: 1948342310455099986}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.31649998, y: -0.0036000013, z: 0}
-  m_LocalScale: {x: 0.18444647, y: 0.12727377, z: 1}
+  m_LocalPosition: {x: -0.010399997, y: -0.027999997, z: 0}
+  m_LocalScale: {x: 0.37, y: 0.29, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7915953360359156744}
+  m_Father: {fileID: 2165766637389610923}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &6949467211042108706
+--- !u!114 &8135941241835745257
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4077112460525979847}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 3
-  SlotName: Freckles_L
-  AttachmentName: Freckles
-  MeshIndex: 3
-  SetupEnabled: 1
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
---- !u!1 &4581965739216271531
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 4325970622288170802}
-  - component: {fileID: 7391868255895004890}
-  m_Layer: 10
-  m_Name: Baked_Snout_Snout
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &4325970622288170802
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4581965739216271531}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.003000006, y: 0.0011000037, z: 0}
-  m_LocalScale: {x: 0.45999998, y: 0.39, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 8498696289214353941}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7391868255895004890
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4581965739216271531}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 14
-  SlotName: Snout
-  AttachmentName: Snout
-  MeshIndex: 21
-  SetupEnabled: 1
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
---- !u!1 &5255627774136665216
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2793121436698659599}
-  m_Layer: 10
-  m_Name: Eye_L
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &2793121436698659599
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5255627774136665216}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.3204, y: 0.029599972, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 2992894592553449547}
-  - {fileID: 8823433589050922130}
-  - {fileID: 5518370195337663091}
-  - {fileID: 387603907286109519}
-  m_Father: {fileID: 2472604917977189788}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &5579227018883589379
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1078360931939677652}
-  - component: {fileID: 8758381343573515810}
-  m_Layer: 10
-  m_Name: Baked_Freckles_R_Freckles
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1078360931939677652
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5579227018883589379}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.2951, y: -0.019999996, z: 0}
-  m_LocalScale: {x: 0.17000002, y: 0.099999994, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 7915953360359156744}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &8758381343573515810
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5579227018883589379}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 4
-  SlotName: Freckles_R
-  AttachmentName: Freckles
-  MeshIndex: 4
-  SetupEnabled: 1
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
---- !u!1 &5703703597658666917
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 4240811763978003078}
-  - component: {fileID: 7881562591963062205}
-  m_Layer: 10
-  m_Name: Baked_Pupil_R_Eye_R
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &4240811763978003078
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5703703597658666917}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.002299998, y: 0.0042000003, z: 0}
-  m_LocalScale: {x: 0.10606737, y: 0.106064655, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5757265098370837956}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7881562591963062205
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5703703597658666917}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 11
-  SlotName: Pupil_R
-  AttachmentName: Eye_R
-  MeshIndex: 8
-  SetupEnabled: 1
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
---- !u!1 &5997615327074132758
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 6386833314344869301}
-  - component: {fileID: 8098734794641852650}
-  m_Layer: 10
-  m_Name: Baked_Brow_R_Brow_R
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &6386833314344869301
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5997615327074132758}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0034999996, y: -0.0029999986, z: 0}
-  m_LocalScale: {x: 0.11, y: 0.08, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 8780767698374831744}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &8098734794641852650
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5997615327074132758}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 16
-  SlotName: Brow_R
-  AttachmentName: Brow_R
-  MeshIndex: 23
-  SetupEnabled: 1
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
---- !u!1 &6290429350269348761
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8189041378028480454}
-  - component: {fileID: 4892664219075880425}
-  m_Layer: 10
-  m_Name: Baked_Mouth_Mouth_Laugh1
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8189041378028480454
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6290429350269348761}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0021000057, y: -0.015499994, z: 0}
-  m_LocalScale: {x: 0.37, y: 0.28, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 308108040188983941}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &4892664219075880425
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6290429350269348761}
+  m_GameObject: {fileID: 1948342310455099986}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
@@ -12188,100 +11215,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 13
   SlotName: Mouth
-  AttachmentName: Mouth_Laugh1
-  MeshIndex: 19
+  AttachmentName: Mouth_Laugh2
+  BonePath: Root/Hip/Head/Face/Mouth
+  MeshIndex: 20
   SetupEnabled: 0
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
---- !u!1 &6311785547078042054
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1225145308335205070}
-  m_Layer: 10
-  m_Name: Root
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1225145308335205070
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6311785547078042054}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 13484480500153025}
-  - {fileID: 6415003568912140462}
-  - {fileID: 3286039458355927994}
-  - {fileID: 692428456272615227}
-  m_Father: {fileID: 4486173140380843}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &6401858529611252809
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 3984455897723717177}
-  - component: {fileID: 2376759425664991360}
-  m_Layer: 10
-  m_Name: Baked_Mouth_Mouth_Closed
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &3984455897723717177
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6401858529611252809}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.007100016, y: 0.021200001, z: 0}
-  m_LocalScale: {x: 0.36, y: 0.22, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 308108040188983941}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2376759425664991360
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6401858529611252809}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 13
-  SlotName: Mouth
-  AttachmentName: Mouth_Closed
-  MeshIndex: 14
-  SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
---- !u!1 &6561120189204327017
+--- !u!1 &2256617773384577020
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -12289,468 +11230,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 3637698609725833712}
-  - component: {fileID: 962911880392485152}
-  m_Layer: 10
-  m_Name: Baked_Brow_L_Brow_L
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &3637698609725833712
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6561120189204327017}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0036999993, y: -0.0042000003, z: 0}
-  m_LocalScale: {x: 0.11, y: 0.08, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 612643082958795202}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &962911880392485152
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6561120189204327017}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 15
-  SlotName: Brow_L
-  AttachmentName: Brow_L
-  MeshIndex: 22
-  SetupEnabled: 1
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
---- !u!1 &6723232212986332237
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 13484480500153025}
-  m_Layer: 10
-  m_Name: Hip
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &13484480500153025
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6723232212986332237}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.0004, y: 0.2511, z: 0}
-  m_LocalScale: {x: 0.846, y: 0.846, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 14853065536180541}
-  m_Father: {fileID: 1225145308335205070}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &6736051150340285378
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2472604917977189788}
-  m_Layer: 10
-  m_Name: Face
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &2472604917977189788
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6736051150340285378}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0058999998, y: 0.028499987, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 612643082958795202}
-  - {fileID: 8780767698374831744}
-  - {fileID: 2793121436698659599}
-  - {fileID: 3740454601939768249}
-  - {fileID: 7915953360359156744}
-  - {fileID: 308108040188983941}
-  - {fileID: 8498696289214353941}
-  m_Father: {fileID: 14853065536180541}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &6756948485808679973
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2992894592553449547}
-  m_Layer: 10
-  m_Name: Pupil_L
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &2992894592553449547
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6756948485808679973}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 1, w: -0.00000004371139}
-  m_LocalPosition: {x: 0.0014000074, y: -0.0013999705, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 4399468140135267516}
-  m_Father: {fileID: 2793121436698659599}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &7140764467663522374
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5518370195337663091}
-  - component: {fileID: 3151797948473803330}
-  m_Layer: 10
-  m_Name: Baked_Eye_Closed_L_Eye_Closed_L
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5518370195337663091
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7140764467663522374}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0028000027, y: -0.006400004, z: 0}
-  m_LocalScale: {x: 0.25, y: 0.29, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2793121436698659599}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &3151797948473803330
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7140764467663522374}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 9
-  SlotName: Eye_Closed_L
-  AttachmentName: Eye_Closed_L
-  MeshIndex: 9
-  SetupEnabled: 0
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
---- !u!1 &7450507345381094817
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 387603907286109519}
-  - component: {fileID: 8997890193345299122}
-  m_Layer: 10
-  m_Name: Baked_Eye_Closed_L_Eye_GetHit_L
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &387603907286109519
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7450507345381094817}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.0021000206, y: -0.007899985, z: 0}
-  m_LocalScale: {x: 0.26, y: 0.28000003, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2793121436698659599}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &8997890193345299122
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7450507345381094817}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 9
-  SlotName: Eye_Closed_L
-  AttachmentName: Eye_GetHit_L
-  MeshIndex: 10
-  SetupEnabled: 0
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
---- !u!1 &7456609324313626062
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 7915953360359156744}
-  m_Layer: 10
-  m_Name: Freckles
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &7915953360359156744
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7456609324313626062}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0021, y: -0.101100005, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 6627977594685541850}
-  - {fileID: 1078360931939677652}
-  m_Father: {fileID: 2472604917977189788}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &7691344079695365082
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8498696289214353941}
-  m_Layer: 10
-  m_Name: Snout
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8498696289214353941
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7691344079695365082}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0064, y: 0.0025999346, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 4325970622288170802}
-  m_Father: {fileID: 2472604917977189788}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &8164296174639231624
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 925294213097263037}
-  - component: {fileID: 3347446301093303320}
-  m_Layer: 10
-  m_Name: Baked_Mouth_Mouth_FearB2
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &925294213097263037
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8164296174639231624}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.005400002, y: -0.024900004, z: 0}
-  m_LocalScale: {x: 0.34, y: 0.32, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 308108040188983941}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &3347446301093303320
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8164296174639231624}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 13
-  SlotName: Mouth
-  AttachmentName: Mouth_FearB2
-  MeshIndex: 18
-  SetupEnabled: 0
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
---- !u!1 &8463483689341029212
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8823433589050922130}
-  - component: {fileID: 1274044878058790547}
-  m_Layer: 10
-  m_Name: Baked_Eye_L_Eye_Open_L
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8823433589050922130
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8463483689341029212}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0015999898, y: -0.010199979, z: 0}
-  m_LocalScale: {x: 0.23999998, y: 0.28000003, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2793121436698659599}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1274044878058790547
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8463483689341029212}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
-  SlotIndex: 7
-  SlotName: Eye_L
-  AttachmentName: Eye_Open_L
-  MeshIndex: 7
-  SetupEnabled: 1
-  SlotColor: {r: 1, g: 1, b: 1, a: 1}
-  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
-  Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
---- !u!1 &8542377643191098436
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 14853065536180541}
-  m_Layer: 10
-  m_Name: Head
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &14853065536180541
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8542377643191098436}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.0008000001, y: 0.37870008, z: 0}
-  m_LocalScale: {x: 0.99700004, y: 0.99700004, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 2472604917977189788}
-  - {fileID: 1551593580805162809}
-  m_Father: {fileID: 13484480500153025}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &8642784380784995554
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 3009861183987500869}
-  - component: {fileID: 4284924909540506608}
+  - component: {fileID: 5646386783913913819}
+  - component: {fileID: 2346314496067143480}
   m_Layer: 10
   m_Name: Baked_Stuff_Front_FieldOfDreams_Stuff_Front
   m_TagString: Untagged
@@ -12758,28 +11239,28 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &3009861183987500869
+--- !u!4 &5646386783913913819
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8642784380784995554}
+  m_GameObject: {fileID: 2256617773384577020}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0.0035999417, y: 0.3045, z: 0}
   m_LocalScale: {x: 1.4299998, y: 0.75, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 3286039458355927994}
+  m_Father: {fileID: 6433359350243579395}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &4284924909540506608
+--- !u!114 &2346314496067143480
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8642784380784995554}
+  m_GameObject: {fileID: 2256617773384577020}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
@@ -12788,12 +11269,13 @@ MonoBehaviour:
   SlotIndex: 17
   SlotName: Stuff_Front
   AttachmentName: FieldOfDreams/Stuff_Front
+  BonePath: Root/Stuff_Front
   MeshIndex: 24
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
---- !u!1 &8898839404067313107
+--- !u!1 &2506676461315828835
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -12801,31 +11283,31 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6415003568912140462}
+  - component: {fileID: 3133366142545954690}
   m_Layer: 10
-  m_Name: Stuff_Back
+  m_Name: Hip
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6415003568912140462
+--- !u!4 &3133366142545954690
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8898839404067313107}
+  m_GameObject: {fileID: 2506676461315828835}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0025999998, y: 0.42669997, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -0.0004, y: 0.2511, z: 0}
+  m_LocalScale: {x: 0.846, y: 0.846, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 6370124233182860263}
-  m_Father: {fileID: 1225145308335205070}
+  - {fileID: 3862149772585501159}
+  m_Father: {fileID: 8946279298340697166}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &9086299255992469461
+--- !u!1 &2606180080578186871
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -12833,8 +11315,463 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6370124233182860263}
-  - component: {fileID: 7746099091397456832}
+  - component: {fileID: 6486417789756202362}
+  - component: {fileID: 248178119776677568}
+  m_Layer: 10
+  m_Name: Baked_Eye_L_Eye_Open_L
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6486417789756202362
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2606180080578186871}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0015999898, y: -0.010199979, z: 0}
+  m_LocalScale: {x: 0.23999998, y: 0.28000003, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4911351220180181516}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &248178119776677568
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2606180080578186871}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 7
+  SlotName: Eye_L
+  AttachmentName: Eye_Open_L
+  BonePath: Root/Hip/Head/Face/Eye_L
+  MeshIndex: 7
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
+--- !u!1 &2826491539064546308
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6650961459422819666}
+  - component: {fileID: 7628661432511171804}
+  m_Layer: 10
+  m_Name: Baked_Eye_Closed_L_Eye_Closed_L
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6650961459422819666
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2826491539064546308}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0028000027, y: -0.006400004, z: 0}
+  m_LocalScale: {x: 0.25, y: 0.29, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4911351220180181516}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7628661432511171804
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2826491539064546308}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 9
+  SlotName: Eye_Closed_L
+  AttachmentName: Eye_Closed_L
+  BonePath: Root/Hip/Head/Face/Eye_L
+  MeshIndex: 9
+  SetupEnabled: 0
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
+--- !u!1 &3139283720491056076
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3862149772585501159}
+  m_Layer: 10
+  m_Name: Head
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3862149772585501159
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3139283720491056076}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.0008000001, y: 0.37870008, z: 0}
+  m_LocalScale: {x: 0.99700004, y: 0.99700004, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3026005451034944653}
+  - {fileID: 2217268449474709292}
+  - {fileID: 1051011248727958428}
+  - {fileID: 879914359395222783}
+  m_Father: {fileID: 3133366142545954690}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &3291284001105652287
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2217268449474709292}
+  m_Layer: 10
+  m_Name: Ear_L
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2217268449474709292
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3291284001105652287}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: -0.056442015, w: 0.9984059}
+  m_LocalPosition: {x: 0.027500002, y: 0.35869995, z: 0}
+  m_LocalScale: {x: 1.0029659, y: 1.003009, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 983277869713432316}
+  m_Father: {fileID: 3862149772585501159}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &3637779446686924636
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 425964280870646654}
+  - component: {fileID: 6715951956282804509}
+  m_Layer: 10
+  m_Name: Baked_Mouth_Mouth_FearA1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &425964280870646654
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3637779446686924636}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.010099992, y: -0.01439999, z: 0}
+  m_LocalScale: {x: 0.47, y: 0.26000002, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2165766637389610923}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6715951956282804509
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3637779446686924636}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 13
+  SlotName: Mouth
+  AttachmentName: Mouth_FearA1
+  BonePath: Root/Hip/Head/Face/Mouth
+  MeshIndex: 15
+  SetupEnabled: 0
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
+--- !u!1 &3859203869526142146
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6433359350243579395}
+  m_Layer: 10
+  m_Name: Stuff_Front
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6433359350243579395
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3859203869526142146}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.0036000002, y: -0.0314, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 5646386783913913819}
+  m_Father: {fileID: 8946279298340697166}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &3984487368365757176
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 118727446968847103}
+  - component: {fileID: 1151482116417527543}
+  m_Layer: 10
+  m_Name: Baked_Eye_Closed_L_Eye_GetHit_L
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &118727446968847103
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3984487368365757176}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.0021000206, y: -0.007899985, z: 0}
+  m_LocalScale: {x: 0.26, y: 0.28000003, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4911351220180181516}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1151482116417527543
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3984487368365757176}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 9
+  SlotName: Eye_Closed_L
+  AttachmentName: Eye_GetHit_L
+  BonePath: Root/Hip/Head/Face/Eye_L
+  MeshIndex: 10
+  SetupEnabled: 0
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
+--- !u!1 &4107329899738801901
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 879914359395222783}
+  - component: {fileID: 1182948400450245475}
+  m_Layer: 10
+  m_Name: Baked_Head_Head
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &879914359395222783
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4107329899738801901}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.008899957, y: -0.0126000345, z: 0}
+  m_LocalScale: {x: 0.9499999, y: 0.80999994, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3862149772585501159}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1182948400450245475
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4107329899738801901}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 2
+  SlotName: Head
+  AttachmentName: Head
+  BonePath: Root/Hip/Head
+  MeshIndex: 2
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
+--- !u!1 &4371073973472270692
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2165766637389610923}
+  m_Layer: 10
+  m_Name: Mouth
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2165766637389610923
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4371073973472270692}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0028000001, y: -0.15250003, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3276951918859559627}
+  - {fileID: 425964280870646654}
+  - {fileID: 7165503419527794039}
+  - {fileID: 815046264394702067}
+  - {fileID: 7498798246157481772}
+  - {fileID: 1270546353377963324}
+  - {fileID: 6879724734704871696}
+  m_Father: {fileID: 3026005451034944653}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &4398389246453452379
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7745103476497858083}
+  - component: {fileID: 8473264531423030925}
+  m_Layer: 10
+  m_Name: Baked_Ear_R_Ear_R
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7745103476497858083
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4398389246453452379}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.011900008, y: 0.09429999, z: 0}
+  m_LocalScale: {x: 0.2808141, y: 0.26399377, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1051011248727958428}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8473264531423030925
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4398389246453452379}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 5
+  SlotName: Ear_R
+  AttachmentName: Ear_R
+  BonePath: Root/Hip/Head/Ear_R
+  MeshIndex: 5
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
+--- !u!1 &4400388145123523550
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6223854943027585338}
+  - component: {fileID: 5988803343238247135}
   m_Layer: 10
   m_Name: Baked_Stuff_Back_FieldOfDreams_Stuff_Back
   m_TagString: Untagged
@@ -12842,28 +11779,28 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6370124233182860263
+--- !u!4 &6223854943027585338
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9086299255992469461}
+  m_GameObject: {fileID: 4400388145123523550}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0.059399962, y: 0.3583, z: 0}
   m_LocalScale: {x: 1.4299998, y: 1.04, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 6415003568912140462}
+  m_Father: {fileID: 666268401778092763}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7746099091397456832
+--- !u!114 &5988803343238247135
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9086299255992469461}
+  m_GameObject: {fileID: 4400388145123523550}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
@@ -12872,12 +11809,13 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: Stuff_Back
   AttachmentName: FieldOfDreams/Stuff_Back
+  BonePath: Root/Stuff_Back
   MeshIndex: 1
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
---- !u!1 &9193924664771033137
+--- !u!1 &4635615902446568339
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -12885,7 +11823,583 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2660768052478613019}
+  - component: {fileID: 666268401778092763}
+  m_Layer: 10
+  m_Name: Stuff_Back
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &666268401778092763
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4635615902446568339}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0025999998, y: 0.42669997, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6223854943027585338}
+  m_Father: {fileID: 8946279298340697166}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &4884749827969383534
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4911351220180181516}
+  m_Layer: 10
+  m_Name: Eye_L
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4911351220180181516
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4884749827969383534}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.3204, y: 0.029599972, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 5389772319016902409}
+  - {fileID: 6486417789756202362}
+  - {fileID: 6650961459422819666}
+  - {fileID: 118727446968847103}
+  m_Father: {fileID: 3026005451034944653}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &4959085918152295402
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2020383590226844629}
+  - component: {fileID: 7550965247531235138}
+  m_Layer: 10
+  m_Name: Baked_Shadow_FieldOfDreams_Shadow
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2020383590226844629
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4959085918152295402}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1.36, y: 0.29999998, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8946279298340697166}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7550965247531235138
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4959085918152295402}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 0
+  SlotName: Shadow
+  AttachmentName: FieldOfDreams/Shadow
+  BonePath: Root
+  MeshIndex: 0
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
+--- !u!1 &5898258203861967303
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 862603402625149017}
+  - component: {fileID: 8379733108038613578}
+  m_Layer: 10
+  m_Name: Baked_Pupil_R_Eye_R
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &862603402625149017
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5898258203861967303}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.002299998, y: 0.0042000003, z: 0}
+  m_LocalScale: {x: 0.10606737, y: 0.106064655, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7488595149555531616}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8379733108038613578
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5898258203861967303}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 11
+  SlotName: Pupil_R
+  AttachmentName: Eye_R
+  BonePath: Root/Hip/Head/Face/Eye_R/Pupil_R
+  MeshIndex: 8
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
+--- !u!1 &6505426669733598979
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3276951918859559627}
+  - component: {fileID: 1788748408613195749}
+  m_Layer: 10
+  m_Name: Baked_Mouth_Mouth_Closed
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3276951918859559627
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6505426669733598979}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.007100016, y: 0.021200001, z: 0}
+  m_LocalScale: {x: 0.36, y: 0.22, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2165766637389610923}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1788748408613195749
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6505426669733598979}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 13
+  SlotName: Mouth
+  AttachmentName: Mouth_Closed
+  BonePath: Root/Hip/Head/Face/Mouth
+  MeshIndex: 14
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
+--- !u!1 &6627705961812246077
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7498798246157481772}
+  - component: {fileID: 4702110643849949684}
+  m_Layer: 10
+  m_Name: Baked_Mouth_Mouth_FearB2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7498798246157481772
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6627705961812246077}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.005400002, y: -0.024900004, z: 0}
+  m_LocalScale: {x: 0.34, y: 0.32, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2165766637389610923}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4702110643849949684
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6627705961812246077}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 13
+  SlotName: Mouth
+  AttachmentName: Mouth_FearB2
+  BonePath: Root/Hip/Head/Face/Mouth
+  MeshIndex: 18
+  SetupEnabled: 0
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
+--- !u!1 &6675286506275141302
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3026005451034944653}
+  m_Layer: 10
+  m_Name: Face
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3026005451034944653
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6675286506275141302}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0058999998, y: 0.028499987, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8420244623923729605}
+  - {fileID: 6211774688970403684}
+  - {fileID: 4911351220180181516}
+  - {fileID: 1645517986829375087}
+  - {fileID: 9178255175902590159}
+  - {fileID: 2165766637389610923}
+  - {fileID: 8790922774518392798}
+  m_Father: {fileID: 3862149772585501159}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6687490015617826189
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8770082823669810403}
+  - component: {fileID: 1340494274123469051}
+  m_Layer: 10
+  m_Name: Baked_Eye_Closed_R_Eye_Closed_R
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8770082823669810403
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6687490015617826189}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.005099997, y: -0.014300004, z: 0}
+  m_LocalScale: {x: 0.25, y: 0.29, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1645517986829375087}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1340494274123469051
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6687490015617826189}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 12
+  SlotName: Eye_Closed_R
+  AttachmentName: Eye_Closed_R
+  BonePath: Root/Hip/Head/Face/Eye_R
+  MeshIndex: 12
+  SetupEnabled: 0
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
+--- !u!1 &6708666070924678183
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1270546353377963324}
+  - component: {fileID: 3280928384392086529}
+  m_Layer: 10
+  m_Name: Baked_Mouth_Mouth_Laugh1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1270546353377963324
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6708666070924678183}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0021000057, y: -0.015499994, z: 0}
+  m_LocalScale: {x: 0.37, y: 0.28, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2165766637389610923}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3280928384392086529
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6708666070924678183}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 13
+  SlotName: Mouth
+  AttachmentName: Mouth_Laugh1
+  BonePath: Root/Hip/Head/Face/Mouth
+  MeshIndex: 19
+  SetupEnabled: 0
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
+--- !u!1 &6750033226407561251
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5389772319016902409}
+  m_Layer: 10
+  m_Name: Pupil_L
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5389772319016902409
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6750033226407561251}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 1, w: -0.00000004371139}
+  m_LocalPosition: {x: 0.0014000074, y: -0.0013999705, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3275574127221337056}
+  m_Father: {fileID: 4911351220180181516}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6815483211021520999
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8946279298340697166}
+  m_Layer: 10
+  m_Name: Root
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8946279298340697166
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6815483211021520999}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3133366142545954690}
+  - {fileID: 666268401778092763}
+  - {fileID: 6433359350243579395}
+  - {fileID: 2020383590226844629}
+  m_Father: {fileID: 4486173140380843}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6959619248874231557
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 815046264394702067}
+  - component: {fileID: 1503819775111966527}
+  m_Layer: 10
+  m_Name: Baked_Mouth_Mouth_FearB1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &815046264394702067
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6959619248874231557}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.005400002, y: -0.029399991, z: 0}
+  m_LocalScale: {x: 0.38, y: 0.35000002, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2165766637389610923}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1503819775111966527
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6959619248874231557}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 13
+  SlotName: Mouth
+  AttachmentName: Mouth_FearB1
+  BonePath: Root/Hip/Head/Face/Mouth
+  MeshIndex: 17
+  SetupEnabled: 0
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
+--- !u!1 &7085660713980089242
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9178255175902590159}
+  m_Layer: 10
+  m_Name: Freckles
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9178255175902590159
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7085660713980089242}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0021, y: -0.101100005, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 478702755727838089}
+  - {fileID: 9048937944474067390}
+  m_Father: {fileID: 3026005451034944653}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7150373335273994831
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1051011248727958428}
   m_Layer: 10
   m_Name: Ear_R
   m_TagString: Untagged
@@ -12893,19 +12407,531 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &2660768052478613019
+--- !u!4 &1051011248727958428
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9193924664771033137}
+  m_GameObject: {fileID: 7150373335273994831}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0.25254726, w: 0.96758455}
-  m_LocalPosition: {x: -0.1576233, y: 0.8242658, z: 0}
-  m_LocalScale: {x: 0.84599996, y: 0.846, z: 1}
+  m_LocalPosition: {x: -0.18560001, y: 0.2997, z: 0}
+  m_LocalScale: {x: 1.0030091, y: 1.003009, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 3178923864403613503}
-  m_Father: {fileID: 4486173140380843}
+  - {fileID: 7745103476497858083}
+  m_Father: {fileID: 3862149772585501159}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7832623051912157353
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6900650332045930681}
+  - component: {fileID: 290770017102250546}
+  m_Layer: 10
+  m_Name: Baked_Brow_R_Brow_R
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6900650332045930681
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7832623051912157353}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0034999996, y: -0.0029999986, z: 0}
+  m_LocalScale: {x: 0.11, y: 0.08, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6211774688970403684}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &290770017102250546
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7832623051912157353}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 16
+  SlotName: Brow_R
+  AttachmentName: Brow_R
+  BonePath: Root/Hip/Head/Face/Brow_R
+  MeshIndex: 23
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
+--- !u!1 &8053164395226606827
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9048937944474067390}
+  - component: {fileID: 424763763202874695}
+  m_Layer: 10
+  m_Name: Baked_Freckles_R_Freckles
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9048937944474067390
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8053164395226606827}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.2951, y: -0.019999996, z: 0}
+  m_LocalScale: {x: 0.17000002, y: 0.099999994, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 9178255175902590159}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &424763763202874695
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8053164395226606827}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 4
+  SlotName: Freckles_R
+  AttachmentName: Freckles
+  BonePath: Root/Hip/Head/Face/Freckles
+  MeshIndex: 4
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
+--- !u!1 &8150076404194233205
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 478702755727838089}
+  - component: {fileID: 1913475517261674015}
+  m_Layer: 10
+  m_Name: Baked_Freckles_L_Freckles
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &478702755727838089
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8150076404194233205}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.31649998, y: -0.0036000013, z: 0}
+  m_LocalScale: {x: 0.18444647, y: 0.12727377, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 9178255175902590159}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1913475517261674015
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8150076404194233205}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 3
+  SlotName: Freckles_L
+  AttachmentName: Freckles
+  BonePath: Root/Hip/Head/Face/Freckles
+  MeshIndex: 3
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
+--- !u!1 &8364129805521326801
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 983277869713432316}
+  - component: {fileID: 2694826659928449398}
+  m_Layer: 10
+  m_Name: Baked_Ear_L_Ear_L
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &983277869713432316
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8364129805521326801}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0038999915, y: 0.0774, z: 0}
+  m_LocalScale: {x: 0.28973413, y: 0.2755545, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2217268449474709292}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2694826659928449398
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8364129805521326801}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 6
+  SlotName: Ear_L
+  AttachmentName: Ear_L
+  BonePath: Root/Hip/Head/Ear_L
+  MeshIndex: 6
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
+--- !u!1 &8455377847741387725
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7165503419527794039}
+  - component: {fileID: 871800353825939704}
+  m_Layer: 10
+  m_Name: Baked_Mouth_Mouth_FearA2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7165503419527794039
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8455377847741387725}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.004999995, y: -0.029599994, z: 0}
+  m_LocalScale: {x: 0.42999998, y: 0.25, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2165766637389610923}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &871800353825939704
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8455377847741387725}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 13
+  SlotName: Mouth
+  AttachmentName: Mouth_FearA2
+  BonePath: Root/Hip/Head/Face/Mouth
+  MeshIndex: 16
+  SetupEnabled: 0
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
+--- !u!1 &8708266255584681990
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4963045001404074119}
+  - component: {fileID: 2254357616256020721}
+  m_Layer: 10
+  m_Name: Baked_Brow_L_Brow_L
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4963045001404074119
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8708266255584681990}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0036999993, y: -0.0042000003, z: 0}
+  m_LocalScale: {x: 0.11, y: 0.08, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8420244623923729605}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2254357616256020721
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8708266255584681990}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 15
+  SlotName: Brow_L
+  AttachmentName: Brow_L
+  BonePath: Root/Hip/Head/Face/Brow_L
+  MeshIndex: 22
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}
+--- !u!1 &9043388700616003100
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9045966204562576301}
+  - component: {fileID: 1751150218965395363}
+  m_Layer: 10
+  m_Name: Baked_Snout_Snout
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9045966204562576301
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9043388700616003100}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.003000006, y: 0.0011000037, z: 0}
+  m_LocalScale: {x: 0.45999998, y: 0.39, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8790922774518392798}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1751150218965395363
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9043388700616003100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 14
+  SlotName: Snout
+  AttachmentName: Snout
+  BonePath: Root/Hip/Head/Face/Snout
+  MeshIndex: 21
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
+--- !u!1 &9056117973640743720
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1645517986829375087}
+  m_Layer: 10
+  m_Name: Eye_R
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1645517986829375087
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9056117973640743720}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.3118, y: 0.02749997, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7488595149555531616}
+  - {fileID: 3509819351713408172}
+  - {fileID: 8770082823669810403}
+  - {fileID: 5184074531711831196}
+  m_Father: {fileID: 3026005451034944653}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &9065034951590266116
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5184074531711831196}
+  - component: {fileID: 7008793224352232580}
+  m_Layer: 10
+  m_Name: Baked_Eye_Closed_R_Eye_GetHit_R
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5184074531711831196
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9065034951590266116}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.00010000169, y: -0.005799979, z: 0}
+  m_LocalScale: {x: 0.26, y: 0.28000003, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1645517986829375087}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7008793224352232580
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9065034951590266116}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 12
+  SlotName: Eye_Closed_R
+  AttachmentName: Eye_GetHit_R
+  BonePath: Root/Hip/Head/Face/Eye_R
+  MeshIndex: 13
+  SetupEnabled: 0
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: e7f44e1eccf56a90412702d5ab7fffa0, type: 2}
+--- !u!1 &9126175250064297636
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3509819351713408172}
+  - component: {fileID: 1100746142170264554}
+  m_Layer: 10
+  m_Name: Baked_Eye_R_Eye_Open_R
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3509819351713408172
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9126175250064297636}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.003899999, y: -0.013099983, z: 0}
+  m_LocalScale: {x: 0.23999998, y: 0.28000003, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1645517986829375087}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1100746142170264554
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9126175250064297636}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 10
+  SlotName: Eye_R
+  AttachmentName: Eye_Open_R
+  BonePath: Root/Hip/Head/Face/Eye_R
+  MeshIndex: 11
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: dade5dbba2805b9144ab4a5d56647e16, type: 2}

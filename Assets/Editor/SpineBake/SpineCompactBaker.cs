@@ -24,7 +24,7 @@ public static class SpineCompactBaker
 {
 	private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
-	public static SpineBakeResult BakeRig(SkeletonDataAsset dataAsset, SpineBakeOptions options, bool specialEars = true, params string[] earBones)
+	public static SpineBakeResult BakeRig(SkeletonDataAsset dataAsset, SpineBakeOptions options)
 	{
 		SkeletonData data = Load(dataAsset);
 		PrepareFolders(options.OutputFolder);
@@ -36,13 +36,13 @@ public static class SpineCompactBaker
 			skeleton.SetSkin(FindSkin(data, options.SkinName));
 			skeleton.SetToSetupPose();
 			skeleton.UpdateWorldTransform();
-			var bones = CreateHierarchy(root, skeleton, data, result, specialEars);
+			var bones = CreateHierarchy(root, skeleton, data, result);
 			var geometry = new List<SpineCompactGeometry>();
 			int renderers = CreateRenderers(root, skeleton, data, options, result, bones, geometry);
 			var clips = new List<SpineCompactClipData>();
 			foreach (Animation animation in data.Animations)
 			{
-				SpineCompactClipData clip = BuildClip(data, skeleton, animation, root, bones, specialEars, earBones);
+				SpineCompactClipData clip = BuildClip(data, skeleton, animation, root, bones);
 				clip.Geometry = geometry.ToArray();
 				clips.Add(clip);
 			}
@@ -95,7 +95,7 @@ public static class SpineCompactBaker
 		return skin;
 	}
 
-	private static Dictionary<string, Transform> CreateHierarchy(GameObject root, Skeleton skeleton, SkeletonData data, SpineBakeResult result, bool specialEars)
+	private static Dictionary<string, Transform> CreateHierarchy(GameObject root, Skeleton skeleton, SkeletonData data, SpineBakeResult result)
 	{
 		var bones = new Dictionary<string, Transform>(StringComparer.Ordinal);
 		var transforms = new Transform[data.Bones.Count];
@@ -112,29 +112,24 @@ public static class SpineCompactBaker
 			BoneData boneData = data.Bones.Items[i];
 			Bone bone = skeleton.Bones.Items[i];
 			Transform transform = transforms[i];
-			bool ear = specialEars && (boneData.Name == "Ear_L" || boneData.Name == "Ear_R");
-			if (ear)
+			Transform parent = root.transform;
+			if (boneData.Parent != null && bones.TryGetValue(boneData.Parent.Name, out Transform parentBone))
 			{
-				transform.SetParent(root.transform, false);
-				SpineBaker.Matrix2x3 world = SpineBaker.GetRootMatrix(skeleton, bone);
-				transform.localPosition = new Vector3(world.Tx, world.Ty, 0f);
-				transform.localRotation = Quaternion.Euler(0f, 0f, world.Rotation);
-				transform.localScale = new Vector3(world.ScaleX, world.ScaleY, 1f);
-				result.WorstDecompositionError = Mathf.Max(result.WorstDecompositionError, world.Shear);
+				parent = parentBone;
 			}
-			else
+			transform.SetParent(parent, false);
+			SpineBaker.Matrix2x3 local = SpineBaker.GetLocalMatrix(skeleton, bone, boneData.Parent);
+			transform.localPosition = new Vector3(local.Tx, local.Ty, 0f);
+			transform.localRotation = Quaternion.Euler(0f, 0f, local.Rotation);
+			transform.localScale = new Vector3(local.ScaleX, local.ScaleY, 1f);
+			result.WorstDecompositionError = Mathf.Max(result.WorstDecompositionError, local.Shear);
+			if (!boneData.InheritRotation || !boneData.InheritScale)
 			{
-				Transform parent = root.transform;
-				if (boneData.Parent != null && bones.TryGetValue(boneData.Parent.Name, out Transform parentBone))
-				{
-					parent = parentBone;
-				}
-				transform.SetParent(parent, false);
-				SpineBaker.Matrix2x3 local = SpineBaker.GetLocalMatrix(skeleton, bone, boneData.Parent);
-				transform.localPosition = new Vector3(local.Tx, local.Ty, 0f);
-				transform.localRotation = Quaternion.Euler(0f, 0f, local.Rotation);
-				transform.localScale = new Vector3(local.ScaleX, local.ScaleY, 1f);
-				result.WorstDecompositionError = Mathf.Max(result.WorstDecompositionError, local.Shear);
+				SpineCompactSpecialBone marker = transform.gameObject.AddComponent<SpineCompactSpecialBone>();
+				marker.InheritRotation = boneData.InheritRotation;
+				marker.InheritScale = boneData.InheritScale;
+				marker.ShearX = boneData.ShearX;
+				marker.ShearY = boneData.ShearY;
 			}
 			clipSetup.Add(new SpineCompactBoneSetup
 			{
@@ -195,6 +190,7 @@ public static class SpineCompactBaker
 				baked.MeshIndex = meshIndex;
 				baked.SlotIndex = s;
 				baked.SlotName = slotData.Name;
+				baked.BonePath = AnimationUtility.CalculateTransformPath(bone, root.transform);
 				baked.AttachmentName = attachment.Name;
 				baked.SetupEnabled = slot.Attachment == attachment;
 				baked.SlotColor = new Color(slotData.R, slotData.G, slotData.B, slotData.A);
@@ -257,7 +253,7 @@ public static class SpineCompactBaker
 		return unique;
 	}
 
-	private static SpineCompactClipData BuildClip(SkeletonData data, Skeleton skeleton, Animation animation, GameObject root, Dictionary<string, Transform> bones, bool specialEars, params string[] earBones)
+	private static SpineCompactClipData BuildClip(SkeletonData data, Skeleton skeleton, Animation animation, GameObject root, Dictionary<string, Transform> bones)
 	{
 		var clip = new SpineCompactClipData
 		{
@@ -333,14 +329,7 @@ public static class SpineCompactBaker
 			}
 		}
 		clip.Bones = boneTracks.ToArray();
-		if (specialEars && earBones != null)
-		{
-			foreach (string name in earBones)
-			{
-				AddEarTracks(earTracks, data, animation, root, bones, name, catalog);
-			}
-		}
-		clip.Ears = earTracks.ToArray();
+		clip.Ears = Array.Empty<SpineCompactEarTrack>();
 		clip.Slots = slotTracks.ToArray();
 		clip.Colors = colorTracks.ToArray();
 		clip.CurveCatalog = catalog.Data.ToArray();

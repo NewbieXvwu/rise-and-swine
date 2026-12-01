@@ -47,6 +47,7 @@ MonoBehaviour:
   SlotIndex: 18
   SlotName: Brow_R
   AttachmentName: Brow_R
+  BonePath: Root/Hip/Head/Face/Brow_R
   MeshIndex: 26
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -99,6 +100,7 @@ MonoBehaviour:
   SlotIndex: 15
   SlotName: Mouth
   AttachmentName: Mouth_FearA2
+  BonePath: Root/Hip/Head/Face/Mouth
   MeshIndex: 19
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -151,6 +153,7 @@ MonoBehaviour:
   SlotIndex: 11
   SlotName: Eye_Closed_L
   AttachmentName: Eye_Closed_L
+  BonePath: Root/Hip/Head/Face/Eye_L
   MeshIndex: 11
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -203,6 +206,7 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: Crumb_3
   AttachmentName: RiseAndSwine/Crumb_3
+  BonePath: Root
   MeshIndex: 1
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -287,6 +291,7 @@ MonoBehaviour:
   SlotIndex: 5
   SlotName: Freckles_L
   AttachmentName: Freckles
+  BonePath: Root/Hip/Head/Face/Freckles
   MeshIndex: 5
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -339,6 +344,7 @@ MonoBehaviour:
   SlotIndex: 20
   SlotName: Cake
   AttachmentName: RiseAndSwine/Cake
+  BonePath: Root/Cake
   MeshIndex: 28
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -391,6 +397,7 @@ MonoBehaviour:
   SlotIndex: 15
   SlotName: Mouth
   AttachmentName: Mouth_FearB2
+  BonePath: Root/Hip/Head/Face/Mouth
   MeshIndex: 21
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -443,6 +450,7 @@ MonoBehaviour:
   SlotIndex: 15
   SlotName: Mouth
   AttachmentName: Mouth_Laugh2
+  BonePath: Root/Hip/Head/Face/Mouth
   MeshIndex: 23
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -495,6 +503,7 @@ MonoBehaviour:
   SlotIndex: 8
   SlotName: Ear_L
   AttachmentName: Ear_L
+  BonePath: Root/Hip/Head/Ear_L
   MeshIndex: 8
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -635,6 +644,8 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6477667888006017027}
+  - {fileID: 6666109591598987810}
+  - {fileID: 1916438677594086981}
   - {fileID: 7493196962895475050}
   m_Father: {fileID: 8822335941815907589}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -717,6 +728,7 @@ MonoBehaviour:
   SlotIndex: 14
   SlotName: Eye_Closed_R
   AttachmentName: Eye_Closed_R
+  BonePath: Root/Hip/Head/Face/Eye_R
   MeshIndex: 14
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -731,6 +743,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6666109591598987810}
+  - component: {fileID: 6611118589198841311}
   m_Layer: 0
   m_Name: Ear_L
   m_TagString: Untagged
@@ -747,13 +760,29 @@ Transform:
   m_GameObject: {fileID: 3015964215615386737}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: -0.056442015, w: 0.9984059}
-  m_LocalPosition: {x: -0.5256795, y: 0.7749444, z: 0}
-  m_LocalScale: {x: 0.9399595, y: 0.93999994, z: 1}
+  m_LocalPosition: {x: 0.027499974, y: 0.3587, z: 0}
+  m_LocalScale: {x: 1.0029659, y: 1.003009, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 28170749666077409}
-  m_Father: {fileID: 1029306901258695173}
+  m_Father: {fileID: 7293301855781823451}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6611118589198841311
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3015964215615386737}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2d7e22d24264891aba4b3efbb53aa73, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactSpecialBone
+  InheritRotation: 1
+  InheritScale: 0
+  ShearX: 0
+  ShearY: 0
 --- !u!1 &3244851651172120420
 GameObject:
   m_ObjectHideFlags: 0
@@ -801,6 +830,7 @@ MonoBehaviour:
   SlotIndex: 4
   SlotName: Head
   AttachmentName: Head
+  BonePath: Root/Hip/Head
   MeshIndex: 4
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -853,6 +883,7 @@ MonoBehaviour:
   SlotIndex: 6
   SlotName: Freckles_R
   AttachmentName: Freckles
+  BonePath: Root/Hip/Head/Face/Freckles
   MeshIndex: 6
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -905,6 +936,7 @@ MonoBehaviour:
   SlotIndex: 15
   SlotName: Mouth
   AttachmentName: Mouth_Closed
+  BonePath: Root/Hip/Head/Face/Mouth
   MeshIndex: 17
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -957,6 +989,7 @@ MonoBehaviour:
   SlotIndex: 11
   SlotName: Eye_Closed_L
   AttachmentName: Eye_GetHit_L
+  BonePath: Root/Hip/Head/Face/Eye_L
   MeshIndex: 12
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1030,8 +1063,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1480216439004809299}
-  - {fileID: 6666109591598987810}
-  - {fileID: 1916438677594086981}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &3077504773250617103
@@ -1156,6 +1187,7 @@ MonoBehaviour:
   SlotIndex: 15
   SlotName: Mouth
   AttachmentName: Mouth_FearB1
+  BonePath: Root/Hip/Head/Face/Mouth
   MeshIndex: 20
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1208,6 +1240,7 @@ MonoBehaviour:
   SlotIndex: 10
   SlotName: Pupil_L
   AttachmentName: Eye_L
+  BonePath: Root/Hip/Head/Face/Eye_L/Pupil_L
   MeshIndex: 10
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1260,6 +1293,7 @@ MonoBehaviour:
   SlotIndex: 12
   SlotName: Eye_R
   AttachmentName: Eye_Open_R
+  BonePath: Root/Hip/Head/Face/Eye_R
   MeshIndex: 13
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1312,6 +1346,7 @@ MonoBehaviour:
   SlotIndex: 21
   SlotName: Crumb_2
   AttachmentName: RiseAndSwine/Crumb_2
+  BonePath: Root
   MeshIndex: 29
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1364,6 +1399,7 @@ MonoBehaviour:
   SlotIndex: 14
   SlotName: Eye_Closed_R
   AttachmentName: Eye_GetHit_R
+  BonePath: Root/Hip/Head/Face/Eye_R
   MeshIndex: 15
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1416,6 +1452,7 @@ MonoBehaviour:
   SlotIndex: 23
   SlotName: Crumb_5
   AttachmentName: RiseAndSwine/Crumb_5
+  BonePath: Root
   MeshIndex: 31
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1506,6 +1543,7 @@ MonoBehaviour:
   SlotIndex: 15
   SlotName: Mouth
   AttachmentName: Mouth_Laugh1
+  BonePath: Root/Hip/Head/Face/Mouth
   MeshIndex: 22
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1558,6 +1596,7 @@ MonoBehaviour:
   SlotIndex: 13
   SlotName: Pupil_R
   AttachmentName: Eye_R
+  BonePath: Root/Hip/Head/Face/Eye_R/Pupil_R
   MeshIndex: 10
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1572,6 +1611,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1916438677594086981}
+  - component: {fileID: 4651527754355895755}
   m_Layer: 0
   m_Name: Ear_R
   m_TagString: Untagged
@@ -1588,13 +1628,29 @@ Transform:
   m_GameObject: {fileID: 5835219038891230224}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0.25254723, w: 0.96758455}
-  m_LocalPosition: {x: -0.7253926, y: 0.7196508, z: 0}
-  m_LocalScale: {x: 0.93999994, y: 0.94, z: 1}
+  m_LocalPosition: {x: -0.18560003, y: 0.2997, z: 0}
+  m_LocalScale: {x: 1.003009, y: 1.0030091, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1038789884151533787}
-  m_Father: {fileID: 1029306901258695173}
+  m_Father: {fileID: 7293301855781823451}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4651527754355895755
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5835219038891230224}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2d7e22d24264891aba4b3efbb53aa73, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactSpecialBone
+  InheritRotation: 1
+  InheritScale: 0
+  ShearX: 0
+  ShearY: 0
 --- !u!1 &6099646135978710739
 GameObject:
   m_ObjectHideFlags: 0
@@ -1681,6 +1737,7 @@ MonoBehaviour:
   SlotIndex: 7
   SlotName: Ear_R
   AttachmentName: Ear_R
+  BonePath: Root/Hip/Head/Ear_R
   MeshIndex: 7
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1733,6 +1790,7 @@ MonoBehaviour:
   SlotIndex: 19
   SlotName: Crumb_1
   AttachmentName: RiseAndSwine/Crumb_1
+  BonePath: Root
   MeshIndex: 27
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1785,6 +1843,7 @@ MonoBehaviour:
   SlotIndex: 3
   SlotName: Shadow
   AttachmentName: RiseAndSwine/Shadow
+  BonePath: Root/Shadow
   MeshIndex: 3
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1837,6 +1896,7 @@ MonoBehaviour:
   SlotIndex: 22
   SlotName: Crumb_4
   AttachmentName: RiseAndSwine/Crumb_4
+  BonePath: Root
   MeshIndex: 30
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1921,6 +1981,7 @@ MonoBehaviour:
   SlotIndex: 2
   SlotName: BG
   AttachmentName: RiseAndSwine/BG
+  BonePath: Root
   MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1973,6 +2034,7 @@ MonoBehaviour:
   SlotIndex: 9
   SlotName: Eye_L
   AttachmentName: Eye_Open_L
+  BonePath: Root/Hip/Head/Face/Eye_L
   MeshIndex: 9
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -2058,6 +2120,7 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: Plate
   AttachmentName: RiseAndSwine/Plate
+  BonePath: Root
   MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -2110,6 +2173,7 @@ MonoBehaviour:
   SlotIndex: 15
   SlotName: Mouth
   AttachmentName: Mouth_FearA1
+  BonePath: Root/Hip/Head/Face/Mouth
   MeshIndex: 18
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -2197,6 +2261,7 @@ MonoBehaviour:
   SlotIndex: 16
   SlotName: Snout
   AttachmentName: Snout
+  BonePath: Root/Hip/Head/Face/Snout
   MeshIndex: 24
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -2281,6 +2346,7 @@ MonoBehaviour:
   SlotIndex: 15
   SlotName: Mouth
   AttachmentName: General/Mouth_OpenSmile
+  BonePath: Root/Hip/Head/Face/Mouth
   MeshIndex: 16
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -2333,6 +2399,7 @@ MonoBehaviour:
   SlotIndex: 17
   SlotName: Brow_L
   AttachmentName: Brow_L
+  BonePath: Root/Hip/Head/Face/Brow_L
   MeshIndex: 25
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
