@@ -45,6 +45,8 @@ public static class WorldTextConverter
 
 	private const string CapturePath = "Library/WorldText/references.json";
 
+	private static readonly string[] HeaderProperties = { "m_GameObject", "m_CorrespondingSourceObject", "m_PrefabInstance", "m_PrefabAsset" };
+
 	public static readonly (string Asset, string[] Paths)[] PilotTexts =
 	{
 		("Assets/Scene/Scenes/UI/MainMenu.unity", new[]
@@ -88,6 +90,14 @@ public static class WorldTextConverter
 		public string targetAsset;
 		public string targetPath;
 		public string targetKind;
+		// A reference to the text of a prefab instance in the holder (a scene,
+		// or a prefab that nests the target prefab): where that text is in the
+		// holder, as names and as sibling indices from its root. The indices
+		// tell apart instances with the same name; the text in the prefab asset
+		// would be the wrong object, shared by every instance. Empty for a
+		// reference into the prefab asset itself.
+		public string instancePath;
+		public int[] instanceIndices;
 
 		public override string ToString()
 		{
@@ -109,8 +119,14 @@ public static class WorldTextConverter
 
 	public static string CaptureReferences()
 	{
+		return CaptureReferences(PilotTexts, CapturePath);
+	}
+
+	// The texts to convert, by asset and path, and where the capture goes.
+	public static string CaptureReferences((string Asset, string[] Paths)[] texts, string capturePath)
+	{
 		var capture = new Capture();
-		foreach ((string asset, string[] paths) in PilotTexts)
+		foreach ((string asset, string[] paths) in texts)
 		{
 			var holders = new List<string> { asset };
 			holders.AddRange(Dependents(asset));
@@ -119,9 +135,9 @@ public static class WorldTextConverter
 				capture.references.AddRange(FindReferences(holder, asset, paths));
 			}
 		}
-		Directory.CreateDirectory(Path.GetDirectoryName(CapturePath));
-		File.WriteAllText(CapturePath, JsonUtility.ToJson(capture, true));
-		var report = new StringBuilder("World text references, captured to " + CapturePath + "\n");
+		Directory.CreateDirectory(Path.GetDirectoryName(capturePath));
+		File.WriteAllText(capturePath, JsonUtility.ToJson(capture, true));
+		var report = new StringBuilder("World text references, captured to " + capturePath + "\n");
 		foreach (Reference reference in capture.references)
 		{
 			report.AppendLine("  " + reference);
@@ -131,13 +147,18 @@ public static class WorldTextConverter
 
 	public static string Convert()
 	{
-		if (!File.Exists(CapturePath))
+		return Convert(PilotTexts, CapturePath, PresetFolder);
+	}
+
+	public static string Convert((string Asset, string[] Paths)[] texts, string capturePath, string presetFolder)
+	{
+		if (!File.Exists(capturePath))
 		{
 			throw new InvalidOperationException("Run CaptureReferences first, with the old field types compiled.");
 		}
-		var capture = JsonUtility.FromJson<Capture>(File.ReadAllText(CapturePath));
+		var capture = JsonUtility.FromJson<Capture>(File.ReadAllText(capturePath));
 		var report = new StringBuilder("World text conversion\n");
-		foreach ((string asset, string[] paths) in PilotTexts)
+		foreach ((string asset, string[] paths) in texts)
 		{
 			Edit(asset, roots =>
 			{
@@ -151,7 +172,7 @@ public static class WorldTextConverter
 					{
 						throw new InvalidOperationException(asset + " has no " + path);
 					}
-					report.AppendLine("  " + asset + ": " + ConvertText(owner, path));
+					report.AppendLine("  " + asset + ": " + ConvertText(owner, path, presetFolder));
 					touched.Add(owner);
 					touched.AddRange(owner.GetComponents<Component>());
 				}
@@ -179,17 +200,24 @@ public static class WorldTextConverter
 			});
 		}
 		AssetDatabase.SaveAssets();
-		report.Append(Verify());
+		report.Append(Verify(texts, capturePath));
 		return report.ToString();
 	}
 
-	// Every captured reference points at the converted component, and no
-	// converted object has a TextMesh left.
 	public static string Verify()
 	{
+		return Verify(PilotTexts, CapturePath);
+	}
+
+	// Every captured reference points at the converted component, and no
+	// converted object has a TextMesh left. A reference is checked from the
+	// object it points at (Mismatch), not by resolving the capture again the
+	// way Rebind does.
+	public static string Verify((string Asset, string[] Paths)[] texts, string capturePath)
+	{
 		var problems = new List<string>();
-		var capture = File.Exists(CapturePath) ? JsonUtility.FromJson<Capture>(File.ReadAllText(CapturePath)) : new Capture();
-		foreach ((string asset, string[] paths) in PilotTexts)
+		var capture = File.Exists(capturePath) ? JsonUtility.FromJson<Capture>(File.ReadAllText(capturePath)) : new Capture();
+		foreach ((string asset, string[] paths) in texts)
 		{
 			Edit(asset, roots =>
 			{
@@ -224,10 +252,10 @@ public static class WorldTextConverter
 				foreach (Reference reference in holder)
 				{
 					SerializedProperty property = HolderProperty(roots, reference, out _);
-					UnityEngine.Object expected = Target(roots, reference);
-					if (property == null || property.objectReferenceValue != expected || expected == null)
+					string mismatch = property == null ? "no such property" : Mismatch(roots, reference, property.objectReferenceValue);
+					if (mismatch != null)
 					{
-						problems.Add("unresolved " + reference);
+						problems.Add(reference + ": " + mismatch);
 					}
 				}
 				return null;
@@ -243,7 +271,7 @@ public static class WorldTextConverter
 		get { return Type.GetType("WorldTextLayout, Assembly-CSharp", true); }
 	}
 
-	private static string ConvertText(GameObject owner, string path)
+	private static string ConvertText(GameObject owner, string path, string presetFolder)
 	{
 		var legacy = owner.GetComponent<TextMesh>();
 		if (legacy == null)
@@ -288,7 +316,7 @@ public static class WorldTextConverter
 		TMP_FontAsset fontAsset = FontAsset(font);
 		bool depthTested = IsDepthTested(legacyMaterial);
 		tmp.font = fontAsset;
-		tmp.fontSharedMaterial = PresetMaterial(legacyMaterial, fontAsset);
+		tmp.fontSharedMaterial = PresetMaterial(legacyMaterial, fontAsset, presetFolder);
 		tmp.text = text;
 		tmp.fontSize = font.fontSize * characterSize;
 		tmp.lineSpacing = (lineSpacing - 1f) * 100f;
@@ -391,11 +419,16 @@ public static class WorldTextConverter
 	// shader does not, see WorldTextLayoutTests) and its render queue.
 	public static Material PresetMaterial(Material legacy, TMP_FontAsset fontAsset)
 	{
-		string path = PresetFolder + "/" + legacy.name + " (" + fontAsset.name + ").mat";
+		return PresetMaterial(legacy, fontAsset, PresetFolder);
+	}
+
+	private static Material PresetMaterial(Material legacy, TMP_FontAsset fontAsset, string presetFolder)
+	{
+		string path = presetFolder + "/" + legacy.name + " (" + fontAsset.name + ").mat";
 		Material preset = AssetDatabase.LoadAssetAtPath<Material>(path);
 		if (preset == null)
 		{
-			Directory.CreateDirectory(PresetFolder);
+			Directory.CreateDirectory(presetFolder);
 			preset = new Material(fontAsset.material);
 			AssetDatabase.CreateAsset(preset, path);
 		}
@@ -537,6 +570,28 @@ public static class WorldTextConverter
 		return path;
 	}
 
+	// Sibling indices from the root (a scene root's index is its place among
+	// the scene's roots).
+	private static int[] IndicesOf(Transform transform)
+	{
+		var indices = new List<int>();
+		for (; transform != null; transform = transform.parent)
+		{
+			indices.Insert(0, transform.GetSiblingIndex());
+		}
+		return indices.ToArray();
+	}
+
+	private static GameObject Find(GameObject[] roots, int[] indices)
+	{
+		Transform found = roots.Select(root => root.transform).FirstOrDefault(root => root.GetSiblingIndex() == indices[0]);
+		for (int i = 1; found != null && i < indices.Length; i++)
+		{
+			found = indices[i] < found.childCount ? found.GetChild(indices[i]) : null;
+		}
+		return found != null ? found.gameObject : null;
+	}
+
 	// Assets that may hold a reference into the asset: those that depend on it.
 	private static IEnumerable<string> Dependents(string asset)
 	{
@@ -603,12 +658,16 @@ public static class WorldTextConverter
 		SerializedProperty property = serialized.GetIterator();
 		while (property.Next(true))
 		{
-			if (property.propertyType != SerializedPropertyType.ObjectReference || property.objectReferenceValue == null || property.propertyPath == "m_GameObject")
+			// The object's own header (its GameObject and, in a prefab
+			// instance, its prefab source) is not a reference to rebind.
+			if (property.propertyType != SerializedPropertyType.ObjectReference || property.objectReferenceValue == null || HeaderProperties.Contains(property.propertyPath))
 			{
 				continue;
 			}
 			UnityEngine.Object value = property.objectReferenceValue;
 			(string path, string kind) target = default;
+			string instancePath = null;
+			int[] instanceIndices = null;
 			if (local != null && local.TryGetValue(value, out target))
 			{
 			}
@@ -628,6 +687,12 @@ public static class WorldTextConverter
 					continue;
 				}
 				target = (path, value is TextMesh ? "TextMesh" : "Transform");
+				if (source != value)
+				{
+					Transform instance = value is Transform i ? i : ((Component)value).transform;
+					instancePath = PathOf(instance);
+					instanceIndices = IndicesOf(instance);
+				}
 			}
 			else
 			{
@@ -643,6 +708,8 @@ public static class WorldTextConverter
 				targetAsset = targetAsset,
 				targetPath = target.path,
 				targetKind = target.kind,
+				instancePath = instancePath,
+				instanceIndices = instanceIndices,
 			};
 		}
 	}
@@ -675,14 +742,22 @@ public static class WorldTextConverter
 
 	// The converted object a reference now points at: the TextMeshPro for a
 	// TextMesh, the RectTransform for a Transform. Within the same prefab or
-	// scene it is the object there; from another asset, the one in the
-	// target prefab asset.
+	// scene it is the object there; in a prefab instance, the instance's own
+	// object; otherwise the one in the target prefab asset.
 	private static UnityEngine.Object Target(GameObject[] roots, Reference reference)
 	{
 		GameObject owner;
 		if (reference.holderAsset == reference.targetAsset)
 		{
 			owner = Find(roots, reference.targetPath);
+		}
+		else if (IsInstanceReference(reference))
+		{
+			owner = Find(roots, reference.instanceIndices);
+			if (owner != null && PathOf(owner.transform) != reference.instancePath)
+			{
+				owner = null;
+			}
 		}
 		else
 		{
@@ -694,6 +769,49 @@ public static class WorldTextConverter
 			return null;
 		}
 		return reference.targetKind == "TextMesh" ? owner.GetComponent<TextMeshPro>() : (UnityEngine.Object)owner.transform;
+	}
+
+	private static bool IsInstanceReference(Reference reference)
+	{
+		return reference.instanceIndices != null && reference.instanceIndices.Length > 0;
+	}
+
+	// Why the object a reference points at is not the converted one it was
+	// captured for, or null when it is: the right component, at the captured
+	// place in the holder, and in a prefab instance, the instance of the
+	// converted text in the target prefab.
+	private static string Mismatch(GameObject[] roots, Reference reference, UnityEngine.Object actual)
+	{
+		if (actual == null)
+		{
+			return "points at nothing";
+		}
+		if (reference.targetKind == "TextMesh" ? !(actual is TextMeshPro) : !(actual is Transform))
+		{
+			return "points at a " + actual.GetType().Name;
+		}
+		Transform transform = actual is Transform t ? t : ((Component)actual).transform;
+		bool inHolder = !EditorUtility.IsPersistent(actual) && roots.Contains(transform.root.gameObject);
+		if (reference.holderAsset == reference.targetAsset)
+		{
+			return inHolder && PathOf(transform) == reference.targetPath ? null : "points at " + PathOf(transform) + " outside the holder";
+		}
+		if (IsInstanceReference(reference))
+		{
+			int[] indices = IndicesOf(transform);
+			if (!inHolder || PathOf(transform) != reference.instancePath || !indices.SequenceEqual(reference.instanceIndices))
+			{
+				return "points at " + PathOf(transform) + " [" + string.Join(",", indices) + "], not at the instance's text [" + string.Join(",", reference.instanceIndices) + "]";
+			}
+			UnityEngine.Object source = PrefabUtility.GetCorrespondingObjectFromOriginalSource(actual);
+			Transform sourceTransform = source is Transform s ? s : (source as Component)?.transform;
+			return source != null && AssetDatabase.GetAssetPath(source) == reference.targetAsset && PathOf(sourceTransform) == reference.targetPath
+				? null
+				: "the instance's text does not come from " + reference.targetAsset + ": " + reference.targetPath;
+		}
+		return EditorUtility.IsPersistent(actual) && AssetDatabase.GetAssetPath(actual) == reference.targetAsset && PathOf(transform) == reference.targetPath
+			? null
+			: "points at " + PathOf(transform) + ", not into " + reference.targetAsset;
 	}
 
 	private static UnityEngine.Object Rebind(GameObject[] roots, Reference reference)

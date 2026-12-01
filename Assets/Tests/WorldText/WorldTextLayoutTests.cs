@@ -11,12 +11,15 @@ using UnityEngine.Rendering;
 
 // World text converted from TextMesh to TextMeshPro must not move, change
 // colour or change what it is drawn over (docs/plans/animation-and-text.md, T1).
-// The measuring code is WorldTextParity (Assembly-CSharp-Editor), which this
-// assembly cannot reference, so it is called by name. Nothing here opens a
-// scene; every object a test makes is hidden and destroyed again.
+// The measuring code is WorldTextParity and the converter WorldTextConverter
+// (Assembly-CSharp-Editor), which this assembly cannot reference, so they are
+// called by name. Nothing here opens a scene; every object a test makes is
+// destroyed again, and the converter test deletes the assets it makes.
 public class WorldTextLayoutTests
 {
 	private static readonly Type Parity = Type.GetType("WorldTextParity, Assembly-CSharp-Editor", true);
+
+	private static readonly Type Converter = Type.GetType("WorldTextConverter, Assembly-CSharp-Editor", true);
 
 	private const string Localization = "Assets/Resources/localization/localization_data.bytes";
 
@@ -130,7 +133,7 @@ public class WorldTextLayoutTests
 	public void PilotPrefabsAreConverted()
 	{
 		var problems = new List<string>();
-		foreach (var (asset, paths) in (IEnumerable<(string, string[])>)Type.GetType("WorldTextConverter, Assembly-CSharp-Editor", true).GetField("PilotTexts").GetValue(null))
+		foreach (var (asset, paths) in (IEnumerable<(string, string[])>)Converter.GetField("PilotTexts").GetValue(null))
 		{
 			if (!asset.EndsWith(".prefab", StringComparison.Ordinal))
 			{
@@ -154,6 +157,75 @@ public class WorldTextLayoutTests
 			}
 		}
 		Assert.IsEmpty(problems, string.Join("\n", problems));
+	}
+
+	// A holder with two same-named instances of a converted prefab keeps
+	// pointing at the second instance's text, not at the prefab's own text
+	// that every instance shares; Verify sees a reference moved to the first
+	// instance. Converts a throwaway prefab in a temporary folder, which it
+	// deletes again.
+	[Test]
+	public void ConverterKeepsPrefabInstanceReferences()
+	{
+		const string folder = "Assets/WorldTextConverterTest";
+		const string counterPath = folder + "/Counter.prefab";
+		const string holderPath = folder + "/Holder.prefab";
+		const string capturePath = "Temp/WorldTextConverterTest/references.json";
+		var texts = new[] { (counterPath, new[] { "Counter/Label" }) };
+		AssetDatabase.CreateFolder("Assets", "WorldTextConverterTest");
+		try
+		{
+			var font = Resources.Load<Font>("Localization/Fonts/CCBattleCryRegular");
+			var counter = new GameObject("Counter");
+			var label = new GameObject("Label");
+			label.transform.SetParent(counter.transform, false);
+			var textMesh = label.AddComponent<TextMesh>();
+			textMesh.font = font;
+			textMesh.text = "12";
+			label.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+			PrefabUtility.SaveAsPrefabAsset(counter, counterPath);
+			UnityEngine.Object.DestroyImmediate(counter);
+
+			var holder = new GameObject("Holder");
+			var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(counterPath);
+			PrefabUtility.InstantiatePrefab(prefab, holder.transform);
+			var second = (GameObject)PrefabUtility.InstantiatePrefab(prefab, holder.transform);
+			var references = holder.AddComponent<WorldTextConverterTestHolder>();
+			references.text = second.transform.Find("Label").GetComponent<TextMesh>();
+			references.label = second.transform.Find("Label");
+			PrefabUtility.SaveAsPrefabAsset(holder, holderPath);
+			UnityEngine.Object.DestroyImmediate(holder);
+
+			Converter.GetMethod("CaptureReferences", new[] { texts.GetType(), typeof(string) }).Invoke(null, new object[] { texts, capturePath });
+			string report = (string)Converter.GetMethod("Convert", new[] { texts.GetType(), typeof(string), typeof(string) }).Invoke(null, new object[] { texts, capturePath, folder });
+			StringAssert.Contains("Verified", report);
+
+			var saved = AssetDatabase.LoadAssetAtPath<GameObject>(holderPath).GetComponent<WorldTextConverterTestHolder>();
+			Transform secondLabel = saved.transform.GetChild(1).Find("Label");
+			Assert.That(saved.text, Is.InstanceOf<TextMeshPro>());
+			Assert.That(saved.text, Is.SameAs(secondLabel.GetComponent<TextMeshPro>()));
+			Assert.That(saved.label, Is.SameAs(secondLabel));
+
+			GameObject contents = PrefabUtility.LoadPrefabContents(holderPath);
+			try
+			{
+				contents.GetComponent<WorldTextConverterTestHolder>().text = contents.transform.GetChild(0).Find("Label").GetComponent<TextMeshPro>();
+				PrefabUtility.SaveAsPrefabAsset(contents, holderPath);
+			}
+			finally
+			{
+				PrefabUtility.UnloadPrefabContents(contents);
+			}
+			StringAssert.Contains("not at the instance's text", (string)Converter.GetMethod("Verify", new[] { texts.GetType(), typeof(string) }).Invoke(null, new object[] { texts, capturePath }));
+		}
+		finally
+		{
+			AssetDatabase.DeleteAsset(folder);
+			if (System.IO.Directory.Exists("Temp/WorldTextConverterTest"))
+			{
+				System.IO.Directory.Delete("Temp/WorldTextConverterTest", true);
+			}
+		}
 	}
 
 	private static bool HasCharacter(TMP_FontAsset fontAsset, char c)
