@@ -55,6 +55,20 @@ public static class AnimationPlaybackConverter
 
 	private static readonly string[] LoadingIndicatorClips = { "LoadingIndicatorRoll" };
 
+	// The six Halloween/Indy masks and hats that fly away from a pig. Their
+	// clip is only used by these prefabs, so the whole group moves together.
+	private static readonly string[] MaskAssets =
+	{
+		"Assets/Prefab/DemonMask.prefab",
+		"Assets/Prefab/DraculaMask.prefab",
+		"Assets/Prefab/IndyHat.prefab",
+		"Assets/Prefab/JasonMask.prefab",
+		"Assets/Prefab/LecterMask.prefab",
+		"Assets/Prefab/MummyMask.prefab",
+	};
+
+	private static readonly string[] MaskClips = { "HalloweenMaskFlyAway" };
+
 	private static readonly string[] PilotAssets =
 	{
 		"Assets/Prefab/Bird_Blue.prefab",
@@ -84,6 +98,17 @@ public static class AnimationPlaybackConverter
 	public static ConversionReport[] ConvertLoadingIndicators()
 	{
 		return ConvertBatch("Loading indicators", LoadingIndicatorAssets, LoadingIndicatorClips);
+	}
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert Mask Animations")]
+	public static void ConvertMaskAnimationsMenu()
+	{
+		ConvertMaskAnimations();
+	}
+
+	public static ConversionReport[] ConvertMaskAnimations()
+	{
+		return ConvertBatch("Mask animations", MaskAssets, MaskClips);
 	}
 
 	public static ConversionReport[] ConvertBatch(string label, string[] assets, string[] clipNames)
@@ -392,6 +417,7 @@ public static class AnimationPlaybackConverter
 				serialized.FindProperty("m_Clock").intValue = (int)animation.updateMode;
 				serialized.FindProperty("m_Culling").intValue = animation.cullingType == AnimationCullingType.AlwaysAnimate ? 0 : 1;
 				serialized.FindProperty("m_AnimatePhysics").boolValue = animation.animatePhysics;
+				WriteMaterialCurves(serialized, clips, mapped);
 				serialized.ApplyModifiedPropertiesWithoutUndo();
 			}
 
@@ -401,6 +427,70 @@ public static class AnimationPlaybackConverter
 			report.Converted++;
 			report.Components.Add($"{PathOf(playback.transform)}: {mapped.Count} clip(s)");
 		}
+	}
+
+	// A Playables graph does not sample the legacy Material bindings that a mask
+	// fade uses. Copy those curves onto the component so the runtime adapter can
+	// evaluate them on the same clock and with the same weights.
+	private static void WriteMaterialCurves(SerializedObject serialized, List<AnimationClip> originals, List<AnimationClip> mapped)
+	{
+		var entries = new List<MaterialCurveData>();
+		for (int i = 0; i < originals.Count; i++)
+		{
+			AnimationClip original = originals[i];
+			if (!original)
+			{
+				continue;
+			}
+			foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(original))
+			{
+				string property;
+				if (binding.type == typeof(Material))
+				{
+					property = binding.propertyName;
+				}
+				else if (binding.type == typeof(Renderer) && binding.propertyName.StartsWith("material.", StringComparison.Ordinal))
+				{
+					property = binding.propertyName.Substring("material.".Length);
+				}
+				else
+				{
+					continue;
+				}
+				AnimationCurve curve = AnimationUtility.GetEditorCurve(original, binding);
+				if (curve != null)
+				{
+					entries.Add(new MaterialCurveData
+					{
+						Clip = mapped[i] ? mapped[i].name : original.name,
+						Path = binding.path,
+						Property = property,
+						Curve = curve,
+					});
+				}
+			}
+		}
+		SerializedProperty curves = serialized.FindProperty("m_MaterialCurves");
+		curves.arraySize = entries.Count;
+		for (int i = 0; i < entries.Count; i++)
+		{
+			SerializedProperty entry = curves.GetArrayElementAtIndex(i);
+			entry.FindPropertyRelative("clip").stringValue = entries[i].Clip;
+			entry.FindPropertyRelative("path").stringValue = entries[i].Path;
+			entry.FindPropertyRelative("property").stringValue = entries[i].Property;
+			entry.FindPropertyRelative("curve").animationCurveValue = entries[i].Curve;
+		}
+	}
+
+	private sealed class MaterialCurveData
+	{
+		public string Clip;
+
+		public string Path;
+
+		public string Property;
+
+		public AnimationCurve Curve;
 	}
 
 	private static List<AnimationClip> ReadClips(Animation animation)
@@ -464,9 +554,32 @@ public static class AnimationPlaybackConverter
 			settings.startTime = 0f;
 			settings.stopTime = legacyLength;
 			AnimationUtility.SetAnimationClipSettings(clip, settings);
+			ClearEditorCurveCache(clip);
 			EditorUtility.SetDirty(clip);
 		}
 		AssetDatabase.SaveAssets();
+	}
+
+	// AnimationUtility.GetCurveBindings populates an editor-only mirror of the
+	// curves (m_EditorCurves) that Unity then writes into the .anim file. It is
+	// not runtime data; clear it so the cutover diff stays the legacy flag, the
+	// settings and the bindings instead of hundreds of duplicated keyframes.
+	private static void ClearEditorCurveCache(AnimationClip clip)
+	{
+		using (var serialized = new SerializedObject(clip))
+		{
+			SerializedProperty curves = serialized.FindProperty("m_EditorCurves");
+			if (curves != null)
+			{
+				curves.arraySize = 0;
+			}
+			SerializedProperty euler = serialized.FindProperty("m_EulerEditorCurves");
+			if (euler != null)
+			{
+				euler.arraySize = 0;
+			}
+			serialized.ApplyModifiedPropertiesWithoutUndo();
+		}
 	}
 
 	private static AnimationClip IsolatedCopy(AnimationClip clip, ConversionReport report)

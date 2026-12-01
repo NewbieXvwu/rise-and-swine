@@ -308,6 +308,7 @@ namespace RiseAndSwine.Modding
 			ApplyWeights();
 			ApplyTimes();
 			m_Graph.Evaluate(0f);
+			ApplyMaterialCurves();
 			if (m_AnimatePhysics)
 			{
 				Physics.SyncTransforms();
@@ -324,6 +325,99 @@ namespace RiseAndSwine.Modding
 				}
 			}
 			return false;
+		}
+
+		private void ApplyMaterialCurves()
+		{
+			if (m_MaterialCurves == null || m_MaterialCurves.Length == 0)
+			{
+				return;
+			}
+			for (int i = 0; i < m_MaterialApplications.Count; i++)
+			{
+				MaterialApplication application = m_MaterialApplications[i];
+				application.Used = false;
+				application.Color = application.BaseColor;
+			}
+			foreach (LayerPlayables layer in m_Layers)
+			{
+				float total = 0f;
+				foreach (PlaybackState state in layer.States)
+				{
+					if (state.IsActive)
+					{
+						total += state.Weight;
+					}
+				}
+				if (total <= 0f)
+				{
+					continue;
+				}
+				foreach (PlaybackState state in layer.States)
+				{
+					if (!state.IsActive)
+					{
+						continue;
+					}
+					float weight = state.Weight / total;
+					float time = EvaluateTime(state);
+					for (int i = 0; i < m_MaterialCurves.Length; i++)
+					{
+						MaterialCurveBinding binding = m_MaterialCurves[i];
+						if (binding == null || binding.clip != state.Name || binding.curve == null || string.IsNullOrEmpty(binding.property))
+						{
+							continue;
+						}
+						int dot = binding.property.LastIndexOf('.');
+						if (dot <= 0 || dot == binding.property.Length - 1)
+						{
+							continue;
+						}
+						Transform target = string.IsNullOrEmpty(binding.path) ? transform : transform.Find(binding.path);
+						Renderer renderer = target ? target.GetComponent<Renderer>() : null;
+						if (!renderer)
+						{
+							continue;
+						}
+						string property = binding.property.Substring(0, dot);
+						string channel = binding.property.Substring(dot + 1);
+						MaterialApplication application = MaterialApplicationFor(renderer, property);
+						float value = binding.curve.Evaluate(time) * weight;
+						application.Add(channel, value);
+					}
+				}
+			}
+			for (int i = 0; i < m_MaterialApplications.Count; i++)
+			{
+				MaterialApplication application = m_MaterialApplications[i];
+				if (application.Used && application.Renderer)
+				{
+					application.Material.SetColor(application.Property, application.Color);
+				}
+			}
+		}
+
+		private MaterialApplication MaterialApplicationFor(Renderer renderer, string property)
+		{
+			for (int i = 0; i < m_MaterialApplications.Count; i++)
+			{
+				MaterialApplication existing = m_MaterialApplications[i];
+				if (existing.Renderer == renderer && existing.Property == property)
+				{
+					return existing;
+				}
+			}
+			Material material = renderer.material;
+			var application = new MaterialApplication
+			{
+				Renderer = renderer,
+				Material = material,
+				Property = property,
+				BaseColor = material.HasProperty(property) ? material.GetColor(property) : Color.white,
+			};
+			application.Color = application.BaseColor;
+			m_MaterialApplications.Add(application);
+			return application;
 		}
 
 		private bool ShouldAnimate()
@@ -556,6 +650,45 @@ namespace RiseAndSwine.Modding
 			public AnimationEvent Event;
 		}
 
+		private sealed class MaterialApplication
+		{
+			public Renderer Renderer;
+
+			public Material Material;
+
+			public string Property;
+
+			public Color BaseColor;
+
+			public Color Color;
+
+			public bool Used;
+
+			public void Add(string channel, float value)
+			{
+				Color color = Color;
+				switch (channel)
+				{
+					case "r":
+						color.r = value;
+						break;
+					case "g":
+						color.g = value;
+						break;
+					case "b":
+						color.b = value;
+						break;
+					case "a":
+						color.a = value;
+						break;
+					default:
+						return;
+				}
+				Used = true;
+				Color = color;
+			}
+		}
+
 		private sealed class LayerPlayables
 		{
 			public int Index;
@@ -576,6 +709,8 @@ namespace RiseAndSwine.Modding
 		private AnimationLayerMixerPlayable m_LayerMixer;
 
 		private readonly List<LayerPlayables> m_Layers = new List<LayerPlayables>();
+
+		private readonly List<MaterialApplication> m_MaterialApplications = new List<MaterialApplication>();
 
 		private Animator m_Animator;
 
