@@ -1,4 +1,5 @@
 ﻿#if UNITY_EDITOR
+using System.IO;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -24,6 +25,16 @@ public sealed class ClipLessAnimationCleanupTests
 			GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
 			Assert.IsNotNull(prefab, path);
 			Assert.IsEmpty(prefab.GetComponentsInChildren<Animation>(true), path + " still has an Animation");
+		}
+	}
+
+	[Test]
+	public void MainMenuHasNoClipLessAnimations()
+	{
+		string text = File.ReadAllText("Assets/Scene/Scenes/UI/MainMenu.unity");
+		foreach (string id in new[] { "1696", "1698", "1699", "1706" })
+		{
+			Assert.IsFalse(text.Contains("--- !u!111 &" + id), "MainMenu still has clip-less Animation &" + id);
 		}
 	}
 
