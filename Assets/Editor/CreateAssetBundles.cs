@@ -20,11 +20,11 @@ public class CreateAssetBundles
 		Directory.CreateDirectory(outputDirectory);
 		// LZ4 (chunk-based) bundles load only the chunks that are read. With the
 		// default LZMA, AssetBundle.LoadFromFile decompresses each whole bundle
-		// into RAM first, which iOS punishes with slow starts and memory kills.
-		BuildAssetBundleOptions options = target == BuildTarget.WebGL || target == BuildTarget.iOS
-			? BuildAssetBundleOptions.ChunkBasedCompression
-			: BuildAssetBundleOptions.None;
-		AssetBundleManifest manifest = BuildPipeline.BuildAssetBundles(outputDirectory, options, target);
+		// into RAM first and keeps it there while the bundle is open: 5.65 MB on
+		// a chapter 1 level and 30.27 MB in chapter 6
+		// (docs/research/runtime-memory.md). Every platform uses LZ4 for that,
+		// at the cost of somewhat larger files.
+		AssetBundleManifest manifest = BuildPipeline.BuildAssetBundles(outputDirectory, BuildAssetBundleOptions.ChunkBasedCompression, target);
 		if (manifest == null || manifest.GetAllAssetBundles().Length == 0)
 			throw new InvalidOperationException("Unity did not generate any asset bundles.");
 
