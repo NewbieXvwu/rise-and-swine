@@ -481,6 +481,10 @@ public static class WorldTextConverter
 			case "GUI/Text Shader":
 				return false;
 			case "_Custom/Text Shader With Z Test":
+			// Also depth-tested and blind to vertex colour; it writes depth too,
+			// which the TextMeshPro shader does not. Only the Amazon daily
+			// reward's two texts use it, and the game never shows them.
+			case "_Custom/Unlit_Alpha8Bit_Color":
 				return true;
 			default:
 				throw new InvalidOperationException(legacy.name + " uses " + legacy.shader.name + ", which world text has no preset for");
