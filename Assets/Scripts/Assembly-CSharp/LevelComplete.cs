@@ -44,7 +44,7 @@ public class LevelComplete : WPFMonoBehaviour
 		KeyListener.keyPressed += HandleKeyListenerkeyPressed;
 		if (m_music)
 		{
-			m_music.GetComponent<AudioSource>().Play();
+			AudioOutput.Play(m_music.GetComponent<AudioSource>());
 		}
 	}
 

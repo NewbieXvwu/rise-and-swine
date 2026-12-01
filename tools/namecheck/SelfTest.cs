@@ -61,6 +61,36 @@ internal static class SelfTest
 				() => File.WriteAllText(physicsProbe, "using UnityEngine;\npublic class SelfTestPhysicsProbe : MonoBehaviour\n{\n\t// Physics.Raycast(origin, direction) in a comment is not code.\n\tprivate string m_text = \"Physics.OverlapSphere(position, radius)\";\n\n\tprivate bool Probe()\n\t{\n\t\treturn Physics2D.Raycast(Vector2.zero, Vector2.up) && GamePhysics.CheckSphere(Vector3.zero, 1f, -1);\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(physicsProbe));
 
+			var audioProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestAudioProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"play an AudioSource directly in game code",
+				() => File.WriteAllText(audioProbe, "using UnityEngine;\npublic class SelfTestAudioProbe : MonoBehaviour\n{\n\tprivate AudioSource m_source;\n\tprivate void Probe()\n\t{\n\t\tm_source.Play();\n\t\tGetComponent<AudioSource>().Play();\n\t\tAudioListener.pause = true;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(audioProbe),
+				"AudioSource.Play bypasses AudioOutput",
+				"AudioListener.pause bypasses AudioOutput");
+
+			CheckClean(
+				fixture,
+				failures,
+				"call ParticleSystem.Play and Animation.Play",
+				() => File.WriteAllText(audioProbe, "using UnityEngine;\npublic class SelfTestAudioProbe : MonoBehaviour\n{\n\tprivate ParticleSystem m_particles;\n\tprivate Animation m_animation;\n\tprivate void Probe()\n\t{\n\t\tm_particles.Play();\n\t\tm_animation.Play();\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(audioProbe));
+
+			var audioOutput = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/Desktop/AudioOutput.cs");
+			CheckClean(
+				fixture,
+				failures,
+				"play an AudioSource inside AudioOutput",
+				() =>
+				{
+					var text = File.ReadAllText(audioOutput);
+					var at = text.LastIndexOf('}');
+					File.WriteAllText(audioOutput, text.Insert(at, "\n\tprivate static void SelfTestPlay(AudioSource source)\n\t{\n\t\tsource.Play();\n\t}\n"));
+				},
+				Restorer(audioOutput));
+
 			var levelManager = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/LevelManager.cs");
 			Check(
 				fixture,
@@ -373,6 +403,88 @@ internal static class SelfTest
 					restoreTimeChallenge();
 				},
 				"TimeChallenge.m_targetTime resolves to nothing in ObjectDeserializer");
+
+			// reflection-sites.txt, written for the fixture's own calls.
+			var sitesList = Path.Combine(fixture, ReflectionSites.ListPath);
+			Directory.CreateDirectory(Path.GetDirectoryName(sitesList)!);
+			File.WriteAllLines(sitesList, ReflectionSites.Find(fixture).Select(site => $"{site.Member}\t{site.Call}\tself-test"));
+			CheckClean(fixture, failures, "list every reflection call by a name that is not a constant", () => { }, () => { });
+			var reflectionProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestReflectionProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"add a reflection call by a name that is not a constant",
+				() => File.WriteAllText(reflectionProbe, "public static class SelfTestReflectionProbe\n{\n"
+					+ "\tpublic static object Find(System.Type type, string name) => type.GetField(name);\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(reflectionProbe),
+				"type.GetField(name) in SelfTestReflectionProbe.Find(System.Type,string) finds or lists members by a name that is not a compile-time constant");
+			CheckClean(
+				fixture,
+				failures,
+				"add reflection calls by constant names and a delegate's Invoke",
+				() => File.WriteAllText(reflectionProbe, "public static class SelfTestReflectionProbe\n{\n\tconst string Prefix = \"m_\";\n"
+					+ "\tpublic static object Named(System.Type type) => type.GetField(Prefix + nameof(Named) + \"x\");\n"
+					+ "\tpublic static void Call(System.Action<string> done, string text) => done?.Invoke(text);\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(reflectionProbe));
+			Check(
+				fixture,
+				failures,
+				"list a reflection call the code does not have",
+				() => File.AppendAllText(sitesList, "Gone.Find()\ttype.GetFields()\tself-test\n"),
+				Restorer(sitesList),
+				"Gone.Find()\ttype.GetFields() is listed 1 time(s), but the code has 0");
+			File.Delete(sitesList);
+
+			// These run before the breakages below that are left in place.
+			var partButton = Path.Combine(fixture, "Assets/Prefab/PartButton.prefab");
+			Check(
+				fixture,
+				failures,
+				"point a DraggableButton at a method that does not exist",
+				() => Replace(partButton, "  targetComponent: \n  methodToInvoke: \n", "  targetComponent: Shop\n  methodToInvoke: ChangeShopPageRenamed\n"),
+				Restorer(partButton),
+				"DraggableButton calls Shop.ChangeShopPageRenamed, which does not exist");
+			Check(
+				fixture,
+				failures,
+				"point a DraggableButton at a method whose parameters it cannot pass",
+				() => Replace(partButton, "  targetComponent: \n  methodToInvoke: \n", "  targetComponent: Shop\n  methodToInvoke: ChangeShopPage\n"),
+				Restorer(partButton),
+				"DraggableButton calls Shop.ChangeShopPage, which takes parameters it cannot pass");
+			CheckClean(
+				fixture,
+				failures,
+				"point a DraggableButton at a public method with one string parameter",
+				() => Replace(partButton, "  messageTargetObject: {fileID: 0}\n  targetComponent: \n  methodToInvoke: \n",
+					"  messageTargetObject: {fileID: 1127969213659788}\n  targetComponent: Shop\n  methodToInvoke: PurchaseItem\n"),
+				Restorer(partButton));
+			var genericProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestSerializerProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"create an XmlSerializer for a type parameter",
+				() => File.WriteAllText(genericProbe, "using System.Xml.Serialization;\npublic static class SelfTestSerializerProbe\n{\n"
+					+ "\tpublic static XmlSerializer For<TModel>() => new XmlSerializer(typeof(TModel));\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(genericProbe),
+				"XmlSerializer for the type parameter TModel");
+
+			var contraptionFile = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/ContraptionDataset.cs");
+			Check(
+				fixture,
+				failures,
+				"add an XML attribute in a base class of a contraption type",
+				() => Replace(contraptionFile, "\tpublic class ContraptionDatasetUnit\n\t{\n",
+					"\tpublic class UnitBase\n\t{\n\t\t[XmlAttribute(\"kind\")]\n\t\tpublic int kind;\n\t}\n\n\tpublic class ContraptionDatasetUnit : UnitBase\n\t{\n"),
+				Restorer(contraptionFile),
+				"wpf-names string \"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@kind\" is new");
+
+			CheckClean(
+				fixture,
+				failures,
+				"move a contraption XML attribute into a base class",
+				() => Replace(contraptionFile, "\tpublic class ContraptionDatasetUnit\n\t{\n\t\t[XmlAttribute(\"x\")]\n\t\tpublic int x;\n",
+					"\tpublic class UnitBase\n\t{\n\t\t[XmlAttribute(\"x\")]\n\t\tpublic int x;\n\t}\n\n\tpublic class ContraptionDatasetUnit : UnitBase\n\t{\n"),
+				Restorer(contraptionFile));
 
 			Check(
 				fixture,
@@ -877,6 +989,9 @@ internal static class SelfTest
 		CopyFile(
 			Path.Combine(root, "Assets/Prefab/InGameFlightMenu.prefab"),
 			Path.Combine(fixture, "Assets/Prefab/InGameFlightMenu.prefab"));
+		CopyFile(
+			Path.Combine(root, "Assets/Prefab/PartButton.prefab"),
+			Path.Combine(fixture, "Assets/Prefab/PartButton.prefab"));
 		CopyFile(
 			Path.Combine(root, "Assets/Prefab/EpisodeSandboxLevels.prefab"),
 			Path.Combine(fixture, "Assets/Prefab/EpisodeSandboxLevels.prefab"));

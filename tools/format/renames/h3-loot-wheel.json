@@ -1,0 +1,21 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "F:LootWheelRewards.PRIZE_AMOUNTS_CONFIG", "new": "PrizeAmountsConfig" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootWheelRewards.PRIZE_VALUES_CONFIG", "new": "PrizeValuesConfig" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootWheelRewards.SPIN_PRICE_PARAMS", "new": "SpinPriceParams" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootWheelRewards.DESSERT_0", "new": "Dessert0Key" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootWheelRewards.DESSERT_1", "new": "Dessert1Key" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootWheelRewards.DESSERT_2", "new": "Dessert2Key" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootWheelRewards.SCRAP_0", "new": "Scrap0Key" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootWheelRewards.SCRAP_1", "new": "Scrap1Key" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootWheelRewards.POWERUP", "new": "Powerup" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootWheelRewards.COMMON", "new": "Common" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootWheelRewards.RARE", "new": "Rare" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootWheelRewards.EPIC", "new": "Epic" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootWheelRewards.VAR_PERCENTAGE", "new": "VariationPercentage" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootWheelRewards.PRICE_MULTIPLIER", "new": "PriceMultiplier" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootWheelPopup.scrapWasVsibile", "new": "scrapWasVisible" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootWheelPopup.rendererMaterialPair", "new": "rendererMaterials" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootWheelRewardingRoutine.bgDictionary", "new": "backgroundDictionary" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootWheelRewardingRoutine.OnClosed", "new": "onClosed" },
+  { "assembly": "Assembly-CSharp", "member": "F:LootWheel.OnStarAnimationEnd", "new": "onStarAnimationEnd" }
+]

@@ -38,3 +38,15 @@ bbdca53689f148b52355a261c394c60998b0b9a7
 932fc466877ad11ea4c4535f99067ba327959b92
 # Rename WPFMonoBehaviour's component shadows to Cached names (H4)
 04caa0f9132c55088276a8ab1804a2b35f8e0841
+# Rename private Audio members from the H3 pilot mapping (H3)
+1f875db72c9aa4fbc70b840060cc121666a3f176
+# Rename private shop and customization members from the H3 mapping (H3)
+c9231ba3c2193bc13379d8f003b94e04eee727a5
+# Rename private loot wheel members from the H3 mapping (H3)
+da0ad4bacc335482f9f1f69f08a77ce857fb9b8b
+# Rename private daily challenge members from the H3 mapping (H3)
+5b1b193069087eb379339a0b4f74b97bc634dac3
+# Rename private save and progress members from the H3 mapping (H3)
+94da5a7652d3584ce07ef6290e3cfc29c3dc623a
+# Rename private loot crate members from the H3 mapping (H3)
+daeba6779209ce1e328c348790ea1cd903513b79

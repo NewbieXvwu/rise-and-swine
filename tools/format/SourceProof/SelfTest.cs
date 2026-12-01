@@ -95,6 +95,47 @@ internal static class SelfTest
 		("renamed in a string too", "class C { string M() { int num = 1; return \"num\" + num; } }\n", "class C { string M() { int count = 1; return \"count\" + count; } }\n", false),
 	};
 
+	// Cases for --allow-member-renames with the mapping C.num → count, C.Get → Read.
+	private static readonly (string Name, string Before, string After, bool Allowed)[] MemberRenameCases =
+	{
+		("the mapped field renamed where it is declared and used", "class C { int num; int M() { return num + this.num; } }\n",
+			"class C { int count; int M() { return count + this.count; } }\n", true),
+		("renamed in another file's member access", "class D { int M(C c) { return c.num; } }\n", "class D { int M(C c) { return c.count; } }\n", true),
+		("another new name", "class C { int num; int M() { return num; } }\n", "class C { int total; int M() { return total; } }\n", false),
+		("renamed in a comment too", "class C { int num; } // num\n", "class C { int count; } // count\n", false),
+		("renamed in a string too", "class C { int num; string M() { return \"num\"; } }\n", "class C { int count; string M() { return \"count\"; } }\n", false),
+		("a line added", "class C { int num; }\n", "class C { int count; }\n\n", false),
+		("a cref renamed", "class C\n{\n\t/// <summary>See <see cref=\"Get\"/> and <see cref=\"C.num\"/>.</summary>\n\tint Get() => 1;\n}\n",
+			"class C\n{\n\t/// <summary>See <see cref=\"Read\"/> and <see cref=\"C.count\"/>.</summary>\n\tint Read() => 1;\n}\n", true),
+		("a cref renamed and its text changed", "class C\n{\n\t/// <summary>See <see cref=\"Get\"/>.</summary>\n\tint Get() => 1;\n}\n",
+			"class C\n{\n\t/// <summary>Use <see cref=\"Read\"/>.</summary>\n\tint Read() => 1;\n}\n", false),
+		("the name renamed in a documentation comment's text", "class C\n{\n\t/// <summary>Get it.</summary>\n\tint Get() => 1;\n}\n",
+			"class C\n{\n\t/// <summary>Read it.</summary>\n\tint Read() => 1;\n}\n", false),
+	};
+
+	// Cases for --allow-member-renames with attributes: C.num → count, C.speed →
+	// velocity with [FormerlySerializedAs("speed")], C.m_limit → Limit with
+	// [LevelDataName("m_limit")].
+	private const string Fields = "using UnityEngine;\nclass C\n{\n\t[SerializeField]\n\tprivate float speed;\n\tpublic float m_limit;\n\tint num;\n}\n";
+	private const string Renamed = "using UnityEngine;\nusing UnityEngine.Serialization;\nclass C\n{\n\t[FormerlySerializedAs(\"speed\")]\n\t[SerializeField]\n\tprivate float velocity;\n"
+		+ "\t[LevelDataName(\"m_limit\")]\n\tpublic float Limit;\n\tint count;\n}\n";
+
+	private static readonly (string Name, string Before, string After, bool Allowed)[] AttributeCases =
+	{
+		("the requested attributes and the using inserted on lines of their own", Fields, Renamed, true),
+		("the using already there", Fields.Replace("using UnityEngine;\n", "using UnityEngine;\nusing UnityEngine.Serialization;\n"), Renamed, true),
+		("a qualified attribute name without the using", Fields,
+			Renamed.Replace("using UnityEngine.Serialization;\n", "").Replace("[FormerlySerializedAs(", "[UnityEngine.Serialization.FormerlySerializedAsAttribute("), true),
+		("an attribute added to an existing list", Fields,
+			Renamed.Replace("\t[FormerlySerializedAs(\"speed\")]\n\t[SerializeField]", "\t[SerializeField, FormerlySerializedAs(\"speed\")]"), false),
+		("an attribute on the declaration's line", Fields,
+			Renamed.Replace("\t[LevelDataName(\"m_limit\")]\n\tpublic float Limit;", "\t[LevelDataName(\"m_limit\")] public float Limit;\n"), false),
+		("a requested attribute missing", Fields, Renamed.Replace("\t[LevelDataName(\"m_limit\")]\n", ""), false),
+		("a requested attribute with another name", Fields, Renamed.Replace("(\"speed\")", "(\"velocity\")"), false),
+		("an attribute nobody asked for", Fields, Renamed.Replace("\tint count;", "\t[System.NonSerialized]\n\tint count;"), false),
+		("another using inserted", Fields, Renamed.Replace("using UnityEngine.Serialization;\n", "using UnityEngine.Serialization;\nusing System;\n"), false),
+	};
+
 	public static int Run()
 	{
 		var failures = 0;
@@ -130,7 +171,26 @@ internal static class SelfTest
 			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} keep-only: unwanted qualifier drops are put back: {result?.TrimEnd()}");
 			failures += ok ? 0 : 1;
 		}
+		var memberMapping = new[] { new FormatShared.MemberRename("Case", "F:C.num", "count"), new FormatShared.MemberRename("Case", "M:C.Get", "Read") };
+		var attributeMapping = new[]
+		{
+			memberMapping[0],
+			new FormatShared.MemberRename("Case", "F:C.speed", "velocity", FormerlySerializedAs: true),
+			new FormatShared.MemberRename("Case", "F:C.m_limit", "Limit", LevelDataName: true),
+		};
+		foreach (var (label, cases, mapping) in new[] { ("tokens (member renames)", MemberRenameCases, memberMapping), ("tokens (member renames with attributes)", AttributeCases, attributeMapping) })
+		{
+			foreach (var (name, before, after, allowed) in cases)
+			{
+				var problem = TokenProof.Compare(Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after), options, new TokenProof.Stats(),
+					memberRenames: mapping, inserted: mapping);
+				var ok = allowed ? problem == null : problem != null;
+				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {label}: {name}: {(problem ?? "allowed")}");
+				failures += ok ? 0 : 1;
+			}
+		}
 		failures += IlCases();
+		failures += IlRenameCases();
 		Console.WriteLine(failures == 0 ? "Self-test passed." : $"Self-test: {failures} cases failed.");
 		return failures == 0 ? 0 : 1;
 	}
@@ -189,7 +249,7 @@ internal static class SelfTest
 				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il: {name}: {(difference?.Replace("\n", " ") ?? "identical")}");
 				failures += ok ? 0 : 1;
 			}
-			failures += MemberRenameCases(directory, runtime, search);
+			failures += PathCases(directory, runtime, search);
 			return failures;
 		}
 		finally
@@ -198,45 +258,323 @@ internal static class SelfTest
 		}
 	}
 
-	// The base side of a member rename is dumped with the mapping: the rename
-	// alone is accepted, a rename the mapping does not list or any other
-	// change is not.
-	private static int MemberRenameCases(string directory, List<MetadataReference> runtime, List<string> search)
+	// Member renames (--member-renames). FormerlySerializedAs comes from another
+	// assembly, as it comes from UnityEngine.CoreModule; LevelDataName is the
+	// game's own.
+	private static int IlRenameCases()
 	{
-		const string code = "public class W { public object {0} { get { return null; } set { } } public int {1}; } "
-			+ "public class D : W { int M() { {0} = this.{0}; return {1} + {2}; } }";
-		string Source(string property, string field, string constant) =>
-			code.Replace("{0}", property).Replace("{1}", field).Replace("{2}", constant);
-		var mapping = new List<FormatShared.MemberRename> { new("Client", "P:W.animation", "CachedAnimation") };
-		var cases = new (string Name, string After, bool Allowed)[]
+		var directory = Path.Combine(Path.GetTempPath(), "sourceproof-selftest-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(directory);
+		try
 		{
-			("a property renamed as mapped", Source("CachedAnimation", "count", "1"), true),
-			("a property renamed as mapped, with another change", Source("CachedAnimation", "count", "2"), false),
-			("a property renamed as mapped and a field renamed without a mapping", Source("CachedAnimation", "Count", "1"), false),
-			("a property renamed differently than mapped", Source("Animation", "count", "1"), false),
+			var runtime = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+				.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
+			var search = new List<string> { directory, Path.GetDirectoryName(typeof(object).Assembly.Location)! };
+			var unity = Compile(directory, "UnityStub", "namespace UnityEngine.Serialization { public sealed class FormerlySerializedAsAttribute : System.Attribute "
+				+ "{ public FormerlySerializedAsAttribute(string oldName) { } } }", runtime);
+			var references = runtime.Append(unity).ToList();
+			var failures = DocCommentIds(directory, runtime);
+
+			static FormatShared.MemberRename M(string id, string name, bool serialized = false, bool level = false) =>
+				new("Client", id, name, serialized, level);
+			const string members = "using System; using System.Collections.Generic; class C { int {f}; event Action {e}; int {p} { get; set; } "
+				+ "int {m}(int x) { Func<int> f = () => x + {f}; return Local() + f(); int Local() => x; } "
+				+ "IEnumerable<int> Items() { yield return {f}; } "
+				+ "int Use() { {e} += () => { }; {e}?.Invoke(); return {m}(1) + {p} + {m}(2); } }";
+			static string Fill(string f, string e, string p, string m) => members.Replace("{f}", f).Replace("{e}", e).Replace("{p}", p).Replace("{m}", m);
+			var four = new[] { M("F:C.num", "count"), M("E:C.Changed", "Updated"), M("P:C.Size", "Length"), M("M:C.Compute(System.Int32)", "Calculate") };
+			const string overloads = "using System; class O { int {a}(int x) { Func<int> f = () => x; return f(); } int {b}(string s) { Func<int> f = () => s.Length; return f(); } "
+				+ "int Use() => {a}(1) + {b}(\"a\"); }";
+			const string iterator = "using System.Collections.Generic; class I { IEnumerable<int> {0}() { yield return 1; } object Use() => {0}(); }";
+			const string generic = "class G<T> { T {0}; T {1}() => {0}; static int Use() => new G<int>().{1}() + new G<int>().{0}; }";
+			const string level = "[System.AttributeUsage(System.AttributeTargets.Field | System.AttributeTargets.Property, AllowMultiple = true)] "
+				+ "public sealed class LevelDataNameAttribute : System.Attribute { public LevelDataNameAttribute(string name) { } }\n";
+			const string wpf = "public class W { public object {0} { get { return null; } set { } } public int {1}; } "
+				+ "public class D : W { int M() { {0} = this.{0}; return {1} + {2}; } }";
+			static string Wpf(string property, string field, string constant) => wpf.Replace("{0}", property).Replace("{1}", field).Replace("{2}", constant);
+			var cached = new[] { M("P:W.animation", "CachedAnimation") };
+			var serialized = new[] { M("F:S.speed", "velocity", serialized: true) };
+			// The base uses the attribute's assembly already, as Assembly-CSharp does.
+			const string Serialized = "using UnityEngine.Serialization; class S { [FormerlySerializedAs(\"x\")] int y; ";
+			var cases = new (string Name, string Before, string After, FormatShared.MemberRename[] Mapping, bool Allowed)[]
+			{
+				("a field, an event, an auto-property and a method with a lambda and a local function renamed",
+					Fill("num", "Changed", "Size", "Compute"), Fill("count", "Updated", "Length", "Calculate"), four, true),
+				("the same renames and a changed constant",
+					Fill("num", "Changed", "Size", "Compute"), Fill("count", "Updated", "Length", "Calculate").Replace("(2)", "(3)"), four, false),
+				("a field renamed to another name than the mapping's",
+					Fill("num", "Changed", "Size", "Compute"), Fill("total", "Updated", "Length", "Calculate"), four, false),
+				("one of two overloads renamed, both with lambdas",
+					overloads.Replace("{a}", "Get").Replace("{b}", "Get"), overloads.Replace("{a}", "Fetch").Replace("{b}", "Get"),
+					new[] { M("M:O.Get(System.Int32)", "Fetch") }, true),
+				("the other overload renamed than the mapping says",
+					overloads.Replace("{a}", "Get").Replace("{b}", "Get"), overloads.Replace("{a}", "Get").Replace("{b}", "Fetch"),
+					new[] { M("M:O.Get(System.Int32)", "Fetch") }, false),
+				("both overloads renamed when the mapping names one",
+					overloads.Replace("{a}", "Get").Replace("{b}", "Get"), overloads.Replace("{a}", "Fetch").Replace("{b}", "Fetch"),
+					new[] { M("M:O.Get(System.Int32)", "Fetch") }, false),
+				("an iterator renamed", iterator.Replace("{0}", "Items"), iterator.Replace("{0}", "Values"),
+					new[] { M("M:I.Items", "Values") }, true),
+				("members of a generic type renamed", generic.Replace("{0}", "value").Replace("{1}", "Get"), generic.Replace("{0}", "item").Replace("{1}", "Read"),
+					new[] { M("F:G`1.value", "item"), M("M:G`1.Get", "Read") }, true),
+				("[FormerlySerializedAs] inserted as asked", Serialized + "int speed; }", Serialized + "[FormerlySerializedAs(\"speed\")] int velocity; }", serialized, true),
+				("[FormerlySerializedAs] asked for and missing", Serialized + "int speed; }", Serialized + "int velocity; }", serialized, false),
+				("[FormerlySerializedAs] with another name", Serialized + "int speed; }",
+					Serialized + "[FormerlySerializedAs(\"velocity\")] int velocity; }", serialized, false),
+				("[FormerlySerializedAs] nobody asked for", Serialized + "int speed; }",
+					Serialized + "[FormerlySerializedAs(\"speed\")] int velocity; }", new[] { M("F:S.speed", "velocity") }, false),
+				("[LevelDataName] inserted as asked", level + "class L { public float m_limit; }",
+					level + "class L { [LevelDataName(\"m_limit\")] public float Limit; }", new[] { M("F:L.m_limit", "Limit", level: true) }, true),
+				("a mapped member the base does not have", "class S { int speed; }", "class S { int speed; }", new[] { M("F:S.velocity", "speed") }, false),
+				("a property with accessors renamed as mapped", Wpf("animation", "count", "1"), Wpf("CachedAnimation", "count", "1"), cached, true),
+				("a property renamed as mapped, with another change", Wpf("animation", "count", "1"), Wpf("CachedAnimation", "count", "2"), cached, false),
+				("a property renamed as mapped and a field renamed without a mapping", Wpf("animation", "count", "1"), Wpf("CachedAnimation", "Count", "1"), cached, false),
+				("a property renamed differently than mapped", Wpf("animation", "count", "1"), Wpf("Animation", "count", "1"), cached, false),
+				("a property renamed, compared without the mapping", Wpf("animation", "count", "1"), Wpf("CachedAnimation", "count", "1"),
+					Array.Empty<FormatShared.MemberRename>(), false),
+			};
+			var index = 0;
+			foreach (var (name, before, after, mapping, allowed) in cases)
+			{
+				var folder = Path.Combine(directory, (index++).ToString());
+				Directory.CreateDirectory(Path.Combine(folder, "base"));
+				Directory.CreateDirectory(Path.Combine(folder, "head"));
+				Compile(Path.Combine(folder, "base"), "Client", before, references);
+				Compile(Path.Combine(folder, "head"), "Client", after, references);
+				var result = IlRenames.Dump(Path.Combine(folder, "base", "Client.dll"), Path.Combine(folder, "head", "Client.dll"), search, false, mapping);
+				var difference = result.Problems.Count > 0 ? string.Join("; ", result.Problems) : IlProof.FirstDifference(result.Base, result.Head);
+				var ok = allowed ? difference == null : difference != null;
+				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il (member renames): {name}: {(difference?.Replace("\n", " ") ?? $"identical, {result.Renamed} names renamed")}");
+				failures += ok ? 0 : 1;
+			}
+			return failures + CrossAssemblyCases(directory, runtime, search) + AttributeAssemblyCase(directory, references, search);
+		}
+		finally
+		{
+			Directory.Delete(directory, recursive: true);
+		}
+	}
+
+	// A requested attribute belongs to the assembly that declares the member:
+	// another assembly's member with the same ID does not need it.
+	private static int AttributeAssemblyCase(string directory, List<MetadataReference> references, List<string> search)
+	{
+		var folder = Path.Combine(directory, "attribute-assembly");
+		const string serialized = "using UnityEngine.Serialization; public class W { [FormerlySerializedAs(\"x\")] public int y; {0} }";
+		Compile(Directory.CreateDirectory(Path.Combine(folder, "base")).FullName, "Lib", serialized.Replace("{0}", "public int speed;"), references);
+		Compile(Directory.CreateDirectory(Path.Combine(folder, "head")).FullName, "Lib",
+			serialized.Replace("{0}", "[FormerlySerializedAs(\"speed\")] public int velocity;"), references);
+		const string other = "class W { public int velocity; }";
+		Compile(Path.Combine(folder, "base"), "Client", other, references);
+		Compile(Path.Combine(folder, "head"), "Client", other, references);
+		var mapping = new[] { new FormatShared.MemberRename("Lib", "F:W.speed", "velocity", FormerlySerializedAs: true) };
+		var differences = new List<string>();
+		foreach (var assembly in new[] { "Lib", "Client" })
+		{
+			var result = IlRenames.Dump(Path.Combine(folder, "base", assembly + ".dll"), Path.Combine(folder, "head", assembly + ".dll"), search, false, mapping);
+			var difference = result.Problems.Count > 0 ? string.Join("; ", result.Problems) : IlProof.FirstDifference(result.Base, result.Head);
+			if (difference != null)
+				differences.Add($"{assembly}: {difference}");
+		}
+		var ok = differences.Count == 0;
+		Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il (member renames): the requested attribute only on the declaring assembly's member"
+			+ (ok ? "" : ": " + string.Join(" ", differences).Replace("\n", " ")));
+		return ok ? 0 : 1;
+	}
+
+	// A member of one assembly renamed where another assembly uses it: the
+	// user's references are renamed by the member's ID, one overload of two.
+	private static int CrossAssemblyCases(string directory, List<MetadataReference> runtime, List<string> search)
+	{
+		const string library = "public class W { public int {0}; public int {1}() => 1; public int Get(int x) => x; public object {2} { get; set; } }";
+		const string client = "class U { int M(W w) { w.{2} = null; return w.{0} + w.{1}() + w.Get(2); } }";
+		static string Fill(string text, string field, string method, string property) => text.Replace("{0}", field).Replace("{1}", method).Replace("{2}", property);
+		var mapping = new List<FormatShared.MemberRename>
+		{
+			new("Lib", "F:W.count", "total"), new("Lib", "M:W.Get", "Read"), new("Lib", "P:W.Item", "Entry"),
+		};
+		var cases = new (string Name, string HeadClient, List<FormatShared.MemberRename> Mapping, bool Allowed)[]
+		{
+			("a field, one overload and a property renamed in another assembly's uses", Fill(client, "total", "Read", "Entry"), mapping, true),
+			("the other overload named in the mapping", Fill(client, "total", "Read", "Entry"),
+				mapping.Select(r => r.Member == "M:W.Get" ? r with { Member = "M:W.Get(System.Int32)" } : r).ToList(), false),
 		};
 		var failures = 0;
 		var index = 0;
-		foreach (var (name, after, allowed) in cases)
+		foreach (var (name, headClient, renames, allowed) in cases)
 		{
-			var folder = Path.Combine(directory, "rename" + index++);
-			Directory.CreateDirectory(Path.Combine(folder, "base"));
-			Directory.CreateDirectory(Path.Combine(folder, "head"));
-			Compile(Path.Combine(folder, "base"), "Client", Source("animation", "count", "1"), runtime);
-			Compile(Path.Combine(folder, "head"), "Client", after, runtime);
-			var difference = IlProof.FirstDifference(
-				IlProof.Dump(Path.Combine(folder, "base", "Client.dll"), search, memberRenames: mapping),
-				IlProof.Dump(Path.Combine(folder, "head", "Client.dll"), search));
-			var ok = allowed ? difference == null : difference != null;
-			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il: {name}: {(difference?.Replace("\n", " ") ?? "identical")}");
+			var folder = Path.Combine(directory, "cross" + index++);
+			var baseLib = Compile(Directory.CreateDirectory(Path.Combine(folder, "base")).FullName, "Lib", Fill(library, "count", "Get", "Item"), runtime);
+			var headLib = Compile(Directory.CreateDirectory(Path.Combine(folder, "head")).FullName, "Lib", Fill(library, "total", "Read", "Entry"), runtime);
+			Compile(Path.Combine(folder, "base"), "Client", Fill(client, "count", "Get", "Item"), runtime.Append(baseLib).ToList());
+			Compile(Path.Combine(folder, "head"), "Client", headClient, runtime.Append(headLib).ToList());
+			var differences = new List<string>();
+			foreach (var assembly in new[] { "Lib", "Client" })
+			{
+				var result = IlRenames.Dump(Path.Combine(folder, "base", assembly + ".dll"), Path.Combine(folder, "head", assembly + ".dll"), search, false, renames);
+				var difference = result.Problems.Count > 0 ? string.Join("; ", result.Problems) : IlProof.FirstDifference(result.Base, result.Head);
+				if (difference != null)
+					differences.Add($"{assembly}: {difference}");
+			}
+			var ok = allowed ? differences.Count == 0 : differences.Count > 0;
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il (member renames): {name}: {(differences.Count == 0 ? "identical" : string.Join(" ", differences).Replace("\n", " "))}");
 			failures += ok ? 0 : 1;
 		}
-		var unmapped = IlProof.FirstDifference(
-			IlProof.Dump(Path.Combine(directory, "rename0", "base", "Client.dll"), search),
-			IlProof.Dump(Path.Combine(directory, "rename0", "head", "Client.dll"), search));
-		var unmappedOk = unmapped != null;
-		Console.WriteLine($"{(unmappedOk ? "ok  " : "FAIL")} il: a property renamed, compared without the mapping: {(unmapped?.Replace("\n", " ") ?? "identical")}");
-		return failures + (unmappedOk ? 0 : 1);
+		return failures;
+	}
+
+	// The rename tool takes a member's ID from the compiler and the IL proof
+	// from Cecil; they must agree on every kind of member and signature.
+	private static int DocCommentIds(string directory, List<MetadataReference> runtime)
+	{
+		const string shapes = "using System.Collections.Generic; namespace N { public class Outer<T> { public class Inner { public int f; "
+			+ "public void M(ref int a, out string b, int[] c, int[,] d, List<T> e, int? n, params object[] p) { b = null; } public U G<U>(U u, T t, List<U> l) => u; "
+			+ "public int P { get; set; } public int this[int i] => i; public event System.Action E; public static Inner operator +(Inner a, Inner b) => a; "
+			+ "public static explicit operator int(Inner i) => 0; public Inner(int x) { } static Inner() { } ~Inner() { } } } public struct S { public unsafe void Q(int* p) { } } }";
+		var tree = CSharpSyntaxTree.ParseText(shapes);
+		var compilation = CSharpCompilation.Create("Shapes", new[] { tree }, runtime,
+			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
+		var path = Path.Combine(directory, "Shapes.dll");
+		var emitted = compilation.Emit(path);
+		if (!emitted.Success)
+			throw new InvalidOperationException($"self-test source Shapes does not compile: {string.Join("; ", emitted.Diagnostics)}");
+		var roslyn = new List<string>();
+		void Visit(INamespaceOrTypeSymbol container)
+		{
+			foreach (var member in container.GetMembers())
+			{
+				if (member is INamespaceOrTypeSymbol inner)
+					Visit(inner);
+				if (member is not INamespaceSymbol and not INamedTypeSymbol && !member.IsImplicitlyDeclared)
+					roslyn.Add(member.GetDocumentationCommentId()!);
+			}
+		}
+		Visit(compilation.Assembly.GlobalNamespace);
+		using var assembly = Mono.Cecil.AssemblyDefinition.ReadAssembly(path);
+		var cecil = assembly.MainModule.GetTypes()
+			.SelectMany(t => t.Fields.Cast<Mono.Cecil.IMemberDefinition>().Concat(t.Methods).Concat(t.Properties).Concat(t.Events))
+			.Select(m => IlRenames.Id((Mono.Cecil.MemberReference)m)).ToHashSet();
+		var missing = roslyn.Where(id => !cecil.Contains(id)).ToList();
+		var ok = roslyn.Count >= 15 && missing.Count == 0;
+		Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il (member renames): compiler and Cecil agree on {roslyn.Count} member IDs"
+			+ (missing.Count == 0 ? "" : $"; Cecil lacks {string.Join(", ", missing)} (it has {string.Join(", ", cecil.Order())})"));
+		return ok ? 0 : 1;
+	}
+
+	// Control-flow rewrites (H4): the same effects on every path are accepted
+	// whatever the jumps look like; a call moved, added or dropped on one path,
+	// or a changed comparison, is not.
+	private static int PathCases(string directory, List<MetadataReference> runtime, List<string> search)
+	{
+		const string stubs = "static class R { public static float Range(float a, float b) => a; } "
+			+ "class A { public void Play(string s) { } public void Spawn(object o) { } } ";
+		const string blinkGoto = stubs + "class C { A a; float t; int i; int[] times; void M() { if (t <= 0f) { switch (times[i]) { "
+			+ "case 1: a.Play(\"Fast\"); t = 0.4f; goto L; case 2: a.Play(\"Slow\"); t = 0.9f; goto L; } "
+			+ "a.Play(\"Normal\"); t = R.Range(3f, 6f); L: i++; if (i == times.Length) i = 0; } else { a.Play(\"Normal\"); } } }";
+		const string blinkBreak = stubs + "class C { A a; float t; int i; int[] times; void M() { if (t <= 0f) { switch (times[i]) { "
+			+ "case 1: a.Play(\"Fast\"); t = 0.4f; break; case 2: a.Play(\"Slow\"); t = 0.9f; break; "
+			+ "default: a.Play(\"Normal\"); t = R.Range(3f, 6f); break; } i++; if (i == times.Length) i = 0; } else { a.Play(\"Normal\"); } } }";
+		const string soundGoto = stubs + "class C { A a; object x, y; void M(string n) { object s = null; switch (n) { "
+			+ "case \"one\": s = x; goto L; case \"two\": s = y; goto L; case \"fx\": a.Play(\"fx\"); goto L; } s = null; L: if (s != null) a.Spawn(s); } }";
+		const string soundBreak = stubs + "class C { A a; object x, y; void M(string n) { object s = null; switch (n) { "
+			+ "case \"one\": s = x; break; case \"two\": s = y; break; case \"fx\": a.Play(\"fx\"); break; } if (s != null) a.Spawn(s); } }";
+		const string deltaGoto = "using System; using System.Collections; class C { static float dt; static IEnumerator M(float d, Action<float> f) { "
+			+ "float left = d; for (;;) { yield return null; left -= dt; if (f == null) break; if (left <= 0f) f(0f); else f(left / d); "
+			+ "if (left <= 0f) goto B; } yield break; B: yield break; } }";
+		const string deltaBreak = "using System; using System.Collections; class C { static float dt; static IEnumerator M(float d, Action<float> f) { "
+			+ "float left = d; for (;;) { yield return null; left -= dt; if (f == null) break; if (left <= 0f) { f(0f); break; } f(left / d); } } }";
+		const string tailGoto = stubs + "enum S { None, Load, Wait } class C { A a; bool b; void M(S s) { switch (s) { case S.None: break; "
+			+ "case S.Load: a.Play(\"load\"); goto L; case S.Wait: if (b) a.Play(\"retry\"); break; default: goto L; } a.Play(\"hide\"); L: b = s == S.Load; } }";
+		const string tailIf = stubs + "enum S { None, Load, Wait } class C { A a; bool b; void M(S s) { switch (s) { case S.None: break; "
+			+ "case S.Load: a.Play(\"load\"); break; case S.Wait: if (b) a.Play(\"retry\"); break; } "
+			+ "if (s == S.None || s == S.Wait) a.Play(\"hide\"); b = s == S.Load; } }";
+		// A method body over a small world of stubs; I wraps it in an iterator.
+		const string world = "using System.Collections; static class U { public static void Bump(ref int v) { v++; } public static void Use(int v) { } "
+			+ "public static void Use2(string a, string b) { } } struct S { public int V; public void Inc() { V++; } } "
+			+ "class SA { public static int F; static SA() { } } class SB { public static int G; static SB() { } } "
+			+ "class O { public int V; } class B { public int V; } struct N { public S In; } "
+			+ "class G<T> { public static int F; static G() { } } static class X { public static T Id<T>(T v) => v; public static bool Same(object a, object b) => a == b; } ";
+		static string W(string body) => world + "class C : B { new int V; int[] arr; O o1, o2; object o; float f1, f2; void M(int a) { " + body + " } }";
+		static string I(string body) => world + "class C { static int dt; static IEnumerator M() { " + body + " } }";
+		var cases = new (string Name, string Before, string After, string Method, bool Allowed)[]
+		{
+			("a tail shared by two cases written as a check after the switch", tailGoto, tailIf, "C::M", true),
+			("the check after the switch admitting another case", tailGoto, tailIf.Replace("s == S.None || s == S.Wait", "s != S.Load"), "C::M", false),
+			("goto to the shared tail written as break and default", blinkGoto, blinkBreak, "C::M", true),
+			("a dead store of the value a local already has dropped", soundGoto, soundBreak, "C::M", true),
+			("an iterator's two exits merged and a repeated condition evaluated once", deltaGoto, deltaBreak, "C/<M>d__1::MoveNext", true),
+			("a random draw moved before the call it followed", blinkGoto,
+				blinkBreak.Replace("default: a.Play(\"Normal\"); t = R.Range(3f, 6f);", "default: t = R.Range(3f, 6f); a.Play(\"Normal\");"), "C::M", false),
+			("a random draw added to one path", blinkGoto,
+				blinkBreak.Replace("case 2: a.Play(\"Slow\"); t = 0.9f;", "case 2: a.Play(\"Slow\"); t = R.Range(0.9f, 0.9f);"), "C::M", false),
+			("a case falling into the default", soundGoto, soundBreak.Replace("case \"fx\": a.Play(\"fx\"); break; }", "case \"fx\": a.Play(\"fx\"); s = x; break; }"), "C::M", false),
+			("a comparison changed from <= to <", deltaGoto, deltaBreak.Replace("if (left <= 0f) { f(0f); break; }", "if (left < 0f) { f(0f); break; }"), "C/<M>d__1::MoveNext", false),
+			("the callback no longer called on the last frame", deltaGoto, deltaBreak.Replace("{ f(0f); break; }", "{ break; }"), "C/<M>d__1::MoveNext", false),
+			// The counterexamples of the GPT review of #104: each pair behaves
+			// differently and must not be the same paths.
+			("a different value passed by ref", W("int x = 1; U.Bump(ref x); U.Use(x);"), W("int x = 2; U.Bump(ref x); U.Use(x);"), "C::M", false),
+			("a value read before a ref call used after it", W("int x = 1; U.Bump(ref x); U.Use(x);"), W("int x = 1; U.Bump(ref x); U.Use(1);"), "C::M", false),
+			("an argument read after it was assigned", W("a = a + 1; U.Use(a);"), W("int b = a; a = a + 1; U.Use(b);"), "C::M", false),
+			("a struct changed by its own method", W("S s = default; s.Inc(); U.Use(s.V);"), W("S s = default; s.Inc(); U.Use(0);"), "C::M", false),
+			("a struct method called on a different value", W("S s = default; S t = default; t.Inc(); s = t; s.Inc();"), W("S s = default; S t = default; t.Inc(); s.Inc();"), "C::M", false),
+			("an iterator local changed through ref", I("int x = 0; U.Bump(ref x); yield return x;"), I("int x = 0; U.Bump(ref x); yield return 0;"), "C/<M>d__1::MoveNext", false),
+			("an array access and a division swapped", W("int p = arr[0]; int q = 10 / a; U.Use(p + q);"), W("int q = 10 / a; int p = arr[0]; U.Use(p + q);"), "C::M", false),
+			("field reads through two objects swapped", W("int p = o1.V; int q = o2.V; U.Use(p + q);"), W("int q = o2.V; int p = o1.V; U.Use(p + q);"), "C::M", false),
+			("static fields of two types with static constructors read in another order", W("int p = SA.F; int q = SB.G; U.Use(p + q);"), W("int q = SB.G; int p = SA.F; U.Use(p + q);"), "C::M", false),
+			("a cast and a call swapped", W("var t = (string)o; U.Use(1); U.Use2(t, t);"), W("U.Use(1); var t = (string)o; U.Use2(t, t);"), "C::M", false),
+			("a loop, even an unchanged one", W("for (int i = 0; i < a; i++) U.Use(i);"), W("for (int i = 0; i < a; i++) U.Use(i);"), "C::M", false),
+			("a hidden base class field read instead of the derived one", W("U.Use(((B)this).V);"), W("U.Use(this.V);"), "C::M", false),
+			("string arguments split differently", W("U.Use2(\"a\\\", \\\"b\", \"c\");"), W("U.Use2(\"a\", \"b\\\", \\\"c\");"), "C::M", false),
+			// The second review round of #104: more pairs that behave
+			// differently and must not be the same paths.
+			("a different value in a struct field passed by ref", W("S s = default; s.V = 1; U.Bump(ref s.V);"), W("S s = default; s.V = 2; U.Bump(ref s.V);"), "C::M", false),
+			("a different value in a nested struct field passed by ref", W("S s = default; s.V = 1; N n = default; n.In = s; U.Bump(ref n.In.V);"), W("S s = default; s.V = 2; N n = default; n.In = s; U.Bump(ref n.In.V);"), "C::M", false),
+			("a generic method's float result compared ordered and unordered", W("if (X.Id(f1) > X.Id(f2)) U.Use(1);"), W("if (!(X.Id(f1) <= X.Id(f2))) U.Use(1);"), "C::M", false),
+			("two constructions of a generic type with a static constructor", W("int p = G<int>.F; int q = G<string>.F; U.Use(p);"), W("int p = G<int>.F; int q = G<int>.F; U.Use(p);"), "C::M", false),
+			("one value boxed once and compared with itself, or boxed twice", W("object b = a; U.Use(X.Same(b, b) ? 1 : 0);"), W("U.Use(X.Same(a, a) ? 1 : 0);"), "C::M", false),
+			("an array element addressed with and without readonly.", "class C { static void M<T>(T[] arr) { arr[0].ToString(); } }", "class C { static void M<T>(T[] arr) { ref T r = ref arr[0]; r.ToString(); } }", "C::M", false),
+			("a signed and an unsigned byte loaded through a reference", "class C { static int M(ref sbyte v) => v; }", "class C { static int M(ref byte v) => v; }", "C::M", false),
+			("two different lone surrogates", W("U.Use2(\"\\uD800\", \"\");"), W("U.Use2(\"\\uD801\", \"\");"), "C::M", false),
+		};
+		var failures = 0;
+		var index = 0;
+		// Two assemblies that both declare N.T, for a type operand that moves
+		// between them.
+		var library = "namespace N { public class T { } }";
+		var aliased = new[]
+		{
+			Compile(directory, "PathsA", library, runtime).WithAliases(new[] { "LA" }),
+			Compile(directory, "PathsB", library, runtime).WithAliases(new[] { "LB" }),
+		};
+		const string typeTest = "extern alias LA; extern alias LB; class C { static bool M(object o) { return o is {0}::N.T; } }";
+		var all = cases.Select(c => (c.Name, c.Before, c.After, c.Method, c.Allowed, References: Array.Empty<MetadataReference>()))
+			.Append(("a type operand from another assembly with the same name", typeTest.Replace("{0}", "LA"), typeTest.Replace("{0}", "LB"), "C::M", false, aliased));
+		foreach (var (name, before, after, method, allowed, references) in all)
+		{
+			var folder = Path.Combine(directory, "paths" + index++);
+			Directory.CreateDirectory(Path.Combine(folder, "base"));
+			Directory.CreateDirectory(Path.Combine(folder, "head"));
+			Compile(Path.Combine(folder, "base"), "Client", before, runtime.Concat(references).ToList());
+			Compile(Path.Combine(folder, "head"), "Client", after, runtime.Concat(references).ToList());
+			string verdict;
+			bool ok;
+			try
+			{
+				var difference = PathProof.Compare(
+					PathProof.Paths(Path.Combine(folder, "base", "Client.dll"), method, search),
+					PathProof.Paths(Path.Combine(folder, "head", "Client.dll"), method, search));
+				ok = allowed ? difference == null : difference != null;
+				verdict = difference?.Replace("\n", " ") ?? "same paths";
+			}
+			catch (Exception e) when (e is ArgumentException or NotSupportedException or InvalidOperationException)
+			{
+				ok = false;
+				verdict = e.Message;
+			}
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} paths: {name}: {(verdict.Length > 300 ? verdict[..300] + "..." : verdict)}");
+			failures += ok ? 0 : 1;
+		}
+		return failures;
 	}
 
 	private static MetadataReference Compile(string directory, string name, string source, List<MetadataReference> references)

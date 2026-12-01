@@ -95,7 +95,7 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private void Update()
 	{
-		AudioListener.volume = 0f;
+		AudioOutput.SetListenerVolume(0f);
 		// A development build opens its console over the frame whenever game
 		// code logs an error, at a different moment in every run.
 		Debug.developerConsoleVisible = false;

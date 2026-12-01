@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class MusicManager : MonoBehaviour
 {
@@ -80,17 +81,17 @@ public class MusicManager : MonoBehaviour
 			float resumeTime;
 			if (data.option == MusicManager.MusicStartOption.StartFromPreviousPosition && m_musicPositions.TryGetValue(m_musicPrefabInstanceID, out resumeTime))
 			{
-				m_music.GetComponent<AudioSource>().time = resumeTime;
+				AudioOutput.SetTime(m_music.GetComponent<AudioSource>(), resumeTime);
 			}
 			m_music.GetComponent<AudioSource>().volume = m_musicPrefab.GetComponent<AudioSource>().volume * MusicGain;
-			m_music.GetComponent<AudioSource>().Play();
+			AudioOutput.Play(m_music.GetComponent<AudioSource>());
 		}
 		else
 		{
 			m_music.GetComponent<AudioSource>().volume = m_musicPrefab.GetComponent<AudioSource>().volume * MusicGain;
-			if (!m_music.GetComponent<AudioSource>().isPlaying)
+			if (!AudioOutput.IsPlaying(m_music.GetComponent<AudioSource>()))
 			{
-				m_music.GetComponent<AudioSource>().Play();
+				AudioOutput.Play(m_music.GetComponent<AudioSource>());
 			}
 		}
 	}
@@ -108,7 +109,7 @@ public class MusicManager : MonoBehaviour
 	{
 		if (m_music != null)
 		{
-			m_musicPositions[m_musicPrefabInstanceID] = m_music.GetComponent<AudioSource>().time;
+			m_musicPositions[m_musicPrefabInstanceID] = AudioOutput.GetTime(m_music.GetComponent<AudioSource>());
 			m_musicPositions.Remove(m_musicPrefabInstanceID);
 			Singleton<AudioManager>.Instance.RemoveMusic(m_music);
 			m_music = null;
@@ -130,7 +131,7 @@ public class MusicManager : MonoBehaviour
 		{
 			case GameManager.GameState.MainMenu:
 				{
-					GameObject music = commonAudio.MusicTheme;
+					GameObject music = m_commonAudio.MusicTheme;
 					StartMusic(music.GetComponent<AudioSource>(), 0f, 2.2f, MusicManager.MusicStartOption.StartFromBeginning);
 					break;
 				}
@@ -138,7 +139,7 @@ public class MusicManager : MonoBehaviour
 			case GameManager.GameState.LevelSelection:
 			case GameManager.GameState.SandboxLevelSelection:
 				{
-					GameObject music = commonAudio.LevelSelectionMusic;
+					GameObject music = m_commonAudio.LevelSelectionMusic;
 					StartMusic(music.GetComponent<AudioSource>(), 0f, 2.2f, MusicManager.MusicStartOption.StartFromBeginning);
 					break;
 				}
@@ -152,7 +153,7 @@ public class MusicManager : MonoBehaviour
 					}
 					else
 					{
-						music = commonAudio.BuildMusic;
+						music = m_commonAudio.BuildMusic;
 					}
 					StartMusic(music.GetComponent<AudioSource>(), 0.6f, 2.2f, MusicManager.MusicStartOption.StartFromBeginning);
 					break;
@@ -169,23 +170,23 @@ public class MusicManager : MonoBehaviour
 					GameObject music;
 					if (Singleton<TimeManager>.IsInstantiated() && Singleton<TimeManager>.Instance.Initialized && Singleton<TimeManager>.Instance.CurrentTime.Month == 12)
 					{
-						music = commonAudio.XmasThemeSong;
+						music = m_commonAudio.XmasThemeSong;
 					}
 					else
 					{
-						music = commonAudio.FeedingMusic;
+						music = m_commonAudio.FeedingMusic;
 					}
 					StartMusic(music.GetComponent<AudioSource>(), 0.6f, 2.2f, MusicManager.MusicStartOption.StartFromBeginning);
 					break;
 				}
 			case GameManager.GameState.WorkShop:
 				FadeOutMusic(0.4f);
-				StartMusic(commonAudio.craftAmbience, 0.6f, 2.2f, MusicManager.MusicStartOption.StartFromBeginning);
+				StartMusic(m_commonAudio.craftAmbience, 0.6f, 2.2f, MusicManager.MusicStartOption.StartFromBeginning);
 				break;
 			case GameManager.GameState.CakeRaceMenu:
 				{
 					FadeOutMusic(0.4f);
-					GameObject music = commonAudio.CakeRaceTheme;
+					GameObject music = m_commonAudio.CakeRaceTheme;
 					StartMusic(music.GetComponent<AudioSource>(), 0.6f, 2.2f, MusicManager.MusicStartOption.StartFromBeginning);
 					break;
 				}
@@ -206,7 +207,7 @@ public class MusicManager : MonoBehaviour
 					}
 					else
 					{
-						music = commonAudio.InFlightMusic;
+						music = m_commonAudio.InFlightMusic;
 					}
 					StartMusic(music.GetComponent<AudioSource>(), 0f, 0.2f, MusicManager.MusicStartOption.StartFromBeginning);
 					break;
@@ -228,7 +229,7 @@ public class MusicManager : MonoBehaviour
 					}
 					else
 					{
-						buildMusic = commonAudio.BuildMusic;
+						buildMusic = m_commonAudio.BuildMusic;
 					}
 					AudioSource buildMusicSource = buildMusic.GetComponent<AudioSource>();
 					if (m_musicPrefab && m_musicPrefab.name != buildMusic.name)
@@ -251,11 +252,11 @@ public class MusicManager : MonoBehaviour
 
 	private void CheckNativeMusicPlayer()
 	{
-		bool wasPlaying = MusicManager.isNativeMusicPlaying;
-		MusicManager.isNativeMusicPlaying = MusicManager.IsNativeMusicPlaying();
-		if (wasPlaying != MusicManager.isNativeMusicPlaying)
+		bool wasPlaying = MusicManager.m_isNativeMusicPlaying;
+		MusicManager.m_isNativeMusicPlaying = MusicManager.IsNativeMusicPlaying();
+		if (wasPlaying != MusicManager.m_isNativeMusicPlaying)
 		{
-			NativeMusicStateChanged(MusicManager.isNativeMusicPlaying);
+			NativeMusicStateChanged(MusicManager.m_isNativeMusicPlaying);
 		}
 	}
 
@@ -285,25 +286,26 @@ public class MusicManager : MonoBehaviour
 
 	private void OnApplicationFocus(bool focus)
 	{
-		AudioListener.pause = !focus;
+		AudioOutput.SetListenerPause(!focus);
 		if (focus)
 		{
 			CheckNativeMusicPlayer();
 		}
 	}
 
-	private static bool _IsMusicPlaying()
+	private static bool QueryNativeMusicPlayer()
 	{
 		return false;
 	}
 
 	public static bool IsNativeMusicPlaying()
 	{
-		return MusicManager._IsMusicPlaying();
+		return MusicManager.QueryNativeMusicPlayer();
 	}
 
+	[FormerlySerializedAs("commonAudio")]
 	[SerializeField]
-	private CommonAudio commonAudio;
+	private CommonAudio m_commonAudio;
 
 	private List<MusicChange> m_requestedMusic = new List<MusicChange>();
 
@@ -321,7 +323,7 @@ public class MusicManager : MonoBehaviour
 
 	private float m_fadeOutSpeed;
 
-	private static bool isNativeMusicPlaying;
+	private static bool m_isNativeMusicPlaying;
 
 	public enum MusicStartOption
 	{

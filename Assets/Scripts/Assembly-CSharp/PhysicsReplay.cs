@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -41,7 +41,13 @@ public static class PhysicsReplay
 
 	// Read by the test after Begin, before it leaves Play mode.
 	public static bool Finished { get; private set; }
+
+	private static bool previousSilentMode;
+
 	public static string Failure { get; private set; }
+	// Set when a strict replay found no baseline for this machine's CPU and
+	// recorded a candidate instead of comparing.
+	public static string MissingBaseline { get; private set; }
 
 	// Starts a replay in the current Play session. The tests enter Play mode
 	// themselves, because strict replay aligns the native clock from its start
@@ -49,8 +55,13 @@ public static class PhysicsReplay
 	public static void Begin(bool statistical)
 	{
 		Require(Application.isPlaying, "Begin a physics replay in Play mode.");
+		// Tests must not open the audio device. Set RS_REAL_AUDIO=1 to run the
+		// same replay with real AudioSource playback for the behaviour check.
+		previousSilentMode = AudioOutput.SilentMode;
+		AudioOutput.SilentMode = Environment.GetEnvironmentVariable("RS_REAL_AUDIO") != "1";
 		Finished = false;
 		Failure = null;
+		MissingBaseline = null;
 		var host = new GameObject("Physics replay");
 		Object.DontDestroyOnLoad(host);
 		host.AddComponent<Host>().Statistical = statistical;
@@ -90,6 +101,7 @@ public static class PhysicsReplay
 						(stack.Pop() as IDisposable)?.Dispose();
 					}
 					Failure = $"{e.GetType().Name}: {e.Message}\n{e.StackTrace}";
+					AudioOutput.SilentMode = previousSilentMode;
 					Finished = true;
 					yield break;
 				}
@@ -100,6 +112,7 @@ public static class PhysicsReplay
 				}
 				yield return current;
 			}
+			AudioOutput.SilentMode = previousSilentMode;
 			Finished = true;
 		}
 	}
@@ -116,11 +129,29 @@ public static class PhysicsReplay
 		bool record = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_RECORD") == "1";
 		string layer = statistical ? "statistical" : "strict";
 		string platform = $"{Application.platform}-{RuntimeInformation.ProcessArchitecture}".ToLowerInvariant();
-		string reportName = $"{platform}.{layer}.json";
-		string baselinePath = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_BASELINE") ??
-			Path.Combine("tools", "physics-replay", "baselines", reportName);
+		// GitHub's Linux runners come with different CPUs, and the strict hashes
+		// depend on the CPU (an AMD EPYC 7763 gives 202 hashes that differ from
+		// an Intel Xeon 6975P-C's, and the same ones at commits far apart), so
+		// Linux strict baselines are also keyed by CPU. macOS runs on the
+		// maintainer's Mac only.
+		string machine = !statistical && Application.platform == RuntimePlatform.LinuxEditor ?
+			$"{platform}.{CpuSlug(SystemInfo.processorType)}" : platform;
+		string reportName = $"{machine}.{layer}.json";
+		string chosenBaseline = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_BASELINE");
+		string baselinePath = chosenBaseline ?? Path.Combine("tools", "physics-replay", "baselines", reportName);
 		string outputPath = Path.Combine(ReportDirectory, reportName);
 		Report baseline = null;
+		if (!record && chosenBaseline == null && machine != platform && !File.Exists(baselinePath))
+		{
+			// A CPU without a baseline records a candidate, and the test reports
+			// it as inconclusive: neither a failure on a new runner nor a pass
+			// that compared nothing.
+			MissingBaseline = $"No strict physics replay baseline for this CPU ({SystemInfo.processorType}) at " +
+				$"{baselinePath}. This run recorded {outputPath} instead. Check it in after two runs on this CPU " +
+				"give identical results (tools/physics-replay/README.md).";
+			Debug.LogWarning(MissingBaseline);
+			record = true;
+		}
 		if (!record)
 		{
 			Require(File.Exists(baselinePath), $"No physics replay baseline at {baselinePath}. Record this platform first.");
@@ -493,6 +524,14 @@ public static class PhysicsReplay
 			}
 		}
 		Require(errors.Count == 0, string.Join("\n", errors));
+	}
+
+	// "Intel(R) Xeon(R) 6975P-C" → "intel-xeon-6975p-c".
+	private static string CpuSlug(string processor)
+	{
+		string name = Regex.Replace((processor ?? string.Empty).ToLowerInvariant(), @"\((r|tm)\)", string.Empty);
+		string slug = Regex.Replace(name, "[^a-z0-9]+", "-").Trim('-');
+		return slug.Length != 0 ? slug : "unknown";
 	}
 
 	private static string LoaderPath(string key) => key.Substring(0, key.LastIndexOf('/')) + LoaderSuffix;

@@ -64,6 +64,32 @@ For `MethodCaller` and `PullButton`, retain legacy names or migrate every stored
 2. **Match each read path.** Resolve directly by the existing CLR rules first. Scalar lookup keeps direct field before direct property, then legacy field before legacy property. Generic/struct, array and animation curve paths accept fields only, including nested element reads and struct write-back. Keep preexisting engine-specific dispatch and precedence, skips, missing-member reports and order. Unity-owned members cannot carry this attribute. Keep their remaps with the engine handlers, including Keyframe native fields, Rigidbody/Behaviour, Camera, BoxCollider and Transform. The five known unresolved binary names must still be ignored. Sources: `ObjectDeserializer.cs:70–186,240–311,469–654`, `tools/namecheck/ObjectData.cs:453–579`.
 3. **Pilot before batches.** Add both `[LevelDataName("m_targetTime")]` and `[FormerlySerializedAs("m_targetTime")]` when renaming the public field in `TimeChallenge.cs:24`. Compile and load a shipped old level to confirm the limit. Extend Namecheck's existing negative fixture to fail without the attribute and pass with it. Exercise old nested/array data before its first rename. Keep data-facing component short names in the initial pass. If a later rename needs a component alias, give it a separate PR that resolves both the attached-component and add-component paths together, preserving attached-first resolution and `OnDataLoaded`/joint initialization order. Keep known-miss keys stable too (`ObjectDeserializer.cs:21–65,295–309`, `ComponentHelper.cs:8–29`).
 
+### Member batches for DeepSeek
+
+The member rename tool and its guards are in place (`tools/format/README.md`, "Renaming members"; [H3 member rename guards](../../.agents/notes/implemented/process/2026-12-01-h3-member-rename-guards.md)). The Audio pilot is merged. A batch is one PR of at most about 1,500 changed lines. It follows the README workflow: `RenameMembers list`, a mapping, `apply`, three commits, the token proof and `compare_il.py --member-renames`.
+
+**What to rename.** Decompiled member names are the original source names. Locals were lost in decompilation; member names were not. So H3 fixes style and clarity, not decompiler noise. Rename:
+
+- private `SCREAMING_CASE` constants and static fields to PascalCase;
+- fields that break their class's own convention (some `m_`, some not) to the class's majority style;
+- leading underscores (`_IsMusicPlaying`), misleading names and typos (`HandleKeyListenerkeyPressed`).
+
+Leave alone:
+
+- names that are already clear;
+- every entry `list` gives a `note`;
+- Unity-serialized fields, unless the name misleads. Each one needs `[FormerlySerializedAs]`, which stays until Unity reserializes its assets.
+
+Never add a line to `reflection-sites.txt` to get a rename through.
+
+**The first three slices.** The counts come from `RenameMembers list` at `b5fd6cc2`: members the tool accepts, of which Unity serializes the second number. H2 already renamed the locals in these files.
+
+1. **Rewards: shop and customization.** `Shop`, `CustomizationManager`, `AlienCustomizationManager`, `CustomizePartUI`, `CustomizePartWidget`, `CustomSpritePanel`, `CustomizationsFullCheck`. 78 accepted, 7 serialized. This slice touches the least data, and its names are mostly constants such as `ALIEN_CRAFT_CONFIG_NAME` and `NEW_PARTS_KEY`, plus inconsistent fields.
+2. **Rewards: loot wheel.** `LootWheel`, `LootWheelPopup`, `LootWheelRewardingRoutine`, `LootWheelRewards`, `LootWheelSpinner`, `LootRewardElement`. 169 accepted, 49 serialized. Rename the non-serialized members.
+3. **Rewards: daily challenge.** `DailyChallenge`, `DailyChallengeButton`, `DailyChallengeDialog`, `DailyChallengeLoader`, `DailyChallengeNextCrates`, `DailyChallengeProgram`, `DailyChallengeRevealAd`, `DailyRewardBundle`. 175 accepted, 51 serialized. It saves challenges under `GameProgress` keys that are string constants, not member names, so the tool does not refuse them. The reviewer checks that the local Unity check's SaveCompat fixtures pass.
+
+**After these.** Loot crates (209 accepted, 77 serialized) and Cake Race (293 accepted, 84 serialized) are larger and have more string refusals. Split them like their H2 slices. Save and progress (`GameProgress`, `PlayerProgress`, `CryptoUtility`, `WPFPrefs`) touch the save format and need SaveCompat review on every rename. The plan's Desktop slice is written for this fork in .NET style already, so it has nothing worth a batch. Parts, Construction, Levels and Core wait for their callers, as the H3 row says.
+
 ## H4 — structure and assembly preparation
 
 | PR | Behaviour to preserve |

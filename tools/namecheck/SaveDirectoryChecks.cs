@@ -25,7 +25,7 @@ internal static class SaveDirectoryChecks
 		foreach (var file in Directory.EnumerateFiles(scripts, "*.cs", SearchOption.AllDirectories)
 					 .OrderBy(p => p, StringComparer.Ordinal))
 		{
-			var unit = CSharpSyntaxTree.ParseText(File.ReadAllText(file), options, path: file).GetCompilationUnitRoot();
+			var unit = CSharpSyntaxTree.ParseText(Sources.Read(file), options, path: file).GetCompilationUnitRoot();
 			foreach (var access in unit.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
 			{
 				if (access.Name.Identifier.ValueText != "persistentDataPath" || !IsApplication(access.Expression))

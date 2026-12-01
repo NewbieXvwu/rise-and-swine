@@ -131,9 +131,9 @@ public class CrateCompassIndicator : WPFMonoBehaviour
 		return Mathf.Abs(m_crate.transform.position.y - cameraPosition.y) < Camera.main.orthographicSize && Mathf.Abs(m_crate.transform.position.x - cameraPosition.x) < Camera.main.orthographicSize * (float)Screen.width / (float)Screen.height;
 	}
 
-	private const float DEFAULT_CAMERA_SIZE = 10f;
+	private const float DefaultCameraSize = 10f;
 
-	private const float MAX_DISTANCE = 50f;
+	private const float MaxDistance = 50f;
 
 	[SerializeField]
 	private float m_offset;

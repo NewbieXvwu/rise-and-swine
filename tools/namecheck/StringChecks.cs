@@ -100,7 +100,7 @@ internal static class StringChecks
 		var options = new CSharpParseOptions(LanguageVersion.Latest);
 		var units = Directory.EnumerateFiles(scripts, "*.cs", SearchOption.AllDirectories)
 			.OrderBy(p => p, StringComparer.Ordinal)
-			.Select(file => (File: file, Unit: CSharpSyntaxTree.ParseText(File.ReadAllText(file), options, path: file).GetCompilationUnitRoot()))
+			.Select(file => (File: file, Unit: CSharpSyntaxTree.ParseText(Sources.Read(file), options, path: file).GetCompilationUnitRoot()))
 			.ToList();
 		var constants = ConstantStrings(units.Select(u => u.Unit));
 		var keys = new SaveKeys(constants, new ExpressionTypes(model), units.Select(u => u.Unit));
@@ -184,7 +184,7 @@ internal static class StringChecks
 
 		// The XML that XmlSerializer reads and writes for contraptions and ghosts,
 		// as element/attribute paths (see XmlSchemaNames).
-		foreach (var (path, file, line) in XmlSchemaNames.Collect(root, units.Select(u => u.Unit)))
+		foreach (var (path, file, line) in XmlSchemaNames.Collect(root, units.Select(u => u.Unit), problems))
 		{
 			Add(categories["wpf-names"], path, file, line);
 		}

@@ -1,0 +1,479 @@
+using System.Collections.Immutable;
+using FormatShared;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
+
+namespace RenameMembers;
+
+// The H3 refusals: a member whose name is data (AGENTS.md, "Names are data")
+// is not renamed, unless the mapping asks for the attribute that keeps the
+// old name readable ([FormerlySerializedAs] for Unity's YAML,
+// [LevelDataName] for level data), and only members the batch may touch are
+// renamed at all. What data names is learned from tools/namecheck, which
+// reads the data: Lookups holds every member name its checks look up, by
+// type and check. Program runs namecheck again on the renamed sources before
+// anything is written, so a guard namecheck has and this class does not
+// still refuses.
+public sealed class NameGuards
+{
+	// Lookups as namecheck records them: the check, the type in namecheck's
+	// naming (Ns.Outer+Inner, "" for any type) and the member name.
+	public IReadOnlyList<(string Check, string Type, string Name)> Lookups { get; init; } = Array.Empty<(string, string, string)>();
+
+	// Public and protected members are renamed only with this (--allow-public):
+	// H3 batches rename private and internal members.
+	public bool AllowPublic { get; init; }
+
+	// The calls that find members by a name that is not a constant, and where
+	// those names come from (tools/format/RenameMembers/reflection-sites.txt):
+	// the member that makes the call (documentation ID), the call as
+	// ReflectionUses.Site writes it, and the reason. A line covers one call.
+	public IReadOnlyList<(string Member, string Call, string Reason)>? ReflectionSites { get; init; }
+
+	// namecheck's check names (tools/namecheck/Program.cs, CheckAll).
+	public const string LevelData = "level data";
+	public const string Yaml = "prefab, scene and asset YAML";
+	public const string Animation = "animation clips";
+
+	// The methods Unity calls by name on a MonoBehaviour, ScriptableObject,
+	// Editor or EditorWindow. Renaming one stops the call; renaming to one
+	// starts it.
+	private static readonly HashSet<string> UnityMessages = new(StringComparer.Ordinal)
+	{
+		"Awake", "Start", "Update", "FixedUpdate", "LateUpdate", "OnEnable", "OnDisable", "OnDestroy", "OnValidate", "Reset",
+		"OnApplicationFocus", "OnApplicationPause", "OnApplicationQuit", "OnLevelWasLoaded",
+		"OnTriggerEnter", "OnTriggerExit", "OnTriggerStay", "OnCollisionEnter", "OnCollisionExit", "OnCollisionStay",
+		"OnTriggerEnter2D", "OnTriggerExit2D", "OnTriggerStay2D", "OnCollisionEnter2D", "OnCollisionExit2D", "OnCollisionStay2D",
+		"OnControllerColliderHit", "OnJointBreak", "OnJointBreak2D", "OnParticleCollision", "OnParticleTrigger", "OnParticleSystemStopped",
+		"OnParticleUpdateJobScheduled", "OnBecameVisible", "OnBecameInvisible", "OnWillRenderObject", "OnPreCull", "OnPreRender",
+		"OnPostRender", "OnRenderObject", "OnRenderImage", "OnGUI", "OnDrawGizmos", "OnDrawGizmosSelected",
+		"OnMouseDown", "OnMouseDrag", "OnMouseEnter", "OnMouseExit", "OnMouseOver", "OnMouseUp", "OnMouseUpAsButton",
+		"OnAnimatorIK", "OnAnimatorMove", "OnAudioFilterRead", "OnTransformChildrenChanged", "OnTransformParentChanged",
+		"OnBeforeTransformParentChanged", "OnRectTransformDimensionsChange", "OnCanvasGroupChanged", "OnCanvasHierarchyChanged",
+		"OnDidApplyAnimationProperties", "OnServerInitialized", "OnConnectedToServer", "OnDisconnectedFromServer",
+		"OnInspectorGUI", "OnSceneGUI", "OnHeaderGUI", "OnPreviewGUI", "HasPreviewGUI", "OnFocus", "OnLostFocus",
+		"OnHierarchyChange", "OnProjectChange", "OnSelectionChange", "OnInspectorUpdate", "CreateGUI", "OnBeforeSerialize",
+		"OnAfterDeserialize", "OnStateEnter", "OnStateExit", "OnStateUpdate", "OnStateMove", "OnStateIK",
+		"OnStateMachineEnter", "OnStateMachineExit",
+	};
+
+	// Serializers that write member names: their roots and every type their
+	// members reach are left alone.
+	private static readonly HashSet<string> Serializers = new(StringComparer.Ordinal)
+	{
+		"UnityEngine.JsonUtility", "UnityEditor.EditorJsonUtility", "Newtonsoft.Json.JsonConvert", "Newtonsoft.Json.JsonSerializer",
+		"System.Xml.Serialization.XmlSerializer", "System.Runtime.Serialization.Formatters.Binary.BinaryFormatter",
+		"System.Runtime.Serialization.DataContractSerializer", "System.Runtime.Serialization.Json.DataContractJsonSerializer",
+	};
+
+	// Worked out once per set of compilations.
+	private (object For, Dictionary<INamedTypeSymbol, string> Types)? _serialized;
+	private (object For, List<INamedTypeSymbol> Types)? _allTypes;
+	private (object For, ReflectionUses Uses)? _reflection;
+
+	// Why the member cannot be renamed as asked, or null. compilations are
+	// all the projects before the renames; root is where paths are shown from.
+	// With probe (RenameMembers list), New is a placeholder and only what the
+	// old name decides is checked.
+	public string? Check(MemberRename rename, ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root, bool probe = false)
+	{
+		return Scope(symbol)
+			?? Kind(symbol)
+			?? Unity(rename, symbol, probe)
+			?? Serialization(symbol, compilations, root)
+			?? Data(rename, symbol, compilations, probe)
+			?? Strings(rename, symbol, compilations, root, probe);
+	}
+
+	// Whether level data looks the member's name up on its type family, for
+	// RenameMembers list to fill in "levelDataName".
+	public bool LevelDataNames(ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations)
+	{
+		var family = Family(symbol.ContainingType, compilations);
+		return Lookups.Any(l => l.Check == LevelData && l.Name == symbol.Name && family.Contains(l.Type));
+	}
+
+	private string? Scope(ISymbol symbol)
+	{
+		if (AllowPublic || symbol.DeclaredAccessibility is Accessibility.Private or Accessibility.Internal or Accessibility.ProtectedAndInternal)
+			return null;
+		return $"it is {symbol.DeclaredAccessibility.ToString().ToLowerInvariant()}; H3 batches rename private and internal members "
+			+ "(--allow-public is for reviewed renames of the others with their callers)";
+	}
+
+	private static string? Kind(ISymbol symbol)
+	{
+		if (symbol.ContainingType.TypeKind == TypeKind.Enum)
+			return "it is an enum member: its name is ToString(), Enum.Parse and save-key text";
+		if (symbol.IsImplicitlyDeclared)
+			return "the compiler declares it";
+		if (symbol.IsExtern)
+			return "it is extern: a P/Invoke entry point defaults to the method's name";
+		if (symbol is IMethodSymbol method && (method.MethodKind != MethodKind.Ordinary || method.PartialDefinitionPart != null || method.PartialImplementationPart != null))
+			return $"only ordinary methods are renamed, not {(method.MethodKind == MethodKind.Ordinary ? "partial" : method.MethodKind.ToString())} methods";
+		return null;
+	}
+
+	private static string? Unity(MemberRename rename, ISymbol symbol, bool probe)
+	{
+		var unityObject = DerivesFrom(symbol.ContainingType, "UnityEngine.Object");
+		if (symbol is IMethodSymbol && unityObject)
+		{
+			if (UnityMessages.Contains(rename.Old))
+				return $"Unity calls {rename.Old} by its name on {symbol.ContainingType.Name}";
+			if (!probe && UnityMessages.Contains(rename.New))
+				return $"Unity would call {rename.New} by its name on {symbol.ContainingType.Name}";
+		}
+		if (symbol is IPropertySymbol property && FieldTargeted(property) > 0)
+			return "Unity serializes its backing field ([field: ...]); rename it as a field by hand";
+		if (symbol is not IFieldSymbol field)
+			return rename.FormerlySerializedAs ? "[FormerlySerializedAs] is for fields" : null;
+		var serialized = IsUnitySerialized(field);
+		if (serialized && !rename.FormerlySerializedAs)
+			return "Unity serializes it by name; ask for \"formerlySerializedAs\": true to keep the old name readable";
+		if (!serialized && rename.FormerlySerializedAs)
+			return "Unity does not serialize it, so [FormerlySerializedAs] would keep nothing";
+		if (rename.FormerlySerializedAs)
+		{
+			var declaration = field.DeclaringSyntaxReferences.Single().GetSyntax().Parent as VariableDeclarationSyntax;
+			if (declaration?.Variables.Count != 1)
+				return "its declaration declares other fields too, and the attribute would apply to all of them; split it first";
+			if (field.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == "UnityEngine.Serialization.FormerlySerializedAsAttribute"
+				&& a.ConstructorArguments.FirstOrDefault().Value as string == rename.Old))
+				return $"it already has [FormerlySerializedAs(\"{rename.Old}\")]";
+		}
+		return null;
+	}
+
+	private static int FieldTargeted(IPropertySymbol property) =>
+		property.DeclaringSyntaxReferences.Select(r => r.GetSyntax()).OfType<PropertyDeclarationSyntax>()
+			.SelectMany(p => p.AttributeLists).Count(l => l.Target?.Identifier.ValueText == "field");
+
+	// A field Unity's serializer writes: an instance field, not readonly or
+	// const, public or [SerializeField]/[SerializeReference], not
+	// [NonSerialized], of a UnityEngine.Object or a [Serializable] type.
+	public static bool IsUnitySerialized(IFieldSymbol field)
+	{
+		if (field.IsStatic || field.IsConst || field.IsReadOnly || field.ContainingType.TypeKind == TypeKind.Enum)
+			return false;
+		var type = field.ContainingType;
+		if (!DerivesFrom(type, "UnityEngine.Object") && !type.IsSerializable && !HasAttribute(type, "System.SerializableAttribute"))
+			return false;
+		if (HasAttribute(field, "System.NonSerializedAttribute"))
+			return false;
+		return field.DeclaredAccessibility == Accessibility.Public
+			|| HasAttribute(field, "UnityEngine.SerializeField") || HasAttribute(field, "UnityEngine.SerializeReference");
+	}
+
+	private static bool HasAttribute(ISymbol symbol, string name) =>
+		symbol.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == name);
+
+	private static bool DerivesFrom(INamedTypeSymbol? type, string name)
+	{
+		for (var current = type; current != null; current = current.BaseType)
+		{
+			if (current.ToDisplayString() == name)
+				return true;
+		}
+		return false;
+	}
+
+	// A member a serializer writes by name: of a type a serializer call
+	// reaches, or carrying a serializer's attribute.
+	private string? Serialization(ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
+	{
+		if (symbol.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ContainingNamespace?.ToDisplayString() is
+			"System.Xml.Serialization" or "Newtonsoft.Json" or "System.Runtime.Serialization") is { } attribute)
+			return $"[{attribute.AttributeClass!.Name}] gives a serializer its name";
+		if (symbol is not (IFieldSymbol or IPropertySymbol))
+			return null;
+		if (_serialized?.For != compilations)
+			_serialized = (compilations, SerializedTypes(compilations, AllTypes(compilations), root));
+		return _serialized.Value.Types.TryGetValue(symbol.ContainingType.OriginalDefinition, out var where)
+			? $"a serializer writes {symbol.ContainingType.Name}'s members by name ({where})" : null;
+	}
+
+	// The source types a serializer call in any assembly reaches: the types it
+	// is given (type arguments, typeof, the static type of an object and the
+	// types derived from it, which it may be at run time, and for a type
+	// parameter every type argument given for it), their base classes (a
+	// serializer writes inherited members too), and the types of their fields
+	// and properties, recursively.
+	private static Dictionary<INamedTypeSymbol, string> SerializedTypes(IReadOnlyDictionary<string, CSharpCompilation> compilations,
+		IReadOnlyList<INamedTypeSymbol> allTypes, string root)
+	{
+		var found = new Dictionary<INamedTypeSymbol, string>(SymbolEqualityComparer.Default);
+		var queue = new Queue<(ITypeSymbol Type, string Where)>();
+		foreach (var compilation in compilations.Values)
+		{
+			foreach (var tree in compilation.SyntaxTrees)
+			{
+				var text = tree.GetText().ToString();
+				if (!Serializers.Any(s => text.Contains(s[(s.LastIndexOf('.') + 1)..], StringComparison.Ordinal)))
+					continue;
+				var model = compilation.GetSemanticModel(tree);
+				foreach (var node in tree.GetRoot().DescendantNodes().Where(n => n is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax))
+				{
+					var operation = model.GetOperation(node);
+					var (method, arguments) = operation switch
+					{
+						IInvocationOperation invocation => (invocation.TargetMethod, invocation.Arguments),
+						IObjectCreationOperation creation => (creation.Constructor, creation.Arguments),
+						_ => (null, default),
+					};
+					if (method == null || !Serializers.Contains(method.ContainingType.ToDisplayString()))
+						continue;
+					var where = $"{Relative(root, tree.FilePath)}:{node.GetLocation().GetLineSpan().StartLinePosition.Line + 1}";
+					foreach (var argument in method.TypeArguments)
+						queue.Enqueue((argument, where));
+					foreach (var argument in arguments)
+					{
+						var value = argument.Value is IConversionOperation conversion ? conversion.Operand : argument.Value;
+						if (value is ITypeOfOperation typeOf)
+						{
+							queue.Enqueue((typeOf.TypeOperand, where));
+						}
+						else if (value.Type is { SpecialType: SpecialType.None } type)
+						{
+							queue.Enqueue((type, where));
+							foreach (var derived in allTypes.Where(t => Inherits(t, type)))
+								queue.Enqueue((derived, where));
+						}
+					}
+				}
+			}
+		}
+		Dictionary<ISymbol, List<ImmutableArray<ITypeSymbol>>>? generics = null;
+		var followed = new HashSet<ITypeParameterSymbol>(SymbolEqualityComparer.Default);
+		while (queue.Count > 0)
+		{
+			var (type, where) = queue.Dequeue();
+			switch (type)
+			{
+				case ITypeParameterSymbol parameter when followed.Add(parameter):
+					// A serializer over a type parameter (a generic factory,
+					// For<Report>() => new XmlSerializer(typeof(T))) writes
+					// every type given for it: follow the type arguments of
+					// every use of the generic method or type.
+					generics ??= TypeArguments(compilations, allTypes);
+					var owner = (ISymbol?)parameter.DeclaringMethod?.OriginalDefinition ?? parameter.DeclaringType?.OriginalDefinition;
+					if (owner != null && generics.TryGetValue(owner, out var uses))
+					{
+						foreach (var use in uses.Where(u => parameter.Ordinal < u.Length))
+							queue.Enqueue((use[parameter.Ordinal], $"{where}, through {owner.Name}<{parameter.Name}>"));
+					}
+					continue;
+				case IArrayTypeSymbol array:
+					queue.Enqueue((array.ElementType, where));
+					continue;
+				case INamedTypeSymbol named:
+					foreach (var argument in named.TypeArguments)
+						queue.Enqueue((argument, where));
+					var definition = named.OriginalDefinition;
+					if (!definition.Locations.Any(l => l.IsInSource) || !found.TryAdd(definition, where))
+						continue;
+					if (definition.BaseType != null)
+						queue.Enqueue((definition.BaseType, where));
+					foreach (var member in definition.GetMembers().Where(m => !m.IsStatic))
+					{
+						if (member is IFieldSymbol field)
+							queue.Enqueue((field.Type, where));
+						else if (member is IPropertySymbol property)
+							queue.Enqueue((property.Type, where));
+					}
+					continue;
+			}
+		}
+		return found;
+	}
+
+	// The type arguments every generic method and type is used with, in any
+	// assembly, by its definition: calls (also with inferred arguments),
+	// generic names (method groups, types in declarations and creations) and
+	// base types.
+	private static Dictionary<ISymbol, List<ImmutableArray<ITypeSymbol>>> TypeArguments(IReadOnlyDictionary<string, CSharpCompilation> compilations,
+		IReadOnlyList<INamedTypeSymbol> allTypes)
+	{
+		var found = new Dictionary<ISymbol, List<ImmutableArray<ITypeSymbol>>>(SymbolEqualityComparer.Default);
+		void Add(ISymbol? symbol)
+		{
+			var (definition, list) = symbol switch
+			{
+				IMethodSymbol { IsGenericMethod: true } method => ((ISymbol)(method.ReducedFrom ?? method).OriginalDefinition, method.TypeArguments),
+				INamedTypeSymbol { IsGenericType: true } named => (named.OriginalDefinition, named.TypeArguments),
+				_ => (null, default),
+			};
+			if (definition == null)
+				return;
+			if (!found.TryGetValue(definition, out var uses))
+				found[definition] = uses = new List<ImmutableArray<ITypeSymbol>>();
+			uses.Add(list);
+		}
+		foreach (var compilation in compilations.Values)
+		{
+			foreach (var tree in compilation.SyntaxTrees)
+			{
+				var model = compilation.GetSemanticModel(tree);
+				foreach (var node in tree.GetRoot().DescendantNodes().Where(n => n is InvocationExpressionSyntax or GenericNameSyntax))
+					Add(model.GetSymbolInfo(node).Symbol);
+			}
+		}
+		foreach (var type in allTypes)
+		{
+			for (var current = type.BaseType; current != null; current = current.BaseType)
+				Add(current);
+		}
+		return found;
+	}
+
+	// Whether type derives from (or implements) other, compared by definition.
+	private static bool Inherits(INamedTypeSymbol type, ITypeSymbol other)
+	{
+		for (var current = type.BaseType; current != null; current = current.BaseType)
+		{
+			if (SymbolEqualityComparer.Default.Equals(current.OriginalDefinition, other.OriginalDefinition))
+				return true;
+		}
+		return type.AllInterfaces.Any(i => SymbolEqualityComparer.Default.Equals(i.OriginalDefinition, other.OriginalDefinition));
+	}
+
+	private IReadOnlyList<INamedTypeSymbol> AllTypes(IReadOnlyDictionary<string, CSharpCompilation> compilations)
+	{
+		if (_allTypes?.For != compilations)
+			_allTypes = (compilations, compilations.Values.SelectMany(c => AllTypes(c.Assembly.GlobalNamespace)).ToList());
+		return _allTypes.Value.Types;
+	}
+
+	// The type in namecheck's naming: Ns.Outer+Inner.
+	public static string ModelName(INamedTypeSymbol type) =>
+		type.ContainingType != null ? ModelName(type.ContainingType) + "+" + type.Name
+		: type.ContainingNamespace.IsGlobalNamespace ? type.Name : type.ContainingNamespace.ToDisplayString() + "." + type.Name;
+
+	// What data names, from namecheck's lookups on the member's type, its base
+	// types and the types derived from it: the old name must be looked up only
+	// where the requested attribute keeps it readable, and the new name not at
+	// all, or data would find the member under it.
+	private string? Data(MemberRename rename, ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations, bool probe)
+	{
+		var type = symbol.ContainingType;
+		var family = Family(type, compilations);
+		// A lookup on any type ("": a message or coroutine name, or a curve
+		// path past a type namecheck cannot resolve) counts on every type.
+		bool Here((string Check, string Type, string Name) lookup) =>
+			family.Contains(lookup.Type) || lookup.Type.Length == 0;
+		var checks = Lookups.Where(l => l.Name == rename.Old && Here(l)).Select(l => l.Check).Distinct().ToList();
+		foreach (var check in checks)
+		{
+			if (check == LevelData && rename.LevelDataName)
+				continue;
+			if (check == Yaml && rename.FormerlySerializedAs)
+				continue;
+			var keep = check switch
+			{
+				LevelData => "; ask for \"levelDataName\": true to keep the old name readable",
+				Yaml when symbol is IFieldSymbol => "; ask for \"formerlySerializedAs\": true to keep the old name readable",
+				Animation => " (animation curves and events bind by the current name; no attribute keeps the old one)",
+				_ => "",
+			};
+			return $"namecheck finds `{rename.Old}` on {type.Name} or a related type in {check}{keep}";
+		}
+		if (rename.LevelDataName && !checks.Contains(LevelData))
+			return "no level data names it, so [LevelDataName] would keep nothing";
+		if (probe)
+			return null;
+		var taken = Lookups.FirstOrDefault(l => l.Name == rename.New && (family.Contains(l.Type) || l.Type.Length == 0));
+		if (taken.Name != null)
+			return $"namecheck looks up `{rename.New}` on {(taken.Type.Length == 0 ? "any type" : taken.Type)} in {taken.Check}; data would find the member under its new name";
+		return null;
+	}
+
+	// The type, its base types and the types derived from it, in namecheck's naming.
+	private HashSet<string> Family(INamedTypeSymbol type, IReadOnlyDictionary<string, CSharpCompilation> compilations)
+	{
+		var family = new HashSet<string>(StringComparer.Ordinal);
+		for (var current = type; current != null; current = current.BaseType)
+			family.Add(ModelName(current.OriginalDefinition));
+		foreach (var other in AllTypes(compilations))
+		{
+			for (var current = other.BaseType; current != null; current = current.BaseType)
+			{
+				if (SymbolEqualityComparer.Default.Equals(current.OriginalDefinition, type.OriginalDefinition))
+					family.Add(ModelName(other));
+			}
+		}
+		return family;
+	}
+
+	// A string that may name the member (ReflectionUses): the old name as any
+	// constant string in any assembly (reflection, Invoke, SendMessage and
+	// tests reach private members that way, also through helpers), or the new
+	// name given to a call that finds members by name or to an attribute; and
+	// a call that finds members by a name that is not a constant, where the
+	// member's type is among those it searches, or the types are unknown,
+	// unless reflection-sites.txt (ReflectionSites) lists that call with
+	// where its names come from. A constant name given to a call that may
+	// ignore case is compared ignoring case.
+	private string? Strings(MemberRename rename, ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root, bool probe)
+	{
+		if (_reflection?.For != compilations)
+			_reflection = (compilations, ReflectionUses.Find(compilations, AllTypes(compilations), root));
+		var uses = _reflection.Value.Uses;
+		if (uses.Constants.TryGetValue(rename.Old, out var where))
+			return $"the string \"{rename.Old}\" at {where} may name it (reflection, Invoke, SendMessage or a test)";
+		if (!probe && uses.Lookups.TryGetValue(rename.New, out where))
+			return $"the string \"{rename.New}\" at {where} looks a member up by the new name";
+		if (uses.CaseInsensitiveLookups.TryGetValue(rename.Old, out where) || (!probe && uses.CaseInsensitiveLookups.TryGetValue(rename.New, out where)))
+			return $"the reflection call at {where} may ignore case (BindingFlags.IgnoreCase), and its name matches the old or new name in another case";
+		// Each listed site covers one call; a call listed twice in a member is
+		// listed on two lines.
+		var listed = (ReflectionSites ?? Array.Empty<(string Member, string Call, string Reason)>())
+			.GroupBy(l => (l.Member, l.Call)).ToDictionary(g => g.Key, g => g.Count());
+		var found = uses.Sites.GroupBy(s => (s.Member, s.Call)).ToDictionary(g => g.Key, g => g.ToList());
+		// A stale line is namecheck's to report (tools/check.py): it lists
+		// what namecheck finds from syntax, which is at least what the
+		// compiler shows here.
+		var type = symbol.ContainingType.OriginalDefinition;
+		foreach (var ((member, call), sites) in found)
+		{
+			foreach (var site in sites.Skip(listed.GetValueOrDefault((member, call))))
+			{
+				if (site.Reach == null)
+					return $"{site.Call} at {site.Where} ({site.Member}) finds members by a name that is not a constant in types it cannot tell; "
+						+ "list the call in tools/format/RenameMembers/reflection-sites.txt with where its names come from, or name the member with nameof";
+				if ((!site.MethodsOnly || symbol is IMethodSymbol) && site.Reach.Any(t => SymbolEqualityComparer.Default.Equals(t, type)))
+					return $"{site.Call} at {site.Where} ({site.Member}) finds members of {symbol.ContainingType.Name} by a name that is not a constant";
+			}
+		}
+		return null;
+	}
+
+	public static string Relative(string root, string path) =>
+		root.Length > 0 && Path.IsPathRooted(path) ? Path.GetRelativePath(root, path).Replace('\\', '/') : path;
+
+	public static IEnumerable<INamedTypeSymbol> AllTypes(INamespaceSymbol ns)
+	{
+		foreach (var type in ns.GetTypeMembers())
+		{
+			yield return type;
+			foreach (var nested in Nested(type))
+				yield return nested;
+		}
+		foreach (var child in ns.GetNamespaceMembers())
+		{
+			foreach (var type in AllTypes(child))
+				yield return type;
+		}
+	}
+
+	private static IEnumerable<INamedTypeSymbol> Nested(INamedTypeSymbol type)
+	{
+		foreach (var nested in type.GetTypeMembers())
+		{
+			yield return nested;
+			foreach (var deeper in Nested(nested))
+				yield return deeper;
+		}
+	}
+}

@@ -539,7 +539,7 @@ public class Pig : BasePart
 					}
 					if (m_currentSound)
 					{
-						m_currentSound.Stop();
+						AudioOutput.Stop(m_currentSound);
 					}
 					m_currentSound = ((!m_isSilent) ? Singleton<AudioManager>.Instance.SpawnOneShotEffect(sound, transform) : null);
 					if (m_chorusFilter)

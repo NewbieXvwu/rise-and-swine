@@ -24,14 +24,14 @@ public class GameProgress : MonoBehaviour
 		GameProgress.ChangePlayer(string.Empty);
 		DontDestroyOnLoad(this);
 		EventManager.Connect(new EventManager.OnEvent<LoadLevelEvent>(ReceiveLoadingLevelEvent));
-		HatchManager.onLogout += new Action(OnLogoutActions);
+		HatchManager.onLogout += new Action(OnLogout);
 		GameProgress.EnableAutoSave = true;
 	}
 
 	private void OnDestroy()
 	{
 		EventManager.Disconnect(new EventManager.OnEvent<LoadLevelEvent>(ReceiveLoadingLevelEvent));
-		HatchManager.onLogout -= new Action(OnLogoutActions);
+		HatchManager.onLogout -= new Action(OnLogout);
 	}
 
 	private void Update()
@@ -42,7 +42,7 @@ public class GameProgress : MonoBehaviour
 		}
 	}
 
-	private void OnLogoutActions()
+	private void OnLogout()
 	{
 		GameProgress.EnableAutoSave = false;
 	}
@@ -1145,11 +1145,11 @@ public class GameProgress : MonoBehaviour
 
 	public static Action OnProgressSaved;
 
-	private const Location DEFAULT_SAVE_LOCATION = GameProgress.Location.Local;
+	private const Location DefaultSaveLocation = GameProgress.Location.Local;
 
-	private const Location DEFAULT_LOAD_LOCATION = GameProgress.Location.Local;
+	private const Location DefaultLoadLocation = GameProgress.Location.Local;
 
-	private const string NULL_VALUE = "NULL";
+	private const string NullValue = "NULL";
 
 	[SerializeField]
 	private GameData m_gameData;

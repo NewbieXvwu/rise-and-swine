@@ -2,9 +2,10 @@ namespace SourceProof;
 
 // Proves that a mechanical pass changed nothing but what it was allowed to.
 //
-//   SourceProof tokens --base DIR --head DIR [--inputs SNAPSHOT | --rsp FILE ...] [--define SYMBOLS] [--allow-prefix P ...] [--allow-delegate-assignment] [--allow-local-renames JSON] FILE...
+//   SourceProof tokens --base DIR --head DIR [--inputs SNAPSHOT | --rsp FILE ...] [--define SYMBOLS] [--allow-prefix P ...] [--allow-delegate-assignment] [--allow-local-renames JSON] [--allow-member-renames JSON] FILE...
 //   SourceProof keep-only --base DIR --head DIR [--rsp FILE ...] --allow-prefix P ... [--keep FILE:LINE ...] FILE...
-//   SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names] [--member-renames JSON]
+//   SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names] [--member-renames JSON] [--skip-body TYPE::NAME ...]
+//   SourceProof paths --base DLL --head DLL --method TYPE::NAME [--head-method TYPE::NAME] [--search DIR ...] [--print]
 //   SourceProof generated --root DIR FILE...
 //   SourceProof symbols --root DIR FILE...
 //   SourceProof self-test
@@ -16,12 +17,16 @@ namespace SourceProof;
 // (`this.`, `base.`, ...; --allow-this-qualifier is `--allow-prefix this.`);
 // --allow-delegate-assignment accepts `x = (T)Delegate.Combine(x, h);` written
 // as `x += h;`; --allow-local-renames accepts the renames of a RenameLocals
-// mapping. `keep-only` rewrites the head as the base with only the
+// mapping, --allow-member-renames those of a RenameMembers mapping with the
+// attribute lines it asks for. `keep-only` rewrites the head as the base with only the
 // allowed qualifiers dropped, for a code fix that drops more than a pass
-// wants. `il` compares two builds of one assembly; --search
+// wants. `paths` compares what one method does on every path in two builds
+// (PathProof), for control-flow rewrites. `il` compares two builds of one assembly; --search
 // names the folders of its references, which Cecil reads to decode enum
 // attribute arguments; --local-names ignores the names of the fields the
-// compiler makes for hoisted and captured locals (see IlProof). Both exit 0 when there is no difference, 1 when there
+// compiler makes for hoisted and captured locals (see IlProof);
+// --member-renames renames the base's members as a RenameMembers mapping says
+// and lets the head add the attributes it asks for (see IlRenames). Both exit 0 when there is no difference, 1 when there
 // is one, 2 on bad arguments. `generated` prints the files that Roslyn reads
 // as `generated_code = true` from the .editorconfig files under DIR.
 // `symbols` prints the preprocessor symbols that `#if` and `#elif` test.
@@ -56,8 +61,11 @@ internal static class Program
 		var keep = new HashSet<string>(StringComparer.Ordinal);
 		var allowDelegates = false;
 		List<FormatShared.Rename>? renames = null;
+		List<FormatShared.MemberRename>? memberRenames = null, allowedMemberRenames = null;
 		var localNames = false;
-		List<FormatShared.MemberRename>? memberRenames = null;
+		string? method = null, headMethod = null;
+		var print = false;
+		var skipBodies = new List<string>();
 		string? inputs = null;
 		for (var i = 1; i < args.Length; i++)
 		{
@@ -76,8 +84,13 @@ internal static class Program
 				case "--keep": keep.Add(Next()); break;
 				case "--allow-delegate-assignment": allowDelegates = true; break;
 				case "--allow-local-renames": renames = FormatShared.RenameMapping.Load(Next()); break;
-				case "--local-names": localNames = true; break;
+				case "--allow-member-renames": allowedMemberRenames = FormatShared.MemberRenameMapping.Load(Next()); break;
 				case "--member-renames": memberRenames = FormatShared.MemberRenameMapping.Load(Next()); break;
+				case "--local-names": localNames = true; break;
+				case "--method": method = Next(); break;
+				case "--head-method": headMethod = Next(); break;
+				case "--print": print = true; break;
+				case "--skip-body": skipBodies.Add(Next()); break;
 				case "--inputs": inputs = Next(); break;
 				case "--files-from": files.AddRange(File.ReadAllLines(Next()).Where(l => l.Length > 0)); break;
 				default: files.Add(args[i]); break;
@@ -97,11 +110,13 @@ internal static class Program
 					rsps.AddRange(FormatShared.CompileInputs.Rsps(snapshot));
 				else if (rsps.Count == 0)
 					Console.Error.WriteLine("No compile-input snapshot for this checkout and no --rsp: parsing with --define only.");
-				return TokenProof.Run(baseArg, headArg, files, symbols, rsps, prefixes, allowDelegates, renames);
+				return TokenProof.Run(baseArg, headArg, files, symbols, rsps, prefixes, allowDelegates, renames, allowedMemberRenames);
 			case "keep-only":
 				return prefixes.Count == 0 ? Usage() : KeepOnly.Run(baseArg, headArg, files, (defines ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries), rsps, prefixes, keep);
 			case "il":
-				return IlProof.Run(baseArg, headArg, dump, search, localNames, memberRenames);
+				return IlProof.Run(baseArg, headArg, dump, search, localNames, memberRenames, skipBodies);
+			case "paths":
+				return method == null ? Usage() : PathProof.Run(baseArg, headArg, method, headMethod, search, print);
 			default:
 				return Usage();
 		}
@@ -109,9 +124,10 @@ internal static class Program
 
 	private static int Usage()
 	{
-		Console.Error.WriteLine("usage: SourceProof tokens --base DIR --head DIR [--inputs SNAPSHOT | --rsp FILE ...] [--define A;B] [--allow-prefix P ...] [--allow-delegate-assignment] [--allow-local-renames JSON] [--files-from LIST] FILE...");
+		Console.Error.WriteLine("usage: SourceProof tokens --base DIR --head DIR [--inputs SNAPSHOT | --rsp FILE ...] [--define A;B] [--allow-prefix P ...] [--allow-delegate-assignment] [--allow-local-renames JSON] [--allow-member-renames JSON] [--files-from LIST] FILE...");
 		Console.Error.WriteLine("       SourceProof keep-only --base DIR --head DIR [--rsp FILE ...] --allow-prefix P ... [--keep FILE:LINE ...] FILE...");
-		Console.Error.WriteLine("       SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names] [--member-renames JSON]");
+		Console.Error.WriteLine("       SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names] [--member-renames JSON] [--skip-body TYPE::NAME ...]");
+		Console.Error.WriteLine("       SourceProof paths --base DLL --head DLL --method TYPE::NAME [--head-method TYPE::NAME] [--search DIR ...] [--print]");
 		Console.Error.WriteLine("       SourceProof generated --root DIR [--files-from LIST] FILE...");
 		Console.Error.WriteLine("       SourceProof symbols --root DIR [--files-from LIST] FILE...");
 		Console.Error.WriteLine("       SourceProof self-test");

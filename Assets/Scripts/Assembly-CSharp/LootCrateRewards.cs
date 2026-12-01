@@ -482,31 +482,31 @@ public static class LootCrateRewards
 			return (crateBit & lootBoxMask) == crateBit;
 		}
 
-		private const string PART_CHANCES = "PartChances";
+		private const string PartChancesKey = "PartChances";
 
-		private const string POWERUP_CHANCES = "PowerupChances";
+		private const string PowerupChancesKey = "PowerupChances";
 
-		private const string DESSERT_CHANCES = "DessertChances";
+		private const string DessertChancesKey = "DessertChances";
 
-		private const string SCRAP_VARIATION = "ScrapVariation";
+		private const string ScrapVariationKey = "ScrapVariation";
 
-		private const string SCRAP_CHANCES = "ScrapChances";
+		private const string ScrapChancesKey = "ScrapChances";
 
-		private const string COIN_CHANCES = "CoinChances";
+		private const string CoinChancesKey = "CoinChances";
 
-		private const string PART_CHANCE = "PartChance";
+		private const string PartChanceKey = "PartChance";
 
-		private const string POWERUP_CHANCE = "PowerupChance";
+		private const string PowerupChanceKey = "PowerupChance";
 
-		private const string DESSERT_CHANCE = "DessertChance";
+		private const string DessertChanceKey = "DessertChance";
 
-		private const string SCRAP_CHANCE = "ScrapChance";
+		private const string ScrapChanceKey = "ScrapChance";
 
-		private const string COIN_CHANCE = "CoinChance";
+		private const string CoinChanceKey = "CoinChance";
 
-		private const string LOOT_BOX_MASK = "LootBoxMask";
+		private const string LootBoxMaskKey = "LootBoxMask";
 
-		private const string GOLDEN_CUPCAKE_CHANCE = "GoldenCupCakeChance";
+		private const string GoldenCupcakeChanceKey = "GoldenCupCakeChance";
 
 		private List<Tuple<BasePart.PartTier, int>> partChances;
 

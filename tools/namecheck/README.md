@@ -9,10 +9,12 @@ data" in `AGENTS.md`.
 `Namecheck skipped: dotnet was not found...` when it is not. CI always installs
 .NET 8, so a pull request is always checked.
 
-The C# is parsed with Roslyn syntax trees, not regexes. No semantic model or
-Unity references are needed: the game does not compile outside Unity, and the
-checker only needs declared names and types. The binary and YAML readers live
-in the same app so there is one type model.
+The C# is parsed with Roslyn syntax trees, not regexes. Most checks need no
+semantic model or Unity references: the game does not compile outside Unity,
+and the checker only needs declared names and types. The audio-output guard is
+the exception: it compiles the scripts with a minimal `UnityEngine` stub so
+Roslyn binds `AudioSource` and `AudioListener` members. The binary and YAML
+readers live in the same app so there is one type model.
 
 ## What is checked
 
@@ -114,6 +116,14 @@ For each `PullButton`, `callObject` is resolved in the same YAML file, and at
 least one script on that object must have a method with the `methodToCall` name
 that `SendMessage` could call (including private methods).
 
+`DraggableButton` calls the public method `methodToInvoke` of the component
+`targetComponent` with `GetComponent(string)` and `GetMethod`, as
+`MethodCaller` does, and passes `messageParameter` when the method's first
+parameter is a string and nothing otherwise. A stored pair must name a
+component and exactly one public method that takes no parameter or one
+string; both empty means no call (every shipped `DraggableButton` stores
+none today).
+
 ### 4. `EventSender` events
 
 Buttons store the event they send as `EventProperty.m_eventType`, the integer
@@ -148,7 +158,7 @@ snapshot:
 | `expected/gameprogress.txt` | `GameProgress` get/set/has/delete keys, as key patterns (see below), and the members of every enum a key is built from |
 | `expected/usersettings.txt` | `UserSettings` (`Settings.xml`) keys, as key patterns |
 | `expected/xml-names.txt` | `Settings.xml` and `Achievements.xml` element/attribute names |
-| `expected/wpf-names.txt` | `WPFPrefs` path/format names, and the XML shape `XmlSerializer` gives each `new XmlSerializer(typeof(T))` type as element paths with `@` before an attribute (`ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType`). XmlSerializer's rules are mirrored: public members only, `[XmlIgnore]`, the names in `[XmlRoot]`/`[XmlElement]`/`[XmlAttribute]`/`[XmlArray]`/`[XmlArrayItem]`, otherwise the member name, and list items named after their type. Dropping `[XmlAttribute]` turns `@partType` into `/partType` and fails |
+| `expected/wpf-names.txt` | `WPFPrefs` path/format names, and the XML shape `XmlSerializer` gives each `new XmlSerializer(typeof(T))` type as element paths with `@` before an attribute (`ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType`). XmlSerializer's rules are mirrored: public members only, `[XmlIgnore]`, the names in `[XmlRoot]`/`[XmlElement]`/`[XmlAttribute]`/`[XmlArray]`/`[XmlArrayItem]`, otherwise the member name, and list items named after their type; members a type inherits from a base class of the game come first, as XmlSerializer writes them. An `XmlSerializer` created for a type parameter (`typeof(T)` in a generic factory) is reported, because the types it writes cannot be snapshotted. Dropping `[XmlAttribute]` turns `@partType` into `/partType` and fails |
 | `expected/event-enums.txt` | `EventProperty.EventType` (`event`) and `UIEvent.Type` (`ui-event`) members as `Name = number`, because prefabs store the numbers (see 4) |
 | `expected/part-types.txt` | `BasePart.PartType` members as `Name = number`, because contraption XML stores `partType` as the number |
 
@@ -260,6 +270,29 @@ object that plays it, and that every referenced script has a class.
 `Assets/Tests/**/Fixtures/` holds deliberately broken assets for those tests
 and is not checked here.
 
+### 11. Reflection by a name that is not a constant
+
+Every call in `Assets` that finds members by a name that is not a
+compile-time constant (`GetField(name)`, `GetMethod(name)`,
+`SendMessage(name)`, `Invoke(name)`, `FindProperty(path)` ...) or lists them
+(`GetFields()`, `GetMethods()` ...) must be listed, one line per call, in
+`tools/format/RenameMembers/reflection-sites.txt` with where its names come
+from, and every line there must match a call. `tools/format/RenameMembers`
+refuses every member rename an unlisted call could reach, so a new one would
+silently block all later renames; this check fails the PR that adds it
+instead. The fix is a string literal or `nameof`, or a reviewed line.
+
+Calls are read from syntax, in every `#if` combination of each file: a name
+is constant when it visibly is (string literals and their concatenation,
+constant interpolated strings, `nameof`, a `const string` the game declares);
+`typeof(X)` of a type no file under `Assets` declares (`typeof(Physics)`)
+reaches no game member; `Invoke`, `StartCoroutine` and `StopCoroutine` count
+only with an argument that is visibly a string, and not as a delegate's
+`?.Invoke` or a call to a method of the same name the class declares. A call
+is keyed by the member it is in, as declared, and its receiver and first
+argument; RenameMembers keys the calls it finds with the compiler the same
+way (this file is linked into it), and finds no call this check misses.
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
@@ -322,7 +355,10 @@ the expected problem:
    without overflowing;
 8. renames `Button.methodToCall`, a serialized field with no
    `[FormerlySerializedAs]`;
-9. renames `WorkshopMenu.ChainPulled`, a `PullButton` receiver;
+9. renames `WorkshopMenu.ChainPulled`, a `PullButton` receiver, and points a
+   `DraggableButton` in `PartButton.prefab` at a method that does not exist and
+   at one whose parameters it cannot pass (passing: at a target object and a
+   public method with one string parameter);
 10. adds `SendMessage("X")`, which is not in the snapshot and has no receiver;
 11. adds a `PlayerPrefs` key through a `const`, which is not in the snapshot;
 12. reads `Application.persistentDataPath` directly (split across two lines);
@@ -335,15 +371,21 @@ the expected problem:
 19. writes a `SetMethod` name as a string, makes a `SetMethod` target private,
     qualifies a `nameof` with a class the target is not, and passes more
     parameters than the method takes;
-20. renames a contraption `[XmlAttribute]`, drops one, and renames the public
-    `ContraptionDatasetList` property `XmlSerializer` writes;
+20. renames a contraption `[XmlAttribute]`, drops one, renames the public
+    `ContraptionDatasetList` property `XmlSerializer` writes, and adds an
+    `[XmlAttribute]` in a new base class of `ContraptionDatasetUnit` (passing:
+    moving one there unchanged), and creates an `XmlSerializer` for a type
+    parameter;
 21. inserts a `BasePart.PartType` member, renames a `LootCrateType` member a
     save key family uses, changes the `part_unlocked_` key prefix, and changes
     the key `LootCrateSlot.GetSlotIdentifier` builds;
 22. renames an animation event receiver a scene plays, renames a receiver on
     an `AnimationPlayback` owner, renames a script field an animation curve
     animates, and points a scene component at a script GUID that does not
-    exist.
+    exist;
+23. writes reflection-sites.txt for the fixture's own calls (passing), adds a
+    `GetField(name)` call it does not list, and lists a call the code does
+    not have (passing: calls by constant names and a delegate's `?.Invoke`).
 
 CI runs it on every pull request.
 
@@ -365,3 +407,15 @@ CI runs it on every pull request.
 - `GetComponent(string)` for `MethodCaller` is checked against the class name.
   The target object is not required to have the component in the same YAML
   file, because scripts can add it at run time.
+
+### 11. Audio output
+
+Game code must ask `Desktop/AudioOutput.cs` for playback and playback state.
+The checker builds a Roslyn semantic model (scripts plus a minimal
+`UnityEngine.AudioSource`/`AudioListener` stub) and rejects direct
+`AudioSource.Play`/`PlayOneShot`/`PlayDelayed`/`PlayScheduled`/`Stop`/`Pause`/
+`UnPause`/`isPlaying`/`time`/`timeSamples` and `AudioListener.pause`/`volume`
+outside `Desktop/AudioOutput.cs` and `Desktop/SilentAudioWatcher.cs`. A
+`GetComponent<AudioSource>().Play()` fallback covers the case where the
+component call does not bind. Tests, `TestSupport` and Editor code are exempt.
+`ParticleSystem.Play` and `Animation.Play` do not bind to the stub and pass.

@@ -31,6 +31,7 @@ internal sealed class ModelField
 	public string FilePath { get; init; } = "";
 	public int Line { get; init; }
 	public ModelType? DeclaringType { get; init; }
+	public TypeSyntax? TypeSyntax { get; init; }
 
 	public bool IsSerializedField =>
 		!IsStatic && !IsConst && !IsReadOnly && !HasNonSerialized &&
@@ -125,6 +126,19 @@ internal sealed class CodeModel
 	public IReadOnlyList<string> LevelDataNameProblems => _levelDataNameProblems;
 	public IReadOnlyDictionary<string, string> GuidToScript => _guidToScript;
 
+	/// <summary>
+	/// When set, every member name a check looks up, with the type it looks on
+	/// ("" for any type) and the check that asked (Check).
+	/// tools/format/RenameMembers reads it to refuse a rename that data would
+	/// notice.
+	/// </summary>
+	public List<(string Check, string Type, string Name)>? Lookups { get; set; }
+
+	/// <summary>The check that is running, for Lookups.</summary>
+	public string Check { get; set; } = "";
+
+	public void Record(ModelType? type, string name) => Lookups?.Add((Check, type?.FullName ?? "", name));
+
 	public CodeModel()
 	{
 		// Unity's built-in component class names that can appear in level data
@@ -166,7 +180,7 @@ internal sealed class CodeModel
 			string text;
 			try
 			{
-				text = File.ReadAllText(file);
+				text = Sources.Read(file);
 			}
 			catch (Exception e)
 			{
@@ -562,6 +576,7 @@ internal sealed class CodeModel
 			{
 				Name = variable.Identifier.ValueText,
 				TypeName = typeName,
+				TypeSyntax = syntax.Declaration.Type,
 				Access = access,
 				IsStatic = isStatic,
 				IsConst = isConst,
@@ -675,6 +690,7 @@ internal sealed class CodeModel
 
 	public ModelField? FindSerializedField(ModelType type, string name)
 	{
+		Record(type, name);
 		foreach (var current in BaseChain(type).Prepend(type))
 		{
 			foreach (var field in current.Fields)
@@ -781,6 +797,7 @@ internal sealed class CodeModel
 
 	public ModelField? FindField(ModelType type, string name)
 	{
+		Record(type, name);
 		var visited = new HashSet<string>(StringComparer.Ordinal);
 		for (var current = type; current != null; current = ResolveBaseClass(current))
 		{
@@ -863,13 +880,19 @@ internal sealed class CodeModel
 	/// among the fields GetFields returns, after no field or property has
 	/// that name.
 	/// </summary>
-	public ModelField? FindLegacyField(ModelType type, string name) =>
-		VisibleFields(type).FirstOrDefault(field => field.LevelDataNames.Contains(name, StringComparer.Ordinal));
+	public ModelField? FindLegacyField(ModelType type, string name)
+	{
+		Record(type, name);
+		return VisibleFields(type).FirstOrDefault(field => field.LevelDataNames.Contains(name, StringComparer.Ordinal));
+	}
 
 	/// <summary>The writable property found by an old name, after the fields.</summary>
-	public ModelProperty? FindLegacyProperty(ModelType type, string name) =>
-		VisibleProperties(type).FirstOrDefault(property =>
+	public ModelProperty? FindLegacyProperty(ModelType type, string name)
+	{
+		Record(type, name);
+		return VisibleProperties(type).FirstOrDefault(property =>
 			HasSetterOn(property, type) && property.LevelDataNames.Contains(name, StringComparer.Ordinal));
+	}
 
 	/// <summary>
 	/// Whether PropertyInfo.CanWrite is true for the property reflected from
@@ -966,6 +989,38 @@ internal sealed class CodeModel
 		_ => false,
 	};
 
+	/// <summary>
+	/// The game type a field holds (its element type with element), bound
+	/// like the compiler binds it: null when it is not a game type, such as a
+	/// Unity type or one this compilation cannot see; bound is whether the
+	/// syntax bound to a game type at all.
+	/// </summary>
+	public ModelType? FieldType(ModelField field, bool element, out bool bound)
+	{
+		bound = false;
+		var syntax = field.TypeSyntax;
+		if (element)
+		{
+			syntax = syntax switch
+			{
+				ArrayTypeSyntax array => array.ElementType,
+				GenericNameSyntax { TypeArgumentList.Arguments.Count: 1 } generic => generic.TypeArgumentList.Arguments[0],
+				QualifiedNameSyntax { Right: GenericNameSyntax { TypeArgumentList.Arguments.Count: 1 } generic } => generic.TypeArgumentList.Arguments[0],
+				_ => syntax,
+			};
+		}
+		if (BindType(syntax) is not INamedTypeSymbol { TypeKind: not TypeKind.Error } symbol || !symbol.Locations.Any(l => l.IsInSource))
+		{
+			return null;
+		}
+		bound = true;
+		return ByFullName(ModelName(symbol.OriginalDefinition));
+	}
+
+	private static string ModelName(INamedTypeSymbol type) =>
+		type.ContainingType != null ? ModelName(type.ContainingType) + "+" + type.Name
+		: type.ContainingNamespace.IsGlobalNamespace ? type.Name : type.ContainingNamespace.ToDisplayString() + "." + type.Name;
+
 	private ITypeSymbol? BindType(TypeSyntax? syntax)
 	{
 		if (syntax == null || _compilation == null)
@@ -987,6 +1042,7 @@ internal sealed class CodeModel
 
 	public ModelProperty? FindProperty(ModelType type, string name)
 	{
+		Record(type, name);
 		var visited = new HashSet<string>(StringComparer.Ordinal);
 		for (var current = type; current != null; current = ResolveBaseClass(current))
 		{
@@ -1013,6 +1069,7 @@ internal sealed class CodeModel
 
 	private IReadOnlyList<ModelMethod> FindMethods(ModelType type, string name, bool publicOnly)
 	{
+		Record(type, name);
 		var result = new List<ModelMethod>();
 		var visited = new HashSet<string>(StringComparer.Ordinal);
 		for (var current = type; current != null; current = ResolveBaseClass(current))
@@ -1034,6 +1091,7 @@ internal sealed class CodeModel
 	/// </summary>
 	public IReadOnlyList<ModelMethod> FindPublicMethods(ModelType type, string name)
 	{
+		Record(type, name);
 		var result = new List<ModelMethod>();
 		var signatures = new HashSet<string>(StringComparer.Ordinal);
 		var visited = new HashSet<string>(StringComparer.Ordinal);
@@ -1101,6 +1159,7 @@ internal sealed class CodeModel
 
 	public bool HasMethodAnywhere(string name)
 	{
+		Record(null, name);
 		return _types.Any(t => t.Methods.Any(m => m.Name == name && !m.IsStatic));
 	}
 
