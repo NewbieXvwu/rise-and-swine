@@ -313,6 +313,20 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("text/levels/StatueUnlock", () => LockedButton("text/levels/StatueUnlock", "EpisodeSelection", sandbox, button => ScreenshotCapture.Opens<SpecialSandboxUnlockDialog>(button, dialog => dialog.Type == SpecialSandboxUnlockDialog.UnlockType.Statue))));
 		list.Add(new Target("text/levels/LPAUnlock", () => LockedButton("text/levels/LPAUnlock", "EpisodeSelection", sandbox, button => ScreenshotCapture.Opens<TextDialog>(button, dialog => dialog.name == "LPASandboxUnlock(Clone)"))));
 		list.Add(new Target("text/levels/RoadHogsUnlock", () => LockedButton("text/levels/RoadHogsUnlock", "RaceLevelSelection", () => gameManager.LoadRaceLevelSelection(), button => ScreenshotCapture.Opens<TextDialog>(button, dialog => dialog.name == "RoadHogsUnlockDialog(Clone)"))));
+		// The in-level screens over the first level and the first race level,
+		// put in the game state that shows them; and the workshop. (No race
+		// level's blueprint reaches its goal, so the race results are not
+		// among them; the level/race/<id>/run shots show the race HUD.)
+		string firstEpisode = gameData.m_episodeLevels[0].Name;
+		string firstRace = gameData.m_raceLevels.Levels[0].m_identifier;
+		Action episodeLevel = () => gameManager.LoadLevelSelectionAndLevel(firstEpisode, 0);
+		Action raceLevel = () => gameManager.LoadRaceLevel(firstRace);
+		list.Add(new Target("text/ingame/Preview", () => LevelState("text/ingame/Preview", episodeLevel, LevelManager.GameState.Preview, null)));
+		list.Add(new Target("text/ingame/Pause", () => LevelState("text/ingame/Pause", episodeLevel, LevelManager.GameState.Building, LevelManager.GameState.PausedWhileBuilding)));
+		list.Add(new Target("text/ingame/MechanicGift", () => LevelState("text/ingame/MechanicGift", episodeLevel, LevelManager.GameState.Building, LevelManager.GameState.MechanicGiftScreen)));
+		list.Add(new Target("text/ingame/Completed", () => LevelCompleted("text/ingame/Completed", episodeLevel)));
+		list.Add(new Target("text/ingame/RaceBuild", () => LevelState("text/ingame/RaceBuild", raceLevel, LevelManager.GameState.Building, null)));
+		list.Add(new Target("text/ingame/Workshop", () => MenuScreen("text/ingame/Workshop", "Workshop", () => gameManager.LoadWorkshop(false))));
 		// Last: once opened, the loot wheel comes back with every main menu.
 		list.Add(new Target("text/menus/LootWheel", () => MainMenuDialog("text/menus/LootWheel", "LootWheel")));
 		return list;
@@ -527,6 +541,63 @@ public class ScreenshotCapture : MonoBehaviour
 			}
 			throw new InvalidOperationException("The main menu has no " + name);
 		});
+	}
+
+	// A level in a game state: once it reaches the first one, the second is
+	// set as the game would set it (a pause, the results...).
+	private IEnumerator LevelState(string id, Action load, LevelManager.GameState reached, LevelManager.GameState? next)
+	{
+		Stage(id, "load");
+		yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+		ScreenshotCapture.RemoveDailyLootCrates();
+		Stage(id, "state");
+		yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == reached, PreviewTimeoutFrames);
+		if (WPFMonoBehaviour.levelManager == null || WPFMonoBehaviour.levelManager.gameState != reached)
+		{
+			Fail(id, "state", "the level did not reach " + reached);
+			yield break;
+		}
+		if (next.HasValue)
+		{
+			WPFMonoBehaviour.levelManager.SetGameState(next.Value);
+		}
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(next.HasValue ? ScreenFrames : BuildFrames);
+		yield return Capture(id);
+	}
+
+	// A level's results: its one-star blueprint built and run until the goal
+	// is reached, as the Level targets start it.
+	private IEnumerator LevelCompleted(string id, Action load)
+	{
+		Stage(id, "load");
+		yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+		ScreenshotCapture.RemoveDailyLootCrates();
+		yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+		LevelManager levelManager = WPFMonoBehaviour.levelManager;
+		if (levelManager == null || levelManager.gameState != LevelManager.GameState.Building || levelManager.m_oneStarContraption == null)
+		{
+			Fail(id, "build", "no construction screen or no one-star blueprint");
+			yield break;
+		}
+		Stage(id, "auto-build");
+		UnityEngine.Random.InitState(Seed);
+		levelManager.SetGameState(LevelManager.GameState.AutoBuilding);
+		yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Building, AutoBuildTimeoutFrames);
+		Stage(id, "run");
+		UnityEngine.Random.InitState(Seed);
+		EventManager.Send(new UIEvent(UIEvent.Type.Play));
+		yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Completed, LoadTimeoutFrames);
+		if (levelManager == null || levelManager.gameState != LevelManager.GameState.Completed)
+		{
+			Fail(id, "run", "the blueprint did not reach the goal");
+			yield break;
+		}
+		ScreenshotCapture.RestartParticles();
+		// The results count up and stamp their stars for about five seconds.
+		yield return Settle(ScreenFrames * 3);
+		yield return Capture(id);
 	}
 
 	// A locked button's dialog, opened by activating the button as a tap
