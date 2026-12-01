@@ -30,6 +30,7 @@ Linux Unity (`gh run download <run> -n <artifact>`).
 ```sh
 $PY -I tools/texture-quality/measure.py rise-and-swine-macos-arm64.zip --label macos --out /tmp/texq
 $PY -I tools/texture-quality/measure.py --compare before/macos.json after/macos.json
+$PY -I tools/texture-quality/measure.py --rescore before/*.json
 ```
 
 It writes `macos.json` (one record per texture) and `macos.md` (the table).
@@ -78,10 +79,12 @@ colour under transparent pixels does not bleed into the score.
 ## Thresholds
 
 Set in `classes.json` before any texture was measured (commit `68fc20a7`,
-the first on this tool's branch) and not changed after seeing numbers. A
-texture passes when, against the current source, SSIM, PSNR and tile SSIM all
-reach its class's values, and against the original the SSIM loss is at most
-0.01 and the PSNR loss at most 2 dB.
+the first on this tool's branch). One rule was added after seeing the
+baseline; see "Changes after the baseline". A texture passes when, against
+the current source, SSIM, PSNR and tile SSIM all reach its class's values,
+and against the original the SSIM loss is at most 0.01 and the PSNR loss at
+most 2 dB. The PSNR loss counts only while the build scores below 40 dB
+against the original.
 
 | Class | What | SSIM | PSNR | Tile |
 |---|---|---:|---:|---:|
@@ -99,6 +102,24 @@ so they get the strictest bar. Gameplay art is seen while moving and at up to
 about 35% scale when zoomed out. Backgrounds and fills are large painted
 areas behind the gameplay. Comic pages are painted with gradients, which
 cost PSNR without visible damage, hence 36 dB.
+
+### Changes after the baseline
+
+- **PSNR loss counts only below 40 dB** (`psnr_visible_below`), added after
+  the baseline was measured, with the maintainer's approval. Four 32×32
+  outline textures (`Border`, `Ground_Ice_Outline`,
+  `Ground_Halloween_Outline_Texture`, `Ground_Rocks_Outline_Texture_06`)
+  showed an 11.87 dB PSNR loss with an SSIM loss below 0.0003: their source
+  equals the original (99 dB) and the build scores 48 dB, so nothing visible
+  is lost. A build within 40 dB of the original is within noise, whatever
+  the source scores. The rule also passes seven more desktop textures whose
+  build is 44–47 dB from the original (`Workshop_background`,
+  `Maya_Backgrounds_sky`, `Morning_Sky_Texture`, `Ground_Halloween_Texture_BG`,
+  `Ground_Ice_Texture`, `Ground_Rocks_Texture_06`,
+  `Ground_Temple_Dark_Texture`) and `Background_Maya_Sheet_01` on Android
+  (47.8 dB). Below thresholds in the baseline went from 53 to 42 on macOS,
+  Windows and Linux, 50 to 39 on Web, 43 to 41 on Android, and stayed 23 on
+  iOS. `--rescore` applies `classes.json` again to saved reports.
 
 Pixel scores do not catch everything, so every texture-setting PR also
 compares E6 screenshots (`tools/screenshots/`) of the screens that show the
@@ -125,7 +146,10 @@ Each step is its own PR with before and after reports for every platform
    research; and `isReadable` off for the two gameplay atlases and the reward
    buttons once nothing is shown to read their pixels.
 3. The remaining class settings and mip choices.
-4. The 4096 menu pages, kept only where the HUD close-up shows a benefit.
+4. MenuAtlas, MenuAtlas2 and IngameAtlas 1–3 at their 4096 source size in
+   the compressed per-platform formats, since 2048 fails against the source
+   and only roughly matches the original. That PR reports its size and GPU
+   memory cost per platform separately.
 
 A texture that fails its threshold with every smaller setting keeps the
 setting that passes, and the PR says so.

@@ -6,6 +6,7 @@ Usage:
       [--repo .] [--originals ~/rs-logs/history-rewrite/original-textures]
       [--upscale-subject "Upscale game textures to 2x and preserve sprite layout"]
   python -I tools/texture-quality/measure.py --compare BEFORE.json AFTER.json
+  python -I tools/texture-quality/measure.py --rescore REPORT.json ...
   python -I tools/texture-quality/measure.py --self-test
 
 BUILD is a player as CI publishes it (a .zip, .ipa, .apk, .tar.gz or an
@@ -431,15 +432,18 @@ def failures(config, record):
         loss = record["vs_original"]
         if loss["ssim_loss"] > config["original"]["ssim_loss"]:
             found.append(f"original ssim loss {loss['ssim_loss']} > {config['original']['ssim_loss']}")
-        if loss["psnr_loss"] > config["original"]["psnr_loss"]:
+        # Above psnr_visible_below the build is within noise of the original,
+        # so a larger loss from an even closer source is not visible.
+        visible = loss["built"]["psnr"] < config["original"]["psnr_visible_below"]
+        if visible and loss["psnr_loss"] > config["original"]["psnr_loss"]:
             found.append(f"original psnr loss {loss['psnr_loss']} > {config['original']['psnr_loss']}")
     return found
 
 
 def table(label, records):
     lines = [f"# Texture quality: {label}", "",
-             "| Texture | File | Class | Format | Size | Mips | Readable | MiB | SSIM | PSNR | Tile | Orig. SSIM loss | Orig. PSNR loss | Result |",
-             "|---|---|---|---|---|---:|---|---:|---:|---:|---:|---:|---:|---|"]
+             "| Texture | File | Class | Format | Size | Mips | Readable | MiB | SSIM | PSNR | Tile | Orig. SSIM loss | Orig. PSNR loss | Orig. PSNR | Result |",
+             "|---|---|---|---|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---|"]
     for r in sorted(records, key=lambda r: (r.get("class") or "~", r["name"], r["file"])):
         src = r.get("vs_source", {})
         orig = r.get("vs_original", {})
@@ -447,12 +451,28 @@ def table(label, records):
                                                                ("; ".join(r["failures"]) if r.get("failures") else "pass"))
         lines.append(f"| {r['name']} | {r['file']} | {r.get('class') or '-'} | {r['format']} | {r['width']}x{r['height']} | {r['mips']} | "
                      f"{'yes' if r['readable'] else 'no'} | {r['bytes'] / 1048576:.2f} | {src.get('ssim', '-')} | {src.get('psnr', '-')} | "
-                     f"{src.get('tile', '-')} | {orig.get('ssim_loss', '-')} | {orig.get('psnr_loss', '-')} | {result} |")
+                     f"{src.get('tile', '-')} | {orig.get('ssim_loss', '-')} | {orig.get('psnr_loss', '-')} | "
+                     f"{orig.get('built', {}).get('psnr', '-')} | {result} |")
     total = sum(r["bytes"] for r in records) / 1048576
     lines += ["", f"{len(records)} textures, {total:.2f} MiB encoded; "
                   f"{sum(1 for r in records if r.get('failures'))} below their thresholds; "
                   f"{sum(1 for r in records if r.get('source') is None)} without a source."]
     return "\n".join(lines) + "\n"
+
+
+def rescore(path, classes_path):
+    """Applies classes.json again to a saved report, rewriting its JSON and table."""
+    config = load_classes(classes_path)
+    with open(path, encoding="utf-8") as f:
+        report = json.load(f)
+    for record in report["textures"]:
+        if "failures" in record:
+            record["failures"] = failures(config, record)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(report, f, indent=1)
+    with open(os.path.splitext(path)[0] + ".md", "w", encoding="utf-8") as f:
+        f.write(table(report["label"], report["textures"]))
+    return report["textures"]
 
 
 # ---- before and after ------------------------------------------------------
@@ -530,6 +550,12 @@ def self_test():
     gradient[..., 3] = 1
     round_trip = resize(resize(gradient, (128, 128)), (64, 64))
     check("resizing up and back keeps a gradient", compare(round_trip, gradient)["ssim"] > 0.99)
+    config = load_classes(os.path.join(HERE, "classes.json"))
+    record = {"class": "terrain-border", "vs_source": {"ssim": 1.0, "psnr": 99.0, "tile": 1.0},
+              "vs_original": {"built": {"ssim": 1.0, "psnr": 48.13, "tile": 1.0}, "ssim_loss": 0.0, "psnr_loss": 11.87}}
+    check("a PSNR loss above the visible limit does not count", failures(config, record) == [])
+    record["vs_original"]["built"]["psnr"] = 30.0
+    check("a PSNR loss below the visible limit counts", len(failures(config, record)) == 1)
     print("Self-test passed." if ok else "Self-test failed.")
     return 0 if ok else 1
 
@@ -545,11 +571,17 @@ def main():
     parser.add_argument("--classes", default=os.path.join(HERE, "classes.json"))
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--compare", nargs=2, metavar=("BEFORE", "AFTER"), help="print what changed between two reports")
+    parser.add_argument("--rescore", nargs="+", metavar="REPORT", help="apply classes.json again to saved JSON reports")
     args = parser.parse_args()
     if args.self_test:
         return self_test()
     if args.compare:
         print(compare_reports(*args.compare), end="")
+        return 0
+    if args.rescore:
+        for path in args.rescore:
+            records = rescore(path, args.classes)
+            print(f"{path}: {sum(1 for r in records if r.get('failures'))} below their thresholds")
         return 0
     if not (args.build and args.label and args.out):
         parser.error("BUILD, --label and --out are required")
