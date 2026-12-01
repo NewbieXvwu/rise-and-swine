@@ -1136,8 +1136,6 @@ public class PartListing : Widget
 
 	private bool interacting;
 
-	private bool targeting;
-
 	private Transform scrollPivot;
 
 	private List<float> columns;

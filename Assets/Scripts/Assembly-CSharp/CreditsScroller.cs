@@ -172,12 +172,6 @@ public class CreditsScroller : MonoBehaviour
 
 	private float wrapLimitUp = -1f;
 
-	private const float clusterOffset = -2f;
-
-	private const float WrapLimitDown = 25f;
-
-	private const float AutoScrollSpeed = 1.5f;
-
 	private class ScrollData
 	{
 		public ScrollData(float time, Vector3 delta)

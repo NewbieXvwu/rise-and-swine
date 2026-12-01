@@ -73,8 +73,6 @@ public class AudioVolumeFader : MonoBehaviour
 
 	private AudioSource fadeAudioSource;
 
-	private const float FadeCoefficient = 2.5f;
-
 	private ActiveFade activeFade;
 
 	private enum ActiveFade

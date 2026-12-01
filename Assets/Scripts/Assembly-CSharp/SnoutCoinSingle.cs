@@ -44,8 +44,6 @@ public class SnoutCoinSingle : WPFMonoBehaviour
 		}
 	}
 
-	private const string snoutCoinSinglePrefabPath = "UI/SnoutCoinSingle";
-
 	private static GameObject snoutCoinSinglePrefab;
 
 	[SerializeField]

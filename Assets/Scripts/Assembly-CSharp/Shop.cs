@@ -683,20 +683,6 @@ public class Shop : WPFMonoBehaviour
 		yield break;
 	}
 
-	private const string SuperGlueKey = "IAP_SUPER_GLUE";
-
-	private const string SuperMagnetKey = "IAP_SUPER_MAGNET";
-
-	private const string TurboChargeKey = "IAP_TURBO_CHARGE";
-
-	private const string NightVisionKey = "IAP_NIGHTVISION";
-
-	private const string WoodenLootCrateKey = "IAP_WOODEN_LOOTCRATE";
-
-	private const string BlueprintKey = "IAP_BLUEPRINT";
-
-	private const string BundleKey = "IAP_BUNDLE";
-
 	public GameObject m_SelectionBack;
 
 	public GameObject m_BestValueRibbon;
@@ -716,8 +702,6 @@ public class Shop : WPFMonoBehaviour
 
 	public GameObject m_LockOverlay;
 
-
-	private TextDialog m_starterPackDialog;
 
 	private ShopRibbon[] m_ribbons;
 
