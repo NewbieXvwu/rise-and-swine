@@ -11,7 +11,8 @@ A2 要把剩余的旧版 `UnityEngine.Animation` 组件逐批切到 `AnimationPl
 - 转换器增加“批次拥有剪辑”的概念：`AnimationPlaybackConverter.ConvertBatch(label, assets, clipNames)` 只转换默认剪辑和剪辑列表都在 `clipNames` 里的组件。场景里同属一个资产的其它旧组件（`ButtonPulse`、`LoadingIndicatorRoll`、`LevelCompleteLockAnimation` 等）保持原样，留给后续批次。
 - 第一批清单固定为三张背景预制体 `background_jungle_01_set.prefab`、`background_forest_01_set 1.prefab`、`background_mm_01_set.prefab`，以及 `MainMenu.unity`、`Episode1/2/6LevelSelection.unity`、`RaceLevelSelection.unity`、`SandboxLevelSelection.unity` 五张场景。共 18 个组件，正好是两个剪辑的全部 owner。
 - 两个剪辑在转换前记录 legacy `wrapMode = Loop` 和 `length = 6`，然后才置 `legacy = false`；组件里的 `m_ClipWrapModes` 保存 `Loop`，`PlayAutomatically`、`AlwaysAnimate`、`Normal` 时钟和 `animatePhysics = false` 原样带过。`OceanAnimRoot` 和 `FoamAnimRoot` 的根路径不变，因此三条 `Transform.m_LocalPosition` 曲线不需要重绑。
-- 预制体和场景都由 Unity 的 `PrefabUtility` / `EditorSceneManager` 写回，没有手改 YAML。`MainMenu.unity` 的差异里有一段 Unity 重排的 `Baked_bg_bg` 块，内容未变。
+- 预制体和场景都由 Unity 的 `PrefabUtility` / `EditorSceneManager` 写回。转换分两步：先把批次里的每个 owner 都转换并保存，检查 `SaveAsPrefabAsset` / `SaveScene` 的结果；只有全部保存成功后才调用 `ApplyClipChanges` 翻转剪辑的 legacy 标记。任何一次保存失败都会抛错并停止，原剪辑保持 legacy，旧组件不会引用非 legacy 剪辑。
+- `MainMenu.unity` 的 `TwitterButton`、`FacebookButton`、`FilmButton` 之前被 `NeatLayout` 的 `[ExecuteInEditMode]` + `OnEnable` 在打开场景时各移动了 +1.5 本地 X。修复是去掉 `NeatLayout` 的 `[ExecuteInEditMode]`，它只在运行时布局；三个位置恢复成主线的 `-1.5 / -4.5 / 1.5`。`NeatLayoutEditModeTests` 固定“编辑模式不运行、位置不变”，打开 `MainMenu` 的只读检查也确认三个位置不再变化。`MainMenu.unity` 的剩余差异只有 `Baked_bg_bg` 的块重排，内容未变。
 - 增加 EditMode 测试 `OceanAnimationCutoverTests`：三张预制体只能有 `AnimationPlayback`，两个剪辑非 legacy、长度 6、三条位置曲线和 0 个事件；并用 `SerializedObject` 确认记录的 `Loop` 还在。
 - 转换器报告“0 remaining”，没有生成 `Assets/AnimationClip/Playback/*` 隔离副本，因为这一批已经覆盖两个剪辑的全部 owner。
 
@@ -32,11 +33,12 @@ A2 要把剩余的旧版 `UnityEngine.Animation` 组件逐批切到 `AnimationPl
 ## Testing
 
 - `python3 -I tools/check.py`：`All checks passed.`
-- EditMode `OceanAnimationCutoverTests`：2/2 通过。
+- EditMode `OceanAnimationCutoverTests`：2/2 通过；`NeatLayoutEditModeTests`：1/1 通过；`RiseAndSwine.AnimationEditorTests` 6/6 通过。
+- 打开 `MainMenu.unity` 的只读检查：`TwitterButton (-1.5, -1.5, 0)`、`FacebookButton (-4.5, -1.5, 0)`、`FilmButton (1.5, -1.5, 0)`，与主线一致。
 - 资产清单：全局旧组件 323 → 305，旧剪辑 55 → 53；本批资产内 57 → 39 个旧组件、18 个新 `AnimationPlayback`，非本批组件未动。
-- E6 1920×1080：九张菜单/选关图里八个差异为 0.000–0.005；`ui/episode_selection` 平均差 2.574、超阈值 2.264%，差异全部在左侧宝箱/奖励图标，海浪底部 80 px 条带平均差 0.000、0 个超阈值像素。两次独立的 legacy 基线 `before`/`before-b` 在该图的差值是 2.5746 / 2.2644%（同一 bbox），`before`/`before-c` 是 1.6081 / 1.1867%，所以这是截图噪声而不是本批回归。Editor 的 `ui/main_menu` 前后都因 cross-promotion 超时；打包后的 capture player 里主菜单和 `Episode1LevelSelection` 都正常截到，海浪条带同样 0.000。
-- 严格物理回放 `PhysicsReplayTests.Strict`：1/1 通过（120 步，耗时 98.95 秒）。第一次运行时 bundle 目录还是旧的，出现了随机哈希差异；删除 `Library/AssetBundles/StandaloneOSX` 和 `Assets/StreamingAssets/AssetBundles` 后从零重建，回放即通过。
-- E7 `PlayModeSmokeTests.MainMenuToLevelCompleteAndSave`：1/1 通过（12.68 秒，从主菜单走到通关并存档）。完整 PlayMode 套件在 rebase 后的 head 上重跑，29/29 通过（15.67 秒）。
+- E6 1920×1080：九张菜单/选关图里八个差异为 0.000–0.005；`ui/episode_selection` 平均差 0.967、超阈值 1.187%，`RaceLevelSelection`/`SandboxLevelSelection` 1.867 / 1.547%，都等于两次 legacy 基线之间的噪声（`before`/`before-c` 的 episode 是 0.967 / 1.187%）；海浪底部 80 px 条带平均差 0.000、0 个超阈值像素。Editor 的 `ui/main_menu` 前后都因 cross-promotion 超时；打包后的 capture player 里主菜单和 `Episode1LevelSelection` 都正常截到，海浪条带同样 0.000。
+- 严格物理回放 `PhysicsReplayTests.Strict`：修复后在新的 `unity test` 进程里 1/1 通过（120 步，123.80 秒）。bundle 先删除 `Library/AssetBundles/StandaloneOSX` 和 `Assets/StreamingAssets/AssetBundles` 再从零重建；常驻 Editor 的旧 bundle 会出现随机哈希差异，不作为证据。
+- 完整 PlayMode 套件：29/29 通过（19.58 秒），包含 E7 `PlayModeSmokeTests.MainMenuToLevelCompleteAndSave`。
 - 鸟采样 `BirdSampleTests`：3/3 通过（本批不碰鸟，作为无回归证据）。
 - `tools/screenshots` 的 capture player（Mono 开发版，重建 bundle）：`ui/main_menu` 和 `ui/level_selection/Episode1LevelSelection` 各 1 张，`failed` 为空、`timedOut` 全为 false。
 - iOS 目标未在本批编译；A2 计划里它属于切换后的完整验收，放在后续批次或维护者集成检查。

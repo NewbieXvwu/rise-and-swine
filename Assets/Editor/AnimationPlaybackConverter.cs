@@ -40,6 +40,15 @@ public static class AnimationPlaybackConverter
 
 	private static readonly string[] OceanClips = { "OceanAnimation", "OceanFoamAnimation" };
 
+	private static readonly string[] PilotAssets =
+	{
+		"Assets/Prefab/Bird_Blue.prefab",
+		"Assets/Prefab/Bird_Red.prefab",
+		"Assets/Prefab/Bird_Yellow.prefab",
+		"Assets/Prefab/CrossPromotionOverlay.prefab",
+		"Assets/Scene/Scenes/UI/StarLevelTransition.unity",
+	};
+
 	[MenuItem("Tools/Rise and Swine/Animation/Convert Ocean Backgrounds")]
 	public static void ConvertOceanBackgroundsMenu()
 	{
@@ -57,21 +66,33 @@ public static class AnimationPlaybackConverter
 		var batch = new HashSet<string>(assets);
 		ConversionContext context = BuildContext(batch, clipNames);
 		var reports = new List<ConversionReport>(assets.Length);
-		foreach (string path in assets)
+		try
 		{
-			if (path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
+			foreach (string path in assets)
 			{
-				reports.Add(ConvertPrefabWithContext(path, context));
-			}
-			else if (path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase))
-			{
-				reports.Add(ConvertSceneWithContext(path, context));
-			}
-			else
-			{
-				throw new ArgumentException($"Not a prefab or scene: {path}", nameof(assets));
+				if (path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
+				{
+					reports.Add(ConvertPrefabWithContext(path, context));
+				}
+				else if (path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase))
+				{
+					reports.Add(ConvertSceneWithContext(path, context));
+				}
+				else
+				{
+					throw new ArgumentException($"Not a prefab or scene: {path}", nameof(assets));
+				}
 			}
 		}
+		catch (Exception exception)
+		{
+			Debug.LogError($"{label} conversion stopped; no clip legacy flag was changed: {exception.Message}");
+			throw;
+		}
+		// The clips are flipped only after every owner has been saved. A failed
+		// save above therefore leaves the original clips legacy for the old
+		// components that are still in the assets.
+		ApplyClipChanges(context);
 		var summary = new StringBuilder(label + " conversion\n");
 		foreach (ConversionReport report in reports)
 		{
@@ -84,29 +105,7 @@ public static class AnimationPlaybackConverter
 	[MenuItem("Tools/Rise and Swine/Animation/Convert Pilot Assets")]
 	public static void ConvertPilot()
 	{
-		var batch = new HashSet<string>
-		{
-			"Assets/Prefab/Bird_Blue.prefab",
-			"Assets/Prefab/Bird_Red.prefab",
-			"Assets/Prefab/Bird_Yellow.prefab",
-			"Assets/Prefab/CrossPromotionOverlay.prefab",
-			"Assets/Scene/Scenes/UI/StarLevelTransition.unity",
-		};
-		ConversionContext context = BuildContext(batch);
-		var reports = new List<ConversionReport>
-		{
-			ConvertPrefabWithContext("Assets/Prefab/Bird_Blue.prefab", context),
-			ConvertPrefabWithContext("Assets/Prefab/Bird_Red.prefab", context),
-			ConvertPrefabWithContext("Assets/Prefab/Bird_Yellow.prefab", context),
-			ConvertPrefabWithContext("Assets/Prefab/CrossPromotionOverlay.prefab", context),
-			ConvertSceneWithContext("Assets/Scene/Scenes/UI/StarLevelTransition.unity", context),
-		};
-		var summary = new StringBuilder("AnimationPlayback pilot conversion\n");
-		foreach (ConversionReport report in reports)
-		{
-			summary.AppendLine(report.ToString());
-		}
-		Debug.Log(summary.ToString());
+		ConvertBatch("AnimationPlayback pilot", PilotAssets, null);
 	}
 
 	[MenuItem("Tools/Rise and Swine/Animation/Validate Pilot Assets")]
@@ -121,12 +120,12 @@ public static class AnimationPlaybackConverter
 
 	public static ConversionReport ConvertPrefab(string path)
 	{
-		return ConvertPrefabWithContext(path, BuildContext(new HashSet<string> { path }));
+		return ConvertBatch("Single prefab", new[] { path }, null)[0];
 	}
 
 	public static ConversionReport ConvertScene(string path)
 	{
-		return ConvertSceneWithContext(path, BuildContext(new HashSet<string> { path }));
+		return ConvertBatch("Single scene", new[] { path }, null)[0];
 	}
 
 	private static ConversionContext BuildContext(ISet<string> batch, IEnumerable<string> clipNames = null)
@@ -249,7 +248,11 @@ public static class AnimationPlaybackConverter
 			ConvertRoot(root, path, context, report);
 			if (report.Converted > 0)
 			{
-				PrefabUtility.SaveAsPrefabAsset(root, path);
+				GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, path);
+				if (!saved)
+				{
+					throw new InvalidOperationException($"Could not save prefab {path}.");
+				}
 				AssetDatabase.SaveAssets();
 			}
 		}
@@ -271,7 +274,10 @@ public static class AnimationPlaybackConverter
 		if (report.Converted > 0)
 		{
 			EditorSceneManager.MarkSceneDirty(scene);
-			EditorSceneManager.SaveScene(scene);
+			if (!EditorSceneManager.SaveScene(scene))
+			{
+				throw new InvalidOperationException($"Could not save scene {path}.");
+			}
 			AssetDatabase.SaveAssets();
 		}
 		return report;
@@ -409,18 +415,32 @@ public static class AnimationPlaybackConverter
 		}
 		bool shared = context.SkippedClips.Contains(clip) || CountExternalReferences(clip, assetPath, context.Batch) > 0;
 		AnimationClip resolved = shared ? IsolatedCopy(clip, report) : clip;
-		if (resolved.legacy)
-		{
-			float legacyLength = context.RecordedLength[clip];
-			resolved.legacy = false;
-			AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(resolved);
-			settings.startTime = 0f;
-			settings.stopTime = legacyLength;
-			AnimationUtility.SetAnimationClipSettings(resolved, settings);
-			EditorUtility.SetDirty(resolved);
-		}
 		context.ClipMap.Add(clip, resolved);
 		return resolved;
+	}
+
+	// Runs only after every prefab/scene in the batch saved successfully. The
+	// legacy flag is global on the clip, so flipping it before the owners are
+	// on disk would break the old components if a later save failed.
+	private static void ApplyClipChanges(ConversionContext context)
+	{
+		var flipped = new HashSet<AnimationClip>();
+		foreach (KeyValuePair<AnimationClip, AnimationClip> entry in context.ClipMap)
+		{
+			AnimationClip clip = entry.Value;
+			if (!clip || !flipped.Add(clip) || !clip.legacy)
+			{
+				continue;
+			}
+			float legacyLength = context.RecordedLength[entry.Key];
+			clip.legacy = false;
+			AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(clip);
+			settings.startTime = 0f;
+			settings.stopTime = legacyLength;
+			AnimationUtility.SetAnimationClipSettings(clip, settings);
+			EditorUtility.SetDirty(clip);
+		}
+		AssetDatabase.SaveAssets();
 	}
 
 	private static AnimationClip IsolatedCopy(AnimationClip clip, ConversionReport report)
