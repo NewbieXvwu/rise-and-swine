@@ -39302,7 +39302,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 32fb796aa894b19743bccb066d41e958, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  skeletonAnimation: {fileID: 0}
+  skeletonAnimation: {fileID: 1262903303}
   lockedIdle: Idle_Locked
   unlockedIdle: Idle_Unlocked
   touchLocked: Touch_Locked

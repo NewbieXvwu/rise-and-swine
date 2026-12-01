@@ -388,6 +388,7 @@ public static class SpineBatchCutover
 		foreach (MonoBehaviour behaviour in root.GetComponentsInChildren<MonoBehaviour>(true))
 		{
 			if (behaviour is CakeRaceComplete) Assign(behaviour, "bannerAnimation", playback);
+			else if (behaviour is AnimatedButton) Assign(behaviour, "skeletonAnimation", playback);
 			else if (behaviour is LootWheelRewardingRoutine) Assign(behaviour, "rewardAnimation", playback);
 			else if (behaviour is LootCrateOpenDialog) Assign(behaviour, "closeBtnAnimation", playback);
 			else if (behaviour is LootCrateSlot) Assign(behaviour, "skeletonAnimation", playback);
