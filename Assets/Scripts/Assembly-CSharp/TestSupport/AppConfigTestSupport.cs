@@ -51,6 +51,46 @@ public static class AppConfigTestSupport
 		return SlotRewards(Section("lootcraterewards"));
 	}
 
+	// The Mono-order model the app config and replay readers use, exposed for
+	// the Mono-only comparison with new Hashtable(): the test assembly cannot
+	// reference Assembly-CSharp. Values are the assignment index as a string,
+	// so a duplicate assignment is visible in the result.
+	public static string[] MonoOrder(string[] keys, bool twice)
+	{
+		IDictionary table = BuildMonoTable(keys);
+		if (twice)
+		{
+			table = BuildMonoTable(table);
+		}
+		var pairs = new List<string>(table.Count * 2);
+		foreach (DictionaryEntry entry in table)
+		{
+			pairs.Add((string)entry.Key);
+			pairs.Add((string)entry.Value);
+		}
+		return pairs.ToArray();
+	}
+
+	private static IDictionary BuildMonoTable(string[] keys)
+	{
+		var table = new MonoOrderedTable();
+		for (int i = 0; i < keys.Length; i++)
+		{
+			table.Set(keys[i], i.ToString(CultureInfo.InvariantCulture));
+		}
+		return table.ToOrderedDictionary();
+	}
+
+	private static IDictionary BuildMonoTable(IDictionary source)
+	{
+		var table = new MonoOrderedTable();
+		foreach (DictionaryEntry entry in source)
+		{
+			table.Set((string)entry.Key, entry.Value);
+		}
+		return table.ToOrderedDictionary();
+	}
+
 	private static Dictionary<string, object> Section(string section)
 	{
 		AppConfigJson.TryReadSection(RawConfig(), section, out object value);
