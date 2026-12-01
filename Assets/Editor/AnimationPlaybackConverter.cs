@@ -58,6 +58,24 @@ public static class AnimationPlaybackConverter
 
 	// The six Halloween/Indy masks and hats that fly away from a pig. Their
 	// clip is only used by these prefabs, so the whole group moves together.
+	// Goal flags and maps are visual-only. GoalBox is already typed to
+	// AnimationPlayback; every owner of both clips is in this list.
+	private static readonly string[] GoalAssets =
+	{
+		"Assets/Prefab/GoalArea_01.prefab",
+		"Assets/Prefab/GoalArea_02.prefab",
+		"Assets/Prefab/GoalArea_Halloween.prefab",
+		"Assets/Prefab/GoalArea_MM.prefab",
+		"Assets/Prefab/GoalArea_MM_Gold.prefab",
+		"Assets/Prefab/GoalArea_MM_Grey_Light.prefab",
+		"Assets/Prefab/GoalArea_MM_Light.prefab",
+		"Assets/Prefab/GoalArea_Morning.prefab",
+		"Assets/Prefab/GoalArea_Night.prefab",
+		"Assets/Prefab/GoalArea_StarLevel.prefab",
+	};
+
+	private static readonly string[] GoalClips = { "GoalVanishing", "MapVanishing" };
+
 	private static readonly string[] MaskAssets =
 	{
 		"Assets/Prefab/DemonMask.prefab",
@@ -135,6 +153,17 @@ public static class AnimationPlaybackConverter
 	public static ConversionReport[] ConvertLoadingIndicators()
 	{
 		return ConvertBatch("Loading indicators", LoadingIndicatorAssets, LoadingIndicatorClips);
+	}
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert Goal Areas")]
+	public static void ConvertGoalAreasMenu()
+	{
+		ConvertGoalAreas();
+	}
+
+	public static ConversionReport[] ConvertGoalAreas()
+	{
+		return ConvertBatch("Goal areas", GoalAssets, GoalClips);
 	}
 
 	[MenuItem("Tools/Rise and Swine/Animation/Convert Mask Animations")]
