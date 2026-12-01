@@ -48,6 +48,8 @@ Status: implemented
 - 文字和持有引用的对象都按从根开始的兄弟序号定位，名字路径只用于报告和复核：制作人员名单、列表行里大量同级对象同名，按名字会指错对象。项目里只有一个预制件实例（烘焙的 `EpisodeButtonMM_Baked`），没有实例覆盖要迁移。
 - `TextMesh.offsetZ`（223 个 0.1、8 个 -0.2）由 `WorldTextLayout.offsetZ` 承接：量过，`offsetZ` 是局部 z，不随字号缩放，字形和 bounds 都移过去。
 - `TextMesh` 不画 C0（换行和制表符除外）、DEL、C1 控制字符，也不给宽度；`WorldTextLayout` 作为 TMP 的 `ITextPreprocessor` 在排版前去掉它们，文字本身不变。两条以 U+0090 开头的法语注册文案因此不再画缺字方块（这两条没有被任何界面使用）。
+- 玩家名与 mod 文本可能含静态图集外的字符（如 U+0141），旧 TextMesh 用 CC Battle Cry 的动态字体能画出来，TMP 换字体会混字形或豆腐块。`WorldTextFontBuilder.Build()` 为每种字体另建一个同源字体的动态 TMP 字体（`<字体> Names SDF`，单个 1024 图集、不开多图集），并把它放在静态字体的 **fallback 列表第一位**，其后才是各语言原有的 CJK fallback；扩展字符因此用原字体字形，缺字继续走原有 fallback。默认字符串都被静态图集覆盖，不会进入动态资产，截图基线不变。`WorldTextConverter.FontAsset` 改为按“非 ` Names SDF` 且 `atlasPopulationMode == Static`”找静态资产，不再依赖空的 fallback 列表。
+
 - 跨区域共用的脚本在过渡期两条路径并存，最后一个 PR 删旧路径：`TextMeshLocale`、`TextMeshHelper`、`TextMeshSpriteIcons`、`Localizer`，以及 `TextDialog` 的运行时部分（确认按钮文字、内嵌图标）。`TextDialog.texts` 这个序列化字段只有 5 个预制件用到（沙盒解锁三个、`NoFreeSlotsPopup`、`GetMoreScrapPopup`），分属三个区域，所以过渡期字段类型是 `Component`（`TextMesh` 或 `TextMeshPro`，名字不变，原有引用照样读出），`TextKeyPair` 的 `Text`、`Wrap`、`EnsureSpriteIcon` 按实际类型分派；最后一个 PR 改回单一类型。
 - 内嵌图标：转换后的文字把 `[snout]` 写成 `<sprite name="[snout]">`，标签名里还带着 `[snout]`；对话框重开时会对同一段文字再转换一次（`TextDialog.UpdateTextMeshSpriteIcons`），所以 `TextMeshSpriteIcons.ReplaceOutsideSprites` 跳过已有 sprite 标签里的内容。旧版写的 `<quad>` 里没有标签，不需要这一步。
 - 对话框先 `EnsureSpriteIcon` 再 `Wrap`。TMP 的图标标签里有一个空格（`<sprite name="[scrap]">`），旧的按词换行会在标签中间断行，TMP 就把断掉的标签当字面文字画出来（E6 的“补零件”弹窗整段显示成 `NAME="[SCRAP]"` 之类）。`TextMeshHelper.Wrap` 的拉丁文分支换行前把每个 sprite 标签换成形状相同的 `<quad ... />`（旧图标本来就是一个 1 字符的词，相邻两个也算两个），换完再换回标签；CJK 分支本来就把整个标签当一个零宽词，不需要改。这个标签形式只有 `TextMeshSpriteIcons` 会写。

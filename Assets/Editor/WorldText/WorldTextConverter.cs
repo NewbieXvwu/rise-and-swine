@@ -511,16 +511,22 @@ public static class WorldTextConverter
 		return (TextAlignmentOptions)((int)horizontal | (int)vertical);
 	}
 
-	// The world text font asset made from the same font file.
+	// The world text font asset made from the same font file. The dynamic
+	// player-name twins sit in the same folder and have fallbacks of their own,
+	// so the static asset is the one that is not a twin.
 	public static TMP_FontAsset FontAsset(Font font)
 	{
 		byte[] bytes = File.ReadAllBytes(AssetDatabase.GetAssetPath(font));
 		foreach (string guid in AssetDatabase.FindAssets("t:TMP_FontAsset", new[] { WorldTextFontBuilder.FontFolder }))
 		{
 			var asset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(AssetDatabase.GUIDToAssetPath(guid));
+			if (asset.name.EndsWith(WorldTextFontBuilder.PlayerNameSuffix, StringComparison.Ordinal))
+			{
+				continue;
+			}
 			string name = asset.name.Substring(0, asset.name.Length - " SDF".Length);
 			Font source = Resources.Load<Font>("Localization/Fonts/" + name);
-			if (source != null && File.ReadAllBytes(AssetDatabase.GetAssetPath(source)).SequenceEqual(bytes) && asset.fallbackFontAssetTable.Count == 0)
+			if (source != null && File.ReadAllBytes(AssetDatabase.GetAssetPath(source)).SequenceEqual(bytes) && asset.atlasPopulationMode == AtlasPopulationMode.Static)
 			{
 				return asset;
 			}
