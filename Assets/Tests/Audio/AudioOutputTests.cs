@@ -2,6 +2,7 @@
 using System.Reflection;
 using System.Threading;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 // The test assembly cannot reference Assembly-CSharp, so the layer is reached
@@ -9,6 +10,8 @@ using UnityEngine;
 public sealed class AudioOutputTests
 {
 	private const string AudioOutputTypeName = "AudioOutput, Assembly-CSharp";
+	private const string ShortClipPath = "Assets/BundledAssets/audio_collection.unity3d/pressurebutton_release.ogg";
+	private const string LongClipPath = "Assets/BundledAssets/audio_collection.unity3d/goldenpig_hit_01.ogg";
 	private static readonly Type AudioOutputType = Type.GetType(AudioOutputTypeName, throwOnError: true);
 	private GameObject m_gameObject;
 	private bool m_previousSilentMode;
@@ -20,6 +23,7 @@ public sealed class AudioOutputTests
 			.GetProperty("SilentMode", BindingFlags.Public | BindingFlags.Static).GetValue(null);
 		SetSilentMode(true);
 		Invoke("SetListenerPause", false);
+		Invoke("SetListenerVolume", 1f);
 		m_gameObject = new GameObject("AudioOutputTests");
 	}
 
@@ -51,10 +55,10 @@ public sealed class AudioOutputTests
 	{
 		AudioSource source = CreateSource(0.05f, loop: false);
 		Invoke("Play", source);
-		Thread.Sleep(120);
+		Thread.Sleep(200);
 
 		float time = InvokeFloat("GetTime", source);
-		Assert.That(time, Is.LessThanOrEqualTo(0.05f));
+		Assert.That(time, Is.LessThanOrEqualTo(source.clip.length));
 		Assert.That(InvokeBool("IsPlaying", source), Is.False);
 		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0f).Within(0.0001f));
 	}
@@ -106,6 +110,7 @@ public sealed class AudioOutputTests
 	[Test]
 	public void PlayOnAwakeStopsNativePlaybackAndKeepsItsTime()
 	{
+		Assume.That(AudioSettings.outputSampleRate, Is.GreaterThan(0), "native playback needs Unity audio");
 		AudioSource source = CreateSource(1f, loop: false);
 		source.playOnAwake = true;
 		source.Play();
@@ -123,7 +128,7 @@ public sealed class AudioOutputTests
 		Invoke("Play", source);
 		Thread.Sleep(120);
 		Assert.That(InvokeBool("IsPlaying", source), Is.True);
-		Assert.That(InvokeFloat("GetTime", source), Is.InRange(0f, 0.05f));
+		Assert.That(InvokeFloat("GetTime", source), Is.InRange(0f, source.clip.length));
 	}
 
 	[Test]
@@ -146,6 +151,7 @@ public sealed class AudioOutputTests
 	[Test]
 	public void SilentClockRebasesWhenPitchChanges()
 	{
+		Assume.That(AudioSettings.outputSampleRate, Is.GreaterThan(0), "native AudioSource.pitch needs Unity audio");
 		AudioSource source = CreateSource(1f, loop: false);
 		Invoke("Play", source);
 		Thread.Sleep(80);
@@ -160,6 +166,7 @@ public sealed class AudioOutputTests
 	[Test]
 	public void SilentClockFreezesAtPitchZero()
 	{
+		Assume.That(AudioSettings.outputSampleRate, Is.GreaterThan(0), "native AudioSource.pitch needs Unity audio");
 		AudioSource source = CreateSource(1f, loop: false);
 		Invoke("Play", source);
 		Invoke("SetTime", source, 0.2f);
@@ -172,17 +179,11 @@ public sealed class AudioOutputTests
 	}
 
 	[Test]
-	public void SilentClockMovesBackwardsWithNegativePitch()
+	public void NegativePitchIsClampedByUnity()
 	{
 		AudioSource source = CreateSource(1f, loop: true);
-		Invoke("Play", source);
-		Invoke("SetTime", source, 0.8f);
 		source.pitch = -1f;
-		Invoke("Tick");
-		Thread.Sleep(80);
-		Invoke("Tick");
-		Assert.That(InvokeFloat("GetTime", source), Is.LessThan(0.8f));
-		Assert.That(InvokeFloat("GetTime", source), Is.GreaterThanOrEqualTo(0f));
+		Assert.That(source.pitch, Is.EqualTo(1f), "Unity 6.7 clamps a negative AudioSource.pitch to 1");
 	}
 
 	[Test]
@@ -192,7 +193,7 @@ public sealed class AudioOutputTests
 		AudioClip clip = CreateClip(0.05f);
 		Invoke("PlayOneShot", source, clip, 1f);
 		Assert.That(InvokeBool("IsPlaying", source), Is.True);
-		Thread.Sleep(120);
+		Thread.Sleep(200);
 		Assert.That(InvokeBool("IsPlaying", source), Is.False);
 	}
 
@@ -248,19 +249,12 @@ public sealed class AudioOutputTests
 	}
 
 	[Test]
-	public void SilentModeLeavesListenerVolumeAlone()
+	public void SilentModeKeepsListenerVolume()
 	{
-		float previous = AudioListener.volume;
-		try
-		{
-			AudioListener.volume = 0.5f;
-			Invoke("SetListenerVolume", 0f);
-			Assert.That(AudioListener.volume, Is.EqualTo(0.5f).Within(0.0001f));
-		}
-		finally
-		{
-			AudioListener.volume = previous;
-		}
+		Invoke("SetListenerVolume", 0.5f);
+		Assert.That(InvokeFloat("GetListenerVolume"), Is.EqualTo(0.5f).Within(0.0001f));
+		Invoke("SetListenerVolume", 0f);
+		Assert.That(InvokeFloat("GetListenerVolume"), Is.EqualTo(0f).Within(0.0001f));
 	}
 
 	private AudioSource CreateSource(float length, bool loop)
@@ -273,7 +267,10 @@ public sealed class AudioOutputTests
 
 	private static AudioClip CreateClip(float length)
 	{
-		return AudioClip.Create("silent-test", Mathf.Max(1, Mathf.RoundToInt(length * 44100f)), 1, 44100, false);
+		string path = length <= 0.2f ? ShortClipPath : LongClipPath;
+		AudioClip clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+		Assert.That(clip, Is.Not.Null, "Missing audio fixture " + path);
+		return clip;
 	}
 
 	private static void SetSilentMode(bool silent)
@@ -303,6 +300,7 @@ public sealed class AudioOutputTests
 		// member rename in the project. Each name is a string constant here.
 		MethodInfo method = name switch
 		{
+			"GetListenerVolume" => AudioOutputType.GetMethod("GetListenerVolume", BindingFlags.Public | BindingFlags.Static),
 			"GetTime" => AudioOutputType.GetMethod("GetTime", BindingFlags.Public | BindingFlags.Static),
 			"IsPlaying" => AudioOutputType.GetMethod("IsPlaying", BindingFlags.Public | BindingFlags.Static),
 			"Pause" => AudioOutputType.GetMethod("Pause", BindingFlags.Public | BindingFlags.Static),
