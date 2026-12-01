@@ -180,6 +180,36 @@ public class WorldTextLayoutTests
 		Assert.That(Convert(once + " [snout]"), Is.EqualTo(once + " <sprite name=\"[snout]\">"));
 	}
 
+	// A dialog wraps its text after its icon tags became TextMeshPro sprite
+	// tags. "<sprite name="[scrap]">" has a space inside it, which the legacy
+	// word wrap broke the line at, and TextMeshPro then drew the tag itself
+	// instead of the icon. The <quad> an icon used to be is one word of one
+	// character, so wrapping the converted text must be wrapping that quad
+	// text with the tags put back.
+	[Test]
+	public void SpriteTagsWrapLikeQuads()
+	{
+		const string quad = "<quad material=0 size=40 x=0.100 y=0.100 width=0.200 height=0.200 />";
+		const string scrap = "<sprite name=\"[scrap]\">";
+		MethodInfo wrap = Type.GetType("TextMeshHelper, Assembly-CSharp", true)
+			.GetMethod("WrapLatin", BindingFlags.NonPublic | BindingFlags.Static);
+		string[] sentences =
+		{
+			// The English "you need scrap" dialog, and icons on the line limit,
+			// one alone and two next to each other.
+			"You need 120 # to make a # # part. Buy the remaining # with snout coins?",
+			"aaaa bbbb cccc dddd eeee ffff gggg # xxxx",
+			"aaaa bbbb cccc dddd eeee ffff gggg # # xxxx",
+			"aaaa bbbb cccc dddd eeee ffff gggg # # xxxx yyyy zzzz # wwww",
+		};
+		foreach (string sentence in sentences)
+		{
+			string wrappedQuad = (string)wrap.Invoke(null, new object[] { sentence.Replace("#", quad), 30, false });
+			string wrappedTags = (string)wrap.Invoke(null, new object[] { sentence.Replace("#", scrap), 30, false });
+			Assert.That(wrappedTags, Is.EqualTo(wrappedQuad.Replace(quad, scrap)), sentence);
+		}
+	}
+
 	// GUI/Text Shader draws over nearer geometry in URP and the Z test text
 	// shader does not; the presets the converter makes do the same.
 	[Test]
