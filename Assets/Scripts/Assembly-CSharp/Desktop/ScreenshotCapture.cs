@@ -892,7 +892,10 @@ public class ScreenshotCapture : MonoBehaviour
 		Stage(id, "load");
 		yield return Load(() =>
 		{
-			CakeRaceMode.OpponentReplay = new CakeRace.CakeRaceReplay("capture", "Hogster", 42, false, new Dictionary<int, int>());
+			// A fixed score for the opponent: with both scores zero the meter's fill
+			// ratio is undefined and the opponent name under it lands at a
+			// different x on every run.
+			CakeRaceMode.OpponentReplay = new CakeRace.CakeRaceReplay("capture", "Hogster", 42, false, new Dictionary<int, int> { { 0, 120 }, { 1, 90 }, { 2, 60 } });
 			LevelManager.GameModeIndex = 1;
 			CakeRace.CakeRaceInfo? info;
 			if (WPFMonoBehaviour.gameData.m_cakeRaceData.GetInfo("R-1", 0, out info) && info.HasValue)
