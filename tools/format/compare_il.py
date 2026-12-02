@@ -127,6 +127,12 @@ PLAYERS = {
 def player_defines(unity_project, player_dag):
     """Each player configuration's defines, from the player DAG's Assembly-CSharp.rsp."""
     path = rsp_path(unity_project, player_dag, "Assembly-CSharp")
+    if not os.path.isfile(path):
+        sys.exit(
+            f"compare_il.py: this compile-input snapshot has no player DAG ({path}). "
+            "Run a player build in the worktree, then "
+            "python3 -I tools/format/snapshot_inputs.py refresh --unity-project <worktree> --rev <rev>; "
+            "or omit --player-dag for an Editor-only comparison.")
     defines = [define_value(a) for a in read_rsp(path) if is_define(a)]
     if "UNITY_STANDALONE_OSX" not in defines or any(d.startswith("UNITY_EDITOR") for d in defines):
         sys.exit(f"compare_il.py: {path} is not a macOS player build")
