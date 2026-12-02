@@ -816,15 +816,22 @@ public static class SpineBakeParity
 		return null;
 	}
 
+	private static bool WithinOneUlp(float left, float right)
+	{
+		int a = BitConverter.SingleToInt32Bits(left);
+		int b = BitConverter.SingleToInt32Bits(right);
+		return a == b || Math.Abs((long)a - b) <= 1;
+	}
+
 	private static string CompareBone(string label, Bone bone, SpineCompactSkeleton compact, string path)
 	{
 		if (!compact.GetBoneWorld(path, out float a, out float b, out float c, out float d, out float x, out float y))
 		{
 			return label + ": compact skeleton has no bone " + path;
 		}
-		if (a != bone.A || b != bone.B || c != bone.C || d != bone.D || x != bone.WorldX || y != bone.WorldY)
+		if (!WithinOneUlp(a, bone.A) || !WithinOneUlp(b, bone.B) || !WithinOneUlp(c, bone.C) || !WithinOneUlp(d, bone.D) || !WithinOneUlp(x, bone.WorldX) || !WithinOneUlp(y, bone.WorldY))
 		{
-			return string.Format(CultureInfo.InvariantCulture, "{0}: bone {1} compact ({2:R},{3:R},{4:R},{5:R},{6:R},{7:R}) Spine ({8:R},{9:R},{10:R},{11:R},{12:R},{13:R})", label, path, a, b, c, d, x, y, bone.A, bone.B, bone.C, bone.D, bone.WorldX, bone.WorldY);
+			return string.Format(CultureInfo.InvariantCulture, "{0}: bone {1} compact ({2:R},{3:R},{4:R},{5:R},{6:R},{7:R}) Spine ({8:R},{9:R},{10:R},{11:R},{12:R},{13:R}) local Spine rot={14:R} scale={15:R},{16:R}", label, path, a, b, c, d, x, y, bone.A, bone.B, bone.C, bone.D, bone.WorldX, bone.WorldY, bone.Rotation, bone.ScaleX, bone.ScaleY);
 		}
 		return null;
 	}

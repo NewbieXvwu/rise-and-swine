@@ -1006,6 +1006,8 @@ public sealed class SpineCompactSkeleton
 					segmentTotal += (float)Math.Sqrt(d1x * d1x + d1y * d1y);
 					segmentsArray[n] = segmentTotal;
 				}
+				d1x += dx; d1y += dy;
+				segmentTotal += (float)Math.Sqrt(d1x * d1x + d1y * d1y);
 				segmentsArray[8] = segmentTotal;
 				d1x += dx + ax; d1y += dy + ay;
 				segmentTotal += (float)Math.Sqrt(d1x * d1x + d1y * d1y);
