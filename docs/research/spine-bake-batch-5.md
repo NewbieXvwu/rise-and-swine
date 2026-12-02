@@ -81,10 +81,33 @@ Main-vs-main noise floors (three pairs, `compare.py`): `ui/main_menu` mean
 `ui/episode_selection` 0.000 / 0.000 (`ok`). The three candidate runs agree
 with each other to 0.000 mean.
 
-The cake-race end screen (banner, judge, score) is **waived**: the
-race-complete flow cannot be reached in the capture harness (PR #174). The
-real-consumer parity above covers all three players on that prefab, and the
-Override follower is checked only there.
+### Cake-race end screen
+
+The older `RaceCompleted` target never reached a race: the cake race's
+auto-built contraption can have no `Pig`, so `CakeRaceMode`'s
+`Building -> Running` transition throws at `ContraptionProto.FindPig()`. The
+new `-rs-capture-batch5` targets build R-1's shipped blueprint
+(`Level_Race_01_contraption.bytes`, which has the Pig) directly, start the
+race, force the timer past zero, and capture the real
+`CakeRaceCompleted` screen: `batch5/cake_race_end_mid` after 200 frames (judge
+and meter during the tally) and `batch5/cake_race_end_settled` after 800
+frames (banner, judge and meter settled). The targets are Editor-only because
+they load the blueprint through `AssetDatabase`.
+
+Three runs per side, 2560×1600, `-rs-capture-offline`, current `origin/main`
+vs this branch. Two crops:
+
+- `(620, 500)`–`(900, 730)`, the banner's left ribbon tail: **0.000** mean,
+  0.000 % over, on all three pairs (`ok`).
+- `(800, 650)`–`(1800, 1350)`, the judge and the score meter: main-vs-main
+  noise mean 0.397–0.410, 0.579–0.704 % over; branch-vs-branch noise mean
+  0.805–1.052, 1.295–1.587 % over. Candidate vs main: mean 0.393/0.667 %,
+  1.309/1.864 % and 1.269/1.814 % over, all `ok (noise)`.
+
+The banner label itself is not in the crop: current `origin/main` carries the
+world-text cutover (#173), which changes that label independently of the
+Spine rig. The ribbon mesh and the two batch-5 rigs are compared above; the
+end-screen players are also covered by the real-consumer parity.
 
 ## Checks
 

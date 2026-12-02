@@ -229,6 +229,13 @@ public class ScreenshotCapture : MonoBehaviour
 			list.Add(new Target("batch4/cake_race_banner_settled", () => RaceCompleted("batch4/cake_race_banner_settled", ScreenFrames * 3, true)));
 			list.Add(new Target("batch4/loot_wheel_prize", () => LootWheelPrize("batch4/loot_wheel_prize")));
 		}
+#if UNITY_EDITOR
+		if (ScreenshotCapture.HasFlag("-rs-capture-batch5"))
+		{
+			list.Add(new Target("batch5/cake_race_end_mid", () => CakeRaceEnd("batch5/cake_race_end_mid", ScreenFrames * 2)));
+			list.Add(new Target("batch5/cake_race_end_settled", () => CakeRaceEnd("batch5/cake_race_end_settled", ScreenFrames * 8)));
+		}
+#endif
 		if (ScreenshotCapture.HasFlag("-rs-capture-pilot-flash"))
 		{
 			list.Add(new Target("pilot/tile_flash", () => TileFlash()));
@@ -850,6 +857,116 @@ public class ScreenshotCapture : MonoBehaviour
 		LevelManager.GameModeIndex = 0;
 		CakeRaceMode.OpponentReplay = null;
 		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+	}
+
+	// The real cake-race end screen. A cake race needs a Pig in the
+	// contraption before the Running transition calls FindPig(); the level's
+	// own auto-build dataset can leave it empty, so R-1's shipped blueprint
+	// is built directly, and the race is timed out to reach the end screen.
+	private IEnumerator CakeRaceEnd(string id, int settleFrames)
+	{
+		Stage(id, "load");
+		yield return Load(() =>
+		{
+			CakeRaceMode.OpponentReplay = new CakeRace.CakeRaceReplay("capture", "Hogster", 42, false, new Dictionary<int, int>());
+			LevelManager.GameModeIndex = 1;
+			CakeRace.CakeRaceInfo? info;
+			if (WPFMonoBehaviour.gameData.m_cakeRaceData.GetInfo("R-1", 0, out info) && info.HasValue)
+			{
+				CakeRaceMode.CurrentCakeRaceInfo = info.Value;
+			}
+			Singleton<GameManager>.Instance.LoadRaceLevel("R-1");
+		}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+		ScreenshotCapture.RemoveDailyLootCrates();
+		yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode, PreviewTimeoutFrames);
+		LevelManager levelManager = WPFMonoBehaviour.levelManager;
+		if (levelManager == null || !(levelManager.CurrentGameMode is CakeRaceMode))
+		{
+			ResetCakeRaceMode();
+			Fail(id, "build", "R-1 did not load as a cake race");
+			yield break;
+		}
+		Stage(id, "build");
+#if UNITY_EDITOR
+		TextAsset blueprint = UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/TextAsset/Level_Race_01_contraption.bytes");
+		if (blueprint == null)
+		{
+			ResetCakeRaceMode();
+			Fail(id, "build", "missing Level_Race_01_contraption.bytes");
+			yield break;
+		}
+		UnityEngine.Random.InitState(Seed);
+		// A forced cake race does not run the menu flow that spawns the
+		// favourite-part singleton; every PrePlaced part reads it.
+		if (!Singleton<CakeRaceKingsFavorite>.IsInstantiated())
+		{
+			new GameObject("CakeRaceKingsFavorite").AddComponent<CakeRaceKingsFavorite>();
+		}
+		CakeRaceKingsFavorite favorite = Singleton<CakeRaceKingsFavorite>.Instance;
+		if (favorite != null && favorite.CurrentFavorite == null)
+		{
+			GameObject favoritePart = WPFMonoBehaviour.gameData.GetPart(BasePart.PartType.Pig);
+			BasePart favoriteComponent = favoritePart != null ? favoritePart.GetComponentInChildren<BasePart>(true) : null;
+			if (favoriteComponent != null)
+			{
+				typeof(CakeRaceKingsFavorite).GetField("<CurrentFavorite>k__BackingField", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(favorite, favoriteComponent);
+			}
+		}
+		foreach (ContraptionDataset.ContraptionDatasetUnit unit in WPFPrefs.LoadContraptionDataset(blueprint).ContraptionDatasetList)
+		{
+			GameObject prefab = WPFMonoBehaviour.gameData.GetPart((BasePart.PartType)unit.partType);
+			if (prefab == null)
+			{
+				Debug.LogError("[cake-race-end] no prefab for part " + unit.partType);
+				continue;
+			}
+			levelManager.BuildPart(unit, prefab.GetComponent<BasePart>());
+			levelManager.ContraptionProto.RefreshNeighbours(unit.x, unit.y);
+		}
+#endif
+		yield return WaitFor(() => levelManager == null || (levelManager.gameState == LevelManager.GameState.Building && levelManager.ContraptionProto != null && levelManager.ContraptionProto.FindPig() != null), PreviewTimeoutFrames);
+		if (levelManager == null || levelManager.ContraptionProto == null || levelManager.ContraptionProto.FindPig() == null)
+		{
+			ResetCakeRaceMode();
+			Fail(id, "build", "the race contraption has no Pig");
+			yield break;
+		}
+		Stage(id, "run");
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		EventManager.Send(new UIEvent(UIEvent.Type.Play));
+		yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Running, PreviewTimeoutFrames);
+		if (levelManager == null || levelManager.gameState != LevelManager.GameState.Running)
+		{
+			ResetCakeRaceMode();
+			Fail(id, "run", "the cake race did not start");
+			yield break;
+		}
+		Stage(id, "time-out");
+		var mode = (CakeRaceMode)levelManager.CurrentGameMode;
+		// Update only decrements once the Pig has moved; a forced race may not
+		// move, so start the timer explicitly and let the real time-out path run.
+		typeof(CakeRaceMode).GetField("timeRunning", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(mode, true);
+		typeof(CakeRaceMode).GetProperty("RaceTimeLeft").SetValue(mode, 0.01f);
+		yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.CakeRaceCompleted, PreviewTimeoutFrames * 6);
+		if (levelManager == null || levelManager.gameState != LevelManager.GameState.CakeRaceCompleted)
+		{
+			ResetCakeRaceMode();
+			Fail(id, "time-out", "the cake race did not complete");
+			yield break;
+		}
+		Stage(id, "end-screen");
+		yield return WaitFor(() => FindAnyObjectByType<CakeRaceComplete>() != null, PreviewTimeoutFrames);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(settleFrames);
+		yield return Capture(id);
+		ResetCakeRaceMode();
+	}
+
+	private static void ResetCakeRaceMode()
+	{
+		LevelManager.GameModeIndex = 0;
+		CakeRaceMode.OpponentReplay = null;
 	}
 
 	// A race level's results screen, where ResultTime is drawn: the game only
