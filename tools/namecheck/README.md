@@ -157,7 +157,7 @@ snapshot:
 | `expected/playerprefs.txt` | `PlayerPrefs` keys |
 | `expected/gameprogress.txt` | `GameProgress` get/set/has/delete keys, as key patterns (see below), and the members of every enum a key is built from |
 | `expected/usersettings.txt` | `UserSettings` (`Settings.xml`) keys, as key patterns |
-| `expected/xml-names.txt` | `Settings.xml` and `Achievements.xml` element/attribute names |
+| `expected/xml-names.txt` | `Settings.xml` element/attribute names |
 | `expected/wpf-names.txt` | `WPFPrefs` path/format names, and the XML shape `XmlSerializer` gives each `new XmlSerializer(typeof(T))` type as element paths with `@` before an attribute (`ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType`). XmlSerializer's rules are mirrored: public members only, `[XmlIgnore]`, the names in `[XmlRoot]`/`[XmlElement]`/`[XmlAttribute]`/`[XmlArray]`/`[XmlArrayItem]`, otherwise the member name, and list items named after their type; members a type inherits from a base class of the game come first, as XmlSerializer writes them. An `XmlSerializer` created for a type parameter (`typeof(T)` in a generic factory) is reported, because the types it writes cannot be snapshotted. Dropping `[XmlAttribute]` turns `@partType` into `/partType` and fails |
 | `expected/event-enums.txt` | `EventProperty.EventType` (`event`) and `UIEvent.Type` (`ui-event`) members as `Name = number`, because prefabs store the numbers (see 4) |
 | `expected/part-types.txt` | `BasePart.PartType` members as `Name = number`, because contraption XML stores `partType` as the number |

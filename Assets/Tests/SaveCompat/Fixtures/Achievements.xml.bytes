@@ -1,6 +1,0 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<data>
-  <Achievement id="first_steps" progress="0.5" completed="True" synced="False" />
-  <Achievement id="star_collector" progress="12" completed="False" synced="True" />
-  <Achievement id="all_done" progress="1.25" completed="True" synced="True" />
-</data>

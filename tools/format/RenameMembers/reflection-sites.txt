@@ -27,7 +27,6 @@ ObjectDeserializer.PrintObjectInfo(object)	obj.GetType().GetMembers()	a debug du
 ObjectDeserializer.PrintObjectInfo(object)	obj.GetType().GetMethods()	a debug dump of every member; prints names, looks none up
 PullButton.Activate()	callObject.SendMessage(methodToCall)	PullButton.methodToCall in prefabs and scenes (namecheck)
 AppConfigTestSupport.AppendSlotThresholds(StringBuilder,object)	SlotType().GetField(fieldName)	test support: field names are string constants at the callers
-SaveCompatTestSupport.SetField(object,string,object)	target.GetType().GetField(fieldName)	test support: field names are string constants at the callers
 AuthoredAnimationAssetTests.ConverterDoesNotExposeABatchSingleAssetEntry()	converter.GetMethods()	test: checks that two method names (string constants) are absent
 AppConfigTests.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
 BuildConfigurationTests.Read(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
@@ -43,6 +42,8 @@ LevelDataNameTests.ResolvesDirectly(Type,string)	type.GetProperty(name)	test: le
 AnimationNameTests.InstanceMethods(Type)	current.GetMethods()	test: animation event receivers by the names in clips (namecheck checks the same names)
 PlayModeSmokeTests.Property(string)	SupportType.GetProperty(name)	test: TestSupport property names are string constants at the callers
 PlayModeSmokeTests.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
+CutoverScreenSmokeTests.Property(string)	SupportType.GetProperty(name)	test: TestSupport property names are string constants at the callers
+CutoverScreenSmokeTests.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
 SaveCompatFixture.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
 SpineBakeParityTests.AssertConst(Type,string,object)	type.GetField(name)	test: constant names are string constants at the callers
 SpineBatchCutover.AssignPlaybackFields(List<FieldReference>,Dictionary<GameObject,SpineCompactPlayback>)	serialized.FindProperty(field.Path)	reads the property path captured from the same object during reference discovery before its skeleton is replaced

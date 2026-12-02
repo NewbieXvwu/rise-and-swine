@@ -1,0 +1,1514 @@
+[
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.FlipPartUnderPointer()",
+    "old": "vector",
+    "new": "relativePointer",
+    "line": 134
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.FlipPartUnderPointer()",
+    "old": "x",
+    "new": "gridX",
+    "line": 135
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.FlipPartUnderPointer()",
+    "old": "y",
+    "new": "gridY",
+    "line": 136
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.FlipPartUnderPointer()",
+    "old": "basePart",
+    "new": "partUnderPointer",
+    "line": 138
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.Awake()",
+    "old": "num",
+    "new": "columnIndex",
+    "line": 187
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.Awake()",
+    "old": "num2",
+    "new": "rowIndex",
+    "line": 188
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.Awake()",
+    "old": "num3",
+    "new": "acceptedPartCount",
+    "line": 189
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.Awake()",
+    "old": "gameObject",
+    "new": "partPrefab",
+    "line": 190
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.Awake()",
+    "old": "transform",
+    "new": "partTransform",
+    "line": 192
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.Awake()",
+    "old": "component",
+    "new": "basePart",
+    "line": 194
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.Awake()",
+    "old": "transform2",
+    "new": "partInstance",
+    "line": 198
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.Awake()",
+    "old": "component2",
+    "new": "iconRenderer",
+    "line": 202
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.Awake()",
+    "old": "partDesc2",
+    "new": "sandboxPartDesc",
+    "line": 228
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.Awake()",
+    "old": "partDesc3",
+    "new": "scenePartDesc",
+    "line": 239
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.Awake()",
+    "old": "gameObject2",
+    "new": "gridRoot",
+    "line": 279
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.Awake()",
+    "old": "i",
+    "new": "gridRow",
+    "line": 282
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.Awake()",
+    "old": "j",
+    "new": "gridColumn",
+    "line": 284
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.Awake()",
+    "old": "transform3",
+    "new": "cell",
+    "line": 288
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.Awake()",
+    "old": "key",
+    "new": "cellKey",
+    "line": 291
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.Awake()",
+    "old": "gameObject3",
+    "new": "ingameGui",
+    "line": 298
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.Update()",
+    "old": "vector",
+    "new": "pointerWorld",
+    "line": 332
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.CheckUnlockedParts()",
+    "old": "list",
+    "new": "sandboxUnlockedParts",
+    "line": 355
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.CheckUnlockedParts()",
+    "old": "list2",
+    "new": "unlockedPartDescs",
+    "line": 356
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.CheckUnlockedParts()",
+    "old": "num",
+    "new": "columnIndex",
+    "line": 357
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.CheckUnlockedParts()",
+    "old": "num2",
+    "new": "rowIndex",
+    "line": 358
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.CheckUnlockedParts()",
+    "old": "num3",
+    "new": "acceptedPartCount",
+    "line": 359
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.CheckUnlockedParts()",
+    "old": "num4",
+    "new": "unlockedCount",
+    "line": 360
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.CheckUnlockedParts()",
+    "old": "transform",
+    "new": "partPrefab",
+    "line": 361
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.CheckUnlockedParts()",
+    "old": "transform2",
+    "new": "partInstance",
+    "line": 363
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.CheckUnlockedParts()",
+    "old": "component",
+    "new": "basePart",
+    "line": 364
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.CheckUnlockedParts()",
+    "old": "component2",
+    "new": "iconRenderer",
+    "line": 374
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandlePreviewSwipe()",
+    "old": "num",
+    "new": "swipeDistance",
+    "line": 475
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.RelativeLevelPositionToHudPosition(Vector3)",
+    "old": "position",
+    "new": "levelPosition",
+    "line": 513
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.RelativeLevelPositionToHudPosition(Vector3)",
+    "old": "position2",
+    "new": "screenPosition",
+    "line": 514
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.SetHudPositionFromRelativeLevelPosition(GameObject,Vector3,Vector3)",
+    "old": "position",
+    "new": "currentPosition",
+    "line": 520
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.SetHudPositionFromRelativeLevelPosition(GameObject,Vector3,Vector3)",
+    "old": "z",
+    "new": "currentZ",
+    "line": 521
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.SetHudPositionFromRelativeLevelPosition(GameObject,Vector3,Vector3)",
+    "old": "position2",
+    "new": "levelPosition",
+    "line": 522
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.SetHudPositionFromRelativeLevelPosition(GameObject,Vector3,Vector3)",
+    "old": "position3",
+    "new": "screenPosition",
+    "line": 523
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.SetHudPositionFromRelativeLevelPosition(GameObject,Vector3,Vector3)",
+    "old": "vector",
+    "new": "hudPosition",
+    "line": 524
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.SetMoveButtonState(int,int)",
+    "old": "enabled",
+    "new": "canMove",
+    "line": 587
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.SelectPart(ConstructionUI.PartDesc)",
+    "old": "i",
+    "new": "partIndex",
+    "line": 629
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.StartDrag(ConstructionUI.PartDesc)",
+    "old": "draggedElement",
+    "new": "draggedPartIndex",
+    "line": 643
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.StartDrag(ConstructionUI.PartDesc)",
+    "old": "i",
+    "new": "partIndex",
+    "line": 644
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.CancelDrag()",
+    "old": "basePart",
+    "new": "placedPart",
+    "line": 680
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.SetDraggedElement(int,bool,int,int)",
+    "old": "gameObject",
+    "new": "iconPrefab",
+    "line": 731
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.SetDraggedElement(int,bool,int,int)",
+    "old": "basePart",
+    "new": "customPart",
+    "line": 732
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.SetDraggedElement(int,bool,int,int)",
+    "old": "num",
+    "new": "iconScale",
+    "line": 746
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.SetSortingOrder(GameObject,int,string)",
+    "old": "componentsInChildren",
+    "new": "renderers",
+    "line": 759
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.SetSortingOrder(GameObject,int,string)",
+    "old": "i",
+    "new": "rendererIndex",
+    "line": 764
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.FindPartIndex(BasePart)",
+    "old": "i",
+    "new": "partIndex",
+    "line": 776
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "a",
+    "new": "pointerLevel",
+    "line": 812
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "vector",
+    "new": "pointerOffset",
+    "line": 813
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "x",
+    "new": "gridX",
+    "line": 814
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "y",
+    "new": "gridY",
+    "line": 815
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "basePart",
+    "new": "partUnderPointer",
+    "line": 817
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "a2",
+    "new": "pressLevel",
+    "line": 835
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "vector2",
+    "new": "pressOffset",
+    "line": 836
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "x2",
+    "new": "pressGridX",
+    "line": 837
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "y2",
+    "new": "pressGridY",
+    "line": 838
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "basePart2",
+    "new": "pressedPart",
+    "line": 839
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "flag",
+    "new": "flipped",
+    "line": 846
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "num",
+    "new": "dragThreshold",
+    "line": 857
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "a3",
+    "new": "dragStartLevel",
+    "line": 864
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "vector3",
+    "new": "dragStartOffset",
+    "line": 865
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "num2",
+    "new": "dragStartGridX",
+    "line": 866
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "num3",
+    "new": "dragStartGridY",
+    "line": 867
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "basePart3",
+    "new": "partAtDragStart",
+    "line": 868
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "basePart4",
+    "new": "removedPart",
+    "line": 873
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "i",
+    "new": "partIndex",
+    "line": 880
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "position",
+    "new": "iconWorldPosition",
+    "line": 899
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "position2",
+    "new": "iconScreenPosition",
+    "line": 900
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "vector4",
+    "new": "dragWorldPosition",
+    "line": 901
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "vector5",
+    "new": "gridOffset",
+    "line": 903
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "num4",
+    "new": "gridX",
+    "line": 904
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "num5",
+    "new": "gridY",
+    "line": 905
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "key",
+    "new": "cellKey",
+    "line": 908
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "transform",
+    "new": "hoveredCell",
+    "line": 909
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "basePart5",
+    "new": "partToPlace",
+    "line": 932
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "basePart6",
+    "new": "placedPart",
+    "line": 937
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "partDesc2",
+    "new": "selectedPartDesc",
+    "line": 951
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "a4",
+    "new": "pointerLevel",
+    "line": 952
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "vector6",
+    "new": "pointerOffset",
+    "line": 953
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "num6",
+    "new": "gridX",
+    "line": 954
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "num7",
+    "new": "gridY",
+    "line": 955
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "basePart7",
+    "new": "partAtCell",
+    "line": 956
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "flag2",
+    "new": "placed",
+    "line": 959
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "flag3",
+    "new": "enclosed",
+    "line": 967
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "a5",
+    "new": "secondaryLevel",
+    "line": 980
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "vector7",
+    "new": "secondaryOffset",
+    "line": 981
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "x3",
+    "new": "gridX",
+    "line": 982
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "y3",
+    "new": "gridY",
+    "line": 983
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "basePart8",
+    "new": "partUnderCursor",
+    "line": 984
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "basePart9",
+    "new": "removedPart",
+    "line": 991
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "j",
+    "new": "partIndex",
+    "line": 995
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.HandleDragging()",
+    "old": "partDesc3",
+    "new": "removedPartDesc",
+    "line": 999
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.ApplyDeleteModifier(GuiManager.Pointer)",
+    "old": "pointer2",
+    "new": "deletePointer",
+    "line": 1036
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.OnCustomPartListClosed(BasePart.PartType)",
+    "old": "basePart",
+    "new": "placedPart",
+    "line": 1066
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.ChangeCoordinatesToSelectBigPart(ref int,ref int)",
+    "old": "i",
+    "new": "rowOffset",
+    "line": 1075
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.ChangeCoordinatesToSelectBigPart(ref int,ref int)",
+    "old": "j",
+    "new": "columnOffset",
+    "line": 1077
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.ChangeCoordinatesToSelectBigPart(ref int,ref int)",
+    "old": "num",
+    "new": "neighborX",
+    "line": 1081
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.ChangeCoordinatesToSelectBigPart(ref int,ref int)",
+    "old": "num2",
+    "new": "neighborY",
+    "line": 1082
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.ChangeCoordinatesToSelectBigPart(ref int,ref int)",
+    "old": "basePart",
+    "new": "neighborPart",
+    "line": 1083
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.TryPlacePartAtGridCell(int,int,ConstructionUI.PartDesc)",
+    "old": "basePart",
+    "new": "placedPart",
+    "line": 1108
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.ClearNonChassisPart(int,int)",
+    "old": "basePart",
+    "new": "partAtCell",
+    "line": 1119
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.ClearNonChassisPart(int,int)",
+    "old": "i",
+    "new": "partIndex",
+    "line": 1123
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.GridPositionToGuiPosition(int,int)",
+    "old": "position",
+    "new": "contraptionPosition",
+    "line": 1140
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.GridPositionToGuiPosition(int,int)",
+    "old": "position2",
+    "new": "gridWorldPosition",
+    "line": 1141
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.GridPositionToGuiPosition(int,int)",
+    "old": "position3",
+    "new": "screenPosition",
+    "line": 1142
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.GridPositionToWorldPosition(int,int)",
+    "old": "position",
+    "new": "contraptionPosition",
+    "line": 1148
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.ClearCollidingParts(int,int,BasePart)",
+    "old": "i",
+    "new": "partY",
+    "line": 1154
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.ClearCollidingParts(int,int,BasePart)",
+    "old": "j",
+    "new": "partX",
+    "line": 1156
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.ClearCollidingParts(int,int,BasePart)",
+    "old": "basePart",
+    "new": "partAtCell",
+    "line": 1162
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.ClearCollidingParts(int,int,BasePart)",
+    "old": "k",
+    "new": "offsetY",
+    "line": 1174
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.ClearCollidingParts(int,int,BasePart)",
+    "old": "l",
+    "new": "offsetX",
+    "line": 1176
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.ClearCollidingParts(int,int,BasePart)",
+    "old": "basePart2",
+    "new": "neighborPart",
+    "line": 1178
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.SetPartAt(int,int,BasePart,bool)",
+    "old": "gameObject",
+    "new": "partInstance",
+    "line": 1200
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.SetPartAt(int,int,BasePart,bool)",
+    "old": "component",
+    "new": "partComponent",
+    "line": 1202
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ConstructionUI.cs",
+    "member": "ConstructionUI.SetPartAt(int,int,BasePart,bool)",
+    "old": "basePart2",
+    "new": "previousPart",
+    "line": 1205
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.OnDestroy()",
+    "old": "keyValuePair",
+    "new": "darkMaterialPair",
+    "line": 123
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreateSelectionIcons()",
+    "old": "keyValuePair",
+    "new": "partEntry",
+    "line": 152
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreateSelectionIcons()",
+    "old": "gameObject",
+    "new": "selectionIcon",
+    "line": 154
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.ToggleScope()",
+    "old": "num",
+    "new": "columnOffset",
+    "line": 215
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.ToggleScope()",
+    "old": "num2",
+    "new": "paddingIndex",
+    "line": 216
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.ToggleScope()",
+    "old": "i",
+    "new": "partIndex",
+    "line": 221
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.ToggleScope()",
+    "old": "num3",
+    "new": "rowX",
+    "line": 226
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.ToggleScope()",
+    "old": "j",
+    "new": "partIndex",
+    "line": 237
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.ToggleScope()",
+    "old": "partType2",
+    "new": "partType",
+    "line": 239
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.ToggleScope()",
+    "old": "num4",
+    "new": "rowX",
+    "line": 244
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.FillPartData()",
+    "old": "i",
+    "new": "partTypeIndex",
+    "line": 320
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.FillPartData()",
+    "old": "part",
+    "new": "partPrefab",
+    "line": 325
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.ReadPartOrder()",
+    "old": "text",
+    "new": "orderList",
+    "line": 337
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.ReadPartOrder()",
+    "old": "array",
+    "new": "partNames",
+    "line": 338
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.ReadPartOrder()",
+    "old": "i",
+    "new": "nameIndex",
+    "line": 342
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreateGUI()",
+    "old": "num",
+    "new": "columnOffset",
+    "line": 369
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreateGUI()",
+    "old": "num2",
+    "new": "paddingIndex",
+    "line": 370
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreateGUI()",
+    "old": "gameObject",
+    "new": "pivot",
+    "line": 371
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreateGUI()",
+    "old": "i",
+    "new": "partIndex",
+    "line": 375
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreateGUI()",
+    "old": "num3",
+    "new": "rowX",
+    "line": 380
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreatePartIcons(PartData,float,Transform,List<GameObject>)",
+    "old": "i",
+    "new": "tierIndex",
+    "line": 395
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreatePartIcons(PartData,float,Transform,List<GameObject>)",
+    "old": "j",
+    "new": "columnIndex",
+    "line": 397
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreatePartIcons(PartData,float,Transform,List<GameObject>)",
+    "old": "flag",
+    "new": "hasPart",
+    "line": 403
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreatePartIcons(PartData,float,Transform,List<GameObject>)",
+    "old": "bg",
+    "new": "iconBackground",
+    "line": 423
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreatePartIcons(PartData,float,Transform,List<GameObject>)",
+    "old": "icon2",
+    "new": "partIconSprite",
+    "line": 426
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreatePartIcons(PartData,float,Transform,List<GameObject>)",
+    "old": "icon",
+    "new": "partIcon",
+    "line": 427
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreatePartIcons(PartData,float,Transform,List<GameObject>)",
+    "old": "gameObject",
+    "new": "favoriteTag",
+    "line": 441
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreatePartIcons(PartData,float,Transform,List<GameObject>)",
+    "old": "item",
+    "new": "newTag",
+    "line": 444
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreatePartIcons(PartData,float,Transform,List<GameObject>)",
+    "old": "button",
+    "new": "partButton",
+    "line": 450
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreatePartIcons(PartData,float,Transform,List<GameObject>)",
+    "old": "gameObjectEvents",
+    "new": "partEvents",
+    "line": 451
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreatePartIcons(PartData,float,Transform,List<GameObject>)",
+    "old": "gameObjectEvents2",
+    "new": "partEventsOnEnabled",
+    "line": 452
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreatePartIcons(PartData,float,Transform,List<GameObject>)",
+    "old": "gameObject2",
+    "new": "favoriteTag",
+    "line": 459
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreatePartIcons(PartData,float,Transform,List<GameObject>)",
+    "old": "flag2",
+    "new": "unlocked",
+    "line": 468
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreatePartIcons(PartData,float,Transform,List<GameObject>)",
+    "old": "component",
+    "new": "iconCollider",
+    "line": 470
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreatePartIcons(PartData,float,Transform,List<GameObject>)",
+    "old": "item2",
+    "new": "newTag",
+    "line": 485
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CreatePartIcons(PartData,float,Transform,List<GameObject>)",
+    "old": "gameObjectEvents3",
+    "new": "partEventsOnVisible",
+    "line": 498
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.EnablePartIcons(PartData,bool)",
+    "old": "i",
+    "new": "tierIndex",
+    "line": 515
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.EnablePartIcons(PartData,bool)",
+    "old": "key",
+    "new": "tier",
+    "line": 517
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.EnablePartIcons(PartData,bool)",
+    "old": "j",
+    "new": "iconIndex",
+    "line": 520
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.RepositionIcons(PartData,float)",
+    "old": "i",
+    "new": "tierIndex",
+    "line": 530
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.RepositionIcons(PartData,float)",
+    "old": "j",
+    "new": "columnIndex",
+    "line": 532
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.RepositionIcons(PartData,float)",
+    "old": "data_",
+    "new": "partData",
+    "line": 552
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.RepositionIcons(PartData,float)",
+    "old": "gameObject",
+    "new": "newTag",
+    "line": 553
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.RepositionIcons(PartData,float)",
+    "old": "gameObjectEvents",
+    "new": "tagEvents",
+    "line": 556
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.RepositionIcons(PartData,float)",
+    "old": "gameObjectEvents2",
+    "new": "tagEventsVisible",
+    "line": 557
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.ClearNewTags(GameObject)",
+    "old": "transform",
+    "new": "tagRoot",
+    "line": 588
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.ClearNewTags(GameObject)",
+    "old": "i",
+    "new": "childIndex",
+    "line": 591
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.ClearKingsFavoriteTag(GameObject)",
+    "old": "transform",
+    "new": "tagRoot",
+    "line": 606
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.ClearKingsFavoriteTag(GameObject)",
+    "old": "i",
+    "new": "childIndex",
+    "line": 609
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.InitNewButtons()",
+    "old": "i",
+    "new": "buttonIndex",
+    "line": 624
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.InitNewButtons()",
+    "old": "value",
+    "new": "scrollbarTag",
+    "line": 632
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.ToDark(GameObject,bool)",
+    "old": "componentsInChildren",
+    "new": "renderers",
+    "line": 640
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.ToDark(GameObject,bool)",
+    "old": "i",
+    "new": "rendererIndex",
+    "line": 641
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.ToGray(GameObject,bool)",
+    "old": "componentsInChildren",
+    "new": "renderers",
+    "line": 652
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.ToGray(GameObject,bool)",
+    "old": "i",
+    "new": "rendererIndex",
+    "line": 653
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.SetSortingLayer(GameObject,string)",
+    "old": "componentsInChildren",
+    "new": "renderers",
+    "line": 667
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.SetSortingLayer(GameObject,string)",
+    "old": "i",
+    "new": "rendererIndex",
+    "line": 668
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.GetDarkMaterial(Material)",
+    "old": "material",
+    "new": "darkMaterial",
+    "line": 680
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.AddNewContentTag(GameObject)",
+    "old": "transform",
+    "new": "tagRoot",
+    "line": 702
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.AddNewContentTag(GameObject)",
+    "old": "gameObject",
+    "new": "tagObject",
+    "line": 705
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.AddNewContentTag(GameObject,out GameObject)",
+    "old": "transform",
+    "new": "tagRoot",
+    "line": 717
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.AddKingsFavoriteTag(GameObject,out GameObject)",
+    "old": "transform",
+    "new": "tagRoot",
+    "line": 733
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.DisableEmptyIcons()",
+    "old": "i",
+    "new": "partIndex",
+    "line": 766
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.Update()",
+    "old": "vector",
+    "new": "previousPointerWorld",
+    "line": 798
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.Update()",
+    "old": "vector2",
+    "new": "pointerWorld",
+    "line": 799
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.Update()",
+    "old": "num",
+    "new": "distanceToTarget",
+    "line": 823
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.Update()",
+    "old": "num2",
+    "new": "step",
+    "line": 824
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.HandleScrollInput()",
+    "old": "num",
+    "new": "scrollAmount",
+    "line": 843
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.HandleScrollInput()",
+    "old": "num2",
+    "new": "scrollWorld",
+    "line": 844
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.HandleScrollInput()",
+    "old": "num3",
+    "new": "columnWidth",
+    "line": 851
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.PointerIsTouching(Vector3)",
+    "old": "vector",
+    "new": "localPointer",
+    "line": 863
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.MoveToPart(Transform)",
+    "old": "num",
+    "new": "distance",
+    "line": 900
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.GetTargetPosition(float)",
+    "old": "num",
+    "new": "closestDistance",
+    "line": 907
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.GetTargetPosition(float)",
+    "old": "i",
+    "new": "columnIndex",
+    "line": 908
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.GetGreyMaterial(Material)",
+    "old": "i",
+    "new": "materialIndex",
+    "line": 936
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.GetGreyMaterial(Material)",
+    "old": "j",
+    "new": "renderQueueIndex",
+    "line": 947
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.IsGrayMaterial(Material)",
+    "old": "i",
+    "new": "materialIndex",
+    "line": 968
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CalculateRelativePosition(float)",
+    "old": "num",
+    "new": "distanceToRight",
+    "line": 980
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.CalculateRelativePosition(float)",
+    "old": "num2",
+    "new": "range",
+    "line": 981
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.PartData..ctor(BasePart,PartListing)",
+    "old": "i",
+    "new": "customPartIndex",
+    "line": 1157
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.PartData.RowWidth()",
+    "old": "num",
+    "new": "width",
+    "line": 1197
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.PartData.RowWidth()",
+    "old": "keyValuePair",
+    "new": "tierParts",
+    "line": 1198
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.PartData.RowWidth()",
+    "old": "num2",
+    "new": "epicAndLegendaryCount",
+    "line": 1207
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.PartData.UpdateSelectionIcon(string)",
+    "old": "keyValuePair",
+    "new": "tierInstances",
+    "line": 1239
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.PartData.UpdateSelectionIcon(string)",
+    "old": "num",
+    "new": "iconIndex",
+    "line": 1241
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.PartData.UpdateSelectionIcon(string)",
+    "old": "gameObject",
+    "new": "icon",
+    "line": 1242
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.PartData.ShowXPParticles(string)",
+    "old": "keyValuePair",
+    "new": "tierInstances",
+    "line": 1270
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.PartData.ShowXPParticles(string)",
+    "old": "i",
+    "new": "iconIndex",
+    "line": 1272
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.PartData.ShowXPParticles(string)",
+    "old": "gameObject",
+    "new": "particlesPrefab",
+    "line": 1277
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.PartData.ShowXPParticles(string)",
+    "old": "gameObject2",
+    "new": "particles",
+    "line": 1298
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.PartData.ShowXPParticles(string)",
+    "old": "component",
+    "new": "particlesSystem",
+    "line": 1303
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.PartData.PlaySelectionAudio(string)",
+    "old": "keyValuePair",
+    "new": "tierParts",
+    "line": 1321
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.PartData.PlaySelectionAudio(string)",
+    "old": "i",
+    "new": "partIndex",
+    "line": 1323
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.PartData.PlaySelectionAudio(string)",
+    "old": "j",
+    "new": "tagIndex",
+    "line": 1327
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.PartData.PlaySelectionAudio(string)",
+    "old": "text",
+    "new": "tagName",
+    "line": 1329
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.PartData.ContainsNewParts()",
+    "old": "keyValuePair",
+    "new": "tierParts",
+    "line": 1361
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.PartData.ContainsNewParts()",
+    "old": "i",
+    "new": "partIndex",
+    "line": 1363
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PartListing.cs",
+    "member": "PartListing.PartData.ClearPartRoots()",
+    "old": "keyValuePair",
+    "new": "tierInstances",
+    "line": 1376
+  }
+]

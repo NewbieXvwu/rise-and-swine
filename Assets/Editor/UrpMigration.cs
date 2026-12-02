@@ -41,7 +41,6 @@ public static class UrpMigration
 	private static readonly string[] CameraPrefabs =
 	{
 		"Assets/Prefab/CameraSystem.prefab",
-		"Assets/Prefab/AchievementPopup.prefab",
 	};
 
 	[MenuItem("Tools/Rise and Swine/Set Up URP")]
