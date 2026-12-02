@@ -23,7 +23,7 @@ public sealed class AnimationPlaybackLazyInitializationTests
 	[UnityTest]
 	public IEnumerator ParentAwakeCanPlayBeforeChildPlaybackAwake()
 	{
-		AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/Playback/LevelCompleteUnlockPartAnimation_Playback.anim");
+		AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/LevelCompleteUnlockPartAnimation.anim");
 		Assert.IsNotNull(clip);
 		var root = new GameObject("EarlyParent");
 		root.SetActive(false);
@@ -50,7 +50,7 @@ public sealed class AnimationPlaybackLazyInitializationTests
 	[UnityTest]
 	public IEnumerator ParentAwakeCanPlayBeforeAnimationStateRestoreAwake()
 	{
-		AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/Playback/LevelCompleteUnlockPartAnimation_Playback.anim");
+		AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/LevelCompleteUnlockPartAnimation.anim");
 		Assert.IsNotNull(clip);
 		var root = new GameObject("EarlyParent");
 		root.SetActive(false);

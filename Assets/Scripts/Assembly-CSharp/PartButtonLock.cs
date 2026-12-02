@@ -1,23 +1,34 @@
-﻿using UnityEngine;
+﻿﻿using RiseAndSwine.Modding;
+using UnityEngine;
 
 public class PartButtonLock : MonoBehaviour
 {
 	private void OnEnable()
 	{
-		m_animation = GetComponent<Animation>();
-		m_animation[GetComponent<Animation>().clip.name].time = m_savedAnimationTime;
-		m_animation.Play();
+		m_playback = GetComponent<AnimationPlayback>();
+		PlaybackState state = m_playback ? m_playback.DefaultState : null;
+		if (state == null)
+		{
+			Debug.LogError("PartButtonLock needs an AnimationPlayback with a default clip.", this);
+			return;
+		}
+		state.Time = m_savedAnimationTime;
+		if (!m_playback.Play())
+		{
+			Debug.LogError("PartButtonLock could not play its default clip.", this);
+		}
 	}
 
 	private void Update()
 	{
-		if (m_animation.isPlaying)
+		PlaybackState state = m_playback ? m_playback.DefaultState : null;
+		if (m_playback && m_playback.IsPlaying && state != null)
 		{
-			m_savedAnimationTime = m_animation[m_animation.clip.name].time;
+			m_savedAnimationTime = state.Time;
 		}
 	}
 
-	private Animation m_animation;
+	private AnimationPlayback m_playback;
 
 	private float m_savedAnimationTime;
 }

@@ -607,9 +607,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  m_Clip: {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  - {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_ClipNames:
   - PigLevelCompleteAnimation
   m_ClipWrapModes: 02000000i
@@ -619,6 +619,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1047067453982507
 GameObject:
   m_ObjectHideFlags: 0
@@ -1181,6 +1182,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1053470863531471
 GameObject:
   m_ObjectHideFlags: 0
@@ -1315,6 +1317,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1075303674597589
 GameObject:
   m_ObjectHideFlags: 0
@@ -1449,6 +1452,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1078658056403034
 GameObject:
   m_ObjectHideFlags: 0
@@ -1902,6 +1906,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1103955894221565
 GameObject:
   m_ObjectHideFlags: 0
@@ -2604,6 +2609,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1115127151598896
 GameObject:
   m_ObjectHideFlags: 0
@@ -2802,6 +2808,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1136637949703156
 GameObject:
   m_ObjectHideFlags: 0
@@ -2924,9 +2931,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: e225bb8b96ef4483bb9d6c02f85d6688, type: 2}
+  m_Clip: {fileID: 7400000, guid: ff0d156fe501d6824eca2caa1df838a7, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: e225bb8b96ef4483bb9d6c02f85d6688, type: 2}
+  - {fileID: 7400000, guid: ff0d156fe501d6824eca2caa1df838a7, type: 2}
   m_ClipNames:
   - LevelCompleteShadowAnimation
   m_ClipWrapModes: 00000000i
@@ -2936,6 +2943,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1139531361865587
 GameObject:
   m_ObjectHideFlags: 0
@@ -2976,7 +2984,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4370872620844489}
-  - component: {fileID: 111182275138473397}
+  - component: {fileID: 3991531689436732692}
   m_Layer: 0
   m_Name: EpisodeThreeStarStamp
   m_TagString: Untagged
@@ -3000,23 +3008,49 @@ Transform:
   - {fileID: 4165634988279020}
   m_Father: {fileID: 4369640044741158}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!111 &111182275138473397
-Animation:
+--- !u!114 &3991531689436732692
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1142600341769654}
   m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 08dcbae1623d8eb0413597dbc6fd775a, type: 2}
-  m_Animations:
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 08dcbae1623d8eb0413597dbc6fd775a, type: 2}
+  m_Clips:
   - {fileID: 7400000, guid: 08dcbae1623d8eb0413597dbc6fd775a, type: 2}
-  m_WrapMode: 0
+  m_ClipNames:
+  - EpisodeThreeStarStamp
+  m_ClipWrapModes: 00000000i
   m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
   m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
+  m_MaterialCurves: []
+  m_PlaybackCurves:
+  - clip: EpisodeThreeStarStamp
+    path:
+    property: m_Enabled
+    curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0.33333334
+        outWeight: 0.33333334
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
 --- !u!1 &1144069746930725
 GameObject:
   m_ObjectHideFlags: 0
@@ -3061,9 +3095,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: 348a18c5d4ef245c4ab40782d98b51ee, type: 2}
+  m_Clip: {fileID: 7400000, guid: 48c330273ca7958e401300ea77710271, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: 348a18c5d4ef245c4ab40782d98b51ee, type: 2}
+  - {fileID: 7400000, guid: 48c330273ca7958e401300ea77710271, type: 2}
   m_ClipNames:
   - LevelCompleteUnlockPartAnimation
   m_ClipWrapModes: 01000000i
@@ -3073,6 +3107,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1146113198257875
 GameObject:
   m_ObjectHideFlags: 0
@@ -3287,6 +3322,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1154349770686937
 GameObject:
   m_ObjectHideFlags: 0
@@ -4173,9 +4209,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: 51fd9374529354cebac8cea43a66511f, type: 2}
+  m_Clip: {fileID: 7400000, guid: f7e50d18b7123bb0426967319c5ed0cd, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: 51fd9374529354cebac8cea43a66511f, type: 2}
+  - {fileID: 7400000, guid: f7e50d18b7123bb0426967319c5ed0cd, type: 2}
   m_ClipNames:
   - LevelCompleteLockAnimation
   m_ClipWrapModes: 00000000i
@@ -4185,6 +4221,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1201930760956829
 GameObject:
   m_ObjectHideFlags: 0
@@ -6641,9 +6678,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: 51fd9374529354cebac8cea43a66511f, type: 2}
+  m_Clip: {fileID: 7400000, guid: f7e50d18b7123bb0426967319c5ed0cd, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: 51fd9374529354cebac8cea43a66511f, type: 2}
+  - {fileID: 7400000, guid: f7e50d18b7123bb0426967319c5ed0cd, type: 2}
   m_ClipNames:
   - LevelCompleteLockAnimation
   m_ClipWrapModes: 00000000i
@@ -6653,6 +6690,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1221954999110466
 GameObject:
   m_ObjectHideFlags: 0
@@ -6775,9 +6813,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  m_Clip: {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  - {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_ClipNames:
   - PigLevelCompleteAnimation
   m_ClipWrapModes: 02000000i
@@ -6787,6 +6825,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1229230773976285
 GameObject:
   m_ObjectHideFlags: 0
@@ -9236,6 +9275,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1244763411643340
 GameObject:
   m_ObjectHideFlags: 0
@@ -9600,6 +9640,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1255238011494697
 GameObject:
   m_ObjectHideFlags: 0
@@ -9895,6 +9936,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1262544945506884
 GameObject:
   m_ObjectHideFlags: 0
@@ -11415,6 +11457,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1334424470536393
 GameObject:
   m_ObjectHideFlags: 0
@@ -11552,6 +11595,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1336255629740819
 GameObject:
   m_ObjectHideFlags: 0
@@ -11901,6 +11945,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1341315525093947
 GameObject:
   m_ObjectHideFlags: 0
@@ -12222,9 +12267,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: 51fd9374529354cebac8cea43a66511f, type: 2}
+  m_Clip: {fileID: 7400000, guid: f7e50d18b7123bb0426967319c5ed0cd, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: 51fd9374529354cebac8cea43a66511f, type: 2}
+  - {fileID: 7400000, guid: f7e50d18b7123bb0426967319c5ed0cd, type: 2}
   m_ClipNames:
   - LevelCompleteLockAnimation
   m_ClipWrapModes: 00000000i
@@ -12234,6 +12279,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1359269774425848
 GameObject:
   m_ObjectHideFlags: 0
@@ -14992,9 +15038,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: 348a18c5d4ef245c4ab40782d98b51ee, type: 2}
+  m_Clip: {fileID: 7400000, guid: 48c330273ca7958e401300ea77710271, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: 348a18c5d4ef245c4ab40782d98b51ee, type: 2}
+  - {fileID: 7400000, guid: 48c330273ca7958e401300ea77710271, type: 2}
   m_ClipNames:
   - LevelCompleteUnlockPartAnimation
   m_ClipWrapModes: 01000000i
@@ -15004,6 +15050,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1410788346152525
 GameObject:
   m_ObjectHideFlags: 0
@@ -17931,9 +17978,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: e225bb8b96ef4483bb9d6c02f85d6688, type: 2}
+  m_Clip: {fileID: 7400000, guid: ff0d156fe501d6824eca2caa1df838a7, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: e225bb8b96ef4483bb9d6c02f85d6688, type: 2}
+  - {fileID: 7400000, guid: ff0d156fe501d6824eca2caa1df838a7, type: 2}
   m_ClipNames:
   - LevelCompleteShadowAnimation
   m_ClipWrapModes: 00000000i
@@ -17943,6 +17990,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1431563199428330
 GameObject:
   m_ObjectHideFlags: 0
@@ -18306,6 +18354,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1442163963080500
 GameObject:
   m_ObjectHideFlags: 0
@@ -18470,6 +18519,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1450199935712144
 GameObject:
   m_ObjectHideFlags: 0
@@ -19157,6 +19207,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1480535007468301
 GameObject:
   m_ObjectHideFlags: 0
@@ -19683,6 +19734,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1499295305808341
 GameObject:
   m_ObjectHideFlags: 0
@@ -20187,9 +20239,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: e225bb8b96ef4483bb9d6c02f85d6688, type: 2}
+  m_Clip: {fileID: 7400000, guid: ff0d156fe501d6824eca2caa1df838a7, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: e225bb8b96ef4483bb9d6c02f85d6688, type: 2}
+  - {fileID: 7400000, guid: ff0d156fe501d6824eca2caa1df838a7, type: 2}
   m_ClipNames:
   - LevelCompleteShadowAnimation
   m_ClipWrapModes: 00000000i
@@ -20199,6 +20251,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1533300902012402
 GameObject:
   m_ObjectHideFlags: 0
@@ -20430,9 +20483,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: e225bb8b96ef4483bb9d6c02f85d6688, type: 2}
+  m_Clip: {fileID: 7400000, guid: ff0d156fe501d6824eca2caa1df838a7, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: e225bb8b96ef4483bb9d6c02f85d6688, type: 2}
+  - {fileID: 7400000, guid: ff0d156fe501d6824eca2caa1df838a7, type: 2}
   m_ClipNames:
   - LevelCompleteShadowAnimation
   m_ClipWrapModes: 00000000i
@@ -20442,6 +20495,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1533594223841019
 GameObject:
   m_ObjectHideFlags: 0
@@ -26093,6 +26147,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1597811255718733
 GameObject:
   m_ObjectHideFlags: 0
@@ -26417,7 +26472,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
   m_Clip: {fileID: 7400000, guid: d514c96877d8f2924bf58cb064fe1536, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  - {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   - {fileID: 7400000, guid: d514c96877d8f2924bf58cb064fe1536, type: 2}
   m_ClipNames:
   - PigLevelCompleteAnimation
@@ -26429,6 +26484,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1601194422514957
 GameObject:
   m_ObjectHideFlags: 0
@@ -26563,6 +26619,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1606063022566011
 GameObject:
   m_ObjectHideFlags: 0
@@ -26700,6 +26757,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1616417915328473
 GameObject:
   m_ObjectHideFlags: 0
@@ -27444,6 +27502,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1635108623798493
 GameObject:
   m_ObjectHideFlags: 0
@@ -30223,6 +30282,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1660405551210132
 GameObject:
   m_ObjectHideFlags: 0
@@ -30851,9 +30911,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  m_Clip: {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  - {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_ClipNames:
   - PigLevelCompleteAnimation
   m_ClipWrapModes: 02000000i
@@ -30863,6 +30923,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1683277710187307
 GameObject:
   m_ObjectHideFlags: 0
@@ -30985,9 +31046,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: e225bb8b96ef4483bb9d6c02f85d6688, type: 2}
+  m_Clip: {fileID: 7400000, guid: ff0d156fe501d6824eca2caa1df838a7, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: e225bb8b96ef4483bb9d6c02f85d6688, type: 2}
+  - {fileID: 7400000, guid: ff0d156fe501d6824eca2caa1df838a7, type: 2}
   m_ClipNames:
   - LevelCompleteShadowAnimation
   m_ClipWrapModes: 00000000i
@@ -30997,6 +31058,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1684434340698102
 GameObject:
   m_ObjectHideFlags: 0
@@ -31262,9 +31324,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: 51fd9374529354cebac8cea43a66511f, type: 2}
+  m_Clip: {fileID: 7400000, guid: f7e50d18b7123bb0426967319c5ed0cd, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: 51fd9374529354cebac8cea43a66511f, type: 2}
+  - {fileID: 7400000, guid: f7e50d18b7123bb0426967319c5ed0cd, type: 2}
   m_ClipNames:
   - LevelCompleteLockAnimation
   m_ClipWrapModes: 00000000i
@@ -31274,6 +31336,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1698250414642708
 GameObject:
   m_ObjectHideFlags: 0
@@ -31650,7 +31713,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
   m_Clip: {fileID: 7400000, guid: d514c96877d8f2924bf58cb064fe1536, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  - {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   - {fileID: 7400000, guid: d514c96877d8f2924bf58cb064fe1536, type: 2}
   m_ClipNames:
   - PigLevelCompleteAnimation
@@ -31662,6 +31725,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1711826034555236
 GameObject:
   m_ObjectHideFlags: 0
@@ -32776,9 +32840,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  m_Clip: {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  - {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_ClipNames:
   - PigLevelCompleteAnimation
   m_ClipWrapModes: 02000000i
@@ -32788,6 +32852,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1741404852935858
 GameObject:
   m_ObjectHideFlags: 0
@@ -35409,6 +35474,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1760121185402246
 GameObject:
   m_ObjectHideFlags: 0
@@ -36345,9 +36411,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  m_Clip: {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  - {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_ClipNames:
   - PigLevelCompleteAnimation
   m_ClipWrapModes: 02000000i
@@ -36357,6 +36423,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1784301562931251
 GameObject:
   m_ObjectHideFlags: 0
@@ -36902,9 +36969,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  m_Clip: {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  - {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_ClipNames:
   - PigLevelCompleteAnimation
   m_ClipWrapModes: 02000000i
@@ -36914,6 +36981,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1799924498124033
 GameObject:
   m_ObjectHideFlags: 0
@@ -37160,9 +37228,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  m_Clip: {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  - {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_ClipNames:
   - PigLevelCompleteAnimation
   m_ClipWrapModes: 02000000i
@@ -37172,6 +37240,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1812785260812768
 GameObject:
   m_ObjectHideFlags: 0
@@ -37309,6 +37378,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1827957587570198
 GameObject:
   m_ObjectHideFlags: 0
@@ -40249,9 +40319,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: e225bb8b96ef4483bb9d6c02f85d6688, type: 2}
+  m_Clip: {fileID: 7400000, guid: ff0d156fe501d6824eca2caa1df838a7, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: e225bb8b96ef4483bb9d6c02f85d6688, type: 2}
+  - {fileID: 7400000, guid: ff0d156fe501d6824eca2caa1df838a7, type: 2}
   m_ClipNames:
   - LevelCompleteShadowAnimation
   m_ClipWrapModes: 00000000i
@@ -40261,6 +40331,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1847105046500098
 GameObject:
   m_ObjectHideFlags: 0
@@ -42832,6 +42903,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1857153969769013
 GameObject:
   m_ObjectHideFlags: 0
@@ -43410,9 +43482,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  m_Clip: {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  - {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_ClipNames:
   - PigLevelCompleteAnimation
   m_ClipWrapModes: 02000000i
@@ -43422,6 +43494,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1870185418864887
 GameObject:
   m_ObjectHideFlags: 0
@@ -44080,6 +44153,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1879467583891150
 GameObject:
   m_ObjectHideFlags: 0
@@ -44723,9 +44797,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  m_Clip: {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  - {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_ClipNames:
   - PigLevelCompleteAnimation
   m_ClipWrapModes: 02000000i
@@ -44735,6 +44809,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1909502893345101
 GameObject:
   m_ObjectHideFlags: 0
@@ -44923,7 +44998,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
   m_Clip: {fileID: 7400000, guid: d514c96877d8f2924bf58cb064fe1536, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  - {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   - {fileID: 7400000, guid: d514c96877d8f2924bf58cb064fe1536, type: 2}
   m_ClipNames:
   - PigLevelCompleteAnimation
@@ -44935,6 +45010,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1941261432278421
 GameObject:
   m_ObjectHideFlags: 0
@@ -45057,10 +45133,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  m_Clip: {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_Clips:
   - {fileID: 7400000, guid: d514c96877d8f2924bf58cb064fe1536, type: 2}
-  - {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  - {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_ClipNames:
   - LevelCompleteLonePig1Star
   - PigLevelCompleteAnimation
@@ -45071,6 +45147,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1954557090045289
 GameObject:
   m_ObjectHideFlags: 0
@@ -45763,9 +45840,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  m_Clip: {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: f2b67aeff372a40a38f02cb10aa304ad, type: 2}
+  - {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
   m_ClipNames:
   - PigLevelCompleteAnimation
   m_ClipWrapModes: 02000000i
@@ -45775,6 +45852,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1973195889561326
 GameObject:
   m_ObjectHideFlags: 0

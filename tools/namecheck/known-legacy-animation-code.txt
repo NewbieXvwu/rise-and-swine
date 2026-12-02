@@ -1,0 +1,21 @@
+# Legacy UnityEngine.Animation users that still own unconverted content.
+# Remove a line when its batch lands; the check refuses any new file.
+Assets/Scripts/Assembly-CSharp/AnimationHandler.cs|7
+Assets/Scripts/Assembly-CSharp/ButtonAnimation.cs|12
+Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs|20
+Assets/Scripts/Assembly-CSharp/CreditsScroller.cs|5
+Assets/Scripts/Assembly-CSharp/DessertsCounter.cs|1
+Assets/Scripts/Assembly-CSharp/GoalBox.cs|4
+Assets/Scripts/Assembly-CSharp/LevelManager.cs|5
+Assets/Scripts/Assembly-CSharp/MainMenu.cs|5
+Assets/Scripts/Assembly-CSharp/PartBox.cs|6
+Assets/Scripts/Assembly-CSharp/PlayOnEnable.cs|2
+Assets/Scripts/Assembly-CSharp/RandomAnimPlay.cs|2
+Assets/Scripts/Assembly-CSharp/RewardPigRescuePopup.cs|5
+Assets/Scripts/Assembly-CSharp/SchematicButton.cs|7
+Assets/Scripts/Assembly-CSharp/SliderButton.cs|1
+Assets/Scripts/Assembly-CSharp/ToolboxButton.cs|9
+Assets/Scripts/Assembly-CSharp/Tooltip.cs|4
+Assets/Scripts/Assembly-CSharp/WPFMonoBehaviour.cs|8
+Assets/Scripts/Assembly-CSharp/Effector.cs|2
+Assets/Scripts/Assembly-CSharp/StarsCounter.cs|1

@@ -13,18 +13,18 @@ Status: implemented
 
 | Copy | Converted owners | Remaining legacy owners / blocker |
 |---|---|---|
-| `Assets/AnimationClip/Playback/LevelCompleteLockAnimation_Playback.anim` | B9 (#193): LevelComplete 屏幕的 lock owners | `LevelCompleteLockAnimation` 还有 LevelComplete 屏幕之外的 owner |
-| `Assets/AnimationClip/Playback/LevelCompleteShadowAnimation_Playback.anim` | B9 (#193) | `LevelCompleteShadowAnimation` 还有其它 owner |
-| `Assets/AnimationClip/Playback/LevelCompleteUnlockPartAnimation_Playback.anim` | B9 (#193) | `LevelCompleteUnlockPartAnimation` 还有其它 owner |
-| `Assets/AnimationClip/Playback/PigLevelCompleteAnimation_Playback.anim` | B9 (#193) | 其它 owner；与 PigMechanic 批次一起并回 |
+| `LevelCompleteLockAnimation_Playback` | LevelComplete 屏幕 + EpisodeButton/PartButtonLock + Race/Sandbox 选关 | 已全部转换并删除副本 |
+| `LevelCompleteShadowAnimation_Playback` | InGameLevelCompleteMenu + CreditsMenu | 已全部转换并删除副本 |
+| `LevelCompleteUnlockPartAnimation_Playback` | InGameLevelCompleteMenu + KingPigFeed + Reward | 已全部转换并删除副本 |
+| `PigLevelCompleteAnimation_Playback` | InGameLevelCompleteMenu + CreditsMenu | 已全部转换并删除副本 |
 
-B5/B6 的 `LoadingIndicatorRoll`、`ButtonPulse` 副本已在后续批次清理；B10 在 #193 合并后把 LevelComplete 的 20 个 PigMechanic/Wrench owner 也转了，并删除两个 PigMechanic 副本。当前工作树只剩上表四个 LevelComplete 副本。
+四个剪辑的剩余 owner 在 hard-case 批次一起转换：`PartButtonLock`、9 个 `EpisodeButton*Sandbox`、`CreditsMenu`、`KingPigFeed`、`Reward`、`RaceLevelSelection`、`SandboxLevelSelection`。原剪辑全部非 legacy，副本已删除。
 
 ## Unsupported bindings
 
-| Clip | Binding | Current handling | Hard-case plan |
-|---|---|---|---|
-| `Assets/AnimationClip/EpisodeThreeStarStamp.anim` | `Animation.m_Enabled` | 保留 `EpisodeThreeStarStamp` 的 legacy `Animation`，不转换；LevelComplete 代码有 legacy fallback | 加一个 typed `PlaybackCurveBinding { clip, path, property, curve }`，`property` 为 `m_Enabled`，target 是 `AnimationPlayback` 自己；在 `Sample` 后按曲线阈值设置 `playback.enabled`。转换器把 `Animation.m_Enabled` 写进这个列表，不再走 Material 曲线；hard-case 测试在关键帧断言 enabled 与 legacy 一致。 |
+| Clip | Binding | Handling |
+|---|---|---|
+| `EpisodeThreeStarStamp.anim` | `Animation.m_Enabled` | 已转换：`PlaybackCurveBinding { clip, path, property, curve }` 存于 `m_PlaybackCurves`，`Sample` 后按曲线阈值设置 `AnimationPlayback.enabled`。`LevelComplete.PlayStamp` 的 legacy fallback 已删除。 |
 
 ## Alternatives considered
 
@@ -35,13 +35,15 @@ B5/B6 的 `LoadingIndicatorRoll`、`ButtonPulse` 副本已在后续批次清理�
 ## Decision
 
 - 隔离副本的原始剪辑保持 legacy；副本继续使用原 state name，代码仍按名字播放，所以 owner 不需要知道副本路径。
-- 不允许把 unsupported binding 永久留在 legacy：hard-case 批次要补 typed binding 和测试，再转换 stamp 并删除最后一条 `Animation` owner。
+- `Animation.m_Enabled` 不再永久留在 legacy：hard-case 批次补 typed binding，转换 stamp，并删除最后一条 LevelComplete `Animation` owner。
 - 每个批次在完成时更新上表；PR 合并后删除对应副本并在本表标记。
 
 ## Consequences
 
 - B10 后 `PigMechanic`/`PigMechanicWrench` 已全部非 legacy，副本已删除。
-- stamp 的 legacy fallback 是过渡方案，不是永久例外。
+- stamp 的 legacy fallback 已删除；`m_Enabled` 由 `m_PlaybackCurves` 驱动，非根路径在转换时直接报错，零 weight state 不应用曲线。
+- `DisableAfterAnimation` 不再给共享剪辑 `AddEvent`；改订 `AnimationPlayback.StateCompleted`，按 state name 关闭 target，避免重复 enable 累积事件。
+- 剩余 `UnityEngine.Animation` owner 只在 bird/physics/cutscene/flight/tooltip 等后续批次；namecheck 用显式 allowlist 作 ratchet，不再允许新增文件或 owner。
 
 ## E6
 
@@ -56,8 +58,25 @@ B5/B6 的 `LoadingIndicatorRoll`、`ButtonPulse` 副本已在后续批次清理�
 - `TutorialBook.PageTurnLeft` 在不存在的 playback 上先返回，不再设置 turning 状态；两本书的 PagePivot state/wrap 固定。
 - `PigMechanic.SetTime` 与 `Play` 都使用默认 clip 的 state；`UnavailablePartButton` 逐个子物体检查并报错。
 
+## Namecheck ban
+
+`tools/namecheck/LegacyAnimationChecks.cs` 用 Roslyn 语义模型解析每个 type syntax，并检查 `GetComponent("Animation")` 字符串重载。它拒绝新的 `UnityEngine.Animation` C# 使用和新的 prefab/scene legacy owner。两个 allowlist 记录精确计数/组件 fileID：
+
+- `known-legacy-animation-code.txt`：`path|use count`，计数变化或文件归零未删都会失败；
+- `known-legacy-animation-assets.txt`：`path|fileID,...`，组件集合变化或归零未删都会失败。
+
+当前仍有 14 个 legacy 资产，按以下批次清零：
+
+1. **UI 小批**：`tooltip.prefab`、`SandBox_Toggle.prefab`、`ContentNotAvailable.prefab`、`InGameFlightMenu.prefab`，相应 Port `Tooltip`/`CompactEpisodeSelector`/`PlayOnEnable` 等消费者；E6 覆盖 tooltip 与选关。
+2. **建造菜单批**：`PartBox.prefab`、`InGameBuildMenu.prefab`、`RewardPopup.prefab`，Port `LevelManager`/`RewardPigRescuePopup`；E6 覆盖建造菜单。
+3. **鸟与物理邻接批**：四个 `Bird_*_01.prefab` 和 `pigduo.prefab`；先跑 strict physics replay，不改变任何 `Update`/`FixedUpdate` 顺序或物理字段，再转换视觉剪辑。
+4. **过场/KingPig 批**：`Episode5_Mid.unity`、`KingPigFeed.unity`；只转换非 gameplay 曲线，跑 cutscene smoke 与 E6。
+
+每批必须删除对应 allowlist 行，不让任何 entry 变成 stale；namecheck 与 strict replay 都通过后才算完成。
+
 ## Testing
 
+- Hard-case: `LevelCompleteCutoverTests` 7/7（含 typed curve、四副本、lock 的 genericBindings 与 0.25/0.5/0.6667 采样）；`DisableAfterAnimationTests` 2/2（重复 enable 不污染共享剪辑、ButtonLock OnDisable 顺序）；`AnimationPlaybackConverterParityTests` 5/5（typed `Animation.m_Enabled` sample 开关）；`PartTutorialCutoverTests` 6/6；`tools/check.py` 通过。
 - B10: `PartTutorialCutoverTests` 6/6（37 个 owner、6 个 B10 legacy path、stamp 1 个 LevelComplete path、两本书的 PageTurn/PageTurnLeft state 与 legacy wrap、无 `Animation` 字段）。
 - B10 PlayMode `PartTutorialPlaybackTests` 1/1、`AnimationPlaybackLazyInitializationTests` 2/2；完整 PlayMode 58/58；完整 EditMode 136/136；strict 通过。
 - `tools/check.py` 通过。
