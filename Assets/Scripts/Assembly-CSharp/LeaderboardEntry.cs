@@ -11,6 +11,7 @@ public class LeaderboardEntry : MonoBehaviour, IVerticalScrollButtonReceiver
 		if (transform != null)
 		{
 			nameLabel = transform.GetComponentsInChildren<TMP_Text>();
+			WorldText.DisableRichText(nameLabel);
 		}
 		transform = base.transform.Find("ScoreLabel");
 		if (transform != null)

@@ -97,8 +97,8 @@ public class AlienCraftingMachineConverter : WPFMonoBehaviour
 		{
 			OnBeginUpgrade();
 		}
-		m_curtainAnimation.state.End += OnIntroEnd;
-		m_curtainAnimation.state.SetAnimation(0, m_curtainIntroAnimationName, false);
+		m_curtainAnimation.State.End += OnIntroEnd;
+		m_curtainAnimation.State.SetAnimation(0, m_curtainIntroAnimationName, false);
 		yield return null;
 		for (int i = 0; i < m_curtainRenderers.Length; i++)
 		{
@@ -107,9 +107,9 @@ public class AlienCraftingMachineConverter : WPFMonoBehaviour
 		yield break;
 	}
 
-	private void OnIntroEnd(Spine.AnimationState state, int trackIndex)
+	private void OnIntroEnd(SpineCompactAnimationState state, int trackIndex)
 	{
-		m_curtainAnimation.state.End -= OnIntroEnd;
+		m_curtainAnimation.State.End -= OnIntroEnd;
 		AudioSource craftPart = WPFMonoBehaviour.gameData.commonAudioCollection.craftPart;
 		Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(craftPart);
 		dustParticles.Play();
@@ -121,15 +121,15 @@ public class AlienCraftingMachineConverter : WPFMonoBehaviour
 		CoroutineRunner.Instance.DelayAction(delegate
 		{
 			dustParticles.Stop();
-			m_curtainAnimation.state.End += OnOutroEnd;
-			m_curtainAnimation.state.SetAnimation(0, m_curtainOutroAnimationName, false);
+			m_curtainAnimation.State.End += OnOutroEnd;
+			m_curtainAnimation.State.SetAnimation(0, m_curtainOutroAnimationName, false);
 			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.alienMachineReveal);
 		}, craftPart.clip.length, false);
 	}
 
 	public void ConvertToAlien()
 	{
-		m_craftingMachineAnimation.initialSkinName = m_alienSkinName;
+		m_craftingMachineAnimation.InitialSkinName = m_alienSkinName;
 		m_craftingMachineAnimation.Initialize(true);
 		alienScrapCounter.SetActive(true);
 		normalScrapCounter.SetActive(false);
@@ -140,9 +140,9 @@ public class AlienCraftingMachineConverter : WPFMonoBehaviour
 		}
 	}
 
-	private void OnOutroEnd(Spine.AnimationState state, int trackIndex)
+	private void OnOutroEnd(SpineCompactAnimationState state, int trackIndex)
 	{
-		m_curtainAnimation.state.End -= OnOutroEnd;
+		m_curtainAnimation.State.End -= OnOutroEnd;
 		m_isAlienMachine = true;
 		RoutineShown = true;
 		m_showingRoutine = false;
@@ -159,7 +159,7 @@ public class AlienCraftingMachineConverter : WPFMonoBehaviour
 	public Action OnMachineBehindCurtain;
 
 	[SerializeField]
-	private SkeletonAnimation m_curtainAnimation;
+	private SpineCompactPlayback m_curtainAnimation;
 
 	[SerializeField]
 	private string m_curtainIntroAnimationName;
@@ -168,7 +168,7 @@ public class AlienCraftingMachineConverter : WPFMonoBehaviour
 	private string m_curtainOutroAnimationName;
 
 	[SerializeField]
-	private SkeletonAnimation m_craftingMachineAnimation;
+	private SpineCompactPlayback m_craftingMachineAnimation;
 
 	[SerializeField]
 	private string m_alienSkinName;

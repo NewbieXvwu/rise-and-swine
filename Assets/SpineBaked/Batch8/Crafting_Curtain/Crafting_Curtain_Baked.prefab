@@ -175,8 +175,9 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: DustCurtain_Strip2
   AttachmentName: DustCurtain_Strip
+  Skin: default
   BonePath: root/BN_Curtain_Base_02/BN_Curtain_Strip_1
-  MeshIndex: 1
+  MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -293,8 +294,9 @@ MonoBehaviour:
   SlotIndex: 4
   SlotName: DustCurtain_Strip5
   AttachmentName: DustCurtain_Strip
+  Skin: default
   BonePath: root/BN_Curtain_Base_05/BN_Curtain_Strip_19
-  MeshIndex: 4
+  MeshIndex: 5
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -377,8 +379,9 @@ MonoBehaviour:
   SlotIndex: 3
   SlotName: DustCurtain_Strip4
   AttachmentName: DustCurtain_Strip
+  Skin: default
   BonePath: root/BN_Curtain_Base_04/BN_Curtain_Strip_13
-  MeshIndex: 3
+  MeshIndex: 4
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -522,8 +525,8 @@ Transform:
   m_GameObject: {fileID: 1980318147887755943}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.022399992, y: -0.022800028, z: 0}
-  m_LocalScale: {x: 0.66999984, y: 1.8499995, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 567534689424103027}
@@ -543,8 +546,9 @@ MonoBehaviour:
   SlotIndex: 6
   SlotName: DustCurtain_Base
   AttachmentName: DustCurtain_Base
+  Skin: default
   BonePath: root/BN_Curtain_Base_01
-  MeshIndex: 6
+  MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1016,8 +1020,9 @@ MonoBehaviour:
   SlotIndex: 5
   SlotName: DustCurtain_Strip6
   AttachmentName: DustCurtain_Strip
+  Skin: default
   BonePath: root/BN_Curtain_Base_06/BN_Curtain_Strip_25
-  MeshIndex: 5
+  MeshIndex: 6
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1048,8 +1053,8 @@ Transform:
   m_GameObject: {fileID: 4731866639363053491}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.022399992, y: -0.022800028, z: 0}
-  m_LocalScale: {x: 0.66999984, y: 1.8499995, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2214396751482308639}
@@ -1069,8 +1074,9 @@ MonoBehaviour:
   SlotIndex: 7
   SlotName: DustCurtain_Base2
   AttachmentName: DustCurtain_Base
+  Skin: default
   BonePath: root/BN_Curtain_Base_02
-  MeshIndex: 6
+  MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1165,8 +1171,8 @@ Transform:
   m_GameObject: {fileID: 4920157082280978062}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.022399992, y: -0.022800028, z: 0}
-  m_LocalScale: {x: 0.66999984, y: 1.8499995, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6004366992903140335}
@@ -1186,8 +1192,9 @@ MonoBehaviour:
   SlotIndex: 8
   SlotName: DustCurtain_Base3
   AttachmentName: DustCurtain_Base
+  Skin: default
   BonePath: root/BN_Curtain_Base_03
-  MeshIndex: 6
+  MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1336,8 +1343,9 @@ MonoBehaviour:
   SlotIndex: 2
   SlotName: DustCurtain_Strip3
   AttachmentName: DustCurtain_Strip
+  Skin: default
   BonePath: root/BN_Curtain_Base_03/BN_Curtain_Strip_7
-  MeshIndex: 2
+  MeshIndex: 3
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1662,6 +1670,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 0
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &6823175370124946740
 GameObject:
   m_ObjectHideFlags: 0
@@ -1785,8 +1794,8 @@ Transform:
   m_GameObject: {fileID: 7049660769826555791}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.022399992, y: -0.022800028, z: 0}
-  m_LocalScale: {x: 0.66999984, y: 1.8499995, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5438526809497475494}
@@ -1806,8 +1815,9 @@ MonoBehaviour:
   SlotIndex: 9
   SlotName: DustCurtain_Base4
   AttachmentName: DustCurtain_Base
+  Skin: default
   BonePath: root/BN_Curtain_Base_04
-  MeshIndex: 6
+  MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1859,8 +1869,9 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: DustCurtain_Strip
   AttachmentName: DustCurtain_Strip
+  Skin: default
   BonePath: root/BN_Curtain_Base_01/BN_Curtain_Strip_01
-  MeshIndex: 0
+  MeshIndex: 1
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1924,8 +1935,8 @@ Transform:
   m_GameObject: {fileID: 7602577228177833362}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.022399992, y: -0.022800028, z: 0}
-  m_LocalScale: {x: 0.66999984, y: 1.8499995, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 9123302346745022189}
@@ -1945,8 +1956,9 @@ MonoBehaviour:
   SlotIndex: 10
   SlotName: DustCurtain_Base5
   AttachmentName: DustCurtain_Base
+  Skin: default
   BonePath: root/BN_Curtain_Base_05
-  MeshIndex: 6
+  MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1977,8 +1989,8 @@ Transform:
   m_GameObject: {fileID: 7799289245889430319}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.022399992, y: -0.022800028, z: 0}
-  m_LocalScale: {x: 0.66999984, y: 1.8499995, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6354592636225402448}
@@ -1998,8 +2010,9 @@ MonoBehaviour:
   SlotIndex: 11
   SlotName: DustCurtain_Base6
   AttachmentName: DustCurtain_Base
+  Skin: default
   BonePath: root/BN_Curtain_Base_06
-  MeshIndex: 6
+  MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}

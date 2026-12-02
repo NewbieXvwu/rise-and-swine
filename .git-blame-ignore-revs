@@ -66,3 +66,7 @@ e59709d4
 e4b9a03b
 # Rename the remaining part locals from the H2 mapping (H2)
 94476245
+# Rename the level selector and scroll list locals from the H2 mapping (H2)
+def9d54a25eb0e2b80e48e9281bfb2695858ead7
+# Rename Contraption and WorkshopMenu locals from the H2 mapping (H2)
+e236e4e4a71dfc1b5b55c5ef1361df2a6bd93b73

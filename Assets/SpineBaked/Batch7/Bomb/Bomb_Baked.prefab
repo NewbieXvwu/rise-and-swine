@@ -110,6 +110,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 0
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &312852300258786228
 GameObject:
   m_ObjectHideFlags: 0
@@ -219,8 +220,8 @@ Transform:
   m_GameObject: {fileID: 1176314387889455040}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.024500012, y: 0.009200007, z: 0}
-  m_LocalScale: {x: 1.3810093, y: 0.62302643, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1328329526176439650}
@@ -240,8 +241,9 @@ MonoBehaviour:
   SlotIndex: 2
   SlotName: Dynamite_Stick_01
   AttachmentName: bomb/bomb_3
+  Skin: default
   BonePath: root/BN_BombRoot/BN_Dynamite_Stick_01
-  MeshIndex: 2
+  MeshIndex: 3
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -304,8 +306,8 @@ Transform:
   m_GameObject: {fileID: 1966735109001933494}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.083199985, y: -0.002700001, z: 0}
-  m_LocalScale: {x: 0.32550296, y: 0.324039, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2362862495531346075}
@@ -325,8 +327,9 @@ MonoBehaviour:
   SlotIndex: 8
   SlotName: Clock_Minute
   AttachmentName: bomb/clock_3
+  Skin: default
   BonePath: root/BN_BombRoot/BN_Clock/BN_MinuteHand
-  MeshIndex: 8
+  MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -357,8 +360,8 @@ Transform:
   m_GameObject: {fileID: 2068904047185302497}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.35919997, y: -0.049900025, z: 0}
-  m_LocalScale: {x: 0.8769358, y: 0.54146373, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7418742498870013082}
@@ -378,8 +381,9 @@ MonoBehaviour:
   SlotIndex: 5
   SlotName: Dynamite_Strap
   AttachmentName: bomb/bomb_4
+  Skin: default
   BonePath: root/BN_BombRoot
-  MeshIndex: 5
+  MeshIndex: 6
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -410,8 +414,8 @@ Transform:
   m_GameObject: {fileID: 2299250850951371693}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.097200006, y: -0.009199992, z: 0}
-  m_LocalScale: {x: 0.35366976, y: 0.30262774, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4880605512298547817}
@@ -431,8 +435,9 @@ MonoBehaviour:
   SlotIndex: 7
   SlotName: BN_SecondHand
   AttachmentName: bomb/clock_2
+  Skin: default
   BonePath: root/BN_BombRoot/BN_Clock/BN_SecondHand
-  MeshIndex: 7
+  MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -527,8 +532,8 @@ Transform:
   m_GameObject: {fileID: 2684350941355587665}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.30289996, y: 0.025000036, z: 0}
-  m_LocalScale: {x: 1.1175783, y: 1.0120072, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7267884894873757707}
@@ -548,8 +553,9 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: Wire
   AttachmentName: bomb/bomb_2
+  Skin: default
   BonePath: root/BN_BombRoot/BN_Wire
-  MeshIndex: 1
+  MeshIndex: 8
   SetupEnabled: 1
   SlotColor: {r: 0, g: 0, b: 0, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -713,8 +719,8 @@ Transform:
   m_GameObject: {fileID: 6140858014987775925}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.051699936, y: 0.04339999, z: 0}
-  m_LocalScale: {x: 1.2781491, y: 1.1951511, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3744255026237761411}
@@ -734,8 +740,9 @@ MonoBehaviour:
   SlotIndex: 6
   SlotName: Clock_Body
   AttachmentName: bomb/clock_1
+  Skin: default
   BonePath: root/BN_BombRoot/BN_Clock
-  MeshIndex: 6
+  MeshIndex: 1
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -799,8 +806,8 @@ Transform:
   m_GameObject: {fileID: 7528693905665089891}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.037099957, y: 0.037199914, z: 0}
-  m_LocalScale: {x: 2.8899999, y: 1.1699998, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 570652109029400477}
@@ -820,8 +827,9 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: TimeFrame
   AttachmentName: bomb/frame
+  Skin: default
   BonePath: root/BN_TimeFrame
-  MeshIndex: 0
+  MeshIndex: 7
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -852,8 +860,8 @@ Transform:
   m_GameObject: {fileID: 7901818401513972068}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0033999681, y: -0.013200015, z: 0}
-  m_LocalScale: {x: 1.3735039, y: 0.60178626, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3012459362656050685}
@@ -873,8 +881,9 @@ MonoBehaviour:
   SlotIndex: 4
   SlotName: Dynamite_Stick_03
   AttachmentName: bomb/bomb_3
+  Skin: default
   BonePath: root/BN_BombRoot/BN_Dynamite_Stick_03
-  MeshIndex: 4
+  MeshIndex: 5
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -905,8 +914,8 @@ Transform:
   m_GameObject: {fileID: 8896673206072310265}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.03489995, y: 0.011299998, z: 0}
-  m_LocalScale: {x: 1.3681135, y: 0.587029, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 9114020613135182796}
@@ -926,8 +935,9 @@ MonoBehaviour:
   SlotIndex: 3
   SlotName: Dynamite_Stick_02
   AttachmentName: bomb/bomb_3
+  Skin: default
   BonePath: root/BN_BombRoot/BN_Dynamite_Stick_02
-  MeshIndex: 3
+  MeshIndex: 4
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
