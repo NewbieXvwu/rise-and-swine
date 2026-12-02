@@ -398,6 +398,24 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("text/shop/NoFreeSlots", () => CakeRaceDialog("text/shop/NoFreeSlots", slots => slots.ShowNoFreeSlotsDialog(LootCrateType.Wood, null))));
 		// Last: once opened, the loot wheel comes back with every main menu.
 		list.Add(new Target("text/menus/LootWheel", () => MainMenuDialog("text/menus/LootWheel", "LootWheel")));
+		list.Add(new Target("text/credits/00", () => CreditsPage("text/credits/00", 0)));
+		list.Add(new Target("text/credits/01", () => CreditsPage("text/credits/01", 1)));
+		list.Add(new Target("text/credits/02", () => CreditsPage("text/credits/02", 2)));
+		list.Add(new Target("text/credits/03", () => CreditsPage("text/credits/03", 3)));
+		list.Add(new Target("text/credits/04", () => CreditsPage("text/credits/04", 4)));
+		list.Add(new Target("text/credits/05", () => CreditsPage("text/credits/05", 5)));
+		list.Add(new Target("text/credits/06", () => CreditsPage("text/credits/06", 6)));
+		list.Add(new Target("text/credits/07", () => CreditsPage("text/credits/07", 7)));
+		list.Add(new Target("text/credits/08", () => CreditsPage("text/credits/08", 8)));
+		list.Add(new Target("text/credits/09", () => CreditsPage("text/credits/09", 9)));
+		list.Add(new Target("text/credits/10", () => CreditsPage("text/credits/10", 10)));
+		list.Add(new Target("text/credits/11", () => CreditsPage("text/credits/11", 11)));
+		list.Add(new Target("text/credits/12", () => CreditsPage("text/credits/12", 12)));
+		list.Add(new Target("text/credits/13", () => CreditsPage("text/credits/13", 13)));
+		list.Add(new Target("text/credits/14", () => CreditsPage("text/credits/14", 14)));
+		list.Add(new Target("text/credits/15", () => CreditsPage("text/credits/15", 15)));
+		list.Add(new Target("text/credits/16", () => CreditsPage("text/credits/16", 16)));
+		list.Add(new Target("text/credits/17", () => CreditsPage("text/credits/17", 17)));
 		return list;
 	}
 
@@ -1772,6 +1790,66 @@ public class ScreenshotCapture : MonoBehaviour
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
 		yield return Settle(ScreenFrames * 2);
+		yield return Capture(id);
+	}
+
+	// One page of the credits list: the menu opens its credits prefab, the
+	// scroller is frozen and the list moved so the page's lines are on screen.
+	// The list is one long strip, so a page per screen is what the pixel
+	// comparison can compare.
+	private IEnumerator CreditsPage(string id, int page)
+	{
+		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+		MainMenu menu = FindAnyObjectByType<MainMenu>();
+		if (menu == null)
+		{
+			Fail(id, "credits", "no main menu");
+			yield break;
+		}
+		Stage(id, "open");
+		menu.OpenCredits();
+		CreditsScroller scroller = FindAnyObjectByType<CreditsScroller>(FindObjectsInactive.Include);
+		if (scroller == null)
+		{
+			Fail(id, "credits", "no credits scroller");
+			yield break;
+		}
+		scroller.m_disableScrolling = true;
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+		Camera camera = WPFMonoBehaviour.hudCamera;
+		if (camera == null)
+		{
+			Fail(id, "credits", "no HUD camera");
+			yield break;
+		}
+		float top = float.MinValue;
+		float bottom = float.MaxValue;
+		foreach (Renderer renderer in scroller.GetComponentsInChildren<Renderer>(true))
+		{
+			if (!renderer.enabled || (renderer.GetComponent<TextMesh>() == null && renderer.GetComponent<TMPro.TMP_Text>() == null))
+			{
+				continue;
+			}
+			top = Mathf.Max(top, renderer.bounds.max.y);
+			bottom = Mathf.Min(bottom, renderer.bounds.min.y);
+		}
+		if (top == float.MinValue)
+		{
+			Fail(id, "credits", "no credit text");
+			yield break;
+		}
+		float pageHeight = camera.orthographicSize * 2f;
+		float cameraTop = camera.transform.position.y + camera.orthographicSize;
+		Transform list = scroller.transform;
+		float wantedTop = top - page * pageHeight;
+		list.position += Vector3.up * (cameraTop - 1f - wantedTop);
+		if (page == 0)
+		{
+			Debug.Log("[credits] height=" + (top - bottom) + " page=" + pageHeight + " pages=" + Mathf.CeilToInt((top - bottom) / pageHeight));
+		}
+		yield return Settle(ScreenFrames);
 		yield return Capture(id);
 	}
 
