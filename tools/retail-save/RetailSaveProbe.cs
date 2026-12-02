@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -204,10 +204,6 @@ public static class RetailSaveProbe
 
 		GameProgress.Save();
 		UserSettings.Save();
-		// Unity 2017 has no PlayerPrefs.Save(); the SharedPreferences editor
-		// writes the file itself. This key proves the file was written.
-		PlayerPrefs.SetString("retail_save_probe", "1");
-
 		AddLine("done=1");
 		string report = s_report.ToString();
 		WriteMarker("retail-save-probe.txt", report);

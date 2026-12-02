@@ -40,21 +40,40 @@ adb shell svc wifi disable || true
 adb shell svc data disable || true
 adb shell setprop net.dns1 127.0.0.1 || true
 adb shell setprop net.dns2 127.0.0.1 || true
-adb shell "iptables -P OUTPUT ACCEPT; iptables -A OUTPUT ! -o lo -j DROP; ip6tables -P OUTPUT ACCEPT; ip6tables -A OUTPUT ! -o lo -j DROP" || true
+adb shell "iptables -P OUTPUT ACCEPT; iptables -A OUTPUT ! -o lo -j DROP; ip6tables -P OUTPUT ACCEPT; ip6tables -A OUTPUT ! -o lo -j DROP"
+
+verify_drop_rule() {
+	local command=$1
+	adb shell "$command -C OUTPUT ! -o lo -j DROP"
+}
 
 {
 	echo "ABI list: $(cat work/abi-list.txt)"
 	echo "Native bridge: $(cat work/native-bridge.txt)"
 	echo "airplane_mode_on: $(adb shell settings get global airplane_mode_on)"
 	echo "Wi-Fi: $(adb shell settings get global wifi_on)"
-	adb shell iptables -L OUTPUT -n -v
-	adb shell ip6tables -L OUTPUT -n -v
+	adb shell iptables -S OUTPUT
+	adb shell ip6tables -S OUTPUT
 } | tee work/network-isolation.txt
+if ! verify_drop_rule iptables; then
+	echo "IPv4 non-loopback DROP rule is not active" | tee -a work/network-isolation.txt
+	exit 1
+fi
+if ! verify_drop_rule ip6tables; then
+	echo "IPv6 non-loopback DROP rule is not active" | tee -a work/network-isolation.txt
+	exit 1
+fi
+echo "IPv4 and IPv6 non-loopback DROP rules are active." | tee -a work/network-isolation.txt
 if adb shell ping -c 1 -W 2 8.8.8.8 >/dev/null 2>&1; then
 	echo "External IPv4 ping unexpectedly succeeded" | tee -a work/network-isolation.txt
 	exit 1
 fi
 echo "External IPv4 ping failed (expected)." | tee -a work/network-isolation.txt
+if adb shell ping6 -c 1 -W 2 2001:4860:4860::8888 >/dev/null 2>&1; then
+	echo "External IPv6 ping unexpectedly succeeded" | tee -a work/network-isolation.txt
+	exit 1
+fi
+echo "External IPv6 ping failed (expected)." | tee -a work/network-isolation.txt
 
 adb install -r -d --abi armeabi-v7a work/retail-patched-debug.apk | tee work/install.txt \
 	|| adb install -r -d work/retail-patched-debug.apk | tee -a work/install.txt
@@ -74,21 +93,7 @@ adb shell am force-stop $PACKAGE
 adb logcat -c
 adb shell am start -n $PACKAGE/com.rovio.rcs.RovioUnityActivity || true
 
-diagnostics() {
-	set +e
-	adb shell dumpsys window > work/window.txt
-	adb shell dumpsys activity top > work/activity.txt
-	adb exec-out screencap -p > work/screen.png
-	adb shell ps -A | grep -i BadPiggies > work/ps.txt
-	adb shell "ls -lR $DATA_DIR/files $SAVE_DIR" > work/save-dirs.txt 2>&1
-	adb shell "find /storage/emulated/0 /data/data/$PACKAGE -name 'Progress*.dat' -o -name 'Settings.xml'" > work/save-search.txt 2>&1
-	set -e
-}
-
 for i in $(seq 1 300); do
-	if [ "$i" = "15" ] || [ "$i" = "45" ] || [ "$i" = "150" ]; then
-		diagnostics
-	fi
 	if adb shell "test -f $DONE_FILE" >/dev/null 2>&1; then
 		echo "probe finished after $i polls"
 		break

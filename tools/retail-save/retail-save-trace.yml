@@ -33,6 +33,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y mono-devel unzip zip curl
 
+      - name: Require a private temporary repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" != "true" ]; then
+            echo "Refusing to run: $GITHUB_REPOSITORY is not private." >&2
+            exit 1
+          fi
+          echo "$GITHUB_REPOSITORY is private."
+
       - name: Download and verify the retail APK
         run: |
           set -euo pipefail
@@ -115,7 +126,15 @@ jobs:
         with:
           name: retail-saves
           path: |
-            work/retail-saves
+            work/retail-saves/external/Progress.dat
+            work/retail-saves/external/Progress.dat.bak
+            work/retail-saves/external/Settings.xml
+            work/retail-saves/external/Settings.xml.bak
+            work/retail-saves/external/contraptions/*.contraption
+            work/retail-saves/external/retail-save-probe.txt
+            work/retail-saves/external/retail-save-manifest.txt
+            work/retail-saves/external/retail-save-done.txt
+            work/retail-saves/internal/shared_prefs/com.rovio.BadPiggiesHD.v2.playerprefs.xml
             work/logcat.txt
             work/network-isolation.txt
             work/file-list.txt
@@ -126,11 +145,5 @@ jobs:
             work/patched-apk-sha256.txt
             work/save-sha256.txt
             work/install.txt
-            work/window.txt
-            work/activity.txt
-            work/screen.png
-            work/ps.txt
-            work/save-dirs.txt
-            work/save-search.txt
           if-no-files-found: warn
           compression-level: 9

@@ -48,10 +48,13 @@ points, not `SettingsData` keys directly:
   `MusicVolume=0.25`, `locale=de-DE`.
 - Five parts through `WPFPrefs.SaveContraptionDataset("Level_21", ...)`.
 
-The probe writes `retail-save-manifest.txt` in the game's persistent directory
-with the exact values it set, plus a SHA-256 line for every fixture. That file
-is checked in as `RetailSaveManifest.txt`; the tests compare the current save
-readers with its rows.
+The capture script writes `save-sha256.txt` in the artifact and the probe writes
+`retail-save-manifest.txt` with the exact values it set. After download,
+`RetailSaveManifest.txt` was produced by appending the provenance rows and one
+SHA-256 row per committed fixture to that probe manifest. The decrypted
+plaintext copies (`RetailProgress.xml.bytes`, `RetailContraption.xml.bytes`)
+were produced during the same post-processing. The tests read representative
+probe values through the current game layer and verify every fixture hash.
 
 This build writes `Application.persistentDataPath` to
 `/storage/emulated/0/Android/data/com.rovio.BadPiggiesHD/files`, not the
@@ -63,7 +66,8 @@ and the internal `shared_prefs` directory.
 Before installing the patched APK the runner enabled airplane mode, disabled
 Wi-Fi and mobile data, set both DNS properties to `127.0.0.1`, and installed
 `iptables`/`ip6tables` OUTPUT rules dropping all traffic that does not leave
-through `lo`. The external IPv4 ping failed as required. The full command output
+through `lo`. The external IPv4 ping failed as required. The hardened template
+now verifies both the IPv4 and IPv6 DROP rules and both pings before install. The full command output
 is in the run's `network-isolation.txt`.
 
 Only these save files and text logs were uploaded as the run artifact. The APK,
@@ -83,7 +87,7 @@ downloaded; a `gh repo view` of that name now returns not found.
 | `RetailContraption.contraption.bytes` | `files/contraptions/C2B52558F1B0F71F8D19.contraption`, unchanged |
 | `RetailContraption.xml.bytes` | decrypted contraption plaintext |
 | `RetailPlayerPrefs.xml.bytes` | `shared_prefs/com.rovio.BadPiggiesHD.v2.playerprefs.xml`, unchanged |
-| `RetailSaveManifest.txt` | probe values, provenance lines and fixture SHA-256 lines |
+| `RetailSaveManifest.txt` | probe values; provenance, decrypted-fixture hashes and fixture SHA-256 lines added after download |
 
 The tests live in `Assets/Tests/SaveCompat/SaveCompatRetailTests.cs`. They:
 
@@ -92,13 +96,20 @@ The tests live in `Assets/Tests/SaveCompat/SaveCompatRetailTests.cs`. They:
 - re-encrypt the plaintext and require the original carrier bytes;
 - load each file through `SettingsData`, `CryptoUtility`,
   `WPFPrefs` and assert every value the probe recorded;
-- load and re-save Progress and Settings and compare every
-  recorded value again (XML element order is a `Dictionary` implementation
-  detail, so those carriers are compared by value);
-- load and re-save the contraption and compare its deserialized units. Retail
+- read representative values through the game's public accessors
+  (`GameProgress.GetInt`, `GetBestTime`, the sandbox/race/crate accessors and
+  `SettingsData.Get*`), so a changed key prefix fails;
+- corrupt the primary `Progress.dat`/`Settings.xml` in a temp copy and check
+  that `SettingsData.Load` restores the recorded values from the `.bak` file;
+- load and re-save Progress and Settings and re-check the same public values;
+  assert the cake-race JSON survives the re-save;
+- map every loaded contraption `partType` integer to its `BasePart.PartType`
+  name and assert the expected members, then load and re-save and compare the
+  deserialized units. Retail
   Unity 2017 wrote the `xsi` namespace before `xsd`; current Mono writes `xsd`
   first, which is a serializer declaration-order difference, not save data;
-- check each fixture SHA-256 against `RetailSaveManifest.txt`.
+- check each fixture SHA-256 against `RetailSaveManifest.txt`;
+- assert the real keys present in the retail PlayerPrefs XML.
 
 ## Limits
 

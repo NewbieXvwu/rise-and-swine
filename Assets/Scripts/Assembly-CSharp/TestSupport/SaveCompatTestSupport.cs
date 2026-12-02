@@ -163,14 +163,185 @@ public static class SaveCompatTestSupport
 		return values.ToArray();
 	}
 
-	// Reads every key/value pair the current SettingsData loaded from a file.
-	// The tests compare these rows with the retail probe's text report instead
-	// of pinning XML element order, which is a Dictionary implementation detail.
-	public static string[] SnapshotSettings(string path, bool encrypted, string key)
+	public static string[] ReadContraptionPartTypeNames(string directory, string levelName)
 	{
-		SettingsData data = new SettingsData(path, encrypted, key);
+		ContraptionDataset contraption = LoadContraption(directory, levelName);
+		var names = new string[contraption.ContraptionDatasetList.Count];
+		for (int i = 0; i < names.Length; i++)
+		{
+			names[i] = ((BasePart.PartType)contraption.ContraptionDatasetList[i].partType).ToString();
+		}
+		return names;
+	}
+
+	// Loads a Progress.dat through SettingsData and installs it as
+	// GameProgress.m_data. The tests then read it through GameProgress's public
+	// accessors, so a key prefix change fails the test. This is setup only; no
+	// test reads the internal dictionary.
+	public static object LoadProgressForTest(string path)
+	{
+		FieldInfo field = typeof(GameProgress).GetField("m_data", BindingFlags.Static | BindingFlags.NonPublic);
+		Require(field != null, "GameProgress.m_data was not found");
+		object previous = field.GetValue(null);
+		SettingsData data = new SettingsData(path, true, ProgressKey);
 		data.Load();
-		return SnapshotSettingsData(data);
+		field.SetValue(null, data);
+		return previous;
+	}
+
+	public static void RestoreProgress(object previous)
+	{
+		FieldInfo field = typeof(GameProgress).GetField("m_data", BindingFlags.Static | BindingFlags.NonPublic);
+		Require(field != null, "GameProgress.m_data was not found");
+		field.SetValue(null, previous);
+	}
+
+	public static int ProgressInt(string key, int fallback)
+	{
+		return GameProgress.GetInt(key, fallback, GameProgress.Location.Local, null);
+	}
+
+	public static float ProgressFloat(string key, float fallback)
+	{
+		return GameProgress.GetFloat(key, fallback, GameProgress.Location.Local, null);
+	}
+
+	public static string ProgressString(string key, string fallback)
+	{
+		return GameProgress.GetString(key, fallback, GameProgress.Location.Local, null);
+	}
+
+	public static bool ProgressBool(string key, bool fallback)
+	{
+		return GameProgress.GetBool(key, fallback, GameProgress.Location.Local, null);
+	}
+
+	public static int ProgressSnoutCoins()
+	{
+		return GameProgress.SnoutCoinCount();
+	}
+
+	public static int ProgressScrap()
+	{
+		return GameProgress.ScrapCount();
+	}
+
+	public static int ProgressBlueprints()
+	{
+		return GameProgress.BluePrintCount();
+	}
+
+	public static int ProgressSuperGlue()
+	{
+		return GameProgress.SuperGlueCount();
+	}
+
+	public static int ProgressSuperMagnet()
+	{
+		return GameProgress.SuperMagnetCount();
+	}
+
+	public static int ProgressTurboCharge()
+	{
+		return GameProgress.TurboChargeCount();
+	}
+
+	public static int ProgressNightVision()
+	{
+		return GameProgress.NightVisionCount();
+	}
+
+	public static int ProgressSkulls()
+	{
+		return GameProgress.SecretSkullCount();
+	}
+
+	public static int ProgressStatues()
+	{
+		return GameProgress.SecretStatueCount();
+	}
+
+	public static bool ProgressLevelCompleted(string levelName)
+	{
+		return GameProgress.IsLevelCompleted(levelName);
+	}
+
+	public static bool ProgressChallengeCompleted(string levelName, int challengeNumber)
+	{
+		return GameProgress.IsChallengeCompleted(levelName, challengeNumber);
+	}
+
+	public static bool ProgressCollectedSnoutCoins(string levelName, int challengeNumber)
+	{
+		return GameProgress.HasCollectedSnoutCoins(levelName, challengeNumber);
+	}
+
+	public static bool ProgressEpisodeThreeStarred(string episode)
+	{
+		return GameProgress.IsEpisodeThreeStarred(episode);
+	}
+
+	public static float ProgressBestTime(string levelName)
+	{
+		return GameProgress.GetBestTime(levelName);
+	}
+
+	public static int ProgressSandboxStarCount(string levelName)
+	{
+		return GameProgress.SandboxStarCount(levelName);
+	}
+
+	public static int ProgressSandboxStarCollectCount(string levelName, string starName)
+	{
+		return GameProgress.GetSandboxStarCollectCount(levelName, starName);
+	}
+
+	public static bool ProgressHasPartBox(string levelName, string partBoxName)
+	{
+		return GameProgress.HasPartBox(levelName, partBoxName);
+	}
+
+	public static int ProgressSandboxPartCount(string partTypeName)
+	{
+		BasePart.PartType part = (BasePart.PartType)Enum.Parse(typeof(BasePart.PartType), partTypeName);
+		return GameProgress.GetSandboxPartCount(part);
+	}
+
+	public static bool ProgressRaceLevelUnlocked(string identifier)
+	{
+		return GameProgress.GetRaceLevelUnlocked(identifier);
+	}
+
+	public static int ProgressRaceLevelUnlockedStars()
+	{
+		return GameProgress.GetRaceLevelUnlockedStars();
+	}
+
+	public static int ProgressLootcrateAmount(string crateTypeName)
+	{
+		LootCrateType crateType = (LootCrateType)Enum.Parse(typeof(LootCrateType), crateTypeName);
+		return GameProgress.GetLootcrateAmount(crateType);
+	}
+
+	public static bool SettingsBool(string path, string key, bool fallback)
+	{
+		SettingsData data = new SettingsData(path, false, string.Empty);
+		data.Load();
+		return data.GetBool(key, fallback);
+	}
+
+	public static float SettingsFloat(string path, string key, float fallback)
+	{
+		SettingsData data = new SettingsData(path, false, string.Empty);
+		data.Load();
+		return data.GetFloat(key, fallback);
+	}
+
+	public static string SettingsString(string path, string key, string fallback)
+	{
+		SettingsData data = new SettingsData(path, false, string.Empty);
+		data.Load();
+		return data.GetString(key, fallback);
 	}
 
 	// Writes the committed golden files from the current save code. Run it from
@@ -224,19 +395,6 @@ public static class SaveCompatTestSupport
 		data.SetString("lastLevel", "1-3");
 		data.SetInt("negativeValue", -7);
 		data.SetFloat("ratio", 0.1f);
-	}
-
-	private static string[] SnapshotSettingsData(SettingsData data)
-	{
-		FieldInfo field = typeof(SettingsData).GetField("m_data", BindingFlags.Instance | BindingFlags.NonPublic);
-		Require(field != null, "SettingsData.m_data was not found");
-		var values = (Dictionary<string, object>)field.GetValue(data);
-		var rows = new List<string>();
-		foreach (KeyValuePair<string, object> pair in values)
-		{
-			rows.Add(pair.Key + "|" + pair.Value.GetType().Name + "|" + Convert.ToString(pair.Value, CultureInfo.InvariantCulture));
-		}
-		return rows.ToArray();
 	}
 
 	private static ContraptionDataset KnownContraption()

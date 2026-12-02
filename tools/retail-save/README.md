@@ -55,14 +55,17 @@ evidence about the carrier, not a claim that retail had a language setting.
 2. Copy this directory to `tools/retail-save/` in that repository.
 3. Run the workflow manually.
 4. Download the `retail-saves` artifact, then delete the repository with
-   `gh repo delete --yes`.
+   `gh repo delete --yes`. The workflow refuses to run unless the repository
+   API reports `private=true`, and its upload is an explicit allowlist of save
+   files and text logs (no screenshots or whole directories).
 
 The workflow uses the KVM-backed API 30 Google APIs x86_64 emulator, removes
 the x86 native libraries from the patched APK, installs with
 `--abi armeabi-v7a` and lets the emulator's native bridge run the shipped ARM
 libraries. Before installation it enables airplane mode, disables Wi-Fi and
 mobile data, points DNS at loopback and drops all non-loopback IPv4/IPv6 output
-with `iptables`/`ip6tables`. The external ping must fail before launch.
+with `iptables`/`ip6tables`. Both the IPv4 and IPv6 DROP rules and both pings
+must be verified before install.
 This retail build writes `Application.persistentDataPath` to
 `/storage/emulated/0/Android/data/com.rovio.BadPiggiesHD/files`, so
 `run-emulator.sh` captures that directory and the internal `shared_prefs`
@@ -95,6 +98,8 @@ signed with the Android debug key.
 ## Fixture files
 
 The tests consume `Assets/Tests/SaveCompat/Fixtures/Retail*.bytes` and
-`RetailSaveManifest.txt`. The manifest is the probe's text report plus a
-SHA-256 line for every captured file. Re-run the capture rather than editing
-a fixture by hand.
+`RetailSaveManifest.txt`. The capture script writes `save-sha256.txt` after pulling the
+files; after download, provenance rows and one SHA-256 row per committed
+fixture were added to the probe manifest. The decrypted plaintext copies were
+produced separately during the same post-processing. Re-run the capture rather
+than editing a fixture by hand.

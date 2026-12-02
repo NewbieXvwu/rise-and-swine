@@ -8,11 +8,11 @@ Status: implemented
 
 ## Decision
 
-`Assets/Tests/SaveCompat/` 有 25 个 EditMode 测试和 15 个黄金样本（`Fixtures/`）：原有 6 个样本由本仓库改动前的代码生成，9 个 `Retail*.bytes` 由原版 Android HD 2.3.6 生成（`RetailSaveManifest.txt` 记录探针写入的值和每个样本的 SHA-256）。解密样本必须得到原文，原文加密必须得到逐字节相同的样本，读入再保存必须保持所有记录值，并在 `de-DE`、`fr-FR` 区域设置下各跑一遍。`CryptoUtility` 已改用 `Aes.Create()`、`SHA1.Create()`、`Rfc2898DeriveBytes(key, salt, 1000, SHA1)`。
+`Assets/Tests/SaveCompat/` 有 27 个 EditMode 测试和 15 个黄金样本（`Fixtures/`），其中 12 个零售测试是本 PR 新增的：原有 6 个样本由本仓库改动前的代码生成，8 个 `Retail*.bytes` 和 1 个 `RetailSaveManifest.txt` 由原版 Android HD 2.3.6 生成（manifest 记录探针写入的值和每个样本的 SHA-256）。解密样本必须得到原文，原文加密必须得到逐字节相同的样本，读入再保存必须保持所有记录值，并在 `de-DE`、`fr-FR` 区域设置下各跑一遍。`CryptoUtility` 已改用 `Aes.Create()`、`SHA1.Create()`、`Rfc2898DeriveBytes(key, salt, 1000, SHA1)`。
 
 ## Retail fixtures
 
-原版样本来自 `com.rovio.BadPiggiesHD` 2.3.6（version code 2351，APK SHA-256 `0df3bc9ca35214da08497c261f868543943a2f5290db50031b4bac66f1b86e42`）。临时私有仓库 `NewbieXvwu/rs-retail-save-tmp` 的 run `46897464446` 在 KVM API 30 Google APIs x86_64 模拟器里运行重新签名的原版 APK；安装前启用飞行模式、关闭 Wi-Fi/数据、把 DNS 指向 loopback，并用 `iptables`/`ip6tables` 丢弃非 `lo` 流量，外部 ping 失败。探针用 Mono.Cecil 注入 `Assembly-CSharp.dll`，调用原版自己的 `GameProgress`、`AudioManager`、`WPFPrefs` 和 `CakeRaceMode.SavePersonalBest` 方法，写出四个关卡、沙盒、零件、金币/废料、木箱奖励、蛋糕赛个人最佳、设置和未完成装置。存档实际写在
+原版样本来自 `com.rovio.BadPiggiesHD` 2.3.6（version code 2351，APK SHA-256 `0df3bc9ca35214da08497c261f868543943a2f5290db50031b4bac66f1b86e42`）。临时私有仓库 `NewbieXvwu/rs-retail-save-tmp` 的 run `46897464446` 在 KVM API 30 Google APIs x86_64 模拟器里运行重新签名的原版 APK；安装前启用飞行模式、关闭 Wi-Fi/数据、把 DNS 指向 loopback，并用 `iptables`/`ip6tables` 丢弃非 `lo` 流量，外部 IPv4 ping 失败；加固后的模板同时验证 IPv4/IPv6 规则和 ping。探针用 Mono.Cecil 注入 `Assembly-CSharp.dll`，调用原版自己的 `GameProgress`、`AudioManager`、`WPFPrefs` 和 `CakeRaceMode.SavePersonalBest` 方法，写出四个关卡、沙盒、零件、金币/废料、木箱奖励、蛋糕赛个人最佳、设置和未完成装置。存档实际写在
 `/storage/emulated/0/Android/data/com.rovio.BadPiggiesHD/files`，所以采集同时取外部 `files` 和内部 `shared_prefs`。
 
 原版 APK、修改后的 APK 和原版程序集从未上传或提交；只上传了存档和文本日志。临时仓库在下载样本后删除，`gh repo view` 已返回 not found。完整记录见 [原版存档](../../../docs/research/retail-save.md) 和 [`tools/retail-save/`](../../../tools/retail-save/)。
