@@ -13,7 +13,8 @@ public class TimeChallenge : Challenge
 
 	public override bool IsCompleted()
 	{
-		float num = Mathf.Floor(WPFMonoBehaviour.levelManager.CompletionTime * 100f) / 100f;
+		const float hundredthsPerSecond = 100f;
+		float num = Mathf.Floor(WPFMonoBehaviour.levelManager.CompletionTime * hundredthsPerSecond) / hundredthsPerSecond;
 		return num <= TargetTime;
 	}
 

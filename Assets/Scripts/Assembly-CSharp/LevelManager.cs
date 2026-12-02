@@ -743,14 +743,17 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 
 	public void PlaceBuildArea()
 	{
+		const float groundProbeDistance = 100f;
+		const float buildAreaGroundClearance = 1.1f;
+		const float gridCellClearanceProbeRadius = 0.55f;
 		float pigLocalX = m_gameMode.ContraptionProto.FindPig().transform.localPosition.x;
 		Vector3 pigPosition = m_gameMode.ContraptionRunning.FindPig().transform.position;
 		Vector3 buildPosition = pigPosition;
 		int layerMask = 1 << LayerMask.NameToLayer("Ground");
 		RaycastHit groundHit;
-		if (GamePhysics.Raycast(new Ray(pigPosition, new Vector3(0f, -1f, 0f)), out groundHit, 100f, layerMask))
+		if (GamePhysics.Raycast(new Ray(pigPosition, new Vector3(0f, -1f, 0f)), out groundHit, groundProbeDistance, layerMask))
 		{
-			buildPosition.y = pigPosition.y - groundHit.distance + 1.1f;
+			buildPosition.y = pigPosition.y - groundHit.distance + buildAreaGroundClearance;
 		}
 		buildPosition.x = pigPosition.x - pigLocalX;
 		int bestColumnScore = 0;
@@ -762,7 +765,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 			{
 				for (int checkColumn = GridXMin - 1; checkColumn <= GridXMax + 1; checkColumn++)
 				{
-					bool freeCell = !GamePhysics.CheckSphere(buildPosition + new Vector3((float)(checkColumn + column), (float)row, 0f), 0.55f, layerMask);
+					bool freeCell = !GamePhysics.CheckSphere(buildPosition + new Vector3((float)(checkColumn + column), (float)row, 0f), gridCellClearanceProbeRadius, layerMask);
 					if (freeCell)
 					{
 						columnScore++;
@@ -976,6 +979,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 
 	public bool IsPartTransported(BasePart.PartType partType)
 	{
+		const float transportedPartProximityDistance = 2.5f;
 		BasePart transportedPart = m_gameMode.ContraptionRunning.FindPart(partType);
 		if (transportedPart == null)
 		{
@@ -990,7 +994,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 			int pigComponent = m_gameMode.ContraptionRunning.FindPig().ConnectedComponent;
 			for (int partIndex = 0; partIndex < m_gameMode.ContraptionRunning.Parts.Count; partIndex++)
 			{
-				if (m_gameMode.ContraptionRunning.Parts[partIndex] != null && m_gameMode.ContraptionRunning.Parts[partIndex].ConnectedComponent == pigComponent && Vector3.Distance(transportedPart.Position, m_gameMode.ContraptionRunning.Parts[partIndex].Position) < 2.5f)
+				if (m_gameMode.ContraptionRunning.Parts[partIndex] != null && m_gameMode.ContraptionRunning.Parts[partIndex].ConnectedComponent == pigComponent && Vector3.Distance(transportedPart.Position, m_gameMode.ContraptionRunning.Parts[partIndex].Position) < transportedPartProximityDistance)
 				{
 					return true;
 				}
@@ -1088,6 +1092,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 
 	public void OnDrawGizmosSelected()
 	{
+		const float radiansPerDegree = 0.0174532924f;
 		LevelStart levelStart = WPFMonoBehaviour.FindSceneObjectOfType<LevelStart>();
 		Transform goalPosition = GoalPosition;
 		if (levelStart && goalPosition)
@@ -1103,7 +1108,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 			Vector3 constructionCenter = levelStart.transform.position + constructionOffset;
 			float aspect = 1.33333337f;
 			Camera sceneCamera = GameObject.FindGameObjectWithTag("MainCamera").GetComponent<Camera>();
-			float fovTangent = Mathf.Tan(sceneCamera.fieldOfView * 0.0174532924f);
+			float fovTangent = Mathf.Tan(sceneCamera.fieldOfView * radiansPerDegree);
 			float constructionHeight = fovTangent * Mathf.Abs(m_constructionOffset.z);
 			Vector3 constructionSize = new Vector3(constructionHeight, constructionHeight / aspect, 0f);
 			Gizmos.DrawWireCube(constructionCenter, constructionSize);
@@ -1116,7 +1121,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 			Vector3 previewCenter = goalPosition.transform.position + previewOffset;
 			float aspect = 1.33333337f;
 			Camera sceneCamera = GameObject.FindGameObjectWithTag("MainCamera").GetComponent<Camera>();
-			float fovTangent = Mathf.Tan(sceneCamera.fieldOfView * 0.0174532924f);
+			float fovTangent = Mathf.Tan(sceneCamera.fieldOfView * radiansPerDegree);
 			float previewHeight = fovTangent * Mathf.Abs(m_previewOffset.z);
 			Vector3 previewSize = new Vector3(previewHeight, previewHeight / aspect, 0f);
 			Gizmos.DrawWireCube(previewCenter, previewSize);
@@ -1169,11 +1174,12 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 
 	private void UpdateRunning()
 	{
+		const float timerStartDistanceFromSpawn = 1f;
 		if (m_timeStarted)
 		{
 			TimeElapsed += Time.deltaTime;
 		}
-		else if (Vector3.Distance(ContraptionRunning.FindPig().transform.position, PigStartPosition) >= 1f)
+		else if (Vector3.Distance(ContraptionRunning.FindPig().transform.position, PigStartPosition) >= timerStartDistanceFromSpawn)
 		{
 			m_timeStarted = true;
 		}
@@ -1263,21 +1269,26 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 
 	private void UpdateAutoBuild()
 	{
+		const float mechanicOffscreenOffset = 2.5f;
+		const float mechanicTravelSeconds = 0.7f;
+		const float mechanicDustIntervalSeconds = 0.125f;
+		const float mechanicArrivalPhaseSeconds = 1f;
+		const float partPlacementSeconds = 0.2f;
 		m_autoBuildTimer += Time.deltaTime;
 		if (m_autoBuildPhase == 0)
 		{
 			Vector3 gridCorner = m_constructionUI.RelativeLevelPositionToHudPosition(new Vector3((float)WPFMonoBehaviour.levelManager.GridXMax + 0.5f, -0.5f, 0f));
 			Vector3 offscreenStart = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width, 0f, 0f));
-			offscreenStart.x += 2.5f;
+			offscreenStart.x += mechanicOffscreenOffset;
 			offscreenStart.y = gridCorner.y;
 			offscreenStart.z = gridCorner.z;
-			if (m_autoBuildTimer <= ((!fastBuilding) ? 0.7f : mechanicAnimationTimerOverride))
+			if (m_autoBuildTimer <= ((!fastBuilding) ? mechanicTravelSeconds : mechanicAnimationTimerOverride))
 			{
-				float curveT = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, (!fastBuilding) ? 0.7f : mechanicAnimationTimerOverride);
+				float curveT = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, (!fastBuilding) ? mechanicTravelSeconds : mechanicAnimationTimerOverride);
 				GameObject mechanic = GameObject.Find("PigMechanic");
 				mechanic.transform.position = Vector3.Slerp(offscreenStart, gridCorner, curveT);
 				m_mechanicDustTimer += Time.deltaTime;
-				if (m_mechanicDustTimer > 0.125f)
+				if (m_mechanicDustTimer > mechanicDustIntervalSeconds)
 				{
 					m_mechanicDustTimer = 0f;
 					Vector3 mechanicScreen = WPFMonoBehaviour.hudCamera.WorldToScreenPoint(mechanic.transform.position + Vector3.down);
@@ -1285,7 +1296,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 					WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_dustParticles, mechanicWorld, false);
 				}
 			}
-			else if (m_autoBuildTimer > ((!fastBuilding) ? 1f : mechanicAnimationTimerOverride))
+			else if (m_autoBuildTimer > ((!fastBuilding) ? mechanicArrivalPhaseSeconds : mechanicAnimationTimerOverride))
 			{
 				m_autoBuildPhase = 1;
 			}
@@ -1294,7 +1305,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 		{
 			if (m_autoBuildPart == null)
 			{
-				if (m_autoBuildTimer > ((!fastBuilding) ? 0.2f : animationTimerOverride))
+				if (m_autoBuildTimer > ((!fastBuilding) ? partPlacementSeconds : animationTimerOverride))
 				{
 					m_autoBuildTimer = 0f;
 					if (m_autoBuildIndex < m_autoBuildData.ContraptionDatasetList.Count)
@@ -1317,7 +1328,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 					}
 				}
 			}
-			else if (m_autoBuildTimer < ((!fastBuilding) ? 0.2f : animationTimerOverride))
+			else if (m_autoBuildTimer < ((!fastBuilding) ? partPlacementSeconds : animationTimerOverride))
 			{
 				ContraptionDataset.ContraptionDatasetUnit datasetUnit = m_autoBuildData.ContraptionDatasetList[m_autoBuildIndex];
 				GameObject partButton = GameObject.Find("PartSelector").GetComponent<PartSelector>().FindPartButton(m_autoBuildPart);
@@ -1329,10 +1340,10 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 				spline.Add(partButtonPosition);
 				spline.Add(new Vector3(0.4f * partButtonPosition.x + 0.6f * partIconPosition.x, 0.2f * partButtonPosition.y + 0.8f * partIconPosition.y, partButtonPosition.z));
 				spline.Add(partIconPosition);
-				float curveT = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, 0.2f);
+				float curveT = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, partPlacementSeconds);
 				m_dragIcon.transform.position = Tutorial.PositionOnSpline(spline, curveT);
 			}
-			else if (m_autoBuildTimer > ((!fastBuilding) ? 0.2f : animationTimerOverride))
+			else if (m_autoBuildTimer > ((!fastBuilding) ? partPlacementSeconds : animationTimerOverride))
 			{
 				Destroy(m_dragIcon);
 				ContraptionDataset.ContraptionDatasetUnit datasetUnit = m_autoBuildData.ContraptionDatasetList[m_autoBuildIndex];
@@ -1351,16 +1362,16 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 		{
 			Vector3 gridCorner = m_constructionUI.RelativeLevelPositionToHudPosition(new Vector3((float)WPFMonoBehaviour.levelManager.GridXMax + 0.5f, -0.5f, 0f));
 			Vector3 offscreenStart = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width, 0f, 0f));
-			offscreenStart.x += 2.5f;
+			offscreenStart.x += mechanicOffscreenOffset;
 			offscreenStart.y = gridCorner.y;
 			offscreenStart.z = gridCorner.z;
-			if (m_autoBuildTimer <= ((!fastBuilding) ? 0.7f : mechanicAnimationTimerOverride))
+			if (m_autoBuildTimer <= ((!fastBuilding) ? mechanicTravelSeconds : mechanicAnimationTimerOverride))
 			{
-				float curveT = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, (!fastBuilding) ? 0.7f : mechanicAnimationTimerOverride);
+				float curveT = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, (!fastBuilding) ? mechanicTravelSeconds : mechanicAnimationTimerOverride);
 				GameObject mechanic = GameObject.Find("PigMechanic");
 				mechanic.transform.position = Vector3.Slerp(gridCorner, offscreenStart, curveT);
 				m_mechanicDustTimer += Time.deltaTime;
-				if (m_mechanicDustTimer > 0.125f)
+				if (m_mechanicDustTimer > mechanicDustIntervalSeconds)
 				{
 					m_mechanicDustTimer = 0f;
 					Vector3 mechanicScreen = WPFMonoBehaviour.hudCamera.WorldToScreenPoint(mechanic.transform.position + Vector3.down);

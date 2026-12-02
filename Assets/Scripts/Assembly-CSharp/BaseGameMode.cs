@@ -26,7 +26,8 @@ public class BaseGameMode : GameMode
 	{
 		PartListing.Create().Close();
 		int @int = GameProgress.GetInt("branded_reward_gift_time", 0, GameProgress.Location.Local, null);
-		int num = 86400;
+		const int defaultGiftCooldownSeconds = 86400;
+		int num = defaultGiftCooldownSeconds;
 		if (Singleton<GameConfigurationManager>.IsInstantiated() && Singleton<GameConfigurationManager>.Instance.HasValue("branded_reward_cooldown", "time"))
 		{
 			num = Singleton<GameConfigurationManager>.Instance.GetValue<int>("branded_reward_cooldown", "time");
@@ -136,7 +137,9 @@ public class BaseGameMode : GameMode
 				int levelDessertsCount = levelManager.LevelDessertsCount;
 				int num3 = (levelDessertsCount <= array.Length && !forceFillAllPlaces) ? levelDessertsCount : array.Length;
 				int num4 = -1;
-				if (random.Range(0, 100) == 50)
+				const int dessertRollExclusiveLimit = 100;
+				const int rareDessertWinningRoll = 50;
+				if (random.Range(0, dessertRollExclusiveLimit) == rareDessertWinningRoll)
 				{
 					num4 = random.Range(0, num3);
 				}
@@ -176,6 +179,7 @@ public class BaseGameMode : GameMode
 
 	public override void Update()
 	{
+		const float queuedBlueprintCameraTolerance = 0.1f;
 		if (openTutorial && levelManager.gameState == LevelManager.GameState.Building)
 		{
 			openTutorial = false;
@@ -188,13 +192,13 @@ public class BaseGameMode : GameMode
 		}
 		if (useBlueprint)
 		{
-			if (levelManager.gameState == LevelManager.GameState.Building && WPFMonoBehaviour.ingameCamera.IsShowingBuildGrid(0.1f))
+			if (levelManager.gameState == LevelManager.GameState.Building && WPFMonoBehaviour.ingameCamera.IsShowingBuildGrid(queuedBlueprintCameraTolerance))
 			{
 				useBlueprint = false;
 				EventManager.Send(new UIEvent(UIEvent.Type.Blueprint));
 			}
 		}
-		else if (useSuperBlueprint && levelManager.gameState == LevelManager.GameState.Building && WPFMonoBehaviour.ingameCamera.IsShowingBuildGrid(0.1f))
+		else if (useSuperBlueprint && levelManager.gameState == LevelManager.GameState.Building && WPFMonoBehaviour.ingameCamera.IsShowingBuildGrid(queuedBlueprintCameraTolerance))
 		{
 			useSuperBlueprint = false;
 			EventManager.Send(new UIEvent(UIEvent.Type.SuperBlueprint));
@@ -216,10 +220,12 @@ public class BaseGameMode : GameMode
 				{
 					StopRunningContraption();
 					retries++;
-					if (retries == 3 && !levelManager.m_sandbox && !tutorialBookOpened)
+					const int tutorialOfferRetry = 3;
+					if (retries == tutorialOfferRetry && !levelManager.m_sandbox && !tutorialBookOpened)
 					{
+						const int tutorialOfferLimit = 3;
 						int num = GameProgress.GetInt("Tutorial_Promotion_Count", 0, GameProgress.Location.Local, null);
-						if (num < 3 && !GameProgress.IsLevelCompleted(Singleton<GameManager>.Instance.CurrentSceneName) && GameProgress.GetInt(TutorialPromotionCount, 0, GameProgress.Location.Local, null) == 0)
+						if (num < tutorialOfferLimit && !GameProgress.IsLevelCompleted(Singleton<GameManager>.Instance.CurrentSceneName) && GameProgress.GetInt(TutorialPromotionCount, 0, GameProgress.Location.Local, null) == 0)
 						{
 							openTutorial = true;
 							num++;
@@ -229,10 +235,12 @@ public class BaseGameMode : GameMode
 					}
 					bool @bool = GameProgress.GetBool(Singleton<GameManager>.Instance.CurrentSceneName + "_autobuild_available", false, GameProgress.Location.Local, null);
 					bool bool2 = GameProgress.GetBool("PermanentBlueprint", false, GameProgress.Location.Local, null);
-					if (!levelManager.m_sandbox && retries % 5 == 0)
+					const int mechanicGiftRetryInterval = 5;
+					if (!levelManager.m_sandbox && retries % mechanicGiftRetryInterval == 0)
 					{
 						int @int = GameProgress.GetInt("branded_reward_gifts_today", 0, GameProgress.Location.Local, null);
-						int num2 = 2;
+						const int defaultDailyMechanicGiftLimit = 2;
+						int num2 = defaultDailyMechanicGiftLimit;
 						if (Singleton<GameConfigurationManager>.IsInstantiated() && Singleton<GameConfigurationManager>.Instance.HasValue("branded_reward_gift_count", "count"))
 						{
 							num2 = Singleton<GameConfigurationManager>.Instance.GetValue<int>("branded_reward_gift_count", "count");
@@ -478,7 +486,8 @@ public class BaseGameMode : GameMode
 				levelManager.UseBlueprint = true;
 				break;
 			case UIEvent.Type.SuperBlueprint:
-				if (levelManager.SuperBluePrintsAllowed && levelManager.m_threeStarContraption.Count > 0 && levelManager.gameState == LevelManager.GameState.Building && WPFMonoBehaviour.ingameCamera.IsShowingBuildGrid(1f))
+				const float superBlueprintCameraTolerance = 1f;
+				if (levelManager.SuperBluePrintsAllowed && levelManager.m_threeStarContraption.Count > 0 && levelManager.gameState == LevelManager.GameState.Building && WPFMonoBehaviour.ingameCamera.IsShowingBuildGrid(superBlueprintCameraTolerance))
 				{
 					bool flag = GameProgress.GetBool(Singleton<GameManager>.Instance.CurrentSceneName + "_autobuild_available", false, GameProgress.Location.Local, null);
 					int num = GameProgress.BluePrintCount();
