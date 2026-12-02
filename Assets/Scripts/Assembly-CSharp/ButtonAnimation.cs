@@ -68,6 +68,7 @@ public class ButtonAnimation : MonoBehaviour
 			PlaybackState state = m_playback[activateAnimationName];
 			if (state != null)
 			{
+				state.Weight = 1f;
 				state.Enabled = true;
 				state.Time = 0f;
 				m_playback.Sample();
