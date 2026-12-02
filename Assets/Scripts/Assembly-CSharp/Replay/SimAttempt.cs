@@ -155,6 +155,11 @@ internal sealed class SimAttempt
 		Directory.CreateDirectory(attemptProfile);
 		ReplayFixture.ProfilePath = attemptProfile;
 		GameProgress.ReloadForReplay();
+		PlayerProgress playerProgress = Singleton<PlayerProgress>.Instance;
+		if (playerProgress)
+		{
+			playerProgress.ReloadForReplay();
+		}
 		if (Singleton<AudioManager>.Instance)
 		{
 			Singleton<AudioManager>.Instance.ResetForAttempt();

@@ -11,7 +11,7 @@ GPT 的确定性审计（`replay-determinism-audit.md`）发现现有严格/统�
 - 夹具在搭好装置后发送 `UIEvent.Play`，与玩家按 Play 按钮相同；仍保留第 1 tick 的 ActivateEngines / ActivateRockets / 拳套输入。
 - 每次尝试把 `ReplayFixture.RealTime` 重置为 1000，并按固定步长每帧递增；`AudioManager.CheckRepeatLimit`、`GameTime` 的真实增量和静音音频时钟都读它。
 - 每次尝试前调用 `AudioManager.ResetForAttempt`：停掉并销毁遗留的 2D/3D/循环音源，清空重复时间表、组合循环缓存和清理计数器。
-- 每次尝试使用 `<fixture>/attempt` 存档目录：删除、重建，并调用 `GameProgress.ReloadForReplay` 重新加载内存进度，使关内收集和雕像写入不跨尝试。该重载不发送 `PlayerChangedEvent`：几万次尝试会把订阅者累积起来并重复进入只该在换玩家时运行的代码。
+- 每次尝试使用 `<fixture>/attempt` 存档目录：删除、重建，并调用 `GameProgress.ReloadForReplay` 重新加载内存进度，使关内收集和雕像写入不跨尝试。该重载不发送 `PlayerChangedEvent`：几万次尝试会把订阅者累积起来并重复进入只该在换玩家时运行的代码。常驻的 `PlayerProgress` 通过 `ReloadForReplay` 重读等级、经验和待结算经验；另外检查了 `GameProgress`、`AudioManager`、已禁用的 `HatchManager`、每日挑战和成就数据，只有 `PlayerProgress` 缓存这些进度值。
 - 审计第 2 项（帧尾重建光照）不替代：`LightManager.UpdateLights(true)` 在 `WaitForEndOfFrame` 后重建网格并创建球形触发器/运动学刚体；批处理 Editor 不运行该阶段，提前调用会改变下一物理步。缺口保留在 `tools/physics-replay/README.md`。
 - 这些是有意的行为变化，严格哈希与统计通过率都会变；macOS 严格基线已重录，统计基线和 Linux 各 CPU 基线必须重录。
 

@@ -81,6 +81,14 @@ public class PlayerProgress : Singleton<PlayerProgress>
 		FirePlayerProgressEvent();
 	}
 
+	// The fixture reloads GameProgress between attempts; this resident
+	// singleton must read the fresh values too, or XP from one attempt is
+	// written into the next attempt's Progress.dat.
+	internal void ReloadForReplay()
+	{
+		LoadData();
+	}
+
 	private void LoadData()
 	{
 		PendingExperience = GameProgress.GetInt("player_pending_experience", -1, GameProgress.Location.Local, null);

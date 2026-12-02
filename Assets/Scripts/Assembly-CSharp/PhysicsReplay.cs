@@ -319,13 +319,20 @@ public static class PhysicsReplay
 							ReplayFixture.RealTime += timestep;
 							yield return null;
 
+							// Play goes out in the input phase of the launch frame,
+							// as a player's Play does: GuiManager.Update sends it
+							// before IngameCamera.Update, so the camera follows from
+							// that same frame.
 							ReplayFixture.AttemptSeed = seed;
+							ReplayFixture.HudInput = () => EventManager.Send(new UIEvent(UIEvent.Type.Play));
 							try
 							{
-								EventManager.Send(new UIEvent(UIEvent.Type.Play));
+								ReplayFixture.RealTime += timestep;
+								yield return null;
 							}
 							finally
 							{
+								ReplayFixture.HudInput = null;
 								ReplayFixture.AttemptSeed = null;
 							}
 							Require(manager.ContraptionRunning, $"Game did not start {result.key}.");
@@ -456,6 +463,11 @@ public static class PhysicsReplay
 		Directory.CreateDirectory(attemptProfile);
 		ReplayFixture.ProfilePath = attemptProfile;
 		GameProgress.ReloadForReplay();
+		PlayerProgress playerProgress = Singleton<PlayerProgress>.Instance;
+		if (playerProgress)
+		{
+			playerProgress.ReloadForReplay();
+		}
 		AudioManager audio = Singleton<AudioManager>.Instance;
 		if (audio)
 		{
