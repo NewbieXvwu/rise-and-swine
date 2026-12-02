@@ -22,7 +22,7 @@ public sealed class SpineCompactPlaybackBatchTests
 		object clip = Activator.CreateInstance(ClipType);
 		ClipType.GetField("Name").SetValue(clip, name);
 		ClipType.GetField("Duration").SetValue(clip, duration);
-		foreach (FieldInfo info in new[] { ClipType.GetField("Setup"), ClipType.GetField("Bones"), ClipType.GetField("Ears"), ClipType.GetField("Followers"), ClipType.GetField("Slots"), ClipType.GetField("Colors"), ClipType.GetField("FollowerSetup"), ClipType.GetField("CurveCatalog"), ClipType.GetField("Geometry"), ClipType.GetField("Events") })
+		foreach (FieldInfo info in new[] { ClipType.GetField("Setup"), ClipType.GetField("Bones"), ClipType.GetField("Followers"), ClipType.GetField("Slots"), ClipType.GetField("Colors"), ClipType.GetField("FollowerSetup"), ClipType.GetField("CurveCatalog"), ClipType.GetField("Geometry"), ClipType.GetField("Events") })
 		{
 			info.SetValue(clip, Array.CreateInstance(info.FieldType.GetElementType(), 0));
 		}

@@ -16,8 +16,8 @@ namespace NameCheck;
 /// clear flags it had under the Built-in pipeline (depth only or nothing:
 /// Overlay, clearing depth only for depth only), and an Overlay camera sits in
 /// a Base camera's stack when its file has a Base camera; URP draws an Overlay
-/// camera only from a stack. A file without a Base camera (the achievement
-/// popup) is stacked at run time by OverlayCameraStacking.
+/// camera only from a stack. A file without a Base camera is stacked at run
+/// time by OverlayCameraStacking.
 /// </summary>
 internal static class RenderingChecks
 {

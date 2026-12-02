@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using System.Reflection;
 using NUnit.Framework;
 using RiseAndSwine.Modding;
@@ -74,7 +75,17 @@ public sealed class MainMenuAnimationCutoverTests
 			Assert.IsNotNull(clip, name);
 			Assert.IsFalse(clip.legacy, name + " is still legacy");
 		}
-		Assert.IsFalse(AssetDatabase.IsValidFolder("Assets/AnimationClip/Playback"), "the isolated playback folder must be gone");
+		Assert.IsNull(AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/Playback/Button_MouseOver_Playback.anim"), "Button_MouseOver copy");
+		Assert.IsNull(AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/Playback/GearAnimation_Playback.anim"), "GearAnimation copy");
+		Assert.IsNull(AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/Playback/MuljuJump_Playback.anim"), "MuljuJump copy");
+	}
+
+	[Test]
+	public void MainMenuGearFieldIsNotLeftNull()
+	{
+		string text = File.ReadAllText("Assets/Scene/Scenes/UI/MainMenu.unity");
+		Assert.IsFalse(text.Contains("gearButtonAnimation: {fileID: 0}"), "the gear field must point at GearButton's playback");
+		StringAssert.Contains("gearButtonAnimation: {fileID: 1714872862}", text);
 	}
 
 	[Test]

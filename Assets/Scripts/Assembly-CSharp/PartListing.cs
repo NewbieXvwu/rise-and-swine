@@ -120,11 +120,11 @@ public class PartListing : Widget
 		{
 			return;
 		}
-		foreach (KeyValuePair<string, Material> keyValuePair in darkMaterials)
+		foreach (KeyValuePair<string, Material> darkMaterialPair in darkMaterials)
 		{
-			if (keyValuePair.Value != null)
+			if (darkMaterialPair.Value != null)
 			{
-				AtlasMaterials.Instance.RemoveMaterialInstance(keyValuePair.Value);
+				AtlasMaterials.Instance.RemoveMaterialInstance(darkMaterialPair.Value);
 			}
 		}
 	}
@@ -149,12 +149,12 @@ public class PartListing : Widget
 
 	public void CreateSelectionIcons()
 	{
-		foreach (KeyValuePair<BasePart.PartType, PartData> keyValuePair in parts)
+		foreach (KeyValuePair<BasePart.PartType, PartData> partEntry in parts)
 		{
-			GameObject gameObject = Instantiate<GameObject>(selectedIcon);
-			gameObject.transform.parent = scrollPivot;
-			gameObject.name = keyValuePair.Key.ToString();
-			SetSortingLayer(gameObject, sortingLayer);
+			GameObject selectionIcon = Instantiate<GameObject>(selectedIcon);
+			selectionIcon.transform.parent = scrollPivot;
+			selectionIcon.name = partEntry.Key.ToString();
+			SetSortingLayer(selectionIcon, sortingLayer);
 		}
 	}
 
@@ -212,49 +212,49 @@ public class PartListing : Widget
 		}
 		ClearNewTags(toggleButton);
 		showAll = !showAll;
-		int num = 0;
-		int num2 = 0;
+		int columnOffset = 0;
+		int paddingIndex = 0;
 		columns.Clear();
 		DisableEmptyIcons();
 		if (showAll)
 		{
-			for (int i = 0; i < partOrder.Count; i++)
+			for (int partIndex = 0; partIndex < partOrder.Count; partIndex++)
 			{
-				BasePart.PartType partType = partOrder[i];
+				BasePart.PartType partType = partOrder[partIndex];
 				if (ValidPart(partType) && parts.ContainsKey(partType))
 				{
-					float num3 = (float)num * horizontalPadding + (float)num2 * partPadding;
-					totalWidth = num3 + (float)(parts[partType].RowWidth() - 1) * horizontalPadding;
-					RepositionIcons(parts[partType], num3);
+					float rowX = (float)columnOffset * horizontalPadding + (float)paddingIndex * partPadding;
+					totalWidth = rowX + (float)(parts[partType].RowWidth() - 1) * horizontalPadding;
+					RepositionIcons(parts[partType], rowX);
 					EnablePartIcons(parts[partType], true);
-					num2++;
-					num += parts[partType].RowWidth();
+					paddingIndex++;
+					columnOffset += parts[partType].RowWidth();
 				}
 			}
 		}
 		else if (!showAll && customPartScope != null)
 		{
-			for (int j = 0; j < partOrder.Count; j++)
+			for (int partIndex = 0; partIndex < partOrder.Count; partIndex++)
 			{
-				BasePart.PartType partType2 = partOrder[j];
-				if (ValidPart(partType2) && parts.ContainsKey(partType2))
+				BasePart.PartType partType = partOrder[partIndex];
+				if (ValidPart(partType) && parts.ContainsKey(partType))
 				{
-					if (customPartScope.Contains(partType2))
+					if (customPartScope.Contains(partType))
 					{
-						float num4 = (float)num * horizontalPadding + (float)num2 * partPadding;
-						totalWidth = num4 + (float)(parts[partType2].RowWidth() - 1) * horizontalPadding;
-						RepositionIcons(parts[partType2], num4);
-						num2++;
-						num += parts[partType2].RowWidth();
-						EnablePartIcons(parts[partType2], true);
+						float rowX = (float)columnOffset * horizontalPadding + (float)paddingIndex * partPadding;
+						totalWidth = rowX + (float)(parts[partType].RowWidth() - 1) * horizontalPadding;
+						RepositionIcons(parts[partType], rowX);
+						paddingIndex++;
+						columnOffset += parts[partType].RowWidth();
+						EnablePartIcons(parts[partType], true);
 					}
 					else
 					{
-						if (parts[partType2].ContainsNewParts())
+						if (parts[partType].ContainsNewParts())
 						{
 							AddNewContentTag(toggleButton);
 						}
-						EnablePartIcons(parts[partType2], false);
+						EnablePartIcons(parts[partType], false);
 					}
 				}
 			}
@@ -317,15 +317,15 @@ public class PartListing : Widget
 	private void FillPartData()
 	{
 		parts = new Dictionary<BasePart.PartType, PartData>();
-		for (int i = 0; i < PartTypeCount; i++)
+		for (int partTypeIndex = 0; partTypeIndex < PartTypeCount; partTypeIndex++)
 		{
-			BasePart.PartType partType = (BasePart.PartType)i;
+			BasePart.PartType partType = (BasePart.PartType)partTypeIndex;
 			if (ValidPart(partType))
 			{
-				GameObject part = gameData.GetPart(partType);
-				if (part != null)
+				GameObject partPrefab = gameData.GetPart(partType);
+				if (partPrefab != null)
 				{
-					parts.Add(partType, new PartData(part.GetComponent<BasePart>(), this));
+					parts.Add(partType, new PartData(partPrefab.GetComponent<BasePart>(), this));
 				}
 			}
 		}
@@ -334,18 +334,18 @@ public class PartListing : Widget
 	private void ReadPartOrder()
 	{
 		partOrder = new List<BasePart.PartType>();
-		string text = gameData.m_partOrderList.text;
-		string[] array = text.Split(new char[]
+		string orderList = gameData.m_partOrderList.text;
+		string[] partNames = orderList.Split(new char[]
 		{
 			'\n'
 		});
-		for (int i = 0; i < array.Length; i++)
+		for (int nameIndex = 0; nameIndex < partNames.Length; nameIndex++)
 		{
-			if (!string.IsNullOrEmpty(array[i]))
+			if (!string.IsNullOrEmpty(partNames[nameIndex]))
 			{
 				try
 				{
-					partOrder.Add((BasePart.PartType)Enum.Parse(typeof(BasePart.PartType), array[i]));
+					partOrder.Add((BasePart.PartType)Enum.Parse(typeof(BasePart.PartType), partNames[nameIndex]));
 				}
 				catch
 				{
@@ -366,23 +366,23 @@ public class PartListing : Widget
 	private void CreateGUI()
 	{
 		ClearNewbuttons();
-		int num = 0;
-		int num2 = 0;
-		GameObject gameObject = new GameObject("Pivot");
-		gameObject.transform.parent = transform;
-		gameObject.transform.localPosition = Vector3.zero;
-		scrollPivot = gameObject.transform;
-		for (int i = 0; i < partOrder.Count; i++)
+		int columnOffset = 0;
+		int paddingIndex = 0;
+		GameObject pivot = new GameObject("Pivot");
+		pivot.transform.parent = transform;
+		pivot.transform.localPosition = Vector3.zero;
+		scrollPivot = pivot.transform;
+		for (int partIndex = 0; partIndex < partOrder.Count; partIndex++)
 		{
-			BasePart.PartType partType = partOrder[i];
+			BasePart.PartType partType = partOrder[partIndex];
 			if (ValidPart(partType))
 			{
-				float num3 = (float)num * horizontalPadding + (float)num2 * partPadding;
+				float rowX = (float)columnOffset * horizontalPadding + (float)paddingIndex * partPadding;
 				PartData partData = parts[partType];
-				totalWidth = num3 + (float)(partData.RowWidth() - 1) * horizontalPadding;
-				CreatePartIcons(partData, num3, gameObject.transform, newButtons);
-				num2++;
-				num += partData.RowWidth();
+				totalWidth = rowX + (float)(partData.RowWidth() - 1) * horizontalPadding;
+				CreatePartIcons(partData, rowX, pivot.transform, newButtons);
+				paddingIndex++;
+				columnOffset += partData.RowWidth();
 			}
 		}
 		scrollPivot.localPosition = new Vector3(GetTargetPosition(), scrollPivot.localPosition.y, scrollPivot.localPosition.z);
@@ -392,18 +392,18 @@ public class PartListing : Widget
 
 	private void CreatePartIcons(PartData data, float xPos, Transform parent, List<GameObject> newButtons)
 	{
-		for (int i = 0; i < PartTierCount - 1; i++)
+		for (int tierIndex = 0; tierIndex < PartTierCount - 1; tierIndex++)
 		{
-			for (int j = 0; j < data.RowWidth(); j++)
+			for (int columnIndex = 0; columnIndex < data.RowWidth(); columnIndex++)
 			{
-				int index = j;
-				Vector3 localPosition = new Vector3(xPos + (float)index * horizontalPadding, (float)(PartTierCount / 2) - (float)i * verticalPadding + verticalPadding);
-				localPosition.y += ((i != 0) ? 0f : firstRowPadding);
-				BasePart.PartTier tier = (BasePart.PartTier)i;
-				bool flag;
+				int index = columnIndex;
+				Vector3 localPosition = new Vector3(xPos + (float)index * horizontalPadding, (float)(PartTierCount / 2) - (float)tierIndex * verticalPadding + verticalPadding);
+				localPosition.y += ((tierIndex != 0) ? 0f : firstRowPadding);
+				BasePart.PartTier tier = (BasePart.PartTier)tierIndex;
+				bool hasPart;
 				if (tier == BasePart.PartTier.Epic)
 				{
-					flag = (index < data.PartCount(tier) || data.PartCount(BasePart.PartTier.Legendary) > 0);
+					hasPart = (index < data.PartCount(tier) || data.PartCount(BasePart.PartTier.Legendary) > 0);
 					if (index >= data.PartCount(tier))
 					{
 						index -= data.PartCount(tier);
@@ -412,95 +412,95 @@ public class PartListing : Widget
 				}
 				else
 				{
-					flag = (index < data.PartCount(tier));
+					hasPart = (index < data.PartCount(tier));
 				}
 				if (!columns.Contains(localPosition.x))
 				{
 					columns.Add(localPosition.x);
 				}
-				if (flag)
+				if (hasPart)
 				{
-					GameObject bg = Instantiate<GameObject>(GetIconBackground(tier));
-					bg.transform.parent = parent;
-					bg.transform.localPosition = localPosition;
-					Sprite icon2 = data.GetIcon(tier, index);
-					GameObject icon = null;
-					if (icon2 != null)
+					GameObject iconBackground = Instantiate<GameObject>(GetIconBackground(tier));
+					iconBackground.transform.parent = parent;
+					iconBackground.transform.localPosition = localPosition;
+					Sprite partIconSprite = data.GetIcon(tier, index);
+					GameObject partIcon = null;
+					if (partIconSprite != null)
 					{
-						icon = Instantiate<GameObject>(icon2.gameObject);
-						icon.transform.parent = bg.transform;
-						icon.transform.localPosition = new Vector3(0f, 0f, -0.1f);
-						icon.transform.localScale = Vector3.one * iconScale;
+						partIcon = Instantiate<GameObject>(partIconSprite.gameObject);
+						partIcon.transform.parent = iconBackground.transform;
+						partIcon.transform.localPosition = new Vector3(0f, 0f, -0.1f);
+						partIcon.transform.localScale = Vector3.one * iconScale;
 					}
 					if (tier != BasePart.PartTier.Regular)
 					{
-						ToGray(bg, !CustomizationManager.IsPartUnlocked(data.parts[tier][index]));
+						ToGray(iconBackground, !CustomizationManager.IsPartUnlocked(data.parts[tier][index]));
 					}
 					if (IsKingsFavorite(data.parts[tier][index]))
 					{
-						GameObject gameObject;
-						AddKingsFavoriteTag(bg, out gameObject);
+						GameObject favoriteTag;
+						AddKingsFavoriteTag(iconBackground, out favoriteTag);
 					}
-					GameObject item;
-					if (CustomizationManager.IsPartNew(data.parts[tier][index]) && AddNewContentTag(bg, out item))
+					GameObject newTag;
+					if (CustomizationManager.IsPartNew(data.parts[tier][index]) && AddNewContentTag(iconBackground, out newTag))
 					{
-						newButtons.Add(item);
+						newButtons.Add(newTag);
 					}
-					data.AddPartRoot(tier, bg);
-					Button button = bg.GetComponentInChildren<Button>();
-					GameObjectEvents gameObjectEvents = bg.AddComponent<GameObjectEvents>();
-					GameObjectEvents gameObjectEvents2 = gameObjectEvents;
-					gameObjectEvents2.OnEnabled += new Action<bool>(delegate (bool enabled)
+					data.AddPartRoot(tier, iconBackground);
+					Button partButton = iconBackground.GetComponentInChildren<Button>();
+					GameObjectEvents partEvents = iconBackground.AddComponent<GameObjectEvents>();
+					GameObjectEvents partEventsOnEnabled = partEvents;
+					partEventsOnEnabled.OnEnabled += new Action<bool>(delegate (bool enabled)
 					{
 						if (enabled)
 						{
 							if (IsKingsFavorite(data.parts[tier][index]))
 							{
-								GameObject gameObject2;
-								AddKingsFavoriteTag(bg, out gameObject2);
+								GameObject favoriteTag;
+								AddKingsFavoriteTag(iconBackground, out favoriteTag);
 							}
 							else
 							{
-								ClearKingsFavoriteTag(bg);
+								ClearKingsFavoriteTag(iconBackground);
 							}
 							if (tier != BasePart.PartTier.Regular)
 							{
-								bool flag2 = CustomizationManager.IsPartUnlocked(data.parts[tier][index]);
-								ToGray(bg, !flag2);
-								Collider component = bg.GetComponent<Collider>();
-								component.enabled = flag2;
-								button.enabled = flag2;
+								bool unlocked = CustomizationManager.IsPartUnlocked(data.parts[tier][index]);
+								ToGray(iconBackground, !unlocked);
+								Collider iconCollider = iconBackground.GetComponent<Collider>();
+								iconCollider.enabled = unlocked;
+								partButton.enabled = unlocked;
 								if (tier == BasePart.PartTier.Legendary)
 								{
-									if (icon)
+									if (partIcon)
 									{
-										icon.SetActive(flag2);
+										partIcon.SetActive(unlocked);
 									}
-									bg.transform.Find("QuestionMark").gameObject.SetActive(!flag2);
+									iconBackground.transform.Find("QuestionMark").gameObject.SetActive(!unlocked);
 								}
 								int lastUsedPartIndex = CustomizationManager.GetLastUsedPartIndex(data.PartType);
 								data.UpdateSelectionIcon(gameData.GetCustomPart(data.PartType, lastUsedPartIndex).name);
 								if (CustomizationManager.IsPartNew(data.parts[tier][index]))
 								{
-									GameObject item2;
-									if (AddNewContentTag(bg, out item2))
+									GameObject newTag;
+									if (AddNewContentTag(iconBackground, out newTag))
 									{
-										newButtons.Add(item2);
+										newButtons.Add(newTag);
 									}
 								}
 								else
 								{
-									ClearNewTags(bg);
+									ClearNewTags(iconBackground);
 								}
 							}
 						}
 					});
-					GameObjectEvents gameObjectEvents3 = gameObjectEvents;
-					gameObjectEvents3.OnVisible += new Action<bool>(delegate (bool visible)
+					GameObjectEvents partEventsOnVisible = partEvents;
+					partEventsOnVisible.OnVisible += new Action<bool>(delegate (bool visible)
 					{
-						button.enabled = visible;
+						partButton.enabled = visible;
 					});
-					SetSortingLayer(bg, sortingLayer);
+					SetSortingLayer(iconBackground, sortingLayer);
 				}
 			}
 		}
@@ -512,14 +512,14 @@ public class PartListing : Widget
 		{
 			data.SelectedIcon.gameObject.SetActive(enable);
 		}
-		for (int i = 0; i < PartTierCount; i++)
+		for (int tierIndex = 0; tierIndex < PartTierCount; tierIndex++)
 		{
-			BasePart.PartTier key = (BasePart.PartTier)i;
-			if (data.partInstances != null && data.partInstances.ContainsKey(key))
+			BasePart.PartTier tier = (BasePart.PartTier)tierIndex;
+			if (data.partInstances != null && data.partInstances.ContainsKey(tier))
 			{
-				for (int j = 0; j < data.partInstances[key].Count; j++)
+				for (int iconIndex = 0; iconIndex < data.partInstances[tier].Count; iconIndex++)
 				{
-					data.partInstances[key][j].SetActive(enable);
+					data.partInstances[tier][iconIndex].SetActive(enable);
 				}
 			}
 		}
@@ -527,14 +527,14 @@ public class PartListing : Widget
 
 	private void RepositionIcons(PartData data, float xPos)
 	{
-		for (int i = 0; i < PartTierCount - 1; i++)
+		for (int tierIndex = 0; tierIndex < PartTierCount - 1; tierIndex++)
 		{
-			for (int j = 0; j < data.RowWidth(); j++)
+			for (int columnIndex = 0; columnIndex < data.RowWidth(); columnIndex++)
 			{
-				int index = j;
-				BasePart.PartTier tier = (BasePart.PartTier)i;
-				Vector3 localPosition = new Vector3(xPos + (float)index * horizontalPadding, (float)(PartTierCount / 2) - (float)i * verticalPadding + verticalPadding);
-				localPosition.y += ((i != 0) ? 0f : firstRowPadding);
+				int index = columnIndex;
+				BasePart.PartTier tier = (BasePart.PartTier)tierIndex;
+				Vector3 localPosition = new Vector3(xPos + (float)index * horizontalPadding, (float)(PartTierCount / 2) - (float)tierIndex * verticalPadding + verticalPadding);
+				localPosition.y += ((tierIndex != 0) ? 0f : firstRowPadding);
 				if (!columns.Contains(localPosition.x))
 				{
 					columns.Add(localPosition.x);
@@ -549,20 +549,20 @@ public class PartListing : Widget
 					data.partInstances[tier][index].transform.localPosition = localPosition;
 					if (CustomizationManager.IsPartNew(data.parts[tier][index]))
 					{
-						PartData data_ = data;
-						GameObject gameObject;
-						if (AddNewContentTag(data.partInstances[tier][index], out gameObject))
+						PartData partData = data;
+						GameObject newTag;
+						if (AddNewContentTag(data.partInstances[tier][index], out newTag))
 						{
-							GameObjectEvents gameObjectEvents = gameObject.AddComponent<GameObjectEvents>();
-							GameObjectEvents gameObjectEvents2 = gameObjectEvents;
-							gameObjectEvents2.OnVisible += new Action<bool>(delegate (bool visible)
+							GameObjectEvents tagEvents = newTag.AddComponent<GameObjectEvents>();
+							GameObjectEvents tagEventsVisible = tagEvents;
+							tagEventsVisible.OnVisible += new Action<bool>(delegate (bool visible)
 							{
 								if (visible)
 								{
-									CustomizationManager.SetPartNew(data_.parts[tier][index], false);
+									CustomizationManager.SetPartNew(partData.parts[tier][index], false);
 								}
 							});
-							newButtons.Add(gameObject);
+							newButtons.Add(newTag);
 						}
 					}
 				}
@@ -585,17 +585,17 @@ public class PartListing : Widget
 
 	private void ClearNewTags(GameObject go)
 	{
-		Transform transform = go.transform.Find("NewContentTag");
-		if (transform != null)
+		Transform tagRoot = go.transform.Find("NewContentTag");
+		if (tagRoot != null)
 		{
-			for (int i = 0; i < transform.transform.childCount; i++)
+			for (int childIndex = 0; childIndex < tagRoot.transform.childCount; childIndex++)
 			{
-				Transform child = transform.GetChild(i);
+				Transform child = tagRoot.GetChild(childIndex);
 				if (child.name == "NewTag")
 				{
 					child.parent = null;
 					Destroy(child.gameObject);
-					i--;
+					childIndex--;
 				}
 			}
 		}
@@ -603,17 +603,17 @@ public class PartListing : Widget
 
 	private void ClearKingsFavoriteTag(GameObject go)
 	{
-		Transform transform = go.transform.Find("NewContentTag");
-		if (transform != null)
+		Transform tagRoot = go.transform.Find("NewContentTag");
+		if (tagRoot != null)
 		{
-			for (int i = 0; i < transform.transform.childCount; i++)
+			for (int childIndex = 0; childIndex < tagRoot.transform.childCount; childIndex++)
 			{
-				Transform child = transform.GetChild(i);
+				Transform child = tagRoot.GetChild(childIndex);
 				if (child.name == "KingsFavorite")
 				{
 					child.parent = null;
 					Destroy(child.gameObject);
-					i--;
+					childIndex--;
 				}
 			}
 		}
@@ -621,42 +621,42 @@ public class PartListing : Widget
 
 	private void InitNewButtons()
 	{
-		for (int i = 0; i < newButtons.Count; i++)
+		for (int buttonIndex = 0; buttonIndex < newButtons.Count; buttonIndex++)
 		{
-			if (newButtons[i] == null)
+			if (newButtons[buttonIndex] == null)
 			{
-				newButtons.RemoveAt(i--);
+				newButtons.RemoveAt(buttonIndex--);
 			}
-			else if (newButtons[i].activeInHierarchy && !(newButtons[i].transform.parent == null) && !(newButtons[i].transform.parent.parent == null))
+			else if (newButtons[buttonIndex].activeInHierarchy && !(newButtons[buttonIndex].transform.parent == null) && !(newButtons[buttonIndex].transform.parent.parent == null))
 			{
-				GameObject value = scrollbar.SetNewPartButton(CalculateRelativePosition(RightLimit - newButtons[i].transform.parent.parent.localPosition.x));
-				scrollbarNewTags.Add(newButtons[i].transform.parent.parent.gameObject, value);
+				GameObject scrollbarTag = scrollbar.SetNewPartButton(CalculateRelativePosition(RightLimit - newButtons[buttonIndex].transform.parent.parent.localPosition.x));
+				scrollbarNewTags.Add(newButtons[buttonIndex].transform.parent.parent.gameObject, scrollbarTag);
 			}
 		}
 	}
 
 	private void ToDark(GameObject go, bool dark)
 	{
-		Renderer[] componentsInChildren = go.GetComponentsInChildren<Renderer>();
-		for (int i = 0; i < componentsInChildren.Length; i++)
+		Renderer[] renderers = go.GetComponentsInChildren<Renderer>();
+		for (int rendererIndex = 0; rendererIndex < renderers.Length; rendererIndex++)
 		{
-			if (!(componentsInChildren[i].gameObject.name == "NewTag") && !(componentsInChildren[i].gameObject.name == "New") && !(componentsInChildren[i].gameObject.name == "KingsFavorite"))
+			if (!(renderers[rendererIndex].gameObject.name == "NewTag") && !(renderers[rendererIndex].gameObject.name == "New") && !(renderers[rendererIndex].gameObject.name == "KingsFavorite"))
 			{
-				componentsInChildren[i].sharedMaterial = ((!dark) ? GetNormalMaterial(componentsInChildren[i].sharedMaterial) : GetDarkMaterial(componentsInChildren[i].sharedMaterial));
+				renderers[rendererIndex].sharedMaterial = ((!dark) ? GetNormalMaterial(renderers[rendererIndex].sharedMaterial) : GetDarkMaterial(renderers[rendererIndex].sharedMaterial));
 			}
 		}
 	}
 
 	private void ToGray(GameObject go, bool gray)
 	{
-		Renderer[] componentsInChildren = go.GetComponentsInChildren<Renderer>(true);
-		for (int i = 0; i < componentsInChildren.Length; i++)
+		Renderer[] renderers = go.GetComponentsInChildren<Renderer>(true);
+		for (int rendererIndex = 0; rendererIndex < renderers.Length; rendererIndex++)
 		{
-			if (!(componentsInChildren[i].gameObject.name == "NewTag") && !(componentsInChildren[i].gameObject.name == "New") && !(componentsInChildren[i].gameObject.name == "KingsFavorite"))
+			if (!(renderers[rendererIndex].gameObject.name == "NewTag") && !(renderers[rendererIndex].gameObject.name == "New") && !(renderers[rendererIndex].gameObject.name == "KingsFavorite"))
 			{
-				if (!gray || !IsGrayMaterial(componentsInChildren[i].sharedMaterial))
+				if (!gray || !IsGrayMaterial(renderers[rendererIndex].sharedMaterial))
 				{
-					componentsInChildren[i].sharedMaterial = ((!gray) ? GetNormalMaterial(componentsInChildren[i].sharedMaterial) : GetGreyMaterial(componentsInChildren[i].sharedMaterial));
+					renderers[rendererIndex].sharedMaterial = ((!gray) ? GetNormalMaterial(renderers[rendererIndex].sharedMaterial) : GetGreyMaterial(renderers[rendererIndex].sharedMaterial));
 				}
 			}
 		}
@@ -664,10 +664,10 @@ public class PartListing : Widget
 
 	private void SetSortingLayer(GameObject go, string layer)
 	{
-		Renderer[] componentsInChildren = go.GetComponentsInChildren<Renderer>();
-		for (int i = 0; i < componentsInChildren.Length; i++)
+		Renderer[] renderers = go.GetComponentsInChildren<Renderer>();
+		for (int rendererIndex = 0; rendererIndex < renderers.Length; rendererIndex++)
 		{
-			componentsInChildren[i].sortingLayerName = layer;
+			renderers[rendererIndex].sortingLayerName = layer;
 		}
 	}
 
@@ -677,15 +677,15 @@ public class PartListing : Widget
 		{
 			return darkMaterials[mat.name];
 		}
-		Material material = new Material(mat);
-		AtlasMaterials.Instance.AddMaterialInstance(material);
-		material.color = ((!IsGrayMaterial(mat)) ? darken : darkenGray);
-		darkMaterials.Add(mat.name, material);
+		Material darkMaterial = new Material(mat);
+		AtlasMaterials.Instance.AddMaterialInstance(darkMaterial);
+		darkMaterial.color = ((!IsGrayMaterial(mat)) ? darken : darkenGray);
+		darkMaterials.Add(mat.name, darkMaterial);
 		if (!normalMaterials.ContainsKey(mat.name))
 		{
-			normalMaterials.Add(material.name, mat);
+			normalMaterials.Add(darkMaterial.name, mat);
 		}
-		return material;
+		return darkMaterial;
 	}
 
 	private Material GetNormalMaterial(Material mat)
@@ -699,14 +699,14 @@ public class PartListing : Widget
 
 	private bool AddNewContentTag(GameObject parent)
 	{
-		Transform transform = parent.transform.Find("NewContentTag");
-		if (transform != null && transform.childCount <= 0)
+		Transform tagRoot = parent.transform.Find("NewContentTag");
+		if (tagRoot != null && tagRoot.childCount <= 0)
 		{
-			GameObject gameObject = Instantiate<GameObject>(newContentTag);
-			gameObject.transform.parent = transform;
-			gameObject.transform.localPosition = Vector3.zero;
-			gameObject.name = "NewTag";
-			SetSortingLayer(gameObject, sortingLayer);
+			GameObject tagObject = Instantiate<GameObject>(newContentTag);
+			tagObject.transform.parent = tagRoot;
+			tagObject.transform.localPosition = Vector3.zero;
+			tagObject.name = "NewTag";
+			SetSortingLayer(tagObject, sortingLayer);
 			return true;
 		}
 		return false;
@@ -714,11 +714,11 @@ public class PartListing : Widget
 
 	private bool AddNewContentTag(GameObject parent, out GameObject tag)
 	{
-		Transform transform = parent.transform.Find("NewContentTag");
-		if (transform != null && transform.childCount <= 0)
+		Transform tagRoot = parent.transform.Find("NewContentTag");
+		if (tagRoot != null && tagRoot.childCount <= 0)
 		{
 			tag = Instantiate<GameObject>(newContentTag);
-			tag.transform.parent = transform;
+			tag.transform.parent = tagRoot;
 			tag.transform.localPosition = Vector3.zero;
 			tag.name = "NewTag";
 			SetSortingLayer(tag, sortingLayer);
@@ -730,11 +730,11 @@ public class PartListing : Widget
 
 	private bool AddKingsFavoriteTag(GameObject parent, out GameObject tag)
 	{
-		Transform transform = parent.transform.Find("NewContentTag");
-		if (transform != null && transform.childCount <= 0)
+		Transform tagRoot = parent.transform.Find("NewContentTag");
+		if (tagRoot != null && tagRoot.childCount <= 0)
 		{
 			tag = Instantiate<GameObject>(kingsFavoriteTag);
-			tag.transform.parent = transform;
+			tag.transform.parent = tagRoot;
 			tag.transform.localPosition = Vector3.zero;
 			tag.name = "KingsFavorite";
 			SetSortingLayer(tag, sortingLayer);
@@ -763,15 +763,15 @@ public class PartListing : Widget
 
 	private void DisableEmptyIcons()
 	{
-		for (int i = 0; i < emptyParts.Count; i++)
+		for (int partIndex = 0; partIndex < emptyParts.Count; partIndex++)
 		{
-			if (emptyParts[i] == null)
+			if (emptyParts[partIndex] == null)
 			{
-				emptyParts.RemoveAt(i--);
+				emptyParts.RemoveAt(partIndex--);
 			}
 			else
 			{
-				emptyParts[i].SetActive(false);
+				emptyParts[partIndex].SetActive(false);
 			}
 		}
 	}
@@ -795,10 +795,10 @@ public class PartListing : Widget
 		}
 		if (pointer.dragging && interacting)
 		{
-			Vector3 vector = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(lastInputPos);
-			Vector3 vector2 = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(pointer.position);
+			Vector3 previousPointerWorld = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(lastInputPos);
+			Vector3 pointerWorld = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(pointer.position);
 			lastInputPos = pointer.position;
-			deltaX = vector2.x - vector.x;
+			deltaX = pointerWorld.x - previousPointerWorld.x;
 			lastMovement += Mathf.Abs(deltaX);
 			if (Mathf.Abs(deltaX) > 0f)
 			{
@@ -820,9 +820,9 @@ public class PartListing : Widget
 			}
 			else if (Time.unscaledTime >= scrollActiveUntil)
 			{
-				float num = scrollPivot.localPosition.x - targetPosition;
-				float num2 = Mathf.SmoothDamp(num, 0f, ref xVelocity, 0.2f);
-				Move(num2 - num, false);
+				float distanceToTarget = scrollPivot.localPosition.x - targetPosition;
+				float step = Mathf.SmoothDamp(distanceToTarget, 0f, ref xVelocity, 0.2f);
+				Move(step - distanceToTarget, false);
 			}
 		}
 	}
@@ -840,28 +840,28 @@ public class PartListing : Widget
 		{
 			return;
 		}
-		float num = (Mathf.Abs(scrollDelta.x) <= Mathf.Abs(scrollDelta.y)) ? scrollDelta.y : scrollDelta.x;
-		float num2;
+		float scrollAmount = (Mathf.Abs(scrollDelta.x) <= Mathf.Abs(scrollDelta.y)) ? scrollDelta.y : scrollDelta.x;
+		float scrollWorld;
 		if (TrackpadInput.IsPreciseScroll)
 		{
-			num2 = TrackpadInput.LinesToPixels(num) * 2f * WPFMonoBehaviour.hudCamera.orthographicSize / (float)Screen.height;
+			scrollWorld = TrackpadInput.LinesToPixels(scrollAmount) * 2f * WPFMonoBehaviour.hudCamera.orthographicSize / (float)Screen.height;
 		}
 		else
 		{
-			float num3 = (columns.Count <= 1) ? 2f : (totalWidth / (float)columns.Count);
-			num2 = num * Mathf.Max(1f, num3);
+			float columnWidth = (columns.Count <= 1) ? 2f : (totalWidth / (float)columns.Count);
+			scrollWorld = scrollAmount * Mathf.Max(1f, columnWidth);
 		}
 		deltaX = 0f;
 		xVelocity = 0f;
-		Move(num2, true);
+		Move(scrollWorld, true);
 		scrollActiveUntil = Time.unscaledTime + 0.15f;
 		TrackpadInput.ClaimScroll();
 	}
 
 	private bool PointerIsTouching(Vector3 pointerPos)
 	{
-		Vector3 vector = transform.InverseTransformPoint(WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(pointerPos));
-		return vector.y < 6.5f && vector.y > -6f;
+		Vector3 localPointer = transform.InverseTransformPoint(WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(pointerPos));
+		return localPointer.y < 6.5f && localPointer.y > -6f;
 	}
 
 	private void Move(float delta, bool checkTarget = true)
@@ -897,32 +897,32 @@ public class PartListing : Widget
 			return;
 		}
 		targetPosition = GetTargetPosition(-targetTf.localPosition.x);
-		float num = scrollPivot.localPosition.x - targetPosition;
+		float distance = scrollPivot.localPosition.x - targetPosition;
 		deltaX = 0f;
-		Move(-num, false);
+		Move(-distance, false);
 	}
 
 	private float GetTargetPosition(float forPosition)
 	{
-		float num = float.MaxValue;
-		int i = 0;
-		while (i < columns.Count)
+		float closestDistance = float.MaxValue;
+		int columnIndex = 0;
+		while (columnIndex < columns.Count)
 		{
-			if (num > Mathf.Abs(forPosition + columns[i] - RightLimit))
+			if (closestDistance > Mathf.Abs(forPosition + columns[columnIndex] - RightLimit))
 			{
-				num = Mathf.Abs(forPosition + columns[i] - RightLimit);
-				i++;
+				closestDistance = Mathf.Abs(forPosition + columns[columnIndex] - RightLimit);
+				columnIndex++;
 			}
 			else
 			{
-				if (i == 1)
+				if (columnIndex == 1)
 				{
-					return Mathf.Clamp(-columns[i - 1] + RightLimit, LeftLimit, RightLimit);
+					return Mathf.Clamp(-columns[columnIndex - 1] + RightLimit, LeftLimit, RightLimit);
 				}
-				return Mathf.Clamp(-columns[i - 1] + RightLimit - sideMargin + iconScale, LeftLimit, RightLimit);
+				return Mathf.Clamp(-columns[columnIndex - 1] + RightLimit - sideMargin + iconScale, LeftLimit, RightLimit);
 			}
 		}
-		return Mathf.Clamp(-num, LeftLimit, RightLimit);
+		return Mathf.Clamp(-closestDistance, LeftLimit, RightLimit);
 	}
 
 	private float GetTargetPosition()
@@ -933,26 +933,26 @@ public class PartListing : Widget
 	private Material GetGreyMaterial(Material material)
 	{
 		AtlasMaterials atlasMaterials = AtlasMaterials.Instance;
-		for (int i = 0; i < atlasMaterials.NormalMaterials.Count; i++)
+		for (int materialIndex = 0; materialIndex < atlasMaterials.NormalMaterials.Count; materialIndex++)
 		{
-			if (material.name.Equals(atlasMaterials.NormalMaterials[i].name))
+			if (material.name.Equals(atlasMaterials.NormalMaterials[materialIndex].name))
 			{
-				if (!normalMaterials.ContainsKey(atlasMaterials.GrayMaterials[i].name))
+				if (!normalMaterials.ContainsKey(atlasMaterials.GrayMaterials[materialIndex].name))
 				{
-					normalMaterials.Add(atlasMaterials.GrayMaterials[i].name, material);
+					normalMaterials.Add(atlasMaterials.GrayMaterials[materialIndex].name, material);
 				}
-				return atlasMaterials.GrayMaterials[i];
+				return atlasMaterials.GrayMaterials[materialIndex];
 			}
 		}
-		for (int j = 0; j < atlasMaterials.NormalMaterials.Count; j++)
+		for (int renderQueueIndex = 0; renderQueueIndex < atlasMaterials.NormalMaterials.Count; renderQueueIndex++)
 		{
-			if (material.name.Equals(atlasMaterials.RenderQueueMaterials[j].name))
+			if (material.name.Equals(atlasMaterials.RenderQueueMaterials[renderQueueIndex].name))
 			{
-				if (!normalMaterials.ContainsKey(atlasMaterials.GrayMaterials[j].name))
+				if (!normalMaterials.ContainsKey(atlasMaterials.GrayMaterials[renderQueueIndex].name))
 				{
-					normalMaterials.Add(atlasMaterials.GrayMaterials[j].name, material);
+					normalMaterials.Add(atlasMaterials.GrayMaterials[renderQueueIndex].name, material);
 				}
-				return atlasMaterials.GrayMaterials[j];
+				return atlasMaterials.GrayMaterials[renderQueueIndex];
 			}
 		}
 		if (!normalMaterials.ContainsKey(grayMaterial.name))
@@ -965,9 +965,9 @@ public class PartListing : Widget
 	private bool IsGrayMaterial(Material material)
 	{
 		AtlasMaterials atlasMaterials = AtlasMaterials.Instance;
-		for (int i = 0; i < atlasMaterials.GrayMaterials.Count; i++)
+		for (int materialIndex = 0; materialIndex < atlasMaterials.GrayMaterials.Count; materialIndex++)
 		{
-			if (material.name.Equals(atlasMaterials.GrayMaterials[i].name))
+			if (material.name.Equals(atlasMaterials.GrayMaterials[materialIndex].name))
 			{
 				return true;
 			}
@@ -977,17 +977,17 @@ public class PartListing : Widget
 
 	private float CalculateRelativePosition(float position)
 	{
-		float num = Mathf.Abs(position - RightLimit);
-		float num2 = Mathf.Abs(LeftLimit - RightLimit);
-		if (num2 == 0f)
+		float distanceToRight = Mathf.Abs(position - RightLimit);
+		float range = Mathf.Abs(LeftLimit - RightLimit);
+		if (range == 0f)
 		{
 			return 0.5f;
 		}
 		if (position > RightLimit)
 		{
-			return Mathf.Clamp01(-(num / num2));
+			return Mathf.Clamp01(-(distanceToRight / range));
 		}
-		return Mathf.Clamp01(num / num2);
+		return Mathf.Clamp01(distanceToRight / range);
 	}
 
 	public void OpenShop()
@@ -1154,18 +1154,18 @@ public class PartListing : Widget
 			{
 				return;
 			}
-			for (int i = 0; i < customPart.PartList.Count; i++)
+			for (int customPartIndex = 0; customPartIndex < customPart.PartList.Count; customPartIndex++)
 			{
-				if (customPart.PartList[i].VisibleOnPartListBeforeUnlocking)
+				if (customPart.PartList[customPartIndex].VisibleOnPartListBeforeUnlocking)
 				{
-					if (!parts.ContainsKey(customPart.PartList[i].m_partTier))
+					if (!parts.ContainsKey(customPart.PartList[customPartIndex].m_partTier))
 					{
-						parts.Add(customPart.PartList[i].m_partTier, new List<BasePart>());
+						parts.Add(customPart.PartList[customPartIndex].m_partTier, new List<BasePart>());
 					}
-					parts[customPart.PartList[i].m_partTier].Add(customPart.PartList[i]);
-					if (!partInstances.ContainsKey(customPart.PartList[i].m_partTier))
+					parts[customPart.PartList[customPartIndex].m_partTier].Add(customPart.PartList[customPartIndex]);
+					if (!partInstances.ContainsKey(customPart.PartList[customPartIndex].m_partTier))
 					{
-						partInstances.Add(customPart.PartList[i].m_partTier, new List<GameObject>());
+						partInstances.Add(customPart.PartList[customPartIndex].m_partTier, new List<GameObject>());
 					}
 				}
 			}
@@ -1194,20 +1194,20 @@ public class PartListing : Widget
 
 		public int RowWidth()
 		{
-			int num = 0;
-			foreach (KeyValuePair<BasePart.PartTier, List<BasePart>> keyValuePair in parts)
+			int width = 0;
+			foreach (KeyValuePair<BasePart.PartTier, List<BasePart>> tierParts in parts)
 			{
-				if (keyValuePair.Value.Count > num)
+				if (tierParts.Value.Count > width)
 				{
-					num = keyValuePair.Value.Count;
+					width = tierParts.Value.Count;
 				}
 			}
 			if (parts.ContainsKey(BasePart.PartTier.Epic) && parts.ContainsKey(BasePart.PartTier.Legendary))
 			{
-				int num2 = parts[BasePart.PartTier.Epic].Count + parts[BasePart.PartTier.Legendary].Count;
-				num = ((num2 <= num) ? num : num2);
+				int epicAndLegendaryCount = parts[BasePart.PartTier.Epic].Count + parts[BasePart.PartTier.Legendary].Count;
+				width = ((epicAndLegendaryCount <= width) ? width : epicAndLegendaryCount);
 			}
-			return num;
+			return width;
 		}
 
 		public Sprite GetIcon(BasePart.PartTier tier, int index)
@@ -1236,26 +1236,26 @@ public class PartListing : Widget
 		{
 			if (partInstances != null)
 			{
-				foreach (KeyValuePair<BasePart.PartTier, List<GameObject>> keyValuePair in partInstances)
+				foreach (KeyValuePair<BasePart.PartTier, List<GameObject>> tierInstances in partInstances)
 				{
-					int num = 0;
-					foreach (GameObject gameObject in keyValuePair.Value)
+					int iconIndex = 0;
+					foreach (GameObject icon in tierInstances.Value)
 					{
-						if (partName == gameObject.name)
+						if (partName == icon.name)
 						{
-							PartListing.PartData.partList.ToDark(gameObject, false);
-							PartListing.PartData.partList.ClearNewTags(gameObject);
-							if (PartListing.PartData.partList.scrollbarNewTags.ContainsKey(gameObject))
+							PartListing.PartData.partList.ToDark(icon, false);
+							PartListing.PartData.partList.ClearNewTags(icon);
+							if (PartListing.PartData.partList.scrollbarNewTags.ContainsKey(icon))
 							{
-								Destroy(PartListing.PartData.partList.scrollbarNewTags[gameObject]);
-								PartListing.PartData.partList.scrollbarNewTags.Remove(gameObject);
+								Destroy(PartListing.PartData.partList.scrollbarNewTags[icon]);
+								PartListing.PartData.partList.scrollbarNewTags.Remove(icon);
 							}
 						}
-						else if (gameObject != null)
+						else if (icon != null)
 						{
-							PartListing.PartData.partList.ToDark(gameObject, true);
+							PartListing.PartData.partList.ToDark(icon, true);
 						}
-						num++;
+						iconIndex++;
 					}
 				}
 			}
@@ -1267,46 +1267,46 @@ public class PartListing : Widget
 			{
 				return;
 			}
-			foreach (KeyValuePair<BasePart.PartTier, List<GameObject>> keyValuePair in partInstances)
+			foreach (KeyValuePair<BasePart.PartTier, List<GameObject>> tierInstances in partInstances)
 			{
-				int i = 0;
-				while (i < keyValuePair.Value.Count)
+				int iconIndex = 0;
+				while (iconIndex < tierInstances.Value.Count)
 				{
-					if (partName == keyValuePair.Value[i].name)
+					if (partName == tierInstances.Value[iconIndex].name)
 					{
-						GameObject gameObject;
-						switch (keyValuePair.Key)
+						GameObject particlesPrefab;
+						switch (tierInstances.Key)
 						{
 							case BasePart.PartTier.Common:
-								gameObject = WPFMonoBehaviour.gameData.m_xpParticlesSmall;
+								particlesPrefab = WPFMonoBehaviour.gameData.m_xpParticlesSmall;
 								break;
 							case BasePart.PartTier.Rare:
-								gameObject = WPFMonoBehaviour.gameData.m_xpParticlesMedium;
+								particlesPrefab = WPFMonoBehaviour.gameData.m_xpParticlesMedium;
 								break;
 							case BasePart.PartTier.Epic:
 							case BasePart.PartTier.Legendary:
-								gameObject = WPFMonoBehaviour.gameData.m_xpParticlesLarge;
+								particlesPrefab = WPFMonoBehaviour.gameData.m_xpParticlesLarge;
 								break;
 							default:
-								gameObject = null;
+								particlesPrefab = null;
 								break;
 						}
-						if (gameObject == null)
+						if (particlesPrefab == null)
 						{
 							return;
 						}
-						GameObject gameObject2 = Instantiate<GameObject>(gameObject, keyValuePair.Value[i].transform.position + Vector3.back, Quaternion.identity);
-						LayerHelper.SetLayer(gameObject2, keyValuePair.Value[i].layer, true);
-						LayerHelper.SetOrderInLayer(gameObject2, 1, true);
-						LayerHelper.SetSortingLayer(gameObject2, keyValuePair.Value[i].GetComponent<Renderer>().sortingLayerName, true);
-						gameObject2.GetComponent<Renderer>().sortingLayerID = keyValuePair.Value[i].GetComponent<Renderer>().sortingLayerID;
-						ParticleSystem component = gameObject2.GetComponent<ParticleSystem>();
-						Destroy(gameObject2, component.time + component.main.startLifetimeMultiplier);
+						GameObject particles = Instantiate<GameObject>(particlesPrefab, tierInstances.Value[iconIndex].transform.position + Vector3.back, Quaternion.identity);
+						LayerHelper.SetLayer(particles, tierInstances.Value[iconIndex].layer, true);
+						LayerHelper.SetOrderInLayer(particles, 1, true);
+						LayerHelper.SetSortingLayer(particles, tierInstances.Value[iconIndex].GetComponent<Renderer>().sortingLayerName, true);
+						particles.GetComponent<Renderer>().sortingLayerID = tierInstances.Value[iconIndex].GetComponent<Renderer>().sortingLayerID;
+						ParticleSystem particlesSystem = particles.GetComponent<ParticleSystem>();
+						Destroy(particles, particlesSystem.time + particlesSystem.main.startLifetimeMultiplier);
 						return;
 					}
 					else
 					{
-						i++;
+						iconIndex++;
 					}
 				}
 			}
@@ -1318,22 +1318,22 @@ public class PartListing : Widget
 			{
 				return;
 			}
-			foreach (KeyValuePair<BasePart.PartTier, List<BasePart>> keyValuePair in parts)
+			foreach (KeyValuePair<BasePart.PartTier, List<BasePart>> tierParts in parts)
 			{
-				for (int i = 0; i < keyValuePair.Value.Count; i++)
+				for (int partIndex = 0; partIndex < tierParts.Value.Count; partIndex++)
 				{
-					if (keyValuePair.Value[i].name == partName)
+					if (tierParts.Value[partIndex].name == partName)
 					{
-						for (int j = 0; j < keyValuePair.Value[i].tags.Count; j++)
+						for (int tagIndex = 0; tagIndex < tierParts.Value[partIndex].tags.Count; tagIndex++)
 						{
-							string text = keyValuePair.Value[i].tags[j];
-							if (text != null)
+							string tagName = tierParts.Value[partIndex].tags[tagIndex];
+							if (tagName != null)
 							{
-								if (!(text == "Xmas_pig"))
+								if (!(tagName == "Xmas_pig"))
 								{
-									if (!(text == "Alien_pig"))
+									if (!(tagName == "Alien_pig"))
 									{
-										if (text == "Alien_part")
+										if (tagName == "Alien_part")
 										{
 											Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.alienBeepBoop, WPFMonoBehaviour.mainCamera.transform.position);
 										}
@@ -1358,11 +1358,11 @@ public class PartListing : Widget
 
 		public bool ContainsNewParts()
 		{
-			foreach (KeyValuePair<BasePart.PartTier, List<BasePart>> keyValuePair in parts)
+			foreach (KeyValuePair<BasePart.PartTier, List<BasePart>> tierParts in parts)
 			{
-				for (int i = 0; i < keyValuePair.Value.Count; i++)
+				for (int partIndex = 0; partIndex < tierParts.Value.Count; partIndex++)
 				{
-					if (CustomizationManager.IsPartNew(keyValuePair.Value[i]))
+					if (CustomizationManager.IsPartNew(tierParts.Value[partIndex]))
 					{
 						return true;
 					}
@@ -1373,9 +1373,9 @@ public class PartListing : Widget
 
 		public void ClearPartRoots()
 		{
-			foreach (KeyValuePair<BasePart.PartTier, List<GameObject>> keyValuePair in partInstances)
+			foreach (KeyValuePair<BasePart.PartTier, List<GameObject>> tierInstances in partInstances)
 			{
-				keyValuePair.Value.Clear();
+				tierInstances.Value.Clear();
 			}
 		}
 

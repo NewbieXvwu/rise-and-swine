@@ -45,6 +45,10 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 	[SerializeField]
 	private float m_DefaultMix;
 
+	/// <summary>SkeletonRenderer.initialSkinName: applied by Initialize unless empty or "default".</summary>
+	[SerializeField]
+	private string m_InitialSkinName = "default";
+
 	private byte[] m_Data;
 
 	private bool m_Valid;
@@ -84,6 +88,13 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 	public TimeSource CurrentTimeSource => m_TimeSource;
 
 	public float DefaultMix => m_DefaultMix;
+
+	/// <summary>SkeletonRenderer.initialSkinName; call Initialize(true) afterwards to apply it, as the workshop's alien conversion does.</summary>
+	public string InitialSkinName
+	{
+		get => m_InitialSkinName;
+		set => m_InitialSkinName = value;
+	}
 
 	/// <summary>Set by the cutover and tests; call Initialize(true) afterwards to apply it.</summary>
 	public void Configure(TextAsset clip, string animationName, bool loop)
@@ -137,6 +148,7 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 			return;
 		}
 		m_Skeleton = new SpineCompactSkeleton(transform, clips);
+		ApplyInitialSkin(m_Skeleton);
 		m_Valid = true;
 		LateUpdate();
 		m_State = new SpineCompactAnimationState(new SpineCompactAnimationStateData(clips) { DefaultMix = m_DefaultMix });
@@ -212,7 +224,17 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 			return;
 		}
 		m_Preview = new SpineCompactSkeleton(transform, clips, false);
+		ApplyInitialSkin(m_Preview);
 		m_Preview.UpdateMesh();
+	}
+
+	/// <summary>SkeletonRenderer.Initialize: a skin other than "default" is set on the new skeleton.</summary>
+	private void ApplyInitialSkin(SpineCompactSkeleton skeleton)
+	{
+		if (!string.IsNullOrEmpty(m_InitialSkinName) && m_InitialSkinName != "default")
+		{
+			skeleton.SetSkin(m_InitialSkinName);
+		}
 	}
 
 	private void ReleasePreview()

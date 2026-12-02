@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -9,6 +9,23 @@ public static class WorldText
 	// TextMesh multiplies the line height by lineSpacing; TextMeshPro adds
 	// lineSpacing hundredths of the font size to it. The two agree because a
 	// world-text font's line height is its size (see WorldTextFontBuilder).
+	// Server and user strings are drawn literally by TextMesh; TextMeshPro would
+	// read them as rich text ("A<br>B" or a sprite tag).
+	public static void DisableRichText(TMP_Text[] labels)
+	{
+		if (labels == null)
+		{
+			return;
+		}
+		foreach (TMP_Text label in labels)
+		{
+			if (label != null)
+			{
+				label.richText = false;
+			}
+		}
+	}
+
 	public static float ToTextMeshProLineSpacing(float textMeshLineSpacing)
 	{
 		return (textMeshLineSpacing - 1f) * 100f;

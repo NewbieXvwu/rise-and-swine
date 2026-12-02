@@ -13,8 +13,6 @@ public sealed class SpineBakeOptions
 {
 	public string OutputFolder;
 
-	public string SkinName = "default";
-
 	public string DefaultAnimation;
 
 	public string PrefabName;

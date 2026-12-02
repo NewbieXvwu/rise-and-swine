@@ -284,21 +284,13 @@ public class WPFMonoBehaviour : MonoBehaviour
 			{
 				flag = (bool)property.GetValue(list[i], null);
 			}
-			if (!flag)
+			if (!flag || !list[i].gameObject.activeSelf)
 			{
-				goto IL_93;
+				// Removing shifts the next element into i, so the loop stays on i.
+				list.RemoveAt(i);
+				continue;
 			}
-			T t2 = list[i];
-			if (!t2.gameObject.activeSelf)
-			{
-				goto IL_93;
-			}
-		IL_9E:
 			i++;
-			continue;
-		IL_93:
-			list.RemoveAt(i--);
-			goto IL_9E;
 		}
 		return list;
 	}

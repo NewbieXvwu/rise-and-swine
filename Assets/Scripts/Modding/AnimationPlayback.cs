@@ -98,6 +98,16 @@ namespace RiseAndSwine.Modding
 			}
 		}
 
+		public PlaybackState GetState(AnimationClip clip)
+		{
+			PlaybackState state = StateForClip(clip);
+			if (state == null)
+			{
+				Debug.LogError($"AnimationPlayback has no state for clip '{(clip ? clip.name : "null")}'.", this);
+			}
+			return state;
+		}
+
 		public PlaybackState this[string name]
 		{
 			get
@@ -262,6 +272,14 @@ namespace RiseAndSwine.Modding
 		/// and does not fire events; the pose stays after a following Stop,
 		/// which is what the UI buttons rely on.
 		/// </summary>
+		/// <summary>
+		/// Re-read the installed state after an external player-loop restore.
+		/// </summary>
+		public static void RefreshPlayerLoopInstallation()
+		{
+			AnimationPlaybackPlayerLoop.RefreshInstallation();
+		}
+
 		public void Sample()
 		{
 			foreach (PlaybackState state in AllStates())
@@ -287,6 +305,7 @@ namespace RiseAndSwine.Modding
 			{
 				Play();
 			}
+			RefreshRegistration();
 		}
 
 		private void OnDisable()

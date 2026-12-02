@@ -80,7 +80,6 @@ public static class WorldTextConverter
 			"Assets/Prefab/SnoutButton.prefab",
 			"Assets/Prefab/ScrapButton.prefab",
 			"Assets/Prefab/StarCountInfo.prefab",
-			"Assets/Prefab/AchievementPopup.prefab",
 			"Assets/Resources/ui/notificationpopup.prefab",
 			"Assets/Resources/ui/confirmationpopup.prefab",
 			"Assets/Resources/ui/aboutpage.prefab",
@@ -449,6 +448,43 @@ public static class WorldTextConverter
 		get { return Type.GetType("WorldTextLayout, Assembly-CSharp", true); }
 	}
 
+	// Removes the legacy TextMeshLocaleShader the earlier conversions left on
+	// converted texts; the preset material carries the depth behaviour now.
+	public static string RemoveLegacyLocaleShaders()
+	{
+		Type shaderType = Type.GetType("TextMeshLocaleShader, Assembly-CSharp");
+		if (shaderType == null)
+		{
+			throw new InvalidOperationException("No TextMeshLocaleShader in Assembly-CSharp");
+		}
+		int removed = 0;
+		foreach (var area in Areas)
+		{
+			if (!area.Converted)
+			{
+				continue;
+			}
+			foreach (string asset in area.Assets)
+			{
+				Edit(asset, roots =>
+				{
+					var touched = new List<UnityEngine.Object>();
+					foreach (GameObject root in roots)
+					{
+						foreach (Component component in root.GetComponentsInChildren(shaderType, true))
+						{
+							touched.Add(component);
+							UnityEngine.Object.DestroyImmediate(component, true);
+						}
+					}
+					removed += touched.Count;
+					return touched.Count > 0 ? touched : null;
+				});
+			}
+		}
+		return "removed " + removed;
+	}
+
 	private static string ConvertText(GameObject owner, string presetFolder)
 	{
 		string path = PathOf(owner.transform);
@@ -476,6 +512,16 @@ public static class WorldTextConverter
 		Font font = legacy.font;
 
 		UnityEngine.Object.DestroyImmediate(legacy, true);
+		// The legacy component replaced the text's material shader after every
+		// localization update; on TMP it would hand the SDF atlas to the old
+		// bitmap shader. The converted text's depth behaviour lives in the
+		// preset instead.
+		Type localeShaderType = Type.GetType("TextMeshLocaleShader, Assembly-CSharp");
+		Component localeShader = localeShaderType != null ? owner.GetComponent(localeShaderType) : null;
+		if (localeShader != null)
+		{
+			UnityEngine.Object.DestroyImmediate(localeShader, true);
+		}
 		var tmp = owner.AddComponent<TextMeshPro>();
 		var rect = (RectTransform)owner.transform;
 		rect.hideFlags = HideFlags.None;

@@ -41109,7 +41109,7 @@ MonoBehaviour:
   m_settingsPopup: {fileID: 206}
   m_pigRescueRewardPrefab: {fileID: 1484441529026779, guid: 489214439242d485421c162a7084917e, type: 3}
   m_crossPromotionOverlay: {fileID: 1526111235040955, guid: 990c6246ba5bf089453b0c81c9a4f926, type: 3}
-  gearButtonAnimation: {fileID: 0}
+  gearButtonAnimation: {fileID: 1714872862}
   cakeRaceRequirement: {fileID: 1991}
   lockScreen: {fileID: 161}
   cakeRaceLockScreen: {fileID: 297}
@@ -45800,8 +45800,9 @@ MonoBehaviour:
   SlotIndex: 11
   SlotName: flag
   AttachmentName: flag
+  Skin: default
   BonePath: root/BN_CakeRaceButton_Root/BN_Cream1/BN_FlagStick/BN_Flag
-  MeshIndex: 10
+  MeshIndex: 17
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -46054,8 +46055,8 @@ Transform:
   m_GameObject: {fileID: 109056486}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.049600005, y: 1.1416999, z: 0}
-  m_LocalScale: {x: 2.54, y: 3.05, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 730}
@@ -46075,6 +46076,7 @@ MonoBehaviour:
   SlotIndex: 2
   SlotName: TV_Balloon
   AttachmentName: TV_Balloon
+  Skin: default
   BonePath: root/BN_Float_Vertical/BN_Float_Horizontal/BN_Balloon
   MeshIndex: 2
   SetupEnabled: 1
@@ -46329,8 +46331,8 @@ Transform:
   m_GameObject: {fileID: 171620533}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.94179994, y: 0, z: 0}
-  m_LocalScale: {x: 2.18, y: 3.33, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 974}
@@ -46350,8 +46352,9 @@ MonoBehaviour:
   SlotIndex: 2
   SlotName: Sign
   AttachmentName: Cake_race_button/kyltti
+  Skin: default
   BonePath: root/BN_CakeRaceButton_Root/BN_Sign
-  MeshIndex: 2
+  MeshIndex: 15
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -46493,8 +46496,8 @@ Transform:
   m_GameObject: {fileID: 217406055}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.013699979, y: 0, z: 0}
-  m_LocalScale: {x: 0.55999994, y: 0.55999994, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2080787854}
@@ -46514,8 +46517,9 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: star2
   AttachmentName: star
-  BonePath: 
-  MeshIndex: 2
+  Skin: default
+  BonePath: root/BN_Star2
+  MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -46546,8 +46550,8 @@ Transform:
   m_GameObject: {fileID: 244440494}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.5400999, y: -0.87319994, z: 0}
-  m_LocalScale: {x: 3.9470582, y: 4.566307, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 794}
@@ -46567,8 +46571,9 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: Leaf_L
   AttachmentName: cake_race_end_screen/seppele_big
+  Skin: default
   BonePath: root/BN_CakeRaceButton_Root/BN_Leaf_L
-  MeshIndex: 1
+  MeshIndex: 9
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -46821,8 +46826,8 @@ Transform:
   m_GameObject: {fileID: 333443987}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.000000059604645, y: 0, z: 0}
-  m_LocalScale: {x: 1.2443101, y: 1.35641, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 899}
@@ -46842,6 +46847,7 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: Prize
   AttachmentName: jackpot_icon
+  Skin: default
   BonePath: root/Prize
   MeshIndex: 0
   SetupEnabled: 1
@@ -46874,8 +46880,8 @@ Transform:
   m_GameObject: {fileID: 342101482}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.8701999, y: -0.23139998, z: 0}
-  m_LocalScale: {x: 0.93000007, y: 0.31, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 960}
@@ -46895,8 +46901,9 @@ MonoBehaviour:
   SlotIndex: 16
   SlotName: Lock_Shadow
   AttachmentName: Cake_race_button/lock_shadow
+  Skin: default
   BonePath: root/BN_CakeRaceButton_Root
-  MeshIndex: 15
+  MeshIndex: 13
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -46927,8 +46934,8 @@ Transform:
   m_GameObject: {fileID: 356280940}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.18039998, y: -0.21399999, z: 0}
-  m_LocalScale: {x: 0.87681794, y: 0.72333944, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 883}
@@ -46948,8 +46955,9 @@ MonoBehaviour:
   SlotIndex: 18
   SlotName: Lock_Shackle
   AttachmentName: Cake_race_button/lock_2
+  Skin: default
   BonePath: root/BN_Lock_Body/BN_Lock_Shackle
-  MeshIndex: 17
+  MeshIndex: 12
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -46980,8 +46988,8 @@ Transform:
   m_GameObject: {fileID: 365229790}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.007000029, y: 0.012199998, z: 0}
-  m_LocalScale: {x: 1.3630519, y: 1.2361814, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 645}
@@ -47001,8 +47009,9 @@ MonoBehaviour:
   SlotIndex: 17
   SlotName: Lock_Body
   AttachmentName: Cake_race_button/lock_1
+  Skin: default
   BonePath: root/BN_Lock_Body
-  MeshIndex: 16
+  MeshIndex: 11
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -47303,8 +47312,8 @@ Transform:
   m_GameObject: {fileID: 402440580}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.006099999, y: -0.012100011, z: 0}
-  m_LocalScale: {x: 0.66999996, y: 0.65999997, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1820239726}
@@ -47324,8 +47333,9 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: uncollected_star
   AttachmentName: uncollected_star
-  BonePath: 
-  MeshIndex: 1
+  Skin: default
+  BonePath: root/BN_JackpotStar_1
+  MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -47611,8 +47621,8 @@ Transform:
   m_GameObject: {fileID: 467052980}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.025999993, z: 0}
-  m_LocalScale: {x: 2.28, y: 0.78, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1011}
@@ -47632,8 +47642,9 @@ MonoBehaviour:
   SlotIndex: 3
   SlotName: Plate
   AttachmentName: Cake_race_button/plate
+  Skin: default
   BonePath: root/BN_CakeRaceButton_Root/BN_Plate
-  MeshIndex: 3
+  MeshIndex: 14
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -47664,8 +47675,8 @@ Transform:
   m_GameObject: {fileID: 480282384}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.00050002337, y: -0.013000011, z: 0}
-  m_LocalScale: {x: 0.67999995, y: 0.7, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 893815617}
@@ -47685,8 +47696,9 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: uncollected_star
   AttachmentName: collected_star
-  BonePath: 
-  MeshIndex: 0
+  Skin: default
+  BonePath: root/BN_JackpotStar_1
+  MeshIndex: 1
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -48440,8 +48452,8 @@ Transform:
   m_GameObject: {fileID: 651421213}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.39599997, y: 0.11529999, z: 0}
-  m_LocalScale: {x: 0.53999996, y: 0.38, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1011}
@@ -48461,8 +48473,9 @@ MonoBehaviour:
   SlotIndex: 5
   SlotName: Cream_4
   AttachmentName: Cake_race_button/cream_4
+  Skin: default
   BonePath: root/BN_CakeRaceButton_Root/BN_Plate
-  MeshIndex: 5
+  MeshIndex: 6
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -49073,6 +49086,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 0
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &763048126
 GameObject:
   m_ObjectHideFlags: 0
@@ -49099,8 +49113,8 @@ Transform:
   m_GameObject: {fileID: 763048126}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0889, y: -0.019600004, z: 0}
-  m_LocalScale: {x: 0.53999996, y: 0.68, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 679}
@@ -49120,8 +49134,9 @@ MonoBehaviour:
   SlotIndex: 14
   SlotName: Cherry
   AttachmentName: Cake_race_button/cherry
+  Skin: default
   BonePath: root/BN_CakeRaceButton_Root/BN_Cherry
-  MeshIndex: 13
+  MeshIndex: 1
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -49374,8 +49389,8 @@ Transform:
   m_GameObject: {fileID: 792126784}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.8625999, y: -0.025600001, z: 0}
-  m_LocalScale: {x: 2.1545212, y: 0.4251179, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 804}
@@ -49395,8 +49410,9 @@ MonoBehaviour:
   SlotIndex: 12
   SlotName: flag_stick
   AttachmentName: flag_stick
+  Skin: default
   BonePath: root/BN_CakeRaceButton_Root/BN_Cream1/BN_FlagStick
-  MeshIndex: 11
+  MeshIndex: 18
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -49427,8 +49443,8 @@ Transform:
   m_GameObject: {fileID: 793391530}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.035699993, y: 0.031399965, z: 0}
-  m_LocalScale: {x: 0.74, y: 2.18, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 996}
@@ -49448,8 +49464,9 @@ MonoBehaviour:
   SlotIndex: 9
   SlotName: Cream_1
   AttachmentName: Cake_race_button/cream_1
+  Skin: default
   BonePath: root/BN_CakeRaceButton_Root/BN_Cream1
-  MeshIndex: 8
+  MeshIndex: 3
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -49615,8 +49632,8 @@ Transform:
   m_GameObject: {fileID: 879267185}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.00050002337, y: -0.013000011, z: 0}
-  m_LocalScale: {x: 0.67999995, y: 0.7, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1631668764}
@@ -49636,8 +49653,9 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: uncollected_star
   AttachmentName: collected_star
-  BonePath: 
-  MeshIndex: 0
+  Skin: default
+  BonePath: root/BN_JackpotStar_1
+  MeshIndex: 1
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -49778,7 +49796,7 @@ Transform:
   m_GameObject: {fileID: 893815616}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -6.7952715e-17, y: 0.12, z: 0}
+  m_LocalPosition: {x: 0, y: 0.12, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -49844,8 +49862,8 @@ Transform:
   m_GameObject: {fileID: 927671892}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.5452, y: 0.8641999, z: 0}
-  m_LocalScale: {x: 3.9586208, y: 4.5693283, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 860}
@@ -49865,8 +49883,9 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: Leaf_R
   AttachmentName: cake_race_end_screen/seppele_big
+  Skin: default
   BonePath: root/BN_CakeRaceButton_Root/BN_Leaf_R
-  MeshIndex: 0
+  MeshIndex: 10
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -49993,8 +50012,8 @@ Transform:
   m_GameObject: {fileID: 947575650}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.8785, y: 0, z: 0}
-  m_LocalScale: {x: 2.12, y: 3.0699997, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 802}
@@ -50014,8 +50033,9 @@ MonoBehaviour:
   SlotIndex: 7
   SlotName: Trophy
   AttachmentName: Cake_race_button/trophy
+  Skin: default
   BonePath: root/BN_CakeRaceButton_Root/BN_Trophy
-  MeshIndex: 7
+  MeshIndex: 16
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -50178,6 +50198,7 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: bg
   AttachmentName: bg
+  Skin: 
   BonePath: 
   MeshIndex: 0
   SetupEnabled: 1
@@ -50648,6 +50669,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 0
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &1105057347
 GameObject:
   m_ObjectHideFlags: 0
@@ -50674,8 +50696,8 @@ Transform:
   m_GameObject: {fileID: 1105057347}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.021899998, y: 0.66569996, z: 0}
-  m_LocalScale: {x: 0.3773147, y: 0.387815, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 996}
@@ -50695,8 +50717,9 @@ MonoBehaviour:
   SlotIndex: 13
   SlotName: Cake_race_button/cream_cover
   AttachmentName: Cake_race_button/cream_cover
+  Skin: default
   BonePath: root/BN_CakeRaceButton_Root/BN_Cream1
-  MeshIndex: 12
+  MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -51276,8 +51299,8 @@ Transform:
   m_GameObject: {fileID: 1209832887}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.6476, y: 0.020999998, z: 0}
-  m_LocalScale: {x: 0.31857002, y: 0.22533, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1011}
@@ -51297,8 +51320,9 @@ MonoBehaviour:
   SlotIndex: 6
   SlotName: Cream_6
   AttachmentName: Cake_race_button/cream_5
+  Skin: default
   BonePath: root/BN_CakeRaceButton_Root/BN_Plate
-  MeshIndex: 6
+  MeshIndex: 8
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -51440,8 +51464,8 @@ Transform:
   m_GameObject: {fileID: 1249831463}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.00050002337, y: -0.013000011, z: 0}
-  m_LocalScale: {x: 0.67999995, y: 0.7, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1820239726}
@@ -51461,8 +51485,9 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: uncollected_star
   AttachmentName: collected_star
-  BonePath: 
-  MeshIndex: 0
+  Skin: default
+  BonePath: root/BN_JackpotStar_1
+  MeshIndex: 1
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -51485,6 +51510,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 0
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!114 &1276257389
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -51955,8 +51981,8 @@ Transform:
   m_GameObject: {fileID: 1405256666}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.36469996, y: -0.23389995, z: 0}
-  m_LocalScale: {x: 1.1460451, y: 1.1923668, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 602}
@@ -51976,8 +52002,9 @@ MonoBehaviour:
   SlotIndex: 15
   SlotName: CherryLeaf
   AttachmentName: Cake_race_button/cherryleaf
+  Skin: default
   BonePath: root/BN_CakeRaceButton_Root/BN_Cherry/BN_CherryLeaf
-  MeshIndex: 14
+  MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -52000,6 +52027,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 0
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!114 &1414288703
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -52479,8 +52507,8 @@ Transform:
   m_GameObject: {fileID: 1481906715}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.006099999, y: -0.012100011, z: 0}
-  m_LocalScale: {x: 0.66999996, y: 0.65999997, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 893815617}
@@ -52500,8 +52528,9 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: uncollected_star
   AttachmentName: uncollected_star
-  BonePath: 
-  MeshIndex: 1
+  Skin: default
+  BonePath: root/BN_JackpotStar_1
+  MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -52532,8 +52561,8 @@ Transform:
   m_GameObject: {fileID: 1567977806}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.7545, y: -0.0088, z: 0}
-  m_LocalScale: {x: 1.5703876, y: 0.29210716, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 979}
@@ -52553,6 +52582,7 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: String
   AttachmentName: String
+  Skin: default
   BonePath: root/BN_Float_Vertical/BN_Float_Horizontal/BN_String
   MeshIndex: 1
   SetupEnabled: 1
@@ -52697,7 +52727,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 3.8346417, y: 3.765493, z: 1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1010}
@@ -52717,6 +52747,7 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: BG_Shine
   AttachmentName: BG_Shine
+  Skin: default
   BonePath: root/BN_Float_Vertical/BN_Float_Horizontal/BN_String/BN_Shine
   MeshIndex: 0
   SetupEnabled: 1
@@ -52859,7 +52890,7 @@ Transform:
   m_GameObject: {fileID: 1631668763}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -6.7952715e-17, y: 0.12, z: 0}
+  m_LocalPosition: {x: 0, y: 0.12, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -52893,8 +52924,8 @@ Transform:
   m_GameObject: {fileID: 1654062410}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.013699979, y: 0, z: 0}
-  m_LocalScale: {x: 0.55999994, y: 0.55999994, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2048294416}
@@ -52914,8 +52945,9 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: star2
   AttachmentName: star
-  BonePath: 
-  MeshIndex: 2
+  Skin: default
+  BonePath: root/BN_Star2
+  MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -52962,6 +52994,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 0
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!23 &1715973693
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -53401,7 +53434,7 @@ Transform:
   m_GameObject: {fileID: 1820239725}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -6.7952715e-17, y: 0.12, z: 0}
+  m_LocalPosition: {x: 0, y: 0.12, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -53427,6 +53460,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 0
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &1869109523
 GameObject:
   m_ObjectHideFlags: 0
@@ -53453,8 +53487,8 @@ Transform:
   m_GameObject: {fileID: 1869109523}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.18319997, y: 0.024800062, z: 0}
-  m_LocalScale: {x: 0.86999995, y: 1.53, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 680}
@@ -53474,8 +53508,9 @@ MonoBehaviour:
   SlotIndex: 10
   SlotName: Cream_2
   AttachmentName: Cake_race_button/cream_2
+  Skin: default
   BonePath: root/BN_CakeRaceButton_Root/BN_Cream_2
-  MeshIndex: 9
+  MeshIndex: 4
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -53506,8 +53541,8 @@ Transform:
   m_GameObject: {fileID: 1917542532}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.013699979, y: 0, z: 0}
-  m_LocalScale: {x: 0.55999994, y: 0.55999994, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 917714433}
@@ -53527,8 +53562,9 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: star2
   AttachmentName: star
-  BonePath: 
-  MeshIndex: 2
+  Skin: default
+  BonePath: root/BN_Star2
+  MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -53773,6 +53809,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 0
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!114 &2010381304
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -53910,8 +53947,8 @@ Transform:
   m_GameObject: {fileID: 2037587298}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.39769998, y: 0.15459998, z: 0}
-  m_LocalScale: {x: 0.78, y: 0.40999997, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1011}
@@ -53931,8 +53968,9 @@ MonoBehaviour:
   SlotIndex: 4
   SlotName: Cream_3
   AttachmentName: Cake_race_button/cream_3
+  Skin: default
   BonePath: root/BN_CakeRaceButton_Root/BN_Plate
-  MeshIndex: 4
+  MeshIndex: 5
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -53995,8 +54033,8 @@ Transform:
   m_GameObject: {fileID: 2072770182}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.006099999, y: -0.012100011, z: 0}
-  m_LocalScale: {x: 0.66999996, y: 0.65999997, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1631668764}
@@ -54016,8 +54054,9 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: uncollected_star
   AttachmentName: uncollected_star
-  BonePath: 
-  MeshIndex: 1
+  Skin: default
+  BonePath: root/BN_JackpotStar_1
+  MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -54080,8 +54119,8 @@ Transform:
   m_GameObject: {fileID: 2091109524}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.5784, y: -0.033899993, z: 0}
-  m_LocalScale: {x: 0.40671995, y: 0.28768, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1011}
@@ -54101,8 +54140,9 @@ MonoBehaviour:
   SlotIndex: 8
   SlotName: Cream_5
   AttachmentName: Cake_race_button/cream_5
+  Skin: default
   BonePath: root/BN_CakeRaceButton_Root/BN_Plate
-  MeshIndex: 6
+  MeshIndex: 7
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
