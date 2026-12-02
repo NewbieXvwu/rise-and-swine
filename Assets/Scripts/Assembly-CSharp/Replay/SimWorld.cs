@@ -679,6 +679,13 @@ internal sealed class SimWorld
 			{
 				return part;
 			}
+			// The clone's scene can differ from the attempt scene in a player.
+			var anywhere = Object.FindObjectsByType<BasePart>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+				.FirstOrDefault(candidate => candidate && Ids.GameObjectId(candidate.gameObject) == objectId);
+			if (anywhere != null)
+			{
+				return anywhere;
+			}
 		}
 		var gameObject = attempt.Scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Transform>(true))
 			.Select(t => t.gameObject).FirstOrDefault(candidate => Ids.GameObjectId(candidate) == objectId);
