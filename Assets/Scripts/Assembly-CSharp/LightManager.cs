@@ -194,18 +194,55 @@ public class LightManager : MonoBehaviour
 	{
 		if (waitOneFrame)
 		{
+#if UNITY_EDITOR
+			// Keep every pending WaitAndUpdate handle individually so flushing skips future
+			// coroutines while normal gameplay never collapses earlier crate or night-vision updates.
+			PendingLightUpdate pending = new PendingLightUpdate();
+			pendingLightUpdates.Add(pending);
+			pending.Coroutine = StartCoroutine(WaitAndUpdate(pending));
+#else
 			StartCoroutine(WaitAndUpdate());
+#endif
 			return;
 		}
 		container.UpdateMeshes();
 	}
 
+#if UNITY_EDITOR
+	private sealed class PendingLightUpdate
+	{
+		public Coroutine Coroutine;
+	}
+
+	private readonly List<PendingLightUpdate> pendingLightUpdates = new List<PendingLightUpdate>();
+
+	internal void FlushPendingLightUpdates()
+	{
+		for (int i = 0; i < pendingLightUpdates.Count; i++)
+		{
+			if (pendingLightUpdates[i].Coroutine != null)
+			{
+				StopCoroutine(pendingLightUpdates[i].Coroutine);
+			}
+		}
+		pendingLightUpdates.Clear();
+		UpdateLights(false);
+	}
+
+	private IEnumerator WaitAndUpdate(PendingLightUpdate pending)
+	{
+		yield return new WaitForEndOfFrame();
+		pendingLightUpdates.Remove(pending);
+		UpdateLights(false);
+	}
+#else
 	private IEnumerator WaitAndUpdate()
 	{
 		yield return new WaitForEndOfFrame();
 		UpdateLights(false);
 		yield break;
 	}
+#endif
 
 	public static List<Vector3> enabledLightPositions;
 

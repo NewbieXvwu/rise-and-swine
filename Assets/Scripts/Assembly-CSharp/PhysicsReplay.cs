@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Unity.IntegerTime;
@@ -27,6 +28,7 @@ public static class PhysicsReplay
 	private const string LoaderSuffix = "_loader.prefab";
 	private const int StrictSeed = 20261129;
 	private static Attempt attempt;
+	private static Exception stepFailure;
 	private static Scene stagingScene;
 
 	internal static string ProfilePath { get; private set; }
@@ -50,7 +52,13 @@ public static class PhysicsReplay
 	// Starts a replay in the current Play session. The tests enter Play mode
 	// themselves, because strict replay aligns the native clock from its start
 	// and an earlier test in the same session would have moved it on.
-	public static void Begin(bool statistical)
+	public static void Begin(bool statistical) => BeginRun(statistical, null, null, true, true);
+
+	// Entry point for regression tests verifying dark-level light-collider readiness before step 1.
+	public static void BeginDarkLevelLightCheck(string filterPattern, int steps, bool flushDeferredLightInit) =>
+		BeginRun(false, filterPattern, steps, flushDeferredLightInit, false);
+
+	private static void BeginRun(bool statistical, string filterOverride, int? stepsOverride, bool flushDeferredLightInit, bool writeReport)
 	{
 		Require(Application.isPlaying, "Begin a physics replay in Play mode.");
 		// Tests must not open the audio device. Set RS_REAL_AUDIO=1 to run the
@@ -61,15 +69,24 @@ public static class PhysicsReplay
 		Failure = null;
 		var host = new GameObject("Physics replay");
 		Object.DontDestroyOnLoad(host);
-		host.AddComponent<Host>().Statistical = statistical;
+		var driver = host.AddComponent<Host>();
+		driver.Statistical = statistical;
+		driver.FilterOverride = filterOverride;
+		driver.StepsOverride = stepsOverride;
+		driver.FlushDeferredLightInit = flushDeferredLightInit;
+		driver.WriteReport = writeReport;
 	}
 
 	private sealed class Host : MonoBehaviour
 	{
 		public bool Statistical;
+		public string FilterOverride;
+		public int? StepsOverride;
+		public bool FlushDeferredLightInit = true;
+		public bool WriteReport = true;
 
 		// Start runs inside the player loop, as a PlayMode test's coroutine did.
-		private void Start() => StartCoroutine(Drive(Run(Statistical)));
+		private void Start() => StartCoroutine(Drive(Run(Statistical, FilterOverride, StepsOverride, FlushDeferredLightInit, WriteReport)));
 
 		// Steps nested iterators itself, as Unity would, so that an exception
 		// anywhere ends the replay with its message instead of a stalled coroutine.
@@ -114,16 +131,16 @@ public static class PhysicsReplay
 		}
 	}
 
-	private static IEnumerator Run(bool statistical)
+	private static IEnumerator Run(bool statistical, string filterOverride, int? stepsOverride, bool flushDeferredLightInit, bool writeReport)
 	{
 		if (!Application.isBatchMode)
 		{
 			throw new InvalidOperationException("Run the physics replays in a batch-mode Editor.");
 		}
 
-		int steps = ReadPositiveInt("PHYSICS_REPLAY_STEPS", statistical ? 1000 : 120);
+		int steps = stepsOverride ?? ReadPositiveInt("PHYSICS_REPLAY_STEPS", statistical ? 1000 : 120);
 		int samples = statistical ? ReadPositiveInt("PHYSICS_REPLAY_SEEDS", 50) : 1;
-		bool record = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_RECORD") == "1";
+		bool record = !writeReport || Environment.GetEnvironmentVariable("PHYSICS_REPLAY_RECORD") == "1";
 		string layer = statistical ? "statistical" : "strict";
 		string platform = $"{Application.platform}-{RuntimeInformation.ProcessArchitecture}".ToLowerInvariant();
 		// GitHub's Linux runners come with different CPUs, and the strict hashes
@@ -154,7 +171,7 @@ public static class PhysicsReplay
 			Require(File.Exists(baselinePath), $"No physics replay baseline at {baselinePath}. Record this platform first.");
 			baseline = JsonUtility.FromJson<Report>(File.ReadAllText(baselinePath));
 		}
-		string selection = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_FILTER") ?? baseline?.selection ?? ".*";
+		string selection = filterOverride ?? Environment.GetEnvironmentVariable("PHYSICS_REPLAY_FILTER") ?? baseline?.selection ?? ".*";
 		var filter = new Regex(selection, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 		string[] paths = AssetDatabase.FindAssets("t:Prefab", new[] { LevelDirectory.TrimEnd('/') })
 			.Select(AssetDatabase.GUIDToAssetPath)
@@ -176,6 +193,8 @@ public static class PhysicsReplay
 		int oldRenderInterval = OnDemandRendering.renderFrameInterval;
 		int oldFrameRate = Application.targetFrameRate;
 		bool oldBackground = Application.runInBackground;
+		bool oldSkipNetwork = NetworkManager.SkipNetworkChecksForTests;
+		bool oldSkipOnlineLogin = HatchManager.SkipOnlineLoginForTests;
 		float timestep = Time.fixedDeltaTime;
 		var report = new Report { platform = platform, selection = selection, unity = Application.unityVersion, steps = steps, timestep = timestep };
 		if (baseline != null)
@@ -210,6 +229,8 @@ public static class PhysicsReplay
 			AnimationPlayback.RefreshPlayerLoopInstallation();
 			OnDemandRendering.renderFrameInterval = 1000;
 
+			NetworkManager.SkipNetworkChecksForTests = true;
+			HatchManager.SkipOnlineLoginForTests = true;
 			if (!stagingScene.IsValid())
 			{
 				Require(!SingletonSpawner.SpawnDone, "A game session is already running in the test domain.");
@@ -320,10 +341,19 @@ public static class PhysicsReplay
 								AttemptSeed = null;
 							}
 							Require(manager.ContraptionRunning, $"Game did not start {result.key}.");
+							if (flushDeferredLightInit && manager.LightManager != null)
+							{
+								FlushPendingLightUpdates(manager.LightManager);
+							}
+							stepFailure = null;
 							attempt = new Attempt(replayScene, statistical, timestep);
 							for (int tick = 1; tick <= steps; tick++)
 							{
 								yield return null;
+								if (stepFailure != null)
+								{
+									ExceptionDispatchInfo.Capture(stepFailure).Throw();
+								}
 								if (attempt.Steps != tick && !GameTime.IsPaused())
 								{
 									throw new InvalidOperationException($"Expected physics step {tick}, got {attempt.Steps} in {result.key}.");
@@ -381,6 +411,7 @@ public static class PhysicsReplay
 		finally
 		{
 			attempt = null;
+			stepFailure = null;
 			GamePhysics.ReplayScene = null;
 			if (replayScene.IsValid())
 			{
@@ -397,18 +428,32 @@ public static class PhysicsReplay
 			OnDemandRendering.renderFrameInterval = oldRenderInterval;
 			Application.targetFrameRate = oldFrameRate;
 			Application.runInBackground = oldBackground;
+			NetworkManager.SkipNetworkChecksForTests = oldSkipNetwork;
+			HatchManager.SkipOnlineLoginForTests = oldSkipOnlineLogin;
 		}
 
 		report.seconds = stopwatch.Elapsed.TotalSeconds;
-		Directory.CreateDirectory(ReportDirectory);
-		File.WriteAllText(outputPath, JsonUtility.ToJson(report, true) + "\n");
-		Debug.Log($"Physics replay {layer}: {paths.Length} levels, {report.results.Sum(row => row.runs)} attempts " +
-			$"in {report.seconds:0.00}s. Report: {outputPath}");
+		if (writeReport)
+		{
+			Directory.CreateDirectory(ReportDirectory);
+			File.WriteAllText(outputPath, JsonUtility.ToJson(report, true) + "\n");
+			Debug.Log($"Physics replay {layer}: {paths.Length} levels, {report.results.Sum(row => row.runs)} attempts " +
+				$"in {report.seconds:0.00}s. Report: {outputPath}");
+		}
 		Require(report.results.Any(row => row.runs != 0), "No selected level supplied a replayable blueprint.");
-		if (!record)
+		if (writeReport && !record)
 		{
 			Compare(report, baseline, statistical, filter);
 		}
+	}
+
+	private static void FlushPendingLightUpdates(LightManager lightManager)
+	{
+		// Real presenting players resume LightManager.WaitAndUpdate during WaitForEndOfFrame
+		// at the end of the Running transition frame, before step 1 FixedUpdate. Batch mode and
+		// -nographics never resume WaitForEndOfFrame, so cancel only pending WaitAndUpdate
+		// coroutines and run UpdateLights(false) synchronously.
+		lightManager.FlushPendingLightUpdates();
 	}
 
 	internal static void RestorePlayerLoop(PlayerLoopSystem priorLoop)
@@ -476,7 +521,14 @@ public static class PhysicsReplay
 	{
 		if (attempt != null && Physics.simulationMode == SimulationMode.Script)
 		{
-			attempt.Step();
+			try
+			{
+				attempt.Step();
+			}
+			catch (Exception e)
+			{
+				stepFailure = e;
+			}
 		}
 	}
 
@@ -574,6 +626,10 @@ public static class PhysicsReplay
 		public void Step()
 		{
 			RequireNoOutsideActors();
+			if (Steps == 0)
+			{
+				RequireDarkLevelLightCollidersInitialized();
+			}
 			scene.GetPhysicsScene().Simulate(timestep);
 			Steps++;
 			if (statistical)
@@ -649,6 +705,49 @@ public static class PhysicsReplay
 			{
 				throw new InvalidOperationException($"{outside.GetType().Name} {outside.name} is outside the replay scene, in {outside.gameObject.scene.name}.");
 			}
+		}
+
+		// LightManager creates PointLightSource components (StartPointLight, Pig, GoldenPig, TNT,
+		// TNTBox, DynamicTNTBox, Rocket) and rebuilds scene/part lights via WaitForEndOfFrame.
+		private void RequireDarkLevelLightCollidersInitialized()
+		{
+			var manager = Object.FindObjectsByType<LevelManager>().FirstOrDefault(candidate => candidate.gameObject.scene == scene);
+			Require(manager, $"Replay scene {scene.name} has no LevelManager before physics step 1.");
+			if (!manager.m_darkLevel)
+			{
+				return;
+			}
+			Require(manager.LightManager && manager.LightManager.gameObject.scene == scene,
+				$"Dark level {scene.name} has no LightManager in the replay scene before physics step 1.");
+			int lightLayer = LayerMask.NameToLayer("Light");
+			foreach (var source in Object.FindObjectsByType<PointLightSource>())
+			{
+				if (source.gameObject.scene != scene || !source.canCollide)
+				{
+					continue;
+				}
+				Require(HasInitializedLightCollider(source, lightLayer),
+					$"Dark level {scene.name} reached physics step 1 without initialized light colliders on {source.name}.");
+			}
+			var pig = manager.ContraptionRunning ? manager.ContraptionRunning.FindPig() : null;
+			if (pig)
+			{
+				var pigLight = pig.GetComponentInChildren<PointLightSource>(true);
+				Require(pigLight && pigLight.canCollide && HasInitializedLightCollider(pigLight, lightLayer),
+					$"Dark level {scene.name} reached physics step 1 without an initialized light collider on {pig.name}.");
+			}
+		}
+
+		private static bool HasInitializedLightCollider(PointLightSource source, int lightLayer)
+		{
+			var trigger = source.GetComponentInChildren<LightTrigger>(true);
+			if (!trigger || !trigger.gameObject.activeInHierarchy || !trigger.enabled || trigger.gameObject.layer != lightLayer)
+			{
+				return false;
+			}
+			bool expectsEnabledCollider = source.lightType == PointLightMask.LightType.PointLight || source.canBeLit || source.isEnabled;
+			return trigger.GetComponents<SphereCollider>()
+				.Any(collider => collider && collider.isTrigger && (!expectsEnabledCollider || collider.enabled));
 		}
 
 		private static void Add(ref ulong hash, Vector3 vector)
