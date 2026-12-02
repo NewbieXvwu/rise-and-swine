@@ -245,6 +245,11 @@ public class ScreenshotCapture : MonoBehaviour
 			list.Add(new Target("batch7/cake_race_timer", () => CakeRaceEnd("batch7/cake_race_timer", ScreenFrames / 4, CakeRaceShot.Timer)));
 			list.Add(new Target("batch7/cake_race_timesup", () => CakeRaceEnd("batch7/cake_race_timesup", ScreenFrames / 4, CakeRaceShot.TimesUp)));
 		}
+		if (ScreenshotCapture.HasFlag("-rs-capture-batch7c"))
+		{
+			list.Add(new Target("batch7c/episode_groundhogday", () => EpisodeIndex("batch7c/episode_groundhogday", 0)));
+			list.Add(new Target("batch7c/episode_roadhogs", () => EpisodeIndex("batch7c/episode_roadhogs", 6)));
+		}
 #endif
 		if (ScreenshotCapture.HasFlag("-rs-capture-pilot-flash"))
 		{
@@ -1594,6 +1599,24 @@ public class ScreenshotCapture : MonoBehaviour
 			yield break;
 		}
 		selector.MoveToTargetIndex(3);
+		Stage(id, "settle");
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames * 2);
+		yield return Capture(id);
+	}
+
+	private IEnumerator EpisodeIndex(string id, int index)
+	{
+		Stage(id, "load");
+		yield return Load(() => Singleton<GameManager>.Instance.LoadEpisodeSelection(false), () => SceneIs("EpisodeSelection") && !Loader.isLoadingLevel);
+		CompactEpisodeSelector selector = FindAnyObjectByType<CompactEpisodeSelector>();
+		if (selector == null)
+		{
+			Fail(id, "load", "no CompactEpisodeSelector");
+			yield break;
+		}
+		selector.MoveToTargetIndex(index);
 		Stage(id, "settle");
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();

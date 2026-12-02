@@ -39,10 +39,11 @@ public static class SpineCompactBaker
 			var bones = CreateHierarchy(root, skeleton, data, result);
 			var geometry = new List<SpineCompactGeometry>();
 			int renderers = CreateRenderers(root, skeleton, data, options, result, bones, geometry);
+			SpineCompactConstraint[] constraints = BuildConstraints(data, skeleton, root, bones);
 			var clips = new List<SpineCompactClipData>();
 			foreach (Animation animation in data.Animations)
 			{
-				SpineCompactClipData clip = BuildClip(data, skeleton, animation, root, bones);
+				SpineCompactClipData clip = BuildClip(data, skeleton, animation, root, bones, constraints);
 				clip.Geometry = geometry.ToArray();
 				clips.Add(clip);
 			}
@@ -159,7 +160,7 @@ public static class SpineCompactBaker
 		{
 			Slot slot = skeleton.Slots.Items[s];
 			SlotData slotData = data.Slots.Items[s];
-			if (slot.Attachment != null && !(slot.Attachment is RegionAttachment) && !(slot.Attachment is MeshAttachment))
+			if (slot.Attachment != null && !(slot.Attachment is RegionAttachment) && !(slot.Attachment is MeshAttachment) && !(slot.Attachment is PathAttachment))
 			{
 				throw new InvalidOperationException("Unsupported attachment type: " + slot.Attachment.GetType().Name);
 			}
@@ -175,6 +176,9 @@ public static class SpineCompactBaker
 			}
 			foreach (Attachment attachment in CollectVariants(skeleton, data, s))
 			{
+				// A path attachment is the guide a PathConstraint follows, not a
+				// drawable attachment; its vertices are baked into the constraint.
+				if (attachment is PathAttachment) continue;
 				bool isRegion = attachment is RegionAttachment;
 				string key = isRegion ? MeshKey((RegionAttachment)attachment) : "mesh:" + attachment.Name;
 				if (!meshes.TryGetValue(key, out int meshIndex))
@@ -266,7 +270,7 @@ public static class SpineCompactBaker
 		return unique;
 	}
 
-	private static SpineCompactClipData BuildClip(SkeletonData data, Skeleton skeleton, Animation animation, GameObject root, Dictionary<string, Transform> bones)
+	private static SpineCompactClipData BuildClip(SkeletonData data, Skeleton skeleton, Animation animation, GameObject root, Dictionary<string, Transform> bones, SpineCompactConstraint[] constraints)
 	{
 		var clip = new SpineCompactClipData
 		{
@@ -274,6 +278,8 @@ public static class SpineCompactBaker
 			Duration = animation.Duration,
 			SlotCount = data.Slots.Count,
 			Setup = root.GetComponent<SpineCompactSetupHolder>().Setup,
+			Constraints = constraints,
+			ConstraintTracks = Array.Empty<SpineCompactConstraintTrack>(),
 			Bones = Array.Empty<SpineCompactBoneTrack>(),
 			Ears = Array.Empty<SpineCompactEarTrack>(),
 			Followers = Array.Empty<SpineCompactFollowerTrack>(),
@@ -288,6 +294,7 @@ public static class SpineCompactBaker
 		var slotTracks = new List<SpineCompactSlotTrack>();
 		var colorTracks = new List<SpineCompactColorTrack>();
 		var eventRecords = new List<SpineCompactEvent>();
+		var constraintTracks = new List<SpineCompactConstraintTrack>();
 		foreach (Timeline timeline in animation.Timelines)
 		{
 			if (timeline is RotateTimeline rotate)
@@ -343,6 +350,22 @@ public static class SpineCompactBaker
 					});
 				}
 			}
+			else if (timeline is TransformConstraintTimeline transformConstraint)
+			{
+				constraintTracks.Add(BuildTransformConstraintTrack(transformConstraint, catalog));
+			}
+			else if (timeline is PathConstraintSpacingTimeline pathSpacing)
+			{
+				constraintTracks.Add(BuildPathPositionTrack(pathSpacing, 2, catalog));
+			}
+			else if (timeline is PathConstraintPositionTimeline pathPosition)
+			{
+				constraintTracks.Add(BuildPathPositionTrack(pathPosition, 1, catalog));
+			}
+			else if (timeline is PathConstraintMixTimeline pathMix)
+			{
+				constraintTracks.Add(BuildPathMixTrack(pathMix, catalog));
+			}
 			else
 			{
 				// Never skip a timeline silently: an unsupported kind would bake a
@@ -351,12 +374,150 @@ public static class SpineCompactBaker
 			}
 		}
 		clip.Bones = boneTracks.ToArray();
+		clip.ConstraintTracks = constraintTracks.ToArray();
 		clip.Ears = Array.Empty<SpineCompactEarTrack>();
 		clip.Slots = slotTracks.ToArray();
 		clip.Colors = colorTracks.ToArray();
 		clip.CurveCatalog = catalog.Data.ToArray();
 		clip.Events = eventRecords.ToArray();
 		return clip;
+	}
+
+	private static SpineCompactConstraint[] BuildConstraints(SkeletonData data, Skeleton skeleton, GameObject root, Dictionary<string, Transform> bones)
+	{
+		var constraints = new SpineCompactConstraint[data.TransformConstraints.Count + data.PathConstraints.Count];
+		int index = 0;
+		foreach (TransformConstraintData source in data.TransformConstraints)
+		{
+			var constraint = new SpineCompactConstraint
+			{
+				Kind = 0,
+				Name = source.Name,
+				BonePaths = new string[source.Bones.Count],
+				TargetPath = BonePath(root, bones, source.Target.Name),
+				OffsetRotation = source.OffsetRotation,
+				OffsetX = source.OffsetX,
+				OffsetY = source.OffsetY,
+				OffsetScaleX = source.OffsetScaleX,
+				OffsetScaleY = source.OffsetScaleY,
+				OffsetShearY = source.OffsetShearY,
+				RotateMix = source.RotateMix,
+				TranslateMix = source.TranslateMix,
+				ScaleMix = source.ScaleMix,
+				ShearMix = source.ShearMix,
+			};
+			for (int i = 0; i < source.Bones.Count; i++) constraint.BonePaths[i] = BonePath(root, bones, source.Bones.Items[i].Name);
+			constraints[index++] = constraint;
+		}
+		foreach (PathConstraintData source in data.PathConstraints)
+		{
+			Slot targetSlot = skeleton.Slots.Items[source.Target.Index];
+			PathAttachment path = targetSlot.Attachment as PathAttachment;
+			if (path == null) throw new InvalidOperationException("Path constraint " + source.Name + " target " + source.Target.Name + " has no PathAttachment.");
+			if (path.Bones != null) throw new InvalidOperationException("Path constraint " + source.Name + " has a weighted path; only the unweighted form is baked.");
+			var constraint = new SpineCompactConstraint
+			{
+				Kind = 1,
+				Name = source.Name,
+				BonePaths = new string[source.Bones.Count],
+				TargetPath = BonePath(root, bones, source.Target.BoneData.Name),
+				TargetSlotIndex = source.Target.Index,
+				PathName = path.Name,
+				OffsetRotation = source.OffsetRotation,
+				Position = source.Position,
+				Spacing = source.Spacing,
+				PositionMode = (int)source.PositionMode,
+				SpacingMode = (int)source.SpacingMode,
+				RotateMode = (int)source.RotateMode,
+				RotateMix = source.RotateMix,
+				TranslateMix = source.TranslateMix,
+				PathVertices = (float[])path.Vertices.Clone(),
+				PathLengths = (float[])path.Lengths.Clone(),
+				PathClosed = path.Closed,
+				PathConstantSpeed = path.ConstantSpeed,
+			};
+			for (int i = 0; i < source.Bones.Count; i++) constraint.BonePaths[i] = BonePath(root, bones, source.Bones.Items[i].Name);
+			constraints[index++] = constraint;
+		}
+		return constraints;
+	}
+
+	private static SpineCompactConstraintTrack BuildTransformConstraintTrack(TransformConstraintTimeline timeline, CurveCatalog catalog)
+	{
+		float[] frames = timeline.Frames;
+		int count = frames.Length / 5;
+		var track = new SpineCompactConstraintTrack
+		{
+			Kind = 0,
+			ConstraintIndex = timeline.TransformConstraintIndex,
+			Times = new float[count],
+			Values = new float[count * 4],
+			CurveTypes = new byte[Math.Max(0, count - 1)],
+			CurveOffsets = new int[Math.Max(0, count - 1)],
+		};
+		for (int i = 0; i < count; i++)
+		{
+			track.Times[i] = frames[i * 5];
+			track.Values[i * 4] = frames[i * 5 + 1];
+			track.Values[i * 4 + 1] = frames[i * 5 + 2];
+			track.Values[i * 4 + 2] = frames[i * 5 + 3];
+			track.Values[i * 4 + 3] = frames[i * 5 + 4];
+			AddCurve(track.CurveTypes, track.CurveOffsets, timeline, i, count, catalog);
+		}
+		return track;
+	}
+
+	private static SpineCompactConstraintTrack BuildPathPositionTrack(PathConstraintPositionTimeline timeline, int kind, CurveCatalog catalog)
+	{
+		float[] frames = timeline.Frames;
+		int count = frames.Length / 2;
+		var track = new SpineCompactConstraintTrack
+		{
+			Kind = kind,
+			ConstraintIndex = timeline.PathConstraintIndex,
+			Times = new float[count],
+			Values = new float[count],
+			CurveTypes = new byte[Math.Max(0, count - 1)],
+			CurveOffsets = new int[Math.Max(0, count - 1)],
+		};
+		for (int i = 0; i < count; i++)
+		{
+			track.Times[i] = frames[i * 2];
+			track.Values[i] = frames[i * 2 + 1];
+			AddCurve(track.CurveTypes, track.CurveOffsets, timeline, i, count, catalog);
+		}
+		return track;
+	}
+
+	private static SpineCompactConstraintTrack BuildPathMixTrack(PathConstraintMixTimeline timeline, CurveCatalog catalog)
+	{
+		float[] frames = timeline.Frames;
+		int count = frames.Length / 3;
+		var track = new SpineCompactConstraintTrack
+		{
+			Kind = 3,
+			ConstraintIndex = timeline.PathConstraintIndex,
+			Times = new float[count],
+			Values = new float[count * 2],
+			CurveTypes = new byte[Math.Max(0, count - 1)],
+			CurveOffsets = new int[Math.Max(0, count - 1)],
+		};
+		for (int i = 0; i < count; i++)
+		{
+			track.Times[i] = frames[i * 3];
+			track.Values[i * 2] = frames[i * 3 + 1];
+			track.Values[i * 2 + 1] = frames[i * 3 + 2];
+			AddCurve(track.CurveTypes, track.CurveOffsets, timeline, i, count, catalog);
+		}
+		return track;
+	}
+
+	private static void AddCurve(byte[] types, int[] offsets, CurveTimeline timeline, int frame, int count, CurveCatalog catalog)
+	{
+		if (frame >= count - 1) return;
+		types[frame] = (byte)timeline.GetCurveType(frame);
+		offsets[frame] = -1;
+		if (types[frame] == 2) offsets[frame] = catalog.Add(timeline, frame);
 	}
 
 	/// <summary>

@@ -6,6 +6,52 @@ using UnityEngine;
 // evaluate them with the runtime's interval search and float order. Whether a
 // clip loops is not part of the clip: as in Spine, the track entry decides.
 [Serializable]
+public sealed class SpineCompactConstraint
+{
+	/// <summary>0 = transform, 1 = path.</summary>
+	public int Kind;
+	public string Name;
+	public string[] BonePaths;
+	/// <summary>Transform target bone, or the path target slot's bone.</summary>
+	public string TargetPath;
+	/// <summary>For a path constraint, the target slot and the path attachment name.</summary>
+	public int TargetSlotIndex;
+	public string PathName;
+	public float OffsetRotation;
+	public float OffsetX;
+	public float OffsetY;
+	public float OffsetScaleX;
+	public float OffsetScaleY;
+	public float OffsetShearY;
+	public float RotateMix;
+	public float TranslateMix;
+	public float ScaleMix;
+	public float ShearMix;
+	public float Position;
+	public float Spacing;
+	public int PositionMode;
+	public int SpacingMode;
+	public int RotateMode;
+	public float[] PathVertices;
+	public float[] PathLengths;
+	public bool PathClosed;
+	public bool PathConstantSpeed;
+}
+
+[Serializable]
+public sealed class SpineCompactConstraintTrack
+{
+	/// <summary>0 = transform, 1 = path position, 2 = path spacing, 3 = path mix.</summary>
+	public int Kind;
+	public int ConstraintIndex;
+	public float[] Times;
+	/// <summary>Kind 0: four values (rotate, translate, scale, shear) per key; 1/2: one; 3: two.</summary>
+	public float[] Values;
+	public byte[] CurveTypes;
+	public int[] CurveOffsets;
+}
+
+[Serializable]
 public sealed class SpineCompactClipData
 {
 	public string Name;
@@ -13,6 +59,9 @@ public sealed class SpineCompactClipData
 	/// <summary>Number of slots in the source skeleton; draw orders index them.</summary>
 	public int SlotCount;
 	public SpineCompactBoneSetup[] Setup;
+	/// <summary>The skeleton's setup constraints, repeated on every clip for a simple load.</summary>
+	public SpineCompactConstraint[] Constraints;
+	public SpineCompactConstraintTrack[] ConstraintTracks;
 	public SpineCompactBoneTrack[] Bones;
 	public SpineCompactEarTrack[] Ears;
 	public SpineCompactFollowerTrack[] Followers;
