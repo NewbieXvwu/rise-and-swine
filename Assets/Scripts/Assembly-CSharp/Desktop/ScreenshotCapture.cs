@@ -1432,9 +1432,15 @@ public class ScreenshotCapture : MonoBehaviour
 	// half the runs at ScreenFrames).
 	private IEnumerator CakeRaceMenuScreen(string id)
 	{
-		// The weekly panel's win count is a local save key; a fixed value keeps
-		// the progress text the same between the before and after runs.
+		// The menu's progress and its crate slots are save data; a fixed
+		// fixture (wins, empty slots) keeps the panel and the slot hint the
+		// same for every run instead of following the previous capture.
 		GameProgress.SetInt("cake_race_total_wins", 7, GameProgress.Location.Local);
+		GameProgress.SetInt("loot_crates_added_to_slots", 0, GameProgress.Location.Local);
+		for (int i = 0; i < 4; i++)
+		{
+			GameProgress.SetString(LootCrateSlot.GetSlotIdentifier(i), "Inactive,None", GameProgress.Location.Local);
+		}
 		CakeRaceMenu.WinCount = 7;
 		yield return Load(() => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), () => SceneIs("CakeRaceMenu") && !Loader.isLoadingLevel);
 		Stage(id, "settle");
