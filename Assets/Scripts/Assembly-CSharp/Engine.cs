@@ -84,7 +84,9 @@ public class Engine : BasePart
 		if (m_running && !m_loopingSound)
 		{
 			m_loopingSound = m_audioManager.SpawnCombinedLoopingEffect(m_engineSound, gameObject.transform);
-			m_loopingSound.GetComponent<AudioSource>().pitch = Mathf.Clamp(0.8f + 0.1f * (float)contraption.m_enginesAmount, 0f, 1f);
+			const float engineLoopBasePitch = 0.8f;
+			const float pitchGainPerEngine = 0.1f;
+			m_loopingSound.GetComponent<AudioSource>().pitch = Mathf.Clamp(engineLoopBasePitch + pitchGainPerEngine * (float)contraption.m_enginesAmount, 0f, 1f);
 		}
 		else if (!m_running && m_loopingSound)
 		{
@@ -101,7 +103,8 @@ public class Engine : BasePart
 	{
 		if (Time.deltaTime > 0f)
 		{
-			m_visualizationPart.localPosition = m_restVisualPosition + (Vector3)UnityEngine.Random.insideUnitCircle * 0.1f;
+			const float engineVibrationRadius = 0.1f;
+			m_visualizationPart.localPosition = m_restVisualPosition + (Vector3)UnityEngine.Random.insideUnitCircle * engineVibrationRadius;
 		}
 	}
 

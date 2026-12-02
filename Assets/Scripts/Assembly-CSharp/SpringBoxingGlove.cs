@@ -176,15 +176,18 @@ public class SpringBoxingGlove : BasePart
 			positionDamper = m_SpringYDriveDamper,
 			maximumForce = float.MaxValue
 		};
+		const float horizontalDriveStiffness = 1000f;
+		const float horizontalDriveDamping = 5f;
 		configurableJoint.xDrive = new JointDrive
 		{
-			positionSpring = 1000f,
-			positionDamper = 5f,
+			positionSpring = horizontalDriveStiffness,
+			positionDamper = horizontalDriveDamping,
 			maximumForce = float.MaxValue
 		};
 		configurableJoint.targetPosition = Vector3.zero;
 		configurableJoint.projectionMode = JointProjectionMode.PositionAndRotation;
-		configurableJoint.projectionDistance = 0.1f;
+		const float jointProjectionDistance = 0.1f;
+		configurableJoint.projectionDistance = jointProjectionDistance;
 		configurableJoint.projectionAngle = 0f;
 		configurableJoint.enablePreprocessing = false;
 		m_springVisualization.SetActive(false);
@@ -194,7 +197,8 @@ public class SpringBoxingGlove : BasePart
 		m_gloveObject.transform.localRotation = Quaternion.identity;
 		if (m_gloveSolverIterations < 0)
 		{
-			m_gloveSolverIterations = (int)((float)m_gloveRigidbody.solverIterations * 1.6f);
+			const float gloveSolverIterationMultiplier = 1.6f;
+			m_gloveSolverIterations = (int)((float)m_gloveRigidbody.solverIterations * gloveSolverIterationMultiplier);
 		}
 		m_gloveRigidbody.solverIterations = m_gloveSolverIterations;
 		Collider gloveCollider = m_gloveObject.GetComponent<Collider>();
@@ -205,7 +209,8 @@ public class SpringBoxingGlove : BasePart
 		Rigidbody gloveBody = m_gloveObject.GetComponent<Rigidbody>();
 		if (gloveBody)
 		{
-			gloveBody.mass = 0.5f;
+			const float punchMass = 0.5f;
+			gloveBody.mass = punchMass;
 		}
 		m_state = SpringBoxingGlove.State.WindedUp;
 		m_gloveObject.SetActive(false);
@@ -239,7 +244,8 @@ public class SpringBoxingGlove : BasePart
 					BasePart jointPart = m_fixedJointsToBreak[jointIndex].gameObject.GetComponent<BasePart>();
 					if (jointPart)
 					{
-						jointPart.HandleJointBreak(1000f, true);
+						const float reportedPunchBreakForce = 1000f;
+						jointPart.HandleJointBreak(reportedPunchBreakForce, true);
 					}
 				}
 				m_fixedJointsToBreak[jointIndex] = null;
@@ -263,7 +269,8 @@ public class SpringBoxingGlove : BasePart
 		ConfigurableJoint joint = m_gloveObject.GetComponent<ConfigurableJoint>();
 		joint.targetPosition = new Vector3(m_targetDeviationX * ((contraption.GameplayRandom.Value() >= 0.5f) ? 1f : -1f), m_targetDistanceY, 0f);
 		SoftJointLimitSpring limitSpring = joint.linearLimitSpring;
-		limitSpring.spring = 0.1f;
+		const float punchLimitStiffness = 0.1f;
+		limitSpring.spring = punchLimitStiffness;
 		joint.linearLimitSpring = limitSpring;
 		JointDrive yDrive = joint.yDrive;
 		joint.yDrive = yDrive;
@@ -292,7 +299,8 @@ public class SpringBoxingGlove : BasePart
 		{
 			if (previousState == SpringBoxingGlove.State.Winding)
 			{
-				if (Time.time - m_rewindStartTime > m_WindingTime || m_gloveObject.transform.localPosition.magnitude < 0.1f || m_gloveObject.transform.localPosition.y > 0f)
+				const float retractedDistanceTolerance = 0.1f;
+				if (Time.time - m_rewindStartTime > m_WindingTime || m_gloveObject.transform.localPosition.magnitude < retractedDistanceTolerance || m_gloveObject.transform.localPosition.y > 0f)
 				{
 					m_state = SpringBoxingGlove.State.WindedUp;
 					m_enabled = false;
@@ -309,7 +317,8 @@ public class SpringBoxingGlove : BasePart
 			joint.targetPosition = Vector3.zero;
 			JointDrive yDrive = joint.yDrive;
 			float damperScale = 10f;
-			yDrive.positionDamper = damperScale * 0.25f;
+			const float windingDampingFraction = 0.25f;
+			yDrive.positionDamper = damperScale * windingDampingFraction;
 			yDrive.positionSpring = damperScale * m_targetDistanceY;
 			joint.yDrive = yDrive;
 			Collider gloveCollider = m_gloveObject.GetComponent<Collider>();
@@ -320,7 +329,8 @@ public class SpringBoxingGlove : BasePart
 			Rigidbody gloveBody = m_gloveObject.GetComponent<Rigidbody>();
 			if (gloveBody)
 			{
-				gloveBody.mass = 0.01f;
+				const float windingMass = 0.01f;
+				gloveBody.mass = windingMass;
 			}
 		}
 		if (m_state != SpringBoxingGlove.State.WindedUp && CachedRigidbody && m_gloveRigidbody)

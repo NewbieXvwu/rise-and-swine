@@ -366,9 +366,14 @@ public class Rope : BasePart
 			{
 				nextBody = m_nodes[nodeIndex + 1].rigidbody;
 			}
-			float relativeSpeed = (nodeBody.linearVelocity - 0.4f * previousBody.linearVelocity - 0.4f * nextBody.linearVelocity).magnitude;
-			nodeBody.AddForce(-0.02f * relativeSpeed * relativeSpeed * nodeBody.linearVelocity.normalized, ForceMode.Force);
-			nodeBody.linearDamping = 0.5f + 6f / (1f + 4f * maxEndpointSpeed * maxEndpointSpeed);
+			const float neighbourVelocityWeight = 0.4f;
+			const float relativeSpeedDrag = 0.02f;
+			const float nodeBaseDamping = 0.5f;
+			const float nodeExtraDampingAtRest = 6f;
+			const float endpointSpeedDampingFalloff = 4f;
+			float relativeSpeed = (nodeBody.linearVelocity - neighbourVelocityWeight * previousBody.linearVelocity - neighbourVelocityWeight * nextBody.linearVelocity).magnitude;
+			nodeBody.AddForce(-relativeSpeedDrag * relativeSpeed * relativeSpeed * nodeBody.linearVelocity.normalized, ForceMode.Force);
+			nodeBody.linearDamping = nodeBaseDamping + nodeExtraDampingAtRest / (1f + endpointSpeedDampingFalloff * maxEndpointSpeed * maxEndpointSpeed);
 		}
 		for (int linkIndex = 1; linkIndex < m_nodes.Count; linkIndex++)
 		{
@@ -378,27 +383,33 @@ public class Rope : BasePart
 				Rigidbody nextBody = m_nodes[linkIndex].rigidbody;
 				Vector3 linkVector = nextBody.gameObject.transform.position - previousBody.gameObject.transform.position;
 				float linkDistance = linkVector.magnitude;
-				if (linkDistance > 0.5f)
+				const float tensionStartDistance = 0.5f;
+				const float compressionStartDistance = 0.4f;
+				if (linkDistance > tensionStartDistance)
 				{
-					linkDistance -= 0.5f;
+					linkDistance -= tensionStartDistance;
 					if (linkDistance < 1f)
 					{
-						linkDistance = Mathf.Pow(linkDistance, 0.75f);
+						const float smallStretchExponent = 0.75f;
+						linkDistance = Mathf.Pow(linkDistance, smallStretchExponent);
 					}
 					else
 					{
 						linkDistance = Mathf.Pow(linkDistance, 2f);
 					}
-					linkDistance = Mathf.Clamp(linkDistance, 0f, 2f);
+					const float maxTensionResponse = 2f;
+					const float linkTensionScale = 70f;
+					linkDistance = Mathf.Clamp(linkDistance, 0f, maxTensionResponse);
 					linkVector = linkDistance * linkVector.normalized;
 					Vector3 oppositeForce = -linkVector;
-					previousBody.AddForce(70f * linkVector, ForceMode.Force);
-					nextBody.AddForce(70f * oppositeForce, ForceMode.Force);
+					previousBody.AddForce(linkTensionScale * linkVector, ForceMode.Force);
+					nextBody.AddForce(linkTensionScale * oppositeForce, ForceMode.Force);
 				}
-				else if (linkDistance < 0.4f)
+				else if (linkDistance < compressionStartDistance)
 				{
-					previousBody.AddForce(50f * (linkDistance - 0.4f) * linkVector.normalized, ForceMode.Force);
-					nextBody.AddForce(-50f * (linkDistance - 0.4f) * linkVector.normalized, ForceMode.Force);
+					const float linkCompressionScale = 50f;
+					previousBody.AddForce(linkCompressionScale * (linkDistance - compressionStartDistance) * linkVector.normalized, ForceMode.Force);
+					nextBody.AddForce(-linkCompressionScale * (linkDistance - compressionStartDistance) * linkVector.normalized, ForceMode.Force);
 				}
 			}
 		}
@@ -410,6 +421,8 @@ public class Rope : BasePart
 
 	private void PullEndpoints()
 	{
+		const float innerLinkBreakDistance = 1.25f;
+		const float endLinkBreakDistance = 1.75f;
 		float totalLength = 0f;
 		for (int nodeIndex = 1; nodeIndex < m_nodes.Count; nodeIndex++)
 		{
@@ -420,13 +433,13 @@ public class Rope : BasePart
 				float linkDistance = Vector3.Distance(previousBody.position, nextBody.position);
 				if (nodeIndex > 1 && nodeIndex < m_nodes.Count - 2)
 				{
-					if (linkDistance > 1.25f)
+					if (linkDistance > innerLinkBreakDistance)
 					{
 						Cut(nodeIndex);
 						return;
 					}
 				}
-				else if (linkDistance > 1.75f)
+				else if (linkDistance > endLinkBreakDistance)
 				{
 					Cut(nodeIndex);
 					return;
@@ -434,14 +447,16 @@ public class Rope : BasePart
 				totalLength += linkDistance;
 			}
 		}
-		float restLength = 0.5f * (float)m_nodes.Count;
-		float stretchFactor = totalLength / (1.18f * restLength) - 1f;
+		const float restLengthPerNode = 0.5f;
+		const float endpointSlackMultiplier = 1.18f;
+		float restLength = restLengthPerNode * (float)m_nodes.Count;
+		float stretchFactor = totalLength / (endpointSlackMultiplier * restLength) - 1f;
 		float maxStretch = 0.4f;
 		stretchFactor = maxStretch * ResponseCurve(stretchFactor / maxStretch);
 		stretchFactor = Mathf.Clamp(stretchFactor, 0f, maxStretch);
 		float stretchDelta = stretchFactor - m_previousStretchFactor;
 		m_previousStretchFactor = stretchFactor;
-		if (totalLength > 1.18f * restLength)
+		if (totalLength > endpointSlackMultiplier * restLength)
 		{
 			Rigidbody endpointBody = m_nodes[0].rigidbody;
 			Rigidbody neighbourBody = m_nodes[1].rigidbody;
@@ -449,11 +464,13 @@ public class Rope : BasePart
 			Vector3 neighbourPosition = neighbourBody.position;
 			if (stretchDelta < 0f)
 			{
-				stretchFactor *= 0.7f;
+				const float stretchRecoveryScale = 0.7f;
+				stretchFactor *= stretchRecoveryScale;
 			}
 			float maxPullForce = 750f;
 			float forceMagnitude = maxPullForce * stretchFactor;
-			forceMagnitude = Mathf.Clamp(forceMagnitude, 0f, 300f);
+			const float endpointForceCap = 300f;
+			forceMagnitude = Mathf.Clamp(forceMagnitude, 0f, endpointForceCap);
 			Vector3 pullVector = forceMagnitude * (neighbourPosition - endpointPosition).normalized;
 			if (LeftPart)
 			{

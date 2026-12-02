@@ -33,7 +33,8 @@ public class Rocket : BasePropulsion
 			m_visualization = bottle.gameObject;
 		}
 		m_initialScale = base.transform.localScale;
-		m_timeBoostStarted = -1000f;
+		const float unstartedBoostTime = -1000f;
+		m_timeBoostStarted = unstartedBoostTime;
 		m_boostUsed = false;
 		m_currentAlpha = 1f;
 		m_bottleContentFadeOutAlpha = 1f;
@@ -134,7 +135,8 @@ public class Rocket : BasePropulsion
 		{
 			if (m_visualization)
 			{
-				m_visualization.transform.localPosition = UnityEngine.Random.insideUnitCircle * 0.1f;
+				const float ignitionShakeRadius = 0.1f;
+				m_visualization.transform.localPosition = UnityEngine.Random.insideUnitCircle * ignitionShakeRadius;
 			}
 			return;
 		}
@@ -153,7 +155,10 @@ public class Rocket : BasePropulsion
 					if (cork)
 					{
 						cork.parent = base.transform.parent;
-						cork.GetComponent<Cork>().Fly(-20f * base.transform.right, 200f, 0.75f);
+						const float corkEjectionSpeed = 20f;
+						const float corkSpinSpeed = 200f;
+						const float corkLifetime = 0.75f;
+						cork.GetComponent<Cork>().Fly(-corkEjectionSpeed * base.transform.right, corkSpinSpeed, corkLifetime);
 					}
 				}
 			}
@@ -280,7 +285,8 @@ public class Rocket : BasePropulsion
 				tnt.Explode();
 			}
 		}
-		WPFMonoBehaviour.effectManager.CreateParticles(m_smokeCloud, transform.position - Vector3.forward * 12f, true);
+		const float explosionSmokeDepthOffset = 12f;
+		WPFMonoBehaviour.effectManager.CreateParticles(m_smokeCloud, transform.position - Vector3.forward * explosionSmokeDepthOffset, true);
 		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, transform.position);
 		CachedRenderer.enabled = false;
 		StartCoroutine(ShineExplosionLight());
@@ -316,15 +322,19 @@ public class Rocket : BasePropulsion
 	{
 		Vector3 offset = target.transform.position - transform.position;
 		float distance = Mathf.Max(offset.magnitude, 1f);
-		float impulse = forceFactor * m_explosionImpulse / Mathf.Pow(distance, 1.5f);
+		const float impulseFalloffExponent = 1.5f;
+		float impulse = forceFactor * m_explosionImpulse / Mathf.Pow(distance, impulseFalloffExponent);
 		Rigidbody targetBody = target.GetComponent<Rigidbody>();
-		if (targetBody.mass < 0.1f)
+		const float veryLightBodyMass = 0.1f;
+		const float fullImpulseMass = 0.4f;
+		// The lightest bodies get an extra reduction compared with the normal mass scaling.
+		if (targetBody.mass < veryLightBodyMass)
 		{
 			impulse *= targetBody.mass;
 		}
-		else if (targetBody.mass < 0.4f)
+		else if (targetBody.mass < fullImpulseMass)
 		{
-			impulse *= targetBody.mass / 0.4f;
+			impulse *= targetBody.mass / fullImpulseMass;
 		}
 		targetBody.AddForce(impulse * offset.normalized, ForceMode.Impulse);
 	}
