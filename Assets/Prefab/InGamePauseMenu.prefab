@@ -134,7 +134,7 @@ GameObject:
   - component: {fileID: 23024552584869738}
   - component: {fileID: 33001628467626222}
   - component: {fileID: 114908313178958726}
-  - component: {fileID: 1723673638819957389}
+  - component: {fileID: 906906558248864329}
   m_Layer: 10
   m_Name: NoConnection
   m_TagString: Untagged
@@ -232,7 +232,7 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
---- !u!114 &1723673638819957389
+--- !u!114 &906906558248864329
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

@@ -6529,7 +6529,7 @@ GameObject:
   - component: {fileID: 114214314462523232}
   - component: {fileID: 114523819969722577}
   - component: {fileID: 114213213199738494}
-  - component: {fileID: 987929226434324067}
+  - component: {fileID: 5724206942136242849}
   m_Layer: 10
   m_Name: DisabledOKButton
   m_TagString: Untagged
@@ -6707,7 +6707,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a1c5dc5465231a84d119178e761361e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!114 &987929226434324067
+--- !u!114 &5724206942136242849
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

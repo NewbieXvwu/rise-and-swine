@@ -488,7 +488,7 @@ GameObject:
   - component: {fileID: 114057174545565611}
   - component: {fileID: 114103214749790779}
   - component: {fileID: 114981473634247299}
-  - component: {fileID: 957582328459149218}
+  - component: {fileID: 4133913134113114121}
   m_Layer: 10
   m_Name: LevelButton
   m_TagString: Untagged
@@ -656,7 +656,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   playWholeAnimation: 1
   activateAnimationName: ButtonShake
---- !u!114 &957582328459149218
+--- !u!114 &4133913134113114121
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

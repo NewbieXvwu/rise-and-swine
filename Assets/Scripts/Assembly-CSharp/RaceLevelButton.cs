@@ -34,6 +34,11 @@ public class RaceLevelButton : MonoBehaviour
 		}
 		else if (!flag3)
 		{
+			if (!shake)
+			{
+				Debug.LogError("RaceLevelButton has no ButtonShake clip assigned.", this);
+				return;
+			}
 			AnimationPlayback animation = gameObject.AddComponent<AnimationPlayback>();
 			animation.AddClip(shake, shake.name);
 			ButtonAnimation buttonAnimation = gameObject.AddComponent<ButtonAnimation>();

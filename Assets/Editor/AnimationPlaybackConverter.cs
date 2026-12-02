@@ -24,6 +24,8 @@ public static class AnimationPlaybackConverter
 {
 	private static readonly Dictionary<string, string> s_AssetText = new Dictionary<string, string>();
 
+	private static readonly HashSet<Animation> s_PreparedReferences = new HashSet<Animation>();
+
 	// Purely visual background waves. Every owner of both clips is listed:
 	// the three resources prefabs and the six menu/selector scenes that carry
 	// a baked copy. No code reads these components.
@@ -441,84 +443,40 @@ public static class AnimationPlaybackConverter
 
 	public static ConversionReport[] ConvertButtonShakeBatch()
 	{
-		PrepareUnscaledAnimations();
-		ConversionReport[] reports = ConvertBatch("Button shake", ButtonShakeAssets, ButtonShakeClips);
-		RebindUnscaledAnimations();
-		return reports;
+		return ConvertBatch("Button shake", ButtonShakeAssets, ButtonShakeClips, null, PrepareUnscaledAnimations, RebindUnscaledAnimations);
 	}
 
-	private static void PrepareUnscaledAnimations()
+	private static void PrepareUnscaledAnimations(GameObject root)
 	{
-		foreach (string path in ButtonShakeAssets)
+		foreach (UnscaledAnimation unscaled in root.GetComponentsInChildren<UnscaledAnimation>(true))
 		{
-			if (!path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
+			using (var serialized = new SerializedObject(unscaled))
 			{
-				continue;
-			}
-			GameObject root = PrefabUtility.LoadPrefabContents(path);
-			bool changed = false;
-			try
-			{
-				foreach (UnscaledAnimation unscaled in root.GetComponentsInChildren<UnscaledAnimation>(true))
+				SerializedProperty animation = serialized.FindProperty("animation");
+				if (animation.objectReferenceValue is Animation legacy)
 				{
-					using (var serialized = new SerializedObject(unscaled))
-					{
-						SerializedProperty animation = serialized.FindProperty("animation");
-						if (animation.objectReferenceValue != null)
-						{
-							animation.objectReferenceValue = null;
-							serialized.ApplyModifiedPropertiesWithoutUndo();
-							changed = true;
-						}
-					}
+					s_PreparedReferences.Add(legacy);
 				}
-			}
-			finally
-			{
-				if (changed)
-				{
-					PrefabUtility.SaveAsPrefabAsset(root, path);
-				}
-				PrefabUtility.UnloadPrefabContents(root);
+				animation.objectReferenceValue = null;
+				serialized.ApplyModifiedPropertiesWithoutUndo();
 			}
 		}
 	}
 
-	private static void RebindUnscaledAnimations()
+	private static void RebindUnscaledAnimations(GameObject root)
 	{
-		foreach (string path in ButtonShakeAssets)
+		foreach (UnscaledAnimation unscaled in root.GetComponentsInChildren<UnscaledAnimation>(true))
 		{
-			if (!path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
+			AnimationPlayback playback = unscaled.GetComponent<AnimationPlayback>();
+			if (!playback)
 			{
-				continue;
+				Debug.LogError("Could not rebind UnscaledAnimation on " + PathOf(unscaled.transform), unscaled);
+				throw new InvalidOperationException("Could not rebind UnscaledAnimation on " + PathOf(unscaled.transform));
 			}
-			GameObject root = PrefabUtility.LoadPrefabContents(path);
-			bool changed = false;
-			try
+			using (var serialized = new SerializedObject(unscaled))
 			{
-				foreach (UnscaledAnimation unscaled in root.GetComponentsInChildren<UnscaledAnimation>(true))
-				{
-					AnimationPlayback playback = unscaled.GetComponent<AnimationPlayback>();
-					if (!playback)
-					{
-						Debug.LogError("Could not rebind UnscaledAnimation on " + PathOf(unscaled.transform), unscaled);
-						continue;
-					}
-					using (var serialized = new SerializedObject(unscaled))
-					{
-						serialized.FindProperty("animation").objectReferenceValue = playback;
-						serialized.ApplyModifiedPropertiesWithoutUndo();
-						changed = true;
-					}
-				}
-			}
-			finally
-			{
-				if (changed)
-				{
-					PrefabUtility.SaveAsPrefabAsset(root, path);
-				}
-				PrefabUtility.UnloadPrefabContents(root);
+				serialized.FindProperty("animation").objectReferenceValue = playback;
+				serialized.ApplyModifiedPropertiesWithoutUndo();
 			}
 		}
 	}
@@ -693,11 +651,14 @@ public static class AnimationPlaybackConverter
 		return ConvertBatch("Mask animations", MaskAssets, MaskClips);
 	}
 
-	public static ConversionReport[] ConvertBatch(string label, string[] assets, string[] clipNames, string[] ignoredConsumers = null)
+	public static ConversionReport[] ConvertBatch(string label, string[] assets, string[] clipNames, string[] ignoredConsumers = null, Action<GameObject> prepareRoot = null, Action<GameObject> afterConvert = null)
 	{
 		s_AssetText.Clear();
+		s_PreparedReferences.Clear();
 		var batch = new HashSet<string>(assets);
 		ConversionContext context = BuildContext(batch, clipNames, ignoredConsumers);
+		context.PrepareRoot = prepareRoot;
+		context.AfterConvert = afterConvert;
 		var reports = new List<ConversionReport>(assets.Length);
 		try
 		{
@@ -1033,6 +994,10 @@ public static class AnimationPlaybackConverter
 
 	private static bool HasSerializedReference(Animation animation, string assetPath, ConversionContext context)
 	{
+		if (s_PreparedReferences.Contains(animation))
+		{
+			return false;
+		}
 		int index = 0;
 		foreach (Animation sibling in animation.gameObject.GetComponents<Animation>())
 		{
@@ -1116,12 +1081,15 @@ public static class AnimationPlaybackConverter
 		GameObject root = PrefabUtility.LoadPrefabContents(path);
 		try
 		{
+			context.PrepareRoot?.Invoke(root);
 			ConvertRoot(root, path, context, report);
+			context.AfterConvert?.Invoke(root);
 			if (report.Converted > 0)
 			{
 				GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, path);
 				if (!saved)
 				{
+					Debug.LogError($"Could not save prefab {path}.");
 					throw new InvalidOperationException($"Could not save prefab {path}.");
 				}
 				AssetDatabase.SaveAssets();
@@ -1651,6 +1619,10 @@ public static class AnimationPlaybackConverter
 		public ISet<string> OwnedClips;
 
 		public ISet<string> IgnoredConsumers;
+
+		public Action<GameObject> PrepareRoot;
+
+		public Action<GameObject> AfterConvert;
 
 		public readonly HashSet<AnimationClip> AlreadyConvertedClips = new HashSet<AnimationClip>();
 

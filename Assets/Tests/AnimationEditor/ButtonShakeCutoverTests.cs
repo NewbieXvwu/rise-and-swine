@@ -7,7 +7,9 @@ using System.Reflection;
 using NUnit.Framework;
 using RiseAndSwine.Modding;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public sealed class ButtonShakeCutoverTests
 {
@@ -45,20 +47,75 @@ public sealed class ButtonShakeCutoverTests
 			Assert.AreEqual(owner.Value, playback.Clip.name, owner.Key);
 			using (var serialized = new SerializedObject(playback))
 			{
-				Assert.AreEqual(playback.Clip, serialized.FindProperty("m_Clip").objectReferenceValue, owner.Key);
-				Assert.AreEqual(1, serialized.FindProperty("m_Clips").arraySize, owner.Key);
-				Assert.AreEqual(owner.Value, serialized.FindProperty("m_ClipNames").GetArrayElementAtIndex(0).stringValue, owner.Key);
+				SerializedProperty clip = serialized.FindProperty("m_Clip");
+				SerializedProperty clips = serialized.FindProperty("m_Clips");
+				SerializedProperty names = serialized.FindProperty("m_ClipNames");
+				SerializedProperty wraps = serialized.FindProperty("m_ClipWrapModes");
+				Assert.AreEqual(playback.Clip, clip.objectReferenceValue, owner.Key);
+				Assert.AreEqual(1, clips.arraySize, owner.Key);
+				Assert.AreSame(clip.objectReferenceValue, clips.GetArrayElementAtIndex(0).objectReferenceValue, owner.Key + " clip reference");
+				Assert.AreEqual(owner.Value, names.GetArrayElementAtIndex(0).stringValue, owner.Key);
+				Assert.AreEqual((int)PlaybackWrapMode.Once, wraps.GetArrayElementAtIndex(0).intValue, owner.Key + " wrap");
 			}
 			Assert.IsNull(target.GetComponent<Animation>(), owner.Key + " still has a legacy Animation");
+			System.Type buttonType = Type.GetType("ButtonAnimation, Assembly-CSharp", throwOnError: true);
+			Component button = target.GetComponentInParent(buttonType);
+			if (button)
+			{
+				using (var serialized = new SerializedObject(button))
+				{
+					Assert.AreEqual(owner.Value, serialized.FindProperty("activateAnimationName").stringValue, owner.Key + " wrong ButtonAnimation");
+				}
+			}
 		}
 	}
 
 	[Test]
-	public void CakeRaceMenuSceneUsesPlaybackAndNotAnimation()
+	public void ButtonAnimationOnEnableWithEmptyNameKeepsTheDefaultStatePlaying()
 	{
-		string text = File.ReadAllText("Assets/Scene/Scenes/UI/CakeRaceMenu.unity");
-		StringAssert.Contains("m_ClipNames:\n  - ButtonShake", text);
-		Assert.IsFalse(RegexHasLegacyButtonShake(text), "CakeRaceMenu still has a legacy ButtonShake Animation");
+		var root = new GameObject("Button");
+		var clip = new AnimationClip { legacy = false };
+		clip.SetCurve("", typeof(Transform), "localPosition.x", AnimationCurve.Linear(0f, 0f, 1f, 1f));
+		try
+		{
+			AnimationPlayback playback = root.AddComponent<AnimationPlayback>();
+			playback.AddClip(clip, "ButtonShake");
+			playback.Clip = clip;
+			Assert.IsTrue(playback.Play("ButtonShake"));
+			float before = playback.GetState(clip).Time;
+			System.Type type = Type.GetType("ButtonAnimation, Assembly-CSharp", throwOnError: true);
+			root.AddComponent(type);
+			Assert.IsTrue(playback.IsPlayingClip("ButtonShake"), "empty ActivateAnimationName must not stop the default state");
+			Assert.AreEqual(before, playback.GetState(clip).Time, 1e-4f, "empty ActivateAnimationName must not reset the default state");
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(root);
+			UnityEngine.Object.DestroyImmediate(clip);
+		}
+	}
+
+	[Test]
+	public void CakeRaceMenuLeaderboardUsesPlaybackAtTheExactPath()
+	{
+		Scene scene = EditorSceneManager.OpenScene("Assets/Scene/Scenes/UI/CakeRaceMenu.unity", OpenSceneMode.Additive);
+		try
+		{
+			Transform target = scene.GetRootGameObjects().Select(root => root.transform.Find("RightButtons/Leaderboard")).FirstOrDefault(found => found);
+			Assert.IsNotNull(target, "CakeRaceMenu/RightButtons/Leaderboard");
+			AnimationPlayback playback = target.GetComponent<AnimationPlayback>();
+			Assert.IsNotNull(playback, "Leaderboard playback");
+			using (var serialized = new SerializedObject(playback))
+			{
+				SerializedProperty clip = serialized.FindProperty("m_Clip");
+				Assert.AreEqual("ButtonShake", (clip.objectReferenceValue as AnimationClip).name);
+				Assert.IsNull(target.GetComponent<Animation>(), "Leaderboard still has a legacy Animation");
+			}
+		}
+		finally
+		{
+			EditorSceneManager.CloseScene(scene, true);
+		}
 	}
 
 	[Test]
@@ -70,11 +127,15 @@ public sealed class ButtonShakeCutoverTests
 		Assert.IsNull(AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/Playback/ButtonShake_Playback.anim"));
 		GameObject dialog = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/DailyChallengeDialog.prefab");
 		Type unscaledType = Type.GetType("UnscaledAnimation, Assembly-CSharp", throwOnError: true);
-		foreach (Component unscaled in dialog.GetComponentsInChildren(unscaledType, true))
+		Component[] unscaledTargets = dialog.GetComponentsInChildren(unscaledType, true);
+		Assert.AreEqual(3, unscaledTargets.Length, "expected three UnscaledAnimation targets");
+		foreach (Component unscaled in unscaledTargets)
 		{
 			using (var serialized = new SerializedObject(unscaled))
 			{
-				Assert.IsInstanceOf<AnimationPlayback>(serialized.FindProperty("animation").objectReferenceValue, "UnscaledAnimation must be rebound");
+				AnimationPlayback playback = serialized.FindProperty("animation").objectReferenceValue as AnimationPlayback;
+				Assert.IsNotNull(playback, "UnscaledAnimation must be rebound to a playback");
+				Assert.AreEqual("ButtonShake", playback.Clip.name, "UnscaledAnimation points at the wrong clip");
 			}
 		}
 	}
@@ -90,17 +151,6 @@ public sealed class ButtonShakeCutoverTests
 		}
 	}
 
-	private static bool RegexHasLegacyButtonShake(string text)
-	{
-		const string guid = "25c3839c99f242944e85d865a7abd119";
-		foreach (System.Text.RegularExpressions.Match block in System.Text.RegularExpressions.Regex.Matches(text, @"(?ms)^--- !u!111 &(\d+).*?(?=^--- !u!|\z)"))
-		{
-			if (block.Value.Contains(guid))
-			{
-				return true;
-			}
-		}
-		return false;
-	}
+
 }
 #endif

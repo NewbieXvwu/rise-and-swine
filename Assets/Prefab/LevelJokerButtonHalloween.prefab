@@ -1343,7 +1343,7 @@ GameObject:
   - component: {fileID: 114778312669103541}
   - component: {fileID: 114222894666636332}
   - component: {fileID: 114164446010678039}
-  - component: {fileID: 9013691750637824384}
+  - component: {fileID: 1456008816240508437}
   m_Layer: 10
   m_Name: LevelJokerButtonHalloween
   m_TagString: Untagged
@@ -1512,7 +1512,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   playWholeAnimation: 1
   activateAnimationName: ButtonShake
---- !u!114 &9013691750637824384
+--- !u!114 &1456008816240508437
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
