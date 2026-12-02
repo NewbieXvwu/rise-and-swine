@@ -19,7 +19,7 @@ public class RewardView : WPFMonoBehaviour
 		if (m_animationPlaying)
 		{
 			m_animationPlaying.Play();
-			PlaybackState state = m_animationPlaying[m_animationPlaying.Clip.name];
+			PlaybackState state = m_animationPlaying.GetState(m_animationPlaying.Clip);
 			if (state != null)
 			{
 				state.Time = m_animationTime;
@@ -67,7 +67,7 @@ public class RewardView : WPFMonoBehaviour
 		{
 			if (m_animationPlaying.IsPlaying)
 			{
-				PlaybackState state = m_animationPlaying[m_animationPlaying.Clip.name];
+				PlaybackState state = m_animationPlaying.GetState(m_animationPlaying.Clip);
 				if (state != null)
 				{
 					m_animationTime = state.Time;

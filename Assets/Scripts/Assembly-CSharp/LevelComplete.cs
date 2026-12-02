@@ -986,7 +986,7 @@ public class LevelComplete : WPFMonoBehaviour
 		if (episode != string.Empty && Singleton<GameManager>.Instance.CurrentEpisodeThreeStarred() && !GameProgress.IsEpisodeThreeStarred(episode))
 		{
 			GameProgress.SetEpisodeThreeStarred(episode, true);
-			Play(m_episodeThreeStarStamp);
+			PlayStamp(m_episodeThreeStarStamp);
 			GameObject gameObject = (!(episode == "RaceLevelSelection")) ? Instantiate<GameObject>(episodeTitles[episodeIndex]) : Instantiate<GameObject>(roadHogsTitle);
 			gameObject.transform.parent = m_episodeThreeStarStamp.transform;
 			gameObject.transform.localPosition = new Vector3(0f, 0.345f, 0f);
@@ -1272,11 +1272,7 @@ public class LevelComplete : WPFMonoBehaviour
 			playback.Play(clip);
 			return;
 		}
-		Animation legacy = target ? target.GetComponent<Animation>() : null;
-		if (legacy)
-		{
-			legacy.Play(clip);
-		}
+		Debug.LogError($"LevelComplete cannot play '{clip}': {PathOf(target)} has no AnimationPlayback.", target);
 	}
 
 	private static void Play(Transform target, string clip)
@@ -1292,11 +1288,34 @@ public class LevelComplete : WPFMonoBehaviour
 			playback.Play();
 			return;
 		}
+		Debug.LogError($"LevelComplete cannot play the default clip: {PathOf(target)} has no AnimationPlayback.", target);
+	}
+
+	private static void PlayStamp(GameObject target)
+	{
+		// EpisodeThreeStarStamp is the one legacy owner left until the typed
+		// m_Enabled binding lands; do not turn this into a general fallback.
 		Animation legacy = target ? target.GetComponent<Animation>() : null;
 		if (legacy)
 		{
 			legacy.Play();
+			return;
 		}
+		Debug.LogError($"LevelComplete cannot play the stamp: {PathOf(target)} has neither AnimationPlayback nor the protected legacy Animation.", target);
+	}
+
+	private static string PathOf(GameObject target)
+	{
+		if (!target)
+		{
+			return "<missing>";
+		}
+		string path = target.name;
+		for (Transform parent = target.transform.parent; parent; parent = parent.parent)
+		{
+			path = parent.name + "/" + path;
+		}
+		return path;
 	}
 
 	private static void Play(Transform target)
@@ -1313,12 +1332,7 @@ public class LevelComplete : WPFMonoBehaviour
 			playback.Play(clip);
 			return;
 		}
-		Animation legacy = target ? target.GetComponent<Animation>() : null;
-		if (legacy)
-		{
-			legacy.wrapMode = WrapMode.Loop;
-			legacy.Play(clip);
-		}
+		Debug.LogError($"LevelComplete cannot loop '{clip}': {PathOf(target)} has no AnimationPlayback.", target);
 	}
 
 	private static void PlayLoop(Transform target, string clip)

@@ -9177,12 +9177,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
   m_Clip: {fileID: 7400000, guid: ec7f12e5940e6c8d4d5b8d627a4ddcd3, type: 2}
   m_Clips:
-  - {fileID: 0}
   - {fileID: 7400000, guid: ec7f12e5940e6c8d4d5b8d627a4ddcd3, type: 2}
   m_ClipNames:
-  - 
   - RewardAnimation
-  m_ClipWrapModes: 0000000000000000i
+  m_ClipWrapModes: 00000000i
   m_PlayAutomatically: 0
   m_WrapMode: 0
   m_Clock: 0

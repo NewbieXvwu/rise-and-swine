@@ -12,7 +12,7 @@ Status: implemented
 - `LevelComplete` 的所有 `GetComponent<Animation>()` 改为 typed `AnimationPlayback` helper：`Play(GameObject/Transform, name)`、`PlayLoop`、`Play(default)`；`wrapMode = Loop` 改为 `PlaybackWrapMode.Loop`。
 - `RewardView.m_animationPlaying` 改为 `AnimationPlayback`，`OnEnable`/`Update` 用 `PlaybackState.Time` 保存/恢复时间；仍保留 `m_animationNode` 的播放路径。
 - 转换器增加 `LevelCompleteAssets`/`LevelCompleteClips` 和 `Convert Level Complete`。
-- 三个共享剪辑（`LevelCompleteLockAnimation`、`LevelCompleteShadowAnimation`、`LevelCompleteUnlockPartAnimation`、`PigLevelCompleteAnimation` 中的前三个仍被其它 owner 使用）使用隔离副本；其余 7 个剪辑翻成非 legacy。副本的 `m_ClipNames` 保持原名，LevelComplete 按名播放。
+- 四个共享剪辑（`LevelCompleteLockAnimation`、`LevelCompleteShadowAnimation`、`LevelCompleteUnlockPartAnimation`、`PigLevelCompleteAnimation`）使用隔离副本；其余 6 个剪辑翻成非 legacy。副本的 `m_ClipNames` 保持原名，LevelComplete 按名播放。
 
 ## Alternatives considered
 
@@ -22,9 +22,9 @@ Status: implemented
 
 ## Consequences
 
-- 旧组件 143 → 112；旧剪辑 42 → 35；本批 30 个组件、10 个剪辑，3 个副本。
+- 旧组件 143 → 113；旧剪辑 42 → 36；本批 30 个组件、10 个剪辑，4 个副本。
 - 30 个 LevelComplete 屏幕 owner 使用 playback；21 个旧 owner（20 个 PigMechanic/Wrench + 1 个 stamp）保持旧版。
-- 4 个共享剪辑仍 legacy，3 个副本非 legacy，留给后续 owner 批次合并。
+- 4 个共享剪辑仍 legacy，4 个副本非 legacy，留给后续 owner 批次合并。
 
 ## E6
 
