@@ -80,6 +80,7 @@ internal static class SpineBakeCallbackParity
 		{
 			Animation = owner.AddComponent<SkeletonAnimation>();
 			Animation.skeletonDataAsset = data;
+			Animation.initialSkinName = baked.InitialSkinName;
 			Fields.AnimationName.SetValue(Animation, initial);
 			Animation.loop = loop;
 			Animation.Initialize(false);
@@ -277,7 +278,10 @@ internal static class SpineBakeCallbackParity
 		int scenarios = 0;
 		int callbacks = 0;
 		int events = 0;
-		foreach (SpineBakeParity.Rig rig in SpineBakeParity.Batch1.Concat(SpineBakeParity.Batch2).Concat(SpineBakeParity.Batch3).Concat(SpineBakeParity.Batch4).Concat(SpineBakeParity.Batch5).Concat(SpineBakeParity.Batch6).Concat(SpineBakeParity.Batch7))
+		foreach (SpineBakeParity.Rig rig in new[] { SpineBakeParity.ElPorkado }
+			.Concat(SpineBakeParity.Batch1).Concat(SpineBakeParity.Batch2).Concat(SpineBakeParity.Batch3)
+			.Concat(SpineBakeParity.Batch4).Concat(SpineBakeParity.Batch5).Concat(SpineBakeParity.Batch6)
+			.Concat(SpineBakeParity.Batch7).Concat(SpineBakeParity.Batch7Constraints).Concat(SpineBakeParity.Batch8Ik))
 		{
 			SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.DataPath);
 			SkeletonData data = dataAsset.GetSkeletonData(false);
@@ -548,7 +552,7 @@ internal static class SpineBakeCallbackParity
 		var owner = new GameObject("SpineBakeCallbackParity");
 		try
 		{
-			using (var baked = new SpineBakeParity.BakedInstance(rig.PrefabPath, dataAsset, scenario.Initial, scenario.InitialLoop, rig.PlayerPath))
+			using (var baked = new SpineBakeParity.BakedInstance(rig.PrefabPath, dataAsset, scenario.Initial, scenario.InitialLoop, rig.PlayerPath, rig.SkinName))
 			{
 				var live = new LiveSide(owner, dataAsset, baked.Playback, scenario.Initial, scenario.InitialLoop);
 				var compact = new BakedSide(baked.Playback);
@@ -586,6 +590,8 @@ internal static class SpineBakeCallbackParity
 					{
 						baked.Playback.LateUpdate();
 					}
+					string boneError = SpineBakeParity.CompareBones(at, live.Animation.skeleton, baked.Playback.Skeleton);
+					if (boneError != null) return boneError;
 					string poseError = SpineBakeParity.ComparePose(at, live.Animation.skeleton, baked.Playback, error);
 					if (poseError != null)
 					{

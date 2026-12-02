@@ -13,7 +13,6 @@ public static class SaveCompatFixture
 {
 	public const string ProgressKey = "56SA%FG42Dv5#4aG67f2";
 	public const string PlayerKey = "player-1z9dD2wS2,h";
-	public const string AchievementKey = "fHHg5#%3RRfnJi78&%lP?65";
 	public const string ContraptionKey = "3b91A049Ca7HvSjhxT35";
 
 	private const string SupportTypeName = "SaveCompatTestSupport, Assembly-CSharp";
@@ -74,16 +73,6 @@ public static class SaveCompatFixture
 		return (byte[])Invoke("LoadAndSaveSettingsXml", sourcePath, destinationPath);
 	}
 
-	public static byte[] WriteAchievements(string path)
-	{
-		return (byte[])Invoke("WriteAchievements", path);
-	}
-
-	public static byte[] LoadAndSaveAchievements(string sourcePath, string destinationPath)
-	{
-		return (byte[])Invoke("LoadAndSaveAchievements", sourcePath, destinationPath);
-	}
-
 	public static string ContraptionFileName()
 	{
 		return (string)Invoke("ContraptionFileName");
@@ -137,11 +126,6 @@ public static class SaveCompatFixture
 			CultureInfo.CurrentCulture = previousCulture;
 			CultureInfo.CurrentUICulture = previousUiCulture;
 		}
-	}
-
-	public static void WithInvariantCulture(Action action)
-	{
-		WithCulture(string.Empty, action);
 	}
 
 	private static object Invoke(string methodName, params object[] arguments)

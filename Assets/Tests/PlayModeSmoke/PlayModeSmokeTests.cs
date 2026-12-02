@@ -18,10 +18,22 @@ public sealed class PlayModeSmokeTests
 	[Timeout(120_000)]
 	public IEnumerator MainMenuToLevelCompleteAndSave()
 	{
+		yield return Run(false);
+	}
+
+	[UnityTest]
+	[Timeout(120_000)]
+	public IEnumerator WorkshopConvertsToAlien()
+	{
+		yield return Run(true);
+	}
+
+	private static IEnumerator Run(bool workshop)
+	{
 		string profile = Path.GetFullPath(Path.Combine(
 			Application.dataPath, "..", "Library", "PlayModeSmoke", Guid.NewGuid().ToString("N")));
 		Directory.CreateDirectory(profile);
-		Invoke("Begin", profile);
+		Invoke("Begin", profile, workshop);
 		try
 		{
 			while (!(bool)Property("Finished"))
@@ -31,6 +43,7 @@ public sealed class PlayModeSmokeTests
 
 			string failure = (string)Property("Failure");
 			Assert.That(failure, Is.Null.Or.Empty, "The PlayMode smoke run failed: " + failure);
+			if (workshop) yield break;
 			Assert.That(Property("SavedLevel"), Is.EqualTo("Level_21"), "The smoke run completed a different level.");
 			Assert.That(Property("SavedCompleted"), Is.True,
 				"Progress.dat did not record Level_21 as completed after the results screen.");

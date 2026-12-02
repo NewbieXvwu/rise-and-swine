@@ -26,8 +26,8 @@ Transform:
   m_GameObject: {fileID: 1993181165684304194}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.006099999, y: -0.012100011, z: 0}
-  m_LocalScale: {x: 0.66999996, y: 0.65999997, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8577996873209211418}
@@ -47,8 +47,9 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: uncollected_star
   AttachmentName: uncollected_star
+  Skin: default
   BonePath: root/BN_JackpotStar_1
-  MeshIndex: 1
+  MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -196,6 +197,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 0
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &5944029113861190408
 GameObject:
   m_ObjectHideFlags: 0
@@ -222,8 +224,8 @@ Transform:
   m_GameObject: {fileID: 5944029113861190408}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.013699979, y: 0, z: 0}
-  m_LocalScale: {x: 0.55999994, y: 0.55999994, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8062621263978201064}
@@ -243,8 +245,9 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: star2
   AttachmentName: star
+  Skin: default
   BonePath: root/BN_Star2
-  MeshIndex: 2
+  MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -308,8 +311,8 @@ Transform:
   m_GameObject: {fileID: 8421027671305193638}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.00050002337, y: -0.013000011, z: 0}
-  m_LocalScale: {x: 0.67999995, y: 0.7, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8577996873209211418}
@@ -329,8 +332,9 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: uncollected_star
   AttachmentName: collected_star
+  Skin: default
   BonePath: root/BN_JackpotStar_1
-  MeshIndex: 0
+  MeshIndex: 1
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}

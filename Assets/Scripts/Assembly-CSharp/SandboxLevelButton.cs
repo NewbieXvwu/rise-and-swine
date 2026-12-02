@@ -73,7 +73,8 @@ public class SandboxLevelButton : MonoBehaviour
 		}
 		if (!flag && m_sandboxIdentifier.Equals("S-M"))
 		{
-			UnityEngine.Debug.LogError("SandboxLevelButton S-M");
+			// A locked sandbox is a normal state: the button below shows its
+			// unlock dialog, so this path must not log an error.
 			int cost = GetUnlockPrice(m_sandboxIdentifier);
 			AddSMSandboxUnlockDialog(GetComponent<Button>(), cost, m_sandboxIdentifier, () => GameProgress.SnoutCoinCount() >= cost);
 		}

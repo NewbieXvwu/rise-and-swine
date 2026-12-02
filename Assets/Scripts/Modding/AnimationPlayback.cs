@@ -98,6 +98,16 @@ namespace RiseAndSwine.Modding
 			}
 		}
 
+		public PlaybackState GetState(AnimationClip clip)
+		{
+			PlaybackState state = StateForClip(clip);
+			if (state == null)
+			{
+				Debug.LogError($"AnimationPlayback has no state for clip '{(clip ? clip.name : "null")}'.", this);
+			}
+			return state;
+		}
+
 		public PlaybackState this[string name]
 		{
 			get
@@ -295,6 +305,7 @@ namespace RiseAndSwine.Modding
 			{
 				Play();
 			}
+			RefreshRegistration();
 		}
 
 		private void OnDisable()

@@ -131,24 +131,24 @@ public class ConstructionUI : WPFMonoBehaviour
 		{
 			return;
 		}
-		Vector3 vector = WPFMonoBehaviour.ScreenToZ0(InputManager.MousePosition) - transform.position;
-		int x = Mathf.RoundToInt(vector.x);
-		int y = Mathf.RoundToInt(vector.y);
-		ChangeCoordinatesToSelectBigPart(ref x, ref y);
-		BasePart basePart = m_contraption.FindPartAt(x, y);
-		if (basePart == null)
+		Vector3 relativePointer = WPFMonoBehaviour.ScreenToZ0(InputManager.MousePosition) - transform.position;
+		int gridX = Mathf.RoundToInt(relativePointer.x);
+		int gridY = Mathf.RoundToInt(relativePointer.y);
+		ChangeCoordinatesToSelectBigPart(ref gridX, ref gridY);
+		BasePart partUnderPointer = m_contraption.FindPartAt(gridX, gridY);
+		if (partUnderPointer == null)
 		{
 			return;
 		}
-		if (basePart.enclosedPart)
+		if (partUnderPointer.enclosedPart)
 		{
-			basePart = basePart.enclosedPart;
+			partUnderPointer = partUnderPointer.enclosedPart;
 		}
-		if (basePart.m_static)
+		if (partUnderPointer.m_static)
 		{
 			return;
 		}
-		if (m_contraption.Flip(basePart))
+		if (m_contraption.Flip(partUnderPointer))
 		{
 			AddMove();
 			m_rotationCounter++;
@@ -184,75 +184,75 @@ public class ConstructionUI : WPFMonoBehaviour
 	{
 		EventManager.Connect<UIEvent>(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
 		EventManager.Connect<CustomizePartUI.PartCustomizationEvent>(new EventManager.OnEvent<CustomizePartUI.PartCustomizationEvent>(OnPartCustomization));
-		int num = 0;
-		int num2 = 0;
-		int num3 = 0;
-		foreach (GameObject gameObject in WPFMonoBehaviour.gameData.m_parts)
+		int columnIndex = 0;
+		int rowIndex = 0;
+		int acceptedPartCount = 0;
+		foreach (GameObject partPrefab in WPFMonoBehaviour.gameData.m_parts)
 		{
-			Transform transform = gameObject.transform;
-			m_parts.Add(transform);
-			BasePart component = gameObject.GetComponent<BasePart>();
-			int partTypeCount = WPFMonoBehaviour.levelManager.GetPartTypeCount(component.m_partType);
-			if (partTypeCount != 0 || m_purchasableParts.Contains(transform))
+			Transform partTransform = partPrefab.transform;
+			m_parts.Add(partTransform);
+			BasePart basePart = partPrefab.GetComponent<BasePart>();
+			int partTypeCount = WPFMonoBehaviour.levelManager.GetPartTypeCount(basePart.m_partType);
+			if (partTypeCount != 0 || m_purchasableParts.Contains(partTransform))
 			{
-				Transform transform2 = Instantiate<Transform>(transform);
-				component = transform2.GetComponent<BasePart>();
-				transform2.gameObject.SetActive(false);
-				transform2.parent = base.transform;
-				MeshRenderer component2 = transform2.GetComponent<MeshRenderer>();
-				if (component.m_constructionIconSprite)
+				Transform partInstance = Instantiate<Transform>(partTransform);
+				basePart = partInstance.GetComponent<BasePart>();
+				partInstance.gameObject.SetActive(false);
+				partInstance.parent = base.transform;
+				MeshRenderer iconRenderer = partInstance.GetComponent<MeshRenderer>();
+				if (basePart.m_constructionIconSprite)
 				{
-					component2 = component.m_constructionIconSprite.GetComponent<MeshRenderer>();
+					iconRenderer = basePart.m_constructionIconSprite.GetComponent<MeshRenderer>();
 				}
-				if (component2)
+				if (iconRenderer)
 				{
-					if (component2.sharedMaterial)
+					if (iconRenderer.sharedMaterial)
 					{
-						Texture mainTexture = component2.sharedMaterial.mainTexture;
+						Texture mainTexture = iconRenderer.sharedMaterial.mainTexture;
 						if (mainTexture)
 						{
 							ConstructionUI.PartDesc partDesc = new ConstructionUI.PartDesc();
-							partDesc.part = component;
+							partDesc.part = basePart;
 							partDesc.tex = mainTexture;
-							partDesc.coordX = num;
-							partDesc.coordY = num2;
+							partDesc.coordX = columnIndex;
+							partDesc.coordY = rowIndex;
 							partDesc.useCount = 0;
 							partDesc.maxCount = partTypeCount;
 							partDesc.customPartIndex = 0;
 							if (WPFMonoBehaviour.levelManager.m_sandbox && !(WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode))
 							{
-								int unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(component.m_partType);
+								int unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(basePart.m_partType);
 								if (unlockedSandboxPartCount > 0)
 								{
-									GameProgress.SetUnlockedSandboxPartCount(component.m_partType, 0);
-									ConstructionUI.PartDesc partDesc2 = new ConstructionUI.PartDesc();
-									partDesc2.part = partDesc.part;
-									partDesc2.maxCount = unlockedSandboxPartCount;
-									partDesc2.customPartIndex = 0;
-									m_unlockedParts.Add(partDesc2);
+									GameProgress.SetUnlockedSandboxPartCount(basePart.m_partType, 0);
+									ConstructionUI.PartDesc sandboxPartDesc = new ConstructionUI.PartDesc();
+									sandboxPartDesc.part = partDesc.part;
+									sandboxPartDesc.maxCount = unlockedSandboxPartCount;
+									sandboxPartDesc.customPartIndex = 0;
+									m_unlockedParts.Add(sandboxPartDesc);
 									partDesc.maxCount -= unlockedSandboxPartCount;
 								}
-								unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, component.m_partType);
+								unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, basePart.m_partType);
 								if (unlockedSandboxPartCount > 0)
 								{
-									GameProgress.SetUnlockedSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, component.m_partType, 0);
-									ConstructionUI.PartDesc partDesc3 = new ConstructionUI.PartDesc();
-									partDesc3.part = partDesc.part;
-									partDesc3.maxCount = unlockedSandboxPartCount;
-									partDesc3.customPartIndex = 0;
-									m_unlockedParts.Add(partDesc3);
+									GameProgress.SetUnlockedSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, basePart.m_partType, 0);
+									ConstructionUI.PartDesc scenePartDesc = new ConstructionUI.PartDesc();
+									scenePartDesc.part = partDesc.part;
+									scenePartDesc.maxCount = unlockedSandboxPartCount;
+									scenePartDesc.customPartIndex = 0;
+									m_unlockedParts.Add(scenePartDesc);
 									partDesc.maxCount -= unlockedSandboxPartCount;
 								}
 							}
 							m_partDescs.Add(partDesc);
 							WPFMonoBehaviour.levelManager.m_totalAvailableParts += partTypeCount;
-							num++;
-							if (num >= m_itemsPerRow)
+							columnIndex++;
+							if (columnIndex >= m_itemsPerRow)
 							{
-								num = 0;
-								num2++;
+								columnIndex = 0;
+								rowIndex++;
 							}
-							num3++;
+							acceptedPartCount++;
 						}
 					}
 				}
@@ -276,36 +276,36 @@ public class ConstructionUI : WPFMonoBehaviour
 		m_cellPrefab = ((!WPFMonoBehaviour.levelManager.GridCellPrefab) ? m_cellPrefab : WPFMonoBehaviour.levelManager.GridCellPrefab.transform);
 		if (m_cellPrefab)
 		{
-			GameObject gameObject2 = new GameObject();
-			gameObject2.transform.parent = transform;
-			gameObject2.transform.localPosition = Vector3.zero;
-			for (int i = 0; i < WPFMonoBehaviour.levelManager.GridHeight; i++)
+			GameObject gridRoot = new GameObject();
+			gridRoot.transform.parent = transform;
+			gridRoot.transform.localPosition = Vector3.zero;
+			for (int gridRow = 0; gridRow < WPFMonoBehaviour.levelManager.GridHeight; gridRow++)
 			{
-				for (int j = WPFMonoBehaviour.levelManager.GridXMin; j <= WPFMonoBehaviour.levelManager.GridXMax; j++)
+				for (int gridColumn = WPFMonoBehaviour.levelManager.GridXMin; gridColumn <= WPFMonoBehaviour.levelManager.GridXMax; gridColumn++)
 				{
-					if (WPFMonoBehaviour.levelManager.CanPlacePartAtGridCell(j, i))
+					if (WPFMonoBehaviour.levelManager.CanPlacePartAtGridCell(gridColumn, gridRow))
 					{
-						Transform transform3 = Instantiate<Transform>(m_cellPrefab);
-						transform3.transform.parent = gameObject2.transform;
-						transform3.localPosition = new Vector3((float)j, (float)i, 1f);
-						int key = i * 1000 + j;
-						m_cellMap[key] = transform3;
+						Transform cell = Instantiate<Transform>(m_cellPrefab);
+						cell.transform.parent = gridRoot.transform;
+						cell.localPosition = new Vector3((float)gridColumn, (float)gridRow, 1f);
+						int cellKey = gridRow * 1000 + gridColumn;
+						m_cellMap[cellKey] = cell;
 					}
 				}
 			}
-			m_grid = gameObject2.transform;
+			m_grid = gridRoot.transform;
 		}
-		GameObject gameObject3 = GameObject.Find("InGameGUI");
-		if (gameObject3)
+		GameObject ingameGui = GameObject.Find("InGameGUI");
+		if (ingameGui)
 		{
-			clearButton = gameObject3.transform.Find("InGameBuildMenu").Find("ClearButton").gameObject;
-			playButton = gameObject3.transform.Find("InGameBuildMenu").Find("PlayButton").gameObject;
-			moveButtons = gameObject3.transform.Find("InGameBuildMenu").Find("MoveButtons").gameObject;
+			clearButton = ingameGui.transform.Find("InGameBuildMenu").Find("ClearButton").gameObject;
+			playButton = ingameGui.transform.Find("InGameBuildMenu").Find("PlayButton").gameObject;
+			moveButtons = ingameGui.transform.Find("InGameBuildMenu").Find("MoveButtons").gameObject;
 			moveLeftButton = moveButtons.transform.Find("MoveLeftButton").gameObject;
 			moveRightButton = moveButtons.transform.Find("MoveRightButton").gameObject;
 			moveUpButton = moveButtons.transform.Find("MoveUpButton").gameObject;
 			moveDownButton = moveButtons.transform.Find("MoveDownButton").gameObject;
-			partSelector = gameObject3.transform.Find("InGameBuildMenu").Find("PartSelector").GetComponent<PartSelector>();
+			partSelector = ingameGui.transform.Find("InGameBuildMenu").Find("PartSelector").GetComponent<PartSelector>();
 			partSelector.SetParts(m_partDescs);
 		}
 	}
@@ -329,11 +329,11 @@ public class ConstructionUI : WPFMonoBehaviour
 			m_lastMoveTime = Time.time;
 			if (m_dragIcon)
 			{
-				Vector3 vector = WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(GuiManager.GetPointer().position);
-				vector.z = WPFMonoBehaviour.hudCamera.transform.position.z + 2f;
-				vector += m_dragOffset;
-				vector += m_dragIconOffset;
-				m_dragIcon.transform.position = vector;
+				Vector3 pointerWorld = WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(GuiManager.GetPointer().position);
+				pointerWorld.z = WPFMonoBehaviour.hudCamera.transform.position.z + 2f;
+				pointerWorld += m_dragOffset;
+				pointerWorld += m_dragIconOffset;
+				m_dragIcon.transform.position = pointerWorld;
 			}
 		}
 		SetButtonPositions();
@@ -352,52 +352,52 @@ public class ConstructionUI : WPFMonoBehaviour
 
 	public void CheckUnlockedParts()
 	{
-		List<ConstructionUI.PartDesc> list = new List<ConstructionUI.PartDesc>();
-		List<ConstructionUI.PartDesc> list2 = new List<ConstructionUI.PartDesc>();
-		int num = 0;
-		int num2 = 0;
-		int num3 = 0;
-		int num4 = 0;
-		foreach (Transform transform in m_parts)
+		List<ConstructionUI.PartDesc> sandboxUnlockedParts = new List<ConstructionUI.PartDesc>();
+		List<ConstructionUI.PartDesc> unlockedPartDescs = new List<ConstructionUI.PartDesc>();
+		int columnIndex = 0;
+		int rowIndex = 0;
+		int acceptedPartCount = 0;
+		int unlockedCount = 0;
+		foreach (Transform partPrefab in m_parts)
 		{
-			Transform transform2 = Instantiate<Transform>(transform);
-			BasePart component = transform2.GetComponent<BasePart>();
-			transform2.gameObject.SetActive(false);
-			int partTypeCount = WPFMonoBehaviour.levelManager.GetPartTypeCount(component.m_partType);
-			if (partTypeCount == 0 && !m_purchasableParts.Contains(transform))
+			Transform partInstance = Instantiate<Transform>(partPrefab);
+			BasePart basePart = partInstance.GetComponent<BasePart>();
+			partInstance.gameObject.SetActive(false);
+			int partTypeCount = WPFMonoBehaviour.levelManager.GetPartTypeCount(basePart.m_partType);
+			if (partTypeCount == 0 && !m_purchasableParts.Contains(partPrefab))
 			{
-				Destroy(transform2.gameObject);
+				Destroy(partInstance.gameObject);
 			}
 			else
 			{
-				transform2.parent = base.transform;
-				MeshRenderer component2 = transform2.GetComponent<MeshRenderer>();
-				if (transform2.GetComponent<BasePart>().m_constructionIconSprite)
+				partInstance.parent = base.transform;
+				MeshRenderer iconRenderer = partInstance.GetComponent<MeshRenderer>();
+				if (partInstance.GetComponent<BasePart>().m_constructionIconSprite)
 				{
-					component2 = transform2.GetComponent<BasePart>().m_constructionIconSprite.GetComponent<MeshRenderer>();
+					iconRenderer = partInstance.GetComponent<BasePart>().m_constructionIconSprite.GetComponent<MeshRenderer>();
 				}
-				if (component2)
+				if (iconRenderer)
 				{
-					if (component2.sharedMaterial)
+					if (iconRenderer.sharedMaterial)
 					{
-						Texture mainTexture = component2.sharedMaterial.mainTexture;
+						Texture mainTexture = iconRenderer.sharedMaterial.mainTexture;
 						if (mainTexture)
 						{
 							ConstructionUI.PartDesc partDesc = new ConstructionUI.PartDesc();
-							partDesc.part = component;
+							partDesc.part = basePart;
 							partDesc.tex = mainTexture;
-							partDesc.coordX = num;
-							partDesc.coordY = num2;
-							partDesc.useCount = WPFMonoBehaviour.levelManager.ContraptionProto.GetPartCount(component.m_partType);
+							partDesc.coordX = columnIndex;
+							partDesc.coordY = rowIndex;
+							partDesc.useCount = WPFMonoBehaviour.levelManager.ContraptionProto.GetPartCount(basePart.m_partType);
 							partDesc.maxCount = partTypeCount;
 							partDesc.customPartIndex = 0;
 							if (WPFMonoBehaviour.levelManager.m_sandbox)
 							{
-								int unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(component.m_partType);
+								int unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(basePart.m_partType);
 								if (unlockedSandboxPartCount > 0)
 								{
-									GameProgress.SetUnlockedSandboxPartCount(component.m_partType, 0);
-									list.Add(new ConstructionUI.PartDesc
+									GameProgress.SetUnlockedSandboxPartCount(basePart.m_partType, 0);
+									sandboxUnlockedParts.Add(new ConstructionUI.PartDesc
 									{
 										part = partDesc.part,
 										maxCount = unlockedSandboxPartCount,
@@ -407,14 +407,14 @@ public class ConstructionUI : WPFMonoBehaviour
 								}
 								if (unlockedSandboxPartCount > 0)
 								{
-									num4 += unlockedSandboxPartCount;
+									unlockedCount += unlockedSandboxPartCount;
 									WPFMonoBehaviour.levelManager.m_totalAvailableParts += unlockedSandboxPartCount;
 								}
-								unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, component.m_partType);
+								unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, basePart.m_partType);
 								if (unlockedSandboxPartCount > 0)
 								{
-									GameProgress.SetUnlockedSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, component.m_partType, 0);
-									list.Add(new ConstructionUI.PartDesc
+									GameProgress.SetUnlockedSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, basePart.m_partType, 0);
+									sandboxUnlockedParts.Add(new ConstructionUI.PartDesc
 									{
 										part = partDesc.part,
 										maxCount = unlockedSandboxPartCount,
@@ -424,27 +424,27 @@ public class ConstructionUI : WPFMonoBehaviour
 								}
 								if (unlockedSandboxPartCount > 0)
 								{
-									num4 += unlockedSandboxPartCount;
+									unlockedCount += unlockedSandboxPartCount;
 									WPFMonoBehaviour.levelManager.m_totalAvailableParts += unlockedSandboxPartCount;
 								}
-								num++;
-								if (num >= m_itemsPerRow)
+								columnIndex++;
+								if (columnIndex >= m_itemsPerRow)
 								{
-									num = 0;
-									num2++;
+									columnIndex = 0;
+									rowIndex++;
 								}
-								num3++;
+								acceptedPartCount++;
 							}
-							list2.Add(partDesc);
+							unlockedPartDescs.Add(partDesc);
 						}
 					}
 				}
 			}
 		}
-		m_unlockedParts = list;
-		if (num4 > 0)
+		m_unlockedParts = sandboxUnlockedParts;
+		if (unlockedCount > 0)
 		{
-			m_partDescs = list2;
+			m_partDescs = unlockedPartDescs;
 			RefreshButtons();
 		}
 		if (OnPartsUnlocked != null)
@@ -472,9 +472,9 @@ public class ConstructionUI : WPFMonoBehaviour
 			{
 				if (m_previewSwipeStarted)
 				{
-					float num = Vector3.Distance(m_previewSwipeStartPosition, pointer.position);
-					num /= (float)Screen.width;
-					if (num > 0.4f)
+					float swipeDistance = Vector3.Distance(m_previewSwipeStartPosition, pointer.position);
+					swipeDistance /= (float)Screen.width;
+					if (swipeDistance > 0.4f)
 					{
 						EventManager.Send<UIEvent>(new UIEvent(UIEvent.Type.Preview));
 					}
@@ -510,23 +510,23 @@ public class ConstructionUI : WPFMonoBehaviour
 
 	public Vector3 RelativeLevelPositionToHudPosition(Vector3 levelOffset)
 	{
-		Vector3 position = transform.position + levelOffset;
-		Vector3 position2 = Camera.main.WorldToScreenPoint(position);
-		return WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(position2);
+		Vector3 levelPosition = transform.position + levelOffset;
+		Vector3 screenPosition = Camera.main.WorldToScreenPoint(levelPosition);
+		return WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(screenPosition);
 	}
 
 	private void SetHudPositionFromRelativeLevelPosition(GameObject obj, Vector3 levelOffset, Vector3 hudOffset)
 	{
-		Vector3 position = obj.transform.position;
-		float z = position.z;
-		Vector3 position2 = transform.position + levelOffset;
-		Vector3 position3 = Camera.main.WorldToScreenPoint(position2);
-		Vector3 vector = WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(position3);
-		vector += hudOffset;
-		vector.z = z;
-		if (Vector3.SqrMagnitude(position - vector) > 1E-06f)
+		Vector3 currentPosition = obj.transform.position;
+		float currentZ = currentPosition.z;
+		Vector3 levelPosition = transform.position + levelOffset;
+		Vector3 screenPosition = Camera.main.WorldToScreenPoint(levelPosition);
+		Vector3 hudPosition = WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(screenPosition);
+		hudPosition += hudOffset;
+		hudPosition.z = currentZ;
+		if (Vector3.SqrMagnitude(currentPosition - hudPosition) > 1E-06f)
 		{
-			obj.transform.position = vector;
+			obj.transform.position = hudPosition;
 		}
 	}
 
@@ -584,26 +584,26 @@ public class ConstructionUI : WPFMonoBehaviour
 
 	private void SetMoveButtonState(int dx, int dy)
 	{
-		bool enabled = m_contraption.CanMoveOnGrid(dx, dy);
+		bool canMove = m_contraption.CanMoveOnGrid(dx, dy);
 		if (dx == -1)
 		{
-			moveLeftButton.GetComponent<Renderer>().enabled = enabled;
-			moveLeftButton.GetComponent<Collider>().enabled = enabled;
+			moveLeftButton.GetComponent<Renderer>().enabled = canMove;
+			moveLeftButton.GetComponent<Collider>().enabled = canMove;
 		}
 		else if (dx == 1)
 		{
-			moveRightButton.GetComponent<Renderer>().enabled = enabled;
-			moveRightButton.GetComponent<Collider>().enabled = enabled;
+			moveRightButton.GetComponent<Renderer>().enabled = canMove;
+			moveRightButton.GetComponent<Collider>().enabled = canMove;
 		}
 		else if (dy == 1)
 		{
-			moveUpButton.GetComponent<Renderer>().enabled = enabled;
-			moveUpButton.GetComponent<Collider>().enabled = enabled;
+			moveUpButton.GetComponent<Renderer>().enabled = canMove;
+			moveUpButton.GetComponent<Collider>().enabled = canMove;
 		}
 		else if (dy == -1)
 		{
-			moveDownButton.GetComponent<Renderer>().enabled = enabled;
-			moveDownButton.GetComponent<Collider>().enabled = enabled;
+			moveDownButton.GetComponent<Renderer>().enabled = canMove;
+			moveDownButton.GetComponent<Collider>().enabled = canMove;
 		}
 	}
 
@@ -626,11 +626,11 @@ public class ConstructionUI : WPFMonoBehaviour
 	public void SelectPart(ConstructionUI.PartDesc partDesc)
 	{
 		m_selectedElement = -1;
-		for (int i = 0; i < m_partDescs.Count; i++)
+		for (int partIndex = 0; partIndex < m_partDescs.Count; partIndex++)
 		{
-			if (m_partDescs[i].part == partDesc.part)
+			if (m_partDescs[partIndex].part == partDesc.part)
 			{
-				m_selectedElement = i;
+				m_selectedElement = partIndex;
 				break;
 			}
 		}
@@ -640,21 +640,21 @@ public class ConstructionUI : WPFMonoBehaviour
 	{
 		if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building)
 		{
-			int draggedElement = -1;
-			for (int i = 0; i < m_partDescs.Count; i++)
+			int draggedPartIndex = -1;
+			for (int partIndex = 0; partIndex < m_partDescs.Count; partIndex++)
 			{
-				if (m_partDescs[i] == partDesc)
+				if (m_partDescs[partIndex] == partDesc)
 				{
-					if (m_partDescs[i].useCount < m_partDescs[i].maxCount)
+					if (m_partDescs[partIndex].useCount < m_partDescs[partIndex].maxCount)
 					{
-						m_partDescs[i].useCount++;
-						EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.m_partType, m_partDescs[i].CurrentCount));
-						draggedElement = i;
+						m_partDescs[partIndex].useCount++;
+						EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.m_partType, m_partDescs[partIndex].CurrentCount));
+						draggedPartIndex = partIndex;
 					}
 					break;
 				}
 			}
-			SetDraggedElement(draggedElement);
+			SetDraggedElement(draggedPartIndex);
 		}
 	}
 
@@ -677,9 +677,9 @@ public class ConstructionUI : WPFMonoBehaviour
 				ConstructionUI.PartDesc partDesc = m_partDescs[m_draggedElement];
 				partDesc.useCount++;
 				EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
-				BasePart basePart = SetPartAt(m_contraptionDragX, m_contraptionDragY, partDesc.part, true);
+				BasePart placedPart = SetPartAt(m_contraptionDragX, m_contraptionDragY, partDesc.part, true);
 				ContraptionPartChanged(m_contraptionDragX, m_contraptionDragY);
-				EventManager.Send<PartPlacedEvent>(new PartPlacedEvent(partDesc.part.m_partType, partDesc.part.m_partTier, basePart.transform.position));
+				EventManager.Send<PartPlacedEvent>(new PartPlacedEvent(partDesc.part.m_partType, partDesc.part.m_partTier, placedPart.transform.position));
 			}
 			SetDraggedElement(-1);
 		}
@@ -728,24 +728,24 @@ public class ConstructionUI : WPFMonoBehaviour
 			{
 				Destroy(m_dragIcon);
 			}
-			GameObject gameObject = null;
-			BasePart basePart = null;
+			GameObject iconPrefab = null;
+			BasePart customPart = null;
 			if (m_draggingFromContraption)
 			{
-				basePart = WPFMonoBehaviour.gameData.GetCustomPart(m_partDescs[element].part.m_partType, m_draggedElementCustomizationIndex);
+				customPart = WPFMonoBehaviour.gameData.GetCustomPart(m_partDescs[element].part.m_partType, m_draggedElementCustomizationIndex);
 			}
-			if (basePart != null)
+			if (customPart != null)
 			{
-				gameObject = basePart.m_constructionIconSprite.gameObject;
+				iconPrefab = customPart.m_constructionIconSprite.gameObject;
 			}
-			if (gameObject == null)
+			if (iconPrefab == null)
 			{
-				gameObject = m_partDescs[element].part.m_constructionIconSprite.gameObject;
+				iconPrefab = m_partDescs[element].part.m_constructionIconSprite.gameObject;
 			}
-			m_dragIcon = Instantiate<GameObject>(gameObject);
-			float num = Vector3.Distance(GridPositionToGuiPosition(0, 0), GridPositionToGuiPosition(1, 0));
+			m_dragIcon = Instantiate<GameObject>(iconPrefab);
+			float iconScale = Vector3.Distance(GridPositionToGuiPosition(0, 0), GridPositionToGuiPosition(1, 0));
 			ConstructionUI.SetSortingOrder(m_dragIcon, 0, "Popup");
-			m_dragIcon.transform.localScale = new Vector3(num, num, num);
+			m_dragIcon.transform.localScale = new Vector3(iconScale, iconScale, iconScale);
 			EventManager.Send<DragStartedEvent>(new DragStartedEvent(m_partDescs[element].part.m_partType));
 		}
 	}
@@ -756,28 +756,28 @@ public class ConstructionUI : WPFMonoBehaviour
 		{
 			return;
 		}
-		Renderer[] componentsInChildren = target.GetComponentsInChildren<Renderer>();
-		if (componentsInChildren == null || componentsInChildren.Length == 0)
+		Renderer[] renderers = target.GetComponentsInChildren<Renderer>();
+		if (renderers == null || renderers.Length == 0)
 		{
 			return;
 		}
-		for (int i = 0; i < componentsInChildren.Length; i++)
+		for (int rendererIndex = 0; rendererIndex < renderers.Length; rendererIndex++)
 		{
 			if (!string.IsNullOrEmpty(sortingLayer))
 			{
-				componentsInChildren[i].sortingLayerName = sortingLayer;
+				renderers[rendererIndex].sortingLayerName = sortingLayer;
 			}
-			componentsInChildren[i].sortingOrder = sortingOrder;
+			renderers[rendererIndex].sortingOrder = sortingOrder;
 		}
 	}
 
 	private int FindPartIndex(BasePart part)
 	{
-		for (int i = 0; i < m_partDescs.Count; i++)
+		for (int partIndex = 0; partIndex < m_partDescs.Count; partIndex++)
 		{
-			if (m_partDescs[i].part.m_partType == part.m_partType)
+			if (m_partDescs[partIndex].part.m_partType == part.m_partType)
 			{
-				return i;
+				return partIndex;
 			}
 		}
 		return -1;
@@ -809,19 +809,19 @@ public class ConstructionUI : WPFMonoBehaviour
 		WPFMonoBehaviour.levelManager.m_constructionUiRows = constructionUiRows;
 		if (pointer.down && !pointer.onWidget && m_draggedElement == -1 && !m_dragStarted)
 		{
-			Vector3 a = WPFMonoBehaviour.ScreenToZ0(pointer.position);
-			Vector3 vector = a - transform.position;
-			int x = Mathf.RoundToInt(vector.x);
-			int y = Mathf.RoundToInt(vector.y);
-			ChangeCoordinatesToSelectBigPart(ref x, ref y);
-			BasePart basePart = m_contraption.FindPartAt(x, y);
-			if (basePart)
+			Vector3 pointerLevel = WPFMonoBehaviour.ScreenToZ0(pointer.position);
+			Vector3 pointerOffset = pointerLevel - transform.position;
+			int gridX = Mathf.RoundToInt(pointerOffset.x);
+			int gridY = Mathf.RoundToInt(pointerOffset.y);
+			ChangeCoordinatesToSelectBigPart(ref gridX, ref gridY);
+			BasePart partUnderPointer = m_contraption.FindPartAt(gridX, gridY);
+			if (partUnderPointer)
 			{
-				if (basePart.enclosedPart)
+				if (partUnderPointer.enclosedPart)
 				{
-					basePart = basePart.enclosedPart;
+					partUnderPointer = partUnderPointer.enclosedPart;
 				}
-				if (!basePart.m_static)
+				if (!partUnderPointer.m_static)
 				{
 					m_dragStartPosition = pointer.position;
 					m_dragStarted = true;
@@ -832,19 +832,19 @@ public class ConstructionUI : WPFMonoBehaviour
 		{
 			if (m_dragStarted && m_draggedElement == -1)
 			{
-				Vector3 a2 = WPFMonoBehaviour.ScreenToZ0(m_dragStartPosition);
-				Vector3 vector2 = a2 - transform.position;
-				int x2 = Mathf.RoundToInt(vector2.x);
-				int y2 = Mathf.RoundToInt(vector2.y);
-				BasePart basePart2 = m_contraption.FindPartAt(x2, y2);
-				if (basePart2)
+				Vector3 pressLevel = WPFMonoBehaviour.ScreenToZ0(m_dragStartPosition);
+				Vector3 pressOffset = pressLevel - transform.position;
+				int pressGridX = Mathf.RoundToInt(pressOffset.x);
+				int pressGridY = Mathf.RoundToInt(pressOffset.y);
+				BasePart pressedPart = m_contraption.FindPartAt(pressGridX, pressGridY);
+				if (pressedPart)
 				{
-					if (basePart2.enclosedPart)
+					if (pressedPart.enclosedPart)
 					{
-						basePart2 = basePart2.enclosedPart;
+						pressedPart = pressedPart.enclosedPart;
 					}
-					bool flag = m_contraption.Flip(basePart2);
-					if (flag)
+					bool flipped = m_contraption.Flip(pressedPart);
+					if (flipped)
 					{
 						AddMove();
 						m_rotationCounter++;
@@ -854,67 +854,67 @@ public class ConstructionUI : WPFMonoBehaviour
 			}
 			m_dragStarted = false;
 		}
-		float num = 1f;
+		float dragThreshold = 1f;
 		if (Singleton<InputManager>.Instance.UsesTouchInput)
 		{
-			num = ((!m_useDragOffset) ? 10f : 20f);
+			dragThreshold = ((!m_useDragOffset) ? 10f : 20f);
 		}
-		if (m_dragStarted && m_draggedElement == -1 && Vector3.Distance(pointer.position, m_dragStartPosition) >= num)
+		if (m_dragStarted && m_draggedElement == -1 && Vector3.Distance(pointer.position, m_dragStartPosition) >= dragThreshold)
 		{
-			Vector3 a3 = WPFMonoBehaviour.ScreenToZ0(m_dragStartPosition);
-			Vector3 vector3 = a3 - transform.position;
-			int num2 = Mathf.RoundToInt(vector3.x);
-			int num3 = Mathf.RoundToInt(vector3.y);
-			BasePart basePart3 = m_contraption.FindPartAt(num2, num3);
-			if (!basePart3 || (basePart3.m_partType != BasePart.PartType.Rope && basePart3.m_partType != BasePart.PartType.Spring))
+			Vector3 dragStartLevel = WPFMonoBehaviour.ScreenToZ0(m_dragStartPosition);
+			Vector3 dragStartOffset = dragStartLevel - transform.position;
+			int dragStartGridX = Mathf.RoundToInt(dragStartOffset.x);
+			int dragStartGridY = Mathf.RoundToInt(dragStartOffset.y);
+			BasePart partAtDragStart = m_contraption.FindPartAt(dragStartGridX, dragStartGridY);
+			if (!partAtDragStart || (partAtDragStart.m_partType != BasePart.PartType.Rope && partAtDragStart.m_partType != BasePart.PartType.Spring))
 			{
-				ChangeCoordinatesToSelectBigPart(ref num2, ref num3);
+				ChangeCoordinatesToSelectBigPart(ref dragStartGridX, ref dragStartGridY);
 			}
-			BasePart basePart4 = m_contraption.RemovePartAt(num2, num3);
-			if (basePart4)
+			BasePart removedPart = m_contraption.RemovePartAt(dragStartGridX, dragStartGridY);
+			if (removedPart)
 			{
-				m_draggedElementCustomizationIndex = basePart4.customPartIndex;
-				EventManager.Send<PartRemovedEvent>(new PartRemovedEvent(basePart4.m_partType, basePart4.transform.position));
-				draggedPartRotation = basePart4.m_gridRotation;
-				draggedPartFlipped = basePart4.m_flipped;
-				for (int i = 0; i < m_partDescs.Count; i++)
+				m_draggedElementCustomizationIndex = removedPart.customPartIndex;
+				EventManager.Send<PartRemovedEvent>(new PartRemovedEvent(removedPart.m_partType, removedPart.transform.position));
+				draggedPartRotation = removedPart.m_gridRotation;
+				draggedPartFlipped = removedPart.m_flipped;
+				for (int partIndex = 0; partIndex < m_partDescs.Count; partIndex++)
 				{
-					if (m_partDescs[i].part.m_partType == basePart4.m_partType)
+					if (m_partDescs[partIndex].part.m_partType == removedPart.m_partType)
 					{
 						m_dragStartedFromContraption = true;
-						SetDraggedElement(i, true, num2, num3);
-						m_selectedElement = i;
+						SetDraggedElement(partIndex, true, dragStartGridX, dragStartGridY);
+						m_selectedElement = partIndex;
 						partSelector.SetSelection(m_partDescs[m_selectedElement]);
 						break;
 					}
 				}
-				Destroy(basePart4.gameObject);
-				ContraptionPartChanged(num2, num3);
+				Destroy(removedPart.gameObject);
+				ContraptionPartChanged(dragStartGridX, dragStartGridY);
 				PlayDragSound();
 			}
 		}
 		if (m_draggedElement != -1)
 		{
 			ConstructionUI.PartDesc partDesc = m_partDescs[m_draggedElement];
-			Vector3 position = WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(pointer.position) + m_dragOffset;
-			Vector3 position2 = WPFMonoBehaviour.hudCamera.GetComponent<Camera>().WorldToScreenPoint(position);
-			Vector3 vector4 = Camera.main.ScreenToWorldPoint(position2);
-			EventManager.Send<DraggingPartEvent>(new DraggingPartEvent(partDesc.part.m_partType, vector4));
-			Vector3 vector5 = vector4 - transform.position;
-			int num4 = Mathf.RoundToInt(vector5.x);
-			int num5 = Mathf.RoundToInt(vector5.y);
+			Vector3 iconWorldPosition = WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(pointer.position) + m_dragOffset;
+			Vector3 iconScreenPosition = WPFMonoBehaviour.hudCamera.GetComponent<Camera>().WorldToScreenPoint(iconWorldPosition);
+			Vector3 dragWorldPosition = Camera.main.ScreenToWorldPoint(iconScreenPosition);
+			EventManager.Send<DraggingPartEvent>(new DraggingPartEvent(partDesc.part.m_partType, dragWorldPosition));
+			Vector3 gridOffset = dragWorldPosition - transform.position;
+			int gridX = Mathf.RoundToInt(gridOffset.x);
+			int gridY = Mathf.RoundToInt(gridOffset.y);
 			if (m_useDragOffset)
 			{
-				int key = num5 * 1000 + num4;
-				Transform transform;
-				if (m_cellMap.TryGetValue(key, out transform))
+				int cellKey = gridY * 1000 + gridX;
+				Transform hoveredCell;
+				if (m_cellMap.TryGetValue(cellKey, out hoveredCell))
 				{
 					if (m_mouseOverCell)
 					{
 						m_mouseOverCell.transform.localScale = new Vector3(0.3f, 0.3f, 0.3f);
 					}
-					m_mouseOverCell = transform;
-					transform.transform.localScale = new Vector3(0.33f, 0.33f, 0.33f);
+					m_mouseOverCell = hoveredCell;
+					hoveredCell.transform.localScale = new Vector3(0.33f, 0.33f, 0.33f);
 				}
 				else if (m_mouseOverCell)
 				{
@@ -925,19 +925,19 @@ public class ConstructionUI : WPFMonoBehaviour
 			{
 				partDesc.customPartIndex = m_draggedElementCustomizationIndex;
 				AddMove();
-				if (WPFMonoBehaviour.levelManager.CanPlacePartAtGridCell(num4, num5) && m_contraption.CanPlaceSpecificPartAt(num4, num5, partDesc.part))
+				if (WPFMonoBehaviour.levelManager.CanPlacePartAtGridCell(gridX, gridY) && m_contraption.CanPlaceSpecificPartAt(gridX, gridY, partDesc.part))
 				{
 					partDesc.useCount++;
 					EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
-					BasePart basePart5 = partDesc.part;
+					BasePart partToPlace = partDesc.part;
 					if (m_draggingFromContraption)
 					{
-						basePart5 = WPFMonoBehaviour.gameData.GetCustomPart(basePart5.m_partType, m_draggedElementCustomizationIndex);
+						partToPlace = WPFMonoBehaviour.gameData.GetCustomPart(partToPlace.m_partType, m_draggedElementCustomizationIndex);
 					}
-					BasePart basePart6 = SetPartAt(num4, num5, basePart5, true);
-					ContraptionPartChanged(num4, num5);
+					BasePart placedPart = SetPartAt(gridX, gridY, partToPlace, true);
+					ContraptionPartChanged(gridX, gridY);
 					PlayPartPlacedSound();
-					EventManager.Send<PartPlacedEvent>(new PartPlacedEvent(partDesc.part.m_partType, partDesc.part.m_partTier, basePart6.transform.position));
+					EventManager.Send<PartPlacedEvent>(new PartPlacedEvent(partDesc.part.m_partType, partDesc.part.m_partTier, placedPart.transform.position));
 				}
 				else
 				{
@@ -948,24 +948,24 @@ public class ConstructionUI : WPFMonoBehaviour
 		}
 		else if (m_selectedElement != -1 && m_draggedElement == -1)
 		{
-			ConstructionUI.PartDesc partDesc2 = m_partDescs[m_selectedElement];
-			Vector3 a4 = WPFMonoBehaviour.ScreenToZ0(pointer.position);
-			Vector3 vector6 = a4 - transform.position;
-			int num6 = Mathf.RoundToInt(vector6.x);
-			int num7 = Mathf.RoundToInt(vector6.y);
-			BasePart basePart7 = m_contraption.FindPartAt(num6, num7);
-			if (!basePart7 && (pointer.down || (m_allowDragPlacement && pointer.dragging)) && partDesc2.useCount < partDesc2.maxCount)
+			ConstructionUI.PartDesc selectedPartDesc = m_partDescs[m_selectedElement];
+			Vector3 pointerLevel = WPFMonoBehaviour.ScreenToZ0(pointer.position);
+			Vector3 pointerOffset = pointerLevel - transform.position;
+			int gridX = Mathf.RoundToInt(pointerOffset.x);
+			int gridY = Mathf.RoundToInt(pointerOffset.y);
+			BasePart partAtCell = m_contraption.FindPartAt(gridX, gridY);
+			if (!partAtCell && (pointer.down || (m_allowDragPlacement && pointer.dragging)) && selectedPartDesc.useCount < selectedPartDesc.maxCount)
 			{
-				bool flag2 = TryPlacePartAtGridCell(num6, num7, partDesc2);
-				if (flag2)
+				bool placed = TryPlacePartAtGridCell(gridX, gridY, selectedPartDesc);
+				if (placed)
 				{
 					AddMove();
 				}
 			}
-			else if (basePart7 && basePart7.CanEncloseParts() && partDesc2.part.CanBeEnclosed() && pointer.up && (!basePart7.enclosedPart || partDesc2.part.m_partType != basePart7.enclosedPart.m_partType) && partDesc2.useCount < partDesc2.maxCount)
+			else if (partAtCell && partAtCell.CanEncloseParts() && selectedPartDesc.part.CanBeEnclosed() && pointer.up && (!partAtCell.enclosedPart || selectedPartDesc.part.m_partType != partAtCell.enclosedPart.m_partType) && selectedPartDesc.useCount < selectedPartDesc.maxCount)
 			{
-				bool flag3 = TryPlacePartAtGridCell(num6, num7, partDesc2);
-				if (flag3)
+				bool enclosed = TryPlacePartAtGridCell(gridX, gridY, selectedPartDesc);
+				if (enclosed)
 				{
 					AddMove();
 				}
@@ -977,34 +977,34 @@ public class ConstructionUI : WPFMonoBehaviour
 		}
 		if (m_draggedElement == -1 && (pointer.secondaryDown || (pointer.secondaryDragging && pointer.position != m_rightDragStartPosition && !pointer.dragging)))
 		{
-			Vector3 a5 = WPFMonoBehaviour.ScreenToZ0(pointer.position);
-			Vector3 vector7 = a5 - transform.position;
-			int x3 = Mathf.RoundToInt(vector7.x);
-			int y3 = Mathf.RoundToInt(vector7.y);
-			BasePart basePart8 = m_contraption.FindPartAt(x3, y3);
-			if (basePart8 && basePart8.enclosedPart)
+			Vector3 secondaryLevel = WPFMonoBehaviour.ScreenToZ0(pointer.position);
+			Vector3 secondaryOffset = secondaryLevel - transform.position;
+			int gridX = Mathf.RoundToInt(secondaryOffset.x);
+			int gridY = Mathf.RoundToInt(secondaryOffset.y);
+			BasePart partUnderCursor = m_contraption.FindPartAt(gridX, gridY);
+			if (partUnderCursor && partUnderCursor.enclosedPart)
 			{
-				basePart8 = basePart8.enclosedPart;
+				partUnderCursor = partUnderCursor.enclosedPart;
 			}
-			if (basePart8 && !basePart8.m_static)
+			if (partUnderCursor && !partUnderCursor.m_static)
 			{
-				BasePart basePart9 = m_contraption.RemovePartAt(x3, y3);
-				if (basePart9)
+				BasePart removedPart = m_contraption.RemovePartAt(gridX, gridY);
+				if (removedPart)
 				{
-					EventManager.Send<PartRemovedEvent>(new PartRemovedEvent(basePart9.m_partType, basePart9.transform.position));
-					for (int j = 0; j < m_partDescs.Count; j++)
+					EventManager.Send<PartRemovedEvent>(new PartRemovedEvent(removedPart.m_partType, removedPart.transform.position));
+					for (int partIndex = 0; partIndex < m_partDescs.Count; partIndex++)
 					{
-						if (m_partDescs[j].part.m_partType == basePart9.m_partType)
+						if (m_partDescs[partIndex].part.m_partType == removedPart.m_partType)
 						{
-							ConstructionUI.PartDesc partDesc3 = m_partDescs[j];
-							partDesc3.useCount--;
-							EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc3.part.m_partType, partDesc3.CurrentCount));
+							ConstructionUI.PartDesc removedPartDesc = m_partDescs[partIndex];
+							removedPartDesc.useCount--;
+							EventManager.Send<PartCountChanged>(new PartCountChanged(removedPartDesc.part.m_partType, removedPartDesc.CurrentCount));
 							AddMove();
 							break;
 						}
 					}
-					Destroy(basePart9.gameObject);
-					ContraptionPartChanged(x3, y3);
+					Destroy(removedPart.gameObject);
+					ContraptionPartChanged(gridX, gridY);
 				}
 			}
 		}
@@ -1033,21 +1033,21 @@ public class ConstructionUI : WPFMonoBehaviour
 		{
 			return pointer;
 		}
-		GuiManager.Pointer pointer2 = new GuiManager.Pointer();
-		pointer2.touching = pointer.touching;
-		pointer2.position = pointer.position;
-		pointer2.fingerId = pointer.fingerId;
-		pointer2.widget = pointer.widget;
-		pointer2.onWidget = pointer.onWidget;
-		pointer2.touchUsed = pointer.touchUsed;
-		pointer2.secondaryDown = pointer.secondaryDown || pointer.down;
-		pointer2.secondaryUp = pointer.secondaryUp || pointer.up;
-		pointer2.secondaryDragging = pointer.secondaryDragging || (pointer.dragging && !pointer.up);
+		GuiManager.Pointer deletePointer = new GuiManager.Pointer();
+		deletePointer.touching = pointer.touching;
+		deletePointer.position = pointer.position;
+		deletePointer.fingerId = pointer.fingerId;
+		deletePointer.widget = pointer.widget;
+		deletePointer.onWidget = pointer.onWidget;
+		deletePointer.touchUsed = pointer.touchUsed;
+		deletePointer.secondaryDown = pointer.secondaryDown || pointer.down;
+		deletePointer.secondaryUp = pointer.secondaryUp || pointer.up;
+		deletePointer.secondaryDragging = pointer.secondaryDragging || (pointer.dragging && !pointer.up);
 		if (pointer.up || !pointer.dragging)
 		{
 			m_modifierDeleteActive = false;
 		}
-		return pointer2;
+		return deletePointer;
 	}
 
 	private static bool DeleteModifierHeld()
@@ -1063,34 +1063,34 @@ public class ConstructionUI : WPFMonoBehaviour
 			ConstructionUI.PartDesc partDesc = FindPartDesc(partType);
 			partDesc.useCount++;
 			EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
-			BasePart basePart = SetPartAt(m_dragStartedX, m_dragStartedY, partDesc.part, true);
+			BasePart placedPart = SetPartAt(m_dragStartedX, m_dragStartedY, partDesc.part, true);
 			ContraptionPartChanged(m_dragStartedX, m_dragStartedY);
-			EventManager.Send<PartPlacedEvent>(new PartPlacedEvent(partDesc.part.m_partType, partDesc.part.m_partTier, basePart.transform.position));
+			EventManager.Send<PartPlacedEvent>(new PartPlacedEvent(partDesc.part.m_partType, partDesc.part.m_partTier, placedPart.transform.position));
 		}
 		m_dragStartedFromContraption = false;
 	}
 
 	private void ChangeCoordinatesToSelectBigPart(ref int coordX, ref int coordY)
 	{
-		for (int i = -1; i <= 0; i++)
+		for (int rowOffset = -1; rowOffset <= 0; rowOffset++)
 		{
-			for (int j = -1; j <= 1; j++)
+			for (int columnOffset = -1; columnOffset <= 1; columnOffset++)
 			{
-				if (j != 0 || i != 0)
+				if (columnOffset != 0 || rowOffset != 0)
 				{
-					int num = coordX + j;
-					int num2 = coordY + i;
-					BasePart basePart = m_contraption.FindPartAt(num, num2);
-					if (basePart)
+					int neighborX = coordX + columnOffset;
+					int neighborY = coordY + rowOffset;
+					BasePart neighborPart = m_contraption.FindPartAt(neighborX, neighborY);
+					if (neighborPart)
 					{
-						if (basePart.enclosedPart)
+						if (neighborPart.enclosedPart)
 						{
-							basePart = basePart.enclosedPart;
+							neighborPart = neighborPart.enclosedPart;
 						}
-						if (num + basePart.m_gridXmin <= coordX && num + basePart.m_gridXmax >= coordX && num2 + basePart.m_gridYmin <= coordY && num2 + basePart.m_gridYmax >= coordY)
+						if (neighborX + neighborPart.m_gridXmin <= coordX && neighborX + neighborPart.m_gridXmax >= coordX && neighborY + neighborPart.m_gridYmin <= coordY && neighborY + neighborPart.m_gridYmax >= coordY)
 						{
-							coordX = num;
-							coordY = num2;
+							coordX = neighborX;
+							coordY = neighborY;
 							return;
 						}
 					}
@@ -1105,10 +1105,10 @@ public class ConstructionUI : WPFMonoBehaviour
 		{
 			partDesc.useCount++;
 			EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
-			BasePart basePart = SetPartAt(coordX, coordY, partDesc.part, true);
+			BasePart placedPart = SetPartAt(coordX, coordY, partDesc.part, true);
 			ContraptionPartChanged(coordX, coordY);
 			PlayPartPlacedSound();
-			EventManager.Send<PartPlacedEvent>(new PartPlacedEvent(basePart.m_partType, basePart.m_partTier, basePart.transform.position));
+			EventManager.Send<PartPlacedEvent>(new PartPlacedEvent(placedPart.m_partType, placedPart.m_partTier, placedPart.transform.position));
 			return true;
 		}
 		return false;
@@ -1116,77 +1116,77 @@ public class ConstructionUI : WPFMonoBehaviour
 
 	private void ClearNonChassisPart(int coordX, int coordY)
 	{
-		BasePart basePart = m_contraption.FindPartAt(coordX, coordY);
-		if (basePart && (!basePart.IsPartOfChassis() || basePart.enclosedPart))
+		BasePart partAtCell = m_contraption.FindPartAt(coordX, coordY);
+		if (partAtCell && (!partAtCell.IsPartOfChassis() || partAtCell.enclosedPart))
 		{
-			basePart = m_contraption.RemovePartAt(coordX, coordY);
-			for (int i = 0; i < m_partDescs.Count; i++)
+			partAtCell = m_contraption.RemovePartAt(coordX, coordY);
+			for (int partIndex = 0; partIndex < m_partDescs.Count; partIndex++)
 			{
-				if (m_partDescs[i].part.m_partType == basePart.m_partType)
+				if (m_partDescs[partIndex].part.m_partType == partAtCell.m_partType)
 				{
-					ConstructionUI.PartDesc partDesc = m_partDescs[i];
+					ConstructionUI.PartDesc partDesc = m_partDescs[partIndex];
 					partDesc.useCount--;
 					EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
 					break;
 				}
 			}
-			UnityEngine.Object.Destroy(basePart.gameObject);
+			UnityEngine.Object.Destroy(partAtCell.gameObject);
 			ContraptionPartChanged(coordX, coordY);
 		}
 	}
 
 	public Vector3 GridPositionToGuiPosition(int x, int y)
 	{
-		Vector3 position = m_contraption.transform.position;
-		Vector3 position2 = position + Vector3.right * (float)x + Vector3.up * (float)y;
-		Vector3 position3 = Camera.main.WorldToScreenPoint(position2);
-		return WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(position3);
+		Vector3 contraptionPosition = m_contraption.transform.position;
+		Vector3 gridWorldPosition = contraptionPosition + Vector3.right * (float)x + Vector3.up * (float)y;
+		Vector3 screenPosition = Camera.main.WorldToScreenPoint(gridWorldPosition);
+		return WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(screenPosition);
 	}
 
 	public Vector3 GridPositionToWorldPosition(int x, int y)
 	{
-		Vector3 position = m_contraption.transform.position;
-		return position + Vector3.right * (float)x + Vector3.up * (float)y;
+		Vector3 contraptionPosition = m_contraption.transform.position;
+		return contraptionPosition + Vector3.right * (float)x + Vector3.up * (float)y;
 	}
 
 	private void ClearCollidingParts(int coordX, int coordY, BasePart part)
 	{
-		for (int i = part.m_gridYmin; i <= part.m_gridYmax; i++)
+		for (int partY = part.m_gridYmin; partY <= part.m_gridYmax; partY++)
 		{
-			for (int j = part.m_gridXmin; j <= part.m_gridXmax; j++)
+			for (int partX = part.m_gridXmin; partX <= part.m_gridXmax; partX++)
 			{
-				if (j != 0 || i != 0)
+				if (partX != 0 || partY != 0)
 				{
 					if (part.m_partType == BasePart.PartType.GoldenPig)
 					{
-						BasePart basePart = m_contraption.FindPartAt(coordX + j, coordY + i);
-						if (basePart && (basePart.m_partType == BasePart.PartType.Rope || basePart.m_partType == BasePart.PartType.Spring))
+						BasePart partAtCell = m_contraption.FindPartAt(coordX + partX, coordY + partY);
+						if (partAtCell && (partAtCell.m_partType == BasePart.PartType.Rope || partAtCell.m_partType == BasePart.PartType.Spring))
 						{
 							continue;
 						}
 					}
-					ClearNonChassisPart(coordX + j, coordY + i);
+					ClearNonChassisPart(coordX + partX, coordY + partY);
 				}
 			}
 		}
 		if (!part.IsPartOfChassis())
 		{
-			for (int k = -1; k <= 0; k++)
+			for (int offsetY = -1; offsetY <= 0; offsetY++)
 			{
-				for (int l = -1; l <= 1; l++)
+				for (int offsetX = -1; offsetX <= 1; offsetX++)
 				{
-					BasePart basePart2 = m_contraption.FindPartAt(coordX + l, coordY + k);
-					if (basePart2)
+					BasePart neighborPart = m_contraption.FindPartAt(coordX + offsetX, coordY + offsetY);
+					if (neighborPart)
 					{
-						if (basePart2.enclosedPart)
+						if (neighborPart.enclosedPart)
 						{
-							basePart2 = basePart2.enclosedPart;
+							neighborPart = neighborPart.enclosedPart;
 						}
-						if (basePart2.m_partType == BasePart.PartType.KingPig || basePart2.m_partType == BasePart.PartType.GoldenPig)
+						if (neighborPart.m_partType == BasePart.PartType.KingPig || neighborPart.m_partType == BasePart.PartType.GoldenPig)
 						{
-							if ((part.m_partType != BasePart.PartType.Rope && part.m_partType != BasePart.PartType.Spring) || basePart2.m_partType != BasePart.PartType.GoldenPig)
+							if ((part.m_partType != BasePart.PartType.Rope && part.m_partType != BasePart.PartType.Spring) || neighborPart.m_partType != BasePart.PartType.GoldenPig)
 							{
-								ClearNonChassisPart(coordX + l, coordY + k);
+								ClearNonChassisPart(coordX + offsetX, coordY + offsetY);
 							}
 						}
 					}
@@ -1197,22 +1197,22 @@ public class ConstructionUI : WPFMonoBehaviour
 
 	public BasePart SetPartAt(int coordX, int coordY, BasePart part, bool autoalign = true)
 	{
-		GameObject gameObject = Instantiate<GameObject>(part.gameObject);
-		gameObject.SetActive(true);
-		BasePart component = gameObject.GetComponent<BasePart>();
-		ClearCollidingParts(coordX, coordY, component);
-		component.PrePlaced();
-		BasePart basePart2 = m_contraption.SetPartAt(coordX, coordY, component, autoalign);
+		GameObject partInstance = Instantiate<GameObject>(part.gameObject);
+		partInstance.SetActive(true);
+		BasePart partComponent = partInstance.GetComponent<BasePart>();
+		ClearCollidingParts(coordX, coordY, partComponent);
+		partComponent.PrePlaced();
+		BasePart previousPart = m_contraption.SetPartAt(coordX, coordY, partComponent, autoalign);
 		if (autoalign)
 		{
-			m_contraption.AutoAlign(component);
+			m_contraption.AutoAlign(partComponent);
 		}
-		if (basePart2)
+		if (previousPart)
 		{
-			EventManager.Send<PartRemovedEvent>(new PartRemovedEvent(basePart2.m_partType, basePart2.transform.position));
-			CollectPart(basePart2);
+			EventManager.Send<PartRemovedEvent>(new PartRemovedEvent(previousPart.m_partType, previousPart.transform.position));
+			CollectPart(previousPart);
 		}
-		return component;
+		return partComponent;
 	}
 
 	protected void CollectPart(BasePart part)
