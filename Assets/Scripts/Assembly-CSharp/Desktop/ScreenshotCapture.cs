@@ -377,7 +377,7 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("text/shop/DailyChallenge", () => DailyChallenge("text/shop/DailyChallenge")));
 		list.Add(new Target("text/shop/Slots", () => CakeRaceScreen("text/shop/Slots")));
 		list.Add(new Target("text/shop/KingsFavorite", () => KingsFavorite("text/shop/KingsFavorite")));
-		list.Add(new Target("text/cakerace/Menu", () => MenuScreen("text/cakerace/Menu", "CakeRaceMenu", () => gameManager.LoadCakeRaceMenu(false))));
+		list.Add(new Target("text/cakerace/Menu", () => CakeRaceMenuScreen("text/cakerace/Menu")));
 		list.Add(new Target("text/cakerace/Leaderboard", () => CakeRaceLeaderboard("text/cakerace/Leaderboard")));
 		list.Add(new Target("text/cakerace/SeasonEnd", () => CakeRaceSeasonEnd("text/cakerace/SeasonEnd")));
 		list.Add(new Target("text/cakerace/Locked", () => CakeRaceLockedPopup("text/cakerace/Locked")));
@@ -1423,6 +1423,20 @@ public class ScreenshotCapture : MonoBehaviour
 		yield return Settle(2);
 	}
 
+	// The cake race menu without its loading lock: the lock overlay dims the
+	// screen and can still be up when the weekly data fetch is slow (it was on
+	// half the runs at ScreenFrames).
+	private IEnumerator CakeRaceMenuScreen(string id)
+	{
+		yield return Load(() => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), () => SceneIs("CakeRaceMenu") && !Loader.isLoadingLevel);
+		Stage(id, "settle");
+		yield return CakeRaceMenuSettled();
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames * 4);
+		yield return Capture(id);
+	}
+
 	// Loads the cake race menu and opens its leaderboard dialog.
 	private IEnumerator CakeRaceLeaderboard(string id)
 	{
@@ -1439,7 +1453,7 @@ public class ScreenshotCapture : MonoBehaviour
 		menu.OpenLeaderboardDialog();
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames * 2);
+		yield return Settle(ScreenFrames * 4);
 		yield return Capture(id);
 	}
 
@@ -1466,7 +1480,7 @@ public class ScreenshotCapture : MonoBehaviour
 		dialog.Open();
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames * 2);
+		yield return Settle(ScreenFrames * 4);
 		yield return Capture(id);
 	}
 
@@ -1491,7 +1505,7 @@ public class ScreenshotCapture : MonoBehaviour
 		dialog.Open();
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames * 2);
+		yield return Settle(ScreenFrames * 4);
 		yield return Capture(id);
 	}
 
@@ -1513,7 +1527,7 @@ public class ScreenshotCapture : MonoBehaviour
 		go.GetComponent<CakeRaceUnlockedDialog>().Open();
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames * 2);
+		yield return Settle(ScreenFrames * 4);
 		yield return Capture(id);
 	}
 
@@ -1550,7 +1564,7 @@ public class ScreenshotCapture : MonoBehaviour
 		levelManager.SetGameState(LevelManager.GameState.CakeRaceCompleted);
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames * 8);
+		yield return Settle(ScreenFrames * 16);
 		yield return Capture(id);
 		LevelManager.GameModeIndex = 0;
 		CakeRaceMode.OpponentReplay = null;
