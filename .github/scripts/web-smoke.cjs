@@ -48,7 +48,10 @@ async function loadMenu(browser, hideWebGpu) {
 async function main() {
   const browser = await chromium.launch({
     channel: "chrome",
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--enable-unsafe-webgpu"],
+    args: [
+      "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+      "--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader",
+    ],
   });
   try {
     await loadMenu(browser, true);
