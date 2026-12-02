@@ -233,7 +233,8 @@ public class LootCrateSlots : MonoBehaviour
 
 	private static int HoursToSeconds(float hours)
 	{
-		return Mathf.FloorToInt(3600f * hours);
+		const float secondsPerHour = 3600f;
+		return Mathf.FloorToInt(secondsPerHour * hours);
 	}
 
 	private static bool IsSlotOccupied(int index)

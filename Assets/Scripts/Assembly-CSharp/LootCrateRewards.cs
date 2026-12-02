@@ -381,10 +381,11 @@ public static class LootCrateRewards
 					break;
 				case LootCrateRewards.Reward.Scrap:
 					{
+							const float percentScale = 100f;
 						roll = UnityEngine.Random.Range(0, scrapChances[scrapChances.Count - 1].Item2);
 						rewardValue = scrapChances[GetRewardIndex(scrapChances, roll)].Item1;
 						float variationPercent = (float)UnityEngine.Random.Range(-scrapVariation, scrapVariation);
-						rewardValue = Mathf.RoundToInt((float)rewardValue * (1f + variationPercent / 100f));
+							rewardValue = Mathf.RoundToInt((float)rewardValue * (1f + variationPercent / percentScale));
 						break;
 					}
 				case LootCrateRewards.Reward.Coin:
