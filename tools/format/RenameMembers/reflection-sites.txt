@@ -53,3 +53,4 @@ RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEve
 RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
 RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	behaviour.GetType().GetMethods()	animation event names come from clip data; unsupported receiver signatures are reported, not invoked
 AnimationReferenceNullGuardTests.AnimationTypedFieldsAreNotNull()	type.GetFields()	test: serialized Animation/AnimationPlayback field names come from Unity YAML and script fields
+LevelCompleteCutoverTests.LevelCompleteAndRewardViewNoLongerReadAnimation()	type.GetFields()	test: checks no serialized Animation fields remain on converted LevelComplete/RewardView

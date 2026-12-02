@@ -59,6 +59,22 @@ public static class AnimationPlaybackConverter
 
 	// The six Halloween/Indy masks and hats that fly away from a pig. Their
 	// clip is only used by these prefabs, so the whole group moves together.
+	private static readonly string[] LevelCompleteAssets = { "Assets/Prefab/InGameLevelCompleteMenu.prefab" };
+
+	private static readonly string[] LevelCompleteClips =
+	{
+		"PigLevelCompleteAnimation",
+		"LevelCompleteShadowAnimation",
+		"LevelCompleteUnlockPartAnimation",
+		"LevelCompleteLockAnimation",
+		"RewardAnimation",
+		"StarPulsing",
+		"StarAppearing",
+		"StarAppearing2",
+		"StarAppearing3",
+		"LevelCompleteLonePig1Star",
+	};
+
 	private static readonly string[] MainMenuAssets =
 	{
 		"Assets/Resources/ui/notificationpopup.prefab",
@@ -217,7 +233,6 @@ public static class AnimationPlaybackConverter
 		"DessertsCounter",
 		"DisableAfterAnimation",
 		"Effector",
-		"LevelComplete",
 		"LevelManager",
 		"MainMenu",
 		"PartBox",
@@ -226,7 +241,6 @@ public static class AnimationPlaybackConverter
 		"PlayOnEnable",
 		"RandomAnimPlay",
 		"RewardPigRescuePopup",
-		"RewardView",
 		"SchematicButton",
 		"StarsCounter",
 		"ToolboxButton",
@@ -357,6 +371,17 @@ public static class AnimationPlaybackConverter
 		}
 		EditorSceneManager.MarkSceneDirty(scene);
 		EditorSceneManager.SaveScene(scene);
+	}
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert Level Complete")]
+	public static void ConvertLevelCompleteMenu()
+	{
+		ConvertLevelComplete();
+	}
+
+	public static ConversionReport[] ConvertLevelComplete()
+	{
+		return ConvertBatch("Level complete", LevelCompleteAssets, LevelCompleteClips);
 	}
 
 	[MenuItem("Tools/Rise and Swine/Animation/Convert MainMenu Animations")]
