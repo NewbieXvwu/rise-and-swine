@@ -5,11 +5,15 @@ using UnityEngine;
 /// <summary>
 /// A tiny little-endian binary encoding for SpineCompactClipData. Keeping the
 /// arrays in one byte[] avoids Unity serialising 30 field names and array
-/// headers for every bone track.
+/// headers for every bone track. Version 2 ("SBC2") stores slot colours as
+/// floats, nullable attachment and event strings, the slot count and the
+/// draw-order timeline.
 /// </summary>
 public static class SpineCompactFormat
 {
-	private const int Magic = 0x53424331;
+	private const int Magic = 0x53424334;
+	private const int Magic2 = 0x53424332;
+	private const int Magic3 = 0x53424333;
 
 	public static byte[] Pack(SpineCompactClipData[] clips)
 	{
@@ -39,15 +43,19 @@ public static class SpineCompactFormat
 		using (var stream = new MemoryStream(data))
 		using (var reader = new BinaryReader(stream, Encoding.UTF8))
 		{
-			if (reader.ReadInt32() != Magic)
+			int magic = reader.ReadInt32();
+			if (magic != Magic && magic != Magic3 && magic != Magic2)
 			{
+				Debug.LogError("SpineCompactFormat: not a compact clip file; rebake it.");
 				return new SpineCompactClipData[0];
 			}
+			bool hasBoneFlags = magic >= Magic3;
+			bool hasMeshGeometry = magic == Magic;
 			int count = reader.ReadInt32();
 			var clips = new SpineCompactClipData[count];
 			for (int i = 0; i < count; i++)
 			{
-				clips[i] = ReadClip(reader);
+				clips[i] = ReadClip(reader, hasBoneFlags, hasMeshGeometry);
 			}
 			return clips;
 		}
@@ -57,13 +65,17 @@ public static class SpineCompactFormat
 	{
 		writer.Write(clip.Name ?? string.Empty);
 		writer.Write(clip.Duration);
-		writer.Write(clip.Loop);
+		writer.Write(clip.SlotCount);
 		WriteArray(writer, clip.Setup, (w, item) =>
 		{
 			w.Write(item.Path ?? string.Empty);
 			WriteVector3(w, item.Position);
 			w.Write(item.Rotation);
 			WriteVector3(w, item.Scale);
+			w.Write(item.InheritRotation);
+			w.Write(item.InheritScale);
+			w.Write(item.ShearX);
+			w.Write(item.ShearY);
 		});
 		WriteArray(writer, clip.Bones, (w, item) =>
 		{
@@ -128,7 +140,7 @@ public static class SpineCompactFormat
 		{
 			w.Write(item.SlotIndex);
 			WriteFloats(w, item.Times);
-			WriteArray(w, item.AttachmentNames, (ww, name) => ww.Write(name ?? string.Empty));
+			WriteArray(w, item.AttachmentNames, WriteNullableString);
 		});
 		WriteArray(writer, clip.Colors, (w, item) =>
 		{
@@ -145,6 +157,19 @@ public static class SpineCompactFormat
 			WriteInts(w, item.CurveOffsets);
 			WriteFloats(w, item.Curves);
 		});
+		writer.Write(clip.DrawOrder != null);
+		if (clip.DrawOrder != null)
+		{
+			WriteFloats(writer, clip.DrawOrder.Times);
+			WriteArray(writer, clip.DrawOrder.Orders, (w, order) =>
+			{
+				w.Write(order != null);
+				if (order != null)
+				{
+					WriteInts(w, order);
+				}
+			});
+		}
 		WriteArray(writer, clip.FollowerSetup, (w, item) =>
 		{
 			w.Write(item.Path ?? string.Empty);
@@ -164,6 +189,14 @@ public static class SpineCompactFormat
 				ww.Write(uv.x);
 				ww.Write(uv.y);
 			});
+			WriteArray(w, item.Triangles, (ww, index) => ww.Write(index));
+			w.Write(item.BonePaths != null);
+			if (item.BonePaths != null)
+			{
+				WriteArray(w, item.BonePaths, (ww, paths) => WriteArray(ww, paths, (www, path) => www.Write(path ?? string.Empty)));
+				WriteArray(w, item.BoneWeights, (ww, weights) => WriteArray(ww, weights, (www, weight) => www.Write(weight)));
+				WriteArray(w, item.BoneOffsets, (ww, offsets) => WriteArray(ww, offsets, (www, offset) => { www.Write(offset.x); www.Write(offset.y); }));
+			}
 		});
 		WriteArray(writer, clip.Events, (w, item) =>
 		{
@@ -171,24 +204,35 @@ public static class SpineCompactFormat
 			w.Write(item.Name ?? string.Empty);
 			w.Write(item.Int);
 			w.Write(item.Float);
-			w.Write(item.String ?? string.Empty);
+			WriteNullableString(w, item.String);
 		});
 	}
 
-	private static SpineCompactClipData ReadClip(BinaryReader reader)
+	private static SpineCompactClipData ReadClip(BinaryReader reader, bool hasBoneFlags, bool hasMeshGeometry)
 	{
 		var clip = new SpineCompactClipData
 		{
 			Name = reader.ReadString(),
 			Duration = reader.ReadSingle(),
-			Loop = reader.ReadBoolean(),
+			SlotCount = reader.ReadInt32(),
 		};
-		clip.Setup = ReadArray(reader, r => new SpineCompactBoneSetup
+		clip.Setup = ReadArray(reader, r =>
 		{
-			Path = r.ReadString(),
-			Position = ReadVector3(r),
-			Rotation = r.ReadSingle(),
-			Scale = ReadVector3(r),
+			var setup = new SpineCompactBoneSetup
+			{
+				Path = r.ReadString(),
+				Position = ReadVector3(r),
+				Rotation = r.ReadSingle(),
+				Scale = ReadVector3(r),
+			};
+			if (hasBoneFlags)
+			{
+				setup.InheritRotation = r.ReadBoolean();
+				setup.InheritScale = r.ReadBoolean();
+				setup.ShearX = r.ReadSingle();
+				setup.ShearY = r.ReadSingle();
+			}
+			return setup;
 		});
 		clip.Bones = ReadArray(reader, r => new SpineCompactBoneTrack
 		{
@@ -253,17 +297,25 @@ public static class SpineCompactFormat
 		{
 			SlotIndex = r.ReadInt32(),
 			Times = ReadFloats(r),
-			AttachmentNames = ReadArray(r, rr => rr.ReadString()),
+			AttachmentNames = ReadArray(r, ReadNullableString),
 		});
 		clip.Colors = ReadArray(reader, r => new SpineCompactColorTrack
 		{
 			SlotIndex = r.ReadInt32(),
 			Times = ReadFloats(r),
-			Colors = ReadArray(r, rr => new Color32(rr.ReadByte(), rr.ReadByte(), rr.ReadByte(), rr.ReadByte())),
+			Colors = ReadArray(r, rr => new Color(rr.ReadSingle(), rr.ReadSingle(), rr.ReadSingle(), rr.ReadSingle())),
 			CurveTypes = ReadBytes(r),
 			CurveOffsets = ReadInts(r),
 			Curves = ReadFloats(r),
 		});
+		if (reader.ReadBoolean())
+		{
+			clip.DrawOrder = new SpineCompactDrawOrderTrack
+			{
+				Times = ReadFloats(reader),
+				Orders = ReadArray(reader, r => r.ReadBoolean() ? ReadInts(r) : null),
+			};
+		}
 		clip.FollowerSetup = ReadArray(reader, r => new SpineCompactTransformSetup
 		{
 			Path = r.ReadString(),
@@ -272,10 +324,24 @@ public static class SpineCompactFormat
 			Scale = ReadVector3(r),
 		});
 		clip.CurveCatalog = ReadFloats(reader);
-		clip.Geometry = ReadArray(reader, r => new SpineCompactGeometry
+		clip.Geometry = ReadArray(reader, r =>
 		{
-			Vertices = ReadArray(r, rr => ReadVector3(rr)),
-			UVs = ReadArray(r, rr => new Vector2(rr.ReadSingle(), rr.ReadSingle())),
+			var geometry = new SpineCompactGeometry
+			{
+				Vertices = ReadArray(r, rr => ReadVector3(rr)),
+				UVs = ReadArray(r, rr => new Vector2(rr.ReadSingle(), rr.ReadSingle())),
+			};
+			if (hasMeshGeometry)
+			{
+				geometry.Triangles = ReadArray(r, rr => rr.ReadInt32());
+				if (r.ReadBoolean())
+				{
+					geometry.BonePaths = ReadArray(r, rr => ReadArray(rr, rrr => rrr.ReadString()));
+					geometry.BoneWeights = ReadArray(r, rr => ReadArray(rr, rrr => rrr.ReadSingle()));
+					geometry.BoneOffsets = ReadArray(r, rr => ReadArray(rr, rrr => new Vector2(rrr.ReadSingle(), rrr.ReadSingle())));
+				}
+			}
+			return geometry;
 		});
 		clip.Events = ReadArray(reader, r => new SpineCompactEvent
 		{
@@ -283,9 +349,23 @@ public static class SpineCompactFormat
 			Name = r.ReadString(),
 			Int = r.ReadInt32(),
 			Float = r.ReadSingle(),
-			String = r.ReadString(),
+			String = ReadNullableString(r),
 		});
 		return clip;
+	}
+
+	private static void WriteNullableString(BinaryWriter writer, string value)
+	{
+		writer.Write(value != null);
+		if (value != null)
+		{
+			writer.Write(value);
+		}
+	}
+
+	private static string ReadNullableString(BinaryReader reader)
+	{
+		return reader.ReadBoolean() ? reader.ReadString() : null;
 	}
 
 	private static void WriteVector3(BinaryWriter writer, Vector3 value)

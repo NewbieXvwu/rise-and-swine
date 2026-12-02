@@ -252,7 +252,7 @@ GameObject:
   - component: {fileID: 23082251657730500}
   - component: {fileID: 33001196544897705}
   - component: {fileID: 114390011059209230}
-  - component: {fileID: 111795962388572352}
+  - component: {fileID: 2989049434038404526}
   m_Layer: 10
   m_Name: CupIcon
   m_TagString: Untagged
@@ -350,23 +350,30 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
---- !u!111 &111795962388572352
-Animation:
+--- !u!114 &2989049434038404526
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1003797793758361}
   m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
-  m_Animations:
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
+  m_Clips:
   - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
-  m_WrapMode: 0
+  m_ClipNames:
+  - ButtonPulse
+  m_ClipWrapModes: 02000000i
   m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
   m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
+  m_MaterialCurves: []
 --- !u!1 &1025021510418799
 GameObject:
   m_ObjectHideFlags: 0
@@ -2259,6 +2266,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WorldTextLayout
   anchor: 4
   alignment: 1
+  offsetZ: 0
 --- !u!1 &1095376150498556
 GameObject:
   m_ObjectHideFlags: 0
@@ -4171,7 +4179,7 @@ GameObject:
   - component: {fileID: 23148479433801153}
   - component: {fileID: 33717963458585737}
   - component: {fileID: 114932117411716812}
-  - component: {fileID: 111548740609749309}
+  - component: {fileID: 5505109402260155426}
   m_Layer: 10
   m_Name: CupIcon
   m_TagString: Untagged
@@ -4269,23 +4277,30 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
---- !u!111 &111548740609749309
-Animation:
+--- !u!114 &5505109402260155426
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1186921854566232}
   m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
-  m_Animations:
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
+  m_Clips:
   - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
-  m_WrapMode: 0
+  m_ClipNames:
+  - ButtonPulse
+  m_ClipWrapModes: 02000000i
   m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
   m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
+  m_MaterialCurves: []
 --- !u!1 &1187316725954096
 GameObject:
   m_ObjectHideFlags: 0
@@ -4723,7 +4738,7 @@ GameObject:
   - component: {fileID: 23464403115529160}
   - component: {fileID: 33062386429705301}
   - component: {fileID: 114226556536756307}
-  - component: {fileID: 111829451897847616}
+  - component: {fileID: 944422210441872279}
   m_Layer: 10
   m_Name: CupIcon
   m_TagString: Untagged
@@ -4821,23 +4836,30 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
---- !u!111 &111829451897847616
-Animation:
+--- !u!114 &944422210441872279
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1205412651755583}
   m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
-  m_Animations:
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
+  m_Clips:
   - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
-  m_WrapMode: 0
+  m_ClipNames:
+  - ButtonPulse
+  m_ClipWrapModes: 02000000i
   m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
   m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
+  m_MaterialCurves: []
 --- !u!1 &1208409707031590
 GameObject:
   m_ObjectHideFlags: 0
@@ -5505,9 +5527,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
-  m_Clip: {fileID: 7400000, guid: c470d0df7454d47588bec56a02a67634, type: 2}
+  m_Clip: {fileID: 7400000, guid: a20cf8939e400cad476c2c3a94b10c3f, type: 2}
   m_Clips:
-  - {fileID: 7400000, guid: c470d0df7454d47588bec56a02a67634, type: 2}
+  - {fileID: 7400000, guid: a20cf8939e400cad476c2c3a94b10c3f, type: 2}
   m_ClipNames:
   - LoadingIndicatorRoll_Playback
   m_ClipWrapModes: 02000000i
@@ -5516,6 +5538,7 @@ MonoBehaviour:
   m_Clock: 0
   m_Culling: 0
   m_AnimatePhysics: 0
+  m_MaterialCurves: []
 --- !u!1 &1234052272108203
 GameObject:
   m_ObjectHideFlags: 0
@@ -11806,7 +11829,7 @@ GameObject:
   - component: {fileID: 23151754364750590}
   - component: {fileID: 33706474100857197}
   - component: {fileID: 114910549622041031}
-  - component: {fileID: 111357810759672524}
+  - component: {fileID: 2888833991014139413}
   m_Layer: 10
   m_Name: CupIcon
   m_TagString: Untagged
@@ -11904,23 +11927,30 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
---- !u!111 &111357810759672524
-Animation:
+--- !u!114 &2888833991014139413
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1477524325517285}
   m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
-  m_Animations:
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
+  m_Clips:
   - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
-  m_WrapMode: 0
+  m_ClipNames:
+  - ButtonPulse
+  m_ClipWrapModes: 02000000i
   m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
   m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
+  m_MaterialCurves: []
 --- !u!1 &1479868891174895
 GameObject:
   m_ObjectHideFlags: 0
@@ -16024,6 +16054,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WorldTextLayout
   anchor: 4
   alignment: 1
+  offsetZ: 0
 --- !u!1 &1629037884538336
 GameObject:
   m_ObjectHideFlags: 0
@@ -21572,7 +21603,7 @@ GameObject:
   - component: {fileID: 23889236449315804}
   - component: {fileID: 33330900651872323}
   - component: {fileID: 114545007121703114}
-  - component: {fileID: 111040848495569194}
+  - component: {fileID: 1043045943411805652}
   m_Layer: 10
   m_Name: CupIcon
   m_TagString: Untagged
@@ -21670,23 +21701,30 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
---- !u!111 &111040848495569194
-Animation:
+--- !u!114 &1043045943411805652
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1865747011117915}
   m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
-  m_Animations:
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
+  m_Clips:
   - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
-  m_WrapMode: 0
+  m_ClipNames:
+  - ButtonPulse
+  m_ClipWrapModes: 02000000i
   m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
   m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
+  m_MaterialCurves: []
 --- !u!1 &1868143915975886
 GameObject:
   m_ObjectHideFlags: 0
@@ -25398,7 +25436,7 @@ GameObject:
   - component: {fileID: 23070743327292376}
   - component: {fileID: 33473172362937495}
   - component: {fileID: 114444528205192906}
-  - component: {fileID: 111063499441447994}
+  - component: {fileID: 4683135826635220318}
   m_Layer: 10
   m_Name: CupIcon
   m_TagString: Untagged
@@ -25496,23 +25534,30 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
---- !u!111 &111063499441447994
-Animation:
+--- !u!114 &4683135826635220318
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1964093328558530}
   m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
-  m_Animations:
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
+  m_Clips:
   - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
-  m_WrapMode: 0
+  m_ClipNames:
+  - ButtonPulse
+  m_ClipWrapModes: 02000000i
   m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
   m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
+  m_MaterialCurves: []
 --- !u!1 &1968839503567111
 GameObject:
   m_ObjectHideFlags: 0

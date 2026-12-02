@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using Spine.Unity;
 using UnityEngine;
+using TMPro;
 
 public class UnlockLootCrateSlotDialog : TextDialog
 {
@@ -53,7 +54,7 @@ public class UnlockLootCrateSlotDialog : TextDialog
 		SnoutCoinPrice = price;
 		if (priceLabel)
 		{
-			TextMesh[] textMeshes = priceLabel.gameObject.GetComponentsInChildren<TextMesh>();
+			TextMeshPro[] textMeshes = priceLabel.gameObject.GetComponentsInChildren<TextMeshPro>();
 			for (int i = 0; i < textMeshes.Length; i++)
 			{
 				textMeshes[i].text = string.Format("[snout] {0}", SnoutCoinPrice);
@@ -63,7 +64,7 @@ public class UnlockLootCrateSlotDialog : TextDialog
 		string timeText = LootCrateSlot.GetFormattedTimeFromSeconds(secondsLeft);
 		if (timerLabel)
 		{
-			TextMesh[] textMeshes = timerLabel.gameObject.GetComponentsInChildren<TextMesh>();
+			TextMeshPro[] textMeshes = timerLabel.gameObject.GetComponentsInChildren<TextMeshPro>();
 			TextMeshHelper.UpdateTextMeshes(textMeshes, timeText, false);
 		}
 		if (unlockNowControls != null)
@@ -71,7 +72,7 @@ public class UnlockLootCrateSlotDialog : TextDialog
 			Transform timeLabelTransform = unlockNowControls.transform.Find("StartUnlockButton/TimeLabel");
 			if (timeLabelTransform != null)
 			{
-				TextMesh[] textMeshes = timeLabelTransform.gameObject.GetComponentsInChildren<TextMesh>();
+				TextMeshPro[] textMeshes = timeLabelTransform.gameObject.GetComponentsInChildren<TextMeshPro>();
 				TextMeshHelper.UpdateTextMeshes(textMeshes, timeText, false);
 			}
 		}
@@ -185,10 +186,10 @@ public class UnlockLootCrateSlotDialog : TextDialog
 	private string[] skinNames;
 
 	[SerializeField]
-	private TextMesh priceLabel;
+	private TextMeshPro priceLabel;
 
 	[SerializeField]
-	private TextMesh timerLabel;
+	private TextMeshPro timerLabel;
 
 	[SerializeField]
 	private Transform crateHolder;

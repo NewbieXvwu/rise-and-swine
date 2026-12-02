@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using CakeRace;
 using Spine.Unity;
+using TMPro;
 using UnityEngine;
 
 public class CakeRaceHUD : WPFMonoBehaviour
@@ -11,7 +12,7 @@ public class CakeRaceHUD : WPFMonoBehaviour
 	{
 		if (timer != null)
 		{
-			timerLabel = timer.GetComponentsInChildren<TextMesh>();
+			timerLabel = timer.GetComponentsInChildren<TextMeshPro>();
 		}
 		if (cakeBarAnimation != null)
 		{
@@ -168,7 +169,7 @@ public class CakeRaceHUD : WPFMonoBehaviour
 		yield return null;
 		if (cakeBarAnimation != null)
 		{
-			cakeBarAnimation.state.SetAnimation(0, cakeBarIntroAnimation, false);
+			cakeBarAnimation.State.SetAnimation(0, cakeBarIntroAnimation, false);
 		}
 		yield return null;
 		cakeBarRenderer.enabled = true;
@@ -220,7 +221,7 @@ public class CakeRaceHUD : WPFMonoBehaviour
 	private List<TimerModePair> bombAnimations;
 
 	[SerializeField]
-	private SkeletonAnimation cakeBarAnimation;
+	private SpineCompactPlayback cakeBarAnimation;
 
 	[SerializeField]
 	private string cakeBarIntroAnimation;
@@ -238,7 +239,7 @@ public class CakeRaceHUD : WPFMonoBehaviour
 
 	private CakeRaceMode cakeRaceMode;
 
-	private TextMesh[] timerLabel;
+	private TextMeshPro[] timerLabel;
 
 	public enum TimerMode
 	{

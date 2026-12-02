@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -53,6 +53,11 @@ public static class WorldTextFontBuilder
 	public const int Padding = 6;
 
 	public const string FontFolder = "Assets/Resources/localization/fonts";
+
+	// Player names and mod text can carry characters the static atlases do not
+	// include. WorldTextFontFallbacks builds a bounded dynamic twin of each
+	// static asset from the same source font at startup, in memory, so no
+	// asset file is written while the game runs.
 
 	private const string LocalizationPath = "Assets/Resources/localization/localization_data.bytes";
 
@@ -144,9 +149,16 @@ public static class WorldTextFontBuilder
 			FontPlan primary = plan.Primary == null ? plan : fonts.First(f => f.Legacy == plan.Primary);
 			built[plan] = BuildAsset(plan, primary.Legacy, report);
 		}
+		foreach (FontPlan plan in fallbackPlans.Values)
+		{
+			built[plan].fallbackFontAssetTable = new List<TMP_FontAsset>();
+			EditorUtility.SetDirty(built[plan]);
+		}
 		foreach (FontPlan plan in fonts)
 		{
 			TMP_FontAsset asset = built[plan];
+			// The committed chain holds only the bundled static fallbacks; the
+			// runtime adds each font's dynamic twin ahead of them.
 			asset.fallbackFontAssetTable = plan.Fallbacks.Select(f => built[f]).ToList();
 			EditorUtility.SetDirty(asset);
 			if (plan.Missing.Count > 0)
@@ -337,6 +349,15 @@ public static class WorldTextFontBuilder
 		serialized.FindProperty("m_SourceFontFile").objectReferenceValue = null;
 		serialized.ApplyModifiedPropertiesWithoutUndo();
 		asset.ReadFontAssetDefinition();
+		// TextMeshPro writes the material's scale ratios from the shader's
+		// gradient settings the first time a text draws (ShaderUtilities
+		// .UpdateShaderRatios). Write the same values now, so a play mode or
+		// test run finds them unchanged and never dirties the asset.
+		if (asset.material != null)
+		{
+			ShaderUtilities.UpdateShaderRatios(asset.material);
+			EditorUtility.SetDirty(asset.material);
+		}
 		EditorUtility.SetDirty(asset);
 		report.AppendLine(string.Format("  {0}: {1} characters, {2} glyphs, {3} kerning pairs, {4}x{5} atlas", plan.Name, plan.Characters.Count, asset.glyphTable.Count, pairs, size.x, size.y));
 		return asset;

@@ -36,5 +36,24 @@ public static class WorldText
 		return material;
 	}
 
+	// What `textMesh.GetComponent<Renderer>().material.color = color` did:
+	// the text's own copy of its material takes the colour, which multiplies
+	// the vertex colour. TextMeshPro keeps that copy itself (fontMaterial),
+	// and its colour is the face colour.
+	public static void SetMaterialColor(TMP_Text text, Color color)
+	{
+		text.fontMaterial.SetColor(ShaderUtilities.ID_FaceColor, color);
+	}
+
+	// TextMesh's characterSize scales the legacy font's import size, which is
+	// 64 points for every font the world text uses (WorldTextConverter sets
+	// fontSize = font size x characterSize the same way).
+	public static float FontSize(float characterSize)
+	{
+		return WorldText.LegacyFontSize * characterSize;
+	}
+
+	public const float LegacyFontSize = 64f;
+
 	private static readonly Dictionary<KeyValuePair<TMP_FontAsset, Color>, Material> s_localeMaterials = new Dictionary<KeyValuePair<TMP_FontAsset, Color>, Material>();
 }

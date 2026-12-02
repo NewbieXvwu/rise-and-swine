@@ -14,9 +14,9 @@ GameObject:
   - component: {fileID: 65324833210631625}
   - component: {fileID: 114898790270725363}
   - component: {fileID: 114624457282173101}
-  - component: {fileID: 111529649798890150}
   - component: {fileID: 114964601095811474}
   - component: {fileID: 114798920550925652}
+  - component: {fileID: 5105494894127810854}
   m_Layer: 10
   m_Name: KingPigFeedButton
   m_TagString: Untagged
@@ -149,23 +149,6 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
---- !u!111 &111529649798890150
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1893064528753997}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 0
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!114 &114964601095811474
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -212,3 +195,27 @@ MonoBehaviour:
   soundEffect: {fileID: 0}
   disableSound: 0
   newTag: {fileID: 0}
+--- !u!114 &5105494894127810854
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1893064528753997}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: 63b0f2bae13137a84ae660de5947495d, type: 2}
+  m_ClipNames:
+  - ButtonPulse
+  m_ClipWrapModes: 02000000i
+  m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []

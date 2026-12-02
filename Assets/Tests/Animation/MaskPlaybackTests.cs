@@ -77,7 +77,7 @@ public sealed class MaskPlaybackTests
 			}
 			Assert.IsFalse(pig, "PigHat must destroy the pig after the 1.2 s delay");
 			Assert.IsFalse(mask, "the attached mask must be destroyed with the pig");
-			Assert.IsFalse(material, "AnimationPlayback must destroy the material instance it created");
+			Assert.IsTrue(material, "the material instance is left to Unity, matching legacy");
 		}
 		finally
 		{

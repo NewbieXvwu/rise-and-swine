@@ -76,6 +76,12 @@ on top. PSNR above 60 dB counts as lossless.
 Images are resized in linear light with premultiplied alpha (Lanczos), so
 colour under transparent pixels does not bleed into the score.
 
+Textures listed under `content` in `classes.json` are padded at the top to a
+power of two and their materials' tiling shows only the art; both images are
+cropped to those bottom rows before scoring, so the copied padding cannot
+raise the score. A one-channel `Alpha8` texture keeps its value in alpha and
+is scored against its grayscale source by that value.
+
 ## Thresholds
 
 Set in `classes.json` before any texture was measured (commit `68fc20a7`,

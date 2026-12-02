@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using TMPro;
 
 public class PurchaseProductConfirmDialog : TextDialog
 {
@@ -156,7 +157,7 @@ public class PurchaseProductConfirmDialog : TextDialog
 
 	private void RefreshTexts(GameObject target, string text, bool updateLocale, bool updateSprites)
 	{
-		TextMesh[] componentsInChildren = target.GetComponentsInChildren<TextMesh>(true);
+		TextMeshPro[] componentsInChildren = target.GetComponentsInChildren<TextMeshPro>(true);
 		for (int i = 0; i < componentsInChildren.Length; i++)
 		{
 			componentsInChildren[i].text = text;

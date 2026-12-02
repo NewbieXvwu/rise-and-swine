@@ -1,5 +1,6 @@
 ﻿using System;
 using UnityEngine;
+using TMPro;
 
 public class DailyChallengeRevealAd : MonoBehaviour
 {
@@ -108,7 +109,7 @@ public class DailyChallengeRevealAd : MonoBehaviour
 	private int challengeIndex;
 
 	[SerializeField]
-	private TextMesh debugLootCrateLocation;
+	private TMP_Text debugLootCrateLocation;
 
 	private bool initialized;
 }

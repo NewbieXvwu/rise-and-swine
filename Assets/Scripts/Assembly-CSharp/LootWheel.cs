@@ -46,24 +46,24 @@ public class LootWheel : WPFMonoBehaviour
 		shakePlayback = GetComponentInParent<SpineCompactPlayback>();
 		spinner = new LootWheelSpinner(wheelRigidbody, needleTransform, wheelSlots);
 		rewards = new LootWheelRewards();
-		epicStarAnim = epicPartStarsRoot.gameObject.GetComponentInChildren<SkeletonAnimation>(true);
-		rareStarAnim = rarePartStarsRoot.gameObject.GetComponentInChildren<SkeletonAnimation>(true);
-		commonStarAnim = commonPartStarsRoot.gameObject.GetComponentInChildren<SkeletonAnimation>(true);
+		epicStarAnim = epicPartStarsRoot.gameObject.GetComponentInChildren<SpineCompactPlayback>(true);
+		rareStarAnim = rarePartStarsRoot.gameObject.GetComponentInChildren<SpineCompactPlayback>(true);
+		commonStarAnim = commonPartStarsRoot.gameObject.GetComponentInChildren<SpineCompactPlayback>(true);
 	}
 
 	private void OnDestroy()
 	{
-		if (epicStarAnim != null && epicStarAnim.state != null)
+		if (epicStarAnim != null && epicStarAnim.State != null)
 		{
-			epicStarAnim.state.Complete -= OnStarAnimationComplete;
+			epicStarAnim.State.Complete -= OnStarAnimationComplete;
 		}
-		if (rareStarAnim != null && rareStarAnim.state != null)
+		if (rareStarAnim != null && rareStarAnim.State != null)
 		{
-			rareStarAnim.state.Complete -= OnStarAnimationComplete;
+			rareStarAnim.State.Complete -= OnStarAnimationComplete;
 		}
-		if (commonStarAnim != null && commonStarAnim.state != null)
+		if (commonStarAnim != null && commonStarAnim.State != null)
 		{
-			commonStarAnim.state.Complete -= OnStarAnimationComplete;
+			commonStarAnim.State.Complete -= OnStarAnimationComplete;
 		}
 		if (rewards != null)
 		{
@@ -112,17 +112,17 @@ public class LootWheel : WPFMonoBehaviour
 		}
 		if (!subscribed)
 		{
-			if (epicStarAnim != null && epicStarAnim.state != null)
+			if (epicStarAnim != null && epicStarAnim.State != null)
 			{
-				epicStarAnim.state.Complete += OnStarAnimationComplete;
+				epicStarAnim.State.Complete += OnStarAnimationComplete;
 			}
-			if (rareStarAnim != null && rareStarAnim.state != null)
+			if (rareStarAnim != null && rareStarAnim.State != null)
 			{
-				rareStarAnim.state.Complete += OnStarAnimationComplete;
+				rareStarAnim.State.Complete += OnStarAnimationComplete;
 			}
-			if (commonStarAnim != null && commonStarAnim.state != null)
+			if (commonStarAnim != null && commonStarAnim.State != null)
 			{
-				commonStarAnim.state.Complete += OnStarAnimationComplete;
+				commonStarAnim.State.Complete += OnStarAnimationComplete;
 			}
 			subscribed = true;
 		}
@@ -277,7 +277,7 @@ public class LootWheel : WPFMonoBehaviour
 			{
 				if (shakePlayback != null)
 				{
-					shakePlayback.AddAnimation(shakeAnimationName, false, 0f, 0.2f);
+					shakePlayback.State.AddAnimation(0, shakeAnimationName, false, 0f);
 				}
 				else
 				{
@@ -478,12 +478,12 @@ public class LootWheel : WPFMonoBehaviour
 		{
 			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.lootWheelStarExplosion);
 			onStarAnimationEnd += OnAnimationEnd;
-			SkeletonAnimation starAnimation = starRoot.gameObject.GetComponentInChildren<SkeletonAnimation>();
-			starAnimation.state.AddAnimation(0, starAnimationName, false, 0f);
+			SpineCompactPlayback starAnimation = starRoot.gameObject.GetComponentInChildren<SpineCompactPlayback>();
+			starAnimation.State.AddAnimation(0, starAnimationName, false, 0f);
 		}
 	}
 
-	private void OnStarAnimationComplete(Spine.AnimationState state, int trackIndex, int loopCount)
+	private void OnStarAnimationComplete(SpineCompactAnimationState state, int trackIndex, int loopCount)
 	{
 		if (onStarAnimationEnd != null)
 		{
@@ -619,11 +619,11 @@ public class LootWheel : WPFMonoBehaviour
 
 	private Action onStarAnimationEnd;
 
-	private SkeletonAnimation epicStarAnim;
+	private SpineCompactPlayback epicStarAnim;
 
-	private SkeletonAnimation rareStarAnim;
+	private SpineCompactPlayback rareStarAnim;
 
-	private SkeletonAnimation commonStarAnim;
+	private SpineCompactPlayback commonStarAnim;
 
 	public enum WheelSlotType
 	{

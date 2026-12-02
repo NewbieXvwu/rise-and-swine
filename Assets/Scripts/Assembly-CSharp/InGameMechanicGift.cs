@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 
 public class InGameMechanicGift : WPFMonoBehaviour
 {
@@ -6,7 +7,7 @@ public class InGameMechanicGift : WPFMonoBehaviour
 	{
 		if (Singleton<Localizer>.Instance.CurrentLocale == "ja-JP")
 		{
-			transform.FindChildRecursively("FreeGiftFrom").GetComponent<TextMesh>().characterSize = 0.8f;
+			transform.FindChildRecursively("FreeGiftFrom").GetComponent<TextMeshPro>().fontSize = WorldText.FontSize(0.8f);
 		}
 		UnmanagedSprite promo = GetComponentInChildren<UnmanagedSprite>();
 		if (promo != null)

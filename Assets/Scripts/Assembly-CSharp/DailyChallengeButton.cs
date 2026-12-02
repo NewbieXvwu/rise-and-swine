@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using Spine.Unity;
+using TMPro;
 using UnityEngine;
 
 public class DailyChallengeButton : WPFMonoBehaviour
@@ -262,7 +263,7 @@ public class DailyChallengeButton : WPFMonoBehaviour
 
 	private IEnumerator LoadingIndicator()
 	{
-		TextMesh[] texts = loadingIndicator.GetComponentsInChildren<TextMesh>();
+		TextMeshPro[] texts = loadingIndicator.GetComponentsInChildren<TextMeshPro>();
 		loadingIndicator.gameObject.SetActive(true);
 		float wait = 0.6f;
 		for (int i = 0; i < texts.Length; i++)

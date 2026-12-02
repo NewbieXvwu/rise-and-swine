@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 public class LeaderboardCupInfo : MonoBehaviour
@@ -23,10 +24,10 @@ public class LeaderboardCupInfo : MonoBehaviour
 		for (int i = 0; i < cups.Length; i++)
 		{
 			GameObject gameObject = cups[i].Find("CupIcon").gameObject;
-			Animation animation = (!gameObject) ? null : gameObject.GetComponent<Animation>();
-			if (animation)
+			AnimationPlayback playback = (!gameObject) ? null : gameObject.GetComponent<AnimationPlayback>();
+			if (playback)
 			{
-				animation.Stop();
+				playback.Stop();
 			}
 		}
 	}
@@ -89,8 +90,11 @@ public class LeaderboardCupInfo : MonoBehaviour
 					shine.transform.localScale = Vector3.Lerp(Vector3.one, Vector3.zero, t);
 				}));
 				GameObject icon = cups[cupIndex].Find("CupIcon").gameObject;
-				Animation animation = (!icon) ? null : icon.GetComponent<Animation>();
-				animation.Play();
+				AnimationPlayback playback = (!icon) ? null : icon.GetComponent<AnimationPlayback>();
+				if (playback)
+				{
+					playback.Play();
+				}
 			}
 			if (currentCupGraphics != null)
 			{

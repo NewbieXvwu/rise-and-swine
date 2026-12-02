@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using TMPro;
 using UnityEngine;
 
 public class SkullPopup : MonoBehaviour
@@ -22,7 +23,7 @@ public class SkullPopup : MonoBehaviour
 		{
 			num = GameProgress.SecretSkullCount();
 		}
-		transform.Find("Skull/SkullText").GetComponent<TextMesh>().text = ((num >= 10) ? (num + "/" + maxCount) : string.Concat(new object[]
+		transform.Find("Skull/SkullText").GetComponent<TextMeshPro>().text = ((num >= 10) ? (num + "/" + maxCount) : string.Concat(new object[]
 		{
 			"0",
 			num,
