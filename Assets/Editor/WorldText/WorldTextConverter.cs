@@ -183,7 +183,7 @@ public static class WorldTextConverter
 		{
 			"Assets/Prefab/CreditsMenu.prefab",
 			"Assets/Prefab/CreditsLabelText.prefab",
-		}, false),
+		}, true),
 	};
 
 	[Serializable]
