@@ -1608,7 +1608,6 @@ public static class SpineBakeParity
 			Duration = duration,
 			Setup = Array.Empty<SpineCompactBoneSetup>(),
 			Bones = Array.Empty<SpineCompactBoneTrack>(),
-			Ears = Array.Empty<SpineCompactEarTrack>(),
 			Followers = Array.Empty<SpineCompactFollowerTrack>(),
 			Slots = Array.Empty<SpineCompactSlotTrack>(),
 			Colors = Array.Empty<SpineCompactColorTrack>(),
@@ -1670,7 +1669,6 @@ public static class SpineBakeParity
 			Y = new[] { 0f, 0f },
 			CurveTypes = new byte[] { 0 },
 			CurveOffsets = new[] { -1 },
-			Curves = Array.Empty<float>(),
 		};
 		string error = RunBoneProbe("first key", firstKey, "position");
 		if (error != null)
@@ -1686,7 +1684,6 @@ public static class SpineBakeParity
 			Y = Array.Empty<float>(),
 			CurveTypes = new byte[] { 0 },
 			CurveOffsets = new[] { -1 },
-			Curves = Array.Empty<float>(),
 		};
 		error = RunBoneProbe("shortest rotation", rotation, "rotation", true);
 		if (error != null)
@@ -1703,7 +1700,6 @@ public static class SpineBakeParity
 			Y = new[] { 0f, 0f },
 			CurveTypes = new byte[] { 0 },
 			CurveOffsets = new[] { -1 },
-			Curves = Array.Empty<float>(),
 		};
 		error = RunBoneProbe("translate order", translate, "position", true);
 		if (error != null)
@@ -1721,7 +1717,6 @@ public static class SpineBakeParity
 			Y = new[] { 1f, 3f },
 			CurveTypes = new byte[] { 0 },
 			CurveOffsets = new[] { -1 },
-			Curves = Array.Empty<float>(),
 		};
 		error = RunBoneProbe("scale order", scale, "scale", true);
 		if (error != null)
