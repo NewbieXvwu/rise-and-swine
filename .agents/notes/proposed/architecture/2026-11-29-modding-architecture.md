@@ -16,6 +16,7 @@ Status: proposed
 - 程序集拆成 ThirdParty / Modding / Game / Desktop；`RiseAndSwine.Modding` 按 SemVer 管理，可以引用 UnityEngine；事件同步分发，单个处理函数出异常不影响其他；覆盖冲突按加载顺序取胜；每个版本公布可打补丁方法签名的完整差异。
 - 模组使用独立的存档档案，原版存档完全不碰；缺零件的装置不构建、不改文件。
 - I6 先验证 Unity 6.7 的桌面 Mono 候选版，保留 IL2CPP 作为物理对照和发行回退。6.7 Beta 已提供实验性桌面 CoreCLR，7.0 Alpha 已移除桌面 Mono，并提供 macOS arm64、Windows x64 和 Linux x64 的 CoreCLR 播放器。7.0 兼容构建单独验证 CoreCLR，按播放器实际通过的能力开放代码模组。程序集按进程生命周期加载，启用、停用和更新在重启后生效。iOS、Android 和 Web 继续用 IL2CPP，加载纯数据模组，检测到代码模组时提示不支持。[后端调研](../../../../docs/research/harmony-and-backends.md)
+- I6 用独立的小型 Unity 工程运行三后端探针，共用 macOS 手动构建的许可证队列。探针单独采集真实表达式的浮点位和 Harmony 调用结果，再用项目播放器回放评价手感与完整发行包。
 - 必须在阶段 H 的大规模改名之后开放模组（Harmony 按方法名打补丁）。
 
 ## Alternatives considered

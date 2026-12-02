@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: '23 17 * * *'
   workflow_dispatch:
+    inputs:
+      harmony_probe:
+        description: Compare scripting backends with the isolated I6 probe
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -22,6 +27,7 @@ concurrency:
 jobs:
   changes:
     name: Unity inputs changed
+    if: ${{ !inputs.harmony_probe }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -120,6 +126,47 @@ jobs:
           path: dist/rise-and-swine-macos-arm64.zip
           if-no-files-found: error
           compression-level: 0
+
+  harmony-probe:
+    name: Build and run the I6 probe on macOS arm64
+    if: inputs.harmony_probe
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      UNITY_VERSION_FILE: tools/i6-harmony/Player/ProjectSettings/ProjectVersion.txt
+    concurrency:
+      group: unity-license
+      queue: max
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install Unity and both macOS modules
+        run: bash .github/scripts/unity-macos.sh install mac-il2cpp mac-coreclr
+      - name: Activate Unity
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: bash .github/scripts/unity-macos.sh activate
+      - name: Build and run isolated players
+        run: python3 -I tools/i6-harmony/run.py
+      - name: Return the Unity license
+        if: always()
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: bash .github/scripts/unity-macos.sh return-license
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: i6-harmony-logs
+          path: ${{ runner.temp }}/i6-harmony/logs
 
   publish:
     name: Publish GitHub Release
