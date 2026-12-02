@@ -24,6 +24,8 @@ public static class AnimationPlaybackConverter
 {
 	private static readonly Dictionary<string, string> s_AssetText = new Dictionary<string, string>();
 
+	private static readonly HashSet<Animation> s_PreparedReferences = new HashSet<Animation>();
+
 	// Purely visual background waves. Every owner of both clips is listed:
 	// the three resources prefabs and the six menu/selector scenes that carry
 	// a baked copy. No code reads these components.
@@ -99,6 +101,26 @@ public static class AnimationPlaybackConverter
 		"PartStarClickAnimation",
 		"PartStarlimitClickAnimation",
 	};
+
+	private static readonly string[] ButtonShakeAssets =
+	{
+		"Assets/Prefab/DailyChallengeDialog.prefab",
+		"Assets/Prefab/LPASandboxUnlock.prefab",
+		"Assets/Prefab/SpecialSandboxUnlock.prefab",
+		"Assets/Prefab/LevelButton.prefab",
+		"Assets/Prefab/RoadHogsUnlockDialog.prefab",
+		"Assets/Prefab/UnlockRoadHogsPartsDialog.prefab",
+		"Assets/Prefab/LevelJokerButton.prefab",
+		"Assets/Prefab/LevelJokerButtonHalloween.prefab",
+		"Assets/Prefab/InGamePauseMenu.prefab",
+		"Assets/Prefab/LevelJokerButtonMM.prefab",
+		"Assets/Prefab/EpisodeLootCrate.prefab",
+		"Assets/Prefab/GetMoreScrapPopup.prefab",
+		"Assets/Scene/Scenes/UI/CakeRaceMenu.unity",
+		"Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity",
+	};
+
+	private static readonly string[] ButtonShakeClips = { "ButtonShake" };
 
 	private static readonly string[] MainMenuAssets =
 	{
@@ -251,7 +273,6 @@ public static class AnimationPlaybackConverter
 	{
 		"ButtonLock",
 		"CompactEpisodeSelector",
-		"DailyChallengeButton",
 		"DessertsCounter",
 		"DisableAfterAnimation",
 		"Effector",
@@ -412,6 +433,52 @@ public static class AnimationPlaybackConverter
 	public static ConversionReport[] ConvertPartTutorialBatch()
 	{
 		return ConvertBatch("Part and tutorial", PartTutorialAssets, PartTutorialClips);
+	}
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert Button Shake")]
+	public static void ConvertButtonShake()
+	{
+		ConvertButtonShakeBatch();
+	}
+
+	public static ConversionReport[] ConvertButtonShakeBatch()
+	{
+		return ConvertBatch("Button shake", ButtonShakeAssets, ButtonShakeClips, null, PrepareUnscaledAnimations, RebindUnscaledAnimations);
+	}
+
+	private static void PrepareUnscaledAnimations(GameObject root)
+	{
+		foreach (UnscaledAnimation unscaled in root.GetComponentsInChildren<UnscaledAnimation>(true))
+		{
+			using (var serialized = new SerializedObject(unscaled))
+			{
+				SerializedProperty animation = serialized.FindProperty("animation");
+				if (animation.objectReferenceValue is Animation legacy)
+				{
+					s_PreparedReferences.Add(legacy);
+				}
+				animation.objectReferenceValue = null;
+				serialized.ApplyModifiedPropertiesWithoutUndo();
+			}
+		}
+	}
+
+	private static void RebindUnscaledAnimations(GameObject root)
+	{
+		foreach (UnscaledAnimation unscaled in root.GetComponentsInChildren<UnscaledAnimation>(true))
+		{
+			AnimationPlayback playback = unscaled.GetComponent<AnimationPlayback>();
+			if (!playback)
+			{
+				Debug.LogError("Could not rebind UnscaledAnimation on " + PathOf(unscaled.transform), unscaled);
+				throw new InvalidOperationException("Could not rebind UnscaledAnimation on " + PathOf(unscaled.transform));
+			}
+			using (var serialized = new SerializedObject(unscaled))
+			{
+				serialized.FindProperty("animation").objectReferenceValue = playback;
+				serialized.ApplyModifiedPropertiesWithoutUndo();
+			}
+		}
 	}
 
 	[MenuItem("Tools/Rise and Swine/Animation/Convert MainMenu Animations")]
@@ -584,11 +651,14 @@ public static class AnimationPlaybackConverter
 		return ConvertBatch("Mask animations", MaskAssets, MaskClips);
 	}
 
-	public static ConversionReport[] ConvertBatch(string label, string[] assets, string[] clipNames, string[] ignoredConsumers = null)
+	public static ConversionReport[] ConvertBatch(string label, string[] assets, string[] clipNames, string[] ignoredConsumers = null, Action<GameObject> prepareRoot = null, Action<GameObject> afterConvert = null)
 	{
 		s_AssetText.Clear();
+		s_PreparedReferences.Clear();
 		var batch = new HashSet<string>(assets);
 		ConversionContext context = BuildContext(batch, clipNames, ignoredConsumers);
+		context.PrepareRoot = prepareRoot;
+		context.AfterConvert = afterConvert;
 		var reports = new List<ConversionReport>(assets.Length);
 		try
 		{
@@ -924,6 +994,10 @@ public static class AnimationPlaybackConverter
 
 	private static bool HasSerializedReference(Animation animation, string assetPath, ConversionContext context)
 	{
+		if (s_PreparedReferences.Contains(animation))
+		{
+			return false;
+		}
 		int index = 0;
 		foreach (Animation sibling in animation.gameObject.GetComponents<Animation>())
 		{
@@ -1007,12 +1081,15 @@ public static class AnimationPlaybackConverter
 		GameObject root = PrefabUtility.LoadPrefabContents(path);
 		try
 		{
+			context.PrepareRoot?.Invoke(root);
 			ConvertRoot(root, path, context, report);
+			context.AfterConvert?.Invoke(root);
 			if (report.Converted > 0)
 			{
 				GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, path);
 				if (!saved)
 				{
+					Debug.LogError($"Could not save prefab {path}.");
 					throw new InvalidOperationException($"Could not save prefab {path}.");
 				}
 				AssetDatabase.SaveAssets();
@@ -1542,6 +1619,10 @@ public static class AnimationPlaybackConverter
 		public ISet<string> OwnedClips;
 
 		public ISet<string> IgnoredConsumers;
+
+		public Action<GameObject> PrepareRoot;
+
+		public Action<GameObject> AfterConvert;
 
 		public readonly HashSet<AnimationClip> AlreadyConvertedClips = new HashSet<AnimationClip>();
 

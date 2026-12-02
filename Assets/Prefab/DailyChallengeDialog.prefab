@@ -4360,9 +4360,9 @@ GameObject:
   - component: {fileID: 4819034732857900}
   - component: {fileID: 65022238861759913}
   - component: {fileID: 114541264427896212}
-  - component: {fileID: 111271179949369948}
   - component: {fileID: 114871253328391774}
   - component: {fileID: 114719348078064634}
+  - component: {fileID: 8006249024611394589}
   m_Layer: 10
   m_Name: Loading
   m_TagString: Untagged
@@ -4440,23 +4440,6 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
---- !u!111 &111271179949369948
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1254825552353354}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 1
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!114 &114871253328391774
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4483,7 +4466,31 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 59e7b77e255f98ac446f6b601beb4c78, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  animation: {fileID: 111271179949369948}
+  animation: {fileID: 8006249024611394589}
+--- !u!114 &8006249024611394589
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1254825552353354}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
+  m_ClipNames:
+  - ButtonShake
+  m_ClipWrapModes: 01000000i
+  m_PlayAutomatically: 1
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
 --- !u!1 &1258369498922717
 GameObject:
   m_ObjectHideFlags: 0
@@ -7871,9 +7878,9 @@ GameObject:
   - component: {fileID: 4331288755797372}
   - component: {fileID: 65686248074040509}
   - component: {fileID: 114721659547192046}
-  - component: {fileID: 111489952897020038}
   - component: {fileID: 114907627361678356}
   - component: {fileID: 114649598633030803}
+  - component: {fileID: 1567839393312142839}
   m_Layer: 10
   m_Name: Loading
   m_TagString: Untagged
@@ -7951,23 +7958,6 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
---- !u!111 &111489952897020038
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1509326631321751}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 0
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!114 &114907627361678356
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7994,7 +7984,31 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 59e7b77e255f98ac446f6b601beb4c78, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  animation: {fileID: 111489952897020038}
+  animation: {fileID: 1567839393312142839}
+--- !u!114 &1567839393312142839
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1509326631321751}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
+  m_ClipNames:
+  - ButtonShake
+  m_ClipWrapModes: 01000000i
+  m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
 --- !u!1 &1511122045918427
 GameObject:
   m_ObjectHideFlags: 0
@@ -11001,9 +11015,9 @@ GameObject:
   - component: {fileID: 4460021394929537}
   - component: {fileID: 65633438256506923}
   - component: {fileID: 114155488533123289}
-  - component: {fileID: 111453703776077280}
   - component: {fileID: 114507298272978857}
   - component: {fileID: 114997183547319449}
+  - component: {fileID: 2835232984719026906}
   m_Layer: 10
   m_Name: Loading
   m_TagString: Untagged
@@ -11081,23 +11095,6 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
---- !u!111 &111453703776077280
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1658210184599253}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 0
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!114 &114507298272978857
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11124,7 +11121,31 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 59e7b77e255f98ac446f6b601beb4c78, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  animation: {fileID: 111453703776077280}
+  animation: {fileID: 2835232984719026906}
+--- !u!114 &2835232984719026906
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1658210184599253}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
+  m_ClipNames:
+  - ButtonShake
+  m_ClipWrapModes: 01000000i
+  m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
 --- !u!1 &1659621099984898
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,4 +1,4 @@
-# Calls that find or list members by a name that is not a compile-time
+﻿# Calls that find or list members by a name that is not a compile-time
 # constant, and where those names come from. One line per call: the member
 # that makes it, as declared (`Type.Method(string,int)`), a tab, the call
 # with its receiver and its name argument (`type.GetField(name)`,
@@ -59,3 +59,4 @@ AnimationReferenceNullGuardTests.AnimationTypedFieldsAreNotNull()	type.GetFields
 LevelCompleteCutoverTests.LevelCompleteAndRewardViewNoLongerReadAnimation()	type.GetFields()	test: checks no serialized Animation fields remain on converted LevelComplete/RewardView
 PlaybackEnableOrderTests.SetField(object,string,object)	target.GetType().GetField(name)	test: RewardView private fields are set by literal names to reproduce the parent/child enable order
 PartTutorialCutoverTests.PartAndTutorialScriptsHaveNoAnimationFields()	type.GetFields()	test: checks no serialized Animation fields remain on part/tutorial consumers
+ButtonShakeCutoverTests.ConsumersHaveNoAnimationFields()	type.GetFields()	test: checks no serialized Animation fields remain on ButtonShake consumers

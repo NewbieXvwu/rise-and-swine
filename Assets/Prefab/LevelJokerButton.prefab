@@ -1342,8 +1342,8 @@ GameObject:
   - component: {fileID: 65286177607876486}
   - component: {fileID: 114722019080323103}
   - component: {fileID: 114561890245911373}
-  - component: {fileID: 111252930088608288}
   - component: {fileID: 114196964434980636}
+  - component: {fileID: 6836498305887758111}
   m_Layer: 10
   m_Name: LevelJokerButton
   m_TagString: Untagged
@@ -1499,23 +1499,6 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
---- !u!111 &111252930088608288
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1730417968653873}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 0
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!114 &114196964434980636
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1530,6 +1513,30 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   playWholeAnimation: 1
   activateAnimationName: ButtonShake
+--- !u!114 &6836498305887758111
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1730417968653873}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
+  m_ClipNames:
+  - ButtonShake
+  m_ClipWrapModes: 01000000i
+  m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
 --- !u!1 &1840814065764982
 GameObject:
   m_ObjectHideFlags: 0
