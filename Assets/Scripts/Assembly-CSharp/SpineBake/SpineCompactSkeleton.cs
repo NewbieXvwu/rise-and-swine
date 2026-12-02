@@ -63,6 +63,7 @@ public sealed class SpineCompactSkeleton
 	private readonly SpineCompactClipData m_SetupClip;
 
 	private readonly Dictionary<string, Transform> m_Transforms = new Dictionary<string, Transform>(StringComparer.Ordinal);
+	private readonly Dictionary<string, SpineCompactBoneOverride> m_Overrides = new Dictionary<string, SpineCompactBoneOverride>(StringComparer.Ordinal);
 
 	private readonly Dictionary<string, BoneState> m_Bones = new Dictionary<string, BoneState>(StringComparer.Ordinal);
 
@@ -117,7 +118,10 @@ public sealed class SpineCompactSkeleton
 		m_SetupClip = clips[0];
 		foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
 		{
-			m_Transforms[AnimationPath(root, child)] = child;
+			string path = AnimationPath(root, child);
+			m_Transforms[path] = child;
+			SpineCompactBoneOverride over = child.GetComponent<SpineCompactBoneOverride>();
+			if (over != null) m_Overrides[path] = over;
 		}
 		m_Filter = root.GetComponent<MeshFilter>();
 		m_MeshRenderer = root.GetComponent<MeshRenderer>();
@@ -271,6 +275,8 @@ public sealed class SpineCompactSkeleton
 	/// </summary>
 	public void Apply(SpineCompactClipData clip, float lastTime, float time, bool loop, SpineCompactExposedList<SpineCompactEvent> events, float alpha)
 	{
+		if (clip == null) throw new System.InvalidOperationException("SpineCompactSkeleton.Apply: null clip");
+		if (clip.Bones == null) throw new System.InvalidOperationException("SpineCompactSkeleton.Apply: clip " + clip.Name + " has null Bones");
 		if (loop && clip.Duration != 0f)
 		{
 			time %= clip.Duration;
@@ -281,6 +287,7 @@ public sealed class SpineCompactSkeleton
 		}
 		for (int i = 0; i < clip.Bones.Length; i++)
 		{
+			if (clip.Bones[i] == null) throw new System.InvalidOperationException("SpineCompactSkeleton.Apply: clip " + clip.Name + " bone track " + i + " is null");
 			ApplyBone(clip, clip.Bones[i], time, alpha);
 		}
 		if (clip.Ears.Length > 0)
@@ -331,8 +338,43 @@ public sealed class SpineCompactSkeleton
 		}
 	}
 
+	private void ApplyOverrides()
+	{
+		foreach (var pair in m_Overrides)
+		{
+			if (!m_Bones.TryGetValue(pair.Key, out BoneState bone) || bone.Transform == null) continue;
+			SpineCompactBoneOverride over = pair.Value;
+			// The original Override follower reads its own Transform (the game
+			// moves that driver); the bone Transform is only the fallback.
+			Transform source = over.Source != null ? over.Source : over.transform;
+			if (over.Position)
+			{
+				Vector3 target = over.ParentReference != null ? over.ParentReference.InverseTransformPoint(source.position) : source.localPosition;
+				bone.Position.x = Mathf.Lerp(bone.Position.x, target.x, over.Alpha);
+				bone.Position.y = Mathf.Lerp(bone.Position.y, target.y, over.Alpha);
+				bone.PositionDirty = true;
+			}
+			if (over.Rotation)
+			{
+				float target = over.ParentReference != null
+					? Quaternion.LookRotation(over.FlipX ? Vector3.back : Vector3.forward, over.ParentReference.InverseTransformDirection(source.up)).eulerAngles.z
+					: source.localRotation.eulerAngles.z;
+				bone.Rotation = Mathf.LerpAngle(bone.Rotation, target, over.Alpha);
+				bone.AppliedRotation = bone.Rotation;
+				bone.RotationDirty = true;
+			}
+			if (over.Scale)
+			{
+				bone.Scale.x = Mathf.Lerp(bone.Scale.x, source.localScale.x, over.Alpha);
+				bone.Scale.y = Mathf.Lerp(bone.Scale.y, source.localScale.y, over.Alpha);
+				bone.ScaleDirty = true;
+			}
+		}
+	}
+
 	private void UpdateBoneTransforms()
 	{
+		ApplyOverrides();
 		UpdateBoneMatrices();
 		if (m_SetupClip.Ears.Length > 0)
 		{
@@ -559,32 +601,61 @@ public sealed class SpineCompactSkeleton
 				m_Triangles[submesh].Clear();
 			}
 			int first = m_Vertices.Count;
-			Matrix4x4 toMesh;
-			if (!string.IsNullOrEmpty(renderer.BonePath) && m_Bones.TryGetValue(renderer.BonePath, out BoneState slotBone))
+			SpineCompactGeometry quad = geometry[renderer.MeshIndex];
+			Color32 color = VertexColor(m_Colors[slot], renderer.AttachmentColor);
+			List<int> triangles = m_Triangles[submesh];
+			if (quad.BonePaths != null || (quad.Triangles != null && quad.Triangles.Length > 0))
 			{
-				toMesh = BoneMatrix(slotBone) * Matrix4x4.TRS(renderer.transform.localPosition, renderer.transform.localRotation, renderer.transform.localScale);
+				for (int k = 0; k < quad.Vertices.Length; k++)
+				{
+					Vector3 vertex;
+					if (quad.BonePaths == null)
+					{
+						vertex = BoneMatrix(FindBone(renderer.BonePath)).MultiplyPoint3x4(quad.Vertices[k]);
+					}
+					else
+					{
+						vertex = Vector3.zero;
+						for (int j = 0; j < quad.BonePaths[k].Length; j++)
+						{
+							BoneState bone = FindBone(quad.BonePaths[k][j]);
+							Vector3 local = new Vector3(quad.BoneOffsets[k][j].x, quad.BoneOffsets[k][j].y, 0f);
+							vertex += BoneMatrix(bone).MultiplyPoint3x4(local) * quad.BoneWeights[k][j];
+						}
+					}
+					vertex.z = 0f;
+					m_Vertices.Add(vertex);
+					m_Uvs.Add(quad.UVs[k]);
+					m_VertexColors.Add(color);
+				}
+				for (int k = 0; k < quad.Triangles.Length; k++) triangles.Add(first + quad.Triangles[k]);
 			}
 			else
 			{
-				toMesh = toRoot * renderer.transform.localToWorldMatrix;
+				Matrix4x4 toMesh;
+				if (!string.IsNullOrEmpty(renderer.BonePath) && m_Bones.TryGetValue(renderer.BonePath, out BoneState slotBone))
+				{
+					toMesh = BoneMatrix(slotBone) * Matrix4x4.TRS(renderer.transform.localPosition, renderer.transform.localRotation, renderer.transform.localScale);
+				}
+				else
+				{
+					toMesh = toRoot * renderer.transform.localToWorldMatrix;
+				}
+				for (int k = 0; k < 4; k++)
+				{
+					Vector3 vertex = toMesh.MultiplyPoint3x4(quad.Vertices[k]);
+					vertex.z = 0f;
+					m_Vertices.Add(vertex);
+					m_Uvs.Add(quad.UVs[k]);
+					m_VertexColors.Add(color);
+				}
+				triangles.Add(first);
+				triangles.Add(first + 2);
+				triangles.Add(first + 1);
+				triangles.Add(first + 2);
+				triangles.Add(first + 3);
+				triangles.Add(first + 1);
 			}
-			SpineCompactGeometry quad = geometry[renderer.MeshIndex];
-			Color32 color = VertexColor(m_Colors[slot], renderer.AttachmentColor);
-			for (int k = 0; k < 4; k++)
-			{
-				Vector3 vertex = toMesh.MultiplyPoint3x4(quad.Vertices[k]);
-				vertex.z = 0f;
-				m_Vertices.Add(vertex);
-				m_Uvs.Add(quad.UVs[k]);
-				m_VertexColors.Add(color);
-			}
-			List<int> triangles = m_Triangles[submesh];
-			triangles.Add(first);
-			triangles.Add(first + 2);
-			triangles.Add(first + 1);
-			triangles.Add(first + 2);
-			triangles.Add(first + 3);
-			triangles.Add(first + 1);
 			m_Drawn.Add(renderer);
 		}
 		m_Mesh.Clear();
@@ -1118,6 +1189,11 @@ public sealed class SpineCompactSkeleton
 			}
 		}
 		return low - 1;
+	}
+
+	private BoneState FindBone(string path)
+	{
+		return m_Bones.TryGetValue(path, out BoneState bone) ? bone : null;
 	}
 
 	private Transform Find(string path)

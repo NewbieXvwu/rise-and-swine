@@ -11,8 +11,9 @@ using UnityEngine;
 /// </summary>
 public static class SpineCompactFormat
 {
-	private const int Magic = 0x53424333;
+	private const int Magic = 0x53424334;
 	private const int Magic2 = 0x53424332;
+	private const int Magic3 = 0x53424333;
 
 	public static byte[] Pack(SpineCompactClipData[] clips)
 	{
@@ -43,17 +44,18 @@ public static class SpineCompactFormat
 		using (var reader = new BinaryReader(stream, Encoding.UTF8))
 		{
 			int magic = reader.ReadInt32();
-			if (magic != Magic && magic != Magic2)
+			if (magic != Magic && magic != Magic3 && magic != Magic2)
 			{
 				Debug.LogError("SpineCompactFormat: not a compact clip file; rebake it.");
 				return new SpineCompactClipData[0];
 			}
-			bool hasBoneFlags = magic == Magic;
+			bool hasBoneFlags = magic >= Magic3;
+			bool hasMeshGeometry = magic == Magic;
 			int count = reader.ReadInt32();
 			var clips = new SpineCompactClipData[count];
 			for (int i = 0; i < count; i++)
 			{
-				clips[i] = ReadClip(reader, hasBoneFlags);
+				clips[i] = ReadClip(reader, hasBoneFlags, hasMeshGeometry);
 			}
 			return clips;
 		}
@@ -187,6 +189,14 @@ public static class SpineCompactFormat
 				ww.Write(uv.x);
 				ww.Write(uv.y);
 			});
+			WriteArray(w, item.Triangles, (ww, index) => ww.Write(index));
+			w.Write(item.BonePaths != null);
+			if (item.BonePaths != null)
+			{
+				WriteArray(w, item.BonePaths, (ww, paths) => WriteArray(ww, paths, (www, path) => www.Write(path ?? string.Empty)));
+				WriteArray(w, item.BoneWeights, (ww, weights) => WriteArray(ww, weights, (www, weight) => www.Write(weight)));
+				WriteArray(w, item.BoneOffsets, (ww, offsets) => WriteArray(ww, offsets, (www, offset) => { www.Write(offset.x); www.Write(offset.y); }));
+			}
 		});
 		WriteArray(writer, clip.Events, (w, item) =>
 		{
@@ -198,7 +208,7 @@ public static class SpineCompactFormat
 		});
 	}
 
-	private static SpineCompactClipData ReadClip(BinaryReader reader, bool hasBoneFlags)
+	private static SpineCompactClipData ReadClip(BinaryReader reader, bool hasBoneFlags, bool hasMeshGeometry)
 	{
 		var clip = new SpineCompactClipData
 		{
@@ -314,10 +324,24 @@ public static class SpineCompactFormat
 			Scale = ReadVector3(r),
 		});
 		clip.CurveCatalog = ReadFloats(reader);
-		clip.Geometry = ReadArray(reader, r => new SpineCompactGeometry
+		clip.Geometry = ReadArray(reader, r =>
 		{
-			Vertices = ReadArray(r, rr => ReadVector3(rr)),
-			UVs = ReadArray(r, rr => new Vector2(rr.ReadSingle(), rr.ReadSingle())),
+			var geometry = new SpineCompactGeometry
+			{
+				Vertices = ReadArray(r, rr => ReadVector3(rr)),
+				UVs = ReadArray(r, rr => new Vector2(rr.ReadSingle(), rr.ReadSingle())),
+			};
+			if (hasMeshGeometry)
+			{
+				geometry.Triangles = ReadArray(r, rr => rr.ReadInt32());
+				if (r.ReadBoolean())
+				{
+					geometry.BonePaths = ReadArray(r, rr => ReadArray(rr, rrr => rrr.ReadString()));
+					geometry.BoneWeights = ReadArray(r, rr => ReadArray(rr, rrr => rrr.ReadSingle()));
+					geometry.BoneOffsets = ReadArray(r, rr => ReadArray(rr, rrr => new Vector2(rrr.ReadSingle(), rrr.ReadSingle())));
+				}
+			}
+			return geometry;
 		});
 		clip.Events = ReadArray(reader, r => new SpineCompactEvent
 		{

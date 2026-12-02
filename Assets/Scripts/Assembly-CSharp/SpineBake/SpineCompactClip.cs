@@ -157,6 +157,10 @@ public sealed class SpineCompactGeometry
 {
 	public Vector3[] Vertices;
 	public Vector2[] UVs;
+	public int[] Triangles;
+	public string[][] BonePaths;
+	public float[][] BoneWeights;
+	public Vector2[][] BoneOffsets;
 }
 
 [Serializable]

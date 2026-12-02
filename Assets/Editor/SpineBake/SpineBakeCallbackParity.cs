@@ -76,13 +76,17 @@ internal static class SpineBakeCallbackParity
 	{
 		public readonly SkeletonAnimation Animation;
 
-		public LiveSide(GameObject owner, SkeletonDataAsset data, string initial, bool loop)
+		public LiveSide(GameObject owner, SkeletonDataAsset data, SpineCompactPlayback baked, string initial, bool loop)
 		{
 			Animation = owner.AddComponent<SkeletonAnimation>();
 			Animation.skeletonDataAsset = data;
 			Fields.AnimationName.SetValue(Animation, initial);
 			Animation.loop = loop;
 			Animation.Initialize(false);
+			if (baked != null && baked.GetComponentsInChildren<SpineCompactBoneOverride>(true).Length > 0)
+			{
+				SpineBakeParity.AttachFollowers(owner, Animation, baked, out _);
+			}
 			Spine.AnimationState state = Animation.state;
 			state.Start += (s, track) => { Log.Add(Frame + " start " + track + " " + s); OnStart?.Invoke(this, track); };
 			state.End += (s, track) => { Log.Add(Frame + " end " + track + " " + s); OnEnd?.Invoke(this, track); };
@@ -243,7 +247,7 @@ internal static class SpineBakeCallbackParity
 		int scenarios = 0;
 		int callbacks = 0;
 		int events = 0;
-		foreach (SpineBakeParity.Rig rig in SpineBakeParity.Batch1.Concat(SpineBakeParity.Batch2).Concat(SpineBakeParity.Batch3).Concat(SpineBakeParity.Batch4))
+		foreach (SpineBakeParity.Rig rig in SpineBakeParity.Batch1.Concat(SpineBakeParity.Batch2).Concat(SpineBakeParity.Batch3).Concat(SpineBakeParity.Batch4).Concat(SpineBakeParity.Batch5))
 		{
 			SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.DataPath);
 			SkeletonData data = dataAsset.GetSkeletonData(false);
@@ -509,9 +513,9 @@ internal static class SpineBakeCallbackParity
 		var owner = new GameObject("SpineBakeCallbackParity");
 		try
 		{
-			var live = new LiveSide(owner, dataAsset, scenario.Initial, scenario.InitialLoop);
-			using (var baked = new SpineBakeParity.BakedInstance(rig.PrefabPath, dataAsset, scenario.Initial, scenario.InitialLoop))
+			using (var baked = new SpineBakeParity.BakedInstance(rig.PrefabPath, dataAsset, scenario.Initial, scenario.InitialLoop, rig.PlayerPath))
 			{
+				var live = new LiveSide(owner, dataAsset, baked.Playback, scenario.Initial, scenario.InitialLoop);
 				var compact = new BakedSide(baked.Playback);
 				var error = new SpineBakeParity.VertexError();
 				string label = rig.Name + " [" + scenario.Name + "]";

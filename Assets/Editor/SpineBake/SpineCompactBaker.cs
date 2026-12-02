@@ -159,9 +159,9 @@ public static class SpineCompactBaker
 		{
 			Slot slot = skeleton.Slots.Items[s];
 			SlotData slotData = data.Slots.Items[s];
-			if (slot.Attachment != null && !(slot.Attachment is RegionAttachment))
+			if (slot.Attachment != null && !(slot.Attachment is RegionAttachment) && !(slot.Attachment is MeshAttachment))
 			{
-				throw new InvalidOperationException("Only region attachments are supported by the compact pilot: " + slot.Attachment.GetType().Name);
+				throw new InvalidOperationException("Unsupported attachment type: " + slot.Attachment.GetType().Name);
 			}
 			if (!bones.TryGetValue(slotData.BoneData.Name, out Transform bone))
 			{
@@ -175,22 +175,16 @@ public static class SpineCompactBaker
 			}
 			foreach (Attachment attachment in CollectVariants(skeleton, data, s))
 			{
-				if (!(attachment is RegionAttachment region))
-				{
-					throw new InvalidOperationException("Only region attachments are supported by the compact pilot.");
-				}
-				string key = MeshKey(region);
+				bool isRegion = attachment is RegionAttachment;
+				string key = isRegion ? MeshKey((RegionAttachment)attachment) : "mesh:" + attachment.Name;
 				if (!meshes.TryGetValue(key, out int meshIndex))
 				{
 					meshIndex = geometry.Count;
-					geometry.Add(BuildUnitGeometry(region));
+					geometry.Add(isRegion ? BuildUnitGeometry((RegionAttachment)attachment) : BuildMeshGeometry((MeshAttachment)attachment, data, root, bones));
 					meshes[key] = meshIndex;
 				}
 				GameObject rendererObject = new GameObject("Baked_" + Sanitize(slotData.Name) + "_" + Sanitize(attachment.Name));
 				rendererObject.transform.SetParent(bone, false);
-				Rect rect = RegionRect(region);
-				rendererObject.transform.localPosition = new Vector3(rect.x + rect.width * 0.5f, rect.y + rect.height * 0.5f, 0f);
-				rendererObject.transform.localScale = new Vector3(rect.width, rect.height, 1f);
 				SpineBakedRenderer baked = rendererObject.AddComponent<SpineBakedRenderer>();
 				baked.Material = SpineBaker.GetMaterial(attachment);
 				baked.MeshIndex = meshIndex;
@@ -200,9 +194,22 @@ public static class SpineCompactBaker
 				baked.AttachmentName = attachment.Name;
 				baked.SetupEnabled = slot.Attachment == attachment;
 				baked.SlotColor = new Color(slotData.R, slotData.G, slotData.B, slotData.A);
-				baked.AttachmentColor = new Color(region.R, region.G, region.B, region.A);
+				if (isRegion)
+				{
+					RegionAttachment region = (RegionAttachment)attachment;
+					Rect rect = RegionRect(region);
+					rendererObject.transform.localPosition = new Vector3(rect.x + rect.width * 0.5f, rect.y + rect.height * 0.5f, 0f);
+					rendererObject.transform.localScale = new Vector3(rect.width, rect.height, 1f);
+					baked.AttachmentColor = new Color(region.R, region.G, region.B, region.A);
+					result.VertexCount += 4;
+				}
+				else
+				{
+					MeshAttachment mesh = (MeshAttachment)attachment;
+					baked.AttachmentColor = new Color(mesh.R, mesh.G, mesh.B, mesh.A);
+					result.VertexCount += mesh.Vertices.Length / 2;
+				}
 				count++;
-				result.VertexCount += 4;
 			}
 		}
 		return count;
@@ -627,6 +634,46 @@ public static class SpineCompactBaker
 		float minY = Mathf.Min(Mathf.Min(offset[1], offset[3]), Mathf.Min(offset[5], offset[7]));
 		float maxY = Mathf.Max(Mathf.Max(offset[1], offset[3]), Mathf.Max(offset[5], offset[7]));
 		return new Rect(minX, minY, maxX - minX, maxY - minY);
+	}
+
+	private static SpineCompactGeometry BuildMeshGeometry(MeshAttachment mesh, SkeletonData data, GameObject root, Dictionary<string, Transform> bones)
+	{
+		var geometry = new SpineCompactGeometry
+		{
+			Vertices = new Vector3[mesh.UVs.Length / 2],
+			UVs = new Vector2[mesh.UVs.Length / 2],
+			Triangles = (int[])mesh.Triangles.Clone(),
+		};
+		for (int i = 0; i < geometry.UVs.Length; i++) geometry.UVs[i] = new Vector2(mesh.UVs[i * 2], mesh.UVs[i * 2 + 1]);
+		if (mesh.Bones == null)
+		{
+			for (int i = 0; i < geometry.Vertices.Length; i++) geometry.Vertices[i] = new Vector3(mesh.Vertices[i * 2], mesh.Vertices[i * 2 + 1], 0f);
+			return geometry;
+		}
+		geometry.BonePaths = new string[geometry.Vertices.Length][];
+		geometry.BoneWeights = new float[geometry.Vertices.Length][];
+		geometry.BoneOffsets = new Vector2[geometry.Vertices.Length][];
+		int bone = 0;
+		int value = 0;
+		for (int i = 0; i < geometry.Vertices.Length; i++)
+		{
+			int count = mesh.Bones[bone++];
+			var paths = new string[count];
+			var weights = new float[count];
+			var offsets = new Vector2[count];
+			for (int j = 0; j < count; j++)
+			{
+				int boneIndex = mesh.Bones[bone++];
+				paths[j] = AnimationUtility.CalculateTransformPath(bones[data.Bones.Items[boneIndex].Name], root.transform);
+				offsets[j] = new Vector2(mesh.Vertices[value], mesh.Vertices[value + 1]);
+				weights[j] = mesh.Vertices[value + 2];
+				value += 3;
+			}
+			geometry.BonePaths[i] = paths;
+			geometry.BoneWeights[i] = weights;
+			geometry.BoneOffsets[i] = offsets;
+		}
+		return geometry;
 	}
 
 	private static SpineCompactGeometry BuildUnitGeometry(RegionAttachment region)
