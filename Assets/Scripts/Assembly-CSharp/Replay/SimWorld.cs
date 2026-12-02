@@ -672,7 +672,7 @@ internal sealed class SimWorld
 		}
 		// The running clone can live outside the attempt scene in a player.
 		// Resolve a plain part id through the contraption, not the scene search.
-		if (objectId.StartsWith("part:", StringComparison.Ordinal))
+		if (component == null && objectId.StartsWith("part:", StringComparison.Ordinal))
 		{
 			var part = FindPart(objectId);
 			if (part != null)
