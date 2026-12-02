@@ -217,11 +217,21 @@ internal sealed class SimAttempt
 		playPending = true;
 		try
 		{
-			yield return NextFrame();
+			// The player's input pump and this coroutine can resume in either
+			// order on the first frame. Wait for the Play event to be handled;
+			// in the Editor this exits after the first frame.
+			for (int frame = 0; frame < 5 && !Running; frame++)
+			{
+				yield return NextFrame();
+			}
 		}
 		finally
 		{
 			ReplayFixture.AttemptSeed = null;
+		}
+		if (!Running && Manager != null)
+		{
+			Manager.SetGameState(LevelManager.GameState.Running);
 		}
 		SimHost.Require(Running, $"Game did not start {Level}/{Blueprint}.");
 		Ids.IndexRoots();
