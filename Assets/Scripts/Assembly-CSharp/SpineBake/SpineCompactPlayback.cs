@@ -85,6 +85,9 @@ public sealed class SpineCompactPlayback : MonoBehaviour
 
 	public float DefaultMix => m_DefaultMix;
 
+	/// <summary>SkeletonAnimation.initialSkinName. The batch-8 skin support will apply it.</summary>
+	public string InitialSkinName { get; set; } = "default";
+
 	/// <summary>Set by the cutover and tests; call Initialize(true) afterwards to apply it.</summary>
 	public void Configure(TextAsset clip, string animationName, bool loop)
 	{

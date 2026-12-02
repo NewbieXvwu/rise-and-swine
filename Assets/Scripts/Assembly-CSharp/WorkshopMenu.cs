@@ -90,9 +90,9 @@ public class WorkshopMenu : MonoBehaviour
 	private void OnUpgradeMachineEnd()
 	{
 		machineIsLocked = false;
-		machineAnimation.state.End += OnMachineAnimationEnd;
-		machineAnimation.state.Start += OnMachineAnimationStart;
-		machineAnimation.state.Event += OnAnimationEvent;
+		machineAnimation.State.End += OnMachineAnimationEnd;
+		machineAnimation.State.Start += OnMachineAnimationStart;
+		machineAnimation.State.Event += OnAnimationEvent;
 	}
 
 	private void HandleKeyReleased(KeyCode obj)
@@ -142,17 +142,17 @@ public class WorkshopMenu : MonoBehaviour
 		UpdateMachineScrapLabel();
 		pullChainButton.LockDragging(true);
 		pullChainButton.SetPositionOffset(Vector3.up * 10f);
-		machineAnimation.state.End += OnMachineAnimationEnd;
-		machineAnimation.state.Start += OnMachineAnimationStart;
-		machineAnimation.state.Event += OnAnimationEvent;
+		machineAnimation.State.End += OnMachineAnimationEnd;
+		machineAnimation.State.Start += OnMachineAnimationStart;
+		machineAnimation.State.Event += OnAnimationEvent;
 		SetMachineAnimation(introAnimationName, false, false, true);
-		machineAnimation.timeScale = 0f;
+		machineAnimation.TimeScale = 0f;
 		yield return new WaitForSeconds(0.1f);
 		if (WorkshopMenu.isDestroyed)
 		{
 			yield break;
 		}
-		machineAnimation.timeScale = 1f;
+		machineAnimation.TimeScale = 1f;
 		Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(gameData.commonAudioCollection.machineIntro);
 		int idleAnimationIndex = (int)GetPartTierFromAmount(GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null));
 		SetMachineAnimation(idleAnimationNames[idleAnimationIndex], true, true, true);
@@ -185,9 +185,9 @@ public class WorkshopMenu : MonoBehaviour
 	private void OnDestroy()
 	{
 		WorkshopMenu.isDestroyed = true;
-		machineAnimation.state.End -= OnMachineAnimationEnd;
-		machineAnimation.state.Start -= OnMachineAnimationStart;
-		machineAnimation.state.Event -= OnAnimationEvent;
+		machineAnimation.State.End -= OnMachineAnimationEnd;
+		machineAnimation.State.Start -= OnMachineAnimationStart;
+		machineAnimation.State.Event -= OnAnimationEvent;
 		AlienCraftingMachineConverter alienCraftingMachineConverter = alienConverter;
 		alienCraftingMachineConverter.OnBeginUpgrade -= new Action(OnUpgradeMachineBegin);
 		AlienCraftingMachineConverter alienCraftingMachineConverter2 = alienConverter;
@@ -821,18 +821,18 @@ public class WorkshopMenu : MonoBehaviour
 		{
 			if (queue)
 			{
-				machineAnimation.state.AddAnimation(0, newAnimation, loop, 0f);
+				machineAnimation.State.AddAnimation(0, newAnimation, loop, 0f);
 			}
 			else
 			{
 				machineIsLocked = true;
 				waitingAnimationToEnd = ((!releaseAfterEnd) ? string.Empty : newAnimation);
-				machineAnimation.state.SetAnimation(0, newAnimation, loop);
+				machineAnimation.State.SetAnimation(0, newAnimation, loop);
 			}
 		}
 	}
 
-	private void OnMachineAnimationStart(Spine.AnimationState state, int trackIndex)
+	private void OnMachineAnimationStart(SpineCompactAnimationState state, int trackIndex)
 	{
 		if (idleAnimationNames != null && idleAnimationNames.Length > 3)
 		{
@@ -851,7 +851,7 @@ public class WorkshopMenu : MonoBehaviour
 		}
 	}
 
-	private void OnMachineAnimationEnd(Spine.AnimationState state, int trackIndex)
+	private void OnMachineAnimationEnd(SpineCompactAnimationState state, int trackIndex)
 	{
 		if (waitingAnimationToEnd.Equals(state.ToString()))
 		{
@@ -878,9 +878,9 @@ public class WorkshopMenu : MonoBehaviour
 		}
 	}
 
-	private void OnAnimationEvent(Spine.AnimationState state, int trackIndex, Spine.Event e)
+	private void OnAnimationEvent(SpineCompactAnimationState state, int trackIndex, SpineCompactEvent e)
 	{
-		string name = e.Data.Name;
+		string name = e.Name;
 		if (name != null)
 		{
 			if (!(name == "Intro_MachineDrop"))
@@ -998,7 +998,7 @@ public class WorkshopMenu : MonoBehaviour
 	private GameObject[] hideObjects;
 
 	[SerializeField]
-	private SkeletonAnimation machineAnimation;
+	private SpineCompactPlayback machineAnimation;
 
 	[SerializeField]
 	private string introAnimationName;
