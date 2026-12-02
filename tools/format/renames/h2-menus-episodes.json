@@ -1,0 +1,1584 @@
+[
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.HorizontalGap.get",
+    "old": "num",
+    "new": "screenWidth",
+    "line": 67
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.HorizontalGap.get",
+    "old": "num2",
+    "new": "sideInset",
+    "line": 68
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.HorizontalGap.get",
+    "old": "num3",
+    "new": "usableWidth",
+    "line": 69
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.HorizontalGap.get",
+    "old": "num4",
+    "new": "gap",
+    "line": 70
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Awake()",
+    "old": "i",
+    "new": "episodeIndex",
+    "line": 109
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Awake()",
+    "old": "component",
+    "new": "episodeTarget",
+    "line": 113
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Awake()",
+    "old": "j",
+    "new": "toggledIndex",
+    "line": 119
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Awake()",
+    "old": "component2",
+    "new": "toggledTarget",
+    "line": 124
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Awake()",
+    "old": "k",
+    "new": "preButtonIndex",
+    "line": 132
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Awake()",
+    "old": "component3",
+    "new": "preButtonTarget",
+    "line": 136
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Start()",
+    "old": "transform",
+    "new": "toggleTransform",
+    "line": 156
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Start()",
+    "old": "clip",
+    "new": "toggleClip",
+    "line": 163
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Start()",
+    "old": "animationState",
+    "new": "toggleState",
+    "line": 167
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Update()",
+    "old": "centerEpisode",
+    "new": "previousCenterEpisode",
+    "line": 197
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Update()",
+    "old": "localPosition",
+    "new": "pivotPosition",
+    "line": 202
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Update()",
+    "old": "raycastHit",
+    "new": "hit",
+    "line": 215
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Update()",
+    "old": "parent",
+    "new": "hitParent",
+    "line": 222
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Update()",
+    "old": "component",
+    "new": "episodeTarget",
+    "line": 223
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Update()",
+    "old": "i",
+    "new": "toggledIndex",
+    "line": 244
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Update()",
+    "old": "value",
+    "new": "episodeIndex",
+    "line": 248
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Update()",
+    "old": "flag",
+    "new": "dialogOpen",
+    "line": 256
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Update()",
+    "old": "vector",
+    "new": "previousPointerWorld",
+    "line": 259
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Update()",
+    "old": "vector2",
+    "new": "pointerWorld",
+    "line": 260
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Update()",
+    "old": "vector3",
+    "new": "initialPointerWorld",
+    "line": 267
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Update()",
+    "old": "x",
+    "new": "centerX",
+    "line": 285
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Update()",
+    "old": "num",
+    "new": "step",
+    "line": 293
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.MoveEpisodes(float,bool)",
+    "old": "num",
+    "new": "preButtonLimit",
+    "line": 353
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.MoveEpisodes(float,bool)",
+    "old": "i",
+    "new": "episodeIndex",
+    "line": 377
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.MoveEpisodes(float,bool)",
+    "old": "num2",
+    "new": "distanceToCenter",
+    "line": 379
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.MoveEpisodes(float,bool)",
+    "old": "num3",
+    "new": "centerIndex",
+    "line": 382
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.ScaleEpisodes()",
+    "old": "i",
+    "new": "episodeIndex",
+    "line": 398
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.ScaleEpisodes()",
+    "old": "gameObject",
+    "new": "episode",
+    "line": 400
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.ScaleEpisodes()",
+    "old": "time",
+    "new": "curveTime",
+    "line": 401
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.ScaleEpisodes()",
+    "old": "num",
+    "new": "scale",
+    "line": 402
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.ScaleEpisodes()",
+    "old": "j",
+    "new": "toggledIndex",
+    "line": 410
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.ScaleEpisodes()",
+    "old": "gameObject2",
+    "new": "toggledEpisode",
+    "line": 412
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.ScaleEpisodes()",
+    "old": "time2",
+    "new": "curveTime",
+    "line": 413
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.ScaleEpisodes()",
+    "old": "num2",
+    "new": "scale",
+    "line": 414
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.ScaleEpisodes()",
+    "old": "k",
+    "new": "preButtonIndex",
+    "line": 424
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.ScaleEpisodes()",
+    "old": "time3",
+    "new": "curveTime",
+    "line": 426
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.ScaleEpisodes()",
+    "old": "num3",
+    "new": "scale",
+    "line": 427
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Layout()",
+    "old": "component",
+    "new": "episodeSprite",
+    "line": 441
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Layout()",
+    "old": "component2",
+    "new": "unmanagedSprite",
+    "line": 444
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Layout()",
+    "old": "i",
+    "new": "episodeIndex",
+    "line": 454
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Layout()",
+    "old": "j",
+    "new": "toggledIndex",
+    "line": 458
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Layout()",
+    "old": "k",
+    "new": "preButtonIndex",
+    "line": 464
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Layout()",
+    "old": "bool",
+    "new": "toggled",
+    "line": 469
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Layout()",
+    "old": "int",
+    "new": "sandboxEpisodeIndex",
+    "line": 472
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Layout()",
+    "old": "num",
+    "new": "centerIndex",
+    "line": 492
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Layout()",
+    "old": "l",
+    "new": "toggledIndex",
+    "line": 495
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.Layout()",
+    "old": "m",
+    "new": "episodeIndex",
+    "line": 505
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.HandleKeyListenerMouseScroll(Vector2)",
+    "old": "flag",
+    "new": "dialogOpen",
+    "line": 544
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.HandleKeyListenerMouseScroll(Vector2)",
+    "old": "num",
+    "new": "scrollAxis",
+    "line": 552
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.HandleKeyListenerMouseScroll(Vector2)",
+    "old": "delta2",
+    "new": "worldDelta",
+    "line": 553
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.HandleKeyListenerMouseScroll(Vector2)",
+    "old": "num2",
+    "new": "pageStep",
+    "line": 560
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.StepCenterEpisode(int)",
+    "old": "flag",
+    "new": "hasPreButtons",
+    "line": 569
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.StepCenterEpisode(int)",
+    "old": "num",
+    "new": "currentIndex",
+    "line": 570
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.StepCenterEpisode(int)",
+    "old": "num2",
+    "new": "targetIndex",
+    "line": 575
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.SetRotation(float)",
+    "old": "isRotated",
+    "new": "wasRotated",
+    "line": 612
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.SetRotation(float)",
+    "old": "t",
+    "new": "blend",
+    "line": 619
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.SetRotation(float)",
+    "old": "vector",
+    "new": "hiddenAngles",
+    "line": 620
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.SetRotation(float)",
+    "old": "vector2",
+    "new": "shownAngles",
+    "line": 621
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.SetRotation(float)",
+    "old": "i",
+    "new": "episodeIndex",
+    "line": 622
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.SetRotation(float)",
+    "old": "j",
+    "new": "toggledIndex",
+    "line": 634
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.RotateSequence(bool)",
+    "old": "newRotation",
+    "new": "rotation",
+    "line": 656
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.RotateSequence(bool)",
+    "old": "fromState",
+    "new": "fromTime",
+    "line": 661
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.RotateSequence(bool)",
+    "old": "toState",
+    "new": "toTime",
+    "line": 662
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.RotateSequence(bool)",
+    "old": "fade",
+    "new": "blend",
+    "line": 678
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.OnRotated(bool)",
+    "old": "num",
+    "new": "centerIndex",
+    "line": 704
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.OnRotated(bool)",
+    "old": "i",
+    "new": "episodeIndex",
+    "line": 705
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.OnRotated(bool)",
+    "old": "j",
+    "new": "toggledIndex",
+    "line": 714
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CompactEpisodeSelector.cs",
+    "member": "CompactEpisodeSelector.OnRotated(bool)",
+    "old": "num2",
+    "new": "clampedIndex",
+    "line": 722
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.SetPage(int)",
+    "old": "position",
+    "new": "pagePosition",
+    "line": 45
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.SetPage(int)",
+    "old": "i",
+    "new": "dotIndex",
+    "line": 47
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.NextPage()",
+    "old": "i",
+    "new": "dotIndex",
+    "line": 63
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.PreviousPage()",
+    "old": "i",
+    "new": "dotIndex",
+    "line": 79
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Update()",
+    "old": "page",
+    "new": "currentPage",
+    "line": 112
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Update()",
+    "old": "flagSwipeEnded",
+    "new": "swipeEnded",
+    "line": 124
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Update()",
+    "old": "num0",
+    "new": "swipeDelta",
+    "line": 125
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Update()",
+    "old": "num00",
+    "new": "worldDelta",
+    "line": 128
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Update()",
+    "old": "num01",
+    "new": "pageStep",
+    "line": 138
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Update()",
+    "old": "a",
+    "new": "targetPosition",
+    "line": 150
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Update()",
+    "old": "magnitude",
+    "new": "distance",
+    "line": 152
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Update()",
+    "old": "vector",
+    "new": "previousPointerWorld",
+    "line": 195
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Update()",
+    "old": "vector2",
+    "new": "pointerWorld",
+    "line": 196
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Update()",
+    "old": "num2",
+    "new": "dragDelta",
+    "line": 198
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Update()",
+    "old": "vector3",
+    "new": "initialPointerWorld",
+    "line": 200
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Update()",
+    "old": "num3",
+    "new": "releaseDelta",
+    "line": 213
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Update()",
+    "old": "j",
+    "new": "dotIndex",
+    "line": 218
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Update()",
+    "old": "k",
+    "new": "dotIndex",
+    "line": 234
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Layout()",
+    "old": "num",
+    "new": "screenWidth",
+    "line": 253
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Layout()",
+    "old": "count",
+    "new": "elementCount",
+    "line": 254
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Layout()",
+    "old": "num2",
+    "new": "sideInset",
+    "line": 255
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Layout()",
+    "old": "y",
+    "new": "rowY",
+    "line": 256
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Layout()",
+    "old": "vector",
+    "new": "startPosition",
+    "line": 257
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Layout()",
+    "old": "num3",
+    "new": "usableWidth",
+    "line": 258
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Layout()",
+    "old": "num4",
+    "new": "gap",
+    "line": 259
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Layout()",
+    "old": "i",
+    "new": "elementIndex",
+    "line": 284
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Layout()",
+    "old": "a",
+    "new": "rowPosition",
+    "line": 291
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Layout()",
+    "old": "j",
+    "new": "elementIndex",
+    "line": 292
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Layout()",
+    "old": "num5",
+    "new": "pageIndex",
+    "line": 293
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Layout()",
+    "old": "num6",
+    "new": "pageElementCount",
+    "line": 296
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.Layout()",
+    "old": "k",
+    "new": "columnIndex",
+    "line": 303
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.GetElementPage(GameObject)",
+    "old": "num",
+    "new": "screenWidth",
+    "line": 326
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.GetElementPage(GameObject)",
+    "old": "num2",
+    "new": "sideInset",
+    "line": 327
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.GetElementPage(GameObject)",
+    "old": "num3",
+    "new": "usableWidth",
+    "line": 328
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.GetElementPage(GameObject)",
+    "old": "num4",
+    "new": "elementsPerPage",
+    "line": 329
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.GetElementPage(GameObject)",
+    "old": "i",
+    "new": "elementIndex",
+    "line": 334
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.RebuildPageDots()",
+    "old": "transform",
+    "new": "dotsRoot",
+    "line": 346
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.CreatePageDots()",
+    "old": "position",
+    "new": "dotsPosition",
+    "line": 361
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.CreatePageDots()",
+    "old": "gameObject",
+    "new": "dotsRoot",
+    "line": 362
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.CreatePageDots()",
+    "old": "num",
+    "new": "dotStartX",
+    "line": 365
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.CreatePageDots()",
+    "old": "i",
+    "new": "dotIndex",
+    "line": 366
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.CreatePageDots()",
+    "old": "gameObject2",
+    "new": "dot",
+    "line": 368
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.CreatePageDots()",
+    "old": "component",
+    "new": "pageDot",
+    "line": 372
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/PageSelector.cs",
+    "member": "PageSelector.HandleKeyListenerMouseScroll(Vector2)",
+    "old": "num",
+    "new": "pageStep",
+    "line": 418
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.GoalPosition.get",
+    "old": "gameObject",
+    "new": "goalObject",
+    "line": 448
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.SetupGameMode()",
+    "old": "flag",
+    "new": "hasCakeRaceTrack",
+    "line": 538
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.OnDataLoaded()",
+    "old": "gameObject",
+    "new": "guiInstance",
+    "line": 576
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.OnDataLoaded()",
+    "old": "position",
+    "new": "hudPosition",
+    "line": 579
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.OnDataLoaded()",
+    "old": "array",
+    "new": "dynamicObjects",
+    "line": 587
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.OnDataLoaded()",
+    "old": "gameObject2",
+    "new": "dynamicObjectRoot",
+    "line": 591
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.OnDataLoaded()",
+    "old": "gameObject3",
+    "new": "worldRoot",
+    "line": 600
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.OnDataLoaded()",
+    "old": "value",
+    "new": "backgroundName",
+    "line": 601
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.OnDataLoaded()",
+    "old": "component",
+    "new": "positionSerializer",
+    "line": 602
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.OnDataLoaded()",
+    "old": "gameObject4",
+    "new": "ambientClip",
+    "line": 613
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.OnDataLoaded()",
+    "old": "gameObject5",
+    "new": "lightManagerObject",
+    "line": 658
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.PlaceBuildArea()",
+    "old": "x",
+    "new": "pigLocalX",
+    "line": 746
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.PlaceBuildArea()",
+    "old": "position",
+    "new": "pigPosition",
+    "line": 747
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.PlaceBuildArea()",
+    "old": "vector",
+    "new": "buildPosition",
+    "line": 748
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.PlaceBuildArea()",
+    "old": "raycastHit",
+    "new": "groundHit",
+    "line": 750
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.PlaceBuildArea()",
+    "old": "num",
+    "new": "bestColumnScore",
+    "line": 756
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.PlaceBuildArea()",
+    "old": "num2",
+    "new": "bestColumn",
+    "line": 757
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.PlaceBuildArea()",
+    "old": "i",
+    "new": "column",
+    "line": 758
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.PlaceBuildArea()",
+    "old": "num3",
+    "new": "columnScore",
+    "line": 760
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.PlaceBuildArea()",
+    "old": "j",
+    "new": "row",
+    "line": 761
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.PlaceBuildArea()",
+    "old": "k",
+    "new": "checkColumn",
+    "line": 763
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.PlaceBuildArea()",
+    "old": "flag",
+    "new": "freeCell",
+    "line": 765
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.PlaceBuildArea()",
+    "old": "num4",
+    "new": "score",
+    "line": 772
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.SetGameState(GameState)",
+    "old": "gameState",
+    "new": "previousState",
+    "line": 855
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.SetupDynamicObjects()",
+    "old": "gameObject",
+    "new": "clone",
+    "line": 862
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.SetupDynamicObjects()",
+    "old": "gameObject2",
+    "new": "temporaryObject",
+    "line": 868
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.SetupDynamicObjects()",
+    "old": "original",
+    "new": "template",
+    "line": 874
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.SetupDynamicObjects()",
+    "old": "gameObject3",
+    "new": "instance",
+    "line": 876
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.ReceiveDessertCollected(Dessert.DessertCollectedEvent)",
+    "old": "key",
+    "new": "placementKey",
+    "line": 886
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.ReceiveDessertCollected(Dessert.DessertCollectedEvent)",
+    "old": "value",
+    "new": "placementValue",
+    "line": 889
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.ReceiveDessertCollected(Dessert.DessertCollectedEvent)",
+    "old": "num",
+    "new": "placementIndex",
+    "line": 892
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.ReceiveDessertCollected(Dessert.DessertCollectedEvent)",
+    "old": "array",
+    "new": "placements",
+    "line": 893
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.ReceiveDessertCollected(Dessert.DessertCollectedEvent)",
+    "old": "x",
+    "new": "placementPair",
+    "line": 894
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.LoadDessertsPlacement(GameObject)",
+    "old": "key",
+    "new": "placementKey",
+    "line": 911
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.LoadDessertsPlacement(GameObject)",
+    "old": "string",
+    "new": "storedPlacements",
+    "line": 913
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.LoadDessertsPlacement(GameObject)",
+    "old": "array",
+    "new": "placementEntries",
+    "line": 918
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.LoadDessertsPlacement(GameObject)",
+    "old": "array2",
+    "new": "pairs",
+    "line": 926
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.LoadDessertsPlacement(GameObject)",
+    "old": "num",
+    "new": "pairCount",
+    "line": 927
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.LoadDessertsPlacement(GameObject)",
+    "old": "i",
+    "new": "entryIndex",
+    "line": 928
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.LoadDessertsPlacement(GameObject)",
+    "old": "placeDessert",
+    "new": "placementParts",
+    "line": 930
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.LoadDessertsPlacement(GameObject)",
+    "old": "transform",
+    "new": "placeTransform",
+    "line": 939
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.LoadDessertsPlacement(GameObject)",
+    "old": "gameObject",
+    "new": "dessertPrefab",
+    "line": 940
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.LoadDessertsPlacement(GameObject)",
+    "old": "j",
+    "new": "pairIndex",
+    "line": 951
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.LoadDessertsPlacement(GameObject)",
+    "old": "dessert2",
+    "new": "dessertPrefab",
+    "line": 953
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.LoadDessertsPlacement(GameObject)",
+    "old": "place",
+    "new": "placeTransform",
+    "line": 954
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.LoadDessertsPlacement(GameObject)",
+    "old": "gameObject2",
+    "new": "dessertInstance",
+    "line": 955
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.IsPartTransported(BasePart.PartType)",
+    "old": "basePart",
+    "new": "transportedPart",
+    "line": 979
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.IsPartTransported(BasePart.PartType)",
+    "old": "connectedComponent",
+    "new": "pigComponent",
+    "line": 990
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.IsPartTransported(BasePart.PartType)",
+    "old": "i",
+    "new": "partIndex",
+    "line": 991
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.CreateGrid(int,int,int,int,Vector3)",
+    "old": "transform",
+    "new": "constructionUI",
+    "line": 1016
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.CanPlacePartAtGridCell(int,int)",
+    "old": "index",
+    "new": "rowIndex",
+    "line": 1032
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.CanPlacePartAtGridCell(int,int)",
+    "old": "num",
+    "new": "column",
+    "line": 1033
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.CanPlacePartAtGridCell(int,int)",
+    "old": "num2",
+    "new": "rowMask",
+    "line": 1034
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.BuildPart(ContraptionDataset.ContraptionDatasetUnit,BasePart)",
+    "old": "basePart",
+    "new": "placedPart",
+    "line": 1040
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.GetPartTypeCount(BasePart.PartType)",
+    "old": "num",
+    "new": "count",
+    "line": 1058
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.GetPartTypeCount(BasePart.PartType)",
+    "old": "partCount",
+    "new": "partCountEntry",
+    "line": 1059
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.GetPartTypeCount(BasePart.PartType)",
+    "old": "partCount2",
+    "new": "extraPartCount",
+    "line": 1069
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.OnDrawGizmosSelected()",
+    "old": "center",
+    "new": "constructionCenter",
+    "line": 1103
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.OnDrawGizmosSelected()",
+    "old": "num",
+    "new": "aspect",
+    "line": 1104
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.OnDrawGizmosSelected()",
+    "old": "component",
+    "new": "sceneCamera",
+    "line": 1105
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.OnDrawGizmosSelected()",
+    "old": "num2",
+    "new": "fovTangent",
+    "line": 1106
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.OnDrawGizmosSelected()",
+    "old": "num3",
+    "new": "constructionHeight",
+    "line": 1107
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.OnDrawGizmosSelected()",
+    "old": "size",
+    "new": "constructionSize",
+    "line": 1108
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.OnDrawGizmosSelected()",
+    "old": "center2",
+    "new": "previewCenter",
+    "line": 1116
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.OnDrawGizmosSelected()",
+    "old": "num4",
+    "new": "aspect",
+    "line": 1117
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.OnDrawGizmosSelected()",
+    "old": "component2",
+    "new": "sceneCamera",
+    "line": 1118
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.OnDrawGizmosSelected()",
+    "old": "num5",
+    "new": "fovTangent",
+    "line": 1119
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.OnDrawGizmosSelected()",
+    "old": "num6",
+    "new": "previewHeight",
+    "line": 1120
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.OnDrawGizmosSelected()",
+    "old": "size2",
+    "new": "previewSize",
+    "line": 1121
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.Update()",
+    "old": "gameState",
+    "new": "currentState",
+    "line": 1128
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdatePreview()",
+    "old": "flag",
+    "new": "inputPressed",
+    "line": 1158
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateShowUnlockedParts()",
+    "old": "num",
+    "new": "backgroundScale",
+    "line": 1188
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateShowUnlockedParts()",
+    "old": "gameObject",
+    "new": "background",
+    "line": 1190
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateShowUnlockedParts()",
+    "old": "num2",
+    "new": "iconScale",
+    "line": 1212
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateShowUnlockedParts()",
+    "old": "gameObject2",
+    "new": "icon",
+    "line": 1215
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateShowUnlockedParts()",
+    "old": "item",
+    "new": "iconStart",
+    "line": 1225
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateShowUnlockedParts()",
+    "old": "gameObject3",
+    "new": "partButton",
+    "line": 1226
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateShowUnlockedParts()",
+    "old": "position",
+    "new": "partButtonPosition",
+    "line": 1231
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateShowUnlockedParts()",
+    "old": "list",
+    "new": "spline",
+    "line": 1234
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateShowUnlockedParts()",
+    "old": "t",
+    "new": "curveT",
+    "line": 1239
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "b",
+    "new": "gridCorner",
+    "line": 1269
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "a",
+    "new": "offscreenStart",
+    "line": 1270
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "t",
+    "new": "curveT",
+    "line": 1276
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "gameObject",
+    "new": "mechanic",
+    "line": 1277
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "position",
+    "new": "mechanicScreen",
+    "line": 1283
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "position2",
+    "new": "mechanicWorld",
+    "line": 1284
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "contraptionDatasetUnit",
+    "new": "datasetUnit",
+    "line": 1302
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "num",
+    "new": "iconScale",
+    "line": 1311
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "contraptionDatasetUnit2",
+    "new": "datasetUnit",
+    "line": 1322
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "gameObject2",
+    "new": "partButton",
+    "line": 1323
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "position3",
+    "new": "partButtonPosition",
+    "line": 1324
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "item",
+    "new": "partIconPosition",
+    "line": 1326
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "list",
+    "new": "spline",
+    "line": 1328
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "t2",
+    "new": "curveT",
+    "line": 1332
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "contraptionDatasetUnit3",
+    "new": "datasetUnit",
+    "line": 1338
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "basePart",
+    "new": "placedPart",
+    "line": 1339
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "position4",
+    "new": "worldPosition",
+    "line": 1342
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "a2",
+    "new": "gridCorner",
+    "line": 1352
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "b2",
+    "new": "offscreenStart",
+    "line": 1353
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "t3",
+    "new": "curveT",
+    "line": 1359
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "gameObject3",
+    "new": "mechanic",
+    "line": 1360
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "position5",
+    "new": "mechanicScreen",
+    "line": 1366
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.UpdateAutoBuild()",
+    "old": "position6",
+    "new": "mechanicWorld",
+    "line": 1367
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.SetAutoBuildOrder(ContraptionDataset)",
+    "old": "num",
+    "new": "targetPartIndex",
+    "line": 1382
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.SetAutoBuildOrder(ContraptionDataset)",
+    "old": "contraptionDatasetList",
+    "new": "datasetUnits",
+    "line": 1383
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.SetAutoBuildOrder(ContraptionDataset)",
+    "old": "i",
+    "new": "unitIndex",
+    "line": 1384
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.SetAutoBuildOrder(ContraptionDataset)",
+    "old": "value",
+    "new": "lastUnit",
+    "line": 1394
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.AddToTimeLimit(float)",
+    "old": "i",
+    "new": "timeLimitIndex",
+    "line": 1434
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.AddToTimeLimit(float)",
+    "old": "j",
+    "new": "challengeIndex",
+    "line": 1441
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelManager.cs",
+    "member": "LevelManager.IsTimeChallengesCompleted()",
+    "old": "i",
+    "new": "challengeIndex",
+    "line": 1452
+  }
+]

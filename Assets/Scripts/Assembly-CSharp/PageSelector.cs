@@ -42,17 +42,17 @@ public class PageSelector : MonoBehaviour
 	private void SetPage(int page)
 	{
 		m_page = Mathf.Clamp(page, 0, m_pageCount - 1);
-		Vector3 position = new Vector3(-m_hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + Screen.width * m_page), 0f, 0f)).x, m_scrollPivot.transform.localPosition.y, m_scrollPivot.transform.localPosition.z);
-		m_scrollPivot.transform.position = position;
-		for (int i = 0; i < m_dotsList.Count; i++)
+		Vector3 pagePosition = new Vector3(-m_hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + Screen.width * m_page), 0f, 0f)).x, m_scrollPivot.transform.localPosition.y, m_scrollPivot.transform.localPosition.z);
+		m_scrollPivot.transform.position = pagePosition;
+		for (int dotIndex = 0; dotIndex < m_dotsList.Count; dotIndex++)
 		{
-			if (i == m_page)
+			if (dotIndex == m_page)
 			{
-				m_dotsList[i].Enable();
+				m_dotsList[dotIndex].Enable();
 			}
 			else
 			{
-				m_dotsList[i].Disable();
+				m_dotsList[dotIndex].Disable();
 			}
 		}
 	}
@@ -60,15 +60,15 @@ public class PageSelector : MonoBehaviour
 	public void NextPage()
 	{
 		m_page = Mathf.Clamp(m_page + 1, 0, m_pageCount - 1);
-		for (int i = 0; i < m_dotsList.Count; i++)
+		for (int dotIndex = 0; dotIndex < m_dotsList.Count; dotIndex++)
 		{
-			if (i == m_page)
+			if (dotIndex == m_page)
 			{
-				m_dotsList[i].Enable();
+				m_dotsList[dotIndex].Enable();
 			}
 			else
 			{
-				m_dotsList[i].Disable();
+				m_dotsList[dotIndex].Disable();
 			}
 		}
 	}
@@ -76,15 +76,15 @@ public class PageSelector : MonoBehaviour
 	public void PreviousPage()
 	{
 		m_page = Mathf.Clamp(m_page - 1, 0, m_pageCount - 1);
-		for (int i = 0; i < m_dotsList.Count; i++)
+		for (int dotIndex = 0; dotIndex < m_dotsList.Count; dotIndex++)
 		{
-			if (i == m_page)
+			if (dotIndex == m_page)
 			{
-				m_dotsList[i].Enable();
+				m_dotsList[dotIndex].Enable();
 			}
 			else
 			{
-				m_dotsList[i].Disable();
+				m_dotsList[dotIndex].Disable();
 			}
 		}
 	}
@@ -109,10 +109,10 @@ public class PageSelector : MonoBehaviour
 			m_screenHeight = Screen.height;
 			// Keep the page the player was looking at; the layout (and possibly the
 			// number of pages) changes with the window size, the page does not.
-			int page = m_page;
+			int currentPage = m_page;
 			Layout();
 			RebuildPageDots();
-			SetPage(page);
+			SetPage(currentPage);
 			m_interacting = false;
 		}
 		if (m_pageCount <= 1)
@@ -121,36 +121,36 @@ public class PageSelector : MonoBehaviour
 		}
 		// Two-finger trackpad swipe: the pages follow the fingers like a mouse
 		// drag and settle on the next / previous page when the fingers lift.
-		bool flagSwipeEnded;
-		float num0 = m_trackpadSwipe.Update(out flagSwipeEnded);
-		if (num0 != 0f && !m_interacting && !LockScrolling)
+		bool swipeEnded;
+		float swipeDelta = m_trackpadSwipe.Update(out swipeEnded);
+		if (swipeDelta != 0f && !m_interacting && !LockScrolling)
 		{
-			float num00 = num0 * 2f * m_hudCamera.orthographicSize / (float)Screen.height;
-			m_scrollPivot.transform.localPosition = new Vector3(Mathf.Clamp(m_scrollPivot.transform.localPosition.x + num00, m_rightDragLimit, m_leftDragLimit), m_scrollPivot.transform.localPosition.y, m_scrollPivot.transform.localPosition.z);
+			float worldDelta = swipeDelta * 2f * m_hudCamera.orthographicSize / (float)Screen.height;
+			m_scrollPivot.transform.localPosition = new Vector3(Mathf.Clamp(m_scrollPivot.transform.localPosition.x + worldDelta, m_rightDragLimit, m_leftDragLimit), m_scrollPivot.transform.localPosition.y, m_scrollPivot.transform.localPosition.z);
 			if (!Singleton<InputManager>.Instance.UsesTouchInput)
 			{
 				m_rightScroll.SetActive(false);
 				m_leftScroll.SetActive(false);
 			}
 		}
-		if (flagSwipeEnded && !m_interacting)
+		if (swipeEnded && !m_interacting)
 		{
-			int num01 = m_trackpadSwipe.PageStep();
-			if (num01 > 0)
+			int pageStep = m_trackpadSwipe.PageStep();
+			if (pageStep > 0)
 			{
 				NextPage();
 			}
-			else if (num01 < 0)
+			else if (pageStep < 0)
 			{
 				PreviousPage();
 			}
 		}
 		if (!m_interacting && !m_trackpadSwipe.Active)
 		{
-			Vector3 a = new Vector3(-m_hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + Screen.width * m_page), 0f, 0f)).x, m_scrollPivot.transform.localPosition.y, m_scrollPivot.transform.localPosition.z);
-			m_scrollPivot.transform.position += (a - m_scrollPivot.transform.position) * Time.deltaTime * 4f;
-			float magnitude = (a - m_scrollPivot.transform.position).magnitude;
-			if (magnitude < 1f)
+			Vector3 targetPosition = new Vector3(-m_hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + Screen.width * m_page), 0f, 0f)).x, m_scrollPivot.transform.localPosition.y, m_scrollPivot.transform.localPosition.z);
+			m_scrollPivot.transform.position += (targetPosition - m_scrollPivot.transform.position) * Time.deltaTime * 4f;
+			float distance = (targetPosition - m_scrollPivot.transform.position).magnitude;
+			if (distance < 1f)
 			{
 				if (UserSettings.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", -1) != m_page)
 				{
@@ -192,54 +192,54 @@ public class PageSelector : MonoBehaviour
 		}
 		if (pointer.dragging && m_interacting)
 		{
-			Vector3 vector = m_hudCamera.ScreenToWorldPoint(m_lastInputPos);
-			Vector3 vector2 = m_hudCamera.ScreenToWorldPoint(pointer.position);
+			Vector3 previousPointerWorld = m_hudCamera.ScreenToWorldPoint(m_lastInputPos);
+			Vector3 pointerWorld = m_hudCamera.ScreenToWorldPoint(pointer.position);
 			m_lastInputPos = pointer.position;
-			float num2 = vector2.x - vector.x;
-			m_scrollPivot.transform.localPosition = new Vector3(Mathf.Clamp(m_scrollPivot.transform.localPosition.x + num2, m_rightDragLimit, m_leftDragLimit), m_scrollPivot.transform.localPosition.y, m_scrollPivot.transform.localPosition.z);
-			Vector3 vector3 = m_hudCamera.ScreenToWorldPoint(m_initialInputPos);
-			if (!Singleton<InputManager>.Instance.UsesTouchInput && Mathf.Abs(vector2.x - vector3.x) > 0.2f)
+			float dragDelta = pointerWorld.x - previousPointerWorld.x;
+			m_scrollPivot.transform.localPosition = new Vector3(Mathf.Clamp(m_scrollPivot.transform.localPosition.x + dragDelta, m_rightDragLimit, m_leftDragLimit), m_scrollPivot.transform.localPosition.y, m_scrollPivot.transform.localPosition.z);
+			Vector3 initialPointerWorld = m_hudCamera.ScreenToWorldPoint(m_initialInputPos);
+			if (!Singleton<InputManager>.Instance.UsesTouchInput && Mathf.Abs(pointerWorld.x - initialPointerWorld.x) > 0.2f)
 			{
 				m_rightScroll.SetActive(false);
 				m_leftScroll.SetActive(false);
 			}
-			if (Mathf.Abs(vector2.x - vector3.x) > 1f)
+			if (Mathf.Abs(pointerWorld.x - initialPointerWorld.x) > 1f)
 			{
 				Singleton<GuiManager>.Instance.ResetFocus();
 			}
 		}
 		if (pointer.up && m_interacting)
 		{
-			float num3 = m_lastInputPos.x - m_initialInputPos.x;
-			if (num3 < (float)(-(float)Screen.width / 16))
+			float releaseDelta = m_lastInputPos.x - m_initialInputPos.x;
+			if (releaseDelta < (float)(-(float)Screen.width / 16))
 			{
 				m_page++;
 				m_page = Mathf.Clamp(m_page, 0, m_pageCount - 1);
-				for (int j = 0; j < m_dotsList.Count; j++)
+				for (int dotIndex = 0; dotIndex < m_dotsList.Count; dotIndex++)
 				{
-					if (j == m_page)
+					if (dotIndex == m_page)
 					{
-						m_dotsList[j].Enable();
+						m_dotsList[dotIndex].Enable();
 					}
 					else
 					{
-						m_dotsList[j].Disable();
+						m_dotsList[dotIndex].Disable();
 					}
 				}
 			}
-			else if (num3 > (float)(Screen.width / 16))
+			else if (releaseDelta > (float)(Screen.width / 16))
 			{
 				m_page--;
 				m_page = Mathf.Clamp(m_page, 0, m_pageCount - 1);
-				for (int k = 0; k < m_dotsList.Count; k++)
+				for (int dotIndex = 0; dotIndex < m_dotsList.Count; dotIndex++)
 				{
-					if (k == m_page)
+					if (dotIndex == m_page)
 					{
-						m_dotsList[k].Enable();
+						m_dotsList[dotIndex].Enable();
 					}
 					else
 					{
-						m_dotsList[k].Disable();
+						m_dotsList[dotIndex].Disable();
 					}
 				}
 			}
@@ -250,66 +250,66 @@ public class PageSelector : MonoBehaviour
 
 	private void Layout()
 	{
-		float num = 2f * m_hudCamera.orthographicSize * (float)Screen.width / (float)Screen.height;
-		int count = m_pageElements.Count;
-		float num2 = EdgeMargin + m_elementWidth / 2f + m_scrollButtonMargin;
-		float y = 0f;
-		Vector3 vector = new Vector3(-num / 2f + num2, y);
-		float num3 = num - 2f * num2;
-		float num4 = num3 / (float)(count - 1);
-		if (num4 < MinGap || m_maxElementsPerPage > 0)
+		float screenWidth = 2f * m_hudCamera.orthographicSize * (float)Screen.width / (float)Screen.height;
+		int elementCount = m_pageElements.Count;
+		float sideInset = EdgeMargin + m_elementWidth / 2f + m_scrollButtonMargin;
+		float rowY = 0f;
+		Vector3 startPosition = new Vector3(-screenWidth / 2f + sideInset, rowY);
+		float usableWidth = screenWidth - 2f * sideInset;
+		float gap = usableWidth / (float)(elementCount - 1);
+		if (gap < MinGap || m_maxElementsPerPage > 0)
 		{
 			EdgeMargin = 2.5f;
-			num2 = EdgeMargin + m_elementWidth / 2f + m_scrollButtonMargin;
-			y = 0f;
-			vector = new Vector3(-num / 2f + num2, y);
-			num3 = num - 2f * num2;
-			m_elementsPerPage = (int)(num3 / MinGap) + 1;
+			sideInset = EdgeMargin + m_elementWidth / 2f + m_scrollButtonMargin;
+			rowY = 0f;
+			startPosition = new Vector3(-screenWidth / 2f + sideInset, rowY);
+			usableWidth = screenWidth - 2f * sideInset;
+			m_elementsPerPage = (int)(usableWidth / MinGap) + 1;
 			if (m_maxElementsPerPage > 0 && m_elementsPerPage > m_maxElementsPerPage)
 			{
 				m_elementsPerPage = m_maxElementsPerPage;
 			}
-			vector.x = -((float)(m_elementsPerPage - 1) * MinGap) / 2f;
-			num4 = MinGap;
+			startPosition.x = -((float)(m_elementsPerPage - 1) * MinGap) / 2f;
+			gap = MinGap;
 			m_pageCount = m_pageElements.Count / m_elementsPerPage + ((m_pageElements.Count % m_elementsPerPage != 0) ? 1 : 0);
 		}
-		else if (num4 > MaxGap)
+		else if (gap > MaxGap)
 		{
 			m_pageCount = 1;
-			vector.x += (num4 - MaxGap) * (float)(count - 1) / 2f;
-			num4 = MaxGap;
+			startPosition.x += (gap - MaxGap) * (float)(elementCount - 1) / 2f;
+			gap = MaxGap;
 		}
 		if (m_pageCount == 1)
 		{
-			for (int i = 0; i < count; i++)
+			for (int elementIndex = 0; elementIndex < elementCount; elementIndex++)
 			{
-				m_pageElements[i].transform.position = vector + Vector3.right * num4 * (float)i;
+				m_pageElements[elementIndex].transform.position = startPosition + Vector3.right * gap * (float)elementIndex;
 			}
 		}
 		else
 		{
-			Vector3 a = vector;
-			int j = 0;
-			int num5 = 0;
-			while (j < count)
+			Vector3 rowPosition = startPosition;
+			int elementIndex = 0;
+			int pageIndex = 0;
+			while (elementIndex < elementCount)
 			{
-				int num6 = m_elementsPerPage;
-				if (num6 > count - j)
+				int pageElementCount = m_elementsPerPage;
+				if (pageElementCount > elementCount - elementIndex)
 				{
-					num6 = count - j;
+					pageElementCount = elementCount - elementIndex;
 				}
-				a.x = -((float)(num6 - 1) * MinGap) / 2f;
-				vector = a + (float)num5 * num * Vector3.right;
-				for (int k = 0; k < num6; k++)
+				rowPosition.x = -((float)(pageElementCount - 1) * MinGap) / 2f;
+				startPosition = rowPosition + (float)pageIndex * screenWidth * Vector3.right;
+				for (int columnIndex = 0; columnIndex < pageElementCount; columnIndex++)
 				{
-					m_pageElements[j].transform.position = vector + Vector3.right * num4 * (float)k;
-					j++;
-					if (j >= count)
+					m_pageElements[elementIndex].transform.position = startPosition + Vector3.right * gap * (float)columnIndex;
+					elementIndex++;
+					if (elementIndex >= elementCount)
 					{
 						break;
 					}
 				}
-				num5++;
+				pageIndex++;
 			}
 		}
 		m_rightDragLimit = -m_hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width * m_pageCount) - EdgeMargin, 0f, 0f)).x;
@@ -323,19 +323,19 @@ public class PageSelector : MonoBehaviour
 
 	public int GetElementPage(GameObject element)
 	{
-		float num = 2f * m_hudCamera.orthographicSize * (float)Screen.width / (float)Screen.height;
-		float num2 = EdgeMargin + m_elementWidth / 2f + m_scrollButtonMargin;
-		float num3 = num - 2f * num2;
-		int num4 = (int)(num3 / MinGap) + 1;
-		if (m_maxElementsPerPage > 0 && num4 > m_maxElementsPerPage)
+		float screenWidth = 2f * m_hudCamera.orthographicSize * (float)Screen.width / (float)Screen.height;
+		float sideInset = EdgeMargin + m_elementWidth / 2f + m_scrollButtonMargin;
+		float usableWidth = screenWidth - 2f * sideInset;
+		int elementsPerPage = (int)(usableWidth / MinGap) + 1;
+		if (m_maxElementsPerPage > 0 && elementsPerPage > m_maxElementsPerPage)
 		{
-			num4 = m_maxElementsPerPage;
+			elementsPerPage = m_maxElementsPerPage;
 		}
-		for (int i = 0; i < m_pageElements.Count; i++)
+		for (int elementIndex = 0; elementIndex < m_pageElements.Count; elementIndex++)
 		{
-			if (m_pageElements[i] == element)
+			if (m_pageElements[elementIndex] == element)
 			{
-				return i / num4;
+				return elementIndex / elementsPerPage;
 			}
 		}
 		return 0;
@@ -343,11 +343,11 @@ public class PageSelector : MonoBehaviour
 
 	private void RebuildPageDots()
 	{
-		Transform transform = base.transform.Find("PageDots");
-		if (transform != null)
+		Transform dotsRoot = base.transform.Find("PageDots");
+		if (dotsRoot != null)
 		{
-			transform.name = "PageDots (stale)";
-			Destroy(transform.gameObject);
+			dotsRoot.name = "PageDots (stale)";
+			Destroy(dotsRoot.gameObject);
 		}
 		m_dotsList.Clear();
 		if (m_pageCount > 1)
@@ -358,26 +358,26 @@ public class PageSelector : MonoBehaviour
 
 	private void CreatePageDots()
 	{
-		Vector3 position = -Vector3.up * m_hudCamera.orthographicSize / 1.25f;
-		GameObject gameObject = Instantiate<GameObject>(new GameObject(), position, Quaternion.identity);
-		gameObject.name = "PageDots";
-		gameObject.transform.parent = transform;
-		float num = -(float)m_pageCount / 2f * 1.2f;
-		for (int i = 0; i < m_pageCount; i++)
+		Vector3 dotsPosition = -Vector3.up * m_hudCamera.orthographicSize / 1.25f;
+		GameObject dotsRoot = Instantiate<GameObject>(new GameObject(), dotsPosition, Quaternion.identity);
+		dotsRoot.name = "PageDots";
+		dotsRoot.transform.parent = transform;
+		float dotStartX = -(float)m_pageCount / 2f * 1.2f;
+		for (int dotIndex = 0; dotIndex < m_pageCount; dotIndex++)
 		{
-			GameObject gameObject2 = Instantiate<GameObject>(m_pageDot);
-			gameObject2.transform.parent = gameObject.transform;
-			gameObject2.transform.localPosition = new Vector3(num + (float)i * 1.2f, 0f, -95f);
-			gameObject2.name = "Dot" + i + 1;
-			PageDot component = gameObject2.GetComponent<PageDot>();
-			m_dotsList.Add(component);
-			if (i == m_page)
+			GameObject dot = Instantiate<GameObject>(m_pageDot);
+			dot.transform.parent = dotsRoot.transform;
+			dot.transform.localPosition = new Vector3(dotStartX + (float)dotIndex * 1.2f, 0f, -95f);
+			dot.name = "Dot" + dotIndex + 1;
+			PageDot pageDot = dot.GetComponent<PageDot>();
+			m_dotsList.Add(pageDot);
+			if (dotIndex == m_page)
 			{
-				m_dotsList[i].Enable();
+				m_dotsList[dotIndex].Enable();
 			}
 			else
 			{
-				m_dotsList[i].Disable();
+				m_dotsList[dotIndex].Disable();
 			}
 		}
 	}
@@ -415,12 +415,12 @@ public class PageSelector : MonoBehaviour
 			m_scrollPager.Reset();
 			return;
 		}
-		int num = m_scrollPager.Feed(delta);
-		if (num > 0 && m_page < m_pageCount - 1)
+		int pageStep = m_scrollPager.Feed(delta);
+		if (pageStep > 0 && m_page < m_pageCount - 1)
 		{
 			NextPage();
 		}
-		else if (num < 0 && m_page > 0)
+		else if (pageStep < 0 && m_page > 0)
 		{
 			PreviousPage();
 		}
