@@ -5680,7 +5680,7 @@
             "key": "episode_6/episode_6_level_34/one-star",
             "missing": false,
             "runs": 50,
-            "passes": 0,
+            "passes": 50,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -5689,7 +5689,7 @@
             "key": "episode_6/episode_6_level_34/three-star",
             "missing": false,
             "runs": 50,
-            "passes": 19,
+            "passes": 0,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -5734,7 +5734,7 @@
             "key": "episode_6/episode_6_level_36/one-star",
             "missing": false,
             "runs": 50,
-            "passes": 33,
+            "passes": 17,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -5743,7 +5743,7 @@
             "key": "episode_6/episode_6_level_36/three-star",
             "missing": false,
             "runs": 50,
-            "passes": 22,
+            "passes": 32,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
