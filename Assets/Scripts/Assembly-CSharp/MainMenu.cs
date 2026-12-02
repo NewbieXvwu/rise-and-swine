@@ -180,6 +180,11 @@ public class MainMenu : MonoBehaviour
 				layout.Layout();
 			}
 		}
+#if UNITY_WEBGL && !UNITY_EDITOR
+		// Release builds filter ordinary logs. Report readiness only to the browser smoke test.
+		if (Application.absoluteURL.EndsWith("?ci-smoke", StringComparison.Ordinal))
+			Debug.LogWarning("Web smoke: MainMenu ready with " + SystemInfo.graphicsDeviceType);
+#endif
 	}
 
 	private void OnPlayerChanged(PlayerChangedEvent data)
