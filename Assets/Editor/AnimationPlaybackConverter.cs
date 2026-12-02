@@ -100,6 +100,26 @@ public static class AnimationPlaybackConverter
 		"PartStarlimitClickAnimation",
 	};
 
+	private static readonly string[] ButtonShakeAssets =
+	{
+		"Assets/Prefab/DailyChallengeDialog.prefab",
+		"Assets/Prefab/LPASandboxUnlock.prefab",
+		"Assets/Prefab/SpecialSandboxUnlock.prefab",
+		"Assets/Prefab/LevelButton.prefab",
+		"Assets/Prefab/RoadHogsUnlockDialog.prefab",
+		"Assets/Prefab/UnlockRoadHogsPartsDialog.prefab",
+		"Assets/Prefab/LevelJokerButton.prefab",
+		"Assets/Prefab/LevelJokerButtonHalloween.prefab",
+		"Assets/Prefab/InGamePauseMenu.prefab",
+		"Assets/Prefab/LevelJokerButtonMM.prefab",
+		"Assets/Prefab/EpisodeLootCrate.prefab",
+		"Assets/Prefab/GetMoreScrapPopup.prefab",
+		"Assets/Scene/Scenes/UI/CakeRaceMenu.unity",
+		"Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity",
+	};
+
+	private static readonly string[] ButtonShakeClips = { "ButtonShake" };
+
 	private static readonly string[] MainMenuAssets =
 	{
 		"Assets/Resources/ui/notificationpopup.prefab",
@@ -251,7 +271,6 @@ public static class AnimationPlaybackConverter
 	{
 		"ButtonLock",
 		"CompactEpisodeSelector",
-		"DailyChallengeButton",
 		"DessertsCounter",
 		"DisableAfterAnimation",
 		"Effector",
@@ -412,6 +431,96 @@ public static class AnimationPlaybackConverter
 	public static ConversionReport[] ConvertPartTutorialBatch()
 	{
 		return ConvertBatch("Part and tutorial", PartTutorialAssets, PartTutorialClips);
+	}
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert Button Shake")]
+	public static void ConvertButtonShake()
+	{
+		ConvertButtonShakeBatch();
+	}
+
+	public static ConversionReport[] ConvertButtonShakeBatch()
+	{
+		PrepareUnscaledAnimations();
+		ConversionReport[] reports = ConvertBatch("Button shake", ButtonShakeAssets, ButtonShakeClips);
+		RebindUnscaledAnimations();
+		return reports;
+	}
+
+	private static void PrepareUnscaledAnimations()
+	{
+		foreach (string path in ButtonShakeAssets)
+		{
+			if (!path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
+			{
+				continue;
+			}
+			GameObject root = PrefabUtility.LoadPrefabContents(path);
+			bool changed = false;
+			try
+			{
+				foreach (UnscaledAnimation unscaled in root.GetComponentsInChildren<UnscaledAnimation>(true))
+				{
+					using (var serialized = new SerializedObject(unscaled))
+					{
+						SerializedProperty animation = serialized.FindProperty("animation");
+						if (animation.objectReferenceValue != null)
+						{
+							animation.objectReferenceValue = null;
+							serialized.ApplyModifiedPropertiesWithoutUndo();
+							changed = true;
+						}
+					}
+				}
+			}
+			finally
+			{
+				if (changed)
+				{
+					PrefabUtility.SaveAsPrefabAsset(root, path);
+				}
+				PrefabUtility.UnloadPrefabContents(root);
+			}
+		}
+	}
+
+	private static void RebindUnscaledAnimations()
+	{
+		foreach (string path in ButtonShakeAssets)
+		{
+			if (!path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
+			{
+				continue;
+			}
+			GameObject root = PrefabUtility.LoadPrefabContents(path);
+			bool changed = false;
+			try
+			{
+				foreach (UnscaledAnimation unscaled in root.GetComponentsInChildren<UnscaledAnimation>(true))
+				{
+					AnimationPlayback playback = unscaled.GetComponent<AnimationPlayback>();
+					if (!playback)
+					{
+						Debug.LogError("Could not rebind UnscaledAnimation on " + PathOf(unscaled.transform), unscaled);
+						continue;
+					}
+					using (var serialized = new SerializedObject(unscaled))
+					{
+						serialized.FindProperty("animation").objectReferenceValue = playback;
+						serialized.ApplyModifiedPropertiesWithoutUndo();
+						changed = true;
+					}
+				}
+			}
+			finally
+			{
+				if (changed)
+				{
+					PrefabUtility.SaveAsPrefabAsset(root, path);
+				}
+				PrefabUtility.UnloadPrefabContents(root);
+			}
+		}
 	}
 
 	[MenuItem("Tools/Rise and Swine/Animation/Convert MainMenu Animations")]

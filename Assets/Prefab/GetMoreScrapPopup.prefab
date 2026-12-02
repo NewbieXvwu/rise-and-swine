@@ -6527,9 +6527,9 @@ GameObject:
   - component: {fileID: 114109728385407114}
   - component: {fileID: 65515287460253134}
   - component: {fileID: 114214314462523232}
-  - component: {fileID: 111424963615663665}
   - component: {fileID: 114523819969722577}
   - component: {fileID: 114213213199738494}
+  - component: {fileID: 987929226434324067}
   m_Layer: 10
   m_Name: DisabledOKButton
   m_TagString: Untagged
@@ -6681,23 +6681,6 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
---- !u!111 &111424963615663665
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1608456950302102}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 0
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!114 &114523819969722577
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6724,6 +6707,30 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a1c5dc5465231a84d119178e761361e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &987929226434324067
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1608456950302102}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
+  m_ClipNames:
+  - ButtonShake
+  m_ClipWrapModes: 01000000i
+  m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
 --- !u!1 &1609899467696147
 GameObject:
   m_ObjectHideFlags: 0

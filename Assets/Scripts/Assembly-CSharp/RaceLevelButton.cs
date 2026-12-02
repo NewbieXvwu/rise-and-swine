@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 public class RaceLevelButton : MonoBehaviour
@@ -33,7 +34,7 @@ public class RaceLevelButton : MonoBehaviour
 		}
 		else if (!flag3)
 		{
-			Animation animation = gameObject.AddComponent<Animation>();
+			AnimationPlayback animation = gameObject.AddComponent<AnimationPlayback>();
 			animation.AddClip(shake, shake.name);
 			ButtonAnimation buttonAnimation = gameObject.AddComponent<ButtonAnimation>();
 			buttonAnimation.PlayWholeAnimation = true;

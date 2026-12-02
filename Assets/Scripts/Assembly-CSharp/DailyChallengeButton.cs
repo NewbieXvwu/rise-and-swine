@@ -2,6 +2,7 @@
 using System.Collections;
 using Spine.Unity;
 using TMPro;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 public class DailyChallengeButton : WPFMonoBehaviour
@@ -41,7 +42,11 @@ public class DailyChallengeButton : WPFMonoBehaviour
 		lootCrates.transform.parent = transform;
 		lootCrates.transform.localPosition = Vector3.zero;
 		lootCrates.transform.localScale = Vector3.one;
-		noConnAnim = noConnection.GetComponent<Animation>();
+		noConnAnim = noConnection.GetComponent<AnimationPlayback>();
+		if (!noConnAnim)
+		{
+			Debug.LogError("DailyChallengeButton has no AnimationPlayback on NoConnection.", this);
+		}
 		noConnection.SetActive(false);
 		networkFailure = true;
 	}
@@ -229,7 +234,10 @@ public class DailyChallengeButton : WPFMonoBehaviour
 		{
 			if (!checkingNetwork)
 			{
-				noConnAnim.Play();
+				if (noConnAnim)
+				{
+					noConnAnim.Play();
+				}
 				checkingNetwork = true;
 				Singleton<NetworkManager>.Instance.CheckAccess(new NetworkManager.OnCheckResponseDelegate(OnNetworkCheck));
 			}
@@ -361,7 +369,7 @@ public class DailyChallengeButton : WPFMonoBehaviour
 
 	private GameObject lootCrates;
 
-	private Animation noConnAnim;
+	private AnimationPlayback noConnAnim;
 
 	private DailyChallengeDialog dialog;
 
