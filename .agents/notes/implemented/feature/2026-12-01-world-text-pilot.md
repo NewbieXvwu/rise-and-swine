@@ -33,7 +33,7 @@ Status: implemented
 
 - `GUI/Text Shader` 在 URP 里不做深度测试（量过：会画在更近的不透明物体上面），`_Custom/Text Shader With Z Test` 做（`LEqual`），且忽略顶点色。预设材质 `Assets/Material/WorldText/<旧材质> (<字体资产>).mat` 记下旧材质的颜色（Z 测试着色器先 clamp）、`_ZTestMode` 和渲染队列（`PartCounterText` 是 3001）。
 - TMP Essential Resources 只保留 `TMP Settings`、默认样式表、换行规则文本和 `TMP_SDF-Mobile.shader`。这个着色器删掉了 URP 不用、Unity 7.0 也不再支持的 `Lighting`/`Fog` 固定管线命令，`ZTest` 改为材质属性 `_ZTestMode`。
-- `TextMeshLocale` 换语言时，旧路径把材质换成语言字体自带的 `GUI/Text` 材质并保留颜色；TMP 路径对应地用 `WorldText.LocaleMaterial(字体资产, 颜色)`。
+- `TextMeshLocale` 和 `RefreshLocalizer` 换语言时用新字体的图集，沿用当前材质的颜色和深度测试。排行榜六处原先由 `TextMeshLocaleShader` 恢复深度测试的标签使用现有的深度测试材质预设，错误页的标签沿用自己的预设。转换器清理旧组件时基于原始场景文本删除组件和宿主列表中的对应条目，保留打开场景前的布局和启用状态。
 
 ### 转换器与引用重绑
 
@@ -57,6 +57,7 @@ Status: implemented
 - 对话框先 `EnsureSpriteIcon` 再 `Wrap`。TMP 的图标标签里有一个空格（`<sprite name="[scrap]">`），旧的按词换行会在标签中间断行，TMP 就把断掉的标签当字面文字画出来（E6 的“补零件”弹窗整段显示成 `NAME="[SCRAP]"` 之类）。`TextMeshHelper.Wrap` 的拉丁文分支换行前把每个 sprite 标签换成形状相同的 `<quad ... />`（旧图标本来就是一个 1 字符的词，相邻两个也算两个），换完再换回标签；CJK 分支本来就把整个标签当一个零宽词，不需要改。这个标签形式只有 `TextMeshSpriteIcons` 会写。
 - E6 的 `-rs-capture-offline` 运行在清档之后把 `hatch_install_id` 设成固定值：设置弹窗的客服 ID 就是安装 ID，每次新档都不同。只在离线运行时这样做，避免所有运行登录同一个游客账号。
 - `TextMeshLocale` 换语言时，TMP 路径也把渲染器材质设成语言材质：旧路径每次都设渲染器材质；`LootWheelPopup` 先把转动按钮的渲染器材质放回 Awake 时存下的那份再刷新翻译，TMP 的材质 setter 看到值没变就不动，渲染器就留着英文字体的图集，法、意、德、西四种语言的“免费”字形错乱（E6 发现）。
+- 中日韩回退顺序每次以字体资产原有的列表为起点，随后清理 TMP 的字形查询缓存，并标记现有文本重新排版。沿用上次生成的列表会保留第一次启动时的顺序，已显示的字也会直接命中旧缓存。蛋糕赛 HUD 把回放中的对手名称按字面显示，与结算页相同。
 - 区域外的代码若在运行时按类型取已转换区域的文字（`GetComponent<TextMesh>`），会取到空；每批改动前按引用和 `GetComponent` 调用逐个核对，E6 和冒烟测试兜底。
 
 ### 顺带修的缺陷
