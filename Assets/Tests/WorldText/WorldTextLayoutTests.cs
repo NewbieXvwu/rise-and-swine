@@ -346,7 +346,7 @@ public class WorldTextLayoutTests
 			{
 				problems.Add(twin.name + ": is not built from the same source font as " + asset.name);
 			}
-			var chain = (List<TMP_FontAsset>)Fallbacks.GetMethod("WithFallbacks", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { asset, new Dictionary<TMP_FontAsset, TMP_FontAsset> { { asset, twin } } });
+			var chain = (List<TMP_FontAsset>)Fallbacks.GetMethod("WithFallbacks", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { asset, new Dictionary<TMP_FontAsset, TMP_FontAsset> { { asset, twin } }, new List<TMP_FontAsset>() });
 			if (chain.Count == 0 || chain[0] != twin)
 			{
 				problems.Add(asset.name + ": its runtime chain does not start with the dynamic fallback");
