@@ -12,10 +12,10 @@ GPT 在 `f138d6ed` 上发现三处已合并批次的问题：
 
 ## Decision
 
-- **材质曲线**：给 `StarLevelTransition` 的 Hat playback 补上三条 `_Color` 曲线；新增 `AnimationPlaybackConverter.RepairMaterialCurves()` 做同样的修复。转换器现在用 `ValidateMaterialCurves` 校验每个 Material/Renderer binding 都有对应 `m_MaterialCurves` 条目，缺失就抛错而不是静默保存。`AuthoredAnimationAssetTests` 固定场景组件有 3 条曲线；新的 PlayMode `MaterialCurvePlaybackTests` 用真实 Hat material/clip 断言 t=0 / t=2 的颜色为 legacy 曲线值 `(1,1,1)` / `(0.863745, 0.9474021, 0.9172696)`。
+- **材质曲线**：`StarLevelTransition` 的 Hat 带有三条 `_Color` 曲线，`RepairMaterialCurves` 可重建它们。曲线写入与校验使用 `m_ClipNames` 中的播放名，共享片段另存为副本后仍能按同一个名字采样。场景测试逐项核对片段名、路径、颜色通道、关键帧和外推模式。`MaterialCurvePlaybackTests` 用原片段和材质核对 t=0 与 t=2 的颜色。
 - **Player loop**：新增 `AnimationPlayback.RefreshPlayerLoopInstallation()` / `AnimationPlaybackPlayerLoop.RefreshInstallation()`，从实际 `PlayerLoop.GetCurrentPlayerLoop()` 重读安装状态。`PhysicsReplay` 在设置 replay loop 和恢复 prior loop 时都调用它；`PlayMode` 测试不再反射改 `s_Installed`，而是调用真实的 `PhysicsReplay.RestorePlayerLoop(without)`。
-- **MainMenu gear**：把 `gearButtonAnimation` 恢复到 GearButton 的 playback fileID；`MainMenuAnimationCutoverTests` 固定字段非 null。转换器的 rebind 现在找不到 MainMenu/Gear 或 PartSecret playback 时记录 error，而不是静默。
-- 新增 EditMode `AnimationReferenceNullGuardTests`：遍历全部 prefab/scene YAML，按脚本类型找出声明为 `Animation` 或 `AnimationPlayback` 的字段，任何 `fileID: 0` 都失败。对照 pre-A2 `f24cde47` 后当前没有合法的 null 字段，allowlist 为空。已扫描 `gearButtonAnimation`/`pulseAnimation`/`onTapAnimation`，除已修的 gear 外没有其它 null。
+- **MainMenu gear**：转换器从旧引用定位动画的原宿主，可以跨场景根对象。引用检查仅为这次明确重绑的字段减去一条本地引用，其他引用照常拦截。确认 GearButton 和 PartSecret 的替换组件后才保存对应资产。已有的播放引用可以直接保留。
+- `AnimationReferenceNullGuardTests` 检查预制体和场景 YAML 中的顶层动画字段。对照 pre-A2 `f24cde47` 后当前没有合法的空字段。鸟类预制体的 `AnimationHandler` 用 `SerializedProperty` 检查嵌套条目，每项至少要解析到旧动画或新播放组件之一。
 
 ## Alternatives considered
 

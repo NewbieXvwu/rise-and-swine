@@ -73,18 +73,31 @@ public sealed class AuthoredAnimationAssetTests
 			Assert.IsNotNull(playback.Clip, "the transition must keep its default clip");
 			Assert.AreEqual("StarLevelMapTransition", playback.Clip.name);
 			Assert.IsTrue(HasReceiver(playback.gameObject, "StarLevelTransition"), "the receiver must stay on the same object");
+			AnimationClip clip = playback.GetClip("StarLevelMapTransition");
+			Assert.IsNotNull(clip, "transition clip");
+			var bindings = AnimationUtility.GetCurveBindings(clip)
+				.Where(binding => binding.type == typeof(Material))
+				.ToDictionary(binding => (binding.path, binding.propertyName));
+			CollectionAssert.AreEquivalent(new[] { ("", "_Color.r"), ("", "_Color.g"), ("", "_Color.b") }, bindings.Keys);
 			using (var serialized = new SerializedObject(playback))
 			{
 				SerializedProperty curves = serialized.FindProperty("m_MaterialCurves");
 				Assert.AreEqual(3, curves.arraySize, "the hat RGB curves must be copied");
 				for (int i = 0; i < curves.arraySize; i++)
 				{
-					StringAssert.StartsWith("_Color.", curves.GetArrayElementAtIndex(i).FindPropertyRelative("property").stringValue);
+					SerializedProperty entry = curves.GetArrayElementAtIndex(i);
+					Assert.AreEqual("StarLevelMapTransition", entry.FindPropertyRelative("clip").stringValue);
+					string path = entry.FindPropertyRelative("path").stringValue;
+					string channel = entry.FindPropertyRelative("property").stringValue;
+					Assert.IsTrue(bindings.Remove((path, channel), out EditorCurveBinding binding), $"unexpected or duplicate curve {path}/{channel}");
+					AnimationCurve expected = AnimationUtility.GetEditorCurve(clip, binding);
+					AnimationCurve stored = entry.FindPropertyRelative("curve").animationCurveValue;
+					CollectionAssert.AreEqual(expected.keys, stored.keys, channel);
+					Assert.AreEqual(expected.preWrapMode, stored.preWrapMode, channel);
+					Assert.AreEqual(expected.postWrapMode, stored.postWrapMode, channel);
 				}
 			}
 
-			AnimationClip clip = playback.GetClip("StarLevelMapTransition");
-			Assert.IsNotNull(clip, "transition clip");
 			AnimationEvent[] events = clip.events;
 			Assert.AreEqual(1, events.Length, "transition event count");
 			Assert.AreEqual("LoadLevel", events[0].functionName);

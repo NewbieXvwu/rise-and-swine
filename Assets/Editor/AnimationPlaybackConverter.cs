@@ -142,11 +142,6 @@ public static class AnimationPlaybackConverter
 	private static readonly string[] MainMenuClips = { "Button_MouseOver", "GearAnimation", "MuljuJump" };
 
 	private static readonly string[] MainMenuIgnoredConsumers = { "MainMenu", "ToolboxButton" };
-	private static readonly string[] SecretPartPrefabs =
-	{
-		"Assets/Prefab/SecretPartPineapple.prefab",
-		"Assets/Prefab/SecretPartWilfred.prefab",
-	};
 
 
 	// The four owners left by B6. Their ancestor scripts still animate other
@@ -328,63 +323,7 @@ public static class AnimationPlaybackConverter
 
 	public static ConversionReport[] ConvertButtonPulses()
 	{
-		PrepareButtonPulseConsumer();
-		ConversionReport[] reports = ConvertBatch("Button pulses", ButtonPulseAssets, ButtonPulseClips);
-		RebindButtonPulseConsumer();
-		return reports;
-	}
-
-	private static void PrepareButtonPulseConsumer()
-	{
-		const string path = "Assets/Prefab/ResourceBar.prefab";
-		GameObject root = PrefabUtility.LoadPrefabContents(path);
-		try
-		{
-			foreach (PlayerProgressBar bar in root.GetComponentsInChildren<PlayerProgressBar>(true))
-			{
-				using (var serialized = new SerializedObject(bar))
-				{
-					SerializedProperty pulse = serialized.FindProperty("pulseAnimation");
-					if (pulse != null && pulse.objectReferenceValue != null)
-					{
-						pulse.objectReferenceValue = null;
-						serialized.ApplyModifiedPropertiesWithoutUndo();
-					}
-				}
-			}
-			PrefabUtility.SaveAsPrefabAsset(root, path);
-		}
-		finally
-		{
-			PrefabUtility.UnloadPrefabContents(root);
-		}
-	}
-
-	private static void RebindButtonPulseConsumer()
-	{
-		const string path = "Assets/Prefab/ResourceBar.prefab";
-		GameObject root = PrefabUtility.LoadPrefabContents(path);
-		try
-		{
-			foreach (PlayerProgressBar bar in root.GetComponentsInChildren<PlayerProgressBar>(true))
-			{
-				AnimationPlayback playback = bar.GetComponent<AnimationPlayback>();
-				if (!playback)
-				{
-					continue;
-				}
-				using (var serialized = new SerializedObject(bar))
-				{
-					serialized.FindProperty("pulseAnimation").objectReferenceValue = playback;
-					serialized.ApplyModifiedPropertiesWithoutUndo();
-				}
-			}
-			PrefabUtility.SaveAsPrefabAsset(root, path);
-		}
-		finally
-		{
-			PrefabUtility.UnloadPrefabContents(root);
-		}
+		return ConvertBatch("Button pulses", ButtonPulseAssets, ButtonPulseClips, null, true);
 	}
 
 	[MenuItem("Tools/Rise and Swine/Animation/Repair Material Curves")]
@@ -404,7 +343,7 @@ public static class AnimationPlaybackConverter
 					{
 						clips.Add(array.GetArrayElementAtIndex(i).objectReferenceValue as AnimationClip);
 					}
-					WriteMaterialCurves(serialized, clips, clips);
+					WriteMaterialCurves(serialized, clips);
 					serialized.ApplyModifiedPropertiesWithoutUndo();
 				}
 			}
@@ -489,121 +428,111 @@ public static class AnimationPlaybackConverter
 
 	public static ConversionReport[] ConvertMainMenuAnimations()
 	{
-		PrepareMainMenuConsumers();
-		ConversionReport[] reports = ConvertBatch("MainMenu animations", MainMenuAssets, MainMenuClips, MainMenuIgnoredConsumers);
-		RebindMainMenuConsumers();
-		return reports;
+		return ConvertBatch("MainMenu animations", MainMenuAssets, MainMenuClips, MainMenuIgnoredConsumers, true);
 	}
 
-	private static void PrepareMainMenuConsumers()
+	private static List<(MonoBehaviour Consumer, Animation Original)> CaptureConsumerBindings(
+		string path, GameObject[] roots, ConversionContext context)
 	{
-		const string path = "Assets/Scene/Scenes/UI/MainMenu.unity";
-		Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
-		foreach (GameObject root in scene.GetRootGameObjects())
+		var bindings = new List<(MonoBehaviour Consumer, Animation Original)>();
+		if (!context.RebindConsumers)
 		{
-			foreach (MainMenu menu in root.GetComponentsInChildren<MainMenu>(true))
-			{
-				using (var serialized = new SerializedObject(menu))
-				{
-					serialized.FindProperty("gearButtonAnimation").objectReferenceValue = null;
-					serialized.ApplyModifiedPropertiesWithoutUndo();
-				}
-			}
-			foreach (PartSecret secret in root.GetComponentsInChildren<PartSecret>(true))
-			{
-				using (var serialized = new SerializedObject(secret))
-				{
-					serialized.FindProperty("onTapAnimation").objectReferenceValue = null;
-					serialized.ApplyModifiedPropertiesWithoutUndo();
-				}
-			}
+			return bindings;
 		}
-		EditorSceneManager.MarkSceneDirty(scene);
-		EditorSceneManager.SaveScene(scene);
-		foreach (string secretPath in SecretPartPrefabs)
+
+		var consumers = roots.SelectMany(root => root.GetComponentsInChildren<MonoBehaviour>(true))
+			.Where(consumer => consumer is MainMenu or PartSecret or PlayerProgressBar);
+		foreach (MonoBehaviour consumer in consumers)
 		{
-			GameObject secretRoot = PrefabUtility.LoadPrefabContents(secretPath);
-			try
+			using var serialized = new SerializedObject(consumer);
+			SerializedProperty property = ConsumerAnimationReference(serialized);
+			if (property.objectReferenceValue is AnimationPlayback existing && existing)
 			{
-				foreach (PartSecret secret in secretRoot.GetComponentsInChildren<PartSecret>(true))
-				{
-					using (var serialized = new SerializedObject(secret))
-					{
-						serialized.FindProperty("onTapAnimation").objectReferenceValue = null;
-						serialized.ApplyModifiedPropertiesWithoutUndo();
-					}
-				}
-				PrefabUtility.SaveAsPrefabAsset(secretRoot, secretPath);
+				continue;
 			}
-			finally
+
+			// The field is already typed as AnimationPlayback. An old Animation
+			// may resolve as null in SerializedProperty but still has a PPtr in YAML.
+			ulong consumerId = GlobalObjectId.GetGlobalObjectIdSlow(consumer).targetObjectId;
+			Match block = YamlBlockPattern.Matches(AssetText(path)).Cast<Match>()
+				.FirstOrDefault(match => match.Groups[2].Value == consumerId.ToString());
+			Match value = block == null ? null : Regex.Match(block.Groups[3].Value, @"^  " + property.name + @": (.*)$", RegexOptions.Multiline);
+			Match reference = value != null && value.Success ? ReferencePattern.Match(value.Groups[1].Value) : null;
+			if (reference == null || !reference.Success || !ulong.TryParse(reference.Groups[1].Value, out ulong id) || id == 0)
 			{
-				PrefabUtility.UnloadPrefabContents(secretRoot);
+				throw new InvalidOperationException($"{path}: {consumer.GetType().Name}.{property.name} has no original animation reference.");
 			}
+			string guid = reference.Groups[2].Success ? reference.Groups[2].Value : null;
+			Animation original = roots.SelectMany(root => root.GetComponentsInChildren<Animation>(true))
+				.SingleOrDefault(candidate => MatchesOriginalReference(candidate, id, guid));
+			if (!original)
+			{
+				throw new InvalidOperationException($"{path}: {consumer.GetType().Name}.{property.name} references an animation that cannot be resolved.");
+			}
+			bindings.Add((consumer, original));
+
+			// Allow just this field through the guard. Other owners still block conversion.
+			string key = guid == null ? "l:" + path + ":" + id : "g:" + guid + ":" + id;
+			context.ReferenceCounts[key]--;
+		}
+		return bindings;
+	}
+
+	private static bool MatchesOriginalReference(Animation candidate, ulong id, string guid)
+	{
+		GlobalObjectId identifier = GlobalObjectId.GetGlobalObjectIdSlow(candidate);
+		if (guid == null)
+		{
+			return identifier.targetObjectId == id;
+		}
+		if (identifier.targetObjectId == id && identifier.assetGUID.ToString() == guid)
+		{
+			return true;
+		}
+		Animation source = PrefabUtility.GetCorrespondingObjectFromSource(candidate);
+		if (!source)
+		{
+			return false;
+		}
+		identifier = GlobalObjectId.GetGlobalObjectIdSlow(source);
+		return identifier.targetObjectId == id && identifier.assetGUID.ToString() == guid;
+	}
+
+	private static SerializedProperty ConsumerAnimationReference(SerializedObject serialized)
+	{
+		return serialized.targetObject switch
+		{
+			MainMenu => serialized.FindProperty("gearButtonAnimation"),
+			PlayerProgressBar => serialized.FindProperty("pulseAnimation"),
+			_ => serialized.FindProperty(nameof(PartSecret.onTapAnimation)),
+		};
+	}
+
+	private static void RebindConsumers(List<(MonoBehaviour Consumer, Animation Original)> bindings,
+		Animation original, AnimationPlayback playback, ConversionReport report)
+	{
+		for (int i = bindings.Count - 1; i >= 0; i--)
+		{
+			var (consumer, target) = bindings[i];
+			if (target != original)
+			{
+				continue;
+			}
+			using var serialized = new SerializedObject(consumer);
+			ConsumerAnimationReference(serialized).objectReferenceValue = playback;
+			serialized.ApplyModifiedPropertiesWithoutUndo();
+			bindings.RemoveAt(i);
+			report.ReferencesRewired++;
 		}
 	}
 
-	private static void RebindMainMenuConsumers()
+	private static void RequireBoundConsumers(List<(MonoBehaviour Consumer, Animation Original)> bindings, ConversionReport report)
 	{
-		const string path = "Assets/Scene/Scenes/UI/MainMenu.unity";
-		Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
-		foreach (GameObject root in scene.GetRootGameObjects())
+		if (bindings.Count != 0)
 		{
-			AnimationPlayback gear = root.GetComponentsInChildren<AnimationPlayback>(true)
-				.FirstOrDefault(playback => playback.GetClip("GearAnimation"));
-			MainMenu menu = root.GetComponentInChildren<MainMenu>(true);
-			if (!menu || !gear)
-			{
-				Debug.LogError("Could not rebind MainMenu.gearButtonAnimation: " + (menu ? "GearAnimation playback missing" : "MainMenu component missing"));
-			}
-			else
-			{
-				using (var serialized = new SerializedObject(menu))
-				{
-					serialized.FindProperty("gearButtonAnimation").objectReferenceValue = gear;
-					serialized.ApplyModifiedPropertiesWithoutUndo();
-				}
-			}
-			foreach (PartSecret secret in root.GetComponentsInChildren<PartSecret>(true))
-			{
-				AnimationPlayback playback = secret.GetComponentInChildren<AnimationPlayback>(true);
-				if (!playback)
-				{
-					Debug.LogError("Could not rebind PartSecret.onTapAnimation on " + secret.name);
-					continue;
-				}
-				using (var serialized = new SerializedObject(secret))
-				{
-					serialized.FindProperty("onTapAnimation").objectReferenceValue = playback;
-					serialized.ApplyModifiedPropertiesWithoutUndo();
-				}
-			}
-		}
-		EditorSceneManager.MarkSceneDirty(scene);
-		EditorSceneManager.SaveScene(scene);
-		foreach (string secretPath in SecretPartPrefabs)
-		{
-			GameObject secretRoot = PrefabUtility.LoadPrefabContents(secretPath);
-			try
-			{
-				foreach (PartSecret secret in secretRoot.GetComponentsInChildren<PartSecret>(true))
-				{
-					AnimationPlayback playback = secret.GetComponentInChildren<AnimationPlayback>(true);
-					if (!playback)
-					{
-						continue;
-					}
-					using (var serialized = new SerializedObject(secret))
-					{
-						serialized.FindProperty("onTapAnimation").objectReferenceValue = playback;
-						serialized.ApplyModifiedPropertiesWithoutUndo();
-					}
-				}
-				PrefabUtility.SaveAsPrefabAsset(secretRoot, secretPath);
-			}
-			finally
-			{
-				PrefabUtility.UnloadPrefabContents(secretRoot);
-			}
+			var (consumer, original) = bindings[0];
+			using var serialized = new SerializedObject(consumer);
+			throw new InvalidOperationException($"{report.Path}: {consumer.GetType().Name}.{ConsumerAnimationReference(serialized).name} has no replacement on {PathOf(original.transform)}.");
 		}
 	}
 
@@ -653,12 +582,19 @@ public static class AnimationPlaybackConverter
 
 	public static ConversionReport[] ConvertBatch(string label, string[] assets, string[] clipNames, string[] ignoredConsumers = null, Action<GameObject> prepareRoot = null, Action<GameObject> afterConvert = null)
 	{
+		return ConvertBatch(label, assets, clipNames, ignoredConsumers, false, prepareRoot, afterConvert);
+	}
+
+	private static ConversionReport[] ConvertBatch(string label, string[] assets, string[] clipNames, string[] ignoredConsumers, bool rebindConsumers,
+		Action<GameObject> prepareRoot = null, Action<GameObject> afterConvert = null)
+	{
 		s_AssetText.Clear();
 		s_PreparedReferences.Clear();
 		var batch = new HashSet<string>(assets);
 		ConversionContext context = BuildContext(batch, clipNames, ignoredConsumers);
 		context.PrepareRoot = prepareRoot;
 		context.AfterConvert = afterConvert;
+		context.RebindConsumers = rebindConsumers;
 		var reports = new List<ConversionReport>(assets.Length);
 		try
 		{
@@ -683,7 +619,7 @@ public static class AnimationPlaybackConverter
 			var saved = new List<string>();
 			foreach (ConversionReport report in reports)
 			{
-				if (report.Converted > 0)
+				if (report.Converted > 0 || report.ReferencesRewired > 0)
 				{
 					saved.Add(report.Path);
 				}
@@ -1082,9 +1018,11 @@ public static class AnimationPlaybackConverter
 		try
 		{
 			context.PrepareRoot?.Invoke(root);
-			ConvertRoot(root, path, context, report);
+			var bindings = CaptureConsumerBindings(path, new[] { root }, context);
+			ConvertRoot(root, path, context, report, bindings);
+			RequireBoundConsumers(bindings, report);
 			context.AfterConvert?.Invoke(root);
-			if (report.Converted > 0)
+			if (report.Converted > 0 || report.ReferencesRewired > 0)
 			{
 				GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, path);
 				if (!saved)
@@ -1106,11 +1044,14 @@ public static class AnimationPlaybackConverter
 	{
 		var report = new ConversionReport(path);
 		Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
-		foreach (GameObject root in scene.GetRootGameObjects())
+		GameObject[] roots = scene.GetRootGameObjects();
+		var bindings = CaptureConsumerBindings(path, roots, context);
+		foreach (GameObject root in roots)
 		{
-			ConvertRoot(root, path, context, report);
+			ConvertRoot(root, path, context, report, bindings);
 		}
-		if (report.Converted > 0)
+		RequireBoundConsumers(bindings, report);
+		if (report.Converted > 0 || report.ReferencesRewired > 0)
 		{
 			EditorSceneManager.MarkSceneDirty(scene);
 			if (!EditorSceneManager.SaveScene(scene))
@@ -1122,7 +1063,8 @@ public static class AnimationPlaybackConverter
 		return report;
 	}
 
-	private static void ConvertRoot(GameObject root, string assetPath, ConversionContext context, ConversionReport report)
+	private static void ConvertRoot(GameObject root, string assetPath, ConversionContext context, ConversionReport report,
+		List<(MonoBehaviour Consumer, Animation Original)> bindings)
 	{
 		Animation[] animations = root.GetComponentsInChildren<Animation>(true);
 		if (animations.Length == 0)
@@ -1247,11 +1189,12 @@ public static class AnimationPlaybackConverter
 				serialized.FindProperty("m_Clock").intValue = (int)animation.updateMode;
 				serialized.FindProperty("m_Culling").intValue = animation.cullingType == AnimationCullingType.AlwaysAnimate ? 0 : 1;
 				serialized.FindProperty("m_AnimatePhysics").boolValue = animation.animatePhysics;
-				WriteMaterialCurves(serialized, clips, mapped);
-				ValidateMaterialCurves(serialized, clips, mapped);
+				WriteMaterialCurves(serialized, clips);
+				ValidateMaterialCurves(serialized, clips);
 				serialized.ApplyModifiedPropertiesWithoutUndo();
 			}
 
+			RebindConsumers(bindings, animation, playback, report);
 			report.RemainingReferences += CountRemainingReferences(root, animation);
 			UnityEngine.Object.DestroyImmediate(animation, true);
 			report.Converted++;
@@ -1262,7 +1205,7 @@ public static class AnimationPlaybackConverter
 	// A Playables graph does not sample the legacy Material bindings that a mask
 	// fade uses. Copy those curves onto the component so the runtime adapter can
 	// evaluate them on the same clock and with the same weights.
-	private static void WriteMaterialCurves(SerializedObject serialized, List<AnimationClip> originals, List<AnimationClip> mapped)
+	private static void WriteMaterialCurves(SerializedObject serialized, List<AnimationClip> originals)
 	{
 		var entries = new List<MaterialCurveData>();
 		for (int i = 0; i < originals.Count; i++)
@@ -1272,6 +1215,7 @@ public static class AnimationPlaybackConverter
 			{
 				continue;
 			}
+			string clipName = PlaybackNameAt(serialized, i);
 			foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(original))
 			{
 				string property;
@@ -1303,7 +1247,7 @@ public static class AnimationPlaybackConverter
 				{
 					entries.Add(new MaterialCurveData
 					{
-						Clip = mapped[i] ? mapped[i].name : original.name,
+						Clip = clipName,
 						Path = binding.path,
 						Property = property,
 						Curve = curve,
@@ -1323,7 +1267,19 @@ public static class AnimationPlaybackConverter
 		}
 	}
 
-	private static void ValidateMaterialCurves(SerializedObject serialized, List<AnimationClip> originals, List<AnimationClip> mapped)
+	private static string PlaybackNameAt(SerializedObject serialized, int index)
+	{
+		SerializedProperty names = serialized.FindProperty("m_ClipNames");
+		string name = index < names.arraySize ? names.GetArrayElementAtIndex(index).stringValue : null;
+		if (!string.IsNullOrEmpty(name))
+		{
+			return name;
+		}
+		var clip = (AnimationClip)serialized.FindProperty("m_Clips").GetArrayElementAtIndex(index).objectReferenceValue;
+		return clip ? clip.name : string.Empty;
+	}
+
+	private static void ValidateMaterialCurves(SerializedObject serialized, List<AnimationClip> originals)
 	{
 		SerializedProperty curves = serialized.FindProperty("m_MaterialCurves");
 		for (int i = 0; i < originals.Count; i++)
@@ -1333,6 +1289,7 @@ public static class AnimationPlaybackConverter
 			{
 				continue;
 			}
+			string clipName = PlaybackNameAt(serialized, i);
 			foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(original))
 			{
 				if (!typeof(Renderer).IsAssignableFrom(binding.type) && binding.type != typeof(Material))
@@ -1348,7 +1305,6 @@ public static class AnimationPlaybackConverter
 				{
 					continue;
 				}
-				string clipName = mapped[i] ? mapped[i].name : original.name;
 				bool found = false;
 				for (int j = 0; j < curves.arraySize; j++)
 				{
@@ -1623,6 +1579,8 @@ public static class AnimationPlaybackConverter
 		public Action<GameObject> PrepareRoot;
 
 		public Action<GameObject> AfterConvert;
+
+		public bool RebindConsumers;
 
 		public readonly HashSet<AnimationClip> AlreadyConvertedClips = new HashSet<AnimationClip>();
 
