@@ -102,6 +102,7 @@ The tests live in `Assets/Tests/SaveCompat/SaveCompatRetailTests.cs`. They:
 
 ## Limits
 
+- Achievements are not part of this fixture set: the fork removed the achievement save code in #200, so there is no current reader to test.
 - Retail 2.3.6 follows the system language and has no persisted language field.
   The `locale=de-DE` row was written through the game's `SettingsData` wrapper
   as a record of the requested setting, not because retail read it back. The
