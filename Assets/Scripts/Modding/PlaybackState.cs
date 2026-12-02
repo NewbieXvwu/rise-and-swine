@@ -83,6 +83,10 @@ namespace RiseAndSwine.Modding
 				m_Enabled = value;
 				if (value)
 				{
+					if (m_Weight <= 0f)
+					{
+						m_Weight = 1f;
+					}
 					m_Completed = false;
 					Owner.OnStateEnabled(this);
 				}

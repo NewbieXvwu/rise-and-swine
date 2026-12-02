@@ -87,6 +87,7 @@ namespace RiseAndSwine.Modding
 		{
 			get
 			{
+				EnsureStates();
 				foreach (PlaybackState state in AllStates())
 				{
 					if (state.IsActive)
@@ -100,6 +101,7 @@ namespace RiseAndSwine.Modding
 
 		public PlaybackState GetState(AnimationClip clip)
 		{
+			EnsureStates();
 			PlaybackState state = StateForClip(clip);
 			if (state == null)
 			{
@@ -112,11 +114,17 @@ namespace RiseAndSwine.Modding
 		{
 			get
 			{
-				if (string.IsNullOrEmpty(name))
-				{
-					return StateForClip(m_Clip);
-				}
+				EnsureStates();
 				return StateForName(name);
+			}
+		}
+
+		public PlaybackState DefaultState
+		{
+			get
+			{
+				EnsureStates();
+				return StateForClip(m_Clip);
 			}
 		}
 
@@ -124,6 +132,7 @@ namespace RiseAndSwine.Modding
 
 		public AnimationClip GetClip(string name)
 		{
+			EnsureStates();
 			if (string.IsNullOrEmpty(name))
 			{
 				return m_Clip;
@@ -134,6 +143,7 @@ namespace RiseAndSwine.Modding
 
 		public void AddClip(AnimationClip clip, string name, PlaybackWrapMode clipWrap = PlaybackWrapMode.Default)
 		{
+			EnsureStates();
 			string resolved = string.IsNullOrEmpty(name) ? (clip ? clip.name : string.Empty) : name;
 			PlaybackWrapMode recorded = RecordedWrap(clip);
 			if (clip && clip.legacy)
@@ -188,6 +198,7 @@ namespace RiseAndSwine.Modding
 
 		public bool Play(string name, PlaybackStopMode mode = PlaybackStopMode.SameLayer)
 		{
+			EnsureStates();
 			PlaybackState state = StateForName(name);
 			if (state == null)
 			{
@@ -200,12 +211,14 @@ namespace RiseAndSwine.Modding
 
 		public bool IsPlayingClip(string name)
 		{
+			EnsureStates();
 			PlaybackState state = StateForName(name);
 			return state != null && state.IsActive;
 		}
 
 		public void CrossFade(string name, float fadeLength = 0.3f, PlaybackStopMode mode = PlaybackStopMode.SameLayer)
 		{
+			EnsureStates();
 			PlaybackState state = StateForName(name);
 			if (state == null)
 			{
@@ -217,6 +230,7 @@ namespace RiseAndSwine.Modding
 
 		public void Blend(string name, float targetWeight = 1f, float fadeLength = 0.3f)
 		{
+			EnsureStates();
 			PlaybackState state = StateForName(name);
 			if (state == null)
 			{
@@ -243,6 +257,7 @@ namespace RiseAndSwine.Modding
 
 		public void Stop(string name)
 		{
+			EnsureStates();
 			PlaybackState state = StateForName(name);
 			if (state != null)
 			{
@@ -260,6 +275,7 @@ namespace RiseAndSwine.Modding
 
 		public void Rewind(string name)
 		{
+			EnsureStates();
 			PlaybackState state = StateForName(name);
 			if (state != null)
 			{
@@ -282,6 +298,7 @@ namespace RiseAndSwine.Modding
 
 		public void Sample()
 		{
+			EnsureStates();
 			foreach (PlaybackState state in AllStates())
 			{
 				if (state.IsActive)
@@ -850,13 +867,6 @@ namespace RiseAndSwine.Modding
 			foreach (PlaybackState state in AllStates())
 			{
 				if (state.Clip == clip)
-				{
-					return state;
-				}
-			}
-			foreach (PlaybackState state in AllStates())
-			{
-				if (state.Clip && state.Clip.name == clip.name)
 				{
 					return state;
 				}
