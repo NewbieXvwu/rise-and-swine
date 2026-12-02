@@ -1,22 +1,18 @@
 name: macOS Release
 
+# Once a day on main when the app's inputs changed since the last finished
+# run, and by hand; not on every merge (see linux-unity.yml).
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/macos-release.yml'
-      - '.github/scripts/**'
-      - 'Assets/**'
-      - 'Packages/**'
-      - 'ProjectSettings/**'
+  schedule:
+    - cron: '23 17 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
-# A newer push replaces this workflow's run that is still waiting: only the
-# latest main needs a release. A running build is never cancelled, so busy
-# days still produce releases. A build cancelled by hand still returns its
+# A newer run replaces this workflow's run that is still waiting: only the
+# latest main needs a release. A running build is never cancelled. A build cancelled by hand still returns its
 # Unity license (if: always()). The build job also joins the shared license
 # group; see linux-unity.yml.
 concurrency:
@@ -24,8 +20,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  changes:
+    name: Unity inputs changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/unity-inputs-changed.sh macos-release.yml Assets Packages ProjectSettings .github/workflows/macos-release.yml .github/scripts >>"$GITHUB_OUTPUT"
+
   build:
     name: Build macOS arm64
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: macos-26
     timeout-minutes: 90
     concurrency:

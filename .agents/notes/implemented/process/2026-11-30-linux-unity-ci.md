@@ -6,6 +6,16 @@ Status: implemented
 
 GOAL.md §5.1 要求合并到 main（改动涉及代码或资产时）和手动触发时，跑完整测试、构建 Windows/Linux/Android/Web，并跑一个只报告的 Unity 7.0 金丝雀任务。macOS runner 稀缺，Unity Personal 许可证同一时间最多两台设备：所有者的 Mac 一台，CI 一台。
 
+## 更新（2026-12-02）：每天一次 + 手动，iOS 暂停
+
+下面 Decision 里"push 到 main 时运行"已被这一节取代，其余（许可证组、两层并发组、任务内容）不变。
+
+- 原因：CI 里所有 Unity 任务共用一个许可证名额，每次合并到 main 都要串行跑 Linux Unity（约 1 小时，加金丝雀）、macOS Release 和 iOS Release，合计占用名额 3–4 小时。合并一密，手动触发的任务就要排几个小时。PR 的编译、EditMode、PlayMode 和严格回放已经由所有者 Mac 上的本机检查（`local-unity-tests`）逐个把关，合并后的 CI 每次再跑一遍，主要是延迟，不是额外把关。
+- **Linux Unity** 和 **macOS Release** 改为每天 17:23 UTC 定时运行，加手动触发；去掉 push 触发。定时运行先由 `changes` 任务调用 `.github/scripts/unity-inputs-changed.sh`：它找这个工作流在 main 上最近一次结束（成功或失败）的运行，比较那次提交到当前 main 之间 Unity 输入路径有没有改动，没有改动就跳过所有 Unity 任务（不激活许可证）。被跳过的运行也算"结束"，因为那次提交的 Unity 输入和再前一次真正构建时相同。手动运行总是执行。
+- **iOS Release** 暂停：只保留手动触发，去掉跟在 macOS Release 后面的 `workflow_run` 触发。所有者目前没有在用 iOS 版本，等开发任务都做完、开始调试移动端适配时，把文件顶部注释里的触发器加回来即可，发布逻辑原样保留。
+- 代价：发布包最多比 main 落后一天；Linux 基线、其他平台构建和 Unity 7.0 金丝雀最多一天验证一次。急需时手动触发。
+- 未采用：只把发布改为每天、Linux Unity 仍随合并运行——排队大约只减一半；只在打 tag 时运行——Linux 基线和金丝雀可能好几天不验证。
+
 ## Decision
 
 - `.github/workflows/linux-unity.yml` 在 push 到 main 且改动 `Assets/`、`Packages/`、`ProjectSettings/`、`.github/` 时运行，也可手动触发；不设定时任务。用 GitHub 托管的 `ubuntu-24.04` runner，脚本是 `.github/scripts/unity-linux.sh`。
