@@ -141,7 +141,7 @@ def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, 
     expected = set(baseline_info.get("expected", [])) | set(candidate_info.get("expected", []))
     failed_a = failures(baseline_info)
     failed_b = failures(candidate_info)
-    ids = sorted(set(baseline) | set(candidate) | expected)
+    ids = sorted(set(baseline) | set(candidate) | expected | set(failed_a) | set(failed_b))
     if pattern:
         ids = [i for i in ids if re.search(pattern, i)]
     os.makedirs(os.path.join(report_dir, "diff"), exist_ok=True)
@@ -157,6 +157,12 @@ def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, 
             ]
             result["status"] = "missing in %s (%s)" % (" and ".join(sides) if len(sides) == 1 else "both", "; ".join(why))
             result.update(mean=None, percent=None, max=None)
+            results.append(result)
+            continue
+        why = [f"{side} {failed[capture_id]}" for side, failed in (("baseline", failed_a), ("candidate", failed_b))
+               if capture_id in failed]
+        if why:
+            result.update(status="capture failed (" + "; ".join(why) + ")", mean=None, percent=None, max=None)
             results.append(result)
             continue
         entry_a = baseline[capture_id]

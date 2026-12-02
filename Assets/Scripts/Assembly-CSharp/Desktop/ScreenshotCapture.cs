@@ -31,8 +31,7 @@ using UnityEngine.UIElements;
 //   stops ticking and the Game view's own image comes out partly upside down.
 //   It does not see IMGUI or the final copy to the screen.
 //
-// To make two runs comparable, the harness, not the game, pins everything
-// that varies between runs:
+// Capture mode pins the clocks and render state that vary between runs:
 // - Time.captureDeltaTime = 0.02, so every frame advances game time by exactly
 //   one physics step whatever the real frame rate is;
 // - while a scene loads, which takes a different number of frames each run,
@@ -47,8 +46,8 @@ using UnityEngine.UIElements;
 // - particle systems are restarted with a fixed seed when a target is ready;
 // - the run uses its own save data (the capture build has its own bundle
 //   identifier, see CaptureBuild) and -rs-capture-fresh wipes it first.
-// The game's own code is not changed for any of this. Sound is muted, VSync
-// is off and the development console is kept closed while capturing.
+// The clock override and render setup are active only during capture. Sound
+// is muted, VSync is off and the development console is kept closed.
 //
 // capture.json lists every shot the run was asked for ("expected") and every
 // shot that could not be taken with the stage it stopped at ("failed"), so
@@ -183,6 +182,7 @@ public class ScreenshotCapture : MonoBehaviour
 				continue;
 			}
 			Log("target " + target.id);
+			m_targetFailed = false;
 			m_timedOut = false;
 			Stage(target.id, "start");
 			ScreenshotCapture.HideFrameCounter();
@@ -195,6 +195,13 @@ public class ScreenshotCapture : MonoBehaviour
 			}
 		}
 		Finish();
+	}
+
+	private void OnDestroy()
+	{
+		GameTime.CaptureRealtime = false;
+		GameTime.CaptureRealtimeFrozen = false;
+		Time.captureDeltaTime = 0f;
 	}
 
 	// The splash screen is only shown while the game starts up, until the main
@@ -407,14 +414,14 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("text/cakerace/Complete", () => CakeRaceEnd("text/cakerace/Complete", ScreenFrames * 8)));
 		list.Add(new Target("text/shop/SlotUnlock", () => CakeRaceDialog("text/shop/SlotUnlock", slots => slots.ShowUnlockDialog(LootCrateType.Wood, 160, 3600, null, UnlockLootCrateSlotDialog.UnlockType.PurchaseLockedCrate))));
 		list.Add(new Target("text/shop/NoFreeSlots", () => CakeRaceDialog("text/shop/NoFreeSlots", slots => slots.ShowNoFreeSlotsDialog(LootCrateType.Wood, null))));
-		// Last: once opened, the loot wheel comes back with every main menu.
-		list.Add(new Target("text/menus/LootWheel", () => MainMenuDialog("text/menus/LootWheel", "LootWheel")));
 		for (int page = 0; page < 18; page++)
 		{
 			int pageIndex = page;
 			string id = $"text/credits/{page:00}";
 			list.Add(new Target(id, () => CreditsScreen(id, pageIndex)));
 		}
+		// Last: once opened, the loot wheel comes back with every main menu.
+		list.Add(new Target("text/menus/LootWheel", () => MainMenuDialog("text/menus/LootWheel", "LootWheel")));
 		return list;
 	}
 
@@ -1677,6 +1684,31 @@ public class ScreenshotCapture : MonoBehaviour
 		return path;
 	}
 
+	private static string SiblingPath(Transform transform)
+	{
+		string index = transform.GetSiblingIndex().ToString("D8", System.Globalization.CultureInfo.InvariantCulture);
+		return transform.parent == null ? index : SiblingPath(transform.parent) + "/" + index;
+	}
+
+	private static bool TryTextBounds(Renderer renderer, out Bounds bounds)
+	{
+		bounds = default;
+		if (!renderer.enabled || (renderer.GetComponent<TextMesh>() == null && renderer.GetComponent<TMPro.TMP_Text>() == null))
+		{
+			return false;
+		}
+		bounds = renderer.bounds;
+		foreach (TMPro.TMP_SubMesh subMesh in renderer.GetComponentsInChildren<TMPro.TMP_SubMesh>())
+		{
+			// Its own sprites and fallback glyphs, not a shadow's below it.
+			if (subMesh.textComponent != null && subMesh.textComponent.gameObject == renderer.gameObject)
+			{
+				bounds.Encapsulate(subMesh.renderer.bounds);
+			}
+		}
+		return true;
+	}
+
 	// Where each text is on the screen (tools/screenshots/text_pairs.py cuts
 	// them out), in image pixels from the top left: the box of its renderers (TextMesh: the layout box; TextMeshPro:
 	// the glyph quads, padding included) seen through the camera that draws
@@ -1686,18 +1718,9 @@ public class ScreenshotCapture : MonoBehaviour
 		foreach (Renderer renderer in FindObjectsByType<Renderer>())
 		{
 			string path = ScreenshotCapture.PathOf(renderer.transform);
-			if (!renderer.enabled || (renderer.GetComponent<TextMesh>() == null && renderer.GetComponent<TMPro.TMP_Text>() == null))
+			if (!TryTextBounds(renderer, out Bounds bounds))
 			{
 				continue;
-			}
-			Bounds bounds = renderer.bounds;
-			foreach (TMPro.TMP_SubMesh subMesh in renderer.GetComponentsInChildren<TMPro.TMP_SubMesh>())
-			{
-				// Its own sprites and fallback glyphs, not a shadow's below it.
-				if (subMesh.textComponent != null && subMesh.textComponent.gameObject == renderer.gameObject)
-				{
-					bounds.Encapsulate(subMesh.renderer.bounds);
-				}
 			}
 			Camera camera = ScreenshotCapture.CameraForLayer(renderer.gameObject.layer);
 			if (camera == null)
@@ -1795,19 +1818,27 @@ public class ScreenshotCapture : MonoBehaviour
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
 		Camera camera = WPFMonoBehaviour.hudCamera;
-		float top = float.MinValue;
-		foreach (Renderer renderer in scroller.GetComponentsInChildren<Renderer>(true))
+		Stage(id, "framing");
+		if (camera == null)
 		{
-			if (renderer.enabled && (renderer.GetComponent<TextMesh>() != null || renderer.GetComponent<TMPro.TMP_Text>() != null))
+			Fail(id, "framing", "no HUD camera");
+			yield break;
+		}
+		float top = float.MinValue;
+		foreach (Renderer renderer in scroller.GetComponentsInChildren<Renderer>())
+		{
+			if (TryTextBounds(renderer, out Bounds bounds))
 			{
-				top = Mathf.Max(top, renderer.bounds.max.y);
+				top = Mathf.Max(top, bounds.max.y);
 			}
 		}
-		if (top != float.MinValue && camera != null)
+		if (top == float.MinValue)
 		{
-			float pageOffset = page * camera.orthographicSize * 2f;
-			scroller.transform.position += Vector3.up * (camera.transform.position.y + camera.orthographicSize - 1f - top + pageOffset);
+			Fail(id, "framing", "no active credit text renderer");
+			yield break;
 		}
+		float pageOffset = page * camera.orthographicSize * 2f;
+		scroller.transform.position += Vector3.up * (camera.transform.position.y + camera.orthographicSize - 1f - top + pageOffset);
 		yield return Settle(MenuFrames);
 		yield return Capture(id);
 	}
@@ -1830,7 +1861,7 @@ public class ScreenshotCapture : MonoBehaviour
 	private IEnumerator ShowMainMenu(string id)
 	{
 		Stage(id, "menu");
-		yield return LoadMainMenu();
+		yield return LoadMainMenu(holdContraption: true);
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
 		yield return Settle(ScreenFrames);
@@ -1849,10 +1880,7 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private IEnumerator SettingsPanel(string id)
 	{
-		if (!SceneIs("MainMenu"))
-		{
-			yield return ShowMainMenu(id);
-		}
+		yield return ShowMainMenu(id);
 		Stage(id, "open");
 		DesktopSettingsPanel.Open();
 		yield return Settle(PanelFrames);
@@ -1900,10 +1928,7 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private IEnumerator LootWheelPrize(string id)
 	{
-		if (!SceneIs("MainMenu"))
-		{
-			yield return ShowMainMenu(id);
-		}
+		yield return ShowMainMenu(id);
 		LootWheelPopup popup = UnityEngine.Object.FindAnyObjectByType<LootWheelPopup>(FindObjectsInactive.Include);
 		LootWheel wheel = popup != null ? popup.GetComponentInChildren<LootWheel>(true) : null;
 		if (wheel == null)
@@ -1927,10 +1952,7 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private IEnumerator LootWheelPanel(string id)
 	{
-		if (!SceneIs("MainMenu"))
-		{
-			yield return ShowMainMenu(id);
-		}
+		yield return ShowMainMenu(id);
 		Stage(id, "open");
 		LootWheelPopup popup = UnityEngine.Object.FindAnyObjectByType<LootWheelPopup>(FindObjectsInactive.Include);
 		LootWheel wheel = popup != null ? popup.GetComponentInChildren<LootWheel>(true) : null;
@@ -2053,7 +2075,23 @@ public class ScreenshotCapture : MonoBehaviour
 	private static bool CakeRaceMenuReady()
 	{
 		CakeRaceMenu menu = FindAnyObjectByType<CakeRaceMenu>();
-		return menu != null && !menu.IsLoading;
+		if (menu == null)
+		{
+			return false;
+		}
+		if (!menu.HasLockScreen)
+		{
+			throw new InvalidOperationException("Cake Race has no assigned lock screen or loading indicator");
+		}
+		if (menu.IsLoading)
+		{
+			return false;
+		}
+		if (menu.IsLocked)
+		{
+			throw new InvalidOperationException("Cake Race stayed locked after loading");
+		}
+		return true;
 	}
 
 	private IEnumerator LoadMainMenu(bool holdContraption = false)
@@ -2117,25 +2155,27 @@ public class ScreenshotCapture : MonoBehaviour
 	// thrown by game code (an event handler, say) ends that target only.
 	private IEnumerator Guard(IEnumerator routine, string id)
 	{
-		while (true)
+		using (routine as IDisposable)
 		{
-			object current;
-			try
+			while (!m_targetFailed)
 			{
-				if (!routine.MoveNext())
+				object current;
+				try
 				{
+					if (!routine.MoveNext())
+					{
+						yield break;
+					}
+					current = routine.Current;
+				}
+				catch (Exception exception)
+				{
+					Debug.LogException(exception);
+					Fail(m_stageShot ?? id, m_stage, exception.GetType().Name + ": " + exception.Message);
 					yield break;
 				}
-				current = routine.Current;
+				yield return current is IEnumerator nested ? Guard(nested, id) : current;
 			}
-			catch (Exception exception)
-			{
-				Debug.LogException(exception);
-				Fail(m_stageShot ?? id, m_stage, exception.GetType().Name + ": " + exception.Message);
-				yield break;
-			}
-			IEnumerator nested = current as IEnumerator;
-			yield return (nested != null) ? Guard(nested, id) : current;
 		}
 	}
 
@@ -2156,6 +2196,7 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private void Fail(string shot, string stage, string reason)
 	{
+		m_targetFailed = true;
 		Log("failed " + shot + " at " + stage + ": " + reason);
 		m_failures.Add(string.Format("{{\"id\":\"{0}\",\"stage\":\"{1}\",\"reason\":\"{2}\"}}", ScreenshotCapture.Json(shot), ScreenshotCapture.Json(stage), ScreenshotCapture.Json(reason)));
 	}
@@ -2202,6 +2243,10 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private IEnumerator Capture(string id)
 	{
+		if (m_targetFailed)
+		{
+			yield break;
+		}
 		Texture2D texture = null;
 		if (m_offscreen)
 		{
@@ -2272,7 +2317,10 @@ public class ScreenshotCapture : MonoBehaviour
 			{
 				foreach ((Renderer renderer, int order) in menuOrder)
 				{
-					renderer.sortingOrder = order;
+					if (renderer != null)
+					{
+						renderer.sortingOrder = order;
+					}
 				}
 			}
 		}
@@ -2316,7 +2364,7 @@ public class ScreenshotCapture : MonoBehaviour
 			.ThenBy(renderer => renderer.sharedMaterial.renderQueue)
 			.ThenByDescending(renderer => renderer.bounds.center.z)
 			.ThenBy(renderer => PathOf(renderer.transform), StringComparer.Ordinal)
-			.ThenBy(renderer => renderer.transform.GetSiblingIndex())
+			.ThenBy(renderer => SiblingPath(renderer.transform), StringComparer.Ordinal)
 			.Select(renderer => (renderer, renderer.sortingOrder))
 			.ToList();
 		for (int i = 0; i < order.Count; i++)
@@ -2582,6 +2630,8 @@ public class ScreenshotCapture : MonoBehaviour
 	private int m_height;
 
 	private bool m_timedOut;
+
+	private bool m_targetFailed;
 
 	private bool m_offscreen;
 

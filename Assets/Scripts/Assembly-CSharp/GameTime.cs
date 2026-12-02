@@ -5,7 +5,7 @@ public class GameTime : MonoBehaviour
 	// The screenshot harness advances game time by Time.captureDeltaTime per
 	// frame; realtime-driven animations must follow the same clock or they
 	// move by wall-clock time between two captures of the same frame.
-	public static bool CaptureRealtime { get; set; }
+	public static bool CaptureRealtime { get; internal set; }
 
 	internal static bool CaptureRealtimeFrozen { get; set; }
 
