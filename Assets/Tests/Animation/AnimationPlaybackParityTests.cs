@@ -605,8 +605,11 @@ public sealed class AnimationPlaybackParityTests
 			RemovePlaybackSystem(ref without);
 			Assert.IsFalse(HasPlaybackSystem(without), "the snapshot must not contain the playback system");
 			PlayerLoop.SetPlayerLoop(without);
-			Type loopType = typeof(AnimationPlayback).Assembly.GetType("RiseAndSwine.Modding.AnimationPlaybackPlayerLoop");
-			loopType.GetField("s_Installed", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, false);
+			Type replayType = Type.GetType("PhysicsReplay, Assembly-CSharp");
+			Assert.IsNotNull(replayType, "PhysicsReplay type");
+			MethodInfo restore = replayType.GetMethod("RestorePlayerLoop", BindingFlags.Static | BindingFlags.NonPublic);
+			Assert.IsNotNull(restore, "PhysicsReplay.RestorePlayerLoop");
+			restore.Invoke(null, new object[] { without });
 			for (int i = 0; i < 5; i++)
 			{
 				yield return null;

@@ -262,6 +262,14 @@ namespace RiseAndSwine.Modding
 		/// and does not fire events; the pose stays after a following Stop,
 		/// which is what the UI buttons rely on.
 		/// </summary>
+		/// <summary>
+		/// Re-read the installed state after an external player-loop restore.
+		/// </summary>
+		public static void RefreshPlayerLoopInstallation()
+		{
+			AnimationPlaybackPlayerLoop.RefreshInstallation();
+		}
+
 		public void Sample()
 		{
 			foreach (PlaybackState state in AllStates())

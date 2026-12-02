@@ -50,6 +50,16 @@ namespace RiseAndSwine.Modding
 			}
 		}
 
+		/// <summary>
+		/// Re-read the real player loop after an external restore. The replay
+		/// harness snapshots the loop and later puts it back; the installed flag
+		/// cannot see that replacement by itself.
+		/// </summary>
+		internal static void RefreshInstallation()
+		{
+			s_Installed = HasSystem(PlayerLoop.GetCurrentPlayerLoop());
+		}
+
 		private static void Install()
 		{
 			if (s_Installed)
