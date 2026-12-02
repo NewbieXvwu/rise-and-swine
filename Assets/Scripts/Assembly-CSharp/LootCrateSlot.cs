@@ -1,6 +1,6 @@
 ﻿using System;
-using Spine.Unity;
 using UnityEngine;
+using TMPro;
 
 public class LootCrateSlot : WPFMonoBehaviour
 {
@@ -17,17 +17,17 @@ public class LootCrateSlot : WPFMonoBehaviour
 		Transform found = priceTf.Find("Label");
 		if (found != null)
 		{
-			priceLabel = found.GetComponentsInChildren<TextMesh>();
+			priceLabel = found.GetComponentsInChildren<TextMeshPro>();
 		}
 		found = timeTf.Find("Label");
 		if (found != null)
 		{
-			timeLabel = found.GetComponentsInChildren<TextMesh>();
+			timeLabel = found.GetComponentsInChildren<TextMeshPro>();
 		}
 		found = activeTf.Find("Info");
 		if (found != null)
 		{
-			activeInfoLabel = found.GetComponentsInChildren<TextMesh>();
+			activeInfoLabel = found.GetComponentsInChildren<TextMeshPro>();
 		}
 		found = timeTf.Find("Lock");
 		if (found != null)
@@ -376,8 +376,8 @@ public class LootCrateSlot : WPFMonoBehaviour
 	{
 		skeletonAnimation.transform.parent = transform.parent;
 		transform.parent = animationTf;
-		skeletonAnimation.state.AddAnimation(0, "Intro1", false, 0f);
-		skeletonAnimation.state.Update(Time.deltaTime);
+		skeletonAnimation.State.AddAnimation(0, "Intro1", false, 0f);
+		skeletonAnimation.State.Update(Time.deltaTime);
 	}
 
 	[SerializeField]
@@ -396,7 +396,7 @@ public class LootCrateSlot : WPFMonoBehaviour
 	private Transform animationTf;
 
 	[SerializeField]
-	private SkeletonAnimation skeletonAnimation;
+	private SpineCompactPlayback skeletonAnimation;
 
 	private Transform priceTf;
 
@@ -408,11 +408,11 @@ public class LootCrateSlot : WPFMonoBehaviour
 
 	private Renderer clockIcon;
 
-	private TextMesh[] timeLabel;
+	private TextMeshPro[] timeLabel;
 
-	private TextMesh[] priceLabel;
+	private TextMeshPro[] priceLabel;
 
-	private TextMesh[] activeInfoLabel;
+	private TextMeshPro[] activeInfoLabel;
 
 	private State state;
 

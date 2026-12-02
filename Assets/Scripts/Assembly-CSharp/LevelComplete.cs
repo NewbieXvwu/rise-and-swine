@@ -1,7 +1,7 @@
-﻿using Spine.Unity;
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 public class LevelComplete : WPFMonoBehaviour
@@ -96,8 +96,8 @@ public class LevelComplete : WPFMonoBehaviour
 			transform.Translate(0f, -1.4f, 0f);
 			float num = (!WPFMonoBehaviour.levelManager) ? 124.56f : WPFMonoBehaviour.levelManager.TimeElapsed;
 			string text = RaceTimeCounter.FormatTime(num);
-			resultTime.GetComponent<TextMesh>().text = text;
-			resultTime.transform.Find("ResultTimeShadow").GetComponent<TextMesh>().text = text;
+			resultTime.GetComponent<TextMeshPro>().text = text;
+			resultTime.transform.Find("ResultTimeShadow").GetComponent<TextMeshPro>().text = text;
 			if (GameProgress.HasBestTime(Singleton<GameManager>.Instance.CurrentSceneName))
 			{
 				float bestTime = GameProgress.GetBestTime(Singleton<GameManager>.Instance.CurrentSceneName);
@@ -618,7 +618,7 @@ public class LevelComplete : WPFMonoBehaviour
 			}
 			Button component = transform.Find("Rewards").Find(text2).Find("Open").Find("JokerLevelButton").GetComponent<Button>();
 			component.MethodToCall.SetMethod(gameObject.GetComponent<LevelComplete>(), nameof(LevelComplete.LoadJokerLevel), currentRowJokerLevel.sceneName);
-			component.transform.Find("LevelNumber").GetComponent<TextMesh>().text = text;
+			component.transform.Find("LevelNumber").GetComponent<TextMeshPro>().text = text;
 			string currentLevelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
 			SendUnlockedBonusLevelFlurryEvent(currentLevelIdentifier, Singleton<GameManager>.Instance.CurrentEpisodeLabel + "-" + text);
 			StartCoroutine(ShowUnlockedLevel(delay, text2));
@@ -840,8 +840,8 @@ public class LevelComplete : WPFMonoBehaviour
 		transform.gameObject.SetActive(WPFMonoBehaviour.levelManager.m_CollectedDessertsCount > 0);
 		Transform transform2 = transform.Find("DessertReward");
 		string text = "+" + WPFMonoBehaviour.levelManager.m_CollectedDessertsCount.ToString();
-		transform2.Find("Icon/Text").GetComponent<TextMesh>().text = text;
-		transform2.Find("Icon/Shadow").GetComponent<TextMesh>().text = text;
+		transform2.Find("Icon/Text").GetComponent<TextMeshPro>().text = text;
+		transform2.Find("Icon/Shadow").GetComponent<TextMeshPro>().text = text;
 	}
 
 	private IEnumerator ShowUnlockedSandbox(float delay)
@@ -893,7 +893,7 @@ public class LevelComplete : WPFMonoBehaviour
 		reward.SetPart(m_unlockedRaceLevelPart);
 		if (m_raceLevelNumber != null)
 		{
-			reward.transform.Find("Open/RaceLevelButton/LevelNumber").GetComponent<TextMesh>().text = m_raceLevelNumber.m_levelNumber;
+			reward.transform.Find("Open/RaceLevelButton/LevelNumber").GetComponent<TextMeshPro>().text = m_raceLevelNumber.m_levelNumber;
 			reward.transform.Find("Open/RaceLevelButton").GetComponent<Button>().MethodToCall.SetParameter(m_raceLevelNumber.m_identifier);
 		}
 		GameObject.Find("Rewards").GetComponent<Animation>().Play("RewardAnimation");
@@ -1233,7 +1233,7 @@ public class LevelComplete : WPFMonoBehaviour
 	private DoubleRewardButton doubleRewardButton;
 
 	[SerializeField]
-	private SkeletonAnimation doubleRewardAnimation;
+	private SpineCompactPlayback doubleRewardAnimation;
 
 	[SerializeField]
 	private ExtraCoinsRewardButton extraCoinsRewardButton;

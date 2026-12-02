@@ -1,4 +1,5 @@
 ﻿using System;
+using TMPro;
 using UnityEngine;
 
 public class ObjectiveSlot : MonoBehaviour
@@ -38,7 +39,7 @@ public class ObjectiveSlot : MonoBehaviour
 			{
 				TimeSpan timeSpan = TimeSpan.FromSeconds((double)timeChallenge.TimeLimit());
 				string text = string.Format("{0:D2}:{1:D2}", timeSpan.Minutes, timeSpan.Seconds);
-				TextMesh[] componentsInChildren = GetComponentsInChildren<TextMesh>();
+				TextMeshPro[] componentsInChildren = GetComponentsInChildren<TextMeshPro>();
 				for (int i = 0; i < componentsInChildren.Length; i++)
 				{
 					componentsInChildren[i].text = text;

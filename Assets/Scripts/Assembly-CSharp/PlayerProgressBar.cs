@@ -1,4 +1,5 @@
 ﻿using System;
+using RiseAndSwine.Modding;
 using TMPro;
 using UnityEngine;
 
@@ -233,11 +234,17 @@ public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget, I
 	{
 		if (enable)
 		{
-			pulseAnimation.Play();
+			if (pulseAnimation)
+			{
+				pulseAnimation.Play();
+			}
 		}
 		else
 		{
-			pulseAnimation.Stop();
+			if (pulseAnimation)
+			{
+				pulseAnimation.Stop();
+			}
 			transform.localScale = Vector3.one;
 		}
 	}
@@ -365,7 +372,7 @@ public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget, I
 	private TextMeshPro[] levelLabel;
 
 	[SerializeField]
-	private Animation pulseAnimation;
+	private AnimationPlayback pulseAnimation;
 
 	[SerializeField]
 	private GameObject shine;

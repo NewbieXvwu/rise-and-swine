@@ -1,5 +1,6 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Xml.Linq;
@@ -21,6 +22,10 @@ public class WorldTextLayoutTests
 
 	private static readonly Type Converter = Type.GetType("WorldTextConverter, Assembly-CSharp-Editor", true);
 
+	// The runtime fallback lives in Assembly-CSharp, which this assembly cannot
+	// reference either.
+	private static readonly Type Fallbacks = Type.GetType("WorldTextFontFallbacks, Assembly-CSharp", true);
+
 	private const string Localization = "Assets/Resources/localization/localization_data.bytes";
 
 	// TextMesh draws exactly what the layout model says, pixel for pixel
@@ -29,6 +34,10 @@ public class WorldTextLayoutTests
 	[Test]
 	public void TextMeshMatchesTheLayoutModel()
 	{
+		// Renders TextMesh into a render texture, which an Editor started with
+		// -nographics (the Linux CI runner) cannot create.
+		if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+			Assert.Ignore("Needs a graphics device; the local Unity check runs it.");
 		string report = Call<string>("ValidateLegacyModel");
 		Assert.That(Field<int>("LastLargestPixelDifference"), Is.LessThanOrEqualTo(1), report);
 	}
@@ -180,11 +189,45 @@ public class WorldTextLayoutTests
 		Assert.That(Convert(once + " [snout]"), Is.EqualTo(once + " <sprite name=\"[snout]\">"));
 	}
 
+	// A dialog wraps its text after its icon tags became TextMeshPro sprite
+	// tags. "<sprite name="[scrap]">" has a space inside it, which the legacy
+	// word wrap broke the line at, and TextMeshPro then drew the tag itself
+	// instead of the icon. The <quad> an icon used to be is one word of one
+	// character, so wrapping the converted text must be wrapping that quad
+	// text with the tags put back.
+	[Test]
+	public void SpriteTagsWrapLikeQuads()
+	{
+		const string quad = "<quad material=0 size=40 x=0.100 y=0.100 width=0.200 height=0.200 />";
+		const string scrap = "<sprite name=\"[scrap]\">";
+		MethodInfo wrap = Type.GetType("TextMeshHelper, Assembly-CSharp", true)
+			.GetMethod("WrapLatin", BindingFlags.NonPublic | BindingFlags.Static);
+		string[] sentences =
+		{
+			// The English "you need scrap" dialog, and icons on the line limit,
+			// one alone and two next to each other.
+			"You need 120 # to make a # # part. Buy the remaining # with snout coins?",
+			"aaaa bbbb cccc dddd eeee ffff gggg # xxxx",
+			"aaaa bbbb cccc dddd eeee ffff gggg # # xxxx",
+			"aaaa bbbb cccc dddd eeee ffff gggg # # xxxx yyyy zzzz # wwww",
+		};
+		foreach (string sentence in sentences)
+		{
+			string wrappedQuad = (string)wrap.Invoke(null, new object[] { sentence.Replace("#", quad), 30, false });
+			string wrappedTags = (string)wrap.Invoke(null, new object[] { sentence.Replace("#", scrap), 30, false });
+			Assert.That(wrappedTags, Is.EqualTo(wrappedQuad.Replace(quad, scrap)), sentence);
+		}
+	}
+
 	// GUI/Text Shader draws over nearer geometry in URP and the Z test text
 	// shader does not; the presets the converter makes do the same.
 	[Test]
 	public void DepthTestIsTextMeshs()
 	{
+		// Renders through a camera, which an Editor started with -nographics
+		// (the Linux CI runner) cannot do.
+		if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+			Assert.Ignore("Needs a graphics device; the local Unity check runs it.");
 		string report = Call<string>("CompareDepth");
 		Assert.That(report, Does.Not.Contain("differs"), report);
 	}
@@ -254,6 +297,132 @@ public class WorldTextLayoutTests
 		Assert.IsEmpty(problems, "No sprite for " + string.Join(", ", problems));
 	}
 
+	// Player names need a dynamic fallback (a character outside the static
+	// atlas), but it must not be an on-disk asset: TextMeshPro bakes every
+	// glyph it draws into a dynamic asset, which left the working tree dirty
+	// after play mode and the checks. WorldTextFontFallbacks builds the twin in
+	// memory at startup, and this checks it can find each asset's source font.
+	[Test]
+	public void FontAssetsHaveARuntimeDynamicPlayerNameFallback()
+	{
+		var problems = new List<string>();
+		int checkedAssets = 0;
+		foreach (string path in Directory.GetFiles("Assets/Resources/localization/fonts", "*.asset", SearchOption.TopDirectoryOnly))
+		{
+			string assetPath = path.Replace('\\', '/');
+			if (assetPath.EndsWith(" Names SDF.asset", StringComparison.Ordinal))
+			{
+				problems.Add(assetPath + ": a dynamic fallback must not be a committed asset");
+				continue;
+			}
+			if (!assetPath.EndsWith(" SDF.asset", StringComparison.Ordinal))
+			{
+				continue;
+			}
+			TMP_FontAsset asset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(assetPath);
+			if (asset == null || asset.atlasPopulationMode != AtlasPopulationMode.Static)
+			{
+				continue;
+			}
+			checkedAssets++;
+			TMP_FontAsset twin = (TMP_FontAsset)Fallbacks.GetMethod("CreateFallback", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { asset });
+			if (twin == null)
+			{
+				problems.Add(asset.name + ": no runtime dynamic fallback (is its source font in Resources?)");
+				continue;
+			}
+			string suffix = (string)Fallbacks.GetField("PlayerNameSuffix", BindingFlags.Public | BindingFlags.Static).GetValue(null);
+			if (!twin.name.EndsWith(suffix, StringComparison.Ordinal))
+			{
+				problems.Add(twin.name + ": is not named as a player-name fallback");
+			}
+			if (twin.atlasPopulationMode != AtlasPopulationMode.Dynamic)
+			{
+				problems.Add(twin.name + ": is not a dynamic asset");
+			}
+			// The static assets keep no source font reference (their atlas is
+			// static); the twin needs one to rasterize a new glyph.
+			if (twin.sourceFontFile == null || !string.Equals(twin.sourceFontFile.name, asset.name.Substring(0, asset.name.Length - " SDF".Length), StringComparison.OrdinalIgnoreCase))
+			{
+				problems.Add(twin.name + ": is not built from the same source font as " + asset.name);
+			}
+			var chain = (List<TMP_FontAsset>)Fallbacks.GetMethod("WithFallbacks", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { asset, new Dictionary<TMP_FontAsset, TMP_FontAsset> { { asset, twin } } });
+			if (chain.Count == 0 || chain[0] != twin)
+			{
+				problems.Add(asset.name + ": its runtime chain does not start with the dynamic fallback");
+			}
+			foreach (TMP_FontAsset fallback in asset.fallbackFontAssetTable)
+			{
+				// A deleted asset's reference reads as a destroyed object; the
+				// committed table has none, and the runtime chain only carries
+				// live assets.
+				if (fallback == null)
+				{
+					continue;
+				}
+				if (!chain.Contains(fallback))
+				{
+					problems.Add(asset.name + ": the runtime chain lost the static fallback " + fallback.name);
+				}
+			}
+			if (twin.material != null)
+			{
+				UnityEngine.Object.DestroyImmediate(twin.material);
+			}
+			if (twin.atlasTextures != null && twin.atlasTextures.Length > 0 && twin.atlasTextures[0] != null)
+			{
+				UnityEngine.Object.DestroyImmediate(twin.atlasTextures[0]);
+			}
+			UnityEngine.Object.DestroyImmediate(twin);
+		}
+		Assert.That(checkedAssets, Is.GreaterThan(0), "no static world text font asset found");
+		Assert.IsEmpty(problems, string.Join("\n", problems));
+	}
+
+	// Every TextMesh in the project belongs to exactly one world text area, so
+	// the areas partition the inventory (975 components in 37 assets on the
+	// 2026-12-01 snapshot) and no asset is converted by two of them. Reads the
+	// YAML class-102 headers instead of opening the assets: opening a scene in
+	// a test leaves its edit-mode scripts' state behind.
+	[Test]
+	public void EveryTextMeshHasOneArea()
+	{
+		var problems = new List<string>();
+		var areas = ((IEnumerable<(string Name, string[] Assets, bool Converted)>)Converter.GetField("Areas").GetValue(null)).ToList();
+		var listed = new Dictionary<string, string>(StringComparer.Ordinal);
+		foreach (var area in areas)
+		{
+			foreach (string asset in area.Assets)
+			{
+				if (!File.Exists(asset))
+				{
+					problems.Add(area.Name + ": " + asset + " does not exist");
+				}
+				else if (listed.TryGetValue(asset, out string other))
+				{
+					problems.Add(asset + " is in " + other + " and " + area.Name);
+				}
+				else
+				{
+					listed[asset] = area.Name;
+				}
+			}
+		}
+		foreach (string path in Directory.GetFiles("Assets", "*.prefab", SearchOption.AllDirectories).Concat(Directory.GetFiles("Assets", "*.unity", SearchOption.AllDirectories)))
+		{
+			string asset = path.Replace('\\', '/');
+			if (asset.Contains("/WorldTextConverterTest/", StringComparison.Ordinal) || !File.ReadAllText(asset).Contains("\n--- !u!102 &", StringComparison.Ordinal))
+			{
+				continue;
+			}
+			if (!listed.ContainsKey(asset))
+			{
+				problems.Add(asset + " has TextMesh components but is in no area");
+			}
+		}
+		Assert.IsEmpty(problems, string.Join("\n", problems));
+	}
+
 	// The converted areas' prefabs have no TextMesh left, and every text is
 	// TextMeshPro followed by its layout on its MeshRenderer, so it keeps the
 	// renderer, the scripts and their order. (Scenes are checked by
@@ -262,8 +431,12 @@ public class WorldTextLayoutTests
 	public void ConvertedPrefabsHaveNoTextMesh()
 	{
 		var problems = new List<string>();
-		foreach (var (area, assets) in (IEnumerable<(string, string[])>)Converter.GetField("Areas").GetValue(null))
+		foreach (var (area, assets, converted) in (IEnumerable<(string, string[], bool)>)Converter.GetField("Areas").GetValue(null))
 		{
+			if (!converted)
+			{
+				continue;
+			}
 			foreach (string asset in assets.Where(asset => asset.EndsWith(".prefab", StringComparison.Ordinal)))
 			{
 				GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(asset);

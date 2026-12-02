@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using Spine.Unity;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -40,7 +41,7 @@ public class DoubleRewardButton : WPFMonoBehaviour
 		{
 			return;
 		}
-		TextMesh[] componentsInChildren = texts.GetComponentsInChildren<TextMesh>();
+		TextMeshPro[] componentsInChildren = texts.GetComponentsInChildren<TextMeshPro>();
 		for (int i = 0; i < componentsInChildren.Length; i++)
 		{
 			TextMeshLocale component = componentsInChildren[i].GetComponent<TextMeshLocale>();
@@ -56,7 +57,7 @@ public class DoubleRewardButton : WPFMonoBehaviour
 
 	private void SetRewardText(Transform texts)
 	{
-		TextMesh[] componentsInChildren = texts.GetComponentsInChildren<TextMesh>();
+		TextMeshPro[] componentsInChildren = texts.GetComponentsInChildren<TextMeshPro>();
 		string text = string.Format("+{0}", Singleton<DoubleRewardManager>.Instance.RewardCoins);
 		for (int i = 0; i < componentsInChildren.Length; i++)
 		{
@@ -64,7 +65,7 @@ public class DoubleRewardButton : WPFMonoBehaviour
 		}
 	}
 
-	private void Wrap(TextMesh target)
+	private void Wrap(TextMeshPro target)
 	{
 		if (TextMeshHelper.UsesKanjiCharacters())
 		{
@@ -157,7 +158,7 @@ public class DoubleRewardButton : WPFMonoBehaviour
 	{
 		if (sklAnimation != null)
 		{
-			sklAnimation.state.SetAnimation(0, "Intro1", false);
+			sklAnimation.State.SetAnimation(0, "Intro1", false);
 		}
 		yield return null;
 		SetRenderers(texts, true);
@@ -183,7 +184,7 @@ public class DoubleRewardButton : WPFMonoBehaviour
 
 	[SerializeField]
 	[FormerlySerializedAs("animation")]
-	private SkeletonAnimation sklAnimation;
+	private SpineCompactPlayback sklAnimation;
 
 	[SerializeField]
 	private int maxCharacterInLine;

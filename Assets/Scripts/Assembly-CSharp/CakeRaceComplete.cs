@@ -12,9 +12,9 @@ public class CakeRaceComplete : WPFMonoBehaviour
 
 	private void Start()
 	{
-		bannerAnimation.state.Event += OnAnimationEvent;
-		judgeAnimation.state.Event += OnAnimationEvent;
-		scoreAnimation.state.Event += OnAnimationEvent;
+		bannerAnimation.State.Event += OnAnimationEvent;
+		judgeAnimation.State.Event += OnAnimationEvent;
+		scoreAnimation.State.Event += OnAnimationEvent;
 	}
 
 	private void OnEnable()
@@ -54,15 +54,24 @@ public class CakeRaceComplete : WPFMonoBehaviour
 
 	private void OnDestroy()
 	{
-		bannerAnimation.state.Event -= OnAnimationEvent;
-		judgeAnimation.state.Event -= OnAnimationEvent;
-		scoreAnimation.state.Event -= OnAnimationEvent;
+		bannerAnimation.State.Event -= OnAnimationEvent;
+		judgeAnimation.State.Event -= OnAnimationEvent;
+		scoreAnimation.State.Event -= OnAnimationEvent;
+	}
+
+	private void OnAnimationEvent(SpineCompactAnimationState state, int trackIndex, SpineCompactEvent e)
+	{
+		HandleAnimationEvent(e.Name);
 	}
 
 	private void OnAnimationEvent(Spine.AnimationState state, int trackIndex, Spine.Event e)
 	{
+		HandleAnimationEvent(e.Data.Name);
+	}
+
+	private void HandleAnimationEvent(string eventName)
+	{
 		AudioSource audioSource = null;
-		string eventName = e.Data.Name;
 		switch (eventName)
 		{
 			case "refereePig_fall":
@@ -126,24 +135,24 @@ public class CakeRaceComplete : WPFMonoBehaviour
 		SetNameLabels(string.Empty, string.Empty, false);
 		yield return new WaitForSeconds(0.5f);
 		bool winner = cakeRaceMode.LocalPlayerIsWinner;
-		judgeAnimation.state.SetAnimation(0, judgeAnimationIntro, false);
-		judgeAnimation.state.AddAnimation(0, judgeAnimationIdle, true, 0f);
+		judgeAnimation.State.SetAnimation(0, judgeAnimationIntro, false);
+		judgeAnimation.State.AddAnimation(0, judgeAnimationIdle, true, 0f);
 		yield return null;
 		judgeRenderer.enabled = true;
 		yield return new WaitForSeconds(1f);
-		scoreAnimation.state.SetAnimation(0, (!winner) ? scoreAnimationOpponentWins : scoreAnimationPlayerWins, false);
-		scoreAnimation.state.Event += OnScoreAnimationEvent;
+		scoreAnimation.State.SetAnimation(0, (!winner) ? scoreAnimationOpponentWins : scoreAnimationPlayerWins, false);
+		scoreAnimation.State.Event += OnScoreAnimationEvent;
 		yield return null;
 		scoreRenderer.enabled = true;
 		yield return new WaitForSeconds(1f);
-		judgeAnimation.state.SetAnimation(0, (!winner) ? judgeAnimationOpponentWins : judgeAnimationPlayerWins, false);
-		judgeAnimation.state.AddAnimation(0, (!winner) ? judgeAnimationOpponentWinsIdle : judgeAnimationPlayerWinsIdle, true, 0f);
+		judgeAnimation.State.SetAnimation(0, (!winner) ? judgeAnimationOpponentWins : judgeAnimationPlayerWins, false);
+		judgeAnimation.State.AddAnimation(0, (!winner) ? judgeAnimationOpponentWinsIdle : judgeAnimationPlayerWinsIdle, true, 0f);
 		yield return new WaitForSeconds(2f);
 		SetScoreLabels(cakeRaceMode.CurrentScore, cakeRaceMode.OpponentScore);
 		SetNameLabels("CAKE_RACE_YOU", CakeRaceMode.OpponentReplay.GetPlayerName(), true, CakeRaceMode.OpponentReplay.IsLocallyGenerated);
 		WPFMonoBehaviour.levelManager.StopAmbient();
 		Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.starLoops[(!winner) ? 0 : 1], transform);
-		bannerAnimation.state.SetAnimation(0, (!winner) ? bannerAnimationOpponentWins : bannerAnimationPlayerWins, false);
+		bannerAnimation.State.SetAnimation(0, (!winner) ? bannerAnimationOpponentWins : bannerAnimationPlayerWins, false);
 		yield return null;
 		Localizer.LocaleParameters winLabelParams = Singleton<Localizer>.Instance.Resolve((!winner) ? bannerLoseLocalizationKey : bannerWinLocalizationKey, null);
 		TextMeshHelper.UpdateTextMeshes(bannerLabel, winLabelParams.translation, false);
@@ -180,13 +189,13 @@ public class CakeRaceComplete : WPFMonoBehaviour
 		yield break;
 	}
 
-	private void OnScoreAnimationEvent(Spine.AnimationState state, int trackIndex, Spine.Event e)
+	private void OnScoreAnimationEvent(SpineCompactAnimationState state, int trackIndex, SpineCompactEvent e)
 	{
-		if (e.Data.Name != "Score")
+		if (e.Name != "Score")
 		{
 			return;
 		}
-		scoreAnimation.state.Event -= OnScoreAnimationEvent;
+		scoreAnimation.State.Event -= OnScoreAnimationEvent;
 		int opponentScore = cakeRaceMode.OpponentScore;
 		int currentScore = cakeRaceMode.CurrentScore;
 		float scoreRange = maxScore.position.x - minScore.position.x;
@@ -251,7 +260,7 @@ public class CakeRaceComplete : WPFMonoBehaviour
 	}
 
 	[SerializeField]
-	private SkeletonAnimation bannerAnimation;
+	private SpineCompactPlayback bannerAnimation;
 
 	private MeshRenderer bannerRenderer;
 
@@ -271,7 +280,7 @@ public class CakeRaceComplete : WPFMonoBehaviour
 	private string bannerLoseLocalizationKey;
 
 	[SerializeField]
-	private SkeletonAnimation judgeAnimation;
+	private SpineCompactPlayback judgeAnimation;
 
 	private MeshRenderer judgeRenderer;
 
@@ -294,7 +303,7 @@ public class CakeRaceComplete : WPFMonoBehaviour
 	private string judgeAnimationOpponentWinsIdle;
 
 	[SerializeField]
-	private SkeletonAnimation scoreAnimation;
+	private SpineCompactPlayback scoreAnimation;
 
 	private MeshRenderer scoreRenderer;
 

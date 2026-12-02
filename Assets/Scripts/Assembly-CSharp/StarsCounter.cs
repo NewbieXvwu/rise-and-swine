@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 
 public class StarsCounter : WPFMonoBehaviour
 {
@@ -6,8 +7,8 @@ public class StarsCounter : WPFMonoBehaviour
 	{
 		StarBox.onCollected += BoxCollected;
 		PartBox.onCollected += BoxCollected;
-		starsCounterText = transform.Find("AnimationNode/StarsCounter").GetComponent<TextMesh>();
-		starsCounterTextShadow = transform.Find("AnimationNode/StarsCounter/StarsCounterShadow").GetComponent<TextMesh>();
+		starsCounterText = transform.Find("AnimationNode/StarsCounter").GetComponent<TextMeshPro>();
+		starsCounterTextShadow = transform.Find("AnimationNode/StarsCounter/StarsCounterShadow").GetComponent<TextMeshPro>();
 		if (WPFMonoBehaviour.levelManager.m_sandbox)
 		{
 			SandboxLevels.LevelData levelData = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(Singleton<GameManager>.Instance.CurrentLevelIdentifier);
@@ -47,9 +48,9 @@ public class StarsCounter : WPFMonoBehaviour
 		gameObject.SetActive(WPFMonoBehaviour.levelManager.m_sandbox);
 	}
 
-	private TextMesh starsCounterTextShadow;
+	private TextMeshPro starsCounterTextShadow;
 
-	private TextMesh starsCounterText;
+	private TextMeshPro starsCounterText;
 
 	private string maxStars;
 }

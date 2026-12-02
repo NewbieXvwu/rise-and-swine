@@ -26,7 +26,7 @@ A2 第二批选纯视觉的加载旋转图标 `LoadingIndicatorRoll`。计划里
 ## Consequences
 
 - **收益**：7 个加载器切到 Playables，动画语义（循环、自动播放、始终更新）和旧组件一致；`DailyChallengeDialog` 完全未动，T2 需要改它时没有本批的冲突。
-- **代价与边界**：多了一个临时剪辑副本，`LoadingIndicatorRoll` 原剪辑仍是 legacy，直到 `RotatingGlow` 批次。A2 结束前必须删除副本；测试里已把“原剪辑保持 legacy”固定成显式状态，避免忘记。
+- **代价与边界**：多了一个临时剪辑副本，`LoadingIndicatorRoll` 原剪辑仍是 legacy，直到 `RotatingGlow` 批次。后续 cleanup 已把 owner 改回原剪辑并删除副本；测试里保留的“原剪辑保持 legacy”断言只描述 B2 当时状态。
 - **E6 噪声**：`ui/cake_race_menu` 的加载遮罩会出现“暗/亮”两种稳定状态（`before-a` 平均亮度 29.9，`before-b`/`before-c` 为 135.3/135.8），暗态是加载遮罩还没消失，不能和亮态比。两次 legacy 亮态基线 `before-b`/`before-c` 的差异是 mean 1.416、超阈值 2.088%（main menu 5.121 / 9.682%）；`before-b` vs 最终 `after` 是 1.391 / 2.036%（main menu 5.125 / 9.687%），都在噪声底以内。
 
 ## Testing

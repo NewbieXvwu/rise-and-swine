@@ -52,7 +52,7 @@ public static class PlayModeSmokeTestSupport
 		s_previousSkipLogin = HatchManager.SkipOnlineLoginForTests;
 		HatchManager.SkipOnlineLoginForTests = true;
 		s_previousTestProfile = WPFPrefs.TestProfilePath;
-		WPFPrefs.TestProfilePath = Path.GetFullPath(profileDirectory);
+		TestProfile.Use(profileDirectory);
 		if (s_runner != null)
 		{
 			UnityEngine.Object.Destroy(s_runner.gameObject);

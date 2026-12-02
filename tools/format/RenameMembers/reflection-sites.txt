@@ -28,9 +28,6 @@ ObjectDeserializer.PrintObjectInfo(object)	obj.GetType().GetMethods()	a debug du
 PullButton.Activate()	callObject.SendMessage(methodToCall)	PullButton.methodToCall in prefabs and scenes (namecheck)
 AppConfigTestSupport.AppendSlotThresholds(StringBuilder,object)	SlotType().GetField(fieldName)	test support: field names are string constants at the callers
 SaveCompatTestSupport.SetField(object,string,object)	target.GetType().GetField(fieldName)	test support: field names are string constants at the callers
-RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
-RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
-RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
 AuthoredAnimationAssetTests.ConverterDoesNotExposeABatchSingleAssetEntry()	converter.GetMethods()	test: checks that two method names (string constants) are absent
 AppConfigTests.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
 BuildConfigurationTests.Read(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
@@ -55,3 +52,7 @@ SimAttempt.EventData(object)	data.GetType().GetFields()	every public field of ev
 SimIds.InstanceFields(Type)	current.GetFields()	every instance field of a game type, for describe and the generic get query
 SimWorld.EngineProperties(Component,Type)	type.GetProperties()	every public property of an engine physics component, for describe
 SimWorld.Member(object,string)	engine.GetProperty(name)	get(id, path) reads a public property of an engine type by the path segment; game-code properties are refused
+RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
+RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
+RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
+RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	behaviour.GetType().GetMethods()	animation event names come from clip data; unsupported receiver signatures are reported, not invoked

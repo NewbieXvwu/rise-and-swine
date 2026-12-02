@@ -1,35 +1,72 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 
 public class KingsFavoriteDialog : TextDialog
 {
 	protected override void Awake()
 	{
 		base.Awake();
-		TextMesh[] textMeshes = descriptionText.GetComponentsInChildren<TextMesh>(true);
-		for (int i = 0; i < textMeshes.Length; i++)
+		// The King's Favourite popup is converted to TextMeshPro; the legacy
+		// path stays for any prefab that still has a TextMesh. Both must
+		// replace the description's {0} bonus placeholder before wrapping.
+		foreach (TMP_Text text in descriptionText.GetComponentsInChildren<TMP_Text>(true))
 		{
-			TextMeshLocale localizer = textMeshes[i].GetComponent<TextMeshLocale>();
-			if (!(localizer == null))
-			{
-				localizer.RefreshTranslation(textMeshes[i].text);
-				localizer.enabled = false;
-				float bonusMultiplier = Singleton<GameConfigurationManager>.Instance.GetValue<float>("cake_race", "kings_favorite_bonus");
-				int bonusPercent = 0;
-				if (!Mathf.Approximately(bonusMultiplier, 0f))
-				{
-					bonusPercent = Mathf.RoundToInt((bonusMultiplier - 1f) * 100f);
-				}
-				textMeshes[i].text = string.Format(textMeshes[i].text, bonusPercent.ToString());
-				if (TextMeshHelper.UsesKanjiCharacters())
-				{
-					TextMeshHelper.Wrap(textMeshes[i], maxKanjiCharacterInLine, false);
-				}
-				else
-				{
-					TextMeshHelper.Wrap(textMeshes[i], maxCharactersInLine, false);
-				}
-			}
+			ApplyBonus(text.gameObject, text);
 		}
+		foreach (TextMesh text in descriptionText.GetComponentsInChildren<TextMesh>(true))
+		{
+			ApplyBonus(text.gameObject, text);
+		}
+	}
+
+	private void ApplyBonus(GameObject owner, TMP_Text text)
+	{
+		TextMeshLocale localizer = owner.GetComponent<TextMeshLocale>();
+		if (localizer == null)
+		{
+			return;
+		}
+		localizer.RefreshTranslation(text.text);
+		localizer.enabled = false;
+		text.text = string.Format(text.text, BonusPercent().ToString());
+		if (TextMeshHelper.UsesKanjiCharacters())
+		{
+			TextMeshHelper.Wrap(text, maxKanjiCharacterInLine, false);
+		}
+		else
+		{
+			TextMeshHelper.Wrap(text, maxCharactersInLine, false);
+		}
+	}
+
+	private void ApplyBonus(GameObject owner, TextMesh text)
+	{
+		TextMeshLocale localizer = owner.GetComponent<TextMeshLocale>();
+		if (localizer == null)
+		{
+			return;
+		}
+		localizer.RefreshTranslation(text.text);
+		localizer.enabled = false;
+		text.text = string.Format(text.text, BonusPercent().ToString());
+		if (TextMeshHelper.UsesKanjiCharacters())
+		{
+			TextMeshHelper.Wrap(text, maxKanjiCharacterInLine, false);
+		}
+		else
+		{
+			TextMeshHelper.Wrap(text, maxCharactersInLine, false);
+		}
+	}
+
+	private static int BonusPercent()
+	{
+		float bonusMultiplier = Singleton<GameConfigurationManager>.Instance.GetValue<float>("cake_race", "kings_favorite_bonus");
+		if (Mathf.Approximately(bonusMultiplier, 0f))
+		{
+			return 0;
+		}
+		return Mathf.RoundToInt((bonusMultiplier - 1f) * 100f);
 	}
 
 	protected override void OnEnable()

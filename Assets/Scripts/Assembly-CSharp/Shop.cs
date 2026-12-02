@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
+using TMPro;
 
 public class Shop : WPFMonoBehaviour
 {
@@ -245,7 +246,7 @@ public class Shop : WPFMonoBehaviour
 		else if (!string.IsNullOrEmpty(formattedPrice))
 		{
 			infoData.EnableCollider(true);
-			TextMesh[] priceTexts = price.GetComponentsInChildren<TextMesh>();
+			TextMeshPro[] priceTexts = price.GetComponentsInChildren<TextMeshPro>();
 			for (int k = 0; k < priceTexts.Length; k++)
 			{
 				if (k < priceRenderers.Length && priceRenderers[k] != null)
@@ -382,23 +383,23 @@ public class Shop : WPFMonoBehaviour
 			{
 				if (page.name == "SuperGlue")
 				{
-					counterText.GetComponent<TextMesh>().text = GameProgress.SuperGlueCount().ToString();
+					counterText.GetComponent<TextMeshPro>().text = GameProgress.SuperGlueCount().ToString();
 				}
 				else if (page.name == "SuperMagnet")
 				{
-					counterText.GetComponent<TextMesh>().text = GameProgress.SuperMagnetCount().ToString();
+					counterText.GetComponent<TextMeshPro>().text = GameProgress.SuperMagnetCount().ToString();
 				}
 				else if (page.name == "TurboCharge")
 				{
-					counterText.GetComponent<TextMesh>().text = GameProgress.TurboChargeCount().ToString();
+					counterText.GetComponent<TextMeshPro>().text = GameProgress.TurboChargeCount().ToString();
 				}
 				else if (page.name == "SuperBluePrints")
 				{
-					counterText.GetComponent<TextMesh>().text = GameProgress.BluePrintCount().ToString();
+					counterText.GetComponent<TextMeshPro>().text = GameProgress.BluePrintCount().ToString();
 				}
 				else if (page.name == "NightVisions")
 				{
-					counterText.GetComponent<TextMesh>().text = GameProgress.NightVisionCount().ToString();
+					counterText.GetComponent<TextMeshPro>().text = GameProgress.NightVisionCount().ToString();
 				}
 			}
 		}

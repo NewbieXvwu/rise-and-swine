@@ -1,6 +1,7 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 public class MainMenu : MonoBehaviour
@@ -32,7 +33,7 @@ public class MainMenu : MonoBehaviour
 			m_iapButton.SetActive(!GameProgress.GetSandboxUnlocked("S-F"));
 		}
 		AnimatedButton animatedButton = cakeRaceButton;
-		animatedButton.OnOpenAnimationEvent += new Action<Spine.Event>(OnCakeRaceUnlockAnimationEvent);
+		animatedButton.OnOpenAnimationEvent += new Action<SpineCompactEvent>(OnCakeRaceUnlockAnimationEvent);
 		HatchManager.onLoginSuccess += new Action(HideLockScreen);
 		HatchManager.onLoginFailed += new Action(HideLockScreen);
 		HatchManager.onLogout += new Action(LoggedOut);
@@ -248,9 +249,9 @@ public class MainMenu : MonoBehaviour
 		cakeRaceButton.UnlockSequence(true);
 	}
 
-	private void OnCakeRaceUnlockAnimationEvent(Spine.Event e)
+	private void OnCakeRaceUnlockAnimationEvent(SpineCompactEvent e)
 	{
-		string name = e.Data.Name;
+		string name = e.Name;
 		if (name != null)
 		{
 			if (name == "LockBreak")
@@ -397,7 +398,7 @@ public class MainMenu : MonoBehaviour
 		{
 			return;
 		}
-		if (gearButtonAnimation != null && gearButtonAnimation.isPlaying)
+		if (gearButtonAnimation != null && gearButtonAnimation.IsPlaying)
 		{
 			return;
 		}
@@ -473,7 +474,7 @@ public class MainMenu : MonoBehaviour
 	private GameObject m_crossPromotionOverlay;
 
 	[SerializeField]
-	private Animation gearButtonAnimation;
+	private AnimationPlayback gearButtonAnimation;
 
 	[SerializeField]
 	private PlayerLevelRequirement cakeRaceRequirement;

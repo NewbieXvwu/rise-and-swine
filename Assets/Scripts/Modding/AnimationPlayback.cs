@@ -60,7 +60,7 @@ namespace RiseAndSwine.Modding
 				{
 					return;
 				}
-				if (value == PlaybackClock.Normal)
+				if (value == PlaybackClock.Normal && HasWork)
 				{
 					AnimationPlaybackPlayerLoop.Register(this);
 				}
@@ -283,10 +283,6 @@ namespace RiseAndSwine.Modding
 		private void OnEnable()
 		{
 			m_IsEnabled = true;
-			if (m_Clock == PlaybackClock.Normal)
-			{
-				AnimationPlaybackPlayerLoop.Register(this);
-			}
 			if (m_PlayAutomatically && m_Clip)
 			{
 				Play();
@@ -311,12 +307,38 @@ namespace RiseAndSwine.Modding
 			Tick(delta);
 		}
 
+		internal bool HasWork
+		{
+			get
+			{
+				if (m_Queue.Count > 0)
+				{
+					return true;
+				}
+				for (int i = 0; i < m_States.Count; i++)
+				{
+					if (m_States[i].IsActive)
+					{
+						return true;
+					}
+				}
+				for (int i = 0; i < m_TransientStates.Count; i++)
+				{
+					if (m_TransientStates[i].IsActive)
+					{
+						return true;
+					}
+				}
+				return false;
+			}
+		}
+
 		private void Update()
 		{
 			// Cheap installation guard only; playback evaluation stays in the
 			// legacy animation phase. A replay harness can restore a player-loop
 			// snapshot after this component registered and remove our node.
-			if (m_Clock == PlaybackClock.Normal)
+			if (m_Clock == PlaybackClock.Normal && HasWork)
 			{
 				AnimationPlaybackPlayerLoop.EnsureInstalled(this);
 			}
@@ -333,22 +355,44 @@ namespace RiseAndSwine.Modding
 
 		internal void OnStateTimeChanged(PlaybackState state)
 		{
+			RefreshRegistration();
 		}
 
 		internal void OnStateSpeedChanged(PlaybackState state)
 		{
+			RefreshRegistration();
 		}
 
 		internal void OnStateEnabled(PlaybackState state)
 		{
+			RefreshRegistration();
 		}
 
 		internal void OnStateDisabled(PlaybackState state)
 		{
+			RefreshRegistration();
 		}
 
 		internal void OnStateWeightChanged(PlaybackState state)
 		{
+			RefreshRegistration();
+		}
+
+		private void RefreshRegistration()
+		{
+			if (!m_IsEnabled || m_Clock != PlaybackClock.Normal)
+			{
+				AnimationPlaybackPlayerLoop.Unregister(this);
+				return;
+			}
+			if (HasWork)
+			{
+				AnimationPlaybackPlayerLoop.Register(this);
+			}
+			else
+			{
+				AnimationPlaybackPlayerLoop.Unregister(this);
+			}
 		}
 
 		internal void OnStateLayerChanged(PlaybackState state)
@@ -377,11 +421,16 @@ namespace RiseAndSwine.Modding
 			{
 				m_GraphDirty = true;
 			}
-			EvaluateNow();
+			// Legacy does not sample inside Play; the first pose appears in the
+			// normal animation phase.
 		}
 
 		private void CrossFadeState(PlaybackState state, float fadeLength, PlaybackStopMode mode)
 		{
+			if (m_Clock == PlaybackClock.Normal)
+			{
+				AnimationPlaybackPlayerLoop.Register(this);
+			}
 			bool added = AttachTransient(state);
 			if (!state.IsActive)
 			{
@@ -406,11 +455,14 @@ namespace RiseAndSwine.Modding
 			{
 				m_GraphDirty = true;
 			}
-			EvaluateNow();
 		}
 
 		private void BlendState(PlaybackState state, float targetWeight, float fadeLength)
 		{
+			if (m_Clock == PlaybackClock.Normal)
+			{
+				AnimationPlaybackPlayerLoop.Register(this);
+			}
 			bool added = AttachTransient(state);
 			if (!state.IsActive)
 			{
@@ -425,11 +477,14 @@ namespace RiseAndSwine.Modding
 			{
 				m_GraphDirty = true;
 			}
-			EvaluateNow();
 		}
 
 		private PlaybackState QueueState(string name, PlaybackQueueMode queue, PlaybackStopMode mode, float fadeLength, bool crossFade)
 		{
+			if (m_Clock == PlaybackClock.Normal)
+			{
+				AnimationPlaybackPlayerLoop.Register(this);
+			}
 			AnimationClip clip = GetClip(name);
 			if (!clip)
 			{
@@ -847,9 +902,29 @@ namespace RiseAndSwine.Modding
 					found = true;
 				}
 			}
-			if (!found && animationEvent.messageOptions == SendMessageOptions.RequireReceiver)
+			if (!found)
 			{
-				Debug.LogError($"Animation event '{name}' has no receiver on '{base.name}'.", this);
+				bool namedMethod = false;
+				foreach (MonoBehaviour behaviour in behaviours)
+				{
+					if (!behaviour || behaviour == this)
+					{
+						continue;
+					}
+					foreach (MethodInfo candidate in behaviour.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+					{
+						if (candidate.Name != name)
+						{
+							continue;
+						}
+						namedMethod = true;
+						Debug.LogError($"Animation event '{name}' on {behaviour.GetType().Name} has parameters this adapter cannot pass; only parameterless, AnimationEvent and PlaybackEvent receivers are supported.", behaviour);
+					}
+				}
+				if (!namedMethod && animationEvent.messageOptions == SendMessageOptions.RequireReceiver)
+				{
+					Debug.LogError($"Animation event '{name}' has no receiver on '{base.name}'.", this);
+				}
 			}
 		}
 
@@ -904,6 +979,18 @@ namespace RiseAndSwine.Modding
 			public string property;
 
 			public AnimationCurve curve;
+
+			[NonSerialized]
+			public Renderer Target;
+
+			[NonSerialized]
+			public string BaseProperty;
+
+			[NonSerialized]
+			public string Channel;
+
+			[NonSerialized]
+			public bool Resolved;
 		}
 
 		private readonly List<PlaybackState> m_States = new List<PlaybackState>();

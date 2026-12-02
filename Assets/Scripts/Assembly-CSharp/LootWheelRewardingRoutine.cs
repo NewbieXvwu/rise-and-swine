@@ -30,11 +30,11 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 		ParticleSystem.MainModule confetti2Main = confetti2ParticleSystem.main;
 		confetti2Main.playOnAwake = false;
 		confetti2ParticleSystem.Stop();
-		if (rewardAnimation.state == null)
+		if (rewardAnimation.State == null)
 		{
 			rewardAnimation.Initialize(true);
 		}
-		rewardAnimation.state.Event += OnAnimationEvent;
+		rewardAnimation.State.Event += OnAnimationEvent;
 		backgroundDictionary = new Dictionary<BackgroundType, GameObject>
 		{
 			{
@@ -108,9 +108,9 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 				hornAnimations[i].state.ClearTracks();
 			}
 		}
-		if (rewardAnimation != null && rewardAnimation.state != null)
+		if (rewardAnimation != null && rewardAnimation.State != null)
 		{
-			rewardAnimation.state.End -= OnAnimationEnd;
+			rewardAnimation.State.End -= OnAnimationEnd;
 		}
 	}
 
@@ -173,13 +173,23 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 
 	private void ShowAnimation()
 	{
-		rewardAnimation.state.ClearTracks();
+		rewardAnimation.State.ClearTracks();
 		Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.lootWheelPrizeFly);
-		rewardAnimation.state.AddAnimation(0, rewardAnimationName, false, 0f);
-		rewardAnimation.state.End += OnAnimationEnd;
+		rewardAnimation.State.AddAnimation(0, rewardAnimationName, false, 0f);
+		rewardAnimation.State.End += OnAnimationEnd;
+	}
+
+	private void OnAnimationEnd(SpineCompactAnimationState state, int trackIndex)
+	{
+		HandleAnimationEnd();
 	}
 
 	private void OnAnimationEnd(Spine.AnimationState state, int trackIndex)
+	{
+		HandleAnimationEnd();
+	}
+
+	private void HandleAnimationEnd()
 	{
 		if (icon != null)
 		{
@@ -194,9 +204,18 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 		}
 	}
 
+	private void OnAnimationEvent(SpineCompactAnimationState state, int trackIndex, SpineCompactEvent e)
+	{
+		HandleAnimationEvent(e.Name);
+	}
+
 	private void OnAnimationEvent(Spine.AnimationState state, int trackIndex, Spine.Event e)
 	{
-		string eventName = e.Data.Name;
+		HandleAnimationEvent(e.Data.Name);
+	}
+
+	private void HandleAnimationEvent(string eventName)
+	{
 		if (eventName != null)
 		{
 			if (!(eventName == "ground_hit"))
@@ -287,7 +306,7 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 	private GameObject confettiParticles;
 
 	[SerializeField]
-	private SkeletonAnimation rewardAnimation;
+	private SpineCompactPlayback rewardAnimation;
 
 	[SerializeField]
 	private GameObject epicRewardBackground;

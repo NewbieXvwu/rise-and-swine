@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -524,12 +525,12 @@ public class BaseGameMode : GameMode
 					{
 						Transform transform = superBuildSelection2.transform.Find("AmountText");
 						Transform transform2 = superBuildSelection2.transform.Find("AmountTextShadow");
-						if (transform.GetComponent<TextMesh>().text == string.Empty)
+						if (transform.GetComponent<TextMeshPro>().text == string.Empty)
 						{
 							levelManager.CurrentSuperBluePrint = 0;
 						}
-						transform.GetComponent<TextMesh>().text = text[levelManager.CurrentSuperBluePrint].ToString();
-						transform2.GetComponent<TextMesh>().text = text[levelManager.CurrentSuperBluePrint].ToString();
+						transform.GetComponent<TextMeshPro>().text = text[levelManager.CurrentSuperBluePrint].ToString();
+						transform2.GetComponent<TextMeshPro>().text = text[levelManager.CurrentSuperBluePrint].ToString();
 					}
 					levelManager.SetGameState(LevelManager.GameState.SuperAutoBuilding);
 					if (!levelManager.FirstTime)

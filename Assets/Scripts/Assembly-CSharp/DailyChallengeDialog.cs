@@ -2,6 +2,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using TMPro;
 
 public class DailyChallengeDialog : WPFMonoBehaviour
 {
@@ -28,7 +29,7 @@ public class DailyChallengeDialog : WPFMonoBehaviour
 	private void Awake()
 	{
 		DailyChallengeDialog.instance = this;
-		localizer = new RefreshLocalizer(transform.Find("TimeLeft/Text").GetComponent<TextMesh>());
+		localizer = new RefreshLocalizer(transform.Find("TimeLeft/Text").GetComponent<TextMeshPro>());
 		localizer.Update = (() => string.Format("{0}h {1}m", Singleton<DailyChallenge>.Instance.DailyChallengeTimeLeft.Hours, Singleton<DailyChallenge>.Instance.DailyChallengeTimeLeft.Minutes));
 		DontDestroyOnLoad(this);
 		SceneManager.sceneLoaded += OnSceneLoaded;

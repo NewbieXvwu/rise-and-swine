@@ -23,11 +23,11 @@ public class AnimatedButton : Widget
 	private void Awake()
 	{
 		methodToCall.PrepareCall();
-		if (skeletonAnimation.state == null)
+		if (skeletonAnimation.State == null)
 		{
 			skeletonAnimation.Initialize(true);
 		}
-		skeletonAnimation.state.Event += OnAnimationEvent;
+		skeletonAnimation.State.Event += OnAnimationEvent;
 		if (requirements != null)
 		{
 			PlayerLevelRequirement playerLevelRequirement = requirements;
@@ -35,7 +35,7 @@ public class AnimatedButton : Widget
 		}
 	}
 
-	private void OnAnimationEvent(Spine.AnimationState state, int trackIndex, Spine.Event e)
+	private void OnAnimationEvent(SpineCompactAnimationState state, int trackIndex, SpineCompactEvent e)
 	{
 		if (OnOpenAnimationEvent != null)
 		{
@@ -79,8 +79,8 @@ public class AnimatedButton : Widget
 		string text = (!locked) ? unlockedIdle : lockedIdle;
 		if (!string.IsNullOrEmpty(text))
 		{
-			skeletonAnimation.state.ClearTracks();
-			skeletonAnimation.state.AddAnimation(0, text, true, 0f);
+			skeletonAnimation.State.ClearTracks();
+			skeletonAnimation.State.AddAnimation(0, text, true, 0f);
 			idleSet = true;
 		}
 	}
@@ -90,12 +90,12 @@ public class AnimatedButton : Widget
 		string key = string.Format("UnlockShown_{0}", gameObject.name);
 		if (!string.IsNullOrEmpty(unlock) && (forcePlayUnlock || !GameProgress.GetBool(key, false, GameProgress.Location.Local, null)))
 		{
-			skeletonAnimation.state.ClearTracks();
-			skeletonAnimation.state.AddAnimation(0, unlock, false, 0f);
+			skeletonAnimation.State.ClearTracks();
+			skeletonAnimation.State.AddAnimation(0, unlock, false, 0f);
 			GameProgress.SetBool(key, true, GameProgress.Location.Local);
 			if (!string.IsNullOrEmpty(unlockedIdle))
 			{
-				skeletonAnimation.state.AddAnimation(0, unlockedIdle, true, 0f);
+				skeletonAnimation.State.AddAnimation(0, unlockedIdle, true, 0f);
 			}
 			idleSet = true;
 			locked = false;
@@ -108,15 +108,15 @@ public class AnimatedButton : Widget
 		{
 			if (!string.IsNullOrEmpty(touchLocked) || !string.IsNullOrEmpty(lockedIdle))
 			{
-				skeletonAnimation.state.ClearTracks();
+				skeletonAnimation.State.ClearTracks();
 			}
 			if (!string.IsNullOrEmpty(touchLocked))
 			{
-				skeletonAnimation.state.AddAnimation(0, touchLocked, false, 0f);
+				skeletonAnimation.State.AddAnimation(0, touchLocked, false, 0f);
 			}
 			if (!string.IsNullOrEmpty(lockedIdle))
 			{
-				skeletonAnimation.state.AddAnimation(0, lockedIdle, true, 0f);
+				skeletonAnimation.State.AddAnimation(0, lockedIdle, true, 0f);
 			}
 		}
 		if (eventToSend.HasEvent())
@@ -141,10 +141,10 @@ public class AnimatedButton : Widget
 		}
 	}
 
-	public Action<Spine.Event> OnOpenAnimationEvent;
+	public Action<SpineCompactEvent> OnOpenAnimationEvent;
 
 	[SerializeField]
-	private SkeletonAnimation skeletonAnimation;
+	private SpineCompactPlayback skeletonAnimation;
 
 	[SerializeField]
 	private string lockedIdle;
