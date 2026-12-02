@@ -1162,12 +1162,11 @@ public class ConstructionUI : WPFMonoBehaviour
 						BasePart basePart = m_contraption.FindPartAt(coordX + j, coordY + i);
 						if (basePart && (basePart.m_partType == BasePart.PartType.Rope || basePart.m_partType == BasePart.PartType.Spring))
 						{
-							goto IL_79;
+							continue;
 						}
 					}
 					ClearNonChassisPart(coordX + j, coordY + i);
 				}
-			IL_79:;
 			}
 		}
 		if (!part.IsPartOfChassis())
