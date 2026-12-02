@@ -79,6 +79,29 @@ public static class SpineBatchCutover
 		new Rig { Name = "TV_Balloon", Data = "Assets/ScriptableObject/TV_Balloon_SkeletonData.asset", Prefabs = Array.Empty<string>(), Scenes = new[] { "Assets/Scene/Scenes/UI/CakeRaceMenu.unity", "Assets/Scene/Scenes/UI/MainMenu.unity" } },
 	};
 
+	[MenuItem("Tools/Rise and Swine/Spine Bake/Batch 7")]
+	public static void BakeAndCutOverBatch7()
+	{
+		foreach (Rig rig in Batch7)
+		{
+			SkeletonDataAsset data = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.Data);
+			if (data == null) throw new InvalidOperationException("Missing " + rig.Data);
+			if (data.fromAnimation.Length > 0) throw new InvalidOperationException(rig.Name + " has per-pair mixes; the cutover only carries the default mix.");
+			var options = new SpineBakeOptions
+			{
+				OutputFolder = "Assets/SpineBaked/Batch7/" + rig.Name,
+				SkinName = "default",
+				DefaultAnimation = string.Empty,
+				PrefabName = rig.Name + "_Baked",
+			};
+			SpineBakeResult result = SpineCompactBaker.BakeRig(data, options);
+			foreach (string prefab in rig.Prefabs) CutPrefab(rig, data, result.PrefabPath, prefab);
+			foreach (string scene in rig.Scenes) CutScene(rig, data, result.PrefabPath, scene);
+			Debug.Log("Batch 7: " + rig.Name + " baked " + result.RendererCount + " renderers");
+		}
+		AssetDatabase.SaveAssets();
+	}
+
 	[MenuItem("Tools/Rise and Swine/Spine Bake/Batch 6")]
 	public static void BakeAndCutOverBatch6()
 	{
@@ -129,6 +152,11 @@ public static class SpineBatchCutover
 		new Rig { Name = "Judge_Pig", Data = "Assets/ScriptableObject/Judge_Pig_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab" }, Scenes = Array.Empty<string>() },
 		new Rig { Name = "FindTheStatues", Data = "Assets/ScriptableObject/FindTheStatues_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/EpisodeButtonStatueSandbox.prefab" }, Scenes = Array.Empty<string>() },
 		new Rig { Name = "EndScreen_Score", Data = "Assets/ScriptableObject/EndScreen_Score_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab" }, Scenes = Array.Empty<string>() },
+	};
+
+	private static readonly Rig[] Batch7 =
+	{
+		new Rig { Name = "Bomb", Data = "Assets/ScriptableObject/Bomb_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/InGameFlightMenu.prefab" }, Scenes = Array.Empty<string>() },
 	};
 
 	private static readonly Rig[] Batch6 =
@@ -589,7 +617,11 @@ public static class SpineBatchCutover
 			else if (behaviour is LootCrateSlot) AssignIfEmpty(behaviour, new SerializedObject(behaviour).FindProperty("skeletonAnimation"), playback);
 			else if (behaviour is DoubleRewardButton) AssignIfEmpty(behaviour, new SerializedObject(behaviour).FindProperty("sklAnimation"), playback);
 			else if (behaviour is LevelComplete) AssignIfEmpty(behaviour, new SerializedObject(behaviour).FindProperty("doubleRewardAnimation"), playback);
-			else if (behaviour is CakeRaceHUD) AssignIfEmpty(behaviour, new SerializedObject(behaviour).FindProperty("cakeBarAnimation"), playback);
+			else if (behaviour is CakeRaceHUD)
+			{
+				AssignIfEmpty(behaviour, new SerializedObject(behaviour).FindProperty("cakeBarAnimation"), playback);
+				AssignIfEmpty(behaviour, new SerializedObject(behaviour).FindProperty("timeBombAnimation"), playback);
+			}
 			else if (behaviour is KingsFavoriteBubble) AssignIfEmpty(behaviour, new SerializedObject(behaviour).FindProperty("anim"), playback);
 			else if (behaviour is DailyChallengeButton) AssignIfEmpty(behaviour, new SerializedObject(behaviour).FindProperty("anim"), playback);
 		}
