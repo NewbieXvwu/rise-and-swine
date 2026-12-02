@@ -84,5 +84,8 @@ All are exact within the run-to-run noise.
 - `python3 -I tools/check.py`: All checks passed.
 - `SpineBakeParity.RunAll`: pass, including callback parity and
   `CheckBatch6Consumers`.
-- Full EditMode and PlayMode in a fresh process: recorded with the PR.
+- Full EditMode in a fresh process: 122 total, 119 passed, 0 failed, 3
+  `AudioOutputTests` inconclusive (audio is disabled in this checkout),
+  `PhysicsReplayTests.Strict` included and passed.
+- Full PlayMode in a fresh process: 51/51 passed.
 - `git diff origin/main...HEAD -- Assets/Resources/localization/fonts`: empty.
