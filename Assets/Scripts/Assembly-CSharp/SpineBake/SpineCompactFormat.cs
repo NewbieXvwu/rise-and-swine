@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
 using System.Text;
 using UnityEngine;
 
@@ -11,7 +12,7 @@ using UnityEngine;
 /// </summary>
 public static class SpineCompactFormat
 {
-	private const int Magic = 0x53424334;
+	private const int Magic = 0x53424335;
 	private const int Magic2 = 0x53424332;
 	private const int Magic3 = 0x53424333;
 
@@ -44,18 +45,19 @@ public static class SpineCompactFormat
 		using (var reader = new BinaryReader(stream, Encoding.UTF8))
 		{
 			int magic = reader.ReadInt32();
-			if (magic != Magic && magic != Magic3 && magic != Magic2)
+			if (magic != Magic && magic != Magic3 && magic != Magic2 && magic != 0x53424334)
 			{
 				Debug.LogError("SpineCompactFormat: not a compact clip file; rebake it.");
 				return new SpineCompactClipData[0];
 			}
 			bool hasBoneFlags = magic >= Magic3;
-			bool hasMeshGeometry = magic == Magic;
+			bool hasMeshGeometry = magic == Magic || magic == 0x53424334;
+			bool hasConstraints = magic == Magic;
 			int count = reader.ReadInt32();
 			var clips = new SpineCompactClipData[count];
 			for (int i = 0; i < count; i++)
 			{
-				clips[i] = ReadClip(reader, hasBoneFlags, hasMeshGeometry);
+				clips[i] = ReadClip(reader, hasBoneFlags, hasMeshGeometry, hasConstraints);
 			}
 			return clips;
 		}
@@ -76,6 +78,43 @@ public static class SpineCompactFormat
 			w.Write(item.InheritScale);
 			w.Write(item.ShearX);
 			w.Write(item.ShearY);
+		});
+		WriteArray(writer, clip.Constraints, (w, item) =>
+		{
+			w.Write(item.Kind);
+			w.Write(item.Name ?? string.Empty);
+			WriteArray(w, item.BonePaths, (ww, path) => ww.Write(path ?? string.Empty));
+			w.Write(item.TargetPath ?? string.Empty);
+			w.Write(item.TargetSlotIndex);
+			w.Write(item.PathName ?? string.Empty);
+			w.Write(item.OffsetRotation);
+			w.Write(item.OffsetX);
+			w.Write(item.OffsetY);
+			w.Write(item.OffsetScaleX);
+			w.Write(item.OffsetScaleY);
+			w.Write(item.OffsetShearY);
+			w.Write(item.RotateMix);
+			w.Write(item.TranslateMix);
+			w.Write(item.ScaleMix);
+			w.Write(item.ShearMix);
+			w.Write(item.Position);
+			w.Write(item.Spacing);
+			w.Write(item.PositionMode);
+			w.Write(item.SpacingMode);
+			w.Write(item.RotateMode);
+			WriteFloats(w, item.PathVertices);
+			WriteFloats(w, item.PathLengths);
+			w.Write(item.PathClosed);
+			w.Write(item.PathConstantSpeed);
+		});
+		WriteArray(writer, clip.ConstraintTracks, (w, item) =>
+		{
+			w.Write(item.Kind);
+			w.Write(item.ConstraintIndex);
+			WriteFloats(w, item.Times);
+			WriteFloats(w, item.Values);
+			WriteBytes(w, item.CurveTypes);
+			WriteInts(w, item.CurveOffsets);
 		});
 		WriteArray(writer, clip.Bones, (w, item) =>
 		{
@@ -208,7 +247,7 @@ public static class SpineCompactFormat
 		});
 	}
 
-	private static SpineCompactClipData ReadClip(BinaryReader reader, bool hasBoneFlags, bool hasMeshGeometry)
+	private static SpineCompactClipData ReadClip(BinaryReader reader, bool hasBoneFlags, bool hasMeshGeometry, bool hasConstraints)
 	{
 		var clip = new SpineCompactClipData
 		{
@@ -234,6 +273,43 @@ public static class SpineCompactFormat
 			}
 			return setup;
 		});
+		clip.Constraints = hasConstraints ? ReadArray(reader, r => new SpineCompactConstraint
+		{
+			Kind = r.ReadInt32(),
+			Name = r.ReadString(),
+			BonePaths = ReadArray(r, rr => rr.ReadString()),
+			TargetPath = r.ReadString(),
+			TargetSlotIndex = r.ReadInt32(),
+			PathName = r.ReadString(),
+			OffsetRotation = r.ReadSingle(),
+			OffsetX = r.ReadSingle(),
+			OffsetY = r.ReadSingle(),
+			OffsetScaleX = r.ReadSingle(),
+			OffsetScaleY = r.ReadSingle(),
+			OffsetShearY = r.ReadSingle(),
+			RotateMix = r.ReadSingle(),
+			TranslateMix = r.ReadSingle(),
+			ScaleMix = r.ReadSingle(),
+			ShearMix = r.ReadSingle(),
+			Position = r.ReadSingle(),
+			Spacing = r.ReadSingle(),
+			PositionMode = r.ReadInt32(),
+			SpacingMode = r.ReadInt32(),
+			RotateMode = r.ReadInt32(),
+			PathVertices = ReadFloats(r),
+			PathLengths = ReadFloats(r),
+			PathClosed = r.ReadBoolean(),
+			PathConstantSpeed = r.ReadBoolean(),
+		}) : Array.Empty<SpineCompactConstraint>();
+		clip.ConstraintTracks = hasConstraints ? ReadArray(reader, r => new SpineCompactConstraintTrack
+		{
+			Kind = r.ReadInt32(),
+			ConstraintIndex = r.ReadInt32(),
+			Times = ReadFloats(r),
+			Values = ReadFloats(r),
+			CurveTypes = ReadBytes(r),
+			CurveOffsets = ReadInts(r),
+		}) : Array.Empty<SpineCompactConstraintTrack>();
 		clip.Bones = ReadArray(reader, r => new SpineCompactBoneTrack
 		{
 			Path = r.ReadString(),

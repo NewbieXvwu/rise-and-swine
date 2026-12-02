@@ -83,6 +83,12 @@ public static class SpineBakeParity
 		new Rig { Name = "Hidden_Loot", DataPath = "Assets/ScriptableObject/Hidden_Loot_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeLootCrate.prefab", PlayerPath = "PigAnimation", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	};
 
+	internal static readonly Rig[] Batch7Constraints =
+	{
+		new Rig { Name = "RoadHogs", DataPath = "Assets/ScriptableObject/RoadHogs_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonRace.prefab", PlayerPath = "EpisodeAnimation", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "GroundHogDay", DataPath = "Assets/ScriptableObject/GroundHogDay_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonJungle.prefab", PlayerPath = "EpisodeAnimation", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+	};
+
 	internal static readonly Rig ElPorkado = new Rig
 	{
 		Name = "ElPorkado",
@@ -113,6 +119,7 @@ public static class SpineBakeParity
 			CheckBatch4Consumers,
 			RunBatch5,
 			RunBatch6,
+			RunBatch7Constraints,
 			CheckBatchSetup,
 			CheckFollowerTransforms,
 			SpineBakeCallbackParity.Run,
@@ -389,6 +396,8 @@ public static class SpineBakeParity
 		{
 			Slot slot = reference.DrawOrder.Items[i];
 			if (slot.Attachment == null) continue;
+			// A path attachment is the guide a PathConstraint follows, not a drawable.
+			if (slot.Attachment is PathAttachment) continue;
 			if (!(slot.Attachment is RegionAttachment) && !(slot.Attachment is MeshAttachment))
 			{
 				return label + ": unsupported attachment " + slot.Attachment.GetType().Name + " on " + slot.Data.Name;
@@ -744,6 +753,105 @@ public static class SpineBakeParity
 		string consumer = CheckBatch5Consumers();
 		if (consumer != null) return consumer;
 		return CheckBatch5OverrideFollower();
+	}
+
+	public static string RunBatch7Constraints()
+	{
+		foreach (Rig rig in Batch7Constraints)
+		{
+			string bones = CheckConstraintBones(rig);
+			if (bones != null) return bones;
+			string error = RunRigSampling(rig);
+			if (error != null) return error;
+		}
+		return CheckBatch7ConstraintConsumers();
+	}
+
+	private static string CheckConstraintBones(Rig rig)
+	{
+		SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.DataPath);
+		if (dataAsset == null) return rig.Name + ": missing " + rig.DataPath;
+		SkeletonData data = dataAsset.GetSkeletonData(false);
+		using (var baked = new BakedInstance(rig.PrefabPath, dataAsset, playerPath: rig.PlayerPath))
+		{
+			var reference = new Skeleton(data);
+			reference.SetSkin(data.DefaultSkin);
+			foreach (Animation animation in data.Animations)
+			{
+				for (int i = 0; i <= 200; i++)
+				{
+					float time = animation.Duration * i / 200f;
+					SamplePose(reference, animation, baked.Playback, time, false);
+					string error = CompareConstraintBones(rig.Name + " " + animation.Name + " t=" + time.ToString("R", CultureInfo.InvariantCulture), reference, baked.Playback, data);
+					if (error != null) return error;
+				}
+			}
+		}
+		return null;
+	}
+
+	private static string CompareConstraintBones(string label, Skeleton reference, SpineCompactPlayback playback, SkeletonData data)
+	{
+		SpineCompactSkeleton compact = playback.Skeleton;
+		SpineCompactClipData clip = SpineCompactFormat.Unpack(playback.Clip.bytes)[0];
+		int index = 0;
+		foreach (TransformConstraintData constraint in data.TransformConstraints)
+		{
+			for (int i = 0; i < constraint.Bones.Count; i++)
+			{
+				string error = CompareBone(label, reference.FindBone(constraint.Bones.Items[i].Name), compact, clip.Constraints[index].BonePaths[i]);
+				if (error != null) return error;
+			}
+			index++;
+		}
+		foreach (PathConstraintData constraint in data.PathConstraints)
+		{
+			for (int i = 0; i < constraint.Bones.Count; i++)
+			{
+				string error = CompareBone(label, reference.FindBone(constraint.Bones.Items[i].Name), compact, clip.Constraints[index].BonePaths[i]);
+				if (error != null) return error;
+			}
+			index++;
+		}
+		return null;
+	}
+
+	private static string CompareBone(string label, Bone bone, SpineCompactSkeleton compact, string path)
+	{
+		if (!compact.GetBoneWorld(path, out float a, out float b, out float c, out float d, out float x, out float y))
+		{
+			return label + ": compact skeleton has no bone " + path;
+		}
+		if (a != bone.A || b != bone.B || c != bone.C || d != bone.D || x != bone.WorldX || y != bone.WorldY)
+		{
+			return string.Format(CultureInfo.InvariantCulture, "{0}: bone {1} compact ({2:R},{3:R},{4:R},{5:R},{6:R},{7:R}) Spine ({8:R},{9:R},{10:R},{11:R},{12:R},{13:R})", label, path, a, b, c, d, x, y, bone.A, bone.B, bone.C, bone.D, bone.WorldX, bone.WorldY);
+		}
+		return null;
+	}
+
+	private static string CheckBatch7ConstraintConsumers()
+	{
+		SkeletonDataAsset[] data =
+		{
+			AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>("Assets/ScriptableObject/RoadHogs_SkeletonData.asset"),
+			AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>("Assets/ScriptableObject/GroundHogDay_SkeletonData.asset"),
+		};
+		string[] prefabs = { "Assets/Prefab/EpisodeButtonRace.prefab", "Assets/Prefab/EpisodeButtonJungle.prefab" };
+		for (int i = 0; i < prefabs.Length; i++)
+		{
+			GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabs[i]);
+			if (prefab == null) return prefabs[i] + ": missing";
+			Transform owner = prefab.transform.Find("EpisodeAnimation");
+			if (owner == null) return prefabs[i] + ": no EpisodeAnimation";
+			SpineCompactPlayback playback = owner.GetComponent<SpineCompactPlayback>();
+			if (playback == null || playback.Clip == null) return prefabs[i] + ": EpisodeAnimation has no compact clip";
+			if (!playback.Clip.name.StartsWith((i == 0 ? "RoadHogs_" : "GroundHogDay_"), StringComparison.Ordinal)) return prefabs[i] + ": EpisodeAnimation plays " + playback.Clip.name;
+			foreach (SkeletonAnimation animation in prefab.GetComponentsInChildren<SkeletonAnimation>(true))
+			{
+				if (animation.skeletonDataAsset == data[i]) return prefabs[i] + ": legacy " + data[i].name + " SkeletonAnimation remains";
+			}
+		}
+		return null;
 	}
 
 	public static string RunBatch6()

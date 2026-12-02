@@ -79,6 +79,29 @@ public static class SpineBatchCutover
 		new Rig { Name = "TV_Balloon", Data = "Assets/ScriptableObject/TV_Balloon_SkeletonData.asset", Prefabs = Array.Empty<string>(), Scenes = new[] { "Assets/Scene/Scenes/UI/CakeRaceMenu.unity", "Assets/Scene/Scenes/UI/MainMenu.unity" } },
 	};
 
+	[MenuItem("Tools/Rise and Swine/Spine Bake/Batch 7 Constraints")]
+	public static void BakeAndCutOverBatch7Constraints()
+	{
+		foreach (Rig rig in Batch7Constraints)
+		{
+			SkeletonDataAsset data = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.Data);
+			if (data == null) throw new InvalidOperationException("Missing " + rig.Data);
+			if (data.fromAnimation.Length > 0) throw new InvalidOperationException(rig.Name + " has per-pair mixes; the cutover only carries the default mix.");
+			var options = new SpineBakeOptions
+			{
+				OutputFolder = "Assets/SpineBaked/Batch7/" + rig.Name,
+				SkinName = "default",
+				DefaultAnimation = string.Empty,
+				PrefabName = rig.Name + "_Baked",
+			};
+			SpineBakeResult result = SpineCompactBaker.BakeRig(data, options);
+			foreach (string prefab in rig.Prefabs) CutPrefab(rig, data, result.PrefabPath, prefab);
+			foreach (string scene in rig.Scenes) CutScene(rig, data, result.PrefabPath, scene);
+			Debug.Log("Batch 7 constraints: " + rig.Name + " baked " + result.RendererCount + " renderers");
+		}
+		AssetDatabase.SaveAssets();
+	}
+
 	[MenuItem("Tools/Rise and Swine/Spine Bake/Batch 6")]
 	public static void BakeAndCutOverBatch6()
 	{
@@ -129,6 +152,12 @@ public static class SpineBatchCutover
 		new Rig { Name = "Judge_Pig", Data = "Assets/ScriptableObject/Judge_Pig_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab" }, Scenes = Array.Empty<string>() },
 		new Rig { Name = "FindTheStatues", Data = "Assets/ScriptableObject/FindTheStatues_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/EpisodeButtonStatueSandbox.prefab" }, Scenes = Array.Empty<string>() },
 		new Rig { Name = "EndScreen_Score", Data = "Assets/ScriptableObject/EndScreen_Score_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab" }, Scenes = Array.Empty<string>() },
+	};
+
+	private static readonly Rig[] Batch7Constraints =
+	{
+		new Rig { Name = "RoadHogs", Data = "Assets/ScriptableObject/RoadHogs_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/EpisodeButtonRace.prefab" }, Scenes = Array.Empty<string>() },
+		new Rig { Name = "GroundHogDay", Data = "Assets/ScriptableObject/GroundHogDay_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/EpisodeButtonJungle.prefab" }, Scenes = Array.Empty<string>() },
 	};
 
 	private static readonly Rig[] Batch6 =

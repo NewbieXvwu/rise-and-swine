@@ -58,6 +58,25 @@ public sealed class SpineCompactSkeleton
 		public float ScaleZ;
 	}
 
+	private sealed class ConstraintState
+	{
+		public SpineCompactConstraint Data;
+		public BoneState[] Bones;
+		public BoneState Target;
+		public float RotateMix;
+		public float TranslateMix;
+		public float ScaleMix;
+		public float ShearMix;
+		public float Position;
+		public float Spacing;
+		public float[] Spaces = Array.Empty<float>();
+		public float[] Positions = Array.Empty<float>();
+		public float[] World = Array.Empty<float>();
+		public float[] Curves = Array.Empty<float>();
+		public float[] Lengths = Array.Empty<float>();
+		public readonly float[] Segments = new float[10];
+	}
+
 	private readonly Transform m_Root;
 
 	private readonly SpineCompactClipData m_SetupClip;
@@ -66,6 +85,9 @@ public sealed class SpineCompactSkeleton
 	private readonly Dictionary<string, SpineCompactBoneOverride> m_Overrides = new Dictionary<string, SpineCompactBoneOverride>(StringComparer.Ordinal);
 
 	private readonly Dictionary<string, BoneState> m_Bones = new Dictionary<string, BoneState>(StringComparer.Ordinal);
+
+	private readonly List<ConstraintState> m_Constraints = new List<ConstraintState>();
+	private readonly HashSet<int> m_PathSlots = new HashSet<int>();
 
 	private readonly List<BoneState> m_BoneOrder = new List<BoneState>();
 
@@ -177,6 +199,7 @@ public sealed class SpineCompactSkeleton
 		{
 			bone.Parent = m_Bones.TryGetValue(bone.ParentPath, out BoneState parent) ? parent : null;
 		}
+		BuildConstraints();
 		if (writeSetupPose)
 		{
 			SetToSetupPose();
@@ -207,6 +230,43 @@ public sealed class SpineCompactSkeleton
 
 	/// <summary>Slot indices from back to front.</summary>
 	public IReadOnlyList<int> DrawOrder => m_DrawOrder;
+
+	private void BuildConstraints()
+	{
+		SpineCompactConstraint[] data = m_SetupClip.Constraints;
+		if (data == null || data.Length == 0) return;
+		foreach (SpineCompactConstraint source in data)
+		{
+			var state = new ConstraintState
+			{
+				Data = source,
+				Bones = new BoneState[source.BonePaths.Length],
+				RotateMix = source.RotateMix,
+				TranslateMix = source.TranslateMix,
+				ScaleMix = source.ScaleMix,
+				ShearMix = source.ShearMix,
+				Position = source.Position,
+				Spacing = source.Spacing,
+			};
+			for (int i = 0; i < source.BonePaths.Length; i++)
+			{
+				if (!m_Bones.TryGetValue(source.BonePaths[i], out state.Bones[i]))
+				{
+					throw new InvalidOperationException("Constraint " + source.Name + " has no bone " + source.BonePaths[i]);
+				}
+			}
+			if (!m_Bones.TryGetValue(source.TargetPath, out state.Target))
+			{
+				throw new InvalidOperationException("Constraint " + source.Name + " has no target " + source.TargetPath);
+			}
+			m_Constraints.Add(state);
+			if (source.Kind == 1)
+			{
+				m_PathSlots.Add(source.TargetSlotIndex);
+				m_SetupAttachments[source.TargetSlotIndex] = source.PathName;
+			}
+		}
+	}
 
 	public void SetToSetupPose()
 	{
@@ -290,6 +350,7 @@ public sealed class SpineCompactSkeleton
 			if (clip.Bones[i] == null) throw new System.InvalidOperationException("SpineCompactSkeleton.Apply: clip " + clip.Name + " bone track " + i + " is null");
 			ApplyBone(clip, clip.Bones[i], time, alpha);
 		}
+		ApplyConstraintTracks(clip, time, alpha);
 		if (clip.Ears.Length > 0)
 		{
 			UpdateBoneTransforms();
@@ -418,7 +479,13 @@ public sealed class SpineCompactSkeleton
 	{
 		for (int i = 0; i < m_BoneOrder.Count; i++)
 		{
-			BoneState bone = m_BoneOrder[i];
+			UpdateBoneMatrix(m_BoneOrder[i]);
+		}
+		ApplyConstraints();
+	}
+
+	private void UpdateBoneMatrix(BoneState bone)
+	{
 			float x = bone.Position.x;
 			float y = bone.Position.y;
 			float rotation = bone.Rotation;
@@ -442,7 +509,7 @@ public sealed class SpineCompactSkeleton
 				bone.WorldX = x;
 				bone.WorldY = y;
 				bone.WorldSignX = (float)Math.Sign(scaleX);
-				continue;
+				return;
 			}
 			float num5 = parent.A;
 			float num6 = parent.B;
@@ -530,7 +597,575 @@ public sealed class SpineCompactSkeleton
 				bone.C = num3;
 				bone.D = num4;
 			}
+
 		}
+	private void ApplyConstraints()
+	{
+		for (int i = 0; i < m_Constraints.Count; i++)
+		{
+			ConstraintState constraint = m_Constraints[i];
+			if (constraint.Data.Kind == 0) ApplyTransformConstraint(constraint);
+			else ApplyPathConstraint(constraint);
+			for (int b = 0; b < m_BoneOrder.Count; b++)
+			{
+				if (IsDescendantOf(m_BoneOrder[b], constraint.Bones)) UpdateBoneMatrix(m_BoneOrder[b]);
+			}
+		}
+	}
+
+	private static bool IsDescendantOf(BoneState bone, BoneState[] ancestors)
+	{
+		BoneState parent = bone.Parent;
+		while (parent != null)
+		{
+			for (int i = 0; i < ancestors.Length; i++)
+			{
+				if (parent == ancestors[i]) return true;
+			}
+			parent = parent.Parent;
+		}
+		return false;
+	}
+
+	/// <summary>TransformConstraint.Update, exactly as Spine 3.4 applies it.</summary>
+	private static void ApplyTransformConstraint(ConstraintState constraint)
+	{
+		float rotateMix = constraint.RotateMix;
+		float translateMix = constraint.TranslateMix;
+		float scaleMix = constraint.ScaleMix;
+		float shearMix = constraint.ShearMix;
+		BoneState target = constraint.Target;
+		float a = target.A;
+		float b = target.B;
+		float c = target.C;
+		float d = target.D;
+		SpineCompactConstraint data = constraint.Data;
+		for (int i = 0; i < constraint.Bones.Length; i++)
+		{
+			BoneState bone = constraint.Bones[i];
+			if (rotateMix > 0f)
+			{
+				float a2 = bone.A;
+				float b2 = bone.B;
+				float c2 = bone.C;
+				float d2 = bone.D;
+				float rotation = (float)Math.Atan2(c, a) - (float)Math.Atan2(c2, a2) + data.OffsetRotation * 0.0174532924f;
+				if (rotation > 3.14159274f) rotation -= 6.28318548f;
+				else if (rotation < -3.14159274f) rotation += 6.28318548f;
+				rotation *= rotateMix;
+				float cos = Spine.MathUtils.Cos(rotation);
+				float sin = Spine.MathUtils.Sin(rotation);
+				bone.A = cos * a2 - sin * c2;
+				bone.B = cos * b2 - sin * d2;
+				bone.C = sin * a2 + cos * c2;
+				bone.D = sin * b2 + cos * d2;
+			}
+			if (translateMix > 0f)
+			{
+				float worldX = data.OffsetX * target.A + data.OffsetY * target.B + target.WorldX;
+				float worldY = data.OffsetX * target.C + data.OffsetY * target.D + target.WorldY;
+				bone.WorldX += (worldX - bone.WorldX) * translateMix;
+				bone.WorldY += (worldY - bone.WorldY) * translateMix;
+			}
+			if (scaleMix > 0f)
+			{
+				float length = (float)Math.Sqrt(bone.A * bone.A + bone.C * bone.C);
+				float targetLength = (float)Math.Sqrt(a * a + c * c);
+				float scale = length <= 1E-05f ? 0f : (length + (targetLength - length + data.OffsetScaleX) * scaleMix) / length;
+				bone.A *= scale;
+				bone.C *= scale;
+				length = (float)Math.Sqrt(bone.B * bone.B + bone.D * bone.D);
+				targetLength = (float)Math.Sqrt(b * b + d * d);
+				scale = length <= 1E-05f ? 0f : (length + (targetLength - length + data.OffsetScaleY) * scaleMix) / length;
+				bone.B *= scale;
+				bone.D *= scale;
+			}
+			if (shearMix > 0f)
+			{
+				float b2 = bone.B;
+				float d2 = bone.D;
+				float angle = Spine.MathUtils.Atan2(d2, b2);
+				float delta = Spine.MathUtils.Atan2(d, b) - Spine.MathUtils.Atan2(c, a) - (angle - Spine.MathUtils.Atan2(bone.C, bone.A));
+				if (delta > 3.14159274f) delta -= 6.28318548f;
+				else if (delta < -3.14159274f) delta += 6.28318548f;
+				delta = angle + (delta + data.OffsetShearY * 0.0174532924f) * shearMix;
+				float length = (float)Math.Sqrt(b2 * b2 + d2 * d2);
+				bone.B = Spine.MathUtils.Cos(delta) * length;
+				bone.D = Spine.MathUtils.Sin(delta) * length;
+			}
+		}
+	}
+
+	/// <summary>PathConstraint.Update and ComputeWorldPositions, exactly as Spine 3.4 applies them.</summary>
+	private void ApplyPathConstraint(ConstraintState constraint)
+	{
+		SpineCompactConstraint data = constraint.Data;
+		if (data.PathVertices == null || data.PathVertices.Length == 0) return;
+		float rotateMix = constraint.RotateMix;
+		float translateMix = constraint.TranslateMix;
+		bool translate = translateMix > 0f;
+		bool rotate = rotateMix > 0f;
+		if (!translate && !rotate) return;
+		bool lengthSpacing = data.SpacingMode == 0;
+		bool tangent = data.RotateMode == 0;
+		bool chainScale = data.RotateMode == 2;
+		int count = constraint.Bones.Length;
+		int spacesCount = tangent ? count : count + 1;
+		Resize(ref constraint.Spaces, spacesCount);
+		float[] lengths = null;
+		float spacing = constraint.Spacing;
+		if (chainScale || lengthSpacing)
+		{
+			if (chainScale) lengths = Resize(ref constraint.Lengths, count);
+			for (int i = 0; i < spacesCount - 1; i++)
+			{
+				BoneState bone = constraint.Bones[i];
+				float length = bone.Scale.x;
+				float x = length * bone.A;
+				float y = length * bone.C;
+				length = (float)Math.Sqrt(x * x + y * y);
+				if (chainScale) lengths[i] = length;
+				constraint.Spaces[i + 1] = lengthSpacing ? Math.Max(0f, length + spacing) : spacing;
+			}
+		}
+		else
+		{
+			for (int i = 1; i < spacesCount; i++) constraint.Spaces[i] = spacing;
+		}
+				float[] positions = ComputeWorldPositions(constraint, spacesCount, tangent, data.PositionMode == 1, data.SpacingMode == 2);
+		float offsetRotation = data.OffsetRotation;
+		bool chain = data.RotateMode == 1 && offsetRotation == 0f;
+		int k = 0;
+		int p = 3;
+		while (k < count)
+		{
+			BoneState bone = constraint.Bones[k];
+			bone.WorldX += (positions[0] - bone.WorldX) * translateMix;
+			bone.WorldY += (positions[1] - bone.WorldY) * translateMix;
+			float nextX = positions[p];
+			float nextY = positions[p + 1];
+			float dx = nextX - positions[0];
+			float dy = nextY - positions[1];
+			if (chainScale)
+			{
+				float original = lengths[k];
+				if (original != 0f)
+				{
+					float scale = ((float)Math.Sqrt(dx * dx + dy * dy) / original - 1f) * rotateMix + 1f;
+					bone.A *= scale;
+					bone.C *= scale;
+				}
+			}
+			positions[0] = nextX;
+			positions[1] = nextY;
+			if (rotate)
+			{
+				float a = bone.A;
+				float b = bone.B;
+				float c = bone.C;
+				float d = bone.D;
+				float angle;
+				if (tangent) angle = positions[p - 1];
+				else if (constraint.Spaces[k + 1] == 0f) angle = positions[p + 2];
+				else angle = Spine.MathUtils.Atan2(dy, dx);
+				angle -= Spine.MathUtils.Atan2(c, a) - offsetRotation * 0.0174532924f;
+				float cos;
+				float sin;
+				if (chain)
+				{
+					cos = Spine.MathUtils.Cos(angle);
+					sin = Spine.MathUtils.Sin(angle);
+					float length = bone.Scale.x;
+					positions[0] += (length * (cos * a - sin * c) - dx) * rotateMix;
+					positions[1] += (length * (sin * a + cos * c) - dy) * rotateMix;
+				}
+				if (angle > 3.14159274f) angle -= 6.28318548f;
+				else if (angle < -3.14159274f) angle += 6.28318548f;
+				angle *= rotateMix;
+				cos = Spine.MathUtils.Cos(angle);
+				sin = Spine.MathUtils.Sin(angle);
+				bone.A = cos * a - sin * c;
+				bone.B = cos * b - sin * d;
+				bone.C = sin * a + cos * c;
+				bone.D = sin * b + cos * d;
+			}
+			k++;
+			p += 3;
+		}
+			}
+
+	private float[] ComputeWorldPositions(ConstraintState constraint, int spacesCount, bool tangents, bool percentPosition, bool percentSpacing)
+	{
+		SpineCompactConstraint data = constraint.Data;
+		float position = constraint.Position;
+		float[] spaces = constraint.Spaces;
+		float[] positions = Resize(ref constraint.Positions, spacesCount * 3 + 2);
+		bool closed = data.PathClosed;
+		int worldLength = data.PathVertices.Length;
+		int segments = worldLength / 6;
+		int current = -1;
+		float total;
+		float[] world;
+		if (!data.PathConstantSpeed)
+		{
+			float[] lengths = data.PathLengths;
+			segments -= closed ? 1 : 2;
+			total = lengths[segments];
+			if (percentPosition) position *= total;
+			if (percentSpacing)
+			{
+				for (int s = 0; s < spacesCount; s++) spaces[s] *= total;
+			}
+			world = Resize(ref constraint.World, 8);
+			int i = 0;
+			int output = 0;
+			int previous = 0;
+			while (i < spacesCount)
+			{
+				float value = spaces[i];
+				position += value;
+				float p = position;
+				if (closed)
+				{
+					p %= total;
+					if (p < 0f) p += total;
+					previous = 0;
+				}
+				else if (p < 0f)
+				{
+					if (current != -2)
+					{
+						current = -2;
+						GetPathWorldVertices(constraint, 2, 4, world, 0);
+					}
+					AddBeforePosition(p, world, 0, positions, output);
+					i++;
+					output += 3;
+					continue;
+				}
+				else if (p > total)
+				{
+					if (current != -3)
+					{
+						current = -3;
+						GetPathWorldVertices(constraint, worldLength - 6, 4, world, 0);
+					}
+					AddAfterPosition(p - total, world, 0, positions, output);
+					i++;
+					output += 3;
+					continue;
+				}
+				float end;
+				for (;;)
+				{
+					end = lengths[previous];
+					if (p <= end) break;
+					previous++;
+				}
+				if (previous == 0) p /= end;
+				else
+				{
+					float start = lengths[previous - 1];
+					p = (p - start) / (end - start);
+				}
+				if (previous != current)
+				{
+					current = previous;
+					if (closed && previous == segments)
+					{
+						GetPathWorldVertices(constraint, worldLength - 4, 4, world, 0);
+						GetPathWorldVertices(constraint, 0, 4, world, 4);
+					}
+					else GetPathWorldVertices(constraint, previous * 6 + 2, 8, world, 0);
+				}
+				AddCurvePosition(p, world[0], world[1], world[2], world[3], world[4], world[5], world[6], world[7], positions, output, tangents || (i > 0 && value == 0f));
+				i++;
+				output += 3;
+			}
+			return positions;
+		}
+		if (closed)
+		{
+			worldLength += 2;
+			world = Resize(ref constraint.World, worldLength);
+			GetPathWorldVertices(constraint, 2, worldLength - 4, world, 0);
+			GetPathWorldVertices(constraint, 0, 2, world, worldLength - 4);
+			world[worldLength - 2] = world[0];
+			world[worldLength - 1] = world[1];
+		}
+		else
+		{
+			segments--;
+			worldLength -= 2;
+			world = Resize(ref constraint.World, worldLength);
+			GetPathWorldVertices(constraint, 2, worldLength, world, 0);
+		}
+		float[] curves = Resize(ref constraint.Curves, segments);
+		total = 0f;
+		float x1 = world[0];
+		float y1 = world[1];
+		float cx1 = 0f, cy1 = 0f, cx2 = 0f, cy2 = 0f, x2 = 0f, y2 = 0f;
+		int k = 0;
+		int w = 2;
+		while (k < segments)
+		{
+			cx1 = world[w];
+			cy1 = world[w + 1];
+			cx2 = world[w + 2];
+			cy2 = world[w + 3];
+			x2 = world[w + 4];
+			y2 = world[w + 5];
+			float bx = (x1 - cx1 * 2f + cx2) * 0.1875f;
+			float by = (y1 - cy1 * 2f + cy2) * 0.1875f;
+			float ax = ((cx1 - cx2) * 3f - x1 + x2) * 0.09375f;
+			float ay = ((cy1 - cy2) * 3f - y1 + y2) * 0.09375f;
+			float dx = bx * 2f + ax;
+			float dy = by * 2f + ay;
+			float d1x = (cx1 - x1) * 0.75f + bx + ax * 0.166666672f;
+			float d1y = (cy1 - y1) * 0.75f + by + ay * 0.166666672f;
+			total += (float)Math.Sqrt(d1x * d1x + d1y * d1y);
+			d1x += dx; d1y += dy; dx += ax; dy += ay;
+			total += (float)Math.Sqrt(d1x * d1x + d1y * d1y);
+			d1x += dx; d1y += dy;
+			total += (float)Math.Sqrt(d1x * d1x + d1y * d1y);
+			d1x += dx + ax; d1y += dy + ay;
+			total += (float)Math.Sqrt(d1x * d1x + d1y * d1y);
+			curves[k] = total;
+			x1 = x2; y1 = y2;
+			k++;
+			w += 6;
+		}
+		if (percentPosition) position *= total;
+		if (percentSpacing)
+		{
+			for (int i = 0; i < spacesCount; i++) spaces[i] *= total;
+		}
+		float[] segmentsArray = constraint.Segments;
+		float segmentTotal = 0f;
+		int m = 0;
+		int output2 = 0;
+		int previous2 = 0;
+		while (m < spacesCount)
+		{
+			position += spaces[m];
+			float p = position;
+			if (closed)
+			{
+				p %= total;
+				if (p < 0f) p += total;
+				previous2 = 0;
+			}
+			else if (p < 0f)
+			{
+				AddBeforePosition(p, world, 0, positions, output2);
+				m++;
+				output2 += 3;
+				continue;
+			}
+			else if (p > total)
+			{
+				AddAfterPosition(p - total, world, worldLength - 4, positions, output2);
+				m++;
+				output2 += 3;
+				continue;
+			}
+			float end;
+			for (;;)
+			{
+				end = curves[previous2];
+				if (p <= end) break;
+				previous2++;
+			}
+			if (previous2 == 0) p /= end;
+			else
+			{
+				float start = curves[previous2 - 1];
+				p = (p - start) / (end - start);
+			}
+			if (previous2 != current)
+			{
+				current = previous2;
+				int n = previous2 * 6;
+				x1 = world[n]; y1 = world[n + 1];
+				cx1 = world[n + 2]; cy1 = world[n + 3];
+				cx2 = world[n + 4]; cy2 = world[n + 5];
+				x2 = world[n + 6]; y2 = world[n + 7];
+				float bx = (x1 - cx1 * 2f + cx2) * 0.03f;
+				float by = (y1 - cy1 * 2f + cy2) * 0.03f;
+				float ax = ((cx1 - cx2) * 3f - x1 + x2) * 0.006f;
+				float ay = ((cy1 - cy2) * 3f - y1 + y2) * 0.006f;
+				float dx = bx * 2f + ax;
+				float dy = by * 2f + ay;
+				float d1x = (cx1 - x1) * 0.3f + bx + ax * 0.166666672f;
+				float d1y = (cy1 - y1) * 0.3f + by + ay * 0.166666672f;
+				segmentTotal = (float)Math.Sqrt(d1x * d1x + d1y * d1y);
+				segmentsArray[0] = segmentTotal;
+				for (n = 1; n < 8; n++)
+				{
+					d1x += dx; d1y += dy; dx += ax; dy += ay;
+					segmentTotal += (float)Math.Sqrt(d1x * d1x + d1y * d1y);
+					segmentsArray[n] = segmentTotal;
+				}
+				segmentsArray[8] = segmentTotal;
+				d1x += dx + ax; d1y += dy + ay;
+				segmentTotal += (float)Math.Sqrt(d1x * d1x + d1y * d1y);
+				segmentsArray[9] = segmentTotal;
+			}
+			p *= segmentTotal;
+			int segment = 0;
+			for (;;)
+			{
+				end = segmentsArray[segment];
+				if (p <= end) break;
+				segment++;
+			}
+			if (segment == 0) p /= end;
+			else
+			{
+				float start = segmentsArray[segment - 1];
+				p = (float)segment + (p - start) / (end - start);
+			}
+			AddCurvePosition(p * 0.1f, x1, y1, cx1, cy1, cx2, cy2, x2, y2, positions, output2, tangents || (m > 0 && spaces[m] == 0f));
+			m++;
+			output2 += 3;
+		}
+		return positions;
+	}
+
+	private void GetPathWorldVertices(ConstraintState constraint, int start, int count, float[] output, int offset)
+	{
+		BoneState bone = constraint.Target;
+		float[] vertices = constraint.Data.PathVertices;
+		for (int i = offset; i < offset + count; i += 2)
+		{
+			float x = vertices[start];
+			float y = vertices[start + 1];
+			output[i] = x * bone.A + y * bone.B + bone.WorldX;
+			output[i + 1] = x * bone.C + y * bone.D + bone.WorldY;
+			start += 2;
+		}
+	}
+
+	private static void AddBeforePosition(float p, float[] temp, int i, float[] output, int o)
+	{
+		float x1 = temp[i];
+		float y1 = temp[i + 1];
+		float x2 = temp[i + 2] - x1;
+		float y2 = temp[i + 3] - y1;
+		float angle = Spine.MathUtils.Atan2(y2, x2);
+		output[o] = x1 + p * Spine.MathUtils.Cos(angle);
+		output[o + 1] = y1 + p * Spine.MathUtils.Sin(angle);
+		output[o + 2] = angle;
+	}
+
+	private static void AddAfterPosition(float p, float[] temp, int i, float[] output, int o)
+	{
+		float x1 = temp[i + 2];
+		float y1 = temp[i + 3];
+		float x2 = x1 - temp[i];
+		float y2 = y1 - temp[i + 1];
+		float angle = Spine.MathUtils.Atan2(y2, x2);
+		output[o] = x1 + p * Spine.MathUtils.Cos(angle);
+		output[o + 1] = y1 + p * Spine.MathUtils.Sin(angle);
+		output[o + 2] = angle;
+	}
+
+	private static void AddCurvePosition(float p, float x1, float y1, float cx1, float cy1, float cx2, float cy2, float x2, float y2, float[] output, int o, bool tangents)
+	{
+		if (p == 0f) p = 0.0001f;
+		float p2 = p * p;
+		float p3 = p2 * p;
+		float q = 1f - p;
+		float q2 = q * q;
+		float q3 = q2 * q;
+		float qp = q * p;
+		float qp3 = qp * 3f;
+		float qp3q = q * qp3;
+		float qp3p = qp3 * p;
+		float x = x1 * q3 + cx1 * qp3q + cx2 * qp3p + x2 * p3;
+		float y = y1 * q3 + cy1 * qp3q + cy2 * qp3p + y2 * p3;
+		output[o] = x;
+		output[o + 1] = y;
+		if (tangents) output[o + 2] = (float)Math.Atan2(y - (y1 * q2 + cy1 * qp * 2f + cy2 * p2), x - (x1 * q2 + cx1 * qp * 2f + cx2 * p2));
+	}
+
+	private static float[] Resize(ref float[] array, int size)
+	{
+		if (array == null || array.Length < size) array = new float[size];
+		return array;
+	}
+
+	private void ApplyConstraintTracks(SpineCompactClipData clip, float time, float alpha)
+	{
+		if (clip.ConstraintTracks == null || clip.ConstraintTracks.Length == 0) return;
+		for (int t = 0; t < clip.ConstraintTracks.Length; t++)
+		{
+			SpineCompactConstraintTrack track = clip.ConstraintTracks[t];
+			if (track.ConstraintIndex < 0 || track.ConstraintIndex >= m_Constraints.Count) continue;
+			ConstraintState constraint = m_Constraints[track.ConstraintIndex];
+			if (!ConstraintValue(track, 0, clip.CurveCatalog, time, out float rotate)) continue;
+			if (track.Kind == 0)
+			{
+				ConstraintValue(track, 1, clip.CurveCatalog, time, out float translate);
+				ConstraintValue(track, 2, clip.CurveCatalog, time, out float scale);
+				ConstraintValue(track, 3, clip.CurveCatalog, time, out float shear);
+				constraint.RotateMix += (rotate - constraint.RotateMix) * alpha;
+				constraint.TranslateMix += (translate - constraint.TranslateMix) * alpha;
+				constraint.ScaleMix += (scale - constraint.ScaleMix) * alpha;
+				constraint.ShearMix += (shear - constraint.ShearMix) * alpha;
+			}
+			else if (track.Kind == 1) constraint.Position += (rotate - constraint.Position) * alpha;
+			else if (track.Kind == 2) constraint.Spacing += (rotate - constraint.Spacing) * alpha;
+			else
+			{
+				ConstraintValue(track, 1, clip.CurveCatalog, time, out float translate);
+				constraint.RotateMix += (rotate - constraint.RotateMix) * alpha;
+				constraint.TranslateMix += (translate - constraint.TranslateMix) * alpha;
+			}
+		}
+	}
+
+	private static bool ConstraintValue(SpineCompactConstraintTrack track, int channel, float[] catalog, float time, out float value)
+	{
+		value = 0f;
+		if (track.Times == null || track.Times.Length == 0 || time < track.Times[0]) return false;
+		int stride = track.Kind == 0 ? 4 : (track.Kind == 3 ? 2 : 1);
+		int last = track.Times.Length - 1;
+		if (time >= track.Times[last]) value = track.Values[last * stride + channel];
+		else
+		{
+			int index = Frame(track.Times, time);
+			float percent = Percent(track.Times, index, time);
+			float curve = CurvePercent(track.CurveTypes[index], track.CurveOffsets[index], catalog, percent);
+			float from = track.Values[index * stride + channel];
+			float to = track.Values[(index + 1) * stride + channel];
+			value = from + (to - from) * curve;
+		}
+		return true;
+	}
+
+	/// <summary>The baked bone's world matrix, for parity against Spine's constrained bones.</summary>
+	public bool GetBoneWorld(string path, out float a, out float b, out float c, out float d, out float worldX, out float worldY)
+	{
+		if (!m_Bones.TryGetValue(path, out BoneState bone))
+		{
+			foreach (KeyValuePair<string, BoneState> pair in m_Bones)
+			{
+				if (pair.Key.EndsWith("/" + path, StringComparison.Ordinal)) { bone = pair.Value; break; }
+			}
+		}
+		if (bone != null)
+		{
+			a = bone.A;
+			b = bone.B;
+			c = bone.C;
+			d = bone.D;
+			worldX = bone.WorldX;
+			worldY = bone.WorldY;
+			return true;
+		}
+		a = b = c = d = worldX = worldY = 0f;
+		return false;
 	}
 
 	public string DebugBone(string path)
@@ -580,6 +1215,7 @@ public sealed class SpineCompactSkeleton
 		for (int i = 0; i < m_DrawOrder.Length; i++)
 		{
 			int slot = m_DrawOrder[i];
+			if (m_PathSlots.Contains(slot)) continue;
 			string attachment = m_Attachments[slot];
 			if (attachment == null)
 			{
