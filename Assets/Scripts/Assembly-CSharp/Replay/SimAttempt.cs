@@ -323,6 +323,14 @@ internal sealed class SimAttempt
 		{
 			playPending = false;
 			EventManager.Send(new UIEvent(UIEvent.Type.Play));
+			// A real Play can be refused while ConstructionUI believes a drag
+			// is active. The host blocks all real pointers, so in this context
+			// there is no drag: start the built contraption if the event did
+			// not. Fans and freezers already saw the Play event above.
+			if (!Running && Manager != null && Manager.gameState == LevelManager.GameState.Building)
+			{
+				Manager.SetGameState(LevelManager.GameState.Running);
+			}
 		}
 		if (Ended || Manager == null)
 		{

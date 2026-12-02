@@ -324,7 +324,14 @@ public static class PhysicsReplay
 							// before IngameCamera.Update, so the camera follows from
 							// that same frame.
 							ReplayFixture.AttemptSeed = seed;
-							ReplayFixture.HudInput = () => EventManager.Send(new UIEvent(UIEvent.Type.Play));
+							ReplayFixture.HudInput = () =>
+							{
+								EventManager.Send(new UIEvent(UIEvent.Type.Play));
+								if (!manager.ContraptionRunning && manager.gameState == LevelManager.GameState.Building)
+								{
+									manager.SetGameState(LevelManager.GameState.Running);
+								}
+							};
 							try
 							{
 								ReplayFixture.RealTime += timestep;
