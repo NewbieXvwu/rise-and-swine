@@ -28,6 +28,10 @@ on:
         description: Run the Unity 7.0 canary (a scheduled run always does)
         type: boolean
         default: false
+      web_artifact_run:
+        description: Existing run ID for browser-only retesting
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -288,7 +292,7 @@ jobs:
   web-smoke:
     name: Web player smoke test
     needs: unity
-    if: ${{ !cancelled() && needs.unity.outputs.web == 'success' }}
+    if: ${{ !cancelled() && (needs.unity.outputs.web == 'success' || inputs.web_artifact_run) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -300,6 +304,8 @@ jobs:
         with:
           name: web
           path: ${{ runner.temp }}/web
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.web_artifact_run || github.run_id }}
 
       - name: Load the main menu with headless Chrome
         shell: bash
