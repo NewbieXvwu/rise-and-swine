@@ -38,11 +38,14 @@ All are under the 2× limit.
 ## Parity
 
 `SpineBakeParity.RunBatch6` samples every clip once and looping, at exact
-endpoints and just past them, against the Spine 3.4 runtime:
+endpoints and just past them, against the Spine 3.4 runtime. It samples the
+standalone `Cake` bake and the first real cake meter in `InGameFlightMenu`;
+both report the same numbers.
 
 | Rig | Vertices sampled | Worst | RMS |
 |---|---:|---:|---:|
 | `Cake` | 31,980 | 1.33e-5 px | 4.86e-6 px |
+| `Cake` (flight menu) | 31,980 | 1.33e-5 px | 4.86e-6 px |
 | `FlightInTheNight` | 307,560 | 2.67e-5 px | 5.58e-6 px |
 | `Hidden_Loot` | 214,420 | 1.07e-4 px | 3.77e-5 px |
 

@@ -78,6 +78,7 @@ public static class SpineBakeParity
 	internal static readonly Rig[] Batch6 =
 	{
 		new Rig { Name = "Cake", DataPath = "Assets/ScriptableObject/Cake_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch6/Cake/Cake_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "Cake (flight menu)", DataPath = "Assets/ScriptableObject/Cake_SkeletonData.asset", PrefabPath = "Assets/Prefab/InGameFlightMenu.prefab", PlayerPath = "CakeRaceHUD/CakeRaceScore/CakeMeterLeft/Cakes/Cake0", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 		new Rig { Name = "FlightInTheNight", DataPath = "Assets/ScriptableObject/FlightInTheNight_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonNight.prefab", PlayerPath = "EpisodeAnimation", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 		new Rig { Name = "Hidden_Loot", DataPath = "Assets/ScriptableObject/Hidden_Loot_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeLootCrate.prefab", PlayerPath = "PigAnimation", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	};
