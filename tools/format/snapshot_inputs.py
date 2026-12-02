@@ -270,7 +270,13 @@ def refresh(unity_project, rev, unity):
     print(f"Compiling {unity_project} with {editor} (batchmode, no window)", flush=True)
     log = os.path.join(unity_project, "Editor.log")
     subprocess.run([editor, "-batchmode", "-quit", "-projectPath", unity_project, "-logFile", log], check=True)
-    return create(unity_project, rev)
+    target = create(unity_project, rev)
+    with open(os.path.join(target, "manifest.json"), encoding="utf-8") as f:
+        manifest = json.load(f)
+    if not manifest.get("player_dag"):
+        print("Note: this worktree has not built a player, so the snapshot has Editor inputs only; "
+              "compare_il.py --player-dag needs a snapshot made after a player build.", file=sys.stderr)
+    return target
 
 
 def main():
