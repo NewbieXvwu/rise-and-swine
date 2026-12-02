@@ -133,14 +133,15 @@ public static class I6Probe
 
 		HotLoop(3, calls);
 		Thread.Sleep(100);
-		HotLoop(3, calls);
-		ok &= Check(install, nameof(HotTarget), static value => HotLoop(value, 1), false, 1);
+		Debug.Log($"I6 Unpatched {nameof(HotTarget)} {HotLoop(3, calls) / calls}");
+		ok &= Check(install, nameof(HotTarget), static value => HotLoop(value, calls) / calls, false, 1, calls);
 
 		ok &= Check(install, nameof(Generic), Generic<int>, false, 1);
 		return ok ? 0 : 2;
 	}
 
-	private static bool Check(Func<MethodInfo, Func<int[]>> install, string name, Func<int, int> invoke, bool warm, int calls)
+	private static bool Check(Func<MethodInfo, Func<int[]>> install, string name, Func<int, int> invoke,
+		bool warm, int calls, int targetCallsPerInvoke = 1)
 	{
 		if (warm)
 		{
@@ -167,7 +168,8 @@ public static class I6Probe
 		int last = invoke(3);
 		int[] hits = counters();
 		Debug.Log($"I6 Hook {name} first={first} last={last} prefix={hits[0]} postfix={hits[1]} transpiler={hits[2]}");
-		return first == 17 && last == 17 && hits[0] == 2 * calls + 2 && hits[1] == hits[0] && hits[2] >= 1;
+		return first == 17 && last == 17 && hits[0] == (2 * calls + 2) * targetCallsPerInvoke
+			&& hits[1] == hits[0] && hits[2] >= 1;
 	}
 
 	private static void Warm(Func<int, int> invoke, int calls)
