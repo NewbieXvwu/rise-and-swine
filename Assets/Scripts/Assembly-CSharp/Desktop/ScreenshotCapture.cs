@@ -2055,43 +2055,20 @@ public class ScreenshotCapture : MonoBehaviour
 		// The menu builds its contraption and other animated objects over the
 		// first frames after the load; let them exist before their clocks are
 		// reset so the capture sees a fixed pose.
-		for (int i = 0; i < 10; i++)
+		// The main menu builds its contraption a few frames after the load, at
+		// a different frame every run; anchor the settle to the contraption's
+		// creation so every animation clock has advanced the same number of
+		// pinned frames at the shot.
+		if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "MainMenu")
 		{
-			yield return null;
+			for (int i = 0; i < LoadTimeoutFrames && FindObjectsByType<MenuContraptionController>(FindObjectsInactive.Include).Length == 0; i++)
+			{
+				yield return null;
+			}
 		}
-		ResetAnimationClocks();
 		yield return Thaw(start);
 	}
 
-	// A scene built at a variable frame starts its sprite and floating
-	// animations at a different phase in every run. Reset them once the scene
-	// is complete; the fixed settle then gives the same pose. Capture only.
-	private static void ResetAnimationClocks()
-	{
-		System.Reflection.MethodInfo playImmediately = typeof(SpriteAnimation).GetMethod("PlayImmediately", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance, null, new[] { typeof(SpriteAnimation.Animation) }, null);
-		System.Reflection.FieldInfo currentField = typeof(SpriteAnimation).GetField("m_currentAnimation", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-		System.Reflection.FieldInfo timerField = typeof(SpriteAnimation).GetField("m_timer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-		foreach (SpriteAnimation sprite in FindObjectsByType<SpriteAnimation>(FindObjectsInactive.Include))
-		{
-			object current = currentField != null ? currentField.GetValue(sprite) : null;
-			if (current != null && playImmediately != null)
-			{
-				playImmediately.Invoke(sprite, new object[] { current });
-			}
-			else if (timerField != null)
-			{
-				timerField.SetValue(sprite, 0f);
-			}
-		}
-		System.Reflection.FieldInfo floatingTimer = typeof(SimpleFloatingAnimation).GetField("m_timer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-		foreach (SimpleFloatingAnimation floating in FindObjectsByType<SimpleFloatingAnimation>(FindObjectsInactive.Include))
-		{
-			if (floatingTimer != null)
-			{
-				floatingTimer.SetValue(floating, 0f);
-			}
-		}
-	}
 
 	private IEnumerator Thaw(double start)
 	{
