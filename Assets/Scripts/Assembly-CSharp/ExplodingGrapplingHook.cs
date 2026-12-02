@@ -82,13 +82,13 @@ public class ExplodingGrapplingHook : BasePart
 	{
 		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.alienLaserFire, transform);
 		m_enabled = true;
-		currentProjectile = Instantiate<GameObject>(m_projectilePrefab).GetComponent<ExplodingGrapplingHookProjectile>();
+		m_currentProjectile = Instantiate<GameObject>(m_projectilePrefab).GetComponent<ExplodingGrapplingHookProjectile>();
 		m_particleEffect.Play();
-		currentProjectile.transform.parent = transform;
-		currentProjectile.transform.localPosition = Vector3.forward * 0.1f;
-		currentProjectile.transform.rotation = transform.rotation;
-		Physics.IgnoreCollision(currentProjectile.GetComponentInChildren<Collider>(), gameObject.GetComponentInChildren<Collider>());
-		ExplodingGrapplingHookProjectile projectile = currentProjectile;
+		m_currentProjectile.transform.parent = transform;
+		m_currentProjectile.transform.localPosition = Vector3.forward * 0.1f;
+		m_currentProjectile.transform.rotation = transform.rotation;
+		Physics.IgnoreCollision(m_currentProjectile.GetComponentInChildren<Collider>(), gameObject.GetComponentInChildren<Collider>());
+		ExplodingGrapplingHookProjectile projectile = m_currentProjectile;
 		projectile.OnExplosion += new Action(delegate ()
 		{
 			m_enabled = false;
@@ -119,5 +119,5 @@ public class ExplodingGrapplingHook : BasePart
 
 	private GameObject m_topRightAttachment;
 
-	private ExplodingGrapplingHookProjectile currentProjectile;
+	private ExplodingGrapplingHookProjectile m_currentProjectile;
 }

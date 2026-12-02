@@ -71,7 +71,8 @@ public class ShopManager : Singleton<ShopManager>
 
 	public void UpdatePosition()
 	{
-		transform.position = Singleton<GuiManager>.Instance.FindCamera().transform.position + Vector3.forward * 10f;
+		const float shopDepthFromGuiCamera = 10f;
+		transform.position = Singleton<GuiManager>.Instance.FindCamera().transform.position + Vector3.forward * shopDepthFromGuiCamera;
 	}
 
 	public bool SnoutCoinPurchasable(ShopProduct type)

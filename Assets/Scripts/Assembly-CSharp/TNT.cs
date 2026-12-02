@@ -98,7 +98,7 @@ public class TNT : BasePart
 			Collider[] overlaps = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
 			foreach (Collider hitCollider in overlaps)
 			{
-				GameObject hitObject = FindParentWithRigidBody(hitCollider.gameObject);
+				GameObject hitObject = FindParentWithRigidbody(hitCollider.gameObject);
 				if (hitObject != null)
 				{
 					int childColliderCount = CountChildColliders(hitObject, 0);
@@ -148,7 +148,7 @@ public class TNT : BasePart
 		return count;
 	}
 
-	protected GameObject FindParentWithRigidBody(GameObject obj)
+	protected GameObject FindParentWithRigidbody(GameObject obj)
 	{
 		if (obj.GetComponent<Rigidbody>())
 		{
@@ -156,7 +156,7 @@ public class TNT : BasePart
 		}
 		if (obj.transform.parent)
 		{
-			return FindParentWithRigidBody(obj.transform.parent.gameObject);
+			return FindParentWithRigidbody(obj.transform.parent.gameObject);
 		}
 		return null;
 	}

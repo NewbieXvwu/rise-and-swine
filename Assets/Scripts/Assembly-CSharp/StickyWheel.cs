@@ -36,15 +36,15 @@ public class StickyWheel : BasePart
 		{
 			m_supportCollider = transform.Find("SupportCollider").GetComponent<Collider>();
 		}
-		m_nonCollideLayerMask = 1 << LayerMask.NameToLayer("NonCollidingPart");
-		m_nonCollideLayerMask |= 1 << LayerMask.NameToLayer("Light");
-		m_nonCollideLayerMask |= 1 << LayerMask.NameToLayer("IcePart");
+		m_nonCollidingLayerMask = 1 << LayerMask.NameToLayer("NonCollidingPart");
+		m_nonCollidingLayerMask |= 1 << LayerMask.NameToLayer("Light");
+		m_nonCollidingLayerMask |= 1 << LayerMask.NameToLayer("IcePart");
 		BasePart.m_groundLayer = LayerMask.NameToLayer("Ground");
 		m_contraptionLayer = LayerMask.NameToLayer("Contraption");
-		CheckIsConnected();
+		UpdateConnectionState();
 	}
 
-	private void CheckIsConnected()
+	private void UpdateConnectionState()
 	{
 		List<BasePart> allParts = contraption.Parts;
 		m_connected = false;
@@ -61,8 +61,8 @@ public class StickyWheel : BasePart
 
 	private void SpawnSound()
 	{
-		loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.stickyWheelLoop, transform).GetComponent<AudioSource>();
-		loopingWheelSound.volume = 0f;
+		m_loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.stickyWheelLoop, transform).GetComponent<AudioSource>();
+		m_loopingWheelSound.volume = 0f;
 	}
 
 	public override void InitializeEngine()
@@ -115,7 +115,7 @@ public class StickyWheel : BasePart
 		}
 		if (m_connected)
 		{
-			CheckIsConnected();
+			UpdateConnectionState();
 		}
 		UpdateSoundEffect();
 	}
@@ -125,7 +125,7 @@ public class StickyWheel : BasePart
 		float referenceSpeed = 1f;
 		if (Mathf.Abs(m_spinSpeed) > referenceSpeed && m_grounded)
 		{
-			if (!loopingWheelSound)
+			if (!m_loopingWheelSound)
 			{
 				SpawnSound();
 			}
@@ -134,25 +134,25 @@ public class StickyWheel : BasePart
 			float wheelSpeed = SpeedInDirection(m_lastForceDirection);
 			float pitch = (maxPitch - minPitch) / m_maximumSpeed * wheelSpeed;
 			pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
-			loopingWheelSound.pitch = pitch;
+			m_loopingWheelSound.pitch = pitch;
 			if (m_hasContact)
 			{
-				loopingWheelSound.volume = 0.15f * (Mathf.Abs(m_spinSpeed) / referenceSpeed - 1f);
+				m_loopingWheelSound.volume = 0.15f * (Mathf.Abs(m_spinSpeed) / referenceSpeed - 1f);
 			}
 			else
 			{
-				loopingWheelSound.volume = 0f;
+				m_loopingWheelSound.volume = 0f;
 			}
 		}
-		else if (loopingWheelSound)
+		else if (m_loopingWheelSound)
 		{
-			loopingWheelSound.volume = 0f;
+			m_loopingWheelSound.volume = 0f;
 		}
 	}
 
 	private bool CanCollide(int otherLayer)
 	{
-		return (m_nonCollideLayerMask & 1 << otherLayer) == 0;
+		return (m_nonCollidingLayerMask & 1 << otherLayer) == 0;
 	}
 
 	private void FixedUpdate()
@@ -179,7 +179,7 @@ public class StickyWheel : BasePart
 		}
 		m_lastPosition = m_wheelPivot.transform.position;
 		RaycastHit raycastHit;
-		hasHit = GamePhysics.Raycast(m_lastPosition, m_lastContactDirection, out raycastHit, m_radius + 0.1f, ~m_nonCollideLayerMask);
+		hasHit = GamePhysics.Raycast(m_lastPosition, m_lastContactDirection, out raycastHit, m_radius + 0.1f, ~m_nonCollidingLayerMask);
 		if (hasHit && raycastHit.collider != m_supportCollider && CanCollide(raycastHit.collider.gameObject.layer))
 		{
 			int hitLayer = raycastHit.collider.gameObject.layer;
@@ -188,20 +188,20 @@ public class StickyWheel : BasePart
 			m_lastForceDirection = forceDirection;
 			m_spinSpeed = 0f;
 			m_hasContact = true;
-			colliderRigidbody = ((hitLayer != BasePart.m_groundLayer) ? raycastHit.collider.gameObject.GetComponent<Rigidbody>() : null);
+			m_contactRigidbody = ((hitLayer != BasePart.m_groundLayer) ? raycastHit.collider.gameObject.GetComponent<Rigidbody>() : null);
 			if (m_enabled && m_maximumSpeed > 0f && wheelSpeed < m_maximumSpeed && wheelSpeed > -m_maximumSpeed)
 			{
 				float forceFactor = 1f - Mathf.Abs(wheelSpeed) / m_maximumSpeed;
 				forceFactor = Mathf.Pow(forceFactor, 0.5f);
 				float force = m_thrust * m_maximumForce * forceFactor;
 				CachedRigidbody.AddForceAtPosition(forceDirection * force, raycastHit.point, ForceMode.Force);
-				if (!colliderRigidbody && hitLayer != BasePart.m_groundLayer && raycastHit.collider.transform.parent != null)
+				if (!m_contactRigidbody && hitLayer != BasePart.m_groundLayer && raycastHit.collider.transform.parent != null)
 				{
-					colliderRigidbody = raycastHit.collider.transform.parent.GetComponent<Rigidbody>();
+					m_contactRigidbody = raycastHit.collider.transform.parent.GetComponent<Rigidbody>();
 				}
-				if (colliderRigidbody != null && !colliderRigidbody.isKinematic)
+				if (m_contactRigidbody != null && !m_contactRigidbody.isKinematic)
 				{
-					colliderRigidbody.AddForceAtPosition(-forceDirection * force, raycastHit.point, ForceMode.Force);
+					m_contactRigidbody.AddForceAtPosition(-forceDirection * force, raycastHit.point, ForceMode.Force);
 				}
 			}
 			forceDirection = Vector3.Cross(raycastHit.normal, Vector3.forward * -1f);
@@ -211,7 +211,7 @@ public class StickyWheel : BasePart
 		else
 		{
 			m_hasContact = false;
-			colliderRigidbody = null;
+			m_contactRigidbody = null;
 			if (m_enabled)
 			{
 				m_spinSpeed = m_maximumSpeed;
@@ -228,7 +228,7 @@ public class StickyWheel : BasePart
 		if (hasHit && raycastHit.collider != m_supportCollider && raycastHit.collider.gameObject.layer != m_contraptionLayer && CanCollide(raycastHit.collider.gameObject.layer) && m_connected)
 		{
 			m_fallOffForce = m_lastContactDirection * m_stickiness;
-			if (colliderRigidbody == null)
+			if (m_contactRigidbody == null)
 			{
 				CachedRigidbody.AddForceAtPosition(m_fallOffForce, (m_lastPosition + raycastHit.point) * 0.5f, ForceMode.Force);
 			}
@@ -242,9 +242,9 @@ public class StickyWheel : BasePart
 	private float SpeedInDirection(Vector3 direction)
 	{
 		Vector3 partVelocity = CachedRigidbody.linearVelocity;
-		if (colliderRigidbody)
+		if (m_contactRigidbody)
 		{
-			partVelocity -= colliderRigidbody.linearVelocity;
+			partVelocity -= m_contactRigidbody.linearVelocity;
 		}
 		return Vector3.Dot(partVelocity, direction);
 	}
@@ -296,15 +296,15 @@ public class StickyWheel : BasePart
 
 	private float m_thrustTimer;
 
-	private Rigidbody colliderRigidbody;
+	private Rigidbody m_contactRigidbody;
 
-	private AudioSource loopingWheelSound;
+	private AudioSource m_loopingWheelSound;
 
 	private bool m_grounded;
 
 	private Vector3 m_fallOffForce = Vector3.zero;
 
-	private int m_nonCollideLayerMask;
+	private int m_nonCollidingLayerMask;
 
 	private int m_contraptionLayer;
 

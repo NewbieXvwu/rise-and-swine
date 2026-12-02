@@ -299,7 +299,7 @@ namespace RiseAndSwine.Modding
 
 		private void EvaluateNow()
 		{
-			if (m_GraphBlocked || !HasWeight())
+			if (!m_Awoken || !m_IsEnabled || m_GraphBlocked || !HasWeight())
 			{
 				return;
 			}
@@ -489,9 +489,25 @@ namespace RiseAndSwine.Modding
 			return false;
 		}
 
+		private void EvaluateDetached()
+		{
+			// A never-awoken object cannot own a PlayableGraph without leaking
+			// it. Legacy Animation still writes a pose for Sample(), so use the
+			// clip's direct sampler and keep no graph or Animator behind.
+			foreach (PlaybackState state in AllStates())
+			{
+				if (state.IsActive && state.Weight > 0f && state.Clip)
+				{
+					state.Clip.SampleAnimation(gameObject, state.Time);
+				}
+			}
+			ApplyMaterialCurves();
+		}
+
+
 		private bool EnsureGraph()
 		{
-			if (m_GraphBlocked)
+			if (!m_Awoken || !m_IsEnabled || m_GraphBlocked)
 			{
 				return false;
 			}
@@ -777,5 +793,9 @@ namespace RiseAndSwine.Modding
 		private bool m_GraphDirty = true;
 
 		private bool m_GraphBlocked;
+
+		private bool m_StatesBuilt;
+
+		private bool m_Awoken;
 	}
 }

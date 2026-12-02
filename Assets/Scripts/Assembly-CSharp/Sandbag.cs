@@ -1,5 +1,6 @@
 ﻿using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class Sandbag : BasePart
 {
@@ -46,12 +47,12 @@ public class Sandbag : BasePart
 			gameObject.layer = LayerMask.NameToLayer("DroppedSandbag");
 		}
 		m_partType = BasePart.PartType.Sandbag;
-		if (m_numberOfBalloons > 1)
+		if (m_sandbagCount > 1)
 		{
 			GameObject duplicate = Instantiate<GameObject>(base.gameObject);
 			duplicate.transform.position = transform.position;
 			Sandbag duplicateSandbag = duplicate.GetComponent<Sandbag>();
-			duplicateSandbag.m_numberOfBalloons = m_numberOfBalloons - 1;
+			duplicateSandbag.m_sandbagCount = m_sandbagCount - 1;
 			contraption.AddRuntimePart(duplicateSandbag);
 			duplicate.transform.parent = contraption.transform;
 		}
@@ -75,8 +76,8 @@ public class Sandbag : BasePart
 			transform.position = m_connectedPart.transform.position - Vector3.up * 0.5f;
 			SpringJoint springJoint = gameObject.AddJoint<SpringJoint>();
 			springJoint.connectedBody = m_connectedPart.CachedRigidbody;
-			m_connectedLocalPos = m_connectedPart.transform.InverseTransformPoint(transform.position);
-			int balloonCount = m_numberOfBalloons;
+			m_attachmentLocalPosition = m_connectedPart.transform.InverseTransformPoint(transform.position);
+			int balloonCount = m_sandbagCount;
 			Vector3 balloonOffset;
 			float maxDistance;
 			if (balloonCount != 1)
@@ -113,7 +114,7 @@ public class Sandbag : BasePart
 		}
 		else
 		{
-			int balloonCount = m_numberOfBalloons;
+			int balloonCount = m_sandbagCount;
 			Vector3 balloonOffset;
 			if (balloonCount != 1)
 			{
@@ -176,7 +177,7 @@ public class Sandbag : BasePart
 		Vector3 topPosition = transform.position + transform.up * 0.4f;
 		if (joint.connectedBody)
 		{
-			Vector3 anchorPosition = joint.connectedBody.transform.TransformPoint(m_connectedLocalPos);
+			Vector3 anchorPosition = joint.connectedBody.transform.TransformPoint(m_attachmentLocalPosition);
 			line.SetPosition(0, topPosition);
 			line.SetPosition(1, anchorPosition);
 		}
@@ -186,7 +187,8 @@ public class Sandbag : BasePart
 
 	public Vector3 m_direction = Vector3.up;
 
-	public int m_numberOfBalloons = 1;
+	[FormerlySerializedAs("m_numberOfBalloons")]
+	public int m_sandbagCount = 1;
 
 	public bool m_dropped;
 
@@ -198,5 +200,5 @@ public class Sandbag : BasePart
 
 	protected BasePart m_connectedPart;
 
-	protected Vector3 m_connectedLocalPos;
+	protected Vector3 m_attachmentLocalPosition;
 }
