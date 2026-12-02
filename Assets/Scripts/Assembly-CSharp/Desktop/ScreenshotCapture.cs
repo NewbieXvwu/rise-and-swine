@@ -378,11 +378,12 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("text/shop/Slots", () => CakeRaceScreen("text/shop/Slots")));
 		list.Add(new Target("text/shop/KingsFavorite", () => KingsFavorite("text/shop/KingsFavorite")));
 		list.Add(new Target("text/cakerace/Menu", () => CakeRaceMenuScreen("text/cakerace/Menu")));
-		list.Add(new Target("text/cakerace/Leaderboard", () => CakeRaceLeaderboard("text/cakerace/Leaderboard")));
+		list.Add(new Target("text/cakerace/Leaderboard", () => CakeRaceLeaderboard("text/cakerace/Leaderboard", false)));
+		list.Add(new Target("text/cakerace/LeaderboardCups", () => CakeRaceLeaderboard("text/cakerace/LeaderboardCups", true)));
 		list.Add(new Target("text/cakerace/SeasonEnd", () => CakeRaceSeasonEnd("text/cakerace/SeasonEnd")));
 		list.Add(new Target("text/cakerace/Locked", () => CakeRaceLockedPopup("text/cakerace/Locked")));
 		list.Add(new Target("text/cakerace/Unlocked", () => CakeRaceUnlockedPopup("text/cakerace/Unlocked")));
-		list.Add(new Target("text/cakerace/Complete", () => CakeRaceCompleteScreen("text/cakerace/Complete")));
+		list.Add(new Target("text/cakerace/Complete", () => CakeRaceEnd("text/cakerace/Complete", ScreenFrames * 8)));
 		list.Add(new Target("text/shop/SlotUnlock", () => CakeRaceDialog("text/shop/SlotUnlock", slots => slots.ShowUnlockDialog(LootCrateType.Wood, 160, 3600, null, UnlockLootCrateSlotDialog.UnlockType.PurchaseLockedCrate))));
 		list.Add(new Target("text/shop/NoFreeSlots", () => CakeRaceDialog("text/shop/NoFreeSlots", slots => slots.ShowNoFreeSlotsDialog(LootCrateType.Wood, null))));
 		// Last: once opened, the loot wheel comes back with every main menu.
@@ -1428,18 +1429,23 @@ public class ScreenshotCapture : MonoBehaviour
 	// half the runs at ScreenFrames).
 	private IEnumerator CakeRaceMenuScreen(string id)
 	{
+		// The weekly panel's win count is a local save key; a fixed value keeps
+		// the progress text the same between the before and after runs.
+		GameProgress.SetInt("cake_race_total_wins", 7, GameProgress.Location.Local);
+		CakeRaceMenu.WinCount = 7;
 		yield return Load(() => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), () => SceneIs("CakeRaceMenu") && !Loader.isLoadingLevel);
 		Stage(id, "settle");
 		yield return CakeRaceMenuSettled();
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames * 4);
+		yield return Settle(ScreenFrames * 8);
 		yield return Capture(id);
 	}
 
-	// Loads the cake race menu and opens its leaderboard dialog.
-	private IEnumerator CakeRaceLeaderboard(string id)
+	private IEnumerator CakeRaceLeaderboard(string id, bool cups)
 	{
+		GameProgress.SetInt("cake_race_total_wins", 7, GameProgress.Location.Local);
+		CakeRaceMenu.WinCount = 7;
 		yield return Load(() => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), () => SceneIs("CakeRaceMenu") && !Loader.isLoadingLevel);
 		Stage(id, "settle");
 		yield return CakeRaceMenuSettled();
@@ -1451,9 +1457,37 @@ public class ScreenshotCapture : MonoBehaviour
 		}
 		Stage(id, "open");
 		menu.OpenLeaderboardDialog();
+		yield return WaitFor(() => FindObjectsByType<LeaderboardEntry>(FindObjectsInactive.Include).Length > 5, LoadTimeoutFrames);
+		LeaderboardDialog dialog = FindAnyObjectByType<LeaderboardDialog>();
+		// Fill every row through the dialog's own entry data path, so the rows
+		// do not depend on the offline PlayFab data (whose guest names and
+		// ranks change between runs).
+		List<LeaderboardEntry> entries = new List<LeaderboardEntry>(FindObjectsByType<LeaderboardEntry>(FindObjectsInactive.Include));
+		entries.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+		for (int i = 0; i < entries.Count; i++)
+		{
+			int rank = (i < entries.Count - 1) ? i + 1 : 122;
+			entries[i].SetInfo("rs-capture-" + i, "Player " + (i + 1), 2000000 - i * 7531, rank);
+			entries[i].SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), rank), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), rank));
+		}
+		if (cups)
+		{
+			// The cup page is a separate view of the same dialog; the six cup
+			// panels only become active when it is shown.
+			Type viewType = typeof(LeaderboardDialog).GetNestedType("LeaderboardView", System.Reflection.BindingFlags.NonPublic);
+			object cupView = viewType == null ? null : Enum.Parse(viewType, "CupInfo");
+			System.Reflection.MethodInfo changeView = typeof(LeaderboardDialog).GetMethod("ChangeView", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+			if (cupView == null || changeView == null)
+			{
+				Fail(id, "open", "the leaderboard has no cup view");
+				yield break;
+			}
+			System.Reflection.MethodInfo cupTitle = typeof(LeaderboardDialog).GetMethod("GetCakeRaceCupsTitle", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+			changeView.Invoke(dialog, new object[] { cupView, cupTitle == null ? string.Empty : (string)cupTitle.Invoke(dialog, null) });
+		}
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames * 4);
+		yield return Settle(ScreenFrames * 8);
 		yield return Capture(id);
 	}
 
@@ -1529,45 +1563,6 @@ public class ScreenshotCapture : MonoBehaviour
 		ScreenshotCapture.RestartParticles();
 		yield return Settle(ScreenFrames * 4);
 		yield return Capture(id);
-	}
-
-	// The cake race end screen. R-1 has no one-star contraption and no
-	// ConstructionUI (StartAutoBuild null-references at ConstructionUI
-	// .ClearContraption), and Playing without a contraption throws at
-	// ContraptionProto.FindPig(). The screen only needs the completed state and
-	// the replay/score data, so set those directly with fixed values.
-	private IEnumerator CakeRaceCompleteScreen(string id)
-	{
-		Stage(id, "load");
-		yield return Load(() =>
-		{
-			CakeRaceMode.CurrentCakeRaceInfo = new CakeRace.CakeRaceInfo("R-1", 0);
-			CakeRaceMode.OpponentReplay = new CakeRace.CakeRaceReplay("capture", "Hogster", 42, false, new Dictionary<int, int>());
-			LevelManager.GameModeIndex = 1;
-			Singleton<GameManager>.Instance.LoadRaceLevel("R-1");
-		}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
-		yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode, PreviewTimeoutFrames);
-		LevelManager levelManager = WPFMonoBehaviour.levelManager;
-		if (levelManager == null || !(levelManager.CurrentGameMode is CakeRaceMode))
-		{
-			LevelManager.GameModeIndex = 0;
-			CakeRaceMode.OpponentReplay = null;
-			Fail(id, "load", "R-1 did not load as a cake race");
-			yield break;
-		}
-		Stage(id, "complete");
-		CakeRaceMode mode = (CakeRaceMode)levelManager.CurrentGameMode;
-		CakeRaceMode.CurrentReplay = new CakeRace.CakeRaceReplay("capture", "Hatch", 12, true, new Dictionary<int, int> { { 0, 120 }, { 1, 90 }, { 2, 60 } });
-		typeof(CakeRaceMode).GetProperty("CurrentScore").SetValue(mode, 300);
-		typeof(CakeRaceMode).GetProperty("OpponentScore").SetValue(mode, 200);
-		typeof(CakeRaceMode).GetProperty("CollectedCakes").SetValue(mode, 3);
-		levelManager.SetGameState(LevelManager.GameState.CakeRaceCompleted);
-		UnityEngine.Random.InitState(Seed);
-		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames * 16);
-		yield return Capture(id);
-		LevelManager.GameModeIndex = 0;
-		CakeRaceMode.OpponentReplay = null;
 	}
 
 	// Waits, bounded, until the menu's loading lock is gone.
