@@ -95,11 +95,11 @@ public class GameManager : Singleton<GameManager>
 		{
 			if (m_currentEpisodeType == GameManager.EpisodeType.Normal)
 			{
-				for (int i = 0; i < m_gameData.m_episodeLevels.Count; i++)
+				for (int episodeIndex = 0; episodeIndex < m_gameData.m_episodeLevels.Count; episodeIndex++)
 				{
-					if (m_gameData.m_episodeLevels[i].Name == m_currentEpisode)
+					if (m_gameData.m_episodeLevels[episodeIndex].Name == m_currentEpisode)
 					{
-						return m_gameData.m_episodeLevels[i].Label;
+						return m_gameData.m_episodeLevels[episodeIndex].Label;
 					}
 				}
 			}
@@ -122,50 +122,50 @@ public class GameManager : Singleton<GameManager>
 	{
 		get
 		{
-			string text = string.Empty;
+			string identifier = string.Empty;
 			try
 			{
 				if (m_gameState == GameManager.GameState.CakeRaceMenu)
 				{
-					text = "CakeRaceMenu";
+					identifier = "CakeRaceMenu";
 				}
 				else if (m_gameState == GameManager.GameState.WorkShop)
 				{
-					text = "WorkShop";
+					identifier = "WorkShop";
 				}
 				else if (m_gameState == GameManager.GameState.KingPigFeeding)
 				{
-					text = "Feed";
+					identifier = "Feed";
 				}
 				else if (m_currentEpisodeType == GameManager.EpisodeType.Normal)
 				{
-					text = CurrentEpisodeLabel + "-" + CurrentLevelLabel;
+					identifier = CurrentEpisodeLabel + "-" + CurrentLevelLabel;
 				}
 				else if (m_currentEpisodeType == GameManager.EpisodeType.Sandbox)
 				{
 					if (m_gameState == GameManager.GameState.Level)
 					{
-						text = m_currentSandboxIdentifier;
+						identifier = m_currentSandboxIdentifier;
 					}
 					else
 					{
-						text = m_currentEpisode;
+						identifier = m_currentEpisode;
 					}
 				}
 				else if (m_currentEpisodeType == GameManager.EpisodeType.Race)
 				{
-					text = m_currentRaceLevelIdentifier;
+					identifier = m_currentRaceLevelIdentifier;
 				}
 				else
 				{
-					text = SceneManager.GetActiveScene().name;
+					identifier = SceneManager.GetActiveScene().name;
 				}
 			}
 			catch
 			{
-				text = SceneManager.GetActiveScene().name;
+				identifier = SceneManager.GetActiveScene().name;
 			}
-			return (!string.IsNullOrEmpty(text)) ? text : "none";
+			return (!string.IsNullOrEmpty(identifier)) ? identifier : "none";
 		}
 	}
 
@@ -191,30 +191,30 @@ public class GameManager : Singleton<GameManager>
 			}
 			if (m_gameState == GameManager.GameState.LevelSelection)
 			{
-				int num = 0;
-				GameObject gameObject = GameObject.Find("LevelSelector");
-				if (gameObject)
+				int pageIndex = 0;
+				GameObject levelSelectorObject = GameObject.Find("LevelSelector");
+				if (levelSelectorObject)
 				{
-					num = gameObject.GetComponent<LevelSelector>().CurrentPage;
+					pageIndex = levelSelectorObject.GetComponent<LevelSelector>().CurrentPage;
 				}
-				string text = string.Empty;
+				string flurryPrefix = string.Empty;
 				if (m_currentEpisodeType == GameManager.EpisodeType.Normal)
 				{
-					text = m_gameData.m_episodeLevels[m_currentEpisodeIndex].FlurryID;
+					flurryPrefix = m_gameData.m_episodeLevels[m_currentEpisodeIndex].FlurryID;
 				}
 				else if (m_currentEpisodeType == GameManager.EpisodeType.Sandbox)
 				{
-					text = "SB";
+					flurryPrefix = "SB";
 				}
 				else if (m_currentEpisodeType == GameManager.EpisodeType.Race)
 				{
-					text = "Race";
+					flurryPrefix = "Race";
 				}
 				return string.Concat(new object[]
 				{
-					text,
+					flurryPrefix,
 					" ",
-					num,
+					pageIndex,
 					"/3"
 				});
 			}
@@ -334,8 +334,8 @@ public class GameManager : Singleton<GameManager>
 	public void SetLoadingLevelGameState(GameState state)
 	{
 		m_loadingLevelGameState = state;
-		GameObject gameObject = new GameObject();
-		gameObject.AddComponent<LevelUnloadNotifier>();
+		GameObject notifierObject = new GameObject();
+		notifierObject.AddComponent<LevelUnloadNotifier>();
 	}
 
 	public void OpenEpisode(LevelSelector episodeLevels)
@@ -397,16 +397,16 @@ public class GameManager : Singleton<GameManager>
 
 	public int NextLevel()
 	{
-		int num = m_currentLevel;
+		int nextLevel = m_currentLevel;
 		if (m_currentLevel < m_levels.Count - 1 && m_levels[m_currentLevel + 1] == GetCurrentRowJokerLevel())
 		{
-			num++;
+			nextLevel++;
 		}
 		if (m_currentLevel < m_levels.Count - 1)
 		{
-			num++;
+			nextLevel++;
 		}
-		return num;
+		return nextLevel;
 	}
 
 	public void LoadNextLevel()
@@ -416,24 +416,24 @@ public class GameManager : Singleton<GameManager>
 			LoadRaceLevel(NextRaceLevel());
 			return;
 		}
-		int num = NextLevel();
-		bool flag = LevelInfo.IsLevelUnlocked(CurrentEpisodeIndex, num);
-		bool flag2 = true;
-		bool flag3 = false;
-		bool flag4 = num % 5 == 0;
-		int num2 = num / 5;
-		bool flag6 = LevelInfo.IsLevelUnlocked(CurrentEpisodeIndex, num2 * 5);
-		if (flag4 && !flag6)
+		int nextLevel = NextLevel();
+		bool nextUnlocked = LevelInfo.IsLevelUnlocked(CurrentEpisodeIndex, nextLevel);
+		bool unlockAllowed = true;
+		bool nextPageComingSoon = false;
+		bool startsNewPage = nextLevel % 5 == 0;
+		int pageStartLevel = nextLevel / 5;
+		bool pageStartUnlocked = LevelInfo.IsLevelUnlocked(CurrentEpisodeIndex, pageStartLevel * 5);
+		if (startsNewPage && !pageStartUnlocked)
 		{
 			EventManager.Send(new UIEvent(UIEvent.Type.LevelSelection));
 		}
-		else if (LevelInfo.IsContentLimited(CurrentEpisodeIndex, num) && Singleton<BuildCustomizationLoader>.Instance.IsChina && GameProgress.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_stars", 0, GameProgress.Location.Local, null) != 3 && GameProgress.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_stars", 0, GameProgress.Location.Local, null) != 0)
+		else if (LevelInfo.IsContentLimited(CurrentEpisodeIndex, nextLevel) && Singleton<BuildCustomizationLoader>.Instance.IsChina && GameProgress.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_stars", 0, GameProgress.Location.Local, null) != 3 && GameProgress.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_stars", 0, GameProgress.Location.Local, null) != 0)
 		{
 			LevelInfo.DisplayContentLimitNotification();
 			GameProgress.SetBool("show_content_limit_popup", true, GameProgress.Location.Local);
 			EventManager.Send(new UIEvent(UIEvent.Type.LevelSelection));
 		}
-		else if (flag3 && !flag2 && flag)
+		else if (nextPageComingSoon && !unlockAllowed && nextUnlocked)
 		{
 			EventManager.Send(new UIEvent(UIEvent.Type.LevelSelection));
 		}
@@ -443,18 +443,18 @@ public class GameManager : Singleton<GameManager>
 			{
 				GameProgress.SetMinimumLockedLevel(CurrentEpisodeIndex, GameProgress.GetMinimumLockedLevel(CurrentEpisodeIndex) + 1);
 			}
-			m_currentLevel = num;
+			m_currentLevel = nextLevel;
 			LoadLevel(CurrentLevel);
 		}
 		if (m_currentEpisode != string.Empty)
 		{
-			int num3 = m_currentLevel / 15;
-			int num4 = m_currentLevel / 5;
-			if (num4 % 3 == 2 && m_currentLevel % 5 == 3 && !flag2)
+			int pageIndex = m_currentLevel / 15;
+			int rowIndex = m_currentLevel / 5;
+			if (rowIndex % 3 == 2 && m_currentLevel % 5 == 3 && !unlockAllowed)
 			{
-				num3++;
+				pageIndex++;
 			}
-			UserSettings.SetInt(m_currentEpisode + "_active_page", num3);
+			UserSettings.SetInt(m_currentEpisode + "_active_page", pageIndex);
 		}
 	}
 
@@ -465,21 +465,21 @@ public class GameManager : Singleton<GameManager>
 
 	public LevelLoader CurrentLevelLoader()
 	{
-		string text;
+		string loaderPath;
 		if (m_currentEpisodeType == GameManager.EpisodeType.Sandbox)
 		{
 			if (m_sandboxSelector == null)
 			{
-				text = GetSandboxLevelData(m_currentSandboxIdentifier).m_levelLoaderPath.Remove(0, "Assets/Resources/".Length);
+				loaderPath = GetSandboxLevelData(m_currentSandboxIdentifier).m_levelLoaderPath.Remove(0, "Assets/Resources/".Length);
 			}
 			else
 			{
-				text = m_sandboxSelector.FindLevel(m_currentSandboxIdentifier).m_levelLoaderPath.Remove(0, "Assets/Resources/".Length);
+				loaderPath = m_sandboxSelector.FindLevel(m_currentSandboxIdentifier).m_levelLoaderPath.Remove(0, "Assets/Resources/".Length);
 			}
 		}
 		else if (m_currentEpisodeType == GameManager.EpisodeType.Race)
 		{
-			text = gameData.FindRaceLevel(m_currentRaceLevelIdentifier).m_levelLoaderPath.Remove(0, "Assets/Resources/".Length);
+			loaderPath = gameData.FindRaceLevel(m_currentRaceLevelIdentifier).m_levelLoaderPath.Remove(0, "Assets/Resources/".Length);
 		}
 		else
 		{
@@ -487,12 +487,12 @@ public class GameManager : Singleton<GameManager>
 			{
 				return null;
 			}
-			text = m_levels[m_currentLevel].levelLoaderPath.Remove(0, "Assets/Resources/".Length);
+			loaderPath = m_levels[m_currentLevel].levelLoaderPath.Remove(0, "Assets/Resources/".Length);
 		}
-		int startIndex = text.LastIndexOf('.');
-		text = text.Remove(startIndex);
-		GameObject gameObject = (GameObject)Resources.Load(text, typeof(GameObject));
-		return gameObject.GetComponent<LevelLoader>();
+		int extensionIndex = loaderPath.LastIndexOf('.');
+		loaderPath = loaderPath.Remove(extensionIndex);
+		GameObject loaderObject = (GameObject)Resources.Load(loaderPath, typeof(GameObject));
+		return loaderObject.GetComponent<LevelLoader>();
 	}
 
 	public void LoadLevel(int index)
@@ -504,11 +504,11 @@ public class GameManager : Singleton<GameManager>
 
 	public void LoadLevel(string sceneName)
 	{
-		for (int i = 0; i < m_levels.Count; i++)
+		for (int levelIndex = 0; levelIndex < m_levels.Count; levelIndex++)
 		{
-			if (m_levels[i].sceneName == sceneName)
+			if (m_levels[levelIndex].sceneName == sceneName)
 			{
-				LoadLevel(i);
+				LoadLevel(levelIndex);
 				break;
 			}
 		}
@@ -544,7 +544,7 @@ public class GameManager : Singleton<GameManager>
 
 	public void LoadRaceLevelFromLevelCompleteMenu(string raceLevelIdentifier)
 	{
-		RaceLevels.LevelData levelData = gameData.m_raceLevels.GetLevelData(raceLevelIdentifier);
+		RaceLevels.LevelData raceLevelData = gameData.m_raceLevels.GetLevelData(raceLevelIdentifier);
 		int levelIndex = gameData.m_raceLevels.GetLevelIndex(raceLevelIdentifier);
 		if (LevelInfo.IsContentLimited(-1, levelIndex))
 		{
@@ -554,7 +554,7 @@ public class GameManager : Singleton<GameManager>
 		else
 		{
 			m_currentRaceLevelIdentifier = raceLevelIdentifier;
-			m_currentLevelName = levelData.SceneName;
+			m_currentLevelName = raceLevelData.SceneName;
 			m_currentEpisode = "RaceLevelSelection";
 			m_currentEpisodeType = GameManager.EpisodeType.Race;
 			Singleton<Loader>.Instance.LoadLevel("LevelStub", GameManager.GameState.Level, true, true);
@@ -570,11 +570,11 @@ public class GameManager : Singleton<GameManager>
 
 	public void LoadStarLevelTransition(string sceneName)
 	{
-		for (int i = 0; i < m_levels.Count; i++)
+		for (int levelIndex = 0; levelIndex < m_levels.Count; levelIndex++)
 		{
-			if (m_levels[i].sceneName == sceneName)
+			if (m_levels[levelIndex].sceneName == sceneName)
 			{
-				LoadStarLevelTransition(m_levels[i]);
+				LoadStarLevelTransition(m_levels[levelIndex]);
 				break;
 			}
 		}
@@ -682,40 +682,40 @@ public class GameManager : Singleton<GameManager>
 
 	public bool CurrentStarLevelUnlocked()
 	{
-		int num = 0;
-		int num2 = m_currentLevel / 5 * 5;
+		int starCount = 0;
+		int rowStart = m_currentLevel / 5 * 5;
 		if (m_levels.Count < 5)
 		{
 			return false;
 		}
-		for (int i = num2; i < num2 + 4; i++)
+		for (int levelIndex = rowStart; levelIndex < rowStart + 4; levelIndex++)
 		{
-			num += GameProgress.GetInt(m_levels[i].sceneName + "_stars", 0, GameProgress.Location.Local, null);
+			starCount += GameProgress.GetInt(m_levels[levelIndex].sceneName + "_stars", 0, GameProgress.Location.Local, null);
 		}
-		return num >= m_starlevelLimits[(num2 + 4) / 5];
+		return starCount >= m_starlevelLimits[(rowStart + 4) / 5];
 	}
 
 	public bool CurrentEpisodeThreeStarred()
 	{
 		if (m_currentEpisodeType == GameManager.EpisodeType.Normal)
 		{
-			bool flag = true;
-			int num = 0;
-			while (num < m_levels.Count && flag)
+			bool allThreeStarred = true;
+			int levelIndex = 0;
+			while (levelIndex < m_levels.Count && allThreeStarred)
 			{
-				flag &= (GameProgress.GetInt(m_levels[num].sceneName + "_stars", 0, GameProgress.Location.Local, null) == 3);
-				num++;
+				allThreeStarred &= (GameProgress.GetInt(m_levels[levelIndex].sceneName + "_stars", 0, GameProgress.Location.Local, null) == 3);
+				levelIndex++;
 			}
-			return flag;
+			return allThreeStarred;
 		}
 		if (m_currentEpisodeType == GameManager.EpisodeType.Race)
 		{
-			bool flag2 = true;
-			for (int i = 0; i < gameData.m_raceLevels.Levels.Count; i++)
+			bool allThreeStarred = true;
+			for (int raceLevelIndex = 0; raceLevelIndex < gameData.m_raceLevels.Levels.Count; raceLevelIndex++)
 			{
-				flag2 &= (GameProgress.GetInt(gameData.m_raceLevels.Levels[i].SceneName + "_stars", 0, GameProgress.Location.Local, null) == 3);
+				allThreeStarred &= (GameProgress.GetInt(gameData.m_raceLevels.Levels[raceLevelIndex].SceneName + "_stars", 0, GameProgress.Location.Local, null) == 3);
 			}
-			return flag2;
+			return allThreeStarred;
 		}
 		return false;
 	}
@@ -730,14 +730,14 @@ public class GameManager : Singleton<GameManager>
 		{
 			return false;
 		}
-		bool flag = true;
-		int num = 0;
-		while (num < m_levels.Count && flag)
+		bool allThreeStarred = true;
+		int levelIndex = 0;
+		while (levelIndex < m_levels.Count && allThreeStarred)
 		{
-			flag &= (GameProgress.GetInt(m_levels[num].sceneName + "_stars", 0, GameProgress.Location.Local, null) == 3);
-			num++;
+			allThreeStarred &= (GameProgress.GetInt(m_levels[levelIndex].sceneName + "_stars", 0, GameProgress.Location.Local, null) == 3);
+			levelIndex++;
 		}
-		return flag;
+		return allThreeStarred;
 	}
 
 	public bool CurrentEpisodeThreeStarredSpecialLevels()
@@ -750,14 +750,14 @@ public class GameManager : Singleton<GameManager>
 		{
 			return false;
 		}
-		bool flag = true;
-		int num = 4;
-		while (num < m_levels.Count && flag)
+		bool allThreeStarred = true;
+		int specialLevelIndex = 4;
+		while (specialLevelIndex < m_levels.Count && allThreeStarred)
 		{
-			flag &= (GameProgress.GetInt(m_levels[num].sceneName + "_stars", 0, GameProgress.Location.Local, null) == 3);
-			num += 5;
+			allThreeStarred &= (GameProgress.GetInt(m_levels[specialLevelIndex].sceneName + "_stars", 0, GameProgress.Location.Local, null) == 3);
+			specialLevelIndex += 5;
 		}
-		return flag;
+		return allThreeStarred;
 	}
 
 	private bool IsEpisodeCompletable()
@@ -767,30 +767,30 @@ public class GameManager : Singleton<GameManager>
 
 	public EpisodeLevelInfo GetCurrentRowJokerLevel()
 	{
-		int num = m_currentLevel / 5 * 5;
-		return (m_levels.Count < 5) ? null : m_levels[num + 4];
+		int rowStart = m_currentLevel / 5 * 5;
+		return (m_levels.Count < 5) ? null : m_levels[rowStart + 4];
 	}
 
 	public int GetCurrentRowJokerLevelIndex()
 	{
-		int num = m_currentLevel / 5 * 5;
-		return num + 4;
+		int rowStart = m_currentLevel / 5 * 5;
+		return rowStart + 4;
 	}
 
 	public void InitializeTestLevelState()
 	{
 		m_currentLevelName = SceneManager.GetActiveScene().name;
-		LevelLoader[] array = FindObjectsByType<LevelLoader>();
-		if (array.Length > 0)
+		LevelLoader[] levelLoaders = FindObjectsByType<LevelLoader>();
+		if (levelLoaders.Length > 0)
 		{
-			m_currentLevelName = array[0].SceneName;
+			m_currentLevelName = levelLoaders[0].SceneName;
 		}
-		LevelManager[] array2 = FindObjectsByType<LevelManager>();
-		if (array2.Length > 0)
+		LevelManager[] levelManagers = FindObjectsByType<LevelManager>();
+		if (levelManagers.Length > 0)
 		{
 			m_gameState = GameManager.GameState.Level;
 			m_currentEpisodeType = GameManager.EpisodeType.Normal;
-			LevelManager levelManager = array2[0];
+			LevelManager levelManager = levelManagers[0];
 			if (levelManager.m_sandbox)
 			{
 				m_currentEpisodeType = GameManager.EpisodeType.Sandbox;
@@ -801,38 +801,38 @@ public class GameManager : Singleton<GameManager>
 			}
 			if (m_currentEpisodeType == GameManager.EpisodeType.Sandbox)
 			{
-				foreach (SandboxLevels.LevelData levelData in gameData.m_sandboxLevels.Levels)
+				foreach (SandboxLevels.LevelData sandboxLevel in gameData.m_sandboxLevels.Levels)
 				{
-					if (levelData.SceneName == m_currentLevelName)
+					if (sandboxLevel.SceneName == m_currentLevelName)
 					{
-						m_currentSandboxIdentifier = levelData.m_identifier;
+						m_currentSandboxIdentifier = sandboxLevel.m_identifier;
 						break;
 					}
 				}
 			}
 			else if (m_currentEpisodeType == GameManager.EpisodeType.Race)
 			{
-				foreach (RaceLevels.LevelData levelData2 in gameData.m_raceLevels.Levels)
+				foreach (RaceLevels.LevelData raceLevel in gameData.m_raceLevels.Levels)
 				{
-					if (levelData2.SceneName == m_currentLevelName)
+					if (raceLevel.SceneName == m_currentLevelName)
 					{
-						m_currentRaceLevelIdentifier = levelData2.m_identifier;
+						m_currentRaceLevelIdentifier = raceLevel.m_identifier;
 						break;
 					}
 				}
 			}
 			else
 			{
-				for (int i = 0; i < gameData.m_episodeLevels.Count; i++)
+				for (int episodeIndex = 0; episodeIndex < gameData.m_episodeLevels.Count; episodeIndex++)
 				{
-					List<EpisodeLevelInfo> levelInfos = gameData.m_episodeLevels[i].LevelInfos;
-					for (int j = 0; j < levelInfos.Count; j++)
+					List<EpisodeLevelInfo> episodeLevels = gameData.m_episodeLevels[episodeIndex].LevelInfos;
+					for (int levelIndex = 0; levelIndex < episodeLevels.Count; levelIndex++)
 					{
-						if (levelInfos[j].sceneName == m_currentLevelName)
+						if (episodeLevels[levelIndex].sceneName == m_currentLevelName)
 						{
-							m_currentEpisodeIndex = i;
+							m_currentEpisodeIndex = episodeIndex;
 							m_currentEpisode = m_gameData.m_episodeLevels[m_currentEpisodeIndex].Name;
-							m_currentLevel = j;
+							m_currentLevel = levelIndex;
 							break;
 						}
 					}
@@ -898,33 +898,33 @@ public class GameManager : Singleton<GameManager>
 		if (requiredLevel >= 0 && Singleton<PlayerProgress>.Instance.Level >= requiredLevel && !GameProgress.HasKey("CakeRaceUnlockShown", GameProgress.Location.Local, null))
 		{
 			GameProgress.SetBool("CakeRaceUnlockShown", false, GameProgress.Location.Local);
-			GameObject gameObject = Instantiate<GameObject>(gameData.m_cakeRaceUnlockedPopup);
-			gameObject.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 2f;
+			GameObject unlockPopup = Instantiate<GameObject>(gameData.m_cakeRaceUnlockedPopup);
+			unlockPopup.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 2f;
 		}
 	}
 
 	public void CreateMenuBackground()
 	{
-		string @string = GameProgress.GetString("MenuBackground", string.Empty, GameProgress.Location.Local, null);
-		GameObject gameObject = null;
-		if (@string != string.Empty)
+		string backgroundName = GameProgress.GetString("MenuBackground", string.Empty, GameProgress.Location.Local, null);
+		GameObject backgroundPrefab = null;
+		if (backgroundName != string.Empty)
 		{
-			gameObject = (GameObject)Resources.Load("Environment/Background/" + @string, typeof(GameObject));
+			backgroundPrefab = (GameObject)Resources.Load("Environment/Background/" + backgroundName, typeof(GameObject));
 		}
-		if (!gameObject)
+		if (!backgroundPrefab)
 		{
-			gameObject = (GameObject)Resources.Load("Environment/Background/Background_Jungle_01_SET", typeof(GameObject));
+			backgroundPrefab = (GameObject)Resources.Load("Environment/Background/Background_Jungle_01_SET", typeof(GameObject));
 		}
-		Instantiate<GameObject>(gameObject, Vector3.forward * 10f, Quaternion.identity);
+		Instantiate<GameObject>(backgroundPrefab, Vector3.forward * 10f, Quaternion.identity);
 	}
 
 	public string NextRaceLevel()
 	{
-		for (int i = 0; i < gameData.m_raceLevels.Levels.Count - 1; i++)
+		for (int raceLevelIndex = 0; raceLevelIndex < gameData.m_raceLevels.Levels.Count - 1; raceLevelIndex++)
 		{
-			if (gameData.m_raceLevels.Levels[i].m_identifier == m_currentRaceLevelIdentifier)
+			if (gameData.m_raceLevels.Levels[raceLevelIndex].m_identifier == m_currentRaceLevelIdentifier)
 			{
-				return gameData.m_raceLevels.Levels[i + 1].m_identifier;
+				return gameData.m_raceLevels.Levels[raceLevelIndex + 1].m_identifier;
 			}
 		}
 		return "UndefinedRaceLevel";
@@ -932,10 +932,10 @@ public class GameManager : Singleton<GameManager>
 
 	public string CurrentLevelLeaderboard()
 	{
-		RaceLevels.LevelData levelData = gameData.FindRaceLevel(m_currentRaceLevelIdentifier);
-		if (levelData != null)
+		RaceLevels.LevelData raceLevelData = gameData.FindRaceLevel(m_currentRaceLevelIdentifier);
+		if (raceLevelData != null)
 		{
-			return levelData.m_leaderboardId;
+			return raceLevelData.m_leaderboardId;
 		}
 		return string.Empty;
 	}

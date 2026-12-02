@@ -64,13 +64,13 @@ public class Pig : BasePart
 		m_pupilMover = m_visualizationPart.transform.Find("Face").Find("PupilMover");
 		m_lookDirectionChangeTime = Time.time + UnityEngine.Random.Range(2f, 4f);
 		m_lookAtDraggedPartDistance = UnityEngine.Random.Range(0f, 10f);
-		m_stopTestTimer = 0f;
+		m_stationaryTimer = 0f;
 		m_replayPulseDone = false;
 		m_chorusFilter = GetComponent<AudioChorusFilter>();
 		m_distortionFilter = GetComponent<AudioDistortionFilter>();
 		m_echoFilter = GetComponent<AudioEchoFilter>();
-		m_hpFilter = GetComponent<AudioHighPassFilter>();
-		m_lpFilter = GetComponent<AudioLowPassFilter>();
+		m_highPassFilter = GetComponent<AudioHighPassFilter>();
+		m_lowPassFilter = GetComponent<AudioLowPassFilter>();
 		m_reverbFilter = GetComponent<AudioReverbFilter>();
 	}
 
@@ -188,16 +188,16 @@ public class Pig : BasePart
 		{
 			m_traveledDistance += CachedRigidbody.linearVelocity.magnitude * Time.deltaTime;
 		}
-		m_currentMagnitude = CachedRigidbody.linearVelocity.magnitude;
-		if (Mathf.Abs(m_currentMagnitude - m_previousMagnitude) > 5f && !m_isPlayingAnimation)
+		m_currentSpeed = CachedRigidbody.linearVelocity.magnitude;
+		if (Mathf.Abs(m_currentSpeed - m_previousSpeed) > 5f && !m_isPlayingAnimation)
 		{
 			PlayAnimation(Pig.Expressions.Hit, 1f);
 			starsLoop.Play();
 			m_starsTimer = 4f;
-			m_previousMagnitude = m_currentMagnitude;
+			m_previousSpeed = m_currentSpeed;
 			return;
 		}
-		m_previousMagnitude = m_currentMagnitude;
+		m_previousSpeed = m_currentSpeed;
 		if (!m_isPlayingAnimation)
 		{
 			Pig.Expressions selectedExpression = SelectExpression();
@@ -224,7 +224,7 @@ public class Pig : BasePart
 			{
 				m_visualizationPart.localScale = 0.9f * m_visualizationPart.localScale + 0.1f * Vector3.one;
 				m_visualizationPart.localPosition = 0.9f * m_visualizationPart.localPosition + 0.1f * Vector3.zero;
-				m_workingTime = 0.5f;
+				m_workAnimationTime = 0.5f;
 			}
 		}
 		if (starsLoop.isPlaying)
@@ -261,15 +261,15 @@ public class Pig : BasePart
 			return;
 		}
 		Vector3 pigPosition = transform.position;
-		if (Vector3.Distance(pigPosition, m_stopTestPosition) > 0.1f)
+		if (Vector3.Distance(pigPosition, m_stationaryCheckPosition) > 0.1f)
 		{
-			m_stopTestPosition = pigPosition;
-			m_stopTestTimer = 0f;
+			m_stationaryCheckPosition = pigPosition;
+			m_stationaryTimer = 0f;
 		}
 		else
 		{
-			m_stopTestTimer += Time.deltaTime;
-			if (m_stopTestTimer > 5f)
+			m_stationaryTimer += Time.deltaTime;
+			if (m_stationaryTimer > 5f)
 			{
 				EventManager.Send<PulseButtonEvent>(new PulseButtonEvent(UIEvent.Type.Building, true));
 				m_replayPulseDone = true;
@@ -455,7 +455,7 @@ public class Pig : BasePart
 	private void ReceiveUserInputEvent(UserInputEvent data)
 	{
 		EventManager.Send<PulseButtonEvent>(new PulseButtonEvent(UIEvent.Type.Building, false));
-		m_stopTestTimer = 0f;
+		m_stationaryTimer = 0f;
 	}
 
 	private void ReceiveDraggingPartEvent(DraggingPartEvent data)
@@ -566,17 +566,17 @@ public class Pig : BasePart
 						audioEchoFilter.wetMix = m_echoFilter.wetMix;
 						audioEchoFilter.dryMix = m_echoFilter.dryMix;
 					}
-					if (m_hpFilter)
+					if (m_highPassFilter)
 					{
 						AudioHighPassFilter audioHighPassFilter = m_currentSound.gameObject.AddComponent<AudioHighPassFilter>();
-						audioHighPassFilter.cutoffFrequency = m_hpFilter.cutoffFrequency;
-						audioHighPassFilter.highpassResonanceQ = m_hpFilter.highpassResonanceQ;
+						audioHighPassFilter.cutoffFrequency = m_highPassFilter.cutoffFrequency;
+						audioHighPassFilter.highpassResonanceQ = m_highPassFilter.highpassResonanceQ;
 					}
-					if (m_lpFilter)
+					if (m_lowPassFilter)
 					{
 						AudioLowPassFilter audioLowPassFilter = m_currentSound.gameObject.AddComponent<AudioLowPassFilter>();
-						audioLowPassFilter.cutoffFrequency = m_lpFilter.cutoffFrequency;
-						audioLowPassFilter.lowpassResonanceQ = m_lpFilter.lowpassResonanceQ;
+						audioLowPassFilter.cutoffFrequency = m_lowPassFilter.cutoffFrequency;
+						audioLowPassFilter.lowpassResonanceQ = m_lowPassFilter.lowpassResonanceQ;
 					}
 					if (m_reverbFilter)
 					{
@@ -627,9 +627,9 @@ public class Pig : BasePart
 	{
 		if (!m_detached)
 		{
-			m_workingTime += Time.deltaTime;
-			m_visualizationPart.localScale = new Vector3(Mathf.PingPong(m_workingTime * 0.2f + 0.1f, 0.1f) + 1f, Mathf.PingPong(m_workingTime * 0.2f, 0.1f) + 0.9f, 1f);
-			m_visualizationPart.localPosition = new Vector3(0f, -Mathf.PingPong(m_workingTime * 0.2f + 0.1f, 0.1f), 0f);
+			m_workAnimationTime += Time.deltaTime;
+			m_visualizationPart.localScale = new Vector3(Mathf.PingPong(m_workAnimationTime * 0.2f + 0.1f, 0.1f) + 1f, Mathf.PingPong(m_workAnimationTime * 0.2f, 0.1f) + 0.9f, 1f);
+			m_visualizationPart.localPosition = new Vector3(0f, -Mathf.PingPong(m_workAnimationTime * 0.2f + 0.1f, 0.1f), 0f);
 		}
 	}
 
@@ -718,15 +718,15 @@ public class Pig : BasePart
 
 	private float m_randomLaughTime;
 
-	private Vector3 m_stopTestPosition;
+	private Vector3 m_stationaryCheckPosition;
 
-	private float m_stopTestTimer;
+	private float m_stationaryTimer;
 
 	private bool m_replayPulseDone;
 
 	private bool m_faceZFlattened;
 
-	private float m_workingTime = 0.5f;
+	private float m_workAnimationTime = 0.5f;
 
 	private bool m_detached;
 
@@ -738,15 +738,15 @@ public class Pig : BasePart
 
 	private AudioEchoFilter m_echoFilter;
 
-	private AudioHighPassFilter m_hpFilter;
+	private AudioHighPassFilter m_highPassFilter;
 
-	private AudioLowPassFilter m_lpFilter;
+	private AudioLowPassFilter m_lowPassFilter;
 
 	private AudioReverbFilter m_reverbFilter;
 
-	private float m_currentMagnitude;
+	private float m_currentSpeed;
 
-	private float m_previousMagnitude;
+	private float m_previousSpeed;
 
 	public enum Expressions
 	{

@@ -10,12 +10,12 @@ public class Balloon : BasePart
 		enabled = false;
 		if (m_actualVisualizationNode && m_gridVisualizationNode)
 		{
-			SetRenderersInChildred(m_actualVisualizationNode, false);
-			SetRenderersInChildred(m_gridVisualizationNode, true);
+			SetRenderersInChildren(m_actualVisualizationNode, false);
+			SetRenderersInChildren(m_gridVisualizationNode, true);
 		}
 	}
 
-	private void SetRenderersInChildred(GameObject target, bool enable)
+	private void SetRenderersInChildren(GameObject target, bool enable)
 	{
 		if (target == null)
 		{
@@ -45,8 +45,8 @@ public class Balloon : BasePart
 	{
 		if (m_actualVisualizationNode && m_gridVisualizationNode)
 		{
-			SetRenderersInChildred(m_gridVisualizationNode, false);
-			SetRenderersInChildred(m_actualVisualizationNode, true);
+			SetRenderersInChildren(m_gridVisualizationNode, false);
+			SetRenderersInChildren(m_actualVisualizationNode, true);
 		}
 		int rowOffset = 1;
 		while (rowOffset < 6 && !m_connectedPart)
@@ -121,13 +121,13 @@ public class Balloon : BasePart
 				ropeAnchor = m_actualVisualizationNode.transform;
 			}
 			m_rope = ropeAnchor.gameObject.AddComponent<RopeVisualization>();
-			m_connectedLocalPos = m_connectedPart.transform.InverseTransformPoint(base.transform.position);
+			m_attachmentLocalPosition = m_connectedPart.transform.InverseTransformPoint(base.transform.position);
 			m_springJoint.autoConfigureConnectedAnchor = false;
-			m_springJoint.connectedAnchor = m_connectedLocalPos;
+			m_springJoint.connectedAnchor = m_attachmentLocalPosition;
 			m_rope.m_stringMaterial = m_stringMaterial;
 			m_rope.m_pos1Anchor = Vector3.up * -0.5f + 1.1f * Vector3.forward;
 			m_rope.m_pos2Transform = m_connectedPart.transform;
-			m_rope.m_pos2Anchor = m_connectedLocalPos + 1.1f * Vector3.forward;
+			m_rope.m_pos2Anchor = m_attachmentLocalPosition + 1.1f * Vector3.forward;
 			base.transform.position = originalPosition + contraption.GameplayRandom.Range(-1f, 1f) * Vector3.forward + contraption.GameplayRandom.Range(-1f, 1f) * Vector3.right * 0.5f;
 		}
 	}
@@ -243,7 +243,7 @@ public class Balloon : BasePart
 
 	protected BasePart m_connectedPart;
 
-	protected Vector3 m_connectedLocalPos;
+	protected Vector3 m_attachmentLocalPosition;
 
 	protected BalloonBalancer m_balancer;
 

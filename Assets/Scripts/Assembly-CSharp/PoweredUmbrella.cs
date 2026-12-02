@@ -52,7 +52,7 @@ public class PoweredUmbrella : BasePart
 			m_openPosition.z = m_visualization.transform.localPosition.z;
 			float moveSpeed = 7f * powerFactor;
 			m_moveTime = 1f / moveSpeed;
-			MaxScale = 1.1f;
+			m_maxScale = 1.1f;
 		}
 		else
 		{
@@ -60,7 +60,7 @@ public class PoweredUmbrella : BasePart
 			m_openPosition.z = m_visualization.transform.localPosition.z;
 			float moveSpeed = 7f * powerFactor;
 			m_moveTime = 1f / moveSpeed;
-			MaxScale = 1.1f;
+			m_maxScale = 1.1f;
 			powerFactor *= 0.5f;
 		}
 		m_maximumForce = m_force * powerFactor;
@@ -73,7 +73,7 @@ public class PoweredUmbrella : BasePart
 		{
 			m_visualization.transform.localPosition = m_openPosition;
 			Vector3 scale = m_visualization.transform.localScale;
-			scale.x = MaxScale;
+			scale.x = m_maxScale;
 			scale.y = 1f;
 			m_visualization.transform.localScale = scale;
 			m_timer = 0f;
@@ -83,7 +83,7 @@ public class PoweredUmbrella : BasePart
 			Vector3 visualizationPosition = Vector3.Lerp(m_openPosition, m_closedPosition, openProgress);
 			scale = m_visualization.transform.localScale;
 			openProgress = Mathf.Pow(openProgress, 3f);
-			scale.x = openProgress * 0.4f + (1f - openProgress) * MaxScale;
+			scale.x = openProgress * 0.4f + (1f - openProgress) * m_maxScale;
 			scale.y = openProgress * 2f + (1f - openProgress) * 1f;
 			visualizationPosition.y -= 0.45f * (scale.y - 1f);
 			m_visualization.transform.localScale = scale;
@@ -137,7 +137,7 @@ public class PoweredUmbrella : BasePart
 				Vector3 visualizationPosition = Vector3.Lerp(m_openPosition, m_closedPosition, openProgress);
 				Vector3 visualizationScale = m_visualization.transform.localScale;
 				openProgress = Mathf.Pow(openProgress, 3f);
-				visualizationScale.x = openProgress * 0.4f + (1f - openProgress) * MaxScale;
+				visualizationScale.x = openProgress * 0.4f + (1f - openProgress) * m_maxScale;
 				visualizationScale.y = openProgress * 2f + (1f - openProgress) * 1f;
 				visualizationPosition.y -= 0.45f * (visualizationScale.y - 1f);
 				m_visualization.transform.localScale = visualizationScale;
@@ -152,7 +152,7 @@ public class PoweredUmbrella : BasePart
 				Vector3 closedVisualizationPosition = Vector3.Lerp(m_closedPosition, m_openPosition, closeProgress);
 				Vector3 closedVisualizationScale = m_visualization.transform.localScale;
 				closeProgress = Mathf.Pow(closeProgress, 6f);
-				closedVisualizationScale.x = closeProgress * MaxScale + (1f - closeProgress) * 0.4f;
+				closedVisualizationScale.x = closeProgress * m_maxScale + (1f - closeProgress) * 0.4f;
 				closedVisualizationScale.y = closeProgress * 1f + (1f - closeProgress) * 2f;
 				closedVisualizationPosition.y -= 0.45f * (closedVisualizationScale.y - 1f);
 				m_visualization.transform.localScale = closedVisualizationScale;
@@ -205,5 +205,5 @@ public class PoweredUmbrella : BasePart
 
 	private const float MinScale = 0.4f;
 
-	private float MaxScale = 1f;
+	private float m_maxScale = 1f;
 }

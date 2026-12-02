@@ -106,9 +106,9 @@ public class Rope : BasePart
 		m_lineRenderer.sharedMaterial = m_material;
 	}
 
-	private void CreateSecondLineRenderer()
+	private void CreateRightSegmentRenderer()
 	{
-		m_lineRenderer2 = new GameObject
+		m_rightSegmentRenderer = new GameObject
 		{
 			name = "LineRenderer2",
 			transform =
@@ -116,13 +116,13 @@ public class Rope : BasePart
 				parent = transform
 			}
 		}.AddComponent<LineRenderer>();
-		m_lineRenderer2.useWorldSpace = true;
-		m_lineRenderer2.startWidth = 0.2f;
-		m_lineRenderer2.endWidth = 0.2f;
+		m_rightSegmentRenderer.useWorldSpace = true;
+		m_rightSegmentRenderer.startWidth = 0.2f;
+		m_rightSegmentRenderer.endWidth = 0.2f;
 		Color ropeColor = new Color(255f, 60f, 90f);
-		m_lineRenderer2.startColor = ropeColor;
-		m_lineRenderer2.endColor = ropeColor;
-		m_lineRenderer2.sharedMaterial = m_material;
+		m_rightSegmentRenderer.startColor = ropeColor;
+		m_rightSegmentRenderer.endColor = ropeColor;
+		m_rightSegmentRenderer.sharedMaterial = m_material;
 	}
 
 	public override void Initialize()
@@ -193,7 +193,7 @@ public class Rope : BasePart
 		else
 		{
 			RenderRope(m_lineRenderer, 0, m_cutIndex);
-			RenderRope(m_lineRenderer2, m_cutIndex, m_nodes.Count);
+			RenderRope(m_rightSegmentRenderer, m_cutIndex, m_nodes.Count);
 		}
 	}
 
@@ -239,11 +239,11 @@ public class Rope : BasePart
 		hingeJoint.breakForce = float.PositiveInfinity;
 		hingeJoint.breakTorque = float.PositiveInfinity;
 		hingeJoint.enablePreprocessing = false;
-		AddConnectedBodyToJoint(hingeJoint, connectedBody);
+		ConnectJointToBody(hingeJoint, connectedBody);
 		return hingeJoint;
 	}
 
-	private void AddConnectedBodyToJoint(Joint joint, Rigidbody connectedBody)
+	private void ConnectJointToBody(Joint joint, Rigidbody connectedBody)
 	{
 		joint.connectedBody = connectedBody;
 		if (connectedBody != null)
@@ -280,7 +280,7 @@ public class Rope : BasePart
 			Rigidbody segmentBody = segmentObject.GetComponent<Rigidbody>();
 			if (pendingJoint != null)
 			{
-				AddConnectedBodyToJoint(pendingJoint, segmentBody);
+				ConnectJointToBody(pendingJoint, segmentBody);
 				pendingJoint = null;
 			}
 			m_nodes.Add(new Rope.Node(segmentObject, segmentBody, pendingJoint));
@@ -309,11 +309,11 @@ public class Rope : BasePart
 			contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), -1);
 			m_ropeCut = true;
 			m_cutIndex = nodeIndex;
-			CreateSecondLineRenderer();
+			CreateRightSegmentRenderer();
 			int segmentCount = m_cutIndex;
 			m_lineRenderer.material.mainTextureScale = new Vector2(20f * (float)(segmentCount - 1) / (float)(m_nodes.Count - 1), 1f);
 			segmentCount = m_nodes.Count - segmentCount;
-			m_lineRenderer2.material.mainTextureScale = new Vector2(20f * (float)(segmentCount - 1) / (float)(m_nodes.Count - 1), 1f);
+			m_rightSegmentRenderer.material.mainTextureScale = new Vector2(20f * (float)(segmentCount - 1) / (float)(m_nodes.Count - 1), 1f);
 			contraption.FindComponentsConnectedByRope();
 		}
 	}
@@ -485,7 +485,7 @@ public class Rope : BasePart
 
 	private LineRenderer m_lineRenderer;
 
-	private LineRenderer m_lineRenderer2;
+	private LineRenderer m_rightSegmentRenderer;
 
 	private bool m_ropeCut;
 

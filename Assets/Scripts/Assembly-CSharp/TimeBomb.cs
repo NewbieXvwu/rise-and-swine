@@ -18,7 +18,7 @@ public class TimeBomb : BasePart
 	public override void Awake()
 	{
 		base.Awake();
-		m_Visualization = transform.Find("Visualization").gameObject;
+		m_visualization = transform.Find("Visualization").gameObject;
 	}
 
 	private void OnDestroy()
@@ -60,7 +60,7 @@ public class TimeBomb : BasePart
 			Collider[] overlaps = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
 			foreach (Collider hitCollider in overlaps)
 			{
-				GameObject hitObject = FindParentWithRigidBody(hitCollider.gameObject);
+				GameObject hitObject = FindParentWithRigidbody(hitCollider.gameObject);
 				if (hitObject != null)
 				{
 					int childColliderCount = CountChildColliders(hitObject, 0);
@@ -108,7 +108,7 @@ public class TimeBomb : BasePart
 		return count;
 	}
 
-	private GameObject FindParentWithRigidBody(GameObject obj)
+	private GameObject FindParentWithRigidbody(GameObject obj)
 	{
 		if (obj.GetComponent<Rigidbody>())
 		{
@@ -116,7 +116,7 @@ public class TimeBomb : BasePart
 		}
 		if (obj.transform.parent)
 		{
-			return FindParentWithRigidBody(obj.transform.parent.gameObject);
+			return FindParentWithRigidbody(obj.transform.parent.gameObject);
 		}
 		return null;
 	}
@@ -183,7 +183,7 @@ public class TimeBomb : BasePart
 	public override void SetRotation(BasePart.GridRotation rotation)
 	{
 		m_gridRotation = rotation;
-		m_Visualization.transform.localRotation = Quaternion.AngleAxis(GetRotationAngle(rotation), Vector3.forward);
+		m_visualization.transform.localRotation = Quaternion.AngleAxis(GetRotationAngle(rotation), Vector3.forward);
 		CheckRotations();
 	}
 
@@ -213,11 +213,11 @@ public class TimeBomb : BasePart
 	{
 		if (m_checkRotation && m_gridRotation == BasePart.GridRotation.Deg_90)
 		{
-			FlipRotation(m_Visualization.transform, true, false);
+			FlipRotation(m_visualization.transform, true, false);
 		}
 		else if (m_checkRotation)
 		{
-			FlipRotation(m_Visualization.transform, false, false);
+			FlipRotation(m_visualization.transform, false, false);
 		}
 	}
 
@@ -233,7 +233,7 @@ public class TimeBomb : BasePart
 	[SerializeField]
 	private GameObject smokeCloudPrefab;
 
-	private GameObject m_Visualization;
+	private GameObject m_visualization;
 
 	[SerializeField]
 	private bool m_checkRotation;

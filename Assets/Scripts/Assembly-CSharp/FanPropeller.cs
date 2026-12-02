@@ -40,7 +40,7 @@ public class FanPropeller : BasePropulsion
 
 	public override void Initialize()
 	{
-		m_origRot = m_fanVisualization.transform.localRotation;
+		m_initialFanRotation = m_fanVisualization.transform.localRotation;
 		m_enabled = false;
 		Vector3 forceDirectionVector = BasePart.GetDirectionVector(m_forceDirection);
 		m_originalDirection = transform.TransformDirection(forceDirectionVector);
@@ -53,14 +53,14 @@ public class FanPropeller : BasePropulsion
 
 	public override void InitializeEngine()
 	{
-		powerFactor = contraption.GetEnginePowerFactor(this);
-		if (powerFactor > 1f)
+		m_powerFactor = contraption.GetEnginePowerFactor(this);
+		if (m_powerFactor > 1f)
 		{
-			powerFactor = Mathf.Pow(powerFactor, 0.75f);
+			m_powerFactor = Mathf.Pow(m_powerFactor, 0.75f);
 		}
-		m_maximumSpeed = powerFactor * m_defaultSpeed;
-		m_maximumForce = m_force * powerFactor;
-		m_maximumRotationSpeed = 1000f * powerFactor;
+		m_maximumSpeed = m_powerFactor * m_defaultSpeed;
+		m_maximumForce = m_force * m_powerFactor;
+		m_maximumRotationSpeed = 1000f * m_powerFactor;
 		if (m_maximumRotationSpeed > 0f)
 		{
 			m_maximumRotationSpeed += 700f;
@@ -193,9 +193,9 @@ public class FanPropeller : BasePropulsion
 		{
 			PlayPropellerSound();
 		}
-		else if (loopingSound)
+		else if (m_loopingSound)
 		{
-			Singleton<AudioManager>.Instance.RemoveCombinedLoopingEffect(loopingSoundPrefab, loopingSound);
+			Singleton<AudioManager>.Instance.RemoveCombinedLoopingEffect(m_loopingSoundPrefab, m_loopingSound);
 		}
 		Billboard billboard = GetComponent<Billboard>();
 		if (billboard)
@@ -212,25 +212,25 @@ public class FanPropeller : BasePropulsion
 		{
 			if (fanType != BasePart.PartType.Rotor)
 			{
-				loopingSoundPrefab = ((m_partTier != BasePart.PartTier.Legendary) ? WPFMonoBehaviour.gameData.commonAudioCollection.propeller : WPFMonoBehaviour.gameData.commonAudioCollection.alienFan);
+				m_loopingSoundPrefab = ((m_partTier != BasePart.PartTier.Legendary) ? WPFMonoBehaviour.gameData.commonAudioCollection.propeller : WPFMonoBehaviour.gameData.commonAudioCollection.alienFan);
 			}
 			else
 			{
-				loopingSoundPrefab = ((m_partTier != BasePart.PartTier.Legendary) ? WPFMonoBehaviour.gameData.commonAudioCollection.rotorLoop : WPFMonoBehaviour.gameData.commonAudioCollection.alienRotor);
+				m_loopingSoundPrefab = ((m_partTier != BasePart.PartTier.Legendary) ? WPFMonoBehaviour.gameData.commonAudioCollection.rotorLoop : WPFMonoBehaviour.gameData.commonAudioCollection.alienRotor);
 			}
 		}
 		else
 		{
-			loopingSoundPrefab = ((m_partTier != BasePart.PartTier.Legendary) ? WPFMonoBehaviour.gameData.commonAudioCollection.fan : WPFMonoBehaviour.gameData.commonAudioCollection.alienFan);
+			m_loopingSoundPrefab = ((m_partTier != BasePart.PartTier.Legendary) ? WPFMonoBehaviour.gameData.commonAudioCollection.fan : WPFMonoBehaviour.gameData.commonAudioCollection.alienFan);
 		}
-		loopingSound = audioManager.SpawnCombinedLoopingEffect(loopingSoundPrefab, gameObject.transform);
+		m_loopingSound = audioManager.SpawnCombinedLoopingEffect(m_loopingSoundPrefab, gameObject.transform);
 	}
 
 	protected new void LateUpdate()
 	{
 		base.LateUpdate();
 		Vector3 rotationAxis = (!m_isRotor) ? Vector3.right : Vector3.up;
-		m_fanVisualization.transform.localRotation = m_origRot * Quaternion.AngleAxis(m_angle, rotationAxis);
+		m_fanVisualization.transform.localRotation = m_initialFanRotation * Quaternion.AngleAxis(m_angle, rotationAxis);
 	}
 
 	public float m_force;
@@ -245,7 +245,7 @@ public class FanPropeller : BasePropulsion
 
 	public Transform m_fanVisualization;
 
-	protected Quaternion m_origRot;
+	protected Quaternion m_initialFanRotation;
 
 	protected float m_angle;
 
@@ -261,11 +261,11 @@ public class FanPropeller : BasePropulsion
 
 	private float m_maximumSpeed;
 
-	private GameObject loopingSound;
+	private GameObject m_loopingSound;
 
-	private AudioSource loopingSoundPrefab;
+	private AudioSource m_loopingSoundPrefab;
 
-	private float powerFactor;
+	private float m_powerFactor;
 
 	public ParticleSystem smokeCloud;
 }
