@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 public class TutorialBook : WPFMonoBehaviour
@@ -212,8 +213,8 @@ public class TutorialBook : WPFMonoBehaviour
 			localScale.x *= -1f;
 			gameObject.transform.localScale = localScale;
 			gameObject.transform.localPosition += new Vector3(-0.53f, 0f, 0f);
-			m_pagePivot.GetComponent<Animation>().Play("PageTurnLeft");
-			m_pagePivot.GetComponent<Animation>().Sample();
+			Play(m_pagePivot, "PageTurnLeft");
+			Sample(m_pagePivot);
 			m_turningPageLeft = true;
 			m_pageState = 0;
 			m_currentPage -= 2;
@@ -242,8 +243,8 @@ public class TutorialBook : WPFMonoBehaviour
 			m_flippingPage.transform.localPosition = m_flippingPagePosition;
 			m_flippingPage.transform.localRotation = Quaternion.identity;
 			SetPageRenderOrder(m_flippingPage, 100);
-			m_pagePivot.GetComponent<Animation>().Play();
-			m_pagePivot.GetComponent<Animation>().Sample();
+			Play(m_pagePivot);
+			Sample(m_pagePivot);
 			m_turningPageRight = true;
 			m_pageState = 0;
 			m_currentPage += 2;
@@ -344,4 +345,50 @@ public class TutorialBook : WPFMonoBehaviour
 	protected int m_lastOpenedPage;
 
 	protected int m_firstOpenedPage;
+
+	private static void Play(GameObject target, string clip)
+	{
+		AnimationPlayback playback = target ? target.GetComponent<AnimationPlayback>() : null;
+		if (playback)
+		{
+			playback.Play(clip);
+			return;
+		}
+		Animation legacy = target ? target.GetComponent<Animation>() : null;
+		if (legacy)
+		{
+			legacy.Play(clip);
+		}
+	}
+
+	private static void Play(GameObject target)
+	{
+		AnimationPlayback playback = target ? target.GetComponent<AnimationPlayback>() : null;
+		if (playback)
+		{
+			playback.Play();
+			return;
+		}
+		Animation legacy = target ? target.GetComponent<Animation>() : null;
+		if (legacy)
+		{
+			legacy.Play();
+		}
+	}
+
+	private static void Sample(GameObject target)
+	{
+		AnimationPlayback playback = target ? target.GetComponent<AnimationPlayback>() : null;
+		if (playback)
+		{
+			playback.Sample();
+			return;
+		}
+		Animation legacy = target ? target.GetComponent<Animation>() : null;
+		if (legacy)
+		{
+			legacy.Sample();
+		}
+	}
+
 }

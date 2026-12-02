@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Modding;
+using UnityEngine;
 
 public class PigMechanic : MonoBehaviour
 {
@@ -13,14 +14,14 @@ public class PigMechanic : MonoBehaviour
 
 	public void SetTime(float time)
 	{
-		m_wrench.GetComponent<Animation>()["PigMechanicWrench"].time = time;
-		m_pig.GetComponent<Animation>()["PigMechanic"].time = time;
+		SetTime(m_wrench, "PigMechanicWrench", time);
+		SetTime(m_pig, "PigMechanic", time);
 	}
 
 	public void Play()
 	{
-		m_wrench.GetComponent<Animation>().Play();
-		m_pig.GetComponent<Animation>().Play();
+		Play(m_wrench);
+		Play(m_pig);
 	}
 
 	private void Update()
@@ -29,14 +30,48 @@ public class PigMechanic : MonoBehaviour
 		m_blinkAnimationTimer -= Time.deltaTime;
 		if (m_wrenchAnimationTimer <= 0f)
 		{
-			m_wrench.GetComponent<Animation>().Play();
-			m_pig.GetComponent<Animation>().Play();
+			Play(m_wrench);
+			Play(m_pig);
 			m_wrenchAnimationTimer = UnityEngine.Random.Range(m_minWrenchAnimationDelay, m_minWrenchAnimationDelay);
 		}
 		if (m_blinkAnimationTimer <= 0f)
 		{
 			m_blinkAnimationTimer = UnityEngine.Random.Range(m_minBlinkAnimationDelay, m_maxBlinkAnimationDelay);
 			m_blinkAnimation.Play("Blink");
+		}
+	}
+
+	private static void SetTime(GameObject target, string clip, float time)
+	{
+		AnimationPlayback playback = target ? target.GetComponent<AnimationPlayback>() : null;
+		if (playback)
+		{
+			PlaybackState state = playback[clip];
+			if (state != null)
+			{
+				state.Time = time;
+			}
+			return;
+		}
+		Animation legacy = target ? target.GetComponent<Animation>() : null;
+		if (legacy)
+		{
+			legacy[clip].time = time;
+		}
+	}
+
+	private static void Play(GameObject target)
+	{
+		AnimationPlayback playback = target ? target.GetComponent<AnimationPlayback>() : null;
+		if (playback)
+		{
+			playback.Play();
+			return;
+		}
+		Animation legacy = target ? target.GetComponent<Animation>() : null;
+		if (legacy)
+		{
+			legacy.Play();
 		}
 	}
 

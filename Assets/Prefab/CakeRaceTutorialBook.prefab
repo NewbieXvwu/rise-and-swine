@@ -461,7 +461,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4362518187052741}
-  - component: {fileID: 111484550440619474}
+  - component: {fileID: 6046921984287633225}
   m_Layer: 10
   m_Name: PagePivot
   m_TagString: Untagged
@@ -485,24 +485,32 @@ Transform:
   - {fileID: 4402768330321089}
   m_Father: {fileID: 4206703443356280}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!111 &111484550440619474
-Animation:
+--- !u!114 &6046921984287633225
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1305961366842031}
   m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: a9fa38e52370258345513d547969fbf0, type: 2}
-  m_Animations:
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: a9fa38e52370258345513d547969fbf0, type: 2}
+  m_Clips:
   - {fileID: 7400000, guid: a9fa38e52370258345513d547969fbf0, type: 2}
   - {fileID: 7400000, guid: 0589e19455f2dfb84a90a3e8a3e3d7b2, type: 2}
-  m_WrapMode: 0
+  m_ClipNames:
+  - PageTurn
+  - PageTurnLeft
+  m_ClipWrapModes: 0000000000000000i
   m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
   m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
+  m_MaterialCurves: []
 --- !u!1 &1504051306192662
 GameObject:
   m_ObjectHideFlags: 0
@@ -676,7 +684,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4206703443356280}
   - component: {fileID: 114879790203472662}
-  - component: {fileID: 111374528093942094}
+  - component: {fileID: 2681501251274014813}
   m_Layer: 10
   m_Name: CakeRaceTutorialBook
   m_TagString: Untagged
@@ -772,23 +780,30 @@ MonoBehaviour:
   - {fileID: 1129887781193510, guid: 0d378a6fb3a384b74b2acb77f63889d5, type: 3}
   - {fileID: 1642491914516778, guid: 1aa1084bf766cb8d43bdec58afd73682, type: 3}
   - {fileID: 1454306920330840, guid: f48509367864e487497e7a9ae7629ec8, type: 3}
---- !u!111 &111374528093942094
-Animation:
+--- !u!114 &2681501251274014813
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1546437588256176}
   m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 26539dc179ed41a14b56941799f178ca, type: 2}
-  m_Animations:
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 26539dc179ed41a14b56941799f178ca, type: 2}
+  m_Clips:
   - {fileID: 7400000, guid: 26539dc179ed41a14b56941799f178ca, type: 2}
-  m_WrapMode: 0
+  m_ClipNames:
+  - BringInTutorialBook
+  m_ClipWrapModes: 00000000i
   m_PlayAutomatically: 1
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
   m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
+  m_MaterialCurves: []
 --- !u!1 &1552841790167414
 GameObject:
   m_ObjectHideFlags: 0
@@ -798,7 +813,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4300717095439952}
-  - component: {fileID: 111675105338060582}
+  - component: {fileID: 6950014011753948950}
   m_Layer: 0
   m_Name: Hinge
   m_TagString: Untagged
@@ -823,23 +838,30 @@ Transform:
   - {fileID: 4842073229115451}
   m_Father: {fileID: 4206703443356280}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!111 &111675105338060582
-Animation:
+--- !u!114 &6950014011753948950
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1552841790167414}
   m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: fb9abd2d4446549547e16d255ab620d7, type: 2}
-  m_Animations:
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: fb9abd2d4446549547e16d255ab620d7, type: 2}
+  m_Clips:
   - {fileID: 7400000, guid: fb9abd2d4446549547e16d255ab620d7, type: 2}
-  m_WrapMode: 0
+  m_ClipNames:
+  - BookOpen
+  m_ClipWrapModes: 00000000i
   m_PlayAutomatically: 1
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
   m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
+  m_MaterialCurves: []
 --- !u!1 &1575320481199675
 GameObject:
   m_ObjectHideFlags: 0

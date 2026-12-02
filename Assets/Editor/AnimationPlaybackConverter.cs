@@ -75,6 +75,30 @@ public static class AnimationPlaybackConverter
 		"LevelCompleteLonePig1Star",
 	};
 
+	private static readonly string[] PartTutorialAssets =
+	{
+		"Assets/Prefab/Shop.prefab",
+		"Assets/Prefab/InGameBuildMenu.prefab",
+		"Assets/Prefab/CreditsMenu.prefab",
+		"Assets/Prefab/InGameMechanicGiftScreen.prefab",
+		"Assets/Prefab/TutorialBook.prefab",
+		"Assets/Prefab/CakeRaceTutorialBook.prefab",
+		"Assets/Prefab/PartUnavailableButton.prefab",
+	};
+
+	private static readonly string[] PartTutorialClips =
+	{
+		"PigMechanic",
+		"PigMechanicWrench",
+		"BringInTutorialBook",
+		"BookOpen",
+		"PageTurn",
+		"PageTurnLeft",
+		"PartLockClickAnimation",
+		"PartStarClickAnimation",
+		"PartStarlimitClickAnimation",
+	};
+
 	private static readonly string[] MainMenuAssets =
 	{
 		"Assets/Resources/ui/notificationpopup.prefab",
@@ -224,10 +248,8 @@ public static class AnimationPlaybackConverter
 	// that owner; otherwise the old code throws after the component is gone.
 	private static readonly HashSet<string> LegacyAnimationConsumers = new HashSet<string>(StringComparer.Ordinal)
 	{
-		"AnimationStateRestore",
 		"ButtonLock",
 		"CompactEpisodeSelector",
-		"CreditsScroller",
 		"DailyChallengeButton",
 		"DessertsCounter",
 		"DisableAfterAnimation",
@@ -236,7 +258,6 @@ public static class AnimationPlaybackConverter
 		"MainMenu",
 		"PartBox",
 		"PartButtonLock",
-		"PigMechanic",
 		"PlayOnEnable",
 		"RandomAnimPlay",
 		"RewardPigRescuePopup",
@@ -244,8 +265,6 @@ public static class AnimationPlaybackConverter
 		"StarsCounter",
 		"ToolboxButton",
 		"Tooltip",
-		"TutorialBook",
-		"UnavailablePartButton",
 	};
 
 	private static readonly string[] PilotAssets =
@@ -381,6 +400,17 @@ public static class AnimationPlaybackConverter
 	public static ConversionReport[] ConvertLevelComplete()
 	{
 		return ConvertBatch("Level complete", LevelCompleteAssets, LevelCompleteClips);
+	}
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert Part Tutorial")]
+	public static void ConvertPartTutorial()
+	{
+		ConvertPartTutorialBatch();
+	}
+
+	public static ConversionReport[] ConvertPartTutorialBatch()
+	{
+		return ConvertBatch("Part and tutorial", PartTutorialAssets, PartTutorialClips);
 	}
 
 	[MenuItem("Tools/Rise and Swine/Animation/Convert MainMenu Animations")]

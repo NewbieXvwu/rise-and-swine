@@ -18540,8 +18540,8 @@ GameObject:
   - component: {fileID: 4564631887998292}
   - component: {fileID: 23530430889611948}
   - component: {fileID: 33786116862558301}
-  - component: {fileID: 111202269565001849}
   - component: {fileID: 114813987178611094}
+  - component: {fileID: 5228554842697557137}
   m_Layer: 10
   m_Name: Wrench
   m_TagString: Untagged
@@ -18621,23 +18621,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1233508161783368}
   m_Mesh: {fileID: 0}
---- !u!111 &111202269565001849
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1233508161783368}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 12f0c453e8ad70834cd10c5ad742f5f3, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: 12f0c453e8ad70834cd10c5ad742f5f3, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 1
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!114 &114813987178611094
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18656,6 +18639,30 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &5228554842697557137
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1233508161783368}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 2c159336c24b84e4080a0caf3983186a, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: 2c159336c24b84e4080a0caf3983186a, type: 2}
+  m_ClipNames:
+  - PigMechanicWrench
+  m_ClipWrapModes: 00000000i
+  m_PlayAutomatically: 1
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
 --- !u!1 &1233618439822975
 GameObject:
   m_ObjectHideFlags: 0
@@ -77715,9 +77722,9 @@ GameObject:
   - component: {fileID: 4245128599598955}
   - component: {fileID: 23848673107250733}
   - component: {fileID: 33491767814045772}
-  - component: {fileID: 111605412569888468}
   - component: {fileID: 114208024001096335}
   - component: {fileID: 114958001098366073}
+  - component: {fileID: 5627454502495900490}
   m_Layer: 10
   m_Name: Pig
   m_TagString: Untagged
@@ -77797,23 +77804,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1814956556005227}
   m_Mesh: {fileID: 0}
---- !u!111 &111605412569888468
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1814956556005227}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 65026314e266b3aa40625e8596424b69, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: 65026314e266b3aa40625e8596424b69, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 1
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!114 &114208024001096335
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -77861,6 +77851,30 @@ MonoBehaviour:
   m_AutoPlay: 0
   m_AutoPlayName: 
   m_useTestKeys: 0
+--- !u!114 &5627454502495900490
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1814956556005227}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 9a298860f24064378a2417fb7271145b, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: 9a298860f24064378a2417fb7271145b, type: 2}
+  m_ClipNames:
+  - PigMechanic
+  m_ClipWrapModes: 00000000i
+  m_PlayAutomatically: 1
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
 --- !u!1 &1815181223914071
 GameObject:
   m_ObjectHideFlags: 0
