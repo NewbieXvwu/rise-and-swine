@@ -38,7 +38,7 @@ public static class PlayModeSmokeTestSupport
 
 	public static int SavedStars { get; private set; }
 
-	public static void Begin(string profileDirectory)
+	public static void Begin(string profileDirectory, bool workshop)
 	{
 		Finished = false;
 		Failure = null;
@@ -60,6 +60,7 @@ public static class PlayModeSmokeTestSupport
 		var host = new GameObject("PlayMode smoke");
 		UnityEngine.Object.DontDestroyOnLoad(host);
 		s_runner = host.AddComponent<Runner>();
+		s_runner.Workshop = workshop;
 	}
 
 	public static void End()
@@ -85,17 +86,19 @@ public static class PlayModeSmokeTestSupport
 
 	private sealed class Runner : MonoBehaviour
 	{
+		public bool Workshop;
+
 		private void Start()
 		{
-			StartCoroutine(Run());
+			StartCoroutine(Run(Workshop));
 		}
 
-		private static IEnumerator Run()
+		private static IEnumerator Run(bool workshop)
 		{
 			// Step nested iterators here, as PhysicsReplay does, so an exception
 			// can be reported without yielding inside a try/catch.
 			var stack = new Stack<IEnumerator>();
-			stack.Push(Drive());
+			stack.Push(Drive(workshop));
 			while (stack.Count > 0)
 			{
 				object current;
@@ -131,12 +134,18 @@ public static class PlayModeSmokeTestSupport
 			Finished = true;
 		}
 
-		private static IEnumerator Drive()
+		private static IEnumerator Drive(bool workshop)
 		{
 			SceneManager.LoadScene("SplashScreen", LoadSceneMode.Single);
 			yield return WaitFor(
 				() => SceneManager.GetActiveScene().name == "MainMenu" && UnityEngine.Object.FindAnyObjectByType<MainMenu>() != null,
 				"the main menu", 60f);
+
+			if (workshop)
+			{
+				yield return DriveWorkshop();
+				yield break;
+			}
 
 			Button playButton = FindButton(button =>
 				button.MethodToCall.TargetComponent == "MainMenu" &&
@@ -297,6 +306,29 @@ public static class PlayModeSmokeTestSupport
 				}
 			}
 			return null;
+		}
+
+		private static IEnumerator DriveWorkshop()
+		{
+			GameManager manager = Singleton<GameManager>.Instance;
+			manager.LoadWorkshop(false);
+			yield return WaitFor(() => SceneManager.GetActiveScene().name == "Workshop" && !Loader.isLoadingLevel,
+				"the Workshop", 30f);
+			yield return null;
+
+			AlienCraftingMachineConverter converter = InActiveScene<AlienCraftingMachineConverter>().Single();
+			var serialized = new SerializedObject(converter);
+			var machine = (SpineCompactPlayback)serialized.FindProperty("m_craftingMachineAnimation").objectReferenceValue;
+			Require(machine != null && machine.Valid && machine.Skeleton.SkinName == "Normal",
+				"The Workshop did not initialize the normal crafting machine.");
+			converter.ConvertToAlien();
+			Require(machine.Valid && machine.Skeleton.SkinName == "Alien" &&
+				machine.Skeleton.Drawn.Any(renderer => renderer.AttachmentName == "machine2_short"),
+				"The alien conversion did not draw the Alien skin's machine.");
+
+			manager.LoadMainMenu(false);
+			yield return WaitFor(() => SceneManager.GetActiveScene().name == "MainMenu" && !Loader.isLoadingLevel,
+				"the main menu after leaving the Workshop", 30f);
 		}
 
 		private static Button FindButton(Func<Button, bool> predicate)

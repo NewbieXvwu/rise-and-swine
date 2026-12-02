@@ -16,12 +16,26 @@ GOAL.md §5.1 要求合并到 main（改动涉及代码或资产时）和手动�
 - 代价：发布包最多比 main 落后一天；Linux 基线、其他平台构建和 Unity 7.0 金丝雀最多一天验证一次。急需时手动触发。
 - 未采用：只把发布改为每天、Linux Unity 仍随合并运行——排队大约只减一半；只在打 tag 时运行——Linux 基线和金丝雀可能好几天不验证。
 
+## 更新（2026-12-02）：手动运行只做需要的部分
+
+定时运行没有 `inputs`，仍执行全部任务。`workflow_dispatch` 新增三个输入，手动运行只做需要的部分，避免为了验证一个小改动占用共享的 Unity 许可证一小时以上：
+
+- `tests`（布尔，默认 `true`）：运行 Edit Mode、Play Mode 和严格物理回放；`false` 时跳过这三步。
+- `players`（字符串，默认 `all`）：要构建的播放器，逗号分隔的 `linux`、`windows`、`android`、`web`，或 `none`。工作流里现有的播放器只有这四个；`none` 不构建任何播放器。
+- `canary`（布尔，手动默认 `false`）：运行 Unity 7.0 金丝雀。定时运行没有输入，条件用 `github.event_name != 'workflow_dispatch'` 回退为运行。
+
+```sh
+gh workflow run linux-unity.yml --ref <branch> -f tests=false -f players=web -f canary=false
+```
+
+实现只用任务/步骤的 `if:` 条件：`tests` 为假时跳过 Edit Mode、Play Mode 和严格回放；`players` 在四个构建步骤上按 `contains` 匹配；只构建非 Linux 播放器时，“导入并打包 Linux 资源包”也跳过（每个播放器构建自己会打包资源包）；`players=none` 且 `tests=false` 时整个 6.7 任务跳过，不激活许可证。金丝雀任务的 `needs` 仍指向 6.7 任务，`!cancelled()` 让它在 6.7 任务被跳过时也能单独运行。归还步骤的 `if: always()` 不变：只要任务运行过，激活之后无论跳过多少步都会归还；任务整体跳过时没有激活，也不需要归还。
+
 ## Decision
 
 - `.github/workflows/linux-unity.yml` 在 push 到 main 且改动 `Assets/`、`Packages/`、`ProjectSettings/`、`.github/` 时运行，也可手动触发；不设定时任务。用 GitHub 托管的 `ubuntu-24.04` runner，脚本是 `.github/scripts/unity-linux.sh`。
 - 激活和归还沿用 `unity-macos.sh` 的做法（同一组 secrets，账号 + 密码走 `Unity.Licensing.Client --activate-all --include-personal`，归还走 `--return-ulf`，找不到 ulf 时 `--deactivate-all`）。两个脚本都在激活**之前**写下激活方式，所有工作流的归还步骤都是 `if: always()`：激活中途失败、任务被取消或超时，归还都会执行；没尝试过激活时归还直接退出。归还没有得到 Unity 确认时，归还步骤失败（任务变红），提示到 id.unity.com 手动归还名额。不做跨运行的状态记录：Unity 服务器自己执行名额上限，名额被占住时下一次激活会失败，而不是超额。
-- **一个任务做完 6.7 的全部工作**：安装 Editor 和 `linux-il2cpp windows-mono android webgl` 模块 → 激活 → 导入并为 Linux 打包资源包 → EditMode → PlayMode（除物理回放外）→ 严格物理回放 → Linux、Windows、Android、Web 四个播放器 → 归还 → 打包上传产物。激活成功后每一步都跑（`!cancelled()`），一个测试或平台失败不会挡住其余平台。各步有自己的 `timeout-minutes`，任务总超时 330 分钟，低于 GitHub 的 6 小时上限，这样超时也能执行归还。
-- **金丝雀是第二个任务**，`needs` 第一个任务、`if: !cancelled()`、`continue-on-error: true`：在新 runner 上用 Unity CLI 找最新的 7.0 beta（没有就 alpha），只装 Editor，自己激活和归还；把 `git archive HEAD` 解到 runner 临时目录里的副本上打开、编译、跑除物理回放外的 Edit Mode 测试（严格基线按 Unity 版本分开，7.0 没有），上传日志。副本随 runner 销毁，7.0 写出的东西不可能回到仓库。
+- **一个任务做完 6.7 的全部工作**：安装 Editor 和 `linux-il2cpp windows-mono android webgl` 模块 → 激活 → 导入并为 Linux 打包资源包 → EditMode → PlayMode（除物理回放外）→ 严格物理回放 → Linux、Windows、Android、Web 四个播放器 → 归还 → 打包上传产物。定时运行激活成功后每一步都跑（`!cancelled()`），一个测试或平台失败不会挡住其余平台；手动运行按下面的输入跳过步骤。各步有自己的 `timeout-minutes`，任务总超时 330 分钟，低于 GitHub 的 6 小时上限，这样超时也能执行归还。
+- **金丝雀是第二个任务**，`needs` 第一个任务、`if: !cancelled()`（手动运行时默认关闭，见下面的更新）、`continue-on-error: true`：在新 runner 上用 Unity CLI 找最新的 7.0 beta（没有就 alpha），只装 Editor，自己激活和归还；把 `git archive HEAD` 解到 runner 临时目录里的副本上打开、编译、跑除物理回放外的 Edit Mode 测试（严格基线按 Unity 版本分开，7.0 没有），上传日志。副本随 runner 销毁，7.0 写出的东西不可能回到仓库。
 - **两层并发组**：
   - **许可证组**：每个用到 Unity 的任务（macOS Release 和 iOS Release 的构建任务、Linux Unity 的两个任务）在任务级别加入 `unity-license`，`queue: max`、`cancel-in-progress: false`。所有 Unity 任务严格串行，CI 任何时刻最多占一台设备。
   - **工作流组** `${{ github.workflow }}-${{ github.ref }}`，三个工作流都用 `cancel-in-progress: false` 和默认的单个等待位：main 上新的 push 只替换同一工作流还在等待的运行，中间提交不单独发布或测试；正在跑的运行从不被取消，合并再密也能出结果。手动取消的构建靠 `if: always()` 归还许可证。

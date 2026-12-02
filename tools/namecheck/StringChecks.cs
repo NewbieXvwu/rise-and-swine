@@ -160,7 +160,7 @@ internal static class StringChecks
 				{
 					Add(categories["invokes"], name, relative, line);
 				}
-				else if ((fileName == "SettingsData.cs" || fileName == "AchievementData.cs") &&
+				else if (fileName == "SettingsData.cs" &&
 						 XmlMethodNames.Contains(method) && WritesXml(invocation))
 				{
 					Add(categories["xml-names"], name, relative, line);

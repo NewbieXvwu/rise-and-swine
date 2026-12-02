@@ -10,8 +10,8 @@ using UnityEngine.Rendering.Universal;
 // it. URP draws an Overlay camera only from a Base camera's stack. The scene
 // and prefab cameras have their stacks saved with them (UrpMigration in
 // Assets/Editor), but a camera from another scene cannot be saved into a
-// stack: the achievement popup's camera lives on across scene loads. Before
-// URP renders, each such overlay camera is added to the stack of the Base
+// stack: a camera kept across scene loads lives on after the scene that
+// saved it. Before URP renders, each such overlay camera is added to the stack of the Base
 // camera that drew just before it under the Built-in pipeline, at the place
 // its depth gives it.
 public static class OverlayCameraStacking

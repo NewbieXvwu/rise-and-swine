@@ -506,7 +506,7 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"store an undefined UIEvent.Type",
-				() => Replace(flightMenu, "      name: type\n      stringValue: 28\n", "      name: type\n      stringValue: 999\n"),
+				() => Replace(flightMenu, "      name: type\n      stringValue: 8\n", "      name: type\n      stringValue: 999\n"),
 				Restorer(flightMenu),
 				"UI event sends \"999\", which is not a UIEvent+Type value");
 

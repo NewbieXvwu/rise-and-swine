@@ -982,6 +982,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 1
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &1109798982329454
 GameObject:
   m_ObjectHideFlags: 0
@@ -2881,6 +2882,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 1
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &1364661454213653
 GameObject:
   m_ObjectHideFlags: 0
@@ -5854,6 +5856,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 1
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &1719723372718619
 GameObject:
   m_ObjectHideFlags: 0
@@ -8133,8 +8136,8 @@ Transform:
   m_GameObject: {fileID: 47593342000859774}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.7744, y: -0.08320004, z: 0}
-  m_LocalScale: {x: 2.196895, y: 1.3649659, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7625627034269047683}
@@ -8154,8 +8157,9 @@ MonoBehaviour:
   SlotIndex: 20
   SlotName: Hat_Peak
   AttachmentName: hat_2
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_HatRoot/BN_HatPeak
-  MeshIndex: 23
+  MeshIndex: 11
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -8186,8 +8190,8 @@ Transform:
   m_GameObject: {fileID: 130033174468440059}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.023200005, y: -0.0176, z: 0}
-  m_LocalScale: {x: 0.6594571, y: 0.7108344, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 541145938497196684}
@@ -8207,8 +8211,9 @@ MonoBehaviour:
   SlotIndex: 11
   SlotName: EyeBrow_L
   AttachmentName: eyebrown
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_Face/BN_EyeBrow_L
-  MeshIndex: 12
+  MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -8239,8 +8244,8 @@ Transform:
   m_GameObject: {fileID: 208442747931645983}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.0171, y: 0.18729997, z: 0}
-  m_LocalScale: {x: 2.9578578, y: 2.948532, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4750025876410477}
@@ -8260,8 +8265,9 @@ MonoBehaviour:
   SlotIndex: 3
   SlotName: Leaf_Small
   AttachmentName: cake_race_end_screen/seppele_small
+  Skin: default
   BonePath: root/BN_Banner_Root/BN_Leaf_Root/BN_L_Leaf_Small
-  MeshIndex: 3
+  MeshIndex: 5
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -8446,8 +8452,9 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: Meter_Red
   AttachmentName: cake_race_end_screen/meter_red
+  Skin: default
   BonePath: root/BN_Meter_Root/BN_R_Meter_Fill
-  MeshIndex: 1
+  MeshIndex: 6
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -8478,8 +8485,8 @@ Transform:
   m_GameObject: {fileID: 1139865694644728716}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.36399984, y: -0.015499949, z: 0}
-  m_LocalScale: {x: 2.7999997, y: 3.73, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 680272213970190882}
@@ -8499,8 +8506,9 @@ MonoBehaviour:
   SlotIndex: 2
   SlotName: pig_body
   AttachmentName: pig_body
+  Skin: default
   BonePath: root/BN_Hip/BN_Head
-  MeshIndex: 2
+  MeshIndex: 22
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -8531,8 +8539,8 @@ Transform:
   m_GameObject: {fileID: 1191605590221517688}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.005499989, y: 0.0045999885, z: 0}
-  m_LocalScale: {x: 0.8201475, y: 0.7701571, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2483846497709663254}
@@ -8552,8 +8560,9 @@ MonoBehaviour:
   SlotIndex: 7
   SlotName: EyeClosed_L
   AttachmentName: eye_2
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_Face/BN_Eye_L
-  MeshIndex: 7
+  MeshIndex: 5
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -8605,6 +8614,7 @@ MonoBehaviour:
   SlotIndex: 4
   SlotName: Meter_Blue_Shine
   AttachmentName: cake_race_end_screen/meter_blue_shine
+  Skin: default
   BonePath: root/BN_Meter_Root/BN_MeterFill_Center/BN_L_Meter_Fill_Shine
   MeshIndex: 4
   SetupEnabled: 1
@@ -8658,8 +8668,9 @@ MonoBehaviour:
   SlotIndex: 2
   SlotName: Meter_Red_Shine
   AttachmentName: cake_race_end_screen/meter_red_shine
+  Skin: default
   BonePath: root/BN_Meter_Root/BN_MeterFill_Center/BN_R_Meter_Fill_Shine
-  MeshIndex: 2
+  MeshIndex: 7
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -8690,8 +8701,8 @@ Transform:
   m_GameObject: {fileID: 2057431439946429091}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.06689978, y: 0.020299911, z: 0}
-  m_LocalScale: {x: 7.0600004, y: 1.6999998, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4529480315948340}
@@ -8711,8 +8722,9 @@ MonoBehaviour:
   SlotIndex: 2
   SlotName: Banner_Front
   AttachmentName: cake_race_end_screen/banner_front
+  Skin: default
   BonePath: root/BN_Banner_Root/BN_Banner_Front
-  MeshIndex: 2
+  MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -8743,8 +8755,8 @@ Transform:
   m_GameObject: {fileID: 2188863058838577698}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.014199972, y: 0.0059999824, z: 0}
-  m_LocalScale: {x: 0.86015517, y: 0.8101648, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2483846497709663254}
@@ -8764,8 +8776,9 @@ MonoBehaviour:
   SlotIndex: 7
   SlotName: EyeClosed_L
   AttachmentName: eye_1
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_Face/BN_Eye_L
-  MeshIndex: 6
+  MeshIndex: 4
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -8796,8 +8809,8 @@ Transform:
   m_GameObject: {fileID: 2357560386044032392}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.6694999, y: -0.1746, z: 0}
-  m_LocalScale: {x: 0.7424132, y: 0.6699878, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2561079700038117079}
@@ -8817,8 +8830,9 @@ MonoBehaviour:
   SlotIndex: 16
   SlotName: Moustache_cover
   AttachmentName: Moustache_2_cover
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_Face/BN_Moustache
-  MeshIndex: 19
+  MeshIndex: 15
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -8849,8 +8863,8 @@ Transform:
   m_GameObject: {fileID: 2863825015814326065}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.86349994, y: -0.64839995, z: 0}
-  m_LocalScale: {x: 2.26, y: 1.6299999, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4529815857326713}
@@ -8870,8 +8884,9 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: Banner_R_Back
   AttachmentName: cake_race_end_screen/banner_back
+  Skin: default
   BonePath: root/BN_Banner_Root/BN_Banner_Front/BN_R_Banner_Back
-  MeshIndex: 1
+  MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -8902,8 +8917,8 @@ Transform:
   m_GameObject: {fileID: 3107516931162052094}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.005499989, y: -0.0048000216, z: 0}
-  m_LocalScale: {x: 0.8201475, y: 0.7701571, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1232608884477253546}
@@ -8923,8 +8938,9 @@ MonoBehaviour:
   SlotIndex: 8
   SlotName: EyeClosed_R
   AttachmentName: eye_2
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_Face/BN_Eye_R
-  MeshIndex: 9
+  MeshIndex: 7
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -8955,8 +8971,8 @@ Transform:
   m_GameObject: {fileID: 3289157479447242306}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.018599987, y: 0.025299996, z: 0}
-  m_LocalScale: {x: 9.58, y: 1.04, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4182106033760400}
@@ -8976,6 +8992,7 @@ MonoBehaviour:
   SlotIndex: 5
   SlotName: Meter_Frame
   AttachmentName: cake_race_end_screen/meter_frame_1
+  Skin: default
   BonePath: root/BN_Meter_Root
   MeshIndex: 5
   SetupEnabled: 1
@@ -9029,6 +9046,7 @@ MonoBehaviour:
   SlotIndex: 3
   SlotName: Meter_Blue
   AttachmentName: cake_race_end_screen/meter_blue
+  Skin: default
   BonePath: root/BN_Meter_Root/BN_L_Meter_Fill
   MeshIndex: 3
   SetupEnabled: 1
@@ -9125,8 +9143,8 @@ Transform:
   m_GameObject: {fileID: 3686650418113997453}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.66139996, y: 0.26209998, z: 0}
-  m_LocalScale: {x: 0.81121975, y: 0.6663689, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2561079700038117079}
@@ -9146,8 +9164,9 @@ MonoBehaviour:
   SlotIndex: 16
   SlotName: Moustache_cover
   AttachmentName: Moustache_1_cover
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_Face/BN_Moustache
-  MeshIndex: 18
+  MeshIndex: 14
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -9243,8 +9262,8 @@ Transform:
   m_GameObject: {fileID: 4033030606318149839}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.4431, y: -0.015100002, z: 0}
-  m_LocalScale: {x: 1.2118672, y: 1.1699972, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2402777064796397160}
@@ -9264,8 +9283,9 @@ MonoBehaviour:
   SlotIndex: 9
   SlotName: Ear_L
   AttachmentName: Ear_L
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_Ear_L
-  MeshIndex: 10
+  MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -9336,8 +9356,8 @@ Transform:
   m_GameObject: {fileID: 4102419530751570633}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.04280001, y: 0.022300005, z: 0}
-  m_LocalScale: {x: 0.5401552, y: 0.81010354, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4659615609502063}
@@ -9357,8 +9377,9 @@ MonoBehaviour:
   SlotIndex: 7
   SlotName: Center_Marker_Bottom
   AttachmentName: cake_race_end_screen/piece_1
+  Skin: default
   BonePath: root/BN_Meter_Root/BN_Center_Marker_Root/BN_Center_Marker_Bottom
-  MeshIndex: 7
+  MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -9389,8 +9410,8 @@ Transform:
   m_GameObject: {fileID: 4256296887959943346}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.30680004, y: 0.054199934, z: 0}
-  m_LocalScale: {x: 1.1771147, y: 2.0154595, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2846299586541207683}
@@ -9410,8 +9431,9 @@ MonoBehaviour:
   SlotIndex: 19
   SlotName: Hat_Crown
   AttachmentName: hat_1
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_HatRoot
-  MeshIndex: 22
+  MeshIndex: 10
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -9442,8 +9464,8 @@ Transform:
   m_GameObject: {fileID: 4424910922313379563}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.37200004, y: 0.14230001, z: 0}
-  m_LocalScale: {x: 1.6297383, y: 2.8247573, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2561079700038117079}
@@ -9463,8 +9485,9 @@ MonoBehaviour:
   SlotIndex: 14
   SlotName: Moustache
   AttachmentName: Moustache_1
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_Face/BN_Moustache
-  MeshIndex: 15
+  MeshIndex: 12
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -9495,8 +9518,8 @@ Transform:
   m_GameObject: {fileID: 4958230843967656277}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.00050000846, y: 0.0022000074, z: 0}
-  m_LocalScale: {x: 0.20999998, y: 0.26, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8718039945966311190}
@@ -9516,8 +9539,9 @@ MonoBehaviour:
   SlotIndex: 6
   SlotName: Pupil_R
   AttachmentName: eyeball
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_Face/BN_Eye_R/BN_Pupil_R
-  MeshIndex: 5
+  MeshIndex: 16
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -9548,8 +9572,8 @@ Transform:
   m_GameObject: {fileID: 4973393458623556501}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.023199975, y: -0.0176, z: 0}
-  m_LocalScale: {x: 0.65836036, y: 0.7101262, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7560826059520707336}
@@ -9569,8 +9593,9 @@ MonoBehaviour:
   SlotIndex: 12
   SlotName: EyeBrow_R
   AttachmentName: eyebrown
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_Face/BN_EyeBrow_R
-  MeshIndex: 13
+  MeshIndex: 3
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -9633,8 +9658,8 @@ Transform:
   m_GameObject: {fileID: 5376791461998481630}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.9524, y: 0.6488, z: 0}
-  m_LocalScale: {x: 2.2609375, y: 1.6313, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4023018404132186}
@@ -9654,8 +9679,9 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: Banner_L_Back
   AttachmentName: cake_race_end_screen/banner_back
+  Skin: default
   BonePath: root/BN_Banner_Root/BN_Banner_Front/BN_L_Banner_Back
-  MeshIndex: 0
+  MeshIndex: 1
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -9707,8 +9733,9 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: flag
   AttachmentName: flag
+  Skin: default
   BonePath: root/BN_Hip/BN_FlagStick/BN_Flag
-  MeshIndex: 0
+  MeshIndex: 20
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -9739,8 +9766,8 @@ Transform:
   m_GameObject: {fileID: 5506299684587477857}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.8625999, y: -0.025600001, z: 0}
-  m_LocalScale: {x: 2.1545212, y: 0.4251179, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6205745094416066319}
@@ -9760,8 +9787,9 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: flag_stick
   AttachmentName: flag_stick
+  Skin: default
   BonePath: root/BN_Hip/BN_FlagStick
-  MeshIndex: 1
+  MeshIndex: 21
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -9827,8 +9855,8 @@ Transform:
   m_GameObject: {fileID: 5741086028182937793}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.27420002, y: 0.030799985, z: 0}
-  m_LocalScale: {x: 1.0200702, y: 0.87336075, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5915041621603835168}
@@ -9848,8 +9876,9 @@ MonoBehaviour:
   SlotIndex: 15
   SlotName: whistle
   AttachmentName: whistle
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_Face/BN_Whistle
-  MeshIndex: 17
+  MeshIndex: 23
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -9880,8 +9909,8 @@ Transform:
   m_GameObject: {fileID: 5874028981307488215}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.056900024, y: 0.013699979, z: 0}
-  m_LocalScale: {x: 0.960161, y: 0.840184, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1232608884477253546}
@@ -9901,8 +9930,9 @@ MonoBehaviour:
   SlotIndex: 4
   SlotName: Eye_R
   AttachmentName: eye_3
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_Face/BN_Eye_R
-  MeshIndex: 4
+  MeshIndex: 9
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -9933,8 +9963,8 @@ Transform:
   m_GameObject: {fileID: 5913511067714307698}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.0406, y: -0.039300025, z: 0}
-  m_LocalScale: {x: 1.6902547, y: 1.3303239, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 594411685956321244}
@@ -9954,8 +9984,9 @@ MonoBehaviour:
   SlotIndex: 17
   SlotName: Snout
   AttachmentName: nose
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_Face/BN_Snout
-  MeshIndex: 20
+  MeshIndex: 17
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -9986,8 +10017,8 @@ Transform:
   m_GameObject: {fileID: 6356315006342932833}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.13020003, y: -0.0073000193, z: 0}
-  m_LocalScale: {x: 0.75477517, y: 0.7162667, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4607088881494267802}
@@ -10007,8 +10038,9 @@ MonoBehaviour:
   SlotIndex: 18
   SlotName: cheek_L
   AttachmentName: cheek_1
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_Face/BN_Cheek_L
-  MeshIndex: 21
+  MeshIndex: 18
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -10039,8 +10071,8 @@ Transform:
   m_GameObject: {fileID: 6536424657524771645}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.3941, y: -0.23399997, z: 0}
-  m_LocalScale: {x: 1.5355712, y: 2.5495272, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2561079700038117079}
@@ -10060,8 +10092,9 @@ MonoBehaviour:
   SlotIndex: 14
   SlotName: Moustache
   AttachmentName: Moustache_2
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_Face/BN_Moustache
-  MeshIndex: 16
+  MeshIndex: 13
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -10156,8 +10189,8 @@ Transform:
   m_GameObject: {fileID: 6694858007381972659}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.15879998, y: 0.013300002, z: 0}
-  m_LocalScale: {x: 0.8377456, y: 0.8763969, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8852418572321871729}
@@ -10177,8 +10210,9 @@ MonoBehaviour:
   SlotIndex: 13
   SlotName: cheek_R
   AttachmentName: cheek_2
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_Face/BN_Cheek_R
-  MeshIndex: 14
+  MeshIndex: 19
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -10276,8 +10310,8 @@ Transform:
   m_GameObject: {fileID: 6829263950186819529}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.0158, y: -0.19319999, z: 0}
-  m_LocalScale: {x: 2.9572072, y: 2.9467094, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4656912069054055}
@@ -10297,8 +10331,9 @@ MonoBehaviour:
   SlotIndex: 4
   SlotName: Leaf_Small2
   AttachmentName: cake_race_end_screen/seppele_small
+  Skin: default
   BonePath: root/BN_Banner_Root/BN_Leaf_Root/BN_R_Leaf_Small
-  MeshIndex: 4
+  MeshIndex: 6
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -10329,8 +10364,8 @@ Transform:
   m_GameObject: {fileID: 6932429727420868638}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.37869996, y: 0.03790003, z: 0}
-  m_LocalScale: {x: 1.2135403, y: 1.1730871, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5370849516714703319}
@@ -10350,8 +10385,9 @@ MonoBehaviour:
   SlotIndex: 10
   SlotName: Ear_R
   AttachmentName: Ear_L
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_Ear_R
-  MeshIndex: 11
+  MeshIndex: 1
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -10417,8 +10453,8 @@ Transform:
   m_GameObject: {fileID: 7328579950092908401}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.00050000846, y: 0.0022000074, z: 0}
-  m_LocalScale: {x: 0.20999998, y: 0.26, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7495776080697386019}
@@ -10438,8 +10474,9 @@ MonoBehaviour:
   SlotIndex: 5
   SlotName: Pupil_L
   AttachmentName: eyeball
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_Face/BN_Eye_L/BN_Pupil_L
-  MeshIndex: 5
+  MeshIndex: 16
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -10470,8 +10507,8 @@ Transform:
   m_GameObject: {fileID: 7554987069533859453}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.6939002, y: -0.5201, z: 0}
-  m_LocalScale: {x: 4.420295, y: 3.5771348, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4790095148649240}
@@ -10491,8 +10528,9 @@ MonoBehaviour:
   SlotIndex: 6
   SlotName: Leaf_Large2
   AttachmentName: cake_race_end_screen/seppele_big
+  Skin: default
   BonePath: root/BN_Banner_Root/BN_Leaf_Root/BN_R_Leaf_Large
-  MeshIndex: 6
+  MeshIndex: 4
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -10555,8 +10593,8 @@ Transform:
   m_GameObject: {fileID: 7716173488905004721}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0404, y: 0, z: 0}
-  m_LocalScale: {x: 0.53999996, y: 0.81, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4357635841678274}
@@ -10576,8 +10614,9 @@ MonoBehaviour:
   SlotIndex: 6
   SlotName: Center_Marker_Top
   AttachmentName: cake_race_end_screen/piece_1
+  Skin: default
   BonePath: root/BN_Meter_Root/BN_Center_Marker_Root/BN_Center_Marker_Top
-  MeshIndex: 6
+  MeshIndex: 1
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -10608,8 +10647,8 @@ Transform:
   m_GameObject: {fileID: 7816357921466737562}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.056900024, y: -0.012699991, z: 0}
-  m_LocalScale: {x: 0.960161, y: 0.840184, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2483846497709663254}
@@ -10629,8 +10668,9 @@ MonoBehaviour:
   SlotIndex: 3
   SlotName: Eye_L
   AttachmentName: eye_3
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_Face/BN_Eye_L
-  MeshIndex: 3
+  MeshIndex: 8
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -10693,8 +10733,8 @@ Transform:
   m_GameObject: {fileID: 8266673713245033641}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.014199972, y: -0.003399998, z: 0}
-  m_LocalScale: {x: 0.86015517, y: 0.8101648, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1232608884477253546}
@@ -10714,8 +10754,9 @@ MonoBehaviour:
   SlotIndex: 8
   SlotName: EyeClosed_R
   AttachmentName: eye_1
+  Skin: default
   BonePath: root/BN_Hip/BN_Head/BN_Face/BN_Eye_R
-  MeshIndex: 8
+  MeshIndex: 6
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -10746,8 +10787,8 @@ Transform:
   m_GameObject: {fileID: 8474195146976164642}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.014800072, y: 0.0029999614, z: 0}
-  m_LocalScale: {x: 9.5, y: 0.9599999, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4182106033760400}
@@ -10767,8 +10808,9 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: Meter_BG
   AttachmentName: cake_race_end_screen/meter_frame_bg
+  Skin: default
   BonePath: root/BN_Meter_Root
-  MeshIndex: 0
+  MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -10831,8 +10873,8 @@ Transform:
   m_GameObject: {fileID: 8861357085886955626}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.6963001, y: 0.5116, z: 0}
-  m_LocalScale: {x: 4.4264317, y: 3.5897617, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4434010458901291}
@@ -10852,8 +10894,9 @@ MonoBehaviour:
   SlotIndex: 5
   SlotName: Leaf_Large
   AttachmentName: cake_race_end_screen/seppele_big
+  Skin: default
   BonePath: root/BN_Banner_Root/BN_Leaf_Root/BN_L_Leaf_Large
-  MeshIndex: 5
+  MeshIndex: 3
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}

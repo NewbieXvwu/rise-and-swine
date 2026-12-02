@@ -10,7 +10,7 @@ Status: implemented
 
 - `companyName` 改为 `NewbieXvwu`，`productName` 改为 `Rise and Swine`，与 bundle id `com.newbiexvwu.riseandswine` 一致。
 - `overrideDefaultApplicationIdentifier` 设为 `1`（手工改 YAML），Android 包名不会再被 Unity 按公司名和产品名重新生成。
-- 所有存档读写只经过 `WPFPrefs.PersistentDataPath`（`GameProgress`、`UserSettings`、`AchievementData`、`WPFPrefs` 自己、`ScreenshotCapture` 清空 capture 存档）：
+- 所有存档读写只经过 `WPFPrefs.PersistentDataPath`（`GameProgress`、`UserSettings`、`WPFPrefs` 自己、`ScreenshotCapture` 清空 capture 存档）：
   - Editor：`PhysicsReplay.ProfilePath ?? Application.persistentDataPath`，不变。
   - macOS 播放器：固定返回 `~/Library/Application Support/<Application.identifier>`，即 Unity 在干净机器上选的目录；首次访问时 `Directory.CreateDirectory`，因为 Unity 只会创建它自己选的目录。
   - 其他平台（iOS、Android、Web、Windows、Linux）：`Application.persistentDataPath`。
