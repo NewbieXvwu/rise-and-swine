@@ -787,7 +787,7 @@ public static class SpineBakeParity
 		return CheckBatch7ConstraintConsumers();
 	}
 
-	private static string CompareBones(string label, Skeleton reference, SpineCompactSkeleton compact)
+	internal static string CompareBones(string label, Skeleton reference, SpineCompactSkeleton compact)
 	{
 		if (reference.Bones.Count != compact.Setup.Count)
 		{

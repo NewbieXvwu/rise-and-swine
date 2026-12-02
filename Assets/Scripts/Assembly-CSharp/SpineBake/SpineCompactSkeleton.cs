@@ -1953,8 +1953,30 @@ public sealed class SpineCompactSkeleton
 		}
 		if (track.Kind == 1)
 		{
-			float target = track.DataRotation + EvaluateAngle(track.Times, track.X, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time);
-			float delta = target - bone.Rotation;
+			float[] times = track.Times;
+			int last = times.Length - 1;
+			float delta;
+			if (time >= times[last])
+			{
+				delta = track.DataRotation + track.X[last] - bone.Rotation;
+			}
+			else
+			{
+				int index = Frame(times, time);
+				float rotation = track.X[index];
+				float nextTime = times[index + 1];
+				float curve = CurvePercent(track.CurveTypes[index], track.CurveOffsets[index], clip.CurveCatalog, 1f - (time - nextTime) / (times[index] - nextTime));
+				delta = track.X[index + 1] - rotation;
+				while (delta > 180f)
+				{
+					delta -= 360f;
+				}
+				while (delta < -180f)
+				{
+					delta += 360f;
+				}
+				delta = track.DataRotation + (rotation + delta * curve) - bone.Rotation;
+			}
 			while (delta > 180f)
 			{
 				delta -= 360f;
@@ -1968,13 +1990,24 @@ public sealed class SpineCompactSkeleton
 		}
 		else if (track.Kind == 2)
 		{
-			// Keep the data-scale multiply in the same expression as the curve
-			// interpolation. Splitting it through Evaluate changes the last bit
-			// because the compiler can no longer fuse the interpolation.
-			float targetX = EvaluateScaled(track.Times, track.X, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time, track.DataScaleX);
-			float targetY = EvaluateScaled(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time, track.DataScaleY);
-			bone.Scale.x += (targetX - bone.Scale.x) * alpha;
-			bone.Scale.y += (targetY - bone.Scale.y) * alpha;
+			// ScaleTimeline blends the interpolated target in the same expression.
+			float[] times = track.Times;
+			int last = times.Length - 1;
+			if (time >= times[last])
+			{
+				bone.Scale.x += (track.DataScaleX * track.X[last] - bone.Scale.x) * alpha;
+				bone.Scale.y += (track.DataScaleY * track.Y[last] - bone.Scale.y) * alpha;
+			}
+			else
+			{
+				int index = Frame(times, time);
+				float x = track.X[index];
+				float y = track.Y[index];
+				float nextTime = times[index + 1];
+				float curve = CurvePercent(track.CurveTypes[index], track.CurveOffsets[index], clip.CurveCatalog, 1f - (time - nextTime) / (times[index] - nextTime));
+				bone.Scale.x += (track.DataScaleX * (x + (track.X[index + 1] - x) * curve) - bone.Scale.x) * alpha;
+				bone.Scale.y += (track.DataScaleY * (y + (track.Y[index + 1] - y) * curve) - bone.Scale.y) * alpha;
+			}
 			bone.ScaleDirty = true;
 		}
 		else if (track.Kind == 3)
@@ -1998,10 +2031,24 @@ public sealed class SpineCompactSkeleton
 		}
 		else
 		{
-			float targetX = EvaluateTranslate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time, track.DataX);
-			float targetY = EvaluateTranslate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time, track.DataY);
-			bone.Position.x += (targetX - bone.Position.x) * alpha;
-			bone.Position.y += (targetY - bone.Position.y) * alpha;
+			// TranslateTimeline adds setup and key before the interpolated delta.
+			float[] times = track.Times;
+			int last = times.Length - 1;
+			if (time >= times[last])
+			{
+				bone.Position.x += (track.DataX + track.X[last] - bone.Position.x) * alpha;
+				bone.Position.y += (track.DataY + track.Y[last] - bone.Position.y) * alpha;
+			}
+			else
+			{
+				int index = Frame(times, time);
+				float x = track.X[index];
+				float y = track.Y[index];
+				float nextTime = times[index + 1];
+				float curve = CurvePercent(track.CurveTypes[index], track.CurveOffsets[index], clip.CurveCatalog, 1f - (time - nextTime) / (times[index] - nextTime));
+				bone.Position.x += (track.DataX + x + (track.X[index + 1] - x) * curve - bone.Position.x) * alpha;
+				bone.Position.y += (track.DataY + y + (track.Y[index + 1] - y) * curve - bone.Position.y) * alpha;
+			}
 			bone.PositionDirty = true;
 		}
 	}
@@ -2267,34 +2314,6 @@ public sealed class SpineCompactSkeleton
 		}
 		float num7 = catalog[i - 1];
 		return num7 + (1f - num7) * (percent - num2) / (1f - num2);
-	}
-
-	private static float EvaluateScaled(float[] times, float[] values, byte[] types, int[] offsets, float[] catalog, float time, float dataScale)
-	{
-		if (time < times[0])
-		{
-			return dataScale * values[0];
-		}
-		int index = Frame(times, time);
-		if (index + 1 >= times.Length)
-		{
-			return dataScale * values[times.Length - 1];
-		}
-		float percent = Percent(times, index, time);
-		float curve = CurvePercent(types[index], offsets[index], catalog, percent);
-		return dataScale * (values[index] + (values[index + 1] - values[index]) * curve);
-	}
-
-	private static float EvaluateTranslate(float[] times, float[] values, byte[] types, int[] offsets, float[] catalog, float time, float data)
-	{
-		if (time >= times[times.Length - 1])
-		{
-			return data + values[times.Length - 1];
-		}
-		int index = Frame(times, time);
-		float percent = Percent(times, index, time);
-		float curve = CurvePercent(types[index], offsets[index], catalog, percent);
-		return (data + values[index]) + (values[index + 1] - values[index]) * curve;
 	}
 
 	private static float EvaluateAngle(float[] times, float[] values, byte[] types, int[] offsets, float[] catalog, float time)
