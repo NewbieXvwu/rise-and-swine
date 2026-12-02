@@ -203,3 +203,7 @@ Airplane mode enabled; Wi-Fi and data disabled.
 -A OUTPUT -j bw_OUTPUT
 External IPv4 ping failed.
 ```
+
+## Retail save fixtures
+
+The same package was used again to make `Assets/Tests/SaveCompat/Fixtures/Retail*` by running the game in a private temporary repository and driving its own save methods. The run, isolation evidence and fixture list are in [Retail 2.3.6 save files](retail-save.md).
