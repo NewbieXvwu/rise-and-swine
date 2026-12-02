@@ -380,6 +380,7 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("text/cakerace/Menu", () => CakeRaceMenuScreen("text/cakerace/Menu")));
 		list.Add(new Target("text/cakerace/Leaderboard", () => CakeRaceLeaderboard("text/cakerace/Leaderboard", false)));
 		list.Add(new Target("text/cakerace/LeaderboardCups", () => CakeRaceLeaderboard("text/cakerace/LeaderboardCups", true)));
+		list.Add(new Target("text/cakerace/LeaderboardPlayer", () => CakeRaceLeaderboardPlayer("text/cakerace/LeaderboardPlayer")));
 		list.Add(new Target("text/cakerace/SeasonEnd", () => CakeRaceSeasonEnd("text/cakerace/SeasonEnd")));
 		list.Add(new Target("text/cakerace/Locked", () => CakeRaceLockedPopup("text/cakerace/Locked")));
 		list.Add(new Target("text/cakerace/Unlocked", () => CakeRaceUnlockedPopup("text/cakerace/Unlocked")));
@@ -1487,6 +1488,52 @@ public class ScreenshotCapture : MonoBehaviour
 			}
 			System.Reflection.MethodInfo cupTitle = typeof(LeaderboardDialog).GetMethod("GetCakeRaceCupsTitle", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
 			changeView.Invoke(dialog, new object[] { cupView, cupTitle == null ? string.Empty : (string)cupTitle.Invoke(dialog, null) });
+		}
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames * 8);
+		yield return Capture(id);
+	}
+
+	// The leaderboard's player page: fixed rank, score and coins, with the
+	// page dragged up to the trophies the way a finger would.
+	private IEnumerator CakeRaceLeaderboardPlayer(string id)
+	{
+		GameProgress.SetInt("cake_race_total_wins", 7, GameProgress.Location.Local);
+		GameProgress.SetInt("cake_race_coins_won", 2500, GameProgress.Location.Local);
+		CakeRaceMenu.WinCount = 7;
+		yield return Load(() => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), () => SceneIs("CakeRaceMenu") && !Loader.isLoadingLevel);
+		Stage(id, "settle");
+		yield return CakeRaceMenuSettled();
+		CakeRaceMenu menu = FindAnyObjectByType<CakeRaceMenu>(FindObjectsInactive.Include);
+		if (menu == null)
+		{
+			Fail(id, "menu", "no cake race menu");
+			yield break;
+		}
+		Stage(id, "open");
+		menu.OpenLeaderboardDialog();
+		yield return WaitFor(() => FindObjectsByType<LeaderboardEntry>(FindObjectsInactive.Include).Length > 5, LoadTimeoutFrames);
+		LeaderboardDialog dialog = FindAnyObjectByType<LeaderboardDialog>();
+		List<LeaderboardEntry> entries = new List<LeaderboardEntry>(FindObjectsByType<LeaderboardEntry>(FindObjectsInactive.Include));
+		entries.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+		for (int i = 0; i < entries.Count; i++)
+		{
+			entries[i].SetInfo("rs-capture-" + i, "Player " + (i + 1), 2000000 - i * 7531, (i < entries.Count - 1) ? i + 1 : 122);
+		}
+		dialog.ShowPlayerInfo("Player", 12345, 4, HatchManager.CurrentPlayer.PlayFabID);
+		yield return Settle(PanelFrames);
+		foreach (VerticalScroller scroller in FindObjectsByType<VerticalScroller>())
+		{
+			if (scroller.name == "PlayerInfoContainer")
+			{
+				Vector3 from = new Vector3(UnityEngine.Screen.width * 0.5f, UnityEngine.Screen.height * 0.1f);
+				Vector3 to = from + Vector3.up * (UnityEngine.Screen.height * 0.8f);
+				scroller.OnPress(from);
+				scroller.OnDrag(to);
+				scroller.OnDrag(to);
+				scroller.OnRelease();
+			}
 		}
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
