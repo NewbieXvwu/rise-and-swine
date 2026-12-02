@@ -11,7 +11,7 @@ GPT 的确定性审计（`replay-determinism-audit.md`）发现现有严格/统�
 - 夹具在搭好装置后发送 `UIEvent.Play`，与玩家按 Play 按钮相同；仍保留第 1 tick 的 ActivateEngines / ActivateRockets / 拳套输入。
 - 每次尝试把 `ReplayFixture.RealTime` 重置为 1000，并按固定步长每帧递增；`AudioManager.CheckRepeatLimit`、`GameTime` 的真实增量和静音音频时钟都读它。
 - 每次尝试前调用 `AudioManager.ResetForAttempt`：停掉并销毁遗留的 2D/3D/循环音源，清空重复时间表、组合循环缓存和清理计数器。
-- 每次尝试使用 `<fixture>/attempt` 存档目录：删除、重建，并调用 `GameProgress.ReloadForReplay` 重新加载内存进度，使关内收集和雕像写入不跨尝试。
+- 每次尝试使用 `<fixture>/attempt` 存档目录：删除、重建，并调用 `GameProgress.ReloadForReplay` 重新加载内存进度，使关内收集和雕像写入不跨尝试。该重载不发送 `PlayerChangedEvent`：几万次尝试会把订阅者累积起来并重复进入只该在换玩家时运行的代码。
 - 审计第 2 项（帧尾重建光照）不替代：`LightManager.UpdateLights(true)` 在 `WaitForEndOfFrame` 后重建网格并创建球形触发器/运动学刚体；批处理 Editor 不运行该阶段，提前调用会改变下一物理步。缺口保留在 `tools/physics-replay/README.md`。
 - 这些是有意的行为变化，严格哈希与统计通过率都会变；macOS 严格基线已重录，统计基线和 Linux 各 CPU 基线必须重录。
 
@@ -26,10 +26,12 @@ GPT 的确定性审计（`replay-determinism-audit.md`）发现现有严格/统�
 
 ## Consequences
 
-- 严格基线 698 行里有 4 行变化（`episode_6_level_24` 一星/三星、`episode_6_level_ix` 一星/三星），通关数仍为 2。统计基线必须重录；Linux 按 CPU 的严格基线由 CI 重录。
+- 严格基线 698 行里有 4 行变化（`episode_6_level_24` 一星/三星、`episode_6_level_ix` 一星/三星），通关数仍为 2。
+- 统计基线重录：30,350 次尝试，29 份蓝图的通关率变化；总通关数 7,771 → 7,773。最大变化是 `episode_5/scenario_44/three-star-2` 50/50 → 13/50、`episode_6_level_36/three-star` 22/50 → 50/50。
+- Linux 按 CPU 的严格基线由 CI 重录；旧报告对新夹具无效。
 - 每次尝试多了存档目录重建、`GameProgress` 重载和音频清理，统计全量会更慢，但换来可重复的声音和存档状态。
 - 帧尾光照重建仍是已知缺口；涉及光照触发、雕像或夜间视力的关卡在批处理回放中覆盖不足。
 
 ## Verification
 
-`PhysicsReplayTests.Strict` 用新基线通过；`PhysicsReplayTests.Statistical` 重录后比较；全量 EditMode/PlayMode 套件；`python3 -I tools/check.py`。
+`PhysicsReplayTests.Strict` 用新基线通过；`PhysicsReplayTests.Statistical` 以 50 种子重录并通过（4 小时 39 分）；全量 EditMode/PlayMode 套件；`python3 -I tools/check.py`。

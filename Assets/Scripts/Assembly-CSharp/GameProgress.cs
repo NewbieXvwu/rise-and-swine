@@ -48,7 +48,10 @@ public class GameProgress : MonoBehaviour
 	}
 
 	// The replay fixture and the SimHost start every attempt from a fresh save
-	// folder. Reload drops the in-memory progress too, not only the files.
+	// folder. Reload drops the in-memory progress too, not only the files. It
+	// deliberately sends no PlayerChangedEvent: thousands of attempts would
+	// otherwise accumulate subscribers and re-enter code that expects one
+	// player change per session.
 	internal static void ReloadForReplay()
 	{
 		if (GameProgress.instance == null)
@@ -56,7 +59,18 @@ public class GameProgress : MonoBehaviour
 			return;
 		}
 		GameProgress.m_currentPlayer = null;
-		GameProgress.ChangePlayer(string.Empty);
+		string path = "Progress.dat";
+		string key = "56SA%FG42Dv5#4aG67f2";
+		GameProgress.m_data = new SettingsData(Path.Combine(WPFPrefs.PersistentDataPath, path), true, key);
+		GameProgress.m_data.Load();
+		bool isNewGameProgress = !GameProgress.m_data.GetBool("GameProgress_initialized", false);
+		if (isNewGameProgress)
+		{
+			GameProgress.InitializeGameProgressData();
+		}
+		GameProgress.instance.UpgradeDataFormatVersion(isNewGameProgress);
+		GameProgress.Save();
+		GameProgress.EnableAutoSave = true;
 	}
 
 	public static void ChangePlayer(string identifier = "")
