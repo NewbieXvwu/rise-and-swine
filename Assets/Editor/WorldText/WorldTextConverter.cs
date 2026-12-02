@@ -177,7 +177,7 @@ public static class WorldTextConverter
 			"Assets/Prefab/LeaderboardEntry.prefab",
 			"Assets/Prefab/SingleLeaderboardEntry.prefab",
 			"Assets/Prefab/SeasonEndDialog.prefab",
-		}, false),
+		}, true),
 		// The credits: the menu prefab and the line template its clusters clone.
 		("credits", new[]
 		{

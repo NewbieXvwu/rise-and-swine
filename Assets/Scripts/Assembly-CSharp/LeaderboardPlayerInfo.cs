@@ -22,7 +22,7 @@ public class LeaderboardPlayerInfo : MonoBehaviour
 		Transform transform = base.transform.Find("RankScore/RankLabel");
 		if (transform != null)
 		{
-			rankLabel = transform.GetComponentsInChildren<TextMesh>();
+			rankLabel = transform.GetComponentsInChildren<TMP_Text>();
 		}
 		string[] array = new string[]
 		{
@@ -43,12 +43,12 @@ public class LeaderboardPlayerInfo : MonoBehaviour
 		transform = base.transform.Find("RankScore/ScorePanel/ScoreLabel");
 		if (transform != null)
 		{
-			scoreLabel = transform.GetComponentsInChildren<TextMesh>();
+			scoreLabel = transform.GetComponentsInChildren<TMP_Text>();
 		}
 		transform = base.transform.Find("RankScore/Reward/CoinPrize/Amount");
 		if (transform != null)
 		{
-			coinRewardLabel = transform.GetComponentsInChildren<TextMesh>();
+			coinRewardLabel = transform.GetComponentsInChildren<TMP_Text>();
 		}
 		rewardCrateContainer = base.transform.Find("RankScore/Reward/CratePrize");
 		trophies = base.transform.Find("Trophies");
@@ -62,10 +62,10 @@ public class LeaderboardPlayerInfo : MonoBehaviour
 			transform = trophies.Find("RankPanel/RankLabel");
 			if (transform != null)
 			{
-				highestRankLabel = transform.GetComponentsInChildren<TextMesh>();
+				highestRankLabel = transform.GetComponentsInChildren<TMP_Text>();
 			}
 			trophyIcons = new Transform[3];
-			trophyAmountLabels = new List<TextMesh[]>();
+			trophyAmountLabels = new List<TMP_Text[]>();
 			for (int j = 1; j <= 3; j++)
 			{
 				transform = trophies.Find(string.Format("Trophies/{0}", j));
@@ -76,7 +76,7 @@ public class LeaderboardPlayerInfo : MonoBehaviour
 				transform = trophies.Find(string.Format("Trophies/{0}Amount", j));
 				if (transform != null)
 				{
-					trophyAmountLabels.Add(transform.GetComponentsInChildren<TextMesh>());
+					trophyAmountLabels.Add(transform.GetComponentsInChildren<TMP_Text>());
 				}
 			}
 		}
@@ -174,15 +174,15 @@ public class LeaderboardPlayerInfo : MonoBehaviour
 		}
 	}
 
-	private TextMesh[] rankLabel;
+	private TMP_Text[] rankLabel;
 
-	private TextMesh[] scoreLabel;
+	private TMP_Text[] scoreLabel;
 
-	private TextMesh[] coinRewardLabel;
+	private TMP_Text[] coinRewardLabel;
 
 	private TextMeshPro[] totalCoinsWonLabel;
 
-	private TextMesh[] highestRankLabel;
+	private TMP_Text[] highestRankLabel;
 
 	private Transform trophies;
 
@@ -190,7 +190,7 @@ public class LeaderboardPlayerInfo : MonoBehaviour
 
 	private MeshRenderer[] rankBackgrounds;
 
-	private List<TextMesh[]> trophyAmountLabels;
+	private List<TMP_Text[]> trophyAmountLabels;
 
 	private Transform rewardCrateContainer;
 

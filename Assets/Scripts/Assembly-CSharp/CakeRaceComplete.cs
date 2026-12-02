@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using TMPro;
 using Spine.Unity;
 using UnityEngine;
 
@@ -271,7 +272,7 @@ public class CakeRaceComplete : WPFMonoBehaviour
 	private string bannerAnimationOpponentWins;
 
 	[SerializeField]
-	private TextMesh[] bannerLabel;
+	private TMP_Text[] bannerLabel;
 
 	[SerializeField]
 	private string bannerWinLocalizationKey;
@@ -323,16 +324,16 @@ public class CakeRaceComplete : WPFMonoBehaviour
 	private GameObject confettiParticlesPrefab;
 
 	[SerializeField]
-	private TextMesh[] leftScore;
+	private TMP_Text[] leftScore;
 
 	[SerializeField]
-	private TextMesh[] leftName;
+	private TMP_Text[] leftName;
 
 	[SerializeField]
-	private TextMesh[] rightScore;
+	private TMP_Text[] rightScore;
 
 	[SerializeField]
-	private TextMesh[] rightName;
+	private TMP_Text[] rightName;
 
 	[SerializeField]
 	private Transform controlsPanel;

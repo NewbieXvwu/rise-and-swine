@@ -10,12 +10,12 @@ public class LeaderboardEntry : MonoBehaviour, IVerticalScrollButtonReceiver
 		Transform transform = base.transform.Find("PlayerLabel");
 		if (transform != null)
 		{
-			nameLabel = transform.GetComponentsInChildren<TextMesh>();
+			nameLabel = transform.GetComponentsInChildren<TMP_Text>();
 		}
 		transform = base.transform.Find("ScoreLabel");
 		if (transform != null)
 		{
-			scoreLabel = transform.GetComponentsInChildren<TextMesh>();
+			scoreLabel = transform.GetComponentsInChildren<TMP_Text>();
 		}
 		transform = base.transform.Find("RankLabel");
 		if (transform != null)
@@ -41,7 +41,7 @@ public class LeaderboardEntry : MonoBehaviour, IVerticalScrollButtonReceiver
 		transform = coinPrizeContainer.Find("Amount");
 		if (transform != null)
 		{
-			coinPrizeLabel = transform.GetComponentsInChildren<TextMesh>();
+			coinPrizeLabel = transform.GetComponentsInChildren<TMP_Text>();
 		}
 		coinPrizeContainer.gameObject.SetActive(false);
 	}
@@ -193,13 +193,13 @@ public class LeaderboardEntry : MonoBehaviour, IVerticalScrollButtonReceiver
 
 	private int playerScore;
 
-	private TextMesh[] nameLabel;
+	private TMP_Text[] nameLabel;
 
-	private TextMesh[] scoreLabel;
+	private TMP_Text[] scoreLabel;
 
 	private TextMeshPro[] rankLabel;
 
-	private TextMesh[] coinPrizeLabel;
+	private TMP_Text[] coinPrizeLabel;
 
 	private MeshRenderer otherPlayerBackground;
 

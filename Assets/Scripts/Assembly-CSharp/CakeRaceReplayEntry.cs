@@ -1,4 +1,5 @@
 ﻿using CakeRace;
+using TMPro;
 using UnityEngine;
 
 public class CakeRaceReplayEntry : MonoBehaviour
@@ -8,12 +9,12 @@ public class CakeRaceReplayEntry : MonoBehaviour
 		Transform found = base.transform.Find("TrackLabel");
 		if (found != null)
 		{
-			trackLabel = found.GetComponentsInChildren<TextMesh>();
+			trackLabel = found.GetComponentsInChildren<TMP_Text>();
 		}
 		found = base.transform.Find("ScoreLabel");
 		if (found != null)
 		{
-			scoreLabel = found.GetComponentsInChildren<TextMesh>();
+			scoreLabel = found.GetComponentsInChildren<TMP_Text>();
 		}
 		found = base.transform.Find("KingsFavorite/KingsFavoriteActive");
 		if (found != null)
@@ -70,9 +71,9 @@ public class CakeRaceReplayEntry : MonoBehaviour
 
 	private LeaderboardDialog dialog;
 
-	private TextMesh[] trackLabel;
+	private TMP_Text[] trackLabel;
 
-	private TextMesh[] scoreLabel;
+	private TMP_Text[] scoreLabel;
 
 	private Renderer[] cakes;
 

@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using TMPro;
 
 public class TextMeshLocaleShader : MonoBehaviour, ITextObjectUpdatedReceiver
 {
@@ -11,6 +12,12 @@ public class TextMeshLocaleShader : MonoBehaviour, ITextObjectUpdatedReceiver
 		if (renderer == null)
 		{
 			renderer = GetComponent<Renderer>();
+			// Converted text draws through the TMP material; the custom
+			// TextMesh shader would replace its distance-field shader.
+			if (GetComponent<TMP_Text>() != null)
+			{
+				return;
+			}
 			TextMesh component = GetComponent<TextMesh>();
 			if (component != null)
 			{

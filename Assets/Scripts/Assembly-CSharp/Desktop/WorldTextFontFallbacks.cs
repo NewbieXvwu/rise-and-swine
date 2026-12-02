@@ -54,10 +54,29 @@ public static class WorldTextFontFallbacks
 				twins.Add(asset, twin);
 			}
 		}
+		List<TMP_FontAsset> cjk = CjkFallbacks();
 		foreach (KeyValuePair<TMP_FontAsset, TMP_FontAsset> pair in twins)
 		{
-			pair.Key.fallbackFontAssetTable = WithFallbacks(pair.Key, twins);
+			pair.Key.fallbackFontAssetTable = WithFallbacks(pair.Key, twins, cjk);
 		}
+	}
+
+	// The legacy fonts rendered Japanese and Chinese through the OS font
+	// fallback (CjkFontFallback). TextMeshPro has no OS fallback, so the CJK
+	// world text assets cover the characters the Latin and locale atlases do
+	// not: the cake race's Japanese dialog text was empty without them.
+	private static List<TMP_FontAsset> CjkFallbacks()
+	{
+		var fonts = new List<TMP_FontAsset>();
+		foreach (string name in new[] { "mochiypoppone-regular", "zcoolkuaile-regular", "lxgwmarkergothic-regular" })
+		{
+			TMP_FontAsset asset = Resources.Load<TMP_FontAsset>(FontFolder + "/" + name + " SDF");
+			if (asset != null)
+			{
+				fonts.Add(asset);
+			}
+		}
+		return fonts;
 	}
 
 	// A dynamic asset of the static asset's own source font, or null when the
@@ -95,7 +114,7 @@ public static class WorldTextFontFallbacks
 	// The runtime fallback list: the asset's own twin first, then each static
 	// fallback followed by its twin, so a Latin name keeps the locale font's
 	// design and a CJK name keeps the bundled CJK font's.
-	public static List<TMP_FontAsset> WithFallbacks(TMP_FontAsset asset, IReadOnlyDictionary<TMP_FontAsset, TMP_FontAsset> twins)
+	public static List<TMP_FontAsset> WithFallbacks(TMP_FontAsset asset, IReadOnlyDictionary<TMP_FontAsset, TMP_FontAsset> twins, IReadOnlyList<TMP_FontAsset> cjk = null)
 	{
 		var chain = new List<TMP_FontAsset>();
 		if (twins.TryGetValue(asset, out TMP_FontAsset twin))
@@ -114,6 +133,16 @@ public static class WorldTextFontFallbacks
 				if (twins.TryGetValue(fallback, out TMP_FontAsset fallbackTwin))
 				{
 					chain.Add(fallbackTwin);
+				}
+			}
+		}
+		if (cjk != null)
+		{
+			foreach (TMP_FontAsset cjkFont in cjk)
+			{
+				if (cjkFont != null && cjkFont != asset && !chain.Contains(cjkFont))
+				{
+					chain.Add(cjkFont);
 				}
 			}
 		}

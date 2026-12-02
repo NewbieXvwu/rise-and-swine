@@ -1,4 +1,5 @@
 ﻿using System;
+using TMPro;
 using System.Collections;
 using System.Collections.Generic;
 using CakeRace;
@@ -22,7 +23,7 @@ public class LeaderboardDialog : TextDialog
 			Transform transform = dialogRoot.transform.Find("Title/Label");
 			if (transform != null)
 			{
-				titleLabel = transform.GetComponentsInChildren<TextMesh>();
+				titleLabel = transform.GetComponentsInChildren<TMP_Text>();
 			}
 		}
 		Transform transform2 = dialogRoot.transform.Find("ListContainer");
@@ -104,7 +105,7 @@ public class LeaderboardDialog : TextDialog
 		{
 			// A centred line just under the title banner and its days-left
 			// label, above the list container.
-			TextMesh anchor = daysLeftTextMesh[0];
+			TMP_Text anchor = daysLeftTextMesh[0];
 			readOnlyNotice = OnlineNotice.Add(anchor, anchor.transform.parent, new Vector3(0f, -2.6f, -0.1f), anchor.transform.localScale);
 		}
 		EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
@@ -595,9 +596,9 @@ public class LeaderboardDialog : TextDialog
 	private GameObject cupButton;
 
 	[SerializeField]
-	private TextMesh[] daysLeftTextMesh;
+	private TMP_Text[] daysLeftTextMesh;
 
-	private TextMesh readOnlyNotice;
+	private TMP_Text readOnlyNotice;
 
 	[SerializeField]
 	private string daysLeftKey;
@@ -634,7 +635,7 @@ public class LeaderboardDialog : TextDialog
 
 	private int fetchingSingleLeaderboardEntryPosition = -1;
 
-	private TextMesh[] titleLabel;
+	private TMP_Text[] titleLabel;
 
 	private int showingCupAnimationPhase = -1;
 

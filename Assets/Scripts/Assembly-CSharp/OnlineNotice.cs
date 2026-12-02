@@ -1,12 +1,13 @@
 ﻿using UnityEngine;
+using TMPro;
 
 // Adds the read-only or offline-mode line. Cloning the label keeps its font,
 // material, shadow and TextMeshLocale, so the notice is localised and styled
-// like the rest of the UI. Every TextMesh in the clone (the label and its
+// like the rest of the UI. Every text object in the clone (the label and its
 // shadow) is updated, otherwise the shadow would keep the old text.
 public static class OnlineNotice
 {
-	public static TextMesh Add(TextMesh anchor, Transform parent, Vector3 localPosition, Vector3 localScale, string localeKey = OnlineNotice.LocaleKey)
+	public static TMP_Text Add(TMP_Text anchor, Transform parent, Vector3 localPosition, Vector3 localScale, string localeKey = OnlineNotice.LocaleKey)
 	{
 		if (anchor == null || parent == null)
 		{
@@ -17,11 +18,11 @@ public static class OnlineNotice
 		notice.transform.localPosition = localPosition;
 		notice.transform.localRotation = Quaternion.identity;
 		notice.transform.localScale = localScale;
-		TextMesh body = null;
-		TextMesh[] textMeshes = notice.GetComponentsInChildren<TextMesh>(true);
+		TMP_Text body = null;
+		TMP_Text[] textMeshes = notice.GetComponentsInChildren<TMP_Text>(true);
 		for (int i = 0; i < textMeshes.Length; i++)
 		{
-			TextMesh textMesh = textMeshes[i];
+			TMP_Text textMesh = textMeshes[i];
 			textMesh.text = localeKey;
 			TextMeshLocale locale = textMesh.GetComponent<TextMeshLocale>();
 			if (locale != null)
