@@ -113,7 +113,10 @@ end-screen players are also covered by the real-consumer parity.
 
 - `python3 -I tools/check.py`: All checks passed.
 - Fresh-process full EditMode: 121 total, 118 passed, 0 failed, 3
-  `AudioOutputTests` inconclusive (Unity audio is disabled in this checkout);
-  `PhysicsReplayTests.Strict` passed (144 s).
-- Fresh-process full PlayMode: 51/51 passed.
+  `AudioOutputTests` inconclusive (Unity audio is disabled in this checkout),
+  with `PhysicsReplayTests.Strict` inside it (the runtime-only parent commit).
+  On the final, capture-only commit the same suite was 117/1/3: `Strict`
+  failed on the known `episode_6_level_32/three-star-2` replay-order hash
+  (114 s), and an isolated fresh-process `Strict` passed.
+- Fresh-process full PlayMode: 51/51 passed (also on the final commit).
 - `git diff origin/main...HEAD -- Assets/Resources/localization/fonts`: empty.
