@@ -31,7 +31,7 @@ public class Spring : BasePart
 	{
 		base.OnJointBreak(breakForce);
 		yield return null;
-		if (joint == null)
+		if (m_springJoint == null)
 		{
 			CreateSpringBody(BasePart.Direction.Down);
 		}
@@ -88,7 +88,7 @@ public class Spring : BasePart
 		m_connectedBody = part.CachedRigidbody;
 		m_localConnectionPoint = new Vector3(0f, 0.5f, 0f);
 		m_remoteConnectionPoint = part.transform.InverseTransformPoint(transform.position - 0.5f * transform.up);
-		joint = configurableJoint;
+		m_springJoint = configurableJoint;
 		return configurableJoint;
 	}
 
@@ -130,15 +130,15 @@ public class Spring : BasePart
 		}
 	}
 
-	private const float SPRING_LIMIT_SPRING = 250f;
+	private const float SpringLimitStiffness = 250f;
 
-	private const float SPRING_DAMPING = 20f;
+	private const float SpringDamping = 20f;
 
-	private const float SPRING_LIMIT = 0.1f;
+	private const float SpringLimit = 0.1f;
 
-	private const float SPRING_BOUNCINESS = 1f;
+	private const float SpringBounciness = 1f;
 
-	private const float SPRING_BREAK_FORCE = 250f;
+	private const float SpringBreakForce = 250f;
 
 	public GameObject m_endPointPrefab;
 
@@ -152,5 +152,5 @@ public class Spring : BasePart
 
 	private bool m_jointBroken;
 
-	private Joint joint;
+	private Joint m_springJoint;
 }

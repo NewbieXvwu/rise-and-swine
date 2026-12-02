@@ -5,7 +5,7 @@ public class GrapplingHook : BasePart
 {
 	public override bool CanBeEnabled()
 	{
-		return m_CanBeEnabled;
+		return m_canFire;
 	}
 
 	public override bool CanBeEnclosed()
@@ -47,14 +47,14 @@ public class GrapplingHook : BasePart
 		m_bottomRightAttachment.SetActive(false);
 		m_topLeftAttachment.SetActive(false);
 		m_topRightAttachment.SetActive(false);
-		m_SpringVisualization = transform.Find("SpringVisualization").gameObject;
-		m_SpringVisualization.SetActive(false);
-		m_SpringVisualizationInitZ = m_SpringVisualization.transform.localPosition.z;
+		m_springVisualization = transform.Find("SpringVisualization").gameObject;
+		m_springVisualization.SetActive(false);
+		m_springVisualInitialZ = m_springVisualization.transform.localPosition.z;
 		m_eightWay = true;
 		GameObject visualization = transform.Find("Visualization").gameObject;
 		if (visualization != null)
 		{
-			m_Visualization = visualization;
+			m_visualization = visualization;
 		}
 		m_enabled = false;
 	}
@@ -78,7 +78,7 @@ public class GrapplingHook : BasePart
 
 	public override void EnsureRigidbody()
 	{
-		m_Visualization.transform.localRotation = Quaternion.identity;
+		m_visualization.transform.localRotation = Quaternion.identity;
 		transform.localRotation = Quaternion.AngleAxis(GetRotationAngle(m_gridRotation), Vector3.forward);
 		base.EnsureRigidbody();
 		CachedRigidbody.collisionDetectionMode = CollisionDetectionMode.Continuous;
@@ -113,16 +113,16 @@ public class GrapplingHook : BasePart
 		{
 			m_bottomAttachment.SetActive(true);
 		}
-		m_SpringVisualization.SetActive(false);
+		m_springVisualization.SetActive(false);
 	}
 
 	public override void Initialize()
 	{
-		m_GrapplingHook = Instantiate<GameObject>(m_GrapplingHookPrefab, transform.position, transform.rotation);
-		m_GrapplingHookRigidbody = m_GrapplingHook.GetComponent<Rigidbody>();
-		m_GrapplingHook.transform.parent = transform;
-		m_GrapplingHookScript = m_GrapplingHook.GetComponent<Hook>();
-		m_GrapplingHook.SetActive(true);
+		m_hookObject = Instantiate<GameObject>(m_GrapplingHookPrefab, transform.position, transform.rotation);
+		m_hookRigidbody = m_hookObject.GetComponent<Rigidbody>();
+		m_hookObject.transform.parent = transform;
+		m_hook = m_hookObject.GetComponent<Hook>();
+		m_hookObject.SetActive(true);
 		InitializeGrapplingHook();
 		if (WPFMonoBehaviour.levelManager.ContraptionRunning == null)
 		{
@@ -132,16 +132,16 @@ public class GrapplingHook : BasePart
 		int xOffset = (direction != BasePart.Direction.Left) ? ((direction != BasePart.Direction.Right) ? 0 : 1) : -1;
 		int yOffset = (direction != BasePart.Direction.Down) ? ((direction != BasePart.Direction.Up) ? 0 : 1) : -1;
 		BasePart neighbour = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPartAt(m_coordX + xOffset, m_coordY + yOffset);
-		m_CanBeEnabled = (!WPFMonoBehaviour.levelManager.ContraptionRunning.HasSuperGlue || !m_FixedJointToBreak[0] || neighbour.m_partType == BasePart.PartType.TNT);
+		m_canFire = (!WPFMonoBehaviour.levelManager.ContraptionRunning.HasSuperGlue || !m_fixedJointsToBreak[0] || neighbour.m_partType == BasePart.PartType.TNT);
 	}
 
 	private void InitializeGrapplingHook()
 	{
-		m_GrapplingHook.SetActive(true);
-		m_joint = m_GrapplingHook.GetComponent<ConfigurableJoint>();
+		m_hookObject.SetActive(true);
+		m_joint = m_hookObject.GetComponent<ConfigurableJoint>();
 		if (m_joint == null)
 		{
-			m_joint = m_GrapplingHook.AddJoint<ConfigurableJoint>();
+			m_joint = m_hookObject.AddJoint<ConfigurableJoint>();
 		}
 		m_joint.projectionMode = JointProjectionMode.PositionAndRotation;
 		m_joint.xMotion = ConfigurableJointMotion.Free;
@@ -157,45 +157,45 @@ public class GrapplingHook : BasePart
 		m_joint.linearLimitSpring = linearLimitSpring;
 		m_joint.connectedBody = CachedRigidbody;
 		m_joint.enablePreprocessing = false;
-		m_SpringVisualization.SetActive(false);
+		m_springVisualization.SetActive(false);
 		IgnoreCollisions();
-		m_GrapplingHook.transform.position = transform.position;
-		m_GrapplingHook.transform.rotation = transform.rotation;
-		if (m_GrapplingHookSolverIterCount < 0)
+		m_hookObject.transform.position = transform.position;
+		m_hookObject.transform.rotation = transform.rotation;
+		if (m_hookSolverIterations < 0)
 		{
-			m_GrapplingHookSolverIterCount = (int)((float)m_GrapplingHookRigidbody.solverIterations * 1.6f);
+			m_hookSolverIterations = (int)((float)m_hookRigidbody.solverIterations * 1.6f);
 		}
-		m_GrapplingHookRigidbody.solverIterations = m_GrapplingHookSolverIterCount;
-		m_State = GrapplingHook.State.WindedUp;
-		m_GrapplingHook.SetActive(false);
+		m_hookRigidbody.solverIterations = m_hookSolverIterations;
+		m_state = GrapplingHook.State.WindedUp;
+		m_hookObject.SetActive(false);
 	}
 
 	private void IgnoreCollisions()
 	{
-		if (CachedCollider != null && m_GrapplingHook != null && m_GrapplingHook.activeInHierarchy && m_GrapplingHook.GetComponent<Collider>() != null)
+		if (CachedCollider != null && m_hookObject != null && m_hookObject.activeInHierarchy && m_hookObject.GetComponent<Collider>() != null)
 		{
-			Physics.IgnoreCollision(CachedCollider, m_GrapplingHook.GetComponent<Collider>());
+			Physics.IgnoreCollision(CachedCollider, m_hookObject.GetComponent<Collider>());
 			if (m_enclosedInto != null && m_enclosedInto.CachedCollider != null)
 			{
-				Physics.IgnoreCollision(m_enclosedInto.CachedCollider, m_GrapplingHook.GetComponent<Collider>());
+				Physics.IgnoreCollision(m_enclosedInto.CachedCollider, m_hookObject.GetComponent<Collider>());
 			}
 		}
 	}
 
 	private void Shoot()
 	{
-		m_State = GrapplingHook.State.Shoot;
+		m_state = GrapplingHook.State.Shoot;
 		m_enabled = true;
-		m_SpringVisualization.SetActive(true);
+		m_springVisualization.SetActive(true);
 		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookLaunch, transform.position);
 		m_shotStartTime = Time.time;
 		Vector3 launchDirection = transform.TransformDirection(m_direction);
-		m_GrapplingHook.transform.parent = transform;
-		m_GrapplingHook.transform.position = transform.position;
-		m_GrapplingHook.transform.rotation = transform.rotation;
-		m_GrapplingHook.SetActive(true);
-		m_Visualization.SetActive(false);
-		m_GrapplingHookRigidbody.AddForce(launchDirection.normalized * 20f, ForceMode.Impulse);
+		m_hookObject.transform.parent = transform;
+		m_hookObject.transform.position = transform.position;
+		m_hookObject.transform.rotation = transform.rotation;
+		m_hookObject.SetActive(true);
+		m_visualization.SetActive(false);
+		m_hookRigidbody.AddForce(launchDirection.normalized * 20f, ForceMode.Impulse);
 	}
 
 	protected override void OnTouch()
@@ -204,60 +204,60 @@ public class GrapplingHook : BasePart
 		{
 			Shoot();
 		}
-		else if (m_State == GrapplingHook.State.Shoot || m_State == GrapplingHook.State.Winding || m_State == GrapplingHook.State.Idle)
+		else if (m_state == GrapplingHook.State.Shoot || m_state == GrapplingHook.State.Winding || m_state == GrapplingHook.State.Idle)
 		{
 			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookMiss, transform.position);
-			m_State = GrapplingHook.State.Rewind;
+			m_state = GrapplingHook.State.Rewind;
 			contraption.SetHangingFromHook(false, GetEntityId());
-			m_ReWindingStartTime = Time.time;
+			m_rewindStartTime = Time.time;
 		}
 	}
 
 	private void Update()
 	{
-		if (m_State != GrapplingHook.State.WindedUp && CachedRigidbody && m_GrapplingHookRigidbody)
+		if (m_state != GrapplingHook.State.WindedUp && CachedRigidbody && m_hookRigidbody)
 		{
 			Vector3 partPosition = transform.position;
-			Vector3 hookPosition = m_GrapplingHook.transform.position;
-			m_SpringVisualization.transform.rotation = Quaternion.LookRotation(Vector3.back, hookPosition - partPosition);
-			Vector3 springScale = m_SpringVisualization.transform.localScale;
+			Vector3 hookPosition = m_hookObject.transform.position;
+			m_springVisualization.transform.rotation = Quaternion.LookRotation(Vector3.back, hookPosition - partPosition);
+			Vector3 springScale = m_springVisualization.transform.localScale;
 			springScale.y = Vector3.Distance(partPosition, hookPosition) * 1.25f;
-			m_SpringVisualization.transform.localScale = springScale;
-			m_SpringVisualization.transform.position = 0.5f * (partPosition + hookPosition);
-			Vector3 springPosition = m_SpringVisualization.transform.localPosition;
-			springPosition.z = m_SpringVisualizationInitZ;
-			m_SpringVisualization.transform.localPosition = springPosition;
+			m_springVisualization.transform.localScale = springScale;
+			m_springVisualization.transform.position = 0.5f * (partPosition + hookPosition);
+			Vector3 springPosition = m_springVisualization.transform.localPosition;
+			springPosition.z = m_springVisualInitialZ;
+			m_springVisualization.transform.localPosition = springPosition;
 		}
 	}
 
 	private void FixedUpdate()
 	{
 		IgnoreCollisions();
-		switch (m_State)
+		switch (m_state)
 		{
 			case GrapplingHook.State.WindedUp:
-				if (!m_Visualization.activeSelf && Time.time - m_plungerTimer > m_plungerResetTimer)
+				if (!m_visualization.activeSelf && Time.time - m_plungerTimer > m_plungerResetTimer)
 				{
 					PlaySound(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookReset);
-					m_Visualization.SetActive(true);
+					m_visualization.SetActive(true);
 				}
 				break;
 			case GrapplingHook.State.Shoot:
-				if (m_GrapplingHookScript.GetAttachType() != Hook.AttachType.None)
+				if (m_hook.GetAttachType() != Hook.AttachType.None)
 				{
-					m_State = GrapplingHook.State.Winding;
+					m_state = GrapplingHook.State.Winding;
 					m_hookDistance = HookDistance();
-					Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookAttach, m_GrapplingHook.transform.position);
+					Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookAttach, m_hookObject.transform.position);
 					m_loopingReelSound = Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookReeling, transform);
 					SoftJointLimit jointLimit = m_joint.linearLimit;
 					jointLimit.limit = m_hookDistance;
 					m_joint.linearLimit = jointLimit;
 				}
-				else if ((m_GrapplingHookScript.GetAttachType() == Hook.AttachType.None && HookDistance() > m_maxHookDistance) || Time.time - m_shotStartTime > m_ShootTime)
+				else if ((m_hook.GetAttachType() == Hook.AttachType.None && HookDistance() > m_maxHookDistance) || Time.time - m_shotStartTime > m_ShootTime)
 				{
 					Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookMiss, transform.position);
-					m_ReWindingStartTime = Time.time;
-					m_State = GrapplingHook.State.Rewind;
+					m_rewindStartTime = Time.time;
+					m_state = GrapplingHook.State.Rewind;
 				}
 				break;
 			case GrapplingHook.State.Winding:
@@ -287,12 +287,12 @@ public class GrapplingHook : BasePart
 							m_joint.yMotion = ConfigurableJointMotion.Limited;
 						}
 					}
-					else if (m_GrapplingHookScript != null && m_GrapplingHookScript.GetAttachType() != Hook.AttachType.None)
+					else if (m_hook != null && m_hook.GetAttachType() != Hook.AttachType.None)
 					{
 						if ((double)hookDistance > 1.1 * (double)m_maxHookDistance)
 						{
 							PlaySound(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookDetach);
-							m_State = GrapplingHook.State.Rewind;
+							m_state = GrapplingHook.State.Rewind;
 							contraption.SetHangingFromHook(false, GetEntityId());
 						}
 						else
@@ -325,16 +325,16 @@ public class GrapplingHook : BasePart
 					{
 						Singleton<AudioManager>.Instance.StopLoopingEffect(m_loopingReelSound.GetComponent<AudioSource>());
 					}
-					if (Time.time - m_ReWindingStartTime < m_rewindingTime && HookDistance() > 1f)
+					if (Time.time - m_rewindStartTime < m_rewindingTime && HookDistance() > 1f)
 					{
-						m_GrapplingHookScript.Reset();
-						m_GrapplingHookRigidbody.AddForceAtPosition((transform.position - m_GrapplingHook.transform.position).normalized * 40f, m_GrapplingHook.transform.position, ForceMode.Force);
-						float hookSpeed = m_GrapplingHookRigidbody.linearVelocity.magnitude;
-						m_GrapplingHookRigidbody.linearVelocity = (transform.position - m_GrapplingHook.transform.position).normalized * hookSpeed;
+						m_hook.Reset();
+						m_hookRigidbody.AddForceAtPosition((transform.position - m_hookObject.transform.position).normalized * 40f, m_hookObject.transform.position, ForceMode.Force);
+						float hookSpeed = m_hookRigidbody.linearVelocity.magnitude;
+						m_hookRigidbody.linearVelocity = (transform.position - m_hookObject.transform.position).normalized * hookSpeed;
 					}
 					else
 					{
-						m_State = GrapplingHook.State.Detach;
+						m_state = GrapplingHook.State.Detach;
 					}
 				}
 				break;
@@ -343,11 +343,11 @@ public class GrapplingHook : BasePart
 				{
 					Singleton<AudioManager>.Instance.StopLoopingEffect(m_loopingReelSound.GetComponent<AudioSource>());
 				}
-				m_State = GrapplingHook.State.WindedUp;
+				m_state = GrapplingHook.State.WindedUp;
 				m_enabled = false;
 				InitializeGrapplingHook();
-				m_GrapplingHookRigidbody.linearVelocity = Vector3.zero;
-				m_GrapplingHookScript.Reset();
+				m_hookRigidbody.linearVelocity = Vector3.zero;
+				m_hook.Reset();
 				m_plungerTimer = Time.time;
 				break;
 		}
@@ -360,43 +360,43 @@ public class GrapplingHook : BasePart
 
 	private void PlaySound(AudioSource soundEffect)
 	{
-		Singleton<AudioManager>.Instance.SpawnOneShotEffect(soundEffect, m_GrapplingHook.transform.position);
+		Singleton<AudioManager>.Instance.SpawnOneShotEffect(soundEffect, m_hookObject.transform.position);
 	}
 
 	private float HookDistance()
 	{
-		return (m_GrapplingHook.transform.position - transform.position).magnitude;
+		return (m_hookObject.transform.position - transform.position).magnitude;
 	}
 
 	private void OnDestroy()
 	{
-		if (m_GrapplingHook != null)
+		if (m_hookObject != null)
 		{
-			Destroy(m_GrapplingHook);
+			Destroy(m_hookObject);
 		}
 	}
 
-	private float m_SpringVisualizationInitZ;
+	private float m_springVisualInitialZ;
 
-	private int m_GrapplingHookSolverIterCount = -1;
+	private int m_hookSolverIterations = -1;
 
-	private GameObject m_Visualization;
+	private GameObject m_visualization;
 
-	private GameObject m_SpringVisualization;
+	private GameObject m_springVisualization;
 
-	private GameObject m_GrapplingHook;
+	private GameObject m_hookObject;
 
-	private Rigidbody m_GrapplingHookRigidbody;
+	private Rigidbody m_hookRigidbody;
 
-	private Hook m_GrapplingHookScript;
+	private Hook m_hook;
 
 	public GameObject m_GrapplingHookPrefab;
 
 	private bool m_enabled;
 
-	private bool m_CanBeEnabled = true;
+	private bool m_canFire = true;
 
-	private GrapplingHook.State m_State;
+	private GrapplingHook.State m_state;
 
 	public float m_rewindingTime = 4f;
 
@@ -404,7 +404,7 @@ public class GrapplingHook : BasePart
 
 	private Vector3 m_direction = Vector3.right;
 
-	private FixedJoint[] m_FixedJointToBreak = new FixedJoint[32];
+	private FixedJoint[] m_fixedJointsToBreak = new FixedJoint[32];
 
 	private GameObject m_leftAttachment;
 
@@ -428,7 +428,7 @@ public class GrapplingHook : BasePart
 
 	private float m_shotStartTime;
 
-	private float m_ReWindingStartTime;
+	private float m_rewindStartTime;
 
 	private float m_hookDistance;
 
