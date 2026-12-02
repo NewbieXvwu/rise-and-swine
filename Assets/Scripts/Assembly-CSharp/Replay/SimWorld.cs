@@ -670,6 +670,16 @@ internal sealed class SimWorld
 			objectId = id.Substring(0, hash);
 			component = id.Substring(hash + 1);
 		}
+		// The running clone can live outside the attempt scene in a player.
+		// Resolve a plain part id through the contraption, not the scene search.
+		if (objectId.StartsWith("part:", StringComparison.Ordinal))
+		{
+			var part = FindPart(objectId);
+			if (part != null)
+			{
+				return part;
+			}
+		}
 		var gameObject = attempt.Scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Transform>(true))
 			.Select(t => t.gameObject).FirstOrDefault(candidate => Ids.GameObjectId(candidate) == objectId);
 		if (gameObject == null)
