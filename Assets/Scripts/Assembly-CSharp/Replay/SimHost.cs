@@ -42,6 +42,7 @@ using Random = UnityEngine.Random;
 // screenshot, result, hashes, end, shutdown. See the README.
 public static class SimHost
 {
+	private const int MaxLineLength = 1024 * 1024;
 	public const int DefaultPort = 47610;
 	public const int ProtocolVersion = 1;
 
@@ -169,7 +170,7 @@ public static class SimHost
 	{
 		private readonly float timestep;
 		private SimAttempt attempt;
-		private StreamReader reader;
+		private NetworkStream stream;
 		private StreamWriter writer;
 
 		public Scene Staging;
@@ -188,21 +189,13 @@ public static class SimHost
 
 		public IEnumerator Serve(TcpClient client)
 		{
-			var stream = client.GetStream();
-			reader = new StreamReader(stream, new UTF8Encoding(false));
+			client.SendTimeout = 5000;
+			stream = client.GetStream();
 			writer = new StreamWriter(stream, new UTF8Encoding(false)) { NewLine = "\n", AutoFlush = true };
 			while (!Shutdown && !Restart)
 			{
 				// Blocks the frame: nothing in the game runs while the controller thinks.
-				string line;
-				try
-				{
-					line = reader.ReadLine();
-				}
-				catch (IOException)
-				{
-					line = null;
-				}
+				string line = ReadLine();
 				if (line == null)
 				{
 					break;
@@ -254,11 +247,56 @@ public static class SimHost
 			}
 		}
 
+		// Reads one line, with no timeout while the client is idle and a
+		// five-second timeout only after a partial line has started. A whole
+		// line longer than MaxLineLength closes the session.
+		private string ReadLine()
+		{
+			var bytes = new List<byte>();
+			bool started = false;
+			stream.ReadTimeout = System.Threading.Timeout.Infinite;
+			while (true)
+			{
+				int value;
+				try
+				{
+					value = stream.ReadByte();
+				}
+				catch (IOException)
+				{
+					return null;
+				}
+				if (value < 0)
+				{
+					return null;
+				}
+				if (!started)
+				{
+					started = true;
+					stream.ReadTimeout = 5000;
+				}
+				if (value == '\n')
+				{
+					stream.ReadTimeout = System.Threading.Timeout.Infinite;
+					return Encoding.UTF8.GetString(bytes.ToArray());
+				}
+				if (value == '\r')
+				{
+					continue;
+				}
+				if (bytes.Count >= MaxLineLength)
+				{
+					return null;
+				}
+				bytes.Add((byte)value);
+			}
+		}
+
 		private void CloseStreams()
 		{
-			reader?.Dispose();
+			stream?.Dispose();
 			writer?.Dispose();
-			reader = null;
+			stream = null;
 			writer = null;
 		}
 

@@ -41,7 +41,7 @@ internal sealed class SimIds
 		paths.Clear();
 	}
 
-	// Numbers the roots that share a name, at launch.
+	// Numbers the roots that share a name, at launch and then every frame.
 	public void IndexRoots()
 	{
 		foreach (var root in scene.GetRootGameObjects())
@@ -166,7 +166,8 @@ internal sealed class SimIds
 		var taken = new HashSet<string>(roots.Select(root => paths.TryGetValue(root.GetEntityId(), out string known) ? known : null).Where(known => known != null));
 		int next = 0;
 		foreach (var root in roots.Where(root => !paths.ContainsKey(root.GetEntityId())).OrderBy(root => root.transform.position.x)
-			.ThenBy(root => root.transform.position.y).ThenBy(root => root.transform.position.z))
+			.ThenBy(root => root.transform.position.y).ThenBy(root => root.transform.position.z)
+			.ThenBy(root => root.transform.GetSiblingIndex()))
 		{
 			while (taken.Contains($"{name}[{next}]"))
 			{

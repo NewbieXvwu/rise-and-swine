@@ -57,6 +57,22 @@ class TargetTest(unittest.TestCase):
         self.assertFalse(rs_sim.target_reached(self.result(numbers=[2]), [1, 2]))
 
 
+class RunUntilTest(unittest.TestCase):
+    class Fake:
+        frame = 0
+        ended = None
+
+        def step(self, frames=1, until=()):
+            self.frame += 1
+            return [{"type": "Goal", "frame": self.frame}] if self.frame == 3 else []
+
+    def test_run_stops_on_the_event_frame(self):
+        fake = self.Fake()
+        frames = list(rs_sim.Sim.run(fake, max_frames=10, until=("Goal",)))
+        self.assertEqual(frames, [1, 2, 3])
+        self.assertEqual(fake.frame, 3)
+
+
 class GuideHeaderTest(unittest.TestCase):
     def write(self, root, text, name="guide.py"):
         directory = os.path.join(root, "tools", "physics-replay", "guides", "episode_1", "level_05")

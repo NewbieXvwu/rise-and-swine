@@ -49,6 +49,7 @@ internal sealed class SimAttempt
 	private ReplayAttempt physics;
 	private JArray challengeResults;
 	private bool completed;
+	private bool playPending;
 	private float completionTime;
 	private SimObservers observers;
 
@@ -203,14 +204,15 @@ internal sealed class SimAttempt
 		yield return NextFrame();
 
 		Subscribe();
-		// Real play launches with UIEvent.Play, not by setting Running: scene
-		// fans, dynamic boxes and RigidbodyFreezer subscribe to that event.
-		// It goes out after the build frame, where the fixture used to set
-		// Running, so the one-step-per-frame order does not change.
+		// Real play launches from the input phase that GuiManager.Update runs:
+		// Play is sent before IngameCamera.Update, so the camera follows from
+		// that same frame. A coroutine after Update would lose the first frame.
+		ReplayFixture.HudInput = ApplyGadgets;
 		ReplayFixture.AttemptSeed = Seed;
+		playPending = true;
 		try
 		{
-			EventManager.Send(new UIEvent(UIEvent.Type.Play));
+			yield return NextFrame();
 		}
 		finally
 		{
@@ -220,7 +222,6 @@ internal sealed class SimAttempt
 		Ids.IndexRoots();
 		physics = new ReplayAttempt(Scene, false, timestep);
 		ReplayAttempt.Current = physics;
-		ReplayFixture.HudInput = ApplyGadgets;
 		ReplayFixture.ContraptionInput = ApplyTouches;
 		observers = new SimObservers(this);
 		Record("Launch", new JObject { ["level"] = Level, ["blueprint"] = Blueprint, ["seed"] = Seed });
@@ -240,7 +241,9 @@ internal sealed class SimAttempt
 			{
 				throw new InvalidOperationException($"Expected physics step {Frame}, got {physics.Steps}.");
 			}
-			SimHost.Require(pending.Count == 0, "The input phase did not run in this frame; the queued actions were not applied.");
+			// Ids are assigned every frame, whether or not a query asks for
+			// them, so a later describe cannot renumber an earlier observation.
+			Ids.IndexRoots();
 			Hashes.Add(physics.Hash);
 			observers.Observe();
 			if (Manager.HasCompleted && !completed)
@@ -284,6 +287,25 @@ internal sealed class SimAttempt
 		SimHost.Require(!Ended, $"The attempt has ended ({EndReason}).");
 		string kind = (string)action["action"];
 		SimHost.Require(kind == "gadget" || kind == "touch", $"Unknown action {kind}; a player can press a run-bar gadget or touch a part.");
+		if (kind == "gadget")
+		{
+			SimHost.ParseEnum<BasePart.PartType>(action["type"], "type");
+			if (action["direction"] != null && action["direction"].Type != JTokenType.Null)
+			{
+				SimHost.ParseEnum<BasePart.Direction>(action["direction"], "direction");
+			}
+		}
+		else
+		{
+			SimHost.Require(action["part"]?.Type == JTokenType.String && !string.IsNullOrEmpty((string)action["part"]),
+				"A touch needs a part id.");
+			if (action["point"] != null && action["point"].Type != JTokenType.Null)
+			{
+				SimHost.Require(action["point"] is JArray point && point.Count == 2 &&
+					point.All(value => value.Type == JTokenType.Integer || value.Type == JTokenType.Float),
+					"A touch point is [x, y] in world units.");
+			}
+		}
 		pending.Add(action);
 	}
 
@@ -292,6 +314,11 @@ internal sealed class SimAttempt
 	// UserInputEvent a pointer press on a widget sends.
 	private void ApplyGadgets()
 	{
+		if (playPending)
+		{
+			playPending = false;
+			EventManager.Send(new UIEvent(UIEvent.Type.Play));
+		}
 		if (Ended || Manager == null)
 		{
 			return;
@@ -319,9 +346,17 @@ internal sealed class SimAttempt
 				continue;
 			}
 			var pressed = visible[0];
+			try
+			{
+				pressed.Activate();
+				EventManager.Send(default(UserInputEvent));
+			}
+			catch (Exception e)
+			{
+				Reject(action, $"The gadget action threw {e.GetType().Name}: {e.Message}");
+				continue;
+			}
 			Log(action, new JObject { ["type"] = pressed.m_partType.ToString(), ["direction"] = pressed.m_direction.ToString() });
-			pressed.Activate();
-			EventManager.Send(default(UserInputEvent));
 		}
 	}
 
@@ -333,7 +368,8 @@ internal sealed class SimAttempt
 		{
 			return;
 		}
-		for (int i = 0; i < pending.Count; i++)
+		int appliedTouches = 0;
+		for (int i = 0; i < pending.Count && appliedTouches < 4; i++)
 		{
 			var action = pending[i];
 			if ((string)action["action"] != "touch")
@@ -362,15 +398,32 @@ internal sealed class SimAttempt
 				Reject(action, $"The point {Vec(point)} is off screen; a player cannot tap it.");
 				continue;
 			}
+			// A real tap first goes through the UI raycast; a run-bar button or
+			// any other widget takes it before the contraption sees the part.
+			var gui = Singleton<GuiManager>.Instance;
+			if (gui != null && gui.WidgetAtScreenPoint(camera.WorldToScreenPoint(point)) != null)
+			{
+				Reject(action, $"A UI element takes the tap at {Vec(point)}.");
+				continue;
+			}
 			var hit = contraption.PartUnderTouch(point);
 			if (hit != part)
 			{
 				Reject(action, hit == null ? $"No part is under {Vec(point)}." : $"A tap at {Vec(point)} reaches {Ids.Id(hit)}, not {id}.");
 				continue;
 			}
+			try
+			{
+				part.ProcessTouch(point);
+				EventManager.Send(default(UserInputEvent));
+			}
+			catch (Exception e)
+			{
+				Reject(action, $"The touch action threw {e.GetType().Name}: {e.Message}");
+				continue;
+			}
 			Log(action, new JObject { ["point"] = new JArray(point.x, point.y) });
-			part.ProcessTouch(point);
-			EventManager.Send(default(UserInputEvent));
+			appliedTouches++;
 		}
 	}
 

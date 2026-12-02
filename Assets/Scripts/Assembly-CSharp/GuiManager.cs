@@ -220,6 +220,9 @@ public class GuiManager : Singleton<GuiManager>
 		return widget;
 	}
 
+	// The widget a screen point hits, as a real pointer's UI raycast would.
+	internal Widget WidgetAtScreenPoint(Vector2 screenPosition) => RayCast(screenPosition);
+
 	private void MouseInput()
 	{
 		FocusData focusData = m_focusData[0];
@@ -320,9 +323,11 @@ public class GuiManager : Singleton<GuiManager>
 	private void Update()
 	{
 		// The SimHost's run-bar presses, where pointer input reaches the widgets.
+		// A real mouse, touch or key must not reach the game during an attempt.
 		if (ReplayFixture.HudInput != null)
 		{
 			ReplayFixture.HudInput();
+			return;
 		}
 		if (!m_enabled)
 		{

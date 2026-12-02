@@ -86,6 +86,17 @@ Status: proposed
 - 完整 EditMode/PlayMode 套件通过（本次 PR 验证）。
 - 无头 Linux 播放器能跑同一主机并截图（未达成，后续任务；见 [无头播放器回放](2026-11-30-headless-player-replay.md)）。
 
+## Review fixes (2026-12-02)
+
+- 回退的 `exact` 同时比较逐帧哈希和动作日志：原运行或回放里出现任何 `ActionRejected`、或动作结果字段有差异，都为 false。
+- 模拟尝试期间屏蔽真实输入：`GuiManager` 不再处理鼠标/触摸，`IngameCamera` 不读滚轮/平移，`KeyListener` 不转发按键，`Contraption` 不跑真实指针循环。
+- 触摸先过 `GuiManager` 的 UI 射线；命中控件就拒绝。每帧最多应用 4 个触摸，其余留到下一帧。
+- `Play` 改在 `GuiManager.Update` 的输入阶段发送，和玩家按 Play 同相位；启动帧因此多一帧，严格哈希变化是预期的。
+- `act` 在入队时校验 kind、零件类型、方向、零件 id 和触摸点；应用时抛异常会记录 `ActionRejected` 并结束尝试。
+- `describe` 不再改变 id：根对象按位置和 sibling index 排序，`Step` 每帧都调用 `IndexRoots`；自检用两次运行（第二次中途 `describe`）比较采样 id。
+- `run(until=...)` 在事件帧停止，不再多走一帧；`test_rs_sim.py` 有对应单元测试。
+- 协议行上限 1 MB，接收/发送超时 5 秒；半行客户端会让主机断开，而不是永远阻塞。
+
 ## Risks
 
 - 主机路径目前只在 Editor 里跑过。`Replay/` 没有 `UnityEditor`，但播放器入口、静音音频时钟（`AudioOutput.SilentMode` 仅 Editor）和 Linux 软件渲染都没验证。
