@@ -57,3 +57,20 @@ calls `Play()`.
 
 Noise floors are 0.000/0.000 for both sides. Candidate vs main over three runs:
 **0.002 mean / 9 max pixels**, all below the acceptance limit.
+
+
+## Scale interpolation last bit
+
+The RoadHogs one-ULP difference was a real port difference. Spine's
+`ScaleTimeline.Apply` evaluates
+
+```csharp
+bone.data.scaleX * (previous + (next - previous) * curve)
+```
+
+as one expression. The compact port called `Evaluate` first and multiplied
+`DataScaleX` afterwards. The compiler can fuse the interpolation into the
+multiply in the first form, but not across the call boundary in the second,
+which changed the last bit. `EvaluateScaled` now keeps the data-scale multiply
+in the same expression. With `CompareBone` switched back to exact equality,
+`RunAll` passes for every converted rig.
