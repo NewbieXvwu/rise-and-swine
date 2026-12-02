@@ -5572,7 +5572,7 @@
             "key": "episode_6/episode_6_level_30/one-star",
             "missing": false,
             "runs": 50,
-            "passes": 35,
+            "passes": 28,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -5797,7 +5797,7 @@
             "key": "episode_6/episode_6_level_5/three-star",
             "missing": false,
             "runs": 50,
-            "passes": 25,
+            "passes": 47,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
