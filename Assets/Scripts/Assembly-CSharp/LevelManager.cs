@@ -1134,28 +1134,17 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 			case LevelManager.GameState.PreviewMoving:
 				UpdatePreviewMoving();
 				break;
-			default:
-				switch (gameState)
-				{
-					case LevelManager.GameState.AutoBuilding:
-						break;
-					default:
-						if (gameState != LevelManager.GameState.SuperAutoBuilding)
-						{
-							goto IL_7C;
-						}
-						break;
-					case LevelManager.GameState.ShowingUnlockedParts:
-						UpdateShowUnlockedParts();
-						goto IL_7C;
-				}
+			case LevelManager.GameState.AutoBuilding:
+			case LevelManager.GameState.SuperAutoBuilding:
 				UpdateAutoBuild();
+				break;
+			case LevelManager.GameState.ShowingUnlockedParts:
+				UpdateShowUnlockedParts();
 				break;
 			case LevelManager.GameState.Running:
 				UpdateRunning();
 				break;
 		}
-	IL_7C:
 		if (GuiManager.GetPointer().down && GuiManager.GetPointer().onWidget)
 		{
 			EventManager.Send(default(UserInputEvent));
