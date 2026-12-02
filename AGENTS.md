@@ -79,6 +79,15 @@ Unless a task explicitly says it changes behaviour:
 - Prefer letting Unity write scenes, prefabs and project settings. Hand-edit Unity YAML only for small, well-understood changes, and say so in your report.
 - The project renders with URP (Universal Renderer, `Assets/Settings/Rendering/`, set up by `Assets/Editor/UrpMigration.cs`); Unity 7.0 removes the Built-in Render Pipeline. Do not add code or shaders that need Built-in (`CameraEvent`, `OnRenderImage`, surface shaders, fixed-function shader syntax, `LightMode` passes URP does not draw); the name checker run by `tools/check.py` (`tools/namecheck/RenderingChecks.cs`) and the EditMode test in `Assets/Tests/Rendering/` look for them. A camera that draws over another must be an Overlay camera in the other's stack, and a full-screen effect is a renderer feature. Check rendering changes with `tools/screenshots/` (see its README).
 
+## Disk
+
+The maintainer's Mac has a fixed disk budget for this project. Anything large you create outside your worktree must be traceable so it can be deleted.
+
+- Record every download, tool install, build output, capture set, log or scratch directory over about 100 MB that lives outside your worktree as one row in `~/rs-logs/downloads.md`, with the date, what it is, its path, its size and when it can be deleted. Do this when you create it, not at the end.
+- Put scratch files under a named directory (`/private/tmp/rs-<task>-...`, `~/rs-screenshots/<area>/...`), never loose in `/tmp` or the home directory.
+- Delete what your task created as soon as it is no longer needed, at the latest when the PR merges: captures and E6 evidence, temporary worktrees, Editor logs, builds. Mark the ledger row as deleted.
+- Do not install SDKs, emulators, simulators, container images or Unity Editors without being asked.
+
 ## Before every commit
 
 Run:
