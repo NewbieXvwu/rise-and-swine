@@ -24,6 +24,7 @@ public class LeaderboardDialog : TextDialog
 			if (transform != null)
 			{
 				titleLabel = transform.GetComponentsInChildren<TMP_Text>();
+				WorldText.DisableRichText(titleLabel);
 			}
 		}
 		Transform transform2 = dialogRoot.transform.Find("ListContainer");

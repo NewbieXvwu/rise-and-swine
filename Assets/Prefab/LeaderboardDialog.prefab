@@ -9571,7 +9571,6 @@ GameObject:
   - component: {fileID: 5907509570600350341}
   - component: {fileID: 4544564047688625265}
   - component: {fileID: 114372448978257910}
-  - component: {fileID: 114846554135483963}
   - component: {fileID: 114811648387400559}
   m_Layer: 10
   m_Name: InfoLabel
@@ -9773,19 +9772,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb0a56f85af4988740e3958ba6094e8b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!114 &114846554135483963
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1279077924469394}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cb3fdd148a18718e4b15e5f44509358c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  shader: {fileID: 4800000, guid: 226857974fc3b78645fe64dbb67b70fc, type: 3}
 --- !u!114 &114811648387400559
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13072,7 +13058,6 @@ GameObject:
   - component: {fileID: 2833380263583165653}
   - component: {fileID: 9021347516633386604}
   - component: {fileID: 114551777943652227}
-  - component: {fileID: 114489896357203751}
   m_Layer: 10
   m_Name: ScoreTitle
   m_TagString: Untagged
@@ -13272,19 +13257,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb0a56f85af4988740e3958ba6094e8b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!114 &114489896357203751
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1384748252795270}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cb3fdd148a18718e4b15e5f44509358c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  shader: {fileID: 4800000, guid: 226857974fc3b78645fe64dbb67b70fc, type: 3}
 --- !u!1 &1384939249689075
 GameObject:
   m_ObjectHideFlags: 0
@@ -18026,7 +17998,6 @@ GameObject:
   - component: {fileID: 6129136795811762127}
   - component: {fileID: 380403602863099314}
   - component: {fileID: 114255834754451793}
-  - component: {fileID: 114447536035030924}
   - component: {fileID: 114214755469028250}
   m_Layer: 10
   m_Name: Shadow
@@ -18227,19 +18198,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb0a56f85af4988740e3958ba6094e8b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!114 &114447536035030924
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1537616362236756}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cb3fdd148a18718e4b15e5f44509358c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  shader: {fileID: 4800000, guid: 226857974fc3b78645fe64dbb67b70fc, type: 3}
 --- !u!114 &114214755469028250
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -24650,7 +24608,6 @@ GameObject:
   - component: {fileID: 7308029445125489267}
   - component: {fileID: 6099416660857288385}
   - component: {fileID: 114923887398034086}
-  - component: {fileID: 114787578015650599}
   m_Layer: 10
   m_Name: RankTitle
   m_TagString: Untagged
@@ -24850,19 +24807,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb0a56f85af4988740e3958ba6094e8b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!114 &114787578015650599
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1688396994427786}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cb3fdd148a18718e4b15e5f44509358c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  shader: {fileID: 4800000, guid: 226857974fc3b78645fe64dbb67b70fc, type: 3}
 --- !u!1 &1705737127195521
 GameObject:
   m_ObjectHideFlags: 0
@@ -27248,7 +27192,6 @@ GameObject:
   - component: {fileID: 2181437837272612503}
   - component: {fileID: 70678051812415072}
   - component: {fileID: 114530385968929183}
-  - component: {fileID: 114723092220753210}
   m_Layer: 10
   m_Name: CoinsWonTitle
   m_TagString: Untagged
@@ -27448,19 +27391,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb0a56f85af4988740e3958ba6094e8b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!114 &114723092220753210
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1781255035322905}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cb3fdd148a18718e4b15e5f44509358c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  shader: {fileID: 4800000, guid: 226857974fc3b78645fe64dbb67b70fc, type: 3}
 --- !u!1 &1783469214740082
 GameObject:
   m_ObjectHideFlags: 0
@@ -33329,7 +33259,6 @@ GameObject:
   - component: {fileID: 8808829061493267828}
   - component: {fileID: 1772632313654998779}
   - component: {fileID: 114121143328120981}
-  - component: {fileID: 114631976960681138}
   m_Layer: 10
   m_Name: RankRewardTitle
   m_TagString: Untagged
@@ -33529,19 +33458,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb0a56f85af4988740e3958ba6094e8b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!114 &114631976960681138
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1906443066930783}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cb3fdd148a18718e4b15e5f44509358c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  shader: {fileID: 4800000, guid: 226857974fc3b78645fe64dbb67b70fc, type: 3}
 --- !u!1 &1909784117917186
 GameObject:
   m_ObjectHideFlags: 0
