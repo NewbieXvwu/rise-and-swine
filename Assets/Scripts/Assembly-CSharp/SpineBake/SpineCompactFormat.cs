@@ -51,7 +51,7 @@ public static class SpineCompactFormat
 				return new SpineCompactClipData[0];
 			}
 			bool hasBoneFlags = magic >= Magic3;
-			bool hasMeshGeometry = magic == Magic || magic == 0x53424334;
+			bool hasMeshGeometry = magic == Magic || magic == 0x53424335 || magic == 0x53424334;
 			bool hasConstraints = magic == Magic || magic == 0x53424335;
 			bool hasIk = magic == Magic;
 			int count = reader.ReadInt32();
@@ -223,6 +223,24 @@ public static class SpineCompactFormat
 			WriteVector3(w, item.Scale);
 		});
 		WriteFloats(writer, clip.CurveCatalog);
+		var geometryBones = new System.Collections.Generic.List<string>();
+		var geometryBoneIndex = new System.Collections.Generic.Dictionary<string, int>(StringComparer.Ordinal);
+		foreach (SpineCompactGeometry geometry in clip.Geometry)
+		{
+			if (geometry.BonePaths == null) continue;
+			foreach (string[] paths in geometry.BonePaths)
+			{
+				foreach (string path in paths)
+				{
+					if (path != null && !geometryBoneIndex.ContainsKey(path))
+					{
+						geometryBoneIndex[path] = geometryBones.Count;
+						geometryBones.Add(path);
+					}
+				}
+			}
+		}
+		WriteArray(writer, geometryBones.ToArray(), (w, path) => w.Write(path ?? string.Empty));
 		WriteArray(writer, clip.Geometry, (w, item) =>
 		{
 			WriteArray(w, item.Vertices, (ww, vertex) => WriteVector3(ww, vertex));
@@ -235,7 +253,7 @@ public static class SpineCompactFormat
 			w.Write(item.BonePaths != null);
 			if (item.BonePaths != null)
 			{
-				WriteArray(w, item.BonePaths, (ww, paths) => WriteArray(ww, paths, (www, path) => www.Write(path ?? string.Empty)));
+				WriteArray(w, item.BonePaths, (ww, paths) => WriteArray(ww, paths, (www, path) => www.Write(geometryBoneIndex[path])));
 				WriteArray(w, item.BoneWeights, (ww, weights) => WriteArray(ww, weights, (www, weight) => www.Write(weight)));
 				WriteArray(w, item.BoneOffsets, (ww, offsets) => WriteArray(ww, offsets, (www, offset) => { www.Write(offset.x); www.Write(offset.y); }));
 			}
@@ -405,6 +423,7 @@ public static class SpineCompactFormat
 			Scale = ReadVector3(r),
 		});
 		clip.CurveCatalog = ReadFloats(reader);
+		string[] geometryBones = hasIk ? ReadArray(reader, r => r.ReadString()) : null;
 		clip.Geometry = ReadArray(reader, r =>
 		{
 			var geometry = new SpineCompactGeometry
@@ -417,7 +436,8 @@ public static class SpineCompactFormat
 				geometry.Triangles = ReadArray(r, rr => rr.ReadInt32());
 				if (r.ReadBoolean())
 				{
-					geometry.BonePaths = ReadArray(r, rr => ReadArray(rr, rrr => rrr.ReadString()));
+					if (hasIk) geometry.BonePaths = ReadArray(r, rr => ReadArray(rr, rrr => geometryBones[rrr.ReadInt32()]));
+					else geometry.BonePaths = ReadArray(r, rr => ReadArray(rr, rrr => rrr.ReadString()));
 					geometry.BoneWeights = ReadArray(r, rr => ReadArray(rr, rrr => rrr.ReadSingle()));
 					geometry.BoneOffsets = ReadArray(r, rr => ReadArray(rr, rrr => new Vector2(rrr.ReadSingle(), rrr.ReadSingle())));
 				}
