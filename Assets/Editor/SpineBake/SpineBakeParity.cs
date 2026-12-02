@@ -83,6 +83,11 @@ public static class SpineBakeParity
 		new Rig { Name = "Hidden_Loot", DataPath = "Assets/ScriptableObject/Hidden_Loot_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeLootCrate.prefab", PlayerPath = "PigAnimation", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	};
 
+	internal static readonly Rig[] Batch7 =
+	{
+		new Rig { Name = "Bomb", DataPath = "Assets/ScriptableObject/Bomb_SkeletonData.asset", PrefabPath = "Assets/Prefab/InGameFlightMenu.prefab", PlayerPath = "CakeRaceHUD/CakeRaceTimeCounter/TimeBomb", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+	};
+
 	internal static readonly Rig ElPorkado = new Rig
 	{
 		Name = "ElPorkado",
@@ -113,6 +118,7 @@ public static class SpineBakeParity
 			CheckBatch4Consumers,
 			RunBatch5,
 			RunBatch6,
+			RunBatch7,
 			CheckBatchSetup,
 			CheckFollowerTransforms,
 			SpineBakeCallbackParity.Run,
@@ -744,6 +750,48 @@ public static class SpineBakeParity
 		string consumer = CheckBatch5Consumers();
 		if (consumer != null) return consumer;
 		return CheckBatch5OverrideFollower();
+	}
+
+	public static string RunBatch7()
+	{
+		foreach (Rig rig in Batch7)
+		{
+			string error = RunRigSampling(rig);
+			if (error != null) return error;
+		}
+		return CheckBatch7Consumers();
+	}
+
+	/// <summary>
+	/// Bomb is the cake-race clock: the HUD clears its tracks, sets Intro on
+	/// track 0 and then layers the normal, intermediate, critical and times-up
+	/// clips on the next free tracks. The field must point at that player, and
+	/// CakeBar must still be the batch 1 compact player.
+	/// </summary>
+	private static string CheckBatch7Consumers()
+	{
+		const string path = "Assets/Prefab/InGameFlightMenu.prefab";
+		GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+		if (prefab == null) return path + ": missing";
+		Transform owner = prefab.transform.Find("CakeRaceHUD/CakeRaceTimeCounter/TimeBomb");
+		if (owner == null) return path + ": no CakeRaceHUD/CakeRaceTimeCounter/TimeBomb";
+		SpineCompactPlayback bomb = owner.GetComponent<SpineCompactPlayback>();
+		if (bomb == null || bomb.Clip == null || !bomb.Clip.name.StartsWith("Bomb_", StringComparison.Ordinal)) return path + ": TimeBomb is not the Bomb player";
+		CakeRaceHUD hud = prefab.GetComponentInChildren<CakeRaceHUD>(true);
+		if (hud == null) return path + ": no CakeRaceHUD";
+		SerializedObject serialized = new SerializedObject(hud);
+		SerializedProperty bombField = serialized.FindProperty("timeBombAnimation");
+		if (bombField == null || bombField.objectReferenceValue != bomb) return path + ": CakeRaceHUD.timeBombAnimation is not the Bomb player";
+		SerializedProperty barField = serialized.FindProperty("cakeBarAnimation");
+		if (barField == null || barField.objectReferenceValue == null) return path + ": CakeRaceHUD.cakeBarAnimation is empty";
+		SpineCompactPlayback bar = barField.objectReferenceValue as SpineCompactPlayback;
+		if (bar == null || bar.Clip == null || !bar.Clip.name.StartsWith("CakeBar_", StringComparison.Ordinal)) return path + ": cakeBarAnimation is not the CakeBar player";
+		SkeletonDataAsset bombData = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>("Assets/ScriptableObject/Bomb_SkeletonData.asset");
+		foreach (SkeletonAnimation animation in prefab.GetComponentsInChildren<SkeletonAnimation>(true))
+		{
+			if (animation.skeletonDataAsset == bombData) return path + ": legacy Bomb SkeletonAnimation remains";
+		}
+		return null;
 	}
 
 	public static string RunBatch6()

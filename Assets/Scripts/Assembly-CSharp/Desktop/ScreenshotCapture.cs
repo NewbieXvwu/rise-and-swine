@@ -238,7 +238,12 @@ public class ScreenshotCapture : MonoBehaviour
 		if (ScreenshotCapture.HasFlag("-rs-capture-batch6"))
 		{
 			list.Add(new Target("batch6/episode_night", () => EpisodeNight("batch6/episode_night")));
-			list.Add(new Target("batch6/cake_race_meters", () => CakeRaceEnd("batch6/cake_race_meters", ScreenFrames * 2, false)));
+			list.Add(new Target("batch6/cake_race_meters", () => CakeRaceEnd("batch6/cake_race_meters", ScreenFrames * 2, CakeRaceShot.Meters)));
+		}
+		if (ScreenshotCapture.HasFlag("-rs-capture-batch7"))
+		{
+			list.Add(new Target("batch7/cake_race_timer", () => CakeRaceEnd("batch7/cake_race_timer", ScreenFrames / 4, CakeRaceShot.Timer)));
+			list.Add(new Target("batch7/cake_race_timesup", () => CakeRaceEnd("batch7/cake_race_timesup", ScreenFrames / 4, CakeRaceShot.TimesUp)));
 		}
 #endif
 		if (ScreenshotCapture.HasFlag("-rs-capture-pilot-flash"))
@@ -880,7 +885,7 @@ public class ScreenshotCapture : MonoBehaviour
 	// contraption before the Running transition calls FindPig(); the level's
 	// own auto-build dataset can leave it empty, so R-1's shipped blueprint
 	// is built directly, and the race is timed out to reach the end screen.
-	private IEnumerator CakeRaceEnd(string id, int settleFrames, bool endScreen = true)
+	private IEnumerator CakeRaceEnd(string id, int settleFrames, CakeRaceShot shot = CakeRaceShot.EndScreen)
 	{
 		Stage(id, "load");
 		yield return Load(() =>
@@ -959,9 +964,34 @@ public class ScreenshotCapture : MonoBehaviour
 			Fail(id, "run", "the cake race did not start");
 			yield break;
 		}
-		if (!endScreen)
+		if (shot == CakeRaceShot.Meters)
 		{
 			Stage(id, "meters");
+			ScreenshotCapture.RestartParticles();
+			yield return Settle(settleFrames);
+			yield return Capture(id);
+			ResetCakeRaceMode();
+			yield break;
+		}
+		if (shot == CakeRaceShot.Timer || shot == CakeRaceShot.TimesUp)
+		{
+			// Give the clock a short budget and start it the way CakeRaceMode
+			// does when the Pig first moves; the HUD schedules its critical
+			// mode from the timer-started event.
+			var timerMode = (CakeRaceMode)levelManager.CurrentGameMode;
+			typeof(CakeRaceMode).GetField("timeRunning", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(timerMode, true);
+			typeof(CakeRaceMode).GetProperty("RaceTimeLeft").SetValue(timerMode, 12f);
+			EventManager.Send(new UIEvent(UIEvent.Type.CakeRaceTimerStarted));
+			if (shot == CakeRaceShot.Timer)
+			{
+				yield return WaitFor(() => timerMode == null || timerMode.RaceTimeLeft <= 2.2f, PreviewTimeoutFrames * 6);
+				Stage(id, "critical");
+			}
+			else
+			{
+				yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.CakeRaceExploding, PreviewTimeoutFrames * 6);
+				Stage(id, "times-up");
+			}
 			ScreenshotCapture.RestartParticles();
 			yield return Settle(settleFrames);
 			yield return Capture(id);
@@ -987,6 +1017,14 @@ public class ScreenshotCapture : MonoBehaviour
 		yield return Settle(settleFrames);
 		yield return Capture(id);
 		ResetCakeRaceMode();
+	}
+
+	private enum CakeRaceShot
+	{
+		EndScreen,
+		Meters,
+		Timer,
+		TimesUp,
 	}
 
 	private static void ResetCakeRaceMode()

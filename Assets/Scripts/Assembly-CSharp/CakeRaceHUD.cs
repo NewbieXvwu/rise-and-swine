@@ -134,7 +134,7 @@ public class CakeRaceHUD : WPFMonoBehaviour
 	{
 		if (clearAnimations)
 		{
-			timeBombAnimation.state.ClearTracks();
+			timeBombAnimation.State.ClearTracks();
 		}
 		string animationName = string.Empty;
 		for (int i = 0; i < bombAnimations.Count; i++)
@@ -147,7 +147,7 @@ public class CakeRaceHUD : WPFMonoBehaviour
 		}
 		if (!string.IsNullOrEmpty(animationName))
 		{
-			timeBombAnimation.state.SetAnimation(timeBombAnimation.state.Tracks.Count, animationName, loopAnimation);
+			timeBombAnimation.State.SetAnimation(timeBombAnimation.State.Tracks.Count, animationName, loopAnimation);
 		}
 	}
 
@@ -230,7 +230,7 @@ public class CakeRaceHUD : WPFMonoBehaviour
 	private CakeRaceMeter[] raceMeters;
 
 	[SerializeField]
-	private SkeletonAnimation timeBombAnimation;
+	private SpineCompactPlayback timeBombAnimation;
 
 	[SerializeField]
 	private GameObject timer;

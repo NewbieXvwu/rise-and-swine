@@ -242,12 +242,42 @@ internal static class SpineBakeCallbackParity
 		public Func<int, float> Delta = frame => 1f / 60f;
 	}
 
+	/// <summary>
+	/// CakeRaceHUD.SetTimeBombMode: clear, set Intro on track 0, then layer the
+	/// later timer modes on the tracks above it without clearing. This is the
+	/// real stacked sequence, not a synthetic multi-track case.
+	/// </summary>
+	private static string RunStackedTimer()
+	{
+		SpineBakeParity.Rig rig = SpineBakeParity.Batch7[0];
+		SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.DataPath);
+		if (dataAsset == null) return rig.Name + ": missing " + rig.DataPath;
+		var scenario = new Scenario
+		{
+			Name = "CakeRaceHUD stacked timer",
+			Frames = 180,
+			Before = (side, frame) =>
+			{
+				if (frame == 0)
+				{
+					side.ClearTracks();
+					side.SetAnimation(0, "Intro", false);
+				}
+				if (frame == 20) side.SetAnimation(1, "Idle_Normal", true);
+				if (frame == 60) side.SetAnimation(2, "Idle_Intermediate", true);
+				if (frame == 100) side.SetAnimation(3, "Idle_Critical", true);
+				if (frame == 140) side.SetAnimation(4, "TimesUp2", true);
+			},
+		};
+		return RunScenario(rig, dataAsset, scenario, out _, out _);
+	}
+
 	public static string Run()
 	{
 		int scenarios = 0;
 		int callbacks = 0;
 		int events = 0;
-		foreach (SpineBakeParity.Rig rig in SpineBakeParity.Batch1.Concat(SpineBakeParity.Batch2).Concat(SpineBakeParity.Batch3).Concat(SpineBakeParity.Batch4).Concat(SpineBakeParity.Batch5).Concat(SpineBakeParity.Batch6))
+		foreach (SpineBakeParity.Rig rig in SpineBakeParity.Batch1.Concat(SpineBakeParity.Batch2).Concat(SpineBakeParity.Batch3).Concat(SpineBakeParity.Batch4).Concat(SpineBakeParity.Batch5).Concat(SpineBakeParity.Batch6).Concat(SpineBakeParity.Batch7))
 		{
 			SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.DataPath);
 			SkeletonData data = dataAsset.GetSkeletonData(false);
@@ -262,6 +292,11 @@ internal static class SpineBakeCallbackParity
 				callbacks += logged;
 				events += fired;
 			}
+		}
+		string stacked = RunStackedTimer();
+		if (stacked != null)
+		{
+			return stacked;
 		}
 		if (events == 0)
 		{
