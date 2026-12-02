@@ -1,0 +1,1717 @@
+[
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.ScrollLeft()",
+    "old": "num",
+    "new": "contentLeftEdge",
+    "line": 30
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.ScrollLeft()",
+    "old": "num2",
+    "new": "halfViewportWidth",
+    "line": 31
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.ScrollLeft()",
+    "old": "num3",
+    "new": "targetLeftEdge",
+    "line": 32
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.ScrollLeft()",
+    "old": "num4",
+    "new": "leftScrollLimit",
+    "line": 33
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.ScrollRight()",
+    "old": "num",
+    "new": "contentRightEdge",
+    "line": 52
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.ScrollRight()",
+    "old": "num2",
+    "new": "halfViewportWidth",
+    "line": 53
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.ScrollRight()",
+    "old": "num3",
+    "new": "targetRightEdge",
+    "line": 54
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.ScrollRight()",
+    "old": "num4",
+    "new": "rightScrollLimit",
+    "line": 55
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.FindButton(object)",
+    "old": "gameObject",
+    "new": "buttonObject",
+    "line": 88
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.FindButton(object)",
+    "old": "component",
+    "new": "draggableButton",
+    "line": 90
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.SetSelection(object)",
+    "old": "gameObject",
+    "new": "buttonObject",
+    "line": 101
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.SetSelection(object)",
+    "old": "component",
+    "new": "draggableButton",
+    "line": 103
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.Select(Widget,object)",
+    "old": "gameObject",
+    "new": "buttonObject",
+    "line": 114
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.Select(Widget,object)",
+    "old": "component",
+    "new": "buttonWidget",
+    "line": 116
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.ResetSelection()",
+    "old": "gameObject",
+    "new": "buttonObject",
+    "line": 134
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.ResetSelection()",
+    "old": "component",
+    "new": "buttonWidget",
+    "line": 136
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.ScreenWidth()",
+    "old": "x",
+    "new": "leftButtonMinX",
+    "line": 192
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.ScreenWidth()",
+    "old": "x2",
+    "new": "rightButtonMaxX",
+    "line": 193
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.Start()",
+    "old": "point",
+    "new": "leftButtonSize",
+    "line": 201
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.Start()",
+    "old": "num",
+    "new": "halfContentWidth",
+    "line": 205
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.Start()",
+    "old": "localPosition",
+    "new": "layoutPosition",
+    "line": 209
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.Start()",
+    "old": "num2",
+    "new": "contentLeftEdge",
+    "line": 220
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.Start()",
+    "old": "num3",
+    "new": "halfViewportWidth",
+    "line": 221
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.Start()",
+    "old": "num4",
+    "new": "leftScrollLimit",
+    "line": 222
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.OnScreenResized()",
+    "old": "num",
+    "new": "halfContentWidth",
+    "line": 237
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.OnScreenResized()",
+    "old": "flag",
+    "new": "needsMarginShift",
+    "line": 238
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.OnScreenResized()",
+    "old": "num2",
+    "new": "marginShift",
+    "line": 241
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.OnScreenResized()",
+    "old": "localPosition",
+    "new": "layoutPosition",
+    "line": 242
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.HandleScrollInput()",
+    "old": "scrollDelta",
+    "new": "scrollInput",
+    "line": 268
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.HandleScrollInput()",
+    "old": "camera",
+    "new": "guiCamera",
+    "line": 273
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.HandleScrollInput()",
+    "old": "num",
+    "new": "dominantDelta",
+    "line": 278
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.HandleScrollInput()",
+    "old": "num2",
+    "new": "worldScrollDelta",
+    "line": 279
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.IsPointerOver(Camera)",
+    "old": "hoveredWidget",
+    "new": "hovered",
+    "line": 291
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.IsPointerOver(Camera)",
+    "old": "vector",
+    "new": "pointerWorld",
+    "line": 296
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.IsPointerOver(Camera)",
+    "old": "y",
+    "new": "buttonHeight",
+    "line": 297
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.IsPointerOver(Camera)",
+    "old": "num",
+    "new": "rowSpacing",
+    "line": 298
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.IsPointerOver(Camera)",
+    "old": "num2",
+    "new": "contentCenterY",
+    "line": 299
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.IsPointerOver(Camera)",
+    "old": "num3",
+    "new": "contentHalfHeight",
+    "line": 300
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.Update()",
+    "old": "num",
+    "new": "targetProgress",
+    "line": 315
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.Update()",
+    "old": "num2",
+    "new": "easedProgress",
+    "line": 320
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.Update()",
+    "old": "b",
+    "new": "pointerWorldPosition",
+    "line": 331
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.Update()",
+    "old": "num3",
+    "new": "dragDeltaX",
+    "line": 334
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.Update()",
+    "old": "scrollInfo",
+    "new": "historyEntry",
+    "line": 343
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.Update()",
+    "old": "num4",
+    "new": "historyAge",
+    "line": 346
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.Update()",
+    "old": "flag",
+    "new": "isVerticalDrag",
+    "line": 361
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.Update()",
+    "old": "num5",
+    "new": "inertiaDelta",
+    "line": 378
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.Clear()",
+    "old": "obj",
+    "new": "buttonObject",
+    "line": 398
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.OnDrawGizmos()",
+    "old": "y",
+    "new": "boundsHeight",
+    "line": 413
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.OnDrawGizmos()",
+    "old": "num",
+    "new": "screenLeftEdge",
+    "line": 418
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.OnDrawGizmos()",
+    "old": "num2",
+    "new": "screenRightEdge",
+    "line": 419
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.OnDrawGizmos()",
+    "old": "position",
+    "new": "boundsCenter",
+    "line": 420
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.SetBorderStates()",
+    "old": "num",
+    "new": "contentLeftEdge",
+    "line": 428
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.SetBorderStates()",
+    "old": "num2",
+    "new": "halfViewportWidth",
+    "line": 429
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.SetBorderStates()",
+    "old": "num3",
+    "new": "currentLeftEdge",
+    "line": 455
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.SetBorderStates()",
+    "old": "num4",
+    "new": "leftScrollLimit",
+    "line": 456
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.SetBorderStates()",
+    "old": "num5",
+    "new": "contentRightEdge",
+    "line": 469
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.SetBorderStates()",
+    "old": "num6",
+    "new": "currentRightEdge",
+    "line": 470
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.SetBorderStates()",
+    "old": "num7",
+    "new": "rightScrollLimit",
+    "line": 471
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.EnableRendererRecursively(GameObject,bool)",
+    "old": "component",
+    "new": "rendererComponent",
+    "line": 511
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.EnableRendererRecursively(GameObject,bool)",
+    "old": "component2",
+    "new": "colliderComponent",
+    "line": 516
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.EnableRendererRecursively(GameObject,bool)",
+    "old": "i",
+    "new": "childIndex",
+    "line": 521
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.PlaceScrollButtons()",
+    "old": "localPosition",
+    "new": "scrollButtonPosition",
+    "line": 529
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.PlaceScrollButtons()",
+    "old": "num",
+    "new": "halfViewportWidth",
+    "line": 538
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.PlaceScrollButtons()",
+    "old": "localPosition2",
+    "new": "buttonPosition",
+    "line": 539
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.PlaceButtons(Action)",
+    "old": "num",
+    "new": "visibleColumns",
+    "line": 554
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.PlaceButtons(Action)",
+    "old": "num2",
+    "new": "columnIndex",
+    "line": 566
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.PlaceButtons(Action)",
+    "old": "num3",
+    "new": "rowIndex",
+    "line": 567
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.PlaceButtons(Action)",
+    "old": "position",
+    "new": "firstButtonPosition",
+    "line": 568
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.PlaceButtons(Action)",
+    "old": "vector",
+    "new": "buttonPosition",
+    "line": 572
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.PlaceButtons(Action)",
+    "old": "num4",
+    "new": "buttonCount",
+    "line": 573
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ExtendedScrollList.cs",
+    "member": "ExtendedScrollList.PlaceButtons(Action)",
+    "old": "i",
+    "new": "buttonIndex",
+    "line": 578
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.DifferentiatedLevelLabel(int)",
+    "old": "num",
+    "new": "levelNumber",
+    "line": 12
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.DifferentiatedLevelLabel(int)",
+    "old": "num2",
+    "new": "romanIndex",
+    "line": 17
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.HandleKeyListenerMouseScroll(Vector2)",
+    "old": "num",
+    "new": "pageStep",
+    "line": 139
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.LoadLevel(string)",
+    "old": "num",
+    "new": "levelNumber",
+    "line": 243
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.NextPage()",
+    "old": "page",
+    "new": "previousPage",
+    "line": 313
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.NextPage()",
+    "old": "i",
+    "new": "dotIndex",
+    "line": 319
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.PreviousPage()",
+    "old": "page",
+    "new": "previousPage",
+    "line": 334
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.PreviousPage()",
+    "old": "i",
+    "new": "dotIndex",
+    "line": 340
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "num",
+    "new": "lastUnlockedLevel",
+    "line": 355
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "i",
+    "new": "levelIndex",
+    "line": 357
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "num2",
+    "new": "levelRow",
+    "line": 359
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "page",
+    "new": "pageIndex",
+    "line": 360
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "flag",
+    "new": "levelContentLimited",
+    "line": 361
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "flag2",
+    "new": "isStarLevel",
+    "line": 362
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "flag3",
+    "new": "isUnlocked",
+    "line": 363
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "flag5",
+    "new": "isRowStart",
+    "line": 364
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "flag6",
+    "new": "previousLevelCompleted",
+    "line": 365
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "flag7",
+    "new": "unlockAllowed",
+    "line": 366
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "flag8",
+    "new": "rowFirstLevelUnlocked",
+    "line": 367
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "showRowUnlockStarEffect",
+    "new": "showRowUnlockEffect",
+    "line": 368
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "flag9",
+    "new": "allowLockedRowPanel",
+    "line": 369
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "button",
+    "new": "levelButton",
+    "line": 370
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "isContentLimited",
+    "new": "contentLimited",
+    "line": 394
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "index",
+    "new": "challengeLocationIndex",
+    "line": 410
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "gameObject",
+    "new": "crateObject",
+    "line": 413
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "playback",
+    "new": "cratePlayback",
+    "line": 441
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "gameObject2",
+    "new": "secondPageComingSoon",
+    "line": 450
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "transform",
+    "new": "darkLayer",
+    "line": 455
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "localPosition",
+    "new": "darkLayerPosition",
+    "line": 457
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "gameObject3",
+    "new": "thirdPageComingSoon",
+    "line": 465
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "transform2",
+    "new": "thirdPageDarkLayer",
+    "line": 468
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "localPosition2",
+    "new": "thirdPageDarkLayerPosition",
+    "line": 470
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "active",
+    "new": "midCutsceneButtonVisible",
+    "line": 476
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreateButtons()",
+    "old": "active2",
+    "new": "endingCutsceneButtonVisible",
+    "line": 477
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreatePageDots()",
+    "old": "position",
+    "new": "dotsPosition",
+    "line": 490
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreatePageDots()",
+    "old": "gameObject",
+    "new": "pageDotsObject",
+    "line": 491
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreatePageDots()",
+    "old": "num",
+    "new": "firstDotX",
+    "line": 494
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreatePageDots()",
+    "old": "i",
+    "new": "dotIndex",
+    "line": 495
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreatePageDots()",
+    "old": "gameObject2",
+    "new": "dotObject",
+    "line": 497
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.CreatePageDots()",
+    "old": "component",
+    "new": "pageDot",
+    "line": 501
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.LayoutButtons(int)",
+    "old": "page",
+    "new": "previousPage",
+    "line": 518
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.LayoutButtons(int)",
+    "old": "num",
+    "new": "buttonGap",
+    "line": 524
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.LayoutButtons(int)",
+    "old": "vector",
+    "new": "gridOrigin",
+    "line": 525
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.LayoutButtons(int)",
+    "old": "vector2",
+    "new": "buttonStep",
+    "line": 526
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.LayoutButtons(int)",
+    "old": "num2",
+    "new": "dragMargin",
+    "line": 527
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.LayoutButtons(int)",
+    "old": "num3",
+    "new": "pageOffset",
+    "line": 530
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.LayoutButtons(int)",
+    "old": "i",
+    "new": "buttonIndex",
+    "line": 532
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.LayoutButtons(int)",
+    "old": "num4",
+    "new": "rowIndex",
+    "line": 534
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.LayoutButtons(int)",
+    "old": "num5",
+    "new": "columnIndex",
+    "line": 535
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.LayoutButtons(int)",
+    "old": "num6",
+    "new": "childPage",
+    "line": 536
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.LayoutButtons(int)",
+    "old": "num7",
+    "new": "pageScrollX",
+    "line": 537
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.LayoutButtons(int)",
+    "old": "component",
+    "new": "button",
+    "line": 538
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.LayoutButtons(int)",
+    "old": "position",
+    "new": "buttonScreenPosition",
+    "line": 539
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.LayoutButtons(int)",
+    "old": "position2",
+    "new": "buttonWorldPosition",
+    "line": 540
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.LayoutButtons(int)",
+    "old": "j",
+    "new": "dotIndex",
+    "line": 547
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.LayoutButtons(int)",
+    "old": "localPosition",
+    "new": "darkLayerPosition",
+    "line": 560
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "flagSwipeEnded",
+    "new": "swipeEnded",
+    "line": 576
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "num0",
+    "new": "swipeDelta",
+    "line": 577
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "num00",
+    "new": "swipeWorldDelta",
+    "line": 580
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "num01",
+    "new": "pageStep",
+    "line": 590
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "a",
+    "new": "settledPosition",
+    "line": 602
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "magnitude",
+    "new": "settleDistance",
+    "line": 604
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "pointer",
+    "new": "inputPointer",
+    "line": 638
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "vector",
+    "new": "lastInputWorld",
+    "line": 647
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "vector2",
+    "new": "currentInputWorld",
+    "line": 648
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "num",
+    "new": "dragDeltaX",
+    "line": 650
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "vector3",
+    "new": "initialInputWorld",
+    "line": 652
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "num2",
+    "new": "totalDragDeltaX",
+    "line": 665
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "page",
+    "new": "previousPage",
+    "line": 666
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "i",
+    "new": "dotIndex",
+    "line": 671
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "j",
+    "new": "dotIndex",
+    "line": 687
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "num3",
+    "new": "cutsceneOffset",
+    "line": 708
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "num4",
+    "new": "screenAspect",
+    "line": 709
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "position",
+    "new": "cutsceneButtonPosition",
+    "line": 714
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "num5",
+    "new": "midCutsceneOffset",
+    "line": 719
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "num6",
+    "new": "midScreenAspect",
+    "line": 720
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "num7",
+    "new": "midCutsceneButtonIndex",
+    "line": 725
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "position2",
+    "new": "midCutsceneButtonPosition",
+    "line": 727
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "num8",
+    "new": "endingCutsceneOffset",
+    "line": 732
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.Update()",
+    "old": "num9",
+    "new": "endingScreenAspect",
+    "line": 733
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.ShowStarEffect()",
+    "old": "gameObject",
+    "new": "starEffectObject",
+    "line": 750
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.UnlockLevel(Button,int,bool)",
+    "old": "component",
+    "new": "buttonAnimation",
+    "line": 767
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.UnlockLevel(Button,int,bool)",
+    "old": "sceneName",
+    "new": "levelSceneName",
+    "line": 772
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.UnlockLevel(Button,int,bool)",
+    "old": "int",
+    "new": "starCount",
+    "line": 773
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.UnlockLevel(Button,int,bool)",
+    "old": "flag",
+    "new": "hasSnoutCoin1",
+    "line": 774
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.UnlockLevel(Button,int,bool)",
+    "old": "flag2",
+    "new": "hasSnoutCoin2",
+    "line": 775
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.UnlockLevel(Button,int,bool)",
+    "old": "flag3",
+    "new": "hasSnoutCoin3",
+    "line": 776
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.UnlockLevel(Button,int,bool)",
+    "old": "array",
+    "new": "starObjects",
+    "line": 777
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.UnlockLevel(Button,int,bool)",
+    "old": "num",
+    "new": "snoutCoinCount",
+    "line": 786
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.UnlockLevel(Button,int,bool)",
+    "old": "i",
+    "new": "starIndex",
+    "line": 799
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.UnlockLevel(Button,int,bool)",
+    "old": "flag4",
+    "new": "starReached",
+    "line": 801
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.UnlockLevel(Button,int,bool)",
+    "old": "flag5",
+    "new": "showCoinStar",
+    "line": 802
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.UnlockLevel(Button,int,bool)",
+    "old": "gameObject",
+    "new": "lockedStarSets",
+    "line": 808
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.AddLockedPanel(Button)",
+    "old": "num",
+    "new": "columnWidth",
+    "line": 817
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.AddLockedPanel(Button)",
+    "old": "gameObject",
+    "new": "lockedPanel",
+    "line": 818
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.AddLockedPanel(Button)",
+    "old": "x",
+    "new": "buttonColliderWidth",
+    "line": 821
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.AddLockedPanel(Button)",
+    "old": "num2",
+    "new": "panelBaseWidth",
+    "line": 822
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.AddLockedPanel(Button)",
+    "old": "num3",
+    "new": "panelTargetWidth",
+    "line": 823
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.LockLevel(Button,int,bool,bool,bool)",
+    "old": "gameObject",
+    "new": "starSetObject",
+    "line": 831
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.LockLevel(Button,int,bool,bool,bool)",
+    "old": "transform",
+    "new": "coinSetTransform",
+    "line": 834
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.UpdateJokerStars(Button,int,bool)",
+    "old": "num",
+    "new": "earnedStars",
+    "line": 849
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.UpdateJokerStars(Button,int,bool)",
+    "old": "num2",
+    "new": "totalStars",
+    "line": 850
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/LevelSelector.cs",
+    "member": "LevelSelector.UpdateJokerStars(Button,int,bool)",
+    "old": "component",
+    "new": "starCountText",
+    "line": 852
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.ScrollLeft()",
+    "old": "num",
+    "new": "contentLeftEdge",
+    "line": 30
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.ScrollLeft()",
+    "old": "num2",
+    "new": "halfViewportWidth",
+    "line": 31
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.ScrollLeft()",
+    "old": "num3",
+    "new": "targetLeftEdge",
+    "line": 32
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.ScrollLeft()",
+    "old": "num4",
+    "new": "leftScrollLimit",
+    "line": 33
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.ScrollRight()",
+    "old": "num",
+    "new": "contentRightEdge",
+    "line": 52
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.ScrollRight()",
+    "old": "num2",
+    "new": "halfViewportWidth",
+    "line": 53
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.ScrollRight()",
+    "old": "num3",
+    "new": "targetRightEdge",
+    "line": 54
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.ScrollRight()",
+    "old": "num4",
+    "new": "rightScrollLimit",
+    "line": 55
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.FindButton(object)",
+    "old": "gameObject",
+    "new": "buttonObject",
+    "line": 88
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.FindButton(object)",
+    "old": "component",
+    "new": "draggableButton",
+    "line": 90
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.SetSelection(object)",
+    "old": "gameObject",
+    "new": "buttonObject",
+    "line": 101
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.SetSelection(object)",
+    "old": "component",
+    "new": "draggableButton",
+    "line": 103
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.Select(Widget,object)",
+    "old": "gameObject",
+    "new": "buttonObject",
+    "line": 114
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.Select(Widget,object)",
+    "old": "component",
+    "new": "buttonWidget",
+    "line": 116
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.ResetSelection()",
+    "old": "gameObject",
+    "new": "buttonObject",
+    "line": 130
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.ResetSelection()",
+    "old": "component",
+    "new": "buttonWidget",
+    "line": 132
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.ScreenWidth()",
+    "old": "x",
+    "new": "leftButtonMinX",
+    "line": 188
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.ScreenWidth()",
+    "old": "x2",
+    "new": "rightButtonMaxX",
+    "line": 189
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.Start()",
+    "old": "point",
+    "new": "leftButtonSize",
+    "line": 197
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.Start()",
+    "old": "num",
+    "new": "halfContentWidth",
+    "line": 201
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.Start()",
+    "old": "localPosition",
+    "new": "layoutPosition",
+    "line": 205
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.Start()",
+    "old": "num2",
+    "new": "contentLeftEdge",
+    "line": 214
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.Start()",
+    "old": "num3",
+    "new": "halfViewportWidth",
+    "line": 215
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.Start()",
+    "old": "num4",
+    "new": "leftScrollLimit",
+    "line": 216
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.OnScreenResized()",
+    "old": "num",
+    "new": "halfContentWidth",
+    "line": 231
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.OnScreenResized()",
+    "old": "flag",
+    "new": "needsMarginShift",
+    "line": 232
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.OnScreenResized()",
+    "old": "num2",
+    "new": "marginShift",
+    "line": 235
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.OnScreenResized()",
+    "old": "localPosition",
+    "new": "layoutPosition",
+    "line": 236
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.HandleScrollInput()",
+    "old": "scrollDelta",
+    "new": "scrollInput",
+    "line": 262
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.HandleScrollInput()",
+    "old": "camera",
+    "new": "guiCamera",
+    "line": 267
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.HandleScrollInput()",
+    "old": "num",
+    "new": "dominantDelta",
+    "line": 272
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.HandleScrollInput()",
+    "old": "num2",
+    "new": "worldScrollDelta",
+    "line": 273
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.IsPointerOver(Camera)",
+    "old": "hoveredWidget",
+    "new": "hovered",
+    "line": 285
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.IsPointerOver(Camera)",
+    "old": "vector",
+    "new": "pointerWorld",
+    "line": 290
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.IsPointerOver(Camera)",
+    "old": "y",
+    "new": "buttonHeight",
+    "line": 291
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.IsPointerOver(Camera)",
+    "old": "num",
+    "new": "rowSpacing",
+    "line": 292
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.IsPointerOver(Camera)",
+    "old": "num2",
+    "new": "contentCenterY",
+    "line": 293
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.IsPointerOver(Camera)",
+    "old": "num3",
+    "new": "contentHalfHeight",
+    "line": 294
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.Update()",
+    "old": "num",
+    "new": "targetProgress",
+    "line": 309
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.Update()",
+    "old": "num2",
+    "new": "easedProgress",
+    "line": 314
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.Update()",
+    "old": "b",
+    "new": "pointerWorldPosition",
+    "line": 325
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.Update()",
+    "old": "num3",
+    "new": "dragDeltaX",
+    "line": 328
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.Update()",
+    "old": "scrollInfo",
+    "new": "historyEntry",
+    "line": 337
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.Update()",
+    "old": "num4",
+    "new": "historyAge",
+    "line": 340
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.Update()",
+    "old": "flag",
+    "new": "isVerticalDrag",
+    "line": 355
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.Update()",
+    "old": "num5",
+    "new": "inertiaDelta",
+    "line": 372
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.Clear()",
+    "old": "obj",
+    "new": "buttonObject",
+    "line": 392
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.OnDrawGizmos()",
+    "old": "y",
+    "new": "boundsHeight",
+    "line": 407
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.OnDrawGizmos()",
+    "old": "num",
+    "new": "screenLeftEdge",
+    "line": 412
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.OnDrawGizmos()",
+    "old": "num2",
+    "new": "screenRightEdge",
+    "line": 413
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.OnDrawGizmos()",
+    "old": "position",
+    "new": "boundsCenter",
+    "line": 414
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.SetBorderStates()",
+    "old": "num",
+    "new": "contentLeftEdge",
+    "line": 422
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.SetBorderStates()",
+    "old": "num2",
+    "new": "halfViewportWidth",
+    "line": 423
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.SetBorderStates()",
+    "old": "num3",
+    "new": "currentLeftEdge",
+    "line": 449
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.SetBorderStates()",
+    "old": "num4",
+    "new": "leftScrollLimit",
+    "line": 450
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.SetBorderStates()",
+    "old": "num5",
+    "new": "contentRightEdge",
+    "line": 463
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.SetBorderStates()",
+    "old": "num6",
+    "new": "currentRightEdge",
+    "line": 464
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.SetBorderStates()",
+    "old": "num7",
+    "new": "rightScrollLimit",
+    "line": 465
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.EnableRendererRecursively(GameObject,bool)",
+    "old": "component",
+    "new": "rendererComponent",
+    "line": 505
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.EnableRendererRecursively(GameObject,bool)",
+    "old": "component2",
+    "new": "colliderComponent",
+    "line": 510
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.EnableRendererRecursively(GameObject,bool)",
+    "old": "i",
+    "new": "childIndex",
+    "line": 515
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.PlaceScrollButtons()",
+    "old": "localPosition",
+    "new": "scrollButtonPosition",
+    "line": 523
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.PlaceScrollButtons()",
+    "old": "num",
+    "new": "halfViewportWidth",
+    "line": 532
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.PlaceScrollButtons()",
+    "old": "localPosition2",
+    "new": "buttonPosition",
+    "line": 533
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.PlaceButtons(Action)",
+    "old": "num",
+    "new": "visibleColumns",
+    "line": 548
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.PlaceButtons(Action)",
+    "old": "num2",
+    "new": "columnIndex",
+    "line": 560
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.PlaceButtons(Action)",
+    "old": "num3",
+    "new": "rowIndex",
+    "line": 561
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.PlaceButtons(Action)",
+    "old": "position",
+    "new": "firstButtonPosition",
+    "line": 562
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.PlaceButtons(Action)",
+    "old": "vector",
+    "new": "buttonPosition",
+    "line": 566
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.PlaceButtons(Action)",
+    "old": "num4",
+    "new": "buttonCount",
+    "line": 567
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/ScrollList.cs",
+    "member": "ScrollList.PlaceButtons(Action)",
+    "old": "i",
+    "new": "buttonIndex",
+    "line": 572
+  }
+]
