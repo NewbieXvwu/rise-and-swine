@@ -7,6 +7,8 @@ public class GameTime : MonoBehaviour
 	// move by wall-clock time between two captures of the same frame.
 	public static bool CaptureRealtime { get; set; }
 
+	internal static bool CaptureRealtimeFrozen { get; set; }
+
 	public static float RealTimeDelta
 	{
 		get
@@ -78,7 +80,7 @@ public class GameTime : MonoBehaviour
 		GameTime.m_isFixedUpdate = false;
 		if (GameTime.CaptureRealtime)
 		{
-			GameTime.m_realTimeDelta = Time.captureDeltaTime;
+			GameTime.m_realTimeDelta = CaptureRealtimeFrozen ? 0f : Time.captureDeltaTime;
 			return;
 		}
 		float realtimeSinceStartup = Time.realtimeSinceStartup;

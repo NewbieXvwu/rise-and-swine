@@ -20,6 +20,7 @@ targets in order; `-rs-capture-list` writes their ids to `targets.txt`:
 | `ui/main_menu`, `ui/settings_panel` | the main menu, then the settings panel (UI Toolkit) over it |
 | `ui/episode_selection`, `ui/level_selection/<scene>` | episode selection and every level selection page, sandbox and race included |
 | `ui/cake_race_menu`, `ui/cheats_panel` | the cake race menu and the cheats panel (UI Toolkit) |
+| `ui/credits` | the top of the credits list, after the menu opens it |
 | `level/<episode scene>/<NN>` | every episode level's construction screen, once the preview has finished |
 | `level/sandbox/<id>`, `level/race/<id>` | the same for sandbox and race levels |
 | `<level id>/run` | 25 frames (0.5 s) after starting the level's own one-star blueprint, built by the auto-build (episode and race levels; sandbox levels have no blueprint) |
@@ -48,6 +49,13 @@ before each target, the development FPS counter hidden, the daily challenge set
 up before the first target and its loot crates removed from levels, and its own
 save data, wiped before each run. Construction screens and menus come out
 bit-identical, or within a few pixel levels, from run to run.
+
+For the main menu and Cake Race menu, both clocks stop until the contraption
+exists or the loading overlay clears. The main menu, its dialogs and credits
+hold the decorative contraption at its spawn pose so its physics cannot move
+the backdrop camera. The credits settle from the scroller's first active frame.
+The offscreen renderer breaks coplanar transparent draw ties in hierarchy
+order for these menus. Compare these targets with a zero pixel threshold.
 
 The `/run` frames are not that stable: when a contraption crashes or explodes,
 PhysX contact order amplifies tiny differences within the 0.5 s, and some HUD
