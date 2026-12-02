@@ -122,8 +122,9 @@ public class LootWheelPopup : TextDialog
 
 	public override void Open()
 	{
+		const float popupDepthFromHudCamera = 6f;
 		base.Open();
-		transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 6f;
+		transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * popupDepthFromHudCamera;
 		lootWheel.ForceReInit();
 		Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.jokerLevelUnlocked);
 	}

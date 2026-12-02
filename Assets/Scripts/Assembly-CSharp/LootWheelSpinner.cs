@@ -37,19 +37,21 @@ public class LootWheelSpinner
 
 	public void Spin(LootWheel.WheelSlot target, float initialSpin, float velocity, float deceleration, float tickingRate, Action OnSpinEnd)
 	{
+		const float slotEdgeMarginDegrees = 1.5f;
 		float slotSpan = target.RotationBegin - target.RotationEnd;
 		if (slotSpan < 0f)
 		{
 			slotSpan += 360f;
 		}
-		float offset = UnityEngine.Random.Range(1.5f, slotSpan - 1.5f);
+		float offset = UnityEngine.Random.Range(slotEdgeMarginDegrees, slotSpan - slotEdgeMarginDegrees);
 		CoroutineRunner.Instance.StartCoroutine(SpinRoutine(initialSpin, velocity, target.RotationBegin - offset, deceleration, tickingRate, OnSpinEnd));
 	}
 
 	private IEnumerator SpinRoutine(float initialSpinTime, float angularVelocity, float targetRotation, float deceleration, float tickingRate, Action OnSpinEnd)
 	{
+		const float minDeceleration = 0.05f;
 		m_wheel.interpolation = RigidbodyInterpolation.Interpolate;
-		deceleration = Mathf.Max(deceleration, 0.05f);
+		deceleration = Mathf.Max(deceleration, minDeceleration);
 		m_spinning = true;
 		float decelerationDist = angularVelocity / 2f * (angularVelocity / deceleration + 1f);
 		float decelerationAngle;
@@ -146,6 +148,7 @@ public class LootWheelSpinner
 
 	private IEnumerator MoveNeedle()
 	{
+		const float needleRetriggerProgressLimit = 0.85f;
 		Vector3 needleRotation = m_needle.rotation.eulerAngles;
 		Vector3 wheelRotation = m_wheel.rotation.eulerAngles;
 		float nextTick = NextSlotBegin(wheelRotation.z);
@@ -162,7 +165,7 @@ public class LootWheelSpinner
 			if (InRange(previousRotation, currentRotation, nextTick))
 			{
 				nextTick = NextSlotBegin(wheelRotation.z);
-				rising = (t < 0.85f || rising);
+				rising = (t < needleRetriggerProgressLimit || rising);
 			}
 			float delta = m_needleMovement.Evaluate(t);
 			needleRotation.z = initialRotation + delta * range;
