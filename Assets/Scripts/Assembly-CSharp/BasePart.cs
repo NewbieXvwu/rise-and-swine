@@ -540,7 +540,7 @@ public class BasePart : WPFMonoBehaviour
 		}
 		m_isOnIce = c.gameObject.CompareTag("IceSurface");
 		PlayCollisionAudio(this, c);
-		if (Time.time - BasePart.m_lastTimeUsedCollisionParticles > 0.25f)
+		if (Time.time - BasePart.m_lastCollisionParticleTime > 0.25f)
 		{
 			int num = c.contactCount;
 			for (int i = 0; i < num; i++)
@@ -548,7 +548,7 @@ public class BasePart : WPFMonoBehaviour
 				ContactPoint contactPoint = c.GetContact(i);
 				if (contactPoint.otherCollider.CompareTag("Untagged") && CachedRigidbody)
 				{
-					BasePart.m_lastTimeUsedCollisionParticles = Time.time;
+					BasePart.m_lastCollisionParticleTime = Time.time;
 					WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_dustParticles, transform.position - Vector3.forward, false);
 					float num2 = Vector3.Dot(CachedRigidbody.GetPointVelocity(contactPoint.point), contactPoint.normal);
 					if (m_breakVelocity > 0f && num2 > m_breakVelocity && !m_broken)
@@ -884,7 +884,7 @@ public class BasePart : WPFMonoBehaviour
 		return name;
 	}
 
-	private static float m_lastTimeUsedCollisionParticles;
+	private static float m_lastCollisionParticleTime;
 
 	protected static int m_groundLayer = -1;
 
