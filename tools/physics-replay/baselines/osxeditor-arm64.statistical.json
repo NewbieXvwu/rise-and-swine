@@ -4,7 +4,7 @@
     "selection": ".*",
     "steps": 1000,
     "timestep": 0.019999992102384567,
-    "seconds": 16747.0677196,
+    "seconds": 15245.3854664,
     "results": [
         {
             "key": "episode_1/level_05/one-star",
@@ -118,7 +118,7 @@
             "key": "episode_1/level_17/three-star-2",
             "missing": false,
             "runs": 50,
-            "passes": 8,
+            "passes": 0,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -568,7 +568,7 @@
             "key": "episode_1/test26/three-star",
             "missing": false,
             "runs": 50,
-            "passes": 6,
+            "passes": 8,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -1099,7 +1099,7 @@
             "key": "episode_1_cave/test42/three-star-3",
             "missing": false,
             "runs": 50,
-            "passes": 5,
+            "passes": 0,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -1225,7 +1225,7 @@
             "key": "episode_2/course_04/one-star",
             "missing": false,
             "runs": 50,
-            "passes": 9,
+            "passes": 48,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -1243,7 +1243,7 @@
             "key": "episode_2/course_04/three-star-2",
             "missing": false,
             "runs": 50,
-            "passes": 50,
+            "passes": 22,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -1252,7 +1252,7 @@
             "key": "episode_2/course_04/three-star-3",
             "missing": false,
             "runs": 50,
-            "passes": 7,
+            "passes": 20,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -1945,7 +1945,7 @@
             "key": "episode_2/track_25/three-star",
             "missing": false,
             "runs": 50,
-            "passes": 26,
+            "passes": 12,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -2152,7 +2152,7 @@
             "key": "episode_2_cave/scenario_76/three-star-2",
             "missing": false,
             "runs": 50,
-            "passes": 33,
+            "passes": 17,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -2386,7 +2386,7 @@
             "key": "episode_3/level_06/one-star",
             "missing": false,
             "runs": 50,
-            "passes": 25,
+            "passes": 50,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -2467,7 +2467,7 @@
             "key": "episode_3/level_10/one-star",
             "missing": false,
             "runs": 50,
-            "passes": 14,
+            "passes": 13,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -2593,7 +2593,7 @@
             "key": "episode_3/level_37/three-star",
             "missing": false,
             "runs": 50,
-            "passes": 4,
+            "passes": 1,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -2638,7 +2638,7 @@
             "key": "episode_3/level_39/one-star",
             "missing": false,
             "runs": 50,
-            "passes": 17,
+            "passes": 34,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -2899,7 +2899,7 @@
             "key": "episode_3/test10/one-star",
             "missing": false,
             "runs": 50,
-            "passes": 12,
+            "passes": 10,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -3151,7 +3151,7 @@
             "key": "episode_3_cave/test09/three-star-3",
             "missing": false,
             "runs": 50,
-            "passes": 1,
+            "passes": 0,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -3205,7 +3205,7 @@
             "key": "episode_3_cave/test16/three-star-2",
             "missing": false,
             "runs": 50,
-            "passes": 4,
+            "passes": 17,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -3214,7 +3214,7 @@
             "key": "episode_3_cave/test16/three-star-3",
             "missing": false,
             "runs": 50,
-            "passes": 0,
+            "passes": 10,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -3313,7 +3313,7 @@
             "key": "episode_4/level_51/three-star",
             "missing": false,
             "runs": 50,
-            "passes": 48,
+            "passes": 35,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -3385,7 +3385,7 @@
             "key": "episode_4/level_54/one-star",
             "missing": false,
             "runs": 50,
-            "passes": 47,
+            "passes": 40,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -3448,7 +3448,7 @@
             "key": "episode_4/scenario_12/one-star",
             "missing": false,
             "runs": 50,
-            "passes": 4,
+            "passes": 2,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -3736,7 +3736,7 @@
             "key": "episode_4/scenario_39/one-star",
             "missing": false,
             "runs": 50,
-            "passes": 0,
+            "passes": 1,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -3889,7 +3889,7 @@
             "key": "episode_4/scenario_51/one-star",
             "missing": false,
             "runs": 50,
-            "passes": 2,
+            "passes": 6,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -3916,7 +3916,7 @@
             "key": "episode_4/scenario_51/three-star-3",
             "missing": false,
             "runs": 50,
-            "passes": 10,
+            "passes": 13,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -3979,7 +3979,7 @@
             "key": "episode_4/scenario_53/three-star-3",
             "missing": false,
             "runs": 50,
-            "passes": 34,
+            "passes": 40,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -3988,7 +3988,7 @@
             "key": "episode_4/scenario_53/three-star-4",
             "missing": false,
             "runs": 50,
-            "passes": 43,
+            "passes": 48,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -4177,7 +4177,7 @@
             "key": "episode_4_cave/scenario_49/one-star",
             "missing": false,
             "runs": 50,
-            "passes": 48,
+            "passes": 30,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -4186,7 +4186,7 @@
             "key": "episode_4_cave/scenario_49/three-star",
             "missing": false,
             "runs": 50,
-            "passes": 49,
+            "passes": 35,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -4195,7 +4195,7 @@
             "key": "episode_4_cave/scenario_49/three-star-2",
             "missing": false,
             "runs": 50,
-            "passes": 25,
+            "passes": 30,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -4204,7 +4204,7 @@
             "key": "episode_4_cave/scenario_49/three-star-3",
             "missing": false,
             "runs": 50,
-            "passes": 36,
+            "passes": 16,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -4555,7 +4555,7 @@
             "key": "episode_5/scenario_24/three-star-3",
             "missing": false,
             "runs": 50,
-            "passes": 20,
+            "passes": 6,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -4627,7 +4627,7 @@
             "key": "episode_5/scenario_44/one-star",
             "missing": false,
             "runs": 50,
-            "passes": 44,
+            "passes": 50,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -4645,7 +4645,7 @@
             "key": "episode_5/scenario_44/three-star-2",
             "missing": false,
             "runs": 50,
-            "passes": 13,
+            "passes": 35,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -4834,7 +4834,7 @@
             "key": "episode_5/test30/three-star-3",
             "missing": false,
             "runs": 50,
-            "passes": 50,
+            "passes": 48,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -5005,7 +5005,7 @@
             "key": "episode_5_cave/scenario_06/three-star-3",
             "missing": false,
             "runs": 50,
-            "passes": 3,
+            "passes": 10,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -5572,7 +5572,7 @@
             "key": "episode_6/episode_6_level_30/one-star",
             "missing": false,
             "runs": 50,
-            "passes": 45,
+            "passes": 6,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -5671,7 +5671,7 @@
             "key": "episode_6/episode_6_level_33/three-star",
             "missing": false,
             "runs": 50,
-            "passes": 23,
+            "passes": 26,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -5689,7 +5689,7 @@
             "key": "episode_6/episode_6_level_34/three-star",
             "missing": false,
             "runs": 50,
-            "passes": 11,
+            "passes": 43,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -5725,7 +5725,7 @@
             "key": "episode_6/episode_6_level_35/three-star-2",
             "missing": false,
             "runs": 50,
-            "passes": 22,
+            "passes": 44,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
@@ -5797,7 +5797,7 @@
             "key": "episode_6/episode_6_level_5/three-star",
             "missing": false,
             "runs": 50,
-            "passes": 23,
+            "passes": 36,
             "hash": "",
             "simulatedSteps": 0,
             "startTicks": 0
