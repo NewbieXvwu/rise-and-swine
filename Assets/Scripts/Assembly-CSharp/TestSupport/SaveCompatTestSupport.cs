@@ -15,7 +15,6 @@ public static class SaveCompatTestSupport
 	public const string ProgressKey = "56SA%FG42Dv5#4aG67f2";
 	public const string PlayerIdentifier = "player-1";
 	public const string PlayerKey = "player-1z9dD2wS2,h";
-	public const string AchievementKey = "fHHg5#%3RRfnJi78&%lP?65";
 	public const string ContraptionKey = "3b91A049Ca7HvSjhxT35";
 	public const string LevelName = "1-3";
 
@@ -89,43 +88,6 @@ public static class SaveCompatTestSupport
 		return File.ReadAllBytes(destinationPath);
 	}
 
-	public static byte[] WriteAchievements(string path)
-	{
-		string profileDirectory = CreateTempDirectory("achievements");
-		AchievementData data = CreateAchievementData(profileDirectory);
-		try
-		{
-			SeedAchievements(data);
-			data.FileName = path;
-			data.Save();
-			return File.ReadAllBytes(path);
-		}
-		finally
-		{
-			UnityEngine.Object.DestroyImmediate(data.gameObject);
-			Directory.Delete(profileDirectory, true);
-		}
-	}
-
-	public static byte[] LoadAndSaveAchievements(string sourcePath, string destinationPath)
-	{
-		string profileDirectory = CreateTempDirectory("achievements");
-		AchievementData data = CreateAchievementData(profileDirectory);
-		try
-		{
-			data.FileName = sourcePath;
-			Require(data.Load(), "Could not load achievements from " + sourcePath);
-			data.FileName = destinationPath;
-			data.Save();
-			return File.ReadAllBytes(destinationPath);
-		}
-		finally
-		{
-			UnityEngine.Object.DestroyImmediate(data.gameObject);
-			Directory.Delete(profileDirectory, true);
-		}
-	}
-
 	public static string ContraptionFileName()
 	{
 		return WPFPrefs.ContraptionFileName(LevelName);
@@ -197,23 +159,18 @@ public static class SaveCompatTestSupport
 		CultureInfo previousUiCulture = CultureInfo.CurrentUICulture;
 		try
 		{
-			// AchievementData still uses the current culture for progress (see its
-			// Save()); the fixture is invariant so the golden file is stable.
+			// Keep the golden files independent of the machine's culture.
 			CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 			CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
 
 			byte[] progressPlainText = WriteProgressXml(Path.Combine(tempDirectory, "Progress.xml"));
 			byte[] settingsPlainText = WriteSettingsXml(Path.Combine(tempDirectory, "Settings.xml"));
-			byte[] achievementsFile = WriteAchievements(Path.Combine(tempDirectory, "Achievements.xml"));
-			byte[] achievementsPlainText = Decrypt(AchievementKey, achievementsFile, 20);
 			byte[] contraption = WriteContraption(tempDirectory);
 
 			WriteFixture(fixtureDirectory, "Progress.xml.bytes", progressPlainText);
 			WriteFixture(fixtureDirectory, "Progress.dat.bytes", Encrypt(ProgressKey, progressPlainText, true));
 			WriteFixture(fixtureDirectory, "Progress.player-1.dat.bytes", Encrypt(PlayerKey, progressPlainText, true));
 			WriteFixture(fixtureDirectory, "Settings.xml.bytes", settingsPlainText);
-			WriteFixture(fixtureDirectory, "Achievements.xml.bytes", achievementsPlainText);
-			WriteFixture(fixtureDirectory, "Achievements.dat.bytes", achievementsFile);
 			WriteFixture(fixtureDirectory, "Contraption.xml.bytes", Decrypt(ContraptionKey, contraption, 0));
 			WriteFixture(fixtureDirectory, "Contraption.contraption.bytes", contraption);
 			return fixtureDirectory;
@@ -237,54 +194,6 @@ public static class SaveCompatTestSupport
 		data.SetString("lastLevel", "1-3");
 		data.SetInt("negativeValue", -7);
 		data.SetFloat("ratio", 0.1f);
-	}
-
-	private static AchievementData CreateAchievementData(string profileDirectory)
-	{
-		string previousProfilePath = EnterProfilePath(profileDirectory);
-		try
-		{
-			// AddComponent runs Awake on an active object, and Awake would touch
-			// WPFPrefs.PersistentDataPath. An inactive object defers Awake, and the
-			// profile path override is a second guard in case that ever changes.
-			GameObject gameObject = new GameObject("SaveCompatAchievementData");
-			gameObject.SetActive(false);
-			AchievementData data = gameObject.AddComponent<AchievementData>();
-			SetField(data, "m_useEncryption", true);
-			SetField(data, "m_crypto", new CryptoUtility(AchievementKey));
-			SetField(data, "m_achievementData", new Dictionary<string, AchievementData.AchievementDataHolder>());
-			return data;
-		}
-		finally
-		{
-			ExitProfilePath(previousProfilePath);
-		}
-	}
-
-	private static void SeedAchievements(AchievementData data)
-	{
-		FieldInfo field = typeof(AchievementData).GetField("m_achievementData", BindingFlags.Instance | BindingFlags.NonPublic);
-		Require(field != null, "AchievementData.m_achievementData was not found");
-		var values = (Dictionary<string, AchievementData.AchievementDataHolder>)field.GetValue(data);
-		values.Clear();
-		values.Add("first_steps", new AchievementData.AchievementDataHolder
-		{
-			progress = 0.5,
-			completed = true,
-			synced = false
-		});
-		values.Add("star_collector", new AchievementData.AchievementDataHolder
-		{
-			progress = 12.0,
-			completed = false,
-			synced = true
-		});
-		values.Add("all_done", new AchievementData.AchievementDataHolder
-		{
-			progress = 1.25,
-			completed = true,
-			synced = true
-		});
 	}
 
 	private static ContraptionDataset KnownContraption()
@@ -328,13 +237,6 @@ public static class SaveCompatTestSupport
 		PropertyInfo property = typeof(PhysicsReplay).GetProperty("ProfilePath", BindingFlags.Static | BindingFlags.NonPublic);
 		Require(property != null, "PhysicsReplay.ProfilePath was not found");
 		property.SetValue(null, previous);
-	}
-
-	private static void SetField(object target, string fieldName, object value)
-	{
-		FieldInfo field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
-		Require(field != null, target.GetType().Name + "." + fieldName + " was not found");
-		field.SetValue(target, value);
 	}
 
 	private static void WriteFixture(string directory, string name, byte[] bytes)
