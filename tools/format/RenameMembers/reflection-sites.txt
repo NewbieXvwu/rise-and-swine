@@ -43,6 +43,8 @@ LevelDataNameTests.ResolvesDirectly(Type,string)	type.GetProperty(name)	test: le
 AnimationNameTests.InstanceMethods(Type)	current.GetMethods()	test: animation event receivers by the names in clips (namecheck checks the same names)
 PlayModeSmokeTests.Property(string)	SupportType.GetProperty(name)	test: TestSupport property names are string constants at the callers
 PlayModeSmokeTests.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
+CutoverScreenSmokeTests.Property(string)	SupportType.GetProperty(name)	test: TestSupport property names are string constants at the callers
+CutoverScreenSmokeTests.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
 SaveCompatFixture.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
 SpineBakeParityTests.AssertConst(Type,string,object)	type.GetField(name)	test: constant names are string constants at the callers
 WorldTextConverter.HolderProperty(GameObject[],Reference,out SerializedObject)	serialized.FindProperty(reference.property)	serialized property paths that CaptureReferences recorded from SerializedProperty.propertyPath of references to the converted texts
