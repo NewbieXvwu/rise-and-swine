@@ -1,27 +1,25 @@
 name: Linux Unity
 
 # Full Unity tests and the Windows, Linux, Android and Web players on a
-# GitHub-hosted Linux runner, then a report-only Unity 7.0 canary. Runs after
-# a merge to main that changes Unity inputs, and by hand. No schedule.
+# GitHub-hosted Linux runner, then a report-only Unity 7.0 canary. Runs once
+# a day on main when Unity inputs changed since its last finished run, and by
+# hand. Not on every merge: every Unity job in CI shares one license
+# activation, and per-merge runs queued for hours; pull requests are checked
+# by the local Unity check instead.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'Assets/**'
-      - 'Packages/**'
-      - 'ProjectSettings/**'
-      - '.github/**'
+  schedule:
+    - cron: '23 17 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 # Two levels of concurrency:
-# - This workflow's own group: a newer push replaces a run that is still
+# - This workflow's own group: a newer run replaces one that is still
 #   waiting, because the latest main covers the commits before it. A running
-#   run finishes: at about an hour, it would rarely get to finish on a busy
-#   day if every push cancelled it. A run cancelled by hand still returns its
-#   Unity license (if: always()).
+#   run is never cancelled by a newer one. A run cancelled by hand still
+#   returns its Unity license (if: always()).
 # - The unity-license group on every Unity job in every workflow (macOS
 #   Release, iOS Release, Linux Unity): one Unity license activation at a
 #   time, because the Personal license allows two devices at once, the
@@ -33,8 +31,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  changes:
+    name: Unity inputs changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/unity-inputs-changed.sh linux-unity.yml Assets Packages ProjectSettings .github >>"$GITHUB_OUTPUT"
+
   unity:
     name: Tests and players (Unity 6.7)
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-24.04
     # Below GitHub's 6-hour limit, so a timeout still runs the license return.
     timeout-minutes: 330
@@ -243,10 +259,10 @@ jobs:
 
   canary:
     name: Unity 7.0 canary (report only)
-    needs: unity
+    needs: [changes, unity]
     # After the 6.7 job, whatever its result: the jobs run one after another
     # so this workflow never holds two license activations.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.changes.outputs.run == 'true' }}
     continue-on-error: true
     runs-on: ubuntu-24.04
     timeout-minutes: 150

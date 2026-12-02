@@ -1,17 +1,19 @@
 name: iOS Release
 
-# Runs after each successful macOS Release on main and adds the unsigned .ipa
-# to the same GitHub release. Manual runs (any branch) only build and keep the
-# .ipa as a workflow artifact.
+# Paused: manual runs only, until the mobile work starts. Manual runs (any
+# branch) build and keep the unsigned .ipa as a workflow artifact. Adding the
+# workflow_run trigger below back makes it run after each successful macOS
+# Release on main and add the .ipa to the same GitHub release again:
+#
+#   workflow_run:
+#     workflows: ["macOS Release"]
+#     branches: [main]
+#     types: [completed]
 #
 # No pull_request trigger: the build shares one concurrency group with every
 # Unity job (one Unity license activation at a time), so automatic PR builds
 # would hold up the release builds queued behind them.
 on:
-  workflow_run:
-    workflows: ["macOS Release"]
-    branches: [main]
-    types: [completed]
   workflow_dispatch:
 
 permissions:
