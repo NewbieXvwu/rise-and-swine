@@ -30,7 +30,8 @@ public class MotorWheel : BasePart
 		m_wheelPivot = transform.Find("WheelPivot");
 		m_fakeWheelPivot = transform.Find("FakeWheelPivot");
 		m_radius = GetComponent<SphereCollider>().radius;
-		m_circumference = 6.28318548f * m_radius;
+		const float radiansPerRevolution = 6.28318548f;
+		m_circumference = radiansPerRevolution * m_radius;
 		if (transform.Find("SupportCollider"))
 		{
 			m_supportCollider = transform.Find("SupportCollider").GetComponent<Collider>();
@@ -89,7 +90,8 @@ public class MotorWheel : BasePart
 		float eulerZ = transform.rotation.eulerAngles.z;
 		if (m_enabled && m_onIceSurface)
 		{
-			m_spinSpeed = 15f;
+			const float poweredIceSpinSpeed = 15f;
+			m_spinSpeed = poweredIceSpinSpeed;
 		}
 		m_angle += -360f * m_spinSpeed / m_circumference * Time.deltaTime;
 		if (m_wheelPivot)
@@ -98,10 +100,14 @@ public class MotorWheel : BasePart
 		}
 		if (m_fakeWheelPivot)
 		{
-			float fakeWheelAngle = -eulerZ + Mathf.Sin(2f * m_angle * 0.0174532924f) * 8f;
+			const float wobbleCyclesPerRevolution = 2f;
+			const float radiansPerDegree = 0.0174532924f;
+			const float wobbleAmplitudeDegrees = 8f;
+			float fakeWheelAngle = -eulerZ + Mathf.Sin(wobbleCyclesPerRevolution * m_angle * radiansPerDegree) * wobbleAmplitudeDegrees;
 			if (m_onIceSurface)
 			{
-				fakeWheelAngle *= 2f;
+				const float iceFakeWheelAngleMultiplier = 2f;
+				fakeWheelAngle *= iceFakeWheelAngleMultiplier;
 			}
 			m_fakeWheelPivot.transform.localRotation = Quaternion.AngleAxis(fakeWheelAngle, Vector3.forward);
 		}
@@ -115,6 +121,9 @@ public class MotorWheel : BasePart
 		{
 			if (m_onIceSurface && m_enabled)
 			{
+				const float iceBrushVolume = 0.4f;
+				const float iceBrushVolumeDropPerSpeed = 0.1f;
+				const float iceBrushLoopDelay = 1.4f;
 				m_iceSurfaceSoundElapsed += Time.deltaTime;
 				if (!m_playedIceSurfaceStart)
 				{
@@ -134,16 +143,16 @@ public class MotorWheel : BasePart
 					{
 						if (!m_lastGearboxState)
 						{
-							m_iceSurfaceStartSound.volume = 0.4f * (1f - Mathf.Clamp01(CachedRigidbody.linearVelocity.x * 0.1f));
+							m_iceSurfaceStartSound.volume = iceBrushVolume * (1f - Mathf.Clamp01(CachedRigidbody.linearVelocity.x * iceBrushVolumeDropPerSpeed));
 						}
 						else
 						{
-							m_iceSurfaceStartSound.volume = 0.4f * (1f - Mathf.Clamp01(-CachedRigidbody.linearVelocity.x * 0.1f));
+							m_iceSurfaceStartSound.volume = iceBrushVolume * (1f - Mathf.Clamp01(-CachedRigidbody.linearVelocity.x * iceBrushVolumeDropPerSpeed));
 						}
 						AudioOutput.Play(m_iceSurfaceStartSound);
 					}
 				}
-				if (m_iceSurfaceSoundElapsed > 1.4f)
+				if (m_iceSurfaceSoundElapsed > iceBrushLoopDelay)
 				{
 					if (!m_loopingWheelBrushSound)
 					{
@@ -151,11 +160,11 @@ public class MotorWheel : BasePart
 					}
 					if (!m_lastGearboxState)
 					{
-						m_loopingWheelBrushSound.volume = 0.4f * (1f - Mathf.Clamp01(CachedRigidbody.linearVelocity.x * 0.1f));
+						m_loopingWheelBrushSound.volume = iceBrushVolume * (1f - Mathf.Clamp01(CachedRigidbody.linearVelocity.x * iceBrushVolumeDropPerSpeed));
 					}
 					else
 					{
-						m_loopingWheelBrushSound.volume = 0.4f * (1f - Mathf.Clamp01(-CachedRigidbody.linearVelocity.x * 0.1f));
+						m_loopingWheelBrushSound.volume = iceBrushVolume * (1f - Mathf.Clamp01(-CachedRigidbody.linearVelocity.x * iceBrushVolumeDropPerSpeed));
 					}
 				}
 			}
@@ -206,7 +215,8 @@ public class MotorWheel : BasePart
 		{
 			m_thrustTimer += Time.deltaTime * 1f;
 			m_thrustTimer = Mathf.Min(m_thrustTimer, 1f);
-			m_thrust = Mathf.Pow(m_thrustTimer, 0.4f);
+			const float thrustRampExponent = 0.4f;
+			m_thrust = Mathf.Pow(m_thrustTimer, thrustRampExponent);
 			if (contraption.ConnectedToGearbox(this))
 			{
 				bool gearboxEnabled = contraption.GetGearbox(this).IsEnabled();
@@ -228,7 +238,8 @@ public class MotorWheel : BasePart
 		}
 		m_lastPosition = m_wheelPivot.transform.position;
 		RaycastHit raycastHit;
-		bool hitGround = GamePhysics.Raycast(m_wheelPivot.transform.position, m_lastContactDirection, out raycastHit, m_radius + 0.1f);
+		const float contactProbeMargin = 0.1f;
+		bool hitGround = GamePhysics.Raycast(m_wheelPivot.transform.position, m_lastContactDirection, out raycastHit, m_radius + contactProbeMargin);
 		m_onIceSurface = false;
 		if (hitGround && raycastHit.collider != m_supportCollider)
 		{
@@ -241,11 +252,14 @@ public class MotorWheel : BasePart
 			if (m_enabled && m_maximumSpeed > 0f && wheelSpeed < m_maximumSpeed && wheelSpeed > -m_maximumSpeed)
 			{
 				float forceFactor = 1f - Mathf.Abs(wheelSpeed) / m_maximumSpeed;
-				forceFactor = Mathf.Pow(forceFactor, 0.5f);
+				const float forceFalloffExponent = 0.5f;
+				forceFactor = Mathf.Pow(forceFactor, forceFalloffExponent);
 				float force = m_thrust * m_maximumForce * forceFactor;
 				if (m_onIceSurface = raycastHit.transform.CompareTag("IceSurface"))
 				{
-					force *= 0.25f + Mathf.Clamp(wheelSpeed, 0f, m_maximumSpeed) / m_maximumSpeed * 0.5f;
+					const float iceTractionAtRest = 0.25f;
+					const float iceTractionSpeedGain = 0.5f;
+					force *= iceTractionAtRest + Mathf.Clamp(wheelSpeed, 0f, m_maximumSpeed) / m_maximumSpeed * iceTractionSpeedGain;
 				}
 				CachedRigidbody.AddForceAtPosition(force * forceDirection, raycastHit.point, ForceMode.Force);
 				if (!m_contactRigidbody && raycastHit.collider.transform.parent != null)
@@ -273,7 +287,8 @@ public class MotorWheel : BasePart
 			}
 			else
 			{
-				m_spinSpeed *= 0.98f;
+				const float airborneSpinRetention = 0.98f;
+				m_spinSpeed *= airborneSpinRetention;
 			}
 		}
 	}

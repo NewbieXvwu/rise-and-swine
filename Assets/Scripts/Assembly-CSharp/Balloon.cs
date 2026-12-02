@@ -48,8 +48,9 @@ public class Balloon : BasePart
 			SetRenderersInChildren(m_gridVisualizationNode, false);
 			SetRenderersInChildren(m_actualVisualizationNode, true);
 		}
+		const int attachmentSearchRowLimit = 6;
 		int rowOffset = 1;
-		while (rowOffset < 6 && !m_connectedPart)
+		while (rowOffset < attachmentSearchRowLimit && !m_connectedPart)
 		{
 			m_connectedPart = contraption.FindPartAt(m_coordX, m_coordY - rowOffset);
 			if (m_connectedPart && !m_connectedPart.IsPartOfChassis() && m_connectedPart.m_partType != BasePart.PartType.Pig && m_connectedPart.m_partType != BasePart.PartType.Kicker)
@@ -72,42 +73,55 @@ public class Balloon : BasePart
 		if (!gameObject.GetComponent<SphereCollider>())
 		{
 			SphereCollider sphereCollider = gameObject.AddComponent<SphereCollider>();
-			sphereCollider.radius = 0.5f;
+			const float balloonColliderRadius = 0.5f;
+			sphereCollider.radius = balloonColliderRadius;
 		}
 		if (!CachedRigidbody)
 		{
 			gameObject.AddComponent<Rigidbody>();
 		}
-		CachedRigidbody.mass = 0.1f;
-		CachedRigidbody.linearDamping = 2f;
-		CachedRigidbody.angularDamping = 0.5f;
-		CachedRigidbody.constraints = (RigidbodyConstraints)48;
+		const float balloonMass = 0.1f;
+		const float balloonLinearDamping = 2f;
+		const float balloonAngularDamping = 0.5f;
+		const RigidbodyConstraints balloonConstraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationY;
+		CachedRigidbody.mass = balloonMass;
+		CachedRigidbody.linearDamping = balloonLinearDamping;
+		CachedRigidbody.angularDamping = balloonAngularDamping;
+		CachedRigidbody.constraints = balloonConstraints;
 		if (m_connectedPart)
 		{
 			m_connectedPart.EnsureRigidbody();
 			Vector3 originalPosition = base.transform.position;
-			float connectionDistance = Vector3.Distance(m_connectedPart.transform.position, originalPosition) - 0.5f;
+			const float tetherLengthReduction = 0.5f;
+			float connectionDistance = Vector3.Distance(m_connectedPart.transform.position, originalPosition) - tetherLengthReduction;
 			float extraDistance = 0f;
 			Vector3 offset;
 			if (m_connectedPart.m_partType == BasePart.PartType.Pig)
 			{
 				offset = Vector3.zero;
-				extraDistance = 0.3f;
+				const float extraPigTetherLength = 0.3f;
+				extraDistance = extraPigTetherLength;
 			}
 			else
 			{
-				offset = Vector3.up * 0.5f;
+				const float attachmentHeightAbovePart = 0.5f;
+				offset = Vector3.up * attachmentHeightAbovePart;
 			}
 			base.transform.position = m_connectedPart.transform.position + offset;
 			m_springJoint = gameObject.AddJoint<SpringJoint>();
 			m_springJoint.connectedBody = m_connectedPart.CachedRigidbody;
 			contraption.AddJointToMap(this, m_connectedPart, m_springJoint);
-			float maxDistance = contraption.GameplayRandom.Range(0.8f, 1.2f) * connectionDistance + extraDistance;
+			const float minTetherLengthScale = 0.8f;
+			const float maxTetherLengthScale = 1.2f;
+			const float tetherAnchorHeight = -0.5f;
+			const float tetherStiffness = 100f;
+			const float tetherDamping = 10f;
+			float maxDistance = contraption.GameplayRandom.Range(minTetherLengthScale, maxTetherLengthScale) * connectionDistance + extraDistance;
 			m_springJoint.minDistance = 0f;
 			m_springJoint.maxDistance = maxDistance;
-			m_springJoint.anchor = Vector3.up * -0.5f;
-			m_springJoint.spring = 100f;
-			m_springJoint.damper = 10f;
+			m_springJoint.anchor = Vector3.up * tetherAnchorHeight;
+			m_springJoint.spring = tetherStiffness;
+			m_springJoint.damper = tetherDamping;
 			m_springJoint.enablePreprocessing = false;
 			m_balancer = m_connectedPart.gameObject.GetComponent<BalloonBalancer>();
 			if (!m_balancer)
@@ -125,10 +139,12 @@ public class Balloon : BasePart
 			m_springJoint.autoConfigureConnectedAnchor = false;
 			m_springJoint.connectedAnchor = m_attachmentLocalPosition;
 			m_rope.m_stringMaterial = m_stringMaterial;
-			m_rope.m_pos1Anchor = Vector3.up * -0.5f + 1.1f * Vector3.forward;
+			const float ropeVisualDepthOffset = 1.1f;
+			m_rope.m_pos1Anchor = Vector3.up * tetherAnchorHeight + ropeVisualDepthOffset * Vector3.forward;
 			m_rope.m_pos2Transform = m_connectedPart.transform;
-			m_rope.m_pos2Anchor = m_attachmentLocalPosition + 1.1f * Vector3.forward;
-			base.transform.position = originalPosition + contraption.GameplayRandom.Range(-1f, 1f) * Vector3.forward + contraption.GameplayRandom.Range(-1f, 1f) * Vector3.right * 0.5f;
+			m_rope.m_pos2Anchor = m_attachmentLocalPosition + ropeVisualDepthOffset * Vector3.forward;
+			const float initialHorizontalJitter = 0.5f;
+			base.transform.position = originalPosition + contraption.GameplayRandom.Range(-1f, 1f) * Vector3.forward + contraption.GameplayRandom.Range(-1f, 1f) * Vector3.right * initialHorizontalJitter;
 		}
 	}
 

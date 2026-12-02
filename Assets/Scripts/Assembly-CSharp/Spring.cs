@@ -22,7 +22,9 @@ public class Spring : BasePart
 			m_visualization.transform.localScale = visualizationScale;
 			m_visualization.transform.position = 0.5f * (localConnection + remoteConnection);
 			Vector3 connectionDelta = remoteConnection - localConnection;
-			float visualizationAngle = Mathf.Atan2(connectionDelta.y, connectionDelta.x) * 57.29578f + 90f;
+			const float degreesPerRadian = 57.29578f;
+			const float springSpriteAngleOffsetDegrees = 90f;
+			float visualizationAngle = Mathf.Atan2(connectionDelta.y, connectionDelta.x) * degreesPerRadian + springSpriteAngleOffsetDegrees;
 			m_visualization.transform.rotation = Quaternion.Euler(0f, 0f, visualizationAngle);
 		}
 	}
@@ -52,7 +54,8 @@ public class Spring : BasePart
 		}
 		Vector3 localConnection = transform.TransformPoint(m_localConnectionPoint);
 		Vector3 remoteConnection = m_connectedBody.transform.TransformPoint(m_remoteConnectionPoint);
-		if (Vector3.Distance(localConnection, remoteConnection) > 3f && !contraption.HasSuperGlue)
+		const float maxConnectionLength = 3f;
+		if (Vector3.Distance(localConnection, remoteConnection) > maxConnectionLength && !contraption.HasSuperGlue)
 		{
 			List<Joint> fixedJoints = contraption.FindPartFixedJoints(this);
 			for (int jointIndex = 0; jointIndex < fixedJoints.Count; jointIndex++)
@@ -76,14 +79,14 @@ public class Spring : BasePart
 		configurableJoint.zMotion = ConfigurableJointMotion.Locked;
 		configurableJoint.enablePreprocessing = false;
 		configurableJoint.configuredInWorldSpace = true;
-		configurableJoint.breakForce = 250f;
+		configurableJoint.breakForce = SpringBreakForce;
 		SoftJointLimitSpring linearLimitSpring = configurableJoint.linearLimitSpring;
-		linearLimitSpring.spring = 250f;
-		linearLimitSpring.damper = 20f;
+		linearLimitSpring.spring = SpringLimitStiffness;
+		linearLimitSpring.damper = SpringDamping;
 		configurableJoint.linearLimitSpring = linearLimitSpring;
 		SoftJointLimit linearLimit = configurableJoint.linearLimit;
-		linearLimit.limit = 0.1f;
-		linearLimit.bounciness = 1f;
+		linearLimit.limit = SpringLimit;
+		linearLimit.bounciness = SpringBounciness;
 		configurableJoint.linearLimit = linearLimit;
 		m_connectedBody = part.CachedRigidbody;
 		m_localConnectionPoint = new Vector3(0f, 0.5f, 0f);
@@ -106,12 +109,12 @@ public class Spring : BasePart
 		configurableJoint.enablePreprocessing = false;
 		configurableJoint.configuredInWorldSpace = true;
 		SoftJointLimitSpring linearLimitSpring = configurableJoint.linearLimitSpring;
-		linearLimitSpring.spring = 250f;
-		linearLimitSpring.damper = 20f;
+		linearLimitSpring.spring = SpringLimitStiffness;
+		linearLimitSpring.damper = SpringDamping;
 		configurableJoint.linearLimitSpring = linearLimitSpring;
 		SoftJointLimit linearLimit = configurableJoint.linearLimit;
-		linearLimit.limit = 0.1f;
-		linearLimit.bounciness = 1f;
+		linearLimit.limit = SpringLimit;
+		linearLimit.bounciness = SpringBounciness;
 		configurableJoint.linearLimit = linearLimit;
 		endpoint.transform.parent = transform;
 		if (m_connectedBody == null)

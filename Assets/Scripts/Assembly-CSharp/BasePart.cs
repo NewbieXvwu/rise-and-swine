@@ -277,7 +277,8 @@ public class BasePart : WPFMonoBehaviour
 		}
 		else
 		{
-			jointConnectionDirection = (JointConnectionDirection)(((int)(localDirection - 1) + (int)m_gridRotation) % 4 + 1);
+			const int cardinalDirectionCount = 4;
+			jointConnectionDirection = (JointConnectionDirection)(((int)(localDirection - 1) + (int)m_gridRotation) % cardinalDirectionCount + 1);
 		}
 		if (m_flipped)
 		{
@@ -362,12 +363,14 @@ public class BasePart : WPFMonoBehaviour
 
 	public static Direction Rotate(Direction direction, GridRotation rotation)
 	{
-		return (Direction)(((int)direction + (int)rotation) % 4);
+		const int cardinalDirectionCount = 4;
+		return (Direction)(((int)direction + (int)rotation) % cardinalDirectionCount);
 	}
 
 	public static Direction RotateWithEightDirections(Direction direction, GridRotation rotation)
 	{
-		return (Direction)(((int)direction + (int)rotation) % 8);
+		const int directionCountWithDiagonals = 8;
+		return (Direction)(((int)direction + (int)rotation) % directionCountWithDiagonals);
 	}
 
 	public static GridRotation RotationTo(JointConnectionDirection source, JointConnectionDirection target)
@@ -388,8 +391,9 @@ public class BasePart : WPFMonoBehaviour
 		{
 			if (source != BasePart.JointConnectionDirection.UpAndDown)
 			{
+				const int cardinalDirectionCount = 4;
 				int num = target - source;
-				return (GridRotation)((num + 4) % 4);
+				return (GridRotation)((num + cardinalDirectionCount) % cardinalDirectionCount);
 			}
 			if (target == BasePart.JointConnectionDirection.LeftAndRight || target == BasePart.JointConnectionDirection.Left || target == BasePart.JointConnectionDirection.Right)
 			{
@@ -540,7 +544,8 @@ public class BasePart : WPFMonoBehaviour
 		}
 		m_isOnIce = c.gameObject.CompareTag("IceSurface");
 		PlayCollisionAudio(this, c);
-		if (Time.time - BasePart.m_lastCollisionParticleTime > 0.25f)
+		const float collisionParticleCooldown = 0.25f;
+		if (Time.time - BasePart.m_lastCollisionParticleTime > collisionParticleCooldown)
 		{
 			int num = c.contactCount;
 			for (int i = 0; i < num; i++)
@@ -590,7 +595,8 @@ public class BasePart : WPFMonoBehaviour
 
 	public void PlayCollisionAudio(BasePart collisionPart, Collision collisionData)
 	{
-		if (collisionData.relativeVelocity.magnitude < 2.5f)
+		const float minRelativeSpeedForAudio = 2.5f;
+		if (collisionData.relativeVelocity.magnitude < minRelativeSpeedForAudio)
 		{
 			return;
 		}
@@ -620,7 +626,8 @@ public class BasePart : WPFMonoBehaviour
 		{
 			array = WPFMonoBehaviour.gameData.commonAudioCollection.goldenPigHit;
 			array2 = array;
-			num = 1.5f;
+			const float goldenPigImpactSpeedMultiplier = 1.5f;
+			num = goldenPigImpactSpeedMultiplier;
 		}
 		if (array != null && array2 != null)
 		{
@@ -636,16 +643,20 @@ public class BasePart : WPFMonoBehaviour
 					soundPosition = contactPoint.point;
 				}
 			}
-			if (num2 > 8f)
+			const float damageSoundImpactSpeed = 8f;
+			const float hitSoundImpactSpeed = 2.5f;
+			if (num2 > damageSoundImpactSpeed)
 			{
 				Singleton<AudioManager>.Instance.SpawnOneShotEffect(array2, soundPosition);
 			}
-			else if (num2 > 2.5f)
+			else if (num2 > hitSoundImpactSpeed)
 			{
 				AudioSource audioSource = Singleton<AudioManager>.Instance.SpawnOneShotEffect(array, soundPosition);
 				if (audioSource)
 				{
-					audioSource.volume = (num2 - 2f) / 8f;
+					const float hitVolumeSpeedOffset = 2f;
+					const float hitVolumeSpeedRange = 8f;
+					audioSource.volume = (num2 - hitVolumeSpeedOffset) / hitVolumeSpeedRange;
 				}
 			}
 		}
@@ -765,10 +776,13 @@ public class BasePart : WPFMonoBehaviour
 		{
 			CachedRigidbody = gameObject.AddComponent<Rigidbody>();
 		}
-		CachedRigidbody.constraints = (RigidbodyConstraints)56;
+		const RigidbodyConstraints planarConstraints = RigidbodyConstraints.FreezePositionZ | RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationY;
+		const float defaultLinearDamping = 0.2f;
+		const float defaultAngularDamping = 0.05f;
+		CachedRigidbody.constraints = planarConstraints;
 		CachedRigidbody.mass = m_mass;
-		CachedRigidbody.linearDamping = 0.2f;
-		CachedRigidbody.angularDamping = 0.05f;
+		CachedRigidbody.linearDamping = defaultLinearDamping;
+		CachedRigidbody.angularDamping = defaultAngularDamping;
 		CachedRigidbody.useGravity = true;
 		CachedRigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
 		if (gameObject.layer == LayerMask.NameToLayer("Default") || gameObject.layer == LayerMask.NameToLayer("Contraption"))
@@ -818,7 +832,9 @@ public class BasePart : WPFMonoBehaviour
 
 	public void HandleJointBreak(float breakForce, bool playEffects = true)
 	{
-		contraption.m_jointDetached |= 2;
+		// Contraption shifts the flags before processing this detach on its next pass.
+		const int deferredJointDetachFlag = 2;
+		contraption.m_jointDetached |= deferredJointDetachFlag;
 		if (playEffects)
 		{
 			PlayBreakAudio(this);
@@ -842,6 +858,7 @@ public class BasePart : WPFMonoBehaviour
 		float num = Mathf.Abs(CachedRigidbody.linearVelocity.magnitude);
 		float num2 = 1f;
 		float num3 = 10f;
+		const float maxSlideVolume = 0.25f;
 		if (m_isOnIce && num > num2)
 		{
 			if (!m_slidingSound)
@@ -850,14 +867,16 @@ public class BasePart : WPFMonoBehaviour
 			}
 			if (m_slidingSound)
 			{
-				m_slidingSound.volume = 0.25f * (Mathf.Clamp(num, num2, num3) / num3);
+				m_slidingSound.volume = maxSlideVolume * (Mathf.Clamp(num, num2, num3) / num3);
 			}
 		}
 		else if (m_slidingSound)
 		{
-			if (Time.time - m_lastTimeTouchedGround < 0.4f)
+			const float slideSoundGroundContactWindow = 0.4f;
+			const float slideSoundFadeDuration = 0.3f;
+			if (Time.time - m_lastTimeTouchedGround < slideSoundGroundContactWindow)
 			{
-				m_slidingSound.volume = 0.25f * Mathf.Clamp01(1f - (Time.time - m_lastTimeTouchedGround) / 0.3f);
+				m_slidingSound.volume = maxSlideVolume * Mathf.Clamp01(1f - (Time.time - m_lastTimeTouchedGround) / slideSoundFadeDuration);
 			}
 			else
 			{

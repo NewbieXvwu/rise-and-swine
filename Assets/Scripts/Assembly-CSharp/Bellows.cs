@@ -7,7 +7,7 @@ public class Bellows : BasePropulsion
 	{
 		get
 		{
-			return (!m_alienBellow) ? 0.3f : 0.15f;
+			return (!m_alienBellow) ? INFLATE_DURATION : ALIEN_INFLATE_DURATION;
 		}
 	}
 
@@ -46,7 +46,8 @@ public class Bellows : BasePropulsion
 
 	private void Start()
 	{
-		m_timeBoostStarted = -1000f;
+		const float unstartedBoostTime = -1000f;
+		m_timeBoostStarted = unstartedBoostTime;
 		if (m_alienBellow)
 		{
 			Bellows.m_alienBellowCount++;
@@ -64,19 +65,21 @@ public class Bellows : BasePropulsion
 	public void FixedUpdate()
 	{
 		float elapsed = Time.time - m_timeBoostStarted;
-		if (elapsed > 0.8f + InflateDuration)
+		const float timeUntilReinflation = 0.8f;
+		if (elapsed > timeUntilReinflation + InflateDuration)
 		{
 			m_enabled = false;
 			return;
 		}
-		if (elapsed < 0.5f)
+		if (elapsed < BOOST_DURATION)
 		{
 			m_enabled = true;
-			float forceFactor = 1f - elapsed / 0.5f;
+			float forceFactor = 1f - elapsed / BOOST_DURATION;
 			forceFactor = 1f - forceFactor * forceFactor;
 			float force = forceFactor * m_boostForce;
 			Vector3 thrustDirection = transform.TransformDirection(m_direction);
-			Vector3 forcePosition = transform.position + thrustDirection * 0.5f;
+			const float thrustApplicationOffset = 0.5f;
+			Vector3 forcePosition = transform.position + thrustDirection * thrustApplicationOffset;
 			Vector3 forceDirection = thrustDirection;
 			CachedRigidbody.AddForceAtPosition(force * forceDirection, forcePosition, ForceMode.Force);
 		}
@@ -99,7 +102,8 @@ public class Bellows : BasePropulsion
 			return;
 		}
 		float elapsed = Time.time - m_timeBoostStarted;
-		if (elapsed < 0.8f + InflateDuration)
+		const float timeUntilReinflation = 0.8f;
+		if (elapsed < timeUntilReinflation + InflateDuration)
 		{
 			return;
 		}
@@ -122,19 +126,20 @@ public class Bellows : BasePropulsion
 	public static float CompressionScale(float time)
 	{
 		float compression = 0f;
-		if (time < 0.5f)
+		const float timeUntilReinflation = 0.8f;
+		if (time < BOOST_DURATION)
 		{
-			compression = time / 0.5f;
+			compression = time / BOOST_DURATION;
 		}
-		else if (time < 0.8f)
+		else if (time < timeUntilReinflation)
 		{
 			compression = 1f;
 		}
-		else if (time < 0.8f + ((!Bellows.HasAlienBellows) ? 0.3f : 0.15f))
+		else if (time < timeUntilReinflation + ((!Bellows.HasAlienBellows) ? INFLATE_DURATION : ALIEN_INFLATE_DURATION))
 		{
-			compression = 1f - (time - 0.5f - 0.3f) / ((!Bellows.HasAlienBellows) ? 0.3f : 0.15f);
+			compression = 1f - (time - BOOST_DURATION - WAIT_DURATION) / ((!Bellows.HasAlienBellows) ? INFLATE_DURATION : ALIEN_INFLATE_DURATION);
 		}
-		return Mathf.Lerp(1f, 0.3f, compression);
+		return Mathf.Lerp(1f, COMPRESSED_SCALE, compression);
 	}
 
 	public Vector3 m_direction = Vector3.up;
