@@ -6,14 +6,17 @@ const ready = "Web smoke: MainMenu ready with ";
 
 async function loadMenu(browser, hideWebGpu) {
   const page = await browser.newPage();
-  const errors = [];
+  const errors = new Set();
   page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
+    if (message.type() === "error") {
+      if (errors.has(message.text())) return;
+      errors.add(message.text());
+    }
     console.log(`[${message.type()}] ${message.text()}`);
   });
-  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("pageerror", (error) => errors.add(error.message));
   page.on("dialog", async (dialog) => {
-    errors.push(dialog.message());
+    errors.add(dialog.message());
     await dialog.dismiss();
   });
   await page.addInitScript((hideWebGpu) => {
@@ -26,16 +29,6 @@ async function loadMenu(browser, hideWebGpu) {
       return url.hostname.endsWith(".playfabapi.com")
         ? Promise.reject(new TypeError("PlayFab unavailable during offline smoke test"))
         : fetch(resource, options);
-    };
-
-    const error = console.error;
-    let printedStack = false;
-    console.error = (message, ...args) => {
-      if (typeof message === "string" && message.startsWith("NullReferenceException:") && !printedStack) {
-        printedStack = true;
-        console.log(new Error("WebAssembly stack at first NullReferenceException").stack);
-      }
-      error(message, ...args);
     };
   }, hideWebGpu);
 
@@ -60,7 +53,7 @@ async function loadMenu(browser, hideWebGpu) {
     }
   } finally {
     await page.close();
-    assert.deepEqual(errors, [], "Browser reported errors");
+    assert.deepEqual([...errors], [], "Browser reported errors");
   }
 }
 
@@ -70,13 +63,16 @@ async function main() {
     args: [
       "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
       "--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader",
+      // Keep Dawn and the canvas compositor on the same Vulkan software driver.
+      "--use-vulkan=swiftshader", "--enable-features=Vulkan",
     ],
   });
   try {
-    const results = await Promise.allSettled([loadMenu(browser, true), loadMenu(browser, false)]);
-    for (const result of results) {
-      if (result.status === "rejected") {
-        console.error(result.reason);
+    for (const hideWebGpu of [true, false]) {
+      try {
+        await loadMenu(browser, hideWebGpu);
+      } catch (error) {
+        console.error(error);
         process.exitCode = 1;
       }
     }
