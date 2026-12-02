@@ -1,0 +1,91 @@
+{
+ "note": "Deterministic URP menus. Unity 6000.7.0b11, Metal batch Editor, fresh offline saves, en-EN, TextSharpener off; filter ^(ui/(main_menu|settings_panel|cake_race_menu|credits|loot_wheel)$|text/menus/). PR #191.",
+ "sizes": {
+  "1440x1080": {
+   "images": {
+    "text/menus/AboutPage": "1feb06af404efd5e7c49a550008aa22bb2a34bb0d3f6aa5f26caa9951613b1d1",
+    "text/menus/ConfirmationPopup": "ec8a06f32a357d96c74f0e65dd761d1cf241efa10f8e72b41e245609f29c66f6",
+    "text/menus/ConfirmationPopupRestore": "98cde64a6029f7f2712ce4eb340672964102d6922a104d9b7bbc7a75a6eca493",
+    "text/menus/GetMoreScrap": "95967b204f48fd26a9baf33299883ca460ad3a611d3f8d653dbcc7fdad86e776",
+    "text/menus/LootWheel": "a758e86d9824cf34c59234d815eb9c9171151ab1a27b49b188594b55163eeff9",
+    "text/menus/SettingsPopup": "91e39f196b3a84edbf0c6fa669e3dee617ede8b2e7f7772ece4fd42b22407bd5",
+    "ui/cake_race_menu": "e3285ac524647c1213dc8c73e38bb9e683e9bc3a8f1fadf26df5029427b510c6",
+    "ui/credits": "fc004175b0ad94815dc8f40f3bc972cf13b8f3c65bfc61e5ee48b1519e6934b1",
+    "ui/loot_wheel": "3276cb3553611944652381491a6bf2a0eb55857c8aa5fe89f321c41f9fe79960",
+    "ui/main_menu": "87ead44242de423613c5077e01c70725d95f681a43e6d0e00ea6c1aaf86625e4",
+    "ui/settings_panel": "3e7181bd195337698339569db356e1698b9b7f99f9c41d89f38ab6fbd99205cd"
+   },
+   "run": {
+    "expected": [
+     "ui/main_menu",
+     "ui/settings_panel",
+     "ui/cake_race_menu",
+     "ui/credits",
+     "ui/loot_wheel",
+     "text/menus/SettingsPopup",
+     "text/menus/ConfirmationPopup",
+     "text/menus/ConfirmationPopupRestore",
+     "text/menus/AboutPage",
+     "text/menus/GetMoreScrap",
+     "text/menus/LootWheel"
+    ],
+    "failed": [],
+    "graphicsDevice": "Metal",
+    "mode": "offscreen",
+    "options": {
+     "bicubic": true,
+     "locale": "en-EN",
+     "msaa": 4,
+     "rcas": true,
+     "sharpText": false
+    },
+    "pipeline": "UniversalRenderPipelineAsset",
+    "size": "1440x1080",
+    "unity": "6000.7.0b11"
+   }
+  },
+  "1920x1080": {
+   "images": {
+    "text/menus/AboutPage": "e28a85f218e64058053344bb82c6f81db19907789ba1245a9b98f792e6efc938",
+    "text/menus/ConfirmationPopup": "944f5a218d75f33eecac61b9cc649dbd56795c9a0f4dcec7ca02b4104de4abd1",
+    "text/menus/ConfirmationPopupRestore": "5ecbe66c8900379dbec5b279b185fe1a26200b815a3401435b2ece55849cd4f2",
+    "text/menus/GetMoreScrap": "7e1d266a8c4d1c58828a64613c1ce32c16584c388fa99451f519c8dc17ab2a0e",
+    "text/menus/LootWheel": "61d97aa7cacce9f48f8064faf210504c9d59d01c3f8cb477e72ea8e6de91afbd",
+    "text/menus/SettingsPopup": "43344bf60c0279ab24fd88f8390f4951e7f8ff3df1da6ac5046fb08dc3876448",
+    "ui/cake_race_menu": "7a5d254fdddaabedc2f7551aadc7f77562424e0009491ef5cfc8f7e7c8aae5dc",
+    "ui/credits": "2b601751ffd680b436402a50d0b788a3ab41f8b10c851e8f65ca6d2388cd3d24",
+    "ui/loot_wheel": "02f8710b914f7f24161e6d3d66bb531a90d336699168378439edd229c422c042",
+    "ui/main_menu": "1eec30f65e56650f836e0e3b8bb2d2603e9556b12d35219c52ebdf17e5efeb05",
+    "ui/settings_panel": "3688643b397b9b2bc5b0bd0b6f8b7e06a7d2f19d027b2ceab08782994cdbd984"
+   },
+   "run": {
+    "expected": [
+     "ui/main_menu",
+     "ui/settings_panel",
+     "ui/cake_race_menu",
+     "ui/credits",
+     "ui/loot_wheel",
+     "text/menus/SettingsPopup",
+     "text/menus/ConfirmationPopup",
+     "text/menus/ConfirmationPopupRestore",
+     "text/menus/AboutPage",
+     "text/menus/GetMoreScrap",
+     "text/menus/LootWheel"
+    ],
+    "failed": [],
+    "graphicsDevice": "Metal",
+    "mode": "offscreen",
+    "options": {
+     "bicubic": true,
+     "locale": "en-EN",
+     "msaa": 4,
+     "rcas": true,
+     "sharpText": false
+    },
+    "pipeline": "UniversalRenderPipelineAsset",
+    "size": "1920x1080",
+    "unity": "6000.7.0b11"
+   }
+  }
+ }
+}

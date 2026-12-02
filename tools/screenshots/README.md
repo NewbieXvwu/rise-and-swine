@@ -131,7 +131,9 @@ unless `--allow-settings-mismatch` is given (for example to compare RCAS on
 and off on purpose). A shot that either run was asked for but lacks fails,
 also when both lack it, with the stage each run stopped at. A pair is not
 comparable, and fails, when a wait timed out in either run or the scene or
-level state differs. A noise report must have been computed with the same
+level state differs. A recorded failure also rejects the pair when a PNG
+exists. `capture.py` exits nonzero if a shot fails or a wait times out.
+A noise report must have been computed with the same
 `--pixel-threshold`.
 
 Per image: mean absolute difference (0-255, over all pixels and RGB channels),
@@ -174,3 +176,6 @@ menus that follow real time and the `/run` frames show up as "different
 pixels" and are judged with compare.py instead.
 
 Needs Python 3 with Pillow and numpy.
+
+`baselines/menus.json` records the exact URP menu shots, including `ui/credits`.
+Use the filter and offline options in its note to rebuild it in the batch Editor.

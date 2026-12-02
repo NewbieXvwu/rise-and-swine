@@ -140,6 +140,18 @@ internal static class YamlChecks
 				unknownScripts.Add(scriptPath);
 				continue;
 			}
+			if (type.FullName == "CakeRaceMenu")
+			{
+				foreach (var name in new[] { "lockScreen", "lockScreenLoading" })
+				{
+					var reference = document.Child(name);
+					var id = reference == null ? null : UnityYaml.FileIdOf(reference.Value);
+					if (id is null or 0 || !documents.Any(asset => asset.FileId == id && asset.TypeName == "GameObject"))
+					{
+						problems.Add($"{relative}: CakeRaceMenu.{name} must reference a GameObject (line {document.Line})");
+					}
+				}
+			}
 
 			foreach (var node in document.Children)
 			{
