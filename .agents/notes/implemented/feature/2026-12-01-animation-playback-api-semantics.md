@@ -15,8 +15,11 @@ GPT 的 #197/#215 review 发现共享适配器的三处与 legacy `Animation` �
 
 - `Play`、`GetState`、字符串 indexer、`AddClip`、`Sample`、`IsPlaying` 及其他按名访问的入口都调用 `EnsureStates()`；调用顺序不再依赖 `Awake`。
 - 字符串 indexer 只按 state name 查找，空/未知名字返回 null；新增显式 `DefaultState` 返回默认 clip 的 state。
-- `PlaybackState.Enabled=true` 时若 weight 仍为 0，则设为 1；`CrossFade` 仍显式从 0 开始，避免破坏 crossfade parity。
+- 不猜默认 weight：实测 legacy `AnimationState` 新建时 weight 为 0，`enabled=true; Sample()` 不写 pose；`Play()` 才设 weight 1。保持这一行为，不把 `Enabled=true` 强行改成 weight 1。
 - `StateForClip` 只比较 clip 引用，不再按 asset name 回退；`GetState` 找不到时 log error 并返回 null。
+- 图只在 `Awake` 且 `OnEnable` 后创建；未激活对象的 `Sample` 用 `AnimationClip.SampleAnimation` 写 pose，然后不留下 graph/Animator。`Play` 在未激活对象上只建 managed state，不注册 player loop。
+- 同名 `AddClip` 保留已有 state（legacy 行为）；默认 clip 不在 `m_Clips` 时 `Play` 报错并返回 false，不静默改默认引用。
+- `EnsureStates` 用 `m_StatesBuilt` 快路径，只有 `Clip`/`AddClip` 变化才失效。
 
 ## Alternatives considered
 
@@ -33,5 +36,6 @@ GPT 的 #197/#215 review 发现共享适配器的三处与 legacy `Animation` �
 
 ## Testing
 
-- `AnimationPlaybackApiSemanticsTests`：5/5，覆盖空/未知 indexer、显式 DefaultState、同名 clip、fresh state 手动 sample、父 Awake 先于子 Awake 的 Play 和 time restore。
+- `AnimationPlaybackApiSemanticsTests`：4/4，覆盖空/未知 indexer、显式 DefaultState、同名 clip、父 Awake 先于子 Awake 的 Play 和 time restore。
+- `LegacyAnimationPlaybackParityTests`：5/5，用真实 legacy `Animation` 对照手动 enable/Sample、weight=0、Play、CrossFade、同名 AddClip、未激活对象和 GetState 首访问；另测未激活对象不创建 Animator/graph。
 - 完整 PlayMode/EditMode 与 `tools/check.py` 见 PR。

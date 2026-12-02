@@ -71,29 +71,6 @@ public sealed class AnimationPlaybackApiSemanticsTests
 		}
 	}
 
-	[Test]
-	public void EnabledFreshStateSamplesItsPose()
-	{
-		AnimationClip clip = CreateClip();
-		var root = new GameObject("Playback");
-		try
-		{
-			AnimationPlayback playback = root.AddComponent<AnimationPlayback>();
-			playback.AddClip(clip, "Move");
-			playback.Clip = clip;
-			PlaybackState state = playback.GetState(clip);
-			state.Enabled = true;
-			Assert.AreEqual(1f, state.Weight, 1e-4f, "enabling a legacy AnimationState gives weight 1");
-			state.Time = 0.5f;
-			playback.Sample();
-			Assert.AreEqual(0.5f, root.transform.localPosition.x, 1e-3f);
-		}
-		finally
-		{
-			Object.DestroyImmediate(root);
-			Object.DestroyImmediate(clip);
-		}
-	}
 
 	[UnityTest]
 	public IEnumerator ParentAwakeCanPlayBeforeChildStatesExist()

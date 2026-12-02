@@ -25,6 +25,7 @@ namespace RiseAndSwine.Modding
 					return;
 				}
 				m_Clip = value;
+				m_StatesBuilt = false;
 				if (value)
 				{
 					EnsureEntry(value);
@@ -143,6 +144,7 @@ namespace RiseAndSwine.Modding
 
 		public void AddClip(AnimationClip clip, string name, PlaybackWrapMode clipWrap = PlaybackWrapMode.Default)
 		{
+			m_StatesBuilt = false;
 			EnsureStates();
 			string resolved = string.IsNullOrEmpty(name) ? (clip ? clip.name : string.Empty) : name;
 			PlaybackWrapMode recorded = RecordedWrap(clip);
@@ -154,27 +156,24 @@ namespace RiseAndSwine.Modding
 			int index = IndexOfName(resolved);
 			if (index >= 0)
 			{
+				// Legacy AddClip keeps the existing AnimationState when the name
+				// already exists; replacing the table entry would change the
+				// default clip and Play() would no longer resolve it.
 				m_Clips[index] = clip;
 				m_ClipNames[index] = resolved;
 				m_ClipWrapModes[index] = recorded;
-				PlaybackState existing = StateForName(resolved);
-				if (existing != null)
-				{
-					StopState(existing, true);
-					m_States.Remove(existing);
-				}
 			}
 			else
 			{
 				AddEntry(clip, resolved, recorded);
+				if (clip)
+				{
+					var state = new PlaybackState(this, clip, resolved, recorded);
+					state.WrapMode = clipWrap;
+					m_States.Add(state);
+				}
 			}
-
-			if (clip)
-			{
-				var state = new PlaybackState(this, clip, resolved, recorded);
-				state.WrapMode = clipWrap;
-				m_States.Add(state);
-			}
+			m_StatesBuilt = true;
 			m_GraphDirty = true;
 		}
 
@@ -185,11 +184,16 @@ namespace RiseAndSwine.Modding
 				Debug.LogError("AnimationPlayback.Play has no default clip.", this);
 				return false;
 			}
-			EnsureEntry(m_Clip);
 			EnsureStates();
+			if (!HasEntry(m_Clip))
+			{
+				Debug.LogError($"AnimationPlayback.Play's default clip '{m_Clip.name}' is not in m_Clips.", this);
+				return false;
+			}
 			PlaybackState state = StateForClip(m_Clip);
 			if (state == null)
 			{
+				Debug.LogError($"AnimationPlayback.Play could not resolve the default clip '{m_Clip.name}'.", this);
 				return false;
 			}
 			PlayState(state, mode);
@@ -307,11 +311,17 @@ namespace RiseAndSwine.Modding
 					state.EventCursorPrimed = true;
 				}
 			}
+			if (!m_Awoken || !m_IsEnabled)
+			{
+				EvaluateDetached();
+				return;
+			}
 			EvaluateNow();
 		}
 
 		private void Awake()
 		{
+			m_Awoken = true;
 			EnsureStates();
 		}
 
@@ -438,7 +448,7 @@ namespace RiseAndSwine.Modding
 
 		private void PlayState(PlaybackState state, PlaybackStopMode mode)
 		{
-			if (m_Clock == PlaybackClock.Normal)
+			if (m_IsEnabled && m_Clock == PlaybackClock.Normal)
 			{
 				AnimationPlaybackPlayerLoop.Register(this);
 			}
@@ -463,7 +473,7 @@ namespace RiseAndSwine.Modding
 
 		private void CrossFadeState(PlaybackState state, float fadeLength, PlaybackStopMode mode)
 		{
-			if (m_Clock == PlaybackClock.Normal)
+			if (m_IsEnabled && m_Clock == PlaybackClock.Normal)
 			{
 				AnimationPlaybackPlayerLoop.Register(this);
 			}
@@ -472,7 +482,10 @@ namespace RiseAndSwine.Modding
 			{
 				state.Activate();
 				state.StartedFrame = Time.frameCount;
-				state.SetWeightImmediate(0f);
+				if (state.Weight <= 0f)
+				{
+					state.SetWeightImmediate(0f);
+				}
 				state.EventCursorPrimed = false;
 				PrimeEventCursor(state);
 			}
@@ -495,7 +508,7 @@ namespace RiseAndSwine.Modding
 
 		private void BlendState(PlaybackState state, float targetWeight, float fadeLength)
 		{
-			if (m_Clock == PlaybackClock.Normal)
+			if (m_IsEnabled && m_Clock == PlaybackClock.Normal)
 			{
 				AnimationPlaybackPlayerLoop.Register(this);
 			}
@@ -504,7 +517,10 @@ namespace RiseAndSwine.Modding
 			{
 				state.Activate();
 				state.StartedFrame = Time.frameCount;
-				state.SetWeightImmediate(0f);
+				if (state.Weight <= 0f)
+				{
+					state.SetWeightImmediate(0f);
+				}
 				state.EventCursorPrimed = false;
 				PrimeEventCursor(state);
 			}
@@ -517,7 +533,7 @@ namespace RiseAndSwine.Modding
 
 		private PlaybackState QueueState(string name, PlaybackQueueMode queue, PlaybackStopMode mode, float fadeLength, bool crossFade)
 		{
-			if (m_Clock == PlaybackClock.Normal)
+			if (m_IsEnabled && m_Clock == PlaybackClock.Normal)
 			{
 				AnimationPlaybackPlayerLoop.Register(this);
 			}
@@ -733,6 +749,10 @@ namespace RiseAndSwine.Modding
 
 		private void EnsureStates()
 		{
+			if (m_StatesBuilt)
+			{
+				return;
+			}
 			if (m_Clips == null)
 			{
 				m_Clips = Array.Empty<AnimationClip>();
@@ -763,6 +783,7 @@ namespace RiseAndSwine.Modding
 				}
 				m_States.Add(new PlaybackState(this, clip, name, WrapAt(i)));
 			}
+			m_StatesBuilt = true;
 		}
 
 		private void EnsureEntry(AnimationClip clip)
@@ -771,6 +792,7 @@ namespace RiseAndSwine.Modding
 			{
 				return;
 			}
+			m_StatesBuilt = false;
 			AddEntry(clip, clip.name, RecordedWrap(clip));
 		}
 
