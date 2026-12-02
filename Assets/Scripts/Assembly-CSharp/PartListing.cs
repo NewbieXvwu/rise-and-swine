@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class PartListing : Widget
 {
@@ -71,23 +72,23 @@ public class PartListing : Widget
 
 	public void Init()
 	{
-		if (isInit)
+		if (isInitialized)
 		{
 			return;
 		}
-		newButtons = new List<GameObject>();
-		scrollbarNewTags = new Dictionary<GameObject, GameObject>();
+		newPartTags = new List<GameObject>();
+		scrollbarTagsByIcon = new Dictionary<GameObject, GameObject>();
 		gameData = WPFMonoBehaviour.gameData;
 		toggleButton.SetActive(false);
 		emptyParts = new List<GameObject>();
 		darkMaterials = new Dictionary<string, Material>();
 		normalMaterials = new Dictionary<string, Material>();
 		transform.position = WPFMonoBehaviour.hudCamera.transform.position + new Vector3(0f, 0f, 6f);
-		columns = new List<float>();
+		columnPositions = new List<float>();
 		PartListing.instance = this;
 		FillPartData();
 		ReadPartOrder();
-		isInit = true;
+		isInitialized = true;
 	}
 
 	private void OnEnable()
@@ -206,7 +207,7 @@ public class PartListing : Widget
 
 	public void ToggleScope()
 	{
-		if (!isInit)
+		if (!isInitialized)
 		{
 			Init();
 		}
@@ -214,14 +215,14 @@ public class PartListing : Widget
 		showAll = !showAll;
 		int columnOffset = 0;
 		int paddingIndex = 0;
-		columns.Clear();
+		columnPositions.Clear();
 		DisableEmptyIcons();
 		if (showAll)
 		{
 			for (int partIndex = 0; partIndex < partOrder.Count; partIndex++)
 			{
 				BasePart.PartType partType = partOrder[partIndex];
-				if (ValidPart(partType) && parts.ContainsKey(partType))
+				if (CanListPartType(partType) && parts.ContainsKey(partType))
 				{
 					float rowX = (float)columnOffset * horizontalPadding + (float)paddingIndex * partPadding;
 					totalWidth = rowX + (float)(parts[partType].RowWidth() - 1) * horizontalPadding;
@@ -237,7 +238,7 @@ public class PartListing : Widget
 			for (int partIndex = 0; partIndex < partOrder.Count; partIndex++)
 			{
 				BasePart.PartType partType = partOrder[partIndex];
-				if (ValidPart(partType) && parts.ContainsKey(partType))
+				if (CanListPartType(partType) && parts.ContainsKey(partType))
 				{
 					if (customPartScope.Contains(partType))
 					{
@@ -262,9 +263,9 @@ public class PartListing : Widget
 		toggleButton.transform.Find("Scoped").gameObject.SetActive(!showAll);
 		toggleButton.transform.Find("Extended").gameObject.SetActive(showAll);
 		targetPosition = GetTargetPosition();
-		scrollbarNewTags.Clear();
+		scrollbarTagsByIcon.Clear();
 		scrollbar.ClearNewPartButtons();
-		InitNewButtons();
+		PopulateScrollbarNewPartTags();
 	}
 
 	public void CenterOnPart(BasePart.PartType centerPart)
@@ -284,9 +285,9 @@ public class PartListing : Widget
 		{
 			MoveToPart(parts[centerPart].partInstances[BasePart.PartTier.Regular][0].transform);
 		}
-		scrollbarNewTags.Clear();
+		scrollbarTagsByIcon.Clear();
 		scrollbar.ClearNewPartButtons();
-		InitNewButtons();
+		PopulateScrollbarNewPartTags();
 	}
 
 	public void Close()
@@ -310,7 +311,7 @@ public class PartListing : Widget
 
 	public void SetRelativePosition(float x)
 	{
-		deltaX = 0f;
+		scrollDeltaX = 0f;
 		targetPosition = GetTargetPosition(-Mathf.Abs(LeftLimit - RightLimit) * x + RightLimit);
 	}
 
@@ -320,7 +321,7 @@ public class PartListing : Widget
 		for (int partTypeIndex = 0; partTypeIndex < PartTypeCount; partTypeIndex++)
 		{
 			BasePart.PartType partType = (BasePart.PartType)partTypeIndex;
-			if (ValidPart(partType))
+			if (CanListPartType(partType))
 			{
 				GameObject partPrefab = gameData.GetPart(partType);
 				if (partPrefab != null)
@@ -354,7 +355,7 @@ public class PartListing : Widget
 		}
 	}
 
-	private bool ValidPart(BasePart.PartType type)
+	private bool CanListPartType(BasePart.PartType type)
 	{
 		if (type == BasePart.PartType.Pumpkin)
 		{
@@ -365,7 +366,7 @@ public class PartListing : Widget
 
 	private void CreateGUI()
 	{
-		ClearNewbuttons();
+		ClearNewPartTags();
 		int columnOffset = 0;
 		int paddingIndex = 0;
 		GameObject pivot = new GameObject("Pivot");
@@ -375,19 +376,19 @@ public class PartListing : Widget
 		for (int partIndex = 0; partIndex < partOrder.Count; partIndex++)
 		{
 			BasePart.PartType partType = partOrder[partIndex];
-			if (ValidPart(partType))
+			if (CanListPartType(partType))
 			{
 				float rowX = (float)columnOffset * horizontalPadding + (float)paddingIndex * partPadding;
 				PartData partData = parts[partType];
 				totalWidth = rowX + (float)(partData.RowWidth() - 1) * horizontalPadding;
-				CreatePartIcons(partData, rowX, pivot.transform, newButtons);
+				CreatePartIcons(partData, rowX, pivot.transform, newPartTags);
 				paddingIndex++;
 				columnOffset += partData.RowWidth();
 			}
 		}
 		scrollPivot.localPosition = new Vector3(GetTargetPosition(), scrollPivot.localPosition.y, scrollPivot.localPosition.z);
 		targetPosition = GetTargetPosition();
-		InitNewButtons();
+		PopulateScrollbarNewPartTags();
 	}
 
 	private void CreatePartIcons(PartData data, float xPos, Transform parent, List<GameObject> newButtons)
@@ -414,9 +415,9 @@ public class PartListing : Widget
 				{
 					hasPart = (index < data.PartCount(tier));
 				}
-				if (!columns.Contains(localPosition.x))
+				if (!columnPositions.Contains(localPosition.x))
 				{
-					columns.Add(localPosition.x);
+					columnPositions.Add(localPosition.x);
 				}
 				if (hasPart)
 				{
@@ -434,7 +435,7 @@ public class PartListing : Widget
 					}
 					if (tier != BasePart.PartTier.Regular)
 					{
-						ToGray(iconBackground, !CustomizationManager.IsPartUnlocked(data.parts[tier][index]));
+						SetIconGrayscale(iconBackground, !CustomizationManager.IsPartUnlocked(data.parts[tier][index]));
 					}
 					if (IsKingsFavorite(data.parts[tier][index]))
 					{
@@ -466,7 +467,7 @@ public class PartListing : Widget
 							if (tier != BasePart.PartTier.Regular)
 							{
 								bool unlocked = CustomizationManager.IsPartUnlocked(data.parts[tier][index]);
-								ToGray(iconBackground, !unlocked);
+								SetIconGrayscale(iconBackground, !unlocked);
 								Collider iconCollider = iconBackground.GetComponent<Collider>();
 								iconCollider.enabled = unlocked;
 								partButton.enabled = unlocked;
@@ -535,9 +536,9 @@ public class PartListing : Widget
 				BasePart.PartTier tier = (BasePart.PartTier)tierIndex;
 				Vector3 localPosition = new Vector3(xPos + (float)index * horizontalPadding, (float)(PartTierCount / 2) - (float)tierIndex * verticalPadding + verticalPadding);
 				localPosition.y += ((tierIndex != 0) ? 0f : firstRowPadding);
-				if (!columns.Contains(localPosition.x))
+				if (!columnPositions.Contains(localPosition.x))
 				{
-					columns.Add(localPosition.x);
+					columnPositions.Add(localPosition.x);
 				}
 				if (tier == BasePart.PartTier.Epic && index >= data.PartCount(tier))
 				{
@@ -562,7 +563,7 @@ public class PartListing : Widget
 									CustomizationManager.SetPartNew(partData.parts[tier][index], false);
 								}
 							});
-							newButtons.Add(newTag);
+							newPartTags.Add(newTag);
 						}
 					}
 				}
@@ -572,14 +573,14 @@ public class PartListing : Widget
 		data.UpdateSelectionIcon(gameData.GetCustomPart(data.PartType, lastUsedPartIndex).name);
 	}
 
-	private void ClearNewbuttons()
+	private void ClearNewPartTags()
 	{
-		while (newButtons.Count > 0)
+		while (newPartTags.Count > 0)
 		{
-			Destroy(newButtons[0]);
-			newButtons.RemoveAt(0);
+			Destroy(newPartTags[0]);
+			newPartTags.RemoveAt(0);
 		}
-		scrollbarNewTags.Clear();
+		scrollbarTagsByIcon.Clear();
 		scrollbar.ClearNewPartButtons();
 	}
 
@@ -619,23 +620,23 @@ public class PartListing : Widget
 		}
 	}
 
-	private void InitNewButtons()
+	private void PopulateScrollbarNewPartTags()
 	{
-		for (int buttonIndex = 0; buttonIndex < newButtons.Count; buttonIndex++)
+		for (int buttonIndex = 0; buttonIndex < newPartTags.Count; buttonIndex++)
 		{
-			if (newButtons[buttonIndex] == null)
+			if (newPartTags[buttonIndex] == null)
 			{
-				newButtons.RemoveAt(buttonIndex--);
+				newPartTags.RemoveAt(buttonIndex--);
 			}
-			else if (newButtons[buttonIndex].activeInHierarchy && !(newButtons[buttonIndex].transform.parent == null) && !(newButtons[buttonIndex].transform.parent.parent == null))
+			else if (newPartTags[buttonIndex].activeInHierarchy && !(newPartTags[buttonIndex].transform.parent == null) && !(newPartTags[buttonIndex].transform.parent.parent == null))
 			{
-				GameObject scrollbarTag = scrollbar.SetNewPartButton(CalculateRelativePosition(RightLimit - newButtons[buttonIndex].transform.parent.parent.localPosition.x));
-				scrollbarNewTags.Add(newButtons[buttonIndex].transform.parent.parent.gameObject, scrollbarTag);
+				GameObject scrollbarTag = scrollbar.SetNewPartButton(CalculateRelativePosition(RightLimit - newPartTags[buttonIndex].transform.parent.parent.localPosition.x));
+				scrollbarTagsByIcon.Add(newPartTags[buttonIndex].transform.parent.parent.gameObject, scrollbarTag);
 			}
 		}
 	}
 
-	private void ToDark(GameObject go, bool dark)
+	private void SetIconDarkened(GameObject go, bool dark)
 	{
 		Renderer[] renderers = go.GetComponentsInChildren<Renderer>();
 		for (int rendererIndex = 0; rendererIndex < renderers.Length; rendererIndex++)
@@ -647,7 +648,7 @@ public class PartListing : Widget
 		}
 	}
 
-	private void ToGray(GameObject go, bool gray)
+	private void SetIconGrayscale(GameObject go, bool gray)
 	{
 		Renderer[] renderers = go.GetComponentsInChildren<Renderer>(true);
 		for (int rendererIndex = 0; rendererIndex < renderers.Length; rendererIndex++)
@@ -702,7 +703,7 @@ public class PartListing : Widget
 		Transform tagRoot = parent.transform.Find("NewContentTag");
 		if (tagRoot != null && tagRoot.childCount <= 0)
 		{
-			GameObject tagObject = Instantiate<GameObject>(newContentTag);
+			GameObject tagObject = Instantiate<GameObject>(newContentTagPrefab);
 			tagObject.transform.parent = tagRoot;
 			tagObject.transform.localPosition = Vector3.zero;
 			tagObject.name = "NewTag";
@@ -717,7 +718,7 @@ public class PartListing : Widget
 		Transform tagRoot = parent.transform.Find("NewContentTag");
 		if (tagRoot != null && tagRoot.childCount <= 0)
 		{
-			tag = Instantiate<GameObject>(newContentTag);
+			tag = Instantiate<GameObject>(newContentTagPrefab);
 			tag.transform.parent = tagRoot;
 			tag.transform.localPosition = Vector3.zero;
 			tag.name = "NewTag";
@@ -733,7 +734,7 @@ public class PartListing : Widget
 		Transform tagRoot = parent.transform.Find("NewContentTag");
 		if (tagRoot != null && tagRoot.childCount <= 0)
 		{
-			tag = Instantiate<GameObject>(kingsFavoriteTag);
+			tag = Instantiate<GameObject>(kingsFavoriteTagPrefab);
 			tag.transform.parent = tagRoot;
 			tag.transform.localPosition = Vector3.zero;
 			tag.name = "KingsFavorite";
@@ -784,9 +785,9 @@ public class PartListing : Widget
 	private void Update()
 	{
 		GuiManager.Pointer pointer = GuiManager.GetPointer();
-		if (pointer.dragging && !interacting && PointerIsTouching(pointer.position))
+		if (pointer.dragging && !interacting && IsPointerWithinListHeight(pointer.position))
 		{
-			lastInputPos = pointer.position;
+			lastPointerScreenPosition = pointer.position;
 			interacting = true;
 			if (OnPartListDragBegin != null)
 			{
@@ -795,14 +796,14 @@ public class PartListing : Widget
 		}
 		if (pointer.dragging && interacting)
 		{
-			Vector3 previousPointerWorld = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(lastInputPos);
+			Vector3 previousPointerWorld = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(lastPointerScreenPosition);
 			Vector3 pointerWorld = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(pointer.position);
-			lastInputPos = pointer.position;
-			deltaX = pointerWorld.x - previousPointerWorld.x;
-			lastMovement += Mathf.Abs(deltaX);
-			if (Mathf.Abs(deltaX) > 0f)
+			lastPointerScreenPosition = pointer.position;
+			scrollDeltaX = pointerWorld.x - previousPointerWorld.x;
+			lastMovement += Mathf.Abs(scrollDeltaX);
+			if (Mathf.Abs(scrollDeltaX) > 0f)
 			{
-				Move(deltaX, true);
+				Move(scrollDeltaX, true);
 			}
 		}
 		if (pointer.up && interacting)
@@ -813,15 +814,15 @@ public class PartListing : Widget
 		if (!interacting)
 		{
 			HandleScrollInput();
-			if (Mathf.Abs(deltaX) > 0.1f)
+			if (Mathf.Abs(scrollDeltaX) > 0.1f)
 			{
-				Move(deltaX, true);
-				deltaX -= deltaX / (float)momentumSlide;
+				Move(scrollDeltaX, true);
+				scrollDeltaX -= scrollDeltaX / (float)momentumSlide;
 			}
 			else if (Time.unscaledTime >= scrollActiveUntil)
 			{
 				float distanceToTarget = scrollPivot.localPosition.x - targetPosition;
-				float step = Mathf.SmoothDamp(distanceToTarget, 0f, ref xVelocity, 0.2f);
+				float step = Mathf.SmoothDamp(distanceToTarget, 0f, ref snapVelocityX, 0.2f);
 				Move(step - distanceToTarget, false);
 			}
 		}
@@ -836,7 +837,7 @@ public class PartListing : Widget
 			return;
 		}
 		Vector2 scrollDelta = TrackpadInput.ScrollDelta;
-		if (scrollDelta == Vector2.zero || !PointerIsTouching(InputManager.MousePosition))
+		if (scrollDelta == Vector2.zero || !IsPointerWithinListHeight(InputManager.MousePosition))
 		{
 			return;
 		}
@@ -848,17 +849,17 @@ public class PartListing : Widget
 		}
 		else
 		{
-			float columnWidth = (columns.Count <= 1) ? 2f : (totalWidth / (float)columns.Count);
+			float columnWidth = (columnPositions.Count <= 1) ? 2f : (totalWidth / (float)columnPositions.Count);
 			scrollWorld = scrollAmount * Mathf.Max(1f, columnWidth);
 		}
-		deltaX = 0f;
-		xVelocity = 0f;
+		scrollDeltaX = 0f;
+		snapVelocityX = 0f;
 		Move(scrollWorld, true);
 		scrollActiveUntil = Time.unscaledTime + 0.15f;
 		TrackpadInput.ClaimScroll();
 	}
 
-	private bool PointerIsTouching(Vector3 pointerPos)
+	private bool IsPointerWithinListHeight(Vector3 pointerPos)
 	{
 		Vector3 localPointer = transform.InverseTransformPoint(WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(pointerPos));
 		return localPointer.y < 6.5f && localPointer.y > -6f;
@@ -868,12 +869,12 @@ public class PartListing : Widget
 	{
 		if (checkTarget && scrollPivot.localPosition.x < LeftLimit - limitMargin && delta < 0f)
 		{
-			deltaX = 0f;
+			scrollDeltaX = 0f;
 			targetPosition = GetTargetPosition();
 		}
 		else if (checkTarget && scrollPivot.localPosition.x > RightLimit + limitMargin && delta > 0f)
 		{
-			deltaX = 0f;
+			scrollDeltaX = 0f;
 			targetPosition = GetTargetPosition();
 		}
 		else
@@ -898,7 +899,7 @@ public class PartListing : Widget
 		}
 		targetPosition = GetTargetPosition(-targetTf.localPosition.x);
 		float distance = scrollPivot.localPosition.x - targetPosition;
-		deltaX = 0f;
+		scrollDeltaX = 0f;
 		Move(-distance, false);
 	}
 
@@ -906,20 +907,20 @@ public class PartListing : Widget
 	{
 		float closestDistance = float.MaxValue;
 		int columnIndex = 0;
-		while (columnIndex < columns.Count)
+		while (columnIndex < columnPositions.Count)
 		{
-			if (closestDistance > Mathf.Abs(forPosition + columns[columnIndex] - RightLimit))
+			if (closestDistance > Mathf.Abs(forPosition + columnPositions[columnIndex] - RightLimit))
 			{
-				closestDistance = Mathf.Abs(forPosition + columns[columnIndex] - RightLimit);
+				closestDistance = Mathf.Abs(forPosition + columnPositions[columnIndex] - RightLimit);
 				columnIndex++;
 			}
 			else
 			{
 				if (columnIndex == 1)
 				{
-					return Mathf.Clamp(-columns[columnIndex - 1] + RightLimit, LeftLimit, RightLimit);
+					return Mathf.Clamp(-columnPositions[columnIndex - 1] + RightLimit, LeftLimit, RightLimit);
 				}
-				return Mathf.Clamp(-columns[columnIndex - 1] + RightLimit - sideMargin + iconScale, LeftLimit, RightLimit);
+				return Mathf.Clamp(-columnPositions[columnIndex - 1] + RightLimit - sideMargin + iconScale, LeftLimit, RightLimit);
 			}
 		}
 		return Mathf.Clamp(-closestDistance, LeftLimit, RightLimit);
@@ -1075,11 +1076,13 @@ public class PartListing : Widget
 	[SerializeField]
 	private Material grayMaterial;
 
+	[FormerlySerializedAs("newContentTag")]
 	[SerializeField]
-	private GameObject newContentTag;
+	private GameObject newContentTagPrefab;
 
+	[FormerlySerializedAs("kingsFavoriteTag")]
 	[SerializeField]
-	private GameObject kingsFavoriteTag;
+	private GameObject kingsFavoriteTagPrefab;
 
 	[SerializeField]
 	private GameObject toggleButton;
@@ -1093,9 +1096,9 @@ public class PartListing : Widget
 
 	private Dictionary<string, Material> normalMaterials;
 
-	private Vector2 lastInputPos;
+	private Vector2 lastPointerScreenPosition;
 
-	private float deltaX;
+	private float scrollDeltaX;
 
 	private float totalWidth;
 
@@ -1107,11 +1110,11 @@ public class PartListing : Widget
 
 	private Transform scrollPivot;
 
-	private List<float> columns;
+	private List<float> columnPositions;
 
-	private float xVelocity;
+	private float snapVelocityX;
 
-	private bool isInit;
+	private bool isInitialized;
 
 	private bool showAll = true;
 
@@ -1119,9 +1122,9 @@ public class PartListing : Widget
 
 	private Dictionary<BasePart.PartType, PartData> parts;
 
-	private Dictionary<GameObject, GameObject> scrollbarNewTags;
+	private Dictionary<GameObject, GameObject> scrollbarTagsByIcon;
 
-	private List<GameObject> newButtons;
+	private List<GameObject> newPartTags;
 
 	private List<BasePart.PartType> partOrder;
 
@@ -1243,17 +1246,17 @@ public class PartListing : Widget
 					{
 						if (partName == icon.name)
 						{
-							PartListing.PartData.partList.ToDark(icon, false);
+							PartListing.PartData.partList.SetIconDarkened(icon, false);
 							PartListing.PartData.partList.ClearNewTags(icon);
-							if (PartListing.PartData.partList.scrollbarNewTags.ContainsKey(icon))
+							if (PartListing.PartData.partList.scrollbarTagsByIcon.ContainsKey(icon))
 							{
-								Destroy(PartListing.PartData.partList.scrollbarNewTags[icon]);
-								PartListing.PartData.partList.scrollbarNewTags.Remove(icon);
+								Destroy(PartListing.PartData.partList.scrollbarTagsByIcon[icon]);
+								PartListing.PartData.partList.scrollbarTagsByIcon.Remove(icon);
 							}
 						}
 						else if (icon != null)
 						{
-							PartListing.PartData.partList.ToDark(icon, true);
+							PartListing.PartData.partList.SetIconDarkened(icon, true);
 						}
 						iconIndex++;
 					}

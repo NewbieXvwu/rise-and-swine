@@ -1,5 +1,6 @@
 ﻿using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class PartListingScrollbutton : Widget
 {
@@ -7,7 +8,7 @@ public class PartListingScrollbutton : Widget
 	{
 		if (!interacting)
 		{
-			transform.position = graphicsTf.position + Vector3.back;
+			transform.position = thumbGraphicsTransform.position + Vector3.back;
 		}
 	}
 
@@ -56,8 +57,9 @@ public class PartListingScrollbutton : Widget
 		}
 	}
 
+	[FormerlySerializedAs("graphicsTf")]
 	[SerializeField]
-	private Transform graphicsTf;
+	private Transform thumbGraphicsTransform;
 
 	public Action<float> OnDrag;
 

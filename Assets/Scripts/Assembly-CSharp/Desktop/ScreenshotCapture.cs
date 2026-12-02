@@ -521,7 +521,7 @@ public class ScreenshotCapture : MonoBehaviour
 			yield break;
 		}
 		Transform button = first.transform.parent;
-		GameObject unavailable = Instantiate(selector.m_partUnavailableButtonPrefab, button.parent);
+		GameObject unavailable = Instantiate(selector.m_unavailablePartButtonPrefab, button.parent);
 		unavailable.transform.localPosition = button.localPosition + Vector3.up * 2.4f;
 		ScreenshotCapture.SetText(unavailable.transform.Find("Starlimit").gameObject, "15");
 		ScreenshotCapture.SetSortingOrder(unavailable, 1);
