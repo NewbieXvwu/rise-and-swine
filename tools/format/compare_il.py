@@ -168,6 +168,29 @@ def in_player(name, platform, defines, definitions):
     return True
 
 
+def check_snapshot(snapshot, revs):
+    """Explain a stale snapshot before csc fails with a wall of missing types."""
+    if not os.path.isfile(os.path.join(snapshot, "manifest.json")):
+        return
+    dag = os.path.join(snapshot, "Library", "Bee", "artifacts", "200b0aE.dag")
+    sources = set()
+    for name in os.listdir(dag):
+        if name.endswith(".rsp"):
+            for arg in read_rsp(os.path.join(dag, name)):
+                if not arg.startswith(("-", "/")) and arg.endswith(".cs"):
+                    sources.add(arg)
+    for rev in revs:
+        tracked = {p for p in subprocess.run(
+            ["git", "ls-tree", "-r", "--name-only", rev, "--", "Assets"],
+            cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines() if p.endswith(".cs")}
+        missing = sorted(tracked - sources)
+        if missing:
+            sys.exit(
+                f"compare_il.py: the compile-input snapshot {snapshot} is stale for {rev}: it does not "
+                f"compile {len(missing)} tracked C# file(s) (first: {missing[0]}).\n"
+                f"Run:\n  python3 -I tools/format/snapshot_inputs.py refresh --unity-project <your worktree> --rev {rev}")
+
+
 def plan(unity_project, dag, players):
     """(configuration, assembly name, csc node, rsp args, sources) for each first-party assembly."""
     first_party = set(first_party_files.classify(ROOT)[0])
@@ -294,6 +317,8 @@ def main():
     if work == ROOT or work.startswith(ROOT + os.sep):
         sys.exit("compare_il.py: --work must be outside the repository")
     unity_project = snapshot_inputs.resolve(args.inputs, args.unity_project, (args.base, args.head))
+    if not args.unity_project:
+        check_snapshot(unity_project, (args.base, args.head))
 
     players = player_defines(unity_project, args.player_dag) if args.player_dag else {}
     jobs = plan(unity_project, args.dag, players)

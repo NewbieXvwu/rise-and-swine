@@ -2,10 +2,17 @@
 """Snapshots of Unity's compiler inputs, so the format tools need no live Unity checkout.
 
 Usage:
+  python3 -I tools/format/snapshot_inputs.py refresh [--unity-project DIR] [--rev REV] [--unity PATH]
   python3 -I tools/format/snapshot_inputs.py create [--unity-project DIR] [--rev REV]
   python3 -I tools/format/snapshot_inputs.py find [--rev REV]
   python3 -I tools/format/snapshot_inputs.py list
   python3 -I tools/format/snapshot_inputs.py prune [--keep N]
+
+`refresh` is the one command to run when a tool says the snapshot is stale: it
+checks that DIR is a clean checkout at REV, runs DIR's Unity Editor in
+batchmode (`-quit`, no window) to rebuild the Bee DAG, and then makes the
+snapshot. Check the revision out in your own worktree first; refresh never
+checks out and never opens a window.
 
 `create` copies what run_format.py, compare_il.py, SourceProof and
 RenameLocals read from a Unity checkout (normally the integration worktree,
@@ -223,9 +230,56 @@ def snapshots():
     return sorted(found, reverse=True)
 
 
+def unity_editor(project, override):
+    if override:
+        return override
+    if os.environ.get("UNITY_EDITOR"):
+        return os.environ["UNITY_EDITOR"]
+    version_file = os.path.join(project, "ProjectSettings", "ProjectVersion.txt")
+    if not os.path.isfile(version_file):
+        sys.exit(f"{project} has no ProjectSettings/ProjectVersion.txt; pass --unity PATH")
+    version = None
+    with open(version_file, encoding="utf-8") as f:
+        for line in f:
+            if line.startswith("m_EditorVersion:"):
+                version = line.split(":", 1)[1].strip()
+    if not version:
+        sys.exit(f"{version_file} has no m_EditorVersion; pass --unity PATH")
+    for root in ("/Applications/Unity/Hub/Editor", os.path.expanduser("~/Applications/Unity/Hub/Editor")):
+        editor = os.path.join(root, version, "Unity.app", "Contents", "MacOS", "Unity")
+        if os.path.isfile(editor):
+            return editor
+    sys.exit(f"No Unity {version} at the Hub editor folders; pass --unity PATH")
+
+
+def refresh(unity_project, rev, unity):
+    unity_project = os.path.abspath(unity_project)
+    wanted = trees(rev)
+    have = trees("HEAD", cwd=unity_project)
+    if have != wanted:
+        sys.exit(f"{unity_project} is not at {rev}: check it out there first (refresh never checks out)")
+    dirty = git("status", "--porcelain", "--", *TREES, cwd=unity_project).strip()
+    if dirty:
+        sys.exit(f"{unity_project} has local changes under {', '.join(TREES)}:\n{dirty}")
+    key = key_of(wanted)
+    target = os.path.join(store(), key)
+    if os.path.isfile(os.path.join(target, "manifest.json")):
+        print(f"{target} exists already.")
+        return target
+    editor = unity_editor(unity_project, unity)
+    print(f"Compiling {unity_project} with {editor} (batchmode, no window)", flush=True)
+    log = os.path.join(unity_project, "Editor.log")
+    subprocess.run([editor, "-batchmode", "-quit", "-projectPath", unity_project, "-logFile", log], check=True)
+    return create(unity_project, rev)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
+    refresh_parser = commands.add_parser("refresh")
+    refresh_parser.add_argument("--unity-project", default=DEFAULT_PROJECT)
+    refresh_parser.add_argument("--rev", default="origin/main")
+    refresh_parser.add_argument("--unity", help="Unity Editor binary (default: UNITY_EDITOR or the Hub install for ProjectVersion.txt)")
     create_parser = commands.add_parser("create")
     create_parser.add_argument("--unity-project", default=DEFAULT_PROJECT)
     create_parser.add_argument("--rev", default="HEAD")
@@ -235,7 +289,9 @@ def main():
     prune_parser = commands.add_parser("prune")
     prune_parser.add_argument("--keep", type=int, default=5)
     args = parser.parse_args()
-    if args.command == "create":
+    if args.command == "refresh":
+        refresh(args.unity_project, args.rev, args.unity)
+    elif args.command == "create":
         create(args.unity_project, args.rev)
     elif args.command == "find":
         found = find((), args.rev)

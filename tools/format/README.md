@@ -41,15 +41,22 @@ is a hash of the Git trees of `Assets`, `Packages` and `ProjectSettings`. The
 maintainer makes one for each `main` the agents start from:
 
 ```sh
-python3 -I tools/format/snapshot_inputs.py create --rev origin/main   # needs the integration worktree parked there
+python3 -I tools/format/snapshot_inputs.py refresh --unity-project "$PWD" --rev origin/main
 python3 -I tools/format/snapshot_inputs.py list
 python3 -I tools/format/snapshot_inputs.py prune --keep 5             # ~70 MB each
 ```
 
-`create` refuses unless the worktree is at that revision's trees with no local
-changes there and its Editor DAG compiles exactly the revision's tracked C#
-files under `Assets`. Sources are not in a snapshot: they come from your
-checkout.
+`refresh` is the one command for a stale snapshot: check the revision out in
+**your own** worktree (never `~/rise-and-swine-int`), then run it; it checks
+that the worktree is clean at the revision, runs that project's Unity in
+batchmode (`-quit`, no window, the Hub install from `ProjectVersion.txt`, or
+`$UNITY_EDITOR`/`--unity`), and then makes the snapshot. It never checks out
+and never opens a window. `create` is the lower-level step and refuses unless
+the worktree is at that revision's trees with no local changes there and its
+Editor DAG compiles exactly the revision's tracked C# files under `Assets`.
+`compare_il.py` reports a snapshot that no longer compiles the compared
+revision's tracked files as `snapshot stale` and prints the `refresh` command
+to run. Sources are not in a snapshot: they come from your checkout.
 
 You never need the integration worktree. Every tool takes `--inputs SNAPSHOT`
 and, without it, uses the snapshot of the first commit on your branch's
