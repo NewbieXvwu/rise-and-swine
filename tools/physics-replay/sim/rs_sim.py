@@ -281,11 +281,13 @@ class Sim:
         return self.new_events
 
     def run(self, max_frames=None, until=()):
-        """Steps one frame at a time; yields the frame number."""
+        """Steps one frame at a time; yields the frame number, stopping on `until`."""
         limit = self.frame + max_frames if max_frames else None
         while not self.ended and (limit is None or self.frame < limit):
-            self.step(1, until)
+            events = self.step(1, until)
             yield self.frame
+            if until and any(event["type"] in until for event in events):
+                return
 
     def finish(self, limit):
         """Steps without acting until the attempt ends or reaches frame `limit`."""
@@ -357,20 +359,29 @@ class Sim:
         """Re-runs the attempt from launch to `frame`, with the actions it applied up to there.
 
         Returns {"exact": ..., "firstMismatch": ...}: whether every frame's
-        trajectory hash matched the first run's.
+        trajectory hash and every action outcome matched the first run's.
         """
         if frame < 0 or frame > self.frame:
             raise SimError(f"rewind to a frame between 0 and {self.frame}")
-        actions = [entry for entry in self.result["actions"] if "applied" in entry and entry["frame"] <= frame]
+        original = [entry for entry in self.result["actions"] if entry["frame"] <= frame]
+        actions = [entry for entry in original if "applied" in entry]
+        original_rejected = any("rejected" in entry for entry in original)
         before = self.hashes()[:frame]
         self.request("end")
         self.loaded = False
         self.load()
         replayed = 0
+        replay_error = None
         while self.frame < frame and not self.ended:
             while replayed < len(actions) and actions[replayed]["frame"] == self.frame + 1:
-                self.request("act", **actions[replayed]["action"])
+                try:
+                    self.request("act", **actions[replayed]["action"])
+                except (SimError, OSError) as error:
+                    replay_error = error
+                    break
                 replayed += 1
+            if replay_error is not None:
+                break
             reply = self.request("step", frames=1)
             self.frame = reply["frame"]
             self.ended = reply["ended"]
@@ -380,8 +391,18 @@ class Sim:
         mismatch = next((i + 1 for i, (a, b) in enumerate(zip(before, after)) if a != b), None)
         if mismatch is None and len(before) != len(after):
             mismatch = min(len(before), len(after)) + 1
-        return {"frame": self.frame, "exact": mismatch is None and replayed == len(actions),
-                "firstMismatch": mismatch, "replayedActions": replayed}
+
+        def signature(entry):
+            return (entry["frame"], json.dumps(entry.get("action"), sort_keys=True),
+                    "applied" in entry, json.dumps(entry.get("applied"), sort_keys=True),
+                    entry.get("rejected"))
+
+        replayed_actions = [entry for entry in self.result["actions"] if entry["frame"] <= frame]
+        actions_match = [signature(entry) for entry in original] == [signature(entry) for entry in replayed_actions]
+        exact = (mismatch is None and not original_rejected and replay_error is None
+                 and replayed == len(actions) and actions_match)
+        return {"frame": self.frame, "exact": exact, "firstMismatch": mismatch,
+                "replayedActions": replayed, "replayError": None if replay_error is None else str(replay_error)}
 
     # Breakpoints: stop the script here when interactive, else nothing.
 
@@ -902,6 +923,60 @@ def command_selftest(args):
             failures.append("running on after the bird rewind did not repeat the trajectory")
         bird.request("end")
         bird.loaded = False
+
+        # An id must not depend on when it is observed. Run the same attempt
+        # twice, describing it in the middle of the second one; the state ids
+        # must match at every sample.
+        def id_snapshots(with_describe):
+            run = Sim(header.level, header.blueprint, seed, max_frames=header.max_frames, connection=connection)
+            samples = []
+            run.load()
+            for frame in range(1, 121):
+                if run.ended:
+                    break
+                run.step()
+                if frame in (20, 60, 100):
+                    if with_describe and frame == 60:
+                        run.describe()
+                    records = run.query(kinds=["part", "body"], fields=["id"])
+                    samples.append(sorted(record["id"] for record in records))
+            run.request("end")
+            run.loaded = False
+            return samples
+
+        quiet_ids = id_snapshots(False)
+        described_ids = id_snapshots(True)
+        print(f"id snapshots: {len(quiet_ids)} samples")
+        if quiet_ids != described_ids:
+            failures.append("describe() changed ids observed at the same frames")
+
+        # A malformed action is refused when queued, before any frame runs.
+        invalid = Sim(header.level, header.blueprint, seed, max_frames=50, connection=connection)
+        invalid.load()
+        for action in (dict(action="gadget", type="NoSuchPart"),
+                       dict(action="touch", part="part:0,0:Rope", point=[1])):
+            try:
+                invalid.request("act", **action)
+            except SimError:
+                pass
+            else:
+                failures.append(f"malformed action was accepted: {action}")
+        invalid.request("end")
+        invalid.loaded = False
+
+        # A rejected action makes a rewind inexact even when the hashes match.
+        rejected = Sim(header.level, header.blueprint, seed, max_frames=50, connection=connection)
+        rejected.load()
+        rejected.request("act", action="touch", part="not-a-part")
+        try:
+            rejected.step()
+        except SimError:
+            pass
+        rewind = rejected.rewind(rejected.frame)
+        if rewind["exact"]:
+            failures.append("rewind reported exact after a rejected action")
+        rejected.request("end")
+        rejected.loaded = False
     finally:
         if args.shutdown:
             try:

@@ -42,6 +42,7 @@ using Random = UnityEngine.Random;
 // screenshot, result, hashes, end, shutdown. See the README.
 public static class SimHost
 {
+	private const int MaxLineLength = 1024 * 1024;
 	public const int DefaultPort = 47610;
 	public const int ProtocolVersion = 1;
 
@@ -188,6 +189,10 @@ public static class SimHost
 
 		public IEnumerator Serve(TcpClient client)
 		{
+			// A dead or trickling client must not block the frame forever; a
+			// partial line older than the receive timeout closes the session.
+			client.ReceiveTimeout = 5000;
+			client.SendTimeout = 5000;
 			var stream = client.GetStream();
 			reader = new StreamReader(stream, new UTF8Encoding(false));
 			writer = new StreamWriter(stream, new UTF8Encoding(false)) { NewLine = "\n", AutoFlush = true };
@@ -203,7 +208,7 @@ public static class SimHost
 				{
 					line = null;
 				}
-				if (line == null)
+				if (line == null || line.Length > MaxLineLength)
 				{
 					break;
 				}

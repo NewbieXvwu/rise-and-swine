@@ -1944,19 +1944,22 @@ public class Contraption : WPFMonoBehaviour
 				m_stopTimer = 0f;
 			}
 		}
-		for (int i = 0; i < GuiManager.PointerCount; i++)
+		if (ReplayFixture.HudInput == null)
 		{
-			GuiManager.Pointer pointer = GuiManager.GetPointer(i);
-			if (pointer.down && !pointer.onWidget)
+			for (int i = 0; i < GuiManager.PointerCount; i++)
 			{
-				Vector3 position = pointer.position;
-				position.z = m_gameCamera.farClipPlane;
-				Vector3 vector = WPFMonoBehaviour.ScreenToZ0(position);
-				BasePart basePart = PartUnderTouch(vector);
-				if (basePart)
+				GuiManager.Pointer pointer = GuiManager.GetPointer(i);
+				if (pointer.down && !pointer.onWidget)
 				{
-					basePart.ProcessTouch(vector);
-					EventManager.Send(default(UserInputEvent));
+					Vector3 position = pointer.position;
+					position.z = m_gameCamera.farClipPlane;
+					Vector3 vector = WPFMonoBehaviour.ScreenToZ0(position);
+					BasePart basePart = PartUnderTouch(vector);
+					if (basePart)
+					{
+						basePart.ProcessTouch(vector);
+						EventManager.Send(default(UserInputEvent));
+					}
 				}
 			}
 		}
