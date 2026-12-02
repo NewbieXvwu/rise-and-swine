@@ -49,6 +49,7 @@ public static class SpineBatchCutover
 		public float TimeScale;
 		public bool Realtime;
 		public string InitialSkin;
+		public bool Enabled;
 	}
 
 	private static readonly Rig[] Rigs =
@@ -129,7 +130,8 @@ public static class SpineBatchCutover
 		{
 			int count = CutHierarchy(rig, new[] { root.transform }, data, donor);
 			if (count == 0) throw new InvalidOperationException(rig.Name + ": no SkeletonAnimation or baked player in " + prefabPath);
-			PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+			PrefabUtility.SaveAsPrefabAsset(root, prefabPath, out bool saved);
+			if (!saved) throw new InvalidOperationException("Could not save " + prefabPath);
 		}
 		finally
 		{
@@ -150,7 +152,7 @@ public static class SpineBatchCutover
 			int count = CutHierarchy(rig, transforms, data, donor);
 			if (count == 0) throw new InvalidOperationException(rig.Name + ": no SkeletonAnimation or baked player in " + scenePath);
 			EditorSceneManager.MarkSceneDirty(scene);
-			EditorSceneManager.SaveScene(scene);
+			if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save " + scenePath);
 		}
 		finally
 		{
@@ -164,6 +166,7 @@ public static class SpineBatchCutover
 		public SourceConfig Config;
 		public Dictionary<string, Transform> Bones;
 		public List<OverrideInfo> Overrides;
+		public SkeletonRenderer Source;
 	}
 
 	private sealed class OverrideInfo
@@ -181,7 +184,7 @@ public static class SpineBatchCutover
 	/// <summary>A serialized object reference to a component the cutover removes.</summary>
 	private sealed class FieldReference
 	{
-		public MonoBehaviour Behaviour;
+		public Component Consumer;
 		public string Path;
 		/// <summary>The cut skeleton GameObject whose player the field must point at.</summary>
 		public GameObject Owner;
@@ -210,15 +213,16 @@ public static class SpineBatchCutover
 			{
 				existing[playback] = playback.Clip;
 			}
-			foreach (SkeletonAnimation animation in root.GetComponentsInChildren<SkeletonAnimation>(true))
+			foreach (SkeletonRenderer skeleton in root.GetComponentsInChildren<SkeletonRenderer>(true))
 			{
-				if (animation.skeletonDataAsset != data) continue;
+				if (skeleton.skeletonDataAsset != data) continue;
 				cuts.Add(new CutTarget
 				{
-					Target = animation.transform,
-					Config = ReadSource(animation, rig),
-					Bones = SourceBones(animation),
-					Overrides = SourceOverrides(animation),
+					Target = skeleton.transform,
+					Config = ReadSource(skeleton, rig),
+					Bones = SourceBones(skeleton),
+					Overrides = SourceOverrides(skeleton),
+					Source = skeleton,
 				});
 			}
 			foreach (SpineCompactPlayback playback in root.GetComponentsInChildren<SpineCompactPlayback>(true))
@@ -234,22 +238,11 @@ public static class SpineBatchCutover
 				});
 			}
 		}
-		List<FieldReference> fields = RemovedReferences(roots, cuts);
+		HashSet<Component> removed = RemovedComponents(cuts);
+		List<FieldReference> fields = RemovedReferences(roots, removed);
 		var players = new Dictionary<GameObject, SpineCompactPlayback>();
 		foreach (CutTarget cut in cuts)
 		{
-			// An Override-only follower can name a bone that has no Follow
-			// follower (TankFill_Bottom in the workshop); the donor still has
-			// that bone, so include it before the hierarchy is copied.
-			foreach (OverrideInfo over in cut.Overrides)
-			{
-				if (!cut.Bones.ContainsKey(over.BoneName))
-				{
-					Transform sourceBone = FindChild(donor.transform, over.BoneName);
-					if (sourceBone != null) cut.Bones[over.BoneName] = sourceBone;
-				}
-			}
-			RemoveSkeleton(cut.Target.gameObject);
 			var copied = new HashSet<Transform>();
 			CopyBoneChildren(donor.transform, cut.Target, cut.Bones, cut.Target.gameObject.layer, copied);
 			RemoveStaleRenderers(cut.Target, copied);
@@ -261,11 +254,24 @@ public static class SpineBatchCutover
 			playback.SetTimeSource(cut.Config.Realtime ? SpineCompactPlayback.TimeSource.RealTime : SpineCompactPlayback.TimeSource.Scaled);
 			playback.SetDefaultMix(data.defaultMix);
 			playback.InitialSkinName = cut.Config.InitialSkin;
+			playback.enabled = cut.Config.Enabled;
 			// The Edit-mode preview mesh is never saved; the asset keeps none.
 			cut.Target.GetComponent<MeshFilter>().sharedMesh = null;
 			players[cut.Target.gameObject] = playback;
 		}
 		AssignPlaybackFields(fields, players);
+		foreach (Component component in removed)
+		{
+			if (component is SkeletonUtilityBone) UnityEngine.Object.DestroyImmediate(component);
+		}
+		foreach (Component component in removed)
+		{
+			if (component is SkeletonUtility) UnityEngine.Object.DestroyImmediate(component);
+		}
+		foreach (CutTarget cut in cuts)
+		{
+			if (cut.Source != null) UnityEngine.Object.DestroyImmediate(cut.Source);
+		}
 		foreach (var pair in existing)
 		{
 			if (pair.Key == null) continue;
@@ -279,21 +285,22 @@ public static class SpineBatchCutover
 	}
 
 	/// <summary>The serialized SkeletonAnimation configuration, not its runtime state.</summary>
-	private static SourceConfig ReadSource(SkeletonAnimation animation, Rig rig)
+	private static SourceConfig ReadSource(SkeletonRenderer skeleton, Rig rig)
 	{
-		var serialized = new SerializedObject(animation);
-		string skin = serialized.FindProperty("initialSkinName").stringValue;
+		string skin = skeleton.initialSkinName;
 		if (!string.IsNullOrEmpty(rig.InitialSkin) && skin != rig.InitialSkin)
 		{
-			throw new InvalidOperationException(rig.Name + ": " + animation.name + " starts with skin '" + skin + "', the rig expects '" + rig.InitialSkin + "'.");
+			throw new InvalidOperationException(rig.Name + ": " + skeleton.name + " starts with skin '" + skin + "', the rig expects '" + rig.InitialSkin + "'.");
 		}
+		var animation = skeleton as SkeletonAnimation;
 		return new SourceConfig
 		{
-			AnimationName = serialized.FindProperty("_animationName").stringValue ?? string.Empty,
-			Loop = serialized.FindProperty("loop").boolValue,
-			TimeScale = serialized.FindProperty("timeScale").floatValue,
+			AnimationName = animation == null ? string.Empty : new SerializedObject(animation).FindProperty("_animationName").stringValue,
+			Loop = animation != null && animation.loop,
+			TimeScale = animation != null ? animation.timeScale : 1f,
 			Realtime = animation is RealtimeSkeletonAnimation,
 			InitialSkin = skin,
+			Enabled = skeleton.enabled,
 		};
 	}
 
@@ -305,15 +312,16 @@ public static class SpineBatchCutover
 			Loop = playback.Loop,
 			TimeScale = playback.TimeScale,
 			Realtime = playback.CurrentTimeSource == SpineCompactPlayback.TimeSource.RealTime,
-			InitialSkin = string.IsNullOrEmpty(rig.InitialSkin) ? playback.InitialSkinName : rig.InitialSkin,
+			InitialSkin = !string.IsNullOrEmpty(rig.InitialSkin) && (string.IsNullOrEmpty(playback.InitialSkinName) || playback.InitialSkinName == "default") ? rig.InitialSkin : playback.InitialSkinName,
+			Enabled = playback.enabled,
 		};
 	}
 
 	/// <summary>The SkeletonUtility follower of each bone; it becomes that bone, so socket children follow.</summary>
-	private static Dictionary<string, Transform> SourceBones(SkeletonAnimation animation)
+	private static Dictionary<string, Transform> SourceBones(SkeletonRenderer skeleton)
 	{
 		var bones = new Dictionary<string, Transform>(StringComparer.Ordinal);
-		foreach (SkeletonUtilityBone bone in animation.GetComponentsInChildren<SkeletonUtilityBone>(true))
+		foreach (SkeletonUtilityBone bone in SourceFollowers(skeleton))
 		{
 			if (bone.mode != SkeletonUtilityBone.Mode.Follow) continue;
 			if (!bone.position || !bone.rotation || !bone.scale)
@@ -329,10 +337,10 @@ public static class SpineBatchCutover
 	}
 
 	/// <summary>The Override followers read a driver Transform; the baked bone carries that data.</summary>
-	private static List<OverrideInfo> SourceOverrides(SkeletonAnimation animation)
+	private static List<OverrideInfo> SourceOverrides(SkeletonRenderer skeleton)
 	{
 		var overrides = new List<OverrideInfo>();
-		foreach (SkeletonUtilityBone bone in animation.GetComponentsInChildren<SkeletonUtilityBone>(true))
+		foreach (SkeletonUtilityBone bone in SourceFollowers(skeleton))
 		{
 			if (bone.mode != SkeletonUtilityBone.Mode.Override) continue;
 			if (string.IsNullOrEmpty(bone.boneName))
@@ -397,25 +405,12 @@ public static class SpineBatchCutover
 		}
 	}
 
-	private static void RemoveSkeleton(GameObject owner)
+	private static IEnumerable<SkeletonUtilityBone> SourceFollowers(SkeletonRenderer skeleton)
 	{
-		foreach (SkeletonUtilityBone bone in owner.GetComponentsInChildren<SkeletonUtilityBone>(true)) UnityEngine.Object.DestroyImmediate(bone);
-		foreach (SkeletonUtility utility in owner.GetComponentsInChildren<SkeletonUtility>(true)) UnityEngine.Object.DestroyImmediate(utility);
-		SkeletonAnimation animation = owner.GetComponent<SkeletonAnimation>();
-		if (animation != null) UnityEngine.Object.DestroyImmediate(animation);
-		SkeletonRenderer renderer = owner.GetComponent<SkeletonRenderer>();
-		if (renderer != null) UnityEngine.Object.DestroyImmediate(renderer);
-	}
-
-	private static Transform FindChild(Transform root, string name)
-	{
-		if (root.name == name) return root;
-		for (int i = 0; i < root.childCount; i++)
+		foreach (SkeletonUtilityBone bone in skeleton.GetComponentsInChildren<SkeletonUtilityBone>(true))
 		{
-			Transform found = FindChild(root.GetChild(i), name);
-			if (found != null) return found;
+			if (bone.GetComponentInParent<SkeletonRenderer>(true) == skeleton) yield return bone;
 		}
-		return null;
 	}
 
 	private static void CopyBoneChildren(Transform source, Transform parent, Dictionary<string, Transform> bones, int layer, HashSet<Transform> copied)
@@ -443,6 +438,9 @@ public static class SpineBatchCutover
 				target = new GameObject(child.name).transform;
 				target.SetParent(parent, false);
 			}
+			// An override-only follower has no source bone to reuse. Record the
+			// donor bone's new counterpart so CopyOverrides can wire its driver.
+			if (!isRenderer) bones[child.name] = target;
 			target.localPosition = child.localPosition;
 			target.localRotation = child.localRotation;
 			target.localScale = child.localScale;
@@ -480,25 +478,29 @@ public static class SpineBatchCutover
 	/// reference whose field is already typed SpineCompactPlayback no longer
 	/// binds and is recovered by its raw ID.
 	/// </summary>
-	private static List<FieldReference> RemovedReferences(Transform[] roots, List<CutTarget> cuts)
+	private static HashSet<Component> RemovedComponents(List<CutTarget> cuts)
 	{
 		var removed = new HashSet<Component>();
-		var owners = new HashSet<GameObject>();
 		foreach (CutTarget cut in cuts)
 		{
-			owners.Add(cut.Target.gameObject);
-			foreach (SkeletonUtilityBone bone in cut.Target.GetComponentsInChildren<SkeletonUtilityBone>(true)) removed.Add(bone);
-			foreach (SkeletonUtility utility in cut.Target.GetComponentsInChildren<SkeletonUtility>(true)) removed.Add(utility);
-			SkeletonRenderer skeleton = cut.Target.GetComponent<SkeletonRenderer>();
-			if (skeleton != null) removed.Add(skeleton);
+			if (cut.Source == null) continue;
+			removed.Add(cut.Source);
+			foreach (SkeletonUtilityBone bone in SourceFollowers(cut.Source)) removed.Add(bone);
+			foreach (SkeletonUtility utility in cut.Target.GetComponents<SkeletonUtility>()) removed.Add(utility);
 		}
+		return removed;
+	}
+
+	private static List<FieldReference> RemovedReferences(Transform[] roots, HashSet<Component> removed)
+	{
 		var fields = new List<FieldReference>();
+		if (removed.Count == 0) return fields;
 		foreach (Transform root in roots)
 		{
-			foreach (MonoBehaviour behaviour in root.GetComponentsInChildren<MonoBehaviour>(true))
+			foreach (Component consumer in root.GetComponentsInChildren<Component>(true))
 			{
-				if (behaviour == null || removed.Contains(behaviour)) continue;
-				var serialized = new SerializedObject(behaviour);
+				if (consumer == null || removed.Contains(consumer)) continue;
+				using var serialized = new SerializedObject(consumer);
 				SerializedProperty property = serialized.GetIterator();
 				while (property.Next(true))
 				{
@@ -510,12 +512,12 @@ public static class SpineBatchCutover
 						value = EditorUtility.EntityIdToObject(entityId);
 					}
 					if (!(value is Component component) || !removed.Contains(component)) continue;
-					string label = behaviour.GetType().Name + "." + property.propertyPath + " on " + behaviour.name;
-					if (!(component is SkeletonRenderer) || !owners.Contains(component.gameObject))
+					string label = consumer.GetType().Name + "." + property.propertyPath + " on " + consumer.name;
+					if (!(component is SkeletonRenderer))
 					{
 						throw new InvalidOperationException(label + " references the " + component.GetType().Name + " the cutover removes; nothing replaces it.");
 					}
-					fields.Add(new FieldReference { Behaviour = behaviour, Path = property.propertyPath, Owner = component.gameObject });
+					fields.Add(new FieldReference { Consumer = consumer, Path = property.propertyPath, Owner = component.gameObject });
 				}
 			}
 		}
@@ -532,15 +534,16 @@ public static class SpineBatchCutover
 		foreach (FieldReference field in fields)
 		{
 			SpineCompactPlayback playback = players[field.Owner];
-			var serialized = new SerializedObject(field.Behaviour);
+			using var serialized = new SerializedObject(field.Consumer);
 			SerializedProperty property = serialized.FindProperty(field.Path);
-			property.objectReferenceValue = playback;
-			serialized.ApplyModifiedPropertiesWithoutUndo();
-			serialized.Update();
-			if (serialized.FindProperty(field.Path).objectReferenceValue != playback)
+			if (property != null)
 			{
-				throw new InvalidOperationException(field.Behaviour.GetType().Name + "." + field.Path + " on " + field.Behaviour.name + " cannot hold the SpineCompactPlayback that replaces its skeleton; change the field's type first.");
+				property.objectReferenceValue = playback;
+				serialized.ApplyModifiedPropertiesWithoutUndo();
+				serialized.Update();
+				if (property.objectReferenceValue == playback) continue;
 			}
+			throw new InvalidOperationException(field.Consumer.GetType().Name + "." + field.Path + " on " + field.Consumer.name + " cannot hold the SpineCompactPlayback that replaces its skeleton; change the field's type first.");
 		}
 	}
 

@@ -45,6 +45,8 @@ PlayModeSmokeTests.Property(string)	SupportType.GetProperty(name)	test: TestSupp
 PlayModeSmokeTests.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
 SaveCompatFixture.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
 SpineBakeParityTests.AssertConst(Type,string,object)	type.GetField(name)	test: constant names are string constants at the callers
+SpineBatchCutover.AssignPlaybackFields(List<FieldReference>,Dictionary<GameObject,SpineCompactPlayback>)	serialized.FindProperty(field.Path)	reads the property path captured from the same object during reference discovery before its skeleton is replaced
+SpineCompactReferencesTests.ReadCompactFields(string)	type.GetFields()	test: lists serialized fields by compact component type on the MonoBehaviour bound by the asset's script GUID
 WorldTextConverter.HolderProperty(GameObject[],Reference,out SerializedObject)	serialized.FindProperty(reference.property)	serialized property paths that CaptureReferences recorded from SerializedProperty.propertyPath of references to the converted texts
 WorldTextLayoutTests.Call(string)	Parity.GetMethod(name)	test support: WorldTextParity method names, string constants at the callers
 WorldTextLayoutTests.Field(string)	Parity.GetField(name)	test support: WorldTextParity field names, string constants at the callers

@@ -72,6 +72,14 @@ Status: proposed
 
 剩余 32 个 rig 按 [spine-bake-batch-plan.md](../../../docs/research/spine-bake-batch-plan.md) 分批：先做无 inheritance/weighted/FFD/constraint 的 region-only（Batch 1：CakeBar、EpicWow、JackPotStar、Loot_Box_Scrap），再做耳朵 inheritScale、事件/剪切、weighted/skin、FFD/draw-order，最后做 Craft_Machine/RoadHogs/GroundHogDay 的 IK/transform/path constraint 和 Cake Race 堆叠 track；每个 PR 4–6 个 rig，带 Spine 参考 parity、自然首帧 E6、2x 数据上限、strict replay 和 PlayMode。最后一个 PR 才删除 Spine runtime、SharpJson 和 JSON，并更新 THIRD-PARTY-NOTICES。`CakeBar` 先按静态背景转换，真实堆叠 timer 语义与 `Bomb` 在 constraint/timer 批次重新验收。
 
+## 骨骼逐位对照与工坊皮肤
+
+SBC7 存储 Spine 算出的原始 region 角点和骨骼长度。角点及 UV 按浮点位模式去重。运行时直接用骨矩阵变换角点，加权网格则按原影响顺序累加。角点先归一化再还原会改变顶点，舍入去重也会合并本来不同的几何。ElPorkado 同步重烘，恢复旧 SBC2 未保存的耳骨缩放继承标志。
+
+工坊烘焙全部皮肤。附件轨保留原始键，由播放时的当前皮肤及默认皮肤解析。工坊初始使用 Normal，外星转换设置 Alien 后重新初始化，沿用原版换肤和附件选择的顺序。约束的时间轴仍按各自类型索引。求解顺序照 Spine 3.4 的缓存读取骨骼和目标，同深度的 IK 后声明先执行，然后处理路径和变换约束。路径长度间距与链末端计算都使用骨骼定义的长度。
+
+切换工具在移除旧组件前记录所有场景根节点或预制件内的序列化引用，并确认新播放器能回填引用。已有调用方使用紧凑播放器类型。编辑模式测试通过脚本类型和 YAML 检查场景及预制件的空引用，检查期间无需打开场景。逐帧对照覆盖普通及外星机身的附件、约束顺序和每根骨骼的矩阵位模式。
+
 ## 切换前必须完成（评审遗留）
 
 - **层和外部排序**：已解决：骨架保留源 `MeshRenderer` 的 layer、sorting layer 和 order，整体画成一张网格；draw order 在网格内部（见“状态机移植”）。

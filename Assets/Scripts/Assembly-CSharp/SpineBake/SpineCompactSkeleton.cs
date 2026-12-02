@@ -1607,14 +1607,7 @@ public sealed class SpineCompactSkeleton
 	/// <summary>The baked bone's world matrix, for parity against Spine.</summary>
 	public bool GetBoneWorld(string path, out float a, out float b, out float c, out float d, out float worldX, out float worldY)
 	{
-		if (!m_Bones.TryGetValue(path, out BoneState bone))
-		{
-			foreach (KeyValuePair<string, BoneState> pair in m_Bones)
-			{
-				if (pair.Key.EndsWith("/" + path, StringComparison.Ordinal)) { bone = pair.Value; break; }
-			}
-		}
-		if (bone != null)
+		if (m_Bones.TryGetValue(path, out BoneState bone))
 		{
 			a = bone.A;
 			b = bone.B;
