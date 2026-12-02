@@ -23,6 +23,7 @@ public static class SpineBatchCutover
 		public string Data;
 		public string[] Prefabs;
 		public string[] Scenes;
+		public string SkinName;
 	}
 
 	private sealed class SourceConfig
@@ -60,7 +61,7 @@ public static class SpineBatchCutover
 			var options = new SpineBakeOptions
 			{
 				OutputFolder = "Assets/SpineBaked/Batch1/" + rig.Name,
-				SkinName = "default",
+				SkinName = string.IsNullOrEmpty(rig.SkinName) ? "default" : rig.SkinName,
 				DefaultAnimation = string.Empty,
 				PrefabName = rig.Name + "_Baked",
 			};
@@ -79,6 +80,29 @@ public static class SpineBatchCutover
 		new Rig { Name = "TV_Balloon", Data = "Assets/ScriptableObject/TV_Balloon_SkeletonData.asset", Prefabs = Array.Empty<string>(), Scenes = new[] { "Assets/Scene/Scenes/UI/CakeRaceMenu.unity", "Assets/Scene/Scenes/UI/MainMenu.unity" } },
 	};
 
+	[MenuItem("Tools/Rise and Swine/Spine Bake/Batch 8 IK")]
+	public static void BakeAndCutOverBatch8Ik()
+	{
+		foreach (Rig rig in Batch8Ik)
+		{
+			SkeletonDataAsset data = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.Data);
+			if (data == null) throw new InvalidOperationException("Missing " + rig.Data);
+			if (data.fromAnimation.Length > 0) throw new InvalidOperationException(rig.Name + " has per-pair mixes; the cutover only carries the default mix.");
+			var options = new SpineBakeOptions
+			{
+				OutputFolder = "Assets/SpineBaked/Batch8/" + rig.Name,
+				SkinName = string.IsNullOrEmpty(rig.SkinName) ? "default" : rig.SkinName,
+				DefaultAnimation = string.Empty,
+				PrefabName = rig.Name + "_Baked",
+			};
+			SpineBakeResult result = SpineCompactBaker.BakeRig(data, options);
+			foreach (string prefab in rig.Prefabs) CutPrefab(rig, data, result.PrefabPath, prefab);
+			foreach (string scene in rig.Scenes) CutScene(rig, data, result.PrefabPath, scene);
+			Debug.Log("Batch 8 IK: " + rig.Name + " baked " + result.RendererCount + " renderers");
+		}
+		AssetDatabase.SaveAssets();
+	}
+
 	[MenuItem("Tools/Rise and Swine/Spine Bake/Batch 7 Constraints")]
 	public static void BakeAndCutOverBatch7Constraints()
 	{
@@ -90,7 +114,7 @@ public static class SpineBatchCutover
 			var options = new SpineBakeOptions
 			{
 				OutputFolder = "Assets/SpineBaked/Batch7/" + rig.Name,
-				SkinName = "default",
+				SkinName = string.IsNullOrEmpty(rig.SkinName) ? "default" : rig.SkinName,
 				DefaultAnimation = string.Empty,
 				PrefabName = rig.Name + "_Baked",
 			};
@@ -113,7 +137,7 @@ public static class SpineBatchCutover
 			var options = new SpineBakeOptions
 			{
 				OutputFolder = "Assets/SpineBaked/Batch7/" + rig.Name,
-				SkinName = "default",
+				SkinName = string.IsNullOrEmpty(rig.SkinName) ? "default" : rig.SkinName,
 				DefaultAnimation = string.Empty,
 				PrefabName = rig.Name + "_Baked",
 			};
@@ -136,7 +160,7 @@ public static class SpineBatchCutover
 			var options = new SpineBakeOptions
 			{
 				OutputFolder = "Assets/SpineBaked/Batch6/" + rig.Name,
-				SkinName = "default",
+				SkinName = string.IsNullOrEmpty(rig.SkinName) ? "default" : rig.SkinName,
 				DefaultAnimation = string.Empty,
 				PrefabName = rig.Name + "_Baked",
 			};
@@ -158,7 +182,7 @@ public static class SpineBatchCutover
 			var options = new SpineBakeOptions
 			{
 				OutputFolder = "Assets/SpineBaked/Batch2/" + rig.Name,
-				SkinName = "default",
+				SkinName = string.IsNullOrEmpty(rig.SkinName) ? "default" : rig.SkinName,
 				DefaultAnimation = string.Empty,
 				PrefabName = rig.Name + "_Baked",
 			};
@@ -175,6 +199,12 @@ public static class SpineBatchCutover
 		new Rig { Name = "Judge_Pig", Data = "Assets/ScriptableObject/Judge_Pig_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab" }, Scenes = Array.Empty<string>() },
 		new Rig { Name = "FindTheStatues", Data = "Assets/ScriptableObject/FindTheStatues_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/EpisodeButtonStatueSandbox.prefab" }, Scenes = Array.Empty<string>() },
 		new Rig { Name = "EndScreen_Score", Data = "Assets/ScriptableObject/EndScreen_Score_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab" }, Scenes = Array.Empty<string>() },
+	};
+
+	private static readonly Rig[] Batch8Ik =
+	{
+		new Rig { Name = "Craft_Machine", Data = "Assets/ScriptableObject/Craft_Machine_SkeletonData.asset", Prefabs = Array.Empty<string>(), Scenes = new[] { "Assets/Scene/Scenes/UI/Workshop.unity" }, SkinName = "Normal" },
+		new Rig { Name = "Crafting_Curtain", Data = "Assets/ScriptableObject/Crafting_Curtain_SkeletonData.asset", Prefabs = Array.Empty<string>(), Scenes = new[] { "Assets/Scene/Scenes/UI/Workshop.unity" } },
 	};
 
 	private static readonly Rig[] Batch7Constraints =
@@ -211,7 +241,7 @@ public static class SpineBatchCutover
 			var options = new SpineBakeOptions
 			{
 				OutputFolder = "Assets/SpineBaked/Batch3/" + rig.Name,
-				SkinName = "default",
+				SkinName = string.IsNullOrEmpty(rig.SkinName) ? "default" : rig.SkinName,
 				DefaultAnimation = string.Empty,
 				PrefabName = rig.Name + "_Baked",
 			};
@@ -233,7 +263,7 @@ public static class SpineBatchCutover
 			var options = new SpineBakeOptions
 			{
 				OutputFolder = "Assets/SpineBaked/Batch4/" + rig.Name,
-				SkinName = "default",
+				SkinName = string.IsNullOrEmpty(rig.SkinName) ? "default" : rig.SkinName,
 				DefaultAnimation = string.Empty,
 				PrefabName = rig.Name + "_Baked",
 			};
@@ -255,7 +285,7 @@ public static class SpineBatchCutover
 			var options = new SpineBakeOptions
 			{
 				OutputFolder = "Assets/SpineBaked/Batch5/" + rig.Name,
-				SkinName = "default",
+				SkinName = string.IsNullOrEmpty(rig.SkinName) ? "default" : rig.SkinName,
 				DefaultAnimation = string.Empty,
 				PrefabName = rig.Name + "_Baked",
 			};
@@ -380,6 +410,17 @@ public static class SpineBatchCutover
 		}
 		foreach (CutTarget cut in cuts)
 		{
+			// An Override-only follower can name a bone that has no Follow
+			// follower (TankFill_Bottom in the workshop); the donor still has
+			// that bone, so include it before the hierarchy is copied.
+			foreach (OverrideInfo over in cut.Overrides)
+			{
+				if (!cut.Bones.ContainsKey(over.BoneName))
+				{
+					Transform sourceBone = FindChild(donor.transform, over.BoneName);
+					if (sourceBone != null) cut.Bones[over.BoneName] = sourceBone;
+				}
+			}
 			RemoveSkeleton(cut.Target.gameObject);
 			CopyBoneChildren(donor.transform, cut.Target, cut.Bones, cut.Target.gameObject.layer);
 			CopyOverrides(cut);
@@ -525,6 +566,17 @@ public static class SpineBatchCutover
 		if (animation != null) UnityEngine.Object.DestroyImmediate(animation);
 		SkeletonRenderer renderer = owner.GetComponent<SkeletonRenderer>();
 		if (renderer != null) UnityEngine.Object.DestroyImmediate(renderer);
+	}
+
+	private static Transform FindChild(Transform root, string name)
+	{
+		if (root.name == name) return root;
+		for (int i = 0; i < root.childCount; i++)
+		{
+			Transform found = FindChild(root.GetChild(i), name);
+			if (found != null) return found;
+		}
+		return null;
 	}
 
 	private static void CopyBoneChildren(Transform source, Transform parent, Dictionary<string, Transform> bones, int layer)

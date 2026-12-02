@@ -36,6 +36,7 @@ public static class SpineBakeParity
 		/// <summary>The rig's own GameObject under the prefab root; empty for a root player.</summary>
 		public string PlayerPath;
 		public float PixelsPerUnit;
+		public string SkinName;
 	}
 
 	internal static readonly Rig[] Batch1 =
@@ -83,6 +84,12 @@ public static class SpineBakeParity
 		new Rig { Name = "Hidden_Loot", DataPath = "Assets/ScriptableObject/Hidden_Loot_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeLootCrate.prefab", PlayerPath = "PigAnimation", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	};
 
+	internal static readonly Rig[] Batch8Ik =
+	{
+		new Rig { Name = "Craft_Machine", DataPath = "Assets/ScriptableObject/Craft_Machine_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch8/Craft_Machine/Craft_Machine_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit, SkinName = "Normal" },
+		new Rig { Name = "Crafting_Curtain", DataPath = "Assets/ScriptableObject/Crafting_Curtain_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch8/Crafting_Curtain/Crafting_Curtain_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+	};
+
 	internal static readonly Rig[] Batch7Constraints =
 	{
 		new Rig { Name = "RoadHogs", DataPath = "Assets/ScriptableObject/RoadHogs_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonRace.prefab", PlayerPath = "EpisodeAnimation", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
@@ -126,6 +133,7 @@ public static class SpineBakeParity
 			RunBatch6,
 			RunBatch7Constraints,
 			RunBatch7,
+			RunBatch8Ik,
 			CheckBatchSetup,
 			CheckFollowerTransforms,
 			SpineBakeCallbackParity.Run,
@@ -568,7 +576,7 @@ public static class SpineBakeParity
 		using (var baked = new BakedInstance(rig.PrefabPath, dataAsset, playerPath: rig.PlayerPath))
 		{
 			var reference = new Skeleton(data);
-			reference.SetSkin(data.DefaultSkin);
+			reference.SetSkin(string.IsNullOrEmpty(rig.SkinName) ? data.DefaultSkin : data.FindSkin(rig.SkinName));
 			LiveInstance live = null;
 			try
 			{
@@ -801,6 +809,15 @@ public static class SpineBakeParity
 		SpineCompactSkeleton compact = playback.Skeleton;
 		SpineCompactClipData clip = SpineCompactFormat.Unpack(playback.Clip.bytes)[0];
 		int index = 0;
+		foreach (IkConstraintData constraint in data.IkConstraints)
+		{
+			for (int i = 0; i < constraint.Bones.Count; i++)
+			{
+				string error = CompareBone(label, reference.FindBone(constraint.Bones[i].Name), compact, clip.Constraints[index].BonePaths[i]);
+				if (error != null) return error;
+			}
+			index++;
+		}
 		foreach (TransformConstraintData constraint in data.TransformConstraints)
 		{
 			for (int i = 0; i < constraint.Bones.Count; i++)
@@ -863,6 +880,42 @@ public static class SpineBakeParity
 			{
 				if (animation.skeletonDataAsset == data[i]) return prefabs[i] + ": legacy " + data[i].name + " SkeletonAnimation remains";
 			}
+		}
+		return null;
+	}
+
+	private static string CheckIkBones(Rig rig)
+	{
+		SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.DataPath);
+		if (dataAsset == null) return rig.Name + ": missing " + rig.DataPath;
+		SkeletonData data = dataAsset.GetSkeletonData(false);
+		if (data.IkConstraints.Count == 0) return null;
+		using (var baked = new BakedInstance(rig.PrefabPath, dataAsset, playerPath: rig.PlayerPath))
+		{
+			var reference = new Skeleton(data);
+			reference.SetSkin(string.IsNullOrEmpty(rig.SkinName) ? data.DefaultSkin : data.FindSkin(rig.SkinName));
+			foreach (Animation animation in data.Animations)
+			{
+				for (int i = 0; i <= 200; i++)
+				{
+					float time = animation.Duration * i / 200f;
+					SamplePose(reference, animation, baked.Playback, time, false);
+					string error = CompareConstraintBones(rig.Name + " " + animation.Name + " t=" + time.ToString("R", CultureInfo.InvariantCulture), reference, baked.Playback, data);
+					if (error != null) return error;
+				}
+			}
+		}
+		return null;
+	}
+
+	public static string RunBatch8Ik()
+	{
+		foreach (Rig rig in Batch8Ik)
+		{
+			string bones = CheckIkBones(rig);
+			if (bones != null) return bones;
+			string error = RunRigSampling(rig);
+			if (error != null) return error;
 		}
 		return null;
 	}

@@ -27,6 +27,9 @@ public sealed class SpineCompactConstraint
 	public float TranslateMix;
 	public float ScaleMix;
 	public float ShearMix;
+	/// <summary>IK only: setup mix and bend direction.</summary>
+	public float Mix;
+	public int BendDirection = 1;
 	public float Position;
 	public float Spacing;
 	public int PositionMode;
