@@ -38,9 +38,9 @@ using UnityEngine.UIElements;
 //   game time almost stops, and one frame afterwards brings it to exactly one
 //   step past the moment the load began. Every capture therefore happens at
 //   the same Time.time in every run, with the same physics step phase.
-//   (Animations driven by Time.realtimeSinceStartup, such as some menu
-//   buttons and scrolling textures, still differ; compare.py's noise
-//   baseline accounts for them);
+// - GameTime.CaptureRealtime makes the realtime deltas (RealtimeSkeletonAnimation,
+//   the menu shine, scrolling textures) advance by captureDeltaTime too, so
+//   they no longer differ by wall-clock time between runs;
 // - UnityEngine.Random is reseeded before every target, so blinking, facial
 //   expressions and the other random visuals replay the same sequence;
 // - particle systems are restarted with a fixed seed when a target is ready;
@@ -102,6 +102,7 @@ public class ScreenshotCapture : MonoBehaviour
 #endif
 		// Held still until the main menu is up, like every later load.
 		Time.captureDeltaTime = FrozenStep;
+		GameTime.CaptureRealtime = true;
 		Application.runInBackground = true;
 		GameObject gameObject = new GameObject("RS Screenshot Capture");
 		DontDestroyOnLoad(gameObject);
@@ -269,6 +270,7 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("ui/level_selection/SandboxLevelSelection", () => MenuScreen("ui/level_selection/SandboxLevelSelection", "SandboxLevelSelection", () => Singleton<Loader>.Instance.LoadLevel("SandboxLevelSelection", GameManager.GameState.SandboxLevelSelection, false, true))));
 		list.Add(new Target("ui/level_selection/RaceLevelSelection", () => MenuScreen("ui/level_selection/RaceLevelSelection", "RaceLevelSelection", () => gameManager.LoadRaceLevelSelection())));
 		list.Add(new Target("ui/cake_race_menu", () => MenuScreen("ui/cake_race_menu", "CakeRaceMenu", () => gameManager.LoadCakeRaceMenu(false))));
+		list.Add(new Target("ui/credits", () => CreditsScreen("ui/credits")));
 		list.Add(new Target("ui/king_pig_feed", () => MenuScreen("ui/king_pig_feed", "KingPigFeed", () => Singleton<GameManager>.Instance.LoadKingPigFeed(false))));
 		if (ScreenshotCapture.HasFlag("-rs-capture-batch1"))
 		{
@@ -1772,6 +1774,46 @@ public class ScreenshotCapture : MonoBehaviour
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
 		yield return Settle(ScreenFrames * 2);
+		yield return Capture(id);
+	}
+
+	// The credits list at its top, for the realtime-pin verification and the
+	// credits text cutover.
+	private IEnumerator CreditsScreen(string id)
+	{
+		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+		MainMenu menu = FindAnyObjectByType<MainMenu>();
+		if (menu == null)
+		{
+			Fail(id, "credits", "no main menu");
+			yield break;
+		}
+		Stage(id, "open");
+		menu.OpenCredits();
+		CreditsScroller scroller = FindAnyObjectByType<CreditsScroller>(FindObjectsInactive.Include);
+		if (scroller == null)
+		{
+			Fail(id, "credits", "no credits scroller");
+			yield break;
+		}
+		scroller.m_disableScrolling = true;
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+		Camera camera = WPFMonoBehaviour.hudCamera;
+		float top = float.MinValue;
+		foreach (Renderer renderer in scroller.GetComponentsInChildren<Renderer>(true))
+		{
+			if (renderer.enabled && (renderer.GetComponent<TextMesh>() != null || renderer.GetComponent<TMPro.TMP_Text>() != null))
+			{
+				top = Mathf.Max(top, renderer.bounds.max.y);
+			}
+		}
+		if (top != float.MinValue && camera != null)
+		{
+			scroller.transform.position += Vector3.up * (camera.transform.position.y + camera.orthographicSize - 1f - top);
+		}
+		yield return Settle(ScreenFrames);
 		yield return Capture(id);
 	}
 
