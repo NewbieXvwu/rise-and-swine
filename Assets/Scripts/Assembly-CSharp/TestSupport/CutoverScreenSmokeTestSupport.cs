@@ -460,7 +460,7 @@ public static class CutoverScreenSmokeTestSupport
 				new LootCrate.AnalyticData("smoke", "0", LootCrate.AdWatched.NotApplicaple));
 			Require(dialog != null, "LootCrate.SpawnLootCrateOpeningDialog returned no dialog.");
 			yield return Settle(ScreenFrames);
-			ValidateActive("loot crate dialog", new[] { dialog.gameObject }, new Expect { Compact = 1, Tmp = 1 });
+			ValidateActive("loot crate dialog", new[] { dialog.gameObject }, new Expect { Compact = 8, Tmp = 1 });
 
 			LootCrateButton crate = dialog.GetComponentInChildren<LootCrateButton>(true);
 			Require(crate != null, "The loot crate dialog has no LootCrateButton.");
@@ -489,7 +489,7 @@ public static class CutoverScreenSmokeTestSupport
 			Require(crateOpened != null, "LootCrateOpenDialog has no crateOpened field.");
 			yield return WaitFor(() => (bool)crateOpened.GetValue(dialog), "the crate to open", 20f);
 			yield return Settle(ScreenFrames * 2);
-			ValidateActive("loot crate reward reveal", new[] { dialog.gameObject }, new Expect { Compact = 3 });
+			ValidateActive("loot crate reward reveal", new[] { dialog.gameObject }, new Expect { Compact = 8 });
 			CountPresent("loot crate dialog (all rewards)", new[] { dialog.gameObject }, out int compactPresent, out int playbackPresent, out int tmpPresent, out int textPresent, out int bakedPresent);
 			m_report.Append("loot crate present: compact=").Append(compactPresent).Append(" playback=").Append(playbackPresent)
 				.Append(" tmp=").Append(tmpPresent).Append(" textmesh=").Append(textPresent).Append(" baked=").Append(bakedPresent).Append('\n');
@@ -620,9 +620,9 @@ public static class CutoverScreenSmokeTestSupport
 			LevelComplete complete = null;
 			yield return WaitFor(() => (complete = FindActive<LevelComplete>()) != null, "the LevelComplete component", 20f);
 			yield return Settle(ScreenFrames * 2);
-			ValidateActive("level complete", new[] { complete.gameObject }, new Expect { Compact = 1, Tmp = 10 });
+			ValidateActive("level complete", new[] { complete.gameObject }, new Expect { Compact = 1, Playback = 20, Tmp = 10 });
 			CountPresent("level complete", new[] { complete.gameObject }, out int completeCompact, out int completePlayback, out int completeTmp, out int completeText, out int completeBaked);
-			Require(completePlayback >= 3, "The level complete screen has only " + completePlayback + " AnimationPlayback components, expected the converted results animations.");
+			Require(completePlayback >= 30, "The level complete screen has only " + completePlayback + " AnimationPlayback components, expected the converted results animations.");
 			m_report.Append("level complete present: compact=").Append(completeCompact).Append(" playback=").Append(completePlayback)
 				.Append(" tmp=").Append(completeTmp).Append(" textmesh=").Append(completeText).Append(" baked=").Append(completeBaked).Append('\n');
 			CheckNoErrors("the level complete screen");

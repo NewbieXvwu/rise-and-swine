@@ -35,7 +35,7 @@ Status: implemented
 - **离线 fresh-save**：沿用 `TestProfile.Use` 的临时存档目录、`HatchManager.SkipOnlineLoginForTests` 和静音；另外把 `NetworkManager` 的 `lastCheck` 设成未来时间、`connected` 设成 false，让 `CheckAccess` 同步返回离线，而不是发 `UnityWebRequest`。这样 `CakeRaceMenu`、`FreeLootCrate`、每日挑战和 Hatch 都不会碰网络。
 - **战利品箱的 `EpisodeLootCrate`**：它由 `CompactEpisodeSelector` 作为 `m_preButtons` 实例化，普通和 sandbox 模式都会检查到；真实的箱子对话框另走 `LootCrate.SpawnLootCrateOpeningDialog` 并用 GuiManager 的 raycast 点开。
 - **制作人员名单的 TMP 切换还没有合进 main**：测试按 `TextMesh` 和 `TextMeshPro` 的总数断言（≥400），两种代际都覆盖；清单的实际数量写进报告。切换合入后同一断言继续成立，不需要改测试。
-- **结算界面的隐藏按钮**：`LevelComplete` 的三个 `AnimationPlayback` 在奖励按钮上，按钮在结算滚动前是隐藏的，所以只断言 present ≥3 和活跃的 compact/TMP；蛋糕赛结算的三个 compact 玩家全部断言 active。
+- **结算界面的播放组件**：#193 把 `LevelComplete` 的动画切换完成后，通关结算有 27 个活跃的 `AnimationPlayback` 和 30 个 present；测试断言至少 20 个活跃、30 个 present，并逐个检查 clip 和 material curve。蛋糕赛结算的三个 compact 玩家全部断言 active。
 
 ## Alternatives considered
 
@@ -48,7 +48,7 @@ Status: implemented
 ## Consequences
 
 - **收益**：每次本机 PlayMode 检查多约 33 秒，覆盖 13 个之前没有测试打开的界面；两类真实问题已经被它抓到并修复：`SeasonEndDialog` 的 `AnimationLoop` 还指向被删掉的 `SkeletonAnimation`（见 [赛季结算的 AnimationLoop 修复](../bug-fix/2026-12-02-season-end-dialog-animation-loop.md)），以及 `SandboxLevelButton` 在正常的“未解锁 S-M”路径上打 `LogError`。
-- **代价与已知上限**：测试依赖 `Assets/StreamingAssets/AssetBundles` 里的 staged bundle，和游戏本身一样；没有 bundle 会在主菜单或选关前超时。部分切换组件在该存档状态下是隐藏的（商店的免费木箱、结算的奖励按钮、选关的两个 playback），测试只断言 present 和活跃的同类组件。制作人员名单的 TMP 切换合入前，文本断言同时接受旧 `TextMesh`。界面数量是当前数据的事实，新增/删除界面时要同步更新。
+- **代价与已知上限**：测试依赖 `Assets/StreamingAssets/AssetBundles` 里的 staged bundle，和游戏本身一样；没有 bundle 会在主菜单或选关前超时。部分切换组件在该存档状态下是隐藏的（商店的免费木箱、选关的两个 playback），测试只断言 present 和活跃的同类组件。制作人员名单的 TMP 切换合入前，文本断言同时接受旧 `TextMesh`。界面数量是当前数据的事实，新增/删除界面时要同步更新。
 - **没有行为变化**：临时存档、离线网络缓存、静音和 Hatch 跳过都只在测试期间设置并在 `End()` 恢复；正式游戏路径不变。
 
 ## Verification
@@ -58,4 +58,4 @@ python3 -I tools/check.py
 Unity -batchmode -projectPath "$PWD" -runTests -testPlatform PlayMode -testFilter CutoverScreenSmokeTests -testResults /tmp/cutover.xml
 ```
 
-本机结果：`EveryCutoverScreenRuns` 32.73 秒通过；每个界面的 present/active 数量见测试日志里的 `Cutover screen smoke:` 报告。
+本机结果：`EveryCutoverScreenRuns` 32.6 秒通过；每个界面的 present/active 数量见测试日志里的 `Cutover screen smoke:` 报告。
