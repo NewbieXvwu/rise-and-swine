@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Modding;
+using UnityEngine;
 
 public class RewardView : WPFMonoBehaviour
 {
@@ -18,7 +19,11 @@ public class RewardView : WPFMonoBehaviour
 		if (m_animationPlaying)
 		{
 			m_animationPlaying.Play();
-			m_animationPlaying[m_animationPlaying.clip.name].time = m_animationTime;
+			PlaybackState state = m_animationPlaying.GetState(m_animationPlaying.Clip);
+			if (state != null)
+			{
+				state.Time = m_animationTime;
+			}
 		}
 	}
 
@@ -33,8 +38,12 @@ public class RewardView : WPFMonoBehaviour
 				if (m_animationNode)
 				{
 					Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.sandboxLevelUnlocked);
-					m_animationNode.GetComponent<Animation>().Play();
-					m_animationPlaying = m_animationNode.GetComponent<Animation>();
+					AnimationPlayback playback = m_animationNode.GetComponent<AnimationPlayback>();
+					if (playback)
+					{
+						playback.Play();
+						m_animationPlaying = playback;
+					}
 				}
 				if (m_plusNode)
 				{
@@ -56,9 +65,13 @@ public class RewardView : WPFMonoBehaviour
 		}
 		if (m_animationPlaying)
 		{
-			if (m_animationPlaying.isPlaying)
+			if (m_animationPlaying.IsPlaying)
 			{
-				m_animationTime = m_animationPlaying[m_animationPlaying.clip.name].time;
+				PlaybackState state = m_animationPlaying.GetState(m_animationPlaying.Clip);
+				if (state != null)
+				{
+					m_animationTime = state.Time;
+				}
 			}
 			else
 			{
@@ -164,7 +177,7 @@ public class RewardView : WPFMonoBehaviour
 
 	private float m_particleTimer;
 
-	private Animation m_animationPlaying;
+	private AnimationPlayback m_animationPlaying;
 
 	private float m_animationTime;
 }

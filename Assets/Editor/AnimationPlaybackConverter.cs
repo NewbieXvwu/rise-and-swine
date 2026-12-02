@@ -59,6 +59,22 @@ public static class AnimationPlaybackConverter
 
 	// The six Halloween/Indy masks and hats that fly away from a pig. Their
 	// clip is only used by these prefabs, so the whole group moves together.
+	private static readonly string[] LevelCompleteAssets = { "Assets/Prefab/InGameLevelCompleteMenu.prefab" };
+
+	private static readonly string[] LevelCompleteClips =
+	{
+		"PigLevelCompleteAnimation",
+		"LevelCompleteShadowAnimation",
+		"LevelCompleteUnlockPartAnimation",
+		"LevelCompleteLockAnimation",
+		"RewardAnimation",
+		"StarPulsing",
+		"StarAppearing",
+		"StarAppearing2",
+		"StarAppearing3",
+		"LevelCompleteLonePig1Star",
+	};
+
 	private static readonly string[] MainMenuAssets =
 	{
 		"Assets/Resources/ui/notificationpopup.prefab",
@@ -217,7 +233,6 @@ public static class AnimationPlaybackConverter
 		"DessertsCounter",
 		"DisableAfterAnimation",
 		"Effector",
-		"LevelComplete",
 		"LevelManager",
 		"MainMenu",
 		"PartBox",
@@ -226,7 +241,6 @@ public static class AnimationPlaybackConverter
 		"PlayOnEnable",
 		"RandomAnimPlay",
 		"RewardPigRescuePopup",
-		"RewardView",
 		"SchematicButton",
 		"StarsCounter",
 		"ToolboxButton",
@@ -357,6 +371,17 @@ public static class AnimationPlaybackConverter
 		}
 		EditorSceneManager.MarkSceneDirty(scene);
 		EditorSceneManager.SaveScene(scene);
+	}
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert Level Complete")]
+	public static void ConvertLevelCompleteMenu()
+	{
+		ConvertLevelComplete();
+	}
+
+	public static ConversionReport[] ConvertLevelComplete()
+	{
+		return ConvertBatch("Level complete", LevelCompleteAssets, LevelCompleteClips);
 	}
 
 	[MenuItem("Tools/Rise and Swine/Animation/Convert MainMenu Animations")]
@@ -917,6 +942,25 @@ public static class AnimationPlaybackConverter
 		return null;
 	}
 
+	private static string UnsupportedBinding(Animation animation)
+	{
+		foreach (AnimationClip clip in ReadClips(animation))
+		{
+			if (!clip)
+			{
+				continue;
+			}
+			foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(clip))
+			{
+				if (binding.type == typeof(Animation))
+				{
+					return $"Animation.{binding.propertyName} in {clip.name}";
+				}
+			}
+		}
+		return null;
+	}
+
 	private static bool IsSkipped(Animation animation)
 	{
 		if (animation.gameObject.GetComponent<AnimationPlayback>())
@@ -1003,6 +1047,20 @@ public static class AnimationPlaybackConverter
 			{
 				report.Skipped.Add($"{PathOf(animation.transform)} has a serialized reference");
 				Debug.LogWarning($"Not converting {PathOf(animation.transform)} in {assetPath}: a serialized field still references this Animation. Rebind it to AnimationPlayback in the batch first.", animation);
+				foreach (AnimationClip clip in ReadClips(animation))
+				{
+					if (clip)
+					{
+						context.SkippedClips.Add(clip);
+					}
+				}
+				continue;
+			}
+			string unsupported = UnsupportedBinding(animation);
+			if (unsupported != null)
+			{
+				report.Skipped.Add($"{PathOf(animation.transform)} has unsupported {unsupported}");
+				Debug.LogError($"Not converting {PathOf(animation.transform)} in {assetPath}: {unsupported} has no AnimationPlayback equivalent yet.", animation);
 				foreach (AnimationClip clip in ReadClips(animation))
 				{
 					if (clip)
@@ -1227,7 +1285,11 @@ public static class AnimationPlaybackConverter
 			}
 			for (int i = 0; i < animations.arraySize; i++)
 			{
-				clips.Add(animations.GetArrayElementAtIndex(i).objectReferenceValue as AnimationClip);
+				AnimationClip clip = animations.GetArrayElementAtIndex(i).objectReferenceValue as AnimationClip;
+				if (clip)
+				{
+					clips.Add(clip);
+				}
 			}
 		}
 		return clips;
