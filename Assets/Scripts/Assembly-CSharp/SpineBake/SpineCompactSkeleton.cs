@@ -299,6 +299,28 @@ public sealed class SpineCompactSkeleton
 			}
 			bone.PositionDirty = bone.RotationDirty = bone.ScaleDirty = false;
 		}
+		foreach (ConstraintState constraint in m_Constraints)
+		{
+			if (constraint.Data.Kind == 2)
+			{
+				constraint.Mix = constraint.Data.Mix;
+				constraint.BendDirection = constraint.Data.BendDirection;
+			}
+			else if (constraint.Data.Kind == 0)
+			{
+				constraint.RotateMix = constraint.Data.RotateMix;
+				constraint.TranslateMix = constraint.Data.TranslateMix;
+				constraint.ScaleMix = constraint.Data.ScaleMix;
+				constraint.ShearMix = constraint.Data.ShearMix;
+			}
+			else
+			{
+				constraint.Position = constraint.Data.Position;
+				constraint.Spacing = constraint.Data.Spacing;
+				constraint.RotateMix = constraint.Data.RotateMix;
+				constraint.TranslateMix = constraint.Data.TranslateMix;
+			}
+		}
 		UpdateBoneMatrices();
 		m_FollowerStates.Clear();
 		foreach (SpineCompactTransformSetup setup in m_SetupClip.FollowerSetup)
@@ -447,7 +469,7 @@ public sealed class SpineCompactSkeleton
 			foreach (BoneState bone in m_BoneOrder)
 			{
 				if (bone.PositionDirty) bone.Transform.localPosition = bone.Position;
-				if (bone.RotationDirty) bone.Transform.localRotation = Quaternion.Euler(0f, 0f, bone.Rotation);
+				if (bone.RotationDirty) bone.Transform.localRotation = Quaternion.Euler(0f, 0f, bone.AppliedRotation);
 				if (bone.ScaleDirty) bone.Transform.localScale = bone.Scale;
 				bone.PositionDirty = bone.RotationDirty = bone.ScaleDirty = false;
 			}
@@ -653,6 +675,7 @@ public sealed class SpineCompactSkeleton
 		if (delta > 180f) delta -= 360f;
 		else if (delta < -180f) delta += 360f;
 		UpdateBoneMatrix(bone, bone.Rotation + delta * constraint.Mix);
+		bone.RotationDirty = true;
 	}
 
 	/// <summary>TransformConstraint.Update, exactly as Spine 3.4 applies it.</summary>

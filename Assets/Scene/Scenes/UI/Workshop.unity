@@ -15168,7 +15168,7 @@ MonoBehaviour:
   rewardSpawnRoot: {fileID: 35}
   hideObjects:
   - {fileID: 0}
-  machineAnimation: {fileID: 0}
+  machineAnimation: {fileID: 523331803}
   introAnimationName: Intro
   hideRewardAnimationName: ItemAway
   meterFillAnimationName: Meter_Fill
@@ -15430,10 +15430,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: abf69fa6c077a39a4934a584008a50cd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_curtainAnimation: {fileID: 0}
+  m_curtainAnimation: {fileID: 381}
   m_curtainIntroAnimationName: Intro
   m_curtainOutroAnimationName: Outro
-  m_craftingMachineAnimation: {fileID: 0}
+  m_craftingMachineAnimation: {fileID: 523331803}
   m_alienSkinName: Alien
   customizationsCheck: {fileID: 376}
   normalScrapCounter: {fileID: 29}
