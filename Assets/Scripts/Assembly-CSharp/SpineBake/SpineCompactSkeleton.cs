@@ -1449,9 +1449,11 @@ public sealed class SpineCompactSkeleton
 		}
 		else if (track.Kind == 2)
 		{
-			float value = Evaluate(track.Times, track.X, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time);
-			float targetX = track.DataScaleX * value;
-			float targetY = track.DataScaleY * Evaluate(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time);
+			// Keep the data-scale multiply in the same expression as the curve
+			// interpolation. Splitting it through Evaluate changes the last bit
+			// because the compiler can no longer fuse the interpolation.
+			float targetX = EvaluateScaled(track.Times, track.X, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time, track.DataScaleX);
+			float targetY = EvaluateScaled(track.Times, track.Y, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time, track.DataScaleY);
 			bone.Scale.x += (targetX - bone.Scale.x) * alpha;
 			bone.Scale.y += (targetY - bone.Scale.y) * alpha;
 			bone.ScaleDirty = true;
@@ -1787,6 +1789,22 @@ public sealed class SpineCompactSkeleton
 		}
 		float num7 = catalog[i - 1];
 		return num7 + (1f - num7) * (percent - num2) / (1f - num2);
+	}
+
+	private static float EvaluateScaled(float[] times, float[] values, byte[] types, int[] offsets, float[] catalog, float time, float dataScale)
+	{
+		if (time < times[0])
+		{
+			return dataScale * values[0];
+		}
+		int index = Frame(times, time);
+		if (index + 1 >= times.Length)
+		{
+			return dataScale * values[times.Length - 1];
+		}
+		float percent = Percent(times, index, time);
+		float curve = CurvePercent(types[index], offsets[index], catalog, percent);
+		return dataScale * (values[index] + (values[index + 1] - values[index]) * curve);
 	}
 
 	private static float Evaluate(float[] times, float[] values, byte[] types, int[] offsets, float[] catalog, float time)

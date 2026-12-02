@@ -852,7 +852,7 @@ public static class SpineBakeParity
 		{
 			return label + ": compact skeleton has no bone " + path;
 		}
-		if (!WithinOneUlp(a, bone.A) || !WithinOneUlp(b, bone.B) || !WithinOneUlp(c, bone.C) || !WithinOneUlp(d, bone.D) || !WithinOneUlp(x, bone.WorldX) || !WithinOneUlp(y, bone.WorldY))
+		if (a != bone.A || b != bone.B || c != bone.C || d != bone.D || x != bone.WorldX || y != bone.WorldY)
 		{
 			return string.Format(CultureInfo.InvariantCulture, "{0}: bone {1} compact ({2:R},{3:R},{4:R},{5:R},{6:R},{7:R}) Spine ({8:R},{9:R},{10:R},{11:R},{12:R},{13:R}) local Spine rot={14:R} scale={15:R},{16:R}", label, path, a, b, c, d, x, y, bone.A, bone.B, bone.C, bone.D, bone.WorldX, bone.WorldY, bone.Rotation, bone.ScaleX, bone.ScaleY);
 		}
