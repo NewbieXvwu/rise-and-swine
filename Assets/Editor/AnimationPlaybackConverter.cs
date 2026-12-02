@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -208,7 +208,6 @@ public static class AnimationPlaybackConverter
 	// that owner; otherwise the old code throws after the component is gone.
 	private static readonly HashSet<string> LegacyAnimationConsumers = new HashSet<string>(StringComparer.Ordinal)
 	{
-		"AchievementPopup",
 		"AnimationStateRestore",
 		"ButtonLock",
 		"CompactEpisodeSelector",
