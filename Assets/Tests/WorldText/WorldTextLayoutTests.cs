@@ -232,6 +232,28 @@ public class WorldTextLayoutTests
 		Assert.That(report, Does.Not.Contain("differs"), report);
 	}
 
+	// The CJK fallbacks start with the locale's own font: a Chinese label must
+	// not draw Japanese glyphs (the zh-TW cake race description's 「解」).
+	[Test]
+	public void CjkFallbacksStartWithTheLocalesFont()
+	{
+		Type fallbacks = Type.GetType("WorldTextFontFallbacks, Assembly-CSharp", true);
+		MethodInfo method = fallbacks.GetMethod("CjkFallbacksForLocale", BindingFlags.Public | BindingFlags.Static);
+		Assert.That(method, Is.Not.Null);
+		var expected = new Dictionary<string, string>
+		{
+			{ "ja-JP", "mochiypoppone-regular SDF" },
+			{ "zh-CN", "zcoolkuaile-regular SDF" },
+			{ "zh-TW", "lxgwmarkergothic-regular SDF" },
+		};
+		foreach (KeyValuePair<string, string> pair in expected)
+		{
+			var fonts = ((IEnumerable<TMP_FontAsset>)method.Invoke(null, new object[] { pair.Key })).ToList();
+			Assert.That(fonts, Is.Not.Empty, pair.Key);
+			Assert.That(fonts[0].name, Is.EqualTo(pair.Value), pair.Key);
+		}
+	}
+
 	// Every character of every translation is in the locale's font asset or
 	// its fallback: shipped text never reaches a missing glyph.
 	[Test]
