@@ -164,6 +164,8 @@ public sealed class SpineCompactSkeleton
 
 	private readonly AttachmentEntry[] m_Attachments;
 
+	private readonly SpineCompactExposedList<float>[] m_Deforms;
+
 	private readonly Color[] m_Colors;
 
 	private readonly int[] m_DrawOrder;
@@ -231,6 +233,7 @@ public sealed class SpineCompactSkeleton
 			m_SetupColors[renderer.SlotIndex] = renderer.SlotColor;
 		}
 		m_Attachments = new AttachmentEntry[slotCount];
+		m_Deforms = new SpineCompactExposedList<float>[slotCount];
 		m_Colors = new Color[slotCount];
 		m_DrawOrder = new int[slotCount];
 		m_Mesh = new Mesh { name = root.name + " (Baked Spine)", hideFlags = HideFlags.DontSave };
@@ -374,10 +377,7 @@ public sealed class SpineCompactSkeleton
 					if (m_Attachments[slot] == pair.Value)
 					{
 						AttachmentEntry attachment = newSkin.Get(slot, pair.Key.Key);
-						if (attachment != null)
-						{
-							m_Attachments[slot] = attachment;
-						}
+						if (attachment != null) SetAttachment(slot, attachment);
 					}
 				}
 			}
@@ -389,15 +389,19 @@ public sealed class SpineCompactSkeleton
 					if (attachmentName != null)
 					{
 						AttachmentEntry attachment = newSkin.Get(i, attachmentName);
-						if (attachment != null)
-						{
-							m_Attachments[i] = attachment;
-						}
+						if (attachment != null) SetAttachment(i, attachment);
 					}
 				}
 			}
 		}
 		m_Skin = newSkin;
+	}
+
+	private void SetAttachment(int slot, AttachmentEntry attachment)
+	{
+		if (m_Attachments[slot] == attachment) return;
+		m_Attachments[slot] = attachment;
+		if (m_Deforms[slot] != null) m_Deforms[slot].Count = 0;
 	}
 
 	/// <summary>Skeleton.GetAttachment(int, string): the current skin first, then the default skin.</summary>
@@ -652,7 +656,10 @@ public sealed class SpineCompactSkeleton
 		{
 			m_Colors[i] = m_SetupColors[i];
 			string attachmentName = m_SetupKeys[i];
-			m_Attachments[i] = attachmentName == null ? null : GetAttachment(i, attachmentName);
+			// A named setup attachment resets deform even if it is already on
+			// the slot. Slot.SetToSetupPose clears the old attachment first.
+			if (attachmentName != null) m_Attachments[i] = null;
+			SetAttachment(i, attachmentName == null ? null : GetAttachment(i, attachmentName));
 		}
 	}
 
@@ -689,6 +696,10 @@ public sealed class SpineCompactSkeleton
 		for (int i = 0; i < clip.Colors.Length; i++)
 		{
 			ApplyColor(clip, clip.Colors[i], time, alpha);
+		}
+		foreach (SpineCompactDeformTrack track in clip.Deforms)
+		{
+			ApplyDeform(clip, track, time, alpha);
 		}
 		if (clip.DrawOrder != null)
 		{
@@ -1711,7 +1722,7 @@ public sealed class SpineCompactSkeleton
 			}
 			else if (quad.BonePaths != null || (quad.Triangles != null && quad.Triangles.Length > 0))
 			{
-				AddMesh(quad, renderer, color);
+				AddMesh(quad, renderer, color, m_Deforms[slot]);
 				for (int k = 0; k < quad.Triangles.Length; k++) triangles.Add(first + quad.Triangles[k]);
 			}
 			else
@@ -1783,14 +1794,15 @@ public sealed class SpineCompactSkeleton
 	}
 
 	/// <summary>
-	/// VertexAttachment.ComputeWorldVertices without deform: an unweighted mesh
+	/// VertexAttachment.ComputeWorldVertices: an unweighted mesh
 	/// on its slot's bone, or each weighted vertex summed from the skeleton
 	/// origin with one expression per bone, as Spine does.
 	/// </summary>
-	private void AddMesh(SpineCompactGeometry mesh, SpineBakedRenderer renderer, Color32 color)
+	private void AddMesh(SpineCompactGeometry mesh, SpineBakedRenderer renderer, Color32 color, SpineCompactExposedList<float> deform)
 	{
 		float skeletonX = 0f;
 		float skeletonY = 0f;
+		float[] deformed = deform != null && deform.Count > 0 ? deform.Items : null;
 		if (mesh.BonePaths == null)
 		{
 			BoneState bone = FindBone(renderer.BonePath);
@@ -1805,8 +1817,8 @@ public sealed class SpineCompactSkeleton
 			Vector3[] items = mesh.Vertices;
 			for (int k = 0; k < items.Length; k++)
 			{
-				float num4 = items[k].x;
-				float num5 = items[k].y;
+				float num4 = deformed == null ? items[k].x : deformed[k * 2];
+				float num5 = deformed == null ? items[k].y : deformed[k * 2 + 1];
 				m_Vertices.Add(new Vector3(num4 * a + num5 * b + num, num4 * c + num5 * d + num2, 0f));
 				m_Uvs.Add(mesh.UVs[k]);
 				m_VertexColors.Add(color);
@@ -1814,6 +1826,7 @@ public sealed class SpineCompactSkeleton
 			return;
 		}
 		BoneState[][] bones = WeightedBones(mesh);
+		int deformIndex = 0;
 		for (int k = 0; k < bones.Length; k++)
 		{
 			float num9 = skeletonX;
@@ -1826,6 +1839,11 @@ public sealed class SpineCompactSkeleton
 				BoneState bone2 = vertexBones[j];
 				float num12 = offsets[j].x;
 				float num13 = offsets[j].y;
+				if (deformed != null)
+				{
+					num12 += deformed[deformIndex++];
+					num13 += deformed[deformIndex++];
+				}
 				float num14 = weights[j];
 				num9 += (num12 * bone2.A + num13 * bone2.B + bone2.WorldX) * num14;
 				num10 += (num12 * bone2.C + num13 * bone2.D + bone2.WorldY) * num14;
@@ -2142,7 +2160,46 @@ public sealed class SpineCompactSkeleton
 		}
 		int index = time >= times[times.Length - 1] ? times.Length - 1 : Frame(times, time);
 		string attachmentName = track.AttachmentNames[index];
-		m_Attachments[track.SlotIndex] = attachmentName != null ? GetAttachment(track.SlotIndex, attachmentName) : null;
+		SetAttachment(track.SlotIndex, attachmentName != null ? GetAttachment(track.SlotIndex, attachmentName) : null);
+	}
+
+	private void ApplyDeform(SpineCompactClipData clip, SpineCompactDeformTrack track, float time, float alpha)
+	{
+		SpineBakedRenderer renderer = m_Attachments[track.SlotIndex]?.Renderer;
+		if (renderer == null || Array.IndexOf(track.MeshIndices, renderer.MeshIndex) < 0 || time < track.Times[0]) return;
+		SpineCompactExposedList<float> deform = m_Deforms[track.SlotIndex] ??= new SpineCompactExposedList<float>();
+		int count = track.Vertices[0].Length;
+		// Spine forces a full write only for this slot and this timeline.
+		if (deform.Count != count) alpha = 1f;
+		if (deform.Items.Length < count) Array.Resize(ref deform.Items, count);
+		deform.Count = count;
+		float[] values = deform.Items;
+		int last = track.Times.Length - 1;
+		if (time >= track.Times[last])
+		{
+			float[] end = track.Vertices[last];
+			if (alpha < 1f)
+			{
+				for (int i = 0; i < count; i++) values[i] = values[i] + (end[i] - values[i]) * alpha;
+			}
+			else
+			{
+				Array.Copy(end, values, count);
+			}
+			return;
+		}
+		int frame = Frame(track.Times, time);
+		float[] start = track.Vertices[frame];
+		float[] next = track.Vertices[frame + 1];
+		float curve = CurvePercent(track.CurveTypes[frame], track.CurveOffsets[frame], clip.CurveCatalog, Percent(track.Times, frame, time));
+		if (alpha < 1f)
+		{
+			for (int i = 0; i < count; i++) values[i] = values[i] + (start[i] + (next[i] - start[i]) * curve - values[i]) * alpha;
+		}
+		else
+		{
+			for (int i = 0; i < count; i++) values[i] = start[i] + (next[i] - start[i]) * curve;
+		}
 	}
 
 	/// <summary>ColorTimeline.Apply on the slot's float colour.</summary>

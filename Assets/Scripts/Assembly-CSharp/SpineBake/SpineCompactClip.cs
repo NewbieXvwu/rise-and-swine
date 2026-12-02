@@ -73,6 +73,7 @@ public sealed class SpineCompactClipData
 	public SpineCompactFollowerTrack[] Followers;
 	public SpineCompactSlotTrack[] Slots;
 	public SpineCompactColorTrack[] Colors;
+	public SpineCompactDeformTrack[] Deforms = Array.Empty<SpineCompactDeformTrack>();
 	/// <summary>The animation's draw-order timeline, or null when it has none.</summary>
 	public SpineCompactDrawOrderTrack DrawOrder;
 	public SpineCompactTransformSetup[] FollowerSetup;
@@ -148,6 +149,17 @@ public sealed class SpineCompactFollowerTrack
 /// stores; playback resolves it through the current skin and then the default
 /// skin, as Skeleton.GetAttachment does. Null empties the slot.
 /// </summary>
+[Serializable]
+public sealed class SpineCompactDeformTrack
+{
+	public int SlotIndex;
+	public int[] MeshIndices;
+	public float[] Times;
+	public float[][] Vertices;
+	public byte[] CurveTypes;
+	public int[] CurveOffsets;
+}
+
 [Serializable]
 public sealed class SpineCompactSlotTrack
 {

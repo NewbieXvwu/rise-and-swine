@@ -90,6 +90,20 @@ public static class SpineBakeParity
 		new Rig { Name = "Crafting_Curtain", DataPath = "Assets/ScriptableObject/Crafting_Curtain_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch8/Crafting_Curtain/Crafting_Curtain_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	};
 
+	internal static readonly Rig[] Batch8Crates =
+	{
+		new Rig { Name = "EndScreen_Horn", DataPath = "Assets/ScriptableObject/EndScreen_Horn_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch8/EndScreen_Horn/EndScreen_Horn_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "WhenPigsFly", DataPath = "Assets/ScriptableObject/WhenPigsFly_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonPlateau.prefab", PlayerPath = "EpisodeAnimation", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+	};
+
+	internal static IEnumerable<Rig> CrateRigs()
+	{
+		foreach (string skin in new[] { "Bronze", "Cardboard", "Glass", "Gold", "Marble", "Metal", "Wood" })
+		{
+			yield return new Rig { Name = "Loot_Box (" + skin + ")", DataPath = "Assets/ScriptableObject/Loot_Box_SkeletonData.asset", PrefabPath = "Assets/Prefab/LootCrateAnimation.prefab", PlayerPath = "Root", SkinName = skin, PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit };
+		}
+	}
+
 	internal static readonly Rig[] Batch7Constraints =
 	{
 		new Rig { Name = "RoadHogs", DataPath = "Assets/ScriptableObject/RoadHogs_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonRace.prefab", PlayerPath = "EpisodeAnimation", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
@@ -133,6 +147,7 @@ public static class SpineBakeParity
 			RunBatch7Constraints,
 			RunBatch7,
 			RunBatch8Ik,
+			RunBatch8Crates,
 			CheckBatchSetup,
 			CheckFollowerTransforms,
 			SpineBakeCallbackParity.Run,
@@ -859,6 +874,44 @@ public static class SpineBakeParity
 			if (error != null) return error;
 		}
 		return null;
+	}
+
+	public static string RunBatch8Crates()
+	{
+		foreach (Rig rig in Batch8Crates.Concat(CrateRigs()))
+		{
+			string error = RunRigSampling(rig);
+			if (error != null) return error;
+		}
+		return CheckCrateSkinSwitch();
+	}
+
+	public static string CheckCrateSkinSwitch()
+	{
+		Rig rig = CrateRigs().First();
+		SkeletonDataAsset asset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.DataPath);
+		SkeletonData data = asset.GetSkeletonData(false);
+		using var baked = new BakedInstance(rig.PrefabPath, asset, playerPath: rig.PlayerPath, skinName: rig.SkinName);
+		var reference = new Skeleton(data);
+		reference.SetSkin(rig.SkinName);
+		Animation open = data.FindAnimation("Open_6items");
+		var error = new VertexError();
+		foreach (Rig next in CrateRigs().Skip(1))
+		{
+			SamplePose(reference, open, baked.Playback, open.Duration * 0.75f, false);
+			reference.SetSkin(next.SkinName);
+			baked.Playback.Skeleton.SetSkin(next.SkinName);
+			baked.Playback.LateUpdate();
+			string label = next.Name + " AttachAll";
+			string mismatch = ComparePose(label, reference, baked.Playback, error);
+			if (mismatch != null) return mismatch;
+			reference.SetSlotsToSetupPose();
+			baked.Playback.Skeleton.SetSlotsToSetupPose();
+			baked.Playback.LateUpdate();
+			mismatch = ComparePose(next.Name + " slots setup", reference, baked.Playback, error);
+			if (mismatch != null) return mismatch;
+		}
+		return error.Check("crate skin switches", rig.PixelsPerUnit);
 	}
 
 	public static string RunBatch7()

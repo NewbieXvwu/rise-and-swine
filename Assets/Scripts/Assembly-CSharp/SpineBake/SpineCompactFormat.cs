@@ -9,12 +9,14 @@ using UnityEngine;
 /// headers for every bone track. Version 7 ("SBC7") is the one the baker
 /// writes: skins, slot setup keys, raw region offsets and bone lengths on top
 /// of the bone, constraint, slot, colour, draw-order, geometry and event data.
+/// Version 8 extends that layout with deform timelines.
 /// Older versions are read while rebaking their consumers and for the
 /// loot wheel pilot, which still carries its version 2 clip.
 /// </summary>
 public static class SpineCompactFormat
 {
-	private const int Magic = 0x53424337;
+	private const int Magic8 = 0x53424338;
+	private const int Magic7 = 0x53424337;
 	private const int Magic2 = 0x53424332;
 
 	public static byte[] Pack(SpineCompactClipData[] clips)
@@ -22,13 +24,14 @@ public static class SpineCompactFormat
 		using (var stream = new MemoryStream())
 		using (var writer = new BinaryWriter(stream, Encoding.UTF8))
 		{
-			writer.Write(Magic);
+			bool hasDeforms = clips != null && Array.Exists(clips, clip => clip.Deforms.Length > 0);
+			writer.Write(hasDeforms ? Magic8 : Magic7);
 			writer.Write(clips != null ? clips.Length : 0);
 			if (clips != null)
 			{
 				foreach (SpineCompactClipData clip in clips)
 				{
-					WriteClip(writer, clip);
+					WriteClip(writer, clip, hasDeforms);
 				}
 			}
 			writer.Flush();
@@ -46,9 +49,9 @@ public static class SpineCompactFormat
 		using (var reader = new BinaryReader(stream, Encoding.UTF8))
 		{
 			int magic = reader.ReadInt32();
-			if (magic < Magic2 || magic > Magic)
+			if (magic < Magic2 || magic > Magic8)
 			{
-				Debug.LogError("SpineCompactFormat: not a version 7 compact clip file; rebake it.");
+				Debug.LogError("SpineCompactFormat: invalid compact clip file; rebake it.");
 				return new SpineCompactClipData[0];
 			}
 			int count = reader.ReadInt32();
@@ -61,7 +64,7 @@ public static class SpineCompactFormat
 		}
 	}
 
-	private static void WriteClip(BinaryWriter writer, SpineCompactClipData clip)
+	private static void WriteClip(BinaryWriter writer, SpineCompactClipData clip, bool hasDeforms)
 	{
 		writer.Write(clip.Name ?? string.Empty);
 		writer.Write(clip.Duration);
@@ -223,11 +226,23 @@ public static class SpineCompactFormat
 			w.Write(item.Float);
 			WriteNullableString(w, item.String);
 		});
+		if (hasDeforms)
+		{
+			WriteArray(writer, clip.Deforms, (w, track) =>
+			{
+				w.Write(track.SlotIndex);
+				WriteArray(w, track.MeshIndices, (ww, index) => ww.Write(index));
+				WriteFloats(w, track.Times);
+				WriteArray(w, track.Vertices, WriteFloats);
+				WriteArray(w, track.CurveTypes, (ww, type) => ww.Write(type));
+				WriteArray(w, track.CurveOffsets, (ww, offset) => ww.Write(offset));
+			});
+		}
 	}
 
 	private static SpineCompactClipData ReadClip(BinaryReader reader, int version)
 	{
-		bool current = version == 7;
+		bool current = version >= 7;
 		var clip = new SpineCompactClipData
 		{
 			Name = reader.ReadString(),
@@ -357,6 +372,18 @@ public static class SpineCompactFormat
 			return geometry;
 		});
 		clip.Events = ReadArray(reader, ReadEvent);
+		if (version >= 8)
+		{
+			clip.Deforms = ReadArray(reader, r => new SpineCompactDeformTrack
+			{
+				SlotIndex = r.ReadInt32(),
+				MeshIndices = ReadInts(r),
+				Times = ReadFloats(r),
+				Vertices = ReadArray(r, ReadFloats),
+				CurveTypes = ReadBytes(r),
+				CurveOffsets = ReadInts(r),
+			});
+		}
 		return clip;
 	}
 

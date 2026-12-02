@@ -1,6 +1,5 @@
 ﻿using System.Collections;
 using TMPro;
-using Spine.Unity;
 using UnityEngine;
 
 public class CakeRaceComplete : WPFMonoBehaviour
@@ -52,7 +51,7 @@ public class CakeRaceComplete : WPFMonoBehaviour
 		{
 			bannerRenderer.enabled = false;
 		}
-		hornAnimations[0].state.Event -= OnAnimationEvent;
+		hornAnimations[0].State.Event -= OnAnimationEvent;
 	}
 
 	private void OnDestroy()
@@ -65,11 +64,6 @@ public class CakeRaceComplete : WPFMonoBehaviour
 	private void OnAnimationEvent(SpineCompactAnimationState state, int trackIndex, SpineCompactEvent e)
 	{
 		HandleAnimationEvent(e.Name);
-	}
-
-	private void OnAnimationEvent(Spine.AnimationState state, int trackIndex, Spine.Event e)
-	{
-		HandleAnimationEvent(e.Data.Name);
 	}
 
 	private void HandleAnimationEvent(string eventName)
@@ -166,10 +160,10 @@ public class CakeRaceComplete : WPFMonoBehaviour
 			for (int i = 0; i < hornAnimations.Length; i++)
 			{
 				hornAnimations[i].gameObject.SetActive(true);
-				hornAnimations[i].state.SetAnimation(0, hornAnimationPlayerWins, false);
+				hornAnimations[i].State.SetAnimation(0, hornAnimationPlayerWins, false);
 			}
 			pillowRenderer.enabled = true;
-			hornAnimations[0].state.Event += OnAnimationEvent;
+			hornAnimations[0].State.Event += OnAnimationEvent;
 			yield return null;
 		}
 		nextOpponentButton.SetActive(!cakeRaceMode.LocalPlayerIsWinner);
@@ -317,7 +311,7 @@ public class CakeRaceComplete : WPFMonoBehaviour
 	private string scoreAnimationOpponentWins;
 
 	[SerializeField]
-	private SkeletonAnimation[] hornAnimations;
+	private SpineCompactPlayback[] hornAnimations;
 
 	[SerializeField]
 	private string hornAnimationPlayerWins;

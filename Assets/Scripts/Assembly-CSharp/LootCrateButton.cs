@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using Spine.Unity;
 using UnityEngine;
 using TMPro;
 
@@ -13,15 +12,18 @@ public class LootCrateButton : Widget
 	{
 		gameData = WPFMonoBehaviour.gameData;
 		rewardElements = new List<LootRewardElement>();
-		skeletonAnimation = GetComponentInChildren<SkeletonAnimation>();
+		SpineCompactLootCrate marker = GetComponentInChildren<SpineCompactLootCrate>(true);
+		skeletonAnimation = marker != null
+			? marker.GetComponent<SpineCompactPlayback>()
+			: throw new InvalidOperationException(name + " has no compact crate player.");
 		collider = GetComponent<Collider>();
-		string pathFormat = "Root/SkeletonUtility-Root/root/Item{0}_Adjustment/Item{0}/Item{0}_Socket{1}";
+		const string pathFormat = "root/Item{0}_Adjustment/Item{0}/Item{0}_Socket{1}";
 		iconRoots = new Transform[maxRewardCount];
 		backfaceRoots = new Transform[maxRewardCount];
 		for (int i = 1; i <= maxRewardCount; i++)
 		{
-			Transform iconRoot = base.transform.Find(string.Format(pathFormat, i, string.Empty));
-			Transform backfaceRoot = base.transform.Find(string.Format(pathFormat, i, 2));
+			Transform iconRoot = skeletonAnimation.transform.Find(string.Format(pathFormat, i, string.Empty));
+			Transform backfaceRoot = skeletonAnimation.transform.Find(string.Format(pathFormat, i, 2));
 			iconRoots[i - 1] = iconRoot;
 			backfaceRoots[i - 1] = backfaceRoot;
 		}
@@ -49,7 +51,7 @@ public class LootCrateButton : Widget
 
 	private void OnDestroy()
 	{
-		skeletonAnimation.state.Event -= OnAnimationEvent;
+		skeletonAnimation.State.Event -= OnAnimationEvent;
 	}
 
 	private void Start()
@@ -64,22 +66,22 @@ public class LootCrateButton : Widget
 		collider.enabled = true;
 		lootCrateType = crateType;
 		int skinIndex = (int)lootCrateType;
-		skeletonAnimation.initialSkinName = skinNames[skinIndex];
+		skeletonAnimation.InitialSkinName = skinNames[skinIndex];
 		skeletonAnimation.Initialize(true);
-		skeletonAnimation.state.Event -= OnAnimationEvent;
-		skeletonAnimation.state.Event += OnAnimationEvent;
+		skeletonAnimation.State.Event -= OnAnimationEvent;
+		skeletonAnimation.State.Event += OnAnimationEvent;
 	}
 
 	public void PlayIntro()
 	{
-		skeletonAnimation.state.SetAnimation(0, introAnimationName, false);
-		skeletonAnimation.state.Complete += OnIntroEnd;
+		skeletonAnimation.State.SetAnimation(0, introAnimationName, false);
+		skeletonAnimation.State.Complete += OnIntroEnd;
 	}
 
-	private void OnIntroEnd(Spine.AnimationState state, int trackIndex, int loopCount)
+	private void OnIntroEnd(SpineCompactAnimationState state, int trackIndex, int loopCount)
 	{
-		skeletonAnimation.state.Complete -= OnIntroEnd;
-		skeletonAnimation.state.SetAnimation(0, idleAnimationName, true);
+		skeletonAnimation.State.Complete -= OnIntroEnd;
+		skeletonAnimation.State.SetAnimation(0, idleAnimationName, true);
 		canBeHit = true;
 		tutorial = CreateTutorial();
 		StartCoroutine(TutorialCoroutine());
@@ -96,7 +98,7 @@ public class LootCrateButton : Widget
 					StopAllCoroutines();
 				}
 				StartCoroutine(TutorialCoroutine());
-				skeletonAnimation.state.SetAnimation(0, hitAnimationNames[hitCounter], false);
+				skeletonAnimation.State.SetAnimation(0, hitAnimationNames[hitCounter], false);
 				PlayHitSound(hitCounter);
 				hitCounter++;
 			}
@@ -106,9 +108,9 @@ public class LootCrateButton : Widget
 				{
 					openIndex = 0;
 				}
-				skeletonAnimation.state.SetAnimation(0, openAnimationNames[openIndex], false);
+				skeletonAnimation.State.SetAnimation(0, openAnimationNames[openIndex], false);
 				PlayHitSound(hitCounter);
-				skeletonAnimation.state.End += OnOpenEnd;
+				skeletonAnimation.State.End += OnOpenEnd;
 				tutorialRunning = false;
 				canBeHit = false;
 				collider.enabled = false;
@@ -124,9 +126,9 @@ public class LootCrateButton : Widget
 		}
 	}
 
-	private void OnOpenEnd(Spine.AnimationState state, int trackIndex)
+	private void OnOpenEnd(SpineCompactAnimationState state, int trackIndex)
 	{
-		skeletonAnimation.state.End -= OnOpenEnd;
+		skeletonAnimation.State.End -= OnOpenEnd;
 		if (onOpeningDone != null)
 		{
 			onOpeningDone();
@@ -314,9 +316,9 @@ public class LootCrateButton : Widget
 		}
 	}
 
-	private void OnAnimationEvent(Spine.AnimationState state, int trackIndex, Spine.Event e)
+	private void OnAnimationEvent(SpineCompactAnimationState state, int trackIndex, SpineCompactEvent e)
 	{
-		string eventName = e.Data.Name;
+		string eventName = e.Name;
 		if (eventName != null)
 		{
 			if (!(eventName == "Pillow_Drop"))
@@ -395,8 +397,7 @@ public class LootCrateButton : Widget
 	[SerializeField]
 	private GameObject backfacePrefab;
 
-	[SerializeField]
-	private SkeletonAnimation skeletonAnimation;
+	private SpineCompactPlayback skeletonAnimation;
 
 	[SerializeField]
 	private float tutorialDelay;
