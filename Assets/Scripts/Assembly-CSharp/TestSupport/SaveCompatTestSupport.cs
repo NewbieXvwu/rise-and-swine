@@ -90,17 +90,27 @@ public static class SaveCompatTestSupport
 
 	public static string ContraptionFileName()
 	{
-		return WPFPrefs.ContraptionFileName(LevelName);
+		return ContraptionFileName(LevelName);
+	}
+
+	public static string ContraptionFileName(string levelName)
+	{
+		return WPFPrefs.ContraptionFileName(levelName);
 	}
 
 	public static byte[] WriteContraption(string directory)
+	{
+		return WriteContraption(directory, LevelName);
+	}
+
+	public static byte[] WriteContraption(string directory, string levelName)
 	{
 		ContraptionDataset contraption = KnownContraption();
 		string previousProfilePath = EnterProfilePath(directory);
 		try
 		{
-			WPFPrefs.SaveContraptionDataset(LevelName, contraption);
-			return File.ReadAllBytes(ContraptionPath(directory));
+			WPFPrefs.SaveContraptionDataset(levelName, contraption);
+			return File.ReadAllBytes(ContraptionPath(directory, levelName));
 		}
 		finally
 		{
@@ -110,12 +120,17 @@ public static class SaveCompatTestSupport
 
 	public static byte[] LoadAndSaveContraption(string sourceDirectory, string destinationDirectory)
 	{
-		ContraptionDataset contraption = LoadContraption(sourceDirectory);
+		return LoadAndSaveContraption(sourceDirectory, destinationDirectory, LevelName);
+	}
+
+	public static byte[] LoadAndSaveContraption(string sourceDirectory, string destinationDirectory, string levelName)
+	{
+		ContraptionDataset contraption = LoadContraption(sourceDirectory, levelName);
 		string previousProfilePath = EnterProfilePath(destinationDirectory);
 		try
 		{
-			WPFPrefs.SaveContraptionDataset(LevelName, contraption);
-			return File.ReadAllBytes(ContraptionPath(destinationDirectory));
+			WPFPrefs.SaveContraptionDataset(levelName, contraption);
+			return File.ReadAllBytes(ContraptionPath(destinationDirectory, levelName));
 		}
 		finally
 		{
@@ -125,7 +140,12 @@ public static class SaveCompatTestSupport
 
 	public static string[] ReadContraption(string directory)
 	{
-		ContraptionDataset contraption = LoadContraption(directory);
+		return ReadContraption(directory, LevelName);
+	}
+
+	public static string[] ReadContraption(string directory, string levelName)
+	{
+		ContraptionDataset contraption = LoadContraption(directory, levelName);
 		var values = new List<string>();
 		values.Add(contraption.ContraptionDatasetList.Count.ToString(CultureInfo.InvariantCulture));
 		foreach (ContraptionDataset.ContraptionDatasetUnit part in contraption.ContraptionDatasetList)
@@ -141,6 +161,16 @@ public static class SaveCompatTestSupport
 				part.flipped ? "true" : "false"));
 		}
 		return values.ToArray();
+	}
+
+	// Reads every key/value pair the current SettingsData loaded from a file.
+	// The tests compare these rows with the retail probe's text report instead
+	// of pinning XML element order, which is a Dictionary implementation detail.
+	public static string[] SnapshotSettings(string path, bool encrypted, string key)
+	{
+		SettingsData data = new SettingsData(path, encrypted, key);
+		data.Load();
+		return SnapshotSettingsData(data);
 	}
 
 	// Writes the committed golden files from the current save code. Run it from
@@ -159,7 +189,7 @@ public static class SaveCompatTestSupport
 		CultureInfo previousUiCulture = CultureInfo.CurrentUICulture;
 		try
 		{
-			// Keep the golden files independent of the machine's culture.
+			// Keep fixture generation independent of the machine culture.
 			CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 			CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
 
@@ -196,6 +226,19 @@ public static class SaveCompatTestSupport
 		data.SetFloat("ratio", 0.1f);
 	}
 
+	private static string[] SnapshotSettingsData(SettingsData data)
+	{
+		FieldInfo field = typeof(SettingsData).GetField("m_data", BindingFlags.Instance | BindingFlags.NonPublic);
+		Require(field != null, "SettingsData.m_data was not found");
+		var values = (Dictionary<string, object>)field.GetValue(data);
+		var rows = new List<string>();
+		foreach (KeyValuePair<string, object> pair in values)
+		{
+			rows.Add(pair.Key + "|" + pair.Value.GetType().Name + "|" + Convert.ToString(pair.Value, CultureInfo.InvariantCulture));
+		}
+		return rows.ToArray();
+	}
+
 	private static ContraptionDataset KnownContraption()
 	{
 		ContraptionDataset contraption = new ContraptionDataset();
@@ -207,10 +250,15 @@ public static class SaveCompatTestSupport
 
 	private static ContraptionDataset LoadContraption(string directory)
 	{
+		return LoadContraption(directory, LevelName);
+	}
+
+	private static ContraptionDataset LoadContraption(string directory, string levelName)
+	{
 		string previousProfilePath = EnterProfilePath(directory);
 		try
 		{
-			return WPFPrefs.LoadContraptionDataset(LevelName);
+			return WPFPrefs.LoadContraptionDataset(levelName);
 		}
 		finally
 		{
@@ -220,7 +268,12 @@ public static class SaveCompatTestSupport
 
 	private static string ContraptionPath(string directory)
 	{
-		return Path.Combine(Path.Combine(directory, "contraptions"), WPFPrefs.ContraptionFileName(LevelName));
+		return ContraptionPath(directory, LevelName);
+	}
+
+	private static string ContraptionPath(string directory, string levelName)
+	{
+		return Path.Combine(Path.Combine(directory, "contraptions"), WPFPrefs.ContraptionFileName(levelName));
 	}
 
 	private static string EnterProfilePath(string path)

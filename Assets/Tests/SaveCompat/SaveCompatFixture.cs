@@ -1,9 +1,10 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
+using System.Text;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -24,6 +25,19 @@ public static class SaveCompatFixture
 		string path = Path.Combine(FixtureDirectory, name);
 		Assert.That(File.Exists(path), Is.True, "Missing save compatibility fixture: " + path);
 		return File.ReadAllBytes(path);
+	}
+
+	public static string ReadFixtureText(string name)
+	{
+		return Encoding.UTF8.GetString(ReadFixture(name));
+	}
+
+	public static string Sha256Hex(byte[] bytes)
+	{
+		using (SHA256 sha256 = SHA256.Create())
+		{
+			return BitConverter.ToString(sha256.ComputeHash(bytes)).Replace("-", string.Empty).ToLowerInvariant();
+		}
 	}
 
 	public static void AssertSha1Prefix(byte[] fileBytes)
@@ -83,14 +97,34 @@ public static class SaveCompatFixture
 		return (byte[])Invoke("WriteContraption", directory);
 	}
 
+	public static string ContraptionFileName(string levelName)
+	{
+		return (string)Invoke("ContraptionFileName", levelName);
+	}
+
 	public static byte[] LoadAndSaveContraption(string sourceDirectory, string destinationDirectory)
 	{
 		return (byte[])Invoke("LoadAndSaveContraption", sourceDirectory, destinationDirectory);
 	}
 
+	public static byte[] LoadAndSaveContraption(string sourceDirectory, string destinationDirectory, string levelName)
+	{
+		return (byte[])Invoke("LoadAndSaveContraption", sourceDirectory, destinationDirectory, levelName);
+	}
+
 	public static string[] ReadContraption(string directory)
 	{
 		return (string[])Invoke("ReadContraption", directory);
+	}
+
+	public static string[] ReadContraption(string directory, string levelName)
+	{
+		return (string[])Invoke("ReadContraption", directory, levelName);
+	}
+
+	public static string[] SnapshotSettings(string path, bool encrypted, string key)
+	{
+		return (string[])Invoke("SnapshotSettings", path, encrypted, key);
 	}
 
 	public static string CreateTempDirectory()
