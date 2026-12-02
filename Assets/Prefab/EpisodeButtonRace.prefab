@@ -3012,6 +3012,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 0
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &1959225707839927
 GameObject:
   m_ObjectHideFlags: 0
@@ -3398,8 +3399,8 @@ Transform:
   m_GameObject: {fileID: 190051055347569392}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0021000057, y: -0.015499994, z: 0}
-  m_LocalScale: {x: 0.37, y: 0.28, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5355130769006932358}
@@ -3419,8 +3420,9 @@ MonoBehaviour:
   SlotIndex: 14
   SlotName: Mouth
   AttachmentName: Mouth_Laugh1
+  Skin: default
   BonePath: Root/Hip/Head/Face/Mouth
-  MeshIndex: 20
+  MeshIndex: 18
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -3484,8 +3486,8 @@ Transform:
   m_GameObject: {fileID: 282794704262142732}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0036999993, y: -0.0042000003, z: 0}
-  m_LocalScale: {x: 0.11, y: 0.08, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6189204910895751148}
@@ -3505,8 +3507,9 @@ MonoBehaviour:
   SlotIndex: 16
   SlotName: Brow_L
   AttachmentName: Brow_L
+  Skin: default
   BonePath: Root/Hip/Head/Face/Brow_L
-  MeshIndex: 23
+  MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -3537,8 +3540,8 @@ Transform:
   m_GameObject: {fileID: 391779164998363986}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.31649998, y: -0.0036000013, z: 0}
-  m_LocalScale: {x: 0.18444647, y: 0.12727377, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4714489059967594573}
@@ -3558,8 +3561,9 @@ MonoBehaviour:
   SlotIndex: 4
   SlotName: Freckles_L
   AttachmentName: Freckles
+  Skin: default
   BonePath: Root/Hip/Head/Face/Freckles
-  MeshIndex: 4
+  MeshIndex: 10
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -3622,8 +3626,8 @@ Transform:
   m_GameObject: {fileID: 772069034161519476}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.54029995, y: -0.005400002, z: 0}
-  m_LocalScale: {x: 1.2252011, y: 0.2510359, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1702167090955487545}
@@ -3643,8 +3647,9 @@ MonoBehaviour:
   SlotIndex: 2
   SlotName: RoadHogs/Flag_Stick
   AttachmentName: RoadHogs/Flag_Stick
+  Skin: default
   BonePath: Root/Wheel/Flag_Stick
-  MeshIndex: 2
+  MeshIndex: 26
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -3710,8 +3715,8 @@ Transform:
   m_GameObject: {fileID: 1287504006057832678}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.0021000206, y: -0.007899985, z: 0}
-  m_LocalScale: {x: 0.26, y: 0.28000003, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4630029867328845889}
@@ -3731,8 +3736,9 @@ MonoBehaviour:
   SlotIndex: 10
   SlotName: Eye_Closed_L
   AttachmentName: Eye_GetHit_L
+  Skin: default
   BonePath: Root/Hip/Head/Face/Eye_L
-  MeshIndex: 11
+  MeshIndex: 5
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -3798,8 +3804,8 @@ Transform:
   m_GameObject: {fileID: 1385652142210982355}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.16459996, y: 0.6642, z: 0}
-  m_LocalScale: {x: 1.4599999, y: 1.7, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2964217378887935589}
@@ -3819,8 +3825,9 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: RoadHogs/BG
   AttachmentName: RoadHogs/BG
+  Skin: default
   BonePath: Root
-  MeshIndex: 0
+  MeshIndex: 22
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -3872,8 +3879,9 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: RoadHogs/Flag
   AttachmentName: RoadHogs/Flag
+  Skin: default
   BonePath: Root/Wheel/Flag_Stick/Flag_01
-  MeshIndex: 1
+  MeshIndex: 25
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -3971,8 +3979,8 @@ Transform:
   m_GameObject: {fileID: 1895569057675975133}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0034999996, y: -0.0029999986, z: 0}
-  m_LocalScale: {x: 0.11, y: 0.08, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6319140575888422018}
@@ -3992,8 +4000,9 @@ MonoBehaviour:
   SlotIndex: 17
   SlotName: Brow_R
   AttachmentName: Brow_R
+  Skin: default
   BonePath: Root/Hip/Head/Face/Brow_R
-  MeshIndex: 24
+  MeshIndex: 1
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4056,8 +4065,8 @@ Transform:
   m_GameObject: {fileID: 2099088246316967041}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.010099992, y: -0.01439999, z: 0}
-  m_LocalScale: {x: 0.47, y: 0.26000002, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5355130769006932358}
@@ -4077,8 +4086,9 @@ MonoBehaviour:
   SlotIndex: 14
   SlotName: Mouth
   AttachmentName: Mouth_FearA1
+  Skin: default
   BonePath: Root/Hip/Head/Face/Mouth
-  MeshIndex: 16
+  MeshIndex: 14
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4109,8 +4119,8 @@ Transform:
   m_GameObject: {fileID: 2163927410380024648}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.007100016, y: 0.021200001, z: 0}
-  m_LocalScale: {x: 0.36, y: 0.22, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5355130769006932358}
@@ -4130,8 +4140,9 @@ MonoBehaviour:
   SlotIndex: 14
   SlotName: Mouth
   AttachmentName: Mouth_Closed
+  Skin: default
   BonePath: Root/Hip/Head/Face/Mouth
-  MeshIndex: 15
+  MeshIndex: 13
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4197,8 +4208,8 @@ Transform:
   m_GameObject: {fileID: 2355208827241309841}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0015999898, y: -0.010199979, z: 0}
-  m_LocalScale: {x: 0.23999998, y: 0.28000003, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4630029867328845889}
@@ -4218,6 +4229,7 @@ MonoBehaviour:
   SlotIndex: 8
   SlotName: Eye_L
   AttachmentName: Eye_Open_L
+  Skin: default
   BonePath: Root/Hip/Head/Face/Eye_L
   MeshIndex: 8
   SetupEnabled: 1
@@ -4283,8 +4295,8 @@ Transform:
   m_GameObject: {fileID: 2728496366149495665}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0028000027, y: -0.006400004, z: 0}
-  m_LocalScale: {x: 0.25, y: 0.29, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4630029867328845889}
@@ -4304,8 +4316,9 @@ MonoBehaviour:
   SlotIndex: 10
   SlotName: Eye_Closed_L
   AttachmentName: Eye_Closed_L
+  Skin: default
   BonePath: Root/Hip/Head/Face/Eye_L
-  MeshIndex: 10
+  MeshIndex: 4
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4336,8 +4349,8 @@ Transform:
   m_GameObject: {fileID: 3404788857226786774}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.002299998, y: 0.0042000003, z: 0}
-  m_LocalScale: {x: 0.10606737, y: 0.106064655, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2016102099544854520}
@@ -4357,8 +4370,9 @@ MonoBehaviour:
   SlotIndex: 12
   SlotName: Pupil_R
   AttachmentName: Eye_R
+  Skin: default
   BonePath: Root/Hip/Head/Face/Eye_R/Pupil_R
-  MeshIndex: 9
+  MeshIndex: 21
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4389,8 +4403,8 @@ Transform:
   m_GameObject: {fileID: 3468202182453900506}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.003000006, y: 0.0011000037, z: 0}
-  m_LocalScale: {x: 0.45999998, y: 0.39, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3521522316132513479}
@@ -4410,8 +4424,9 @@ MonoBehaviour:
   SlotIndex: 15
   SlotName: Snout
   AttachmentName: Snout
+  Skin: default
   BonePath: Root/Hip/Head/Face/Snout
-  MeshIndex: 22
+  MeshIndex: 29
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4442,8 +4457,8 @@ Transform:
   m_GameObject: {fileID: 3585139403179680865}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.65480006, y: 0.13189997, z: 0}
-  m_LocalScale: {x: 0.74000007, y: 0.6599999, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2964217378887935589}
@@ -4463,8 +4478,9 @@ MonoBehaviour:
   SlotIndex: 18
   SlotName: RoadHogs/Dust
   AttachmentName: RoadHogs/Dust
+  Skin: default
   BonePath: Root
-  MeshIndex: 25
+  MeshIndex: 24
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4495,8 +4511,8 @@ Transform:
   m_GameObject: {fileID: 3638080020996442102}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0006000027, y: 0.0000000037252903, z: 0}
-  m_LocalScale: {x: 0.106067374, y: 0.10606466, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2738462734875036264}
@@ -4516,8 +4532,9 @@ MonoBehaviour:
   SlotIndex: 9
   SlotName: Pupil_L
   AttachmentName: Eye_L
+  Skin: default
   BonePath: Root/Hip/Head/Face/Eye_L/Pupil_L
-  MeshIndex: 9
+  MeshIndex: 20
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4548,8 +4565,8 @@ Transform:
   m_GameObject: {fileID: 3704029178093867451}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.004999995, y: -0.029599994, z: 0}
-  m_LocalScale: {x: 0.42999998, y: 0.25, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5355130769006932358}
@@ -4569,8 +4586,9 @@ MonoBehaviour:
   SlotIndex: 14
   SlotName: Mouth
   AttachmentName: Mouth_FearA2
+  Skin: default
   BonePath: Root/Hip/Head/Face/Mouth
-  MeshIndex: 17
+  MeshIndex: 15
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4601,8 +4619,8 @@ Transform:
   m_GameObject: {fileID: 3821005244909233811}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.2951, y: -0.019999996, z: 0}
-  m_LocalScale: {x: 0.17000002, y: 0.099999994, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4714489059967594573}
@@ -4622,8 +4640,9 @@ MonoBehaviour:
   SlotIndex: 5
   SlotName: Freckles_R
   AttachmentName: Freckles
+  Skin: default
   BonePath: Root/Hip/Head/Face/Freckles
-  MeshIndex: 5
+  MeshIndex: 11
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4692,8 +4711,8 @@ Transform:
   m_GameObject: {fileID: 3865527049022840277}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.019500017, y: 0.09859999, z: 0}
-  m_LocalScale: {x: 0.28800356, y: 0.27252987, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7095530347056131101}
@@ -4713,8 +4732,9 @@ MonoBehaviour:
   SlotIndex: 6
   SlotName: Ear_R
   AttachmentName: Ear_R
+  Skin: default
   BonePath: Root/Hip/Head/Ear_R
-  MeshIndex: 6
+  MeshIndex: 3
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4777,8 +4797,8 @@ Transform:
   m_GameObject: {fileID: 4987133535649454602}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.005400002, y: -0.029399991, z: 0}
-  m_LocalScale: {x: 0.38, y: 0.35000002, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5355130769006932358}
@@ -4798,8 +4818,9 @@ MonoBehaviour:
   SlotIndex: 14
   SlotName: Mouth
   AttachmentName: Mouth_FearB1
+  Skin: default
   BonePath: Root/Hip/Head/Face/Mouth
-  MeshIndex: 18
+  MeshIndex: 16
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4830,8 +4851,8 @@ Transform:
   m_GameObject: {fileID: 5976851967782258796}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.005400002, y: -0.024900004, z: 0}
-  m_LocalScale: {x: 0.34, y: 0.32, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5355130769006932358}
@@ -4851,8 +4872,9 @@ MonoBehaviour:
   SlotIndex: 14
   SlotName: Mouth
   AttachmentName: Mouth_FearB2
+  Skin: default
   BonePath: Root/Hip/Head/Face/Mouth
-  MeshIndex: 19
+  MeshIndex: 17
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4883,8 +4905,8 @@ Transform:
   m_GameObject: {fileID: 6408430216715981338}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.014999986, y: 0.081599995, z: 0}
-  m_LocalScale: {x: 0.28023857, y: 0.26414323, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5536308156687480832}
@@ -4904,8 +4926,9 @@ MonoBehaviour:
   SlotIndex: 7
   SlotName: Ear_L
   AttachmentName: Ear_L
+  Skin: default
   BonePath: Root/Hip/Head/Ear_L
-  MeshIndex: 7
+  MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4936,8 +4959,8 @@ Transform:
   m_GameObject: {fileID: 6460837362546488440}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.11100001, y: 0.010700002, z: 0}
-  m_LocalScale: {x: 0.29872376, y: 0.43507683, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4328696848547667126}
@@ -4957,8 +4980,9 @@ MonoBehaviour:
   SlotIndex: 20
   SlotName: RoadHogs/Wheel_HighLight
   AttachmentName: RoadHogs/Wheel_HighLight
+  Skin: default
   BonePath: Root/Wheel/Wheel_HighLight
-  MeshIndex: 27
+  MeshIndex: 28
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5024,8 +5048,8 @@ Transform:
   m_GameObject: {fileID: 6800483362291140394}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.00010000169, y: -0.005799979, z: 0}
-  m_LocalScale: {x: 0.26, y: 0.28000003, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 815200347748745213}
@@ -5045,8 +5069,9 @@ MonoBehaviour:
   SlotIndex: 13
   SlotName: Eye_Closed_R
   AttachmentName: Eye_GetHit_R
+  Skin: default
   BonePath: Root/Hip/Head/Face/Eye_R
-  MeshIndex: 14
+  MeshIndex: 7
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5077,8 +5102,8 @@ Transform:
   m_GameObject: {fileID: 7334548607497496866}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.008899957, y: -0.0126000345, z: 0}
-  m_LocalScale: {x: 0.9499999, y: 0.80999994, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3776405358776850137}
@@ -5098,8 +5123,9 @@ MonoBehaviour:
   SlotIndex: 3
   SlotName: Head
   AttachmentName: Head
+  Skin: default
   BonePath: Root/Hip/Head
-  MeshIndex: 3
+  MeshIndex: 12
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5327,8 +5353,8 @@ Transform:
   m_GameObject: {fileID: 8475554632403360476}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.003899999, y: -0.013099983, z: 0}
-  m_LocalScale: {x: 0.23999998, y: 0.28000003, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 815200347748745213}
@@ -5348,8 +5374,9 @@ MonoBehaviour:
   SlotIndex: 11
   SlotName: Eye_R
   AttachmentName: Eye_Open_R
+  Skin: default
   BonePath: Root/Hip/Head/Face/Eye_R
-  MeshIndex: 12
+  MeshIndex: 9
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5380,8 +5407,8 @@ Transform:
   m_GameObject: {fileID: 8477972373211068226}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.15199998, y: -0.087199986, z: 0}
-  m_LocalScale: {x: 0.6227913, y: 1.2445724, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4071397422135046803}
@@ -5401,8 +5428,9 @@ MonoBehaviour:
   SlotIndex: 21
   SlotName: RoadHogs/Cart
   AttachmentName: RoadHogs/Cart
+  Skin: default
   BonePath: Root/Wheel/Cart
-  MeshIndex: 28
+  MeshIndex: 23
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5465,8 +5493,8 @@ Transform:
   m_GameObject: {fileID: 8950386816781561340}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.010399997, y: -0.027999997, z: 0}
-  m_LocalScale: {x: 0.37, y: 0.29, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5355130769006932358}
@@ -5486,8 +5514,9 @@ MonoBehaviour:
   SlotIndex: 14
   SlotName: Mouth
   AttachmentName: Mouth_Laugh2
+  Skin: default
   BonePath: Root/Hip/Head/Face/Mouth
-  MeshIndex: 21
+  MeshIndex: 19
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5582,8 +5611,8 @@ Transform:
   m_GameObject: {fileID: 9091187332700856548}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.049699992, y: 0.0153000355, z: 0}
-  m_LocalScale: {x: 0.65999997, y: 0.56000006, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 9004001645148546751}
@@ -5603,8 +5632,9 @@ MonoBehaviour:
   SlotIndex: 19
   SlotName: RoadHogs/Wheel
   AttachmentName: RoadHogs/Wheel
+  Skin: default
   BonePath: Root/Wheel
-  MeshIndex: 26
+  MeshIndex: 27
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5635,8 +5665,8 @@ Transform:
   m_GameObject: {fileID: 9109594130979836758}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.005099997, y: -0.014300004, z: 0}
-  m_LocalScale: {x: 0.25, y: 0.29, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 815200347748745213}
@@ -5656,8 +5686,9 @@ MonoBehaviour:
   SlotIndex: 13
   SlotName: Eye_Closed_R
   AttachmentName: Eye_Closed_R
+  Skin: default
   BonePath: Root/Hip/Head/Face/Eye_R
-  MeshIndex: 13
+  MeshIndex: 6
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}

@@ -26,8 +26,8 @@ Transform:
   m_GameObject: {fileID: 53289238893559805}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.84916, y: 0.09542, z: 0}
-  m_LocalScale: {x: 1.274, y: 2.8600001, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3848063212887432741}
@@ -47,8 +47,9 @@ MonoBehaviour:
   SlotIndex: 11
   SlotName: Pipe_Corner2
   AttachmentName: Pipe_Corner2
+  Skin: default
   BonePath: root/Pipe_Feed/Pipe_Feed_Corner2
-  MeshIndex: 7
+  MeshIndex: 16
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -82,8 +83,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 7229864741315160448}
   - {fileID: 1140730790388506029}
+  - {fileID: 7229864741315160448}
   m_Father: {fileID: 896329530820641353}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &292187142980662901
@@ -240,8 +241,8 @@ Transform:
   m_GameObject: {fileID: 360513465281490902}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.090220034, y: -0.006760001, z: 0}
-  m_LocalScale: {x: 1.515072, y: 1.515072, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5428697699209032820}
@@ -261,9 +262,10 @@ MonoBehaviour:
   SlotIndex: 63
   SlotName: Light2
   AttachmentName: light
+  Skin: Normal
   BonePath: root/Machine_Base/Meter_Base/Lamp3/Light3
-  MeshIndex: 47
-  SetupEnabled: 1
+  MeshIndex: 61
+  SetupEnabled: 0
   SlotColor: {r: 1, g: 0.9098039, b: 0.08235294, a: 0}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
@@ -347,6 +349,7 @@ Transform:
   m_Children:
   - {fileID: 4488875749903425049}
   - {fileID: 4972848146445446821}
+  - {fileID: 8618152444349043498}
   m_Father: {fileID: 6055107035126340186}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &469083320338383303
@@ -377,7 +380,8 @@ Transform:
   m_LocalPosition: {x: -0.04056, y: 2.6569402, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 9086415264563018136}
   m_Father: {fileID: 5579929642642628865}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &493961521594302940
@@ -406,8 +410,8 @@ Transform:
   m_GameObject: {fileID: 493961521594302940}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.2646801, y: 0.72228, z: 0}
-  m_LocalScale: {x: 1.9934182, y: 1.9286051, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2186202920218779481}
@@ -427,9 +431,10 @@ MonoBehaviour:
   SlotIndex: 39
   SlotName: Lamp
   AttachmentName: Lamp
+  Skin: Normal
   BonePath: root/Machine_Base/Meter_Base/Lamp2
-  MeshIndex: 33
-  SetupEnabled: 1
+  MeshIndex: 57
+  SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
@@ -497,6 +502,60 @@ Transform:
   - {fileID: 8672598234369703502}
   m_Father: {fileID: 5272420643907537196}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &836587670464353279
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9086415264563018136}
+  - component: {fileID: 7476455229409882951}
+  m_Layer: 0
+  m_Name: Baked_Datatape5_Datatape
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9086415264563018136
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 836587670464353279}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5676167752438489310}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7476455229409882951
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 836587670464353279}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 47
+  SlotName: Datatape5
+  AttachmentName: Datatape
+  Skin: Alien
+  BonePath: root/Machine_Base/Machine_4/DataTape5
+  MeshIndex: 41
+  SetupEnabled: 0
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
 --- !u!1 &865664170395468273
 GameObject:
   m_ObjectHideFlags: 0
@@ -523,8 +582,8 @@ Transform:
   m_GameObject: {fileID: 865664170395468273}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -5.7480803, y: -4.0651, z: 0}
-  m_LocalScale: {x: 7.3059998, y: 5.1220007, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7551627662307338436}
@@ -544,8 +603,9 @@ MonoBehaviour:
   SlotIndex: 2
   SlotName: Pipe_Head
   AttachmentName: Pipe_Head
+  Skin: default
   BonePath: root/Pipe_Feed
-  MeshIndex: 2
+  MeshIndex: 23
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -576,8 +636,8 @@ Transform:
   m_GameObject: {fileID: 910040217474419360}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.0106601715, y: 2.0709002, z: 0}
-  m_LocalScale: {x: 7.0459995, y: 4.134001, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3906691871852640465}
@@ -597,9 +657,64 @@ MonoBehaviour:
   SlotIndex: 42
   SlotName: Meter_Frame
   AttachmentName: Meter_Frame
+  Skin: Normal
   BonePath: root/Machine_Base/Meter_Base
-  MeshIndex: 36
-  SetupEnabled: 1
+  MeshIndex: 64
+  SetupEnabled: 0
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
+--- !u!1 &934150392335168397
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4200320441094478204}
+  - component: {fileID: 6941523129035839646}
+  m_Layer: 0
+  m_Name: Baked_Tank_fill_Tank_fill
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4200320441094478204
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 934150392335168397}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3660873879349657727}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6941523129035839646
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 934150392335168397}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 66
+  SlotName: Tank_fill
+  AttachmentName: Tank_fill
+  Skin: Alien
+  BonePath: root/Machine_Base/Machine_2
+  MeshIndex: 53
+  SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
@@ -629,8 +744,8 @@ Transform:
   m_GameObject: {fileID: 1035178023463613071}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.30082, y: 0.028860092, z: 0}
-  m_LocalScale: {x: 2.5745368, y: 2.6904778, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6559268304627495270}
@@ -650,8 +765,9 @@ MonoBehaviour:
   SlotIndex: 17
   SlotName: Pipe_Corner7
   AttachmentName: Pipe_Corner1
+  Skin: default
   BonePath: root/Machine_Base/Machine_4/Pipe_Output/Pipe_Output_Corner
-  MeshIndex: 13
+  MeshIndex: 21
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -770,8 +886,8 @@ Transform:
   m_GameObject: {fileID: 1302132011567098307}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.087359965, y: -0.04940009, z: 0}
-  m_LocalScale: {x: 1.9564751, y: 2.2528052, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2893708151245054751}
@@ -791,8 +907,9 @@ MonoBehaviour:
   SlotIndex: 31
   SlotName: Datatape4
   AttachmentName: Datatape
+  Skin: default
   BonePath: root/Machine_Base/Machine_1/DataTape4
-  MeshIndex: 27
+  MeshIndex: 9
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -890,8 +1007,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 5039698648858612509}
   - {fileID: 2994031128816786120}
+  - {fileID: 5039698648858612509}
   m_Father: {fileID: 5286683837252773259}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1687854082648841720
@@ -952,8 +1069,8 @@ Transform:
   m_GameObject: {fileID: 1708390612635068437}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0044199824, y: -0.0049399734, z: 0}
-  m_LocalScale: {x: 1.289288, y: 1.289288, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7015897263769386600}
@@ -973,8 +1090,9 @@ MonoBehaviour:
   SlotIndex: 33
   SlotName: DataRoll_L2
   AttachmentName: DataRoll_Small
+  Skin: default
   BonePath: root/Machine_Base/Machine_1/DataRoll4/DataRoll_Wobble4
-  MeshIndex: 28
+  MeshIndex: 5
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1005,8 +1123,8 @@ Transform:
   m_GameObject: {fileID: 1745861309187457484}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -4.23618, y: -4.8087, z: 0}
-  m_LocalScale: {x: 4.316, y: 1.846, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4279358398653445862}
@@ -1026,8 +1144,9 @@ MonoBehaviour:
   SlotIndex: 27
   SlotName: paper1
   AttachmentName: paper1
+  Skin: default
   BonePath: root/Paper1
-  MeshIndex: 23
+  MeshIndex: 37
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1095,8 +1214,8 @@ Transform:
   m_GameObject: {fileID: 1837739669264755333}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.042379975, y: 1.37618, z: 0}
-  m_LocalScale: {x: 4.056, y: 3.4320002, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5579929642642628865}
@@ -1116,8 +1235,9 @@ MonoBehaviour:
   SlotIndex: 26
   SlotName: machine4_Bottom
   AttachmentName: machine4_Bottom
+  Skin: default
   BonePath: root/Machine_Base/Machine_4
-  MeshIndex: 22
+  MeshIndex: 35
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1151,8 +1271,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 5186959804190040281}
   - {fileID: 7350338011210978885}
+  - {fileID: 5186959804190040281}
   m_Father: {fileID: 7551627662307338436}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2115787880536380985
@@ -1265,6 +1385,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 0
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &2129006261836947576
 GameObject:
   m_ObjectHideFlags: 0
@@ -1291,8 +1412,8 @@ Transform:
   m_GameObject: {fileID: 2129006261836947576}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.64714, y: 3.8903801, z: 0}
-  m_LocalScale: {x: 0.6500001, y: 2.626, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6055107035126340186}
@@ -1312,9 +1433,64 @@ MonoBehaviour:
   SlotIndex: 59
   SlotName: Lever_Mask
   AttachmentName: Lever_Mask
+  Skin: default
   BonePath: root/Machine_Base/Machine_3
-  MeshIndex: 44
+  MeshIndex: 11
   SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
+--- !u!1 &2146557009484223711
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 882264525466483990}
+  - component: {fileID: 1949326558382113279}
+  m_Layer: 0
+  m_Name: Baked_Slime_Droplet_Slime_Droplet
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &882264525466483990
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2146557009484223711}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6670527550619257579}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1949326558382113279
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2146557009484223711}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 9
+  SlotName: Slime_Droplet
+  AttachmentName: Slime_Droplet
+  Skin: Alien
+  BonePath: root/Slime_Droplet
+  MeshIndex: 48
+  SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
@@ -1344,8 +1520,8 @@ Transform:
   m_GameObject: {fileID: 2206533630868402055}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.08684003, y: 0.22152, z: 0}
-  m_LocalScale: {x: 2.8481066, y: 1.4032855, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7551627662307338436}
@@ -1365,8 +1541,9 @@ MonoBehaviour:
   SlotIndex: 22
   SlotName: Pipe_Seam2
   AttachmentName: Pipe_Seam2
+  Skin: default
   BonePath: root/Pipe_Feed
-  MeshIndex: 18
+  MeshIndex: 27
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1397,8 +1574,8 @@ Transform:
   m_GameObject: {fileID: 2206780107704433126}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.08684003, y: -0.51610005, z: 0}
-  m_LocalScale: {x: 2.782, y: 1.2479999, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7551627662307338436}
@@ -1418,8 +1595,9 @@ MonoBehaviour:
   SlotIndex: 23
   SlotName: Pipe_Seam5
   AttachmentName: Pipe_Seam2
+  Skin: default
   BonePath: root/Pipe_Feed
-  MeshIndex: 19
+  MeshIndex: 30
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1499,8 +1677,8 @@ Transform:
   m_GameObject: {fileID: 2260011497185800064}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0052000284, y: 0.64506, z: 0}
-  m_LocalScale: {x: 3.4320002, y: 3.1460001, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8385049882343609360}
@@ -1520,8 +1698,9 @@ MonoBehaviour:
   SlotIndex: 4
   SlotName: Box
   AttachmentName: Box
+  Skin: default
   BonePath: root/Box
-  MeshIndex: 4
+  MeshIndex: 3
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1558,6 +1737,60 @@ Transform:
   - {fileID: 2332549004529267405}
   m_Father: {fileID: 3660873879349657727}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2282131162986069255
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5335645103763790016}
+  - component: {fileID: 1197784349631594388}
+  m_Layer: 0
+  m_Name: Baked_Tubing_Short_Tubing_Short
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5335645103763790016
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2282131162986069255}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3660873879349657727}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1197784349631594388
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2282131162986069255}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 53
+  SlotName: Tubing_Short
+  AttachmentName: Tubing_Short
+  Skin: Alien
+  BonePath: root/Machine_Base/Machine_2
+  MeshIndex: 55
+  SetupEnabled: 0
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
 --- !u!1 &2320993337530426133
 GameObject:
   m_ObjectHideFlags: 0
@@ -1584,8 +1817,8 @@ Transform:
   m_GameObject: {fileID: 2320993337530426133}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.54235995, y: -0.12168002, z: 0}
-  m_LocalScale: {x: 1.6773264, y: 3.0151722, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5180254606289074094}
@@ -1605,9 +1838,64 @@ MonoBehaviour:
   SlotIndex: 14
   SlotName: Pipe_Corner4
   AttachmentName: Pipe_Corner2
+  Skin: default
   BonePath: root/Pipe_Feed/Pipe_Feed_Corner1
-  MeshIndex: 10
+  MeshIndex: 18
   SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
+--- !u!1 &2352967009448819116
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9178328506262655274}
+  - component: {fileID: 6648480228130161207}
+  m_Layer: 0
+  m_Name: Baked_Tank_BG_Tank_BG
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9178328506262655274
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2352967009448819116}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3660873879349657727}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6648480228130161207
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2352967009448819116}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 65
+  SlotName: Tank_BG
+  AttachmentName: Tank_BG
+  Skin: Alien
+  BonePath: root/Machine_Base/Machine_2
+  MeshIndex: 51
+  SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
@@ -1639,7 +1927,8 @@ Transform:
   m_LocalPosition: {x: 11.0695, y: 4.33108, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 882264525466483990}
   m_Father: {fileID: 5272420643907537196}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2509807706257800503
@@ -1668,8 +1957,8 @@ Transform:
   m_GameObject: {fileID: 2509807706257800503}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.25063992, y: 4.16832, z: 0}
-  m_LocalScale: {x: 5.096, y: 9.282001, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6648178868022208862}
@@ -1689,8 +1978,9 @@ MonoBehaviour:
   SlotIndex: 25
   SlotName: machine1
   AttachmentName: machine1
+  Skin: default
   BonePath: root/Machine_Base/Machine_1
-  MeshIndex: 21
+  MeshIndex: 33
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1752,8 +2042,8 @@ Transform:
   m_GameObject: {fileID: 2562250611307453688}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.0753601, y: 7.2560797, z: 0}
-  m_LocalScale: {x: 0.988, y: 0.9879999, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6648178868022208862}
@@ -1773,8 +2063,9 @@ MonoBehaviour:
   SlotIndex: 35
   SlotName: DataRoll_S
   AttachmentName: DataRoll_Large
+  Skin: default
   BonePath: root/Machine_Base/Machine_1
-  MeshIndex: 29
+  MeshIndex: 7
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1810,11 +2101,11 @@ Transform:
   m_Children:
   - {fileID: 5180254606289074094}
   - {fileID: 3848063212887432741}
-  - {fileID: 8150514879369954348}
   - {fileID: 5505847046605447978}
   - {fileID: 8532102500185637419}
   - {fileID: 2582270544773586375}
   - {fileID: 1605448320917861779}
+  - {fileID: 8150514879369954348}
   m_Father: {fileID: 5272420643907537196}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2809637828965746262
@@ -1843,8 +2134,8 @@ Transform:
   m_GameObject: {fileID: 2809637828965746262}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.13857996, y: -0.08632016, z: 0}
-  m_LocalScale: {x: 2.834, y: 2.9639997, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3848063212887432741}
@@ -1864,8 +2155,9 @@ MonoBehaviour:
   SlotIndex: 15
   SlotName: Pipe_Corner1
   AttachmentName: Pipe_Corner1
+  Skin: default
   BonePath: root/Pipe_Feed/Pipe_Feed_Corner2
-  MeshIndex: 11
+  MeshIndex: 15
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1896,8 +2188,8 @@ Transform:
   m_GameObject: {fileID: 2862862443034559604}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.2670201, y: 0.21710014, z: 0}
-  m_LocalScale: {x: 2.571535, y: 3.222433, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5180254606289074094}
@@ -1917,9 +2209,64 @@ MonoBehaviour:
   SlotIndex: 18
   SlotName: Pipe_Corner3
   AttachmentName: Pipe_Corner1
+  Skin: default
   BonePath: root/Pipe_Feed/Pipe_Feed_Corner1
-  MeshIndex: 14
+  MeshIndex: 17
   SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
+--- !u!1 &2894512220472314795
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6452862153117235080}
+  - component: {fileID: 8590853556360515668}
+  m_Layer: 0
+  m_Name: Baked_Tank_Tank
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6452862153117235080
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2894512220472314795}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3660873879349657727}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8590853556360515668
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2894512220472314795}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 67
+  SlotName: Tank
+  AttachmentName: Tank
+  Skin: Alien
+  BonePath: root/Machine_Base/Machine_2
+  MeshIndex: 50
+  SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
@@ -1997,8 +2344,8 @@ Transform:
   m_GameObject: {fileID: 3003602161864134636}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.38323998, y: 0.66144, z: 0}
-  m_LocalScale: {x: 1.092, y: 1.69, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 380652196380873071}
@@ -2018,9 +2365,10 @@ MonoBehaviour:
   SlotIndex: 40
   SlotName: Lamp2
   AttachmentName: Lamp
+  Skin: Normal
   BonePath: root/Machine_Base/Meter_Base/Lamp1
-  MeshIndex: 34
-  SetupEnabled: 1
+  MeshIndex: 58
+  SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
@@ -2059,11 +2407,11 @@ Transform:
   - {fileID: 1230907605255556665}
   - {fileID: 2893708151245054751}
   - {fileID: 5286683837252773259}
-  - {fileID: 4729782389118330928}
-  - {fileID: 170274039423778444}
-  - {fileID: 1515429157916668201}
   - {fileID: 874718325268676376}
   - {fileID: 1001000351199185125}
+  - {fileID: 170274039423778444}
+  - {fileID: 1515429157916668201}
+  - {fileID: 4729782389118330928}
   m_Father: {fileID: 3467934796449884563}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3275976583133002926
@@ -2092,8 +2440,8 @@ Transform:
   m_GameObject: {fileID: 3275976583133002926}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1.1143601, y: 5.4977, z: 0}
-  m_LocalScale: {x: 1.4834819, y: 1.4834824, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6648178868022208862}
@@ -2113,8 +2461,9 @@ MonoBehaviour:
   SlotIndex: 32
   SlotName: DataRoll_L
   AttachmentName: DataRoll_Small
+  Skin: default
   BonePath: root/Machine_Base/Machine_1
-  MeshIndex: 28
+  MeshIndex: 4
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -2145,8 +2494,8 @@ Transform:
   m_GameObject: {fileID: 3408064591805952438}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.60424, y: 0.21710002, z: 0}
-  m_LocalScale: {x: 1.1697501, y: 2.5842288, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6559268304627495270}
@@ -2166,8 +2515,9 @@ MonoBehaviour:
   SlotIndex: 13
   SlotName: Pipe_Corner8
   AttachmentName: Pipe_Corner2
+  Skin: default
   BonePath: root/Machine_Base/Machine_4/Pipe_Output/Pipe_Output_Corner
-  MeshIndex: 9
+  MeshIndex: 22
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -2230,8 +2580,8 @@ Transform:
   m_GameObject: {fileID: 3520298137616485926}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.00025999546, y: -0.02392006, z: 0}
-  m_LocalScale: {x: 2.002, y: 2.002, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2348518513134597111}
@@ -2251,9 +2601,10 @@ MonoBehaviour:
   SlotIndex: 52
   SlotName: DataRoll_L4
   AttachmentName: DataRoll_Small
+  Skin: Normal
   BonePath: root/Machine_Base/Machine_2/DataRoll1/DataRoll_Wobble1
-  MeshIndex: 28
-  SetupEnabled: 1
+  MeshIndex: 39
+  SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
@@ -2283,8 +2634,8 @@ Transform:
   m_GameObject: {fileID: 3587978595589250173}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.036659837, y: 1.2519, z: 0}
-  m_LocalScale: {x: 3.0940003, y: 2.4959998, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3906691871852640465}
@@ -2304,9 +2655,10 @@ MonoBehaviour:
   SlotIndex: 43
   SlotName: Meter_Pivot
   AttachmentName: Meter_Pivot
+  Skin: Normal
   BonePath: root/Machine_Base/Meter_Base
-  MeshIndex: 37
-  SetupEnabled: 1
+  MeshIndex: 65
+  SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
@@ -2439,8 +2791,8 @@ Transform:
   m_Children:
   - {fileID: 7333213384558507536}
   - {fileID: 2167031339595030756}
-  - {fileID: 1491145020368057391}
   - {fileID: 4433089341275218469}
+  - {fileID: 1491145020368057391}
   m_Father: {fileID: 3467934796449884563}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3961325972021025795
@@ -2469,8 +2821,8 @@ Transform:
   m_GameObject: {fileID: 3961325972021025795}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.11310005, y: 2.34832, z: 0}
-  m_LocalScale: {x: 2.028, y: 2.574, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6648178868022208862}
@@ -2490,8 +2842,9 @@ MonoBehaviour:
   SlotIndex: 38
   SlotName: AbortButton_Mask
   AttachmentName: AbortButton_Mask
+  Skin: default
   BonePath: root/Machine_Base/Machine_1
-  MeshIndex: 32
+  MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -2553,8 +2906,8 @@ Transform:
   m_GameObject: {fileID: 4100670175415176951}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.37075996, y: 0.06500006, z: 0}
-  m_LocalScale: {x: 2.5506, y: 2.6676002, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5374960796355111673}
@@ -2574,8 +2927,9 @@ MonoBehaviour:
   SlotIndex: 16
   SlotName: Pipe_Corner5
   AttachmentName: Pipe_Corner1
+  Skin: default
   BonePath: root/Machine_Base/Machine_1/Pipe_Input/Pipe_Input_Corner
-  MeshIndex: 12
+  MeshIndex: 19
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -2606,8 +2960,8 @@ Transform:
   m_GameObject: {fileID: 4294834047896093639}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1.3738401, y: -2.0891001, z: 0}
-  m_LocalScale: {x: 4.732, y: 3.6139998, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7551627662307338436}
@@ -2627,8 +2981,9 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: Pipe_Tail
   AttachmentName: Pipe_Tail
+  Skin: default
   BonePath: root/Pipe_Feed
-  MeshIndex: 1
+  MeshIndex: 31
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -2659,8 +3014,8 @@ Transform:
   m_GameObject: {fileID: 4309663457630457821}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.07514, y: 3.29238, z: 0}
-  m_LocalScale: {x: 4.1340003, y: 7.306, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6055107035126340186}
@@ -2680,8 +3035,9 @@ MonoBehaviour:
   SlotIndex: 57
   SlotName: machine3
   AttachmentName: machine3
+  Skin: default
   BonePath: root/Machine_Base/Machine_3
-  MeshIndex: 42
+  MeshIndex: 34
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -2750,6 +3106,60 @@ Transform:
   - {fileID: 2348518513134597111}
   m_Father: {fileID: 3660873879349657727}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &4562579981389445091
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2442762358445983835}
+  - component: {fileID: 463395443916163378}
+  m_Layer: 0
+  m_Name: Baked_machine2_machine2_short
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2442762358445983835
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4562579981389445091}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3660873879349657727}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &463395443916163378
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4562579981389445091}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 45
+  SlotName: machine2
+  AttachmentName: machine2_short
+  Skin: Alien
+  BonePath: root/Machine_Base/Machine_2
+  MeshIndex: 56
+  SetupEnabled: 0
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
 --- !u!1 &4566067569222234509
 GameObject:
   m_ObjectHideFlags: 0
@@ -2776,8 +3186,8 @@ Transform:
   m_GameObject: {fileID: 4566067569222234509}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.15652001, y: -0.069679976, z: 0}
-  m_LocalScale: {x: 2.4633315, y: 2.2582488, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4818465313193955267}
@@ -2797,9 +3207,10 @@ MonoBehaviour:
   SlotIndex: 46
   SlotName: Datatape
   AttachmentName: Datatape
+  Skin: Normal
   BonePath: root/Machine_Base/Machine_2/DataTape1
-  MeshIndex: 40
-  SetupEnabled: 1
+  MeshIndex: 41
+  SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
@@ -2829,8 +3240,8 @@ Transform:
   m_GameObject: {fileID: 4567857651801182204}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0020800233, y: -0.010139942, z: 0}
-  m_LocalScale: {x: 2.002, y: 2.002, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5651752285643989380}
@@ -2850,8 +3261,9 @@ MonoBehaviour:
   SlotIndex: 34
   SlotName: DataRoll_L3
   AttachmentName: DataRoll_Small
+  Skin: default
   BonePath: root/Machine_Base/Machine_1/DataRoll3/DataRoll_Wobble3
-  MeshIndex: 28
+  MeshIndex: 6
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -2926,6 +3338,60 @@ Transform:
   - {fileID: 2821441380064123210}
   m_Father: {fileID: 5579929642642628865}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &5022641577214705141
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 954222018162793536}
+  - component: {fileID: 5236994981588587781}
+  m_Layer: 0
+  m_Name: Baked_Pillow_Slime_Pillow
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &954222018162793536
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5022641577214705141}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2394099916916729875}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5236994981588587781
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5022641577214705141}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 5
+  SlotName: Pillow
+  AttachmentName: Slime_Pillow
+  Skin: Alien
+  BonePath: root/Box/Pillow
+  MeshIndex: 43
+  SetupEnabled: 0
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
 --- !u!1 &5177436180019690014
 GameObject:
   m_ObjectHideFlags: 0
@@ -2986,8 +3452,8 @@ Transform:
   m_GameObject: {fileID: 5226781070960789818}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.21891999, y: 0.031200051, z: 0}
-  m_LocalScale: {x: 2.47, y: 2.3400002, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 811533111652376383}
@@ -3007,8 +3473,9 @@ MonoBehaviour:
   SlotIndex: 37
   SlotName: AbortButton
   AttachmentName: AbortButton
+  Skin: default
   BonePath: root/Machine_Base/Machine_1/AbortButton
-  MeshIndex: 31
+  MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -3045,6 +3512,60 @@ Transform:
   - {fileID: 818369116042492012}
   m_Father: {fileID: 5272420643907537196}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &5528653267403709435
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1520735578548397687}
+  - component: {fileID: 1572569154388921170}
+  m_Layer: 0
+  m_Name: Baked_Screen_wide_Screen_wide
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1520735578548397687
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5528653267403709435}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3660873879349657727}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1572569154388921170
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5528653267403709435}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 70
+  SlotName: Screen_wide
+  AttachmentName: Screen_wide
+  Skin: Alien
+  BonePath: root/Machine_Base/Machine_2
+  MeshIndex: 46
+  SetupEnabled: 0
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
 --- !u!1 &5561392874181869499
 GameObject:
   m_ObjectHideFlags: 0
@@ -3071,8 +3592,8 @@ Transform:
   m_GameObject: {fileID: 5561392874181869499}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.024959922, y: 0.4017, z: 0}
-  m_LocalScale: {x: 3.8271742, y: 1.721096, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2394099916916729875}
@@ -3092,9 +3613,10 @@ MonoBehaviour:
   SlotIndex: 5
   SlotName: Pillow
   AttachmentName: Pillow
+  Skin: Normal
   BonePath: root/Box/Pillow
-  MeshIndex: 5
-  SetupEnabled: 1
+  MeshIndex: 66
+  SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
@@ -3124,8 +3646,8 @@ Transform:
   m_GameObject: {fileID: 5569813628329411675}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.004159987, y: -0.03016001, z: 0}
-  m_LocalScale: {x: 1.515072, y: 1.515072, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2577570754407430543}
@@ -3145,9 +3667,10 @@ MonoBehaviour:
   SlotIndex: 62
   SlotName: Light
   AttachmentName: light
+  Skin: Normal
   BonePath: root/Machine_Base/Meter_Base/Lamp1/Light1
-  MeshIndex: 47
-  SetupEnabled: 1
+  MeshIndex: 60
+  SetupEnabled: 0
   SlotColor: {r: 1, g: 0.9098039, b: 0.08235294, a: 0}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
@@ -3177,8 +3700,8 @@ Transform:
   m_GameObject: {fileID: 5631656643516948584}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3.12962, y: -1.2214801, z: 0}
-  m_LocalScale: {x: 6.6166763, y: 4.66887, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 896329530820641353}
@@ -3198,8 +3721,9 @@ MonoBehaviour:
   SlotIndex: 7
   SlotName: Pipe_Head3
   AttachmentName: Pipe_Head
+  Skin: default
   BonePath: root/Machine_Base/Machine_4/Pipe_Output
-  MeshIndex: 6
+  MeshIndex: 25
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -3261,8 +3785,8 @@ Transform:
   m_GameObject: {fileID: 5665610971448439526}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.022620022, y: -0.032760024, z: 0}
-  m_LocalScale: {x: 1.515072, y: 1.515072, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2385932781797896020}
@@ -3282,9 +3806,10 @@ MonoBehaviour:
   SlotIndex: 64
   SlotName: Light3
   AttachmentName: light
+  Skin: Normal
   BonePath: root/Machine_Base/Meter_Base/Lamp2/Light2
-  MeshIndex: 47
-  SetupEnabled: 1
+  MeshIndex: 62
+  SetupEnabled: 0
   SlotColor: {r: 1, g: 0.9098039, b: 0.08235294, a: 0}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
@@ -3317,8 +3842,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 7568264249999894325}
   - {fileID: 4274477547274409162}
+  - {fileID: 7568264249999894325}
   m_Father: {fileID: 7551627662307338436}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5772133044862971175
@@ -3395,8 +3920,8 @@ Transform:
   m_GameObject: {fileID: 5934281949766579341}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.06188011, y: 3.28458, z: 0}
-  m_LocalScale: {x: 4.186, y: 7.3059998, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3660873879349657727}
@@ -3416,9 +3941,10 @@ MonoBehaviour:
   SlotIndex: 45
   SlotName: machine2
   AttachmentName: machine2
+  Skin: Normal
   BonePath: root/Machine_Base/Machine_2
-  MeshIndex: 39
-  SetupEnabled: 1
+  MeshIndex: 67
+  SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
@@ -3448,8 +3974,8 @@ Transform:
   m_GameObject: {fileID: 6020098345241716160}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.14455986, y: 5.1901193, z: 0}
-  m_LocalScale: {x: 16.042, y: 9.282, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3467934796449884563}
@@ -3469,8 +3995,9 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: Machine_Background
   AttachmentName: Machine_Background
+  Skin: default
   BonePath: root/Machine_Base
-  MeshIndex: 0
+  MeshIndex: 13
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -3501,8 +4028,8 @@ Transform:
   m_GameObject: {fileID: 6027550726842861068}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.14507997, y: -0.03302002, z: 0}
-  m_LocalScale: {x: 2.002, y: 1.638, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8231803658963780057}
@@ -3522,9 +4049,10 @@ MonoBehaviour:
   SlotIndex: 48
   SlotName: Datatape2
   AttachmentName: Datatape
+  Skin: Normal
   BonePath: root/Machine_Base/Machine_2/DataTape2
-  MeshIndex: 41
-  SetupEnabled: 1
+  MeshIndex: 42
+  SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
@@ -3603,8 +4131,8 @@ Transform:
   m_GameObject: {fileID: 6086442010326434236}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.0015602112, y: 0.10711998, z: 0}
-  m_LocalScale: {x: 15.860001, y: 1.3000001, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3467934796449884563}
@@ -3624,8 +4152,9 @@ MonoBehaviour:
   SlotIndex: 24
   SlotName: Machine_Base
   AttachmentName: Machine_Base
+  Skin: default
   BonePath: root/Machine_Base
-  MeshIndex: 20
+  MeshIndex: 14
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -3656,8 +4185,8 @@ Transform:
   m_GameObject: {fileID: 6149000344330559415}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.42535973, y: 5.87002, z: 0}
-  m_LocalScale: {x: 4.9400005, y: 5.694, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5579929642642628865}
@@ -3677,9 +4206,64 @@ MonoBehaviour:
   SlotIndex: 29
   SlotName: machine4_Top
   AttachmentName: machine4_Top
+  Skin: default
   BonePath: root/Machine_Base/Machine_4
-  MeshIndex: 25
+  MeshIndex: 36
   SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
+--- !u!1 &6160466335438777658
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7710639851010125050}
+  - component: {fileID: 6471613183168692888}
+  m_Layer: 0
+  m_Name: Baked_Tank_Specular_Tank_Specular
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7710639851010125050
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6160466335438777658}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3660873879349657727}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6471613183168692888
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6160466335438777658}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 68
+  SlotName: Tank_Specular
+  AttachmentName: Tank_Specular
+  Skin: Alien
+  BonePath: root/Machine_Base/Machine_2
+  MeshIndex: 52
+  SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
@@ -3752,9 +4336,71 @@ Transform:
   - {fileID: 8231803658963780057}
   - {fileID: 7174777155814447743}
   - {fileID: 7794497143683684738}
+  - {fileID: 1520735578548397687}
+  - {fileID: 6452862153117235080}
+  - {fileID: 9178328506262655274}
+  - {fileID: 7710639851010125050}
+  - {fileID: 4200320441094478204}
+  - {fileID: 1405455656877000383}
+  - {fileID: 5335645103763790016}
+  - {fileID: 2442762358445983835}
   - {fileID: 3937543323338631408}
   m_Father: {fileID: 3467934796449884563}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6244567439889645861
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8618152444349043498}
+  - component: {fileID: 2767475376787975984}
+  m_Layer: 0
+  m_Name: Baked_Screen_Item_Screen_Item
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8618152444349043498
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6244567439889645861}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7333213384558507536}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2767475376787975984
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6244567439889645861}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 55
+  SlotName: Screen_Item
+  AttachmentName: Screen_Item
+  Skin: Alien
+  BonePath: root/Machine_Base/Machine_3/bone
+  MeshIndex: 45
+  SetupEnabled: 0
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
 --- !u!1 &6370834787976021153
 GameObject:
   m_ObjectHideFlags: 0
@@ -3788,6 +4434,8 @@ Transform:
   - {fileID: 222512058132567946}
   - {fileID: 5647380844123449454}
   - {fileID: 8302434204693142886}
+  - {fileID: 2259347164962131564}
+  - {fileID: 3075613493061735183}
   m_Father: {fileID: 5579929642642628865}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6481316430645239258
@@ -3816,8 +4464,8 @@ Transform:
   m_GameObject: {fileID: 6481316430645239258}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.37310016, y: 2.34832, z: 0}
-  m_LocalScale: {x: 2.4959998, y: 2.574, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6648178868022208862}
@@ -3837,8 +4485,9 @@ MonoBehaviour:
   SlotIndex: 36
   SlotName: AbortButton_Base
   AttachmentName: AbortButton_Base
+  Skin: default
   BonePath: root/Machine_Base/Machine_1
-  MeshIndex: 30
+  MeshIndex: 1
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -3908,8 +4557,8 @@ Transform:
   m_GameObject: {fileID: 6565028844841080135}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.019500017, z: 0}
-  m_LocalScale: {x: 0.98800004, y: 0.98800004, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2332549004529267405}
@@ -3929,9 +4578,10 @@ MonoBehaviour:
   SlotIndex: 50
   SlotName: DataRoll_S2
   AttachmentName: DataRoll_Large
+  Skin: Normal
   BonePath: root/Machine_Base/Machine_2/DataRoll2/DataRoll_Wobble2
-  MeshIndex: 29
-  SetupEnabled: 1
+  MeshIndex: 40
+  SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
@@ -3963,7 +4613,8 @@ Transform:
   m_LocalPosition: {x: -0.46150002, y: 1.98146, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 4308080717405270243}
   m_Father: {fileID: 5579929642642628865}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6699882079384520293
@@ -4024,8 +4675,8 @@ Transform:
   m_GameObject: {fileID: 6782725363765253882}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.44095993, y: -0.12349999, z: 0}
-  m_LocalScale: {x: 1.3107771, y: 2.655691, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 896329530820641353}
@@ -4045,8 +4696,9 @@ MonoBehaviour:
   SlotIndex: 21
   SlotName: Pipe_Seam4
   AttachmentName: Pipe_Seam1
+  Skin: default
   BonePath: root/Machine_Base/Machine_4/Pipe_Output
-  MeshIndex: 17
+  MeshIndex: 29
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4083,6 +4735,60 @@ Transform:
   - {fileID: 7653400203582331775}
   m_Father: {fileID: 5579929642642628865}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7073002860432379822
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2259347164962131564}
+  - component: {fileID: 542469821405043596}
+  m_Layer: 0
+  m_Name: Baked_Slime_Drip_Slime_Drip
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2259347164962131564
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7073002860432379822}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 896329530820641353}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &542469821405043596
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7073002860432379822}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 10
+  SlotName: Slime_Drip
+  AttachmentName: Slime_Drip
+  Skin: Alien
+  BonePath: root/Machine_Base/Machine_4/Pipe_Output
+  MeshIndex: 47
+  SetupEnabled: 0
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
 --- !u!1 &7275835547471222712
 GameObject:
   m_ObjectHideFlags: 0
@@ -4112,7 +4818,8 @@ Transform:
   m_LocalPosition: {x: 0.00104, y: 0.02158, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 6384701504753870792}
   m_Father: {fileID: 1176173882996038152}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &3367534735428363207
@@ -4131,6 +4838,60 @@ MonoBehaviour:
   InheritScale: 1
   ShearX: 0
   ShearY: 0
+--- !u!1 &7335848061127750697
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4308080717405270243}
+  - component: {fileID: 5524650810066421156}
+  m_Layer: 0
+  m_Name: Baked_Datatape6_Datatape
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4308080717405270243
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7335848061127750697}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8788555373089582652}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5524650810066421156
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7335848061127750697}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 49
+  SlotName: Datatape6
+  AttachmentName: Datatape
+  Skin: Alien
+  BonePath: root/Machine_Base/Machine_4/DataTape6
+  MeshIndex: 42
+  SetupEnabled: 0
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
 --- !u!1 &7396606006684641099
 GameObject:
   m_ObjectHideFlags: 0
@@ -4157,8 +4918,8 @@ Transform:
   m_GameObject: {fileID: 7396606006684641099}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.06474, y: -0.16328001, z: 0}
-  m_LocalScale: {x: 1.7544036, y: 2.096063, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1230907605255556665}
@@ -4178,9 +4939,64 @@ MonoBehaviour:
   SlotIndex: 30
   SlotName: Datatape3
   AttachmentName: Datatape
+  Skin: default
   BonePath: root/Machine_Base/Machine_1/DataTape3
-  MeshIndex: 26
+  MeshIndex: 8
   SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
+--- !u!1 &7432829360102243722
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3075613493061735183}
+  - component: {fileID: 7679925165940482890}
+  m_Layer: 0
+  m_Name: Baked_Slime_Pipehead_Slime_Pipehead
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3075613493061735183
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7432829360102243722}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 896329530820641353}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7679925165940482890
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7432829360102243722}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 8
+  SlotName: Slime_Pipehead
+  AttachmentName: Slime_Pipehead
+  Skin: Alien
+  BonePath: root/Machine_Base/Machine_4/Pipe_Output
+  MeshIndex: 49
+  SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
@@ -4210,8 +5026,8 @@ Transform:
   m_GameObject: {fileID: 7454364710490869495}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.67262, y: 0.31953996, z: 0}
-  m_LocalScale: {x: 1.7592392, y: 1.2025659, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4462732816801543337}
@@ -4231,9 +5047,10 @@ MonoBehaviour:
   SlotIndex: 41
   SlotName: Lamp3
   AttachmentName: Lamp
+  Skin: Normal
   BonePath: root/Machine_Base/Meter_Base/Lamp3
-  MeshIndex: 35
-  SetupEnabled: 1
+  MeshIndex: 59
+  SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
@@ -4263,8 +5080,8 @@ Transform:
   m_GameObject: {fileID: 7539405736383345912}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.19603992, y: -0.052520037, z: 0}
-  m_LocalScale: {x: 4.29, y: 1.5339999, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7847915820873911522}
@@ -4284,8 +5101,9 @@ MonoBehaviour:
   SlotIndex: 60
   SlotName: Lever_Handle
   AttachmentName: Lever_Handle
+  Skin: default
   BonePath: root/Machine_Base/Machine_3/Lever_Shaft/Lever_Handle
-  MeshIndex: 45
+  MeshIndex: 10
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4316,8 +5134,8 @@ Transform:
   m_GameObject: {fileID: 7665874024829484694}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.16873997, y: 0.013520002, z: 0}
-  m_LocalScale: {x: 1.2870001, y: 2.6441998, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5286683837252773259}
@@ -4337,9 +5155,64 @@ MonoBehaviour:
   SlotIndex: 20
   SlotName: Pipe_Seam3
   AttachmentName: Pipe_Seam1
+  Skin: default
   BonePath: root/Machine_Base/Machine_1/Pipe_Input
-  MeshIndex: 16
+  MeshIndex: 28
   SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
+--- !u!1 &7721373681577674203
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6384701504753870792}
+  - component: {fileID: 3931725698209153700}
+  m_Layer: 0
+  m_Name: Baked_DataRoll_L5_DataRoll_Small
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6384701504753870792
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7721373681577674203}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2821441380064123210}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3931725698209153700
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7721373681577674203}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 56
+  SlotName: DataRoll_L5
+  AttachmentName: DataRoll_Small
+  Skin: Alien
+  BonePath: root/Machine_Base/Machine_4/DataRoll5/DataRoll_Wobble5
+  MeshIndex: 39
+  SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
@@ -4498,8 +5371,8 @@ Transform:
   m_GameObject: {fileID: 7987965347220413003}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.07276, y: 0.71136004, z: 0}
-  m_LocalScale: {x: 2.522, y: 2.262, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2167031339595030756}
@@ -4519,8 +5392,9 @@ MonoBehaviour:
   SlotIndex: 58
   SlotName: Lever_Shaft
   AttachmentName: Lever_Shaft
+  Skin: default
   BonePath: root/Machine_Base/Machine_3/Lever_Shaft
-  MeshIndex: 43
+  MeshIndex: 12
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4551,8 +5425,8 @@ Transform:
   m_GameObject: {fileID: 8178397945189295479}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.037439942, y: -5.50784, z: 0}
-  m_LocalScale: {x: 2.6260002, y: 11.258001, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1605515580450780020}
@@ -4572,8 +5446,9 @@ MonoBehaviour:
   SlotIndex: 61
   SlotName: Pullchain
   AttachmentName: Pullchain
+  Skin: default
   BonePath: root/PullChain_01
-  MeshIndex: 46
+  MeshIndex: 32
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4604,8 +5479,8 @@ Transform:
   m_GameObject: {fileID: 8331914471822754715}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1.7942601, y: 0.025220007, z: 0}
-  m_LocalScale: {x: 1.898, y: 0.85800004, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6591761851139325080}
@@ -4625,9 +5500,10 @@ MonoBehaviour:
   SlotIndex: 44
   SlotName: Meter_Arrow
   AttachmentName: Meter_Arrow
+  Skin: Normal
   BonePath: root/Machine_Base/Meter_Base/Meter_Arrow
-  MeshIndex: 38
-  SetupEnabled: 1
+  MeshIndex: 63
+  SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
@@ -4660,6 +5536,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 954222018162793536}
   - {fileID: 7837093180734866050}
   m_Father: {fileID: 8385049882343609360}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -4692,7 +5569,8 @@ Transform:
   m_LocalPosition: {x: 0.00104, y: 0.02158, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 2799585333245315930}
   m_Father: {fileID: 7404257991322555245}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &4755001425054605521
@@ -4737,8 +5615,8 @@ Transform:
   m_GameObject: {fileID: 8645192756750119279}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.28332, y: 1.0875801, z: 0}
-  m_LocalScale: {x: 6.5754004, y: 4.6098, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5286683837252773259}
@@ -4758,8 +5636,9 @@ MonoBehaviour:
   SlotIndex: 3
   SlotName: Pipe_Head2
   AttachmentName: Pipe_Head
+  Skin: default
   BonePath: root/Machine_Base/Machine_1/Pipe_Input
-  MeshIndex: 3
+  MeshIndex: 24
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4839,8 +5718,8 @@ Transform:
   m_GameObject: {fileID: 8732166143389403819}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.68684, y: -2.8171, z: 0}
-  m_LocalScale: {x: 1.4300002, y: 2.9379997, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7551627662307338436}
@@ -4860,8 +5739,9 @@ MonoBehaviour:
   SlotIndex: 19
   SlotName: Pipe_Seam1
   AttachmentName: Pipe_Seam1
+  Skin: default
   BonePath: root/Pipe_Feed
-  MeshIndex: 15
+  MeshIndex: 26
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4943,7 +5823,8 @@ Transform:
   m_LocalPosition: {x: 0.0195, y: 9.9863405, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1605061309909225686}
   m_Father: {fileID: 3660873879349657727}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8876132960740269371
@@ -4972,8 +5853,8 @@ Transform:
   m_GameObject: {fileID: 8876132960740269371}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.044719934, y: -0.038479924, z: 0}
-  m_LocalScale: {x: 4.316, y: 1.8460002, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1765807654455197407}
@@ -4993,8 +5874,117 @@ MonoBehaviour:
   SlotIndex: 28
   SlotName: paper2
   AttachmentName: paper2
+  Skin: default
   BonePath: root/Paper2
-  MeshIndex: 24
+  MeshIndex: 38
+  SetupEnabled: 0
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
+--- !u!1 &8951792709269039752
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1405455656877000383}
+  - component: {fileID: 1326735856907830804}
+  m_Layer: 0
+  m_Name: Baked_Tubing_Long_Tubing_Long
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1405455656877000383
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8951792709269039752}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3660873879349657727}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1326735856907830804
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8951792709269039752}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 69
+  SlotName: Tubing_Long
+  AttachmentName: Tubing_Long
+  Skin: Alien
+  BonePath: root/Machine_Base/Machine_2
+  MeshIndex: 54
+  SetupEnabled: 0
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}
+--- !u!1 &8985283312547472424
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2799585333245315930}
+  - component: {fileID: 8626659583826453908}
+  m_Layer: 0
+  m_Name: Baked_DataRoll_S3_DataRoll_Large
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2799585333245315930
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8985283312547472424}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7653400203582331775}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8626659583826453908
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8985283312547472424}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 51
+  SlotName: DataRoll_S3
+  AttachmentName: DataRoll_Large
+  Skin: Alien
+  BonePath: root/Machine_Base/Machine_4/DataRoll6/DataRoll_Wobble6
+  MeshIndex: 40
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5025,8 +6015,8 @@ Transform:
   m_GameObject: {fileID: 9084868280224760447}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.53586, y: -0.11492002, z: 0}
-  m_LocalScale: {x: 1.1466, y: 2.5740001, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5374960796355111673}
@@ -5046,8 +6036,9 @@ MonoBehaviour:
   SlotIndex: 12
   SlotName: Pipe_Corner6
   AttachmentName: Pipe_Corner2
+  Skin: default
   BonePath: root/Machine_Base/Machine_1/Pipe_Input/Pipe_Input_Corner
-  MeshIndex: 8
+  MeshIndex: 20
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5085,3 +6076,57 @@ Transform:
   - {fileID: 995168671546993725}
   m_Father: {fileID: 3906691871852640465}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &9198974139865088353
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1605061309909225686}
+  - component: {fileID: 6219838506568331080}
+  m_Layer: 0
+  m_Name: Baked_Pipe_transparent_Pipe_transparent
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1605061309909225686
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9198974139865088353}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7174777155814447743}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6219838506568331080
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9198974139865088353}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 54
+  SlotName: Pipe_transparent
+  AttachmentName: Pipe_transparent
+  Skin: Alien
+  BonePath: root/Machine_Base/Machine_2/Pipe_Transparent
+  MeshIndex: 44
+  SetupEnabled: 0
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: b0b1c268714238ba40f07c1d1785b9f2, type: 2}

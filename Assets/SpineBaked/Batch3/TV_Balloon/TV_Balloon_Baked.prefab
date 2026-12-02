@@ -26,8 +26,8 @@ Transform:
   m_GameObject: {fileID: 2296223613048768311}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.049600005, y: 1.1416999, z: 0}
-  m_LocalScale: {x: 2.54, y: 3.05, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7868145794922690227}
@@ -47,6 +47,7 @@ MonoBehaviour:
   SlotIndex: 2
   SlotName: TV_Balloon
   AttachmentName: TV_Balloon
+  Skin: default
   BonePath: root/BN_Float_Vertical/BN_Float_Horizontal/BN_Balloon
   MeshIndex: 2
   SetupEnabled: 1
@@ -195,6 +196,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 0
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &3182251734672531705
 GameObject:
   m_ObjectHideFlags: 0
@@ -222,7 +224,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 3.8346417, y: 3.765493, z: 1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2197003734253353099}
@@ -242,6 +244,7 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: BG_Shine
   AttachmentName: BG_Shine
+  Skin: default
   BonePath: root/BN_Float_Vertical/BN_Float_Horizontal/BN_String/BN_Shine
   MeshIndex: 0
   SetupEnabled: 1
@@ -453,8 +456,8 @@ Transform:
   m_GameObject: {fileID: 9105593416983429010}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.7545, y: -0.0088, z: 0}
-  m_LocalScale: {x: 1.5703876, y: 0.29210716, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7724605029602194928}
@@ -474,6 +477,7 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: String
   AttachmentName: String
+  Skin: default
   BonePath: root/BN_Float_Vertical/BN_Float_Horizontal/BN_String
   MeshIndex: 1
   SetupEnabled: 1
