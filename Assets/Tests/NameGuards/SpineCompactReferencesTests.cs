@@ -47,7 +47,8 @@ public sealed class SpineCompactReferencesTests : NameGuardTest
 		HashSet<string> fields = null;
 		string field = null;
 		int number = 0;
-		foreach (string line in File.ReadLines(asset))
+		string assetFile = Path.Combine(Application.dataPath, asset.Substring("Assets/".Length));
+		foreach (string line in File.ReadLines(assetFile))
 		{
 			number++;
 			if (line.StartsWith("--- ", StringComparison.Ordinal))

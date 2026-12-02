@@ -9,8 +9,8 @@ using UnityEngine;
 /// headers for every bone track. Version 7 ("SBC7") is the one the baker
 /// writes: skins, slot setup keys, raw region offsets and bone lengths on top
 /// of the bone, constraint, slot, colour, draw-order, geometry and event data.
-/// Version 2 ("SBC2") is still read for the loot wheel pilot until batch 9
-/// rebakes it; every other version was rebaked and is refused.
+/// Older versions are read while rebaking their consumers and for the
+/// loot wheel pilot, which still carries its version 2 clip.
 /// </summary>
 public static class SpineCompactFormat
 {
@@ -46,7 +46,7 @@ public static class SpineCompactFormat
 		using (var reader = new BinaryReader(stream, Encoding.UTF8))
 		{
 			int magic = reader.ReadInt32();
-			if (magic != Magic && magic != Magic2)
+			if (magic < Magic2 || magic > Magic)
 			{
 				Debug.LogError("SpineCompactFormat: not a version 7 compact clip file; rebake it.");
 				return new SpineCompactClipData[0];
@@ -55,7 +55,7 @@ public static class SpineCompactFormat
 			var clips = new SpineCompactClipData[count];
 			for (int i = 0; i < count; i++)
 			{
-				clips[i] = magic == Magic ? ReadClip(reader) : ReadClip2(reader);
+				clips[i] = ReadClip(reader, magic - Magic2 + 2);
 			}
 			return clips;
 		}
@@ -225,36 +225,37 @@ public static class SpineCompactFormat
 		});
 	}
 
-	private static SpineCompactClipData ReadClip(BinaryReader reader)
+	private static SpineCompactClipData ReadClip(BinaryReader reader, int version)
 	{
+		bool current = version == 7;
 		var clip = new SpineCompactClipData
 		{
 			Name = reader.ReadString(),
 			Duration = reader.ReadSingle(),
 			SlotCount = reader.ReadInt32(),
 		};
-		clip.SlotAttachments = ReadArray(reader, ReadNullableString);
-		clip.Skins = ReadArray(reader, r => new SpineCompactSkin
+		clip.SlotAttachments = current ? ReadArray(reader, ReadNullableString) : Array.Empty<string>();
+		clip.Skins = current ? ReadArray(reader, r => new SpineCompactSkin
 		{
 			Name = r.ReadString(),
 			Slots = ReadInts(r),
 			Keys = ReadArray(r, rr => rr.ReadString()),
 			Names = ReadArray(r, rr => rr.ReadString()),
 			Kinds = ReadBytes(r),
-		});
+		}) : Array.Empty<SpineCompactSkin>();
 		clip.Setup = ReadArray(reader, r => new SpineCompactBoneSetup
 		{
 			Path = r.ReadString(),
 			Position = ReadVector3(r),
 			Rotation = r.ReadSingle(),
 			Scale = ReadVector3(r),
-			InheritRotation = r.ReadBoolean(),
-			InheritScale = r.ReadBoolean(),
-			ShearX = r.ReadSingle(),
-			ShearY = r.ReadSingle(),
-			Length = r.ReadSingle(),
+			InheritRotation = version < 3 || r.ReadBoolean(),
+			InheritScale = version < 3 || r.ReadBoolean(),
+			ShearX = version >= 3 ? r.ReadSingle() : 0f,
+			ShearY = version >= 3 ? r.ReadSingle() : 0f,
+			Length = current ? r.ReadSingle() : 0f,
 		});
-		clip.Constraints = ReadArray(reader, r => new SpineCompactConstraint
+		clip.Constraints = version >= 5 ? ReadArray(reader, r => new SpineCompactConstraint
 		{
 			Kind = r.ReadInt32(),
 			Name = r.ReadString(),
@@ -272,8 +273,8 @@ public static class SpineCompactFormat
 			TranslateMix = r.ReadSingle(),
 			ScaleMix = r.ReadSingle(),
 			ShearMix = r.ReadSingle(),
-			Mix = r.ReadSingle(),
-			BendDirection = r.ReadInt32(),
+			Mix = version >= 6 ? r.ReadSingle() : 1f,
+			BendDirection = version >= 6 ? r.ReadInt32() : 1,
 			Position = r.ReadSingle(),
 			Spacing = r.ReadSingle(),
 			PositionMode = r.ReadInt32(),
@@ -283,8 +284,8 @@ public static class SpineCompactFormat
 			PathLengths = ReadFloats(r),
 			PathClosed = r.ReadBoolean(),
 			PathConstantSpeed = r.ReadBoolean(),
-		});
-		clip.ConstraintTracks = ReadArray(reader, r => new SpineCompactConstraintTrack
+		}) : Array.Empty<SpineCompactConstraint>();
+		clip.ConstraintTracks = version >= 5 ? ReadArray(reader, r => new SpineCompactConstraintTrack
 		{
 			Kind = r.ReadInt32(),
 			ConstraintIndex = r.ReadInt32(),
@@ -292,68 +293,10 @@ public static class SpineCompactFormat
 			Values = ReadFloats(r),
 			CurveTypes = ReadBytes(r),
 			CurveOffsets = ReadInts(r),
-		});
-		clip.Bones = ReadArray(reader, ReadBoneTrack);
-		clip.Followers = Array.Empty<SpineCompactFollowerTrack>();
-		clip.Slots = ReadArray(reader, ReadSlotTrack);
-		clip.Colors = ReadArray(reader, ReadColorTrack);
-		clip.DrawOrder = ReadDrawOrder(reader);
-		clip.FollowerSetup = Array.Empty<SpineCompactTransformSetup>();
-		clip.CurveCatalog = ReadFloats(reader);
-		string[] geometryBones = ReadArray(reader, r => r.ReadString());
-		clip.Geometry = ReadArray(reader, r =>
-		{
-			var geometry = new SpineCompactGeometry();
-			if (r.ReadBoolean())
-			{
-				geometry.Offsets = ReadFloats(r);
-			}
-			geometry.Vertices = ReadArray(r, rr => ReadVector3(rr));
-			geometry.UVs = ReadArray(r, rr => new Vector2(rr.ReadSingle(), rr.ReadSingle()));
-			geometry.Triangles = ReadArray(r, rr => rr.ReadInt32());
-			if (r.ReadBoolean())
-			{
-				geometry.BonePaths = ReadArray(r, rr => ReadArray(rr, rrr => geometryBones[rrr.ReadInt32()]));
-				geometry.BoneWeights = ReadArray(r, rr => ReadArray(rr, rrr => rrr.ReadSingle()));
-				geometry.BoneOffsets = ReadArray(r, rr => ReadArray(rr, rrr => new Vector2(rrr.ReadSingle(), rrr.ReadSingle())));
-			}
-			return geometry;
-		});
-		clip.Events = ReadArray(reader, ReadEvent);
-		return clip;
-	}
-
-	/// <summary>
-	/// The pilot format of the loot wheel: region quads placed by their
-	/// Transforms, SkeletonUtility follower tracks, no skins, constraints or
-	/// bone flags. Its slot names are attachment names, which the runtime
-	/// treats as default-skin keys.
-	/// </summary>
-	private static SpineCompactClipData ReadClip2(BinaryReader reader)
-	{
-		var clip = new SpineCompactClipData
-		{
-			Name = reader.ReadString(),
-			Duration = reader.ReadSingle(),
-			SlotCount = reader.ReadInt32(),
-			SlotAttachments = Array.Empty<string>(),
-			Skins = Array.Empty<SpineCompactSkin>(),
-			Constraints = Array.Empty<SpineCompactConstraint>(),
-			ConstraintTracks = Array.Empty<SpineCompactConstraintTrack>(),
-		};
-		clip.Setup = ReadArray(reader, r => new SpineCompactBoneSetup
-		{
-			Path = r.ReadString(),
-			Position = ReadVector3(r),
-			Rotation = r.ReadSingle(),
-			Scale = ReadVector3(r),
-		});
-		clip.Bones = ReadArray(reader, ReadBoneTrack2);
-		if (reader.ReadInt32() != 0)
-		{
-			throw new InvalidDataException("SpineCompactFormat: version 2 ear tracks are no longer played; rebake the rig.");
-		}
-		clip.Followers = ReadArray(reader, r => new SpineCompactFollowerTrack
+		}) : Array.Empty<SpineCompactConstraintTrack>();
+		clip.Bones = current ? ReadArray(reader, ReadBoneTrack) : ReadArray(reader, ReadLegacyBoneTrack);
+		if (!current) ReadLegacyEarTracks(reader);
+		clip.Followers = current ? Array.Empty<SpineCompactFollowerTrack>() : ReadArray(reader, r => new SpineCompactFollowerTrack
 		{
 			Path = r.ReadString(),
 			HasX = r.ReadBoolean(),
@@ -383,11 +326,11 @@ public static class SpineCompactFormat
 		clip.Colors = ReadArray(reader, r =>
 		{
 			SpineCompactColorTrack track = ReadColorTrack(r);
-			ReadFloats(r);
+			if (!current) ReadFloats(r);
 			return track;
 		});
 		clip.DrawOrder = ReadDrawOrder(reader);
-		clip.FollowerSetup = ReadArray(reader, r => new SpineCompactTransformSetup
+		clip.FollowerSetup = current ? Array.Empty<SpineCompactTransformSetup>() : ReadArray(reader, r => new SpineCompactTransformSetup
 		{
 			Path = r.ReadString(),
 			Position = ReadVector3(r),
@@ -395,11 +338,23 @@ public static class SpineCompactFormat
 			Scale = ReadVector3(r),
 		});
 		clip.CurveCatalog = ReadFloats(reader);
-		clip.Geometry = ReadArray(reader, r => new SpineCompactGeometry
+		string[] geometryBones = version >= 6 ? ReadArray(reader, r => r.ReadString()) : null;
+		clip.Geometry = ReadArray(reader, r =>
 		{
-			Vertices = ReadArray(r, rr => ReadVector3(rr)),
-			UVs = ReadArray(r, rr => new Vector2(rr.ReadSingle(), rr.ReadSingle())),
-			Triangles = Array.Empty<int>(),
+			var geometry = new SpineCompactGeometry
+			{
+				Offsets = current && r.ReadBoolean() ? ReadFloats(r) : null,
+				Vertices = ReadArray(r, ReadVector3),
+				UVs = ReadArray(r, rr => new Vector2(rr.ReadSingle(), rr.ReadSingle())),
+				Triangles = version >= 4 ? ReadInts(r) : Array.Empty<int>(),
+			};
+			if (version >= 4 && r.ReadBoolean())
+			{
+				geometry.BonePaths = ReadArray(r, rr => ReadArray(rr, rrr => version >= 6 ? geometryBones[rrr.ReadInt32()] : rrr.ReadString()));
+				geometry.BoneWeights = ReadArray(r, rr => ReadArray(rr, rrr => rrr.ReadSingle()));
+				geometry.BoneOffsets = ReadArray(r, rr => ReadArray(rr, rrr => new Vector2(rrr.ReadSingle(), rrr.ReadSingle())));
+			}
+			return geometry;
 		});
 		clip.Events = ReadArray(reader, ReadEvent);
 		return clip;
@@ -424,11 +379,31 @@ public static class SpineCompactFormat
 		};
 	}
 
-	private static SpineCompactBoneTrack ReadBoneTrack2(BinaryReader r)
+	private static SpineCompactBoneTrack ReadLegacyBoneTrack(BinaryReader r)
 	{
 		SpineCompactBoneTrack track = ReadBoneTrack(r);
 		ReadFloats(r);
 		return track;
+	}
+
+	private static void ReadLegacyEarTracks(BinaryReader reader)
+	{
+		// ElPorkado is rebaked with ordinary bone tracks and inheritance
+		// flags. Consume its old ear tracks so its prefab can load to migrate.
+		for (int count = reader.ReadInt32(); count > 0; count--)
+		{
+			reader.ReadString(); // Ear path.
+			reader.ReadString(); // Face path.
+			int chainLength = reader.ReadInt32();
+			for (int i = 0; i < chainLength; i++) reader.ReadString();
+			reader.ReadInt32(); // Channel kind.
+			for (int i = 0; i < 5; i++) reader.ReadSingle(); // Setup position, rotation and scale.
+			ReadFloats(reader); // Times.
+			ReadFloats(reader); // X.
+			ReadFloats(reader); // Y.
+			ReadBytes(reader); // Curve types.
+			ReadInts(reader); // Curve offsets.
+		}
 	}
 
 	private static SpineCompactSlotTrack ReadSlotTrack(BinaryReader r)

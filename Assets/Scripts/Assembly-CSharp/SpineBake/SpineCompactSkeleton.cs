@@ -315,6 +315,14 @@ public sealed class SpineCompactSkeleton
 					m_SetupKeys[renderer.SlotIndex] = name;
 				}
 			}
+			foreach (SpineCompactConstraint constraint in m_SetupClip.Constraints)
+			{
+				if (constraint.Kind != 1) continue;
+				int slot = constraint.TargetSlotIndex;
+				string name = constraint.PathName;
+				legacy.Attachments[new SkinKey(slot, name)] = new AttachmentEntry { Name = name, IsPath = true };
+				m_SetupKeys[slot] = name;
+			}
 			m_Skins.Add(legacy);
 			return legacy;
 		}
