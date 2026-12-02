@@ -13,14 +13,12 @@ Status: implemented
 
 | Copy | Converted owners | Remaining legacy owners / blocker |
 |---|---|---|
-| `Assets/AnimationClip/Playback/PigMechanic_Playback.anim` | B10: Shop, InGameBuildMenu, CreditsMenu, InGameMechanicGiftScreen (8 owners) | `InGameLevelCompleteMenu` 的 20 个 PigMechanic/Wrench owner 要等 #193 落地后一起转 |
-| `Assets/AnimationClip/Playback/PigMechanicWrench_Playback.anim` | 同上 | 同上 |
 | `Assets/AnimationClip/Playback/LevelCompleteLockAnimation_Playback.anim` | B9 (#193): LevelComplete 屏幕的 lock owners | `LevelCompleteLockAnimation` 还有 LevelComplete 屏幕之外的 owner |
 | `Assets/AnimationClip/Playback/LevelCompleteShadowAnimation_Playback.anim` | B9 (#193) | `LevelCompleteShadowAnimation` 还有其它 owner |
 | `Assets/AnimationClip/Playback/LevelCompleteUnlockPartAnimation_Playback.anim` | B9 (#193) | `LevelCompleteUnlockPartAnimation` 还有其它 owner |
 | `Assets/AnimationClip/Playback/PigLevelCompleteAnimation_Playback.anim` | B9 (#193) | 其它 owner；与 PigMechanic 批次一起并回 |
 
-B5/B6 的 `LoadingIndicatorRoll`、`ButtonPulse` 副本已在后续批次清理；当前工作树只剩上表。
+B5/B6 的 `LoadingIndicatorRoll`、`ButtonPulse` 副本已在后续批次清理；B10 在 #193 合并后把 LevelComplete 的 20 个 PigMechanic/Wrench owner 也转了，并删除两个 PigMechanic 副本。当前工作树只剩上表四个 LevelComplete 副本。
 
 ## Unsupported bindings
 
@@ -42,14 +40,24 @@ B5/B6 的 `LoadingIndicatorRoll`、`ButtonPulse` 副本已在后续批次清理�
 
 ## Consequences
 
-- B10 后 `PigMechanic`/`PigMechanicWrench` 仍 legacy，但 8 个非 LevelComplete owner 已在副本上运行；等 #193 合并后补 LevelComplete 的 20 个 owner，再删两个副本。
+- B10 后 `PigMechanic`/`PigMechanicWrench` 已全部非 legacy，副本已删除。
 - stamp 的 legacy fallback 是过渡方案，不是永久例外。
 
 ## E6
 
 `tools/screenshots` 的 `level/Episode1LevelSelection/01`（1920x1080）before/after 完全相同（mean 0.000，0% over threshold）；覆盖 InGameBuildMenu 的 PigMechanic。
 
+## B10 review checks
+
+- 37 个转换 owner 按 asset+路径固定；B10 自身 6 个 legacy owner 按路径固定；LevelComplete 只剩 stamp 1 个 legacy owner，全部路径显式写出，不用计数跳过。
+- `TutorialBook` 和 `PigMechanic` 已无 legacy fallback；`AnimationStateRestore`/`UnavailablePartButton` 缺组件时 log error；`CreditsScroller` 仅为仍 legacy 的 PigJumping/Shadow 保留 fallback，两者都不存在时 log error。
+- `AnimationStateRestore` 已改用 `GetState(Clip)`，并补 `PartTutorialPlaybackTests` 的 OnEnable 恢复测试。
+- `AnimationPlayback` 的 Play/GetState/indexer/AddClip 等入口现在懒建 states；新增父 Awake 先于子 Awake 的 Play(string) 与 AnimationStateRestore 顺序测试。
+- `TutorialBook.PageTurnLeft` 在不存在的 playback 上先返回，不再设置 turning 状态；两本书的 PagePivot state/wrap 固定。
+- `PigMechanic.SetTime` 与 `Play` 都使用默认 clip 的 state；`UnavailablePartButton` 逐个子物体检查并报错。
+
 ## Testing
 
-- B10: `PartTutorialCutoverTests` 断言 17 个 owner 已转换、LevelComplete 的 20 个 PigMechanic 仍 legacy、副本存在、代码无 `Animation` 字段（4/4）。
-- 完整 PlayMode 52/52；完整 EditMode 130/130（fresh session）；strict 1/1；`tools/check.py` 通过。
+- B10: `PartTutorialCutoverTests` 6/6（37 个 owner、6 个 B10 legacy path、stamp 1 个 LevelComplete path、两本书的 PageTurn/PageTurnLeft state 与 legacy wrap、无 `Animation` 字段）。
+- B10 PlayMode `PartTutorialPlaybackTests` 1/1、`AnimationPlaybackLazyInitializationTests` 2/2；完整 PlayMode 58/58；完整 EditMode 136/136；strict 通过。
+- `tools/check.py` 通过。

@@ -49,26 +49,6 @@ public sealed class LevelCompleteCutoverTests
 
 	private static readonly string[] LegacyOwners =
 	{
-		"InGameLevelCompleteMenu/Rewards/UnlockRaceLevelPart/Open/PigMechanic/Pig",
-		"InGameLevelCompleteMenu/Rewards/UnlockRaceLevelPart/Open/PigMechanic/Wrench",
-		"InGameLevelCompleteMenu/Rewards/SandboxUnlock/Locked/PigMechanic/Pig",
-		"InGameLevelCompleteMenu/Rewards/SandboxUnlock/Locked/PigMechanic/Wrench",
-		"InGameLevelCompleteMenu/Rewards/SandboxUnlock/Open/PigMechanic/Pig",
-		"InGameLevelCompleteMenu/Rewards/SandboxUnlock/Open/PigMechanic/Wrench",
-		"InGameLevelCompleteMenu/Rewards/BonusLevelUnlock/Locked/PigMechanic/Pig",
-		"InGameLevelCompleteMenu/Rewards/BonusLevelUnlock/Locked/PigMechanic/Wrench",
-		"InGameLevelCompleteMenu/Rewards/BonusLevelUnlock/Open/PigMechanic/Pig",
-		"InGameLevelCompleteMenu/Rewards/BonusLevelUnlock/Open/PigMechanic/Wrench",
-		"InGameLevelCompleteMenu/Rewards/UnlockPart/Open/PigMechanic/Pig",
-		"InGameLevelCompleteMenu/Rewards/UnlockPart/Open/PigMechanic/Wrench",
-		"InGameLevelCompleteMenu/Rewards/BonusLevelUnlockHalloween/Locked/PigMechanic/Pig",
-		"InGameLevelCompleteMenu/Rewards/BonusLevelUnlockHalloween/Locked/PigMechanic/Wrench",
-		"InGameLevelCompleteMenu/Rewards/BonusLevelUnlockHalloween/Open/PigMechanic/Pig",
-		"InGameLevelCompleteMenu/Rewards/BonusLevelUnlockHalloween/Open/PigMechanic/Wrench",
-		"InGameLevelCompleteMenu/Rewards/BonusLevelUnlockGolden/Locked/PigMechanic/Pig",
-		"InGameLevelCompleteMenu/Rewards/BonusLevelUnlockGolden/Locked/PigMechanic/Wrench",
-		"InGameLevelCompleteMenu/Rewards/BonusLevelUnlockGolden/Open/PigMechanic/Pig",
-		"InGameLevelCompleteMenu/Rewards/BonusLevelUnlockGolden/Open/PigMechanic/Wrench",
 		"InGameLevelCompleteMenu/EpisodeThreeStarStamp",
 	};
 

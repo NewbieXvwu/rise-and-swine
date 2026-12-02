@@ -14,8 +14,8 @@ public class PigMechanic : MonoBehaviour
 
 	public void SetTime(float time)
 	{
-		SetTime(m_wrench, "PigMechanicWrench", time);
-		SetTime(m_pig, "PigMechanic", time);
+		SetTime(m_wrench, time);
+		SetTime(m_pig, time);
 	}
 
 	public void Play()
@@ -41,23 +41,20 @@ public class PigMechanic : MonoBehaviour
 		}
 	}
 
-	private static void SetTime(GameObject target, string clip, float time)
+	private static void SetTime(GameObject target, float time)
 	{
 		AnimationPlayback playback = target ? target.GetComponent<AnimationPlayback>() : null;
-		if (playback)
+		if (!playback)
 		{
-			PlaybackState state = playback[clip];
-			if (state != null)
-			{
-				state.Time = time;
-			}
+			Debug.LogError($"PigMechanic cannot set time: {PathOf(target)} has no AnimationPlayback.", target);
 			return;
 		}
-		Animation legacy = target ? target.GetComponent<Animation>() : null;
-		if (legacy)
+		PlaybackState state = playback.GetState(playback.Clip);
+		if (state == null)
 		{
-			legacy[clip].time = time;
+			return;
 		}
+		state.Time = time;
 	}
 
 	private static void Play(GameObject target)
@@ -65,14 +62,27 @@ public class PigMechanic : MonoBehaviour
 		AnimationPlayback playback = target ? target.GetComponent<AnimationPlayback>() : null;
 		if (playback)
 		{
-			playback.Play();
+			if (!playback.Play())
+			{
+				Debug.LogError($"PigMechanic could not play {PathOf(target)}.", target);
+			}
 			return;
 		}
-		Animation legacy = target ? target.GetComponent<Animation>() : null;
-		if (legacy)
+		Debug.LogError($"PigMechanic cannot play: {PathOf(target)} has no AnimationPlayback.", target);
+	}
+
+	private static string PathOf(GameObject target)
+	{
+		if (!target)
 		{
-			legacy.Play();
+			return "<missing>";
 		}
+		string path = target.name;
+		for (Transform parent = target.transform.parent; parent; parent = parent.parent)
+		{
+			path = parent.name + "/" + path;
+		}
+		return path;
 	}
 
 	public float m_minWrenchAnimationDelay;

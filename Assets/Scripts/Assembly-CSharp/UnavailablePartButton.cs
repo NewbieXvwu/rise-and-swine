@@ -8,9 +8,9 @@ public class UnavailablePartButton : Widget
 {
 	private void Start()
 	{
-		m_lockAnimation = transform.Find("Lock").GetComponent<AnimationPlayback>();
-		m_starAnimation = transform.Find("Star").GetComponent<AnimationPlayback>();
-		m_starlimitAnimation = transform.Find("Starlimit").GetComponent<AnimationPlayback>();
+		m_lockAnimation = FindPlayback("Lock");
+		m_starAnimation = FindPlayback("Star");
+		m_starlimitAnimation = FindPlayback("Starlimit");
 	}
 
 	protected override void OnInput(InputEvent input)
@@ -34,6 +34,22 @@ public class UnavailablePartButton : Widget
 		{
 			OnPress();
 		}
+	}
+
+	private AnimationPlayback FindPlayback(string child)
+	{
+		Transform target = transform.Find(child);
+		if (!target)
+		{
+			Debug.LogError($"UnavailablePartButton is missing the '{child}' child.", this);
+			return null;
+		}
+		AnimationPlayback playback = target.GetComponent<AnimationPlayback>();
+		if (!playback)
+		{
+			Debug.LogError($"UnavailablePartButton's '{child}' child has no AnimationPlayback.", target);
+		}
+		return playback;
 	}
 
 	public Action OnPress;

@@ -197,8 +197,27 @@ public class CreditsScroller : MonoBehaviour
 		if (legacy)
 		{
 			legacy.wrapMode = WrapMode.Loop;
-			legacy.Play(clip);
+			if (!legacy.Play(clip))
+			{
+				Debug.LogError($"CreditsScroller could not play '{clip}' on {PathOf(target)}.", target);
+			}
+			return;
 		}
+		Debug.LogError($"CreditsScroller cannot loop '{clip}': {PathOf(target)} has neither AnimationPlayback nor legacy Animation.", target);
+	}
+
+	private static string PathOf(GameObject target)
+	{
+		if (!target)
+		{
+			return "<missing>";
+		}
+		string path = target.name;
+		for (Transform parent = target.transform.parent; parent; parent = parent.parent)
+		{
+			path = parent.name + "/" + path;
+		}
+		return path;
 	}
 
 }

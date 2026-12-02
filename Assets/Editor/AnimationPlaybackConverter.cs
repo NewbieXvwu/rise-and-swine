@@ -84,6 +84,7 @@ public static class AnimationPlaybackConverter
 		"Assets/Prefab/TutorialBook.prefab",
 		"Assets/Prefab/CakeRaceTutorialBook.prefab",
 		"Assets/Prefab/PartUnavailableButton.prefab",
+		"Assets/Prefab/InGameLevelCompleteMenu.prefab",
 	};
 
 	private static readonly string[] PartTutorialClips =
