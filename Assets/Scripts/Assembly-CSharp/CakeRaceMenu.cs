@@ -1,4 +1,5 @@
 ﻿using System;
+using TMPro;
 using System.Collections;
 using System.Collections.Generic;
 using CakeRace;
@@ -226,7 +227,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		if (lockScreen != null)
 		{
 			lockScreen.SetActive(locked);
-			TextMesh[] textMeshes = lockScreen.GetComponentsInChildren<TextMesh>();
+			TMP_Text[] textMeshes = lockScreen.GetComponentsInChildren<TMP_Text>();
 			TextMeshHelper.UpdateTextMeshes(textMeshes, localeKey, !string.IsNullOrEmpty(localeKey));
 		}
 		if (lockScreenLoading != null)
@@ -1251,16 +1252,16 @@ public class CakeRaceMenu : WPFMonoBehaviour
 	private float cloudSpeed = 0.1f;
 
 	[SerializeField]
-	private TextMesh[] infoLabel;
+	private TMP_Text[] infoLabel;
 
 	[SerializeField]
-	private TextMesh[] daysLeftLabel;
+	private TMP_Text[] daysLeftLabel;
 
 	[SerializeField]
 	private string daysLeftLabelKey;
 
 	[SerializeField]
-	private TextMesh[] winsLabel;
+	private TMP_Text[] winsLabel;
 
 	[SerializeField]
 	private string winsLabelKey;
@@ -1297,7 +1298,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	private LeaderboardDialog leaderboardDialog;
 
-	private TextMesh notice;
+	private TMP_Text notice;
 
 	private string noticeKey;
 

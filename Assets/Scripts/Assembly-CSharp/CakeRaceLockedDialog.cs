@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using TMPro;
 
 public class CakeRaceLockedDialog : TextDialog
 {
@@ -23,10 +24,10 @@ public class CakeRaceLockedDialog : TextDialog
 	}
 
 	[SerializeField]
-	private TextMesh[] levelRequirementLabel;
+	private TMP_Text[] levelRequirementLabel;
 
 	[SerializeField]
-	private TextMesh[] descriptionLabel;
+	private TMP_Text[] descriptionLabel;
 
 	[SerializeField]
 	private string descriptionKey;

@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using TMPro;
 using Spine.Unity;
 using UnityEngine;
 
@@ -10,17 +11,17 @@ public class LeaderboardSeasonEndDialog : TextDialog
 		Transform transform = dialogRoot.transform.Find("TitleRibbon/TitleLabel");
 		if (transform != null)
 		{
-			titleLabel = transform.GetComponentsInChildren<TextMesh>();
+			titleLabel = transform.GetComponentsInChildren<TMP_Text>();
 		}
 		transform = dialogRoot.transform.Find("RewardContainer/RankLabel");
 		if (transform != null)
 		{
-			rankLabel = transform.GetComponentsInChildren<TextMesh>();
+			rankLabel = transform.GetComponentsInChildren<TMP_Text>();
 		}
 		transform = dialogRoot.transform.Find("RewardContainer/RewardLabel");
 		if (transform != null)
 		{
-			rewardLabel = transform.GetComponentsInChildren<TextMesh>();
+			rewardLabel = transform.GetComponentsInChildren<TMP_Text>();
 		}
 		Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(titleLocalizationKey, null);
 		TextMeshHelper.UpdateTextMeshes(titleLabel, string.Format(localeParameters.translation, CakeRaceMenu.CurrentCakeRaceWeek() - 1), false);
@@ -115,11 +116,11 @@ public class LeaderboardSeasonEndDialog : TextDialog
 	[SerializeField]
 	private GameObject barrelContainer;
 
-	private TextMesh[] titleLabel;
+	private TMP_Text[] titleLabel;
 
-	private TextMesh[] rankLabel;
+	private TMP_Text[] rankLabel;
 
-	private TextMesh[] rewardLabel;
+	private TMP_Text[] rewardLabel;
 
 	private bool isLoading;
 
