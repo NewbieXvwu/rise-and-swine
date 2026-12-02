@@ -12,7 +12,7 @@ using UnityEngine;
 /// </summary>
 public static class SpineCompactFormat
 {
-	private const int Magic = 0x53424335;
+	private const int Magic = 0x53424336;
 	private const int Magic2 = 0x53424332;
 	private const int Magic3 = 0x53424333;
 
@@ -45,19 +45,20 @@ public static class SpineCompactFormat
 		using (var reader = new BinaryReader(stream, Encoding.UTF8))
 		{
 			int magic = reader.ReadInt32();
-			if (magic != Magic && magic != Magic3 && magic != Magic2 && magic != 0x53424334)
+			if (magic != Magic && magic != 0x53424335 && magic != Magic3 && magic != Magic2 && magic != 0x53424334)
 			{
 				Debug.LogError("SpineCompactFormat: not a compact clip file; rebake it.");
 				return new SpineCompactClipData[0];
 			}
 			bool hasBoneFlags = magic >= Magic3;
 			bool hasMeshGeometry = magic == Magic || magic == 0x53424334;
-			bool hasConstraints = magic == Magic;
+			bool hasConstraints = magic == Magic || magic == 0x53424335;
+			bool hasIk = magic == Magic;
 			int count = reader.ReadInt32();
 			var clips = new SpineCompactClipData[count];
 			for (int i = 0; i < count; i++)
 			{
-				clips[i] = ReadClip(reader, hasBoneFlags, hasMeshGeometry, hasConstraints);
+				clips[i] = ReadClip(reader, hasBoneFlags, hasMeshGeometry, hasConstraints, hasIk);
 			}
 			return clips;
 		}
@@ -97,6 +98,8 @@ public static class SpineCompactFormat
 			w.Write(item.TranslateMix);
 			w.Write(item.ScaleMix);
 			w.Write(item.ShearMix);
+			w.Write(item.Mix);
+			w.Write(item.BendDirection);
 			w.Write(item.Position);
 			w.Write(item.Spacing);
 			w.Write(item.PositionMode);
@@ -247,7 +250,7 @@ public static class SpineCompactFormat
 		});
 	}
 
-	private static SpineCompactClipData ReadClip(BinaryReader reader, bool hasBoneFlags, bool hasMeshGeometry, bool hasConstraints)
+	private static SpineCompactClipData ReadClip(BinaryReader reader, bool hasBoneFlags, bool hasMeshGeometry, bool hasConstraints, bool hasIk)
 	{
 		var clip = new SpineCompactClipData
 		{
@@ -291,6 +294,8 @@ public static class SpineCompactFormat
 			TranslateMix = r.ReadSingle(),
 			ScaleMix = r.ReadSingle(),
 			ShearMix = r.ReadSingle(),
+			Mix = hasIk ? r.ReadSingle() : 1f,
+			BendDirection = hasIk ? r.ReadInt32() : 1,
 			Position = r.ReadSingle(),
 			Spacing = r.ReadSingle(),
 			PositionMode = r.ReadInt32(),

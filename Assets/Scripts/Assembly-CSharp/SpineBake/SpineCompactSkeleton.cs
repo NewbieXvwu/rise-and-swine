@@ -67,6 +67,8 @@ public sealed class SpineCompactSkeleton
 		public float TranslateMix;
 		public float ScaleMix;
 		public float ShearMix;
+		public float Mix;
+		public int BendDirection;
 		public float Position;
 		public float Spacing;
 		public float[] Spaces = Array.Empty<float>();
@@ -245,6 +247,8 @@ public sealed class SpineCompactSkeleton
 				TranslateMix = source.TranslateMix,
 				ScaleMix = source.ScaleMix,
 				ShearMix = source.ShearMix,
+				Mix = source.Mix,
+				BendDirection = source.BendDirection,
 				Position = source.Position,
 				Spacing = source.Spacing,
 			};
@@ -484,11 +488,12 @@ public sealed class SpineCompactSkeleton
 		ApplyConstraints();
 	}
 
-	private void UpdateBoneMatrix(BoneState bone)
+	private void UpdateBoneMatrix(BoneState bone) => UpdateBoneMatrix(bone, bone.Rotation);
+
+	private void UpdateBoneMatrix(BoneState bone, float rotation)
 	{
 			float x = bone.Position.x;
 			float y = bone.Position.y;
-			float rotation = bone.Rotation;
 			float scaleX = bone.Scale.x;
 			float scaleY = bone.Scale.y;
 			float shearX = bone.ShearX;
@@ -605,7 +610,8 @@ public sealed class SpineCompactSkeleton
 		{
 			ConstraintState constraint = m_Constraints[i];
 			if (constraint.Data.Kind == 0) ApplyTransformConstraint(constraint);
-			else ApplyPathConstraint(constraint);
+			else if (constraint.Data.Kind == 1) ApplyPathConstraint(constraint);
+			else ApplyIkConstraint(constraint);
 			for (int b = 0; b < m_BoneOrder.Count; b++)
 			{
 				if (IsDescendantOf(m_BoneOrder[b], constraint.Bones)) UpdateBoneMatrix(m_BoneOrder[b]);
@@ -625,6 +631,28 @@ public sealed class SpineCompactSkeleton
 			parent = parent.Parent;
 		}
 		return false;
+	}
+
+	/// <summary>IkConstraint.Apply for the one-bone form used by the workshop rigs.</summary>
+	private void ApplyIkConstraint(ConstraintState constraint)
+	{
+		if (constraint.Bones.Length != 1)
+		{
+			throw new InvalidOperationException("IK constraints with " + constraint.Bones.Length + " bones are not baked yet.");
+		}
+		if (constraint.Mix == 0f) return;
+		BoneState bone = constraint.Bones[0];
+		BoneState parent = bone.Parent;
+		float det = 1f / (parent.A * parent.D - parent.B * parent.C);
+		float tx = constraint.Target.WorldX - parent.WorldX;
+		float ty = constraint.Target.WorldY - parent.WorldY;
+		float x = (tx * parent.D - ty * parent.B) * det - bone.Position.x;
+		float y = (ty * parent.A - tx * parent.C) * det - bone.Position.y;
+		float delta = Spine.MathUtils.Atan2(y, x) * 57.2957764f - bone.ShearX - bone.Rotation;
+		if (bone.Scale.x < 0f) delta += 180f;
+		if (delta > 180f) delta -= 360f;
+		else if (delta < -180f) delta += 360f;
+		UpdateBoneMatrix(bone, bone.Rotation + delta * constraint.Mix);
 	}
 
 	/// <summary>TransformConstraint.Update, exactly as Spine 3.4 applies it.</summary>
@@ -1116,6 +1144,12 @@ public sealed class SpineCompactSkeleton
 				constraint.ScaleMix += (scale - constraint.ScaleMix) * alpha;
 				constraint.ShearMix += (shear - constraint.ShearMix) * alpha;
 			}
+			else if (track.Kind == 4)
+			{
+				ConstraintValue(track, 1, clip.CurveCatalog, time, out float bend);
+				constraint.Mix += (rotate - constraint.Mix) * alpha;
+				constraint.BendDirection = (int)bend;
+			}
 			else if (track.Kind == 1) constraint.Position += (rotate - constraint.Position) * alpha;
 			else if (track.Kind == 2) constraint.Spacing += (rotate - constraint.Spacing) * alpha;
 			else
@@ -1131,7 +1165,7 @@ public sealed class SpineCompactSkeleton
 	{
 		value = 0f;
 		if (track.Times == null || track.Times.Length == 0 || time < track.Times[0]) return false;
-		int stride = track.Kind == 0 ? 4 : (track.Kind == 3 ? 2 : 1);
+		int stride = track.Kind == 0 ? 4 : (track.Kind == 3 || track.Kind == 4 ? 2 : 1);
 		int last = track.Times.Length - 1;
 		if (time >= track.Times[last]) value = track.Values[last * stride + channel];
 		else

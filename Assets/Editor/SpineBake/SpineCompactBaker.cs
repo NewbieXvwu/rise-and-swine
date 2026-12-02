@@ -180,7 +180,7 @@ public static class SpineCompactBaker
 				// drawable attachment; its vertices are baked into the constraint.
 				if (attachment is PathAttachment) continue;
 				bool isRegion = attachment is RegionAttachment;
-				string key = isRegion ? MeshKey((RegionAttachment)attachment) : "mesh:" + attachment.Name;
+				string key = isRegion ? MeshKey((RegionAttachment)attachment) : "mesh:" + attachment.Name + ":" + attachment.GetHashCode();
 				if (!meshes.TryGetValue(key, out int meshIndex))
 				{
 					meshIndex = geometry.Count;
@@ -350,6 +350,10 @@ public static class SpineCompactBaker
 					});
 				}
 			}
+			else if (timeline is IkConstraintTimeline ikConstraint)
+			{
+				constraintTracks.Add(BuildIkTrack(ikConstraint, catalog));
+			}
 			else if (timeline is TransformConstraintTimeline transformConstraint)
 			{
 				constraintTracks.Add(BuildTransformConstraintTrack(transformConstraint, catalog));
@@ -385,8 +389,22 @@ public static class SpineCompactBaker
 
 	private static SpineCompactConstraint[] BuildConstraints(SkeletonData data, Skeleton skeleton, GameObject root, Dictionary<string, Transform> bones)
 	{
-		var constraints = new SpineCompactConstraint[data.TransformConstraints.Count + data.PathConstraints.Count];
+		var constraints = new SpineCompactConstraint[data.IkConstraints.Count + data.TransformConstraints.Count + data.PathConstraints.Count];
 		int index = 0;
+		foreach (IkConstraintData source in data.IkConstraints)
+		{
+			var constraint = new SpineCompactConstraint
+			{
+				Kind = 2,
+				Name = source.Name,
+				BonePaths = new string[source.Bones.Count],
+				TargetPath = BonePath(root, bones, source.Target.Name),
+				Mix = source.Mix,
+				BendDirection = source.BendDirection,
+			};
+			for (int i = 0; i < source.Bones.Count; i++) constraint.BonePaths[i] = BonePath(root, bones, source.Bones[i].Name);
+			constraints[index++] = constraint;
+		}
 		foreach (TransformConstraintData source in data.TransformConstraints)
 		{
 			var constraint = new SpineCompactConstraint
@@ -440,6 +458,29 @@ public static class SpineCompactBaker
 			constraints[index++] = constraint;
 		}
 		return constraints;
+	}
+
+	private static SpineCompactConstraintTrack BuildIkTrack(IkConstraintTimeline timeline, CurveCatalog catalog)
+	{
+		float[] frames = timeline.Frames;
+		int count = frames.Length / 3;
+		var track = new SpineCompactConstraintTrack
+		{
+			Kind = 4,
+			ConstraintIndex = timeline.IkConstraintIndex,
+			Times = new float[count],
+			Values = new float[count * 2],
+			CurveTypes = new byte[Math.Max(0, count - 1)],
+			CurveOffsets = new int[Math.Max(0, count - 1)],
+		};
+		for (int i = 0; i < count; i++)
+		{
+			track.Times[i] = frames[i * 3];
+			track.Values[i * 2] = frames[i * 3 + 1];
+			track.Values[i * 2 + 1] = frames[i * 3 + 2];
+			AddCurve(track.CurveTypes, track.CurveOffsets, timeline, i, count, catalog);
+		}
+		return track;
 	}
 
 	private static SpineCompactConstraintTrack BuildTransformConstraintTrack(TransformConstraintTimeline timeline, CurveCatalog catalog)
