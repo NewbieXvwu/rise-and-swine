@@ -57,7 +57,7 @@ public class DailyChallengeButton : WPFMonoBehaviour
 			ShowingCutscene = false;
 			DailyChallengeShown = true;
 		}
-		anim.state.SetAnimation(0, "Search", true);
+		anim.State.SetAnimation(0, "Search", true);
 		StartCoroutine(LoadingIndicator());
 		loading = true;
 		checkingNetwork = true;
@@ -219,7 +219,7 @@ public class DailyChallengeButton : WPFMonoBehaviour
 		}
 		if (uncollectedCount > 0)
 		{
-			anim.state.SetAnimation(0, "LootFound", true);
+			anim.State.SetAnimation(0, "LootFound", true);
 		}
 	}
 
@@ -351,7 +351,7 @@ public class DailyChallengeButton : WPFMonoBehaviour
 	private GameObject[] cratePositions;
 
 	[SerializeField]
-	private SkeletonAnimation anim;
+	private SpineCompactPlayback anim;
 
 	[SerializeField]
 	private GameObject noConnection;

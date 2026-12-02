@@ -247,7 +247,7 @@ internal static class SpineBakeCallbackParity
 		int scenarios = 0;
 		int callbacks = 0;
 		int events = 0;
-		foreach (SpineBakeParity.Rig rig in SpineBakeParity.Batch1.Concat(SpineBakeParity.Batch2).Concat(SpineBakeParity.Batch3).Concat(SpineBakeParity.Batch4).Concat(SpineBakeParity.Batch5))
+		foreach (SpineBakeParity.Rig rig in SpineBakeParity.Batch1.Concat(SpineBakeParity.Batch2).Concat(SpineBakeParity.Batch3).Concat(SpineBakeParity.Batch4).Concat(SpineBakeParity.Batch5).Concat(SpineBakeParity.Batch6))
 		{
 			SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.DataPath);
 			SkeletonData data = dataAsset.GetSkeletonData(false);

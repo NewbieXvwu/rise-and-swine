@@ -235,6 +235,11 @@ public class ScreenshotCapture : MonoBehaviour
 			list.Add(new Target("batch5/cake_race_end_mid", () => CakeRaceEnd("batch5/cake_race_end_mid", ScreenFrames * 2)));
 			list.Add(new Target("batch5/cake_race_end_settled", () => CakeRaceEnd("batch5/cake_race_end_settled", ScreenFrames * 8)));
 		}
+		if (ScreenshotCapture.HasFlag("-rs-capture-batch6"))
+		{
+			list.Add(new Target("batch6/episode_night", () => EpisodeNight("batch6/episode_night")));
+			list.Add(new Target("batch6/cake_race_meters", () => CakeRaceEnd("batch6/cake_race_meters", ScreenFrames * 2, false)));
+		}
 #endif
 		if (ScreenshotCapture.HasFlag("-rs-capture-pilot-flash"))
 		{
@@ -875,7 +880,7 @@ public class ScreenshotCapture : MonoBehaviour
 	// contraption before the Running transition calls FindPig(); the level's
 	// own auto-build dataset can leave it empty, so R-1's shipped blueprint
 	// is built directly, and the race is timed out to reach the end screen.
-	private IEnumerator CakeRaceEnd(string id, int settleFrames)
+	private IEnumerator CakeRaceEnd(string id, int settleFrames, bool endScreen = true)
 	{
 		Stage(id, "load");
 		yield return Load(() =>
@@ -952,6 +957,15 @@ public class ScreenshotCapture : MonoBehaviour
 		{
 			ResetCakeRaceMode();
 			Fail(id, "run", "the cake race did not start");
+			yield break;
+		}
+		if (!endScreen)
+		{
+			Stage(id, "meters");
+			ScreenshotCapture.RestartParticles();
+			yield return Settle(settleFrames);
+			yield return Capture(id);
+			ResetCakeRaceMode();
 			yield break;
 		}
 		Stage(id, "time-out");
@@ -1527,6 +1541,26 @@ public class ScreenshotCapture : MonoBehaviour
 			}
 		}
 		return found;
+	}
+
+	// The night selector is the fourth episode card; the default page shows
+	// the first three, so move the selector to the card before capturing.
+	private IEnumerator EpisodeNight(string id)
+	{
+		Stage(id, "load");
+		yield return Load(() => Singleton<GameManager>.Instance.LoadEpisodeSelection(false), () => SceneIs("EpisodeSelection") && !Loader.isLoadingLevel);
+		CompactEpisodeSelector selector = FindAnyObjectByType<CompactEpisodeSelector>();
+		if (selector == null)
+		{
+			Fail(id, "load", "no CompactEpisodeSelector");
+			yield break;
+		}
+		selector.MoveToTargetIndex(3);
+		Stage(id, "settle");
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames * 2);
+		yield return Capture(id);
 	}
 
 	private IEnumerator MenuScreen(string id, string scene, Action load)
