@@ -572,8 +572,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4076539187019870}
   - component: {fileID: 23877718855883170}
-  - component: {fileID: 1499502068134138189}
-  - component: {fileID: 1993803498449029916}
+  - component: {fileID: 3512509337437369028}
+  - component: {fileID: 436639738447242397}
   m_Layer: 10
   m_Name: Shadow
   m_TagString: Untagged
@@ -650,7 +650,7 @@ MeshRenderer:
   m_SortingOrder: 1
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &1499502068134138189
+--- !u!114 &3512509337437369028
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -746,7 +746,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23877718855883170}
   m_maskType: 0
---- !u!114 &1993803498449029916
+--- !u!114 &436639738447242397
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -771,8 +771,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4906147830594248}
   - component: {fileID: 23945271696757648}
-  - component: {fileID: 6641180410396353304}
-  - component: {fileID: 5323179108431808879}
+  - component: {fileID: 6979256375400040618}
+  - component: {fileID: 1530798025331082136}
   m_Layer: 10
   m_Name: ScoreLabel
   m_TagString: Untagged
@@ -850,7 +850,7 @@ MeshRenderer:
   m_SortingOrder: 1
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &6641180410396353304
+--- !u!114 &6979256375400040618
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -946,7 +946,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23945271696757648}
   m_maskType: 0
---- !u!114 &5323179108431808879
+--- !u!114 &1530798025331082136
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1244,8 +1244,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4720594068915261}
   - component: {fileID: 23057783179839138}
-  - component: {fileID: 4390007028644445373}
-  - component: {fileID: 5758103298997260666}
+  - component: {fileID: 4503893328733417523}
+  - component: {fileID: 8221877080877939670}
   m_Layer: 10
   m_Name: TrackLabel
   m_TagString: Untagged
@@ -1323,7 +1323,7 @@ MeshRenderer:
   m_SortingOrder: 1
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &4390007028644445373
+--- !u!114 &4503893328733417523
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1419,7 +1419,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23057783179839138}
   m_maskType: 0
---- !u!114 &5758103298997260666
+--- !u!114 &8221877080877939670
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2151,8 +2151,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4045422656121670}
   - component: {fileID: 23635877370626241}
-  - component: {fileID: 796739862918768487}
-  - component: {fileID: 1434681319848044361}
+  - component: {fileID: 9099663952401260149}
+  - component: {fileID: 3433098896726337128}
   m_Layer: 10
   m_Name: Shadow
   m_TagString: Untagged
@@ -2229,7 +2229,7 @@ MeshRenderer:
   m_SortingOrder: 1
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &796739862918768487
+--- !u!114 &9099663952401260149
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2325,7 +2325,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23635877370626241}
   m_maskType: 0
---- !u!114 &1434681319848044361
+--- !u!114 &3433098896726337128
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

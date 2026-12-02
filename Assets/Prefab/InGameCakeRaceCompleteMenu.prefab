@@ -73,8 +73,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4922489621598819}
-  - component: {fileID: 1819881127700698614}
-  - component: {fileID: 7459563947631156677}
+  - component: {fileID: 7932552521166824286}
+  - component: {fileID: 2484650047851520150}
   - component: {fileID: 23767686741671981}
   m_Layer: 10
   m_Name: LevelShadow3
@@ -103,7 +103,7 @@ RectTransform:
   m_AnchoredPosition: {x: 0.3, y: -0.3}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &1819881127700698614
+--- !u!114 &7932552521166824286
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -199,7 +199,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23767686741671981}
   m_maskType: 0
---- !u!114 &7459563947631156677
+--- !u!114 &2484650047851520150
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -338,8 +338,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4210220473236703}
-  - component: {fileID: 4276843647292368342}
-  - component: {fileID: 8402577988730974875}
+  - component: {fileID: 8463765057678527399}
+  - component: {fileID: 2481486419344767527}
   - component: {fileID: 23134657214810849}
   m_Layer: 10
   m_Name: Level
@@ -372,7 +372,7 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: -0.03}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &4276843647292368342
+--- !u!114 &8463765057678527399
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -468,7 +468,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23134657214810849}
   m_maskType: 0
---- !u!114 &8402577988730974875
+--- !u!114 &2481486419344767527
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1289,8 +1289,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4264479689915298}
-  - component: {fileID: 63881633921172661}
-  - component: {fileID: 3525950521779933310}
+  - component: {fileID: 301306737096353246}
+  - component: {fileID: 1328433050153072653}
   - component: {fileID: 23992616052212003}
   - component: {fileID: 114882622982428951}
   m_Layer: 10
@@ -1320,7 +1320,7 @@ RectTransform:
   m_AnchoredPosition: {x: -0.3000014, y: 0.2999957}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &63881633921172661
+--- !u!114 &301306737096353246
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1416,7 +1416,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23992616052212003}
   m_maskType: 0
---- !u!114 &3525950521779933310
+--- !u!114 &1328433050153072653
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1618,8 +1618,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4970799861293244}
-  - component: {fileID: 4240513628819976122}
-  - component: {fileID: 244048654461603342}
+  - component: {fileID: 4702276216564529534}
+  - component: {fileID: 3045647532067545503}
   - component: {fileID: 23333849108378297}
   m_Layer: 10
   m_Name: Shadow
@@ -1648,7 +1648,7 @@ RectTransform:
   m_AnchoredPosition: {x: -0.3, y: 0.3}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &4240513628819976122
+--- !u!114 &4702276216564529534
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1744,7 +1744,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23333849108378297}
   m_maskType: 0
---- !u!114 &244048654461603342
+--- !u!114 &3045647532067545503
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1917,8 +1917,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4650582736487618}
-  - component: {fileID: 7898858317816626784}
-  - component: {fileID: 87868140235838434}
+  - component: {fileID: 7619473024540899108}
+  - component: {fileID: 8482889994422033003}
   - component: {fileID: 23522451031404215}
   - component: {fileID: 114182755872613810}
   m_Layer: 10
@@ -1948,7 +1948,7 @@ RectTransform:
   m_AnchoredPosition: {x: 0.3000014, y: 0.2999957}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &7898858317816626784
+--- !u!114 &7619473024540899108
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2044,7 +2044,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23522451031404215}
   m_maskType: 0
---- !u!114 &87868140235838434
+--- !u!114 &8482889994422033003
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2358,8 +2358,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4978265981125557}
-  - component: {fileID: 1850874267293495198}
-  - component: {fileID: 2670460449925047623}
+  - component: {fileID: 3924124303209117965}
+  - component: {fileID: 894666018606389930}
   - component: {fileID: 23706077014227907}
   m_Layer: 10
   m_Name: LevelShadow3
@@ -2388,7 +2388,7 @@ RectTransform:
   m_AnchoredPosition: {x: 0.3, y: -0.3}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &1850874267293495198
+--- !u!114 &3924124303209117965
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2484,7 +2484,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23706077014227907}
   m_maskType: 0
---- !u!114 &2670460449925047623
+--- !u!114 &894666018606389930
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2890,8 +2890,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4288238569418995}
-  - component: {fileID: 5675921215960460755}
-  - component: {fileID: 6208541427645206130}
+  - component: {fileID: 3343111848757975438}
+  - component: {fileID: 539039846441986837}
   - component: {fileID: 23383001023991095}
   m_Layer: 10
   m_Name: RightName
@@ -2924,7 +2924,7 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &5675921215960460755
+--- !u!114 &3343111848757975438
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3020,7 +3020,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23383001023991095}
   m_maskType: 0
---- !u!114 &6208541427645206130
+--- !u!114 &539039846441986837
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3093,8 +3093,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4190857420286584}
-  - component: {fileID: 3149549222385986917}
-  - component: {fileID: 929900169940857476}
+  - component: {fileID: 6894499497217680676}
+  - component: {fileID: 6838106074732617876}
   - component: {fileID: 23498959397656149}
   m_Layer: 10
   m_Name: LevelShadow2
@@ -3123,7 +3123,7 @@ RectTransform:
   m_AnchoredPosition: {x: 0.3, y: 0.3}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &3149549222385986917
+--- !u!114 &6894499497217680676
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3219,7 +3219,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23498959397656149}
   m_maskType: 0
---- !u!114 &929900169940857476
+--- !u!114 &6838106074732617876
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3493,7 +3493,7 @@ MonoBehaviour:
   bannerAnimationPlayerWins: Intro03_PlayerWins
   bannerAnimationOpponentWins: Intro03_OpponentWins2
   bannerLabel:
-  - {fileID: 2999932414866173725}
+  - {fileID: 3523918924339827926}
   bannerWinLocalizationKey: CAKE_RACE_WIN
   bannerLoseLocalizationKey: CAKE_RACE_LOSE
   judgeAnimation: {fileID: 342145758067534012}
@@ -3516,21 +3516,21 @@ MonoBehaviour:
   hornAnimationPlayerWins: Horn_Doot
   confettiParticlesPrefab: {fileID: 1492229544592580, guid: 46a08e20b2e512aa4f26e2b933a6dc1c, type: 3}
   leftScore:
-  - {fileID: 7775000027250998514}
+  - {fileID: 6448693974871410973}
   leftName:
-  - {fileID: 7321655716955785848}
-  - {fileID: 658903409310574142}
-  - {fileID: 5066504988878600272}
-  - {fileID: 63881633921172661}
-  - {fileID: 7898858317816626784}
+  - {fileID: 2757618949918905191}
+  - {fileID: 3005401109654568024}
+  - {fileID: 6205774609334437127}
+  - {fileID: 301306737096353246}
+  - {fileID: 7619473024540899108}
   rightScore:
-  - {fileID: 3887513218356246008}
+  - {fileID: 3193252319220122331}
   rightName:
-  - {fileID: 5675921215960460755}
-  - {fileID: 2979602750749876135}
-  - {fileID: 5123688982900380824}
-  - {fileID: 4240513628819976122}
-  - {fileID: 4401361798537741979}
+  - {fileID: 3343111848757975438}
+  - {fileID: 6945448162426243045}
+  - {fileID: 8823215251449072194}
+  - {fileID: 4702276216564529534}
+  - {fileID: 8384077477729316535}
   controlsPanel: {fileID: 4383430977638945}
   nextOpponentButton: {fileID: 1540574058962011}
   retryButton: {fileID: 1085055838564351}
@@ -3693,8 +3693,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4569497713599734}
-  - component: {fileID: 505784055307335773}
-  - component: {fileID: 4200482403095326247}
+  - component: {fileID: 3834808378620722581}
+  - component: {fileID: 5011494733960022414}
   - component: {fileID: 23035141666371316}
   m_Layer: 10
   m_Name: Text
@@ -3723,7 +3723,7 @@ RectTransform:
   m_AnchoredPosition: {x: 0.9700003, y: 2.379285}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &505784055307335773
+--- !u!114 &3834808378620722581
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3821,7 +3821,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23035141666371316}
   m_maskType: 0
---- !u!114 &4200482403095326247
+--- !u!114 &5011494733960022414
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3894,8 +3894,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4762822209624006}
-  - component: {fileID: 5066504988878600272}
-  - component: {fileID: 3737529584005826602}
+  - component: {fileID: 6205774609334437127}
+  - component: {fileID: 3267015907870019730}
   - component: {fileID: 23389385092797019}
   - component: {fileID: 114041643504324274}
   m_Layer: 10
@@ -3925,7 +3925,7 @@ RectTransform:
   m_AnchoredPosition: {x: 0.3000014, y: -0.2999957}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &5066504988878600272
+--- !u!114 &6205774609334437127
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4021,7 +4021,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23389385092797019}
   m_maskType: 0
---- !u!114 &3737529584005826602
+--- !u!114 &3267015907870019730
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4106,8 +4106,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4562375285724379}
-  - component: {fileID: 4401361798537741979}
-  - component: {fileID: 1940650066432694105}
+  - component: {fileID: 8384077477729316535}
+  - component: {fileID: 2100492004227812091}
   - component: {fileID: 23671637042859632}
   m_Layer: 10
   m_Name: Shadow
@@ -4136,7 +4136,7 @@ RectTransform:
   m_AnchoredPosition: {x: 0.3, y: 0.3}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &4401361798537741979
+--- !u!114 &8384077477729316535
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4232,7 +4232,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23671637042859632}
   m_maskType: 0
---- !u!114 &1940650066432694105
+--- !u!114 &2100492004227812091
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4588,8 +4588,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4322131608489692}
-  - component: {fileID: 5123688982900380824}
-  - component: {fileID: 613209867593487140}
+  - component: {fileID: 8823215251449072194}
+  - component: {fileID: 9038292935309199235}
   - component: {fileID: 23969705247040970}
   m_Layer: 10
   m_Name: Shadow
@@ -4618,7 +4618,7 @@ RectTransform:
   m_AnchoredPosition: {x: 0.3, y: -0.3}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &5123688982900380824
+--- !u!114 &8823215251449072194
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4714,7 +4714,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23969705247040970}
   m_maskType: 0
---- !u!114 &613209867593487140
+--- !u!114 &9038292935309199235
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4787,8 +4787,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4137862105146164}
-  - component: {fileID: 6352468238497224930}
-  - component: {fileID: 636313742195700880}
+  - component: {fileID: 4297462907426651719}
+  - component: {fileID: 2888627534099414708}
   - component: {fileID: 23034328436645448}
   m_Layer: 10
   m_Name: LevelShadow4
@@ -4817,7 +4817,7 @@ RectTransform:
   m_AnchoredPosition: {x: -0.3, y: 0.3}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &6352468238497224930
+--- !u!114 &4297462907426651719
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4913,7 +4913,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23034328436645448}
   m_maskType: 0
---- !u!114 &636313742195700880
+--- !u!114 &2888627534099414708
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4986,8 +4986,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4048293552948848}
-  - component: {fileID: 2979602750749876135}
-  - component: {fileID: 6184295525035026837}
+  - component: {fileID: 6945448162426243045}
+  - component: {fileID: 4649207896468028149}
   - component: {fileID: 23105431312646489}
   m_Layer: 10
   m_Name: Shadow
@@ -5016,7 +5016,7 @@ RectTransform:
   m_AnchoredPosition: {x: -0.3, y: -0.3}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &2979602750749876135
+--- !u!114 &6945448162426243045
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5112,7 +5112,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23105431312646489}
   m_maskType: 0
---- !u!114 &6184295525035026837
+--- !u!114 &4649207896468028149
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5185,8 +5185,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4317158008977848}
-  - component: {fileID: 7775000027250998514}
-  - component: {fileID: 5801714067948076341}
+  - component: {fileID: 6448693974871410973}
+  - component: {fileID: 3056039400090164529}
   - component: {fileID: 23694517127037072}
   m_Layer: 10
   m_Name: LeftScore
@@ -5215,7 +5215,7 @@ RectTransform:
   m_AnchoredPosition: {x: 2.3, y: -0.9}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &7775000027250998514
+--- !u!114 &6448693974871410973
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5311,7 +5311,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23694517127037072}
   m_maskType: 0
---- !u!114 &5801714067948076341
+--- !u!114 &3056039400090164529
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5501,8 +5501,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4491984509498134}
-  - component: {fileID: 7321655716955785848}
-  - component: {fileID: 9131006616361994005}
+  - component: {fileID: 2757618949918905191}
+  - component: {fileID: 7789816824324994246}
   - component: {fileID: 23769456006807002}
   - component: {fileID: 114252864460676252}
   m_Layer: 10
@@ -5536,7 +5536,7 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &7321655716955785848
+--- !u!114 &2757618949918905191
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5632,7 +5632,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23769456006807002}
   m_maskType: 0
---- !u!114 &9131006616361994005
+--- !u!114 &7789816824324994246
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6013,8 +6013,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4931439670226547}
-  - component: {fileID: 5944583039892968414}
-  - component: {fileID: 9184083132835410374}
+  - component: {fileID: 3243576847948602428}
+  - component: {fileID: 3980648015038738790}
   - component: {fileID: 23031201624999620}
   m_Layer: 10
   m_Name: LevelShadow2
@@ -6043,7 +6043,7 @@ RectTransform:
   m_AnchoredPosition: {x: 0.3, y: 0.3}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &5944583039892968414
+--- !u!114 &3243576847948602428
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6139,7 +6139,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23031201624999620}
   m_maskType: 0
---- !u!114 &9184083132835410374
+--- !u!114 &3980648015038738790
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6244,8 +6244,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4976656473702304}
-  - component: {fileID: 658903409310574142}
-  - component: {fileID: 2731044459737019121}
+  - component: {fileID: 3005401109654568024}
+  - component: {fileID: 8632946509052776359}
   - component: {fileID: 23193731614271757}
   - component: {fileID: 114089978950428763}
   m_Layer: 10
@@ -6275,7 +6275,7 @@ RectTransform:
   m_AnchoredPosition: {x: -0.3, y: -0.3}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &658903409310574142
+--- !u!114 &3005401109654568024
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6371,7 +6371,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23193731614271757}
   m_maskType: 0
---- !u!114 &2731044459737019121
+--- !u!114 &8632946509052776359
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6573,8 +6573,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4811639417442902}
-  - component: {fileID: 628567860349056369}
-  - component: {fileID: 8053120704349735395}
+  - component: {fileID: 8116586191017409942}
+  - component: {fileID: 1077758306608152463}
   - component: {fileID: 23616648935244674}
   m_Layer: 10
   m_Name: Level
@@ -6607,7 +6607,7 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: -0.03}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &628567860349056369
+--- !u!114 &8116586191017409942
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6703,7 +6703,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23616648935244674}
   m_maskType: 0
---- !u!114 &8053120704349735395
+--- !u!114 &1077758306608152463
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6808,8 +6808,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4388874536473672}
-  - component: {fileID: 4907883749716919563}
-  - component: {fileID: 1152983669774186619}
+  - component: {fileID: 6059569382164676454}
+  - component: {fileID: 3036648057483440925}
   - component: {fileID: 23598678192146527}
   m_Layer: 10
   m_Name: LevelShadow1
@@ -6838,7 +6838,7 @@ RectTransform:
   m_AnchoredPosition: {x: -0.3, y: -0.3}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &4907883749716919563
+--- !u!114 &6059569382164676454
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6934,7 +6934,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23598678192146527}
   m_maskType: 0
---- !u!114 &1152983669774186619
+--- !u!114 &3036648057483440925
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7116,8 +7116,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4120037893890429}
-  - component: {fileID: 2293578767958420037}
-  - component: {fileID: 8870884833626182803}
+  - component: {fileID: 7170124610579304060}
+  - component: {fileID: 763905104695082451}
   - component: {fileID: 23578873910507679}
   m_Layer: 10
   m_Name: LevelShadow1
@@ -7146,7 +7146,7 @@ RectTransform:
   m_AnchoredPosition: {x: -0.3, y: -0.3}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &2293578767958420037
+--- !u!114 &7170124610579304060
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7242,7 +7242,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23578873910507679}
   m_maskType: 0
---- !u!114 &8870884833626182803
+--- !u!114 &763905104695082451
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7315,8 +7315,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4422236879129371}
-  - component: {fileID: 3887513218356246008}
-  - component: {fileID: 8801396559005523689}
+  - component: {fileID: 3193252319220122331}
+  - component: {fileID: 5654413321071020112}
   - component: {fileID: 23196784844816075}
   m_Layer: 10
   m_Name: RightScore
@@ -7345,7 +7345,7 @@ RectTransform:
   m_AnchoredPosition: {x: 2.3, y: 0.9}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &3887513218356246008
+--- !u!114 &3193252319220122331
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7441,7 +7441,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23196784844816075}
   m_maskType: 0
---- !u!114 &8801396559005523689
+--- !u!114 &5654413321071020112
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7514,8 +7514,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4934793400705723}
-  - component: {fileID: 2999932414866173725}
-  - component: {fileID: 5632834667818531507}
+  - component: {fileID: 3523918924339827926}
+  - component: {fileID: 7603423576646925581}
   - component: {fileID: 23827052652770743}
   m_Layer: 10
   m_Name: BannerText
@@ -7544,7 +7544,7 @@ RectTransform:
   m_AnchoredPosition: {x: -0.12, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &2999932414866173725
+--- !u!114 &3523918924339827926
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7640,7 +7640,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23827052652770743}
   m_maskType: 0
---- !u!114 &5632834667818531507
+--- !u!114 &7603423576646925581
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7808,8 +7808,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4277436140345417}
-  - component: {fileID: 921712978028025673}
-  - component: {fileID: 3343397736043938576}
+  - component: {fileID: 7718872133733033200}
+  - component: {fileID: 8256300107209629958}
   - component: {fileID: 23176550675306286}
   m_Layer: 10
   m_Name: LevelShadow4
@@ -7838,7 +7838,7 @@ RectTransform:
   m_AnchoredPosition: {x: -0.3, y: 0.3}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &921712978028025673
+--- !u!114 &7718872133733033200
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7934,7 +7934,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 23176550675306286}
   m_maskType: 0
---- !u!114 &3343397736043938576
+--- !u!114 &8256300107209629958
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
