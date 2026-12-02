@@ -12,6 +12,7 @@ Status: implemented
 - 平台分支一律**按现在的实际行为（Android）常量折叠**，然后删除 `DeviceFamily` 枚举、`DeviceDependency`、GameCenter/AppRater/PC 更新器单例和 `UnityEngine.Social`。**绝不"修好" `ActiveDeviceFamily` 让它返回真实平台**——那会激活一堆半截代码。`DeviceInfo.IsDesktop` 和 `UsesTouchInput` 是真实判断，保持不动。
 - 被移除的组件在资产里改为它在 Android 上本来的结果（例如三个按钮直接设为未激活）。
 - 收尾时删掉 `reach.py` 仍报死的 5 个游戏脚本：`AchievementData`、`AchievementPopup`、`Achievements`、`LeaderboardButton`、`EpisodeSelector`。`AchievementPopup.prefab` 没有任何资产引用，随脚本一起删除；它在编辑器迁移列表里的路径也一并去掉。
+- `AchievementPopupEnter.anim`、`AchievementIcon.mat` 和 `Assets/Resources/achievements/` 下的 29 张 PNG（28 个图标 + 1 张图集）也只有这个 prefab 或已删除的 `AchievementPopup` 按名加载；按 GUID 核对（`HEAD^` 里 anim、材质和图集只被 prefab 引用，28 个图标连 prefab 都不引用）后连同 `.meta` 一起删除，`ArtScale` 里对应的 29 个尺寸项也删掉。
 - 成就系统在这个 fork 里从来不会推进，`Achievements.xml` 只被死掉的 `AchievementData` 读写，所以成就的存档兼容测试和两个黄金样本一起删除，namecheck 的 `xml-names` 快照同步去掉这些名字。
 - `EpisodeSelection.unity` 里两个未激活的分页按钮用 `m_targetComponent: EpisodeSelector` 指向一个不存在的组件（该 GameObject 上实际是 `CompactEpisodeSelector`），随脚本一起删掉这两个 `Button` 组件。`InGameFlightMenu.snapshotButton` 只为隐藏一直不可见的 iOS 截图按钮而存在，字段、隐藏调用和 prefab 里的 `SnapshotButton` 对象一起删除。
 
