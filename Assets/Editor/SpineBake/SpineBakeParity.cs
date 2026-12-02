@@ -75,6 +75,13 @@ public static class SpineBakeParity
 		new Rig { Name = "Level_Up_Wheel_Prize", DataPath = "Assets/ScriptableObject/Level_Up_Wheel_Prize_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch4/Level_Up_Wheel_Prize/Level_Up_Wheel_Prize_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	};
 
+	internal static readonly Rig[] Batch6 =
+	{
+		new Rig { Name = "Cake", DataPath = "Assets/ScriptableObject/Cake_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch6/Cake/Cake_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "FlightInTheNight", DataPath = "Assets/ScriptableObject/FlightInTheNight_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonNight.prefab", PlayerPath = "EpisodeAnimation", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "Hidden_Loot", DataPath = "Assets/ScriptableObject/Hidden_Loot_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeLootCrate.prefab", PlayerPath = "PigAnimation", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+	};
+
 	internal static readonly Rig ElPorkado = new Rig
 	{
 		Name = "ElPorkado",
@@ -104,6 +111,7 @@ public static class SpineBakeParity
 			RunBatch4,
 			CheckBatch4Consumers,
 			RunBatch5,
+			RunBatch6,
 			CheckBatchSetup,
 			CheckFollowerTransforms,
 			SpineBakeCallbackParity.Run,
@@ -735,6 +743,82 @@ public static class SpineBakeParity
 		string consumer = CheckBatch5Consumers();
 		if (consumer != null) return consumer;
 		return CheckBatch5OverrideFollower();
+	}
+
+	public static string RunBatch6()
+	{
+		foreach (Rig rig in Batch6)
+		{
+			string error = RunRigSampling(rig);
+			if (error != null) return error;
+		}
+		return CheckBatch6Consumers();
+	}
+
+	/// <summary>
+	/// Batch 6 in the real prefabs: ten cake meters in the flight menu, the
+	/// night selector's one player and the daily card's one player. The cake
+	/// meters are addressed by name because CakeRaceMeter finds its own
+	/// Cakes/Cake0..4 children at runtime.
+	/// </summary>
+	private static string CheckBatch6Consumers()
+	{
+		const string flight = "Assets/Prefab/InGameFlightMenu.prefab";
+		GameObject flightPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(flight);
+		if (flightPrefab == null) return flight + ": missing";
+		SkeletonDataAsset cake = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>("Assets/ScriptableObject/Cake_SkeletonData.asset");
+		int cakes = 0;
+		foreach (SpineCompactPlayback playback in flightPrefab.GetComponentsInChildren<SpineCompactPlayback>(true))
+		{
+			if (playback.Clip == null || !playback.Clip.name.StartsWith("Cake_", StringComparison.Ordinal)) continue;
+			cakes++;
+		}
+		if (cakes != 10) return flight + ": expected 10 Cake players, found " + cakes;
+		foreach (SkeletonAnimation animation in flightPrefab.GetComponentsInChildren<SkeletonAnimation>(true))
+		{
+			if (animation.skeletonDataAsset == cake) return flight + ": legacy Cake SkeletonAnimation remains";
+		}
+
+		const string night = "Assets/Prefab/EpisodeButtonNight.prefab";
+		GameObject nightPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(night);
+		if (nightPrefab == null) return night + ": missing";
+		Transform nightPlayer = nightPrefab.transform.Find("EpisodeAnimation");
+		if (nightPlayer == null) return night + ": no EpisodeAnimation";
+		SpineCompactPlayback nightPlayback = nightPlayer.GetComponent<SpineCompactPlayback>();
+		if (nightPlayback == null || nightPlayback.Clip == null || !nightPlayback.Clip.name.StartsWith("FlightInTheNight_", StringComparison.Ordinal)) return night + ": EpisodeAnimation is not the FlightInTheNight player";
+		SkeletonDataAsset flightData = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>("Assets/ScriptableObject/FlightInTheNight_SkeletonData.asset");
+		foreach (SkeletonAnimation animation in nightPrefab.GetComponentsInChildren<SkeletonAnimation>(true))
+		{
+			if (animation.skeletonDataAsset == flightData) return night + ": legacy FlightInTheNight SkeletonAnimation remains";
+		}
+
+		SkeletonDataAsset loot = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>("Assets/ScriptableObject/Hidden_Loot_SkeletonData.asset");
+		foreach (string path in new[] { "Assets/Prefab/EpisodeLootCrate.prefab", "Assets/Prefab/InGamePauseMenu.prefab" })
+		{
+			GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+			if (prefab == null) return path + ": missing";
+			SpineCompactPlayback playback = null;
+			foreach (SpineCompactPlayback candidate in prefab.GetComponentsInChildren<SpineCompactPlayback>(true))
+			{
+				if (candidate.Clip != null && candidate.Clip.name.StartsWith("Hidden_Loot_", StringComparison.Ordinal))
+				{
+					if (playback != null) return path + ": more than one Hidden_Loot player";
+					playback = candidate;
+				}
+			}
+			if (playback == null) return path + ": no Hidden_Loot player";
+			if (playback.gameObject.name != "PigAnimation") return path + ": Hidden_Loot player is " + playback.gameObject.name + ", not PigAnimation";
+			foreach (SkeletonAnimation animation in prefab.GetComponentsInChildren<SkeletonAnimation>(true))
+			{
+				if (animation.skeletonDataAsset == loot) return path + ": legacy Hidden_Loot SkeletonAnimation remains";
+			}
+			foreach (DailyChallengeButton button in prefab.GetComponentsInChildren<DailyChallengeButton>(true))
+			{
+				SerializedProperty anim = new SerializedObject(button).FindProperty("anim");
+				if (anim == null || anim.objectReferenceValue != playback) return path + ": DailyChallengeButton.anim is not the PigAnimation player";
+			}
+		}
+		return null;
 	}
 
 	/// <summary>

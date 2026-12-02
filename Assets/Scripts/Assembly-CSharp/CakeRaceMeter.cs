@@ -9,7 +9,7 @@ public class CakeRaceMeter : MonoBehaviour
 	{
 		if (currentCake >= 0 && currentCake < cakes.Length)
 		{
-			cakes[currentCake].state.SetAnimation(0, eatAnimationName, false);
+			cakes[currentCake].State.SetAnimation(0, eatAnimationName, false);
 			currentCake++;
 		}
 	}
@@ -33,13 +33,13 @@ public class CakeRaceMeter : MonoBehaviour
 		}
 	}
 
-	private IEnumerator DelayAnimation(SkeletonAnimation anim, float seconds)
+	private IEnumerator DelayAnimation(SpineCompactPlayback anim, float seconds)
 	{
 		Renderer rend = anim.GetComponent<Renderer>();
 		rend.enabled = false;
 		yield return new WaitForSeconds(seconds);
-		anim.state.SetAnimation(0, introAnimationName, false);
-		anim.state.AddAnimation(0, idleAnimationName, true, 0f);
+		anim.State.SetAnimation(0, introAnimationName, false);
+		anim.State.AddAnimation(0, idleAnimationName, true, 0f);
 		yield return null;
 		rend.enabled = true;
 		yield break;
@@ -48,13 +48,13 @@ public class CakeRaceMeter : MonoBehaviour
 	private IEnumerator Init()
 	{
 		yield return null;
-		cakes = new SkeletonAnimation[5];
+		cakes = new SpineCompactPlayback[5];
 		for (int i = 0; i < 5; i++)
 		{
 			Transform transform = base.transform.Find(string.Format("Cakes/Cake{0}", i));
 			if (transform != null)
 			{
-				cakes[i] = transform.GetComponent<SkeletonAnimation>();
+				cakes[i] = transform.GetComponent<SpineCompactPlayback>();
 			}
 		}
 		ResetCakes();
@@ -101,7 +101,7 @@ public class CakeRaceMeter : MonoBehaviour
 	[SerializeField]
 	private TextMeshPro[] levelLabel;
 
-	private SkeletonAnimation[] cakes;
+	private SpineCompactPlayback[] cakes;
 
 	private int currentCake;
 }

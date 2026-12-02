@@ -343,6 +343,12 @@ public static class SpineCompactBaker
 					});
 				}
 			}
+			else
+			{
+				// Never skip a timeline silently: an unsupported kind would bake a
+				// pose that only the source SkeletonAnimation ever produced.
+				throw new InvalidOperationException(animation.Name + " has an unsupported " + timeline.GetType().Name + " timeline.");
+			}
 		}
 		clip.Bones = boneTracks.ToArray();
 		clip.Ears = Array.Empty<SpineCompactEarTrack>();
