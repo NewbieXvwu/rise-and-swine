@@ -3,6 +3,17 @@ using TMPro;
 
 public class TextMeshLocaleShader : MonoBehaviour, ITextObjectUpdatedReceiver
 {
+	private void Awake()
+	{
+		// Converted text draws through the TMP material; the legacy bitmap
+		// shader must not replace the distance-field one. The converter also
+		// removes this component from converted objects.
+		if (GetComponent<TMPro.TMP_Text>() != null)
+		{
+			enabled = false;
+		}
+	}
+
 	public void TextUpdated(GameObject caller)
 	{
 		if (caller != gameObject)

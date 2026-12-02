@@ -333,6 +333,32 @@ public static class AnimationPlaybackConverter
 		}
 	}
 
+	[MenuItem("Tools/Rise and Swine/Animation/Repair Material Curves")]
+	public static void RepairMaterialCurves()
+	{
+		const string path = "Assets/Scene/Scenes/UI/StarLevelTransition.unity";
+		Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+		foreach (GameObject root in scene.GetRootGameObjects())
+		{
+			foreach (AnimationPlayback playback in root.GetComponentsInChildren<AnimationPlayback>(true))
+			{
+				var clips = new List<AnimationClip>();
+				using (var serialized = new SerializedObject(playback))
+				{
+					SerializedProperty array = serialized.FindProperty("m_Clips");
+					for (int i = 0; i < array.arraySize; i++)
+					{
+						clips.Add(array.GetArrayElementAtIndex(i).objectReferenceValue as AnimationClip);
+					}
+					WriteMaterialCurves(serialized, clips, clips);
+					serialized.ApplyModifiedPropertiesWithoutUndo();
+				}
+			}
+		}
+		EditorSceneManager.MarkSceneDirty(scene);
+		EditorSceneManager.SaveScene(scene);
+	}
+
 	[MenuItem("Tools/Rise and Swine/Animation/Convert MainMenu Animations")]
 	public static void ConvertMainMenuAnimationsMenu()
 	{
@@ -403,7 +429,11 @@ public static class AnimationPlaybackConverter
 			AnimationPlayback gear = root.GetComponentsInChildren<AnimationPlayback>(true)
 				.FirstOrDefault(playback => playback.GetClip("GearAnimation"));
 			MainMenu menu = root.GetComponentInChildren<MainMenu>(true);
-			if (menu && gear)
+			if (!menu || !gear)
+			{
+				Debug.LogError("Could not rebind MainMenu.gearButtonAnimation: " + (menu ? "GearAnimation playback missing" : "MainMenu component missing"));
+			}
+			else
 			{
 				using (var serialized = new SerializedObject(menu))
 				{
@@ -416,6 +446,7 @@ public static class AnimationPlaybackConverter
 				AnimationPlayback playback = secret.GetComponentInChildren<AnimationPlayback>(true);
 				if (!playback)
 				{
+					Debug.LogError("Could not rebind PartSecret.onTapAnimation on " + secret.name);
 					continue;
 				}
 				using (var serialized = new SerializedObject(secret))
@@ -1052,6 +1083,7 @@ public static class AnimationPlaybackConverter
 				serialized.FindProperty("m_Culling").intValue = animation.cullingType == AnimationCullingType.AlwaysAnimate ? 0 : 1;
 				serialized.FindProperty("m_AnimatePhysics").boolValue = animation.animatePhysics;
 				WriteMaterialCurves(serialized, clips, mapped);
+				ValidateMaterialCurves(serialized, clips, mapped);
 				serialized.ApplyModifiedPropertiesWithoutUndo();
 			}
 
@@ -1123,6 +1155,52 @@ public static class AnimationPlaybackConverter
 			entry.FindPropertyRelative("path").stringValue = entries[i].Path;
 			entry.FindPropertyRelative("property").stringValue = entries[i].Property;
 			entry.FindPropertyRelative("curve").animationCurveValue = entries[i].Curve;
+		}
+	}
+
+	private static void ValidateMaterialCurves(SerializedObject serialized, List<AnimationClip> originals, List<AnimationClip> mapped)
+	{
+		SerializedProperty curves = serialized.FindProperty("m_MaterialCurves");
+		for (int i = 0; i < originals.Count; i++)
+		{
+			AnimationClip original = originals[i];
+			if (!original)
+			{
+				continue;
+			}
+			foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(original))
+			{
+				if (!typeof(Renderer).IsAssignableFrom(binding.type) && binding.type != typeof(Material))
+				{
+					continue;
+				}
+				string property = binding.propertyName == "m_Enabled"
+					? "m_Enabled"
+					: binding.propertyName.StartsWith("material.", StringComparison.Ordinal)
+						? binding.propertyName.Substring("material.".Length)
+						: binding.type == typeof(Material) ? binding.propertyName : null;
+				if (property == null)
+				{
+					continue;
+				}
+				string clipName = mapped[i] ? mapped[i].name : original.name;
+				bool found = false;
+				for (int j = 0; j < curves.arraySize; j++)
+				{
+					SerializedProperty entry = curves.GetArrayElementAtIndex(j);
+					if (entry.FindPropertyRelative("clip").stringValue == clipName
+						&& entry.FindPropertyRelative("path").stringValue == binding.path
+						&& entry.FindPropertyRelative("property").stringValue == property)
+					{
+						found = true;
+						break;
+					}
+				}
+				if (!found)
+				{
+					throw new InvalidOperationException($"{original.name} has material curve {binding.path}/{property} but the Playback target is missing it.");
+				}
+			}
 		}
 	}
 

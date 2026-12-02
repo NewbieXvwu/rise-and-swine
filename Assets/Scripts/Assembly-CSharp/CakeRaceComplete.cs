@@ -7,6 +7,8 @@ public class CakeRaceComplete : WPFMonoBehaviour
 {
 	private void Awake()
 	{
+		// The opponent's name comes from a replay (the server or a mod).
+		WorldText.DisableRichText(rightName);
 		originalControlsPanelPosition = controlsPanel.localPosition;
 		controlsPanel.localPosition = originalControlsPanelPosition - Vector3.up * 10f;
 	}

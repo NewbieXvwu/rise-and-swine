@@ -33,6 +33,8 @@ public static class WorldTextFontFallbacks
 
 	private static bool s_installed;
 
+	private static Dictionary<TMP_FontAsset, TMP_FontAsset> s_twins;
+
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 	private static void Install()
 	{
@@ -41,7 +43,7 @@ public static class WorldTextFontFallbacks
 			return;
 		}
 		s_installed = true;
-		var twins = new Dictionary<TMP_FontAsset, TMP_FontAsset>();
+		s_twins = new Dictionary<TMP_FontAsset, TMP_FontAsset>();
 		foreach (TMP_FontAsset asset in Resources.LoadAll<TMP_FontAsset>(FontFolder))
 		{
 			if (asset == null || asset.atlasPopulationMode != AtlasPopulationMode.Static || asset.name.EndsWith(PlayerNameSuffix, StringComparison.Ordinal))
@@ -51,24 +53,69 @@ public static class WorldTextFontFallbacks
 			TMP_FontAsset twin = CreateFallback(asset);
 			if (twin != null)
 			{
-				twins.Add(asset, twin);
+				s_twins.Add(asset, twin);
 			}
 		}
-		List<TMP_FontAsset> cjk = CjkFallbacks();
-		foreach (KeyValuePair<TMP_FontAsset, TMP_FontAsset> pair in twins)
+		ApplyCjkFallbacks(CurrentLocale());
+		EventManager.Connect(new EventManager.OnEvent<LocalizationReloaded>(OnLocalizationReloaded));
+	}
+
+	// The first scene creates the Localizer; install runs before it, so the
+	// initial locale is applied once the scene is up.
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+	private static void ApplyCurrentLocale()
+	{
+		if (s_twins != null)
 		{
-			pair.Key.fallbackFontAssetTable = WithFallbacks(pair.Key, twins, cjk);
+			ApplyCjkFallbacks(CurrentLocale());
+		}
+	}
+
+	private static void OnLocalizationReloaded(LocalizationReloaded reloaded)
+	{
+		ApplyCjkFallbacks(reloaded.currentLanguage);
+	}
+
+	private static string CurrentLocale()
+	{
+		return Singleton<Localizer>.IsInstantiated() ? Singleton<Localizer>.Instance.CurrentLocale : null;
+	}
+
+	private static void ApplyCjkFallbacks(string locale)
+	{
+		List<TMP_FontAsset> cjk = CjkFallbacksForLocale(locale);
+		foreach (KeyValuePair<TMP_FontAsset, TMP_FontAsset> pair in s_twins)
+		{
+			pair.Key.fallbackFontAssetTable = WithFallbacks(pair.Key, s_twins, cjk);
 		}
 	}
 
 	// The legacy fonts rendered Japanese and Chinese through the OS font
 	// fallback (CjkFontFallback). TextMeshPro has no OS fallback, so the CJK
 	// world text assets cover the characters the Latin and locale atlases do
-	// not: the cake race's Japanese dialog text was empty without them.
-	private static List<TMP_FontAsset> CjkFallbacks()
+	// not. The locale's own CJK font comes first: with the Japanese font first
+	// every Chinese text drew Japanese glyphs (「解」 in the zh-TW cake race
+	// dialog).
+	public static List<TMP_FontAsset> CjkFallbacksForLocale(string locale)
 	{
+		string[] names;
+		switch (locale)
+		{
+			case "ja-JP":
+				names = new[] { "mochiypoppone-regular", "zcoolkuaile-regular", "lxgwmarkergothic-regular" };
+				break;
+			case "zh-CN":
+				names = new[] { "zcoolkuaile-regular", "lxgwmarkergothic-regular", "mochiypoppone-regular" };
+				break;
+			case "zh-TW":
+				names = new[] { "lxgwmarkergothic-regular", "zcoolkuaile-regular", "mochiypoppone-regular" };
+				break;
+			default:
+				names = new[] { "mochiypoppone-regular", "zcoolkuaile-regular", "lxgwmarkergothic-regular" };
+				break;
+		}
 		var fonts = new List<TMP_FontAsset>();
-		foreach (string name in new[] { "mochiypoppone-regular", "zcoolkuaile-regular", "lxgwmarkergothic-regular" })
+		foreach (string name in names)
 		{
 			TMP_FontAsset asset = Resources.Load<TMP_FontAsset>(FontFolder + "/" + name + " SDF");
 			if (asset != null)

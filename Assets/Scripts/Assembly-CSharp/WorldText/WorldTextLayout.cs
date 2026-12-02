@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.TextCore.LowLevel;
@@ -263,10 +263,19 @@ public class WorldTextLayout : MonoBehaviour, ITextPreprocessor
 	private void SetBounds(Bounds bounds)
 	{
 		text.renderer.localBounds = bounds;
-		GetComponentsInChildren(WorldTextLayout.s_subMeshes);
-		foreach (TMP_SubMesh subMesh in WorldTextLayout.s_subMeshes)
+		// A timer updates its text twice a tick; scanning the children for
+		// sub-meshes on every update is the hot path. TextMeshPro creates and
+		// destroys them with the material count, so that count invalidates the
+		// cache.
+		int materialCount = text.textInfo != null ? text.textInfo.materialCount : 0;
+		if (subMeshes == null || materialCount != subMeshMaterialCount)
 		{
-			if (subMesh.textComponent == text)
+			subMeshes = GetComponentsInChildren<TMP_SubMesh>(true);
+			subMeshMaterialCount = materialCount;
+		}
+		foreach (TMP_SubMesh subMesh in subMeshes)
+		{
+			if (subMesh != null && subMesh.textComponent == text)
 			{
 				subMesh.renderer.localBounds = bounds;
 			}
@@ -317,7 +326,9 @@ public class WorldTextLayout : MonoBehaviour, ITextPreprocessor
 		return ((long)first << 32) | second;
 	}
 
-	private static readonly List<TMP_SubMesh> s_subMeshes = new List<TMP_SubMesh>();
+	private TMP_SubMesh[] subMeshes;
+
+	private int subMeshMaterialCount = -1;
 
 	private static readonly Dictionary<TMP_FontAsset, Dictionary<long, float>> s_kerning = new Dictionary<TMP_FontAsset, Dictionary<long, float>>();
 
