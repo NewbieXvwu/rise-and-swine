@@ -13,6 +13,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.LowLevel;
 using UnityEngine.PlayerLoop;
+using RiseAndSwine.Modding;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using Debug = UnityEngine.Debug;
@@ -206,6 +207,7 @@ public static class PhysicsReplay
 				Time.timeScale = 0;
 			}
 			PlayerLoop.SetPlayerLoop(replayLoop);
+			AnimationPlayback.RefreshPlayerLoopInstallation();
 			OnDemandRendering.renderFrameInterval = 1000;
 
 			if (!stagingScene.IsValid())
@@ -385,7 +387,7 @@ public static class PhysicsReplay
 				SceneManager.SetActiveScene(stagingScene);
 				SceneManager.UnloadSceneAsync(replayScene);
 			}
-			PlayerLoop.SetPlayerLoop(priorLoop);
+			RestorePlayerLoop(priorLoop);
 			Physics.simulationMode = oldSimulation;
 			Random.state = oldRandom;
 			Time.captureDeltaTimeRational = oldCapture;
@@ -407,6 +409,12 @@ public static class PhysicsReplay
 		{
 			Compare(report, baseline, statistical, filter);
 		}
+	}
+
+	internal static void RestorePlayerLoop(PlayerLoopSystem priorLoop)
+	{
+		PlayerLoop.SetPlayerLoop(priorLoop);
+		AnimationPlayback.RefreshPlayerLoopInstallation();
 	}
 
 	private static int ReadPositiveInt(string name, int defaultValue)

@@ -73,6 +73,15 @@ public sealed class AuthoredAnimationAssetTests
 			Assert.IsNotNull(playback.Clip, "the transition must keep its default clip");
 			Assert.AreEqual("StarLevelMapTransition", playback.Clip.name);
 			Assert.IsTrue(HasReceiver(playback.gameObject, "StarLevelTransition"), "the receiver must stay on the same object");
+			using (var serialized = new SerializedObject(playback))
+			{
+				SerializedProperty curves = serialized.FindProperty("m_MaterialCurves");
+				Assert.AreEqual(3, curves.arraySize, "the hat RGB curves must be copied");
+				for (int i = 0; i < curves.arraySize; i++)
+				{
+					StringAssert.StartsWith("_Color.", curves.GetArrayElementAtIndex(i).FindPropertyRelative("property").stringValue);
+				}
+			}
 
 			AnimationClip clip = playback.GetClip("StarLevelMapTransition");
 			Assert.IsNotNull(clip, "transition clip");
