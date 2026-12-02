@@ -2661,6 +2661,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   skeletonAnimation: {fileID: 0}
+  compactAnimation: {fileID: 3953231904693000026}
   interval: 5
   animationName: BarrelIdle
 --- !u!114 &3953231904693000026
