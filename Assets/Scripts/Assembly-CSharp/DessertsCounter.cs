@@ -1,4 +1,5 @@
-﻿using TMPro;
+﻿using RiseAndSwine.Modding;
+using TMPro;
 using UnityEngine;
 
 public class DessertsCounter : WPFMonoBehaviour
@@ -36,7 +37,7 @@ public class DessertsCounter : WPFMonoBehaviour
 		if (playEffects)
 		{
 			playEffects = false;
-			transform.Find("AnimationNode").GetComponent<Animation>().Play();
+			PlayAnimationNode();
 			transform.Find("StarburstEffect").GetComponent<ParticleSystem>().Play();
 		}
 	}
@@ -48,4 +49,14 @@ public class DessertsCounter : WPFMonoBehaviour
 	private bool needToUpdateCounter = true;
 
 	private bool playEffects;
+	private void PlayAnimationNode()
+	{
+		Transform node = transform.Find("AnimationNode");
+		AnimationPlayback playback = node ? node.GetComponent<AnimationPlayback>() : null;
+		if (!node || !playback || !playback.Play())
+		{
+			Debug.LogError(node ? "Could not play the AnimationNode clip." : "DessertsCounter has no AnimationNode child.", this);
+		}
+	}
+
 }

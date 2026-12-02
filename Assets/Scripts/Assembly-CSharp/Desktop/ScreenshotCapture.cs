@@ -219,6 +219,10 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("ui/main_menu", () => MenuScreen("ui/main_menu", "MainMenu", () => gameManager.LoadMainMenu(false))));
 		list.Add(new Target("ui/settings_panel", () => SettingsPanel("ui/settings_panel")));
 		list.Add(new Target("ui/episode_selection", () => MenuScreen("ui/episode_selection", "EpisodeSelection", () => gameManager.LoadEpisodeSelection(false))));
+		if (ScreenshotCapture.HasFlag("-rs-capture-hardcases"))
+		{
+			list.Add(new Target("hardcases/episode_selection_mid_toggle", () => EpisodeSelectionMidToggle()));
+		}
 		if (ScreenshotCapture.HasFlag("-rs-capture-batch3"))
 		{
 			list.Add(new Target("batch3/season_end_dialog", () => SeasonEndDialog()));
@@ -1807,6 +1811,32 @@ public class ScreenshotCapture : MonoBehaviour
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
 		yield return Settle(ScreenFrames + 120);
+		yield return Capture(id);
+	}
+
+	private IEnumerator EpisodeSelectionMidToggle()
+	{
+		const string id = "hardcases/episode_selection_mid_toggle";
+		if (!Selected(id))
+		{
+			yield break;
+		}
+		m_expected.Add(id);
+		Stage(id, "load");
+		yield return Load(() => Singleton<GameManager>.Instance.LoadEpisodeSelection(false), () => SceneIs("EpisodeSelection") && !Loader.isLoadingLevel);
+		Stage(id, "settle");
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+		CompactEpisodeSelector selector = FindAnyObjectByType<CompactEpisodeSelector>();
+		if (!selector)
+		{
+			Fail(id, "toggle", "no CompactEpisodeSelector");
+			yield break;
+		}
+		selector.ReleaseRotation(false);
+		yield return Settle(3);
+		Stage(id, "mid");
 		yield return Capture(id);
 	}
 
