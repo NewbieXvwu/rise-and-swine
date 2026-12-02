@@ -20,6 +20,7 @@ targets in order; `-rs-capture-list` writes their ids to `targets.txt`:
 | `ui/main_menu`, `ui/settings_panel` | the main menu, then the settings panel (UI Toolkit) over it |
 | `ui/episode_selection`, `ui/level_selection/<scene>` | episode selection and every level selection page, sandbox and race included |
 | `ui/cake_race_menu`, `ui/cheats_panel` | the cake race menu and the cheats panel (UI Toolkit) |
+| `ui/credits` | the top of the credits list, after the menu opens it |
 | `level/<episode scene>/<NN>` | every episode level's construction screen, once the preview has finished |
 | `level/sandbox/<id>`, `level/race/<id>` | the same for sandbox and race levels |
 | `<level id>/run` | 25 frames (0.5 s) after starting the level's own one-star blueprint, built by the auto-build (episode and race levels; sandbox levels have no blueprint) |
@@ -27,6 +28,7 @@ targets in order; `-rs-capture-list` writes their ids to `targets.txt`:
 | `text/tooltip`, `text/main_menu_relocalized`, `text/part_buttons`, `text/king_pig_desserts`, `text/leaderboard`, `text/leaderboard_player` | the world texts converted to TextMeshPro: a locked sandbox episode's tooltip, the main menu after a language change, the part counters with a star-limited part, King Pig's dessert counters, the cake race leaderboard (every row refilled with fixed names, scores and ranks) and the player page with the coins won (`[snout]` icon) |
 | `cutscene/CakeRaceIntro`, `cutscene/DailyChallenge`, `ui/loot_wheel` | the cake race and daily challenge intros, the same way, and the loot wheel popup over the main menu |
 | `text/menus/<dialog>` | the main menu's dialogs, opened the way their buttons open them (settings, both confirmations, the about page, the get-more-scrap offer, last the loot wheel, which then comes back with every main menu) |
+| `text/credits/<page>` | all 18 pages of the credits list, one viewport height apart |
 
 Two window sizes by default: 1920x1080 and 1440x1080 (4:3).
 
@@ -48,6 +50,13 @@ before each target, the development FPS counter hidden, the daily challenge set
 up before the first target and its loot crates removed from levels, and its own
 save data, wiped before each run. Construction screens and menus come out
 bit-identical, or within a few pixel levels, from run to run.
+
+For the main menu and Cake Race menu, both clocks stop until the contraption
+exists or the loading overlay clears. The main menu, its dialogs and credits
+hold the decorative contraption at its spawn pose so its physics cannot move
+the backdrop camera. The credits settle from the scroller's first active frame.
+The offscreen renderer breaks coplanar transparent draw ties in hierarchy
+order for these menus. Compare these targets with a zero pixel threshold.
 
 The `/run` frames are not that stable: when a contraption crashes or explodes,
 PhysX contact order amplifies tiny differences within the 0.5 s, and some HUD

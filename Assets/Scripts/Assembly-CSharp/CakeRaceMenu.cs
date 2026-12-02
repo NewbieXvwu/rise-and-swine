@@ -15,6 +15,8 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	public static bool IsCakeRaceMenuOpen { get; private set; }
 
+	internal bool IsLoading => lockScreenLoading != null && lockScreenLoading.activeInHierarchy;
+
 	public static bool CakeRaceDisabled
 	{
 		get
