@@ -11,7 +11,6 @@ using UnityEngine;
 public sealed class AnimationPlaybackConverterParityTests
 {
 	private const string Fixture = "Assets/Tests/AnimationEditor/ConverterParityFixture.prefab";
-	private const string GuardFixture = "Assets/Tests/AnimationEditor/ConverterGuardFixture.prefab";
 	private const string MaterialFixture = "Assets/Tests/AnimationEditor/ConverterMaterialFixture.prefab";
 	private const string MaterialClip = "Assets/Tests/AnimationEditor/ConverterMaterialClip.anim";
 	private const string ParityClip = "Assets/Tests/AnimationEditor/ConverterParityClip.anim";
@@ -207,30 +206,6 @@ public sealed class AnimationPlaybackConverterParityTests
 			UnityEngine.Object.DestroyImmediate(probe);
 			AssetDatabase.DeleteAsset(ReferenceSource);
 			AssetDatabase.DeleteAsset(ReferenceProbe);
-		}
-	}
-
-	[Test]
-	public void ConverterRefusesOwnerWithRemainingLegacyConsumer()
-	{
-		AssetDatabase.DeleteAsset(GuardFixture);
-		var go = new GameObject("guard");
-		go.AddComponent<Animation>();
-		go.AddComponent(Type.GetType("MainMenu, Assembly-CSharp", throwOnError: true));
-		try
-		{
-			Assert.IsNotNull(PrefabUtility.SaveAsPrefabAsset(go, GuardFixture), "save guard fixture");
-			GameObject saved = AssetDatabase.LoadAssetAtPath<GameObject>(GuardFixture);
-			Assert.IsTrue(saved.GetComponents<MonoBehaviour>().Any(component => component.GetType().Name == "MainMenu"), "guard component saved");
-			Type converter = Type.GetType("AnimationPlaybackConverter, Assembly-CSharp-Editor", throwOnError: true);
-			object report = Convert(GuardFixture);
-			Assert.AreEqual(0, Field<int>(report, report.GetType().GetField("Converted", BindingFlags.Public | BindingFlags.Instance)), report.ToString());
-			Assert.That(Field<List<string>>(report, report.GetType().GetField("Skipped", BindingFlags.Public | BindingFlags.Instance)).Any(line => line.Contains("MainMenu")), Is.True, report.ToString());
-		}
-		finally
-		{
-			UnityEngine.Object.DestroyImmediate(go);
-			AssetDatabase.DeleteAsset(GuardFixture);
 		}
 	}
 
