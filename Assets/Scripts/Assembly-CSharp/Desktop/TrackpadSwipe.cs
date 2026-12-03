@@ -51,12 +51,15 @@ public sealed class TrackpadSwipe
 				m_velocity = 0f;
 			}
 			Distance += pixelDelta;
-			float frameSeconds = Mathf.Max(Time.unscaledDeltaTime, 0.001f);
-			m_velocity = Mathf.Lerp(m_velocity, pixelDelta / frameSeconds, 0.5f);
+			const float minVelocitySampleSeconds = 0.001f;
+			const float velocitySampleWeight = 0.5f;
+			float frameSeconds = Mathf.Max(Time.unscaledDeltaTime, minVelocitySampleSeconds);
+			m_velocity = Mathf.Lerp(m_velocity, pixelDelta / frameSeconds, velocitySampleWeight);
 			m_lastTime = unscaledTime;
 			return pixelDelta;
 		}
-		if (Active && (TrackpadInput.IsMomentum || unscaledTime - m_lastTime > 0.12f))
+		const float swipeIdleTimeoutSeconds = 0.12f;
+		if (Active && (TrackpadInput.IsMomentum || unscaledTime - m_lastTime > swipeIdleTimeoutSeconds))
 		{
 			Active = false;
 			ended = true;
@@ -70,8 +73,10 @@ public sealed class TrackpadSwipe
 	// flick in the same direction.
 	public int PageStep()
 	{
-		float distanceThreshold = (float)Screen.width / 16f;
-		float flickVelocity = (float)Screen.width * 1.2f;
+		const float swipeDistanceDivisor = 16f;
+		const float flickScreenWidthsPerSecond = 1.2f;
+		float distanceThreshold = (float)Screen.width / swipeDistanceDivisor;
+		float flickVelocity = (float)Screen.width * flickScreenWidthsPerSecond;
 		if (Distance < -distanceThreshold || (Distance < 0f && Velocity < -flickVelocity))
 		{
 			return 1;

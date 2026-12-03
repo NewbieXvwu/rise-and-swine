@@ -15,7 +15,6 @@ public static class SaveCompatTestSupport
 	public const string ProgressKey = "56SA%FG42Dv5#4aG67f2";
 	public const string PlayerIdentifier = "player-1";
 	public const string PlayerKey = "player-1z9dD2wS2,h";
-	public const string AchievementKey = "fHHg5#%3RRfnJi78&%lP?65";
 	public const string ContraptionKey = "3b91A049Ca7HvSjhxT35";
 	public const string LevelName = "1-3";
 
@@ -89,56 +88,29 @@ public static class SaveCompatTestSupport
 		return File.ReadAllBytes(destinationPath);
 	}
 
-	public static byte[] WriteAchievements(string path)
-	{
-		string profileDirectory = CreateTempDirectory("achievements");
-		AchievementData data = CreateAchievementData(profileDirectory);
-		try
-		{
-			SeedAchievements(data);
-			data.FileName = path;
-			data.Save();
-			return File.ReadAllBytes(path);
-		}
-		finally
-		{
-			UnityEngine.Object.DestroyImmediate(data.gameObject);
-			Directory.Delete(profileDirectory, true);
-		}
-	}
-
-	public static byte[] LoadAndSaveAchievements(string sourcePath, string destinationPath)
-	{
-		string profileDirectory = CreateTempDirectory("achievements");
-		AchievementData data = CreateAchievementData(profileDirectory);
-		try
-		{
-			data.FileName = sourcePath;
-			Require(data.Load(), "Could not load achievements from " + sourcePath);
-			data.FileName = destinationPath;
-			data.Save();
-			return File.ReadAllBytes(destinationPath);
-		}
-		finally
-		{
-			UnityEngine.Object.DestroyImmediate(data.gameObject);
-			Directory.Delete(profileDirectory, true);
-		}
-	}
-
 	public static string ContraptionFileName()
 	{
-		return WPFPrefs.ContraptionFileName(LevelName);
+		return ContraptionFileName(LevelName);
+	}
+
+	public static string ContraptionFileName(string levelName)
+	{
+		return WPFPrefs.ContraptionFileName(levelName);
 	}
 
 	public static byte[] WriteContraption(string directory)
+	{
+		return WriteContraption(directory, LevelName);
+	}
+
+	public static byte[] WriteContraption(string directory, string levelName)
 	{
 		ContraptionDataset contraption = KnownContraption();
 		string previousProfilePath = EnterProfilePath(directory);
 		try
 		{
-			WPFPrefs.SaveContraptionDataset(LevelName, contraption);
-			return File.ReadAllBytes(ContraptionPath(directory));
+			WPFPrefs.SaveContraptionDataset(levelName, contraption);
+			return File.ReadAllBytes(ContraptionPath(directory, levelName));
 		}
 		finally
 		{
@@ -148,12 +120,17 @@ public static class SaveCompatTestSupport
 
 	public static byte[] LoadAndSaveContraption(string sourceDirectory, string destinationDirectory)
 	{
-		ContraptionDataset contraption = LoadContraption(sourceDirectory);
+		return LoadAndSaveContraption(sourceDirectory, destinationDirectory, LevelName);
+	}
+
+	public static byte[] LoadAndSaveContraption(string sourceDirectory, string destinationDirectory, string levelName)
+	{
+		ContraptionDataset contraption = LoadContraption(sourceDirectory, levelName);
 		string previousProfilePath = EnterProfilePath(destinationDirectory);
 		try
 		{
-			WPFPrefs.SaveContraptionDataset(LevelName, contraption);
-			return File.ReadAllBytes(ContraptionPath(destinationDirectory));
+			WPFPrefs.SaveContraptionDataset(levelName, contraption);
+			return File.ReadAllBytes(ContraptionPath(destinationDirectory, levelName));
 		}
 		finally
 		{
@@ -163,7 +140,12 @@ public static class SaveCompatTestSupport
 
 	public static string[] ReadContraption(string directory)
 	{
-		ContraptionDataset contraption = LoadContraption(directory);
+		return ReadContraption(directory, LevelName);
+	}
+
+	public static string[] ReadContraption(string directory, string levelName)
+	{
+		ContraptionDataset contraption = LoadContraption(directory, levelName);
 		var values = new List<string>();
 		values.Add(contraption.ContraptionDatasetList.Count.ToString(CultureInfo.InvariantCulture));
 		foreach (ContraptionDataset.ContraptionDatasetUnit part in contraption.ContraptionDatasetList)
@@ -179,6 +161,187 @@ public static class SaveCompatTestSupport
 				part.flipped ? "true" : "false"));
 		}
 		return values.ToArray();
+	}
+
+	public static string[] ReadContraptionPartTypeNames(string directory, string levelName)
+	{
+		ContraptionDataset contraption = LoadContraption(directory, levelName);
+		var names = new string[contraption.ContraptionDatasetList.Count];
+		for (int i = 0; i < names.Length; i++)
+		{
+			names[i] = ((BasePart.PartType)contraption.ContraptionDatasetList[i].partType).ToString();
+		}
+		return names;
+	}
+
+	// Loads a Progress.dat through SettingsData and installs it as
+	// GameProgress.m_data. The tests then read it through GameProgress's public
+	// accessors, so a key prefix change fails the test. This is setup only; no
+	// test reads the internal dictionary.
+	public static object LoadProgressForTest(string path)
+	{
+		FieldInfo field = typeof(GameProgress).GetField("m_data", BindingFlags.Static | BindingFlags.NonPublic);
+		Require(field != null, "GameProgress.m_data was not found");
+		object previous = field.GetValue(null);
+		SettingsData data = new SettingsData(path, true, ProgressKey);
+		data.Load();
+		field.SetValue(null, data);
+		return previous;
+	}
+
+	public static void RestoreProgress(object previous)
+	{
+		FieldInfo field = typeof(GameProgress).GetField("m_data", BindingFlags.Static | BindingFlags.NonPublic);
+		Require(field != null, "GameProgress.m_data was not found");
+		field.SetValue(null, previous);
+	}
+
+	public static int ProgressInt(string key, int fallback)
+	{
+		return GameProgress.GetInt(key, fallback, GameProgress.Location.Local, null);
+	}
+
+	public static float ProgressFloat(string key, float fallback)
+	{
+		return GameProgress.GetFloat(key, fallback, GameProgress.Location.Local, null);
+	}
+
+	public static string ProgressString(string key, string fallback)
+	{
+		return GameProgress.GetString(key, fallback, GameProgress.Location.Local, null);
+	}
+
+	public static bool ProgressBool(string key, bool fallback)
+	{
+		return GameProgress.GetBool(key, fallback, GameProgress.Location.Local, null);
+	}
+
+	public static int ProgressSnoutCoins()
+	{
+		return GameProgress.SnoutCoinCount();
+	}
+
+	public static int ProgressScrap()
+	{
+		return GameProgress.ScrapCount();
+	}
+
+	public static int ProgressBlueprints()
+	{
+		return GameProgress.BluePrintCount();
+	}
+
+	public static int ProgressSuperGlue()
+	{
+		return GameProgress.SuperGlueCount();
+	}
+
+	public static int ProgressSuperMagnet()
+	{
+		return GameProgress.SuperMagnetCount();
+	}
+
+	public static int ProgressTurboCharge()
+	{
+		return GameProgress.TurboChargeCount();
+	}
+
+	public static int ProgressNightVision()
+	{
+		return GameProgress.NightVisionCount();
+	}
+
+	public static int ProgressSkulls()
+	{
+		return GameProgress.SecretSkullCount();
+	}
+
+	public static int ProgressStatues()
+	{
+		return GameProgress.SecretStatueCount();
+	}
+
+	public static bool ProgressLevelCompleted(string levelName)
+	{
+		return GameProgress.IsLevelCompleted(levelName);
+	}
+
+	public static bool ProgressChallengeCompleted(string levelName, int challengeNumber)
+	{
+		return GameProgress.IsChallengeCompleted(levelName, challengeNumber);
+	}
+
+	public static bool ProgressCollectedSnoutCoins(string levelName, int challengeNumber)
+	{
+		return GameProgress.HasCollectedSnoutCoins(levelName, challengeNumber);
+	}
+
+	public static bool ProgressEpisodeThreeStarred(string episode)
+	{
+		return GameProgress.IsEpisodeThreeStarred(episode);
+	}
+
+	public static float ProgressBestTime(string levelName)
+	{
+		return GameProgress.GetBestTime(levelName);
+	}
+
+	public static int ProgressSandboxStarCount(string levelName)
+	{
+		return GameProgress.SandboxStarCount(levelName);
+	}
+
+	public static int ProgressSandboxStarCollectCount(string levelName, string starName)
+	{
+		return GameProgress.GetSandboxStarCollectCount(levelName, starName);
+	}
+
+	public static bool ProgressHasPartBox(string levelName, string partBoxName)
+	{
+		return GameProgress.HasPartBox(levelName, partBoxName);
+	}
+
+	public static int ProgressSandboxPartCount(string partTypeName)
+	{
+		BasePart.PartType part = (BasePart.PartType)Enum.Parse(typeof(BasePart.PartType), partTypeName);
+		return GameProgress.GetSandboxPartCount(part);
+	}
+
+	public static bool ProgressRaceLevelUnlocked(string identifier)
+	{
+		return GameProgress.GetRaceLevelUnlocked(identifier);
+	}
+
+	public static int ProgressRaceLevelUnlockedStars()
+	{
+		return GameProgress.GetRaceLevelUnlockedStars();
+	}
+
+	public static int ProgressLootcrateAmount(string crateTypeName)
+	{
+		LootCrateType crateType = (LootCrateType)Enum.Parse(typeof(LootCrateType), crateTypeName);
+		return GameProgress.GetLootcrateAmount(crateType);
+	}
+
+	public static bool SettingsBool(string path, string key, bool fallback)
+	{
+		SettingsData data = new SettingsData(path, false, string.Empty);
+		data.Load();
+		return data.GetBool(key, fallback);
+	}
+
+	public static float SettingsFloat(string path, string key, float fallback)
+	{
+		SettingsData data = new SettingsData(path, false, string.Empty);
+		data.Load();
+		return data.GetFloat(key, fallback);
+	}
+
+	public static string SettingsString(string path, string key, string fallback)
+	{
+		SettingsData data = new SettingsData(path, false, string.Empty);
+		data.Load();
+		return data.GetString(key, fallback);
 	}
 
 	// Writes the committed golden files from the current save code. Run it from
@@ -197,23 +360,18 @@ public static class SaveCompatTestSupport
 		CultureInfo previousUiCulture = CultureInfo.CurrentUICulture;
 		try
 		{
-			// AchievementData still uses the current culture for progress (see its
-			// Save()); the fixture is invariant so the golden file is stable.
+			// Keep fixture generation independent of the machine culture.
 			CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 			CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
 
 			byte[] progressPlainText = WriteProgressXml(Path.Combine(tempDirectory, "Progress.xml"));
 			byte[] settingsPlainText = WriteSettingsXml(Path.Combine(tempDirectory, "Settings.xml"));
-			byte[] achievementsFile = WriteAchievements(Path.Combine(tempDirectory, "Achievements.xml"));
-			byte[] achievementsPlainText = Decrypt(AchievementKey, achievementsFile, 20);
 			byte[] contraption = WriteContraption(tempDirectory);
 
 			WriteFixture(fixtureDirectory, "Progress.xml.bytes", progressPlainText);
 			WriteFixture(fixtureDirectory, "Progress.dat.bytes", Encrypt(ProgressKey, progressPlainText, true));
 			WriteFixture(fixtureDirectory, "Progress.player-1.dat.bytes", Encrypt(PlayerKey, progressPlainText, true));
 			WriteFixture(fixtureDirectory, "Settings.xml.bytes", settingsPlainText);
-			WriteFixture(fixtureDirectory, "Achievements.xml.bytes", achievementsPlainText);
-			WriteFixture(fixtureDirectory, "Achievements.dat.bytes", achievementsFile);
 			WriteFixture(fixtureDirectory, "Contraption.xml.bytes", Decrypt(ContraptionKey, contraption, 0));
 			WriteFixture(fixtureDirectory, "Contraption.contraption.bytes", contraption);
 			return fixtureDirectory;
@@ -239,54 +397,6 @@ public static class SaveCompatTestSupport
 		data.SetFloat("ratio", 0.1f);
 	}
 
-	private static AchievementData CreateAchievementData(string profileDirectory)
-	{
-		string previousProfilePath = EnterProfilePath(profileDirectory);
-		try
-		{
-			// AddComponent runs Awake on an active object, and Awake would touch
-			// WPFPrefs.PersistentDataPath. An inactive object defers Awake, and the
-			// profile path override is a second guard in case that ever changes.
-			GameObject gameObject = new GameObject("SaveCompatAchievementData");
-			gameObject.SetActive(false);
-			AchievementData data = gameObject.AddComponent<AchievementData>();
-			SetField(data, "m_useEncryption", true);
-			SetField(data, "m_crypto", new CryptoUtility(AchievementKey));
-			SetField(data, "m_achievementData", new Dictionary<string, AchievementData.AchievementDataHolder>());
-			return data;
-		}
-		finally
-		{
-			ExitProfilePath(previousProfilePath);
-		}
-	}
-
-	private static void SeedAchievements(AchievementData data)
-	{
-		FieldInfo field = typeof(AchievementData).GetField("m_achievementData", BindingFlags.Instance | BindingFlags.NonPublic);
-		Require(field != null, "AchievementData.m_achievementData was not found");
-		var values = (Dictionary<string, AchievementData.AchievementDataHolder>)field.GetValue(data);
-		values.Clear();
-		values.Add("first_steps", new AchievementData.AchievementDataHolder
-		{
-			progress = 0.5,
-			completed = true,
-			synced = false
-		});
-		values.Add("star_collector", new AchievementData.AchievementDataHolder
-		{
-			progress = 12.0,
-			completed = false,
-			synced = true
-		});
-		values.Add("all_done", new AchievementData.AchievementDataHolder
-		{
-			progress = 1.25,
-			completed = true,
-			synced = true
-		});
-	}
-
 	private static ContraptionDataset KnownContraption()
 	{
 		ContraptionDataset contraption = new ContraptionDataset();
@@ -298,10 +408,15 @@ public static class SaveCompatTestSupport
 
 	private static ContraptionDataset LoadContraption(string directory)
 	{
+		return LoadContraption(directory, LevelName);
+	}
+
+	private static ContraptionDataset LoadContraption(string directory, string levelName)
+	{
 		string previousProfilePath = EnterProfilePath(directory);
 		try
 		{
-			return WPFPrefs.LoadContraptionDataset(LevelName);
+			return WPFPrefs.LoadContraptionDataset(levelName);
 		}
 		finally
 		{
@@ -311,7 +426,12 @@ public static class SaveCompatTestSupport
 
 	private static string ContraptionPath(string directory)
 	{
-		return Path.Combine(Path.Combine(directory, "contraptions"), WPFPrefs.ContraptionFileName(LevelName));
+		return ContraptionPath(directory, LevelName);
+	}
+
+	private static string ContraptionPath(string directory, string levelName)
+	{
+		return Path.Combine(Path.Combine(directory, "contraptions"), WPFPrefs.ContraptionFileName(levelName));
 	}
 
 	private static string EnterProfilePath(string path)
@@ -328,13 +448,6 @@ public static class SaveCompatTestSupport
 		PropertyInfo property = typeof(PhysicsReplay).GetProperty("ProfilePath", BindingFlags.Static | BindingFlags.NonPublic);
 		Require(property != null, "PhysicsReplay.ProfilePath was not found");
 		property.SetValue(null, previous);
-	}
-
-	private static void SetField(object target, string fieldName, object value)
-	{
-		FieldInfo field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
-		Require(field != null, target.GetType().Name + "." + fieldName + " was not found");
-		field.SetValue(target, value);
 	}
 
 	private static void WriteFixture(string directory, string name, byte[] bytes)

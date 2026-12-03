@@ -1,1 +1,4 @@
 Assets/Scripts/Assembly-CSharp/InputManager.cs whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# Retail save fixtures are compared byte-for-byte; never apply line-ending conversion.
+Assets/Tests/SaveCompat/Fixtures/Retail*.bytes binary

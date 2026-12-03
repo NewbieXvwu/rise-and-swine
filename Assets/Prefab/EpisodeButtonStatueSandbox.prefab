@@ -49,7 +49,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9541d86e2fd84c1d9990edf0852d74ab, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshPro
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -109,7 +109,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
-  m_ActiveFontFeatures: 
+  m_ActiveFontFeatures:
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -145,7 +145,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1be5d110291145d9897c4cf196493b9f, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::WorldTextLayout
   anchor: 4
   alignment: 1
@@ -301,8 +301,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   m_id: fca9548b-80be-474b-88f6-5aafb525641c
   m_scaleX: 0.5
   m_scaleY: 0.5
@@ -319,8 +319,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 18b94f3c7e3d3ca9461fd5b52225ea94, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   m_mapping:
   - locale: ja-JP
     sprite: 115a2abe-61ca-4a1b-ac80-83353872e21e
@@ -481,8 +481,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   m_id: 10422ff0-4997-4fc9-bc3f-86b8268e2534
   m_scaleX: 1
   m_scaleY: 1
@@ -626,17 +626,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eb71946a771317a44d57b8c3ae63a382, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   methodToCall:
     m_targetObject: {fileID: 0}
-    m_targetComponent: 
-    m_methodToInvoke: 
+    m_targetComponent:
+    m_methodToInvoke:
     m_parameters: []
   messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
+  targetComponent:
+  methodToInvoke:
+  messageParameter:
   eventToSend:
     m_event:
       m_eventType: 0
@@ -657,8 +657,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ef83d7b02fe584bf4c4c1d357a09f8a5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   m_bgcolor: {r: 0.2392157, g: 0.2392157, b: 0.2392157, a: 1}
   m_type: 2
   m_episodeLevelsGameDataIndex: 0
@@ -679,8 +679,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   m_id: 68eb463a-779f-4682-beae-1ebdbdee1585
   m_scaleX: 1
   m_scaleY: 1
@@ -697,8 +697,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8e1ece8b91ad35a149b72a93f6e0882c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   elementIndex: 6
   isSandboxSelection: 1
   episodeSelector: {fileID: 0}
@@ -712,8 +712,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ea0ee069e6babe854b1319366d0566b2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   collectableType: 1
   m_sandboxIdentifier: S-D
   m_sandboxSelector: {fileID: 0}
@@ -730,8 +730,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d08918f0bfd29ab44aba7f4c3dd1dfd3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   useAttachedButton: 1
   tooltipLocaleKey: INFO_FIND_TEN_STATUES
   tooltipTarget: {fileID: 4282121153539663}
@@ -3043,8 +3043,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ae2a3f99b8d386ac4543543025432e7f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   sortingLayerName: Default
   sortingOrder: 5
 --- !u!1 &1671549436758221
@@ -3097,7 +3097,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9541d86e2fd84c1d9990edf0852d74ab, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshPro
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -3157,7 +3157,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
-  m_ActiveFontFeatures: 
+  m_ActiveFontFeatures:
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -3193,7 +3193,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1be5d110291145d9897c4cf196493b9f, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::WorldTextLayout
   anchor: 4
   alignment: 1
@@ -3257,8 +3257,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3b1b72d328a978ba4daa494723684328, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1679432397755674
 GameObject:
   m_ObjectHideFlags: 0
@@ -3362,8 +3362,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   m_id: e8fef26d-a9fc-4704-ae82-d62464b698cc
   m_scaleX: 1
   m_scaleY: 1
@@ -3471,8 +3471,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   m_id: b8f2d175-59f7-4d72-ab47-34d863186e99
   m_scaleX: 1
   m_scaleY: 1
@@ -3491,8 +3491,8 @@ GameObject:
   - component: {fileID: 33820282110081271}
   - component: {fileID: 23495314843644577}
   - component: {fileID: 114885376068171472}
-  - component: {fileID: 111757606554528852}
   - component: {fileID: 114325394898317576}
+  - component: {fileID: 6229435583600622268}
   m_Layer: 10
   m_Name: Lock
   m_TagString: Untagged
@@ -3582,29 +3582,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9a49a7d86a6d019f4a8c594873b68bda, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   m_buttonId: SandboxLevelButton_S-D
   m_unlockSound: {fileID: 82306577096967798, guid: 48b38c5d9721b9af4b876844338f4924, type: 2}
   m_unlockParticles: {fileID: 198251231274877025}
   m_raceLevelSelector: {fileID: 0}
---- !u!111 &111757606554528852
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1809362896330554}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: f7e50d18b7123bb0426967319c5ed0cd, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: f7e50d18b7123bb0426967319c5ed0cd, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 0
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!114 &114325394898317576
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3615,14 +3598,39 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   m_id: 84297670-140a-4674-9be2-2c3e6148cf83
   m_scaleX: 0.6
   m_scaleY: 0.6
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &6229435583600622268
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1809362896330554}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: f7e50d18b7123bb0426967319c5ed0cd, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: f7e50d18b7123bb0426967319c5ed0cd, type: 2}
+  m_ClipNames:
+  - LevelCompleteLockAnimation
+  m_ClipWrapModes: 00000000i
+  m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1831796692660755
 GameObject:
   m_ObjectHideFlags: 0
@@ -3724,8 +3732,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   m_id: 35f6ec50-97e5-46ea-87c4-ef7cbab9ca09
   m_scaleX: 1
   m_scaleY: 1
@@ -3849,7 +3857,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bf68fc75f9bdc4bcfbfc23530f77852a, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineCompactPlayback
   m_Clip: {fileID: 4900000, guid: 5d5d9b9d2a5264af485295462fc0150c, type: 3}
   m_AnimationName: FindTheStatues_Idle
@@ -3857,6 +3865,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 0
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &1889832239995183
 GameObject:
   m_ObjectHideFlags: 0
@@ -3958,8 +3967,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   m_id: 67be8646-2119-44d8-b64e-efc8a14b4354
   m_scaleX: 5.25
   m_scaleY: 16
@@ -3992,8 +4001,8 @@ Transform:
   m_GameObject: {fileID: 19916824645683015}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.2951, y: -0.019999996, z: 0}
-  m_LocalScale: {x: 0.17000002, y: 0.099999994, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8932177498814817873}
@@ -4008,13 +4017,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 17
   SlotName: Freckles_R
   AttachmentName: Freckles
+  Skin: default
   BonePath: Root/Hip/Head/Face/Freckles
-  MeshIndex: 16
+  MeshIndex: 12
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4045,8 +4055,8 @@ Transform:
   m_GameObject: {fileID: 59103179663368418}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.2947, y: 0.4367, z: 0}
-  m_LocalScale: {x: 0.44, y: 0.36, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8942576820188673096}
@@ -4061,13 +4071,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 9
   SlotName: StatueRubble_02
   AttachmentName: FindTheStatues/StatueRubble_02
+  Skin: default
   BonePath: Root
-  MeshIndex: 8
+  MeshIndex: 30
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4130,8 +4141,8 @@ Transform:
   m_GameObject: {fileID: 223999265394553915}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.0034999996, y: -0.077, z: 0}
-  m_LocalScale: {x: 0.19999999, y: 0.14999999, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8942576820188673096}
@@ -4146,13 +4157,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 30
   SlotName: Gem
   AttachmentName: FindTheStatues/Gem
+  Skin: default
   BonePath: Root
-  MeshIndex: 36
+  MeshIndex: 13
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4215,8 +4227,8 @@ Transform:
   m_GameObject: {fileID: 1420103971548043356}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.003899999, y: -0.013099983, z: 0}
-  m_LocalScale: {x: 0.23999998, y: 0.28000003, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1768460422961191443}
@@ -4231,13 +4243,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 23
   SlotName: Eye_R
   AttachmentName: Eye_Open_R
+  Skin: default
   BonePath: Root/Hip/Head/Face/Eye_R
-  MeshIndex: 23
+  MeshIndex: 10
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4300,8 +4313,8 @@ Transform:
   m_GameObject: {fileID: 1985405567044753128}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.9944, y: 0.37510002, z: 0}
-  m_LocalScale: {x: 0.32999992, y: 0.5, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6053745052110691197}
@@ -4316,13 +4329,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 5
   SlotName: Statue_Mouth
   AttachmentName: FindTheStatues/Statue_Mouth
+  Skin: default
   BonePath: Root/Statue_Body_R/Statue_Body_L
-  MeshIndex: 4
+  MeshIndex: 35
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4388,8 +4402,8 @@ Transform:
   m_GameObject: {fileID: 2018368678188029848}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0034999996, y: -0.0029999986, z: 0}
-  m_LocalScale: {x: 0.11, y: 0.08, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 9068097705845475863}
@@ -4404,13 +4418,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 29
   SlotName: Brow_R
   AttachmentName: Brow_R
+  Skin: default
   BonePath: Root/Hip/Head/Face/Brow_R
-  MeshIndex: 35
+  MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4441,8 +4456,8 @@ Transform:
   m_GameObject: {fileID: 2138786426828139426}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.032400012, y: 0.36249995, z: 0}
-  m_LocalScale: {x: 1.26, y: 0.8499999, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8942576820188673096}
@@ -4457,11 +4472,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 0
   SlotName: BG
   AttachmentName: FindTheStatues/BG
+  Skin: default
   BonePath: Root
   MeshIndex: 0
   SetupEnabled: 1
@@ -4494,8 +4510,8 @@ Transform:
   m_GameObject: {fileID: 2207901433549395286}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.4172, y: 0.4172, z: 0}
-  m_LocalScale: {x: 0.32, y: 0.28000003, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8942576820188673096}
@@ -4510,13 +4526,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 10
   SlotName: StatueRubble_03
   AttachmentName: FindTheStatues/StatueRubble_03
+  Skin: default
   BonePath: Root
-  MeshIndex: 9
+  MeshIndex: 31
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4610,8 +4627,8 @@ Transform:
   m_GameObject: {fileID: 2674912236344036093}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.005400002, y: -0.029399991, z: 0}
-  m_LocalScale: {x: 0.38, y: 0.35000002, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6605321835999107040}
@@ -4626,13 +4643,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 26
   SlotName: Mouth
   AttachmentName: Mouth_FearB1
+  Skin: default
   BonePath: Root/Hip/Head/Face/Mouth
-  MeshIndex: 29
+  MeshIndex: 22
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4694,8 +4712,8 @@ Transform:
   m_GameObject: {fileID: 2772620652651202018}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.00030000135, y: 0.000599999, z: 0}
-  m_LocalScale: {x: 0.08, y: 0.08, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5728622090472741835}
@@ -4710,13 +4728,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 3
   SlotName: Statue_Pupil
   AttachmentName: FindTheStatues/Statue_Pupil
+  Skin: default
   BonePath: Root/Statue_Body_R/Statue_Body_L/Statue_Pupil_R
-  MeshIndex: 3
+  MeshIndex: 36
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4837,8 +4856,8 @@ Transform:
   m_GameObject: {fileID: 2870455392826411250}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0006000027, y: 0.0000000037252903, z: 0}
-  m_LocalScale: {x: 0.106067374, y: 0.10606466, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 9033706860243578762}
@@ -4853,13 +4872,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 21
   SlotName: Pupil_L
   AttachmentName: Eye_L
+  Skin: default
   BonePath: Root/Hip/Head/Face/Eye_L/Pupil_L
-  MeshIndex: 20
+  MeshIndex: 26
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4890,8 +4910,8 @@ Transform:
   m_GameObject: {fileID: 2990384113672411230}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.004999995, y: -0.029599994, z: 0}
-  m_LocalScale: {x: 0.42999998, y: 0.25, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6605321835999107040}
@@ -4906,13 +4926,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 26
   SlotName: Mouth
   AttachmentName: Mouth_FearA2
+  Skin: default
   BonePath: Root/Hip/Head/Face/Mouth
-  MeshIndex: 28
+  MeshIndex: 21
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -4943,8 +4964,8 @@ Transform:
   m_GameObject: {fileID: 3039016548615656052}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.002299998, y: 0.0042000003, z: 0}
-  m_LocalScale: {x: 0.10606737, y: 0.106064655, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 783880833547044090}
@@ -4959,13 +4980,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 24
   SlotName: Pupil_R
   AttachmentName: Eye_R
+  Skin: default
   BonePath: Root/Hip/Head/Face/Eye_R/Pupil_R
-  MeshIndex: 20
+  MeshIndex: 27
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5062,8 +5084,8 @@ Transform:
   m_GameObject: {fileID: 3704318896013788497}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.31649998, y: -0.0036000013, z: 0}
-  m_LocalScale: {x: 0.18444647, y: 0.12727377, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8932177498814817873}
@@ -5078,13 +5100,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 16
   SlotName: Freckles_L
   AttachmentName: Freckles
+  Skin: default
   BonePath: Root/Hip/Head/Face/Freckles
-  MeshIndex: 15
+  MeshIndex: 11
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5147,8 +5170,8 @@ Transform:
   m_GameObject: {fileID: 3868298107907721232}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.00010000169, y: -0.005799979, z: 0}
-  m_LocalScale: {x: 0.26, y: 0.28000003, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1768460422961191443}
@@ -5163,13 +5186,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 25
   SlotName: Eye_Closed_R
   AttachmentName: Eye_GetHit_R
+  Skin: default
   BonePath: Root/Hip/Head/Face/Eye_R
-  MeshIndex: 25
+  MeshIndex: 8
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5200,8 +5224,8 @@ Transform:
   m_GameObject: {fileID: 4583913184241696873}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0036999993, y: -0.0042000003, z: 0}
-  m_LocalScale: {x: 0.11, y: 0.08, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4429435627931255316}
@@ -5216,13 +5240,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 28
   SlotName: Brow_L
   AttachmentName: Brow_L
+  Skin: default
   BonePath: Root/Hip/Head/Face/Brow_L
-  MeshIndex: 34
+  MeshIndex: 1
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5253,8 +5278,8 @@ Transform:
   m_GameObject: {fileID: 4696924796387510207}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.4731, y: 0.4877, z: 0}
-  m_LocalScale: {x: 0.26999998, y: 0.37, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8942576820188673096}
@@ -5269,13 +5294,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 8
   SlotName: StatueRubble_01
   AttachmentName: FindTheStatues/StatueRubble_01
+  Skin: default
   BonePath: Root
-  MeshIndex: 7
+  MeshIndex: 29
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5306,8 +5332,8 @@ Transform:
   m_GameObject: {fileID: 4867702603445745434}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.007100016, y: 0.021200001, z: 0}
-  m_LocalScale: {x: 0.36, y: 0.22, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6605321835999107040}
@@ -5322,13 +5348,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 26
   SlotName: Mouth
   AttachmentName: Mouth_Closed
+  Skin: default
   BonePath: Root/Hip/Head/Face/Mouth
-  MeshIndex: 26
+  MeshIndex: 19
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5359,8 +5386,8 @@ Transform:
   m_GameObject: {fileID: 4901755911990990356}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0020000003, y: 0.000599999, z: 0}
-  m_LocalScale: {x: 0.08, y: 0.08, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7532319984714321925}
@@ -5375,13 +5402,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 4
   SlotName: Statue_Pupil2
   AttachmentName: FindTheStatues/Statue_Pupil
+  Skin: default
   BonePath: Root/Statue_Body_R/Statue_Body_L/Statue_Pupil_L
-  MeshIndex: 3
+  MeshIndex: 37
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5412,8 +5440,8 @@ Transform:
   m_GameObject: {fileID: 4961632875666145160}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.010399997, y: -0.027999997, z: 0}
-  m_LocalScale: {x: 0.37, y: 0.29, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6605321835999107040}
@@ -5428,13 +5456,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 26
   SlotName: Mouth
   AttachmentName: Mouth_Laugh2
+  Skin: default
   BonePath: Root/Hip/Head/Face/Mouth
-  MeshIndex: 32
+  MeshIndex: 25
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5465,8 +5494,8 @@ Transform:
   m_GameObject: {fileID: 4965234937549784044}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.005099997, y: -0.014300004, z: 0}
-  m_LocalScale: {x: 0.25, y: 0.29, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1768460422961191443}
@@ -5481,13 +5510,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 25
   SlotName: Eye_Closed_R
   AttachmentName: Eye_Closed_R
+  Skin: default
   BonePath: Root/Hip/Head/Face/Eye_R
-  MeshIndex: 24
+  MeshIndex: 7
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5518,8 +5548,8 @@ Transform:
   m_GameObject: {fileID: 5213984496825786900}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0038999915, y: 0.0774, z: 0}
-  m_LocalScale: {x: 0.28973413, y: 0.2755545, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5770935137122347923}
@@ -5534,13 +5564,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 19
   SlotName: Ear_L
   AttachmentName: Ear_L
+  Skin: default
   BonePath: Root/Hip/Head/Ear_L
-  MeshIndex: 18
+  MeshIndex: 3
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5669,8 +5700,8 @@ Transform:
   m_GameObject: {fileID: 5635953523095922532}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0015999898, y: -0.010199979, z: 0}
-  m_LocalScale: {x: 0.23999998, y: 0.28000003, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 9032068475740484930}
@@ -5685,13 +5716,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 20
   SlotName: Eye_L
   AttachmentName: Eye_Open_L
+  Skin: default
   BonePath: Root/Hip/Head/Face/Eye_L
-  MeshIndex: 19
+  MeshIndex: 9
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5753,8 +5785,8 @@ Transform:
   m_GameObject: {fileID: 5757648539225400840}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.7557, y: 0.3904, z: 0}
-  m_LocalScale: {x: 1.5899999, y: 1.42, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6053745052110691197}
@@ -5769,13 +5801,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 1
   SlotName: Statue_Body
   AttachmentName: FindTheStatues/Statue_Body
+  Skin: default
   BonePath: Root/Statue_Body_R/Statue_Body_L
-  MeshIndex: 1
+  MeshIndex: 32
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5838,8 +5871,8 @@ Transform:
   m_GameObject: {fileID: 5903292111652173073}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.020999998, y: 0, z: 0}
-  m_LocalScale: {x: 0.91512, y: 0.81344, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1315620131642276633}
@@ -5854,11 +5887,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 15
   SlotName: Head
   AttachmentName: FindTheStatues/Shadowed_Body
+  Skin: default
   BonePath: Root/Hip/Head
   MeshIndex: 14
   SetupEnabled: 1
@@ -5891,8 +5925,8 @@ Transform:
   m_GameObject: {fileID: 5916594466237433125}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0028000027, y: -0.006400004, z: 0}
-  m_LocalScale: {x: 0.25, y: 0.29, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 9032068475740484930}
@@ -5907,13 +5941,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 22
   SlotName: Eye_Closed_L
   AttachmentName: Eye_Closed_L
+  Skin: default
   BonePath: Root/Hip/Head/Face/Eye_L
-  MeshIndex: 21
+  MeshIndex: 5
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5944,8 +5979,8 @@ Transform:
   m_GameObject: {fileID: 6019715997801504639}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.3860999, y: 0.3792, z: 0}
-  m_LocalScale: {x: 0.22000003, y: 0.93000007, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6053745052110691197}
@@ -5960,13 +5995,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 7
   SlotName: Statue_Ears
   AttachmentName: FindTheStatues/Statue_Ears
+  Skin: default
   BonePath: Root/Statue_Body_R/Statue_Body_L
-  MeshIndex: 6
+  MeshIndex: 33
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -6029,8 +6065,8 @@ Transform:
   m_GameObject: {fileID: 6512516871645100091}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.010099992, y: -0.01439999, z: 0}
-  m_LocalScale: {x: 0.47, y: 0.26000002, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6605321835999107040}
@@ -6045,13 +6081,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 26
   SlotName: Mouth
   AttachmentName: Mouth_FearA1
+  Skin: default
   BonePath: Root/Hip/Head/Face/Mouth
-  MeshIndex: 27
+  MeshIndex: 20
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -6082,8 +6119,8 @@ Transform:
   m_GameObject: {fileID: 6604998410895958578}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.005400002, y: -0.024900004, z: 0}
-  m_LocalScale: {x: 0.34, y: 0.32, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6605321835999107040}
@@ -6098,13 +6135,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 26
   SlotName: Mouth
   AttachmentName: Mouth_FearB2
+  Skin: default
   BonePath: Root/Hip/Head/Face/Mouth
-  MeshIndex: 30
+  MeshIndex: 23
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -6237,8 +6275,8 @@ Transform:
   m_GameObject: {fileID: 7076936600703275701}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.003000006, y: 0.0011000037, z: 0}
-  m_LocalScale: {x: 0.45999998, y: 0.39, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 814005268326206813}
@@ -6253,13 +6291,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 27
   SlotName: Snout
   AttachmentName: Snout
+  Skin: default
   BonePath: Root/Hip/Head/Face/Snout
-  MeshIndex: 33
+  MeshIndex: 28
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -6337,13 +6376,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 11
   SlotName: Mist_01
   AttachmentName: FindTheStatues/Mist_01
+  Skin: default
   BonePath: Root
-  MeshIndex: 10
+  MeshIndex: 15
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -6422,13 +6462,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 12
   SlotName: Mist_02
   AttachmentName: FindTheStatues/Mist_02
+  Skin: default
   BonePath: Root
-  MeshIndex: 11
+  MeshIndex: 16
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -6591,8 +6632,8 @@ Transform:
   m_GameObject: {fileID: 7798497968480162820}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.011900008, y: 0.09429999, z: 0}
-  m_LocalScale: {x: 0.2808141, y: 0.26399377, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4803004265659644145}
@@ -6607,13 +6648,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 18
   SlotName: Ear_R
   AttachmentName: Ear_R
+  Skin: default
   BonePath: Root/Hip/Head/Ear_R
-  MeshIndex: 17
+  MeshIndex: 4
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -6675,8 +6717,8 @@ Transform:
   m_GameObject: {fileID: 8152291521109176509}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.0021000206, y: -0.007899985, z: 0}
-  m_LocalScale: {x: 0.26, y: 0.28000003, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 9032068475740484930}
@@ -6691,13 +6733,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 22
   SlotName: Eye_Closed_L
   AttachmentName: Eye_GetHit_L
+  Skin: default
   BonePath: Root/Hip/Head/Face/Eye_L
-  MeshIndex: 22
+  MeshIndex: 6
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -6744,13 +6787,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 13
   SlotName: Mist_03
   AttachmentName: FindTheStatues/Mist_03
+  Skin: default
   BonePath: Root
-  MeshIndex: 12
+  MeshIndex: 17
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -6812,8 +6856,8 @@ Transform:
   m_GameObject: {fileID: 8348653797176615390}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0021000057, y: -0.015499994, z: 0}
-  m_LocalScale: {x: 0.37, y: 0.28, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6605321835999107040}
@@ -6828,13 +6872,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 26
   SlotName: Mouth
   AttachmentName: Mouth_Laugh1
+  Skin: default
   BonePath: Root/Hip/Head/Face/Mouth
-  MeshIndex: 31
+  MeshIndex: 24
   SetupEnabled: 0
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -6898,8 +6943,8 @@ Transform:
   m_GameObject: {fileID: 8690905948593684680}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.2025, y: 0.38050002, z: 0}
-  m_LocalScale: {x: 0.23000002, y: 0.37000003, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6053745052110691197}
@@ -6914,13 +6959,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 6
   SlotName: Statue_Snout
   AttachmentName: FindTheStatues/Statue_Snout
+  Skin: default
   BonePath: Root/Statue_Body_R/Statue_Body_L
-  MeshIndex: 5
+  MeshIndex: 38
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -6967,13 +7013,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 14
   SlotName: Mist_04
   AttachmentName: FindTheStatues/Mist_04
+  Skin: default
   BonePath: Root
-  MeshIndex: 13
+  MeshIndex: 18
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -7004,8 +7051,8 @@ Transform:
   m_GameObject: {fileID: 9174700189419272266}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.008300036, y: 0.000500001, z: 0}
-  m_LocalScale: {x: 0.68999994, y: 0.25, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1377894480838766423}
@@ -7020,13 +7067,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
   SlotIndex: 2
   SlotName: Statue_Eyes
   AttachmentName: FindTheStatues/Statue_Eyes
+  Skin: default
   BonePath: Root/Statue_Body_R/Statue_Body_L/Statue_Eyes
-  MeshIndex: 2
+  MeshIndex: 34
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}

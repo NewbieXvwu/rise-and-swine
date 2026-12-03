@@ -52,7 +52,8 @@ public class BackgroundMask : MonoBehaviour
 		{
 			throw new ArgumentException("Argument 'owner' cannot be null!");
 		}
-		if (BackgroundMask.Instance == null)
+		// A popup can release the mask after Unity has already destroyed it during scene unload.
+		if (BackgroundMask.isExiting || (show && BackgroundMask.Instance == null))
 		{
 			return;
 		}
@@ -68,7 +69,7 @@ public class BackgroundMask : MonoBehaviour
 			BackgroundMask.SetBackground(backgroundData);
 			BackgroundMask.showing = true;
 		}
-		else if (!show && BackgroundMask.depthPositions.Count > 0)
+		else if (BackgroundMask.depthPositions != null && BackgroundMask.depthPositions.Count > 0)
 		{
 			if (!BackgroundMask.Remove(owner))
 			{
@@ -80,6 +81,10 @@ public class BackgroundMask : MonoBehaviour
 				BackgroundMask.SetBackground(BackgroundMask.depthPositions.Peek());
 			}
 			BackgroundMask.showing = (BackgroundMask.depth > 0);
+		}
+		if (!BackgroundMask.Instantiated)
+		{
+			return;
 		}
 		if (BackgroundMask.applySmoothFade)
 		{

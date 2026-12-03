@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Modding;
+using UnityEngine;
 
 public class PigMechanic : MonoBehaviour
 {
@@ -13,14 +14,14 @@ public class PigMechanic : MonoBehaviour
 
 	public void SetTime(float time)
 	{
-		m_wrench.GetComponent<Animation>()["PigMechanicWrench"].time = time;
-		m_pig.GetComponent<Animation>()["PigMechanic"].time = time;
+		SetTime(m_wrench, time);
+		SetTime(m_pig, time);
 	}
 
 	public void Play()
 	{
-		m_wrench.GetComponent<Animation>().Play();
-		m_pig.GetComponent<Animation>().Play();
+		Play(m_wrench);
+		Play(m_pig);
 	}
 
 	private void Update()
@@ -29,8 +30,8 @@ public class PigMechanic : MonoBehaviour
 		m_blinkAnimationTimer -= Time.deltaTime;
 		if (m_wrenchAnimationTimer <= 0f)
 		{
-			m_wrench.GetComponent<Animation>().Play();
-			m_pig.GetComponent<Animation>().Play();
+			Play(m_wrench);
+			Play(m_pig);
 			m_wrenchAnimationTimer = UnityEngine.Random.Range(m_minWrenchAnimationDelay, m_minWrenchAnimationDelay);
 		}
 		if (m_blinkAnimationTimer <= 0f)
@@ -38,6 +39,50 @@ public class PigMechanic : MonoBehaviour
 			m_blinkAnimationTimer = UnityEngine.Random.Range(m_minBlinkAnimationDelay, m_maxBlinkAnimationDelay);
 			m_blinkAnimation.Play("Blink");
 		}
+	}
+
+	private static void SetTime(GameObject target, float time)
+	{
+		AnimationPlayback playback = target ? target.GetComponent<AnimationPlayback>() : null;
+		if (!playback)
+		{
+			Debug.LogError($"PigMechanic cannot set time: {PathOf(target)} has no AnimationPlayback.", target);
+			return;
+		}
+		PlaybackState state = playback.GetState(playback.Clip);
+		if (state == null)
+		{
+			return;
+		}
+		state.Time = time;
+	}
+
+	private static void Play(GameObject target)
+	{
+		AnimationPlayback playback = target ? target.GetComponent<AnimationPlayback>() : null;
+		if (playback)
+		{
+			if (!playback.Play())
+			{
+				Debug.LogError($"PigMechanic could not play {PathOf(target)}.", target);
+			}
+			return;
+		}
+		Debug.LogError($"PigMechanic cannot play: {PathOf(target)} has no AnimationPlayback.", target);
+	}
+
+	private static string PathOf(GameObject target)
+	{
+		if (!target)
+		{
+			return "<missing>";
+		}
+		string path = target.name;
+		for (Transform parent = target.transform.parent; parent; parent = parent.parent)
+		{
+			path = parent.name + "/" + path;
+		}
+		return path;
 	}
 
 	public float m_minWrenchAnimationDelay;

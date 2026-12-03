@@ -1342,8 +1342,8 @@ GameObject:
   - component: {fileID: 65549925054828725}
   - component: {fileID: 114778312669103541}
   - component: {fileID: 114222894666636332}
-  - component: {fileID: 111911036258337646}
   - component: {fileID: 114164446010678039}
+  - component: {fileID: 1456008816240508437}
   m_Layer: 10
   m_Name: LevelJokerButtonHalloween
   m_TagString: Untagged
@@ -1498,23 +1498,6 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
---- !u!111 &111911036258337646
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1871528705056526}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 0
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!114 &114164446010678039
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1529,6 +1512,30 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   playWholeAnimation: 1
   activateAnimationName: ButtonShake
+--- !u!114 &1456008816240508437
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1871528705056526}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
+  m_ClipNames:
+  - ButtonShake
+  m_ClipWrapModes: 01000000i
+  m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
 --- !u!1 &1949555088483537
 GameObject:
   m_ObjectHideFlags: 0

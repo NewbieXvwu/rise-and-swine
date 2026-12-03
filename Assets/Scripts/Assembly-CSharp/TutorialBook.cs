@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 public class TutorialBook : WPFMonoBehaviour
@@ -212,8 +213,11 @@ public class TutorialBook : WPFMonoBehaviour
 			localScale.x *= -1f;
 			gameObject.transform.localScale = localScale;
 			gameObject.transform.localPosition += new Vector3(-0.53f, 0f, 0f);
-			m_pagePivot.GetComponent<Animation>().Play("PageTurnLeft");
-			m_pagePivot.GetComponent<Animation>().Sample();
+			if (!Play(m_pagePivot, "PageTurnLeft"))
+			{
+				return;
+			}
+			Sample(m_pagePivot);
 			m_turningPageLeft = true;
 			m_pageState = 0;
 			m_currentPage -= 2;
@@ -242,8 +246,11 @@ public class TutorialBook : WPFMonoBehaviour
 			m_flippingPage.transform.localPosition = m_flippingPagePosition;
 			m_flippingPage.transform.localRotation = Quaternion.identity;
 			SetPageRenderOrder(m_flippingPage, 100);
-			m_pagePivot.GetComponent<Animation>().Play();
-			m_pagePivot.GetComponent<Animation>().Sample();
+			if (!Play(m_pagePivot))
+			{
+				return;
+			}
+			Sample(m_pagePivot);
 			m_turningPageRight = true;
 			m_pageState = 0;
 			m_currentPage += 2;
@@ -344,4 +351,52 @@ public class TutorialBook : WPFMonoBehaviour
 	protected int m_lastOpenedPage;
 
 	protected int m_firstOpenedPage;
+
+	private static bool Play(GameObject target, string clip)
+	{
+		AnimationPlayback playback = target ? target.GetComponent<AnimationPlayback>() : null;
+		if (playback)
+		{
+			return playback.Play(clip);
+		}
+		Debug.LogError($"TutorialBook cannot play '{clip}': {PathOf(target)} has no AnimationPlayback.", target);
+		return false;
+	}
+
+	private static bool Play(GameObject target)
+	{
+		AnimationPlayback playback = target ? target.GetComponent<AnimationPlayback>() : null;
+		if (playback)
+		{
+			return playback.Play();
+		}
+		Debug.LogError($"TutorialBook cannot play its default clip: {PathOf(target)} has no AnimationPlayback.", target);
+		return false;
+	}
+
+	private static void Sample(GameObject target)
+	{
+		AnimationPlayback playback = target ? target.GetComponent<AnimationPlayback>() : null;
+		if (playback)
+		{
+			playback.Sample();
+			return;
+		}
+		Debug.LogError($"TutorialBook cannot sample: {PathOf(target)} has no AnimationPlayback.", target);
+	}
+
+	private static string PathOf(GameObject target)
+	{
+		if (!target)
+		{
+			return "<missing>";
+		}
+		string path = target.name;
+		for (Transform parent = target.transform.parent; parent; parent = parent.parent)
+		{
+			path = parent.name + "/" + path;
+		}
+		return path;
+	}
+
 }

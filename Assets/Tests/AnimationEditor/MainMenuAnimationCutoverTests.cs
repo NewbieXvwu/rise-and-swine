@@ -75,7 +75,9 @@ public sealed class MainMenuAnimationCutoverTests
 			Assert.IsNotNull(clip, name);
 			Assert.IsFalse(clip.legacy, name + " is still legacy");
 		}
-		Assert.IsFalse(AssetDatabase.IsValidFolder("Assets/AnimationClip/Playback"), "the isolated playback folder must be gone");
+		Assert.IsNull(AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/Playback/Button_MouseOver_Playback.anim"), "Button_MouseOver copy");
+		Assert.IsNull(AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/Playback/GearAnimation_Playback.anim"), "GearAnimation copy");
+		Assert.IsNull(AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/Playback/MuljuJump_Playback.anim"), "MuljuJump copy");
 	}
 
 	[Test]

@@ -110,6 +110,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 1
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &1106244112285529
 GameObject:
   m_ObjectHideFlags: 0
@@ -3056,8 +3057,8 @@ Transform:
   m_GameObject: {fileID: 1874766387925881655}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.022399992, y: -0.008999974, z: 0}
-  m_LocalScale: {x: 0.55, y: 0.63, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4697852250826650}
@@ -3077,6 +3078,7 @@ MonoBehaviour:
   SlotIndex: 2
   SlotName: Scrap3
   AttachmentName: Scrap
+  Skin: default
   BonePath: root/Scrap_03
   MeshIndex: 0
   SetupEnabled: 0
@@ -3109,8 +3111,8 @@ Transform:
   m_GameObject: {fileID: 2560760661573657484}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.022399992, y: -0.008999974, z: 0}
-  m_LocalScale: {x: 0.55, y: 0.63, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4535802833601026}
@@ -3130,6 +3132,7 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: Scrap2
   AttachmentName: Scrap
+  Skin: default
   BonePath: root/Scrap_02
   MeshIndex: 0
   SetupEnabled: 0
@@ -3162,8 +3165,8 @@ Transform:
   m_GameObject: {fileID: 3694776745654772505}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.022399992, y: -0.008999974, z: 0}
-  m_LocalScale: {x: 0.55, y: 0.63, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4821554113285453}
@@ -3183,6 +3186,7 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: Scrap
   AttachmentName: Scrap
+  Skin: default
   BonePath: root/Scrap_01
   MeshIndex: 0
   SetupEnabled: 0
@@ -3215,8 +3219,8 @@ Transform:
   m_GameObject: {fileID: 7937557161820403442}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.3821, y: -0.0097, z: 0}
-  m_LocalScale: {x: 1.16, y: 0.68, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4801815261995590}
@@ -3236,6 +3240,7 @@ MonoBehaviour:
   SlotIndex: 3
   SlotName: Spanner
   AttachmentName: spanner
+  Skin: default
   BonePath: root/Spanner
   MeshIndex: 1
   SetupEnabled: 0

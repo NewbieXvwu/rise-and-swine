@@ -153,12 +153,15 @@ public class LootWheel : WPFMonoBehaviour
 				return null;
 			}
 			label.SetActive(true);
+			const float scrapAmountLabelVerticalOffset = -0.05f;
+			const float scrapAmountLabelDepthOffset = -0.1f;
+			const float scrapAmountLabelScale = 0.08f;
 			rewardObject = Instantiate<GameObject>(scrapIconPrefab);
 			GameObject amountLabel = Instantiate<GameObject>(genericTextPrefab);
 			amountLabel.transform.parent = label.transform;
 			amountLabel.transform.localPosition = Vector3.zero;
-			amountLabel.transform.position += new Vector3(0f, -0.05f, -0.1f);
-			amountLabel.transform.localScale = new Vector3(0.08f, 0.08f, 1f);
+			amountLabel.transform.position += new Vector3(0f, scrapAmountLabelVerticalOffset, scrapAmountLabelDepthOffset);
+			amountLabel.transform.localScale = new Vector3(scrapAmountLabelScale, scrapAmountLabelScale, 1f);
 			TextMeshPro[] textMeshes = amountLabel.GetComponentsInChildren<TextMeshPro>();
 			for (int i = 0; i < textMeshes.Length; i++)
 			{
@@ -222,7 +225,8 @@ public class LootWheel : WPFMonoBehaviour
 
 	private WheelSlot GetRewardSlot(int counter = 0)
 	{
-		if (counter > 10)
+		const int maxRewardRollRetries = 10;
+		if (counter > maxRewardRollRetries)
 		{
 			return null;
 		}
@@ -250,6 +254,7 @@ public class LootWheel : WPFMonoBehaviour
 
 	private void GiveReward(WheelSlot slot)
 	{
+		const float partRewardShakeLeadInSeconds = 0.3f;
 		LootWheelRewards.LootWheelReward reward;
 		if (!slot.GetReward(out reward))
 		{
@@ -290,7 +295,7 @@ public class LootWheel : WPFMonoBehaviour
 						SetCheckMark((BasePart.PartTier)slot.RewardIndex, true);
 						PayoutFinished?.Invoke();
 					});
-				}, 0.3f, false);
+				}, partRewardShakeLeadInSeconds, false);
 			});
 		}
 		else
@@ -346,6 +351,7 @@ public class LootWheel : WPFMonoBehaviour
 
 	private void ShowRewardRoutine(WheelSlot slot, int rewardAmount, LootWheelRewards.RewardType reward, Action OnEnd)
 	{
+		const float rewardRevealDelaySeconds = 0.5f;
 		bool showHorns;
 		GameObject rewardImage;
 		LootWheelRewardingRoutine.BackgroundType backgroundType;
@@ -387,7 +393,7 @@ public class LootWheel : WPFMonoBehaviour
 				SetPriceToButton(currentPrice);
 				SetSpinText(currentSpin);
 			}
-		}, 0.5f, false);
+		}, rewardRevealDelaySeconds, false);
 	}
 
 	private void SetSpinText(int currentSpins)
@@ -399,6 +405,7 @@ public class LootWheel : WPFMonoBehaviour
 
 	private int CalculateSpinPrice(int currentSpin)
 	{
+		const float spinPriceRoundingStep = 10f;
 		if (Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
 		{
 			return 0;
@@ -410,7 +417,7 @@ public class LootWheel : WPFMonoBehaviour
 		float priceStep = rewards.RewardValueAvg * 2f * rewards.SpinPriceVariation / (float)TotalRewards;
 		float basePrice = rewards.RewardValueAvg * (1f - rewards.SpinPriceVariation);
 		float price = (basePrice + (float)currentSpin * priceStep) * rewards.SpinPriceMultiplier;
-		return Mathf.RoundToInt(price / 10f) * 10;
+		return Mathf.RoundToInt(price / spinPriceRoundingStep) * (int)spinPriceRoundingStep;
 	}
 
 	private void SetPriceToButton(int price)

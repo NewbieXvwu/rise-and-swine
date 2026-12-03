@@ -1,0 +1,8 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<data>
+  <Int32 key="Episode2LevelSelection_active_page" value="0" />
+  <Int32 key="FlurryLastSessionStart" value="127742" />
+  <Boolean key="AudioMuted" value="True" />
+  <Single key="MusicVolume" value="0.25" />
+  <String key="locale" value="de-DE" />
+</data>

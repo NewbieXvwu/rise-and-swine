@@ -1,0 +1,1654 @@
+[
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.HasSuperMagnet.set",
+    "old": "basePart",
+    "new": "part",
+    "line": 38
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.HasSuperMagnet.set",
+    "old": "component",
+    "new": "superMagnet",
+    "line": 42
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ConnectedToGearbox(BasePart)",
+    "old": "connectedComponent",
+    "new": "componentIndex",
+    "line": 158
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.GetGearbox(BasePart)",
+    "old": "connectedComponent",
+    "new": "componentIndex",
+    "line": 164
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ChangeOneShotPartAmount(BasePart.PartType,BasePart.Direction,int)",
+    "old": "array",
+    "new": "countsByDirection",
+    "line": 180
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.GetBytesFromString(string)",
+    "old": "array",
+    "new": "utf16Bytes",
+    "line": 195
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ChangePoweredPartAmount(BasePart.PartType,BasePart.Direction,int)",
+    "old": "array",
+    "new": "countsByDirection",
+    "line": 202
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ChangePushablePartAmount(BasePart.PartType,BasePart.Direction,int)",
+    "old": "array",
+    "new": "countsByDirection",
+    "line": 217
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.HasOneShotParts(BasePart.PartType,BasePart.Direction)",
+    "old": "array",
+    "new": "countsByDirection",
+    "line": 237
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.HasPoweredParts(BasePart.PartType,BasePart.Direction)",
+    "old": "array",
+    "new": "countsByDirection",
+    "line": 243
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.HasPushableParts(BasePart.PartType,BasePart.Direction)",
+    "old": "array",
+    "new": "countsByDirection",
+    "line": 249
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.GetPartCount(BasePart.PartType)",
+    "old": "num",
+    "new": "matchingPartCount",
+    "line": 300
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.SetGroundTouchTime(BasePart)",
+    "old": "connectedComponent",
+    "new": "componentIndex",
+    "line": 318
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.SetGroundTouchTime(BasePart)",
+    "old": "value",
+    "new": "component",
+    "line": 321
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.GetEnginePowerFactor(BasePart)",
+    "old": "connectedComponent",
+    "new": "componentIndex",
+    "line": 338
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.GetEnginePowerFactor(BasePart)",
+    "old": "connectedComponent2",
+    "new": "component",
+    "line": 341
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.GetEnginePowerFactor(BasePart)",
+    "old": "num",
+    "new": "powerRatio",
+    "line": 342
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.GetEnginePowerFactor(BasePart)",
+    "old": "num2",
+    "new": "effectivePowerConsumption",
+    "line": 343
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.FindPart(BasePart.PartType)",
+    "old": "basePart",
+    "new": "part",
+    "line": 407
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.BoundingBox()",
+    "old": "position",
+    "new": "pigPosition",
+    "line": 441
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.BoundingBox()",
+    "old": "result",
+    "new": "connectedPartsBounds",
+    "line": 442
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.BoundingBox()",
+    "old": "basePart",
+    "new": "part",
+    "line": 445
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.BoundingBox()",
+    "old": "position2",
+    "new": "partPosition",
+    "line": 448
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.BoundingBox()",
+    "old": "result2",
+    "new": "cameraTargetBounds",
+    "line": 458
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.CanConnectTo(BasePart,BasePart.Direction)",
+    "old": "part2",
+    "new": "rightNeighbour",
+    "line": 513
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.CanConnectTo(BasePart,BasePart.Direction)",
+    "old": "part2",
+    "new": "upperNeighbour",
+    "line": 518
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.CanConnectTo(BasePart,BasePart.Direction)",
+    "old": "part2",
+    "new": "leftNeighbour",
+    "line": 523
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.CanConnectTo(BasePart,BasePart.Direction)",
+    "old": "part2",
+    "new": "lowerNeighbour",
+    "line": 528
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.StartContraption()",
+    "old": "basePart",
+    "new": "part",
+    "line": 575
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.StartContraption()",
+    "old": "basePart2",
+    "new": "part",
+    "line": 601
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.StartContraption()",
+    "old": "basePart3",
+    "new": "rightNeighbour",
+    "line": 610
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.StartContraption()",
+    "old": "basePart4",
+    "new": "lowerNeighbour",
+    "line": 611
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.StartContraption()",
+    "old": "basePart5",
+    "new": "leftRopeAttachment",
+    "line": 653
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.StartContraption()",
+    "old": "basePart6",
+    "new": "rightRopeAttachment",
+    "line": 654
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.StartContraption()",
+    "old": "partAt",
+    "new": "springNeighbour",
+    "line": 696
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.StartContraption()",
+    "old": "i",
+    "new": "rowOffset",
+    "line": 708
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.StartContraption()",
+    "old": "j",
+    "new": "wingColumnOffset",
+    "line": 710
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.StartContraption()",
+    "old": "basePart7",
+    "new": "wingNeighbour",
+    "line": 712
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.StartContraption()",
+    "old": "k",
+    "new": "columnOffset",
+    "line": 722
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.StartContraption()",
+    "old": "basePart8",
+    "new": "neighbouringPart",
+    "line": 726
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.StartContraption()",
+    "old": "l",
+    "new": "partIndex",
+    "line": 755
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.StartContraption()",
+    "old": "basePart9",
+    "new": "part",
+    "line": 757
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.StartContraption()",
+    "old": "m",
+    "new": "partIndex",
+    "line": 771
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.StartContraption()",
+    "old": "basePart10",
+    "new": "part",
+    "line": 773
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.StartContraption()",
+    "old": "array",
+    "new": "balloonCountsByDirection",
+    "line": 776
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.StartContraption()",
+    "old": "num",
+    "new": "balloonCount",
+    "line": 779
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.StartContraption()",
+    "old": "n",
+    "new": "partIndex",
+    "line": 782
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.StartContraption()",
+    "old": "basePart11",
+    "new": "balloonPart",
+    "line": 784
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.EnginePoweredPartTypeCount()",
+    "old": "num",
+    "new": "poweredTypeDirectionCount",
+    "line": 839
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.EnginePoweredPartTypeCount()",
+    "old": "keyValuePair",
+    "new": "poweredPartCounts",
+    "line": 840
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.CountActiveParts()",
+    "old": "keyValuePair",
+    "new": "poweredPartCounts",
+    "line": 867
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.CountActiveParts()",
+    "old": "keyValuePair2",
+    "new": "pushablePartCounts",
+    "line": 871
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.CountActiveParts()",
+    "old": "basePart",
+    "new": "part",
+    "line": 875
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.AllPoweredPartsEnabled()",
+    "old": "result",
+    "new": "hasPoweredPart",
+    "line": 905
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ActivatePartType(BasePart.PartType,BasePart.Direction)",
+    "old": "num",
+    "new": "disabledToggleCount",
+    "line": 956
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ActivatePartType(BasePart.PartType,BasePart.Direction)",
+    "old": "basePart",
+    "new": "part",
+    "line": 957
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ActivateParts(Func<BasePart,bool>)",
+    "old": "basePart",
+    "new": "part",
+    "line": 971
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ActivateOnePartOfType(BasePart.PartType)",
+    "old": "vector",
+    "new": "pigComponentCenter",
+    "line": 982
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ActivateOnePartOfType(BasePart.PartType)",
+    "old": "num",
+    "new": "pigComponentPartCount",
+    "line": 983
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ActivateOnePartOfType(BasePart.PartType)",
+    "old": "basePart",
+    "new": "part",
+    "line": 984
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ActivateOnePartOfType(BasePart.PartType)",
+    "old": "num2",
+    "new": "farthestDistance",
+    "line": 996
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ActivateOnePartOfType(BasePart.PartType)",
+    "old": "basePart2",
+    "new": "farthestMatchingPart",
+    "line": 997
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ActivateOnePartOfType(BasePart.PartType)",
+    "old": "basePart3",
+    "new": "candidatePart",
+    "line": 998
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ActivateOnePartOfType(BasePart.PartType)",
+    "old": "num3",
+    "new": "distanceFromCenter",
+    "line": 1004
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ActivateAllPoweredParts()",
+    "old": "num",
+    "new": "disabledPoweredPartCount",
+    "line": 1021
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ActivateAllPoweredParts()",
+    "old": "basePart",
+    "new": "part",
+    "line": 1022
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ActivateAllPoweredParts()",
+    "old": "flag",
+    "new": "enablePoweredParts",
+    "line": 1029
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ActivateAllPoweredParts()",
+    "old": "basePart2",
+    "new": "part",
+    "line": 1030
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ActivateAllPoweredParts(int)",
+    "old": "num",
+    "new": "toggleablePoweredPartCount",
+    "line": 1065
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ActivateAllPoweredParts(int)",
+    "old": "num2",
+    "new": "disabledPoweredPartCount",
+    "line": 1066
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ActivateAllPoweredParts(int)",
+    "old": "flag",
+    "new": "enablePoweredParts",
+    "line": 1074
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ActivateAllPoweredParts(int)",
+    "old": "j",
+    "new": "partIndex",
+    "line": 1075
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.UpdateEngineStates(int)",
+    "old": "num",
+    "new": "enabledPoweredPartCount",
+    "line": 1098
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.UpdateEngineStates(int)",
+    "old": "basePart",
+    "new": "part",
+    "line": 1101
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.EnableComponentEngines(int,bool)",
+    "old": "basePart",
+    "new": "engineCandidate",
+    "line": 1114
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.FindComponentsConnectedByRope()",
+    "old": "num",
+    "new": "componentIndex",
+    "line": 1136
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.IsConnectedTo(BasePart,Collider,BasePart)",
+    "old": "component",
+    "new": "rope",
+    "line": 1153
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.IsConnectedTo(BasePart,BasePart)",
+    "old": "num",
+    "new": "componentIndex",
+    "line": 1185
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.IsConnectedToPig(BasePart,Collider)",
+    "old": "component",
+    "new": "rope",
+    "line": 1206
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.FindRopeConnections(int,ref Queue<int>,HashSet<int>)",
+    "old": "num",
+    "new": "leftComponentIndex",
+    "line": 1238
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.FindRopeConnections(int,ref Queue<int>,HashSet<int>)",
+    "old": "num2",
+    "new": "rightComponentIndex",
+    "line": 1239
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.FindRopeConnections(int,ref Queue<int>,HashSet<int>)",
+    "old": "num3",
+    "new": "ropeComponentIndex",
+    "line": 1240
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.FindConnectedComponents()",
+    "old": "dictionary",
+    "new": "partIndices",
+    "line": 1298
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.FindConnectedComponents()",
+    "old": "x",
+    "new": "partAIndex",
+    "line": 1305
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.FindConnectedComponents()",
+    "old": "y",
+    "new": "partBIndex",
+    "line": 1306
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.FindConnectedComponents()",
+    "old": "array",
+    "new": "componentIndexByRoot",
+    "line": 1312
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.FindConnectedComponents()",
+    "old": "j",
+    "new": "rootIndex",
+    "line": 1313
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.FindConnectedComponents()",
+    "old": "k",
+    "new": "partIndex",
+    "line": 1318
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.FindConnectedComponents()",
+    "old": "num",
+    "new": "rootIndex",
+    "line": 1320
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.FindConnectedComponents()",
+    "old": "num2",
+    "new": "componentIndex",
+    "line": 1321
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.FindConnectedComponents()",
+    "old": "basePart",
+    "new": "part",
+    "line": 1322
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.InitializeEngines()",
+    "old": "basePart",
+    "new": "part",
+    "line": 1375
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.StopContraption()",
+    "old": "basePart",
+    "new": "part",
+    "line": 1385
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.AddFixedJoint(BasePart,BasePart)",
+    "old": "jointConnectionStrength",
+    "new": "partStrength",
+    "line": 1437
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.AddFixedJoint(BasePart,BasePart)",
+    "old": "jointConnectionStrength2",
+    "new": "otherPartStrength",
+    "line": 1438
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.MoveOnGrid(int,int)",
+    "old": "basePart",
+    "new": "part",
+    "line": 1447
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.MoveOnGrid(int,int)",
+    "old": "num",
+    "new": "targetX",
+    "line": 1449
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.MoveOnGrid(int,int)",
+    "old": "num2",
+    "new": "targetY",
+    "line": 1450
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.CanMoveOnGrid(int,int)",
+    "old": "basePart",
+    "new": "part",
+    "line": 1464
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.CanMoveOnGrid(int,int)",
+    "old": "num",
+    "new": "targetX",
+    "line": 1466
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.CanMoveOnGrid(int,int)",
+    "old": "num2",
+    "new": "targetY",
+    "line": 1467
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.SetPartPos(int,int,BasePart)",
+    "old": "num",
+    "new": "gridDepthOffset",
+    "line": 1482
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.FindPartAt(int,int)",
+    "old": "result",
+    "new": "part",
+    "line": 1495
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.IsPartTypeAt(int,int,BasePart.PartType,BasePart.GridRotation)",
+    "old": "basePart",
+    "new": "part",
+    "line": 1503
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.FindPartOfType(BasePart.PartType)",
+    "old": "basePart",
+    "new": "part",
+    "line": 1509
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.FindNeighbours(int,int)",
+    "old": "list",
+    "new": "neighbours",
+    "line": 1521
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.FindNeighbours(int,int)",
+    "old": "basePart",
+    "new": "neighbour",
+    "line": 1522
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.RefreshNeighbours(int,int)",
+    "old": "basePart",
+    "new": "leftNeighbour",
+    "line": 1548
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.RefreshNeighbours(int,int)",
+    "old": "basePart2",
+    "new": "rightNeighbour",
+    "line": 1553
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.RefreshNeighbours(int,int)",
+    "old": "basePart3",
+    "new": "upperNeighbour",
+    "line": 1558
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.RefreshNeighbours(int,int)",
+    "old": "basePart4",
+    "new": "lowerNeighbour",
+    "line": 1563
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.RefreshNeighboursVisual(int,int)",
+    "old": "basePart",
+    "new": "leftNeighbour",
+    "line": 1576
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.RefreshNeighboursVisual(int,int)",
+    "old": "basePart2",
+    "new": "rightNeighbour",
+    "line": 1581
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.RefreshNeighboursVisual(int,int)",
+    "old": "basePart3",
+    "new": "upperNeighbour",
+    "line": 1586
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.RefreshNeighboursVisual(int,int)",
+    "old": "basePart4",
+    "new": "lowerNeighbour",
+    "line": 1591
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.SetPartAt(int,int,BasePart,bool)",
+    "old": "basePart",
+    "new": "previousPart",
+    "line": 1609
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.SetPartAt(int,int,BasePart,bool)",
+    "old": "component",
+    "new": "superMagnet",
+    "line": 1616
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.RemovePartsAt(int,int)",
+    "old": "basePart",
+    "new": "removedPart",
+    "line": 1683
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.RemovePartAt(int,int)",
+    "old": "basePart",
+    "new": "removedPart",
+    "line": 1698
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.RemoveAllDynamicParts()",
+    "old": "list",
+    "new": "dynamicParts",
+    "line": 1738
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.RemoveAllDynamicParts()",
+    "old": "basePart",
+    "new": "part",
+    "line": 1739
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.RemoveAllDynamicParts()",
+    "old": "basePart2",
+    "new": "dynamicPart",
+    "line": 1747
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.Flip(BasePart)",
+    "old": "result",
+    "new": "orientationChanged",
+    "line": 1835
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.Flip(BasePart)",
+    "old": "i",
+    "new": "flipAttempt",
+    "line": 1838
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.Flip(BasePart)",
+    "old": "j",
+    "new": "rotationAttempt",
+    "line": 1859
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.IsChassisPart(int,int)",
+    "old": "basePart",
+    "new": "part",
+    "line": 1883
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.IsConnectionSourceTo(int,int,BasePart.Direction)",
+    "old": "basePart",
+    "new": "sourcePart",
+    "line": 1889
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.CanPlaceSpecificPartAt(int,int,BasePart)",
+    "old": "basePart",
+    "new": "occupyingPart",
+    "line": 1895
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.Update()",
+    "old": "i",
+    "new": "jointIndex",
+    "line": 1912
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.Update()",
+    "old": "item",
+    "new": "connection",
+    "line": 1914
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.Update()",
+    "old": "i",
+    "new": "pointerIndex",
+    "line": 1951
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.Update()",
+    "old": "position",
+    "new": "screenPosition",
+    "line": 1956
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.Update()",
+    "old": "vector",
+    "new": "worldTouchPosition",
+    "line": 1958
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.Update()",
+    "old": "basePart",
+    "new": "part",
+    "line": 1959
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.RefreshConnections()",
+    "old": "basePart",
+    "new": "part",
+    "line": 1995
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.Clone()",
+    "old": "gameObject",
+    "new": "clonedObject",
+    "line": 2042
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ValidateContraption()",
+    "old": "flag",
+    "new": "hasPig",
+    "line": 2059
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ValidateContraption()",
+    "old": "flag2",
+    "new": "hasEgg",
+    "line": 2060
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ValidateContraption()",
+    "old": "flag3",
+    "new": "hasPumpkin",
+    "line": 2061
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ValidateContraption()",
+    "old": "flag4",
+    "new": "hasTimeBomb",
+    "line": 2062
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ValidateContraption()",
+    "old": "list",
+    "new": "connectedChassisParts",
+    "line": 2063
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ValidateContraption()",
+    "old": "list2",
+    "new": "chassisParts",
+    "line": 2064
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ValidateContraption()",
+    "old": "flag5",
+    "new": "allPartsValid",
+    "line": 2065
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ValidateContraption()",
+    "old": "basePart",
+    "new": "part",
+    "line": 2066
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ValidateContraption()",
+    "old": "flag6",
+    "new": "connectedAnotherChassisPart",
+    "line": 2097
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ValidateContraption()",
+    "old": "flag7",
+    "new": "allChassisPartsConnected",
+    "line": 2098
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ValidateContraption()",
+    "old": "basePart2",
+    "new": "chassisPart",
+    "line": 2103
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ValidateContraption()",
+    "old": "list3",
+    "new": "neighbours",
+    "line": 2107
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ValidateContraption()",
+    "old": "basePart3",
+    "new": "neighbour",
+    "line": 2108
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.MakeUnbreakable()",
+    "old": "JointConnection",
+    "new": "connection",
+    "line": 2135
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.FindPartFixedJoints(BasePart)",
+    "old": "list",
+    "new": "fixedAndHingeJoints",
+    "line": 2146
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.FindPartFixedJoints(BasePart)",
+    "old": "basePart",
+    "new": "enclosurePartner",
+    "line": 2147
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.FindPartFixedJoints(BasePart)",
+    "old": "JointConnection",
+    "new": "connection",
+    "line": 2150
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.DestroyAllJoints()",
+    "old": "JointConnection",
+    "new": "connection",
+    "line": 2164
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.AddJointToMap(BasePart,BasePart,Joint)",
+    "old": "item",
+    "new": "connection",
+    "line": 2176
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.HasPoweredPartsRunning(int)",
+    "old": "basePart",
+    "new": "part",
+    "line": 2201
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.AddTurboChargeEffect(GameObject)",
+    "old": "x",
+    "new": "existingEffect",
+    "line": 2228
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.AddTurboChargeEffect(GameObject)",
+    "old": "gameObject",
+    "new": "effectObject",
+    "line": 2231
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ResetTurboCharge()",
+    "old": "basePart",
+    "new": "part",
+    "line": 2240
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ResetTurboCharge()",
+    "old": "transform",
+    "new": "effectTransform",
+    "line": 2244
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ApplyTurboCharge()",
+    "old": "basePart",
+    "new": "part",
+    "line": 2260
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ApplyNightVisionGoggles()",
+    "old": "basePart",
+    "new": "part",
+    "line": 2271
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ApplyNightVisionGoggles()",
+    "old": "componentInChildren",
+    "new": "pigHat",
+    "line": 2285
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/Contraption.cs",
+    "member": "Contraption.ApplyNightVisionGoggles()",
+    "old": "componentInChildren2",
+    "new": "pigHat",
+    "line": 2294
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.Awake()",
+    "old": "alienCraftingMachineConverter",
+    "new": "beginUpgradeConverter",
+    "line": 60
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.Awake()",
+    "old": "alienCraftingMachineConverter2",
+    "new": "behindCurtainConverter",
+    "line": 62
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.Awake()",
+    "old": "alienCraftingMachineConverter3",
+    "new": "endUpgradeConverter",
+    "line": 64
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.Awake()",
+    "old": "transform",
+    "new": "partListTransform",
+    "line": 66
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.OnEnable()",
+    "old": "component",
+    "new": "idleLoopSource",
+    "line": 119
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.Init()",
+    "old": "fade",
+    "new": "remainingChainOffsetFactor",
+    "line": 169
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.OnDestroy()",
+    "old": "alienCraftingMachineConverter",
+    "new": "beginUpgradeConverter",
+    "line": 191
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.OnDestroy()",
+    "old": "alienCraftingMachineConverter2",
+    "new": "behindCurtainConverter",
+    "line": 193
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.OnDestroy()",
+    "old": "alienCraftingMachineConverter3",
+    "new": "endUpgradeConverter",
+    "line": 195
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.SetMachineScrapAmount(int)",
+    "old": "num",
+    "new": "targetAngleMagnitude",
+    "line": 228
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.SetMachineScrapAmount(int)",
+    "old": "num2",
+    "new": "startingAngle",
+    "line": 256
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.SetActive(bool)",
+    "old": "gameObject",
+    "new": "workshopObject",
+    "line": 285
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.Update()",
+    "old": "value",
+    "new": "stutteringTargetAngle",
+    "line": 327
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.Update()",
+    "old": "b",
+    "new": "targetEulerAngles",
+    "line": 328
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.Update()",
+    "old": "deltaAmount",
+    "new": "scrapIncrement",
+    "line": 335
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.AddScrap(int)",
+    "old": "num",
+    "new": "totalScrap",
+    "line": 371
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.AddScrap(int)",
+    "old": "num2",
+    "new": "loadedScrap",
+    "line": 372
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.AddScrap(int)",
+    "old": "num3",
+    "new": "availableScrap",
+    "line": 373
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.AddScrap(int)",
+    "old": "value",
+    "new": "commonCraftCost",
+    "line": 374
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.AddScrap(int)",
+    "old": "value2",
+    "new": "rareCraftCost",
+    "line": 375
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.AddScrap(int)",
+    "old": "value3",
+    "new": "epicCraftCost",
+    "line": 376
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.AddScrap(int)",
+    "old": "price",
+    "new": "legendaryCraftCost",
+    "line": 377
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.AddScrap(int)",
+    "old": "flag",
+    "new": "noCommonPartsToCraft",
+    "line": 378
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.AddScrap(int)",
+    "old": "flag2",
+    "new": "noRarePartsToCraft",
+    "line": 379
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.AddScrap(int)",
+    "old": "flag3",
+    "new": "noEpicPartsToCraft",
+    "line": 380
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.AddScrap(int)",
+    "old": "flag4",
+    "new": "noLegendaryPartsToCraft",
+    "line": 381
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.AddScrap(int)",
+    "old": "num4",
+    "new": "scrapToLoad",
+    "line": 383
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.AddScrap(int)",
+    "old": "num5",
+    "new": "machineAnimationIndex",
+    "line": 384
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.AddScrap(int)",
+    "old": "partTierFromAmount",
+    "new": "previousAnimationIndex",
+    "line": 452
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.ShowGetMoreScrapDialog(int,BasePart.PartTier)",
+    "old": "gameData",
+    "new": "dialogGameData",
+    "line": 484
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.ShowGetMoreScrapDialog(int,BasePart.PartTier)",
+    "old": "value",
+    "new": "coinsPerScrap",
+    "line": 485
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.ShowGetMoreScrapDialog(int,BasePart.PartTier)",
+    "old": "price",
+    "new": "coinCost",
+    "line": 488
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.ShowGetMoreScrapDialog(int,BasePart.PartTier)",
+    "old": "gameObject",
+    "new": "dialogObject",
+    "line": 491
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.MoveNuts(Transform,Transform,int,float)",
+    "old": "goingUp",
+    "new": "movingUp",
+    "line": 528
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.MoveNuts(Transform,Transform,int,float)",
+    "old": "i",
+    "new": "nutIndex",
+    "line": 531
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.MoveNuts(Transform,Transform,int,float)",
+    "old": "gameObject",
+    "new": "nutObject",
+    "line": 533
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.MoveNuts(Transform,Transform,int,float)",
+    "old": "nutCount",
+    "new": "remainingNutCount",
+    "line": 538
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.MoveNuts(Transform,Transform,int,float)",
+    "old": "fade",
+    "new": "elapsedTime",
+    "line": 539
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.MoveNuts(Transform,Transform,int,float)",
+    "old": "j",
+    "new": "nutIndex",
+    "line": 543
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.MoveNuts(Transform,Transform,int,float)",
+    "old": "d",
+    "new": "horizontalOffsetToTarget",
+    "line": 547
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.RemoveScrap(int)",
+    "old": "int",
+    "new": "loadedScrap",
+    "line": 577
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.ResetScrap(bool)",
+    "old": "int",
+    "new": "loadedScrap",
+    "line": 598
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.GetPartTierFromAmount(int)",
+    "old": "i",
+    "new": "tierIndex",
+    "line": 614
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.GetPartTierFromAmount(int)",
+    "old": "instance",
+    "new": "configuration",
+    "line": 620
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.GetPartTierFromAmount(int)",
+    "old": "craft_PRICE_CONFIG_KEY",
+    "new": "craftPriceKey",
+    "line": 621
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.GetPartTierFromAmount(int)",
+    "old": "partTier",
+    "new": "candidateTier",
+    "line": 622
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.CraftSelectedPart()",
+    "old": "partTierFromAmount",
+    "new": "selectedTier",
+    "line": 638
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.CraftSelectedPart()",
+    "old": "component",
+    "new": "labelAnimation",
+    "line": 644
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.CraftSelectedPart()",
+    "old": "num",
+    "new": "craftCost",
+    "line": 652
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.CraftSelectedPart()",
+    "old": "basePart",
+    "new": "craftedPart",
+    "line": 653
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.CraftSelectedPart()",
+    "old": "exp",
+    "new": "awardedExperience",
+    "line": 684
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.CraftSelectedPart()",
+    "old": "key",
+    "new": "craftedCountKey",
+    "line": 686
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.CraftSelectedPart()",
+    "old": "int",
+    "new": "craftedCount",
+    "line": 687
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.ShowReward(BasePart,int)",
+    "old": "gameObject",
+    "new": "rewardIcon",
+    "line": 708
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.ShowReward(BasePart,int)",
+    "old": "component",
+    "new": "rewardElement",
+    "line": 709
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.WaitForReward(GameObject,int)",
+    "old": "tfs",
+    "new": "rewardTransforms",
+    "line": 722
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.WaitForReward(GameObject,int)",
+    "old": "transform",
+    "new": "rewardTransform",
+    "line": 723
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.WaitForReward(GameObject,int)",
+    "old": "mrs",
+    "new": "rewardRenderers",
+    "line": 727
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.WaitForReward(GameObject,int)",
+    "old": "meshRenderer",
+    "new": "rewardRenderer",
+    "line": 728
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.WaitForReward(GameObject,int)",
+    "old": "waitTime",
+    "new": "remainingWait",
+    "line": 734
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.WaitForReward(GameObject,int)",
+    "old": "meshRenderer2",
+    "new": "rewardRenderer",
+    "line": 751
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.WaitForReward(GameObject,int)",
+    "old": "transform2",
+    "new": "rewardTransform",
+    "line": 759
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.OnMachineAnimationStart(SpineCompactAnimationState,int)",
+    "old": "flag",
+    "new": "isEpicIdle",
+    "line": 839
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.SetMachineIdleSound(int)",
+    "old": "num",
+    "new": "idleSoundIndex",
+    "line": 868
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.SetMachineIdleSound(int)",
+    "old": "component",
+    "new": "idleLoopSource",
+    "line": 875
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.OnAnimationEvent(SpineCompactAnimationState,int,SpineCompactEvent)",
+    "old": "name",
+    "new": "eventName",
+    "line": 883
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.UpdateLiquidTank(float,float,bool)",
+    "old": "num",
+    "new": "fillFraction",
+    "line": 930
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.UpdateLiquidTank(float,float,bool)",
+    "old": "y",
+    "new": "fillHeight",
+    "line": 931
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.UpdateLiquidTank(float,float,bool)",
+    "old": "localPosition",
+    "new": "targetLocalPosition",
+    "line": 932
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.UpdateAlienPartSilhouette()",
+    "old": "basePart",
+    "new": "nextAlienPart",
+    "line": 957
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.UpdateAlienPartSilhouette()",
+    "old": "id",
+    "new": "iconId",
+    "line": 960
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs",
+    "member": "WorkshopMenu.UpdateAlienPartSilhouette()",
+    "old": "spriteData",
+    "new": "iconSpriteData",
+    "line": 961
+  }
+]

@@ -30,7 +30,8 @@ public class MotorWheel : BasePart
 		m_wheelPivot = transform.Find("WheelPivot");
 		m_fakeWheelPivot = transform.Find("FakeWheelPivot");
 		m_radius = GetComponent<SphereCollider>().radius;
-		m_circumference = 6.28318548f * m_radius;
+		const float radiansPerRevolution = 6.28318548f;
+		m_circumference = radiansPerRevolution * m_radius;
 		if (transform.Find("SupportCollider"))
 		{
 			m_supportCollider = transform.Find("SupportCollider").GetComponent<Collider>();
@@ -39,14 +40,14 @@ public class MotorWheel : BasePart
 
 	private void SpawnLoopingWheelSound()
 	{
-		loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.motorWheelLoop, transform).GetComponent<AudioSource>();
-		loopingWheelSound.volume = 0f;
+		m_loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.motorWheelLoop, transform).GetComponent<AudioSource>();
+		m_loopingWheelSound.volume = 0f;
 	}
 
 	private void SpawnLoopingWheelOnIceSound()
 	{
-		loopingWheelBrushSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.motorWheelOnIceLoop, transform).GetComponent<AudioSource>();
-		loopingWheelBrushSound.volume = 0f;
+		m_loopingWheelBrushSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.motorWheelOnIceLoop, transform).GetComponent<AudioSource>();
+		m_loopingWheelBrushSound.volume = 0f;
 	}
 
 	public override void InitializeEngine()
@@ -89,7 +90,8 @@ public class MotorWheel : BasePart
 		float eulerZ = transform.rotation.eulerAngles.z;
 		if (m_enabled && m_onIceSurface)
 		{
-			m_spinSpeed = 15f;
+			const float poweredIceSpinSpeed = 15f;
+			m_spinSpeed = poweredIceSpinSpeed;
 		}
 		m_angle += -360f * m_spinSpeed / m_circumference * Time.deltaTime;
 		if (m_wheelPivot)
@@ -98,10 +100,14 @@ public class MotorWheel : BasePart
 		}
 		if (m_fakeWheelPivot)
 		{
-			float fakeWheelAngle = -eulerZ + Mathf.Sin(2f * m_angle * 0.0174532924f) * 8f;
+			const float wobbleCyclesPerRevolution = 2f;
+			const float radiansPerDegree = 0.0174532924f;
+			const float wobbleAmplitudeDegrees = 8f;
+			float fakeWheelAngle = -eulerZ + Mathf.Sin(wobbleCyclesPerRevolution * m_angle * radiansPerDegree) * wobbleAmplitudeDegrees;
 			if (m_onIceSurface)
 			{
-				fakeWheelAngle *= 2f;
+				const float iceFakeWheelAngleMultiplier = 2f;
+				fakeWheelAngle *= iceFakeWheelAngleMultiplier;
 			}
 			m_fakeWheelPivot.transform.localRotation = Quaternion.AngleAxis(fakeWheelAngle, Vector3.forward);
 		}
@@ -115,82 +121,85 @@ public class MotorWheel : BasePart
 		{
 			if (m_onIceSurface && m_enabled)
 			{
-				loopingIceSurfaceSoundTime += Time.deltaTime;
+				const float iceBrushVolume = 0.4f;
+				const float iceBrushVolumeDropPerSpeed = 0.1f;
+				const float iceBrushLoopDelay = 1.4f;
+				m_iceSurfaceSoundElapsed += Time.deltaTime;
 				if (!m_playedIceSurfaceStart)
 				{
 					m_playedIceSurfaceStart = true;
-					loopingIceSurfaceSoundTime = 0f;
-					if (loopingWheelBrushSound)
+					m_iceSurfaceSoundElapsed = 0f;
+					if (m_loopingWheelBrushSound)
 					{
-						loopingWheelBrushSound.volume = 0f;
+						m_loopingWheelBrushSound.volume = 0f;
 					}
-					if (wheelBrushSoundStart)
+					if (m_iceSurfaceStartSound)
 					{
-						AudioOutput.Stop(wheelBrushSoundStart);
-						Destroy(wheelBrushSoundStart);
+						AudioOutput.Stop(m_iceSurfaceStartSound);
+						Destroy(m_iceSurfaceStartSound);
 					}
-					wheelBrushSoundStart = Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.motorWheelOnIceStart, transform);
-					if (wheelBrushSoundStart != null)
+					m_iceSurfaceStartSound = Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.motorWheelOnIceStart, transform);
+					if (m_iceSurfaceStartSound != null)
 					{
-						if (!lastGearboxState)
+						if (!m_lastGearboxState)
 						{
-							wheelBrushSoundStart.volume = 0.4f * (1f - Mathf.Clamp01(CachedRigidbody.linearVelocity.x * 0.1f));
+							m_iceSurfaceStartSound.volume = iceBrushVolume * (1f - Mathf.Clamp01(CachedRigidbody.linearVelocity.x * iceBrushVolumeDropPerSpeed));
 						}
 						else
 						{
-							wheelBrushSoundStart.volume = 0.4f * (1f - Mathf.Clamp01(-CachedRigidbody.linearVelocity.x * 0.1f));
+							m_iceSurfaceStartSound.volume = iceBrushVolume * (1f - Mathf.Clamp01(-CachedRigidbody.linearVelocity.x * iceBrushVolumeDropPerSpeed));
 						}
-						AudioOutput.Play(wheelBrushSoundStart);
+						AudioOutput.Play(m_iceSurfaceStartSound);
 					}
 				}
-				if (loopingIceSurfaceSoundTime > 1.4f)
+				if (m_iceSurfaceSoundElapsed > iceBrushLoopDelay)
 				{
-					if (!loopingWheelBrushSound)
+					if (!m_loopingWheelBrushSound)
 					{
 						SpawnLoopingWheelOnIceSound();
 					}
-					if (!lastGearboxState)
+					if (!m_lastGearboxState)
 					{
-						loopingWheelBrushSound.volume = 0.4f * (1f - Mathf.Clamp01(CachedRigidbody.linearVelocity.x * 0.1f));
+						m_loopingWheelBrushSound.volume = iceBrushVolume * (1f - Mathf.Clamp01(CachedRigidbody.linearVelocity.x * iceBrushVolumeDropPerSpeed));
 					}
 					else
 					{
-						loopingWheelBrushSound.volume = 0.4f * (1f - Mathf.Clamp01(-CachedRigidbody.linearVelocity.x * 0.1f));
+						m_loopingWheelBrushSound.volume = iceBrushVolume * (1f - Mathf.Clamp01(-CachedRigidbody.linearVelocity.x * iceBrushVolumeDropPerSpeed));
 					}
 				}
 			}
 			else
 			{
-				if (wheelBrushSoundStart)
+				if (m_iceSurfaceStartSound)
 				{
-					AudioOutput.Stop(wheelBrushSoundStart);
-					Destroy(wheelBrushSoundStart);
+					AudioOutput.Stop(m_iceSurfaceStartSound);
+					Destroy(m_iceSurfaceStartSound);
 				}
-				if (loopingWheelBrushSound)
+				if (m_loopingWheelBrushSound)
 				{
-					loopingWheelBrushSound.volume = 0f;
+					m_loopingWheelBrushSound.volume = 0f;
 				}
 			}
-			if (!loopingWheelSound)
+			if (!m_loopingWheelSound)
 			{
 				SpawnLoopingWheelSound();
 			}
-			loopingWheelSound.volume = 0.15f * (Mathf.Abs(m_spinSpeed) / referenceSpeed - 1f);
+			m_loopingWheelSound.volume = 0.15f * (Mathf.Abs(m_spinSpeed) / referenceSpeed - 1f);
 		}
 		else
 		{
-			if (loopingWheelSound)
+			if (m_loopingWheelSound)
 			{
-				loopingWheelSound.volume = 0f;
+				m_loopingWheelSound.volume = 0f;
 			}
-			if (loopingWheelBrushSound)
+			if (m_loopingWheelBrushSound)
 			{
-				loopingWheelBrushSound.volume = 0f;
+				m_loopingWheelBrushSound.volume = 0f;
 			}
-			if (wheelBrushSoundStart)
+			if (m_iceSurfaceStartSound)
 			{
-				AudioOutput.Stop(wheelBrushSoundStart);
-				Destroy(wheelBrushSoundStart);
+				AudioOutput.Stop(m_iceSurfaceStartSound);
+				Destroy(m_iceSurfaceStartSound);
 			}
 		}
 	}
@@ -206,11 +215,12 @@ public class MotorWheel : BasePart
 		{
 			m_thrustTimer += Time.deltaTime * 1f;
 			m_thrustTimer = Mathf.Min(m_thrustTimer, 1f);
-			m_thrust = Mathf.Pow(m_thrustTimer, 0.4f);
+			const float thrustRampExponent = 0.4f;
+			m_thrust = Mathf.Pow(m_thrustTimer, thrustRampExponent);
 			if (contraption.ConnectedToGearbox(this))
 			{
 				bool gearboxEnabled = contraption.GetGearbox(this).IsEnabled();
-				if (gearboxEnabled != lastGearboxState)
+				if (gearboxEnabled != m_lastGearboxState)
 				{
 					OnGearboxStateChanged();
 				}
@@ -218,7 +228,7 @@ public class MotorWheel : BasePart
 				{
 					m_thrust = -m_thrust;
 				}
-				lastGearboxState = gearboxEnabled;
+				m_lastGearboxState = gearboxEnabled;
 			}
 		}
 		else
@@ -228,7 +238,8 @@ public class MotorWheel : BasePart
 		}
 		m_lastPosition = m_wheelPivot.transform.position;
 		RaycastHit raycastHit;
-		bool hitGround = GamePhysics.Raycast(m_wheelPivot.transform.position, m_lastContactDirection, out raycastHit, m_radius + 0.1f);
+		const float contactProbeMargin = 0.1f;
+		bool hitGround = GamePhysics.Raycast(m_wheelPivot.transform.position, m_lastContactDirection, out raycastHit, m_radius + contactProbeMargin);
 		m_onIceSurface = false;
 		if (hitGround && raycastHit.collider != m_supportCollider)
 		{
@@ -237,24 +248,27 @@ public class MotorWheel : BasePart
 			m_lastForceDirection = forceDirection;
 			m_spinSpeed = 0f;
 			m_hasContact = true;
-			colliderRigidbody = raycastHit.collider.gameObject.GetComponent<Rigidbody>();
+			m_contactRigidbody = raycastHit.collider.gameObject.GetComponent<Rigidbody>();
 			if (m_enabled && m_maximumSpeed > 0f && wheelSpeed < m_maximumSpeed && wheelSpeed > -m_maximumSpeed)
 			{
 				float forceFactor = 1f - Mathf.Abs(wheelSpeed) / m_maximumSpeed;
-				forceFactor = Mathf.Pow(forceFactor, 0.5f);
+				const float forceFalloffExponent = 0.5f;
+				forceFactor = Mathf.Pow(forceFactor, forceFalloffExponent);
 				float force = m_thrust * m_maximumForce * forceFactor;
 				if (m_onIceSurface = raycastHit.transform.CompareTag("IceSurface"))
 				{
-					force *= 0.25f + Mathf.Clamp(wheelSpeed, 0f, m_maximumSpeed) / m_maximumSpeed * 0.5f;
+					const float iceTractionAtRest = 0.25f;
+					const float iceTractionSpeedGain = 0.5f;
+					force *= iceTractionAtRest + Mathf.Clamp(wheelSpeed, 0f, m_maximumSpeed) / m_maximumSpeed * iceTractionSpeedGain;
 				}
 				CachedRigidbody.AddForceAtPosition(force * forceDirection, raycastHit.point, ForceMode.Force);
-				if (!colliderRigidbody && raycastHit.collider.transform.parent != null)
+				if (!m_contactRigidbody && raycastHit.collider.transform.parent != null)
 				{
-					colliderRigidbody = raycastHit.collider.transform.parent.GetComponent<Rigidbody>();
+					m_contactRigidbody = raycastHit.collider.transform.parent.GetComponent<Rigidbody>();
 				}
-				if (colliderRigidbody != null && !colliderRigidbody.isKinematic)
+				if (m_contactRigidbody != null && !m_contactRigidbody.isKinematic)
 				{
-					colliderRigidbody.AddForceAtPosition(-force * forceDirection, raycastHit.point, ForceMode.Force);
+					m_contactRigidbody.AddForceAtPosition(-force * forceDirection, raycastHit.point, ForceMode.Force);
 				}
 			}
 			m_grounded = true;
@@ -262,7 +276,7 @@ public class MotorWheel : BasePart
 		else
 		{
 			m_hasContact = false;
-			colliderRigidbody = null;
+			m_contactRigidbody = null;
 			if (m_enabled)
 			{
 				m_spinSpeed = m_maximumSpeed;
@@ -273,7 +287,8 @@ public class MotorWheel : BasePart
 			}
 			else
 			{
-				m_spinSpeed *= 0.98f;
+				const float airborneSpinRetention = 0.98f;
+				m_spinSpeed *= airborneSpinRetention;
 			}
 		}
 	}
@@ -281,9 +296,9 @@ public class MotorWheel : BasePart
 	private float SpeedInDirection(Vector3 direction)
 	{
 		Vector3 partVelocity = GetComponent<Rigidbody>().linearVelocity;
-		if (colliderRigidbody)
+		if (m_contactRigidbody)
 		{
-			partVelocity -= colliderRigidbody.linearVelocity;
+			partVelocity -= m_contactRigidbody.linearVelocity;
 		}
 		return Vector3.Dot(partVelocity, direction);
 	}
@@ -342,13 +357,13 @@ public class MotorWheel : BasePart
 
 	private float m_thrustTimer;
 
-	private Rigidbody colliderRigidbody;
+	private Rigidbody m_contactRigidbody;
 
-	private AudioSource loopingWheelSound;
+	private AudioSource m_loopingWheelSound;
 
-	private AudioSource loopingWheelBrushSound;
+	private AudioSource m_loopingWheelBrushSound;
 
-	private AudioSource wheelBrushSoundStart;
+	private AudioSource m_iceSurfaceStartSound;
 
 	private bool m_grounded;
 
@@ -356,7 +371,7 @@ public class MotorWheel : BasePart
 
 	private bool m_playedIceSurfaceStart;
 
-	private bool lastGearboxState;
+	private bool m_lastGearboxState;
 
-	private float loopingIceSurfaceSoundTime;
+	private float m_iceSurfaceSoundElapsed;
 }

@@ -22,7 +22,9 @@ public class Spring : BasePart
 			m_visualization.transform.localScale = visualizationScale;
 			m_visualization.transform.position = 0.5f * (localConnection + remoteConnection);
 			Vector3 connectionDelta = remoteConnection - localConnection;
-			float visualizationAngle = Mathf.Atan2(connectionDelta.y, connectionDelta.x) * 57.29578f + 90f;
+			const float degreesPerRadian = 57.29578f;
+			const float springSpriteAngleOffsetDegrees = 90f;
+			float visualizationAngle = Mathf.Atan2(connectionDelta.y, connectionDelta.x) * degreesPerRadian + springSpriteAngleOffsetDegrees;
 			m_visualization.transform.rotation = Quaternion.Euler(0f, 0f, visualizationAngle);
 		}
 	}
@@ -31,7 +33,7 @@ public class Spring : BasePart
 	{
 		base.OnJointBreak(breakForce);
 		yield return null;
-		if (joint == null)
+		if (m_springJoint == null)
 		{
 			CreateSpringBody(BasePart.Direction.Down);
 		}
@@ -52,7 +54,8 @@ public class Spring : BasePart
 		}
 		Vector3 localConnection = transform.TransformPoint(m_localConnectionPoint);
 		Vector3 remoteConnection = m_connectedBody.transform.TransformPoint(m_remoteConnectionPoint);
-		if (Vector3.Distance(localConnection, remoteConnection) > 3f && !contraption.HasSuperGlue)
+		const float maxConnectionLength = 3f;
+		if (Vector3.Distance(localConnection, remoteConnection) > maxConnectionLength && !contraption.HasSuperGlue)
 		{
 			List<Joint> fixedJoints = contraption.FindPartFixedJoints(this);
 			for (int jointIndex = 0; jointIndex < fixedJoints.Count; jointIndex++)
@@ -76,19 +79,19 @@ public class Spring : BasePart
 		configurableJoint.zMotion = ConfigurableJointMotion.Locked;
 		configurableJoint.enablePreprocessing = false;
 		configurableJoint.configuredInWorldSpace = true;
-		configurableJoint.breakForce = 250f;
+		configurableJoint.breakForce = SpringBreakForce;
 		SoftJointLimitSpring linearLimitSpring = configurableJoint.linearLimitSpring;
-		linearLimitSpring.spring = 250f;
-		linearLimitSpring.damper = 20f;
+		linearLimitSpring.spring = SpringLimitStiffness;
+		linearLimitSpring.damper = SpringDamping;
 		configurableJoint.linearLimitSpring = linearLimitSpring;
 		SoftJointLimit linearLimit = configurableJoint.linearLimit;
-		linearLimit.limit = 0.1f;
-		linearLimit.bounciness = 1f;
+		linearLimit.limit = SpringLimit;
+		linearLimit.bounciness = SpringBounciness;
 		configurableJoint.linearLimit = linearLimit;
 		m_connectedBody = part.CachedRigidbody;
 		m_localConnectionPoint = new Vector3(0f, 0.5f, 0f);
 		m_remoteConnectionPoint = part.transform.InverseTransformPoint(transform.position - 0.5f * transform.up);
-		joint = configurableJoint;
+		m_springJoint = configurableJoint;
 		return configurableJoint;
 	}
 
@@ -106,12 +109,12 @@ public class Spring : BasePart
 		configurableJoint.enablePreprocessing = false;
 		configurableJoint.configuredInWorldSpace = true;
 		SoftJointLimitSpring linearLimitSpring = configurableJoint.linearLimitSpring;
-		linearLimitSpring.spring = 250f;
-		linearLimitSpring.damper = 20f;
+		linearLimitSpring.spring = SpringLimitStiffness;
+		linearLimitSpring.damper = SpringDamping;
 		configurableJoint.linearLimitSpring = linearLimitSpring;
 		SoftJointLimit linearLimit = configurableJoint.linearLimit;
-		linearLimit.limit = 0.1f;
-		linearLimit.bounciness = 1f;
+		linearLimit.limit = SpringLimit;
+		linearLimit.bounciness = SpringBounciness;
 		configurableJoint.linearLimit = linearLimit;
 		endpoint.transform.parent = transform;
 		if (m_connectedBody == null)
@@ -130,15 +133,15 @@ public class Spring : BasePart
 		}
 	}
 
-	private const float SPRING_LIMIT_SPRING = 250f;
+	private const float SpringLimitStiffness = 250f;
 
-	private const float SPRING_DAMPING = 20f;
+	private const float SpringDamping = 20f;
 
-	private const float SPRING_LIMIT = 0.1f;
+	private const float SpringLimit = 0.1f;
 
-	private const float SPRING_BOUNCINESS = 1f;
+	private const float SpringBounciness = 1f;
 
-	private const float SPRING_BREAK_FORCE = 250f;
+	private const float SpringBreakForce = 250f;
 
 	public GameObject m_endPointPrefab;
 
@@ -152,5 +155,5 @@ public class Spring : BasePart
 
 	private bool m_jointBroken;
 
-	private Joint joint;
+	private Joint m_springJoint;
 }

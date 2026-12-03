@@ -80,7 +80,6 @@ public static class WorldTextConverter
 			"Assets/Prefab/SnoutButton.prefab",
 			"Assets/Prefab/ScrapButton.prefab",
 			"Assets/Prefab/StarCountInfo.prefab",
-			"Assets/Prefab/AchievementPopup.prefab",
 			"Assets/Resources/ui/notificationpopup.prefab",
 			"Assets/Resources/ui/confirmationpopup.prefab",
 			"Assets/Resources/ui/aboutpage.prefab",

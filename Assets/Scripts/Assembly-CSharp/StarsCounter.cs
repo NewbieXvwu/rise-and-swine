@@ -1,4 +1,5 @@
-﻿using TMPro;
+﻿using RiseAndSwine.Modding;
+using TMPro;
 using UnityEngine;
 
 public class StarsCounter : WPFMonoBehaviour
@@ -39,7 +40,7 @@ public class StarsCounter : WPFMonoBehaviour
 	private void BoxCollected()
 	{
 		UpdateBoxCount();
-		transform.Find("AnimationNode").GetComponent<Animation>().Play();
+		PlayAnimationNode();
 		transform.Find("StarburstEffect").GetComponent<ParticleSystem>().Play();
 	}
 
@@ -53,4 +54,14 @@ public class StarsCounter : WPFMonoBehaviour
 	private TextMeshPro starsCounterText;
 
 	private string maxStars;
+	private void PlayAnimationNode()
+	{
+		Transform node = transform.Find("AnimationNode");
+		AnimationPlayback playback = node ? node.GetComponent<AnimationPlayback>() : null;
+		if (!node || !playback || !playback.Play())
+		{
+			Debug.LogError(node ? "Could not play the AnimationNode clip." : "StarsCounter has no AnimationNode child.", this);
+		}
+	}
+
 }

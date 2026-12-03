@@ -80,6 +80,7 @@ internal static class SpineBakeCallbackParity
 		{
 			Animation = owner.AddComponent<SkeletonAnimation>();
 			Animation.skeletonDataAsset = data;
+			Animation.initialSkinName = baked.InitialSkinName;
 			Fields.AnimationName.SetValue(Animation, initial);
 			Animation.loop = loop;
 			Animation.Initialize(false);
@@ -277,11 +278,15 @@ internal static class SpineBakeCallbackParity
 		int scenarios = 0;
 		int callbacks = 0;
 		int events = 0;
-		foreach (SpineBakeParity.Rig rig in SpineBakeParity.Batch1.Concat(SpineBakeParity.Batch2).Concat(SpineBakeParity.Batch3).Concat(SpineBakeParity.Batch4).Concat(SpineBakeParity.Batch5).Concat(SpineBakeParity.Batch6).Concat(SpineBakeParity.Batch7))
+		foreach (SpineBakeParity.Rig rig in new[] { SpineBakeParity.ElPorkado }
+			.Concat(SpineBakeParity.Batch1).Concat(SpineBakeParity.Batch2).Concat(SpineBakeParity.Batch3)
+			.Concat(SpineBakeParity.Batch4).Concat(SpineBakeParity.Batch5).Concat(SpineBakeParity.Batch6)
+			.Concat(SpineBakeParity.Batch7).Concat(SpineBakeParity.Batch7Constraints).Concat(SpineBakeParity.Batch8Ik)
+			.Concat(SpineBakeParity.Batch8Crates).Concat(SpineBakeParity.CrateRigs()))
 		{
 			SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.DataPath);
 			SkeletonData data = dataAsset.GetSkeletonData(false);
-			foreach (Scenario scenario in Scenarios(data))
+			foreach (Scenario scenario in Scenarios(data, rig.SkinName))
 			{
 				string error = RunScenario(rig, dataAsset, scenario, out int logged, out int fired);
 				if (error != null)
@@ -306,7 +311,7 @@ internal static class SpineBakeCallbackParity
 		return null;
 	}
 
-	private static IEnumerable<Scenario> Scenarios(SkeletonData data)
+	private static IEnumerable<Scenario> Scenarios(SkeletonData data, string skin)
 	{
 		var clips = new List<Spine.Animation>();
 		foreach (Spine.Animation animation in data.Animations)
@@ -317,6 +322,25 @@ internal static class SpineBakeCallbackParity
 		string b = clips[Math.Min(1, clips.Count - 1)].Name;
 		string c = clips[Math.Min(2, clips.Count - 1)].Name;
 		int Frames(Spine.Animation animation, float cycles) => Mathf.CeilToInt(animation.Duration * cycles * 60f) + 4;
+		if (skin != null && data.FindAnimation("Enter") is Spine.Animation intro && data.FindAnimation("Idle") is Spine.Animation idle)
+		{
+			yield return new Scenario
+			{
+				Name = "Enter complete to Idle",
+				Frames = Frames(intro, 1f) + Frames(idle, 1f),
+				Before = (side, frame) =>
+				{
+					if (frame != 0) return;
+					side.OnComplete = (actor, track, _) =>
+					{
+						if (track != 0) return;
+						actor.OnComplete = null;
+						actor.SetAnimation(0, "Idle", true);
+					};
+					side.SetAnimation(0, "Enter", false);
+				},
+			};
+		}
 
 		foreach (Spine.Animation clip in clips)
 		{
@@ -548,7 +572,7 @@ internal static class SpineBakeCallbackParity
 		var owner = new GameObject("SpineBakeCallbackParity");
 		try
 		{
-			using (var baked = new SpineBakeParity.BakedInstance(rig.PrefabPath, dataAsset, scenario.Initial, scenario.InitialLoop, rig.PlayerPath))
+			using (var baked = new SpineBakeParity.BakedInstance(rig.PrefabPath, dataAsset, scenario.Initial, scenario.InitialLoop, rig.PlayerPath, rig.SkinName))
 			{
 				var live = new LiveSide(owner, dataAsset, baked.Playback, scenario.Initial, scenario.InitialLoop);
 				var compact = new BakedSide(baked.Playback);
@@ -586,7 +610,9 @@ internal static class SpineBakeCallbackParity
 					{
 						baked.Playback.LateUpdate();
 					}
-					string poseError = SpineBakeParity.ComparePose(at, live.Animation.skeleton, baked.Playback, error);
+					string boneError = SpineBakeParity.CompareBones(at, live.Animation.skeleton, baked.Playback.Skeleton);
+					if (boneError != null) return boneError;
+					string poseError = SpineBakeParity.ComparePose(at, live.Animation.skeleton, baked.Playback, error, exactVertices: true);
 					if (poseError != null)
 					{
 						return poseError;

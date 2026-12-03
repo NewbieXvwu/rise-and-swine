@@ -61,15 +61,19 @@ public sealed class SpineCompactClipData
 	public float Duration;
 	/// <summary>Number of slots in the source skeleton; draw orders index them.</summary>
 	public int SlotCount;
+	/// <summary>SlotData.attachmentName per slot: the skin key of the setup attachment, or null.</summary>
+	public string[] SlotAttachments;
+	/// <summary>SkeletonData.skins in source order; the one named "default" is the default skin.</summary>
+	public SpineCompactSkin[] Skins;
 	public SpineCompactBoneSetup[] Setup;
 	/// <summary>The skeleton's setup constraints, repeated on every clip for a simple load.</summary>
 	public SpineCompactConstraint[] Constraints;
 	public SpineCompactConstraintTrack[] ConstraintTracks;
 	public SpineCompactBoneTrack[] Bones;
-	public SpineCompactEarTrack[] Ears;
 	public SpineCompactFollowerTrack[] Followers;
 	public SpineCompactSlotTrack[] Slots;
 	public SpineCompactColorTrack[] Colors;
+	public SpineCompactDeformTrack[] Deforms = Array.Empty<SpineCompactDeformTrack>();
 	/// <summary>The animation's draw-order timeline, or null when it has none.</summary>
 	public SpineCompactDrawOrderTrack DrawOrder;
 	public SpineCompactTransformSetup[] FollowerSetup;
@@ -90,33 +94,15 @@ public sealed class SpineCompactBoneSetup
 	public bool InheritScale = true;
 	public float ShearX;
 	public float ShearY;
+	/// <summary>BoneData.length, which the path constraint reads.</summary>
+	public float Length;
 }
 
 [Serializable]
 public sealed class SpineCompactBoneTrack
 {
 	public string Path;
-	/// <summary>0 = position, 1 = rotation (degrees), 2 = scale.</summary>
-	public int Kind;
-	public float DataX;
-	public float DataY;
-	public float DataRotation;
-	public float DataScaleX;
-	public float DataScaleY;
-	public float[] Times;
-	public float[] X;
-	public float[] Y;
-	public byte[] CurveTypes;
-	public int[] CurveOffsets;
-	public float[] Curves;
-}
-
-[Serializable]
-public sealed class SpineCompactEarTrack
-{
-	public string Path;
-	public string FacePath;
-	public string[] RotationChain;
+	/// <summary>0 = position, 1 = rotation (degrees), 2 = scale, 3 = shear; X/Y hold the keys, the Data fields the setup values.</summary>
 	public int Kind;
 	public float DataX;
 	public float DataY;
@@ -159,10 +145,21 @@ public sealed class SpineCompactFollowerTrack
 }
 
 /// <summary>
-/// An attachment timeline. The baker resolves each key through the skin, as
-/// Skeleton.GetAttachment does, so a name is the attachment's own name (the
-/// renderer's AttachmentName) and null means the slot is empty.
+/// An attachment timeline. Each key is the skin key the source timeline
+/// stores; playback resolves it through the current skin and then the default
+/// skin, as Skeleton.GetAttachment does. Null empties the slot.
 /// </summary>
+[Serializable]
+public sealed class SpineCompactDeformTrack
+{
+	public int SlotIndex;
+	public int[] MeshIndices;
+	public float[] Times;
+	public float[][] Vertices;
+	public byte[] CurveTypes;
+	public int[] CurveOffsets;
+}
+
 [Serializable]
 public sealed class SpineCompactSlotTrack
 {
@@ -180,7 +177,6 @@ public sealed class SpineCompactColorTrack
 	public Color[] Colors;
 	public byte[] CurveTypes;
 	public int[] CurveOffsets;
-	public float[] Curves;
 }
 
 /// <summary>A draw-order timeline: per key the slot index at each draw position, or null for the setup order.</summary>
@@ -204,9 +200,28 @@ public sealed class SpineCompactEvent
 	public string String;
 }
 
+/// <summary>
+/// One Spine skin: per entry the slot, the key and the attachment's own name.
+/// A drawn attachment has a SpineBakedRenderer with this skin, slot and name;
+/// a path attachment has none (the constraint holds its vertices).
+/// </summary>
+[Serializable]
+public sealed class SpineCompactSkin
+{
+	public string Name;
+	public int[] Slots;
+	public string[] Keys;
+	public string[] Names;
+	/// <summary>0 = drawn (region or mesh), 1 = path.</summary>
+	public byte[] Kinds;
+}
+
 [Serializable]
 public sealed class SpineCompactGeometry
 {
+	/// <summary>A region's RegionAttachment.offset (x1, y1 ... x4, y4) as Spine computed it; null for a mesh.</summary>
+	public float[] Offsets;
+	/// <summary>Mesh: the unweighted vertices. Legacy (no Offsets) region: the unit quad.</summary>
 	public Vector3[] Vertices;
 	public Vector2[] UVs;
 	public int[] Triangles;

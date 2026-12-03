@@ -35,18 +35,18 @@ public class Contraption : WPFMonoBehaviour
 				{
 					Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.SuperMagnetApplied);
 				}
-				foreach (BasePart basePart in m_parts)
+				foreach (BasePart part in m_parts)
 				{
-					if (basePart.m_partType == BasePart.PartType.Pig)
+					if (part.m_partType == BasePart.PartType.Pig)
 					{
-						SuperMagnet component = basePart.GetComponent<SuperMagnet>();
-						if (m_hasSuperMagnet && component == null)
+						SuperMagnet superMagnet = part.GetComponent<SuperMagnet>();
+						if (m_hasSuperMagnet && superMagnet == null)
 						{
-							basePart.gameObject.AddComponent<SuperMagnet>();
+							part.gameObject.AddComponent<SuperMagnet>();
 						}
-						else if (!m_hasSuperMagnet && component != null)
+						else if (!m_hasSuperMagnet && superMagnet != null)
 						{
-							Destroy(component);
+							Destroy(superMagnet);
 						}
 					}
 				}
@@ -155,14 +155,14 @@ public class Contraption : WPFMonoBehaviour
 
 	public bool ConnectedToGearbox(BasePart part)
 	{
-		int connectedComponent = part.ConnectedComponent;
-		return m_connectedComponents[connectedComponent].hasGearbox;
+		int componentIndex = part.ConnectedComponent;
+		return m_connectedComponents[componentIndex].hasGearbox;
 	}
 
 	public Gearbox GetGearbox(BasePart part)
 	{
-		int connectedComponent = part.ConnectedComponent;
-		return m_connectedComponents[connectedComponent].gearbox;
+		int componentIndex = part.ConnectedComponent;
+		return m_connectedComponents[componentIndex].gearbox;
 	}
 
 	public void SetCameraTarget(BasePart target)
@@ -177,53 +177,53 @@ public class Contraption : WPFMonoBehaviour
 
 	public void ChangeOneShotPartAmount(BasePart.PartType type, BasePart.Direction direction, int change)
 	{
-		int[] array;
-		if (m_oneShotPartAmount.TryGetValue(type, out array))
+		int[] countsByDirection;
+		if (m_oneShotPartAmount.TryGetValue(type, out countsByDirection))
 		{
-			array[(int)direction] += change;
+			countsByDirection[(int)direction] += change;
 		}
 		else if (change > 0)
 		{
-			array = new int[8];
-			array[(int)direction] = change;
-			m_oneShotPartAmount[type] = array;
+			countsByDirection = new int[8];
+			countsByDirection[(int)direction] = change;
+			m_oneShotPartAmount[type] = countsByDirection;
 		}
 	}
 
 	private static byte[] GetBytesFromString(string str)
 	{
-		byte[] array = new byte[str.Length * 2];
-		Buffer.BlockCopy(str.ToCharArray(), 0, array, 0, array.Length);
-		return array;
+		byte[] utf16Bytes = new byte[str.Length * 2];
+		Buffer.BlockCopy(str.ToCharArray(), 0, utf16Bytes, 0, utf16Bytes.Length);
+		return utf16Bytes;
 	}
 
 	public void ChangePoweredPartAmount(BasePart.PartType type, BasePart.Direction direction, int change)
 	{
-		int[] array;
-		if (m_poweredPartAmount.TryGetValue(type, out array))
+		int[] countsByDirection;
+		if (m_poweredPartAmount.TryGetValue(type, out countsByDirection))
 		{
-			array[(int)direction] += change;
+			countsByDirection[(int)direction] += change;
 		}
 		else if (change > 0)
 		{
-			array = new int[8];
-			array[(int)direction] = change;
-			m_poweredPartAmount[type] = array;
+			countsByDirection = new int[8];
+			countsByDirection[(int)direction] = change;
+			m_poweredPartAmount[type] = countsByDirection;
 		}
 	}
 
 	public void ChangePushablePartAmount(BasePart.PartType type, BasePart.Direction direction, int change)
 	{
-		int[] array;
-		if (m_pushablePartAmount.TryGetValue(type, out array))
+		int[] countsByDirection;
+		if (m_pushablePartAmount.TryGetValue(type, out countsByDirection))
 		{
-			array[(int)direction] += change;
+			countsByDirection[(int)direction] += change;
 		}
 		else if (change > 0)
 		{
-			array = new int[8];
-			array[(int)direction] = change;
-			m_pushablePartAmount[type] = array;
+			countsByDirection = new int[8];
+			countsByDirection[(int)direction] = change;
+			m_pushablePartAmount[type] = countsByDirection;
 		}
 	}
 
@@ -234,20 +234,20 @@ public class Contraption : WPFMonoBehaviour
 
 	public bool HasOneShotParts(BasePart.PartType type, BasePart.Direction direction)
 	{
-		int[] array;
-		return m_oneShotPartAmount.TryGetValue(type, out array) && array[(int)direction] > 0;
+		int[] countsByDirection;
+		return m_oneShotPartAmount.TryGetValue(type, out countsByDirection) && countsByDirection[(int)direction] > 0;
 	}
 
 	public bool HasPoweredParts(BasePart.PartType type, BasePart.Direction direction)
 	{
-		int[] array;
-		return m_poweredPartAmount.TryGetValue(type, out array) && array[(int)direction] > 0;
+		int[] countsByDirection;
+		return m_poweredPartAmount.TryGetValue(type, out countsByDirection) && countsByDirection[(int)direction] > 0;
 	}
 
 	public bool HasPushableParts(BasePart.PartType type, BasePart.Direction direction)
 	{
-		int[] array;
-		return m_pushablePartAmount.TryGetValue(type, out array) && array[(int)direction] > 0;
+		int[] countsByDirection;
+		return m_pushablePartAmount.TryGetValue(type, out countsByDirection) && countsByDirection[(int)direction] > 0;
 	}
 
 	public List<PartPlacementInfo> PartPlacements
@@ -260,7 +260,8 @@ public class Contraption : WPFMonoBehaviour
 
 	public bool IsMovementStopped()
 	{
-		return m_stopTimer > 0.5f;
+		const float stoppedSpeedHoldTime = 0.5f;
+		return m_stopTimer > stoppedSpeedHoldTime;
 	}
 
 	public float PowerConsumption
@@ -297,15 +298,15 @@ public class Contraption : WPFMonoBehaviour
 
 	public int GetPartCount(BasePart.PartType type)
 	{
-		int num = 0;
+		int matchingPartCount = 0;
 		for (int i = 0; i < m_parts.Count; i++)
 		{
 			if (m_parts[i].m_partType == type)
 			{
-				num++;
+				matchingPartCount++;
 			}
 		}
-		return num;
+		return matchingPartCount;
 	}
 
 	public bool IsBroken()
@@ -315,12 +316,12 @@ public class Contraption : WPFMonoBehaviour
 
 	public void SetGroundTouchTime(BasePart part)
 	{
-		int connectedComponent = part.ConnectedComponent;
-		if (connectedComponent >= 0 && connectedComponent < m_connectedComponents.Count)
+		int componentIndex = part.ConnectedComponent;
+		if (componentIndex >= 0 && componentIndex < m_connectedComponents.Count)
 		{
-			ConnectedComponent value = m_connectedComponents[connectedComponent];
-			value.groundTouchTime = Time.time;
-			m_connectedComponents[connectedComponent] = value;
+			ConnectedComponent component = m_connectedComponents[componentIndex];
+			component.groundTouchTime = Time.time;
+			m_connectedComponents[componentIndex] = component;
 		}
 	}
 
@@ -335,35 +336,39 @@ public class Contraption : WPFMonoBehaviour
 
 	public float GetEnginePowerFactor(BasePart part)
 	{
-		int connectedComponent = part.ConnectedComponent;
-		if (connectedComponent >= 0 && connectedComponent < m_connectedComponents.Count)
+		int componentIndex = part.ConnectedComponent;
+		if (componentIndex >= 0 && componentIndex < m_connectedComponents.Count)
 		{
-			ConnectedComponent connectedComponent2 = m_connectedComponents[connectedComponent];
-			float num = 0f;
-			float num2 = connectedComponent2.powerConsumption;
-			for (int i = 0; i < connectedComponent2.motorWheels.Count; i++)
+			ConnectedComponent component = m_connectedComponents[componentIndex];
+			float powerRatio = 0f;
+			float effectivePowerConsumption = component.powerConsumption;
+			for (int i = 0; i < component.motorWheels.Count; i++)
 			{
-				MotorWheel motorWheel = connectedComponent2.motorWheels[i];
+				MotorWheel motorWheel = component.motorWheels[i];
 				if (!motorWheel.HasContact)
 				{
-					num2 -= 0.9f * motorWheel.m_powerConsumption;
+					const float airborneWheelPowerDiscount = 0.9f;
+					effectivePowerConsumption -= airborneWheelPowerDiscount * motorWheel.m_powerConsumption;
 				}
 			}
-			if (num2 > 1f)
+			if (effectivePowerConsumption > 1f)
 			{
-				num = Mathf.Min(connectedComponent2.enginePower / num2, 10f);
+				const float maxEnginePowerRatio = 10f;
+				powerRatio = Mathf.Min(component.enginePower / effectivePowerConsumption, maxEnginePowerRatio);
 			}
-			else if (connectedComponent2.enginePower > 0f)
+			else if (component.enginePower > 0f)
 			{
-				num = 1f;
+				powerRatio = 1f;
 			}
-			if (num > 1f)
+			if (powerRatio > 1f)
 			{
-				return Mathf.Pow(num, 0.585f);
+				const float surplusPowerExponent = 0.585f;
+				return Mathf.Pow(powerRatio, surplusPowerExponent);
 			}
 			else
 			{
-				return Mathf.Pow(num, 0.75f);
+				const float limitedPowerExponent = 0.75f;
+				return Mathf.Pow(powerRatio, limitedPowerExponent);
 			}
 		}
 		return 0f;
@@ -404,11 +409,11 @@ public class Contraption : WPFMonoBehaviour
 
 	public BasePart FindPart(BasePart.PartType type)
 	{
-		foreach (BasePart basePart in m_parts)
+		foreach (BasePart part in m_parts)
 		{
-			if (basePart != null && basePart.m_partType == type)
+			if (part != null && part.m_partType == type)
 			{
-				return basePart;
+				return part;
 			}
 		}
 		return null;
@@ -438,25 +443,25 @@ public class Contraption : WPFMonoBehaviour
 	{
 		if (m_pig && m_cameraTarget == m_pig)
 		{
-			Vector3 position = m_pig.transform.position;
-			Rect result = new Rect(position.x, position.y, 0f, 0f);
+			Vector3 pigPosition = m_pig.transform.position;
+			Rect connectedPartsBounds = new Rect(pigPosition.x, pigPosition.y, 0f, 0f);
 			for (int i = 0; i < m_parts.Count; i++)
 			{
-				BasePart basePart = m_parts[i];
-				if (basePart && basePart.m_partType != BasePart.PartType.Rope && m_componentsConnectedByRope.Contains(basePart.ConnectedComponent) && basePart.m_partType != BasePart.PartType.Spring)
+				BasePart part = m_parts[i];
+				if (part && part.m_partType != BasePart.PartType.Rope && m_componentsConnectedByRope.Contains(part.ConnectedComponent) && part.m_partType != BasePart.PartType.Spring)
 				{
-					Vector3 position2 = basePart.transform.position;
-					Vector2 min = new Vector2(position2.x - 0.5f, position2.y - 0.5f);
-					Vector2 max = new Vector2(position2.x + 0.5f, position2.y + 0.5f);
-					Contraption.AddToBoundingBox(ref result, min, max);
+					Vector3 partPosition = part.transform.position;
+					Vector2 min = new Vector2(partPosition.x - 0.5f, partPosition.y - 0.5f);
+					Vector2 max = new Vector2(partPosition.x + 0.5f, partPosition.y + 0.5f);
+					Contraption.AddToBoundingBox(ref connectedPartsBounds, min, max);
 				}
 			}
-			return result;
+			return connectedPartsBounds;
 		}
 		if (m_cameraTarget)
 		{
-			Rect result2 = new Rect(m_cameraTarget.transform.position.x - 0.5f, m_cameraTarget.transform.position.y - 0.5f, 1f, 1f);
-			return result2;
+			Rect cameraTargetBounds = new Rect(m_cameraTarget.transform.position.x - 0.5f, m_cameraTarget.transform.position.y - 0.5f, 1f, 1f);
+			return cameraTargetBounds;
 		}
 		return default(Rect);
 	}
@@ -510,23 +515,23 @@ public class Contraption : WPFMonoBehaviour
 		{
 			case BasePart.Direction.Right:
 				{
-					BasePart part2 = FindPartAt(coordX + 1, coordY);
-					return CanConnectTo(part, part2, direction);
+					BasePart rightNeighbour = FindPartAt(coordX + 1, coordY);
+					return CanConnectTo(part, rightNeighbour, direction);
 				}
 			case BasePart.Direction.Up:
 				{
-					BasePart part2 = FindPartAt(coordX, coordY + 1);
-					return CanConnectTo(part, part2, direction);
+					BasePart upperNeighbour = FindPartAt(coordX, coordY + 1);
+					return CanConnectTo(part, upperNeighbour, direction);
 				}
 			case BasePart.Direction.Left:
 				{
-					BasePart part2 = FindPartAt(coordX - 1, coordY);
-					return CanConnectTo(part, part2, direction);
+					BasePart leftNeighbour = FindPartAt(coordX - 1, coordY);
+					return CanConnectTo(part, leftNeighbour, direction);
 				}
 			case BasePart.Direction.Down:
 				{
-					BasePart part2 = FindPartAt(coordX, coordY - 1);
-					return CanConnectTo(part, part2, direction);
+					BasePart lowerNeighbour = FindPartAt(coordX, coordY - 1);
+					return CanConnectTo(part, lowerNeighbour, direction);
 				}
 			default:
 				return false;
@@ -572,178 +577,180 @@ public class Contraption : WPFMonoBehaviour
 		{
 			m_enginePowerFactor = WPFMonoBehaviour.gameData.m_turboChargePowerFactor;
 		}
-		foreach (BasePart basePart in m_parts)
+		foreach (BasePart part in m_parts)
 		{
-			Vector3 localPosition = basePart.transform.localPosition;
+			Vector3 localPosition = part.transform.localPosition;
 			int x = Mathf.RoundToInt(localPosition.x);
 			int y = Mathf.RoundToInt(localPosition.y);
-			SetPartPos(x, y, basePart);
-			if (basePart.enclosedInto)
+			SetPartPos(x, y, part);
+			if (part.enclosedInto)
 			{
-				SetPartPos(x, y, basePart.enclosedInto);
+				SetPartPos(x, y, part.enclosedInto);
 			}
-			if (basePart.IsIntegralPart())
+			if (part.IsIntegralPart())
 			{
-				m_integralParts.Add(basePart);
+				m_integralParts.Add(part);
 			}
-			basePart.gameObject.tag = "Contraption";
-			for (int i = 0; i < basePart.transform.childCount; i++)
+			part.gameObject.tag = "Contraption";
+			for (int i = 0; i < part.transform.childCount; i++)
 			{
-				basePart.transform.GetChild(i).gameObject.tag = "Contraption";
+				part.transform.GetChild(i).gameObject.tag = "Contraption";
 			}
-			if (basePart.m_partType == BasePart.PartType.Pig)
+			if (part.m_partType == BasePart.PartType.Pig)
 			{
-				m_cameraTarget = basePart;
-				m_pig = basePart;
+				m_cameraTarget = part;
+				m_pig = part;
 			}
-			m_powerConsumption += basePart.m_powerConsumption;
+			m_powerConsumption += part.m_powerConsumption;
 		}
-		foreach (BasePart basePart2 in m_parts)
+		foreach (BasePart part in m_parts)
 		{
-			int coordX = basePart2.m_coordX;
-			int coordY = basePart2.m_coordY;
-			m_contraptionDataSet.AddPart(coordX, coordY, (int)basePart2.m_partType, basePart2.customPartIndex, basePart2.m_gridRotation, basePart2.m_flipped);
-			basePart2.contraption = this;
-			basePart2.EnsureRigidbody();
-			if (basePart2.m_jointConnectionType != BasePart.JointConnectionType.None)
+			int coordX = part.m_coordX;
+			int coordY = part.m_coordY;
+			m_contraptionDataSet.AddPart(coordX, coordY, (int)part.m_partType, part.customPartIndex, part.m_gridRotation, part.m_flipped);
+			part.contraption = this;
+			part.EnsureRigidbody();
+			if (part.m_jointConnectionType != BasePart.JointConnectionType.None)
 			{
-				BasePart basePart3 = FindPartAt(coordX + 1, coordY);
-				BasePart basePart4 = FindPartAt(coordX, coordY - 1);
-				if (basePart3 != null)
+				BasePart rightNeighbour = FindPartAt(coordX + 1, coordY);
+				BasePart lowerNeighbour = FindPartAt(coordX, coordY - 1);
+				if (rightNeighbour != null)
 				{
-					basePart3.contraption = this;
+					rightNeighbour.contraption = this;
 				}
-				if (basePart4 != null)
+				if (lowerNeighbour != null)
 				{
-					basePart4.contraption = this;
+					lowerNeighbour.contraption = this;
 				}
-				if (CanConnectTo(basePart2, basePart3, BasePart.Direction.Right))
+				if (CanConnectTo(part, rightNeighbour, BasePart.Direction.Right))
 				{
-					if (basePart2.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.Right || basePart2.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.LeftAndRight)
+					if (part.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.Right || part.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.LeftAndRight)
 					{
-						AddCustomConnectionBetweenParts(basePart2, basePart3);
+						AddCustomConnectionBetweenParts(part, rightNeighbour);
 					}
-					else if (basePart3.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.Left || basePart3.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.LeftAndRight)
+					else if (rightNeighbour.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.Left || rightNeighbour.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.LeftAndRight)
 					{
-						AddCustomConnectionBetweenParts(basePart3, basePart2);
+						AddCustomConnectionBetweenParts(rightNeighbour, part);
 					}
 					else
 					{
-						AddFixedJoint(basePart2, basePart3);
+						AddFixedJoint(part, rightNeighbour);
 					}
 				}
-				if (CanConnectTo(basePart2, basePart4, BasePart.Direction.Down))
+				if (CanConnectTo(part, lowerNeighbour, BasePart.Direction.Down))
 				{
-					if (basePart2.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.Down || basePart2.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.UpAndDown)
+					if (part.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.Down || part.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.UpAndDown)
 					{
-						AddCustomConnectionBetweenParts(basePart2, basePart4);
+						AddCustomConnectionBetweenParts(part, lowerNeighbour);
 					}
-					else if (basePart4.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.Up || basePart4.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.UpAndDown)
+					else if (lowerNeighbour.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.Up || lowerNeighbour.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.UpAndDown)
 					{
-						AddCustomConnectionBetweenParts(basePart4, basePart2);
+						AddCustomConnectionBetweenParts(lowerNeighbour, part);
 					}
 					else
 					{
-						AddFixedJoint(basePart2, basePart4);
+						AddFixedJoint(part, lowerNeighbour);
 					}
 				}
-				if (basePart2.m_partType == BasePart.PartType.Rope)
+				if (part.m_partType == BasePart.PartType.Rope)
 				{
-					BasePart.JointConnectionDirection customJointConnectionDirection = basePart2.GetCustomJointConnectionDirection();
-					BasePart basePart5;
-					BasePart basePart6;
+					BasePart.JointConnectionDirection customJointConnectionDirection = part.GetCustomJointConnectionDirection();
+					BasePart leftRopeAttachment;
+					BasePart rightRopeAttachment;
 					if (customJointConnectionDirection == BasePart.JointConnectionDirection.LeftAndRight)
 					{
-						basePart5 = FindPartAt(coordX - 1, coordY);
-						basePart6 = FindPartAt(coordX + 1, coordY);
+						leftRopeAttachment = FindPartAt(coordX - 1, coordY);
+						rightRopeAttachment = FindPartAt(coordX + 1, coordY);
 					}
 					else
 					{
-						basePart5 = FindPartAt(coordX, coordY + 1);
-						basePart6 = FindPartAt(coordX, coordY - 1);
+						leftRopeAttachment = FindPartAt(coordX, coordY + 1);
+						rightRopeAttachment = FindPartAt(coordX, coordY - 1);
 					}
-					if (basePart5 && basePart5.GetComponent<Rope>() && basePart5.GetComponent<Rope>().m_gridRotation != basePart2.m_gridRotation)
+					if (leftRopeAttachment && leftRopeAttachment.GetComponent<Rope>() && leftRopeAttachment.GetComponent<Rope>().m_gridRotation != part.m_gridRotation)
 					{
-						basePart5 = null;
+						leftRopeAttachment = null;
 					}
-					if (basePart6 && basePart6.GetComponent<Rope>() && basePart6.GetComponent<Rope>().m_gridRotation != basePart2.m_gridRotation)
+					if (rightRopeAttachment && rightRopeAttachment.GetComponent<Rope>() && rightRopeAttachment.GetComponent<Rope>().m_gridRotation != part.m_gridRotation)
 					{
-						basePart6 = null;
+						rightRopeAttachment = null;
 					}
-					if (basePart5 && !basePart5.GetComponent<Rope>() && !basePart5.GetComponent<Frame>() && !basePart5.GetComponent<Kicker>())
+					if (leftRopeAttachment && !leftRopeAttachment.GetComponent<Rope>() && !leftRopeAttachment.GetComponent<Frame>() && !leftRopeAttachment.GetComponent<Kicker>())
 					{
-						basePart5 = null;
+						leftRopeAttachment = null;
 					}
-					if (basePart6 && !basePart6.GetComponent<Rope>() && !basePart6.GetComponent<Frame>() && !basePart6.GetComponent<Kicker>())
+					if (rightRopeAttachment && !rightRopeAttachment.GetComponent<Rope>() && !rightRopeAttachment.GetComponent<Frame>() && !rightRopeAttachment.GetComponent<Kicker>())
 					{
-						basePart6 = null;
+						rightRopeAttachment = null;
 					}
-					if (basePart5)
+					if (leftRopeAttachment)
 					{
-						basePart5.EnsureRigidbody();
+						leftRopeAttachment.EnsureRigidbody();
 					}
-					if (basePart6)
+					if (rightRopeAttachment)
 					{
-						basePart6.EnsureRigidbody();
+						rightRopeAttachment.EnsureRigidbody();
 					}
-					basePart2.GetComponent<Rope>().Create(basePart5, basePart6);
-					m_ropes.Add(basePart2.GetComponent<Rope>());
+					part.GetComponent<Rope>().Create(leftRopeAttachment, rightRopeAttachment);
+					m_ropes.Add(part.GetComponent<Rope>());
 				}
 			}
-			if (basePart2.m_partType == BasePart.PartType.Spring)
+			if (part.m_partType == BasePart.PartType.Spring)
 			{
-				BasePart.Direction direction = BasePart.ConvertDirection(basePart2.GetCustomJointConnectionDirection());
-				BasePart partAt = GetPartAt(basePart2, direction);
-				if (!partAt || !CanConnectTo(basePart2, partAt, direction))
+				BasePart.Direction direction = BasePart.ConvertDirection(part.GetCustomJointConnectionDirection());
+				BasePart springNeighbour = GetPartAt(part, direction);
+				if (!springNeighbour || !CanConnectTo(part, springNeighbour, direction))
 				{
-					basePart2.GetComponent<Spring>().CreateSpringBody(direction);
+					part.GetComponent<Spring>().CreateSpringBody(direction);
 				}
 			}
-			if (basePart2.m_partType == BasePart.PartType.Pig && WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.m_disablePigCollisions && basePart2.m_enclosedInto != null)
+			if (part.m_partType == BasePart.PartType.Pig && WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.m_disablePigCollisions && part.m_enclosedInto != null)
 			{
-				basePart2.gameObject.layer = LayerMask.NameToLayer("NonCollidingPart");
+				part.gameObject.layer = LayerMask.NameToLayer("NonCollidingPart");
 			}
-			if (basePart2.m_partType == BasePart.PartType.KingPig || basePart2.m_partType == BasePart.PartType.GoldenPig)
+			if (part.m_partType == BasePart.PartType.KingPig || part.m_partType == BasePart.PartType.GoldenPig)
 			{
-				for (int i = 0; i <= 1; i++)
+				const int wingColumnDistance = 2;
+				const int wingColumnStride = 4;
+				for (int rowOffset = 0; rowOffset <= 1; rowOffset++)
 				{
-					for (int j = -2; j <= 2; j += 4)
+					for (int wingColumnOffset = -wingColumnDistance; wingColumnOffset <= wingColumnDistance; wingColumnOffset += wingColumnStride)
 					{
-						BasePart basePart7 = FindPartAt(coordX + j, coordY + i);
-						if (basePart7 && (basePart7.m_partType == BasePart.PartType.Wings || basePart7.m_partType == BasePart.PartType.MetalWing))
+						BasePart wingNeighbour = FindPartAt(coordX + wingColumnOffset, coordY + rowOffset);
+						if (wingNeighbour && (wingNeighbour.m_partType == BasePart.PartType.Wings || wingNeighbour.m_partType == BasePart.PartType.MetalWing))
 						{
-							basePart7.EnsureRigidbody();
-							if (basePart7.CachedCollider)
+							wingNeighbour.EnsureRigidbody();
+							if (wingNeighbour.CachedCollider)
 							{
-								Physics.IgnoreCollision(basePart2.CachedCollider, basePart7.CachedCollider);
+								Physics.IgnoreCollision(part.CachedCollider, wingNeighbour.CachedCollider);
 							}
 						}
 					}
-					for (int k = -1; k <= 1; k++)
+					for (int columnOffset = -1; columnOffset <= 1; columnOffset++)
 					{
-						if (k != 0 || i != 0)
+						if (columnOffset != 0 || rowOffset != 0)
 						{
-							BasePart basePart8 = FindPartAt(coordX + k, coordY + i);
-							if (basePart8)
+							BasePart neighbouringPart = FindPartAt(coordX + columnOffset, coordY + rowOffset);
+							if (neighbouringPart)
 							{
-								if (basePart8.m_partType == BasePart.PartType.WoodenFrame || basePart8.m_partType == BasePart.PartType.MetalFrame)
+								if (neighbouringPart.m_partType == BasePart.PartType.WoodenFrame || neighbouringPart.m_partType == BasePart.PartType.MetalFrame)
 								{
-									basePart8.EnsureRigidbody();
-									if (i == 0)
+									neighbouringPart.EnsureRigidbody();
+									if (rowOffset == 0)
 									{
-										AddFixedJoint(basePart2, basePart8);
+										AddFixedJoint(part, neighbouringPart);
 									}
 									else
 									{
-										Physics.IgnoreCollision(basePart2.CachedCollider, basePart8.CachedCollider);
+										Physics.IgnoreCollision(part.CachedCollider, neighbouringPart.CachedCollider);
 									}
 								}
-								else if (basePart8.m_partType == BasePart.PartType.Spring)
+								else if (neighbouringPart.m_partType == BasePart.PartType.Spring)
 								{
-									basePart8.EnsureRigidbody();
-									if (basePart8.CachedCollider)
+									neighbouringPart.EnsureRigidbody();
+									if (neighbouringPart.CachedCollider)
 									{
-										Physics.IgnoreCollision(basePart2.CachedCollider, basePart8.CachedCollider);
+										Physics.IgnoreCollision(part.CachedCollider, neighbouringPart.CachedCollider);
 									}
 								}
 							}
@@ -752,12 +759,12 @@ public class Contraption : WPFMonoBehaviour
 				}
 			}
 		}
-		for (int l = 0; l < m_parts.Count; l++)
+		for (int partIndex = 0; partIndex < m_parts.Count; partIndex++)
 		{
-			BasePart basePart9 = m_parts[l];
-			basePart9.contraption = this;
-			basePart9.enabled = true;
-			basePart9.Initialize();
+			BasePart part = m_parts[partIndex];
+			part.contraption = this;
+			part.enabled = true;
+			part.Initialize();
 		}
 		FindConnectedComponents();
 		FindComponentsConnectedByRope();
@@ -768,23 +775,23 @@ public class Contraption : WPFMonoBehaviour
 		{
 			MakeUnbreakable();
 		}
-		for (int m = 0; m < m_parts.Count; m++)
+		for (int partIndex = 0; partIndex < m_parts.Count; partIndex++)
 		{
-			BasePart basePart10 = m_parts[m];
-			basePart10.PostInitialize();
+			BasePart part = m_parts[partIndex];
+			part.PostInitialize();
 		}
-		int[] array;
-		if (m_oneShotPartAmount.TryGetValue(BasePart.PartType.Balloon, out array))
+		int[] balloonCountsByDirection;
+		if (m_oneShotPartAmount.TryGetValue(BasePart.PartType.Balloon, out balloonCountsByDirection))
 		{
-			int num = array[0];
-			if (num > 0)
+			int balloonCount = balloonCountsByDirection[0];
+			if (balloonCount > 0)
 			{
-				for (int n = 0; n < m_parts.Count; n++)
+				for (int partIndex = 0; partIndex < m_parts.Count; partIndex++)
 				{
-					BasePart basePart11 = m_parts[n];
-					if (basePart11.m_partType == BasePart.PartType.Balloon)
+					BasePart balloonPart = m_parts[partIndex];
+					if (balloonPart.m_partType == BasePart.PartType.Balloon)
 					{
-						basePart11.GetComponent<Balloon>().ConfigureExtraBalanceJoint(1f / (float)num);
+						balloonPart.GetComponent<Balloon>().ConfigureExtraBalanceJoint(1f / (float)balloonCount);
 					}
 				}
 			}
@@ -836,53 +843,53 @@ public class Contraption : WPFMonoBehaviour
 
 	public int EnginePoweredPartTypeCount()
 	{
-		int num = 0;
-		foreach (KeyValuePair<BasePart.PartType, int[]> keyValuePair in m_poweredPartAmount)
+		int poweredTypeDirectionCount = 0;
+		foreach (KeyValuePair<BasePart.PartType, int[]> poweredPartCounts in m_poweredPartAmount)
 		{
-			if (keyValuePair.Key != BasePart.PartType.Bellows)
+			if (poweredPartCounts.Key != BasePart.PartType.Bellows)
 			{
-				if (keyValuePair.Value[0] > 0)
+				if (poweredPartCounts.Value[0] > 0)
 				{
-					num++;
+					poweredTypeDirectionCount++;
 				}
-				if (keyValuePair.Value[1] > 0)
+				if (poweredPartCounts.Value[1] > 0)
 				{
-					num++;
+					poweredTypeDirectionCount++;
 				}
-				if (keyValuePair.Value[2] > 0)
+				if (poweredPartCounts.Value[2] > 0)
 				{
-					num++;
+					poweredTypeDirectionCount++;
 				}
-				if (keyValuePair.Value[3] > 0)
+				if (poweredPartCounts.Value[3] > 0)
 				{
-					num++;
+					poweredTypeDirectionCount++;
 				}
 			}
 		}
-		return num;
+		return poweredTypeDirectionCount;
 	}
 
 	public void CountActiveParts()
 	{
-		foreach (KeyValuePair<BasePart.PartType, int[]> keyValuePair in m_poweredPartAmount)
+		foreach (KeyValuePair<BasePart.PartType, int[]> poweredPartCounts in m_poweredPartAmount)
 		{
-			Array.Clear(keyValuePair.Value, 0, keyValuePair.Value.Length);
+			Array.Clear(poweredPartCounts.Value, 0, poweredPartCounts.Value.Length);
 		}
-		foreach (KeyValuePair<BasePart.PartType, int[]> keyValuePair2 in m_pushablePartAmount)
+		foreach (KeyValuePair<BasePart.PartType, int[]> pushablePartCounts in m_pushablePartAmount)
 		{
-			Array.Clear(keyValuePair2.Value, 0, keyValuePair2.Value.Length);
+			Array.Clear(pushablePartCounts.Value, 0, pushablePartCounts.Value.Length);
 		}
-		foreach (BasePart basePart in m_parts)
+		foreach (BasePart part in m_parts)
 		{
-			if (basePart.CanBeEnabled() && !basePart.IsEngine())
+			if (part.CanBeEnabled() && !part.IsEngine())
 			{
-				if (basePart.IsPowered())
+				if (part.IsPowered())
 				{
-					ChangePoweredPartAmount(basePart.m_partType, basePart.EffectDirection(), 1);
+					ChangePoweredPartAmount(part.m_partType, part.EffectDirection(), 1);
 				}
 				else
 				{
-					ChangePushablePartAmount(basePart.m_partType, basePart.EffectDirection(), 1);
+					ChangePushablePartAmount(part.m_partType, part.EffectDirection(), 1);
 				}
 			}
 		}
@@ -902,7 +909,7 @@ public class Contraption : WPFMonoBehaviour
 
 	public bool AllPoweredPartsEnabled()
 	{
-		bool result = false;
+		bool hasPoweredPart = false;
 		for (int i = 0; i < m_parts.Count; i++)
 		{
 			if (m_parts[i].m_powerConsumption > 0f)
@@ -911,10 +918,10 @@ public class Contraption : WPFMonoBehaviour
 				{
 					return false;
 				}
-				result = true;
+				hasPoweredPart = true;
 			}
 		}
-		return result;
+		return hasPoweredPart;
 	}
 
 	public bool AnyPartsEnabled(BasePart.PartType type, BasePart.Direction direction)
@@ -953,94 +960,94 @@ public class Contraption : WPFMonoBehaviour
 		}
 		else
 		{
-			int num = 0;
-			foreach (BasePart basePart in m_parts)
+			int disabledToggleCount = 0;
+			foreach (BasePart part in m_parts)
 			{
-				if (basePart.m_partType == type && basePart.EffectDirection() == direction && !basePart.IsEnabled() && basePart.CanBeEnabled() && basePart.HasOnOffToggle())
+				if (part.m_partType == type && part.EffectDirection() == direction && !part.IsEnabled() && part.CanBeEnabled() && part.HasOnOffToggle())
 				{
-					num++;
+					disabledToggleCount++;
 				}
 			}
-			bool startAll = num > 0;
+			bool startAll = disabledToggleCount > 0;
 			ActivateParts((BasePart part) => part.m_partType == type && part.EffectDirection() == direction && (startAll != part.IsEnabled() || !part.HasOnOffToggle()));
 		}
 	}
 
 	public void ActivateParts(Func<BasePart, bool> predicate)
 	{
-		foreach (BasePart basePart in new List<BasePart>(m_parts))
+		foreach (BasePart part in new List<BasePart>(m_parts))
 		{
-			if (basePart && predicate(basePart))
+			if (part && predicate(part))
 			{
-				basePart.ProcessTouch();
+				part.ProcessTouch();
 			}
 		}
 	}
 
 	private void ActivateOnePartOfType(BasePart.PartType type)
 	{
-		Vector3 vector = Vector3.zero;
-		float num = 0f;
-		foreach (BasePart basePart in m_parts)
+		Vector3 pigComponentCenter = Vector3.zero;
+		float pigComponentPartCount = 0f;
+		foreach (BasePart part in m_parts)
 		{
-			if (basePart != null && basePart.ConnectedComponent == m_pig.ConnectedComponent)
+			if (part != null && part.ConnectedComponent == m_pig.ConnectedComponent)
 			{
-				vector += basePart.transform.position;
-				num += 1f;
+				pigComponentCenter += part.transform.position;
+				pigComponentPartCount += 1f;
 			}
 		}
-		if (num > 0f)
+		if (pigComponentPartCount > 0f)
 		{
-			vector /= num;
+			pigComponentCenter /= pigComponentPartCount;
 		}
-		float num2 = 0f;
-		BasePart basePart2 = null;
-		foreach (BasePart basePart3 in m_parts)
+		float farthestDistance = 0f;
+		BasePart farthestMatchingPart = null;
+		foreach (BasePart candidatePart in m_parts)
 		{
-			if (basePart3 && basePart3.m_partType == type)
+			if (candidatePart && candidatePart.m_partType == type)
 			{
-				if (basePart3.m_partType != BasePart.PartType.Sandbag || basePart3.GetComponent<Sandbag>().IsAttached())
+				if (candidatePart.m_partType != BasePart.PartType.Sandbag || candidatePart.GetComponent<Sandbag>().IsAttached())
 				{
-					float num3 = Vector3.Distance(basePart3.transform.position, vector);
-					if (num3 > num2)
+					float distanceFromCenter = Vector3.Distance(candidatePart.transform.position, pigComponentCenter);
+					if (distanceFromCenter > farthestDistance)
 					{
-						num2 = num3;
-						basePart2 = basePart3;
+						farthestDistance = distanceFromCenter;
+						farthestMatchingPart = candidatePart;
 					}
 				}
 			}
 		}
-		if (basePart2)
+		if (farthestMatchingPart)
 		{
-			basePart2.ProcessTouch();
+			farthestMatchingPart.ProcessTouch();
 		}
 	}
 
 	public void ActivateAllPoweredParts()
 	{
-		int num = 0;
-		foreach (BasePart basePart in m_parts)
+		int disabledPoweredPartCount = 0;
+		foreach (BasePart part in m_parts)
 		{
-			if (basePart.CanBeEnabled() && !basePart.IsEnabled() && basePart.IsPowered())
+			if (part.CanBeEnabled() && !part.IsEnabled() && part.IsPowered())
 			{
-				num++;
+				disabledPoweredPartCount++;
 			}
 		}
-		bool flag = num > 0;
-		foreach (BasePart basePart2 in m_parts)
+		bool enablePoweredParts = disabledPoweredPartCount > 0;
+		foreach (BasePart part in m_parts)
 		{
-			if (basePart2.CanBeEnabled() && basePart2.IsPowered())
+			if (part.CanBeEnabled() && part.IsPowered())
 			{
-				if (flag)
+				if (enablePoweredParts)
 				{
-					if (!basePart2.IsEnabled())
+					if (!part.IsEnabled())
 					{
-						basePart2.SetEnabled(true);
+						part.SetEnabled(true);
 					}
 				}
-				else if (basePart2.IsEnabled())
+				else if (part.IsEnabled())
 				{
-					basePart2.SetEnabled(false);
+					part.SetEnabled(false);
 				}
 			}
 		}
@@ -1062,59 +1069,59 @@ public class Contraption : WPFMonoBehaviour
 
 	public int ActivateAllPoweredParts(int connectedComponent)
 	{
-		int num = 0;
-		int num2 = 0;
+		int toggleablePoweredPartCount = 0;
+		int disabledPoweredPartCount = 0;
 		for (int i = 0; i < m_parts.Count; i++)
 		{
 			if (m_parts[i].ConnectedComponent == connectedComponent && m_parts[i].CanBeEnabled() && !m_parts[i].IsEnabled() && m_parts[i].IsPowered())
 			{
-				num2++;
+				disabledPoweredPartCount++;
 			}
 		}
-		bool flag = num2 > 0;
-		for (int j = 0; j < m_parts.Count; j++)
+		bool enablePoweredParts = disabledPoweredPartCount > 0;
+		for (int partIndex = 0; partIndex < m_parts.Count; partIndex++)
 		{
-			if (m_parts[j].ConnectedComponent == connectedComponent && m_parts[j].CanBeEnabled() && m_parts[j].IsPowered())
+			if (m_parts[partIndex].ConnectedComponent == connectedComponent && m_parts[partIndex].CanBeEnabled() && m_parts[partIndex].IsPowered())
 			{
-				num++;
-				if (flag)
+				toggleablePoweredPartCount++;
+				if (enablePoweredParts)
 				{
-					if (!m_parts[j].IsEnabled())
+					if (!m_parts[partIndex].IsEnabled())
 					{
-						m_parts[j].SetEnabled(true);
+						m_parts[partIndex].SetEnabled(true);
 					}
 				}
-				else if (m_parts[j].IsEnabled())
+				else if (m_parts[partIndex].IsEnabled())
 				{
-					m_parts[j].SetEnabled(false);
+					m_parts[partIndex].SetEnabled(false);
 				}
 			}
 		}
-		return num;
+		return toggleablePoweredPartCount;
 	}
 
 	public void UpdateEngineStates(int connectedComponent)
 	{
-		int num = 0;
+		int enabledPoweredPartCount = 0;
 		for (int i = 0; i < m_parts.Count; i++)
 		{
-			BasePart basePart = m_parts[i];
-			if (basePart.ConnectedComponent == connectedComponent && basePart.CanBeEnabled() && basePart.IsEnabled() && basePart.IsPowered())
+			BasePart part = m_parts[i];
+			if (part.ConnectedComponent == connectedComponent && part.CanBeEnabled() && part.IsEnabled() && part.IsPowered())
 			{
-				num++;
+				enabledPoweredPartCount++;
 			}
 		}
-		EnableComponentEngines(connectedComponent, num > 0);
+		EnableComponentEngines(connectedComponent, enabledPoweredPartCount > 0);
 	}
 
 	private void EnableComponentEngines(int connectedComponent, bool enable)
 	{
 		for (int i = 0; i < m_parts.Count; i++)
 		{
-			BasePart basePart = m_parts[i];
-			if (basePart.IsEngine() && basePart.ConnectedComponent == connectedComponent)
+			BasePart engineCandidate = m_parts[i];
+			if (engineCandidate.IsEngine() && engineCandidate.ConnectedComponent == connectedComponent)
 			{
-				basePart.SetEnabled(enable);
+				engineCandidate.SetEnabled(enable);
 			}
 		}
 	}
@@ -1133,10 +1140,10 @@ public class Contraption : WPFMonoBehaviour
 		components.Enqueue(m_pig.ConnectedComponent);
 		while (components.Count > 0)
 		{
-			int num = components.Dequeue();
-			m_componentsConnectedByRope.Add(num);
-			visited.Add(num);
-			FindRopeConnections(num, ref components, visited);
+			int componentIndex = components.Dequeue();
+			m_componentsConnectedByRope.Add(componentIndex);
+			visited.Add(componentIndex);
+			FindRopeConnections(componentIndex, ref components, visited);
 		}
 	}
 
@@ -1150,27 +1157,27 @@ public class Contraption : WPFMonoBehaviour
 		{
 			return IsConnectedTo(part1, part2);
 		}
-		Rope component = part1.GetComponent<Rope>();
-		if (component.IsCut())
+		Rope rope = part1.GetComponent<Rope>();
+		if (rope.IsCut())
 		{
-			if (component.IsLeftPart(CachedCollider))
+			if (rope.IsLeftPart(CachedCollider))
 			{
-				if (component.LeftPart)
+				if (rope.LeftPart)
 				{
-					return IsConnectedTo(component.LeftPart, part2);
+					return IsConnectedTo(rope.LeftPart, part2);
 				}
 			}
-			else if (component.RightPart)
+			else if (rope.RightPart)
 			{
-				return IsConnectedTo(component.RightPart, part2);
+				return IsConnectedTo(rope.RightPart, part2);
 			}
 			return false;
 		}
-		if (component.LeftPart)
+		if (rope.LeftPart)
 		{
-			return IsConnectedTo(component.LeftPart, part2);
+			return IsConnectedTo(rope.LeftPart, part2);
 		}
-		return component.RightPart && IsConnectedTo(component.RightPart, part2);
+		return rope.RightPart && IsConnectedTo(rope.RightPart, part2);
 	}
 
 	public bool IsConnectedTo(BasePart part1, BasePart part2)
@@ -1182,13 +1189,13 @@ public class Contraption : WPFMonoBehaviour
 		components.Enqueue(part1.ConnectedComponent);
 		while (components.Count > 0)
 		{
-			int num = components.Dequeue();
-			if (num == part2.ConnectedComponent)
+			int componentIndex = components.Dequeue();
+			if (componentIndex == part2.ConnectedComponent)
 			{
 				return true;
 			}
-			visited.Add(num);
-			FindRopeConnections(num, ref components, visited);
+			visited.Add(componentIndex);
+			FindRopeConnections(componentIndex, ref components, visited);
 		}
 		return false;
 	}
@@ -1203,27 +1210,27 @@ public class Contraption : WPFMonoBehaviour
 		{
 			return m_componentsConnectedByRope.Contains(part.ConnectedComponent);
 		}
-		Rope component = part.GetComponent<Rope>();
-		if (component.IsCut())
+		Rope rope = part.GetComponent<Rope>();
+		if (rope.IsCut())
 		{
-			if (component.IsLeftPart(collider))
+			if (rope.IsLeftPart(collider))
 			{
-				if (component.LeftPart)
+				if (rope.LeftPart)
 				{
-					return m_componentsConnectedByRope.Contains(component.LeftPart.ConnectedComponent);
+					return m_componentsConnectedByRope.Contains(rope.LeftPart.ConnectedComponent);
 				}
 			}
-			else if (component.RightPart)
+			else if (rope.RightPart)
 			{
-				return m_componentsConnectedByRope.Contains(component.RightPart.ConnectedComponent);
+				return m_componentsConnectedByRope.Contains(rope.RightPart.ConnectedComponent);
 			}
 			return false;
 		}
-		if (component.LeftPart)
+		if (rope.LeftPart)
 		{
-			return m_componentsConnectedByRope.Contains(component.LeftPart.ConnectedComponent);
+			return m_componentsConnectedByRope.Contains(rope.LeftPart.ConnectedComponent);
 		}
-		return component.RightPart && m_componentsConnectedByRope.Contains(component.RightPart.ConnectedComponent);
+		return rope.RightPart && m_componentsConnectedByRope.Contains(rope.RightPart.ConnectedComponent);
 	}
 
 	private void FindRopeConnections(int component, ref Queue<int> components, HashSet<int> ignoreList)
@@ -1235,32 +1242,32 @@ public class Contraption : WPFMonoBehaviour
 			{
 				if (rope.LeftPart != null && rope.RightPart != null)
 				{
-					int num = rope.LeftPart.ConnectedComponent;
-					int num2 = rope.RightPart.ConnectedComponent;
-					int num3 = rope.ConnectedComponent;
-					if (num == component)
+					int leftComponentIndex = rope.LeftPart.ConnectedComponent;
+					int rightComponentIndex = rope.RightPart.ConnectedComponent;
+					int ropeComponentIndex = rope.ConnectedComponent;
+					if (leftComponentIndex == component)
 					{
-						if (!ignoreList.Contains(num2))
+						if (!ignoreList.Contains(rightComponentIndex))
 						{
-							components.Enqueue(num2);
+							components.Enqueue(rightComponentIndex);
 						}
 					}
-					else if (num2 == component)
+					else if (rightComponentIndex == component)
 					{
-						if (!ignoreList.Contains(num))
+						if (!ignoreList.Contains(leftComponentIndex))
 						{
-							components.Enqueue(num);
+							components.Enqueue(leftComponentIndex);
 						}
 					}
-					else if (num3 == component)
+					else if (ropeComponentIndex == component)
 					{
-						if (!ignoreList.Contains(num))
+						if (!ignoreList.Contains(leftComponentIndex))
 						{
-							components.Enqueue(num);
+							components.Enqueue(leftComponentIndex);
 						}
-						if (!ignoreList.Contains(num2))
+						if (!ignoreList.Contains(rightComponentIndex))
 						{
-							components.Enqueue(num2);
+							components.Enqueue(rightComponentIndex);
 						}
 					}
 				}
@@ -1295,62 +1302,62 @@ public class Contraption : WPFMonoBehaviour
 	{
 		int count = m_parts.Count;
 		DisjointSet disjointSet = new DisjointSet(count);
-		Dictionary<BasePart, int> dictionary = new Dictionary<BasePart, int>(count);
+		Dictionary<BasePart, int> partIndices = new Dictionary<BasePart, int>(count);
 		for (int i = 0; i < count; i++)
 		{
-			dictionary[m_parts[i]] = i;
+			partIndices[m_parts[i]] = i;
 		}
 		foreach (Contraption.JointConnection jointConnection in m_jointMap)
 		{
-			int x;
-			int y;
-			if (jointConnection.partA != null && jointConnection.partB != null && dictionary.TryGetValue(jointConnection.partA, out x) && dictionary.TryGetValue(jointConnection.partB, out y))
+			int partAIndex;
+			int partBIndex;
+			if (jointConnection.partA != null && jointConnection.partB != null && partIndices.TryGetValue(jointConnection.partA, out partAIndex) && partIndices.TryGetValue(jointConnection.partB, out partBIndex))
 			{
-				disjointSet.Union(x, y);
+				disjointSet.Union(partAIndex, partBIndex);
 			}
 		}
-		int[] array = new int[count];
-		for (int j = 0; j < count; j++)
+		int[] componentIndexByRoot = new int[count];
+		for (int rootIndex = 0; rootIndex < count; rootIndex++)
 		{
-			array[j] = -1;
+			componentIndexByRoot[rootIndex] = -1;
 		}
 		m_connectedComponents = new List<Contraption.ConnectedComponent>();
-		for (int k = 0; k < count; k++)
+		for (int partIndex = 0; partIndex < count; partIndex++)
 		{
-			int num = disjointSet.FindSet(k);
-			int num2 = array[num];
-			BasePart basePart = m_parts[k];
-			Contraption.ConnectedComponent connectedComponent = (num2 == -1) ? new Contraption.ConnectedComponent
+			int rootIndex = disjointSet.FindSet(partIndex);
+			int componentIndex = componentIndexByRoot[rootIndex];
+			BasePart part = m_parts[partIndex];
+			Contraption.ConnectedComponent connectedComponent = (componentIndex == -1) ? new Contraption.ConnectedComponent
 			{
 				motorWheels = new List<MotorWheel>()
-			} : m_connectedComponents[num2];
+			} : m_connectedComponents[componentIndex];
 			connectedComponent.partCount++;
-			connectedComponent.powerConsumption += basePart.m_powerConsumption;
-			connectedComponent.enginePower += basePart.m_enginePower * m_enginePowerFactor;
-			if (basePart.m_enginePower > 0f && basePart.m_partType != BasePart.PartType.Pig)
+			connectedComponent.powerConsumption += part.m_powerConsumption;
+			connectedComponent.enginePower += part.m_enginePower * m_enginePowerFactor;
+			if (part.m_enginePower > 0f && part.m_partType != BasePart.PartType.Pig)
 			{
 				connectedComponent.hasEngine = true;
 			}
-			if (basePart.m_partType == BasePart.PartType.Gearbox)
+			if (part.m_partType == BasePart.PartType.Gearbox)
 			{
 				connectedComponent.hasGearbox = true;
-				connectedComponent.gearbox = (basePart as Gearbox);
+				connectedComponent.gearbox = (part as Gearbox);
 			}
-			if (basePart.m_partType == BasePart.PartType.MotorWheel)
+			if (part.m_partType == BasePart.PartType.MotorWheel)
 			{
-				connectedComponent.motorWheels.Add(basePart as MotorWheel);
+				connectedComponent.motorWheels.Add(part as MotorWheel);
 			}
-			if (num2 == -1)
+			if (componentIndex == -1)
 			{
-				num2 = m_connectedComponents.Count;
+				componentIndex = m_connectedComponents.Count;
 				m_connectedComponents.Add(connectedComponent);
 			}
 			else
 			{
-				m_connectedComponents[num2] = connectedComponent;
+				m_connectedComponents[componentIndex] = connectedComponent;
 			}
-			basePart.ConnectedComponent = num2;
-			array[num] = num2;
+			part.ConnectedComponent = componentIndex;
+			componentIndexByRoot[rootIndex] = componentIndex;
 		}
 	}
 
@@ -1372,9 +1379,9 @@ public class Contraption : WPFMonoBehaviour
 
 	private void InitializeEngines()
 	{
-		foreach (BasePart basePart in m_parts)
+		foreach (BasePart part in m_parts)
 		{
-			basePart.InitializeEngine();
+			part.InitializeEngine();
 		}
 	}
 
@@ -1382,10 +1389,10 @@ public class Contraption : WPFMonoBehaviour
 	{
 		for (int i = 0; i < m_parts.Count; i++)
 		{
-			BasePart basePart = m_parts[i];
-			if (basePart != null)
+			BasePart part = m_parts[i];
+			if (part != null)
 			{
-				Destroy(basePart.gameObject);
+				Destroy(part.gameObject);
 			}
 		}
 		m_running = false;
@@ -1421,8 +1428,9 @@ public class Contraption : WPFMonoBehaviour
 			hingeJoint.anchor = part.transform.InverseTransformPoint(other.transform.position) * 0.5f;
 			hingeJoint.connectedAnchor = other.transform.InverseTransformPoint(part.transform.position) * 0.5f;
 			JointLimits limits = hingeJoint.limits;
-			limits.min = -0.1f;
-			limits.max = 0.1f;
+			const float hingeAngleLimitDegrees = 0.1f;
+			limits.min = -hingeAngleLimitDegrees;
+			limits.max = hingeAngleLimitDegrees;
 			hingeJoint.limits = limits;
 			hingeJoint.axis = Vector3.forward;
 			hingeJoint.useLimits = true;
@@ -1434,9 +1442,9 @@ public class Contraption : WPFMonoBehaviour
 		}
 		joint.connectedBody = other.CachedRigidbody;
 		joint.enablePreprocessing = (part.JointPreprocessing && other.JointPreprocessing);
-		float jointConnectionStrength = GetJointConnectionStrength(part.GetJointConnectionStrength());
-		float jointConnectionStrength2 = GetJointConnectionStrength(other.GetJointConnectionStrength());
-		float breakForce = jointConnectionStrength + jointConnectionStrength2;
+		float partStrength = GetJointConnectionStrength(part.GetJointConnectionStrength());
+		float otherPartStrength = GetJointConnectionStrength(other.GetJointConnectionStrength());
+		float breakForce = partStrength + otherPartStrength;
 		joint.breakForce = breakForce;
 		AddJointToMap(part, other, joint);
 	}
@@ -1444,13 +1452,13 @@ public class Contraption : WPFMonoBehaviour
 	public void MoveOnGrid(int dx, int dy)
 	{
 		m_partMap.Clear();
-		foreach (BasePart basePart in m_parts)
+		foreach (BasePart part in m_parts)
 		{
-			int num = basePart.m_coordX + dx;
-			int num2 = basePart.m_coordY + dy;
-			if (num >= WPFMonoBehaviour.levelManager.GridXMin && num <= WPFMonoBehaviour.levelManager.GridXMax && num2 >= 0 && num2 < WPFMonoBehaviour.levelManager.GridHeight)
+			int targetX = part.m_coordX + dx;
+			int targetY = part.m_coordY + dy;
+			if (targetX >= WPFMonoBehaviour.levelManager.GridXMin && targetX <= WPFMonoBehaviour.levelManager.GridXMax && targetY >= 0 && targetY < WPFMonoBehaviour.levelManager.GridHeight)
 			{
-				SetPartPos(num, num2, basePart);
+				SetPartPos(targetX, targetY, part);
 			}
 		}
 	}
@@ -1461,11 +1469,11 @@ public class Contraption : WPFMonoBehaviour
 		{
 			return false;
 		}
-		foreach (BasePart basePart in m_parts)
+		foreach (BasePart part in m_parts)
 		{
-			int num = basePart.m_coordX + dx;
-			int num2 = basePart.m_coordY + dy;
-			if (num < WPFMonoBehaviour.levelManager.GridXMin || num > WPFMonoBehaviour.levelManager.GridXMax || num2 < 0 || num2 >= WPFMonoBehaviour.levelManager.GridHeight)
+			int targetX = part.m_coordX + dx;
+			int targetY = part.m_coordY + dy;
+			if (targetX < WPFMonoBehaviour.levelManager.GridXMin || targetX > WPFMonoBehaviour.levelManager.GridXMax || targetY < 0 || targetY >= WPFMonoBehaviour.levelManager.GridHeight)
 			{
 				return false;
 			}
@@ -1479,8 +1487,11 @@ public class Contraption : WPFMonoBehaviour
 		{
 			part.m_coordX = x;
 			part.m_coordY = y;
-			float num = -(float)(x + 2 * y) / 100000f;
-			part.transform.localPosition = new Vector3((float)x, (float)y, -0.1f + part.m_ZOffset + num);
+			const int gridDepthRowWeight = 2;
+			const float gridDepthDivisor = 100000f;
+			const float basePartDepth = -0.1f;
+			float gridDepthOffset = -(float)(x + gridDepthRowWeight * y) / gridDepthDivisor;
+			part.transform.localPosition = new Vector3((float)x, (float)y, basePartDepth + part.m_ZOffset + gridDepthOffset);
 		}
 		if (part == null || part.m_enclosedInto == null)
 		{
@@ -1492,25 +1503,25 @@ public class Contraption : WPFMonoBehaviour
 	public BasePart FindPartAt(int x, int y)
 	{
 		int key = x + (y << 16);
-		BasePart result;
-		m_partMap.TryGetValue(key, out result);
-		return result;
+		BasePart part;
+		m_partMap.TryGetValue(key, out part);
+		return part;
 	}
 
 	public bool IsPartTypeAt(int x, int y, BasePart.PartType type, BasePart.GridRotation rotation)
 	{
 		int key = x + (y << 16);
-		BasePart basePart;
-		return m_partMap.TryGetValue(key, out basePart) && basePart && basePart.m_partType == type && basePart.m_gridRotation == rotation;
+		BasePart part;
+		return m_partMap.TryGetValue(key, out part) && part && part.m_partType == type && part.m_gridRotation == rotation;
 	}
 
 	public BasePart FindPartOfType(BasePart.PartType type)
 	{
-		foreach (BasePart basePart in m_parts)
+		foreach (BasePart part in m_parts)
 		{
-			if (basePart.m_partType == type)
+			if (part.m_partType == type)
 			{
-				return basePart;
+				return part;
 			}
 		}
 		return null;
@@ -1518,52 +1529,52 @@ public class Contraption : WPFMonoBehaviour
 
 	public List<BasePart> FindNeighbours(int x, int y)
 	{
-		List<BasePart> list = new List<BasePart>();
-		BasePart basePart = FindPartAt(x - 1, y);
-		if (basePart != null)
+		List<BasePart> neighbours = new List<BasePart>();
+		BasePart neighbour = FindPartAt(x - 1, y);
+		if (neighbour != null)
 		{
-			list.Add(basePart);
+			neighbours.Add(neighbour);
 		}
-		basePart = FindPartAt(x + 1, y);
-		if (basePart != null)
+		neighbour = FindPartAt(x + 1, y);
+		if (neighbour != null)
 		{
-			list.Add(basePart);
+			neighbours.Add(neighbour);
 		}
-		basePart = FindPartAt(x, y - 1);
-		if (basePart != null)
+		neighbour = FindPartAt(x, y - 1);
+		if (neighbour != null)
 		{
-			list.Add(basePart);
+			neighbours.Add(neighbour);
 		}
-		basePart = FindPartAt(x, y + 1);
-		if (basePart != null)
+		neighbour = FindPartAt(x, y + 1);
+		if (neighbour != null)
 		{
-			list.Add(basePart);
+			neighbours.Add(neighbour);
 		}
-		return list;
+		return neighbours;
 	}
 
 	public void RefreshNeighbours(int x, int y)
 	{
 		m_isValidationRequired = true;
-		BasePart basePart = FindPartAt(x - 1, y);
-		if (basePart != null)
+		BasePart leftNeighbour = FindPartAt(x - 1, y);
+		if (leftNeighbour != null)
 		{
-			basePart.OnChangeConnections();
+			leftNeighbour.OnChangeConnections();
 		}
-		BasePart basePart2 = FindPartAt(x + 1, y);
-		if (basePart2 != null)
+		BasePart rightNeighbour = FindPartAt(x + 1, y);
+		if (rightNeighbour != null)
 		{
-			basePart2.OnChangeConnections();
+			rightNeighbour.OnChangeConnections();
 		}
-		BasePart basePart3 = FindPartAt(x, y + 1);
-		if (basePart3 != null)
+		BasePart upperNeighbour = FindPartAt(x, y + 1);
+		if (upperNeighbour != null)
 		{
-			basePart3.OnChangeConnections();
+			upperNeighbour.OnChangeConnections();
 		}
-		BasePart basePart4 = FindPartAt(x, y - 1);
-		if (basePart4 != null)
+		BasePart lowerNeighbour = FindPartAt(x, y - 1);
+		if (lowerNeighbour != null)
 		{
-			basePart4.OnChangeConnections();
+			lowerNeighbour.OnChangeConnections();
 		}
 		if (m_currentGlue != Glue.Type.None)
 		{
@@ -1573,25 +1584,25 @@ public class Contraption : WPFMonoBehaviour
 
 	public void RefreshNeighboursVisual(int x, int y)
 	{
-		BasePart basePart = FindPartAt(x - 1, y);
-		if (basePart != null)
+		BasePart leftNeighbour = FindPartAt(x - 1, y);
+		if (leftNeighbour != null)
 		{
-			basePart.ChangeVisualConnections();
+			leftNeighbour.ChangeVisualConnections();
 		}
-		BasePart basePart2 = FindPartAt(x + 1, y);
-		if (basePart2 != null)
+		BasePart rightNeighbour = FindPartAt(x + 1, y);
+		if (rightNeighbour != null)
 		{
-			basePart2.ChangeVisualConnections();
+			rightNeighbour.ChangeVisualConnections();
 		}
-		BasePart basePart3 = FindPartAt(x, y + 1);
-		if (basePart3 != null)
+		BasePart upperNeighbour = FindPartAt(x, y + 1);
+		if (upperNeighbour != null)
 		{
-			basePart3.ChangeVisualConnections();
+			upperNeighbour.ChangeVisualConnections();
 		}
-		BasePart basePart4 = FindPartAt(x, y - 1);
-		if (basePart4 != null)
+		BasePart lowerNeighbour = FindPartAt(x, y - 1);
+		if (lowerNeighbour != null)
 		{
-			basePart4.ChangeVisualConnections();
+			lowerNeighbour.ChangeVisualConnections();
 		}
 		if (m_currentGlue != Glue.Type.None)
 		{
@@ -1606,15 +1617,15 @@ public class Contraption : WPFMonoBehaviour
 
 	public BasePart SetPartAt(int x, int y, BasePart newPart, bool refreshNeighbours)
 	{
-		BasePart basePart = RemovePartsAt(x, y);
+		BasePart previousPart = RemovePartsAt(x, y);
 		newPart.transform.parent = transform;
 		newPart.contraption = this;
 		SetPartPos(x, y, newPart);
 		m_parts.Add(newPart);
 		if (newPart.m_partType == BasePart.PartType.Pig && m_hasSuperMagnet)
 		{
-			SuperMagnet component = newPart.GetComponent<SuperMagnet>();
-			if (component == null)
+			SuperMagnet superMagnet = newPart.GetComponent<SuperMagnet>();
+			if (superMagnet == null)
 			{
 				newPart.gameObject.AddComponent<SuperMagnet>();
 			}
@@ -1627,46 +1638,46 @@ public class Contraption : WPFMonoBehaviour
 		{
 			ApplyNightVisionGoggles();
 		}
-		if (basePart && basePart.CanBeEnclosed() && newPart.CanEncloseParts())
+		if (previousPart && previousPart.CanBeEnclosed() && newPart.CanEncloseParts())
 		{
-			newPart.enclosedPart = basePart;
-			m_parts.Add(basePart);
+			newPart.enclosedPart = previousPart;
+			m_parts.Add(previousPart);
 		}
 		else
 		{
-			if (newPart.CanBeEnclosed() && basePart && basePart.CanEncloseParts())
+			if (newPart.CanBeEnclosed() && previousPart && previousPart.CanEncloseParts())
 			{
-				BasePart enclosedPart = basePart.enclosedPart;
-				basePart.enclosedPart = newPart;
-				m_parts.Add(basePart);
-				SetPartPos(x, y, basePart);
+				BasePart enclosedPart = previousPart.enclosedPart;
+				previousPart.enclosedPart = newPart;
+				m_parts.Add(previousPart);
+				SetPartPos(x, y, previousPart);
 				if (refreshNeighbours)
 				{
-					basePart.OnChangeConnections();
+					previousPart.OnChangeConnections();
 					RefreshNeighbours(x, y);
 				}
 				return enclosedPart;
 			}
-			if (basePart && basePart.enclosedPart && newPart.CanEncloseParts())
+			if (previousPart && previousPart.enclosedPart && newPart.CanEncloseParts())
 			{
-				newPart.enclosedPart = basePart.enclosedPart;
-				basePart.enclosedPart = null;
+				newPart.enclosedPart = previousPart.enclosedPart;
+				previousPart.enclosedPart = null;
 				m_parts.Add(newPart.enclosedPart);
 				if (refreshNeighbours)
 				{
 					newPart.OnChangeConnections();
 					RefreshNeighbours(x, y);
 				}
-				return basePart;
+				return previousPart;
 			}
-			if (basePart)
+			if (previousPart)
 			{
 				if (refreshNeighbours)
 				{
 					newPart.OnChangeConnections();
 					RefreshNeighbours(x, y);
 				}
-				return basePart;
+				return previousPart;
 			}
 		}
 		if (refreshNeighbours)
@@ -1680,43 +1691,43 @@ public class Contraption : WPFMonoBehaviour
 
 	public BasePart RemovePartsAt(int x, int y)
 	{
-		BasePart basePart = FindPartAt(x, y);
+		BasePart removedPart = FindPartAt(x, y);
 		SetPartPos(x, y, null);
-		if (basePart)
+		if (removedPart)
 		{
-			m_parts.Remove(basePart);
-			if (basePart.enclosedPart)
+			m_parts.Remove(removedPart);
+			if (removedPart.enclosedPart)
 			{
-				m_parts.Remove(basePart.enclosedPart);
+				m_parts.Remove(removedPart.enclosedPart);
 			}
 		}
-		return basePart;
+		return removedPart;
 	}
 
 	public BasePart RemovePartAt(int x, int y)
 	{
-		BasePart basePart = FindPartAt(x, y);
-		if (basePart)
+		BasePart removedPart = FindPartAt(x, y);
+		if (removedPart)
 		{
-			BasePart enclosedPart = basePart.enclosedPart;
+			BasePart enclosedPart = removedPart.enclosedPart;
 			if (enclosedPart)
 			{
-				basePart.enclosedPart = null;
+				removedPart.enclosedPart = null;
 				enclosedPart.enclosedInto = null;
-				SetPartPos(x, y, basePart);
-				basePart = enclosedPart;
+				SetPartPos(x, y, removedPart);
+				removedPart = enclosedPart;
 			}
 			else
 			{
 				SetPartPos(x, y, null);
 			}
 		}
-		if (basePart)
+		if (removedPart)
 		{
-			m_parts.Remove(basePart);
+			m_parts.Remove(removedPart);
 		}
 		RefreshNeighbours(x, y);
-		return basePart;
+		return removedPart;
 	}
 
 	public void RemovePart(BasePart part)
@@ -1735,18 +1746,18 @@ public class Contraption : WPFMonoBehaviour
 
 	public void RemoveAllDynamicParts()
 	{
-		List<BasePart> list = new List<BasePart>();
-		foreach (BasePart basePart in m_parts)
+		List<BasePart> dynamicParts = new List<BasePart>();
+		foreach (BasePart part in m_parts)
 		{
-			if (!basePart.m_static)
+			if (!part.m_static)
 			{
-				Destroy(basePart.gameObject);
-				list.Add(basePart);
+				Destroy(part.gameObject);
+				dynamicParts.Add(part);
 			}
 		}
-		foreach (BasePart basePart2 in list)
+		foreach (BasePart dynamicPart in dynamicParts)
 		{
-			RemovePartAt(basePart2.m_coordX, basePart2.m_coordY);
+			RemovePartAt(dynamicPart.m_coordX, dynamicPart.m_coordY);
 		}
 	}
 
@@ -1832,13 +1843,14 @@ public class Contraption : WPFMonoBehaviour
 
 	public bool Flip(BasePart part)
 	{
-		bool result = false;
+		bool orientationChanged = false;
 		if (part.m_autoAlign == BasePart.AutoAlignType.FlipVertically)
 		{
-			for (int i = 0; i < 3; i++)
+			const int maxFlipAttempts = 3;
+			for (int flipAttempt = 0; flipAttempt < maxFlipAttempts; flipAttempt++)
 			{
 				part.SetFlipped(!part.IsFlipped());
-				result = (i != 1);
+				orientationChanged = (flipAttempt != 1);
 				if (part.m_jointConnectionDirection == BasePart.JointConnectionDirection.Any || CanConnectTo(part, BasePart.ConvertDirection(part.GetJointConnectionDirection())))
 				{
 					break;
@@ -1852,14 +1864,16 @@ public class Contraption : WPFMonoBehaviour
 				part.RotateClockwise();
 				part.OnChangeConnections();
 				RefreshNeighboursVisual(part.m_coordX, part.m_coordY);
-				result = true;
+				orientationChanged = true;
 			}
 			else
 			{
-				for (int j = 0; j < 5; j++)
+				const int maxRotationAttempts = 5;
+				const int originalRotationAttemptIndex = 3;
+				for (int rotationAttempt = 0; rotationAttempt < maxRotationAttempts; rotationAttempt++)
 				{
 					part.RotateClockwise();
-					result = (j != 3);
+					orientationChanged = (rotationAttempt != originalRotationAttemptIndex);
 					if (part.GetComponent<Rope>())
 					{
 						if (part.m_gridRotation == BasePart.GridRotation.Deg_0 || part.m_gridRotation == BasePart.GridRotation.Deg_270)
@@ -1875,29 +1889,29 @@ public class Contraption : WPFMonoBehaviour
 				RefreshNeighboursVisual(part.m_coordX, part.m_coordY);
 			}
 		}
-		return result;
+		return orientationChanged;
 	}
 
 	private bool IsChassisPart(int coordX, int coordY)
 	{
-		BasePart basePart = FindPartAt(coordX, coordY);
-		return basePart && basePart.IsPartOfChassis();
+		BasePart part = FindPartAt(coordX, coordY);
+		return part && part.IsPartOfChassis();
 	}
 
 	private bool IsConnectionSourceTo(int coordX, int coordY, BasePart.Direction direction)
 	{
-		BasePart basePart = FindPartAt(coordX, coordY);
-		return basePart && basePart.m_jointConnectionType == BasePart.JointConnectionType.Source && (basePart.CanConnectTo(direction) || basePart.CanCustomConnectTo(direction));
+		BasePart sourcePart = FindPartAt(coordX, coordY);
+		return sourcePart && sourcePart.m_jointConnectionType == BasePart.JointConnectionType.Source && (sourcePart.CanConnectTo(direction) || sourcePart.CanCustomConnectTo(direction));
 	}
 
 	public bool CanPlaceSpecificPartAt(int coordX, int coordY, BasePart newPart)
 	{
-		BasePart basePart = FindPartAt(coordX, coordY);
-		if (basePart && basePart.enclosedPart)
+		BasePart occupyingPart = FindPartAt(coordX, coordY);
+		if (occupyingPart && occupyingPart.enclosedPart)
 		{
-			basePart = basePart.enclosedPart;
+			occupyingPart = occupyingPart.enclosedPart;
 		}
-		return !basePart || ((!basePart.m_static || (basePart.CanEncloseParts() && newPart.CanBeEnclosed())) && (!basePart.CanBeEnclosed() || !newPart.CanEncloseParts() || true));
+		return !occupyingPart || ((!occupyingPart.m_static || (occupyingPart.CanEncloseParts() && newPart.CanBeEnclosed())) && (!occupyingPart.CanBeEnclosed() || !newPart.CanEncloseParts() || true));
 	}
 
 	public void Update()
@@ -1909,26 +1923,26 @@ public class Contraption : WPFMonoBehaviour
 		if ((m_jointDetached & 1) != 0)
 		{
 			m_broken = true;
-			for (int i = m_jointMap.Count - 1; i >= 0; i--)
+			for (int jointIndex = m_jointMap.Count - 1; jointIndex >= 0; jointIndex--)
 			{
-				JointConnection item = m_jointMap[i];
-				if (item.joint == null || item.partA == null || item.partB == null)
+				JointConnection connection = m_jointMap[jointIndex];
+				if (connection.joint == null || connection.partA == null || connection.partB == null)
 				{
-					if (item.partA != null && item.partA.enclosedInto != null && item.partA.enclosedInto == item.partB)
+					if (connection.partA != null && connection.partA.enclosedInto != null && connection.partA.enclosedInto == connection.partB)
 					{
-						item.partA.enclosedInto.enclosedPart = null;
-						item.partA.enclosedInto.OnEnclosedPartDetached();
-						item.partA.m_enclosedInto = null;
-						item.partA.OnDetach();
+						connection.partA.enclosedInto.enclosedPart = null;
+						connection.partA.enclosedInto.OnEnclosedPartDetached();
+						connection.partA.m_enclosedInto = null;
+						connection.partA.OnDetach();
 					}
-					if (item.partB != null && item.partB.enclosedInto != null && item.partB.enclosedInto == item.partA)
+					if (connection.partB != null && connection.partB.enclosedInto != null && connection.partB.enclosedInto == connection.partA)
 					{
-						item.partB.enclosedInto.enclosedPart = null;
-						item.partB.enclosedInto.OnEnclosedPartDetached();
-						item.partB.m_enclosedInto = null;
-						item.partB.OnDetach();
+						connection.partB.enclosedInto.enclosedPart = null;
+						connection.partB.enclosedInto.OnEnclosedPartDetached();
+						connection.partB.m_enclosedInto = null;
+						connection.partB.OnDetach();
 					}
-					m_jointMap.RemoveAt(i);
+					m_jointMap.RemoveAt(jointIndex);
 				}
 			}
 			FindConnectedComponents();
@@ -1939,7 +1953,8 @@ public class Contraption : WPFMonoBehaviour
 		m_jointDetached >>= 1;
 		if (m_pig != null)
 		{
-			if (m_pig.CachedRigidbody.linearVelocity.magnitude < 0.2f)
+			const float stoppedPigSpeedThreshold = 0.2f;
+			if (m_pig.CachedRigidbody.linearVelocity.magnitude < stoppedPigSpeedThreshold)
 			{
 				m_stopTimer += Time.deltaTime;
 			}
@@ -1948,19 +1963,19 @@ public class Contraption : WPFMonoBehaviour
 				m_stopTimer = 0f;
 			}
 		}
-		for (int i = 0; i < GuiManager.PointerCount; i++)
+		for (int pointerIndex = 0; pointerIndex < GuiManager.PointerCount; pointerIndex++)
 		{
-			GuiManager.Pointer pointer = GuiManager.GetPointer(i);
+			GuiManager.Pointer pointer = GuiManager.GetPointer(pointerIndex);
 			if (pointer.down && !pointer.onWidget)
 			{
-				Vector3 position = pointer.position;
-				position.z = m_gameCamera.farClipPlane;
-				Vector3 vector = WPFMonoBehaviour.ScreenToZ0(position);
-				foreach (BasePart basePart in m_parts)
+				Vector3 screenPosition = pointer.position;
+				screenPosition.z = m_gameCamera.farClipPlane;
+				Vector3 worldTouchPosition = WPFMonoBehaviour.ScreenToZ0(screenPosition);
+				foreach (BasePart part in m_parts)
 				{
-					if (basePart && basePart.IsInInteractiveRadius(vector) && !basePart.enclosedPart && basePart.gameObject.layer != m_droppedSandbagLayer)
+					if (part && part.IsInInteractiveRadius(worldTouchPosition) && !part.enclosedPart && part.gameObject.layer != m_droppedSandbagLayer)
 					{
-						basePart.ProcessTouch(vector);
+						part.ProcessTouch(worldTouchPosition);
 						EventManager.Send(default(UserInputEvent));
 						break;
 					}
@@ -1992,9 +2007,9 @@ public class Contraption : WPFMonoBehaviour
 
 	public void RefreshConnections()
 	{
-		foreach (BasePart basePart in m_parts)
+		foreach (BasePart part in m_parts)
 		{
-			basePart.OnChangeConnections();
+			part.OnChangeConnections();
 		}
 	}
 
@@ -2039,14 +2054,15 @@ public class Contraption : WPFMonoBehaviour
 
 	public Contraption Clone()
 	{
-		GameObject gameObject = Instantiate<GameObject>(base.gameObject);
-		CopyActiveStates(base.gameObject, gameObject);
-		return gameObject.GetComponent<Contraption>();
+		GameObject clonedObject = Instantiate<GameObject>(base.gameObject);
+		CopyActiveStates(base.gameObject, clonedObject);
+		return clonedObject.GetComponent<Contraption>();
 	}
 
 	public bool ConsiderCollided()
 	{
-		return Time.time - m_timeLastCollided < 0.3f;
+		const float recentCollisionWindow = 0.3f;
+		return Time.time - m_timeLastCollided < recentCollisionWindow;
 	}
 
 	public bool ValidateContraption()
@@ -2056,74 +2072,74 @@ public class Contraption : WPFMonoBehaviour
 			return m_lastValidation;
 		}
 		m_isValidationRequired = false;
-		bool flag = false;
-		bool flag2 = false;
-		bool flag3 = false;
-		bool flag4 = false;
-		List<BasePart> list = new List<BasePart>();
-		List<BasePart> list2 = new List<BasePart>();
-		bool flag5 = true;
-		foreach (BasePart basePart in m_parts)
+		bool hasPig = false;
+		bool hasEgg = false;
+		bool hasPumpkin = false;
+		bool hasTimeBomb = false;
+		List<BasePart> connectedChassisParts = new List<BasePart>();
+		List<BasePart> chassisParts = new List<BasePart>();
+		bool allPartsValid = true;
+		foreach (BasePart part in m_parts)
 		{
-			if (basePart.m_partType == BasePart.PartType.Pig)
+			if (part.m_partType == BasePart.PartType.Pig)
 			{
-				flag = true;
+				hasPig = true;
 			}
-			if (basePart.m_partType == BasePart.PartType.Egg)
+			if (part.m_partType == BasePart.PartType.Egg)
 			{
-				flag2 = true;
+				hasEgg = true;
 			}
-			if (basePart.m_partType == BasePart.PartType.Pumpkin)
+			if (part.m_partType == BasePart.PartType.Pumpkin)
 			{
-				flag3 = true;
+				hasPumpkin = true;
 			}
-			if (basePart.m_partType == BasePart.PartType.TimeBomb)
+			if (part.m_partType == BasePart.PartType.TimeBomb)
 			{
-				flag4 = true;
+				hasTimeBomb = true;
 			}
-			if (basePart.IsPartOfChassis())
+			if (part.IsPartOfChassis())
 			{
-				if (list.Count == 0)
+				if (connectedChassisParts.Count == 0)
 				{
-					list.Add(basePart);
+					connectedChassisParts.Add(part);
 				}
-				list2.Add(basePart);
+				chassisParts.Add(part);
 			}
-			if (!basePart.ValidatePart())
+			if (!part.ValidatePart())
 			{
-				flag5 = false;
+				allPartsValid = false;
 			}
 		}
-		bool flag6;
-		bool flag7;
+		bool connectedAnotherChassisPart;
+		bool allChassisPartsConnected;
 		do
 		{
-			flag6 = false;
-			flag7 = true;
-			foreach (BasePart basePart2 in list2)
+			connectedAnotherChassisPart = false;
+			allChassisPartsConnected = true;
+			foreach (BasePart chassisPart in chassisParts)
 			{
-				if (!list.Contains(basePart2))
+				if (!connectedChassisParts.Contains(chassisPart))
 				{
-					List<BasePart> list3 = FindNeighbours(basePart2.m_coordX, basePart2.m_coordY);
-					foreach (BasePart basePart3 in list3)
+					List<BasePart> neighbours = FindNeighbours(chassisPart.m_coordX, chassisPart.m_coordY);
+					foreach (BasePart neighbour in neighbours)
 					{
-						if (basePart3 && list.Contains(basePart3))
+						if (neighbour && connectedChassisParts.Contains(neighbour))
 						{
-							flag6 = true;
-							list.Add(basePart2);
+							connectedAnotherChassisPart = true;
+							connectedChassisParts.Add(chassisPart);
 							break;
 						}
 					}
-					flag7 = false;
+					allChassisPartsConnected = false;
 				}
 			}
 		}
-		while (flag6);
-		if (WPFMonoBehaviour.levelManager.RequireConnectedContraption && !flag7)
+		while (connectedAnotherChassisPart);
+		if (WPFMonoBehaviour.levelManager.RequireConnectedContraption && !allChassisPartsConnected)
 		{
 			return m_lastValidation = false;
 		}
-		if (!flag5 || !flag || (WPFMonoBehaviour.levelManager.EggRequired && !flag2) || (WPFMonoBehaviour.levelManager.PumpkinRequired && !flag3) || (WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode && !flag4))
+		if (!allPartsValid || !hasPig || (WPFMonoBehaviour.levelManager.EggRequired && !hasEgg) || (WPFMonoBehaviour.levelManager.PumpkinRequired && !hasPumpkin) || (WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode && !hasTimeBomb))
 		{
 			return m_lastValidation = false;
 		}
@@ -2132,40 +2148,40 @@ public class Contraption : WPFMonoBehaviour
 
 	public void MakeUnbreakable()
 	{
-		foreach (JointConnection JointConnection in m_jointMap)
+		foreach (JointConnection connection in m_jointMap)
 		{
-			if (JointConnection.joint != null)
+			if (connection.joint != null)
 			{
-				JointConnection.joint.breakForce = float.PositiveInfinity;
+				connection.joint.breakForce = float.PositiveInfinity;
 			}
 		}
 	}
 
 	public List<Joint> FindPartFixedJoints(BasePart part)
 	{
-		List<Joint> list = new List<Joint>();
-		BasePart basePart = (part.enclosedInto == null) ? ((part.enclosedPart == null) ? null : part.enclosedPart) : part.enclosedInto;
+		List<Joint> fixedAndHingeJoints = new List<Joint>();
+		BasePart enclosurePartner = (part.enclosedInto == null) ? ((part.enclosedPart == null) ? null : part.enclosedPart) : part.enclosedInto;
 		for (int i = 0; i < m_jointMap.Count; i++)
 		{
-			JointConnection JointConnection = m_jointMap[i];
-			if (JointConnection.joint != null && (JointConnection.joint is FixedJoint || JointConnection.joint is HingeJoint))
+			JointConnection connection = m_jointMap[i];
+			if (connection.joint != null && (connection.joint is FixedJoint || connection.joint is HingeJoint))
 			{
-				if (JointConnection.partA == part || JointConnection.partB == part || (basePart != null && (JointConnection.partA == basePart || JointConnection.partB == basePart)))
+				if (connection.partA == part || connection.partB == part || (enclosurePartner != null && (connection.partA == enclosurePartner || connection.partB == enclosurePartner)))
 				{
-					list.Add(JointConnection.joint);
+					fixedAndHingeJoints.Add(connection.joint);
 				}
 			}
 		}
-		return list;
+		return fixedAndHingeJoints;
 	}
 
 	public void DestroyAllJoints()
 	{
-		foreach (JointConnection JointConnection in m_jointMap)
+		foreach (JointConnection connection in m_jointMap)
 		{
-			if (JointConnection.joint != null)
+			if (connection.joint != null)
 			{
-				Destroy(JointConnection.joint);
+				Destroy(connection.joint);
 			}
 		}
 		m_jointMap.Clear();
@@ -2173,11 +2189,11 @@ public class Contraption : WPFMonoBehaviour
 
 	public void AddJointToMap(BasePart endJointA, BasePart endJointB, Joint joint)
 	{
-		JointConnection item;
-		item.partA = endJointA;
-		item.partB = endJointB;
-		item.joint = joint;
-		m_jointMap.Add(item);
+		JointConnection connection;
+		connection.partA = endJointA;
+		connection.partB = endJointB;
+		connection.joint = joint;
+		m_jointMap.Add(connection);
 	}
 
 	public bool HasComponentEngine(int componentIndex)
@@ -2198,8 +2214,8 @@ public class Contraption : WPFMonoBehaviour
 	{
 		for (int i = 0; i < m_parts.Count; i++)
 		{
-			BasePart basePart = m_parts[i];
-			if (basePart.ConnectedComponent == componentIndex && basePart.IsEnabled() && basePart.IsPowered())
+			BasePart part = m_parts[i];
+			if (part.ConnectedComponent == componentIndex && part.IsEnabled() && part.IsPowered())
 			{
 				return true;
 			}
@@ -2225,26 +2241,26 @@ public class Contraption : WPFMonoBehaviour
 
 	private void AddTurboChargeEffect(GameObject part)
 	{
-		Transform x = part.transform.Find(WPFMonoBehaviour.gameData.m_turboChargeEffect.name);
-		if (x == null)
+		Transform existingEffect = part.transform.Find(WPFMonoBehaviour.gameData.m_turboChargeEffect.name);
+		if (existingEffect == null)
 		{
-			GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_turboChargeEffect, part.transform.position, Quaternion.identity);
-			gameObject.name = WPFMonoBehaviour.gameData.m_turboChargeEffect.name;
-			gameObject.transform.parent = part.transform;
+			GameObject effectObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_turboChargeEffect, part.transform.position, Quaternion.identity);
+			effectObject.name = WPFMonoBehaviour.gameData.m_turboChargeEffect.name;
+			effectObject.transform.parent = part.transform;
 		}
 	}
 
 	private void ResetTurboCharge()
 	{
 		m_enginePowerFactor = 1f;
-		foreach (BasePart basePart in m_parts)
+		foreach (BasePart part in m_parts)
 		{
-			if (basePart.IsEngine())
+			if (part.IsEngine())
 			{
-				Transform transform = basePart.transform.Find(WPFMonoBehaviour.gameData.m_turboChargeEffect.name);
-				if (transform)
+				Transform effectTransform = part.transform.Find(WPFMonoBehaviour.gameData.m_turboChargeEffect.name);
+				if (effectTransform)
 				{
-					Destroy(transform.gameObject);
+					Destroy(effectTransform.gameObject);
 				}
 			}
 		}
@@ -2257,20 +2273,20 @@ public class Contraption : WPFMonoBehaviour
 			Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.TurboChargeApplied);
 		}
 		m_enginePowerFactor = WPFMonoBehaviour.gameData.m_turboChargePowerFactor;
-		foreach (BasePart basePart in m_parts)
+		foreach (BasePart part in m_parts)
 		{
-			if (basePart.IsEngine())
+			if (part.IsEngine())
 			{
-				AddTurboChargeEffect(basePart.gameObject);
+				AddTurboChargeEffect(part.gameObject);
 			}
 		}
 	}
 
 	private void ApplyNightVisionGoggles()
 	{
-		foreach (BasePart basePart in m_parts)
+		foreach (BasePart part in m_parts)
 		{
-			if (basePart.m_partType == BasePart.PartType.Pig)
+			if (part.m_partType == BasePart.PartType.Pig)
 			{
 				if (nightVisionGogglesPrefab == null)
 				{
@@ -2279,22 +2295,22 @@ public class Contraption : WPFMonoBehaviour
 				if (m_hasNightVision && nightVisionGoggles == null)
 				{
 					nightVisionGoggles = Instantiate<GameObject>(nightVisionGogglesPrefab);
-					nightVisionGoggles.transform.parent = basePart.transform.Find("PigVisualization/Face/MaskHolder");
+					nightVisionGoggles.transform.parent = part.transform.Find("PigVisualization/Face/MaskHolder");
 					nightVisionGoggles.transform.localPosition = Vector3.up * 0.02f;
 					nightVisionGoggles.transform.localScale = Vector3.one;
-					PigHat componentInChildren = basePart.transform.GetComponentInChildren<PigHat>(true);
-					if (componentInChildren)
+					PigHat pigHat = part.transform.GetComponentInChildren<PigHat>(true);
+					if (pigHat)
 					{
-						componentInChildren.Show(false);
+						pigHat.Show(false);
 					}
 				}
 				else if (!m_hasNightVision && nightVisionGoggles != null)
 				{
 					Destroy(nightVisionGoggles);
-					PigHat componentInChildren2 = basePart.transform.GetComponentInChildren<PigHat>(true);
-					if (componentInChildren2)
+					PigHat pigHat = part.transform.GetComponentInChildren<PigHat>(true);
+					if (pigHat)
 					{
-						componentInChildren2.Show(true);
+						pigHat.Show(true);
 					}
 				}
 			}

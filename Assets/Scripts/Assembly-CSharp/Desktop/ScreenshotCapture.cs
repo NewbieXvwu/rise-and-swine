@@ -40,7 +40,8 @@ using UnityEngine.UIElements;
 //   the same Time.time in every run, with the same physics step phase.
 // - GameTime.CaptureRealtime makes the realtime deltas (RealtimeSkeletonAnimation,
 //   the menu shine, scrolling textures) advance by captureDeltaTime too, so
-//   they no longer differ by wall-clock time between runs;
+//   they no longer differ by wall-clock time between runs. The optional
+//   -rs-capture-pin-realtime also pins Update during startup;
 // - UnityEngine.Random is reseeded before every target, so blinking, facial
 //   expressions and the other random visuals replay the same sequence;
 // - particle systems are restarted with a fixed seed when a target is ready;
@@ -76,6 +77,8 @@ using UnityEngine.UIElements;
 // capture, for tools/screenshots/text_pairs.py to cut out and compare.
 public class ScreenshotCapture : MonoBehaviour
 {
+	internal static bool PinRealtime { get; private set; }
+
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 	private static void Bootstrap()
 	{
@@ -101,6 +104,7 @@ public class ScreenshotCapture : MonoBehaviour
 		}
 #endif
 		// Held still until the main menu is up, like every later load.
+		PinRealtime = ScreenshotCapture.HasFlag("-rs-capture-pin-realtime");
 		Time.captureDeltaTime = FrozenStep;
 		Application.runInBackground = true;
 		GameObject gameObject = new GameObject("RS Screenshot Capture");
@@ -199,6 +203,7 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private void OnDestroy()
 	{
+		PinRealtime = false;
 		GameTime.CaptureRealtime = false;
 		GameTime.CaptureRealtimeFrozen = false;
 		Time.captureDeltaTime = 0f;
@@ -236,6 +241,10 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("ui/main_menu", () => MenuScreen("ui/main_menu", "MainMenu", () => gameManager.LoadMainMenu(false))));
 		list.Add(new Target("ui/settings_panel", () => SettingsPanel("ui/settings_panel")));
 		list.Add(new Target("ui/episode_selection", () => MenuScreen("ui/episode_selection", "EpisodeSelection", () => gameManager.LoadEpisodeSelection(false))));
+		if (ScreenshotCapture.HasFlag("-rs-capture-hardcases"))
+		{
+			list.Add(new Target("hardcases/episode_selection_mid_toggle", () => EpisodeSelectionMidToggle()));
+		}
 		if (ScreenshotCapture.HasFlag("-rs-capture-batch3"))
 		{
 			list.Add(new Target("batch3/season_end_dialog", () => SeasonEndDialog()));
@@ -266,6 +275,19 @@ public class ScreenshotCapture : MonoBehaviour
 		{
 			list.Add(new Target("batch7c/episode_groundhogday", () => EpisodeIndex("batch7c/episode_groundhogday", 0)));
 			list.Add(new Target("batch7c/episode_roadhogs", () => EpisodeIndex("batch7c/episode_roadhogs", 6)));
+		}
+		if (ScreenshotCapture.HasFlag("-rs-capture-batch8"))
+		{
+			list.Add(new Target("batch8/episode_loot_crate", () => EpisodeIndex("batch8/episode_loot_crate", 0)));
+			foreach (LootCrateType crateType in new[] { LootCrateType.Bronze, LootCrateType.Cardboard, LootCrateType.Glass, LootCrateType.Gold, LootCrateType.Marble, LootCrateType.Metal, LootCrateType.Wood })
+			{
+				LootCrateType type = crateType;
+				string id = "batch8/crate_" + type.ToString().ToLowerInvariant();
+				list.Add(new Target(id, () => LootCrateOpening(id, type, lift: false)));
+			}
+			list.Add(new Target("batch8/crate_reward", () => LootCrateOpening("batch8/crate_reward", LootCrateType.Wood, lift: false, reveal: true)));
+			list.Add(new Target("batch8/horn", () => CakeRaceEnd("batch8/horn", ScreenFrames * 8)));
+			list.Add(new Target("batch8/plateau", () => EpisodeIndex("batch8/plateau", 2)));
 		}
 #endif
 		if (ScreenshotCapture.HasFlag("-rs-capture-pilot-flash"))
@@ -401,7 +423,7 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("text/shop/PowerUps", () => ShopPage("text/shop/PowerUps", "SuperGlue", null)));
 		list.Add(new Target("text/shop/LootCrateConfirm", () => ShopPage("text/shop/LootCrateConfirm", null, shop => shop.ConfirmLootCratePurchase(nameof(ShopProduct.WoodenLootCrate)))));
 		list.Add(new Target("text/shop/ProductConfirm", () => ShopPage("text/shop/ProductConfirm", "SuperGlue", shop => shop.ConfirmPurchase(nameof(ShopProduct.SuperGlueSingle), string.Empty, string.Empty, 1))));
-		list.Add(new Target("text/shop/LootCrateOpen", () => LootCrateOpening("text/shop/LootCrateOpen")));
+		list.Add(new Target("text/shop/LootCrateOpen", () => LootCrateOpening("text/shop/LootCrateOpen", LootCrateType.Wood)));
 		list.Add(new Target("text/shop/DailyChallenge", () => DailyChallenge("text/shop/DailyChallenge")));
 		list.Add(new Target("text/shop/Slots", () => CakeRaceScreen("text/shop/Slots")));
 		list.Add(new Target("text/shop/KingsFavorite", () => KingsFavorite("text/shop/KingsFavorite")));
@@ -545,7 +567,7 @@ public class ScreenshotCapture : MonoBehaviour
 			yield break;
 		}
 		Transform button = first.transform.parent;
-		GameObject unavailable = Instantiate(selector.m_partUnavailableButtonPrefab, button.parent);
+		GameObject unavailable = Instantiate(selector.m_unavailablePartButtonPrefab, button.parent);
 		unavailable.transform.localPosition = button.localPosition + Vector3.up * 2.4f;
 		ScreenshotCapture.SetText(unavailable.transform.Find("Starlimit").gameObject, "15");
 		ScreenshotCapture.SetSortingOrder(unavailable, 1);
@@ -1364,11 +1386,9 @@ public class ScreenshotCapture : MonoBehaviour
 		yield return Settle(2);
 	}
 
-	// The dialog a loot crate opens into, with one wooden crate, as the shop
-	// and the crate slots open it. Its reward rows are LootReward; they appear
-	// when the player taps the crate, which a capture cannot do, so the first
-	// screen is the crate itself.
-	private IEnumerator LootCrateOpening(string id)
+	// The shop and crate slots use this dialog. Pressing its crate reveals the
+	// LootReward rows through the same animation callbacks as in the game.
+	private IEnumerator LootCrateOpening(string id, LootCrateType crateType, bool lift = true, bool reveal = false)
 	{
 		// The dialog is drawn by the level's HUD camera in the game; on the
 		// main menu camera it sits too high and the reward labels fall off the
@@ -1389,17 +1409,40 @@ public class ScreenshotCapture : MonoBehaviour
 		UnityEngine.Random.InitState(Seed);
 		// The spawner already places the dialog 2.5 units in front of the HUD
 		// camera, which is where the game shows it.
-		LootCrateOpenDialog dialog = LootCrate.SpawnLootCrateOpeningDialog(LootCrateType.Wood, 1, WPFMonoBehaviour.hudCamera, null, new LootCrate.AnalyticData("capture", "0", LootCrate.AdWatched.NotApplicaple));
+		LootCrateOpenDialog dialog = LootCrate.SpawnLootCrateOpeningDialog(crateType, 1, WPFMonoBehaviour.hudCamera, null, new LootCrate.AnalyticData("capture", "0", LootCrate.AdWatched.NotApplicaple));
 		// The reward column sits below the crate; lift the dialog so both
 		// reward labels are inside the viewport and the pixel comparison sees
 		// the whole text.
-		if (dialog != null && WPFMonoBehaviour.hudCamera != null)
+		if (dialog == null)
+		{
+			Fail(id, "open", "no loot crate dialog");
+			yield break;
+		}
+		if (lift && WPFMonoBehaviour.hudCamera != null)
 		{
 			dialog.transform.position += Vector3.up * (WPFMonoBehaviour.hudCamera.orthographicSize * 0.12f);
 		}
 		ScreenshotCapture.RestartParticles();
 		yield return Settle(ScreenFrames);
-		yield return Capture(id);
+		if (reveal)
+		{
+			Stage(id, "reveal");
+			LootCrateButton button = dialog.GetComponentInChildren<LootCrateButton>();
+			const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+			var canBeHit = typeof(LootCrateButton).GetField("canBeHit", flags);
+			var opened = typeof(LootCrateOpenDialog).GetField("crateOpened", flags);
+			yield return WaitFor(() => (bool)canBeHit.GetValue(button), PreviewTimeoutFrames);
+			Collider collider = button.GetComponent<Collider>();
+			for (int press = 0; press < 12 && collider.enabled; press++)
+			{
+				button.SendInput(new InputEvent(InputEvent.EventType.Press, button.transform.position));
+				yield return Settle(ScreenFrames);
+			}
+			yield return WaitFor(() => (bool)opened.GetValue(dialog), PreviewTimeoutFrames);
+			if (!(bool)opened.GetValue(dialog)) Fail(id, "reveal", "the crate did not open");
+			else yield return Capture(id);
+		}
+		else yield return Capture(id);
 		Stage(id, "close");
 		if (dialog != null)
 		{
@@ -1878,6 +1921,32 @@ public class ScreenshotCapture : MonoBehaviour
 		yield return Capture(id);
 	}
 
+	private IEnumerator EpisodeSelectionMidToggle()
+	{
+		const string id = "hardcases/episode_selection_mid_toggle";
+		if (!Selected(id))
+		{
+			yield break;
+		}
+		m_expected.Add(id);
+		Stage(id, "load");
+		yield return Load(() => Singleton<GameManager>.Instance.LoadEpisodeSelection(false), () => SceneIs("EpisodeSelection") && !Loader.isLoadingLevel);
+		Stage(id, "settle");
+		UnityEngine.Random.InitState(Seed);
+		ScreenshotCapture.RestartParticles();
+		yield return Settle(ScreenFrames);
+		CompactEpisodeSelector selector = FindAnyObjectByType<CompactEpisodeSelector>();
+		if (!selector)
+		{
+			Fail(id, "toggle", "no CompactEpisodeSelector");
+			yield break;
+		}
+		selector.ReleaseRotation(false);
+		yield return Settle(3);
+		Stage(id, "mid");
+		yield return Capture(id);
+	}
+
 	private IEnumerator SettingsPanel(string id)
 	{
 		yield return ShowMainMenu(id);
@@ -2070,6 +2139,10 @@ public class ScreenshotCapture : MonoBehaviour
 		load();
 		yield return WaitFor(loaded, LoadTimeoutFrames);
 		yield return Thaw(start);
+		if (m_timedOut)
+		{
+			throw new InvalidOperationException("The requested scene or level did not finish loading");
+		}
 	}
 
 	private static bool CakeRaceMenuReady()
@@ -2243,6 +2316,10 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private IEnumerator Capture(string id)
 	{
+		if (m_timedOut && !m_targetFailed)
+		{
+			Fail(id, m_stage, "The target did not become ready before the capture timeout");
+		}
 		if (m_targetFailed)
 		{
 			yield break;
@@ -2358,7 +2435,12 @@ public class ScreenshotCapture : MonoBehaviour
 	{
 		// The orthographic menu cameras see coplanar translucent meshes. Use
 		// hierarchy order to break ties between draws such as layered text shadows.
-		var order = FindObjectsByType<Renderer>()
+		// TMP's hidden fallback meshes are absent from FindObjectsByType. Sort
+		// them with the visible renderers so fallback glyphs stay above buttons.
+		var fallbackRenderers = FindObjectsByType<TMPro.TextMeshPro>()
+			.SelectMany(text => text.GetComponentsInChildren<TMPro.TMP_SubMesh>())
+			.Select(mesh => mesh.renderer);
+		var order = FindObjectsByType<Renderer>().Concat(fallbackRenderers).Distinct()
 			.Where(renderer => renderer.enabled && renderer.sharedMaterial != null && renderer.sharedMaterial.renderQueue >= RenderQueueRange.transparent.lowerBound)
 			.OrderBy(renderer => renderer.sortingOrder)
 			.ThenBy(renderer => renderer.sharedMaterial.renderQueue)
@@ -2427,6 +2509,7 @@ public class ScreenshotCapture : MonoBehaviour
 		File.WriteAllText(Path.Combine(m_directory, "capture.json"), stringBuilder.ToString());
 		File.WriteAllText(Path.Combine(m_directory, "text-samples.json"), "[\n" + string.Join(",\n", m_textSamples.ToArray()) + "\n]\n");
 		Log("done, " + m_entries.Count + " captures");
+		PinRealtime = false;
 #if UNITY_EDITOR
 		Environment.SetEnvironmentVariable("RS_CAPTURE_ARGS", null);
 		UnityEditor.EditorApplication.isPlaying = false;

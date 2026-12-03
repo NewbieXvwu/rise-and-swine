@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
+using RiseAndSwine.Modding;
 using TMPro;
 using UnityEngine;
 
@@ -400,10 +401,14 @@ public class RewardDialog : MonoBehaviour
 		bool isBundle = dailyReward.Count > 1;
 		foreach (DailyReward rew in dailyReward)
 		{
-			Animation rewardAnim = reward.GetComponentInChildren<Animation>();
-			if (rewardAnim != null)
+			AnimationPlayback rewardAnim = reward.GetComponentInChildren<AnimationPlayback>();
+			if (rewardAnim == null)
 			{
-				rewardAnim.Play();
+				Debug.LogError("RewardDialog could not find an AnimationPlayback on the reward prefab.", reward);
+			}
+			else if (!rewardAnim.Play())
+			{
+				Debug.LogError("RewardDialog could not play the reward animation.", rewardAnim);
 			}
 			Transform rewardTf = null;
 			if (isBundle)

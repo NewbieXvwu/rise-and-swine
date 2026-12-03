@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using RiseAndSwine.Modding;
 using TMPro;
 using UnityEngine;
 
@@ -48,10 +49,8 @@ public class CreditsScroller : MonoBehaviour
 
 	private void Awake()
 	{
-		GameObject.Find("PigJumping").GetComponent<Animation>().Play("PigLevelCompleteAnimation");
-		GameObject.Find("PigJumping").GetComponent<Animation>().wrapMode = WrapMode.Loop;
-		GameObject.Find("Pig_Shadow").GetComponent<Animation>().Play("LevelCompleteShadowAnimation");
-		GameObject.Find("Pig_Shadow").GetComponent<Animation>().wrapMode = WrapMode.Loop;
+		PlayLoop(GameObject.Find("PigJumping"), "PigLevelCompleteAnimation");
+		PlayLoop(GameObject.Find("Pig_Shadow"), "LevelCompleteShadowAnimation");
 		string text = string.Format("Version {0} - {1}", Singleton<BuildCustomizationLoader>.Instance.ApplicationVersion, Singleton<BuildCustomizationLoader>.Instance.SVNRevisionNumber);
 		GameObject.Find("VersionID").GetComponent<TMP_Text>().text = text;
 		GameObject.Find("VersionIDShadow").GetComponent<TMP_Text>().text = text;
@@ -185,4 +184,41 @@ public class CreditsScroller : MonoBehaviour
 
 		public Vector3 delta;
 	}
+
+	private static void PlayLoop(GameObject target, string clip)
+	{
+		AnimationPlayback playback = target ? target.GetComponent<AnimationPlayback>() : null;
+		if (playback)
+		{
+			playback.WrapMode = PlaybackWrapMode.Loop;
+			playback.Play(clip);
+			return;
+		}
+		Animation legacy = target ? target.GetComponent<Animation>() : null;
+		if (legacy)
+		{
+			legacy.wrapMode = WrapMode.Loop;
+			if (!legacy.Play(clip))
+			{
+				Debug.LogError($"CreditsScroller could not play '{clip}' on {PathOf(target)}.", target);
+			}
+			return;
+		}
+		Debug.LogError($"CreditsScroller cannot loop '{clip}': {PathOf(target)} has neither AnimationPlayback nor legacy Animation.", target);
+	}
+
+	private static string PathOf(GameObject target)
+	{
+		if (!target)
+		{
+			return "<missing>";
+		}
+		string path = target.name;
+		for (Transform parent = target.transform.parent; parent; parent = parent.parent)
+		{
+			path = parent.name + "/" + path;
+		}
+		return path;
+	}
+
 }

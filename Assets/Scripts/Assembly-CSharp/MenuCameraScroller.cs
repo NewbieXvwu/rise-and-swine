@@ -4,6 +4,7 @@ public class MenuCameraScroller : MonoBehaviour
 {
 	private void Update()
 	{
-		transform.position = new Vector3(Mathf.PingPong(Time.time, 14f), transform.position.y, transform.position.z);
+		const float horizontalPanRange = 14f;
+		transform.position = new Vector3(Mathf.PingPong(Time.time, horizontalPanRange), transform.position.y, transform.position.z);
 	}
 }

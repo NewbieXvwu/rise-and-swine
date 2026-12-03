@@ -5,6 +5,11 @@ using UnityEngine.Networking;
 
 public class NetworkManager : Singleton<NetworkManager>
 {
+#if UNITY_EDITOR
+	// Keeps headless test sessions from leaving live UnityWebRequests in flight across domain reloads.
+	internal static bool SkipNetworkChecksForTests;
+#endif
+
 	public bool HasNetworkAccess => connected;
 
 	private void Awake()
@@ -21,6 +26,12 @@ public class NetworkManager : Singleton<NetworkManager>
 
 	private void OnApplicationFocus(bool focusStatus)
 	{
+#if UNITY_EDITOR
+		if (SkipNetworkChecksForTests)
+		{
+			return;
+		}
+#endif
 		// Returning from the background can change connectivity, so the next
 		// CheckAccess must not reuse the cached result.
 		if (focusStatus)
@@ -39,6 +50,13 @@ public class NetworkManager : Singleton<NetworkManager>
 		{
 			return;
 		}
+#if UNITY_EDITOR
+		if (SkipNetworkChecksForTests)
+		{
+			OnResponse(false);
+			return;
+		}
+#endif
 		// lastCheck is negative until the first check has finished.
 		if (lastCheck >= 0f && Time.realtimeSinceStartup - lastCheck < NetworkManager.MinimumInterval)
 		{
@@ -59,6 +77,12 @@ public class NetworkManager : Singleton<NetworkManager>
 
 	private void Update()
 	{
+#if UNITY_EDITOR
+		if (SkipNetworkChecksForTests)
+		{
+			return;
+		}
+#endif
 		if (!continousCheck || checking)
 		{
 			return;
