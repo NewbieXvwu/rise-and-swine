@@ -26,7 +26,7 @@ Status: implemented
 - 稳定的 file ID（`StableFileIds`）：`SaveAsPrefabAsset` 之后，根对象和组件、每个分组、每个嵌套实例的 `PrefabInstance`、数据新增到实例上的组件，各按"它在关卡里是什么"（记录下标、实例内的兄弟路径、组件类型与序号）取 SHA-256 的前 63 位做新 ID；实例内对象的 stripped 文档按 Unity 的规则 `(PrefabInstance ^ 源对象 ID) & 0x7FFFFFFFFFFFFFFF` 重算；改写文件内全部本地引用后重新导入，再让 Unity 用 `ForceReserializeAssets` 按自己的顺序和格式重写一次，最后加载保存结果做全量比对。其余文件只由数据决定；已存在的文件原地覆盖，GUID 不变。
 - 失败即停（`LevelBakeReport`）：读取器打出的错误（包括它读不懂的值类型或对象级块、找不到的名字，`ObjectDeserializer` 现在都记错误日志；`tools/namecheck` 证明发货数据里没有前两种）、任何源资产被弄脏、无法重放的引擎值（字段分支也上报引擎组件上的赋值）、引擎值换不回模板值、数据新增的组件不在审过的名单里（只有 `CameraPreview`，见下）、带覆盖的记录引用运行时生成的网格或材质、记录之间的引用、通过只写属性设置的值和 `[SerializeReference]` 值（读不回来，无法核对）、以及保存再加载后任何一个序列化属性（浮点逐位）或被设置成员的值发生变化。报告列出每个被设置的名字、被游戏丢弃的覆盖文本、数据新增的组件、地形段大小和带覆盖的记录。
 - 保存后的核对按身份而不是名字：引用（表里的对象、每条引擎值的目标）按相对根的兄弟路径和组件在对象上的序号比较（`level_24` 有三条都叫 `Bridge` 的记录），所以每条引擎值都要解析回读取器实际设置的那个组件；带覆盖的记录必须仍是其模板的嵌套实例，分组不能落在任何实例里。
-- 失败的烘焙把它写过的 prefab、地形段和报告恢复原样（先存快照，失败或抛异常就写回），不改 loader 的引用，报告写到 `Library/LevelBake/`；只有核对通过的烘焙才写报告、改 loader。
+- 失败的烘焙把它写过的 prefab、地形段、报告和 loader prefab 恢复原样（先存快照，失败或抛异常就写回，再强制重新导入，连只改在内存里的 loader 也丢掉），报告写到 `Library/LevelBake/`；只有核对通过的烘焙才写报告、改 loader。实测：快照后把 loader 在内存里指向别处、磁盘上写成半个文件，恢复后文件逐字节回到原样，内存里的引用也回到原值，没有未保存的改动。
 - 烘焙器把关卡的烘焙位置写进 loader prefab 的 `m_bakedLevel`；烘焙产物还不在 episode bundle 里，所以写的是项目路径，只有 Editor 能加载（`BakedLevelLoader.LoadAsset`）。`LevelBaker.Bake(loader, folder, setLoaderReference: false)` 只烘焙、不改 loader。
 - `LevelBaker.BakeAll()` 烘焙全部 277 关（本机约 180 秒），删掉不再有 loader 的产物，并写输入清单 `tools/ci/level-bake-inputs.txt`：每个 loader、它的关卡数据、它的模板以及模板嵌套或派生自的 prefab、这些 prefab 上的脚本（字段改名会挪动 override）、数据可以新增的组件的脚本。模板只是引用的资产不算输入：烘焙关卡用同样的方式引用它们。
 

@@ -327,9 +327,10 @@ public static class LevelBaker
 		Require(sources.All(source => !EditorUtility.IsDirty(source)), "A source asset of " + loaderPath + " has unsaved changes; save or revert them before baking.");
 
 		// A bake keeps what it wrote only when it is verified: a bake that fails
-		// or throws puts the prefab, the terrain data and the report back as
-		// they were, and points the loader at nothing new.
-		Dictionary<string, byte[]> previous = Snapshot(prefabPath, terrainPath, reportPath);
+		// or throws puts the prefab, the terrain data, the report and the loader
+		// back as they were (the loader is written last, but may be left half
+		// written or modified in memory by a throw while it is).
+		Dictionary<string, byte[]> previous = Snapshot(prefabPath, terrainPath, reportPath, loaderPath);
 		bool kept = false;
 		try
 		{
@@ -357,7 +358,7 @@ public static class LevelBaker
 		{
 			if (!kept)
 			{
-				Restore(previous, prefabPath, terrainPath, reportPath);
+				Restore(previous, prefabPath, terrainPath, reportPath, loaderPath);
 			}
 		}
 		if (!kept)
@@ -503,7 +504,9 @@ public static class LevelBaker
 		return files;
 	}
 
-	// Puts the files at these paths back as the snapshot has them.
+	// Puts the files at these paths back as the snapshot has them, and has
+	// Unity read them again, which also drops a change it holds only in
+	// memory.
 	private static void Restore(Dictionary<string, byte[]> snapshot, params string[] paths)
 	{
 		foreach (string file in Files(paths).Where(file => !snapshot.ContainsKey(file)))
@@ -520,6 +523,10 @@ public static class LevelBaker
 			File.WriteAllBytes(file.Key, file.Value);
 		}
 		AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+		foreach (string path in paths.Where(path => snapshot.ContainsKey(path)))
+		{
+			AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+		}
 	}
 
 	// The bake needs a scene of its own (OpenScratchScene) next to the open
