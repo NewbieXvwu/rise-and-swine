@@ -1,0 +1,152 @@
+# Agent Note: 一方代码的目录与 namespace（H3 第 3 步）
+
+Status: proposed
+
+## Problem
+
+[H3 统一命名](../process/2026-12-03-h3-uniform-naming.md)定下顺序：收尾进行中的迁移后，先做一次串行的机械性改动，把一方代码放进最终目录和 namespace，之后的子系统批次都在最终结构上进行。现状是：
+
+- `Assets/Scripts/Assembly-CSharp/` 根目录 500 多个反编译文件全在全局 namespace；`CakeRace/` 8 个文件用 `CakeRace`，`Modding/` 已是 `RiseAndSwine.Modding`，`Messages/` 没有 namespace。一方代码和第三方代码（Spine、SharpJson、MentalTools、e2d）混在同一个目录树里。
+- [modding 架构](2026-11-29-modding-architecture.md) I4 要拆成 `RiseAndSwine.Game`、`.Desktop`、`.Modding`、`.ThirdParty.*` 几个 asmdef。asmdef 按目录划分，目录不先分开，拆 asmdef 时还要再移一次文件。
+- Unity 6.7 只有 C# 9：没有 file-scoped namespace，也没有 global using。加 namespace 要把整个文件缩进一层，每个文件都要补 `using`。
+- 游戏的类型名和 Unity、.NET 的重名：`Sprite`、`GridLayout`、`Button`、`InputEvent`、`Tuple`。今天全局类型优先于 `using` 导入的类型，所以不冲突；放进 namespace 后同时 `using` 两边就二义。
+- 很多名字存在数据里（`AGENTS.md` "Names are data"）。namespace 和文件路径会不会被数据读到，要逐项查清，不能凭印象。
+
+## Proposal
+
+### 目录与 namespace
+
+全部由 `tools/format/namespaces/layout.json` 决定（逐个文件列出，582 个），这是这一步唯一手写的输入：
+
+| namespace | 目录 | 文件数 | 内容 |
+|---|---|---|---|
+| `RiseAndSwine.Core` | `Assets/Scripts/Game/Core` | 57 | 启动、全局管理器、事件、工具类、`GamePhysics`、`PhysicsReplay`、`LevelDataNameAttribute` |
+| `RiseAndSwine.Audio` | `Game/Audio` | 13 | 音频，含 `Desktop/AudioOutput.cs`、`SilentAudioWatcher.cs` |
+| `RiseAndSwine.Cameras` | `Game/Cameras` | 6 | 相机 |
+| `RiseAndSwine.CakeRace` | `Game/CakeRace` | 24 | 蛋糕赛，含原 `CakeRace` namespace |
+| `RiseAndSwine.Construction` | `Game/Construction` | 21 | 搭建界面、`Contraption` |
+| `RiseAndSwine.Parts` | `Game/Parts` | 57 | `BasePart` 及全部零件 |
+| `RiseAndSwine.Levels` | `Game/Levels` | 63 | 关卡加载（`ObjectDeserializer`、`LevelLoader`）、模式、挑战、关卡物件 |
+| `RiseAndSwine.Saves` | `Game/Saves` | 10 | 存档与设置 |
+| `RiseAndSwine.Rewards` | `Game/Rewards` | 49 | 宝箱、转盘、每日挑战、奖励 |
+| `RiseAndSwine.Store` | `Game/Store` | 27 | 商店、定制、货币 |
+| `RiseAndSwine.Menus` | `Game/Menus` | 71 | 菜单、选关、教程、HUD 页面 |
+| `RiseAndSwine.Ui` | `Game/Ui` | 66 | 通用控件、布局、精灵与文字系统，含 `Ui/`、`WorldText/` |
+| `RiseAndSwine.Localization` | `Game/Localization` | 9 | 本地化 |
+| `RiseAndSwine.Online` | `Game/Online` | 18 | PlayFab、排行榜、网络 |
+| `RiseAndSwine.Presentation` | `Game/Presentation` | 52 | 灯光、云和视差、粒子、动画辅助、URP 引导和 RCAS（原 `Desktop/` 里的渲染文件） |
+| `RiseAndSwine.SpineBake` | `Game/SpineBake` | 12 | 烘焙后的 Spine 播放 |
+| `RiseAndSwine.TestSupport` | `Game/TestSupport` | 13 | 编进 Assembly-CSharp 的测试支撑 |
+| `RiseAndSwine.Desktop` | `Assets/Scripts/Desktop` | 4 | 触控板、手势、桌面设置面板、截图 |
+| `RiseAndSwine.Messages` | `Assets/Scripts/Messages`（不动） | 3 | 已有 asmdef |
+| `RiseAndSwine.Modding` | `Assets/Scripts/Modding`（不动） | 7 | 已有 asmdef 和 namespace |
+
+- **与 I4 对齐**：`Assets/Scripts/Game/` 将来加 `RiseAndSwine.Game.asmdef`，`Assets/Scripts/Desktop/` 加 `RiseAndSwine.Desktop.asmdef`；`Messages`、`Modding` 已有。第三方代码原地不动，仍在 `Assets/Scripts/Assembly-CSharp/`，届时在 `Spine/`（SharpJson 用 `.asmref` 并入）、`MentalTools/` 和根目录（e2d）各加一个 asmdef。拆分本身只增加 `.asmdef`/`.asmref`，不再移文件。拆分前仍要先切断 phase-h "Assembly dependency cuts" 里的循环依赖，这一步不处理。
+- **Desktop 只放真正的桌面代码**：按 phase-h 依赖切分表，滚动翻页、显示度量、图形设置、URP 引导和 RCAS 也被移动端用到，放进 Game。
+- **namespace 段名不能和可见类型同名**：在 `RiseAndSwine.*` 里，简单名先找到同名 namespace，再找 `using` 导入的类型。所以用 `Cameras`（不是 `Camera`）、`Store`（游戏有 `Shop` 类）、`Saves`（`UnityEditor.Progress` 存在）。工具检查每个段名。
+- **`internal` 不在这一步动**，与 asmdef 拆分和 Modding API 一起定。
+
+### 重名类型怎么处理
+
+一律不改类型名：类型短名本身是数据（关卡 `.bytes` 和 `MethodCaller` 按短名找组件，`ComponentHelper` 按 `Type.Name` 建表）。工具编译改写结果，对每个绑定变了的名字按顺序补救：
+
+- **非泛型类型 → 文件头加 using 别名**：`using Sprite = RiseAndSwine.Ui.Sprite;`（16 个文件）、`GridLayout`（7）、`InputEvent`（1）、`Button`（1）。别名只加在真的二义的文件里。
+- **泛型类型 → 在使用处写出 namespace**：`Tuple<,>` 与 `System.Tuple<,>` 二义，别名不能指向开放泛型，写成 `RiseAndSwine.Core.Tuple<...>`（2 个文件 44 处）。
+- **`global::Sprite`** 写成 `global::RiseAndSwine.Ui.Sprite`（3 个文件 4 处）。
+- 外层 namespace 遮住了 `using` 导入的类型时，文件头的别名救不回来，工具拒绝，只能换 namespace 或手工改。这次没有遇到。
+
+### 工具和证明
+
+`tools/format/NamespacePass`（`apply`、`audit`、`--self-test`），沿用其他 format 工具的做法：
+
+- 从 compile-input snapshot 读 Unity 的编译输入，在 Editor、macOS IL2CPP、iOS IL2CPP 三个配置里各编译一次。按语义模型补 `using`（类型简单名、扩展方法、attribute、cref）；三个配置都不编译的 `#if` 分支按标识符保守补。
+- 包 namespace 时只给非空行加一层缩进，跳过多行字符串内部的行和第 0 列的预处理指令；文件整体包在 `#if UNITY_EDITOR` 里时，namespace 放在 `#if` 里面。BOM、行尾原样保留。
+- `TextProof` 独立核对每个文件：token 序列除了新增的 using、namespace 外壳、改名的 namespace 和插入的限定外完全不变，注释、指令和非活动代码只允许行首空白变化，行尾不变。
+- 编译后要求：三个配置都没有错误；每个文件每类警告不增加；所有程序集所有文件里的每个简单名，在改写前后绑定到同一个实体（旧名按映射换成新名后比较）。第三方文件需要改动时拒绝。
+- 测试程序集不能引用 Assembly-CSharp，只能用 `Type.GetType("PhysicsReplay, Assembly-CSharp")` 这类字符串找类型。工具把这种形式、且指向被移动类型的字符串字面量改成新全名（35 个文件 74 处）。
+- `--write --commit-moves` 先单独提交纯 `git mv`（含 `.meta`、新目录的 `.meta`、删空目录的 `.meta`），Git 记为无改动的重命名，`git log --follow` 和 `git blame` 能跟过去；改写是下一个提交，记入 `.git-blame-ignore-revs`。
+- `compare_il.py --namespace-map`：head 用移动后的路径编译，按 Unity 的规则排序源文件；`SourceProof il --namespace-map` 把 base 的被移动类型按新全名比较（签名、操作数、attribute、`typeof`、显式接口实现的成员名、`StubBodyIfTypeNotInstantiated` 的类型名字符串、`"Type, Assembly"` 字符串）。Unity 生成的两张表解码后比较：MonoScript 表（源文件路径和每个文件的类型）和 6.7 的 `TypeManagerV2` 工厂注册表（`*__SFR`，方法名是类型全名的哈希，注册按类型定义顺序分块调用）。为工厂和注册方法按"做什么、对哪个类型"命名，注册调用合成一个排序列表比较。顶层类型、assembly 引用按名字排序比较。传给 `[CallerFilePath]`/`[CallerLineNumber]` 的常量不比较，只计数（URP RenderGraph 的调试信息，这次 4 处）。
+
+### 名字即数据审计
+
+`NamespacePass audit` 用语义模型扫代码，用 namecheck 的 Unity YAML 和关卡数据读取器扫数据，用 XML 解析 UXML 和 link.xml，在其他文本文件里找移动文件的确切路径。结论：
+
+| 位置 | 风险 | 处理 |
+|---|---|---|
+| 关卡 `.bytes`：存组件类名，有的带 namespace 前缀 | `ObjectDeserializer` 去掉最后一个 `.` 之前的部分，用 `GetComponent(string)`，找不到再用 `ComponentHelper`（按 `Type.Name`）| 安全，前提是 Unity 的 `GetComponent(string)` 只比类名（P4 验证）。不存类型全名和程序集 |
+| `MethodCaller.m_targetComponent` 等 YAML 里的组件名（83 组）| 同样走 `GetComponent(string)` | 同上，P4 |
+| `MethodCaller` 参数的 `typeName`（`UIEvent+Type` 等 30 处）| 存 `Type.FullName`，但运行时只写不读（`GetParameters` 用反射结果覆盖）| 安全；文本在重新序列化前是旧名 |
+| 脚本绑定（MonoScript）| prefab、场景、资产按 GUID 引用脚本 | 工具连 `.meta` 一起 `git mv`；类名与文件名不变，安全 |
+| `.anim` 曲线 | 3 个 MonoBehaviour 曲线绑定都按脚本 GUID | 安全；字段路径不变 |
+| `m_EditorClassIdentifier`（约 3400 处）| 文本是 `Assembly::Namespace.Class`，脚本按 GUID 绑定 | 安全；Unity 下次保存时改写 |
+| `SerializeReference`（YAML 49 处）| 全是包里的类型，代码里没有一方 `[SerializeReference]` | 安全；以后出现一方类型要加 `[MovedFrom]` |
+| AssetBundle、播放器数据 | 构建时写入 MonoScript 的类名、namespace、程序集 | 每次构建都重建，安全；本地旧 bundle 必须重建 |
+| 存档 | `XmlSerializer`（3 处）只写 `Type.Name` 或 `[XmlRoot]` 名；没有 `BinaryFormatter`；存档键用枚举成员名和常量 | 安全 |
+| link.xml | 只有 `Assembly-CSharp preserve="all"` | 安全，asmdef 拆分时要加新程序集 |
+| UXML | 只有 UnityEngine.UIElements 元素 | 安全 |
+| `Type.GetType("X, Assembly-CSharp")` 字面量（72 处）| 改 namespace 后运行时返回 null | 工具改写字面量，IL 证明按映射核对 |
+| `Type.GetType(name + ", Assembly-CSharp")`（2 处测试）| 名字运行时拼出，工具改不了 | 先改代码（P5）|
+| `Type.FullName`/`ToString()` 读取（15 处）| 日志、测试消息、`WorldTextConverter` 的转换记录 | 安全或随迁移收尾；见审计输出 |
+| `[RuntimeInitializeOnLoadMethod]`（12 个）| 同一加载阶段的执行顺序 Unity 不保证，可能随类名或类型顺序变 | 先确认依赖顺序的几个（P6）|
+| `ComponentHelper` 遍历 `GetTypes()` | 同一短名先到先得；只有测试支撑里的嵌套 `Runner` 重名，关卡数据不用 | 安全 |
+| namecheck | 按路径限定范围（`AudioOutputChecks`、`PhysicsQueryChecks`、`LegacyAnimationChecks`）、按全局元数据名找 `LevelDataNameAttribute` 和 `BasePart.PartType`、快照和白名单写类型全名 | 先改代码（P1）；否则移动后有的检查报错，有的悄悄失效 |
+| `.gitattributes` 按路径给 `InputManager.cs` 设 `cr-at-eol` | 移动后 `git diff --check` 报 58 行 | 先改（P2）|
+| Spine `AtlasAsset.GenerateSprite` 的 `Sprite` 绑定到游戏的 `Sprite` | 需要给第三方文件加 using | 等 Spine 运行时删除（P3）|
+| 文档、notes、`tools/format/renames/*.json` 里的路径 | 链接过期 | 历史记录，不改 |
+
+### 正式执行前的前置任务
+
+- **P1**（#240）namecheck 不依赖目录和 namespace：路径范围改成按类型或按 `first_party_files.py`；`LevelDataNameAttribute`、`BasePart.PartType` 按源码里的类型找；`expected/*.txt`、`reflection-sites.txt`、`known-unresolved.txt` 写不带 namespace 的名字；`known-legacy-animation-code.txt` 按类型而不是路径；namecheck 自测 fixture 按类型找文件。
+- **P2** `InputManager.cs` 转成 LF（全仓唯一的 CRLF 一方文件），删掉 `.gitattributes` 里按路径的那一行。
+- **P3** Spine 运行时删除（进行中的迁移）；若届时未删，正式执行前单独决定。
+- **P4** EditMode 测试（NameGuards Probes）证明 `GetComponent("ShortName")` 能找到带 namespace 的组件。
+- **P5** 两个 cutover 测试改为不拼程序集限定名（同一测试程序集里加按短名找类型的辅助）。
+- **P6** 检查 12 个 `[RuntimeInitializeOnLoadMethod]` 之间是否依赖顺序；依赖的合并成一个入口或用不同的加载阶段固定下来。
+- **P7** 用正式执行时的 `main` 刷新 compile-input snapshot（dry run 用的是从旧快照派生的输入）。2026-12-04 已为 `91ac6ecf` 生成 `b6c4be6b`；正式执行时按当时的 `main` 再刷新一次。
+- **P8** 风格基线随路径迁移：PR #230（`feat/h3-style-check`，未合并）加入只许缩小的 `tools/namecheck/known-style-debt.txt`，按 `路径|类别|数量` 记录，`global-type`（没有 namespace 的类型）今天约 1012 条。文件移动后，旧路径的条目变成过期、新路径的同样债务变成"增长"。所以改写提交必须用 `NameCheck --write-style-baseline` 重新生成基线，和改写放在同一个机械性提交里；#230 合并后给 `NamespacePass` 加一个基线核对：用 `--map` 的文件映射把旧基线换成新路径，与新生成的基线逐文件逐类别比较，任何一项都不许增加，被放进 namespace 的文件 `global-type` 必须为 0，未移动文件的条目必须不变，并打印各类别总数的前后对比放进 PR 描述。
+
+### 工具拒绝的情况
+
+审阅（DeepSeek）后补上：工具不改写的就拒绝，正式执行时不能遇到。
+
+- 三个配置都不编译的 `#if` 分支（Android、WebGL 等）里以任何形式提到被移动的类型或改名的 namespace：简单名、省略 `Attribute` 的 attribute 写法、`global::` 后、改名 namespace 加点之后、`"Type, Assembly"` 字符串。没有编译器看这些代码，改写无法证明。点号后的成员（`string.Empty`）不算。
+- `using static` 或别名的目标是被移动的类型或改名的 namespace。
+- `"Type, Assembly"` 字符串除了 `Type.GetType`/`Assembly.GetType` 的名字参数（直接，或经只在那里使用的常量）之外还有别的用途，或者含转义。`GetType` 读的不带程序集的 `"Type"` 也一起改写。
+- 移动全有或全无：先确认每个文件和 `.meta` 都已跟踪、目标和目标 `.meta` 都不存在，任何一步失败就逆序撤销；`--commit-moves` 只提交移动涉及的路径，暂存区有别的改动时拒绝开始。`#define`/`#undef` 保持在文件最前。
+
+现有仓库上这些拒绝一条都不触发（`91ac6ecf`，0 个问题，仍只有 P3 的 Spine 阻断项）。
+
+### Dry run（`b492ac85`）
+
+在 `/private/tmp/rs-ns-dryrun` 的临时工作树里执行，没有打开 Unity：
+
+- 移动提交：572 个脚本连 `.meta` 改名，新目录 19 个 `.meta`，删空目录 6 个，1164 个文件，内容不变。
+- 改写提交：621 个文件，+81,775/−78,844 行；1249 个 using、25 个别名、48 处限定、74 个字符串。
+- 三个配置编译无错误，警告不增加，所有名字绑定不变（使用 `--allow-third-party` 让 Spine 文件通过，作为 P3 阻断项列出）。
+- IL 证明：27 个程序集（Editor 21 个，macOS、iOS IL2CPP 各 3 个）全部相同。
+- `tools/check.py`：465 个问题，全部来自 P1、P2。
+
+## Alternatives considered
+
+- **只加 namespace，不移目录** — 改动小，目录结构维持现状。但 I4 拆 asmdef 必须按目录分开，到时还要移一次 582 个文件，再和所有进行中的分支冲突一次；一次做完，以后的批次都在最终位置上。
+- **按子系统分批加 namespace（H4 表里原来的写法）** — 每批 PR 小，可以和其他工作并行。但每批都要给全仓引用它的文件补 using、处理别名，一个文件会被几批反复改；H3 统一命名已决定做成一次串行的机械性改动，改写由工具产出、由 IL 证明核对，审阅成本不随文件数增长。
+- **给重名类型改名（`Sprite` → `GameSprite`）** — 根除二义，不需要别名。但类型短名是数据：关卡数据、`MethodCaller`、`ComponentHelper` 按短名找组件，改名要同时迁移 `.bytes` 和 prefab；这属于数据迁移，不属于机械性改动。以后可以在关卡烘焙之后单独做。
+- **处处写全名，不用别名** — 规则更简单。但 `Sprite` 在 16 个文件里出现几百次，写全名严重损害可读性；别名一行就让文件里的写法保持原样。泛型类型做不了别名，才退到写全名。
+- **namespace 用 `RiseAndSwine.Game.Parts` 这类三段式** — 和程序集名一致。但 modding 架构已经写定 `RiseAndSwine.Parts`、`.Levels`、`.Ui`，模组作者看到的名字更短；程序集和 namespace 不必一一对应。
+- **第三方代码一起移到 `Assets/Scripts/ThirdParty/`** — 目录名更准确，`Assembly-CSharp/` 这个名字不再误导。但要求是第三方代码不动；纯移动可以等 asmdef 拆分时再单独决定，不影响这一步。
+- **把 using 放进 namespace 里面** — 一些代码风格这样写。Unity 和本仓库现有文件都放在文件头；放进去还会改变名字查找顺序，增加二义的情况。
+
+## Acceptance criteria
+
+- `layout.json` 经过审阅，21 个 `uncertain` 条目逐个确认或改放。
+- P1–P8 全部合并。
+- 正式执行时：`NamespacePass apply --player-dag 200000P` 无拒绝且不用 `--allow-third-party`；风格基线在同一提交里重新生成，基线核对显示每个文件每个类别都没有增加、`global-type` 对移动文件归零；`compare_il.py --player-dag 200000P --namespace-map` 全部相同；`tools/check.py` 通过；本地 Unity 检查（编译、EditMode、PlayMode 冒烟、物理回放）通过；改写提交记入 `.git-blame-ignore-revs`。
+- AssetBundle 在集成 Editor 里重建，播放器构建能加载所有脚本（无 missing script）。
+
+## Risks
+
+- **`GetComponent(string)` 的匹配规则未在 Unity 里验证**：如果它比较带 namespace 的名字，关卡数据和 `MethodCaller` 会静默找不到组件。P4 之前不能执行。
+- **IL 证明里有几条按推理放行的差异**：工厂注册的调用顺序、`[CallerFilePath]`/`[CallerLineNumber]` 常量、类型定义顺序。前两项已在证明输出里计数；类型定义顺序变化会影响依赖 `GetTypes()` 顺序或 `[RuntimeInitializeOnLoadMethod]` 顺序的代码，靠审计和 P6 兜住，物理回放和 PlayMode 冒烟做最后确认。
+- **Unity 用自己的规则排序源文件**：dry run 按字节序排序，与 snapshot 里的 rsp 一致；正式执行用新 snapshot 复核。
+- **进行中的分支冲突**：改写触及 621 个文件，必须在其他源码工作全部暂停时执行，其他分支随后在新结构上 rebase。
+- **文档里的源码链接全部过期**：docs 和 notes 引用旧路径，当作历史保留；需要时再单独批量改。
