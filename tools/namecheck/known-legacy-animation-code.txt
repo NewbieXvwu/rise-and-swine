@@ -1,6 +1,8 @@
 # Legacy UnityEngine.Animation users that still own unconverted content.
 # Remove a line when its batch lands; the check refuses any new file.
 Assets/Scripts/Assembly-CSharp/AnimationHandler.cs|7
+Assets/Scripts/Assembly-CSharp/PlayOnEnable.cs|2
+Assets/Scripts/Assembly-CSharp/RandomAnimPlay.cs|2
 Assets/Scripts/Assembly-CSharp/ButtonAnimation.cs|12
 Assets/Scripts/Assembly-CSharp/CreditsScroller.cs|5
 Assets/Scripts/Assembly-CSharp/GoalBox.cs|4

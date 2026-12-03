@@ -1,9 +1,11 @@
 ﻿#if UNITY_EDITOR
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using RiseAndSwine.Modding;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 public sealed class LegacyBatch2CutoverTests
 {
@@ -17,7 +19,7 @@ public sealed class LegacyBatch2CutoverTests
 	private static readonly string[] Clips =
 	{
 		"BringInPartBox", "BringOutPartBox", "ToolBoxButton", "ToolBoxButtonSlide",
-		"SchematicsButtonSlide", "RewardShow", "RewardClaim",
+		"SchematicsButtonSlide", "RewardShow", "RewardClaim", "PartAppear", "PartboxCollect",
 	};
 
 	[Test]
@@ -29,6 +31,49 @@ public sealed class LegacyBatch2CutoverTests
 			Assert.IsNotNull(prefab, path);
 			Assert.IsNull(prefab.GetComponentInChildren<Animation>(true), path);
 			Assert.IsNotEmpty(prefab.GetComponentsInChildren<AnimationPlayback>(true), path);
+		}
+	}
+
+	[Test]
+	public void RuntimeAddClipSourcesAreNotLegacy()
+	{
+		var data = AssetDatabase.LoadAssetAtPath<ScriptableObject>("Assets/ScriptableObject/GameData.asset");
+		Assert.IsNotNull(data);
+		using (var serialized = new SerializedObject(data))
+		{
+			var clip = serialized.FindProperty("m_partAppearAnimation").objectReferenceValue as AnimationClip;
+			Assert.IsNotNull(clip, "GameData.m_partAppearAnimation");
+			Assert.IsFalse(clip.legacy, "GameData.m_partAppearAnimation");
+		}
+		foreach (string path in new[] { "Assets/Prefab/FloatingPartBox.prefab", "Assets/Prefab/DynamicPartBox.prefab", "Assets/Prefab/PartBox_0.prefab" })
+		{
+			Component box = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent("PartBox");
+			Assert.IsNotNull(box, path);
+			using (var serialized = new SerializedObject(box))
+			{
+				var clip = serialized.FindProperty("collectAnimation").objectReferenceValue as AnimationClip;
+				Assert.IsNotNull(clip, path + ".collectAnimation");
+				Assert.IsFalse(clip.legacy, path + ".collectAnimation");
+			}
+		}
+	}
+
+	[Test]
+	public void AddClipRejectsLegacyClipWithoutMutatingIt()
+	{
+		var go = new GameObject("add-clip");
+		try
+		{
+			AnimationPlayback playback = go.AddComponent<AnimationPlayback>();
+			var clip = new AnimationClip { name = "legacy-probe", legacy = true };
+			LogAssert.Expect(LogType.Error, new Regex("cannot use legacy clip"));
+			playback.AddClip(clip, clip.name);
+			Assert.IsTrue(clip.legacy, "AddClip must not mutate the shared clip");
+			Assert.IsNull(playback.GetClip(clip.name), "legacy clip must not be added");
+		}
+		finally
+		{
+			Object.DestroyImmediate(go);
 		}
 	}
 

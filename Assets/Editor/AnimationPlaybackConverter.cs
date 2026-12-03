@@ -145,6 +145,8 @@ public static class AnimationPlaybackConverter
 		"SchematicsButtonSlide",
 		"RewardShow",
 		"RewardClaim",
+		"PartAppear",
+		"PartboxCollect",
 	};
 
 	private static readonly string[] LegacyBatch1Assets =
@@ -343,6 +345,8 @@ public static class AnimationPlaybackConverter
 	{
 		"Effector",
 		"MainMenu",
+		"PlayOnEnable",
+		"RandomAnimPlay",
 	};
 
 	private static readonly string[] PilotAssets =
@@ -488,7 +492,33 @@ public static class AnimationPlaybackConverter
 
 	public static ConversionReport[] ConvertLegacyBatch2Batch()
 	{
-		return ConvertBatch("Legacy batch 2", LegacyBatch2Assets, LegacyBatch2Clips);
+		ConversionReport[] reports = ConvertBatch("Legacy batch 2", LegacyBatch2Assets, LegacyBatch2Clips);
+		ConvertStandaloneClips(LegacyBatch2Clips);
+		return reports;
+	}
+
+	// PartAppear and PartboxCollect are reached through AddClip at run time and
+	// have no legacy Animation owner, so the owner-driven pass cannot flip them.
+	private static void ConvertStandaloneClips(IEnumerable<string> names)
+	{
+		var owned = new HashSet<string>(names, StringComparer.Ordinal);
+		foreach (string guid in AssetDatabase.FindAssets("t:AnimationClip"))
+		{
+			string path = AssetDatabase.GUIDToAssetPath(guid);
+			AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+			if (!clip || !owned.Contains(clip.name) || !clip.legacy)
+			{
+				continue;
+			}
+			float length = clip.length;
+			clip.legacy = false;
+			AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(clip);
+			settings.startTime = 0f;
+			settings.stopTime = length;
+			AnimationUtility.SetAnimationClipSettings(clip, settings);
+			EditorUtility.SetDirty(clip);
+		}
+		AssetDatabase.SaveAssets();
 	}
 
 	[MenuItem("Tools/Rise and Swine/Animation/Convert Legacy Batch 1")]

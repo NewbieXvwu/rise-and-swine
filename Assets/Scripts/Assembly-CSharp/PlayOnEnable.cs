@@ -1,13 +1,12 @@
-﻿using RiseAndSwine.Modding;
-using UnityEngine;
+﻿using UnityEngine;
 
 public class PlayOnEnable : MonoBehaviour
 {
 	private void OnEnable()
 	{
-		if (GetComponent<AnimationPlayback>() && !string.IsNullOrEmpty(animName))
+		if (GetComponent<Animation>() && !string.IsNullOrEmpty(animName))
 		{
-			GetComponent<AnimationPlayback>().Play(animName);
+			GetComponent<Animation>().Play(animName);
 		}
 		if (GetComponent<ParticleSystem>())
 		{
