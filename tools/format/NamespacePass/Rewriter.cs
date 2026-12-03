@@ -92,7 +92,11 @@ public static class Rewriter
 		var header = root.Externs.Cast<SyntaxNode>().Concat(root.Usings).Concat(root.AttributeLists).OrderBy(n => n.SpanStart).ToList();
 		var firstMember = root.Members.FirstOrDefault();
 		var lastMember = root.Members.LastOrDefault();
-		var headerEnd = header.Count == 0 ? 0 : header[^1].FullSpan.End;
+		// #define and #undef must come before the first token, so the usings
+		// and the namespace go after them.
+		var defineEnd = root.DescendantTrivia().Where(t => t.IsKind(SyntaxKind.DefineDirectiveTrivia) || t.IsKind(SyntaxKind.UndefDirectiveTrivia))
+			.Select(t => t.FullSpan.End).DefaultIfEmpty(0).Max();
+		var headerEnd = Math.Max(header.Count == 0 ? 0 : header[^1].FullSpan.End, defineEnd);
 		var bodyEnd = text.Length;
 		if (header.Count > 0 && (headerEnd == 0 || text[headerEnd - 1] != '\n'))
 			throw new RewriteException("has code on the line of its last using directive");
@@ -182,9 +186,9 @@ public static class Rewriter
 			{
 				var block = string.Concat(added.Select(Line)) + string.Concat(aliases.Select(a => Line($"{a.Name} = {a.Target}")));
 				if (header.Count > 0)
-					edits.Add((header[0].FullSpan.Start, 0, block, -2000));
+					edits.Add((Math.Max(header[0].FullSpan.Start, defineEnd), 0, block, -2000));
 				else
-					edits.Add((0, 0, block + eol, -2000));
+					edits.Add((defineEnd, 0, block + eol, -2000));
 			}
 		}
 

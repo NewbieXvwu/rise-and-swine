@@ -28,7 +28,8 @@ public static class Audit
 		var moved = typeMap.Where(t => t.Key.Name != t.Value).ToDictionary(t => t.Key, t => t.Value);
 		var shortNames = moved.Keys.GroupBy(k => Short(k.Name)).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
 
-		Code(workspace, before, moved, sites);
+		var (literalFixes, _) = Pass.TypeNameLiterals(workspace, before, typeMap);
+		Code(workspace, before, moved, literalFixes, sites);
 		// ComponentHelper keeps the first type of each short name it meets, in
 		// the order the assemblies list their types, which moves change: that
 		// only matters for a short name two component types share.
@@ -71,8 +72,15 @@ public static class Audit
 	private static readonly string[] LogMethods = { "Log", "LogWarning", "LogError", "LogException", "LogFormat", "LogWarningFormat", "LogErrorFormat", "Assert", "AssertFormat" };
 
 	private static void Code(Workspace workspace, Dictionary<string, Dictionary<string, CSharpCompilation>> before,
-		Dictionary<(string Assembly, string Name), string> moved, List<Site> sites)
+		Dictionary<(string Assembly, string Name), string> moved, Dictionary<string, SortedDictionary<int, string>> literalFixes, List<Site> sites)
 	{
+		// Whether the pass rewrites this literal (Pass.TypeNameLiterals).
+		bool Rewritten(LiteralExpressionSyntax literal)
+		{
+			var file = Pass.Relative(workspace.Root, literal.SyntaxTree.FilePath);
+			var start = literal.Token.SpanStart + (literal.Token.Text.StartsWith('@') ? 2 : 1);
+			return literalFixes.TryGetValue(file, out var positions) && positions.ContainsKey(start);
+		}
 		var seen = new HashSet<(string, int, string)>();
 		void Add(string category, SyntaxNode node, string verdict, string detail)
 		{
@@ -106,7 +114,7 @@ public static class Audit
 						switch (node)
 						{
 							case InvocationExpressionSyntax invocation when model.GetSymbolInfo(invocation).Symbol is IMethodSymbol method:
-								Invocation(invocation, method.ReducedFrom ?? method, model, Add, IsMoved, moved);
+								Invocation(invocation, method.ReducedFrom ?? method, model, Add, IsMoved, moved, Rewritten);
 								break;
 							case ObjectCreationExpressionSyntax creation when model.GetSymbolInfo(creation).Symbol is IMethodSymbol constructor:
 								Creation(creation, constructor, model, Add);
@@ -121,10 +129,12 @@ public static class Audit
 								var value = literal.Token.ValueText;
 								if (value.Contains("Assets/Scripts/", StringComparison.Ordinal))
 									Add("path literal", literal, "code change first", $"\"{value}\"");
+								else if (Rewritten(literal))
+									Add("type name literal", literal, "tool (the pass writes the new name)", $"\"{value}\" names a moved type and only Type.GetType or Assembly.GetType reads it");
 								else if (Pass.QualifiedTypeName(value) is { } named && moved.ContainsKey((named.Assembly, named.Outer)))
-									Add("type name literal", literal, "tool (the pass writes the new name)", $"\"{value}\" names a moved type by its assembly-qualified name");
+									Add("type name literal", literal, "code change first (the pass refuses it)", $"\"{value}\" names a moved type as Type.GetType reads it, but is escaped or used elsewhere");
 								else if (oldFullNames.Contains(value) || value.Contains('+') && oldNames.Contains(value[..value.IndexOf('+')]))
-									Add("type name literal", literal, "code change first", $"\"{value}\" names a moved type by its full name");
+									Add("type name literal", literal, "review", $"\"{value}\" is the full name of a moved type");
 								break;
 							case AttributeSyntax attribute when model.GetSymbolInfo(attribute).Symbol is IMethodSymbol attributeConstructor:
 								Attribute(attribute, attributeConstructor.ContainingType, model, Add);
@@ -140,7 +150,8 @@ public static class Audit
 	}
 
 	private static void Invocation(InvocationExpressionSyntax invocation, IMethodSymbol method, SemanticModel model,
-		Action<string, SyntaxNode, string, string> add, Func<ITypeSymbol?, bool> isMoved, Dictionary<(string Assembly, string Name), string> moved)
+		Action<string, SyntaxNode, string, string> add, Func<ITypeSymbol?, bool> isMoved, Dictionary<(string Assembly, string Name), string> moved,
+		Func<LiteralExpressionSyntax, bool> rewritten)
 	{
 		var type = method.ContainingType.ToDisplayString();
 		var name = method.Name;
@@ -152,10 +163,19 @@ public static class Audit
 			case ("System.Type", "GetType") when stringArgument:
 			case ("System.Reflection.Assembly", "GetType") when stringArgument:
 			case ("System.Activator", "CreateInstance") when stringArgument:
-				var constant = invocation.ArgumentList.Arguments.Count > 0 ? model.GetConstantValue(invocation.ArgumentList.Arguments[0].Expression) : default;
-				var verdict = constant is not { HasValue: true, Value: string text } ? "review (the name is not a constant)"
-					: Pass.QualifiedTypeName(text) is { } named && moved.ContainsKey(named) ? "tool (the pass writes the new name into the literal)"
-					: "safe (names a type the pass does not move)";
+				var argument = invocation.ArgumentList.Arguments.FirstOrDefault()?.Expression;
+				var constant = argument != null ? model.GetConstantValue(argument) : default;
+				// The literal that gives the name: the argument, or a constant's value.
+				var literal = argument as LiteralExpressionSyntax
+					?? (argument != null && model.GetSymbolInfo(argument).Symbol is { } symbol
+						? symbol.DeclaringSyntaxReferences.Select(r => r.GetSyntax()).OfType<VariableDeclaratorSyntax>()
+							.Select(d => d.Initializer?.Value).OfType<LiteralExpressionSyntax>().FirstOrDefault() : null);
+				var outer = constant.Value is string named ? Pass.QualifiedTypeName(named)?.Outer ?? named.Split('+')[0] : null;
+				var namesMoved = outer != null && moved.Keys.Any(k => k.Name == outer);
+				var verdict = constant is not { HasValue: true, Value: string } ? "review (the name is not a constant)"
+					: !namesMoved ? "safe (names a type the pass does not move)"
+					: literal != null && rewritten(literal) ? "tool (the pass writes the new name into the literal)"
+					: "code change first (the pass refuses it)";
 				add("type by name", invocation, verdict, $"{type}.{name}({Argument()}) finds a type by its full name");
 				break;
 			case ("UnityEngine.Component" or "UnityEngine.GameObject", "GetComponent") when stringArgument:

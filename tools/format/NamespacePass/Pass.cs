@@ -93,12 +93,10 @@ public static class Pass
 		if (problems.Count > 0)
 			return Finish();
 
-		// The namespaces each file needs, in every configuration, and in
-		// inactive code that no configuration compiles.
-		var simpleNames = typeMap.Values.GroupBy(n => n[(n.LastIndexOf('.') + 1)..].Split('`')[0], StringComparer.Ordinal)
-			.ToDictionary(g => g.Key, g => g.Select(n => n[..n.LastIndexOf('.')]).Distinct().ToList(), StringComparer.Ordinal);
-		var inactive = new Dictionary<(string File, int Position), (string Name, int Count)>();
+		// The namespaces each file needs, in every configuration.
 		var configurationsOf = workspace.Projects.ToDictionary(p => p.Name, p => workspace.Configurations.Count(c => c.Defines.ContainsKey(p.Name)));
+		var inactive = new Dictionary<(string File, int Position), (string Mention, int Count)>();
+		var mentions = new Mentions(typeMap, layout);
 		foreach (var compilations in before.Values)
 		{
 			foreach (var compilation in compilations.Values)
@@ -115,68 +113,49 @@ public static class Pass
 						if (!Visible(ns, ContainerAfter(node, file, layout)))
 							Add(usings, file, ns);
 					}
+					// A using static or an alias names its target from the
+					// compilation unit, where a usings the pass adds does not help.
+					foreach (var directive in tree.GetRoot().DescendantNodes().OfType<UsingDirectiveSyntax>()
+						.Where(d => (d.Alias != null || d.StaticKeyword.RawKind != 0) && d.Name != null))
+					{
+						var target = model.GetSymbolInfo(directive.Name!).Symbol;
+						var top = target as INamedTypeSymbol;
+						while (top?.ContainingType != null)
+							top = top.ContainingType;
+						if (top != null && typeMap.TryGetValue((top.ContainingAssembly.Name, FullName(top.OriginalDefinition)), out var moved) && moved != FullName(top.OriginalDefinition)
+							|| target is INamespaceSymbol { IsGlobalNamespace: false } ns && layout.RenamedNamespace(ns.ToDisplayString()) != ns.ToDisplayString())
+							problems.Add($"{file}:{Line(directive)}: `{directive}` names a type or namespace the pass moves; the pass does not rewrite using static or alias targets, so write it by hand first");
+					}
+					// Code that this configuration does not compile.
 					foreach (var trivia in tree.GetRoot().DescendantTrivia().Where(t => t.IsKind(SyntaxKind.DisabledTextTrivia)))
 					{
-						var tokens = SyntaxFactory.ParseTokens(trivia.ToFullString(), initialTokenPosition: trivia.FullSpan.Start).ToList();
-						for (var i = 0; i < tokens.Count; i++)
+						foreach (var (position, mention) in mentions.In(trivia))
 						{
-							// A name after a dot is a member (`string.Empty`), not a type.
-							if (!tokens[i].IsKind(SyntaxKind.IdentifierToken) || i > 0 && (tokens[i - 1].IsKind(SyntaxKind.DotToken) || tokens[i - 1].IsKind(SyntaxKind.ColonColonToken)))
-								continue;
-							var key = (file, tokens[i].SpanStart);
-							inactive[key] = (tokens[i].ValueText, inactive.TryGetValue(key, out var seen) ? seen.Count + 1 : 1);
+							var key = (file, position);
+							inactive[key] = (mention, inactive.TryGetValue(key, out var seen) ? seen.Count + 1 : 1);
 						}
 					}
 				}
 			}
 		}
 		var projectOf = workspace.Projects.SelectMany(p => p.Sources.Select(s => (s, p.Name))).ToDictionary(x => x.s, x => x.Name, StringComparer.Ordinal);
-		foreach (var ((file, position), (name, count)) in inactive)
+		foreach (var ((file, position), (mention, count)) in inactive.OrderBy(i => i.Key.File, StringComparer.Ordinal).ThenBy(i => i.Key.Position))
 		{
-			// Inactive in every configuration that compiles the file.
-			if (count != configurationsOf[projectOf[file]] || !simpleNames.TryGetValue(name, out var namespaces))
-				continue;
-			if (namespaces.Count > 1)
-			{
-				notes.Add($"{file}: `{name}` in code no configuration compiles could be any of {string.Join(", ", namespaces)}; check it by hand");
-				continue;
-			}
-			var container = ContainerAfter(null, file, layout, texts[file], position);
-			if (!Visible(namespaces[0], container) && (!usings.TryGetValue(file, out var set) || !set.Contains(namespaces[0])))
-			{
-				Add(usings, file, namespaces[0]);
-				notes.Add($"{file}: using {namespaces[0]} for `{name}` in code no configuration compiles (from offset {position})");
-			}
+			// Inactive in every configuration that compiles the file: no
+			// compiler checks it, so the pass cannot prove a rewrite of it.
+			if (count == configurationsOf[projectOf[file]])
+				problems.Add($"{file}:{LineAt(texts[file], position)}: code that no configuration compiles mentions {mention}; rewrite it by hand (or check it with that branch's defines) before the pass");
 		}
 
-		// A string literal that names a moved type the way Type.GetType reads it
+		// String literals that name a moved type the way Type.GetType reads it
 		// ("PhysicsReplay, Assembly-CSharp"; tests cannot reference
-		// Assembly-CSharp, so they find its types by name) gets the new
-		// namespace written after its opening quote.
-		var literals = new Dictionary<string, SortedDictionary<int, string>>(StringComparer.Ordinal);
-		foreach (var compilations in before.Values)
-		{
-			foreach (var compilation in compilations.Values)
-			{
-				foreach (var tree in compilation.SyntaxTrees)
-				{
-					var file = Relative(workspace.Root, tree.FilePath);
-					foreach (var literal in tree.GetRoot().DescendantNodes().OfType<LiteralExpressionSyntax>().Where(l => l.IsKind(SyntaxKind.StringLiteralExpression)))
-					{
-						var token = literal.Token;
-						var verbatim = token.Text.StartsWith('@');
-						if (token.Text[(verbatim ? 2 : 1)..^1] != token.ValueText || QualifiedTypeName(token.ValueText) is not { } named
-							|| !typeMap.TryGetValue(named, out var renamed) || renamed == named.Outer)
-							continue;
-						if (!literals.TryGetValue(file, out var list))
-							literals[file] = list = new SortedDictionary<int, string>();
-						list[token.SpanStart + (verbatim ? 2 : 1)] = renamed[..(renamed.Length - named.Outer.Length)];
-					}
-				}
-			}
-		}
+		// Assembly-CSharp, so they find its types by name).
+		var (literals, literalProblems) = TypeNameLiterals(workspace, before, typeMap);
+		problems.AddRange(literalProblems);
 		if (literals.Count > 0)
-			notes.Add($"{literals.Values.Sum(l => l.Count)} string literals in {literals.Count} files name a moved type as \"Type, Assembly\" and get its namespace");
+			notes.Add($"{literals.Values.Sum(l => l.Count)} string literals in {literals.Count} files that Type.GetType or Assembly.GetType reads name a moved type and get its namespace");
+		if (problems.Count > 0)
+			return Finish();
 
 		for (var round = 1; ; round++)
 		{
@@ -308,6 +287,108 @@ public static class Pass
 			return Finish();
 		}
 	}
+
+	private static int Line(SyntaxNode node) => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+
+	private static int LineAt(string text, int position) => text.Take(Math.Min(position, text.Length)).Count(c => c == '\n') + 1;
+
+	// The literals a GetType call reads that name a moved type, by file: the
+	// position after the opening quote and the namespace to write there. A
+	// literal counts when it is the name argument of Type.GetType or
+	// Assembly.GetType, or the value of a constant used only there. Refused: a
+	// literal in "Type, Assembly" form that names a moved type but is used for
+	// something else, and one the pass would have to write through an escape.
+	public static (Dictionary<string, SortedDictionary<int, string>> Fixes, List<string> Problems) TypeNameLiterals(Workspace workspace,
+		Dictionary<string, Dictionary<string, CSharpCompilation>> before, Dictionary<(string Assembly, string Name), string> typeMap)
+	{
+		var fixes = new Dictionary<string, SortedDictionary<int, string>>(StringComparer.Ordinal);
+		var problems = new List<string>();
+		var byOldName = typeMap.Where(t => t.Key.Name != t.Value).GroupBy(t => t.Key.Name).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
+		foreach (var compilations in before.Values)
+		{
+			foreach (var compilation in compilations.Values)
+			{
+				Dictionary<ISymbol, List<IdentifierNameSyntax>>? references = null;
+				foreach (var tree in compilation.SyntaxTrees)
+				{
+					var file = Relative(workspace.Root, tree.FilePath);
+					var model = compilation.GetSemanticModel(tree);
+					foreach (var literal in tree.GetRoot().DescendantNodes().OfType<LiteralExpressionSyntax>().Where(l => l.IsKind(SyntaxKind.StringLiteralExpression)))
+					{
+						var value = literal.Token.ValueText;
+						var qualified = QualifiedTypeName(value);
+						var outer = qualified?.Outer ?? value.Split('+')[0];
+						var target = qualified is { } q ? typeMap.TryGetValue(q, out var n) && n != q.Outer ? n : null
+							: byOldName.TryGetValue(outer, out var candidates) && candidates.Count == 1 && IsTypeName(value) ? candidates[0].Value : null;
+						if (target == null)
+							continue;
+						var read = ReadByGetType(literal, model, compilation, ref references);
+						var line = Line(literal);
+						if (!read)
+						{
+							if (qualified != null)
+								problems.Add($"{file}:{line}: \"{value}\" names the moved type {outer} as Type.GetType reads it, but it is not only read by Type.GetType or Assembly.GetType; write it by hand");
+							continue;
+						}
+						var token = literal.Token;
+						var verbatim = token.Text.StartsWith('@');
+						if (token.Text[(verbatim ? 2 : 1)..^1] != value)
+						{
+							problems.Add($"{file}:{line}: \"{value}\" names the moved type {outer} through an escape sequence; write it by hand");
+							continue;
+						}
+						if (!fixes.TryGetValue(file, out var list))
+							fixes[file] = list = new SortedDictionary<int, string>();
+						list[token.SpanStart + (verbatim ? 2 : 1)] = target[..(target.Length - outer.Length)];
+					}
+				}
+			}
+		}
+		return (fixes, problems.Distinct().ToList());
+	}
+
+	private static bool IsTypeName(string value) =>
+		value.Length > 0 && value.Split('+').All(part => part.Split('.').All(p => p.Length > 0 && (char.IsLetter(p[0]) || p[0] == '_') && p.All(c => char.IsLetterOrDigit(c) || c is '_' or '`')));
+
+	// Whether a string expression only ever reaches the name parameter of
+	// Type.GetType or Assembly.GetType: directly, or as a constant's value.
+	private static bool ReadByGetType(ExpressionSyntax expression, SemanticModel model, CSharpCompilation compilation,
+		ref Dictionary<ISymbol, List<IdentifierNameSyntax>>? references)
+	{
+		if (IsGetTypeName(expression, model))
+			return true;
+		if (expression.Parent is not EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax declarator }
+			|| model.GetDeclaredSymbol(declarator) is not { } symbol
+			|| symbol is not (IFieldSymbol { IsConst: true } or ILocalSymbol { IsConst: true }))
+			return false;
+		if (references == null)
+		{
+			references = new Dictionary<ISymbol, List<IdentifierNameSyntax>>(SymbolEqualityComparer.Default);
+			foreach (var tree in compilation.SyntaxTrees)
+			{
+				var treeModel = compilation.GetSemanticModel(tree);
+				foreach (var name in tree.GetRoot().DescendantNodes().OfType<IdentifierNameSyntax>())
+				{
+					if (treeModel.GetSymbolInfo(name).Symbol is IFieldSymbol { IsConst: true } or ILocalSymbol { IsConst: true })
+					{
+						var referenced = treeModel.GetSymbolInfo(name).Symbol!;
+						if (!references.TryGetValue(referenced, out var list))
+							references[referenced] = list = new List<IdentifierNameSyntax>();
+						list.Add(name);
+					}
+				}
+			}
+		}
+		return references.TryGetValue(symbol, out var uses) && uses.Count > 0
+			&& uses.All(use => IsGetTypeName(use, compilation.GetSemanticModel(use.SyntaxTree)));
+	}
+
+	private static bool IsGetTypeName(ExpressionSyntax expression, SemanticModel model) =>
+		expression.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax call } list } argument
+		&& list.Arguments.IndexOf(argument) == 0
+		&& model.GetSymbolInfo(call).Symbol is IMethodSymbol { Name: "GetType" } method
+		&& method.ContainingType.ToDisplayString() is "System.Type" or "System.Reflection.Assembly"
+		&& method.Parameters.Length > 0 && method.Parameters[0].Type.SpecialType == SpecialType.System_String;
 
 	// Every top-level type declared in a placed file, by assembly and full
 	// metadata name, and its new full name; declaredIn: the file of each.

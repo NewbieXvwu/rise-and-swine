@@ -604,6 +604,22 @@ $NP apply --root . --layout tools/format/namespaces/layout.json --player-dag 200
   `global::Sprite`, gets its namespace written in front of it. Anything else
   is refused.
 
+What the pass does not rewrite, it refuses, so the real run must not need it:
+
+- code that no configuration compiles (an `#if` branch for Android, WebGL,
+  Windows, Linux ...) and that mentions a moved type or a renamed namespace in
+  any form: a simple name, an attribute without its `Attribute` suffix, after
+  `global::` or after a renamed namespace, or in a `"Type, Assembly"` string.
+  No compiler sees that code, so no rewrite of it could be proven. A member
+  after a dot (`string.Empty` when a type `Empty` moves) is not a mention;
+- a `using static` or an alias whose target is a moved type or a renamed
+  namespace (rewrite it by hand first);
+- a `"Type, Assembly"` string that names a moved type but reaches anything
+  other than the name parameter of `Type.GetType` or `Assembly.GetType`
+  (directly, or as the value of a constant used only there), or that names it
+  through an escape sequence. A plain `"Type"` that `GetType` reads gets the
+  namespace too.
+
 It also refuses a layout that misses a first-party file under
 `Assets/Scripts`, a partial type split over namespaces, a third-party file
 that would need an edit (`--allow-third-party` lets a dry run go on and
@@ -616,8 +632,13 @@ whitespace; the same line terminators. It keeps each file's encoding mark.
 
 `--write` moves each file with its `.meta` (`git mv`, so the GUID and every
 reference to the script stay), adds a `.meta` with a new GUID for each new
-folder and removes the folders it empties. `--commit-moves` commits the moves
-alone first: Git then records every file as renamed without changes, and
+folder and removes the folders it empties. The moves are all or nothing: first
+every file and its `.meta` must be tracked and neither destination may exist
+(a stale `.meta` there would give the script another GUID), and if a step then
+fails, every step done is undone. A `#define` or `#undef` stays the first
+thing in its file. `--commit-moves` commits the moves alone first, naming
+exactly the paths they touched, and refuses to start while the index holds
+anything staged: Git then records every file as renamed without changes, and
 `git log --follow` and `git blame` follow it. The rewrite is the next commit;
 record its hash in `.git-blame-ignore-revs`. Reviewers rerunning `apply`
 compare everything but the new folders' GUIDs.
@@ -651,3 +672,25 @@ order they are defined in; the proof prints how many moved. Constants passed
 to `[CallerFilePath]` and `[CallerLineNumber]` parameters are where a call is
 written, which the pass moves; they are counted, not compared. Every other
 difference fails, in every assembly and configuration.
+
+What the proof does not prove, and why the pass accepts it:
+
+- **Type definition order.** Unity compiles sources sorted by path and
+  Roslyn emits types namespace by namespace, so moved types are defined in
+  another order; the proof compares them sorted. Code that depends on the
+  order `Assembly.GetTypes()` lists types in, or on the order of
+  `[RuntimeInitializeOnLoadMethod]` methods, is found by `audit` and checked
+  separately (prerequisite P6 in the note).
+- **Factory registration order.** The `TypeManagerV2` registrations are
+  compared as a sorted list on the reasoning that each call registers one
+  type under its own handle; the order of the calls is not compared.
+- **Caller paths and lines.** Counted, not compared (above).
+- **Same-named types of different arity.** The MonoScript table writes a
+  generic type without its arity (`|Singleton` for `Singleton`1`); if a
+  generic and a non-generic type, or two generics of different arity, had the
+  same name in one assembly, their table entries would collapse to one name
+  and the mapping would pick one. The game has no such pair.
+- **Attribute string arguments.** Only `StubBodyIfTypeNotInstantiated`'s type
+  name strings are mapped. Any other attribute string that names a moved type
+  by its full name is a difference, which the proof reports; `audit` lists
+  such strings as "type name literal".

@@ -63,8 +63,13 @@ internal static class SelfTest
 
 		// Refusals.
 		void Refused(string name, Layout caseLayout, Dictionary<string, string> caseGame, string expected, Dictionary<string, string>? caseTests = null,
-			IEnumerable<string>? thirdParty = null)
+			IEnumerable<string>? thirdParty = null, string? alsoPlace = null)
 		{
+			if (alsoPlace != null)
+				caseLayout = Layout.Parse(System.Text.Json.JsonSerializer.Serialize(new
+				{
+					namespaces = caseLayout.Namespaces.Select(e => new { @namespace = e.Namespace, folder = e.Folder, files = e.Files.Append(alsoPlace) }),
+				}), "case");
 			var refused = Run(caseLayout, caseGame, caseTests ?? new Dictionary<string, string>(), thirdParty);
 			Check(name, refused.Problems.Any(p => p.Contains(expected, StringComparison.Ordinal)), string.Join("; ", refused.Problems.DefaultIfEmpty("no problems")));
 		}
@@ -77,7 +82,7 @@ internal static class SelfTest
 		Refused("a first-party file the layout leaves out", One("Game.X", A),
 			new() { [A] = "public class A { }\n", [B] = "public class B { }\n" }, "does not place");
 		Refused("an #if the namespace would cross", One("Game.X", A),
-			new() { [A] = "#if !NOPE\nusing Lib;\npublic class A { }\n#else\npublic class A { }\n#endif\n" }, "would cross");
+			new() { [A] = "#if !NOPE\nusing Lib;\npublic class A { }\n#else\npublic class Other { }\n#endif\n" }, "would cross");
 		Refused("a partial type split over two namespaces", Layout.Parse("""
 			{ "namespaces": [ { "namespace": "Game.X", "folder": "Assets/Scripts/Game/X", "files": [ "Assets/Scripts/Assembly-CSharp/A.cs" ] },
 			                  { "namespace": "Game.Y", "folder": "Assets/Scripts/Game/Y", "files": [ "Assets/Scripts/Assembly-CSharp/B.cs" ] } ] }
@@ -94,6 +99,41 @@ internal static class SelfTest
 			  "namespaceRenames": { "Old": "Game.Util" } }
 			""", "case"), new() { [A] = "namespace Old { public class Helper { } }\n", [B] = "using Lib;\npublic class B { Helper h; }\n" }, "even with the fix");
 
+		// Code no configuration compiles: no semantic model sees it, so a mention
+		// of a moved type there is refused, but a member after a dot is not one.
+		Refused("a moved type in an inactive #if branch", One("Game.X", A),
+			new() { [A] = "public class A { }\n", [B] = "public class B\n{\n#if NOPE\n\tA a;\n#endif\n}\n" }, "code that no configuration compiles mentions the moved type `A`",
+			thirdParty: Array.Empty<string>(), alsoPlace: B);
+		var memberAfterDot = Run(One("Game.X", A, B), new() { [A] = "public class Empty { }\n", [B] = "public class B\n{\n#if NOPE\n\tstring s = string.Empty;\n#endif\n}\n" },
+			new Dictionary<string, string>());
+		Check("a member after a dot in an inactive branch is not a mention", memberAfterDot.Problems.Count == 0, string.Join("; ", memberAfterDot.Problems));
+
+		// "Type, Assembly" strings: rewritten only where Type.GetType or
+		// Assembly.GetType reads them.
+		Refused("a \"Type, Assembly\" string used for something else", One("Game.X", A),
+			new() { [A] = "public class A { public string Name = \"A, Game\"; }\n" }, "is not only read by Type.GetType");
+		Refused("a \"Type, Assembly\" string written with an escape", One("Game.X", A),
+			new() { [A] = "public class A { System.Type T = System.Type.GetType(\"\\u0041, Game\"); }\n" }, "through an escape sequence");
+		var plain = Run(One("Game.X", A), new() { [A] = "public class A { const string N = \"A\"; System.Type T = System.Type.GetType(N); }\n" },
+			new Dictionary<string, string>());
+		Check("a plain type name a constant passes to Type.GetType gets the namespace",
+			plain.Problems.Count == 0 && (plain.Outputs.GetValueOrDefault(A) ?? "").Contains("\"Game.X.A\""),
+			string.Join("; ", plain.Problems) + (plain.Outputs.GetValueOrDefault(A) ?? ""));
+
+		// using static and alias targets are not rewritten.
+		Refused("a using static of a moved type", One("Game.X", A),
+			new() { [A] = "public static class A { public static int N; }\n", [B] = "using static A;\npublic class B { int n = N; }\n" }, "using static or alias targets", alsoPlace: B);
+		Refused("an alias of a moved type", One("Game.X", A),
+			new() { [A] = "public class A { }\n", [B] = "using Other = A;\npublic class B { Other o; }\n" }, "using static or alias targets", alsoPlace: B);
+
+		// #define and #undef stay first.
+		var defines = Run(One("Game.X", A), new() { [A] = "#define FEATURE\n// Note.\npublic class A { }\n" }, new Dictionary<string, string>());
+		var defined = defines.Outputs.GetValueOrDefault(A) ?? "";
+		Check("keeps #define before the namespace", defines.Problems.Count == 0 && defined.StartsWith("#define FEATURE\nnamespace Game.X\n{\n\t// Note.", StringComparison.Ordinal),
+			string.Join("; ", defines.Problems) + defined);
+
+		failures += MoveCases();
+
 		// The text proof, on its own.
 		var request = new Rewriter.Request("Game.X", new[] { "Game.Y" }, Array.Empty<(string, string)>(), n => n);
 		var options = new CSharpParseOptions(LanguageVersion.CSharp9);
@@ -107,6 +147,130 @@ internal static class SelfTest
 
 		Console.WriteLine(failures == 0 ? "Self-test passed." : $"Self-test: {failures} cases failed.");
 		return failures == 0 ? 0 : 1;
+	}
+
+	// The moves on a real Git repository: all of them, the commit of exactly
+	// the moved paths, refusal before anything changes, and undo on failure.
+	private static int MoveCases()
+	{
+		var failures = 0;
+		void Check(string name, bool ok, string detail)
+		{
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} moves: {name}{(ok ? "" : ": " + detail)}");
+			failures += ok ? 0 : 1;
+		}
+		string Repo()
+		{
+			var root = Path.Combine(Path.GetTempPath(), "namespacepass-moves-" + Guid.NewGuid().ToString("N"));
+			Directory.CreateDirectory(Path.Combine(root, "Assets", "Old"));
+			foreach (var name in new[] { "A", "B" })
+			{
+				File.WriteAllText(Path.Combine(root, "Assets", "Old", name + ".cs"), $"public class {name} {{ }}\n");
+				File.WriteAllText(Path.Combine(root, "Assets", "Old", name + ".cs.meta"), Moves.FolderMeta(Guid.NewGuid().ToString("N")));
+			}
+			File.WriteAllText(Path.Combine(root, "Assets", "Old.meta"), Moves.FolderMeta(Guid.NewGuid().ToString("N")));
+			File.WriteAllText(Path.Combine(root, "Other.txt"), "x\n");
+			foreach (var args in new[] { new[] { "init", "-q" }, new[] { "config", "user.email", "self-test@example.invalid" },
+				new[] { "config", "user.name", "self-test" }, new[] { "add", "-A" }, new[] { "commit", "-q", "-m", "base" } })
+				Workspace.Git(root, args);
+			return root;
+		}
+		Pass.Result Result(params (string From, string To)[] moves) => new(new Dictionary<string, string>(),
+			moves.ToDictionary(m => m.From, m => m.To), new List<Pass.TypeMove>(), new(), new(), new(), new List<string>(), new List<string>());
+		string Status(string root) => Workspace.Git(root, "status", "--porcelain").Trim();
+		var both = new[] { ("Assets/Old/A.cs", "Assets/New/A.cs"), ("Assets/Old/B.cs", "Assets/New/B.cs") };
+
+		var repo = Repo();
+		try
+		{
+			File.AppendAllText(Path.Combine(repo, "Other.txt"), "y\n");
+			Moves.Apply(repo, Result(both), new HashSet<string>(), commitMoves: "moves");
+			var committed = Workspace.Git(repo, "show", "--no-renames", "--name-status", "--format=", "HEAD").Trim().Split('\n')
+				.Select(l => l.Trim().Replace('\t', ' ')).OrderBy(l => l, StringComparer.Ordinal).ToList();
+			var expected = new[]
+			{
+				"A Assets/New.meta", "A Assets/New/A.cs", "A Assets/New/A.cs.meta", "A Assets/New/B.cs", "A Assets/New/B.cs.meta",
+				"D Assets/Old.meta", "D Assets/Old/A.cs", "D Assets/Old/A.cs.meta", "D Assets/Old/B.cs", "D Assets/Old/B.cs.meta",
+			};
+			var unchanged = Workspace.Git(repo, "show", "-M100%", "--name-status", "--format=", "HEAD").Split('\n').Count(l => l.StartsWith("R100", StringComparison.Ordinal));
+			Check("moves each file with its .meta and commits only those paths and the folder .meta files",
+				committed.SequenceEqual(expected) && unchanged == 4 && Status(repo) == "M Other.txt",
+				string.Join(" | ", committed) + " / " + Status(repo));
+		}
+		finally
+		{
+			Directory.Delete(repo, recursive: true);
+		}
+
+		repo = Repo();
+		try
+		{
+			Directory.CreateDirectory(Path.Combine(repo, "Assets", "New"));
+			File.WriteAllText(Path.Combine(repo, "Assets", "New", "B.cs.meta"), Moves.FolderMeta(Guid.NewGuid().ToString("N")));
+			string? error = null;
+			try
+			{
+				Moves.Apply(repo, Result(both), new HashSet<string>(), commitMoves: "moves");
+			}
+			catch (InvalidOperationException e)
+			{
+				error = e.Message;
+			}
+			Check("refuses a stale .meta at a destination before moving anything",
+				error != null && error.Contains("Assets/New/B.cs.meta: already exists") && File.Exists(Path.Combine(repo, "Assets", "Old", "A.cs"))
+				&& Status(repo) == "?? Assets/New/", error + " / " + Status(repo));
+		}
+		finally
+		{
+			Directory.Delete(repo, recursive: true);
+		}
+
+		repo = Repo();
+		try
+		{
+			Workspace.Git(repo, "add", "Other.txt");
+			File.AppendAllText(Path.Combine(repo, "Other.txt"), "y\n");
+			Workspace.Git(repo, "add", "Other.txt");
+			string? error = null;
+			try
+			{
+				Moves.Apply(repo, Result(both), new HashSet<string>(), commitMoves: "moves");
+			}
+			catch (InvalidOperationException e)
+			{
+				error = e.Message;
+			}
+			Check("refuses to commit the moves over staged changes", error != null && error.Contains("staged changes"), error ?? "no error");
+		}
+		finally
+		{
+			Directory.Delete(repo, recursive: true);
+		}
+
+		repo = Repo();
+		try
+		{
+			var head = Workspace.Git(repo, "rev-parse", "HEAD").Trim();
+			string? error = null;
+			try
+			{
+				Moves.Apply(repo, Result(both), new HashSet<string>(), commitMoves: "moves",
+					beforeMove: file => { if (file.EndsWith("B.cs", StringComparison.Ordinal)) throw new IOException("disk full"); });
+			}
+			catch (InvalidOperationException e)
+			{
+				error = e.Message;
+			}
+			Check("undoes every step when a move fails",
+				error != null && error.Contains("disk full") && Status(repo).Length == 0 && Workspace.Git(repo, "rev-parse", "HEAD").Trim() == head
+				&& File.Exists(Path.Combine(repo, "Assets", "Old", "A.cs.meta")) && !Directory.Exists(Path.Combine(repo, "Assets", "New")),
+				error + " / " + Status(repo));
+		}
+		finally
+		{
+			Directory.Delete(repo, recursive: true);
+		}
+		return failures;
 	}
 
 	private static Pass.Result Run(Layout layout, Dictionary<string, string> game, Dictionary<string, string> tests, IEnumerable<string>? thirdParty = null)
