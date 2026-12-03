@@ -16,6 +16,7 @@ internal static class SelfTest
 		try
 		{
 			BuildFixture(root, fixture);
+			WriteLevelInitReads(fixture);
 			var baseline = Program.CheckAll(fixture);
 			if (baseline.Count > 0)
 			{
@@ -101,6 +102,14 @@ internal static class SelfTest
 				Restorer(audioOutput));
 
 			var levelManager = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/LevelManager.cs");
+			Check(
+				fixture,
+				failures,
+				"read a field the level data sets in Awake",
+				() => Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprivate void Awake()\n\t{\n\t\t_ = m_constructionGridRows;\n"),
+				Restorer(levelManager),
+				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_constructionGridRows (own) in LevelManager.Awake\" is new");
+
 			Check(
 				fixture,
 				failures,
@@ -1006,6 +1015,19 @@ internal static class SelfTest
 			throw new InvalidOperationException($"{Path.GetFileName(path)} has no {oldText} after {anchor}");
 		}
 		File.WriteAllText(path, text[..at] + newText + text[(at + oldText.Length)..]);
+	}
+
+	// The initializer reads depend on every level and loader prefab, which
+	// the fixture does not copy, so it keeps a snapshot of its own; the real
+	// one is checked against the whole repository.
+	private static void WriteLevelInitReads(string fixture)
+	{
+		var problems = new List<string>();
+		var config = Config.Load(fixture, problems);
+		var model = CodeModel.Load(fixture, problems);
+		var data = new ObjectDataCheck(fixture, model, config, problems);
+		data.Run();
+		LevelInitReads.Run(fixture, model, config, data, problems, updateSnapshots: true, report: null);
 	}
 
 	private static void BuildFixture(string root, string fixture)

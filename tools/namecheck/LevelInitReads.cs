@@ -238,11 +238,8 @@ namespace UnityEngine
 			}
 		}
 		var levels = Path.Combine(root, "Assets", "Resources", "levels");
-		if (!Directory.Exists(levels))
-		{
-			return types;
-		}
-		foreach (var loader in Directory.EnumerateFiles(levels, "*_loader.prefab", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.Ordinal))
+		var loaders = Directory.Exists(levels) ? Directory.EnumerateFiles(levels, "*_loader.prefab", SearchOption.AllDirectories) : Enumerable.Empty<string>();
+		foreach (var loader in loaders.OrderBy(p => p, StringComparer.Ordinal))
 		{
 			var list = UnityYaml.Read(loader).Select(d => d.Child("m_prefabs")).FirstOrDefault(n => n != null);
 			if (list == null)
