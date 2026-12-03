@@ -67,3 +67,5 @@ Status: implemented
 
 
 Batch 3 已完成（active Playables graph + 原始 clip 对照）：四个 Bird_*_01 和 pigduo 转换，BirdSleep/PigDuoError 非 legacy，strict replay 1/1。
+
+Follow-up：`ConvertStandaloneClips` 只处理 `Assets/AnimationClip/`，测试 fixture 不再被名字误转换；采样测试改用真实 prefab 层级和原始 clip fixture，锁定 1e-5/0.001 浮点差；`LegacyBatch4CutoverTests` 只读 YAML/AssetDatabase，不打开场景。

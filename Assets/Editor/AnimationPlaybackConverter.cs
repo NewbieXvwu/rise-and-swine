@@ -525,6 +525,10 @@ public static class AnimationPlaybackConverter
 		foreach (string guid in AssetDatabase.FindAssets("t:AnimationClip"))
 		{
 			string path = AssetDatabase.GUIDToAssetPath(guid);
+			if (!path.StartsWith("Assets/AnimationClip/", StringComparison.Ordinal))
+			{
+				continue;
+			}
 			AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
 			if (!clip || !owned.Contains(clip.name) || !clip.legacy)
 			{
