@@ -100,7 +100,7 @@ The member rename tool and its guards are in place (`tools/format/README.md`, "R
 **Order.**
 
 1. This rule, the style check and its allowlist.
-2. Finish the migrations in progress (13 legacy Animation components in 10 files, TextMesh in 2 files, Spine runtime in 19 prefabs). Do not rename code that is about to be deleted.
+2. Finish the migrations in progress (13 legacy Animation components in 10 files and TextMesh in 2 files at the H3 inventory). Spine batch 9 converted the remaining 18 prefabs and one scene; the old runtime stays only until the removal batch. Do not rename code that is about to be deleted.
 3. Folder layout and namespaces (the H4 "Namespaces" row) as one serial mechanical pass before the large batches. Unity 6.7 has C# 9 and no file-scoped namespaces, so a namespace re-indents the whole file; later batches should start on the final layout. `internal` is decided with the asmdefs and the Modding API, because inside one assembly it changes nothing.
 4. Subsystem batches. In parallel: level baking and typed `MethodCaller`.
 5. Reserialize All, then delete `[FormerlySerializedAs]`.

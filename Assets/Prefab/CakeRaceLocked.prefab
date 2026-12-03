@@ -13,8 +13,7 @@ GameObject:
   - component: {fileID: 65733352062666533}
   - component: {fileID: 33385384007615265}
   - component: {fileID: 23160894105041799}
-  - component: {fileID: 114789629620461102}
-  - component: {fileID: 114480506694673527}
+  - component: {fileID: 120317399912550220}
   m_Layer: 10
   m_Name: CakeRaceLocked
   m_TagString: Untagged
@@ -145,7 +144,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &114789629620461102
+--- !u!114 &120317399912550220
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -154,37 +153,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 1046474060900054}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ac517423aea41a64a3fd17274539d98, type: 3}
+  m_Script: {fileID: 11500000, guid: bf68fc75f9bdc4bcfbfc23530f77852a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: 
-  skeletonDataAsset: {fileID: 11400000, guid: 23c81ee7cbe950a44e2895f76076bb8a, type: 2}
-  initialSkinName: default
-  separatorSlotNames: []
-  zSpacing: 0
-  renderMeshes: 1
-  immutableTriangles: 0
-  pmaVertexColors: 1
-  calculateNormals: 0
-  calculateTangents: 0
-  logErrors: 0
-  disableRenderingOnOverride: 1
-  _animationName: 
-  loop: 0
-  timeScale: 1
---- !u!114 &114480506694673527
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1046474060900054}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d9915420b39c7ba24a4e669d06e343e5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  boneRoot: {fileID: 4436240676520717}
-  skeletonRenderer: {fileID: 114789629620461102}
+  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactPlayback
+  m_Clip: {fileID: 4900000, guid: fb65e6b3002fa4ae3bcb56799b59e600, type: 3}
+  m_AnimationName: 
+  m_Loop: 0
+  m_TimeScale: 1
+  m_TimeSource: 0
+  m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &1062545405994362
 GameObject:
   m_ObjectHideFlags: 0
@@ -880,6 +858,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1179624389817060
 GameObject:
   m_ObjectHideFlags: 0
@@ -1875,7 +1854,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4898036833131635}
-  - component: {fileID: 114012903977814473}
   m_Layer: 0
   m_Name: root
   m_TagString: Untagged
@@ -1899,28 +1877,6 @@ Transform:
   - {fileID: 4265273086268955}
   m_Father: {fileID: 4436240676520717}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &114012903977814473
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1451051455088176}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: root
-  parentReference: {fileID: 0}
 --- !u!1 &1521020946045626
 GameObject:
   m_ObjectHideFlags: 0
@@ -4605,7 +4561,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4265273086268955}
-  - component: {fileID: 114740858124304754}
   m_Layer: 0
   m_Name: BN_Shake
   m_TagString: Untagged
@@ -4633,30 +4588,9 @@ Transform:
   - {fileID: 4603330624427114}
   - {fileID: 4285566680588127}
   - {fileID: 4799527851368266}
+  - {fileID: 7329856320529432296}
   m_Father: {fileID: 4898036833131635}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &114740858124304754
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1879135659673662}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: BN_Shake
-  parentReference: {fileID: 0}
 --- !u!1 &1887285151294745
 GameObject:
   m_ObjectHideFlags: 0
@@ -5660,6 +5594,60 @@ MonoBehaviour:
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: e459df6ea94371aa4f344fc4db92c4f1, type: 2}
+--- !u!1 &3902319363933983140
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7329856320529432296}
+  - component: {fileID: 8608571599821652473}
+  m_Layer: 10
+  m_Name: Baked_bg_bg
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7329856320529432296
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3902319363933983140}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4265273086268955}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8608571599821652473
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3902319363933983140}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 0
+  SlotName: bg
+  AttachmentName: bg
+  Skin: default
+  BonePath: SkeletonUtility-Root/root/BN_Shake
+  MeshIndex: 0
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: 86b8dbfa319be7994390cfcd644d1b67, type: 2}
 --- !u!1 &3934285899030202964
 GameObject:
   m_ObjectHideFlags: 0

@@ -126,6 +126,14 @@ public static class SpineBakeParity
 		PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit,
 	};
 
+	internal static readonly Rig WheelDialog = new Rig
+	{
+		Name = "Wheel_Parent (SeasonEndDialog)",
+		DataPath = "Assets/ScriptableObject/Wheel_Parent_SkeletonData.asset",
+		PrefabPath = "Assets/Prefab/SeasonEndDialog.prefab",
+		PixelsPerUnit = SpineBakeAcceptance.WheelPixelsPerUnit,
+	};
+
 	public static string RunAll()
 	{
 		Func<string>[] checks =

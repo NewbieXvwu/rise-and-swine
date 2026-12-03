@@ -47,6 +47,11 @@ public sealed class SpineCompactReferencesTests : NameGuardTest
 		{
 			if (component == null) continue;
 			Type type = component.GetType();
+			if (type.Namespace == "Spine.Unity")
+			{
+				failures.Add(path + ": " + NameGuardAssets.HierarchyPath(component.transform) + " still has " + type.Name + ".");
+				continue;
+			}
 			if (!cache.TryGetValue(type, out var fields))
 			{
 				fields = ReadCompactFields(type);
