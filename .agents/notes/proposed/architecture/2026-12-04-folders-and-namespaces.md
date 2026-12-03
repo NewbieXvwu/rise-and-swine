@@ -4,7 +4,7 @@ Status: proposed
 
 ## Problem
 
-[H3 统一命名](../process/2026-12-03-h3-uniform-naming.md)定下顺序：收尾进行中的迁移后，先做一次串行的机械性改动，把一方代码放进最终目录和 namespace，之后的子系统批次都在最终结构上进行。现状是：
+[H3 统一命名](../../implemented/process/2026-12-03-h3-uniform-naming.md)定下顺序：收尾进行中的迁移后，先做一次串行的机械性改动，把一方代码放进最终目录和 namespace，之后的子系统批次都在最终结构上进行。现状是：
 
 - `Assets/Scripts/Assembly-CSharp/` 根目录 500 多个反编译文件全在全局 namespace；`CakeRace/` 8 个文件用 `CakeRace`，`Modding/` 已是 `RiseAndSwine.Modding`，`Messages/` 没有 namespace。一方代码和第三方代码（Spine、SharpJson、MentalTools、e2d）混在同一个目录树里。
 - [modding 架构](2026-11-29-modding-architecture.md) I4 要拆成 `RiseAndSwine.Game`、`.Desktop`、`.Modding`、`.ThirdParty.*` 几个 asmdef。asmdef 按目录划分，目录不先分开，拆 asmdef 时还要再移一次文件。

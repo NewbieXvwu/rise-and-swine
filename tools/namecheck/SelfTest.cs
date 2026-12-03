@@ -1,5 +1,7 @@
 ﻿using System.Text;
 
+using Microsoft.CodeAnalysis.CSharp;
+
 namespace NameCheck;
 
 /// <summary>
@@ -15,6 +17,13 @@ internal static class SelfTest
 		var fixture = Path.Combine(Path.GetTempPath(), "namecheck-selftest-" + Guid.NewGuid().ToString("N"));
 		try
 		{
+			var failures = new List<string>();
+			CheckStyle(fixture, failures);
+			if (failures.Count > 0)
+			{
+				Console.Error.WriteLine(string.Join('\n', failures));
+				return 1;
+			}
 			BuildFixture(root, fixture);
 			var baseline = Program.CheckAll(fixture);
 			if (baseline.Count > 0)
@@ -26,8 +35,6 @@ internal static class SelfTest
 				}
 				return 1;
 			}
-
-			var failures = new List<string>();
 
 			// These must leave the fixture passing.
 			CheckClean(
@@ -922,6 +929,265 @@ internal static class SelfTest
 	private static int s_breakages;
 
 	private static int s_cleanChanges;
+
+	private static void CheckStyle(string root, List<string> failures)
+	{
+		var attribute = CSharpSyntaxTree.ParseText("internal sealed class LevelDataNameAttribute : System.Attribute { public LevelDataNameAttribute(string oldName) { } }",
+			path: Path.Combine(root, "FixtureAttributes.cs"));
+		var bad = """
+			using UnityEngine;
+			using System.Linq;
+			using OldName = UnityEngine.Serialization.FormerlySerializedAsAttribute;
+			public class Probe : MonoBehaviour
+			{
+				[OldName("old"), LevelDataName("old")] public int health;
+				private static readonly float maximum = 1 + 2;
+				private const int HTTP = 1;
+				private int hudHUD;
+				private static readonly int s_input = 3;
+				static Probe() { Read(in s_input); }
+				private static void Read(in int value) { }
+				private Vector3 Position => default;
+				private Counter Current => default;
+				private Shell Wrapped => default;
+				private struct Shell { public Counter Field; }
+				private interface ICounter { void Reset(); }
+				private struct Counter : ICounter
+				{
+					public int Value { get; private set; }
+					public void Reset() => Assign(0);
+					private void Assign(int value) => Value = value;
+					private Vector3 CopiedPosition => default;
+					public void ResetLocalCopy() => CopiedPosition.Normalize();
+				}
+				private interface ITarget { }
+				private class Target : MonoBehaviour, ITarget { }
+				private class lowerType { }
+				private int lowerProperty => 1;
+				private event System.Action lowerEvent;
+				private void lowerMethod() { }
+				private bool InterfaceCheck(ITarget target) => target is null;
+				private bool GenericInterfaceCheck<T>(T target) where T : ITarget => target is { };
+				private class Generic<T> where T : struct, ICounter
+				{
+					private T Value => default;
+					public void Reset() => Value.Reset();
+				}
+				private MissingLabel m_missing;
+				private class BrokenBase : MissingButton { public int Value; }
+				private void Sample<T>(T target) where T : UnityEngine.Object
+				{
+					var num = 1;
+					foreach (var flag3 in new[] { true }) { }
+					if ((object)num is int array2) { }
+					var query = from text2 in new[] { 1 } let num2 = text2 select num2;
+					_ = target?.name;
+					_ = target ?? default;
+					_ = target ??= default;
+					_ = target is not null;
+					_ = target is { };
+					_ = target is not { };
+					_ = target is null or Component;
+					switch (target) { case null: break; }
+					_ = target switch { null => 0, _ => 1 };
+					Position.Normalize();
+					Current.Reset();
+					Current.ResetLocalCopy();
+					Wrapped.Field.Reset();
+					GetComponent<BoxCollider>().bounds.Encapsulate(Position);
+					_ = m_missing?.ToString();
+				}
+			}
+			""";
+		var clean = """
+			using UnityEngine;
+			namespace Fixture
+			{
+				/// <summary>A component.</summary>
+				public class Probe : ScriptableObject
+				{
+					private int m_health;
+					protected int m_lives;
+					private static float s_speed;
+					private const float Speed = 3;
+					private static readonly float s_runtimeSpeed = System.MathF.Sqrt(4);
+					private static readonly int s_reset = 3;
+					private static readonly int s_tuple = 3;
+					private static readonly int s_reference = 3;
+					[System.ThreadStatic] private static readonly int s_thread = 3;
+					public static readonly int PublicLimit = 3;
+					protected static readonly int ProtectedLimit = 3;
+					private const int IO = 1;
+					private const int Http = 2;
+					static Probe()
+					{
+						(s_reset, s_tuple) = (4, 5);
+						ref int reference = ref s_reference;
+						reference = 5;
+					}
+					public int Health => m_health;
+					private Vector3 m_position;
+					private ref Vector3 Position => ref m_position;
+					private Vector3 Copied => m_position;
+					private Counter Current => default;
+					private struct Counter
+					{
+						public int Value;
+						public int Read() => Value;
+						public override int GetHashCode() => Value;
+					}
+					private void Sample(object target)
+					{
+						var number = 1;
+						var text = "num2; target?.name; [LevelDataName]";
+						_ = target?.ToString();
+						_ = target ?? new object();
+						_ = target is not null;
+						_ = this == null;
+						_ = Copied.normalized;
+						_ = Current.Read();
+						_ = Current.GetHashCode();
+						_ = Current.ToString();
+						m_position.Normalize();
+						Position.Normalize();
+					}
+				}
+				/// <summary>Data passed by value.</summary>
+				public struct Data { public int Health; }
+				/// <summary>Data used by the serializer.</summary>
+				public sealed class Transfer { public int Health; }
+			}
+			""";
+		var relative = "Assets/Probe.cs";
+		var tree = CSharpSyntaxTree.ParseText(bad, path: Path.Combine(root, relative));
+		var found = StyleChecks.Scan(root, [tree, attribute], [tree.FilePath]);
+		var expected = new Dictionary<string, string[]>
+		{
+			["field-name"] = ["Probe.health", "Probe.maximum", "Probe.HTTP", "Probe.hudHUD"],
+			["decompiler-local"] = ["num", "flag3", "array2", "text2", "num2"],
+			["global-type"] = ["Probe", "Probe.Shell", "Probe.ICounter", "Probe.Counter", "Probe.ITarget", "Probe.Target", "Probe.lowerType", "Probe.Generic<T>", "Probe.BrokenBase"],
+			["public-unity-field"] = ["Probe.health"],
+			["missing-summary"] = ["Probe"],
+			["formerly-serialized-as"] = ["OldName(\"old\")"],
+			["level-data-name"] = ["LevelDataName(\"old\")"],
+			["type-name"] = ["Probe.lowerType"],
+			["property-name"] = ["Probe.lowerProperty"],
+			["event-name"] = ["Probe.lowerEvent"],
+			["method-name"] = ["Probe.lowerMethod()"],
+			["unity-null"] = ["target?.name", "target ?? default", "target ??= default", "target is not null",
+				"target is { }", "target is { }", "target is not { }", "target is null or Component", "target is null", "case null:", "null => 0"],
+			["struct-property-mutation"] = ["Position.Normalize()", "CopiedPosition.Normalize()", "Current.Reset()", "Wrapped.Field.Reset()", "Value.Reset()", "GetComponent<BoxCollider>().bounds.Encapsulate(Position)"],
+			["numeric-readonly"] = ["Probe.maximum", "Probe.s_input"],
+			["unresolved-unity-type"] = ["MissingLabel", "MissingButton"],
+		};
+		foreach (var (rule, items) in expected)
+		{
+			s_breakages++;
+			var actual = found.Where(hit => hit.Key.Rule == rule).Select(hit => hit.Item).ToList();
+			foreach (var item in items)
+			{
+				var match = actual.FindIndex(text => rule == "unresolved-unity-type" ? text.Contains($"'{item}'", StringComparison.Ordinal) : text == item);
+				if (match < 0)
+				{
+					failures.Add($"style {rule}: expected {item}; got {string.Join(", ", actual)}");
+				}
+				else
+				{
+					actual.RemoveAt(match);
+				}
+			}
+			if (actual.Count > 0)
+			{
+				failures.Add($"style {rule}: unexpected hits: {string.Join(", ", actual)}");
+			}
+		}
+
+		var problems = new List<string>();
+		var grown = found.ToLookup(hit => hit.Key);
+		var initial = grown.ToDictionary(group => group.Key, group => group.Count());
+		var allowed = new Dictionary<StyleChecks.Key, int> { [new(relative, "field-name")] = 1 };
+		StyleChecks.Compare(grown, allowed, "fixture baseline", problems, write: false);
+		if (problems.Count != found.Count || !problems.Any(problem => problem.Contains("Probe.health (4 found, 1 allowed)")))
+		{
+			failures.Add("style baseline: expected new categories and increased counts to fail with every item");
+		}
+		var good = StyleChecks.Scan(root, [CSharpSyntaxTree.ParseText(clean, path: tree.FilePath), attribute], [tree.FilePath]);
+		problems.Clear();
+		StyleChecks.Compare(good.ToLookup(hit => hit.Key), initial, "fixture baseline", problems, write: false);
+		s_cleanChanges++;
+		if (good.Count != 0 || problems.Count != initial.Count || !problems.Any(problem => problem.Contains("regenerate fixture baseline")))
+		{
+			failures.Add($"style baseline: expected stale rows to fail; got {string.Join(", ", good.Select(hit => hit.Item))}");
+		}
+		CheckStyleMove(Path.Combine(root, "style-move"), failures);
+	}
+
+	private static void CheckStyleMove(string root, List<string> failures)
+	{
+		var assets = Path.Combine(root, "Assets");
+		Directory.CreateDirectory(Path.Combine(assets, "Vendor"));
+		Directory.CreateDirectory(Path.Combine(assets, "Assembly-CSharp-firstpass"));
+		Directory.CreateDirectory(Path.Combine(root, "tools/namecheck"));
+		var before = Path.Combine(assets, "Before.cs");
+		var after = Path.Combine(assets, "After.cs");
+		var source = """
+			using UnityEngine;
+			internal class Before : MonoBehaviour
+			{
+				private int oldName;
+				private bool Check(UnityEngine.Object target) => target is null;
+				private int Read() => oldName;
+			}
+			""";
+		File.WriteAllText(before, source);
+		File.WriteAllText(before + ".meta", "fileFormatVersion: 2\nguid: c8401f55187c44be8a0fdba693be2b11\n");
+		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
+		File.WriteAllText(Path.Combine(assets, "Vendor/Skipped.cs"), "internal class Skipped { private int skipped; }");
+		File.WriteAllText(Path.Combine(assets, "Generated.cs"), "// <auto-generated/>\ninternal class Generated { private int skipped; }");
+		File.WriteAllText(Path.Combine(assets, "Assembly-CSharp-firstpass/FirstPass.cs"), "internal class FirstPass { private int firstPassDebt; }");
+		StyleChecks.Git(root, "init", "-q");
+		StyleChecks.Git(root, "add", ".editorconfig", "Assets");
+		File.WriteAllText(Path.Combine(assets, "Untracked.cs"), "internal class Untracked { private int skipped; }");
+		var problems = new List<string>();
+		StyleChecks.Run(root, write: true, baseRef: null, problems, []);
+		var baseline = File.ReadAllText(Path.Combine(root, "tools/namecheck/known-style-debt.txt"));
+		if (baseline.Contains("Skipped.cs") || baseline.Contains("Generated.cs") || baseline.Contains("Untracked.cs")
+			|| !baseline.Contains("Assets/Assembly-CSharp-firstpass/FirstPass.cs|field-name|1"))
+		{
+			failures.Add($"style scope: expected only tracked first-party files, including firstpass; got {baseline}");
+		}
+		StyleChecks.Git(root, "add", "tools");
+		StyleChecks.Git(root, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
+			"-c", "commit.gpgsign=false", "commit", "-qm", "Style fixture");
+		StyleChecks.Git(root, "mv", "Assets/Before.cs", "Assets/After.cs");
+		StyleChecks.Git(root, "mv", "Assets/Before.cs.meta", "Assets/After.cs.meta");
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		if (problems.Count > 0)
+		{
+			failures.Add($"style move: a pure git mv should pass after regeneration: {string.Join(" | ", problems)}");
+		}
+		var renamed = "namespace Fixture\n{\n" + string.Join('\n', source.Replace("class Before", "class After")
+			.Replace("bool Check(", "bool Inspect(").Split('\n').Select(line => "\t" + line)) + "\n}";
+		File.WriteAllText(after, renamed);
+		problems.Clear();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		if (problems.Count > 0)
+		{
+			failures.Add($"style move: namespace, type and member renames should preserve the site: {string.Join(" | ", problems)}");
+		}
+		File.WriteAllText(after, renamed.Replace("private int oldName;", "private int oldName, newDebt;"));
+		problems.Clear();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("Fixture.After.newDebt (2 found, 1 allowed)", StringComparison.Ordinal)))
+		{
+			failures.Add($"style move: new debt should fail after git mv: {string.Join(" | ", problems)}");
+		}
+	}
 
 	private static void CheckClean(
 		string fixture,

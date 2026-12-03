@@ -22,6 +22,8 @@ internal static class Program
 		var root = FindRoot();
 		var selfTest = false;
 		var updateSnapshots = false;
+		var writeStyleBaseline = false;
+		string? styleBase = null;
 		for (var i = 0; i < args.Length; i++)
 		{
 			switch (args[i])
@@ -40,9 +42,15 @@ internal static class Program
 				case "--update-snapshots":
 					updateSnapshots = true;
 					break;
+				case "--write-style-baseline":
+					writeStyleBaseline = true;
+					break;
+				case "--style-base" when i + 1 < args.Length:
+					styleBase = args[++i];
+					break;
 				case "--help":
 				case "-h":
-					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test]");
+					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test | --write-style-baseline] [--style-base <ref>]");
 					return 0;
 				default:
 					Console.Error.WriteLine($"namecheck: unknown argument: {args[i]}");
@@ -55,7 +63,18 @@ internal static class Program
 			return SelfTest.Run(root);
 		}
 
-		var problems = CheckAll(root, updateSnapshots);
+		var problems = writeStyleBaseline ? new List<string>() : CheckAll(root, updateSnapshots);
+		var notices = new List<string>();
+		if (writeStyleBaseline && styleBase == null)
+		{
+			var origin = StyleChecks.Git(root, "branch", "-r", "--list", "origin/main");
+			styleBase = origin.Length > 0 ? StyleChecks.Git(root, "merge-base", "origin/main", "HEAD").Trim() : "HEAD";
+		}
+		StyleChecks.Run(root, writeStyleBaseline, styleBase, problems, notices);
+		foreach (var notice in notices)
+		{
+			Console.Error.WriteLine("namecheck: " + notice);
+		}
 
 		foreach (var problem in problems)
 		{
