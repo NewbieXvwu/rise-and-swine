@@ -35,7 +35,7 @@ Status: implemented
 - 每个关卡的 loader prefab 有一个开关 `m_dataSource`：`Bytes`（默认，全部 277 关）或 `Baked`。`LevelLoader.EditorDataSourceOverride` 只在 Editor 里存在，供截图强制选源；回放测试改用 loader 副本上序列化的开关，走的是 player 会走的路。`Bytes` 路径执行的 Unity 调用与改动前完全相同（`Strict` 全部 277 关与基线一致）。两条路径的 loading 标志都在 `finally` 里复位，加载失败不会让下一关的 `LevelManager`、`Bridge` 一直等不到 `OnDataLoaded`。
 - 烘焙关卡不合用时不加载错的关卡（`BakedLevelLoader.TryLoad`）。创建任何对象之前，`Validate` 核对记录表：地形段按记录顺序一段接一段、正好铺满地形文件；分组的子记录数正好用完整张表，顶层记录数等于烘焙时数据里的（`BakedLevel.TopLevelCount`，少算一个分组子记录会多出顶层记录），非分组记录有模板、数据类型合法，覆盖条目按顺序对应带覆盖的记录；每个烘焙对象仍在模板根位姿、与模板同形（子对象数、组件类型及顺序，数据只能在后面新增组件）、在 Editor 里仍是模板的实例，每条引擎值的目标存在、属于这个对象、是该成员所属的组件类型。加载中每条带覆盖的记录设完引擎值后，局部位姿必须与烘焙时二进制读取器留下的逐位相同（`Override.FinalPosition/Rotation/Scale`）；`Set` 检查兄弟路径和组件序号的边界与类型；每条地形记录读之前，流必须在它那段的起点、那段字节的哈希与烘焙时相同，读完必须正好在段尾。任何一项失败：销毁这次加载在场景根新建的全部对象，`LevelLoader` 记一条错误后改从二进制数据加载（两种数据都在的期间）。`LevelLoader.LoadedDataSource` 记下实际用的数据源，回放测试要求它等于要测的那个，回退不会被当成"烘焙与二进制相同"。
 - `LevelLoader.LoadPrefabInstance`（复制模板、命名、放置、读取记录数据）和 `LevelLoader.CreateGroup` 由两条路径共用：二进制读取器从 `.bytes` 读参数后调用它们，`BakedLevelLoader` 从记录表读参数后调用它们，分组、无覆盖记录和地形记录（从地形段读取）因此走完全相同的代码。
-- 带覆盖的记录：在未激活的 staging 父对象下 `Instantiate` 烘焙对象（根位姿逐位就是模板的，加载前已核对），改名为 `<模板名>(Clone)`，在场景根激活（Awake/OnEnable 在这里运行）；改回记录名后用与 `LevelLoader` 相同的 `parent`、`position`、`rotation = Quaternion.Euler(...)`、`localScale` 调用放置；再按数据顺序设置关卡的引擎值（`LevelValues`：目标组件在副本里的位置，按它此刻在烘焙对象里的兄弟路径和组件序号找；目标已不存在就报错要求重烘）；然后设置 `LoaderRecord` 并发 `OnDataLoaded`。地形段没有用完也算失败。
+- 带覆盖的记录：在未激活的 staging 父对象下 `Instantiate` 烘焙对象（根位姿逐位就是模板的，加载前已核对），先把副本自己设为未激活，改名为 `<模板名>(Clone)`，挪到场景根，再按模板的激活状态 `SetActive`：Awake/OnEnable 在场景根运行，看不到父对象，之后也没有父对象变化，与二进制加载器 `Instantiate` 模板时一样；改回记录名后用与 `LevelLoader` 相同的 `parent`、`position`、`rotation = Quaternion.Euler(...)`、`localScale` 调用放置；再按数据顺序设置关卡的引擎值（`LevelValues`：目标组件在副本里的位置，按它此刻在烘焙对象里的兄弟路径和组件序号找；目标已不存在就报错要求重烘）；然后设置 `LoaderRecord` 并发 `OnDataLoaded`。地形段没有用完也算失败。
 - `BakedLevel.EngineMember`、`LevelLoader.DataType` 与 `LevelLoader.DataSource` 以整数存进 prefab，`tools/namecheck` 的 `baked-level-enums` 快照禁止重排或改号。
 
 ### 初始化顺序：查到的事实
@@ -50,7 +50,7 @@ Status: implemented
 
 ### 初始化审计：关卡组件的初始化代码读不读关卡值
 
-`tools/namecheck` 的 `LevelInitReads`（Roslyn，带一个最小的 `UnityEngine` stub）列出：在二进制加载器设置关卡值之前 Unity 会调用的代码（`Awake`、`OnEnable`、`OnAfterDeserialize`、`OnTransformParentChanged`，取 Unity 实际调用的最派生声明，跟进它们调用的游戏方法、属性访问器和构造函数）里，对关卡数据设置过的成员的每一次读取。lambda 和作为委托传出的方法以后才运行，不跟进；两种加载器都设 loading 标志，所以只在 `LevelLoader.IsLoadingLevel()` 为假时才走的分支也不跟进。构造函数和字段初始化器在 Unity 反序列化之前运行，两条路径里都看不到任何一方的值。结果是快照 `tools/namecheck/expected/level-init-reads.txt`，新的读取会让 `tools/check.py` 失败，必须先在这里审过。
+`tools/namecheck` 的 `LevelInitReads`（Roslyn，带一个最小的 `UnityEngine` stub）列出：在二进制加载器设置关卡值之前 Unity 会调用的代码（`Awake`、`OnEnable`、`OnDisable`（数据设置的 `m_Enabled` 会禁用组件）、`OnDestroy`、`OnAfterDeserialize`、`OnTransformParentChanged`，取 Unity 实际调用的最派生声明，跟进它们调用的游戏方法、属性访问器和构造函数）里，对关卡数据设置过的成员的每一次读取。`base.X()` 跟进基类自己的方法体；对组件自身的虚调用跟进它的类型实际运行的覆盖，对别的对象的虚调用跟进游戏里每一个覆盖。lambda 和匿名方法当作当场运行一并跟进（检查器分不清当场调用和存起来以后调用的），作为委托传出的方法组不跟进；两种加载器都设 loading 标志，所以只在 `LevelLoader.IsLoadingLevel()` 为假时才走的分支也不跟进。数据设置的属性，其 setter 写到自己对象上的字段（包括经它在自己对象上调用的方法和 setter 写的）也算数据设置的成员。构造函数和字段初始化器在 Unity 反序列化之前运行，两条路径里都看不到任何一方的值。结果是快照 `tools/namecheck/expected/level-init-reads.txt`，新的读取会让 `tools/check.py` 失败，必须先在这里审过。
 
 关卡里出现的组件类型共 67 个（66 个在 loader 模板及其嵌套 prefab 上，1 个由数据新增），审计结果：
 
@@ -64,6 +64,8 @@ Status: implemented
 | `UnmanagedSprite` | `m_textureHeight`、`m_textureWidth` | Awake | 否 |
 | `MentalTools.BezierCurve` | `bezierCurve`、`bezierPointCount`、`loop` | Awake | 否 |
 | `CameraPreview`（数据新增） | `m_animationTime`、`m_controlPoints`、`m_easing` | Awake（空） | 否 |
+
+（表里的初始化函数是加入 `OnDisable`、`OnDestroy` 之前的；之后 30 个类型有 `OnDestroy`，5 个（`IngameCamera`、`e2dTerrain`、`RopeVisualization`、`AnimationPlayback`、`LevelManager`）有 `OnDisable`，其中只有 `LevelManager` 读到关卡值，见快照第 3 类。完整的表由 `dotnet run --project tools/namecheck -- --level-init-report` 生成。）
 | `TimeChallenge` | `TargetTime` | Awake | 否 |
 | `AreaAchievement`、`CollectBoxAchievement`、`DontUsePartChallenge`、`StarBox` | 各 1 个（`achievementId`、`boxToCollect`、`m_partType`、`collected`） | Awake | 否 |
 | `ActivatedHingeDoor`、`AncestorPig`、`CameraExportAction`、`Collectable`、`LevelBalloon`、`MentalTools.BezierMesh`、`PartBox`、`PointLightSource`、`PositionSerializer`、`PressureButton`、`RotationTutorial` | 有 | 无 | 否 |
@@ -73,7 +75,9 @@ Status: implemented
 快照里的读取全部审过，加载期间都不会发生：
 
 1. `LevelManager.Awake` 经 `DelayOnDataLoaded` 到 `OnDataLoaded`、`SetupGameMode`、`GameManager.InitializeTestLevelState`，读 `m_darkLevel`、`m_raceLevel`、`m_sandbox`、`PositionSerializer.prefab`：只在 `!SingletonSpawner.SpawnDone` 时发生，也就是关卡场景被单独打开、单例还不存在（Rovio 的编辑流程）。`LevelLoader.Awake` 在读关卡前就生成或已有单例，两种加载器都不会走到这里。
+   跟进 lambda 和别的对象上的虚调用之后，这条路径上多出的读取（`BaseGameMode`、`CakeRaceMode`、`GameMode` 的状态切换与零件计数，`Contraption.StartContraption`，`PointLightSource`、`PointLightContainer` 的灯光初始化，`TimeChallenge.TimeLimit`，`Wings.ChangeVisualConnections` 读的 `size`）同属这一类：`LevelManager.Awake` 的方法体只有这条分支和被 loading 标志排除的那条。
 2. `Sprite`、`SpriteAnimation`、`SpriteReference` 的初始化经 `Sprite.UpdateCollider` 读 `BoxCollider.size`（stub 不建模，记为 unbound）：这是引擎值，副本醒来时是模板的值，与二进制加载器相同，关卡值在醒来后才设置。
+3. `LevelManager.OnDestroy` 经 `SetGameState(Undefined)` 和游戏模式的 `CleanUp` 读零件计数、蓝图和关卡类型：只在关卡被拆掉时运行，这时两种加载器都早已设完关卡值；烘焙关卡加载失败被拆掉时也会运行，随后关卡从二进制数据重新加载。
 
 以后出现新的读取时的修法，按优先顺序：
 

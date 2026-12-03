@@ -113,6 +113,50 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
+				"read a field the level data sets in a lambda in Awake",
+				() => Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprivate void Awake()\n\t{\n\t\tSystem.Action read = () => { _ = m_constructionGridRows; };\n"),
+				Restorer(levelManager),
+				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_constructionGridRows (own) in LevelManager.Awake\" is new");
+
+			Check(
+				fixture,
+				failures,
+				"read a field the level data sets in OnDisable",
+				() => Replace(levelManager, "\tprivate void OnDisable()\n\t{\n", "\tprivate void OnDisable()\n\t{\n\t\t_ = m_constructionGridRows;\n"),
+				Restorer(levelManager),
+				"level-init-reads: \"read LevelManager.OnDisable: LevelManager.m_constructionGridRows (own) in LevelManager.OnDisable\" is new");
+
+			var wpfBehaviour = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/WPFMonoBehaviour.cs");
+			Check(
+				fixture,
+				failures,
+				"read a field the level data sets in a base class method called through base.X()",
+				() =>
+				{
+					Replace(wpfBehaviour, "public class WPFMonoBehaviour : MonoBehaviour\n{\n", "public class WPFMonoBehaviour : MonoBehaviour\n{\n\tprotected virtual void ProbeBase()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.m_oneStarContraption;\n\t}\n\n");
+					Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprotected override void ProbeBase()\n\t{\n\t\tbase.ProbeBase();\n\t}\n\n\tprivate void Awake()\n\t{\n\t\tProbeBase();\n");
+				},
+				Restorer(wpfBehaviour, levelManager),
+				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_oneStarContraption (other) in WPFMonoBehaviour.ProbeBase\" is new");
+
+			var basePartSource = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/BasePart.cs");
+			var fanPropeller = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/FanPropeller.cs");
+			Check(
+				fixture,
+				failures,
+				"read a field the level data sets in an override a virtual call on another object can run",
+				() =>
+				{
+					Replace(basePartSource, "\tpublic virtual void Awake()\n", "\tpublic virtual void ProbeRead()\n\t{\n\t}\n\n\tpublic virtual void Awake()\n");
+					Replace(fanPropeller, "\tpublic override void Awake()\n", "\tpublic override void ProbeRead()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.m_oneStarContraption;\n\t}\n\n\tpublic override void Awake()\n");
+					Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprivate void Awake()\n\t{\n\t\tGetComponent<BasePart>().ProbeRead();\n");
+				},
+				Restorer(basePartSource, fanPropeller, levelManager),
+				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_oneStarContraption (other) in FanPropeller.ProbeRead\" is new");
+
+			Check(
+				fixture,
+				failures,
 				"rename a field used by a level",
 				() => Replace(levelManager, "m_constructionGridRows", "m_constructionGridRowsRenamed"),
 				Restorer(levelManager),
@@ -940,9 +984,15 @@ internal static class SelfTest
 		Action cleanup)
 	{
 		s_cleanChanges++;
+		// The reviewed initializer reads name the members they read, so a
+		// change that renames one is checked against the snapshot regenerated
+		// from the changed code, as its author would regenerate it.
+		var initReads = Path.Combine(fixture, "tools/namecheck/expected/level-init-reads.txt");
+		var restoreInitReads = Restorer(initReads);
 		mutate();
 		try
 		{
+			WriteLevelInitReads(fixture);
 			foreach (var problem in Program.CheckAll(fixture))
 			{
 				failures.Add($"{name}: unexpected problem: {problem}");
@@ -951,6 +1001,7 @@ internal static class SelfTest
 		finally
 		{
 			cleanup();
+			restoreInitReads();
 		}
 	}
 

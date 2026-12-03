@@ -14,12 +14,17 @@ namespace NameCheck;
 /// They are listed in a reviewed snapshot (expected/level-init-reads.txt);
 /// the level baker note says why each one is safe or what it needs.
 ///
-/// Code that runs before the level's values: Awake, OnEnable,
+/// Code that runs before the level's values: Awake, OnEnable, OnDisable (a
+/// value the data sets can disable a component), OnDestroy,
 /// OnAfterDeserialize and OnTransformParentChanged of every component on a
 /// level template or named by the level data (the declaration Unity calls,
 /// the most derived one), followed into the game's methods, property
-/// accessors and constructors they call. A lambda or a method passed as a
-/// delegate runs later and is not followed. Constructors and field
+/// accessors and constructors they call: a base.X() call into the base
+/// class's body, a virtual call on the component itself into the override
+/// its type runs, and one on another object into every override there is.
+/// Lambdas and anonymous methods are followed as if they ran then, since the
+/// checker cannot tell one that runs at once from one stored for later; a
+/// method group passed as a delegate is not. Constructors and field
 /// initializers run before Unity deserializes the object, so they see neither
 /// value. Both loaders set LevelLoader's loading flag while they create a
 /// level, so a branch that runs only when LevelLoader.IsLoadingLevel() is
@@ -32,14 +37,15 @@ namespace NameCheck;
 ///
 /// A property the level data sets runs its setter in the binary loader, and
 /// only in the bake for a baked level; the setters that do more than an auto
-/// property are listed too, with the fields they write, which then count as
-/// set by the level data.
+/// property are listed too, with the fields they write on their object, also
+/// through the methods and setters they call there, which then count as set
+/// by the level data.
 /// </summary>
 internal static class LevelInitReads
 {
 	public const string Category = "level-init-reads";
 
-	private static readonly string[] EntryMethods = { "Awake", "OnEnable", "OnAfterDeserialize", "OnTransformParentChanged" };
+	private static readonly string[] EntryMethods = { "Awake", "OnEnable", "OnDisable", "OnDestroy", "OnAfterDeserialize", "OnTransformParentChanged" };
 
 	private const string UnityStub = @"
 namespace UnityEngine
@@ -298,6 +304,7 @@ namespace UnityEngine
 		private readonly HashSet<(string Type, string Name)> m_set;
 		private readonly HashSet<string> m_names;
 		private readonly Dictionary<SyntaxTree, SemanticModel> m_models = new();
+		private Dictionary<IMethodSymbol, List<IMethodSymbol>>? m_overrides;
 
 		public Walker(CSharpCompilation compilation, HashSet<(string Type, string Name)> set, HashSet<string> names)
 		{
@@ -314,36 +321,114 @@ namespace UnityEngine
 			return hits;
 		}
 
-		// The fields a setter writes on its own object and what else it does.
+		// The fields a setter writes on its own object, also through the
+		// methods and setters it calls on it, and what else it does.
 		public (List<IFieldSymbol> Fields, List<string> Summary) SetterEffects(IMethodSymbol setter)
 		{
 			var fields = new List<IFieldSymbol>();
 			var summary = new SortedSet<string>(StringComparer.Ordinal);
-			foreach (var body in Bodies(setter))
+			var visited = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
+			void Follow(IMethodSymbol method, int depth)
 			{
-				var semantic = Model(body.SyntaxTree);
-				foreach (var node in Nodes(body, semantic))
+				if (depth > 8 || !visited.Add(method.OriginalDefinition))
 				{
-					if (node is SimpleNameSyntax name && semantic.GetSymbolInfo(name).Symbol is { } symbol)
+					return;
+				}
+				foreach (var body in Bodies(method))
+				{
+					var semantic = Model(body.SyntaxTree);
+					foreach (var node in Nodes(body, semantic))
 					{
-						var (receiverIsThis, write, invoked) = Access(name);
-						if (symbol is IFieldSymbol field && !field.IsStatic && write && receiverIsThis)
+						if (node is SimpleNameSyntax name && semantic.GetSymbolInfo(name).Symbol is { } symbol)
 						{
-							fields.Add(field);
-							summary.Add("writes " + field.Name);
-						}
-						else if (symbol is IMethodSymbol method && invoked && method.DeclaringSyntaxReferences.Length > 0)
-						{
-							summary.Add("calls " + method.ContainingType.Name + "." + method.Name);
-						}
-						else if (symbol is IPropertySymbol property && property.DeclaringSyntaxReferences.Length > 0 && write)
-						{
-							summary.Add("sets " + property.ContainingType.Name + "." + property.Name);
+							var (receiverIsThis, write, invoked) = Access(name);
+							if (symbol is IFieldSymbol field && !field.IsStatic && write && receiverIsThis)
+							{
+								fields.Add(field);
+								summary.Add("writes " + field.Name);
+							}
+							else if (symbol is IMethodSymbol called && invoked && called.DeclaringSyntaxReferences.Length > 0)
+							{
+								summary.Add("calls " + called.ContainingType.Name + "." + called.Name);
+								if (receiverIsThis && !called.IsStatic)
+								{
+									Follow(called, depth + 1);
+								}
+							}
+							else if (symbol is IPropertySymbol property && property.DeclaringSyntaxReferences.Length > 0 && write)
+							{
+								summary.Add("sets " + property.ContainingType.Name + "." + property.Name);
+								if (receiverIsThis && !property.IsStatic && property.SetMethod != null)
+								{
+									Follow(property.SetMethod, depth + 1);
+								}
+							}
 						}
 					}
 				}
 			}
+			Follow(setter, 0);
 			return (fields, summary.ToList());
+		}
+
+		// Every method in the game that overrides this one, directly or
+		// through another override.
+		private IEnumerable<IMethodSymbol> Overrides(IMethodSymbol method)
+		{
+			if (m_overrides == null)
+			{
+				m_overrides = new Dictionary<IMethodSymbol, List<IMethodSymbol>>(SymbolEqualityComparer.Default);
+				var namespaces = new Stack<INamespaceSymbol>();
+				namespaces.Push(m_compilation.Assembly.GlobalNamespace);
+				var types = new Stack<INamedTypeSymbol>();
+				while (namespaces.Count > 0)
+				{
+					var current = namespaces.Pop();
+					foreach (var child in current.GetNamespaceMembers())
+					{
+						namespaces.Push(child);
+					}
+					foreach (var type in current.GetTypeMembers())
+					{
+						types.Push(type);
+					}
+				}
+				while (types.Count > 0)
+				{
+					var type = types.Pop();
+					foreach (var nested in type.GetTypeMembers())
+					{
+						types.Push(nested);
+					}
+					foreach (var candidate in type.GetMembers().OfType<IMethodSymbol>().Where(m => m.IsOverride))
+					{
+						for (var overridden = candidate.OverriddenMethod; overridden != null; overridden = overridden.OverriddenMethod)
+						{
+							if (!m_overrides.TryGetValue(overridden.OriginalDefinition, out var list))
+							{
+								m_overrides[overridden.OriginalDefinition] = list = new List<IMethodSymbol>();
+							}
+							list.Add(candidate);
+						}
+					}
+				}
+			}
+			return m_overrides.TryGetValue(method.OriginalDefinition, out var found) ? found : Enumerable.Empty<IMethodSymbol>();
+		}
+
+		private static bool IsVirtual(IMethodSymbol method) => !method.IsStatic && (method.IsVirtual || method.IsAbstract || method.IsOverride);
+
+		// A call on another object can run any override of what it calls.
+		private void WalkOverrides(INamedTypeSymbol entryType, IMethodSymbol method, List<Hit> hits, HashSet<(IMethodSymbol, bool)> visited, int depth)
+		{
+			if (!IsVirtual(method))
+			{
+				return;
+			}
+			foreach (var candidate in Overrides(method))
+			{
+				Walk(entryType, candidate, own: false, hits, visited, depth + 1);
+			}
 		}
 
 		private void Walk(INamedTypeSymbol entryType, IMethodSymbol method, bool own, List<Hit> hits, HashSet<(IMethodSymbol, bool)> visited, int depth)
@@ -376,6 +461,7 @@ namespace UnityEngine
 							continue;
 						}
 						var (receiverIsThis, write, invoked) = Access(name);
+						bool throughBase = IsThroughBase(name);
 						bool memberOwn = own && receiverIsThis;
 						switch (symbol)
 						{
@@ -386,22 +472,32 @@ namespace UnityEngine
 								}
 								break;
 							case IPropertySymbol property:
-								if (!write || IsReadWrite(name))
+								foreach (var accessor in new[] { !write || IsReadWrite(name) ? property.GetMethod : null, write ? property.SetMethod : null })
 								{
-									Record(property, memberOwn, method, name, hits);
-									if (property.GetMethod != null)
+									if (accessor == null)
 									{
-										Walk(entryType, Resolve(entryType, property.GetMethod, memberOwn), memberOwn, hits, visited, depth + 1);
+										continue;
 									}
-								}
-								if (write && property.SetMethod != null)
-								{
-									Walk(entryType, Resolve(entryType, property.SetMethod, memberOwn), memberOwn, hits, visited, depth + 1);
+									if (SymbolEqualityComparer.Default.Equals(accessor, property.GetMethod))
+									{
+										Record(property, memberOwn, method, name, hits);
+									}
+									// base.P runs the base class's accessor, not the override.
+									Walk(entryType, throughBase ? accessor : Resolve(entryType, accessor, memberOwn), memberOwn, hits, visited, depth + 1);
+									if (!memberOwn)
+									{
+										WalkOverrides(entryType, accessor, hits, visited, depth);
+									}
 								}
 								break;
 							case IMethodSymbol invokedMethod when invoked:
-								callee = Resolve(entryType, invokedMethod, own && receiverIsThis && !invokedMethod.IsStatic);
 								calleeOwn = own && receiverIsThis && !invokedMethod.IsStatic;
+								// base.M() runs the base class's body, not the override.
+								callee = throughBase ? invokedMethod : Resolve(entryType, invokedMethod, calleeOwn);
+								if (!calleeOwn)
+								{
+									WalkOverrides(entryType, invokedMethod, hits, visited, depth);
+								}
 								break;
 						}
 					}
@@ -526,9 +622,10 @@ namespace UnityEngine
 			}
 		}
 
-		// The nodes of a body that can run with it while a level loads: not the
-		// bodies of lambdas, anonymous methods and local functions (run when
-		// called, if at all), nor a branch that needs the loading flag clear.
+		// The nodes of a body that can run with it while a level loads: those of
+		// its lambdas and anonymous methods too (they may run at once), not the
+		// bodies of local functions (followed where they are called), nor a
+		// branch that needs the loading flag clear.
 		private static IEnumerable<SyntaxNode> Nodes(SyntaxNode body, SemanticModel semantic)
 		{
 			var stack = new Stack<SyntaxNode>();
@@ -539,7 +636,7 @@ namespace UnityEngine
 				if (node != body)
 				{
 					yield return node;
-					if (node is AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax)
+					if (node is LocalFunctionStatementSyntax)
 					{
 						continue;
 					}
@@ -595,6 +692,11 @@ namespace UnityEngine
 			bool invoked = access.Parent is InvocationExpressionSyntax invocation && invocation.Expression == access;
 			return (receiverIsThis, write, invoked);
 		}
+
+		// Whether a name is reached through base: base.M() and base.P run the
+		// base class's member, whatever overrides it.
+		private static bool IsThroughBase(SimpleNameSyntax name) =>
+			name.Parent is MemberAccessExpressionSyntax member && member.Name == name && member.Expression is BaseExpressionSyntax;
 
 		// A compound assignment, ++/-- or a ref argument reads the old value.
 		private static bool IsReadWrite(SimpleNameSyntax name)

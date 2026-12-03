@@ -26,7 +26,8 @@ using Object = UnityEngine.Object;
 //
 // 1. The copy wakes as the binary loader's copy of the template woke: at the
 //    template root's place at the scene root (Instantiate copies it bit for
-//    bit, as from the template), named "<template>(Clone)".
+//    bit, as from the template), named "<template>(Clone)", by SetActive once
+//    it is there, so it sees no parent and no parent change.
 // 2. It is placed with the same Transform calls and values as LevelLoader.
 // 3. The engine values the level data sets are set in the data's order
 //    (LevelValues). PhysX keeps state from the place and shape a body had
@@ -385,10 +386,18 @@ public static class BakedLevelLoader
 				m_staging.SetActive(false);
 			}
 			GameObject template = record.Template;
+			// The copy wakes as the binary loader's copy of the template does:
+			// at the scene root, named "<template>(Clone)", with no parent
+			// change after it woke. It is made asleep below the inactive
+			// staging object, keeps its template's active state, moves to the
+			// root while it is inactive itself, and wakes there.
 			GameObject obj = Object.Instantiate(data.Object, m_staging.transform, false);
 			Transform transform = obj.transform;
+			bool active = obj.activeSelf;
+			obj.SetActive(false);
 			obj.name = template.name + "(Clone)";
 			transform.SetParent(null, false);
+			obj.SetActive(active);
 			obj.name = record.Name;
 			if (parent != null)
 			{
