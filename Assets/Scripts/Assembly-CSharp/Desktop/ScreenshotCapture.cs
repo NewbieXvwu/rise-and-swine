@@ -151,7 +151,12 @@ public class ScreenshotCapture : MonoBehaviour
 		// The first thaw counts from here, not from the first frame of Start:
 		// startup takes a different number of frames in every run.
 		capture.m_epoch = Time.timeAsRational;
-		ScreenshotCapture.InstallParticleSeeding();
+		if (!ScreenshotCapture.InstallParticleSeeding())
+		{
+			// Keep capturing, but make capture.json say the run is unusable:
+			// without the seeding step particles differ between runs.
+			capture.m_failures.Add(ScreenshotCapture.Failure("capture", "bootstrap", "particle seeding could not be installed, so the capture is not deterministic"));
+		}
 		Application.runInBackground = true;
 		if (UnityEngine.Screen.width != capture.m_width || UnityEngine.Screen.height != capture.m_height)
 		{
@@ -2335,7 +2340,12 @@ public class ScreenshotCapture : MonoBehaviour
 	{
 		m_targetFailed = true;
 		Log("failed " + shot + " at " + stage + ": " + reason);
-		m_failures.Add(string.Format("{{\"id\":\"{0}\",\"stage\":\"{1}\",\"reason\":\"{2}\"}}", ScreenshotCapture.Json(shot), ScreenshotCapture.Json(stage), ScreenshotCapture.Json(reason)));
+		m_failures.Add(ScreenshotCapture.Failure(shot, stage, reason));
+	}
+
+	private static string Failure(string shot, string stage, string reason)
+	{
+		return string.Format("{{\"id\":\"{0}\",\"stage\":\"{1}\",\"reason\":\"{2}\"}}", ScreenshotCapture.Json(shot), ScreenshotCapture.Json(stage), ScreenshotCapture.Json(reason));
 	}
 
 	private IEnumerator WaitForWindow()
@@ -2661,8 +2671,10 @@ public class ScreenshotCapture : MonoBehaviour
 		}
 	}
 
-	private static void InstallParticleSeeding()
+	private static bool InstallParticleSeeding()
 	{
+		// A second Bootstrap must not insert the step twice.
+		UninstallParticleSeeding();
 		PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
 		for (int i = 0; i < loop.subSystemList.Length; i++)
 		{
@@ -2671,11 +2683,17 @@ public class ScreenshotCapture : MonoBehaviour
 				continue;
 			}
 			PlayerLoopSystem phase = loop.subSystemList[i];
+			if (phase.subSystemList == null)
+			{
+				Debug.LogError("The capture cannot seed particle systems: Unity's PreLateUpdate phase has no steps.");
+				return false;
+			}
 			List<PlayerLoopSystem> systems = new List<PlayerLoopSystem>(phase.subSystemList);
 			int index = systems.FindIndex(system => system.type == typeof(PreLateUpdate.ParticleSystemBeginUpdateAll));
 			if (index < 0)
 			{
-				break;
+				Debug.LogError("The capture cannot seed particle systems: PreLateUpdate has no ParticleSystemBeginUpdateAll step.");
+				return false;
 			}
 			systems.Insert(index, new PlayerLoopSystem { type = typeof(ParticleSeeding), updateDelegate = SeedNewParticleSystems });
 			phase.subSystemList = systems.ToArray();
@@ -2685,9 +2703,10 @@ public class ScreenshotCapture : MonoBehaviour
 			// The player loop would keep calling into the unloaded domain.
 			UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += UninstallParticleSeeding;
 #endif
-			return;
+			return true;
 		}
-		throw new InvalidOperationException("Unity's player loop has no particle update to seed particle systems before");
+		Debug.LogError("The capture cannot seed particle systems: Unity's player loop has no PreLateUpdate phase.");
+		return false;
 	}
 
 	private static void UninstallParticleSeeding()
@@ -2696,16 +2715,26 @@ public class ScreenshotCapture : MonoBehaviour
 		UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= UninstallParticleSeeding;
 #endif
 		PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
+		bool changed = false;
 		for (int i = 0; i < loop.subSystemList.Length; i++)
 		{
 			PlayerLoopSystem phase = loop.subSystemList[i];
-			if (phase.subSystemList != null && Array.Exists(phase.subSystemList, system => system.type == typeof(ParticleSeeding)))
+			if (phase.subSystemList == null)
 			{
-				phase.subSystemList = Array.FindAll(phase.subSystemList, system => system.type != typeof(ParticleSeeding));
-				loop.subSystemList[i] = phase;
-				PlayerLoop.SetPlayerLoop(loop);
-				return;
+				continue;
 			}
+			int count = phase.subSystemList.Length;
+			phase.subSystemList = Array.FindAll(phase.subSystemList, system => system.type != typeof(ParticleSeeding));
+			if (phase.subSystemList.Length == count)
+			{
+				continue;
+			}
+			loop.subSystemList[i] = phase;
+			changed = true;
+		}
+		if (changed)
+		{
+			PlayerLoop.SetPlayerLoop(loop);
 		}
 	}
 
