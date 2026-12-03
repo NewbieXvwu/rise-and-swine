@@ -96,6 +96,11 @@ jobs:
       - name: Prepare the runner
         run: bash .github/scripts/unity-linux.sh prepare
 
+      # Unity's Linux importer uses FFmpeg to encode Web AudioClips to AAC.
+      - name: Install the Web audio encoder
+        if: env.PLAYERS == 'all' || contains(env.PLAYERS, 'web')
+        run: sudo apt-get install -y -qq --no-install-recommends ffmpeg
+
       - name: Select Unity import cache
         id: import-key
         shell: bash
@@ -309,8 +314,6 @@ jobs:
 
       - name: Load the main menu with headless Chrome
         shell: bash
-        env:
-          WEB_ARTIFACT_RUN: ${{ inputs.web_artifact_run }}
         run: |
           unzip -q "$RUNNER_TEMP/web/rise-and-swine-web.zip" -d "$RUNNER_TEMP/web"
           npm install --prefix "$RUNNER_TEMP/web-smoke-deps" --ignore-scripts playwright-core@1.65.2
