@@ -180,10 +180,8 @@ internal sealed class SimAttempt
 				GameObject part = WPFMonoBehaviour.gameData.GetPart((BasePart.PartType)unit.partType);
 				prefab = part ? part.GetComponent<BasePart>() : null;
 			}
-			if (prefab != null)
-			{
-				Manager.BuildPart(unit, prefab);
-			}
+			SimHost.Require(prefab != null, $"{Level}/{Blueprint} has no prefab for part type {unit.partType}.");
+			SimHost.Require(Manager.BuildPart(unit, prefab) != null, $"{Level}/{Blueprint} could not place part type {unit.partType}.");
 		}
 	}
 
