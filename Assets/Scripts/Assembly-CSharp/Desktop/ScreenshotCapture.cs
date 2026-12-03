@@ -259,6 +259,8 @@ public class ScreenshotCapture : MonoBehaviour
 		PinRealtime = false;
 		GameTime.CaptureRealtime = false;
 		GameTime.CaptureRealtimeFrozen = false;
+		// Reset both views of the capture clock: GameTime reads the float one.
+		Time.captureDeltaTimeRational = new RationalTime(0, Time.timeAsRational.Ticks);
 		Time.captureDeltaTime = 0f;
 		ScreenshotCapture.UninstallParticleSeeding();
 	}
@@ -2267,7 +2269,11 @@ public class ScreenshotCapture : MonoBehaviour
 	// can (zero switches it off).
 	private static void Freeze()
 	{
-		Time.captureDeltaTimeRational = new RationalTime(1, Time.timeAsRational.Ticks);
+		RationalTime.TicksPerSecond ticks = Time.timeAsRational.Ticks;
+		// GameTime reads the float view, so keep it at the same one-tick
+		// delta; assigning the rational view last leaves the delta exact.
+		Time.captureDeltaTime = (float)((double)ticks.Denominator / ticks.Numerator);
+		Time.captureDeltaTimeRational = new RationalTime(1, ticks);
 	}
 
 	// Brings game time to exactly one step past start, counted in whole clock
