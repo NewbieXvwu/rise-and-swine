@@ -65,6 +65,9 @@ using UnityEngine.UIElements;
 //   -rs-capture-offscreen      composite offscreen instead of reading the screen
 //   -rs-capture-locale <id>    play in this locale (en-EN, zh-CN...) instead of
 //                              the system's, through the settings override
+//   -rs-capture-level-source <bytes|baked>
+//                              (Editor) load every level from this source
+//                              (LevelLoader.DataSource)
 //   -rs-capture-offline        (Editor) skip login and live network checks
 //   -rs-capture-sharp-text <0|1>
 //                              override the GraphicsOptions default
@@ -94,6 +97,14 @@ public class ScreenshotCapture : MonoBehaviour
 		DontDestroyOnLoad(gameObject);
 		ScreenshotCapture capture = gameObject.AddComponent<ScreenshotCapture>();
 #if UNITY_EDITOR
+		// The level baker pilot compares levels loaded from their baked
+		// prefabs with the binary loader's (LevelLoader.DataSource).
+		string levelSource = ScreenshotCapture.Argument("-rs-capture-level-source");
+		if (!string.IsNullOrEmpty(levelSource))
+		{
+			LevelLoader.EditorDataSourceOverride = (LevelLoader.DataSource)Enum.Parse(typeof(LevelLoader.DataSource), levelSource, true);
+			Debug.Log("Screenshot capture: every level loads from " + LevelLoader.EditorDataSourceOverride);
+		}
 		// Online data (leaderboards, offers) changes between runs.
 		if (ScreenshotCapture.HasFlag("-rs-capture-offline"))
 		{

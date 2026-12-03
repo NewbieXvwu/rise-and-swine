@@ -6,6 +6,78 @@ using UnityEngine;
 
 public class LevelLoader : MonoBehaviour
 {
+	// Where a level's objects come from. Bytes reads Rovio's binary level data
+	// (m_data) with ObjectDeserializer, as the game always has. Baked
+	// instantiates the level prefab that the Editor level baker made from the
+	// same data (m_bakedLevel, see BakedLevelLoader). Both stay selectable per
+	// level until every level matches (docs/architecture/modding.md, I3).
+	// Loader prefabs store the number: never renumber it.
+	public enum DataSource
+	{
+		Bytes = 0,
+		Baked = 1
+	}
+
+	// The Editor level baker (Assets/Editor/LevelBake) reads a level with this
+	// class's own reader, in edit mode, and saves what it builds. A bake
+	// differs from the game only through this session: it creates the prefab
+	// instances the baker can save, it is told about every record, and no
+	// OnDataLoaded is sent. The game never has one.
+	public interface IBakeSession
+	{
+		// An instance of a template that has no e2dTerrain, at the template's
+		// own place at the scene root. (Terrain templates are copied with
+		// Instantiate, as in the game.)
+		GameObject InstantiateTemplate(GameObject template);
+
+		// A record that only groups others, after it was created and placed,
+		// before its children are read.
+		void ParentRead(int record, GameObject obj, Vector3 position, int childCount);
+
+		// A prefab record, after the reader has finished it: the place the data
+		// gave it, and the object's prefab override text that ObjectDeserializer
+		// never reached, or null.
+		void PrefabRead(int record, GameObject obj, GameObject template, DataType dataType, Vector3 position, Vector3 euler, Vector3 localScale, string unread);
+	}
+
+#if UNITY_EDITOR
+	// Tests and screenshot captures load every level from this source instead
+	// of the loader's own setting.
+	public static DataSource? EditorDataSourceOverride { get; set; }
+#endif
+
+	public DataSource ActiveDataSource
+	{
+		get
+		{
+#if UNITY_EDITOR
+			if (EditorDataSourceOverride.HasValue)
+			{
+				return EditorDataSourceOverride.Value;
+			}
+#endif
+			return m_dataSource;
+		}
+	}
+
+	// The level's binary data, its templates and the assets the data refers
+	// to by index, for the level baker.
+	public BundleDataObject LevelData => m_data;
+
+	public IReadOnlyList<GameObject> Prefabs => m_prefabs;
+
+	public IReadOnlyList<UnityEngine.Object> References => m_references;
+
+	public BundleDataObject BakedLevel => m_bakedLevel;
+
+	#if UNITY_EDITOR
+	// The level baker records where it saved the level's baked prefab.
+	public void SetBakedLevel(BundleDataObject level)
+	{
+		m_bakedLevel = level;
+	}
+	#endif
+
 	public string AssetBundleName
 	{
 		get
@@ -69,16 +141,56 @@ public class LevelLoader : MonoBehaviour
 			Instantiate<GameObject>(m_singletonSpawner);
 		}
 		RenderSettings.ambientLight = Color.white;
-		TextAsset textAsset = m_data.LoadValue<TextAsset>();
-		using (MemoryStream memoryStream = new MemoryStream(textAsset.bytes, false))
+		if (ActiveDataSource == LevelLoader.DataSource.Baked)
+		{
+			LoadBakedLevel();
+		}
+		else
+		{
+			TextAsset textAsset = m_data.LoadValue<TextAsset>();
+			using (MemoryStream memoryStream = new MemoryStream(textAsset.bytes, false))
+			{
+				BinaryReader reader = new BinaryReader(memoryStream);
+				LevelLoader.m_isLoadingLevel = true;
+				ReadLevel(reader);
+				LevelLoader.m_isLoadingLevel = false;
+			}
+			Resources.UnloadAsset(textAsset);
+		}
+		gameObject.SetActive(false);
+	}
+
+	private void LoadBakedLevel()
+	{
+		BakedLevel level = BakedLevelLoader.LoadAsset(m_bakedLevel);
+		if (level == null)
+		{
+			Debug.LogError("LevelLoader: " + m_sceneName + " is set to load its baked level, but " + m_bakedLevel.AssetBundle + "/" + m_bakedLevel.AssetName + " is not a baked level.");
+			return;
+		}
+		LevelLoader.m_isLoadingLevel = true;
+		BakedLevelLoader.Load(level);
+		LevelLoader.m_isLoadingLevel = false;
+	}
+
+	// Reads the level data for the Editor level baker, see IBakeSession.
+	public void ReadForBake(byte[] data, IBakeSession session)
+	{
+		m_bake = session;
+		using (MemoryStream memoryStream = new MemoryStream(data, false))
 		{
 			BinaryReader reader = new BinaryReader(memoryStream);
 			LevelLoader.m_isLoadingLevel = true;
-			ReadLevel(reader);
-			LevelLoader.m_isLoadingLevel = false;
+			try
+			{
+				ReadLevel(reader);
+			}
+			finally
+			{
+				LevelLoader.m_isLoadingLevel = false;
+				m_bake = null;
+			}
 		}
-		Resources.UnloadAsset(textAsset);
-		gameObject.SetActive(false);
 	}
 
 	private void ReadLevel(BinaryReader reader)
@@ -112,7 +224,7 @@ public class LevelLoader : MonoBehaviour
 		}
 		else
 		{
-			ReadParentObject(childCount, parent, reader);
+			ReadParentObject(record, childCount, parent, reader);
 		}
 	}
 
@@ -133,7 +245,7 @@ public class LevelLoader : MonoBehaviour
 		gameObject.transform.position = position;
 		gameObject.transform.rotation = Quaternion.Euler(euler);
 		gameObject.transform.localScale = localScale;
-		ReadData(record, gameObject, reader);
+		LevelLoader.DataType dataType = ReadData(record, gameObject, reader);
 		if (original.GetComponent<e2dTerrain>() != null)
 		{
 			TerrainColliderCooking.Apply(gameObject);
@@ -148,6 +260,11 @@ public class LevelLoader : MonoBehaviour
 				}
 			}
 		}
+		if (m_bake != null)
+		{
+			m_bake.PrefabRead(record, gameObject, original, dataType, position, euler, localScale, m_unread);
+			m_unread = null;
+		}
 	}
 
 	private GameObject InstantiatePrefabInstance(GameObject original, out List<MeshCollider> disabledColliders)
@@ -155,7 +272,7 @@ public class LevelLoader : MonoBehaviour
 		disabledColliders = null;
 		if (original.GetComponent<e2dTerrain>() == null)
 		{
-			return Instantiate<GameObject>(original);
+			return m_bake == null ? Instantiate<GameObject>(original) : m_bake.InstantiateTemplate(original);
 		}
 		if (m_inactiveTerrainRoot == null)
 		{
@@ -186,7 +303,7 @@ public class LevelLoader : MonoBehaviour
 		return instance;
 	}
 
-	private void ReadParentObject(short childCount, GameObject parent, BinaryReader reader)
+	private void ReadParentObject(int record, short childCount, GameObject parent, BinaryReader reader)
 	{
 		string name = reader.ReadString();
 		Vector3 position = ReadVector3(reader);
@@ -197,6 +314,7 @@ public class LevelLoader : MonoBehaviour
 			gameObject.transform.parent = parent.transform;
 		}
 		gameObject.transform.position = position;
+		m_bake?.ParentRead(record, gameObject, position, childCount);
 		for (int i = 0; i < (int)childCount; i++)
 		{
 			ReadObject(gameObject, reader);
@@ -231,7 +349,7 @@ public class LevelLoader : MonoBehaviour
 		return result;
 	}
 
-	private void ReadData(int record, GameObject obj, BinaryReader reader)
+	private LevelLoader.DataType ReadData(int record, GameObject obj, BinaryReader reader)
 	{
 		LevelLoader.DataType dataType = (LevelLoader.DataType)reader.ReadByte();
 		if (dataType == LevelLoader.DataType.Terrain)
@@ -247,12 +365,13 @@ public class LevelLoader : MonoBehaviour
 		{
 			LevelLoader.MarkTemplate(record, obj);
 		}
+		return dataType;
 	}
 
 	// LevelManager clones its templates in reverse creation order, as the
 	// original game did. The record's overrides can add the marker, so this
 	// runs after them.
-	private static void MarkTemplate(int record, GameObject obj)
+	internal static void MarkTemplate(int record, GameObject obj)
 	{
 		DynamicObject template = obj.GetComponent<DynamicObject>();
 		if (template != null)
@@ -272,16 +391,25 @@ public class LevelLoader : MonoBehaviour
 			{
 				ObjectDeserializer.ObjectReader reader2 = new ObjectDeserializer.ObjectReader(streamReader, m_references);
 				ObjectDeserializer.ReadFile(obj, reader2);
+				if (m_bake != null && streamReader.Peek() >= 0)
+				{
+					m_unread = streamReader.ReadToEnd();
+				}
 			}
 		}
 		LevelLoader.MarkTemplate(record, obj);
+		if (m_bake != null)
+		{
+			// The baked level sends this when it is loaded (BakedLevelLoader).
+			return;
+		}
 		// Every component in its order on the object, as SendMessage("OnDataLoaded")
 		// did: level objects (LevelManager among them) finish their setup here,
 		// before the next object is read.
 		MessageDispatch.Send<MonoBehaviour>(obj, LevelLoader.SendDataLoaded);
 	}
 
-	private static void SendDataLoaded(MonoBehaviour behaviour)
+	internal static void SendDataLoaded(MonoBehaviour behaviour)
 	{
 		if (behaviour is IDataLoadedReceiver receiver)
 		{
@@ -367,7 +495,16 @@ public class LevelLoader : MonoBehaviour
 			{
 				DestroyImmediate(unusedColliderMesh);
 			}
-			Destroy(colliderObject);
+			if (m_bake != null)
+			{
+				// Edit mode has no deferred Destroy; the baked level has no
+				// such object either way.
+				DestroyImmediate(colliderObject);
+			}
+			else
+			{
+				Destroy(colliderObject);
+			}
 		}
 	}
 
@@ -498,6 +635,12 @@ public class LevelLoader : MonoBehaviour
 	[SerializeField]
 	private BundleDataObject m_data;
 
+	[SerializeField]
+	private LevelLoader.DataSource m_dataSource;
+
+	[SerializeField]
+	private BundleDataObject m_bakedLevel = new BundleDataObject();
+
 	private static bool m_isLoadingLevel;
 
 	// Records read so far, parents and children alike: the sequence in which this
@@ -505,6 +648,10 @@ public class LevelLoader : MonoBehaviour
 	private int m_recordCount;
 
 	private GameObject m_inactiveTerrainRoot;
+
+	private LevelLoader.IBakeSession m_bake;
+
+	private string m_unread;
 
 	public enum DataType
 	{
