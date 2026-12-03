@@ -99,10 +99,6 @@ public class AnimationHandler : MonoBehaviour
 	{
 		public string name = string.Empty;
 
-		// Kept so older serialized AnimationHandler data still has a field;
-		// converted assets drive the playback field instead.
-		public UnityEngine.Object animation;
-
 		public AnimationPlayback playback;
 
 		public float crossFadeTime;

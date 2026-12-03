@@ -17,15 +17,16 @@ public sealed class LegacyBatch4SamplingTests
 		foreach (string clipName in Clips)
 		{
 			AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/" + clipName + ".anim");
+			AnimationClip original = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Tests/AnimationEditor/LegacyBatch4Originals/" + clipName + ".anim");
 			Assert.IsNotNull(clip, clipName);
+			Assert.IsNotNull(original, clipName + " original");
 			GameObject converted = Build(clip, out AnimationPlayback playback);
 			GameObject legacy = Build(clip, out _);
 			Animation animation = legacy.AddComponent<Animation>();
 			animation.playAutomatically = false;
-			AnimationClip legacyClip = Object.Instantiate(clip);
-			legacyClip.legacy = true;
-			animation.AddClip(legacyClip, clipName);
-			playback.Stop();
+			animation.AddClip(original, clipName);
+			animation.clip = original;
+			animation.Play();
 			foreach (float time in new[] { 0.25f, 0.5f, 0.75f })
 			{
 				PlaybackState state = playback[clipName];
@@ -41,7 +42,6 @@ public sealed class LegacyBatch4SamplingTests
 				animation.Sample();
 				Compare(converted.transform, legacy.transform, clipName + " at " + time);
 			}
-			Object.DestroyImmediate(legacyClip);
 			Object.DestroyImmediate(converted);
 			Object.DestroyImmediate(legacy);
 			yield return null;

@@ -65,4 +65,4 @@ Status: implemented
 - `known-legacy-animation-code.txt`：`path|use count`，计数变化或文件归零未删都会失败；
 - `known-legacy-animation-assets.txt`：`path|fileID,...`，组件集合变化或归零未删都会失败。
 
-Batch 4 同时移除了 `AnimationHandler`/`ButtonAnimation`/`CreditsScroller`/`GoalBox`/`MainMenu`/`WPFMonoBehaviour`/`Effector` 的 legacy 分支，code allowlist 为空。
+Batch 4 同时移除了 `AnimationHandler`/`ButtonAnimation`/`CreditsScroller`/`GoalBox`/`MainMenu`/`WPFMonoBehaviour`/`Effector` 的 legacy 分支，code allowlist 为空；`AnimationHandler.AnimationInfo.animation` 死字段已删除，bird 的陈旧序列化行同步清理。KingPigFeed 的纯重新序列化单独成 commit 并加入 `.git-blame-ignore-revs`。

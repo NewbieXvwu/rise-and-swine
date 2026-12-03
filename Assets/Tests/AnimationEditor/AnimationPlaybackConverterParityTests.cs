@@ -184,20 +184,16 @@ public sealed class AnimationPlaybackConverterParityTests
 		var source = new GameObject("source");
 		source.AddComponent<Animation>();
 		var probe = new GameObject("probe");
-		probe.AddComponent(Type.GetType("AnimationHandler, Assembly-CSharp", throwOnError: true));
+		probe.AddComponent(Type.GetType("LegacyAnimationReferenceProbe, Assembly-CSharp", throwOnError: true));
 		try
 		{
 			GameObject sourcePrefab = PrefabUtility.SaveAsPrefabAsset(source, ReferenceSource);
 			GameObject probePrefab = PrefabUtility.SaveAsPrefabAsset(probe, ReferenceProbe);
 			Assert.IsNotNull(sourcePrefab, "source fixture");
 			Assert.IsNotNull(probePrefab, "probe fixture");
-			using (var serialized = new SerializedObject(probePrefab.GetComponent(Type.GetType("AnimationHandler, Assembly-CSharp", throwOnError: true))))
+			using (var serialized = new SerializedObject(probePrefab.GetComponent(Type.GetType("LegacyAnimationReferenceProbe, Assembly-CSharp", throwOnError: true))))
 			{
-				SerializedProperty states = serialized.FindProperty("m_states");
-				states.arraySize = 1;
-				SerializedProperty animations = states.GetArrayElementAtIndex(0).FindPropertyRelative("animations");
-				animations.arraySize = 1;
-				animations.GetArrayElementAtIndex(0).FindPropertyRelative("animation").objectReferenceValue = sourcePrefab.GetComponent<Animation>();
+				serialized.FindProperty("reference").objectReferenceValue = sourcePrefab.GetComponent<Animation>();
 				serialized.ApplyModifiedPropertiesWithoutUndo();
 			}
 			PrefabUtility.SavePrefabAsset(probePrefab);
