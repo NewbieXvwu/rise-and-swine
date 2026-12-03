@@ -209,6 +209,16 @@ internal sealed class SimAttempt
 		}
 		yield return NextFrame();
 
+		// The player can still be in the auto-build phase when this coroutine
+		// resumes; a Play during it is answered with Continue and the auto-build
+		// then drops the attempt back to Building.
+		for (int buildFrame = 0; buildFrame < 300 && Manager.gameState != LevelManager.GameState.Building; buildFrame++)
+		{
+			yield return NextFrame();
+		}
+		SimHost.Require(Manager.gameState == LevelManager.GameState.Building,
+			$"{Level}/{Blueprint} did not reach the build state (it is {Manager.gameState}).");
+
 		Subscribe();
 		// Real play launches from the input phase that GuiManager.Update runs:
 		// Play is sent before IngameCamera.Update, so the camera follows from
