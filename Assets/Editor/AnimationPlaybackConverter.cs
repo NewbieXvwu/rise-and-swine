@@ -149,6 +149,19 @@ public static class AnimationPlaybackConverter
 		"PartboxCollect",
 	};
 
+	private static readonly string[] LegacyBatch4Assets =
+	{
+		"Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity",
+		"Assets/Scene/Scenes/UI/KingPigFeed.unity",
+	};
+
+	private static readonly string[] LegacyBatch4Clips =
+	{
+		"CrossLinkPromoPulse",
+		"ChiefPigSpying",
+		"ChefPigSpying",
+	};
+
 	private static readonly string[] LegacyBatch1Assets =
 	{
 		"Assets/Resources/ui/tooltip.prefab",
@@ -345,8 +358,6 @@ public static class AnimationPlaybackConverter
 	{
 		"Effector",
 		"MainMenu",
-		"PlayOnEnable",
-		"RandomAnimPlay",
 	};
 
 	private static readonly string[] PilotAssets =
@@ -519,6 +530,17 @@ public static class AnimationPlaybackConverter
 			EditorUtility.SetDirty(clip);
 		}
 		AssetDatabase.SaveAssets();
+	}
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert Legacy Batch 4")]
+	public static void ConvertLegacyBatch4()
+	{
+		ConvertLegacyBatch4Batch();
+	}
+
+	public static ConversionReport[] ConvertLegacyBatch4Batch()
+	{
+		return ConvertBatch("Legacy batch 4", LegacyBatch4Assets, LegacyBatch4Clips);
 	}
 
 	[MenuItem("Tools/Rise and Swine/Animation/Convert Legacy Batch 1")]

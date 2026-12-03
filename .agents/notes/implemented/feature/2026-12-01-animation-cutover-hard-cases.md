@@ -65,7 +65,7 @@ Status: implemented
 - `known-legacy-animation-code.txt`：`path|use count`，计数变化或文件归零未删都会失败；
 - `known-legacy-animation-assets.txt`：`path|fileID,...`，组件集合变化或归零未删都会失败。
 
-当前仍有 7 个 legacy 资产。Batch 2 已完成：`PartBox.prefab`、`InGameBuildMenu.prefab`、`RewardPopup.prefab` 已转换，`LevelManager`/`PartBox`/`ToolboxButton`/`SchematicButton`/`RewardPigRescuePopup` 已改用 playback，`SliderButton` 不再要求 legacy `Animation`；`PlayOnEnable`/`RandomAnimPlay` 留给 Batch 4，避免单独合并 Batch 2 时 KingPigFeed 断裂。Batch 2 的 `PartAppear`/`PartboxCollect` 也在转换阶段改为非 legacy，`AddClip` 拒绝 legacy clip 并报错。Batch 2 测试见 `LegacyBatch2CutoverTests` 4/4 和 `LegacyBatch2SamplingTests` 3/3（active Playables graph、原始 clip 对照、反向播放、IsPlaying 下降沿）。
+当前仍有 5 个 legacy 资产。Batch 4 已完成 `Episode5_Mid.unity`（CrossLinkPromoPulse）和 `KingPigFeed.unity`（ChiefPigSpying/ChefPigSpying），场景 allowlist 清空；两个 `RandomAnimPlay`/`PlayOnEnable` 脚本在本批移植。Batch 2 已完成：`PartBox.prefab`、`InGameBuildMenu.prefab`、`RewardPopup.prefab` 已转换，`LevelManager`/`PartBox`/`ToolboxButton`/`SchematicButton`/`RewardPigRescuePopup` 已改用 playback，`SliderButton` 不再要求 legacy `Animation`；`PlayOnEnable`/`RandomAnimPlay` 留给 Batch 4，避免单独合并 Batch 2 时 KingPigFeed 断裂。Batch 2 的 `PartAppear`/`PartboxCollect` 也在转换阶段改为非 legacy，`AddClip` 拒绝 legacy clip 并报错。Batch 2 测试见 `LegacyBatch2CutoverTests` 4/4 和 `LegacyBatch2SamplingTests` 3/3（active Playables graph、原始 clip 对照、反向播放、IsPlaying 下降沿）。
 
 剩余 10 个资产按以下批次清零：
 
