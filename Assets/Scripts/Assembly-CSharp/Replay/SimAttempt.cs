@@ -296,8 +296,18 @@ internal sealed class SimAttempt
 			}
 			else if (Manager.gameState == LevelManager.GameState.Building)
 			{
-				var recent = string.Join(",", Events.Skip(recorded).Select(item => (string)item["type"]));
-				End(recent.Length == 0 ? "building" : $"building ({recent})");
+				// A player can still finish the menu's build transition after
+				// the first step. Re-launch the intact blueprint once before
+				// treating the attempt as over.
+				if (Frame <= 3 && Manager.ContraptionProto && Manager.ContraptionProto.FindPig())
+				{
+					Manager.SetGameState(LevelManager.GameState.Running);
+				}
+				else
+				{
+					var recent = string.Join(",", Events.Skip(recorded).Select(item => (string)item["type"]));
+					End(recent.Length == 0 ? "building" : $"building ({recent})");
+				}
 			}
 			else if (GameTime.IsPaused())
 			{
