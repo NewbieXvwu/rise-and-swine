@@ -27,6 +27,14 @@ using UnityEngine.SceneManagement;
 // error or exception was logged.
 public static class CutoverScreenSmokeTestSupport
 {
+	internal static void CheckSceneSpineReferences()
+	{
+		Type guard = Type.GetType("SpineCompactReferencesTests, RiseAndSwine.Tests.NameGuards", true);
+		GameObject[] roots = SceneManager.GetActiveScene().GetRootGameObjects();
+		string failure = (string)guard.GetMethod("CheckLoadedScene").Invoke(null, new object[] { roots });
+		if (failure != null) throw new InvalidOperationException(failure);
+	}
+
 	private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 	private const BindingFlags PrivateStatic = BindingFlags.Static | BindingFlags.NonPublic;
 	private const string LevelSelectionScene = "Episode1LevelSelection";
@@ -250,6 +258,7 @@ public static class CutoverScreenSmokeTestSupport
 
 		private IEnumerator MainMenuScreens()
 		{
+			CheckSceneSpineReferences();
 			Stage("settings popup");
 			SettingsPopup settings = UnityEngine.Object.FindAnyObjectByType<SettingsPopup>(FindObjectsInactive.Include);
 			Require(settings != null, "The main menu has no SettingsPopup.");
@@ -392,6 +401,7 @@ public static class CutoverScreenSmokeTestSupport
 				"the King Pig feed", 30f);
 			yield return Settle(ScreenFrames);
 			ValidateActive("king pig feed", ActiveSceneRoots(), new Expect { Compact = 1, Playback = 1, Tmp = 5 });
+			CheckSceneSpineReferences();
 			CheckNoErrors("the King Pig feed");
 		}
 
@@ -412,6 +422,7 @@ public static class CutoverScreenSmokeTestSupport
 				"the cake race menu to unlock", 20f);
 			yield return Settle(ScreenFrames);
 			ValidateActive("cake race menu", ActiveSceneRoots(), new Expect { Compact = 5, Playback = 1, Tmp = 20 });
+			CheckSceneSpineReferences();
 			CountPresent("cake race menu", ActiveSceneRoots(), out int compactPresent, out int playbackPresent, out int tmpPresent, out int textPresent, out int bakedPresent);
 			Require(compactPresent >= 6, "The cake race menu has only " + compactPresent + " compact Spine players, expected six.");
 			Require(playbackPresent >= 3, "The cake race menu has only " + playbackPresent + " AnimationPlayback components, expected three.");

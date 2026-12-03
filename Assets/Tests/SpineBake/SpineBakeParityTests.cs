@@ -40,6 +40,15 @@ public sealed class SpineBakeParityTests
 		Assert.IsNull(error, error);
 	}
 
+	[TestCase(false)]
+	[TestCase(true)]
+	public void CutoverBackfillsTypedReferences(bool legacyField)
+	{
+		Type cutover = Type.GetType("SpineBatchCutover, Assembly-CSharp-Editor", true);
+		string error = (string)cutover.GetMethod("CheckReferenceBackfill").Invoke(null, new object[] { legacyField });
+		Assert.IsNull(error, error);
+	}
+
 	private static void AssertConst(Type type, string name, object expected)
 	{
 		System.Reflection.FieldInfo field = type.GetField(name);

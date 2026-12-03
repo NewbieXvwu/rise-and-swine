@@ -67,7 +67,7 @@ public static class SpineBatchCutover
 		new Rig { Name = "BarrelPig", Data = "Assets/ScriptableObject/BarrelPig_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/SeasonEndDialog.prefab" }, Folder = "Batch3/BarrelPig" },
 		new Rig { Name = "TV_Balloon", Data = "Assets/ScriptableObject/TV_Balloon_SkeletonData.asset", Scenes = new[] { "Assets/Scene/Scenes/UI/CakeRaceMenu.unity", "Assets/Scene/Scenes/UI/MainMenu.unity" }, Folder = "Batch3/TV_Balloon" },
 		new Rig { Name = "EndScreen_Banner", Data = "Assets/ScriptableObject/EndScreen_Banner_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab" }, Folder = "Batch4/EndScreen_Banner" },
-		new Rig { Name = "Level_Up_Wheel_Prize", Data = "Assets/ScriptableObject/Level_Up_Wheel_Prize_SkeletonData.asset", Scenes = new[] { "Assets/Scene/Scenes/UI/MainMenu.unity" }, Folder = "Batch4/Level_Up_Wheel_Prize" },
+		new Rig { Name = "Level_Up_Wheel_Prize", Data = "Assets/ScriptableObject/Level_Up_Wheel_Prize_SkeletonData.asset", Prefabs = new[] { "Assets/SpineBaked/Wheel_Parent/LootWheel_Baked.prefab" }, Scenes = new[] { "Assets/Scene/Scenes/UI/MainMenu.unity" }, Folder = "Batch4/Level_Up_Wheel_Prize" },
 		new Rig { Name = "CakeRace_MenuButton", Data = "Assets/ScriptableObject/CakeRace_MenuButton_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/CakeRaceLocked.prefab" }, Scenes = new[] { "Assets/Scene/Scenes/UI/MainMenu.unity" }, Folder = "Batch5/CakeRace_MenuButton" },
 		new Rig { Name = "Judge_Pig", Data = "Assets/ScriptableObject/Judge_Pig_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab" }, Folder = "Batch5/Judge_Pig" },
 		new Rig { Name = "FindTheStatues", Data = "Assets/ScriptableObject/FindTheStatues_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/EpisodeButtonStatueSandbox.prefab" }, Folder = "Batch5/FindTheStatues" },
@@ -457,18 +457,28 @@ public static class SpineBatchCutover
 	{
 		var bones = new Dictionary<string, Transform>(StringComparer.Ordinal);
 		var names = new HashSet<string>(StringComparer.Ordinal);
-		foreach (Transform bone in donor.GetComponentsInChildren<Transform>(true))
+		foreach (Transform bone in OwnDescendants(donor))
 		{
-			if (bone != donor && bone.GetComponent<SpineBakedRenderer>() == null) names.Add(bone.name);
+			if (bone.GetComponent<SpineBakedRenderer>() == null) names.Add(bone.name);
 		}
-		foreach (Transform candidate in player.GetComponentsInChildren<Transform>(true))
+		foreach (Transform candidate in OwnDescendants(player))
 		{
-			if (candidate != player && names.Contains(candidate.name) && candidate.GetComponent<SpineBakedRenderer>() == null && !bones.ContainsKey(candidate.name))
+			if (names.Contains(candidate.name) && candidate.GetComponent<SpineBakedRenderer>() == null && !bones.ContainsKey(candidate.name))
 			{
 				bones[candidate.name] = candidate;
 			}
 		}
 		return bones;
+	}
+
+	private static IEnumerable<Transform> OwnDescendants(Transform parent)
+	{
+		foreach (Transform child in parent)
+		{
+			if (child.GetComponent<SpineCompactPlayback>() != null) continue;
+			yield return child;
+			foreach (Transform descendant in OwnDescendants(child)) yield return descendant;
+		}
 	}
 
 	private static void CopyOverrides(CutTarget cut)
@@ -508,6 +518,7 @@ public static class SpineBatchCutover
 		for (int i = 0; i < source.childCount; i++)
 		{
 			Transform child = source.GetChild(i);
+			if (child.GetComponent<SpineCompactPlayback>() != null) continue;
 			bool isRenderer = child.GetComponent<SpineBakedRenderer>() != null;
 			Transform target = null;
 			if (!isRenderer && bones.TryGetValue(child.name, out Transform bone))
@@ -518,7 +529,8 @@ public static class SpineBatchCutover
 			else
 			{
 				Transform existing = parent.Find(child.name);
-				if (existing != null && (existing.GetComponent<SpineBakedRenderer>() != null) == isRenderer)
+				if (existing != null && existing.GetComponent<SpineCompactPlayback>() == null &&
+				    (existing.GetComponent<SpineBakedRenderer>() != null) == isRenderer)
 				{
 					target = existing;
 				}
@@ -644,5 +656,49 @@ public static class SpineBatchCutover
 		SpineBakedRenderer baked = target.GetComponent<SpineBakedRenderer>();
 		if (baked == null) baked = target.AddComponent<SpineBakedRenderer>();
 		EditorUtility.CopySerialized(sourceBaked, baked);
+	}
+
+	/// <summary>Exercise both outcomes of backfilling a legacy player's serialized reference.</summary>
+	public static string CheckReferenceBackfill(bool legacyField)
+	{
+		const string rigName = "CakeBar";
+		Rig rig = Array.Find(Rigs, candidate => candidate.Name == rigName);
+		SkeletonDataAsset data = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.Data);
+		GameObject donor = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/SpineBaked/Batch1/CakeBar/CakeBar_Baked.prefab");
+		var root = new GameObject("Backfill fixture");
+		root.SetActive(false);
+		try
+		{
+			var owner = new GameObject("Legacy rig");
+			owner.transform.SetParent(root.transform, false);
+			var legacy = owner.AddComponent<SkeletonAnimation>();
+			legacy.skeletonDataAsset = data;
+			var consumer = root.AddComponent<SpineCutoverReferenceProbe>();
+			if (legacyField) consumer.LegacyPlayer = legacy;
+			else consumer.Player = legacy;
+			using var serialized = new SerializedObject(consumer);
+			SerializedProperty reference = legacyField
+				? serialized.FindProperty(nameof(SpineCutoverReferenceProbe.LegacyPlayer))
+				: serialized.FindProperty(nameof(SpineCutoverReferenceProbe.Player));
+			if (reference.objectReferenceValue != legacy) return "Fixture lost the legacy reference.";
+			try
+			{
+				if (CutHierarchy(rig, new[] { root.transform }, data, donor) != 1) return "Fixture did not convert one skeleton.";
+			}
+			catch (InvalidOperationException exception) when (legacyField && exception.Message.Contains("cannot hold the SpineCompactPlayback"))
+			{
+				return legacy != null ? null : "The failed fixture removed the legacy skeleton.";
+			}
+			if (legacyField) return "The cutover accepted a field that still has the legacy type.";
+			serialized.Update();
+			SpineCompactPlayback playback = owner.GetComponent<SpineCompactPlayback>();
+			return legacy == null && playback != null && reference.objectReferenceValue == playback
+				? null
+				: "The cutover did not replace the legacy reference.";
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(root);
+		}
 	}
 }
