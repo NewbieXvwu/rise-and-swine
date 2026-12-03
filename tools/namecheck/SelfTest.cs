@@ -15,6 +15,7 @@ internal static class SelfTest
 		var fixture = Path.Combine(Path.GetTempPath(), "namecheck-selftest-" + Guid.NewGuid().ToString("N"));
 		try
 		{
+			var parity = GameCodeParity(root);
 			BuildFixture(root, fixture);
 			var baseline = Program.CheckAll(fixture);
 			if (baseline.Count > 0)
@@ -27,7 +28,7 @@ internal static class SelfTest
 				return 1;
 			}
 
-			var failures = new List<string>();
+			var failures = new List<string>(parity);
 
 			// These must leave the fixture passing.
 			CheckClean(
@@ -79,6 +80,69 @@ internal static class SelfTest
 				() => File.Delete(audioProbe),
 				"AudioSource.Play bypasses AudioOutput",
 				"AudioListener.pause bypasses AudioOutput");
+
+			// An exemption covers code inside the real class only: not a second
+			// type in its file, not a class of its name in a branch of another
+			// file, and the check reads every #if branch.
+			var gamePhysics = Script(fixture, "GamePhysics.cs");
+			Check(
+				fixture,
+				failures,
+				"query Physics from a second type in GamePhysics.cs",
+				() => File.AppendAllText(gamePhysics, "\npublic class SelfTestSecondType\n{\n\tprivate bool Probe()\n\t{\n\t\treturn UnityEngine.Physics.CheckSphere(UnityEngine.Vector3.zero, 1f);\n\t}\n}\n"),
+				Restorer(gamePhysics),
+				"GamePhysics.cs:", "Physics.CheckSphere queries the default physics scene");
+			var fakeProbe = Path.Combine(fixture, ProbeFolder, "SelfTestFakeExemption.cs");
+			var physicsNamespace = NamespacePrefix(gamePhysics).TrimEnd('.');
+			string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";
+			Check(
+				fixture,
+				failures,
+				"declare a GamePhysics class in an #if branch next to a query in the other branch",
+				() => File.WriteAllText(fakeProbe, InNamespace(physicsNamespace, "#if SELFTEST_FAKE\npublic partial class GamePhysics\n{\n}\n#else\npublic class SelfTestFakeExemption\n{\n\tprivate bool Probe()\n\t{\n\t\treturn UnityEngine.Physics.CheckSphere(UnityEngine.Vector3.zero, 1f);\n\t}\n}\n#endif\n"), new UTF8Encoding(false)),
+				() => File.Delete(fakeProbe),
+				"NameCheckProbes/SelfTestFakeExemption.cs:", "Physics.CheckSphere queries the default physics scene");
+			Check(
+				fixture,
+				failures,
+				"declare a GamePhysics class in another namespace",
+				() => File.WriteAllText(fakeProbe, "namespace SelfTest.Fake\n{\n\tpublic class GamePhysics\n\t{\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(fakeProbe),
+				"the physics query check exempts the class GamePhysics, which 2 namespaces declare",
+				// so no GamePhysics is exempt
+				"GamePhysics.cs:");
+			Check(
+				fixture,
+				failures,
+				"play an AudioSource in an Editor-only branch",
+				() => File.WriteAllText(audioProbe, "using UnityEngine;\npublic class SelfTestAudioProbe : MonoBehaviour\n{\n\tprivate AudioSource m_source;\n#if UNITY_EDITOR\n\tprivate void Probe()\n\t{\n\t\tm_source.Play();\n\t}\n#endif\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(audioProbe),
+				"NameCheckProbes/SelfTestAudioProbe.cs:8: AudioSource.Play bypasses AudioOutput");
+			var audioOutputFile = Script(fixture, "AudioOutput.cs");
+			Check(
+				fixture,
+				failures,
+				"play an AudioSource from a second type in AudioOutput.cs",
+				() => File.AppendAllText(audioOutputFile, "\npublic class SelfTestSecondAudio : UnityEngine.MonoBehaviour\n{\n\tprivate UnityEngine.AudioSource m_source;\n\tprivate void Probe()\n\t{\n\t\tm_source.Play();\n\t}\n}\n"),
+				Restorer(audioOutputFile),
+				"AudioOutput.cs:", "AudioSource.Play bypasses AudioOutput");
+
+			// Vendored code (the .editorconfig's generated_code sections) is out
+			// of the audio check but inside the physics check, as before.
+			var vendorProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/Spine/SelfTestVendorProbe.cs");
+			CheckClean(
+				fixture,
+				failures,
+				"play an AudioSource in vendored code",
+				() => File.WriteAllText(vendorProbe, "namespace Spine\n{\n\tpublic class SelfTestVendorProbe : UnityEngine.MonoBehaviour\n\t{\n\t\tprivate UnityEngine.AudioSource m_source;\n\t\tprivate void Probe()\n\t\t{\n\t\t\tm_source.Play();\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(vendorProbe));
+			Check(
+				fixture,
+				failures,
+				"query Physics in vendored code",
+				() => File.WriteAllText(vendorProbe, "namespace Spine\n{\n\tpublic class SelfTestVendorProbe\n\t{\n\t\tprivate bool Probe()\n\t\t{\n\t\t\treturn UnityEngine.Physics.CheckSphere(UnityEngine.Vector3.zero, 1f);\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(vendorProbe),
+				"Spine/SelfTestVendorProbe.cs:7: Physics.CheckSphere queries the default physics scene");
 
 			var legacyAnimationProbe = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyAnimationProbe.cs");
 			Check(
@@ -372,7 +436,9 @@ internal static class SelfTest
 				() => MoveTargetTimeToChallenge("\t[LevelDataName(\"m_targetTime\")]\n\tpublic float TargetTime { get; private set; }\n\n", ""),
 				Restorer(timeChallenge, challenge),
 				"TimeChallenge.m_targetTime resolves to nothing in ObjectDeserializer",
-				"[LevelDataName] on Challenge.TargetTime cannot be set on TimeChallenge: its set accessor is private to Challenge");
+				"[LevelDataName] on Challenge.TargetTime cannot be set on TimeChallenge: its set accessor is private to Challenge",
+				// and on every other Challenge that has no setter of its own
+				"its set accessor is private to Challenge");
 
 			CheckClean(
 				fixture,
@@ -412,6 +478,15 @@ internal static class SelfTest
 				Restorer(timeChallenge));
 
 			var otherAttribute = Path.Combine(fixture, ProbeFolder, "SelfTestOtherAttribute.cs");
+			const string otherAttributeText = "namespace Other\n{\n\tpublic sealed class LevelDataNameAttribute : System.Attribute\n\t{\n\t\tpublic LevelDataNameAttribute(string name)\n\t\t{\n\t\t}\n\t}\n}\n";
+			// The real attribute is the one ObjectDeserializer reads; another
+			// class of the same name does not hide it or make it ambiguous.
+			CheckClean(
+				fixture,
+				failures,
+				"declare another attribute class named LevelDataNameAttribute next to the real one",
+				() => File.WriteAllText(otherAttribute, otherAttributeText, new UTF8Encoding(false)),
+				() => File.Delete(otherAttribute));
 			var restoreTimeChallenge = Restorer(timeChallenge);
 			Check(
 				fixture,
@@ -419,7 +494,7 @@ internal static class SelfTest
 				"write an attribute of another type named LevelDataName",
 				() =>
 				{
-					File.WriteAllText(otherAttribute, "namespace Other\n{\n\tpublic sealed class LevelDataNameAttribute : System.Attribute\n\t{\n\t\tpublic LevelDataNameAttribute(string name)\n\t\t{\n\t\t}\n\t}\n}\n", new UTF8Encoding(false));
+					File.WriteAllText(otherAttribute, otherAttributeText, new UTF8Encoding(false));
 					Replace(timeChallenge, "[LevelDataName(\"m_targetTime\")]", "[Other.LevelDataName(\"m_targetTime\")]");
 				},
 				() =>
@@ -519,7 +594,7 @@ internal static class SelfTest
 					Script(fixture, "Shop.cs"),
 					"public void ChangeShopPage(",
 					"public void ChangeShopPageRenamed("),
-				null,
+				Restorer(Script(fixture, "Shop.cs")),
 				"MethodCaller calls Shop.ChangeShopPage, which does not exist");
 
 			var uiEvent = Script(fixture, "UIEvent.cs");
@@ -542,7 +617,8 @@ internal static class SelfTest
 				() => Replace(eventProperty, "UI = 1,", "UI = 3,"),
 				Restorer(eventProperty),
 				"event-enums string \"event UI = 3\" is new",
-				"EventProperty.m_eventType 1 is not a value of EventProperty+EventType");
+				"EventProperty.m_eventType 1 is not a value of EventProperty+EventType",
+				"\"event UI = 1\" is listed but no longer used");
 
 			Check(
 				fixture,
@@ -556,7 +632,9 @@ internal static class SelfTest
 				},
 				Restorer(uiEvent),
 				"event-enums string \"ui-event Pause = 2\" is new",
-				"event-enums string \"ui-event Play = 8\" is new");
+				"event-enums string \"ui-event Play = 8\" is new",
+				"\"ui-event Pause = 8\" is listed but no longer used",
+				"\"ui-event Play = 2\" is listed but no longer used");
 
 			Check(
 				fixture,
@@ -568,7 +646,9 @@ internal static class SelfTest
 					Replace(eventProperty, "TimeBombExplode = 2", "TimeBombExplode = 300");
 				},
 				Restorer(eventProperty),
-				"EventProperty+EventType.TimeBombExplode = 300 is out of range for byte");
+				"EventProperty+EventType.TimeBombExplode = 300 is out of range for byte",
+				// the event enums cannot be read, so every snapshot line goes stale
+				"tools/namecheck/expected/event-enums.txt: ");
 
 			Check(
 				fixture,
@@ -580,7 +660,9 @@ internal static class SelfTest
 					Replace(eventProperty, "TimeBombExplode = 2", "TimeBombExplode = 0x8000000000000000UL");
 				},
 				Restorer(eventProperty),
-				"event-enums string \"event TimeBombExplode = 9223372036854775808\" is new");
+				"event-enums string \"event TimeBombExplode = 9223372036854775808\" is new",
+				"\"event TimeBombExplode = 2\" is listed but no longer used",
+				"EventProperty.m_eventType 2 is not a value of EventProperty+EventType");
 
 			Check(
 				fixture,
@@ -590,7 +672,7 @@ internal static class SelfTest
 					Script(fixture, "Button.cs"),
 					"private MethodCaller methodToCall;",
 					"private MethodCaller methodToCallRenamed;"),
-				null,
+				Restorer(Script(fixture, "Button.cs")),
 				"Button.methodToCall is not a serialized field");
 
 			Check(
@@ -601,7 +683,7 @@ internal static class SelfTest
 					Script(fixture, "WorkshopMenu.cs"),
 					"public void ChainPulled()",
 					"public void ChainPulledRenamed()"),
-				null,
+				Restorer(Script(fixture, "WorkshopMenu.cs")),
 				"PullButton.methodToCall \"ChainPulled\" has no receiver");
 
 			var probe = Path.Combine(fixture, ProbeFolder, "SelfTestProbe.cs");
@@ -652,7 +734,7 @@ internal static class SelfTest
 					"m_CameraType: 1",
 					"m_ClearDepth: 1",
 					"m_ClearDepth: 0"),
-				null,
+				Restorer(Path.Combine(fixture, "Assets/Scene/Scenes/UI/Workshop.unity")),
 				"has clear flags 3 but m_ClearDepth 0");
 
 			Check(
@@ -664,7 +746,7 @@ internal static class SelfTest
 					"m_CameraType: 0",
 					"m_Cameras:\n  - {fileID:",
 					"m_Cameras: []\n  m_Removed: {fileID:"),
-				null,
+				Restorer(Path.Combine(fixture, "Assets/Scene/Scenes/UI/Workshop.unity")),
 				"is in no Base camera's stack");
 
 			Check(
@@ -676,7 +758,7 @@ internal static class SelfTest
 					"MeshCollider:",
 					"  m_CookingOptions: 14",
 					"  m_CookingOptions: 30"),
-				null,
+				Restorer(Path.Combine(fixture, "Assets/Prefab/e2dTerrainBase.prefab")),
 				"Assets/Prefab/e2dTerrainBase.prefab: MeshCollider has m_CookingOptions=30 (expected 14 without UseFastMidphase; line");
 
 			Check(
@@ -686,7 +768,7 @@ internal static class SelfTest
 				() => File.AppendAllText(
 					Path.Combine(fixture, "Assets/Scene/Scenes/UI/Workshop.unity"),
 					"\n--- !u!1001 &999999999\nPrefabInstance:\n  m_Modification:\n    m_Modifications:\n    - target: {fileID: 0}\n      propertyPath: m_CookingOptions\n      value: 30\n      objectReference: {fileID: 0}\n"),
-				null,
+				Restorer(Path.Combine(fixture, "Assets/Scene/Scenes/UI/Workshop.unity")),
 				"Assets/Scene/Scenes/UI/Workshop.unity: PrefabInstance overrides m_CookingOptions=30 (expected 14 without UseFastMidphase; line");
 
 			Check(
@@ -697,7 +779,7 @@ internal static class SelfTest
 					Script(fixture, "TNT.cs"),
 					"GamePhysics.OverlapSphere(",
 					"Physics.OverlapSphere("),
-				null,
+				Restorer(Script(fixture, "TNT.cs")),
 				$"TNT.cs:{LineOf(Script(fixture, "TNT.cs"), "GamePhysics.OverlapSphere(")}: Physics.OverlapSphere queries the default physics scene");
 
 			Check(
@@ -786,7 +868,8 @@ internal static class SelfTest
 				"drop [XmlAttribute] from a contraption field",
 				() => Replace(contraption, "\t\t[XmlAttribute(\"partType\")]\n", ""),
 				Restorer(contraption),
-				"wpf-names string \"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit/partType\" is new");
+				"wpf-names string \"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit/partType\" is new",
+				"\"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType\" is listed but no longer used");
 
 			Check(
 				fixture,
@@ -794,7 +877,10 @@ internal static class SelfTest
 				"rename the public list XmlSerializer writes",
 				() => Replace(contraption, "public List<ContraptionDatasetUnit> ContraptionDatasetList", "public List<ContraptionDatasetUnit> Parts"),
 				Restorer(contraption),
-				"wpf-names string \"ContraptionDataset/Parts\" is new");
+				"wpf-names string \"ContraptionDataset/Parts\" is new",
+				// every element under the list moves with it
+				"wpf-names string \"ContraptionDataset/Parts/",
+				"\"ContraptionDataset/ContraptionDatasetList");
 
 			var customizePart = Script(fixture, "CustomizePartUI.cs");
 			Check(
@@ -836,7 +922,10 @@ internal static class SelfTest
 				Restorer(basePart),
 				"part-types string \"Inserted = 2\" is new",
 				"part-types string \"Balloons2 = 3\" is new",
-				"gameprogress string \"enum BasePart.PartType: Inserted\" is new");
+				"gameprogress string \"enum BasePart.PartType: Inserted\" is new",
+				// every later member is renumbered
+				"part-types string \"",
+				"tools/namecheck/expected/part-types.txt: \"");
 
 			var lootCrateType = Script(fixture, "LootCrateType.cs");
 			Check(
@@ -891,7 +980,10 @@ internal static class SelfTest
 				"rename a field an animation curve animates",
 				() => Replace(animateColor, "public Color color = Color.white;", "public Color tint = Color.white;"),
 				Restorer(animateColor),
-				"Assets/AnimationClip/Sandbox_Toggle.anim: curve Episode_Icon/Episode_Icon_unactive/color.a animates AnimateColor.color, which is not a serialized field");
+				"Assets/AnimationClip/Sandbox_Toggle.anim: curve Episode_Icon/Episode_Icon_unactive/color.a animates AnimateColor.color, which is not a serialized field",
+				// the clip's other curve on the field, and the prefab that stores it
+				"animates AnimateColor.color, which is not a serialized field",
+				"AnimateColor.color is not a serialized field");
 
 			var transitionScene = Path.Combine(fixture, "Assets/Scene/Scenes/UI/StarLevelTransition.unity");
 			Check(
@@ -900,7 +992,9 @@ internal static class SelfTest
 				"lose the script a scene component uses",
 				() => Replace(transitionScene, "guid: c408df92405d1b8f47db04aeb0ca0dc2", "guid: 0123456789abcdef0123456789abcdef"),
 				Restorer(transitionScene),
-				"m_Script 0123456789abcdef0123456789abcdef is no script under Assets and not a package script");
+				"m_Script 0123456789abcdef0123456789abcdef is no script under Assets and not a package script",
+				// the clip's event loses the receiver that script had
+				"whose event \"LoadLevel\" (line 523) has no receiver method");
 
 			if (failures.Count > 0)
 			{
@@ -994,6 +1088,13 @@ internal static class SelfTest
 					failures.Add($"{name}: expected a problem containing \"{expectedText}\"; got: {string.Join(" | ", problems)}");
 				}
 			}
+			// The fixture passes before each breakage, so every problem must be
+			// one the case expects: a breakage that also trips something else is
+			// not the breakage it claims to be.
+			foreach (var problem in problems.Where(p => !expected.Any(e => p.Contains(e, StringComparison.Ordinal))))
+			{
+				failures.Add($"{name}: unexpected extra problem: {problem}");
+			}
 		}
 		finally
 		{
@@ -1045,6 +1146,116 @@ internal static class SelfTest
 		throw new InvalidOperationException($"{Path.GetFileName(path)} has no {oldText} after {anchor}");
 	}
 
+	// GameCode ports tools/format/first_party_files.py; both must say the same
+	// about the same globs, .editorconfig files and file headers.
+	private static List<string> GameCodeParity(string root)
+	{
+		var failures = new List<string>();
+		var globs = new[]
+		{
+			"**/{Spine,SharpJson,MentalTools,Ionic,PlayFab}/**.cs", "**/e2d*.cs", "*.cs", "Assets/[ab]*.cs", "Assets/[!a]*.cs",
+			"a\\,b.cs", "x,y.cs", "{a,{b,c}}.cs", "/Assets/X.cs", "file?.cs", "a}b.cs", "Assets/{Old,New}/**/[A-C]*.cs", "we ird.cs",
+		};
+		var paths = new[]
+		{
+			"Assets/Scripts/Assembly-CSharp/Spine/Bone.cs", "Assets/Scripts/Game/Spine.cs", "Assets/Scripts/Assembly-CSharp/e2dTerrain.cs",
+			"Assets/a1.cs", "Assets/c1.cs", "Assets/Sub/a1.cs", "a,b.cs", "x,y.cs", "Assets/x,y.cs", "a.cs", "b.cs", "c.cs", "d.cs",
+			"Assets/X.cs", "Sub/Assets/X.cs", "file1.cs", "file12.cs", "a}b.cs", "Assets/Old/Deep/B.cs", "Assets/New/C.cs", "Assets/Other/A.cs",
+			"we ird.cs", "Assets/we ird.cs",
+		};
+		var temp = Path.Combine(Path.GetTempPath(), "namecheck-gamecode-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(temp);
+		try
+		{
+			var editorconfig = "root = true\n\n[*.cs]\nindent_style = tab\n\n; a comment\n[**/{Spine,Ionic}/**.cs]\n\tgenerated_code = true\n[**/e2d*.cs]\nGenerated_Code=TRUE\n[*.md]\ngenerated_code = false\n";
+			File.WriteAllText(Path.Combine(temp, ".editorconfig"), editorconfig);
+			File.WriteAllText(Path.Combine(temp, "Generated.cs"), "// <auto-generated>\nclass G { }\n");
+			File.WriteAllText(Path.Combine(temp, "Plain.cs"), "class P { }\n");
+			var cases = new List<string>();
+			foreach (var glob in globs)
+			{
+				var regex = GameCode.Glob(glob);
+				cases.AddRange(paths.Select(path => $"{glob}\t{path}\t{regex.IsMatch(path)}"));
+			}
+			cases.Add("vendored\t" + string.Join("|", GameCode.VendoredGlobs(temp)));
+			var vendored = GameCode.VendoredGlobs(temp).Select(g => (g, GameCode.Glob(g))).ToList();
+			Directory.CreateDirectory(Path.Combine(temp, "Assets"));
+			foreach (var file in new[] { "Generated.cs", "Plain.cs" })
+			{
+				File.Copy(Path.Combine(temp, file), Path.Combine(temp, "Assets", file));
+				cases.Add($"reason\tAssets/{file}\t{GameCode.ExclusionReason(temp, "Assets/" + file, vendored) ?? "None"}");
+			}
+			File.WriteAllLines(Path.Combine(temp, "cases.txt"), cases);
+			var script = "import sys, os\n"
+				+ "sys.path.insert(0, os.path.join(sys.argv[1], 'tools', 'format'))\n"
+				+ "import first_party_files as f\n"
+				+ "temp = sys.argv[2]\n"
+				+ "for line in open(os.path.join(temp, 'cases.txt'), encoding='utf-8').read().splitlines():\n"
+				+ "    parts = line.split('\\t')\n"
+				+ "    if parts[0] == 'vendored':\n"
+				+ "        print('vendored\\t' + '|'.join(f.vendored_globs(temp)))\n"
+				+ "    elif parts[0] == 'reason':\n"
+				+ "        vendored = [(g, f.glob_regex(g)) for g in f.vendored_globs(temp)]\n"
+				+ "        print('reason\\t' + parts[1] + '\\t' + str(f.exclusion_reason(temp, parts[1], vendored)))\n"
+				+ "    else:\n"
+				+ "        print(parts[0] + '\\t' + parts[1] + '\\t' + str(f.glob_regex(parts[0]).fullmatch(parts[1]) is not None))\n";
+			File.WriteAllText(Path.Combine(temp, "parity.py"), script);
+			var start = new System.Diagnostics.ProcessStartInfo("python3") { RedirectStandardOutput = true, RedirectStandardError = true };
+			foreach (var arg in new[] { "-I", "-B", Path.Combine(temp, "parity.py"), root, temp })
+			{
+				start.ArgumentList.Add(arg);
+			}
+			using var process = System.Diagnostics.Process.Start(start)!;
+			var output = process.StandardOutput.ReadToEnd().Replace("\r\n", "\n").Split('\n', StringSplitOptions.RemoveEmptyEntries);
+			var error = process.StandardError.ReadToEnd();
+			process.WaitForExit();
+			if (process.ExitCode != 0)
+			{
+				failures.Add($"GameCode parity: first_party_files.py failed: {error.Trim()}");
+				return failures;
+			}
+			for (var i = 0; i < Math.Max(cases.Count, output.Length); i++)
+			{
+				var mine = i < cases.Count ? cases[i] : "(none)";
+				var theirs = i < output.Length ? output[i] : "(none)";
+				if (mine != theirs)
+				{
+					failures.Add($"GameCode parity: GameCode says \"{mine}\", first_party_files.py says \"{theirs}\"");
+				}
+			}
+			var missing = Path.Combine(temp, "no-editorconfig");
+			Directory.CreateDirectory(missing);
+			var problems = new List<string>();
+			GameCode.Files(missing, problems);
+			if (!problems.Any(p => p.Contains(".editorconfig: missing", StringComparison.Ordinal)))
+			{
+				failures.Add("GameCode parity: a missing .editorconfig is not a problem: " + string.Join(" | ", problems));
+			}
+		}
+		finally
+		{
+			Directory.Delete(temp, recursive: true);
+		}
+		return failures;
+	}
+
+	private static void RunGit(string directory, params string[] args)
+	{
+		var start = new System.Diagnostics.ProcessStartInfo("git") { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true };
+		foreach (var arg in args)
+		{
+			start.ArgumentList.Add(arg);
+		}
+		using var process = System.Diagnostics.Process.Start(start)!;
+		process.StandardOutput.ReadToEnd();
+		var error = process.StandardError.ReadToEnd();
+		process.WaitForExit();
+		if (process.ExitCode != 0)
+		{
+			throw new InvalidOperationException($"git {string.Join(' ', args)}: {error.Trim()}");
+		}
+	}
+
 	/// <summary>"Ns." for the namespace a file declares, or "".</summary>
 	private static string NamespacePrefix(string path)
 	{
@@ -1086,6 +1297,8 @@ internal static class SelfTest
 		Directory.CreateDirectory(Path.Combine(fixture, ProbeFolder));
 		// GameCode reads the vendored-code sections.
 		CopyFile(Path.Combine(root, ".editorconfig"), Path.Combine(fixture, ".editorconfig"));
+		// GameCode lists files with git ls-files, tracked or not ignored.
+		RunGit(fixture, "init", "-q");
 		CopyFile(
 			Path.Combine(root, "Assets/BundledAssets/episode_1_levels.unity3d/Level_05_data.bytes"),
 			Path.Combine(fixture, "Assets/BundledAssets/episode_1_levels.unity3d/Level_05_data.bytes"));

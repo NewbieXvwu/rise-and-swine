@@ -10,7 +10,8 @@ namespace NameCheck;
 /// in the default scene, where the level's colliders are not.
 ///
 /// Rejected in every file Assembly-CSharp compiles under Assets/Scripts,
-/// vendored code included (GameCode), wherever it lives:
+/// vendored code included (GameCode), wherever it lives, except code inside
+/// the classes GamePhysics and PhysicsReplay (one each, in any namespace):
 /// - Physics.&lt;query&gt;(...) and UnityEngine.Physics.&lt;query&gt;(...);
 /// - any use of Physics.defaultPhysicsScene, which reaches the same scene
 ///   through PhysicsScene's queries;
@@ -41,40 +42,43 @@ internal static class PhysicsQueryChecks
 	};
 
 	// GamePhysics wraps the queries. The replay harness simulates scenes itself.
-	// A file that declares either type is exempt, wherever it is.
-	private static readonly HashSet<string> Exempt = new(StringComparer.Ordinal) { "GamePhysics", "PhysicsReplay" };
+	// Code inside these classes is exempt, wherever their files are; any other
+	// type in the same file, and any other branch, is still checked.
+	private static readonly string[] Exempt = { "GamePhysics", "PhysicsReplay" };
 
 	public static void Run(string root, List<string> problems)
 	{
-		foreach (var file in GameCode.Files(root, includeVendored: true))
+		var parses = new List<(string Relative, CompilationUnitSyntax Unit)>();
+		foreach (var file in GameCode.Files(root, problems, includeVendored: true))
 		{
 			var relative = CodeModel.Relative(root, file);
 			var text = Sources.Read(file);
-			// Declared in any branch (PhysicsReplay is inside #if UNITY_EDITOR).
-			if (SymbolSets(text).Any(symbols => GameCode.DeclaredTypes(CSharpSyntaxTree.ParseText(text,
-				new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: symbols)).GetRoot()).Any(Exempt.Contains)))
-			{
-				continue;
-			}
-			var found = new SortedSet<(int Line, string Message)>();
 			foreach (var symbols in SymbolSets(text))
 			{
 				var options = new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: symbols);
-				var unit = CSharpSyntaxTree.ParseText(text, options, path: file).GetCompilationUnitRoot();
-				Collect(unit, found);
+				parses.Add((relative, CSharpSyntaxTree.ParseText(text, options, path: file).GetCompilationUnitRoot()));
+			}
+		}
+		var exempt = Exempt.Select(name => (Name: name, Namespace: GameCode.OnlyClass(name, parses.Select(p => (SyntaxNode)p.Unit), problems, "the physics query check"))).ToList();
+		foreach (var group in parses.GroupBy(p => p.Relative))
+		{
+			var found = new SortedSet<(int Line, string Message)>();
+			foreach (var (_, unit) in group)
+			{
+				Collect(unit, found, node => exempt.Any(e => GameCode.InsideClass(node, e.Name, e.Namespace)));
 			}
 			foreach (var (line, message) in found)
 			{
-				problems.Add($"{relative}:{line}: {message}; {Advice}");
+				problems.Add($"{group.Key}:{line}: {message}; {Advice}");
 			}
 		}
 	}
 
-	private static void Collect(CompilationUnitSyntax unit, SortedSet<(int, string)> found)
+	private static void Collect(CompilationUnitSyntax unit, SortedSet<(int, string)> found, Func<SyntaxNode, bool> exempt)
 	{
 		foreach (var directive in unit.DescendantNodes().OfType<UsingDirectiveSyntax>())
 		{
-			if (!IsPhysicsName(directive.NamespaceOrType))
+			if (!IsPhysicsName(directive.NamespaceOrType) || exempt(directive))
 			{
 				continue;
 			}
@@ -91,7 +95,7 @@ internal static class PhysicsQueryChecks
 		foreach (var access in unit.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
 		{
 			var member = access.Name.Identifier.ValueText;
-			if (!IsPhysicsName(access.Expression))
+			if (!IsPhysicsName(access.Expression) || exempt(access))
 			{
 				continue;
 			}
