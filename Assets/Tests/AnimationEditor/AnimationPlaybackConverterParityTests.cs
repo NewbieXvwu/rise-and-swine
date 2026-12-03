@@ -220,16 +220,16 @@ public sealed class AnimationPlaybackConverterParityTests
 		AssetDatabase.DeleteAsset(GuardFixture);
 		var go = new GameObject("guard");
 		go.AddComponent<Animation>();
-		go.AddComponent(Type.GetType("PlayOnEnable, Assembly-CSharp", throwOnError: true));
+		go.AddComponent(Type.GetType("MainMenu, Assembly-CSharp", throwOnError: true));
 		try
 		{
 			Assert.IsNotNull(PrefabUtility.SaveAsPrefabAsset(go, GuardFixture), "save guard fixture");
 			GameObject saved = AssetDatabase.LoadAssetAtPath<GameObject>(GuardFixture);
-			Assert.IsTrue(saved.GetComponents<MonoBehaviour>().Any(component => component.GetType().Name == "PlayOnEnable"), "guard component saved");
+			Assert.IsTrue(saved.GetComponents<MonoBehaviour>().Any(component => component.GetType().Name == "MainMenu"), "guard component saved");
 			Type converter = Type.GetType("AnimationPlaybackConverter, Assembly-CSharp-Editor", throwOnError: true);
 			object report = Convert(GuardFixture);
 			Assert.AreEqual(0, Field<int>(report, report.GetType().GetField("Converted", BindingFlags.Public | BindingFlags.Instance)), report.ToString());
-			Assert.That(Field<List<string>>(report, report.GetType().GetField("Skipped", BindingFlags.Public | BindingFlags.Instance)).Any(line => line.Contains("PlayOnEnable")), Is.True, report.ToString());
+			Assert.That(Field<List<string>>(report, report.GetType().GetField("Skipped", BindingFlags.Public | BindingFlags.Instance)).Any(line => line.Contains("MainMenu")), Is.True, report.ToString());
 		}
 		finally
 		{
