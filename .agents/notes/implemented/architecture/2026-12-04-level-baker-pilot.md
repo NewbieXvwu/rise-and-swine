@@ -115,7 +115,9 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
 
 ### 截图门槛
 
-`docs/architecture/modding.md` 要求烘焙关卡与二进制关卡的截图差异为空，但截图工具两次二进制运行本身就不同：构建界面零件按钮的底色（青或灰）和桥绳的摆动。决定：全量转换切换数据源之前，先消除这两处跑与跑之间的差异，门槛就是差异为空；在那之前，一个目标只在烘焙运行与二进制运行的每个不同像素也在两次二进制运行之间不同（`tools/screenshots/compare.py --noise`）时才算通过，任何新的差异都是失败，不设别的容差。
+截图工具对同一个二进制连跑两次本身就不完全相同：同一 Play 会话里前面关卡留下的物理状态会改变后面关卡的结果，暗关的遮罩和灯笼按真实时钟闪烁，排序并列的共面半透明精灵谁先画不固定，制作人员名单在不同 Editor 进程间取景不同（实测见[截图对比](../../implemented/testing/2026-11-30-screenshot-comparison.md)的"确定性的边界"）。决定：同一个二进制连跑两次，两次之间变了的像素就是噪声掩码；烘焙运行与二进制运行对比时，每个不同的像素都必须落在掩码里，否则不通过，不设别的容差。
+
+先前报的两处噪声里，"构建界面零件按钮的底色（青或灰）"并不存在，是看错了：四次试点运行里零件按钮区域逐像素相同。"桥绳摆动"是主菜单在任何目标重设随机数之前就随机挑装饰载具，过滤运行的第一关继承了它的随机数消耗和物理状态；截图工具现在在第一个场景加载前设种子（PR #248）。
 
 ### 重烘确定性
 
@@ -133,11 +135,16 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
 ### 全量转换（277 关）计划
 
 1. 加 `LevelBaker.BakeAll()`，按 episode 输出到 `Assets/LevelBaked/<episode>/`（本机约 100 秒），loader 的 `m_bakedLevel` 一并写好，数据源仍是 `Bytes`。烘焙产物单独一个提交，代码改动另一个。
-2. 两源对比扩到全部 277 关：`BakedPilotLevelsMatchBytes` 的过滤器换成全量（约为 `Strict` 的两倍时间），14 个沙盒用借来的蓝图；完整物理轨迹照样逐字节比较，只在不同时保留。截图按上面的门槛：先修掉截图工具的两处噪声，再要求差异为空。
+2. 两源对比扩到全部 277 关：`BakedPilotLevelsMatchBytes` 的过滤器换成全量（约为 `Strict` 的两倍时间），14 个沙盒用借来的蓝图；完整物理轨迹照样逐字节比较，只在不同时保留。截图按上面的噪声掩码门槛。
 3. 决定烘焙产物放在哪里：实测（见"体积"）关卡 bundle 在 LZ4 下多 2.5 MB；但模板必须放进共享 bundle，或者烘焙 prefab 留在 `Resources`，否则每个 episode bundle 都会复制一份模板（合计约 665 MB）。今天模板在 `Resources`（loader 引用它们），`.bytes` 在 episode bundle；改成共享 bundle 时要把模板从 `Resources` 挪出去，player 才不会再带一份。
 4. 按 episode 把 `m_dataSource` 切到 `Baked`，回放和截图都通过后，删除 `ObjectDeserializer`、`LevelLoader` 读覆盖文本的部分（`ReadPrefabOverrides`）与 `IBakeSession`、`.bytes`、`[LevelDataName]`，namecheck 的关卡数据检查改由 YAML 检查（`[FormerlySerializedAs]`）接管。`LevelLoader.LoadPrefabInstance`、`CreateGroup` 与地形读取留下，烘焙路径在用；地形段格式只有数字，没有按名字查找的东西。
 5. 守护：`level-init-reads` 快照拦住新的初始化读取；`RebakingThePilotChangesNoFile` 只烘试点（约 8 秒），全量重烘比对（约 200 秒）放到改了模板、关卡数据或烘焙器的 PR 上（`tools/ci/affected.py` 选择），产物过期就失败。模板的引擎值与子对象改动会自动到达烘焙关卡（它们不是 override），引擎值的目标跟着组件走；模板根位姿改了或目标组件没了，`BakedLevelLoader` 报错要求重烘。烘焙 prefab 进 bundle 后 `m_bakedLevel` 存裸资产名，不再存项目路径。
 6. 之后再做 `LevelDefinition`/`EpisodeDefinition`（里程碑 4 第二项）。
+
+### 未做与后续
+
+- 截图逐位可比不在本轮范围：要让每个关卡都是其 Play 会话里第一个加载的关卡（避开前面关卡留下的物理状态），暗关的遮罩和灯笼改走游戏时钟。在那之前用上面的噪声掩码门槛。
+- `tools/screenshots/compare.py --noise` 按整张图比较差异量（不超过噪声的两倍加余量），不是逐像素掩码；按掩码判定要在全量转换做截图对比之前加到 `compare.py`。
 
 ## Alternatives considered
 
@@ -161,7 +168,7 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
 
 - **收益**：全部 277 关都能烘焙（0 失败，约 100 秒），git 里与今天的 `.bytes` 几乎一样大（12.3 MB 对 12.1 MB）；重烘逐字节相同，评审只看到真正的变化；六个试点关卡在严格回放里与二进制路径逐位一致，完整物理轨迹逐字节相同；默认路径不变；初始化审计变成随代码更新的检查。
 - **代价**：工作区原始体积 40.6 MB 对 24 MB（加报告 2 MB）。Prefab Mode 里只能看到带覆盖的记录，而且它们停在模板位姿；摆放和无覆盖的记录只在表里，地形只有二进制段，没有可视编辑。地形仍是 Rovio 的地形段格式（只有数字，没有名字）。关卡 bundle 在 LZ4 下多 2.5 MB（+11.5%），前提是模板不进 episode bundle。MonoBehaviour 在 Awake 时看到关卡值这一差别仍在，由 `level-init-reads` 守住而不是消除。
-- 截图对比只在试点第一版格式上做过（与两次二进制运行的噪声相同）；现行格式里无覆盖记录和地形走的是二进制加载器自己的代码，带覆盖的记录与第一版一样是同一模板加同样的值，全量转换时按上面的门槛重跑。
+- 截图对比只在试点第一版格式上做过（与两次二进制运行的噪声相同）；现行格式里无覆盖记录和地形走的是二进制加载器自己的代码，带覆盖的记录与第一版一样是同一模板加同样的值，全量转换时按噪声掩码门槛重跑。
 
 ## Verification
 
