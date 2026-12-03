@@ -6,6 +6,21 @@ const ready = "Web smoke: MainMenu ready with ";
 
 async function loadMenu(browser, hideWebGpu) {
   const page = await browser.newPage();
+  if (hideWebGpu && process.env.WEB_ARTIFACT_RUN === "46932992127") {
+    const debuggerSession = await page.context().newCDPSession(page);
+    debuggerSession.on("Debugger.scriptParsed", async ({ scriptId, url }) => {
+      if (url !== "wasm://wasm/0cb60692") return;
+      const breakpoint = await debuggerSession.send("Debugger.setBreakpoint", {
+        location: { scriptId, lineNumber: 0, columnNumber: 21451996 },
+      });
+      console.log("WebAssembly breakpoint", breakpoint.actualLocation);
+    });
+    debuggerSession.once("Debugger.paused", async ({ callFrames }) => {
+      console.log("Managed throw frames", JSON.stringify(callFrames.map(({ functionName, location }) => ({ functionName, location }))));
+      await debuggerSession.send("Debugger.disable");
+    });
+    await debuggerSession.send("Debugger.enable");
+  }
   const errors = new Set();
   page.on("console", (message) => {
     if (message.type() === "error") {

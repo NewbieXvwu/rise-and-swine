@@ -21,9 +21,6 @@ public static class WebPlayerBuild
         // artifact also runs from a plain static file server.
         PlayerSettings.WebGL.decompressionFallback = true;
 
-        PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.FullWithStacktrace;
-        PlayerSettings.WebGL.debugSymbolMode = WebGLDebugSymbolMode.Embedded;
-
         string manifestPath = ReleaseBuildSteps.StageAssetBundles(Target, Path.GetFullPath("Library/WebPlayerBundles"));
         ReleaseBuildSteps.BuildPlayer(Target, Path.GetFullPath("Builds/Web"), null, manifestPath);
     }
