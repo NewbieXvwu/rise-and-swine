@@ -704,3 +704,7 @@ MonoBehaviour:
   m_data:
     assetBundle: Episode_Sandbox_Levels_2
     assetName: Episode_6_Dark Sandbox_data
+  m_dataSource: 0
+  m_bakedLevel:
+    assetBundle: 
+    assetName: Assets/LevelBaked/Pilot/episode_6_dark sandbox.prefab
