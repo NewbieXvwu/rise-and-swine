@@ -103,6 +103,7 @@ Status: proposed
 - **P5** 两个 cutover 测试改为不拼程序集限定名（同一测试程序集里加按短名找类型的辅助）。
 - **P6** 检查 12 个 `[RuntimeInitializeOnLoadMethod]` 之间是否依赖顺序；依赖的合并成一个入口或用不同的加载阶段固定下来。
 - **P7** 用正式执行时的 `main` 刷新 compile-input snapshot（dry run 用的是从旧快照派生的输入）。
+- **P8** 风格基线随路径迁移：PR #230（`feat/h3-style-check`，未合并）加入只许缩小的 `tools/namecheck/known-style-debt.txt`，按 `路径|类别|数量` 记录，`global-type`（没有 namespace 的类型）今天约 1012 条。文件移动后，旧路径的条目变成过期、新路径的同样债务变成"增长"。所以改写提交必须用 `NameCheck --write-style-baseline` 重新生成基线，和改写放在同一个机械性提交里；#230 合并后给 `NamespacePass` 加一个基线核对：用 `--map` 的文件映射把旧基线换成新路径，与新生成的基线逐文件逐类别比较，任何一项都不许增加，被放进 namespace 的文件 `global-type` 必须为 0，未移动文件的条目必须不变，并打印各类别总数的前后对比放进 PR 描述。
 
 ### Dry run（`b492ac85`）
 
@@ -127,8 +128,8 @@ Status: proposed
 ## Acceptance criteria
 
 - `layout.json` 经过审阅，21 个 `uncertain` 条目逐个确认或改放。
-- P1–P7 全部合并。
-- 正式执行时：`NamespacePass apply --player-dag 200000P` 无拒绝且不用 `--allow-third-party`；`compare_il.py --player-dag 200000P --namespace-map` 全部相同；`tools/check.py` 通过；本地 Unity 检查（编译、EditMode、PlayMode 冒烟、物理回放）通过；改写提交记入 `.git-blame-ignore-revs`。
+- P1–P8 全部合并。
+- 正式执行时：`NamespacePass apply --player-dag 200000P` 无拒绝且不用 `--allow-third-party`；风格基线在同一提交里重新生成，基线核对显示每个文件每个类别都没有增加、`global-type` 对移动文件归零；`compare_il.py --player-dag 200000P --namespace-map` 全部相同；`tools/check.py` 通过；本地 Unity 检查（编译、EditMode、PlayMode 冒烟、物理回放）通过；改写提交记入 `.git-blame-ignore-revs`。
 - AssetBundle 在集成 Editor 里重建，播放器构建能加载所有脚本（无 missing script）。
 
 ## Risks

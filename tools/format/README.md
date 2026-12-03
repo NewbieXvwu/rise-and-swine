@@ -622,6 +622,14 @@ alone first: Git then records every file as renamed without changes, and
 record its hash in `.git-blame-ignore-revs`. Reviewers rerunning `apply`
 compare everything but the new folders' GUIDs.
 
+If the shrink-only style baseline (`tools/namecheck/known-style-debt.txt`,
+keyed by path and category) exists, the rewrite commit also regenerates it
+with `NameCheck --write-style-baseline`: a moved file's debt otherwise shows
+up as growth under its new path. The PR shows, with the map's file moves
+applied to the old baseline, that no file's count grew in any category and
+that `global-type` is gone for every placed file (prerequisite P8 in the
+note).
+
 ### 3. Prove
 
 ```sh
