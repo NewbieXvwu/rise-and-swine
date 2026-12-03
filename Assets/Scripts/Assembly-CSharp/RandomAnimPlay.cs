@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using UnityEngine;
+using RiseAndSwine.Modding;
 
 public class RandomAnimPlay : MonoBehaviour
 {
@@ -13,9 +14,9 @@ public class RandomAnimPlay : MonoBehaviour
 		for (; ; )
 		{
 			yield return new WaitForSeconds(minTimeout + UnityEngine.Random.value * (maxTimeout - minTimeout));
-			if (animationName != null && !GetComponent<Animation>().IsPlaying(animationName))
+			if (animationName != null && !GetComponent<AnimationPlayback>().IsPlayingClip(animationName))
 			{
-				GetComponent<Animation>().Play(animationName);
+				GetComponent<AnimationPlayback>().Play(animationName);
 			}
 		}
 		yield break;
