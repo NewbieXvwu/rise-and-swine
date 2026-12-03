@@ -235,7 +235,7 @@ internal sealed class SimAttempt
 		}
 		SimHost.Require(Running, $"Game did not start {Level}/{Blueprint}.");
 		Ids.IndexRoots();
-		physics = new ReplayAttempt(Scene, false, timestep);
+		physics = new ReplayAttempt(Scene, false, timestep, true);
 		ReplayAttempt.Current = physics;
 		ReplayFixture.ContraptionInput = ApplyTouches;
 		observers = new SimObservers(this);

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -16,6 +16,7 @@ internal sealed class ReplayAttempt
 	private readonly Scene scene;
 	private readonly bool statistical;
 	private readonly float timestep;
+	private readonly bool allowOutsideActors;
 	private readonly List<GameObject> roots = new();
 	private readonly List<Rigidbody> bodies = new();
 	private readonly List<ulong> bodyDigests = new();
@@ -28,11 +29,12 @@ internal sealed class ReplayAttempt
 	public ulong Hash { get; private set; } = OffsetBasis;
 
 	// A statistical attempt only steps; it computes no hash.
-	public ReplayAttempt(Scene scene, bool statistical, float timestep)
+	public ReplayAttempt(Scene scene, bool statistical, float timestep, bool allowOutsideActors = false)
 	{
 		this.scene = scene;
 		this.statistical = statistical;
 		this.timestep = timestep;
+		this.allowOutsideActors = allowOutsideActors;
 	}
 
 	// Puts the attempt's simulation step just before Unity's own 3D physics
@@ -88,7 +90,10 @@ internal sealed class ReplayAttempt
 
 	public void Step()
 	{
-		RequireNoOutsideActors();
+		if (!allowOutsideActors)
+		{
+			RequireNoOutsideActors();
+		}
 		scene.GetPhysicsScene().Simulate(timestep);
 		Steps++;
 		if (statistical)
