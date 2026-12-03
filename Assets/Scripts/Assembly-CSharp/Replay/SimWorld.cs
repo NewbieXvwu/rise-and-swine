@@ -686,6 +686,15 @@ internal sealed class SimWorld
 			{
 				return anywhere;
 			}
+			// In a player the running contraption can already be gone while a
+			// cached state record still names its part; the proto is the same
+			// blueprint part, so use its id as the last fallback.
+			var byPartId = Object.FindObjectsByType<BasePart>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+				.FirstOrDefault(candidate => candidate && SimIds.PartId(candidate, false) == objectId);
+			if (byPartId != null)
+			{
+				return byPartId;
+			}
 		}
 		var gameObject = attempt.Scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Transform>(true))
 			.Select(t => t.gameObject).FirstOrDefault(candidate => Ids.GameObjectId(candidate) == objectId);
