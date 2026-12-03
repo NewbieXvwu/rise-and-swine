@@ -2,11 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 // Loads a level from its baked prefab (BakedLevel) instead of its binary data,
 // for a LevelLoader set to LevelLoader.DataSource.Baked. LevelLoader calls it
 // with the loading flag set, as it reads its binary data.
+//
+// A baked level that no longer fits what it was baked from must not load as a
+// different level. The table is checked before anything is created (Validate)
+// and every record with prefab overrides after it is made; on any failure the
+// objects made so far are destroyed and TryLoad says why, so LevelLoader can
+// load the binary data instead while both exist.
 //
 // The physics only stays the same if every object goes through what the
 // binary loader does to it, so this repeats LevelLoader's steps record by
@@ -38,8 +45,10 @@ public static class BakedLevelLoader
 	{
 		GameObject prefab;
 #if UNITY_EDITOR
-		// The pilot levels are not in the episode bundles yet: the baker refers
-		// to them by their project path, which only the Editor can load.
+		// The baked levels are not in the episode bundles yet: the baker refers
+		// to them by their project path, which only the Editor can load. Once
+		// the bundles carry them, m_bakedLevel holds the bare asset name and a
+		// player loads them like any bundled asset.
 		if (string.IsNullOrEmpty(reference.AssetBundle) && reference.AssetName.StartsWith("Assets/", StringComparison.Ordinal))
 		{
 			prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(reference.AssetName);
@@ -52,9 +61,20 @@ public static class BakedLevelLoader
 		return prefab != null ? prefab.GetComponent<BakedLevel>() : null;
 	}
 
-	public static void Load(BakedLevel level, LevelLoader loader)
+	// Loads the level and returns null, or destroys whatever it made and
+	// returns why it could not.
+	public static string TryLoad(BakedLevel level, LevelLoader loader)
 	{
+		string problem = Validate(level.Records, level.Overrides, level.TopLevelCount);
+		if (problem != null)
+		{
+			return problem;
+		}
 		byte[] terrain = level.Terrain != null ? level.Terrain.bytes : Array.Empty<byte>();
+		// Whatever the load creates is a new root object of the active scene,
+		// even one a record's code made before it failed.
+		Scene scene = SceneManager.GetActiveScene();
+		var before = new HashSet<GameObject>(scene.GetRootGameObjects());
 		using (var stream = new MemoryStream(terrain, false))
 		{
 			var loading = new Loading(level, loader, new BinaryReader(stream));
@@ -65,10 +85,23 @@ public static class BakedLevelLoader
 				{
 					index = loading.LoadRecord(index, null);
 				}
-				if (stream.Position != stream.Length || loading.OverridesUsed != level.Overrides.Count)
+				if (stream.Position != stream.Length)
 				{
-					Debug.LogError("BakedLevelLoader: " + level.SceneName + " left terrain data or prefab overrides unused; rebake the level.");
+					throw new InvalidOperationException("its terrain data has " + (stream.Length - stream.Position) + " bytes no terrain record read");
 				}
+				return null;
+			}
+			catch (Exception exception)
+			{
+				loading.DestroyStaging();
+				foreach (GameObject obj in scene.GetRootGameObjects())
+				{
+					if (!before.Contains(obj))
+					{
+						Object.DestroyImmediate(obj);
+					}
+				}
+				return exception is InvalidOperationException ? exception.Message : exception.ToString();
 			}
 			finally
 			{
@@ -77,11 +110,196 @@ public static class BakedLevelLoader
 		}
 	}
 
+	// What makes a table unloadable, checked before anything is created: its
+	// groups and records (every record once, the level's top-level count),
+	// the records with prefab overrides and their objects, and the engine
+	// values; null when it can be loaded.
+	public static string Validate(IReadOnlyList<BakedLevel.Record> records, IReadOnlyList<BakedLevel.Override> overrides, int topLevelCount)
+	{
+		int index = 0;
+		int topLevel = 0;
+		int overrideCount = 0;
+		string problem = null;
+		while (index < records.Count && problem == null)
+		{
+			index = ValidateRecord(records, overrides, index, 0, ref overrideCount, ref problem);
+			topLevel++;
+		}
+		if (problem != null)
+		{
+			return problem;
+		}
+		if (topLevel != topLevelCount)
+		{
+			return "its table has " + topLevel + " records outside any group, but the level has " + topLevelCount;
+		}
+		if (overrideCount != overrides.Count)
+		{
+			return "it has " + overrides.Count + " baked objects for " + overrideCount + " records with prefab overrides";
+		}
+		return null;
+	}
+
+	private static int ValidateRecord(IReadOnlyList<BakedLevel.Record> records, IReadOnlyList<BakedLevel.Override> overrides, int index, int depth, ref int overrideCount, ref string problem)
+	{
+		BakedLevel.Record record = records[index];
+		string where = "record " + index + " (" + record.Name + ")";
+		if (depth > 64)
+		{
+			problem = where + " is nested deeper than any level";
+			return records.Count;
+		}
+		if (record.ChildCount < 0)
+		{
+			problem = where + " has a negative number of children";
+			return records.Count;
+		}
+		if (record.ChildCount > 0)
+		{
+			if (record.Template != null)
+			{
+				problem = where + " groups records but has a template";
+				return records.Count;
+			}
+			int next = index + 1;
+			for (int i = 0; i < record.ChildCount && problem == null; i++)
+			{
+				if (next >= records.Count)
+				{
+					problem = where + " groups " + record.ChildCount + " records, more than the table has after it";
+					return records.Count;
+				}
+				next = ValidateRecord(records, overrides, next, depth + 1, ref overrideCount, ref problem);
+			}
+			return next;
+		}
+		if (record.Template == null)
+		{
+			problem = where + " has no template";
+			return records.Count;
+		}
+		if (record.Data != LevelLoader.DataType.None && record.Data != LevelLoader.DataType.Terrain && record.Data != LevelLoader.DataType.PrefabOverrides)
+		{
+			problem = where + " has an unknown data type " + (int)record.Data;
+			return records.Count;
+		}
+		if (record.Data == LevelLoader.DataType.PrefabOverrides)
+		{
+			BakedLevel.Override data = overrideCount < overrides.Count ? overrides[overrideCount] : null;
+			overrideCount++;
+			problem = data == null || data.Record != index || data.Object == null
+				? where + " has no baked object"
+				: ValidateOverride(record, data, where);
+		}
+		return index + 1;
+	}
+
+	// The baked object must still be its template with the level's values:
+	// at the template root's place (Unity overrides it on every nested
+	// instance, so a template moved since the bake does not move it), with
+	// the template's children and components (the level data can only add
+	// components), and in the Editor still an instance of the template.
+	private static string ValidateOverride(BakedLevel.Record record, BakedLevel.Override data, string where)
+	{
+		GameObject template = record.Template;
+		if (!SamePlace(template.transform, data.Object.transform))
+		{
+			return where + " does not start where its template " + template.name + " does";
+		}
+		string shape = SameShape(template.transform, data.Object.transform, ".");
+		if (shape != null)
+		{
+			return where + " is not shaped like its template " + template.name + ": " + shape;
+		}
+#if UNITY_EDITOR
+		if (UnityEditor.PrefabUtility.GetCorrespondingObjectFromSource(data.Object) != template)
+		{
+			return where + " is not an instance of its template " + template.name;
+		}
+#endif
+		foreach (BakedLevel.EngineValue value in data.LevelValues)
+		{
+			Component target = value.Target;
+			if (target == null)
+			{
+				return where + " sets " + value.Member + " on a component its template no longer has";
+			}
+			if (target.transform != data.Object.transform && !target.transform.IsChildOf(data.Object.transform))
+			{
+				return where + " sets " + value.Member + " on a component of another object";
+			}
+			if (!Holds(target, value.Member))
+			{
+				return where + " sets " + value.Member + " on a " + target.GetType().Name;
+			}
+		}
+		return null;
+	}
+
+	// The same children, each with the template's components in its order;
+	// components the level data added follow them.
+	private static string SameShape(Transform template, Transform baked, string path)
+	{
+		if (template.childCount != baked.childCount)
+		{
+			return path + " has " + baked.childCount + " children, its template " + template.childCount;
+		}
+		Component[] a = template.GetComponents<Component>();
+		Component[] b = baked.GetComponents<Component>();
+		if (b.Length < a.Length)
+		{
+			return path + " lacks components of its template";
+		}
+		for (int i = 0; i < a.Length; i++)
+		{
+			if (a[i] == null || b[i] == null || a[i].GetType() != b[i].GetType())
+			{
+				return path + " has a " + (b[i] != null ? b[i].GetType().Name : "missing script") + " where its template has a " + (a[i] != null ? a[i].GetType().Name : "missing script");
+			}
+		}
+		for (int i = 0; i < template.childCount; i++)
+		{
+			string child = SameShape(template.GetChild(i), baked.GetChild(i), path == "." ? template.GetChild(i).name : path + "/" + template.GetChild(i).name);
+			if (child != null)
+			{
+				return child;
+			}
+		}
+		return null;
+	}
+
+	// Whether the engine value is one this component has.
+	private static bool Holds(Component component, BakedLevel.EngineMember member)
+	{
+		switch (member)
+		{
+			case BakedLevel.EngineMember.LocalPosition:
+			case BakedLevel.EngineMember.LocalRotation:
+			case BakedLevel.EngineMember.LocalScale:
+				return component is Transform;
+			case BakedLevel.EngineMember.BoxColliderCenter:
+			case BakedLevel.EngineMember.BoxColliderSize:
+				return component is BoxCollider;
+			case BakedLevel.EngineMember.RigidbodyIsKinematic:
+				return component is Rigidbody;
+			case BakedLevel.EngineMember.BehaviourEnabled:
+				return component is Behaviour;
+			case BakedLevel.EngineMember.CameraBackgroundColor:
+			case BakedLevel.EngineMember.CameraOrthographicSize:
+				return component is Camera;
+			case BakedLevel.EngineMember.ParticleStartLifetime:
+			case BakedLevel.EngineMember.ParticleStartSpeed:
+				return component is ParticleSystem;
+		}
+		return false;
+	}
+
 	private sealed class Loading
 	{
 		private readonly BakedLevel m_level;
 		private readonly LevelLoader m_loader;
 		private readonly BinaryReader m_terrain;
+		private int m_overridesUsed;
 		private GameObject m_staging;
 
 		public Loading(BakedLevel level, LevelLoader loader, BinaryReader terrain)
@@ -90,8 +308,6 @@ public static class BakedLevelLoader
 			m_loader = loader;
 			m_terrain = terrain;
 		}
-
-		public int OverridesUsed { get; private set; }
 
 		// Loads the record at index, and the records it groups; returns the
 		// index of the next record.
@@ -121,12 +337,7 @@ public static class BakedLevelLoader
 
 		private void LoadOverrides(int index, BakedLevel.Record record, GameObject parent)
 		{
-			BakedLevel.Override data = OverridesUsed < m_level.Overrides.Count ? m_level.Overrides[OverridesUsed] : null;
-			if (data == null || data.Record != index)
-			{
-				throw new InvalidOperationException("BakedLevelLoader: record " + index + " (" + record.Name + ") of " + m_level.SceneName + " has no baked object; rebake the level.");
-			}
-			OverridesUsed++;
+			BakedLevel.Override data = m_level.Overrides[m_overridesUsed++];
 			if (m_staging == null)
 			{
 				m_staging = new GameObject("BakedLevelLoaderInactiveRoot");
@@ -135,7 +346,6 @@ public static class BakedLevelLoader
 			GameObject template = record.Template;
 			GameObject obj = Object.Instantiate(data.Object, m_staging.transform, false);
 			Transform transform = obj.transform;
-			RequireTemplatePlace(template, obj);
 			obj.name = template.name + "(Clone)";
 			transform.SetParent(null, false);
 			obj.name = record.Name;
@@ -148,7 +358,13 @@ public static class BakedLevelLoader
 			transform.localScale = record.Scale;
 			foreach (BakedLevel.EngineValue value in data.LevelValues)
 			{
-				Set(data.Object, obj, value);
+				Set(data.Object, obj, value, index);
+			}
+			if (!Same(transform.localPosition, data.FinalPosition) || !Same(transform.localScale, data.FinalScale) ||
+				!Same(new Vector4(transform.localRotation.x, transform.localRotation.y, transform.localRotation.z, transform.localRotation.w),
+					new Vector4(data.FinalRotation.x, data.FinalRotation.y, data.FinalRotation.z, data.FinalRotation.w)))
+			{
+				throw new InvalidOperationException("record " + index + " (" + record.Name + ") did not end where the binary loader put it in the bake");
 			}
 			LevelLoader.MarkTemplate(index, obj);
 			MessageDispatch.Send<MonoBehaviour>(obj, LevelLoader.SendDataLoaded);
@@ -161,17 +377,6 @@ public static class BakedLevelLoader
 				Object.DestroyImmediate(m_staging);
 				m_staging = null;
 			}
-		}
-	}
-
-	// The copy must wake where a copy of the template wakes, bit for bit: the
-	// baked object keeps the template root's place from the bake, so a
-	// template moved since then needs a rebake.
-	private static void RequireTemplatePlace(GameObject template, GameObject obj)
-	{
-		if (!SamePlace(template.transform, obj.transform))
-		{
-			Debug.LogError("BakedLevelLoader: " + obj.name + " does not start where its template " + template.name + " does; rebake the level.");
 		}
 	}
 
@@ -193,26 +398,30 @@ public static class BakedLevelLoader
 	// Sets an engine value on the copy: on the component at the place in the
 	// copy where the value's target is in the baked object now, so a template
 	// edit that moves or adds components moves the value with its target.
-	private static void Set(GameObject baked, GameObject copy, BakedLevel.EngineValue value)
+	private static void Set(GameObject baked, GameObject copy, BakedLevel.EngineValue value, int record)
 	{
 		Component target = value.Target;
 		var path = new List<int>();
-		Transform current = target != null ? target.transform : null;
-		for (; current != null && current != baked.transform; current = current.parent)
+		for (Transform current = target.transform; current != baked.transform; current = current.parent)
 		{
 			path.Add(current.GetSiblingIndex());
-		}
-		if (current == null)
-		{
-			Debug.LogError("BakedLevelLoader: an engine value of " + baked.name + " refers to a component its template no longer has; rebake the level.");
-			return;
 		}
 		Transform counterpart = copy.transform;
 		for (int i = path.Count - 1; i >= 0; i--)
 		{
+			if (path[i] >= counterpart.childCount)
+			{
+				throw new InvalidOperationException("record " + record + " (" + copy.name + ") lost the object its " + value.Member + " is set on while it woke");
+			}
 			counterpart = counterpart.GetChild(path[i]);
 		}
-		Write(counterpart.GetComponents<Component>()[Array.IndexOf(target.GetComponents<Component>(), target)], value.Member, value.Value);
+		Component[] components = counterpart.GetComponents<Component>();
+		int index = Array.IndexOf(target.GetComponents<Component>(), target);
+		if (index < 0 || index >= components.Length || components[index] == null || components[index].GetType() != target.GetType())
+		{
+			throw new InvalidOperationException("record " + record + " (" + copy.name + ") has no " + target.GetType().Name + " for its " + value.Member + " after it woke");
+		}
+		Write(components[index], value.Member, value.Value);
 	}
 
 	// The engine value ObjectDeserializer sets for this name, if it is one.

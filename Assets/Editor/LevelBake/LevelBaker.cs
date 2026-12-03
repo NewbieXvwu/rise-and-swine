@@ -441,7 +441,7 @@ public static class LevelBaker
 			GameObject root = session.BuildRoot(levelName, report);
 			session.BuildTable(report, out List<BakedLevel.Record> records, out List<BakedLevel.Override> overrides);
 			TextAsset terrain = SaveTerrain(session, bytes, terrainPath, report);
-			root.AddComponent<BakedLevel>().Initialize(loader.SceneName, records, overrides, terrain, loader.References.ToList());
+			root.AddComponent<BakedLevel>().Initialize(loader.SceneName, session.TopLevelCount, records, overrides, terrain, loader.References.ToList());
 
 			GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath, out bool success);
 			Require(success && saved != null, "Unity could not save " + prefabPath + ".");
@@ -687,6 +687,11 @@ public static class LevelBaker
 			public bool TemplateWasActive = true;
 			public Vector3 Euler;
 			public Vector3 Scale = Vector3.one;
+			// The object's local place after the reader placed it and set its
+			// engine values.
+			public Vector3 FinalPosition;
+			public Quaternion FinalRotation = Quaternion.identity;
+			public Vector3 FinalScale = Vector3.one;
 			public readonly List<BakedLevel.EngineValue> TemplateValues = new List<BakedLevel.EngineValue>();
 			public readonly List<BakedLevel.EngineValue> LevelValues = new List<BakedLevel.EngineValue>();
 			public readonly List<string> Unreplayable = new List<string>();
@@ -699,6 +704,9 @@ public static class LevelBaker
 		}
 
 		public readonly List<RecordInfo> Records = new List<RecordInfo>();
+
+		// The records outside any group.
+		public int TopLevelCount { get; private set; }
 
 		private readonly Scene m_scene;
 		private readonly GameObject m_holder;
@@ -745,11 +753,13 @@ public static class LevelBaker
 
 		public void ParentRead(int record, GameObject obj, Vector3 position, int childCount)
 		{
+			CountTopLevel(obj);
 			Records.Add(new RecordInfo { Index = record, Name = obj.name, Object = obj, IsParent = true, ChildCount = childCount, Position = position });
 		}
 
 		public void PrefabRead(int record, GameObject obj, GameObject template, LevelLoader.DataType dataType, Vector3 position, Vector3 euler, Vector3 localScale, int dataStart, int dataEnd, string unread)
 		{
+			CountTopLevel(obj);
 			var info = new RecordInfo
 			{
 				Index = record,
@@ -762,6 +772,9 @@ public static class LevelBaker
 				Position = position,
 				Euler = euler,
 				Scale = localScale,
+				FinalPosition = obj.transform.localPosition,
+				FinalRotation = obj.transform.localRotation,
+				FinalScale = obj.transform.localScale,
 				Unread = unread,
 			};
 			foreach (var set in m_pendingEngine)
@@ -798,6 +811,14 @@ public static class LevelBaker
 			m_pendingAdded = new List<Component>();
 			m_lastComponent = null;
 			Records.Add(info);
+		}
+
+		private void CountTopLevel(GameObject obj)
+		{
+			if (obj.transform.parent == null)
+			{
+				TopLevelCount++;
+			}
 		}
 
 		public void Applied(object target, string name, MemberInfo member)
@@ -970,6 +991,9 @@ public static class LevelBaker
 						Record = record.Index,
 						Object = record.Object,
 						LevelValues = new List<BakedLevel.EngineValue>(record.LevelValues),
+						FinalPosition = record.FinalPosition,
+						FinalRotation = record.FinalRotation,
+						FinalScale = record.FinalScale,
 					});
 				}
 				else if (record.LevelValues.Count > 0)

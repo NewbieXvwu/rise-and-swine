@@ -61,6 +61,10 @@ public class LevelLoader : MonoBehaviour
 		}
 	}
 
+	// Where the level's objects came from: Bytes also when it was set to
+	// Baked and its baked level could not load (LoadBakedLevel).
+	public DataSource LoadedDataSource { get; private set; }
+
 	// The level's binary data, its templates and the assets the data refers
 	// to by index, for the level baker.
 	public BundleDataObject LevelData => m_data;
@@ -156,39 +160,59 @@ public class LevelLoader : MonoBehaviour
 		}
 		else
 		{
-			TextAsset textAsset = m_data.LoadValue<TextAsset>();
-			using (MemoryStream memoryStream = new MemoryStream(textAsset.bytes, false))
-			{
-				BinaryReader reader = new BinaryReader(memoryStream);
-				LevelLoader.m_isLoadingLevel = true;
-				ReadLevel(reader);
-				LevelLoader.m_isLoadingLevel = false;
-			}
-			Resources.UnloadAsset(textAsset);
+			LoadBinaryLevel();
 		}
 		gameObject.SetActive(false);
 	}
 
+	private void LoadBinaryLevel()
+	{
+		LoadedDataSource = LevelLoader.DataSource.Bytes;
+		TextAsset textAsset = m_data.LoadValue<TextAsset>();
+		using (MemoryStream memoryStream = new MemoryStream(textAsset.bytes, false))
+		{
+			BinaryReader reader = new BinaryReader(memoryStream);
+			LevelLoader.m_isLoadingLevel = true;
+			try
+			{
+				ReadLevel(reader);
+			}
+			finally
+			{
+				// A level that fails to load must not leave the flag set: the
+				// next level's LevelManager and Bridges would wait for an
+				// OnDataLoaded that never comes.
+				LevelLoader.m_isLoadingLevel = false;
+			}
+		}
+		Resources.UnloadAsset(textAsset);
+	}
+
+	// A baked level that is missing or no longer fits what it was baked from
+	// (BakedLevelLoader.TryLoad) loads nothing; while both sources exist the
+	// level then loads from its binary data, which it was baked from.
 	private void LoadBakedLevel()
 	{
 		BakedLevel level = BakedLevelLoader.LoadAsset(m_bakedLevel);
-		if (level == null)
+		string problem = level == null ? m_bakedLevel.AssetBundle + "/" + m_bakedLevel.AssetName + " is not a baked level" : null;
+		if (problem == null)
 		{
-			Debug.LogError("LevelLoader: " + m_sceneName + " is set to load its baked level, but " + m_bakedLevel.AssetBundle + "/" + m_bakedLevel.AssetName + " is not a baked level.");
-			return;
+			LevelLoader.m_isLoadingLevel = true;
+			try
+			{
+				problem = BakedLevelLoader.TryLoad(level, this);
+				LoadedDataSource = LevelLoader.DataSource.Baked;
+			}
+			finally
+			{
+				DestroyInactiveTerrainRoot();
+				LevelLoader.m_isLoadingLevel = false;
+			}
 		}
-		LevelLoader.m_isLoadingLevel = true;
-		try
+		if (problem != null)
 		{
-			BakedLevelLoader.Load(level, this);
-		}
-		finally
-		{
-			DestroyInactiveTerrainRoot();
-			// A baked level that fails to load must not leave the flag set:
-			// the next level's LevelManager and Bridges would wait for an
-			// OnDataLoaded that never comes.
-			LevelLoader.m_isLoadingLevel = false;
+			Debug.LogError("LevelLoader: " + m_sceneName + " did not load its baked level (" + problem + "; rebake it with LevelBaker.BakeAll()), so it loads its binary data instead.");
+			LoadBinaryLevel();
 		}
 	}
 

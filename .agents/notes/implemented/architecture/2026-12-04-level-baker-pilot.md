@@ -32,9 +32,10 @@ Status: implemented
 
 ### 运行时（`LevelLoader.DataSource`、`BakedLevelLoader`、`BakedLevel`）
 
-- 每个关卡的 loader prefab 有一个开关 `m_dataSource`：`Bytes`（默认，全部 277 关）或 `Baked`。`LevelLoader.EditorDataSourceOverride` 只在 Editor 里存在，供截图强制选源；回放测试改用 loader 副本上序列化的开关，走的是 player 会走的路。`Bytes` 路径执行的 Unity 调用与改动前完全相同（`Strict` 全部 277 关与基线一致）。加载烘焙关卡时 loading 标志在 `finally` 里复位，烘焙关卡加载失败不会让下一关的 `LevelManager`、`Bridge` 一直等不到 `OnDataLoaded`。
+- 每个关卡的 loader prefab 有一个开关 `m_dataSource`：`Bytes`（默认，全部 277 关）或 `Baked`。`LevelLoader.EditorDataSourceOverride` 只在 Editor 里存在，供截图强制选源；回放测试改用 loader 副本上序列化的开关，走的是 player 会走的路。`Bytes` 路径执行的 Unity 调用与改动前完全相同（`Strict` 全部 277 关与基线一致）。两条路径的 loading 标志都在 `finally` 里复位，加载失败不会让下一关的 `LevelManager`、`Bridge` 一直等不到 `OnDataLoaded`。
+- 烘焙关卡不合用时不加载错的关卡（`BakedLevelLoader.TryLoad`）。创建任何对象之前，`Validate` 核对记录表：分组的子记录数正好用完整张表，顶层记录数等于烘焙时数据里的（`BakedLevel.TopLevelCount`，少算一个分组子记录会多出顶层记录），非分组记录有模板、数据类型合法，覆盖条目按顺序对应带覆盖的记录；每个烘焙对象仍在模板根位姿、与模板同形（子对象数、组件类型及顺序，数据只能在后面新增组件）、在 Editor 里仍是模板的实例，每条引擎值的目标存在、属于这个对象、是该成员所属的组件类型。加载中每条带覆盖的记录设完引擎值后，局部位姿必须与烘焙时二进制读取器留下的逐位相同（`Override.FinalPosition/Rotation/Scale`）；`Set` 检查兄弟路径和组件序号的边界与类型。任何一项失败：销毁这次加载在场景根新建的全部对象，`LevelLoader` 记一条错误后改从二进制数据加载（两种数据都在的期间）。`LevelLoader.LoadedDataSource` 记下实际用的数据源，回放测试要求它等于要测的那个，回退不会被当成"烘焙与二进制相同"。
 - `LevelLoader.LoadPrefabInstance`（复制模板、命名、放置、读取记录数据）和 `LevelLoader.CreateGroup` 由两条路径共用：二进制读取器从 `.bytes` 读参数后调用它们，`BakedLevelLoader` 从记录表读参数后调用它们，分组、无覆盖记录和地形记录（从地形段读取）因此走完全相同的代码。
-- 带覆盖的记录：在未激活的 staging 父对象下 `Instantiate` 烘焙对象（根位姿逐位就是模板的），核对它与模板根位姿相同（不同就报错要求重烘），改名为 `<模板名>(Clone)`，在场景根激活（Awake/OnEnable 在这里运行）；改回记录名后用与 `LevelLoader` 相同的 `parent`、`position`、`rotation = Quaternion.Euler(...)`、`localScale` 调用放置；再按数据顺序设置关卡的引擎值（`LevelValues`：目标组件在副本里的位置，按它此刻在烘焙对象里的兄弟路径和组件序号找；目标已不存在就报错要求重烘）；然后设置 `LoaderRecord` 并发 `OnDataLoaded`。地形段或覆盖条目没有用完也报错。
+- 带覆盖的记录：在未激活的 staging 父对象下 `Instantiate` 烘焙对象（根位姿逐位就是模板的，加载前已核对），改名为 `<模板名>(Clone)`，在场景根激活（Awake/OnEnable 在这里运行）；改回记录名后用与 `LevelLoader` 相同的 `parent`、`position`、`rotation = Quaternion.Euler(...)`、`localScale` 调用放置；再按数据顺序设置关卡的引擎值（`LevelValues`：目标组件在副本里的位置，按它此刻在烘焙对象里的兄弟路径和组件序号找；目标已不存在就报错要求重烘）；然后设置 `LoaderRecord` 并发 `OnDataLoaded`。地形段没有用完也算失败。
 - `BakedLevel.EngineMember`、`LevelLoader.DataType` 与 `LevelLoader.DataSource` 以整数存进 prefab，`tools/namecheck` 的 `baked-level-enums` 快照禁止重排或改号。
 
 ### 初始化顺序：查到的事实

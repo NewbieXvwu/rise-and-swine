@@ -19,6 +19,17 @@ public sealed class LevelBakeTests
 		Assert.IsNull(error, error);
 	}
 
+	// A baked level whose table no longer fits its level is rejected before
+	// anything is made (BakedLevelLoader.Validate), and LevelLoader loads the
+	// binary data instead.
+	[Test]
+	public void BrokenTablesAreRejected()
+	{
+		Type checks = Type.GetType("BakedLevelChecks, Assembly-CSharp-Editor", true);
+		string error = (string)checks.GetMethod("CheckBrokenTablesAreRejected").Invoke(null, null);
+		Assert.IsNull(error, error);
+	}
+
 	// Rebaking every level writes exactly the committed files: a change to a
 	// level's data, a template or the baker comes with its rebake. About two
 	// minutes, so the local Unity check runs it only for a pull request that

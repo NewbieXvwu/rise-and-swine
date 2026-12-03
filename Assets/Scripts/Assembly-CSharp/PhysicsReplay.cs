@@ -655,7 +655,10 @@ public static class PhysicsReplay
 						GamePhysics.ReplayScene = replayScene.GetPhysicsScene();
 						if (levelSource.HasValue)
 						{
-							InstantiateWithDataSource(loader, levelSource.Value);
+							LevelLoader copy = InstantiateWithDataSource(loader, levelSource.Value);
+							// A baked level that cannot load falls back to its binary
+							// data, which would compare the binary data with itself.
+							Require(copy.LoadedDataSource == levelSource.Value, $"{level} loaded from {copy.LoadedDataSource}, not {levelSource.Value}.");
 						}
 						else
 						{
@@ -836,7 +839,7 @@ public static class PhysicsReplay
 	// Loads the level through the copy's own serialized m_dataSource, as a
 	// player would, not LevelLoader.EditorDataSourceOverride: the copy is
 	// made under an inactive parent, switched, and woken at the scene root.
-	private static void InstantiateWithDataSource(LevelLoader loader, LevelLoader.DataSource source)
+	private static LevelLoader InstantiateWithDataSource(LevelLoader loader, LevelLoader.DataSource source)
 	{
 		var holder = new GameObject("PhysicsReplayInactiveLoaderHolder");
 		holder.SetActive(false);
@@ -844,6 +847,7 @@ public static class PhysicsReplay
 		copy.SetDataSource(source);
 		copy.transform.SetParent(null, false);
 		Object.DestroyImmediate(holder);
+		return copy;
 	}
 
 	private static void FlushPendingLightUpdates(LightManager lightManager)

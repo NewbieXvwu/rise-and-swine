@@ -28,6 +28,10 @@ public sealed class BakedLevel : MonoBehaviour
 
 	public IReadOnlyList<Record> Records => m_records;
 
+	// How many records the level data has at its top level, outside any
+	// group; BakedLevelLoader checks the table's groups against it.
+	public int TopLevelCount => m_topLevelCount;
+
 	// One for each record with prefab overrides, in record order.
 	public IReadOnlyList<Override> Overrides => m_overrides;
 
@@ -41,9 +45,10 @@ public sealed class BakedLevel : MonoBehaviour
 	public IReadOnlyList<Object> References => m_references;
 
 	// The baker fills a new prefab with these.
-	public void Initialize(string sceneName, List<Record> records, List<Override> overrides, TextAsset terrain, List<Object> references)
+	public void Initialize(string sceneName, int topLevelCount, List<Record> records, List<Override> overrides, TextAsset terrain, List<Object> references)
 	{
 		m_sceneName = sceneName;
+		m_topLevelCount = topLevelCount;
 		m_records = records;
 		m_overrides = overrides;
 		m_terrain = terrain;
@@ -52,6 +57,9 @@ public sealed class BakedLevel : MonoBehaviour
 
 	[SerializeField]
 	private string m_sceneName;
+
+	[SerializeField]
+	private int m_topLevelCount;
 
 	[SerializeField]
 	private List<Record> m_records = new List<Record>();
@@ -110,6 +118,15 @@ public sealed class BakedLevel : MonoBehaviour
 		// was created and how it was moved, so BakedLevelLoader sets them at
 		// the same point, not before the copy wakes.
 		public List<EngineValue> LevelValues = new List<EngineValue>();
+
+		// The record's local place once the binary loader had placed it and
+		// set its engine values, as the bake saw it. BakedLevelLoader requires
+		// its copy to end there, bit for bit.
+		public Vector3 FinalPosition;
+
+		public Quaternion FinalRotation = Quaternion.identity;
+
+		public Vector3 FinalScale = Vector3.one;
 	}
 
 	// One engine value of a component in a record. Target is the component
