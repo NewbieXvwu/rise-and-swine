@@ -45,12 +45,7 @@ async function loadMenu(browser, hideWebGpu) {
     }));
     const api = message.text().split(ready)[1].match(/^\w+/)[0];
     console.log(`Main menu reached using ${api}`);
-    if (!hideWebGpu && api === "OpenGLES3" &&
-        !await page.evaluate(async () => Boolean(await navigator.gpu?.requestAdapter()))) {
-      console.log("::notice::Chrome exposed no WebGPU adapter. WebGL 2 fallback loaded.");
-    } else {
-      assert.equal(api, hideWebGpu ? "OpenGLES3" : "WebGPU");
-    }
+    assert.equal(api, hideWebGpu ? "OpenGLES3" : "WebGPU");
   } finally {
     await page.close();
     assert.deepEqual([...errors], [], "Browser reported errors");
@@ -68,7 +63,7 @@ async function main() {
     ],
   });
   try {
-    for (const hideWebGpu of [true, false]) {
+    for (const hideWebGpu of [false, true]) {
       try {
         await loadMenu(browser, hideWebGpu);
       } catch (error) {

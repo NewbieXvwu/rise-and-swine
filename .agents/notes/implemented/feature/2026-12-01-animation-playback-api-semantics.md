@@ -17,7 +17,7 @@ GPT 的 #197/#215 review 发现共享适配器的三处与 legacy `Animation` �
 - 字符串 indexer 只按 state name 查找，空/未知名字返回 null；新增显式 `DefaultState` 返回默认 clip 的 state。
 - 不猜默认 weight：实测 legacy `AnimationState` 新建时 weight 为 0，`enabled=true; Sample()` 不写 pose；`Play()` 才设 weight 1。保持这一行为，不把 `Enabled=true` 强行改成 weight 1。
 - `StateForClip` 只比较 clip 引用，不再按 asset name 回退；`GetState` 找不到时 log error 并返回 null。
-- 图只在 `Awake` 且 `OnEnable` 后创建；未激活对象的 `Sample` 用 `AnimationClip.SampleAnimation` 写 pose，然后不留下 graph/Animator。`Play` 在未激活对象上只建 managed state，不注册 player loop。
+- 已激活且启用的组件可在 `Awake` 前用动画图同步采样。主菜单的开始按钮在自身 `OnEnable` 中采样，此时动画组件可能尚未收到 `Awake`，而玩家版的非 legacy clip 采样需要 Animator。未激活对象的 `Sample` 继续使用 `AnimationClip.SampleAnimation`，`Play` 只建立托管状态。
 - 同名 `AddClip` 保留已有 state（legacy 行为）；默认 clip 不在 `m_Clips` 时 `Play` 报错并返回 false，不静默改默认引用。
 - `EnsureStates` 用 `m_StatesBuilt` 快路径，只有 `Clip`/`AddClip` 变化才失效。
 

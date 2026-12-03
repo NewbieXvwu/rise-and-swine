@@ -314,7 +314,8 @@ namespace RiseAndSwine.Modding
 					state.EventCursorPrimed = true;
 				}
 			}
-			if (!m_Awoken || !m_IsEnabled)
+			// A sibling's OnEnable can sample before our Awake on an active object.
+			if (!enabled || !gameObject.activeInHierarchy)
 			{
 				EvaluateDetached();
 				return;
@@ -324,7 +325,6 @@ namespace RiseAndSwine.Modding
 
 		private void Awake()
 		{
-			m_Awoken = true;
 			EnsureStates();
 		}
 

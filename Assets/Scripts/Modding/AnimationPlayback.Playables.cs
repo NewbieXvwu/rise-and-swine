@@ -28,7 +28,10 @@ namespace RiseAndSwine.Modding
 				AdvanceState(m_TickStates[i], delta, m_PendingEvents);
 			}
 			DispatchPending(m_PendingEvents);
-			EvaluateNow();
+			if (m_IsEnabled)
+			{
+				EvaluateNow();
+			}
 			CompletePendingStates(m_TickStates);
 			PruneTransientStates();
 		}
@@ -300,7 +303,7 @@ namespace RiseAndSwine.Modding
 
 		private void EvaluateNow()
 		{
-			if (!m_Awoken || !m_IsEnabled || m_GraphBlocked || !HasWeight())
+			if (m_GraphBlocked || !HasWeight())
 			{
 				return;
 			}
@@ -610,10 +613,6 @@ namespace RiseAndSwine.Modding
 
 		private bool EnsureGraph()
 		{
-			if (!m_Awoken || !m_IsEnabled || m_GraphBlocked)
-			{
-				return false;
-			}
 			if (!m_Animator)
 			{
 				Animator existing = GetComponent<Animator>();
@@ -900,7 +899,5 @@ namespace RiseAndSwine.Modding
 		private bool m_GraphBlocked;
 
 		private bool m_StatesBuilt;
-
-		private bool m_Awoken;
 	}
 }
