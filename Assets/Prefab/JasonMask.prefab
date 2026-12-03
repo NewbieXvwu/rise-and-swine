@@ -201,7 +201,6 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-  m_PlaybackCurves: []
 --- !u!1 &1530917136628813
 GameObject:
   m_ObjectHideFlags: 0
