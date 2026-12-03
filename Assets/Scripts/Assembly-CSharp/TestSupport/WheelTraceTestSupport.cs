@@ -34,6 +34,8 @@ public static class WheelTraceTestSupport
 
 	public static string GrantedReward { get; private set; }
 
+	public static bool PopupOpen => s_runner != null && s_runner.Popup != null && s_runner.Popup.IsOpen;
+
 	public static string BeforeInventory => s_runner != null ? s_runner.BeforeInventory : null;
 
 	public static string AfterInventory => s_runner != null ? s_runner.AfterInventory : null;
@@ -72,6 +74,7 @@ public static class WheelTraceTestSupport
 		GuiManager.RaycastTraced = null;
 		if (s_runner != null)
 		{
+			s_runner.ClosePopup();
 			UnityEngine.Object.Destroy(s_runner.gameObject);
 			s_runner = null;
 		}
@@ -83,10 +86,30 @@ public static class WheelTraceTestSupport
 		EditorUtility.audioMasterMute = s_previousMute;
 	}
 
+	public static void CloseWithDestroyedWheelDependencies()
+	{
+		LootWheelPopup popup = s_runner.Popup;
+		popup.Close();
+		ResourceBar resourceBar = ResourceBar.Instance;
+		resourceBar.ShowItem(ResourceBar.Item.Scrap, true);
+		popup.Open();
+		GameConfigurationManager configuration = Singleton<GameConfigurationManager>.Instance;
+		if (configuration == null) throw new InvalidOperationException("The wheel test started without game configuration.");
+		UnityEngine.Object.DestroyImmediate(resourceBar.gameObject);
+		UnityEngine.Object.DestroyImmediate(configuration);
+		s_runner.ClosePopup();
+		if (UnityEngine.Object.FindAnyObjectByType<ResourceBar>() != null)
+		{
+			throw new InvalidOperationException("Closing the wheel created a new resource bar.");
+		}
+	}
+
 	private sealed class Runner : MonoBehaviour
 	{
 		public int Seed;
 		private Recorder m_recorder;
+
+		public LootWheelPopup Popup { get; private set; }
 
 		public string BeforeInventory => m_recorder != null ? m_recorder.BeforeInventory : null;
 
@@ -94,6 +117,14 @@ public static class WheelTraceTestSupport
 
 		private Button m_pendingButton;
 		private bool m_clickDone;
+
+		public void ClosePopup()
+		{
+			if (Popup != null && Popup.IsOpen)
+			{
+				Popup.Close();
+			}
+		}
 
 		private void Start()
 		{
@@ -126,6 +157,7 @@ public static class WheelTraceTestSupport
 			runner.m_recorder = runner.gameObject.AddComponent<Recorder>();
 			runner.m_recorder.Begin(root, popup, wheel, runner.Seed);
 			runner.m_recorder.Mark("open");
+			runner.Popup = popup;
 			popup.Open();
 			yield return WaitFor(() => wheel.Initialized, "the wheel to initialize", 20f);
 			for (int i = 0; i < 3; i++)
