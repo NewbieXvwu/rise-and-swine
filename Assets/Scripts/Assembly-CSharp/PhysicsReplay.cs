@@ -302,6 +302,7 @@ public static class PhysicsReplay
 		{
 			Directory.Delete(profileRoot, true);
 		}
+		ReplayFixture.ProfilePath = null;
 	}
 
 	// Starts one batch of a prepared replay in the current Play session.
@@ -457,6 +458,7 @@ public static class PhysicsReplay
 			Require(!SingletonSpawner.SpawnDone, "A game session is already running in the test domain.");
 			ProfilePath = Path.GetFullPath(Path.Combine(session.profileRoot, batchIndex.ToString(CultureInfo.InvariantCulture)));
 			Directory.CreateDirectory(ProfilePath);
+			ReplayFixture.ProfilePath = ProfilePath;
 			stagingScene = SceneManager.CreateScene("SplashScreen");
 			SceneManager.SetActiveScene(stagingScene);
 			var spawner = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/SingletonSpawner.prefab");

@@ -24,7 +24,7 @@ public class WPFPrefs : UnityEngine.Object
 #elif UNITY_STANDALONE_OSX
 			return WPFPrefs.MacSaveDirectory();
 #else
-			return Application.persistentDataPath;
+			return ReplayFixture.ProfilePath ?? Application.persistentDataPath;
 #endif
 		}
 	}

@@ -139,7 +139,7 @@ public class DailyChallenge : Singleton<DailyChallenge>
 	private bool CanInitialize()
 	{
 		// Campaign replays use the shipped level layout, without wall-clock rewards.
-		if (PhysicsReplay.ProfilePath != null || ReplayFixture.ProfilePath != null)
+		if (ReplayFixture.ProfilePath != null)
 		{
 			return false;
 		}
