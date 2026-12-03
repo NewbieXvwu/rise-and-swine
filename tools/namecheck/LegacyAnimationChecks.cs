@@ -9,7 +9,9 @@ namespace NameCheck;
 /// A ratchet on the legacy UnityEngine.Animation type. The hard-case batches
 /// are converging on AnimationPlayback; this check refuses new C# uses and new
 /// prefab/scene owners. The allowlists record exact use counts/file IDs, so an
-/// increase and a stale entry both fail.
+/// increase and a stale entry both fail. The code allowlist names a file by
+/// its file name, which a move into another folder keeps; the check covers
+/// every file Assembly-CSharp compiles under Assets/Scripts (GameCode).
 /// </summary>
 internal static class LegacyAnimationChecks
 {
@@ -41,13 +43,16 @@ namespace UnityEngine
 			model.SyntaxTrees.Append(stub),
 			new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
 			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+		var game = GameCode.Files(root, includeVendored: true).Select(f => CodeModel.Relative(root, f)).ToHashSet(StringComparer.Ordinal);
+		var names = game.GroupBy(Path.GetFileName).Where(g => g.Count() > 1).Select(g => g.Key!).ToHashSet(StringComparer.Ordinal);
 		foreach (SyntaxTree tree in model.SyntaxTrees)
 		{
 			string relative = CodeModel.Relative(root, tree.FilePath);
-			if (!relative.StartsWith("Assets/Scripts/Assembly-CSharp/", StringComparison.Ordinal))
+			if (!game.Contains(relative))
 			{
 				continue;
 			}
+			string fileName = Path.GetFileName(relative);
 			SemanticModel semantic = compilation.GetSemanticModel(tree);
 			int uses = 0;
 			int lastTypeLine = 0;
@@ -86,13 +91,17 @@ namespace UnityEngine
 					uses++;
 				}
 			}
-			if (allowed.TryGetValue(relative, out int expected))
+			if (names.Contains(fileName) && (uses > 0 || allowed.ContainsKey(fileName)))
+			{
+				problems.Add($"{relative}: another game file is also called {fileName}, so {CodeAllowlist} cannot name it");
+			}
+			if (allowed.TryGetValue(fileName, out int expected))
 			{
 				if (uses != expected)
 				{
 					problems.Add($"{relative}: uses UnityEngine.Animation {uses} time(s), allowlist says {expected}; update {CodeAllowlist}");
 				}
-				allowed.Remove(relative);
+				allowed.Remove(fileName);
 			}
 			else if (uses > 0)
 			{
@@ -140,7 +149,7 @@ namespace UnityEngine
 			string[] parts = line.Split('|');
 			if (parts.Length != 2 || !int.TryParse(parts[1], out int count) || count <= 0)
 			{
-				problems.Add($"{CodeAllowlist}: expected path|count, got '{line}'");
+				problems.Add($"{CodeAllowlist}: expected file name|count, got '{line}'");
 				continue;
 			}
 			result[parts[0]] = count;

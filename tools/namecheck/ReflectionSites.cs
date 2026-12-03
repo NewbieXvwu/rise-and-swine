@@ -59,7 +59,7 @@ internal static class ReflectionSites
 
 	/// <summary>
 	/// How reflection-sites.txt names a call: the member it is in, written as
-	/// declared (`UrpMigration.Set(SerializedObject,string,int)`,
+	/// declared without the namespace (`UrpMigration.Set(SerializedObject,string,int)`,
 	/// `Outer.Inner..ctor(Type)`, a property with its accessor), and the call
 	/// with its receiver and its first argument for a call by name
 	/// (`component.GetType().GetField(propertyData.name)`, `type.GetFields()`).
@@ -100,9 +100,10 @@ internal static class ReflectionSites
 			};
 			if (name != null)
 			{
+				// The types around it, without the namespace, so a move into
+				// another namespace keeps the listed line.
 				var owner = string.Join(".", ancestor.Ancestors().Reverse().Select(a => a switch
 				{
-					BaseNamespaceDeclarationSyntax ns => ns.Name.ToString(),
 					BaseTypeDeclarationSyntax type => type.Identifier.ValueText,
 					_ => null,
 				}).Where(n => n != null));

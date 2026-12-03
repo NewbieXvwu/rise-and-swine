@@ -9,7 +9,8 @@ namespace NameCheck;
 /// each attempt in its own physics scene, and a direct Physics query would look
 /// in the default scene, where the level's colliders are not.
 ///
-/// Rejected in Assets/Scripts/Assembly-CSharp:
+/// Rejected in every file Assembly-CSharp compiles under Assets/Scripts,
+/// vendored code included (GameCode), wherever it lives:
 /// - Physics.&lt;query&gt;(...) and UnityEngine.Physics.&lt;query&gt;(...);
 /// - any use of Physics.defaultPhysicsScene, which reaches the same scene
 ///   through PhysicsScene's queries;
@@ -40,28 +41,21 @@ internal static class PhysicsQueryChecks
 	};
 
 	// GamePhysics wraps the queries. The replay harness simulates scenes itself.
-	private static readonly HashSet<string> Exempt = new(StringComparer.Ordinal)
-	{
-		"Assets/Scripts/Assembly-CSharp/GamePhysics.cs",
-		"Assets/Scripts/Assembly-CSharp/PhysicsReplay.cs",
-	};
+	// A file that declares either type is exempt, wherever it is.
+	private static readonly HashSet<string> Exempt = new(StringComparer.Ordinal) { "GamePhysics", "PhysicsReplay" };
 
 	public static void Run(string root, List<string> problems)
 	{
-		var scripts = Path.Combine(root, "Assets", "Scripts", "Assembly-CSharp");
-		if (!Directory.Exists(scripts))
-		{
-			return;
-		}
-		foreach (var file in Directory.EnumerateFiles(scripts, "*.cs", SearchOption.AllDirectories)
-					 .OrderBy(p => p, StringComparer.Ordinal))
+		foreach (var file in GameCode.Files(root, includeVendored: true))
 		{
 			var relative = CodeModel.Relative(root, file);
-			if (Exempt.Contains(relative))
+			var text = Sources.Read(file);
+			// Declared in any branch (PhysicsReplay is inside #if UNITY_EDITOR).
+			if (SymbolSets(text).Any(symbols => GameCode.DeclaredTypes(CSharpSyntaxTree.ParseText(text,
+				new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: symbols)).GetRoot()).Any(Exempt.Contains)))
 			{
 				continue;
 			}
-			var text = Sources.Read(file);
 			var found = new SortedSet<(int Line, string Message)>();
 			foreach (var symbols in SymbolSets(text))
 			{

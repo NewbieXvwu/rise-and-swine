@@ -16,6 +16,27 @@ the exception: it compiles the scripts with a minimal `UnityEngine` stub so
 Roslyn binds `AudioSource` and `AudioListener` members. The binary and YAML
 readers live in the same app so there is one type model.
 
+## Folders and namespaces do not change what is checked
+
+Files move and types get namespaces (H3, `tools/format/NamespacePass`), so no
+check depends on either:
+
+- **Scope.** "Game code" is what Assembly-CSharp compiles under
+  `Assets/Scripts`: no `.asmdef` in the file's folder or above, no `Editor`
+  folder on its path (`GameCode.cs`). Vendored code is what the root
+  `.editorconfig` marks `generated_code = true`, the list
+  `tools/format/first_party_files.py` reads. An exemption names the type a
+  file declares (`AudioOutput`, `GamePhysics`), never its path.
+- **Keys.** Snapshots (`expected/*.txt`), allowlists (`known-unresolved.txt`,
+  `reflection-sites.txt`) and messages name a first-party type without its
+  namespace (`BasePart.PartType`, `RaceLevels+LevelData`), and
+  `known-legacy-animation-code.txt` names a file by its file name. Types the
+  checker needs (`LevelDataNameAttribute`, `BasePart.PartType`) are found by
+  that name in whatever namespace they are in.
+- **Self-test.** The fixture finds a script by its file name and writes its
+  probes to `Assets/Scripts/NameCheckProbes/`; edits of existing files match
+  one indentation level deeper too, as inside a namespace.
+
 ## What is checked
 
 ### 1. `ObjectDeserializer` level data
@@ -212,9 +233,10 @@ folder there.
 
 ### 8. Physics scene queries
 
-Game code in `Assets/Scripts/Assembly-CSharp` calls `GamePhysics` for
-raycasts, shape casts, overlaps and `Check*` queries, never `Physics` directly
-(`GamePhysics.cs` and `PhysicsReplay.cs` are exempt). In the game
+Every file Assembly-CSharp compiles under `Assets/Scripts` (vendored code
+included) calls `GamePhysics` for raycasts, shape casts, overlaps and `Check*`
+queries, never `Physics` directly (a file that declares `GamePhysics` or
+`PhysicsReplay` is exempt). In the game
 `GamePhysics` is exactly the `Physics` call. The physics replay runs each
 attempt in its own physics scene, and a direct `Physics` query would search
 the default scene, where the level is not (see
@@ -410,12 +432,13 @@ CI runs it on every pull request.
 
 ### 11. Audio output
 
-Game code must ask `Desktop/AudioOutput.cs` for playback and playback state.
+Game code must ask `AudioOutput` for playback and playback state.
 The checker builds a Roslyn semantic model (scripts plus a minimal
 `UnityEngine.AudioSource`/`AudioListener` stub) and rejects direct
 `AudioSource.Play`/`PlayOneShot`/`PlayDelayed`/`PlayScheduled`/`Stop`/`Pause`/
 `UnPause`/`isPlaying`/`time`/`timeSamples` and `AudioListener.pause`/`volume`
-outside `Desktop/AudioOutput.cs` and `Desktop/SilentAudioWatcher.cs`. A
+outside the files that declare `AudioOutput` and `SilentAudioWatcher`. A
 `GetComponent<AudioSource>().Play()` fallback covers the case where the
-component call does not bind. Tests, `TestSupport` and Editor code are exempt.
+component call does not bind. Tests, files in a `TestSupport` folder, Editor
+code and vendored code are exempt.
 `ParticleSystem.Play` and `Animation.Play` do not bind to the stub and pass.

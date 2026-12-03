@@ -100,6 +100,11 @@ internal sealed class ModelType
 	public bool IsValueType => Kind is ModelTypeKind.Struct or ModelTypeKind.Enum;
 
 	public override string ToString() => FullName;
+
+	/// <summary>The full name without the namespace (`BasePart+PartType`): what
+	/// snapshots and allowlists name a first-party type by, so moving it to
+	/// another namespace (H3) does not change them.</summary>
+	public string NameWithoutNamespace => Namespace.Length == 0 ? FullName : FullName[(Namespace.Length + 1)..];
 }
 
 /// <summary>
@@ -201,7 +206,14 @@ internal sealed class CodeModel
 			trees,
 			new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
 			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-		model._levelDataNameType = model._compilation.GetTypeByMetadataName("LevelDataNameAttribute");
+		// Found by its name in whatever namespace it is in, so it can move.
+		var levelDataNameTypes = model._compilation.GetSymbolsWithName("LevelDataNameAttribute", SymbolFilter.Type).OfType<INamedTypeSymbol>()
+			.Where(t => t.ContainingType == null).ToList();
+		model._levelDataNameType = levelDataNameTypes.Count == 1 ? levelDataNameTypes[0] : null;
+		if (levelDataNameTypes.Count > 1)
+		{
+			problems.Add($"Assets/Scripts: {levelDataNameTypes.Count} classes are called LevelDataNameAttribute; ObjectDeserializer reads one");
+		}
 		foreach (var tree in trees)
 		{
 			model.ParseCompilationUnit(root, tree.FilePath, tree.GetCompilationUnitRoot());
@@ -451,7 +463,7 @@ internal sealed class CodeModel
 		var underlying = NormalizeTypeName(type.EnumUnderlyingType);
 		if (!EnumRanges.TryGetValue(underlying, out var range))
 		{
-			problems.Add($"{type.FilePath}: cannot evaluate enum {type.FullName}: unknown underlying type {type.EnumUnderlyingType}");
+			problems.Add($"{type.FilePath}: cannot evaluate enum {type.NameWithoutNamespace}: unknown underlying type {type.EnumUnderlyingType}");
 			return null;
 		}
 		var values = new List<(ModelEnumMember, BigInteger)>();
@@ -469,12 +481,12 @@ internal sealed class CodeModel
 			}
 			else
 			{
-				problems.Add($"{type.FilePath}: cannot evaluate {type.FullName}.{member.Name} = {member.Initializer}; use a number (line {member.Line})");
+				problems.Add($"{type.FilePath}: cannot evaluate {type.NameWithoutNamespace}.{member.Name} = {member.Initializer}; use a number (line {member.Line})");
 				return null;
 			}
 			if (value < range.Min || value > range.Max)
 			{
-				problems.Add($"{type.FilePath}: {type.FullName}.{member.Name} = {value} is out of range for {underlying} (line {member.Line})");
+				problems.Add($"{type.FilePath}: {type.NameWithoutNamespace}.{member.Name} = {value} is out of range for {underlying} (line {member.Line})");
 				return null;
 			}
 			values.Add((member, value));
@@ -664,6 +676,15 @@ internal sealed class CodeModel
 			members.Add(member);
 			_unityTypeNames.Add(typeName);
 		}
+	}
+
+	/// <summary>The one type with this name without its namespace
+	/// (`BasePart.PartType` or `BasePart+PartType`), or null.</summary>
+	public ModelType? ByNameWithoutNamespace(string name)
+	{
+		var normalized = name.Replace('.', '+');
+		var found = _byFullName.Values.Distinct().Where(t => t.NameWithoutNamespace == normalized).ToList();
+		return found.Count == 1 ? found[0] : null;
 	}
 
 	public ModelType? ByFullName(string fullName)

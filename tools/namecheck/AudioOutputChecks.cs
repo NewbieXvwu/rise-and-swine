@@ -9,7 +9,9 @@ namespace NameCheck;
 /// direct AudioSource.Play/Stop/Pause/PlayOneShot/PlayDelayed/PlayScheduled or
 /// AudioSource.isPlaying/time/timeSamples call bypasses the silent clock, and a
 /// direct AudioListener.pause/volume write bypasses its listener state.
-/// Tests, Editor code and the two audio implementation files are exempt.
+/// Only game code is checked (GameCode: what Assembly-CSharp compiles, not
+/// vendored code); test support code and the files that declare AudioOutput
+/// and SilentAudioWatcher, the implementation, are exempt.
 ///
 /// The project does not compile outside Unity. A minimal UnityEngine stub lets
 /// Roslyn bind exactly the audio members above (and leaves ParticleSystem,
@@ -72,16 +74,14 @@ internal static class AudioOutputChecks
 		"GetComponent", "GetComponentInChildren", "GetComponentInParent", "AddComponent",
 	};
 
+	// The two files that implement the audio output.
+	private static readonly HashSet<string> Implementations = new(StringComparer.Ordinal) { "AudioOutput", "SilentAudioWatcher" };
+
 	public static void Run(string root, List<string> problems)
 	{
-		var scripts = Path.Combine(root, "Assets", "Scripts", "Assembly-CSharp");
-		if (!Directory.Exists(scripts))
-		{
-			return;
-		}
-		var files = Directory.EnumerateFiles(scripts, "*.cs", SearchOption.AllDirectories)
-			.Where(file => !Exempt(CodeModel.Relative(root, file)))
-			.OrderBy(file => file, StringComparer.Ordinal)
+		var scripts = Path.Combine(root, "Assets", "Scripts");
+		var files = GameCode.Files(root)
+			.Where(file => !GameCode.IsTestSupport(CodeModel.Relative(root, file)))
 			.ToList();
 		if (files.Count == 0)
 		{
@@ -89,7 +89,9 @@ internal static class AudioOutputChecks
 		}
 
 		var options = new CSharpParseOptions(LanguageVersion.Latest);
-		var trees = files.Select(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file), options, path: file)).ToList();
+		var trees = files.Select(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file), options, path: file))
+			.Where(tree => !GameCode.DeclaredTypes(tree.GetRoot()).Any(Implementations.Contains))
+			.ToList();
 		trees.Add(CSharpSyntaxTree.ParseText(Stub, options, path: Path.Combine(scripts, "AudioOutputChecksStub.cs")));
 		var compilation = CSharpCompilation.Create(
 			"AudioOutputChecks",
@@ -113,7 +115,7 @@ internal static class AudioOutputChecks
 				var line = member.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 				if (owner == AudioSourceType && SourceMembers.Contains(name))
 				{
-					problems.Add($"{relative}:{line}: AudioSource.{name} bypasses AudioOutput; use Desktop/AudioOutput.cs for playback and playback state");
+					problems.Add($"{relative}:{line}: AudioSource.{name} bypasses AudioOutput; use AudioOutput for playback and playback state");
 				}
 				else if (owner == AudioListenerType && ListenerMembers.Contains(name))
 				{
@@ -121,32 +123,10 @@ internal static class AudioOutputChecks
 				}
 				else if (symbol == null && SourceMembers.Contains(name) && IsAudioSourceReceiver(member.Expression, model))
 				{
-					problems.Add($"{relative}:{line}: AudioSource.{name} bypasses AudioOutput; use Desktop/AudioOutput.cs for playback and playback state");
+					problems.Add($"{relative}:{line}: AudioSource.{name} bypasses AudioOutput; use AudioOutput for playback and playback state");
 				}
 			}
 		}
-	}
-
-	private static bool Exempt(string relative)
-	{
-		var path = relative.Replace('\\', '/');
-		if (path is "Assets/Scripts/Assembly-CSharp/Desktop/AudioOutput.cs" or
-			"Assets/Scripts/Assembly-CSharp/Desktop/SilentAudioWatcher.cs")
-		{
-			return true;
-		}
-		if (path.StartsWith("Assets/Scripts/Assembly-CSharp/TestSupport/", StringComparison.Ordinal))
-		{
-			return true;
-		}
-		foreach (var thirdParty in new[] { "Spine/", "PlayFab/", "Ionic/", "SharpJson/", "MentalTools/" })
-		{
-			if (path.StartsWith("Assets/Scripts/Assembly-CSharp/" + thirdParty, StringComparison.Ordinal))
-			{
-				return true;
-			}
-		}
-		return false;
 	}
 
 	private static bool IsAudioSourceReceiver(ExpressionSyntax expression, SemanticModel model)

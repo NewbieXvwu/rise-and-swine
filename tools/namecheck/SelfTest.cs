@@ -36,16 +36,25 @@ internal static class SelfTest
 				"move UIEvent into a namespace",
 				() =>
 				{
-					var uiEventPath = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/UIEvent.cs");
-					File.WriteAllText(uiEventPath, "namespace SelfTest.Events\n{\n" + File.ReadAllText(uiEventPath) + "\n}\n");
-					var senderPath = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/EventSender.cs");
+					var uiEventPath = Script(fixture, "UIEvent.cs");
+					var current = NamespacePrefix(uiEventPath).TrimEnd('.');
+					if (current.Length == 0)
+					{
+						File.WriteAllText(uiEventPath, "namespace SelfTest.Events\n{\n" + File.ReadAllText(uiEventPath) + "\n}\n");
+					}
+					else
+					{
+						// Already in a namespace: move it to another one.
+						Replace(uiEventPath, "namespace " + current, "namespace SelfTest.Events");
+					}
+					var senderPath = Script(fixture, "EventSender.cs");
 					File.WriteAllText(senderPath, "using SelfTest.Events;\n" + File.ReadAllText(senderPath));
 				},
 				Restorer(
-					Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/UIEvent.cs"),
-					Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/EventSender.cs")));
+					Script(fixture, "UIEvent.cs"),
+					Script(fixture, "EventSender.cs")));
 
-			var mask = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestMask.cs");
+			var mask = Path.Combine(fixture, ProbeFolder, "SelfTestMask.cs");
 			CheckClean(
 				fixture,
 				failures,
@@ -53,7 +62,7 @@ internal static class SelfTest
 				() => File.WriteAllText(mask, "public enum SelfTestMask : ulong\n{\n\tHighBit = 0x8000000000000000UL\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(mask));
 
-			var physicsProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestPhysicsProbe.cs");
+			var physicsProbe = Path.Combine(fixture, ProbeFolder, "SelfTestPhysicsProbe.cs");
 			CheckClean(
 				fixture,
 				failures,
@@ -61,7 +70,7 @@ internal static class SelfTest
 				() => File.WriteAllText(physicsProbe, "using UnityEngine;\npublic class SelfTestPhysicsProbe : MonoBehaviour\n{\n\t// Physics.Raycast(origin, direction) in a comment is not code.\n\tprivate string m_text = \"Physics.OverlapSphere(position, radius)\";\n\n\tprivate bool Probe()\n\t{\n\t\treturn Physics2D.Raycast(Vector2.zero, Vector2.up) && GamePhysics.CheckSphere(Vector3.zero, 1f, -1);\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(physicsProbe));
 
-			var audioProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestAudioProbe.cs");
+			var audioProbe = Path.Combine(fixture, ProbeFolder, "SelfTestAudioProbe.cs");
 			Check(
 				fixture,
 				failures,
@@ -71,7 +80,7 @@ internal static class SelfTest
 				"AudioSource.Play bypasses AudioOutput",
 				"AudioListener.pause bypasses AudioOutput");
 
-			var legacyAnimationProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestLegacyAnimationProbe.cs");
+			var legacyAnimationProbe = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyAnimationProbe.cs");
 			Check(
 				fixture,
 				failures,
@@ -87,7 +96,7 @@ internal static class SelfTest
 				() => File.Delete(audioProbe),
 				"uses UnityEngine.Animation");
 
-			var audioOutput = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/Desktop/AudioOutput.cs");
+			var audioOutput = Script(fixture, "AudioOutput.cs");
 			CheckClean(
 				fixture,
 				failures,
@@ -100,7 +109,7 @@ internal static class SelfTest
 				},
 				Restorer(audioOutput));
 
-			var levelManager = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/LevelManager.cs");
+			var levelManager = Script(fixture, "LevelManager.cs");
 			Check(
 				fixture,
 				failures,
@@ -125,7 +134,7 @@ internal static class SelfTest
 
 			// TimeChallenge.TargetTime is the level data's m_targetTime; the
 			// unmodified fixture passing shows the attribute is read.
-			var timeChallenge = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/TimeChallenge.cs");
+			var timeChallenge = Script(fixture, "TimeChallenge.cs");
 			Check(
 				fixture,
 				failures,
@@ -156,10 +165,13 @@ internal static class SelfTest
 				Restorer(levelManager),
 				"LevelManager.m_constructionGridRows resolves to nothing in ObjectDeserializer (array field not found)");
 
-			var aliasProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestAliasProbe.cs");
+			var aliasProbe = Path.Combine(fixture, ProbeFolder, "SelfTestAliasProbe.cs");
+			// The probe imports the attribute's namespace, wherever it is.
+			var levelDataNamespace = NamespacePrefix(Script(fixture, "LevelDataNameAttribute.cs")).TrimEnd('.');
 			void WriteAliasProbe(string body) => File.WriteAllText(
 				aliasProbe,
-				"using UnityEngine;\n\npublic class SelfTestAliasBase : MonoBehaviour\n{\n" + body + "}\n",
+				(levelDataNamespace.Length > 0 ? $"using {levelDataNamespace};\n" : "")
+				+ "using UnityEngine;\n\npublic class SelfTestAliasBase : MonoBehaviour\n{\n" + body + "}\n",
 				new UTF8Encoding(false));
 
 			CheckClean(
@@ -248,14 +260,18 @@ internal static class SelfTest
 						levelManager,
 						"\tpublic List<int> m_constructionGridRows",
 						"\t[LevelDataName(\"m_currentContraptionIndex\")]\n\tpublic int CurrentContraption;\n\n\tpublic List<int> m_constructionGridRows");
-					File.WriteAllText(levelManager, "namespace SelfTest.Levels\n{\n" + File.ReadAllText(levelManager) + "\n}\n");
+					// A LevelManager already in a namespace needs no other.
+					if (NamespacePrefix(levelManager).Length == 0)
+					{
+						File.WriteAllText(levelManager, "namespace SelfTest.Levels\n{\n" + File.ReadAllText(levelManager) + "\n}\n");
+					}
 				},
 				Restorer(levelManager),
 				"would set LevelManager.m_currentContraptionIndex, a level-data name the game has always ignored");
 
 			// The field TargetTime as virtual property in Challenge with the
 			// alias, overridden in TimeChallenge.
-			var challenge = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/Challenge.cs");
+			var challenge = Script(fixture, "Challenge.cs");
 			const string targetTimeField = "\t[LevelDataName(\"m_targetTime\")]\n\t[FormerlySerializedAs(\"m_targetTime\")]\n\tpublic float TargetTime;\n";
 			void MoveTargetTimeToChallenge(string baseDeclaration, string overrideDeclaration)
 			{
@@ -392,10 +408,10 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"write [LevelDataName] with global::",
-				() => Replace(timeChallenge, "[LevelDataName(\"m_targetTime\")]", "[global::LevelDataName(\"m_targetTime\")]"),
+				() => Replace(timeChallenge, "[LevelDataName(\"m_targetTime\")]", $"[global::{NamespacePrefix(Script(fixture, "LevelDataNameAttribute.cs"))}LevelDataName(\"m_targetTime\")]"),
 				Restorer(timeChallenge));
 
-			var otherAttribute = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestOtherAttribute.cs");
+			var otherAttribute = Path.Combine(fixture, ProbeFolder, "SelfTestOtherAttribute.cs");
 			var restoreTimeChallenge = Restorer(timeChallenge);
 			Check(
 				fixture,
@@ -418,7 +434,7 @@ internal static class SelfTest
 			Directory.CreateDirectory(Path.GetDirectoryName(sitesList)!);
 			File.WriteAllLines(sitesList, ReflectionSites.Find(fixture).Select(site => $"{site.Member}\t{site.Call}\tself-test"));
 			CheckClean(fixture, failures, "list every reflection call by a name that is not a constant", () => { }, () => { });
-			var reflectionProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestReflectionProbe.cs");
+			var reflectionProbe = Path.Combine(fixture, ProbeFolder, "SelfTestReflectionProbe.cs");
 			Check(
 				fixture,
 				failures,
@@ -467,7 +483,7 @@ internal static class SelfTest
 				() => Replace(partButton, "  messageTargetObject: {fileID: 0}\n  targetComponent: \n  methodToInvoke: \n",
 					"  messageTargetObject: {fileID: 1127969213659788}\n  targetComponent: Shop\n  methodToInvoke: PurchaseItem\n"),
 				Restorer(partButton));
-			var genericProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestSerializerProbe.cs");
+			var genericProbe = Path.Combine(fixture, ProbeFolder, "SelfTestSerializerProbe.cs");
 			Check(
 				fixture,
 				failures,
@@ -477,7 +493,7 @@ internal static class SelfTest
 				() => File.Delete(genericProbe),
 				"XmlSerializer for the type parameter TModel");
 
-			var contraptionFile = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/ContraptionDataset.cs");
+			var contraptionFile = Script(fixture, "ContraptionDataset.cs");
 			Check(
 				fixture,
 				failures,
@@ -500,15 +516,15 @@ internal static class SelfTest
 				failures,
 				"rename a MethodCaller method",
 				() => Replace(
-					Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/Shop.cs"),
+					Script(fixture, "Shop.cs"),
 					"public void ChangeShopPage(",
 					"public void ChangeShopPageRenamed("),
 				null,
 				"MethodCaller calls Shop.ChangeShopPage, which does not exist");
 
-			var uiEvent = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/UIEvent.cs");
-			var eventProperty = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/EventProperty.cs");
-			var eventSender = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/EventSender.cs");
+			var uiEvent = Script(fixture, "UIEvent.cs");
+			var eventProperty = Script(fixture, "EventProperty.cs");
+			var eventSender = Script(fixture, "EventSender.cs");
 			var flightMenu = Path.Combine(fixture, "Assets/Prefab/InGameFlightMenu.prefab");
 
 			Check(
@@ -571,7 +587,7 @@ internal static class SelfTest
 				failures,
 				"rename a serialized field without FormerlySerializedAs",
 				() => Replace(
-					Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/Button.cs"),
+					Script(fixture, "Button.cs"),
 					"private MethodCaller methodToCall;",
 					"private MethodCaller methodToCallRenamed;"),
 				null,
@@ -582,13 +598,13 @@ internal static class SelfTest
 				failures,
 				"rename a PullButton receiver",
 				() => Replace(
-					Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/WorkshopMenu.cs"),
+					Script(fixture, "WorkshopMenu.cs"),
 					"public void ChainPulled()",
 					"public void ChainPulledRenamed()"),
 				null,
 				"PullButton.methodToCall \"ChainPulled\" has no receiver");
 
-			var probe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestProbe.cs");
+			var probe = Path.Combine(fixture, ProbeFolder, "SelfTestProbe.cs");
 			Check(
 				fixture,
 				failures,
@@ -598,7 +614,7 @@ internal static class SelfTest
 				"send-messages string \"X\" is new",
 				"send-messages \"X\" has no receiver method anywhere");
 
-			var prefsProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestPrefsProbe.cs");
+			var prefsProbe = Path.Combine(fixture, ProbeFolder, "SelfTestPrefsProbe.cs");
 			Check(
 				fixture,
 				failures,
@@ -607,25 +623,25 @@ internal static class SelfTest
 				() => File.Delete(prefsProbe),
 				"playerprefs string \"selftest_key\" is new");
 
-			var saveProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestSaveProbe.cs");
+			var saveProbe = Path.Combine(fixture, ProbeFolder, "SelfTestSaveProbe.cs");
 			Check(
 				fixture,
 				failures,
 				"read Application.persistentDataPath directly",
 				() => File.WriteAllText(saveProbe, "using UnityEngine;\npublic class SelfTestSaveProbe : MonoBehaviour\n{\n\t// Application.persistentDataPath in a comment is not code.\n\tprivate string Probe()\n\t{\n\t\treturn UnityEngine.Application\n\t\t\t.persistentDataPath;\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(saveProbe),
-				"Assembly-CSharp/SelfTestSaveProbe.cs: Application.persistentDataPath is used directly; use WPFPrefs.PersistentDataPath, which keeps macOS saves in the bundle identifier folder (line 7)");
+				"NameCheckProbes/SelfTestSaveProbe.cs: Application.persistentDataPath is used directly; use WPFPrefs.PersistentDataPath, which keeps macOS saves in the bundle identifier folder (line 7)");
 
-			var renderingProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestRenderingProbe.cs");
+			var renderingProbe = Path.Combine(fixture, ProbeFolder, "SelfTestRenderingProbe.cs");
 			Check(
 				fixture,
 				failures,
 				"use Built-in pipeline camera hooks",
 				() => File.WriteAllText(renderingProbe, "using UnityEngine;\nusing UnityEngine.Rendering;\npublic class SelfTestRenderingProbe : MonoBehaviour\n{\n\t// OnPreRender in a comment is not code.\n\tprivate string m_text = \"OnRenderImage in a string is not code either\";\n\n\tprivate void OnRenderImage(RenderTexture source, RenderTexture destination)\n\t{\n\t}\n\n\tprivate void Hook(Camera camera, CommandBuffer buffer)\n\t{\n\t\tcamera.AddCommandBuffer(\n\t\t\tCameraEvent\n\t\t\t\t.AfterEverything,\n\t\t\tbuffer);\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(renderingProbe),
-				"Assembly-CSharp/SelfTestRenderingProbe.cs:8: OnRenderImage is a Built-in pipeline camera callback",
-				"Assembly-CSharp/SelfTestRenderingProbe.cs:14: AddCommandBuffer attaches a command buffer",
-				"Assembly-CSharp/SelfTestRenderingProbe.cs:16: CameraEvent.AfterEverything is a Built-in pipeline camera event");
+				"NameCheckProbes/SelfTestRenderingProbe.cs:8: OnRenderImage is a Built-in pipeline camera callback",
+				"NameCheckProbes/SelfTestRenderingProbe.cs:14: AddCommandBuffer attaches a command buffer",
+				"NameCheckProbes/SelfTestRenderingProbe.cs:16: CameraEvent.AfterEverything is a Built-in pipeline camera event");
 
 			Check(
 				fixture,
@@ -678,11 +694,11 @@ internal static class SelfTest
 				failures,
 				"query the default physics scene directly",
 				() => Replace(
-					Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/TNT.cs"),
+					Script(fixture, "TNT.cs"),
 					"GamePhysics.OverlapSphere(",
 					"Physics.OverlapSphere("),
 				null,
-				"Assets/Scripts/Assembly-CSharp/TNT.cs:98: Physics.OverlapSphere queries the default physics scene");
+				$"TNT.cs:{LineOf(Script(fixture, "TNT.cs"), "GamePhysics.OverlapSphere(")}: Physics.OverlapSphere queries the default physics scene");
 
 			Check(
 				fixture,
@@ -690,7 +706,7 @@ internal static class SelfTest
 				"query through using static UnityEngine.Physics",
 				() => File.WriteAllText(physicsProbe, "using UnityEngine;\nusing static UnityEngine.Physics;\npublic class SelfTestPhysicsProbe : MonoBehaviour\n{\n\tprivate bool Probe()\n\t{\n\t\treturn Raycast(Vector3.zero, Vector3.up);\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(physicsProbe),
-				"Assembly-CSharp/SelfTestPhysicsProbe.cs:2: using static UnityEngine.Physics");
+				"NameCheckProbes/SelfTestPhysicsProbe.cs:2: using static UnityEngine.Physics");
 
 			Check(
 				fixture,
@@ -698,7 +714,7 @@ internal static class SelfTest
 				"query through an alias of UnityEngine.Physics",
 				() => File.WriteAllText(physicsProbe, "using UnityEngine;\nusing P = UnityEngine.Physics;\npublic class SelfTestPhysicsProbe : MonoBehaviour\n{\n\tprivate bool Probe()\n\t{\n\t\treturn P.Raycast(Vector3.zero, Vector3.up);\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(physicsProbe),
-				"Assembly-CSharp/SelfTestPhysicsProbe.cs:2: the alias P names UnityEngine.Physics");
+				"NameCheckProbes/SelfTestPhysicsProbe.cs:2: the alias P names UnityEngine.Physics");
 
 			Check(
 				fixture,
@@ -706,7 +722,7 @@ internal static class SelfTest
 				"query Physics.defaultPhysicsScene",
 				() => File.WriteAllText(physicsProbe, "using UnityEngine;\npublic class SelfTestPhysicsProbe : MonoBehaviour\n{\n\tprivate bool Probe()\n\t{\n\t\treturn Physics.defaultPhysicsScene.Raycast(Vector3.zero, Vector3.up);\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(physicsProbe),
-				"Assembly-CSharp/SelfTestPhysicsProbe.cs:6: Physics.defaultPhysicsScene is the default physics scene");
+				"NameCheckProbes/SelfTestPhysicsProbe.cs:6: Physics.defaultPhysicsScene is the default physics scene");
 
 			Check(
 				fixture,
@@ -714,7 +730,7 @@ internal static class SelfTest
 				"query Physics in an Editor-only branch",
 				() => File.WriteAllText(physicsProbe, "using UnityEngine;\npublic class SelfTestPhysicsProbe : MonoBehaviour\n{\n\tprivate bool Probe()\n\t{\n#if UNITY_EDITOR && !UNITY_IOS\n\t\treturn UnityEngine.Physics.CheckSphere(Vector3.zero, 1f);\n#else\n\t\treturn false;\n#endif\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(physicsProbe),
-				"Assembly-CSharp/SelfTestPhysicsProbe.cs:7: Physics.CheckSphere queries the default physics scene");
+				"NameCheckProbes/SelfTestPhysicsProbe.cs:7: Physics.CheckSphere queries the default physics scene");
 
 
 			Check(
@@ -722,13 +738,13 @@ internal static class SelfTest
 				failures,
 				"rename a component class a level uses",
 				() => Replace(
-					Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/TimeChallenge.cs"),
+					Script(fixture, "TimeChallenge.cs"),
 					"public class TimeChallenge :",
 					"public class TimeChallengeRenamed :"),
-				Restorer(Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/TimeChallenge.cs")),
+				Restorer(Script(fixture, "TimeChallenge.cs")),
 				"TimeChallenge.(component) resolves to nothing in ObjectDeserializer");
 
-			var tooltip = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/TooltipInfo.cs");
+			var tooltip = Script(fixture, "TooltipInfo.cs");
 			Check(
 				fixture,
 				failures,
@@ -745,7 +761,7 @@ internal static class SelfTest
 				Restorer(tooltip),
 				"SetMethod calls TooltipInfo.Show, which is not a public method");
 
-			var sandboxButton = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SandboxLevelSpecialButton.cs");
+			var sandboxButton = Script(fixture, "SandboxLevelSpecialButton.cs");
 			Check(
 				fixture,
 				failures,
@@ -754,7 +770,7 @@ internal static class SelfTest
 				Restorer(sandboxButton),
 				"SetMethod calls Show on SandboxSelector, but nameof names TooltipInfo");
 
-			var contraption = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/ContraptionDataset.cs");
+			var contraption = Script(fixture, "ContraptionDataset.cs");
 			Check(
 				fixture,
 				failures,
@@ -780,7 +796,7 @@ internal static class SelfTest
 				Restorer(contraption),
 				"wpf-names string \"ContraptionDataset/Parts\" is new");
 
-			var customizePart = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/CustomizePartUI.cs");
+			var customizePart = Script(fixture, "CustomizePartUI.cs");
 			Check(
 				fixture,
 				failures,
@@ -789,7 +805,7 @@ internal static class SelfTest
 				Restorer(customizePart),
 				"SetMethod passes 2 parameter(s) to CustomizePartUI.CustomButtonPressed, which takes 1");
 
-			var lootCrateSlot = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/LootCrateSlot.cs");
+			var lootCrateSlot = Script(fixture, "LootCrateSlot.cs");
 			Check(
 				fixture,
 				failures,
@@ -801,7 +817,7 @@ internal static class SelfTest
 
 			// RaceLevelButton builds the key from `this.m_raceLevelSelector.FindLevelFile(...)`
 			// before the `this.` pass and from `m_raceLevelSelector.FindLevelFile(...)` after it.
-			var raceLevelSelector = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/RaceLevelSelector.cs");
+			var raceLevelSelector = Script(fixture, "RaceLevelSelector.cs");
 			Check(
 				fixture,
 				failures,
@@ -811,7 +827,7 @@ internal static class SelfTest
 				"gameprogress string \"UndefinedLevelFile_stars\" is new",
 				"gameprogress.txt: \"UndefinedRaceLevelFile_stars\" is listed but no longer used");
 
-			var basePart = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/BasePart.cs");
+			var basePart = Script(fixture, "BasePart.cs");
 			Check(
 				fixture,
 				failures,
@@ -822,7 +838,7 @@ internal static class SelfTest
 				"part-types string \"Balloons2 = 3\" is new",
 				"gameprogress string \"enum BasePart.PartType: Inserted\" is new");
 
-			var lootCrateType = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/LootCrateType.cs");
+			var lootCrateType = Script(fixture, "LootCrateType.cs");
 			Check(
 				fixture,
 				failures,
@@ -832,7 +848,7 @@ internal static class SelfTest
 				"gameprogress string \"enum LootCrateType: Wooden\" is new",
 				"gameprogress.txt: \"enum LootCrateType: Wood\" is listed but no longer used");
 
-			var gameProgress = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/GameProgress.cs");
+			var gameProgress = Script(fixture, "GameProgress.cs");
 			Check(
 				fixture,
 				failures,
@@ -842,7 +858,7 @@ internal static class SelfTest
 				"gameprogress string \"part_unlock_{BasePart.PartType}\" is new",
 				"gameprogress.txt: \"part_unlocked_{BasePart.PartType}\" is listed but no longer used");
 
-			var starLevelTransition = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/StarLevelTransition.cs");
+			var starLevelTransition = Script(fixture, "StarLevelTransition.cs");
 			Check(
 				fixture,
 				failures,
@@ -851,7 +867,7 @@ internal static class SelfTest
 				Restorer(starLevelTransition),
 				"Assets/Scene/Scenes/UI/StarLevelTransition.unity: an object plays Assets/AnimationClip/StarLevelMapTransition.anim, whose event \"LoadLevel\"");
 
-			var overlay = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/CrossPromotionOverlay.cs");
+			var overlay = Script(fixture, "CrossPromotionOverlay.cs");
 			Check(
 				fixture,
 				failures,
@@ -868,7 +884,7 @@ internal static class SelfTest
 				Restorer(overlay),
 				"no receiver with no parameter or one AnimationPlayback can pass");
 
-			var animateColor = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/AnimateColor.cs");
+			var animateColor = Script(fixture, "AnimateColor.cs");
 			Check(
 				fixture,
 				failures,
@@ -985,32 +1001,91 @@ internal static class SelfTest
 		}
 	}
 
+	// The edits below are written for the indentation of a file without a
+	// namespace; a file inside one has every line indented once more, so each
+	// edit is tried as written and then one indentation level deeper
+	// (indent each line after the first, and the first too when the edit
+	// starts a line).
+	private static readonly (string Extra, bool First)[] ExtraIndents = { ("", false), ("\t", true), ("\t", false) };
+
+	private static string Indent(string text, (string Extra, bool First) how) =>
+		how.Extra.Length == 0 ? text
+			: (how.First ? how.Extra : "") + System.Text.RegularExpressions.Regex.Replace(text, "\n(?=[^\n])", "\n" + how.Extra);
+
 	private static void Replace(string path, string oldText, string newText)
 	{
 		var text = File.ReadAllText(path);
-		if (!text.Contains(oldText, StringComparison.Ordinal))
+		foreach (var how in ExtraIndents)
 		{
-			throw new InvalidOperationException($"{Path.GetFileName(path)} does not contain {oldText}");
+			var indented = Indent(oldText, how);
+			if (text.Contains(indented, StringComparison.Ordinal))
+			{
+				File.WriteAllText(path, text.Replace(indented, Indent(newText, how), StringComparison.Ordinal));
+				return;
+			}
 		}
-		File.WriteAllText(path, text.Replace(oldText, newText, StringComparison.Ordinal));
+		throw new InvalidOperationException($"{Path.GetFileName(path)} does not contain {oldText}");
 	}
 
 	// Replaces the first oldText after the first anchor.
 	private static void ReplaceAfter(string path, string anchor, string oldText, string newText)
 	{
 		var text = File.ReadAllText(path);
-		var start = text.IndexOf(anchor, StringComparison.Ordinal);
-		var at = start < 0 ? -1 : text.IndexOf(oldText, start, StringComparison.Ordinal);
-		if (at < 0)
+		foreach (var how in ExtraIndents)
 		{
-			throw new InvalidOperationException($"{Path.GetFileName(path)} has no {oldText} after {anchor}");
+			var start = text.IndexOf(Indent(anchor, how), StringComparison.Ordinal);
+			var indented = Indent(oldText, how);
+			var at = start < 0 ? -1 : text.IndexOf(indented, start, StringComparison.Ordinal);
+			if (at >= 0)
+			{
+				File.WriteAllText(path, text[..at] + Indent(newText, how) + text[(at + indented.Length)..]);
+				return;
+			}
 		}
-		File.WriteAllText(path, text[..at] + newText + text[(at + oldText.Length)..]);
+		throw new InvalidOperationException($"{Path.GetFileName(path)} has no {oldText} after {anchor}");
+	}
+
+	/// <summary>"Ns." for the namespace a file declares, or "".</summary>
+	private static string NamespacePrefix(string path)
+	{
+		var declared = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(File.ReadAllText(path)).GetRoot().DescendantNodes()
+			.OfType<Microsoft.CodeAnalysis.CSharp.Syntax.BaseNamespaceDeclarationSyntax>().FirstOrDefault();
+		return declared == null ? "" : declared.Name + ".";
+	}
+
+	/// <summary>The 1-based line of the first occurrence of a text in a file.</summary>
+	private static int LineOf(string path, string text)
+	{
+		var lines = File.ReadAllLines(path);
+		var index = Array.FindIndex(lines, l => l.Contains(text, StringComparison.Ordinal));
+		if (index < 0)
+		{
+			throw new InvalidOperationException($"{Path.GetFileName(path)} does not contain {text}");
+		}
+		return index + 1;
+	}
+
+	// Probe files go in a folder of their own: game code (compiled into
+	// Assembly-CSharp), whatever the game's folders are called.
+	private const string ProbeFolder = "Assets/Scripts/NameCheckProbes";
+
+	/// <summary>The one game script with this file name, wherever its folder is.</summary>
+	private static string Script(string fixture, string fileName)
+	{
+		var found = Directory.EnumerateFiles(Path.Combine(fixture, "Assets/Scripts"), fileName, SearchOption.AllDirectories).ToList();
+		if (found.Count != 1)
+		{
+			throw new InvalidOperationException($"self-test fixture: {found.Count} files are called {fileName}");
+		}
+		return found[0];
 	}
 
 	private static void BuildFixture(string root, string fixture)
 	{
 		CopyDirectory(Path.Combine(root, "Assets/Scripts"), Path.Combine(fixture, "Assets/Scripts"));
+		Directory.CreateDirectory(Path.Combine(fixture, ProbeFolder));
+		// GameCode reads the vendored-code sections.
+		CopyFile(Path.Combine(root, ".editorconfig"), Path.Combine(fixture, ".editorconfig"));
 		CopyFile(
 			Path.Combine(root, "Assets/BundledAssets/episode_1_levels.unity3d/Level_05_data.bytes"),
 			Path.Combine(fixture, "Assets/BundledAssets/episode_1_levels.unity3d/Level_05_data.bytes"));
