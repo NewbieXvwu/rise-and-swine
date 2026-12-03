@@ -172,6 +172,14 @@ internal sealed class SimAttempt
 	// player starts with the GUI disabled.
 	private void BuildBlueprint(ContraptionDataset dataset)
 	{
+		if (!Manager.ContraptionProto)
+		{
+			GameObject prefab = WPFMonoBehaviour.gameData.m_contraptionPrefab;
+			SimHost.Require(prefab, "The game data has no contraption prefab.");
+			Contraption proto = Object.Instantiate(prefab, Manager.transform).GetComponent<Contraption>();
+			var property = typeof(GameMode).GetProperty("ContraptionProto", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+			property.GetSetMethod(true).Invoke(Manager.CurrentGameMode, new object[] { proto });
+		}
 		foreach (var unit in dataset.ContraptionDatasetList)
 		{
 			BasePart prefab = WPFMonoBehaviour.gameData.GetCustomPart((BasePart.PartType)unit.partType, unit.customPartIndex);
