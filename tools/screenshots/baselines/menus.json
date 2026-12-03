@@ -1,18 +1,18 @@
 {
- "note": "Deterministic URP menus. Unity 6000.7.0b11, Metal batch Editor, fresh offline saves, en-EN, TextSharpener off; filter ^(ui/(main_menu|settings_panel|cake_race_menu|credits|loot_wheel)$|text/menus/). PR #191.",
+ "note": "Deterministic URP menus after main d11e9fa3. Unity 6000.7.0b11, Metal batch Editor, fresh offline saves, en-EN, TextSharpener off; filter ^(ui/(main_menu|settings_panel|cake_race_menu|credits|loot_wheel)$|text/menus/). PR #191.",
  "sizes": {
   "1440x1080": {
    "images": {
-    "text/menus/AboutPage": "1feb06af404efd5e7c49a550008aa22bb2a34bb0d3f6aa5f26caa9951613b1d1",
-    "text/menus/ConfirmationPopup": "ec8a06f32a357d96c74f0e65dd761d1cf241efa10f8e72b41e245609f29c66f6",
-    "text/menus/ConfirmationPopupRestore": "98cde64a6029f7f2712ce4eb340672964102d6922a104d9b7bbc7a75a6eca493",
-    "text/menus/GetMoreScrap": "95967b204f48fd26a9baf33299883ca460ad3a611d3f8d653dbcc7fdad86e776",
-    "text/menus/LootWheel": "a758e86d9824cf34c59234d815eb9c9171151ab1a27b49b188594b55163eeff9",
-    "text/menus/SettingsPopup": "91e39f196b3a84edbf0c6fa669e3dee617ede8b2e7f7772ece4fd42b22407bd5",
-    "ui/cake_race_menu": "e3285ac524647c1213dc8c73e38bb9e683e9bc3a8f1fadf26df5029427b510c6",
-    "ui/credits": "fc004175b0ad94815dc8f40f3bc972cf13b8f3c65bfc61e5ee48b1519e6934b1",
-    "ui/loot_wheel": "3276cb3553611944652381491a6bf2a0eb55857c8aa5fe89f321c41f9fe79960",
-    "ui/main_menu": "87ead44242de423613c5077e01c70725d95f681a43e6d0e00ea6c1aaf86625e4",
+    "text/menus/AboutPage": "29605fdbb102413c08b7d0c5ff6c6fe153ffc4dedd461a32d9e1cce1cf3e08f1",
+    "text/menus/ConfirmationPopup": "d3c21b3062f72a352443459e7fa71b0186911bed9687994ca87bdfbeb06160c8",
+    "text/menus/ConfirmationPopupRestore": "e32602cfa2025a2b75a7e8637d0bf59dd2fe1a62e7c04bdec5363847c4ebefc3",
+    "text/menus/GetMoreScrap": "8940ab3ab4c0d0282ea1d9b19e5c31b6543c80b7852497bf24b0fc60a9e11f2d",
+    "text/menus/LootWheel": "f7fa6af9c44bb075440ff9375250b8ad5c2478cff913ebd731a6020e5e678a4b",
+    "text/menus/SettingsPopup": "fbf2a09217df66b985cd6e41f69cab7d76b7287a72a849d9eb54057136a24f4f",
+    "ui/cake_race_menu": "5fe02ab6e11f6f7f1f7555e3340d561e84f260028108c118349280d91e7c08bc",
+    "ui/credits": "7b388861470df97b029019a78729b4264fdea667389f2005c7823dc522ce63f4",
+    "ui/loot_wheel": "f16ffea4e14f65b4bd948f1fa90ec649abb304836091f3a0580f4f29a56ab504",
+    "ui/main_menu": "1c7993320c3ab15c369615bae97885608a3dd1782fb872a839b0e3cb18491f92",
     "ui/settings_panel": "3e7181bd195337698339569db356e1698b9b7f99f9c41d89f38ab6fbd99205cd"
    },
    "run": {
@@ -46,17 +46,17 @@
   },
   "1920x1080": {
    "images": {
-    "text/menus/AboutPage": "e28a85f218e64058053344bb82c6f81db19907789ba1245a9b98f792e6efc938",
-    "text/menus/ConfirmationPopup": "944f5a218d75f33eecac61b9cc649dbd56795c9a0f4dcec7ca02b4104de4abd1",
-    "text/menus/ConfirmationPopupRestore": "5ecbe66c8900379dbec5b279b185fe1a26200b815a3401435b2ece55849cd4f2",
-    "text/menus/GetMoreScrap": "7e1d266a8c4d1c58828a64613c1ce32c16584c388fa99451f519c8dc17ab2a0e",
-    "text/menus/LootWheel": "61d97aa7cacce9f48f8064faf210504c9d59d01c3f8cb477e72ea8e6de91afbd",
-    "text/menus/SettingsPopup": "43344bf60c0279ab24fd88f8390f4951e7f8ff3df1da6ac5046fb08dc3876448",
-    "ui/cake_race_menu": "7a5d254fdddaabedc2f7551aadc7f77562424e0009491ef5cfc8f7e7c8aae5dc",
-    "ui/credits": "2b601751ffd680b436402a50d0b788a3ab41f8b10c851e8f65ca6d2388cd3d24",
-    "ui/loot_wheel": "02f8710b914f7f24161e6d3d66bb531a90d336699168378439edd229c422c042",
-    "ui/main_menu": "1eec30f65e56650f836e0e3b8bb2d2603e9556b12d35219c52ebdf17e5efeb05",
-    "ui/settings_panel": "3688643b397b9b2bc5b0bd0b6f8b7e06a7d2f19d027b2ceab08782994cdbd984"
+    "text/menus/AboutPage": "c6dc4cdd60d72ff9434121555a94e00861e64cdded7a9c4564a3c894ae565f9a",
+    "text/menus/ConfirmationPopup": "16f3561aaeb830b678bd9353d4c8441ef7e2eb1f441a593dd78b7e680ee42ae3",
+    "text/menus/ConfirmationPopupRestore": "864572bd3f1046732f98e3ccbd49cb4a8c01b109b15bab4d25bfa258a9756077",
+    "text/menus/GetMoreScrap": "855769646abcf575a1e5d513526b04aa99559d8f660a670238fae9b06473d59c",
+    "text/menus/LootWheel": "ed0ec8befa963feeffc79cf51a191bf7e55ef7456a8ca2fad3e496ef92e32c4f",
+    "text/menus/SettingsPopup": "cec4bdc513df80e797445d5868b0a324bb93d8abb5a43d4e5848ca0cdc2a6914",
+    "ui/cake_race_menu": "a95f835d990e8bfe6e02d5957c4e044ac273e21752ae4457a25e302f69abe79f",
+    "ui/credits": "80ff690e9ae6980846565c500fcd202cfe76d9a942dcd7eba071f25289240707",
+    "ui/loot_wheel": "0820169e00c809d23abb2f9a192c75d06a7947addbae928f9bebd8b70172cd1b",
+    "ui/main_menu": "850f004d4658b3c80780aaca110e060effb32d958377cc36def05dc2f744e394",
+    "ui/settings_panel": "21dea03c94ca90b634a3efad49504024cd372425a1db9dd0b567ace8646f1092"
    },
    "run": {
     "expected": [

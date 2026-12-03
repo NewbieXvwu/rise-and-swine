@@ -57,6 +57,8 @@ hold the decorative contraption at its spawn pose so its physics cannot move
 the backdrop camera. The credits settle from the scroller's first active frame.
 The offscreen renderer breaks coplanar transparent draw ties in hierarchy
 order for these menus. Compare these targets with a zero pixel threshold.
+The Editor's offline option skips login and live network checks so the free
+crate badge cannot appear when a connectivity probe finishes mid-capture.
 
 The `/run` frames are not that stable: when a contraption crashes or explodes,
 PhysX contact order amplifies tiny differences within the 0.5 s, and some HUD

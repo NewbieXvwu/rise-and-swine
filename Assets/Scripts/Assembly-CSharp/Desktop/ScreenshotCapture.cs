@@ -65,8 +65,7 @@ using UnityEngine.UIElements;
 //   -rs-capture-offscreen      composite offscreen instead of reading the screen
 //   -rs-capture-locale <id>    play in this locale (en-EN, zh-CN...) instead of
 //                              the system's, through the settings override
-//   -rs-capture-offline        (Editor) never log in, as the PlayMode smoke
-//                              test does, so no online data reaches the shots
+//   -rs-capture-offline        (Editor) skip login and live network checks
 //   -rs-capture-sharp-text <0|1>
 //                              override the GraphicsOptions default
 //   -rs-capture-list           write the target ids to targets.txt and quit
@@ -91,11 +90,16 @@ public class ScreenshotCapture : MonoBehaviour
 		{
 			ScreenshotCapture.DeleteSaveData();
 		}
+		GameObject gameObject = new GameObject("RS Screenshot Capture");
+		DontDestroyOnLoad(gameObject);
+		ScreenshotCapture capture = gameObject.AddComponent<ScreenshotCapture>();
 #if UNITY_EDITOR
 		// Online data (leaderboards, offers) changes between runs.
 		if (ScreenshotCapture.HasFlag("-rs-capture-offline"))
 		{
+			capture.m_previousNetworkOverrides = (HatchManager.SkipOnlineLoginForTests, NetworkManager.SkipNetworkChecksForTests);
 			HatchManager.SkipOnlineLoginForTests = true;
+			NetworkManager.SkipNetworkChecksForTests = true;
 			// The settings popup shows the install ID as the support ID, new
 			// in every fresh run; offline, a fixed one keeps the text the same.
 			// Never online: every run would log into one shared guest account.
@@ -107,9 +111,6 @@ public class ScreenshotCapture : MonoBehaviour
 		PinRealtime = ScreenshotCapture.HasFlag("-rs-capture-pin-realtime");
 		Time.captureDeltaTime = FrozenStep;
 		Application.runInBackground = true;
-		GameObject gameObject = new GameObject("RS Screenshot Capture");
-		DontDestroyOnLoad(gameObject);
-		ScreenshotCapture capture = gameObject.AddComponent<ScreenshotCapture>();
 		capture.m_directory = Path.GetFullPath(directory);
 		capture.m_filter = ScreenshotCapture.Argument("-rs-capture-filter");
 		capture.m_offscreen = Application.isEditor || ScreenshotCapture.HasFlag("-rs-capture-offscreen");
@@ -203,6 +204,13 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private void OnDestroy()
 	{
+#if UNITY_EDITOR
+		if (m_previousNetworkOverrides is { } previous)
+		{
+			HatchManager.SkipOnlineLoginForTests = previous.skipLogin;
+			NetworkManager.SkipNetworkChecksForTests = previous.skipNetworkChecks;
+		}
+#endif
 		PinRealtime = false;
 		GameTime.CaptureRealtime = false;
 		GameTime.CaptureRealtimeFrozen = false;
@@ -1858,7 +1866,6 @@ public class ScreenshotCapture : MonoBehaviour
 				animation.Rewind();
 			}
 		}
-		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
 		Camera camera = WPFMonoBehaviour.hudCamera;
 		Stage(id, "framing");
@@ -2717,6 +2724,10 @@ public class ScreenshotCapture : MonoBehaviour
 	private bool m_targetFailed;
 
 	private bool m_offscreen;
+
+#if UNITY_EDITOR
+	private (bool skipLogin, bool skipNetworkChecks)? m_previousNetworkOverrides;
+#endif
 
 	private double m_frameMilliseconds;
 
