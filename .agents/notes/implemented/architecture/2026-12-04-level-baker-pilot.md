@@ -93,7 +93,16 @@ Status: implemented
 
 单项成本（实测）：一条记录做成嵌套实例约 3.1 KB YAML（`PrefabInstance` 文档加两个 stripped 文档），277 关有 2.4 万条无覆盖记录，都做成实例要多约 75 MB；一条表行约 258 字节；地形存成 Unity 资产是地形段的 8.3 倍（网格 YAML 把顶点流写成十六进制，一个曲线顶点 36 字节数据、72 个字符，地形段里一个顶点 8 字节）。现行格式 277 关 19.9 MB 的 prefab YAML 里，带覆盖的实例占 8.7 MB（其中 Unity 对嵌套实例根总要写的位置、旋转、欧拉提示默认 override 3.3 MB，`LevelManager.m_partTypeCounts` 2.2 MB），表行 7.0 MB，分组 1.2 MB，stripped 文档约 1.5 MB（引擎值改成直接引用组件后，每个被引用的实例组件都要一个），引用与引擎值各约 0.6 MB；地形段 20.6 MB，与 `.bytes` 里的地形部分一字节不差。
 
-player 里的体积（bundle）没有测：Unity 不肯把资产对象写进临时的序列化文件，要测得真的构建 bundle，留给全量转换（见下）。
+player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批处理模式下构建）：把 277 关全部烘焙后，同一套 bundle 布局构建两次，一次关卡数据是 `.bytes`，一次是烘焙 prefab 加地形段。两次都把所有模板、loader 引用的资产和它们的依赖放进同一个共享 bundle（今天这些内容随 `Resources` 进 player），所以 episode bundle 之间只差关卡数据：
+
+| | 今天的 `.bytes` | 现行格式 | 差 |
+|---|---|---|---|
+| 9 个关卡 bundle，LZ4（发货用的压缩） | 21.72 MB | 24.23 MB | +2.51 MB（+11.5%） |
+| 同上，不压缩 | 41.78 MB | 50.15 MB | +8.37 MB（+20%） |
+| 共享 bundle（模板、引用的资产及其依赖） | 67.3 MB（LZ4）/ 243.5 MB（不压缩） | 相同 | 0 |
+| 不设共享 bundle，烘焙 prefab 直接放进 episode bundle | — | 每个 63–84 MB，合计约 665 MB（LZ4） | 约 27 倍 |
+
+增加的部分是表和带覆盖记录的完整对象（不压缩约 12 MB，LZ4 压得很好）；地形段与 `.bytes` 里的一样。最后一行说明放置位置是硬约束：烘焙 prefab 直接引用模板，bundle 构建会把模板和它们用到的纹理复制进每个引用它们的 episode bundle，所以模板必须进一个共享 bundle，或者烘焙 prefab 留在 `Resources`。
 
 ### 侧表与模板改动
 
@@ -125,7 +134,7 @@ player 里的体积（bundle）没有测：Unity 不肯把资产对象写进临�
 
 1. 加 `LevelBaker.BakeAll()`，按 episode 输出到 `Assets/LevelBaked/<episode>/`（本机约 100 秒），loader 的 `m_bakedLevel` 一并写好，数据源仍是 `Bytes`。烘焙产物单独一个提交，代码改动另一个。
 2. 两源对比扩到全部 277 关：`BakedPilotLevelsMatchBytes` 的过滤器换成全量（约为 `Strict` 的两倍时间），14 个沙盒用借来的蓝图；完整物理轨迹照样逐字节比较，只在不同时保留。截图按上面的门槛：先修掉截图工具的两处噪声，再要求差异为空。
-3. 决定烘焙产物放在哪里并实测包体：表行直接引用模板 prefab，带覆盖的记录在 player 里是完整对象；烘焙 prefab 进 episode bundle 时，模板必须在共享 bundle 或 Resources 里，否则会被复制进每个 episode bundle。今天模板在 Resources（loader 引用它们），`.bytes` 在 episode bundle。
+3. 决定烘焙产物放在哪里：实测（见"体积"）关卡 bundle 在 LZ4 下多 2.5 MB；但模板必须放进共享 bundle，或者烘焙 prefab 留在 `Resources`，否则每个 episode bundle 都会复制一份模板（合计约 665 MB）。今天模板在 `Resources`（loader 引用它们），`.bytes` 在 episode bundle；改成共享 bundle 时要把模板从 `Resources` 挪出去，player 才不会再带一份。
 4. 按 episode 把 `m_dataSource` 切到 `Baked`，回放和截图都通过后，删除 `ObjectDeserializer`、`LevelLoader` 读覆盖文本的部分（`ReadPrefabOverrides`）与 `IBakeSession`、`.bytes`、`[LevelDataName]`，namecheck 的关卡数据检查改由 YAML 检查（`[FormerlySerializedAs]`）接管。`LevelLoader.LoadPrefabInstance`、`CreateGroup` 与地形读取留下，烘焙路径在用；地形段格式只有数字，没有按名字查找的东西。
 5. 守护：`level-init-reads` 快照拦住新的初始化读取；`RebakingThePilotChangesNoFile` 只烘试点（约 8 秒），全量重烘比对（约 200 秒）放到改了模板、关卡数据或烘焙器的 PR 上（`tools/ci/affected.py` 选择），产物过期就失败。模板的引擎值与子对象改动会自动到达烘焙关卡（它们不是 override），引擎值的目标跟着组件走；模板根位姿改了或目标组件没了，`BakedLevelLoader` 报错要求重烘。烘焙 prefab 进 bundle 后 `m_bakedLevel` 存裸资产名，不再存项目路径。
 6. 之后再做 `LevelDefinition`/`EpisodeDefinition`（里程碑 4 第二项）。
@@ -151,7 +160,7 @@ player 里的体积（bundle）没有测：Unity 不肯把资产对象写进临�
 ## Consequences
 
 - **收益**：全部 277 关都能烘焙（0 失败，约 100 秒），git 里与今天的 `.bytes` 几乎一样大（12.3 MB 对 12.1 MB）；重烘逐字节相同，评审只看到真正的变化；六个试点关卡在严格回放里与二进制路径逐位一致，完整物理轨迹逐字节相同；默认路径不变；初始化审计变成随代码更新的检查。
-- **代价**：工作区原始体积 40.6 MB 对 24 MB（加报告 2 MB）。Prefab Mode 里只能看到带覆盖的记录，而且它们停在模板位姿；摆放和无覆盖的记录只在表里，地形只有二进制段，没有可视编辑。地形仍是 Rovio 的地形段格式（只有数字，没有名字）。player 包体的变化还没测。MonoBehaviour 在 Awake 时看到关卡值这一差别仍在，由 `level-init-reads` 守住而不是消除。
+- **代价**：工作区原始体积 40.6 MB 对 24 MB（加报告 2 MB）。Prefab Mode 里只能看到带覆盖的记录，而且它们停在模板位姿；摆放和无覆盖的记录只在表里，地形只有二进制段，没有可视编辑。地形仍是 Rovio 的地形段格式（只有数字，没有名字）。关卡 bundle 在 LZ4 下多 2.5 MB（+11.5%），前提是模板不进 episode bundle。MonoBehaviour 在 Awake 时看到关卡值这一差别仍在，由 `level-init-reads` 守住而不是消除。
 - 截图对比只在试点第一版格式上做过（与两次二进制运行的噪声相同）；现行格式里无覆盖记录和地形走的是二进制加载器自己的代码，带覆盖的记录与第一版一样是同一模板加同样的值，全量转换时按上面的门槛重跑。
 
 ## Verification
