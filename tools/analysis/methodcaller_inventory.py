@@ -1,0 +1,1090 @@
+#!/usr/bin/env python3
+"""Inventory every MethodCaller and PullButton reference in Unity data.
+
+The inventory is structural: ``unity_yaml`` parses prefabs, scenes and assets
+into documents and nodes, ``csharp_index`` finds the owner and target types
+and the MethodCaller.SetMethod call sites. No line regular expression is used
+to find a serialized method or component name.
+
+Usage:
+    python3 tools/analysis/methodcaller_inventory.py
+    python3 tools/analysis/methodcaller_inventory.py --json out.json
+    python3 tools/analysis/methodcaller_inventory.py --strict
+
+``--strict`` exits non-zero for a data or code surprise the migration note
+must explain: an unresolved method, a target component that is not attached,
+a runtime-wired slot, a non-nameof SetMethod name, or a second PullButton
+receiver.
+"""
+
+import argparse
+import json
+import os
+import sys
+from collections import Counter, defaultdict
+from dataclasses import asdict, dataclass, field
+from typing import Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
+
+import csharp_index
+import unity_yaml
+
+ASSET_EXTENSIONS = (".prefab", ".unity", ".asset")
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+# Namecheck's list of MethodCaller entries that are already stale today.
+KNOWN_METHODCALLERS = os.path.join("tools", "namecheck", "known-methodcallers.txt")
+REFLECTION_SITES = os.path.join("tools", "format", "RenameMembers", "reflection-sites.txt")
+
+
+@dataclass
+class Argument:
+    type_name: str
+    name: str
+    string_value: str
+    int_value: str
+    bool_value: str
+
+    @property
+    def kind(self) -> str:
+        simple = self.type_name.replace("+", ".")
+        if simple == "System.String":
+            return "string"
+        if simple == "System.Int32":
+            return "int"
+        if simple == "System.Boolean":
+            return "bool"
+        if simple == "System.Single":
+            return "float"
+        if simple.endswith("+Type") or self.type_name.endswith("+Type") or "." in simple:
+            return "enum:" + simple.rsplit(".", 1)[-1]
+        return simple or "unknown"
+
+    @property
+    def value(self) -> str:
+        if self.type_name in ("System.Int32",):
+            return self.int_value
+        if self.type_name in ("System.Boolean",):
+            return self.bool_value
+        return self.string_value
+
+
+@dataclass
+class Site:
+    kind: str
+    asset: str
+    line: int
+    owner_type: str
+    owner_path: str
+    owner_id: int
+    field: str
+    target_ref: str
+    target_path: str
+    target_component: str
+    target_attached: str
+    method: str
+    arguments: List[Argument] = field(default_factory=list)
+    state: str = ""
+    trigger: str = ""
+    event_type: str = ""
+    resolution: str = ""
+    receivers: str = ""
+    resolved_parameters: List[str] = field(default_factory=list)
+    effective_arguments: List[str] = field(default_factory=list)
+    note: str = ""
+
+    @property
+    def argument_kinds(self) -> str:
+        return ",".join(argument.kind for argument in self.arguments) or "none"
+
+    @property
+    def argument_values(self) -> str:
+        values = []
+        for argument in self.arguments:
+            value = argument.value
+            if argument.type_name == "System.Boolean":
+                value = "true" if value in ("1", "True", "true") else "false"
+            if value == "":
+                value = '""'
+            values.append(value)
+        return "|".join(values) or "-"
+
+    @property
+    def effective_values(self) -> str:
+        return "|".join(self.effective_arguments) or "-"
+
+
+@dataclass
+class SetMethodCall:
+    asset: str
+    line: int
+    containing: str
+    receiver: str
+    target: str
+    target_type: str
+    names: List[str]
+    name_expression: str
+    arguments: str
+    argument_count: int
+    uses_nameof: bool
+    uses_const: bool
+    note: str = ""
+
+
+@dataclass
+class FieldRead:
+    asset: str
+    line: int
+    containing: str
+    expression: str
+    kind: str
+    note: str = ""
+
+
+@dataclass
+class Inventory:
+    sites: List[Site] = field(default_factory=list)
+    setmethod_calls: List[SetMethodCall] = field(default_factory=list)
+    pullbutton_reads: List[FieldRead] = field(default_factory=list)
+    methodcaller_reads: List[FieldRead] = field(default_factory=list)
+    warnings: List[str] = field(default_factory=list)
+    assets: List[str] = field(default_factory=list)
+
+    def pairs(self) -> List[Tuple[str, str, str, int, int]]:
+        grouped: Dict[Tuple[str, str, str], List[Site]] = defaultdict(list)
+        for site in self.sites:
+            grouped[(site.kind, site.target_component, site.method)].append(site)
+        rows = []
+        for (kind, component, method), sites in grouped.items():
+            rows.append((kind, component, method, len(sites), len({site.asset for site in sites})))
+        return sorted(rows, key=lambda row: (row[0], -row[3], row[1], row[2]))
+
+
+class AssetContext:
+    def __init__(self, path: str):
+        self.path = path
+        self.documents = unity_yaml.parse_file(path)
+        self.by_id: Dict[int, unity_yaml.Document] = {}
+        for document in self.documents:
+            self.by_id.setdefault(document.file_id, document)
+        self.transform_by_gameobject: Dict[int, unity_yaml.Document] = {}
+        self.gameobject_by_transform: Dict[int, int] = {}
+        for document in self.documents:
+            if document.class_id not in (4, 224):
+                continue
+            gameobject = unity_yaml.file_id(document.child_value("m_GameObject"))
+            if gameobject:
+                self.transform_by_gameobject.setdefault(gameobject, document)
+                self.gameobject_by_transform.setdefault(document.file_id, gameobject)
+
+    def document(self, document_id: int) -> Optional[unity_yaml.Document]:
+        return self.by_id.get(document_id)
+
+    def gameobject_name(self, document_id: int) -> str:
+        document = self.by_id.get(document_id)
+        if document is None:
+            return "?"
+        return document.child_value("m_Name") or "?"
+
+    def path_of_gameobject(self, document_id: int, seen: Optional[set] = None) -> str:
+        if not document_id:
+            return "(none)"
+        seen = set() if seen is None else seen
+        if document_id in seen:
+            return "(cycle)"
+        seen.add(document_id)
+        document = self.by_id.get(document_id)
+        if document is None:
+            return f"(fileID {document_id} not in file)"
+        if document.class_id != 1 and not document.stripped:
+            return f"(fileID {document_id} is class {document.class_id}, not a GameObject)"
+        name = document.child_value("m_Name") or "?"
+        transform = self.transform_by_gameobject.get(document_id)
+        if transform is None:
+            if document.stripped:
+                return f"<stripped prefab object {document_id}>/{name}"
+            return "/" + name
+        parent_transform = unity_yaml.file_id(transform.child_value("m_Father"))
+        if parent_transform:
+            parent_gameobject = self.gameobject_by_transform.get(parent_transform)
+            if parent_gameobject:
+                return self.path_of_gameobject(parent_gameobject, seen) + "/" + name
+            parent_document = self.by_id.get(parent_transform)
+            if parent_document is not None and parent_document.stripped:
+                return f"<stripped prefab parent {parent_transform}>/{name}"
+        if document.stripped:
+            source = unity_yaml.reference(document.child_value("m_CorrespondingSourceObject"))
+            extra = f" (source fileID {source.get('fileID', '?')})" if source else ""
+            return f"<stripped prefab root {document_id}>/{name}{extra}"
+        return "/" + name
+
+    def path_of_document(self, document: unity_yaml.Document) -> str:
+        gameobject = unity_yaml.file_id(document.child_value("m_GameObject"))
+        if gameobject:
+            return self.path_of_gameobject(gameobject)
+        return "?"
+
+    def components(self, gameobject_id: int) -> List[unity_yaml.Document]:
+        document = self.by_id.get(gameobject_id)
+        if document is None or document.class_id != 1:
+            return []
+        result: List[unity_yaml.Document] = []
+        components = document.child("m_Component")
+        if components is None:
+            return result
+        for item in components.items:
+            reference = item.child("component") or item
+            component_id = unity_yaml.file_id(reference.value)
+            component = self.by_id.get(component_id)
+            if component is not None:
+                result.append(component)
+        return result
+
+
+def script_guid(document: unity_yaml.Document) -> Optional[str]:
+    script = document.child("m_Script")
+    if script is None:
+        return None
+    reference = unity_yaml.reference(script.value)
+    return reference.get("guid")
+
+
+def owner_type_for(
+    context: AssetContext, document: unity_yaml.Document, guid_to_path: Dict[str, str], code: csharp_index.CodeIndex
+) -> Optional[csharp_index.TypeDeclaration]:
+    guid = script_guid(document)
+    if guid is None:
+        return None
+    path = guid_to_path.get(guid)
+    if path is None:
+        return None
+    return code.primary_type(path)
+
+
+def find_methodcaller_mappings(document: unity_yaml.Document) -> Iterator[Tuple[str, unity_yaml.Node]]:
+    """Yield (field path, mapping node) for every serialized MethodCaller."""
+
+    def walk(node: unity_yaml.Node, path: List[str]) -> Iterator[Tuple[str, unity_yaml.Node]]:
+        if node.child("m_methodToInvoke") is not None or (
+            node.child("m_targetComponent") is not None and node.child("m_parameters") is not None
+        ):
+            yield ".".join(path), node
+            return
+        for child in node.children:
+            yield from walk(child, path + [child.key])
+
+    for field in document.children:
+        yield from walk(field, [field.key])
+
+
+def parse_known_methodcallers(root: str) -> Dict[Tuple[str, str, str], str]:
+    known: Dict[Tuple[str, str, str], str] = {}
+    path = os.path.join(root, KNOWN_METHODCALLERS)
+    if not os.path.isfile(path):
+        return known
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split("\t")
+            if len(parts) >= 4:
+                known[(parts[0], parts[1], parts[2])] = parts[3]
+    return known
+
+
+def argument_list(node: Optional[unity_yaml.Node]) -> List[Argument]:
+    if node is None:
+        return []
+    if node.value == "[]":
+        return []
+    result: List[Argument] = []
+    for item in node.items:
+        result.append(
+            Argument(
+                type_name=item.child_value("typeName").strip(),
+                name=item.child_value("name").strip(),
+                string_value=item.child_value("stringValue"),
+                int_value=item.child_value("intValue").strip(),
+                bool_value=item.child_value("boolValue").strip(),
+            )
+        )
+    return result
+
+
+def owner_trigger(
+    owner: Optional[csharp_index.TypeDeclaration],
+    document: unity_yaml.Document,
+    code: csharp_index.CodeIndex,
+) -> Tuple[str, str]:
+    event = ""
+    event_node = document.child("eventToSend")
+    if event_node is not None:
+        event_type = event_node.child("m_event")
+        if event_type is not None:
+            value = event_type.child_value("m_eventType").strip()
+            if value not in ("", "0"):
+                event = value
+    if owner is not None and code.is_a(owner, "Button"):
+        flags = []
+        for key, label in (("activateOnPress", "press"), ("activateOnRelease", "release"), ("activateOnHold", "hold")):
+            if document.child_value(key).strip() in ("1", "true", "True"):
+                flags.append(label)
+        if not flags:
+            flags.append("code-or-parent")
+        return "Button.OnActivate (" + "+".join(flags) + ")", event
+    if owner is not None and code.is_a(owner, "AnimatedButton"):
+        return "AnimatedButton.OnActivate (press)", event
+    if owner is not None and owner.simple == "PullButton":
+        return "PullButton.Activate (tap after ActivateSequence or drag)", event
+    return "unknown owner", event
+
+
+def setmethod_target_type(
+    arg: str,
+    qualifier: Optional[str],
+    containing: Optional[csharp_index.TypeDeclaration],
+) -> str:
+    if qualifier:
+        return qualifier
+    text = " ".join(arg.split())
+    if text == "this" and containing is not None:
+        return containing.full
+    marker = "GetComponent<"
+    if marker in text:
+        start = text.index(marker) + len(marker)
+        depth = 1
+        index = start
+        while index < len(text) and depth:
+            if text[index] == "<":
+                depth += 1
+            elif text[index] == ">":
+                depth -= 1
+            index += 1
+        if depth == 0:
+            return text[start : index - 1].strip()
+    return ""
+
+
+def nameof_parts(expression: str) -> List[Tuple[Optional[str], str]]:
+    """The (qualifier, method) pairs of every nameof in an expression."""
+    stripped = expression.strip()
+    while stripped.startswith("("):
+        depth = 0
+        match = -1
+        for index, char in enumerate(stripped):
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+                if depth == 0:
+                    match = index
+                    break
+        if match != len(stripped) - 1:
+            break
+        stripped = stripped[1:-1].strip()
+    parts: List[Tuple[Optional[str], str]] = []
+    position = 0
+    while position < len(stripped):
+        marker = stripped.find("nameof", position)
+        if marker < 0:
+            break
+        prefix = stripped[:marker].rstrip()
+        if prefix and (prefix[-1].isalnum() or prefix[-1] in "_@."):
+            position = marker + 6
+            continue
+        open_paren = stripped.find("(", marker + 6)
+        if open_paren < 0:
+            break
+        depth = 1
+        index = open_paren + 1
+        while index < len(stripped) and depth:
+            if stripped[index] == "(":
+                depth += 1
+            elif stripped[index] == ")":
+                depth -= 1
+            index += 1
+        if depth:
+            break
+        argument = stripped[open_paren + 1 : index - 1].strip()
+        if "." in argument:
+            qualifier, method = argument.rsplit(".", 1)
+            parts.append((qualifier.strip(), method.strip()))
+        else:
+            parts.append((None, argument))
+        position = index
+    return parts
+
+
+def receiver_text(tokenized: csharp_index.Tokenized, dot_index: int) -> str:
+    """The member chain immediately left of ``.<name>``, without statements."""
+    tokens = tokenized.tokens
+    index = dot_index - 1
+    depth = 0
+    start = index
+    while index >= 0:
+        text = tokens[index].text
+        if text in (")", "]"):
+            depth += 1
+            index -= 1
+            continue
+        if text in ("(", "["):
+            if depth:
+                depth -= 1
+                index -= 1
+                continue
+            break
+        if depth == 0 and text in (";", "{", "}", "=", ",", "return", "?", ":"):
+            break
+        start = index
+        index -= 1
+    return tokenized.original(start, dot_index - 1)
+
+
+def count_call_arguments(expression: str) -> int:
+    text = " ".join(expression.split())
+    if not text:
+        return 0
+    for marker in ("new object[]", "new object []", "new[]", "new []"):
+        if text.startswith(marker):
+            brace = text.find("{")
+            close = text.rfind("}")
+            if brace >= 0 and close > brace:
+                body = text[brace + 1 : close]
+                depth = 0
+                count = 0
+                for char in body:
+                    if char in "([{<":
+                        depth += 1
+                    elif char in ")]}>":
+                        depth = max(0, depth - 1)
+                    elif char == "," and depth == 0:
+                        count += 1
+                return count + 1 if body.strip() else 0
+    return 1
+
+
+def scan_code(root: str, code: csharp_index.CodeIndex) -> Tuple[List[SetMethodCall], List[FieldRead], List[FieldRead], List[str]]:
+    calls: List[SetMethodCall] = []
+    pullbutton_reads: List[FieldRead] = []
+    methodcaller_reads: List[FieldRead] = []
+    warnings: List[str] = []
+
+    for path, tokenized in sorted(code.sources.items()):
+        tokens = tokenized.tokens
+        for index, token in enumerate(tokens):
+            if token.text == "SetMethod" and index > 0 and index + 1 < len(tokens):
+                if tokens[index - 1].text != "." or tokens[index + 1].text != "(":
+                    continue
+                open_index = index + 1
+                close_index = tokenized.match.get(open_index)
+                if close_index is None:
+                    continue
+                owner, method = code.enclosing(path, index)
+                containing = f"{owner.simple}.{method.name}" if owner and method else (owner.simple if owner else "?")
+                receiver = receiver_text(tokenized, index - 1)
+                parts = _split_call_arguments(tokenized, open_index, close_index)
+                target = tokenized.original(parts[0][0], parts[0][1]) if parts else ""
+                name_expression = tokenized.original(parts[1][0], parts[1][1]) if len(parts) > 1 else ""
+                argument_expression = tokenized.original(parts[2][0], parts[2][1]) if len(parts) > 2 else ""
+                names = nameof_parts(name_expression)
+                target_type = setmethod_target_type(target, names[0][0] if names else None, owner)
+                calls.append(
+                    SetMethodCall(
+                        asset=path,
+                        line=token.line,
+                        containing=containing,
+                        receiver=receiver,
+                        target=target,
+                        target_type=target_type,
+                        names=[f"{qualifier + '.' if qualifier else ''}{method_name}" for qualifier, method_name in names],
+                        name_expression=name_expression,
+                        arguments=argument_expression,
+                        argument_count=count_call_arguments(argument_expression),
+                        uses_nameof=bool(names),
+                        uses_const=False,
+                        note="" if names else "not nameof",
+                    )
+                )
+                if not names:
+                    warnings.append(f"{path}:{token.line}: SetMethod name is not nameof(...): {name_expression}")
+        # PullButton.methodToCall reads.        # PullButton.methodToCall reads. The field is private and read only
+        # inside PullButton, so restrict by enclosing type to avoid Button's
+        # differently typed methodToCall field.
+        for index, token in enumerate(tokens):
+            if token.text != "methodToCall":
+                continue
+            owner, method = code.enclosing(path, index)
+            if owner is None or owner.simple != "PullButton":
+                continue
+            containing = f"PullButton.{method.name}" if method else "PullButton.(initializer)"
+            previous = tokens[index - 1].text if index > 0 else ""
+            following = tokens[index + 1].text if index + 1 < len(tokens) else ""
+            if previous == "string":
+                kind = "declaration"
+            elif previous == "nameof":
+                kind = "nameof"
+            elif following == "=":
+                kind = "write"
+            else:
+                kind = "read"
+            line_start = tokenized.original(index - 4 if index >= 4 else 0, min(len(tokens) - 1, index + 4))
+            pullbutton_reads.append(FieldRead(path, token.line, containing, line_start, kind, ""))
+        # Adjacent MethodCaller reads in game code, tests and TestSupport.
+        for index, token in enumerate(tokens):
+            if token.text != "MethodToCall":
+                continue
+            owner, method = code.enclosing(path, index)
+            if owner is None:
+                continue
+            following = tokens[index + 1].text if index + 1 < len(tokens) else ""
+            if following not in (".", "!", "=", ")"):
+                continue
+            text = tokenized.original(max(0, index - 2), min(len(tokens) - 1, index + 4))
+            containing = f"{owner.simple}.{method.name}" if method else f"{owner.simple}.(initializer)"
+            kind = "read"
+            if following == "." and index + 2 < len(tokens):
+                kind = "read." + tokens[index + 2].text
+            methodcaller_reads.append(FieldRead(path, token.line, containing, text, kind, ""))
+
+    # A string literal "methodToCall" would be a reflection read the syntax
+    # walk above cannot see.
+    for path, tokenized in sorted(code.sources.items()):
+        for token in tokenized.tokens:
+            if token.kind == "string" and token.text.strip('"') == "methodToCall":
+                warnings.append(f"{path}:{token.line}: string literal \"methodToCall\" (reflection read?)")
+
+    return calls, pullbutton_reads, methodcaller_reads, warnings
+
+
+def _split_call_arguments(
+    tokenized: csharp_index.Tokenized, open_index: int, close_index: int
+) -> List[Tuple[int, int]]:
+    tokens = tokenized.tokens
+    parts: List[Tuple[int, int]] = []
+    start = open_index + 1
+    depth = 0
+    index = start
+    while index < close_index:
+        token = tokens[index]
+        if token.text in ("(", "[", "{"):
+            depth += 1
+        elif token.text in (")", "]", "}"):
+            depth = max(0, depth - 1)
+        elif token.text == "<":
+            # A generic argument list; commas inside do not split arguments.
+            close_angle = csharp_index._match_angle(tokens, index)
+            if close_angle is not None and close_angle < close_index:
+                index = close_angle + 1
+                continue
+        elif token.text == "," and depth == 0:
+            if index > start:
+                parts.append((start, index - 1))
+            start = index + 1
+        index += 1
+    if start <= close_index - 1:
+        parts.append((start, close_index - 1))
+    return parts
+
+
+def effective_arguments(
+    parameters: Sequence[csharp_index.Parameter],
+    stored: Sequence[Argument],
+    resolution: str,
+) -> List[str]:
+    """Values MethodCaller would pass after PrepareCall rewrites the list.
+
+    PrepareCall takes the method signature and reuses the stored value at
+    each index when the type still matches, adds defaults for missing
+    indices and nulls the type of extra indices. The typed migration needs
+    this effective list, not the raw stored list, for stale entries.
+    """
+    values: List[str] = []
+    for index, parameter in enumerate(parameters):
+        expected = parameter.canonical
+        if index < len(stored):
+            argument = stored[index]
+            actual = csharp_index.canonical_type(argument.type_name)
+            if actual == expected:
+                if expected == "System.Boolean":
+                    values.append("true" if argument.bool_value in ("1", "True", "true") else "false")
+                elif expected == "System.Int32":
+                    values.append(argument.int_value or "0")
+                elif expected == "System.String":
+                    values.append(argument.string_value if argument.string_value else '""')
+                else:
+                    values.append(argument.string_value if argument.string_value else "(enum default)")
+                continue
+            values.append("(type mismatch, default)")
+            continue
+        if expected == "System.String":
+            values.append('""')
+        elif expected == "System.Int32":
+            values.append("0")
+        elif expected == "System.Boolean":
+            values.append("false")
+        else:
+            values.append("(enum default)")
+    if resolution.startswith("param-count") and len(stored) > len(parameters):
+        values.append(f"(+{len(stored) - len(parameters)} stored ignored)")
+    return values
+
+
+def inventory(root: str) -> Inventory:
+    result = Inventory()
+    guid_to_path, _ = unity_yaml.build_guid_index(root)
+    scripts = [
+        os.path.join(directory, name)[len(root) + 1 :]
+        for directory, _, names in os.walk(os.path.join(root, "Assets", "Scripts"))
+        for name in names
+        if name.endswith(".cs")
+    ]
+    code = csharp_index.CodeIndex(root, scripts)
+    known = parse_known_methodcallers(root)
+    assets = []
+    for directory, _, names in os.walk(os.path.join(root, "Assets")):
+        for name in names:
+            if name.endswith(ASSET_EXTENSIONS):
+                assets.append(os.path.relpath(os.path.join(directory, name), root))
+    assets.sort()
+    result.assets = assets
+
+    for asset in assets:
+        if asset.startswith(os.path.join("Assets", "Tests")) and os.sep + "Fixtures" + os.sep in asset:
+            continue
+        context = AssetContext(os.path.join(root, asset))
+        for document in context.documents:
+            owner = owner_type_for(context, document, guid_to_path, code)
+            owner_name = owner.simple if owner is not None else "?"
+            for field_path, node in find_methodcaller_mappings(document):
+                if document.type_name != "MonoBehaviour":
+                    result.warnings.append(f"{asset}:{node.line}: MethodCaller mapping outside a MonoBehaviour")
+                target_reference = node.child_value("m_targetObject")
+                target_id = unity_yaml.file_id(target_reference)
+                component = node.child_value("m_targetComponent").strip()
+                method = node.child_value("m_methodToInvoke").strip()
+                arguments = argument_list(node.child("m_parameters"))
+                target_path = context.path_of_gameobject(target_id) if target_id else "(none)"
+                attached = "no"
+                if target_id:
+                    component_names = []
+                    for component_doc in context.components(target_id):
+                        component_type = owner_type_for(context, component_doc, guid_to_path, code)
+                        if component_type is not None:
+                            component_names.append(component_type)
+                    if component:
+                        for component_type in component_names:
+                            if component_type.simple == component or code.is_a(component_type, component):
+                                attached = "yes"
+                                break
+                    else:
+                        attached = "n/a"
+                trigger, event = owner_trigger(owner, document, code)
+                site = Site(
+                    kind="methodcaller",
+                    asset=asset,
+                    line=node.child("m_methodToInvoke").line if node.child("m_methodToInvoke") else node.line,
+                    owner_type=owner_name,
+                    owner_path=context.path_of_document(document),
+                    owner_id=document.file_id,
+                    field=field_path,
+                    target_ref=target_reference.strip(),
+                    target_path=target_path,
+                    target_component=component,
+                    target_attached=attached,
+                    method=method,
+                    arguments=arguments,
+                    trigger=trigger,
+                    event_type=event,
+                )
+                if target_id == 0 and not component and not method and not arguments:
+                    site.state = "empty"
+                elif target_id == 0:
+                    site.state = "runtime"
+                elif component and method:
+                    site.state = "active"
+                else:
+                    site.state = "partial"
+
+                if component and method:
+                    target_type = code.resolve_type(component, owner)
+                    if target_type is None:
+                        site.resolution = "component-missing"
+                    else:
+                        methods = code.find_methods(target_type, method)
+                        if not methods:
+                            site.resolution = "method-missing"
+                        elif len(methods) > 1:
+                            site.resolution = "ambiguous"
+                            site.resolved_parameters = [
+                                "(" + ", ".join(parameter.display for parameter in item.parameters) + ")"
+                                for item in methods
+                            ]
+                        else:
+                            resolved = methods[0]
+                            site.resolved_parameters = [parameter.display for parameter in resolved.parameters]
+                            stored = [argument.type_name for argument in arguments]
+                            expected = [parameter.canonical for parameter in resolved.parameters]
+                            if len(stored) != len(expected):
+                                site.resolution = "param-count"
+                            else:
+                                for stored_type, expected_type in zip(stored, expected):
+                                    if csharp_index.canonical_type(stored_type) != expected_type:
+                                        site.resolution = "param-type"
+                                        break
+                                else:
+                                    site.resolution = "ok"
+                            if site.resolution in ("param-count", "param-type"):
+                                key = (component, method, "parameters")
+                                if key in known:
+                                    site.resolution += " (known)"
+                            if site.resolution in ("param-count", "param-type") and key not in known:
+                                result.warnings.append(f"{asset}:{site.line}: {component}.{method} stored parameters do not match {site.resolution}")
+                            site.effective_arguments = effective_arguments(
+                                resolved.parameters, arguments, site.resolution
+                            )
+                elif component or method:
+                    site.resolution = "partial"
+                result.sites.append(site)
+
+            # PullButton: its own MonoBehaviour, a GameObject callObject and
+            # a scalar method name.
+            if owner is not None and owner.simple == "PullButton":
+                method_node = document.child("methodToCall")
+                call_node = document.child("callObject")
+                if method_node is None and call_node is None:
+                    continue
+                method = method_node.value.strip() if method_node is not None else ""
+                call_reference = call_node.value if call_node is not None else ""
+                call_id = unity_yaml.file_id(call_reference)
+                target_path = context.path_of_gameobject(call_id) if call_id else "(none)"
+                receivers: List[str] = []
+                if call_id:
+                    for component_doc in context.components(call_id):
+                        component_type = owner_type_for(context, component_doc, guid_to_path, code)
+                        if component_type is None:
+                            continue
+                        methods = code.find_methods(component_type, method, public_only=False)
+                        for receiver in methods:
+                            receivers.append(
+                                f"{component_type.simple}.{receiver.name}("
+                                + ", ".join(parameter.display for parameter in receiver.parameters)
+                                + ")"
+                            )
+                receiver_types = sorted({receiver.split(".", 1)[0] for receiver in receivers})
+                site = Site(
+                    kind="pullbutton",
+                    asset=asset,
+                    line=method_node.line if method_node is not None else document.line,
+                    owner_type=owner_name,
+                    owner_path=context.path_of_document(document),
+                    owner_id=document.file_id,
+                    field="methodToCall",
+                    target_ref=call_reference.strip(),
+                    target_path=target_path,
+                    target_component=", ".join(receiver_types) if receiver_types else "(none)",
+                    target_attached="yes" if receivers else "no",
+                    method=method,
+                    receivers=", ".join(receivers),
+                    state="active" if call_id and method else ("runtime" if method else "empty"),
+                    trigger="PullButton.Activate (tap after ActivateSequence or drag)",
+                    resolution="ok" if len(receivers) == 1 else ("multiple" if receivers else "missing"),
+                )
+                if len(receivers) > 1:
+                    result.warnings.append(f"{asset}:{site.line}: PullButton methodToCall \"{method}\" has {len(receivers)} receivers")
+                result.sites.append(site)
+
+        # Prefab instances can override a serialized field without a mapping
+        # in this file. The current data has none; report one if it appears.
+        for document in context.documents:
+            if document.class_id != 1001:
+                continue
+            modifications = document.child("m_Modifications")
+            if modifications is None:
+                continue
+            for item in modifications.items:
+                property_path = item.child_value("propertyPath")
+                if property_path.startswith("methodToCall") or property_path.startswith("callObject"):
+                    result.warnings.append(
+                        f"{asset}:{item.line}: PrefabInstance overrides {property_path}; inventory does not merge prefab overrides"
+                    )
+
+    calls, pullbutton_reads, methodcaller_reads, warnings = scan_code(root, code)
+    result.setmethod_calls = calls
+    result.pullbutton_reads = pullbutton_reads
+    result.methodcaller_reads = methodcaller_reads
+    result.warnings.extend(warnings)
+
+    # Read-only references from the checker/rename-tool configuration.
+    reflection_path = os.path.join(root, REFLECTION_SITES)
+    if os.path.isfile(reflection_path):
+        with open(reflection_path, encoding="utf-8") as handle:
+            for number, line in enumerate(handle, 1):
+                if "PullButton.methodToCall" in line:
+                    result.methodcaller_reads.append(
+                        FieldRead(REFLECTION_SITES, number, "(configuration)", line.strip(), "reflection-site", "")
+                    )
+    return result
+
+
+def summarize(inventory: Inventory) -> Dict[str, object]:
+    active = [site for site in inventory.sites if site.state == "active"]
+    empty = [site for site in inventory.sites if site.state == "empty"]
+    runtime = [site for site in inventory.sites if site.state == "runtime"]
+    partial = [site for site in inventory.sites if site.state == "partial"]
+    pairs = inventory.pairs()
+    return {
+        "assets_scanned": len(inventory.assets),
+        "assets_with_sites": len({site.asset for site in inventory.sites}),
+        "sites": len(inventory.sites),
+        "methodcaller_sites": sum(1 for site in inventory.sites if site.kind == "methodcaller"),
+        "pullbutton_sites": sum(1 for site in inventory.sites if site.kind == "pullbutton"),
+        "active": len(active),
+        "empty": len(empty),
+        "runtime": len(runtime),
+        "partial": len(partial),
+        "pairs": len(pairs),
+        "call_pairs": sum(1 for pair in pairs if pair[1] or pair[2]),
+        "methodcaller_pairs": sum(1 for pair in pairs if pair[0] == "methodcaller"),
+        "pullbutton_pairs": sum(1 for pair in pairs if pair[0] == "pullbutton"),
+        "parameter_sites": sum(1 for site in active if site.effective_arguments and not site.effective_arguments[0].startswith("(+")),
+        "no_parameter_sites": sum(1 for site in active if not site.effective_arguments or site.effective_arguments[0].startswith("(+")),
+        "stale_known": sum(1 for site in inventory.sites if "(known)" in site.resolution),
+        "setmethod_calls": len(inventory.setmethod_calls),
+        "setmethod_names": sum(len(call.names) for call in inventory.setmethod_calls),
+        "pullbutton_reads": sum(1 for read in inventory.pullbutton_reads if read.kind == "read"),
+        "warnings": len(inventory.warnings),
+    }
+
+
+def text_report(inventory: Inventory) -> str:
+    summary = summarize(inventory)
+    lines: List[str] = []
+    lines.append("MethodCaller / PullButton inventory")
+    lines.append("=" * 36)
+    lines.append("")
+    lines.append("Generated by tools/analysis/methodcaller_inventory.py; do not edit by hand.")
+    lines.append("Regenerate: python3 tools/analysis/methodcaller_inventory.py --text tools/analysis/methodcaller-inventory.txt")
+    lines.append("")
+    lines.append(f"Assets scanned:          {summary['assets_scanned']} (.prefab, .unity, .asset under Assets; Tests/Fixtures skipped)")
+    lines.append(f"Assets with sites:       {summary['assets_with_sites']}")
+    lines.append(f"Sites:                   {summary['sites']} ({summary['methodcaller_sites']} MethodCaller, {summary['pullbutton_sites']} PullButton)")
+    lines.append(f"  active                 {summary['active']}")
+    lines.append(f"  empty                  {summary['empty']}")
+    lines.append(f"  runtime (null target)  {summary['runtime']}")
+    lines.append(f"  partial                {summary['partial']}")
+    lines.append(f"Distinct (component, method) pairs: {summary['pairs']} serialized ({summary['call_pairs']} carry a call, {summary['pairs'] - summary['call_pairs']} empty slot shape)")
+    lines.append(f"  MethodCaller pairs:    {summary['methodcaller_pairs']}")
+    lines.append(f"  PullButton pairs:      {summary['pullbutton_pairs']}")
+    lines.append(f"Active sites with parameters: {summary['parameter_sites']}, without: {summary['no_parameter_sites']}")
+    lines.append(f"Known stale parameter entries: {summary['stale_known']}")
+    lines.append(f"Code MethodCaller.SetMethod call sites: {summary['setmethod_calls']} ({summary['setmethod_names']} method names)")
+    lines.append(f"PullButton.methodToCall code reads: {summary['pullbutton_reads']}")
+    lines.append(f"Warnings:                {summary['warnings']}")
+    lines.append("")
+
+    lines.append("Notable cases")
+    lines.append("-------------")
+    runtime = [site for site in inventory.sites if site.state == "runtime"]
+    if runtime:
+        lines.append(f"{len(runtime)} slots have no target object. MethodCaller.Call returns before invoking them, so they do nothing today:")
+        for site in runtime:
+            lines.append(f"  {site.asset}:{site.line}  {site.target_component}.{site.method}  (owner {site.owner_path})")
+    missing = [site for site in inventory.sites if site.state == "active" and site.target_attached == "no"]
+    if missing:
+        lines.append(f"{len(missing)} active targets do not have the named component attached; a press logs an error and then throws NullReferenceException today:")
+        for site in missing:
+            lines.append(f"  {site.asset}:{site.line}  {site.target_component}.{site.method}  (target {site.target_path})")
+    stale = [site for site in inventory.sites if "(known)" in site.resolution]
+    if stale:
+        by_pair: Dict[Tuple[str, str], List[Site]] = defaultdict(list)
+        for site in stale:
+            by_pair[(site.target_component, site.method)].append(site)
+        lines.append(f"{len(stale)} sites have known stale parameters (MethodCaller.PrepareCall drops the extras):")
+        for (component, method), sites in sorted(by_pair.items()):
+            site = sites[0]
+            lines.append(
+                f"  {component}.{method}: {len(sites)} site(s), stored {site.argument_kinds}, "
+                f"effective {'|'.join(site.effective_arguments) or 'none'}"
+            )
+    if not runtime and not missing and not stale:
+        lines.append("(none)")
+    lines.append("")
+
+    lines.append("Assets")
+    lines.append("------")
+    per_asset: Dict[str, Counter] = defaultdict(Counter)
+    for site in inventory.sites:
+        per_asset[site.asset][site.state] += 1
+        per_asset[site.asset][site.kind] += 1
+    for asset in sorted(per_asset):
+        counts = per_asset[asset]
+        lines.append(
+            f"{asset}\tmethodcaller={counts['methodcaller']} pullbutton={counts['pullbutton']} "
+            f"active={counts['active']} empty={counts['empty']} runtime={counts['runtime']} partial={counts['partial']}"
+        )
+    lines.append("")
+
+    lines.append("Pairs")
+    lines.append("-----")
+    lines.append("kind\tcomponent\tmethod\tsites\tassets\targument kinds\tresolutions")
+    resolutions: Dict[Tuple[str, str, str], Counter] = defaultdict(Counter)
+    for site in inventory.sites:
+        resolutions[(site.kind, site.target_component, site.method)][site.resolution] += 1
+    for kind, component, method, sites, assets in inventory.pairs():
+        kinds = sorted({site.argument_kinds for site in inventory.sites if (site.kind, site.target_component, site.method) == (kind, component, method)})
+        states = ", ".join(f"{name}={count}" for name, count in sorted(resolutions[(kind, component, method)].items()))
+        lines.append(f"{kind}\t{component}\t{method}\t{sites}\t{assets}\t{','.join(kinds)}\t{states}")
+    lines.append("")
+
+    lines.append("Sites")
+    lines.append("-----")
+    lines.append("state\tasset:line\towner\towner path\tfield\ttarget path\ttarget component(receiver)\tattached\tmethod\targs\tvalues\teffective\tresolution\ttrigger\tevent")
+    for site in sorted(inventory.sites, key=lambda item: (item.asset, item.line, item.kind)):
+        lines.append(
+            "\t".join(
+                [
+                    site.state,
+                    f"{site.asset}:{site.line}",
+                    site.owner_type,
+                    site.owner_path,
+                    site.field,
+                    site.target_path,
+                    site.target_component + (f"({site.receivers})" if site.receivers else ""),
+                    site.target_attached,
+                    site.method,
+                    site.argument_kinds,
+                    site.argument_values,
+                    site.effective_values,
+                    site.resolution,
+                    site.trigger,
+                    site.event_type or "-",
+                ]
+            )
+        )
+    lines.append("")
+
+    lines.append("MethodCaller.SetMethod calls")
+    lines.append("----------------------------")
+    lines.append("asset:line\tcontaining\treceiver\ttarget\ttarget type\tmethod name\targs\targ count\tname kind")
+    for call in sorted(inventory.setmethod_calls, key=lambda item: (item.asset, item.line)):
+        lines.append(
+            "\t".join(
+                [
+                    f"{call.asset}:{call.line}",
+                    call.containing,
+                    call.receiver,
+                    call.target,
+                    call.target_type or "?",
+                    ", ".join(call.names) or call.name_expression,
+                    call.arguments,
+                    str(call.argument_count),
+                    "nameof" if call.uses_nameof else "string",
+                ]
+            )
+        )
+    lines.append("")
+
+    lines.append("PullButton.methodToCall reads")
+    lines.append("-----------------------------")
+    lines.append("asset:line\tcontaining\tkind\texpression")
+    for read in sorted(inventory.pullbutton_reads, key=lambda item: (item.asset, item.line, item.kind)):
+        lines.append(f"{read.asset}:{read.line}\t{read.containing}\t{read.kind}\t{read.expression}")
+    lines.append("")
+
+    lines.append("Other MethodCaller code reads")
+    lines.append("-----------------------------")
+    lines.append("asset:line\tcontaining\tkind\texpression")
+    for read in sorted(inventory.methodcaller_reads, key=lambda item: (item.asset, item.line, item.kind)):
+        lines.append(f"{read.asset}:{read.line}\t{read.containing}\t{read.kind}\t{read.expression}")
+    lines.append("")
+
+    lines.append("Warnings")
+    lines.append("--------")
+    for warning in inventory.warnings:
+        lines.append(warning)
+    if not inventory.warnings:
+        lines.append("(none)")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def json_report(inventory: Inventory) -> str:
+    payload = {
+        "summary": summarize(inventory),
+        "assets": inventory.assets,
+        "sites": [asdict(site) for site in inventory.sites],
+        "pairs": [
+            {
+                "kind": kind,
+                "component": component,
+                "method": method,
+                "sites": sites,
+                "assets": assets,
+            }
+            for kind, component, method, sites, assets in inventory.pairs()
+        ],
+        "setmethod_calls": [asdict(call) for call in inventory.setmethod_calls],
+        "pullbutton_reads": [asdict(read) for read in inventory.pullbutton_reads],
+        "methodcaller_reads": [asdict(read) for read in inventory.methodcaller_reads],
+        "warnings": inventory.warnings,
+    }
+    return json.dumps(payload, indent=2, sort_keys=False) + "\n"
+
+
+def strict_problems(inventory: Inventory) -> List[str]:
+    problems: List[str] = []
+    for site in inventory.sites:
+        if site.state == "runtime":
+            problems.append(f"{site.asset}:{site.line}: {site.target_component}.{site.method} has no target object (runtime-wired or dead)")
+        if site.state == "partial":
+            problems.append(f"{site.asset}:{site.line}: partial MethodCaller slot")
+        if site.resolution.startswith("method-missing"):
+            problems.append(f"{site.asset}:{site.line}: {site.target_component}.{site.method} is missing")
+        if site.resolution.startswith("component-missing"):
+            problems.append(f"{site.asset}:{site.line}: component {site.target_component} is missing")
+        if site.resolution.startswith("ambiguous"):
+            problems.append(f"{site.asset}:{site.line}: {site.target_component}.{site.method} is ambiguous")
+        if site.resolution == "param-count" or site.resolution == "param-type":
+            problems.append(f"{site.asset}:{site.line}: {site.target_component}.{site.method} has a parameter mismatch")
+        if site.target_attached == "no" and site.state == "active":
+            problems.append(f"{site.asset}:{site.line}: target {site.target_component} is not attached to {site.target_path}")
+        if site.kind == "pullbutton" and site.resolution in ("multiple", "missing"):
+            problems.append(f"{site.asset}:{site.line}: PullButton methodToCall has {site.resolution} receivers")
+    for call in inventory.setmethod_calls:
+        if not call.uses_nameof:
+            problems.append(f"{call.asset}:{call.line}: SetMethod name is not nameof")
+    return problems
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--root", default=ROOT, help="repository root (default: the checkout this file is in)")
+    parser.add_argument("--json", metavar="PATH", help="write the machine-readable inventory to PATH")
+    parser.add_argument("--text", metavar="PATH", help="write the text inventory to PATH instead of stdout")
+    parser.add_argument("--strict", action="store_true", help="fail on a data or code surprise")
+    parser.add_argument("--summary", action="store_true", help="print only the summary")
+    args = parser.parse_args(argv)
+
+    result = inventory(os.path.abspath(args.root))
+    if args.json:
+        with open(args.json, "w", encoding="utf-8") as handle:
+            handle.write(json_report(result))
+    text = text_report(result)
+    if args.text:
+        with open(args.text, "w", encoding="utf-8") as handle:
+            handle.write(text)
+    if args.summary:
+        for key, value in summarize(result).items():
+            print(f"{key}: {value}")
+    elif not args.text:
+        print(text)
+    if args.strict:
+        problems = strict_problems(result)
+        for problem in problems:
+            print(problem, file=sys.stderr)
+        return 1 if problems else 0
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
