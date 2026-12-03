@@ -123,6 +123,10 @@ public class MusicManager : MonoBehaviour
 
 	private void ReceiveLoadingLevelEvent(LoadLevelEvent data)
 	{
+		const float sceneMusicFadeInSeconds = 2.2f;
+		const float sceneMusicFadeOutSeconds = 0.4f;
+		const float sceneMusicStartDelaySeconds = 0.6f;
+		const int christmasMonth = 12;
 		if (data.currentGameState == GameManager.GameState.Level && data.nextGameState != GameManager.GameState.Level)
 		{
 			StopMusic();
@@ -132,7 +136,7 @@ public class MusicManager : MonoBehaviour
 			case GameManager.GameState.MainMenu:
 				{
 					GameObject music = m_commonAudio.MusicTheme;
-					StartMusic(music.GetComponent<AudioSource>(), 0f, 2.2f, MusicManager.MusicStartOption.StartFromBeginning);
+					StartMusic(music.GetComponent<AudioSource>(), 0f, sceneMusicFadeInSeconds, MusicManager.MusicStartOption.StartFromBeginning);
 					break;
 				}
 			case GameManager.GameState.EpisodeSelection:
@@ -140,12 +144,12 @@ public class MusicManager : MonoBehaviour
 			case GameManager.GameState.SandboxLevelSelection:
 				{
 					GameObject music = m_commonAudio.LevelSelectionMusic;
-					StartMusic(music.GetComponent<AudioSource>(), 0f, 2.2f, MusicManager.MusicStartOption.StartFromBeginning);
+					StartMusic(music.GetComponent<AudioSource>(), 0f, sceneMusicFadeInSeconds, MusicManager.MusicStartOption.StartFromBeginning);
 					break;
 				}
 			case GameManager.GameState.Level:
 				{
-					FadeOutMusic(0.4f);
+					FadeOutMusic(sceneMusicFadeOutSeconds);
 					GameObject music;
 					if (Singleton<GameManager>.Instance.OverrideBuildMusic)
 					{
@@ -155,20 +159,20 @@ public class MusicManager : MonoBehaviour
 					{
 						music = m_commonAudio.BuildMusic;
 					}
-					StartMusic(music.GetComponent<AudioSource>(), 0.6f, 2.2f, MusicManager.MusicStartOption.StartFromBeginning);
+					StartMusic(music.GetComponent<AudioSource>(), sceneMusicStartDelaySeconds, sceneMusicFadeInSeconds, MusicManager.MusicStartOption.StartFromBeginning);
 					break;
 				}
 			case GameManager.GameState.Cutscene:
-				FadeOutMusic(0.4f);
+				FadeOutMusic(sceneMusicFadeOutSeconds);
 				break;
 			case GameManager.GameState.StarLevelCutscene:
-				FadeOutMusic(0.4f);
+				FadeOutMusic(sceneMusicFadeOutSeconds);
 				break;
 			case GameManager.GameState.KingPigFeeding:
 				{
-					FadeOutMusic(0.4f);
+					FadeOutMusic(sceneMusicFadeOutSeconds);
 					GameObject music;
-					if (Singleton<TimeManager>.IsInstantiated() && Singleton<TimeManager>.Instance.Initialized && Singleton<TimeManager>.Instance.CurrentTime.Month == 12)
+					if (Singleton<TimeManager>.IsInstantiated() && Singleton<TimeManager>.Instance.Initialized && Singleton<TimeManager>.Instance.CurrentTime.Month == christmasMonth)
 					{
 						music = m_commonAudio.XmasThemeSong;
 					}
@@ -176,18 +180,18 @@ public class MusicManager : MonoBehaviour
 					{
 						music = m_commonAudio.FeedingMusic;
 					}
-					StartMusic(music.GetComponent<AudioSource>(), 0.6f, 2.2f, MusicManager.MusicStartOption.StartFromBeginning);
+					StartMusic(music.GetComponent<AudioSource>(), sceneMusicStartDelaySeconds, sceneMusicFadeInSeconds, MusicManager.MusicStartOption.StartFromBeginning);
 					break;
 				}
 			case GameManager.GameState.WorkShop:
-				FadeOutMusic(0.4f);
-				StartMusic(m_commonAudio.craftAmbience, 0.6f, 2.2f, MusicManager.MusicStartOption.StartFromBeginning);
+				FadeOutMusic(sceneMusicFadeOutSeconds);
+				StartMusic(m_commonAudio.craftAmbience, sceneMusicStartDelaySeconds, sceneMusicFadeInSeconds, MusicManager.MusicStartOption.StartFromBeginning);
 				break;
 			case GameManager.GameState.CakeRaceMenu:
 				{
-					FadeOutMusic(0.4f);
+					FadeOutMusic(sceneMusicFadeOutSeconds);
 					GameObject music = m_commonAudio.CakeRaceTheme;
-					StartMusic(music.GetComponent<AudioSource>(), 0.6f, 2.2f, MusicManager.MusicStartOption.StartFromBeginning);
+					StartMusic(music.GetComponent<AudioSource>(), sceneMusicStartDelaySeconds, sceneMusicFadeInSeconds, MusicManager.MusicStartOption.StartFromBeginning);
 					break;
 				}
 		}
@@ -195,6 +199,9 @@ public class MusicManager : MonoBehaviour
 
 	private void ReceiveGameStateChanged(GameStateChanged data)
 	{
+		const float levelMusicFadeInSeconds = 0.2f;
+		const float levelMusicFadeOutSeconds = 0.5f;
+		const float buildMusicResumeDelaySeconds = 0.7f;
 		LevelManager.GameState state = data.state;
 		switch (state)
 		{
@@ -209,7 +216,7 @@ public class MusicManager : MonoBehaviour
 					{
 						music = m_commonAudio.InFlightMusic;
 					}
-					StartMusic(music.GetComponent<AudioSource>(), 0f, 0.2f, MusicManager.MusicStartOption.StartFromBeginning);
+					StartMusic(music.GetComponent<AudioSource>(), 0f, levelMusicFadeInSeconds, MusicManager.MusicStartOption.StartFromBeginning);
 					break;
 				}
 			default:
@@ -217,7 +224,7 @@ public class MusicManager : MonoBehaviour
 				{
 					if (state == LevelManager.GameState.CakeRaceCompleted)
 					{
-						FadeOutMusic(0.5f);
+						FadeOutMusic(levelMusicFadeOutSeconds);
 					}
 				}
 				else
@@ -234,17 +241,17 @@ public class MusicManager : MonoBehaviour
 					AudioSource buildMusicSource = buildMusic.GetComponent<AudioSource>();
 					if (m_musicPrefab && m_musicPrefab.name != buildMusic.name)
 					{
-						FadeOutMusic(0.5f);
-						StartMusic(buildMusicSource, 0.7f, 0.2f, MusicManager.MusicStartOption.StartFromPreviousPosition);
+						FadeOutMusic(levelMusicFadeOutSeconds);
+						StartMusic(buildMusicSource, buildMusicResumeDelaySeconds, levelMusicFadeInSeconds, MusicManager.MusicStartOption.StartFromPreviousPosition);
 					}
 					else
 					{
-						StartMusic(buildMusicSource, 0f, 0.2f, MusicManager.MusicStartOption.StartFromPreviousPosition);
+						StartMusic(buildMusicSource, 0f, levelMusicFadeInSeconds, MusicManager.MusicStartOption.StartFromPreviousPosition);
 					}
 				}
 				break;
 			case LevelManager.GameState.Completed:
-				FadeOutMusic(0.5f);
+				FadeOutMusic(levelMusicFadeOutSeconds);
 				break;
 		}
 		CheckNativeMusicPlayer();

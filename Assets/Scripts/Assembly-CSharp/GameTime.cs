@@ -83,6 +83,13 @@ public class GameTime : MonoBehaviour
 			GameTime.m_realTimeDelta = CaptureRealtimeFrozen ? 0f : Time.captureDeltaTime;
 			return;
 		}
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+		if (ScreenshotCapture.PinRealtime)
+		{
+			GameTime.m_realTimeDelta = Time.captureDeltaTime;
+			return;
+		}
+#endif
 		float realtimeSinceStartup = Time.realtimeSinceStartup;
 		GameTime.m_realTimeDelta = realtimeSinceStartup - GameTime.m_previousRealTime;
 		GameTime.m_realTimeDelta = Mathf.Clamp(GameTime.m_realTimeDelta, 0f, 1f);

@@ -1,0 +1,149 @@
+name: Retail save trace
+
+# Runs in a temporary private repository only. The APK, the patched APK and
+# the retail assemblies are never uploaded. The artifact contains only the
+# save files the retail game wrote plus text logs.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  retail-save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mono-devel unzip zip curl
+
+      - name: Require a private temporary repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" != "true" ]; then
+            echo "Refusing to run: $GITHUB_REPOSITORY is not private." >&2
+            exit 1
+          fi
+          echo "$GITHUB_REPOSITORY is private."
+
+      - name: Download and verify the retail APK
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          curl -L --fail --retry 5 --retry-delay 5 -o work/retail-2.3.6.apk \
+            'https://archive.org/download/bad-piggies-full-collection/Bad%20Piggies%2FAndroid%2FBad%20Piggies%20HD%2FBPHD%202.3.6.apk'
+          echo '0df3bc9ca35214da08497c261f868543943a2f5290db50031b4bac66f1b86e42  work/retail-2.3.6.apk' | sha256sum -c -
+          sha256sum work/retail-2.3.6.apk | tee work/apk-sha256.txt
+
+      - name: Extract assemblies
+        run: |
+          set -euo pipefail
+          mkdir -p work/apk work/managed
+          unzip -q work/retail-2.3.6.apk -d work/apk
+          cp work/apk/assets/bin/Data/Managed/*.dll work/managed/
+          find work/managed -maxdepth 1 -type f | wc -l
+
+      - name: Compile probe and patcher
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 -o work/Mono.Cecil.0.11.4.nupkg https://www.nuget.org/api/v2/package/Mono.Cecil/0.11.4
+          unzip -q -o work/Mono.Cecil.0.11.4.nupkg -d work/cecil
+          M=work/managed
+          refs=()
+          for dll in "$M"/UnityEngine*.dll; do refs+=("-r:$dll"); done
+          mcs -nologo -langversion:5 -target:library -out:work/RetailSaveProbe.dll \
+            -nostdlib+ \
+            -r:"$M/mscorlib.dll" -r:"$M/System.dll" -r:"$M/System.Core.dll" \
+            -r:"$M/System.Xml.dll" -r:"$M/System.Xml.Linq.dll" \
+            "${refs[@]}" \
+            -r:"$M/Assembly-CSharp-firstpass.dll" -r:"$M/Assembly-CSharp.dll" \
+            tools/retail-save/RetailSaveProbe.cs
+          mcs -nologo -target:exe -out:work/RetailSavePatcher.exe \
+            -r:work/cecil/lib/net40/Mono.Cecil.dll \
+            tools/retail-save/RetailSavePatcher.cs
+          cp work/cecil/lib/net40/Mono.Cecil.dll work/
+
+      - name: Patch the retail assembly
+        run: |
+          set -euo pipefail
+          mono work/RetailSavePatcher.exe \
+            work/apk/assets/bin/Data/Managed/Assembly-CSharp.dll \
+            work/RetailSaveProbe.dll \
+            work/Assembly-CSharp-patched.dll
+          cp work/Assembly-CSharp-patched.dll work/apk/assets/bin/Data/Managed/Assembly-CSharp.dll
+
+      - name: Re-sign the patched APK
+        run: |
+          set -euo pipefail
+          cp work/retail-2.3.6.apk work/retail-patched-unsigned.apk
+          (cd work/apk && zip -q -9 ../retail-patched-unsigned.apk assets/bin/Data/Managed/Assembly-CSharp.dll)
+          zip -q -d work/retail-patched-unsigned.apk 'META-INF/*' 'lib/x86/*'
+          BT="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$BT/zipalign" -f -p 4 work/retail-patched-unsigned.apk work/retail-patched-aligned.apk
+          keytool -genkeypair -noprompt -keystore work/debug.keystore \
+            -storepass android -keypass android -alias androiddebugkey \
+            -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 10000
+          "$BT/apksigner" sign --ks work/debug.keystore --ks-pass pass:android \
+            --key-pass pass:android --out work/retail-patched-debug.apk \
+            work/retail-patched-aligned.apk
+          "$BT/apksigner" verify --verbose work/retail-patched-debug.apk
+          sha256sum work/retail-patched-debug.apk | tee work/patched-apk-sha256.txt
+
+      - name: Run the retail game in the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: >-
+            -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+            -no-snapshot -camera-back none -camera-front none
+          script: bash tools/retail-save/run-emulator.sh
+
+      - name: Upload save files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: retail-saves
+          path: |
+            work/retail-saves/external/Progress.dat
+            work/retail-saves/external/Progress.dat.bak
+            work/retail-saves/external/Settings.xml
+            work/retail-saves/external/Settings.xml.bak
+            work/retail-saves/external/contraptions/*.contraption
+            work/retail-saves/external/retail-save-probe.txt
+            work/retail-saves/external/retail-save-manifest.txt
+            work/retail-saves/external/retail-save-done.txt
+            work/retail-saves/internal/shared_prefs/com.rovio.BadPiggiesHD.v2.playerprefs.xml
+            work/logcat.txt
+            work/network-isolation.txt
+            work/file-list.txt
+            work/root.txt
+            work/abi-list.txt
+            work/native-bridge.txt
+            work/apk-sha256.txt
+            work/patched-apk-sha256.txt
+            work/save-sha256.txt
+            work/install.txt
+          if-no-files-found: warn
+          compression-level: 9

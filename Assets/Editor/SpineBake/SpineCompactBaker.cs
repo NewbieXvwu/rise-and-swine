@@ -14,11 +14,12 @@ using Object = UnityEngine.Object;
 /// <summary>
 /// Parsed-timeline compact baker. Ordinary bones keep Unity's Transform
 /// hierarchy; a compact clip stores the authored local channels, the exact
-/// CurveTimeline easing tables, the slot attachment, colour and draw-order
-/// keys and the events. Each region attachment gets a data-only
-/// SpineBakedRenderer parented to its slot bone (the hierarchy does the matrix
-/// work) and the root draws them all as one mesh, as SkeletonRenderer did. The
-/// baked prefab has no initial animation; the cutover copies the source's.
+/// CurveTimeline easing tables, the slot attachment keys, colour and
+/// draw-order keys, the events and every skin. Each drawn attachment of every
+/// skin gets a data-only SpineBakedRenderer under its slot bone, and the root
+/// draws the current ones as one mesh from the raw region offsets and mesh
+/// vertices, as SkeletonRenderer did. The baked prefab has no initial
+/// animation or skin; the cutover copies the source's.
 /// </summary>
 public static class SpineCompactBaker
 {
@@ -29,26 +30,10 @@ public static class SpineCompactBaker
 		SkeletonData data = Load(dataAsset);
 		PrepareFolders(options.OutputFolder);
 		var result = new SpineBakeResult();
-		var root = new GameObject(string.IsNullOrEmpty(options.PrefabName) ? dataAsset.name + "_Baked" : options.PrefabName);
+		GameObject root = BuildRig(data, string.IsNullOrEmpty(options.PrefabName) ? dataAsset.name + "_Baked" : options.PrefabName, result, out SpineCompactClipData[] clips);
 		try
 		{
-			var skeleton = new Skeleton(data);
-			skeleton.SetSkin(FindSkin(data, options.SkinName));
-			skeleton.SetToSetupPose();
-			skeleton.UpdateWorldTransform();
-			var bones = CreateHierarchy(root, skeleton, data, result);
-			var geometry = new List<SpineCompactGeometry>();
-			int renderers = CreateRenderers(root, skeleton, data, options, result, bones, geometry);
-			SpineCompactConstraint[] constraints = BuildConstraints(data, skeleton, root, bones);
-			var clips = new List<SpineCompactClipData>();
-			foreach (Animation animation in data.Animations)
-			{
-				SpineCompactClipData clip = BuildClip(data, skeleton, animation, root, bones, constraints);
-				clip.Geometry = geometry.ToArray();
-				clips.Add(clip);
-			}
-			if (clips.Count == 0) throw new InvalidOperationException(dataAsset.name + " has no animations.");
-			Object.DestroyImmediate(root.GetComponent<SpineCompactSetupHolder>());
+			if (clips.Length == 0) throw new InvalidOperationException(dataAsset.name + " has no animations.");
 			TextAsset asset = SaveClips(options, clips);
 			var playback = root.AddComponent<SpineCompactPlayback>();
 			playback.Configure(asset, string.Empty, false);
@@ -63,12 +48,56 @@ public static class SpineCompactBaker
 			AssetDatabase.SaveAssets();
 			result.PrefabPath = prefabPath;
 			result.ClipPaths.Add(AssetDatabase.GetAssetPath(asset));
-			result.RendererCount = renderers;
 			return result;
 		}
 		finally
 		{
 			Object.DestroyImmediate(root);
+		}
+	}
+
+	/// <summary>
+	/// The bake without assets: the bone hierarchy with every skin's
+	/// renderers, and one clip per animation. The caller owns the GameObject.
+	/// SpineBakeParity bakes its synthetic rigs with it.
+	/// </summary>
+	internal static GameObject BuildRig(SkeletonData data, string name, SpineBakeResult result, out SpineCompactClipData[] clips)
+	{
+		var root = new GameObject(name);
+		try
+		{
+			// The skeleton has no skin, as a new SkeletonRenderer's has: the
+			// player sets its initial skin at run time.
+			var skeleton = new Skeleton(data);
+			skeleton.SetToSetupPose();
+			skeleton.UpdateWorldTransform();
+			var bones = CreateHierarchy(root, skeleton, data, result);
+			var geometry = new List<SpineCompactGeometry>();
+			var meshes = new Dictionary<MeshAttachment, int>();
+			result.RendererCount = CreateRenderers(root, data, result, bones, geometry, meshes, out SpineCompactSkin[] skins);
+			SpineCompactConstraint[] constraints = BuildConstraints(data, root, bones);
+			var slotAttachments = new string[data.Slots.Count];
+			for (int i = 0; i < slotAttachments.Length; i++)
+			{
+				slotAttachments[i] = data.Slots.Items[i].AttachmentName;
+			}
+			var built = new List<SpineCompactClipData>();
+			foreach (Animation animation in data.Animations)
+			{
+				SpineCompactClipData clip = BuildClip(data, animation, root, bones, constraints, meshes);
+				clip.SlotAttachments = slotAttachments;
+				clip.Skins = skins;
+				clip.Geometry = geometry.ToArray();
+				built.Add(clip);
+			}
+			Object.DestroyImmediate(root.GetComponent<SpineCompactSetupHolder>());
+			clips = built.ToArray();
+			return root;
+		}
+		catch
+		{
+			Object.DestroyImmediate(root);
+			throw;
 		}
 	}
 
@@ -84,16 +113,6 @@ public static class SpineCompactBaker
 			throw new InvalidOperationException("Could not load " + dataAsset.name + ".");
 		}
 		return data;
-	}
-
-	private static Skin FindSkin(SkeletonData data, string skinName)
-	{
-		Skin skin = string.IsNullOrEmpty(skinName) ? data.DefaultSkin : data.FindSkin(skinName);
-		if (skin == null)
-		{
-			throw new InvalidOperationException("Skin '" + skinName + "' was not found.");
-		}
-		return skin;
 	}
 
 	private static Dictionary<string, Transform> CreateHierarchy(GameObject root, Skeleton skeleton, SkeletonData data, SpineBakeResult result)
@@ -144,6 +163,7 @@ public static class SpineCompactBaker
 				InheritScale = boneData.InheritScale,
 				ShearX = boneData.ShearX,
 				ShearY = boneData.ShearY,
+				Length = boneData.Length,
 			});
 		}
 		// Keep the setup list on the root component for the clip builder.
@@ -152,125 +172,126 @@ public static class SpineCompactBaker
 		return bones;
 	}
 
-	private static int CreateRenderers(GameObject root, Skeleton skeleton, SkeletonData data, SpineBakeOptions options, SpineBakeResult result, Dictionary<string, Transform> bones, List<SpineCompactGeometry> geometry)
+	/// <summary>
+	/// One renderer per drawn attachment of every skin, under the slot's
+	/// bone, and the skin tables that map each (slot, key) to its attachment.
+	/// Two skins can hold attachments of the same name for a slot; the later
+	/// one's object name gets its skin appended, so every renderer keeps a
+	/// unique path.
+	/// </summary>
+	private static int CreateRenderers(GameObject root, SkeletonData data, SpineBakeResult result, Dictionary<string, Transform> bones, List<SpineCompactGeometry> geometry, Dictionary<MeshAttachment, int> meshes, out SpineCompactSkin[] skins)
 	{
-		var meshes = new Dictionary<string, int>(StringComparer.Ordinal);
+		var regions = new Dictionary<string, int>(StringComparer.Ordinal);
+		var names = new HashSet<string>(StringComparer.Ordinal);
+		var compactSkins = new List<SpineCompactSkin>();
 		int count = 0;
-		for (int s = 0; s < data.Slots.Count; s++)
+		foreach (Skin skin in data.Skins)
 		{
-			Slot slot = skeleton.Slots.Items[s];
-			SlotData slotData = data.Slots.Items[s];
-			if (slot.Attachment != null && !(slot.Attachment is RegionAttachment) && !(slot.Attachment is MeshAttachment) && !(slot.Attachment is PathAttachment))
+			var slots = new List<int>();
+			var keys = new List<string>();
+			var attachmentNames = new List<string>();
+			var kinds = new List<byte>();
+			var owned = new HashSet<string>(StringComparer.Ordinal);
+			foreach (KeyValuePair<Skin.AttachmentKeyTuple, Attachment> pair in skin.Attachments)
 			{
-				throw new InvalidOperationException("Unsupported attachment type: " + slot.Attachment.GetType().Name);
-			}
-			if (!bones.TryGetValue(slotData.BoneData.Name, out Transform bone))
-			{
-				throw new InvalidOperationException("Missing bone for slot " + slotData.Name);
-			}
-			if (slotData.BlendMode != Spine.BlendMode.normal)
-			{
-				// FillVerts zeroes the alpha of additive slots; no baked rig
-				// needs it yet, so refuse rather than draw it wrong.
-				throw new InvalidOperationException("Slot " + slotData.Name + " uses blend mode " + slotData.BlendMode + "; only normal slots are baked.");
-			}
-			foreach (Attachment attachment in CollectVariants(skeleton, data, s))
-			{
-				// A path attachment is the guide a PathConstraint follows, not a
-				// drawable attachment; its vertices are baked into the constraint.
-				if (attachment is PathAttachment) continue;
-				bool isRegion = attachment is RegionAttachment;
-				string key = isRegion ? MeshKey((RegionAttachment)attachment) : "mesh:" + attachment.Name + ":" + attachment.GetHashCode();
-				if (!meshes.TryGetValue(key, out int meshIndex))
+				int s = pair.Key.slotIndex;
+				Attachment attachment = pair.Value;
+				SlotData slotData = data.Slots.Items[s];
+				slots.Add(s);
+				keys.Add(pair.Key.name);
+				attachmentNames.Add(attachment.Name);
+				if (attachment is PathAttachment)
+				{
+					// The guide a PathConstraint follows; its vertices are baked
+					// into the constraint, which checks it is this attachment.
+					kinds.Add(1);
+					continue;
+				}
+				kinds.Add(0);
+				if (!(attachment is RegionAttachment) && !(attachment is MeshAttachment))
+				{
+					throw new InvalidOperationException("Unsupported attachment type " + attachment.GetType().Name + " in skin " + skin.Name + " slot " + slotData.Name);
+				}
+				if (!owned.Add(s + "\n" + attachment.Name))
+				{
+					throw new InvalidOperationException("Skin " + skin.Name + " slot " + slotData.Name + " has two attachments named " + attachment.Name + "; the baked renderers are keyed by name.");
+				}
+				if (!bones.TryGetValue(slotData.BoneData.Name, out Transform bone))
+				{
+					throw new InvalidOperationException("Missing bone for slot " + slotData.Name);
+				}
+				if (slotData.BlendMode != Spine.BlendMode.normal)
+				{
+					// FillVerts zeroes the alpha of additive slots; no baked rig
+					// needs it yet, so refuse rather than draw it wrong.
+					throw new InvalidOperationException("Slot " + slotData.Name + " uses blend mode " + slotData.BlendMode + "; only normal slots are baked.");
+				}
+				int meshIndex;
+				if (attachment is RegionAttachment region)
+				{
+					string key = RegionKey(region);
+					if (!regions.TryGetValue(key, out meshIndex))
+					{
+						meshIndex = geometry.Count;
+						geometry.Add(BuildRegionGeometry(region));
+						regions[key] = meshIndex;
+					}
+				}
+				else if (!meshes.TryGetValue((MeshAttachment)attachment, out meshIndex))
 				{
 					meshIndex = geometry.Count;
-					geometry.Add(isRegion ? BuildUnitGeometry((RegionAttachment)attachment) : BuildMeshGeometry((MeshAttachment)attachment, data, root, bones));
-					meshes[key] = meshIndex;
+					geometry.Add(BuildMeshGeometry((MeshAttachment)attachment, data, root, bones));
+					meshes[(MeshAttachment)attachment] = meshIndex;
 				}
-				GameObject rendererObject = new GameObject("Baked_" + Sanitize(slotData.Name) + "_" + Sanitize(attachment.Name));
+				string objectName = "Baked_" + Sanitize(slotData.Name) + "_" + Sanitize(attachment.Name);
+				string bonePath = AnimationUtility.CalculateTransformPath(bone, root.transform);
+				if (!names.Add(bonePath + "/" + objectName))
+				{
+					objectName += "_" + Sanitize(skin.Name);
+					if (!names.Add(bonePath + "/" + objectName))
+					{
+						throw new InvalidOperationException("Two baked renderers would be named " + bonePath + "/" + objectName);
+					}
+				}
+				GameObject rendererObject = new GameObject(objectName);
 				rendererObject.transform.SetParent(bone, false);
 				SpineBakedRenderer baked = rendererObject.AddComponent<SpineBakedRenderer>();
 				baked.Material = SpineBaker.GetMaterial(attachment);
 				baked.MeshIndex = meshIndex;
 				baked.SlotIndex = s;
 				baked.SlotName = slotData.Name;
-				baked.BonePath = AnimationUtility.CalculateTransformPath(bone, root.transform);
+				baked.BonePath = bonePath;
 				baked.AttachmentName = attachment.Name;
-				baked.SetupEnabled = slot.Attachment == attachment;
+				baked.Skin = skin.Name;
+				baked.SetupEnabled = skin == data.DefaultSkin && pair.Key.name == slotData.AttachmentName;
 				baked.SlotColor = new Color(slotData.R, slotData.G, slotData.B, slotData.A);
-				if (isRegion)
+				if (attachment is RegionAttachment drawnRegion)
 				{
-					RegionAttachment region = (RegionAttachment)attachment;
-					Rect rect = RegionRect(region);
-					rendererObject.transform.localPosition = new Vector3(rect.x + rect.width * 0.5f, rect.y + rect.height * 0.5f, 0f);
-					rendererObject.transform.localScale = new Vector3(rect.width, rect.height, 1f);
-					baked.AttachmentColor = new Color(region.R, region.G, region.B, region.A);
+					baked.AttachmentColor = new Color(drawnRegion.R, drawnRegion.G, drawnRegion.B, drawnRegion.A);
 					result.VertexCount += 4;
 				}
 				else
 				{
 					MeshAttachment mesh = (MeshAttachment)attachment;
 					baked.AttachmentColor = new Color(mesh.R, mesh.G, mesh.B, mesh.A);
-					result.VertexCount += mesh.Vertices.Length / 2;
+					result.VertexCount += mesh.UVs.Length / 2;
 				}
 				count++;
 			}
+			compactSkins.Add(new SpineCompactSkin
+			{
+				Name = skin.Name,
+				Slots = slots.ToArray(),
+				Keys = keys.ToArray(),
+				Names = attachmentNames.ToArray(),
+				Kinds = kinds.ToArray(),
+			});
 		}
+		skins = compactSkins.ToArray();
 		return count;
 	}
 
-	private static List<Attachment> CollectVariants(Skeleton skeleton, SkeletonData data, int slotIndex)
-	{
-		var variants = new List<Attachment>();
-		var seen = new HashSet<string>(StringComparer.Ordinal);
-		Skin skin = skeleton.Skin;
-		skin?.FindAttachmentsForSlot(slotIndex, variants);
-		if (data.DefaultSkin != null && data.DefaultSkin != skin)
-		{
-			data.DefaultSkin.FindAttachmentsForSlot(slotIndex, variants);
-		}
-		Slot slot = skeleton.Slots.Items[slotIndex];
-		if (slot.Attachment != null)
-		{
-			variants.Add(slot.Attachment);
-		}
-		foreach (Animation animation in data.Animations)
-		{
-			foreach (Timeline timeline in animation.Timelines)
-			{
-				if (timeline is AttachmentTimeline attachment)
-				{
-					if (attachment.SlotIndex != slotIndex)
-					{
-						continue;
-					}
-					foreach (string name in attachment.AttachmentNames)
-					{
-						if (!string.IsNullOrEmpty(name))
-						{
-							Attachment found = skeleton.GetAttachment(slotIndex, name);
-							if (found != null)
-							{
-								variants.Add(found);
-							}
-						}
-					}
-				}
-			}
-		}
-		var unique = new List<Attachment>();
-		foreach (Attachment attachment in variants)
-		{
-			if (attachment == null || !seen.Add(attachment.Name ?? string.Empty))
-			{
-				continue;
-			}
-			unique.Add(attachment);
-		}
-		return unique;
-	}
-
-	private static SpineCompactClipData BuildClip(SkeletonData data, Skeleton skeleton, Animation animation, GameObject root, Dictionary<string, Transform> bones, SpineCompactConstraint[] constraints)
+	private static SpineCompactClipData BuildClip(SkeletonData data, Animation animation, GameObject root, Dictionary<string, Transform> bones, SpineCompactConstraint[] constraints, Dictionary<MeshAttachment, int> meshes)
 	{
 		var clip = new SpineCompactClipData
 		{
@@ -281,7 +302,6 @@ public static class SpineCompactBaker
 			Constraints = constraints,
 			ConstraintTracks = Array.Empty<SpineCompactConstraintTrack>(),
 			Bones = Array.Empty<SpineCompactBoneTrack>(),
-			Ears = Array.Empty<SpineCompactEarTrack>(),
 			Followers = Array.Empty<SpineCompactFollowerTrack>(),
 			Slots = Array.Empty<SpineCompactSlotTrack>(),
 			Colors = Array.Empty<SpineCompactColorTrack>(),
@@ -290,9 +310,9 @@ public static class SpineCompactBaker
 		};
 		var catalog = new CurveCatalog();
 		var boneTracks = new List<SpineCompactBoneTrack>();
-		var earTracks = new List<SpineCompactEarTrack>();
 		var slotTracks = new List<SpineCompactSlotTrack>();
 		var colorTracks = new List<SpineCompactColorTrack>();
+		var deformTracks = new List<SpineCompactDeformTrack>();
 		var eventRecords = new List<SpineCompactEvent>();
 		var constraintTracks = new List<SpineCompactConstraintTrack>();
 		foreach (Timeline timeline in animation.Timelines)
@@ -310,9 +330,9 @@ public static class SpineCompactBaker
 			else if (timeline is ShearTimeline shear)
 			{
 				BoneData boneData = data.Bones.Items[shear.BoneIndex];
-				string path = BonePath(root, bones, boneData.Name);
-				AddBoneTrack(boneTracks, shear, path, 3, boneData.ShearX, 0f, 0f, catalog);
-				AddBoneTrack(boneTracks, shear, path, 4, boneData.ShearY, 0f, 0f, catalog);
+				// One track for both axes, each with its own setup shear, as
+				// ShearTimeline adds bone.data.shearX and shearY.
+				AddBoneTrack(boneTracks, shear, BonePath(root, bones, boneData.Name), 3, 0f, boneData.ShearX, boneData.ShearY, catalog);
 			}
 			else if (timeline is TranslateTimeline translate)
 			{
@@ -321,11 +341,15 @@ public static class SpineCompactBaker
 			}
 			else if (timeline is AttachmentTimeline attachment)
 			{
-				slotTracks.Add(BuildAttachmentTrack(skeleton, attachment));
+				slotTracks.Add(BuildAttachmentTrack(attachment));
 			}
 			else if (timeline is ColorTimeline color)
 			{
 				colorTracks.Add(BuildColorTrack(color, catalog));
+			}
+			else if (timeline is DeformTimeline deform && deform.Attachment is MeshAttachment mesh)
+			{
+				deformTracks.Add(BuildDeformTrack(deform, mesh, meshes, catalog));
 			}
 			else if (timeline is DrawOrderTimeline drawOrder)
 			{
@@ -379,15 +403,47 @@ public static class SpineCompactBaker
 		}
 		clip.Bones = boneTracks.ToArray();
 		clip.ConstraintTracks = constraintTracks.ToArray();
-		clip.Ears = Array.Empty<SpineCompactEarTrack>();
 		clip.Slots = slotTracks.ToArray();
 		clip.Colors = colorTracks.ToArray();
+		clip.Deforms = deformTracks.ToArray();
 		clip.CurveCatalog = catalog.Data.ToArray();
 		clip.Events = eventRecords.ToArray();
 		return clip;
 	}
 
-	private static SpineCompactConstraint[] BuildConstraints(SkeletonData data, Skeleton skeleton, GameObject root, Dictionary<string, Transform> bones)
+	private static SpineCompactDeformTrack BuildDeformTrack(DeformTimeline timeline, MeshAttachment mesh, Dictionary<MeshAttachment, int> meshes, CurveCatalog catalog)
+	{
+		var indices = new List<int>();
+		foreach (var pair in meshes)
+		{
+			// Linked meshes can inherit their parent's deform. Match attachment
+			// identity in the source instead of treating names as interchangeable.
+			if (pair.Key.ApplyDeform(mesh)) indices.Add(pair.Value);
+		}
+		if (indices.Count == 0) throw new InvalidOperationException("No baked mesh accepts deform for " + mesh.Name + ".");
+		int count = timeline.FrameCount;
+		var track = new SpineCompactDeformTrack
+		{
+			SlotIndex = timeline.SlotIndex,
+			MeshIndices = indices.ToArray(),
+			Times = timeline.Frames,
+			Vertices = timeline.Vertices,
+			CurveTypes = new byte[count - 1],
+			CurveOffsets = new int[count - 1],
+		};
+		int vertexCount = mesh.Bones == null ? mesh.Vertices.Length : mesh.Vertices.Length / 3 * 2;
+		for (int i = 0; i < count; i++)
+		{
+			if (track.Vertices[i].Length != vertexCount)
+			{
+				throw new InvalidOperationException(mesh.Name + " has an invalid deform vertex count.");
+			}
+			AddCurve(track.CurveTypes, track.CurveOffsets, timeline, i, count, catalog);
+		}
+		return track;
+	}
+
+	private static SpineCompactConstraint[] BuildConstraints(SkeletonData data, GameObject root, Dictionary<string, Transform> bones)
 	{
 		var constraints = new SpineCompactConstraint[data.IkConstraints.Count + data.TransformConstraints.Count + data.PathConstraints.Count];
 		int index = 0;
@@ -429,9 +485,7 @@ public static class SpineCompactBaker
 		}
 		foreach (PathConstraintData source in data.PathConstraints)
 		{
-			Slot targetSlot = skeleton.Slots.Items[source.Target.Index];
-			PathAttachment path = targetSlot.Attachment as PathAttachment;
-			if (path == null) throw new InvalidOperationException("Path constraint " + source.Name + " target " + source.Target.Name + " has no PathAttachment.");
+			PathAttachment path = TargetPath(data, source);
 			if (path.Bones != null) throw new InvalidOperationException("Path constraint " + source.Name + " has a weighted path; only the unweighted form is baked.");
 			var constraint = new SpineCompactConstraint
 			{
@@ -458,6 +512,26 @@ public static class SpineCompactBaker
 			constraints[index++] = constraint;
 		}
 		return constraints;
+	}
+
+	/// <summary>
+	/// The one path attachment the target slot can show: the constraint bakes
+	/// its vertices, so no skin may hold another one for that slot.
+	/// </summary>
+	private static PathAttachment TargetPath(SkeletonData data, PathConstraintData source)
+	{
+		PathAttachment found = null;
+		foreach (Skin skin in data.Skins)
+		{
+			foreach (KeyValuePair<Skin.AttachmentKeyTuple, Attachment> pair in skin.Attachments)
+			{
+				if (pair.Key.slotIndex != source.Target.Index || !(pair.Value is PathAttachment path)) continue;
+				if (found != null && found != path) throw new InvalidOperationException("Path constraint " + source.Name + ": slot " + source.Target.Name + " has more than one path attachment.");
+				found = path;
+			}
+		}
+		if (found == null) throw new InvalidOperationException("Path constraint " + source.Name + " target " + source.Target.Name + " has no PathAttachment.");
+		return found;
 	}
 
 	private static SpineCompactConstraintTrack BuildIkTrack(IkConstraintTimeline timeline, CurveCatalog catalog)
@@ -562,23 +636,17 @@ public static class SpineCompactBaker
 	}
 
 	/// <summary>
-	/// Resolves each key through the baked skin and the default skin, as
-	/// AttachmentTimeline.Apply does with Skeleton.GetAttachment, so the clip
-	/// names the attachment the renderer was built for.
+	/// The timeline's own keys: playback resolves them through its current
+	/// skin and the default skin, as AttachmentTimeline.Apply does with
+	/// Skeleton.GetAttachment.
 	/// </summary>
-	private static SpineCompactSlotTrack BuildAttachmentTrack(Skeleton skeleton, AttachmentTimeline timeline)
+	private static SpineCompactSlotTrack BuildAttachmentTrack(AttachmentTimeline timeline)
 	{
-		var names = new string[timeline.AttachmentNames.Length];
-		for (int i = 0; i < names.Length; i++)
-		{
-			string key = timeline.AttachmentNames[i];
-			names[i] = key != null ? skeleton.GetAttachment(timeline.SlotIndex, key)?.Name : null;
-		}
 		return new SpineCompactSlotTrack
 		{
 			SlotIndex = timeline.SlotIndex,
 			Times = (float[])timeline.Frames.Clone(),
-			AttachmentNames = names,
+			AttachmentNames = (string[])timeline.AttachmentNames.Clone(),
 		};
 	}
 
@@ -619,8 +687,8 @@ public static class SpineCompactBaker
 		{
 			Path = boneName,
 			Kind = kind,
-			DataX = kind == 0 ? dataScaleX : 0f,
-			DataY = kind == 0 ? dataScaleY : 0f,
+			DataX = kind == 0 || kind == 3 ? dataScaleX : 0f,
+			DataY = kind == 0 || kind == 3 ? dataScaleY : 0f,
 			DataRotation = kind == 1 ? dataRotation : 0f,
 			DataScaleX = kind == 2 ? dataScaleX : 1f,
 			DataScaleY = kind == 2 ? dataScaleY : 1f,
@@ -629,7 +697,6 @@ public static class SpineCompactBaker
 			Y = y,
 			CurveTypes = types,
 			CurveOffsets = offsets,
-			Curves = Array.Empty<float>(),
 		});
 	}
 
@@ -663,111 +730,7 @@ public static class SpineCompactBaker
 			Colors = colors,
 			CurveTypes = types,
 			CurveOffsets = offsets,
-			Curves = Array.Empty<float>(),
 		};
-	}
-
-	private static void AddEarTracks(List<SpineCompactEarTrack> tracks, SkeletonData data, Animation animation, GameObject root, Dictionary<string, Transform> bones, string earName, CurveCatalog catalog)
-	{
-		BoneData ear = data.FindBone(earName);
-		if (ear == null || ear.Parent == null)
-		{
-			return;
-		}
-		var chain = new List<string>();
-		for (BoneData parent = ear.Parent; parent != null; parent = parent.Parent)
-		{
-			chain.Add(BonePath(root, bones, parent.Name));
-		}
-		chain.Reverse();
-		string facePath = BonePath(root, bones, ear.Parent.Name);
-		string earPath = BonePath(root, bones, ear.Name);
-		AddEarTrack(tracks, animation, earPath, facePath, chain.ToArray(), 0, ear, catalog);
-		AddEarTrack(tracks, animation, earPath, facePath, chain.ToArray(), 1, ear, catalog);
-		AddEarTrack(tracks, animation, earPath, facePath, chain.ToArray(), 2, ear, catalog);
-	}
-
-	private static void AddEarTrack(List<SpineCompactEarTrack> tracks, Animation animation, string earPath, string facePath, string[] chain, int kind, BoneData ear, CurveCatalog catalog)
-	{
-		CurveTimeline timeline = null;
-		foreach (Timeline candidate in animation.Timelines)
-		{
-			if (kind == 1 && candidate is RotateTimeline rotate && rotate.BoneIndex == ear.Index)
-			{
-				timeline = rotate;
-				break;
-			}
-			if (kind == 0 && candidate is TranslateTimeline translate && !(candidate is ScaleTimeline) && translate.BoneIndex == ear.Index)
-			{
-				timeline = translate;
-				break;
-			}
-			if (kind == 2 && candidate is ScaleTimeline scale && scale.BoneIndex == ear.Index)
-			{
-				timeline = scale;
-				break;
-			}
-		}
-		float[] times;
-		float[] x;
-		float[] y;
-		byte[] types;
-		int[] offsets;
-		if (timeline != null)
-		{
-			float[] frames = GetFrames(timeline);
-			int stride = kind == 1 ? 2 : 3;
-			int count = frames.Length / stride;
-			times = new float[count];
-			x = new float[count];
-			y = new float[count];
-			types = new byte[Math.Max(0, count - 1)];
-			offsets = new int[Math.Max(0, count - 1)];
-			for (int i = 0; i < count; i++)
-			{
-				times[i] = frames[i * stride];
-				x[i] = frames[i * stride + 1];
-				if (kind != 1)
-				{
-					y[i] = frames[i * stride + 2];
-				}
-				if (i < count - 1)
-				{
-					types[i] = (byte)timeline.GetCurveType(i);
-					offsets[i] = -1;
-					if (types[i] == 2)
-					{
-						offsets[i] = catalog.Add(timeline, i);
-					}
-				}
-			}
-		}
-		else
-		{
-			float duration = animation.Duration > 0f ? animation.Duration : 0.0001f;
-			times = new[] { 0f, duration };
-			x = new[] { kind == 2 ? 1f : 0f, kind == 2 ? 1f : 0f };
-			y = new[] { kind == 2 ? 1f : 0f, kind == 2 ? 1f : 0f };
-			types = new byte[1];
-			offsets = new[] { -1 };
-		}
-		tracks.Add(new SpineCompactEarTrack
-		{
-			Path = earPath,
-			FacePath = facePath,
-			RotationChain = chain,
-			Kind = kind,
-			DataX = ear.X,
-			DataY = ear.Y,
-			DataRotation = ear.Rotation,
-			DataScaleX = ear.ScaleX,
-			DataScaleY = ear.ScaleY,
-			Times = times,
-			X = x,
-			Y = y,
-			CurveTypes = types,
-			CurveOffsets = offsets,
-		});
 	}
 
 	private static float[] GetFrames(Timeline timeline)
@@ -815,33 +778,19 @@ public static class SpineCompactBaker
 		}
 	}
 
-	private static string MeshKey(RegionAttachment region)
+	/// <summary>Regions share geometry only when their offsets and UVs are the same floats, bit for bit.</summary>
+	private static string RegionKey(RegionAttachment region)
 	{
 		var builder = new StringBuilder();
-		for (int i = 0; i < region.UVs.Length; i++)
+		foreach (float value in region.Offset)
 		{
-			builder.Append(region.UVs[i].ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append(',');
+			builder.Append(BitConverter.SingleToInt32Bits(value).ToString("x8", System.Globalization.CultureInfo.InvariantCulture)).Append(',');
 		}
-		Rect rect = RegionRect(region);
-		int[] order = { 0, 6, 2, 4 };
-		for (int i = 0; i < order.Length; i++)
+		foreach (float value in region.UVs)
 		{
-			float x = (region.Offset[order[i]] - rect.x) / rect.width;
-			float y = (region.Offset[order[i] + 1] - rect.y) / rect.height;
-			builder.Append(Mathf.Round(x * 10000f).ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(',');
-			builder.Append(Mathf.Round(y * 10000f).ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(',');
+			builder.Append(BitConverter.SingleToInt32Bits(value).ToString("x8", System.Globalization.CultureInfo.InvariantCulture)).Append(',');
 		}
 		return builder.ToString();
-	}
-
-	private static Rect RegionRect(RegionAttachment region)
-	{
-		float[] offset = region.Offset;
-		float minX = Mathf.Min(Mathf.Min(offset[0], offset[2]), Mathf.Min(offset[4], offset[6]));
-		float maxX = Mathf.Max(Mathf.Max(offset[0], offset[2]), Mathf.Max(offset[4], offset[6]));
-		float minY = Mathf.Min(Mathf.Min(offset[1], offset[3]), Mathf.Min(offset[5], offset[7]));
-		float maxY = Mathf.Max(Mathf.Max(offset[1], offset[3]), Mathf.Max(offset[5], offset[7]));
-		return new Rect(minX, minY, maxX - minX, maxY - minY);
 	}
 
 	private static SpineCompactGeometry BuildMeshGeometry(MeshAttachment mesh, SkeletonData data, GameObject root, Dictionary<string, Transform> bones)
@@ -884,42 +833,34 @@ public static class SpineCompactBaker
 		return geometry;
 	}
 
-	private static SpineCompactGeometry BuildUnitGeometry(RegionAttachment region)
+	/// <summary>
+	/// A region keeps RegionAttachment.offset as Spine computed it, so the
+	/// player can run ComputeWorldVertices on the same floats; the UVs are in
+	/// FillVerts' vertex order (corners 1, 4, 2, 3).
+	/// </summary>
+	private static SpineCompactGeometry BuildRegionGeometry(RegionAttachment region)
 	{
-		Rect rect = RegionRect(region);
 		int[] order = { 0, 6, 2, 4 };
 		var geometry = new SpineCompactGeometry
 		{
-			Vertices = new Vector3[4],
+			Offsets = (float[])region.Offset.Clone(),
+			Vertices = Array.Empty<Vector3>(),
 			UVs = new Vector2[4],
+			Triangles = Array.Empty<int>(),
 		};
 		for (int i = 0; i < 4; i++)
 		{
-			geometry.Vertices[i] = new Vector3(
-				(region.Offset[order[i]] - rect.x) / rect.width - 0.5f,
-				(region.Offset[order[i] + 1] - rect.y) / rect.height - 0.5f,
-				0f);
 			geometry.UVs[i] = new Vector2(region.UVs[order[i]], region.UVs[order[i] + 1]);
 		}
 		return geometry;
 	}
 
-	private static TextAsset SaveClips(SpineBakeOptions options, IList<SpineCompactClipData> clips)
+	private static TextAsset SaveClips(SpineBakeOptions options, SpineCompactClipData[] clips)
 	{
 		string clipFolder = Path.Combine(options.OutputFolder, "Clips").Replace('\\', '/');
 		EnsureFolder(clipFolder);
 		string path = Path.Combine(clipFolder, Sanitize(options.PrefabName ?? clips[0].Name) + "_Compact.bytes").Replace('\\', '/');
-		File.WriteAllBytes(path, SpineCompactFormat.Pack(new List<SpineCompactClipData>(clips).ToArray()));
-		AssetDatabase.ImportAsset(path);
-		return AssetDatabase.LoadAssetAtPath<TextAsset>(path);
-	}
-
-	private static TextAsset SaveClip(SpineBakeOptions options, SpineCompactClipData data)
-	{
-		string clipFolder = Path.Combine(options.OutputFolder, "Clips").Replace('\\', '/');
-		EnsureFolder(clipFolder);
-		string path = Path.Combine(clipFolder, Sanitize(data.Name) + "_Compact.bytes").Replace('\\', '/');
-		File.WriteAllBytes(path, SpineCompactFormat.Pack(new[] { data }));
+		File.WriteAllBytes(path, SpineCompactFormat.Pack(clips));
 		AssetDatabase.ImportAsset(path);
 		return AssetDatabase.LoadAssetAtPath<TextAsset>(path);
 	}

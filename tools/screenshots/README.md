@@ -88,6 +88,8 @@ Two ways to take a frame:
   panels over it ("offscreen"). It does not see IMGUI or the final copy to
   the screen.
 - **Player** (`--app`): a development build made by `CaptureBuild.Build()`.
+  It opens a window, so agents run it on a macOS CI runner, never on the
+  maintainer's Mac (AGENTS.md, "Unity").
   It reads the real back buffer at the end of the frame, exactly what the
   window shows. The macOS player stops drawing while the screen is locked, so
   this needs a logged-in, unlocked desktop.

@@ -1,22 +1,45 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Modding;
+using UnityEngine;
 
 public class AnimationStateRestore : MonoBehaviour
 {
 	private void OnEnable()
 	{
-		m_animation = GetComponent<Animation>();
+		m_animation = GetComponent<AnimationPlayback>();
+		if (!m_animation)
+		{
+			Debug.LogError("AnimationStateRestore requires an AnimationPlayback.", this);
+			return;
+		}
+		if (!m_animation.Clip)
+		{
+			Debug.LogError("AnimationStateRestore has no default clip.", this);
+			return;
+		}
 		if (m_time > 0f)
 		{
-			m_animation[GetComponent<Animation>().clip.name].time = m_time;
+			PlaybackState state = m_animation.GetState(m_animation.Clip);
+			if (state == null)
+			{
+				Debug.LogError($"AnimationStateRestore has no state for {m_animation.Clip.name}.", this);
+			}
+			else
+			{
+				state.Time = m_time;
+			}
 			m_animation.Play();
 		}
 	}
 
 	private void Update()
 	{
-		if (m_animation.isPlaying)
+		if (m_animation && m_animation.IsPlaying)
 		{
-			m_time = m_animation[m_animation.clip.name].time;
+			PlaybackState state = m_animation.GetState(m_animation.Clip);
+			if (state != null)
+			{
+				m_time = state.Time;
+			}
 		}
 		else
 		{
@@ -24,7 +47,7 @@ public class AnimationStateRestore : MonoBehaviour
 		}
 	}
 
-	private Animation m_animation;
+	private AnimationPlayback m_animation;
 
 	private float m_time;
 }

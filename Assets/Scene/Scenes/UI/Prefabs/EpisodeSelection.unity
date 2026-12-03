@@ -71,7 +71,6 @@ GameObject:
   - component: {fileID: 51}
   - component: {fileID: 64}
   - component: {fileID: 77}
-  - component: {fileID: 99}
   - component: {fileID: 98}
   - component: {fileID: 97}
   m_Layer: 10
@@ -245,7 +244,6 @@ GameObject:
   - component: {fileID: 56}
   - component: {fileID: 69}
   - component: {fileID: 80}
-  - component: {fileID: 115}
   - component: {fileID: 114}
   - component: {fileID: 113}
   m_Layer: 10
@@ -2109,37 +2107,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_anchor: 0
   relativePosition: 69.81808
---- !u!114 &99
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: eb71946a771317a44d57b8c3ae63a382, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  methodToCall:
-    m_targetObject: {fileID: 17}
-    m_targetComponent: EpisodeSelector
-    m_methodToInvoke: PreviousPage
-    m_parameters: []
-  messageTargetObject: {fileID: 17}
-  targetComponent: EpisodeSelector
-  methodToInvoke: PreviousPage
-  messageParameter: Episode1_Start
-  eventToSend:
-    m_event:
-      m_eventType: 0
-    m_parameters: []
-  animate: 1
-  mouseOverScale: 1.2
-  activateOnHold: 0
-  activateOnPress: 0
-  soundEffect: {fileID: 0}
-  disableSound: 0
 --- !u!114 &100
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2416,37 +2383,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_anchor: 1
   relativePosition: -57.97277
---- !u!114 &115
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 13}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: eb71946a771317a44d57b8c3ae63a382, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  methodToCall:
-    m_targetObject: {fileID: 17}
-    m_targetComponent: EpisodeSelector
-    m_methodToInvoke: NextPage
-    m_parameters: []
-  messageTargetObject: {fileID: 17}
-  targetComponent: EpisodeSelector
-  methodToInvoke: NextPage
-  messageParameter: Episode1_Start
-  eventToSend:
-    m_event:
-      m_eventType: 0
-    m_parameters: []
-  animate: 1
-  mouseOverScale: 1.2
-  activateOnHold: 0
-  activateOnPress: 0
-  soundEffect: {fileID: 0}
-  disableSound: 0
 --- !u!114 &116
 MonoBehaviour:
   m_ObjectHideFlags: 0

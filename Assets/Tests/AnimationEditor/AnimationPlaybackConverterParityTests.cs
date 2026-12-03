@@ -28,6 +28,8 @@ public sealed class AnimationPlaybackConverterParityTests
 		var clip = new AnimationClip { name = "ConverterParity", legacy = true };
 		AnimationUtility.SetEditorCurve(clip, new EditorCurveBinding { path = "PupilLeft", type = typeof(MeshRenderer), propertyName = "m_Enabled" },
 			AnimationCurve.Linear(0f, 1f, 1f, 0f));
+		AnimationUtility.SetEditorCurve(clip, new EditorCurveBinding { path = "", type = typeof(Animation), propertyName = "m_Enabled" },
+			AnimationCurve.Linear(0f, 1f, 1f, 0f));
 		AssetDatabase.CreateAsset(clip, ParityClip);
 		var source = new GameObject("parity");
 		Animation sourceAnimation = source.AddComponent<Animation>();
@@ -64,7 +66,24 @@ public sealed class AnimationPlaybackConverterParityTests
 					}
 				}
 				Assert.IsTrue(enabled, "ToonsEyes m_Enabled curves must be copied");
+				SerializedProperty playbackCurves = serialized.FindProperty("m_PlaybackCurves");
+				Assert.AreEqual(1, playbackCurves.arraySize, "Animation.m_Enabled curve");
+				Assert.AreEqual("m_Enabled", playbackCurves.GetArrayElementAtIndex(0).FindPropertyRelative("property").stringValue);
 			}
+			PlaybackState state = playback.GetState(playback.Clip);
+			state.Enabled = true;
+			state.Weight = 1f;
+			state.Time = 0f;
+			playback.Sample();
+			Assert.IsTrue(playback.enabled, "time 0 must enable the playback");
+			state.Time = 1f;
+			playback.Sample();
+			Assert.IsFalse(playback.enabled, "time 1 must disable the playback");
+			playback.enabled = true;
+			state.Weight = 0f;
+			state.Time = 1f;
+			playback.Sample();
+			Assert.IsTrue(playback.enabled, "a zero-weight state must not apply m_Enabled");
 		}
 		finally
 		{
@@ -165,16 +184,20 @@ public sealed class AnimationPlaybackConverterParityTests
 		var source = new GameObject("source");
 		source.AddComponent<Animation>();
 		var probe = new GameObject("probe");
-		probe.AddComponent(Type.GetType("UnscaledAnimation, Assembly-CSharp", throwOnError: true));
+		probe.AddComponent(Type.GetType("AnimationHandler, Assembly-CSharp", throwOnError: true));
 		try
 		{
 			GameObject sourcePrefab = PrefabUtility.SaveAsPrefabAsset(source, ReferenceSource);
 			GameObject probePrefab = PrefabUtility.SaveAsPrefabAsset(probe, ReferenceProbe);
 			Assert.IsNotNull(sourcePrefab, "source fixture");
 			Assert.IsNotNull(probePrefab, "probe fixture");
-			using (var serialized = new SerializedObject(probePrefab.GetComponent(Type.GetType("UnscaledAnimation, Assembly-CSharp", throwOnError: true))))
+			using (var serialized = new SerializedObject(probePrefab.GetComponent(Type.GetType("AnimationHandler, Assembly-CSharp", throwOnError: true))))
 			{
-				serialized.FindProperty("animation").objectReferenceValue = sourcePrefab.GetComponent<Animation>();
+				SerializedProperty states = serialized.FindProperty("m_states");
+				states.arraySize = 1;
+				SerializedProperty animations = states.GetArrayElementAtIndex(0).FindPropertyRelative("animations");
+				animations.arraySize = 1;
+				animations.GetArrayElementAtIndex(0).FindPropertyRelative("animation").objectReferenceValue = sourcePrefab.GetComponent<Animation>();
 				serialized.ApplyModifiedPropertiesWithoutUndo();
 			}
 			PrefabUtility.SavePrefabAsset(probePrefab);
@@ -197,16 +220,16 @@ public sealed class AnimationPlaybackConverterParityTests
 		AssetDatabase.DeleteAsset(GuardFixture);
 		var go = new GameObject("guard");
 		go.AddComponent<Animation>();
-		go.AddComponent(Type.GetType("DisableAfterAnimation, Assembly-CSharp", throwOnError: true));
+		go.AddComponent(Type.GetType("PlayOnEnable, Assembly-CSharp", throwOnError: true));
 		try
 		{
 			Assert.IsNotNull(PrefabUtility.SaveAsPrefabAsset(go, GuardFixture), "save guard fixture");
 			GameObject saved = AssetDatabase.LoadAssetAtPath<GameObject>(GuardFixture);
-			Assert.IsTrue(saved.GetComponents<MonoBehaviour>().Any(component => component.GetType().Name == "DisableAfterAnimation"), "guard component saved");
+			Assert.IsTrue(saved.GetComponents<MonoBehaviour>().Any(component => component.GetType().Name == "PlayOnEnable"), "guard component saved");
 			Type converter = Type.GetType("AnimationPlaybackConverter, Assembly-CSharp-Editor", throwOnError: true);
 			object report = Convert(GuardFixture);
 			Assert.AreEqual(0, Field<int>(report, report.GetType().GetField("Converted", BindingFlags.Public | BindingFlags.Instance)), report.ToString());
-			Assert.That(Field<List<string>>(report, report.GetType().GetField("Skipped", BindingFlags.Public | BindingFlags.Instance)).Any(line => line.Contains("DisableAfterAnimation")), Is.True, report.ToString());
+			Assert.That(Field<List<string>>(report, report.GetType().GetField("Skipped", BindingFlags.Public | BindingFlags.Instance)).Any(line => line.Contains("PlayOnEnable")), Is.True, report.ToString());
 		}
 		finally
 		{

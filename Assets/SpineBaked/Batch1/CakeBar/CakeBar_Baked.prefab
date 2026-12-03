@@ -26,8 +26,8 @@ Transform:
   m_GameObject: {fileID: 1375719209539535412}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.00029993057, z: 0}
-  m_LocalScale: {x: 1.0718993, y: 4.277645, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4497332281869279538}
@@ -47,8 +47,9 @@ MonoBehaviour:
   SlotIndex: 4
   SlotName: cake_meter/frame_blue
   AttachmentName: cake_meter/frame_blue
+  Skin: default
   BonePath: root/BN_L_Frame
-  MeshIndex: 4
+  MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -79,8 +80,8 @@ Transform:
   m_GameObject: {fileID: 2063191261946042386}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.6970999, y: 0.10430002, z: 0}
-  m_LocalScale: {x: 1.998628, y: 1.7228508, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5600778961250165417}
@@ -100,8 +101,9 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: cake_meter/seppele_2
   AttachmentName: cake_meter/seppele_1
+  Skin: default
   BonePath: root/BN_LeafRoot/BN_L_Leaf
-  MeshIndex: 1
+  MeshIndex: 4
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -328,8 +330,8 @@ Transform:
   m_GameObject: {fileID: 5107653175434396282}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.04550001, y: -0.014999986, z: 0}
-  m_LocalScale: {x: 1, y: 0.69000006, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3658235076405695489}
@@ -349,8 +351,9 @@ MonoBehaviour:
   SlotIndex: 3
   SlotName: cake_meter/s_1
   AttachmentName: cake_meter/s_1
+  Skin: default
   BonePath: root/BN_VS_Root/BN_S
-  MeshIndex: 3
+  MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -529,6 +532,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 0
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &6444674663722471226
 GameObject:
   m_ObjectHideFlags: 0
@@ -556,7 +560,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1.02, y: 4.26, z: 1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7712155541379805636}
@@ -576,8 +580,9 @@ MonoBehaviour:
   SlotIndex: 5
   SlotName: cake_meter/frame_red
   AttachmentName: cake_meter/frame_red
+  Skin: default
   BonePath: root/BN_R_Frame
-  MeshIndex: 5
+  MeshIndex: 1
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -608,8 +613,8 @@ Transform:
   m_GameObject: {fileID: 6491100838900008951}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.6967, y: -0.10709995, z: 0}
-  m_LocalScale: {x: 1.9971745, y: 1.7193408, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2512300923380012302}
@@ -629,8 +634,9 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: cake_meter/seppele_1
   AttachmentName: cake_meter/seppele_1
+  Skin: default
   BonePath: root/BN_LeafRoot/BN_R_Leaf
-  MeshIndex: 0
+  MeshIndex: 3
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -694,8 +700,8 @@ Transform:
   m_GameObject: {fileID: 7928114101012034989}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.055299997, y: 0.002700001, z: 0}
-  m_LocalScale: {x: 1.02, y: 0.84000003, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 9128066692964982668}
@@ -715,8 +721,9 @@ MonoBehaviour:
   SlotIndex: 2
   SlotName: cake_meter/v_1
   AttachmentName: cake_meter/v_1
+  Skin: default
   BonePath: root/BN_VS_Root/BN_V
-  MeshIndex: 2
+  MeshIndex: 5
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}

@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Globalization;
-using System.Reflection;
 using Spine;
 using Spine.Unity;
 using UnityEditor;
@@ -87,8 +86,23 @@ public static class SpineBakeParity
 	internal static readonly Rig[] Batch8Ik =
 	{
 		new Rig { Name = "Craft_Machine", DataPath = "Assets/ScriptableObject/Craft_Machine_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch8/Craft_Machine/Craft_Machine_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit, SkinName = "Normal" },
+		new Rig { Name = "Craft_Machine (Alien)", DataPath = "Assets/ScriptableObject/Craft_Machine_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch8/Craft_Machine/Craft_Machine_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit, SkinName = "Alien" },
 		new Rig { Name = "Crafting_Curtain", DataPath = "Assets/ScriptableObject/Crafting_Curtain_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch8/Crafting_Curtain/Crafting_Curtain_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	};
+
+	internal static readonly Rig[] Batch8Crates =
+	{
+		new Rig { Name = "EndScreen_Horn", DataPath = "Assets/ScriptableObject/EndScreen_Horn_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch8/EndScreen_Horn/EndScreen_Horn_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "WhenPigsFly", DataPath = "Assets/ScriptableObject/WhenPigsFly_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonPlateau.prefab", PlayerPath = "EpisodeAnimation", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+	};
+
+	internal static IEnumerable<Rig> CrateRigs()
+	{
+		foreach (string skin in new[] { "Bronze", "Cardboard", "Glass", "Gold", "Marble", "Metal", "Wood" })
+		{
+			yield return new Rig { Name = "Loot_Box (" + skin + ")", DataPath = "Assets/ScriptableObject/Loot_Box_SkeletonData.asset", PrefabPath = "Assets/Prefab/LootCrateAnimation.prefab", PlayerPath = "Root", SkinName = skin, PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit };
+		}
+	}
 
 	internal static readonly Rig[] Batch7Constraints =
 	{
@@ -120,7 +134,6 @@ public static class SpineBakeParity
 			RunEvents,
 			CheckBoneSemantics,
 			CheckDrawOrderTimeline,
-			CheckSkinResolution,
 			RunBatch1,
 			CheckBatch1Consumers,
 			RunBatch2,
@@ -134,6 +147,7 @@ public static class SpineBakeParity
 			RunBatch7Constraints,
 			RunBatch7,
 			RunBatch8Ik,
+			RunBatch8Crates,
 			CheckBatchSetup,
 			CheckFollowerTransforms,
 			SpineBakeCallbackParity.Run,
@@ -201,7 +215,7 @@ public static class SpineBakeParity
 		public readonly SpineCompactPlayback Playback;
 		private readonly Scene m_Scene;
 
-		public BakedInstance(string prefabPath, SkeletonDataAsset data, string animationName = "", bool loop = false, string playerPath = null)
+		public BakedInstance(string prefabPath, SkeletonDataAsset data, string animationName = "", bool loop = false, string playerPath = null, string skinName = null)
 		{
 			GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
 			if (prefab == null)
@@ -214,6 +228,7 @@ public static class SpineBakeParity
 			Playback = FindPlayer(Root.transform, prefabPath, playerPath);
 			Playback.Configure(Playback.Clip, animationName, loop);
 			Playback.SetDefaultMix(data.defaultMix);
+			if (skinName != null) Playback.InitialSkinName = skinName;
 			Playback.Initialize(true);
 		}
 
@@ -369,7 +384,7 @@ public static class SpineBakeParity
 	/// Spine's attachments in Spine's draw order with its vertices
 	/// (accumulated) and FillVerts colours (exact bytes).
 	/// </summary>
-	internal static string ComparePose(string label, Skeleton reference, SpineCompactPlayback playback, VertexError error)
+	internal static string ComparePose(string label, Skeleton reference, SpineCompactPlayback playback, VertexError error, bool exactVertices = false)
 	{
 		SpineCompactSkeleton compact = playback.Skeleton;
 		if (compact.SlotCount != reference.Slots.Count)
@@ -384,6 +399,15 @@ public static class SpineBakeParity
 			if (expected != actual)
 			{
 				return label + ": slot " + slot.Data.Name + " has attachment '" + (actual ?? "<none>") + "', Spine has '" + (expected ?? "<none>") + "'";
+			}
+			ReadOnlySpan<float> deform = compact.GetSlotDeform(s);
+			if (deform.Length != slot.AttachmentVertices.Count) return label + ": deform count differs on " + slot.Data.Name;
+			for (int i = 0; i < deform.Length; i++)
+			{
+				if (!BitEqual(deform[i], slot.AttachmentVertices.Items[i]))
+				{
+					return label + ": deform value " + i + " differs on " + slot.Data.Name;
+				}
 			}
 		}
 		IReadOnlyList<int> order = compact.DrawOrder;
@@ -433,6 +457,10 @@ public static class SpineBakeParity
 				for (int k = 0; k < 4; k++)
 				{
 					Vector3 vertex = vertices[vertexCursor + k];
+					if (exactVertices && (!BitEqual(corners[k].x, vertex.x) || !BitEqual(corners[k].y, vertex.y)))
+					{
+						return label + ": region vertex " + k + " differs on " + slot.Data.Name + "/" + region.Name;
+					}
 					error.Add(Vector2.Distance(corners[k], new Vector2(vertex.x, vertex.y)), label + " " + slot.Data.Name + "/" + region.Name);
 					Color32 color = colors[vertexCursor + k];
 					if (expectedColor.r != color.r || expectedColor.g != color.g || expectedColor.b != color.b || expectedColor.a != color.a)
@@ -450,6 +478,11 @@ public static class SpineBakeParity
 				for (int k = 0; k < world.Length / 2; k++)
 				{
 					Vector3 vertex = vertices[vertexCursor + k];
+					if ((exactVertices || slot.AttachmentVertices.Count != 0) &&
+					    (!BitEqual(world[k * 2], vertex.x) || !BitEqual(world[k * 2 + 1], vertex.y)))
+					{
+						return label + ": mesh vertex " + k + " differs on " + slot.Data.Name + "/" + attachment.Name;
+					}
 					error.Add(Vector2.Distance(new Vector2(world[k * 2], world[k * 2 + 1]), new Vector2(vertex.x, vertex.y)), label + " " + slot.Data.Name + "/" + attachment.Name);
 					Color32 color = colors[vertexCursor + k];
 					if (expectedColor.r != color.r || expectedColor.g != color.g || expectedColor.b != color.b || expectedColor.a != color.a)
@@ -541,6 +574,8 @@ public static class SpineBakeParity
 				return attachment.Frames;
 			case ColorTimeline color:
 				return Every(color.Frames, 5);
+			case DeformTimeline deform:
+				return deform.Frames;
 			case DrawOrderTimeline drawOrder:
 				return drawOrder.Frames;
 			case EventTimeline eventTimeline:
@@ -573,10 +608,16 @@ public static class SpineBakeParity
 			return rig.Name + ": missing " + rig.DataPath;
 		}
 		SkeletonData data = dataAsset.GetSkeletonData(false);
-		using (var baked = new BakedInstance(rig.PrefabPath, dataAsset, playerPath: rig.PlayerPath))
+		using (var baked = new BakedInstance(rig.PrefabPath, dataAsset, playerPath: rig.PlayerPath, skinName: rig.SkinName))
 		{
 			var reference = new Skeleton(data);
 			reference.SetSkin(string.IsNullOrEmpty(rig.SkinName) ? data.DefaultSkin : data.FindSkin(rig.SkinName));
+			string[] cache = baked.Playback.Skeleton.UpdateCacheNames();
+			string[] expectedCache = reference.UpdateCacheList.Select(item => item is PathConstraint path ? path.Data.Name : item.ToString()).ToArray();
+			if (!expectedCache.SequenceEqual(cache))
+			{
+				return rig.Name + ": update cache differs. Compact: " + string.Join(", ", cache) + "; Spine: " + string.Join(", ", expectedCache);
+			}
 			LiveInstance live = null;
 			try
 			{
@@ -603,6 +644,8 @@ public static class SpineBakeParity
 							}
 							Skeleton expected = live != null ? live.Skeleton : reference;
 							string label = string.Format(CultureInfo.InvariantCulture, "{0} {1} {2} t={3:R}", rig.Name, animation.Name, loop ? "loop" : "once", time);
+							string boneError = CompareBones(label, expected, playback.Skeleton);
+							if (boneError != null) return boneError;
 							string poseError = ComparePose(label, expected, playback, error);
 							if (poseError != null)
 							{
@@ -773,77 +816,36 @@ public static class SpineBakeParity
 	{
 		foreach (Rig rig in Batch7Constraints)
 		{
-			string bones = CheckConstraintBones(rig);
-			if (bones != null) return bones;
 			string error = RunRigSampling(rig);
 			if (error != null) return error;
 		}
 		return CheckBatch7ConstraintConsumers();
 	}
 
-	private static string CheckConstraintBones(Rig rig)
+	internal static string CompareBones(string label, Skeleton reference, SpineCompactSkeleton compact)
 	{
-		SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.DataPath);
-		if (dataAsset == null) return rig.Name + ": missing " + rig.DataPath;
-		SkeletonData data = dataAsset.GetSkeletonData(false);
-		using (var baked = new BakedInstance(rig.PrefabPath, dataAsset, playerPath: rig.PlayerPath))
+		if (reference.Bones.Count != compact.Setup.Count)
 		{
-			var reference = new Skeleton(data);
-			reference.SetSkin(data.DefaultSkin);
-			foreach (Animation animation in data.Animations)
+			return label + ": bone count differs";
+		}
+		for (int i = 0; i < reference.Bones.Count; i++)
+		{
+			Bone bone = reference.Bones.Items[i];
+			string path = compact.Setup[i].Path;
+			if (path != bone.Data.Name && !path.EndsWith("/" + bone.Data.Name, StringComparison.Ordinal)) return label + ": unexpected bone " + path + ", Spine has " + bone.Data.Name;
+			string error = CompareBone(label, bone, compact, path);
+			if (error != null) return error;
+		}
+		for (int i = 0; i < reference.IkConstraints.Count; i++)
+		{
+			IkConstraint ik = reference.IkConstraints.Items[i];
+			compact.GetIkConstraint(i, out float mix, out int bendDirection);
+			if (!BitEqual(mix, ik.Mix) || bendDirection != ik.BendDirection)
 			{
-				for (int i = 0; i <= 200; i++)
-				{
-					float time = animation.Duration * i / 200f;
-					SamplePose(reference, animation, baked.Playback, time, false);
-					string error = CompareConstraintBones(rig.Name + " " + animation.Name + " t=" + time.ToString("R", CultureInfo.InvariantCulture), reference, baked.Playback, data);
-					if (error != null) return error;
-				}
+				return label + ": IK " + ik + " mix or bend direction differs";
 			}
 		}
 		return null;
-	}
-
-	private static string CompareConstraintBones(string label, Skeleton reference, SpineCompactPlayback playback, SkeletonData data)
-	{
-		SpineCompactSkeleton compact = playback.Skeleton;
-		SpineCompactClipData clip = SpineCompactFormat.Unpack(playback.Clip.bytes)[0];
-		int index = 0;
-		foreach (IkConstraintData constraint in data.IkConstraints)
-		{
-			for (int i = 0; i < constraint.Bones.Count; i++)
-			{
-				string error = CompareBone(label, reference.FindBone(constraint.Bones[i].Name), compact, clip.Constraints[index].BonePaths[i]);
-				if (error != null) return error;
-			}
-			index++;
-		}
-		foreach (TransformConstraintData constraint in data.TransformConstraints)
-		{
-			for (int i = 0; i < constraint.Bones.Count; i++)
-			{
-				string error = CompareBone(label, reference.FindBone(constraint.Bones.Items[i].Name), compact, clip.Constraints[index].BonePaths[i]);
-				if (error != null) return error;
-			}
-			index++;
-		}
-		foreach (PathConstraintData constraint in data.PathConstraints)
-		{
-			for (int i = 0; i < constraint.Bones.Count; i++)
-			{
-				string error = CompareBone(label, reference.FindBone(constraint.Bones.Items[i].Name), compact, clip.Constraints[index].BonePaths[i]);
-				if (error != null) return error;
-			}
-			index++;
-		}
-		return null;
-	}
-
-	private static bool WithinOneUlp(float left, float right)
-	{
-		int a = BitConverter.SingleToInt32Bits(left);
-		int b = BitConverter.SingleToInt32Bits(right);
-		return a == b || Math.Abs((long)a - b) <= 1;
 	}
 
 	private static string CompareBone(string label, Bone bone, SpineCompactSkeleton compact, string path)
@@ -852,7 +854,7 @@ public static class SpineBakeParity
 		{
 			return label + ": compact skeleton has no bone " + path;
 		}
-		if (a != bone.A || b != bone.B || c != bone.C || d != bone.D || x != bone.WorldX || y != bone.WorldY)
+		if (!BitEqual(a, bone.A) || !BitEqual(b, bone.B) || !BitEqual(c, bone.C) || !BitEqual(d, bone.D) || !BitEqual(x, bone.WorldX) || !BitEqual(y, bone.WorldY))
 		{
 			return string.Format(CultureInfo.InvariantCulture, "{0}: bone {1} compact ({2:R},{3:R},{4:R},{5:R},{6:R},{7:R}) Spine ({8:R},{9:R},{10:R},{11:R},{12:R},{13:R}) local Spine rot={14:R} scale={15:R},{16:R}", label, path, a, b, c, d, x, y, bone.A, bone.B, bone.C, bone.D, bone.WorldX, bone.WorldY, bone.Rotation, bone.ScaleX, bone.ScaleY);
 		}
@@ -884,40 +886,110 @@ public static class SpineBakeParity
 		return null;
 	}
 
-	private static string CheckIkBones(Rig rig)
+	public static string RunBatch8Ik()
 	{
-		SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.DataPath);
-		if (dataAsset == null) return rig.Name + ": missing " + rig.DataPath;
-		SkeletonData data = dataAsset.GetSkeletonData(false);
-		if (data.IkConstraints.Count == 0) return null;
-		using (var baked = new BakedInstance(rig.PrefabPath, dataAsset, playerPath: rig.PlayerPath))
+		foreach (Rig rig in Batch8Ik)
 		{
-			var reference = new Skeleton(data);
-			reference.SetSkin(string.IsNullOrEmpty(rig.SkinName) ? data.DefaultSkin : data.FindSkin(rig.SkinName));
-			foreach (Animation animation in data.Animations)
+			string error = RunRigSampling(rig);
+			if (error != null) return error;
+		}
+		return null;
+	}
+
+	public static string RunBatch8Crates()
+	{
+		foreach (Rig rig in Batch8Crates.Concat(CrateRigs()))
+		{
+			string error = RunRigSampling(rig);
+			if (error != null) return error;
+		}
+		return CheckBatch8Consumers() ?? CheckCrateSkinSwitch();
+	}
+
+	private static string CheckBatch8Consumers()
+	{
+		const string hornClip = "Assets/SpineBaked/Batch8/EndScreen_Horn/Clips/EndScreen_Horn_Baked_Compact.bytes";
+		const string mainMenu = "Assets/Scene/Scenes/UI/MainMenu.unity";
+		if (!AssetDatabase.GetDependencies(mainMenu).Contains(hornClip)) return mainMenu + " has no compact horn clip.";
+
+		CakeRaceComplete finish = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/InGameCakeRaceCompleteMenu.prefab")
+			.GetComponent<CakeRaceComplete>();
+		using (var serialized = new SerializedObject(finish))
+		{
+			SerializedProperty horns = serialized.FindProperty("compactHornAnimations");
+			if (horns.arraySize != 6) return finish.name + " does not have all six compact horns.";
+			for (int i = 0; i < horns.arraySize; i++)
 			{
-				for (int i = 0; i <= 200; i++)
+				var player = horns.GetArrayElementAtIndex(i).objectReferenceValue as SpineCompactPlayback;
+				if (player == null || player.name != "HornAnimation" + (i + 1) || AssetDatabase.GetAssetPath(player.Clip) != hornClip)
 				{
-					float time = animation.Duration * i / 200f;
-					SamplePose(reference, animation, baked.Playback, time, false);
-					string error = CompareConstraintBones(rig.Name + " " + animation.Name + " t=" + time.ToString("R", CultureInfo.InvariantCulture), reference, baked.Playback, data);
-					if (error != null) return error;
+					return finish.name + " has a wrong player in compact horn slot " + i + ".";
 				}
+			}
+		}
+
+		foreach (string name in new[] { "SeasonEndDialog", "UnlockLootCrateSlot", "NoFreeSlotsPopup" })
+		{
+			GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/" + name + ".prefab");
+			Component dialog = name == "SeasonEndDialog"
+				? prefab.GetComponentInChildren<LeaderboardSeasonEndDialog>(true)
+				: prefab.GetComponentInChildren<UnlockLootCrateSlotDialog>(true);
+			using var serialized = new SerializedObject(dialog);
+			SerializedProperty field = name == "SeasonEndDialog" ? serialized.FindProperty("lootCrate") : serialized.FindProperty("skeletonAnimation");
+			if (!(field.objectReferenceValue is SpineCompactPlayback player) || player.GetComponent<SpineCompactLootCrate>() == null)
+			{
+				return name + " is missing its compact crate player.";
 			}
 		}
 		return null;
 	}
 
-	public static string RunBatch8Ik()
+	public static string CheckCrateSkinSwitch()
 	{
-		foreach (Rig rig in Batch8Ik)
+		Rig[] rigs = CrateRigs().ToArray();
+		Rig rig = rigs[0];
+		SkeletonDataAsset asset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.DataPath);
+		SkeletonData data = asset.GetSkeletonData(false);
+		using var baked = new BakedInstance(rig.PrefabPath, asset, playerPath: rig.PlayerPath, skinName: rig.SkinName);
+		Animation open = data.FindAnimation("Open_6items");
+		List<float> times = SampleTimes(open, open.Duration);
+		var error = new VertexError();
+		foreach (Rig from in rigs)
 		{
-			string bones = CheckIkBones(rig);
-			if (bones != null) return bones;
-			string error = RunRigSampling(rig);
-			if (error != null) return error;
+			foreach (Rig to in rigs)
+			{
+				if (from == to) continue;
+				var reference = new Skeleton(data);
+				reference.SetSkin(from.SkinName);
+				baked.Playback.InitialSkinName = from.SkinName;
+				baked.Playback.Initialize(true);
+				SpineCompactSkeleton compact = baked.Playback.Skeleton;
+				SpineCompactClipData clip = baked.Playback.State.Data.FindAnimation(open.Name);
+				float last = -1f;
+				foreach (float time in times)
+				{
+					open.Apply(reference, last, time, false, null);
+					reference.UpdateWorldTransform();
+					compact.Apply(clip, last, time, false, null, 1f);
+					compact.UpdateTransforms();
+					reference.SetSkin(to.SkinName);
+					compact.SetSkin(to.SkinName);
+					baked.Playback.LateUpdate();
+					string label = from.SkinName + " to " + to.SkinName + " at " + time.ToString("R", CultureInfo.InvariantCulture);
+					string mismatch = ComparePose(label, reference, baked.Playback, error, exactVertices: true);
+					if (mismatch != null) return mismatch;
+					reference.SetSkin(from.SkinName);
+					compact.SetSkin(from.SkinName);
+					last = time;
+				}
+				reference.SetSlotsToSetupPose();
+				compact.SetSlotsToSetupPose();
+				baked.Playback.LateUpdate();
+				string setupMismatch = ComparePose(from.SkinName + " slots setup", reference, baked.Playback, error, exactVertices: true);
+				if (setupMismatch != null) return setupMismatch;
+			}
 		}
-		return null;
+		return error.Check("crate skin switches", rig.PixelsPerUnit);
 	}
 
 	public static string RunBatch7()
@@ -1608,7 +1680,6 @@ public static class SpineBakeParity
 			Duration = duration,
 			Setup = Array.Empty<SpineCompactBoneSetup>(),
 			Bones = Array.Empty<SpineCompactBoneTrack>(),
-			Ears = Array.Empty<SpineCompactEarTrack>(),
 			Followers = Array.Empty<SpineCompactFollowerTrack>(),
 			Slots = Array.Empty<SpineCompactSlotTrack>(),
 			Colors = Array.Empty<SpineCompactColorTrack>(),
@@ -1670,7 +1741,6 @@ public static class SpineBakeParity
 			Y = new[] { 0f, 0f },
 			CurveTypes = new byte[] { 0 },
 			CurveOffsets = new[] { -1 },
-			Curves = Array.Empty<float>(),
 		};
 		string error = RunBoneProbe("first key", firstKey, "position");
 		if (error != null)
@@ -1686,7 +1756,6 @@ public static class SpineBakeParity
 			Y = Array.Empty<float>(),
 			CurveTypes = new byte[] { 0 },
 			CurveOffsets = new[] { -1 },
-			Curves = Array.Empty<float>(),
 		};
 		error = RunBoneProbe("shortest rotation", rotation, "rotation", true);
 		if (error != null)
@@ -1703,7 +1772,6 @@ public static class SpineBakeParity
 			Y = new[] { 0f, 0f },
 			CurveTypes = new byte[] { 0 },
 			CurveOffsets = new[] { -1 },
-			Curves = Array.Empty<float>(),
 		};
 		error = RunBoneProbe("translate order", translate, "position", true);
 		if (error != null)
@@ -1721,7 +1789,6 @@ public static class SpineBakeParity
 			Y = new[] { 1f, 3f },
 			CurveTypes = new byte[] { 0 },
 			CurveOffsets = new[] { -1 },
-			Curves = Array.Empty<float>(),
 		};
 		error = RunBoneProbe("scale order", scale, "scale", true);
 		if (error != null)
@@ -1890,86 +1957,6 @@ public static class SpineBakeParity
 			}
 		}
 		Debug.Log("Spine bake parity draw order: synthetic CakeBar timeline matches");
-		return null;
-	}
-
-	/// <summary>
-	/// Attachment keys resolve through the skin (Skeleton.GetAttachment), not by
-	/// attachment name. Loot_Box (batch 8) has keys whose attachment has another
-	/// name; the baker must name the attachment Spine shows.
-	/// </summary>
-	private static string CheckSkinResolution()
-	{
-		SkeletonDataAsset dataAsset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>("Assets/ScriptableObject/Loot_Box_SkeletonData.asset");
-		SkeletonData data = dataAsset.GetSkeletonData(false);
-		MethodInfo build = typeof(SpineCompactBaker).GetMethod("BuildAttachmentTrack", BindingFlags.NonPublic | BindingFlags.Static);
-		if (build == null)
-		{
-			return "Skin resolution: SpineCompactBaker.BuildAttachmentTrack not found";
-		}
-		int mismatched = 0;
-		foreach (Skin skin in data.Skins)
-		{
-			var skeleton = new Skeleton(data);
-			skeleton.SetSkin(skin);
-			skeleton.SetToSetupPose();
-			foreach (Animation animation in data.Animations)
-			{
-				foreach (Timeline timeline in animation.Timelines)
-				{
-					if (!(timeline is AttachmentTimeline attachments))
-					{
-						continue;
-					}
-					var track = (SpineCompactSlotTrack)build.Invoke(null, new object[] { skeleton, attachments });
-					for (int i = 0; i < attachments.Frames.Length; i++)
-					{
-						skeleton.SetSlotsToSetupPose();
-						attachments.Apply(skeleton, -1f, attachments.Frames[i], null, 1f);
-						Attachment shown = skeleton.Slots.Items[attachments.SlotIndex].Attachment;
-						string expected = shown != null ? shown.Name : null;
-						if (track.AttachmentNames[i] != expected)
-						{
-							return "Skin resolution: " + skin.Name + " " + animation.Name + " key '" + attachments.AttachmentNames[i] + "' baked as '" + track.AttachmentNames[i] + "', Spine shows '" + expected + "'";
-						}
-						if (expected != null && expected != attachments.AttachmentNames[i])
-						{
-							mismatched++;
-						}
-					}
-				}
-			}
-		}
-		// The authored timelines never key a renamed attachment, so key every
-		// renamed skin entry in a synthetic timeline as well.
-		foreach (Skin skin in data.Skins)
-		{
-			var skeleton = new Skeleton(data);
-			skeleton.SetSkin(skin);
-			foreach (KeyValuePair<Skin.AttachmentKeyTuple, Attachment> pair in skin.Attachments)
-			{
-				if (pair.Value.Name == pair.Key.name)
-				{
-					continue;
-				}
-				var timeline = new AttachmentTimeline(1) { SlotIndex = pair.Key.slotIndex };
-				timeline.SetFrame(0, 0f, pair.Key.name);
-				var track = (SpineCompactSlotTrack)build.Invoke(null, new object[] { skeleton, timeline });
-				skeleton.SetSlotsToSetupPose();
-				timeline.Apply(skeleton, -1f, 0f, null, 1f);
-				Attachment shown = skeleton.Slots.Items[pair.Key.slotIndex].Attachment;
-				if (shown == null || track.AttachmentNames[0] != shown.Name)
-				{
-					return "Skin resolution: " + skin.Name + " key '" + pair.Key.name + "' baked as '" + track.AttachmentNames[0] + "', Spine shows '" + (shown != null ? shown.Name : null) + "'";
-				}
-				mismatched++;
-			}
-		}
-		if (mismatched == 0)
-		{
-			return "Skin resolution: Loot_Box has no key whose attachment is named differently any more";
-		}
-		Debug.Log("Spine bake parity skin resolution: " + mismatched + " keys resolve to a differently named attachment");
 		return null;
 	}
 

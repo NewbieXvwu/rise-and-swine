@@ -21,7 +21,7 @@ Status: proposed
 
 - **第一次尝试（否掉）**：按 60 Hz 采样解算后的骨骼矩阵，把每条附件的 2×2 仿射写进 `SpineBakedRenderer`，用普通 `AnimationClip` 播放。顶点和 E6 都过了，但 data-only LZ4 是原数据的 15.6×（ElPorkado）和 6.0×（wheel），按体积否决。
 - **现在的表示**：只在 `Assets/SpineBaked/` 下生成副本，原 prefab、场景和消费者不动；Spine 运行时仍在本 PR 中。compact 烘焙器从解析出的 timeline 直接生成通道，普通骨保留 Unity 原生 Transform 层级，由 `SpineCompactPlayback` 读取一个打包的 `*.bytes`。每个 track 存作者帧值和 setup data 值，共享 19-float `CurveTimeline.GetCurvePercent` 表，按 Spine 的区间判断和浮点顺序求值。附件不再有逐附件仿射字段。
-- **连续播放语义**：任何播放都不重置 setup（与 Spine 的 `SetAnimation` 一致），track 第一个 key 之前保留当前值。旋转保留当前角并走最短路径（170° -> -170° 走 20°，不是 340°）；平移先加 setup 值、缩放先乘 setup 值再插值，保持运行时的浮点顺序。时间、loop、事件和回调全部由移植的 `AnimationState` 决定，见下文“状态机移植”。
+- **连续播放语义**：任何播放都不重置 setup（与 Spine 的 `SetAnimation` 一致），track 第一个 key 之前保留当前值。旋转保留当前角并走最短路径（170° -> -170° 走 20°）。平移先加 setup 值和前一关键帧的值，再加插值增量。缩放先插值，再乘 setup 值。两者都在同一表达式里按轨道权重混合。时间、loop、事件和回调全部由移植的 `AnimationState` 决定，见下文“状态机移植”。
 - **耳骨**：`Ear_L`、`Ear_R` 保留局部曲线并重新挂到根下；播放时用 Face 的完整变换算起点、用祖先旋转链算朝向，不再使用 60 Hz world track。
 - **附件与颜色**：36 个 region 共享 35 份打包单位几何（UV、角点顺序、尺寸、偏移），运行时每个几何只建一次 `Mesh`；附件切换、槽颜色、draw order 和事件存进同一 clip；颜色按槽的浮点 RGBA 求值，渲染时再乘附件色并预乘（见下文）。
 - **wheel**：唯一的 `bg` region 挂在 `BN_Shake` 下，没有仿射 helper。root 和 `BN_Shake` 只在 clip 有动画时烘焙 position/scale track；没有 track 的分量保留前一帧（与运行时一致）。播放用 `current += target - current` 和 Spine 的带符号角约减，放在原 `Update` 相位。parity 用真实 `SkeletonAnimation` + `SkeletonUtilityBone` 的 `AnimationState` 逐位比对所有局部 position/rotation/scale 分量，并覆盖保留前一姿态的 PopUp -> Shake 切换；全部相等。122 个 transform、4 个 Collider 和运动学 Rigidbody 都保留。
@@ -71,6 +71,24 @@ Status: proposed
 ## 批量转换计划
 
 剩余 32 个 rig 按 [spine-bake-batch-plan.md](../../../docs/research/spine-bake-batch-plan.md) 分批：先做无 inheritance/weighted/FFD/constraint 的 region-only（Batch 1：CakeBar、EpicWow、JackPotStar、Loot_Box_Scrap），再做耳朵 inheritScale、事件/剪切、weighted/skin、FFD/draw-order，最后做 Craft_Machine/RoadHogs/GroundHogDay 的 IK/transform/path constraint 和 Cake Race 堆叠 track；每个 PR 4–6 个 rig，带 Spine 参考 parity、自然首帧 E6、2x 数据上限、strict replay 和 PlayMode。最后一个 PR 才删除 Spine runtime、SharpJson 和 JSON，并更新 THIRD-PARTY-NOTICES。`CakeBar` 先按静态背景转换，真实堆叠 timer 语义与 `Bomb` 在 constraint/timer 批次重新验收。
+
+## 骨骼逐位对照与工坊皮肤
+
+SBC7 存储 Spine 算出的原始 region 角点和骨骼长度。角点及 UV 按浮点位模式去重。运行时直接用骨矩阵变换角点，加权网格则按原影响顺序累加。角点先归一化再还原会改变顶点，舍入去重也会合并本来不同的几何。ElPorkado 同步重烘，恢复旧 SBC2 未保存的耳骨缩放继承标志。
+
+工坊烘焙全部皮肤。附件轨保留原始键，由播放时的当前皮肤及默认皮肤解析。工坊初始使用 Normal，外星转换设置 Alien 后重新初始化，沿用原版换肤和附件选择的顺序。约束的时间轴仍按各自类型索引。求解顺序照 Spine 3.4 的缓存读取骨骼和目标，同深度的 IK 后声明先执行，然后处理路径和变换约束。路径长度间距与链末端计算都使用骨骼定义的长度。
+
+切换工具在移除旧组件前记录所有场景根节点或预制件内的序列化引用，并确认新播放器能回填引用。已有调用方使用紧凑播放器类型。编辑模式测试通过脚本类型和 YAML 检查场景及预制件的空引用，检查期间无需打开场景。逐帧对照覆盖普通及外星机身的附件、约束顺序和每根骨骼的矩阵位模式。
+
+`SpineBakeCallbackParity` 覆盖 26 套重烘骨架，在排队、混合及回调重入期间逐帧比较每根骨骼矩阵的浮点位模式。CakeBar 播放“对手吃蛋糕 → 玩家吃蛋糕 → 开场”时，拆开的缩放插值与混合表达式引入提前舍入，使第 5 帧 `root/BN_L_Frame` 的矩阵分量 `a`、`c` 各相差一个最低有效位的单位（ULP）。缩放、平移和旋转沿用 Spine 3.4 的完整表达式与运算顺序，以保留原版的浮点结果。
+
+## 宝箱、号角与高原骨架
+
+主线的 SBC7 已存储皮肤和原始角点，包含变形的动画文件使用 SBC8。非加权网格以关键帧值替换原始坐标，加权网格则按每次骨骼影响读取一对位移。变形轨道按原附件身份匹配网格，包括继承父网格变形的链接网格。变形缓冲随槽位附件变更清空，重置初始姿态时同名附件也重新绑定。首次写入只把当前轨道的混合权重设为 1。
+
+宝箱播放器由 `SpineCompactLootCrate` 标记定位，奖励插槽沿用原对象并随烘焙骨骼更新。换肤后缺少的附件通过默认皮肤查找，默认附件只保存一份。切换工具回填赛季结算与两种宝箱槽位弹窗的播放器引用，无法确定目标时终止保存。
+
+蛋糕赛结算按旧数组逐项迁移六个号角，保留第一个号角的事件订阅。主菜单转盘领奖也使用紧凑号角，试点转盘预制件继续使用其原有播放器。连续对照逐位检查槽位的变形缓冲和网格顶点，并在开箱动画的采样时间上覆盖七种宝箱皮肤的双向切换。
 
 ## 切换前必须完成（评审遗留）
 

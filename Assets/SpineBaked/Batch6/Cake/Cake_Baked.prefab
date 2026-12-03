@@ -26,8 +26,8 @@ Transform:
   m_GameObject: {fileID: 598227252677776908}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.21719995, y: -0.014299989, z: 0}
-  m_LocalScale: {x: 0.7199999, y: 0.69000006, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1878248807353868799}
@@ -47,6 +47,7 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: Cake
   AttachmentName: cake_meter/cake_plate
+  Skin: default
   BonePath: root/BN_Cake
   MeshIndex: 0
   SetupEnabled: 1
@@ -178,8 +179,8 @@ Transform:
   m_GameObject: {fileID: 6306517606992585956}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.007800013, y: -0.007400006, z: 0}
-  m_LocalScale: {x: 0.3, y: 0.69000006, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1878248807353868799}
@@ -199,6 +200,7 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: Cake
   AttachmentName: cake_meter/plate
+  Skin: default
   BonePath: root/BN_Cake
   MeshIndex: 1
   SetupEnabled: 0
@@ -231,8 +233,8 @@ Transform:
   m_GameObject: {fileID: 6946890793571137972}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.011800006, y: -0.00030000508, z: 0}
-  m_LocalScale: {x: 0.18, y: 0.19999999, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6807817255216757724}
@@ -252,6 +254,7 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: cake_meter/cream_1
   AttachmentName: cake_meter/cream_1
+  Skin: default
   BonePath: root/BN_Cream1
   MeshIndex: 2
   SetupEnabled: 0
@@ -400,6 +403,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 0
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &8733414123126021360
 GameObject:
   m_ObjectHideFlags: 0
@@ -426,8 +430,8 @@ Transform:
   m_GameObject: {fileID: 8733414123126021360}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.011800006, y: -0.00030000508, z: 0}
-  m_LocalScale: {x: 0.18, y: 0.19999999, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6562533400988882002}
@@ -447,6 +451,7 @@ MonoBehaviour:
   SlotIndex: 2
   SlotName: cake_meter/cream_3
   AttachmentName: cake_meter/cream_1
+  Skin: default
   BonePath: root/BN_Cream3
   MeshIndex: 2
   SetupEnabled: 0
@@ -479,8 +484,8 @@ Transform:
   m_GameObject: {fileID: 9021183886977186057}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0189, y: -0.006400004, z: 0}
-  m_LocalScale: {x: 0.19999999, y: 0.26999998, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8456755301825074973}
@@ -500,6 +505,7 @@ MonoBehaviour:
   SlotIndex: 3
   SlotName: cake_meter/cream_2
   AttachmentName: cake_meter/cream_2
+  Skin: default
   BonePath: root/BN_Cream2
   MeshIndex: 3
   SetupEnabled: 0

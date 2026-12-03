@@ -1,9 +1,10 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
+using System.Text;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -13,7 +14,6 @@ public static class SaveCompatFixture
 {
 	public const string ProgressKey = "56SA%FG42Dv5#4aG67f2";
 	public const string PlayerKey = "player-1z9dD2wS2,h";
-	public const string AchievementKey = "fHHg5#%3RRfnJi78&%lP?65";
 	public const string ContraptionKey = "3b91A049Ca7HvSjhxT35";
 
 	private const string SupportTypeName = "SaveCompatTestSupport, Assembly-CSharp";
@@ -25,6 +25,19 @@ public static class SaveCompatFixture
 		string path = Path.Combine(FixtureDirectory, name);
 		Assert.That(File.Exists(path), Is.True, "Missing save compatibility fixture: " + path);
 		return File.ReadAllBytes(path);
+	}
+
+	public static string ReadFixtureText(string name)
+	{
+		return Encoding.UTF8.GetString(ReadFixture(name));
+	}
+
+	public static string Sha256Hex(byte[] bytes)
+	{
+		using (SHA256 sha256 = SHA256.Create())
+		{
+			return BitConverter.ToString(sha256.ComputeHash(bytes)).Replace("-", string.Empty).ToLowerInvariant();
+		}
 	}
 
 	public static void AssertSha1Prefix(byte[] fileBytes)
@@ -74,16 +87,6 @@ public static class SaveCompatFixture
 		return (byte[])Invoke("LoadAndSaveSettingsXml", sourcePath, destinationPath);
 	}
 
-	public static byte[] WriteAchievements(string path)
-	{
-		return (byte[])Invoke("WriteAchievements", path);
-	}
-
-	public static byte[] LoadAndSaveAchievements(string sourcePath, string destinationPath)
-	{
-		return (byte[])Invoke("LoadAndSaveAchievements", sourcePath, destinationPath);
-	}
-
 	public static string ContraptionFileName()
 	{
 		return (string)Invoke("ContraptionFileName");
@@ -94,14 +97,184 @@ public static class SaveCompatFixture
 		return (byte[])Invoke("WriteContraption", directory);
 	}
 
+	public static string ContraptionFileName(string levelName)
+	{
+		return (string)Invoke("ContraptionFileName", levelName);
+	}
+
 	public static byte[] LoadAndSaveContraption(string sourceDirectory, string destinationDirectory)
 	{
 		return (byte[])Invoke("LoadAndSaveContraption", sourceDirectory, destinationDirectory);
 	}
 
+	public static byte[] LoadAndSaveContraption(string sourceDirectory, string destinationDirectory, string levelName)
+	{
+		return (byte[])Invoke("LoadAndSaveContraption", sourceDirectory, destinationDirectory, levelName);
+	}
+
 	public static string[] ReadContraption(string directory)
 	{
 		return (string[])Invoke("ReadContraption", directory);
+	}
+
+	public static string[] ReadContraption(string directory, string levelName)
+	{
+		return (string[])Invoke("ReadContraption", directory, levelName);
+	}
+
+	public static string[] ReadContraptionPartTypeNames(string directory, string levelName)
+	{
+		return (string[])Invoke("ReadContraptionPartTypeNames", directory, levelName);
+	}
+
+	public static object LoadProgressForTest(string path)
+	{
+		return Invoke("LoadProgressForTest", path);
+	}
+
+	public static void RestoreProgress(object previous)
+	{
+		Invoke("RestoreProgress", previous);
+	}
+
+	public static int ProgressInt(string key, int fallback)
+	{
+		return (int)Invoke("ProgressInt", key, fallback);
+	}
+
+	public static float ProgressFloat(string key, float fallback)
+	{
+		return (float)Invoke("ProgressFloat", key, fallback);
+	}
+
+	public static string ProgressString(string key, string fallback)
+	{
+		return (string)Invoke("ProgressString", key, fallback);
+	}
+
+	public static bool ProgressBool(string key, bool fallback)
+	{
+		return (bool)Invoke("ProgressBool", key, fallback);
+	}
+
+	public static int ProgressSnoutCoins()
+	{
+		return (int)Invoke("ProgressSnoutCoins");
+	}
+
+	public static int ProgressScrap()
+	{
+		return (int)Invoke("ProgressScrap");
+	}
+
+	public static int ProgressBlueprints()
+	{
+		return (int)Invoke("ProgressBlueprints");
+	}
+
+	public static int ProgressSuperGlue()
+	{
+		return (int)Invoke("ProgressSuperGlue");
+	}
+
+	public static int ProgressSuperMagnet()
+	{
+		return (int)Invoke("ProgressSuperMagnet");
+	}
+
+	public static int ProgressTurboCharge()
+	{
+		return (int)Invoke("ProgressTurboCharge");
+	}
+
+	public static int ProgressNightVision()
+	{
+		return (int)Invoke("ProgressNightVision");
+	}
+
+	public static int ProgressSkulls()
+	{
+		return (int)Invoke("ProgressSkulls");
+	}
+
+	public static int ProgressStatues()
+	{
+		return (int)Invoke("ProgressStatues");
+	}
+
+	public static bool ProgressLevelCompleted(string levelName)
+	{
+		return (bool)Invoke("ProgressLevelCompleted", levelName);
+	}
+
+	public static bool ProgressChallengeCompleted(string levelName, int challengeNumber)
+	{
+		return (bool)Invoke("ProgressChallengeCompleted", levelName, challengeNumber);
+	}
+
+	public static bool ProgressCollectedSnoutCoins(string levelName, int challengeNumber)
+	{
+		return (bool)Invoke("ProgressCollectedSnoutCoins", levelName, challengeNumber);
+	}
+
+	public static bool ProgressEpisodeThreeStarred(string episode)
+	{
+		return (bool)Invoke("ProgressEpisodeThreeStarred", episode);
+	}
+
+	public static float ProgressBestTime(string levelName)
+	{
+		return (float)Invoke("ProgressBestTime", levelName);
+	}
+
+	public static int ProgressSandboxStarCount(string levelName)
+	{
+		return (int)Invoke("ProgressSandboxStarCount", levelName);
+	}
+
+	public static int ProgressSandboxStarCollectCount(string levelName, string starName)
+	{
+		return (int)Invoke("ProgressSandboxStarCollectCount", levelName, starName);
+	}
+
+	public static bool ProgressHasPartBox(string levelName, string partBoxName)
+	{
+		return (bool)Invoke("ProgressHasPartBox", levelName, partBoxName);
+	}
+
+	public static int ProgressSandboxPartCount(string partTypeName)
+	{
+		return (int)Invoke("ProgressSandboxPartCount", partTypeName);
+	}
+
+	public static bool ProgressRaceLevelUnlocked(string identifier)
+	{
+		return (bool)Invoke("ProgressRaceLevelUnlocked", identifier);
+	}
+
+	public static int ProgressRaceLevelUnlockedStars()
+	{
+		return (int)Invoke("ProgressRaceLevelUnlockedStars");
+	}
+
+	public static int ProgressLootcrateAmount(string crateTypeName)
+	{
+		return (int)Invoke("ProgressLootcrateAmount", crateTypeName);
+	}
+
+	public static bool SettingsBool(string path, string key, bool fallback)
+	{
+		return (bool)Invoke("SettingsBool", path, key, fallback);
+	}
+
+	public static float SettingsFloat(string path, string key, float fallback)
+	{
+		return (float)Invoke("SettingsFloat", path, key, fallback);
+	}
+
+	public static string SettingsString(string path, string key, string fallback)
+	{
+		return (string)Invoke("SettingsString", path, key, fallback);
 	}
 
 	public static string CreateTempDirectory()
@@ -137,11 +310,6 @@ public static class SaveCompatFixture
 			CultureInfo.CurrentCulture = previousCulture;
 			CultureInfo.CurrentUICulture = previousUiCulture;
 		}
-	}
-
-	public static void WithInvariantCulture(Action action)
-	{
-		WithCulture(string.Empty, action);
 	}
 
 	private static object Invoke(string methodName, params object[] arguments)

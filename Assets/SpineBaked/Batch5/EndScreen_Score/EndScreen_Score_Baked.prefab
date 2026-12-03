@@ -112,8 +112,9 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: Meter_Red
   AttachmentName: cake_race_end_screen/meter_red
+  Skin: default
   BonePath: root/BN_Meter_Root/BN_R_Meter_Fill
-  MeshIndex: 1
+  MeshIndex: 6
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -165,6 +166,7 @@ MonoBehaviour:
   SlotIndex: 3
   SlotName: Meter_Blue
   AttachmentName: cake_race_end_screen/meter_blue
+  Skin: default
   BonePath: root/BN_Meter_Root/BN_L_Meter_Fill
   MeshIndex: 3
   SetupEnabled: 1
@@ -197,8 +199,8 @@ Transform:
   m_GameObject: {fileID: 4275698548040073108}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0404, y: 0, z: 0}
-  m_LocalScale: {x: 0.53999996, y: 0.81, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 516996002419149004}
@@ -218,8 +220,9 @@ MonoBehaviour:
   SlotIndex: 6
   SlotName: Center_Marker_Top
   AttachmentName: cake_race_end_screen/piece_1
+  Skin: default
   BonePath: root/BN_Meter_Root/BN_Center_Marker_Root/BN_Center_Marker_Top
-  MeshIndex: 6
+  MeshIndex: 1
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -334,6 +337,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 0
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &5868509310242444881
 GameObject:
   m_ObjectHideFlags: 0
@@ -418,8 +422,9 @@ MonoBehaviour:
   SlotIndex: 2
   SlotName: Meter_Red_Shine
   AttachmentName: cake_race_end_screen/meter_red_shine
+  Skin: default
   BonePath: root/BN_Meter_Root/BN_MeterFill_Center/BN_R_Meter_Fill_Shine
-  MeshIndex: 2
+  MeshIndex: 7
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -471,6 +476,7 @@ MonoBehaviour:
   SlotIndex: 4
   SlotName: Meter_Blue_Shine
   AttachmentName: cake_race_end_screen/meter_blue_shine
+  Skin: default
   BonePath: root/BN_Meter_Root/BN_MeterFill_Center/BN_L_Meter_Fill_Shine
   MeshIndex: 4
   SetupEnabled: 1
@@ -535,8 +541,8 @@ Transform:
   m_GameObject: {fileID: 6724632524237907855}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.014800072, y: 0.0029999614, z: 0}
-  m_LocalScale: {x: 9.5, y: 0.9599999, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5108518910179256112}
@@ -556,8 +562,9 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: Meter_BG
   AttachmentName: cake_race_end_screen/meter_frame_bg
+  Skin: default
   BonePath: root/BN_Meter_Root
-  MeshIndex: 0
+  MeshIndex: 2
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -652,8 +659,8 @@ Transform:
   m_GameObject: {fileID: 7212778836078241125}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.04280001, y: 0.022300005, z: 0}
-  m_LocalScale: {x: 0.5401552, y: 0.81010354, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4441136378978106420}
@@ -673,8 +680,9 @@ MonoBehaviour:
   SlotIndex: 7
   SlotName: Center_Marker_Bottom
   AttachmentName: cake_race_end_screen/piece_1
+  Skin: default
   BonePath: root/BN_Meter_Root/BN_Center_Marker_Root/BN_Center_Marker_Bottom
-  MeshIndex: 7
+  MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -770,8 +778,8 @@ Transform:
   m_GameObject: {fileID: 8590339397442393367}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.018599987, y: 0.025299996, z: 0}
-  m_LocalScale: {x: 9.58, y: 1.04, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5108518910179256112}
@@ -791,6 +799,7 @@ MonoBehaviour:
   SlotIndex: 5
   SlotName: Meter_Frame
   AttachmentName: cake_race_end_screen/meter_frame_1
+  Skin: default
   BonePath: root/BN_Meter_Root
   MeshIndex: 5
   SetupEnabled: 1

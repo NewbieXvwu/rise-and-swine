@@ -31,14 +31,14 @@ In this project, many member and type names are stored in data and looked up by 
 2. **`MethodCaller`** and **`PullButton.methodToCall`**: prefabs store method names and component names, looked up with `GetComponent(string)` and `GetMethod`. Code that calls `MethodCaller.SetMethod` names the method with `nameof`.
 3. **`EventProperty`**: buttons store the event they send as the **integer value** of `EventProperty.EventType`, so never reorder or renumber it. A UI event stores its `UIEvent.Type` as a number in a string, so never reorder or renumber `UIEvent.Type` either. Event classes are not looked up by name.
 4. **Messages**: the game's former `SendMessage` names (`Lit`, `TextUpdated`, `OnDataLoaded`, `VerticalScrollButtonActivate`, `On{Show,Hide,Enable,Disable}Button`) are now interfaces sent with `MessageDispatch` (`Assets/Scripts/Messages/`). A rename is a compile error, but keep the method names (MethodCaller and PullButton data may name them) and keep the receivers and their order exactly as `SendMessage` had them (`MessageDispatchTests`). `PullButton.methodToCall` is the only string message left; do not add new `SendMessage` / `BroadcastMessage` calls.
-5. **Save data keys**: `GameProgress` (`Progress.dat`, AES with a SHA1 check), `Settings.xml`, `Achievements.xml`, `PlayerPrefs` keys, and the contraption XML from `WPFPrefs` (`partType` is stored as the **integer value** of the enum, so never reorder or renumber `BasePart.PartType`). Some keys are built from an enum member's name (`"part_" + part.ToString()`), so renaming a `PartType`, `LootCrateType` or other key enum member changes them.
+5. **Save data keys**: `GameProgress` (`Progress.dat`, AES with a SHA1 check), `Settings.xml`, `PlayerPrefs` keys, and the contraption XML from `WPFPrefs` (`partType` is stored as the **integer value** of the enum, so never reorder or renumber `BasePart.PartType`). Some keys are built from an enum member's name (`"part_" + part.ToString()`), so renaming a `PartType`, `LootCrateType` or other key enum member changes them.
 6. **Unity YAML serialized field names** in prefabs and scenes. A rename needs `[FormerlySerializedAs("oldName")]`.
 7. **Unity asset bindings**: animation events name a method on the animated object (`StarLevelTransition.LoadLevel`, `CrossPromotionOverlay.DismissDialog`), animation curves name a component type, a field and a child path, and prefabs, scenes and assets find a MonoBehaviour or ScriptableObject class through its script file's GUID, so move a script together with its `.meta` and keep the class in that file. The name checker (`tools/check.py`) checks event receivers, script curves and script GUIDs in prefabs and scenes from their YAML; the EditMode tests in `Assets/Tests/NameGuards/` check Unity's own binding on prefab assets. Scenes are not opened in tests, because their Edit mode scripts leave state behind.
 
 Rules that follow from this:
 
 - If something can be written in code, do not use a string: use an interface, an enum or `nameof`.
-- If something must stay data-driven, it must be covered by a check: in `tools/check.py` (the Roslyn name checker in `tools/namecheck/`) when the code and data can be read without Unity, or in an EditMode test, which the local Unity check runs on every PR, when only Unity can resolve it (`Assets/Tests/NameGuards/`). Such a test must not run game code: read assets through the AssetDatabase, do not open scenes, and leave the Editor as it found it.
+- If something must stay data-driven, it must be covered by a check: in `tools/check.py` (the Roslyn name checker in `tools/namecheck/`) when the code and data can be read without Unity, or in an EditMode test, which the local Unity check runs on every PR that changes a file Unity reads, when only Unity can resolve it (`Assets/Tests/NameGuards/`). Such a test must not run game code: read assets through the AssetDatabase, do not open scenes, and leave the Editor as it found it.
 - Any lookup that fails ("not found") must log an error, never skip silently.
 - Changes that touch any of the seven lists above are made or approved by the main agent (Claude), and reviewed by a model from another provider.
 
@@ -62,7 +62,7 @@ Unless a task explicitly says it changes behaviour:
 
 ## Code style
 
-- New code: modern C# that Unity's compiler accepts, .NET naming (`PascalCase` types and members, `camelCase` locals and parameters, `m_` prefix only where the surrounding class already uses it for fields). No `this.` unless needed. Use `+=`/`-=` for events.
+- New code: modern C# that Unity's compiler accepts. One naming convention for all first-party code: `m_camelCase` for private and protected instance fields, `s_camelCase` for private static fields, `PascalCase` for types, constants and all other members, `camelCase` for locals and parameters. A MonoBehaviour or ScriptableObject has no public fields: use `[SerializeField] private` with a property. Plain data structs and DTOs may keep `PascalCase` public fields. No `this.` unless needed. Use `+=`/`-=` for events. The reasons and the plan for existing code are in `docs/plans/phase-h.md` (H3).
 - Indent with tabs, as most existing files do. Keep the file's existing encoding (most `.cs` files have a UTF-8 BOM) and line endings.
 - Comments explain *why*, especially when code preserves an odd original behaviour. Match the comment style of `Assets/Scripts/Assembly-CSharp/Desktop/`.
 - Code, comments, commit messages and PR descriptions are in English. Player-facing text goes through localization and must exist in all 8 languages.
@@ -72,6 +72,7 @@ Unless a task explicitly says it changes behaviour:
 ## Unity
 
 - **Sub-agents edit files only and do not open Unity**, unless the task says otherwise. Unity compiles and tests run in one integration worktree, or in CI.
+- **Never show a window on the maintainer's Mac.** They work on it while agents run. Start the Editor only with `-batchmode`, take screenshots with the offscreen Editor capture (`tools/screenshots/capture.py --editor`), and never launch a player build (the capture `.app` included) or anything else that opens a window or takes the focus. Work that needs a real player window, such as the player capture or timing that only happens when a frame is presented, runs on a macOS CI runner.
 - Only one Editor may have a project folder open at a time. Every worktree has its own `Library` (more than 10 GB, over ten minutes for the first import), so do not open Unity in a new worktree without being asked.
 - **Never open the main working directory with Unity 7.0.** Assets serialized by 7.0 cannot go back to 6.7. Unity 7.0 is only used in a separate, throwaway worktree, and nothing it writes is committed.
 - Drive a running Editor with the `unity` CLI (`unity command ...`), always with `--project-path <full path of your own checkout>`. Never drive an Editor that has a different checkout open. Never run `unity command console clear`. See `.claude/skills/unity-cli/SKILL.md` and `.claude/skills/unity-pipeline/SKILL.md`.
@@ -115,7 +116,8 @@ Why the code is the way it is, and which roads were tried and rejected, lives in
 - Commit messages: one plain English sentence in the imperative, no prefix, as in the existing history ("Fix the upside-down frame with RCAS"). Add a body when the why is not obvious.
 - Mechanical commits (formatting, reserialization, API Updater, bulk renames by tool) are separate commits with nothing else in them, and their hashes are added to `.git-blame-ignore-revs` in a follow-up commit.
 - High-risk changes are reviewed by a model from a different provider than the author.
-- Unity compile, tests and a Play mode smoke test for every PR run on the maintainer's Mac in the integration worktree: `tools/ci/local-unity-check.sh <pr>` posts the result as the `local-unity-tests` commit status.
+- Unity compile, tests and a Play mode smoke test for every PR run on the maintainer's Mac in the integration worktree: `tools/ci/local-unity-check.sh <pr>` posts the result as the `local-unity-tests` commit status. When the PR changes no file Unity reads (notes, docs, workflows, most of `tools/`), the script posts success at once without running Unity.
+- Checks run only where they can catch something. `tools/ci/affected.py` decides it from the changed files: the GitHub `Repository checks` of a PR skip the tool self-tests and actionlint that its files cannot affect, and every push to `main` runs all of them. When `git diff --name-only origin/main... | python3 -I tools/ci/affected.py any` prints `no` (for example a PR of notes and docs), the GitHub run repeats exactly the local `tools/check.py`: merge after the local run without waiting for GitHub. Otherwise wait for the checks it selects.
 
 ## Reporting back (sub-agents)
 

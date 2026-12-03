@@ -5549,6 +5549,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 0
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &1893743102748517
 GameObject:
   m_ObjectHideFlags: 0
@@ -6333,8 +6334,8 @@ Transform:
   m_GameObject: {fileID: 2448119096604718720}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0014000088, y: -0.039699994, z: 0}
-  m_LocalScale: {x: 0.15, y: 0.08, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4821252137497572}
@@ -6354,6 +6355,7 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: EpicWow
   AttachmentName: Epic
+  Skin: default
   BonePath: root/EpicWow
   MeshIndex: 0
   SetupEnabled: 1

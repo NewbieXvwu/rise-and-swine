@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 public class ButtonLock : MonoBehaviour
@@ -13,7 +14,8 @@ public class ButtonLock : MonoBehaviour
 
 	private void OnDisable()
 	{
-		isBeingUnlocked = GetComponent<Animation>().isPlaying;
+		AnimationPlayback playback = GetComponent<AnimationPlayback>();
+		isBeingUnlocked = playback && playback.IsPlaying;
 	}
 
 	private void Start()
@@ -66,14 +68,18 @@ public class ButtonLock : MonoBehaviour
 				return;
 			}
 		}
-		GetComponent<Animation>().Play();
+		AnimationPlayback playback = GetComponent<AnimationPlayback>();
+		if (!playback || !playback.Play())
+		{
+			Debug.LogError("ButtonLock could not play its unlock animation.", this);
+		}
 		if (m_unlockSound)
 		{
 			Singleton<AudioManager>.Instance.Play2dEffect(m_unlockSound);
 		}
 		if (m_unlockParticles)
 		{
-			StartCoroutine(StartParticles(GetComponent<Animation>().clip.length));
+			StartCoroutine(StartParticles(playback && playback.Clip ? playback.Clip.length : 0f));
 		}
 	}
 

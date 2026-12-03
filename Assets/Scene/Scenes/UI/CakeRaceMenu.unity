@@ -1318,7 +1318,7 @@ GameObject:
   - component: {fileID: 729}
   - component: {fileID: 595}
   - component: {fileID: 730}
-  - component: {fileID: 619}
+  - component: {fileID: 1242530771}
   m_Layer: 10
   m_Name: Leaderboard
   m_TagString: Untagged
@@ -12495,23 +12495,6 @@ RenderSettings:
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 0}
   m_UseRadianceAmbientProbe: 0
---- !u!111 &619
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 76}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 1
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!135 &623
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -67213,8 +67196,8 @@ Transform:
   m_GameObject: {fileID: 323707360}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.7545, y: -0.0088, z: 0}
-  m_LocalScale: {x: 1.5703876, y: 0.29210716, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 301}
@@ -67234,6 +67217,7 @@ MonoBehaviour:
   SlotIndex: 1
   SlotName: String
   AttachmentName: String
+  Skin: default
   BonePath: root/BN_Float_Vertical/BN_Float_Horizontal/BN_String
   MeshIndex: 1
   SetupEnabled: 1
@@ -67258,6 +67242,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 0
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!114 &481139545
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -67931,6 +67916,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 1
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &1039856161
 GameObject:
   m_ObjectHideFlags: 0
@@ -67958,7 +67944,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 3.8346417, y: 3.765493, z: 1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 368}
@@ -67978,6 +67964,7 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: BG_Shine
   AttachmentName: BG_Shine
+  Skin: default
   BonePath: root/BN_Float_Vertical/BN_Float_Horizontal/BN_String/BN_Shine
   MeshIndex: 0
   SetupEnabled: 1
@@ -68191,6 +68178,30 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 445}
   m_maskType: 0
+--- !u!114 &1242530771
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 76}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: 25c3839c99f242944e85d865a7abd119, type: 2}
+  m_ClipNames:
+  - ButtonShake
+  m_ClipWrapModes: 01000000i
+  m_PlayAutomatically: 1
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
 --- !u!114 &1323894466
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -68465,8 +68476,8 @@ Transform:
   m_GameObject: {fileID: 1375107426}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.049600005, y: 1.1416999, z: 0}
-  m_LocalScale: {x: 2.54, y: 3.05, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 223}
@@ -68486,6 +68497,7 @@ MonoBehaviour:
   SlotIndex: 2
   SlotName: TV_Balloon
   AttachmentName: TV_Balloon
+  Skin: default
   BonePath: root/BN_Float_Vertical/BN_Float_Horizontal/BN_Balloon
   MeshIndex: 2
   SetupEnabled: 1
@@ -68653,8 +68665,8 @@ Transform:
   m_GameObject: {fileID: 1917542532}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0014000088, y: -0.039699994, z: 0}
-  m_LocalScale: {x: 0.15, y: 0.08, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 372}
@@ -68674,6 +68686,7 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: EpicWow
   AttachmentName: Epic
+  Skin: default
   BonePath: root/EpicWow
   MeshIndex: 0
   SetupEnabled: 1

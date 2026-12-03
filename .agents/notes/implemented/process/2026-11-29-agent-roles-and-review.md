@@ -13,7 +13,7 @@ Status: implemented
 - **DeepSeek**：只用 DeepSeek Harness 的 opencode-go 渠道 `["opencode-go","deepseek-v4.1-flash"]`，推理强度 max；**不用官方渠道**。负责边界清晰、有测试兜底的实现。渠道不可见时暂停并告知所有者，不切换渠道。
 - **Gemini 4 Hydrogen**：只当审阅者，指令里要求"只列具体缺陷、每条给 `文件:行号`"，结论当线索自行核实。
 - **交叉审查**：高风险改动必须由另一家提供商的模型审查（DeepSeek 写的给 GPT 或 Gemini，GPT 写的给 Claude 或 Gemini，Claude 写的给 GPT）。
-- **每个 PR 的合并门槛**：Linux CI（`tools/check.py`，含 Roslyn 名字检查器和自测）通过，加上主代理在集成 worktree 跑 [`tools/ci/local-unity-check.sh`](../../../../tools/ci/local-unity-check.sh)（编译、EditMode/PlayMode 测试含严格物理回放、开屏→主菜单→1-1 冒烟），结果写成 `local-unity-tests` 状态。
+- **每个 PR 的合并门槛**：Linux CI（`tools/check.py`，含 Roslyn 名字检查器和自测）通过，加上主代理在集成 worktree 跑 [`tools/ci/local-unity-check.sh`](../../../../tools/ci/local-unity-check.sh)（编译、EditMode/PlayMode 测试含严格物理回放、开屏→主菜单→1-1 冒烟），结果写成 `local-unity-tests` 状态。哪些检查需要等，按改动的文件决定，见[按改动路径选择检查](2026-12-03-checks-by-changed-paths.md)。
 - **集成编辑器**：`../rise-and-swine-int` 里常驻一个 batch 模式 Editor，启动参数带 `-job-worker-count 0`（原因见 [物理回放测试](../testing/2026-11-29-physics-replay-tests.md)）。子代理默认不开 Unity；需要 Unity 的任务（URP、Input System、F3）在自己的 worktree 里开 batch Editor，并且永远不驱动别人的 Editor。
 
 ## Alternatives considered

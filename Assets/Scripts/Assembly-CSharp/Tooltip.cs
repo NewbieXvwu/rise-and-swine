@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using RiseAndSwine.Modding;
 using TMPro;
 using UnityEngine;
 
@@ -24,6 +25,7 @@ public class Tooltip : MonoBehaviour
 		}
 		transform.localScale = Vector3.one * 0.001f;
 		hudCamera = Singleton<GuiManager>.Instance.FindCamera();
+		m_playback = GetComponent<AnimationPlayback>();
 	}
 
 	private IEnumerator Start()
@@ -34,7 +36,7 @@ public class Tooltip : MonoBehaviour
 			yield break;
 		}
 		SetText(thisLocaleKey);
-		GetComponent<Animation>().Play("TooltipOpen");
+		Play("TooltipOpen");
 		yield break;
 	}
 
@@ -46,7 +48,7 @@ public class Tooltip : MonoBehaviour
 		}
 		if (followTarget)
 		{
-			if (hudCamera && background && !GetComponent<Animation>().isPlaying)
+			if (hudCamera && background && !IsPlaying())
 			{
 				Vector3 vector = Vector3.right * ((float)Screen.width / (float)Screen.height) * hudCamera.orthographicSize;
 				Vector3 vector2 = Vector3.right * (transform.position.x + background.GetComponent<Renderer>().bounds.size.x) + Vector3.up * (transform.position.y + background.GetComponent<Renderer>().bounds.size.y);
@@ -67,18 +69,31 @@ public class Tooltip : MonoBehaviour
 	private void Close()
 	{
 		closing = true;
-		GetComponent<Animation>().Play("TooltipClose");
+		Play("TooltipClose");
 		StartCoroutine(DelayClose());
 	}
 
 	private IEnumerator DelayClose()
 	{
-		while (GetComponent<Animation>().isPlaying)
+		while (IsPlaying())
 		{
 			yield return null;
 		}
 		Destroy(gameObject);
 		yield break;
+	}
+
+	private void Play(string clip)
+	{
+		if (!m_playback || !m_playback.Play(clip))
+		{
+			Debug.LogError($"Tooltip could not play '{clip}'.", this);
+		}
+	}
+
+	private bool IsPlaying()
+	{
+		return m_playback && m_playback.IsPlaying;
 	}
 
 	private void SetText(string localeKey)
@@ -111,6 +126,8 @@ public class Tooltip : MonoBehaviour
 	private TextMeshPro infoText;
 
 	private bool closing;
+
+	private AnimationPlayback m_playback;
 
 	private string thisLocaleKey = string.Empty;
 

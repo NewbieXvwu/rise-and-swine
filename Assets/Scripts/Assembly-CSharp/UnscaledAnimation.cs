@@ -1,15 +1,33 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Modding;
+using UnityEngine;
 
 public class UnscaledAnimation : MonoBehaviour
 {
+	private void Start()
+	{
+		if (!animation)
+		{
+			Debug.LogError("UnscaledAnimation requires an AnimationPlayback.", this);
+		}
+	}
+
 	private void Update()
 	{
-		if (animation.isPlaying && Time.timeScale != 1f)
+		if (!animation)
 		{
-			animation[animation.clip.name].time = (time += Time.unscaledDeltaTime);
+			return;
+		}
+		PlaybackState state = animation.GetState(animation.Clip);
+		if (state == null)
+		{
+			return;
+		}
+		if (animation.IsPlaying && Time.timeScale != 1f)
+		{
+			state.Time = (time += Time.unscaledDeltaTime);
 			animation.Sample();
 		}
-		if (animation[animation.clip.name].time > animation.clip.length)
+		if (state.Time > animation.Clip.length)
 		{
 			animation.Stop();
 			time = 0f;
@@ -17,7 +35,7 @@ public class UnscaledAnimation : MonoBehaviour
 	}
 
 	[SerializeField]
-	private Animation animation;
+	private AnimationPlayback animation;
 
 	private bool playing;
 

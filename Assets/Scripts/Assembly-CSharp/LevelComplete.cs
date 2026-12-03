@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 public class LevelComplete : WPFMonoBehaviour
@@ -749,20 +750,18 @@ public class LevelComplete : WPFMonoBehaviour
 		if (reward.HasLocked())
 		{
 			reward.ShowLocked();
-			GameObject.Find("Rewards").GetComponent<Animation>().Play("RewardAnimation");
+			Play(GameObject.Find("Rewards"), "RewardAnimation");
 			yield return new WaitForSeconds(0.75f);
 		}
-		reward.transform.FindChildRecursively("JokerLevelButton").transform.Find("Lock").GetComponent<Animation>().Play("LevelCompleteLockAnimation");
+		Play(reward.transform.FindChildRecursively("JokerLevelButton").transform.Find("Lock"), "LevelCompleteLockAnimation");
 		yield return new WaitForSeconds(0.75f);
 		foreach (ParticleSystem particleSystem in GameObject.Find(rewardBonusLevelName).transform.Find("Open").GetComponentsInChildren<ParticleSystem>())
 		{
 			particleSystem.Play();
 		}
 		reward.ShowOpen();
-		GameObject.Find("PigLevelCompleteBL").GetComponent<Animation>().wrapMode = WrapMode.Loop;
-		GameObject.Find("PigLevelCompleteBL").GetComponent<Animation>().Play("PigLevelCompleteAnimation");
-		GameObject.Find("Pig_ShadowBL").GetComponent<Animation>().wrapMode = WrapMode.Loop;
-		GameObject.Find("Pig_ShadowBL").GetComponent<Animation>().Play("LevelCompleteShadowAnimation");
+		PlayLoop(GameObject.Find("PigLevelCompleteBL"), "PigLevelCompleteAnimation");
+		PlayLoop(GameObject.Find("Pig_ShadowBL"), "LevelCompleteShadowAnimation");
 		yield break;
 	}
 
@@ -798,7 +797,7 @@ public class LevelComplete : WPFMonoBehaviour
 		lp3.GetComponent<Renderer>().enabled = (stars == 3);
 		if (bPlayRewardAnim)
 		{
-			transform.Find("Rewards").GetComponent<Animation>().Play("RewardAnimation");
+			Play(transform.Find("Rewards"), "RewardAnimation");
 			yield return new WaitForSeconds(0.65f);
 		}
 		if (stars >= 2)
@@ -811,16 +810,16 @@ public class LevelComplete : WPFMonoBehaviour
 		yield return new WaitForSeconds(0.1f);
 		if (stars == 1)
 		{
-			lp.GetComponent<Animation>().Play("LevelCompleteLonePig1Star");
+			Play(lp, "LevelCompleteLonePig1Star");
 		}
 		else if (stars == 2)
 		{
-			lp2.GetComponent<Animation>().Play("LevelCompleteLonePig1Star");
+			Play(lp2, "LevelCompleteLonePig1Star");
 		}
 		else
 		{
-			lonePig.GetComponent<Animation>().Play("PigLevelCompleteAnimation");
-			lp3.GetComponent<Animation>().Play("LevelCompleteLonePig1Star");
+			Play(lonePig, "PigLevelCompleteAnimation");
+			Play(lp3, "LevelCompleteLonePig1Star");
 			yield return new WaitForSeconds(0.73f);
 			for (; ; )
 			{
@@ -854,20 +853,18 @@ public class LevelComplete : WPFMonoBehaviour
 		if (reward.HasLocked())
 		{
 			reward.ShowLocked();
-			GameObject.Find("Rewards").GetComponent<Animation>().Play("RewardAnimation");
+			Play(GameObject.Find("Rewards"), "RewardAnimation");
 			yield return new WaitForSeconds(0.75f);
 		}
-		GameObject.Find("Sandbox").transform.Find("Lock").GetComponent<Animation>().Play("LevelCompleteLockAnimation");
+		Play(GameObject.Find("Sandbox").transform.Find("Lock"), "LevelCompleteLockAnimation");
 		yield return new WaitForSeconds(0.6f);
 		foreach (ParticleSystem particleSystem in GameObject.Find("SandboxUnlock").transform.Find("Open").GetComponentsInChildren<ParticleSystem>())
 		{
 			particleSystem.Play();
 		}
 		reward.ShowOpen();
-		GameObject.Find("PigLevelCompleteSB").GetComponent<Animation>().wrapMode = WrapMode.Loop;
-		GameObject.Find("PigLevelCompleteSB").GetComponent<Animation>().Play("PigLevelCompleteAnimation");
-		GameObject.Find("Pig_ShadowSB").GetComponent<Animation>().wrapMode = WrapMode.Loop;
-		GameObject.Find("Pig_ShadowSB").GetComponent<Animation>().Play("LevelCompleteShadowAnimation");
+		PlayLoop(GameObject.Find("PigLevelCompleteSB"), "PigLevelCompleteAnimation");
+		PlayLoop(GameObject.Find("Pig_ShadowSB"), "LevelCompleteShadowAnimation");
 		yield break;
 	}
 
@@ -877,11 +874,9 @@ public class LevelComplete : WPFMonoBehaviour
 		RewardView reward = GameObject.Find("Rewards").transform.Find("UnlockPart").GetComponent<RewardView>();
 		reward.ShowOpen();
 		reward.SetPart(m_unlockedPart);
-		GameObject.Find("Rewards").GetComponent<Animation>().Play("RewardAnimation");
-		GameObject.Find("PigLevelComplete").GetComponent<Animation>().wrapMode = WrapMode.Loop;
-		GameObject.Find("PigLevelComplete").GetComponent<Animation>().Play("PigLevelCompleteAnimation");
-		GameObject.Find("Pig_Shadow").GetComponent<Animation>().wrapMode = WrapMode.Loop;
-		GameObject.Find("Pig_Shadow").GetComponent<Animation>().Play("LevelCompleteShadowAnimation");
+		Play(GameObject.Find("Rewards"), "RewardAnimation");
+		PlayLoop(GameObject.Find("PigLevelComplete"), "PigLevelCompleteAnimation");
+		PlayLoop(GameObject.Find("Pig_Shadow"), "LevelCompleteShadowAnimation");
 		yield break;
 	}
 
@@ -896,11 +891,9 @@ public class LevelComplete : WPFMonoBehaviour
 			reward.transform.Find("Open/RaceLevelButton/LevelNumber").GetComponent<TextMeshPro>().text = m_raceLevelNumber.m_levelNumber;
 			reward.transform.Find("Open/RaceLevelButton").GetComponent<Button>().MethodToCall.SetParameter(m_raceLevelNumber.m_identifier);
 		}
-		GameObject.Find("Rewards").GetComponent<Animation>().Play("RewardAnimation");
-		GameObject.Find("PigLevelComplete").GetComponent<Animation>().wrapMode = WrapMode.Loop;
-		GameObject.Find("PigLevelComplete").GetComponent<Animation>().Play("PigLevelCompleteAnimation");
-		GameObject.Find("Pig_Shadow").GetComponent<Animation>().wrapMode = WrapMode.Loop;
-		GameObject.Find("Pig_Shadow").GetComponent<Animation>().Play("LevelCompleteShadowAnimation");
+		Play(GameObject.Find("Rewards"), "RewardAnimation");
+		PlayLoop(GameObject.Find("PigLevelComplete"), "PigLevelCompleteAnimation");
+		PlayLoop(GameObject.Find("Pig_Shadow"), "LevelCompleteShadowAnimation");
 		yield break;
 	}
 
@@ -993,7 +986,7 @@ public class LevelComplete : WPFMonoBehaviour
 		if (episode != string.Empty && Singleton<GameManager>.Instance.CurrentEpisodeThreeStarred() && !GameProgress.IsEpisodeThreeStarred(episode))
 		{
 			GameProgress.SetEpisodeThreeStarred(episode, true);
-			m_episodeThreeStarStamp.GetComponent<Animation>().Play();
+			Play(m_episodeThreeStarStamp);
 			GameObject gameObject = (!(episode == "RaceLevelSelection")) ? Instantiate<GameObject>(episodeTitles[episodeIndex]) : Instantiate<GameObject>(roadHogsTitle);
 			gameObject.transform.parent = m_episodeThreeStarStamp.transform;
 			gameObject.transform.localPosition = new Vector3(0f, 0.345f, 0f);
@@ -1029,7 +1022,7 @@ public class LevelComplete : WPFMonoBehaviour
 	{
 		yield return new WaitForSeconds(delay);
 		star.SetActive(true);
-		star.GetComponent<Animation>().Play(anim);
+		Play(star, anim);
 		yield return new WaitForSeconds(0.5f);
 		Singleton<AudioManager>.Instance.Play2dEffect(starAudio);
 		StartCoroutine(ShakeCamera(16f));
@@ -1050,7 +1043,7 @@ public class LevelComplete : WPFMonoBehaviour
 		{
 			yield return new WaitForSeconds(delay);
 			star.SetActive(true);
-			star.GetComponent<Animation>().Play(anim);
+			Play(star, anim);
 			yield return new WaitForSeconds(0.5f);
 			if (starAudio)
 			{
@@ -1270,4 +1263,70 @@ public class LevelComplete : WPFMonoBehaviour
 		UnlockNextLevelButton,
 		None
 	}
+
+	private static void Play(GameObject target, string clip)
+	{
+		AnimationPlayback playback = target ? target.GetComponent<AnimationPlayback>() : null;
+		if (playback)
+		{
+			playback.Play(clip);
+			return;
+		}
+		Debug.LogError($"LevelComplete cannot play '{clip}': {PathOf(target)} has no AnimationPlayback.", target);
+	}
+
+	private static void Play(Transform target, string clip)
+	{
+		Play(target ? target.gameObject : null, clip);
+	}
+
+	private static void Play(GameObject target)
+	{
+		AnimationPlayback playback = target ? target.GetComponent<AnimationPlayback>() : null;
+		if (playback)
+		{
+			playback.Play();
+			return;
+		}
+		Debug.LogError($"LevelComplete cannot play the default clip: {PathOf(target)} has no AnimationPlayback.", target);
+	}
+
+
+
+	private static string PathOf(GameObject target)
+	{
+		if (!target)
+		{
+			return "<missing>";
+		}
+		string path = target.name;
+		for (Transform parent = target.transform.parent; parent; parent = parent.parent)
+		{
+			path = parent.name + "/" + path;
+		}
+		return path;
+	}
+
+	private static void Play(Transform target)
+	{
+		Play(target ? target.gameObject : null);
+	}
+
+	private static void PlayLoop(GameObject target, string clip)
+	{
+		AnimationPlayback playback = target ? target.GetComponent<AnimationPlayback>() : null;
+		if (playback)
+		{
+			playback.WrapMode = PlaybackWrapMode.Loop;
+			playback.Play(clip);
+			return;
+		}
+		Debug.LogError($"LevelComplete cannot loop '{clip}': {PathOf(target)} has no AnimationPlayback.", target);
+	}
+
+	private static void PlayLoop(Transform target, string clip)
+	{
+		PlayLoop(target ? target.gameObject : null, clip);
+	}
+
 }
