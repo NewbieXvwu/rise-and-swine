@@ -3456,28 +3456,22 @@ MonoBehaviour:
   - Record: 0
     Object: {fileID: 8412347394217548890}
     LevelValues:
-    - Path: 00000000i
-      Component: 0
+    - Target: {fileID: 8406762204958723412}
       Member: 0
       Value: {x: 109.2868, y: 0.4775939, z: 0, w: 0}
-    - Path: 00000000i
-      Component: 1
+    - Target: {fileID: 8427074034174918678}
       Member: 7
       Value: {x: 0.1529412, y: 0.6627451, z: 0.7568628, w: 0}
-    - Path: 00000000i
-      Component: 1
+    - Target: {fileID: 8427074034174918678}
       Member: 8
       Value: {x: 23.05, y: 0, z: 0, w: 0}
-    - Path: 00000000i
-      Component: 6
+    - Target: {fileID: 6616506350793887622}
       Member: 6
       Value: {x: 1, y: 0, z: 0, w: 0}
-    - Path: 01000000i
-      Component: 0
+    - Target: {fileID: 8406580581577379256}
       Member: 0
       Value: {x: 0, y: 0, z: -110, w: 0}
-    - Path: 01000000i
-      Component: 1
+    - Target: {fileID: 8427290942119416126}
       Member: 8
       Value: {x: 10, y: 0, z: 0, w: 0}
   - Record: 1
@@ -3486,245 +3480,199 @@ MonoBehaviour:
   - Record: 22
     Object: {fileID: 3457949032361510214}
     LevelValues:
-    - Path: 
-      Component: 0
+    - Target: {fileID: 3452714420418489343}
       Member: 1
       Value: {x: 0, y: 0, z: 0.3826835, w: 0.9238796}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 3452714420418489343}
       Member: 0
       Value: {x: -119.01, y: 75.22, z: 0, w: 0}
-    - Path: 
-      Component: 6
+    - Target: {fileID: 3403363728558696835}
       Member: 5
       Value: {x: 0, y: 0, z: 0, w: 0}
   - Record: 23
     Object: {fileID: 5693965561312912513}
     LevelValues:
-    - Path: 
-      Component: 0
+    - Target: {fileID: 5697788726695217720}
       Member: 1
       Value: {x: 0, y: 0, z: 0.3826835, w: 0.9238796}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 5697788726695217720}
       Member: 0
       Value: {x: -225.72, y: 66.72, z: 0, w: 0}
   - Record: 54
     Object: {fileID: 6387406752026347638}
     LevelValues:
-    - Path: 
-      Component: 1
+    - Target: {fileID: 6428691162011833190}
       Member: 6
       Value: {x: 1, y: 0, z: 0, w: 0}
   - Record: 70
     Object: {fileID: 7645736476129638831}
     LevelValues:
-    - Path: 
-      Component: 0
+    - Target: {fileID: 7642355456554476640}
       Member: 1
       Value: {x: 0, y: 0, z: 0, w: 1}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 7642355456554476640}
       Member: 0
       Value: {x: 60.027, y: 49.387, z: -2.13, w: 0}
   - Record: 71
     Object: {fileID: 1384983673132431397}
     LevelValues:
-    - Path: 
-      Component: 0
+    - Target: {fileID: 1381609250626774506}
       Member: 1
       Value: {x: 0, y: 0, z: 0, w: 1}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 1381609250626774506}
       Member: 0
       Value: {x: 62.162, y: 49.4, z: -2.13, w: 0}
   - Record: 72
     Object: {fileID: 7102568615353132584}
     LevelValues:
-    - Path: 
-      Component: 0
+    - Target: {fileID: 7099187715701259239}
       Member: 1
       Value: {x: 0, y: 0, z: 1, w: -0.00000004371139}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 7099187715701259239}
       Member: 0
       Value: {x: 61.093, y: 49.401, z: -2.13, w: 0}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 7099187715701259239}
       Member: 2
       Value: {x: 1, y: 1, z: 1, w: 0}
   - Record: 73
     Object: {fileID: 4008933003342432026}
     LevelValues:
-    - Path: 
-      Component: 0
+    - Target: {fileID: 4011570626775562221}
       Member: 1
       Value: {x: 0, y: 0, z: 0, w: 1}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 4011570626775562221}
       Member: 0
       Value: {x: 122.01, y: 64.15, z: -2.13, w: 0}
-    - Path: 00000000i
-      Component: 0
+    - Target: {fileID: 4011022661504369296}
       Member: 1
       Value: {x: 0, y: 0, z: 0, w: 1}
-    - Path: 01000000i
-      Component: 0
+    - Target: {fileID: 4011253548878234796}
       Member: 0
       Value: {x: 8.499886, y: -0.04654694, z: 0, w: 0}
   - Record: 74
     Object: {fileID: 7554869199934887645}
     LevelValues:
-    - Path: 
-      Component: 0
+    - Target: {fileID: 7552538849527326487}
       Member: 1
       Value: {x: 0, y: 0, z: 0.2541808, w: 0.9671568}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 7552538849527326487}
       Member: 0
       Value: {x: 175.6805, y: 15.73039, z: -1.225, w: 0}
   - Record: 75
     Object: {fileID: 748772304288437498}
     LevelValues:
-    - Path: 
-      Component: 0
+    - Target: {fileID: 751763480778125187}
       Member: 1
       Value: {x: 0, y: 0, z: -0.5046452, w: 0.8633268}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 751763480778125187}
       Member: 0
       Value: {x: -0.02954102, y: 56.83039, z: -1.225, w: 0}
   - Record: 76
     Object: {fileID: 71359581717918465}
     LevelValues:
-    - Path: 
-      Component: 0
+    - Target: {fileID: 65937778156824287}
       Member: 1
       Value: {x: 0, y: 0, z: 0, w: 1}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 65937778156824287}
       Member: 0
       Value: {x: -23.155, y: 101.52, z: -5, w: 0}
   - Record: 77
     Object: {fileID: 8999201695366263436}
     LevelValues:
-    - Path: 
-      Component: 0
+    - Target: {fileID: 9000855989863401973}
       Member: 1
       Value: {x: 0, y: 0, z: -0.006747561, w: 0.9999772}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 9000855989863401973}
       Member: 0
       Value: {x: 174.971, y: 53.129, z: -1.23, w: 0}
   - Record: 78
     Object: {fileID: 3436183313845035837}
     LevelValues:
-    - Path: 
-      Component: 0
+    - Target: {fileID: 3438500113731204835}
       Member: 1
       Value: {x: 0, y: 0, z: -0.2098905, w: 0.977725}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 3438500113731204835}
       Member: 0
       Value: {x: 182.198, y: 73.08, z: -1.225, w: 0}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 3438500113731204835}
       Member: 2
       Value: {x: -1, y: 1, z: 1, w: 0}
   - Record: 79
     Object: {fileID: 9182876570907399998}
     LevelValues:
-    - Path: 
-      Component: 0
+    - Target: {fileID: 9185208012379268852}
       Member: 1
       Value: {x: 0, y: 0, z: -0.9211858, w: 0.3891231}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 9185208012379268852}
       Member: 0
       Value: {x: 148.1605, y: 85.59039, z: -1.225, w: 0}
   - Record: 80
     Object: {fileID: 8767341788721831417}
     LevelValues:
-    - Path: 
-      Component: 0
+    - Target: {fileID: 8764350608339936896}
       Member: 1
       Value: {x: 0, y: 0, z: 0.1442498, w: 0.9895414}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 8764350608339936896}
       Member: 0
       Value: {x: -26.98, y: 42.447, z: -1.225, w: 0}
   - Record: 81
     Object: {fileID: 2630636094978350725}
     LevelValues:
-    - Path: 
-      Component: 0
+    - Target: {fileID: 2636332776370752347}
       Member: 1
       Value: {x: 0, y: 0, z: 0, w: 1}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 2636332776370752347}
       Member: 0
       Value: {x: 139.547, y: 68.483, z: 5.875, w: 0}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 2636332776370752347}
       Member: 2
       Value: {x: 0, y: 0, z: 0, w: 0}
   - Record: 82
     Object: {fileID: 4767426703050868677}
     LevelValues:
-    - Path: 
-      Component: 0
+    - Target: {fileID: 4773404893862040091}
       Member: 1
       Value: {x: 0, y: 0, z: 0, w: 1}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 4773404893862040091}
       Member: 0
       Value: {x: 12.08347, y: 98.37939, z: 5.875, w: 0}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 4773404893862040091}
       Member: 2
       Value: {x: 0, y: 0, z: 0, w: 0}
   - Record: 83
     Object: {fileID: 7474105905014429983}
     LevelValues:
-    - Path: 
-      Component: 0
+    - Target: {fileID: 7471755974814590881}
       Member: 1
       Value: {x: 0, y: 0, z: 0, w: 1}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 7471755974814590881}
       Member: 0
       Value: {x: 30.35046, y: -18.36961, z: -2.125, w: 0}
   - Record: 84
     Object: {fileID: 4373824987425818548}
     LevelValues:
-    - Path: 
-      Component: 0
+    - Target: {fileID: 4369954150926987358}
       Member: 1
       Value: {x: 0, y: 0, z: 0, w: 1}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 4369954150926987358}
       Member: 0
       Value: {x: 139.5235, y: 68.58039, z: -1.925, w: 0}
   - Record: 85
     Object: {fileID: 1686815373949830705}
     LevelValues:
-    - Path: 
-      Component: 0
+    - Target: {fileID: 1684405363360101706}
       Member: 1
       Value: {x: 0, y: 0, z: 0, w: 1}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 1684405363360101706}
       Member: 0
       Value: {x: 12.07547, y: 98.48038, z: -1.925, w: 0}
   - Record: 86
     Object: {fileID: 1912985814586997216}
     LevelValues:
-    - Path: 
-      Component: 0
+    - Target: {fileID: 1911454136278492846}
       Member: 1
       Value: {x: 0, y: 0, z: -0.7071068, w: 0.7071068}
-    - Path: 
-      Component: 0
+    - Target: {fileID: 1911454136278492846}
       Member: 0
       Value: {x: 173.8705, y: 52.51039, z: -2.125, w: 0}
   - Record: 137
@@ -7185,6 +7133,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 466aafd14d56359e449f5eab4fe6846e, type: 3}
+--- !u!54 &3403363728558696835 stripped
+Rigidbody:
+  m_CorrespondingSourceObject: {fileID: 54068759131675011, guid: 466aafd14d56359e449f5eab4fe6846e, type: 3}
+  m_PrefabInstance: {fileID: 3457421428143288320}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &3452714420418489343 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4990686040710143, guid: 466aafd14d56359e449f5eab4fe6846e, type: 3}
@@ -7287,6 +7240,16 @@ PrefabInstance:
 --- !u!1 &4008933003342432026 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1919216493014899, guid: f99f5ad3cb85baa942dfe1000fdd2386, type: 3}
+  m_PrefabInstance: {fileID: 4009407461286013033}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &4011022661504369296 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4016567998376697, guid: f99f5ad3cb85baa942dfe1000fdd2386, type: 3}
+  m_PrefabInstance: {fileID: 4009407461286013033}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &4011253548878234796 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4102339173117125, guid: f99f5ad3cb85baa942dfe1000fdd2386, type: 3}
   m_PrefabInstance: {fileID: 4009407461286013033}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &4011570626775562221 stripped
@@ -7862,6 +7825,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4055419978737838, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
   m_PrefabInstance: {fileID: 6386186940779819967}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &6428691162011833190 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+  m_PrefabInstance: {fileID: 6386186940779819967}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6387406752026347638}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52ca99132434dc8c4ece74be9fb7527a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1001 &7103830190676424333
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -8202,6 +8176,16 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 6616506350793887622}
   m_SourcePrefab: {fileID: 100100000, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+--- !u!4 &8406580581577379256 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4671757659066236, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+  m_PrefabInstance: {fileID: 8411233784286085828}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8406762204958723412 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4614791274270608, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+  m_PrefabInstance: {fileID: 8411233784286085828}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &8409490376938900625 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4000567296872021, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
@@ -8250,6 +8234,16 @@ MonoBehaviour:
     zoom: 7
     easing: 3
   m_animationTime: 10
+--- !u!20 &8427074034174918678 stripped
+Camera:
+  m_CorrespondingSourceObject: {fileID: 20353749449507538, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+  m_PrefabInstance: {fileID: 8411233784286085828}
+  m_PrefabAsset: {fileID: 0}
+--- !u!20 &8427290942119416126 stripped
+Camera:
+  m_CorrespondingSourceObject: {fileID: 20676288860001274, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+  m_PrefabInstance: {fileID: 8411233784286085828}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &8767984064521054894
 PrefabInstance:
   m_ObjectHideFlags: 0
