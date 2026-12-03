@@ -475,11 +475,47 @@ namespace RiseAndSwine.Modding
 			for (int i = 0; i < m_PlaybackCurves.Length; i++)
 			{
 				PlaybackCurveBinding binding = m_PlaybackCurves[i];
-				if (binding == null || binding.clip != target.Name || binding.property != "m_Enabled" || binding.curve == null)
+				if (binding == null || binding.clip != target.Name || binding.curve == null)
 				{
 					continue;
 				}
-				enabled = binding.curve.Evaluate(time) > 0.5f;
+				if (binding.property == "m_Enabled" && string.IsNullOrEmpty(binding.path))
+				{
+					enabled = binding.curve.Evaluate(time) > 0.5f;
+					continue;
+				}
+				if (!binding.property.StartsWith("color.", StringComparison.Ordinal) || string.IsNullOrEmpty(binding.path))
+				{
+					continue;
+				}
+				Transform targetTransform = transform.Find(binding.path);
+				IPlaybackColorTarget colorTarget = null;
+				if (targetTransform)
+				{
+					foreach (MonoBehaviour behaviour in targetTransform.GetComponents<MonoBehaviour>())
+					{
+						if (behaviour is IPlaybackColorTarget candidate)
+						{
+							colorTarget = candidate;
+							break;
+						}
+					}
+				}
+				if (colorTarget == null)
+				{
+					Debug.LogError($"AnimationPlayback could not resolve IPlaybackColorTarget at '{binding.path}'.", this);
+					continue;
+				}
+				Color color = colorTarget.PlaybackColor;
+				float value = binding.curve.Evaluate(time);
+				switch (binding.property)
+				{
+					case "color.r": color.r = value; break;
+					case "color.g": color.g = value; break;
+					case "color.b": color.b = value; break;
+					case "color.a": color.a = value; break;
+				}
+				colorTarget.PlaybackColor = color;
 			}
 		}
 

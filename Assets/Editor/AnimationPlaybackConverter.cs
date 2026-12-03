@@ -129,6 +129,24 @@ public static class AnimationPlaybackConverter
 
 	private static readonly string[] HardCaseClips = { "EpisodeThreeStarStamp" };
 
+	private static readonly string[] LegacyBatch1Assets =
+	{
+		"Assets/Resources/ui/tooltip.prefab",
+		"Assets/Prefab/SandBox_Toggle.prefab",
+		"Assets/Prefab/ContentNotAvailable.prefab",
+		"Assets/Prefab/InGameFlightMenu.prefab",
+	};
+
+	private static readonly string[] LegacyBatch1Clips =
+	{
+		"TooltipOpen",
+		"TooltipClose",
+		"Sandbox_Toggle",
+		"Episodes_To_SandBox",
+		"ContentNotAvailable",
+		"SandboxStarCounterCompleted",
+	};
+
 	private static readonly string[] LevelCompleteSharedAssets =
 	{
 		"Assets/Prefab/PartButtonLock.prefab",
@@ -306,7 +324,6 @@ public static class AnimationPlaybackConverter
 	private static readonly HashSet<string> LegacyAnimationConsumers = new HashSet<string>(StringComparer.Ordinal)
 	{
 		"CompactEpisodeSelector",
-		"DessertsCounter",
 		"Effector",
 		"LevelManager",
 		"MainMenu",
@@ -315,9 +332,7 @@ public static class AnimationPlaybackConverter
 		"RandomAnimPlay",
 		"RewardPigRescuePopup",
 		"SchematicButton",
-		"StarsCounter",
 		"ToolboxButton",
-		"Tooltip",
 	};
 
 	private static readonly string[] PilotAssets =
@@ -453,6 +468,17 @@ public static class AnimationPlaybackConverter
 	public static ConversionReport[] ConvertLevelComplete()
 	{
 		return ConvertBatch("Level complete", LevelCompleteAssets, LevelCompleteClips);
+	}
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert Legacy Batch 1")]
+	public static void ConvertLegacyBatch1()
+	{
+		ConvertLegacyBatch1Batch();
+	}
+
+	public static ConversionReport[] ConvertLegacyBatch1Batch()
+	{
+		return ConvertBatch("Legacy batch 1", LegacyBatch1Assets, LegacyBatch1Clips);
 	}
 
 	[MenuItem("Tools/Rise and Swine/Animation/Convert LevelComplete Shared")]
@@ -1183,6 +1209,34 @@ public static class AnimationPlaybackConverter
 			return;
 		}
 
+		foreach (var group in animations.GroupBy(animation => animation.gameObject))
+		{
+			if (group.Count() < 2)
+			{
+				continue;
+			}
+			Animation keep = group.First();
+			foreach (Animation extra in group.Skip(1))
+			{
+				keep.playAutomatically |= extra.playAutomatically;
+				keep.enabled |= extra.enabled;
+				if (!keep.clip)
+				{
+					keep.clip = extra.clip;
+				}
+				foreach (AnimationClip clip in ReadClips(extra))
+				{
+					if (!clip || ReadClips(keep).Contains(clip))
+					{
+						continue;
+					}
+					keep.AddClip(clip, clip.name);
+				}
+				UnityEngine.Object.DestroyImmediate(extra, true);
+			}
+			Debug.LogWarning($"Merged multiple Animation components on {PathOf(keep.transform)} in {assetPath} into one before conversion.", keep);
+		}
+		animations = root.GetComponentsInChildren<Animation>(true);
 		var converted = new HashSet<Animation>();
 		foreach (Animation animation in animations)
 		{
@@ -1393,11 +1447,13 @@ public static class AnimationPlaybackConverter
 			}
 			foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(original))
 			{
-				if (binding.type != typeof(Animation) || binding.propertyName != "m_Enabled")
+				bool animationEnabled = binding.type == typeof(Animation) && binding.propertyName == "m_Enabled";
+				bool animateColor = binding.type == typeof(AnimateColor) && binding.propertyName.StartsWith("color.", StringComparison.Ordinal);
+				if (!animationEnabled && !animateColor)
 				{
 					continue;
 				}
-				if (!string.IsNullOrEmpty(binding.path))
+				if (animationEnabled && !string.IsNullOrEmpty(binding.path))
 				{
 					throw new InvalidOperationException($"{original.name} animates Animation.m_Enabled at child path '{binding.path}', which AnimationPlayback cannot apply.");
 				}
@@ -1410,7 +1466,7 @@ public static class AnimationPlaybackConverter
 				{
 					Clip = mapped[i] ? mapped[i].name : original.name,
 					Path = binding.path,
-					Property = "m_Enabled",
+					Property = animationEnabled ? "m_Enabled" : binding.propertyName,
 					Curve = curve,
 				});
 			}
@@ -1439,7 +1495,9 @@ public static class AnimationPlaybackConverter
 			}
 			foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(original))
 			{
-				if (binding.type != typeof(Animation) || binding.propertyName != "m_Enabled")
+				bool animationEnabled = binding.type == typeof(Animation) && binding.propertyName == "m_Enabled";
+				bool animateColor = binding.type == typeof(AnimateColor) && binding.propertyName.StartsWith("color.", StringComparison.Ordinal);
+				if (!animationEnabled && !animateColor)
 				{
 					continue;
 				}
@@ -1450,7 +1508,7 @@ public static class AnimationPlaybackConverter
 					SerializedProperty entry = curves.GetArrayElementAtIndex(j);
 					if (entry.FindPropertyRelative("clip").stringValue == clipName
 						&& entry.FindPropertyRelative("path").stringValue == binding.path
-						&& entry.FindPropertyRelative("property").stringValue == "m_Enabled")
+						&& entry.FindPropertyRelative("property").stringValue == (animationEnabled ? "m_Enabled" : binding.propertyName))
 					{
 						found = true;
 						break;
