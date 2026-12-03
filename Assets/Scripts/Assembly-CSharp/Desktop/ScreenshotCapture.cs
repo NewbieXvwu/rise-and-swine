@@ -2701,7 +2701,7 @@ public class ScreenshotCapture : MonoBehaviour
 			PlayerLoop.SetPlayerLoop(loop);
 #if UNITY_EDITOR
 			// The player loop would keep calling into the unloaded domain.
-			UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += UninstallParticleSeeding;
+			UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += OnBeforeAssemblyReload;
 #endif
 			return true;
 		}
@@ -2712,7 +2712,7 @@ public class ScreenshotCapture : MonoBehaviour
 	private static void UninstallParticleSeeding()
 	{
 #if UNITY_EDITOR
-		UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= UninstallParticleSeeding;
+		UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= OnBeforeAssemblyReload;
 #endif
 		PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
 		bool changed = false;
@@ -2737,6 +2737,17 @@ public class ScreenshotCapture : MonoBehaviour
 			PlayerLoop.SetPlayerLoop(loop);
 		}
 	}
+
+#if UNITY_EDITOR
+	// A reload mid-capture cannot reinstall the step in the new domain, so the
+	// capture loses particle determinism. Say so rather than continuing as if
+	// the frames were still reproducible.
+	private static void OnBeforeAssemblyReload()
+	{
+		UninstallParticleSeeding();
+		Debug.LogError("The capture lost particle determinism: an assembly reload removed its seeding step, and a capture does not survive a reload. Restart the capture.");
+	}
+#endif
 
 	// Names the seeding step in the player loop.
 	private struct ParticleSeeding
