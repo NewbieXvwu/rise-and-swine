@@ -25,6 +25,8 @@ using UnityEngine;
 // left null.
 public static class SpineBatchCutover
 {
+	private const string WheelPilot = "Assets/SpineBaked/Wheel_Parent/LootWheel_Baked.prefab";
+
 	private sealed class Rig
 	{
 		public string Name;
@@ -35,6 +37,7 @@ public static class SpineBatchCutover
 		public string Folder;
 		/// <summary>The donor prefab and clip name; "Name_Baked" when empty.</summary>
 		public string PrefabName;
+		public string BoneRootName;
 		/// <summary>
 		/// The source's initialSkinName when the source component is already
 		/// gone; checked against the source when it is still there.
@@ -57,7 +60,7 @@ public static class SpineBatchCutover
 		new Rig { Name = "ElPorkado", Data = "Assets/ScriptableObject/ElPorkado_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/EpisodeButtonMM.prefab" }, Folder = "ElPorkado", PrefabName = "ElPorkado_Idle" },
 		new Rig { Name = "CakeBar", Data = "Assets/ScriptableObject/CakeBar_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/InGameFlightMenu.prefab" }, Folder = "Batch1/CakeBar" },
 		new Rig { Name = "EpicWow", Data = "Assets/ScriptableObject/EpicWow_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/LootCratePopup.prefab", "Assets/Prefab/Wow.prefab", "Assets/Prefab/InGameLevelCompleteMenu.prefab", "Assets/Prefab/Slot.prefab" }, Scenes = new[] { "Assets/Scene/Scenes/UI/CakeRaceMenu.unity", "Assets/Scene/Scenes/UI/KingPigFeed.unity" }, Folder = "Batch1/EpicWow" },
-		new Rig { Name = "JackPotStar", Data = "Assets/ScriptableObject/JackPotStar_SkeletonData.asset", Scenes = new[] { "Assets/Scene/Scenes/UI/MainMenu.unity" }, Folder = "Batch1/JackPotStar" },
+		new Rig { Name = "JackPotStar", Data = "Assets/ScriptableObject/JackPotStar_SkeletonData.asset", Prefabs = new[] { WheelPilot }, Scenes = new[] { "Assets/Scene/Scenes/UI/MainMenu.unity" }, Folder = "Batch1/JackPotStar" },
 		new Rig { Name = "Loot_Box_Scrap", Data = "Assets/ScriptableObject/Loot_Box_Scrap_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/LootRewardCommon.prefab", "Assets/Prefab/LootRewardEpic.prefab", "Assets/Prefab/LootRewardLegendary.prefab", "Assets/Prefab/LootRewardRare.prefab", "Assets/Prefab/LootRewardBackface.prefab" }, Folder = "Batch1/Loot_Box_Scrap" },
 		new Rig { Name = "FieldOfDreams", Data = "Assets/ScriptableObject/FieldOfDreams_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/EpisodeButtonFODSandbox.prefab" }, Folder = "Batch2/FieldOfDreams" },
 		new Rig { Name = "FindTheSkulls", Data = "Assets/ScriptableObject/FindTheSkulls_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/EpisodeButtonSkullSandbox.prefab" }, Folder = "Batch2/FindTheSkulls" },
@@ -84,11 +87,29 @@ public static class SpineBatchCutover
 		new Rig { Name = "Craft_Machine", Data = "Assets/ScriptableObject/Craft_Machine_SkeletonData.asset", Scenes = new[] { "Assets/Scene/Scenes/UI/Workshop.unity" }, Folder = "Batch8/Craft_Machine", InitialSkin = "Normal" },
 		new Rig { Name = "Crafting_Curtain", Data = "Assets/ScriptableObject/Crafting_Curtain_SkeletonData.asset", Scenes = new[] { "Assets/Scene/Scenes/UI/Workshop.unity" }, Folder = "Batch8/Crafting_Curtain" },
 		new Rig { Name = "Loot_Box", Data = "Assets/ScriptableObject/Loot_Box_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/LootCrateAnimation.prefab", "Assets/Prefab/UnlockLootCrateSlot.prefab", "Assets/Prefab/SeasonEndDialog.prefab", "Assets/Prefab/NoFreeSlotsPopup.prefab" }, Folder = "Batch8/Loot_Box" },
-		new Rig { Name = "EndScreen_Horn", Data = "Assets/ScriptableObject/EndScreen_Horn_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab" }, Scenes = new[] { "Assets/Scene/Scenes/UI/MainMenu.unity" }, Folder = "Batch8/EndScreen_Horn" },
+		new Rig { Name = "EndScreen_Horn", Data = "Assets/ScriptableObject/EndScreen_Horn_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab", WheelPilot }, Scenes = new[] { "Assets/Scene/Scenes/UI/MainMenu.unity" }, Folder = "Batch8/EndScreen_Horn" },
 		new Rig { Name = "WhenPigsFly", Data = "Assets/ScriptableObject/WhenPigsFly_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/EpisodeButtonPlateau.prefab" }, Folder = "Batch8/WhenPigsFly" },
+		new Rig
+		{
+			Name = "Wheel_Parent", Data = "Assets/ScriptableObject/Wheel_Parent_SkeletonData.asset",
+			Folder = "Wheel_Parent", PrefabName = "Wheel_Parent", BoneRootName = "SkeletonUtility-Root",
+			Prefabs = new[]
+			{
+				"Assets/Prefab/CakeRaceLocked.prefab", "Assets/Prefab/CakeRaceUnlocked.prefab",
+				"Assets/Prefab/GetMoreScrapPopup.prefab", "Assets/Prefab/KingsFavoritePopup.prefab",
+				"Assets/Prefab/LPASandboxUnlock.prefab", "Assets/Prefab/LeaderboardDialog.prefab",
+				"Assets/Prefab/NoFreeSlotsPopup.prefab", "Assets/Prefab/PurchaseLootcrateConfirmation.prefab",
+				"Assets/Prefab/PurchaseProductConfirmation.prefab", "Assets/Prefab/RoadHogsUnlockDialog.prefab",
+				"Assets/Prefab/SandboxUnlock.prefab", "Assets/Prefab/SeasonEndDialog.prefab",
+				"Assets/Prefab/SpecialSandboxUnlock.prefab", "Assets/Prefab/UnlockLootCrateSlot.prefab",
+				"Assets/Prefab/UnlockRoadHogsPartsDialog.prefab", "Assets/Prefab/WorkshopIntroduction.prefab",
+				"Assets/Resources/ui/notificationpopup.prefab", WheelPilot,
+			},
+			Scenes = new[] { "Assets/Scene/Scenes/UI/MainMenu.unity" },
+		},
 	};
 
-	/// <summary>Rebakes every converted rig except the loot wheel pilot (batch 9) and refreshes its consumers.</summary>
+	/// <summary>Rebakes every converted rig and refreshes its consumers.</summary>
 	[MenuItem("Tools/Rise and Swine/Spine Bake/Rebake All")]
 	public static void BakeAndCutOverAll()
 	{
@@ -126,6 +147,7 @@ public static class SpineBatchCutover
 			OutputFolder = "Assets/SpineBaked/" + rig.Folder,
 			DefaultAnimation = string.Empty,
 			PrefabName = string.IsNullOrEmpty(rig.PrefabName) ? rig.Name + "_Baked" : rig.PrefabName,
+			BoneRootName = rig.BoneRootName,
 		};
 		SpineBakeResult result = SpineCompactBaker.BakeRig(data, options);
 		foreach (string prefab in rig.Prefabs) CutPrefab(rig, data, result.PrefabPath, prefab);
@@ -539,6 +561,7 @@ public static class SpineBatchCutover
 			{
 				target = new GameObject(child.name).transform;
 				target.SetParent(parent, false);
+				target.gameObject.layer = layer;
 			}
 			// An override-only follower has no source bone to reuse. Record the
 			// donor bone's new counterpart so CopyOverrides can wire its driver.
@@ -546,7 +569,6 @@ public static class SpineBatchCutover
 			target.localPosition = child.localPosition;
 			target.localRotation = child.localRotation;
 			target.localScale = child.localScale;
-			target.gameObject.layer = layer;
 			copied.Add(target);
 			CopyRenderer(child.gameObject, target.gameObject);
 			CopyBoneChildren(child, target, bones, layer, copied);

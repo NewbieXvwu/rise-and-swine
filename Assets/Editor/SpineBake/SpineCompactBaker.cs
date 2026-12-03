@@ -30,7 +30,7 @@ public static class SpineCompactBaker
 		SkeletonData data = Load(dataAsset);
 		PrepareFolders(options.OutputFolder);
 		var result = new SpineBakeResult();
-		GameObject root = BuildRig(data, string.IsNullOrEmpty(options.PrefabName) ? dataAsset.name + "_Baked" : options.PrefabName, result, out SpineCompactClipData[] clips);
+		GameObject root = BuildRig(data, string.IsNullOrEmpty(options.PrefabName) ? dataAsset.name + "_Baked" : options.PrefabName, result, out SpineCompactClipData[] clips, options.BoneRootName);
 		try
 		{
 			if (clips.Length == 0) throw new InvalidOperationException(dataAsset.name + " has no animations.");
@@ -61,7 +61,7 @@ public static class SpineCompactBaker
 	/// renderers, and one clip per animation. The caller owns the GameObject.
 	/// SpineBakeParity bakes its synthetic rigs with it.
 	/// </summary>
-	internal static GameObject BuildRig(SkeletonData data, string name, SpineBakeResult result, out SpineCompactClipData[] clips)
+	internal static GameObject BuildRig(SkeletonData data, string name, SpineBakeResult result, out SpineCompactClipData[] clips, string boneRootName = null)
 	{
 		var root = new GameObject(name);
 		try
@@ -71,7 +71,13 @@ public static class SpineCompactBaker
 			var skeleton = new Skeleton(data);
 			skeleton.SetToSetupPose();
 			skeleton.UpdateWorldTransform();
-			var bones = CreateHierarchy(root, skeleton, data, result);
+			Transform boneRoot = root.transform;
+			if (!string.IsNullOrEmpty(boneRootName))
+			{
+				boneRoot = new GameObject(boneRootName).transform;
+				boneRoot.SetParent(root.transform, false);
+			}
+			var bones = CreateHierarchy(root, boneRoot, skeleton, data, result);
 			var geometry = new List<SpineCompactGeometry>();
 			var meshes = new Dictionary<MeshAttachment, int>();
 			result.RendererCount = CreateRenderers(root, data, result, bones, geometry, meshes, out SpineCompactSkin[] skins);
@@ -115,7 +121,7 @@ public static class SpineCompactBaker
 		return data;
 	}
 
-	private static Dictionary<string, Transform> CreateHierarchy(GameObject root, Skeleton skeleton, SkeletonData data, SpineBakeResult result)
+	private static Dictionary<string, Transform> CreateHierarchy(GameObject root, Transform boneRoot, Skeleton skeleton, SkeletonData data, SpineBakeResult result)
 	{
 		var bones = new Dictionary<string, Transform>(StringComparer.Ordinal);
 		var transforms = new Transform[data.Bones.Count];
@@ -132,7 +138,7 @@ public static class SpineCompactBaker
 			BoneData boneData = data.Bones.Items[i];
 			Bone bone = skeleton.Bones.Items[i];
 			Transform transform = transforms[i];
-			Transform parent = root.transform;
+			Transform parent = boneRoot;
 			if (boneData.Parent != null && bones.TryGetValue(boneData.Parent.Name, out Transform parentBone))
 			{
 				parent = parentBone;
