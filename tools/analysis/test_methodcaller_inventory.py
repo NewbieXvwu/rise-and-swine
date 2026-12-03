@@ -1,0 +1,351 @@
+import os
+import sys
+import tempfile
+import textwrap
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import csharp_index  # noqa: E402
+import methodcaller_inventory  # noqa: E402
+import unity_yaml  # noqa: E402
+
+
+SCRIPT_A = "11111111111111111111111111111111"
+SCRIPT_B = "22222222222222222222222222222222"
+SCRIPT_C = "33333333333333333333333333333333"
+
+
+def write(path, text, encoding="utf-8"):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding=encoding, newline="\n") as handle:
+        handle.write(textwrap.dedent(text).lstrip("\n"))
+
+
+def meta(path, guid):
+    write(path + ".meta", f"fileFormatVersion: 2\nguid: {guid}\nMonoImporter:\n  externalObjects: {{}}\n")
+
+
+PREFAB = """
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1
+GameObject:
+  m_ObjectHideFlags: 0
+  m_Component:
+  - component: {fileID: 2}
+  - component: {fileID: 3}
+  m_Layer: 0
+  m_Name: Root
+--- !u!4 &2
+Transform:
+  m_GameObject: {fileID: 1}
+  m_Children:
+  - {fileID: 11}
+  m_Father: {fileID: 0}
+--- !u!114 &3
+MonoBehaviour:
+  m_GameObject: {fileID: 1}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: SCRIPT_A, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  methodToCall:
+    m_targetObject: {fileID: 10}
+    m_targetComponent: TestTarget
+    m_methodToInvoke: ChangePage
+    m_parameters:
+    - typeName: System.String
+      name: page
+      stringValue: Shop
+      intValue: 0
+      boolValue: 0
+    - typeName: System.Boolean
+      name: immediately
+      stringValue:
+      intValue: 0
+      boolValue: 1
+  activateOnPress: 1
+  eventToSend:
+    m_event:
+      m_eventType: 1
+    m_parameters: []
+--- !u!1 &10
+GameObject:
+  m_ObjectHideFlags: 0
+  m_Component:
+  - component: {fileID: 11}
+  - component: {fileID: 12}
+  m_Layer: 0
+  m_Name: Target
+--- !u!4 &11
+Transform:
+  m_GameObject: {fileID: 10}
+  m_Children: []
+  m_Father: {fileID: 2}
+--- !u!114 &12
+MonoBehaviour:
+  m_GameObject: {fileID: 10}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: SCRIPT_B, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+"""
+
+
+PULL_PREFAB = """
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &20
+GameObject:
+  m_ObjectHideFlags: 0
+  m_Component:
+  - component: {fileID: 21}
+  - component: {fileID: 22}
+  m_Layer: 0
+  m_Name: PullRoot
+--- !u!4 &21
+Transform:
+  m_GameObject: {fileID: 20}
+  m_Father: {fileID: 0}
+--- !u!114 &22
+MonoBehaviour:
+  m_GameObject: {fileID: 20}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: SCRIPT_C, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  pullType: 0
+  callObject: {fileID: 30}
+  methodToCall: Close
+--- !u!1 &30
+GameObject:
+  m_ObjectHideFlags: 0
+  m_Component:
+  - component: {fileID: 31}
+  - component: {fileID: 32}
+  m_Layer: 0
+  m_Name: PullTarget
+--- !u!4 &31
+Transform:
+  m_GameObject: {fileID: 30}
+  m_Father: {fileID: 0}
+--- !u!114 &32
+MonoBehaviour:
+  m_GameObject: {fileID: 30}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: SCRIPT_B, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+"""
+
+
+CALLER = """
+// A comment: class Fake { public void Close() { } }
+public class TestCaller
+{
+    private string text = "button.MethodToCall.SetMethod(target, \\"Ignored\\")";
+
+    public void Wire(TestButton button, TestTarget target)
+    {
+        button.MethodToCall.SetMethod(target, nameof(TestTarget.Close));
+        button.MethodToCall.SetMethod(target, condition ? nameof(TestTarget.Close) : nameof(TestTarget.ChangePage), "Shop");
+    }
+}
+"""
+
+
+TARGET = """
+using UnityEngine;
+
+public class TestTarget : MonoBehaviour
+{
+    public void Close()
+    {
+    }
+
+    public void ChangePage(string page, bool immediately)
+    {
+    }
+}
+
+public class TestDerivedTarget : TestTarget
+{
+}
+"""
+
+
+PULL = """
+using UnityEngine;
+
+public class PullButton : MonoBehaviour
+{
+    [SerializeField]
+    private GameObject callObject;
+
+    [SerializeField]
+    private string methodToCall;
+
+    private void Activate()
+    {
+        if (callObject != null && !string.IsNullOrEmpty(methodToCall))
+        {
+            callObject.SendMessage(methodToCall, SendMessageOptions.DontRequireReceiver);
+        }
+    }
+}
+"""
+
+
+BUTTON = """
+using UnityEngine;
+
+public class Button : MonoBehaviour
+{
+    protected virtual void OnActivate()
+    {
+    }
+}
+
+public class TestButton : Button
+{
+    public MethodCaller MethodToCall { get; private set; }
+}
+"""
+
+
+class Fixture:
+    def __init__(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = self.temp.name
+        scripts = os.path.join(self.root, "Assets", "Scripts")
+        write(os.path.join(scripts, "TestButton.cs"), BUTTON)
+        meta(os.path.join(scripts, "TestButton.cs"), SCRIPT_A)
+        write(os.path.join(scripts, "TestTarget.cs"), TARGET)
+        meta(os.path.join(scripts, "TestTarget.cs"), SCRIPT_B)
+        write(os.path.join(scripts, "PullButton.cs"), PULL)
+        meta(os.path.join(scripts, "PullButton.cs"), SCRIPT_C)
+        write(os.path.join(scripts, "TestCaller.cs"), CALLER)
+        write(
+            os.path.join(self.root, "Assets", "Test.prefab"),
+            PREFAB.replace("SCRIPT_A", SCRIPT_A).replace("SCRIPT_B", SCRIPT_B),
+        )
+        write(
+            os.path.join(self.root, "Assets", "Pull.prefab"),
+            PULL_PREFAB.replace("SCRIPT_C", SCRIPT_C).replace("SCRIPT_B", SCRIPT_B),
+        )
+
+    def close(self):
+        self.temp.cleanup()
+
+
+class YamlTests(unittest.TestCase):
+    def test_documents_flow_and_sequence(self):
+        documents = unity_yaml.parse_text(PREFAB.replace("SCRIPT_A", SCRIPT_A).replace("SCRIPT_B", SCRIPT_B))
+        self.assertEqual(6, len(documents))
+        button = next(document for document in documents if document.class_id == 114)
+        self.assertEqual(114, button.class_id)
+        mapping = button.child("methodToCall")
+        self.assertIsNotNone(mapping)
+        self.assertEqual("TestTarget", mapping.child_value("m_targetComponent"))
+        self.assertEqual("10", mapping.child("m_targetObject").flow["fileID"])
+        self.assertEqual(2, len(mapping.child("m_parameters").items))
+        self.assertEqual("Shop", mapping.child("m_parameters").items[0].child_value("stringValue"))
+
+    def test_multiline_quote_and_block_scalar(self):
+        text = """
+        Root:
+          m_text: 'First
+            second'
+          m_other: |
+            ignored: body
+          m_after: 1
+        """
+        documents = unity_yaml.parse_text(textwrap.dedent(text).lstrip("\n"), "fixture.yaml")
+        root = documents[0].child("Root")
+        self.assertIn("First", root.child_value("m_text"))
+        self.assertEqual("1", root.child_value("m_after"))
+
+    def test_headerless_meta(self):
+        documents = unity_yaml.parse_text("fileFormatVersion: 2\nguid: " + SCRIPT_A + "\n")
+        self.assertEqual(1, len(documents))
+        self.assertEqual(SCRIPT_A, documents[0].child_value("guid"))
+
+    def test_file_id_and_reference(self):
+        self.assertEqual(17, unity_yaml.file_id("{fileID: 17, guid: abc, type: 3}"))
+        self.assertEqual(0, unity_yaml.file_id("{fileID: 0}"))
+        self.assertEqual("abc", unity_yaml.reference("{fileID: 17, guid: abc}")["guid"])
+
+
+class CSharpTests(unittest.TestCase):
+    def test_methods_bases_and_strings(self):
+        index = csharp_index.CodeIndex(".", ["TestTarget.cs"]) if False else None
+        fixture = Fixture()
+        try:
+            code = csharp_index.CodeIndex(fixture.root, ["Assets/Scripts/TestTarget.cs", "Assets/Scripts/TestCaller.cs"])
+            target = code.primary_type("Assets/Scripts/TestTarget.cs")
+            self.assertEqual("TestTarget", target.simple)
+            close = code.find_methods(target, "Close")
+            self.assertEqual(1, len(close))
+            self.assertEqual([], close[0].parameters)
+            change = code.find_methods(target, "ChangePage")
+            self.assertEqual(1, len(change))
+            self.assertEqual(["string", "bool"], [parameter.display for parameter in change[0].parameters])
+            derived = code.by_simple["TestDerivedTarget"][0]
+            self.assertTrue(code.is_a(derived, "TestTarget"))
+            caller = code.by_simple["TestCaller"][0]
+            self.assertEqual(0, sum(1 for method in caller.methods if method.name == "SetMethod"))
+        finally:
+            fixture.close()
+
+
+class InventoryTests(unittest.TestCase):
+    def test_inventory_paths_arguments_and_calls(self):
+        fixture = Fixture()
+        try:
+            result = methodcaller_inventory.inventory(fixture.root)
+            summary = methodcaller_inventory.summarize(result)
+            self.assertEqual(2, summary["sites"])
+            self.assertEqual(1, summary["methodcaller_sites"])
+            self.assertEqual(1, summary["pullbutton_sites"])
+            self.assertEqual(2, summary["active"])
+            self.assertEqual(2, summary["call_pairs"])
+            site = next(item for item in result.sites if item.kind == "methodcaller")
+            self.assertEqual("/Root", site.owner_path)
+            self.assertEqual("/Root/Target", site.target_path)
+            self.assertEqual("TestTarget", site.target_component)
+            self.assertEqual("ChangePage", site.method)
+            self.assertEqual("string,bool", site.argument_kinds)
+            self.assertEqual("Shop|true", site.argument_values)
+            self.assertEqual("Shop|true", site.effective_values)
+            self.assertEqual("Button.OnActivate (press)", site.trigger)
+            self.assertEqual("1", site.event_type)
+            pull = next(item for item in result.sites if item.kind == "pullbutton")
+            self.assertEqual("/PullRoot", pull.owner_path)
+            self.assertEqual("/PullTarget", pull.target_path)
+            self.assertEqual("TestTarget", pull.target_component)
+            self.assertEqual("TestTarget.Close()", pull.receivers)
+            self.assertEqual("ok", pull.resolution)
+            self.assertEqual(2, len(result.setmethod_calls))
+            first = result.setmethod_calls[0]
+            self.assertTrue(first.uses_nameof)
+            self.assertEqual("TestTarget.Close", first.names[0])
+            self.assertEqual("TestTarget", first.target_type)
+            second = result.setmethod_calls[1]
+            self.assertEqual(["TestTarget.Close", "TestTarget.ChangePage"], second.names)
+            self.assertEqual(3, len(result.pullbutton_reads))
+            self.assertEqual(2, sum(1 for read in result.pullbutton_reads if read.kind == "read"))
+        finally:
+            fixture.close()
+
+    def test_strict_passes_clean_fixture(self):
+        fixture = Fixture()
+        try:
+            result = methodcaller_inventory.inventory(fixture.root)
+            self.assertEqual([], methodcaller_inventory.strict_problems(result))
+        finally:
+            fixture.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
